@@ -12,19 +12,21 @@ use std::path::Path;
 
 use crate::header::{GroupHeader, RecordHeader};
 use crate::records::{
-    ArmorRecord, BodyPartDataRecord, CombatStyleRecord, CreatureRecord, DialRecord,
-    ExplosionRecord, HairRecord, IdleRecord, ImpactDatasetRecord, ImpactRecord, InfoRecord,
+    ActorValueRecord, ArmorRecord, BodyPartDataRecord, ClassRecord, CombatStyleRecord,
+    CreatureRecord, DialRecord, ExplosionRecord, EyesRecord, FactionRecord, HairRecord,
+    HeadPartRecord, IdleRecord, ImpactDatasetRecord, ImpactRecord, InfoRecord,
     LeveledCreatureRecord, LightRecord, LtexRecord, LvliRecord, MesgRecord, NpcRecord, OtftRecord,
-    PackRecord, ProjectileRecord, QuestRecord, RagdollRecord, ScptRecord, SounRecord, StatRecord,
-    Tes4Header, TextureSetRecord,
+    PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord, ScptRecord,
+    SounRecord, StatRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord,
 };
 use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
-    FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_BOOK, REC_BPTD, REC_CONT, REC_CREA,
-    REC_CSTY, REC_DIAL, REC_DOOR, REC_EXPL, REC_FURN, REC_HAIR, REC_IDLE, REC_INFO, REC_IPCT,
-    REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT,
-    REC_NPC_, REC_OTFT, REC_PACK, REC_PROJ, REC_QUST, REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN,
-    REC_STAT, REC_TERM, REC_TES4, REC_TXST, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
+    FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_AVIF, REC_BOOK, REC_BPTD,
+    REC_CLAS, REC_CONT, REC_CREA, REC_CSTY, REC_DIAL, REC_DOOR, REC_EXPL, REC_EYES, REC_FACT,
+    REC_FURN, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH,
+    REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK,
+    REC_PERK, REC_PROJ, REC_QUST, REC_RACE, REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_STAT,
+    REC_TERM, REC_TES4, REC_TXST, REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
 };
 
 /// 配置元ベースオブジェクトのメタ情報（モデルパス、エディタID、レコード型）。
@@ -637,6 +639,88 @@ impl<R: Read + Seek> EsmReader<R> {
             }
         }
         Ok((creatures, leveled, ragdolls))
+    }
+
+    /// ESM 内のキャラクター系レコード (RACE, AVIF, PERK, FACT, CLAS, EYES,
+    /// HDPT, VTYP) を一括収集する (Phase 9)。
+    #[allow(clippy::type_complexity)]
+    pub fn read_character_maps(
+        &mut self,
+    ) -> io::Result<(
+        HashMap<FormId, RaceRecord>,
+        HashMap<FormId, ActorValueRecord>,
+        HashMap<FormId, PerkRecord>,
+        HashMap<FormId, FactionRecord>,
+        HashMap<FormId, ClassRecord>,
+        HashMap<FormId, EyesRecord>,
+        HashMap<FormId, HeadPartRecord>,
+        HashMap<FormId, VoiceTypeRecord>,
+    )> {
+        let mut races = HashMap::new();
+        let mut actor_values = HashMap::new();
+        let mut perks = HashMap::new();
+        let mut factions = HashMap::new();
+        let mut classes = HashMap::new();
+        let mut eyes = HashMap::new();
+        let mut head_parts = HashMap::new();
+        let mut voice_types = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[
+            REC_RACE, REC_AVIF, REC_PERK, REC_FACT, REC_CLAS, REC_EYES, REC_HDPT, REC_VTYP,
+        ])? {
+            match header.type_id {
+                t if t == REC_RACE => {
+                    if let Ok(rec) = RaceRecord::from_record(&header, &subs) {
+                        races.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_AVIF => {
+                    if let Ok(rec) = ActorValueRecord::from_record(&header, &subs) {
+                        actor_values.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_PERK => {
+                    if let Ok(rec) = PerkRecord::from_record(&header, &subs) {
+                        perks.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_FACT => {
+                    if let Ok(rec) = FactionRecord::from_record(&header, &subs) {
+                        factions.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_CLAS => {
+                    if let Ok(rec) = ClassRecord::from_record(&header, &subs) {
+                        classes.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_EYES => {
+                    if let Ok(rec) = EyesRecord::from_record(&header, &subs) {
+                        eyes.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_HDPT => {
+                    if let Ok(rec) = HeadPartRecord::from_record(&header, &subs) {
+                        head_parts.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_VTYP => {
+                    if let Ok(rec) = VoiceTypeRecord::from_record(&header, &subs) {
+                        voice_types.insert(header.form_id, rec);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok((
+            races,
+            actor_values,
+            perks,
+            factions,
+            classes,
+            eyes,
+            head_parts,
+            voice_types,
+        ))
     }
 
     /// ESM 内の戦闘系レコード (PROJ, EXPL, IPCT, IPDS, CSTY, BPTD) を一括収集する。

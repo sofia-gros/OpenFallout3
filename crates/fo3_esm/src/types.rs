@@ -96,6 +96,14 @@ pub const REC_CSTY: FourCC = FourCC(*b"CSTY");
 pub const REC_BPTD: FourCC = FourCC(*b"BPTD");
 pub const REC_LVLC: FourCC = FourCC(*b"LVLC");
 pub const REC_RGDL: FourCC = FourCC(*b"RGDL");
+pub const REC_AVIF: FourCC = FourCC(*b"AVIF");
+pub const REC_RACE: FourCC = FourCC(*b"RACE");
+pub const REC_CLAS: FourCC = FourCC(*b"CLAS");
+pub const REC_PERK: FourCC = FourCC(*b"PERK");
+pub const REC_FACT: FourCC = FourCC(*b"FACT");
+pub const REC_EYES: FourCC = FourCC(*b"EYES");
+pub const REC_HDPT: FourCC = FourCC(*b"HDPT");
+pub const REC_VTYP: FourCC = FourCC(*b"VTYP");
 
 pub const SUB_EDID: FourCC = FourCC(*b"EDID");
 pub const SUB_PKDT: FourCC = FourCC(*b"PKDT");
