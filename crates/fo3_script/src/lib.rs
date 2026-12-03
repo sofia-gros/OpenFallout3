@@ -5,9 +5,16 @@
 //! - `opcodes`: スクリプト命令セット & 関数テーブル
 //! - `conditions`: `CTDA` 会話/スクリプト条件評価エンジン
 //! - `vm`: スクリプト仮想マシンカーネル (状態管理、Result Script 実行)
+//! - `scda`: SCDA バイトコードインタプリタ (実機の実行経路)
+//! - `scda_table`: SCDA 関数テーブル (インデックス・名前・引数仕様)
+//! - `parser` / `ast_vm` / `functions`: SCTX ソーステキスト解釈系。
+//!   実機は SCTX を実行しないため、コンパイル済みスクリプトの
+//!   ランタイム経路ではない (デバッグ補助として隔離)。
 
 pub mod conditions;
 pub mod event;
+pub mod scda;
+pub mod scda_table;
 pub mod opcodes;
 pub mod parser;
 pub mod quest;
