@@ -11,6 +11,9 @@
 //! の中では自ファイルの `MAST` 一覧 (0..n-1) と自ファイル自身 (n) を指す。
 //! 全体空間ではロードオーダー上の位置を指すため、ファイル間で値が
 //! 変わる。本モジュールの [`LoadOrder::globalize`] がその変換を行う。
+//! 例外として、公式データには n を超える最上位バイトを持つレコードが
+//! 6 件実在し (各 DLC の CreatorQuest 等)、本体はそれらを保持ファイル
+//! 自身のレコードとして扱うため、変換でも自ファイルへ倒す。
 //!
 //! 参照元: `references/openmw/components/esm4/reader.hpp` (MAST 走査)、
 //! 本体バイナリの TES4 読み込み挙動 (Ghidra project `fallout3`)、
@@ -210,18 +213,23 @@ impl LoadOrder {
     /// `plugin` 番目のファイル内でのローカル FormID を全体空間の
     /// FormID へ変換する。
     ///
-    /// ローカル最上位バイトが `MAST` 件数と一致すれば自ファイル、
-    /// それ未満ならその位置のマスターを指す。範囲外は `None`。
+    /// ローカル最上位バイトが `MAST` 件数未満ならその位置のマスター、
+    /// それ以上なら自ファイルを指す。件数ちょうどが通常の自ファイル
+    /// 参照だが、公式 GOTY データには件数を超える値が実在する
+    /// (Anchorage.esm / Zeta.esm の `0x02000801` = 各 DLC の
+    /// CreatorQuest、Fallout3.esm の REFR `0x013C8D6D` 等、全 6 件)。
+    /// これらは開発時のマスター構成の名残であり、本体はそれらを
+    /// 保持ファイル自身のレコードとして読み込む (保持しないと
+    /// Anchorage と Zeta の CreatorQuest が全体空間で衝突し、
+    /// 両 DLC が同時に成立しない)。よって範囲外は自ファイルへ倒す。
     pub fn globalize(&self, plugin: usize, local: FormId) -> Option<FormId> {
         let info = self.plugins.get(plugin)?;
         let top = (local.0 >> 24) as usize;
         let low = local.0 & 0x00FF_FFFF;
-        let target = if top == info.masters.len() {
-            plugin
-        } else if top < info.masters.len() {
+        let target = if top < info.masters.len() {
             self.index_of(&info.masters[top])?
         } else {
-            return None;
+            plugin
         };
         Some(FormId(((target as u32) << 24) | low))
     }
@@ -292,8 +300,13 @@ mod tests {
             order.globalize(3, FormId(0x0100_00CD)),
             Some(FormId(0x0300_00CD))
         );
-        // 範囲外のモジュールインデックスは None。
-        assert_eq!(order.globalize(3, FormId(0x0500_00CD)), None);
+        // MAST 件数を超える top は自ファイルへ倒す (公式データの
+        // CreatorQuest 0x02000801 と同じ形状)。
+        assert_eq!(
+            order.globalize(3, FormId(0x0200_0801)),
+            Some(FormId(0x0300_0801))
+        );
+        // プラグイン位置そのものが範囲外なら None。
         assert_eq!(order.globalize(9, FormId(0x0000_0001)), None);
     }
 
