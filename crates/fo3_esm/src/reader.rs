@@ -12,15 +12,18 @@ use std::path::Path;
 
 use crate::header::{GroupHeader, RecordHeader};
 use crate::records::{
-    ArmorRecord, DialRecord, HairRecord, IdleRecord, InfoRecord, LightRecord, LtexRecord,
-    LvliRecord, MesgRecord, NpcRecord, OtftRecord, PackRecord, QuestRecord, ScptRecord, SounRecord,
-    StatRecord, Tes4Header, TextureSetRecord,
+    ArmorRecord, BodyPartDataRecord, CombatStyleRecord, CreatureRecord, DialRecord,
+    ExplosionRecord, HairRecord, IdleRecord, ImpactDatasetRecord, ImpactRecord, InfoRecord,
+    LeveledCreatureRecord, LightRecord, LtexRecord, LvliRecord, MesgRecord, NpcRecord, OtftRecord,
+    PackRecord, ProjectileRecord, QuestRecord, RagdollRecord, ScptRecord, SounRecord, StatRecord,
+    Tes4Header, TextureSetRecord,
 };
 use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
-    FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_BOOK, REC_CONT, REC_DIAL, REC_DOOR,
-    REC_FURN, REC_HAIR, REC_IDLE, REC_INFO, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLI, REC_MESG,
-    REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_QUST, REC_SCOL, REC_SCPT, REC_SOUN,
+    FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_BOOK, REC_BPTD, REC_CONT, REC_CREA,
+    REC_CSTY, REC_DIAL, REC_DOOR, REC_EXPL, REC_FURN, REC_HAIR, REC_IDLE, REC_INFO, REC_IPCT,
+    REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT,
+    REC_NPC_, REC_OTFT, REC_PACK, REC_PROJ, REC_QUST, REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN,
     REC_STAT, REC_TERM, REC_TES4, REC_TXST, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
 };
 
@@ -560,6 +563,137 @@ impl<R: Read + Seek> EsmReader<R> {
         }
 
         Ok((npcs, armors, outfits, hairs, lvlis))
+    }
+
+    /// 指定したレコード種別のトップレベルグループを走査し、
+    /// (ヘッダー, サブレコード列) を出現順に収集する汎用ヘルパー。
+    fn collect_typed_records(
+        &mut self,
+        wanted: &[FourCC],
+    ) -> io::Result<Vec<(RecordHeader, Vec<Subrecord>)>> {
+        let mut out = Vec::new();
+        let start_pos = 24 + self.header_record.data_size as u64;
+        self.reader.seek(SeekFrom::Start(start_pos))?;
+
+        while let Some(entry) = self.read_next_entry()? {
+            match entry {
+                EsmEntry::Group(group) => {
+                    let rtype = group.target_record_type();
+                    if rtype.is_some_and(|t| wanted.contains(&t)) {
+                        let group_end = self.reader.stream_position()?
+                            + (group.group_size as u64 - GroupHeader::SIZE as u64);
+                        while self.reader.stream_position()? < group_end {
+                            match self.read_next_entry()? {
+                                Some(EsmEntry::Record(header, subs)) => {
+                                    out.push((header, subs));
+                                }
+                                Some(EsmEntry::Group(child_group)) => {
+                                    let skip = child_group.group_size as u64
+                                        - GroupHeader::SIZE as u64;
+                                    self.skip(skip)?;
+                                }
+                                None => break,
+                            }
+                        }
+                        continue;
+                    }
+                    let remaining = group.group_size as u64 - GroupHeader::SIZE as u64;
+                    self.skip(remaining)?;
+                }
+                EsmEntry::Record(rec, _) => {
+                    self.skip(rec.data_size as u64)?;
+                }
+            }
+        }
+
+        Ok(out)
+    }
+
+    /// ESM 内の CREA (クリーチャー)、LVLC (レベルドクリーチャー)、
+    /// RGDL (ラグドール) を一括収集する。
+    pub fn read_creature_maps(
+        &mut self,
+    ) -> io::Result<(
+        HashMap<FormId, CreatureRecord>,
+        HashMap<FormId, LeveledCreatureRecord>,
+        HashMap<FormId, RagdollRecord>,
+    )> {
+        let mut creatures = HashMap::new();
+        let mut leveled = HashMap::new();
+        let mut ragdolls = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_CREA, REC_LVLC, REC_RGDL])? {
+            if header.type_id == REC_CREA {
+                if let Ok(rec) = CreatureRecord::from_record(&header, &subs) {
+                    creatures.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_LVLC {
+                if let Ok(rec) = LeveledCreatureRecord::from_record(&header, &subs) {
+                    leveled.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_RGDL {
+                if let Ok(rec) = RagdollRecord::from_record(&header, &subs) {
+                    ragdolls.insert(header.form_id, rec);
+                }
+            }
+        }
+        Ok((creatures, leveled, ragdolls))
+    }
+
+    /// ESM 内の戦闘系レコード (PROJ, EXPL, IPCT, IPDS, CSTY, BPTD) を一括収集する。
+    #[allow(clippy::type_complexity)]
+    pub fn read_combat_maps(
+        &mut self,
+    ) -> io::Result<(
+        HashMap<FormId, ProjectileRecord>,
+        HashMap<FormId, ExplosionRecord>,
+        HashMap<FormId, ImpactRecord>,
+        HashMap<FormId, ImpactDatasetRecord>,
+        HashMap<FormId, CombatStyleRecord>,
+        HashMap<FormId, BodyPartDataRecord>,
+    )> {
+        let mut projectiles = HashMap::new();
+        let mut explosions = HashMap::new();
+        let mut impacts = HashMap::new();
+        let mut impact_datasets = HashMap::new();
+        let mut combat_styles = HashMap::new();
+        let mut body_parts = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[
+            REC_PROJ, REC_EXPL, REC_IPCT, REC_IPDS, REC_CSTY, REC_BPTD,
+        ])? {
+            if header.type_id == REC_PROJ {
+                if let Ok(rec) = ProjectileRecord::from_record(&header, &subs) {
+                    projectiles.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_EXPL {
+                if let Ok(rec) = ExplosionRecord::from_record(&header, &subs) {
+                    explosions.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_IPCT {
+                if let Ok(rec) = ImpactRecord::from_record(&header, &subs) {
+                    impacts.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_IPDS {
+                if let Ok(rec) = ImpactDatasetRecord::from_record(&header, &subs) {
+                    impact_datasets.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_CSTY {
+                if let Ok(rec) = CombatStyleRecord::from_record(&header, &subs) {
+                    combat_styles.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_BPTD {
+                if let Ok(rec) = BodyPartDataRecord::from_record(&header, &subs) {
+                    body_parts.insert(header.form_id, rec);
+                }
+            }
+        }
+        Ok((
+            projectiles,
+            explosions,
+            impacts,
+            impact_datasets,
+            combat_styles,
+            body_parts,
+        ))
     }
 
     /// 全てのスクリプトレコード (SCPT) を一括走査して FormID -> ScptRecord マップを構築する。

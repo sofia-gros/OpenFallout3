@@ -20,24 +20,29 @@ pub mod types;
 
 pub use header::{GroupHeader, RecordHeader, SubrecordHeader};
 pub use load_order::{LoadOrder, PluginInfo};
-pub use master::EsmMasterContext;
+pub use master::{AcreBaseResolution, EsmMasterContext};
 pub use merged::{MergedRecordIndex, WinningRecord};
 pub use reader::{BaseObjectInfo, EsmEntry, EsmReader};
 pub use records::{
-    info_flags, ActiRecord, AlchRecord, AmmoRecord, ArmorRecord, BookRecord, CellLighting,
-    CellRecord, ContRecord, DialRecord, DoorRecord, EnableParent, FurnRecord, GlobRecord,
-    GmstRecord, GmstValue, HairRecord, IdleRecord, InfoRecord, InventoryItem, KeymRecord,
-    LandRecord, LandTextureLayer, LightRecord, LockData, LtexRecord, LvliRecord, LvloEntry,
-    MiscRecord, NpcRecord, OtftRecord, PackIdleCollection, PackRecord, QuestObjective, QuestRecord,
-    QuestStage, RefrRecord, ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType, StatRecord,
-    TargetCondition, TeleportDoor, TermMenuItem, TermRecord, Tes4Header, TextureSetRecord,
-    WeapRecord, WorldRecord, LAND_HEIGHT_SCALE, LAND_NUM_VERTS, LAND_REAL_SIZE,
-    LAND_VERTS_PER_SIDE,
+    info_flags, ActiRecord, AlchRecord, AmmoRecord, ArmorRecord, BodyPart, BodyPartDataRecord,
+    BodyPartNodeData, BookRecord, CellLighting, CellRecord, CombatStyleData, CombatStyleRecord,
+    ContRecord, CreatureAiData, CreatureBaseData, CreatureFaction, CreatureRecord, CreatureSound,
+    CreatureStats, DecalData, DestData, DestructibleData, DestructibleStage, DialRecord,
+    DoorRecord, EnableParent, ExplosionData, ExplosionRecord, FurnRecord, GlobRecord, GmstRecord,
+    GmstValue, HairRecord, IdleRecord, ImpactData, ImpactDatasetRecord, ImpactRecord, InfoRecord,
+    InventoryItem, KeymRecord, LandRecord, LandTextureLayer, LeveledCreatureRecord, LightRecord,
+    LockData, LtexRecord, LvliRecord, LvloEntry, MiscRecord, NpcRecord, OtftRecord, OwnershipExtra,
+    PackIdleCollection, PackRecord, ProjectileData, ProjectileRecord, QuestObjective, QuestRecord,
+    QuestStage, RagdollCapsuleData, RagdollData, RagdollRecord, RefrRecord, ScptRecord,
+    ScriptHeader, ScriptLocalVar, ScriptType, StatRecord, TargetCondition, TeleportDoor,
+    TermMenuItem, TermRecord, Tes4Header, TextureSetRecord, WeapRecord, WorldRecord,
+    LAND_HEIGHT_SCALE, LAND_NUM_VERTS, LAND_REAL_SIZE, LAND_VERTS_PER_SIDE,
 };
 pub use subrecord::Subrecord;
 pub use types::{
-    FormId, FourCC, ObjectBounds, REC_ACHR, REC_ACRE, REC_DIAL, REC_GLOB, REC_INFO, REC_LTEX,
-    REC_LVLI, REC_PACK, REC_REFR, REC_SCPT, REC_TERM, REC_TXST,
+    FormId, FourCC, ObjectBounds, REC_ACHR, REC_ACRE, REC_BPTD, REC_CREA, REC_CSTY, REC_DIAL,
+    REC_EXPL, REC_GLOB, REC_INFO, REC_IPCT, REC_IPDS, REC_LTEX, REC_LVLC, REC_LVLI, REC_PACK,
+    REC_PROJ, REC_REFR, REC_RGDL, REC_SCPT, REC_TERM, REC_TXST,
 };
 
 #[cfg(test)]

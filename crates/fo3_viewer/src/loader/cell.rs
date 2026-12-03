@@ -14,7 +14,9 @@ use fo3_vfs::VfsManager;
 
 use crate::interact::{InteractableKind, InteractableObject};
 use crate::types::{is_editor_marker_or_effect, ViewerTarget};
-use super::actor::{build_scene_actors, try_resolve_actor, CellNpcSpawn};
+use super::actor::{
+    build_scene_actors, try_resolve_actor, try_resolve_creature, CellCreatureSpawn, CellNpcSpawn,
+};
 use super::finder::find_cells_for_target;
 use super::interactable::try_resolve_interactable;
 use super::physics::build_cell_physics;
@@ -50,6 +52,7 @@ pub fn load_cell_targets(
     let mut placed_lights: Vec<PlacedPointLight> = Vec::new();
     let mut interactables: Vec<InteractableObject> = Vec::new();
     let mut cell_npcs: Vec<CellNpcSpawn> = Vec::new();
+    let mut cell_creatures: Vec<CellCreatureSpawn> = Vec::new();
     let mut markers: HashMap<String, (glam::Vec3, glam::Vec3)> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut door_spawn_point: Option<(glam::Vec3, f32)> = None;
@@ -124,6 +127,44 @@ pub fn load_cell_targets(
                 });
                 cell_npcs.push(npc);
                 continue;
+            }
+
+            // クリーチャー (ACRE / CREA) の解決
+            if refr.record_type == fo3_esm::types::FourCC(*b"ACRE")
+                || master_context.creature_map.contains_key(&refr.base_object)
+            {
+                if let Some(creature) =
+                    try_resolve_creature(refr, master_context, world_transform)
+                {
+                    interactables.push(InteractableObject {
+                        form_id: creature.form_id,
+                        base_id: creature.base_form_id,
+                        edid: refr.edid.clone(),
+                        name: creature.name.clone(),
+                        position: creature.transform.translation,
+                        height: 100.0,
+                        radius: 45.0,
+                        kind: InteractableKind::Actor {
+                            form_id: creature.form_id,
+                            base_form_id: creature.base_form_id,
+                            is_dead: false,
+                        },
+                    });
+                    if let Some(model_path) = creature.model_path.clone() {
+                        if let Ok(nif) = nif_cache.get_or_load(&model_path, vfs) {
+                            cell_items.push((
+                                refr.form_id.0,
+                                refr.base_object.0,
+                                nif,
+                                world_transform,
+                                fo3_esm::types::FourCC(*b"CREA"),
+                                model_path,
+                            ));
+                        }
+                    }
+                    cell_creatures.push(creature);
+                    continue;
+                }
             }
 
             // 配置点光源の収集 (LIGHT レコード)
@@ -356,5 +397,6 @@ pub fn load_cell_targets(
         interactables,
         refr_bindings,
         markers,
+        creatures: cell_creatures,
     }
 }
