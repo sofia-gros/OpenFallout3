@@ -12,11 +12,11 @@ pub struct QuestManager {
     /// 各クエストの現在アクティブなステージ番号 (未開始は 0)
     pub current_stages: HashMap<FormId, u16>,
     /// 到達済みのステージ履歴 (GetStageDone 用)
-    stage_history: HashMap<FormId, HashSet<u16>>,
+    pub stage_history: HashMap<FormId, HashSet<u16>>,
     /// 各クエストの目標表示状態 ((QuestFormId, ObjectiveIndex) -> Displayed)
-    objectives_displayed: HashMap<(FormId, u32), bool>,
+    pub objectives_displayed: HashMap<(FormId, u32), bool>,
     /// 各クエストの目標完了状態 ((QuestFormId, ObjectiveIndex) -> Completed)
-    objectives_completed: HashMap<(FormId, u32), bool>,
+    pub objectives_completed: HashMap<(FormId, u32), bool>,
     /// 完了済みクエスト FormID 群
     pub completed_quests: HashSet<FormId>,
     /// クエストに紐づくローカル変数 (QuestFormId -> VarName -> Value)
