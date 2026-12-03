@@ -48,6 +48,13 @@ pub mod soun;
 pub mod term;
 pub mod vtyp;
 
+pub mod effect_list;
+pub mod efsh;
+pub mod ench;
+pub mod ingr;
+pub mod mgef;
+pub mod spel;
+
 pub use armo::ArmorRecord;
 pub use avif::ActorValueRecord;
 pub use bptd::{BodyPart, BodyPartDataRecord, BodyPartNodeData};
@@ -98,7 +105,21 @@ pub use pack_data::{
 pub use pack_schedule::{PackSchedule, ScheduleInstant};
 pub use perk::{PerkData, PerkEntry, PerkRecord, PerkScriptBlock};
 
+pub use effect_list::{
+    EffectItem, EffectListBuilder, RANGE_SELF, RANGE_TARGET, RANGE_TOUCH,
+};
+pub use efsh::{EffectShaderRecord, EfshData, EfshMembraneBlock, EfshParticleBlock};
+pub use ench::{EnchData, EnchantmentRecord, ENCH_TYPE_APPAREL, ENCH_TYPE_WEAPON};
+pub use ingr::{IngredientRecord, IngrEnit};
+pub use mgef::{
+    MagicEffectData, MagicEffectRecord, ARCHETYPE_SCRIPT, ARCHETYPE_VALUE_MODIFIER,
+    MGEF_FLAG_DETRIMENTAL, MGEF_FLAG_HOSTILE, MGEF_FLAG_RECOVER,
+};
 pub use proj::{ExplosionData, ExplosionRecord, ProjectileData, ProjectileRecord};
+pub use spel::{
+    SpellRecord, SpitData, SPELL_TYPE_ABILITY, SPELL_TYPE_ADDICTION, SPELL_TYPE_DISEASE,
+    SPELL_TYPE_LESSER_POWER, SPELL_TYPE_POISON, SPELL_TYPE_POWER, SPELL_TYPE_SPELL,
+};
 pub use quest::{QuestObjective, QuestRecord, QuestStage};
 pub use race::{RaceData, RaceFaceGen, RacePartEntry, RaceParts, RaceRecord};
 pub use refr::{EnableParent, LockData, RefrRecord, TeleportDoor};
@@ -110,3 +131,4 @@ pub use tes4::Tes4Header;
 pub use txst::TextureSetRecord;
 pub use vtyp::VoiceTypeRecord;
 pub use wrld::WorldRecord;
+

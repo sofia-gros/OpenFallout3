@@ -104,6 +104,11 @@ pub const REC_FACT: FourCC = FourCC(*b"FACT");
 pub const REC_EYES: FourCC = FourCC(*b"EYES");
 pub const REC_HDPT: FourCC = FourCC(*b"HDPT");
 pub const REC_VTYP: FourCC = FourCC(*b"VTYP");
+pub const REC_SPEL: FourCC = FourCC(*b"SPEL");
+pub const REC_MGEF: FourCC = FourCC(*b"MGEF");
+pub const REC_ENCH: FourCC = FourCC(*b"ENCH");
+pub const REC_EFSH: FourCC = FourCC(*b"EFSH");
+pub const REC_INGR: FourCC = FourCC(*b"INGR");
 
 pub const SUB_EDID: FourCC = FourCC(*b"EDID");
 pub const SUB_PKDT: FourCC = FourCC(*b"PKDT");
@@ -209,3 +214,4 @@ pub struct ObjectBounds {
     pub min: [i16; 3],
     pub max: [i16; 3],
 }
+
