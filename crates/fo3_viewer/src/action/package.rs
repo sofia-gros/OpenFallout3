@@ -4,7 +4,7 @@
 //!         `references/bevyout/src/vsa/openmw_esm4/actor_support.rs:L659-745` (decode_package_idle_collection),
 //!         `references/openmw/components/esm4/loadnpc.cpp` (PKID)
 
-use fo3_esm::{EsmMasterContext, FormId, PackRecord};
+use fo3_esm::{EsmMasterContext, FormId, PackRecord, ScheduleInstant};
 use fo3_script::{evaluate_conditions, ConditionContext};
 
 use crate::app::ViewerState;
@@ -35,17 +35,19 @@ pub(crate) fn resolve_idle_kf_from_pack(ctx: &EsmMasterContext, pkg: &PackRecord
     paths
 }
 
-/// NPC レコードの AI パッケージリスト (PKID) から、CTDA 条件を満たす最初の PACK を選択する。
+/// NPC レコードの AI パッケージリスト (PKID) から、スケジュールと CTDA 条件を
+/// 満たす最初の PACK を選択する (AiManager の選択規則と同一)。
 pub(crate) fn resolve_pack_for_actor<'a>(
     ctx: &'a EsmMasterContext,
     base_npc: FormId,
     cond_ctx: &ConditionContext,
     vm: &fo3_script::ScriptVm,
+    now: &ScheduleInstant,
 ) -> Option<&'a PackRecord> {
     let npc = ctx.npc_map.get(&base_npc)?;
     for pkid in &npc.ai_packages {
         if let Some(pkg) = ctx.pack_map.get(pkid) {
-            if evaluate_conditions(&pkg.conditions, cond_ctx, vm) {
+            if pkg.schedule_active(now, None) && evaluate_conditions(&pkg.conditions, cond_ctx, vm) {
                 return Some(pkg);
             }
         }
@@ -159,7 +161,8 @@ pub fn process_package_requests(app: &mut ViewerState) {
             cond_ctx.target = Some(target_fid);
             cond_ctx.quest_stages = app.vm.quest_stages.clone();
             cond_ctx.quest_stage_history = app.vm.quest_manager.get_stage_history_u32();
-            match resolve_pack_for_actor(&app.master_context, base_npc, &cond_ctx, &app.vm) {
+            let now = crate::ai::schedule_instant_from_vm(&app.vm);
+            match resolve_pack_for_actor(&app.master_context, base_npc, &cond_ctx, &app.vm, &now) {
                 Some(p) => (
                     p.editor_id.clone().unwrap_or_default(),
                     resolve_idle_kf_from_pack(&app.master_context, p),
