@@ -5,7 +5,8 @@
 //! - `references/openmw/components/vfs/manager.cpp`
 
 use crate::error::VfsError;
-use fo3_bsa::{BsaArchive, BsaError};
+use fo3_bsa::BsaArchive;
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -23,6 +24,10 @@ pub struct VfsManager {
     loose_roots: Vec<PathBuf>,
     /// マウントされた BSA アーカイブ一覧（後に追加されたものが優先）
     bsa_archives: Vec<BsaArchive>,
+    /// 正規化パス → そのパスを持つ最も新しいアーカイブの位置。
+    /// マウント時に構築し、存在判定・読み込みを定数時間にする
+    /// (全 16 アーカイブ・159,155 ファイル規模では線形走査は実用にならない)。
+    file_index: HashMap<String, usize>,
 }
 
 impl Default for VfsManager {
@@ -37,6 +42,7 @@ impl VfsManager {
         Self {
             loose_roots: Vec::new(),
             bsa_archives: Vec::new(),
+            file_index: HashMap::new(),
         }
     }
 
@@ -47,7 +53,23 @@ impl VfsManager {
 
     /// BSA アーカイブをマウントする（後に追加されたアーカイブが優先）。
     pub fn add_bsa(&mut self, archive: BsaArchive) {
+        let idx = self.bsa_archives.len();
+        for f in archive.list_files() {
+            self.file_index.insert(normalize_path(f), idx);
+        }
         self.bsa_archives.push(archive);
+    }
+
+    /// マウント済み BSA アーカイブ数。
+    pub fn bsa_count(&self) -> usize {
+        self.bsa_archives.len()
+    }
+
+    /// マウント済みアーカイブが提供する全ファイルパス (正規化済み・重複排除・ソート済み)。
+    pub fn all_file_paths(&self) -> Vec<String> {
+        let mut paths: Vec<String> = self.file_index.keys().cloned().collect();
+        paths.sort();
+        paths
     }
 
     /// 指定された相対パスのファイルが存在するか判定する。
@@ -61,16 +83,8 @@ impl VfsManager {
             }
         }
 
-        // 2. BSA アーカイブを逆順（新しい順）にチェック
-        for bsa in self.bsa_archives.iter().rev() {
-            for f in bsa.list_files() {
-                if normalize_path(f) == normalized {
-                    return true;
-                }
-            }
-        }
-
-        false
+        // 2. BSA アーカイブ索引をチェック
+        self.file_index.contains_key(&normalized)
     }
 
     /// 指定されたサフィックス（大文字小文字無視、例: "_0001f387_1.ogg"）を含むファイルを探索し、最初に見つかったパスを返す。
@@ -114,13 +128,11 @@ impl VfsManager {
             }
         }
 
-        // 2. BSA アーカイブを逆順（優先順）に探索
-        for bsa in self.bsa_archives.iter_mut().rev() {
-            match bsa.extract_file(&normalized) {
-                Ok(data) => return Ok(data),
-                Err(BsaError::FileNotFound(_)) => continue,
-                Err(e) => return Err(VfsError::Bsa(e)),
-            }
+        // 2. BSA アーカイブ索引が指す最も新しいアーカイブから抽出
+        if let Some(&idx) = self.file_index.get(&normalized) {
+            return self.bsa_archives[idx]
+                .extract_file(&normalized)
+                .map_err(VfsError::Bsa);
         }
 
         Err(VfsError::NotFound(relative_path.to_string()))

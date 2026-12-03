@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::io::{self, Read, Seek};
 use std::path::Path;
 
+use crate::load_order::LoadOrder;
 use crate::reader::{BaseObjectInfo, EsmReader};
 use crate::records::armo::ArmorRecord;
 use crate::records::dial::{DialRecord, InfoRecord};
@@ -95,28 +96,7 @@ impl EsmMasterContext {
         let (topic_map, info_map) = reader.read_all_dialogues_map().unwrap_or_default();
         let navm_map = reader.read_all_navmeshes_map().unwrap_or_default();
 
-        let mut quest_edid_map = HashMap::new();
-        for (form_id, q) in &quest_map {
-            if !q.editor_id.is_empty() {
-                quest_edid_map.insert(q.editor_id.to_ascii_uppercase(), *form_id);
-            }
-        }
-
-        let mut mesg_edid_map = HashMap::new();
-        for (form_id, m) in &mesg_map {
-            if !m.editor_id.is_empty() {
-                mesg_edid_map.insert(m.editor_id.to_ascii_uppercase(), *form_id);
-            }
-        }
-
-        let mut soun_edid_map = HashMap::new();
-        for (form_id, s) in &soun_map {
-            if !s.edid.is_empty() {
-                soun_edid_map.insert(s.edid.to_ascii_uppercase(), *form_id);
-            }
-        }
-
-        Ok(Self {
+        let mut ctx = Self {
             model_map,
             npc_map,
             armor_map,
@@ -126,17 +106,112 @@ impl EsmMasterContext {
             light_map,
             script_map,
             quest_map,
-            quest_edid_map,
+            quest_edid_map: HashMap::new(),
             pack_map,
             idle_map,
             mesg_map,
-            mesg_edid_map,
+            mesg_edid_map: HashMap::new(),
             soun_map,
-            soun_edid_map,
+            soun_edid_map: HashMap::new(),
             topic_map,
             info_map,
             navm_map,
-        })
+        };
+        ctx.rebuild_indexes();
+        Ok(ctx)
+    }
+
+    /// EDID 引きの各索引を現在のマップ内容から再構築する。
+    fn rebuild_indexes(&mut self) {
+        self.quest_edid_map.clear();
+        for (form_id, q) in &self.quest_map {
+            if !q.editor_id.is_empty() {
+                self.quest_edid_map
+                    .insert(q.editor_id.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.mesg_edid_map.clear();
+        for (form_id, m) in &self.mesg_map {
+            if !m.editor_id.is_empty() {
+                self.mesg_edid_map
+                    .insert(m.editor_id.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.soun_edid_map.clear();
+        for (form_id, s) in &self.soun_map {
+            if !s.edid.is_empty() {
+                self.soun_edid_map
+                    .insert(s.edid.to_ascii_uppercase(), *form_id);
+            }
+        }
+    }
+
+    /// ロードオーダー全体を読み込み、全体空間 FormID でマージした
+    /// マスターコンテキストを構築する。
+    ///
+    /// 各プラグインを順に読み、その FormID キーを [`LoadOrder::globalize`]
+    /// で全体空間へ変換しながら取り込む。後続プラグインの同 FormID
+    /// レコードが先行分を上書きする (本体の override 意味論)。
+    ///
+    /// 注意: レコード内部に格納された参照 FormID は、元のプラグインの
+    /// ローカル空間のまま保持される。参照解決は参照元プラグインを
+    /// 引数に [`LoadOrder::globalize`] を通すこと (フィールド単位の
+    /// 一括変換は後続フェーズの課題として明示する)。
+    pub fn load_from_load_order(order: &LoadOrder) -> io::Result<Self> {
+        let mut ctx = Self::new();
+        for (idx, plugin) in order.plugins().iter().enumerate() {
+            let mut reader = EsmReader::open(&plugin.path)?;
+            let part = Self::load_from_reader(&mut reader)?;
+            ctx.merge_part(part, order, idx);
+        }
+        ctx.rebuild_indexes();
+        Ok(ctx)
+    }
+
+    /// 1 プラグイン分のコンテキストを、キーを全体空間へ変換しながら
+    /// 自分へマージする (後勝ち)。
+    fn merge_part(&mut self, part: Self, order: &LoadOrder, plugin: usize) {
+        fn merge_map<T>(
+            dst: &mut HashMap<FormId, T>,
+            src: HashMap<FormId, T>,
+            order: &LoadOrder,
+            plugin: usize,
+        ) {
+            for (local, value) in src {
+                if let Some(global) = order.globalize(plugin, local) {
+                    dst.insert(global, value);
+                }
+            }
+        }
+        merge_map(&mut self.model_map, part.model_map, order, plugin);
+        merge_map(&mut self.npc_map, part.npc_map, order, plugin);
+        merge_map(&mut self.armor_map, part.armor_map, order, plugin);
+        merge_map(&mut self.outfit_map, part.outfit_map, order, plugin);
+        merge_map(&mut self.hair_map, part.hair_map, order, plugin);
+        merge_map(&mut self.lvli_map, part.lvli_map, order, plugin);
+        merge_map(&mut self.light_map, part.light_map, order, plugin);
+        merge_map(&mut self.script_map, part.script_map, order, plugin);
+        merge_map(&mut self.quest_map, part.quest_map, order, plugin);
+        merge_map(&mut self.pack_map, part.pack_map, order, plugin);
+        merge_map(&mut self.idle_map, part.idle_map, order, plugin);
+        merge_map(&mut self.mesg_map, part.mesg_map, order, plugin);
+        merge_map(&mut self.soun_map, part.soun_map, order, plugin);
+        merge_map(&mut self.info_map, part.info_map, order, plugin);
+        merge_map(&mut self.navm_map, part.navm_map, order, plugin);
+        // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
+        // (本体でも INFO の提示順はファイル順であるため)。
+        for (edid, (dial, infos)) in part.topic_map {
+            match self.topic_map.entry(edid) {
+                std::collections::hash_map::Entry::Occupied(mut e) => {
+                    let cur = e.get_mut();
+                    cur.0 = dial;
+                    cur.1.extend(infos);
+                }
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert((dial, infos));
+                }
+            }
+        }
     }
 
     /// 指定された ESM ファイルパスからマスターコンテキストを読み込む。
@@ -154,5 +229,142 @@ impl EsmMasterContext {
             + self.hair_map.len()
             + self.lvli_map.len()
             + self.light_map.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::load_order::PluginInfo;
+    use std::path::PathBuf;
+
+    /// サブレコード 1 個分 (sig + u16 size + data) を組み立てる。
+    fn subrecord(sig: &[u8; 4], data: &[u8]) -> Vec<u8> {
+        let mut v = Vec::new();
+        v.extend_from_slice(sig);
+        v.extend_from_slice(&(data.len() as u16).to_le_bytes());
+        v.extend_from_slice(data);
+        v
+    }
+
+    /// TES4 ヘッダーのバイト列を組み立てる。
+    fn tes4(masters: &[&str]) -> Vec<u8> {
+        let mut body = Vec::new();
+        let mut hedr = Vec::new();
+        hedr.extend_from_slice(&0.94f32.to_le_bytes());
+        hedr.extend_from_slice(&0i32.to_le_bytes());
+        hedr.extend_from_slice(&0x800u32.to_le_bytes());
+        body.extend_from_slice(&subrecord(b"HEDR", &hedr));
+        for m in masters {
+            let mut name = m.as_bytes().to_vec();
+            name.push(0);
+            body.extend_from_slice(&subrecord(b"MAST", &name));
+        }
+        let mut v = Vec::new();
+        v.extend_from_slice(b"TES4");
+        v.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        v.extend_from_slice(&1u32.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&15u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&body);
+        v
+    }
+
+    /// LIGH レコード 1 件 (EDID + DATA 32 バイト、半径で版を区別) 。
+    fn ligh(form_id: u32, edid: &str, radius: u32) -> Vec<u8> {
+        let mut body = Vec::new();
+        let mut name = edid.as_bytes().to_vec();
+        name.push(0);
+        body.extend_from_slice(&subrecord(b"EDID", &name));
+        let mut data = Vec::with_capacity(32);
+        data.extend_from_slice(&(-1i32).to_le_bytes());
+        data.extend_from_slice(&radius.to_le_bytes());
+        data.extend_from_slice(&[255, 255, 255, 255]);
+        data.extend_from_slice(&0i32.to_le_bytes());
+        data.extend_from_slice(&1.0f32.to_le_bytes());
+        data.extend_from_slice(&90.0f32.to_le_bytes());
+        data.extend_from_slice(&0u32.to_le_bytes());
+        data.extend_from_slice(&0.0f32.to_le_bytes());
+        body.extend_from_slice(&subrecord(b"DATA", &data));
+
+        let mut v = Vec::new();
+        v.extend_from_slice(b"LIGH");
+        v.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&form_id.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&15u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&body);
+        v
+    }
+
+    /// トップグループ 1 個分でレコード列を包む。
+    fn top_group(sig: &[u8; 4], records: &[Vec<u8>]) -> Vec<u8> {
+        let body: usize = records.iter().map(|r| r.len()).sum();
+        let mut v = Vec::new();
+        v.extend_from_slice(b"GRUP");
+        v.extend_from_slice(&((24 + body) as u32).to_le_bytes());
+        v.extend_from_slice(sig);
+        v.extend_from_slice(&0i32.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        for r in records {
+            v.extend_from_slice(r);
+        }
+        v
+    }
+
+    fn write_temp(name: &str, bytes: &[u8]) -> PathBuf {
+        let dir = std::env::temp_dir().join("fo3_master_merge_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path
+    }
+
+    fn info(name: &str, path: &Path, masters: &[&str]) -> PluginInfo {
+        PluginInfo {
+            file_name: name.to_string(),
+            path: path.to_path_buf(),
+            masters: masters.iter().map(|s| s.to_string()).collect(),
+            is_master: true,
+        }
+    }
+
+    #[test]
+    fn test_load_order_merge_override_and_global_keys() {
+        // ベース: LIGH 0x100 (半径 10)。DLC: 0x100 の上書き (半径 99) と
+        // 自ファイルの 0x01000200 (半径 55)。
+        let mut base = tes4(&[]);
+        base.extend_from_slice(&top_group(b"LIGH", &[ligh(0x0000_0100, "Lamp", 10)]));
+        let base_path = write_temp("Base.esm", &base);
+
+        let mut dlc = tes4(&["Base.esm"]);
+        dlc.extend_from_slice(&top_group(
+            b"LIGH",
+            &[
+                ligh(0x0000_0100, "Lamp", 99),
+                ligh(0x0100_0200, "DlcLamp", 55),
+            ],
+        ));
+        let dlc_path = write_temp("Dlc.esm", &dlc);
+
+        let order = LoadOrder::new(vec![
+            info("Base.esm", &base_path, &[]),
+            info("Dlc.esm", &dlc_path, &["Base.esm"]),
+        ])
+        .unwrap();
+        let ctx = EsmMasterContext::load_from_load_order(&order).unwrap();
+
+        assert_eq!(ctx.light_map.len(), 2);
+        // 上書きは DLC 側 (半径 99) が勝つ。
+        assert_eq!(ctx.light_map[&FormId(0x0000_0100)].radius, 99);
+        // DLC 自身のレコードは全体キー 0x01000200 で引ける。
+        assert_eq!(ctx.light_map[&FormId(0x0100_0200)].radius, 55);
     }
 }
