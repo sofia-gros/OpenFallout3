@@ -15,6 +15,14 @@ use crate::interactive_anim::{MovingPartBinding, RefrBinding};
 
 /// 地形 (LAND) コライダーおよび配置オブジェクト (REFR) の物理剛体を登録し、
 /// 可動パーツ（ドア・蓋など）の `RefrBinding` を構築する。
+///
+/// 登録した剛体・コライダーは全てセル単位で `register_cell_objects` に記録され、
+/// セルアンロード時に `unload_cell_physics` で一括除去できる。
+///
+/// 注意: `all_cell_items` は `scene.refr_mesh_ranges` と同じ順序・同じ対象
+/// (アニメーション静的オブジェクトを除く配置物) でなければならない。
+/// 範囲はフラットインデックスで引くため、対象がずれると別オブジェクトの
+/// メッシュ範囲を掴んでしまう。
 pub fn build_cell_physics(
     physics_world: &mut RapierPhysicsWorld,
     land_inputs: &[(u32, Option<(&LandRecord, i32, i32)>)],
@@ -28,15 +36,11 @@ pub fn build_cell_physics(
     for (cell_id, land_info) in land_inputs {
         if let Some((land, gx, gy)) = land_info {
             let heights = land.compute_heights();
-            if let Some((_, col_handle)) =
+            if let Some((rb_handle, col_handle)) =
                 physics_world.add_land_collision(&heights, *gx, *gy)
             {
                 total_colliders += 1;
-                physics_world
-                    .cell_colliders
-                    .entry(*cell_id)
-                    .or_default()
-                    .push(col_handle);
+                physics_world.register_cell_objects(*cell_id, &[rb_handle], &[col_handle]);
             }
         }
     }
@@ -57,13 +61,10 @@ pub fn build_cell_physics(
                     quat,
                     *form_id as u128,
                 );
+                let rb_handles: Vec<_> = handles.iter().map(|(rb, _)| *rb).collect();
                 let col_handles: Vec<_> = handles.iter().map(|(_, c)| *c).collect();
-                physics_world
-                    .cell_colliders
-                    .entry(*cell_id)
-                    .or_default()
-                    .extend(col_handles);
-                rigid_bodies = handles.into_iter().map(|(rb, _)| rb).collect();
+                physics_world.register_cell_objects(*cell_id, &rb_handles, &col_handles);
+                rigid_bodies = rb_handles;
             }
             let mesh_range = scene
                 .refr_mesh_ranges

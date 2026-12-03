@@ -620,6 +620,7 @@ impl RenderScene {
         nif: Arc<NifFile>,
         anim_clip: Option<Arc<crate::animation::AnimationClip>>,
         texture_cache: &mut HashMap<String, GpuTexture>,
+        cell_id: Option<u32>,
     ) -> usize {
         let parts = vec![nif.clone()];
         let part_refs: Vec<&NifFile> = parts.iter().map(|p| p.as_ref()).collect();
@@ -635,6 +636,10 @@ impl RenderScene {
 
         let start_idx = self.meshes.len();
         self.meshes.append(&mut sub_scene.meshes);
+        // 所属セルを刻み、セルアンロードで一緒に除去できるようにする。
+        for m in &mut self.meshes[start_idx..] {
+            m.cell_id = cell_id;
+        }
 
         for anim_skin in &mut sub_scene.anim_skin_meshes {
             anim_skin.mesh_index += start_idx;
@@ -649,7 +654,7 @@ impl RenderScene {
         let actor = RenderActorInstance {
             form_id,
             base_id,
-            cell_id: None,
+            cell_id,
             name: name.to_string(),
             world_transform: world_transform.clone(),
             skeleton_nif: nif,
@@ -689,7 +694,10 @@ impl RenderScene {
         head_geometry_morph: Option<&crate::facegen::GeometryMorph>,
         head_fg_sym: Option<&[f32]>,
         head_fg_asym: Option<&[f32]>,
+        cell_id: Option<u32>,
     ) -> usize {
+        // このアクターが生成するメッシュ範囲の開始位置 (セル帰属の刻印用)。
+        let mesh_start = self.meshes.len();
         let default_texture = GpuTexture::create_default_white(device, queue);
         let default_normal_texture = GpuTexture::create_default_normal(device, queue);
         let default_glow_texture = GpuTexture::create_default_black(device, queue);
@@ -841,11 +849,16 @@ impl RenderScene {
             }
         }
 
+        // 所属セルを刻み、セルアンロードで一緒に除去できるようにする。
+        for m in &mut self.meshes[mesh_start..] {
+            m.cell_id = cell_id;
+        }
+
         let actor_idx = self.actors.len();
         self.actors.push(RenderActorInstance {
             form_id,
             base_id,
-            cell_id: None,
+            cell_id,
             name: name.to_string(),
             world_transform: world_transform.clone(),
             skeleton_nif,

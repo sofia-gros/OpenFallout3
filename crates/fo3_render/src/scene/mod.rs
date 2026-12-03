@@ -283,14 +283,68 @@ impl RenderScene {
         }
     }
 
-    pub fn unload_cell(&mut self, cell_id: u32) {
+    /// セルをアンロードし、削除されたメッシュの旧インデックス一覧 (昇順) を返す。
+    ///
+    /// 描画メッシュ・コリジョンメッシュ・アクターをセル単位で除去し、
+    /// メッシュインデックスを保持する全リスト (アニメーション対応メッシュ、
+    /// REFR メッシュ範囲、アクターのアニメーションリスト) を再マップする。
+    /// 再マップしないと残存セルのエントリが別セルのメッシュを指す
+    /// (ダングリング参照) ため、除去と再マップは不可分に行う。
+    /// 呼び出し側は戻り値の削除インデックスで RefrBinding 等の外部インデックスも直せる。
+    pub fn unload_cell(&mut self, cell_id: u32) -> Vec<usize> {
+        let removed: Vec<usize> = self
+            .meshes
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| m.cell_id == Some(cell_id))
+            .map(|(i, _)| i)
+            .collect();
+
+        self.actors.retain(|a| a.cell_id != Some(cell_id));
+        if removed.is_empty() {
+            return removed;
+        }
+
         self.meshes.retain(|m| m.cell_id != Some(cell_id));
         self.collision_meshes.retain(|c| c.cell_id != Some(cell_id));
-        self.actors.retain(|a| a.cell_id != Some(cell_id));
+        retain_remap_skin(&mut self.anim_skin_meshes, &removed);
+        retain_remap_rigid(&mut self.anim_rigid_meshes, &removed);
+        self.refr_mesh_ranges
+            .retain_mut(|range| remap_mesh_range(range, &removed));
+        for actor in &mut self.actors {
+            retain_remap_skin(&mut actor.anim_skin_meshes, &removed);
+            retain_remap_rigid(&mut actor.anim_rigid_meshes, &removed);
+        }
+        removed
     }
 
     /// Worldstreaming用: 差分ロードしたシーンを現在のシーンにマージする
+    ///
+    /// `other` 側のメッシュインデックス (アニメーションリスト・REFR 範囲・
+    /// アクターのアニメーションリスト) はマージ先の末尾へオフセットしてから
+    /// 連結する。オフセットしないと追加分が既存メッシュを指してしまう。
     pub fn append(&mut self, mut other: RenderScene) {
+        let offset = self.meshes.len();
+        if offset != 0 {
+            for anim in &mut other.anim_skin_meshes {
+                anim.mesh_index += offset;
+            }
+            for anim in &mut other.anim_rigid_meshes {
+                anim.mesh_index += offset;
+            }
+            for range in &mut other.refr_mesh_ranges {
+                range.start += offset;
+                range.end += offset;
+            }
+            for actor in &mut other.actors {
+                for anim in &mut actor.anim_skin_meshes {
+                    anim.mesh_index += offset;
+                }
+                for anim in &mut actor.anim_rigid_meshes {
+                    anim.mesh_index += offset;
+                }
+            }
+        }
         self.meshes.append(&mut other.meshes);
         self.collision_meshes.append(&mut other.collision_meshes);
         self.anim_skin_meshes.append(&mut other.anim_skin_meshes);
@@ -409,5 +463,103 @@ impl RenderScene {
             render_pass.set_vertex_buffer(0, col_mesh.vertex_buffer.slice(..));
             render_pass.draw(0..col_mesh.num_vertices, 0..1);
         }
+    }
+}
+
+/// 削除されたメッシュインデックス集合 (昇順) に対して旧インデックスを
+/// 新インデックスへ写像する。削除されたインデックス自体は `None`。
+pub fn remap_mesh_index(removed: &[usize], old: usize) -> Option<usize> {
+    match removed.binary_search(&old) {
+        Ok(_) => None,
+        Err(pos) => Some(old - pos),
+    }
+}
+
+/// アニメーション対応スキンメッシュ一覧から削除分を取り除き、残りを再マップする。
+fn retain_remap_skin(list: &mut Vec<AnimatedSkinMesh>, removed: &[usize]) {
+    list.retain_mut(|anim| match remap_mesh_index(removed, anim.mesh_index) {
+        Some(new_index) => {
+            anim.mesh_index = new_index;
+            true
+        }
+        None => false,
+    });
+}
+
+/// アニメーション対応剛体メッシュ一覧から削除分を取り除き、残りを再マップする。
+fn retain_remap_rigid(list: &mut Vec<AnimatedRigidMesh>, removed: &[usize]) {
+    list.retain_mut(|anim| match remap_mesh_index(removed, anim.mesh_index) {
+        Some(new_index) => {
+            anim.mesh_index = new_index;
+            true
+        }
+        None => false,
+    });
+}
+
+/// REFR メッシュ範囲を再マップする。範囲は 1 REFR = 1 セルに属する連続領域の
+/// ため、開始点が削除されていれば範囲ごと破棄し、そうでなければ長さを保ってずらす。
+fn remap_mesh_range(range: &mut std::ops::Range<usize>, removed: &[usize]) -> bool {
+    if range.start >= range.end {
+        // 空範囲は削除点への挿入位置としてずらすだけ (破棄しない)。
+        let shift = removed.partition_point(|&r| r < range.start);
+        range.start -= shift;
+        range.end -= shift;
+        return true;
+    }
+    match remap_mesh_index(removed, range.start) {
+        Some(new_start) => {
+            let len = range.end - range.start;
+            *range = new_start..(new_start + len);
+            true
+        }
+        None => false,
+    }
+}
+
+#[cfg(test)]
+mod streaming_index_tests {
+    use super::*;
+
+    fn skin(index: usize) -> AnimatedSkinMesh {
+        AnimatedSkinMesh {
+            mesh_index: index,
+            part_index: 0,
+            geo_data_block: 0,
+            skin_instance_block: 0,
+        }
+    }
+
+    #[test]
+    fn remap_mesh_index_basics() {
+        let removed = [1usize, 3, 4];
+        assert_eq!(remap_mesh_index(&removed, 0), Some(0));
+        assert_eq!(remap_mesh_index(&removed, 1), None);
+        assert_eq!(remap_mesh_index(&removed, 2), Some(1));
+        assert_eq!(remap_mesh_index(&removed, 3), None);
+        assert_eq!(remap_mesh_index(&removed, 5), Some(2));
+        assert_eq!(remap_mesh_index(&[], 7), Some(7));
+    }
+
+    #[test]
+    fn retain_remap_drops_removed_and_shifts_survivors() {
+        let removed = [1usize, 3, 4];
+        let mut list = vec![skin(0), skin(1), skin(2), skin(4), skin(5)];
+        retain_remap_skin(&mut list, &removed);
+        let indices: Vec<usize> = list.iter().map(|a| a.mesh_index).collect();
+        assert_eq!(indices, vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn remap_range_shifts_kept_and_drops_removed() {
+        let removed = [1usize, 3, 4];
+        let mut kept = 5..8;
+        assert!(remap_mesh_range(&mut kept, &removed));
+        assert_eq!(kept, 2..5);
+        let mut dropped = 3..5;
+        assert!(!remap_mesh_range(&mut dropped, &removed));
+        let mut empty = 5..5;
+        assert!(remap_mesh_range(&mut empty, &removed));
+        assert_eq!(empty, 2..2);
     }
 }

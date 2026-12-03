@@ -60,6 +60,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
         &app.master_context,
         &mut app.nif_cache,
         &mut app.texture_cache,
+        None,
     );
 
     // シーンおよびワールド状態の置換
@@ -71,6 +72,9 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     app.refr_bindings = loaded.refr_bindings;
     app.animators.clear();
     app.focused_interactable = None;
+    // マーカーは前セルのものが残らないよう丸ごと置換する
+    app.markers = loaded.markers;
+    app.markers_by_cell = loaded.markers_by_cell;
     app.anim = AnimState::new(&next_target, &mut app.vfs);
 
     // プレイヤーの出現位置および姿勢角の設定
@@ -103,6 +107,21 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
 
     // 物理ワールドの再初期化
     app.controller.physics_world = loaded.physics_world;
+
+    // ストリーマー状態の再構築: ワールドへ出た場合はロード済みセルを登録し直し、
+    // インテリアへ入った場合は無効化する (室内ではグリッド判定を行わない)。
+    match &next_target {
+        ViewerTarget::World(world_edid, _) => {
+            let mut streamer = crate::streamer::WorldStreamer::new(world_edid.clone(), 1);
+            for (grid, cells) in &loaded.cells_by_grid {
+                streamer.register_grid_cells(*grid, cells);
+            }
+            app.streamer = Some(streamer);
+        }
+        _ => {
+            app.streamer = None;
+        }
+    }
 
     println!("  - セル遷移完了。新しいシーンを描画開始します。");
     update_window_title(&app.window, &next_target);

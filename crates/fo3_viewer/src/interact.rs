@@ -46,6 +46,9 @@ pub enum InteractableKind {
 /// インタラクト可能な 3D 配置オブジェクト。
 #[derive(Clone, Debug)]
 pub struct InteractableObject {
+    /// このオブジェクトが所属するセルの FormID (Worldstreaming 用)。
+    /// セルアンロード時にインタラクト対象も一緒に除去するために使う。
+    pub cell_id: Option<u32>,
     /// 配置参照の FormID (`REFR` または `ACHR`)
     pub form_id: u32,
     /// ベースオブジェクトの FormID (STAT, CONT, DOOR, NPC, etc.)
@@ -234,6 +237,7 @@ mod tests {
         let cam_dir = Vec3::new(0.0, 1.0, 0.0);
 
         let door = InteractableObject {
+            cell_id: None,
             form_id: 0x0001,
             base_id: 0,
             edid: "TestDoor".to_string(),
@@ -254,6 +258,7 @@ mod tests {
         };
 
         let far_door = InteractableObject {
+            cell_id: None,
             form_id: 0x0003,
             base_id: 0,
             edid: "FarDoor".to_string(),
@@ -269,6 +274,7 @@ mod tests {
         };
 
         let side_item = InteractableObject {
+            cell_id: None,
             form_id: 0x0004,
             base_id: 0,
             edid: "SideItem".to_string(),
@@ -298,6 +304,7 @@ mod tests {
         // 4. アクターの顔・胸の高さを見上げた／水平に見下ろした時の判定テスト
         // 足元が Z = -130 にある NPC に対して、プレイヤーの目線 Z = 0 から水平に見ている場合
         let npc = InteractableObject {
+            cell_id: None,
             form_id: 0x0005,
             base_id: 0,
             edid: "ColinMoriarty".to_string(),
@@ -324,6 +331,7 @@ mod tests {
     #[test]
     fn test_find_focused_by_raycast() {
         let door = InteractableObject {
+            cell_id: None,
             form_id: 0x0001572F,
             base_id: 0,
             edid: "ShackDoor".to_string(),

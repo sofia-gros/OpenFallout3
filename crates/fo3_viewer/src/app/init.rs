@@ -117,6 +117,7 @@ impl ViewerState {
             &master_context,
             &mut nif_cache,
             &mut texture_cache,
+            None,
         );
 
         // アニメーション再生状態の初期化
@@ -285,6 +286,7 @@ impl ViewerState {
             interactables: loaded.interactables,
             focused_interactable: None,
             markers: loaded.markers,
+            markers_by_cell: loaded.markers_by_cell,
             refr_bindings: loaded.refr_bindings,
             animators: HashMap::new(),
             inventory: PlayerInventory::new(),
@@ -316,7 +318,13 @@ impl ViewerState {
         };
 
         if let ViewerTarget::World(world_edid, _) = target {
-            state.streamer = Some(crate::streamer::WorldStreamer::new(world_edid.clone(), 1));
+            // 初期ロード済みセルをストリーマーへ登録する。登録しないと
+            // 最初のグリッド判定で全セルが二重ロードされてしまう。
+            let mut streamer = crate::streamer::WorldStreamer::new(world_edid.clone(), 1);
+            for (grid, cells) in &loaded.cells_by_grid {
+                streamer.register_grid_cells(*grid, cells);
+            }
+            state.streamer = Some(streamer);
         }
 
         // NavGraphの構築

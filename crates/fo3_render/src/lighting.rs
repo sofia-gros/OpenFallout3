@@ -67,6 +67,9 @@ pub struct PlacedPointLight {
     pub radius: f32,
     pub color: [f32; 3],
     pub falloff: f32,
+    /// この光源が所属するセルの FormID (Worldstreaming 用)。
+    /// セルアンロード時に光源も一緒に除去するために使う。
+    pub cell_id: Option<u32>,
 }
 
 impl LightingUniform {

@@ -11,12 +11,22 @@ use fo3_esm::{CellRecord, EsmReader, LandRecord, RefrRecord};
 use crate::types::ViewerTarget;
 
 /// ターゲット指定に基づき ESM から対象セル群および近傍セル・LAND を探索・抽出する。
+///
+/// 第 3 戻り値はグリッド帰属表 (グリッド座標 → セル FormID 一覧) で、
+/// ワールド系ターゲットでのみ意味を持つ。グリッド座標を持たないセルは
+/// 範囲内の全グリッドへ帰属させる (WorldStreamer の参照数管理と対)。
 pub fn find_cells_for_target(
     data_dir: &str,
     target: &ViewerTarget,
-) -> (EsmReader<BufReader<File>>, Vec<(CellRecord, Vec<RefrRecord>, Option<LandRecord>)>) {
+) -> (
+    EsmReader<BufReader<File>>,
+    Vec<(CellRecord, Vec<RefrRecord>, Option<LandRecord>)>,
+    Vec<((i32, i32), Vec<u32>)>,
+) {
     let esm_path = Path::new(data_dir).join("Fallout3.esm");
     let mut esm_reader = EsmReader::open(&esm_path).expect("Failed to open Fallout3.esm");
+
+    let mut cells_by_grid: Vec<((i32, i32), Vec<u32>)> = Vec::new();
 
     let cells: Vec<(CellRecord, Vec<RefrRecord>, Option<LandRecord>)> = match target {
         ViewerTarget::NewGame { .. } => {
@@ -59,6 +69,30 @@ pub fn find_cells_for_target(
                     world_edid
                 );
             }
+            // グリッド帰属表: 座標を持つセルは自グリッドへ、持たないセル
+            // (パーシステントセル等) は範囲内の全グリッドへ帰属させる。
+            {
+                let mut gridless: Vec<u32> = Vec::new();
+                for (cell, _, _) in &cells {
+                    match cell.grid {
+                        Some(g) => {
+                            let entry = cells_by_grid
+                                .iter_mut()
+                                .find(|(grid, _)| *grid == g);
+                            match entry {
+                                Some((_, ids)) => ids.push(cell.form_id.0),
+                                None => cells_by_grid.push((g, vec![cell.form_id.0])),
+                            }
+                        }
+                        None => gridless.push(cell.form_id.0),
+                    }
+                }
+                if !gridless.is_empty() {
+                    for (_, ids) in cells_by_grid.iter_mut() {
+                        ids.extend(gridless.iter().copied());
+                    }
+                }
+            }
             cells
         }
         ViewerTarget::WorldGrids(world_edid, grids) => {
@@ -74,6 +108,8 @@ pub fn find_cells_for_target(
                     Some(*g),
                     0,
                 ) {
+                    let ids: Vec<u32> = cells.iter().map(|(c, _, _)| c.form_id.0).collect();
+                    cells_by_grid.push((*g, ids));
                     all_cells.append(&mut cells);
                 }
             }
@@ -83,5 +119,5 @@ pub fn find_cells_for_target(
     };
 
     println!("ロード対象セル数: {}", cells.len());
-    (esm_reader, cells)
+    (esm_reader, cells, cells_by_grid)
 }
