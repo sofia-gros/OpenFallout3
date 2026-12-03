@@ -3,37 +3,43 @@
 //! 参照元: Gamebryo 2.6 レンダリングパイプライン & winit イベントループ
 
 use pollster::FutureExt;
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::window::{Window, WindowId};
 
-use crate::types::{CameraMode, ViewerTarget};
-use super::ViewerState;
-
-/// winit アプリケーションハンドラ。
-pub struct App {
-    pub data_dir: String,
-    pub target: ViewerTarget,
-    pub state: Option<ViewerState>,
-}
+use crate::types::CameraMode;
+use super::{App, PreloadedGameData, ViewerState};
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.state.is_none() {
+        if self.state.is_none() && self.loading_window.is_none() {
             let window_attributes = Window::default_attributes()
-                .with_title("OpenFallout3 Viewer")
+                .with_title("OpenFallout3 Viewer - Loading game data")
                 .with_inner_size(PhysicalSize::new(1280, 720));
             let window = Arc::new(event_loop.create_window(window_attributes).unwrap());
-            let state = ViewerState::new(window.clone(), &self.data_dir, &self.target).block_on();
-            self.state = Some(state);
+            let (sender, receiver) = mpsc::sync_channel(1);
+            let data_dir = self.data_dir.clone();
+            std::thread::spawn(move || {
+                let vfs = crate::init::initialize_vfs(&data_dir);
+                let master_context = Arc::new(crate::init::initialize_master_context(&data_dir));
+                let _ = sender.send(PreloadedGameData { vfs, master_context });
+            });
+            self.loading_window = Some(window.clone());
+            self.preload_receiver = Some(receiver);
             window.request_redraw();
         }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if self.state.is_none() {
+            if matches!(event, WindowEvent::CloseRequested) {
+                event_loop.exit();
+            }
+            return;
+        }
         let state = match self.state.as_mut() {
             Some(s) => s,
             None => return,
@@ -128,8 +134,29 @@ impl ApplicationHandler for App {
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        if self.state.is_none() {
+            let preloaded = self
+                .preload_receiver
+                .as_ref()
+                .and_then(|receiver| receiver.try_recv().ok());
+            if let Some(preloaded) = preloaded {
+                self.preload_receiver = None;
+                if let Some(window) = self.loading_window.as_ref() {
+                    let state = ViewerState::new_with_preloaded(
+                        window.clone(),
+                        &self.data_dir,
+                        &self.target,
+                        preloaded,
+                    )
+                    .block_on();
+                    self.state = Some(state);
+                }
+            }
+        }
         if let Some(ref state) = self.state {
             state.window.request_redraw();
+        } else if let Some(window) = self.loading_window.as_ref() {
+            window.request_redraw();
         }
     }
 }

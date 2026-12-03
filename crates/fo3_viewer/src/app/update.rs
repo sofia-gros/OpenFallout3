@@ -217,9 +217,6 @@ impl ViewerState {
             bytemuck::cast_slice(&[light_uniform]),
         );
 
-        // セル配置アクターの更新
-        self.scene.update_actors(dt, &self.device, &self.queue);
-
         // プレイヤーアクター (三人称・一人称) の姿勢・位置・ロコモーション・GPUスキニング更新
         if let Some(ref mut player) = self.controller.player_actor {
             let feet_pos = self.controller.character_controller.feet_position();
@@ -266,7 +263,9 @@ impl ViewerState {
         self.anim
             .update(dt, &self.device, &self.queue, &mut self.scene);
 
-        // 全 NPC アクターのアニメーション・ボーン姿勢・メッシュ更新と NavPath に沿った移動
+        // 全 NPC アクターのアニメーション・ボーン姿勢・メッシュ更新と NavPath に沿った移動。
+        // このループが全アクターの唯一の更新箇所である。前段で同じ actor.update を
+        // 呼ぶと CPU スキニングと GPU バッファ書き込みを一フレームに二重実行する。
         let walk_speed = 60.0; // 簡易的な歩行速度 (units/sec)
 
         for actor in &mut self.scene.actors {

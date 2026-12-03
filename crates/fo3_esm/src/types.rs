@@ -98,6 +98,7 @@ pub const SUB_LVLO: FourCC = FourCC(*b"LVLO");
 pub const SUB_LVLD: FourCC = FourCC(*b"LVLD");
 pub const SUB_LVLF: FourCC = FourCC(*b"LVLF");
 pub const SUB_HEDR: FourCC = FourCC(*b"HEDR");
+pub const SUB_VTCK: FourCC = FourCC(*b"VTCK");
 pub const SUB_CNAM: FourCC = FourCC(*b"CNAM");
 pub const SUB_SNAM: FourCC = FourCC(*b"SNAM");
 pub const SUB_INAM: FourCC = FourCC(*b"INAM");

@@ -9,6 +9,17 @@ use fo3_physics::{RapierCharacterController, RapierPhysicsWorld};
 use fo3_render::OrbitCamera;
 use std::time::Instant;
 
+/// 1フレームにシミュレーションへ渡せる最大時間（秒）。
+///
+/// デバッガ停止などの復帰時に過大な移動を防ぐための上限であり、通常の
+/// 低 FPS 時間を 1/60 秒へ切り詰める用途には使わない。
+const MAX_FRAME_DT: f32 = 0.5;
+
+/// 実測フレーム時間をゲーム更新へ渡す値へ正規化する。
+fn simulation_delta(raw_dt: f32) -> f32 {
+    raw_dt.clamp(0.001, MAX_FRAME_DT)
+}
+
 /// 入力と移動状態を保持するコントローラー。
 pub struct Controller {
     pub camera_mode: CameraMode,
@@ -81,14 +92,11 @@ impl Controller {
     /// フレームごとの物理・キャラクタ位置更新を行い、dt (秒) を返す。
     pub fn update(&mut self) -> f32 {
         let now = Instant::now();
-        // Fallout 3 実機のゲームロジックは 30fps 基準のタイマーで設計されている。
-        // 高 FPS 環境 (100fps 以上) では `dt` が短すぎてタイマーが即刻消費され、
-        // ステージ連鎖が 1 フレームで全部発火するバグが発生する。
-        // ゲームロジック dt を 1/60 秒 (≒16.67ms) 以下に制限する。
-        // 参照元: Fallout 3 実機ゲームループ仕様 (GameMode 30fps 更新周期)
-        const MAX_LOGIC_DT: f32 = 1.0 / 60.0;
-        let raw_dt = (now - self.last_frame_time).as_secs_f32().clamp(0.001, 0.5);
-        let dt = raw_dt.min(MAX_LOGIC_DT);
+        // デバッガ停止やウィンドウ復帰直後に、単一フレームで過大な物理移動を
+        // 発生させないための上限である。低 FPS 時にここで時間を 1/60 秒へ
+        // 切り捨てると、クエストタイマーやフェードが実時間より遅く進む。
+        let raw_dt = (now - self.last_frame_time).as_secs_f32();
+        let dt = simulation_delta(raw_dt);
         self.last_frame_time = now;
 
         // Fallout 3 実機標準プレイヤーカメラ（物理シミュレーション & KCC）
@@ -189,5 +197,20 @@ impl Controller {
         }
 
         dt
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::simulation_delta;
+
+    #[test]
+    fn 低フレームレートでも経過時間を一六〇秒へ切り捨てない() {
+        assert!((simulation_delta(0.1) - 0.1).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn 異常に長い停止だけを安全な上限へ制限する() {
+        assert!((simulation_delta(3.0) - 0.5).abs() < f32::EPSILON);
     }
 }

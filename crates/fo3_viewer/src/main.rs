@@ -119,6 +119,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         data_dir,
         target,
         state: None,
+        loading_window: None,
+        preload_receiver: None,
     };
 
     event_loop.run_app(&mut app)?;

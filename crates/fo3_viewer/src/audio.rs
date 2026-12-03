@@ -43,6 +43,17 @@ pub struct Subtitle {
     pub topic: Option<String>,
 }
 
+/// 再生中の効果音を保持するエントリ。
+///
+/// `rodio::Sink` は所有者が破棄されると再生も停止するため、台詞に紐付かない
+/// `PlaySound` の Sink をフレーム間で保持する。
+struct ActiveSound {
+    /// ESM の SOUN EDID または直接指定された相対パス。
+    source: String,
+    /// 再生キューと出力を保持する Sink。
+    sink: Arc<Sink>,
+}
+
 /// クロスプラットフォーム オーディオおよび実機ダイアログ進行管理システム。
 pub struct SoundEngine {
     /// rodio 出力ストリーム (ドロップされると再生が止まるため保持)
@@ -52,6 +63,8 @@ pub struct SoundEngine {
     /// 現在のボイス再生シンク
     /// Active subtitles and their optional voice sinks per actor
     pub active_subtitles: HashMap<FormId, (Subtitle, Option<Arc<Sink>>)>,
+    /// 再生中の非台詞効果音。
+    active_sounds: Vec<ActiveSound>,
     /// Last processed quest stages (QuestID -> Stage)
     last_processed_stages: HashMap<FormId, u32>,
     /// 発話済み INFO レコードの FormID (実機 Say Once フラグ対応)
@@ -73,6 +86,7 @@ impl SoundEngine {
             _stream: stream,
             stream_handle,
             active_subtitles: HashMap::new(),
+            active_sounds: Vec::new(),
             last_processed_stages: HashMap::new(),
             spoken_infos: HashSet::new(),
         }
@@ -172,6 +186,15 @@ impl SoundEngine {
         master: &EsmMasterContext,
         vfs: &mut VfsManager,
     ) {
+        // 再生完了した効果音だけを回収する。Sink の所有権は完了まで保持する。
+        self.active_sounds.retain(|sound| {
+            let is_finished = sound.sink.empty();
+            if is_finished {
+                println!("[SoundEngine] 効果音再生完了: \"{}\"", sound.source);
+            }
+            !is_finished
+        });
+
         // 台詞終了フレーム記録: ResultScript の setstage は遅延キュー (pending_stage_scripts) へ
         // 積まれ次フレームの app.update で適用されるため、終了と同一フレームで doTalk の
         // 再評価・再 push を行うと性別選択前に次の行が再生されてしまう。
@@ -231,10 +254,20 @@ impl SoundEngine {
                     "[SoundEngine] PlaySound: EDID=\"{}\" -> File=\"{}\"",
                     soun.edid, soun.sound_file
                 );
-                let _ = self.play_sound_file(&soun.sound_file, vfs, false);
+                if let Some((_, sink)) = self.play_sound_file(&soun.sound_file, vfs, false) {
+                    self.active_sounds.push(ActiveSound {
+                        source: soun.edid.clone(),
+                        sink,
+                    });
+                }
             } else {
                 // 直接ファイルパス指定の場合
-                let _ = self.play_sound_file(clean, vfs, false);
+                if let Some((_, sink)) = self.play_sound_file(clean, vfs, false) {
+                    self.active_sounds.push(ActiveSound {
+                        source: clean.to_string(),
+                        sink,
+                    });
+                }
             }
         }
 
@@ -250,6 +283,11 @@ impl SoundEngine {
                 }
             };
 
+            let speaker_voice_type = speaker_id.and_then(|sid| {
+                let base_id = vm.refr_base_map.get(&sid).copied().unwrap_or(sid);
+                master.npc_map.get(&base_id).and_then(|npc| npc.voice_type)
+            });
+
             // 条件式 (CTDA) 評価コンテキストの構築
             let cond_ctx = ConditionContext {
                 speaker: speaker_id,
@@ -260,6 +298,7 @@ impl SoundEngine {
                 quest_stage_history: vm.quest_manager.get_stage_history_u32(),
                 inventory: vm.inventory.clone(),
                 is_female: vm.player_is_female,
+                speaker_voice_type,
                 script_vars: Default::default(),
             };
 
@@ -267,44 +306,19 @@ impl SoundEngine {
             let matched_info: Option<&InfoRecord> = infos
                 .iter()
                 .find(|info| {
-                    let is_say_once = (info.flags & 0x0004) != 0;
-                    if is_say_once && self.spoken_infos.contains(&info.form_id) {
-                        return false;
-                    }
                     if self.spoken_infos.contains(&info.form_id) {
-                        println!("[SoundEngine DEBUG] Skipping info {:?} because already spoken", info.form_id);
                         return false;
                     }
-                    if info.conditions.is_empty() {
-                        println!("[SoundEngine DEBUG] Matching info {:?} because conditions empty", info.form_id);
-                        true
-                    } else {
-                        let res = evaluate_conditions(&info.conditions, &cond_ctx, vm);
-                        println!("[SoundEngine DEBUG] Evaluated conditions for info {:?} = {}", info.form_id, res);
-                        res
-                    }
+                    info.conditions.is_empty() || evaluate_conditions(&info.conditions, &cond_ctx, vm)
                 })
                 .or_else(|| {
-                    // 未読がない場合、Say Once でない候補から再探索
-                    // ただし既読 INFO (spoken_infos) は厳格に除外する:
-                    // doTalk はラッチ保持されるため、未読行が尽きたトピックで同じ行を
-                    // 再選択し続ける無限ループを防ぎ、下位の doTalk フラグ解除処理へ到達させる。
+                    // 未読がない場合、Say Once でない候補から再探索 (spoken_infos は除外)
                     infos.iter().find(|info| {
-                        if self.spoken_infos.contains(&info.form_id) {
-                            return false;
-                        }
                         let is_say_once = (info.flags & 0x0004) != 0;
-                        if is_say_once {
+                        if is_say_once || self.spoken_infos.contains(&info.form_id) {
                             return false;
                         }
-                        if info.conditions.is_empty() {
-                            println!("[SoundEngine DEBUG] Fallback Matching info {:?} because conditions empty", info.form_id);
-                            true
-                        } else {
-                            let res = evaluate_conditions(&info.conditions, &cond_ctx, vm);
-                            println!("[SoundEngine DEBUG] Fallback Evaluated conditions for info {:?} = {}", info.form_id, res);
-                            res
-                        }
+                        info.conditions.is_empty() || evaluate_conditions(&info.conditions, &cond_ctx, vm)
                     })
                 });
 

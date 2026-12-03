@@ -28,6 +28,8 @@ pub struct ConditionContext {
     pub inventory: HashMap<FormId, u32>,
     /// プレイヤー性別 (true: Female=1, false: Male=0)
     pub is_female: bool,
+    /// 話者のボイスタイプ FormID (VTYP)
+    pub speaker_voice_type: Option<FormId>,
     /// スクリプト変数 (`(RefrFormID, VarIndex) -> f32`)
     pub script_vars: HashMap<(FormId, u32), f32>,
 }
@@ -102,39 +104,87 @@ pub fn evaluate_single_condition(cond: &TargetCondition, ctx: &ConditionContext,
             ctx.speaker_pos.distance(ctx.player_pos)
         }
         FN_GET_SCRIPT_VARIABLE => {
-            // 対象オブジェクトのローカル変数 (param1: Refr FormID, param2: Var Index)
-            let refr_id = FormId(cond.param1);
+            // 対象オブジェクトまたはクエストのローカル変数 (param1: Refr/Quest FormID, param2: Var Index)
+            let target_id = FormId(cond.param1);
             let var_idx = cond.param2;
             
-            // 1. Refr FormID にアタッチされているスクリプトを特定 (Refrまたは直接Script FormID)
-            let script_id = vm.attached_scripts.get(&refr_id).copied()
-                .or_else(|| vm.scripts.get(&refr_id).map(|s| s.form_id));
-            
+            // 1. クエスト変数の解決 (target_id が Quest の場合)
             let mut val = 0.0;
-            if let Some(s_id) = script_id {
-                // 2. スクリプトレコードから変数名を取得
-                if let Some(scpt) = vm.scripts.get(&s_id) {
-                    let local_var = scpt.local_vars.iter().find(|v| v.index == var_idx)
-                        .or_else(|| scpt.local_vars.get(var_idx as usize));
-                        
-                    if let Some(local_var) = local_var {
-                        let var_name_lower = local_var.name.to_lowercase();
-                        let cross_ref_key = format!("{:08X}.{}", refr_id.0, var_name_lower);
-                        
-                        // 3. vm.globals / locals から値を取得
-                        if let Some(&v) = vm.globals.get(&cross_ref_key) {
-                            val = v;
-                        } else if let Some(&v) = vm.locals.get(&cross_ref_key) {
-                            val = v;
-                        } else if let Some(&v) = vm.locals.get(&var_name_lower) {
-                            val = v;
-                        } else {
-                            val = 0.0;
+            if let Some(quest) = vm.quest_manager.quests.get(&target_id) {
+                if let Some(s_id) = quest.script_form_id {
+                    if let Some(scpt) = vm.scripts.get(&s_id) {
+                        if let Some(local_var) = scpt.local_vars.iter().find(|v| v.index == var_idx)
+                            .or_else(|| scpt.local_vars.get(var_idx as usize))
+                        {
+                            let var_name_lower = local_var.name.to_lowercase();
+                            if let Some(v) = vm.quest_manager.get_quest_variable(target_id, &var_name_lower) {
+                                val = v as f32;
+                            } else {
+                                let cross_ref_key = format!("{:08X}.{}", target_id.0, var_name_lower);
+                                if let Some(&v) = vm.globals.get(&cross_ref_key).or_else(|| vm.locals.get(&cross_ref_key)) {
+                                    val = v;
+                                }
+                            }
                         }
                     }
                 }
             }
+
+            // 2. Refr FormID にアタッチされているスクリプトを特定 (Refrまたは直接Script FormID)
+            let script_id = vm.attached_scripts.get(&target_id).copied()
+                .or_else(|| vm.scripts.get(&target_id).map(|s| s.form_id));
+            
+            if val == 0.0 {
+                if let Some(s_id) = script_id {
+                    // 3. スクリプトレコードから変数名を取得
+                    if let Some(scpt) = vm.scripts.get(&s_id) {
+                        if let Some(local_var) = scpt.local_vars.iter().find(|v| v.index == var_idx)
+                            .or_else(|| scpt.local_vars.get(var_idx as usize))
+                        {
+                            let var_name_lower = local_var.name.to_lowercase();
+                            let cross_ref_key = format!("{:08X}.{}", target_id.0, var_name_lower);
+                            let cross_ref_key_lower = format!("{:08x}.{}", target_id.0, var_name_lower);
+                            
+                            // pending_var_updates から最新値を取得
+                            if let Some((_, _, v)) = vm.pending_var_updates.iter().rev()
+                                .find(|(id, name, _)| *id == target_id && name.eq_ignore_ascii_case(&var_name_lower))
+                            {
+                                val = *v as f32;
+                            } else if let Some(&v) = vm.globals.get(&cross_ref_key) {
+                                val = v;
+                            } else if let Some(&v) = vm.globals.get(&cross_ref_key_lower) {
+                                val = v;
+                            } else if let Some(&v) = vm.locals.get(&cross_ref_key) {
+                                val = v;
+                            } else if let Some(&v) = vm.locals.get(&cross_ref_key_lower) {
+                                val = v;
+                            } else if let Some(&v) = vm.locals.get(&var_name_lower) {
+                                val = v;
+                            } else if let Some((edid, _)) = vm.edid_map.iter().find(|(_, &id)| id == target_id) {
+                                let edid_key = format!("{}.{}", edid.to_lowercase(), var_name_lower);
+                                if let Some(&v) = vm.globals.get(&edid_key).or_else(|| vm.locals.get(&edid_key)) {
+                                    val = v;
+                                }
+                            }
+                        }
+                    }
+                } else if let Some((_, _, v)) = vm.pending_var_updates.iter().rev().find(|(id, _, _)| *id == target_id) {
+                    val = *v as f32;
+                }
+            }
             val
+        }
+        FN_GET_IS_VOICE_TYPE => {
+            // 話者のボイスタイプ (VTYP) と比較
+            if let Some(vt) = ctx.speaker_voice_type {
+                if vt.0 == cond.param1 {
+                    1.0
+                } else {
+                    0.0
+                }
+            } else {
+                0.0
+            }
         }
         _ => {
             // 未実装関数は一旦true扱い(Fallout 3 の進行停止を防ぐため)

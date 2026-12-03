@@ -662,7 +662,7 @@ impl GpuMesh {
         let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Mesh Vertex Buffer"),
             contents: bytemuck::cast_slice(vertices),
-            usage: wgpu::BufferUsages::VERTEX,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
         });
 
         let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -682,12 +682,13 @@ impl GpuMesh {
     /// CPU スキニング結果で頂点バッファを差し替える。
     ///
     /// 毎フレームのアニメーション更新時に呼び出し、新しいスキン済み頂点データで
-    /// 既存の頂点バッファを新規バッファに置き換える（GPU バッファは不変長のため再作成）。
+    /// スキニング計算結果の頂点データを既存の頂点バッファへインプレース書き込みする。
+    /// 毎フレームの GPU バッファ新規再確保（`create_buffer`）を回避し、GPU ドライバのブロッキングと FPS 低下を解消。
     ///
-    /// 参照元: Gamebryo 2.6 `NiSkinInstance::Update`（毎フレームの変形計算と GPU 書き込み）
+    /// 参照元: Gamebryo 2.6 `NiSkinInstance::Update`（動的頂点バッファへのインプレース更新）
     pub fn update_skinned_vertices(
         &mut self,
-        device: &wgpu::Device,
+        queue: &wgpu::Queue,
         data: &NiTriShapeData,
         skinned_positions: &[[f32; 3]],
         skinned_normals: &[[f32; 3]],
@@ -753,12 +754,12 @@ impl GpuMesh {
             });
         }
 
-        // 新バッファを作成してスワップ（サイズが同一のため実質インプレース相当）
-        self.vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Skinned Mesh Vertex Buffer"),
-            contents: bytemuck::cast_slice(&vertices),
-            usage: wgpu::BufferUsages::VERTEX,
-        });
+        // 既存の頂点バッファへインプレース書き込み（バッファ再生成を完全排除）
+        queue.write_buffer(
+            &self.vertex_buffer,
+            0,
+            bytemuck::cast_slice(&vertices),
+        );
 
         // スキニング後の頂点座標に合わせてバウンディングスフィアを再計算・更新
         // 参照元: Gamebryo 2.6 `NiSkinInstance::UpdateWorldBound`

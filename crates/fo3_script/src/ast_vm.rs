@@ -109,6 +109,12 @@ impl ScriptVm {
                 // ドット修飾 (Quest.Var または Ref.Var) の永続化
                 if let Some((prefix, sub)) = target_lower.split_once('.') {
                     if let Ok(id) = self.resolve_form_id(prefix) {
+                        let hex_key_upper = format!("{:08X}.{}", id.0, sub);
+                        let hex_key_lower = format!("{:08x}.{}", id.0, sub);
+                        self.locals.insert(hex_key_upper.clone(), val);
+                        self.locals.insert(hex_key_lower.clone(), val);
+                        self.globals.insert(hex_key_upper, val);
+                        self.globals.insert(hex_key_lower, val);
                         if self.quest_manager.quests.contains_key(&id) {
                             self.quest_manager.set_quest_variable(id, sub, val as f64);
                         } else {

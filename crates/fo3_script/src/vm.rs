@@ -84,6 +84,8 @@ pub struct ScriptVm {
     /// 実機 ESM スクリプトレコード群 (FormId -> ScptRecord)
     pub scripts: HashMap<FormId, ScptRecord>,
     pub attached_scripts: HashMap<FormId, FormId>,
+    /// 配置参照 FormID からベースオブジェクト FormID への逆引きマップ (REFR/ACHR -> Base)
+    pub refr_base_map: HashMap<FormId, FormId>,
     pub pending_var_updates: Vec<(FormId, String, f64)>,
     pub pending_events: Vec<crate::GameEvent>,
     /// Bink ムービー再生リクエストキュー (再生ファイル名)
@@ -142,6 +144,7 @@ impl Default for ScriptVm {
             unlocked_objects: HashSet::new(),
             scripts: HashMap::new(),
             attached_scripts: HashMap::new(),
+            refr_base_map: HashMap::new(),
             pending_var_updates: Vec::new(),
             pending_events: Vec::new(),
             play_bink_queue: Vec::new(),
@@ -211,9 +214,6 @@ impl ScriptVm {
         } else {
             Err(ScriptError::ParseError(format!("Unknown FormID/EditorID: {}", clean)))
         };
-        if clean.eq_ignore_ascii_case("cg00dadref") || clean.eq_ignore_ascii_case("cg00") {
-            println!("[VM] resolve_form_id('{}') -> {:?}", s, res);
-        }
         res
     }
 

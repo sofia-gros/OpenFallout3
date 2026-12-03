@@ -34,9 +34,13 @@ pub mod opcodes {
 /// スクリプトおよび CTDA 条件式で使用される組み込み関数 ID
 pub mod functions {
     /// オブジェクト間距離取得 (`GetDistance [Target]`)
-    pub const FN_GET_DISTANCE: u16 = 0x0035;
+    /// 参照元: `references/openmw/components/esm4/script.hpp` (FUN_GetDistance = 35)
+    pub const FN_GET_DISTANCE: u16 = 35;
     /// 同一セル存在判定 (`GetInSameCell [Target]`)
     pub const FN_GET_IN_SAME_CELL: u16 = 0x0038;
+    /// スクリプト変数取得 (`GetScriptVariable [Reference] [VariableIndex]`)
+    /// 参照元: `references/openmw/components/esm4/script.hpp:98` (FUN_GetScriptVariable = 53 = 0x0035)
+    pub const FN_GET_SCRIPT_VARIABLE: u16 = 53;
     /// 対象性別判定 (`GetIsSex [0=Male, 1=Female]`)
     /// 参照元: `references/openmw/components/esm4/script.hpp:112` (FUN_GetIsSex = 70 = 0x0046)
     pub const FN_GET_IS_SEX: u16 = 0x0046;
@@ -83,6 +87,7 @@ pub mod functions {
     pub const FN_SAY: u16 = 0x00A0;
     /// 会話開始 (`StartConversation [ActorFormID]`)
     pub const FN_START_CONVERSATION: u16 = 0x00A1;
-    /// スクリプト変数取得 (`GetScriptVariable [Reference] [VariableIndex]`)
-    pub const FN_GET_SCRIPT_VARIABLE: u16 = 0x01AB;
+    /// 対象ボイスタイプ判定 (`GetIsVoiceType [VoiceTypeFormID]`)
+    /// 参照元: `references/openmw/components/esm4/script.hpp:262` (FUN_GetIsVoiceType = 427 = 0x01AB)
+    pub const FN_GET_IS_VOICE_TYPE: u16 = 427;
 }

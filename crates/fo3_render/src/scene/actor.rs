@@ -214,7 +214,7 @@ impl RenderActorInstance {
                 {
                     meshes[mesh_index]
                         .mesh
-                        .update_skinned_vertices(device, geo_data, &positions, &normals);
+                        .update_skinned_vertices(queue, geo_data, &positions, &normals);
                 }
             }
         }
@@ -432,6 +432,7 @@ impl RenderScene {
     pub fn update_animated_skins(
         &mut self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         nif: &NifFile,
         bone_world_map: &HashMap<i32, Mat4>,
     ) {
@@ -473,7 +474,7 @@ impl RenderScene {
             {
                 self.meshes[mesh_index]
                     .mesh
-                    .update_skinned_vertices(device, geo_data, &positions, &normals);
+                    .update_skinned_vertices(queue, geo_data, &positions, &normals);
             }
         }
     }
@@ -547,7 +548,7 @@ impl RenderScene {
             {
                 self.meshes[mesh_index]
                     .mesh
-                    .update_skinned_vertices(device, geo_data, &positions, &normals);
+                    .update_skinned_vertices(queue, geo_data, &positions, &normals);
             }
         }
     }

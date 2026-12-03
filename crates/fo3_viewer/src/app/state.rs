@@ -73,6 +73,7 @@ impl ViewerState {
         for obj in &self.interactables {
             let obj_id = FormId(obj.form_id);
             let base_id = FormId(obj.base_id);
+            self.vm.refr_base_map.insert(obj_id, base_id);
 
             if let Some(base_info) = self.master_context.model_map.get(&base_id) {
                 if let Some(script_id) = base_info.script {
@@ -91,6 +92,7 @@ impl ViewerState {
         for actor in &self.scene.actors {
             let obj_id = fo3_esm::FormId(actor.form_id);
             let base_id = fo3_esm::FormId(actor.base_id);
+            self.vm.refr_base_map.insert(obj_id, base_id);
 
             if let Some(npc) = self.master_context.npc_map.get(&base_id) {
                 if let Some(script_id) = npc.script {

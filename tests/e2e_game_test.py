@@ -151,7 +151,9 @@ def run_e2e_test():
     
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     data_dir = r"A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data"
-    exe_path = os.path.join(repo_root, "target", "debug", "fo3_viewer.exe")
+    release_exe = os.path.join(repo_root, "target", "release", "fo3_viewer.exe")
+    debug_exe = os.path.join(repo_root, "target", "debug", "fo3_viewer.exe")
+    exe_path = release_exe if os.path.exists(release_exe) else debug_exe
     
     if not os.path.exists(exe_path):
         print(f"[*] バイナリが存在しません。ビルドを実行中: {exe_path}")
@@ -207,7 +209,7 @@ def run_e2e_test():
     t = threading.Thread(target=log_reader, daemon=True)
     t.start()
     
-    test_duration = 60 # 最大 60 秒間実行
+    test_duration = 75 # 最大 75 秒間実行
     start_time = time.time()
     
     print("[*] プロセス出力を監視し、ウィンドウ生成および描画開始を待機中...")
@@ -257,8 +259,8 @@ def run_e2e_test():
                 print("[*] 入力注入: W キー (前進移動 1秒)")
                 send_key(VK_KEY_W, hold_time=1.0)
                 action_step = 4
-            elif action_step == 4 and gp_elapsed > 15.0:
-                print("[*] 目標シナリオ完了。テスト終了フェーズへ進みます。")
+            elif action_step == 4 and gp_elapsed > 35.0:
+                print("[*] 目標シナリオ完了 (10秒タイマー満了および出生後ステージ進行を待機完了)。テスト終了フェーズへ進みます。")
                 break
                 
         time.sleep(0.5)

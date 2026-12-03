@@ -17,10 +17,25 @@ use crate::inventory::PlayerInventory;
 use crate::loader::load_scene;
 use crate::types::{print_controls_guide, update_window_title, ViewerTarget};
 use crate::ui::ViewerMode;
-use super::ViewerState;
+use super::{PreloadedGameData, ViewerState};
 
 impl ViewerState {
+    /// 同期起動用に、起動データを読み込んでから状態を構築する。
     pub async fn new(window: Arc<Window>, data_dir: &str, target: &ViewerTarget) -> Self {
+        let preloaded = PreloadedGameData {
+            vfs: crate::init::initialize_vfs(data_dir),
+            master_context: Arc::new(crate::init::initialize_master_context(data_dir)),
+        };
+        Self::new_with_preloaded(window, data_dir, target, preloaded).await
+    }
+
+    /// バックグラウンドで解析済みのゲームデータを使って GPU と初期シーンを構築する。
+    pub async fn new_with_preloaded(
+        window: Arc<Window>,
+        data_dir: &str,
+        target: &ViewerTarget,
+        preloaded: PreloadedGameData,
+    ) -> Self {
         let size = window.inner_size();
         let width = size.width.max(1);
         let height = size.height.max(1);
@@ -83,11 +98,9 @@ impl ViewerState {
         let context = RenderContext::new(&device, surface_format);
         let depth_view = RenderContext::create_depth_texture(&device, width, height);
 
-        // 永続 VFS の初期化 (全 BSA を一度だけオープン・インデックス常駐)
-        let mut vfs = crate::init::initialize_vfs(data_dir);
-
-        // マスター ESM 静的定義の初期化 (3Dモデル、アクター、防具、光源マップの一括常駐)
-        let master_context = Arc::new(crate::init::initialize_master_context(data_dir));
+        // BSA 索引と ESM 解析は App のバックグラウンド読込で完了済みである。
+        let mut vfs = preloaded.vfs;
+        let master_context = preloaded.master_context;
 
         // NIF AST および GPU テクスチャの永続キャッシュ
         let mut nif_cache = fo3_render::NifCache::new();
@@ -313,7 +326,7 @@ impl ViewerState {
 
         // セル EDID の解決: ターゲット種別に応じてスクリプト登録対象のセルを決定
         let cell_edid = match target {
-            ViewerTarget::NewGame { .. } => "Vault101Infirmary",
+            ViewerTarget::NewGame { .. } => "Vault101d",
             ViewerTarget::Cell(edid) => edid.as_str(),
             _ => "",
         };

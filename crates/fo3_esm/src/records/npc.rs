@@ -70,6 +70,9 @@ pub struct NpcRecord {
     pub ai_packages: Vec<FormId>,
     /// アタッチされたスクリプトの FormID (SCRI)
     pub script: Option<FormId>,
+    /// ボイスタイプ FormID (VTCK: Voice Type)
+    /// 参照元: `references/openmw/components/esm4/loadnpc.cpp:289`
+    pub voice_type: Option<FormId>,
 }
 
 impl NpcRecord {
@@ -90,6 +93,7 @@ impl NpcRecord {
         let mut facegen_texture_symmetric = None;
         let mut ai_packages = Vec::new();
         let mut script = None;
+        let mut voice_type = None;
 
         for sub in subrecords {
             match sub.type_id {
@@ -212,6 +216,11 @@ impl NpcRecord {
                         }
                     }
                 }
+                crate::types::SUB_VTCK => {
+                    if let Ok(fid) = sub.as_form_id() {
+                        voice_type = Some(fid);
+                    }
+                }
                 _ => {}
             }
         }
@@ -234,6 +243,7 @@ impl NpcRecord {
             facegen_texture_symmetric,
             ai_packages,
             script,
+            voice_type,
         })
     }
 }

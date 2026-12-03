@@ -211,6 +211,11 @@ pub fn perform_interact(app: &mut ViewerState) {
                 quest_stage_history: app.vm.quest_manager.get_stage_history_u32(),
                 inventory: app.vm.inventory.clone(),
                 is_female: app.vm.player_is_female,
+                speaker_voice_type: app
+                    .master_context
+                    .npc_map
+                    .get(&FormId(*base_form_id))
+                    .and_then(|npc| npc.voice_type),
                 script_vars: Default::default(),
             };
 

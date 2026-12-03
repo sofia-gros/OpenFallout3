@@ -8,7 +8,6 @@ mod render;
 mod state;
 mod update;
 
-pub use handler::App;
 pub use crate::ui::ViewerMode;
 
 /// `window_input.rs` などが `crate::app::AppState` としてインポートするための型エイリアス。
@@ -21,6 +20,7 @@ use fo3_render::{
 use fo3_vfs::VfsManager;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::mpsc::Receiver;
 use std::time::Instant;
 use winit::dpi::PhysicalSize;
 use winit::window::Window;
@@ -31,6 +31,24 @@ use crate::hud::HudRenderer;
 use crate::interact::InteractableObject;
 use crate::interactive_anim::{InteractiveAnimator, RefrBinding};
 use crate::inventory::PlayerInventory;
+use crate::types::ViewerTarget;
+
+/// GPU を必要としない起動データのバックグラウンド読込結果。
+pub struct PreloadedGameData {
+    /// BSA / loose file の探索インデックス。
+    pub vfs: VfsManager,
+    /// Fallout3.esm から解析した静的レコード群。
+    pub master_context: Arc<EsmMasterContext>,
+}
+
+/// 起動前のウィンドウとバックグラウンド読込を保持するアプリケーション状態。
+pub struct App {
+    pub data_dir: String,
+    pub target: ViewerTarget,
+    pub state: Option<ViewerState>,
+    pub loading_window: Option<Arc<Window>>,
+    pub preload_receiver: Option<Receiver<PreloadedGameData>>,
+}
 
 /// ビューアーのメイン実行状態および GPU リソース保持構造体。
 pub struct ViewerState {
