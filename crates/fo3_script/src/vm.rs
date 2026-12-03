@@ -3,7 +3,6 @@
 //! Fallout 3 実機アセットのスクリプト (`SCPT`) および会話・ターミナルの Result Script を決定論的に実行する。
 //! 参照元: `references/bevyout/docs/plans/M7_SCRIPTING_ARCHITECTURE_ROADMAP.md`
 
-use crate::opcodes::functions::*;
 use crate::quest::QuestManager;
 use fo3_esm::{EsmMasterContext, FormId, ScptRecord};
 use std::collections::{HashMap, HashSet};
@@ -124,6 +123,17 @@ pub struct ScriptVm {
     /// 実機の setstage は同フレームで連鎖せず、次フレームの GameMode ループで処理される。
     /// 参照元: Fallout 3 実機ゲームループ — SetStage の遅延実行仕様
     pub pending_stage_scripts: std::collections::VecDeque<(FormId, u16, String)>,
+    /// SCDA: アクター値のインデックスキー保存 (FormID -> AV インデックス -> 値)。
+    /// 実機の AV は名前ではなくインデックスで引くため、バイトコード経路はこちらを使う。
+    pub actor_values_by_index: HashMap<FormId, HashMap<u16, f64>>,
+    /// SCDA: グローバル変数の FormID キー保存 (GLOB FormID -> 値)。
+    pub globals_by_id: HashMap<FormId, f64>,
+    /// SCDA: 他スクリプトの変数保存 ((所有スクリプトの付いた参照 FormID, SLSD インデックス) -> 値)。
+    pub scda_vars: HashMap<(FormId, u16), crate::scda::Value>,
+    /// SCDA: デコード済みプログラムのキャッシュ (SCPT FormID -> Program)。
+    pub scda_programs: HashMap<FormId, std::sync::Arc<crate::scda::Program>>,
+    /// SCDA: スクリプトインスタンスの変数状態 ((SCPT FormID, 付着先 FormID) -> Instance)。
+    pub scda_instances: HashMap<(FormId, FormId), crate::scda::ScriptInstance>,
 }
 
 impl Default for ScriptVm {
@@ -165,6 +175,11 @@ impl Default for ScriptVm {
             player_is_female: false,
             delta_time: 0.016,
             pending_stage_scripts: std::collections::VecDeque::new(),
+            actor_values_by_index: HashMap::new(),
+            globals_by_id: HashMap::new(),
+            scda_vars: HashMap::new(),
+            scda_programs: HashMap::new(),
+            scda_instances: HashMap::new(),
         }
     }
 }
@@ -908,62 +923,73 @@ impl ScriptVm {
 
     /// コンパイル済みバイトコード (`SCDA`) をデコードして実行。
     ///
-    /// 参照元: `references/bevyout/src/vsa/scripts/record.rs`
     pub fn execute_bytecode(
         &mut self,
         bytecode: &[u8],
         self_id: Option<FormId>,
     ) -> Result<(), ScriptError> {
-        let mut pc = 0;
-        while pc + 2 <= bytecode.len() {
-            let op = u16::from_le_bytes(bytecode[pc..pc + 2].try_into().unwrap());
-            pc += 2;
-
-            match op {
-                FN_SET_STAGE => {
-                    if pc + 8 <= bytecode.len() {
-                        let q_id =
-                            FormId(u32::from_le_bytes(bytecode[pc..pc + 4].try_into().unwrap()));
-                        let stage =
-                            u32::from_le_bytes(bytecode[pc + 4..pc + 8].try_into().unwrap());
-                        self.set_stage(q_id, stage);
-                        pc += 8;
-                    }
-                }
-                FN_ADD_ITEM => {
-                    if pc + 8 <= bytecode.len() {
-                        let item_id =
-                            FormId(u32::from_le_bytes(bytecode[pc..pc + 4].try_into().unwrap()));
-                        let count =
-                            u32::from_le_bytes(bytecode[pc + 4..pc + 8].try_into().unwrap());
-                        self.add_item(item_id, count);
-                        pc += 8;
-                    }
-                }
-                FN_UNLOCK => {
-                    if let Some(id) = self_id {
-                        self.unlock(id);
-                    }
-                }
-                FN_ENABLE => {
-                    if let Some(id) = self_id {
-                        self.enabled_objects.insert(id);
-                        self.disabled_objects.remove(&id);
-                    }
-                }
-                FN_DISABLE => {
-                    if let Some(id) = self_id {
-                        self.disabled_objects.insert(id);
-                        self.enabled_objects.remove(&id);
-                    }
-                }
-                _ => {
-                    // 他の命令はスキップ
-                    break;
-                }
-            }
-        }
+        // The original engine executes the SCDA bytecode, never the
+        // SCTX source text. Decode with full grammar validation and
+        // run the real interpreter (crate::scda). This low-level
+        // entry has no reference list, so reference operands stay
+        // unresolved; full execution goes through execute_scpt_block.
+        let program = crate::scda::decode(bytecode)
+            .map_err(|e| ScriptError::ParseError(e.to_string()))?;
+        let ctx = crate::scda::ScriptContext {
+            refs: Vec::new(),
+            self_ref: self_id,
+            action_ref: None,
+        };
+        let mut instance = crate::scda::ScriptInstance::default();
+        crate::scda::execute_all(self, &program, &ctx, &mut instance);
         Ok(())
+    }
+
+    /// Execute one block of an SCPT record's SCDA bytecode — the
+    /// engine's real runtime path for compiled scripts. The decoded
+    /// program is cached per SCPT FormID and the variable instance
+    /// persists per (script, attached reference) pair.
+    pub fn execute_scpt_block(
+        &mut self,
+        record: &fo3_esm::ScptRecord,
+        self_ref: Option<FormId>,
+        block_type: u16,
+        action_ref: Option<FormId>,
+    ) -> Result<crate::scda::ExecReport, ScriptError> {
+        let program = match self.scda_programs.get(&record.form_id) {
+            Some(p) => p.clone(),
+            None => {
+                let decoded = crate::scda::decode(&record.bytecode)
+                    .map_err(|e| ScriptError::ParseError(e.to_string()))?;
+                let arc = std::sync::Arc::new(decoded);
+                self.scda_programs.insert(record.form_id, arc.clone());
+                arc
+            }
+        };
+        let ctx = crate::scda::ScriptContext {
+            refs: record.ref_objects.clone(),
+            self_ref,
+            action_ref,
+        };
+        let key = (record.form_id, self_ref.unwrap_or(record.form_id));
+        let mut instance = self
+            .scda_instances
+            .remove(&key)
+            .unwrap_or_else(|| crate::scda::ScriptInstance::new(record.local_vars.len()));
+        let report = crate::scda::execute_block(self, &program, &ctx, &mut instance, Some(block_type));
+        self.scda_instances.insert(key, instance);
+        Ok(report)
+    }
+
+    /// Execute a decoded SCDA program's top level (INFO / TERM /
+    /// QUST-stage result scripts) with a caller-supplied context.
+    pub fn execute_scda(
+        &mut self,
+        program: &crate::scda::Program,
+        ctx: &crate::scda::ScriptContext,
+        instance: &mut crate::scda::ScriptInstance,
+    ) -> crate::scda::ExecReport {
+        crate::scda::execute_block(self, program, ctx, instance, None)
     }
 }
 
