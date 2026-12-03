@@ -13,7 +13,7 @@ use std::path::Path;
 use crate::header::{GroupHeader, RecordHeader};
 use crate::records::{
     ActorValueRecord, ArmorRecord, BodyPartDataRecord, ClassRecord, CombatStyleRecord,
-    CreatureRecord, DialRecord, ExplosionRecord, EyesRecord, FactionRecord, HairRecord,
+    CreatureRecord, DialRecord, ExplosionRecord, EyesRecord, FactionRecord, GmstRecord, HairRecord,
     HeadPartRecord, IdleRecord, ImpactDatasetRecord, ImpactRecord, InfoRecord,
     LeveledCreatureRecord, LightRecord, LtexRecord, LvliRecord, MesgRecord, NpcRecord, OtftRecord,
     PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord, ScptRecord,
@@ -23,7 +23,7 @@ use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
     FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_AVIF, REC_BOOK, REC_BPTD,
     REC_CLAS, REC_CONT, REC_CREA, REC_CSTY, REC_DIAL, REC_DOOR, REC_EXPL, REC_EYES, REC_FACT,
-    REC_FURN, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH,
+    REC_FURN, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH,
     REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK,
     REC_PERK, REC_PROJ, REC_QUST, REC_RACE, REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_STAT,
     REC_TERM, REC_TES4, REC_TXST, REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
@@ -721,6 +721,19 @@ impl<R: Read + Seek> EsmReader<R> {
             head_parts,
             voice_types,
         ))
+    }
+
+    /// ESM 内の GMST レコードを EDID (大文字正規化) キーで収集する (Phase 9)。
+    pub fn read_gmst_map(&mut self) -> io::Result<HashMap<String, GmstRecord>> {
+        let mut map = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_GMST])? {
+            if let Ok(rec) = GmstRecord::parse(&header, &subs) {
+                if !rec.edid.is_empty() {
+                    map.insert(rec.edid.to_ascii_uppercase(), rec);
+                }
+            }
+        }
+        Ok(map)
     }
 
     /// ESM 内の戦闘系レコード (PROJ, EXPL, IPCT, IPDS, CSTY, BPTD) を一括収集する。

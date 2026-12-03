@@ -8,6 +8,8 @@
 //! - `records`: 各種レコード実装 (`Tes4Header`, `StatRecord`, `CellRecord`, `RefrRecord`)
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
+pub mod actor_values;
+pub mod faction;
 pub mod header;
 pub mod load_order;
 pub mod master;

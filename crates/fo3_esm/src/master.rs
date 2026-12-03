@@ -11,6 +11,7 @@ use std::path::Path;
 
 use crate::load_order::LoadOrder;
 use crate::reader::{BaseObjectInfo, EsmReader};
+use crate::records::items::GmstRecord;
 use crate::records::armo::ArmorRecord;
 use crate::records::avif::ActorValueRecord;
 use crate::records::bptd::BodyPartDataRecord;
@@ -119,6 +120,8 @@ pub struct EsmMasterContext {
     pub head_part_map: HashMap<FormId, HeadPartRecord>,
     /// FormID からボイスタイプレコードへのマップ (VTYP)
     pub voice_type_map: HashMap<FormId, VoiceTypeRecord>,
+    /// EDID (大文字正規化) からゲーム設定レコードへのマップ (GMST)
+    pub gmst_map: HashMap<String, GmstRecord>,
 }
 
 /// ACRE (配置クリーチャー参照) のベース FormID の解決結果。
@@ -181,6 +184,7 @@ impl EsmMasterContext {
             head_part_map,
             voice_type_map,
         ) = reader.read_character_maps().unwrap_or_default();
+        let gmst_map = reader.read_gmst_map().unwrap_or_default();
 
         let mut ctx = Self {
             model_map,
@@ -219,6 +223,7 @@ impl EsmMasterContext {
             eyes_map,
             head_part_map,
             voice_type_map,
+            gmst_map,
         };
         ctx.rebuild_indexes();
         Ok(ctx)
@@ -343,6 +348,10 @@ impl EsmMasterContext {
             order,
             plugin,
         );
+        // GMST は EDID キー: 後勝ちで上書きする。
+        for (edid, rec) in part.gmst_map {
+            self.gmst_map.insert(edid, rec);
+        }
         // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
         // (本体でも INFO の提示順はファイル順であるため)。
         for (edid, (dial, infos)) in part.topic_map {
