@@ -9,7 +9,9 @@
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
 pub mod header;
+pub mod load_order;
 pub mod master;
+pub mod merged;
 pub mod query;
 pub mod reader;
 pub mod records;
@@ -17,7 +19,9 @@ pub mod subrecord;
 pub mod types;
 
 pub use header::{GroupHeader, RecordHeader, SubrecordHeader};
+pub use load_order::{LoadOrder, PluginInfo};
 pub use master::EsmMasterContext;
+pub use merged::{MergedRecordIndex, WinningRecord};
 pub use reader::{BaseObjectInfo, EsmEntry, EsmReader};
 pub use records::{
     info_flags, ActiRecord, AlchRecord, AmmoRecord, ArmorRecord, BookRecord, CellLighting,
