@@ -63,6 +63,8 @@ impl AiManager {
         nav_graph: &fo3_navigation::NavGraph,
         actor_positions: &HashMap<FormId, glam::Vec3>,
     ) {
+        // 派閥間戦闘反応はフレーム内で不変なのでループ外で 1 回だけ構築する。
+        let faction_reactions = master.build_faction_combat_reactions();
         for state in self.actors.values_mut() {
             let mut active_pack = None;
 
@@ -100,6 +102,16 @@ impl AiManager {
                         is_female: vm.player_is_female,
                         speaker_voice_type: None,
                         script_vars,
+                        // Phase 9: アクター自身の派閥・アクター値を subject へ
+                        // 投入し、派閥間反応マップも渡す。これにより
+                        // GetInFaction / GetFactionRank / GetActorValue /
+                        // GetFactionCombatReaction を使うパッケージ条件が
+                        // 実データで評価される。
+                        subject: crate::actor_state::subject_for_base(
+                            master,
+                            state.base_form_id,
+                        ),
+                        faction_combat_reactions: faction_reactions.clone(),
                         ..Default::default()
                     };
 
