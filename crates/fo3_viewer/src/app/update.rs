@@ -208,6 +208,13 @@ impl ViewerState {
                         self.markers.remove(&key);
                     }
                 }
+                // そのセルのバインディングは台帳で確実に除去する
+                // (メッシュを持たないバインディングは再マップ判定だけでは落ちない)
+                if let Some(ids) = self.refrs_by_cell.remove(&cell_id) {
+                    let id_set: std::collections::HashSet<u32> =
+                        ids.iter().copied().collect();
+                    self.refr_bindings.retain(|fid, _| !id_set.contains(fid));
+                }
                 // 残存セルのバインディング／アニメーターのメッシュ参照を再マップし、
                 // アンロードセルに属していたものは破棄する。
                 if !removed.is_empty() {
@@ -280,6 +287,9 @@ impl ViewerState {
             loaded
                 .markers_by_cell
                 .retain(|c, _| newly_set.contains(c));
+            loaded
+                .refrs_by_cell
+                .retain(|c, _| newly_set.contains(c));
             let kept_marker_keys: std::collections::HashSet<&String> = loaded
                 .markers_by_cell
                 .values()
@@ -343,6 +353,9 @@ impl ViewerState {
                     .entry(cell_id)
                     .or_default()
                     .extend(keys);
+            }
+            for (cell_id, ids) in loaded.refrs_by_cell {
+                self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
             }
             self.markers.extend(loaded.markers);
             self.scene.append(loaded.scene);

@@ -51,6 +51,10 @@ pub struct LoadedSceneResult {
     /// REFR レコード自体に付いたスクリプトの接続一覧:
     /// (セル FormID, REFR FormID, スクリプト FormID)。
     pub script_attachments: Vec<(u32, u32, u32)>,
+    /// セル FormID → そのセルに属する全 REFR の FormID 一覧。
+    /// セルアンロード時に、そのセルの RefrBinding を (メッシュを持たない
+    /// バインディングも含めて) 確実に除去するために使う。
+    pub refrs_by_cell: HashMap<u32, Vec<u32>>,
 }
 
 /// 指定ターゲットのシーン、光源、物理ワールドを一括ロード・構築する。
@@ -148,6 +152,7 @@ fn load_mesh_target(
         cells_by_grid: Vec::new(),
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
+        refrs_by_cell: HashMap::new(),
     }
 }
 
@@ -244,5 +249,6 @@ fn load_actor_target(
         cells_by_grid: Vec::new(),
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
+        refrs_by_cell: HashMap::new(),
     }
 }

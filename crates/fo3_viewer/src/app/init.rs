@@ -287,6 +287,7 @@ impl ViewerState {
             focused_interactable: None,
             markers: loaded.markers,
             markers_by_cell: loaded.markers_by_cell,
+            refrs_by_cell: loaded.refrs_by_cell,
             refr_bindings: loaded.refr_bindings,
             animators: HashMap::new(),
             inventory: PlayerInventory::new(),

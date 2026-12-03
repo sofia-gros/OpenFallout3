@@ -75,6 +75,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     // マーカーは前セルのものが残らないよう丸ごと置換する
     app.markers = loaded.markers;
     app.markers_by_cell = loaded.markers_by_cell;
+    app.refrs_by_cell = loaded.refrs_by_cell;
     app.anim = AnimState::new(&next_target, &mut app.vfs);
 
     // プレイヤーの出現位置および姿勢角の設定

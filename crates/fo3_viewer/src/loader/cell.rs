@@ -68,6 +68,7 @@ pub fn load_cell_targets(
     let mut markers: HashMap<String, (glam::Vec3, glam::Vec3)> = HashMap::new();
     let mut markers_by_cell: HashMap<u32, Vec<String>> = HashMap::new();
     let mut script_attachments: Vec<(u32, u32, u32)> = Vec::new();
+    let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut door_spawn_point: Option<(glam::Vec3, f32)> = None;
 
@@ -75,6 +76,12 @@ pub fn load_cell_targets(
         if primary_lighting.is_none() && cell.lighting.is_some() {
             primary_lighting = cell.lighting.clone();
         }
+
+        // セル所有 REFR の台帳 (アンロード時のバインディング除去用)
+        refrs_by_cell.insert(
+            cell.form_id.0,
+            refrs.iter().map(|r| r.form_id.0).collect(),
+        );
 
         // 出入口ドア (XTEL) またはプレイヤー出現ポイントの検索
         if door_spawn_point.is_none() {
@@ -417,5 +424,6 @@ pub fn load_cell_targets(
         cells_by_grid,
         markers_by_cell,
         script_attachments,
+        refrs_by_cell,
     }
 }

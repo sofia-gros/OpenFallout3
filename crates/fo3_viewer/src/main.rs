@@ -20,6 +20,8 @@ mod inventory;
 mod loader;
 mod player;
 mod streamer;
+#[cfg(test)]
+mod streaming_tests;
 mod types;
 mod ui;
 mod window_input;
