@@ -172,6 +172,9 @@ impl AiManager {
     ) {
         let now = schedule_instant_from_vm(vm);
         let now_abs = now.abs_day as f64 * 24.0 + now.hour as f64;
+        // 派閥間戦闘反応はフレーム内で不変なのでループ外で 1 回だけ構築する。
+        let faction_reactions = master.build_faction_combat_reactions();
+
         for state in self.actors.values_mut() {
             // 条件コンテキストはアクターごとに 1 回だけ構築する
             // スクリプト変数の逆引き (VMの string key から FormID へ)
@@ -195,6 +198,13 @@ impl AiManager {
                 is_female: vm.player_is_female,
                 speaker_voice_type: None,
                 script_vars,
+                // Phase 9: アクター自身の派閥・アクター値を subject へ
+                // 投入し、派閥間反応マップも渡す。これにより
+                // GetInFaction / GetFactionRank / GetActorValue /
+                // GetFactionCombatReaction を使うパッケージ条件が
+                // 実データで評価される。
+                subject: crate::actor_state::subject_for_base(master, state.base_form_id),
+                faction_combat_reactions: faction_reactions.clone(),
                 ..Default::default()
             };
             cond_ctx.world.game_hour = now.hour;
@@ -219,6 +229,7 @@ impl AiManager {
                 }
             }
 
+
             // 優先度順 (スクリプト追加分 → ベース PKID 順) に評価
             if active_pack.is_none() {
                 for pkg_id in state
@@ -236,6 +247,7 @@ impl AiManager {
                             active_pack = Some(*pkg_id);
                             break; // 条件に合致する最初のパッケージを選択
                         }
+
                     }
                 }
             }

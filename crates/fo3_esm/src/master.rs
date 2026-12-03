@@ -12,12 +12,20 @@ use std::path::Path;
 use crate::load_order::LoadOrder;
 use crate::reader::{BaseObjectInfo, EsmReader};
 use crate::records::armo::ArmorRecord;
+use crate::records::avif::ActorValueRecord;
 use crate::records::bptd::BodyPartDataRecord;
+use crate::records::clas::ClassRecord;
 use crate::records::crea::CreatureRecord;
 use crate::records::csty::CombatStyleRecord;
+use crate::records::eyes::EyesRecord;
+use crate::records::fact::FactionRecord;
+use crate::records::hdpt::HeadPartRecord;
 use crate::records::ipct::{ImpactDatasetRecord, ImpactRecord};
 use crate::records::lvlc::{LeveledCreatureRecord, RagdollRecord};
+use crate::records::perk::PerkRecord;
 use crate::records::proj::{ExplosionRecord, ProjectileRecord};
+use crate::records::race::RaceRecord;
+use crate::records::vtyp::VoiceTypeRecord;
 use crate::records::dial::{DialRecord, InfoRecord};
 use crate::records::equipment::{AmmoRecord, WeapRecord};
 use crate::records::items::GmstValue;
@@ -103,6 +111,23 @@ pub struct EsmMasterContext {
     pub weapon_map: HashMap<FormId, WeapRecord>,
     /// AMMO (弾薬) マップ (Phase 7 で追加)
     pub ammo_map: HashMap<FormId, AmmoRecord>,
+    /// FormID から種族レコードへのマップ (RACE)
+    pub race_map: HashMap<FormId, RaceRecord>,
+    /// FormID からアクター値定義へのマップ (AVIF)
+    pub actor_value_map: HashMap<FormId, ActorValueRecord>,
+    /// FormID からパークレコードへのマップ (PERK)
+    pub perk_map: HashMap<FormId, PerkRecord>,
+    /// FormID からファクションレコードへのマップ (FACT)
+    pub faction_map: HashMap<FormId, FactionRecord>,
+    /// FormID からクラスレコードへのマップ (CLAS)
+    pub class_map: HashMap<FormId, ClassRecord>,
+    /// FormID から目レコードへのマップ (EYES)
+    pub eyes_map: HashMap<FormId, EyesRecord>,
+    /// FormID から頭部パーツレコードへのマップ (HDPT)
+    pub head_part_map: HashMap<FormId, HeadPartRecord>,
+    /// FormID からボイスタイプレコードへのマップ (VTYP)
+    pub voice_type_map: HashMap<FormId, VoiceTypeRecord>,
+
 }
 
 /// ACRE (配置クリーチャー参照) のベース FormID の解決結果。
@@ -157,6 +182,17 @@ impl EsmMasterContext {
         ) = reader.read_combat_maps().unwrap_or_default();
         let gmst_map = reader.read_gmst_map().unwrap_or_default();
         let (weapon_map, ammo_map) = reader.read_weapon_maps().unwrap_or_default();
+        let (
+            race_map,
+            actor_value_map,
+            perk_map,
+            faction_map,
+            class_map,
+            eyes_map,
+            head_part_map,
+            voice_type_map,
+        ) = reader.read_character_maps().unwrap_or_default();
+
 
         let mut ctx = Self {
             model_map,
@@ -190,6 +226,15 @@ impl EsmMasterContext {
             gmst_map,
             weapon_map,
             ammo_map,
+            race_map,
+            actor_value_map,
+            perk_map,
+            faction_map,
+            class_map,
+            eyes_map,
+            head_part_map,
+            voice_type_map,
+
         };
         ctx.rebuild_indexes();
         Ok(ctx)
@@ -364,9 +409,28 @@ impl EsmMasterContext {
         merge_map(&mut self.body_part_map, part.body_part_map, order, plugin);
         merge_map(&mut self.weapon_map, part.weapon_map, order, plugin);
         merge_map(&mut self.ammo_map, part.ammo_map, order, plugin);
+        merge_map(&mut self.race_map, part.race_map, order, plugin);
+        merge_map(
+            &mut self.actor_value_map,
+            part.actor_value_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.perk_map, part.perk_map, order, plugin);
+        merge_map(&mut self.faction_map, part.faction_map, order, plugin);
+        merge_map(&mut self.class_map, part.class_map, order, plugin);
+        merge_map(&mut self.eyes_map, part.eyes_map, order, plugin);
+        merge_map(&mut self.head_part_map, part.head_part_map, order, plugin);
+        merge_map(
+            &mut self.voice_type_map,
+            part.voice_type_map,
+            order,
+            plugin,
+        );
         // GMST は EDID キー: 後続プラグインが先行を上書きする
         for (edid, value) in part.gmst_map {
             self.gmst_map.insert(edid, value);
+
         }
         // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
         // (本体でも INFO の提示順はファイル順であるため)。
@@ -405,6 +469,14 @@ impl EsmMasterContext {
             + self.explosion_map.len()
             + self.combat_style_map.len()
             + self.body_part_map.len()
+            + self.race_map.len()
+            + self.actor_value_map.len()
+            + self.perk_map.len()
+            + self.faction_map.len()
+            + self.class_map.len()
+            + self.eyes_map.len()
+            + self.head_part_map.len()
+            + self.voice_type_map.len()
     }
 
     /// ACRE のベース FormID をこのコンテキストのインデックスで解決する。

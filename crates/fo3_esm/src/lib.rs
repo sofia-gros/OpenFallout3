@@ -8,6 +8,8 @@
 //! - `records`: 各種レコード実装 (`Tes4Header`, `StatRecord`, `CellRecord`, `RefrRecord`)
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
+pub mod actor_values;
+pub mod faction;
 pub mod header;
 pub mod load_order;
 pub mod master;
@@ -24,31 +26,34 @@ pub use master::{AcreBaseResolution, EsmMasterContext};
 pub use merged::{MergedRecordIndex, WinningRecord};
 pub use reader::{BaseObjectInfo, EsmEntry, EsmReader};
 pub use records::{
-    info_flags, ActiRecord, AlchRecord, AmmoRecord, ArmorRecord, BodyPart, BodyPartDataRecord,
-    BodyPartNodeData, BookRecord, CellLighting, CellRecord, CombatStyleData, CombatStyleRecord,
-    ContRecord, CreatureAiData, CreatureBaseData, CreatureFaction, CreatureRecord, CreatureSound,
-    CreatureStats, DecalData, DestData, DestructibleData, DestructibleStage, DialRecord,
-    DoorRecord, EnableParent, ExplosionData, ExplosionRecord, FurnRecord, GlobRecord, GmstRecord,
-    GmstValue, HairRecord, IdleRecord, ImpactData, ImpactDatasetRecord, ImpactRecord, InfoRecord,
-    InventoryItem, KeymRecord, LandRecord, LandTextureLayer, LeveledCreatureRecord, LightRecord,
-    LockData, LtexRecord, LvliRecord, LvloEntry, MiscRecord, NpcRecord, OtftRecord, OwnershipExtra,
-    EmbeddedScript, PackDialogueData, PackEscortData, PackFollowData, PackIdleCollection,
+    info_flags, ActiRecord, ActorValueRecord, AlchRecord, AmmoRecord, ArmorRecord, BodyPart,
+    BodyPartDataRecord, BodyPartNodeData, BookRecord, CellLighting, CellRecord, ClassData,
+    ClassRecord, CombatStyleData, CombatStyleRecord, ContRecord, CreatureAiData, CreatureBaseData,
+    CreatureFaction, CreatureRecord, CreatureSound, CreatureStats, DecalData, DestData,
+    DestructibleData, DestructibleStage, DialRecord, DoorRecord, EmbeddedScript, EnableParent,
+    ExplosionData, ExplosionRecord, EyesRecord, FactionRank, FactionRecord, FactionRelation,
+    FurnRecord, GlobRecord, GmstRecord, GmstValue, HairRecord, HeadPartRecord, IdleRecord,
+    ImpactData, ImpactDatasetRecord, ImpactRecord, InfoRecord, InventoryItem, KeymRecord,
+    LandRecord, LandTextureLayer, LeveledCreatureRecord, LightRecord, LockData, LtexRecord,
+    LvliRecord, LvloEntry, MiscRecord, NpcFaction, NpcRecord, NpcSkills, NpcStats, OtftRecord,
+    OwnershipExtra, PackDialogueData, PackEscortData, PackFollowData, PackIdleCollection,
     PackLocation, PackPatrolData, PackRecord, PackSchedule, PackSection, PackSections, PackTarget,
-    PackType, PackUseWeaponData, ProjectileData, ProjectileRecord, QuestObjective, QuestRecord,
-    FLAG_LOCK_DOORS_AT_END, FLAG_LOCK_DOORS_AT_START, FLAG_MUST_COMPLETE,
+    PackType, PackUseWeaponData, PerkData, PerkEntry, PerkRecord, PerkScriptBlock, ProjectileData,
+    ProjectileRecord, QuestObjective, QuestRecord, QuestStage, RaceData, RaceFaceGen,
+    RacePartEntry, RaceParts, RaceRecord, RagdollCapsuleData, RagdollData, RagdollRecord,
+    RefrRecord, ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType, StatRecord, TargetCondition,
+    TeleportDoor, TermMenuItem, TermRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord,
+    WeapRecord, WorldRecord, FLAG_LOCK_DOORS_AT_END, FLAG_LOCK_DOORS_AT_START, FLAG_MUST_COMPLETE,
     FLAG_MUST_REACH_LOCATION, FLAG_OFFERS_SERVICES, FLAG_UNLOCK_DOORS_AT_END,
-    FLAG_UNLOCK_DOORS_AT_START,
-    ScheduleInstant,
-    QuestStage, RagdollCapsuleData, RagdollData, RagdollRecord, RefrRecord, ScptRecord,
-    ScriptHeader, ScriptLocalVar, ScriptType, StatRecord, TargetCondition, TeleportDoor,
-    TermMenuItem, TermRecord, Tes4Header, TextureSetRecord, WeapRecord, WorldRecord,
-    LAND_HEIGHT_SCALE, LAND_NUM_VERTS, LAND_REAL_SIZE, LAND_VERTS_PER_SIDE,
+    FLAG_UNLOCK_DOORS_AT_START, ScheduleInstant, LAND_HEIGHT_SCALE, LAND_NUM_VERTS,
+    LAND_REAL_SIZE, LAND_VERTS_PER_SIDE,
 };
 pub use subrecord::Subrecord;
 pub use types::{
-    FormId, FourCC, ObjectBounds, REC_ACHR, REC_ACRE, REC_BPTD, REC_CREA, REC_CSTY, REC_DIAL,
-    REC_EXPL, REC_GLOB, REC_INFO, REC_IPCT, REC_IPDS, REC_LTEX, REC_LVLC, REC_LVLI, REC_PACK,
-    REC_PROJ, REC_REFR, REC_RGDL, REC_SCPT, REC_TERM, REC_TXST,
+    FormId, FourCC, ObjectBounds, REC_ACHR, REC_ACRE, REC_AVIF, REC_BPTD, REC_CLAS, REC_CREA,
+    REC_CSTY, REC_DIAL, REC_EXPL, REC_EYES, REC_FACT, REC_GLOB, REC_HDPT, REC_INFO, REC_IPCT,
+    REC_IPDS, REC_LTEX, REC_LVLC, REC_LVLI, REC_PACK, REC_PERK, REC_PROJ, REC_RACE, REC_REFR,
+    REC_RGDL, REC_SCPT, REC_TERM, REC_TXST, REC_VTYP,
 };
 
 #[cfg(test)]

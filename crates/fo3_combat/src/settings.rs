@@ -129,17 +129,21 @@ impl CombatSettings {
         let mut floats = HashMap::new();
         let mut ints = HashMap::new();
         for (name, value) in map {
+            // EDID キーは大文字正規化して保持する (統合ラウンド3:
+            // reader の GMST マップが大文字キーで一本化されたため、
+            // 参照側も大文字に揃えてケース差異を吸収する)。
+            let key = name.to_ascii_uppercase();
             match value {
                 GmstValue::Float(f) => {
-                    floats.insert(name.clone(), *f);
+                    floats.insert(key, *f);
                 }
                 GmstValue::Int(i) => {
-                    ints.insert(name.clone(), *i);
-                    floats.insert(name.clone(), *i as f32);
+                    ints.insert(key.clone(), *i);
+                    floats.insert(key, *i as f32);
                 }
                 GmstValue::Bool(b) => {
-                    floats.insert(name.clone(), if *b { 1.0 } else { 0.0 });
-                    ints.insert(name.clone(), if *b { 1 } else { 0 });
+                    floats.insert(key.clone(), if *b { 1.0 } else { 0.0 });
+                    ints.insert(key, if *b { 1 } else { 0 });
                 }
                 GmstValue::String(_) => {}
             }
@@ -154,31 +158,33 @@ impl CombatSettings {
 
     /// 浮動小数点設定を取得する (マップ優先、無ければ静的デフォルト、最後は 0.0)。
     pub fn get(&self, name: &str) -> f32 {
-        if let Some(v) = self.floats.get(name) {
+        let key = name.to_ascii_uppercase();
+        if let Some(v) = self.floats.get(&key) {
             return *v;
         }
         STATIC_FLOAT_DEFAULTS
             .iter()
-            .find(|(n, _)| *n == name)
+            .find(|(n, _)| n.to_ascii_uppercase() == key)
             .map(|(_, v)| *v)
             .unwrap_or(0.0)
     }
 
     /// 整数設定を取得する。
     pub fn get_int(&self, name: &str) -> i32 {
-        if let Some(v) = self.ints.get(name) {
+        let key = name.to_ascii_uppercase();
+        if let Some(v) = self.ints.get(&key) {
             return *v;
         }
         STATIC_INT_DEFAULTS
             .iter()
-            .find(|(n, _)| *n == name)
+            .find(|(n, _)| n.to_ascii_uppercase() == key)
             .map(|(_, v)| *v)
             .unwrap_or(0)
     }
 
     /// テスト用: 値を直接上書きする。
     pub fn set(&mut self, name: &str, value: f32) {
-        self.floats.insert(name.to_string(), value);
+        self.floats.insert(name.to_ascii_uppercase(), value);
     }
 }
 
