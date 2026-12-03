@@ -217,6 +217,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                     .get(&FormId(*base_form_id))
                     .and_then(|npc| npc.voice_type),
                 script_vars: Default::default(),
+                ..Default::default()
             };
 
             let esm_path = std::path::Path::new(&app.data_dir).join("Fallout3.esm");

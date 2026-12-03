@@ -300,6 +300,7 @@ impl SoundEngine {
                 is_female: vm.player_is_female,
                 speaker_voice_type,
                 script_vars: Default::default(),
+                ..Default::default()
             };
 
             // 適合する INFO レコードを検索 (未読のものを優先し、Say Once は完全除外)
