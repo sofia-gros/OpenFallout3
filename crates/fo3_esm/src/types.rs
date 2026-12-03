@@ -88,6 +88,14 @@ pub const REC_PACK: FourCC = FourCC(*b"PACK");
 pub const REC_IDLE: FourCC = FourCC(*b"IDLE");
 pub const REC_MESG: FourCC = FourCC(*b"MESG");
 pub const REC_SOUN: FourCC = FourCC(*b"SOUN");
+pub const REC_PROJ: FourCC = FourCC(*b"PROJ");
+pub const REC_EXPL: FourCC = FourCC(*b"EXPL");
+pub const REC_IPCT: FourCC = FourCC(*b"IPCT");
+pub const REC_IPDS: FourCC = FourCC(*b"IPDS");
+pub const REC_CSTY: FourCC = FourCC(*b"CSTY");
+pub const REC_BPTD: FourCC = FourCC(*b"BPTD");
+pub const REC_LVLC: FourCC = FourCC(*b"LVLC");
+pub const REC_RGDL: FourCC = FourCC(*b"RGDL");
 
 pub const SUB_EDID: FourCC = FourCC(*b"EDID");
 pub const SUB_PKDT: FourCC = FourCC(*b"PKDT");

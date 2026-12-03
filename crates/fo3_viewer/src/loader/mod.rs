@@ -8,6 +8,7 @@ mod finder;
 mod interactable;
 mod physics;
 
+pub use actor::CellCreatureSpawn;
 pub use cell::load_cell_targets;
 pub use finder::find_cells_for_target;
 
@@ -36,6 +37,8 @@ pub struct LoadedSceneResult {
     pub interactables: Vec<InteractableObject>,
     pub refr_bindings: HashMap<u32, RefrBinding>,
     pub markers: HashMap<String, (glam::Vec3, glam::Vec3)>,
+    /// セル内で解決されたクリーチャー出現定義 (ACRE / CREA)
+    pub creatures: Vec<CellCreatureSpawn>,
 }
 
 /// 指定ターゲットのシーン、光源、物理ワールドを一括ロード・構築する。
@@ -127,6 +130,7 @@ fn load_mesh_target(
         interactables: Vec::new(),
         refr_bindings: HashMap::new(),
         markers: HashMap::new(),
+        creatures: Vec::new(),
     }
 }
 
@@ -219,5 +223,6 @@ fn load_actor_target(
         interactables: Vec::new(),
         refr_bindings: HashMap::new(),
         markers: HashMap::new(),
+        creatures: Vec::new(),
     }
 }

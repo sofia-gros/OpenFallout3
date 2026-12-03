@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::Arc;
 
-use fo3_esm::{EsmMasterContext, FormId, RefrRecord};
+use fo3_esm::{AcreBaseResolution, EsmMasterContext, FormId, RefrRecord};
 use fo3_gamebryo_core::NiTransform;
 use fo3_nif::NifFile;
 use fo3_render::{GpuTexture, NifCache, RenderContext, RenderScene};
@@ -378,4 +378,129 @@ pub fn build_scene_actors(
             fg_asym_ref,
         );
     }
+}
+
+/// セル内で検出されたクリーチャーの出現定義。
+/// NPC 版 (`CellNpcSpawn`) に対応する CREA 版の組み立て結果で、
+/// ファクション、AI データ、戦闘スタイルリンク、能力値を保持する。
+pub struct CellCreatureSpawn {
+    /// 配置参照 (ACRE) の FormID
+    pub form_id: u32,
+    /// ベース CREA の FormID
+    pub base_form_id: u32,
+    /// 表示名 (FULL。無ければ EDID)
+    pub name: String,
+    /// ベース CREA の EDID
+    pub edid: String,
+    /// ワールド変換
+    pub transform: NiTransform,
+    /// 3D モデルパス (MODL。テンプレートチェーンで補完されることがある)
+    pub model_path: Option<String>,
+    /// クリーチャー種別 (DATA)
+    pub creature_type: u8,
+    /// レベル (ACBS)
+    pub level: i16,
+    /// 体力 (DATA)
+    pub health: u32,
+    /// 攻撃ダメージ (DATA)
+    pub attack_damage: u16,
+    /// 所属ファクションとランク (SNAM)
+    pub factions: Vec<(FormId, i8)>,
+    /// 戦闘スタイル (ZNAM -> CSTY)
+    pub combat_style: Option<FormId>,
+    /// 体部位データ (PNAM -> BPTD)
+    pub body_part_data: Option<FormId>,
+    /// インパクトデータセット (CNAM -> IPDS)
+    pub impact_dataset: Option<FormId>,
+    /// AI 攻撃性 (AIDT)
+    pub ai_aggression: u8,
+    /// AI 自信 (AIDT)
+    pub ai_confidence: u8,
+    /// AI パッケージ列 (PKID)
+    pub packages: Vec<FormId>,
+    /// テンプレート元 CREA (TPLT チェーンで辿った場合)
+    pub template_source: Option<FormId>,
+    /// LVLC 経由で解決された場合の、その LVLC の FormID
+    pub via_leveled_list: Option<FormId>,
+}
+
+/// 単一の配置参照 (ACRE) がクリーチャーを指す場合、CREA を解決して
+/// `CellCreatureSpawn` を生成する。NPC 版 `try_resolve_actor` に対応する。
+///
+/// ベース解決は `EsmMasterContext::resolve_acre_base` (単一ファイル
+/// インデックス) を経由する。Phase 1 のマージ済みインデックス統合時は
+/// そちらが差し替え点になる。
+pub fn try_resolve_creature(
+    refr: &RefrRecord,
+    master_context: &EsmMasterContext,
+    world_transform: NiTransform,
+) -> Option<CellCreatureSpawn> {
+    let (creature, via_leveled_list) = match master_context.resolve_acre_base(refr.base_object) {
+        AcreBaseResolution::Creature(id) => (master_context.creature_map.get(&id)?, None),
+        AcreBaseResolution::LeveledCreature(id) => {
+            // 決定的に先頭候補を採る (原典の出現抽選は乱数を含むため、
+            // 組み立て経路では代表個体として先頭候補を採用する)
+            let candidates = master_context.leveled_creature_candidates(id, 1);
+            let first = candidates.first()?;
+            (master_context.creature_map.get(first)?, Some(id))
+        }
+        AcreBaseResolution::Missing => return None,
+    };
+
+    // TPLT テンプレートチェーン: モデル/表示名が欠ける個体はテンプレート元で補完する
+    let mut model = creature.model.clone();
+    let mut name = creature.name.clone();
+    let mut template_source = None;
+    let mut current = creature;
+    for _ in 0..8 {
+        if !model.is_empty() && !name.is_empty() {
+            break;
+        }
+        let Some(template_id) = current.template else {
+            break;
+        };
+        template_source = Some(template_id);
+        match master_context.creature_map.get(&template_id) {
+            Some(template) => {
+                if model.is_empty() {
+                    model = template.model.clone();
+                }
+                if name.is_empty() {
+                    name = template.name.clone();
+                }
+                current = template;
+            }
+            None => break,
+        }
+    }
+    if name.is_empty() {
+        name = creature.edid.clone();
+    }
+
+    let stats = creature.stats;
+    Some(CellCreatureSpawn {
+        form_id: refr.form_id.0,
+        base_form_id: creature.form_id.0,
+        name,
+        edid: creature.edid.clone(),
+        transform: world_transform,
+        model_path: if model.is_empty() { None } else { Some(model) },
+        creature_type: stats.map(|s| s.creature_type).unwrap_or(0),
+        level: creature.base_data.map(|b| b.level).unwrap_or(0),
+        health: stats.map(|s| s.health).unwrap_or(0),
+        attack_damage: stats.map(|s| s.attack_damage).unwrap_or(0),
+        factions: creature
+            .factions
+            .iter()
+            .map(|f| (f.faction, f.rank))
+            .collect(),
+        combat_style: creature.combat_style,
+        body_part_data: creature.body_part_data,
+        impact_dataset: creature.impact_dataset,
+        ai_aggression: creature.ai_data.map(|a| a.aggression).unwrap_or(0),
+        ai_confidence: creature.ai_data.map(|a| a.confidence).unwrap_or(0),
+        packages: creature.packages.clone(),
+        template_source,
+        via_leveled_list,
+    })
 }
