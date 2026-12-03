@@ -981,6 +981,55 @@ impl ScriptVm {
         Ok(report)
     }
 
+    /// Decode (or fetch from the per-record cache) the SCDA program
+    /// for a script record. Used by the event dispatcher to inspect
+    /// `Begin` blocks (types and parameters) before dispatching.
+    pub fn scda_program(
+        &mut self,
+        record: &fo3_esm::ScptRecord,
+    ) -> Result<std::sync::Arc<crate::scda::Program>, ScriptError> {
+        match self.scda_programs.get(&record.form_id) {
+            Some(p) => Ok(p.clone()),
+            None => {
+                let decoded = crate::scda::decode(&record.bytecode)
+                    .map_err(|e| ScriptError::ParseError(e.to_string()))?;
+                let arc = std::sync::Arc::new(decoded);
+                self.scda_programs.insert(record.form_id, arc.clone());
+                Ok(arc)
+            }
+        }
+    }
+
+    /// Like [`Self::execute_scpt_block`], but only the blocks of the
+    /// requested type for which `gate` returns true are entered. The
+    /// event dispatcher uses this to honour `Begin` parameters (the
+    /// activator restriction of `Begin OnActivate <ref>`, the menu
+    /// type of `Begin MenuMode <type>`).
+    pub fn execute_scpt_block_where(
+        &mut self,
+        record: &fo3_esm::ScptRecord,
+        self_ref: Option<FormId>,
+        block_type: u16,
+        action_ref: Option<FormId>,
+        gate: &dyn Fn(&crate::scda::Block, &crate::scda::ScriptContext) -> bool,
+    ) -> Result<crate::scda::ExecReport, ScriptError> {
+        let program = self.scda_program(record)?;
+        let ctx = crate::scda::ScriptContext {
+            refs: record.ref_objects.clone(),
+            self_ref,
+            action_ref,
+        };
+        let key = (record.form_id, self_ref.unwrap_or(record.form_id));
+        let mut instance = self
+            .scda_instances
+            .remove(&key)
+            .unwrap_or_else(|| crate::scda::ScriptInstance::new(record.local_vars.len()));
+        let report =
+            crate::scda::execute_block_where(self, &program, &ctx, &mut instance, block_type, gate);
+        self.scda_instances.insert(key, instance);
+        Ok(report)
+    }
+
     /// Execute a decoded SCDA program's top level (INFO / TERM /
     /// QUST-stage result scripts) with a caller-supplied context.
     pub fn execute_scda(

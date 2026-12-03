@@ -1877,6 +1877,32 @@ pub fn execute_block(
     env.report
 }
 
+/// Execute one block type of a decoded program, restricted to the
+/// blocks for which `gate` returns true. The engine's event layer
+/// uses this to honour `Begin` parameters — e.g. `Begin OnActivate
+/// PlayerRef` is entered only for that activator and `Begin MenuMode
+/// 1007` only in that menu — the same filtering the original performs
+/// before entering a block. [`execute_block`] is the ungated form.
+pub fn execute_block_where(
+    vm: &mut ScriptVm,
+    program: &Program,
+    ctx: &ScriptContext,
+    instance: &mut ScriptInstance,
+    block_type: u16,
+    gate: &dyn Fn(&Block, &ScriptContext) -> bool,
+) -> ExecReport {
+    let mut env = Env { vm, ctx, instance, report: ExecReport::default() };
+    for block in &program.blocks {
+        if block.block_type == block_type && gate(block, ctx) {
+            env.exec_stmts(&block.body);
+            if env.report.returned {
+                break;
+            }
+        }
+    }
+    env.report
+}
+
 /// Execute a whole program: top-level statements, then every block
 /// in order (used by the differential harness's sandbox pass).
 pub fn execute_all(

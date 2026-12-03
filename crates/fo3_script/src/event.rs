@@ -3,13 +3,22 @@
 //! Fallout 3 のゲーム内イベント (`OnActivate`, `OnAdd`, `GameMode` 等) をキューイングし、
 //! アタッチされたスクリプトの対応ブロックへディスパッチする。
 //!
+//! 実行経路は実機と同じくコンパイル済みバイトコード (`SCDA`) であり、
+//! ディスパッチは `ScriptVm::execute_scpt_block` (ブロック引数による絞り込みが
+//! 要る場合は `execute_scpt_block_where`) を通る。`SCTX` ソーステキストの
+//! 構文解析 (`parsed_blocks`) は参照・デバッグ用のキャッシュとして残すが、
+//! 実機が SCTX を実行しない以上、ディスパッチの入力には使わない。
+//! スクリプト変数の永続状態は VM 側の SCDA インスタンス
+//! (`ScriptVm::scda_instances`, (SCPT, 付着先) キー) が保持する。
+//!
 //! 参照元:
 //! - GECK Wiki "Begin"
 //! - `references/openmw/apps/openmw/mwworld/refdata.cpp:19-21` (`Flag_SuppressActivate`, `Flag_OnActivate`)
 //! - `references/openmw/apps/openmw/mwlua/engineevents.hpp`
 
+use crate::scda::{block_type, Block, Operand};
 use crate::vm::{ScriptError, ScriptVm};
-use fo3_esm::records::scpt::{ScptRecord, ScriptBlock, ScriptEventType};
+use fo3_esm::records::scpt::{ScptRecord, ScriptBlock};
 use fo3_esm::types::FormId;
 use std::collections::{HashMap, VecDeque};
 
@@ -56,7 +65,9 @@ pub enum GameEvent {
 pub struct ScriptInstanceContext {
     /// アタッチされたスクリプトの FormID
     pub script_form_id: FormId,
-    /// インスタンス固有のローカル変数ストレージ (変数名小文字 -> 値)
+    /// アプリ層向けの名前キー変数ストレージ (変数名小文字 -> 値)。
+    /// ビューワの `pending_var_updates` の受け口として残る互換ストレージで、
+    /// SCDA 実行系の変数ストアではない (そちらは `ScriptVm::scda_instances`)。
     pub local_vars: HashMap<String, f64>,
     /// アクティベート抑制フラグ (`Flag_SuppressActivate`)
     /// `OnActivate` ブロックが実行されると true になり、スクリプト内で `Activate` が呼ばれると false に戻る。
@@ -77,6 +88,60 @@ impl ScriptInstanceContext {
     }
 }
 
+/// `Begin OnActivate <参照>` のパラメータ判定: 先頭パラメータが参照の
+/// ブロックは、その参照が発火者と一致するときだけ入れる。パラメータ
+/// 無し、または参照でないパラメータのブロックは常に入れる。
+fn activate_block_matches(block: &Block, refs: &[FormId], actor: FormId) -> bool {
+    match block.params.first() {
+        None => true,
+        Some(Operand::Ref(i)) | Some(Operand::RefVar(i, _)) => {
+            refs.get(*i as usize) == Some(&actor)
+        }
+        Some(_) => true,
+    }
+}
+
+/// `Begin MenuMode <種別>` のパラメータ判定: 数値パラメータを持つ
+/// ブロックは、その種別のメニューを開いているときだけ入れる。
+fn menumode_block_matches(block: &Block, menu_type: u32) -> bool {
+    match block.params.first() {
+        None => true,
+        Some(Operand::Int(n)) => *n == menu_type as i32,
+        Some(Operand::Float(f)) => *f == menu_type as f64,
+        Some(_) => true,
+    }
+}
+
+/// カスタムイベント名から SCDA ブロック種別への対応。実機に存在する
+/// ブロック種別のうち、専用の `GameEvent` バリアントを持たないものを
+/// 引く。対応が無い名前は SCDA 上のブロックを持たないため実行しない。
+fn custom_block_type(name: &str) -> Option<u16> {
+    Some(match name.to_ascii_lowercase().as_str() {
+        "saytodone" => block_type::SAY_TO_DONE,
+        "onhit" => block_type::ON_HIT,
+        "onhitwith" => block_type::ON_HIT_WITH,
+        "oncombatend" => block_type::ON_COMBAT_END,
+        "onpackagestart" => block_type::ON_PACKAGE_START,
+        "onpackageend" => block_type::ON_PACKAGE_END,
+        "onpackagechange" => block_type::ON_PACKAGE_CHANGE,
+        "scripteffectstart" => block_type::SCRIPT_EFFECT_START,
+        "scripteffectfinish" => block_type::SCRIPT_EFFECT_FINISH,
+        "scripteffectupdate" => block_type::SCRIPT_EFFECT_UPDATE,
+        "onload" => block_type::ON_LOAD,
+        "ontrigger" => block_type::ON_TRIGGER,
+        "onstartcombat" => block_type::ON_START_COMBAT,
+        "ontriggerenter" => block_type::ON_TRIGGER_ENTER,
+        "ontriggerleave" => block_type::ON_TRIGGER_LEAVE,
+        "onactorequip" => block_type::ON_ACTOR_EQUIP,
+        "onactorunequip" => block_type::ON_ACTOR_UNEQUIP,
+        "onopen" => block_type::ON_OPEN,
+        "ongrab" => block_type::ON_GRAB,
+        "onrelease" => block_type::ON_RELEASE,
+        "ondestructionstagechange" => block_type::ON_DESTRUCTION_STAGE_CHANGE,
+        _ => return None,
+    })
+}
+
 /// ゲーム内イベントを収集・順次実行するイベントディスパッチャー。
 #[derive(Default)]
 pub struct EventDispatcher {
@@ -86,7 +151,8 @@ pub struct EventDispatcher {
     pub instances: HashMap<FormId, ScriptInstanceContext>,
     /// キャッシュされたスクリプトレコードマップ (FormID -> ScptRecord)
     pub scripts: HashMap<FormId, ScptRecord>,
-    /// パース済みスクリプトブロックキャッシュ (FormID -> Vec<ScriptBlock>)
+    /// SCTX 構文解析済みブロックキャッシュ (FormID -> Vec<ScriptBlock>)。
+    /// 参照・デバッグ専用であり、ディスパッチは SCDA を実行する。
     pub parsed_blocks: HashMap<FormId, Vec<ScriptBlock>>,
 }
 
@@ -99,12 +165,55 @@ impl EventDispatcher {
         Self::default()
     }
 
-    /// スクリプトレコードを登録・ブロック構文解析を事前キャッシュする。
+    /// スクリプトレコードを登録する。SCTX 構文解析は参照用キャッシュとして
+    /// 事前に行うが、ディスパッチはレコードの SCDA を実行する。
     pub fn register_script(&mut self, scpt: ScptRecord) {
         let blocks = scpt.parse_blocks();
         let form_id = scpt.form_id;
         self.parsed_blocks.insert(form_id, blocks);
         self.scripts.insert(form_id, scpt);
+    }
+
+    /// 登録済みスクリプトの SCDA ブロックを 1 種別分実行する共通経路。
+    /// レコードが無い / バイトコードが空 (コンパイル済みブロックが存在しない)
+    /// 場合は `Ok(None)`。`self_ref` はスクリプトの付着先、`action_ref` は
+    /// イベントを引き起こした参照 (発火者・追加アイテム等)。
+    fn run_scda(
+        &self,
+        vm: &mut ScriptVm,
+        script_id: FormId,
+        self_ref: FormId,
+        block_type: u16,
+        action_ref: Option<FormId>,
+    ) -> Result<Option<crate::scda::ExecReport>, ScriptError> {
+        let Some(record) = self.scripts.get(&script_id) else {
+            return Ok(None);
+        };
+        if record.bytecode.is_empty() {
+            return Ok(None);
+        }
+        vm.execute_scpt_block(record, Some(self_ref), block_type, action_ref)
+            .map(Some)
+    }
+
+    /// `run_scda` のゲート付き版 (`Begin` パラメータでブロックを絞り込む)。
+    fn run_scda_where(
+        &self,
+        vm: &mut ScriptVm,
+        script_id: FormId,
+        self_ref: FormId,
+        block_type: u16,
+        action_ref: Option<FormId>,
+        gate: &dyn Fn(&Block, &crate::scda::ScriptContext) -> bool,
+    ) -> Result<Option<crate::scda::ExecReport>, ScriptError> {
+        let Some(record) = self.scripts.get(&script_id) else {
+            return Ok(None);
+        };
+        if record.bytecode.is_empty() {
+            return Ok(None);
+        }
+        vm.execute_scpt_block_where(record, Some(self_ref), block_type, action_ref, gate)
+            .map(Some)
     }
 
     /// オブジェクトにスクリプトをアタッチする。
@@ -131,62 +240,63 @@ impl EventDispatcher {
         actor: FormId,
         vm: &mut ScriptVm,
     ) -> Result<bool, ScriptError> {
-        let Some(instance) = self.instances.get_mut(&target) else {
+        let Some(instance) = self.instances.get(&target) else {
             return Ok(false);
         };
-
         let script_id = instance.script_form_id;
-        let Some(blocks) = self.parsed_blocks.get(&script_id) else {
+        let Some(record) = self.scripts.get(&script_id) else {
             return Ok(false);
         };
+        if record.bytecode.is_empty() {
+            return Ok(false);
+        }
 
-        // OnActivate ブロックの存在確認
-        let on_activate_blocks: Vec<ScriptBlock> = blocks
-            .iter()
-            .filter(|b| b.event_type == ScriptEventType::OnActivate)
-            .cloned()
-            .collect();
-
-        if on_activate_blocks.is_empty() {
+        // OnActivate ブロックの存在確認。`Begin OnActivate <参照>` と
+        // 発火者が指定されているブロックは、その発火者のときだけ入れる
+        // (実機の仕様)。該当ブロックが無ければスクリプトは関与せず、
+        // デフォルト動作を直ちに実行してよい。
+        let program = vm.scda_program(record)?;
+        let has_block = program.blocks.iter().any(|b| {
+            b.block_type == block_type::ON_ACTIVATE
+                && activate_block_matches(b, &record.ref_objects, actor)
+        });
+        if !has_block {
             return Ok(false);
         }
 
         // アクティベート抑制フラグをセット
-        instance.suppress_activate = true;
-        instance.trigger_default_activate = false;
-
-        // ローカル変数を VM に同期
-        vm.locals = instance
-            .local_vars
-            .iter()
-            .map(|(k, v)| (k.clone(), *v as f32))
-            .collect();
-
-        // 各 OnActivate ブロックを実行
-        for block in on_activate_blocks {
-            // ブロック引数 (例: "player") の一致判定
-            if !block.args.is_empty() {
-                let target_arg = block.args[0].to_ascii_lowercase();
-                // "player" 指定で発火者がプレイヤー (FormId 0x14) でない場合はスキップ
-                if target_arg == "player" && actor != FormId(0x00000014) {
-                    continue;
-                }
-            }
-
-            // VM でブロックを実行 (If/Else/Return/Activate 判定含む)
-            let activated = vm.execute_block(&block.lines, Some(target))?;
-            if activated {
-                instance.trigger_default_activate = true;
-                instance.suppress_activate = false;
-            }
+        {
+            let instance = self
+                .instances
+                .get_mut(&target)
+                .expect("instance existence checked above");
+            instance.suppress_activate = true;
+            instance.trigger_default_activate = false;
         }
 
-        // 実行後のローカル変数をインスタンスストレージに書き戻し
-        instance.local_vars = vm
-            .locals
+        // SCDA で OnActivate ブロックを実行 (If/Else/Return/Activate 判定含む)。
+        // `Activate` 呼び出しは実世界側の効果であるため SCDA 実行系では
+        // シームとして記録され、ここで検出してデフォルト動作を要求する。
+        let report = vm.execute_scpt_block_where(
+            record,
+            Some(target),
+            block_type::ON_ACTIVATE,
+            Some(actor),
+            &|block, ctx| activate_block_matches(block, &ctx.refs, actor),
+        )?;
+
+        let instance = self
+            .instances
+            .get_mut(&target)
+            .expect("instance existence checked above");
+        if report
+            .seam_calls
             .iter()
-            .map(|(k, v)| (k.clone(), *v as f64))
-            .collect();
+            .any(|c| c.name.eq_ignore_ascii_case("activate"))
+        {
+            instance.trigger_default_activate = true;
+            instance.suppress_activate = false;
+        }
 
         Ok(instance.suppress_activate || !instance.trigger_default_activate)
     }
@@ -209,34 +319,23 @@ impl EventDispatcher {
                     // 1. 各アタッチインスタンスの GameMode ブロックを実行
                     let instance_keys: Vec<FormId> = self.instances.keys().copied().collect();
                     for target in instance_keys {
-                        if let Some(instance) = self.instances.get_mut(&target) {
-                            let script_id = instance.script_form_id;
-                            if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                                let gm_blocks: Vec<ScriptBlock> = blocks
-                                    .iter()
-                                    .filter(|b| b.event_type == ScriptEventType::GameMode)
-                                    .cloned()
-                                    .collect();
-                                vm.locals = instance
-                                    .local_vars
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f32))
-                                    .collect();
-                                for block in gm_blocks {
-                                    if let Err(e) = vm.execute_block(&block.lines, Some(target)) {
-                                        println!("Script Execution Error on target {:?}: {:?}", target, e);
-                                    }
-                                }
-                                instance.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
+                        let Some(instance) = self.instances.get(&target) else {
+                            continue;
+                        };
+                        let script_id = instance.script_form_id;
+                        if let Err(e) =
+                            self.run_scda(vm, script_id, target, block_type::GAME_MODE, None)
+                        {
+                            println!(
+                                "Script Execution Error on target {:?}: {:?}",
+                                target, e
+                            );
                         }
                     }
 
-                    // 2. アクティブなクエストスクリプトの GameMode ブロックを実行
+                    // 2. アクティブなクエストスクリプトの GameMode ブロックを実行。
+                    // クエストスクリプトの変数は SCDA インスタンスが
+                    // (SCPT, クエスト) キーで永続保持する。
                     let active_quests: Vec<(FormId, FormId)> = vm
                         .quest_manager
                         .quests
@@ -251,28 +350,7 @@ impl EventDispatcher {
                         .collect();
 
                     for (q_id, script_id) in active_quests {
-                        if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                            let gm_blocks: Vec<ScriptBlock> = blocks
-                                .iter()
-                                .filter(|b| b.event_type == ScriptEventType::GameMode)
-                                .cloned()
-                                .collect();
-                            if !gm_blocks.is_empty() {
-                                vm.locals.clear();
-                                if let Some(q_vars) = vm.quest_manager.quest_variables.get(&q_id) {
-                                    vm.locals = q_vars
-                                        .iter()
-                                        .map(|(k, v)| (k.clone(), *v as f32))
-                                        .collect();
-                                }
-                                for block in gm_blocks {
-                                    let _ = vm.execute_block(&block.lines, Some(q_id));
-                                }
-                                for (k, v) in &vm.locals {
-                                    vm.quest_manager.set_quest_variable(q_id, k, *v as f64);
-                                }
-                            }
-                        }
+                        let _ = self.run_scda(vm, script_id, q_id, block_type::GAME_MODE, None);
                     }
                 }
                 GameEvent::OnAdd { item, container } => {
@@ -280,113 +358,53 @@ impl EventDispatcher {
                     // 参照元: GECK Wiki `Begin OnAdd [ContainerRef]`
                     if let Some(instance) = self.instances.get(&container) {
                         let script_id = instance.script_form_id;
-                        if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                            let target_blocks: Vec<ScriptBlock> = blocks
-                                .iter()
-                                .filter(|b| b.event_type == ScriptEventType::OnAdd)
-                                .cloned()
-                                .collect();
-                            vm.locals = instance
-                                .local_vars
-                                .iter()
-                                .map(|(k, v)| (k.clone(), *v as f32))
-                                .collect();
-                            for block in target_blocks {
-                                let _ = vm.execute_block(&block.lines, Some(item));
-                            }
-                            if let Some(inst) = self.instances.get_mut(&container) {
-                                inst.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
-                        }
+                        let _ = self.run_scda(
+                            vm,
+                            script_id,
+                            container,
+                            block_type::ON_ADD,
+                            Some(item),
+                        );
                     }
                 }
                 GameEvent::OnEquip { item, actor } => {
-                    // アクターに紐づくスクリプトの OnEquip ブロックをディスパッチ
+                    // アイテムに紐づくスクリプトの OnEquip ブロックをディスパッチ
                     // 参照元: GECK Wiki `Begin OnEquip [ActorRef]`
                     if let Some(instance) = self.instances.get(&item) {
                         let script_id = instance.script_form_id;
-                        if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                            let target_blocks: Vec<ScriptBlock> = blocks
-                                .iter()
-                                .filter(|b| b.event_type == ScriptEventType::OnEquip)
-                                .cloned()
-                                .collect();
-                            vm.locals = instance
-                                .local_vars
-                                .iter()
-                                .map(|(k, v)| (k.clone(), *v as f32))
-                                .collect();
-                            for block in target_blocks {
-                                let _ = vm.execute_block(&block.lines, Some(actor));
-                            }
-                            if let Some(inst) = self.instances.get_mut(&item) {
-                                inst.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
-                        }
+                        let _ = self.run_scda(
+                            vm,
+                            script_id,
+                            item,
+                            block_type::ON_EQUIP,
+                            Some(actor),
+                        );
                     }
                 }
                 GameEvent::OnUnequip { item, actor } => {
                     // 参照元: GECK Wiki `Begin OnUnequip [ActorRef]`
                     if let Some(instance) = self.instances.get(&item) {
                         let script_id = instance.script_form_id;
-                        if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                            let target_blocks: Vec<ScriptBlock> = blocks
-                                .iter()
-                                .filter(|b| b.event_type == ScriptEventType::OnUnequip)
-                                .cloned()
-                                .collect();
-                            vm.locals = instance
-                                .local_vars
-                                .iter()
-                                .map(|(k, v)| (k.clone(), *v as f32))
-                                .collect();
-                            for block in target_blocks {
-                                let _ = vm.execute_block(&block.lines, Some(actor));
-                            }
-                            if let Some(inst) = self.instances.get_mut(&item) {
-                                inst.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
-                        }
+                        let _ = self.run_scda(
+                            vm,
+                            script_id,
+                            item,
+                            block_type::ON_UNEQUIP,
+                            Some(actor),
+                        );
                     }
                 }
                 GameEvent::OnDrop { item, dropper } => {
                     // 参照元: GECK Wiki `Begin OnDrop [ActorRef]`
                     if let Some(instance) = self.instances.get(&item) {
                         let script_id = instance.script_form_id;
-                        if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                            let target_blocks: Vec<ScriptBlock> = blocks
-                                .iter()
-                                .filter(|b| b.event_type == ScriptEventType::OnDrop)
-                                .cloned()
-                                .collect();
-                            vm.locals = instance
-                                .local_vars
-                                .iter()
-                                .map(|(k, v)| (k.clone(), *v as f32))
-                                .collect();
-                            for block in target_blocks {
-                                let _ = vm.execute_block(&block.lines, Some(dropper));
-                            }
-                            if let Some(inst) = self.instances.get_mut(&item) {
-                                inst.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
-                        }
+                        let _ = self.run_scda(
+                            vm,
+                            script_id,
+                            item,
+                            block_type::ON_DROP,
+                            Some(dropper),
+                        );
                     }
                 }
                 GameEvent::OnDeath { actor, killer } => {
@@ -394,135 +412,55 @@ impl EventDispatcher {
                     // 参照元: GECK Wiki `Begin OnDeath [KillerRef]`
                     if let Some(instance) = self.instances.get(&actor) {
                         let script_id = instance.script_form_id;
-                        if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                            let target_blocks: Vec<ScriptBlock> = blocks
-                                .iter()
-                                .filter(|b| b.event_type == ScriptEventType::OnDeath)
-                                .cloned()
-                                .collect();
-                            vm.locals = instance
-                                .local_vars
-                                .iter()
-                                .map(|(k, v)| (k.clone(), *v as f32))
-                                .collect();
-                            for block in target_blocks {
-                                let _ = vm.execute_block(&block.lines, Some(killer));
-                            }
-                            if let Some(inst) = self.instances.get_mut(&actor) {
-                                inst.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
-                        }
+                        let _ = self.run_scda(
+                            vm,
+                            script_id,
+                            actor,
+                            block_type::ON_DEATH,
+                            Some(killer),
+                        );
                     }
                 }
                 GameEvent::MenuMode { menu_type } => {
-                    // MenuMode ブロックを持つスクリプトをディスパッチ
+                    // MenuMode ブロックを持つスクリプトをディスパッチ。
+                    // `Begin MenuMode <種別>` のブロックはその種別の
+                    // メニュー中だけ入れる (引数なしは全 MenuMode)。
                     // 参照元: GECK Wiki `Begin MenuMode [MenuType]`
                     // CG00 で使われる RaceSexMenu (1007), NameMenu (1011) など
                     let instance_keys: Vec<FormId> = self.instances.keys().copied().collect();
                     for target in instance_keys {
-                        if let Some(instance) = self.instances.get_mut(&target) {
-                            let script_id = instance.script_form_id;
-                            if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                                let mm_blocks: Vec<ScriptBlock> = blocks
-                                    .iter()
-                                    .filter(|b| b.event_type == ScriptEventType::MenuMode)
-                                    .filter(|b| {
-                                        // 引数なしは全 MenuMode に反応、引数ありは menu_type 照合
-                                        b.args.is_empty()
-                                            || b.args
-                                                .first()
-                                                .and_then(|a| a.parse::<u32>().ok())
-                                                .map(|t| t == menu_type)
-                                                .unwrap_or(true)
-                                    })
-                                    .cloned()
-                                    .collect();
-                                vm.locals = instance
-                                    .local_vars
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f32))
-                                    .collect();
-                                for block in mm_blocks {
-                                    let _ = vm.execute_block(&block.lines, Some(target));
-                                }
-                                instance.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
-                        }
-                    }
-                }
-                GameEvent::OnAnimationEnd { actor } => {
-                    if let Some(instance) = self.instances.get(&actor) {
+                        let Some(instance) = self.instances.get(&target) else {
+                            continue;
+                        };
                         let script_id = instance.script_form_id;
-                        if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                            let target_blocks: Vec<ScriptBlock> = blocks
-                                .iter()
-                                .filter(|b| {
-                                    b.event_type
-                                        == ScriptEventType::Custom("OnAnimationEnd".to_string())
-                                })
-                                .cloned()
-                                .collect();
-                            vm.locals = instance
-                                .local_vars
-                                .iter()
-                                .map(|(k, v)| (k.clone(), *v as f32))
-                                .collect();
-                            for block in target_blocks {
-                                let _ = vm.execute_block(&block.lines, Some(actor));
-                            }
-                            if let Some(inst) = self.instances.get_mut(&actor) {
-                                inst.local_vars = vm
-                                    .locals
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f64))
-                                    .collect();
-                            }
-                        }
+                        let _ = self.run_scda_where(
+                            vm,
+                            script_id,
+                            target,
+                            block_type::MENU_MODE,
+                            None,
+                            &|block, _ctx| menumode_block_matches(block, menu_type),
+                        );
                     }
                 }
-                GameEvent::Custom(event_name, args) => {
-                    let instance_keys: Vec<FormId> = self.instances.keys().copied().collect();
-                    for target in instance_keys {
-                        if let Some(instance) = self.instances.get(&target) {
+                GameEvent::OnAnimationEnd { actor: _ } => {
+                    // Fallout 3 の SCDA に OnAnimationEnd ブロック種別は
+                    // 存在しない (ブロック種別表は実データで確定済み)。
+                    // 実機でも発火しないため、何も実行しない。
+                }
+                GameEvent::Custom(event_name, _args) => {
+                    // 実機に存在するブロック種別名だけを SCDA へ対応付ける。
+                    // SCTX の引数文字列による絞り込みはバイトコード側の
+                    // Begin パラメータに相当する概念が無いため行わない。
+                    if let Some(bt) = custom_block_type(&event_name) {
+                        let instance_keys: Vec<FormId> =
+                            self.instances.keys().copied().collect();
+                        for target in instance_keys {
+                            let Some(instance) = self.instances.get(&target) else {
+                                continue;
+                            };
                             let script_id = instance.script_form_id;
-                            if let Some(blocks) = self.parsed_blocks.get(&script_id) {
-                                let target_blocks: Vec<ScriptBlock> = blocks
-                                    .iter()
-                                    .filter(|b| {
-                                        b.event_type == ScriptEventType::Custom(event_name.clone())
-                                            && (b.args.is_empty() || b.args.iter().all(|a| args.contains(a)))
-                                    })
-                                    .cloned()
-                                    .collect();
-                                
-                                if target_blocks.is_empty() {
-                                    continue;
-                                }
-
-                                vm.locals = instance
-                                    .local_vars
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), *v as f32))
-                                    .collect();
-                                for block in target_blocks {
-                                    let _ = vm.execute_block(&block.lines, Some(target));
-                                }
-                                if let Some(inst) = self.instances.get_mut(&target) {
-                                    inst.local_vars = vm
-                                        .locals
-                                        .iter()
-                                        .map(|(k, v)| (k.clone(), *v as f64))
-                                        .collect();
-                                }
-                            }
+                            let _ = self.run_scda(vm, script_id, target, bt, None);
                         }
                     }
                 }
@@ -535,68 +473,174 @@ impl EventDispatcher {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use fo3_esm::records::scpt::ScriptHeader;
+    use crate::scda::{ScriptInstance, Value};
+    use fo3_esm::records::scpt::{ScriptHeader, ScriptLocalVar};
+
+    // `Begin OnActivate` (パラメータ無し):
+    //   if ( bLocked == 1 ) Return endif / Activate
+    // をコンパイルした SCDA (ヘッダ + Begin/If/Return/EndIf/Activate/End)。
+    const BLOB_ONACTIVATE_LOCK: &[u8] = &[
+        0x1d, 0x00, 0x00, 0x00, // ScriptHeader marker
+        0x10, 0x00, 0x08, 0x00, 0x02, 0x00, 0x23, 0x00, 0x00, 0x00, 0x00, 0x00, // Begin OnActivate, body 35, 0 params
+        0x16, 0x00, 0x0d, 0x00, 0x01, 0x00, 0x09, 0x00, 0x20, 0x73, 0x01, 0x00, 0x20, 0x31, 0x20,
+        0x3d, 0x3d, // If skip=1: var1 == 1
+        0x1e, 0x00, 0x00, 0x00, // Return
+        0x19, 0x00, 0x00, 0x00, // EndIf
+        0x0d, 0x10, 0x02, 0x00, 0x00, 0x00, // Activate (fn 13), 0 params
+        0x11, 0x00, 0x00, 0x00, // End
+    ];
+
+    // `Begin OnActivate <参照リスト1番>` : Activate のみ。
+    // パラメータの参照が発火者と一致するときだけブロックに入れる。
+    const BLOB_ONACTIVATE_GATED: &[u8] = &[
+        0x1d, 0x00, 0x00, 0x00, // ScriptHeader marker
+        0x10, 0x00, 0x0b, 0x00, 0x02, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x01, 0x00, 0x72, 0x01,
+        0x00, // Begin OnActivate, body 10, 1 param: ref 1
+        0x0d, 0x10, 0x02, 0x00, 0x00, 0x00, // Activate (fn 13), 0 params
+        0x11, 0x00, 0x00, 0x00, // End
+    ];
+
+    // `Begin GameMode` : SetStage <参照リスト1番> 11 のみ。
+    const BLOB_GAMEMODE_SETSTAGE: &[u8] = &[
+        0x1d, 0x00, 0x00, 0x00, // ScriptHeader marker
+        0x10, 0x00, 0x06, 0x00, 0x00, 0x00, 0x12, 0x00, 0x00, 0x00, // Begin GameMode, body 18
+        0x39, 0x10, 0x0a, 0x00, 0x02, 0x00, 0x72, 0x01, 0x00, 0x6e, 0x0b, 0x00, 0x00,
+        0x00, // SetStage (fn 57): ref 1, 11
+        0x11, 0x00, 0x00, 0x00, // End
+    ];
+
+    fn make_scpt(
+        form_id: FormId,
+        bytecode: &[u8],
+        local_vars: Vec<ScriptLocalVar>,
+        ref_objects: Vec<FormId>,
+    ) -> ScptRecord {
+        ScptRecord {
+            form_id,
+            edid: "TestScript".to_string(),
+            header: ScriptHeader {
+                ref_count: ref_objects.len() as u32,
+                compiled_size: bytecode.len() as u32,
+                variable_count: local_vars.len() as u32,
+                script_type: fo3_esm::records::scpt::ScriptType::Object,
+                flags: 1,
+            },
+            bytecode: bytecode.to_vec(),
+            source_text: None,
+            local_vars,
+            ref_objects,
+        }
+    }
 
     #[test]
     fn test_event_dispatcher_on_activate_suppression() {
         let mut dispatcher = EventDispatcher::new();
         let mut vm = ScriptVm::default();
 
-        let script_text = r#"
-scn MoriartyDoorScript
-short bLocked
-
-Begin OnActivate player
-    if ( bLocked == 1 )
-        Return
-    endif
-    Activate
-End
-"#;
-
-        let scpt = ScptRecord {
-            form_id: FormId(0x100),
-            edid: "MoriartyDoorScript".to_string(),
-            header: ScriptHeader {
-                ref_count: 0,
-                compiled_size: 0,
-                variable_count: 1,
-                script_type: fo3_esm::records::scpt::ScriptType::Object,
-                flags: 1,
-            },
-            bytecode: Vec::new(),
-            source_text: Some(script_text.to_string()),
-            local_vars: Vec::new(),
-            ref_objects: Vec::new(),
-        };
-
+        let scpt = make_scpt(
+            FormId(0x100),
+            BLOB_ONACTIVATE_LOCK,
+            vec![ScriptLocalVar {
+                index: 1,
+                var_type: 0,
+                name: "bLocked".to_string(),
+            }],
+            Vec::new(),
+        );
         dispatcher.register_script(scpt);
 
         let door_id = FormId(0x200);
         let player_id = FormId(0x14);
-
         dispatcher.attach_script(door_id, FormId(0x100));
 
-        // 初期状態: Activate が実行され、suppress されない (false = 通常通り開く)
+        // 初期状態 (bLocked = 0): Activate が実行され、suppress されない
+        // (false = 通常通り開く)
         let suppressed = dispatcher
             .dispatch_activate(door_id, player_id, &mut vm)
             .unwrap();
         assert!(!suppressed, "Activate が呼ばれたため抑制は解除されるべき");
 
-        // bLocked = 1 に設定
-        dispatcher
-            .instances
-            .get_mut(&door_id)
-            .unwrap()
-            .local_vars
-            .insert("blocked".to_string(), 1.0);
-        // 再実行: Activate に到達せず Return するため抑制される (true = 通常開閉をブロック)
+        // bLocked = 1 を SCDA インスタンス変数に設定
+        let mut instance = ScriptInstance::new(1);
+        instance.set(1, Value::Num(1.0));
+        vm.scda_instances.insert((FormId(0x100), door_id), instance);
+
+        // 再実行: Activate に到達せず Return するため抑制される
+        // (true = 通常開閉をブロック)
         let suppressed_locked = dispatcher
             .dispatch_activate(door_id, player_id, &mut vm)
             .unwrap();
         assert!(
             suppressed_locked,
             "bLocked == 1 のため Activate が呼ばれず抑制されるべき"
+        );
+    }
+
+    #[test]
+    fn test_event_dispatcher_on_activate_actor_gate() {
+        let mut dispatcher = EventDispatcher::new();
+        let mut vm = ScriptVm::default();
+
+        // 参照リスト 1 番 = プレイヤー。ブロックはプレイヤーが
+        // 発火者のときだけ入れる。
+        let player_id = FormId(0x14);
+        let scpt = make_scpt(
+            FormId(0x101),
+            BLOB_ONACTIVATE_GATED,
+            Vec::new(),
+            vec![player_id],
+        );
+        dispatcher.register_script(scpt);
+
+        let door_id = FormId(0x201);
+        dispatcher.attach_script(door_id, FormId(0x101));
+
+        // プレイヤーが発火: ブロックが実行され Activate に到達する
+        let suppressed = dispatcher
+            .dispatch_activate(door_id, player_id, &mut vm)
+            .unwrap();
+        assert!(!suppressed, "プレイヤー発火では Activate が実行されるべき");
+
+        // 別アクターが発火: ブロック自体に入らないため、スクリプトは
+        // 関与せずデフォルト動作が直ちに実行される (false)
+        let other_id = FormId(0x999);
+        let suppressed_other = dispatcher
+            .dispatch_activate(door_id, other_id, &mut vm)
+            .unwrap();
+        assert!(
+            !suppressed_other,
+            "発火者がパラメータ参照と異なる場合、ブロックは実行されないべき"
+        );
+        assert!(
+            !dispatcher.instances[&door_id].suppress_activate,
+            "ゲートで弾かれた場合、抑制フラグは立たないべき"
+        );
+    }
+
+    #[test]
+    fn test_event_dispatcher_gamemode_runs_scda() {
+        let mut dispatcher = EventDispatcher::new();
+        let mut vm = ScriptVm::default();
+
+        let quest_id = FormId(0x300);
+        let scpt = make_scpt(
+            FormId(0x102),
+            BLOB_GAMEMODE_SETSTAGE,
+            Vec::new(),
+            vec![quest_id],
+        );
+        dispatcher.register_script(scpt);
+
+        let object_id = FormId(0x202);
+        dispatcher.attach_script(object_id, FormId(0x102));
+
+        dispatcher.push_event(GameEvent::GameMode);
+        dispatcher.process_queue(&mut vm).unwrap();
+
+        assert_eq!(
+            vm.get_stage(quest_id),
+            11,
+            "GameMode ブロックの SetStage が SCDA 経由で実行されるべき"
         );
     }
 }
