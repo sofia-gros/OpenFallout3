@@ -100,6 +100,7 @@ impl AiManager {
                         is_female: vm.player_is_female,
                         speaker_voice_type: None,
                         script_vars,
+                        ..Default::default()
                     };
 
                     // 条件が true のものを選択
