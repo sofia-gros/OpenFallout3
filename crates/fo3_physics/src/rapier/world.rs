@@ -27,6 +27,9 @@ pub struct RapierPhysicsWorld {
     pub query_pipeline: QueryPipeline,
     /// Worldstreaming 用: セルごとの生成コライダーハンドルリスト
     pub cell_colliders: std::collections::HashMap<u32, Vec<ColliderHandle>>,
+    /// Worldstreaming 用: セルごとの生成剛体ハンドルリスト。
+    /// コライダーだけを消すと剛体が残留するため、所有権は剛体側でも追跡する。
+    pub cell_rigid_bodies: std::collections::HashMap<u32, Vec<RigidBodyHandle>>,
 }
 
 impl Default for RapierPhysicsWorld {
@@ -57,6 +60,7 @@ impl RapierPhysicsWorld {
             ccd_solver: CCDSolver::new(),
             query_pipeline: QueryPipeline::new(),
             cell_colliders: std::collections::HashMap::new(),
+            cell_rigid_bodies: std::collections::HashMap::new(),
         }
     }
 
@@ -125,18 +129,59 @@ impl RapierPhysicsWorld {
         handles
     }
 
-    /// Worldstreaming用: 指定したセルの物理コライダーを破棄する
+    /// Worldstreaming 用: セルに属する剛体・コライダーを所有権レジストリへ登録する。
+    ///
+    /// セル単位のロードで生成した全ハンドルをここへ登録し、
+    /// `unload_cell_physics` で一括破棄できるようにする。
+    pub fn register_cell_objects(
+        &mut self,
+        cell_id: u32,
+        rigid_bodies: &[RigidBodyHandle],
+        colliders: &[ColliderHandle],
+    ) {
+        self.cell_rigid_bodies
+            .entry(cell_id)
+            .or_default()
+            .extend_from_slice(rigid_bodies);
+        self.cell_colliders
+            .entry(cell_id)
+            .or_default()
+            .extend_from_slice(colliders);
+    }
+
+    /// Worldstreaming用: 指定したセルの物理剛体・コライダーを全て破棄する。
+    ///
+    /// 剛体を削除すると付随コライダーも連動して削除される。剛体を残して
+    /// コライダーだけ消す旧実装は剛体リークになったため、剛体→コライダーの
+    /// 順で処理し、個別に削除済みのハンドル (アイテム取得等) は無視する。
     pub fn unload_cell_physics(&mut self, cell_id: u32) {
-        if let Some(handles) = self.cell_colliders.remove(&cell_id) {
-            for handle in handles {
-                self.collider_set.remove(
-                    handle,
-                    &mut self.island_manager,
-                    &mut self.rigid_body_set,
-                    true,
-                );
+        if let Some(bodies) = self.cell_rigid_bodies.remove(&cell_id) {
+            for handle in bodies {
+                if self.rigid_body_set.get(handle).is_some() {
+                    self.rigid_body_set.remove(
+                        handle,
+                        &mut self.island_manager,
+                        &mut self.collider_set,
+                        &mut self.impulse_joint_set,
+                        &mut self.multibody_joint_set,
+                        true,
+                    );
+                }
             }
         }
+        if let Some(handles) = self.cell_colliders.remove(&cell_id) {
+            for handle in handles {
+                if self.collider_set.get(handle).is_some() {
+                    self.collider_set.remove(
+                        handle,
+                        &mut self.island_manager,
+                        &mut self.rigid_body_set,
+                        true,
+                    );
+                }
+            }
+        }
+        self.query_pipeline.update(&self.collider_set);
     }
 
     /// 地形 (LAND) の 33x33 標高データから静的コライダー (TriMesh) を生成・登録する。
