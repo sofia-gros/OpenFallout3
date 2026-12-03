@@ -13,7 +13,12 @@ pub mod parser;
 pub mod quest;
 pub mod vm;
 
-pub use conditions::{evaluate_conditions, evaluate_single_condition, ConditionContext};
+pub use conditions::{
+    condition_error_count, condition_function_value, evaluate_conditions,
+    evaluate_conditions_ex, evaluate_single_condition, evaluate_single_condition_ex,
+    reset_condition_error_count, ConditionContext, ConditionError, ConditionSubject,
+    ConditionWorld, PLAYER_REF_ID,
+};
 pub use event::{EventDispatcher, GameEvent, ScriptInstanceContext};
 pub use opcodes::opcodes as opcode_constants;
 pub use quest::QuestManager;
