@@ -25,6 +25,8 @@ use crate::types::{
 };
 use std::io;
 
+pub const SUB_DESC: FourCC = FourCC(*b"DESC");
+pub const SUB_NAM2: FourCC = FourCC(*b"NAM2");
 pub const SUB_ONAM: FourCC = FourCC(*b"ONAM");
 pub const SUB_YNAM: FourCC = FourCC(*b"YNAM");
 pub const SUB_DNAM: FourCC = FourCC(*b"DNAM");
@@ -111,6 +113,10 @@ pub struct RaceRecord {
     pub edid: String,
     /// 表示名 (FULL)
     pub full_name: Option<String>,
+    /// 説明文 (DESC)。実データでは全件空文字列。
+    pub description: Option<String>,
+    /// NAM2 マーカー (長さ 0) が存在したか
+    pub has_nam2: bool,
     /// 種族データ (DATA)
     pub data: Option<RaceData>,
     /// 年長側種族 (ONAM)
@@ -162,6 +168,8 @@ impl RaceRecord {
             form_id: header.form_id,
             edid: String::new(),
             full_name: None,
+            description: None,
+            has_nam2: false,
             data: None,
             older_race: None,
             younger_race: None,
@@ -205,6 +213,8 @@ impl RaceRecord {
             match sub.type_id {
                 SUB_EDID => rec.edid = sub.as_string(),
                 SUB_FULL => rec.full_name = Some(sub.as_string()),
+                SUB_DESC => rec.description = Some(sub.as_string()),
+                SUB_NAM2 => rec.has_nam2 = true,
                 SUB_DATA => {
                     if d.len() >= 36 {
                         let mut boosts = [(0i8, 0i8); 7];

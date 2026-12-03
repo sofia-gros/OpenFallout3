@@ -5,7 +5,7 @@
 
 use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
-use crate::types::{FormId, FourCC, SUB_DATA, SUB_EDID, SUB_FULL, SUB_MODL, SUB_MODT};
+use crate::types::{FormId, FourCC, SUB_DATA, SUB_EDID, SUB_FULL, SUB_ICON, SUB_MODL, SUB_MODT};
 use std::io;
 
 pub const SUB_MODS: FourCC = FourCC(*b"MODS");
@@ -20,6 +20,8 @@ pub struct HairRecord {
     pub full_name: Option<String>,
     /// 髪メッシュファイルパス (MODL)
     pub model: String,
+    /// アイコンパス (ICON、実データで 67 件全てに存在)
+    pub icon: Option<String>,
     /// MODS の生バイト
     pub mods: Option<Vec<u8>>,
     /// MODT 生テクスチャデータ (実データで 67 件出現)
@@ -33,6 +35,7 @@ impl HairRecord {
         let mut edid = String::new();
         let mut full_name = None;
         let mut model = String::new();
+        let mut icon = None;
         let mut mods = None;
         let mut model_texture_data = Vec::new();
         let mut flags = 0u8;
@@ -47,6 +50,9 @@ impl HairRecord {
                 }
                 SUB_MODL => {
                     model = sub.as_string();
+                }
+                SUB_ICON => {
+                    icon = Some(sub.as_string());
                 }
                 SUB_MODS => {
                     mods = Some(sub.data.clone());
@@ -68,6 +74,7 @@ impl HairRecord {
             edid,
             full_name,
             model,
+            icon,
             mods,
             model_texture_data,
             flags,
