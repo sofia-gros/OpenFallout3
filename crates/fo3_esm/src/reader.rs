@@ -609,6 +609,13 @@ impl<R: Read + Seek> EsmReader<R> {
     }
 
     /// 全ての NavMesh レコード (NAVM) を一括走査して FormID -> NavMeshRecord マップを構築する。
+    ///
+    /// 実データの NAVM は CELL / WRLD 階層の奥 (セルブロック → サブブロック →
+    /// セル子グループ → 一時子グループ) に格納されるため、グループを全て
+    /// 再帰的に降下する。旧実装はブロックグループ (type 2/3/4/5) を丸ごと
+    /// スキップしていたため、実データでは 0 件しか読み込めなかった。
+    /// トップレベルグループのうち NAVM を含み得ないもの (CELL / WRLD / NAVM
+    /// 以外) だけは本体をスキップして高速化する。
     pub fn read_all_navmeshes_map(
         &mut self,
     ) -> io::Result<HashMap<FormId, crate::records::navm::NavMeshRecord>> {
@@ -616,52 +623,38 @@ impl<R: Read + Seek> EsmReader<R> {
         let start_pos = 24 + self.header_record.data_size as u64;
         self.reader.seek(SeekFrom::Start(start_pos))?;
 
-        while let Some(entry) = self.read_next_entry()? {
+        // 現在開いているグループの終端位置スタック (深さ = スタック長)。
+        let mut group_ends: Vec<u64> = Vec::new();
+        loop {
+            // 終端に達したグループを畳む。
+            let pos = self.reader.stream_position()?;
+            while group_ends.last().is_some_and(|&end| pos >= end) {
+                group_ends.pop();
+            }
+
+            let Some(entry) = self.read_next_entry()? else {
+                break;
+            };
             match entry {
                 EsmEntry::Group(group) => {
-                    // Cell の子グループ等に属する NAVM もあるかもしれないため再帰的に探索...
-                    // 実際には Gamebryo (Fallout3) の NAVM は CELL グループの子として存在することが多い。
-                    // 単純にレコードを平坦に走査するか、CELL/WRLD グループを掘り下げる必要がある。
-                    // パフォーマンス優先でトップレベル CELL グループと WRLD 内 CELL グループだけを走査します。
-                    // 汎用的には Group を全て再帰トラバースするのが安全です。
-                    let rtype = group.target_record_type();
-                    if rtype == Some(crate::types::REC_NAVM) {
-                        let group_end = self.reader.stream_position()?
-                            + (group.group_size as u64 - GroupHeader::SIZE as u64);
-                        while self.reader.stream_position()? < group_end {
-                            if let Some(inner) = self.read_next_entry()? {
-                                match inner {
-                                    EsmEntry::Record(header, subs) => {
-                                        if header.type_id == crate::types::REC_NAVM {
-                                            if let Ok(navm) =
-                                                crate::records::navm::NavMeshRecord::from_record(
-                                                    &header, &subs,
-                                                )
-                                            {
-                                                navms.insert(header.form_id, navm);
-                                            }
-                                        }
-                                    }
-                                    EsmEntry::Group(child_group) => {
-                                        let skip = child_group.group_size as u64
-                                            - GroupHeader::SIZE as u64;
-                                        self.skip(skip)?;
-                                    }
-                                }
-                            } else {
-                                break;
+                    let group_end = self.reader.stream_position()?
+                        + (group.group_size as u64 - GroupHeader::SIZE as u64);
+                    if group_ends.is_empty() {
+                        // トップレベル: NAVM を含み得る階層だけへ降下する。
+                        match group.target_record_type() {
+                            Some(crate::types::REC_CELL)
+                            | Some(crate::types::REC_WRLD)
+                            | Some(crate::types::REC_NAVM) => {
+                                group_ends.push(group_end);
+                            }
+                            _ => {
+                                let remaining =
+                                    group_end.saturating_sub(self.reader.stream_position()?);
+                                self.skip(remaining)?;
                             }
                         }
-                    } else if group.group_type == 6
-                        || group.group_type == 8
-                        || group.group_type == 9
-                        || group.group_type == 0
-                    {
-                        // Interior Cell / Exterior Cell Block/SubBlock / Top level
-                        // 中に入る
                     } else {
-                        let remaining = group.group_size as u64 - GroupHeader::SIZE as u64;
-                        self.skip(remaining)?;
+                        group_ends.push(group_end);
                     }
                 }
                 EsmEntry::Record(rec, subs) => {
