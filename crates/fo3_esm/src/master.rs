@@ -225,8 +225,74 @@ impl EsmMasterContext {
             let part = Self::load_from_reader(&mut reader)?;
             ctx.merge_part(part, order, idx);
         }
+        ctx.globalize_package_refs(order);
         ctx.rebuild_indexes();
         Ok(ctx)
+    }
+
+    /// パッケージグラフの参照を全体空間へ変換する (Phase 8)。
+    ///
+    /// マップのキーは全体空間だが、レコード内部の参照 FormID は保持
+    /// プラグインのローカル空間のまま残る (load_from_load_order の注意)。
+    /// パッケージ選択は NPC の PKID リストと PACK のロケーション /
+    /// ターゲット参照を pack_map のキーと同じ空間で引くため、ここで
+    /// パッケージグラフに属するフィールドだけを全体空間へ揃える。
+    /// 実測根拠: 変換なしでは NPC->PACK リンク 9,746 件中 1,125 件
+    /// (DLC の NPC) が pack_map で引けなかった (diff-harness pack-eval)。
+    /// CTDA のパラメータは関数ごとに FormID とは限らないため変換しない。
+    fn globalize_package_refs(&mut self, order: &LoadOrder) {
+        fn gz(order: &LoadOrder, owner: usize, id: FormId) -> FormId {
+            order.globalize(owner, id).unwrap_or(id)
+        }
+        fn gz_opt(order: &LoadOrder, owner: usize, id: &mut Option<FormId>) {
+            if let Some(v) = id {
+                *v = gz(order, owner, *v);
+            }
+        }
+        for (key, pack) in self.pack_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            if let Some(l) = &mut pack.location {
+                gz_opt(order, owner, &mut l.form_id);
+            }
+            for l in &mut pack.locations2 {
+                gz_opt(order, owner, &mut l.form_id);
+            }
+            if let Some(t) = &mut pack.target {
+                gz_opt(order, owner, &mut t.form_id);
+            }
+            if let Some(t) = &mut pack.target2 {
+                gz_opt(order, owner, &mut t.form_id);
+            }
+            gz_opt(order, owner, &mut pack.combat_style_form_id);
+            gz_opt(order, owner, &mut pack.quest_form_id);
+            gz_opt(order, owner, &mut pack.topic_id);
+            if let Some(ic) = &mut pack.idle_collection {
+                for id in &mut ic.animation_form_ids {
+                    *id = gz(order, owner, *id);
+                }
+            }
+            if let Some(sections) = &mut pack.sections {
+                for s in [&mut sections.begin, &mut sections.end, &mut sections.change] {
+                    gz_opt(order, owner, &mut s.topic);
+                    gz_opt(order, owner, &mut s.idle_marker);
+                    if let Some(script) = &mut s.script {
+                        for id in &mut script.ref_objects {
+                            *id = gz(order, owner, *id);
+                        }
+                    }
+                }
+            }
+        }
+        for (key, npc) in self.npc_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for id in &mut npc.ai_packages {
+                *id = gz(order, owner, *id);
+            }
+        }
     }
 
     /// 1 プラグイン分のコンテキストを、キーを全体空間へ変換しながら
