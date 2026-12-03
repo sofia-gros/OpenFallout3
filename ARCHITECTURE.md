@@ -18,6 +18,7 @@
 | **`fo3_physics`** | Havok コリジョン変換 (`bhk*`)、Rapier 3D 物理、キャラクタコントローラ | `fo3_nif`, `rapier3d` |
 | **`fo3_render`** | wgpu レンダリングパイプライン (PBR, スキニング, アニメーションKF, UI XML) | `wgpu`, `fo3_nif` |
 | **`fo3_script`** | GECK スクリプト構文解析 (AST), VM, イベントディスパッチ, 条件式 (`CTDA`) 評価 | `fo3_esm` |
+| **`fo3_save`** | FO3SAVEGAME (`.fos`) セーブ/ロード (原典 `BGSSaveLoadGame` 再構成) | `fo3_esm`, `fo3_script` |
 | **`fo3_viewer`** | 実機 Fallout 3 ゲーム実行エンジン (メインループ, 統合ロード, UI, 音声, カメラ) | 全クレート統合 |
 | **`fo3_testbed`** | メッシュ単体検証・スタンドアロン表示用テストバイナリ | `fo3_render`, `fo3_vfs` |
 
