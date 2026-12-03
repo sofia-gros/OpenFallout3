@@ -30,6 +30,9 @@ pub mod navm;
 pub mod npc;
 pub mod otft;
 pub mod pack;
+pub mod pack_data;
+pub mod pack_parse;
+pub mod pack_schedule;
 pub mod proj;
 pub mod quest;
 pub mod scpt;
@@ -69,7 +72,16 @@ pub use navm::{
 };
 pub use npc::{InventoryItem, NpcRecord};
 pub use otft::OtftRecord;
-pub use pack::{PackIdleCollection, PackLocation, PackRecord, PackSchedule, PackTarget, PackType};
+pub use pack::{
+    PackIdleCollection, PackRecord, PackType, FLAG_LOCK_DOORS_AT_END, FLAG_LOCK_DOORS_AT_START,
+    FLAG_MUST_COMPLETE, FLAG_MUST_REACH_LOCATION, FLAG_OFFERS_SERVICES, FLAG_UNLOCK_DOORS_AT_END,
+    FLAG_UNLOCK_DOORS_AT_START,
+};
+pub use pack_data::{
+    EmbeddedScript, PackDialogueData, PackEscortData, PackFollowData, PackLocation,
+    PackPatrolData, PackSection, PackSections, PackTarget, PackUseWeaponData,
+};
+pub use pack_schedule::{PackSchedule, ScheduleInstant};
 pub use proj::{ExplosionData, ExplosionRecord, ProjectileData, ProjectileRecord};
 pub use quest::{QuestObjective, QuestRecord, QuestStage};
 pub use refr::{EnableParent, LockData, RefrRecord, TeleportDoor};

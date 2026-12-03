@@ -1,5 +1,5 @@
 use fo3_esm::types::FormId;
-use fo3_esm::EsmMasterContext;
+use fo3_esm::{EsmMasterContext, PackRecord, PackType, ScheduleInstant};
 use fo3_script::ScriptVm;
 use std::collections::HashMap;
 
@@ -12,6 +12,14 @@ pub struct ActorAiState {
     pub script_packages: Vec<FormId>,
     /// 現在アクティブなパッケージ
     pub current_package: Option<FormId>,
+    /// 現在のパッケージが有効化した通算時刻 (abs hours)。
+    /// PSDT の time=Any + duration>0 は開始からの経過で失効するため保持する。
+    pub package_started_abs: Option<f64>,
+    /// 現在解決されているゴール参照 (Change セクション発火判定用)
+    pub current_goal: Option<FormId>,
+    /// 直近に発火した手続きセクションの Idle マーカー (IDLE レコード参照。
+    /// アニメーション再生は描画層の責務で、ここでは解決結果だけを保持する)
+    pub current_idle_marker: Option<FormId>,
     /// 算出された移動経路
     pub current_path: Option<fo3_navigation::NavPath>,
     /// 移動経路の現在の目標インデックス
@@ -21,6 +29,56 @@ pub struct ActorAiState {
 #[derive(Default)]
 pub struct AiManager {
     pub actors: HashMap<FormId, ActorAiState>,
+}
+
+/// VM の時計グローバルからスケジュール評価用の瞬間を構築する。
+///
+/// PACK の PSDT は実データ全 4,567 件で month=Any / date=Any のため、
+/// 月日はゲートに影響しない。曜日はゲーム開始日 (2277-08-17、火曜) を
+/// 起点に GameDaysPassed から数える — 曜日ゲート付き 90 件の位相合わせは
+/// 実機プローブ (V3) の候補として残る近似である。
+pub fn schedule_instant_from_vm(vm: &ScriptVm) -> ScheduleInstant {
+    let hour_raw = vm.globals.get("GameHour").copied().unwrap_or(8.0);
+    let hour = hour_raw.rem_euclid(24.0);
+    let days = vm.globals.get("GameDaysPassed").copied().unwrap_or(1.0);
+    let elapsed = ((days as i64) - 1).max(0);
+    ScheduleInstant {
+        month: 7,
+        day_of_week: ((2 + elapsed) % 7) as u8,
+        day_of_month: (17 + elapsed).min(255) as u8,
+        hour,
+        abs_day: elapsed,
+    }
+}
+
+/// パッケージの移動ゴール参照を解決する。
+/// Follow/Escort/Accompany/UseItemAt/UseWeapon は対象 (PTDT) が主、
+/// それ以外はロケーション (PLDT) が主で、欠けた側はもう一方で補う。
+/// 第 2 ロケーション/ターゲット (PLD2/PTD2) は主が無い場合の代替。
+fn goal_form_id(pack: &PackRecord) -> Option<FormId> {
+    let loc = pack
+        .location
+        .as_ref()
+        .and_then(|l| l.form_id)
+        .or_else(|| pack.locations2.iter().find_map(|l| l.form_id));
+    let tgt = pack
+        .target
+        .as_ref()
+        .and_then(|t| t.form_id)
+        .or_else(|| pack.target2.as_ref().and_then(|t| t.form_id));
+    let target_first = matches!(
+        pack.pack_type,
+        PackType::Follow
+            | PackType::Escort
+            | PackType::Accompany
+            | PackType::UseItemAt
+            | PackType::UseWeapon
+    );
+    if target_first {
+        tgt.or(loc)
+    } else {
+        loc.or(tgt)
+    }
 }
 
 impl AiManager {
@@ -49,10 +107,59 @@ impl AiManager {
                 base_packages,
                 script_packages: Vec::new(),
                 current_package: None,
+                package_started_abs: None,
+                current_goal: None,
+                current_idle_marker: None,
                 current_path: None,
                 path_target_index: 0,
             },
         );
+    }
+
+    /// 手続きセクション (Begin/End/Change) を発火する:
+    /// TNAM トピックを say_queue へ、埋め込みスクリプトを実行し、
+    /// INAM アイドルマーカーをアクター状態へ記録する。
+    fn fire_section(
+        vm: &mut ScriptVm,
+        master: &EsmMasterContext,
+        state: &mut ActorAiState,
+        pack_id: FormId,
+        section: &fo3_esm::PackSection,
+        which: &str,
+    ) {
+        state.current_idle_marker = section.idle_marker;
+        if let Some(topic_id) = section.topic {
+            // Topic FormID から EDID を逆引き
+            if let Some((dial, _)) = master
+                .topic_map
+                .values()
+                .find(|(d, _)| d.form_id == topic_id)
+            {
+                println!(
+                    "[AiManager] NPC 0x{:08X} のパッケージ 0x{:08X} {} セクション発火。Topic: {}",
+                    state.form_id.0, pack_id.0, which, dial.edid
+                );
+                vm.say_queue.push((Some(state.form_id), dial.edid.clone()));
+            }
+        }
+        if let Some(script) = &section.script {
+            if !script.bytecode.is_empty() {
+                let _ = vm.execute_bytecode(&script.bytecode, Some(state.form_id));
+            }
+        }
+    }
+
+    /// パッケージがこの瞬間に実行可能か (スケジュール AND 条件)。
+    /// 本体の評価順どおり、条件は Phase 3 評価器で AND/OR 順に評価する。
+    fn package_runnable(
+        pack: &PackRecord,
+        now: &ScheduleInstant,
+        started_abs: Option<f64>,
+        cond_ctx: &fo3_script::ConditionContext,
+        vm: &ScriptVm,
+    ) -> bool {
+        pack.schedule_active(now, started_abs)
+            && fo3_script::evaluate_conditions(&pack.conditions, cond_ctx, vm)
     }
 
     /// 毎フレーム呼ばれ、全アクターのAIパッケージの条件を評価する
@@ -63,112 +170,149 @@ impl AiManager {
         nav_graph: &fo3_navigation::NavGraph,
         actor_positions: &HashMap<FormId, glam::Vec3>,
     ) {
+        let now = schedule_instant_from_vm(vm);
+        let now_abs = now.abs_day as f64 * 24.0 + now.hour as f64;
         for state in self.actors.values_mut() {
+            // 条件コンテキストはアクターごとに 1 回だけ構築する
+            // スクリプト変数の逆引き (VMの string key から FormID へ)
+            let mut script_vars = std::collections::HashMap::new();
+            for (k, v) in &vm.globals {
+                if let Some((prefix, _sub)) = k.split_once('.') {
+                    if let Some(&fid) = vm.edid_map.get(&prefix.to_ascii_uppercase()) {
+                        // 変数インデックスが不明なため、とりあえず全て index 0 として扱う（CG00用フォールバック）
+                        script_vars.insert((fid, 0), *v);
+                    }
+                }
+            }
+            let mut cond_ctx = fo3_script::ConditionContext {
+                speaker: Some(state.form_id),
+                target: None,
+                speaker_pos: glam::Vec3::ZERO,
+                player_pos: glam::Vec3::ZERO,
+                quest_stages: vm.quest_stages.clone(),
+                quest_stage_history: std::collections::HashMap::new(),
+                inventory: vm.inventory.clone(),
+                is_female: vm.player_is_female,
+                speaker_voice_type: None,
+                script_vars,
+                ..Default::default()
+            };
+            cond_ctx.world.game_hour = now.hour;
+            cond_ctx.world.day_of_week = now.day_of_week as u32;
+
+            // Must Complete: 開始したパッケージは、スケジュールと条件が
+            // 引き続き有効な間は上位候補へ切り替えない
             let mut active_pack = None;
-
-            // 優先度順に条件評価
-            for pkg_id in state
-                .script_packages
-                .iter()
-                .chain(state.base_packages.iter())
-            {
-                if let Some(pack) = master.pack_map.get(pkg_id) {
-                    if pack.conditions.is_empty() {
-                        active_pack = Some(*pkg_id);
-                        break;
-                    }
-
-                    // スクリプト変数の逆引き (VMの string key から FormID へ)
-                    let mut script_vars = std::collections::HashMap::new();
-                    for (k, v) in &vm.globals {
-                        if let Some((prefix, _sub)) = k.split_once('.') {
-                            if let Some(&fid) = vm.edid_map.get(&prefix.to_ascii_uppercase()) {
-                                // 変数インデックスが不明なため、とりあえず全て index 0 として扱う（CG00用フォールバック）
-                                script_vars.insert((fid, 0), *v);
-                            }
-                        }
-                    }
-
-                    let cond_ctx = fo3_script::ConditionContext {
-                        speaker: Some(state.form_id),
-                        target: None,
-                        speaker_pos: glam::Vec3::ZERO,
-                        player_pos: glam::Vec3::ZERO,
-                        quest_stages: vm.quest_stages.clone(),
-                        quest_stage_history: std::collections::HashMap::new(),
-                        inventory: vm.inventory.clone(),
-                        is_female: vm.player_is_female,
-                        speaker_voice_type: None,
-                        script_vars,
-                        ..Default::default()
-                    };
-
-                    // 条件が true のものを選択
-                    if fo3_script::evaluate_conditions(&pack.conditions, &cond_ctx, vm) {
-                        active_pack = Some(*pkg_id);
-                        break; // 条件に合致する最初のパッケージを選択
+            if let Some(cur_id) = state.current_package {
+                if let Some(pack) = master.pack_map.get(&cur_id) {
+                    if (pack.flags & fo3_esm::FLAG_MUST_COMPLETE) != 0
+                        && Self::package_runnable(
+                            pack,
+                            &now,
+                            state.package_started_abs,
+                            &cond_ctx,
+                            vm,
+                        )
+                    {
+                        active_pack = Some(cur_id);
                     }
                 }
             }
 
+            // 優先度順 (スクリプト追加分 → ベース PKID 順) に評価
+            if active_pack.is_none() {
+                for pkg_id in state
+                    .script_packages
+                    .iter()
+                    .chain(state.base_packages.iter())
+                {
+                    if let Some(pack) = master.pack_map.get(pkg_id) {
+                        let started = if state.current_package == Some(*pkg_id) {
+                            state.package_started_abs
+                        } else {
+                            None
+                        };
+                        if Self::package_runnable(pack, &now, started, &cond_ctx, vm) {
+                            active_pack = Some(*pkg_id);
+                            break; // 条件に合致する最初のパッケージを選択
+                        }
+                    }
+                }
+            }
+
+            let new_goal = active_pack
+                .and_then(|id| master.pack_map.get(&id))
+                .and_then(goal_form_id);
+
             // アクティブなパッケージが切り替わった場合
             if state.current_package != active_pack {
+                // 旧パッケージの End セクション
+                if let Some(old_id) = state.current_package {
+                    if let Some(old_pack) = master.pack_map.get(&old_id) {
+                        if let Some(sections) = &old_pack.sections {
+                            Self::fire_section(vm, master, state, old_id, &sections.end, "End");
+                        }
+                    }
+                }
                 state.current_package = active_pack;
+                state.package_started_abs = active_pack.map(|_| now_abs);
+                state.current_goal = new_goal;
 
                 if let Some(pack_id) = active_pack {
                     if let Some(pack) = master.pack_map.get(&pack_id) {
-                        // 目的地座標を取得してNavPathを算出
-                        if let Some(loc) = &pack.location {
-                            if let Some(target_fid) = loc.form_id {
-                                if let (Some(&start_pos), Some(&end_pos)) = (
-                                    actor_positions.get(&state.form_id),
-                                    actor_positions.get(&target_fid),
-                                ) {
-                                    // 簡易的に最も近いNavMeshポリゴンを探索 (本来は空間分割・レイキャスト)
-                                    let mut best_start = None;
-                                    let mut best_start_dist = f32::MAX;
-                                    let mut best_end = None;
-                                    let mut best_end_dist = f32::MAX;
+                        // 新パッケージの Begin セクション
+                        if let Some(sections) = &pack.sections {
+                            Self::fire_section(vm, master, state, pack_id, &sections.begin, "Begin");
+                        }
 
-                                    for (&mesh_id, nodes) in &nav_graph.nodes {
-                                        for node in nodes {
-                                            let s_dist = node.center.distance(start_pos);
-                                            if s_dist < best_start_dist {
-                                                best_start_dist = s_dist;
-                                                best_start = Some((mesh_id, node.triangle_idx));
-                                            }
-                                            let e_dist = node.center.distance(end_pos);
-                                            if e_dist < best_end_dist {
-                                                best_end_dist = e_dist;
-                                                best_end = Some((mesh_id, node.triangle_idx));
-                                            }
+                        // 目的地座標を取得してNavPathを算出
+                        if let Some(target_fid) = new_goal {
+                            if let (Some(&start_pos), Some(&end_pos)) = (
+                                actor_positions.get(&state.form_id),
+                                actor_positions.get(&target_fid),
+                            ) {
+                                // 簡易的に最も近いNavMeshポリゴンを探索 (本来は空間分割・レイキャスト)
+                                let mut best_start = None;
+                                let mut best_start_dist = f32::MAX;
+                                let mut best_end = None;
+                                let mut best_end_dist = f32::MAX;
+
+                                for (&mesh_id, nodes) in &nav_graph.nodes {
+                                    for node in nodes {
+                                        let s_dist = node.center.distance(start_pos);
+                                        if s_dist < best_start_dist {
+                                            best_start_dist = s_dist;
+                                            best_start = Some((mesh_id, node.triangle_idx));
+                                        }
+                                        let e_dist = node.center.distance(end_pos);
+                                        if e_dist < best_end_dist {
+                                            best_end_dist = e_dist;
+                                            best_end = Some((mesh_id, node.triangle_idx));
                                         }
                                     }
+                                }
 
-                                    if let (Some((sm, st)), Some((em, et))) = (best_start, best_end)
-                                    {
-                                        state.current_path = fo3_navigation::astar::find_path(
-                                            nav_graph, sm, st, em, et,
-                                        );
-                                        state.path_target_index = 0;
-                                        if let Some(path) = &state.current_path {
-                                            println!("[AiManager] NPC 0x{:08X} の経路を算出しました (Waypoints: {})", state.form_id.0, path.points.len());
-                                        }
+                                if let (Some((sm, st)), Some((em, et))) = (best_start, best_end)
+                                {
+                                    state.current_path = fo3_navigation::astar::find_path(
+                                        nav_graph, sm, st, em, et,
+                                    );
+                                    state.path_target_index = 0;
+                                    if let Some(path) = &state.current_path {
+                                        println!("[AiManager] NPC 0x{:08X} の経路を算出しました (Waypoints: {})", state.form_id.0, path.points.len());
                                     }
                                 }
                             }
                         }
-
-                        if let Some(topic_id) = pack.topic_id {
-                            // Topic FormID から EDID を逆引き
-                            if let Some((dial, _)) = master
-                                .topic_map
-                                .values()
-                                .find(|(d, _)| d.form_id == topic_id)
-                            {
-                                println!("[AiManager] NPC 0x{:08X} のパッケージ 0x{:08X} が発火。Topic: {}", state.form_id.0, pack_id.0, dial.edid);
-                                vm.say_queue.push((Some(state.form_id), dial.edid.clone()));
-                            }
+                    }
+                }
+            } else if active_pack.is_some() && state.current_goal != new_goal {
+                // 同一パッケージのままゴール対象が変わった場合は Change セクション
+                state.current_goal = new_goal;
+                if let Some(pack_id) = active_pack {
+                    if let Some(pack) = master.pack_map.get(&pack_id) {
+                        if let Some(sections) = &pack.sections {
+                            Self::fire_section(vm, master, state, pack_id, &sections.change, "Change");
                         }
                     }
                 }
@@ -176,3 +320,4 @@ impl AiManager {
         }
     }
 }
+

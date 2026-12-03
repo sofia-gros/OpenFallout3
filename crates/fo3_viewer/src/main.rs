@@ -4,6 +4,8 @@
 
 mod action;
 pub mod ai;
+#[cfg(test)]
+mod ai_tests;
 mod anim;
 mod app;
 pub mod audio;
