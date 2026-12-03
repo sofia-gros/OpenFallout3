@@ -7,7 +7,73 @@ use fo3_render::{LightingUniform, PlacedPointLight};
 use crate::interact::{
     find_focused_by_raycast, find_focused_interactable, F_ACTIVATE_PICK_LENGTH,
 };
+use crate::interactive_anim::{InteractiveAnimator, RefrBinding};
 use super::ViewerState;
+
+/// メッシュインデックス一覧を削除集合に対して再マップする
+/// (削除されたインデックスは取り除く)。
+fn remap_index_list(indices: &mut Vec<usize>, removed: &[usize]) {
+    indices.retain_mut(|idx| {
+        match fo3_render::scene::remap_mesh_index(removed, *idx) {
+            Some(new_index) => {
+                *idx = new_index;
+                true
+            }
+            None => false,
+        }
+    });
+}
+
+fn binding_has_indices(binding: &RefrBinding) -> bool {
+    !binding.static_mesh_indices.is_empty()
+        || binding
+            .moving_parts
+            .iter()
+            .any(|p| !p.mesh_indices.is_empty())
+}
+
+/// バインディングのメッシュ参照を再マップする。
+/// 戻り値が false の場合、そのバインディングは除去されたセルに属していた
+/// (インデックスを持っていたが全て失われた) ため破棄すべきである。
+fn remap_binding_indices(binding: &mut RefrBinding, removed: &[usize]) -> bool {
+    let had = binding_has_indices(binding);
+    remap_index_list(&mut binding.static_mesh_indices, removed);
+    for part in &mut binding.moving_parts {
+        remap_index_list(&mut part.mesh_indices, removed);
+    }
+    !had || binding_has_indices(binding)
+}
+
+/// アニメーターのメッシュ参照を再マップする (意味は `remap_binding_indices` と同じ)。
+fn remap_animator_indices(animator: &mut InteractiveAnimator, removed: &[usize]) -> bool {
+    let had = !animator.static_mesh_indices.is_empty()
+        || animator
+            .moving_parts
+            .iter()
+            .any(|p| !p.mesh_indices.is_empty());
+    remap_index_list(&mut animator.static_mesh_indices, removed);
+    for part in &mut animator.moving_parts {
+        remap_index_list(&mut part.mesh_indices, removed);
+    }
+    let has = !animator.static_mesh_indices.is_empty()
+        || animator
+            .moving_parts
+            .iter()
+            .any(|p| !p.mesh_indices.is_empty());
+    !had || has
+}
+
+/// バインディングのメッシュインデックスへ一括オフセットを加える (シーン連結用)。
+fn offset_binding_indices(binding: &mut RefrBinding, offset: usize) {
+    for idx in &mut binding.static_mesh_indices {
+        *idx += offset;
+    }
+    for part in &mut binding.moving_parts {
+        for idx in &mut part.mesh_indices {
+            *idx += offset;
+        }
+    }
+}
 
 impl ViewerState {
     /// 毎フレームのワールド状態、物理、スクリプト、アニメーション、カメラの更新を行う。
@@ -77,63 +143,224 @@ impl ViewerState {
         crate::action::process_playgroup_requests(self);
 
         // 0.2.5 差分ロード (WorldStreaming) の処理
-        // プレイヤーの現在位置からグリッドを再計算し、ロード／アンロード対象を検出
-        let mut load_targets = Vec::new();
-        let mut unload_targets = Vec::new();
+        // プレイヤーの現在位置からグリッドを再計算し、ロード／アンロード対象を検出する。
+        // 所有権は WorldStreamer の参照数管理に従う: 複数グリッドから参照される
+        // 共有セル (グリッド座標を持たないパーシステントセル等) は、最後の参照が
+        // 外れるまで破棄しない。
+        let mut load_grids: Vec<(i32, i32)> = Vec::new();
+        let mut unload_cells: Vec<u32> = Vec::new();
         if let Some(streamer) = &mut self.streamer {
             let player_pos = self.controller.camera.target;
             if let Some((to_load, to_unload)) = streamer.check_update(player_pos) {
                 println!(
-                    "[WorldStreamer] ストリーミング更新 (ロード: {}, アンロード: {})",
+                    "[WorldStreamer] ストリーミング更新 (ロード: {} グリッド, アンロード: {} グリッド)",
                     to_load.len(),
                     to_unload.len()
                 );
-                for g in to_unload {
-                    if let Some(cells) = streamer.loaded_cells_by_grid.remove(&g) {
-                        unload_targets.extend(cells);
-                    }
+                for g in &to_unload {
+                    unload_cells.extend(streamer.unregister_grid(g));
                 }
-                load_targets = to_load.clone();
+                load_grids = to_load;
             }
         }
 
-        // アンロードの実行
-        for cell_id in unload_targets {
-            self.scene.unload_cell(cell_id);
+        // アンロードの実行: シーン・物理・インタラクト対象・配置光源・マーカー・
+        // バインディング・アニメーター・AI 登録・スクリプト実行をセル単位で
+        // 一括除去する (一部だけ残すとダングリング参照とリークになる)。
+        if !unload_cells.is_empty() {
+            // RTT バインドは生のメッシュインデックスを持つため、除去前に解除する
+            if !self.active_rtt_bindings.is_empty() {
+                self.unbind_ui();
+            }
+            for cell_id in &unload_cells {
+                let cell_id = *cell_id;
+                // アクターの AI 登録解除とスクリプト停止 (シーン除去前に FormID を拾う)。
+                // スクリプトは停止のみで、インスタンス状態は再ロード時に復帰する。
+                let actor_ids: Vec<u32> = self
+                    .scene
+                    .actors
+                    .iter()
+                    .filter(|a| a.cell_id == Some(cell_id))
+                    .map(|a| a.form_id)
+                    .collect();
+                for fid in actor_ids {
+                    self.ai.actors.remove(&FormId(fid));
+                    self.dispatcher.suspend_script(FormId(fid));
+                }
+                for obj in self
+                    .interactables
+                    .iter()
+                    .filter(|o| o.cell_id == Some(cell_id))
+                {
+                    self.dispatcher.suspend_script(FormId(obj.form_id));
+                }
+                if let Some(focused) = &self.focused_interactable {
+                    if focused.cell_id == Some(cell_id) {
+                        self.focused_interactable = None;
+                    }
+                }
+                let removed = self.scene.unload_cell(cell_id);
+                self.controller.physics_world.unload_cell_physics(cell_id);
+                self.interactables.retain(|o| o.cell_id != Some(cell_id));
+                self.placed_lights.retain(|l| l.cell_id != Some(cell_id));
+                if let Some(keys) = self.markers_by_cell.remove(&cell_id) {
+                    for key in keys {
+                        self.markers.remove(&key);
+                    }
+                }
+                // そのセルのバインディングは台帳で確実に除去する
+                // (メッシュを持たないバインディングは再マップ判定だけでは落ちない)
+                if let Some(ids) = self.refrs_by_cell.remove(&cell_id) {
+                    let id_set: std::collections::HashSet<u32> =
+                        ids.iter().copied().collect();
+                    self.refr_bindings.retain(|fid, _| !id_set.contains(fid));
+                }
+                // 残存セルのバインディング／アニメーターのメッシュ参照を再マップし、
+                // アンロードセルに属していたものは破棄する。
+                if !removed.is_empty() {
+                    self.refr_bindings
+                        .retain(|_, b| remap_binding_indices(b, &removed));
+                    self.animators
+                        .retain(|_, a| remap_animator_indices(a, &removed));
+                }
+            }
         }
 
-        // ロードの実行
-        if !load_targets.is_empty() {
-            let world_edid = self.streamer.as_ref().unwrap().world_edid.clone();
-            let diff_scene = crate::loader::load_scene(
+        // ロードの実行: グリッド単位で差分ロードし、既存シーンへマージする。
+        // データディレクトリ・NIF/テクスチャキャッシュ・物理ワールドは既存の
+        // ものを共有する (使い捨てにするとテクスチャ再読込とコライダー喪失が起きる)。
+        for grid in load_grids {
+            let world_edid = match &self.streamer {
+                Some(s) => s.world_edid.clone(),
+                None => break,
+            };
+            let mut loaded = crate::loader::load_scene(
                 &self.device,
                 &self.queue,
                 &self.context,
-                "A:/Project/OpenFallout3",
-                &crate::types::ViewerTarget::WorldGrids(world_edid, load_targets.clone()),
+                &self.data_dir,
+                &crate::types::ViewerTarget::WorldGrids(world_edid, vec![grid]),
                 &mut self.vfs,
                 &self.master_context,
-                &mut fo3_render::NifCache::new(),
-                &mut std::collections::HashMap::new(),
+                &mut self.nif_cache,
+                &mut self.texture_cache,
+                Some(&mut self.controller.physics_world),
             );
 
-            if let Some(streamer) = &mut self.streamer {
-                let mut cell_ids = std::collections::HashSet::new();
-                for m in &diff_scene.scene.meshes {
-                    if let Some(c) = m.cell_id {
-                        cell_ids.insert(c);
+            // このグリッドのセルを登録し、新規セルだけをマージ対象にする。
+            // 既登録の共有セルはサブシーン側から取り除く (二重登録防止)。
+            // 物理はロード時に実ワールドへ登録済みのため、共有セル分は即時解除する。
+            let grid_cells: Vec<u32> = loaded
+                .cells_by_grid
+                .iter()
+                .find(|(g, _)| *g == grid)
+                .map(|(_, ids)| ids.clone())
+                .unwrap_or_else(|| loaded.cell_ids.clone());
+            let newly: Vec<u32> = match &mut self.streamer {
+                Some(s) => s.register_grid_cells(grid, &grid_cells),
+                None => break,
+            };
+            let newly_set: std::collections::HashSet<u32> =
+                newly.iter().copied().collect();
+            for cell_id in loaded
+                .cell_ids
+                .iter()
+                .filter(|c| !newly_set.contains(c))
+            {
+                let removed = loaded.scene.unload_cell(*cell_id);
+                if !removed.is_empty() {
+                    loaded
+                        .refr_bindings
+                        .retain(|_, b| remap_binding_indices(b, &removed));
+                }
+                self.controller.physics_world.unload_cell_physics(*cell_id);
+            }
+            loaded
+                .interactables
+                .retain(|o| o.cell_id.map_or(true, |c| newly_set.contains(&c)));
+            loaded
+                .placed_lights
+                .retain(|l| l.cell_id.map_or(true, |c| newly_set.contains(&c)));
+            loaded
+                .script_attachments
+                .retain(|(c, _, _)| newly_set.contains(c));
+            loaded
+                .markers_by_cell
+                .retain(|c, _| newly_set.contains(c));
+            loaded
+                .refrs_by_cell
+                .retain(|c, _| newly_set.contains(c));
+            let kept_marker_keys: std::collections::HashSet<&String> = loaded
+                .markers_by_cell
+                .values()
+                .flatten()
+                .collect();
+            loaded
+                .markers
+                .retain(|k, _| kept_marker_keys.contains(k));
+
+            // 新規アクターの AI 登録とスクリプト接続 (初期ロードと同等の処理)
+            for actor in &loaded.scene.actors {
+                self.ai.register_actor(
+                    FormId(actor.form_id),
+                    FormId(actor.base_id),
+                    &self.master_context,
+                );
+                let obj_id = FormId(actor.form_id);
+                let base_id = FormId(actor.base_id);
+                self.vm.refr_base_map.insert(obj_id, base_id);
+                if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+                    if let Some(script_id) = npc.script {
+                        self.dispatcher.attach_script(obj_id, script_id);
+                        self.vm.attached_scripts.insert(obj_id, script_id);
                     }
                 }
-                if let Some(first_grid) = load_targets.first() {
-                    streamer
-                        .loaded_cells_by_grid
-                        .insert(*first_grid, cell_ids.into_iter().collect());
+            }
+            for obj in &loaded.interactables {
+                let obj_id = FormId(obj.form_id);
+                let base_id = FormId(obj.base_id);
+                self.vm.refr_base_map.insert(obj_id, base_id);
+                if let Some(base_info) = self.master_context.model_map.get(&base_id) {
+                    if let Some(script_id) = base_info.script {
+                        self.dispatcher.attach_script(obj_id, script_id);
+                        self.vm.attached_scripts.insert(obj_id, script_id);
+                    }
+                } else if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+                    if let Some(script_id) = npc.script {
+                        self.dispatcher.attach_script(obj_id, script_id);
+                        self.vm.attached_scripts.insert(obj_id, script_id);
+                    }
                 }
             }
+            for (_, refr_form, script_form) in &loaded.script_attachments {
+                self.dispatcher
+                    .attach_script(FormId(*refr_form), FormId(*script_form));
+                self.vm
+                    .attached_scripts
+                    .insert(FormId(*refr_form), FormId(*script_form));
+            }
 
-            self.scene.append(diff_scene.scene);
-            self.placed_lights.extend(diff_scene.placed_lights);
-            self.interactables.extend(diff_scene.interactables);
+            // バインディングのメッシュインデックスをマージ先末尾へオフセットしてから連結
+            let mesh_offset = self.scene.meshes.len();
+            if mesh_offset != 0 {
+                for binding in loaded.refr_bindings.values_mut() {
+                    offset_binding_indices(binding, mesh_offset);
+                }
+            }
+            self.refr_bindings.extend(loaded.refr_bindings);
+            for (cell_id, keys) in loaded.markers_by_cell {
+                self.markers_by_cell
+                    .entry(cell_id)
+                    .or_default()
+                    .extend(keys);
+            }
+            for (cell_id, ids) in loaded.refrs_by_cell {
+                self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
+            }
+            self.markers.extend(loaded.markers);
+            self.scene.append(loaded.scene);
+            self.placed_lights.extend(loaded.placed_lights);
+            self.interactables.extend(loaded.interactables);
         }
 
         // AI Package Evaluator を更新
@@ -202,6 +429,7 @@ impl ViewerState {
                 radius: self.controller.camera.distance * 2.0 + 2000.0,
                 color: [1.0, 0.98, 0.95],
                 falloff: 1.0,
+                cell_id: None,
             });
         }
 

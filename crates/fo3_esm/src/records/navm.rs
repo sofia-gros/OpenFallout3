@@ -6,7 +6,7 @@
 
 use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
-use crate::types::{FormId, FourCC, SUB_DATA};
+use crate::types::{FormId, FourCC, SUB_DATA, SUB_EDID};
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor};
 
@@ -67,6 +67,8 @@ pub struct NavMeshGrid {
 pub struct NavMeshRecord {
     pub form_id: FormId,
     pub flags: u32,
+    /// エディタ ID (`EDID`)。実データでは一部の NAVM のみが保持する。
+    pub editor_id: String,
     pub version: Option<u32>,
     pub cell_form_id: Option<FormId>,
     /// 頂点座標 (`NVVX`)
@@ -95,6 +97,9 @@ impl NavMeshRecord {
         for sub in subrecords {
             let mut cursor = Cursor::new(&sub.data);
             match sub.type_id {
+                SUB_EDID => {
+                    navm.editor_id = sub.as_string();
+                }
                 SUB_NVER => {
                     if sub.data.len() >= 4 {
                         navm.version = Some(cursor.read_u32::<LittleEndian>()?);

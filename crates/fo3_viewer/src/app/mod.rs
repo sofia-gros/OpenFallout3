@@ -78,6 +78,12 @@ pub struct ViewerState {
     pub interactables: Vec<InteractableObject>,
     pub focused_interactable: Option<InteractableObject>,
     pub markers: HashMap<String, (glam::Vec3, glam::Vec3)>,
+    /// セル FormID → そのセルが登録したマーカーキー一覧。
+    /// セルアンロード時にマーカーを一緒に除去するために使う。
+    pub markers_by_cell: HashMap<u32, Vec<String>>,
+    /// セル FormID → そのセルに属する全 REFR の FormID 一覧。
+    /// セルアンロード時に RefrBinding を漏れなく除去するために使う。
+    pub refrs_by_cell: HashMap<u32, Vec<u32>>,
     pub refr_bindings: HashMap<u32, RefrBinding>,
     pub animators: HashMap<u32, InteractiveAnimator>,
     pub inventory: PlayerInventory,

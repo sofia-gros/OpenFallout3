@@ -20,7 +20,7 @@ use crate::scda::{block_type, Block, Operand};
 use crate::vm::{ScriptError, ScriptVm};
 use fo3_esm::records::scpt::{ScptRecord, ScriptBlock};
 use fo3_esm::types::FormId;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 /// ゲーム内スクリプトイベント。
 #[derive(Clone, Debug, PartialEq)]
@@ -154,6 +154,11 @@ pub struct EventDispatcher {
     /// SCTX 構文解析済みブロックキャッシュ (FormID -> Vec<ScriptBlock>)。
     /// 参照・デバッグ専用であり、ディスパッチは SCDA を実行する。
     pub parsed_blocks: HashMap<FormId, Vec<ScriptBlock>>,
+    /// セルアンロード等で停止中のインスタンス (オブジェクト FormID)。
+    /// インスタンス自体 (ローカル変数などの永続状態) は保持したまま、
+    /// GameMode の定期実行だけを止める。原典ではアンロードされたセルの
+    /// オブジェクトはスクリプト実行対象から外れるが、状態は破棄されない。
+    pub suspended: HashSet<FormId>,
 }
 
 impl EventDispatcher {
@@ -217,12 +222,33 @@ impl EventDispatcher {
     }
 
     /// オブジェクトにスクリプトをアタッチする。
+    /// 再アタッチは停止状態の解除も兼ねる (セル再ロード時の復帰経路)。
     pub fn attach_script(&mut self, object_id: FormId, script_id: FormId) {
         let entry = self
             .instances
             .entry(object_id)
             .or_insert_with(|| ScriptInstanceContext::new(script_id));
         entry.script_form_id = script_id;
+        self.suspended.remove(&object_id);
+    }
+
+    /// オブジェクトのスクリプト実行を停止する (インスタンス状態は保持)。
+    /// セルアンロード時に呼び、対象セルのスクリプトが GameMode で
+    /// 実行され続けるのを防ぐ。
+    pub fn suspend_script(&mut self, object_id: FormId) {
+        if self.instances.contains_key(&object_id) {
+            self.suspended.insert(object_id);
+        }
+    }
+
+    /// 停止中のスクリプト実行を再開する。
+    pub fn resume_script(&mut self, object_id: FormId) {
+        self.suspended.remove(&object_id);
+    }
+
+    /// オブジェクトのスクリプトが停止中かどうか。
+    pub fn is_suspended(&self, object_id: FormId) -> bool {
+        self.suspended.contains(&object_id)
     }
 
     /// イベントをキューに追加する。
@@ -317,8 +343,12 @@ impl EventDispatcher {
                 }
                 GameEvent::GameMode => {
                     // 1. 各アタッチインスタンスの GameMode ブロックを実行
+                    //    (停止中 = 所属セルがアンロード済みのインスタンスは除く)
                     let instance_keys: Vec<FormId> = self.instances.keys().copied().collect();
                     for target in instance_keys {
+                        if self.suspended.contains(&target) {
+                            continue;
+                        }
                         let Some(instance) = self.instances.get(&target) else {
                             continue;
                         };
@@ -530,6 +560,40 @@ mod tests {
             local_vars,
             ref_objects,
         }
+    }
+
+    #[test]
+    fn test_suspend_resume_preserves_instance_state() {
+        let mut dispatcher = EventDispatcher::new();
+        let object = FormId(0x100);
+        let script = FormId(0x200);
+        dispatcher.attach_script(object, script);
+        dispatcher
+            .get_instance_mut(object)
+            .unwrap()
+            .local_vars
+            .insert("counter".to_string(), 42.0);
+
+        dispatcher.suspend_script(object);
+        assert!(dispatcher.is_suspended(object));
+        // 停止してもインスタンスとローカル変数は残る
+        assert_eq!(
+            dispatcher.instances[&object].local_vars["counter"],
+            42.0,
+            "永続状態はアンロードを跨いで保持されること"
+        );
+
+        // 再アタッチで停止解除 (セル再ロード経路)
+        dispatcher.attach_script(object, script);
+        assert!(!dispatcher.is_suspended(object));
+        assert_eq!(dispatcher.instances[&object].local_vars["counter"], 42.0);
+
+        // resume でも解除できる / 未登録オブジェクトの suspend は無害
+        dispatcher.suspend_script(object);
+        dispatcher.resume_script(object);
+        assert!(!dispatcher.is_suspended(object));
+        dispatcher.suspend_script(FormId(0x999));
+        assert!(!dispatcher.is_suspended(FormId(0x999)));
     }
 
     #[test]

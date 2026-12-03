@@ -11,6 +11,7 @@ pub fn try_resolve_interactable(
     refr: &RefrRecord,
     obj_info: &BaseObjectInfo,
     pos: glam::Vec3,
+    cell_id: u32,
 ) -> Option<InteractableObject> {
     let kind_opt = if refr.teleport.is_some() || obj_info.record_type == fo3_esm::types::REC_DOOR {
         Some((
@@ -74,6 +75,7 @@ pub fn try_resolve_interactable(
     };
 
     Some(InteractableObject {
+        cell_id: Some(cell_id),
         form_id: refr.form_id.0,
         base_id: refr.base_object.0,
         edid: refr.edid.clone(),

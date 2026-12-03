@@ -32,6 +32,9 @@ pub struct LoadedSceneResult {
     pub cell_lighting: Option<CellLighting>,
     pub placed_lights: Vec<PlacedPointLight>,
     pub clear_color: wgpu::Color,
+    /// 構築された物理ワールド。`load_scene` に外部の物理ワールド
+    /// (`physics_target`) を渡した場合はそちらへ直接構築されるため、
+    /// 本フィールドは空のワールドになる。
     pub physics_world: RapierPhysicsWorld,
     pub door_spawn_point: Option<(glam::Vec3, f32)>,
     pub interactables: Vec<InteractableObject>,
@@ -39,6 +42,22 @@ pub struct LoadedSceneResult {
     pub markers: HashMap<String, (glam::Vec3, glam::Vec3)>,
     /// セル内で解決されたクリーチャー出現定義 (ACRE / CREA)
     pub creatures: Vec<CellCreatureSpawn>,
+    /// ロードされた全セルの FormID 一覧 (セルターゲット以外では空)。
+    pub cell_ids: Vec<u32>,
+    /// グリッド座標 → そのグリッドに帰属するセル FormID 一覧。
+    /// グリッドを持たないセルは範囲内の全グリッドへ帰属させる
+    /// (WorldStreamer の参照数管理と対になる)。
+    pub cells_by_grid: Vec<((i32, i32), Vec<u32>)>,
+    /// セル FormID → そのセルが登録したマーカーキー一覧。
+    /// セルアンロード時にマーカーを一緒に除去するために使う。
+    pub markers_by_cell: HashMap<u32, Vec<String>>,
+    /// REFR レコード自体に付いたスクリプトの接続一覧:
+    /// (セル FormID, REFR FormID, スクリプト FormID)。
+    pub script_attachments: Vec<(u32, u32, u32)>,
+    /// セル FormID → そのセルに属する全 REFR の FormID 一覧。
+    /// セルアンロード時に、そのセルの RefrBinding を (メッシュを持たない
+    /// バインディングも含めて) 確実に除去するために使う。
+    pub refrs_by_cell: HashMap<u32, Vec<u32>>,
 }
 
 /// 指定ターゲットのシーン、光源、物理ワールドを一括ロード・構築する。
@@ -54,6 +73,7 @@ pub fn load_scene(
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,
     texture_cache: &mut HashMap<String, GpuTexture>,
+    physics_target: Option<&mut RapierPhysicsWorld>,
 ) -> LoadedSceneResult {
     match target {
         ViewerTarget::Mesh(nif_path) | ViewerTarget::Anim { nif_path, .. } => {
@@ -83,6 +103,7 @@ pub fn load_scene(
             master_context,
             nif_cache,
             texture_cache,
+            physics_target,
         ),
     }
 }
@@ -131,6 +152,11 @@ fn load_mesh_target(
         refr_bindings: HashMap::new(),
         markers: HashMap::new(),
         creatures: Vec::new(),
+        cell_ids: Vec::new(),
+        cells_by_grid: Vec::new(),
+        markers_by_cell: HashMap::new(),
+        script_attachments: Vec::new(),
+        refrs_by_cell: HashMap::new(),
     }
 }
 
@@ -224,5 +250,10 @@ fn load_actor_target(
         refr_bindings: HashMap::new(),
         markers: HashMap::new(),
         creatures: Vec::new(),
+        cell_ids: Vec::new(),
+        cells_by_grid: Vec::new(),
+        markers_by_cell: HashMap::new(),
+        script_attachments: Vec::new(),
+        refrs_by_cell: HashMap::new(),
     }
 }

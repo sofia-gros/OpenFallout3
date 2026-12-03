@@ -17,12 +17,26 @@ use crate::types::{is_editor_marker_or_effect, ViewerTarget};
 use super::actor::{
     build_scene_actors, try_resolve_actor, try_resolve_creature, CellCreatureSpawn, CellNpcSpawn,
 };
+
+/// セル内配置物の解決済みアイテム: (REFR FormID, ベース FormID, NIF, 変換, レコード種別, モデルパス)
+type CellItem = (
+    u32,
+    u32,
+    Arc<NifFile>,
+    NiTransform,
+    fo3_esm::types::FourCC,
+    String,
+);
 use super::finder::find_cells_for_target;
 use super::interactable::try_resolve_interactable;
 use super::physics::build_cell_physics;
 use super::LoadedSceneResult;
 
 /// セルおよび近傍セル・ワールドスペースの配置オブジェクトを一括ロードする。
+///
+/// `physics_target` に既存の物理ワールドを渡すと、コライダーはそちらへ
+/// セル単位で直接登録される (Worldstreaming の差分ロード用)。
+/// `None` の場合は結果に新しい物理ワールドを構築して返す。
 pub fn load_cell_targets(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -33,8 +47,9 @@ pub fn load_cell_targets(
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,
     texture_cache: &mut HashMap<String, GpuTexture>,
+    physics_target: Option<&mut RapierPhysicsWorld>,
 ) -> LoadedSceneResult {
-    let (mut esm_reader, cells) = find_cells_for_target(data_dir, target);
+    let (mut esm_reader, cells, cells_by_grid) = find_cells_for_target(data_dir, target);
 
     let model_map = &master_context.model_map;
     let light_map = &master_context.light_map;
@@ -54,6 +69,9 @@ pub fn load_cell_targets(
     let mut cell_npcs: Vec<CellNpcSpawn> = Vec::new();
     let mut cell_creatures: Vec<CellCreatureSpawn> = Vec::new();
     let mut markers: HashMap<String, (glam::Vec3, glam::Vec3)> = HashMap::new();
+    let mut markers_by_cell: HashMap<u32, Vec<String>> = HashMap::new();
+    let mut script_attachments: Vec<(u32, u32, u32)> = Vec::new();
+    let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut door_spawn_point: Option<(glam::Vec3, f32)> = None;
 
@@ -61,6 +79,12 @@ pub fn load_cell_targets(
         if primary_lighting.is_none() && cell.lighting.is_some() {
             primary_lighting = cell.lighting.clone();
         }
+
+        // セル所有 REFR の台帳 (アンロード時のバインディング除去用)
+        refrs_by_cell.insert(
+            cell.form_id.0,
+            refrs.iter().map(|r| r.form_id.0).collect(),
+        );
 
         // 出入口ドア (XTEL) またはプレイヤー出現ポイントの検索
         if door_spawn_point.is_none() {
@@ -106,12 +130,23 @@ pub fn load_cell_targets(
 
             // マーカー (EDID 付き参照) の座標・回転をデータ駆動マップへ登録
             if !refr.edid.is_empty() {
-                markers.insert(refr.edid.to_ascii_lowercase(), (pos, rot));
+                let key = refr.edid.to_ascii_lowercase();
+                markers_by_cell
+                    .entry(cell.form_id.0)
+                    .or_default()
+                    .push(key.clone());
+                markers.insert(key, (pos, rot));
+            }
+
+            // REFR 自体に付いたスクリプト (SCRI) の接続を記録
+            if let Some(script) = refr.script {
+                script_attachments.push((cell.form_id.0, refr.form_id.0, script.0));
             }
 
             // アクター (ACHR / NPC_) の解決
-            if let Some(npc) = try_resolve_actor(refr, master_context, world_transform) {
+            if let Some(npc) = try_resolve_actor(refr, master_context, world_transform, cell.form_id.0) {
                 interactables.push(InteractableObject {
+                    cell_id: Some(cell.form_id.0),
                     form_id: npc.form_id,
                     base_id: npc.base_form_id,
                     edid: refr.edid.clone(),
@@ -137,6 +172,7 @@ pub fn load_cell_targets(
                     try_resolve_creature(refr, master_context, world_transform)
                 {
                     interactables.push(InteractableObject {
+                        cell_id: Some(cell.form_id.0),
                         form_id: creature.form_id,
                         base_id: creature.base_form_id,
                         edid: refr.edid.clone(),
@@ -189,6 +225,7 @@ pub fn load_cell_targets(
                     radius,
                     color: [r, g, b],
                     falloff,
+                    cell_id: Some(cell.form_id.0),
                 });
             }
 
@@ -234,7 +271,9 @@ pub fn load_cell_targets(
 
                 // インタラクト可能オブジェクト (アクティベーターやドアなど)
                 if let Some(obj_info) = model_map.get(&refr.base_object) {
-                    if let Some(interactable) = try_resolve_interactable(refr, obj_info, pos) {
+                    if let Some(interactable) =
+                        try_resolve_interactable(refr, obj_info, pos, cell.form_id.0)
+                    {
                         interactables.push(interactable);
                     }
                 }
@@ -246,21 +285,29 @@ pub fn load_cell_targets(
     let mut animated_statics: Vec<(
         u32,
         u32,
+        u32,
         Arc<NifFile>,
         NiTransform,
         Option<Arc<fo3_render::animation::AnimationClip>>,
         String,
     )> = Vec::new();
 
+    // cell_inputs の第 3 要素は物理バインディング用アイテム列。
+    // `RenderScene::from_cells` が refr_mesh_ranges を作る対象 (非アニメーション
+    // 配置物) と完全一致させる必要があるため、ここで同じ振り分けを行う。
+    // 以前は全アイテムを渡していたため、アニメーション静的オブジェクトが
+    // 含まれるセルでは後続全バインディングのメッシュ範囲がずれていた。
     let cell_inputs: Vec<(
         u32,
         Vec<(&NifFile, NiTransform)>,
+        Vec<CellItem>,
         Option<(&LandRecord, i32, i32)>,
     )> = cells
         .iter()
         .zip(all_cell_items.iter())
         .map(|((cell, _, land), items)| {
             let mut placed_refs = Vec::new();
+            let mut physics_items: Vec<CellItem> = Vec::new();
             for (form_id, base_id, n, t, record_type, model_path) in items {
                 if let Some(clip) =
                     fo3_render::animation::AnimationClip::from_transform_controllers(n.as_ref())
@@ -268,6 +315,7 @@ pub fn load_cell_targets(
                     animated_statics.push((
                         *form_id,
                         *base_id,
+                        cell.form_id.0,
                         n.clone(),
                         *t,
                         Some(Arc::new(clip)),
@@ -275,12 +323,20 @@ pub fn load_cell_targets(
                     ));
                 } else {
                     placed_refs.push((n.as_ref(), *t));
+                    physics_items.push((
+                        *form_id,
+                        *base_id,
+                        n.clone(),
+                        *t,
+                        *record_type,
+                        model_path.clone(),
+                    ));
                 }
             }
             let land_info = land
                 .as_ref()
                 .and_then(|l| cell.grid.map(|g| (l, g.0, g.1)));
-            (cell.form_id.0, placed_refs, land_info)
+            (cell.form_id.0, placed_refs, physics_items, land_info)
         })
         .collect();
 
@@ -290,7 +346,7 @@ pub fn load_cell_targets(
         Option<(&LandRecord, i32, i32)>,
     )> = cell_inputs
         .iter()
-        .map(|(cell_id, refs, land_info)| (*cell_id, refs.as_slice(), *land_info))
+        .map(|(cell_id, refs, _, land_info)| (*cell_id, refs.as_slice(), *land_info))
         .collect();
 
     let landscape_texture_map = esm_reader.read_landscape_texture_map().ok();
@@ -311,7 +367,7 @@ pub fn load_cell_targets(
     println!("[DEBUG:LOADER] RenderScene::from_cells 完了 (meshes count: {})", scene.meshes.len());
 
     println!("[DEBUG:LOADER] animated_statics 適用 (count: {})", animated_statics.len());
-    for (form_id, base_id, nif, transform, clip, model_path) in animated_statics {
+    for (form_id, base_id, cell_id, nif, transform, clip, model_path) in animated_statics {
         scene.add_animated_static(
             device,
             queue,
@@ -324,6 +380,7 @@ pub fn load_cell_targets(
             nif,
             clip,
             texture_cache,
+            Some(cell_id),
         );
     }
 
@@ -342,18 +399,26 @@ pub fn load_cell_targets(
         println!("[DEBUG:LOADER] build_scene_actors 完了");
     }
 
-    let mut physics_world = RapierPhysicsWorld::new();
+    let mut own_physics_world = RapierPhysicsWorld::new();
+    let physics_world: &mut RapierPhysicsWorld = match physics_target {
+        Some(world) => world,
+        None => &mut own_physics_world,
+    };
     let cell_form_ids: Vec<u32> = cells.iter().map(|c| c.0.form_id.0).collect();
     let land_inputs: Vec<(u32, Option<(&LandRecord, i32, i32)>)> = cell_inputs
         .iter()
-        .map(|(cell_id, _, land_info)| (*cell_id, *land_info))
+        .map(|(cell_id, _, _, land_info)| (*cell_id, *land_info))
+        .collect();
+    let all_physics_items: Vec<Vec<CellItem>> = cell_inputs
+        .iter()
+        .map(|(_, _, physics_items, _)| physics_items.clone())
         .collect();
     let (refr_bindings, total_colliders) = build_cell_physics(
-        &mut physics_world,
+        physics_world,
         &land_inputs,
         &scene,
         &cell_form_ids,
-        &all_cell_items,
+        &all_physics_items,
     );
     println!("物理ワールド構築完了: 登録剛体数 {}", total_colliders);
 
@@ -392,11 +457,16 @@ pub fn load_cell_targets(
         cell_lighting: primary_lighting,
         placed_lights,
         clear_color,
-        physics_world,
+        physics_world: own_physics_world,
         door_spawn_point,
         interactables,
         refr_bindings,
         markers,
         creatures: cell_creatures,
+        cell_ids: cell_form_ids,
+        cells_by_grid,
+        markers_by_cell,
+        script_attachments,
+        refrs_by_cell,
     }
 }

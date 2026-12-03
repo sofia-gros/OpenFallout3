@@ -268,6 +268,7 @@ pub fn build_player_actor(
         None,
         None,
         None,
+        None, // プレイヤーはセルに所属しない
     );
     let third_mesh_end = scene.meshes.len();
     let third_person_mesh_indices: Vec<usize> = (third_mesh_start..third_mesh_end).collect();
@@ -331,6 +332,7 @@ pub fn build_player_actor(
                 None,
                 None,
                 None,
+                None, // プレイヤーはセルに所属しない
             );
             let first_mesh_end = scene.meshes.len();
             first_person_mesh_indices = (first_mesh_start..first_mesh_end).collect();

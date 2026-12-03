@@ -19,6 +19,8 @@ use crate::types::{
 
 /// セル内で検出された NPC の出現定義。
 pub struct CellNpcSpawn {
+    /// この NPC が所属するセルの FormID (セルアンロード時の除去用)。
+    pub cell_id: u32,
     pub form_id: u32,
     pub base_form_id: u32,
     pub name: String,
@@ -43,6 +45,7 @@ pub fn try_resolve_actor(
     refr: &RefrRecord,
     master_context: &EsmMasterContext,
     world_transform: NiTransform,
+    cell_id: u32,
 ) -> Option<CellNpcSpawn> {
     let npc = master_context.npc_map.get(&refr.base_object)?;
 
@@ -144,6 +147,7 @@ pub fn try_resolve_actor(
     let name = npc.full_name.clone().unwrap_or_else(|| npc.edid.clone());
 
     Some(CellNpcSpawn {
+        cell_id,
         form_id: refr.form_id.0,
         base_form_id: refr.base_object.0,
         name,
@@ -376,6 +380,7 @@ pub fn build_scene_actors(
             egm_ref,
             fg_sym_ref,
             fg_asym_ref,
+            Some(npc.cell_id),
         );
     }
 }
