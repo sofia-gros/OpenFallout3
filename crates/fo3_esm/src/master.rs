@@ -19,6 +19,8 @@ use crate::records::ipct::{ImpactDatasetRecord, ImpactRecord};
 use crate::records::lvlc::{LeveledCreatureRecord, RagdollRecord};
 use crate::records::proj::{ExplosionRecord, ProjectileRecord};
 use crate::records::dial::{DialRecord, InfoRecord};
+use crate::records::equipment::{AmmoRecord, WeapRecord};
+use crate::records::items::GmstValue;
 use crate::records::hair::HairRecord;
 use crate::records::idle::IdleRecord;
 use crate::records::light::LightRecord;
@@ -95,6 +97,12 @@ pub struct EsmMasterContext {
     pub combat_style_map: HashMap<FormId, CombatStyleRecord>,
     /// FormID から体部位データレコードへのマップ (BPTD)
     pub body_part_map: HashMap<FormId, BodyPartDataRecord>,
+    /// GMST (ゲーム設定) を EDID で引くマップ (Phase 7 で追加)
+    pub gmst_map: HashMap<String, GmstValue>,
+    /// WEAP (武器) マップ (Phase 7 で追加)
+    pub weapon_map: HashMap<FormId, WeapRecord>,
+    /// AMMO (弾薬) マップ (Phase 7 で追加)
+    pub ammo_map: HashMap<FormId, AmmoRecord>,
 }
 
 /// ACRE (配置クリーチャー参照) のベース FormID の解決結果。
@@ -147,6 +155,8 @@ impl EsmMasterContext {
             combat_style_map,
             body_part_map,
         ) = reader.read_combat_maps().unwrap_or_default();
+        let gmst_map = reader.read_gmst_map().unwrap_or_default();
+        let (weapon_map, ammo_map) = reader.read_weapon_maps().unwrap_or_default();
 
         let mut ctx = Self {
             model_map,
@@ -177,6 +187,9 @@ impl EsmMasterContext {
             impact_dataset_map,
             combat_style_map,
             body_part_map,
+            gmst_map,
+            weapon_map,
+            ammo_map,
         };
         ctx.rebuild_indexes();
         Ok(ctx)
@@ -283,6 +296,12 @@ impl EsmMasterContext {
             plugin,
         );
         merge_map(&mut self.body_part_map, part.body_part_map, order, plugin);
+        merge_map(&mut self.weapon_map, part.weapon_map, order, plugin);
+        merge_map(&mut self.ammo_map, part.ammo_map, order, plugin);
+        // GMST は EDID キー: 後続プラグインが先行を上書きする
+        for (edid, value) in part.gmst_map {
+            self.gmst_map.insert(edid, value);
+        }
         // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
         // (本体でも INFO の提示順はファイル順であるため)。
         for (edid, (dial, infos)) in part.topic_map {

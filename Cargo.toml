@@ -12,6 +12,7 @@ members = [
     "crates/fo3_physics",
     "crates/fo3_script", "crates/fo3_navigation",
     "crates/fo3_save",
+    "crates/fo3_combat",
 ]
 
 [workspace.dependencies]
