@@ -1,0 +1,2159 @@
+//! SCDA compiled-script (bytecode) interpreter.
+//!
+//! Fallout 3 executes the SCDA subrecord of SCPT / QUST / INFO / TERM
+//! records — never the SCTX source text. This module is the real
+//! interpreter: framing, control flow, expression evaluation and
+//! function dispatch were reverse-engineered from the original
+//! `Fallout3.exe` (v1.7.0.3) behaviour and validated byte-exactly
+//! against all 9,992 SCDA blobs in the six master files
+//! (see `~/workspace/openfallout3/phase0/census-scda.md`).
+//!
+//! Grammar summary (all points corpus-validated):
+//! - Instruction = `[op u16][len u16][data len]`. Function calls use
+//!   op `0x1000 + fn index`, data = `[u16 param_count][params]`
+//!   (some zero-param calls emit empty data instead — both accepted).
+//! - `0x1C` is a reference prefix: `[0x1C][ref index u16]` followed by
+//!   one complete nested instruction (a call, or a `Set` — the nested
+//!   Set's target lives on the prefixed reference).
+//! - `0x1D` is the script-header marker (SCPT only, empty data).
+//! - `Begin` (0x10): `[blocktype u16][body_size u32][param expr]`;
+//!   `body_size` is the exact byte span of the block body and is
+//!   verified during decoding. `End` is 0x11.
+//! - `Set` (0x15): `[target operand][u16 expr_len][postfix expr]`.
+//! - `If` (0x16) / `ElseIf` (0x18): `[u16 skip][u16 expr_len][expr]`;
+//!   `Else` (0x17): `[u16 skip]`. `skip` is the number of instructions
+//!   in that branch's segment — execution is the original's flat
+//!   model: a program counter plus a per-chain "branch taken" flag.
+//! - Expressions are postfix (RPN): ASCII number literals, operands,
+//!   and ASCII operators (`+ - * / %`, `== != < > <= >=`, `&&`, `||`,
+//!   `!` NOT, `~` unary negation). `0x20` is a separator.
+//! - Operands: `r`+u16 reference (1-based into the script's combined
+//!   SCRO/SCRV reference list), `n`+i32, `z`+f64, `G`+u16 global,
+//!   `Z`+u16 form-value (the FormID of a reference-list entry),
+//!   `s`/`f`/`l`+u16 local variable (int / float-or-ref / long).
+//!   A reference operand may be followed by a variable operand,
+//!   forming a `ref.var` chain.
+//! - `X` (0x58) is an embedded function call inside an expression:
+//!   `[fn u16][u16 args_len][args]`; when `args_len` is 0 there is no
+//!   count field, otherwise the args region is `[u16 count][params]`.
+//!   A bare reference operand immediately before an `X` call is that
+//!   call's subject (verified against SCTX across the corpus).
+//! - Function parameters are signature-typed per function (see
+//!   [`crate::scda_table`]): generic operands, bare u16 values, axis
+//!   bytes (`X`/`Y`/`Z`) and length-prefixed strings.
+//!   `ShowMessage` / `ShowWarning` have their own data framing.
+//!
+//! Unknown function indices never stop execution silently: they are
+//! decoded with the generic operand framing when possible and are
+//! reported through [`ExecReport::unmodelled`] at run time.
+
+use std::fmt;
+
+use fo3_esm::FormId;
+
+use crate::scda_table::{function_spec, SpecialForm};
+
+// ---------------------------------------------------------------------------
+// Values
+// ---------------------------------------------------------------------------
+
+/// A script value. Script variables are dynamically typed in the
+/// original engine: a slot holds a float or a reference; integers are
+/// floats with integral values. Strings only appear as literal
+/// parameters (message / animation names), never in variables.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    Num(f64),
+    Ref(FormId),
+    Str(String),
+}
+
+impl Value {
+    /// Numeric view: references coerce to their FormID (the original
+    /// compares references by FormID, and `ref == 0` tests null).
+    pub fn as_num(&self) -> f64 {
+        match self {
+            Value::Num(n) => *n,
+            Value::Ref(f) => f.0 as f64,
+            Value::Str(_) => 0.0,
+        }
+    }
+
+    pub fn truthy(&self) -> bool {
+        self.as_num() != 0.0
+    }
+}
+
+impl Default for Value {
+    fn default() -> Self {
+        Value::Num(0.0)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Errors
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScdaError {
+    /// Ran out of bytes in the middle of a structure.
+    Truncated { offset: usize, what: &'static str },
+    /// An instruction's declared length does not match its content.
+    BadFraming { offset: usize, op: u16, detail: String },
+    /// An opcode outside the known structural set / call range.
+    UnknownOpcode { offset: usize, op: u16 },
+    /// An operand lead byte outside the operand alphabet.
+    BadOperand { offset: usize, byte: u8 },
+    /// An expression token outside the expression alphabet.
+    BadExpression { offset: usize, detail: String },
+    /// Begin body_size disagrees with the actual Begin..End span.
+    BeginSizeMismatch { offset: usize, declared: u32, actual: u32 },
+    /// Begin/End blocks are unbalanced.
+    UnbalancedBlocks { offset: usize },
+    /// An If/ElseIf/Else skip count disagrees with the actual
+    /// instruction count of its segment.
+    SkipCountMismatch { offset: usize, declared: u16, actual: usize },
+    /// A call's argument bytes cannot satisfy the parameter count.
+    BadCallArgs { offset: usize, function: u16, detail: String },
+}
+
+impl fmt::Display for ScdaError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ScdaError::Truncated { offset, what } => {
+                write!(f, "SCDA truncated at {offset:#x} reading {what}")
+            }
+            ScdaError::BadFraming { offset, op, detail } => {
+                write!(f, "SCDA bad framing at {offset:#x} op {op:#06x}: {detail}")
+            }
+            ScdaError::UnknownOpcode { offset, op } => {
+                write!(f, "SCDA unknown opcode {op:#06x} at {offset:#x}")
+            }
+            ScdaError::BadOperand { offset, byte } => {
+                write!(f, "SCDA bad operand byte {byte:#04x} at {offset:#x}")
+            }
+            ScdaError::BadExpression { offset, detail } => {
+                write!(f, "SCDA bad expression at {offset:#x}: {detail}")
+            }
+            ScdaError::BeginSizeMismatch { offset, declared, actual } => write!(
+                f,
+                "SCDA Begin body_size mismatch at {offset:#x}: declared {declared}, actual {actual}"
+            ),
+            ScdaError::UnbalancedBlocks { offset } => {
+                write!(f, "SCDA unbalanced Begin/End at {offset:#x}")
+            }
+            ScdaError::SkipCountMismatch { offset, declared, actual } => write!(
+                f,
+                "SCDA skip count mismatch at {offset:#x}: declared {declared}, actual {actual}"
+            ),
+            ScdaError::BadCallArgs { offset, function, detail } => write!(
+                f,
+                "SCDA bad call args at {offset:#x} fn {function}: {detail}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ScdaError {}
+
+// ---------------------------------------------------------------------------
+// Operands and expressions
+// ---------------------------------------------------------------------------
+
+/// Which storage class a variable operand names. `s` and `l` are the
+/// integer classes (short / long), `f` is the float-or-reference
+/// class; all three address the same per-script variable slots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VarKind {
+    Int,
+    FloatOrRef,
+    Long,
+}
+
+/// A decoded operand (a value source, or an assignment target).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Operand {
+    /// `r` + u16: reference-list entry (stored 0-based here).
+    Ref(u16),
+    /// `r` + u16 followed by a variable operand: that reference's
+    /// script variable (its owning script's slot).
+    RefVar(u16, VarOperand),
+    /// A local variable of the executing script.
+    Var(VarOperand),
+    /// `G` + u16: a global variable (reference-list entry whose form
+    /// is a GLOB record).
+    Global(u16),
+    /// `Z` + u16: the FormID of a reference-list entry, as a value.
+    FormValue(u16),
+    /// `n` + i32 integer constant.
+    Int(i32),
+    /// `z` + f64 float constant.
+    Float(f64),
+    /// A length-prefixed string parameter (message / file / name).
+    Str(String),
+    /// An axis parameter byte: b'X' / b'Y' / b'Z'.
+    Axis(u8),
+    /// A bare u16 parameter (actor-value index, enum, stat index...).
+    RawU16(u16),
+    /// An embedded `X` function call used as an argument value.
+    Call(Box<CallExpr>),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VarOperand {
+    pub kind: VarKind,
+    /// 1-based SLSD index as stored in the bytecode.
+    pub index: u16,
+}
+
+/// An embedded (`X`) function call inside an expression or argument.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CallExpr {
+    pub subject: Option<Box<Operand>>,
+    pub function: u16,
+    pub args: Vec<Operand>,
+    /// The parameter count as stored (ShowMessage/ShowWarning carry
+    /// their substitution operands separately in `args`).
+    pub special: SpecialForm,
+    /// ShowMessage display time (seconds); 0.0 otherwise.
+    pub display_time: f32,
+}
+
+/// One token of a postfix expression.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ExprToken {
+    Push(Operand),
+    Call(CallExpr),
+    Op(OpKind),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpKind {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    Eq,
+    Ne,
+    Lt,
+    Gt,
+    Le,
+    Ge,
+    And,
+    Or,
+    Not,
+    Neg,
+}
+
+/// A decoded postfix expression.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Expr {
+    pub tokens: Vec<ExprToken>,
+}
+
+// ---------------------------------------------------------------------------
+// Statements and programs
+// ---------------------------------------------------------------------------
+
+/// How a call's subject (the reference it runs on) is determined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Subject {
+    /// No 0x1C prefix: the script's own reference (or the player for
+    /// quest scripts, per the original's rules).
+    This,
+    /// 0x1C prefix: reference-list entry (0-based).
+    Ref(u16),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CallStmt {
+    pub subject: Subject,
+    pub function: u16,
+    pub args: Vec<Operand>,
+    pub special: SpecialForm,
+    pub display_time: f32,
+}
+
+/// One flat statement inside a block body (or at top level for
+/// result scripts). If/ElseIf/Else/EndIf stay flat, mirroring the
+/// original interpreter's program-counter + skip-count model.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Stmt {
+    Set {
+        subject: Subject,
+        target: Operand,
+        expr: Expr,
+    },
+    If {
+        cond: Expr,
+        skip: u16,
+    },
+    ElseIf {
+        cond: Expr,
+        skip: u16,
+    },
+    Else {
+        skip: u16,
+    },
+    EndIf,
+    Call(CallStmt),
+    Return,
+}
+
+/// A `Begin ... End` block.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Block {
+    pub block_type: u16,
+    pub params: Vec<Operand>,
+    pub body: Vec<Stmt>,
+}
+
+/// A fully decoded SCDA program.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Program {
+    /// True when the 0x1D script-header marker was present (SCPT).
+    pub has_header: bool,
+    pub blocks: Vec<Block>,
+    /// Statements outside any block (INFO / TERM / QUST stage result
+    /// scripts execute top-to-bottom).
+    pub top_level: Vec<Stmt>,
+}
+
+/// The block-type constant for `Begin GameMode` etc. Names follow
+/// the SCTX block names; values are data-voted from the corpus.
+pub mod block_type {
+    pub const GAME_MODE: u16 = 0;
+    pub const MENU_MODE: u16 = 1;
+    pub const ON_ACTIVATE: u16 = 2;
+    pub const ON_ADD: u16 = 3;
+    pub const ON_EQUIP: u16 = 4;
+    pub const ON_UNEQUIP: u16 = 5;
+    pub const ON_DROP: u16 = 6;
+    pub const SAY_TO_DONE: u16 = 7;
+    pub const ON_HIT: u16 = 8;
+    pub const ON_HIT_WITH: u16 = 9;
+    pub const ON_DEATH: u16 = 10;
+    pub const ON_COMBAT_END: u16 = 12;
+    pub const ON_PACKAGE_START: u16 = 15;
+    pub const ON_PACKAGE_END: u16 = 16;
+    pub const SCRIPT_EFFECT_START: u16 = 17;
+    pub const SCRIPT_EFFECT_FINISH: u16 = 18;
+    pub const SCRIPT_EFFECT_UPDATE: u16 = 19;
+    pub const ON_PACKAGE_CHANGE: u16 = 20;
+    pub const ON_LOAD: u16 = 21;
+    pub const ON_TRIGGER: u16 = 24;
+    pub const ON_START_COMBAT: u16 = 25;
+    pub const ON_TRIGGER_ENTER: u16 = 26;
+    pub const ON_TRIGGER_LEAVE: u16 = 27;
+    pub const ON_ACTOR_EQUIP: u16 = 28;
+    pub const ON_ACTOR_UNEQUIP: u16 = 29;
+    pub const ON_OPEN: u16 = 31;
+    pub const ON_GRAB: u16 = 33;
+    pub const ON_RELEASE: u16 = 34;
+    pub const ON_DESTRUCTION_STAGE_CHANGE: u16 = 35;
+}
+
+/// Parameter kinds in a function's signature (see `scda_table`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParamKind {
+    /// A generic operand.
+    Op,
+    /// A bare u16.
+    U16,
+    /// A single axis byte (b'X' / b'Y' / b'Z').
+    Axis,
+    /// A length-prefixed string.
+    Str,
+}
+
+// ---------------------------------------------------------------------------
+// Decoder
+// ---------------------------------------------------------------------------
+
+const OP_BEGIN: u16 = 0x10;
+const OP_END: u16 = 0x11;
+const OP_SET: u16 = 0x15;
+const OP_IF: u16 = 0x16;
+const OP_ELSE: u16 = 0x17;
+const OP_ELSEIF: u16 = 0x18;
+const OP_ENDIF: u16 = 0x19;
+const OP_REF_PREFIX: u16 = 0x1C;
+const OP_HEADER: u16 = 0x1D;
+const OP_RETURN: u16 = 0x1E;
+
+/// Block types whose Begin parameter region is always empty
+/// (corpus-verified: the parameter count word is never emitted).
+fn block_type_has_params(block_type: u16) -> bool {
+    !matches!(
+        block_type,
+        block_type::GAME_MODE
+            | block_type::ON_COMBAT_END
+            | block_type::SCRIPT_EFFECT_START
+            | block_type::SCRIPT_EFFECT_FINISH
+            | block_type::SCRIPT_EFFECT_UPDATE
+            | block_type::ON_LOAD
+            | block_type::ON_OPEN
+            | block_type::ON_GRAB
+            | block_type::ON_RELEASE
+    )
+}
+
+struct Cursor<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+    base: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn new(bytes: &'a [u8], base: usize) -> Self {
+        Cursor { bytes, pos: 0, base }
+    }
+    fn remaining(&self) -> usize {
+        self.bytes.len() - self.pos
+    }
+    fn offset(&self) -> usize {
+        self.base + self.pos
+    }
+    fn u8(&mut self, what: &'static str) -> Result<u8, ScdaError> {
+        if self.remaining() < 1 {
+            return Err(ScdaError::Truncated { offset: self.offset(), what });
+        }
+        let v = self.bytes[self.pos];
+        self.pos += 1;
+        Ok(v)
+    }
+    fn u16(&mut self, what: &'static str) -> Result<u16, ScdaError> {
+        if self.remaining() < 2 {
+            return Err(ScdaError::Truncated { offset: self.offset(), what });
+        }
+        let v = u16::from_le_bytes([self.bytes[self.pos], self.bytes[self.pos + 1]]);
+        self.pos += 2;
+        Ok(v)
+    }
+    fn u32(&mut self, what: &'static str) -> Result<u32, ScdaError> {
+        if self.remaining() < 4 {
+            return Err(ScdaError::Truncated { offset: self.offset(), what });
+        }
+        let mut b = [0u8; 4];
+        b.copy_from_slice(&self.bytes[self.pos..self.pos + 4]);
+        self.pos += 4;
+        Ok(u32::from_le_bytes(b))
+    }
+    fn i32(&mut self, what: &'static str) -> Result<i32, ScdaError> {
+        Ok(self.u32(what)? as i32)
+    }
+    fn f32(&mut self, what: &'static str) -> Result<f32, ScdaError> {
+        Ok(f32::from_bits(self.u32(what)?))
+    }
+    fn f64(&mut self, what: &'static str) -> Result<f64, ScdaError> {
+        if self.remaining() < 8 {
+            return Err(ScdaError::Truncated { offset: self.offset(), what });
+        }
+        let mut b = [0u8; 8];
+        b.copy_from_slice(&self.bytes[self.pos..self.pos + 8]);
+        self.pos += 8;
+        Ok(f64::from_le_bytes(b))
+    }
+    fn take(&mut self, n: usize, what: &'static str) -> Result<&'a [u8], ScdaError> {
+        if self.remaining() < n {
+            return Err(ScdaError::Truncated { offset: self.offset(), what });
+        }
+        let s = &self.bytes[self.pos..self.pos + n];
+        self.pos += n;
+        Ok(s)
+    }
+    fn peek(&self) -> Option<u8> {
+        self.bytes.get(self.pos).copied()
+    }
+}
+
+fn var_kind(byte: u8) -> Option<VarKind> {
+    match byte {
+        b's' => Some(VarKind::Int),
+        b'f' => Some(VarKind::FloatOrRef),
+        b'l' => Some(VarKind::Long),
+        _ => None,
+    }
+}
+
+/// Parse one operand at the cursor. When `fold_chain` is true, a
+/// reference operand followed by a variable operand is folded into
+/// a `ref.var` chain (expression semantics — always true there).
+/// When false, both readings are left to the caller's backtracking
+/// (see `operand_candidates`).
+fn parse_operand(cur: &mut Cursor, fold_chain: bool) -> Result<Operand, ScdaError> {
+    let start = cur.offset();
+    let lead = cur.u8("operand")?;
+    match lead {
+        b'r' => {
+            let idx = cur.u16("reference index")?;
+            if fold_chain {
+                if let Some(kind) = cur.peek().and_then(var_kind) {
+                    cur.pos += 1;
+                    let vi = cur.u16("ref.var index")?;
+                    return Ok(Operand::RefVar(idx, VarOperand { kind, index: vi }));
+                }
+            }
+            Ok(Operand::Ref(idx))
+        }
+        b'n' => Ok(Operand::Int(cur.i32("int constant")?)),
+        b'z' => Ok(Operand::Float(cur.f64("float constant")?)),
+        b'G' => Ok(Operand::Global(cur.u16("global index")?)),
+        b'Z' => Ok(Operand::FormValue(cur.u16("form-value index")?)),
+        b's' | b'f' | b'l' => {
+            let kind = var_kind(lead).unwrap();
+            Ok(Operand::Var(VarOperand { kind, index: cur.u16("variable index")? }))
+        }
+        b'X' => {
+            let call = parse_embedded_call(cur)?;
+            Ok(Operand::Call(Box::new(call)))
+        }
+        _ => Err(ScdaError::BadOperand { offset: start, byte: lead }),
+    }
+}
+
+/// Candidate parses for one generic operand in an argument list.
+/// A reference operand yields two candidates when followed by a
+/// variable operand (chain reading first, then the split reading);
+/// the caller's exact-count/exact-length backtracking decides.
+fn operand_candidates(bytes: &[u8], pos: usize, base: usize) -> Vec<(Operand, usize)> {
+    let mut out = Vec::new();
+    if pos >= bytes.len() {
+        return out;
+    }
+    if bytes[pos] == b'r' && pos + 3 <= bytes.len() {
+        let idx = u16::from_le_bytes([bytes[pos + 1], bytes[pos + 2]]);
+        if pos + 3 < bytes.len() {
+            if let Some(kind) = var_kind(bytes[pos + 3]) {
+                if pos + 6 <= bytes.len() {
+                    let vi = u16::from_le_bytes([bytes[pos + 4], bytes[pos + 5]]);
+                    out.push((Operand::RefVar(idx, VarOperand { kind, index: vi }), pos + 6));
+                }
+            }
+        }
+        out.push((Operand::Ref(idx), pos + 3));
+        return out;
+    }
+    let mut cur = Cursor { bytes, pos, base };
+    if let Ok(op) = parse_operand(&mut cur, false) {
+        out.push((op, cur.pos));
+    }
+    out
+}
+
+/// Parse a `[u16 count][params]` region (or the empty region) for a
+/// call, honouring the function's signature spec. Consumes the whole
+/// region exactly and yields exactly `count` arguments.
+fn parse_params(
+    region: &[u8],
+    base: usize,
+    function: u16,
+) -> Result<(Vec<Operand>, SpecialForm, f32), ScdaError> {
+    let spec = function_spec(function);
+    let special = spec.map(|s| s.special).unwrap_or(SpecialForm::None);
+    match special {
+        SpecialForm::ShowMessage | SpecialForm::ShowWarning => {
+            return parse_message_params(region, base, function, special);
+        }
+        SpecialForm::None => {}
+    }
+    if region.is_empty() {
+        return Ok((Vec::new(), SpecialForm::None, 0.0));
+    }
+    if region.len() < 2 {
+        return Err(ScdaError::BadCallArgs {
+            offset: base,
+            function,
+            detail: "param region shorter than count field".into(),
+        });
+    }
+    let count = u16::from_le_bytes([region[0], region[1]]) as usize;
+    // Parameter framing candidates, tried in order. The signature
+    // spec applies when the call carries the full parameter set; the
+    // original compiler also omits optional trailing parameters
+    // (spec-prefix framing) and a few calls carry one extra operand
+    // (spec + generic tail). The generic all-operand framing is the
+    // final fallback. Exactly one candidate must consume the region
+    // byte-exactly with exactly `count` arguments.
+    let spec_params: &[ParamKind] = spec.map(|s| s.params).unwrap_or(&[]);
+    let body = &region[2..];
+    let mut candidates: Vec<Vec<ParamKind>> = Vec::new();
+    if !spec_params.is_empty() {
+        if count == spec_params.len() {
+            candidates.push(spec_params.to_vec());
+        } else if count > spec_params.len() {
+            let mut extended = spec_params.to_vec();
+            extended.resize(count, ParamKind::Op);
+            candidates.push(extended);
+        } else {
+            candidates.push(spec_params[..count].to_vec());
+        }
+    }
+    candidates.push(Vec::new());
+    for params in &candidates {
+        let mut failed = vec![false; (body.len() + 1) * (count + 1)];
+        if let Some(args) = parse_args_rec(body, 0, 0, count, params, &mut failed) {
+            return Ok((args, SpecialForm::None, 0.0));
+        }
+    }
+    Err(ScdaError::BadCallArgs {
+        offset: base,
+        function,
+        detail: format!("could not parse {count} params from {} bytes", body.len()),
+    })
+}
+
+fn parse_args_rec(
+    body: &[u8],
+    pos: usize,
+    argi: usize,
+    count: usize,
+    params: &[ParamKind],
+    failed: &mut [bool],
+) -> Option<Vec<Operand>> {
+    if argi == count {
+        return if pos == body.len() { Some(Vec::new()) } else { None };
+    }
+    let key = pos * (count + 1) + argi;
+    if failed[key] {
+        return None;
+    }
+    let kind = if params.is_empty() { ParamKind::Op } else { params[argi] };
+    let mut candidates: Vec<(Operand, usize)> = Vec::new();
+    match kind {
+        ParamKind::U16 => {
+            if pos + 2 <= body.len() {
+                candidates.push((
+                    Operand::RawU16(u16::from_le_bytes([body[pos], body[pos + 1]])),
+                    pos + 2,
+                ));
+            }
+        }
+        ParamKind::Axis => {
+            if pos < body.len() && matches!(body[pos], b'X' | b'Y' | b'Z') {
+                candidates.push((Operand::Axis(body[pos]), pos + 1));
+            }
+        }
+        ParamKind::Str => {
+            if pos + 2 <= body.len() {
+                let len = u16::from_le_bytes([body[pos], body[pos + 1]]) as usize;
+                if pos + 2 + len <= body.len() {
+                    let s = String::from_utf8_lossy(&body[pos + 2..pos + 2 + len]).into_owned();
+                    candidates.push((Operand::Str(s), pos + 2 + len));
+                }
+            }
+        }
+        ParamKind::Op => {
+            candidates = operand_candidates(body, pos, 0);
+        }
+    }
+    for (op, npos) in candidates {
+        if let Some(mut rest) = parse_args_rec(body, npos, argi + 1, count, params, failed) {
+            let mut v = vec![op];
+            v.append(&mut rest);
+            return Some(v);
+        }
+    }
+    failed[key] = true;
+    None
+}
+
+/// ShowMessage / ShowWarning framing:
+/// `[u16 count = 1][first param][u16 sub_count][sub operands]`
+/// plus, for ShowMessage only, a trailing f32 display time.
+fn parse_message_params(
+    region: &[u8],
+    base: usize,
+    function: u16,
+    special: SpecialForm,
+) -> Result<(Vec<Operand>, SpecialForm, f32), ScdaError> {
+    let mut cur = Cursor::new(region, base);
+    let _count = cur.u16("message param count")?;
+    let first = match special {
+        SpecialForm::ShowMessage => parse_operand(&mut cur, true)?,
+        SpecialForm::ShowWarning => {
+            let len = cur.u16("warning string length")? as usize;
+            let raw = cur.take(len, "warning string")?;
+            Operand::Str(String::from_utf8_lossy(raw).into_owned())
+        }
+        SpecialForm::None => unreachable!(),
+    };
+    let sub_count = cur.u16("message substitution count")? as usize;
+    let mut args = vec![first];
+    for _ in 0..sub_count {
+        args.push(parse_operand(&mut cur, true)?);
+    }
+    let display_time = if special == SpecialForm::ShowMessage {
+        cur.f32("message display time")?
+    } else {
+        0.0
+    };
+    if cur.remaining() != 0 {
+        return Err(ScdaError::BadCallArgs {
+            offset: base,
+            function,
+            detail: format!("{} trailing bytes in message params", cur.remaining()),
+        });
+    }
+    Ok((args, special, display_time))
+}
+
+/// Parse an embedded `X` call; the cursor sits on the `X` byte.
+fn parse_embedded_call(cur: &mut Cursor) -> Result<CallExpr, ScdaError> {
+    let start = cur.offset();
+    let _x = cur.u8("embedded call marker")?;
+    let raw_fn = cur.u16("embedded call function")?;
+    if !(0x1000..0x2000).contains(&raw_fn) {
+        return Err(ScdaError::BadExpression {
+            offset: start,
+            detail: format!("embedded call fn word {raw_fn:#06x} is not a call"),
+        });
+    }
+    let function = raw_fn - 0x1000;
+    let args_len = cur.u16("embedded call args length")? as usize;
+    let region = cur.take(args_len, "embedded call args")?;
+    let (args, special, display_time) = if args_len == 0 {
+        (Vec::new(), SpecialForm::None, 0.0)
+    } else {
+        parse_params(region, start + 5, function)?
+    };
+    Ok(CallExpr { subject: None, function, args, special, display_time })
+}
+
+/// Parse a postfix expression region.
+fn parse_expr(bytes: &[u8], base: usize) -> Result<Expr, ScdaError> {
+    let mut cur = Cursor::new(bytes, base);
+    let mut tokens: Vec<ExprToken> = Vec::new();
+    while cur.remaining() > 0 {
+        let pos = cur.pos;
+        let t = bytes[pos];
+        match t {
+            b' ' => {
+                cur.pos += 1;
+            }
+            b'0'..=b'9' | b'.' => {
+                let mut end = pos;
+                while end < bytes.len()
+                    && (bytes[end].is_ascii_digit() || bytes[end] == b'.')
+                {
+                    end += 1;
+                }
+                let text = std::str::from_utf8(&bytes[pos..end]).unwrap_or("0");
+                let value: f64 = text.parse().map_err(|_| ScdaError::BadExpression {
+                    offset: base + pos,
+                    detail: format!("bad number literal {text:?}"),
+                })?;
+                tokens.push(ExprToken::Push(Operand::Float(value)));
+                cur.pos = end;
+            }
+            b'+' => {
+                tokens.push(ExprToken::Op(OpKind::Add));
+                cur.pos += 1;
+            }
+            b'-' => {
+                tokens.push(ExprToken::Op(OpKind::Sub));
+                cur.pos += 1;
+            }
+            b'*' => {
+                tokens.push(ExprToken::Op(OpKind::Mul));
+                cur.pos += 1;
+            }
+            b'/' => {
+                tokens.push(ExprToken::Op(OpKind::Div));
+                cur.pos += 1;
+            }
+            b'%' => {
+                tokens.push(ExprToken::Op(OpKind::Mod));
+                cur.pos += 1;
+            }
+            b'~' => {
+                tokens.push(ExprToken::Op(OpKind::Neg));
+                cur.pos += 1;
+            }
+            b'=' => {
+                if bytes.get(pos + 1) == Some(&b'=') {
+                    tokens.push(ExprToken::Op(OpKind::Eq));
+                    cur.pos += 2;
+                } else {
+                    return Err(ScdaError::BadExpression {
+                        offset: base + pos,
+                        detail: "single '=' in expression".into(),
+                    });
+                }
+            }
+            b'!' => {
+                if bytes.get(pos + 1) == Some(&b'=') {
+                    tokens.push(ExprToken::Op(OpKind::Ne));
+                    cur.pos += 2;
+                } else {
+                    tokens.push(ExprToken::Op(OpKind::Not));
+                    cur.pos += 1;
+                }
+            }
+            b'<' => {
+                if bytes.get(pos + 1) == Some(&b'=') {
+                    tokens.push(ExprToken::Op(OpKind::Le));
+                    cur.pos += 2;
+                } else {
+                    tokens.push(ExprToken::Op(OpKind::Lt));
+                    cur.pos += 1;
+                }
+            }
+            b'>' => {
+                if bytes.get(pos + 1) == Some(&b'=') {
+                    tokens.push(ExprToken::Op(OpKind::Ge));
+                    cur.pos += 2;
+                } else {
+                    tokens.push(ExprToken::Op(OpKind::Gt));
+                    cur.pos += 1;
+                }
+            }
+            b'&' => {
+                if bytes.get(pos + 1) == Some(&b'&') {
+                    tokens.push(ExprToken::Op(OpKind::And));
+                    cur.pos += 2;
+                } else {
+                    return Err(ScdaError::BadExpression {
+                        offset: base + pos,
+                        detail: "single '&' in expression".into(),
+                    });
+                }
+            }
+            b'|' => {
+                if bytes.get(pos + 1) == Some(&b'|') {
+                    tokens.push(ExprToken::Op(OpKind::Or));
+                    cur.pos += 2;
+                } else {
+                    return Err(ScdaError::BadExpression {
+                        offset: base + pos,
+                        detail: "single '|' in expression".into(),
+                    });
+                }
+            }
+            b'X' => {
+                let mut call = parse_embedded_call(&mut cur)?;
+                // A bare reference operand immediately before the
+                // call is the call's subject (Ref.Function form).
+                if let Some(ExprToken::Push(Operand::Ref(idx))) = tokens.last() {
+                    let idx = *idx;
+                    tokens.pop();
+                    call.subject = Some(Box::new(Operand::Ref(idx)));
+                }
+                tokens.push(ExprToken::Call(call));
+            }
+            b'r' | b'n' | b'z' | b'G' | b'Z' | b's' | b'f' | b'l' => {
+                let op = parse_operand(&mut cur, true)?;
+                tokens.push(ExprToken::Push(op));
+            }
+            _ => {
+                return Err(ScdaError::BadExpression {
+                    offset: base + pos,
+                    detail: format!("unexpected byte {t:#04x} in expression"),
+                });
+            }
+        }
+    }
+    Ok(Expr { tokens })
+}
+
+fn parse_generic_region(region: &[u8], base: usize) -> Result<Vec<Operand>, ScdaError> {
+    if region.is_empty() {
+        return Ok(Vec::new());
+    }
+    if region.len() < 2 {
+        return Err(ScdaError::BadFraming {
+            offset: base,
+            op: OP_BEGIN,
+            detail: "Begin param region shorter than count field".into(),
+        });
+    }
+    let count = u16::from_le_bytes([region[0], region[1]]) as usize;
+    let body = &region[2..];
+    let mut failed = vec![false; (body.len() + 1) * (count + 1)];
+    parse_args_rec(body, 0, 0, count, &[], &mut failed).ok_or(ScdaError::BadFraming {
+        offset: base,
+        op: OP_BEGIN,
+        detail: format!("could not parse {count} Begin params from {} bytes", body.len()),
+    })
+}
+
+fn parse_call_stmt(
+    function: u16,
+    data: &[u8],
+    base: usize,
+    subject: Subject,
+) -> Result<Stmt, ScdaError> {
+    let (args, special, display_time) = parse_params(data, base, function)?;
+    Ok(Stmt::Call(CallStmt { subject, function, args, special, display_time }))
+}
+
+fn parse_set_stmt(data: &[u8], base: usize, subject: Subject) -> Result<Stmt, ScdaError> {
+    let mut cur = Cursor::new(data, base);
+    let target = parse_operand(&mut cur, true)?;
+    let expr_len = cur.u16("set expression length")? as usize;
+    let expr_bytes = cur.take(expr_len, "set expression")?;
+    let expr = parse_expr(expr_bytes, base + cur.pos - expr_len)?;
+    if cur.remaining() != 0 {
+        return Err(ScdaError::BadFraming {
+            offset: base,
+            op: OP_SET,
+            detail: format!("{} trailing bytes in Set data", cur.remaining()),
+        });
+    }
+    Ok(Stmt::Set { subject, target, expr })
+}
+
+fn parse_cond_stmt(data: &[u8], base: usize, is_elseif: bool) -> Result<Stmt, ScdaError> {
+    let mut cur = Cursor::new(data, base);
+    let skip = cur.u16("branch skip count")?;
+    let expr_len = cur.u16("branch expression length")? as usize;
+    let expr_bytes = cur.take(expr_len, "branch expression")?;
+    let expr = parse_expr(expr_bytes, base + cur.pos - expr_len)?;
+    if cur.remaining() != 0 {
+        return Err(ScdaError::BadFraming {
+            offset: base,
+            op: if is_elseif { OP_ELSEIF } else { OP_IF },
+            detail: format!("{} trailing bytes in branch data", cur.remaining()),
+        });
+    }
+    if is_elseif {
+        Ok(Stmt::ElseIf { cond: expr, skip })
+    } else {
+        Ok(Stmt::If { cond: expr, skip })
+    }
+}
+
+/// Validate every If/ElseIf/Else skip count in one flat statement
+/// list against the actual segment lengths (the original's own
+/// counting: every instruction in the segment, nested ones included).
+fn validate_skips(stmts: &[Stmt], base: usize) -> Result<(), ScdaError> {
+    for (i, stmt) in stmts.iter().enumerate() {
+        let declared = match stmt {
+            Stmt::If { skip, .. } | Stmt::ElseIf { skip, .. } | Stmt::Else { skip } => *skip,
+            _ => continue,
+        };
+        let mut depth = 0usize;
+        let mut j = i + 1;
+        while j < stmts.len() {
+            match &stmts[j] {
+                Stmt::If { .. } => depth += 1,
+                Stmt::EndIf => {
+                    if depth == 0 {
+                        break;
+                    }
+                    depth -= 1;
+                }
+                Stmt::ElseIf { .. } | Stmt::Else { .. } => {
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            j += 1;
+        }
+        let actual = j - (i + 1);
+        if actual != declared as usize {
+            return Err(ScdaError::SkipCountMismatch {
+                offset: base + i,
+                declared,
+                actual,
+            });
+        }
+    }
+    Ok(())
+}
+
+struct OpenBlock {
+    offset: usize,
+    body_start: usize,
+    declared_size: u32,
+    block_type: u16,
+    params: Vec<Operand>,
+    body: Vec<Stmt>,
+}
+
+/// Decode and fully validate an SCDA blob. On success the blob was
+/// consumed byte-exactly: framing, Begin body sizes, Begin/End
+/// balance and every branch skip count all check out.
+pub fn decode(bytes: &[u8]) -> Result<Program, ScdaError> {
+    let mut program = Program::default();
+    let mut stack: Vec<OpenBlock> = Vec::new();
+    let mut pos = 0usize;
+    while pos < bytes.len() {
+        let offset = pos;
+        if bytes.len() - pos < 4 {
+            return Err(ScdaError::Truncated { offset, what: "instruction header" });
+        }
+        let op = u16::from_le_bytes([bytes[pos], bytes[pos + 1]]);
+        let word2 = u16::from_le_bytes([bytes[pos + 2], bytes[pos + 3]]);
+
+        if op == OP_REF_PREFIX {
+            // [0x1C][ref index u16][nested op u16][nested len u16][data]
+            if bytes.len() - pos < 8 {
+                return Err(ScdaError::Truncated { offset, what: "ref-prefixed instruction" });
+            }
+            let nlen =
+                u16::from_le_bytes([bytes[pos + 6], bytes[pos + 7]]) as usize;
+            if bytes.len() - (pos + 8) < nlen {
+                return Err(ScdaError::Truncated { offset, what: "ref-prefixed instruction data" });
+            }
+            let nop = u16::from_le_bytes([bytes[pos + 4], bytes[pos + 5]]);
+            let ndata = &bytes[pos + 8..pos + 8 + nlen];
+            let subject = Subject::Ref(word2);
+            let stmt = if (0x1000..0x2000).contains(&nop) {
+                parse_call_stmt(nop - 0x1000, ndata, offset + 8, subject)?
+            } else if nop == OP_SET {
+                parse_set_stmt(ndata, offset + 8, subject)?
+            } else {
+                return Err(ScdaError::BadFraming {
+                    offset,
+                    op,
+                    detail: format!("ref prefix nests non-call opcode {nop:#06x}"),
+                });
+            };
+            match stack.last_mut() {
+                Some(b) => b.body.push(stmt),
+                None => program.top_level.push(stmt),
+            }
+            pos += 8 + nlen;
+            continue;
+        }
+
+        let len = word2 as usize;
+        if bytes.len() - (pos + 4) < len {
+            return Err(ScdaError::Truncated { offset, what: "instruction data" });
+        }
+        let data = &bytes[pos + 4..pos + 4 + len];
+        let base = pos + 4;
+
+        match op {
+            OP_HEADER => {
+                if len != 0 {
+                    return Err(ScdaError::BadFraming {
+                        offset,
+                        op,
+                        detail: "script-header marker with non-empty data".into(),
+                    });
+                }
+                program.has_header = true;
+            }
+            OP_BEGIN => {
+                if len < 6 {
+                    return Err(ScdaError::BadFraming {
+                        offset,
+                        op,
+                        detail: "Begin data shorter than 6 bytes".into(),
+                    });
+                }
+                let block_type = u16::from_le_bytes([data[0], data[1]]);
+                let declared_size = u32::from_le_bytes([data[2], data[3], data[4], data[5]]);
+                let region = &data[6..];
+                let params = if block_type_has_params(block_type) {
+                    parse_generic_region(region, base + 6)?
+                } else {
+                    if !region.is_empty() {
+                        return Err(ScdaError::BadFraming {
+                            offset,
+                            op,
+                            detail: format!(
+                                "paramless block type {block_type} carries {} param bytes",
+                                region.len()
+                            ),
+                        });
+                    }
+                    Vec::new()
+                };
+                stack.push(OpenBlock {
+                    offset,
+                    body_start: pos + 4 + len,
+                    declared_size,
+                    block_type,
+                    params,
+                    body: Vec::new(),
+                });
+            }
+            OP_END => {
+                let open = stack.pop().ok_or(ScdaError::UnbalancedBlocks { offset })?;
+                let actual = (pos + 4 - open.body_start) as u32;
+                if actual != open.declared_size {
+                    return Err(ScdaError::BeginSizeMismatch {
+                        offset: open.offset,
+                        declared: open.declared_size,
+                        actual,
+                    });
+                }
+                validate_skips(&open.body, open.offset)?;
+                program.blocks.push(Block {
+                    block_type: open.block_type,
+                    params: open.params,
+                    body: open.body,
+                });
+            }
+            _ => {
+                let stmt = match op {
+                    _ if (0x1000..0x2000).contains(&op) => {
+                        parse_call_stmt(op - 0x1000, data, base, Subject::This)?
+                    }
+                    OP_SET => parse_set_stmt(data, base, Subject::This)?,
+                    OP_IF => parse_cond_stmt(data, base, false)?,
+                    OP_ELSEIF => parse_cond_stmt(data, base, true)?,
+                    OP_ELSE => {
+                        if len != 2 {
+                            return Err(ScdaError::BadFraming {
+                                offset,
+                                op,
+                                detail: "Else data is not a single u16".into(),
+                            });
+                        }
+                        Stmt::Else { skip: u16::from_le_bytes([data[0], data[1]]) }
+                    }
+                    OP_ENDIF => Stmt::EndIf,
+                    OP_RETURN => Stmt::Return,
+                    _ => return Err(ScdaError::UnknownOpcode { offset, op }),
+                };
+                match stack.last_mut() {
+                    Some(b) => b.body.push(stmt),
+                    None => program.top_level.push(stmt),
+                }
+            }
+        }
+        pos += 4 + len;
+    }
+    if let Some(open) = stack.last() {
+        return Err(ScdaError::UnbalancedBlocks { offset: open.offset });
+    }
+    validate_skips(&program.top_level, 0)?;
+    Ok(program)
+}
+
+// ---------------------------------------------------------------------------
+// Executor
+// ---------------------------------------------------------------------------
+
+use crate::vm::ScriptVm;
+use std::collections::HashMap;
+
+/// The player reference FormID.
+pub const PLAYER: FormId = FormId(0x14);
+
+/// Execution context supplied by the caller (the engine event
+/// layer): everything the bytecode addresses but does not carry.
+#[derive(Debug, Clone, Default)]
+pub struct ScriptContext {
+    /// The script's reference list (SCRO/SCRV order, combined).
+    /// Bytecode indices are 1-based into this list.
+    pub refs: Vec<FormId>,
+    /// The reference the script is attached to (object scripts), or
+    /// the quest itself (quest scripts).
+    pub self_ref: Option<FormId>,
+    /// The action reference for the current event (OnActivate etc.).
+    pub action_ref: Option<FormId>,
+}
+
+/// Persistent variable storage for one script instance. Slot `i`
+/// holds SLSD index `i + 1`; slots auto-grow (result scripts and
+/// dialogue scripts do not carry an SLSD table of their own).
+#[derive(Debug, Clone, Default)]
+pub struct ScriptInstance {
+    pub vars: Vec<Value>,
+}
+
+impl ScriptInstance {
+    pub fn new(var_count: usize) -> Self {
+        ScriptInstance { vars: vec![Value::Num(0.0); var_count] }
+    }
+    pub fn get(&self, index1: u16) -> Value {
+        if index1 == 0 {
+            return Value::Num(0.0);
+        }
+        self.vars.get((index1 - 1) as usize).cloned().unwrap_or_default()
+    }
+    pub fn set(&mut self, index1: u16, value: Value) {
+        if index1 == 0 {
+            return;
+        }
+        let i = (index1 - 1) as usize;
+        if i >= self.vars.len() {
+            self.vars.resize(i + 1, Value::Num(0.0));
+        }
+        self.vars[i] = value;
+    }
+}
+
+/// One explicitly-recorded seam outcome: a call that was dispatched
+/// but whose game-system effect is not modelled in `ScriptVm`.
+/// Seams are never silent — every one lands here.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeamCall {
+    pub function: u16,
+    pub name: &'static str,
+    pub subject: Option<FormId>,
+    /// Why the effect is a seam (which store/system is missing).
+    pub reason: &'static str,
+}
+
+/// Outcome of executing a statement list / block / program.
+#[derive(Debug, Clone, Default)]
+pub struct ExecReport {
+    pub statements_executed: usize,
+    /// Calls whose effect was applied to `ScriptVm` state.
+    pub modelled_calls: usize,
+    /// Calls dispatched to an explicit seam (see `seams`).
+    pub seam_calls: Vec<SeamCall>,
+    /// Calls to function indices with no table entry at all.
+    /// Must stay 0 over real data.
+    pub unknown_functions: Vec<u16>,
+    /// Operands whose reference-list index did not resolve.
+    pub unresolved_operands: usize,
+    /// Execution stopped at a Return statement.
+    pub returned: bool,
+}
+
+struct Env<'a> {
+    vm: &'a mut ScriptVm,
+    ctx: &'a ScriptContext,
+    instance: &'a mut ScriptInstance,
+    report: ExecReport,
+}
+
+impl<'a> Env<'a> {
+    /// Resolve a 1-based reference-list index.
+    fn resolve_ref(&mut self, index1: u16) -> Option<FormId> {
+        if index1 == 0 {
+            self.report.unresolved_operands += 1;
+            return None;
+        }
+        match self.ctx.refs.get((index1 - 1) as usize) {
+            Some(f) => Some(*f),
+            None => {
+                self.report.unresolved_operands += 1;
+                None
+            }
+        }
+    }
+
+    fn subject_form(&mut self, subject: Subject) -> Option<FormId> {
+        match subject {
+            Subject::This => self.ctx.self_ref,
+            Subject::Ref(idx) => self.resolve_ref(idx),
+        }
+    }
+
+    fn read_var(&mut self, owner: Option<FormId>, var: VarOperand) -> Value {
+        match owner {
+            Some(f) if Some(f) == self.ctx.self_ref => self.instance.get(var.index),
+            Some(f) => self
+                .vm
+                .scda_vars
+                .get(&(f, var.index))
+                .cloned()
+                .unwrap_or_default(),
+            None => self.instance.get(var.index),
+        }
+    }
+
+    fn write_var(&mut self, owner: Option<FormId>, var: VarOperand, value: Value) {
+        match owner {
+            Some(f) if Some(f) == self.ctx.self_ref => self.instance.set(var.index, value),
+            Some(f) => {
+                self.vm.scda_vars.insert((f, var.index), value);
+            }
+            None => self.instance.set(var.index, value),
+        }
+    }
+
+    fn eval_operand(&mut self, operand: &Operand) -> Value {
+        match operand {
+            Operand::Ref(idx) => match self.resolve_ref(*idx) {
+                Some(f) => Value::Ref(f),
+                None => Value::Ref(FormId(0)),
+            },
+            Operand::RefVar(idx, var) => {
+                let owner = self.resolve_ref(*idx);
+                self.read_var(owner, *var)
+            }
+            Operand::Var(var) => self.instance.get(var.index),
+            Operand::Global(idx) => {
+                let form = self.resolve_ref(*idx);
+                match form {
+                    Some(f) => Value::Num(self.vm.globals_by_id.get(&f).copied().unwrap_or(0.0)),
+                    None => Value::Num(0.0),
+                }
+            }
+            Operand::FormValue(idx) => match self.resolve_ref(*idx) {
+                Some(f) => Value::Ref(f),
+                None => Value::Ref(FormId(0)),
+            },
+            Operand::Int(n) => Value::Num(*n as f64),
+            Operand::Float(x) => Value::Num(*x),
+            Operand::Str(s) => Value::Str(s.clone()),
+            Operand::Axis(b) => Value::Num(*b as f64),
+            Operand::RawU16(n) => Value::Num(*n as f64),
+            Operand::Call(call) => self.eval_call(call),
+        }
+    }
+
+    fn assign(&mut self, subject: Subject, target: &Operand, value: Value) {
+        match (subject, target) {
+            (Subject::Ref(idx), Operand::Var(var)) => {
+                let owner = self.resolve_ref(idx);
+                self.write_var(owner, *var, value);
+            }
+            (_, Operand::Var(var)) => {
+                let v = *var;
+                self.instance.set(v.index, value);
+            }
+            (_, Operand::RefVar(idx, var)) => {
+                let owner = self.resolve_ref(*idx);
+                self.write_var(owner, *var, value);
+            }
+            (_, Operand::Global(idx)) => {
+                if let Some(f) = self.resolve_ref(*idx) {
+                    self.vm.globals_by_id.insert(f, value.as_num());
+                }
+            }
+            _ => {
+                self.report.unresolved_operands += 1;
+            }
+        }
+    }
+
+    fn eval_expr(&mut self, expr: &Expr) -> Value {
+        let mut stack: Vec<Value> = Vec::new();
+        for token in &expr.tokens {
+            match token {
+                ExprToken::Push(op) => {
+                    let v = self.eval_operand(op);
+                    stack.push(v);
+                }
+                ExprToken::Call(call) => {
+                    let v = self.eval_call(call);
+                    stack.push(v);
+                }
+                ExprToken::Op(kind) => apply_op(&mut stack, *kind),
+            }
+        }
+        stack.pop().unwrap_or_default()
+    }
+
+    fn eval_call(&mut self, call: &CallExpr) -> Value {
+        let subject = match &call.subject {
+            Some(op) => match self.eval_operand(op) {
+                Value::Ref(f) => Some(f),
+                _ => None,
+            },
+            None => self.ctx.self_ref,
+        };
+        let args: Vec<Value> = call.args.iter().map(|a| self.eval_operand(a)).collect();
+        self.dispatch(subject, call.function, &args, call.special, call.display_time)
+    }
+
+    /// Execute a flat statement list with the original's
+    /// program-counter + branch-chain model.
+    fn exec_stmts(&mut self, stmts: &[Stmt]) {
+        let mut pc = 0usize;
+        let mut chain: Vec<bool> = Vec::new();
+        while pc < stmts.len() {
+            if self.report.returned {
+                return;
+            }
+            self.report.statements_executed += 1;
+            match &stmts[pc] {
+                Stmt::Set { subject, target, expr } => {
+                    let value = self.eval_expr(expr);
+                    self.assign(*subject, target, value);
+                    pc += 1;
+                }
+                Stmt::If { cond, skip } => {
+                    let taken = self.eval_expr(cond).truthy();
+                    chain.push(taken);
+                    if taken {
+                        pc += 1;
+                    } else {
+                        pc += 1 + *skip as usize;
+                    }
+                }
+                Stmt::ElseIf { cond, skip } => {
+                    if chain.is_empty() {
+                        chain.push(false);
+                    }
+                    let top = *chain.last().unwrap();
+                    if top {
+                        pc += 1 + *skip as usize;
+                    } else if self.eval_expr(cond).truthy() {
+                        *chain.last_mut().unwrap() = true;
+                        pc += 1;
+                    } else {
+                        pc += 1 + *skip as usize;
+                    }
+                }
+                Stmt::Else { skip } => {
+                    if chain.is_empty() {
+                        chain.push(false);
+                    }
+                    let top = *chain.last().unwrap();
+                    if top {
+                        pc += 1 + *skip as usize;
+                    } else {
+                        *chain.last_mut().unwrap() = true;
+                        pc += 1;
+                    }
+                }
+                Stmt::EndIf => {
+                    chain.pop();
+                    pc += 1;
+                }
+                Stmt::Call(call) => {
+                    let subject = self.subject_form(call.subject);
+                    let args: Vec<Value> =
+                        call.args.iter().map(|a| self.eval_operand(a)).collect();
+                    self.dispatch(subject, call.function, &args, call.special, call.display_time);
+                    pc += 1;
+                }
+                Stmt::Return => {
+                    self.report.returned = true;
+                    return;
+                }
+            }
+        }
+    }
+
+    fn seam(&mut self, function: u16, subject: Option<FormId>, reason: &'static str) -> Value {
+        let name = function_spec(function).map(|s| s.name).unwrap_or("");
+        self.report.seam_calls.push(SeamCall { function, name, subject, reason });
+        Value::Num(0.0)
+    }
+
+    /// Function dispatch. Every index in the table lands in exactly
+    /// one arm: a modelled effect, or an explicit seam record.
+    fn dispatch(
+        &mut self,
+        subject: Option<FormId>,
+        function: u16,
+        args: &[Value],
+        _special: SpecialForm,
+        _display_time: f32,
+    ) -> Value {
+        if function_spec(function).is_none() {
+            self.report.unknown_functions.push(function);
+            return Value::Num(0.0);
+        }
+        let arg = |i: usize| args.get(i).cloned().unwrap_or_default();
+        let argf = |i: usize| arg(i).as_num();
+        let argform = |i: usize| -> Option<FormId> {
+            match args.get(i) {
+                Some(Value::Ref(f)) => Some(*f),
+                Some(Value::Num(n)) if *n != 0.0 => Some(FormId(*n as u32)),
+                _ => None,
+            }
+        };
+        // Quest resolution for quest functions: an explicit quest
+        // operand wins, then the call subject, then the script self.
+        let quest_of = |this: &Self| -> Option<FormId> {
+            argform(0).or(subject).or(this.ctx.self_ref)
+        };
+        let modelled = |this: &mut Self| this.report.modelled_calls += 1;
+
+        match function {
+            // --- quest state (QuestManager) ---
+            57 => {
+                // SetStage [stage] (quest = subject/self or arg)
+                let (quest, stage) = if args.len() >= 2 {
+                    (argform(0), argf(1))
+                } else {
+                    (subject.or(self.ctx.self_ref), argf(0))
+                };
+                if let Some(q) = quest {
+                    self.vm.quest_stages.insert(q, stage as u32);
+                    if let Some(result) = self.vm.quest_manager.set_stage(q, stage as u16, None) {
+                        // Deferred to the next frame's GameMode loop,
+                        // exactly as the original defers stage result
+                        // scripts; NOT executed inline here.
+                        self.vm.pending_stage_scripts.push_back((q, stage as u16, result));
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            58 => {
+                // GetStage
+                let q = quest_of(self);
+                modelled(self);
+                Value::Num(q.map(|q| self.vm.get_stage(q) as f64).unwrap_or(0.0))
+            }
+            59 => {
+                // GetStageDone [quest] stage | stage
+                let (quest, stage) = if args.len() >= 2 {
+                    (argform(0), argf(1))
+                } else {
+                    (subject.or(self.ctx.self_ref), argf(0))
+                };
+                modelled(self);
+                Value::Num(match quest {
+                    Some(q) => self.vm.quest_manager.get_stage_done(q, stage as u16) as i32 as f64,
+                    None => 0.0,
+                })
+            }
+            113 => {
+                // CompleteQuest
+                if let Some(q) = quest_of(self) {
+                    self.vm.quest_manager.complete_quest(q);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            418 => {
+                // SetObjectiveCompleted objective flag
+                if let Some(q) = quest_of(self) {
+                    self.vm.quest_manager.set_objective_completed(q, argf(0) as u32, argf(1) != 0.0);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            419 => {
+                // SetObjectiveDisplayed objective flag
+                if let Some(q) = quest_of(self) {
+                    self.vm.quest_manager.set_objective_displayed(q, argf(0) as u32, argf(1) != 0.0);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            429 => {
+                // CompleteAllObjectives
+                if let Some(q) = quest_of(self) {
+                    self.vm.quest_manager.complete_all_objectives(q);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            475 => {
+                // ResetQuest
+                if let Some(q) = quest_of(self) {
+                    self.vm.quest_manager.reset_quest(q);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            476 => {
+                // SetQuestDelay delay
+                if let Some(q) = quest_of(self) {
+                    self.vm.quest_manager.set_quest_delay(q, argf(0) as f32);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            88 => {
+                // AddTopic topic
+                if let Some(t) = argform(0) {
+                    self.vm.quest_manager.add_topic(&format!("{:08X}", t.0));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // --- inventory (player; per-reference inventories are
+            //     held by the world layer, not ScriptVm) ---
+            2 | 82 | 47 => {
+                let target = subject.unwrap_or(PLAYER);
+                if target != PLAYER {
+                    return self.seam(function, subject, "per-reference inventory not held by ScriptVm");
+                }
+                let item = argform(0).unwrap_or(FormId(0));
+                modelled(self);
+                match function {
+                    2 => {
+                        self.vm.add_item(item, argf(1) as u32);
+                        Value::Num(0.0)
+                    }
+                    82 => {
+                        let removed = self.vm.remove_item(item, argf(1) as u32);
+                        Value::Num(removed as f64)
+                    }
+                    _ => Value::Num(self.vm.get_item_count(item) as f64),
+                }
+            }
+            // --- object state ---
+            33 => {
+                if let Some(s) = subject {
+                    self.vm.disabled_objects.remove(&s);
+                    self.vm.enabled_objects.insert(s);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            34 => {
+                if let Some(s) = subject {
+                    self.vm.enabled_objects.remove(&s);
+                    self.vm.disabled_objects.insert(s);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            114 => {
+                if let Some(s) = subject {
+                    self.vm.unlocked_objects.remove(&s);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            115 => {
+                if let Some(s) = subject {
+                    self.vm.unlock(s);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // --- actor values (index-keyed store) ---
+            14 | 15 | 16 | 385 | 386 => {
+                let target = subject.unwrap_or(PLAYER);
+                let av = argf(0) as u16;
+                let cur = self
+                    .vm
+                    .actor_values_by_index
+                    .get(&target)
+                    .and_then(|m| m.get(&av))
+                    .copied()
+                    .unwrap_or(0.0);
+                modelled(self);
+                match function {
+                    14 => Value::Num(cur),
+                    f => {
+                        let v = match f {
+                            15 => argf(1),
+                            385 => cur - argf(1),
+                            _ => cur + argf(1),
+                        };
+                        self.vm
+                            .actor_values_by_index
+                            .entry(target)
+                            .or_default()
+                            .insert(av, v);
+                        Value::Num(0.0)
+                    }
+                }
+            }
+            // --- queues and requests ---
+            38 => {
+                if let Some(snd) = argform(0) {
+                    self.vm.sound_queue.push(format!("{:08X}", snd.0));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            51 => {
+                if let Some(topic) = argform(0) {
+                    self.vm.say_queue.push((subject, format!("{:08X}", topic.0)));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            89 => {
+                if let Some(msg) = argform(0) {
+                    self.vm.show_messages.push(format!("{:08X}", msg.0));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            94 => {
+                self.vm.evaluate_package_requests.push(subject);
+                modelled(self);
+                Value::Num(0.0)
+            }
+            151 => {
+                if let Some(pkg) = argform(0) {
+                    self.vm.script_package_requests.push((subject, format!("{:08X}", pkg.0)));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            158 => {
+                if let Some(dest) = argform(0) {
+                    self.vm.teleport_requests.push((subject, format!("{:08X}", dest.0)));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            276 => {
+                if let Value::Str(name) = arg(0) {
+                    self.vm.play_bink_queue.push(name);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            401 => {
+                match arg(0) {
+                    Value::Str(name) => self.vm.active_imods.push(name),
+                    v => self.vm.active_imods.push(format!("{:08X}", v.as_num() as u32)),
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            402 => {
+                match arg(0) {
+                    Value::Str(name) => self.vm.active_imods.retain(|m| m != &name),
+                    v => {
+                        let key = format!("{:08X}", v.as_num() as u32);
+                        self.vm.active_imods.retain(|m| m != &key);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            19 => {
+                // PlayGroup group-enum flag (enum names per Gamebryo)
+                if let Some(s) = subject {
+                    let g = argf(0) as u16;
+                    let name = match g {
+                        3 => "Forward".to_string(),
+                        4 => "Backward".to_string(),
+                        other => format!("Group{other}"),
+                    };
+                    self.vm.playgroup_queue.push((s, name));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // --- player controls ---
+            96 | 97 => {
+                let enable = function == 96;
+                let fields = [
+                    "movement", "looking", "fight", "pipboy", "pov", "cam_switch",
+                ];
+                if args.is_empty() {
+                    self.vm.player_controls.movement = enable;
+                    self.vm.player_controls.looking = enable;
+                    self.vm.player_controls.fight = enable;
+                    self.vm.player_controls.pipboy = enable;
+                    self.vm.player_controls.pov = enable;
+                    self.vm.player_controls.cam_switch = enable;
+                } else {
+                    for (i, field) in fields.iter().enumerate() {
+                        if argf(i) != 0.0 {
+                            match *field {
+                                "movement" => self.vm.player_controls.movement = enable,
+                                "looking" => self.vm.player_controls.looking = enable,
+                                "fight" => self.vm.player_controls.fight = enable,
+                                "pipboy" => self.vm.player_controls.pipboy = enable,
+                                "pov" => self.vm.player_controls.pov = enable,
+                                _ => self.vm.player_controls.cam_switch = enable,
+                            }
+                        }
+                    }
+                }
+                self.vm.player_controls_enabled = enable;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // --- pure queries over engine state ---
+            12 => {
+                modelled(self);
+                Value::Num(self.vm.delta_time as f64)
+            }
+            70 | 131 => {
+                // GetIsSex / GetPCIsSex: 0 = male, 1 = female.
+                if function == 131 || subject.is_none() || subject == Some(PLAYER) {
+                    modelled(self);
+                    let want_female = argf(0) != 0.0;
+                    Value::Num((want_female == self.vm.player_is_female) as i32 as f64)
+                } else {
+                    self.seam(function, subject, "non-player actor sex not held by ScriptVm")
+                }
+            }
+            105 => {
+                // IsActionRef [ref]
+                let probe = argform(0).or(subject);
+                modelled(self);
+                Value::Num((probe.is_some() && probe == self.ctx.action_ref) as i32 as f64)
+            }
+            205 => {
+                modelled(self);
+                match self.ctx.action_ref {
+                    Some(f) => Value::Ref(f),
+                    None => Value::Num(0.0),
+                }
+            }
+            206 => {
+                modelled(self);
+                match subject.or(self.ctx.self_ref) {
+                    Some(f) => Value::Ref(f),
+                    None => Value::Num(0.0),
+                }
+            }
+            // --- everything else: explicit seam ---
+            _ => self.seam(function, subject, seam_reason(function)),
+        }
+    }
+}
+
+/// Why a function's effect is a seam, grouped by the missing system.
+/// (Dispatch still happens; the outcome is recorded, never silent.)
+fn seam_reason(function: u16) -> &'static str {
+    match function {
+        22 | 23 | 120 | 121 | 139 | 140 | 168 | 177 | 394 | 395 | 412 | 482 | 491 => {
+            "combat/AI state not held by ScriptVm"
+        }
+        3 | 13 | 37 | 54 | 55 | 85 | 90 | 92 | 93 | 124 | 126 | 137 | 141 | 159 | 165 | 171
+        | 173 | 183 | 184 | 187 | 189 | 204 | 211 | 218 | 221 | 236 | 238 | 239 | 241 | 243
+        | 269 | 279 | 281 | 283 | 284 | 316 | 336 | 341 | 369 | 383 | 384 | 396 | 437
+        | 439 | 443 | 452 | 453 | 456 | 457 | 458 | 465 | 501 | 506 | 529 | 560 | 563 | 566 => {
+            "world/actor state not held by ScriptVm"
+        }
+        4 | 5 | 6 | 7 | 8 | 9 | 157 | 203 | 296 | 400 => {
+            "world transform/animation state not held by ScriptVm"
+        }
+        28 | 29 | 322 => "spell/magic state not held by ScriptVm",
+        46 | 56 | 62 | 65 | 67 | 71 | 72 | 77 | 80 | 84 | 99 | 101 | 110 | 112 | 130 | 136
+        | 143 | 161 | 170 | 175 | 182 | 186 | 188 | 192 | 210 | 214 | 219 | 223 | 230 | 232
+        | 242 | 244 | 256 | 275 | 278 | 286 | 289 | 300 | 309 | 310 | 312 | 353 | 354 | 365
+        | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 420 | 421 | 431 | 438 | 446 | 449 | 450
+        | 454 | 460 | 471 | 472 | 492 | 493 | 495 | 496 | 500 | 515 | 522 | 523 | 524 | 540
+        | 542 | 545 | 546 | 550 | 558 | 562 => "query against game state not held by ScriptVm",
+        1 | 18 | 24 | 27 | 31 | 32 | 35 | 36 | 45 | 49 | 50 => {
+            "query against game state not held by ScriptVm"
+        }
+        _ => "effect not modelled in ScriptVm yet (Phase 2 seam)",
+    }
+}
+
+fn apply_op(stack: &mut Vec<Value>, kind: OpKind) {
+    match kind {
+        OpKind::Not => {
+            let a = stack.pop().unwrap_or_default();
+            stack.push(Value::Num((!a.truthy()) as i32 as f64));
+        }
+        OpKind::Neg => {
+            let a = stack.pop().unwrap_or_default();
+            stack.push(Value::Num(-a.as_num()));
+        }
+        _ => {
+            let b = stack.pop().unwrap_or_default();
+            let a = stack.pop().unwrap_or_default();
+            let (x, y) = (a.as_num(), b.as_num());
+            let v = match kind {
+                OpKind::Add => x + y,
+                OpKind::Sub => x - y,
+                OpKind::Mul => x * y,
+                OpKind::Div => x / y,
+                OpKind::Mod => x % y,
+                OpKind::Eq => (x == y) as i32 as f64,
+                OpKind::Ne => (x != y) as i32 as f64,
+                OpKind::Lt => (x < y) as i32 as f64,
+                OpKind::Gt => (x > y) as i32 as f64,
+                OpKind::Le => (x <= y) as i32 as f64,
+                OpKind::Ge => (x >= y) as i32 as f64,
+                OpKind::And => (a.truthy() && b.truthy()) as i32 as f64,
+                OpKind::Or => (a.truthy() || b.truthy()) as i32 as f64,
+                OpKind::Not | OpKind::Neg => unreachable!(),
+            };
+            stack.push(Value::Num(v));
+        }
+    }
+}
+
+/// Execute one block of a decoded program (or the top level when
+/// `block_type` is None) in the given instance.
+pub fn execute_block(
+    vm: &mut ScriptVm,
+    program: &Program,
+    ctx: &ScriptContext,
+    instance: &mut ScriptInstance,
+    block_type: Option<u16>,
+) -> ExecReport {
+    let mut env = Env { vm, ctx, instance, report: ExecReport::default() };
+    match block_type {
+        None => env.exec_stmts(&program.top_level),
+        Some(bt) => {
+            for block in &program.blocks {
+                if block.block_type == bt {
+                    env.exec_stmts(&block.body);
+                    if env.report.returned {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    env.report
+}
+
+/// Execute a whole program: top-level statements, then every block
+/// in order (used by the differential harness's sandbox pass).
+pub fn execute_all(
+    vm: &mut ScriptVm,
+    program: &Program,
+    ctx: &ScriptContext,
+    instance: &mut ScriptInstance,
+) -> ExecReport {
+    let mut env = Env { vm, ctx, instance, report: ExecReport::default() };
+    env.exec_stmts(&program.top_level);
+    for block in &program.blocks {
+        env.report.returned = false;
+        env.exec_stmts(&block.body);
+    }
+    env.report
+}
+
+/// Per-function dispatch statistics over a decoded program, without
+/// executing: (statement-opcode counts, per-function call counts at
+/// statement level, per-function call counts inside expressions).
+pub fn census_of(
+    program: &Program,
+) -> (HashMap<String, usize>, HashMap<u16, usize>, HashMap<u16, usize>) {
+    let mut opcodes: HashMap<String, usize> = HashMap::new();
+    let mut stmt_calls: HashMap<u16, usize> = HashMap::new();
+    let mut expr_calls: HashMap<u16, usize> = HashMap::new();
+    fn bump<K: std::hash::Hash + Eq>(m: &mut HashMap<K, usize>, k: K) {
+        *m.entry(k).or_insert(0) += 1;
+    }
+    fn walk_expr(expr: &Expr, expr_calls: &mut HashMap<u16, usize>) {
+        for token in &expr.tokens {
+            match token {
+                ExprToken::Call(c) => {
+                    bump(expr_calls, c.function);
+                    for a in &c.args {
+                        walk_operand(a, expr_calls);
+                    }
+                }
+                ExprToken::Push(op) => walk_operand(op, expr_calls),
+                ExprToken::Op(_) => {}
+            }
+        }
+    }
+    fn walk_operand(op: &Operand, expr_calls: &mut HashMap<u16, usize>) {
+        if let Operand::Call(c) = op {
+            bump(expr_calls, c.function);
+            for a in &c.args {
+                walk_operand(a, expr_calls);
+            }
+        }
+    }
+    fn walk_stmts(
+        stmts: &[Stmt],
+        opcodes: &mut HashMap<String, usize>,
+        stmt_calls: &mut HashMap<u16, usize>,
+        expr_calls: &mut HashMap<u16, usize>,
+    ) {
+        for stmt in stmts {
+            match stmt {
+                Stmt::Set { expr, .. } => {
+                    bump(opcodes, "set".to_string());
+                    walk_expr(expr, expr_calls);
+                }
+                Stmt::If { cond, .. } => {
+                    bump(opcodes, "if".to_string());
+                    walk_expr(cond, expr_calls);
+                }
+                Stmt::ElseIf { cond, .. } => {
+                    bump(opcodes, "elseif".to_string());
+                    walk_expr(cond, expr_calls);
+                }
+                Stmt::Else { .. } => bump(opcodes, "else".to_string()),
+                Stmt::EndIf => bump(opcodes, "endif".to_string()),
+                Stmt::Call(c) => {
+                    bump(stmt_calls, c.function);
+                    for a in &c.args {
+                        walk_operand(a, expr_calls);
+                    }
+                }
+                Stmt::Return => bump(opcodes, "return".to_string()),
+            }
+        }
+    }
+    if program.has_header {
+        bump(&mut opcodes, "header".to_string());
+    }
+    walk_stmts(&program.top_level, &mut opcodes, &mut stmt_calls, &mut expr_calls);
+    for block in &program.blocks {
+        bump(&mut opcodes, "begin".to_string());
+        bump(&mut opcodes, "end".to_string());
+        walk_stmts(&block.body, &mut opcodes, &mut stmt_calls, &mut expr_calls);
+    }
+    (opcodes, stmt_calls, expr_calls)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vm::ScriptVm;
+    // Real SCDA blob, owning record form 0x000834f6
+    const BLOB_ONDEATH_SETSTAGE: &[u8] = &[0x1d, 0x00, 0x00, 0x00, 0x10, 0x00, 0x08, 0x00, 0x0a, 0x00, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x39, 0x10, 0x0a, 0x00, 0x02, 0x00, 0x72, 0x01, 0x00, 0x6e, 0x0b, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00];
+    // Real SCDA blob, owning record form 0x000bc2c1
+    const BLOB_IF_ELSEIF: &[u8] = &[0x1d, 0x00, 0x00, 0x00, 0x10, 0x00, 0x08, 0x00, 0x02, 0x00, 0x4d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x14, 0x00, 0x01, 0x00, 0x10, 0x00, 0x20, 0x58, 0x69, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x01, 0x00, 0x20, 0x31, 0x20, 0x3d, 0x3d, 0x59, 0x10, 0x0b, 0x00, 0x01, 0x00, 0x72, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x18, 0x00, 0x14, 0x00, 0x01, 0x00, 0x10, 0x00, 0x20, 0x58, 0x69, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x03, 0x00, 0x20, 0x31, 0x20, 0x3d, 0x3d, 0x0d, 0x10, 0x02, 0x00, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00];
+    // Real SCDA blob, owning record form 0x00038996 (`set PipesRepairedCount to -1`)
+    const BLOB_POSTFIX_NEGATION: &[u8] = &[0x1d, 0x00, 0x00, 0x00, 0x10, 0x00, 0x06, 0x00, 0x00, 0x00, 0x31, 0x00, 0x00, 0x00, 0x16, 0x00, 0x0d, 0x00, 0x02, 0x00, 0x09, 0x00, 0x20, 0x73, 0x03, 0x00, 0x20, 0x33, 0x20, 0x3e, 0x3d, 0x15, 0x00, 0x07, 0x00, 0x73, 0x04, 0x00, 0x02, 0x00, 0x20, 0x31, 0x15, 0x00, 0x09, 0x00, 0x73, 0x03, 0x00, 0x04, 0x00, 0x20, 0x31, 0x20, 0x7e, 0x19, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00];
+    // Real SCDA blob with a ShowMessage call, form 0x000792ac
+    const BLOB_SHOW_MESSAGE: &[u8] = &[0x1d, 0x00, 0x00, 0x00, 0x10, 0x00, 0x08, 0x00, 0x02, 0x00, 0x61, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x14, 0x00, 0x05, 0x00, 0x10, 0x00, 0x20, 0x58, 0x69, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x01, 0x00, 0x20, 0x31, 0x20, 0x3d, 0x3d, 0x16, 0x00, 0x15, 0x00, 0x01, 0x00, 0x11, 0x00, 0x20, 0x58, 0x3a, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x02, 0x00, 0x20, 0x32, 0x35, 0x20, 0x3d, 0x3d, 0x59, 0x10, 0x0b, 0x00, 0x01, 0x00, 0x72, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17, 0x00, 0x02, 0x00, 0x01, 0x00, 0x59, 0x10, 0x0b, 0x00, 0x01, 0x00, 0x72, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00];
+    fn ctx_with_refs(refs: Vec<FormId>) -> ScriptContext {
+        ScriptContext { refs, self_ref: Some(FormId(0x999)), action_ref: None }
+    }
+
+    #[test]
+    fn real_blob_ondeath_setstage_decodes_and_runs() {
+        let program = decode(BLOB_ONDEATH_SETSTAGE).expect("decode");
+        assert!(program.has_header);
+        assert_eq!(program.blocks.len(), 1);
+        assert_eq!(program.blocks[0].block_type, block_type::ON_DEATH);
+        // The block body is a single SetStage call with (quest, stage) args.
+        assert_eq!(program.blocks[0].body.len(), 1);
+        match &program.blocks[0].body[0] {
+            Stmt::Call(c) => assert_eq!(c.function, 57),
+            other => panic!("expected SetStage call, got {other:?}"),
+        }
+        // Execute with ref 1 = a quest form: the stage must be recorded.
+        let quest = FormId(0x1111);
+        let mut vm = ScriptVm::default();
+        let ctx = ctx_with_refs(vec![quest]);
+        let mut instance = ScriptInstance::default();
+        let report = execute_block(&mut vm, &program, &ctx, &mut instance, Some(block_type::ON_DEATH));
+        assert!(report.unknown_functions.is_empty());
+        assert_eq!(vm.get_stage(quest), 11);
+    }
+
+    #[test]
+    fn real_blob_if_elseif_chain_decodes_and_runs() {
+        let program = decode(BLOB_IF_ELSEIF).expect("decode");
+        let mut vm = ScriptVm::default();
+        let ctx = ctx_with_refs(vec![FormId(0x14), FormId(0x2222)]);
+        let mut instance = ScriptInstance::new(8);
+        let report = execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert!(report.unknown_functions.is_empty(), "unknown: {:?}", report.unknown_functions);
+        assert!(report.statements_executed > 0);
+    }
+
+    #[test]
+    fn real_blob_postfix_negation_decodes() {
+        let program = decode(BLOB_POSTFIX_NEGATION).expect("decode");
+        // The script's expressions use postfix operators incl. '~' (Neg).
+        let mut saw_neg = false;
+        let mut walk = |expr: &Expr| {
+            for t in &expr.tokens {
+                if matches!(t, ExprToken::Op(OpKind::Neg)) {
+                    saw_neg = true;
+                }
+            }
+        };
+        for block in &program.blocks {
+            for stmt in &block.body {
+                match stmt {
+                    Stmt::Set { expr, .. } => walk(expr),
+                    Stmt::If { cond, .. } | Stmt::ElseIf { cond, .. } => walk(cond),
+                    _ => {}
+                }
+            }
+        }
+        assert!(saw_neg, "expected a '~' unary negation in the real arithmetic script");
+        let mut vm = ScriptVm::default();
+        let ctx = ctx_with_refs(vec![FormId(0x14)]);
+        let mut instance = ScriptInstance::new(16);
+        // The script is `if (var3 >= 3) { var4 = 1; var3 = -1 }` — seed
+        // var3 so the branch is taken.
+        instance.set(3, Value::Num(5.0));
+        let report = execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert!(report.unknown_functions.is_empty());
+        assert_eq!(instance.get(3), Value::Num(-1.0));
+        assert_eq!(instance.get(4), Value::Num(1.0));
+    }
+
+    #[test]
+    fn real_blob_show_message_uses_special_framing() {
+        let program = decode(BLOB_SHOW_MESSAGE).expect("decode");
+        let mut found = false;
+        for block in &program.blocks {
+            for stmt in &block.body {
+                if let Stmt::Call(c) = stmt {
+                    if c.function == 89 {
+                        found = true;
+                        assert_eq!(c.special, SpecialForm::ShowMessage);
+                    }
+                }
+            }
+        }
+        for stmt in &program.top_level {
+            if let Stmt::Call(c) = stmt {
+                if c.function == 89 {
+                    found = true;
+                    assert_eq!(c.special, SpecialForm::ShowMessage);
+                }
+            }
+        }
+        assert!(found, "fixture must contain a ShowMessage call");
+    }
+
+    #[test]
+    fn truncated_blob_is_an_error_not_a_silent_ok() {
+        let half = &BLOB_ONDEATH_SETSTAGE[..BLOB_ONDEATH_SETSTAGE.len() - 3];
+        assert!(decode(half).is_err());
+        assert!(decode(&[0x10, 0x00]).is_err());
+        assert!(decode(&[0xFF, 0xFF, 0x00, 0x00]).is_err());
+    }
+
+    #[test]
+    fn corrupted_begin_size_is_rejected() {
+        let mut blob = BLOB_ONDEATH_SETSTAGE.to_vec();
+        // Begin body_size lives at offset 10 (after header + Begin header + blocktype).
+        blob[10] = blob[10].wrapping_add(1);
+        assert!(matches!(decode(&blob), Err(ScdaError::BeginSizeMismatch { .. })));
+    }
+
+    #[test]
+    fn set_and_if_semantics() {
+        // Hand-built result script:
+        //   set x to 2 + 3 * 4   (postfix: 2 3 4 * +)
+        //   if x == 14  ->  set y to 1   else-branch skipped
+        //   set z to 9 ~  (z = -9)
+        let mut blob: Vec<u8> = Vec::new();
+        let push_set = |blob: &mut Vec<u8>, var: u16, expr: &[u8]| {
+            let mut data = vec![b's', (var & 0xff) as u8, (var >> 8) as u8];
+            data.extend_from_slice(&(expr.len() as u16).to_le_bytes());
+            data.extend_from_slice(expr);
+            blob.extend_from_slice(&0x15u16.to_le_bytes());
+            blob.extend_from_slice(&(data.len() as u16).to_le_bytes());
+            blob.extend_from_slice(&data);
+        };
+        // 2 3 4 * +
+        push_set(&mut blob, 1, b"2 3 4 * +");
+        // if (x == 14) with skip=1 over the single Set in its body
+        let mut ifdata = Vec::new();
+        ifdata.extend_from_slice(&1u16.to_le_bytes()); // skip
+        let cond: &[u8] = b"s\x01\x00 14 ==";
+        ifdata.extend_from_slice(&(cond.len() as u16).to_le_bytes());
+        ifdata.extend_from_slice(cond);
+        blob.extend_from_slice(&0x16u16.to_le_bytes());
+        blob.extend_from_slice(&(ifdata.len() as u16).to_le_bytes());
+        blob.extend_from_slice(&ifdata);
+        push_set(&mut blob, 2, b"1");
+        // endif
+        blob.extend_from_slice(&0x19u16.to_le_bytes());
+        blob.extend_from_slice(&0u16.to_le_bytes());
+        // set z to 9 ~
+        push_set(&mut blob, 3, b"9 ~");
+
+        let program = decode(&blob).expect("decode hand-built script");
+        let mut vm = ScriptVm::default();
+        let ctx = ctx_with_refs(vec![]);
+        let mut instance = ScriptInstance::new(4);
+        let report = execute_block(&mut vm, &program, &ctx, &mut instance, None);
+        assert_eq!(instance.get(1), Value::Num(14.0));
+        assert_eq!(instance.get(2), Value::Num(1.0));
+        assert_eq!(instance.get(3), Value::Num(-9.0));
+        assert!(report.unknown_functions.is_empty());
+    }
+
+    #[test]
+    fn unknown_function_index_is_reported_not_silent() {
+        // A call to fn 0x2AA (682) — not in the table — inside a block-less
+        // result script. Decode must succeed (generic framing), execution
+        // must record it in unknown_functions.
+        let mut blob: Vec<u8> = Vec::new();
+        blob.extend_from_slice(&0x12AAu16.to_le_bytes());
+        blob.extend_from_slice(&2u16.to_le_bytes());
+        blob.extend_from_slice(&0u16.to_le_bytes()); // param count 0
+        let program = decode(&blob).expect("decode unknown-fn call");
+        let mut vm = ScriptVm::default();
+        let ctx = ctx_with_refs(vec![]);
+        let mut instance = ScriptInstance::default();
+        let report = execute_block(&mut vm, &program, &ctx, &mut instance, None);
+        assert_eq!(report.unknown_functions, vec![0x2AA]);
+    }
+}
