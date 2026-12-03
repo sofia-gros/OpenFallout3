@@ -1,0 +1,7 @@
+[package]
+name = "fo3_combat"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+fo3_esm = { path = "../fo3_esm" }

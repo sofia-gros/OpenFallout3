@@ -15,15 +15,16 @@ use crate::records::{
     ArmorRecord, BodyPartDataRecord, CombatStyleRecord, CreatureRecord, DialRecord,
     ExplosionRecord, HairRecord, IdleRecord, ImpactDatasetRecord, ImpactRecord, InfoRecord,
     LeveledCreatureRecord, LightRecord, LtexRecord, LvliRecord, MesgRecord, NpcRecord, OtftRecord,
-    PackRecord, ProjectileRecord, QuestRecord, RagdollRecord, ScptRecord, SounRecord, StatRecord,
-    Tes4Header, TextureSetRecord,
+    GmstRecord, GmstValue, PackRecord, ProjectileRecord, QuestRecord, RagdollRecord,
+    ScptRecord, SounRecord, StatRecord, Tes4Header, TextureSetRecord, WeapRecord, AmmoRecord,
 };
 use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
     FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_BOOK, REC_BPTD, REC_CONT, REC_CREA,
     REC_CSTY, REC_DIAL, REC_DOOR, REC_EXPL, REC_FURN, REC_HAIR, REC_IDLE, REC_INFO, REC_IPCT,
     REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT,
-    REC_NPC_, REC_OTFT, REC_PACK, REC_PROJ, REC_QUST, REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN,
+    REC_GMST, REC_NPC_, REC_OTFT, REC_PACK, REC_PROJ, REC_QUST, REC_RGDL, REC_SCOL, REC_SCPT,
+    REC_SOUN,
     REC_STAT, REC_TERM, REC_TES4, REC_TXST, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
 };
 
@@ -695,6 +696,39 @@ impl<R: Read + Seek> EsmReader<R> {
             body_parts,
         ))
     }
+    /// ESM 内の GMST (ゲーム設定) を EDID -> 値のマップとして収集する (Phase 7)。
+    pub fn read_gmst_map(&mut self) -> io::Result<HashMap<String, GmstValue>> {
+        let mut map = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_GMST])? {
+            if header.type_id == REC_GMST {
+                if let Ok(rec) = GmstRecord::parse(&header, &subs) {
+                    map.insert(rec.edid.clone(), rec.value.clone());
+                }
+            }
+        }
+        Ok(map)
+    }
+
+    /// ESM 内の WEAP / AMMO を一括収集する (Phase 7)。
+    pub fn read_weapon_maps(
+        &mut self,
+    ) -> io::Result<(HashMap<FormId, WeapRecord>, HashMap<FormId, AmmoRecord>)> {
+        let mut weapons = HashMap::new();
+        let mut ammos = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_WEAP, REC_AMMO])? {
+            if header.type_id == REC_WEAP {
+                if let Ok(rec) = WeapRecord::parse(&header, &subs) {
+                    weapons.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_AMMO {
+                if let Ok(rec) = AmmoRecord::parse(&header, &subs) {
+                    ammos.insert(header.form_id, rec);
+                }
+            }
+        }
+        Ok((weapons, ammos))
+    }
+
 
     /// 全てのスクリプトレコード (SCPT) を一括走査して FormID -> ScptRecord マップを構築する。
     pub fn read_all_scripts_map(&mut self) -> io::Result<HashMap<FormId, ScptRecord>> {
