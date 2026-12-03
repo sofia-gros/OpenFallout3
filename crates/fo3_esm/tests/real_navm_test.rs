@@ -40,3 +40,32 @@ fn real_fallout3_navm_map_matches_census() {
         with_vertices
     );
 }
+
+#[test]
+fn real_all_masters_navm_map_matches_census() {
+    // Phase 0 census: 全 6 マスター合計 8,750 件。
+    // (diff-harness esm --type NAVM の walk 件数と一致すること)
+    const MASTERS: [&str; 6] = [
+        "Fallout3.esm",
+        "Anchorage.esm",
+        "ThePitt.esm",
+        "BrokenSteel.esm",
+        "PointLookout.esm",
+        "Zeta.esm",
+    ];
+    let data_dir = Path::new(r"A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data");
+    if !data_dir.join("Fallout3.esm").exists() {
+        eprintln!("ゲームデータが見つからないためスキップします: {:?}", data_dir);
+        return;
+    }
+
+    let mut total = 0usize;
+    for name in MASTERS {
+        let path = data_dir.join(name);
+        let mut reader = EsmReader::open(&path).expect("Failed to open master");
+        let map = reader.read_all_navmeshes_map().expect("NAVM walk");
+        println!("NAVM map {}: {} records", name, map.len());
+        total += map.len();
+    }
+    assert_eq!(total, 8750, "NAVM census count over all 6 masters");
+}
