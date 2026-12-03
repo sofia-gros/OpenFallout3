@@ -432,9 +432,10 @@ pub struct CellCreatureSpawn {
 /// 単一の配置参照 (ACRE) がクリーチャーを指す場合、CREA を解決して
 /// `CellCreatureSpawn` を生成する。NPC 版 `try_resolve_actor` に対応する。
 ///
-/// ベース解決は `EsmMasterContext::resolve_acre_base` (単一ファイル
-/// インデックス) を経由する。Phase 1 のマージ済みインデックス統合時は
-/// そちらが差し替え点になる。
+/// ベース解決は `EsmMasterContext::resolve_acre_base` を経由する。
+/// ビューアのコンテキストは `load_from_load_order` で構築されるため、
+/// 解決は Phase 1 のマージ済みインデックスに対して行われ、ファイル
+/// 跨ぎのベース参照も解決できる (統合ラウンド2で seam を閉じた)。
 pub fn try_resolve_creature(
     refr: &RefrRecord,
     master_context: &EsmMasterContext,
