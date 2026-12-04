@@ -672,7 +672,20 @@ impl TesFile {
     /// - ストリームを開く。開けなければ理由に応じてエラー 2 / 9。
     /// - ファイルサイズを記録する。読み取りモード (mode 0) では
     ///   閉じる準備 ([`TesFile::close_stream_for_reading`]) を呼ぶ。
+    /// - 最後に、現在のチャンク型が "HEDR" でなく、バージョンが
+    ///   2.0 でもなければ、バージョンを 0.85 に付け替えて開き直す。
     pub fn open_file(&mut self, path: &str, name: &str, mode: i32, force: bool) -> bool {
+        self.open_file_impl(path, name, mode, force, false)
+    }
+
+    fn open_file_impl(
+        &mut self,
+        path: &str,
+        name: &str,
+        mode: i32,
+        force: bool,
+        reopened: bool,
+    ) -> bool {
         let mut mode = mode;
         if force {
             mode = 1;
@@ -739,6 +752,17 @@ impl TesFile {
         }
         if mode == 0 {
             self.close_stream_for_reading();
+        }
+        // バージョン付け替え (原典の末尾処理): 現在のチャンク型が
+        // "HEDR" (0x52444548) でなく、バージョンが 2.0 でもなければ、
+        // バージョンを 0.85 にして開き直し、その結果を返す。原典は
+        // 開き直しを再帰呼び出しで行い、再入のたびにチャンク状態が
+        // 読み直されて条件が再評価されるが、その読み直しは本移植の
+        // 開く処理ではモデル化されていないため、ここでは開き直しを
+        // 1 回だけ適用する。
+        if !reopened && self.chunk_type != 0x5244_4548 && self.header.version != 2.0 {
+            self.header.version = 0.85;
+            return self.open_file_impl(path, name, mode, false, true);
         }
         true
     }
@@ -1147,7 +1171,7 @@ impl TesFile {
     ///    コンパイル添字で置き換える。
     /// 5. TES4 レコードのフラグから、ファイルフラグの bit0 / bit4 /
     ///    bit7 を写し、フラグの最上位バイト (byte3) をファイルフラグの
-    ///    最上位バイトへ移す。
+    ///    最上位バイトへ OR で重ね、元の byte3 は 0 に戻す。
     /// 6. 後続のトップレベルレコードを走査する: 現在のレコードが
     ///    TES4 型の間だけ次のレコードへ進む。
     /// 7. 現在位置のレコード型が GRUP (2) か NONE (0) なら
@@ -1252,7 +1276,8 @@ impl TesFile {
             self.file_flags &= !128;
         }
         let top_byte = (record_flags >> 24) & 0xff;
-        self.file_flags = (self.file_flags & 0x00ff_ffff) | (top_byte << 24);
+        self.file_flags |= top_byte << 24;
+        self.current_record.flags &= 0x00ff_ffff;
         let empty: &[TesFile] = &[];
         loop {
             if self.current_record.record_type == 0 {

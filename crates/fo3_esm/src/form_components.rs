@@ -201,12 +201,15 @@ impl FullName {
 
     /// Save the name: when it has nonzero length, write it under the
     /// FULL tag with its terminating NUL, length + 1 bytes in total.
-    /// The writer is the save-chunk writer seam.
+    /// The writer is the save-chunk writer seam. Canon passes the
+    /// literal value 0x4C4C5546 to the chunk writer here (the
+    /// little-endian packing of "FULL"), not the multichar convention
+    /// the other component writers use.
     pub fn save(&self, write_chunk: &mut dyn FnMut(u32, &[u8])) {
         if !self.full_name.is_empty() {
             let mut bytes = self.full_name.clone().into_bytes();
             bytes.push(0);
-            write_chunk(tag4(b'F', b'U', b'L', b'L'), &bytes);
+            write_chunk(0x4c4c_5546, &bytes);
         }
     }
 }
@@ -835,14 +838,14 @@ impl AiForm {
 
     /// Copy the scalar fields from another AI component, notifying
     /// the owner (change flag 8) after every field, in canon's order:
-    /// assistance is copied only when the source value is below 8
+    /// mood is copied only when the source value is below 8
     /// (and then notified inside the guard), and the teaches value is
     /// copied only when it is at most 13, with the notification made
     /// either way.
     pub fn copy_fields(&mut self, source: &AiForm, notify: &mut dyn FnMut(u32)) {
         self.aggression = source.aggression;
         notify(8);
-        self.aggro_radius_behavior = source.aggro_radius_behavior;
+        self.assistance = source.assistance;
         notify(8);
         self.confidence = source.confidence;
         notify(8);
@@ -850,11 +853,11 @@ impl AiForm {
         notify(8);
         self.responsibility = source.responsibility;
         notify(8);
-        if source.assistance < 8 {
-            self.assistance = source.assistance;
+        if source.mood < 8 {
+            self.mood = source.mood;
             notify(8);
         }
-        self.mood = source.mood;
+        self.aggro_radius_behavior = source.aggro_radius_behavior;
         notify(8);
         self.aggro_radius = source.aggro_radius;
         notify(8);
@@ -947,11 +950,14 @@ impl ModelTextureSwap {
         self.textures.iter().find(|entry| entry.index_3d == index_3d)
     }
 
-    /// Add or update a swap entry: nothing happens for an empty name
-    /// or a zero texture. An entry for the index is created (name and
-    /// index set, appended) when none exists; its texture is then set.
+    /// Add or update a swap entry: nothing happens for a zero
+    /// texture. (Canon also returns early for a null name pointer;
+    /// the port's name is a string slice, which cannot be null, and
+    /// an empty name is added like any other.) An entry for the index
+    /// is created (name and index set, appended) when none exists;
+    /// its texture is then set.
     pub fn add_texture(&mut self, name: &str, index_3d: i32, texture_id: i32) {
-        if name.is_empty() || texture_id == 0 {
+        if texture_id == 0 {
             return;
         }
         let position = match self.textures.iter().position(|e| e.index_3d == index_3d) {
