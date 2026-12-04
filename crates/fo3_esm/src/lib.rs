@@ -33,6 +33,7 @@ pub mod header;
 pub mod load_order;
 pub mod master;
 pub mod merged;
+pub mod plugin_file;
 pub mod query;
 pub mod reader;
 pub mod records;
