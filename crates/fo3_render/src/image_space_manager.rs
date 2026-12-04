@@ -303,7 +303,7 @@ impl RadialBlurEffectParams {
 }
 
 /// Depth-of-field parameter block held by the depth-of-field effect.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct DepthOfFieldEffectParams {
     pub changed_flag: bool,
     pub active: bool,
