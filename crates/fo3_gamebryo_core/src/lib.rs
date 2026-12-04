@@ -3,6 +3,8 @@
 //! Gamebryo 2.6 の基本データ型、トランスフォーム計算、バウンディングボリュームの定義。
 //! 参照元: Gamebryo 2.6 SDK NiTransform, NiBound, NiAVObject
 
+pub mod scene_graph;
+
 pub use glam::{Mat3, Mat4, Vec3};
 
 /// Gamebryo 2.6 におけるローカルおよびワールドトランスフォーム。
@@ -131,6 +133,17 @@ impl Default for NiBound {
 }
 
 impl NiBound {
+    /// 中心と半径を直接設定する。
+    pub fn set(&mut self, center: Vec3, radius: f32) {
+        self.center = center;
+        self.radius = radius;
+    }
+
+    /// もう一方のバウンドを含むようにこのバウンドを成長させる（球マージ）。
+    pub fn merge(&mut self, other: &NiBound) {
+        scene_graph::merge_bounds(self, other);
+    }
+
     /// トランスフォームを適用した新しいバウンディングスフィアを返す。
     pub fn transform(&self, transform: &NiTransform) -> NiBound {
         NiBound {
