@@ -164,13 +164,16 @@ pub struct NodePool {
 
 impl NodePool {
     /// Pops a node from the free list, resets its flags and sentinel
-    /// fields, links it to the owner, records the range minimum, and
-    /// registers the range on all three axes.
+    /// fields, links it to the owner, records the range minimum,
+    /// accumulates the element range into the node (the same
+    /// accumulation `match_range_to_node` performs), and registers
+    /// the range on all three axes.
     pub fn allocate_node(
         &mut self,
         nodes: &mut [PoolNode],
         owner: i32,
         range: &IntRange,
+        elements: &ElementRange,
     ) -> usize {
         let node_index = self.free_list.expect("node pool exhausted");
         let next = nodes[node_index].next;
@@ -185,6 +188,7 @@ impl NodePool {
             node.owner = owner;
             node.range_minimum = range.lo;
         }
+        self.match_range_to_node(nodes, elements, node_index);
         for i in 0..3 {
             let (mut key_min, mut key_max) = (0, 0);
             let mut axis = self.axes[i];
@@ -715,6 +719,16 @@ pub trait SplitClassifier {
         min_out: &mut f32,
         max_out: &mut f32,
     );
+
+    /// Produces the output values for one item during the range
+    /// accumulation, returning how many were written into `out`.
+    /// The original's classifier supplies this through its vtable;
+    /// the default produces no values.
+    fn add_range_values(&mut self, item: &SplitItem, out: &mut [u32]) -> i32 {
+        let _ = item;
+        let _ = out;
+        0
+    }
 }
 
 /// The default splitter: builds a split tree from item lists.
@@ -791,19 +805,55 @@ impl SplitBuilder {
         }
     }
 
-    /// Recomputes a node's ranges from its item list: the classifier
-    /// reports each axis range over the items.
-    pub fn compute_node_ranges(&mut self, nodes: &mut [SplitNode], node_index: usize, list: &SplitList) {
-        for axis in 0..3 {
-            let plane = SplitPlane::default();
-            let (mut lo, mut hi) = (0.0f32, 0.0f32);
-            self.classifier
-                .classify(&plane, axis, &list.items, &mut lo, &mut hi);
-            nodes[node_index].range[axis as usize] = super::Extent {
-                min: lo,
-                max: hi,
-            };
+    /// Accumulates the list's element range into the node: iterates
+    /// the items, lets the classifier produce each item's output
+    /// values, and stores the element count, the minimum and maximum
+    /// item values, the largest per-item result count, and the
+    /// per-result bounds into the node's accumulation fields.
+    pub fn accumulate_list_into_node(
+        &mut self,
+        nodes: &mut [SplitNode],
+        node_index: usize,
+        list: &SplitList,
+    ) {
+        let mut minimum = list.items[0].id as u32;
+        let mut maximum = minimum;
+        let mut max_results = 0;
+        let mut bounds = [0u32; 4];
+        bounds[0] = !0u32;
+        bounds[1] = 0;
+        for item in &list.items {
+            let value = item.id as u32;
+            if value > maximum {
+                maximum = value;
+            }
+            if value < minimum {
+                minimum = value;
+            }
+            let mut output = [0u32; 16];
+            let count = self.classifier.add_range_values(item, &mut output);
+            if count > max_results {
+                max_results = count;
+            }
+            for i in 0..count as usize {
+                let result = output[i];
+                if result < bounds[i] {
+                    bounds[i] = result;
+                }
+                if result > bounds[i + 1] {
+                    bounds[i + 1] = result;
+                }
+            }
         }
+        let node = &mut nodes[node_index];
+        node.field08 = list.count();
+        node.fields24[0] = minimum as i32;
+        node.fields24[1] = maximum as i32;
+        node.fields24[2] = max_results;
+        node.fields24[3] = bounds[0] as i32;
+        node.fields24[4] = bounds[1] as i32;
+        node.fields24[5] = bounds[2] as i32;
+        node.fields24[6] = bounds[3] as i32;
     }
 
     /// Splits a list into the two child lists at the node's chosen
@@ -941,7 +991,7 @@ impl SplitBuilder {
             j += 1;
         }
 
-        self.compute_node_ranges(nodes, node_index, list);
+        self.accumulate_list_into_node(nodes, node_index, list);
         if last_plane != nodes[node_index].split_plane {
             if let Some(plane_index) = nodes[node_index].split_plane {
                 let plane = self.planes[plane_index];
@@ -1093,6 +1143,43 @@ pub fn sort_quad_elements(elements: &mut [QuadElement]) {
     elements.sort_by(|a, b| a.extent.min.partial_cmp(&b.extent.min).unwrap());
 }
 
+/// Sorts `elements[low..=high]` in place by extent minimum with the
+/// same Hoare-style quicksort as `quick_sort_elements` (middle
+/// element pivot, recurse on the left part, loop on the right part).
+pub fn quick_sort_quad_elements(elements: &mut [QuadElement], mut low: i32, mut high: i32) {
+    'restart: loop {
+        let mut i = low;
+        let mut j = high;
+        let pivot = elements[((low + high) >> 1) as usize];
+        loop {
+            while elements[i as usize].extent.min < pivot.extent.min {
+                i += 1;
+            }
+            while pivot.extent.min < elements[j as usize].extent.min {
+                j -= 1;
+            }
+            if i <= j {
+                if j != i {
+                    elements.swap(i as usize, j as usize);
+                }
+                j -= 1;
+                i += 1;
+            }
+            if i > j {
+                break;
+            }
+        }
+        if low < j {
+            quick_sort_quad_elements(elements, low, j);
+        }
+        if i < high {
+            low = i;
+            continue 'restart;
+        }
+        break;
+    }
+}
+
 /// Rebalances two ranges using a third range as scratch: picks the
 /// widest axis of the center (skipping the excluded axis), partitions
 /// the scratch range against it, sorts it, then moves elements
@@ -1139,7 +1226,8 @@ pub fn rebalance_ranges(
     let (mut out1, mut out2) = (0i32, 0i32);
     handler.partition(axis, &mut elements[*p4..*p4 + n], n as i32, &mut out1, &mut out2);
     if n > 1 {
-        sort_quad_elements(&mut elements[*p4..*p4 + n]);
+        let high = *p4 + n - 1;
+        quick_sort_quad_elements(elements, *p4 as i32, high as i32);
     }
     let mut left_smaller = (*p1 - *p0) < (*p3 - *p2);
     while *p4 < *p5 {
@@ -1834,18 +1922,41 @@ pub struct ProcessorJob {
 
 /// The split job processor: configures itself from the input, output,
 /// settings and buffers, builds free lists over both node arenas,
-/// allocates a scan stack, runs the tree build, and finishes the
-/// output.
+/// allocates a scan stack, runs the tree build on its own builder,
+/// and finishes the output.
 pub struct SplitProcessor {
     pub settings: ProcessorSettings,
+    /// The argument handed to `process`, stored for the whole build.
+    pub stored_arg: i32,
     pub free_a: Vec<usize>,
     pub free_b: Vec<usize>,
     pub num_bits: i32,
     pub output_a: i32,
     pub output_b: i32,
+    /// The tree builder the processor drives (the processor and the
+    /// builder are one object in the original).
+    pub builder: SplitBuilder,
+    /// The split-node arena the builder builds into, backed by the
+    /// first buffer arena.
+    pub nodes: Vec<SplitNode>,
 }
 
 impl SplitProcessor {
+    /// Creates a processor driving the given builder.
+    pub fn new(builder: SplitBuilder) -> Self {
+        SplitProcessor {
+            settings: ProcessorSettings::default(),
+            stored_arg: 0,
+            free_a: Vec::new(),
+            free_b: Vec::new(),
+            num_bits: 0,
+            output_a: 0,
+            output_b: 0,
+            builder,
+            nodes: Vec::new(),
+        }
+    }
+
     pub fn process(
         &mut self,
         input: &dyn JobInput,
@@ -1853,10 +1964,9 @@ impl SplitProcessor {
         output: &mut dyn JobOutput,
         settings: &ProcessorSettings,
         buffers: &ProcessorBuffers,
-        build: &mut dyn FnMut(&ProcessorJob) -> i32,
     ) -> i32 {
         self.settings = *settings;
-        let _ = arg;
+        self.stored_arg = arg;
         let mut job = ProcessorJob::default();
         let size = input.logical_size();
         job.element_count = size;
@@ -1880,14 +1990,16 @@ impl SplitProcessor {
             job.element_count + job.extra
         };
 
+        // The free lists are built by prepending each arena node in
+        // order, so the head of each list is the last node added.
         self.free_a.clear();
-        for i in 0..num_nodes {
+        for i in (0..num_nodes).rev() {
             if (i as usize) < buffers.nodes_a.len() {
                 self.free_a.push(i as usize);
             }
         }
         self.free_b.clear();
-        for i in 0..num_nodes {
+        for i in (0..num_nodes).rev() {
             if (i as usize) < buffers.nodes_b.len() {
                 self.free_b.push(i as usize);
             }
@@ -1898,7 +2010,26 @@ impl SplitProcessor {
         let stack_capacity = settings.fields[2] + 2;
         let mut stack: Vec<i32> = vec![0; stack_capacity as usize];
 
-        let result = build(&job);
+        // The build runs on the processor's own builder over the
+        // first arena: chain the arena nodes into the builder's free
+        // list (head first, in free-list order), then build the tree
+        // for the job's elements in input order.
+        self.nodes = vec![SplitNode::default(); buffers.nodes_a.len()];
+        for pair in self.free_a.windows(2) {
+            self.nodes[pair[0]].parent = Some(pair[1]);
+        }
+        if let Some(last) = self.free_a.last() {
+            self.nodes[*last].parent = None;
+        }
+        self.builder.free_list = self.free_a.first().copied();
+        let mut list = SplitList {
+            items: (0..job.element_count).map(|id| SplitItem { id }).collect(),
+            cursor: 0,
+        };
+        let root = self
+            .builder
+            .build_split_tree(&mut self.nodes, None, &mut list, 0, 0);
+        let result = root as i32;
         output.finish(result, num_nodes * 2);
         stack.clear();
         result

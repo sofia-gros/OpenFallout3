@@ -548,7 +548,7 @@ pub fn solve_child_scale(
     child: &mut ScaleTarget,
 ) -> ScaleSolution {
     let mut out = ScaleSolution::default();
-    let mut n = shift_budget(parent.resolution, child.size_field);
+    let mut n = shift_budget(parent.resolution, child.significant_bits);
     out.ok = false;
     if n > 0 {
         if n >= 4 {
@@ -594,7 +594,9 @@ pub struct ScaleSource {
 /// Write side of `solve_child_scale` (the child scale target).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ScaleTarget {
-    pub size_field: i32,
+    /// The child's maximum-extents significant-bit count: the value
+    /// the shift-budget computation is fed with.
+    pub significant_bits: i32,
     pub shift: i32,
     pub origin: [i32; 3],
     /// Per-axis range endpoints as read by the solver: index 0 of each
@@ -883,6 +885,11 @@ pub struct DefaultAssembler {
     pub bound_min_count: f32,
     /// Per-axis caps for the margin count in node bounds.
     pub bound_max_count: [f32; 3],
+    /// Whether the chunk info for a chunked build carries a
+    /// compressor (the converter gate for chunk code).
+    pub chunk_compressor_present: bool,
+    /// Finished chunk records, indexed by chunk id.
+    pub chunk_records: Vec<ChunkRecord>,
 }
 
 impl Default for DefaultAssembler {
@@ -906,6 +913,8 @@ impl Default for DefaultAssembler {
             fixup_entries: Vec::new(),
             bound_min_count: 0.0,
             bound_max_count: [0.0; 3],
+            chunk_compressor_present: false,
+            chunk_records: Vec::new(),
         }
     }
 }
@@ -1544,7 +1553,7 @@ impl DefaultAssembler {
                 };
                 (nodes[node_index].child_min, cost, old_size)
             };
-            settings.pairs.push((index, settings.base + cost + 5));
+            settings.pairs.push((0, settings.base + cost + 5));
             if let Some(selected) = selected {
                 nodes[selected].terminal_key = index;
             }
@@ -1695,7 +1704,7 @@ impl ScaleSource {
 impl ScaleTarget {
     pub fn from_info(info: &AssemblerNodeInfo) -> Self {
         ScaleTarget {
-            size_field: info.element_count,
+            significant_bits: info.max_extents_significant_bits,
             shift: info.current_bits_resolution,
             origin: info.accum_offset,
             range_hi: [info.extents[0][0], info.extents[1][0], info.extents[2][0]],
@@ -1705,7 +1714,7 @@ impl ScaleTarget {
 
     pub fn from_region(region: &QuantizedRegion) -> Self {
         ScaleTarget {
-            size_field: region.element_count,
+            significant_bits: region.bits_level,
             shift: region.shift,
             origin: [region.ranges[0].lo, region.ranges[1].lo, region.ranges[2].lo],
             range_hi: [region.ranges[0].lo, region.ranges[1].lo, region.ranges[2].lo],
@@ -1727,6 +1736,13 @@ pub struct KdNode {
     pub axis_state: [u8; 3],
     /// Float bounds: `[min0, max0, min1, max1, min2, max2]`.
     pub bounds: [f32; 6],
+    /// Range bookkeeping refreshed into child contexts: the source
+    /// range start/end, the number of stored offsets, and the
+    /// offsets themselves (one more entry than the count).
+    pub range_start: i32,
+    pub range_end: i32,
+    pub offset_count: i32,
+    pub offsets: [i32; 9],
     pub child_min: Option<usize>,
     pub child_max: Option<usize>,
 }
@@ -1782,7 +1798,7 @@ pub fn pre_calc_scale_recurse(
                 }
             }
         }
-        let mut cp = super::float_to_int_round(params.scale * (0.9f32 * prev)) as u32;
+        let mut cp = ((params.scale as f64) * (0.9f32 as f64) * (prev as f64)).round() as i32 as u32;
         let mut k = 0;
         while cp != 0 {
             cp >>= 1;
@@ -1791,13 +1807,14 @@ pub fn pre_calc_scale_recurse(
         let v = k + 6;
         return if v > lo { v } else { lo };
     }
-    if !nodes[node_index].flag_a && ctx.level < params.depth_limit {
-        let parent_source = ScaleSource::from_info(&parent_ctx.info);
-        let mut child_target = ScaleTarget::from_info(&ctx.info);
-        let solution = solve_child_scale(&parent_source, &mut child_target);
-        if solution.count > 2 {
-            nodes[node_index].flag_bb = true;
-        }
+    if !nodes[node_index].flag_a
+        && ctx.level < params.depth_limit
+        && shift_budget(
+            parent_ctx.info.current_bits_resolution,
+            ctx.info.max_extents_significant_bits,
+        ) > 2
+    {
+        nodes[node_index].flag_bb = true;
     }
     let mut buf = ScaleSolution::default();
     if nodes[node_index].flag_bb {
@@ -1817,7 +1834,43 @@ pub fn pre_calc_scale_recurse(
                 shift: ctx.shift,
                 info: ctx.info.clone(),
             };
-            child_ctx.info.level = ctx.level + 1;
+            {
+                let child_node = MoppNode {
+                    extents: [
+                        Extent {
+                            min: nodes[child].bounds[0],
+                            max: nodes[child].bounds[1],
+                        },
+                        Extent {
+                            min: nodes[child].bounds[2],
+                            max: nodes[child].bounds[3],
+                        },
+                        Extent {
+                            min: nodes[child].bounds[4],
+                            max: nodes[child].bounds[5],
+                        },
+                    ],
+                    range_start: nodes[child].range_start,
+                    range_end: nodes[child].range_end,
+                    offset_count: nodes[child].offset_count,
+                    offsets: nodes[child].offsets,
+                    ..Default::default()
+                };
+                let mut info = AssemblerNodeInfo::new_child(
+                    &ctx.info,
+                    &child_node,
+                    &CodeInfo {
+                        offset: [
+                            params.origin[0],
+                            params.origin[1],
+                            params.origin[2],
+                            params.scale,
+                        ],
+                    },
+                );
+                info.level = ctx.level + 1;
+                child_ctx.info = info;
+            }
             r[i] = pre_calc_scale_recurse(nodes, child, ctx, &child_ctx, params, _assembler);
             if t >= child_ctx.shift {
                 t = child_ctx.shift;
@@ -1980,6 +2033,14 @@ impl TreeOptimizer {
     }
 }
 
+/// The interim type tag stored while a reference-counted buffer is
+/// being torn down (the original's teardown-entry tag value).
+pub const BUFFER_TEARDOWN_TAG: u32 = 0x010e_a5dc;
+
+/// The base type tag a torn-down reference-counted buffer is left
+/// with (the original's base tag value).
+pub const BUFFER_BASE_TAG: u32 = 0x0102_e388;
+
 /// A reference-counted byte buffer with the field layout the teardown
 /// helpers reset: clearing it empties the buffer, marks the capacity
 /// as "do not deallocate", and restores the base type tag.
@@ -1991,13 +2052,23 @@ pub struct RefCountedBuffer {
 }
 
 impl RefCountedBuffer {
-    /// Tears the buffer down: the length resets to zero, the data is
-    /// released when the capacity does not carry the
-    /// do-not-deallocate flag, and the capacity becomes the flag
-    /// value 0x80000000.
+    /// Tears the buffer down: stores the interim type tag, resets
+    /// the length to zero, releases the array storage when the
+    /// capacity does not carry the do-not-deallocate flag (the
+    /// released byte count is the masked capacity times 32), nulls
+    /// the data, sets the capacity to the flag value 0x80000000, and
+    /// finally stores the base type tag.
     pub fn destroy_buffer(&mut self) {
+        self.type_tag = BUFFER_TEARDOWN_TAG;
+        let capacity_bits = self.capacity_bits;
         self.data.clear();
+        if capacity_bits & 0x80000000 == 0 {
+            let _released_bytes = (capacity_bits & 0x3fffffff) * 32;
+            self.data = Vec::new();
+        }
+        self.data = Vec::new();
         self.capacity_bits = 0x80000000;
+        self.type_tag = BUFFER_BASE_TAG;
     }
 
     /// The scalar teardown: destroys the buffer contents and, when
@@ -2038,12 +2109,17 @@ pub fn copy_info(info: &CopiedInfo) -> CopiedInfo {
 pub struct ChunkStreams {
     pub entries: Vec<ChunkStreamEntry>,
     pub has_converter: bool,
+    /// Owner-object offset assigned to entries created on demand.
+    pub entry_owner_object_offset: i32,
 }
 
 /// One depth's chunk stream slot.
 pub struct ChunkStreamEntry {
     pub key: i32,
     pub stream: Option<ReverseCodeStream>,
+    /// Size the entry's stream (and the scratch stream assembled for
+    /// it) is created with.
+    pub owner_object_offset: i32,
 }
 
 impl DefaultAssembler {
@@ -2065,7 +2141,15 @@ impl DefaultAssembler {
     ) {
         if nodes[node_index].chunk_depth > 0 && !info.ignore_band_control_code {
             let depth_value = nodes[node_index].chunk_depth;
-            let saved = std::mem::replace(&mut self.code, ReverseCodeStream::new(0x100000));
+            while chunks.entries.len() <= depth_value as usize {
+                chunks.entries.push(ChunkStreamEntry {
+                    key: 0,
+                    stream: None,
+                    owner_object_offset: chunks.entry_owner_object_offset,
+                });
+            }
+            let entry_offset = chunks.entries[depth_value as usize].owner_object_offset;
+            let saved = std::mem::replace(&mut self.code, ReverseCodeStream::new(entry_offset));
             info.ignore_band_control_code = true;
             let mut sub_refs: Vec<i32> = Vec::new();
             self.assemble_sub_node_into_chunks(
@@ -2082,13 +2166,7 @@ impl DefaultAssembler {
                 self.code.write_data_offset(offset + ((-offset) & 3), sub_refs.len() as i32);
             }
             let scratch = std::mem::replace(&mut self.code, saved);
-            while chunks.entries.len() <= depth_value as usize {
-                chunks.entries.push(ChunkStreamEntry {
-                    key: 0,
-                    stream: None,
-                });
-            }
-            let mut entry_stream = ReverseCodeStream::new(0x100000);
+            let mut entry_stream = ReverseCodeStream::new(entry_offset);
             copy_code_and_embed_terminals(&scratch, &sub_refs, &mut entry_stream, chunks.has_converter);
             chunks.entries[depth_value as usize].stream = Some(entry_stream);
             let mut context = SubStreamContext {
@@ -2096,10 +2174,7 @@ impl DefaultAssembler {
                 stream_position: 0,
                 registered: false,
             };
-            let position = self.code.pos;
-            context.stream_position = position;
-            context.registered = true;
-            self.fixup_entries.push((position, context.key));
+            self.register_sub_stream(&mut context);
             return;
         }
 
@@ -2152,24 +2227,95 @@ impl DefaultAssembler {
         self.assemble_internal_node(nodes, node_index, second, node_index, None);
     }
 
-    /// Counts the chunk points under a node and collects the terminal
-    /// primitive ids into `chunk_prims`.
+    /// Counts the chunk points under a node: a terminal assembles
+    /// its code into the current stream and appends its first value
+    /// to `chunk_prims`; an internal node runs the pre-step, recurses
+    /// into the maximum-side child first and then the minimum-side
+    /// child with refreshed child infos, emits its own branch code,
+    /// and returns the summed size (each child's measured size plus
+    /// its metric cost, the branch size, and the merged values'
+    /// metric cost when a metric is configured).
     pub fn calc_chunk_points(
         &mut self,
-        nodes: &[MoppNode],
+        nodes: &mut [MoppNode],
         node_index: usize,
+        parent_info: &AssemblerNodeInfo,
+        info: &mut AssemblerNodeInfo,
         chunk_prims: &mut Vec<u32>,
+        settings: &ChunkSizeSettings,
     ) -> i32 {
+        if settings.metric_enabled {
+            info.context_value = parent_info.context_value;
+        }
         if nodes[node_index].is_terminal {
-            chunk_prims.push(nodes[node_index].min_primitive_id);
-            return 1;
+            if settings.metric_enabled {
+                info.context_value = nodes[node_index].first_value;
+            }
+            let flags = PropertyFlags::from_node(&nodes[node_index]);
+            let base = PropertyBase {
+                field34: info.terminal_offset,
+            };
+            let layout = CutLayout::from_node(&nodes[node_index]);
+            let start = self.code.pos;
+            self.assemble_terminal(nodes, node_index, &flags, &base, &layout);
+            let leaf_size = self.code.pos - start;
+            let value = nodes[node_index].first_value;
+            chunk_prims.push(value as u32);
+            let mut result = leaf_size;
+            if settings.metric_enabled {
+                result += settings.metric_cost(&[value]);
+            }
+            return result;
         }
-        let mut total = 0;
-        if let Some(child) = nodes[node_index].child_min {
-            total += self.calc_chunk_points(nodes, child, chunk_prims);
-        }
-        if let Some(child) = nodes[node_index].child_max {
-            total += self.calc_chunk_points(nodes, child, chunk_prims);
+        let mut merge = ScaleSolution::default();
+        let _ = &mut merge;
+        let parent_source = ScaleSource::from_info(parent_info);
+        let mut child_target = ScaleTarget::from_info(info);
+        let node_snapshot = nodes[node_index].clone();
+        let limits_a = NodeLimits::default();
+        let limits_b = NodeLimits::default();
+        let mut limits_c = NodeLimits::default();
+        let limits = (&limits_a, &limits_b, &mut limits_c);
+        self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
+
+        let mut max_values: Vec<i32> = Vec::new();
+        let max_cost = if let Some(high) = nodes[node_index].child_max {
+            let mut child_info = AssemblerNodeInfo::new_child(info, &nodes[high], &self.code_info);
+            let mut child_prims: Vec<u32> = Vec::new();
+            let before = self.code.pos;
+            self.calc_chunk_points(nodes, high, info, &mut child_info, &mut child_prims, settings);
+            let measured = self.code.pos - before;
+            chunk_prims.extend_from_slice(&child_prims);
+            max_values = child_prims.iter().map(|value| *value as i32).collect();
+            settings.cost_of(&max_values, measured)
+        } else {
+            0
+        };
+        let mut min_values: Vec<i32> = Vec::new();
+        let min_cost = if let Some(low) = nodes[node_index].child_min {
+            let mut child_info = AssemblerNodeInfo::new_child(info, &nodes[low], &self.code_info);
+            let mut child_prims: Vec<u32> = Vec::new();
+            let before = self.code.pos;
+            self.calc_chunk_points(nodes, low, info, &mut child_info, &mut child_prims, settings);
+            let measured = self.code.pos - before;
+            chunk_prims.extend_from_slice(&child_prims);
+            min_values = child_prims.iter().map(|value| *value as i32).collect();
+            settings.cost_of(&min_values, measured)
+        } else {
+            0
+        };
+
+        let split_start = self.code.pos;
+        let second = nodes[node_index].child_min.unwrap_or(node_index);
+        self.assemble_internal_node(nodes, node_index, second, node_index, None);
+        let split_size = self.code.pos - split_start;
+
+        let mut merged: Vec<i32> = Vec::new();
+        merged.extend_from_slice(&min_values);
+        merged.extend_from_slice(&max_values);
+        let mut total = max_cost + split_size + min_cost;
+        if settings.metric_enabled && !merged.is_empty() {
+            total += settings.metric_cost(&merged);
         }
         total
     }
@@ -2284,29 +2430,46 @@ impl DefaultAssembler {
             self.assemble_sub_node(nodes, root, &parent_info, &mut current_info);
         } else {
             nodes[root].assembler_data.chunk_id = 0;
+            let root_chunk_id = nodes[root].assembler_data.chunk_id;
+            while self.chunk_records.len() <= root_chunk_id as usize {
+                self.chunk_records.push(ChunkRecord {
+                    code: ReverseCodeStream::new(0),
+                    code_size: 0,
+                });
+            }
             let mut chunks = ChunkStreams {
                 entries: vec![ChunkStreamEntry {
                     key: 0,
                     stream: None,
+                    owner_object_offset: 0x100000,
                 }],
-                has_converter: false,
+                has_converter: self.chunk_compressor_present,
+                entry_owner_object_offset: 0x100000,
             };
             let mut dummy_info =
                 AssemblerNodeInfo::new_child(&parent_info, &nodes[root], &self.code_info);
             let mut dummy_prims: Vec<u32> = Vec::new();
+            let dummy_settings = ChunkSizeSettings {
+                limit: 0,
+                base: 0,
+                metric_enabled: false,
+                pairs: Vec::new(),
+                metric: None,
+            };
             let saved = std::mem::replace(&mut self.code, ReverseCodeStream::new(0x100000));
-            self.calc_chunk_points(nodes, root, &mut dummy_prims);
-            let _ = &mut dummy_info;
-            self.calc_terminal_ids_for_chunks(
+            self.calc_chunk_points(
                 nodes,
                 root,
-                nodes[root].assembler_data.chunk_id,
-                0,
+                &parent_info,
+                &mut dummy_info,
+                &mut dummy_prims,
+                &dummy_settings,
             );
+            self.calc_terminal_ids_for_chunks(nodes, root, root_chunk_id, 0);
             self.code = saved;
 
             let mut root_terminals: Vec<i32> = Vec::new();
-            let mut root_chunk_code = ReverseCodeStream::new(0x100000);
+            let root_chunk_code = ReverseCodeStream::new(0x100000);
             let saved = std::mem::replace(&mut self.code, root_chunk_code);
             self.assemble_sub_node_into_chunks(
                 nodes,
@@ -2323,12 +2486,17 @@ impl DefaultAssembler {
                 let offset = code_size + pad_bytes;
                 self.code.write_data_offset(offset, root_terminals.len() as i32);
             }
-            root_chunk_code = std::mem::replace(&mut self.code, saved);
-            let mut destination = ReverseCodeStream::new(0x100000);
-            copy_code_and_embed_terminals(&root_chunk_code, &root_terminals, &mut destination, chunks.has_converter);
-            let code_size = destination.pos;
-            self.code = destination;
-            let _ = code_size;
+            let root_chunk_code = std::mem::replace(&mut self.code, saved);
+            copy_code_and_embed_terminals(
+                &root_chunk_code,
+                &root_terminals,
+                &mut self.code,
+                chunks.has_converter,
+            );
+            self.chunk_records[root_chunk_id as usize] = ChunkRecord {
+                code: self.code.clone(),
+                code_size: self.code.pos,
+            };
         }
     }
 }
@@ -2400,7 +2568,7 @@ pub fn pre_calc_scale(
                 }
             }
         }
-        let mut cp = super::float_to_int_round(params.scale * (0.9f32 * prev)) as u32;
+        let mut cp = ((params.scale as f64) * (0.9f32 as f64) * (prev as f64)).round() as i32 as u32;
         let mut k = 0;
         while cp != 0 {
             cp >>= 1;
@@ -2409,13 +2577,14 @@ pub fn pre_calc_scale(
         let v = k + 6;
         return if v > lo { v } else { lo };
     }
-    if !nodes[node_index].extra_flags[0] && ctx.level < params.depth_limit {
-        let parent_source = ScaleSource::from_info(&parent_ctx.info);
-        let mut child_target = ScaleTarget::from_info(&ctx.info);
-        let solution = solve_child_scale(&parent_source, &mut child_target);
-        if solution.count > 2 {
-            nodes[node_index].extra_flags[1] = true;
-        }
+    if !nodes[node_index].extra_flags[0]
+        && ctx.level < params.depth_limit
+        && shift_budget(
+            parent_ctx.info.current_bits_resolution,
+            ctx.info.max_extents_significant_bits,
+        ) > 2
+    {
+        nodes[node_index].extra_flags[1] = true;
     }
     if nodes[node_index].extra_flags[1] {
         let parent_source = ScaleSource::from_info(&parent_ctx.info);
