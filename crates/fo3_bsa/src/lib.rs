@@ -7,10 +7,12 @@
 //! - `references/openmw/components/bsa/compressedbsafile.cpp`
 //! - `knowledge/bsa_v104_format.md`
 
+pub mod crc32;
 pub mod hash;
 pub mod header;
 pub mod reader;
 
+pub use crc32::crc32_shift_right_8;
 pub use hash::{generate_hash, hash_filename, hash_folder};
 pub use header::{archive_flags, BsaError, BsaHeader};
 pub use reader::{BsaArchive, BsaFileEntry};
