@@ -215,15 +215,28 @@ struct B { direction: vec2<f32>, radius: f32, _pad: f32 }
 @group(0) @binding(2) var<uniform> blur: B;
 @fragment
 fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
-    let texel = blur.direction; // 方向×テクセルサイズを CPU 側で合成済み
-    var sum = textureSample(tex, samp, uv).rgb * 0.227027;
-    let offsets = array<f32, 4>(1.3846153, 3.2307692, 5.076923, 6.923077);
-    let weights = array<f32, 4>(0.3162162, 0.0702703, 0.0143782, 0.0017435);
-    for (var i = 0; i < 4; i++) {
-        let o = texel * offsets[i] * blur.radius * 0.25;
-        sum += textureSample(tex, samp, uv + o).rgb * weights[i];
-        sum += textureSample(tex, samp, uv - o).rgb * weights[i];
-    }
+    let texel = blur.direction; // direction * texel size (premultiplied CPU-side)
+    var sum = textureSampleLevel(tex, samp, uv, 0.0).rgb * 0.227027;
+    // 9-tap Gaussian, unrolled with literal offsets/weights and
+    // textureSampleLevel (explicit LOD 0; the bloom targets have a single
+    // mip level, so this is identical to textureSample there).
+    // The previous form -- a for loop over dynamically indexed local
+    // arrays (offsets[i] / weights[i]) with implicit-derivative
+    // textureSample inside the loop -- crashed the NVIDIA Vulkan driver
+    // (nvoglv64.dll) inside vkCreateGraphicsPipelines for this pipeline.
+    // See CRASHFIX-STATUS.md.
+    let o1 = texel * 1.3846153 * blur.radius * 0.25;
+    let o2 = texel * 3.2307692 * blur.radius * 0.25;
+    let o3 = texel * 5.076923 * blur.radius * 0.25;
+    let o4 = texel * 6.923077 * blur.radius * 0.25;
+    sum += textureSampleLevel(tex, samp, uv + o1, 0.0).rgb * 0.3162162;
+    sum += textureSampleLevel(tex, samp, uv - o1, 0.0).rgb * 0.3162162;
+    sum += textureSampleLevel(tex, samp, uv + o2, 0.0).rgb * 0.0702703;
+    sum += textureSampleLevel(tex, samp, uv - o2, 0.0).rgb * 0.0702703;
+    sum += textureSampleLevel(tex, samp, uv + o3, 0.0).rgb * 0.0143782;
+    sum += textureSampleLevel(tex, samp, uv - o3, 0.0).rgb * 0.0143782;
+    sum += textureSampleLevel(tex, samp, uv + o4, 0.0).rgb * 0.0017435;
+    sum += textureSampleLevel(tex, samp, uv - o4, 0.0).rgb * 0.0017435;
     return vec4<f32>(sum, 1.0);
 }
 "#;
