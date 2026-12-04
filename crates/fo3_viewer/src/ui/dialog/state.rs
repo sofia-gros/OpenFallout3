@@ -27,6 +27,41 @@ pub struct DialogChoice {
     pub result_script: Option<String>,
     /// この選択肢が属する INFO レコードの FormID
     pub info_form_id: Option<FormId>,
+    /// 一度だけ発言 (SayOnce) — 選択後に選択肢一覧から除去される
+    pub say_once: bool,
+    /// スピーチチャレンジの成功率 (%)。`Some` の場合、選択時にロールする。
+    /// 対象スキル/難易度から構築側 (interact) が GMST 閾値で算出する。
+    pub challenge_chance: Option<f32>,
+    /// チャレンジ失敗時に表示する NPC セリフ (構築側が用意)
+    pub failure_response: Option<String>,
+    /// 選択成功時に会話へ追加される選択肢 (INFO の `TCLT` 由来)
+    pub added_choices: Vec<DialogChoice>,
+    /// チャレンジ失敗時に会話へ追加される選択肢 (INFO の `TCLF` 由来)
+    pub failure_choices: Vec<DialogChoice>,
+}
+
+impl DialogChoice {
+    /// 特殊動作のない単純な選択肢を構築する。
+    pub fn simple(
+        prompt: String,
+        response: String,
+        is_goodbye: bool,
+        result_script: Option<String>,
+        info_form_id: Option<FormId>,
+    ) -> Self {
+        Self {
+            prompt,
+            response,
+            is_goodbye,
+            result_script,
+            info_form_id,
+            say_once: false,
+            challenge_chance: None,
+            failure_response: None,
+            added_choices: Vec::new(),
+            failure_choices: Vec::new(),
+        }
+    }
 }
 
 /// 会話ダイアログの実行状態。
@@ -50,6 +85,8 @@ pub struct DialogState {
     pub is_closed: bool,
     /// 実機 `menus/dialog/dialog_menu.xml` ランタイム (利用可能な場合)
     pub menu_runtime: Option<fo3_render::MenuRuntime>,
+    /// チャレンジロール用の軽量 RNG 状態 (xorshift64)
+    rng_state: u64,
 }
 
 impl DialogState {
@@ -58,14 +95,19 @@ impl DialogState {
     pub fn new(npc_name: &str, initial_greeting: &str, mut raw_choices: Vec<DialogChoice>) -> Self {
         // 会話終了 ("さようなら" / Goodbye) 選択肢が末尾に無ければ自動付加
         if !raw_choices.iter().any(|c| c.is_goodbye) {
-            raw_choices.push(DialogChoice {
-                prompt: "さようなら。".to_string(),
-                response: "またな。".to_string(),
-                is_goodbye: true,
-                result_script: None,
-                info_form_id: None,
-            });
+            raw_choices.push(DialogChoice::simple(
+                "さようなら。".to_string(),
+                "またな。".to_string(),
+                true,
+                None,
+                None,
+            ));
         }
+
+        let seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0x9E3779B97F4A7C15);
 
         Self {
             npc_name: npc_name.to_string(),
@@ -76,6 +118,31 @@ impl DialogState {
             is_goodbye_pending: false,
             is_closed: false,
             menu_runtime: None,
+            rng_state: seed | 1,
+        }
+    }
+
+    /// 0.0 〜 100.0 のチャレンジロール値を生成する (xorshift64)。
+    fn roll_percent(&mut self) -> f32 {
+        let mut x = self.rng_state;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.rng_state = x;
+        (x % 100_000) as f32 / 1000.0
+    }
+
+    /// 選択肢を追加する (同一 INFO の重複は避ける)。
+    fn push_new_choices(&mut self, new_choices: Vec<DialogChoice>) {
+        for c in new_choices {
+            let dup = c.info_form_id.is_some()
+                && self
+                    .choices
+                    .iter()
+                    .any(|x| x.info_form_id == c.info_form_id);
+            if !dup {
+                self.choices.push(c);
+            }
         }
     }
 
@@ -121,13 +188,52 @@ impl DialogState {
                 }
             }
             DialogPhase::ShowingTopics => {
-                if let Some(choice) = self.choices.get(self.selected_index) {
-                    self.current_speech = choice.response.clone();
-                    if let Some(script) = &choice.result_script {
-                        let _ = vm.execute_result_script(script, choice.info_form_id);
-                    }
-                    if choice.is_goodbye {
-                        self.is_goodbye_pending = true;
+                if let Some(choice) = self.choices.get(self.selected_index).cloned() {
+                    // スピーチチャレンジ: 選択時にロールする (Phase 11a)
+                    let failed = match choice.challenge_chance {
+                        Some(chance) => self.roll_percent() >= chance,
+                        None => false,
+                    };
+                    if failed {
+                        // 失敗: 失敗セリフを表示し、TCLF の選択肢を追加。
+                        // チャレンジ選択肢自体は消費される (再挑戦不可)。
+                        self.current_speech = choice
+                            .failure_response
+                            .clone()
+                            .unwrap_or_else(|| "...".to_string());
+                        let idx = self.selected_index;
+                        self.choices.remove(idx);
+                        if self.selected_index >= self.choices.len()
+                            && !self.choices.is_empty()
+                        {
+                            self.selected_index = self.choices.len() - 1;
+                        }
+                        self.push_new_choices(choice.failure_choices.clone());
+                    } else {
+                        self.current_speech = choice.response.clone();
+                        if let Some(script) = &choice.result_script {
+                            let _ = vm.execute_result_script(script, choice.info_form_id);
+                        }
+                        if choice.is_goodbye {
+                            self.is_goodbye_pending = true;
+                        }
+                        // TCLT: 成功した INFO が開放するトピックを選択肢へ追加
+                        self.push_new_choices(choice.added_choices.clone());
+                        // SayOnce: 発言済みの選択肢は一覧から除去
+                        if choice.say_once {
+                            if let Some(pos) = self
+                                .choices
+                                .iter()
+                                .position(|c| c.info_form_id == choice.info_form_id)
+                            {
+                                self.choices.remove(pos);
+                                if self.selected_index >= self.choices.len()
+                                    && !self.choices.is_empty()
+                                {
+                                    self.selected_index = self.choices.len() - 1;
+                                }
+                            }
+                        }
                     }
                     // NPC の応答セリフを表示するフェーズへ遷移
                     self.phase = DialogPhase::ShowingSpeech;

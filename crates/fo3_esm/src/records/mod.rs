@@ -51,6 +51,7 @@ pub mod region;
 pub mod region_parse;
 pub mod scpt;
 pub mod soun;
+pub mod tact;
 pub mod term;
 pub mod vtyp;
 pub mod water;
@@ -81,7 +82,10 @@ pub use crea::{
 };
 pub use csty::{CombatStyleData, CombatStyleRecord};
 pub use destructible::{DestData, DestructibleData, DestructibleStage};
-pub use dial::{info_flags, DialRecord, InfoRecord, TargetCondition};
+pub use dial::{
+    info_flags, DialRecord, DialogueScript, InfoRecord, InfoResponse, ResponseData,
+    TargetCondition,
+};
 pub use equipment::{AmmoRecord, WeapRecord};
 pub use eyes::EyesRecord;
 pub use fact::{FactionRank, FactionRecord, FactionRelation};
@@ -147,6 +151,7 @@ pub use refr::{EnableParent, LockData, RefrRecord, TeleportDoor};
 pub use scpt::{ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType};
 pub use soun::SounRecord;
 pub use stat::StatRecord;
+pub use tact::TactRecord;
 pub use term::{TermMenuItem, TermRecord};
 pub use tes4::Tes4Header;
 pub use txst::TextureSetRecord;

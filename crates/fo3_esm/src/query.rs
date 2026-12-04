@@ -675,16 +675,21 @@ impl<R: Read + Seek> EsmReader<R> {
 
     /// 指定された NPC が持つ会話トピック一覧 (`DIAL`) および初期挨拶 (`GREETING` の `INFO`) を取得する。
     ///
+    /// Phase 11a 修正: 挨拶は「候補列」として返す (固有候補 → 汎用候補の順)。
+    /// 旧実装は条件 (CTDA) を評価せず最初のマッチを返していたため、条件付き
+    /// 挨拶が誤って選ばれることがあった。条件評価は VM を持つ呼び出し側が
+    /// 行う。トピック側 INFO は話者で事前フィルタせず全件返す (同理由)。
+    ///
     /// 参照元: `references/openmw/components/esm4/loaddial.hpp`, `loadinfo.hpp`
     pub fn find_npc_dialogue(
         &mut self,
         npc_base_id: FormId,
-    ) -> io::Result<(Option<InfoRecord>, Vec<(DialRecord, Vec<InfoRecord>)>)> {
+    ) -> io::Result<(Vec<InfoRecord>, Vec<(DialRecord, Vec<InfoRecord>)>)> {
         let start_pos = 24 + self.header_record.data_size as u64;
         self.reader.seek(SeekFrom::Start(start_pos))?;
 
-        let mut specific_greeting: Option<InfoRecord> = None;
-        let mut generic_greeting: Option<InfoRecord> = None;
+        let mut specific_greetings: Vec<InfoRecord> = Vec::new();
+        let mut generic_greetings: Vec<InfoRecord> = Vec::new();
         let mut topics = Vec::new();
 
         // INFO レコードが該当 NPC に合致するか判定
@@ -727,25 +732,20 @@ impl<R: Read + Seek> EsmReader<R> {
                                                 if let Some(ref d) = current_dial {
                                                     if d.edid.eq_ignore_ascii_case("GREETING") {
                                                         if is_speaker_match(&info) {
-                                                            if specific_greeting.is_none() {
-                                                                specific_greeting =
-                                                                    Some(info.clone());
-                                                            }
+                                                            specific_greetings.push(info);
                                                         } else if info.speaker_npc.is_none()
                                                             && !info
                                                                 .conditions
                                                                 .iter()
                                                                 .any(|c| c.function_index == 0x0048)
                                                         {
-                                                            if generic_greeting.is_none() {
-                                                                generic_greeting =
-                                                                    Some(info.clone());
-                                                            }
+                                                            generic_greetings.push(info);
                                                         }
                                                     } else if d.is_topic() {
-                                                        if is_speaker_match(&info) {
-                                                            current_infos.push(info);
-                                                        }
+                                                        // 話者事前フィルタは廃止 (Phase 11a):
+                                                        // 汎用 INFO も含め全件返し、CTDA
+                                                        // 評価で絞るのが原典の意味論。
+                                                        current_infos.push(info);
                                                     }
                                                 }
                                             }
@@ -769,12 +769,8 @@ impl<R: Read + Seek> EsmReader<R> {
                                                                     "GREETING",
                                                                 ) {
                                                                     if is_speaker_match(&info) {
-                                                                        if specific_greeting
-                                                                            .is_none()
-                                                                        {
-                                                                            specific_greeting =
-                                                                                Some(info.clone());
-                                                                        }
+                                                                        specific_greetings
+                                                                            .push(info);
                                                                     } else if info
                                                                         .speaker_npc
                                                                         .is_none()
@@ -782,21 +778,18 @@ impl<R: Read + Seek> EsmReader<R> {
                                                                             .conditions
                                                                             .iter()
                                                                             .any(|c| {
+                                                                                // GetIsID = 0x0048 (Phase 3
+                                                                                // 確定)。旧コードの 0x0046 は
+                                                                                // 誤りだった (Phase 11a 修正)。
                                                                                 c.function_index
-                                                                                    == 0x0046
+                                                                                    == 0x0048
                                                                             })
                                                                     {
-                                                                        if generic_greeting
-                                                                            .is_none()
-                                                                        {
-                                                                            generic_greeting =
-                                                                                Some(info.clone());
-                                                                        }
+                                                                        generic_greetings
+                                                                            .push(info);
                                                                     }
                                                                 } else if d.is_topic() {
-                                                                    if is_speaker_match(&info) {
-                                                                        current_infos.push(info);
-                                                                    }
+                                                                    current_infos.push(info);
                                                                 }
                                                             }
                                                         }
@@ -815,8 +808,9 @@ impl<R: Read + Seek> EsmReader<R> {
                             }
                         }
 
-                        let greeting = specific_greeting.or(generic_greeting);
-                        return Ok((greeting, topics));
+                        let mut greetings = specific_greetings;
+                        greetings.extend(generic_greetings);
+                        return Ok((greetings, topics));
                     } else {
                         self.skip(group_size)?;
                     }
@@ -827,7 +821,8 @@ impl<R: Read + Seek> EsmReader<R> {
             }
         }
 
-        let greeting = specific_greeting.or(generic_greeting);
-        Ok((greeting, topics))
+        let mut greetings = specific_greetings;
+        greetings.extend(generic_greetings);
+        Ok((greetings, topics))
     }
 }

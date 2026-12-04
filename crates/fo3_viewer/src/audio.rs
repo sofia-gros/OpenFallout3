@@ -18,11 +18,12 @@
 //! 参照元: `references/openmw/components/esm4/loadinfo.cpp`, `Fallout3.esm:DIAL`, `Fallout3.esm:INFO`, `Fallout3.esm:SOUN`
 
 use fo3_esm::{EsmMasterContext, FormId, InfoRecord};
+use fo3_render::{LipFrame, LipSync};
 use fo3_script::conditions::{evaluate_conditions, ConditionContext};
 use fo3_script::ScriptVm;
 use fo3_vfs::VfsManager;
 use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::Cursor;
 use std::sync::Arc;
 
@@ -41,6 +42,10 @@ pub struct Subtitle {
     pub on_complete_script: Option<String>,
     /// 発話中の Topic (例: "CG00DadSpeech")
     pub topic: Option<String>,
+    /// 対応する `.lip` リップシンクトラック (ボイスファイルと同名で存在する場合)
+    pub lip: Option<LipSync>,
+    /// 発話開始からの経過時間 (秒)。リップサンプリング用。
+    pub elapsed: f32,
 }
 
 /// 再生中の効果音を保持するエントリ。
@@ -69,6 +74,9 @@ pub struct SoundEngine {
     last_processed_stages: HashMap<FormId, u32>,
     /// 発話済み INFO レコードの FormID (実機 Say Once フラグ対応)
     pub spoken_infos: HashSet<FormId>,
+    /// 複数応答 INFO の未再生応答キュー
+    /// (話者 → (INFO, 次応答インデックス, 話者名, Topic EDID))
+    pending_responses: HashMap<FormId, VecDeque<(InfoRecord, usize, String, Option<String>)>>,
 }
 
 impl SoundEngine {
@@ -89,7 +97,16 @@ impl SoundEngine {
             active_sounds: Vec::new(),
             last_processed_stages: HashMap::new(),
             spoken_infos: HashSet::new(),
+            pending_responses: HashMap::new(),
         }
+    }
+
+    /// 現在発話中の話者のリップシンクフレーム (音声時刻でサンプル) を返す。
+    /// 顔モーフへの適用は Phase 12 の実機照合課題 (seam)。
+    pub fn current_lip_frame(&self, speaker: FormId) -> Option<LipFrame> {
+        self.active_subtitles.get(&speaker).and_then(|(sub, _)| {
+            sub.lip.as_ref().map(|lip| lip.sample(sub.elapsed))
+        })
     }
 
     /// rodio 出力ストリームハンドルを複製して返す。
@@ -178,6 +195,82 @@ impl SoundEngine {
         }
     }
 
+    /// INFO の 1 応答分 (`responses[idx]`) の再生を開始する (Phase 11a)。
+    ///
+    /// ボイスファイルは応答番号 (TRDT の response_number) に対応する
+    /// `_{INFO FormID}_{n}.ogg` を引き、同名の `.lip` があれば読み込んで
+    /// 字幕エントリに保持する。終了時スクリプトと Topic 完了通知は
+    /// 最終応答にのみ載せる。
+    #[allow(clippy::too_many_arguments)]
+    fn start_response_line(
+        &mut self,
+        speaker_key: FormId,
+        info: &InfoRecord,
+        speaker_name: &str,
+        idx: usize,
+        topic: Option<String>,
+        vfs: &mut VfsManager,
+    ) {
+        let total = info.responses.len().max(1);
+        let (text, resp_num) = if info.responses.is_empty() {
+            (info.response_text.clone(), 1u8)
+        } else {
+            let r = &info.responses[idx];
+            (r.text.clone(), r.data.response_number)
+        };
+
+        // 実機音声ファイルの探索 (接尾辞: _{form_id:08x}_{n}.ogg または .wav)
+        let suffix = format!("_{:08x}_{}.ogg", info.form_id.0, resp_num);
+        let voice_path_opt = vfs.find_path_by_suffix(&suffix).or_else(|| {
+            let wav_suffix = format!("_{:08x}_{}.wav", info.form_id.0, resp_num);
+            vfs.find_path_by_suffix(&wav_suffix)
+        });
+
+        let mut sink_opt = None;
+        let mut duration = (text.chars().count() as f32 * 0.15).max(3.0);
+        let mut lip = None;
+        if let Some(ref voice_path) = voice_path_opt {
+            // 対応する .lip (ボイスと同名・同ディレクトリ) を読み込む
+            if let Some((base, _)) = voice_path.rsplit_once('.') {
+                let lip_path = format!("{}.lip", base);
+                if let Ok(bytes) = vfs.read(&lip_path) {
+                    lip = LipSync::parse(&bytes).ok();
+                }
+            }
+            if let Some((_, s)) = self.play_sound_file(voice_path, vfs, true) {
+                duration = f32::INFINITY;
+                sink_opt = Some(s);
+            }
+        } else {
+            println!(
+                "[SoundEngine] Voice file missing (suffix={}): duration={:.1}s",
+                suffix, duration
+            );
+        }
+
+        let is_last = idx + 1 >= total;
+        self.active_subtitles.insert(
+            speaker_key,
+            (
+                Subtitle {
+                    form_id: info.form_id,
+                    speaker: speaker_name.to_string(),
+                    text,
+                    remaining: duration,
+                    on_complete_script: if is_last {
+                        info.result_script_source.clone()
+                    } else {
+                        None
+                    },
+                    topic: if is_last { topic } else { None },
+                    lip,
+                    elapsed: 0.0,
+                },
+                sink_opt,
+            ),
+        );
+    }
+
     /// 毎フレームのオーディオ更新、台詞キュー・効果音キューの消費、字幕タイマーの監視を行う。
     pub fn update(
         &mut self,
@@ -205,6 +298,7 @@ impl SoundEngine {
         let mut finished_speakers = Vec::new();
         for (speaker_id, (sub, sink_opt)) in self.active_subtitles.iter_mut() {
             sub.remaining -= dt;
+            sub.elapsed += dt;
             let is_voice_finished = sink_opt.as_ref().map(|s| s.empty()).unwrap_or(false);
 
             if sub.remaining <= 0.0 || is_voice_finished {
@@ -226,8 +320,21 @@ impl SoundEngine {
                 line_ended_this_frame = true;
             }
         }
-        for speaker_id in finished_speakers {
-            self.active_subtitles.remove(&speaker_id);
+        for speaker_id in &finished_speakers {
+            self.active_subtitles.remove(speaker_id);
+        }
+
+        // 複数応答 INFO: 前の応答が終わったら次の応答を続けて開始する (Phase 11a)
+        let mut to_start: Vec<(FormId, InfoRecord, usize, String, Option<String>)> = Vec::new();
+        for speaker_id in &finished_speakers {
+            if let Some(queue) = self.pending_responses.get_mut(speaker_id) {
+                if let Some((info, idx, name, topic)) = queue.pop_front() {
+                    to_start.push((*speaker_id, info, idx, name, topic));
+                }
+            }
+        }
+        for (speaker_id, info, idx, name, topic) in to_start {
+            self.start_response_line(speaker_id, &info, &name, idx, topic, vfs);
         }
 
         // 2. PlaySound キューの消費 (実機 `SOUN` レコード連動)
@@ -336,49 +443,40 @@ impl SoundEngine {
                     })
                     .unwrap_or_else(|| "NPC".to_string());
 
-                let subtitle_text = info.response_text.clone();
                 println!(
                     "[SoundEngine] 実機 INFO 選択成功: FormID=0x{:08X}, Speaker=\"{}\"",
                     info.form_id.0, speaker_name
                 );
 
-                // 実機音声ファイルの探索 (接尾辞: _{form_id:08x}_1.ogg または .wav)
-                let suffix = format!("_{:08x}_1.ogg", info.form_id.0);
-                let voice_path_opt = vfs.find_path_by_suffix(&suffix).or_else(|| {
-                    let wav_suffix = format!("_{:08x}_1.wav", info.form_id.0);
-                    vfs.find_path_by_suffix(&wav_suffix)
-                });
-
-                let mut sink_opt = None;
-                let mut duration = 4.0f32; // Default for text-only
-                if let Some(ref voice_path) = voice_path_opt {
-                    if let Some((_, s)) = self.play_sound_file(voice_path, vfs, true) {
-                        duration = f32::INFINITY;
-                        sink_opt = Some(s);
+                // 発言開始時スクリプト (NEXT より前の埋め込みブロック) を実行 (Phase 11a)
+                if let Some(begin) = &info.begin_script {
+                    if let Some(src) = &begin.source {
+                        println!("[SoundEngine] Running BeginScript:\n{}", src);
+                        let _ = vm.execute_result_script(src, None);
                     }
-                } else {
-                    // Fallback to text length
-                    duration = (subtitle_text.chars().count() as f32 * 0.15).max(3.0);
-                    println!(
-                        "[SoundEngine] Voice file missing (suffix={}): duration={:.1}s",
-                        suffix, duration
-                    );
                 }
 
-                // Register Subtitle
-                self.active_subtitles.insert(
-                    speaker_id.unwrap_or(FormId(0)),
-                    (
-                        Subtitle {
-                            form_id: info.form_id,
-                            speaker: speaker_name,
-                            text: subtitle_text,
-                            remaining: duration,
-                            on_complete_script: info.result_script_source.clone(),
-                            topic: Some(dial.edid.clone()),
-                        },
-                        sink_opt,
-                    ),
+                let speaker_key = speaker_id.unwrap_or(FormId(0));
+                // 2 件目以降の応答はキューへ入れ、順次再生する (Phase 11a)。
+                // 終了時スクリプト (end ブロック) と SayToDone は最終応答に載る。
+                if info.responses.len() > 1 {
+                    let queue = self.pending_responses.entry(speaker_key).or_default();
+                    for idx in 1..info.responses.len() {
+                        queue.push_back((
+                            info.clone(),
+                            idx,
+                            speaker_name.clone(),
+                            Some(dial.edid.clone()),
+                        ));
+                    }
+                }
+                self.start_response_line(
+                    speaker_key,
+                    info,
+                    &speaker_name,
+                    0,
+                    Some(dial.edid.clone()),
+                    vfs,
                 );
             } else {
                 println!(

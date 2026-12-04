@@ -5,20 +5,20 @@ use fo3_script::ScriptVm;
     #[test]
     fn test_dialog_two_phase_navigation_and_selection() {
         let choices = vec![
-            DialogChoice {
-                prompt: "父親を探している。".to_string(),
-                response: "ジェームズのことか？".to_string(),
-                is_goodbye: false,
-                result_script: Some("player.additem 0x0000000F 10".to_string()),
-                info_form_id: Some(FormId(0x00012345)),
-            },
-            DialogChoice {
-                prompt: "メガトンについて教えてくれ。".to_string(),
-                response: "不発弾の周りにできた街さ。".to_string(),
-                is_goodbye: false,
-                result_script: None,
-                info_form_id: None,
-            },
+            DialogChoice::simple(
+                "父親を探している。".to_string(),
+                "ジェームズのことか？".to_string(),
+                false,
+                Some("player.additem 0x0000000F 10".to_string()),
+                Some(FormId(0x00012345)),
+            ),
+            DialogChoice::simple(
+                "メガトンについて教えてくれ。".to_string(),
+                "不発弾の周りにできた街さ。".to_string(),
+                false,
+                None,
+                None,
+            ),
         ];
 
         let mut dialog = DialogState::new("Colin Moriarty", "何か用か？", choices.clone());

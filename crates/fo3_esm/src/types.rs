@@ -51,6 +51,7 @@ pub const REC_GMST: FourCC = FourCC(*b"GMST");
 pub const REC_IMGS: FourCC = FourCC(*b"IMGS");
 pub const REC_IMAD: FourCC = FourCC(*b"IMAD");
 pub const REC_STAT: FourCC = FourCC(*b"STAT");
+pub const REC_TACT: FourCC = FourCC(*b"TACT");
 pub const REC_SCOL: FourCC = FourCC(*b"SCOL");
 pub const REC_DOOR: FourCC = FourCC(*b"DOOR");
 pub const REC_ACTI: FourCC = FourCC(*b"ACTI");

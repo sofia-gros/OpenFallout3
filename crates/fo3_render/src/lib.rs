@@ -15,6 +15,7 @@ pub mod collision;
 pub mod facegen;
 pub mod gpu_skin;
 pub mod lighting;
+pub mod lip;
 pub mod lod;
 pub mod particle_gpu;
 pub mod particles;
@@ -41,6 +42,7 @@ pub use facegen::{
 };
 pub use gpu_skin::{create_gpu_skin_mesh_from_partition, GpuBonePalette};
 pub use lighting::{GpuPointLight, LightingUniform, PlacedPointLight};
+pub use lip::{LipFrame, LipSync, LIP_FPS};
 pub use lod::DlodSettings;
 pub use post::{ImageSpaceState, PostChain, PostParams};
 pub use mesh::GpuMesh;
