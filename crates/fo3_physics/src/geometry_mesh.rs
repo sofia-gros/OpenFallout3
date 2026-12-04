@@ -1910,7 +1910,7 @@ impl ClosestPointMesh {
 }
 
 /// Runs a closest-point query through the query callback and unpacks
-/// its result: the output vector receives the result's point, the flag
+/// its result: the output vector receives the result's direction, the flag
 /// output (when given) receives whether the result's flag word is
 /// nonzero — the port maps that word to the result's facing flag — and
 /// the result's hit fraction is returned.
@@ -1925,7 +1925,7 @@ pub fn query_closest_result(
     if let Some(flag) = flag_out {
         *flag = local.hit_flags;
     }
-    *out = local.point;
+    *out = local.direction;
     fraction
 }
 
