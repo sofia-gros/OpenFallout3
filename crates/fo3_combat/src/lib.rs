@@ -57,7 +57,7 @@ pub use damage::{
     resolve_hit, skill_factor, HitResolution, HitTargetState,
 };
 pub use hit::{gun_spread_deg, vats_hit_chance, Posture, VatsChanceInput};
-pub use rng::{CombatRng, ScriptedRng, XorShiftRng};
+pub use rng::{CombatRng, GlobalRng, ScriptedRng};
 pub use settings::CombatSettings;
 pub use state::{av, ActorValues, AvSet, BodyPartTarget, WeaponAttack};
 pub use vats::{attack_ap_cost, max_action_points};
