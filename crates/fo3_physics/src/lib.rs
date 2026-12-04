@@ -9,6 +9,7 @@
 
 pub mod collision_layers;
 pub mod geometry_mesh;
+pub mod mopp;
 pub mod rapier;
 pub mod traits;
 
