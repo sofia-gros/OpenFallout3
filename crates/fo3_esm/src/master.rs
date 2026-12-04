@@ -38,6 +38,10 @@ use crate::records::misc_items::AlchRecord;
 use crate::records::spel::SpellRecord;
 use crate::records::water::{PwatRecord, WatrRecord};
 use crate::records::weather::WthrRecord;
+use crate::records::aspc::AspcRecord;
+use crate::records::musc::MuscRecord;
+use crate::records::note::NoteRecord;
+use crate::records::tact::TactRecord;
 use crate::records::dial::{DialRecord, InfoRecord};
 use crate::records::equipment::{AmmoRecord, WeapRecord};
 use crate::records::items::GmstValue;
@@ -174,6 +178,16 @@ pub struct EsmMasterContext {
     pub imad_map: HashMap<FormId, ImadRecord>,
     /// IMAD を EDID (大文字) で引く索引 (スクリプト VM の名前指定用, Phase 10c)
     pub imad_edid_map: HashMap<String, FormId>,
+    /// FormID から音楽レコードへのマップ (MUSC、Phase 11b)
+    pub musc_map: HashMap<FormId, MuscRecord>,
+    /// MUSC を EDID (大文字) で引く索引 (音楽状態ロジックの名前指定用, Phase 11b)
+    pub musc_edid_map: HashMap<String, FormId>,
+    /// FormID からノートレコードへのマップ (NOTE、Phase 11b)
+    pub note_map: HashMap<FormId, NoteRecord>,
+    /// FormID からトーキングアクティベーターへのマップ (TACT、Phase 11b)
+    pub tact_map: HashMap<FormId, TactRecord>,
+    /// FormID から音響空間へのマップ (ASPC、Phase 11b)
+    pub aspc_map: HashMap<FormId, AspcRecord>,
 
 }
 
@@ -258,6 +272,9 @@ impl EsmMasterContext {
             grass_map,
             tree_map,
         ) = reader.read_environment_maps().unwrap_or_default();
+        // メディア系レコード (Phase 11b で追加): MUSC / NOTE / TACT / ASPC
+        let (musc_map, note_map, tact_map, aspc_map) =
+            reader.read_media_maps().unwrap_or_default();
 
 
         let mut ctx = Self {
@@ -318,6 +335,11 @@ impl EsmMasterContext {
             imgs_map,
             imad_map,
             imad_edid_map: HashMap::new(),
+            musc_map,
+            musc_edid_map: HashMap::new(),
+            note_map,
+            tact_map,
+            aspc_map,
         };
         ctx.rebuild_indexes();
         Ok(ctx)
@@ -343,6 +365,13 @@ impl EsmMasterContext {
         for (form_id, m) in &self.imad_map {
             if !m.edid.is_empty() {
                 self.imad_edid_map
+                    .insert(m.edid.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.musc_edid_map.clear();
+        for (form_id, m) in &self.musc_map {
+            if !m.edid.is_empty() {
+                self.musc_edid_map
                     .insert(m.edid.to_ascii_uppercase(), *form_id);
             }
         }
@@ -563,6 +592,10 @@ impl EsmMasterContext {
         merge_map(&mut self.tree_map, part.tree_map, order, plugin);
         merge_map(&mut self.imgs_map, part.imgs_map, order, plugin);
         merge_map(&mut self.imad_map, part.imad_map, order, plugin);
+        merge_map(&mut self.musc_map, part.musc_map, order, plugin);
+        merge_map(&mut self.note_map, part.note_map, order, plugin);
+        merge_map(&mut self.tact_map, part.tact_map, order, plugin);
+        merge_map(&mut self.aspc_map, part.aspc_map, order, plugin);
         // GMST は EDID キー: 後続プラグインが先行を上書きする
         for (edid, value) in part.gmst_map {
             self.gmst_map.insert(edid, value);

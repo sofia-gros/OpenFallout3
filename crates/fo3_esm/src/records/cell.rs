@@ -7,8 +7,8 @@ use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
 use crate::records::lgtm::LgtmRecord;
 use crate::types::{
-    FormId, SUB_DATA, SUB_EDID, SUB_FULL, SUB_LNAM, SUB_LTMP, SUB_XCCM, SUB_XCLC, SUB_XCLL,
-    SUB_XCLR, SUB_XCLW, SUB_XCWT, SUB_XNAM, SUB_XCIM,
+    FormId, SUB_DATA, SUB_EDID, SUB_FULL, SUB_LNAM, SUB_LTMP, SUB_XCAS, SUB_XCCM, SUB_XCLC,
+    SUB_XCLL, SUB_XCLR, SUB_XCLW, SUB_XCMO, SUB_XCWT, SUB_XNAM, SUB_XCIM,
 };
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor, Read};
@@ -125,12 +125,26 @@ pub struct CellRecord {
     pub water_type: Option<FormId>,
     /// イメージスペース参照 FormID (XCIM, Phase 10c)
     pub image_space: Option<FormId>,
+    /// 音楽タイプ (MUSC) 参照 FormID (XCMO, Phase 11b)
+    pub music_type: Option<FormId>,
+    /// 音響空間 (ASPC) 参照 FormID (XCAS, Phase 11b)
+    pub acoustic_space: Option<FormId>,
 }
 
 impl CellRecord {
     /// 室内セル（Interior）かどうか。
     pub fn is_interior(&self) -> bool {
         (self.cell_flags & 0x0001) != 0
+    }
+
+    /// 「公共の場所」フラグ (DATA ビット 0x0020)。
+    ///
+    /// 実データ相関 (Phase 11b): XCMO=DefaultPublic のセル 45 件中 18 件、
+    /// XCMO=DefaultDungeon のセル 234 件中 5 件、XCMO 無しの内装セル
+    /// 135 件中 14 件がこのビットを持つ。XCMO が無い場合の音楽デフォルト
+    /// 判定 (公共→Public / 内装→Dungeon / 屋外→Explore) に使う。
+    pub fn is_public_area(&self) -> bool {
+        (self.cell_flags & 0x0020) != 0
     }
 
     /// ライティングテンプレートを適用した実効照明を返す。
@@ -208,6 +222,8 @@ impl CellRecord {
         let mut climate = None;
         let mut water_type = None;
         let mut image_space = None;
+        let mut music_type = None;
+        let mut acoustic_space = None;
 
         for sub in subrecords {
             match sub.type_id {
@@ -287,6 +303,16 @@ impl CellRecord {
                         climate = Some(sub.as_form_id()?);
                     }
                 }
+                SUB_XCMO => {
+                    if sub.data.len() >= 4 {
+                        music_type = Some(sub.as_form_id()?);
+                    }
+                }
+                SUB_XCAS => {
+                    if sub.data.len() >= 4 {
+                        acoustic_space = Some(sub.as_form_id()?);
+                    }
+                }
                 SUB_XCWT => {
                     if sub.data.len() >= 4 {
                         water_type = Some(sub.as_form_id()?);
@@ -312,6 +338,8 @@ impl CellRecord {
             climate,
             water_type,
             image_space,
+            music_type,
+            acoustic_space,
         })
     }
 }

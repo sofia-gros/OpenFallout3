@@ -358,6 +358,13 @@ impl ViewerState {
                 self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
             }
             self.markers.extend(loaded.markers);
+            // 内装セルのストリーミングロードなら現在セルを更新する
+            // (屋外グリッドロードでは主セルがプレイヤー位置と一致しない)
+            if let Some(pc) = &loaded.primary_cell {
+                if pc.is_interior() {
+                    self.current_cell = loaded.primary_cell.clone();
+                }
+            }
             self.scene.append(loaded.scene);
             if let Some(fid) = loaded.image_space {
                 if let Some(imgs) = self.master_context.imgs_map.get(&fid) {
@@ -384,6 +391,39 @@ impl ViewerState {
         self.vm.chargen_menu_active = self.chargen_menu.is_active();
         self.sound_engine
             .update(dt, &mut self.vm, &self.master_context, &mut self.vfs);
+
+        // 0.3b ラジオ放送 (Phase 11b: DIAL type 7) → 音楽 (MUSC) の順で更新。
+        // ラジオ再生中は原典同様 BGM を止めるため、音楽へは radio_playing を渡す。
+        self.radio_manager.update(
+            dt,
+            &self.master_context,
+            &mut self.sound_engine,
+            &mut self.vm,
+            &mut self.vfs,
+        );
+        let in_combat = self
+            .vm
+            .locals
+            .iter()
+            .any(|(k, v)| k.ends_with(".in_combat") && *v != 0.0);
+        let music_input = crate::music::MusicInput {
+            // 屋外ストリーミング中は現在セルレコードを保持しないため
+            // 文脈デフォルト (Explore) に委ねる。内装では current_cell を使う。
+            cell: if self.streamer.is_some() {
+                None
+            } else {
+                self.current_cell.as_ref()
+            },
+            in_combat,
+            radio_playing: self.radio_manager.is_playing(),
+        };
+        self.music_manager.update(
+            dt,
+            &music_input,
+            &self.master_context,
+            &mut self.sound_engine,
+            &mut self.vfs,
+        );
 
         // 0.4 キャラクター作成イベント (GetPlayerName / ShowRaceMenu) のポーリング
         self.chargen_menu.poll_events(&mut self.vm);

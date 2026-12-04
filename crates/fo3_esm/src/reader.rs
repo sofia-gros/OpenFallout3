@@ -21,7 +21,7 @@ use crate::records::{
     GmstValue, PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord,
     ScptRecord, SounRecord, SpellRecord, StatRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord,
     WeapRecord, AmmoRecord, ClmtRecord, GrasRecord, LgtmRecord, PwatRecord, RegnRecord, TreeRecord,
-    WatrRecord, WthrRecord,
+    WatrRecord, WthrRecord, AspcRecord, MuscRecord, NoteRecord, TactRecord,
 };
 use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
@@ -32,7 +32,8 @@ use crate::types::{
     REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
     REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TERM, REC_TES4, REC_TXST,
     REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI, REC_LGTM, REC_CLMT, REC_GRAS, REC_PWAT,
-    REC_REGN, REC_TREE, REC_WATR, REC_WTHR, REC_IMAD, REC_IMGS,
+    REC_REGN, REC_TREE, REC_WATR, REC_WTHR, REC_IMAD, REC_IMGS, REC_ASPC, REC_MUSC,
+    REC_NOTE, REC_TACT,
 
 };
 
@@ -797,6 +798,52 @@ impl<R: Read + Seek> EsmReader<R> {
     }
 
 
+
+    /// メディア系レコード (MUSC / NOTE / TACT / ASPC) を全件収集する
+    /// (Phase 11b で追加)。これらは従来どの収集関数にも含まれておらず、
+    /// パースされずに捨てられていた。
+    #[allow(clippy::type_complexity)]
+    pub fn read_media_maps(
+        &mut self,
+    ) -> io::Result<(
+        HashMap<FormId, MuscRecord>,
+        HashMap<FormId, NoteRecord>,
+        HashMap<FormId, TactRecord>,
+        HashMap<FormId, AspcRecord>,
+    )> {
+        let mut musc = HashMap::new();
+        let mut note = HashMap::new();
+        let mut tact = HashMap::new();
+        let mut aspc = HashMap::new();
+        for (header, subs) in
+            self.collect_typed_records(&[REC_MUSC, REC_NOTE, REC_TACT, REC_ASPC])?
+        {
+            match header.type_id {
+                t if t == REC_MUSC => {
+                    if let Ok(rec) = MuscRecord::parse(&header, &subs) {
+                        musc.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_NOTE => {
+                    if let Ok(rec) = NoteRecord::parse(&header, &subs) {
+                        note.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_TACT => {
+                    if let Ok(rec) = TactRecord::parse(&header, &subs) {
+                        tact.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_ASPC => {
+                    if let Ok(rec) = AspcRecord::parse(&header, &subs) {
+                        aspc.insert(header.form_id, rec);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok((musc, note, tact, aspc))
+    }
 
     /// ESM 内の環境系レコード (WTHR, CLMT, WATR, PWAT, REGN, LGTM, GRAS,
     /// TREE) を一括収集する (Phase 10b)。

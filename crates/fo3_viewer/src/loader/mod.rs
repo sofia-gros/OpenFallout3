@@ -32,6 +32,10 @@ pub struct LoadedSceneResult {
     pub cell_lighting: Option<CellLighting>,
     /// 主セルのイメージスペース (CELL.XCIM) の FormID (Phase 10c)
     pub image_space: Option<fo3_esm::FormId>,
+    /// 主セルレコード自体 (Phase 11b: 音楽タイプ XCMO / 音響空間 XCAS の
+    /// 実行時入力として保持する。主セルの選定は image_space と同じ
+    /// 「最初に処理したセル」)
+    pub primary_cell: Option<fo3_esm::CellRecord>,
     pub placed_lights: Vec<PlacedPointLight>,
     pub clear_color: wgpu::Color,
     /// 構築された物理ワールド。`load_scene` に外部の物理ワールド
@@ -142,6 +146,7 @@ fn load_mesh_target(
         scene,
         cell_lighting: None,
         image_space: None,
+        primary_cell: None,
         placed_lights: Vec::new(),
         clear_color: wgpu::Color {
             r: 0.1,
@@ -241,6 +246,7 @@ fn load_actor_target(
         scene,
         cell_lighting: None,
         image_space: None,
+        primary_cell: None,
         placed_lights: Vec::new(),
         clear_color: wgpu::Color {
             r: 0.1,
