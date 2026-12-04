@@ -72,16 +72,18 @@ struct VertexInput {
     @location(7) bone_weights: vec4<f32>,
 };
 
-// Phase 10c: シャドウマップ (指向性光) — group 4 にバインドされる。
+// Phase 10c: シャドウマップ (指向性光)。
+// FINISHER: バインドグループ上限 (4) 適合のため group 0 の binding 2-4 に畳み込み
+// (旧 group 4 を廃止し、スキニングは [camera, model, texture, bone] の 4 グループ化)。
 struct LightCamera {
     light_view_proj: mat4x4<f32>,
 };
 
-@group(4) @binding(0)
+@group(0) @binding(2)
 var t_shadow: texture_depth_2d;
-@group(4) @binding(1)
+@group(0) @binding(3)
 var s_shadow: sampler_comparison;
-@group(4) @binding(2)
+@group(0) @binding(4)
 var<uniform> light_cam: LightCamera;
 
 fn shadow_factor(world_pos: vec3<f32>) -> f32 {

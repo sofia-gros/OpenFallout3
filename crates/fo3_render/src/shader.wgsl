@@ -52,16 +52,17 @@ var t_normal: texture_2d<f32>;
 @group(2) @binding(3)
 var t_glow: texture_2d<f32>;
 
-// Phase 10c: シャドウマップ (指向性光) — group 3 にバインドされる。
+// Phase 10c: シャドウマップ (指向性光)。
+// FINISHER: バインドグループ上限 (4) 適合のため group 0 の binding 2-4 に畳み込み。
 struct LightCamera {
     light_view_proj: mat4x4<f32>,
 };
 
-@group(3) @binding(0)
+@group(0) @binding(2)
 var t_shadow: texture_depth_2d;
-@group(3) @binding(1)
+@group(0) @binding(3)
 var s_shadow: sampler_comparison;
-@group(3) @binding(2)
+@group(0) @binding(4)
 var<uniform> light_cam: LightCamera;
 
 fn shadow_factor(world_pos: vec3<f32>) -> f32 {

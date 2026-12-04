@@ -130,8 +130,9 @@ pub struct RenderContext {
     pub shadow_pipeline: wgpu::RenderPipeline,
     /// Phase 10c: シャドウマップのテクスチャビュー (深度パス書き込み先)
     pub shadow_view: wgpu::TextureView,
-    /// Phase 10c: メインパス用シャドウサンプリングバインドグループ
-    pub shadow_sample_bind_group: wgpu::BindGroup,
+    /// Phase 10c FINISHER: シャドウ比較サンプラ (group 0 binding 3 へ畳み込み;
+    /// viewer がカメラバインドグループ構築時に参照する)
+    pub shadow_sampler: wgpu::Sampler,
     /// Phase 10c: 深度パス用ライトカメラバインドグループ
     pub shadow_camera_bind_group: wgpu::BindGroup,
     /// Phase 10c: ライト視点 view_proj 行列バッファ (64B)
@@ -178,56 +179,10 @@ impl RenderContext {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let shadow_bind_group_layout =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("Shadow Sample Bind Group Layout"),
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            multisampled: false,
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            sample_type: wgpu::TextureSampleType::Depth,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 2,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Uniform,
-                            has_dynamic_offset: false,
-                            min_binding_size: None,
-                        },
-                        count: None,
-                    },
-                ],
-            });
-        let shadow_sample_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Shadow Sample Bind Group"),
-            layout: &shadow_bind_group_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&shadow_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&shadow_sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: shadow_light_buffer.as_entire_binding(),
-                },
-            ],
-        });
+        // Phase 10c FINISHER: シャドウサンプリングは独立バインドグループを持たず、
+        // group 0 (Camera & Lighting) の binding 2/3/4 に畳み込む。スキニング
+        // パイプラインが [camera, model, texture, bone, shadow] の 5 グループに
+        // なりデバイス上限 (max_bind_groups = 4) を超えたための修正。
         let shadow_camera_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("Shadow Camera Bind Group Layout"),
@@ -257,6 +212,7 @@ impl RenderContext {
         });
 
         // Group 0: Camera Uniform (binding 0) + Lighting Uniform (binding 1)
+        //          + Shadow Map (bindings 2-4, Phase 10c FINISHER で畳み込み)
         // 参照元: Gamebryo 2.6 NiCamera, NiLight, NiDirectionalLight, NiPointLight
         let camera_bind_group_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -274,6 +230,35 @@ impl RenderContext {
                     },
                     wgpu::BindGroupLayoutEntry {
                         binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Uniform,
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
+                    },
+                    // Phase 10c FINISHER: シャドウマップ深度テクスチャ
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 2,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            multisampled: false,
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            sample_type: wgpu::TextureSampleType::Depth,
+                        },
+                        count: None,
+                    },
+                    // Phase 10c FINISHER: シャドウ比較サンプラ
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 3,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
+                        count: None,
+                    },
+                    // Phase 10c FINISHER: ライト視点 view_proj バッファ
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 4,
                         visibility: wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Buffer {
                             ty: wgpu::BufferBindingType::Uniform,
@@ -352,7 +337,6 @@ impl RenderContext {
                 &camera_bind_group_layout,
                 &model_bind_group_layout,
                 &texture_bind_group_layout,
-                &shadow_bind_group_layout,
             ],
             push_constant_ranges: &[],
         });
@@ -516,7 +500,6 @@ impl RenderContext {
                     &model_bind_group_layout,
                     &texture_bind_group_layout,
                     &bone_bind_group_layout,
-                    &shadow_bind_group_layout,
                 ],
                 push_constant_ranges: &[],
             });
@@ -667,7 +650,7 @@ impl RenderContext {
             surface_format,
             shadow_pipeline,
             shadow_view,
-            shadow_sample_bind_group,
+            shadow_sampler,
             shadow_camera_bind_group,
             shadow_light_buffer,
             shadow_map_size,

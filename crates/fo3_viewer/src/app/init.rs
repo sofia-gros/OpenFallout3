@@ -239,6 +239,19 @@ impl ViewerState {
                     binding: 1,
                     resource: lighting_buffer.as_entire_binding(),
                 },
+                // Phase 10c FINISHER: シャドウマップ (group 0 へ畳み込み)
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&context.shadow_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::Sampler(&context.shadow_sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: context.shadow_light_buffer.as_entire_binding(),
+                },
             ],
         });
 

@@ -460,12 +460,9 @@ impl RenderScene {
                 } else {
                     &context.pipeline
                 });
-                // Phase 10c: シャドウサンプリンググループ (静的=3 / スキン=4)
-                if is_skinned {
-                    render_pass.set_bind_group(4, &context.shadow_sample_bind_group, &[]);
-                } else {
-                    render_pass.set_bind_group(3, &context.shadow_sample_bind_group, &[]);
-                }
+                // Phase 10c FINISHER: シャドウサンプリングは group 0
+                // (カメラ&ライティング, binding 2-4) に畳み込み済み。
+                // group 0 は呼び出し側がセットするため、ここでの個別セットは不要。
                 current_skinned = Some(is_skinned);
             }
 
@@ -514,11 +511,7 @@ impl RenderScene {
                 } else {
                     &context.transparent_pipeline
                 });
-                if is_skinned {
-                    render_pass.set_bind_group(4, &context.shadow_sample_bind_group, &[]);
-                } else {
-                    render_pass.set_bind_group(3, &context.shadow_sample_bind_group, &[]);
-                }
+                // Phase 10c FINISHER: シャドウは group 0 に畳み込み済み (上記参照)。
                 current_trans_skinned = Some(is_skinned);
             }
 
