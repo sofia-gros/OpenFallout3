@@ -309,12 +309,47 @@ impl FloatInterpolator {
     }
 }
 
+/// Key data held by a boolean interpolator: the key array, its
+/// count (the array length) and its key type.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BoolKeyData {
+    pub keys: Vec<BoolKey>,
+    pub key_type: u32,
+    /// Set from the key type by the data's own key setup.
+    pub key_type_byte: u8,
+}
+
+impl BoolKeyData {
+    /// Key setup on the data object: the previous key array is
+    /// released first (through the cleanup for the previous key
+    /// type); then, when both a key array and a nonzero key type
+    /// are supplied, the array and type are stored and the mapped
+    /// type byte is set; otherwise the array, count, type and type
+    /// byte are all cleared.
+    pub fn set_keys(&mut self, keys: Vec<BoolKey>, key_type: u32) {
+        if !keys.is_empty() && key_type != 0 {
+            self.key_type_byte = key_type as u8;
+            self.keys = keys;
+            self.key_type = key_type;
+        } else {
+            self.keys = Vec::new();
+            self.key_type = 0;
+            self.key_type_byte = 0;
+        }
+    }
+}
+
 /// Boolean interpolator: posed (constant) or keyed with step blending.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BoolInterpolator {
     pub keys: Vec<BoolKey>,
     pub posed_value: bool,
     pub key_type: u32,
+    /// Lazily created key-data object; absent until the key setup
+    /// step first needs it.
+    pub key_data: Option<Box<BoolKeyData>>,
+    /// Cleared by the key setup step after it stores new keys.
+    pub key_data_changed: bool,
 }
 
 impl BoolInterpolator {
@@ -323,6 +358,27 @@ impl BoolInterpolator {
             keys: Vec::new(),
             posed_value,
             key_type: 0,
+            key_data: None,
+            key_data_changed: false,
+        }
+    }
+
+    /// Key setup: when the key type is nonzero, the key-data object
+    /// is created if it does not exist yet, its key setup runs with
+    /// the supplied keys and type, and the changed flag is cleared;
+    /// when the key type is zero, the existing key-data object (if
+    /// any) is set up with no keys instead.
+    pub fn setup_key_data(&mut self, keys: Vec<BoolKey>, key_type: u32) {
+        if key_type > 0 {
+            if self.key_data.is_none() {
+                self.key_data = Some(Box::new(BoolKeyData::default()));
+            }
+            if let Some(data) = &mut self.key_data {
+                data.set_keys(keys, key_type);
+            }
+            self.key_data_changed = false;
+        } else if let Some(data) = &mut self.key_data {
+            data.set_keys(Vec::new(), 0);
         }
     }
 
@@ -534,6 +590,12 @@ impl Interpolator {
         }
     }
 
+    /// Active time-range propagation entry: forwards the range to
+    /// this interpolator's own range handling.
+    pub fn set_active_time_range(&mut self, start: f32, end: f32) {
+        self.set_time_range(start, end);
+    }
+
     /// Viewer strings: the class name line for this interpolator.
     pub fn append_viewer_strings(&self, strings: &mut ViewerStrings) {
         let name = match self {
@@ -675,6 +737,16 @@ pub struct RuntimeModifier {
 }
 
 impl RuntimeModifier {
+    /// Construction forwards the modifier name to the base modifier
+    /// state, which stores it; every other field starts at its
+    /// default.
+    pub fn new(name: &str) -> Self {
+        RuntimeModifier {
+            name: name.to_string(),
+            ..RuntimeModifier::default()
+        }
+    }
+
     pub fn update(&mut self, time: f32, data: &mut ParticleSystemData) {
         self.update_calls += 1;
         if let Some(f) = self.on_update {
@@ -980,6 +1052,37 @@ impl ParticleSystemRuntime {
     }
 }
 
+/// Reference-object state: the scalar fields a reference object's
+/// initialization zeroes, plus the base-initialization hook.
+#[derive(Clone, Debug, Default)]
+pub struct RefObject {
+    pub field_08: i32,
+    pub field_0c: i32,
+    pub field_10: i32,
+    pub base_init_calls: u32,
+}
+
+impl RefObject {
+    /// Initialization: the base initialization runs first, then
+    /// field_08 is zeroed, the class-table word is assigned (the
+    /// binary's vtable model; the port records the assignment by
+    /// the base hook above and carries no vtable word), field_0c
+    /// and field_10 are zeroed, and the object itself is returned.
+    pub fn initialize(&mut self) -> &mut Self {
+        self.base_init_calls += 1;
+        self.field_08 = 0;
+        self.field_0c = 0;
+        self.field_10 = 0;
+        self
+    }
+}
+
+/// Class name table for the boolean key-data class, returned by
+/// its static-data accessor.
+pub fn bool_data_class_names() -> &'static [&'static str] {
+    &["NiBoolData"]
+}
+
 /// Free-task pool + queue used by the scheduled update path.
 #[derive(Default)]
 pub struct UpdateTaskSystem {
@@ -1192,6 +1295,19 @@ impl<T> RefList<T> {
 
     pub fn add_tail(&mut self, item: T) {
         self.items.push(item);
+    }
+
+    /// Anchor insertion: a new node holding `item` is linked in
+    /// directly after the anchor node at `anchor`. The new node's
+    /// previous link is the anchor and its next link is the node
+    /// that followed the anchor; that following node's previous
+    /// link becomes the new node, or, when the anchor was the tail,
+    /// the list tail becomes the new node. The element count grows
+    /// by one and the new node's index is returned.
+    pub fn insert_after_anchor(&mut self, anchor: usize, item: T) -> usize {
+        let index = anchor + 1;
+        self.items.insert(index, item);
+        index
     }
 
     pub fn remove_all(&mut self) {
@@ -1588,6 +1704,7 @@ pub struct EmitterController {
     pub base_copy_calls: u32,
     pub base_register_calls: u32,
     pub base_save_calls: u32,
+    pub base_destroy_calls: u32,
 }
 
 impl Default for EmitterController {
@@ -1617,6 +1734,7 @@ impl Default for EmitterController {
             base_copy_calls: 0,
             base_register_calls: 0,
             base_save_calls: 0,
+            base_destroy_calls: 0,
         }
     }
 }
@@ -1700,6 +1818,30 @@ impl EmitterController {
             }
         }
         true
+    }
+
+    /// Active time-range propagation: the base single-interpolator
+    /// step forwards the range to the controller interpolator when
+    /// present, then the visibility interpolator receives the same
+    /// range when present.
+    pub fn set_active_time_range(&mut self, start: f32, end: f32) {
+        if let Some(interp) = &mut self.controller_interpolator {
+            interp.set_active_time_range(start, end);
+        }
+        if let Some(interp) = &mut self.visibility_interpolator {
+            interp.set_active_time_range(start, end);
+        }
+    }
+
+    /// Destruction: the birth-rate key array's storage is freed,
+    /// the visibility interpolator's reference is released when
+    /// present, and the base destruction runs last.
+    pub fn destroy(&mut self) {
+        self.birth_rate_keys = FloatArray::new();
+        if self.visibility_interpolator.is_some() {
+            self.visibility_interpolator = None;
+        }
+        self.base_destroy_calls += 1;
     }
 
     pub fn get_interpolator(&self, index: u16) -> Option<&Interpolator> {

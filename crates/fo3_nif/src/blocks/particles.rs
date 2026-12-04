@@ -1036,14 +1036,25 @@ pub struct NiParticleSystem {
 
 impl NiParticleSystem {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut system = Self::load_binary(reader)?;
+        let num = reader.read_u32::<LittleEndian>()? as usize;
+        system.modifiers = read_refs(reader, num, "modifiers")?;
+        Ok(system)
+    }
+
+    /// Load body: the base (geometry) load, then the world-space
+    /// flag is read through the stream (one byte, advancing the
+    /// read position by the amount read) and stored, and the
+    /// stream state is reset. The modifier list is loaded by the
+    /// separate modifier load, not by this body.
+    fn load_binary<R: Read>(reader: &mut R) -> io::Result<Self> {
         let geom = NiGeometry::read(reader)?;
         let world_space = read_bool(reader)?;
-        let num = reader.read_u32::<LittleEndian>()? as usize;
-        let modifiers = read_refs(reader, num, "modifiers")?;
+        reset_stream_state();
         Ok(NiParticleSystem {
             geom,
             world_space,
-            modifiers,
+            modifiers: Vec::new(),
         })
     }
 }
