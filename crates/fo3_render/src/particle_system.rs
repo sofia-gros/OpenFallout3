@@ -454,6 +454,10 @@ pub struct BlendInterpolator {
     pub single_channel: bool,
     pub single_index: u8,
     pub single_value: f32,
+    /// The single interpolator, kept apart from the channel array:
+    /// when exactly one channel is present, range propagation goes
+    /// to this interpolator alone.
+    pub single_interpolator: Option<Box<Interpolator>>,
     /// When set, the highest-weight search returns the fixed index.
     pub fixed: bool,
     pub fixed_index: u8,
@@ -485,6 +489,7 @@ impl BlendInterpolator {
             single_channel: false,
             single_index: 0,
             single_value: 0.0,
+            single_interpolator: None,
             fixed: false,
             fixed_index: 0,
             accumulate,
@@ -536,10 +541,18 @@ impl BlendInterpolator {
         self.entries[index as usize].value
     }
 
-    /// Stores the time range and forwards it to the channel interpolator.
+    /// Active time-range propagation: when exactly one channel is
+    /// present, the range goes only to the single interpolator and
+    /// no channel entry is touched; otherwise the range goes to
+    /// every present channel interpolator, in channel order. The
+    /// blend itself stores no range.
     pub fn set_time_range(&mut self, lo: f32, hi: f32) {
-        self.lo_key_time = lo;
-        self.hi_key_time = hi;
+        if self.single_channel {
+            if let Some(interp) = &mut self.single_interpolator {
+                interp.set_time_range(lo, hi);
+            }
+            return;
+        }
         for e in &mut self.entries {
             if let Some(interp) = &mut e.interpolator {
                 interp.set_time_range(lo, hi);
