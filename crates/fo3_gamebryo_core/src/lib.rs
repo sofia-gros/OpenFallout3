@@ -4,6 +4,8 @@
 //! 参照元: Gamebryo 2.6 SDK NiTransform, NiBound, NiAVObject
 
 pub mod scene_graph;
+pub mod geometry;
+pub mod skin_partition;
 
 pub use glam::{Mat3, Mat4, Vec3};
 

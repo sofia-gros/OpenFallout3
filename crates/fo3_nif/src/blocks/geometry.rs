@@ -23,29 +23,75 @@ pub struct MaterialData {
     pub material_extra_data: Vec<i32>,
     pub active_material: i32,
     pub material_needs_update: bool,
+    /// 旧形式シェーダ名（固定文字列として読んだ場合のみ）
+    pub shader_name: Option<String>,
+    /// 旧形式シェーダ名（文字列テーブル参照として読んだ場合のみ）
+    pub shader_name_index: Option<u32>,
+    /// 旧形式シェーダ実装番号
+    pub shader_implementation: Option<u32>,
 }
 
 impl MaterialData {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let num_materials = reader.read_u32::<LittleEndian>()? as usize;
-        let mut material_names = Vec::with_capacity(num_materials);
-        for _ in 0..num_materials {
-            material_names.push(reader.read_u32::<LittleEndian>()?);
+        // このポートが受け付ける NIF バージョンは 20.2.0.7 固定
+        // （`header.rs` がそれ以外を拒否する）。
+        Self::read_with_version(reader, 0x1402_0007)
+    }
+
+    /// ストリームバージョン付き読み込み。原典のジオメトリ読み込み手順どおり:
+    /// - バージョン >= 0x14020005: マテリアル数を読み、各マテリアルについて
+    ///   「名前（文字列テーブル参照）→ 追加データ」を交互に読む。
+    ///   最後に有効マテリアル番号を読む
+    /// - それ未満でバージョン >= 0x05000015: シェーダ有無フラグを読み、
+    ///   有る場合はシェーダ名（バージョン < 0x14010001 では固定文字列、
+    ///   それ以外は文字列テーブル参照）と実装番号を読む
+    /// - バージョン >= 0x14020007: データ変更フラグを読む
+    pub fn read_with_version<R: Read>(reader: &mut R, stream_version: u32) -> io::Result<Self> {
+        let mut material_names = Vec::new();
+        let mut material_extra_data = Vec::new();
+        let mut active_material = 0;
+        let mut shader_name = None;
+        let mut shader_name_index = None;
+        let mut shader_implementation = None;
+
+        if stream_version >= 0x1402_0005 {
+            let num_materials = reader.read_u32::<LittleEndian>()? as usize;
+            material_names.reserve(num_materials);
+            material_extra_data.reserve(num_materials);
+            for _ in 0..num_materials {
+                material_names.push(reader.read_u32::<LittleEndian>()?);
+                material_extra_data.push(reader.read_i32::<LittleEndian>()?);
+            }
+            active_material = reader.read_i32::<LittleEndian>()?;
+        } else if stream_version >= 0x0500_0015 {
+            let has_shader = reader.read_u8()? != 0;
+            if has_shader {
+                if stream_version < 0x1401_0001 {
+                    let len = reader.read_u32::<LittleEndian>()? as usize;
+                    let mut bytes = vec![0u8; len];
+                    reader.read_exact(&mut bytes)?;
+                    shader_name = Some(String::from_utf8_lossy(&bytes).into_owned());
+                } else {
+                    shader_name_index = Some(reader.read_u32::<LittleEndian>()?);
+                }
+                shader_implementation = Some(reader.read_u32::<LittleEndian>()?);
+            }
         }
 
-        let mut material_extra_data = Vec::with_capacity(num_materials);
-        for _ in 0..num_materials {
-            material_extra_data.push(reader.read_i32::<LittleEndian>()?);
-        }
-
-        let active_material = reader.read_i32::<LittleEndian>()?;
-        let material_needs_update = reader.read_u8()? != 0;
+        let material_needs_update = if stream_version >= 0x1402_0007 {
+            reader.read_u8()? != 0
+        } else {
+            false
+        };
 
         Ok(MaterialData {
             material_names,
             material_extra_data,
             active_material,
             material_needs_update,
+            shader_name,
+            shader_name_index,
+            shader_implementation,
         })
     }
 }
