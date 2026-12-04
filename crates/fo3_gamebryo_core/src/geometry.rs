@@ -61,9 +61,22 @@ impl RotationMatrix3 {
         RotationMatrix3 { entries: result }
     }
 
-    /// 左合成用の積（合成順序の異なる入口。計算は標準の行列積）。
+    /// 左合成用の積: 第 1 オペランドを転置してから掛ける積。
+    /// 結果[i][j] = Σ_k self[k][i] * other[k][j]（標準の行列積とは異なる）。
     pub fn multiply_compose(&self, other: &RotationMatrix3) -> RotationMatrix3 {
-        self.multiply(other)
+        let a = &self.entries;
+        let b = &other.entries;
+        let mut result = [[0.0f32; 3]; 3];
+        result[0][0] = a[0][0] * b[0][0] + a[1][0] * b[1][0] + a[2][0] * b[2][0];
+        result[0][1] = a[0][0] * b[0][1] + a[1][0] * b[1][1] + a[2][0] * b[2][1];
+        result[0][2] = a[0][0] * b[0][2] + a[1][0] * b[1][2] + a[2][0] * b[2][2];
+        result[1][0] = a[0][1] * b[0][0] + a[1][1] * b[1][0] + a[2][1] * b[2][0];
+        result[1][1] = a[0][1] * b[0][1] + a[1][1] * b[1][1] + a[2][1] * b[2][1];
+        result[1][2] = a[0][1] * b[0][2] + a[1][1] * b[1][2] + a[2][1] * b[2][2];
+        result[2][0] = a[0][2] * b[0][0] + a[1][2] * b[1][0] + a[2][2] * b[2][0];
+        result[2][1] = a[0][2] * b[0][1] + a[1][2] * b[1][1] + a[2][2] * b[2][1];
+        result[2][2] = a[0][2] * b[0][2] + a[1][2] * b[1][2] + a[2][2] * b[2][2];
+        RotationMatrix3 { entries: result }
     }
 
     /// 逆行列を求める。特異行列なら false を返し `inverse` は変更しない。
@@ -681,8 +694,6 @@ pub struct NiGeometry {
     pub property_state: PropertyState,
     /// ワールドバウンド（未確保なら None）
     pub world_bound: Option<NiBound>,
-    /// 前回のワールドバウンド
-    pub previous_world_bound: NiBound,
     /// マテリアル列（名前と追加データ）
     pub materials: Vec<(String, u32)>,
     /// 有効マテリアル番号
@@ -703,7 +714,6 @@ impl Default for NiGeometry {
             shader: None,
             property_state: PropertyState::default(),
             world_bound: None,
-            previous_world_bound: NiBound::default(),
             materials: Vec::new(),
             active_material: 0,
             data_dirty: false,
@@ -745,11 +755,12 @@ impl NiGeometry {
         process.append(self.av.object_id);
     }
 
-    /// ジオメトリデータへ法線再計算を転送する。
+    /// ジオメトリデータへ法線再計算を転送する。データは無条件に
+    /// 参照される（データが無い状態は原典では参照そのものが失敗する
+    /// 状態であり、所有モデルでは unwrap のパニックとして表す）。
     pub fn calculate_normals(&self) {
-        if let Some(data) = &self.geometry_data {
-            data.borrow_mut().calculate_normals();
-        }
+        let data = self.geometry_data.as_ref().unwrap();
+        data.borrow_mut().calculate_normals();
     }
 
     /// 変換を適用する。
@@ -760,10 +771,8 @@ impl NiGeometry {
     /// 適用行列の逆行列を右から掛けて変換する。
     /// 最後にバウンディングスフィアを再計算する。
     pub fn apply_transform(&mut self, matrix: &RotationMatrix3, translation: [f32; 3], on_left: bool) {
-        let data_rc = match &self.geometry_data {
-            Some(data) => data.clone(),
-            None => return,
-        };
+        // データは先頭で無条件に参照される（None 早期リターンは無い）。
+        let data_rc = self.geometry_data.clone().unwrap();
         let local_rotation = RotationMatrix3::from_glam(self.av.local_transform.rotation);
         let local_translation = self.av.local_transform.translation;
         let local_translation_point = [local_translation.x, local_translation.y, local_translation.z];
@@ -815,9 +824,13 @@ impl NiGeometry {
         if !self.av.register_streamables(stream) {
             return false;
         }
-        if let Some(data) = &self.geometry_data {
-            data.borrow().register_streamables(stream);
-        }
+        // ジオメトリデータは無条件に登録される。スキンインスタンスは
+        // 原典どおり存在する場合のみ登録される。
+        self.geometry_data
+            .as_ref()
+            .unwrap()
+            .borrow()
+            .register_streamables(stream);
         if let Some(skin) = &self.skin_instance {
             skin.borrow().register_streamables(stream);
         }
@@ -838,11 +851,10 @@ impl NiGeometry {
                 return false;
             }
         }
-        match (&self.geometry_data, &other.geometry_data) {
-            (Some(data), Some(other_data)) => data.borrow().is_equal_to(&other_data.borrow()),
-            (None, None) => true,
-            _ => false,
-        }
+        // 最終比較: 両側のジオメトリデータは無条件に参照される。
+        let data = self.geometry_data.as_ref().unwrap().borrow();
+        let other_data = other.geometry_data.as_ref().unwrap().borrow();
+        data.is_equal_to(&other_data)
     }
 
     /// モデルデータを差し替える。差し替え先がある場合のみ行い、
@@ -868,7 +880,9 @@ impl NiGeometry {
     /// 変換から更新する。bit 22 が立っていれば、バウンドが変化したか
     /// どうかで bit 22 を立て直す／落とす。
     pub fn update_world_bound(&mut self) {
-        let previous = self.previous_world_bound;
+        // 前回バウンドは入口時点の現在のワールドバウンドのコピー
+        // （未確保なら既定バウンド）。フィールドには保持しない。
+        let previous = self.world_bound.unwrap_or_default();
         if !(self.av.flag19() && !self.av.flag13()) && previous.radius != 0.0 {
             return;
         }
@@ -886,7 +900,7 @@ impl NiGeometry {
             self.world_bound = Some(NiBound {
                 center: world_transform.rotation * (world.center * world_transform.scale)
                     + world_transform.translation,
-                radius: world.radius,
+                radius: world.radius * world_transform.scale,
             });
         } else if let Some(data) = &self.geometry_data {
             let data_bound = data.borrow().bound;
@@ -972,9 +986,12 @@ impl NiGeometry {
                 }
             }
         }
-        if let Some(data) = &self.geometry_data {
-            data.borrow_mut().set_data_consistency(consistency);
-        }
+        // 最終設定: ジオメトリデータは無条件に参照される。
+        self.geometry_data
+            .as_ref()
+            .unwrap()
+            .borrow_mut()
+            .set_data_consistency(consistency);
     }
 
     /// 表示前処理（補助関数版）: レンダラへプロパティ状態への参照を
@@ -1061,14 +1078,21 @@ impl NiGeometry {
 
     /// リンク解決: 基底処理の後、読み込み済みオブジェクト列から
     /// ジオメトリデータとスキンインスタンスを取り出して差し替える。
+    /// 2 回の取り出しはどちらも無条件に代入される: キューが空なら
+    /// フィールドは空になり、型の合わないオブジェクトが来た場合も
+    /// フィールドは上書きされる（原典はポインタをそのままキャスト
+    /// 代入する。型の合わないポインタは所有モデルでは表せないため、
+    /// その場合は空として上書きする）。
     pub fn link_object(&mut self, stream: &mut StreamState) {
         self.av.link_object(stream);
-        if let Some(LoadedObject::GeometryData(data)) = stream.get_loaded_object() {
-            self.geometry_data = Some(data);
-        }
-        if let Some(LoadedObject::SkinInstance(skin)) = stream.get_loaded_object() {
-            self.skin_instance = Some(skin);
-        }
+        self.geometry_data = match stream.get_loaded_object() {
+            Some(LoadedObject::GeometryData(data)) => Some(data),
+            _ => None,
+        };
+        self.skin_instance = match stream.get_loaded_object() {
+            Some(LoadedObject::SkinInstance(skin)) => Some(skin),
+            _ => None,
+        };
     }
 
     /// 保存: 基底保存 → ジオメトリデータのリンク ID → スキン

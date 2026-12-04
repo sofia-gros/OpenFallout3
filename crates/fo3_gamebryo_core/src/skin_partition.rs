@@ -395,34 +395,37 @@ impl SkinPartitionData {
 }
 
 /// バイト列比較（要素型ごとのバッファ等値判定）。
+///
+/// 原典の比較は両バッファを無条件に参照して先頭 `count` 要素を比べる
+/// （要素数が 0 のときだけ何も参照せず等しいと判定する）。欠けた
+/// バッファは原典では参照そのものが失敗する状態であり、所有モデル
+/// では unwrap のパニックとして表す。ボーンインデックス用バッファ
+/// だけは呼び出し側で有無を検査してから使う（原典どおり）。
 fn buffers_equal_u16(right: Option<&[u16]>, left: Option<&[u16]>, count: usize) -> bool {
-    match (right, left) {
-        (Some(right), Some(left)) => {
-            right.len() >= count && left.len() >= count && right[..count] == left[..count]
-        }
-        (None, None) => true,
-        _ => false,
+    if count == 0 {
+        return true;
     }
+    let right = right.unwrap();
+    let left = left.unwrap();
+    right.len() >= count && left.len() >= count && right[..count] == left[..count]
 }
 
 fn buffers_equal_f32(right: Option<&[f32]>, left: Option<&[f32]>, count: usize) -> bool {
-    match (right, left) {
-        (Some(right), Some(left)) => {
-            right.len() >= count && left.len() >= count && right[..count] == left[..count]
-        }
-        (None, None) => true,
-        _ => false,
+    if count == 0 {
+        return true;
     }
+    let right = right.unwrap();
+    let left = left.unwrap();
+    right.len() >= count && left.len() >= count && right[..count] == left[..count]
 }
 
 fn buffers_equal_u8(right: Option<&[u8]>, left: Option<&[u8]>, count: usize) -> bool {
-    match (right, left) {
-        (Some(right), Some(left)) => {
-            right.len() >= count && left.len() >= count && right[..count] == left[..count]
-        }
-        (None, None) => true,
-        _ => false,
+    if count == 0 {
+        return true;
     }
+    let right = right.unwrap();
+    let left = left.unwrap();
+    right.len() >= count && left.len() >= count && right[..count] == left[..count]
 }
 
 /// 三角形ジオメトリの読み取り元（構築パイプラインが要求する最小インターフェース）。
@@ -486,15 +489,15 @@ impl SortedIndexList {
     }
 
     /// バッファ容量を変更する（有効要素は先頭から保持される）。
+    /// 要素数フィールドは変更しない: 容量より要素数が多い状態でも
+    /// 要素数はそのまま残る（原典どおり。コピーできるのは新しい
+    /// バッファに収まる分までで、それ以降の要素は保持されない）。
     pub fn set_size(&mut self, new_capacity: usize) {
         if new_capacity != self.capacity() {
             let mut fresh = vec![0u16; new_capacity];
             let keep = self.count.min(new_capacity);
             fresh[..keep].copy_from_slice(&self.data[..keep]);
             self.data = fresh;
-            if self.count > new_capacity {
-                self.count = new_capacity;
-            }
         }
     }
 
@@ -1345,8 +1348,15 @@ impl IntKeyMap {
 /// 場合は失敗 (false) を返す。未使用セットは詰めて除去され、
 /// 対応表は新しい番号へ振り直される。
 ///
-/// 戻り値: (成功フラグ, 対応表, 確定したセット数)。
-/// 対応表のうち所属が決まらなかった要素は -1（原典では未初期化領域）。
+/// 戻り値: (成功フラグ, 対応表, セット数)。
+/// セット数は成功時にだけ確定値へ更新される。失敗時は原典では
+/// セット数へ何も代入されないため、呼び出し側が保持していた前回値
+/// `previous_count` をそのまま返す（呼び出し側は戻り値を前回値として
+/// 次回へ渡す）。
+/// 対応表のうち所属が決まらなかった要素は原典では未初期化領域に
+/// 残る。未初期化メモリは安全な Rust では表せないため、決して
+/// 割り当てられない番兵値 i32::MIN で初期化して表す（-1 は退化
+/// 三角形等へ実際に割り当てられる値なので区別する）。
 pub fn build_triangle_set_mapping(
     geometry: &dyn TriangleGeometrySource,
     weights: &[VertexBoneWeights],
@@ -1354,12 +1364,13 @@ pub fn build_triangle_set_mapping(
     input: u32,
     finalize_sets: &mut dyn FnMut(u32, &mut BoneLodSetList),
     group_ids: Option<&[i32]>,
+    previous_count: usize,
 ) -> (bool, Vec<i32>, usize) {
     let triangles = geometry.triangle_count() as usize;
     let remap_u32: Option<Vec<u32>> = group_ids.map(|ids| ids.iter().map(|&v| v as u32).collect());
     build_bone_lod_controller_sets(geometry, weights, sets, remap_u32.as_deref());
     finalize_sets(input, sets);
-    let mut mapping = vec![-1i32; triangles];
+    let mut mapping = vec![i32::MIN; triangles];
     let set_count = sets.count();
     let mut used_flags = vec![0u8; set_count];
 
@@ -1399,7 +1410,9 @@ pub fn build_triangle_set_mapping(
                 && group_ids[indices[1] as usize] != group_ids[indices[2] as usize]
                 && group_ids[indices[0] as usize] != group_ids[indices[2] as usize]
             {
-                return (false, mapping, sets.count());
+                // 失敗時は何も代入しない: セット数は前回値のまま、
+                // 作業用フラグも解放されない（原典どおり）。
+                return (false, mapping, previous_count);
             }
         }
     } else {
