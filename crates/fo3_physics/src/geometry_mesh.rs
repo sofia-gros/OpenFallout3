@@ -695,3 +695,612 @@ pub fn update_closest_point(
     }
     collector.best_distance
 }
+
+// ---------------------------------------------------------------------------
+// Hull construction family: hull building, connectivity flood fill, vertex
+// replacement, geometry export, edge splitting, descriptor cover checks,
+// node/state resets backed by the shared zero-vector constant, ray casting
+// against one triangle body, and edge-collapse hull simplification.
+//
+// The shared vector constant used by the reset routines is the all-zero
+// vector: in the original binary it lives in uninitialized storage (no raw
+// bytes and no code reference to its address exist in the file), and the
+// decompiled sources bind it to a variable named `zero`.
+// ---------------------------------------------------------------------------
+
+/// The all-zero four-component vector stored in the original's
+/// uninitialized constant slot and assigned by the reset routines.
+pub const ZERO_VECTOR: Vec4 = [0.0; 4];
+
+/// One triangle of a connectivity flood fill: three packed links (a link
+/// names the neighbouring triangle and the edge index on it) and a visit
+/// tag, plus singly-linked list membership.
+#[derive(Clone, Copy, Debug)]
+pub struct FloodTriangle {
+    pub links: [Option<(usize, usize)>; 3],
+    pub visit_tag: i32,
+    pub list_next: Option<usize>,
+}
+
+impl Default for FloodTriangle {
+    fn default() -> Self {
+        FloodTriangle {
+            links: [None; 3],
+            visit_tag: 0,
+            list_next: None,
+        }
+    }
+}
+
+/// Counts the connected components of a flood mesh: every triangle's
+/// visit tag is first reset to -1, then each unvisited triangle starts a
+/// new component whose flood spreads over the packed links with a stack
+/// seeded by the start triangle's three edges. A popped edge is replaced
+/// by the link it points at; an unvisited target is tagged with the
+/// current component index and its two other edges (the ones reached by
+/// the (9 >> 2k) & 3 and (18 >> 2k) & 3 index maps) are pushed. Returns
+/// the component count.
+pub fn count_connected_components(triangles: &mut [FloodTriangle], head: Option<usize>) -> i32 {
+    let mut current = head;
+    while let Some(index) = current {
+        triangles[index].visit_tag = -1;
+        current = triangles[index].list_next;
+    }
+
+    let mut counter: i32 = 0;
+    let mut stack: Vec<(usize, usize)> = Vec::new();
+    let mut current = head;
+    while let Some(start) = current {
+        let next_in_list = triangles[start].list_next;
+        if triangles[start].visit_tag == -1 {
+            stack.clear();
+            stack.push((start, 0));
+            stack.push((start, 1));
+            stack.push((start, 2));
+            triangles[start].visit_tag = counter;
+            counter += 1;
+            while let Some(&(node, edge_index)) = stack.last() {
+                let link = triangles[node].links[edge_index];
+                stack.pop();
+                let (target, target_edge) = match link {
+                    Some(pair) => pair,
+                    None => continue,
+                };
+                if triangles[target].visit_tag != -1 {
+                    continue;
+                }
+                let doubled = target_edge + target_edge;
+                let first = (9 >> doubled) & 3;
+                triangles[target].visit_tag = counter - 1;
+                stack.push((target, first));
+                let second = (18 >> doubled) & 3;
+                stack.push((target, second));
+            }
+        }
+        current = next_in_list;
+    }
+    counter
+}
+
+impl LinkedMesh {
+    /// The vertex id at the end of `edge`: the start of its next edge.
+    pub fn edge_end(&self, edge: MeshEdge) -> usize {
+        self.edge_start(edge.next())
+    }
+
+    /// True when `edge` has no linked neighbour (its link word carries
+    /// no triangle bits).
+    pub fn edge_is_naked(&self, edge: MeshEdge) -> bool {
+        !self.edge_link(edge).is_valid()
+    }
+
+    /// Replaces vertex `from` with vertex `to` in every triangle of the
+    /// face list: each triangle that referenced `from` (now referencing
+    /// `to`) or already referenced `to` is collected, in walk order and
+    /// with duplicates, then every pair of collected triangles has its
+    /// matching naked edges bound to each other (a naked edge of the
+    /// first whose start/end are the second's end/start), and finally
+    /// `from` is removed through the vertex-removal callback.
+    pub fn replace_vertex(
+        &mut self,
+        from: usize,
+        to: usize,
+        remove_vertex: &mut dyn FnMut(usize),
+    ) {
+        let mut affected: Vec<usize> = Vec::new();
+        let mut current = self.face_head;
+        while let Some(slot) = current {
+            let next = self.triangles[slot].list_next;
+            for i in 0..3 {
+                if self.triangles[slot].vertices[i] == from {
+                    affected.push(slot);
+                    self.triangles[slot].vertices[i] = to;
+                } else if self.triangles[slot].vertices[i] == to {
+                    affected.push(slot);
+                }
+            }
+            current = next;
+        }
+        for i in 0..affected.len() {
+            for j in (i + 1)..affected.len() {
+                let (a, b) = (affected[i], affected[j]);
+                for k in 0..3 {
+                    let e0 = MeshEdge::new(a, k);
+                    if !self.edge_is_naked(e0) {
+                        continue;
+                    }
+                    for l in 0..3 {
+                        let e1 = MeshEdge::new(b, l);
+                        if self.edge_is_naked(e1)
+                            && self.edge_start(e0) == self.edge_end(e1)
+                            && self.edge_end(e0) == self.edge_start(e1)
+                        {
+                            self.bind_edge(e0, e1);
+                        }
+                    }
+                }
+            }
+        }
+        remove_vertex(from);
+    }
+
+    fn add_cloned_triangle(&mut self, source: usize) -> usize {
+        let mut clone = self.triangles[source];
+        clone.list_previous = self.face_tail;
+        clone.list_next = None;
+        let slot = self.triangles.len();
+        self.triangles.push(clone);
+        if let Some(previous) = self.face_tail {
+            self.triangles[previous].list_next = Some(slot);
+        } else {
+            self.face_head = Some(slot);
+        }
+        self.face_tail = Some(slot);
+        self.face_count += 1;
+        slot
+    }
+
+    fn set_triangle_corners(&mut self, slot: usize, corners: [usize; 3]) {
+        self.triangles[slot].vertices = corners;
+    }
+
+    /// Splits `edge` at a new vertex. When the edge is naked, one new
+    /// triangle is cloned from the edge's triangle and given the corners
+    /// (vertex, apex, start); the edge's start becomes the vertex and the
+    /// new triangle is bound along the edge's previous edge and its link,
+    /// with its third edge bound to the null edge. When the edge is
+    /// linked, a second triangle is cloned from the linked triangle with
+    /// corners (vertex, linked apex, linked end), both starts become the
+    /// vertex, and the two new triangles are bound to each other through
+    /// the original edge pair. With `update_planes` set, the plane
+    /// recompute callback runs on the new triangle(s) first and then on
+    /// the original triangle(s), in the original order. Returns the
+    /// previous edge of `edge`.
+    pub fn split_edge(
+        &mut self,
+        edge: MeshEdge,
+        vertex: usize,
+        update_planes: bool,
+        recompute_plane: &mut dyn FnMut(usize),
+    ) -> MeshEdge {
+        let link = self.edge_link(edge);
+        if !link.is_valid() {
+            let source = edge.triangle.unwrap();
+            let t1 = self.add_cloned_triangle(source);
+            let corners = [vertex, self.edge_apex(edge), self.edge_start(edge)];
+            self.set_triangle_corners(t1, corners);
+            self.set_edge_start(edge, vertex);
+            let prev_link = self.edge_link(edge.prev());
+            self.bind_edge(MeshEdge::new(t1, 1), prev_link);
+            self.bind_edge(MeshEdge::new(t1, 0), edge.prev());
+            self.bind_edge(MeshEdge::new(t1, 2), MeshEdge::null());
+            if update_planes {
+                recompute_plane(t1);
+                recompute_plane(source);
+            }
+        } else {
+            let source = edge.triangle.unwrap();
+            let linked_source = link.triangle.unwrap();
+            let t1 = self.add_cloned_triangle(source);
+            let t2 = self.add_cloned_triangle(linked_source);
+            let corners1 = [vertex, self.edge_apex(edge), self.edge_end(link)];
+            self.set_triangle_corners(t1, corners1);
+            let corners2 = [vertex, self.edge_apex(link), self.edge_end(edge)];
+            self.set_triangle_corners(t2, corners2);
+            self.set_edge_start(edge, vertex);
+            self.set_edge_start(link, vertex);
+            let prev_link = self.edge_link(edge.prev());
+            self.bind_edge(MeshEdge::new(t1, 1), prev_link);
+            let linked_prev_link = self.edge_link(link.prev());
+            self.bind_edge(MeshEdge::new(t2, 1), linked_prev_link);
+            self.bind_edge(MeshEdge::new(t1, 0), edge.prev());
+            self.bind_edge(MeshEdge::new(t2, 0), link.prev());
+            self.bind_edge(MeshEdge::new(t1, 2), link);
+            self.bind_edge(MeshEdge::new(t2, 2), edge);
+            if update_planes {
+                recompute_plane(t1);
+                recompute_plane(t2);
+                recompute_plane(source);
+                recompute_plane(linked_source);
+            }
+        }
+        edge.prev()
+    }
+}
+
+/// Exports a hull into flat geometry arrays: the hull's vertices are
+/// appended in list order (each mapped to `base_index` plus its
+/// insertion position) and one index triple per hull triangle is
+/// appended, looking each vertex up in the map (missing vertices yield
+/// -1), copying the material index, and swapping the second and third
+/// indices when `flip_winding` is set. Does nothing when there are no
+/// triangles.
+pub fn export_hull_geometry(
+    vertex_positions: &[Vec4],
+    triangles: &[([usize; 3], i32)],
+    base_index: i32,
+    flip_winding: bool,
+    out_vertices: &mut Vec<Vec4>,
+    out_triangles: &mut Vec<[i32; 4]>,
+) {
+    if triangles.is_empty() {
+        return;
+    }
+    let mut index_of: Vec<(usize, i32)> = Vec::new();
+    for (position, vertex) in vertex_positions.iter().enumerate() {
+        let mapped = index_of.len() as i32 + base_index;
+        index_of.push((position, mapped));
+        out_vertices.push(*vertex);
+    }
+    let lookup = |key: usize| -> i32 {
+        for &(candidate, value) in index_of.iter() {
+            if candidate == key {
+                return value;
+            }
+        }
+        -1
+    };
+    for &(vertices, material) in triangles.iter() {
+        let mut triple = [
+            lookup(vertices[0]),
+            lookup(vertices[1]),
+            lookup(vertices[2]),
+            material,
+        ];
+        if flip_winding {
+            triple.swap(1, 2);
+        }
+        out_triangles.push(triple);
+    }
+}
+
+/// The kind of a hull descriptor: a single triangle, an edge pair, or
+/// the fan of triangles around a vertex.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HullDescriptorKind {
+    Triangle,
+    Edge,
+    Vertex,
+}
+
+/// One hull descriptor: a kind plus the edge it starts from.
+#[derive(Clone, Copy, Debug)]
+pub struct HullDescriptor {
+    pub kind: HullDescriptorKind,
+    pub edge: MeshEdge,
+}
+
+/// Collects the faces named by a set of descriptors — a triangle
+/// descriptor contributes its triangle, an edge descriptor its triangle
+/// and its link's triangle when valid, a vertex descriptor every
+/// triangle reached by walking previous-edge links until the walk ends
+/// or returns to the starting edge — and returns 1 when every
+/// descriptor's own triangle is among the collected faces, else 0.
+pub fn hull_descriptors_cover_faces(mesh: &LinkedMesh, descriptors: &[HullDescriptor]) -> i32 {
+    let mut faces: Vec<usize> = Vec::new();
+    for descriptor in descriptors.iter() {
+        let mut edge = descriptor.edge;
+        match descriptor.kind {
+            HullDescriptorKind::Triangle => {
+                faces.push(edge.triangle.unwrap());
+            }
+            HullDescriptorKind::Edge => {
+                faces.push(edge.triangle.unwrap());
+                edge = mesh.edge_link(edge);
+                if edge.is_valid() {
+                    faces.push(edge.triangle.unwrap());
+                }
+            }
+            HullDescriptorKind::Vertex => {
+                loop {
+                    faces.push(edge.triangle.unwrap());
+                    edge = mesh.edge_link(edge.prev());
+                    if !(edge.is_valid() && edge != descriptor.edge) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    for descriptor in descriptors.iter() {
+        let triangle = descriptor.edge.triangle.unwrap();
+        if !faces.contains(&triangle) {
+            return 0;
+        }
+    }
+    1
+}
+
+/// One node of the hull list whose stored vector is reset: three contact
+/// vertices, the stored vector, and list membership.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HullVectorNode {
+    pub vertices: [ContactVertex; 3],
+    pub vector: Vec4,
+    pub next: Option<usize>,
+}
+
+/// Resets every node in the list: the node's stored vector is set to
+/// the zero vector, then the node's hit normal is recomputed from its
+/// three contact vertices (the recompute writes the same stored vector
+/// on success), and the walk advances to the next node.
+pub fn reset_node_vectors(
+    checker: &mut TriangleChecker,
+    nodes: &mut [HullVectorNode],
+    head: Option<usize>,
+) {
+    let mut current = head;
+    while let Some(index) = current {
+        nodes[index].vector = ZERO_VECTOR;
+        let vertices = nodes[index].vertices;
+        let mut vector = nodes[index].vector;
+        checker.compute_hit_normal(&vertices[0], &vertices[1], &vertices[2], &mut vector);
+        nodes[index].vector = vector;
+        current = nodes[index].next;
+    }
+}
+
+/// Persistent state of a hull builder that can be reset: a stored
+/// vector, two item lists, and two flags.
+#[derive(Clone, Debug, Default)]
+pub struct HullBuilderState {
+    pub vector: Vec4,
+    pub first_items: Vec<i32>,
+    pub second_items: Vec<i32>,
+    pub first_flag: bool,
+    pub second_flag: bool,
+}
+
+impl HullBuilderState {
+    /// Resets the state: the held subobject is released through the
+    /// callback, the stored vector becomes the zero vector, both item
+    /// lists are freed, and both flags are cleared, in that order.
+    pub fn reset_state(&mut self, release_subobject: &mut dyn FnMut()) {
+        release_subobject();
+        self.vector = ZERO_VECTOR;
+        self.first_items.clear();
+        self.second_items.clear();
+        self.first_flag = false;
+        self.second_flag = false;
+    }
+}
+
+/// An object spawned for an edge split: a position, two marker words
+/// (both starting at -1), and a stored vector.
+#[derive(Clone, Copy, Debug)]
+pub struct SpawnedSplitObject {
+    pub leading_words: [u32; 4],
+    pub position: Vec4,
+    pub middle_words: [u32; 4],
+    pub vector: Vec4,
+    pub first_marker: i32,
+    pub second_marker: i32,
+}
+
+/// Spawns the object for an edge split: the object is pushed through
+/// the pool callback (which receives the two -1 markers), its stored
+/// vector is set to the zero vector and its position to the supplied
+/// vector, then the split callback runs over it. Returns the object.
+pub fn spawn_split_object(
+    position: &Vec4,
+    push_front: &mut dyn FnMut(i32, i32) -> SpawnedSplitObject,
+    split: &mut dyn FnMut(&mut SpawnedSplitObject),
+) -> SpawnedSplitObject {
+    let mut object = push_front(-1, -1);
+    object.vector = ZERO_VECTOR;
+    object.position = *position;
+    split(&mut object);
+    object
+}
+
+/// Builds a hull over the owner's vertices: the held subobject is
+/// released first; with more than three vertices a builder is created,
+/// the vertex positions are gathered, and the builder runs with its two
+/// option flags set to false and true. When the builder's status is not
+/// 3 the builder is discarded, `builder_present` is cleared and the
+/// result is false; otherwise (and for three or fewer vertices) the
+/// result is true.
+pub fn build_hull(
+    vertex_count: i32,
+    release_subobject: &mut dyn FnMut(),
+    gather_vertices: &mut dyn FnMut(&mut Vec<Vec4>),
+    run_builder: &mut dyn FnMut(&[Vec4], bool, bool) -> i32,
+    builder_present: &mut bool,
+) -> bool {
+    release_subobject();
+    if vertex_count > 3 {
+        *builder_present = true;
+        let mut vertices: Vec<Vec4> = Vec::new();
+        gather_vertices(&mut vertices);
+        let status = run_builder(&vertices, false, true);
+        if status != 3 {
+            *builder_present = false;
+            return false;
+        }
+    }
+    true
+}
+
+/// A ray caster over triangle bodies: direction, ray start, the best
+/// hit distance so far, and the triangle that produced it.
+#[derive(Clone, Copy, Debug)]
+pub struct TriangleRayCaster {
+    pub direction: Vec4,
+    pub ray_start: Vec4,
+    pub hit_distance: f32,
+    pub hit_triangle: Option<usize>,
+}
+
+/// Casts the ray against one triangle body: with `d` the dot of the
+/// triangle normal with the ray direction, a `d*d` at or below the
+/// machine-epsilon threshold skips the body. Otherwise the ray
+/// parameter `t = (0 - dist) / d` is formed from `dist`, the
+/// four-component dot of the normal with the ray start whose fourth
+/// term uses 1, and when `t` lies strictly between 0 and the stored hit
+/// distance and the hit point (start + t * direction) passes the
+/// point-in-triangle test with the negative machine-epsilon tolerance,
+/// the hit distance and triangle are recorded. Returns the stored hit
+/// distance.
+pub fn ray_cast_triangle_body(
+    caster: &mut TriangleRayCaster,
+    triangle: usize,
+    normal: &Vec4,
+    vertices: &[Vec4; 3],
+    point_in_triangle: impl Fn(&Vec4, &Vec4, &Vec4, &Vec4, f32) -> bool,
+) -> f32 {
+    let direction = caster.direction;
+    let d = dot3(normal, &direction);
+    if d * d > f32::EPSILON {
+        let start = caster.ray_start;
+        let dist = normal[0] * start[0] + normal[1] * start[1] + normal[2] * start[2] + normal[3];
+        let t = (0.0 - dist) / d;
+        let point = [
+            start[0] + t * direction[0],
+            start[1] + t * direction[1],
+            start[2] + t * direction[2],
+            start[3] + t * direction[3],
+        ];
+        if t > 0.0 && t < caster.hit_distance {
+            if point_in_triangle(
+                &point,
+                &vertices[0],
+                &vertices[1],
+                &vertices[2],
+                -f32::EPSILON,
+            ) {
+                caster.hit_distance = t;
+                caster.hit_triangle = Some(triangle);
+            }
+        }
+    }
+    caster.hit_distance
+}
+
+/// The fan measurements gathered while testing one edge for collapse:
+/// the smallest dot over the fan and the old/new area sums.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CollapseFanContext {
+    pub min_dot: f32,
+    pub old_area_sum: f32,
+    pub new_area_sum: f32,
+}
+
+/// Simplifies a hull by collapsing edges: passes over the face list
+/// repeat until a pass changes nothing. For each non-naked edge, the
+/// fan context is gathered at the edge's end position; the edge is
+/// skipped unless the context's minimum dot reaches `options[0]` and
+/// the absolute area error (old minus new area sum) stays within
+/// `options[1]`. The edge's fan must be closed (every fan edge and its
+/// next edge linked), and the fans of the edge and its opposite must
+/// share exactly two end vertices — counted by marking fan ends 0, then
+/// adding 1 for the edge's fan and 2 for the opposite fan, and counting
+/// marks of 3 — before the edge is removed without notification and the
+/// pass restarts its change flag. After the passes, the finish callback
+/// runs, the held subobject is released, and the tag callback is invoked
+/// with -1, in that order.
+#[allow(clippy::too_many_arguments)]
+pub fn collapse_hull_edges(
+    mesh: &mut LinkedMesh,
+    options: &[f32; 2],
+    vertex_marks: &mut [i32],
+    end_position: &dyn Fn(&LinkedMesh, MeshEdge) -> Vec4,
+    fan_context: &mut dyn FnMut(&LinkedMesh, MeshEdge, &Vec4) -> CollapseFanContext,
+    fan_edges: &mut dyn FnMut(&LinkedMesh, MeshEdge) -> Vec<MeshEdge>,
+    finish: &mut dyn FnMut(&mut LinkedMesh),
+    release_subobject: &mut dyn FnMut(),
+    set_tag: &mut dyn FnMut(i32),
+) {
+    loop {
+        let mut changed = false;
+        let mut face = mesh.face_head;
+        while let Some(face_slot) = face {
+            let mut next_face = mesh.triangles[face_slot].list_next;
+            for edge_index in 0..3 {
+                let edge = MeshEdge::new(face_slot, edge_index);
+                let opposite = mesh.edge_link(edge);
+                if mesh.edge_is_naked(edge) {
+                    continue;
+                }
+                let end = end_position(mesh, edge);
+                let context = fan_context(mesh, edge, &end);
+                if !(context.min_dot >= options[0]) {
+                    continue;
+                }
+                let mut area_error = context.old_area_sum - context.new_area_sum;
+                if area_error < 0.0 {
+                    area_error = -area_error;
+                }
+                if !(area_error <= options[1]) {
+                    continue;
+                }
+                let fan_a = fan_edges(mesh, edge);
+                let mut boundary = false;
+                for fan_edge in fan_a.iter() {
+                    if !mesh.edge_link(*fan_edge).is_valid()
+                        || !mesh.edge_link(fan_edge.next()).is_valid()
+                    {
+                        boundary = true;
+                        break;
+                    }
+                }
+                if boundary {
+                    continue;
+                }
+                let fan_b = fan_edges(mesh, opposite);
+                for fan_edge in fan_a.iter() {
+                    vertex_marks[mesh.edge_end(*fan_edge)] = 0;
+                }
+                for fan_edge in fan_b.iter() {
+                    vertex_marks[mesh.edge_end(*fan_edge)] = 0;
+                }
+                for fan_edge in fan_a.iter() {
+                    vertex_marks[mesh.edge_end(*fan_edge)] += 1;
+                }
+                for fan_edge in fan_b.iter() {
+                    vertex_marks[mesh.edge_end(*fan_edge)] += 2;
+                }
+                let mut common = 0;
+                for fan_edge in fan_a.iter() {
+                    if vertex_marks[mesh.edge_end(*fan_edge)] == 3 {
+                        common += 1;
+                    }
+                }
+                if common == 2 {
+                    if next_face == Some(face_slot) || next_face == opposite.triangle {
+                        next_face = mesh.edge_link(edge.next()).triangle;
+                    }
+                    mesh.remove_edge(edge, false, &mut |_: usize| {});
+                    changed = true;
+                    break;
+                }
+            }
+            face = next_face;
+        }
+        if !changed {
+            break;
+        }
+    }
+    finish(mesh);
+    release_subobject();
+    set_tag(-1);
+}
