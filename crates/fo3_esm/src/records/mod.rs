@@ -53,7 +53,7 @@ pub use armo::ArmorRecord;
 pub use avif::ActorValueRecord;
 pub use bptd::{BodyPart, BodyPartDataRecord, BodyPartNodeData};
 pub use clas::{ClassData, ClassRecord};
-pub use image_space::{ImadRecord, ImgsRecord};
+pub use image_space::{ImadColorKey, ImadRecord, ImadScalarKey, ImgsRecord};
 pub use cell::{CellLighting, CellRecord};
 pub use crea::{
     CreatureAiData, CreatureBaseData, CreatureFaction, CreatureRecord, CreatureSound,

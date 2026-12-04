@@ -953,9 +953,13 @@ mod tests {
             sim.update(1.0 / 30.0);
         }
         assert!(sim.alive_count() > 0);
-        // 1 second of -100 z acceleration from rest -> z velocity ~ -100, pos z < 0
-        let p = &sim.particles[sim.particles.len() - 1];
-        assert!(p.vel.z < -50.0);
+        // 1 second of -100 z acceleration from rest -> the oldest particles
+        // approach z velocity -100 (the newest are near 0, so scan all).
+        assert!(
+            sim.particles.iter().any(|p| p.vel.z < -50.0),
+            "no particle accelerated: {:?}",
+            sim.particles.iter().map(|p| p.vel.z).collect::<Vec<_>>()
+        );
     }
 
     #[test]

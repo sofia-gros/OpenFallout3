@@ -83,6 +83,10 @@ fn empty_scene() -> RenderScene {
         anim_rigid_meshes: Vec::new(),
         actors: Vec::new(),
         refr_mesh_ranges: Vec::new(),
+        particle_systems: Vec::new(),
+        nif_lights: Vec::new(),
+        decals: Vec::new(),
+        nif_ambient: Vec::new(),
     }
 }
 
