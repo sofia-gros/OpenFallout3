@@ -512,11 +512,18 @@ mod tests {
 
     #[test]
     fn hex_letter_a_terminates_the_parse() {
-        // The digit test is > 'A' / > 'a': A and a are not hex digits.
-        assert_eq!(parse("0xA"), (0, false, 2));
-        assert_eq!(parse("0xa"), (0, false, 2));
-        assert_eq!(parse("0xB"), (11, false, 3));
-        assert_eq!(parse("0xb"), (11, false, 3));
+        // A 3-byte token is too short for the hex-prefix test
+        // (cursor + 3 < count fails), so no prefix is recognised:
+        // radix stays 10 and the parse stops at 'x' after the '0'.
+        assert_eq!(parse("0xA"), (0, false, 1));
+        assert_eq!(parse("0xa"), (0, false, 1));
+        assert_eq!(parse("0xB"), (0, false, 1));
+        assert_eq!(parse("0xb"), (0, false, 1));
+        // On 4-byte tokens the prefix is recognised, and the digit
+        // test is > 'A' / > 'a': A and a are not hex digits, so the
+        // parse stops right after the prefix; B is a hex digit.
+        assert_eq!(parse("0xAB"), (0, false, 2));
+        assert_eq!(parse("0xB1"), (177, false, 4));
     }
 
     #[test]
