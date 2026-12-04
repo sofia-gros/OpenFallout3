@@ -67,12 +67,6 @@ impl NiObjectNET {
             });
         }
         let num_extra = reader.read_u32::<LittleEndian>()? as usize;
-        if num_extra > 4096 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("num_extra too large: {}", num_extra),
-            ));
-        }
         let mut extra_data_list = Vec::with_capacity(num_extra);
         for _ in 0..num_extra {
             extra_data_list.push(reader.read_i32::<LittleEndian>()?);

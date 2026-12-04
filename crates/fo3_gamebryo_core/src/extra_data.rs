@@ -686,6 +686,25 @@ impl ExtraData {
         self.payload = ExtraDataPayload::SwitchTextList { strings, index };
     }
 
+    /// NiSwitchStringExtraData::SaveBinary — 基底保存 + 個数 + 各文字列 +
+    /// 末尾のインデックス。
+    pub fn switch_save_binary(&self, stream: &mut NiStream) {
+        self.save_binary(stream);
+        if let ExtraDataPayload::SwitchTextList { strings, index } = &self.payload {
+            let count = strings.as_ref().map_or(0, |v| v.len());
+            stream.write_u32(count as u32);
+            if let Some(list) = strings {
+                for entry in list {
+                    match entry {
+                        Some(text) => stream.serialize_string(text),
+                        None => stream.write_u32(0),
+                    }
+                }
+            }
+            stream.write_u32(*index as u32);
+        }
+    }
+
     // -- ビューア文字列 ------------------------------------------------------
 
     /// NiExtraData::GetViewerStrings — クラス名エントリ + 名前エントリ。
@@ -996,6 +1015,7 @@ impl NiObjectNet {
             stream.reset_stream_state();
         } else {
             stream.link_id_count = stream.read_u32();
+            stream.reset_stream_state();
         }
     }
 
