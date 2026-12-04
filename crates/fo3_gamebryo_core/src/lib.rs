@@ -212,3 +212,5 @@ mod tests {
         );
     }
 }
+
+pub mod rtti_objects;
