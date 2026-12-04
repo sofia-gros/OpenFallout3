@@ -1304,3 +1304,386 @@ pub fn collapse_hull_edges(
     release_subobject();
     set_tag(-1);
 }
+
+// ---------------------------------------------------------------------------
+// Mesh cutting family: classification of vertices against a cut plane and
+// splitting the mesh along that plane, removing the faces that end up
+// exactly on it and optionally separating the two sides.
+// ---------------------------------------------------------------------------
+
+/// Lexicographic comparison of two positions over their first three
+/// components: -1 when `a` is smaller, 1 when it is larger, 0 when the
+/// three components are equal.
+fn compare_positions(a: &Vec4, b: &Vec4) -> i32 {
+    for i in 0..3 {
+        if a[i] < b[i] {
+            return -1;
+        }
+        if a[i] > b[i] {
+            return 1;
+        }
+    }
+    0
+}
+
+/// One vertex of a cut mesh: a position and a per-channel distance
+/// vector whose components hold the signed distances to cut planes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CutVertex {
+    pub position: Vec4,
+    pub distance: Vec4,
+}
+
+/// One triangle of a cut mesh: three vertex ids, three packed link
+/// words (same encoding as [`MeshEdge`]), a side tag, and doubly-linked
+/// list membership.
+#[derive(Clone, Copy, Debug)]
+pub struct CutTriangle {
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub side: i32,
+    pub list_previous: Option<usize>,
+    pub list_next: Option<usize>,
+}
+
+impl Default for CutTriangle {
+    fn default() -> Self {
+        CutTriangle {
+            vertices: [0; 3],
+            links: [0; 3],
+            side: 0,
+            list_previous: None,
+            list_next: None,
+        }
+    }
+}
+
+/// A triangle mesh that can be cut by a plane, with the cut plane and
+/// the classification tolerance stored on it.
+#[derive(Clone, Debug, Default)]
+pub struct CutMesh {
+    pub vertices: Vec<CutVertex>,
+    pub triangles: Vec<CutTriangle>,
+    pub face_head: Option<usize>,
+    pub face_tail: Option<usize>,
+    pub plane: Vec4,
+    pub tolerance: f32,
+}
+
+impl CutMesh {
+    /// Appends a vertex and returns its id.
+    pub fn add_vertex(&mut self, position: Vec4) -> usize {
+        let id = self.vertices.len();
+        self.vertices.push(CutVertex {
+            position,
+            distance: [0.0; 4],
+        });
+        id
+    }
+
+    /// Adds a triangle at the tail of the face list and returns its slot.
+    pub fn add_triangle(&mut self, vertices: [usize; 3]) -> usize {
+        let slot = self.triangles.len();
+        let previous = self.face_tail;
+        self.triangles.push(CutTriangle {
+            vertices,
+            links: [0; 3],
+            side: 0,
+            list_previous: previous,
+            list_next: None,
+        });
+        if let Some(previous) = previous {
+            self.triangles[previous].list_next = Some(slot);
+        } else {
+            self.face_head = Some(slot);
+        }
+        self.face_tail = Some(slot);
+        slot
+    }
+
+    fn edge_link(&self, edge: MeshEdge) -> MeshEdge {
+        match edge.triangle {
+            Some(slot) => MeshEdge::from_packed(self.triangles[slot].links[edge.index]),
+            None => MeshEdge::null(),
+        }
+    }
+
+    fn edge_start(&self, edge: MeshEdge) -> usize {
+        self.triangles[edge.triangle.unwrap()].vertices[edge.index]
+    }
+
+    fn set_edge_start(&mut self, edge: MeshEdge, vertex: usize) {
+        let slot = edge.triangle.unwrap();
+        self.triangles[slot].vertices[edge.index] = vertex;
+    }
+
+    fn bind_edge(&mut self, edge: MeshEdge, other: MeshEdge) {
+        let slot = edge.triangle.unwrap();
+        self.triangles[slot].links[edge.index] = other.packed();
+        if let Some(other_slot) = other.triangle {
+            self.triangles[other_slot].links[other.index] = edge.packed();
+        }
+    }
+
+    /// An edge is the master of its pair when the start position
+    /// compares less than or equal to the end position, or when the
+    /// edge has no link.
+    fn edge_is_master(&self, edge: MeshEdge) -> bool {
+        let start = self.edge_start(edge);
+        let end = self.edge_start(edge.next());
+        compare_positions(&self.vertices[start].position, &self.vertices[end].position) <= 0
+            || !self.edge_link(edge).is_valid()
+    }
+
+    fn add_cloned_triangle_at_head(&mut self, source: usize) -> usize {
+        let mut clone = self.triangles[source];
+        clone.list_previous = None;
+        clone.list_next = self.face_head;
+        let slot = self.triangles.len();
+        self.triangles.push(clone);
+        if let Some(head) = self.face_head {
+            self.triangles[head].list_previous = Some(slot);
+        } else {
+            self.face_tail = Some(slot);
+        }
+        self.face_head = Some(slot);
+        slot
+    }
+
+    fn unlink_link(&mut self, owner: usize, index: usize) {
+        let link = self.triangles[owner].links[index];
+        if (link & !3u32) != 0 {
+            let target = MeshEdge::from_packed(link);
+            let target_slot = target.triangle.unwrap();
+            self.triangles[target_slot].links[target.index] = 0;
+        }
+        self.triangles[owner].links[index] = 0;
+    }
+
+    fn remove_from_face_list(&mut self, slot: usize) {
+        let next = self.triangles[slot].list_next;
+        let previous = self.triangles[slot].list_previous;
+        if let Some(next) = next {
+            self.triangles[next].list_previous = previous;
+        }
+        if let Some(previous) = previous {
+            self.triangles[previous].list_next = next;
+        } else {
+            self.face_head = next;
+        }
+        if self.face_tail == Some(slot) {
+            self.face_tail = previous;
+        }
+    }
+
+    /// Unbinds the edge at `index` of `slot` when it is linked to a
+    /// triangle whose side tag differs from this triangle's.
+    fn separate_edge(&mut self, slot: usize, index: usize) {
+        let edge = MeshEdge::new(slot, index);
+        let link = self.edge_link(edge);
+        if link.is_valid() {
+            let linked_slot = link.triangle.unwrap();
+            if self.triangles[slot].side != self.triangles[linked_slot].side {
+                self.triangles[linked_slot].links[link.index] = MeshEdge::null().packed();
+                self.triangles[slot].links[index] = MeshEdge::null().packed();
+            }
+        }
+    }
+
+    /// Classifies every vertex against `plane` into distance channel
+    /// `channel`: the distance is the three-component dot with the plane
+    /// plus the plane's fourth component (summed in y+x, then z, then w
+    /// order), zeroed when its square is at or below the tolerance.
+    /// Returns 1 when any distance is positive, plus 2 when any is
+    /// negative.
+    pub fn classify_vertices(&mut self, plane: &Vec4, channel: usize) -> i32 {
+        let mut positive = false;
+        let mut negative = false;
+        for vertex in self.vertices.iter_mut() {
+            let product = [
+                vertex.position[0] * plane[0],
+                vertex.position[1] * plane[1],
+                vertex.position[2] * plane[2],
+                vertex.position[3] * plane[3],
+            ];
+            let mut dist = product[1] + product[0];
+            dist += product[2];
+            dist += plane[3];
+            let squared = dist * dist;
+            if squared <= self.tolerance {
+                dist = 0.0;
+            }
+            vertex.distance[channel] = dist;
+            if dist > 0.0 {
+                positive = true;
+            } else if dist < 0.0 {
+                negative = true;
+            }
+        }
+        let mut code = 0;
+        if positive {
+            code = 1;
+        }
+        if negative {
+            code += 2;
+        }
+        code
+    }
+
+    /// Cuts the mesh by `plane`. When the plane does not straddle the
+    /// mesh (classification code other than 3), every face's side is set
+    /// to 0 and the result is 1. Otherwise the plane is stored and edges
+    /// are split at the plane until a full pass splits nothing: for each
+    /// master edge whose endpoint distances (channel 0) have a negative
+    /// product, a new vertex is interpolated at fraction
+    /// `a / (a - b)` between the endpoints (its distance vector is the
+    /// zero vector) and the incident triangle — or both triangles, when
+    /// the edge is linked — is cloned at the head of the face list and
+    /// rewired around the new vertex, in the original bind order; the
+    /// same edge index is then re-examined. Afterwards, faces whose
+    /// three distances sum to exactly zero are unlinked and removed,
+    /// the remaining faces are tagged side 0 or 1 by the sign of their
+    /// sum, and when at least one face was removed the repair and
+    /// release callbacks run in that order. With `split_sides` set,
+    /// every link between faces of different sides is unbound and the
+    /// link-resolution callback runs. The result is 0.
+    pub fn cut_by_plane(
+        &mut self,
+        plane: &Vec4,
+        split_sides: bool,
+        repair: &mut dyn FnMut(),
+        release_subobject: &mut dyn FnMut(),
+        resolve_links: &mut dyn FnMut(),
+    ) -> i32 {
+        if self.classify_vertices(plane, 0) != 3 {
+            let mut current = self.face_head;
+            while let Some(slot) = current {
+                self.triangles[slot].side = 0;
+                current = self.triangles[slot].list_next;
+            }
+            return 1;
+        }
+        self.plane = *plane;
+
+        loop {
+            let mut changed = false;
+            let mut current = self.face_head;
+            while let Some(face_slot) = current {
+                let next_face = self.triangles[face_slot].list_next;
+                let mut i = 0usize;
+                while i < 3 {
+                    let edge = MeshEdge::new(face_slot, i);
+                    if !self.edge_is_master(edge) {
+                        i += 1;
+                        continue;
+                    }
+                    let start = self.edge_start(edge);
+                    let end = self.edge_start(edge.next());
+                    let a = self.vertices[start].distance[0];
+                    let b = self.vertices[end].distance[0];
+                    if a * b < 0.0 {
+                        let fraction = a / (a - b);
+                        let origin = self.vertices[start].position;
+                        let target = self.vertices[end].position;
+                        let mut position = [0.0; 4];
+                        for component in 0..4 {
+                            position[component] =
+                                origin[component] + (target[component] - origin[component]) * fraction;
+                        }
+                        let vertex = self.vertices.len();
+                        self.vertices.push(CutVertex {
+                            position,
+                            distance: ZERO_VECTOR,
+                        });
+                        let link = self.edge_link(edge);
+                        if !link.is_valid() {
+                            let added = self.add_cloned_triangle_at_head(face_slot);
+                            let aedge = MeshEdge::new(added, 0);
+                            self.set_edge_start(aedge, self.edge_start(edge));
+                            self.set_edge_start(aedge.next(), vertex);
+                            let prev_start = self.edge_start(edge.prev());
+                            self.set_edge_start(aedge.prev(), prev_start);
+                            self.set_edge_start(edge, vertex);
+                            let prev_link = self.edge_link(edge.prev());
+                            self.bind_edge(aedge.prev(), prev_link);
+                            self.bind_edge(aedge.next(), edge.prev());
+                            self.bind_edge(aedge, MeshEdge::null());
+                        } else {
+                            let opposite = link;
+                            let added = self.add_cloned_triangle_at_head(face_slot);
+                            let other = self.add_cloned_triangle_at_head(opposite.triangle.unwrap());
+                            let aedge = MeshEdge::new(added, 0);
+                            let bedge = MeshEdge::new(other, 0);
+                            self.set_edge_start(aedge, self.edge_start(edge));
+                            self.set_edge_start(aedge.next(), vertex);
+                            let prev_start = self.edge_start(edge.prev());
+                            self.set_edge_start(aedge.prev(), prev_start);
+                            self.set_edge_start(bedge, self.edge_start(opposite));
+                            self.set_edge_start(bedge.next(), vertex);
+                            let opposite_prev_start = self.edge_start(opposite.prev());
+                            self.set_edge_start(bedge.prev(), opposite_prev_start);
+                            self.set_edge_start(opposite, vertex);
+                            self.set_edge_start(edge, vertex);
+                            let prev_link = self.edge_link(edge.prev());
+                            self.bind_edge(aedge.prev(), prev_link);
+                            self.bind_edge(aedge.next(), edge.prev());
+                            self.bind_edge(aedge, opposite);
+                            let opposite_prev_link = self.edge_link(opposite.prev());
+                            self.bind_edge(bedge.prev(), opposite_prev_link);
+                            self.bind_edge(bedge.next(), opposite.prev());
+                            self.bind_edge(bedge, edge);
+                        }
+                        changed = true;
+                        // The same edge index is re-examined after a split.
+                        continue;
+                    }
+                    i += 1;
+                }
+                current = next_face;
+            }
+            if !changed {
+                break;
+            }
+        }
+
+        let mut remove: Vec<usize> = Vec::new();
+        let mut current = self.face_head;
+        while let Some(slot) = current {
+            let next = self.triangles[slot].list_next;
+            let vertices = self.triangles[slot].vertices;
+            let sum = self.vertices[vertices[0]].distance[0]
+                + self.vertices[vertices[1]].distance[0]
+                + self.vertices[vertices[2]].distance[0];
+            if sum == 0.0 {
+                remove.push(slot);
+            } else {
+                self.triangles[slot].side = if sum >= 0.0 { 0 } else { 1 };
+            }
+            current = next;
+        }
+        for &slot in remove.iter() {
+            for index in 0..3 {
+                self.unlink_link(slot, index);
+            }
+        }
+        for &slot in remove.iter() {
+            self.remove_from_face_list(slot);
+        }
+        if !remove.is_empty() {
+            repair();
+            release_subobject();
+        }
+        if split_sides {
+            let mut current = self.face_head;
+            while let Some(slot) = current {
+                let next = self.triangles[slot].list_next;
+                for index in 0..3 {
+                    self.separate_edge(slot, index);
+                }
+                current = next;
+            }
+            resolve_links();
+        }
+        0
+    }
+}
