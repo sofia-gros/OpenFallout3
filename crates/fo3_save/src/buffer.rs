@@ -287,8 +287,14 @@ impl<'a> LoadBuffer<'a> {
     }
 
     /// 文字列読み取り。バイト列をそのまま返す (エンコーディングは呼び出し側)。
+    /// 長さが 0 の場合、原典の読み側は本体チャンクを消費しない
+    /// (長さチャンクの spacer の直後で空文字列として返る)。
+    /// 書き側が長さ 0 で本体を書かないことと対になる。
     pub fn read_string(&mut self) -> Result<Vec<u8>> {
         let len = self.read_u16()? as usize;
+        if len == 0 {
+            return Ok(Vec::new());
+        }
         Ok(self.read_bytes(len)?.to_vec())
     }
 
@@ -434,11 +440,17 @@ mod tests {
 
     #[test]
     fn tagged_count_tag3_consumption() {
-        // raw 復号: タグ 3 は先頭バイト (spacer) 1 バイトだけを消費し値は 0。
-        assert_eq!(decode_tagged_count(&[SPACER]).unwrap(), (0, 1));
+        // raw 復号: タグ 3 は幅ケースに入らず、先頭バイト自体が spacer 照合の対象になる。
+        // 本物のタグ 3 バイト (0x03: 下位 2 ビットが 3) は spacer ではないためエラーになる。
         assert!(matches!(
             decode_tagged_count(&[0x03]),
             Err(SaveError::InvalidSpacer { .. })
+        ));
+        // SPACER (0x7C) 単独はタグ 3 ではなくタグ 0 (幅 1) で、値の後の spacer が
+        // 足りないため UnexpectedEof になる (タグ 3 の Ok 期待は到達不能)。
+        assert!(matches!(
+            decode_tagged_count(&[SPACER]),
+            Err(SaveError::UnexpectedEof { .. })
         ));
         // ストリーム読み: タグ 3 は何も消費せず 0 を返す。
         let data = [0x03, 0x7C];
@@ -460,6 +472,10 @@ mod tests {
         let mut w = SaveBuffer::new();
         w.write_string(b"");
         assert_eq!(w.as_slice(), &[0, 0, SPACER]);
+        // 読み戻し: 長さ 0 では本体チャンクを消費せず空文字列になる。
+        let mut r = LoadBuffer::new(w.as_slice());
+        assert_eq!(r.read_string().unwrap(), Vec::<u8>::new());
+        r.finish().unwrap();
     }
 
     #[test]
