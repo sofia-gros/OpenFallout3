@@ -196,7 +196,12 @@ pub trait PluginHeaderStream {
     fn read_header(&mut self, header: &mut PluginRecordHeader) -> bool;
 }
 
-/// The buffered byte reader behind a plugin file.
+/// The buffered byte reader behind a plugin file: the chunk
+/// data reader. It writes into the caller's buffer in place
+/// and only the bytes it actually supplies: exactly the first
+/// `count` bytes of the buffer are written, and the remaining
+/// bytes keep their previous contents on every outcome,
+/// including a short or failed read.
 pub trait PluginByteReader {
     /// Read into `buffer`, returning the read count.
     fn read_into(&mut self, buffer: &mut [u8]) -> i32;
@@ -309,15 +314,20 @@ impl PluginFile {
         self.stored_byte
     }
 
-    /// Read one word through the byte reader. When the
-    /// big-endian byte is set, the word is byte-swapped after
-    /// the read. The read count is returned either way.
+    /// Read one word through the byte reader. The reader
+    /// writes in place into the word's own bytes, so bytes it
+    /// does not supply keep the word's previous values: a
+    /// one-byte read replaces only the first byte and a failed
+    /// read replaces nothing. When the big-endian byte is
+    /// set, the resulting word is byte-swapped after the
+    /// read, whether the read succeeded or not. The read
+    /// count is returned either way.
     pub fn read_word(
         &self,
         reader: &mut dyn PluginByteReader,
         output: &mut u16,
     ) -> i32 {
-        let mut bytes = [0u8; 2];
+        let mut bytes = output.to_ne_bytes();
         let count = reader.read_into(&mut bytes);
         *output = u16::from_ne_bytes(bytes);
         if self.big_endian {
@@ -552,15 +562,19 @@ pub fn component_field_address(form: Option<&TypedFormRef>) -> usize {
 }
 
 /// Round a float up to an integral value: the value is first
-/// converted to an integer with round-to-nearest-even (the
-/// CRT conversion, whose overflow and NaN result is the
-/// indefinite integer value) and back to float; exactly when
-/// the converted value minus the input is not greater than or
-/// equal to zero, 1.0 is added.
+/// converted to an integer with truncation toward zero (the
+/// CRT conversion's SSE path, a cvttsd2si on the value
+/// widened exactly from single to double precision, whose
+/// overflow and NaN result is the indefinite integer value)
+/// and back to float; exactly when the converted value minus
+/// the input is not greater than or equal to zero, 1.0 is
+/// added. The comparison and the addition are carried out in
+/// single precision here; the original performs them in x87
+/// extended precision before storing the result as a float.
 pub fn round_up_float(value: f32) -> f32 {
-    let rounded = value.round_ties_even();
-    let converted = if (-2147483648.0..2147483648.0).contains(&rounded) {
-        rounded
+    let truncated = value.trunc();
+    let converted = if (-2147483648.0..2147483648.0).contains(&truncated) {
+        truncated
     } else {
         -2147483648.0
     };
