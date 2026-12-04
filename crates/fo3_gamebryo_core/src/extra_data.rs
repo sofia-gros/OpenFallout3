@@ -158,11 +158,21 @@ pub struct SaveSizeContext<'a> {
 /// A list of extra-data entries with the canon presence bitset
 /// (18 bytes at the head of the list object; bit index = type byte)
 /// and a per-type lookup cache invalidated on every mutation.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct ExtraDataList {
     entries: Vec<ExtraData>,
     presence: [u8; 0x12],
     cache: [Option<usize>; 0x8D],
+}
+
+impl Default for ExtraDataList {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            presence: [0; 0x12],
+            cache: std::array::from_fn(|_| None),
+        }
+    }
 }
 
 impl ExtraDataList {
@@ -294,9 +304,7 @@ impl ExtraDataList {
         self.invalidate_cache();
         let mut kept = Vec::with_capacity(self.entries.len());
         for e in std::mem::take(&mut self.entries) {
-            if is_copyable(Some(&e)) {
-                self.mark_type(e.type_id(), false);
-            } else {
+            if !is_copyable(Some(&e)) {
                 kept.push(e);
             }
         }
@@ -465,7 +473,7 @@ impl ExtraDataList {
         for extra in self.entries.iter() {
             let prev_size = size;
             match extra {
-                ExtraData::ExtraIntValue2F(_) => {
+                ExtraData::ExtraLock(_) => {
                     if flags & 0x1000 != 0 {
                         size += 6;
                     }
@@ -1764,7 +1772,7 @@ impl ExtraData {
         if self.type_id() != other.type_id() { return true; }
         match (self, other) {
             (ExtraData::ExtraIntValue0C(a), ExtraData::ExtraIntValue0C(b)) => a != b,
-            (ExtraData::ExtraScript(a), ExtraData::ExtraScript(b)) => a != b,
+            (ExtraData::ExtraScript(a), ExtraData::ExtraScript(b)) => a.script != b.script,
             // The action comparator compares only the action byte at
             // +0x0C, not the trailing field.
             (ExtraData::ExtraIntValue0E(a), ExtraData::ExtraIntValue0E(b)) => {
@@ -1790,7 +1798,9 @@ impl ExtraData {
             (ExtraData::ExtraHealthPercentage(a), ExtraData::ExtraHealthPercentage(b)) => a.health != b.health,
             (ExtraData::ExtraByteValue26(a), ExtraData::ExtraByteValue26(b)) => a != b,
             (ExtraData::ExtraFloatValue27(a), ExtraData::ExtraFloatValue27(b)) => a != b,
-            (ExtraData::ExtraLock(a), ExtraData::ExtraLock(b)) => a != b,
+            (ExtraData::ExtraLock(a), ExtraData::ExtraLock(b)) => {
+                a.data.is_not_equal_categorized(&b.data)
+            }
             (ExtraData::ExtraTeleport(a), ExtraData::ExtraTeleport(b)) => a != b,
             (ExtraData::ExtraPair2E(a), ExtraData::ExtraPair2E(b)) => a != b,
             (ExtraData::ExtraIntValue2F(a), ExtraData::ExtraIntValue2F(b)) => a != b,
@@ -3485,10 +3495,11 @@ impl ExtraDataList {
                 let bytes = chunk_bytes(file, &mut diagnostics);
                 self.set_rank(word(&bytes, 0, swapped) as i32);
             }
-            // XHLT: the type 0x25 float.
+            // XHLT: an int read, converted to float for the type
+            // 0x25 setter.
             0x544c_4858 => {
                 let bytes = chunk_bytes(file, &mut diagnostics);
-                self.set_health_percentage(real(&bytes, 0, swapped));
+                self.set_health_percentage(word(&bytes, 0, swapped) as i32 as f32);
             }
             // XHLP: health percentage (type 0x7A class).
             0x504c_4858 => {
@@ -3633,10 +3644,12 @@ impl ExtraDataList {
                 self.set_position_13(position);
             }
             // XESP: enable-parent data, 8 bytes: reference and flags.
+            // A byte-swapped file swaps only the reference word; the
+            // flags word is read as stored.
             0x5053_4558 => {
                 let bytes = chunk_bytes(file, &mut diagnostics);
                 let reference = word(&bytes, 0, swapped);
-                let flags = word(&bytes, 1, swapped);
+                let flags = word(&bytes, 1, false);
                 self.set_enable_parent_ref(reference);
                 self.set_enable_parent_flags(flags as u8);
             }
