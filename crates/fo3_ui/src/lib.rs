@@ -63,6 +63,7 @@ pub mod lockpick;
 pub mod rng;
 pub mod settings;
 pub mod token_reader;
+pub mod setting_collection;
 
 pub use barter::{
     appraised_value, barter_price, condition_adjusted_value, enchanted_value,
@@ -89,4 +90,9 @@ pub use settings::UiSettings;
 pub use token_reader::{
     parse_float, parse_unsigned, read_byte_value, skip_whitespace, SliceTokenStream, TokenReader,
     TokenStream,
+};
+pub use setting_collection::{
+    ensure_setting_collection, lookup_registered_setting, run_setting_exit_cleanups, GameSetting,
+    SettingCollection, FIRST_BLOCK_SETTINGS, SECOND_BLOCK_SETTINGS, THIRD_BLOCK_SETTINGS,
+    SETTING_COLLECTION_BUCKET_COUNT,
 };
