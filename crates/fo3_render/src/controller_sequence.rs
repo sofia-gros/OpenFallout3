@@ -19,6 +19,10 @@ pub const NEGATIVE_FLT_MAX: f32 = -3.402823466e+38;
 /// 原典の正の無限大センチネル (+FLT_MAX)。最初のキー時刻フィールドの初期値。
 pub const POSITIVE_FLT_MAX: f32 = 3.402823466e+38;
 
+/// 原典の既定移行時間（約 0.0001 秒）。移行ヘルパへ 0 以下の時間が渡された
+/// 場合に使われる既定値。原典の静的定数のビットパターンのまま表す。
+pub const DEFAULT_TRANSITION_DURATION: f32 = f32::from_bits(0x38D1B717);
+
 /// モーフ用テキストキーの接頭辞。バイナリ実測で "m:"（長さ 2）。
 pub const MORPH_TEXT_KEY_PREFIX: &str = "m:";
 
@@ -1303,9 +1307,7 @@ impl ControllerSequence {
         self.deactivate(0.0, true);
         let mut effective_time = time;
         if effective_time <= 0.0 {
-            // 原典の既定移行時間はランタイム初期化される定数で、静的には
-            // 確定できない（未証明）。0 のまま扱う。
-            effective_time = 0.0;
+            effective_time = DEFAULT_TRANSITION_DURATION;
         }
         if target.borrow().state.get() != animation_state::INACTIVE
             || self.state.get() != animation_state::INACTIVE
