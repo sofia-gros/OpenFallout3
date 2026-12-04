@@ -791,7 +791,7 @@ impl NiGeometry {
                 let mut inverse = RotationMatrix3::default();
                 composed.inverse(&mut inverse);
                 for normal in normals.iter_mut() {
-                    *normal = inverse.transform_point_from_left(normal);
+                    *normal = inverse.transform_point_from_left(*normal);
                 }
             }
         } else {
@@ -802,7 +802,7 @@ impl NiGeometry {
                 let mut inverse = RotationMatrix3::default();
                 matrix.inverse(&mut inverse);
                 for normal in normals.iter_mut() {
-                    *normal = inverse.transform_point_from_left(normal);
+                    *normal = inverse.transform_point_from_left(*normal);
                 }
             }
         }
