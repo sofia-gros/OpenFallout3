@@ -255,14 +255,47 @@ pub struct SkinPartition {
     pub vertex_map: Vec<u16>,
     /// 頂点ごとのボーン重み（最大 4 つ、合計 1.0）
     pub vertex_weights: Vec<[f32; 4]>,
+    /// 頂点ごとのボーン重み（ストリーム上のフラットな並びそのまま。
+    /// `num_weights_per_vertex * num_vertices` 要素）
+    pub vertex_weights_flat: Vec<f32>,
+    /// ストリップごとのインデックス数（`num_strips` 要素、ストリップが無い場合は空）
+    pub strip_lengths: Vec<u16>,
     /// 三角形インデックスリスト
     pub triangles: Vec<[u16; 3]>,
+    /// フラットなインデックスリストそのまま（ストリップ時はストリップ列、
+    /// 非ストリップ時は三角形列と同一内容）
+    pub tri_list: Vec<u16>,
     /// 頂点ごとのボーンインデックス（上記 `bones` 配列のインデックス）
     pub bone_indices: Vec<[u8; 4]>,
+    /// 頂点ごとのボーンインデックス（ストリーム上のフラットな並びそのまま。
+    /// `num_weights_per_vertex * num_vertices` 要素）
+    pub bone_indices_flat: Vec<u8>,
 }
 
 impl SkinPartition {
+    /// ストリップ長合計（全ストリップのインデックス総数）を返す。
+    pub fn strip_index_count(&self) -> u32 {
+        let mut sum: u32 = 0;
+        for i in 0..self.num_strips as usize {
+            sum += self.strip_lengths[i] as u32;
+        }
+        sum
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        // このポートが受け付ける NIF バージョンは 20.2.0.7 固定
+        // （`header.rs` がそれ以外を拒否する）。
+        Self::read_with_version(reader, 0x1402_0007)
+    }
+
+    /// ストリームバージョン付き読み込み。バージョンゲートは原典の
+    /// パーティション読み込み手順どおり:
+    /// - 頂点マップ有無フラグ: バージョン >= 0x0a000112 のときだけ読み、
+    ///   それ未満では「有り」として扱う（重み有無・面リスト有無も同じ）
+    /// - 重みは `num_weights_per_vertex * num_vertices` 個のフラット配列
+    /// - インデックス列はフラット配列として保持する。長さは
+    ///   ストリップ無しなら `num_triangles * 3`、有りならストリップ長合計
+    pub fn read_with_version<R: Read>(reader: &mut R, stream_version: u32) -> io::Result<Self> {
         let num_vertices = reader.read_u16::<LittleEndian>()?;
         let num_triangles = reader.read_u16::<LittleEndian>()?;
         let num_bones = reader.read_u16::<LittleEndian>()?;
@@ -274,7 +307,11 @@ impl SkinPartition {
             bones.push(reader.read_u16::<LittleEndian>()?);
         }
 
-        let has_vertex_map = reader.read_u8()? != 0;
+        let has_vertex_map = if stream_version >= 0x0a00_0112 {
+            reader.read_u8()? != 0
+        } else {
+            true
+        };
         let mut vertex_map = Vec::with_capacity(if has_vertex_map {
             num_vertices as usize
         } else {
@@ -286,65 +323,93 @@ impl SkinPartition {
             }
         }
 
-        let has_vertex_weights = reader.read_u8()? != 0;
+        // 重み・ボーンインデックスのフラット要素数
+        let weight_count = num_weights_per_vertex as usize * num_vertices as usize;
+
+        let has_vertex_weights = if stream_version >= 0x0a00_0112 {
+            reader.read_u8()? != 0
+        } else {
+            true
+        };
+        let mut vertex_weights_flat = Vec::with_capacity(if has_vertex_weights {
+            weight_count
+        } else {
+            0
+        });
+        if has_vertex_weights {
+            for _ in 0..weight_count {
+                vertex_weights_flat.push(reader.read_f32::<LittleEndian>()?);
+            }
+        }
+        // 消費側向けの頂点ごとビュー（先頭 4 つまで）はフラット配列から導出する
         let mut vertex_weights = Vec::with_capacity(if has_vertex_weights {
             num_vertices as usize
         } else {
             0
         });
         if has_vertex_weights {
-            for _ in 0..num_vertices {
+            let wpv = num_weights_per_vertex as usize;
+            for v in 0..num_vertices as usize {
                 let mut weights = [0.0f32; 4];
-                for w in 0..num_weights_per_vertex as usize {
-                    let val = reader.read_f32::<LittleEndian>()?;
-                    if w < 4 {
-                        weights[w] = val;
-                    }
+                for w in 0..wpv.min(4) {
+                    weights[w] = vertex_weights_flat[v * wpv + w];
                 }
                 vertex_weights.push(weights);
             }
         }
 
         let mut strip_lengths = Vec::with_capacity(num_strips as usize);
-        for _ in 0..num_strips {
-            strip_lengths.push(reader.read_u16::<LittleEndian>()?);
-        }
+        let tri_list_length = if num_strips == 0 {
+            num_triangles as usize * 3
+        } else {
+            for _ in 0..num_strips {
+                strip_lengths.push(reader.read_u16::<LittleEndian>()?);
+            }
+            strip_lengths.iter().map(|&len| len as usize).sum()
+        };
 
-        let has_faces = reader.read_u8()? != 0;
+        let has_tri_list = if stream_version >= 0x0a00_0112 {
+            reader.read_u8()? != 0
+        } else {
+            true
+        };
+        let mut tri_list = Vec::with_capacity(if has_tri_list { tri_list_length } else { 0 });
+        if has_tri_list {
+            for _ in 0..tri_list_length {
+                tri_list.push(reader.read_u16::<LittleEndian>()?);
+            }
+        }
+        // 消費側向けの三角形ビューは非ストリップ時のみフラット列から導出する
         let mut triangles = Vec::new();
-        if has_faces {
-            if num_strips == 0 {
-                triangles.reserve(num_triangles as usize);
-                for _ in 0..num_triangles {
-                    let v0 = reader.read_u16::<LittleEndian>()?;
-                    let v1 = reader.read_u16::<LittleEndian>()?;
-                    let v2 = reader.read_u16::<LittleEndian>()?;
-                    triangles.push([v0, v1, v2]);
-                }
-            } else {
-                // Strips
-                for &len in &strip_lengths {
-                    for _ in 0..len {
-                        let _ = reader.read_u16::<LittleEndian>()?;
-                    }
-                }
+        if has_tri_list && num_strips == 0 {
+            triangles.reserve(num_triangles as usize);
+            for t in 0..num_triangles as usize {
+                triangles.push([tri_list[t * 3], tri_list[t * 3 + 1], tri_list[t * 3 + 2]]);
             }
         }
 
         let has_bone_indices = reader.read_u8()? != 0;
+        let mut bone_indices_flat = Vec::with_capacity(if has_bone_indices {
+            weight_count
+        } else {
+            0
+        });
+        if has_bone_indices {
+            for _ in 0..weight_count {
+                bone_indices_flat.push(reader.read_u8()?);
+            }
+        }
         let mut bone_indices = Vec::with_capacity(if has_bone_indices {
             num_vertices as usize
         } else {
             0
         });
         if has_bone_indices {
-            for _ in 0..num_vertices {
+            let wpv = num_weights_per_vertex as usize;
+            for v in 0..num_vertices as usize {
                 let mut indices = [0u8; 4];
-                for i in 0..num_weights_per_vertex as usize {
-                    let b = reader.read_u8()?;
-                    if i < 4 {
-                        indices[i] = b;
-                    }
+                for i in 0..wpv.min(4) {
+                    indices[i] = bone_indices_flat[v * wpv + i];
                 }
                 bone_indices.push(indices);
             }
@@ -359,8 +424,12 @@ impl SkinPartition {
             bones,
             vertex_map,
             vertex_weights,
+            vertex_weights_flat,
+            strip_lengths,
             triangles,
+            tri_list,
             bone_indices,
+            bone_indices_flat,
         })
     }
 }
