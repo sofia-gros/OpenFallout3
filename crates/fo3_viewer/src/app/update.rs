@@ -77,6 +77,140 @@ fn offset_binding_indices(binding: &mut RefrBinding, offset: usize) {
 
 impl ViewerState {
     /// 毎フレームのワールド状態、物理、スクリプト、アニメーション、カメラの更新を行う。
+    /// 1 グリッド分のロード結果を既存シーンへマージする。従来の同期ロードと
+    /// バックグラウンドロード (Phase 12-H) の共通処理。物理が未構築の結果は、
+    /// ここで実ワールドへ構築してから取り込む。
+    fn merge_streamed_grid(
+        &mut self,
+        grid: (i32, i32),
+        mut loaded: crate::loader::LoadedSceneResult,
+    ) {
+        if loaded.physics_input.is_some() {
+            crate::loader::finish_cell_physics(
+                &mut loaded,
+                Some(&mut self.controller.physics_world),
+            );
+        }
+        // このグリッドのセルを登録し、新規セルだけをマージ対象にする。
+        // 既登録の共有セルはサブシーン側から取り除く (二重登録防止)。
+        // 物理はロード時に実ワールドへ登録済みのため、共有セル分は即時解除する。
+        let grid_cells: Vec<u32> = loaded
+            .cells_by_grid
+            .iter()
+            .find(|(g, _)| *g == grid)
+            .map(|(_, ids)| ids.clone())
+            .unwrap_or_else(|| loaded.cell_ids.clone());
+        let newly: Vec<u32> = match &mut self.streamer {
+            Some(s) => s.register_grid_cells(grid, &grid_cells),
+            None => return,
+        };
+        let newly_set: std::collections::HashSet<u32> =
+            newly.iter().copied().collect();
+        for cell_id in loaded
+            .cell_ids
+            .iter()
+            .filter(|c| !newly_set.contains(c))
+        {
+            let removed = loaded.scene.unload_cell(*cell_id);
+            if !removed.is_empty() {
+                loaded
+                    .refr_bindings
+                    .retain(|_, b| remap_binding_indices(b, &removed));
+            }
+            self.controller.physics_world.unload_cell_physics(*cell_id);
+        }
+        loaded
+            .interactables
+            .retain(|o| o.cell_id.map_or(true, |c| newly_set.contains(&c)));
+        loaded
+            .placed_lights
+            .retain(|l| l.cell_id.map_or(true, |c| newly_set.contains(&c)));
+        loaded
+            .script_attachments
+            .retain(|(c, _, _)| newly_set.contains(c));
+        loaded
+            .markers_by_cell
+            .retain(|c, _| newly_set.contains(c));
+        loaded
+            .refrs_by_cell
+            .retain(|c, _| newly_set.contains(c));
+        let kept_marker_keys: std::collections::HashSet<&String> = loaded
+            .markers_by_cell
+            .values()
+            .flatten()
+            .collect();
+        loaded
+            .markers
+            .retain(|k, _| kept_marker_keys.contains(k));
+
+        // 新規アクターの AI 登録とスクリプト接続 (初期ロードと同等の処理)
+        for actor in &loaded.scene.actors {
+            self.ai.register_actor(
+                FormId(actor.form_id),
+                FormId(actor.base_id),
+                &self.master_context,
+            );
+            let obj_id = FormId(actor.form_id);
+            let base_id = FormId(actor.base_id);
+            self.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+                if let Some(script_id) = npc.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            }
+        }
+        for obj in &loaded.interactables {
+            let obj_id = FormId(obj.form_id);
+            let base_id = FormId(obj.base_id);
+            self.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some(base_info) = self.master_context.model_map.get(&base_id) {
+                if let Some(script_id) = base_info.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            } else if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+                if let Some(script_id) = npc.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            }
+        }
+        for (_, refr_form, script_form) in &loaded.script_attachments {
+            self.dispatcher
+                .attach_script(FormId(*refr_form), FormId(*script_form));
+            self.vm
+                .attached_scripts
+                .insert(FormId(*refr_form), FormId(*script_form));
+        }
+
+        // バインディングのメッシュインデックスをマージ先末尾へオフセットしてから連結
+        let mesh_offset = self.scene.meshes.len();
+        if mesh_offset != 0 {
+            for binding in loaded.refr_bindings.values_mut() {
+                offset_binding_indices(binding, mesh_offset);
+            }
+        }
+        self.refr_bindings.extend(loaded.refr_bindings);
+        for (cell_id, keys) in loaded.markers_by_cell {
+            self.markers_by_cell
+                .entry(cell_id)
+                .or_default()
+                .extend(keys);
+        }
+        for (cell_id, ids) in loaded.refrs_by_cell {
+            self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
+        }
+        self.markers.extend(loaded.markers);
+        self.scene.append(loaded.scene);
+        if let Some(fid) = loaded.image_space {
+            if let Some(imgs) = self.master_context.imgs_map.get(&fid) {
+                self.image_space.base = Some(imgs.clone());
+            }
+        }
+        self.placed_lights.extend(loaded.placed_lights);
+        self.interactables.extend(loaded.interactables);
+    }
     pub fn update(&mut self) {
         self.input_manager.update_frame();
         let dt = self.controller.update();
@@ -226,146 +360,62 @@ impl ViewerState {
             }
         }
 
-        // ロードの実行: グリッド単位で差分ロードし、既存シーンへマージする。
-        // データディレクトリ・NIF/テクスチャキャッシュ・物理ワールドは既存の
-        // ものを共有する (使い捨てにするとテクスチャ再読込とコライダー喪失が起きる)。
-        for grid in load_grids {
-            let world_edid = match &self.streamer {
-                Some(s) => s.world_edid.clone(),
-                None => break,
-            };
-            let mut loaded = crate::loader::load_scene(
-                &self.device,
-                &self.queue,
-                &self.context,
-                &self.data_dir,
-                &crate::types::ViewerTarget::WorldGrids(world_edid, vec![grid]),
-                &mut self.vfs,
-                &self.master_context,
-                &mut self.nif_cache,
-                &mut self.texture_cache,
-                Some(&mut self.controller.physics_world),
-            );
-
-            // このグリッドのセルを登録し、新規セルだけをマージ対象にする。
-            // 既登録の共有セルはサブシーン側から取り除く (二重登録防止)。
-            // 物理はロード時に実ワールドへ登録済みのため、共有セル分は即時解除する。
-            let grid_cells: Vec<u32> = loaded
-                .cells_by_grid
-                .iter()
-                .find(|(g, _)| *g == grid)
-                .map(|(_, ids)| ids.clone())
-                .unwrap_or_else(|| loaded.cell_ids.clone());
-            let newly: Vec<u32> = match &mut self.streamer {
-                Some(s) => s.register_grid_cells(grid, &grid_cells),
-                None => break,
-            };
-            let newly_set: std::collections::HashSet<u32> =
-                newly.iter().copied().collect();
-            for cell_id in loaded
-                .cell_ids
-                .iter()
-                .filter(|c| !newly_set.contains(c))
-            {
-                let removed = loaded.scene.unload_cell(*cell_id);
-                if !removed.is_empty() {
-                    loaded
-                        .refr_bindings
-                        .retain(|_, b| remap_binding_indices(b, &removed));
+        // ロードの実行: 原典 (ExteriorCellLoaderTask / 出荷 INI の
+        // [BackgroundLoad] bBackgroundCellLoads=1) と同様、屋外セルの準備は
+        // ワーカースレッドへ委譲し、フレームを止めない (Phase 12-H)。
+        // ローダーが無い状態では従来どおり同期ロードする。
+        if self.streamer.is_some() && self.stream_loader.is_none() {
+            self.stream_loader = Some(crate::stream_loader::StreamLoader::spawn(
+                self.device.clone(),
+                self.queue.clone(),
+                self.context.clone(),
+                self.data_dir.clone(),
+                self.master_context.clone(),
+            ));
+        }
+        if self.stream_loader.is_some() {
+            let world_edid = self.streamer.as_ref().map(|s| s.world_edid.clone());
+            if let (Some(loader), Some(world_edid)) = (&mut self.stream_loader, world_edid) {
+                for grid in &load_grids {
+                    loader.request(&world_edid, *grid);
                 }
-                self.controller.physics_world.unload_cell_physics(*cell_id);
             }
-            loaded
-                .interactables
-                .retain(|o| o.cell_id.map_or(true, |c| newly_set.contains(&c)));
-            loaded
-                .placed_lights
-                .retain(|l| l.cell_id.map_or(true, |c| newly_set.contains(&c)));
-            loaded
-                .script_attachments
-                .retain(|(c, _, _)| newly_set.contains(c));
-            loaded
-                .markers_by_cell
-                .retain(|c, _| newly_set.contains(c));
-            loaded
-                .refrs_by_cell
-                .retain(|c, _| newly_set.contains(c));
-            let kept_marker_keys: std::collections::HashSet<&String> = loaded
-                .markers_by_cell
-                .values()
-                .flatten()
-                .collect();
-            loaded
-                .markers
-                .retain(|k, _| kept_marker_keys.contains(k));
-
-            // 新規アクターの AI 登録とスクリプト接続 (初期ロードと同等の処理)
-            for actor in &loaded.scene.actors {
-                self.ai.register_actor(
-                    FormId(actor.form_id),
-                    FormId(actor.base_id),
+        } else {
+            for grid in load_grids {
+                let world_edid = match &self.streamer {
+                    Some(s) => s.world_edid.clone(),
+                    None => break,
+                };
+                let loaded = crate::loader::load_scene(
+                    &self.device,
+                    &self.queue,
+                    &self.context,
+                    &self.data_dir,
+                    &crate::types::ViewerTarget::WorldGrids(world_edid, vec![grid]),
+                    &mut self.vfs,
                     &self.master_context,
+                    &mut self.nif_cache,
+                    &mut self.texture_cache,
+                    Some(&mut self.controller.physics_world),
                 );
-                let obj_id = FormId(actor.form_id);
-                let base_id = FormId(actor.base_id);
-                self.vm.refr_base_map.insert(obj_id, base_id);
-                if let Some(npc) = self.master_context.npc_map.get(&base_id) {
-                    if let Some(script_id) = npc.script {
-                        self.dispatcher.attach_script(obj_id, script_id);
-                        self.vm.attached_scripts.insert(obj_id, script_id);
-                    }
-                }
+                self.merge_streamed_grid(grid, loaded);
             }
-            for obj in &loaded.interactables {
-                let obj_id = FormId(obj.form_id);
-                let base_id = FormId(obj.base_id);
-                self.vm.refr_base_map.insert(obj_id, base_id);
-                if let Some(base_info) = self.master_context.model_map.get(&base_id) {
-                    if let Some(script_id) = base_info.script {
-                        self.dispatcher.attach_script(obj_id, script_id);
-                        self.vm.attached_scripts.insert(obj_id, script_id);
-                    }
-                } else if let Some(npc) = self.master_context.npc_map.get(&base_id) {
-                    if let Some(script_id) = npc.script {
-                        self.dispatcher.attach_script(obj_id, script_id);
-                        self.vm.attached_scripts.insert(obj_id, script_id);
-                    }
-                }
-            }
-            for (_, refr_form, script_form) in &loaded.script_attachments {
-                self.dispatcher
-                    .attach_script(FormId(*refr_form), FormId(*script_form));
-                self.vm
-                    .attached_scripts
-                    .insert(FormId(*refr_form), FormId(*script_form));
-            }
+        }
 
-            // バインディングのメッシュインデックスをマージ先末尾へオフセットしてから連結
-            let mesh_offset = self.scene.meshes.len();
-            if mesh_offset != 0 {
-                for binding in loaded.refr_bindings.values_mut() {
-                    offset_binding_indices(binding, mesh_offset);
+        // バックグラウンドロードの完了取り込み (非ブロッキング)。現在の
+        // ワールドと一致し、今も対象範囲内にあるグリッドだけをマージする。
+        // 範囲外になったグリッドの結果は破棄され、再入場時に再要求される。
+        if self.stream_loader.is_some() {
+            let done = self.stream_loader.as_mut().unwrap().poll();
+            for item in done {
+                let still_wanted = match &self.streamer {
+                    Some(s) => s.world_edid == item.world_edid && s.wants_grid(item.grid),
+                    None => false,
+                };
+                if still_wanted {
+                    self.merge_streamed_grid(item.grid, item.result);
                 }
             }
-            self.refr_bindings.extend(loaded.refr_bindings);
-            for (cell_id, keys) in loaded.markers_by_cell {
-                self.markers_by_cell
-                    .entry(cell_id)
-                    .or_default()
-                    .extend(keys);
-            }
-            for (cell_id, ids) in loaded.refrs_by_cell {
-                self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
-            }
-            self.markers.extend(loaded.markers);
-            self.scene.append(loaded.scene);
-            if let Some(fid) = loaded.image_space {
-                if let Some(imgs) = self.master_context.imgs_map.get(&fid) {
-                    self.image_space.base = Some(imgs.clone());
-                }
-            }
-            self.placed_lights.extend(loaded.placed_lights);
-            self.interactables.extend(loaded.interactables);
         }
 
         // AI Package Evaluator を更新

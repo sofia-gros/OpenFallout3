@@ -74,6 +74,18 @@ impl WorldStreamer {
         Some((to_load, to_unload))
     }
 
+    /// グリッドが現在の対象範囲 (current_grid ± radius) 内にあるか。
+    /// バックグラウンドロードの結果取り込み時に、到着が遅れた結果を
+    /// 現在の対象範囲と照合するために使う (Phase 12-H)。
+    pub fn wants_grid(&self, grid: (i32, i32)) -> bool {
+        match self.current_grid {
+            Some(cur) => {
+                (grid.0 - cur.0).abs() <= self.radius && (grid.1 - cur.1).abs() <= self.radius
+            }
+            None => false,
+        }
+    }
+
     /// セルの現在の参照数を返す (未登録は 0)。
     pub fn cell_refcount(&self, cell_id: u32) -> u32 {
         self.cell_refcounts.get(&cell_id).copied().unwrap_or(0)

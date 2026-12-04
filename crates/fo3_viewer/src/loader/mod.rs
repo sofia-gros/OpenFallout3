@@ -9,12 +9,14 @@ mod interactable;
 mod physics;
 
 pub use actor::CellCreatureSpawn;
-pub use cell::load_cell_targets;
+pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets};
 pub use finder::find_cells_for_target;
 
 use std::collections::HashMap;
 use std::io::Cursor;
+use std::sync::Arc;
 use fo3_esm::EsmMasterContext;
+use fo3_esm::LandRecord;
 use fo3_esm::CellLighting;
 use fo3_nif::collision::extract_collision_data;
 use fo3_nif::NifFile;
@@ -41,6 +43,9 @@ pub struct LoadedSceneResult {
     pub door_spawn_point: Option<(glam::Vec3, f32)>,
     pub interactables: Vec<InteractableObject>,
     pub refr_bindings: HashMap<u32, RefrBinding>,
+    /// 物理構築の保留入力 (Phase 12-H)。`prepare_cell_targets` が返し、
+    /// `finish_cell_physics` が消費する。同期ロード経由では常に `None`。
+    pub physics_input: Option<PhysicsBuildInput>,
     pub markers: HashMap<String, (glam::Vec3, glam::Vec3)>,
     /// セル内で解決されたクリーチャー出現定義 (ACRE / CREA)
     pub creatures: Vec<CellCreatureSpawn>,
@@ -60,6 +65,30 @@ pub struct LoadedSceneResult {
     /// セルアンロード時に、そのセルの RefrBinding を (メッシュを持たない
     /// バインディングも含めて) 確実に除去するために使う。
     pub refrs_by_cell: HashMap<u32, Vec<u32>>,
+}
+
+/// セル内配置物の解決済みアイテム: (REFR FormID, ベース FormID, NIF, 変換,
+/// レコード種別, モデルパス, XLOD 参加フラグ (Phase 10c))。
+pub(crate) type CellItem = (
+    u32,
+    u32,
+    Arc<NifFile>,
+    fo3_gamebryo_core::NiTransform,
+    fo3_esm::types::FourCC,
+    String,
+    bool,
+);
+
+/// 物理構築 (`build_cell_physics`) の入力一式。バックグラウンド準備
+/// (ワーカースレッド) からメインスレッドのマージ処理へ受け渡すため、
+/// 借用ではなく所有形で保持する (Phase 12-H)。
+pub struct PhysicsBuildInput {
+    /// セル FormID と (LAND レコード, グリッド X, グリッド Y)
+    pub land_inputs: Vec<(u32, Option<(LandRecord, i32, i32)>)>,
+    /// セル FormID 列 (`land_inputs` / `all_cell_items` と同順)
+    pub cell_form_ids: Vec<u32>,
+    /// セル毎の物理バインディング用アイテム列
+    pub all_cell_items: Vec<Vec<CellItem>>,
 }
 
 /// 指定ターゲットのシーン、光源、物理ワールドを一括ロード・構築する。
@@ -153,6 +182,7 @@ fn load_mesh_target(
         door_spawn_point: None,
         interactables: Vec::new(),
         refr_bindings: HashMap::new(),
+        physics_input: None,
         markers: HashMap::new(),
         creatures: Vec::new(),
         cell_ids: Vec::new(),
@@ -252,6 +282,7 @@ fn load_actor_target(
         door_spawn_point: None,
         interactables: Vec::new(),
         refr_bindings: HashMap::new(),
+        physics_input: None,
         markers: HashMap::new(),
         creatures: Vec::new(),
         cell_ids: Vec::new(),

@@ -109,6 +109,12 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     // 物理ワールドの再初期化
     app.controller.physics_world = loaded.physics_world;
 
+    // バックグラウンドロードの保留状態は遷移前のワールドのものなので破棄する
+    // (在飛行の結果は wanted 照合で捨てられる。Phase 12-H)。
+    if let Some(loader) = &mut app.stream_loader {
+        loader.reset();
+    }
+
     // ストリーマー状態の再構築: ワールドへ出た場合はロード済みセルを登録し直し、
     // インテリアへ入った場合は無効化する (室内ではグリッド判定を行わない)。
     match &next_target {

@@ -25,8 +25,11 @@ mod loader;
 mod pipboy;
 mod player;
 mod streamer;
+mod stream_loader;
 #[cfg(test)]
 mod streaming_tests;
+#[cfg(test)]
+mod streaming_bench;
 mod types;
 mod ui;
 mod window_input;

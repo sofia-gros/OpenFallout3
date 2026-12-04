@@ -58,7 +58,7 @@ pub struct ViewerState {
     pub queue: wgpu::Queue,
     pub config: wgpu::SurfaceConfiguration,
     pub size: PhysicalSize<u32>,
-    pub context: RenderContext,
+    pub context: Arc<RenderContext>,
     pub camera_buffer: wgpu::Buffer,
     pub mode: ViewerMode,
     pub camera_bind_group: wgpu::BindGroup,
@@ -69,6 +69,9 @@ pub struct ViewerState {
     pub depth_view: wgpu::TextureView,
     pub scene: RenderScene,
     pub streamer: Option<crate::streamer::WorldStreamer>,
+    /// バックグラウンドストリーミングローダー (Phase 12-H)。
+    /// ワールド表示中のみ Some。準備フェーズをワーカースレッドで実行する。
+    pub stream_loader: Option<crate::stream_loader::StreamLoader>,
     pub show_collision: bool,
     pub enable_fog: bool,
     pub headlight: bool,

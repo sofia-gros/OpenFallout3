@@ -95,7 +95,7 @@ impl ViewerState {
         };
         surface.configure(&device, &config);
 
-        let context = RenderContext::new(&device, surface_format);
+        let context = Arc::new(RenderContext::new(&device, surface_format));
         let depth_view = RenderContext::create_depth_texture(&device, width, height);
 
         // BSA 索引と ESM 解析は App のバックグラウンド読込で完了済みである。
@@ -293,6 +293,7 @@ impl ViewerState {
             depth_view,
             scene: loaded.scene,
             streamer: None,
+            stream_loader: None,
             show_collision: false,
             enable_fog,
             headlight: false,
@@ -350,6 +351,15 @@ impl ViewerState {
                 streamer.register_grid_cells(*grid, cells);
             }
             state.streamer = Some(streamer);
+            // バックグラウンドストリーミングローダーを起動 (Phase 12-H)。
+            // VFS 初期化はワーカー側で行うため、ここでは止まらない。
+            state.stream_loader = Some(crate::stream_loader::StreamLoader::spawn(
+                state.device.clone(),
+                state.queue.clone(),
+                state.context.clone(),
+                data_dir.to_string(),
+                state.master_context.clone(),
+            ));
         }
 
         // NavGraphの構築
