@@ -427,6 +427,17 @@ impl<T> LargeArray<T> {
         self.size = 0;
         self.effective_size = 0;
     }
+
+    /// The deleting-destructor form for an array holder: the stored base
+    /// is released through `remove_all` (which drops every element and
+    /// the storage with it), and the return value reports whether the
+    /// caller deallocates the holder itself -- the original deallocates
+    /// the holder through the memory manager only when bit 0 of `flags`
+    /// is set, and returns the holder pointer either way.
+    pub fn destroy_deleting(&mut self, flags: u32) -> bool {
+        self.remove_all();
+        flags & 1 != 0
+    }
 }
 
 /// The fixed-string table: a large array of interned strings where the
@@ -1184,6 +1195,50 @@ impl NifStream {
         self.object_index_count = 0;
     }
 
+    /// The stream destructor's teardown sequence, in the original's
+    /// order: the underlying (input) stream is deleted when present, then
+    /// the backing (output) stream is deleted when present, the
+    /// top-level objects are cleared, the background-load task is deleted
+    /// when present (this port keeps no such pointer, so there is nothing
+    /// to delete at that step), the object-to-index map is emptied
+    /// through both of its removal stages and its storage released, the
+    /// two link ID sets' storage is released (the second set first, then
+    /// the first), the fixed string table is released, the top-level
+    /// object array is released, the object size table's storage is
+    /// released, the loaded-object array is released, and finally the
+    /// object group table's storage is released. Steps whose storage was
+    /// already released by an earlier step in this sequence (the
+    /// top-level list, the fixed strings, and the object size counters
+    /// are all cleared by `clear_top_level_objects`) simply find nothing
+    /// left to release when their turn comes.
+    pub fn destroy(&mut self) {
+        self.underlying = None;
+        self.backing = None;
+        self.clear_top_level_objects();
+        self.object_to_index.clear();
+        self.link_id_blocks.base.clear();
+        self.link_id_blocks.element_count = 0;
+        self.link_id_blocks.allocated_capacity = 0;
+        self.link_ids.base.clear();
+        self.link_ids.element_count = 0;
+        self.link_ids.allocated_capacity = 0;
+        self.fixed_strings.remove_all();
+        self.top_level_objects.remove_all();
+        self.object_sizes.remove_all();
+        self.loaded_objects.remove_all();
+        self.object_groups.remove_all();
+    }
+
+    /// The deleting-destructor form of the stream destructor: runs the
+    /// full teardown sequence and reports whether the caller deallocates
+    /// the stream itself -- the original deallocates the stream through
+    /// the memory manager only when bit 0 of `flags` is set, and returns
+    /// the stream pointer either way.
+    pub fn destroy_deleting(&mut self, flags: u32) -> bool {
+        self.destroy();
+        flags & 1 != 0
+    }
+
     // -- Save-side pieces -------------------------------------------------
 
     /// Writes the count of top-level objects followed by one link ID per
@@ -1388,6 +1443,14 @@ impl NifStream {
     fn update_texture_swap_list(&mut self) {
         // The original updates the image-space shader texture swap list at
         // this point; this port's renderer keeps no such list.
+    }
+}
+
+impl Drop for NifStream {
+    /// Dropping a stream runs the same teardown sequence as the
+    /// original's destructor (`destroy`), in the same order.
+    fn drop(&mut self) {
+        self.destroy();
     }
 }
 
