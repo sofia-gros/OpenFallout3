@@ -8,10 +8,12 @@ pub mod blocks;
 pub mod collision;
 pub mod file;
 pub mod header;
+pub mod stream;
 pub mod types;
 
 pub use blocks::*;
 pub use collision::*;
 pub use file::NifFile;
 pub use header::{NifError, NifHeader};
+pub use stream::NifStream;
 pub use types::*;
