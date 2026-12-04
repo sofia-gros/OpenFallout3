@@ -781,14 +781,14 @@ pub fn pop_first_marked_entry<T: Clone>(
 ) -> Option<T> {
     let mut item = None;
     if !free_list.is_empty() {
-        item = free_list.remove(0).flatten();
+        item = free_list.remove(0);
         while !free_list.is_empty() {
             if let Some(entry) = &item {
                 if is_marked(entry) {
                     return item;
                 }
             }
-            item = free_list.remove(0).flatten();
+            item = free_list.remove(0);
         }
     }
     item
@@ -1085,6 +1085,12 @@ impl SceneObject {
     }
 }
 
+impl Default for SceneObject {
+    fn default() -> Self {
+        Self::new(SceneObjectKind::Node)
+    }
+}
+
 /// Returns the switch node's active child: the child at the node's index
 /// when it lies in [0, child count), otherwise none.
 pub fn switch_active_child(node: &SceneObject) -> Option<&SceneObject> {
@@ -1212,14 +1218,16 @@ pub fn apply_shader_lights_to_geometry(
     owner_a_lights: Option<&[ShadowLightRef]>,
     owner_b_lights: Option<&[ShadowLightRef]>,
 ) -> bool {
-    let shader = match &mut geometry.shader {
-        Some(shader) => shader,
-        None => return true,
-    };
-    if !shader.has_lighting_property {
-        return false;
+    {
+        let shader = match &mut geometry.shader {
+            Some(shader) => shader,
+            None => return true,
+        };
+        if !shader.has_lighting_property {
+            return false;
+        }
+        shader.lighting_reset_calls += 1;
     }
-    shader.lighting_reset_calls += 1;
     let _bound_copy = geometry.own_bound();
     let source: &[ShadowLightRef] = if let Some(lights) = owner_a_lights {
         lights
@@ -1229,9 +1237,13 @@ pub fn apply_shader_lights_to_geometry(
         scene_lights
     };
     for light in source {
-        shader.applied_light_keys.push(light.borrow().key());
+        if let Some(shader) = &mut geometry.shader {
+            shader.applied_light_keys.push(light.borrow().key());
+        }
     }
-    shader.remove_items_after_calls += 1;
+    if let Some(shader) = &mut geometry.shader {
+        shader.remove_items_after_calls += 1;
+    }
     geometry.flags |= OBJECT_FLAG_LIGHTS_APPLIED;
     true
 }
@@ -1342,13 +1354,14 @@ pub fn collect_and_apply_lights(
     }
     if object.predicate_is_geometry {
         let scene_lights: &[ShadowLightRef] = &[];
+        let container_lights = object.container_lights.clone();
         let owner_a = if object.container_kind == ChildContainerKind::TypeA {
-            Some(object.container_lights.as_slice())
+            Some(container_lights.as_slice())
         } else {
             None
         };
         let owner_b = if object.container_kind == ChildContainerKind::TypeB {
-            Some(object.container_lights.as_slice())
+            Some(container_lights.as_slice())
         } else {
             None
         };
@@ -2127,8 +2140,8 @@ impl ShadowSceneNode {
     /// Otherwise every non-detached point light contributes a weight of
     /// clamped attenuation times facing times brightness; when any weight
     /// exceeds 0.01 the direction is the weight-normalised sum of light
-    /// deltas, else the main-light fallback is used. Returns the number
-    /// of direction contributors used.
+    /// deltas, else the main-light fallback is used. Returns 1 when any
+    /// direction contributor was used, otherwise 0.
     pub fn blend_light_direction(
         &self,
         point: Vec3,
@@ -2212,7 +2225,7 @@ impl ShadowSceneNode {
             }
         }
         *result = point + direction;
-        used
+        u32::from(used > 0)
     }
 
     /// Reorders the shadow light list around the two anchor entries.
