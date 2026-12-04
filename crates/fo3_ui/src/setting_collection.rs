@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 50 件の
-//! 初期化関数 (25 件ずつ 2 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 75 件の
+//! 初期化関数 (25 件ずつ 3 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -358,6 +358,61 @@ static FRIEND_MINIMUM_LAST_HIT_TIME: GameSetting =
 static FRIEND_HIT_COMBAT_ALLOWED: GameSetting =
     GameSetting::new(0x0000_0003, "iFriendHitCombatAllowed");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、3 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FRIEND_HIT_NON_COMBAT_ALLOWED: GameSetting =
+    GameSetting::new(0x0000_0000, "iFriendHitNonCombatAllowed");
+static ALLY_HIT_COMBAT_ALLOWED: GameSetting =
+    GameSetting::new(0x0000_03e8, "iAllyHitCombatAllowed");
+static ALLY_HIT_NON_COMBAT_ALLOWED: GameSetting =
+    GameSetting::new(0x0000_0003, "iAllyHitNonCombatAllowed");
+static AI_ACQUIRE_OBJECT_DISTANCE: GameSetting =
+    GameSetting::new(0x457a_0000, "fAIAcquireObjectDistance");
+static AI_FIND_BED_CHAIRS_DISTANCE: GameSetting =
+    GameSetting::new(0x45fa_0000, "fAIFindBedChairsDistance");
+static AI_SOCIAL_RADIUS_TO_TRIGGER_CONVERSATION: GameSetting =
+    GameSetting::new(0x44fa_0000, "fAISocialRadiusToTriggerConversation");
+static AI_SOCIAL_RADIUS_TO_TRIGGER_CONVERSATION_INTERIOR: GameSetting =
+    GameSetting::new(0x43fa_0000, "fAISocialRadiusToTriggerConversationInterior");
+static AI_SOCIAL_CHANCE_FOR_CONVERSATION: GameSetting =
+    GameSetting::new(0x4270_0000, "fAISocialchanceForConversation");
+static AI_SOCIAL_CHANCE_FOR_CONVERSATION_INTERIOR: GameSetting =
+    GameSetting::new(0x41c8_0000, "fAISocialchanceForConversationInterior");
+static AI_SOCIAL_TIMER_FOR_CONVERSATIONS_MAX: GameSetting =
+    GameSetting::new(0x41f0_0000, "fAISocialTimerForConversationsMax");
+static AI_SOCIAL_TIMER_FOR_CONVERSATIONS_MIN: GameSetting =
+    GameSetting::new(0x40a0_0000, "fAISocialTimerForConversationsMin");
+static AI_FURNITURE_DESTINATION_RADIUS: GameSetting =
+    GameSetting::new(0x40a0_0000, "fAIFurnitureDestinationRadius");
+static AI_RADIUS_TO_RUN_DETECTION_EXTERIOR: GameSetting =
+    GameSetting::new(0x44fa_0000, "fAIRadiusToRunDetectionExterior");
+static AI_RADIUS_TO_RUN_DETECTION_INTERIOR: GameSetting =
+    GameSetting::new(0x4448_0000, "fAIRadiusToRunDetectionInterior");
+static AI_SPECTATOR_COMMENT_TIMER: GameSetting =
+    GameSetting::new(0x41a0_0000, "fAISpectatorCommentTimer");
+static AI_SPECTATOR_REMEMBER_THREAT_TIMER: GameSetting =
+    GameSetting::new(0x41a0_0000, "fAISpectatorRememberThreatTimer");
+static DETECTION_COMMENT_TIMER: GameSetting =
+    GameSetting::new(0x41a0_0000, "fDetectionCommentTimer");
+static DISTANCE_TO_PLAYER_FOR_CONVERSATIONS: GameSetting =
+    GameSetting::new(0x453b_8000, "fDistancetoPlayerforConversations");
+static DISTANCE_TO_ATTACKED_TARGET: GameSetting =
+    GameSetting::new(0x0000_0180, "iDistancetoAttackedTarget");
+static IDLE_CHATTER_COMMENT_TIMER: GameSetting =
+    GameSetting::new(0x40a0_0000, "fIdleChatterCommentTimer");
+static IDLE_CHATTER_COMMENT_TIMER_MAX: GameSetting =
+    GameSetting::new(0x41f0_0000, "fIdleChatterCommentTimerMax");
+static DISTANCE_PROJECTILE_EXPLOSION_DETECTION: GameSetting =
+    GameSetting::new(0x43c8_0000, "fDistanceProjectileExplosionDetection");
+static SNEAK_COMBAT_MOD: GameSetting = GameSetting::new(0xbecc_cccd, "fSneakCombatMod");
+static SNEAK_AMBUSH_TARGET_MOD: GameSetting =
+    GameSetting::new(0x4020_0000, "fSneakAmbushTargetMod");
+static SNEAK_AMBUSH_NON_TARGET_MOD: GameSetting =
+    GameSetting::new(0xbe80_0000, "fSneakAmbushNonTargetMod");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -414,6 +469,35 @@ pub static SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &FRIEND_HIT_TIMER,
     &FRIEND_MINIMUM_LAST_HIT_TIME,
     &FRIEND_HIT_COMBAT_ALLOWED,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、3 番目の 25 件)。
+pub static THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &FRIEND_HIT_NON_COMBAT_ALLOWED,
+    &ALLY_HIT_COMBAT_ALLOWED,
+    &ALLY_HIT_NON_COMBAT_ALLOWED,
+    &AI_ACQUIRE_OBJECT_DISTANCE,
+    &AI_FIND_BED_CHAIRS_DISTANCE,
+    &AI_SOCIAL_RADIUS_TO_TRIGGER_CONVERSATION,
+    &AI_SOCIAL_RADIUS_TO_TRIGGER_CONVERSATION_INTERIOR,
+    &AI_SOCIAL_CHANCE_FOR_CONVERSATION,
+    &AI_SOCIAL_CHANCE_FOR_CONVERSATION_INTERIOR,
+    &AI_SOCIAL_TIMER_FOR_CONVERSATIONS_MAX,
+    &AI_SOCIAL_TIMER_FOR_CONVERSATIONS_MIN,
+    &AI_FURNITURE_DESTINATION_RADIUS,
+    &AI_RADIUS_TO_RUN_DETECTION_EXTERIOR,
+    &AI_RADIUS_TO_RUN_DETECTION_INTERIOR,
+    &AI_SPECTATOR_COMMENT_TIMER,
+    &AI_SPECTATOR_REMEMBER_THREAT_TIMER,
+    &DETECTION_COMMENT_TIMER,
+    &DISTANCE_TO_PLAYER_FOR_CONVERSATIONS,
+    &DISTANCE_TO_ATTACKED_TARGET,
+    &IDLE_CHATTER_COMMENT_TIMER,
+    &IDLE_CHATTER_COMMENT_TIMER_MAX,
+    &DISTANCE_PROJECTILE_EXPLOSION_DETECTION,
+    &SNEAK_COMBAT_MOD,
+    &SNEAK_AMBUSH_TARGET_MOD,
+    &SNEAK_AMBUSH_NON_TARGET_MOD,
 ];
 
 // ---------------------------------------------------------------------------
@@ -676,6 +760,136 @@ pub fn initialize_setting_friend_hit_combat_allowed() {
     initialize_setting(&FRIEND_HIT_COMBAT_ALLOWED);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、3 番目の 25 件)。各関数は対応する静的設定を
+// コレクションへ登録し、終了時クリーンアップを登録する。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca12f0 の初期化関数 (iFriendHitNonCombatAllowed)。
+pub fn initialize_setting_friend_hit_non_combat_allowed() {
+    initialize_setting(&FRIEND_HIT_NON_COMBAT_ALLOWED);
+}
+
+/// 原典アドレス 0x00ca1350 の初期化関数 (iAllyHitCombatAllowed)。
+pub fn initialize_setting_ally_hit_combat_allowed() {
+    initialize_setting(&ALLY_HIT_COMBAT_ALLOWED);
+}
+
+/// 原典アドレス 0x00ca13b0 の初期化関数 (iAllyHitNonCombatAllowed)。
+pub fn initialize_setting_ally_hit_non_combat_allowed() {
+    initialize_setting(&ALLY_HIT_NON_COMBAT_ALLOWED);
+}
+
+/// 原典アドレス 0x00ca1410 の初期化関数 (fAIAcquireObjectDistance)。
+pub fn initialize_setting_ai_acquire_object_distance() {
+    initialize_setting(&AI_ACQUIRE_OBJECT_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca1470 の初期化関数 (fAIFindBedChairsDistance)。
+pub fn initialize_setting_ai_find_bed_chairs_distance() {
+    initialize_setting(&AI_FIND_BED_CHAIRS_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca14d0 の初期化関数 (fAISocialRadiusToTriggerConversation)。
+pub fn initialize_setting_ai_social_radius_to_trigger_conversation() {
+    initialize_setting(&AI_SOCIAL_RADIUS_TO_TRIGGER_CONVERSATION);
+}
+
+/// 原典アドレス 0x00ca1530 の初期化関数 (fAISocialRadiusToTriggerConversationInterior)。
+pub fn initialize_setting_ai_social_radius_to_trigger_conversation_interior() {
+    initialize_setting(&AI_SOCIAL_RADIUS_TO_TRIGGER_CONVERSATION_INTERIOR);
+}
+
+/// 原典アドレス 0x00ca1590 の初期化関数 (fAISocialchanceForConversation)。
+pub fn initialize_setting_ai_social_chance_for_conversation() {
+    initialize_setting(&AI_SOCIAL_CHANCE_FOR_CONVERSATION);
+}
+
+/// 原典アドレス 0x00ca15f0 の初期化関数 (fAISocialchanceForConversationInterior)。
+pub fn initialize_setting_ai_social_chance_for_conversation_interior() {
+    initialize_setting(&AI_SOCIAL_CHANCE_FOR_CONVERSATION_INTERIOR);
+}
+
+/// 原典アドレス 0x00ca1650 の初期化関数 (fAISocialTimerForConversationsMax)。
+pub fn initialize_setting_ai_social_timer_for_conversations_max() {
+    initialize_setting(&AI_SOCIAL_TIMER_FOR_CONVERSATIONS_MAX);
+}
+
+/// 原典アドレス 0x00ca16b0 の初期化関数 (fAISocialTimerForConversationsMin)。
+pub fn initialize_setting_ai_social_timer_for_conversations_min() {
+    initialize_setting(&AI_SOCIAL_TIMER_FOR_CONVERSATIONS_MIN);
+}
+
+/// 原典アドレス 0x00ca1710 の初期化関数 (fAIFurnitureDestinationRadius)。
+pub fn initialize_setting_ai_furniture_destination_radius() {
+    initialize_setting(&AI_FURNITURE_DESTINATION_RADIUS);
+}
+
+/// 原典アドレス 0x00ca1770 の初期化関数 (fAIRadiusToRunDetectionExterior)。
+pub fn initialize_setting_ai_radius_to_run_detection_exterior() {
+    initialize_setting(&AI_RADIUS_TO_RUN_DETECTION_EXTERIOR);
+}
+
+/// 原典アドレス 0x00ca17d0 の初期化関数 (fAIRadiusToRunDetectionInterior)。
+pub fn initialize_setting_ai_radius_to_run_detection_interior() {
+    initialize_setting(&AI_RADIUS_TO_RUN_DETECTION_INTERIOR);
+}
+
+/// 原典アドレス 0x00ca1830 の初期化関数 (fAISpectatorCommentTimer)。
+pub fn initialize_setting_ai_spectator_comment_timer() {
+    initialize_setting(&AI_SPECTATOR_COMMENT_TIMER);
+}
+
+/// 原典アドレス 0x00ca1890 の初期化関数 (fAISpectatorRememberThreatTimer)。
+pub fn initialize_setting_ai_spectator_remember_threat_timer() {
+    initialize_setting(&AI_SPECTATOR_REMEMBER_THREAT_TIMER);
+}
+
+/// 原典アドレス 0x00ca18f0 の初期化関数 (fDetectionCommentTimer)。
+pub fn initialize_setting_detection_comment_timer() {
+    initialize_setting(&DETECTION_COMMENT_TIMER);
+}
+
+/// 原典アドレス 0x00ca1950 の初期化関数 (fDistancetoPlayerforConversations)。
+pub fn initialize_setting_distance_to_player_for_conversations() {
+    initialize_setting(&DISTANCE_TO_PLAYER_FOR_CONVERSATIONS);
+}
+
+/// 原典アドレス 0x00ca19b0 の初期化関数 (iDistancetoAttackedTarget)。
+pub fn initialize_setting_distance_to_attacked_target() {
+    initialize_setting(&DISTANCE_TO_ATTACKED_TARGET);
+}
+
+/// 原典アドレス 0x00ca1a10 の初期化関数 (fIdleChatterCommentTimer)。
+pub fn initialize_setting_idle_chatter_comment_timer() {
+    initialize_setting(&IDLE_CHATTER_COMMENT_TIMER);
+}
+
+/// 原典アドレス 0x00ca1a70 の初期化関数 (fIdleChatterCommentTimerMax)。
+pub fn initialize_setting_idle_chatter_comment_timer_max() {
+    initialize_setting(&IDLE_CHATTER_COMMENT_TIMER_MAX);
+}
+
+/// 原典アドレス 0x00ca1ad0 の初期化関数 (fDistanceProjectileExplosionDetection)。
+pub fn initialize_setting_distance_projectile_explosion_detection() {
+    initialize_setting(&DISTANCE_PROJECTILE_EXPLOSION_DETECTION);
+}
+
+/// 原典アドレス 0x00ca1b30 の初期化関数 (fSneakCombatMod)。
+pub fn initialize_setting_sneak_combat_mod() {
+    initialize_setting(&SNEAK_COMBAT_MOD);
+}
+
+/// 原典アドレス 0x00ca1b90 の初期化関数 (fSneakAmbushTargetMod)。
+pub fn initialize_setting_sneak_ambush_target_mod() {
+    initialize_setting(&SNEAK_AMBUSH_TARGET_MOD);
+}
+
+/// 原典アドレス 0x00ca1bf0 の初期化関数 (fSneakAmbushNonTargetMod)。
+pub fn initialize_setting_sneak_ambush_non_target_mod() {
+    initialize_setting(&SNEAK_AMBUSH_NON_TARGET_MOD);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -785,6 +999,73 @@ mod tests {
     }
 
     #[test]
+    fn third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iFriendHitNonCombatAllowed", 0x0000_0000),
+            ("iAllyHitCombatAllowed", 0x0000_03e8),
+            ("iAllyHitNonCombatAllowed", 0x0000_0003),
+            ("fAIAcquireObjectDistance", 0x457a_0000),
+            ("fAIFindBedChairsDistance", 0x45fa_0000),
+            ("fAISocialRadiusToTriggerConversation", 0x44fa_0000),
+            ("fAISocialRadiusToTriggerConversationInterior", 0x43fa_0000),
+            ("fAISocialchanceForConversation", 0x4270_0000),
+            ("fAISocialchanceForConversationInterior", 0x41c8_0000),
+            ("fAISocialTimerForConversationsMax", 0x41f0_0000),
+            ("fAISocialTimerForConversationsMin", 0x40a0_0000),
+            ("fAIFurnitureDestinationRadius", 0x40a0_0000),
+            ("fAIRadiusToRunDetectionExterior", 0x44fa_0000),
+            ("fAIRadiusToRunDetectionInterior", 0x4448_0000),
+            ("fAISpectatorCommentTimer", 0x41a0_0000),
+            ("fAISpectatorRememberThreatTimer", 0x41a0_0000),
+            ("fDetectionCommentTimer", 0x41a0_0000),
+            ("fDistancetoPlayerforConversations", 0x453b_8000),
+            ("iDistancetoAttackedTarget", 0x0000_0180),
+            ("fIdleChatterCommentTimer", 0x40a0_0000),
+            ("fIdleChatterCommentTimerMax", 0x41f0_0000),
+            ("fDistanceProjectileExplosionDetection", 0x43c8_0000),
+            ("fSneakCombatMod", 0xbecc_cccd),
+            ("fSneakAmbushTargetMod", 0x4020_0000),
+            ("fSneakAmbushNonTargetMod", 0xbe80_0000),
+        ];
+        for (setting, (name, bits)) in THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(FRIEND_HIT_NON_COMBAT_ALLOWED.value_as_i32(), 0);
+        assert_eq!(ALLY_HIT_COMBAT_ALLOWED.value_as_i32(), 1000);
+        assert_eq!(ALLY_HIT_NON_COMBAT_ALLOWED.value_as_i32(), 3);
+        assert_eq!(DISTANCE_TO_ATTACKED_TARGET.value_as_i32(), 384);
+        assert_eq!(AI_ACQUIRE_OBJECT_DISTANCE.value_as_f32(), 4000.0);
+        assert_eq!(AI_FIND_BED_CHAIRS_DISTANCE.value_as_f32(), 8000.0);
+        assert_eq!(
+            AI_SOCIAL_RADIUS_TO_TRIGGER_CONVERSATION_INTERIOR.value_as_f32(),
+            500.0
+        );
+        assert_eq!(SNEAK_COMBAT_MOD.value_as_f32(), -0.4);
+        assert_eq!(SNEAK_AMBUSH_TARGET_MOD.value_as_f32(), 2.5);
+        assert_eq!(SNEAK_AMBUSH_NON_TARGET_MOD.value_as_f32(), -0.25);
+    }
+
+    #[test]
+    fn register_inserts_each_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -850,7 +1131,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 50] = [
+        let initializers: [fn(); 75] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -901,6 +1182,31 @@ mod tests {
             initialize_setting_friend_hit_timer,
             initialize_setting_friend_minimum_last_hit_time,
             initialize_setting_friend_hit_combat_allowed,
+            initialize_setting_friend_hit_non_combat_allowed,
+            initialize_setting_ally_hit_combat_allowed,
+            initialize_setting_ally_hit_non_combat_allowed,
+            initialize_setting_ai_acquire_object_distance,
+            initialize_setting_ai_find_bed_chairs_distance,
+            initialize_setting_ai_social_radius_to_trigger_conversation,
+            initialize_setting_ai_social_radius_to_trigger_conversation_interior,
+            initialize_setting_ai_social_chance_for_conversation,
+            initialize_setting_ai_social_chance_for_conversation_interior,
+            initialize_setting_ai_social_timer_for_conversations_max,
+            initialize_setting_ai_social_timer_for_conversations_min,
+            initialize_setting_ai_furniture_destination_radius,
+            initialize_setting_ai_radius_to_run_detection_exterior,
+            initialize_setting_ai_radius_to_run_detection_interior,
+            initialize_setting_ai_spectator_comment_timer,
+            initialize_setting_ai_spectator_remember_threat_timer,
+            initialize_setting_detection_comment_timer,
+            initialize_setting_distance_to_player_for_conversations,
+            initialize_setting_distance_to_attacked_target,
+            initialize_setting_idle_chatter_comment_timer,
+            initialize_setting_idle_chatter_comment_timer_max,
+            initialize_setting_distance_projectile_explosion_detection,
+            initialize_setting_sneak_combat_mod,
+            initialize_setting_sneak_ambush_target_mod,
+            initialize_setting_sneak_ambush_non_target_mod,
         ];
         for initialize in initializers {
             initialize();
@@ -909,8 +1215,10 @@ mod tests {
         assert_eq!(found, Some(FIRST_BLOCK_SETTINGS[0]));
         let found = lookup_registered_setting(SECOND_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRD_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 50);
+            assert_eq!(collection.registered_count(), 75);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
