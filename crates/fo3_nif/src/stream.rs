@@ -1077,7 +1077,7 @@ impl NifStream {
     /// object already present is rejected; a new object is recorded in the
     /// object-to-index map at the current count and appended.
     pub fn add_object(&mut self, object: &SharedObject) -> bool {
-        let key = Rc::as_ptr(object) as usize;
+        let key = Rc::as_ptr(object) as *const () as usize;
         if self.object_to_index.contains_key(&key) {
             return false;
         }
@@ -1143,7 +1143,7 @@ impl NifStream {
                 self.output().write_u32(id);
             }
             Some(object) => {
-                let key = Rc::as_ptr(object) as usize;
+                let key = Rc::as_ptr(object) as *const () as usize;
                 let id = self.object_to_index.get(&key).copied().unwrap_or(NULL_LINK_ID);
                 self.output().write_u32(id);
             }
@@ -1187,6 +1187,22 @@ impl NifStream {
         }
     }
 
+    /// Writes the object group table to the backing stream: the group
+    /// count minus one (the table's first slot is the empty placeholder),
+    /// then the size word of each remaining group in order.
+    pub fn write_data(&mut self) {
+        let count = self.object_groups.size;
+        self.output().write_u32((count as u32).wrapping_sub(1));
+        for index in 1..count {
+            let size = self
+                .object_groups
+                .get(index)
+                .map(|group| group.size)
+                .unwrap_or(0);
+            self.output().write_u32(size);
+        }
+    }
+
     /// Back-patches the link IDs: seeks the backing stream back to
     /// `start_position` and rewrites each staged link ID in order.
     pub fn save_link_ids(&mut self, start_position: u32) -> bool {
@@ -1208,6 +1224,8 @@ impl NifStream {
     /// the terminator). Endian swap is restored afterwards.
     pub fn write_header(&mut self) {
         let little = if self.little_endian { 1u8 } else { 0u8 };
+        let bs_version = self.bs_version;
+        let restore_swap = !self.little_endian;
         self.output().set_endian_swap(false);
         self.output().write_line(HEADER_LINE);
         self.output().write_u32(MAX_NIF_VERSION);
@@ -1216,7 +1234,7 @@ impl NifStream {
         let objects = self.save_object_count as u32;
         self.output().write_u32(objects);
         if MAX_USER_VERSION != 0 {
-            self.output().write_u32(self.bs_version);
+            self.output().write_u32(bs_version);
             let texts = [
                 self.creator.clone(),
                 self.export_info1.clone(),
@@ -1230,7 +1248,7 @@ impl NifStream {
                 self.output().write_bytes(&bytes);
             }
         }
-        self.output().set_endian_swap(!self.little_endian);
+        self.output().set_endian_swap(restore_swap);
     }
 
     /// Writes the RTTI header: builds the name → index map in first-seen
@@ -1271,10 +1289,10 @@ impl NifStream {
     /// The full save pipeline: registers the save objects, sizes the
     /// object size table, writes the header and the RTTI header, records
     /// the starting offset, writes the fixed strings, updates the texture
-    /// swap list (a no-op in this renderer), writes each object's binary
-    /// body while recording its size, writes the top-level objects,
-    /// back-patches the link IDs, and clears the top-level list and the
-    /// object-to-index map.
+    /// swap list (a no-op in this renderer), writes the object group
+    /// table, writes each object's binary body while recording its size,
+    /// writes the top-level objects, back-patches the link IDs, and
+    /// clears the save object array and the object-to-index map.
     pub fn save_pipeline(&mut self) -> bool {
         self.register_save_objects();
         let count = self.save_object_count;
@@ -1284,6 +1302,7 @@ impl NifStream {
         let starting_offset = self.output().position();
         self.save_fixed_strings();
         self.update_texture_swap_list();
+        self.write_data();
         for i in 0..count {
             let start = self.output().position();
             if let Some(object) = self.save_objects.get(i).cloned() {
@@ -1294,7 +1313,7 @@ impl NifStream {
         }
         self.save_top_level_objects();
         self.save_link_ids(starting_offset);
-        self.top_level_objects.remove_all();
+        self.save_objects.clear();
         self.object_to_index.clear();
         true
     }
@@ -1445,7 +1464,8 @@ impl NifStream {
     /// bytes into `out`, NUL-terminating the block.
     pub fn read_counted_block(&mut self, out: &mut [u8]) -> u32 {
         let count = self.input().read_u32() as usize;
-        let read = self.input().read_bytes(&mut out[..count.min(out.len())]);
+        let read_len = count.min(out.len());
+        let read = self.input().read_bytes(&mut out[..read_len]);
         if count < out.len() {
             out[count] = 0;
         }
@@ -1711,7 +1731,8 @@ impl NifStream {
     }
 
     /// The load pipeline: reads the header; resets the background-load
-    /// cursors; clears the loaded objects; when the version uses RTTI
+    /// cursors; clears the top-level objects, the fixed string table, and
+    /// the object size table; when the version uses RTTI
     /// (>= 0x05000001) loads the RTTI table and creates the objects; for
     /// versions >= 0x14020005 loads the object size table; for versions
     /// >= 0x14010001 loads the fixed strings; for versions >= 0x05000006
@@ -1730,7 +1751,7 @@ impl NifStream {
         self.post_link_cursor = 0;
         self.link_object_cursor = 0;
         self.load_object_cursor = 0;
-        self.clear_loaded_objects();
+        self.clear_top_level_objects();
         let use_rtti = self.nif_version >= 0x0500_0001;
         if use_rtti && !self.load_rtti_and_objects() {
             return false;
