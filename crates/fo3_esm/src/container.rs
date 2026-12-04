@@ -643,3 +643,225 @@ impl PairRecordList {
         Some(self.records.len() - 1)
     }
 }
+
+impl ContainerEntry {
+    /// Copy another entry into this one: the form field is copied
+    /// first and the count second; afterwards, when the source entry
+    /// carries an extra-data list that is not empty, this entry's
+    /// extra-data list becomes a newly created copy of the source's.
+    /// When the source is missing, or its extra-data list is missing
+    /// or empty, this entry's extra-data list is left unchanged.
+    pub fn copy_from(
+        &mut self,
+        source: Option<&ContainerEntry>,
+        host: &mut dyn ContainerExtraHost,
+    ) {
+        let Some(source) = source else {
+            return;
+        };
+        self.form = source.form;
+        self.count = source.count;
+        if let Some(extra) = &source.extra {
+            if !host.extra_is_empty(extra) {
+                self.extra = Some(host.extra_copy(extra));
+            }
+        }
+    }
+}
+
+impl Container {
+    /// Remove every entry, releasing each entry node and its attached
+    /// block and draining the list's spare nodes; the net state is an
+    /// empty entry list (the allocator and free-list handling of the
+    /// original is not modelled).
+    pub fn clear_entries(&mut self) {
+        self.entries.clear();
+    }
+
+    /// Copy another container component into this one: when the other
+    /// component is not a container, nothing happens (this container
+    /// is not even cleared). Otherwise this container is cleared and
+    /// every entry of the other container is copied into a newly
+    /// created entry (initially a count of 1, no form and no
+    /// extra-data list, then filled by the entry copy) that is
+    /// inserted at the head of this container's list, so the copied
+    /// entries run in reverse source order.
+    pub fn copy_from_component(
+        &mut self,
+        other: Option<&Container>,
+        host: &mut dyn ContainerExtraHost,
+    ) {
+        let Some(other) = other else {
+            return;
+        };
+        self.clear_entries();
+        for source in &other.entries {
+            let mut copy = ContainerEntry {
+                count: 1,
+                form: 0,
+                extra: None,
+            };
+            copy.copy_from(Some(source), host);
+            self.entries.insert(0, copy);
+        }
+    }
+
+    /// Transfer every entry to a target reference: a missing target
+    /// transfers nothing. Each entry whose form carries a script is
+    /// transferred one piece at a time — for each piece a fresh
+    /// extra-data list is created holding a count of 1, the script is
+    /// attached to it and run once on a temporary reference (unless
+    /// the list's own test blocks the attach block), the entry's own
+    /// extra-data contents are copied into it when the entry has any,
+    /// and one piece is added to the target (through the actor
+    /// add-item entry point when the target is an actor, the
+    /// reference add-item entry point otherwise). An entry with a
+    /// script and a count of zero or less transfers nothing. Each
+    /// entry without a script is transferred whole: when it carries
+    /// an extra-data list, a fresh list holding the entry's count is
+    /// created and the entry's contents are copied into it, and the
+    /// entry's full count is added with that list (or with no list).
+    /// Afterwards, when the target is the player actor, at least one
+    /// entry was present and the transfer was not silent, a pickup
+    /// message naming the last entry is shown for the message-worthy
+    /// form types: "count name(s) added" when the last entry's count
+    /// is above 1, "name added" otherwise.
+    pub fn transfer_all_to_target(
+        &self,
+        target: Option<u32>,
+        silent: bool,
+        host: &mut dyn ContainerTransferHost,
+    ) {
+        let Some(target) = target else {
+            return;
+        };
+        let actor = host.target_actor(target);
+        let mut last: Option<&ContainerEntry> = None;
+        for entry in &self.entries {
+            let script = host.script_of_form(entry.form);
+            last = Some(entry);
+            if let Some(script) = script {
+                if entry.count <= 0 {
+                    continue;
+                }
+                for _ in 0..entry.count {
+                    let extra = host.create_extra_list();
+                    host.extra_set_count(extra, 1);
+                    if !host.extra_blocks_script_attach(extra) {
+                        host.extra_attach_script(extra, script);
+                        let value = host.script_value(script);
+                        host.extra_set_script_value(extra, value);
+                        host.script_execute_on_temp_ref(script, extra);
+                        if let Some(entry_extra) = &entry.extra {
+                            let mapped = host.map_key(entry.form);
+                            host.attach_extra_copy(*entry_extra, extra, mapped);
+                        }
+                    }
+                    host.add_item(actor, target, entry.form, Some(extra), 1);
+                }
+            } else {
+                let mut extra = None;
+                if let Some(entry_extra) = &entry.extra {
+                    let created = host.create_extra_list();
+                    host.extra_set_count(created, entry.count as u16);
+                    let mapped = host.map_key(entry.form);
+                    host.attach_extra_copy(*entry_extra, created, mapped);
+                    extra = Some(created);
+                }
+                host.add_item(actor, target, entry.form, extra, entry.count);
+            }
+        }
+        if let (Some(actor), Some(last)) = (actor, last) {
+            if actor == host.player_actor() && !silent {
+                let name = host.full_name_of(last.form).unwrap_or_default();
+                let text = if last.count > 1 {
+                    format!("{} {}{} {}", last.count, name, "(s)", "added")
+                } else {
+                    format!("{} {}", name, "added")
+                };
+                if MESSAGE_FORM_TYPES.contains(&host.form_type(last.form)) {
+                    let value = host.player_message_value(last.form);
+                    host.show_message(
+                        text,
+                        "Interface\\Icons\\Message Icons\\glow_message_giftbox.dds",
+                        value,
+                        2.0,
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Form types whose pickup shows the transfer message.
+const MESSAGE_FORM_TYPES: [u8; 9] = [0x18, 0x19, 0x1e, 0x1f, 0x28, 0x29, 0x2e, 0x2f, 0x32];
+
+/// The script, extra-data, add-item and message side of the
+/// container's transfer-all operation. Extra-data lists created here
+/// are opaque tokens of the extra-data subsystem, like the entry
+/// extra-data lists.
+pub trait ContainerTransferHost {
+    /// Cast a target reference to an actor; the actor token when the
+    /// target is an actor, and None otherwise.
+    fn target_actor(&mut self, target: u32) -> Option<u32>;
+    /// The player actor's token (the global the tail message
+    /// compares the target actor against).
+    fn player_actor(&self) -> u32;
+    /// The script carried by a form: the form is cast to the
+    /// script-bearing form type and the script stored on it is
+    /// returned, when the cast succeeds and a script is stored.
+    fn script_of_form(&mut self, form: u32) -> Option<u32>;
+    /// Create an extra-data list and return its token.
+    fn create_extra_list(&mut self) -> u32;
+    /// Set an extra-data list's stored count (its own count setter,
+    /// taking a short count).
+    fn extra_set_count(&mut self, extra: u32, count: u16);
+    /// Whether an extra-data list's own test blocks the script-attach
+    /// block of the transfer (the transfer proceeds to the add-item
+    /// call either way).
+    fn extra_blocks_script_attach(&mut self, extra: u32) -> bool;
+    /// Attach a script to an extra-data list (the list's own script
+    /// attach entry point).
+    fn extra_attach_script(&mut self, extra: u32, script: u32);
+    /// A script's stored value (its own value getter).
+    fn script_value(&mut self, script: u32) -> u32;
+    /// Set an extra-data list's script value (the list's own script
+    /// value setter).
+    fn extra_set_script_value(&mut self, extra: u32, value: u32);
+    /// Run a script once on a newly created temporary reference,
+    /// prepared with the extra-data list's own execution data, and
+    /// destroy the reference afterwards.
+    fn script_execute_on_temp_ref(&mut self, script: u32, extra: u32);
+    /// Map a form to the key value the extra-data copy expects (the
+    /// key-mapping lookup).
+    fn map_key(&mut self, form: u32) -> u32;
+    /// Copy a source extra-data list's contents for a form into a
+    /// destination extra-data list (the source list's own copy entry
+    /// point, given the destination and the mapped key).
+    fn attach_extra_copy(&mut self, source_extra: EntryExtra, dest: u32, mapped_key: u32);
+    /// Add an item to the target: through the actor's add-item entry
+    /// point when an actor token is given, through the reference's
+    /// add-item entry point otherwise. The extra-data list token is
+    /// given when the transfer created one.
+    fn add_item(
+        &mut self,
+        actor: Option<u32>,
+        target: u32,
+        form: u32,
+        extra: Option<u32>,
+        count: i32,
+    );
+    /// The display name string of a form's full-name component, when
+    /// the form has one and it holds a string.
+    fn full_name_of(&mut self, form: u32) -> Option<String>;
+    /// A form's stored type byte.
+    fn form_type(&mut self, form: u32) -> u8;
+    /// The message value the player actor computes for a form (the
+    /// player actor's own message-value entry point, called with the
+    /// form, 1 and 0).
+    fn player_message_value(&mut self, form: u32) -> u32;
+    /// Show a pickup message: the text, the icon path, the computed
+    /// message value and the display duration in seconds (the message
+    /// entry point's remaining argument is zero).
+    fn show_message(&mut self, text: String, icon: &str, value: u32, duration: f32);
+}
