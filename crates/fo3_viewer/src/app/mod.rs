@@ -48,6 +48,8 @@ pub struct App {
     pub state: Option<ViewerState>,
     pub loading_window: Option<Arc<Window>>,
     pub preload_receiver: Option<Receiver<PreloadedGameData>>,
+    /// マウスルック用ポインタキャプチャの現在状態 (変化時のみ OS へ反映する)。
+    pub cursor_captured: bool,
 }
 
 /// ビューアーのメイン実行状態および GPU リソース保持構造体。

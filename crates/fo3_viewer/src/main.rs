@@ -128,6 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         state: None,
         loading_window: None,
         preload_receiver: None,
+        cursor_captured: false,
     };
 
     event_loop.run_app(&mut app)?;
