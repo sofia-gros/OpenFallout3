@@ -236,6 +236,54 @@ pub fn float_to_int_floor(value: f32) -> i32 {
     value.floor() as i32
 }
 
+/// Convert a float to an integer by truncating toward zero, as the
+/// original conversion used for the node-bounds margin does: negative
+/// non-integer inputs round toward zero, not down.
+pub fn float_to_int_trunc(value: f32) -> i32 {
+    value.trunc() as i32
+}
+
+/// Convert a float to an integer with the exact bit-level algorithm the
+/// original scaled-range conversion uses. The algorithm works purely on
+/// the IEEE-754 representation: it extracts the exponent, builds a
+/// fraction mask and a round bit from the mantissa, adds the round bit
+/// for negative inputs (which floors them), reapplies the sign, and
+/// shifts the result into place. It matches flooring for every
+/// non-negative input and for most negative inputs, but it carries two
+/// faithful defects of the original: when a negative non-integer input's
+/// magnitude lies in (2^k - 1, 2^k), the round-bit addition carries out
+/// of the 23-bit mantissa field, the carry is masked away, and the
+/// result collapses to -2^(k-1) (for example -7.5 converts to -4, not
+/// -8); and negative inputs below 1 in magnitude take the wrapped
+/// shift-count path and produce large negative values (for example
+/// -1.1354934e-15 converts to -16385). Both defects are reproduced
+/// deliberately: scaled-range products with those values are ordinary
+/// geometry inputs, so flooring them would diverge from the original.
+pub fn float_to_int_floor_carry_defect(value: f32) -> i32 {
+    let bits = value.to_bits() as i32;
+    let exponent = ((value.to_bits() >> 0x17) & 0xff) as i32 - 0x7f;
+    let left_shift_candidate = exponent - 0x17;
+    let small_exponent_mask = (left_shift_candidate - 1) >> 0x1f;
+    let left_shift = left_shift_candidate & !small_exponent_mask;
+    let magnitude = bits & 0x7fff_ffff;
+    let nonzero_mask = !((magnitude - 1) >> 0x1f);
+    let right_shift = (0x17 - exponent) & small_exponent_mask;
+    let fraction_shift = (small_exponent_mask & 0x17) - right_shift;
+    let masked_bits = bits & nonzero_mask;
+    let exponent_sign_mask = exponent >> 0x1f;
+    let sign_mask = masked_bits >> 0x1f;
+    let fraction_mask = (0xff80_0000u32 as i32 >> (fraction_shift & 31)) | !small_exponent_mask;
+    let positive_exponent_mask = !exponent_sign_mask;
+    let half_bit = 0x80_0000 >> (exponent & 31);
+    let round_bit = !((!fraction_mask & masked_bits) - 1) & half_bit;
+    let mut mantissa = ((round_bit & sign_mask) + (positive_exponent_mask & masked_bits)) & 0x7f_ffff;
+    mantissa |= ((exponent_sign_mask & sign_mask) | positive_exponent_mask) & 0x80_0000;
+    mantissa &= fraction_mask;
+    let signed_mantissa = ((mantissa * 2 - 1) | sign_mask) - mantissa + 1;
+    let shifted_down = signed_mantissa >> (right_shift & 31);
+    shifted_down << (left_shift & 31)
+}
+
 /// The smaller of two values.
 pub fn min_value<T: PartialOrd>(a: T, b: T) -> T {
     if a < b {
@@ -251,5 +299,60 @@ pub fn max_value<T: PartialOrd>(a: T, b: T) -> T {
         a
     } else {
         b
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{float_to_int_floor_carry_defect, float_to_int_trunc};
+
+    #[test]
+    fn trunc_conversion_rounds_toward_zero() {
+        assert_eq!(float_to_int_trunc(0.5), 0);
+        assert_eq!(float_to_int_trunc(2.5), 2);
+        assert_eq!(float_to_int_trunc(-0.4), 0);
+        assert_eq!(float_to_int_trunc(-1.5), -1);
+        assert_eq!(float_to_int_trunc(-2.5), -2);
+        assert_eq!(float_to_int_trunc(-7.500001), -7);
+    }
+
+    #[test]
+    fn carry_defect_conversion_matches_floor_outside_the_defect_bands() {
+        // Non-negative inputs floor exactly.
+        assert_eq!(float_to_int_floor_carry_defect(0.4), 0);
+        assert_eq!(float_to_int_floor_carry_defect(0.5), 0);
+        assert_eq!(float_to_int_floor_carry_defect(1.5), 1);
+        assert_eq!(float_to_int_floor_carry_defect(2.5), 2);
+        assert_eq!(float_to_int_floor_carry_defect(7.5), 7);
+        assert_eq!(float_to_int_floor_carry_defect(100.25), 100);
+        assert_eq!(float_to_int_floor_carry_defect(8388608.0), 8388608);
+        // Negative inputs outside the defect bands floor exactly.
+        assert_eq!(float_to_int_floor_carry_defect(-0.4), -1);
+        assert_eq!(float_to_int_floor_carry_defect(-1.0), -1);
+        assert_eq!(float_to_int_floor_carry_defect(-2.5), -3);
+        assert_eq!(float_to_int_floor_carry_defect(-100.25), -101);
+        assert_eq!(float_to_int_floor_carry_defect(-100.75), -101);
+    }
+
+    #[test]
+    fn carry_defect_conversion_reproduces_the_negative_carry_defect() {
+        // Negative non-integers with magnitude in (2^k - 1, 2^k) collapse
+        // to -2^(k-1) instead of flooring.
+        assert_eq!(float_to_int_floor_carry_defect(-1.5), -1);
+        assert_eq!(float_to_int_floor_carry_defect(-1.25), -1);
+        assert_eq!(float_to_int_floor_carry_defect(-3.25), -2);
+        assert_eq!(float_to_int_floor_carry_defect(-3.5), -2);
+        assert_eq!(float_to_int_floor_carry_defect(-7.5), -4);
+        assert_eq!(float_to_int_floor_carry_defect(-7.499999), -4);
+        assert_eq!(float_to_int_floor_carry_defect(-15.5), -8);
+        assert_eq!(float_to_int_floor_carry_defect(-65535.5), -32768);
+    }
+
+    #[test]
+    fn carry_defect_conversion_reproduces_the_tiny_negative_band() {
+        // Negative inputs below 1 in magnitude take the wrapped
+        // shift-count path of the original algorithm.
+        assert_eq!(float_to_int_floor_carry_defect(-1.1354934055735413e-15), -16385);
+        assert_eq!(float_to_int_floor_carry_defect(-2.1132646219869452e-33), -524289);
     }
 }

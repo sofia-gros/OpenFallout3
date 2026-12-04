@@ -8,7 +8,8 @@
 //! the interpreter descends.
 
 use super::{
-    float_to_int_floor, CodeInfo, Extent, IntRange, MoppNode, PropertySlot, ReverseCodeStream,
+    float_to_int_floor_carry_defect, float_to_int_trunc, CodeInfo, Extent, IntRange, MoppNode,
+    PropertySlot, ReverseCodeStream,
 };
 
 /// Direction-classification thresholds: a direction component above
@@ -88,17 +89,18 @@ impl AssemblerNodeInfo {
     }
 
     /// Recomputes the quantized extents from the node's world extents
-    /// and the code's offset/scale values: each minimum is floored,
-    /// each maximum is floored and then incremented by one.
+    /// and the code's offset/scale values: each minimum is converted
+    /// with the scaled-range conversion, each maximum is converted the
+    /// same way and then incremented by one.
     pub fn build_scaled_ranges(&mut self, node: &MoppNode, values: &[f32; 4]) {
         let mut best = 0;
         for i in 0..3 {
             let scale = values[3];
             let lo_value = (node.extents[i].min - values[i]) * scale;
-            self.extents[i][0] = float_to_int_floor(lo_value);
+            self.extents[i][0] = float_to_int_floor_carry_defect(lo_value);
             let scale2 = values[3];
             let hi_value = (node.extents[i].max - values[i]) * scale2;
-            self.extents[i][1] = float_to_int_floor(hi_value) + 1;
+            self.extents[i][1] = float_to_int_floor_carry_defect(hi_value) + 1;
             let span = self.extents[i][1] - self.extents[i][0];
             if best <= span {
                 best = span;
@@ -269,9 +271,9 @@ impl QuantizedRegion {
     pub fn build_scaled_ranges(&mut self, node: &MoppNode, values: &[f32; 4]) {
         for i in 0..3 {
             let scale = values[3];
-            self.ranges[i].lo = float_to_int_floor((node.extents[i].min - values[i]) * scale);
+            self.ranges[i].lo = float_to_int_floor_carry_defect((node.extents[i].min - values[i]) * scale);
             let scale2 = values[3];
-            self.ranges[i].hi = float_to_int_floor((node.extents[i].max - values[i]) * scale2) + 1;
+            self.ranges[i].hi = float_to_int_floor_carry_defect((node.extents[i].max - values[i]) * scale2) + 1;
         }
     }
 
@@ -1366,7 +1368,7 @@ impl DefaultAssembler {
             if extent < cap {
                 count = super::min_value(count, cap);
             }
-            let margin = float_to_int_floor(scale * count);
+            let margin = float_to_int_trunc(scale * count);
             let hi = region.ranges[i].hi;
             nodes[node_index].state_mins[i] = region.ranges[i].lo - margin;
             nodes[node_index].state_maxs[i] = hi + margin + 1;
