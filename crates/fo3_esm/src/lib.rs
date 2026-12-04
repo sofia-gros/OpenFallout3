@@ -14,6 +14,7 @@ pub mod biped_model;
 pub mod component_state;
 pub mod container;
 pub mod destructible;
+pub mod idle_collection;
 pub mod enchantable;
 pub mod form_flags;
 pub mod form_core;
