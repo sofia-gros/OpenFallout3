@@ -8,8 +8,8 @@
 //!
 //! 登録簿 ([`crate::ini_registry::INI_REGISTRY`]) は exe 文字列から
 //! 抽出した (section, key) の集合、既定値表
-//! ([`crate::ini_registry::INI_DEFAULTS`]) はインストールディレクトリの
-//! 実 Fallout_default.ini から生成した。
+//! ([`crate::ini_registry::INI_DEFAULTS`]) は exe 本体に登録された
+//! 既定値そのもの (バイナリ抽出値) である。
 
 use crate::gamepad::PadSource;
 use crate::hacking::HackingSkillGate;
@@ -145,7 +145,7 @@ pub fn referenced_by_binary(section: &str, key: &str) -> bool {
         .any(|(s, k)| s.eq_ignore_ascii_case(section) && k.eq_ignore_ascii_case(key))
 }
 
-/// Fallout_default.ini の既定値 (登録簿の既定値表から)。
+/// 原典が登録する既定値 (登録簿の既定値表から)。
 pub fn default_value(section: &str, key: &str) -> Option<&'static str> {
     INI_DEFAULTS
         .iter()

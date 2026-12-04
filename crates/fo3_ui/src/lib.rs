@@ -62,6 +62,7 @@ pub mod ini_registry;
 pub mod lockpick;
 pub mod rng;
 pub mod settings;
+pub mod token_reader;
 
 pub use barter::{
     appraised_value, barter_price, condition_adjusted_value, enchanted_value,
@@ -85,3 +86,7 @@ pub use lockpick::{
 };
 pub use rng::{ScriptedRng, UiRng, XorShiftRng};
 pub use settings::UiSettings;
+pub use token_reader::{
+    parse_float, parse_unsigned, read_byte_value, skip_whitespace, SliceTokenStream, TokenReader,
+    TokenStream,
+};
