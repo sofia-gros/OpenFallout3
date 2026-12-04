@@ -14,10 +14,10 @@
 pub type FormRef = u32;
 
 /// Fallback returned by the float getters for type bytes 0x25, 0x54 and
-/// 0x56 when the entry is absent: canon returns one shared global float
-/// whose value lives in the binary's read-only data (not yet extracted),
-/// so this constant is a placeholder for that global.
-pub const SHARED_FLOAT_DEFAULT: f32 = 1.0;
+/// 0x56 when the entry is absent: canon returns one shared global float.
+/// Its value was resolved from the original executable's data section;
+/// evidence is recorded in the step-2 audit records.
+pub const SHARED_FLOAT_DEFAULT: f32 = -1.0;
 
 /// Lock data held by the lock extra entry. The comparator checks the
 /// fields in this order: field_08, field_04, the key's level category,
@@ -32,11 +32,16 @@ pub struct LockData {
     pub field_10: u32,
 }
 
-/// Level category of a lock key value: 0..=5 by five ascending thresholds.
-/// The threshold values live in the binary's read-only data (not yet
-/// extracted); callers supply them.
-pub fn lock_level_category(value: i32, thresholds: &[i32; 5]) -> i32 {
-    for (i, t) in thresholds.iter().enumerate() {
+/// Upper limits of the five lock level categories, resolved from the
+/// original executable's data section; evidence is recorded in the
+/// step-2 audit records. No code in the original executable writes to
+/// this table, so the limits are baked in as constants.
+pub const LOCK_LEVEL_LIMITS: [i32; 5] = [0, 25, 50, 75, 100];
+
+/// Level category of a lock key value: 0..=5 by the five ascending
+/// limits in `LOCK_LEVEL_LIMITS`.
+pub fn lock_level_category(value: i32) -> i32 {
+    for (i, t) in LOCK_LEVEL_LIMITS.iter().enumerate() {
         if value <= *t {
             return i as i32;
         }
@@ -67,15 +72,15 @@ impl LockData {
 
     /// Comparator variant where the key is compared by level category
     /// (the canon behaviour) instead of by raw value.
-    pub fn is_not_equal_categorized(&self, other: &LockData, thresholds: &[i32; 5]) -> bool {
+    pub fn is_not_equal_categorized(&self, other: &LockData) -> bool {
         if self.field_08 != other.field_08 {
             return true;
         }
         if self.field_04 != other.field_04 {
             return true;
         }
-        if lock_level_category(self.key as i32, thresholds)
-            != lock_level_category(other.key as i32, thresholds)
+        if lock_level_category(self.key as i32)
+            != lock_level_category(other.key as i32)
         {
             return true;
         }
@@ -193,8 +198,7 @@ impl ExtraDataList {
     }
 
     /// Clear the list. With `destroy`, entries are dropped; without it the
-    /// canon body only detaches the head and zeroes the presence bytes —
-    /// in this owned representation both paths end with an empty list.
+    /// canon body only detaches the head and zeroes the presence bytes  E    /// in this owned representation both paths end with an empty list.
     pub fn clear(&mut self, _destroy: bool) {
         self.invalidate_cache();
         self.entries.clear();
@@ -2320,3 +2324,4 @@ impl ExtraDataList {
         self.remove_by_type(0x5B);
     }
 }
+
