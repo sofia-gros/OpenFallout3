@@ -322,20 +322,19 @@ pub fn apply_rigid_body_post_load_fixups(
 // Body build configuration.
 // ---------------------------------------------------------------------------
 
-/// Canon .rdata constants whose values are not recorded in the audit
-/// ledger or the decomp source (declared extern there). They are named
-/// here so the verification pass can resolve them from the binary; the
+/// Body-build limit/clamp constants. Values resolved from the original
+/// executable's data section; evidence in the step-2 audit records. The
 /// comparisons below use them exactly where the original does.
-// TODO(verify): resolve these four values from the binary .rdata.
-pub const BUILD_FIELD_D0_MAX: f64 = 0.0;
-pub const BUILD_FIELD_D0_CLAMP: f32 = 0.0;
-pub const BUILD_FIELD_C4_LIMIT: f64 = 0.0;
-pub const BUILD_FIELD_C4_CLAMP: f32 = 0.0;
-pub const BUILD_AABB_EXTENT_LIMIT: f32 = 0.0;
-pub const BUILD_SCALE_THRESHOLD: f32 = 0.0;
+pub const BUILD_FIELD_D0_MAX: f64 = 0.20000000298023224;
+pub const BUILD_FIELD_D0_CLAMP: f32 = 0.15;
+pub const BUILD_FIELD_C4_LIMIT: f64 = 1.9900000095367432;
+pub const BUILD_FIELD_C4_CLAMP: f32 = 1.98;
+pub const BUILD_AABB_EXTENT_LIMIT: f32 = 2.0;
+pub const BUILD_SCALE_THRESHOLD: f32 = 25.0;
 /// Scale amount used by the shape-swap pass for the special shape kinds
-/// (canon .rdata value, likewise unresolved in the ledger/decomp).
-pub const SHAPE_SWAP_AMOUNT: f32 = 0.0;
+/// (value resolved from the original executable's data section; evidence
+/// in the step-2 audit records).
+pub const SHAPE_SWAP_AMOUNT: f32 = 0.3;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RigidBodyBuildSettings {
