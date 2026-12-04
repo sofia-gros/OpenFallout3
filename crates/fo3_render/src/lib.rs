@@ -12,6 +12,7 @@
 pub mod animation;
 pub mod camera;
 pub mod collision;
+pub mod controller_sequence;
 pub mod facegen;
 pub mod gpu_skin;
 pub mod lighting;
@@ -36,6 +37,9 @@ pub use animation::{
 };
 pub use camera::{CameraUniform, OrbitCamera};
 pub use collision::{extract_collision_lines, CollisionVertex, GpuCollisionMesh, HAVOK_SCALE};
+pub use controller_sequence::{
+    ControllerSequence, InterpArrayItem, SequenceIdTag, SequenceRef, TextKey, TextKeyData,
+};
 pub use facegen::{
     apply_geometry_morph, decode_dds_to_rgba8, parse_geometry_morph, parse_texture_morph,
     sample_texture_delta, synthesize_head_diffuse, GeometryMorph, TextureMorph,
