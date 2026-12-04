@@ -12,7 +12,9 @@
 pub mod animation;
 pub mod camera;
 pub mod collision;
+pub mod controller_manager;
 pub mod facegen;
+pub mod geom_morpher;
 pub mod gpu_skin;
 pub mod lighting;
 pub mod lip;
