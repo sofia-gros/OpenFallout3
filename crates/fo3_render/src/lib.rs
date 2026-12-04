@@ -19,6 +19,7 @@ pub mod geom_morpher;
 pub mod gpu_skin;
 pub mod image_convert;
 pub mod lighting;
+pub mod image_space_manager;
 pub mod lip;
 pub mod lod;
 pub mod particle_gpu;
@@ -58,6 +59,15 @@ pub use image_convert::{
 pub use lighting::{GpuPointLight, LightingUniform, PlacedPointLight};
 pub use shadow_scene::{
     LightData, LightKind, LightList, ShadowSceneLight, ShadowSceneNode, ShadowTextureManager,
+};
+pub use image_space_manager::{
+    apply_projected_radial_blur, apply_scan_render_states, build_partial_screen_geometry,
+    camera_distance_pair, effect_slot, export_pass_values, project_point_to_screen, BoolArray,
+    CachedEntry, CachedEntryMap, DepthOfFieldEffectParams, DepthRadialBlurEffectParams,
+    EffectHost, EffectShaderObject, ImageSpaceGlobals, ImageSpaceManager, ModifierParameterData,
+    PassExportSource, Point2, Point3, Point4, PriorityPair, PriorityRequest, ProjectionCamera,
+    RadialBlurEffectParams, RenderStateGroup, RgbaColor, ScreenRect, ShaderPass,
+    StrengthEffectParams, SwappableHeader,
 };
 pub use lip::{LipFrame, LipSync, LIP_FPS};
 pub use lod::DlodSettings;
