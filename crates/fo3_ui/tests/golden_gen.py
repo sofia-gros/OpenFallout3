@@ -151,23 +151,42 @@ def skill_factors(skill):
     return buy, sell
 
 
+def f32(x):
+    """Round a Python float (f64) to the nearest f32 value, matching the
+    exe's float storage and casts."""
+    return struct.unpack("f", struct.pack("f", x))[0]
+
+
+def disp_term(disp):
+    """(disp - 50) / 10 with C integer division (truncate toward zero)."""
+    return ((disp - 50) // 10) if (disp - 50) >= 0 else -((50 - disp) // 10)
+
+
 def merchant_buy_factor(skill, disp):
-    """FUN_00585530 listing: 0.01 * (BuyBase - (200 - min(skill,100)) * BuyMult
-    - ((disp - 50) // 10) * DispBase). (disp-50)/10 is C integer division."""
-    capped = min(skill, 100.0)
-    t = ftol_trunc(200.0 - capped)
-    disp_term = ((disp - 50) // 10) if (disp - 50) >= 0 else -((50 - disp) // 10)
-    return (G["fBarterBuyBase"] - t * G["fBarterBuyMult"]
-            - disp_term * G["fBarterDispBase"]) * 0.01
+    """FUN_00585530 (canon, ledger-S011 row 102): GMST inputs are f32 values
+    widened to f64; capped = skill > 100 ? 100.0 : skill (f64);
+    value = (f32)(BuyBase - sqrt(200 - capped) * BuyMult
+    - disp_term * DispBase); result = (f32)((f64)value * 0.01)."""
+    capped = 100.0 if skill > 100.0 else float(skill)
+    value = f32(f32(G["fBarterBuyBase"])
+                - math.sqrt(200.0 - capped) * f32(G["fBarterBuyMult"])
+                - disp_term(disp) * f32(G["fBarterDispBase"]))
+    return f32(value * 0.01)
 
 
 def merchant_sell_factor(skill, disp):
-    """FUN_005855b0 listing."""
-    capped = min(skill, 100.0)
-    t = ftol_trunc(200.0 - capped)
-    disp_term = ((disp - 50) // 10) if (disp - 50) >= 0 else -((50 - disp) // 10)
-    return (disp_term * G["fBarterDispBase"] + t * G["fBarterSellMult"]
-            + G["fBarterSellBase"]) * 0.01
+    """FUN_005855b0 (canon, ledger-S011 row 103): steps in f64 with GMST
+    inputs as f32 widened to f64: t = 200 - capped; t = sqrt(t);
+    t *= SellMult; t += SellBase; t += disp_term * DispBase; f = (f32)t;
+    result = (f32)((f64)f * 0.01)."""
+    t = 100.0 if skill > 100.0 else float(skill)
+    t = 200.0 - t
+    t = math.sqrt(t)
+    t *= f32(G["fBarterSellMult"])
+    t += f32(G["fBarterSellBase"])
+    t += disp_term(disp) * f32(G["fBarterDispBase"])
+    f = f32(t)
+    return f32(f * 0.01)
 
 
 def condition_adjusted_value(value, cond_raw):
