@@ -188,17 +188,21 @@ impl PixelFormat {
         (((1u32 << bits) - 1) << self.component_shift(kind)) as u32
     }
 
-    /// Whether the format family is Rgb or Rgba. Used by the converter
-    /// predicates wherever the original tests its "field 4 in range"
-    /// helper (the family word against the two uncompressed colour
-    /// families).
+    /// Whether the format family word lies in the range 4..=6 (the
+    /// three compressed families). Used by the converter predicates
+    /// wherever the original tests its "field 4 in range" helper.
     pub fn is_field4_in_range(&self) -> bool {
-        self.kind == PixelFormatKind::Rgb || self.kind == PixelFormatKind::Rgba
+        let family = self.kind as i32;
+        family >= 4 && family <= 6
     }
 }
 
 const fn fixed(kind: i32, bits: u8) -> ComponentSpec {
     ComponentSpec::new(kind, representation::FIXED, bits)
+}
+
+const fn spec(kind: i32, representation: i32, bits: u8, signed: bool) -> ComponentSpec {
+    ComponentSpec { kind, representation, bits, signed }
 }
 
 const fn comp4(a: ComponentSpec, b: ComponentSpec, c: ComponentSpec, d: ComponentSpec) -> [ComponentSpec; 4] {
@@ -335,9 +339,9 @@ pub const FORMAT_BGRA_32: PixelFormat = PixelFormat::new(
 /// DXT1 compressed format.
 pub const FORMAT_DXT1: PixelFormat = PixelFormat::new(
     PixelFormatKind::Dxt1,
-    4,
+    0,
     comp4(
-        ComponentSpec::new(component_kind::COMPRESSED, representation::COMPRESSED, 4),
+        ComponentSpec::new(component_kind::COMPRESSED, representation::COMPRESSED, 0),
         E,
         E,
         E,
@@ -346,9 +350,9 @@ pub const FORMAT_DXT1: PixelFormat = PixelFormat::new(
 /// DXT3 compressed format.
 pub const FORMAT_DXT3: PixelFormat = PixelFormat::new(
     PixelFormatKind::Dxt3,
-    8,
+    0,
     comp4(
-        ComponentSpec::new(component_kind::COMPRESSED, representation::COMPRESSED, 8),
+        ComponentSpec::new(component_kind::COMPRESSED, representation::COMPRESSED, 0),
         E,
         E,
         E,
@@ -357,9 +361,9 @@ pub const FORMAT_DXT3: PixelFormat = PixelFormat::new(
 /// DXT5 compressed format.
 pub const FORMAT_DXT5: PixelFormat = PixelFormat::new(
     PixelFormatKind::Dxt5,
-    8,
+    0,
     comp4(
-        ComponentSpec::new(component_kind::COMPRESSED, representation::COMPRESSED, 8),
+        ComponentSpec::new(component_kind::COMPRESSED, representation::COMPRESSED, 0),
         E,
         E,
         E,
@@ -376,48 +380,74 @@ pub const FORMAT_BUMP_16: PixelFormat = PixelFormat::new(
         E,
     ),
 );
-/// 32-bit bump-with-luminance format.
+/// 32-bit bump-with-luminance format: signed U/V offsets, an unsigned
+/// luminance component, and an unsigned padding component.
 pub const FORMAT_BUMP_LUMA_32: PixelFormat = PixelFormat::new(
     PixelFormatKind::BumpLuma,
     32,
     comp4(
         fixed(component_kind::OFFSET_U, 8),
         fixed(component_kind::OFFSET_V, 8),
-        fixed(component_kind::LUMA, 8),
-        fixed(component_kind::HEIGHT, 8),
+        spec(component_kind::LUMA, representation::FIXED, 8, false),
+        spec(component_kind::PADDING, representation::UNKNOWN, 8, false),
     ),
 );
-/// Second 16-bit bump-map format; distinct from FORMAT_BUMP_16 in its
-/// renderer hint, which is what keeps the two formats unequal.
-pub const FORMAT_BUMP_16_ALT: PixelFormat = PixelFormat {
-    object_flags: 1,
-    bits_per_pixel: 16,
-    kind: PixelFormatKind::Bump,
-    tiling: 0,
-    renderer_hint: 0,
-    extra_data: 0,
-    components: comp4(
-        fixed(component_kind::OFFSET_U, 8),
-        fixed(component_kind::OFFSET_V, 8),
-        E,
+/// 16-bit BGRA 5-5-5-1 format: the components are stored blue-first.
+pub const FORMAT_BGRA_5551: PixelFormat = PixelFormat::new(
+    PixelFormatKind::Rgba,
+    16,
+    comp4(
+        fixed(component_kind::BLUE, 5),
+        fixed(component_kind::GREEN, 5),
+        fixed(component_kind::RED, 5),
+        fixed(component_kind::ALPHA, 1),
+    ),
+);
+/// 16-bit BGRA 4-4-4-4 format: the components are stored blue-first.
+pub const FORMAT_BGRA_4444: PixelFormat = PixelFormat::new(
+    PixelFormatKind::Rgba,
+    16,
+    comp4(
+        fixed(component_kind::BLUE, 4),
+        fixed(component_kind::GREEN, 4),
+        fixed(component_kind::RED, 4),
+        fixed(component_kind::ALPHA, 4),
+    ),
+);
+/// 16-bit BGR 5-6-5 format: the components are stored blue-first.
+pub const FORMAT_BGR_565: PixelFormat = PixelFormat::new(
+    PixelFormatKind::Rgb,
+    16,
+    comp4(
+        fixed(component_kind::BLUE, 5),
+        fixed(component_kind::GREEN, 6),
+        fixed(component_kind::RED, 5),
         E,
     ),
-};
-/// Second 32-bit bump-with-luminance format; see FORMAT_BUMP_16_ALT.
-pub const FORMAT_BUMP_LUMA_32_ALT: PixelFormat = PixelFormat {
-    object_flags: 1,
-    bits_per_pixel: 32,
-    kind: PixelFormatKind::BumpLuma,
-    tiling: 0,
-    renderer_hint: 0,
-    extra_data: 0,
-    components: comp4(
-        fixed(component_kind::OFFSET_U, 8),
-        fixed(component_kind::OFFSET_V, 8),
-        fixed(component_kind::LUMA, 8),
-        fixed(component_kind::HEIGHT, 8),
+);
+/// 32-bit BGR format with a padding byte: the components are stored
+/// blue-first and the fourth component is 8 bits of padding.
+pub const FORMAT_BGR_32_PADDED: PixelFormat = PixelFormat::new(
+    PixelFormatKind::Rgb,
+    32,
+    comp4(
+        fixed(component_kind::BLUE, 8),
+        fixed(component_kind::GREEN, 8),
+        fixed(component_kind::RED, 8),
+        ComponentSpec::new(component_kind::PADDING, representation::UNKNOWN, 8),
     ),
-};
+);
+/// 32-bit ARGB format: the components are stored alpha-first.
+pub const FORMAT_ARGB_32: PixelFormat = PixelFormat::new(
+    PixelFormatKind::Rgba,
+    32,
+    comp4(
+        fixed(component_kind::ALPHA, 8),
+        fixed(component_kind::RED, 8),
+        fixed(component_kind::GREEN, 8),
+        fixed(component_kind::BLUE, 8),
+    ),
+);
 /// 128-bit float RGBA format.
 pub const FORMAT_RGBA_128: PixelFormat = PixelFormat::new(
     PixelFormatKind::Rgba,
@@ -440,9 +470,20 @@ pub const FORMAT_RGBA_64: PixelFormat = PixelFormat::new(
         ComponentSpec::new(component_kind::ALPHA, representation::HALF, 16),
     ),
 );
-/// 32-bit half-float two-channel format (DDS numeric FourCC 0x6f).
-pub const FORMAT_FLOAT_32_2CH: PixelFormat = PixelFormat::new(
-    PixelFormatKind::RendererSpecific,
+/// 16-bit half-float single-channel format (DDS numeric FourCC 0x6f).
+pub const FORMAT_R_HALF_16: PixelFormat = PixelFormat::new(
+    PixelFormatKind::OneChannel,
+    16,
+    comp4(
+        ComponentSpec::new(component_kind::RED, representation::HALF, 16),
+        E,
+        E,
+        E,
+    ),
+);
+/// 32-bit half-float two-channel format (DDS numeric FourCC 0x70).
+pub const FORMAT_RG_HALF_32: PixelFormat = PixelFormat::new(
+    PixelFormatKind::TwoChannel,
     32,
     comp4(
         ComponentSpec::new(component_kind::RED, representation::HALF, 16),
@@ -451,9 +492,20 @@ pub const FORMAT_FLOAT_32_2CH: PixelFormat = PixelFormat::new(
         E,
     ),
 );
-/// 64-bit float two-channel format (DDS numeric FourCC 0x70).
-pub const FORMAT_FLOAT_64_2CH: PixelFormat = PixelFormat::new(
-    PixelFormatKind::RendererSpecific,
+/// 32-bit float single-channel format (DDS numeric FourCC 0x72).
+pub const FORMAT_R_FLOAT_32: PixelFormat = PixelFormat::new(
+    PixelFormatKind::OneChannel,
+    32,
+    comp4(
+        ComponentSpec::new(component_kind::RED, representation::FLOAT, 32),
+        E,
+        E,
+        E,
+    ),
+);
+/// 64-bit float two-channel format (DDS numeric FourCC 0x73).
+pub const FORMAT_RG_FLOAT_64: PixelFormat = PixelFormat::new(
+    PixelFormatKind::TwoChannel,
     64,
     comp4(
         ComponentSpec::new(component_kind::RED, representation::FLOAT, 32),
@@ -462,48 +514,28 @@ pub const FORMAT_FLOAT_64_2CH: PixelFormat = PixelFormat::new(
         E,
     ),
 );
-/// 64-bit fixed four-channel format (DDS numeric FourCC 0x72).
-pub const FORMAT_FIXED_64_4CH: PixelFormat = PixelFormat::new(
-    PixelFormatKind::RendererSpecific,
-    64,
+/// Preferred-layout 7 target format when the alpha format is 0: an
+/// 8-bit single-channel luminance format.
+pub const FORMAT_LUMA_8: PixelFormat = PixelFormat::new(
+    PixelFormatKind::OneChannel,
+    8,
     comp4(
-        fixed(component_kind::RED, 16),
-        fixed(component_kind::GREEN, 16),
-        fixed(component_kind::BLUE, 16),
-        fixed(component_kind::ALPHA, 16),
-    ),
-);
-/// 128-bit fixed four-channel format (DDS numeric FourCC 0x73).
-pub const FORMAT_FIXED_128_4CH: PixelFormat = PixelFormat::new(
-    PixelFormatKind::RendererSpecific,
-    128,
-    comp4(
-        fixed(component_kind::RED, 32),
-        fixed(component_kind::GREEN, 32),
-        fixed(component_kind::BLUE, 32),
-        fixed(component_kind::ALPHA, 32),
-    ),
-);
-/// Preferred-layout 7 target format when the alpha format is 0.
-pub const FORMAT_LAYOUT7_NO_ALPHA: PixelFormat = PixelFormat::new(
-    PixelFormatKind::RendererSpecific,
-    32,
-    comp4(
-        fixed(component_kind::RED, 8),
-        fixed(component_kind::GREEN, 8),
-        fixed(component_kind::BLUE, 8),
+        fixed(component_kind::LUMA, 8),
+        E,
+        E,
         E,
     ),
 );
-/// Preferred-layout 7 target format when the alpha format is not 0.
-pub const FORMAT_LAYOUT7_ALPHA: PixelFormat = PixelFormat::new(
-    PixelFormatKind::RendererSpecific,
-    32,
+/// Preferred-layout 7 target format when the alpha format is not 0: an
+/// 8-bit single-channel alpha format.
+pub const FORMAT_ALPHA_8: PixelFormat = PixelFormat::new(
+    PixelFormatKind::OneChannel,
+    8,
     comp4(
-        fixed(component_kind::RED, 8),
-        fixed(component_kind::GREEN, 8),
-        fixed(component_kind::BLUE, 8),
         fixed(component_kind::ALPHA, 8),
+        E,
+        E,
+        E,
     ),
 );
 
@@ -704,18 +736,44 @@ pub struct PixelData {
 fn level_byte_size(format: &PixelFormat, width: u32, height: u32) -> u32 {
     if format.is_compressed() {
         let block_bytes: u32 = if format.kind == PixelFormatKind::Dxt1 { 8 } else { 16 };
-        let blocks_wide = ((width + 3) / 4).max(1);
-        let blocks_high = ((height + 3) / 4).max(1);
-        blocks_wide * blocks_high * block_bytes
+        let block_width = (width + 3) & !3;
+        let block_height = (height + 3) & !3;
+        ((block_width.wrapping_mul(block_height)) >> 4).wrapping_mul(block_bytes)
     } else {
-        let bits = (width as u64) * (height as u64) * (format.bits_per_pixel as u64);
-        ((bits + 7) / 8) as u32
+        let stride = (format.bits_per_pixel as u32) >> 3;
+        if stride != 0 {
+            width.wrapping_mul(height).wrapping_mul(stride)
+        } else {
+            width.wrapping_mul(height) >> 1
+        }
     }
+}
+
+/// The number of mipmap levels in a full chain for the given size:
+/// the larger of the two dimensions' bit lengths, or zero when
+/// either dimension is zero.
+fn calculate_mipmap_levels(width: u32, height: u32) -> u32 {
+    if width == 0 || height == 0 {
+        return 0;
+    }
+    fn bit_length(mut value: u32) -> u32 {
+        let mut length = 0;
+        while value != 0 {
+            length += 1;
+            value >>= 1;
+        }
+        length
+    }
+    bit_length(width).max(bit_length(height))
 }
 
 impl PixelData {
     pub fn new(width: u32, height: u32, format: PixelFormat, mipmap_levels: u32, faces: u32) -> PixelData {
-        let levels = mipmap_levels.max(1);
+        let levels = if mipmap_levels == 0 {
+            calculate_mipmap_levels(width, height)
+        } else {
+            mipmap_levels
+        };
         let mut widths = Vec::with_capacity(levels as usize);
         let mut heights = Vec::with_capacity(levels as usize);
         let mut offsets = Vec::with_capacity(levels as usize + 1);
@@ -738,7 +796,11 @@ impl PixelData {
             heights,
             offsets,
             mipmap_levels: levels,
-            pixel_stride: (format.bits_per_pixel as u32 + 7) / 8,
+            pixel_stride: if format.is_compressed() {
+                0
+            } else {
+                (format.bits_per_pixel as u32) >> 3
+            },
             faces: faces.max(1),
         }
     }
@@ -1756,7 +1818,7 @@ pub fn can_convert_pixel_format(source: &PixelFormat, dest: &PixelFormat) -> boo
         } else {
             return false;
         }
-    } else if *source == FORMAT_BUMP_16_ALT || *source == FORMAT_BUMP_LUMA_32_ALT {
+    } else if *source == FORMAT_RGBA_4444 || *source == FORMAT_BGRA_5551 {
         if dest_bpp != 16 {
             return false;
         }
@@ -1822,7 +1884,7 @@ pub fn select_format(prefs: &FormatPrefs, source: &PixelFormat, dest: &PixelForm
         return &FORMAT_BGRA_32;
     }
     if layout == 1 {
-        return if alpha { &FORMAT_RGBA_4444 } else { &FORMAT_RGB_565 };
+        return if alpha { &FORMAT_BGRA_4444 } else { &FORMAT_BGR_565 };
     }
     if layout == 0 || layout == 5 {
         return if alpha { &FORMAT_DXT5 } else { &FORMAT_DXT1 };
@@ -1839,7 +1901,7 @@ pub fn select_format(prefs: &FormatPrefs, source: &PixelFormat, dest: &PixelForm
         }
         let bpp = dest.bits_per_pixel;
         if bpp == 16 {
-            return if alpha { &FORMAT_RGBA_4444 } else { &FORMAT_RGB_565 };
+            return if alpha { &FORMAT_BGRA_4444 } else { &FORMAT_BGR_565 };
         }
         if bpp == 64 {
             return &FORMAT_RGBA_64;
@@ -1862,21 +1924,21 @@ pub fn select_platform_destination_format(
     let layout = prefs.preferred_pixel_layout;
     if layout == 7 {
         if prefs.alpha_format == 0 {
-            return FORMAT_LAYOUT7_NO_ALPHA;
+            return FORMAT_LUMA_8;
         }
-        return FORMAT_LAYOUT7_ALPHA;
+        return FORMAT_ALPHA_8;
     }
     if layout == 8 {
-        return FORMAT_FLOAT_32_2CH;
+        return FORMAT_R_HALF_16;
     }
     if layout == 9 {
-        return FORMAT_FIXED_64_4CH;
+        return FORMAT_R_FLOAT_32;
     }
     if layout == 10 {
-        return FORMAT_FLOAT_64_2CH;
+        return FORMAT_RG_HALF_32;
     }
     if layout == 11 {
-        return FORMAT_FIXED_128_4CH;
+        return FORMAT_RG_FLOAT_64;
     }
     if layout == 14 {
         return FORMAT_RGBA_128;
@@ -1889,18 +1951,18 @@ pub fn select_platform_destination_format(
     }
     if layout == 2 {
         if prefs.alpha_format == 0 {
-            return FORMAT_RGB_32;
+            return FORMAT_BGR_32_PADDED;
         }
         return FORMAT_BGRA_32;
     }
     if layout == 1 {
         if prefs.alpha_format == 1 {
-            return FORMAT_RGBA_5551;
+            return FORMAT_BGRA_5551;
         }
         if prefs.alpha_format == 2 {
-            return FORMAT_RGBA_4444;
+            return FORMAT_BGRA_4444;
         }
-        return FORMAT_RGB_565;
+        return FORMAT_BGR_565;
     }
     if layout == 0 || layout == 5 {
         if prefs.alpha_format == 2 {
@@ -1950,28 +2012,28 @@ pub fn select_platform_destination_format(
             };
             let alpha = if dest.is_field4_in_range() { true } else { alpha };
             if prefs.alpha_format == 1 {
-                return FORMAT_RGBA_5551;
+                return FORMAT_BGRA_5551;
             }
             if prefs.alpha_format == 2 {
-                return FORMAT_RGBA_4444;
+                return FORMAT_BGRA_4444;
             }
             if prefs.alpha_format == 0 {
-                return FORMAT_RGB_565;
+                return FORMAT_BGR_565;
             }
             if alpha {
-                return FORMAT_RGBA_4444;
+                return FORMAT_BGRA_4444;
             }
-            return FORMAT_RGB_565;
+            return FORMAT_BGR_565;
         }
         if dest.bits_per_pixel == 32 {
             if prefs.alpha_format == 0 {
-                return FORMAT_RGB_32;
+                return FORMAT_BGR_32_PADDED;
             }
             if prefs.alpha_format == 1 || prefs.alpha_format == 2 {
                 return FORMAT_BGRA_32;
             }
             if dest.kind == PixelFormatKind::Rgb {
-                return FORMAT_RGB_32;
+                return FORMAT_BGR_32_PADDED;
             }
             if dest.kind == PixelFormatKind::Rgba {
                 return FORMAT_BGRA_32;
@@ -2001,7 +2063,7 @@ pub fn select_format_with_source_alpha(
         return &FORMAT_RGBA_64;
     }
     if layout == 1 {
-        return if alpha { &FORMAT_RGBA_4444 } else { &FORMAT_RGB_565 };
+        return if alpha { &FORMAT_BGRA_4444 } else { &FORMAT_BGR_565 };
     }
     if layout == 0 || layout == 5 {
         if prefs.alpha_format == 2 {
@@ -2050,12 +2112,12 @@ pub fn select_format_with_source_alpha(
             let alpha_mode = prefs.alpha_format;
             let use_alpha = alpha_mode == 1 || alpha_mode == 2 || (alpha_mode != 0 && dest_alpha);
             if use_alpha {
-                return &FORMAT_RGBA_4444;
+                return &FORMAT_BGRA_4444;
             }
-            return &FORMAT_RGB_565;
+            return &FORMAT_BGR_565;
         }
     }
-    &FORMAT_BGRA_32
+    &FORMAT_ARGB_32
 }
 
 // ---------------------------------------------------------------------------
@@ -2298,13 +2360,11 @@ pub fn convert_mip_level(dest: &mut PixelData, source: &PixelData, mip: i32) -> 
         } else {
             return false;
         }
-    } else if source_format == FORMAT_BUMP_16_ALT && dest_format == FORMAT_BUMP_LUMA_32_ALT {
+    } else if source_format == FORMAT_RGBA_4444 && dest_format == FORMAT_BGRA_5551 {
         convert = convert_packed_channels_generic;
-    } else if source_format == FORMAT_BUMP_LUMA_32_ALT && dest_format == FORMAT_BUMP_16_ALT {
-        // The original dispatches to a five-byte forwarder whose target
-        // is not identified in the decompiled sources; the generic
-        // channel remap is used here as the closest documented
-        // equivalent and this pairing is flagged as unproven.
+    } else if source_format == FORMAT_BGRA_5551 && dest_format == FORMAT_RGBA_4444 {
+        // The reverse direction reaches the same generic packed
+        // channel remap through a five-byte jump forwarder.
         convert = convert_packed_channels_generic;
     } else {
         if !(source_format.format() == PixelFormatKind::Rgb || source_format.format() == PixelFormatKind::Rgba) {
@@ -2637,35 +2697,33 @@ impl DevImageConverter {
         None
     }
 
-    /// Converts `source` to the destination pixel format chosen by
-    /// select_format, returning the source itself when no conversion is
-    /// needed.
+    /// Converts `source` to the destination pixel format obtained
+    /// from the platform destination-format dispatch (the converter's
+    /// destination-format query, answered by select_platform_format):
+    /// returns the source itself when the dispatched format equals
+    /// the source format, None when the dispatch yields no format or
+    /// the conversion is not supported, and otherwise a fresh image
+    /// converted over all mip levels.
     pub fn convert_image_data(
         &self,
-        prefs_layout: i32,
-        prefs_alpha: i32,
+        platform: i32,
+        prefs: &FormatPrefs,
         source: &PixelData,
-        source_extra: i32,
+        desired_format: &PixelFormat,
+        overrides: &PlatformFormatOverrides,
     ) -> Option<PixelData> {
-        let prefs = FormatPrefs {
-            preferred_pixel_layout: prefs_layout,
-            alpha_format: prefs_alpha,
-            mip_flag: source_extra,
-        };
-        let dest_format = select_format(&prefs, &source.format, &source.format);
-        if std::ptr::eq(dest_format, &source.format) {
+        let dest_format =
+            self.select_platform_format(platform, prefs, &source.format, desired_format, overrides)?;
+        if dest_format == source.format {
             return Some(source.clone());
         }
-        if *dest_format == source.format {
-            return Some(source.clone());
-        }
-        if !can_convert_pixel_format(&source.format, dest_format) {
+        if !can_convert_pixel_format(&source.format, &dest_format) {
             return None;
         }
         let mut dest = PixelData::new(
             source.width(0),
             source.height(0),
-            *dest_format,
+            dest_format,
             source.mipmap_levels,
             source.faces,
         );
@@ -3201,11 +3259,11 @@ impl DdsReader {
                 0x31545844 => FORMAT_DXT1,
                 0x33545844 => FORMAT_DXT3,
                 0x35545844 => FORMAT_DXT5,
-                0x6f => FORMAT_FLOAT_32_2CH,
-                0x70 => FORMAT_FLOAT_64_2CH,
+                0x6f => FORMAT_R_HALF_16,
+                0x70 => FORMAT_RG_HALF_32,
                 0x71 => FORMAT_RGBA_64,
-                0x72 => FORMAT_FIXED_64_4CH,
-                0x73 => FORMAT_FIXED_128_4CH,
+                0x72 => FORMAT_R_FLOAT_32,
+                0x73 => FORMAT_RG_FLOAT_64,
                 0x74 => FORMAT_RGBA_128,
                 _ => return false,
             };
@@ -3517,6 +3575,14 @@ pub struct TgaReader {
     pub row_buffer: Vec<u8>,
     pub row_buffer_capacity: u32,
     pub converter: Option<TgaRowConverter>,
+    /// Pixels left in the current run-length packet; the packet state
+    /// persists across rows, as the original streaming decoder keeps it.
+    pub rle_packet_remaining: u32,
+    /// Whether the current run-length packet repeats one pixel (true)
+    /// or carries raw pixels (false).
+    pub rle_packet_is_run: bool,
+    /// The repeated pixel bytes of the current run packet.
+    pub rle_packet_pixel: Vec<u8>,
 }
 
 impl TgaReader {
@@ -3546,6 +3612,9 @@ impl TgaReader {
             row_buffer: Vec::new(),
             row_buffer_capacity: 0,
             converter: None,
+            rle_packet_remaining: 0,
+            rle_packet_is_run: false,
+            rle_packet_pixel: Vec::new(),
         }
     }
 
@@ -3703,50 +3772,111 @@ impl TgaReader {
     }
 
     /// Reads the palette (colour map) from the stream into the
-    /// reader's palette storage: colour-map-length entries of
-    /// colour-map-depth bits each, stored as 4-byte entries.
+    /// reader's palette storage, expanding each raw entry to a 4-byte
+    /// entry exactly as the original does per colour-map depth: depth
+    /// 8 triples the gray byte with opaque alpha; depths 15 and 16
+    /// expand the 5-5-5 packed entry with pure shifts and opaque
+    /// alpha; depth 24 swaps the byte order with opaque alpha; depth
+    /// 32 swaps the colour bytes and keeps the alpha byte. Any other
+    /// depth reads nothing and leaves the palette untouched.
     fn read_palette(&mut self, stream: &mut dyn BinaryStream) {
-        let entry_bytes = (self.colour_map_depth as usize + 7) / 8;
         let count = self.colour_map_length as usize;
-        self.palette = vec![0u8; count * 4];
-        for i in 0..count {
-            let mut raw = [0u8; 4];
-            stream.read(&mut raw[..entry_bytes.min(4)]);
-            self.palette[i * 4..i * 4 + 4].copy_from_slice(&raw);
+        match self.colour_map_depth {
+            8 => {
+                let mut raw = vec![0u8; count];
+                stream.read(&mut raw);
+                self.palette = vec![0u8; count * 4];
+                for i in 0..count {
+                    let value = raw[i];
+                    self.palette[i * 4] = value;
+                    self.palette[i * 4 + 1] = value;
+                    self.palette[i * 4 + 2] = value;
+                    self.palette[i * 4 + 3] = 0xff;
+                }
+            }
+            15 | 16 => {
+                let mut raw = vec![0u8; count * 2];
+                stream.read(&mut raw);
+                self.palette = vec![0u8; count * 4];
+                for i in 0..count {
+                    let low = raw[i * 2];
+                    let high = raw[i * 2 + 1];
+                    self.palette[i * 4] = (high & 0xfc) << 1;
+                    self.palette[i * 4 + 1] = ((low >> 2) & 0x38) + (high << 6);
+                    self.palette[i * 4 + 2] = low << 3;
+                    self.palette[i * 4 + 3] = 0xff;
+                }
+            }
+            24 => {
+                let mut raw = vec![0u8; count * 3];
+                stream.read(&mut raw);
+                self.palette = vec![0u8; count * 4];
+                for i in 0..count {
+                    self.palette[i * 4] = raw[i * 3 + 2];
+                    self.palette[i * 4 + 1] = raw[i * 3 + 1];
+                    self.palette[i * 4 + 2] = raw[i * 3];
+                    self.palette[i * 4 + 3] = 0xff;
+                }
+            }
+            32 => {
+                let mut raw = vec![0u8; count * 4];
+                stream.read(&mut raw);
+                self.palette = vec![0u8; count * 4];
+                for i in 0..count {
+                    self.palette[i * 4] = raw[i * 4 + 2];
+                    self.palette[i * 4 + 1] = raw[i * 4 + 1];
+                    self.palette[i * 4 + 2] = raw[i * 4];
+                    self.palette[i * 4 + 3] = raw[i * 4 + 3];
+                }
+            }
+            _ => {}
         }
     }
 
-    /// Decodes one run-length-encoded row into the row buffer
-    /// (standard TGA packets: a header byte whose high bit selects a
-    /// run packet, with a count of (header & 0x7f) + 1 pixels).
-    fn decode_rle_row(&mut self, stream: &mut dyn BinaryStream, row_bytes: usize) {
-        let bytes_per_pixel = (self.row_buffer_capacity as usize).max(1) / (self.image_width as usize).max(1);
+    /// Decodes one run-length-encoded row into the row buffer. The
+    /// decoder is a streaming state machine: the pending packet (its
+    /// remaining pixel count, its run/raw kind, and for a run packet
+    /// the repeated pixel bytes) is kept in the reader, so a packet
+    /// continues across rows exactly as in the original. Each call
+    /// emits exactly one row of pixels. Packet arithmetic: a run
+    /// header (high bit set) covers header - 0x7f pixels of the one
+    /// pixel read when the packet starts; a raw header covers
+    /// header + 1 pixels read straight into the row buffer.
+    fn decode_rle_row(&mut self, stream: &mut dyn BinaryStream) {
+        let pixel_size = self.bytes_per_pixel_code as usize;
+        let width = self.image_width as usize;
+        if width == 0 {
+            return;
+        }
         let mut produced = 0usize;
-        while produced < row_bytes {
-            let mut header = [0u8; 1];
-            if stream.read(&mut header) == 0 {
-                break;
+        while produced < width {
+            if self.rle_packet_remaining == 0 {
+                let mut header = [0u8; 1];
+                stream.read(&mut header);
+                let header = header[0];
+                if (header & 0x80) != 0 {
+                    self.rle_packet_remaining = (header - 0x7f) as u32;
+                    self.rle_packet_is_run = true;
+                    self.rle_packet_pixel = vec![0u8; pixel_size];
+                    stream.read(&mut self.rle_packet_pixel);
+                } else {
+                    self.rle_packet_remaining = (header as u32) + 1;
+                    self.rle_packet_is_run = false;
+                }
             }
-            let count = ((header[0] & 0x7f) as usize) + 1;
-            if (header[0] & 0x80) != 0 {
-                let mut pixel = vec![0u8; bytes_per_pixel];
-                stream.read(&mut pixel);
-                for _ in 0..count {
-                    if produced + bytes_per_pixel > self.row_buffer.len() {
-                        break;
-                    }
-                    self.row_buffer[produced..produced + bytes_per_pixel].copy_from_slice(&pixel);
-                    produced += bytes_per_pixel;
+            let count = (self.rle_packet_remaining as usize).min(width - produced);
+            if self.rle_packet_is_run {
+                for i in 0..count {
+                    let start = (produced + i) * pixel_size;
+                    self.row_buffer[start..start + pixel_size]
+                        .copy_from_slice(&self.rle_packet_pixel);
                 }
             } else {
-                let bytes = count * bytes_per_pixel;
-                let end = (produced + bytes).min(self.row_buffer.len());
-                let want = end - produced;
-                let mut raw = vec![0u8; want];
-                stream.read(&mut raw);
-                self.row_buffer[produced..end].copy_from_slice(&raw);
-                produced = end;
+                let start = produced * pixel_size;
+                stream.read(&mut self.row_buffer[start..start + count * pixel_size]);
             }
+            self.rle_packet_remaining -= count as u32;
+            produced += count;
         }
     }
 
@@ -3806,7 +3936,7 @@ impl TgaReader {
         let raw_row_len = count as usize;
         for _row in 0..self.image_height {
             if self.run_length_encoded {
-                self.decode_rle_row(stream, raw_row_len);
+                self.decode_rle_row(stream);
             } else {
                 let mut raw = vec![0u8; raw_row_len];
                 stream.read(&mut raw);
