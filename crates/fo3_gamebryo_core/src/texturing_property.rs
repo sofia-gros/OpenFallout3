@@ -12,7 +12,6 @@ use crate::geometry_data::{NiBinaryStream, ViewerStrings};
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
-use std::sync::OnceLock;
 
 /// Names of the ten fixed texture map slots, in slot order.
 pub const TEXTURE_MAP_NAMES: [&str; 10] = [
@@ -38,14 +37,17 @@ pub fn initialize_texture_map_names() -> &'static [&'static str; 10] {
     &TEXTURE_MAP_NAMES
 }
 
-/// The shared default texturing property, created on first use.
-pub fn default_property() -> &'static NiTexturingProperty {
-    static DEFAULT_PROPERTY: OnceLock<NiTexturingProperty> = OnceLock::new();
-    DEFAULT_PROPERTY.get_or_init(NiTexturingProperty::new)
+/// The default texturing property: a fresh property carrying the
+/// default values (apply mode modulate, no maps), constructed on each
+/// call. The original holds one shared instance, but that instance is
+/// never mutated and carries no texture sources, so a per-call
+/// construction with identical values is observably the same.
+pub fn default_property() -> NiTexturingProperty {
+    NiTexturingProperty::new()
 }
 
 /// The global texturing object returned by the global accessor.
-pub fn global_texturing_object() -> &'static NiTexturingProperty {
+pub fn global_texturing_object() -> NiTexturingProperty {
     default_property()
 }
 

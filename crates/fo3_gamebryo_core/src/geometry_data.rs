@@ -533,8 +533,9 @@ impl NiGeometryData {
     /// Value construction from adopted arrays: composes the data flags
     /// from the texture-set count and the NBT method under mask 0x0ffe,
     /// computes the bounding sphere when vertices exist, takes the next
-    /// global object id, and clears the consistency bits of the dirty
-    /// flags when no unpacked additional data is attached.
+    /// global object id, sets the vertices-dirty flag, and clears the
+    /// consistency bits of the dirty flags when no unpacked additional
+    /// data is attached.
     pub fn from_arrays(
         vertex_count: u16,
         vertices: Option<Vec<Vec3>>,
@@ -550,6 +551,7 @@ impl NiGeometryData {
             normals,
             colors,
             texture_coords,
+            vertices_dirty: true,
             ..Default::default()
         };
         data.data_flags = (data.data_flags & 0x0ffe) | (texture_set_count & 1) | nbt_method;
@@ -823,13 +825,17 @@ impl NiGeometryData {
         true
     }
 
-    /// Byte size of the object: base size plus vertices at 12 bytes,
-    /// normals at 12 or 36 bytes by NBT method, colors at 16 bytes per
-    /// vertex, and texture coordinates at 8 bytes per vertex per set.
+    /// Byte size of the object: base size plus vertices at 12 bytes
+    /// (counted only when the vertex array is present), normals at 12
+    /// or 36 bytes by NBT method, colors at 16 bytes per vertex, and
+    /// texture coordinates at 8 bytes per vertex per set.
     pub fn get_size_in_bytes(&self) -> u32 {
-        let mut total = self.vertex_count as u32 * 3;
-        total += total;
-        total += total;
+        let mut total = 0;
+        if self.vertices.is_some() {
+            total = self.vertex_count as u32 * 3;
+            total += total;
+            total += total;
+        }
         if self.normals.is_some() {
             let normal_multiplier: u32 = if self.data_flags & 0xf000 != 0 { 3 } else { 1 };
             total += normal_multiplier * self.vertex_count as u32 * 3 * 4;
@@ -892,10 +898,9 @@ impl NiGeometryData {
             } else if let Some(additional) = &self.additional {
                 let _size = additional.query_indexed_size(0);
             }
-            self.bound_dirty = write;
-            self.is_dynamic = true;
-            return true;
         }
+        self.bound_dirty = write;
+        self.is_dynamic = true;
         true
     }
 
