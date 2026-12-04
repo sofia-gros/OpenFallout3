@@ -16,6 +16,10 @@ use std::collections::{HashMap, VecDeque};
 pub const NEG_TIME: f32 = -f32::MAX;
 /// Divisor for the canon random source (RAND_MAX as a double).
 pub const RAND_DIVISOR: f64 = 32767.0;
+/// Range of the canon zero-phase randomization: the unit random is
+/// scaled by this value (in double precision) before being stored
+/// as the controller phase.
+pub const PHASE_RANDOM_RANGE: f64 = 100.0;
 /// Returned when an interpolator controller id matches nothing.
 pub const INVALID_INTERPOLATOR_INDEX: u16 = 0xFFFF;
 /// Object flag set on ancestors when a system gains its first particles.
@@ -1395,8 +1399,8 @@ impl BlendController {
 /// Controller ids for the emitter controller's two interpolator slots.
 /// Slot 0 is the birth-rate (float) channel, slot 1 the emitter-active
 /// (bool) channel.
-pub const EMITTER_BIRTH_RATE_ID: &str = "Birth Rate";
-pub const EMITTER_ACTIVE_ID: &str = "Emitter Active";
+pub const EMITTER_BIRTH_RATE_ID: &str = "BirthRate";
+pub const EMITTER_ACTIVE_ID: &str = "EmitterActive";
 
 /// Case-insensitive controller-id lookup: birth rate -> 0, emitter
 /// active -> 1, anything else -> the invalid index.
@@ -1464,24 +1468,15 @@ pub enum ChannelKind {
 }
 
 /// Interpolator channel check: index 0 accepts float-key or
-/// blend-float channels, index 1 accepts bool-key channels, and any
-/// index falls back to accepting a blend-bool channel.
+/// blend-float channels only; index 1 accepts bool-key channels or
+/// the blend-bool channel; every other index accepts nothing.
 pub fn interpolator_channel_matches(present: &[ChannelKind], index: u16) -> bool {
     let has = |k: ChannelKind| present.contains(&k);
     match index {
-        0 => {
-            if has(ChannelKind::FloatKeys) || has(ChannelKind::BlendFloat) {
-                return true;
-            }
-        }
-        1 => {
-            if has(ChannelKind::BoolKeys) {
-                return true;
-            }
-        }
-        _ => {}
+        0 => has(ChannelKind::FloatKeys) || has(ChannelKind::BlendFloat),
+        1 => has(ChannelKind::BoolKeys) || has(ChannelKind::BlendBool),
+        _ => false,
     }
-    has(ChannelKind::BlendBool)
 }
 
 /// Target-modifier check: the target must be a particle system (when
@@ -1535,11 +1530,12 @@ impl EmitterCtlrData {
         (keys, key_type)
     }
 
-    /// Takes the bool key array out, clearing count/type/presence.
+    /// Takes the bool key array out, clearing type/presence. The
+    /// bool key count is deliberately left as-is: the canon steal
+    /// clears only the key type, the key array and the presence byte.
     pub fn take_bool_keys(&mut self) -> (Vec<BoolKey>, u32) {
         let keys = std::mem::take(&mut self.bool_keys);
         let key_type = self.bool_key_type;
-        self.bool_key_count = 0;
         self.bool_key_type = 0;
         self.bool_present = false;
         (keys, key_type)
@@ -1557,7 +1553,8 @@ pub trait EmitterSink {
 /// rate (slot 0) and an emitter-active (slot 1) interpolator.
 #[derive(Clone, Debug)]
 pub struct EmitterController {
-    /// Time-controller flags (cycle in bits 1-2, manager bit 0x20).
+    /// Time-controller flags (cycle in bits 1-2, active bit 3,
+    /// manager bit 0x20, compute-scaled bit 6, force-update bit 7).
     pub flags: u16,
     pub frequency: f32,
     pub phase: f32,
@@ -1584,7 +1581,8 @@ pub struct EmitterController {
     /// Identity bookkeeping for the manager-controlled fast path: true
     /// once the recorded active interpolator is the rate interpolator.
     pub active_interp_is_rate: bool,
-    /// Per-interval particle cap applied by interval emission.
+    /// Per-interval particle cap applied by interval emission
+    /// (canon default 15).
     pub max_particles_per_interval: u16,
     pub base_link_calls: u32,
     pub base_copy_calls: u32,
@@ -1614,7 +1612,7 @@ impl Default for EmitterController {
             is_initialized: false,
             birth_rate_keys: FloatArray::new(),
             active_interp_is_rate: false,
-            max_particles_per_interval: u16::MAX,
+            max_particles_per_interval: 15,
             base_link_calls: 0,
             base_copy_calls: 0,
             base_register_calls: 0,
@@ -1651,15 +1649,14 @@ impl EmitterController {
         (self.flags >> 1) & 0x3
     }
 
-    /// Computes the scaled controller time for `time` and reports
-    /// whether the controller is inactive at that time (clamp cycle
-    /// outside the key range). On success the scaled time is stored
-    /// as the controller time.
-    pub fn update_scaled_time(&mut self, time: f32) -> bool {
+    /// Computes the scaled controller time for `time`: phase plus
+    /// frequency times time, wrapped (cycle 0), ping-ponged
+    /// (cycle 1) or clamped (any other cycle) into the key range.
+    pub fn compute_scaled_time(&self, time: f32) -> f32 {
         let raw = self.phase + self.frequency * time;
         let start = self.start_time;
         let stop = self.stop_time;
-        let scaled = if stop > start {
+        if stop > start {
             match self.cycle_type() {
                 0 => start + (raw - start).rem_euclid(stop - start),
                 1 => {
@@ -1671,18 +1668,38 @@ impl EmitterController {
                         start + 2.0 * span - x
                     }
                 }
-                _ => {
-                    if raw < start || raw > stop {
-                        return true;
-                    }
-                    raw
-                }
+                _ => raw.clamp(start, stop),
             }
         } else {
             raw
-        };
-        self.controller_time = scaled;
-        false
+        }
+    }
+
+    /// Scaled-time update gate: reports whether the controller is
+    /// inactive at `time`, so the caller skips its update. Only an
+    /// active controller (flag bit 3) whose time moved since the
+    /// last update, or which has a force update pending (flag
+    /// bit 7), proceeds: then, when scaled time is computed (flag
+    /// bit 6), the scaled time becomes the controller time — unless
+    /// it already equals the stored controller time and no force
+    /// update is pending, in which case the controller is reported
+    /// inactive after all. The force-update bit is cleared on the
+    /// proceeding path.
+    pub fn update_time_gate(&mut self, time: f32) -> bool {
+        if (self.flags & 0x08) != 0 {
+            if self.last_time != time || (self.flags & 0x80) != 0 {
+                if (self.flags & 0x40) != 0 {
+                    let scaled_time = self.compute_scaled_time(time);
+                    if self.controller_time == scaled_time && (self.flags & 0x80) == 0 {
+                        return true;
+                    }
+                    self.controller_time = scaled_time;
+                }
+                self.flags &= !0x80;
+                return false;
+            }
+        }
+        true
     }
 
     pub fn get_interpolator(&self, index: u16) -> Option<&Interpolator> {
@@ -1852,7 +1869,7 @@ impl EmitterController {
             return;
         }
         if self.manager_controlled() {
-            self.controller_time = 0.0;
+            self.controller_time = NEG_TIME;
         }
         if self.last_time != NEG_TIME
             && (self.flags & 6) == 0
@@ -1860,7 +1877,7 @@ impl EmitterController {
         {
             self.last_time = *time;
         }
-        if self.update_scaled_time(*time) {
+        if self.update_time_gate(*time) {
             return;
         }
         if self.visibility_interpolator.is_none() || self.controller_interpolator.is_none() {
@@ -2141,8 +2158,8 @@ impl EmitterController {
             return;
         }
         if (self.flags & 0x6) == 0 && self.phase == 0.0 {
-            // Random phase over the canon phase range (2 * PI).
-            self.phase = unit_random(rng) * std::f32::consts::TAU;
+            // Random phase over the canon phase range.
+            self.phase = (unit_random_f64(rng) * PHASE_RANDOM_RANGE) as f32;
         }
         let loaded = stream.take_loaded_interpolator();
         self.visibility_interpolator = loaded;
@@ -2166,7 +2183,7 @@ impl EmitterController {
         dest.controller_interpolator = self.controller_interpolator.clone();
         dest.visibility_interpolator = self.visibility_interpolator.clone();
         if (dest.flags & 0x6) == 0 && dest.phase == 0.0 {
-            dest.phase = unit_random(rng) * std::f32::consts::TAU;
+            dest.phase = (unit_random_f64(rng) * PHASE_RANDOM_RANGE) as f32;
         }
     }
 

@@ -193,26 +193,39 @@ pub struct EmitterGeometrySlot {
 }
 
 /// Reference-counted slot value with the canon release semantics:
-/// decrement, delete-this at zero, global count decrement, and the
-/// flag-bit memory release report.
+/// decrement, delete-this at zero, vtable reset, global count
+/// decrement, and the flag-bit memory release.
 #[derive(Clone, Debug, Default)]
 pub struct RefCountedSlot {
     pub ref_count: i32,
     pub deleted: bool,
+    /// Set once a release has reset the slot's vtable word to the
+    /// released-slot vtable.
+    pub vtable_reset: bool,
+    /// Set when a release's flag bit 0 also released the slot's own
+    /// memory.
+    pub memory_released: bool,
 }
 
 impl RefCountedSlot {
-    /// Releases one reference; returns true when the flag bit asks for
-    /// the memory release as well.
-    pub fn release(&mut self, global_count: &mut i32, flags: u8) -> bool {
+    /// Releases one reference: the pointee is deleted when its count
+    /// reaches zero, the slot's vtable word is reset, and the global
+    /// count is decremented; flag bit 0 additionally releases the
+    /// slot's own memory. Returns the slot itself, which the canon
+    /// release always returns (never null).
+    pub fn release(&mut self, global_count: &mut i32, flags: u8) -> &mut Self {
         if !self.deleted {
             self.ref_count -= 1;
             if self.ref_count == 0 {
                 self.deleted = true;
             }
         }
+        self.vtable_reset = true;
         *global_count -= 1;
-        (flags & 1) != 0
+        if (flags & 1) != 0 {
+            self.memory_released = true;
+        }
+        self
     }
 }
 
