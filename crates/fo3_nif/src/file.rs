@@ -468,6 +468,398 @@ impl NifFile {
                     }
                 }
 
+                "NiParticleSystem" => match NiParticleSystem::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiParticleSystem(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSStripParticleSystem" => match BSStripParticleSystem::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSStripParticleSystem(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSMasterParticleSystem" => match BSMasterParticleSystem::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSMasterParticleSystem(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysData" => match NiPSysData::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysData(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSStripPSysData" => match BSStripPSysData::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSStripPSysData(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysBoxEmitter" => match NiPSysBoxEmitter::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysBoxEmitter(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysCylinderEmitter" => match NiPSysCylinderEmitter::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysCylinderEmitter(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysSphereEmitter" => match NiPSysSphereEmitter::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysSphereEmitter(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysMeshEmitter" => match NiPSysMeshEmitter::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysMeshEmitter(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysAgeDeathModifier" => match NiPSysAgeDeathModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysAgeDeathModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysPositionModifier" => match NiPSysPositionModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysPositionModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysRotationModifier" => match NiPSysRotationModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysRotationModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysGrowFadeModifier" => match NiPSysGrowFadeModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysGrowFadeModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysDragModifier" => match NiPSysDragModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysDragModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysGravityModifier" => match NiPSysGravityModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysGravityModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysSpawnModifier" => match NiPSysSpawnModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysSpawnModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysBoundUpdateModifier" => match NiPSysBoundUpdateModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysBoundUpdateModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSPSysSimpleColorModifier" => match BSPSysSimpleColorModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSPSysSimpleColorModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysBombModifier" => match NiPSysBombModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysBombModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSPSysStripUpdateModifier" => match BSPSysStripUpdateModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSPSysStripUpdateModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSWindModifier" => match BSWindModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSWindModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSParentVelocityModifier" => match BSParentVelocityModifier::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSParentVelocityModifier(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysColliderManager" => match NiPSysColliderManager::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysColliderManager(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysPlanarCollider" => match NiPSysPlanarCollider::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysPlanarCollider(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysSphericalCollider" => match NiPSysSphericalCollider::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysSphericalCollider(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysUpdateCtlr" => match NiPSysUpdateCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysUpdateCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysEmitterCtlr" => match NiPSysEmitterCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysEmitterCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysModifierActiveCtlr" => match NiPSysTargetedInterpCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysModifierActiveCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysEmitterSpeedCtlr" => match NiPSysTargetedInterpCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysEmitterSpeedCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysGravityStrengthCtlr" => match NiPSysTargetedInterpCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysGravityStrengthCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysEmitterLifeSpanCtlr" => match NiPSysTargetedInterpCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysEmitterLifeSpanCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysEmitterInitialRadiusCtlr" => match NiPSysTargetedInterpCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysEmitterInitialRadiusCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysEmitterDeclinationVarCtlr" => match NiPSysTargetedInterpCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysEmitterDeclinationVarCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPSysEmitterPlanarAngleVarCtlr" => match NiPSysTargetedInterpCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPSysEmitterPlanarAngleVarCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSPSysMultiTargetEmitterCtlr" => match BSPSysMultiTargetEmitterCtlr::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSPSysMultiTargetEmitterCtlr(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiLightColorController" => match NiLightColorController::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiLightColorController(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiLightDimmerController" => match NiLightDimmerController::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiLightDimmerController(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiFloatInterpolator" => match NiFloatInterpolator::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiFloatInterpolator(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiBoolInterpolator" => match NiBoolInterpolator::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiBoolInterpolator(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPoint3Interpolator" => match NiPoint3Interpolator::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPoint3Interpolator(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiColorInterpolator" => match NiColorInterpolator::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiColorInterpolator(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiFloatData" => match NiFloatData::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiFloatData(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiBoolData" => match NiBoolData::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiBoolData(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPosData" => match NiPosData::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPosData(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiColorData" => match NiColorData::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiColorData(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiBillboardNode" => match NiBillboardNode::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiBillboardNode(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiPointLight" => match NiPointLight::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiPointLight(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiAmbientLight" => match NiAmbientLight::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiAmbientLight(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSDecalPlacementVectorExtraData" => match BSDecalPlacementVectorExtraData::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSDecalPlacementVectorExtraData(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSMultiBoundNode" => match BSMultiBoundNode::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSMultiBoundNode(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSOrderedNode" => match BSOrderedNode::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSOrderedNode(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSValueNode" => match BSValueNode::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSValueNode(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSBlastNode" => match BSBlastNode::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSBlastNode(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSDebrisNode" => match BSDebrisNode::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSDebrisNode(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSSegmentedTriShape" => match BSSegmentedTriShape::read(&mut cursor) {
+                    Ok(b) => NifBlock::BSSegmentedTriShape(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiFogProperty" => match NiFogProperty::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiFogProperty(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
                 _ => NifBlock::Unknown {
                     type_name: block_type_name.clone(),
                     data: block_bytes,
