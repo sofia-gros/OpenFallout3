@@ -25,6 +25,7 @@ pub mod pipeline;
 pub mod resource;
 pub mod scene;
 pub mod sequence;
+pub mod shadow_scene;
 pub mod skinning;
 pub mod texture;
 pub mod ui;
@@ -42,6 +43,9 @@ pub use facegen::{
 };
 pub use gpu_skin::{create_gpu_skin_mesh_from_partition, GpuBonePalette};
 pub use lighting::{GpuPointLight, LightingUniform, PlacedPointLight};
+pub use shadow_scene::{
+    LightData, LightKind, LightList, ShadowSceneLight, ShadowSceneNode, ShadowTextureManager,
+};
 pub use lip::{LipFrame, LipSync, LIP_FPS};
 pub use lod::DlodSettings;
 pub use post::{ImageSpaceState, PostChain, PostParams};
