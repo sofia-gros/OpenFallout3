@@ -26,6 +26,12 @@ use crate::records::perk::PerkRecord;
 use crate::records::proj::{ExplosionRecord, ProjectileRecord};
 use crate::records::race::RaceRecord;
 use crate::records::vtyp::VoiceTypeRecord;
+use crate::records::efsh::EffectShaderRecord;
+use crate::records::ench::EnchantmentRecord;
+use crate::records::ingr::IngredientRecord;
+use crate::records::mgef::MagicEffectRecord;
+use crate::records::misc_items::AlchRecord;
+use crate::records::spel::SpellRecord;
 use crate::records::dial::{DialRecord, InfoRecord};
 use crate::records::equipment::{AmmoRecord, WeapRecord};
 use crate::records::items::GmstValue;
@@ -127,6 +133,18 @@ pub struct EsmMasterContext {
     pub head_part_map: HashMap<FormId, HeadPartRecord>,
     /// FormID からボイスタイプレコードへのマップ (VTYP)
     pub voice_type_map: HashMap<FormId, VoiceTypeRecord>,
+    /// FormID からスペルレコードへのマップ (SPEL) (Phase 10a)
+    pub spell_map: HashMap<FormId, SpellRecord>,
+    /// FormID から魔法効果定義へのマップ (MGEF) (Phase 10a)
+    pub magic_effect_map: HashMap<FormId, MagicEffectRecord>,
+    /// FormID からエンチャントレコードへのマップ (ENCH) (Phase 10a)
+    pub enchantment_map: HashMap<FormId, EnchantmentRecord>,
+    /// FormID からエフェクトシェーダレコードへのマップ (EFSH) (Phase 10a)
+    pub effect_shader_map: HashMap<FormId, EffectShaderRecord>,
+    /// FormID から摂取アイテムレコードへのマップ (ALCH) (Phase 10a)
+    pub alch_map: HashMap<FormId, AlchRecord>,
+    /// FormID から素材レコードへのマップ (INGR) (Phase 10a)
+    pub ingredient_map: HashMap<FormId, IngredientRecord>,
 
 }
 
@@ -192,6 +210,14 @@ impl EsmMasterContext {
             head_part_map,
             voice_type_map,
         ) = reader.read_character_maps().unwrap_or_default();
+        let (
+            spell_map,
+            magic_effect_map,
+            enchantment_map,
+            effect_shader_map,
+            alch_map,
+            ingredient_map,
+        ) = reader.read_effect_maps().unwrap_or_default();
 
 
         let mut ctx = Self {
@@ -234,6 +260,12 @@ impl EsmMasterContext {
             eyes_map,
             head_part_map,
             voice_type_map,
+            spell_map,
+            magic_effect_map,
+            enchantment_map,
+            effect_shader_map,
+            alch_map,
+            ingredient_map,
 
         };
         ctx.rebuild_indexes();
@@ -424,6 +456,32 @@ impl EsmMasterContext {
         merge_map(
             &mut self.voice_type_map,
             part.voice_type_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.spell_map, part.spell_map, order, plugin);
+        merge_map(
+            &mut self.magic_effect_map,
+            part.magic_effect_map,
+            order,
+            plugin,
+        );
+        merge_map(
+            &mut self.enchantment_map,
+            part.enchantment_map,
+            order,
+            plugin,
+        );
+        merge_map(
+            &mut self.effect_shader_map,
+            part.effect_shader_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.alch_map, part.alch_map, order, plugin);
+        merge_map(
+            &mut self.ingredient_map,
+            part.ingredient_map,
             order,
             plugin,
         );
@@ -663,3 +721,4 @@ mod tests {
         assert_eq!(ctx.light_map[&FormId(0x0100_0200)].radius, 55);
     }
 }
+

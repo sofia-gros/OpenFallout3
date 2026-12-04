@@ -12,22 +12,24 @@ use std::path::Path;
 
 use crate::header::{GroupHeader, RecordHeader};
 use crate::records::{
-    ActorValueRecord, ArmorRecord, BodyPartDataRecord, ClassRecord, CombatStyleRecord,
-    CreatureRecord, DialRecord, ExplosionRecord, EyesRecord, FactionRecord, GmstRecord, HairRecord,
-    HeadPartRecord, IdleRecord, ImpactDatasetRecord, ImpactRecord, InfoRecord,
-    LeveledCreatureRecord, LightRecord, LtexRecord, LvliRecord, MesgRecord, NpcRecord, OtftRecord,
+    misc_items::AlchRecord, ActorValueRecord, ArmorRecord, BodyPartDataRecord, ClassRecord,
+    CombatStyleRecord, CreatureRecord, DialRecord, EffectShaderRecord, EnchantmentRecord,
+    ExplosionRecord, EyesRecord, FactionRecord, GmstRecord, HairRecord, HeadPartRecord, IdleRecord,
+    ImpactDatasetRecord, ImpactRecord, InfoRecord, IngredientRecord, LeveledCreatureRecord,
+    LightRecord, LtexRecord, LvliRecord, MagicEffectRecord, MesgRecord, NpcRecord, OtftRecord,
     GmstValue, PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord,
-    ScptRecord, SounRecord, StatRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord, WeapRecord,
-    AmmoRecord,
+    ScptRecord, SounRecord, SpellRecord, StatRecord, Tes4Header, TextureSetRecord,
+    VoiceTypeRecord, WeapRecord, AmmoRecord,
 };
 use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
     FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_AVIF, REC_BOOK, REC_BPTD,
-    REC_CLAS, REC_CONT, REC_CREA, REC_CSTY, REC_DIAL, REC_DOOR, REC_EXPL, REC_EYES, REC_FACT,
-    REC_FURN, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_IPCT, REC_IPDS, REC_KEYM,
-    REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT,
-    REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE, REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN,
-    REC_STAT, REC_TERM, REC_TES4, REC_TXST, REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
+    REC_CLAS, REC_CONT, REC_CREA, REC_CSTY, REC_DIAL, REC_DOOR, REC_EFSH, REC_ENCH, REC_EXPL,
+    REC_EYES, REC_FACT, REC_FURN, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_INGR,
+    REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MGEF,
+    REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
+    REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TERM, REC_TES4, REC_TXST,
+    REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
 
 };
 
@@ -725,6 +727,72 @@ impl<R: Read + Seek> EsmReader<R> {
         ))
     }
 
+    /// ESM 内の効果系レコード (SPEL, MGEF, ENCH, EFSH, ALCH, INGR) を
+    /// 一括収集する (Phase 10a)。
+    #[allow(clippy::type_complexity)]
+    pub fn read_effect_maps(
+        &mut self,
+    ) -> io::Result<(
+        HashMap<FormId, SpellRecord>,
+        HashMap<FormId, MagicEffectRecord>,
+        HashMap<FormId, EnchantmentRecord>,
+        HashMap<FormId, EffectShaderRecord>,
+        HashMap<FormId, AlchRecord>,
+        HashMap<FormId, IngredientRecord>,
+    )> {
+        let mut spells = HashMap::new();
+        let mut magic_effects = HashMap::new();
+        let mut enchantments = HashMap::new();
+        let mut effect_shaders = HashMap::new();
+        let mut ingestibles = HashMap::new();
+        let mut ingredients = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[
+            REC_SPEL, REC_MGEF, REC_ENCH, REC_EFSH, REC_ALCH, REC_INGR,
+        ])? {
+            match header.type_id {
+                t if t == REC_SPEL => {
+                    if let Ok(rec) = SpellRecord::from_record(&header, &subs) {
+                        spells.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_MGEF => {
+                    if let Ok(rec) = MagicEffectRecord::from_record(&header, &subs) {
+                        magic_effects.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_ENCH => {
+                    if let Ok(rec) = EnchantmentRecord::from_record(&header, &subs) {
+                        enchantments.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_EFSH => {
+                    if let Ok(rec) = EffectShaderRecord::from_record(&header, &subs) {
+                        effect_shaders.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_ALCH => {
+                    if let Ok(rec) = AlchRecord::parse(&header, &subs) {
+                        ingestibles.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_INGR => {
+                    if let Ok(rec) = IngredientRecord::from_record(&header, &subs) {
+                        ingredients.insert(header.form_id, rec);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok((
+            spells,
+            magic_effects,
+            enchantments,
+            effect_shaders,
+            ingestibles,
+            ingredients,
+        ))
+    }
+
 
     /// ESM 内の戦闘系レコード (PROJ, EXPL, IPCT, IPDS, CSTY, BPTD) を一括収集する。
     #[allow(clippy::type_complexity)]
@@ -1259,3 +1327,4 @@ impl<R: Read + Seek> EsmReader<R> {
         Ok((topic_map, info_map))
     }
 }
+
