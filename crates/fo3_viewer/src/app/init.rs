@@ -168,12 +168,16 @@ impl ViewerState {
 
         let (spawn_pos, initial_yaw) = if matches!(target, ViewerTarget::NewGame { .. }) {
             // 実機 CG00PlayerStartMarker (0x00039562): Pos=[-5275.8867, -7148.175, 7542.536], Rot=[0.0, 0.0, PI]
+            // マーカー座標は足元 (床面) の位置。スポーンはカプセル中心で渡すため +64。
             let marker_pos = glam::Vec3::new(-5275.8867, -7148.175, 7542.536);
             println!(
                 "★ ニューゲーム開始: CG00PlayerStartMarker へ配置 {:?}",
                 marker_pos
             );
-            (marker_pos, std::f32::consts::PI)
+            (
+                marker_pos + glam::Vec3::new(0.0, 0.0, 64.0),
+                std::f32::consts::PI,
+            )
         } else if let Some((door_pos, _)) = loaded.door_spawn_point {
             let to_center = loaded.scene.bounds_center - door_pos;
             let into_room = if to_center.x.hypot(to_center.y) > 1.0 {

@@ -323,6 +323,20 @@ pub fn find_texture_paths(
 ) -> (Option<String>, Option<String>, Option<String>) {
     for &prop_idx in properties {
         if prop_idx >= 0 && (prop_idx as usize) < nif.blocks.len() {
+            // BSShaderNoLightingProperty: テクスチャは file_name に直接入る。
+            // これを解決しないと該当メッシュが全面白色のデフォルトテクスチャに
+            // なる (Megaton の窓明かりプレーン FXMegatonWindowLight01 等 31 REFR)。
+            if let NifBlock::BSShaderNoLightingProperty(ref shader_prop) =
+                nif.blocks[prop_idx as usize]
+            {
+                if !shader_prop.file_name.is_empty() {
+                    return (
+                        Some(normalize_texture_path(&shader_prop.file_name)),
+                        None,
+                        None,
+                    );
+                }
+            }
             if let NifBlock::BSShaderPPLightingProperty(ref shader_prop) =
                 nif.blocks[prop_idx as usize]
             {

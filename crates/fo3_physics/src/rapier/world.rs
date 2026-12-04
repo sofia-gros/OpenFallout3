@@ -184,6 +184,76 @@ impl RapierPhysicsWorld {
         self.query_pipeline.update(&self.collider_set);
     }
 
+    /// Worldstreaming 用: セル所有権レジストリの現在長 (剛体数, コライダー数)
+    /// をセルごとに複写して返す。グリッド差分ロード前のスナップショットとして
+    /// `rollback_cell_objects` と組み合わせて使う。
+    pub fn cell_registry_lengths(&self) -> std::collections::HashMap<u32, (usize, usize)> {
+        let mut out = std::collections::HashMap::new();
+        for (cell, bodies) in &self.cell_rigid_bodies {
+            let cols = self.cell_colliders.get(cell).map(|v| v.len()).unwrap_or(0);
+            out.insert(*cell, (bodies.len(), cols));
+        }
+        for (cell, cols) in &self.cell_colliders {
+            out.entry(*cell).or_insert((0, cols.len()));
+        }
+        out
+    }
+
+    /// Worldstreaming 用: 指定セルについて、レジストリ長が
+    /// `(keep_rigid_bodies, keep_colliders)` を超える分だけ剛体・コライダーを
+    /// 破棄し、リストをその長さへ切り戻す。
+    ///
+    /// 差分ロードは既ロードセルを含むセル集合を共有物理ワールドへ再登録する
+    /// ため、既ロードセルのオブジェクトが二重登録される。従来は重複排除に
+    /// `unload_cell_physics` を使っていたが、それは元からあったオブジェクト
+    /// まで全て破棄し、セルが「ロード済みだが当たり判定なし」になっていた
+    /// (Megaton で床をすり抜けて落下する不具合の根本原因)。本メソッドは
+    /// ロード前に存在した分を保持し、差分ロードが追加した分だけを戻す。
+    pub fn rollback_cell_objects(
+        &mut self,
+        cell_id: u32,
+        keep_rigid_bodies: usize,
+        keep_colliders: usize,
+    ) {
+        if let Some(mut bodies) = self.cell_rigid_bodies.remove(&cell_id) {
+            if bodies.len() > keep_rigid_bodies {
+                for handle in bodies.drain(keep_rigid_bodies..) {
+                    if self.rigid_body_set.get(handle).is_some() {
+                        self.rigid_body_set.remove(
+                            handle,
+                            &mut self.island_manager,
+                            &mut self.collider_set,
+                            &mut self.impulse_joint_set,
+                            &mut self.multibody_joint_set,
+                            true,
+                        );
+                    }
+                }
+            }
+            if !bodies.is_empty() {
+                self.cell_rigid_bodies.insert(cell_id, bodies);
+            }
+        }
+        if let Some(mut colliders) = self.cell_colliders.remove(&cell_id) {
+            if colliders.len() > keep_colliders {
+                for handle in colliders.drain(keep_colliders..) {
+                    if self.collider_set.get(handle).is_some() {
+                        self.collider_set.remove(
+                            handle,
+                            &mut self.island_manager,
+                            &mut self.rigid_body_set,
+                            true,
+                        );
+                    }
+                }
+            }
+            if !colliders.is_empty() {
+                self.cell_colliders.insert(cell_id, colliders);
+            }
+        }
+        self.query_pipeline.update(&self.collider_set);
+    }
+
     /// 地形 (LAND) の 33x33 標高データから静的コライダー (TriMesh) を生成・登録する。
     ///
     /// 参照元: `fo3_esm::LAND_VERTS_PER_SIDE = 33`, `fo3_esm::LAND_REAL_SIZE = 4096.0`

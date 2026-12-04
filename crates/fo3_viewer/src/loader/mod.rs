@@ -93,6 +93,9 @@ pub struct PhysicsBuildInput {
     pub cell_form_ids: Vec<u32>,
     /// セル毎の物理バインディング用アイテム列
     pub all_cell_items: Vec<Vec<CellItem>>,
+    /// セル毎の物理専用アイテム列 (描画フィルタで除外された REFR 分)。
+    /// `finish_cell_physics` が `build_physics_only_colliders` へ渡す。
+    pub all_cell_physics_only: Vec<Vec<CellItem>>,
 }
 
 /// 指定ターゲットのシーン、光源、物理ワールドを一括ロード・構築する。

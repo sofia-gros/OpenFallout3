@@ -80,10 +80,15 @@ impl ViewerState {
     /// 1 グリッド分のロード結果を既存シーンへマージする。従来の同期ロードと
     /// バックグラウンドロード (Phase 12-H) の共通処理。物理が未構築の結果は、
     /// ここで実ワールドへ構築してから取り込む。
+    ///
+    /// `registry_before` はこのグリッドのロードが始まる前に控えたセル別
+    /// 物理レジストリ長。共有セルの二重登録分はこの長さまで巻き戻す
+    /// (元からあった当たり判定まで消す `unload_cell_physics` は使わない)。
     fn merge_streamed_grid(
         &mut self,
         grid: (i32, i32),
         mut loaded: crate::loader::LoadedSceneResult,
+        registry_before: &std::collections::HashMap<u32, (usize, usize)>,
     ) {
         if loaded.physics_input.is_some() {
             crate::loader::finish_cell_physics(
@@ -93,7 +98,9 @@ impl ViewerState {
         }
         // このグリッドのセルを登録し、新規セルだけをマージ対象にする。
         // 既登録の共有セルはサブシーン側から取り除く (二重登録防止)。
-        // 物理はロード時に実ワールドへ登録済みのため、共有セル分は即時解除する。
+        // 物理はロード時に実ワールドへ登録済みのため、共有セルについては
+        // 差分ロードが追加した分だけを巻き戻す (セル全体を解除すると
+        // 元からあった当たり判定まで消え、床をすり抜ける)。
         let grid_cells: Vec<u32> = loaded
             .cells_by_grid
             .iter()
@@ -117,7 +124,15 @@ impl ViewerState {
                     .refr_bindings
                     .retain(|_, b| remap_binding_indices(b, &removed));
             }
-            self.controller.physics_world.unload_cell_physics(*cell_id);
+            let (keep_bodies, keep_colliders) = registry_before
+                .get(cell_id)
+                .copied()
+                .unwrap_or((0, 0));
+            self.controller.physics_world.rollback_cell_objects(
+                *cell_id,
+                keep_bodies,
+                keep_colliders,
+            );
         }
         loaded
             .interactables
@@ -345,8 +360,20 @@ impl ViewerState {
                         self.focused_interactable = None;
                     }
                 }
+                let removed_actors: Vec<usize> = self
+                    .scene
+                    .actors
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, a)| a.cell_id == Some(cell_id))
+                    .map(|(i, _)| i)
+                    .collect();
                 let removed = self.scene.unload_cell(cell_id);
                 self.controller.physics_world.unload_cell_physics(cell_id);
+                // プレイヤーアクターの保持インデックスも同じ圧縮に追随させる
+                if let Some(player) = &mut self.controller.player_actor {
+                    player.remap_after_unload(&removed, &removed_actors);
+                }
                 self.interactables.retain(|o| o.cell_id != Some(cell_id));
                 self.placed_lights.retain(|l| l.cell_id != Some(cell_id));
                 if let Some(keys) = self.markers_by_cell.remove(&cell_id) {
@@ -398,6 +425,9 @@ impl ViewerState {
                     Some(s) => s.world_edid.clone(),
                     None => break,
                 };
+                // 差分ロードは既ロードセル分も共有物理ワールドへ再登録する。
+                // ロード前のレジストリ長を控え、マージ時に追加分だけを巻き戻す。
+                let registry_before = self.controller.physics_world.cell_registry_lengths();
                 let loaded = crate::loader::load_scene(
                     &self.device,
                     &self.queue,
@@ -410,7 +440,7 @@ impl ViewerState {
                     &mut self.texture_cache,
                     Some(&mut self.controller.physics_world),
                 );
-                self.merge_streamed_grid(grid, loaded);
+                self.merge_streamed_grid(grid, loaded, &registry_before);
             }
         }
 
@@ -425,7 +455,9 @@ impl ViewerState {
                     None => false,
                 };
                 if still_wanted {
-                    self.merge_streamed_grid(item.grid, item.result);
+                    let registry_before =
+                        self.controller.physics_world.cell_registry_lengths();
+                    self.merge_streamed_grid(item.grid, item.result, &registry_before);
                 }
             }
         }
@@ -582,10 +614,14 @@ impl ViewerState {
                 None
             };
 
+            let cam_pitch = self.controller.player_camera.pitch;
+            let cam_eye = self.controller.player_camera.current_eye;
             player.update(
                 dt,
                 feet_pos,
                 cam_yaw,
+                cam_pitch,
+                cam_eye,
                 is_moving,
                 move_opt,
                 &self.device,

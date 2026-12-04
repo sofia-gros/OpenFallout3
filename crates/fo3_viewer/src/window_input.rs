@@ -11,6 +11,20 @@ use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{KeyCode, PhysicalKey};
 
+/// 一人称 ⇄ 三人称の視点切替 (F キー / マウス中ボタン共通)。
+pub fn toggle_pov(state: &mut AppState) {
+    if state.vm.player_controls.pov {
+        state.controller.player_camera.toggle_view_mode();
+        if let Some(ref mut player) = state.controller.player_actor {
+            player.set_view_mode(state.controller.player_camera.mode, &mut state.scene.meshes);
+        }
+        println!(
+            "[視点切替] 現在の視点モード: {:?}",
+            state.controller.player_camera.mode
+        );
+    }
+}
+
 /// ウィンドウの入力イベント (マウスホイール、キーボード) をディスパッチ処理する。
 pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: &ActiveEventLoop) {
     match event {
@@ -126,9 +140,21 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Sneak);
-                state.controller.key_run = !state
+                // 実機の走行規則: 実効走行 = 常時走行 (CapsLock, 既定 ON) XOR Shift。
+                // 既定では走り、Shift を押すと歩く。常時走行 OFF では逆になる。
+                let shift_down = state
                     .input_manager
                     .is_action_down(crate::input::GameAction::Run);
+                state.controller.key_run = state.controller.always_run ^ shift_down;
+                // 自動移動は後退入力で解除する (実機準拠)
+                if state.controller.auto_move
+                    && state
+                        .input_manager
+                        .is_action_just_pressed(crate::input::GameAction::Backward)
+                {
+                    state.controller.auto_move = false;
+                    println!("[AutoMove] 解除 (後退入力)");
+                }
 
                 if pressed {
                     // Bink ムービー再生中: Esc / Space でスキップ (実機 BinkVideo は任意キーでスキップ可能)
@@ -161,19 +187,56 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             crate::input::InputCommand::Game(
                                 crate::input::GameAction::TogglePOV,
                             ) => {
-                                if state.vm.player_controls.pov {
-                                    state.controller.player_camera.toggle_view_mode();
-                                    if let Some(ref mut player) = state.controller.player_actor {
-                                        player.set_view_mode(
-                                            state.controller.player_camera.mode,
-                                            &mut state.scene.meshes,
-                                        );
-                                    }
-                                    println!(
-                                        "[視点切替] 現在の視点モード: {:?}",
-                                        state.controller.player_camera.mode
-                                    );
-                                }
+                                toggle_pov(state);
+                            }
+                            crate::input::InputCommand::Game(
+                                crate::input::GameAction::AlwaysRun,
+                            ) => {
+                                state.controller.always_run = !state.controller.always_run;
+                                println!(
+                                    "[AlwaysRun] 常時走行: {}",
+                                    if state.controller.always_run { "ON" } else { "OFF" }
+                                );
+                            }
+                            crate::input::InputCommand::Game(
+                                crate::input::GameAction::AutoMove,
+                            ) => {
+                                state.controller.auto_move = !state.controller.auto_move;
+                                println!(
+                                    "[AutoMove] 自動移動: {}",
+                                    if state.controller.auto_move { "ON" } else { "OFF" }
+                                );
+                            }
+                            crate::input::InputCommand::Game(crate::input::GameAction::Vats) => {
+                                println!("[V.A.T.S.] V キー (ビューア側の VATS 画面は未接続)");
+                            }
+                            crate::input::InputCommand::Game(crate::input::GameAction::Grab) => {
+                                println!("[Grab] Z キー (つかみは未接続)");
+                            }
+                            crate::input::InputCommand::Game(crate::input::GameAction::Block) => {
+                                println!("[Block] 左Alt");
+                            }
+                            crate::input::InputCommand::Game(
+                                crate::input::GameAction::QuickSave,
+                            ) => {
+                                println!("[QuickSave] F5 (ビューア側のクイックセーブは未接続)");
+                            }
+                            crate::input::InputCommand::Game(
+                                crate::input::GameAction::QuickLoad,
+                            ) => {
+                                println!("[QuickLoad] F9 (ビューア側のクイックロードは未接続)");
+                            }
+                            crate::input::InputCommand::Game(
+                                a @ (crate::input::GameAction::Hotkey1
+                                | crate::input::GameAction::Hotkey2
+                                | crate::input::GameAction::Hotkey3
+                                | crate::input::GameAction::Hotkey4
+                                | crate::input::GameAction::Hotkey5
+                                | crate::input::GameAction::Hotkey6
+                                | crate::input::GameAction::Hotkey7
+                                | crate::input::GameAction::Hotkey8),
+                            ) => {
+                                println!("[Hotkey] {:?} (ホットキー装備は未接続)", a);
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::PipBoy) => {
                                 if state.vm.player_controls.pipboy {
@@ -239,7 +302,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                                     }
                                     CameraMode::FreeOrbit => {
                                         println!("\n[カメラモード] F12: Fallout 3 実機標準プレイヤーカメラに復帰しました。");
-                                        println!("  WASD: 移動, Space: ジャンプ, Ctrl: しゃがみ, E: 調べる, F/V: 視点切替");
+                                        println!("  WASD: 移動, Space: ジャンプ, Ctrl: しゃがみ, E: 調べる, F / 中クリック: 視点切替, V: V.A.T.S.");
                                         state.controller.character_controller.position =
                                             state.controller.initial_spawn_point;
                                         state.controller.vertical_velocity = 0.0;

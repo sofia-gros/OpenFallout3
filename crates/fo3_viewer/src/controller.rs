@@ -39,6 +39,12 @@ pub struct Controller {
     pub key_jump: bool,
     pub key_run: bool,
     pub key_sneak: bool,
+    /// 常時走行 (Always Run) 状態。実機デフォルトは ON
+    /// (Fallout_default.ini [Controls] bAlwaysRunByDefault=1)、CapsLock で切替。
+    /// 実効走行 = always_run XOR Shift 押下。
+    pub always_run: bool,
+    /// 自動移動 (Auto Move, Q) 状態。
+    pub auto_move: bool,
     // マウス入力状態
     pub left_mouse_down: bool,
     pub right_mouse_down: bool,
@@ -83,6 +89,8 @@ impl Controller {
             key_jump: false,
             key_run: true, // Fallout 3 デフォルトは常時Run (ShiftでWalk切替)
             key_sneak: false,
+            always_run: true,
+            auto_move: false,
             left_mouse_down: false,
             right_mouse_down: false,
             last_mouse_pos: None,
@@ -107,7 +115,7 @@ impl Controller {
             let right = glam::Vec3::new(cam_yaw.sin(), -cam_yaw.cos(), 0.0).normalize();
 
             let mut move_dir = glam::Vec3::ZERO;
-            if self.key_forward {
+            if self.key_forward || self.auto_move {
                 move_dir += forward;
             }
             if self.key_backward {
@@ -127,13 +135,15 @@ impl Controller {
                 None
             };
 
-            // Fallout 3 実機 GMST 移動速度準拠 (Sneak: 90.0, Walk: 130.0, Run: 300.0)
+            // Fallout 3 実機 GMST 移動速度準拠 (マージ済みロードオーダー実測):
+            // 歩行 = fMoveBaseSpeed 77.0、走行 = 77.0 × fMoveRunMult 4.0 = 308.0、
+            // スニーク = 77.0 × fMoveSneakMult 0.57 = 43.89。
             let move_speed = if self.key_sneak {
-                90.0
+                43.89
             } else if self.key_run {
-                300.0
+                308.0
             } else {
-                130.0
+                77.0
             };
             let horiz_velocity = if let Some(dir) = normalized_dir {
                 dir * move_speed
@@ -187,11 +197,16 @@ impl Controller {
             self.player_camera
                 .update(feet_pos, Some(&self.physics_world));
 
-            // OrbitCamera へ視点位置・向きを反映 (レンダリング Uniform 生成用)
+            // OrbitCamera へ視点位置・向きを反映 (レンダリング Uniform 生成用)。
+            // 射影パラメータ (FOV・ニアクリップ) も PlayerCamera 側の実機値に
+            // 合わせる — 同期しないと描画は OrbitCamera 既定の FOV 60° のままになる。
             self.camera.override_eye = Some(self.player_camera.current_eye);
             self.camera.target = self.player_camera.focal_point(feet_pos);
             self.camera.yaw = self.player_camera.yaw;
             self.camera.pitch = self.player_camera.pitch;
+            self.camera.fov_y = self.player_camera.fov_y;
+            self.camera.z_near = self.player_camera.z_near;
+            self.camera.z_far = self.player_camera.z_far;
         } else {
             self.camera.override_eye = None;
         }

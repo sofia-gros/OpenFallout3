@@ -3,43 +3,56 @@
 //! Fallout 3 (Gamebryo 2.6) の実機仕様に準拠した統合カメラシステム。
 //! 一人称視点、三人称肩越し追従視点、バニティモード、および物理レイキャストによる壁クリッピング回避を実装。
 //!
-//! 参照元:
-//! - `references/openmw/apps/openmw/mwrender/camera.hpp`, `camera.cpp`
-//! - Fallout 3 実機 GMST: `f1stPersonCameraHeight` (124.0), `fChaseCameraMax` (400.0),
-//!   `fVanityModeMinDist` (70.0), `fVanityModeMaxDist` (300.0), `fOverShoulderPosX` (30.0)
+//! 参照元 (実測):
+//! - 一人称/三人称カメラ高さ: 実機スケルトン `meshes\characters\_1stperson\skeleton.nif`
+//!   の Camera1st ノードおよび `_male\skeleton.nif` の Camera3rd ノードの
+//!   バインドポーズ・ワールド位置 (Z = 118.0 / 118.4)。
+//! - 肩越しオフセット・ホイール最小距離: 実機 GMST (マージ済みロードオーダー)
+//!   `fOverShoulderPosX` = 40.0, `fOverShoulderPosZ` = -10.0,
+//!   `fVanityModeWheelMin` = 30.0。
+//! - FOV 75° / ニアクリップ 5: Fallout_default.ini `fDefaultFOV`,
+//!   `fDefault1stPersonFOV` (55°, 一人称腕の別パス用), `fNearDistance`。
+//! 旧コメントが引用していた `f1stPersonCameraHeight` / `fChaseCameraMax` /
+//! `fVanityModeMinDist` / `fOverShoulderPosX` (30.0) 等の GMST は実機に
+//! 存在しない (全 GMST ダンプで確認済み)。OpenMW 由来の推測値だった。
 
 use fo3_physics::RapierPhysicsWorld;
 use fo3_render::CameraUniform;
 use glam::{Mat4, Vec3};
 use std::f32::consts::{FRAC_PI_2, PI};
 
-/// 一人称時のプレイヤー目線高さ (Gamebryo 2.6 GMST: f1stPersonCameraHeight)
-pub const F_1ST_PERSON_CAMERA_HEIGHT: f32 = 124.0;
+/// 一人称時のプレイヤー目線高さ (Camera1st ノード実測)
+pub const F_1ST_PERSON_CAMERA_HEIGHT: f32 = 118.0;
 
-/// しゃがみ (Sneak) 時のプレイヤー目線高さ (Gamebryo 2.6 GMST: fSneakCameraHeight)
-pub const F_SNEAK_CAMERA_HEIGHT: f32 = 80.0;
+/// 三人称時の注視点高さ (Camera3rd ノード実測)
+pub const F_3RD_PERSON_CAMERA_HEIGHT: f32 = 118.4;
 
-/// 三人称追従カメラの最大距離 (Gamebryo 2.6 GMST: fChaseCameraMax)
+/// しゃがみ (Sneak) 時のプレイヤー目線高さ。
+/// 実機ではスニーク姿勢 (アニメーション) の頭部位置で決まるため、
+/// ここでは直立比からの近似値。厳密値は Phase 12 のアニメーション seam。
+pub const F_SNEAK_CAMERA_HEIGHT: f32 = 76.0;
+
+/// 三人称追従カメラの最大距離 (ビューア側の上限。実機 GMST には存在しない)
 pub const F_CHASE_CAMERA_MAX: f32 = 400.0;
 
 /// 三人称追従カメラの既定距離
 pub const F_CHASE_CAMERA_DEFAULT: f32 = 150.0;
 
-/// ズーム切り替え最小距離 (Gamebryo 2.6 GMST: fVanityModeMinDist)
+/// ズーム切り替え最小距離 (実機 GMST: fVanityModeWheelMin = 30.0)
 /// これより近づくと自動的に一人称視点へ遷移する。
-pub const F_VANITY_MODE_MIN_DIST: f32 = 70.0;
+pub const F_VANITY_MODE_MIN_DIST: f32 = 30.0;
 
-/// バニティモードの最大ズーム距離 (Gamebryo 2.6 GMST: fVanityModeMaxDist)
+/// バニティモードの最大ズーム距離 (ビューア側の上限)
 pub const F_VANITY_MODE_MAX_DIST: f32 = 300.0;
 
-/// 肩越しカメラの水平オフセット (Gamebryo 2.6 GMST: fOverShoulderPosX, 右肩)
-pub const F_OVER_SHOULDER_POS_X: f32 = 30.0;
+/// 肩越しカメラの水平オフセット (実機 GMST: fOverShoulderPosX = 40.0, 右肩)
+pub const F_OVER_SHOULDER_POS_X: f32 = 40.0;
 
-/// 肩越しカメラの垂直オフセット (Gamebryo 2.6 GMST: fOverShoulderPosZ)
-pub const F_OVER_SHOULDER_POS_Z: f32 = 0.0;
+/// 肩越しカメラの垂直オフセット (実機 GMST: fOverShoulderPosZ = -10.0)
+pub const F_OVER_SHOULDER_POS_Z: f32 = -10.0;
 
-/// 三人称カメラのプレイヤーめり込み防止用最小距離
-pub const F_CAMERA_MIN_THIRD_PERSON_DIST: f32 = 45.0;
+/// 三人称カメラのプレイヤーめり込み防止用最小距離 (ビューア側の安全ガード)
+pub const F_CAMERA_MIN_THIRD_PERSON_DIST: f32 = 20.0;
 
 /// 壁衝突（クリッピング）回避時の安全マージン距離
 pub const CAMERA_CLIP_MARGIN: f32 = 10.0;
@@ -94,9 +107,9 @@ impl PlayerCamera {
             pitch: 0.0,
             distance: F_CHASE_CAMERA_DEFAULT,
             current_eye: Vec3::ZERO,
-            fov_y: 75.0_f32.to_radians(), // Fallout 3 デフォルト FOV 75度
+            fov_y: 75.0_f32.to_radians(), // Fallout 3 デフォルト FOV 75度 (fDefaultFOV)
             aspect,
-            z_near: 1.0,
+            z_near: 5.0, // Fallout_default.ini fNearDistance
             z_far: 100000.0,
             vanity_yaw: 0.0,
             vanity_pitch: 0.0,
@@ -164,7 +177,7 @@ impl PlayerCamera {
         }
     }
 
-    /// 一人称 ⇄ 三人称のトグル切り替え (Fキー / Vキー)。
+    /// 一人称 ⇄ 三人称のトグル切り替え (Fキー / マウス中ボタン)。
     pub fn toggle_view_mode(&mut self) {
         match self.mode {
             CameraViewMode::FirstPerson => {
@@ -179,12 +192,17 @@ impl PlayerCamera {
 
     /// カメラの視線注視点 (頭部・目線位置) を取得する。
     /// 引数 `feet_pos` はアクターの足元（地面接地）ワールド座標。
-    /// Gamebryo 2.6 GMST: `f1stPersonCameraHeight` (124.0) および `fSneakCameraHeight` (80.0) に基づき
-    /// しゃがみ状態に応じて滑らかにアイレベル高さを補間する。
+    /// 高さは視点モードで異なる: 一人称は Camera1st ノード (118.0)、
+    /// 三人称/バニティは Camera3rd ノード (118.4)。しゃがみ時は
+    /// F_SNEAK_CAMERA_HEIGHT へ滑らかに補間する。
     #[inline]
     pub fn focal_point(&self, feet_pos: Vec3) -> Vec3 {
-        let eye_height = F_1ST_PERSON_CAMERA_HEIGHT * (1.0 - self.crouch_factor)
-            + F_SNEAK_CAMERA_HEIGHT * self.crouch_factor;
+        let standing = match self.mode {
+            CameraViewMode::FirstPerson => F_1ST_PERSON_CAMERA_HEIGHT,
+            _ => F_3RD_PERSON_CAMERA_HEIGHT,
+        };
+        let eye_height =
+            standing * (1.0 - self.crouch_factor) + F_SNEAK_CAMERA_HEIGHT * self.crouch_factor;
         feet_pos + Vec3::new(0.0, 0.0, eye_height)
     }
 
