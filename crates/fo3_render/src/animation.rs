@@ -112,6 +112,160 @@ pub fn sample_float(group: &KeyGroup<f32>, time: f32) -> Option<f32> {
     Some(k0.value + (k1.value - k0.value) * alpha)
 }
 
+/// 三次 B-Spline 基底: 制御点数と前回時刻のキャッシュを持ち、閉形式で
+/// 4 つの基底重みを計算する (原典の基底計算そのもの)。
+/// 時刻は 0..1 に正規化された値で、ビット単位で前回時刻と比較され、
+/// 一致すれば前回のスパン (first/last) と重みをそのまま再利用する。
+#[derive(Debug, Clone)]
+pub struct CubicSplineBasis {
+    /// 制御点数
+    pub count: i32,
+    /// 基底重み (weight0..weight3)
+    pub weights: [f32; 4],
+    /// 前回計算した時刻 (ビットパターンで比較される)
+    pub last_time: f32,
+    /// 現在スパンの先頭制御点インデックス
+    pub first: i32,
+    /// 現在スパンの末尾制御点インデックス
+    pub last: i32,
+}
+
+impl CubicSplineBasis {
+    pub fn new(count: i32) -> Self {
+        CubicSplineBasis {
+            count,
+            weights: [0.0; 4],
+            last_time: 0.0,
+            first: 0,
+            last: 0,
+        }
+    }
+
+    /// 時刻 `time` (0..1) に対する基底重みを計算し、(start, end) を返す。
+    /// 重みは self.weights に格納される。
+    pub fn compute_basis_weights(&mut self, time: f32) -> (i32, i32) {
+        if time.to_bits() == self.last_time.to_bits() {
+            return (self.first, self.last);
+        }
+        self.last_time = f32::from_bits(time.to_bits());
+        let span_count = self.count - 3;
+        let span = if time < 1.0f32 {
+            (time * span_count as f32) as i32 + 3
+        } else {
+            self.count - 1
+        };
+        self.first = span - 3;
+        self.last = span;
+        let time = time * span_count as f32;
+        let third = 1.0f32 / 3.0f32;
+        let count = self.count;
+        if count >= 7 {
+            let n1 = span_count + 1;
+            let n2 = n1 + 1;
+            let a = if span > 5 { (span - 5) as f32 } else { 0.0 };
+            let b = if span > 4 { (span - 4) as f32 } else { 0.0 };
+            let c = (span - 3) as f32;
+            let d = (span - 2) as f32;
+            let e = if span < n1 { (span - 1) as f32 } else { span_count as f32 };
+            let f = if span < span_count { span as f32 } else { span_count as f32 };
+            let inv_db = if span == 3 { 1.0 } else { 0.5 };
+            let inv_ec = if span == n2 { 1.0 } else { 0.5 };
+            let inv_da = if span == 3 { 1.0 } else if span == 4 { 0.5 } else { third };
+            let inv_eb = if span == 3 || span == n2 { 0.5 } else { third };
+            let inv_fc = if span == n2 { 1.0 } else if span == n1 { 0.5 } else { third };
+            let tb = time - b;
+            let tc = time - c;
+            let dt = d - time;
+            let et = e - time;
+            let lower = dt * inv_db;
+            let upper = tc * inv_ec;
+            let left = dt * inv_da * lower;
+            let middle = (lower * tb + upper * et) * inv_eb;
+            let right = upper * (tc * inv_fc);
+            self.weights[0] = dt * left;
+            let ta = time - a;
+            self.weights[1] = et * middle + left * ta;
+            let ft = f - time;
+            self.weights[2] = middle * tb + ft * right;
+            self.weights[3] = tc * right;
+        } else if count == 6 {
+            if span == 3 {
+                let dt = 1.0 - time;
+                let et = 2.0 - time;
+                let upper = time * 0.5;
+                let left = dt * dt;
+                let middle = 0.5 * (upper * et + dt * time);
+                let right = upper * (time * third);
+                self.weights[0] = dt * left;
+                self.weights[1] = left * time + et * middle;
+                let ft = 3.0 - time;
+                self.weights[2] = middle * time + ft * right;
+                self.weights[3] = time * right;
+            } else if span == 4 {
+                let tc = time - 1.0;
+                let et = 3.0 - time;
+                let half_time = time * 0.5;
+                let lower = 1.0 - half_time;
+                let upper = 0.5 * tc;
+                let left = lower * lower;
+                let middle = (lower * time + upper * et) * third;
+                let right = upper * upper;
+                let dt = 2.0 - time;
+                self.weights[0] = dt * left;
+                self.weights[1] = left * time + middle * et;
+                self.weights[2] = time * middle + et * right;
+                self.weights[3] = right * tc;
+            } else {
+                let tb = time - 1.0;
+                let tc = time - 2.0;
+                let dt = 3.0 - time;
+                let lower = dt * 0.5;
+                let right = tc * tc;
+                let left = (dt * third) * lower;
+                let middle = 0.5 * (lower * tb + dt * tc);
+                self.weights[0] = left * dt;
+                self.weights[1] = time * left + middle * dt;
+                self.weights[2] = tb * middle + dt * right;
+                self.weights[3] = right * tc;
+            }
+        } else if count == 5 {
+            if span == 3 {
+                let dt = 1.0 - time;
+                let et = 2.0 - time;
+                let upper = time * 0.5;
+                let left = dt * dt;
+                let middle = 0.5 * (upper * et + dt * time);
+                let right = upper * upper;
+                self.weights[0] = dt * left;
+                self.weights[1] = left * time + middle * et;
+                self.weights[2] = middle * time + et * right;
+                self.weights[3] = time * right;
+            } else {
+                let tc = time - 1.0;
+                let dt = 2.0 - time;
+                let half_time = time * 0.5;
+                let right = tc * tc;
+                let lower = 1.0 - half_time;
+                let left = lower * lower;
+                let middle = (half_time + tc) * lower;
+                self.weights[0] = left * dt;
+                self.weights[1] = left * time + middle * dt;
+                self.weights[2] = time * middle + dt * right;
+                self.weights[3] = right * tc;
+            }
+        } else if count == 4 {
+            let lower = 1.0 - time;
+            let right = time * time;
+            let left = lower * lower;
+            self.weights[0] = left * lower;
+            self.weights[1] = left * (time * 3.0);
+            self.weights[2] = lower * (3.0 * right);
+            self.weights[3] = time * right;
+        }
+        (self.first, self.last)
+    }
+}
+
 /// Cox-de Boor 基底関数 (開一様 B-Spline) の評価。
 ///
 /// 参照元:
@@ -199,14 +353,28 @@ fn evaluate_bspline_channel(
         return Some(out);
     }
 
-    let u = compute_knots(n, t);
     let mut out: Vec<f32> = vec![0.0; l];
-    for k in 0..=n {
-        let weight = bspline_blend(k, t, &u, interval);
-        let base = handle + k * l;
-        for i in 0..l {
-            let c = compact.get(base + i).copied().unwrap_or(0) as f32 / i16::MAX as f32;
-            out[i] += c * weight;
+    if degree == 3 && num_points >= 4 {
+        let normalized = interval / (num_points as f32 - degree as f32);
+        let mut basis = CubicSplineBasis::new(num_points as i32);
+        let (start, _end) = basis.compute_basis_weights(normalized);
+        for (j, &weight) in basis.weights.iter().enumerate() {
+            let k = (start + j as i32) as usize;
+            let base = handle + k * l;
+            for i in 0..l {
+                let c = compact.get(base + i).copied().unwrap_or(0) as f32 / i16::MAX as f32;
+                out[i] += c * weight;
+            }
+        }
+    } else {
+        let u = compute_knots(n, t);
+        for k in 0..=n {
+            let weight = bspline_blend(k, t, &u, interval);
+            let base = handle + k * l;
+            for i in 0..l {
+                let c = compact.get(base + i).copied().unwrap_or(0) as f32 / i16::MAX as f32;
+                out[i] += c * weight;
+            }
         }
     }
     out.iter_mut().for_each(|v| *v = *v * half_range + offset);

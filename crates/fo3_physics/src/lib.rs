@@ -7,6 +7,7 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod rapier;
 pub mod traits;
