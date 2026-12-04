@@ -169,7 +169,7 @@ impl RapierPhysicsWorld {
                 } => {
                     if let Some(&handle) = self.entity_handles.get(&entity) {
                         if let Some(rb) = self.rigid_body_set.get_mut(handle) {
-                            let rotation = *rb.position().rotation;
+                            let rotation = rb.position().rotation;
                             let iso = nalgebra::Isometry3::from_parts(
                                 nalgebra::Translation3::new(
                                     position[0], position[1], position[2],

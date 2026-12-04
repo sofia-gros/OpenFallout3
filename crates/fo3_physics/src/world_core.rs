@@ -536,7 +536,7 @@ pub trait WorldListener: Send + Sync {
 }
 
 /// リスナーの種別 (ワールドが保持する通知先配列の区分)。
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ListenerKind {
     /// アクション
     Action,
@@ -1356,7 +1356,11 @@ impl WorldCore {
         }
         self.last_removed_shape_handle_count = shape_handles;
         for entity in entities {
-            self.remove_entity_from_registries(*entity);
+            if let Some(record) = self.remove_entity_from_registries(*entity) {
+                if record.memory_size_and_flags == 0 {
+                    self.deallocation_callback_count += 1;
+                }
+            }
         }
         self.critical_operations_lock_count -= 1;
         self.attempt_execute_pending_operations();
@@ -2611,9 +2615,10 @@ impl GamebryoPendingAdds {
         let mut count = self.pending_removals.len();
         if count >= PENDING_ADD_FLUSH_THRESHOLD {
             count = PENDING_ADD_FLUSH_THRESHOLD;
+            self.pending_removals.truncate(count);
         }
         let take = count.min(self.removal_available_count);
-        let start = self.pending_removals.len() - take;
+        let start = count - take;
         let flushed: Vec<WorldObjectId> = self.pending_removals.drain(start..).collect();
         for entity in &flushed {
             if let Some(flags) = self.entity_flags.get_mut(entity) {
