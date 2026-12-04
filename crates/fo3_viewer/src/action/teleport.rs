@@ -23,8 +23,11 @@ pub fn process_teleport_requests(app: &mut ViewerState) {
                     );
                 }
             } else {
-                app.controller.character_controller.position = pos;
-                app.controller.initial_spawn_point = pos;
+                // マーカー座標は足元 (床面) の位置。カプセル中心は +64。
+                app.controller.character_controller.position =
+                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
+                app.controller.initial_spawn_point =
+                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
                 app.controller.player_camera.current_eye = pos + glam::Vec3::new(0.0, 0.0, 60.0);
                 app.controller.player_camera.yaw = rot.z;
                 app.controller.camera.yaw = rot.z;

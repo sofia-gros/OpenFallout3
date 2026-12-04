@@ -82,6 +82,9 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     let marker_pos = glam::Vec3::new(tp.dest_pos[0], tp.dest_pos[1], tp.dest_pos[2]);
     let ray_origin = marker_pos + glam::Vec3::new(0.0, 0.0, 100.0);
     let ray_dir = glam::Vec3::new(0.0, 0.0, -1.0);
+    // character_controller.position はカプセルの中心 (半高 44 + 半径 20 = 64)。
+    // 床面の高さをそのまま中心にすると足元が 64 ユニット床下に埋まり、
+    // 薄い室内床では下へ抜けて沈む。中心 = 床 + 64 に置く。
     let spawn_pos = if let Some(hit) =
         loaded.physics_world.cast_ray(ray_origin, ray_dir, 200.0)
     {
@@ -89,9 +92,9 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
             "  - レイキャスト接地成功: {:.1} -> {:.1}",
             marker_pos.z, hit.point.z
         );
-        hit.point + glam::Vec3::new(0.0, 0.0, 5.0)
+        hit.point + glam::Vec3::new(0.0, 0.0, 65.0)
     } else {
-        marker_pos
+        marker_pos + glam::Vec3::new(0.0, 0.0, 64.0)
     };
 
     app.controller.character_controller.position = spawn_pos;
