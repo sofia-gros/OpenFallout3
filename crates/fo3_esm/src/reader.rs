@@ -18,8 +18,9 @@ use crate::records::{
     ImpactDatasetRecord, ImpactRecord, InfoRecord, IngredientRecord, LeveledCreatureRecord,
     LightRecord, LtexRecord, LvliRecord, MagicEffectRecord, MesgRecord, NpcRecord, OtftRecord,
     GmstValue, PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord,
-    ScptRecord, SounRecord, SpellRecord, StatRecord, Tes4Header, TextureSetRecord,
-    VoiceTypeRecord, WeapRecord, AmmoRecord,
+    ScptRecord, SounRecord, SpellRecord, StatRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord,
+    WeapRecord, AmmoRecord, ClmtRecord, GrasRecord, LgtmRecord, PwatRecord, RegnRecord, TreeRecord,
+    WatrRecord, WthrRecord,
 };
 use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
@@ -29,7 +30,8 @@ use crate::types::{
     REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MGEF,
     REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
     REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TERM, REC_TES4, REC_TXST,
-    REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
+    REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI, REC_LGTM, REC_CLMT, REC_GRAS, REC_PWAT,
+    REC_REGN, REC_TREE, REC_WATR, REC_WTHR,
 
 };
 
@@ -793,6 +795,89 @@ impl<R: Read + Seek> EsmReader<R> {
         ))
     }
 
+
+
+    /// ESM 内の環境系レコード (WTHR, CLMT, WATR, PWAT, REGN, LGTM, GRAS,
+    /// TREE) を一括収集する (Phase 10b)。
+    #[allow(clippy::type_complexity)]
+    pub fn read_environment_maps(
+        &mut self,
+    ) -> io::Result<(
+        HashMap<FormId, WthrRecord>,
+        HashMap<FormId, ClmtRecord>,
+        HashMap<FormId, WatrRecord>,
+        HashMap<FormId, PwatRecord>,
+        HashMap<FormId, RegnRecord>,
+        HashMap<FormId, LgtmRecord>,
+        HashMap<FormId, GrasRecord>,
+        HashMap<FormId, TreeRecord>,
+    )> {
+        let mut weathers = HashMap::new();
+        let mut climates = HashMap::new();
+        let mut waters = HashMap::new();
+        let mut placeable_waters = HashMap::new();
+        let mut regions = HashMap::new();
+        let mut lighting_templates = HashMap::new();
+        let mut grasses = HashMap::new();
+        let mut trees = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[
+            REC_WTHR, REC_CLMT, REC_WATR, REC_PWAT, REC_REGN, REC_LGTM, REC_GRAS, REC_TREE,
+        ])? {
+            match header.type_id {
+                t if t == REC_WTHR => {
+                    if let Ok(rec) = WthrRecord::from_record(&header, &subs) {
+                        weathers.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_CLMT => {
+                    if let Ok(rec) = ClmtRecord::from_record(&header, &subs) {
+                        climates.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_WATR => {
+                    if let Ok(rec) = WatrRecord::from_record(&header, &subs) {
+                        waters.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_PWAT => {
+                    if let Ok(rec) = PwatRecord::from_record(&header, &subs) {
+                        placeable_waters.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_REGN => {
+                    if let Ok(rec) = RegnRecord::from_record(&header, &subs) {
+                        regions.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_LGTM => {
+                    if let Ok(rec) = LgtmRecord::from_record(&header, &subs) {
+                        lighting_templates.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_GRAS => {
+                    if let Ok(rec) = GrasRecord::from_record(&header, &subs) {
+                        grasses.insert(header.form_id, rec);
+                    }
+                }
+                t if t == REC_TREE => {
+                    if let Ok(rec) = TreeRecord::from_record(&header, &subs) {
+                        trees.insert(header.form_id, rec);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok((
+            weathers,
+            climates,
+            waters,
+            placeable_waters,
+            regions,
+            lighting_templates,
+            grasses,
+            trees,
+        ))
+    }
 
     /// ESM 内の戦闘系レコード (PROJ, EXPL, IPCT, IPDS, CSTY, BPTD) を一括収集する。
     #[allow(clippy::type_complexity)]

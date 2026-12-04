@@ -25,6 +25,10 @@ use crate::records::lvlc::{LeveledCreatureRecord, RagdollRecord};
 use crate::records::perk::PerkRecord;
 use crate::records::proj::{ExplosionRecord, ProjectileRecord};
 use crate::records::race::RaceRecord;
+use crate::records::climate::ClmtRecord;
+use crate::records::grass_tree::{GrasRecord, TreeRecord};
+use crate::records::lgtm::LgtmRecord;
+use crate::records::region::RegnRecord;
 use crate::records::vtyp::VoiceTypeRecord;
 use crate::records::efsh::EffectShaderRecord;
 use crate::records::ench::EnchantmentRecord;
@@ -32,6 +36,8 @@ use crate::records::ingr::IngredientRecord;
 use crate::records::mgef::MagicEffectRecord;
 use crate::records::misc_items::AlchRecord;
 use crate::records::spel::SpellRecord;
+use crate::records::water::{PwatRecord, WatrRecord};
+use crate::records::weather::WthrRecord;
 use crate::records::dial::{DialRecord, InfoRecord};
 use crate::records::equipment::{AmmoRecord, WeapRecord};
 use crate::records::items::GmstValue;
@@ -145,6 +151,22 @@ pub struct EsmMasterContext {
     pub alch_map: HashMap<FormId, AlchRecord>,
     /// FormID から素材レコードへのマップ (INGR) (Phase 10a)
     pub ingredient_map: HashMap<FormId, IngredientRecord>,
+    /// FormID から天候レコードへのマップ (WTHR、Phase 10b)
+    pub weather_map: HashMap<FormId, WthrRecord>,
+    /// FormID から気候レコードへのマップ (CLMT、Phase 10b)
+    pub climate_map: HashMap<FormId, ClmtRecord>,
+    /// FormID から水タイプへのマップ (WATR、Phase 10b)
+    pub water_map: HashMap<FormId, WatrRecord>,
+    /// FormID から配置可能水面へのマップ (PWAT、Phase 10b)
+    pub placeable_water_map: HashMap<FormId, PwatRecord>,
+    /// FormID からリージョンへのマップ (REGN、Phase 10b)
+    pub region_map: HashMap<FormId, RegnRecord>,
+    /// FormID からライティングテンプレートへのマップ (LGTM、Phase 10b)
+    pub lighting_template_map: HashMap<FormId, LgtmRecord>,
+    /// FormID から草レコードへのマップ (GRAS、Phase 10b)
+    pub grass_map: HashMap<FormId, GrasRecord>,
+    /// FormID から木レコードへのマップ (TREE、Phase 10b)
+    pub tree_map: HashMap<FormId, TreeRecord>,
 
 }
 
@@ -218,6 +240,16 @@ impl EsmMasterContext {
             alch_map,
             ingredient_map,
         ) = reader.read_effect_maps().unwrap_or_default();
+        let (
+            weather_map,
+            climate_map,
+            water_map,
+            placeable_water_map,
+            region_map,
+            lighting_template_map,
+            grass_map,
+            tree_map,
+        ) = reader.read_environment_maps().unwrap_or_default();
 
 
         let mut ctx = Self {
@@ -266,6 +298,14 @@ impl EsmMasterContext {
             effect_shader_map,
             alch_map,
             ingredient_map,
+            weather_map,
+            climate_map,
+            water_map,
+            placeable_water_map,
+            region_map,
+            lighting_template_map,
+            grass_map,
+            tree_map,
 
         };
         ctx.rebuild_indexes();
@@ -485,6 +525,24 @@ impl EsmMasterContext {
             order,
             plugin,
         );
+        merge_map(&mut self.weather_map, part.weather_map, order, plugin);
+        merge_map(&mut self.climate_map, part.climate_map, order, plugin);
+        merge_map(&mut self.water_map, part.water_map, order, plugin);
+        merge_map(
+            &mut self.placeable_water_map,
+            part.placeable_water_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.region_map, part.region_map, order, plugin);
+        merge_map(
+            &mut self.lighting_template_map,
+            part.lighting_template_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.grass_map, part.grass_map, order, plugin);
+        merge_map(&mut self.tree_map, part.tree_map, order, plugin);
         // GMST は EDID キー: 後続プラグインが先行を上書きする
         for (edid, value) in part.gmst_map {
             self.gmst_map.insert(edid, value);
