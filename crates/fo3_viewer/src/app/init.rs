@@ -40,19 +40,51 @@ impl ViewerState {
         let width = size.width.max(1);
         let height = size.height.max(1);
 
-        let instance = wgpu::Instance::default();
-        let surface = instance
-            .create_surface(window.clone())
-            .expect("Failed to create surface");
-
-        let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions {
-                power_preference: wgpu::PowerPreference::HighPerformance,
-                compatible_surface: Some(&surface),
-                force_fallback_adapter: false,
-            })
-            .await
-            .expect("Failed to find suitable GPU adapter");
+        // Backend selection (see CRASHFIX-STATUS.md): Vulkan is the
+        // default on every platform -- the port is multi-platform and
+        // Android requires Vulkan via wgpu. The NVIDIA Vulkan
+        // first-frame crash was root-caused to the PostChain blur
+        // shader and fixed in fo3_render::post; it was not a Vulkan
+        // defect, so Vulkan stays the primary path.
+        // The WGPU_BACKEND env var wins via with_env() (e.g. "dx12").
+        // Known limitation: the DX12 backend currently fails to load
+        // large scenes (wgpu DX12 descriptor-heap exhaustion in
+        // create_bind_group), so DX12 is opt-in only for now.
+        // If the preferred backend finds no adapter, fall back to all.
+        let backend_candidates: &[wgpu::Backends] = &[
+            wgpu::Backends::VULKAN,
+            wgpu::Backends::all(),
+        ];
+        let mut chosen = None;
+        for &backends in backend_candidates {
+            let desc = wgpu::InstanceDescriptor {
+                backends,
+                ..Default::default()
+            }
+            .with_env();
+            let inst = wgpu::Instance::new(&desc);
+            let surf = inst
+                .create_surface(window.clone())
+                .expect("Failed to create surface");
+            if let Some(ad) = inst
+                .request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::HighPerformance,
+                    compatible_surface: Some(&surf),
+                    force_fallback_adapter: false,
+                })
+                .await
+            {
+                chosen = Some((inst, surf, ad));
+                break;
+            }
+        }
+        let (instance, surface, adapter) =
+            chosen.expect("Failed to find suitable GPU adapter");
+        let adapter_info = adapter.get_info();
+        println!(
+            "[GPU] adapter: {} (backend: {:?}, type: {:?})",
+            adapter_info.name, adapter_info.backend, adapter_info.device_type
+        );
 
         let (device, queue) = adapter
             .request_device(
@@ -95,7 +127,12 @@ impl ViewerState {
         };
         surface.configure(&device, &config);
 
-        let context = RenderContext::new(&device, surface_format);
+        // The main render pass targets the PostChain HDR texture
+        // (Rgba16Float), not the surface directly (see app/render.rs),
+        // so all scene pipelines must be created for Rgba16Float.
+        // Creating them for the surface format made the first frame
+        // fail wgpu validation on every backend. See CRASHFIX-STATUS.md.
+        let context = RenderContext::new(&device, wgpu::TextureFormat::Rgba16Float);
         let depth_view = RenderContext::create_depth_texture(&device, width, height);
 
         // BSA 索引と ESM 解析は App のバックグラウンド読込で完了済みである。
@@ -255,7 +292,9 @@ impl ViewerState {
             ],
         });
 
-        let hud = HudRenderer::new(&device, &queue, surface_format, &mut vfs);
+        // The HUD is drawn inside the main (HDR) pass, so its pipelines
+        // also target Rgba16Float (same reason as RenderContext above).
+        let hud = HudRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba16Float, &mut vfs);
         let ui_renderer = fo3_render::UiRenderer::new(&device, &queue, surface_format);
         let mut vm = fo3_script::ScriptVm::new();
         vm.initialize_from_master(&master_context);
