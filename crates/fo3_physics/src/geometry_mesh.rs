@@ -5769,3 +5769,828 @@ impl ConstraintMesh {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Butterfly split family: vertices whose triangle fan does not cover all
+// of their references are split, one copy per separate fan.
+// ---------------------------------------------------------------------------
+
+/// The data carried by one butterfly-mesh vertex: three four-component
+/// integer vectors, a triangle reference count, and an operation tag.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ButterflyVertexData {
+    pub point_a: [i32; 4],
+    pub point_b: [i32; 4],
+    pub third_value: [i32; 4],
+    pub reference_count: i32,
+    pub operation_type: i32,
+}
+
+/// One vertex of the butterfly mesh, in the vertex list.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ButterflyVertex {
+    pub data: ButterflyVertexData,
+    pub next: Option<usize>,
+    pub previous: Option<usize>,
+}
+
+/// One triangle of the butterfly mesh: three vertex ids, three packed
+/// edge links, and the triangle-list links.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ButterflyTriangle {
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub next: Option<usize>,
+    pub previous: Option<usize>,
+}
+
+/// A mesh whose vertices can be split per triangle fan.
+#[derive(Clone, Debug, Default)]
+pub struct ButterflyMesh {
+    pub vertices: Vec<ButterflyVertex>,
+    pub vertex_head: Option<usize>,
+    pub triangles: Vec<ButterflyTriangle>,
+    pub triangle_head: Option<usize>,
+}
+
+impl ButterflyMesh {
+    /// Appends a vertex at the head of the vertex list and returns its
+    /// slot (the pool allocation of the original is absorbed into the
+    /// owned vertex vector).
+    pub fn append_vertex(&mut self, data: ButterflyVertexData) -> usize {
+        let slot = self.vertices.len();
+        let head = self.vertex_head;
+        self.vertices.push(ButterflyVertex {
+            data,
+            next: head,
+            previous: None,
+        });
+        if let Some(head) = head {
+            self.vertices[head].previous = Some(slot);
+        }
+        self.vertex_head = Some(slot);
+        slot
+    }
+
+    /// The edge linked from `edge`, decoded from its packed link word.
+    fn butterfly_edge_link(&self, edge: MeshEdge) -> MeshEdge {
+        match edge.triangle {
+            Some(slot) => MeshEdge::from_packed(self.triangles[slot].links[edge.index]),
+            None => MeshEdge::null(),
+        }
+    }
+
+    /// Splits "butterfly" vertices: counts the triangle references of
+    /// every vertex, then walks the fan of edges around each vertex; a
+    /// vertex whose fan covers fewer edges than its reference count gets
+    /// a copy that takes over the fan's triangles, both copies are
+    /// tagged with `operation_type`, and the original's reference count
+    /// drops by the fan size. When at least one vertex was split, the
+    /// split count is reported through `report` (the diagnostic channel
+    /// of the original, which formats the text "Butterflies found: "
+    /// followed by the count, with the source file
+    /// ".\GeometryProcessing\Mesh\hkgpMesh.cpp" at line 2829). Returns
+    /// the number of vertices split.
+    pub fn split_butterfly_vertices(
+        &mut self,
+        operation_type: i32,
+        report: &mut dyn FnMut(i32),
+    ) -> i32 {
+        let mut num_splits: i32 = 0;
+        let mut current = self.vertex_head;
+        while let Some(slot) = current {
+            self.vertices[slot].data.reference_count = 0;
+            current = self.vertices[slot].next;
+        }
+        let mut current = self.triangle_head;
+        while let Some(slot) = current {
+            for i in 0..3 {
+                let vertex = self.triangles[slot].vertices[i];
+                self.vertices[vertex].data.reference_count += 1;
+            }
+            current = self.triangles[slot].next;
+        }
+        let mut current = self.triangle_head;
+        while let Some(slot) = current {
+            let triangle_next = self.triangles[slot].next;
+            for i in 0..3 {
+                let start = MeshEdge::new(slot, i);
+                let vertex = self.triangles[slot].vertices[i];
+                let mut fan: Vec<MeshEdge> = Vec::new();
+                let mut edge = start;
+                loop {
+                    fan.push(edge);
+                    edge = self.butterfly_edge_link(edge.prev());
+                    if !(edge.is_valid() && edge.packed() != start.packed()) {
+                        break;
+                    }
+                }
+                if !edge.is_valid() {
+                    let mut walked = self.butterfly_edge_link(start).next();
+                    while walked.is_valid() {
+                        fan.push(walked);
+                        walked = self.butterfly_edge_link(walked).next();
+                    }
+                }
+                if (fan.len() as i32) < self.vertices[vertex].data.reference_count {
+                    let data = self.vertices[vertex].data;
+                    let new_vertex = self.append_vertex(data);
+                    self.vertices[vertex].data.reference_count -= fan.len() as i32;
+                    self.vertices[vertex].data.operation_type = operation_type;
+                    self.vertices[new_vertex].data.reference_count = fan.len() as i32;
+                    self.vertices[new_vertex].data.operation_type = operation_type;
+                    for fan_edge in &fan {
+                        let fan_slot = fan_edge.triangle.unwrap();
+                        self.triangles[fan_slot].vertices[fan_edge.index] = new_vertex;
+                    }
+                    num_splits += 1;
+                }
+            }
+            current = triangle_next;
+        }
+        if num_splits != 0 {
+            report(num_splits);
+        }
+        num_splits
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Region layer family: a flood fill over linked faces assigns region
+// layers, crossing unconstrained edges within a layer and constrained
+// edges into the next layer.
+// ---------------------------------------------------------------------------
+
+/// A vertex of the layer mesh: the two integer coordinates its ordering
+/// compares.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LayerVertex {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// One face of the layer mesh: three vertex ids, three packed edge
+/// links, the constraint marks (one bit per edge), the region layer, and
+/// the face-list link.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LayerFace {
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub marks: u32,
+    pub region: i32,
+    pub next: Option<usize>,
+}
+
+/// A mesh whose faces are flood-filled into region layers, with its own
+/// pending edge stack.
+#[derive(Clone, Debug, Default)]
+pub struct LayerMesh {
+    pub vertices: Vec<LayerVertex>,
+    pub faces: Vec<LayerFace>,
+    pub face_head: Option<usize>,
+    pub pending_edges: Vec<MeshEdge>,
+}
+
+impl LayerMesh {
+    /// The edge linked from `edge`, decoded from its packed link word.
+    fn layer_edge_link(&self, edge: MeshEdge) -> MeshEdge {
+        match edge.triangle {
+            Some(slot) => MeshEdge::from_packed(self.faces[slot].links[edge.index]),
+            None => MeshEdge::null(),
+        }
+    }
+
+    /// The vertex id at the start of `edge`.
+    fn layer_edge_start(&self, edge: MeshEdge) -> usize {
+        self.faces[edge.triangle.unwrap()].vertices[edge.index]
+    }
+
+    /// The vertex id at the end of `edge`.
+    fn layer_edge_end(&self, edge: MeshEdge) -> usize {
+        let slot = edge.triangle.unwrap();
+        self.faces[slot].vertices[(9 >> (edge.index << 1)) & 3]
+    }
+
+    /// Whether the start vertex of `edge` is ordered before its end
+    /// vertex (first coordinate, then second; equal counts as ordered),
+    /// or the edge is unlinked.
+    fn layer_edge_is_master(&self, edge: MeshEdge) -> bool {
+        let start = self.vertices[self.layer_edge_start(edge)];
+        let end = self.vertices[self.layer_edge_end(edge)];
+        let compare = if start.x < end.x {
+            -1
+        } else if start.x > end.x {
+            1
+        } else if start.y < end.y {
+            -1
+        } else if start.y > end.y {
+            1
+        } else {
+            0
+        };
+        compare <= 0 || !self.layer_edge_link(edge).is_valid()
+    }
+
+    /// The canonical form of `edge`: itself when it is the master edge,
+    /// otherwise its link.
+    fn layer_edge_canonical(&self, edge: MeshEdge) -> MeshEdge {
+        if self.layer_edge_is_master(edge) {
+            edge
+        } else {
+            self.layer_edge_link(edge)
+        }
+    }
+
+    /// Whether `edge` is constrained: the mark bit of its canonical
+    /// edge.
+    fn layer_edge_constrained(&self, edge: MeshEdge) -> bool {
+        let canonical = self.layer_edge_canonical(edge);
+        let slot = canonical.triangle.unwrap();
+        self.faces[slot].marks & (1 << canonical.index) != 0
+    }
+
+    /// Flood-fills faces from the seed edge returned by `locate` (the
+    /// mesh's own point-location query, kept as a seam: only its result
+    /// edge is consumed) and returns the total layer count. Every face
+    /// first has its region reset to 4095. Layers are processed with two
+    /// alternating edge stacks: a face whose region is still 4095 takes
+    /// the current layer, its linked neighbours with region 4095 are
+    /// pushed onto the current stack when the connecting edge is
+    /// unconstrained and onto the next stack when it is constrained.
+    /// The mesh's own pending stack is cleared at the first swap, as in
+    /// the original.
+    pub fn assign_region_layers(&mut self, locate: &dyn Fn(i32, i32) -> MeshEdge) -> i32 {
+        let mut current_face = self.face_head;
+        while let Some(slot) = current_face {
+            self.faces[slot].region = 4095;
+            current_face = self.faces[slot].next;
+        }
+        let mut local_edges: Vec<MeshEdge> = Vec::new();
+        let mut current = std::mem::take(&mut self.pending_edges);
+        let mut next = std::mem::take(&mut local_edges);
+        let mut layer: i32 = -1;
+        next.push(locate(0, 0));
+        loop {
+            std::mem::swap(&mut current, &mut next);
+            next.clear();
+            layer += 1;
+            while let Some(edge) = current.pop() {
+                let face = edge.triangle.unwrap();
+                if self.faces[face].region == 4095 {
+                    self.faces[face].region = layer;
+                    for i in 0..3 {
+                        let neighbor = self.layer_edge_link(MeshEdge::new(face, i));
+                        if neighbor.is_valid() {
+                            let neighbor_face = neighbor.triangle.unwrap();
+                            if self.faces[neighbor_face].region == 4095 {
+                                if self.layer_edge_constrained(neighbor) {
+                                    next.push(neighbor);
+                                } else {
+                                    current.push(neighbor);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if next.is_empty() {
+                break;
+            }
+        }
+        self.pending_edges = current;
+        layer + 1
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Split-by-plane family: faces of one tag are split by the planes of
+// overlapping faces of another tag.
+// ---------------------------------------------------------------------------
+
+/// One face of the split mesh: three vertex ids, a plane, a tag, and the
+/// face-list link.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SplitFace {
+    pub vertices: [usize; 3],
+    pub plane: Vec4,
+    pub tag: i32,
+    pub next: Option<usize>,
+}
+
+/// A mesh whose overlapping faces are split by each other's planes. The
+/// trailing flag is the one the split routine clears when it finishes.
+#[derive(Clone, Debug, Default)]
+pub struct SplitHullMesh {
+    pub vertices: Vec<Vec4>,
+    pub faces: Vec<SplitFace>,
+    pub face_head: Option<usize>,
+    pub split_flag: bool,
+}
+
+/// The plane dot used by the split routine: the z product plus the
+/// plane's w, plus the y and x products, in that order.
+fn split_plane_dot(point: &Vec4, plane: &Vec4) -> f32 {
+    (point[2] * plane[2] + plane[3]) + (point[1] * plane[1] + point[0] * plane[0])
+}
+
+/// The three-component sum used by the split routine: z + (y + x).
+fn split_sum3(value: &Vec4) -> f32 {
+    value[2] + (value[1] + value[0])
+}
+
+/// The length used by the split routine: the square root of the
+/// three-component sum of squares.
+fn split_length(value: &Vec4) -> f32 {
+    let squares = [
+        value[0] * value[0],
+        value[1] * value[1],
+        value[2] * value[2],
+        value[3] * value[3],
+    ];
+    split_sum3(&squares).sqrt()
+}
+
+/// The area measure used by the split routine: the length of the cross
+/// product of the two edges from the first point.
+fn split_area(first: &Vec4, second: &Vec4, third: &Vec4) -> f32 {
+    let edge_a = sub4(second, first);
+    let edge_b = sub4(third, first);
+    split_length(&cross(&edge_b, &edge_a))
+}
+
+impl SplitHullMesh {
+    /// Splits overlapping faces tagged `second_tag` by the planes of
+    /// faces tagged `first_tag`. Each pass rebuilds the broadphase tree
+    /// (the `build_tree` seam), enumerates candidate face pairs (the
+    /// `enumerate_pairs` seam; the pair ids name faces directly, the
+    /// original's id-to-face map being absorbed into the model), and for
+    /// each pair — swapped so the first face carries `first_tag` —
+    /// requires the tags to match, the second face's area measure to
+    /// exceed 1e-4 (compared in double precision), and the faces to
+    /// overlap (the `triangles_overlap` seam). The second face's signed
+    /// plane distances are zeroed within the 0.0001 tolerance, the three
+    /// edge/plane intersections are interpolated with the ones vector,
+    /// and the crossing mask is pruned by the endpoint-distance and
+    /// on-plane checks before the surviving edges are split through the
+    /// `split_edge` seam (the implemented split-edge row on another
+    /// owner type) in the mask's case order; an impossible mask reports
+    /// through `report` (the diagnostic channel of the original, at
+    /// source line 3334; its message prefix and file strings are not
+    /// literally defined in the decompilation, so the seam carries the
+    /// mask only) and continues. A pass that split anything restarts;
+    /// the mesh's split flag is cleared at the end.
+    #[allow(clippy::too_many_arguments)]
+    pub fn split_overlapping_faces(
+        &mut self,
+        first_tag: i32,
+        second_tag: i32,
+        build_tree: &mut dyn FnMut(&mut SplitHullMesh),
+        enumerate_pairs: &mut dyn FnMut(&SplitHullMesh) -> Vec<(i32, i32)>,
+        triangles_overlap: &dyn Fn(&[Vec4; 3], &[Vec4; 3]) -> bool,
+        split_edge: &mut dyn FnMut(&mut SplitHullMesh, MeshEdge, &Vec4) -> MeshEdge,
+        report: &mut dyn FnMut(i32),
+    ) {
+        let tolerance: f32 = 0.0001;
+        let mut pass: i32 = 0;
+        while pass < 1 {
+            build_tree(self);
+            let pairs = enumerate_pairs(self);
+            for pair in &pairs {
+                let mut a = pair.0 as usize;
+                let mut b = pair.1 as usize;
+                if self.faces[b].tag == first_tag {
+                    std::mem::swap(&mut a, &mut b);
+                }
+                if self.faces[a].tag != first_tag || self.faces[b].tag != second_tag {
+                    continue;
+                }
+                let a_positions = [
+                    self.vertices[self.faces[a].vertices[0]],
+                    self.vertices[self.faces[a].vertices[1]],
+                    self.vertices[self.faces[a].vertices[2]],
+                ];
+                let b_positions = [
+                    self.vertices[self.faces[b].vertices[0]],
+                    self.vertices[self.faces[b].vertices[1]],
+                    self.vertices[self.faces[b].vertices[2]],
+                ];
+                if !(split_area(&b_positions[0], &b_positions[1], &b_positions[2]) as f64
+                    > f64::from(1e-4f32))
+                {
+                    continue;
+                }
+                if !triangles_overlap(&a_positions, &b_positions) {
+                    continue;
+                }
+                let plane = self.faces[a].plane;
+                let mut distance = [
+                    split_plane_dot(&b_positions[0], &plane),
+                    split_plane_dot(&b_positions[1], &plane),
+                    split_plane_dot(&b_positions[2], &plane),
+                ];
+                for item in distance.iter_mut() {
+                    if item.abs() <= tolerance {
+                        *item = 0.0;
+                    }
+                }
+                let mut intersections = [[0.0f32; 4]; 3];
+                for edge in 0..3 {
+                    let next = (edge + 1) % 3;
+                    let t = distance[edge] / (distance[edge] - distance[next]);
+                    for component in 0..4 {
+                        intersections[edge][component] = (1.0 - t) * b_positions[edge][component]
+                            + t * b_positions[next][component];
+                    }
+                }
+                let mut mask: i32 = (if distance[0] * distance[1] < 0.0 { 1 } else { 0 })
+                    + (if distance[1] * distance[2] < 0.0 { 2 } else { 0 })
+                    + (if distance[2] * distance[0] < 0.0 { 4 } else { 0 });
+                for edge in 0..3 {
+                    if mask & (1 << edge) != 0 {
+                        let start_position = b_positions[edge];
+                        let end_position = b_positions[(edge + 1) % 3];
+                        if split_length(&sub4(&intersections[edge], &start_position)) <= tolerance
+                            || split_length(&sub4(&intersections[edge], &end_position)) <= tolerance
+                        {
+                            mask &= !(1 << edge);
+                        }
+                    }
+                }
+                for edge in 0..3 {
+                    if mask & (1 << edge) != 0 {
+                        let error = split_plane_dot(&intersections[edge], &plane);
+                        if error.abs() > tolerance {
+                            mask = 0;
+                            break;
+                        }
+                    }
+                }
+                match mask {
+                    0 => continue,
+                    1 => {
+                        split_edge(self, MeshEdge::new(b, 0), &intersections[0]);
+                    }
+                    2 => {
+                        split_edge(self, MeshEdge::new(b, 1), &intersections[1]);
+                    }
+                    3 => {
+                        let split = split_edge(self, MeshEdge::new(b, 0), &intersections[0]);
+                        split_edge(self, split.prev(), &intersections[1]);
+                    }
+                    4 => {
+                        split_edge(self, MeshEdge::new(b, 2), &intersections[2]);
+                    }
+                    6 => {
+                        let split = split_edge(self, MeshEdge::new(b, 1), &intersections[1]);
+                        split_edge(self, split.prev(), &intersections[2]);
+                    }
+                    5 => {
+                        let split = split_edge(self, MeshEdge::new(b, 2), &intersections[2]);
+                        split_edge(self, split.prev(), &intersections[0]);
+                    }
+                    _ => {
+                        report(mask);
+                        continue;
+                    }
+                }
+                pass = -1;
+            }
+            pass += 1;
+        }
+        self.split_flag = false;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Weld-build family: a mesh is built from raw geometry, welding vertices
+// within a tolerance, linking shared edges, and dropping the triangles
+// that fail validation.
+// ---------------------------------------------------------------------------
+
+/// One vertex of the welded mesh: its position and a secondary vector
+/// that starts at zero.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WeldVertex {
+    pub position: Vec4,
+    pub secondary: Vec4,
+}
+
+/// One triangle of the welded mesh: three vertex ids, three packed edge
+/// links, the material given at build time, the source triangle's own
+/// material, its plane, and the triangle-list links.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WeldTriangle {
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub material: i32,
+    pub source_material: i32,
+    pub plane: Vec4,
+    pub next: Option<usize>,
+    pub previous: Option<usize>,
+    pub released: bool,
+}
+
+/// One source triangle: three indices into the source vertex list and
+/// its own material.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WeldSourceTriangle {
+    pub indices: [usize; 3],
+    pub material: i32,
+}
+
+/// One entry of the weld edge hash: an unordered vertex pair, the first
+/// edge seen on it, and how many edges have been seen.
+#[derive(Clone, Copy, Debug, Default)]
+struct WeldEdgeEntry {
+    point_a: usize,
+    point_b: usize,
+    edge: MeshEdge,
+    count: i32,
+}
+
+/// The weld edge hash: buckets of edge entries plus an item count. The
+/// bucket count is set at build time.
+#[derive(Clone, Debug, Default)]
+struct WeldEdgeHash {
+    buckets: Vec<Vec<WeldEdgeEntry>>,
+    item_count: i32,
+}
+
+impl WeldEdgeHash {
+    /// Clears the hash and recreates it with `size` empty buckets.
+    fn set_bucket_count(&mut self, size: usize) {
+        self.buckets.clear();
+        self.item_count = 0;
+        self.buckets.resize_with(size, Vec::new);
+    }
+
+    /// The hash of an edge's vertex pair: the smaller identity value
+    /// times 45564901 xor the larger times 95564881, modulo 5564887.
+    /// A vertex's identity value is its slot in the welded mesh.
+    fn hash_of(point_a: usize, point_b: usize) -> i32 {
+        let mut a = point_a as i32;
+        let mut b = point_b as i32;
+        if a > b {
+            std::mem::swap(&mut a, &mut b);
+        }
+        (a.wrapping_mul(45564901) ^ b.wrapping_mul(95564881)) % 5564887
+    }
+
+    /// The bucket index for a hash.
+    fn bucket_index(&self, hash: i32) -> usize {
+        (hash as u32 as usize) % self.buckets.len()
+    }
+
+    /// Finds the entry for an unordered vertex pair, returning its
+    /// (bucket, position) when present.
+    fn find(&self, point_a: usize, point_b: usize) -> Option<(usize, usize)> {
+        let bucket = self.bucket_index(Self::hash_of(point_a, point_b));
+        for (position, entry) in self.buckets[bucket].iter().enumerate() {
+            if (entry.point_a == point_a && entry.point_b == point_b)
+                || (entry.point_a == point_b && entry.point_b == point_a)
+            {
+                return Some((bucket, position));
+            }
+        }
+        None
+    }
+
+    /// Inserts a new entry for a vertex pair and returns its
+    /// (bucket, position).
+    fn insert(&mut self, point_a: usize, point_b: usize) -> (usize, usize) {
+        self.item_count += 1;
+        let bucket = self.bucket_index(Self::hash_of(point_a, point_b));
+        self.buckets[bucket].push(WeldEdgeEntry {
+            point_a,
+            point_b,
+            edge: MeshEdge::null(),
+            count: 0,
+        });
+        (bucket, self.buckets[bucket].len() - 1)
+    }
+}
+
+/// A mesh built from raw geometry with vertex welding, with the weld
+/// tolerance used by the build.
+#[derive(Clone, Debug, Default)]
+pub struct WeldMesh {
+    pub vertices: Vec<WeldVertex>,
+    pub triangles: Vec<WeldTriangle>,
+    pub triangle_head: Option<usize>,
+    pub weld_tolerance: f32,
+}
+
+impl WeldMesh {
+    /// Allocates a triangle at the head of the triangle list (the pool
+    /// allocation of the original is absorbed into the owned triangle
+    /// vector) with zeroed links, and returns its slot.
+    fn allocate_weld_triangle(&mut self, vertices: [usize; 3], material: i32, source_material: i32) -> usize {
+        let slot = self.triangles.len();
+        let head = self.triangle_head;
+        self.triangles.push(WeldTriangle {
+            vertices,
+            links: [0; 3],
+            material,
+            source_material,
+            plane: [0.0; 4],
+            next: head,
+            previous: None,
+            released: false,
+        });
+        if let Some(head) = head {
+            self.triangles[head].previous = Some(slot);
+        }
+        self.triangle_head = Some(slot);
+        slot
+    }
+
+    /// Binds two edges to each other through their packed link words.
+    fn bind_weld_edge(&mut self, edge: MeshEdge, other: MeshEdge) {
+        let slot = edge.triangle.unwrap();
+        self.triangles[slot].links[edge.index] = other.packed();
+        if other.is_valid() {
+            let other_slot = other.triangle.unwrap();
+            self.triangles[other_slot].links[other.index] = edge.packed();
+        }
+    }
+
+    /// Unbinds one edge: clears the counterpart's link slot when the
+    /// edge is linked, then clears its own.
+    fn unbind_weld_edge(&mut self, edge: MeshEdge) {
+        let slot = edge.triangle.unwrap();
+        let link = MeshEdge::from_packed(self.triangles[slot].links[edge.index]);
+        if link.is_valid() {
+            let link_slot = link.triangle.unwrap();
+            self.triangles[link_slot].links[link.index] = 0;
+        }
+        self.triangles[slot].links[edge.index] = 0;
+    }
+
+    /// Releases a triangle: splices it out of the triangle list and
+    /// marks it released.
+    fn release_weld_triangle(&mut self, slot: usize) {
+        let previous = self.triangles[slot].previous;
+        let next = self.triangles[slot].next;
+        if let Some(previous) = previous {
+            self.triangles[previous].next = next;
+        } else {
+            self.triangle_head = next;
+        }
+        if let Some(next) = next {
+            self.triangles[next].previous = previous;
+        }
+        self.triangles[slot].released = true;
+    }
+
+    /// Builds the mesh from source geometry. Each source vertex is
+    /// transformed (the `transform_point` seam, the original's transform
+    /// apply) and welded: the broadphase query (the `query_closest`
+    /// seam, which receives the vertex's tolerance box — centre plus and
+    /// minus the weld tolerance on every component, with w zeroed — and
+    /// the weld tolerance, and yields the closest already-built vertex
+    /// when one is in range) either reuses a vertex or a new one is
+    /// created with a zero secondary vector and registered (the
+    /// `register_vertex` seam). Each non-degenerate source triangle (no
+    /// two welded vertices equal) becomes a triangle with the given
+    /// `material`, the source triangle's own material, zeroed links and
+    /// a computed plane (the `compute_plane` seam, the implemented
+    /// triangle-plane row on another owner type, called with reporting
+    /// enabled). Its three edges — visited in (2, 0), (0, 1), (1, 2)
+    /// order — are counted in the edge hash (0x2000 buckets): the first
+    /// edge is stored, a second edge in the reverse direction binds the
+    /// pair and clears the stored edge, a second edge in the same
+    /// direction reports bad orientation (the `report_bad_orientation`
+    /// seam), and any further edge reports a non-manifold edge (the
+    /// `report_non_manifold` seam); both reports receive the edge's two
+    /// vertex positions in edge order. Triangles that fail validation
+    /// (the `validate_triangle` seam, the implemented triangle check on
+    /// another owner type, writing the plane it checks) or whose plane
+    /// is not usable (the `vector_is_ok` seam at 1e-4) are collected;
+    /// when any exist, their count is reported (the `report_invalid`
+    /// seam; the original's message is "Removing " followed by the count
+    /// and " invalid triangles", from ".\GeometryProcessing\Mesh\hkgpMesh.cpp"
+    /// at line 1685), their three edges are unbound, and they are
+    /// released. Finally the mesh cleanup and subobject release members
+    /// run (the `cleanup` and `release_subobject` seams).
+    #[allow(clippy::too_many_arguments)]
+    pub fn build_from_geometry(
+        &mut self,
+        source_vertices: &[Vec4],
+        source_triangles: &[WeldSourceTriangle],
+        material: i32,
+        transform_point: &dyn Fn(&Vec4) -> Vec4,
+        query_closest: &mut dyn FnMut(&[Vec4; 2], f32) -> Option<usize>,
+        register_vertex: &mut dyn FnMut(&[Vec4; 2], usize),
+        compute_plane: &dyn Fn(&Vec4, &Vec4, &Vec4, &mut Vec4),
+        report_bad_orientation: &mut dyn FnMut(&Vec4, &Vec4),
+        report_non_manifold: &mut dyn FnMut(&Vec4, &Vec4),
+        validate_triangle: &mut dyn FnMut(&WeldTriangle, &mut Vec4) -> bool,
+        vector_is_ok: &dyn Fn(&Vec4, f32) -> bool,
+        report_invalid: &mut dyn FnMut(i32),
+        cleanup: &mut dyn FnMut(&mut WeldMesh),
+        release_subobject: &mut dyn FnMut(&mut WeldMesh),
+    ) {
+        let mut vertex_map: Vec<Option<usize>> = vec![None; source_vertices.len()];
+        let mut edges = WeldEdgeHash::default();
+        edges.set_bucket_count(0x2000);
+        for i in 0..source_vertices.len() {
+            let transformed = transform_point(&source_vertices[i]);
+            let extent = [self.weld_tolerance; 4];
+            let mut minimum = sub4(&transformed, &extent);
+            minimum[3] = 0.0;
+            let mut maximum = [
+                transformed[0] + extent[0],
+                transformed[1] + extent[1],
+                transformed[2] + extent[2],
+                transformed[3] + extent[3],
+            ];
+            maximum[3] = 0.0;
+            let aabb = [minimum, maximum];
+            if let Some(closest) = query_closest(&aabb, self.weld_tolerance) {
+                vertex_map[i] = Some(closest);
+            } else {
+                let slot = self.vertices.len();
+                self.vertices.push(WeldVertex {
+                    position: transformed,
+                    secondary: [0.0; 4],
+                });
+                vertex_map[i] = Some(slot);
+                register_vertex(&aabb, slot);
+            }
+        }
+        for source in source_triangles {
+            let welded = [
+                vertex_map[source.indices[0]].unwrap(),
+                vertex_map[source.indices[1]].unwrap(),
+                vertex_map[source.indices[2]].unwrap(),
+            ];
+            if welded[0] == welded[1] || welded[1] == welded[2] || welded[2] == welded[0] {
+                continue;
+            }
+            let positions = [
+                self.vertices[welded[0]].position,
+                self.vertices[welded[1]].position,
+                self.vertices[welded[2]].position,
+            ];
+            let slot = self.allocate_weld_triangle(welded, material, source.material);
+            let mut plane = [0.0f32; 4];
+            compute_plane(&positions[0], &positions[1], &positions[2], &mut plane);
+            self.triangles[slot].plane = plane;
+            for (i, j) in [(2usize, 0usize), (0, 1), (1, 2)] {
+                let key_a = self.triangles[slot].vertices[i];
+                let key_b = self.triangles[slot].vertices[j];
+                let (bucket, position) = match edges.find(key_a, key_b) {
+                    Some(found) => found,
+                    None => edges.insert(key_a, key_b),
+                };
+                edges.buckets[bucket][position].count += 1;
+                let count = edges.buckets[bucket][position].count;
+                match count {
+                    1 => {
+                        edges.buckets[bucket][position].edge = MeshEdge::new(slot, i);
+                    }
+                    2 => {
+                        let entry = edges.buckets[bucket][position];
+                        if key_a == entry.point_b && key_b == entry.point_a {
+                            self.bind_weld_edge(MeshEdge::new(slot, i), entry.edge);
+                            edges.buckets[bucket][position].edge = MeshEdge::null();
+                        } else {
+                            let first = self.vertices[key_a].position;
+                            let second = self.vertices[key_b].position;
+                            report_bad_orientation(&first, &second);
+                        }
+                    }
+                    _ => {
+                        let first = self.vertices[key_a].position;
+                        let second = self.vertices[key_b].position;
+                        report_non_manifold(&first, &second);
+                    }
+                }
+            }
+        }
+        let mut invalid: Vec<usize> = Vec::new();
+        let mut current = self.triangle_head;
+        while let Some(slot) = current {
+            let next = self.triangles[slot].next;
+            let triangle = self.triangles[slot];
+            let mut plane = [0.0f32; 4];
+            if !validate_triangle(&triangle, &mut plane) || !vector_is_ok(&plane, 1e-4) {
+                invalid.push(slot);
+            }
+            current = next;
+        }
+        if !invalid.is_empty() {
+            report_invalid(invalid.len() as i32);
+        }
+        for &slot in &invalid {
+            for i in 0..3 {
+                self.unbind_weld_edge(MeshEdge::new(slot, i));
+            }
+        }
+        for &slot in &invalid {
+            self.release_weld_triangle(slot);
+        }
+        cleanup(self);
+        release_subobject(self);
+    }
+}
