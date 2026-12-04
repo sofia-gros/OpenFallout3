@@ -918,7 +918,7 @@ pub struct RigidBodyCloneDest {
 pub fn copy_body_to_clone(
     source: &RigidBodyCloneSource,
     dest: &mut RigidBodyCloneDest,
-    body: Option<&mut ScalableBody>,
+    mut body: Option<&mut ScalableBody>,
     context: &CloneContext,
     children: &[u64],
     mut create_clone: impl FnMut(u64) -> Option<u64>,
