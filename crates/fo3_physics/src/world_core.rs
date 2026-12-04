@@ -298,6 +298,61 @@ pub fn collect_shapes_from_elements(
     !elements.is_empty()
 }
 
+/// システムをアクティブ化する: 剛体収集を行い、次に文脈全体 (第一
+/// オーナーと第二オーナー群の全要素) へ形状収集をかけ、その結果を
+/// システムのアクティブ状態へ格納して返す。
+pub fn activate_physics_system(
+    first_owner: Option<&SystemOwner>,
+    other_owners: &[SystemOwner],
+    system: &mut PhysicsSystemRecord,
+) -> bool {
+    add_bodies_to_system(first_owner, other_owners, &mut system.bodies);
+    let mut elements: Vec<Vec<ShapeRecord>> = Vec::new();
+    if let Some(owner) = first_owner {
+        elements.push(owner.shape_records.clone());
+    }
+    for owner in other_owners {
+        elements.push(owner.shape_records.clone());
+    }
+    let active = collect_shapes_from_elements(&elements, &mut system.shapes);
+    system.active = active;
+    active
+}
+
+/// 全オーナー (第一オーナー、次に第二オーナー群) を順に走査し、各オーナーの
+/// 形状レコード列へ形状集合収集をかける。
+pub fn invoke_on_all_owners(
+    first_owner: Option<&SystemOwner>,
+    other_owners: &[SystemOwner],
+    system: &mut PhysicsSystemRecord,
+) {
+    if let Some(owner) = first_owner {
+        collect_shapes_into_set(&owner.shape_records, &mut system.shape_set);
+    }
+    for owner in other_owners {
+        collect_shapes_into_set(&owner.shape_records, &mut system.shape_set);
+    }
+}
+
+/// 全オーナー (第一オーナー、次に第二オーナー群) のアクションを順に
+/// システムへ収集する。
+pub fn collect_actions_into_system(
+    first_owner: Option<&SystemOwner>,
+    other_owners: &[SystemOwner],
+    system: &mut PhysicsSystemRecord,
+) {
+    if let Some(owner) = first_owner {
+        for action in &owner.actions {
+            system.actions.push(*action);
+        }
+    }
+    for owner in other_owners {
+        for action in &owner.actions {
+            system.actions.push(*action);
+        }
+    }
+}
+
 /// 遅延オペレーション。ロック中に要求されたワールド変更はこの形で
 /// キューへ積まれ、ロック解除時に順序通り実行される。
 #[derive(Clone, Debug, PartialEq)]
@@ -431,6 +486,8 @@ pub struct WorldPhantom {
     pub in_world: bool,
     /// メモリサイズ兼フラグ (0 のとき削除時に内部配列の解放コールバックが走る)
     pub memory_size_and_flags: u16,
+    /// リフレッシュが呼ばれた回数
+    pub refresh_count: usize,
 }
 
 /// ワールドに登録されたアクションの台帳レコード。
@@ -496,6 +553,12 @@ pub struct WorldConstraint {
     pub enabled: bool,
     /// ヒンジデータ (該当する拘束だけが持つ)
     pub hinge: Option<HingeConstraintData>,
+    /// 作成時に情報オブジェクトからコピーされる値
+    pub copied_info_value: i32,
+    /// メモリサイズ兼フラグ (作成時は 0x2c が入る)
+    pub memory_size_and_flags: u16,
+    /// コントローラの完了コールバックが呼ばれた回数
+    pub controller_finalize_count: usize,
 }
 
 /// シミュレーションアイランドの台帳レコード。
@@ -523,14 +586,24 @@ pub trait WorldListener: Send + Sync {
     fn entity_added(&self, _entity: WorldObjectId) {}
     /// アクション追加の通知
     fn action_added(&self, _action: WorldObjectId) {}
+    /// アクション削除の通知 (即時削除の冒頭で呼ばれる)
+    fn action_removed(&self, _action: WorldObjectId) {}
     /// 整数引数3つの汎用通知
     fn notify_three(&self, _args: [i32; 3]) {}
     /// 整数引数4つの汎用通知
     fn notify_four(&self, _args: [i32; 4]) {}
     /// 整数引数5つの汎用通知
     fn notify_five(&self, _args: [i32; 5]) {}
-    /// 点つきコンタクト通知
-    fn notify_contact(&self, _first: WorldObjectId, _second: WorldObjectId, _point: [f32; 3]) {}
+    /// 点つきコンタクト通知 (対象2つ、付随値、点の3成分、末尾の付随値)
+    fn notify_contact(
+        &self,
+        _first: WorldObjectId,
+        _second: WorldObjectId,
+        _extra: WorldObjectId,
+        _point: [f32; 3],
+        _trailing: WorldObjectId,
+    ) {
+    }
     /// 変換済みの点ペアと整数引数2つの通知
     fn notify_point_pair(&self, _first: [f32; 3], _second: [f32; 3], _x: i32, _y: i32) {}
 }
@@ -609,6 +682,23 @@ pub struct PhysicsSystemActivation {
     /// 生成されたシステム記録の数
     pub systems_created: usize,
     /// 形状収集で判定されたアクティブ状態
+    pub active: bool,
+}
+
+/// 物理システムの台帳レコード (生成されたシステムが保持する収集結果)。
+#[derive(Default, Clone, Debug)]
+pub struct PhysicsSystemRecord {
+    /// 剛体収集で集まった剛体
+    pub bodies: Vec<WorldObjectId>,
+    /// 形状収集で集まった形状
+    pub shapes: Vec<ShapeRecord>,
+    /// 全オーナー走査で集まった形状集合
+    pub shape_set: Vec<WorldObjectId>,
+    /// コピーされたファントム
+    pub phantoms: Vec<WorldObjectId>,
+    /// 全オーナー走査で集まったアクション
+    pub actions: Vec<WorldObjectId>,
+    /// アクティブ状態
     pub active: bool,
 }
 
@@ -800,6 +890,10 @@ pub struct WorldCore {
     entity_index: HashMap<WorldObjectId, usize>,
     phantoms: Vec<WorldPhantom>,
     phantom_index: HashMap<WorldObjectId, usize>,
+    /// ファントム登録列 (追加順、重複を含む)
+    phantom_entries: Vec<WorldObjectId>,
+    /// 生成された物理システムの台帳
+    physics_systems: Vec<PhysicsSystemRecord>,
     actions: Vec<WorldAction>,
     action_index: HashMap<WorldObjectId, usize>,
     constraints: Vec<WorldConstraint>,
@@ -828,6 +922,8 @@ pub struct WorldCore {
     simulation_time: f32,
     /// シミュレーション引数の保持値
     simulation_parameter: f32,
+    /// シミュレーション引数の累積先 (時刻フィールドへの引数加算結果)
+    simulation_accumulated_parameter: f32,
     /// 削除時に解放コールバックが走った回数
     pub deallocation_callback_count: usize,
     /// ファントムのコンタクト処理が走った回数
@@ -881,6 +977,8 @@ impl WorldCore {
             entity_index: HashMap::new(),
             phantoms: Vec::new(),
             phantom_index: HashMap::new(),
+            phantom_entries: Vec::new(),
+            physics_systems: Vec::new(),
             actions: Vec::new(),
             action_index: HashMap::new(),
             constraints: Vec::new(),
@@ -901,6 +999,7 @@ impl WorldCore {
             fixed_entities: HashSet::new(),
             simulation_time: 0.0,
             simulation_parameter: 0.0,
+            simulation_accumulated_parameter: 0.0,
             deallocation_callback_count: 0,
             phantom_contact_processing_count: 0,
             last_removed_shape_handle_count: 0,
@@ -1092,7 +1191,7 @@ impl WorldCore {
                 self.refresh_entity_collision_direct(
                     *entity,
                     *update_collection,
-                    *update_shape,
+                    *update_shape as i32,
                     &partners,
                 );
             }
@@ -1106,7 +1205,7 @@ impl WorldCore {
                     .filter(|(owner, _)| owner == phantom)
                     .map(|(_, other)| *other)
                     .collect();
-                self.update_phantom_direct(*phantom, *process_contacts, &candidates);
+                self.update_phantom_direct(*phantom, *process_contacts as i32, &candidates);
             }
             PendingOperation::SetSimulationParameters {
                 value,
@@ -1153,6 +1252,11 @@ impl WorldCore {
     /// 登録ファントム数。
     pub fn phantom_count(&self) -> usize {
         self.phantoms.len()
+    }
+
+    /// ファントム登録列の件数 (重複登録を含む)。
+    pub fn phantom_entry_count(&self) -> usize {
+        self.phantom_entries.len()
     }
 
     /// エンティティを固定扱いにする (追加時に固定アイランドへ入る)。
@@ -1280,18 +1384,21 @@ impl WorldCore {
     fn remove_entity_direct(&mut self, entity: WorldObjectId) -> bool {
         self.critical_operations_lock_count += 1;
         let removed = self.remove_entity_from_registries(entity);
-        if let Some(record) = &removed {
-            if record.memory_size_and_flags == 0 {
-                self.deallocation_callback_count += 1;
-            }
+        // 対象への処理は無条件に行われ、結果は常に成功で書き込まれる。
+        // 台帳に無い対象はメモリサイズ兼フラグが 0 として扱われ、
+        // 解放コールバックの段も飛ばされない。
+        let memory_size_and_flags = removed
+            .as_ref()
+            .map(|record| record.memory_size_and_flags)
+            .unwrap_or(0);
+        if memory_size_and_flags == 0 {
+            self.deallocation_callback_count += 1;
         }
         self.critical_operations_lock_count -= 1;
         self.attempt_execute_pending_operations();
-        if removed.is_some() {
-            self.executed_operations
-                .push(PendingOperation::RemoveEntity { entity });
-        }
-        removed.is_some()
+        self.executed_operations
+            .push(PendingOperation::RemoveEntity { entity });
+        true
     }
 
     /// エンティティのメモリサイズ兼フラグを設定する。
@@ -1442,9 +1549,15 @@ impl WorldCore {
         self.simulation_time += delta;
     }
 
-    /// シミュレーション引数を float で直接設定する。
+    /// シミュレーション引数を float で設定する。保持中の時刻フィールドへ
+    /// 引数を加算した結果が、別の累積先フィールドへ書き込まれる。
     pub fn set_simulation_parameter_float(&mut self, value: f32) {
-        self.simulation_parameter = value;
+        self.simulation_accumulated_parameter = self.simulation_time + value;
+    }
+
+    /// シミュレーション引数の累積先フィールドを返す。
+    pub fn simulation_accumulated_parameter(&self) -> f32 {
+        self.simulation_accumulated_parameter
     }
 
     /// リセット通知先を登録する。
@@ -1494,8 +1607,13 @@ impl WorldCore {
                 collidable_kind: 0,
                 in_world: true,
                 memory_size_and_flags: 1,
+                refresh_count: 0,
             });
+        } else if let Some(&index) = self.phantom_index.get(&phantom) {
+            self.phantoms[index].in_world = true;
         }
+        // 登録列への追加は無条件 (既に登録済みのファントムも重ねて入る)。
+        self.phantom_entries.push(phantom);
         self.critical_operations_lock_count -= 1;
         self.attempt_execute_pending_operations();
         self.executed_operations
@@ -1525,8 +1643,13 @@ impl WorldCore {
                     collidable_kind: 0,
                     in_world: true,
                     memory_size_and_flags: 1,
+                    refresh_count: 0,
                 });
+            } else if let Some(&index) = self.phantom_index.get(phantom) {
+                self.phantoms[index].in_world = true;
             }
+            // 登録列への追加は無条件 (既に登録済みのファントムも重ねて入る)。
+            self.phantom_entries.push(*phantom);
         }
         self.critical_operations_lock_count -= 1;
         self.attempt_execute_pending_operations();
@@ -1552,6 +1675,7 @@ impl WorldCore {
                 self.phantom_index.insert(other.id, offset);
             }
         }
+        self.phantom_entries.retain(|&p| p != phantom);
         self.overlap_pairs.retain(|(a, b)| *a != phantom && *b != phantom);
         self.executed_operations
             .push(PendingOperation::RemovePhantom { phantom });
@@ -1570,15 +1694,31 @@ impl WorldCore {
 
     fn remove_phantoms_direct(&mut self, phantoms: &[WorldObjectId]) {
         self.critical_operations_lock_count += 1;
+        // 第2ループ: 所属クリア、登録列からの削除、メモリサイズ兼フラグが
+        // 0 の場合の解放、の順で各ファントムを処理する。台帳に無い対象も
+        // 無条件に処理され、フラグは 0 として扱われる。
         for phantom in phantoms {
-            if self
+            if let Some(&index) = self.phantom_index.get(phantom) {
+                self.phantoms[index].in_world = false;
+            }
+            if let Some(position) = self.phantom_entries.iter().position(|&p| p == *phantom) {
+                self.phantom_entries.remove(position);
+            }
+            let memory_size_and_flags = self
                 .phantom(*phantom)
-                .map(|p| p.memory_size_and_flags == 0)
-                .unwrap_or(false)
-            {
+                .map(|p| p.memory_size_and_flags)
+                .unwrap_or(0);
+            if let Some(index) = self.phantom_index.remove(phantom) {
+                self.phantoms.remove(index);
+                for (offset, other) in self.phantoms.iter().enumerate().skip(index) {
+                    self.phantom_index.insert(other.id, offset);
+                }
+            }
+            if memory_size_and_flags == 0 {
                 self.deallocation_callback_count += 1;
             }
-            self.remove_phantom_direct(*phantom);
+            self.overlap_pairs
+                .retain(|(a, b)| *a != *phantom && *b != *phantom);
         }
         self.critical_operations_lock_count -= 1;
         self.attempt_execute_pending_operations();
@@ -1652,13 +1792,13 @@ impl WorldCore {
             });
             return;
         }
-        self.update_phantom_direct(phantom, process_contacts, aabb_query_candidates);
+        self.update_phantom_direct(phantom, process_contacts as i32, aabb_query_candidates);
     }
 
     fn update_phantom_direct(
         &mut self,
         phantom: WorldObjectId,
-        process_contacts: bool,
+        process_contacts: i32,
         aabb_query_candidates: &[WorldObjectId],
     ) {
         self.critical_operations_lock_count = 1;
@@ -1671,14 +1811,14 @@ impl WorldCore {
                 self.sync_phantom_overlap(phantom, *candidate, kind);
             }
         }
-        if process_contacts {
+        if process_contacts != 0 {
             self.phantom_contact_processing_count += 1;
         }
         self.critical_operations_lock_count = 0;
         self.attempt_execute_pending_operations();
         self.executed_operations.push(PendingOperation::UpdatePhantom {
             phantom,
-            process_contacts,
+            process_contacts: process_contacts != 0,
         });
     }
 
@@ -1689,13 +1829,13 @@ impl WorldCore {
         border_phantoms: Option<&[WorldObjectId; 6]>,
         sink: &mut Vec<WorldObjectId>,
     ) {
-        for phantom in &self.phantoms {
+        for phantom in &self.phantom_entries {
             let excluded = match border_phantoms {
-                Some(border) => border.contains(&phantom.id),
+                Some(border) => border.contains(phantom),
                 None => false,
             };
             if !excluded {
-                sink.push(phantom.id);
+                sink.push(*phantom);
             }
         }
     }
@@ -1737,7 +1877,7 @@ impl WorldCore {
         self.refresh_entity_collision_direct(
             entity,
             update_collection,
-            update_shape,
+            update_shape as i32,
             current_partners,
         )
     }
@@ -1746,7 +1886,7 @@ impl WorldCore {
         &mut self,
         entity: WorldObjectId,
         update_collection: bool,
-        update_shape: bool,
+        update_shape: i32,
         current_partners: &[WorldObjectId],
     ) -> RefreshOutcome {
         self.critical_operations_lock_count += 1;
@@ -1758,6 +1898,12 @@ impl WorldCore {
                 let kind = self.phantom(*partner).map(|p| p.collidable_kind).unwrap_or(0);
                 if kind == 2 {
                     self.sync_phantom_overlap(*partner, entity, 0);
+                    // 形状更新の指定がある場合はファントム側のリフレッシュも走る。
+                    if update_shape != 0 {
+                        if let Some(&index) = self.phantom_index.get(partner) {
+                            self.phantoms[index].refresh_count += 1;
+                        }
+                    }
                 }
             }
         }
@@ -1780,7 +1926,7 @@ impl WorldCore {
                     record.solver_flags = (record.solver_flags & !2) | 1;
                     record.agent_partners.retain(|&p| p != partner);
                 }
-            } else if update_shape {
+            } else if update_shape == 1 {
                 outcome.agents_rebuilt += 1;
             }
         }
@@ -1791,7 +1937,7 @@ impl WorldCore {
             .push(PendingOperation::RefreshEntityCollision {
                 entity,
                 update_collection,
-                update_shape,
+                update_shape: update_shape != 0,
             });
         outcome
     }
@@ -1830,7 +1976,7 @@ impl WorldCore {
                     .entity(entity)
                     .map(|e| e.agent_partners.clone())
                     .unwrap_or_default();
-                self.refresh_entity_collision_direct(entity, false, update != 0, &partners);
+                self.refresh_entity_collision_direct(entity, false, update as i32, &partners);
                 outcome.entities_refreshed += 1;
             }
         } else {
@@ -1874,7 +2020,7 @@ impl WorldCore {
                     .filter(|(owner, _)| *owner == phantom)
                     .map(|(_, other)| *other)
                     .collect();
-                self.update_phantom_direct(phantom, update != 0, &candidates);
+                self.update_phantom_direct(phantom, update as i32, &candidates);
                 outcome.phantoms_updated += 1;
             }
         }
@@ -1985,11 +2131,13 @@ impl WorldCore {
     fn remove_action_direct(&mut self, action: WorldObjectId) {
         self.critical_operations_lock_count += 1;
         if let Some(index) = self.action_index.remove(&action) {
-            let removed = self.actions.swap_remove(index);
+            let mut removed = self.actions.swap_remove(index);
             if let Some(survivor) = self.actions.get(index) {
                 let survivor_id = survivor.id;
                 self.action_index.insert(survivor_id, index);
             }
+            // 末尾入替削除の後に所属ワールドをクリアする。
+            removed.in_world = false;
             if removed.memory_size_and_flags == 0 {
                 self.deallocation_callback_count += 1;
             }
@@ -2016,6 +2164,8 @@ impl WorldCore {
     /// 末尾へ積む (ダーティ添字は 0xffff が未登録)。
     pub fn remove_action_immediate(&mut self, action: WorldObjectId) {
         self.critical_operations_lock_count += 1;
+        // ロック取得直後、結び付け解除に先立って削除通知が走る。
+        self.notify_action_removed(action);
         let (entities, island_index) = match self.action_index.get(&action) {
             Some(&i) => (
                 self.actions[i].entities.clone(),
@@ -2030,14 +2180,17 @@ impl WorldCore {
         }
         if let Some(island_index) = island_index {
             self.islands[island_index].actions.retain(|&a| a != action);
+        }
+        // 所属ワールドのクリアはダーティ登録より前に行われる。
+        if let Some(&i) = self.action_index.get(&action) {
+            self.actions[i].in_world = false;
+            self.actions[i].registered_island = None;
+        }
+        if let Some(island_index) = island_index {
             if self.islands[island_index].dirty_index == 0xffff {
                 self.islands[island_index].dirty_index = self.dirty_islands.len() as u16;
                 self.dirty_islands.push(island_index);
             }
-        }
-        if let Some(&i) = self.action_index.get(&action) {
-            self.actions[i].in_world = false;
-            self.actions[i].registered_island = None;
         }
         self.critical_operations_lock_count -= 1;
         self.attempt_execute_pending_operations();
@@ -2087,9 +2240,12 @@ impl WorldCore {
         pivot_source: Option<[f32; 2]>,
     ) -> Option<WorldObjectId> {
         let mut linked_action_to_add = None;
+        let mut finalize_controller = false;
         if let Some(&i) = self.constraint_index.get(&constraint) {
             let record = &mut self.constraints[i];
-            if record.constraint_type == 12 && !record.pivot_fetched {
+            // ピボットの再取得判定は、取得済みフラグではなく保持中の
+            // ピボット第1成分が 0 かどうかで行われる。
+            if record.constraint_type == 12 && record.pivot[0] == 0.0 {
                 if let Some(pivot) = pivot_source {
                     record.pivot = pivot;
                     record.pivot_fetched = true;
@@ -2106,23 +2262,38 @@ impl WorldCore {
                         linked_action_to_add = Some(action);
                     }
                 }
+                finalize_controller = true;
             }
         }
+        // 追加処理の間は遅延実行がブロックされる (入れ子の追加が途中で
+        // 保留オペレーションを実行しない)。
+        self.block_executing_pending_operations = true;
         if let Some(action) = linked_action_to_add {
             self.add_action_direct(action);
         }
+        if finalize_controller {
+            if let Some(&i) = self.constraint_index.get(&constraint) {
+                self.constraints[i].controller_finalize_count += 1;
+            }
+        }
+        self.block_executing_pending_operations = false;
+        self.attempt_execute_pending_operations();
         self.executed_operations
             .push(PendingOperation::AddConstraint { constraint });
         Some(constraint)
     }
 
-    /// 拘束を作成して即座に追加する (生成は台帳登録、追加は add_constraint)。
+    /// 拘束を作成して即座に追加する。作成時にメモリサイズ兼フラグへ
+    /// 0x2c が入り、情報オブジェクトの値が拘束側のフィールドへコピーされる。
     pub fn create_constraint(
         &mut self,
-        constraint: WorldConstraint,
+        mut constraint: WorldConstraint,
         pivot_source: Option<[f32; 2]>,
+        info_value: i32,
     ) -> Option<WorldObjectId> {
         let id = constraint.id;
+        constraint.memory_size_and_flags = 0x2c;
+        constraint.copied_info_value = info_value;
         self.register_constraint(constraint);
         self.add_constraint(id, pivot_source)
     }
@@ -2163,29 +2334,50 @@ impl WorldCore {
 
     // ---- 物理システム ----
 
-    /// 物理システムを生成する。剛体収集と形状収集でアクティブ状態を判定し、
-    /// 内容物をワールドへ登録する。生成される記録は最大2つ
-    /// (剛体があった場合は1つ目が内容を持ち、常にもう1つが追加される)。
+    /// 物理システムを生成する。まず1つ目のシステムへ剛体収集を行い、
+    /// 剛体があった場合はそのシステムのアクティブ状態を 0 にして台帳へ
+    /// 積み、2つ目のシステムを用意する (無かった場合は1つ目がそのまま
+    /// 使われる)。次にそのシステムへ文脈全体の形状収集、ファントムの
+    /// コピー、全オーナー走査、アクション収集の順で内容を集める。
     pub fn add_physics_system(
         &mut self,
-        contents: &PhysicsSystemContents,
         first_owner: Option<&SystemOwner>,
         other_owners: &[SystemOwner],
+        border_phantoms: Option<&[WorldObjectId; 6]>,
     ) -> PhysicsSystemActivation {
-        let mut bodies: Vec<WorldObjectId> = Vec::new();
-        let had_bodies = add_bodies_to_system(first_owner, other_owners, &mut bodies);
-        let mut shape_container: Vec<ShapeRecord> = Vec::new();
-        let elements: Vec<Vec<ShapeRecord>> = other_owners
-            .iter()
-            .map(|owner| owner.shape_records.clone())
-            .collect();
-        let active = collect_shapes_from_elements(&elements, &mut shape_container);
-        let systems_created = if had_bodies { 2 } else { 1 };
-        self.add_physics_system_contents(contents);
+        let systems_before = self.physics_systems.len();
+        let mut first = PhysicsSystemRecord::default();
+        let had_bodies = add_bodies_to_system(first_owner, other_owners, &mut first.bodies);
+        let mut system;
+        if had_bodies {
+            first.active = false;
+            self.physics_systems.push(first);
+            system = PhysicsSystemRecord::default();
+        } else {
+            system = first;
+        }
+        let mut elements: Vec<Vec<ShapeRecord>> = Vec::new();
+        if let Some(owner) = first_owner {
+            elements.push(owner.shape_records.clone());
+        }
+        for owner in other_owners {
+            elements.push(owner.shape_records.clone());
+        }
+        let active = collect_shapes_from_elements(&elements, &mut system.shapes);
+        system.active = active;
+        self.collect_phantoms_excluding_border(border_phantoms, &mut system.phantoms);
+        invoke_on_all_owners(first_owner, other_owners, &mut system);
+        collect_actions_into_system(first_owner, other_owners, &mut system);
+        self.physics_systems.push(system);
         PhysicsSystemActivation {
-            systems_created,
+            systems_created: self.physics_systems.len() - systems_before,
             active,
         }
+    }
+
+    /// 生成された物理システムの台帳。
+    pub fn physics_systems(&self) -> &[PhysicsSystemRecord] {
+        &self.physics_systems
     }
 
     /// 物理システムの内容物をワールドへ登録する。
@@ -2390,6 +2582,16 @@ impl WorldCore {
         }
     }
 
+    /// アクションリスナーへ削除を通知する (登録の逆順)。
+    fn notify_action_removed(&mut self, action: WorldObjectId) {
+        if let Some(list) = self.listeners.get(&ListenerKind::Action) {
+            let snapshot: Vec<_> = list.clone();
+            for listener in snapshot.iter().rev() {
+                listener.action_removed(action);
+            }
+        }
+    }
+
     fn notify_action_added(&mut self, action: WorldObjectId) {
         if let Some(list) = self.listeners.get(&ListenerKind::Action) {
             let snapshot: Vec<_> = list.clone();
@@ -2426,16 +2628,19 @@ impl WorldCore {
         }
     }
 
-    /// コンタクトリスナーへ点つきで通知する (登録順)。
+    /// コンタクトリスナーへ通知する (登録順)。対象2つ、付随値、点の
+    /// 3成分、末尾の付随値の7値がそのまま転送される。
     pub fn notify_contact_listeners(
         &self,
         first: WorldObjectId,
         second: WorldObjectId,
+        extra: WorldObjectId,
         point: [f32; 3],
+        trailing: WorldObjectId,
     ) {
         if let Some(list) = self.listeners.get(&ListenerKind::Contact) {
             for listener in list {
-                listener.notify_contact(first, second, point);
+                listener.notify_contact(first, second, extra, point, trailing);
             }
         }
     }
