@@ -489,17 +489,33 @@ impl RenderScene {
         // ソートが要求されている（!is_no_sorter()）かつカメラ座標が与えられている場合、カメラから遠い順（降順）にソート
         // 参照元: references/nifskope/src/gl/glproperty.cpp:L230, Gamebryo 2.6 NiAlphaProperty
         if let Some(cam) = camera_pos {
-            transparent_meshes.sort_by(|a, b| {
-                if a.alpha_sort && b.alpha_sort {
-                    let dist_a = a.world_center.distance_squared(cam);
-                    let dist_b = b.world_center.distance_squared(cam);
-                    dist_b
-                        .partial_cmp(&dist_a)
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                } else {
-                    std::cmp::Ordering::Equal
-                }
+            // Sort ONLY the alpha_sort meshes, among the slots they
+            // occupy, far-to-near (stable); non-alpha_sort meshes keep
+            // their original positions. The previous form (compare by
+            // distance only when BOTH meshes are alpha_sort, Equal
+            // otherwise) is a non-transitive comparator: sort_by may
+            // panic on it, and the transparent draw order can flip
+            // discontinuously as the eye moves.
+            let mut sorted_subset: Vec<&RenderMesh> = transparent_meshes
+                .iter()
+                .copied()
+                .filter(|m| m.alpha_sort)
+                .collect();
+            sorted_subset.sort_by(|a, b| {
+                let dist_a = a.world_center.distance_squared(cam);
+                let dist_b = b.world_center.distance_squared(cam);
+                dist_b
+                    .partial_cmp(&dist_a)
+                    .unwrap_or(std::cmp::Ordering::Equal)
             });
+            let mut subset_iter = sorted_subset.into_iter();
+            for mesh in transparent_meshes.iter_mut() {
+                if mesh.alpha_sort {
+                    *mesh = subset_iter
+                        .next()
+                        .expect("alpha_sort subset size must match");
+                }
+            }
         }
 
         let mut current_trans_skinned: Option<bool> = None;
