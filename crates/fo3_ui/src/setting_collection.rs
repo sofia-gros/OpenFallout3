@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 125 件の
-//! 初期化関数 (25 件ずつ 5 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 150 件の
+//! 初期化関数 (25 件ずつ 6 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -481,6 +481,37 @@ static AI_INTERIOR_HEAD_TRACK_MULT: GameSetting = GameSetting::new(0x3f00_0000, 
 static AI_MIN_GREETING_DISTANCE: GameSetting = GameSetting::new(0x4316_0000, "fAIMinGreetingDistance");
 static AI_MAX_SMILE_DISTANCE: GameSetting = GameSetting::new(0x4348_0000, "fAIMaxSmileDistance");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、6 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AI_GREETING_TIMER: GameSetting = GameSetting::new(0x41a0_0000, "fAIGreetingTimer");
+static AI_DEFAULT_SPEECH_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fAIDefaultSpeechMult");
+static AI_HOLD_DEFAULT_HEAD_TRACK_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fAIHoldDefaultHeadTrackTimer");
+static AI_EXTERIOR_SPECTATOR_DETECTION: GameSetting = GameSetting::new(0x447a_0000, "fAIExteriorSpectatorDetection");
+static AI_EXTERIOR_SPECTATOR_DISTANCE: GameSetting = GameSetting::new(0x43e1_0000, "fAIExteriorSpectatorDistance");
+static AI_INTERIOR_SPECTATOR_DETECTION: GameSetting = GameSetting::new(0x4416_0000, "fAIInteriorSpectatorDetection");
+static AI_INTERIOR_SPECTATOR_DISTANCE: GameSetting = GameSetting::new(0x4348_0000, "fAIInteriorSpectatorDistance");
+static AI_DISTANCE_RADIUS_MIN_LOCATION: GameSetting = GameSetting::new(0x0000_0064, "iAIDistanceRadiusMinLocation");
+static AI_TRESPASS_WARNING_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fAITrespassWarningTimer");
+static AI_AWARE_OF_PLAYER_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fAIAwareofPlayerTimer");
+static AI_CONVERSATION_EXPLORE_TIME: GameSetting = GameSetting::new(0x3e80_0000, "fAIConversationExploreTime");
+static POWER_ATTACK_DELAY: GameSetting = GameSetting::new(0x3e99_999a, "fPowerAttackDelay");
+static VANITY_MODE_DELAY: GameSetting = GameSetting::new(0x3e80_0000, "fVanityModeDelay");
+static VANITY_MODE_WHEEL_IN_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fVanityModeWheelInMult");
+static VANITY_MODE_WHEEL_OUT_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fVanityModeWheelOutMult");
+static VANITY_MODE_WHEEL_MIN: GameSetting = GameSetting::new(0x41f0_0000, "fVanityModeWheelMin");
+static VANITY_MODE_WHEEL_MAX: GameSetting = GameSetting::new(0x4416_0000, "fVanityModeWheelMax");
+static VANITY_MODE_WHEEL_DEFAULT: GameSetting = GameSetting::new(0x4270_0000, "fVanityModeWheelDefault");
+static VANITY_MODE_FORCE_DEFAULT: GameSetting = GameSetting::new(0x4396_0000, "fVanityModeForceDefault");
+static VANITY_MODE_WHEEL_DEAD_MIN: GameSetting = GameSetting::new(0x4296_0000, "fVanityModeWheelDeadMin");
+static VANITY_MODE_X_MULT: GameSetting = GameSetting::new(0x41f0_0000, "fVanityModeXMult");
+static VANITY_MODE_Y_MULT: GameSetting = GameSetting::new(0x4120_0000, "fVanityModeYMult");
+static VANITY_MODE_XBOX_X_MULT: GameSetting = GameSetting::new(0x4080_0000, "fVanityModeXBoxXMult");
+static VANITY_MODE_AUTO_DELAY: GameSetting = GameSetting::new(0x41f0_0000, "fVanityModeAutoDelay");
+static VANITY_MODE_AUTO_X_SPEED: GameSetting = GameSetting::new(0x40e0_0000, "fVanityModeAutoXSpeed");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -624,6 +655,35 @@ pub static FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &AI_INTERIOR_HEAD_TRACK_MULT,
     &AI_MIN_GREETING_DISTANCE,
     &AI_MAX_SMILE_DISTANCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、6 番目の 25 件)。
+pub static SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AI_GREETING_TIMER,
+    &AI_DEFAULT_SPEECH_MULT,
+    &AI_HOLD_DEFAULT_HEAD_TRACK_TIMER,
+    &AI_EXTERIOR_SPECTATOR_DETECTION,
+    &AI_EXTERIOR_SPECTATOR_DISTANCE,
+    &AI_INTERIOR_SPECTATOR_DETECTION,
+    &AI_INTERIOR_SPECTATOR_DISTANCE,
+    &AI_DISTANCE_RADIUS_MIN_LOCATION,
+    &AI_TRESPASS_WARNING_TIMER,
+    &AI_AWARE_OF_PLAYER_TIMER,
+    &AI_CONVERSATION_EXPLORE_TIME,
+    &POWER_ATTACK_DELAY,
+    &VANITY_MODE_DELAY,
+    &VANITY_MODE_WHEEL_IN_MULT,
+    &VANITY_MODE_WHEEL_OUT_MULT,
+    &VANITY_MODE_WHEEL_MIN,
+    &VANITY_MODE_WHEEL_MAX,
+    &VANITY_MODE_WHEEL_DEFAULT,
+    &VANITY_MODE_FORCE_DEFAULT,
+    &VANITY_MODE_WHEEL_DEAD_MIN,
+    &VANITY_MODE_X_MULT,
+    &VANITY_MODE_Y_MULT,
+    &VANITY_MODE_XBOX_X_MULT,
+    &VANITY_MODE_AUTO_DELAY,
+    &VANITY_MODE_AUTO_X_SPEED,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1274,6 +1334,136 @@ pub fn initialize_setting_ai_max_smile_distance() {
     initialize_setting(&AI_MAX_SMILE_DISTANCE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、6 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca2f10 の初期化関数 (fAIGreetingTimer)。
+pub fn initialize_setting_ai_greeting_timer() {
+    initialize_setting(&AI_GREETING_TIMER);
+}
+
+/// 原典アドレス 0x00ca2f70 の初期化関数 (fAIDefaultSpeechMult)。
+pub fn initialize_setting_ai_default_speech_mult() {
+    initialize_setting(&AI_DEFAULT_SPEECH_MULT);
+}
+
+/// 原典アドレス 0x00ca2fd0 の初期化関数 (fAIHoldDefaultHeadTrackTimer)。
+pub fn initialize_setting_ai_hold_default_head_track_timer() {
+    initialize_setting(&AI_HOLD_DEFAULT_HEAD_TRACK_TIMER);
+}
+
+/// 原典アドレス 0x00ca3030 の初期化関数 (fAIExteriorSpectatorDetection)。
+pub fn initialize_setting_ai_exterior_spectator_detection() {
+    initialize_setting(&AI_EXTERIOR_SPECTATOR_DETECTION);
+}
+
+/// 原典アドレス 0x00ca3090 の初期化関数 (fAIExteriorSpectatorDistance)。
+pub fn initialize_setting_ai_exterior_spectator_distance() {
+    initialize_setting(&AI_EXTERIOR_SPECTATOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca30f0 の初期化関数 (fAIInteriorSpectatorDetection)。
+pub fn initialize_setting_ai_interior_spectator_detection() {
+    initialize_setting(&AI_INTERIOR_SPECTATOR_DETECTION);
+}
+
+/// 原典アドレス 0x00ca3150 の初期化関数 (fAIInteriorSpectatorDistance)。
+pub fn initialize_setting_ai_interior_spectator_distance() {
+    initialize_setting(&AI_INTERIOR_SPECTATOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca31b0 の初期化関数 (iAIDistanceRadiusMinLocation)。
+pub fn initialize_setting_ai_distance_radius_min_location() {
+    initialize_setting(&AI_DISTANCE_RADIUS_MIN_LOCATION);
+}
+
+/// 原典アドレス 0x00ca3210 の初期化関数 (fAITrespassWarningTimer)。
+pub fn initialize_setting_ai_trespass_warning_timer() {
+    initialize_setting(&AI_TRESPASS_WARNING_TIMER);
+}
+
+/// 原典アドレス 0x00ca3270 の初期化関数 (fAIAwareofPlayerTimer)。
+pub fn initialize_setting_ai_aware_of_player_timer() {
+    initialize_setting(&AI_AWARE_OF_PLAYER_TIMER);
+}
+
+/// 原典アドレス 0x00ca32d0 の初期化関数 (fAIConversationExploreTime)。
+pub fn initialize_setting_ai_conversation_explore_time() {
+    initialize_setting(&AI_CONVERSATION_EXPLORE_TIME);
+}
+
+/// 原典アドレス 0x00ca3330 の初期化関数 (fPowerAttackDelay)。
+pub fn initialize_setting_power_attack_delay() {
+    initialize_setting(&POWER_ATTACK_DELAY);
+}
+
+/// 原典アドレス 0x00ca3390 の初期化関数 (fVanityModeDelay)。
+pub fn initialize_setting_vanity_mode_delay() {
+    initialize_setting(&VANITY_MODE_DELAY);
+}
+
+/// 原典アドレス 0x00ca33f0 の初期化関数 (fVanityModeWheelInMult)。
+pub fn initialize_setting_vanity_mode_wheel_in_mult() {
+    initialize_setting(&VANITY_MODE_WHEEL_IN_MULT);
+}
+
+/// 原典アドレス 0x00ca3450 の初期化関数 (fVanityModeWheelOutMult)。
+pub fn initialize_setting_vanity_mode_wheel_out_mult() {
+    initialize_setting(&VANITY_MODE_WHEEL_OUT_MULT);
+}
+
+/// 原典アドレス 0x00ca34b0 の初期化関数 (fVanityModeWheelMin)。
+pub fn initialize_setting_vanity_mode_wheel_min() {
+    initialize_setting(&VANITY_MODE_WHEEL_MIN);
+}
+
+/// 原典アドレス 0x00ca3510 の初期化関数 (fVanityModeWheelMax)。
+pub fn initialize_setting_vanity_mode_wheel_max() {
+    initialize_setting(&VANITY_MODE_WHEEL_MAX);
+}
+
+/// 原典アドレス 0x00ca3570 の初期化関数 (fVanityModeWheelDefault)。
+pub fn initialize_setting_vanity_mode_wheel_default() {
+    initialize_setting(&VANITY_MODE_WHEEL_DEFAULT);
+}
+
+/// 原典アドレス 0x00ca35d0 の初期化関数 (fVanityModeForceDefault)。
+pub fn initialize_setting_vanity_mode_force_default() {
+    initialize_setting(&VANITY_MODE_FORCE_DEFAULT);
+}
+
+/// 原典アドレス 0x00ca3630 の初期化関数 (fVanityModeWheelDeadMin)。
+pub fn initialize_setting_vanity_mode_wheel_dead_min() {
+    initialize_setting(&VANITY_MODE_WHEEL_DEAD_MIN);
+}
+
+/// 原典アドレス 0x00ca3690 の初期化関数 (fVanityModeXMult)。
+pub fn initialize_setting_vanity_mode_x_mult() {
+    initialize_setting(&VANITY_MODE_X_MULT);
+}
+
+/// 原典アドレス 0x00ca36f0 の初期化関数 (fVanityModeYMult)。
+pub fn initialize_setting_vanity_mode_y_mult() {
+    initialize_setting(&VANITY_MODE_Y_MULT);
+}
+
+/// 原典アドレス 0x00ca3750 の初期化関数 (fVanityModeXBoxXMult)。
+pub fn initialize_setting_vanity_mode_xbox_x_mult() {
+    initialize_setting(&VANITY_MODE_XBOX_X_MULT);
+}
+
+/// 原典アドレス 0x00ca37b0 の初期化関数 (fVanityModeAutoDelay)。
+pub fn initialize_setting_vanity_mode_auto_delay() {
+    initialize_setting(&VANITY_MODE_AUTO_DELAY);
+}
+
+/// 原典アドレス 0x00ca3810 の初期化関数 (fVanityModeAutoXSpeed)。
+pub fn initialize_setting_vanity_mode_auto_x_speed() {
+    initialize_setting(&VANITY_MODE_AUTO_X_SPEED);
+}
+
+
 
 #[cfg(test)]
 mod tests {
@@ -1578,6 +1768,68 @@ mod tests {
     }
 
     #[test]
+    fn sixth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAIGreetingTimer", 0x41a0_0000),
+            ("fAIDefaultSpeechMult", 0x3d4c_cccd),
+            ("fAIHoldDefaultHeadTrackTimer", 0x4120_0000),
+            ("fAIExteriorSpectatorDetection", 0x447a_0000),
+            ("fAIExteriorSpectatorDistance", 0x43e1_0000),
+            ("fAIInteriorSpectatorDetection", 0x4416_0000),
+            ("fAIInteriorSpectatorDistance", 0x4348_0000),
+            ("iAIDistanceRadiusMinLocation", 0x0000_0064),
+            ("fAITrespassWarningTimer", 0x4120_0000),
+            ("fAIAwareofPlayerTimer", 0x40a0_0000),
+            ("fAIConversationExploreTime", 0x3e80_0000),
+            ("fPowerAttackDelay", 0x3e99_999a),
+            ("fVanityModeDelay", 0x3e80_0000),
+            ("fVanityModeWheelInMult", 0x3d4c_cccd),
+            ("fVanityModeWheelOutMult", 0x3dcc_cccd),
+            ("fVanityModeWheelMin", 0x41f0_0000),
+            ("fVanityModeWheelMax", 0x4416_0000),
+            ("fVanityModeWheelDefault", 0x4270_0000),
+            ("fVanityModeForceDefault", 0x4396_0000),
+            ("fVanityModeWheelDeadMin", 0x4296_0000),
+            ("fVanityModeXMult", 0x41f0_0000),
+            ("fVanityModeYMult", 0x4120_0000),
+            ("fVanityModeXBoxXMult", 0x4080_0000),
+            ("fVanityModeAutoDelay", 0x41f0_0000),
+            ("fVanityModeAutoXSpeed", 0x40e0_0000),
+        ];
+        for (setting, (name, bits)) in SIXTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(AI_DISTANCE_RADIUS_MIN_LOCATION.value_as_i32(), 100);
+        assert_eq!(AI_GREETING_TIMER.value_as_f32(), 20.0);
+        assert_eq!(AI_DEFAULT_SPEECH_MULT.value_as_f32(), 0.05);
+        assert_eq!(AI_EXTERIOR_SPECTATOR_DETECTION.value_as_f32(), 1000.0);
+        assert_eq!(AI_CONVERSATION_EXPLORE_TIME.value_as_f32(), 0.25);
+        assert_eq!(POWER_ATTACK_DELAY.value_as_f32(), 0.3);
+        assert_eq!(VANITY_MODE_WHEEL_MAX.value_as_f32(), 600.0);
+        assert_eq!(VANITY_MODE_AUTO_X_SPEED.value_as_f32(), 7.0);
+    }
+
+    #[test]
+    fn register_inserts_each_sixth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SIXTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SIXTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SIXTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -1643,7 +1895,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 125] = [
+        let initializers: [fn(); 150] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -1769,6 +2021,31 @@ mod tests {
             initialize_setting_ai_interior_head_track_mult,
             initialize_setting_ai_min_greeting_distance,
             initialize_setting_ai_max_smile_distance,
+            initialize_setting_ai_greeting_timer,
+            initialize_setting_ai_default_speech_mult,
+            initialize_setting_ai_hold_default_head_track_timer,
+            initialize_setting_ai_exterior_spectator_detection,
+            initialize_setting_ai_exterior_spectator_distance,
+            initialize_setting_ai_interior_spectator_detection,
+            initialize_setting_ai_interior_spectator_distance,
+            initialize_setting_ai_distance_radius_min_location,
+            initialize_setting_ai_trespass_warning_timer,
+            initialize_setting_ai_aware_of_player_timer,
+            initialize_setting_ai_conversation_explore_time,
+            initialize_setting_power_attack_delay,
+            initialize_setting_vanity_mode_delay,
+            initialize_setting_vanity_mode_wheel_in_mult,
+            initialize_setting_vanity_mode_wheel_out_mult,
+            initialize_setting_vanity_mode_wheel_min,
+            initialize_setting_vanity_mode_wheel_max,
+            initialize_setting_vanity_mode_wheel_default,
+            initialize_setting_vanity_mode_force_default,
+            initialize_setting_vanity_mode_wheel_dead_min,
+            initialize_setting_vanity_mode_x_mult,
+            initialize_setting_vanity_mode_y_mult,
+            initialize_setting_vanity_mode_xbox_x_mult,
+            initialize_setting_vanity_mode_auto_delay,
+            initialize_setting_vanity_mode_auto_x_speed,
         ];
         for initialize in initializers {
             initialize();
@@ -1783,8 +2060,10 @@ mod tests {
         assert_eq!(found, Some(FOURTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FIFTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FIFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SIXTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SIXTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 125);
+            assert_eq!(collection.registered_count(), 150);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
