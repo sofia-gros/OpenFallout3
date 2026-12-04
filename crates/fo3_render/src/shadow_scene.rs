@@ -259,8 +259,8 @@ pub struct ShadowSceneLight {
     pub cast_shadows: bool,
     /// Wrapped light is a point light (distance falloff applies).
     pub is_point_light: bool,
-    /// Wrapped light is a directional light.
-    pub is_directional_light: bool,
+    /// Wrapped light is an ambient light.
+    pub is_ambient_light: bool,
     /// A world position was cached when the light was wrapped.
     pub has_cached_position: bool,
     /// Cached world position of the wrapped light.
@@ -305,7 +305,7 @@ impl ShadowSceneLight {
             shadow_enabled: false,
             cast_shadows: false,
             is_point_light: false,
-            is_directional_light: false,
+            is_ambient_light: false,
             has_cached_position: false,
             cached_position: Vec3::ZERO,
             constant_attenuation: 0.0,
@@ -335,12 +335,12 @@ impl ShadowSceneLight {
     /// constant attenuation to 1.0 (all other lights).
     pub fn wrap_light(&mut self, light: Option<LightRef>) {
         self.light = light.clone();
-        let (is_point, is_directional, position) = match &light {
+        let (is_point, is_ambient, position) = match &light {
             Some(light) => {
                 let light = light.borrow();
                 (
                     light.kind == LightKind::Point,
-                    light.kind == LightKind::Directional,
+                    light.kind == LightKind::Ambient,
                     light.position,
                 )
             }
@@ -354,7 +354,7 @@ impl ShadowSceneLight {
         } else {
             self.constant_attenuation = 1.0;
         }
-        self.is_directional_light = is_directional;
+        self.is_ambient_light = is_ambient;
     }
 
     /// Attenuation this entry contributes at a world point.
@@ -883,10 +883,16 @@ impl RemovableArray {
                 let mut new_data = vec![0u32; new_capacity];
                 let head = index.min(self.count);
                 new_data[..head].copy_from_slice(&self.data[..head]);
-                let tail_count = self.count - 1 - head;
-                if tail_count > 0 {
-                    new_data[head..head + tail_count]
-                        .copy_from_slice(&self.data[index + 1..index + 1 + tail_count]);
+                // The second copy moves count - 1 elements, not just the
+                // valid tail: the stale slots beyond the old count are
+                // carried into the new buffer past its new count as well.
+                let second_count = self.count - 1;
+                let copy_len = second_count
+                    .min(new_data.len().saturating_sub(head))
+                    .min(self.data.len().saturating_sub(index + 1));
+                if copy_len > 0 {
+                    new_data[head..head + copy_len]
+                        .copy_from_slice(&self.data[index + 1..index + 1 + copy_len]);
                 }
                 self.count -= 1;
                 self.data = new_data;
@@ -1310,6 +1316,7 @@ pub fn check_bound_and_children_via_shader(
 pub fn collect_and_apply_lights(
     object: &mut SceneObject,
     list: &[SceneObject],
+    scene_lights: &[ShadowLightRef],
     skip_flagged: bool,
     test_bound: bool,
 ) -> bool {
@@ -1352,28 +1359,26 @@ pub fn collect_and_apply_lights(
         });
         return check_bound_and_children(object, &collected, skip_flagged);
     }
+    let container_lights = object.container_lights.clone();
+    let owner_a = if object.container_kind == ChildContainerKind::TypeA {
+        Some(container_lights.as_slice())
+    } else {
+        None
+    };
+    let owner_b = if object.container_kind == ChildContainerKind::TypeB {
+        Some(container_lights.as_slice())
+    } else {
+        None
+    };
     if object.predicate_is_geometry {
-        let scene_lights: &[ShadowLightRef] = &[];
-        let container_lights = object.container_lights.clone();
-        let owner_a = if object.container_kind == ChildContainerKind::TypeA {
-            Some(container_lights.as_slice())
-        } else {
-            None
-        };
-        let owner_b = if object.container_kind == ChildContainerKind::TypeB {
-            Some(container_lights.as_slice())
-        } else {
-            None
-        };
         apply_shader_lights_to_geometry(object, scene_lights, owner_a, owner_b);
     } else {
-        let scene_lights: &[ShadowLightRef] = &[];
-        check_bound_and_children_via_shader(object, scene_lights, None, None);
+        check_bound_and_children_via_shader(object, scene_lights, owner_a, owner_b);
     }
     true
 }
 
-/// Whether a light affects a bound: ambient-kind lights always do;
+/// Whether a light affects a bound: directional lights always do;
 /// otherwise the light position offset by the scene's world offset must
 /// land within the light's radius of the bound, after subtracting the
 /// scaled bound radius from the distance.
@@ -1385,7 +1390,7 @@ pub fn light_affects_bound(
     scale: f32,
 ) -> bool {
     let light = light.unwrap_or(default_light);
-    if light.kind == LightKind::Ambient {
+    if light.kind == LightKind::Directional {
         return true;
     }
     let delta = light.position - bound.center;
@@ -1692,16 +1697,68 @@ pub fn shadow_scene_static_init() {
     let _ = shadow_global_object();
 }
 
-/// A light's weighted evaluation at a point toward a target: the per-point
-/// attenuation core, reused here because the original evaluation body is
-/// part of the per-light unit.
+/// A light's weighted evaluation of a point toward a target.
+///
+/// Returns zero when the entry's light is the ignored light, when the
+/// entry is shadow-enabled, or when the light is detached. Otherwise the
+/// entry's cached attenuation is 1 for non-point lights and
+/// `1 - clamp01(distance / radius)^2` for point lights, and the result is
+/// that attenuation times a direction factor times the brightest
+/// dimmer-scaled diffuse component. The direction factor is the dot of
+/// the negated unit point-to-target direction with the unit
+/// point-minus-light-position direction, clamped to [0, 1].
 fn evaluate_light_weighted(
     entry: &mut ShadowSceneLight,
     position: Vec3,
-    _target: Vec3,
-    _flags: i32,
+    target: Vec3,
+    ignore: Option<&LightRef>,
 ) -> f32 {
-    entry.compute_light_attenuation(position, None)
+    let light = match &entry.light {
+        Some(light) => light.clone(),
+        None => return 0.0,
+    };
+    if let Some(ignore) = ignore {
+        if Rc::ptr_eq(&light, ignore) {
+            return 0.0;
+        }
+    }
+    if entry.shadow_enabled {
+        return 0.0;
+    }
+    let data = light.borrow();
+    if (data.flags & LIGHT_FLAG_DETACHED) != 0 {
+        return 0.0;
+    }
+    let brightest = brightest_component([
+        data.diffuse[0] * data.dimmer,
+        data.diffuse[1] * data.dimmer,
+        data.diffuse[2] * data.dimmer,
+    ]);
+    let mut attenuation = 1.0f32;
+    if entry.is_point_light {
+        let delta = position - data.position;
+        let ratio = delta.length() / data.radius;
+        let clamped = if ratio < 0.0 {
+            0.0
+        } else if ratio > 1.0 {
+            1.0
+        } else {
+            ratio
+        };
+        attenuation = 1.0 - clamped * clamped;
+    }
+    entry.last_attenuation = attenuation;
+    let to_target = (target - position).normalize_or_zero();
+    let from_light = (position - data.position).normalize_or_zero();
+    let dot = (-to_target).dot(from_light);
+    let factor = if dot > 1.0 {
+        1.0
+    } else if dot < 0.0 {
+        0.0
+    } else {
+        dot
+    };
+    entry.last_attenuation * factor * brightest
 }
 
 /// The shadow scene node: owns the scene's light list, the shadow light
@@ -1795,7 +1852,7 @@ impl ShadowSceneNode {
             anchor_secondary_node: None,
             anchor_primary_light: None,
             anchor_secondary_light: None,
-            shadow_sort_range: 0.0,
+            shadow_sort_range: 1.0,
             world_offset: Vec3::ZERO,
             multi_bound: MultiBoundManager::new(),
             special: false,
@@ -1919,8 +1976,9 @@ impl ShadowSceneNode {
 
     /// Sums the per-point attenuation of every light in the light list
     /// (skipping `ignore`), counting cumulative-positive contributions,
-    /// and reports the ambient light's brightest ambient and diffuse
-    /// components.
+    /// and reports the sun entry's brightest ambient and diffuse
+    /// components (the sun entry is the one `set_sun_light` replaces; it
+    /// always wraps a light).
     pub fn calculate_lighting_at_point(
         &mut self,
         point: Vec3,
@@ -1935,33 +1993,30 @@ impl ShadowSceneNode {
                 *count += 1;
             }
         }
-        let ambient_data = self
-            .ambient_light
-            .borrow()
+        let sun_entry = self.directional_light.borrow();
+        let sun_light = sun_entry
             .light
             .as_ref()
-            .map(|light| {
-                let light = light.borrow();
-                (light.ambient, light.diffuse)
-            })
-            .unwrap_or(([0.0; 3], [0.0; 3]));
-        let ambient = brightest_component(ambient_data.0);
-        let diffuse = brightest_component(ambient_data.1);
+            .expect("the sun entry always wraps a light");
+        let sun_light = sun_light.borrow();
+        let ambient = brightest_component(sun_light.ambient);
+        let diffuse = brightest_component(sun_light.diffuse);
         (total, ambient, diffuse)
     }
 
     /// Weighted lighting at a point toward a target: sums each light's
     /// weighted evaluation, counting only increases of the running total;
-    /// adds a quarter of the ambient light's brightest ambient component;
+    /// adds a quarter of the sun entry's brightest ambient component;
     /// then blends in the diffuse term by the angle between the
     /// normalised point-to-target direction (scaled by 0.75) and the
-    /// ambient light's direction, with the factor offset by 0.25, clamped
-    /// to [0, 1] and inverted.
+    /// sun entry light's direction, with the factor offset by 0.25,
+    /// clamped to [0, 1] and inverted. The sun entry is the one
+    /// `set_sun_light` replaces; it always wraps a light.
     pub fn calculate_lighting_weighted(
         &mut self,
         position: Vec3,
         target: Vec3,
-        flags: i32,
+        ignore: Option<&LightRef>,
     ) -> (f32, i32, f32, f32) {
         let mut total = 0.0f32;
         let mut previous = 0.0f32;
@@ -1969,23 +2024,22 @@ impl ShadowSceneNode {
         for entry in self.lights.entries_in_order() {
             let mut entry = entry.borrow_mut();
             if entry.light.is_some() {
-                total += evaluate_light_weighted(&mut entry, position, target, flags);
+                total += evaluate_light_weighted(&mut entry, position, target, ignore);
                 if total > previous {
                     count += 1;
                     previous = total;
                 }
             }
         }
-        let (ambient_color, diffuse_color, direction) = self
-            .ambient_light
-            .borrow()
-            .light
-            .as_ref()
-            .map(|light| {
-                let light = light.borrow();
-                (light.ambient, light.diffuse, light.direction)
-            })
-            .unwrap_or(([0.0; 3], [0.0; 3], Vec3::ZERO));
+        let (ambient_color, diffuse_color, direction) = {
+            let sun_entry = self.directional_light.borrow();
+            let sun_light = sun_entry
+                .light
+                .as_ref()
+                .expect("the sun entry always wraps a light");
+            let sun_light = sun_light.borrow();
+            (sun_light.ambient, sun_light.diffuse, sun_light.direction)
+        };
         let ambient = brightest_component(ambient_color);
         total += ambient * 0.25;
         let diffuse = brightest_component(diffuse_color);
@@ -2579,7 +2633,7 @@ impl ShadowSceneNode {
         strings.extend(base_stats.iter().cloned());
         strings.push(shadow_global_object().header_text.clone());
         let count = self.lights.count();
-        strings.push(format!("light count: {}", count as u16));
+        strings.push(format!("light count = {}", count as u16));
         let mut shadow_light_count = 0i32;
         for i in 0..(count as u16) {
             if let Some(entry) = list_item_at(&self.lights, i as usize) {
@@ -2588,7 +2642,7 @@ impl ShadowSceneNode {
                 }
             }
         }
-        strings.push(format!("shadow light count: {}", shadow_light_count));
+        strings.push(format!("shadow light count = {}", shadow_light_count));
     }
 
     /// Scene cull: runs the base cull, then — when a manager is present —
