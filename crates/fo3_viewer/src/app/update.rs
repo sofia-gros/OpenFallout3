@@ -79,6 +79,11 @@ impl ViewerState {
     /// 毎フレームのワールド状態、物理、スクリプト、アニメーション、カメラの更新を行う。
     pub fn update(&mut self) {
         self.input_manager.update_frame();
+        // Phase 11c: XInput ゲームパッドをポーリングして統合する
+        // (未接続時は poll() が None を返し、何も起きない)。
+        if let Some(pad) = crate::gamepad::poll() {
+            self.input_manager.apply_pad_state(&pad);
+        }
         let dt = self.controller.update();
 
         self.frame_count += 1;
