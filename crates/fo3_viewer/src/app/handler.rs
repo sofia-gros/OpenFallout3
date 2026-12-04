@@ -157,10 +157,14 @@ impl ApplicationHandler for App {
                     && state.vm.player_controls.looking
                 {
                     const MOUSE_SENSITIVITY: f32 = 0.0018;
-                    state
-                        .controller
-                        .player_camera
-                        .rotate(dx as f32 * MOUSE_SENSITIVITY, dy as f32 * MOUSE_SENSITIVITY);
+                    // The original heading angle grows with rightward mouse
+                    // motion (turn right). The port camera yaw obeys
+                    // psi = PI/2 - theta, so the yaw delta is passed negated.
+                    // Pitch keeps the original sign (mouse down looks down).
+                    state.controller.player_camera.rotate(
+                        -(dx as f32) * MOUSE_SENSITIVITY,
+                        dy as f32 * MOUSE_SENSITIVITY,
+                    );
                     state.window.request_redraw();
                 }
             }
