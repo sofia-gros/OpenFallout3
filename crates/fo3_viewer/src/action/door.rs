@@ -43,10 +43,14 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
             ViewerTarget::World(world.edid.clone(), c.grid)
         }
     } else {
-        println!("  - 相手側ドアからセル特定不能のため、出現座標グリッドからロードを試行します");
-        let gx = (tp.dest_pos[0] / 4096.0).floor() as i32;
-        let gy = (tp.dest_pos[1] / 4096.0).floor() as i32;
-        ViewerTarget::World("Wasteland".to_string(), Some((gx, gy)))
+        // 遷移先はリンク先ドアの親セルのみで決まる (原典のテレポート
+        // 情報構築)。ワールドスペースへのフォールバックは存在しない
+        // ため、親セルを特定できない場合は遷移自体を行わない。
+        println!(
+            "  - 遷移先ドア (FormID: 0x{:08X}) の親セルを特定できないため、遷移を中止します",
+            tp.dest_door.0
+        );
+        return;
     };
 
     println!("  - 次のセルをロード中: {:?}...", next_target);

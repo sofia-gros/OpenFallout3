@@ -59,6 +59,8 @@ pub struct RefrRecord {
     pub record_type: FourCC,
     /// この配置インスタンスの一意 FormID
     pub form_id: FormId,
+    /// レコードヘッダのフラグ (ビット 0x800 = 初期無効化)。
+    pub record_flags: u32,
     /// エディタ用識別名 (EDID, 存在する場合)
     pub edid: String,
     /// 配置対象となるベースオブジェクトの FormID (NAME)
@@ -96,6 +98,12 @@ pub struct RefrRecord {
 }
 
 impl RefrRecord {
+    /// 初期状態で無効化されているか (レコードフラグのビット 0x800)。
+    /// 無効化された配置は原典では描画・衝突・作動の対象にならない。
+    pub fn initially_disabled(&self) -> bool {
+        self.record_flags & 0x800 != 0
+    }
+
     /// サブレコード列から RefrRecord を生成する。
     pub fn from_record(header: &RecordHeader, subrecords: &[Subrecord]) -> io::Result<Self> {
         let mut edid = String::new();
@@ -257,6 +265,7 @@ impl RefrRecord {
         Ok(RefrRecord {
             record_type: header.type_id,
             form_id: header.form_id,
+            record_flags: header.flags,
             edid,
             base_object,
             position,

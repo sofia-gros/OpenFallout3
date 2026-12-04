@@ -29,7 +29,9 @@ use super::actor::{
 use super::CellItem;
 use super::finder::find_cells_for_target;
 use super::interactable::try_resolve_interactable;
-use super::physics::{build_cell_physics, build_physics_only_colliders};
+use super::physics::{
+    build_animated_static_physics, build_cell_physics, build_physics_only_colliders,
+};
 use super::LoadedSceneResult;
 
 /// セル群ロードの「準備」フェーズ (Phase 12-H バックグラウンドストリーミング用)。
@@ -99,6 +101,47 @@ pub fn prepare_cell_targets(
     let mut primary_cell: Option<fo3_esm::CellRecord> = None;
     let mut door_spawn_point: Option<(glam::Vec3, f32)> = None;
 
+    // 無効化状態の静的評価 (D-A4): レコードフラグ 0x800 (初期無効) と
+    // XESP (有効化親) を、全ロード対象セル横断で解決する。XESP を持つ
+    // 配置の有効状態は親に従い (XESP フラグ 0x01 で反転)、親がロード
+    // 範囲に無い場合は有効として扱う (XESP を持たない配置の既定の
+    // 有効状態と同じ)。無効な配置は原典では描画・衝突・作動の対象に
+    // ならないため、後段の全処理から除外する。
+    fn refr_enabled(
+        form_id: u32,
+        index: &HashMap<u32, &fo3_esm::RefrRecord>,
+        cache: &mut HashMap<u32, bool>,
+        depth: u32,
+    ) -> bool {
+        if let Some(&enabled) = cache.get(&form_id) {
+            return enabled;
+        }
+        let Some(refr) = index.get(&form_id) else {
+            return true;
+        };
+        let enabled = if let Some(xesp) = refr.enable_parent {
+            if depth >= 16 {
+                true
+            } else {
+                let parent_enabled = refr_enabled(xesp.parent.0, index, cache, depth + 1);
+                if xesp.flags & 0x01 != 0 {
+                    !parent_enabled
+                } else {
+                    parent_enabled
+                }
+            }
+        } else {
+            !refr.initially_disabled()
+        };
+        cache.insert(form_id, enabled);
+        enabled
+    }
+    let refr_index: HashMap<u32, &fo3_esm::RefrRecord> = cells
+        .iter()
+        .flat_map(|(_, refrs, _)| refrs.iter().map(|r| (r.form_id.0, r)))
+        .collect();
+    let mut enable_cache: HashMap<u32, bool> = HashMap::new();
+
     for (cell, refrs, _) in &cells {
         if primary_lighting.is_none() && cell.lighting.is_some() {
             primary_lighting = cell.lighting.clone();
@@ -120,6 +163,9 @@ pub fn prepare_cell_targets(
         if door_spawn_point.is_none() {
             let mut fallback_door = None;
             for refr in refrs {
+                if !refr_enabled(refr.form_id.0, &refr_index, &mut enable_cache, 0) {
+                    continue;
+                }
                 if refr.teleport.is_some() {
                     let is_exit = refr.edid.to_ascii_lowercase().contains("cave")
                         || refr.edid.to_ascii_lowercase().contains("exit");
@@ -164,6 +210,11 @@ pub fn prepare_cell_targets(
         )> = Vec::new();
 
         for refr in refrs {
+            // 無効化された配置は描画・物理・インタラクトの対象にしない
+            if !refr_enabled(refr.form_id.0, &refr_index, &mut enable_cache, 0) {
+                continue;
+            }
+
             let pos = glam::Vec3::new(refr.position[0], refr.position[1], refr.position[2]);
             let rot = glam::Vec3::new(refr.rotation[0], refr.rotation[1], refr.rotation[2]);
             let world_transform = NiTransform::from_euler_xyz(pos, rot, refr.scale);
@@ -357,12 +408,17 @@ pub fn prepare_cell_targets(
     // 配置物) と完全一致させる必要があるため、ここで同じ振り分けを行う。
     // 以前は全アイテムを渡していたため、アニメーション静的オブジェクトが
     // 含まれるセルでは後続全バインディングのメッシュ範囲がずれていた。
+    // アニメーション静的物は第 6 要素に分けて保持し、物理構築では
+    // animated statics が追加したメッシュ範囲と対にしてバインディングを
+    // 作る (原典では TransformController を持つ配置物もコリジョンを持ち
+    // アクティベート対象になるため、描画だけの振り分けにしない)。
     let cell_inputs: Vec<(
         u32,
         Vec<(&NifFile, NiTransform)>,
         Vec<CellItem>,
         Option<(&LandRecord, i32, i32)>,
         Vec<bool>,
+        Vec<CellItem>,
     )> = cells
         .iter()
         .zip(all_cell_items.iter())
@@ -370,6 +426,7 @@ pub fn prepare_cell_targets(
             let mut placed_refs = Vec::new();
             let mut placed_lods: Vec<bool> = Vec::new();
             let mut physics_items: Vec<CellItem> = Vec::new();
+            let mut animated_items: Vec<CellItem> = Vec::new();
             for (form_id, base_id, n, t, record_type, model_path, has_lod) in items {
                 if let Some(clip) =
                     fo3_render::animation::AnimationClip::from_transform_controllers(n.as_ref())
@@ -382,6 +439,15 @@ pub fn prepare_cell_targets(
                         *t,
                         Some(Arc::new(clip)),
                         model_path.clone(),
+                    ));
+                    animated_items.push((
+                        *form_id,
+                        *base_id,
+                        n.clone(),
+                        *t,
+                        *record_type,
+                        model_path.clone(),
+                        *has_lod,
                     ));
                 } else {
                     placed_refs.push((n.as_ref(), *t));
@@ -400,7 +466,14 @@ pub fn prepare_cell_targets(
             let land_info = land
                 .as_ref()
                 .and_then(|l| cell.grid.map(|g| (l, g.0, g.1)));
-            (cell.form_id.0, placed_refs, physics_items, land_info, placed_lods)
+            (
+                cell.form_id.0,
+                placed_refs,
+                physics_items,
+                land_info,
+                placed_lods,
+                animated_items,
+            )
         })
         .collect();
 
@@ -410,12 +483,12 @@ pub fn prepare_cell_targets(
         Option<(&LandRecord, i32, i32)>,
     )> = cell_inputs
         .iter()
-        .map(|(cell_id, refs, _, land_info, _)| (*cell_id, refs.as_slice(), *land_info))
+        .map(|(cell_id, refs, _, land_info, _, _)| (*cell_id, refs.as_slice(), *land_info))
         .collect();
     // 配置順の XLOD 参加フラグ (refr_mesh_ranges と同順)
     let placed_lods: Vec<bool> = cell_inputs
         .iter()
-        .flat_map(|(_, _, _, _, lods)| lods.iter().copied())
+        .flat_map(|(_, _, _, _, lods, _)| lods.iter().copied())
         .collect();
 
     let landscape_texture_map = esm_reader.read_landscape_texture_map().ok();
@@ -451,7 +524,12 @@ pub fn prepare_cell_targets(
     }
 
     println!("[DEBUG:LOADER] animated_statics 適用 (count: {})", animated_statics.len());
+    // animated statics がシーンへ追加したメッシュ範囲を FormID ごとに
+    // 記録する。物理構築 (`build_animated_static_physics`) がこの範囲を
+    // 使って RefrBinding を作る。
+    let mut animated_mesh_ranges: HashMap<u32, std::ops::Range<usize>> = HashMap::new();
     for (form_id, base_id, cell_id, nif, transform, clip, model_path) in animated_statics {
+        let mesh_start = scene.meshes.len();
         scene.add_animated_static(
             device,
             queue,
@@ -466,6 +544,7 @@ pub fn prepare_cell_targets(
             texture_cache,
             Some(cell_id),
         );
+        animated_mesh_ranges.insert(form_id, mesh_start..scene.meshes.len());
     }
 
     if !cell_npcs.is_empty() {
@@ -489,7 +568,7 @@ pub fn prepare_cell_targets(
     let cell_form_ids: Vec<u32> = cells.iter().map(|c| c.0.form_id.0).collect();
     let owned_land_inputs: Vec<(u32, Option<(LandRecord, i32, i32)>)> = cell_inputs
         .iter()
-        .map(|(cell_id, _, _, land_info, _)| {
+        .map(|(cell_id, _, _, land_info, _, _)| {
             (
                 *cell_id,
                 land_info.map(|(l, gx, gy)| (l.clone(), gx, gy)),
@@ -498,13 +577,19 @@ pub fn prepare_cell_targets(
         .collect();
     let all_physics_items: Vec<Vec<CellItem>> = cell_inputs
         .iter()
-        .map(|(_, _, physics_items, _, _)| physics_items.clone())
+        .map(|(_, _, physics_items, _, _, _)| physics_items.clone())
+        .collect();
+    let all_animated_items: Vec<Vec<CellItem>> = cell_inputs
+        .iter()
+        .map(|(_, _, _, _, _, animated_items)| animated_items.clone())
         .collect();
     let physics_input = super::PhysicsBuildInput {
         land_inputs: owned_land_inputs,
         cell_form_ids: cell_form_ids.clone(),
         all_cell_items: all_physics_items,
         all_cell_physics_only,
+        all_cell_animated_items: all_animated_items,
+        animated_mesh_ranges,
     };
 
     let clear_color = if let Some(ref cl) = primary_lighting {
@@ -630,7 +715,7 @@ pub fn finish_cell_physics(
         Some(world) => world,
         None => &mut result.physics_world,
     };
-    let (refr_bindings, total_colliders) = build_cell_physics(
+    let (mut refr_bindings, total_colliders) = build_cell_physics(
         physics_world,
         &land_refs,
         &result.scene,
@@ -642,11 +727,21 @@ pub fn finish_cell_physics(
         &input.cell_form_ids,
         &input.all_cell_physics_only,
     );
-    println!(
-        "物理ワールド構築完了: 登録剛体数 {} (うち物理専用 {})",
-        total_colliders + physics_only_colliders,
-        physics_only_colliders
+    let (animated_bindings, animated_colliders) = build_animated_static_physics(
+        physics_world,
+        &input.cell_form_ids,
+        &input.all_cell_animated_items,
+        &input.animated_mesh_ranges,
     );
+    println!(
+        "物理ワールド構築完了: 登録剛体数 {} (うち物理専用 {}, アニメーション静的物 {})",
+        total_colliders + physics_only_colliders + animated_colliders,
+        physics_only_colliders,
+        animated_colliders
+    );
+    for (form_id, binding) in animated_bindings {
+        refr_bindings.entry(form_id).or_insert(binding);
+    }
     result.refr_bindings = refr_bindings;
     if perf {
         eprintln!(

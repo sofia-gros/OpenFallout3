@@ -7,9 +7,11 @@
 //! - ターミナル画面 (`Terminal`): レトロ CRT ディスプレイ、階層メニュー、ログ表示
 
 pub mod dialog;
+pub mod lockpick;
 pub mod terminal;
 
 pub use dialog::{DialogChoice, DialogState};
+pub use lockpick::LockpickUiState;
 pub use terminal::{TerminalScreen, TerminalState};
 
 /// ビューアの実行モード。
@@ -21,6 +23,8 @@ pub enum ViewerMode {
     Dialog(DialogState),
     /// ターミナル画面モード（全画面 CRT UI 表示、階層メニュー操作）
     Terminal(TerminalState),
+    /// ロックピック画面モード（施錠されたドア・コンテナの開錠）
+    Lockpick(LockpickUiState),
 }
 
 impl Default for ViewerMode {
@@ -107,6 +111,13 @@ impl ViewerMode {
                     _ => true, // UI 開いている間は他の操作を吸収
                 }
             }
+            ViewerMode::Lockpick(ref mut state) => {
+                state.handle_key(key, vm);
+                if state.is_closed {
+                    *self = ViewerMode::Exploring;
+                }
+                true
+            }
         }
     }
 
@@ -124,6 +135,9 @@ impl ViewerMode {
                 state.render_to_batch(batch, font, width, height);
             }
             ViewerMode::Terminal(ref state) => {
+                state.render_to_batch(batch, font, width, height);
+            }
+            ViewerMode::Lockpick(ref state) => {
                 state.render_to_batch(batch, font, width, height);
             }
         }
