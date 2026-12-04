@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 150 件の
-//! 初期化関数 (25 件ずつ 6 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 175 件の
+//! 初期化関数 (25 件ずつ 7 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -512,6 +512,39 @@ static VANITY_MODE_XBOX_X_MULT: GameSetting = GameSetting::new(0x4080_0000, "fVa
 static VANITY_MODE_AUTO_DELAY: GameSetting = GameSetting::new(0x41f0_0000, "fVanityModeAutoDelay");
 static VANITY_MODE_AUTO_X_SPEED: GameSetting = GameSetting::new(0x40e0_0000, "fVanityModeAutoXSpeed");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、7 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// sFirstPersonSkeleton の値スロットは、文字列
+// "Characters\_1stPerson\Skeleton.NIF" へのポインタ (実測アドレス) である。
+// ---------------------------------------------------------------------------
+
+static VANITY_MODE_AUTO_Y_SPEED: GameSetting = GameSetting::new(0x4000_0000, "fVanityModeAutoYSpeed");
+static VANITY_MODE_AUTO_Y_DEGREES: GameSetting = GameSetting::new(0x41b0_0000, "fVanityModeAutoYDegrees");
+static FIRST_PERSON_SKELETON: GameSetting = GameSetting::new(0x00de_9180, "sFirstPersonSkeleton");
+static FIRST_PERSON_ZOOM_MIN_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fFirstPersonZoomMinMult");
+static FIRST_PERSON_ZOOM_MAX_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fFirstPersonZoomMaxMult");
+static FIRST_PERSON_HAND_FOLLOW_MULT: GameSetting = GameSetting::new(0x3f59_999a, "fFirstPersonHandFollowMult");
+static FIRST_PERSON_HAND_CHASE_SECONDS: GameSetting = GameSetting::new(0x4000_0000, "fFirstPersonHandChaseSeconds");
+static FIRST_PERSON_HAND_CHASE_SECONDS_ATTACK: GameSetting = GameSetting::new(0x3d4c_cccd, "fFirstPersonHandChaseSecondsAttack");
+static FIRST_PERSON_CAMERA_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fFirstPersonCameraMult");
+static CHASE_3RD_PERSON_VANITY_XY_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fChase3rdPersonVanityXYMult");
+static CHASE_3RD_PERSON_Z_UNITS_PER_SECOND: GameSetting = GameSetting::new(0x4396_0000, "fChase3rdPersonZUnitsPerSecond");
+static INVENTORY_MENU_IDLE_DELAY: GameSetting = GameSetting::new(0x0000_000a, "iInventoryMenuIdleDelay");
+static CHARACTER_DEFAULT_TURNING_SPEED: GameSetting = GameSetting::new(0x42b4_0000, "fCharacterDefaultTurningSpeed");
+static PC_TURN_ANIM_DELTA_THRESHOLD: GameSetting = GameSetting::new(0x3e19_999a, "fPCTurnAnimDeltaThreshold");
+static PC_TURN_ANIM_MIN_TIME: GameSetting = GameSetting::new(0x3dcc_cccd, "fPCTurnAnimMinTime");
+static ACTOR_TURN_ANIM_MIN_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fActorTurnAnimMinTime");
+static ACTOR_TURN_DEGREE: GameSetting = GameSetting::new(0x0000_0064, "iActorTurnDegree");
+static ACTOR_KEEP_TURN_DEGREE: GameSetting = GameSetting::new(0x0000_000a, "iActorKeepTurnDegree");
+static ACTOR_TORSO_MAX_ROTATION: GameSetting = GameSetting::new(0x0000_002d, "iActorTorsoMaxRotation");
+static OVER_SHOULDER_START_BLEND_DIST: GameSetting = GameSetting::new(0x0000_0000, "fOverShoulderStartBlendDist");
+static OVER_SHOULDER_POS_X: GameSetting = GameSetting::new(0x4220_0000, "fOverShoulderPosX");
+static OVER_SHOULDER_POS_Z: GameSetting = GameSetting::new(0xc120_0000, "fOverShoulderPosZ");
+static OVER_SHOULDER_ROT_MULT: GameSetting = GameSetting::new(0x3f19_999a, "fOverShoulderRotMult");
+static OVER_SHOULDER_OFFSET_POINT_ZOOMING_X: GameSetting = GameSetting::new(0x0000_0000, "fOverShoulderOffsetPointZoomingX");
+static OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y: GameSetting = GameSetting::new(0x461c_4000, "fOverShoulderOffsetPointZoomingY");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -684,6 +717,35 @@ pub static SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &VANITY_MODE_XBOX_X_MULT,
     &VANITY_MODE_AUTO_DELAY,
     &VANITY_MODE_AUTO_X_SPEED,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、7 番目の 25 件)。
+pub static SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VANITY_MODE_AUTO_Y_SPEED,
+    &VANITY_MODE_AUTO_Y_DEGREES,
+    &FIRST_PERSON_SKELETON,
+    &FIRST_PERSON_ZOOM_MIN_MULT,
+    &FIRST_PERSON_ZOOM_MAX_MULT,
+    &FIRST_PERSON_HAND_FOLLOW_MULT,
+    &FIRST_PERSON_HAND_CHASE_SECONDS,
+    &FIRST_PERSON_HAND_CHASE_SECONDS_ATTACK,
+    &FIRST_PERSON_CAMERA_MULT,
+    &CHASE_3RD_PERSON_VANITY_XY_MULT,
+    &CHASE_3RD_PERSON_Z_UNITS_PER_SECOND,
+    &INVENTORY_MENU_IDLE_DELAY,
+    &CHARACTER_DEFAULT_TURNING_SPEED,
+    &PC_TURN_ANIM_DELTA_THRESHOLD,
+    &PC_TURN_ANIM_MIN_TIME,
+    &ACTOR_TURN_ANIM_MIN_TIME,
+    &ACTOR_TURN_DEGREE,
+    &ACTOR_KEEP_TURN_DEGREE,
+    &ACTOR_TORSO_MAX_ROTATION,
+    &OVER_SHOULDER_START_BLEND_DIST,
+    &OVER_SHOULDER_POS_X,
+    &OVER_SHOULDER_POS_Z,
+    &OVER_SHOULDER_ROT_MULT,
+    &OVER_SHOULDER_OFFSET_POINT_ZOOMING_X,
+    &OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1463,6 +1525,136 @@ pub fn initialize_setting_vanity_mode_auto_x_speed() {
     initialize_setting(&VANITY_MODE_AUTO_X_SPEED);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、7 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca3870 の初期化関数 (fVanityModeAutoYSpeed)。
+pub fn initialize_setting_vanity_mode_auto_y_speed() {
+    initialize_setting(&VANITY_MODE_AUTO_Y_SPEED);
+}
+
+/// 原典アドレス 0x00ca38d0 の初期化関数 (fVanityModeAutoYDegrees)。
+pub fn initialize_setting_vanity_mode_auto_y_degrees() {
+    initialize_setting(&VANITY_MODE_AUTO_Y_DEGREES);
+}
+
+/// 原典アドレス 0x00ca3930 の初期化関数 (sFirstPersonSkeleton)。
+pub fn initialize_setting_first_person_skeleton() {
+    initialize_setting(&FIRST_PERSON_SKELETON);
+}
+
+/// 原典アドレス 0x00ca3990 の初期化関数 (fFirstPersonZoomMinMult)。
+pub fn initialize_setting_first_person_zoom_min_mult() {
+    initialize_setting(&FIRST_PERSON_ZOOM_MIN_MULT);
+}
+
+/// 原典アドレス 0x00ca39f0 の初期化関数 (fFirstPersonZoomMaxMult)。
+pub fn initialize_setting_first_person_zoom_max_mult() {
+    initialize_setting(&FIRST_PERSON_ZOOM_MAX_MULT);
+}
+
+/// 原典アドレス 0x00ca3a50 の初期化関数 (fFirstPersonHandFollowMult)。
+pub fn initialize_setting_first_person_hand_follow_mult() {
+    initialize_setting(&FIRST_PERSON_HAND_FOLLOW_MULT);
+}
+
+/// 原典アドレス 0x00ca3ab0 の初期化関数 (fFirstPersonHandChaseSeconds)。
+pub fn initialize_setting_first_person_hand_chase_seconds() {
+    initialize_setting(&FIRST_PERSON_HAND_CHASE_SECONDS);
+}
+
+/// 原典アドレス 0x00ca3b10 の初期化関数 (fFirstPersonHandChaseSecondsAttack)。
+pub fn initialize_setting_first_person_hand_chase_seconds_attack() {
+    initialize_setting(&FIRST_PERSON_HAND_CHASE_SECONDS_ATTACK);
+}
+
+/// 原典アドレス 0x00ca3b70 の初期化関数 (fFirstPersonCameraMult)。
+pub fn initialize_setting_first_person_camera_mult() {
+    initialize_setting(&FIRST_PERSON_CAMERA_MULT);
+}
+
+/// 原典アドレス 0x00ca3bd0 の初期化関数 (fChase3rdPersonVanityXYMult)。
+pub fn initialize_setting_chase_3rd_person_vanity_xy_mult() {
+    initialize_setting(&CHASE_3RD_PERSON_VANITY_XY_MULT);
+}
+
+/// 原典アドレス 0x00ca3c30 の初期化関数 (fChase3rdPersonZUnitsPerSecond)。
+pub fn initialize_setting_chase_3rd_person_z_units_per_second() {
+    initialize_setting(&CHASE_3RD_PERSON_Z_UNITS_PER_SECOND);
+}
+
+/// 原典アドレス 0x00ca3c90 の初期化関数 (iInventoryMenuIdleDelay)。
+pub fn initialize_setting_inventory_menu_idle_delay() {
+    initialize_setting(&INVENTORY_MENU_IDLE_DELAY);
+}
+
+/// 原典アドレス 0x00ca3cf0 の初期化関数 (fCharacterDefaultTurningSpeed)。
+pub fn initialize_setting_character_default_turning_speed() {
+    initialize_setting(&CHARACTER_DEFAULT_TURNING_SPEED);
+}
+
+/// 原典アドレス 0x00ca3d50 の初期化関数 (fPCTurnAnimDeltaThreshold)。
+pub fn initialize_setting_pc_turn_anim_delta_threshold() {
+    initialize_setting(&PC_TURN_ANIM_DELTA_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca3db0 の初期化関数 (fPCTurnAnimMinTime)。
+pub fn initialize_setting_pc_turn_anim_min_time() {
+    initialize_setting(&PC_TURN_ANIM_MIN_TIME);
+}
+
+/// 原典アドレス 0x00ca3e10 の初期化関数 (fActorTurnAnimMinTime)。
+pub fn initialize_setting_actor_turn_anim_min_time() {
+    initialize_setting(&ACTOR_TURN_ANIM_MIN_TIME);
+}
+
+/// 原典アドレス 0x00ca3e70 の初期化関数 (iActorTurnDegree)。
+pub fn initialize_setting_actor_turn_degree() {
+    initialize_setting(&ACTOR_TURN_DEGREE);
+}
+
+/// 原典アドレス 0x00ca3ed0 の初期化関数 (iActorKeepTurnDegree)。
+pub fn initialize_setting_actor_keep_turn_degree() {
+    initialize_setting(&ACTOR_KEEP_TURN_DEGREE);
+}
+
+/// 原典アドレス 0x00ca3f30 の初期化関数 (iActorTorsoMaxRotation)。
+pub fn initialize_setting_actor_torso_max_rotation() {
+    initialize_setting(&ACTOR_TORSO_MAX_ROTATION);
+}
+
+/// 原典アドレス 0x00ca3f90 の初期化関数 (fOverShoulderStartBlendDist)。
+pub fn initialize_setting_over_shoulder_start_blend_dist() {
+    initialize_setting(&OVER_SHOULDER_START_BLEND_DIST);
+}
+
+/// 原典アドレス 0x00ca3ff0 の初期化関数 (fOverShoulderPosX)。
+pub fn initialize_setting_over_shoulder_pos_x() {
+    initialize_setting(&OVER_SHOULDER_POS_X);
+}
+
+/// 原典アドレス 0x00ca4050 の初期化関数 (fOverShoulderPosZ)。
+pub fn initialize_setting_over_shoulder_pos_z() {
+    initialize_setting(&OVER_SHOULDER_POS_Z);
+}
+
+/// 原典アドレス 0x00ca40b0 の初期化関数 (fOverShoulderRotMult)。
+pub fn initialize_setting_over_shoulder_rot_mult() {
+    initialize_setting(&OVER_SHOULDER_ROT_MULT);
+}
+
+/// 原典アドレス 0x00ca4110 の初期化関数 (fOverShoulderOffsetPointZoomingX)。
+pub fn initialize_setting_over_shoulder_offset_point_zooming_x() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_ZOOMING_X);
+}
+
+/// 原典アドレス 0x00ca4170 の初期化関数 (fOverShoulderOffsetPointZoomingY)。
+pub fn initialize_setting_over_shoulder_offset_point_zooming_y() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y);
+}
+
+
 
 
 #[cfg(test)]
@@ -1830,6 +2022,70 @@ mod tests {
     }
 
     #[test]
+    fn seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVanityModeAutoYSpeed", 0x4000_0000),
+            ("fVanityModeAutoYDegrees", 0x41b0_0000),
+            ("sFirstPersonSkeleton", 0x00de_9180),
+            ("fFirstPersonZoomMinMult", 0x3e80_0000),
+            ("fFirstPersonZoomMaxMult", 0x40a0_0000),
+            ("fFirstPersonHandFollowMult", 0x3f59_999a),
+            ("fFirstPersonHandChaseSeconds", 0x4000_0000),
+            ("fFirstPersonHandChaseSecondsAttack", 0x3d4c_cccd),
+            ("fFirstPersonCameraMult", 0x3f80_0000),
+            ("fChase3rdPersonVanityXYMult", 0x3f00_0000),
+            ("fChase3rdPersonZUnitsPerSecond", 0x4396_0000),
+            ("iInventoryMenuIdleDelay", 0x0000_000a),
+            ("fCharacterDefaultTurningSpeed", 0x42b4_0000),
+            ("fPCTurnAnimDeltaThreshold", 0x3e19_999a),
+            ("fPCTurnAnimMinTime", 0x3dcc_cccd),
+            ("fActorTurnAnimMinTime", 0x3e99_999a),
+            ("iActorTurnDegree", 0x0000_0064),
+            ("iActorKeepTurnDegree", 0x0000_000a),
+            ("iActorTorsoMaxRotation", 0x0000_002d),
+            ("fOverShoulderStartBlendDist", 0x0000_0000),
+            ("fOverShoulderPosX", 0x4220_0000),
+            ("fOverShoulderPosZ", 0xc120_0000),
+            ("fOverShoulderRotMult", 0x3f19_999a),
+            ("fOverShoulderOffsetPointZoomingX", 0x0000_0000),
+            ("fOverShoulderOffsetPointZoomingY", 0x461c_4000),
+        ];
+        for (setting, (name, bits)) in SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系、文字列ポインタ系)。
+        assert_eq!(INVENTORY_MENU_IDLE_DELAY.value_as_i32(), 10);
+        assert_eq!(ACTOR_TURN_DEGREE.value_as_i32(), 100);
+        assert_eq!(ACTOR_TORSO_MAX_ROTATION.value_as_i32(), 45);
+        assert_eq!(FIRST_PERSON_SKELETON.value_bits(), 0x00de_9180);
+        assert_eq!(VANITY_MODE_AUTO_Y_SPEED.value_as_f32(), 2.0);
+        assert_eq!(VANITY_MODE_AUTO_Y_DEGREES.value_as_f32(), 22.0);
+        assert_eq!(FIRST_PERSON_HAND_FOLLOW_MULT.value_as_f32(), 0.85);
+        assert_eq!(CHASE_3RD_PERSON_Z_UNITS_PER_SECOND.value_as_f32(), 300.0);
+        assert_eq!(OVER_SHOULDER_POS_Z.value_as_f32(), -10.0);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y.value_as_f32(), 10000.0);
+    }
+
+    #[test]
+    fn register_inserts_each_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -1895,7 +2151,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 150] = [
+        let initializers: [fn(); 175] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -2046,6 +2302,31 @@ mod tests {
             initialize_setting_vanity_mode_xbox_x_mult,
             initialize_setting_vanity_mode_auto_delay,
             initialize_setting_vanity_mode_auto_x_speed,
+            initialize_setting_vanity_mode_auto_y_speed,
+            initialize_setting_vanity_mode_auto_y_degrees,
+            initialize_setting_first_person_skeleton,
+            initialize_setting_first_person_zoom_min_mult,
+            initialize_setting_first_person_zoom_max_mult,
+            initialize_setting_first_person_hand_follow_mult,
+            initialize_setting_first_person_hand_chase_seconds,
+            initialize_setting_first_person_hand_chase_seconds_attack,
+            initialize_setting_first_person_camera_mult,
+            initialize_setting_chase_3rd_person_vanity_xy_mult,
+            initialize_setting_chase_3rd_person_z_units_per_second,
+            initialize_setting_inventory_menu_idle_delay,
+            initialize_setting_character_default_turning_speed,
+            initialize_setting_pc_turn_anim_delta_threshold,
+            initialize_setting_pc_turn_anim_min_time,
+            initialize_setting_actor_turn_anim_min_time,
+            initialize_setting_actor_turn_degree,
+            initialize_setting_actor_keep_turn_degree,
+            initialize_setting_actor_torso_max_rotation,
+            initialize_setting_over_shoulder_start_blend_dist,
+            initialize_setting_over_shoulder_pos_x,
+            initialize_setting_over_shoulder_pos_z,
+            initialize_setting_over_shoulder_rot_mult,
+            initialize_setting_over_shoulder_offset_point_zooming_x,
+            initialize_setting_over_shoulder_offset_point_zooming_y,
         ];
         for initialize in initializers {
             initialize();
@@ -2062,8 +2343,10 @@ mod tests {
         assert_eq!(found, Some(FIFTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(SIXTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SEVENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 150);
+            assert_eq!(collection.registered_count(), 175);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
