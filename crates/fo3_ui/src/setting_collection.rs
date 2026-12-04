@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 325 件の
-//! 初期化関数 (25 件ずつ 13 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 350 件の
+//! 初期化関数 (25 件ずつ 14 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -735,6 +735,37 @@ static DETECTION_EVENT_EXPIRE_TIME: GameSetting = GameSetting::new(0x4120_0000, 
 static AI_FACE_TARGET_ANIMATION_ANGLE: GameSetting = GameSetting::new(0x420c_0000, "fAIFaceTargetAnimationAngle");
 static PLAYER_TARGET_COMBAT_DISTANCE: GameSetting = GameSetting::new(0x453b_8000, "fPlayerTargetCombatDistance");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、14 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_TARGET_PLAYER_SOFT_CAP: GameSetting = GameSetting::new(0x0000_000f, "iCombatTargetPlayerSoftCap");
+static COMBAT_SPLASH_DAMAGE_MIN_RADIUS: GameSetting = GameSetting::new(0x4248_0000, "fCombatSplashDamageMinRadius");
+static COMBAT_SPLASH_DAMAGE_MIN_DAMAGE: GameSetting = GameSetting::new(0x41a0_0000, "fCombatSplashDamageMinDamage");
+static COMBAT_SPLASH_DAMAGE_MAX_SPEED: GameSetting = GameSetting::new(0x453b_8000, "fCombatSplashDamageMaxSpeed");
+static AVOID_HURTING_NON_TARGETS_RESPONSIBILITY: GameSetting = GameSetting::new(0x0000_0032, "iAvoidHurtingNonTargetsResponsibility");
+static DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE: GameSetting = GameSetting::new(0x40a0_0000, "fDangerousProjectileExplosionDamage");
+static DANGEROUS_PROJECTILE_EXPLOSION_RADIUS: GameSetting = GameSetting::new(0x41f0_0000, "fDangerousProjectileExplosionRadius");
+static DANGEROUS_OBJECT_EXPLOSION_DAMAGE: GameSetting = GameSetting::new(0x41c8_0000, "fDangerousObjectExplosionDamage");
+static DANGEROUS_OBJECT_EXPLOSION_RADIUS: GameSetting = GameSetting::new(0x42c8_0000, "fDangerousObjectExplosionRadius");
+static COMBAT_AVOID_THREATS_CHANCE: GameSetting = GameSetting::new(0x3f00_0000, "fCombatAvoidThreatsChance");
+static EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME: GameSetting = GameSetting::new(0x4020_0000, "fExplosiveProjectileBlockedWaitTime");
+static EXPLOSIVE_PROJECTILE_BLOCKED_RESET_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fExplosiveProjectileBlockedResetTime");
+static COMBAT_FIND_BETTER_WEAPON_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatFindBetterWeaponTime");
+static COMBAT_DISARMED_FIND_BETTER_WEAPON_TIME: GameSetting = GameSetting::new(0x4020_0000, "fCombatDisarmedFindBetterWeaponTime");
+static COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDisarmedFindBetterWeaponInitialTime");
+static PICKUP_WEAPON_MIN_DPS_IMPROVEMENT_PERCENT: GameSetting = GameSetting::new(0x3f00_0000, "fPickupWeaponMinDPSImprovementPercent");
+static PICKUP_WEAPON_UNARMED_DISTANCE_MIN: GameSetting = GameSetting::new(0x4380_0000, "fPickupWeaponUnarmedDistanceMin");
+static PICKUP_WEAPON_UNARMED_DISTANCE_MAX: GameSetting = GameSetting::new(0x4500_0000, "fPickupWeaponUnarmedDistanceMax");
+static PICKUP_WEAPON_MELEE_DISTANCE_MIN: GameSetting = GameSetting::new(0x4380_0000, "fPickupWeaponMeleeDistanceMin");
+static PICKUP_WEAPON_MELEE_DISTANCE_MAX: GameSetting = GameSetting::new(0x4480_0000, "fPickupWeaponMeleeDistanceMax");
+static PICKUP_WEAPON_RANGED_DISTANCE_MIN: GameSetting = GameSetting::new(0x4400_0000, "fPickupWeaponRangedDistanceMin");
+static PICKUP_WEAPON_RANGED_DISTANCE_MAX: GameSetting = GameSetting::new(0x4500_0000, "fPickupWeaponRangedDistanceMax");
+static DISARMED_PICKUP_WEAPON_DISTANCE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fDisarmedPickupWeaponDistanceMult");
+static PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT: GameSetting = GameSetting::new(0x4080_0000, "fPickupWeaponTargetUnreachableDistanceMult");
+static PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD: GameSetting = GameSetting::new(0x3f00_0000, "fPickupWeaponRangedMeleeDPSRatioThreshold");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1110,6 +1141,35 @@ pub static THIRTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &DETECTION_EVENT_EXPIRE_TIME,
     &AI_FACE_TARGET_ANIMATION_ANGLE,
     &PLAYER_TARGET_COMBAT_DISTANCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、14 番目の 25 件)。
+pub static FOURTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_TARGET_PLAYER_SOFT_CAP,
+    &COMBAT_SPLASH_DAMAGE_MIN_RADIUS,
+    &COMBAT_SPLASH_DAMAGE_MIN_DAMAGE,
+    &COMBAT_SPLASH_DAMAGE_MAX_SPEED,
+    &AVOID_HURTING_NON_TARGETS_RESPONSIBILITY,
+    &DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE,
+    &DANGEROUS_PROJECTILE_EXPLOSION_RADIUS,
+    &DANGEROUS_OBJECT_EXPLOSION_DAMAGE,
+    &DANGEROUS_OBJECT_EXPLOSION_RADIUS,
+    &COMBAT_AVOID_THREATS_CHANCE,
+    &EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME,
+    &EXPLOSIVE_PROJECTILE_BLOCKED_RESET_TIME,
+    &COMBAT_FIND_BETTER_WEAPON_TIME,
+    &COMBAT_DISARMED_FIND_BETTER_WEAPON_TIME,
+    &COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME,
+    &PICKUP_WEAPON_MIN_DPS_IMPROVEMENT_PERCENT,
+    &PICKUP_WEAPON_UNARMED_DISTANCE_MIN,
+    &PICKUP_WEAPON_UNARMED_DISTANCE_MAX,
+    &PICKUP_WEAPON_MELEE_DISTANCE_MIN,
+    &PICKUP_WEAPON_MELEE_DISTANCE_MAX,
+    &PICKUP_WEAPON_RANGED_DISTANCE_MIN,
+    &PICKUP_WEAPON_RANGED_DISTANCE_MAX,
+    &DISARMED_PICKUP_WEAPON_DISTANCE_MULT,
+    &PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT,
+    &PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD,
 ];
 
 // ---------------------------------------------------------------------------
@@ -2792,6 +2852,136 @@ pub fn initialize_setting_player_target_combat_distance() {
     initialize_setting(&PLAYER_TARGET_COMBAT_DISTANCE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、14 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca7bc0 の初期化関数 (iCombatTargetPlayerSoftCap)。
+pub fn initialize_setting_combat_target_player_soft_cap() {
+    initialize_setting(&COMBAT_TARGET_PLAYER_SOFT_CAP);
+}
+
+/// 原典アドレス 0x00ca7c20 の初期化関数 (fCombatSplashDamageMinRadius)。
+pub fn initialize_setting_combat_splash_damage_min_radius() {
+    initialize_setting(&COMBAT_SPLASH_DAMAGE_MIN_RADIUS);
+}
+
+/// 原典アドレス 0x00ca7c80 の初期化関数 (fCombatSplashDamageMinDamage)。
+pub fn initialize_setting_combat_splash_damage_min_damage() {
+    initialize_setting(&COMBAT_SPLASH_DAMAGE_MIN_DAMAGE);
+}
+
+/// 原典アドレス 0x00ca7ce0 の初期化関数 (fCombatSplashDamageMaxSpeed)。
+pub fn initialize_setting_combat_splash_damage_max_speed() {
+    initialize_setting(&COMBAT_SPLASH_DAMAGE_MAX_SPEED);
+}
+
+/// 原典アドレス 0x00ca7d40 の初期化関数 (iAvoidHurtingNonTargetsResponsibility)。
+pub fn initialize_setting_avoid_hurting_non_targets_responsibility() {
+    initialize_setting(&AVOID_HURTING_NON_TARGETS_RESPONSIBILITY);
+}
+
+/// 原典アドレス 0x00ca7da0 の初期化関数 (fDangerousProjectileExplosionDamage)。
+pub fn initialize_setting_dangerous_projectile_explosion_damage() {
+    initialize_setting(&DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE);
+}
+
+/// 原典アドレス 0x00ca7e00 の初期化関数 (fDangerousProjectileExplosionRadius)。
+pub fn initialize_setting_dangerous_projectile_explosion_radius() {
+    initialize_setting(&DANGEROUS_PROJECTILE_EXPLOSION_RADIUS);
+}
+
+/// 原典アドレス 0x00ca7e60 の初期化関数 (fDangerousObjectExplosionDamage)。
+pub fn initialize_setting_dangerous_object_explosion_damage() {
+    initialize_setting(&DANGEROUS_OBJECT_EXPLOSION_DAMAGE);
+}
+
+/// 原典アドレス 0x00ca7ec0 の初期化関数 (fDangerousObjectExplosionRadius)。
+pub fn initialize_setting_dangerous_object_explosion_radius() {
+    initialize_setting(&DANGEROUS_OBJECT_EXPLOSION_RADIUS);
+}
+
+/// 原典アドレス 0x00ca7f20 の初期化関数 (fCombatAvoidThreatsChance)。
+pub fn initialize_setting_combat_avoid_threats_chance() {
+    initialize_setting(&COMBAT_AVOID_THREATS_CHANCE);
+}
+
+/// 原典アドレス 0x00ca7f80 の初期化関数 (fExplosiveProjectileBlockedWaitTime)。
+pub fn initialize_setting_explosive_projectile_blocked_wait_time() {
+    initialize_setting(&EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME);
+}
+
+/// 原典アドレス 0x00ca7fe0 の初期化関数 (fExplosiveProjectileBlockedResetTime)。
+pub fn initialize_setting_explosive_projectile_blocked_reset_time() {
+    initialize_setting(&EXPLOSIVE_PROJECTILE_BLOCKED_RESET_TIME);
+}
+
+/// 原典アドレス 0x00ca8040 の初期化関数 (fCombatFindBetterWeaponTime)。
+pub fn initialize_setting_combat_find_better_weapon_time() {
+    initialize_setting(&COMBAT_FIND_BETTER_WEAPON_TIME);
+}
+
+/// 原典アドレス 0x00ca80a0 の初期化関数 (fCombatDisarmedFindBetterWeaponTime)。
+pub fn initialize_setting_combat_disarmed_find_better_weapon_time() {
+    initialize_setting(&COMBAT_DISARMED_FIND_BETTER_WEAPON_TIME);
+}
+
+/// 原典アドレス 0x00ca8100 の初期化関数 (fCombatDisarmedFindBetterWeaponInitialTime)。
+pub fn initialize_setting_combat_disarmed_find_better_weapon_initial_time() {
+    initialize_setting(&COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME);
+}
+
+/// 原典アドレス 0x00ca8160 の初期化関数 (fPickupWeaponMinDPSImprovementPercent)。
+pub fn initialize_setting_pickup_weapon_min_dps_improvement_percent() {
+    initialize_setting(&PICKUP_WEAPON_MIN_DPS_IMPROVEMENT_PERCENT);
+}
+
+/// 原典アドレス 0x00ca81c0 の初期化関数 (fPickupWeaponUnarmedDistanceMin)。
+pub fn initialize_setting_pickup_weapon_unarmed_distance_min() {
+    initialize_setting(&PICKUP_WEAPON_UNARMED_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca8220 の初期化関数 (fPickupWeaponUnarmedDistanceMax)。
+pub fn initialize_setting_pickup_weapon_unarmed_distance_max() {
+    initialize_setting(&PICKUP_WEAPON_UNARMED_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca8280 の初期化関数 (fPickupWeaponMeleeDistanceMin)。
+pub fn initialize_setting_pickup_weapon_melee_distance_min() {
+    initialize_setting(&PICKUP_WEAPON_MELEE_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca82e0 の初期化関数 (fPickupWeaponMeleeDistanceMax)。
+pub fn initialize_setting_pickup_weapon_melee_distance_max() {
+    initialize_setting(&PICKUP_WEAPON_MELEE_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca8340 の初期化関数 (fPickupWeaponRangedDistanceMin)。
+pub fn initialize_setting_pickup_weapon_ranged_distance_min() {
+    initialize_setting(&PICKUP_WEAPON_RANGED_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca83a0 の初期化関数 (fPickupWeaponRangedDistanceMax)。
+pub fn initialize_setting_pickup_weapon_ranged_distance_max() {
+    initialize_setting(&PICKUP_WEAPON_RANGED_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca8400 の初期化関数 (fDisarmedPickupWeaponDistanceMult)。
+pub fn initialize_setting_disarmed_pickup_weapon_distance_mult() {
+    initialize_setting(&DISARMED_PICKUP_WEAPON_DISTANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca8460 の初期化関数 (fPickupWeaponTargetUnreachableDistanceMult)。
+pub fn initialize_setting_pickup_weapon_target_unreachable_distance_mult() {
+    initialize_setting(&PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca84c0 の初期化関数 (fPickupWeaponRangedMeleeDPSRatioThreshold)。
+pub fn initialize_setting_pickup_weapon_ranged_melee_dps_ratio_threshold() {
+    initialize_setting(&PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD);
+}
+
+
 
 
 
@@ -3627,6 +3817,78 @@ mod tests {
     }
 
     #[test]
+    fn fourteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iCombatTargetPlayerSoftCap", 0x0000_000f),
+            ("fCombatSplashDamageMinRadius", 0x4248_0000),
+            ("fCombatSplashDamageMinDamage", 0x41a0_0000),
+            ("fCombatSplashDamageMaxSpeed", 0x453b_8000),
+            ("iAvoidHurtingNonTargetsResponsibility", 0x0000_0032),
+            ("fDangerousProjectileExplosionDamage", 0x40a0_0000),
+            ("fDangerousProjectileExplosionRadius", 0x41f0_0000),
+            ("fDangerousObjectExplosionDamage", 0x41c8_0000),
+            ("fDangerousObjectExplosionRadius", 0x42c8_0000),
+            ("fCombatAvoidThreatsChance", 0x3f00_0000),
+            ("fExplosiveProjectileBlockedWaitTime", 0x4020_0000),
+            ("fExplosiveProjectileBlockedResetTime", 0x40a0_0000),
+            ("fCombatFindBetterWeaponTime", 0x40a0_0000),
+            ("fCombatDisarmedFindBetterWeaponTime", 0x4020_0000),
+            ("fCombatDisarmedFindBetterWeaponInitialTime", 0x3f80_0000),
+            ("fPickupWeaponMinDPSImprovementPercent", 0x3f00_0000),
+            ("fPickupWeaponUnarmedDistanceMin", 0x4380_0000),
+            ("fPickupWeaponUnarmedDistanceMax", 0x4500_0000),
+            ("fPickupWeaponMeleeDistanceMin", 0x4380_0000),
+            ("fPickupWeaponMeleeDistanceMax", 0x4480_0000),
+            ("fPickupWeaponRangedDistanceMin", 0x4400_0000),
+            ("fPickupWeaponRangedDistanceMax", 0x4500_0000),
+            ("fDisarmedPickupWeaponDistanceMult", 0x4000_0000),
+            ("fPickupWeaponTargetUnreachableDistanceMult", 0x4080_0000),
+            ("fPickupWeaponRangedMeleeDPSRatioThreshold", 0x3f00_0000),
+        ];
+        for (setting, (name, bits)) in FOURTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(COMBAT_TARGET_PLAYER_SOFT_CAP.value_as_i32(), 15);
+        assert_eq!(COMBAT_SPLASH_DAMAGE_MIN_RADIUS.value_as_f32(), 50.0);
+        assert_eq!(COMBAT_SPLASH_DAMAGE_MIN_DAMAGE.value_as_f32(), 20.0);
+        assert_eq!(COMBAT_SPLASH_DAMAGE_MAX_SPEED.value_as_f32(), 3000.0);
+        assert_eq!(AVOID_HURTING_NON_TARGETS_RESPONSIBILITY.value_as_i32(), 50);
+        assert_eq!(DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE.value_as_f32(), 5.0);
+        assert_eq!(DANGEROUS_PROJECTILE_EXPLOSION_RADIUS.value_as_f32(), 30.0);
+        assert_eq!(DANGEROUS_OBJECT_EXPLOSION_DAMAGE.value_as_f32(), 25.0);
+        assert_eq!(DANGEROUS_OBJECT_EXPLOSION_RADIUS.value_as_f32(), 100.0);
+        assert_eq!(COMBAT_AVOID_THREATS_CHANCE.value_as_f32(), 0.5);
+        assert_eq!(EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME.value_as_f32(), 2.5);
+        assert_eq!(COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME.value_as_f32(), 1.0);
+        assert_eq!(PICKUP_WEAPON_UNARMED_DISTANCE_MIN.value_as_f32(), 256.0);
+        assert_eq!(PICKUP_WEAPON_UNARMED_DISTANCE_MAX.value_as_f32(), 2048.0);
+        assert_eq!(PICKUP_WEAPON_MELEE_DISTANCE_MAX.value_as_f32(), 1024.0);
+        assert_eq!(PICKUP_WEAPON_RANGED_DISTANCE_MIN.value_as_f32(), 512.0);
+        assert_eq!(DISARMED_PICKUP_WEAPON_DISTANCE_MULT.value_as_f32(), 2.0);
+        assert_eq!(PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT.value_as_f32(), 4.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fourteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FOURTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FOURTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FOURTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -3692,7 +3954,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 325] = [
+        let initializers: [fn(); 350] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -4018,6 +4280,31 @@ mod tests {
             initialize_setting_detection_event_expire_time,
             initialize_setting_ai_face_target_animation_angle,
             initialize_setting_player_target_combat_distance,
+            initialize_setting_combat_target_player_soft_cap,
+            initialize_setting_combat_splash_damage_min_radius,
+            initialize_setting_combat_splash_damage_min_damage,
+            initialize_setting_combat_splash_damage_max_speed,
+            initialize_setting_avoid_hurting_non_targets_responsibility,
+            initialize_setting_dangerous_projectile_explosion_damage,
+            initialize_setting_dangerous_projectile_explosion_radius,
+            initialize_setting_dangerous_object_explosion_damage,
+            initialize_setting_dangerous_object_explosion_radius,
+            initialize_setting_combat_avoid_threats_chance,
+            initialize_setting_explosive_projectile_blocked_wait_time,
+            initialize_setting_explosive_projectile_blocked_reset_time,
+            initialize_setting_combat_find_better_weapon_time,
+            initialize_setting_combat_disarmed_find_better_weapon_time,
+            initialize_setting_combat_disarmed_find_better_weapon_initial_time,
+            initialize_setting_pickup_weapon_min_dps_improvement_percent,
+            initialize_setting_pickup_weapon_unarmed_distance_min,
+            initialize_setting_pickup_weapon_unarmed_distance_max,
+            initialize_setting_pickup_weapon_melee_distance_min,
+            initialize_setting_pickup_weapon_melee_distance_max,
+            initialize_setting_pickup_weapon_ranged_distance_min,
+            initialize_setting_pickup_weapon_ranged_distance_max,
+            initialize_setting_disarmed_pickup_weapon_distance_mult,
+            initialize_setting_pickup_weapon_target_unreachable_distance_mult,
+            initialize_setting_pickup_weapon_ranged_melee_dps_ratio_threshold,
         ];
         for initialize in initializers {
             initialize();
@@ -4048,8 +4335,10 @@ mod tests {
         assert_eq!(found, Some(TWELFTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTEENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FOURTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FOURTEENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 325);
+            assert_eq!(collection.registered_count(), 350);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
