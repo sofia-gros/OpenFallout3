@@ -571,8 +571,20 @@ pub fn component_field_address(form: Option<&TypedFormRef>) -> usize {
 /// added. The comparison and the addition are carried out in
 /// single precision here; the original performs them in x87
 /// extended precision before storing the result as a float.
+/// A zero conversion result is positive zero: the integer
+/// conversion yields the integer 0 for every input in
+/// (-1, 0], and converting that integer back gives +0.0,
+/// whereas truncation alone would keep the input's sign
+/// and yield -0.0 for those inputs.
 pub fn round_up_float(value: f32) -> f32 {
-    let truncated = value.trunc();
+    let mut truncated = value.trunc();
+    if truncated == 0.0 {
+        // The comparison is true for -0.0 as well as +0.0, and
+        // assigning the positive-zero literal replaces the
+        // sign bit, so a -0.0 truncation becomes +0.0. No
+        // non-zero result reaches this assignment.
+        truncated = 0.0;
+    }
     let converted = if (-2147483648.0..2147483648.0).contains(&truncated) {
         truncated
     } else {
@@ -582,5 +594,29 @@ pub fn round_up_float(value: f32) -> f32 {
         converted + 1.0
     } else {
         converted
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::round_up_float;
+
+    #[test]
+    fn round_up_float_zero_result_is_positive_zero() {
+        // Inputs in (-1, 0] convert through the integer 0, so
+        // the result must be +0.0 (bit pattern 0), not -0.0.
+        assert_eq!(round_up_float(-0.5).to_bits(), 0x0000_0000);
+        assert_eq!(round_up_float(-0.0).to_bits(), 0x0000_0000);
+        assert_eq!(round_up_float(0.0).to_bits(), 0x0000_0000);
+    }
+
+    #[test]
+    fn round_up_float_neighbouring_cases() {
+        // The zero normalisation must not reach non-zero
+        // results or the conditional addition.
+        assert_eq!(round_up_float(-1.0), -1.0);
+        assert_eq!(round_up_float(-1.5), -1.0);
+        assert_eq!(round_up_float(0.5), 1.0);
+        assert_eq!(round_up_float(1.5), 2.0);
     }
 }
