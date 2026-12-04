@@ -639,10 +639,15 @@ impl DifferenceScorer {
     }
 }
 
-/// One item being split (a primitive reference).
+/// One item being split (a primitive reference): its id, a
+/// secondary id, its extent along the split axis, and its original
+/// id, in the item layout the splitter's walks share.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SplitItem {
     pub id: i32,
+    pub secondary_id: i32,
+    pub extent: super::Extent,
+    pub original_id: i32,
 }
 
 /// A list of items with a count and a read cursor.
@@ -731,6 +736,42 @@ pub trait SplitClassifier {
     }
 }
 
+/// Plane sink used by the list partition: the planes the partition
+/// step emits for straddling elements are not retained by the list
+/// builder, so they are discarded here.
+struct DiscardingPlaneSink;
+
+impl PlaneSink for DiscardingPlaneSink {
+    fn emit_plane(
+        &mut self,
+        _entry: &QuadElement,
+        _vector: &[f32; 4],
+        _f: f32,
+        _context: i32,
+        _other: &QuadElement,
+    ) {
+    }
+}
+
+/// Axis partition handler used by the list partition's rebalance:
+/// reports no partition outputs and leaves the elements in place;
+/// the rebalance's own sort and exchange steps run as usual.
+struct InertAxisPartitionHandler;
+
+impl QuadPartitionHandler for InertAxisPartitionHandler {
+    fn partition(
+        &mut self,
+        _axis: i32,
+        _elements: &mut [QuadElement],
+        _count: i32,
+        out1: &mut i32,
+        out2: &mut i32,
+    ) {
+        *out1 = 0;
+        *out2 = 0;
+    }
+}
+
 /// The default splitter: builds a split tree from item lists.
 pub struct SplitBuilder {
     pub settings: SplitSettings,
@@ -744,6 +785,9 @@ pub struct SplitBuilder {
     pub progress_counter_b: i32,
     /// Free-list head for split nodes.
     pub free_list: Option<usize>,
+    /// The cost-function search the candidate evaluation runs: the
+    /// builder owns its candidate list, limits and scorer.
+    pub cost_search: SequentialSearch,
 }
 
 impl SplitBuilder {
@@ -786,23 +830,57 @@ impl SplitBuilder {
         order_axes_by_extent(extent_node.as_ref(), [0, 1, 2], axes, weights);
     }
 
-    /// Evaluates one candidate plane against the list and records it
-    /// on the node when its cost beats the node's current split
-    /// offset.
+    /// Evaluates one candidate plane against the list with the
+    /// builder's cost-function search: the search walks the items in
+    /// order, scoring the plane against the candidates accumulated
+    /// from the classified distribution, and the node keeps the
+    /// outcome — the best cost found becomes its split offset, the
+    /// sample and candidate values are stored beside it, and the
+    /// plane is recorded as the node's picked plane when the search
+    /// picked it.
     pub fn evaluate_split(
         &mut self,
         nodes: &mut [SplitNode],
         node_index: usize,
         plane_index: usize,
-        cost: f32,
-        _list: &SplitList,
-        _range: &super::Extent,
-        _depth: i32,
+        list: &SplitList,
+        range: &super::Extent,
+        depth: i32,
     ) {
-        if cost < nodes[node_index].split_offset {
-            nodes[node_index].split_offset = cost;
-            nodes[node_index].split_plane = Some(plane_index);
-        }
+        let plane = self.planes[plane_index];
+        let object = SeqObjectRef {
+            fields: plane.fields,
+            value10: plane.position,
+        };
+        let data: Vec<SeqItem> = list
+            .items
+            .iter()
+            .map(|item| SeqItem {
+                id: item.id as u32,
+                field04: item.secondary_id,
+                sample: item.extent.min,
+                candidate_value: item.extent.max,
+                field10: f32::from_bits(item.original_id as u32),
+            })
+            .collect();
+        let span = ItemSpan {
+            data: &data,
+            window: list.cursor,
+        };
+        let range_pair = [range.min, range.max];
+        let mut out = SeqOutRecord {
+            fields: [0; 24],
+            picked: nodes[node_index].split_plane,
+            out64: f32::from_bits(nodes[node_index].field64 as u32),
+            out68: f32::from_bits(nodes[node_index].field68 as u32),
+            out6c: nodes[node_index].split_offset,
+        };
+        self.cost_search
+            .search(&mut out, plane_index, &object, &span, &range_pair, depth);
+        nodes[node_index].split_plane = out.picked;
+        nodes[node_index].field64 = out.out64.to_bits() as i32;
+        nodes[node_index].field68 = out.out68.to_bits() as i32;
+        nodes[node_index].split_offset = out.out6c;
     }
 
     /// Accumulates the list's element range into the node: iterates
@@ -857,23 +935,136 @@ impl SplitBuilder {
     }
 
     /// Splits a list into the two child lists at the node's chosen
-    /// plane: items on the low side go left, the rest go right.
+    /// plane: the items are partitioned in place by quadrant against
+    /// the node centre (the two values the evaluation stored on the
+    /// node), comparing each item's extent minimum and maximum
+    /// against them; the tail is rebalanced, and the two child lists
+    /// receive the low run and the high run with their proportional
+    /// totals carried in their cursors.
     pub fn split_list(
         &mut self,
         nodes: &[SplitNode],
         node_index: usize,
         list: &SplitList,
+        depth: i32,
         left: &mut SplitList,
         right: &mut SplitList,
     ) {
-        let split_value = nodes[node_index].split_offset;
-        for item in &list.items {
-            if (item.id as f32) < split_value {
-                left.items.push(*item);
-            } else {
-                right.items.push(*item);
-            }
+        if list.items.is_empty() {
+            left.items.clear();
+            right.items.clear();
+            return;
         }
+        let node = &nodes[node_index];
+        let source = QuadSource {
+            fields: [0; 24],
+            vector: [
+                node.split_plane.map(|plane| plane as i32).unwrap_or(0) as f32,
+                f32::from_bits(node.field64 as u32),
+                f32::from_bits(node.field68 as u32),
+                node.split_offset,
+            ],
+            field64: f32::from_bits(node.child_min.unwrap_or(0) as u32),
+            field68: f32::from_bits(node.child_max.unwrap_or(0) as u32),
+        };
+        let center = QuadCenter {
+            fields: [0; 24],
+            center_x: f32::from_bits(node.field64 as u32),
+            center_y: f32::from_bits(node.field68 as u32),
+            axis_extents: node.range,
+            excluded_axis: node
+                .split_plane
+                .map(|plane| self.planes[plane].axis_endpoints)
+                .unwrap_or(0),
+        };
+        let mut elements: Vec<QuadElement> = list
+            .items
+            .iter()
+            .map(|item| QuadElement {
+                primitive_id: item.id as u32,
+                secondary_id: item.secondary_id as u32,
+                extent: item.extent,
+                original_id: item.original_id as u32,
+            })
+            .collect();
+        let capacity = elements.len();
+        let mut total = list.cursor;
+        let mut counter = 0;
+        let mut p0 = 0usize;
+        let mut mid = capacity;
+        let end = capacity;
+        let mut p2 = end;
+        let mut p3 = end;
+        let mut p5 = end;
+        let mut cur = 0usize;
+        let mut sink = DiscardingPlaneSink;
+        let mut handler = InertAxisPartitionHandler;
+
+        while cur < mid {
+            let element = elements[cur];
+            let mut quadrant = 0;
+            if element.extent.min < center.center_x {
+                if element.extent.max <= center.center_y {
+                    quadrant = 1;
+                } else {
+                    quadrant = 3;
+                }
+            } else if element.extent.max > center.center_y {
+                quadrant = 2;
+            }
+            partition_step(
+                &mut sink,
+                quadrant,
+                &source,
+                depth,
+                &mut total,
+                &mut counter,
+                &mut cur,
+                &mut mid,
+                &mut p2,
+                &mut p3,
+                &mut elements,
+            );
+        }
+
+        let mut p4 = p3;
+        rebalance_ranges(
+            &mut handler,
+            &center,
+            &mut elements,
+            &mut p0,
+            &mut mid,
+            &mut p2,
+            &mut p4,
+            &mut p3,
+            &mut p5,
+        );
+
+        let capacity_a = mid - p0;
+        // The original's conversion helper truncates toward zero.
+        let total_a = (capacity_a as f32 * total as f32 / capacity as f32) as i32;
+        let capacity_b = p4 - p2;
+        let total_b = total - total_a;
+        left.items = elements[p0..p0 + capacity_a]
+            .iter()
+            .map(|element| SplitItem {
+                id: element.primitive_id as i32,
+                secondary_id: element.secondary_id as i32,
+                extent: element.extent,
+                original_id: element.original_id as i32,
+            })
+            .collect();
+        left.cursor = total_a;
+        right.items = elements[p2..p2 + capacity_b]
+            .iter()
+            .map(|element| SplitItem {
+                id: element.primitive_id as i32,
+                secondary_id: element.secondary_id as i32,
+                extent: element.extent,
+                original_id: element.original_id as i32,
+            })
+            .collect();
+        right.cursor = total_b;
     }
 
     /// Builds a split tree node for `list`: a single item becomes a
@@ -945,7 +1136,7 @@ impl SplitBuilder {
             nodes[node_index].range[axes[i] as usize] = range;
             sort_split_items(&mut list.items);
             last_plane = Some(plane_index);
-            self.evaluate_split(nodes, node_index, plane_index, cost, list, &range, depth);
+            self.evaluate_split(nodes, node_index, plane_index, list, &range, depth);
             i += 1;
         }
         while i < 3 {
@@ -979,15 +1170,7 @@ impl SplitBuilder {
             );
             sort_split_items(&mut list.items);
             last_plane = Some(j as usize);
-            self.evaluate_split(
-                nodes,
-                node_index,
-                j as usize,
-                plane.position,
-                list,
-                &range,
-                depth,
-            );
+            self.evaluate_split(nodes, node_index, j as usize, list, &range, depth);
             j += 1;
         }
 
@@ -1008,7 +1191,7 @@ impl SplitBuilder {
 
         let mut right = SplitList::default();
         let mut left = SplitList::default();
-        self.split_list(nodes, node_index, list, &mut left, &mut right);
+        self.split_list(nodes, node_index, list, depth, &mut left, &mut right);
         let right_child = self.build_split_tree(nodes, Some(node_index), &mut right, 1, depth + 1);
         nodes[node_index].child_max = Some(right_child);
         let left_child = self.build_split_tree(nodes, Some(node_index), &mut left, 0, depth + 1);
@@ -1659,6 +1842,17 @@ pub struct SequentialSearch {
     pub field38: i32,
 }
 
+impl Default for SequentialSearch {
+    fn default() -> Self {
+        SequentialSearch {
+            limits: SearchLimits::default(),
+            list: CandidateList::default(),
+            scorer: SearchScorer::default(),
+            field38: 0,
+        }
+    }
+}
+
 /// The epsilon below which a range counts as degenerate in the
 /// search (its reciprocal is then taken as 1).
 ///
@@ -2023,7 +2217,12 @@ impl SplitProcessor {
         }
         self.builder.free_list = self.free_a.first().copied();
         let mut list = SplitList {
-            items: (0..job.element_count).map(|id| SplitItem { id }).collect(),
+            items: (0..job.element_count)
+                .map(|id| SplitItem {
+                    id,
+                    ..Default::default()
+                })
+                .collect(),
             cursor: 0,
         };
         let root = self

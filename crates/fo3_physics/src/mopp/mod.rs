@@ -42,6 +42,10 @@ pub struct ReverseCodeStream {
     pub size: i32,
     pub pos: i32,
     pub code: Vec<u8>,
+    /// Fixup entries recorded against this stream while it was the
+    /// current stream: (stream position, key) pairs, in the order
+    /// they were registered.
+    pub fixups: Vec<(i32, i32)>,
 }
 
 impl ReverseCodeStream {
@@ -51,6 +55,7 @@ impl ReverseCodeStream {
             size,
             pos: 0,
             code: vec![0; size.max(0) as usize],
+            fixups: Vec::new(),
         }
     }
 
@@ -187,6 +192,9 @@ pub struct MoppNode {
     pub terminal_offset_base: u32,
     /// The node's first stored value (its leading property/id value).
     pub first_value: i32,
+    /// The edge index carried by the node's info record; terminal
+    /// nodes contribute it to the reference list of a chunked build.
+    pub edge_index: i32,
     /// Indices of the per-property item nodes, parallel to `offsets`.
     pub property_items: Vec<Option<usize>>,
 }

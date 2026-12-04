@@ -890,6 +890,10 @@ pub struct DefaultAssembler {
     pub chunk_compressor_present: bool,
     /// Finished chunk records, indexed by chunk id.
     pub chunk_records: Vec<ChunkRecord>,
+    /// The chunk-sizing settings the sizing walks run against: the
+    /// size limit, the base size, the collapse pairs they grow, and
+    /// the optional terminal metric.
+    pub chunk_size_settings: ChunkSizeSettings,
 }
 
 impl Default for DefaultAssembler {
@@ -915,6 +919,13 @@ impl Default for DefaultAssembler {
             bound_max_count: [0.0; 3],
             chunk_compressor_present: false,
             chunk_records: Vec::new(),
+            chunk_size_settings: ChunkSizeSettings {
+                limit: 0,
+                base: 0,
+                metric_enabled: false,
+                pairs: Vec::new(),
+                metric: None,
+            },
         }
     }
 }
@@ -1415,8 +1426,8 @@ impl DefaultAssembler {
 
     /// Registers the current stream with a chunk context: writes a
     /// code reference for the context's key, records the new position
-    /// in the context and in the fixup entry list, and returns the
-    /// position delta.
+    /// in the context, in the fixup entry list, and in the current
+    /// stream's own fixup list, and returns the position delta.
     pub fn register_sub_stream(&mut self, context: &mut SubStreamContext) -> i32 {
         let saved = self.code.pos;
         self.code.write_code_reference(context.key as u32);
@@ -1424,6 +1435,7 @@ impl DefaultAssembler {
         context.stream_position = current;
         context.registered = true;
         self.fixup_entries.push((current, context.key));
+        self.code.fixups.push((current, context.key));
         current - saved
     }
 
@@ -1798,7 +1810,9 @@ pub fn pre_calc_scale_recurse(
                 }
             }
         }
-        let mut cp = ((params.scale as f64) * (0.9f32 as f64) * (prev as f64)).round() as i32 as u32;
+        let mut cp =
+            super::float_to_int_round(((params.scale as f64) * (0.9f32 as f64) * (prev as f64)) as f32)
+                as u32;
         let mut k = 0;
         while cp != 0 {
             cp >>= 1;
@@ -2167,7 +2181,12 @@ impl DefaultAssembler {
             }
             let scratch = std::mem::replace(&mut self.code, saved);
             let mut entry_stream = ReverseCodeStream::new(entry_offset);
-            copy_code_and_embed_terminals(&scratch, &sub_refs, &mut entry_stream, chunks.has_converter);
+            copy_code_and_embed_terminals_with_fixups(
+                &scratch,
+                &sub_refs,
+                &mut entry_stream,
+                chunks.has_converter,
+            );
             chunks.entries[depth_value as usize].stream = Some(entry_stream);
             let mut context = SubStreamContext {
                 key: nodes[node_index].terminal_key,
@@ -2185,7 +2204,7 @@ impl DefaultAssembler {
             };
             let layout = CutLayout::from_node(&nodes[node_index]);
             self.assemble_terminal(nodes, node_index, &flags, &base, &layout);
-            refs.push(nodes[node_index].min_primitive_id as i32);
+            refs.push(nodes[node_index].edge_index);
             return;
         }
 
@@ -2234,7 +2253,14 @@ impl DefaultAssembler {
     /// child with refreshed child infos, emits its own branch code,
     /// and returns the summed size (each child's measured size plus
     /// its metric cost, the branch size, and the merged values'
-    /// metric cost when a metric is configured).
+    /// metric cost when a metric is configured). While the total
+    /// reaches the settings limit minus the base size, the costlier
+    /// child is collapsed into a fixed-size reference: a settings
+    /// pair recording the collapsed cost is grown, the selected
+    /// child takes the pair's index, and the stream position and
+    /// chunk offsets are adjusted by the size difference. The output
+    /// list is then rebuilt from the sides that were not collapsed,
+    /// minimum side first.
     pub fn calc_chunk_points(
         &mut self,
         nodes: &mut [MoppNode],
@@ -2242,7 +2268,7 @@ impl DefaultAssembler {
         parent_info: &AssemblerNodeInfo,
         info: &mut AssemblerNodeInfo,
         chunk_prims: &mut Vec<u32>,
-        settings: &ChunkSizeSettings,
+        settings: &mut ChunkSizeSettings,
     ) -> i32 {
         if settings.metric_enabled {
             info.context_value = parent_info.context_value;
@@ -2278,31 +2304,27 @@ impl DefaultAssembler {
         let limits = (&limits_a, &limits_b, &mut limits_c);
         self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
 
-        let mut max_values: Vec<i32> = Vec::new();
-        let max_cost = if let Some(high) = nodes[node_index].child_max {
+        let mut max_prims: Vec<u32> = Vec::new();
+        let (max_size, mut max_cost) = if let Some(high) = nodes[node_index].child_max {
             let mut child_info = AssemblerNodeInfo::new_child(info, &nodes[high], &self.code_info);
-            let mut child_prims: Vec<u32> = Vec::new();
             let before = self.code.pos;
-            self.calc_chunk_points(nodes, high, info, &mut child_info, &mut child_prims, settings);
+            self.calc_chunk_points(nodes, high, info, &mut child_info, &mut max_prims, settings);
             let measured = self.code.pos - before;
-            chunk_prims.extend_from_slice(&child_prims);
-            max_values = child_prims.iter().map(|value| *value as i32).collect();
-            settings.cost_of(&max_values, measured)
+            let values: Vec<i32> = max_prims.iter().map(|value| *value as i32).collect();
+            (measured, settings.cost_of(&values, measured))
         } else {
-            0
+            (0, 0)
         };
-        let mut min_values: Vec<i32> = Vec::new();
-        let min_cost = if let Some(low) = nodes[node_index].child_min {
+        let mut min_prims: Vec<u32> = Vec::new();
+        let (min_size, mut min_cost) = if let Some(low) = nodes[node_index].child_min {
             let mut child_info = AssemblerNodeInfo::new_child(info, &nodes[low], &self.code_info);
-            let mut child_prims: Vec<u32> = Vec::new();
             let before = self.code.pos;
-            self.calc_chunk_points(nodes, low, info, &mut child_info, &mut child_prims, settings);
+            self.calc_chunk_points(nodes, low, info, &mut child_info, &mut min_prims, settings);
             let measured = self.code.pos - before;
-            chunk_prims.extend_from_slice(&child_prims);
-            min_values = child_prims.iter().map(|value| *value as i32).collect();
-            settings.cost_of(&min_values, measured)
+            let values: Vec<i32> = min_prims.iter().map(|value| *value as i32).collect();
+            (measured, settings.cost_of(&values, measured))
         } else {
-            0
+            (0, 0)
         };
 
         let split_start = self.code.pos;
@@ -2311,11 +2333,60 @@ impl DefaultAssembler {
         let split_size = self.code.pos - split_start;
 
         let mut merged: Vec<i32> = Vec::new();
-        merged.extend_from_slice(&min_values);
-        merged.extend_from_slice(&max_values);
+        merged.extend(min_prims.iter().map(|value| *value as i32));
+        merged.extend(max_prims.iter().map(|value| *value as i32));
         let mut total = max_cost + split_size + min_cost;
         if settings.metric_enabled && !merged.is_empty() {
             total += settings.metric_cost(&merged);
+        }
+        let mut max_removed = false;
+        let mut min_removed = false;
+        while total >= settings.limit - settings.base {
+            let index = settings.pairs.len() as i32;
+            let (selected, cost, old_size) = if max_cost > min_cost {
+                let cost = max_cost;
+                let old_size = max_size;
+                max_cost = 5;
+                max_removed = true;
+                total = if min_removed {
+                    split_size + 10
+                } else {
+                    split_size + min_cost + 5
+                };
+                (nodes[node_index].child_max, cost, old_size)
+            } else {
+                let cost = min_cost;
+                let old_size = min_size;
+                min_cost = 5;
+                min_removed = true;
+                total = if max_removed {
+                    split_size + 10
+                } else {
+                    split_size + max_cost + 5
+                };
+                (nodes[node_index].child_min, cost, old_size)
+            };
+            settings.pairs.push((0, settings.base + cost + 5));
+            if let Some(selected) = selected {
+                nodes[selected].terminal_key = index;
+            }
+            self.code.pos += 5 - old_size;
+            if let Some(low_child) = nodes[node_index].child_min {
+                if min_removed {
+                    nodes[low_child].chunk_offset += 5 - old_size;
+                }
+            }
+            if let Some(high_child) = nodes[node_index].child_max {
+                nodes[high_child].chunk_offset += 5 - old_size;
+            }
+            nodes[node_index].chunk_offset += 5 - old_size;
+        }
+        chunk_prims.clear();
+        if !min_removed {
+            chunk_prims.extend_from_slice(&min_prims);
+        }
+        if !max_removed {
+            chunk_prims.extend_from_slice(&max_prims);
         }
         total
     }
@@ -2449,13 +2520,16 @@ impl DefaultAssembler {
             let mut dummy_info =
                 AssemblerNodeInfo::new_child(&parent_info, &nodes[root], &self.code_info);
             let mut dummy_prims: Vec<u32> = Vec::new();
-            let dummy_settings = ChunkSizeSettings {
-                limit: 0,
-                base: 0,
-                metric_enabled: false,
-                pairs: Vec::new(),
-                metric: None,
-            };
+            let mut sizing_settings = std::mem::replace(
+                &mut self.chunk_size_settings,
+                ChunkSizeSettings {
+                    limit: 0,
+                    base: 0,
+                    metric_enabled: false,
+                    pairs: Vec::new(),
+                    metric: None,
+                },
+            );
             let saved = std::mem::replace(&mut self.code, ReverseCodeStream::new(0x100000));
             self.calc_chunk_points(
                 nodes,
@@ -2463,8 +2537,9 @@ impl DefaultAssembler {
                 &parent_info,
                 &mut dummy_info,
                 &mut dummy_prims,
-                &dummy_settings,
+                &mut sizing_settings,
             );
+            self.chunk_size_settings = sizing_settings;
             self.calc_terminal_ids_for_chunks(nodes, root, root_chunk_id, 0);
             self.code = saved;
 
@@ -2537,6 +2612,27 @@ pub fn copy_code_and_embed_terminals(
     destination.pos - old_size
 }
 
+/// The chunk-entry form of the stream copy: embeds the terminal
+/// references and copies the code exactly as
+/// `copy_code_and_embed_terminals` does, then appends the source
+/// stream's fixup entries to the destination's fixup list, each
+/// re-based by the difference between the two streams' positions
+/// (the destination position is read after the copy, as in the
+/// original). Returns how far the destination's position grew.
+pub fn copy_code_and_embed_terminals_with_fixups(
+    source: &ReverseCodeStream,
+    terminals: &[i32],
+    destination: &mut ReverseCodeStream,
+    has_compressor: bool,
+) -> i32 {
+    let copied = copy_code_and_embed_terminals(source, terminals, destination, has_compressor);
+    let adjustment = destination.pos - source.pos;
+    for &(offset, value) in &source.fixups {
+        destination.fixups.push((offset + adjustment, value));
+    }
+    copied
+}
+
 /// Pre-calculates the shift level for a tree node (the assembler's
 /// scale pre-pass over the MOPP tree; the same algorithm as
 /// `pre_calc_scale_recurse`, applied to `MoppNode` fields: flag byte a
@@ -2568,7 +2664,9 @@ pub fn pre_calc_scale(
                 }
             }
         }
-        let mut cp = ((params.scale as f64) * (0.9f32 as f64) * (prev as f64)).round() as i32 as u32;
+        let mut cp =
+            super::float_to_int_round(((params.scale as f64) * (0.9f32 as f64) * (prev as f64)) as f32)
+                as u32;
         let mut k = 0;
         while cp != 0 {
             cp >>= 1;
