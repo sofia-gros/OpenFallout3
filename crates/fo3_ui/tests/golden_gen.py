@@ -163,7 +163,7 @@ def disp_term(disp):
 
 
 def merchant_buy_factor(skill, disp):
-    """FUN_00585530 (canon, ledger-S011 row 102): GMST inputs are f32 values
+    """merchant buy factor (canon, ledger-S011 row 102): GMST inputs are f32 values
     widened to f64; capped = skill > 100 ? 100.0 : skill (f64);
     value = (f32)(BuyBase - sqrt(200 - capped) * BuyMult
     - disp_term * DispBase); result = (f32)((f64)value * 0.01)."""
@@ -175,7 +175,7 @@ def merchant_buy_factor(skill, disp):
 
 
 def merchant_sell_factor(skill, disp):
-    """FUN_005855b0 (canon, ledger-S011 row 103): steps in f64 with GMST
+    """merchant sell factor (canon, ledger-S011 row 103): steps in f64 with GMST
     inputs as f32 widened to f64: t = 200 - capped; t = sqrt(t);
     t *= SellMult; t += SellBase; t += disp_term * DispBase; f = (f32)t;
     result = (f32)((f64)f * 0.01)."""
