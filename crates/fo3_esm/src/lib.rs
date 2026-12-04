@@ -9,6 +9,7 @@
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
 pub mod actor_base_data;
+pub mod biped_model;
 pub mod actor_values;
 pub mod effects;
 pub mod faction;
