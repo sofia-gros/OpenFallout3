@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 25 件の
-//! 初期化関数を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 50 件の
+//! 初期化関数 (25 件ずつ 2 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -316,6 +316,48 @@ static DISP_TARGET_FACTION_MULT: GameSetting =
 static DISP_TARGET_FACTION_RANK_BASE: GameSetting =
     GameSetting::new(0x3f80_0000, "fDispTargetFactionRankBase");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、次の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static DISP_TARGET_FACTION_RANK_MULT: GameSetting =
+    GameSetting::new(0x3f00_0000, "fDispTargetFactionRankMult");
+static DISP_TARGET_WEAPON_BASE: GameSetting =
+    GameSetting::new(0xc120_0000, "fDispTargetWeaponBase");
+static DISP_TARGET_DISEASE_BASE: GameSetting =
+    GameSetting::new(0x0000_0000, "fDispTargetDiseaseBase");
+static DISP_TARGET_CHAR_OFFSET: GameSetting =
+    GameSetting::new(0x40a0_0000, "fDispTargetCharOffset");
+static FIGHT_DISP_BASE: GameSetting = GameSetting::new(0x4248_0000, "fFightDispBase");
+static FIGHT_DISP_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fFightDispMult");
+static FIGHT_AGGR_BASE: GameSetting = GameSetting::new(0xc2a0_0000, "fFightAggrBase");
+static FIGHT_AGGR_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fFightAggrMult");
+static FIGHT_DISTANCE_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fFightDistanceBase");
+static FIGHT_DISTANCE_MULT: GameSetting = GameSetting::new(0xbba3_d70a, "fFightDistanceMult");
+static FIGHT_FRIEND_DISP_BASE: GameSetting =
+    GameSetting::new(0xc248_0000, "fFightFriendDispBase");
+static FIGHT_FRIEND_DISP_MULT: GameSetting =
+    GameSetting::new(0x3f80_0000, "fFightFriendDispMult");
+static FIGHT_ABLE_TO_DETECT_TIMER: GameSetting =
+    GameSetting::new(0x4040_0000, "fFightAbleToDetectTimer");
+static AI_FRIENDLY_HIT_MIN_DISPOSITION: GameSetting =
+    GameSetting::new(0x0000_000f, "iAIFriendlyHitMinDisposition");
+static SEARCH_PACKAGE_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fSearchPackageTimer");
+static SEARCH_PACKAGE_DISTANCE_TO_TARGET: GameSetting =
+    GameSetting::new(0x43af_0000, "fSearchPackageDistanceToTarget");
+static AI_ACQUIRE_STEAL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAiAcquireStealBase");
+static AI_ACQUIRE_STEAL_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fAiAcquireStealMult");
+static AI_ACQUIRE_PICK_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAiAcquirePickBase");
+static AI_ACQUIRE_PICK_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fAiAcquirePickMult");
+static AI_ACQUIRE_KILL_BASE: GameSetting = GameSetting::new(0x4248_0000, "fAiAcquireKillBase");
+static AI_ACQUIRE_KILL_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fAiAcquireKillMult");
+static FRIEND_HIT_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fFriendHitTimer");
+static FRIEND_MINIMUM_LAST_HIT_TIME: GameSetting =
+    GameSetting::new(0x3f00_0000, "fFriendMinimumLastHitTime");
+static FRIEND_HIT_COMBAT_ALLOWED: GameSetting =
+    GameSetting::new(0x0000_0003, "iFriendHitCombatAllowed");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -343,6 +385,35 @@ pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &DISP_TARGET_RACE_MULT,
     &DISP_TARGET_FACTION_MULT,
     &DISP_TARGET_FACTION_RANK_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、次の 25 件)。
+pub static SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &DISP_TARGET_FACTION_RANK_MULT,
+    &DISP_TARGET_WEAPON_BASE,
+    &DISP_TARGET_DISEASE_BASE,
+    &DISP_TARGET_CHAR_OFFSET,
+    &FIGHT_DISP_BASE,
+    &FIGHT_DISP_MULT,
+    &FIGHT_AGGR_BASE,
+    &FIGHT_AGGR_MULT,
+    &FIGHT_DISTANCE_BASE,
+    &FIGHT_DISTANCE_MULT,
+    &FIGHT_FRIEND_DISP_BASE,
+    &FIGHT_FRIEND_DISP_MULT,
+    &FIGHT_ABLE_TO_DETECT_TIMER,
+    &AI_FRIENDLY_HIT_MIN_DISPOSITION,
+    &SEARCH_PACKAGE_TIMER,
+    &SEARCH_PACKAGE_DISTANCE_TO_TARGET,
+    &AI_ACQUIRE_STEAL_BASE,
+    &AI_ACQUIRE_STEAL_MULT,
+    &AI_ACQUIRE_PICK_BASE,
+    &AI_ACQUIRE_PICK_MULT,
+    &AI_ACQUIRE_KILL_BASE,
+    &AI_ACQUIRE_KILL_MULT,
+    &FRIEND_HIT_TIMER,
+    &FRIEND_MINIMUM_LAST_HIT_TIME,
+    &FRIEND_HIT_COMBAT_ALLOWED,
 ];
 
 // ---------------------------------------------------------------------------
@@ -475,6 +546,136 @@ pub fn initialize_setting_disp_target_faction_rank_base() {
     initialize_setting(&DISP_TARGET_FACTION_RANK_BASE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、次の 25 件)。各関数は対応する静的設定を
+// コレクションへ登録し、終了時クリーンアップを登録する。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca0990 の初期化関数 (fDispTargetFactionRankMult)。
+pub fn initialize_setting_disp_target_faction_rank_mult() {
+    initialize_setting(&DISP_TARGET_FACTION_RANK_MULT);
+}
+
+/// 原典アドレス 0x00ca09f0 の初期化関数 (fDispTargetWeaponBase)。
+pub fn initialize_setting_disp_target_weapon_base() {
+    initialize_setting(&DISP_TARGET_WEAPON_BASE);
+}
+
+/// 原典アドレス 0x00ca0a50 の初期化関数 (fDispTargetDiseaseBase)。
+pub fn initialize_setting_disp_target_disease_base() {
+    initialize_setting(&DISP_TARGET_DISEASE_BASE);
+}
+
+/// 原典アドレス 0x00ca0ab0 の初期化関数 (fDispTargetCharOffset)。
+pub fn initialize_setting_disp_target_char_offset() {
+    initialize_setting(&DISP_TARGET_CHAR_OFFSET);
+}
+
+/// 原典アドレス 0x00ca0b10 の初期化関数 (fFightDispBase)。
+pub fn initialize_setting_fight_disp_base() {
+    initialize_setting(&FIGHT_DISP_BASE);
+}
+
+/// 原典アドレス 0x00ca0b70 の初期化関数 (fFightDispMult)。
+pub fn initialize_setting_fight_disp_mult() {
+    initialize_setting(&FIGHT_DISP_MULT);
+}
+
+/// 原典アドレス 0x00ca0bd0 の初期化関数 (fFightAggrBase)。
+pub fn initialize_setting_fight_aggr_base() {
+    initialize_setting(&FIGHT_AGGR_BASE);
+}
+
+/// 原典アドレス 0x00ca0c30 の初期化関数 (fFightAggrMult)。
+pub fn initialize_setting_fight_aggr_mult() {
+    initialize_setting(&FIGHT_AGGR_MULT);
+}
+
+/// 原典アドレス 0x00ca0c90 の初期化関数 (fFightDistanceBase)。
+pub fn initialize_setting_fight_distance_base() {
+    initialize_setting(&FIGHT_DISTANCE_BASE);
+}
+
+/// 原典アドレス 0x00ca0cf0 の初期化関数 (fFightDistanceMult)。
+pub fn initialize_setting_fight_distance_mult() {
+    initialize_setting(&FIGHT_DISTANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca0d50 の初期化関数 (fFightFriendDispBase)。
+pub fn initialize_setting_fight_friend_disp_base() {
+    initialize_setting(&FIGHT_FRIEND_DISP_BASE);
+}
+
+/// 原典アドレス 0x00ca0db0 の初期化関数 (fFightFriendDispMult)。
+pub fn initialize_setting_fight_friend_disp_mult() {
+    initialize_setting(&FIGHT_FRIEND_DISP_MULT);
+}
+
+/// 原典アドレス 0x00ca0e10 の初期化関数 (fFightAbleToDetectTimer)。
+pub fn initialize_setting_fight_able_to_detect_timer() {
+    initialize_setting(&FIGHT_ABLE_TO_DETECT_TIMER);
+}
+
+/// 原典アドレス 0x00ca0e70 の初期化関数 (iAIFriendlyHitMinDisposition)。
+pub fn initialize_setting_ai_friendly_hit_min_disposition() {
+    initialize_setting(&AI_FRIENDLY_HIT_MIN_DISPOSITION);
+}
+
+/// 原典アドレス 0x00ca0ed0 の初期化関数 (fSearchPackageTimer)。
+pub fn initialize_setting_search_package_timer() {
+    initialize_setting(&SEARCH_PACKAGE_TIMER);
+}
+
+/// 原典アドレス 0x00ca0f30 の初期化関数 (fSearchPackageDistanceToTarget)。
+pub fn initialize_setting_search_package_distance_to_target() {
+    initialize_setting(&SEARCH_PACKAGE_DISTANCE_TO_TARGET);
+}
+
+/// 原典アドレス 0x00ca0f90 の初期化関数 (fAiAcquireStealBase)。
+pub fn initialize_setting_ai_acquire_steal_base() {
+    initialize_setting(&AI_ACQUIRE_STEAL_BASE);
+}
+
+/// 原典アドレス 0x00ca0ff0 の初期化関数 (fAiAcquireStealMult)。
+pub fn initialize_setting_ai_acquire_steal_mult() {
+    initialize_setting(&AI_ACQUIRE_STEAL_MULT);
+}
+
+/// 原典アドレス 0x00ca1050 の初期化関数 (fAiAcquirePickBase)。
+pub fn initialize_setting_ai_acquire_pick_base() {
+    initialize_setting(&AI_ACQUIRE_PICK_BASE);
+}
+
+/// 原典アドレス 0x00ca10b0 の初期化関数 (fAiAcquirePickMult)。
+pub fn initialize_setting_ai_acquire_pick_mult() {
+    initialize_setting(&AI_ACQUIRE_PICK_MULT);
+}
+
+/// 原典アドレス 0x00ca1110 の初期化関数 (fAiAcquireKillBase)。
+pub fn initialize_setting_ai_acquire_kill_base() {
+    initialize_setting(&AI_ACQUIRE_KILL_BASE);
+}
+
+/// 原典アドレス 0x00ca1170 の初期化関数 (fAiAcquireKillMult)。
+pub fn initialize_setting_ai_acquire_kill_mult() {
+    initialize_setting(&AI_ACQUIRE_KILL_MULT);
+}
+
+/// 原典アドレス 0x00ca11d0 の初期化関数 (fFriendHitTimer)。
+pub fn initialize_setting_friend_hit_timer() {
+    initialize_setting(&FRIEND_HIT_TIMER);
+}
+
+/// 原典アドレス 0x00ca1230 の初期化関数 (fFriendMinimumLastHitTime)。
+pub fn initialize_setting_friend_minimum_last_hit_time() {
+    initialize_setting(&FRIEND_MINIMUM_LAST_HIT_TIME);
+}
+
+/// 原典アドレス 0x00ca1290 の初期化関数 (iFriendHitCombatAllowed)。
+pub fn initialize_setting_friend_hit_combat_allowed() {
+    initialize_setting(&FRIEND_HIT_COMBAT_ALLOWED);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,6 +721,67 @@ mod tests {
         assert_eq!(PICK_UP_WEAPON_DELAY.value_as_f32(), 0.8);
         assert_eq!(SNEAK_NOTICED_MIN.value_as_f32(), -20.0);
         assert_eq!(PLAYER_TELEPORT_FADE_SECONDS.value_as_f32(), 0.001);
+    }
+
+    #[test]
+    fn second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fDispTargetFactionRankMult", 0x3f00_0000),
+            ("fDispTargetWeaponBase", 0xc120_0000),
+            ("fDispTargetDiseaseBase", 0x0000_0000),
+            ("fDispTargetCharOffset", 0x40a0_0000),
+            ("fFightDispBase", 0x4248_0000),
+            ("fFightDispMult", 0xbf80_0000),
+            ("fFightAggrBase", 0xc2a0_0000),
+            ("fFightAggrMult", 0x3f80_0000),
+            ("fFightDistanceBase", 0x3f80_0000),
+            ("fFightDistanceMult", 0xbba3_d70a),
+            ("fFightFriendDispBase", 0xc248_0000),
+            ("fFightFriendDispMult", 0x3f80_0000),
+            ("fFightAbleToDetectTimer", 0x4040_0000),
+            ("iAIFriendlyHitMinDisposition", 0x0000_000f),
+            ("fSearchPackageTimer", 0x4120_0000),
+            ("fSearchPackageDistanceToTarget", 0x43af_0000),
+            ("fAiAcquireStealBase", 0x0000_0000),
+            ("fAiAcquireStealMult", 0xbf80_0000),
+            ("fAiAcquirePickBase", 0x0000_0000),
+            ("fAiAcquirePickMult", 0xbf80_0000),
+            ("fAiAcquireKillBase", 0x4248_0000),
+            ("fAiAcquireKillMult", 0xbf80_0000),
+            ("fFriendHitTimer", 0x4120_0000),
+            ("fFriendMinimumLastHitTime", 0x3f00_0000),
+            ("iFriendHitCombatAllowed", 0x0000_0003),
+        ];
+        for (setting, (name, bits)) in SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(AI_FRIENDLY_HIT_MIN_DISPOSITION.value_as_i32(), 15);
+        assert_eq!(FRIEND_HIT_COMBAT_ALLOWED.value_as_i32(), 3);
+        assert_eq!(DISP_TARGET_FACTION_RANK_MULT.value_as_f32(), 0.5);
+        assert_eq!(DISP_TARGET_WEAPON_BASE.value_as_f32(), -10.0);
+        assert_eq!(FIGHT_AGGR_BASE.value_as_f32(), -80.0);
+        assert_eq!(FIGHT_DISTANCE_MULT.value_as_f32(), -0.005);
+        assert_eq!(SEARCH_PACKAGE_DISTANCE_TO_TARGET.value_as_f32(), 350.0);
+    }
+
+    #[test]
+    fn register_inserts_each_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
     }
 
     #[test]
@@ -588,7 +850,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 25] = [
+        let initializers: [fn(); 50] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -614,14 +876,41 @@ mod tests {
             initialize_setting_disp_target_race_mult,
             initialize_setting_disp_target_faction_mult,
             initialize_setting_disp_target_faction_rank_base,
+            initialize_setting_disp_target_faction_rank_mult,
+            initialize_setting_disp_target_weapon_base,
+            initialize_setting_disp_target_disease_base,
+            initialize_setting_disp_target_char_offset,
+            initialize_setting_fight_disp_base,
+            initialize_setting_fight_disp_mult,
+            initialize_setting_fight_aggr_base,
+            initialize_setting_fight_aggr_mult,
+            initialize_setting_fight_distance_base,
+            initialize_setting_fight_distance_mult,
+            initialize_setting_fight_friend_disp_base,
+            initialize_setting_fight_friend_disp_mult,
+            initialize_setting_fight_able_to_detect_timer,
+            initialize_setting_ai_friendly_hit_min_disposition,
+            initialize_setting_search_package_timer,
+            initialize_setting_search_package_distance_to_target,
+            initialize_setting_ai_acquire_steal_base,
+            initialize_setting_ai_acquire_steal_mult,
+            initialize_setting_ai_acquire_pick_base,
+            initialize_setting_ai_acquire_pick_mult,
+            initialize_setting_ai_acquire_kill_base,
+            initialize_setting_ai_acquire_kill_mult,
+            initialize_setting_friend_hit_timer,
+            initialize_setting_friend_minimum_last_hit_time,
+            initialize_setting_friend_hit_combat_allowed,
         ];
         for initialize in initializers {
             initialize();
         }
         let found = lookup_registered_setting(FIRST_BLOCK_SETTINGS[0].name().unwrap());
         assert_eq!(found, Some(FIRST_BLOCK_SETTINGS[0]));
+        let found = lookup_registered_setting(SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SECOND_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 25);
+            assert_eq!(collection.registered_count(), 50);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {

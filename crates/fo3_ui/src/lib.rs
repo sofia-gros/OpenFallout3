@@ -88,5 +88,6 @@ pub use rng::{ScriptedRng, UiRng, XorShiftRng};
 pub use settings::UiSettings;
 pub use setting_collection::{
     ensure_setting_collection, lookup_registered_setting, run_setting_exit_cleanups, GameSetting,
-    SettingCollection, FIRST_BLOCK_SETTINGS, SETTING_COLLECTION_BUCKET_COUNT,
+    SettingCollection, FIRST_BLOCK_SETTINGS, SECOND_BLOCK_SETTINGS,
+    SETTING_COLLECTION_BUCKET_COUNT,
 };
