@@ -24,6 +24,8 @@ mod inventory;
 mod loader;
 mod pipboy;
 mod player;
+#[cfg(test)]
+mod playercam_probe;
 mod streamer;
 #[cfg(test)]
 mod streaming_tests;
