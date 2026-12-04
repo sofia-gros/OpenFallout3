@@ -7,6 +7,16 @@
 //! order and constants are preserved. Collaborator operations that
 //! belong to other translation units are expressed as closures or
 //! small traits so this module stays independent of those types.
+//!
+//! Binding audit (TESOBJREFR-BIND lane): every closure below was
+//! checked against the canon bodies and against the TESCORE
+//! foundation (the form registry, the file record/chunk reader and
+//! the data-handler core in the ESM crate). None of these bodies
+//! calls any of those three collaborators: every collaborator here
+//! is a Havok or Gamebryo serialization, physics-world, container,
+//! string-formatting or allocator operation, which the foundation
+//! does not provide. The closures therefore stay as they are, and
+//! this crate deliberately takes no dependency on the ESM crate.
 
 /// Swaps the byte order of a 32-bit value (canon byteswap operation).
 pub fn swap_bytes_u32(value: u32) -> u32 {
