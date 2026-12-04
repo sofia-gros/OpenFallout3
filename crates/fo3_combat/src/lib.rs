@@ -53,10 +53,12 @@ pub mod style;
 pub mod vats;
 
 pub use damage::{
-    apply_damage_resistance, arm_usability, condition_factor, expected_damage, paper_damage,
-    resolve_hit, skill_factor, HitResolution, HitTargetState,
+    apply_damage_resistance, arm_usability, condition_factor, condition_jam_factor,
+    condition_rate_of_fire_factor, expected_damage, paper_damage, resolve_hit, round_to_step,
+    skill_factor, ExpectedDamageInput, ExpectedDamageWeapon, HitResolution, HitTargetState,
+    WeaponDamagePerkHook,
 };
-pub use hit::{gun_spread_deg, vats_hit_chance, Posture, VatsChanceInput};
+pub use hit::{gun_spread_deg, vats_hit_chance, Posture, VatsChanceInput, VatsTarget, VatsWeapon};
 pub use rng::{CombatRng, ScriptedRng, XorShiftRng};
 pub use settings::CombatSettings;
 pub use state::{av, ActorValues, AvSet, BodyPartTarget, WeaponAttack};
