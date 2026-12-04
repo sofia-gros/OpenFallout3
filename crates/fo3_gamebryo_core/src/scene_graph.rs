@@ -792,11 +792,12 @@ impl SceneGraph {
         }
     }
 
-    /// Forwards a scene-object update to the held object.
+    /// Forwards a scene-object update to the held object. The
+    /// forwarding is unconditional: a holder with no held object is
+    /// a hard failure (a panic here), never a silent skip.
     pub fn update_held_scene_object(&mut self, held: &HeldSceneObject) {
-        if let Some(object) = held.object {
-            self.update_scene_object(object);
-        }
+        let object = held.object.unwrap();
+        self.update_scene_object(object);
     }
 
     /// Culls the object: the culling process is invoked for the
@@ -2109,7 +2110,9 @@ impl SceneGraph {
 
     /// Inserts an element into a child array at the given index,
     /// shifting later entries up by one, and returns the index. A
-    /// null element is rejected with `u32::MAX`.
+    /// null element is rejected with `u32::MAX`. An index beyond
+    /// the current size grows the array to hold the element at
+    /// exactly that index, leaving empty slots in the gap.
     pub fn child_array_insert_at(
         array: &mut Vec<Option<SceneObjectId>>,
         index: usize,
@@ -2118,8 +2121,14 @@ impl SceneGraph {
         if element.is_none() {
             return u32::MAX;
         }
-        let index = index.min(array.len());
-        array.insert(index, element);
+        if index < array.len() {
+            array.insert(index, element);
+        } else {
+            while array.len() < index {
+                array.push(None);
+            }
+            array.push(element);
+        }
         index as u32
     }
 
