@@ -10,6 +10,7 @@
 pub mod collision_layers;
 pub mod rapier;
 pub mod traits;
+pub mod world_core;
 
 pub use collision_layers::layer_to_interaction_groups;
 pub use rapier::{
@@ -18,6 +19,9 @@ pub use rapier::{
 };
 pub use rapier3d::prelude::RigidBodyHandle;
 pub use traits::{CharacterState, InteractionRayHit, PhysicsBackend, RayIntersection};
+pub use world_core::{
+    GamebryoPendingAdds, PendingOperation, PhysicsSystemContents, WorldCore, WorldSettings,
+};
 
 #[cfg(test)]
 mod tests {
