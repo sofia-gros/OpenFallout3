@@ -15,7 +15,8 @@ use glam::{Mat4, Vec3};
 use super::mesh::to_core_transform;
 use crate::lighting::PlacedPointLight;
 use crate::particles::{
-    EmitterDef, EmitterShape, KeyTrack, ModifierDef, ParticleSystemDef, SpawnDef,
+    EmitterDef, EmitterShape, KeyTrack, MeshGeometryDef, ModifierDef, ParticleSystemDef,
+    SpawnDef,
 };
 
 /// デカール配置ベクトルの収集結果 (衝突データ駆動の投影は Phase 7 側の
@@ -753,31 +754,66 @@ fn convert_emitter(
             &m.core,
         )),
         NifBlock::NiPSysMeshEmitter(m) => {
-            let mut vertices: Vec<Vec3> = Vec::new();
+            // 正典のメッシュエミッタはジオメトリごとにサンプリングする
+            // ため、ジオメトリ単位で頂点/法線/三角形とワールド変換を保持する。
+            let mut geometries: Vec<MeshGeometryDef> = Vec::new();
             for &mesh_ref in &m.emitter_meshes {
-                match nif.blocks.get(mesh_ref as usize) {
-                    Some(NifBlock::NiTriShape(g)) => {
-                        if let Some(NifBlock::NiTriShapeData(d)) =
-                            nif.blocks.get(g.geom.data as usize)
-                        {
-                            collect_verts(&d.common, &mut vertices);
-                        }
-                    }
+                let entry = match nif.blocks.get(mesh_ref as usize) {
+                    Some(NifBlock::NiTriShape(g)) => match nif.blocks.get(g.geom.data as usize) {
+                        Some(NifBlock::NiTriShapeData(d)) => Some((
+                            &d.common,
+                            d.triangles
+                                .iter()
+                                .map(|t| [t.v1, t.v2, t.v3])
+                                .collect::<Vec<[u16; 3]>>(),
+                        )),
+                        _ => None,
+                    },
                     Some(NifBlock::NiTriStrips(g)) => {
-                        if let Some(NifBlock::NiTriStripsData(d)) =
-                            nif.blocks.get(g.geom.data as usize)
-                        {
-                            collect_verts(&d.common, &mut vertices);
+                        match nif.blocks.get(g.geom.data as usize) {
+                            Some(NifBlock::NiTriStripsData(d)) => {
+                                let mut triangles = Vec::new();
+                                for strip in &d.strips {
+                                    for w in strip.windows(3) {
+                                        triangles.push([w[0], w[1], w[2]]);
+                                    }
+                                }
+                                Some((&d.common, triangles))
+                            }
+                            _ => None,
                         }
                     }
-                    _ => {}
+                    _ => None,
+                };
+                if let Some((common, triangles)) = entry {
+                    let mut vertices = Vec::new();
+                    collect_verts(common, &mut vertices);
+                    let normals = common
+                        .normals
+                        .iter()
+                        .map(|n| Vec3::new(n.x, n.y, n.z))
+                        .collect();
+                    geometries.push(MeshGeometryDef {
+                        vertices,
+                        normals,
+                        triangles,
+                        world: world_of(mesh_ref, worlds),
+                        is_line_based: false,
+                    });
                 }
             }
-            // メッシュ頂点はメッシュ局所座標。代表変換としてシステム変換を
-            // 用いる (メッシュ個別変換の合成は近似)。
             Some(make(
                 name_of(nif, m.core.modifier.name_index),
-                EmitterShape::Mesh { vertices },
+                EmitterShape::Mesh {
+                    geometries,
+                    initial_velocity_type: m.initial_velocity_type,
+                    emission_type: m.emission_type,
+                    emission_axis: Vec3::new(
+                        m.emission_axis.x,
+                        m.emission_axis.y,
+                        m.emission_axis.z,
+                    ),
+                },
                 system_world,
                 &m.core,
             ))

@@ -23,6 +23,8 @@ pub mod image_space_manager;
 pub mod lip;
 pub mod lod;
 pub mod particle_gpu;
+pub mod particle_mesh_emitter;
+pub mod particle_system;
 pub mod particles;
 pub mod post;
 pub mod mesh;
