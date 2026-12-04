@@ -9,10 +9,87 @@
 use crate::app::ViewerState;
 use crate::interact::InteractableKind;
 use crate::interactive_anim::InteractiveAnimator;
-use crate::ui::{DialogChoice, DialogState, TerminalState, ViewerMode};
+use crate::ui::{DialogChoice, DialogState, LockpickUiState, TerminalState, ViewerMode};
+use fo3_esm::records::refr::LockData;
 use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord};
 use fo3_script::{evaluate_conditions, ConditionContext, ScriptVm};
 use std::collections::HashMap;
+
+/// 施錠対象に対するプレイヤーのアクセス結果。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum LockAccess {
+    /// そのまま作動を続行できる (解錠済み、または鍵で解錠した)。
+    Proceed,
+    /// 作動を中止する (施錠中。ロックピック画面へ遷移した場合を含む)。
+    Blocked,
+}
+
+/// 施錠されたドア・コンテナへのプレイヤー作動を、原典のドアアクセス
+/// 判定の構造で処理する: 既に解錠済みなら通過し、錠前の鍵を所持して
+/// いればその場で解錠して通過する。鍵が無くても、開錠可能な錠前
+/// (Impossible バンド以外) かつボビーピンを所持していれば、スキル
+/// ゲートを経てロックピック画面へ遷移する。どれにも当てはまらなけ
+/// れば施錠されたまま作動できない。
+fn player_lock_access(
+    app: &mut ViewerState,
+    target_form_id: u32,
+    lock: &LockData,
+    target_name: &str,
+) -> LockAccess {
+    let target = FormId(target_form_id);
+    if app.vm.is_unlocked(target) {
+        return LockAccess::Proceed;
+    }
+    if let Some(key) = lock.key {
+        if app.vm.get_item_count(key) > 0 {
+            app.vm.unlock(target);
+            println!("  - 鍵を使って解錠しました。");
+            return LockAccess::Proceed;
+        }
+    }
+    let settings = fo3_ui::UiSettings::from_gmst_map(&app.master_context.gmst_map);
+    let band = fo3_ui::lock_band(lock.lock_level as i32, &settings);
+    if band >= 5 {
+        println!(
+            "  - この錠前は鍵でしか開きません (難易度: {})。",
+            lock.lock_level
+        );
+        return LockAccess::Blocked;
+    }
+    let pins = app
+        .vm
+        .get_item_count(FormId(crate::ui::lockpick::BOBBY_PIN_FORM_ID));
+    if pins == 0 {
+        println!("  - 開錠にはボビーピンが必要です。");
+        return LockAccess::Blocked;
+    }
+    let skill = player_actor_value(&app.vm, "Lockpick") as i32;
+    match fo3_ui::gate(lock.lock_level as i32, skill, &settings) {
+        fo3_ui::LockGate::SkillTooLow { required, .. } => {
+            // 原典のスキル不足メッセージ (ゲーム内では英語原文で表示される)
+            println!(
+                "  - You need a lockpick skill of {} to pick this lock.",
+                required
+            );
+            LockAccess::Blocked
+        }
+        fo3_ui::LockGate::Allowed { .. } => {
+            let mut rng = fo3_ui::XorShiftRng::new(seed_rng());
+            let state = LockpickUiState::new(
+                target_form_id,
+                target_name.to_string(),
+                lock.lock_level,
+                skill,
+                settings,
+                pins,
+                &mut rng,
+            );
+            println!("  - ロックピック画面へ遷移します。");
+            app.set_viewer_mode(ViewerMode::Lockpick(state), None);
+            LockAccess::Blocked
+        }
+    }
+}
 
 /// フォーカス中オブジェクトに対するインタラクトアクション (`E` キー) を実行する。
 pub fn perform_interact(app: &mut ViewerState) {
@@ -47,11 +124,9 @@ pub fn perform_interact(app: &mut ViewerState) {
             is_open,
         } => {
             if let Some(l) = lock {
-                if !app.vm.is_unlocked(FormId(focused.form_id)) {
-                    println!(
-                        "  - このドアは施錠されています (難易度: {})。鍵または開錠が必要です。",
-                        l.lock_level
-                    );
+                if player_lock_access(app, focused.form_id, l, &focused.name)
+                    == LockAccess::Blocked
+                {
                     return;
                 }
             }
@@ -101,11 +176,9 @@ pub fn perform_interact(app: &mut ViewerState) {
             is_open,
         } => {
             if let Some(l) = lock {
-                if !app.vm.is_unlocked(FormId(focused.form_id)) {
-                    println!(
-                        "  - このコンテナは施錠されています (難易度: {})。鍵または開錠が必要です。",
-                        l.lock_level
-                    );
+                if player_lock_access(app, focused.form_id, l, &focused.name)
+                    == LockAccess::Blocked
+                {
                     return;
                 }
             }

@@ -96,6 +96,14 @@ pub struct PhysicsBuildInput {
     /// セル毎の物理専用アイテム列 (描画フィルタで除外された REFR 分)。
     /// `finish_cell_physics` が `build_physics_only_colliders` へ渡す。
     pub all_cell_physics_only: Vec<Vec<CellItem>>,
+    /// セル毎のアニメーション静的物アイテム列 (NiTransformController を
+    /// 持つ配置物)。描画は animated statics 経路が担うが、原典では
+    /// これらもコリジョンとバインディングを持つため、`finish_cell_physics`
+    /// が `build_animated_static_physics` へ渡す。
+    pub all_cell_animated_items: Vec<Vec<CellItem>>,
+    /// アニメーション静的物の FormID → シーン内メッシュ範囲
+    /// (`RenderScene::add_animated_static` が追加した範囲)。
+    pub animated_mesh_ranges: HashMap<u32, std::ops::Range<usize>>,
 }
 
 /// 指定ターゲットのシーン、光源、物理ワールドを一括ロード・構築する。
