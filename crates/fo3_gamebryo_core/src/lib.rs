@@ -5,6 +5,8 @@
 
 pub use glam::{Mat3, Mat4, Vec3};
 
+pub mod extra_data;
+
 /// Gamebryo 2.6 におけるローカルおよびワールドトランスフォーム。
 ///
 /// 参照元: `references/nifxml/nif.xml:L178` (`NiTransform`), Gamebryo 2.6 `NiTransform.h`
