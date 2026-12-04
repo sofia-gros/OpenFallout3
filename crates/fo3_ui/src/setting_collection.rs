@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 225 件の
-//! 初期化関数 (25 件ずつ 9 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 250 件の
+//! 初期化関数 (25 件ずつ 10 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -611,6 +611,37 @@ static SANDBOX_SLEEP_START_MAX: GameSetting = GameSetting::new(0x3f80_0000, "fSa
 static SANDBOX_SLEEP_DURATION_MIN: GameSetting = GameSetting::new(0x40c0_0000, "fSandboxSleepDurationMin");
 static SANDBOX_SLEEP_DURATION_MAX: GameSetting = GameSetting::new(0x4120_0000, "fSandboxSleepDurationMax");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、10 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SANDBOX_BREAKFAST_MIN: GameSetting = GameSetting::new(0x40c0_0000, "fSandboxBreakfastMin");
+static SANDBOX_BREAKFAST_MAX: GameSetting = GameSetting::new(0x4110_0000, "fSandboxBreakfastMax");
+static SANDBOX_LUNCH_MIN: GameSetting = GameSetting::new(0x4130_0000, "fSandboxLunchMin");
+static SANDBOX_LUNCH_MAX: GameSetting = GameSetting::new(0x4160_0000, "fSandboxLunchMax");
+static SANDBOX_DINNER_MIN: GameSetting = GameSetting::new(0x4188_0000, "fSandboxDinnerMin");
+static SANDBOX_DINNER_MAX: GameSetting = GameSetting::new(0x41a0_0000, "fSandboxDinnerMax");
+static SANDBOX_MEAL_DURATION_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fSandboxMealDurationMin");
+static SANDBOX_MEAL_DURATION_MAX: GameSetting = GameSetting::new(0x4000_0000, "fSandboxMealDurationMax");
+static SANDBOX_DURATION_BASE: GameSetting = GameSetting::new(0x4120_0000, "fSandboxDurationBase");
+static SANDBOX_DURATION_MULT_FURNITURE: GameSetting = GameSetting::new(0x4000_0000, "fSandboxDurationMultFurniture");
+static SANDBOX_DURATION_MULT_IDLE_MARKER: GameSetting = GameSetting::new(0x3f80_0000, "fSandboxDurationMultIdleMarker");
+static SANDBOX_DURATION_MULT_EATING: GameSetting = GameSetting::new(0x3f40_0000, "fSandboxDurationMultEating");
+static SANDBOX_DURATION_MULT_WANDERING: GameSetting = GameSetting::new(0x3f00_0000, "fSandboxDurationMultWandering");
+static SANDBOX_ENERGY_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fSandboxEnergyMult");
+static SANDBOX_ENERGY_MULT_FURNITURE: GameSetting = GameSetting::new(0xbdcc_cccd, "fSandboxEnergyMultFurniture");
+static SANDBOX_ENERGY_MULT_IDLE_MARKER: GameSetting = GameSetting::new(0x3d4c_cccd, "fSandboxEnergyMultIdleMarker");
+static SANDBOX_ENERGY_MULT_EATING: GameSetting = GameSetting::new(0xbd4c_cccd, "fSandboxEnergyMultEating");
+static SANDBOX_ENERGY_MULT_WANDERING: GameSetting = GameSetting::new(0x3e4c_cccd, "fSandboxEnergyMultWandering");
+static SANDBOX_DURATION_RANGE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fSandboxDurationRangeMult");
+static RADIATION_RESISTANCE_AVOID_LEVEL: GameSetting = GameSetting::new(0x4120_0000, "fRadiationResistanceAvoidLevel");
+static SKILL_POINTS_TAG_SKILL_MULT: GameSetting = GameSetting::new(0x0000_0001, "iSkillPointsTagSkillMult");
+static KARMA_MOD_KILLING_EVIL_ACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fKarmaModKillingEvilActor");
+static KARMA_MOD_MURDERING_NON_EVIL_NPC: GameSetting = GameSetting::new(0xc2c8_0000, "fKarmaModMurderingNonEvilNPC");
+static KARMA_MOD_MURDERING_NON_EVIL_CREATURE: GameSetting = GameSetting::new(0xc1c8_0000, "fKarmaModMurderingNonEvilCreature");
+static KARMA_MOD_STEALING: GameSetting = GameSetting::new(0xc0a0_0000, "fKarmaModStealing");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -870,6 +901,35 @@ pub static NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SANDBOX_SLEEP_START_MAX,
     &SANDBOX_SLEEP_DURATION_MIN,
     &SANDBOX_SLEEP_DURATION_MAX,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、10 番目の 25 件)。
+pub static TENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &SANDBOX_BREAKFAST_MIN,
+    &SANDBOX_BREAKFAST_MAX,
+    &SANDBOX_LUNCH_MIN,
+    &SANDBOX_LUNCH_MAX,
+    &SANDBOX_DINNER_MIN,
+    &SANDBOX_DINNER_MAX,
+    &SANDBOX_MEAL_DURATION_MIN,
+    &SANDBOX_MEAL_DURATION_MAX,
+    &SANDBOX_DURATION_BASE,
+    &SANDBOX_DURATION_MULT_FURNITURE,
+    &SANDBOX_DURATION_MULT_IDLE_MARKER,
+    &SANDBOX_DURATION_MULT_EATING,
+    &SANDBOX_DURATION_MULT_WANDERING,
+    &SANDBOX_ENERGY_MULT,
+    &SANDBOX_ENERGY_MULT_FURNITURE,
+    &SANDBOX_ENERGY_MULT_IDLE_MARKER,
+    &SANDBOX_ENERGY_MULT_EATING,
+    &SANDBOX_ENERGY_MULT_WANDERING,
+    &SANDBOX_DURATION_RANGE_MULT,
+    &RADIATION_RESISTANCE_AVOID_LEVEL,
+    &SKILL_POINTS_TAG_SKILL_MULT,
+    &KARMA_MOD_KILLING_EVIL_ACTOR,
+    &KARMA_MOD_MURDERING_NON_EVIL_NPC,
+    &KARMA_MOD_MURDERING_NON_EVIL_CREATURE,
+    &KARMA_MOD_STEALING,
 ];
 
 // ---------------------------------------------------------------------------
@@ -2036,6 +2096,136 @@ pub fn initialize_setting_sandbox_sleep_duration_max() {
     initialize_setting(&SANDBOX_SLEEP_DURATION_MAX);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、10 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca5490 の初期化関数 (fSandboxBreakfastMin)。
+pub fn initialize_setting_sandbox_breakfast_min() {
+    initialize_setting(&SANDBOX_BREAKFAST_MIN);
+}
+
+/// 原典アドレス 0x00ca54f0 の初期化関数 (fSandboxBreakfastMax)。
+pub fn initialize_setting_sandbox_breakfast_max() {
+    initialize_setting(&SANDBOX_BREAKFAST_MAX);
+}
+
+/// 原典アドレス 0x00ca5550 の初期化関数 (fSandboxLunchMin)。
+pub fn initialize_setting_sandbox_lunch_min() {
+    initialize_setting(&SANDBOX_LUNCH_MIN);
+}
+
+/// 原典アドレス 0x00ca55b0 の初期化関数 (fSandboxLunchMax)。
+pub fn initialize_setting_sandbox_lunch_max() {
+    initialize_setting(&SANDBOX_LUNCH_MAX);
+}
+
+/// 原典アドレス 0x00ca5610 の初期化関数 (fSandboxDinnerMin)。
+pub fn initialize_setting_sandbox_dinner_min() {
+    initialize_setting(&SANDBOX_DINNER_MIN);
+}
+
+/// 原典アドレス 0x00ca5670 の初期化関数 (fSandboxDinnerMax)。
+pub fn initialize_setting_sandbox_dinner_max() {
+    initialize_setting(&SANDBOX_DINNER_MAX);
+}
+
+/// 原典アドレス 0x00ca56d0 の初期化関数 (fSandboxMealDurationMin)。
+pub fn initialize_setting_sandbox_meal_duration_min() {
+    initialize_setting(&SANDBOX_MEAL_DURATION_MIN);
+}
+
+/// 原典アドレス 0x00ca5730 の初期化関数 (fSandboxMealDurationMax)。
+pub fn initialize_setting_sandbox_meal_duration_max() {
+    initialize_setting(&SANDBOX_MEAL_DURATION_MAX);
+}
+
+/// 原典アドレス 0x00ca5790 の初期化関数 (fSandboxDurationBase)。
+pub fn initialize_setting_sandbox_duration_base() {
+    initialize_setting(&SANDBOX_DURATION_BASE);
+}
+
+/// 原典アドレス 0x00ca57f0 の初期化関数 (fSandboxDurationMultFurniture)。
+pub fn initialize_setting_sandbox_duration_mult_furniture() {
+    initialize_setting(&SANDBOX_DURATION_MULT_FURNITURE);
+}
+
+/// 原典アドレス 0x00ca5850 の初期化関数 (fSandboxDurationMultIdleMarker)。
+pub fn initialize_setting_sandbox_duration_mult_idle_marker() {
+    initialize_setting(&SANDBOX_DURATION_MULT_IDLE_MARKER);
+}
+
+/// 原典アドレス 0x00ca58b0 の初期化関数 (fSandboxDurationMultEating)。
+pub fn initialize_setting_sandbox_duration_mult_eating() {
+    initialize_setting(&SANDBOX_DURATION_MULT_EATING);
+}
+
+/// 原典アドレス 0x00ca5910 の初期化関数 (fSandboxDurationMultWandering)。
+pub fn initialize_setting_sandbox_duration_mult_wandering() {
+    initialize_setting(&SANDBOX_DURATION_MULT_WANDERING);
+}
+
+/// 原典アドレス 0x00ca5970 の初期化関数 (fSandboxEnergyMult)。
+pub fn initialize_setting_sandbox_energy_mult() {
+    initialize_setting(&SANDBOX_ENERGY_MULT);
+}
+
+/// 原典アドレス 0x00ca59d0 の初期化関数 (fSandboxEnergyMultFurniture)。
+pub fn initialize_setting_sandbox_energy_mult_furniture() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_FURNITURE);
+}
+
+/// 原典アドレス 0x00ca5a30 の初期化関数 (fSandboxEnergyMultIdleMarker)。
+pub fn initialize_setting_sandbox_energy_mult_idle_marker() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_IDLE_MARKER);
+}
+
+/// 原典アドレス 0x00ca5a90 の初期化関数 (fSandboxEnergyMultEating)。
+pub fn initialize_setting_sandbox_energy_mult_eating() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_EATING);
+}
+
+/// 原典アドレス 0x00ca5af0 の初期化関数 (fSandboxEnergyMultWandering)。
+pub fn initialize_setting_sandbox_energy_mult_wandering() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_WANDERING);
+}
+
+/// 原典アドレス 0x00ca5b50 の初期化関数 (fSandboxDurationRangeMult)。
+pub fn initialize_setting_sandbox_duration_range_mult() {
+    initialize_setting(&SANDBOX_DURATION_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca5bb0 の初期化関数 (fRadiationResistanceAvoidLevel)。
+pub fn initialize_setting_radiation_resistance_avoid_level() {
+    initialize_setting(&RADIATION_RESISTANCE_AVOID_LEVEL);
+}
+
+/// 原典アドレス 0x00ca5c10 の初期化関数 (iSkillPointsTagSkillMult)。
+pub fn initialize_setting_skill_points_tag_skill_mult() {
+    initialize_setting(&SKILL_POINTS_TAG_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca5c70 の初期化関数 (fKarmaModKillingEvilActor)。
+pub fn initialize_setting_karma_mod_killing_evil_actor() {
+    initialize_setting(&KARMA_MOD_KILLING_EVIL_ACTOR);
+}
+
+/// 原典アドレス 0x00ca5cd0 の初期化関数 (fKarmaModMurderingNonEvilNPC)。
+pub fn initialize_setting_karma_mod_murdering_non_evil_npc() {
+    initialize_setting(&KARMA_MOD_MURDERING_NON_EVIL_NPC);
+}
+
+/// 原典アドレス 0x00ca5d30 の初期化関数 (fKarmaModMurderingNonEvilCreature)。
+pub fn initialize_setting_karma_mod_murdering_non_evil_creature() {
+    initialize_setting(&KARMA_MOD_MURDERING_NON_EVIL_CREATURE);
+}
+
+/// 原典アドレス 0x00ca5d90 の初期化関数 (fKarmaModStealing)。
+pub fn initialize_setting_karma_mod_stealing() {
+    initialize_setting(&KARMA_MOD_STEALING);
+}
+
+
 
 
 
@@ -2600,6 +2790,70 @@ mod tests {
     }
 
     #[test]
+    fn tenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fSandboxBreakfastMin", 0x40c0_0000),
+            ("fSandboxBreakfastMax", 0x4110_0000),
+            ("fSandboxLunchMin", 0x4130_0000),
+            ("fSandboxLunchMax", 0x4160_0000),
+            ("fSandboxDinnerMin", 0x4188_0000),
+            ("fSandboxDinnerMax", 0x41a0_0000),
+            ("fSandboxMealDurationMin", 0x3f00_0000),
+            ("fSandboxMealDurationMax", 0x4000_0000),
+            ("fSandboxDurationBase", 0x4120_0000),
+            ("fSandboxDurationMultFurniture", 0x4000_0000),
+            ("fSandboxDurationMultIdleMarker", 0x3f80_0000),
+            ("fSandboxDurationMultEating", 0x3f40_0000),
+            ("fSandboxDurationMultWandering", 0x3f00_0000),
+            ("fSandboxEnergyMult", 0x3d4c_cccd),
+            ("fSandboxEnergyMultFurniture", 0xbdcc_cccd),
+            ("fSandboxEnergyMultIdleMarker", 0x3d4c_cccd),
+            ("fSandboxEnergyMultEating", 0xbd4c_cccd),
+            ("fSandboxEnergyMultWandering", 0x3e4c_cccd),
+            ("fSandboxDurationRangeMult", 0x3e80_0000),
+            ("fRadiationResistanceAvoidLevel", 0x4120_0000),
+            ("iSkillPointsTagSkillMult", 0x0000_0001),
+            ("fKarmaModKillingEvilActor", 0x3f80_0000),
+            ("fKarmaModMurderingNonEvilNPC", 0xc2c8_0000),
+            ("fKarmaModMurderingNonEvilCreature", 0xc1c8_0000),
+            ("fKarmaModStealing", 0xc0a0_0000),
+        ];
+        for (setting, (name, bits)) in TENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(SKILL_POINTS_TAG_SKILL_MULT.value_as_i32(), 1);
+        assert_eq!(SANDBOX_BREAKFAST_MIN.value_as_f32(), 6.0);
+        assert_eq!(SANDBOX_DINNER_MAX.value_as_f32(), 20.0);
+        assert_eq!(SANDBOX_DURATION_MULT_EATING.value_as_f32(), 0.75);
+        assert_eq!(SANDBOX_ENERGY_MULT.value_as_f32(), 0.05);
+        assert_eq!(SANDBOX_ENERGY_MULT_FURNITURE.value_as_f32(), -0.1);
+        assert_eq!(SANDBOX_DURATION_RANGE_MULT.value_as_f32(), 0.25);
+        assert_eq!(KARMA_MOD_MURDERING_NON_EVIL_NPC.value_as_f32(), -100.0);
+        assert_eq!(KARMA_MOD_MURDERING_NON_EVIL_CREATURE.value_as_f32(), -25.0);
+        assert_eq!(KARMA_MOD_STEALING.value_as_f32(), -5.0);
+    }
+
+    #[test]
+    fn register_inserts_each_tenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -2665,7 +2919,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 225] = [
+        let initializers: [fn(); 250] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -2891,6 +3145,31 @@ mod tests {
             initialize_setting_sandbox_sleep_start_max,
             initialize_setting_sandbox_sleep_duration_min,
             initialize_setting_sandbox_sleep_duration_max,
+            initialize_setting_sandbox_breakfast_min,
+            initialize_setting_sandbox_breakfast_max,
+            initialize_setting_sandbox_lunch_min,
+            initialize_setting_sandbox_lunch_max,
+            initialize_setting_sandbox_dinner_min,
+            initialize_setting_sandbox_dinner_max,
+            initialize_setting_sandbox_meal_duration_min,
+            initialize_setting_sandbox_meal_duration_max,
+            initialize_setting_sandbox_duration_base,
+            initialize_setting_sandbox_duration_mult_furniture,
+            initialize_setting_sandbox_duration_mult_idle_marker,
+            initialize_setting_sandbox_duration_mult_eating,
+            initialize_setting_sandbox_duration_mult_wandering,
+            initialize_setting_sandbox_energy_mult,
+            initialize_setting_sandbox_energy_mult_furniture,
+            initialize_setting_sandbox_energy_mult_idle_marker,
+            initialize_setting_sandbox_energy_mult_eating,
+            initialize_setting_sandbox_energy_mult_wandering,
+            initialize_setting_sandbox_duration_range_mult,
+            initialize_setting_radiation_resistance_avoid_level,
+            initialize_setting_skill_points_tag_skill_mult,
+            initialize_setting_karma_mod_killing_evil_actor,
+            initialize_setting_karma_mod_murdering_non_evil_npc,
+            initialize_setting_karma_mod_murdering_non_evil_creature,
+            initialize_setting_karma_mod_stealing,
         ];
         for initialize in initializers {
             initialize();
@@ -2913,8 +3192,10 @@ mod tests {
         assert_eq!(found, Some(EIGHTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(NINTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 225);
+            assert_eq!(collection.registered_count(), 250);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
