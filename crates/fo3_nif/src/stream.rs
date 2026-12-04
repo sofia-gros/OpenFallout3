@@ -15,11 +15,11 @@ use std::sync::{Mutex, OnceLock};
 
 /// Highest NIF version the stream accepts and writes (20.2.0.7).
 pub const MAX_NIF_VERSION: u32 = 0x1402_0007;
-/// Lowest NIF version the stream accepts (3.1.0.0).
-pub const MIN_NIF_VERSION: u32 = 0x0301_0000;
+/// Lowest NIF version the stream accepts (4.2.1.0). Provenance: the original executable header reader compares the file version against this bound, stored in its data section, and rejects lower versions as too old; the adjacent maximum bound is 0x14020007.
+pub const MIN_NIF_VERSION: u32 = 0x0402_0100;
 /// Highest NIF user version the stream accepts and writes.
 pub const MAX_USER_VERSION: u32 = 11;
-/// Lowest NIF user version the stream accepts.
+/// Lowest NIF user version the stream accepts. Provenance: the original executable header reader compares the user version against a zero-initialised bound that is never written at runtime, so the minimum is 0 and this check never fires for an unsigned value.
 pub const MIN_USER_VERSION: u32 = 0;
 /// Lowest Bethesda stream version the header reader accepts.
 pub const MIN_BS_VERSION: u32 = 0x15;

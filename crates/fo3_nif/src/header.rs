@@ -162,9 +162,9 @@ impl NifHeader {
             });
         }
 
-        // 2. Version (最小 0x03010000 / 最大 0x14020007)
+        // 2. Version (最小 0x04020100 / 最大 0x14020007)
         let mut version = reader.read_u32::<LittleEndian>()?;
-        if version < 0x0301_0000 {
+        if version < 0x0402_0100 {
             return Err(NifError::StreamError {
                 code: 3,
                 message: "NIF version is too old.".to_string(),
