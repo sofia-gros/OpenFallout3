@@ -2,10 +2,12 @@
 //! function calls the base class's LoadBinary/SaveBinary first (supplied
 //! by the caller, mirroring the virtual base call in the original), then
 //! reads or writes the class's own fields in canon order against the
-//! stream's underlying (load) or backing (save) binary stream. Two rows
-//! (NiColor SaveBinary, NiPoint2 LoadBinary) have no base call at all, and
-//! two load rows end with a stream-level epilogue call, also supplied by
-//! the caller.
+//! stream's underlying (load) or backing (save) binary stream. Three rows
+//! (NiColor SaveBinary, NiPoint2 LoadBinary, NiTransform LoadBinary) have
+//! no base call at all, and several load rows carry a stream-level
+//! epilogue call, also supplied by the caller: for NiPSysVolumeEmitter,
+//! NiPSysPlanarCollider, NiPSysDragModifier and NiPSysEmitterCtlr it sits
+//! immediately after the base call, before any of the class's own fields.
 //!
 //! The quaternion-transform sub-object value is represented by its own
 //! field sequence (translation, rotation, scale), which is the sequence
@@ -225,6 +227,75 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
         is_load: true,
         canon_va: 0x0083_3ab0,
         ops: &[StreamOp::Field("x"), StreamOp::Field("y")],
+    },
+    LoadSaveSpec {
+        class_name: "NiTransform",
+        is_load: true,
+        canon_va: 0x0085_15e0,
+        ops: &[
+            StreamOp::SubObject("orientation"),
+            StreamOp::SubObject("translation"),
+            StreamOp::Field("scale"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysVolumeEmitter",
+        is_load: true,
+        canon_va: 0x00ac_6210,
+        ops: &[StreamOp::BaseCall, StreamOp::StreamCall],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysCylinderEmitter",
+        is_load: true,
+        canon_va: 0x00ab_f740,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("cylinder_radius"),
+            StreamOp::Field("cylinder_height"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysBoxEmitter",
+        is_load: true,
+        canon_va: 0x00ab_fea0,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("width"),
+            StreamOp::Field("height"),
+            StreamOp::Field("depth"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysPlanarCollider",
+        is_load: true,
+        canon_va: 0x00ac_9be0,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::StreamCall,
+            StreamOp::Field("origin_x"),
+            StreamOp::Field("origin_z"),
+            StreamOp::SubObject("first_vector"),
+            StreamOp::SubObject("second_plane_vector"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysDragModifier",
+        is_load: true,
+        canon_va: 0x00ac_c8e0,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::StreamCall,
+            StreamOp::SubObject("drag_direction"),
+            StreamOp::Field("drag_strength"),
+            StreamOp::Field("first_light_parameter"),
+            StreamOp::Field("second_light_parameter"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysEmitterCtlr",
+        is_load: true,
+        canon_va: 0x00ab_bc00,
+        ops: &[StreamOp::BaseCall, StreamOp::StreamCall],
     },
 ];
 
@@ -688,6 +759,156 @@ pub fn load_point2(stream: &mut BinaryStream) -> Point2Fields {
     Point2Fields { x, y }
 }
 
+/// NiTransform's LoadBinary has no base call (it is a standalone value
+/// type): the orientation matrix (nine floats, row by row), then the
+/// translation point (three floats), then the uniform scale.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TransformFields {
+    pub orientation: [f32; 9],
+    pub translation: [f32; 3],
+    pub scale: f32,
+}
+
+pub fn load_transform(stream: &mut BinaryStream) -> TransformFields {
+    let orientation = read_float_array(stream);
+    let translation = read_float_array(stream);
+    let scale = read_float(stream);
+    TransformFields {
+        orientation,
+        translation,
+        scale,
+    }
+}
+
+/// NiPSysVolumeEmitter's LoadBinary has no fields of its own: the
+/// particle-emitter base call, then the stream-level epilogue call.
+pub fn load_psys_volume_emitter(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) {
+    base_load(stream);
+    stream_epilogue(stream);
+}
+
+/// NiPSysCylinderEmitter's own fields, read after the whole
+/// volume-emitter chain: the cylinder radius, then its height.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysCylinderEmitterFields {
+    pub cylinder_radius: f32,
+    pub cylinder_height: f32,
+}
+
+pub fn load_psys_cylinder_emitter(
+    stream: &mut BinaryStream,
+    emitter_base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysCylinderEmitterFields {
+    load_psys_volume_emitter(stream, emitter_base_load, stream_epilogue);
+    let cylinder_radius = read_float(stream);
+    let cylinder_height = read_float(stream);
+    PSysCylinderEmitterFields {
+        cylinder_radius,
+        cylinder_height,
+    }
+}
+
+/// NiPSysBoxEmitter's own fields, read after the whole volume-emitter
+/// chain: the box width, height and depth, in that order.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysBoxEmitterFields {
+    pub width: f32,
+    pub height: f32,
+    pub depth: f32,
+}
+
+pub fn load_psys_box_emitter(
+    stream: &mut BinaryStream,
+    emitter_base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysBoxEmitterFields {
+    load_psys_volume_emitter(stream, emitter_base_load, stream_epilogue);
+    let width = read_float(stream);
+    let height = read_float(stream);
+    let depth = read_float(stream);
+    PSysBoxEmitterFields {
+        width,
+        height,
+        depth,
+    }
+}
+
+/// NiPSysPlanarCollider's own fields: after the collider base call and
+/// the stream-level epilogue call, the plane origin's x and z
+/// coordinates, then the two plane vectors (three floats each).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysPlanarColliderFields {
+    pub origin_x: f32,
+    pub origin_z: f32,
+    pub first_vector: [f32; 3],
+    pub second_plane_vector: [f32; 3],
+}
+
+pub fn load_psys_planar_collider(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysPlanarColliderFields {
+    base_load(stream);
+    stream_epilogue(stream);
+    let origin_x = read_float(stream);
+    let origin_z = read_float(stream);
+    let first_vector = read_float_array(stream);
+    let second_plane_vector = read_float_array(stream);
+    PSysPlanarColliderFields {
+        origin_x,
+        origin_z,
+        first_vector,
+        second_plane_vector,
+    }
+}
+
+/// NiPSysDragModifier's own fields: after the modifier base call and
+/// the stream-level epilogue call, the drag direction vector (three
+/// floats), then the drag strength and the two light parameters.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysDragModifierFields {
+    pub drag_direction: [f32; 3],
+    pub drag_strength: f32,
+    pub first_light_parameter: f32,
+    pub second_light_parameter: f32,
+}
+
+pub fn load_psys_drag_modifier(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysDragModifierFields {
+    base_load(stream);
+    stream_epilogue(stream);
+    let drag_direction = read_float_array(stream);
+    let drag_strength = read_float(stream);
+    let first_light_parameter = read_float(stream);
+    let second_light_parameter = read_float(stream);
+    PSysDragModifierFields {
+        drag_direction,
+        drag_strength,
+        first_light_parameter,
+        second_light_parameter,
+    }
+}
+
+/// NiPSysEmitterCtlr's LoadBinary has no fields of its own: the
+/// modifier-controller base call, then the stream-level epilogue call.
+pub fn load_psys_emitter_ctlr(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) {
+    base_load(stream);
+    stream_epilogue(stream);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -703,18 +924,21 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_twenty_four_rows_with_unique_vas() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 24);
+    fn spec_table_covers_thirty_one_rows_with_unique_vas() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 31);
         let mut vas: Vec<u32> = LOAD_SAVE_SPECS.iter().map(|s| s.canon_va).collect();
         vas.sort_unstable();
         vas.dedup();
-        assert_eq!(vas.len(), 24);
+        assert_eq!(vas.len(), 31);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
-        // Every row except NiColor SaveBinary and NiPoint2 LoadBinary
-        // (which have no base call) starts with the base call.
+        // Every row except NiColor SaveBinary, NiPoint2 LoadBinary and
+        // NiTransform LoadBinary (which have no base call) starts with
+        // the base call.
         assert!(LOAD_SAVE_SPECS
             .iter()
-            .filter(|s| s.class_name != "NiColor" && s.class_name != "NiPoint2")
+            .filter(|s| {
+                s.class_name != "NiColor" && s.class_name != "NiPoint2" && s.class_name != "NiTransform"
+            })
             .all(|s| s.ops[0] == StreamOp::BaseCall));
     }
 
@@ -1025,6 +1249,124 @@ mod tests {
         assert_eq!(fields.x, 8.5);
         assert_eq!(fields.y, -9.5);
         assert_eq!(stream.position(), 8);
+    }
+
+    #[test]
+    fn transform_load_reads_matrix_then_translation_then_scale_without_base() {
+        let mut data = floats_bytes(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]);
+        data.extend(floats_bytes(&[10.0, 11.0, 12.0]));
+        data.extend(floats_bytes(&[2.5]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let fields = load_transform(&mut stream);
+        assert_eq!(
+            fields.orientation,
+            [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]
+        );
+        assert_eq!(fields.translation, [10.0, 11.0, 12.0]);
+        assert_eq!(fields.scale, 2.5);
+        assert_eq!(stream.position(), 52);
+    }
+
+    #[test]
+    fn volume_emitter_load_is_base_then_epilogue() {
+        let mut stream = BinaryStream::from_buffer(vec![0xAA, 0xEE]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        load_psys_volume_emitter(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(stream.position(), 2);
+    }
+
+    #[test]
+    fn cylinder_emitter_load_reads_radius_then_height_after_volume_chain() {
+        let mut data = vec![0xAAu8, 0xEE];
+        data.extend(floats_bytes(&[3.5, 7.25]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        let fields = load_psys_cylinder_emitter(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(fields.cylinder_radius, 3.5);
+        assert_eq!(fields.cylinder_height, 7.25);
+        assert_eq!(stream.position(), 10);
+    }
+
+    #[test]
+    fn box_emitter_load_reads_width_height_depth_after_volume_chain() {
+        let mut data = vec![0xAAu8, 0xEE];
+        data.extend(floats_bytes(&[1.5, 2.5, 3.5]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        let fields = load_psys_box_emitter(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(fields.width, 1.5);
+        assert_eq!(fields.height, 2.5);
+        assert_eq!(fields.depth, 3.5);
+        assert_eq!(stream.position(), 14);
+    }
+
+    #[test]
+    fn planar_collider_load_reads_fields_after_base_and_epilogue() {
+        let mut data = vec![0xAAu8, 0xEE];
+        data.extend(floats_bytes(&[4.0, 5.0]));
+        data.extend(floats_bytes(&[1.0, 0.0, 0.0]));
+        data.extend(floats_bytes(&[0.0, 1.0, 0.0]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        let fields = load_psys_planar_collider(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(fields.origin_x, 4.0);
+        assert_eq!(fields.origin_z, 5.0);
+        assert_eq!(fields.first_vector, [1.0, 0.0, 0.0]);
+        assert_eq!(fields.second_plane_vector, [0.0, 1.0, 0.0]);
+        assert_eq!(stream.position(), 34);
+    }
+
+    #[test]
+    fn drag_modifier_load_reads_direction_then_three_floats_after_epilogue() {
+        let mut data = vec![0xAAu8, 0xEE];
+        data.extend(floats_bytes(&[0.0, -1.0, 0.0]));
+        data.extend(floats_bytes(&[0.5, 10.0, 20.0]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        let fields = load_psys_drag_modifier(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(fields.drag_direction, [0.0, -1.0, 0.0]);
+        assert_eq!(fields.drag_strength, 0.5);
+        assert_eq!(fields.first_light_parameter, 10.0);
+        assert_eq!(fields.second_light_parameter, 20.0);
+        assert_eq!(stream.position(), 26);
+    }
+
+    #[test]
+    fn psys_emitter_ctlr_load_is_base_then_epilogue() {
+        let mut stream = BinaryStream::from_buffer(vec![0xAA, 0xEE]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        load_psys_emitter_ctlr(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(stream.position(), 2);
     }
 
     #[test]
