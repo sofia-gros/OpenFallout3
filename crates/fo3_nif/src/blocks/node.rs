@@ -23,26 +23,63 @@ pub struct NiObjectNET {
     pub controller: i32,
 }
 
+/// `NiObjectNET::read_with_version` の結果。旧バージョン形式では名前が
+/// 文字列テーブル参照ではなく固定文字列として格納されるため、その場合は
+/// 読み取った名前文字列をこちらで返す。
+pub struct NiObjectNetRead {
+    pub net: NiObjectNET,
+    pub legacy_name: Option<String>,
+}
+
 impl NiObjectNET {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let name_index = reader.read_u32::<LittleEndian>()?;
-        let num_extra = reader.read_u32::<LittleEndian>()? as usize;
-        if num_extra > 4096 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("num_extra too large: {}", num_extra),
-            ));
+        Ok(Self::read_with_version(reader, 0x1402_0007)?.net)
+    }
+
+    /// 正典の LoadBinary のバージョン分岐に従う読み取り。
+    /// - 名前: バージョン < 0x14010001 では固定文字列 (長さ + バイト列)、
+    ///   それ以外では文字列テーブル参照 (u32)。
+    /// - 追加データ個数: バージョン < 0x0500000b では読まず (個数はリンク
+    ///   フェーズで解決される)、それ以外でのみ u32 を読む。
+    pub fn read_with_version<R: Read>(reader: &mut R, version: u32) -> io::Result<NiObjectNetRead> {
+        let (name_index, legacy_name) = if version < 0x1401_0001 {
+            let len = reader.read_u32::<LittleEndian>()? as usize;
+            if len > 1_048_576 {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("legacy name too long: {}", len),
+                ));
+            }
+            let mut bytes = vec![0u8; len];
+            reader.read_exact(&mut bytes)?;
+            (0, Some(String::from_utf8_lossy(&bytes).into_owned()))
+        } else {
+            (reader.read_u32::<LittleEndian>()?, None)
+        };
+        if version < 0x0500_000b {
+            return Ok(NiObjectNetRead {
+                net: NiObjectNET {
+                    name_index,
+                    extra_data_list: Vec::new(),
+                    controller: -1,
+                },
+                legacy_name,
+            });
         }
+        let num_extra = reader.read_u32::<LittleEndian>()? as usize;
         let mut extra_data_list = Vec::with_capacity(num_extra);
         for _ in 0..num_extra {
             extra_data_list.push(reader.read_i32::<LittleEndian>()?);
         }
         let controller = reader.read_i32::<LittleEndian>()?;
 
-        Ok(NiObjectNET {
-            name_index,
-            extra_data_list,
-            controller,
+        Ok(NiObjectNetRead {
+            net: NiObjectNET {
+                name_index,
+                extra_data_list,
+                controller,
+            },
+            legacy_name,
         })
     }
 }

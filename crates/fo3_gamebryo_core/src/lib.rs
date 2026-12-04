@@ -8,6 +8,7 @@ pub mod scene_graph;
 pub use glam::{Mat3, Mat4, Vec3};
 
 pub mod extra_data;
+pub mod extra_data_net;
 
 /// Gamebryo 2.6 におけるローカルおよびワールドトランスフォーム。
 ///

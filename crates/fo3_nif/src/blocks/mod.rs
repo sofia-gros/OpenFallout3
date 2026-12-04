@@ -21,11 +21,11 @@ pub use bhk::{
     BhkSphereShape, BhkTransformShape, BhkWorldObjectCommon, Fallout3HavokMaterial, Fallout3Layer,
     HkPackedNiTriStripsData, HkSubPartData, HkTriangleData,
 };
-pub use extra::{BSBound, BSXFlags, NiFloatExtraData, NiIntegerExtraData, NiStringExtraData};
+pub use extra::{BSBound, BSXFlags, NiFloatExtraData, NiIntegerExtraData, NiStringExtraData, NiStringExtraDataRead};
 pub use geometry::{
     NiGeometry, NiGeometryDataCommon, NiTriShape, NiTriShapeData, NiTriStrips, NiTriStripsData,
 };
-pub use node::{BSFadeNode, NiAVObject, NiNode, NiObjectNET};
+pub use node::{BSFadeNode, NiAVObject, NiNode, NiObjectNET, NiObjectNetRead};
 pub use particles::{
     BSBlastNode,
     BSDebrisNode,

@@ -23,13 +23,71 @@ pub struct NiStringExtraData {
     pub string_data_index: u32,
 }
 
+/// `NiStringExtraData::read_with_version` の結果。旧バージョン形式では
+/// 名前・文字列とも固定文字列として格納されるため、その場合は読み取った
+/// 文字列をこちらで返す。
+pub struct NiStringExtraDataRead {
+    pub data: NiStringExtraData,
+    pub legacy_name: Option<String>,
+    pub legacy_string: Option<String>,
+}
+
+fn read_legacy_fixed_string<R: Read>(reader: &mut R) -> io::Result<String> {
+    let len = reader.read_u32::<LittleEndian>()? as usize;
+    if len > 1_048_576 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("legacy string too long: {}", len),
+        ));
+    }
+    let mut bytes = vec![0u8; len];
+    reader.read_exact(&mut bytes)?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
 impl NiStringExtraData {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let name_index = reader.read_u32::<LittleEndian>()?;
-        let string_data_index = reader.read_u32::<LittleEndian>()?;
-        Ok(NiStringExtraData {
-            name_index,
-            string_data_index,
+        Ok(Self::read_with_version(reader, 0x1402_0007)?.data)
+    }
+
+    /// 正典の LoadBinary のバージョン分岐に従う読み取り。
+    /// 基底 (NiExtraData) の読み取りが名前を解決し、その後で文字列を
+    /// バージョン < 0x14010001 では固定文字列、それ以外では文字列テーブル
+    /// 参照として読む。基底の旧バージョン経路 (< 0x0500000b) では個数だけを
+    /// 読み、名前はリンクフェーズで解決されるためここでは読まない。
+    pub fn read_with_version<R: Read>(
+        reader: &mut R,
+        version: u32,
+    ) -> io::Result<NiStringExtraDataRead> {
+        if version < 0x0500_000b {
+            let _legacy_count = reader.read_u32::<LittleEndian>()?;
+            let legacy_string = Some(read_legacy_fixed_string(reader)?);
+            return Ok(NiStringExtraDataRead {
+                data: NiStringExtraData {
+                    name_index: 0,
+                    string_data_index: 0,
+                },
+                legacy_name: None,
+                legacy_string,
+            });
+        }
+        let (name_index, legacy_name) = if version < 0x1401_0001 {
+            (0, Some(read_legacy_fixed_string(reader)?))
+        } else {
+            (reader.read_u32::<LittleEndian>()?, None)
+        };
+        let (string_data_index, legacy_string) = if version < 0x1401_0001 {
+            (0, Some(read_legacy_fixed_string(reader)?))
+        } else {
+            (reader.read_u32::<LittleEndian>()?, None)
+        };
+        Ok(NiStringExtraDataRead {
+            data: NiStringExtraData {
+                name_index,
+                string_data_index,
+            },
+            legacy_name,
+            legacy_string,
         })
     }
 }
