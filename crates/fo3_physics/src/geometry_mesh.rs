@@ -4813,3 +4813,959 @@ impl TreeMesh {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Offset point emission: sample points displaced along normals from a
+// mesh's nodes and face edges, keeping those whose queried value lies
+// within tolerance of the target.
+// ---------------------------------------------------------------------------
+
+/// Parameters of the offset point emission: the tolerance and the
+/// offset are both scaled by `value` before use.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OffsetParams {
+    pub tolerance: f32,
+    pub value: f32,
+    pub offset: f32,
+    pub angle: f32,
+    pub spacing: f32,
+    pub filter: i32,
+    pub determinant_check: bool,
+    pub nodes_enabled: bool,
+    pub faces_enabled: bool,
+    pub midpoint_only: bool,
+}
+
+/// One node of the offset mesh: a position, a normal, and the next node
+/// in the list.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OffsetNode {
+    pub position: Vec4,
+    pub normal: Vec4,
+    pub next: Option<usize>,
+}
+
+/// One face of the offset mesh: three vertex ids, three packed edge
+/// links, a normal, and the next face in the list.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OffsetFace {
+    pub vertices: [usize; 3],
+    pub edges: [u32; 3],
+    pub normal: Vec4,
+    pub next: Option<usize>,
+}
+
+/// A mesh of offset nodes and faces over shared vertex positions.
+#[derive(Clone, Debug, Default)]
+pub struct OffsetMesh {
+    pub vertices: Vec<Vec4>,
+    pub nodes: Vec<OffsetNode>,
+    pub node_head: Option<usize>,
+    pub faces: Vec<OffsetFace>,
+    pub face_head: Option<usize>,
+}
+
+impl OffsetMesh {
+    /// Emits offset sample points into `out`. The tolerance used is
+    /// `params.tolerance * params.value` and the offset distance is
+    /// `params.offset * params.value`. When nodes are enabled, each
+    /// node's position displaced by the offset times its normal is
+    /// queried (the closest-distance query seam, the implemented
+    /// averaged-closest-distance row on another owner type) and emitted
+    /// with the absolute query result in its w component when the
+    /// result exceeds the tolerance. When faces are enabled, each face
+    /// with a usable normal (the vector-is-ok seam at tolerance
+    /// 0.0001) contributes, per edge: the edge is skipped when a
+    /// componentwise comparison shows the edge's base vertex beyond
+    /// its picked vertex ((9 >> 2i) & 3) and the edge is linked; a
+    /// linked edge also requires the neighbour's normal to be usable,
+    /// the neighbour-to-face normal dot (summed z + (y + x)) to not
+    /// exceed the angle limit, and — when the determinant check is on —
+    /// the determinant of the three edge vectors from the base vertex
+    /// (the matrix-apply seam) to be at least 1.1920928955078125e-7.
+    /// The (possibly summed) normal is normalised and sample points
+    /// are interpolated between the base and picked vertices at
+    /// fractions k / count for k = 0..=count, where count is
+    /// (int)(distance / spacing + 0.5) + 3 capped at 64 (or only the
+    /// midpoint fraction 0.5 when midpoint-only is set); a sample is
+    /// emitted with the absolute query result in w when the result's
+    /// distance from `params.value` is below the tolerance.
+    pub fn emit_offset_points(
+        &self,
+        params: &OffsetParams,
+        out: &mut Vec<Vec4>,
+        query: &mut dyn FnMut(f32, &Vec4, i32) -> f32,
+        vector_is_ok: &dyn Fn(&Vec4, f32) -> bool,
+        determinant: &dyn Fn(&[Vec4; 3]) -> f32,
+    ) {
+        let tolerance = params.tolerance * params.value;
+        let offset_scale = params.offset * params.value;
+        if params.nodes_enabled {
+            let mut current = self.node_head;
+            while let Some(index) = current {
+                let node = &self.nodes[index];
+                let mut point = [
+                    offset_scale * node.normal[0] + node.position[0],
+                    offset_scale * node.normal[1] + node.position[1],
+                    offset_scale * node.normal[2] + node.position[2],
+                    offset_scale * node.normal[3] + node.position[3],
+                ];
+                let result = query(params.value, &point, params.filter);
+                if result > tolerance {
+                    point[3] = result.abs();
+                    out.push(point);
+                }
+                current = node.next;
+            }
+        }
+        if !params.faces_enabled {
+            return;
+        }
+        let mut current = self.face_head;
+        while let Some(face_index) = current {
+            let face = &self.faces[face_index];
+            let next_face = face.next;
+            if vector_is_ok(&face.normal, 0.0001) {
+                'edges: for i in 0..3 {
+                    let pick_index = (9 >> (i << 1)) & 3;
+                    let base_position = self.vertices[face.vertices[i]];
+                    let pick_position = self.vertices[face.vertices[pick_index]];
+                    let mut skip = false;
+                    for d in 0..3 {
+                        if base_position[d] < pick_position[d] {
+                            break;
+                        }
+                        if base_position[d] > pick_position[d] {
+                            if face.edges[i] & !3 != 0 {
+                                skip = true;
+                            }
+                            break;
+                        }
+                    }
+                    if skip {
+                        continue 'edges;
+                    }
+                    let mut normal = face.normal;
+                    if face.edges[i] & !3 != 0 {
+                        let linked = MeshEdge::from_packed(face.edges[i]);
+                        let other = &self.faces[linked.triangle.unwrap()];
+                        if !vector_is_ok(&other.normal, 0.0001) {
+                            continue 'edges;
+                        }
+                        let dot = other.normal[2] * face.normal[2]
+                            + (other.normal[1] * face.normal[1]
+                                + other.normal[0] * face.normal[0]);
+                        if dot > params.angle {
+                            continue 'edges;
+                        }
+                        normal = [
+                            normal[0] + other.normal[0],
+                            normal[1] + other.normal[1],
+                            normal[2] + other.normal[2],
+                            normal[3] + other.normal[3],
+                        ];
+                        if params.determinant_check {
+                            let third_index = (0x12 >> (i << 1)) & 3;
+                            let third_position = self.vertices[face.vertices[third_index]];
+                            let prev_edge = linked.prev();
+                            let across_position = self.vertices[self.faces
+                                [prev_edge.triangle.unwrap()]
+                            .vertices[prev_edge.index]];
+                            let rows = [
+                                sub4(&pick_position, &base_position),
+                                sub4(&third_position, &base_position),
+                                sub4(&across_position, &base_position),
+                            ];
+                            let det = determinant(&rows);
+                            if det < 1.1920928955078125e-7f32 {
+                                continue 'edges;
+                            }
+                        }
+                    }
+                    let squared = [
+                        normal[0] * normal[0],
+                        normal[1] * normal[1],
+                        normal[2] * normal[2],
+                        normal[3] * normal[3],
+                    ];
+                    let sum = squared[2] + (squared[1] + squared[0]);
+                    if sum != 0.0 {
+                        let length = (sum as f64).sqrt() as f32;
+                        let inverse = 1.0f32 / length;
+                        let unit = [
+                            normal[0] * inverse,
+                            normal[1] * inverse,
+                            normal[2] * inverse,
+                            normal[3] * inverse,
+                        ];
+                        let diff = sub4(&base_position, &pick_position);
+                        let products = [
+                            diff[0] * diff[0],
+                            diff[1] * diff[1],
+                            diff[2] * diff[2],
+                            diff[3] * diff[3],
+                        ];
+                        let distance = (products[2] + (products[1] + products[0])).sqrt();
+                        let mut count = (distance / params.spacing + 0.5) as i32 + 3;
+                        if count > 64 {
+                            count = 64;
+                        }
+                        let mut k = 0;
+                        while k <= count {
+                            let fraction: f32 = if params.midpoint_only {
+                                0.5
+                            } else {
+                                (k as f64 / count as f64) as f32
+                            };
+                            let mut point = [
+                                (1.0 - fraction) * base_position[0]
+                                    + pick_position[0] * fraction
+                                    + offset_scale * unit[0],
+                                (1.0 - fraction) * base_position[1]
+                                    + pick_position[1] * fraction
+                                    + offset_scale * unit[1],
+                                (1.0 - fraction) * base_position[2]
+                                    + pick_position[2] * fraction
+                                    + offset_scale * unit[2],
+                                (1.0 - fraction) * base_position[3]
+                                    + pick_position[3] * fraction
+                                    + offset_scale * unit[3],
+                            ];
+                            let result = query(params.value, &point, params.filter);
+                            let delta = result - params.value;
+                            if delta.abs() < tolerance {
+                                point[3] = result.abs();
+                                out.push(point);
+                            }
+                            if params.midpoint_only {
+                                break;
+                            }
+                            k += 1;
+                        }
+                    }
+                }
+            }
+            current = next_face;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Edge data table: a 0x407-bucket hash table keyed by an edge's two
+// endpoint vertices, each entry owning a list of attached data words.
+// ---------------------------------------------------------------------------
+
+/// One attached data list: words appended without duplicates.
+#[derive(Clone, Debug, Default)]
+pub struct EdgeDataList {
+    pub values: Vec<u32>,
+}
+
+/// One table entry: the edge's start and end vertex ids and the index
+/// of its data list in the table's arena.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct EdgeDataEntry {
+    pub start: usize,
+    pub end: usize,
+    pub data: usize,
+}
+
+/// The edge data hash table: bucket vectors, the total entry count,
+/// and the arena of data lists (allocation absorbed as owned storage).
+#[derive(Clone, Debug, Default)]
+pub struct EdgeDataTable {
+    pub buckets: Vec<Vec<EdgeDataEntry>>,
+    pub item_count: i32,
+    pub data_lists: Vec<EdgeDataList>,
+}
+
+/// Creates the edge data table: a fresh header (no buckets, count 0)
+/// is grown to 0x407 buckets — the masked capacity 0 is doubled to 0,
+/// still at or below 0x407, so the target becomes 0x407 — the slots
+/// from the old count up to 0x407 are initialised empty (the release
+/// loop over slots beyond the new count runs zero times, as the old
+/// count is 0), the bucket count is set to 0x407, and every bucket's
+/// element count is zeroed. Allocation and growth are absorbed into
+/// the owned bucket vector.
+pub fn create_edge_data_table() -> EdgeDataTable {
+    let mut buckets: Vec<Vec<EdgeDataEntry>> = Vec::new();
+    buckets.resize_with(0x407, Vec::new);
+    EdgeDataTable {
+        buckets,
+        item_count: 0,
+        data_lists: Vec::new(),
+    }
+}
+
+/// The packed key of a vertex position: (x << 15) + y, wrapping.
+fn edge_data_vertex_key(position: &WalkVertex) -> u32 {
+    (position.x as u32)
+        .wrapping_shl(15)
+        .wrapping_add(position.y as u32)
+}
+
+/// The hash of an edge's two endpoint keys:
+/// (keyA * 0x3442a5) ^ (keyB * 0x1958e9), wrapping.
+fn edge_data_hash(start_key: u32, end_key: u32) -> u32 {
+    start_key.wrapping_mul(0x3442a5) ^ end_key.wrapping_mul(0x1958e9)
+}
+
+// ---------------------------------------------------------------------------
+// Edge filter map release: the cleanup counterpart of the edge-filter
+// removal — destroys the owner's map object when one is present.
+// ---------------------------------------------------------------------------
+
+/// An owner of an edge filter map object, identified by an arena id.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct EdgeFilterMapOwner {
+    pub map_object: Option<usize>,
+}
+
+/// Releases the edge filter map object: when the owner holds a map
+/// object, the object's deleting destructor runs first (the `destroy`
+/// seam — allocator/lifetime substrate), then the holder interface's
+/// release slot runs with the object and the size word 0x10 (the
+/// `release` seam), and the owner's reference is cleared. Without a
+/// map object nothing happens.
+pub fn release_edge_filter_map(
+    owner: &mut EdgeFilterMapOwner,
+    destroy: &mut dyn FnMut(usize),
+    release: &mut dyn FnMut(usize, i32),
+) {
+    if let Some(object) = owner.map_object {
+        destroy(object);
+        release(object, 0x10);
+        owner.map_object = None;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Constraint insertion over a walked triangulation: edges carry a
+// per-edge constraint flag on their canonical (master) side, flips
+// preserve the flags of the two edges they cross, and a segment is
+// inserted by locating its start, walking to its target, and flipping
+// the edges it crosses.
+// ---------------------------------------------------------------------------
+
+/// One triangle of a constraint mesh: three vertex ids, three packed
+/// link words, the three constraint flag bits, and the cache visited
+/// flag.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ConstraintTriangle {
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub constraints: u8,
+    pub visited: bool,
+}
+
+/// The result of a constraint insertion: a status word and the edge
+/// it refers to.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ConstraintResult {
+    pub status: i32,
+    pub edge: MeshEdge,
+}
+
+/// A triangulation mesh with constraint flags, an edge work stack,
+/// a 16-wide cache grid over its triangles, and the edge data table.
+#[derive(Clone, Debug)]
+pub struct ConstraintMesh {
+    pub vertices: Vec<WalkVertex>,
+    pub triangles: Vec<ConstraintTriangle>,
+    pub work_edges: Vec<MeshEdge>,
+    pub cells: [Option<usize>; 256],
+    pub edge_data: Option<EdgeDataTable>,
+}
+
+impl Default for ConstraintMesh {
+    fn default() -> Self {
+        ConstraintMesh {
+            vertices: Vec::new(),
+            triangles: Vec::new(),
+            work_edges: Vec::new(),
+            cells: [None; 256],
+            edge_data: None,
+        }
+    }
+}
+
+/// The orientation determinant of the point (cx, cy) against the
+/// directed line from (ax, ay) to (bx, by): with the inputs shifted
+/// by a, the negated cross product -(by * cx - bx * cy).
+fn constraint_orient_raw(ax: i32, ay: i32, bx: i32, by: i32, cx: i32, cy: i32) -> i32 {
+    let bx = bx.wrapping_sub(ax);
+    let by = by.wrapping_sub(ay);
+    let cx = cx.wrapping_sub(ax);
+    let cy = cy.wrapping_sub(ay);
+    by.wrapping_mul(cx).wrapping_sub(bx.wrapping_mul(cy)).wrapping_neg()
+}
+
+/// Whether the directed border segment from (ax, ay) to (bx, by) is
+/// allowed: a vertical segment on the x = 0 border must not run
+/// downward, on the x = 32767 border must not run upward; a
+/// horizontal segment on the y = 0 border must not run leftward, on
+/// the y = 32767 border must not run rightward.
+fn constraint_allowed(ax: i32, ay: i32, bx: i32, by: i32) -> bool {
+    if ax == bx {
+        if ax == 0 && ay < by {
+            return false;
+        } else if ax == 32767 && ay > by {
+            return false;
+        }
+    }
+    if ay == by {
+        if ay == 0 && ax > bx {
+            return false;
+        } else if ay == 32767 && ax < bx {
+            return false;
+        }
+    }
+    true
+}
+
+impl ConstraintMesh {
+    fn vertex_id(&self, edge: MeshEdge) -> usize {
+        self.triangles[edge.triangle.unwrap()].vertices[edge.index]
+    }
+
+    fn end_id(&self, edge: MeshEdge) -> usize {
+        self.vertex_id(edge.next())
+    }
+
+    fn apex_id(&self, edge: MeshEdge) -> usize {
+        self.triangles[edge.triangle.unwrap()].vertices[(0x12 >> (edge.index << 1)) & 3]
+    }
+
+    fn link(&self, edge: MeshEdge) -> MeshEdge {
+        MeshEdge::from_packed(self.triangles[edge.triangle.unwrap()].links[edge.index])
+    }
+
+    fn bind(&mut self, edge: MeshEdge, other: MeshEdge) {
+        self.triangles[edge.triangle.unwrap()].links[edge.index] = other.packed();
+        if let Some(triangle) = other.triangle {
+            self.triangles[triangle].links[other.index] = edge.packed();
+        }
+    }
+
+    fn is_naked(&self, edge: MeshEdge) -> bool {
+        !self.link(edge).is_valid()
+    }
+
+    /// Lexicographic position comparison: x first, then y.
+    fn compare_positions(&self, a: usize, b: usize) -> i32 {
+        let first = self.vertices[a];
+        let second = self.vertices[b];
+        if first.x < second.x {
+            return -1;
+        }
+        if first.x > second.x {
+            return 1;
+        }
+        if first.y < second.y {
+            return -1;
+        }
+        if first.y > second.y {
+            return 1;
+        }
+        0
+    }
+
+    fn is_master(&self, edge: MeshEdge) -> bool {
+        self.compare_positions(self.vertex_id(edge), self.end_id(edge)) <= 0
+            || !self.link(edge).is_valid()
+    }
+
+    fn canonical(&self, edge: MeshEdge) -> MeshEdge {
+        if self.is_master(edge) {
+            edge
+        } else {
+            self.link(edge)
+        }
+    }
+
+    fn is_constrained(&self, edge: MeshEdge) -> bool {
+        let canonical = self.canonical(edge);
+        self.triangles[canonical.triangle.unwrap()].constraints & (1 << canonical.index) != 0
+    }
+
+    fn set_constraint(&mut self, edge: MeshEdge) {
+        let canonical = self.canonical(edge);
+        self.triangles[canonical.triangle.unwrap()].constraints |= 1 << canonical.index;
+    }
+
+    fn clear_constraint(&mut self, edge: MeshEdge) {
+        let canonical = self.canonical(edge);
+        self.triangles[canonical.triangle.unwrap()].constraints &= !(1 << canonical.index);
+    }
+
+    fn take_constraint(&mut self, edge: MeshEdge) -> bool {
+        let had = self.is_constrained(edge);
+        if had {
+            self.clear_constraint(edge);
+        }
+        had
+    }
+
+    fn orient_vertices(&self, a: usize, b: usize, c: usize) -> i32 {
+        let first = self.vertices[a];
+        let second = self.vertices[b];
+        let third = self.vertices[c];
+        constraint_orient_raw(first.x, first.y, second.x, second.y, third.x, third.y)
+    }
+
+    fn orient_point(&self, a: usize, b: usize, x: i32, y: i32) -> i32 {
+        let first = self.vertices[a];
+        let second = self.vertices[b];
+        constraint_orient_raw(first.x, first.y, second.x, second.y, x, y)
+    }
+
+    fn orient_input(&self, a: usize, bx: i32, by: i32, cx: i32, cy: i32) -> i32 {
+        let first = self.vertices[a];
+        constraint_orient_raw(first.x, first.y, bx, by, cx, cy)
+    }
+
+    /// Whether the edge can be flipped: it must be linked, must not
+    /// be constrained, and both orientation tests of its four
+    /// surrounding vertices must be positive.
+    fn can_flip(&self, edge: MeshEdge) -> bool {
+        if !self.link(edge).is_valid() || self.is_constrained(edge) {
+            return false;
+        }
+        let opposite = self.link(edge);
+        let before = edge.prev();
+        let across = opposite.prev();
+        self.orient_vertices(
+            self.vertex_id(before),
+            self.vertex_id(edge),
+            self.vertex_id(across),
+        ) > 0
+            && self.orient_vertices(
+                self.vertex_id(across),
+                self.vertex_id(opposite),
+                self.vertex_id(before),
+            ) > 0
+    }
+
+    /// The base flip: the edge's start vertex becomes the across
+    /// edge's start, the linked edge's start becomes the previous
+    /// edge's start, the linked edge is bound to the previous edge's
+    /// link, this edge is bound to the across edge's link, and the
+    /// previous edge is bound to the across edge; returns the edge's
+    /// previous edge.
+    fn flip_base(&mut self, edge: MeshEdge) -> MeshEdge {
+        let other = self.link(edge);
+        let back = edge.prev();
+        let across = other.prev();
+        let across_start = self.triangles[across.triangle.unwrap()].vertices[across.index];
+        let back_start = self.triangles[back.triangle.unwrap()].vertices[back.index];
+        self.triangles[edge.triangle.unwrap()].vertices[edge.index] = across_start;
+        self.triangles[other.triangle.unwrap()].vertices[other.index] = back_start;
+        let back_link = self.link(back);
+        self.bind(other, back_link);
+        let across_link = self.link(across);
+        self.bind(edge, across_link);
+        self.bind(back, across);
+        edge.prev()
+    }
+
+    /// Flips the edge, carrying the constraint flags across: the
+    /// previous edge's flag and the linked previous edge's flag are
+    /// taken first; after the base flip, a taken first flag is set on
+    /// the result's linked next edge and a taken second flag on the
+    /// result's next edge.
+    fn flip(&mut self, edge: MeshEdge) -> MeshEdge {
+        let first = self.take_constraint(edge.prev());
+        let second_edge = self.link(edge).prev();
+        let second = self.take_constraint(second_edge);
+        let result = self.flip_base(edge);
+        if first {
+            let target = self.link(result).next();
+            self.set_constraint(target);
+        }
+        if second {
+            let target = result.next();
+            self.set_constraint(target);
+        }
+        result
+    }
+
+    fn find_edge_at_vertex(
+        &self,
+        edge: MeshEdge,
+        vertex: usize,
+        find: &dyn Fn(&ConstraintMesh, MeshEdge, i32, i32) -> MeshEdge,
+    ) -> MeshEdge {
+        if self.vertex_id(edge) != vertex {
+            let point = self.vertices[vertex];
+            return find(self, edge, point.x, point.y);
+        }
+        edge
+    }
+
+    /// The edge walk of the implemented walk-to-vertex row, on this
+    /// mesh's edge model.
+    fn walk_edge_to_vertex(
+        &self,
+        edge: MeshEdge,
+        vertex: usize,
+        target: usize,
+        find: &dyn Fn(&ConstraintMesh, MeshEdge, i32, i32) -> MeshEdge,
+    ) -> MeshEdge {
+        let mut current = self.find_edge_at_vertex(edge, vertex, find);
+        if self.end_id(current) == target {
+            return current;
+        }
+        let start = self.vertices[self.vertex_id(current)];
+        if start.x == 0 || start.x == 0x7fff || start.y == 0 || start.y == 0x7fff {
+            while !self.is_naked(current) {
+                current = self.link(current).next();
+            }
+        }
+        while self.end_id(current) != target {
+            current = self.link(current.prev());
+        }
+        current
+    }
+
+    /// Pushes the edge's next and previous edges and, when linked,
+    /// the linked edge's next and previous edges onto the work stack,
+    /// runs the flip-stack processing seam (the implemented
+    /// flip-stack row, on another owner type), and walks the edge
+    /// back to start at its original start vertex and end at its
+    /// original end vertex (the walk seam's find callback).
+    fn optimize_edge(
+        &mut self,
+        edge: MeshEdge,
+        process_flips: &mut dyn FnMut(&mut ConstraintMesh),
+        find: &dyn Fn(&ConstraintMesh, MeshEdge, i32, i32) -> MeshEdge,
+    ) -> MeshEdge {
+        let start = self.vertex_id(edge);
+        let end = self.end_id(edge);
+        self.work_edges.push(edge.next());
+        self.work_edges.push(edge.prev());
+        let linked = self.link(edge);
+        if linked.is_valid() {
+            self.work_edges.push(linked.next());
+            self.work_edges.push(linked.prev());
+        }
+        process_flips(self);
+        self.walk_edge_to_vertex(edge, start, end, find)
+    }
+
+    /// Caches a triangle in the grid: the cell is
+    /// ((average y) >> 11) * 16 + ((average x) >> 11) over its three
+    /// vertices (integer division by 3 first), and the triangle is
+    /// marked visited.
+    fn cache_triangle(&mut self, triangle: usize) {
+        let first = self.triangles[triangle].vertices[0];
+        let second = self.triangles[triangle].vertices[1];
+        let third = self.triangles[triangle].vertices[2];
+        let row = ((self.vertices[first].y + self.vertices[second].y + self.vertices[third].y)
+            / 3)
+            >> 11;
+        let col = ((self.vertices[first].x + self.vertices[second].x + self.vertices[third].x)
+            / 3)
+            >> 11;
+        self.cells[((row << 4) + col) as usize] = Some(triangle);
+        self.triangles[triangle].visited = true;
+    }
+
+    /// Attaches data words to the edge between the edge's start and
+    /// end vertices: the edge data table is created first when absent
+    /// (through [`create_edge_data_table`]). The entry keyed by the
+    /// two endpoint vertex ids is found in the bucket selected by the
+    /// edge hash modulo the bucket count; when missing, the entry
+    /// count is incremented, the entry is appended with a freshly
+    /// allocated data list (allocation absorbed into the table's
+    /// arena), and each input word not already present in the entry's
+    /// list is appended, in input order.
+    pub fn attach_edge_data(&mut self, edge: MeshEdge, data: &[u32]) {
+        if self.edge_data.is_none() {
+            self.edge_data = Some(create_edge_data_table());
+        }
+        let start = self.vertex_id(edge);
+        let end = self.end_id(edge);
+        let start_key = edge_data_vertex_key(&self.vertices[start]);
+        let end_key = edge_data_vertex_key(&self.vertices[end]);
+        let hash = edge_data_hash(start_key, end_key);
+        let table = self.edge_data.as_mut().unwrap();
+        let bucket_index = (hash % table.buckets.len() as u32) as usize;
+        let found = table.buckets[bucket_index]
+            .iter()
+            .position(|entry| entry.start == start && entry.end == end);
+        let entry_index = match found {
+            Some(index) => index,
+            None => {
+                table.item_count += 1;
+                let data_index = table.data_lists.len();
+                table.buckets[bucket_index].push(EdgeDataEntry {
+                    start,
+                    end,
+                    data: data_index,
+                });
+                table.data_lists.push(EdgeDataList { values: Vec::new() });
+                table.buckets[bucket_index].len() - 1
+            }
+        };
+        let data_index = table.buckets[bucket_index][entry_index].data;
+        let list = &mut table.data_lists[data_index];
+        for &value in data {
+            if !list.values.contains(&value) {
+                list.values.push(value);
+            }
+        }
+    }
+
+    /// Inserts the constraint segment from (x0, y0) to (x1, y1) and
+    /// reports the outcome in the returned result. Identical
+    /// endpoints report status 9 on the null edge. The start point is
+    /// located through the point-location seam; a location not at a
+    /// vertex reports status 6 on the null edge. The inner edge is
+    /// rotated over linked next edges while the target lies negatively
+    /// against it, then stepped over previous-edge links while the
+    /// previous edge still reaches the target positively; an invalid
+    /// edge there reports status 8. When the inner edge already ends
+    /// at the target: a constrained edge reports status 1 on it;
+    /// otherwise it is constrained, the data (when given) is attached
+    /// through [`ConstraintMesh::attach_edge_data`], the edge is
+    /// optimised when requested, its triangle is cached, and status 0
+    /// is reported on it. Otherwise a disallowed border direction
+    /// reports status 8; the fan around the start is searched over
+    /// the inner edge's next edge — crossing constrained edges report
+    /// status 4 on the side edge (or its next edge) when the input
+    /// segment touches one of its endpoints, else status 3 on it —
+    /// until the side edge reaches the target; a source equal to the
+    /// target reports 9, a side edge not ending on the target line
+    /// reports 7, a target vertex not at the target point reports
+    /// status 4 on the side edge, a border-aligned source/target pair
+    /// reports 8 on the side edge, and a target on the inner edge
+    /// reports 4 on its next edge or on the side edge. Finally the
+    /// walk from the inner edge to the target flips flippable edges
+    /// (with the scan/invalid bookkeeping of the original walk), the
+    /// inner edge is constrained, the data is attached when given,
+    /// the edge is optimised when requested, its triangle is cached,
+    /// and status 0 is reported on it.
+    pub fn insert_constraint_segment(
+        &mut self,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+        optimize_edge_flag: bool,
+        data: Option<&[u32]>,
+        locate: &mut dyn FnMut(&ConstraintMesh, i32, i32) -> LocatedPoint,
+        process_flips: &mut dyn FnMut(&mut ConstraintMesh),
+        find: &dyn Fn(&ConstraintMesh, MeshEdge, i32, i32) -> MeshEdge,
+    ) -> ConstraintResult {
+        if x0 == x1 && y0 == y1 {
+            return ConstraintResult {
+                status: 9,
+                edge: MeshEdge::null(),
+            };
+        }
+        let located = locate(self, x0, y0);
+        if located.kind != 2 {
+            return ConstraintResult {
+                status: 6,
+                edge: MeshEdge::null(),
+            };
+        }
+        let mut inner = located.edge;
+        let source = self.vertex_id(inner);
+        while self.orient_point(self.vertex_id(inner), self.end_id(inner), x1, y1) < 0 {
+            inner = self.link(inner).next();
+        }
+        while inner.is_valid() {
+            let previous = inner.prev();
+            if self.orient_point(self.vertex_id(previous), self.end_id(previous), x1, y1) > 0 {
+                break;
+            }
+            inner = self.link(previous);
+        }
+        if !inner.is_valid() {
+            return ConstraintResult {
+                status: 8,
+                edge: MeshEdge::null(),
+            };
+        }
+        let target: usize;
+        {
+            let mut side = inner.next();
+            if self.vertices[self.end_id(inner)].x == x1
+                && self.vertices[self.end_id(inner)].y == y1
+            {
+                if self.is_constrained(inner) {
+                    return ConstraintResult {
+                        status: 1,
+                        edge: inner,
+                    };
+                }
+                self.set_constraint(inner);
+                if let Some(data) = data {
+                    self.attach_edge_data(inner, data);
+                }
+                if optimize_edge_flag {
+                    let optimized = self.optimize_edge(inner, process_flips, find);
+                    inner = optimized;
+                }
+                let triangle = inner.triangle.unwrap();
+                self.cache_triangle(triangle);
+                return ConstraintResult {
+                    status: 0,
+                    edge: inner,
+                };
+            }
+            if !constraint_allowed(x1, y1, x0, y0) {
+                return ConstraintResult {
+                    status: 8,
+                    edge: MeshEdge::null(),
+                };
+            }
+            while self.orient_point(self.vertex_id(side), self.end_id(side), x1, y1) < 0 {
+                if self.is_constrained(side) {
+                    if self.orient_input(self.vertex_id(side), x0, y0, x1, y1) == 0 {
+                        return ConstraintResult {
+                            status: 4,
+                            edge: side,
+                        };
+                    }
+                    if self.orient_input(self.end_id(side), x0, y0, x1, y1) == 0 {
+                        return ConstraintResult {
+                            status: 4,
+                            edge: side.next(),
+                        };
+                    }
+                    return ConstraintResult {
+                        status: 3,
+                        edge: side,
+                    };
+                }
+                side = self.link(side);
+                let sign = self.orient_point(source, self.apex_id(side), x1, y1);
+                if sign < 0 {
+                    side = side.next();
+                } else if sign > 0 {
+                    side = side.prev();
+                } else {
+                    let apex = self.apex_id(side);
+                    if !(self.vertices[apex].x == x1 && self.vertices[apex].y == y1) {
+                        return ConstraintResult {
+                            status: 4,
+                            edge: side.prev(),
+                        };
+                    }
+                    side = side.prev();
+                }
+            }
+            target = self.vertex_id(side);
+            if source == target {
+                return ConstraintResult {
+                    status: 9,
+                    edge: MeshEdge::null(),
+                };
+            }
+            if self.orient_point(self.vertex_id(side), self.end_id(side), x1, y1) != 0 {
+                return ConstraintResult {
+                    status: 7,
+                    edge: MeshEdge::null(),
+                };
+            }
+            if !(self.vertices[target].x == x1 && self.vertices[target].y == y1) {
+                return ConstraintResult {
+                    status: 4,
+                    edge: side,
+                };
+            }
+            let source_position = self.vertices[source];
+            let target_position = self.vertices[target];
+            if (source_position.x == target_position.x
+                && (source_position.x == 0 || source_position.x == 32767))
+                || (source_position.y == target_position.y
+                    && (source_position.y == 0 || source_position.y == 32767))
+            {
+                return ConstraintResult {
+                    status: 8,
+                    edge: side,
+                };
+            }
+            if self.orient_vertices(
+                self.vertex_id(inner),
+                self.end_id(inner),
+                target,
+            ) == 0
+            {
+                return ConstraintResult {
+                    status: 4,
+                    edge: inner.next(),
+                };
+            }
+            if self.orient_vertices(
+                self.vertex_id(inner),
+                self.end_id(inner),
+                target,
+            ) < 0
+            {
+                return ConstraintResult {
+                    status: 4,
+                    edge: side,
+                };
+            }
+        }
+        let mut invalid = 0i32;
+        while self.end_id(inner) != target {
+            let old = inner;
+            inner = inner.next();
+            while self.orient_vertices(source, target, self.end_id(inner)) > 0 {
+                inner = self.link(inner).next();
+            }
+            let pivot = self.end_id(inner);
+            if self.orient_vertices(
+                self.vertex_id(old),
+                self.vertex_id(inner),
+                pivot,
+            ) > 0
+            {
+                inner = old.next();
+                let mut scan = 0i32;
+                while self.end_id(inner) != pivot {
+                    if self.can_flip(inner) {
+                        inner = self.flip(inner);
+                        inner = self.link(inner);
+                        if scan != 0 {
+                            inner = self.link(inner.next());
+                            scan -= 1;
+                        } else {
+                            inner = inner.prev();
+                        }
+                        continue;
+                    }
+                    scan += 1;
+                    inner = self.link(inner).next();
+                }
+                inner = self.link(inner.next());
+                if invalid != 0 {
+                    while self.orient_vertices(source, target, self.apex_id(inner)) > 0 {
+                        inner = self.link(inner.prev());
+                    }
+                    inner = inner.prev();
+                    invalid -= 1;
+                }
+            } else {
+                invalid += 1;
+            }
+        }
+        self.set_constraint(inner);
+        if let Some(data) = data {
+            self.attach_edge_data(inner, data);
+        }
+        if optimize_edge_flag {
+            inner = self.optimize_edge(inner, process_flips, find);
+        }
+        let triangle = inner.triangle.unwrap();
+        self.cache_triangle(triangle);
+        ConstraintResult {
+            status: 0,
+            edge: inner,
+        }
+    }
+}
