@@ -4,6 +4,14 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Instant;
+
+/// ロードフェーズ計測の有効化フラグ (環境変数 `FO3_LOAD_PERF` があれば有効)。
+/// ストリーミングのフレームブロック内訳を測るための常設計測 (無効時はほぼ無コスト)。
+fn load_perf_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("FO3_LOAD_PERF").is_some())
+}
 
 use fo3_esm::{CellLighting, EsmMasterContext, LandRecord};
 use fo3_gamebryo_core::NiTransform;
@@ -18,27 +26,22 @@ use super::actor::{
     build_scene_actors, try_resolve_actor, try_resolve_creature, CellCreatureSpawn, CellNpcSpawn,
 };
 
-/// セル内配置物の解決済みアイテム: (REFR FormID, ベース FormID, NIF, 変換, レコード種別, モデルパス)
-type CellItem = (
-    u32,
-    u32,
-    Arc<NifFile>,
-    NiTransform,
-    fo3_esm::types::FourCC,
-    String,
-    bool, // REFR が XLOD を持つか (遠方 LOD 参加フラグ, Phase 10c)
-);
+use super::CellItem;
 use super::finder::find_cells_for_target;
 use super::interactable::try_resolve_interactable;
 use super::physics::build_cell_physics;
 use super::LoadedSceneResult;
 
-/// セルおよび近傍セル・ワールドスペースの配置オブジェクトを一括ロードする。
+/// セル群ロードの「準備」フェーズ (Phase 12-H バックグラウンドストリーミング用)。
 ///
-/// `physics_target` に既存の物理ワールドを渡すと、コライダーはそちらへ
-/// セル単位で直接登録される (Worldstreaming の差分ロード用)。
-/// `None` の場合は結果に新しい物理ワールドを構築して返す。
-pub fn load_cell_targets(
+/// 物理構築 (`build_cell_physics`) を除く全処理 — セル探索・REFR 解決・
+/// NIF パース・シーン構築 (テクスチャ取得と GPU アップロードを含む)・
+/// アニメーション静的物・アクター構築 — を行い、物理構築に必要な入力を
+/// `LoadedSceneResult::physics_input` に所有形で保持して返す。物理ワールドは
+/// メインスレッド所有の可変状態のため、構築はマージ時の
+/// `finish_cell_physics` に分離する。本関数はワーカースレッドから呼べる
+/// (キャッシュ類は呼び出し側スレッド所有のものを渡すこと)。
+pub fn prepare_cell_targets(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     context: &RenderContext,
@@ -48,9 +51,11 @@ pub fn load_cell_targets(
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,
     texture_cache: &mut HashMap<String, GpuTexture>,
-    physics_target: Option<&mut RapierPhysicsWorld>,
 ) -> LoadedSceneResult {
+    let perf = load_perf_enabled();
+    let t_start = Instant::now();
     let (mut esm_reader, cells, cells_by_grid) = find_cells_for_target(data_dir, target);
+    let t_find = t_start.elapsed();
 
     let model_map = &master_context.model_map;
     let light_map = &master_context.light_map;
@@ -294,6 +299,7 @@ pub fn load_cell_targets(
         }
         all_cell_items.push(cell_items);
     }
+    let t_resolve = t_start.elapsed();
 
     let mut animated_statics: Vec<(
         u32,
@@ -387,6 +393,7 @@ pub fn load_cell_targets(
         texture_cache,
     );
     println!("[DEBUG:LOADER] RenderScene::from_cells 完了 (meshes count: {})", scene.meshes.len());
+    let t_from_cells = t_start.elapsed();
 
     // Phase 10c: XLOD を持つ REFR (原典が遠方 LOD 参加と印した静的物) に
     // 距離フェードを設定する。フェード帯はメッシュのバウンド半径から
@@ -434,29 +441,29 @@ pub fn load_cell_targets(
         );
         println!("[DEBUG:LOADER] build_scene_actors 完了");
     }
+    let t_actors = t_start.elapsed();
 
-    let mut own_physics_world = RapierPhysicsWorld::new();
-    let physics_world: &mut RapierPhysicsWorld = match physics_target {
-        Some(world) => world,
-        None => &mut own_physics_world,
-    };
+    // 物理構築はメインスレッド側の `finish_cell_physics` へ分離 (Phase 12-H)。
+    // ここでは構築入力を所有形で保持するだけに留める。
     let cell_form_ids: Vec<u32> = cells.iter().map(|c| c.0.form_id.0).collect();
-    let land_inputs: Vec<(u32, Option<(&LandRecord, i32, i32)>)> = cell_inputs
+    let owned_land_inputs: Vec<(u32, Option<(LandRecord, i32, i32)>)> = cell_inputs
         .iter()
-        .map(|(cell_id, _, _, land_info, _)| (*cell_id, *land_info))
+        .map(|(cell_id, _, _, land_info, _)| {
+            (
+                *cell_id,
+                land_info.map(|(l, gx, gy)| (l.clone(), gx, gy)),
+            )
+        })
         .collect();
     let all_physics_items: Vec<Vec<CellItem>> = cell_inputs
         .iter()
         .map(|(_, _, physics_items, _, _)| physics_items.clone())
         .collect();
-    let (refr_bindings, total_colliders) = build_cell_physics(
-        physics_world,
-        &land_inputs,
-        &scene,
-        &cell_form_ids,
-        &all_physics_items,
-    );
-    println!("物理ワールド構築完了: 登録剛体数 {}", total_colliders);
+    let physics_input = super::PhysicsBuildInput {
+        land_inputs: owned_land_inputs,
+        cell_form_ids: cell_form_ids.clone(),
+        all_cell_items: all_physics_items,
+    };
 
     let clear_color = if let Some(ref cl) = primary_lighting {
         if cl.fog_color != [0, 0, 0, 0] {
@@ -487,6 +494,22 @@ pub fn load_cell_targets(
         "GPU シーン構築完了: {} メッシュノード描画準備完了",
         scene.meshes.len()
     );
+    if perf {
+        let total = t_start.elapsed();
+        let refr_total: usize = cells.iter().map(|(_, r, _)| r.len()).sum();
+        let ms = |d: std::time::Duration| d.as_secs_f64() * 1e3;
+        eprintln!(
+            "[LOADPERF] cells={} refrs={} find={:.1}ms resolve_parse={:.1}ms texmap_inputs_fromcells={:.1}ms xlod_anim_actors={:.1}ms tail_no_physics={:.1}ms total={:.1}ms",
+            cells.len(),
+            refr_total,
+            ms(t_find),
+            ms(t_resolve - t_find),
+            ms(t_from_cells - t_resolve),
+            ms(t_actors - t_from_cells),
+            ms(total - t_actors),
+            ms(total),
+        );
+    }
 
     LoadedSceneResult {
         scene,
@@ -495,10 +518,11 @@ pub fn load_cell_targets(
         primary_cell,
         placed_lights,
         clear_color,
-        physics_world: own_physics_world,
+        physics_world: RapierPhysicsWorld::new(),
         door_spawn_point,
         interactables,
-        refr_bindings,
+        refr_bindings: HashMap::new(),
+        physics_input: Some(physics_input),
         markers,
         creatures: cell_creatures,
         cell_ids: cell_form_ids,
@@ -506,5 +530,78 @@ pub fn load_cell_targets(
         markers_by_cell,
         script_attachments,
         refrs_by_cell,
+    }
+}
+
+
+/// セル群ロード (従来の同期版)。`prepare_cell_targets` + `finish_cell_physics`
+/// の合成であり、挙動は従来と同一。
+///
+/// `physics_target` に既存の物理ワールドを渡すと、コライダーはそちらへ
+/// セル単位で直接登録される (Worldstreaming の差分ロード用)。
+/// `None` の場合は結果に新しい物理ワールドを構築して返す。
+pub fn load_cell_targets(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    context: &RenderContext,
+    data_dir: &str,
+    target: &ViewerTarget,
+    vfs: &mut VfsManager,
+    master_context: &EsmMasterContext,
+    nif_cache: &mut NifCache,
+    texture_cache: &mut HashMap<String, GpuTexture>,
+    physics_target: Option<&mut RapierPhysicsWorld>,
+) -> LoadedSceneResult {
+    let mut result = prepare_cell_targets(
+        device,
+        queue,
+        context,
+        data_dir,
+        target,
+        vfs,
+        master_context,
+        nif_cache,
+        texture_cache,
+    );
+    finish_cell_physics(&mut result, physics_target);
+    result
+}
+
+/// 準備済み結果に対して物理構築を行い、`refr_bindings` を埋める。
+/// `physics_target` が `Some` ならそちらへ、無ければ結果自身の
+/// `physics_world` へ登録する。`physics_input` が無い場合は何もしない。
+pub fn finish_cell_physics(
+    result: &mut LoadedSceneResult,
+    physics_target: Option<&mut RapierPhysicsWorld>,
+) {
+    let Some(input) = result.physics_input.take() else {
+        return;
+    };
+    let perf = load_perf_enabled();
+    let t_phys = Instant::now();
+    let land_refs: Vec<(u32, Option<(&LandRecord, i32, i32)>)> = input
+        .land_inputs
+        .iter()
+        .map(|(cell_id, land)| (*cell_id, land.as_ref().map(|(l, gx, gy)| (l, *gx, *gy))))
+        .collect();
+    let physics_world: &mut RapierPhysicsWorld = match physics_target {
+        Some(world) => world,
+        None => &mut result.physics_world,
+    };
+    let (refr_bindings, total_colliders) = build_cell_physics(
+        physics_world,
+        &land_refs,
+        &result.scene,
+        &input.cell_form_ids,
+        &input.all_cell_items,
+    );
+    println!("物理ワールド構築完了: 登録剛体数 {}", total_colliders);
+    result.refr_bindings = refr_bindings;
+    if perf {
+        eprintln!(
+            "[LOADPERF-PHYS] build_cell_physics={:.1}ms colliders={}",
+            t_phys.elapsed().as_secs_f64() * 1e3,
+            total_colliders,
+        );
     }
 }

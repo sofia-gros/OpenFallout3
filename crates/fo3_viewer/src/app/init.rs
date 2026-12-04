@@ -132,7 +132,8 @@ impl ViewerState {
         // so all scene pipelines must be created for Rgba16Float.
         // Creating them for the surface format made the first frame
         // fail wgpu validation on every backend. See CRASHFIX-STATUS.md.
-        let context = RenderContext::new(&device, wgpu::TextureFormat::Rgba16Float);
+        // Arc: the context is shared with the background stream loader (Phase 12-H).
+        let context = Arc::new(RenderContext::new(&device, wgpu::TextureFormat::Rgba16Float));
         let depth_view = RenderContext::create_depth_texture(&device, width, height);
 
         // BSA 索引と ESM 解析は App のバックグラウンド読込で完了済みである。
@@ -333,6 +334,7 @@ impl ViewerState {
             depth_view,
             scene: loaded.scene,
             streamer: None,
+            stream_loader: None,
             show_collision: false,
             enable_fog,
             headlight: false,
@@ -393,6 +395,15 @@ impl ViewerState {
                 streamer.register_grid_cells(*grid, cells);
             }
             state.streamer = Some(streamer);
+            // バックグラウンドストリーミングローダーを起動 (Phase 12-H)。
+            // VFS 初期化はワーカー側で行うため、ここでは止まらない。
+            state.stream_loader = Some(crate::stream_loader::StreamLoader::spawn(
+                state.device.clone(),
+                state.queue.clone(),
+                state.context.clone(),
+                data_dir.to_string(),
+                state.master_context.clone(),
+            ));
         }
 
         // NavGraphの構築
