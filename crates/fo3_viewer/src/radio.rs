@@ -301,6 +301,8 @@ impl RadioManager {
                             remaining,
                             on_complete_script: info.result_script_source.clone(),
                             topic: Some(dial.edid.clone()),
+                            lip: None,
+                            elapsed: 0.0,
                         },
                         sink_opt,
                     ),
