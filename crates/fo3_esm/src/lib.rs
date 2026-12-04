@@ -13,6 +13,7 @@ pub mod biped_model;
 pub mod container;
 pub mod enchantable;
 pub mod form_flags;
+pub mod form_core;
 pub mod actor_values;
 pub mod effects;
 pub mod faction;

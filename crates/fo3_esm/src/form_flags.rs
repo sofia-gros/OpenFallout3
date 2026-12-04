@@ -159,4 +159,16 @@ impl FormFlags {
     pub fn set_flag_00000080(&mut self, enable: bool) {
         self.set_bit(0x0000_0080, enable);
     }
+
+    /// Set or clear flag bit 0x00000008.
+    pub fn set_flag_00000008(&mut self, enable: bool) {
+        self.set_bit(0x0000_0008, enable);
+    }
+
+    /// Set or clear flag bit 0x00000800, then call the flag-set hook
+    /// with the value 1 (in both cases).
+    pub fn set_flag_00000800(&mut self, enable: bool, host: &mut dyn FormFlagHost) {
+        self.set_bit(0x0000_0800, enable);
+        host.flag_hook_set(1);
+    }
 }
