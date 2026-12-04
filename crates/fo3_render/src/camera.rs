@@ -90,7 +90,12 @@ impl OrbitCamera {
     pub fn view_matrix(&self) -> Mat4 {
         if let Some(eye) = self.override_eye {
             let forward = self.forward_vector();
-            Mat4::look_at_rh(eye, eye + forward, Vec3::Z)
+            // Do not build the look target as eye + forward: at large
+            // world coordinates the f32 ulp quantises the unit forward
+            // onto a ~0.2-degree staircase (the FLICKER2 root cause,
+            // proven 2026-12-04). Pass the direction to look_to_rh
+            // directly so it is never added to the eye position.
+            Mat4::look_to_rh(eye, forward, Vec3::Z)
         } else {
             Mat4::look_at_rh(self.eye_position(), self.target, Vec3::Z)
         }

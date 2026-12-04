@@ -268,7 +268,11 @@ impl PlayerCamera {
         match self.mode {
             CameraViewMode::FirstPerson => {
                 let forward = self.forward_vector();
-                Mat4::look_at_rh(self.current_eye, self.current_eye + forward, Vec3::Z)
+                // Same FLICKER2 defect as fo3_render::OrbitCamera:
+                // eye + forward quantises the view direction at large
+                // world coordinates. Use look_to_rh with the raw
+                // direction instead.
+                Mat4::look_to_rh(self.current_eye, forward, Vec3::Z)
             }
             CameraViewMode::ThirdPerson => {
                 let forward = self.forward_vector();
