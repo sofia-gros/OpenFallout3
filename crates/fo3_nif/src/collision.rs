@@ -353,11 +353,14 @@ fn extract_shape(shape_idx: usize, nif: &NifFile) -> Option<CollisionShape> {
                     {
                         let base_v = all_verts.len() as u32;
                         for v in &strips_data.common.vertices {
-                            all_verts.push([
-                                v.x * HAVOK_SCALE,
-                                v.y * HAVOK_SCALE,
-                                v.z * HAVOK_SCALE,
-                            ]);
+                            // NiTriStripsData はレンダリングジオメトリと共有される
+                            // Gamebryo ネイティブデータであり、頂点は既にゲーム単位。
+                            // Havok ネイティブデータ (hkPackedNiTriStripsData) と違い
+                            // HAVOK_SCALE は適用しない。実測証拠 (2026-12-04):
+                            // MegatonRampTurn90Reg.NIF のストリップ実寸 424.9 に対し
+                            // 旧実装は 2973.7 (= x6.999) を抽出し、メガトン全域に
+                            // 斜めに伸びるゴーストコリジョンを生成していた。
+                            all_verts.push([v.x, v.y, v.z]);
                         }
                         for strip in &strips_data.strips {
                             for j in 0..strip.len().saturating_sub(2) {
