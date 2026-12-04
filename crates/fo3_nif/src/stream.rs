@@ -1129,7 +1129,7 @@ impl NifStream {
         let count = self.top_level_objects.size as u32;
         self.output().write_u32(count);
         for index in 0..count {
-            let object = self.top_level_objects.get(index).cloned();
+            let object = self.top_level_objects.get(index as usize).cloned();
             self.write_object_link(object.as_ref());
         }
     }
