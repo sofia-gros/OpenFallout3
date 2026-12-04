@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 250 件の
-//! 初期化関数 (25 件ずつ 10 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 275 件の
+//! 初期化関数 (25 件ずつ 11 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -642,6 +642,37 @@ static KARMA_MOD_MURDERING_NON_EVIL_NPC: GameSetting = GameSetting::new(0xc2c8_0
 static KARMA_MOD_MURDERING_NON_EVIL_CREATURE: GameSetting = GameSetting::new(0xc1c8_0000, "fKarmaModMurderingNonEvilCreature");
 static KARMA_MOD_STEALING: GameSetting = GameSetting::new(0xc0a0_0000, "fKarmaModStealing");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、11 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMA_MIN: GameSetting = GameSetting::new(0xffff_fc18, "iKarmaMin");
+static KARMA_MAX: GameSetting = GameSetting::new(0x0000_03e8, "iKarmaMax");
+static FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER: GameSetting = GameSetting::new(0x3fc0_0000, "fFollowWalkMaxSpeedupMultiplier");
+static FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER: GameSetting = GameSetting::new(0x3f40_0000, "fFollowWalkMinSlowdownMultiplier");
+static FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER: GameSetting = GameSetting::new(0x3fa0_0000, "fFollowRunMaxSpeedupMultiplier");
+static FOLLOW_RUN_MIN_SLOWDOWN_MULTIPLIER: GameSetting = GameSetting::new(0x3f66_6666, "fFollowRunMinSlowdownMultiplier");
+static FOLLOW_SLOWDOWN_ZONE_WIDTH: GameSetting = GameSetting::new(0x4316_0000, "fFollowSlowdownZoneWidth");
+static FOLLOW_STOP_ZONE_MIN_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fFollowStopZoneMinMult");
+static FOLLOW_WALK_ZONE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fFollowWalkZoneMult");
+static FOLLOW_MATCH_SPEED_ZONE_WIDTH: GameSetting = GameSetting::new(0x4300_0000, "fFollowMatchSpeedZoneWidth");
+static FOLLOW_EXTRA_CATCH_UP_SPEED_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fFollowExtraCatchUpSpeedMult");
+static FOLLOW_SPACE_BETWEEN_FOLLOWERS: GameSetting = GameSetting::new(0x42c8_0000, "fFollowSpaceBetweenFollowers");
+static RADIATION_AVOID_THRESHOLD: GameSetting = GameSetting::new(0x4248_0000, "fRadiationAvoidThreshold");
+static DETECTION_LARGE_ACTOR_THRESHOLD: GameSetting = GameSetting::new(0x4307_0000, "fDetectionLargeActorThreshold");
+static DETECTION_LARGE_ACTOR_SIZE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDetectionLargeActorSizeMult");
+static AVD_HEALTH_ENDURANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAVDHealthEnduranceMult");
+static AVD_HEALTH_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDHealthEnduranceOffset");
+static AVD_HEALTH_LEVEL_MULT: GameSetting = GameSetting::new(0x41a0_0000, "fAVDHealthLevelMult");
+static AVD_NPC_HEALTH_ENDURANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAVDNPCHealthEnduranceMult");
+static AVD_NPC_HEALTH_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDNPCHealthEnduranceOffset");
+static AVD_NPC_HEALTH_LEVEL_MULT: GameSetting = GameSetting::new(0x41a0_0000, "fAVDNPCHealthLevelMult");
+static AVD_ACTION_POINTS_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAVDActionPointsMult");
+static AVD_ACTION_POINTS_BASE: GameSetting = GameSetting::new(0x4282_0000, "fAVDActionPointsBase");
+static AVD_CARRY_WEIGHT_MULT: GameSetting = GameSetting::new(0x41c8_0000, "fAVDCarryWeightMult");
+static AVD_CARRY_WEIGHTS_BASE: GameSetting = GameSetting::new(0x4316_0000, "fAVDCarryWeightsBase");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -930,6 +961,35 @@ pub static TENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &KARMA_MOD_MURDERING_NON_EVIL_NPC,
     &KARMA_MOD_MURDERING_NON_EVIL_CREATURE,
     &KARMA_MOD_STEALING,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、11 番目の 25 件)。
+pub static ELEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &KARMA_MIN,
+    &KARMA_MAX,
+    &FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER,
+    &FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER,
+    &FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER,
+    &FOLLOW_RUN_MIN_SLOWDOWN_MULTIPLIER,
+    &FOLLOW_SLOWDOWN_ZONE_WIDTH,
+    &FOLLOW_STOP_ZONE_MIN_MULT,
+    &FOLLOW_WALK_ZONE_MULT,
+    &FOLLOW_MATCH_SPEED_ZONE_WIDTH,
+    &FOLLOW_EXTRA_CATCH_UP_SPEED_MULT,
+    &FOLLOW_SPACE_BETWEEN_FOLLOWERS,
+    &RADIATION_AVOID_THRESHOLD,
+    &DETECTION_LARGE_ACTOR_THRESHOLD,
+    &DETECTION_LARGE_ACTOR_SIZE_MULT,
+    &AVD_HEALTH_ENDURANCE_MULT,
+    &AVD_HEALTH_ENDURANCE_OFFSET,
+    &AVD_HEALTH_LEVEL_MULT,
+    &AVD_NPC_HEALTH_ENDURANCE_MULT,
+    &AVD_NPC_HEALTH_ENDURANCE_OFFSET,
+    &AVD_NPC_HEALTH_LEVEL_MULT,
+    &AVD_ACTION_POINTS_MULT,
+    &AVD_ACTION_POINTS_BASE,
+    &AVD_CARRY_WEIGHT_MULT,
+    &AVD_CARRY_WEIGHTS_BASE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -2225,6 +2285,136 @@ pub fn initialize_setting_karma_mod_stealing() {
     initialize_setting(&KARMA_MOD_STEALING);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、11 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca5df0 の初期化関数 (iKarmaMin)。
+pub fn initialize_setting_karma_min() {
+    initialize_setting(&KARMA_MIN);
+}
+
+/// 原典アドレス 0x00ca5e50 の初期化関数 (iKarmaMax)。
+pub fn initialize_setting_karma_max() {
+    initialize_setting(&KARMA_MAX);
+}
+
+/// 原典アドレス 0x00ca5eb0 の初期化関数 (fFollowWalkMaxSpeedupMultiplier)。
+pub fn initialize_setting_follow_walk_max_speedup_multiplier() {
+    initialize_setting(&FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca5f10 の初期化関数 (fFollowWalkMinSlowdownMultiplier)。
+pub fn initialize_setting_follow_walk_min_slowdown_multiplier() {
+    initialize_setting(&FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca5f70 の初期化関数 (fFollowRunMaxSpeedupMultiplier)。
+pub fn initialize_setting_follow_run_max_speedup_multiplier() {
+    initialize_setting(&FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca5fd0 の初期化関数 (fFollowRunMinSlowdownMultiplier)。
+pub fn initialize_setting_follow_run_min_slowdown_multiplier() {
+    initialize_setting(&FOLLOW_RUN_MIN_SLOWDOWN_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca6030 の初期化関数 (fFollowSlowdownZoneWidth)。
+pub fn initialize_setting_follow_slowdown_zone_width() {
+    initialize_setting(&FOLLOW_SLOWDOWN_ZONE_WIDTH);
+}
+
+/// 原典アドレス 0x00ca6090 の初期化関数 (fFollowStopZoneMinMult)。
+pub fn initialize_setting_follow_stop_zone_min_mult() {
+    initialize_setting(&FOLLOW_STOP_ZONE_MIN_MULT);
+}
+
+/// 原典アドレス 0x00ca60f0 の初期化関数 (fFollowWalkZoneMult)。
+pub fn initialize_setting_follow_walk_zone_mult() {
+    initialize_setting(&FOLLOW_WALK_ZONE_MULT);
+}
+
+/// 原典アドレス 0x00ca6150 の初期化関数 (fFollowMatchSpeedZoneWidth)。
+pub fn initialize_setting_follow_match_speed_zone_width() {
+    initialize_setting(&FOLLOW_MATCH_SPEED_ZONE_WIDTH);
+}
+
+/// 原典アドレス 0x00ca61b0 の初期化関数 (fFollowExtraCatchUpSpeedMult)。
+pub fn initialize_setting_follow_extra_catch_up_speed_mult() {
+    initialize_setting(&FOLLOW_EXTRA_CATCH_UP_SPEED_MULT);
+}
+
+/// 原典アドレス 0x00ca6210 の初期化関数 (fFollowSpaceBetweenFollowers)。
+pub fn initialize_setting_follow_space_between_followers() {
+    initialize_setting(&FOLLOW_SPACE_BETWEEN_FOLLOWERS);
+}
+
+/// 原典アドレス 0x00ca6270 の初期化関数 (fRadiationAvoidThreshold)。
+pub fn initialize_setting_radiation_avoid_threshold() {
+    initialize_setting(&RADIATION_AVOID_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca62d0 の初期化関数 (fDetectionLargeActorThreshold)。
+pub fn initialize_setting_detection_large_actor_threshold() {
+    initialize_setting(&DETECTION_LARGE_ACTOR_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca6330 の初期化関数 (fDetectionLargeActorSizeMult)。
+pub fn initialize_setting_detection_large_actor_size_mult() {
+    initialize_setting(&DETECTION_LARGE_ACTOR_SIZE_MULT);
+}
+
+/// 原典アドレス 0x00ca6390 の初期化関数 (fAVDHealthEnduranceMult)。
+pub fn initialize_setting_avd_health_endurance_mult() {
+    initialize_setting(&AVD_HEALTH_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca63f0 の初期化関数 (fAVDHealthEnduranceOffset)。
+pub fn initialize_setting_avd_health_endurance_offset() {
+    initialize_setting(&AVD_HEALTH_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca6450 の初期化関数 (fAVDHealthLevelMult)。
+pub fn initialize_setting_avd_health_level_mult() {
+    initialize_setting(&AVD_HEALTH_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca64b0 の初期化関数 (fAVDNPCHealthEnduranceMult)。
+pub fn initialize_setting_avd_npc_health_endurance_mult() {
+    initialize_setting(&AVD_NPC_HEALTH_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca6510 の初期化関数 (fAVDNPCHealthEnduranceOffset)。
+pub fn initialize_setting_avd_npc_health_endurance_offset() {
+    initialize_setting(&AVD_NPC_HEALTH_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca6570 の初期化関数 (fAVDNPCHealthLevelMult)。
+pub fn initialize_setting_avd_npc_health_level_mult() {
+    initialize_setting(&AVD_NPC_HEALTH_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca65d0 の初期化関数 (fAVDActionPointsMult)。
+pub fn initialize_setting_avd_action_points_mult() {
+    initialize_setting(&AVD_ACTION_POINTS_MULT);
+}
+
+/// 原典アドレス 0x00ca6630 の初期化関数 (fAVDActionPointsBase)。
+pub fn initialize_setting_avd_action_points_base() {
+    initialize_setting(&AVD_ACTION_POINTS_BASE);
+}
+
+/// 原典アドレス 0x00ca6690 の初期化関数 (fAVDCarryWeightMult)。
+pub fn initialize_setting_avd_carry_weight_mult() {
+    initialize_setting(&AVD_CARRY_WEIGHT_MULT);
+}
+
+/// 原典アドレス 0x00ca66f0 の初期化関数 (fAVDCarryWeightsBase)。
+pub fn initialize_setting_avd_carry_weights_base() {
+    initialize_setting(&AVD_CARRY_WEIGHTS_BASE);
+}
+
+
 
 
 
@@ -2854,6 +3044,72 @@ mod tests {
     }
 
     #[test]
+    fn eleventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iKarmaMin", 0xffff_fc18),
+            ("iKarmaMax", 0x0000_03e8),
+            ("fFollowWalkMaxSpeedupMultiplier", 0x3fc0_0000),
+            ("fFollowWalkMinSlowdownMultiplier", 0x3f40_0000),
+            ("fFollowRunMaxSpeedupMultiplier", 0x3fa0_0000),
+            ("fFollowRunMinSlowdownMultiplier", 0x3f66_6666),
+            ("fFollowSlowdownZoneWidth", 0x4316_0000),
+            ("fFollowStopZoneMinMult", 0x3f00_0000),
+            ("fFollowWalkZoneMult", 0x3f80_0000),
+            ("fFollowMatchSpeedZoneWidth", 0x4300_0000),
+            ("fFollowExtraCatchUpSpeedMult", 0x3e4c_cccd),
+            ("fFollowSpaceBetweenFollowers", 0x42c8_0000),
+            ("fRadiationAvoidThreshold", 0x4248_0000),
+            ("fDetectionLargeActorThreshold", 0x4307_0000),
+            ("fDetectionLargeActorSizeMult", 0x3f80_0000),
+            ("fAVDHealthEnduranceMult", 0x40a0_0000),
+            ("fAVDHealthEnduranceOffset", 0xbf80_0000),
+            ("fAVDHealthLevelMult", 0x41a0_0000),
+            ("fAVDNPCHealthEnduranceMult", 0x40a0_0000),
+            ("fAVDNPCHealthEnduranceOffset", 0xbf80_0000),
+            ("fAVDNPCHealthLevelMult", 0x41a0_0000),
+            ("fAVDActionPointsMult", 0x4000_0000),
+            ("fAVDActionPointsBase", 0x4282_0000),
+            ("fAVDCarryWeightMult", 0x41c8_0000),
+            ("fAVDCarryWeightsBase", 0x4316_0000),
+        ];
+        for (setting, (name, bits)) in ELEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(KARMA_MIN.value_as_i32(), -1000);
+        assert_eq!(KARMA_MAX.value_as_i32(), 1000);
+        assert_eq!(FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER.value_as_f32(), 1.5);
+        assert_eq!(FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER.value_as_f32(), 0.75);
+        assert_eq!(FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER.value_as_f32(), 1.25);
+        assert_eq!(FOLLOW_SLOWDOWN_ZONE_WIDTH.value_as_f32(), 150.0);
+        assert_eq!(FOLLOW_MATCH_SPEED_ZONE_WIDTH.value_as_f32(), 128.0);
+        assert_eq!(FOLLOW_EXTRA_CATCH_UP_SPEED_MULT.value_as_f32(), 0.2);
+        assert_eq!(DETECTION_LARGE_ACTOR_THRESHOLD.value_as_f32(), 135.0);
+        assert_eq!(AVD_HEALTH_ENDURANCE_OFFSET.value_as_f32(), -1.0);
+        assert_eq!(AVD_ACTION_POINTS_BASE.value_as_f32(), 65.0);
+        assert_eq!(AVD_CARRY_WEIGHT_MULT.value_as_f32(), 25.0);
+    }
+
+    #[test]
+    fn register_inserts_each_eleventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in ELEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in ELEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in ELEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -2919,7 +3175,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 250] = [
+        let initializers: [fn(); 275] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -3170,6 +3426,31 @@ mod tests {
             initialize_setting_karma_mod_murdering_non_evil_npc,
             initialize_setting_karma_mod_murdering_non_evil_creature,
             initialize_setting_karma_mod_stealing,
+            initialize_setting_karma_min,
+            initialize_setting_karma_max,
+            initialize_setting_follow_walk_max_speedup_multiplier,
+            initialize_setting_follow_walk_min_slowdown_multiplier,
+            initialize_setting_follow_run_max_speedup_multiplier,
+            initialize_setting_follow_run_min_slowdown_multiplier,
+            initialize_setting_follow_slowdown_zone_width,
+            initialize_setting_follow_stop_zone_min_mult,
+            initialize_setting_follow_walk_zone_mult,
+            initialize_setting_follow_match_speed_zone_width,
+            initialize_setting_follow_extra_catch_up_speed_mult,
+            initialize_setting_follow_space_between_followers,
+            initialize_setting_radiation_avoid_threshold,
+            initialize_setting_detection_large_actor_threshold,
+            initialize_setting_detection_large_actor_size_mult,
+            initialize_setting_avd_health_endurance_mult,
+            initialize_setting_avd_health_endurance_offset,
+            initialize_setting_avd_health_level_mult,
+            initialize_setting_avd_npc_health_endurance_mult,
+            initialize_setting_avd_npc_health_endurance_offset,
+            initialize_setting_avd_npc_health_level_mult,
+            initialize_setting_avd_action_points_mult,
+            initialize_setting_avd_action_points_base,
+            initialize_setting_avd_carry_weight_mult,
+            initialize_setting_avd_carry_weights_base,
         ];
         for initialize in initializers {
             initialize();
@@ -3194,8 +3475,10 @@ mod tests {
         assert_eq!(found, Some(NINTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(ELEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(ELEVENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 250);
+            assert_eq!(collection.registered_count(), 275);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
