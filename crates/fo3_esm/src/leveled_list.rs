@@ -384,9 +384,9 @@ impl<'a> LeveledList<'a> {
                 count_word = count_word.swap_bytes();
             }
             let mut record = [0u8; 12];
-            record[0..2].copy_from_slice(&level_word.to_le_bytes());
+            record[0..2].copy_from_slice(&count_word.to_le_bytes());
             record[4..8].copy_from_slice(&form_id.to_le_bytes());
-            record[8..10].copy_from_slice(&count_word.to_le_bytes());
+            record[8..10].copy_from_slice(&level_word.to_le_bytes());
             buffer.write_chunk(0x4f4c_564c, &record);
             if let Some(extra) = entry.extra {
                 extra.save();
