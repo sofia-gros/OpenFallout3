@@ -25,6 +25,23 @@ pub struct RapierPhysicsWorld {
     pub multibody_joint_set: MultibodyJointSet,
     pub ccd_solver: CCDSolver,
     pub query_pipeline: QueryPipeline,
+    /// ワールド意味論レイヤー (重力、遅延オペレーション、追加/削除の意味論)
+    pub core: crate::world_core::WorldCore,
+    /// ワールドラッパーの保留追加/保留削除キュー
+    pub pending_adds: crate::world_core::GamebryoPendingAdds,
+    /// 意味論エンティティ ID から剛体ハンドルへの対応
+    pub entity_handles: std::collections::HashMap<u64, RigidBodyHandle>,
+    /// 剛体ハンドルから意味論エンティティ ID への対応
+    pub handle_entities: std::collections::HashMap<RigidBodyHandle, u64>,
+    /// 意味論エンティティ ID からコライダーハンドルへの対応
+    pub entity_colliders: std::collections::HashMap<u64, ColliderHandle>,
+    /// 実行待ちの剛体/コライダービルダー (ロック中の追加で使う)
+    deferred_bodies: std::collections::HashMap<
+        u64,
+        (RigidBodyBuilder, ColliderBuilder),
+    >,
+    /// 次に割り当てる意味論エンティティ ID
+    next_entity_id: u64,
     /// Worldstreaming 用: セルごとの生成コライダーハンドルリスト
     pub cell_colliders: std::collections::HashMap<u32, Vec<ColliderHandle>>,
     /// Worldstreaming 用: セルごとの生成剛体ハンドルリスト。
@@ -43,11 +60,21 @@ impl RapierPhysicsWorld {
     ///
     /// Fallout 3 の重力 (Gamebryo 単位: 1 unit $\approx 1.4$cm、重力 $g \approx -9.81$ m/s$^2 \approx -700$ units/s$^2$)
     pub fn new() -> Self {
-        // Fallout 3 は右手系 Z-up のため、重力は Z 軸負方向
-        let gravity = Vector3::new(0.0, 0.0, -700.0);
+        // 重力はワールド意味論レイヤーが保持する (生成情報の既定 (0, -9.8, 0)
+        // Y-up m/s^2 を Z-up ゲーム単位へ変換した (0, 0, -700) units/s^2)
+        let core = crate::world_core::WorldCore::new();
+        let g = core.gravity_in_game_units();
+        let gravity = Vector3::new(g.x, g.y, g.z);
 
         Self {
             gravity,
+            core,
+            pending_adds: crate::world_core::GamebryoPendingAdds::new(),
+            entity_handles: std::collections::HashMap::new(),
+            handle_entities: std::collections::HashMap::new(),
+            entity_colliders: std::collections::HashMap::new(),
+            deferred_bodies: std::collections::HashMap::new(),
+            next_entity_id: 1,
             integration_parameters: IntegrationParameters::default(),
             physics_pipeline: PhysicsPipeline::new(),
             island_manager: IslandManager::new(),
@@ -65,8 +92,20 @@ impl RapierPhysicsWorld {
     }
 
     /// 物理シミュレーションを 1 ステップ進める。
+    ///
+    /// 順序: ラッパーの保留追加処理 → 遅延オペレーションの実行 (ロックが
+    /// 解けている場合) → パイプラインのステップ → ラッパーの保留削除フラッシュ。
     pub fn step(&mut self, dt: f32) {
+        let processed_adds = self.pending_adds.process_pending_adds();
+        for entity in processed_adds {
+            self.core.add_entity(entity, 1);
+        }
+        self.core.execute_pending_operations_if_unlocked();
+        self.apply_executed_operations();
+
         self.integration_parameters.dt = dt;
+        let g = self.core.gravity_in_game_units();
+        self.gravity = Vector3::new(g.x, g.y, g.z);
 
         self.physics_pipeline.step(
             &self.gravity,
@@ -86,6 +125,84 @@ impl RapierPhysicsWorld {
 
         // クエリパイプラインの更新
         self.query_pipeline.update(&self.collider_set);
+
+        self.core.advance_simulation_time(dt);
+
+        let flushed_removals = self.pending_adds.flush_removals();
+        if !flushed_removals.is_empty() {
+            self.core.remove_entities(&flushed_removals);
+            self.core.execute_pending_operations_if_unlocked();
+            self.apply_executed_operations();
+        }
+    }
+
+    /// 意味論レイヤーが実行したオペレーションをバックエンドへ反映する。
+    fn apply_executed_operations(&mut self) {
+        for operation in self.core.take_executed_operations() {
+            match operation {
+                crate::world_core::PendingOperation::AddEntity { entity, .. } => {
+                    if let Some((rb_builder, col_builder)) =
+                        self.deferred_bodies.remove(&entity)
+                    {
+                        let rb_handle = self.rigid_body_set.insert(rb_builder);
+                        let col_handle = self.collider_set.insert_with_parent(
+                            col_builder,
+                            rb_handle,
+                            &mut self.rigid_body_set,
+                        );
+                        self.entity_handles.insert(entity, rb_handle);
+                        self.handle_entities.insert(rb_handle, entity);
+                        self.entity_colliders.insert(entity, col_handle);
+                    }
+                }
+                crate::world_core::PendingOperation::RemoveEntity { entity } => {
+                    self.remove_rapier_body_for_entity(entity);
+                }
+                crate::world_core::PendingOperation::RemoveEntities { entities } => {
+                    for entity in entities {
+                        self.remove_rapier_body_for_entity(entity);
+                    }
+                }
+                crate::world_core::PendingOperation::SetEntityPosition {
+                    entity,
+                    position,
+                } => {
+                    if let Some(&handle) = self.entity_handles.get(&entity) {
+                        if let Some(rb) = self.rigid_body_set.get_mut(handle) {
+                            let rotation = rb.position().rotation;
+                            let iso = nalgebra::Isometry3::from_parts(
+                                nalgebra::Translation3::new(
+                                    position[0], position[1], position[2],
+                                ),
+                                rotation,
+                            );
+                            rb.set_position(iso, true);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.query_pipeline.update(&self.collider_set);
+    }
+
+    /// 意味論エンティティに対応する剛体をバックエンドから外す。
+    fn remove_rapier_body_for_entity(&mut self, entity: u64) {
+        if let Some(handle) = self.entity_handles.remove(&entity) {
+            self.handle_entities.remove(&handle);
+            self.entity_colliders.remove(&entity);
+            if self.rigid_body_set.get(handle).is_some() {
+                self.rigid_body_set.remove(
+                    handle,
+                    &mut self.island_manager,
+                    &mut self.collider_set,
+                    &mut self.impulse_joint_set,
+                    &mut self.multibody_joint_set,
+                    true,
+                );
+            }
+        }
+        self.deferred_bodies.remove(&entity);
     }
 
     /// NIF コリジョンデータを物理ワールドに登録する。
@@ -107,26 +224,39 @@ impl RapierPhysicsWorld {
         world_rot: Quat,
         user_data: u128,
     ) -> Vec<(RigidBodyHandle, ColliderHandle)> {
-        let mut handles = Vec::new();
+        let mut entity_ids = Vec::new();
 
         for body_data in &nif_col.bodies {
             if let Some((rb_builder, col_builder)) =
                 rigid_body_data_to_rapier(body_data, world_pos, world_rot)
             {
                 let col_builder = col_builder.user_data(user_data);
-                let rb_handle = self.rigid_body_set.insert(rb_builder);
-                let col_handle = self.collider_set.insert_with_parent(
-                    col_builder,
-                    rb_handle,
-                    &mut self.rigid_body_set,
-                );
-                handles.push((rb_handle, col_handle));
+                let entity = self.next_entity_id;
+                self.next_entity_id += 1;
+                // 質量 0 (adapter の fixed 判定と同じ基準) は固定アイランドへ
+                let is_fixed = body_data.mass <= 0.0001;
+                if is_fixed {
+                    self.core.mark_entity_fixed(entity);
+                }
+                self.deferred_bodies.insert(entity, (rb_builder, col_builder));
+                let activation_state = if is_fixed { 0 } else { 1 };
+                self.core.add_entity(entity, activation_state);
+                self.core.set_entity_has_shape(entity, true);
+                entity_ids.push(entity);
             }
         }
 
-        // クエリパイプラインの即時更新
-        self.query_pipeline.update(&self.collider_set);
-        handles
+        // ロックされていなければ即時に反映され、ハンドルが確定する
+        self.apply_executed_operations();
+
+        entity_ids
+            .iter()
+            .filter_map(|entity| {
+                let rb_handle = self.entity_handles.get(entity)?;
+                let col_handle = self.entity_colliders.get(entity)?;
+                Some((*rb_handle, *col_handle))
+            })
+            .collect()
     }
 
     /// Worldstreaming 用: セルに属する剛体・コライダーを所有権レジストリへ登録する。
@@ -158,14 +288,7 @@ impl RapierPhysicsWorld {
         if let Some(bodies) = self.cell_rigid_bodies.remove(&cell_id) {
             for handle in bodies {
                 if self.rigid_body_set.get(handle).is_some() {
-                    self.rigid_body_set.remove(
-                        handle,
-                        &mut self.island_manager,
-                        &mut self.collider_set,
-                        &mut self.impulse_joint_set,
-                        &mut self.multibody_joint_set,
-                        true,
-                    );
+                    self.remove_rigid_body(handle);
                 }
             }
         }
@@ -219,14 +342,7 @@ impl RapierPhysicsWorld {
             if bodies.len() > keep_rigid_bodies {
                 for handle in bodies.drain(keep_rigid_bodies..) {
                     if self.rigid_body_set.get(handle).is_some() {
-                        self.rigid_body_set.remove(
-                            handle,
-                            &mut self.island_manager,
-                            &mut self.collider_set,
-                            &mut self.impulse_joint_set,
-                            &mut self.multibody_joint_set,
-                            true,
-                        );
+                        self.remove_rigid_body(handle);
                     }
                 }
             }
@@ -306,12 +422,16 @@ impl RapierPhysicsWorld {
             ),
         );
 
-        let rb_handle = self.rigid_body_set.insert(rb_builder);
-        let col_handle =
-            self.collider_set
-                .insert_with_parent(col_builder, rb_handle, &mut self.rigid_body_set);
+        let entity = self.next_entity_id;
+        self.next_entity_id += 1;
+        self.core.mark_entity_fixed(entity);
+        self.deferred_bodies.insert(entity, (rb_builder, col_builder));
+        self.core.add_entity(entity, 0);
+        self.core.set_entity_has_shape(entity, true);
+        self.apply_executed_operations();
 
-        self.query_pipeline.update(&self.collider_set);
+        let rb_handle = *self.entity_handles.get(&entity)?;
+        let col_handle = *self.entity_colliders.get(&entity)?;
         Some((rb_handle, col_handle))
     }
 
@@ -406,8 +526,25 @@ impl RapierPhysicsWorld {
         self.query_pipeline.update(&self.collider_set);
     }
 
+    /// 登録済み剛体の位置だけを設定する (回転は一切触らない)。
+    /// ワールドがロックされている間は遅延オペレーションとして積まれ、
+    /// ロック解除時に位置の3成分だけが適用される。
+    pub fn set_entity_position(&mut self, handle: RigidBodyHandle, pos: Vec3) {
+        if let Some(&entity) = self.handle_entities.get(&handle) {
+            self.core.set_entity_position(entity, pos);
+            self.apply_executed_operations();
+        }
+    }
+
     /// 登録済み剛体および紐付くコライダーを物理ワールドから完全に削除する（アイテム取得時用）。
+    /// 意味論レイヤーに登録がある場合は一括削除の意味論を経由する。
     pub fn remove_rigid_body(&mut self, handle: RigidBodyHandle) {
+        if let Some(&entity) = self.handle_entities.get(&handle) {
+            self.core.remove_entities(&[entity]);
+            self.core.execute_pending_operations_if_unlocked();
+            self.apply_executed_operations();
+            return;
+        }
         self.rigid_body_set.remove(
             handle,
             &mut self.island_manager,
