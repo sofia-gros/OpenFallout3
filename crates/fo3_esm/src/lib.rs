@@ -21,6 +21,8 @@ pub mod value_components;
 pub mod leveled_list;
 pub mod model_component;
 pub mod race_component;
+pub mod reaction_component;
+pub mod small_components;
 pub mod texture_swap;
 pub mod actor_values;
 pub mod effects;
