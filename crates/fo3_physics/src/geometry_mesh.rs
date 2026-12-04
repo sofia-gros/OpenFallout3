@@ -1687,3 +1687,1481 @@ impl CutMesh {
         0
     }
 }
+
+// ---------------------------------------------------------------------------
+// Closest-point and shape-query family: building a closest-point result
+// from a tree query, its thin wrapper, the clamped-distance accumulation
+// that consumes such a query, and the AABB-tree query wrappers (shape
+// hit test, item counting, ray probe).
+// ---------------------------------------------------------------------------
+
+/// The raw result of a closest-point tree query: the triangle found (if
+/// any), the hit fraction, the closest point direction, and the
+/// barycentric weights.
+#[derive(Clone, Copy, Debug)]
+pub struct ClosestQueryResult {
+    pub triangle: Option<usize>,
+    pub hit_fraction: f32,
+    pub closest: Vec4,
+    pub barycentric: Vec4,
+}
+
+/// A hit classification: a kind word plus the triangle/vertex location
+/// it refers to.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MeshHit {
+    pub kind: i32,
+    pub location: Option<(usize, usize)>,
+}
+
+/// The built closest-point result: point, direction, barycentric
+/// weights, hit normal, hit fraction, a facing flag, and the hit
+/// classification.
+#[derive(Clone, Copy, Debug)]
+pub struct ClosestPointResult {
+    pub point: Vec4,
+    pub direction: Vec4,
+    pub barycentric: Vec4,
+    pub hit_normal: Vec4,
+    pub hit_fraction: f32,
+    pub hit_flags: bool,
+    pub hit: MeshHit,
+}
+
+impl Default for ClosestPointResult {
+    fn default() -> Self {
+        ClosestPointResult {
+            point: [0.0; 4],
+            direction: [0.0; 4],
+            barycentric: [0.0; 4],
+            hit_normal: [0.0; 4],
+            hit_fraction: 0.0,
+            hit_flags: false,
+            hit: MeshHit::default(),
+        }
+    }
+}
+
+/// One vertex of a closest-point mesh: a contact position and a hit
+/// normal.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ClosestVertex {
+    pub position: Vec4,
+    pub hit_normal: Vec4,
+}
+
+/// One triangle of a closest-point mesh: three vertex ids, three packed
+/// link words (same encoding as [`MeshEdge`]), and a triangle normal.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ClosestTriangle {
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub normal: Vec4,
+}
+
+/// A mesh that answers closest-point queries: whether vertex normals
+/// have been assigned, plus its triangles and vertices.
+#[derive(Clone, Debug, Default)]
+pub struct ClosestPointMesh {
+    pub has_vertex_normals: bool,
+    pub triangles: Vec<ClosestTriangle>,
+    pub vertices: Vec<ClosestVertex>,
+}
+
+impl ClosestPointMesh {
+    /// Builds the closest-point result for `point`. When vertex normals
+    /// have not been assigned, the diagnostic report callback runs
+    /// first. The tree query callback then supplies the raw query
+    /// result. On a hit, the result starts default, takes the query's
+    /// fraction, direction and barycentric weights, normalizes the
+    /// direction (all four components scaled by the reciprocal length,
+    /// skipped when the squared length is zero), forms the point as the
+    /// barycentric blend of the triangle's vertex positions, and then
+    /// classifies the hit from which barycentric components are zero:
+    /// a single zero component selects that vertex's hit normal and a
+    /// vertex hit (kind 3); two zero components add the linked
+    /// triangle's normal across the opposite edge (when linked) and
+    /// give an edge hit (kind 2); no zero or three zero components keep
+    /// the triangle normal and the face hit (kind 1, vertex 0). The
+    /// facing flag is set last, from the sign of the dot of the
+    /// direction with the chosen normal. On no hit, the direction and
+    /// weights become the zero vector, the fraction becomes
+    /// 3.40282e+38, the flag is cleared and the hit stays default.
+    pub fn query_closest_point(
+        &self,
+        point: &Vec4,
+        report_missing_normals: &mut dyn FnMut(),
+        closest_query: &mut dyn FnMut(&Vec4) -> ClosestQueryResult,
+    ) -> ClosestPointResult {
+        if !self.has_vertex_normals {
+            report_missing_normals();
+        }
+        let query = closest_query(point);
+        let mut result = ClosestPointResult::default();
+        if let Some(triangle) = query.triangle {
+            result.hit_fraction = query.hit_fraction;
+            result.direction = query.closest;
+            result.barycentric = query.barycentric;
+            let length_squared = dot3(&result.direction, &result.direction);
+            if length_squared != 0.0 {
+                let inverse = 1.0 / length_squared.sqrt();
+                for component in result.direction.iter_mut() {
+                    *component *= inverse;
+                }
+            }
+            let tri = &self.triangles[triangle];
+            let positions = [
+                self.vertices[tri.vertices[0]].position,
+                self.vertices[tri.vertices[1]].position,
+                self.vertices[tri.vertices[2]].position,
+            ];
+            for i in 0..4 {
+                result.point[i] = result.barycentric[0] * positions[0][i]
+                    + result.barycentric[1] * positions[1][i]
+                    + result.barycentric[2] * positions[2][i];
+            }
+            result.hit_flags = false;
+            result.hit_normal = tri.normal;
+            result.hit = MeshHit {
+                kind: 1,
+                location: Some((triangle, 0)),
+            };
+            let mask = (if result.barycentric[0] == 0.0 { 0 } else { 1 })
+                + (if result.barycentric[1] == 0.0 { 0 } else { 2 })
+                + (if result.barycentric[2] == 0.0 { 0 } else { 4 });
+            if mask > 0 && mask < 7 {
+                match mask {
+                    4 => {
+                        result.hit_normal = self.vertices[tri.vertices[2]].hit_normal;
+                        result.hit = MeshHit {
+                            kind: 3,
+                            location: Some((triangle, 2)),
+                        };
+                    }
+                    2 => {
+                        result.hit_normal = self.vertices[tri.vertices[1]].hit_normal;
+                        result.hit = MeshHit {
+                            kind: 3,
+                            location: Some((triangle, 1)),
+                        };
+                    }
+                    6 => {
+                        let link = tri.links[1];
+                        if (link & !3u32) != 0 {
+                            let linked = MeshEdge::from_packed(link);
+                            let linked_normal = self.triangles[linked.triangle.unwrap()].normal;
+                            for i in 0..4 {
+                                result.hit_normal[i] += linked_normal[i];
+                            }
+                        }
+                        result.hit = MeshHit {
+                            kind: 2,
+                            location: Some((triangle, 1)),
+                        };
+                    }
+                    1 => {
+                        result.hit_normal = self.vertices[tri.vertices[0]].hit_normal;
+                        result.hit = MeshHit {
+                            kind: 3,
+                            location: Some((triangle, 0)),
+                        };
+                    }
+                    5 => {
+                        let link = tri.links[2];
+                        if (link & !3u32) != 0 {
+                            let linked = MeshEdge::from_packed(link);
+                            let linked_normal = self.triangles[linked.triangle.unwrap()].normal;
+                            for i in 0..4 {
+                                result.hit_normal[i] += linked_normal[i];
+                            }
+                        }
+                        result.hit = MeshHit {
+                            kind: 2,
+                            location: Some((triangle, 2)),
+                        };
+                    }
+                    3 => {
+                        let link = tri.links[0];
+                        if (link & !3u32) != 0 {
+                            let linked = MeshEdge::from_packed(link);
+                            let linked_normal = self.triangles[linked.triangle.unwrap()].normal;
+                            for i in 0..4 {
+                                result.hit_normal[i] += linked_normal[i];
+                            }
+                        }
+                        result.hit = MeshHit {
+                            kind: 2,
+                            location: Some((triangle, 0)),
+                        };
+                    }
+                    _ => {}
+                }
+            }
+            result.hit_flags = dot3(&result.direction, &result.hit_normal) < 0.0;
+        } else {
+            result.direction = ZERO_VECTOR;
+            result.barycentric = ZERO_VECTOR;
+            result.hit_fraction = 3.40282e38_f32;
+            result.hit_flags = false;
+            result.hit = MeshHit::default();
+        }
+        result
+    }
+}
+
+/// Runs a closest-point query through the query callback and unpacks
+/// its result: the output vector receives the result's point, the flag
+/// output (when given) receives whether the result's flag word is
+/// nonzero — the port maps that word to the result's facing flag — and
+/// the result's hit fraction is returned.
+pub fn query_closest_result(
+    point_id: u32,
+    out: &mut Vec4,
+    flag_out: Option<&mut bool>,
+    run_query: &mut dyn FnMut(u32) -> ClosestPointResult,
+) -> f32 {
+    let local = run_query(point_id);
+    let fraction = local.hit_fraction;
+    if let Some(flag) = flag_out {
+        *flag = local.hit_flags;
+    }
+    *out = local.point;
+    fraction
+}
+
+/// Accumulates a clamped distance: repeats `count` times — takes the
+/// square root of the collide query callback's value (the query
+/// receives the output vector, the zero vector, and the shared flag),
+/// clamps it to plus or minus half of `limit` (negating it first when
+/// the flag is set), and adds the dot of the scaled zero vector with
+/// `direction`, broadcast and multiplied by `direction`, into the
+/// output vector. Returns the last clamped value (0 when `count` is
+/// not positive).
+pub fn accumulate_clamped_distance(
+    limit: f32,
+    direction: &Vec4,
+    out: &mut Vec4,
+    count: i32,
+    collide_query: &mut dyn FnMut(&mut Vec4, &Vec4, &mut bool) -> f64,
+) -> f32 {
+    let mut result = 0.0f32;
+    let half = (limit as f64 * 0.5) as f32;
+    let mut flag = false;
+    let constant_vector = ZERO_VECTOR;
+    if count > 0 {
+        let neg_half = -half;
+        let mut remaining = count;
+        loop {
+            let root = collide_query(out, &constant_vector, &mut flag).sqrt();
+            let mut value = root as f32;
+            value = if value < neg_half {
+                neg_half
+            } else if value > half {
+                half
+            } else {
+                value
+            };
+            if flag {
+                value = -value;
+            }
+            result = value;
+            let distance = limit - result;
+            let scaled = [
+                distance * constant_vector[0],
+                distance * constant_vector[1],
+                distance * constant_vector[2],
+                distance * constant_vector[3],
+            ];
+            let dot = dot3(&scaled, direction);
+            for i in 0..4 {
+                out[i] = dot * direction[i] + out[i];
+            }
+            remaining -= 1;
+            if remaining == 0 {
+                break;
+            }
+        }
+    }
+    result
+}
+
+/// The collector filled by a shape hit test: the query value, a stored
+/// field of the owner, the shape id, the caller's flag, and the hit
+/// outcome.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ShapeHitCollector {
+    pub value: f32,
+    pub owner_field: i32,
+    pub shape: usize,
+    pub flag: bool,
+    pub hit: bool,
+}
+
+/// Tests a shape for a hit: builds the collector from the value, the
+/// owner's stored field, the shape and the flag, runs the tree query
+/// callback over it, and returns whether the collector recorded a hit.
+pub fn test_shape_hit(
+    owner_field: i32,
+    shape: usize,
+    value: f32,
+    flag: bool,
+    tree_query: &mut dyn FnMut(&mut ShapeHitCollector),
+) -> bool {
+    let mut collector = ShapeHitCollector {
+        value,
+        owner_field,
+        shape,
+        flag,
+        hit: false,
+    };
+    tree_query(&mut collector);
+    collector.hit
+}
+
+/// The collector filled by an item-counting query: the three query
+/// vertices and the number of items found.
+#[derive(Clone, Copy, Debug)]
+pub struct ItemCollector {
+    pub vertices: [Vec4; 3],
+    pub item_count: u32,
+}
+
+/// Counts the items overlapping the AABB of three vertices: the
+/// collector is built from the vertices, their AABB is computed by the
+/// AABB callback, the tree query callback runs over the AABB and the
+/// collector, and the collector's item count is returned.
+pub fn count_collected_items(
+    a: &Vec4,
+    b: &Vec4,
+    c: &Vec4,
+    compute_aabb: impl Fn(&[Vec4; 3]) -> (Vec4, Vec4),
+    tree_query: &mut dyn FnMut(&(Vec4, Vec4), &mut ItemCollector),
+) -> u32 {
+    let mut collector = ItemCollector {
+        vertices: [*a, *b, *c],
+        item_count: 0,
+    };
+    let aabb = compute_aabb(&collector.vertices);
+    tree_query(&aabb, &mut collector);
+    collector.item_count
+}
+
+/// A ray probe: the origin and direction vectors, the hit index
+/// (starting at 0) and the hit fraction (starting at 1).
+#[derive(Clone, Copy, Debug)]
+pub struct RayProbe {
+    pub origin: Vec4,
+    pub direction: Vec4,
+    pub index: i32,
+    pub fraction: f32,
+}
+
+/// Casts a ray between `a` and `b` through the ray-cast callback: the
+/// probe starts with origin `a`, direction `b - a`, index 0 and
+/// fraction 1, and the callback runs with a maximum fraction of 1.
+/// Afterwards the probe's index is written to the index output when one
+/// is given, and the probe's fraction is returned.
+pub fn cast_ray_probe(
+    a: &Vec4,
+    b: &Vec4,
+    index_out: Option<&mut i32>,
+    ray_cast: &mut dyn FnMut(&Vec4, &Vec4, &mut RayProbe, f32),
+) -> f32 {
+    let mut probe = RayProbe {
+        origin: *a,
+        direction: sub4(b, a),
+        index: 0,
+        fraction: 1.0,
+    };
+    ray_cast(a, b, &mut probe, 1.0);
+    let index = probe.index;
+    let fraction = probe.fraction;
+    if let Some(out) = index_out {
+        *out = index;
+    }
+    fraction
+}
+
+// ---------------------------------------------------------------------------
+// Small vector / word utilities and thin query wrappers: two-vector
+// AABB, triangle AABB, midpoint candidate test, threshold test, packet
+// emission, triple evaluation, shared-item test, pair append, and the
+// two word-block copy assignments.
+// ---------------------------------------------------------------------------
+
+/// Returns the component-wise minimum and maximum of two vectors as a
+/// two-vector AABB: the first result is the minimum in every component,
+/// the second the maximum.
+pub fn two_vector_aabb(first: &Vec4, second: &Vec4) -> [Vec4; 2] {
+    let mut lower = *first;
+    let mut upper = *first;
+    for i in 0..4 {
+        lower[i] = lower[i].min(second[i]);
+        upper[i] = upper[i].max(second[i]);
+    }
+    [lower, upper]
+}
+
+/// Returns the AABB of a triangle's three vertex positions, computed by
+/// the AABB callback over exactly those three positions.
+pub fn triangle_aabb(
+    vertex_positions: &[Vec4; 3],
+    compute_aabb: impl Fn(&[Vec4; 3]) -> (Vec4, Vec4),
+) -> (Vec4, Vec4) {
+    compute_aabb(vertex_positions)
+}
+
+/// A candidate pair for the midpoint test: two vectors and the id that
+/// is stored when the pair's midpoint is close enough.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CandidatePair {
+    pub first: Vec4,
+    pub second: Vec4,
+    pub id: u32,
+}
+
+/// A midpoint candidate tester: a reference vector, a squared-distance
+/// threshold, and the last stored candidate id.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MidpointTester {
+    pub reference: Vec4,
+    pub threshold: f32,
+    pub stored_id: u32,
+}
+
+impl MidpointTester {
+    /// Tests one pair: the midpoint of the pair's two vectors (their
+    /// component-wise sum scaled by one half in every component) is
+    /// compared against the reference vector; when the squared distance
+    /// (summed as z-squared plus y-squared plus x-squared) is at most
+    /// the threshold, the pair's id is stored. Always returns 1.
+    pub fn test_candidate(&mut self, pair: &CandidatePair) -> f32 {
+        let mut midpoint: Vec4 = [0.0; 4];
+        for i in 0..4 {
+            midpoint[i] = (pair.second[i] + pair.first[i]) * 0.5;
+        }
+        let difference = sub4(&midpoint, &self.reference);
+        let squares = [
+            difference[0] * difference[0],
+            difference[1] * difference[1],
+            difference[2] * difference[2],
+            difference[3] * difference[3],
+        ];
+        let distance = squares[2] + (squares[1] + squares[0]);
+        if distance <= self.threshold {
+            self.stored_id = pair.id;
+        }
+        1.0
+    }
+}
+
+/// Returns whether the evaluated value of `first`/`second` (through the
+/// evaluate callback, with its mode argument fixed at 1) is at most
+/// `threshold`, as an integer truth value.
+pub fn is_below_threshold(
+    first: i32,
+    second: i32,
+    threshold: f32,
+    evaluate: impl Fn(i32, i32, i32) -> f32,
+) -> i32 {
+    (evaluate(first, second, 1) <= threshold) as i32
+}
+
+/// Emits a vector packet through the owner's second virtual slot: the
+/// packet is (1, 0, 0, 0) and the slot receives it together with the
+/// third argument; the first two arguments are unused.
+pub fn emit_vector_packet(argument: u32, slot: &mut dyn FnMut(&Vec4, u32)) {
+    let packet: Vec4 = [1.0, 0.0, 0.0, 0.0];
+    slot(&packet, argument);
+}
+
+/// An evaluator holding an accumulating flag word and an output vector
+/// that the external test may write.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TripleEvaluator {
+    pub flags: i32,
+    pub output: Vec4,
+}
+
+impl TripleEvaluator {
+    /// Copies the three vectors of the input group, runs the external
+    /// test callback over the copies and the output vector, and folds
+    /// its truth value into the flag word. Returns 0 when the flag word
+    /// is nonzero afterwards, and 1 when it is zero.
+    pub fn evaluate_triple(
+        &mut self,
+        group: &[Vec4; 3],
+        test: &mut dyn FnMut(&mut Vec4, &[Vec4; 3]) -> bool,
+    ) -> f32 {
+        let values: [Vec4; 3] = *group;
+        if test(&mut self.output, &values) {
+            self.flags |= 1;
+        }
+        if self.flags != 0 {
+            0.0
+        } else {
+            1.0
+        }
+    }
+}
+
+/// One item of a shared-item triangle: a word that the pair test can
+/// zero.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SharedItem {
+    pub word: f32,
+}
+
+/// A triangle seen by the shared-item test: the ids of its three items.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ItemTriangle {
+    pub items: [usize; 3],
+}
+
+/// A tester that counts how often triangle pairs are checked and how
+/// often they turn out not to share an item directly.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ShareItemTester {
+    pub check_count: i32,
+    pub miss_count: i32,
+}
+
+impl ShareItemTester {
+    /// Tests whether two triangles share an item: the check counter is
+    /// incremented, then every item of the first triangle is compared
+    /// against every item of the second (first index outer, second
+    /// index inner) and a match returns true at once. Otherwise the
+    /// miss counter is incremented and the wrapper test callback runs
+    /// over the two triangles with a zero tolerance; when it passes,
+    /// the word of each item of the first triangle and of the
+    /// same-indexed item of the second triangle is set to zero. Returns
+    /// false.
+    pub fn triangles_share_item(
+        &mut self,
+        a: &ItemTriangle,
+        b: &ItemTriangle,
+        items: &mut [SharedItem],
+        wrapper_test: &dyn Fn(&ItemTriangle, &ItemTriangle, f32) -> bool,
+    ) -> bool {
+        self.check_count += 1;
+        for i in 0..3 {
+            for j in 0..3 {
+                if a.items[i] == b.items[j] {
+                    return true;
+                }
+            }
+        }
+        self.miss_count += 1;
+        if wrapper_test(a, b, 0.0) {
+            for i in 0..3 {
+                items[a.items[i]].word = 0.0;
+                items[b.items[i]].word = 0.0;
+            }
+        }
+        false
+    }
+}
+
+/// Appends the source pairs to the pair list, in order.
+pub fn append_pairs(destination: &mut Vec<[i32; 2]>, source: &[[i32; 2]]) {
+    destination.extend_from_slice(source);
+}
+
+/// A three-word block.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WordTriple {
+    pub words: [u32; 3],
+}
+
+impl WordTriple {
+    /// Assigns this block from a value and a source block: the first
+    /// word becomes `value`, the second becomes the source's first
+    /// word, and the third becomes the source's second word (read
+    /// before the second word is overwritten).
+    pub fn assign_shuffled(&mut self, value: u32, source: &WordTriple) {
+        self.words[0] = value;
+        let second = source.words[1];
+        self.words[1] = source.words[0];
+        self.words[2] = second;
+    }
+}
+
+/// A word block whose copy assignment skips its first two words: a
+/// leading pair and the fifteen copied words after it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FieldBlock {
+    pub leading: [u32; 2],
+    pub fields: [u32; 15],
+}
+
+impl FieldBlock {
+    /// Copies the fifteen field words from `source`, in order; the
+    /// leading pair is not touched.
+    pub fn assign_fields_from(&mut self, source: &FieldBlock) {
+        self.fields = source.fields;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// List walks and mesh-ordering operations: per-node value assignment,
+// keyed triangle-removal walks, entry processing, vertex-normal
+// assignment, length sorting, reverse-edge pair matching, the guarded
+// average measure, the per-edge matrix measure, overlap queries, the
+// edge-points extent sum, the material region flood fill, and the
+// flip-stack processor.
+// ---------------------------------------------------------------------------
+
+/// One node of an integer-vector list: four integer values and list
+/// membership.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct IntVectorNode {
+    pub values: [i32; 4],
+    pub next: Option<usize>,
+}
+
+/// Assigns `value` into every node of the list: each node's four values
+/// are copied out first and the value setter callback then runs on the
+/// node with `value` and that copy, in list order. Afterwards the
+/// node-vector reset callback runs, and finally the subobject release
+/// callback, in that order.
+pub fn assign_node_values(
+    nodes: &mut [IntVectorNode],
+    head: Option<usize>,
+    value: i32,
+    set_value: &mut dyn FnMut(&mut IntVectorNode, i32, &[i32; 4]),
+    reset_node_vectors: &mut dyn FnMut(),
+    release_subobject: &mut dyn FnMut(),
+) {
+    let mut current = head;
+    while let Some(index) = current {
+        let data = nodes[index].values;
+        set_value(&mut nodes[index], value, &data);
+        current = nodes[index].next;
+    }
+    reset_node_vectors();
+    release_subobject();
+}
+
+/// One node of a keyed triangle list.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct KeyedNode {
+    pub key: i32,
+    pub next: Option<usize>,
+}
+
+/// A triangle list whose nodes are removed by integer key, with a flag
+/// that every removal walk clears at the end.
+#[derive(Clone, Debug, Default)]
+pub struct KeyedTriangleList {
+    pub nodes: Vec<KeyedNode>,
+    pub head: Option<usize>,
+    pub flag: bool,
+}
+
+impl KeyedTriangleList {
+    /// Walks the list (saving each next pointer before the callback can
+    /// remove the node) and runs the removal callback on every node
+    /// whose key equals `key`; afterwards the flag is cleared.
+    pub fn remove_triangles_with_key(
+        &mut self,
+        key: i32,
+        remove_triangle: &mut dyn FnMut(usize),
+    ) {
+        let mut current = self.head;
+        while let Some(index) = current {
+            let next = self.nodes[index].next;
+            if self.nodes[index].key == key {
+                remove_triangle(index);
+            }
+            current = next;
+        }
+        self.flag = false;
+    }
+}
+
+/// One node of a pointer-keyed triangle list; the key is an opaque id.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PointerKeyedNode {
+    pub key: usize,
+    pub next: Option<usize>,
+}
+
+/// A triangle list whose nodes are removed by pointer key, with a flag
+/// that every removal walk clears at the end.
+#[derive(Clone, Debug, Default)]
+pub struct PointerKeyedTriangleList {
+    pub nodes: Vec<PointerKeyedNode>,
+    pub head: Option<usize>,
+    pub flag: bool,
+}
+
+impl PointerKeyedTriangleList {
+    /// Walks the list (saving each next pointer before the callback can
+    /// remove the node) and runs the removal callback on every node
+    /// whose key equals `key`; afterwards the flag is cleared.
+    pub fn remove_triangles_with_key(
+        &mut self,
+        key: usize,
+        remove_triangle: &mut dyn FnMut(usize),
+    ) {
+        let mut current = self.head;
+        while let Some(index) = current {
+            let next = self.nodes[index].next;
+            if self.nodes[index].key == key {
+                remove_triangle(index);
+            }
+            current = next;
+        }
+        self.flag = false;
+    }
+}
+
+/// A list of entries handed to a handler one by one: the entry ids and
+/// two trailing words that processing clears.
+#[derive(Clone, Debug, Default)]
+pub struct EntryList {
+    pub entries: Vec<usize>,
+    pub trailing_a: i32,
+    pub trailing_b: i32,
+}
+
+impl EntryList {
+    /// Processes every entry in order through the handler callback,
+    /// passing each entry together with the fixed size word 0x288, then
+    /// clears the entry list and both trailing words.
+    pub fn process_entries(&mut self, process: &mut dyn FnMut(usize, i32)) {
+        let mut i = 0;
+        while i < self.entries.len() {
+            let entry = self.entries[i];
+            process(entry, 0x288);
+            i += 1;
+        }
+        self.entries.clear();
+        self.trailing_a = 0;
+        self.trailing_b = 0;
+    }
+}
+
+/// One vertex of a normal-assignment mesh: a position, the accumulated
+/// normal, and list membership.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NormalVertex {
+    pub position: Vec4,
+    pub accumulated: Vec4,
+    pub next: Option<usize>,
+}
+
+/// One face of a normal-assignment mesh: three vertex ids, a face
+/// normal, and list membership.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NormalFace {
+    pub vertices: [usize; 3],
+    pub normal: Vec4,
+    pub next: Option<usize>,
+}
+
+/// A mesh whose vertex normals are assigned from its face normals.
+#[derive(Clone, Debug, Default)]
+pub struct NormalMesh {
+    pub vertices: Vec<NormalVertex>,
+    pub vertex_head: Option<usize>,
+    pub faces: Vec<NormalFace>,
+    pub face_head: Option<usize>,
+    pub normals_ready: bool,
+}
+
+fn squared_length3(v: &Vec4) -> f32 {
+    let squares = [v[0] * v[0], v[1] * v[1], v[2] * v[2], v[3] * v[3]];
+    squares[2] + (squares[1] + squares[0])
+}
+
+fn unit_nonzero(v: &mut Vec4) -> i32 {
+    let square = squared_length3(v);
+    if square != 0.0 {
+        let scale = 1.0 / square.sqrt();
+        for component in v.iter_mut() {
+            *component *= scale;
+        }
+        0
+    } else {
+        1
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+fn reciprocal_sqrt(value: f32) -> f32 {
+    unsafe {
+        use std::arch::x86_64::{_mm_load_ss, _mm_rsqrt_ss, _mm_store_ss};
+        let mut out = 0.0f32;
+        let input = _mm_load_ss(&value);
+        let result = _mm_rsqrt_ss(input);
+        _mm_store_ss(&mut out, result);
+        out
+    }
+}
+
+#[cfg(not(target_arch = "x86_64"))]
+fn reciprocal_sqrt(value: f32) -> f32 {
+    1.0 / value.sqrt()
+}
+
+fn fast_unit(v: &mut Vec4) {
+    let squares = [v[0] * v[0], v[1] * v[1], v[2] * v[2], v[3] * v[3]];
+    let length = squares[2] + (squares[1] + squares[0]);
+    let r = reciprocal_sqrt(length);
+    let scale = if length == 0.0 {
+        0.0
+    } else {
+        (0.5 * r) * (3.0 - (length * r) * r)
+    };
+    for component in v.iter_mut() {
+        *component *= scale;
+    }
+}
+
+impl NormalMesh {
+    /// Assigns vertex normals: every vertex accumulator first becomes
+    /// the zero vector. Then, for each face whose normal passes the
+    /// validity callback at tolerance 0.0001, each corner contributes
+    /// the face normal weighted by the corner angle — the clamped
+    /// arc-cosine of the dot of the two unit edge vectors leaving the
+    /// corner (a corner contributes only when both edge vectors are
+    /// nonzero). Finally each accumulator is fast-normalized; an
+    /// accumulator that fails the validity callback afterwards becomes
+    /// the zero vector, its w component is set to zero either way, and
+    /// the ready flag is set.
+    pub fn assign_vertex_normals(
+        &mut self,
+        vector_is_ok: &dyn Fn(&Vec4, f32) -> bool,
+        clamped_acos: &dyn Fn(f32) -> f32,
+    ) {
+        let mut current = self.vertex_head;
+        while let Some(index) = current {
+            self.vertices[index].accumulated = ZERO_VECTOR;
+            current = self.vertices[index].next;
+        }
+        let mut face = self.face_head;
+        while let Some(face_index) = face {
+            let next_face = self.faces[face_index].next;
+            let face_data = self.faces[face_index];
+            if vector_is_ok(&face_data.normal, 0.0001) {
+                for i in 0..3 {
+                    let a = face_data.vertices[i];
+                    let b = face_data.vertices[(i + 1) % 3];
+                    let c = face_data.vertices[(i + 2) % 3];
+                    let position_a = self.vertices[a].position;
+                    let mut edge_b = sub4(&self.vertices[b].position, &position_a);
+                    let mut edge_c = sub4(&self.vertices[c].position, &position_a);
+                    if unit_nonzero(&mut edge_b) == 0 && unit_nonzero(&mut edge_c) == 0 {
+                        let products = [
+                            edge_c[0] * edge_b[0],
+                            edge_c[1] * edge_b[1],
+                            edge_c[2] * edge_b[2],
+                            edge_c[3] * edge_b[3],
+                        ];
+                        let dot = products[2] + (products[1] + products[0]);
+                        let angle = clamped_acos(dot);
+                        for k in 0..4 {
+                            self.vertices[a].accumulated[k] += angle * face_data.normal[k];
+                        }
+                    }
+                }
+            }
+            face = next_face;
+        }
+        let mut current = self.vertex_head;
+        if current.is_some() {
+            while let Some(index) = current {
+                let next = self.vertices[index].next;
+                let mut accumulated = self.vertices[index].accumulated;
+                fast_unit(&mut accumulated);
+                if !vector_is_ok(&accumulated, 0.0001) {
+                    accumulated = ZERO_VECTOR;
+                }
+                accumulated[3] = 0.0;
+                self.vertices[index].accumulated = accumulated;
+                current = next;
+            }
+        }
+        self.normals_ready = true;
+    }
+}
+
+/// One node of the length-sorted list: three vertex positions and
+/// doubly-linked list membership.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SortNode {
+    pub vertices: [Vec4; 3],
+    pub next: Option<usize>,
+    pub prev: Option<usize>,
+}
+
+fn sort_node_length(node: &SortNode) -> f32 {
+    let edge_b = sub4(&node.vertices[1], &node.vertices[0]);
+    let edge_c = sub4(&node.vertices[2], &node.vertices[0]);
+    let crossed = cross(&edge_b, &edge_c);
+    squared_length3(&crossed).sqrt()
+}
+
+/// A doubly-linked list of triangle nodes sorted by scaled area
+/// length.
+#[derive(Clone, Debug, Default)]
+pub struct SortableMesh {
+    pub nodes: Vec<SortNode>,
+    pub head: Option<usize>,
+}
+
+impl SortableMesh {
+    /// Bubble-sorts the list so scaled node lengths are non-increasing:
+    /// passes repeat until a pass swaps nothing. In a pass, each node
+    /// is compared with its successor; when the successor's scaled
+    /// length is strictly greater, the successor is unlinked and
+    /// reinserted directly before the current node (repairing the
+    /// head when the current node was first), the pass is marked as
+    /// having swapped, and the walk continues from the successor with
+    /// its length as the new reference.
+    pub fn sort_nodes_by_scaled_length(&mut self, scale: f32) {
+        if self.head.is_none() {
+            return;
+        }
+        loop {
+            let mut current = self.head.unwrap();
+            let mut reference = sort_node_length(&self.nodes[current]) * scale;
+            let mut swapped = false;
+            while let Some(next) = self.nodes[current].next {
+                let next_length = sort_node_length(&self.nodes[next]) * scale;
+                if next_length > reference {
+                    if let Some(previous) = self.nodes[next].prev {
+                        let successor = self.nodes[next].next;
+                        match successor {
+                            Some(successor) => {
+                                self.nodes[successor].prev = Some(previous);
+                                self.nodes[previous].next = Some(successor);
+                            }
+                            None => {
+                                self.nodes[previous].next = None;
+                            }
+                        }
+                        match self.nodes[previous].prev {
+                            Some(before) => {
+                                self.nodes[before].next = Some(next);
+                                self.nodes[next].prev = Some(before);
+                            }
+                            None => {
+                                self.head = Some(next);
+                                self.nodes[next].prev = None;
+                            }
+                        }
+                        self.nodes[previous].prev = Some(next);
+                        self.nodes[next].next = Some(previous);
+                    }
+                    swapped = true;
+                }
+                reference = next_length;
+                current = next;
+            }
+            if !swapped {
+                break;
+            }
+        }
+    }
+}
+
+/// One object of a reverse-edge matching table: three vertex ids and
+/// three packed link words.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LinkObject {
+    pub vertices: [u32; 3],
+    pub links: [u32; 3],
+}
+
+/// One entry of the matching table: an object (or none) and an edge
+/// index on it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct EdgePairEntry {
+    pub object: Option<usize>,
+    pub index: usize,
+}
+
+fn remove_at_swap<T: Copy>(entries: &mut Vec<T>, index: usize) {
+    let last = entries.len() - 1;
+    if last != index {
+        entries[index] = entries[last];
+    }
+    entries.pop();
+}
+
+fn edges_are_reversed(objects: &[LinkObject], a: &EdgePairEntry, b: &EdgePairEntry) -> bool {
+    let object_a = &objects[a.object.unwrap()];
+    let object_b = &objects[b.object.unwrap()];
+    object_a.vertices[a.index] == object_b.vertices[(9 >> (2 * b.index)) & 3]
+        && object_a.vertices[(9 >> (2 * a.index)) & 3] == object_b.vertices[b.index]
+}
+
+/// Matches reverse edge pairs in the entry table: for each entry, the
+/// following entries are scanned; the first entry whose object exists
+/// and whose edge is not the reverse of the current edge is skipped,
+/// while an entry with no object, or with a reversed edge, is matched:
+/// both objects' link slots are set to the packed opposite entry (the
+/// second object's slot only when it exists), both entries are removed
+/// (swap-with-last removal, the later entry first), and the scan
+/// restarts at the same position.
+pub fn match_reverse_edge_pairs(objects: &mut [LinkObject], entries: &mut Vec<EdgePairEntry>) {
+    let mut i = 0;
+    while i < entries.len() {
+        let mut matched = false;
+        let mut j = i + 1;
+        while j < entries.len() {
+            let first = entries[i];
+            let second = entries[j];
+            if second.object.is_some() && !edges_are_reversed(objects, &first, &second) {
+                j += 1;
+                continue;
+            }
+            if let Some(object) = first.object {
+                objects[object].links[first.index] = MeshEdge {
+                    triangle: second.object,
+                    index: second.index,
+                }
+                .packed();
+            }
+            if let Some(object) = second.object {
+                objects[object].links[second.index] = MeshEdge {
+                    triangle: first.object,
+                    index: first.index,
+                }
+                .packed();
+            }
+            remove_at_swap(entries, j);
+            remove_at_swap(entries, i);
+            matched = true;
+            break;
+        }
+        if !matched {
+            i += 1;
+        }
+    }
+}
+
+/// Averages a per-node matrix measure over a node list: when every
+/// triangle edge-flag word carries a bit outside its low two bits (the
+/// already-implemented flag test), each node's three row vectors are
+/// passed to the matrix callback and the first component of its result
+/// is summed; the sum is divided by 6 (in double precision) and
+/// returned. Returns 0 when the flag test fails.
+pub fn average_node_measure(
+    triangles: &[[u32; 3]],
+    nodes: &[[Vec4; 3]],
+    apply_matrix: impl Fn(&[Vec4; 3]) -> Vec4,
+) -> f32 {
+    let mut sum = 0.0f32;
+    if all_triangle_edge_flags_marked(triangles) {
+        for node in nodes.iter() {
+            let result = apply_matrix(node);
+            sum += result[0];
+        }
+        sum = (sum as f64 / 6.0) as f32;
+    }
+    sum
+}
+
+/// One triangle whose vertices are stored as positions directly: three
+/// positions and three packed link words.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PositionTriangle {
+    pub vertices: [Vec4; 3],
+    pub links: [u32; 3],
+}
+
+/// A mesh of position triangles.
+#[derive(Clone, Debug, Default)]
+pub struct PositionMesh {
+    pub triangles: Vec<PositionTriangle>,
+}
+
+impl PositionMesh {
+    /// Measures one edge through the matrix-difference callback: the
+    /// edge's packed link word gives the linked triangle and the tag
+    /// edge on it; a null link returns 0. With the origin at this
+    /// edge's start position, the callback receives the differences of
+    /// the linked edge's start position, of this triangle's previous
+    /// edge's start position, and of the linked triangle's previous
+    /// edge's start position, and the first component of its result is
+    /// returned. Previous indices come from the (0x12 >> 2k) & 3 map.
+    pub fn edge_matrix_measure(
+        &self,
+        triangle: usize,
+        index: usize,
+        apply_matrix: impl Fn(&Vec4, &Vec4, &Vec4) -> Vec4,
+    ) -> f32 {
+        let tagged = self.triangles[triangle].links[index];
+        let tag = (tagged & 3) as usize;
+        let linked = MeshEdge::from_packed(tagged);
+        let linked_triangle = match linked.triangle {
+            Some(slot) => slot,
+            None => return 0.0,
+        };
+        let origin = self.triangles[triangle].vertices[index];
+        let linked_position = self.triangles[linked_triangle].vertices[tag];
+        let own_previous = (0x12 >> (index * 2)) & 3;
+        let linked_previous = (0x12 >> (tag * 2)) & 3;
+        let own_position = self.triangles[triangle].vertices[own_previous];
+        let linked_other = self.triangles[linked_triangle].vertices[linked_previous];
+        let first = sub4(&linked_position, &origin);
+        let second = sub4(&own_position, &origin);
+        let third = sub4(&linked_other, &origin);
+        let result = apply_matrix(&first, &second, &third);
+        result[0]
+    }
+}
+
+/// Collects the entries overlapping a query triangle: the triangle's
+/// AABB is computed by the AABB callback, the broad-phase callback
+/// returns the hit entry ids for that AABB in order, each hit's vertex
+/// positions are gathered, and the entries whose triangle passes the
+/// overlap callback are appended to the output, in hit order.
+#[allow(clippy::too_many_arguments)]
+pub fn collect_triangle_overlaps(
+    triangle: &[Vec4; 3],
+    compute_aabb: impl Fn(&[Vec4; 3]) -> (Vec4, Vec4),
+    query_broad_phase: &mut dyn FnMut(&(Vec4, Vec4)) -> Vec<usize>,
+    entry_vertices: &[[Vec4; 3]],
+    triangles_overlap: &dyn Fn(&[Vec4; 3], &[Vec4; 3]) -> bool,
+    out: &mut Vec<usize>,
+) {
+    let aabb = compute_aabb(triangle);
+    let hits = query_broad_phase(&aabb);
+    for hit in hits.iter() {
+        let other = &entry_vertices[*hit];
+        if triangles_overlap(triangle, other) {
+            out.push(*hit);
+        }
+    }
+}
+
+/// Sums the extents of the AABB over all edge endpoints: with no edges
+/// the result is 0. Otherwise every edge's start and end points are
+/// collected in order, their AABB is computed by the AABB callback, and
+/// the result is the extent's z component plus its y component plus its
+/// x component, in that order.
+pub fn edge_points_extent_sum(
+    edges: &[[Vec4; 2]],
+    compute_aabb: impl Fn(&[Vec4]) -> (Vec4, Vec4),
+) -> f32 {
+    if edges.is_empty() {
+        return 0.0;
+    }
+    let mut points: Vec<Vec4> = Vec::with_capacity(edges.len() * 2);
+    for edge in edges.iter() {
+        points.push(edge[0]);
+        points.push(edge[1]);
+    }
+    let (minimum, maximum) = compute_aabb(&points);
+    let extent = sub4(&maximum, &minimum);
+    extent[2] + (extent[1] + extent[0])
+}
+
+/// One triangle of a material region flood fill: three packed links, a
+/// material index, a region tag, and list membership.
+#[derive(Clone, Copy, Debug)]
+pub struct MaterialTriangle {
+    pub links: [Option<(usize, usize)>; 3],
+    pub material: i32,
+    pub region: i32,
+    pub list_next: Option<usize>,
+}
+
+impl Default for MaterialTriangle {
+    fn default() -> Self {
+        MaterialTriangle {
+            links: [None; 3],
+            material: 0,
+            region: 0,
+            list_next: None,
+        }
+    }
+}
+
+/// Counts the material regions of a mesh: every triangle's region tag
+/// is first reset to -1, then each untagged triangle starts a new
+/// region whose flood spreads over the packed links with a stack
+/// seeded by the start triangle's three edges. A popped edge is
+/// replaced by the link it points at; an untagged target reached over
+/// an edge whose two triangles share a material (a naked edge also
+/// counts as sharing) is tagged with the current region index and its
+/// two other edges — the ones reached by the (9 >> 2k) & 3 and
+/// (0x12 >> 2k) & 3 index maps — are pushed, in that order. Returns the
+/// region count.
+pub fn count_material_regions(triangles: &mut [MaterialTriangle], head: Option<usize>) -> i32 {
+    let mut current = head;
+    while let Some(index) = current {
+        triangles[index].region = -1;
+        current = triangles[index].list_next;
+    }
+    let mut regions: i32 = 0;
+    let mut stack: Vec<(usize, usize)> = Vec::new();
+    let mut current = head;
+    while let Some(start) = current {
+        let next_in_list = triangles[start].list_next;
+        if triangles[start].region == -1 {
+            stack.clear();
+            stack.push((start, 0));
+            stack.push((start, 1));
+            stack.push((start, 2));
+            triangles[start].region = regions;
+            regions += 1;
+            while let Some(&(node, edge_index)) = stack.last() {
+                let link = triangles[node].links[edge_index];
+                stack.pop();
+                let (target, target_edge) = match link {
+                    Some(pair) => pair,
+                    None => continue,
+                };
+                if triangles[target].region != -1 {
+                    continue;
+                }
+                let same_material = triangles[node].material == triangles[target].material;
+                if !same_material {
+                    continue;
+                }
+                triangles[target].region = regions - 1;
+                stack.push((target, (9 >> (target_edge * 2)) & 3));
+                stack.push((target, (0x12 >> (target_edge * 2)) & 3));
+            }
+        }
+        current = next_in_list;
+    }
+    regions
+}
+
+/// Processes a stack of edges awaiting flips: repeatedly pops the back
+/// edge; when it both needs a flip and can be flipped (the two
+/// predicate callbacks), it is flipped through the flip callback and
+/// the flipped edge's next edge and its link's previous edge are
+/// pushed, in that order. Runs until the stack is empty.
+pub fn process_flip_stack(
+    mesh: &LinkedMesh,
+    stack: &mut Vec<MeshEdge>,
+    needs_flip: &dyn Fn(MeshEdge) -> bool,
+    flippable: &dyn Fn(MeshEdge) -> bool,
+    flip: &mut dyn FnMut(MeshEdge) -> MeshEdge,
+) {
+    loop {
+        let edge = match stack.pop() {
+            Some(edge) => edge,
+            None => break,
+        };
+        if needs_flip(edge) && flippable(edge) {
+            let flipped = flip(edge);
+            stack.push(flipped.next());
+            stack.push(mesh.edge_link(flipped).prev());
+        }
+        if stack.is_empty() {
+            break;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Two-dimensional triangulation edge walking: locating the edge at a
+// vertex, walking around a vertex fan to the edge ending at another
+// vertex, extracting a boundary loop, and finding the edge between two
+// located points. Vertices carry integer coordinates; edges use the
+// same packed-link encoding as [`MeshEdge`].
+// ---------------------------------------------------------------------------
+
+/// A vertex of a walked triangulation: integer coordinates.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WalkVertex {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// One triangle of a walked triangulation: three vertex ids and three
+/// packed link words.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WalkTriangle {
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+}
+
+/// A triangulation mesh walked by edges.
+#[derive(Clone, Debug, Default)]
+pub struct WalkMesh {
+    pub triangles: Vec<WalkTriangle>,
+    pub vertices: Vec<WalkVertex>,
+}
+
+/// The kind of a located point: in a face (0), on an edge (1), or at a
+/// vertex (2).
+pub const LOCATION_IN_FACE: i32 = 0;
+pub const LOCATION_ON_EDGE: i32 = 1;
+pub const LOCATION_AT_VERTEX: i32 = 2;
+
+/// The result of locating a point: its kind and the edge it was found
+/// on.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LocatedPoint {
+    pub kind: i32,
+    pub edge: MeshEdge,
+}
+
+impl WalkMesh {
+    /// The vertex id at the start of `edge`.
+    pub fn walk_edge_start(&self, edge: MeshEdge) -> usize {
+        self.triangles[edge.triangle.unwrap()].vertices[edge.index]
+    }
+
+    /// The vertex id at the end of `edge`: the start of its next edge.
+    pub fn walk_edge_end(&self, edge: MeshEdge) -> usize {
+        self.walk_edge_start(edge.next())
+    }
+
+    /// The edge linked from `edge`, decoded from its packed link word.
+    pub fn walk_edge_link(&self, edge: MeshEdge) -> MeshEdge {
+        match edge.triangle {
+            Some(slot) => MeshEdge::from_packed(self.triangles[slot].links[edge.index]),
+            None => MeshEdge::null(),
+        }
+    }
+
+    /// True when `edge` has no linked neighbour.
+    pub fn walk_edge_is_naked(&self, edge: MeshEdge) -> bool {
+        !self.walk_edge_link(edge).is_valid()
+    }
+
+    /// Ensures an edge starts at `vertex`: when the edge's start
+    /// vertex is already `vertex`, the edge is returned unchanged;
+    /// otherwise the find callback locates the edge at the vertex's
+    /// coordinates and its edge is returned.
+    pub fn find_edge_at_vertex(
+        &self,
+        edge: MeshEdge,
+        vertex: usize,
+        find: impl Fn(&WalkMesh, MeshEdge, i32, i32) -> MeshEdge,
+    ) -> MeshEdge {
+        if self.walk_edge_start(edge) != vertex {
+            let point = self.vertices[vertex];
+            return find(self, edge, point.x, point.y);
+        }
+        edge
+    }
+
+    /// Walks to the edge ending at `target`: the edge is first moved
+    /// to start at `vertex` (through [`WalkMesh::find_edge_at_vertex`]).
+    /// When it already ends at `target` it is returned. When its start
+    /// vertex lies on the domain border (a coordinate equal to 0 or to
+    /// 0x7fff), the walk first advances over linked next edges until a
+    /// naked edge. Then it steps over previous-edge links until the
+    /// edge ends at `target`, and returns that edge.
+    pub fn walk_edge_to_vertex(
+        &self,
+        edge: MeshEdge,
+        vertex: usize,
+        target: usize,
+        find: impl Fn(&WalkMesh, MeshEdge, i32, i32) -> MeshEdge,
+    ) -> MeshEdge {
+        let mut current = self.find_edge_at_vertex(edge, vertex, find);
+        if self.walk_edge_end(current) == target {
+            return current;
+        }
+        let start = self.vertices[self.walk_edge_start(current)];
+        if start.x == 0 || start.x == 0x7fff || start.y == 0 || start.y == 0x7fff {
+            while !self.walk_edge_is_naked(current) {
+                current = self.walk_edge_link(current).next();
+            }
+        }
+        while self.walk_edge_end(current) != target {
+            current = self.walk_edge_link(current.prev());
+        }
+        current
+    }
+
+    /// Extracts the boundary loop starting at a naked edge: returns
+    /// none when the edge is not naked. Otherwise the walk collects
+    /// edges — pushing the current edge, advancing to its next edge
+    /// and then over linked next edges until a naked edge — until the
+    /// current edge's end is the start edge's start vertex or the walk
+    /// returns to the start edge. The loop is then validated: when the
+    /// first collected edge's start vertex differs from the vertex
+    /// after the last collected edge, the collection is discarded;
+    /// a two-edge collection is kept only when its two edges are exact
+    /// reverses of each other; a collection shorter than three edges
+    /// (other than that case) is discarded. Returns the collected
+    /// edges, or none when discarded.
+    pub fn extract_boundary(&self, start: MeshEdge) -> Option<Vec<MeshEdge>> {
+        if !self.walk_edge_is_naked(start) {
+            return None;
+        }
+        let mut edges: Vec<MeshEdge> = Vec::new();
+        let mut current = start;
+        loop {
+            edges.push(current);
+            if self.walk_edge_end(current) == self.walk_edge_start(start) {
+                break;
+            }
+            current = current.next();
+            while !self.walk_edge_is_naked(current) {
+                current = self.walk_edge_link(current).next();
+            }
+            if current == start {
+                break;
+            }
+        }
+        if !edges.is_empty() {
+            let first = edges[0];
+            let last = edges[edges.len() - 1];
+            let last_next = (9 >> (last.index * 2)) & 3;
+            if self.triangles[first.triangle.unwrap()].vertices[first.index]
+                != self.triangles[last.triangle.unwrap()].vertices[last_next]
+            {
+                edges.clear();
+            }
+        }
+        if edges.len() < 3 {
+            if edges.len() == 2 {
+                let first = edges[0];
+                let second = edges[1];
+                let second_next = (9 >> (second.index * 2)) & 3;
+                if self.triangles[first.triangle.unwrap()].vertices[first.index]
+                    == self.triangles[second.triangle.unwrap()].vertices[second_next]
+                {
+                    let first_next = (9 >> (first.index * 2)) & 3;
+                    if self.triangles[first.triangle.unwrap()].vertices[first_next]
+                        == self.triangles[second.triangle.unwrap()].vertices[second.index]
+                    {
+                        return Some(edges);
+                    }
+                }
+            }
+            return None;
+        }
+        Some(edges)
+    }
+
+    /// Finds the edge between two points: both points are located
+    /// through the locate callback; when both are at a vertex, the
+    /// edge from the first located edge to the second point's vertex
+    /// is found by walking (through
+    /// [`WalkMesh::walk_edge_to_vertex`], starting from the first
+    /// located edge's start vertex). Otherwise the null edge is
+    /// returned.
+    pub fn edge_between_points(
+        &self,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+        locate: impl Fn(&WalkMesh, i32, i32) -> LocatedPoint,
+        find: impl Fn(&WalkMesh, MeshEdge, i32, i32) -> MeshEdge,
+    ) -> MeshEdge {
+        let first = locate(self, x0, y0);
+        let second = locate(self, x1, y1);
+        if first.kind == LOCATION_AT_VERTEX && second.kind == LOCATION_AT_VERTEX {
+            let from_first = self.walk_edge_start(first.edge);
+            let from_second = self.walk_edge_start(second.edge);
+            return self.walk_edge_to_vertex(first.edge, from_first, from_second, find);
+        }
+        MeshEdge::null()
+    }
+}
