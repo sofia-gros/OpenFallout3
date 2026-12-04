@@ -35,7 +35,6 @@ pub enum StreamOp {
 pub struct LoadSaveSpec {
     pub class_name: &'static str,
     pub is_load: bool,
-    pub canon_va: u32,
     pub ops: &'static [StreamOp],
 }
 
@@ -45,25 +44,21 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiBlendQuaternionInterpolator",
         is_load: true,
-        canon_va: 0x004a_f650,
         ops: &[StreamOp::BaseCall, StreamOp::SubObject("quaternion_value")],
     },
     LoadSaveSpec {
         class_name: "NiBlendQuaternionInterpolator",
         is_load: false,
-        canon_va: 0x004a_f670,
         ops: &[StreamOp::BaseCall, StreamOp::SubObject("quaternion_value")],
     },
     LoadSaveSpec {
         class_name: "NiBlendPoint3Interpolator",
         is_load: false,
-        canon_va: 0x004a_fa50,
         ops: &[StreamOp::BaseCall, StreamOp::SubObject("point3_value")],
     },
     LoadSaveSpec {
         class_name: "NiBSplineTransformInterpolator",
         is_load: false,
-        canon_va: 0x008c_a2c0,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::SubObject("transform"),
@@ -75,7 +70,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiBSplineTransformInterpolator",
         is_load: true,
-        canon_va: 0x008c_a350,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::SubObject("transform"),
@@ -87,7 +81,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiBSplinePoint3Interpolator",
         is_load: false,
-        canon_va: 0x008c_a750,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::SubObject("point3_value"),
@@ -97,7 +90,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiBSplinePoint3Interpolator",
         is_load: true,
-        canon_va: 0x008c_a7e0,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::SubObject("point3_value"),
@@ -107,7 +99,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiBSplineFloatInterpolator",
         is_load: true,
-        canon_va: 0x008c_ab70,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::Field("float_value"),
@@ -117,31 +108,26 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiBSplineCompTransformInterpolator",
         is_load: true,
-        canon_va: 0x008c_aff0,
         ops: &[StreamOp::BaseCall, StreamOp::Field("offset_and_half_range")],
     },
     LoadSaveSpec {
         class_name: "NiBSplineCompPoint3Interpolator",
         is_load: true,
-        canon_va: 0x008c_b2b0,
         ops: &[StreamOp::BaseCall, StreamOp::Field("offset_and_half_range")],
     },
     LoadSaveSpec {
         class_name: "NiBSplineCompFloatInterpolator",
         is_load: true,
-        canon_va: 0x008c_b520,
         ops: &[StreamOp::BaseCall, StreamOp::Field("offset_and_half_range")],
     },
     LoadSaveSpec {
         class_name: "NiBSplineCompColorInterpolator",
         is_load: false,
-        canon_va: 0x008c_b830,
         ops: &[StreamOp::BaseCall, StreamOp::Field("offset_and_half_range")],
     },
     LoadSaveSpec {
         class_name: "NiPSysMeshUpdateModifier",
         is_load: true,
-        canon_va: 0x00ac_00d0,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::ConstAssign("update_order"),
@@ -151,43 +137,31 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiBlendFloatInterpolator",
         is_load: true,
-        canon_va: 0x008b_aab0,
         ops: &[StreamOp::BaseCall, StreamOp::Field("float_value")],
     },
     LoadSaveSpec {
         class_name: "NiBSplineBasisData",
         is_load: false,
-        canon_va: 0x008c_cb60,
         ops: &[StreamOp::BaseCall, StreamOp::Field("num_control_points")],
-    },
-    LoadSaveSpec {
-        class_name: "NiBlendColorInterpolator",
-        is_load: true,
-        canon_va: 0x008c_f0d0,
-        ops: &[StreamOp::BaseCall, StreamOp::SubObject("color_value")],
     },
     LoadSaveSpec {
         class_name: "NiBlendBoolInterpolator",
         is_load: true,
-        canon_va: 0x008d_0500,
         ops: &[StreamOp::BaseCall, StreamOp::Field("bool_value")],
     },
     LoadSaveSpec {
         class_name: "NiFloatInterpController",
         is_load: true,
-        canon_va: 0x0061_aa60,
         ops: &[StreamOp::BaseCall],
     },
     LoadSaveSpec {
         class_name: "NiCollisionObject",
         is_load: true,
-        canon_va: 0x0094_5080,
         ops: &[StreamOp::BaseCall, StreamOp::StreamCall],
     },
     LoadSaveSpec {
         class_name: "BSPackedAdditionalGeometryData",
         is_load: true,
-        canon_va: 0x0084_9ce0,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::Field("first_value"),
@@ -197,13 +171,11 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiIntegerExtraData",
         is_load: true,
-        canon_va: 0x0086_3fa0,
         ops: &[StreamOp::BaseCall, StreamOp::Field("value")],
     },
     LoadSaveSpec {
         class_name: "NiLight",
         is_load: true,
-        canon_va: 0x0083_c460,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::Field("dimmer"),
@@ -215,7 +187,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiColor",
         is_load: false,
-        canon_va: 0x0083_fa20,
         ops: &[
             StreamOp::Field("red"),
             StreamOp::Field("green"),
@@ -225,13 +196,11 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiPoint2",
         is_load: true,
-        canon_va: 0x0083_3ab0,
         ops: &[StreamOp::Field("x"), StreamOp::Field("y")],
     },
     LoadSaveSpec {
         class_name: "NiTransform",
         is_load: true,
-        canon_va: 0x0085_15e0,
         ops: &[
             StreamOp::SubObject("orientation"),
             StreamOp::SubObject("translation"),
@@ -241,13 +210,11 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiPSysVolumeEmitter",
         is_load: true,
-        canon_va: 0x00ac_6210,
         ops: &[StreamOp::BaseCall, StreamOp::StreamCall],
     },
     LoadSaveSpec {
         class_name: "NiPSysCylinderEmitter",
         is_load: true,
-        canon_va: 0x00ab_f740,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::Field("cylinder_radius"),
@@ -257,7 +224,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiPSysBoxEmitter",
         is_load: true,
-        canon_va: 0x00ab_fea0,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::Field("width"),
@@ -268,7 +234,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiPSysPlanarCollider",
         is_load: true,
-        canon_va: 0x00ac_9be0,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::StreamCall,
@@ -281,7 +246,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiPSysDragModifier",
         is_load: true,
-        canon_va: 0x00ac_c8e0,
         ops: &[
             StreamOp::BaseCall,
             StreamOp::StreamCall,
@@ -294,7 +258,6 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
     LoadSaveSpec {
         class_name: "NiPSysEmitterCtlr",
         is_load: true,
-        canon_va: 0x00ab_bc00,
         ops: &[StreamOp::BaseCall, StreamOp::StreamCall],
     },
 ];
@@ -610,23 +573,6 @@ pub fn save_bspline_basis_data(
     stream.write_u32(fields.num_control_points as u32);
 }
 
-/// NiBlendColorInterpolator's own field: the four-component colour
-/// value stored after the blend-interpolator base portion.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BlendColorFields {
-    pub color_value: [f32; 4],
-}
-
-pub fn load_blend_color_interpolator(
-    stream: &mut BinaryStream,
-    base_load: &mut dyn FnMut(&mut BinaryStream),
-) -> BlendColorFields {
-    base_load(stream);
-    BlendColorFields {
-        color_value: read_float_array(stream),
-    }
-}
-
 /// NiBlendBoolInterpolator's own field: the single bool byte stored
 /// after the blend-interpolator base portion.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -924,12 +870,15 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_thirty_one_rows_with_unique_vas() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 31);
-        let mut vas: Vec<u32> = LOAD_SAVE_SPECS.iter().map(|s| s.canon_va).collect();
-        vas.sort_unstable();
-        vas.dedup();
-        assert_eq!(vas.len(), 31);
+    fn spec_table_covers_thirty_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 30);
+        let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
+            .iter()
+            .map(|s| (s.class_name, s.is_load))
+            .collect();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), 30);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
         // Every row except NiColor SaveBinary, NiPoint2 LoadBinary and
         // NiTransform LoadBinary (which have no base call) starts with
@@ -1130,19 +1079,6 @@ mod tests {
         let mut expected = vec![0xAAu8];
         expected.extend((-7i32).to_le_bytes());
         assert_eq!(stream.buffer(), expected.as_slice());
-    }
-
-    #[test]
-    fn blend_color_load_reads_four_floats_after_base() {
-        let mut data = vec![0xAAu8];
-        data.extend(floats_bytes(&[0.25, 0.5, 0.75, 1.0]));
-        let mut stream = BinaryStream::from_buffer(data);
-        let mut base = |s: &mut BinaryStream| {
-            assert_eq!(s.read_u8(), 0xAA);
-        };
-        let fields = load_blend_color_interpolator(&mut stream, &mut base);
-        assert_eq!(fields.color_value, [0.25, 0.5, 0.75, 1.0]);
-        assert_eq!(stream.position(), 17);
     }
 
     #[test]
