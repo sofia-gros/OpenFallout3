@@ -252,7 +252,6 @@ impl NiAVObject {
         Ok(())
     }
 }
-}
 
 /// 子ノードを持つ階層グループノード。
 ///
@@ -307,28 +306,32 @@ impl NiNode {
     /// バージョンを指定して読み込む (子リンク解決フェーズ相当)。
     ///
     /// 基底オブジェクトを読み、子の件数と子リンクを読み込む。
+    /// エフェクトは件数と参照列を読み込んで破棄する。
     /// バージョン 0x05000013 以上ではコントローラーリンクも読み込む。
-    /// エフェクトはこのフェーズでは読み込まない (別フェーズで破棄される)。
+    /// 子とエフェクトを読み終えた後、フラグビット 0x00200000 をクリアする。
     pub fn read_streamed<R: Read>(
         reader: &mut R,
         version: u32,
         format: u32,
         type_name: &str,
     ) -> io::Result<(Self, i32)> {
-        let (av, _legacy, _legacy_flags) =
+        let (mut av, _legacy, _legacy_flags) =
             NiAVObject::read_streamed(reader, version, format, type_name)?;
 
         let num_children = reader.read_u32::<LittleEndian>()? as usize;
-        if num_children > 65536 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("num_children too large: {}", num_children),
-            ));
-        }
         let mut children = Vec::with_capacity(num_children);
         for _ in 0..num_children {
             children.push(reader.read_i32::<LittleEndian>()?);
         }
+
+        // エフェクトは件数と参照列を読み込んで破棄する
+        let num_effects = reader.read_u32::<LittleEndian>()? as usize;
+        for _ in 0..num_effects {
+            reader.read_i32::<LittleEndian>()?;
+        }
+
+        // 子とエフェクトを読み終えた後、フラグビット 0x00200000 をクリアする
+        av.flags &= !0x0020_0000;
 
         let mut controller_link = av.net.controller;
         if version >= 0x05000013 {

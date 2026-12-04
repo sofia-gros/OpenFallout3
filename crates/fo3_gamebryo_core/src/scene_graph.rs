@@ -392,14 +392,14 @@ impl SceneObject {
         object
     }
 
-    /// Whether the selective-update flag (bit 2) is set.
+    /// Whether the selective-update flag (bit 1) is set.
     pub fn selective_update(&self) -> bool {
-        (self.flags >> 2) & 1 != 0
+        (self.flags >> 1) & 1 != 0
     }
 
-    /// Whether the selective-update-transforms flag (bit 3) is set.
+    /// Whether the selective-update-transforms flag (bit 2) is set.
     pub fn selective_update_transforms(&self) -> bool {
-        (self.flags >> 3) & 1 != 0
+        (self.flags >> 2) & 1 != 0
     }
 
     /// Whether the selected flag (bit 1) is set.
@@ -938,13 +938,15 @@ impl SceneGraph {
     /// override bit (bit 7) being clear; a false transforms input is
     /// raised when the object is not rigid; the selective result is
     /// raised by property controllers, a true transforms value, or an
-    /// attached controller chain. The results are written back to
+    /// attached controller chain. The transforms input arrives by
+    /// value: its recomputed form feeds the results below but is not
+    /// written back to the caller. The results are written back to
     /// flag masks 2, 4 and 8, and mask 0x10 is always set.
     pub fn derive_selective_update_flags(
         &mut self,
         object: SceneObjectId,
         selective_update: &mut bool,
-        selective_update_transforms: &mut bool,
+        selective_update_transforms: bool,
         rigid: &mut bool,
     ) {
         let has_transform = self.has_transform_controller(object);
@@ -952,17 +954,17 @@ impl SceneGraph {
         let has_chain = self.object(object).controller_chain.is_some();
         let override_set = self.object(object).get_flag_bit(0x80, 7);
         *rigid = !has_transform && !override_set;
-        if !*selective_update_transforms {
-            *selective_update_transforms = !*rigid;
+        let mut transforms = selective_update_transforms;
+        if !transforms {
+            transforms = !*rigid;
         }
-        if has_property || *selective_update_transforms || has_chain {
+        if has_property || transforms || has_chain {
             *selective_update = true;
         } else {
             *selective_update = false;
         }
         let entry = self.object_mut(object);
         let selective = *selective_update;
-        let transforms = *selective_update_transforms;
         entry.set_flag_bit(selective, 2);
         entry.set_flag_bit(transforms, 4);
         entry.set_flag_bit(has_property, 8);
@@ -1007,9 +1009,9 @@ impl SceneGraph {
 
     /// Downward update that honours the selective-update flags: the
     /// update data's enabled flag is temporarily replaced by this
-    /// object's selective-update-transforms flag (bit 3) while its
+    /// object's selective-update-transforms flag (bit 2) while its
     /// time controllers run, then restored; when the selective flag
-    /// (bit 2) is set and this is not a render pass, the downward
+    /// (bit 1) is set and this is not a render pass, the downward
     /// pass and the world bound update run.
     pub fn update_downward_pass_if_selective(
         &mut self,
@@ -2000,7 +2002,7 @@ impl SceneGraph {
             self.derive_selective_update_flags(
                 object,
                 selective_update,
-                &mut transforms,
+                transforms,
                 rigid,
             );
         }
@@ -2417,16 +2419,16 @@ mod tests {
         let mut graph = SceneGraph::new();
         let object = graph.add_object(SceneObject::new());
         let mut selective = false;
-        let mut transforms = false;
+        let transforms = false;
         let mut rigid = false;
-        graph.derive_selective_update_flags(object, &mut selective, &mut transforms, &mut rigid);
-        // No controllers: rigid, transforms raised, selective raised.
+        graph.derive_selective_update_flags(object, &mut selective, transforms, &mut rigid);
+        // No controllers: rigid holds, transforms and selective stay
+        // clear, and only mask 0x10 is set among masks 2, 4, 8, 0x10.
         assert!(rigid);
-        assert!(transforms);
-        assert!(selective);
+        assert!(!selective);
         let flags = graph.object(object).flags;
-        assert_ne!(flags & 2, 0);
-        assert_ne!(flags & 4, 0);
+        assert_eq!(flags & 2, 0);
+        assert_eq!(flags & 4, 0);
         assert_eq!(flags & 8, 0);
         assert_ne!(flags & 0x10, 0);
     }
