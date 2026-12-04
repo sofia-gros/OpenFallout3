@@ -14,6 +14,7 @@ pub mod camera;
 pub mod collision;
 pub mod facegen;
 pub mod gpu_skin;
+pub mod image_convert;
 pub mod lighting;
 pub mod lip;
 pub mod lod;
@@ -41,6 +42,12 @@ pub use facegen::{
     sample_texture_delta, synthesize_head_diffuse, GeometryMorph, TextureMorph,
 };
 pub use gpu_skin::{create_gpu_skin_mesh_from_partition, GpuBonePalette};
+pub use image_convert::{
+    can_convert_pixel_format, convert_image_data_extended, convert_mip_level, convert_to_bump_map,
+    generate_mipmaps, is_supported_destination_format, is_supported_source_format, BinaryStream,
+    DevImageConverter, DdsReader, FormatPrefs, ImageProperties, ImageReader, Palette, PixelData,
+    PixelFormat, PixelFormatBitLayout, SliceStream, TgaReader,
+};
 pub use lighting::{GpuPointLight, LightingUniform, PlacedPointLight};
 pub use lip::{LipFrame, LipSync, LIP_FPS};
 pub use lod::DlodSettings;
