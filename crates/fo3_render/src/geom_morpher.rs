@@ -264,7 +264,11 @@ pub struct GeometryBound {
 }
 
 impl GeometryBound {
-    /// Computes the bounding sphere of a vertex array.
+    /// Computes the bounding sphere of a vertex array: the centre is
+    /// the midpoint of the per-component minimum/maximum corners of
+    /// the vertices, and the radius is the largest distance from that
+    /// centre to any vertex. An empty array leaves the centre at the
+    /// origin with radius zero.
     pub fn compute_bounding_sphere(&mut self, vertex_count: u32, vertices: &[Vec3]) {
         if vertex_count == 0 || vertices.is_empty() {
             self.center = Vec3::ZERO;
@@ -272,11 +276,13 @@ impl GeometryBound {
             return;
         }
         let count = (vertex_count as usize).min(vertices.len());
-        let mut center = Vec3::ZERO;
-        for vertex in &vertices[..count] {
-            center += *vertex;
+        let mut min_corner = vertices[0];
+        let mut max_corner = vertices[0];
+        for vertex in &vertices[1..count] {
+            min_corner = min_corner.min(*vertex);
+            max_corner = max_corner.max(*vertex);
         }
-        center /= count as f32;
+        let center = (min_corner + max_corner) * 0.5;
         let mut radius_squared = 0.0f32;
         for vertex in &vertices[..count] {
             let distance_squared = (*vertex - center).length_squared();
@@ -379,8 +385,10 @@ pub const MORPH_WEIGHT_EPSILON: f32 = 0.001;
 pub const MORPH_WEIGHT_NEGATIVE_EPSILON: f32 = -0.001;
 
 /// The forced morph time used by the morph update request when its
-/// flag word selects the fixed-time path.
-pub const MORPH_SETTER_FORCED_TIME: f32 = 0.0;
+/// flag word selects the fixed-time path: the negative float maximum,
+/// the constant the original loads from its data section for this
+/// store.
+pub const MORPH_SETTER_FORCED_TIME: f32 = -f32::MAX;
 
 /// Runtime type information node: a name and a base node, forming the
 /// chain the derived-from test walks.
@@ -554,7 +562,7 @@ impl Default for GeomMorpherController {
             target: None,
             morph_data: None,
             interpolator_items: Vec::new(),
-            update_enabled: true,
+            update_enabled: false,
             update_normals: false,
             needs_update: false,
             update_bounds: false,
@@ -1024,11 +1032,31 @@ impl GeomMorpherController {
         true
     }
 
-    /// Copies this controller's member data into a clone: object flags,
-    /// morph data, per-target cloned interpolators and weights. When
-    /// the global copy switch is set, both controllers are marked as
-    /// needing an update.
-    pub fn copy_member_data(&mut self, dest: &mut GeomMorpherController) {
+    /// Copies this controller's member data into a clone: first the
+    /// base time-controller copy (frequency, phase, key-time range,
+    /// start/last times, and the target remapped through the cloning
+    /// process's clone map — a target with no matching clone becomes
+    /// no target), then the object flags, the morph data, and the
+    /// per-target cloned interpolators and weights. When the global
+    /// copy switch is set, both controllers are marked as needing an
+    /// update. `target_clone_lookup` reports the cloned target the
+    /// cloning process holds for a source target, or nothing when the
+    /// map has no matching clone.
+    pub fn copy_member_data(
+        &mut self,
+        dest: &mut GeomMorpherController,
+        target_clone_lookup: &dyn Fn(&MorphGeometry) -> Option<MorphGeometry>,
+    ) {
+        dest.frequency = self.frequency;
+        dest.phase = self.phase;
+        dest.lo_key_time = self.lo_key_time;
+        dest.hi_key_time = self.hi_key_time;
+        dest.start_time = self.start_time;
+        dest.last_time = self.last_time;
+        dest.weight_adjusted_last_time = self.weight_adjusted_last_time;
+        if let Some(target) = &self.target {
+            dest.target = target_clone_lookup(target);
+        }
         dest.object_flags = self.object_flags;
         if self.morph_data.is_some() {
             let can_update = dest.target.is_some();
@@ -1060,10 +1088,12 @@ impl GeomMorpherController {
     }
 
     /// Creates a clone of this controller through the cloning process:
-    /// a fresh controller with the member data copied into it.
+    /// a fresh controller with the member data copied into it. This
+    /// entry point carries no cloning process, so no target clone is
+    /// registered and the clone keeps no target.
     pub fn create_clone(&mut self) -> GeomMorpherController {
         let mut clone = GeomMorpherController::new();
-        self.copy_member_data(&mut clone);
+        self.copy_member_data(&mut clone, &|_| None);
         clone
     }
 

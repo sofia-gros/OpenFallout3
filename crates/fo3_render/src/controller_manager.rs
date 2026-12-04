@@ -1185,16 +1185,19 @@ impl ControllerManager {
         clone
     }
 
-    /// Process-clone pass: processes every sequence's clone, rebinds
-    /// each to the target, then rebuilds the destination's sequence
-    /// set from the clone map (appending the original entry when a
-    /// sequence has no clone), and processes the palette's clone.
+    /// Process-clone pass: the base class process-clone runs first,
+    /// then every sequence's clone is processed and rebound to the
+    /// target, the destination's sequence set is rebuilt from the
+    /// clone map (appending the original entry when a sequence has no
+    /// clone), and the palette's clone is processed.
     pub fn process_clone(
         &mut self,
+        base_process_clone: &mut dyn FnMut(&mut Self),
         clone_map: &dyn Fn(usize) -> Option<usize>,
         dest: &mut ControllerManager,
         process_one: &mut dyn FnMut(usize),
     ) {
+        base_process_clone(self);
         let slot_count = self.sequences.size as usize;
         for ui in 0..slot_count {
             let slot = self.sequences.slots.get(ui).copied().flatten();
@@ -1332,20 +1335,47 @@ impl ControllerManager {
         }
     }
 
-    /// Post-load fixup against a source object: runs the source's
-    /// load notification (which reports whether cumulative animation
-    /// is used), refreshes the source, and — for sources at or beyond
-    /// the version threshold — replaces the palette with the source's
-    /// palette using the reference-count protocol.
+    /// Post-load fixup against a source stream: first this manager's
+    /// own time-controller fields are loaded from the stream (the base
+    /// load), then the stream's sequence notifier is invoked — its
+    /// return value accumulates into the notifier's pending count and
+    /// its first output byte decides whether cumulative animation is
+    /// used — then the stream processes its next load group, and for
+    /// streams at or beyond the version threshold the palette is
+    /// replaced with the object the stream deserializes, using the
+    /// reference-count protocol (the old palette is released first,
+    /// the replacement is stored and then referenced).
+    ///
+    /// `load_base_fields` performs the base time-controller load on
+    /// this manager from the source stream. `notify` is the notifier's
+    /// notification function: it receives the first-output slot and
+    /// the active flag (always set) and returns the value accumulated
+    /// into `notifier_pending`. `refresh_source` runs the stream's
+    /// load-group processing. `source_palette` is the palette object
+    /// the stream deserializes for the replacement step.
     pub fn post_load_fixup(
         &mut self,
-        notify_result: bool,
+        load_base_fields: &mut dyn FnMut(&mut Self),
+        notify: &mut dyn FnMut(&mut bool, bool) -> i32,
+        notifier_pending: &mut i32,
+        refresh_source: &mut dyn FnMut(),
         source_version: u32,
         source_palette: Option<ObjectPalette>,
     ) {
-        self.use_cumulative_animation = notify_result;
+        load_base_fields(self);
+        let mut first_output = false;
+        let notify_result = notify(&mut first_output, true);
+        *notifier_pending += notify_result;
+        self.use_cumulative_animation = first_output;
+        refresh_source();
         if source_version >= 0x0a010068 {
+            if let Some(old_palette) = &mut self.palette {
+                old_palette.dec_ref();
+            }
             self.palette = source_palette;
+            if let Some(new_palette) = &mut self.palette {
+                new_palette.inc_ref();
+            }
         }
     }
 
@@ -1407,7 +1437,12 @@ impl ControllerManager {
 
     /// Link pass over the manager's sequences: after the base link,
     /// every sequence in the array is bound to the manager's target.
-    pub fn link_sequences_to_target(&mut self) {
+    pub fn link_sequences_to_target(
+        &mut self,
+        stream: &mut dyn ManagerStream,
+        base_link: &mut dyn FnMut(&mut Self, &mut dyn ManagerStream),
+    ) {
+        base_link(self, stream);
         let target_id = self.target_id;
         let slot_count = self.sequences.size as usize;
         for ui in 0..slot_count {
