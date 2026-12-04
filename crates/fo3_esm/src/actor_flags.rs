@@ -285,21 +285,24 @@ pub struct DualSoundComponent {
 
 impl DualSoundComponent {
     /// Resolve both sound references against an owning form. The
-    /// owner's file source is fetched once, while resolving the
-    /// first reference, and only when that reference is non-zero;
-    /// the second reference reuses it (or zero when the first was
-    /// zero). Each reference is fixed up, looked up, and replaced
-    /// by the lookup result (zero on failure); a failure reports
-    /// the matching pickup/putdown diagnostic for the owner. A
-    /// zero reference is left alone.
+    /// owner's file source is fetched once, at entry, whenever an
+    /// owner is present (zero when there is none); both references
+    /// are fixed up against that same source, even when the first
+    /// reference is zero. Each reference is fixed up, looked up,
+    /// and replaced by the lookup result (zero on failure); a
+    /// failure reports the matching pickup/putdown diagnostic for
+    /// the owner. A zero reference is left alone.
     pub fn resolve(
         &mut self,
         owner: Option<u32>,
         host: &mut dyn DualSoundResolveHost,
     ) {
-        let mut source = 0;
+        let source = if owner.is_some() {
+            host.owner_source(owner)
+        } else {
+            0
+        };
         if self.pickup_sound != 0 {
-            source = host.owner_source(owner);
             let mut form_id = self.pickup_sound;
             host.fixup_form_id(&mut form_id, source);
             self.pickup_sound = host.lookup_form(form_id);
@@ -836,8 +839,9 @@ mod tests {
             lookups: Vec::new(),
         };
         component.resolve(None, &mut host);
-        // The first reference is zero, so the source is never
-        // fetched and the second fixup receives source zero.
+        // There is no owner, so the source is zero and the
+        // owner's source getter is never called; the second
+        // fixup receives source zero.
         assert!(host.source_calls.is_empty());
         assert_eq!(host.fixup_sources, vec![0]);
         assert_eq!(component.putdown_sound, 0);
@@ -845,6 +849,35 @@ mod tests {
             host.reports,
             vec![
                 "MASTERFILE: Unable to find putdown sound  (00000201) for unknown owner."
+                    .to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn dual_sound_resolve_zero_first_with_owner_uses_owner_source() {
+        let mut component = DualSoundComponent {
+            pickup_sound: 0,
+            putdown_sound: 0x200,
+        };
+        let mut host = SoundHost {
+            reports: Vec::new(),
+            source_calls: Vec::new(),
+            fixup_sources: Vec::new(),
+            lookups: Vec::new(),
+        };
+        component.resolve(Some(0x77), &mut host);
+        // The source is fetched once at entry because an owner is
+        // present, even though the first reference is zero, so the
+        // putdown fixup runs against the owner's source.
+        assert_eq!(host.source_calls, vec![Some(0x77)]);
+        assert_eq!(host.fixup_sources, vec![0x5eed]);
+        assert_eq!(host.lookups, vec![0x201]);
+        assert_eq!(component.putdown_sound, 0);
+        assert_eq!(
+            host.reports,
+            vec![
+                "MASTERFILE: Unable to find putdown sound (00000201) for owner object \"OwnerName\"."
                     .to_string()
             ]
         );
