@@ -28,7 +28,7 @@ pub fn build_cell_physics(
     land_inputs: &[(u32, Option<(&LandRecord, i32, i32)>)],
     scene: &RenderScene,
     cells_form_ids: &[u32],
-    all_cell_items: &[Vec<(u32, u32, Arc<NifFile>, NiTransform, fo3_esm::types::FourCC, String)>],
+    all_cell_items: &[Vec<(u32, u32, Arc<NifFile>, NiTransform, fo3_esm::types::FourCC, String, bool)>],
 ) -> (HashMap<u32, RefrBinding>, usize) {
     let mut total_colliders = 0;
 
@@ -49,7 +49,7 @@ pub fn build_cell_physics(
     let mut refr_bindings = HashMap::new();
     let mut flat_idx = 0;
     for (cell_id, cell_items) in cells_form_ids.iter().zip(all_cell_items.iter()) {
-        for (form_id, _base_id, nif, world_transform, _record_type, _model_path) in cell_items {
+        for (form_id, _base_id, nif, world_transform, _record_type, _model_path, _has_lod) in cell_items {
             let col_data = extract_collision_data(nif);
             let mut rigid_bodies = Vec::new();
             if !col_data.bodies.is_empty() {

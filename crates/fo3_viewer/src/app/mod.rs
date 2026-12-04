@@ -106,6 +106,12 @@ pub struct ViewerState {
     pub screen_fade_color: [f32; 4],
     /// 全画面フェードエフェクトの不透明度 (0.0=透明, 1.0=完全不透明)
     pub screen_fade_alpha: f32,
+    /// HDR ポストチェーン (Phase 10c: IMGS/IMAD 駆動)
+    pub post_chain: Option<fo3_render::PostChain>,
+    /// イメージスペース評価状態 (Phase 10c)
+    pub image_space: fo3_render::ImageSpaceState,
+    /// 前フレームの描画時刻 (パーティクル更新用)
+    pub last_frame: Instant,
     /// オーディオ再生及びダイアログ・字幕進行管理
     pub sound_engine: crate::audio::SoundEngine,
     /// キャラクター作成画面 (RaceSexMenu / NameMenu)

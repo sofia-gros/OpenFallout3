@@ -292,3 +292,72 @@ pub fn iad_slot_fourccs(slot: u8) -> (FourCC, FourCC) {
         FourCC([0x40 + slot, b'I', b'A', b'D']),
     )
 }
+
+fn sample_scalar_keys(keys: &[ImadScalarKey], u: f32) -> Option<f32> {
+    if keys.is_empty() {
+        return None;
+    }
+    if u <= keys[0].time {
+        return Some(keys[0].value);
+    }
+    for w in keys.windows(2) {
+        if u <= w[1].time {
+            let (t0, v0) = (w[0].time, w[0].value);
+            let (t1, v1) = (w[1].time, w[1].value);
+            if t1 <= t0 {
+                return Some(v1);
+            }
+            return Some(v0 + (v1 - v0) * (u - t0) / (t1 - t0));
+        }
+    }
+    keys.last().map(|k| k.value)
+}
+
+fn sample_color_keys(keys: &[ImadColorKey], u: f32) -> Option<[f32; 4]> {
+    if keys.is_empty() {
+        return None;
+    }
+    let at = |k: &ImadColorKey| [k.r, k.g, k.b, k.amount];
+    if u <= keys[0].time {
+        return Some(at(&keys[0]));
+    }
+    for w in keys.windows(2) {
+        if u <= w[1].time {
+            let (t0, t1) = (w[0].time, w[1].time);
+            if t1 <= t0 {
+                return Some(at(&w[1]));
+            }
+            let f = (u - t0) / (t1 - t0);
+            let a = at(&w[0]);
+            let b = at(&w[1]);
+            return Some([
+                a[0] + (b[0] - a[0]) * f,
+                a[1] + (b[1] - a[1]) * f,
+                a[2] + (b[2] - a[2]) * f,
+                a[3] + (b[3] - a[3]) * f,
+            ]);
+        }
+    }
+    keys.last().map(at)
+}
+
+impl ImadRecord {
+    /// BNAM ブラー半径を正規化時刻 u でサンプルする。
+    pub fn sample_blur(&self, u: f32) -> Option<f32> {
+        sample_scalar_keys(&self.blur_radius, u)
+    }
+    /// TNAM ティントを正規化時刻 u でサンプルする。
+    pub fn sample_tint(&self, u: f32) -> Option<[f32; 4]> {
+        sample_color_keys(&self.tint, u)
+    }
+    /// NAM3 フェードを正規化時刻 u でサンプルする。
+    pub fn sample_fade(&self, u: f32) -> Option<[f32; 4]> {
+        sample_color_keys(&self.fade, u)
+    }
+    /// IAD スロットを正規化時刻 u でサンプルする。
+    pub fn sample_iad(&self, slot: usize, u: f32) -> Option<f32> {
+        self.iad_slots
+            .get(slot)
+            .and_then(|keys| sample_scalar_keys(keys, u))
+    }
+}

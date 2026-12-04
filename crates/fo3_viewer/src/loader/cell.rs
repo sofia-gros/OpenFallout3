@@ -26,6 +26,7 @@ type CellItem = (
     NiTransform,
     fo3_esm::types::FourCC,
     String,
+    bool, // REFR が XLOD を持つか (遠方 LOD 参加フラグ, Phase 10c)
 );
 use super::finder::find_cells_for_target;
 use super::interactable::try_resolve_interactable;
@@ -62,6 +63,7 @@ pub fn load_cell_targets(
             NiTransform,
             fo3_esm::types::FourCC,
             String,
+            bool,
         )>,
     > = Vec::new();
     let mut placed_lights: Vec<PlacedPointLight> = Vec::new();
@@ -73,11 +75,15 @@ pub fn load_cell_targets(
     let mut script_attachments: Vec<(u32, u32, u32)> = Vec::new();
     let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
+    let mut primary_image_space: Option<fo3_esm::FormId> = None;
     let mut door_spawn_point: Option<(glam::Vec3, f32)> = None;
 
     for (cell, refrs, _) in &cells {
         if primary_lighting.is_none() && cell.lighting.is_some() {
             primary_lighting = cell.lighting.clone();
+        }
+        if primary_image_space.is_none() {
+            primary_image_space = cell.image_space;
         }
 
         // セル所有 REFR の台帳 (アンロード時のバインディング除去用)
@@ -121,6 +127,7 @@ pub fn load_cell_targets(
             NiTransform,
             fo3_esm::types::FourCC,
             String,
+            bool,
         )> = Vec::new();
 
         for refr in refrs {
@@ -195,6 +202,7 @@ pub fn load_cell_targets(
                                 world_transform,
                                 fo3_esm::types::FourCC(*b"CREA"),
                                 model_path,
+                                refr.lod_data.is_some(),
                             ));
                         }
                     }
@@ -267,6 +275,7 @@ pub fn load_cell_targets(
                     world_transform,
                     record_type,
                     model_path,
+                    refr.lod_data.is_some(),
                 ));
 
                 // インタラクト可能オブジェクト (アクティベーターやドアなど)
@@ -302,13 +311,15 @@ pub fn load_cell_targets(
         Vec<(&NifFile, NiTransform)>,
         Vec<CellItem>,
         Option<(&LandRecord, i32, i32)>,
+        Vec<bool>,
     )> = cells
         .iter()
         .zip(all_cell_items.iter())
         .map(|((cell, _, land), items)| {
             let mut placed_refs = Vec::new();
+            let mut placed_lods: Vec<bool> = Vec::new();
             let mut physics_items: Vec<CellItem> = Vec::new();
-            for (form_id, base_id, n, t, record_type, model_path) in items {
+            for (form_id, base_id, n, t, record_type, model_path, has_lod) in items {
                 if let Some(clip) =
                     fo3_render::animation::AnimationClip::from_transform_controllers(n.as_ref())
                 {
@@ -323,6 +334,7 @@ pub fn load_cell_targets(
                     ));
                 } else {
                     placed_refs.push((n.as_ref(), *t));
+                    placed_lods.push(*has_lod);
                     physics_items.push((
                         *form_id,
                         *base_id,
@@ -330,13 +342,14 @@ pub fn load_cell_targets(
                         *t,
                         *record_type,
                         model_path.clone(),
+                        *has_lod,
                     ));
                 }
             }
             let land_info = land
                 .as_ref()
                 .and_then(|l| cell.grid.map(|g| (l, g.0, g.1)));
-            (cell.form_id.0, placed_refs, physics_items, land_info)
+            (cell.form_id.0, placed_refs, physics_items, land_info, placed_lods)
         })
         .collect();
 
@@ -346,7 +359,12 @@ pub fn load_cell_targets(
         Option<(&LandRecord, i32, i32)>,
     )> = cell_inputs
         .iter()
-        .map(|(cell_id, refs, _, land_info)| (*cell_id, refs.as_slice(), *land_info))
+        .map(|(cell_id, refs, _, land_info, _)| (*cell_id, refs.as_slice(), *land_info))
+        .collect();
+    // 配置順の XLOD 参加フラグ (refr_mesh_ranges と同順)
+    let placed_lods: Vec<bool> = cell_inputs
+        .iter()
+        .flat_map(|(_, _, _, _, lods)| lods.iter().copied())
         .collect();
 
     let landscape_texture_map = esm_reader.read_landscape_texture_map().ok();
@@ -365,6 +383,20 @@ pub fn load_cell_targets(
         texture_cache,
     );
     println!("[DEBUG:LOADER] RenderScene::from_cells 完了 (meshes count: {})", scene.meshes.len());
+
+    // Phase 10c: XLOD を持つ REFR (原典が遠方 LOD 参加と印した静的物) に
+    // 距離フェードを設定する。フェード帯はメッシュのバウンド半径から
+    // 導く (大物ほど遠くでフェードする原典 LOD の近似。XLOD ベクトル
+    // 自体の意味は未確定 = 名前付きシームとして保持のみ)。
+    for (range, has_lod) in scene.refr_mesh_ranges.iter().zip(placed_lods.iter()) {
+        if !has_lod {
+            continue;
+        }
+        for mesh in &mut scene.meshes[range.clone()] {
+            let r = mesh.world_bound.radius.max(16.0);
+            mesh.lod_fade = Some(((r * 60.0).max(1500.0), (r * 90.0).max(3000.0)));
+        }
+    }
 
     println!("[DEBUG:LOADER] animated_statics 適用 (count: {})", animated_statics.len());
     for (form_id, base_id, cell_id, nif, transform, clip, model_path) in animated_statics {
@@ -407,11 +439,11 @@ pub fn load_cell_targets(
     let cell_form_ids: Vec<u32> = cells.iter().map(|c| c.0.form_id.0).collect();
     let land_inputs: Vec<(u32, Option<(&LandRecord, i32, i32)>)> = cell_inputs
         .iter()
-        .map(|(cell_id, _, _, land_info)| (*cell_id, *land_info))
+        .map(|(cell_id, _, _, land_info, _)| (*cell_id, *land_info))
         .collect();
     let all_physics_items: Vec<Vec<CellItem>> = cell_inputs
         .iter()
-        .map(|(_, _, physics_items, _)| physics_items.clone())
+        .map(|(_, _, physics_items, _, _)| physics_items.clone())
         .collect();
     let (refr_bindings, total_colliders) = build_cell_physics(
         physics_world,
@@ -455,6 +487,7 @@ pub fn load_cell_targets(
     LoadedSceneResult {
         scene,
         cell_lighting: primary_lighting,
+        image_space: primary_image_space,
         placed_lights,
         clear_color,
         physics_world: own_physics_world,

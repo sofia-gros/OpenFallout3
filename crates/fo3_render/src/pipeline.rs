@@ -31,6 +31,9 @@ pub struct ModelUniform {
     pub alpha_threshold: f32,
     /// グローマップ有効化フラグ (0: 無効, 1: 有効)
     pub has_glow_map: u32,
+    /// LOD フェード用アルファ乗数 (Phase 10c: BSFadeNode / XLOD 距離フェード)
+    pub fade_alpha: f32,
+    pub _pad: [f32; 3],
 }
 
 impl ModelUniform {
@@ -104,6 +107,8 @@ impl ModelUniform {
             alpha_test_func,
             alpha_threshold,
             has_glow_map: if has_glow_map { 1 } else { 0 },
+            fade_alpha: 1.0,
+            _pad: [0.0; 3],
         }
     }
 }
@@ -119,6 +124,8 @@ pub struct RenderContext {
     pub texture_bind_group_layout: wgpu::BindGroupLayout,
     pub bone_bind_group_layout: wgpu::BindGroupLayout,
     pub depth_format: wgpu::TextureFormat,
+    /// サーフェスフォーマット (Phase 10c: パーティクル/ポスト用に保持)
+    pub surface_format: wgpu::TextureFormat,
 }
 
 impl RenderContext {
@@ -490,6 +497,7 @@ impl RenderContext {
             texture_bind_group_layout,
             bone_bind_group_layout,
             depth_format: Self::DEPTH_FORMAT,
+            surface_format,
         }
     }
 

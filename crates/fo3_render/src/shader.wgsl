@@ -28,6 +28,10 @@ struct ModelUniform {
     alpha_test_func: u32,
     alpha_threshold: f32,
     has_glow_map: u32,
+    fade_alpha: f32,
+    _pad0: f32,
+    _pad1: f32,
+    _pad2: f32,
 };
 
 @group(0) @binding(0)
@@ -213,5 +217,5 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         lit_rgb = mix(lit_rgb, fog_color, fog_blend);
     }
 
-    return vec4<f32>(lit_rgb, base_color.a);
+    return vec4<f32>(lit_rgb, base_color.a * model.fade_alpha);
 }

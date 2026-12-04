@@ -259,6 +259,9 @@ impl ViewerState {
             Some("UI RTT"),
         );
 
+        let initial_imgs = loaded
+            .image_space
+            .and_then(|fid| master_context.imgs_map.get(&fid).cloned());
         let mut state = Self {
             window,
             surface,
@@ -305,6 +308,13 @@ impl ViewerState {
             dispatcher,
             ui_renderer,
             input_manager: crate::input::InputManager::new(),
+            post_chain: None,
+            image_space: {
+                let mut s = fo3_render::ImageSpaceState::new();
+                s.base = initial_imgs;
+                s
+            },
+            last_frame: Instant::now(),
             screen_fade_color: [0.0, 0.0, 0.0, 1.0],
             screen_fade_alpha: if matches!(target, ViewerTarget::NewGame { .. }) {
                 1.0

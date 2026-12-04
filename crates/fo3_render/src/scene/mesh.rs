@@ -40,6 +40,25 @@ pub struct RenderMesh {
     pub is_visible: bool,
     /// このメッシュが所属するセルの FormID (Worldstreaming 用)
     pub cell_id: Option<u32>,
+    /// ビルボード情報 (NiBillboardNode 配下のメッシュのみ, Phase 10c)
+    pub billboard: Option<BillboardInfo>,
+    /// LOD フェード距離 (near, far)。REFR の XLOD 由来 (Phase 10c)
+    pub lod_fade: Option<(f32, f32)>,
+    /// 構築時のワールド変換 (ビルボード再計算の基準)
+    pub base_world: glam::Mat4,
+    /// 現在のフェードアルファ (重複書き込み防止用キャッシュ)
+    pub fade_alpha: f32,
+}
+
+/// NiBillboardNode のビルボード情報 (Phase 10c)。
+#[derive(Clone, Copy, Debug)]
+pub struct BillboardInfo {
+    /// BillboardMode (nif.xml): 0=ALWAYS_FACE_CAMERA, 1=ROTATE_ABOUT_UP,
+    /// 2=RIGID_FACE_CAMERA, 3=ALWAYS_FACE_CENTER, 4=RIGID_FACE_CENTER,
+    /// 5=ROTATE_ABOUT_UP2, 6=SCREEN_ALIGNED
+    pub mode: u16,
+    /// ビルボードノードのワールド位置 (回転中心)
+    pub pivot: Vec3,
 }
 
 /// NIF の `NiAVObject` からコアトランスフォームへの変換。
@@ -217,6 +236,10 @@ pub fn create_render_mesh_with_override(
         bone_palette: None,
         is_visible: true,
         cell_id: None,
+        billboard: None,
+        lod_fade: None,
+        base_world: world_transform.to_mat4(),
+        fade_alpha: 1.0,
     }
 }
 

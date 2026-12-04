@@ -119,6 +119,7 @@ pub const SUB_NAM4: FourCC = FourCC(*b"NAM4");
 pub const SUB_XNAM: FourCC = FourCC(*b"XNAM");
 pub const SUB_YNAM: FourCC = FourCC(*b"YNAM");
 pub const SUB_XCIM: FourCC = FourCC(*b"XCIM");
+pub const SUB_XLOD: FourCC = FourCC(*b"XLOD");
 
 pub const SUB_PKDT: FourCC = FourCC(*b"PKDT");
 pub const SUB_PLDT: FourCC = FourCC(*b"PLDT");
