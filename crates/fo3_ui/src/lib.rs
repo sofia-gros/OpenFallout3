@@ -60,6 +60,7 @@ pub mod hacking;
 pub mod ini;
 pub mod ini_registry;
 pub mod lockpick;
+pub mod registered_float_settings;
 pub mod rng;
 pub mod settings;
 
