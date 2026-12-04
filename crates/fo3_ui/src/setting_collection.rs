@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 375 件の
-//! 初期化関数 (25 件ずつ 15 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 400 件の
+//! 初期化関数 (25 件ずつ 16 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -797,6 +797,37 @@ static NPC_MAX_GUN_WOBBLE_ANGLE: GameSetting = GameSetting::new(0x40a0_0000, "fN
 static MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fMeleeMovementRestrictionsUpdateTime");
 static AUTOMATIC_WEAPON_BURST_FIRE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fAutomaticWeaponBurstFireTime");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、16 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fAutomaticWeaponBurstCooldownTime");
+static COMBAT_ABSOLUTE_MAX_RANGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatAbsoluteMaxRangeMult");
+static COMBAT_CURRENT_WEAPON_ABSOLUTE_MAX_RANGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatCurrentWeaponAbsoluteMaxRangeMult");
+static COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT: GameSetting = GameSetting::new(0x3f59_999a, "fCombatProjectileMaxRangeOptimalMult");
+static COMBAT_COVER_MAX_RANGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatCoverMaxRangeMult");
+static COMBAT_MISSILE_STICK_DEPTH: GameSetting = GameSetting::new(0x4120_0000, "fCombatMissileStickDepth");
+static COMBAT_MISSILE_IMPALE_DEPTH: GameSetting = GameSetting::new(0x4140_0000, "fCombatMissileImpaleDepth");
+static COMBAT_PATHING_LOOK_AHEAD_DELTA: GameSetting = GameSetting::new(0x3f00_0000, "fCombatPathingLookAheadDelta");
+static COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN: GameSetting = GameSetting::new(0x4380_0000, "fCoveredAdvanceMinAdvanceDistanceMin");
+static COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX: GameSetting = GameSetting::new(0x4400_0000, "fCoveredAdvanceMinAdvanceDistanceMax");
+static COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME: GameSetting = GameSetting::new(0x41f0_0000, "fCombatGroupFleeingTargetLostRemoveTime");
+static COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME: GameSetting = GameSetting::new(0x4170_0000, "fCombatGroupFleeingTargetLostRemoveDistanceTime");
+static COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE: GameSetting = GameSetting::new(0x4540_0000, "fCombatGroupFleeingTargetLostRemoveDistance");
+static COMBAT_TARGET_LOST_REMOVE_TIME: GameSetting = GameSetting::new(0x41f0_0000, "fCombatTargetLostRemoveTime");
+static COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME: GameSetting = GameSetting::new(0x4270_0000, "fCombatTargetLostRemoveDistanceTime");
+static COMBAT_TARGET_LOST_REMOVE_DISTANCE: GameSetting = GameSetting::new(0x4580_0000, "fCombatTargetLostRemoveDistance");
+static COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT: GameSetting = GameSetting::new(0x0000_0002, "iCombatTargetLostRemoveSearchCount");
+static COMBAT_SEARCH_TARGET_HIDDEN_REMOVE_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatSearchTargetHiddenRemoveTime");
+static COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME: GameSetting = GameSetting::new(0x41a0_0000, "fCombatSearchTargetHiddenMaxTime");
+static COMBAT_LOS_BUFFER_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatLOSBufferTime");
+static COMBAT_DETECTION_BUFFER_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatDetectionBufferTime");
+static COMBAT_DETECTION_LOST_TIME: GameSetting = GameSetting::new(0x4170_0000, "fCombatDetectionLostTime");
+static COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fCombatFollowSneakFollowRadius");
+static COMBAT_FOLLOW_RADIUS_MULT: GameSetting = GameSetting::new(0x4040_0000, "fCombatFollowRadiusMult");
+static COMBAT_FOLLOW_RADIUS_MIN: GameSetting = GameSetting::new(0x4400_0000, "fCombatFollowRadiusMin");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1230,6 +1261,35 @@ pub static FIFTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &NPC_MAX_GUN_WOBBLE_ANGLE,
     &MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME,
     &AUTOMATIC_WEAPON_BURST_FIRE_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、16 番目の 25 件)。
+pub static SIXTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME,
+    &COMBAT_ABSOLUTE_MAX_RANGE_MULT,
+    &COMBAT_CURRENT_WEAPON_ABSOLUTE_MAX_RANGE_MULT,
+    &COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT,
+    &COMBAT_COVER_MAX_RANGE_MULT,
+    &COMBAT_MISSILE_STICK_DEPTH,
+    &COMBAT_MISSILE_IMPALE_DEPTH,
+    &COMBAT_PATHING_LOOK_AHEAD_DELTA,
+    &COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN,
+    &COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX,
+    &COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME,
+    &COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME,
+    &COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE,
+    &COMBAT_TARGET_LOST_REMOVE_TIME,
+    &COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME,
+    &COMBAT_TARGET_LOST_REMOVE_DISTANCE,
+    &COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT,
+    &COMBAT_SEARCH_TARGET_HIDDEN_REMOVE_TIME,
+    &COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME,
+    &COMBAT_LOS_BUFFER_TIME,
+    &COMBAT_DETECTION_BUFFER_TIME,
+    &COMBAT_DETECTION_LOST_TIME,
+    &COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS,
+    &COMBAT_FOLLOW_RADIUS_MULT,
+    &COMBAT_FOLLOW_RADIUS_MIN,
 ];
 
 // ---------------------------------------------------------------------------
@@ -3170,6 +3230,136 @@ pub fn initialize_setting_automatic_weapon_burst_fire_time() {
     initialize_setting(&AUTOMATIC_WEAPON_BURST_FIRE_TIME);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、16 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca8e80 の初期化関数 (fAutomaticWeaponBurstCooldownTime)。
+pub fn initialize_setting_automatic_weapon_burst_cooldown_time() {
+    initialize_setting(&AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME);
+}
+
+/// 原典アドレス 0x00ca8ee0 の初期化関数 (fCombatAbsoluteMaxRangeMult)。
+pub fn initialize_setting_combat_absolute_max_range_mult() {
+    initialize_setting(&COMBAT_ABSOLUTE_MAX_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca8f40 の初期化関数 (fCombatCurrentWeaponAbsoluteMaxRangeMult)。
+pub fn initialize_setting_combat_current_weapon_absolute_max_range_mult() {
+    initialize_setting(&COMBAT_CURRENT_WEAPON_ABSOLUTE_MAX_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca8fa0 の初期化関数 (fCombatProjectileMaxRangeOptimalMult)。
+pub fn initialize_setting_combat_projectile_max_range_optimal_mult() {
+    initialize_setting(&COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT);
+}
+
+/// 原典アドレス 0x00ca9000 の初期化関数 (fCombatCoverMaxRangeMult)。
+pub fn initialize_setting_combat_cover_max_range_mult() {
+    initialize_setting(&COMBAT_COVER_MAX_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca9060 の初期化関数 (fCombatMissileStickDepth)。
+pub fn initialize_setting_combat_missile_stick_depth() {
+    initialize_setting(&COMBAT_MISSILE_STICK_DEPTH);
+}
+
+/// 原典アドレス 0x00ca90c0 の初期化関数 (fCombatMissileImpaleDepth)。
+pub fn initialize_setting_combat_missile_impale_depth() {
+    initialize_setting(&COMBAT_MISSILE_IMPALE_DEPTH);
+}
+
+/// 原典アドレス 0x00ca9120 の初期化関数 (fCombatPathingLookAheadDelta)。
+pub fn initialize_setting_combat_pathing_look_ahead_delta() {
+    initialize_setting(&COMBAT_PATHING_LOOK_AHEAD_DELTA);
+}
+
+/// 原典アドレス 0x00ca9180 の初期化関数 (fCoveredAdvanceMinAdvanceDistanceMin)。
+pub fn initialize_setting_covered_advance_min_advance_distance_min() {
+    initialize_setting(&COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca91e0 の初期化関数 (fCoveredAdvanceMinAdvanceDistanceMax)。
+pub fn initialize_setting_covered_advance_min_advance_distance_max() {
+    initialize_setting(&COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca9240 の初期化関数 (fCombatGroupFleeingTargetLostRemoveTime)。
+pub fn initialize_setting_combat_group_fleeing_target_lost_remove_time() {
+    initialize_setting(&COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME);
+}
+
+/// 原典アドレス 0x00ca92a0 の初期化関数 (fCombatGroupFleeingTargetLostRemoveDistanceTime)。
+pub fn initialize_setting_combat_group_fleeing_target_lost_remove_distance_time() {
+    initialize_setting(&COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME);
+}
+
+/// 原典アドレス 0x00ca9300 の初期化関数 (fCombatGroupFleeingTargetLostRemoveDistance)。
+pub fn initialize_setting_combat_group_fleeing_target_lost_remove_distance() {
+    initialize_setting(&COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9360 の初期化関数 (fCombatTargetLostRemoveTime)。
+pub fn initialize_setting_combat_target_lost_remove_time() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_TIME);
+}
+
+/// 原典アドレス 0x00ca93c0 の初期化関数 (fCombatTargetLostRemoveDistanceTime)。
+pub fn initialize_setting_combat_target_lost_remove_distance_time() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME);
+}
+
+/// 原典アドレス 0x00ca9420 の初期化関数 (fCombatTargetLostRemoveDistance)。
+pub fn initialize_setting_combat_target_lost_remove_distance() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9480 の初期化関数 (iCombatTargetLostRemoveSearchCount)。
+pub fn initialize_setting_combat_target_lost_remove_search_count() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT);
+}
+
+/// 原典アドレス 0x00ca94e0 の初期化関数 (fCombatSearchTargetHiddenRemoveTime)。
+pub fn initialize_setting_combat_search_target_hidden_remove_time() {
+    initialize_setting(&COMBAT_SEARCH_TARGET_HIDDEN_REMOVE_TIME);
+}
+
+/// 原典アドレス 0x00ca9540 の初期化関数 (fCombatSearchTargetHiddenMaxTime)。
+pub fn initialize_setting_combat_search_target_hidden_max_time() {
+    initialize_setting(&COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME);
+}
+
+/// 原典アドレス 0x00ca95a0 の初期化関数 (fCombatLOSBufferTime)。
+pub fn initialize_setting_combat_los_buffer_time() {
+    initialize_setting(&COMBAT_LOS_BUFFER_TIME);
+}
+
+/// 原典アドレス 0x00ca9600 の初期化関数 (fCombatDetectionBufferTime)。
+pub fn initialize_setting_combat_detection_buffer_time() {
+    initialize_setting(&COMBAT_DETECTION_BUFFER_TIME);
+}
+
+/// 原典アドレス 0x00ca9660 の初期化関数 (fCombatDetectionLostTime)。
+pub fn initialize_setting_combat_detection_lost_time() {
+    initialize_setting(&COMBAT_DETECTION_LOST_TIME);
+}
+
+/// 原典アドレス 0x00ca96c0 の初期化関数 (fCombatFollowSneakFollowRadius)。
+pub fn initialize_setting_combat_follow_sneak_follow_radius() {
+    initialize_setting(&COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS);
+}
+
+/// 原典アドレス 0x00ca9720 の初期化関数 (fCombatFollowRadiusMult)。
+pub fn initialize_setting_combat_follow_radius_mult() {
+    initialize_setting(&COMBAT_FOLLOW_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca9780 の初期化関数 (fCombatFollowRadiusMin)。
+pub fn initialize_setting_combat_follow_radius_min() {
+    initialize_setting(&COMBAT_FOLLOW_RADIUS_MIN);
+}
+
+
 
 
 
@@ -4148,6 +4338,77 @@ mod tests {
     }
 
     #[test]
+    fn sixteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAutomaticWeaponBurstCooldownTime", 0x3f80_0000),
+            ("fCombatAbsoluteMaxRangeMult", 0x3fc0_0000),
+            ("fCombatCurrentWeaponAbsoluteMaxRangeMult", 0x3fc0_0000),
+            ("fCombatProjectileMaxRangeOptimalMult", 0x3f59_999a),
+            ("fCombatCoverMaxRangeMult", 0x3fc0_0000),
+            ("fCombatMissileStickDepth", 0x4120_0000),
+            ("fCombatMissileImpaleDepth", 0x4140_0000),
+            ("fCombatPathingLookAheadDelta", 0x3f00_0000),
+            ("fCoveredAdvanceMinAdvanceDistanceMin", 0x4380_0000),
+            ("fCoveredAdvanceMinAdvanceDistanceMax", 0x4400_0000),
+            ("fCombatGroupFleeingTargetLostRemoveTime", 0x41f0_0000),
+            ("fCombatGroupFleeingTargetLostRemoveDistanceTime", 0x4170_0000),
+            ("fCombatGroupFleeingTargetLostRemoveDistance", 0x4540_0000),
+            ("fCombatTargetLostRemoveTime", 0x41f0_0000),
+            ("fCombatTargetLostRemoveDistanceTime", 0x4270_0000),
+            ("fCombatTargetLostRemoveDistance", 0x4580_0000),
+            ("iCombatTargetLostRemoveSearchCount", 0x0000_0002),
+            ("fCombatSearchTargetHiddenRemoveTime", 0x4120_0000),
+            ("fCombatSearchTargetHiddenMaxTime", 0x41a0_0000),
+            ("fCombatLOSBufferTime", 0x40a0_0000),
+            ("fCombatDetectionBufferTime", 0x4120_0000),
+            ("fCombatDetectionLostTime", 0x4170_0000),
+            ("fCombatFollowSneakFollowRadius", 0x4400_0000),
+            ("fCombatFollowRadiusMult", 0x4040_0000),
+            ("fCombatFollowRadiusMin", 0x4400_0000),
+        ];
+        for (setting, (name, bits)) in SIXTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_ABSOLUTE_MAX_RANGE_MULT.value_as_f32(), 1.5);
+        assert_eq!(COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT.value_as_f32(), 0.85);
+        assert_eq!(COMBAT_MISSILE_STICK_DEPTH.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_MISSILE_IMPALE_DEPTH.value_as_f32(), 12.0);
+        assert_eq!(COMBAT_PATHING_LOOK_AHEAD_DELTA.value_as_f32(), 0.5);
+        assert_eq!(COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN.value_as_f32(), 256.0);
+        assert_eq!(COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME.value_as_f32(), 15.0);
+        assert_eq!(COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE.value_as_f32(), 3072.0);
+        assert_eq!(COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME.value_as_f32(), 60.0);
+        assert_eq!(COMBAT_TARGET_LOST_REMOVE_DISTANCE.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT.value_as_i32(), 2);
+        assert_eq!(COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME.value_as_f32(), 20.0);
+        assert_eq!(COMBAT_LOS_BUFFER_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_FOLLOW_RADIUS_MULT.value_as_f32(), 3.0);
+    }
+
+    #[test]
+    fn register_inserts_each_sixteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SIXTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SIXTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SIXTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -4213,7 +4474,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 375] = [
+        let initializers: [fn(); 400] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -4589,6 +4850,31 @@ mod tests {
             initialize_setting_npc_max_gun_wobble_angle,
             initialize_setting_melee_movement_restrictions_update_time,
             initialize_setting_automatic_weapon_burst_fire_time,
+            initialize_setting_automatic_weapon_burst_cooldown_time,
+            initialize_setting_combat_absolute_max_range_mult,
+            initialize_setting_combat_current_weapon_absolute_max_range_mult,
+            initialize_setting_combat_projectile_max_range_optimal_mult,
+            initialize_setting_combat_cover_max_range_mult,
+            initialize_setting_combat_missile_stick_depth,
+            initialize_setting_combat_missile_impale_depth,
+            initialize_setting_combat_pathing_look_ahead_delta,
+            initialize_setting_covered_advance_min_advance_distance_min,
+            initialize_setting_covered_advance_min_advance_distance_max,
+            initialize_setting_combat_group_fleeing_target_lost_remove_time,
+            initialize_setting_combat_group_fleeing_target_lost_remove_distance_time,
+            initialize_setting_combat_group_fleeing_target_lost_remove_distance,
+            initialize_setting_combat_target_lost_remove_time,
+            initialize_setting_combat_target_lost_remove_distance_time,
+            initialize_setting_combat_target_lost_remove_distance,
+            initialize_setting_combat_target_lost_remove_search_count,
+            initialize_setting_combat_search_target_hidden_remove_time,
+            initialize_setting_combat_search_target_hidden_max_time,
+            initialize_setting_combat_los_buffer_time,
+            initialize_setting_combat_detection_buffer_time,
+            initialize_setting_combat_detection_lost_time,
+            initialize_setting_combat_follow_sneak_follow_radius,
+            initialize_setting_combat_follow_radius_mult,
+            initialize_setting_combat_follow_radius_min,
         ];
         for initialize in initializers {
             initialize();
@@ -4623,8 +4909,10 @@ mod tests {
         assert_eq!(found, Some(FOURTEENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FIFTEENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FIFTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SIXTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SIXTEENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 375);
+            assert_eq!(collection.registered_count(), 400);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
