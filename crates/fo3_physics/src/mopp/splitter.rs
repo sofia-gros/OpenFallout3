@@ -450,25 +450,25 @@ pub fn order_axes_by_extent(
         let k = (index + 2) % 3;
         axes[0] = index;
         weights[0] = 0.0;
-        if length[j] < length[k] {
+        if length[j as usize] < length[k as usize] {
             axes[1] = k;
-            let mut v = best - length[k];
+            let mut v = best - length[k as usize];
             v /= best;
             v = v * v * v * 16.0;
             weights[1] = v * 0.05000000074505806;
             axes[2] = j;
-            let mut v = best - length[j];
+            let mut v = best - length[j as usize];
             v /= best;
             v = v * v * v * 16.0;
             weights[2] = v * 0.05000000074505806;
         } else {
             axes[1] = j;
-            let mut v = best - length[j];
+            let mut v = best - length[j as usize];
             v /= best;
             v = v * v * v * 16.0;
             weights[1] = v * 0.05000000074505806;
             axes[2] = k;
-            let mut v = best - length[k];
+            let mut v = best - length[k as usize];
             v /= best;
             v = v * v * v * 16.0;
             weights[2] = v * 0.05000000074505806;
@@ -1529,8 +1529,8 @@ impl SearchScorer {
         d = d.abs();
         d *= ctx.count_fraction;
         if ctx.tag < ctx.copied38 {
-            d -= SCORE_DIFFERENCE_OFFSET as f32;
-            d *= SCORE_DIFFERENCE_SCALE as f32;
+            d = ((d as f64) - SCORE_DIFFERENCE_OFFSET) as f32;
+            d = ((d as f64) * SCORE_DIFFERENCE_SCALE) as f32;
             if d < 0.0 {
                 d = 0.0;
             }

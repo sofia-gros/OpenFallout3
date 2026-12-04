@@ -1174,7 +1174,7 @@ impl DefaultAssembler {
         if nodes[node_index].is_terminal {
             let flags = PropertyFlags::from_node(&nodes[node_index]);
             let base = PropertyBase {
-                field34: current_info.terminal_offset as i32,
+                field34: current_info.terminal_offset,
             };
             let layout = CutLayout::from_node(&nodes[node_index]);
             return self.assemble_terminal(nodes, node_index, &flags, &base, &layout);
@@ -1442,7 +1442,7 @@ impl DefaultAssembler {
             let start = self.code.pos;
             let flags = PropertyFlags::from_node(&nodes[node_index]);
             let base = PropertyBase {
-                field34: region.terminal_offset as i32,
+                field34: region.terminal_offset,
             };
             let layout = CutLayout::from_node(&nodes[node_index]);
             self.assemble_terminal(nodes, node_index, &flags, &base, &layout);
@@ -1818,7 +1818,7 @@ pub fn pre_calc_scale_recurse(
                 info: ctx.info.clone(),
             };
             child_ctx.info.level = ctx.level + 1;
-            r[i] = pre_calc_scale_recurse(nodes, child, ctx, &child_ctx, params, assembler);
+            r[i] = pre_calc_scale_recurse(nodes, child, ctx, &child_ctx, params, _assembler);
             if t >= child_ctx.shift {
                 t = child_ctx.shift;
             }
