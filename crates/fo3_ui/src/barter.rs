@@ -34,39 +34,52 @@ fn disp_term(disposition: i32) -> i32 {
     (disposition - 50) / 10
 }
 
-/// 商人側の購入係数。`FUN_00585530` のリスティングそのまま:
+/// 商人側の購入係数。原典の計算を要素単位で再現する:
 ///
 /// ```text
-/// 0.01 * (fBarterBuyBase - (200 - min(skill, 100)) * fBarterBuyMult
-///         - ((disp - 50) / 10) * fBarterDispBase)
+/// capped = skill > 100 ? 100.0 : skill   (f64 で比較・保持)
+/// value  = (f32)(fBarterBuyBase
+///          - sqrt(200.0 - capped) * fBarterBuyMult
+///          - ((disp - 50) / 10) * fBarterDispBase)
+/// result = (f32)((f64)value * 0.01)
 /// ```
 ///
-/// 200.0 は f64 定数 (`_DAT_00db8b00`)、0.01 は f64 定数
-/// (`_DAT_00dcf568`)。skill は呼び出し側 (`FUN_006f7710`) が AV 0x20
-/// (Barter) から供給し、disp は商人の vtable +0x344 が返す好感度。
-/// どちらのアクターの AV かは逆コンパイルでは確定しない (seam S6)。
+/// 平方根と GMST の積は f64 のまま計算し、整数への切り捨ては
+/// 一切入らない (好感度項の / 10 だけが整数除算)。
+/// skill は呼び出し側が Barter のアクターバリューから供給し、
+/// disp は商人の好感度。どちらのアクターの AV かは逆コンパイル
+/// では確定しない (seam S6)。
 pub fn merchant_buy_factor(skill: i32, disposition: i32, settings: &UiSettings) -> f32 {
-    let capped = (skill as f32).min(100.0);
-    let t = conv::ftol_trunc(200.0 - capped) as f32;
-    (settings.get("fBarterBuyBase")
-        - t * settings.get("fBarterBuyMult")
-        - disp_term(disposition) as f32 * settings.get("fBarterDispBase"))
-        * 0.01
+    let capped: f64 = if skill as f64 > 100.0 { 100.0 } else { skill as f64 };
+    let base = settings.get("fBarterBuyBase") as f64;
+    let value = (base
+        - (200.0 - capped).sqrt() * settings.get("fBarterBuyMult") as f64
+        - disp_term(disposition) as f64 * settings.get("fBarterDispBase") as f64)
+        as f32;
+    (value as f64 * 0.01) as f32
 }
 
-/// 商人側の売却係数。`FUN_005855b0` のリスティングそのまま:
+/// 商人側の売却係数。原典の計算を要素単位で再現する:
 ///
 /// ```text
-/// 0.01 * (fBarterSellBase + (200 - min(skill, 100)) * fBarterSellMult
-///         + ((disp - 50) / 10) * fBarterDispBase)
+/// t = skill > 100 ? 100.0 : skill   (f64)
+/// t = sqrt(200.0 - t)
+/// t = t * fBarterSellMult + fBarterSellBase
+/// t = t + ((disp - 50) / 10) * fBarterDispBase
+/// result = (f32)((f64)(f32)t * 0.01)
 /// ```
+///
+/// 購入係数とは符号と項の順序が逆で、平方根は f64 のまま
+/// 扱い、整数への切り捨ては入らない。
 pub fn merchant_sell_factor(skill: i32, disposition: i32, settings: &UiSettings) -> f32 {
-    let capped = (skill as f32).min(100.0);
-    let t = conv::ftol_trunc(200.0 - capped) as f32;
-    (disp_term(disposition) as f32 * settings.get("fBarterDispBase")
-        + t * settings.get("fBarterSellMult")
-        + settings.get("fBarterSellBase"))
-        * 0.01
+    let mut t: f64 = if skill as f64 > 100.0 { 100.0 } else { skill as f64 };
+    t = 200.0 - t;
+    t = t.sqrt();
+    t *= settings.get("fBarterSellMult") as f64;
+    t += settings.get("fBarterSellBase") as f64;
+    t += disp_term(disposition) as f64 * settings.get("fBarterDispBase") as f64;
+    let f = t as f32;
+    (f as f64 * 0.01) as f32
 }
 
 /// コンディションによる価値調整。`FUN_005844d0` のリスティングそのまま:
@@ -235,14 +248,14 @@ mod tests {
     #[test]
     fn merchant_factors_follow_listing() {
         let s = live_settings();
-        // skill 0, disp 50: buy = 0.01 * (1.55 - 200 * -0.45 - 0) = 0.9155
-        assert!((merchant_buy_factor(0, 50, &s) - 0.9155).abs() < 1e-5);
-        // skill 100, disp 50: buy = 0.01 * (1.55 - 100 * -0.45) = 0.4655
-        assert!((merchant_buy_factor(100, 50, &s) - 0.4655).abs() < 1e-5);
-        // sell skill 0 disp 50: 0.01 * (0 + 200 * 0.45 + 0.45) = 0.9045
-        assert!((merchant_sell_factor(0, 50, &s) - 0.9045).abs() < 1e-5);
+        // skill 0, disp 50: buy = 0.01 * (1.55 - sqrt(200) * -0.45 - 0)
+        assert!((merchant_buy_factor(0, 50, &s) - 0.07913961).abs() < 1e-6);
+        // skill 100, disp 50: buy = 0.01 * (1.55 - sqrt(100) * -0.45) = 0.0605
+        assert!((merchant_buy_factor(100, 50, &s) - 0.0605).abs() < 1e-6);
+        // sell skill 0 disp 50: 0.01 * (sqrt(200) * 0.45 + 0.45)
+        assert!((merchant_sell_factor(0, 50, &s) - 0.06813961).abs() < 1e-6);
         // disp term: disp 100 -> (100-50)/10 = 5 -> buy -= 5 * 1.5 * 0.01
-        assert!((merchant_buy_factor(0, 100, &s) - (0.9155 - 0.075)).abs() < 1e-5);
+        assert!((merchant_buy_factor(0, 100, &s) - (0.07913961 - 0.075)).abs() < 1e-6);
     }
 
     #[test]
@@ -277,9 +290,9 @@ mod tests {
             cond_raw: 100.0,
             factor_skill: 0,
             disposition: 50,
-            merchant_gold: 40,
+            merchant_gold: 5,
         };
-        // sell factor 0.9045 * 100 = 90.45 -> cond adj ~90 -> round 91 -> gold cap 40
-        assert_eq!(barter_price(&input, PriceBranch::B, &s), 40.0);
+        // sell factor 0.06813961 * 100 = 6.81 -> cond adj ~6.8 -> round 7 -> gold cap 5
+        assert_eq!(barter_price(&input, PriceBranch::B, &s), 5.0);
     }
 }
