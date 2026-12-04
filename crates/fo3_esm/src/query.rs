@@ -272,10 +272,16 @@ impl<R: Read + Seek> EsmReader<R> {
         let mut cell_map: HashMap<FormId, (CellRecord, Vec<RefrRecord>, Option<LandRecord>)> =
             HashMap::new();
 
+        // 剪定は「中心グリッド指定あり」かつ「大規模ワールド」の場合のみ有効にする。
+        // 小規模ワールド (有効セル 25 件以下の一括返却規則に依存するもの) では
+        // 従来どおり全走査し、結果を完全に従来と一致させる。
+        let prune_blocks =
+            center_grid.is_some() && (group_end - group_start) > 16 * 1024 * 1024;
         self.collect_region_cells_recursive(
             group_end,
             center_grid,
             radius,
+            prune_blocks,
             &mut cell_order,
             &mut cell_map,
         )?;
@@ -337,6 +343,7 @@ impl<R: Read + Seek> EsmReader<R> {
         end_pos: u64,
         center_grid: Option<(i32, i32)>,
         radius: i32,
+        prune_blocks: bool,
         cell_order: &mut Vec<FormId>,
         cell_map: &mut HashMap<FormId, (CellRecord, Vec<RefrRecord>, Option<LandRecord>)>,
     ) -> io::Result<()> {
@@ -351,17 +358,27 @@ impl<R: Read + Seek> EsmReader<R> {
                     let group_size = group.group_size as u64 - GroupHeader::SIZE as u64;
                     let inner_end = self.reader.stream_position()? + group_size;
 
-                    // Group Type 3: Exterior Cell Block (X, Y block)
-                    if group.group_type == 3 {
+                    // Group Type 4: Exterior Cell Block (32x32 cells) /
+                    // Group Type 5: Exterior Cell Sub-Block (8x8 cells)。
+                    // Fallout 3 のラベルは (y, x) の順の i16 ペアで、座標は
+                    // グリッドの floor 除算単位 (ブロック = grid/32、
+                    // サブブロック = grid/8、いずれも実データで検証済み)。
+                    // 対象範囲と交差しないブロックは中身を 1 レコードも
+                    // 読まずに丸ごとスキップする。
+                    // 旧実装は Fallout 3 には現れない Type 3 を見ていたため
+                    // スキップが一切効かず、1 セルの取得にワールド全域
+                    // (233MB / 約 38,000 レコードの zlib 展開) を要していた。
+                    if prune_blocks && (group.group_type == 4 || group.group_type == 5) {
                         if let Some((cx, cy)) = center_grid {
+                            let span: i32 = if group.group_type == 4 { 32 } else { 8 };
                             let block_y =
                                 i16::from_le_bytes([group.label[0], group.label[1]]) as i32;
                             let block_x =
                                 i16::from_le_bytes([group.label[2], group.label[3]]) as i32;
-                            let min_gx = block_x * 8;
-                            let max_gx = min_gx + 7;
-                            let min_gy = block_y * 8;
-                            let max_gy = min_gy + 7;
+                            let min_gx = block_x * span;
+                            let max_gx = min_gx + span - 1;
+                            let min_gy = block_y * span;
+                            let max_gy = min_gy + span - 1;
                             if (cx + radius) < min_gx
                                 || (cx - radius) > max_gx
                                 || (cy + radius) < min_gy
@@ -390,6 +407,7 @@ impl<R: Read + Seek> EsmReader<R> {
                         inner_end,
                         center_grid,
                         radius,
+                        prune_blocks,
                         cell_order,
                         cell_map,
                     )?;
