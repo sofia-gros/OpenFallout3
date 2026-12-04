@@ -16,6 +16,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// 原典の負の無限大センチネル (-FLT_MAX)。「未設定」を表す時刻フィールドの初期値。
 pub const NEGATIVE_FLT_MAX: f32 = -3.402823466e+38;
 
+/// 原典の正の無限大センチネル (+FLT_MAX)。最初のキー時刻フィールドの初期値。
+pub const POSITIVE_FLT_MAX: f32 = 3.402823466e+38;
+
 /// モーフ用テキストキーの接頭辞。バイナリ実測で "m:"（長さ 2）。
 pub const MORPH_TEXT_KEY_PREFIX: &str = "m:";
 
@@ -941,16 +944,16 @@ impl ControllerSequence {
             text_keys: None,
             cycle_type: 0,
             frequency: 1.0,
-            first_key_time: 0.0,
-            last_key_time: 0.0,
+            first_key_time: POSITIVE_FLT_MAX,
+            last_key_time: NEGATIVE_FLT_MAX,
             last_time: Cell::new(NEGATIVE_FLT_MAX),
-            accumulated_time: Cell::new(0.0),
-            scaled_time: Cell::new(0.0),
+            accumulated_time: Cell::new(NEGATIVE_FLT_MAX),
+            scaled_time: Cell::new(NEGATIVE_FLT_MAX),
             owner: None,
             state: Cell::new(animation_state::INACTIVE),
             sequence_offset: NEGATIVE_FLT_MAX,
             start_time: NEGATIVE_FLT_MAX,
-            end_time: 0.0,
+            end_time: NEGATIVE_FLT_MAX,
             destination_frame: NEGATIVE_FLT_MAX,
             time_sync_partner: None,
             accumulation_root_name: String::new(),
@@ -1314,7 +1317,7 @@ impl ControllerSequence {
         self.attach_interpolators(priority as u8);
         self.set_state(animation_state::ACTIVE);
         self.start_time = 0.0;
-        self.last_time.set(0.0);
+        self.last_time.set(NEGATIVE_FLT_MAX);
         if !target.borrow_mut().start_sequence(
             priority as u8,
             false,
