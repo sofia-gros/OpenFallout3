@@ -176,7 +176,9 @@ impl ViewerState {
             );
             (
                 marker_pos + glam::Vec3::new(0.0, 0.0, 64.0),
-                std::f32::consts::PI,
+                // Marker Rot.z is the original heading angle; the port
+                // camera yaw is psi = PI/2 - theta.
+                std::f32::consts::FRAC_PI_2 - std::f32::consts::PI,
             )
         } else if let Some((door_pos, _)) = loaded.door_spawn_point {
             let to_center = loaded.scene.bounds_center - door_pos;

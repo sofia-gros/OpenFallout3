@@ -29,8 +29,11 @@ pub fn process_teleport_requests(app: &mut ViewerState) {
                 app.controller.initial_spawn_point =
                     pos + glam::Vec3::new(0.0, 0.0, 64.0);
                 app.controller.player_camera.current_eye = pos + glam::Vec3::new(0.0, 0.0, 60.0);
-                app.controller.player_camera.yaw = rot.z;
-                app.controller.camera.yaw = rot.z;
+                // The original sets the heading directly from the marker
+                // Rot.z; the port camera yaw is psi = PI/2 - theta.
+                let dest_yaw = std::f32::consts::FRAC_PI_2 - rot.z;
+                app.controller.player_camera.yaw = dest_yaw;
+                app.controller.camera.yaw = dest_yaw;
                 if let Some(ref mut player) = app.controller.player_actor {
                     player.position = pos;
                 }

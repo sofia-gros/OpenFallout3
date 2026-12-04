@@ -8,6 +8,24 @@
 //! - `records`: 各種レコード実装 (`Tes4Header`, `StatRecord`, `CellRecord`, `RefrRecord`)
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
+pub mod animation_state;
+pub mod actor_base_data;
+pub mod biped_model;
+pub mod component_state;
+pub mod container;
+pub mod enchantable;
+pub mod form_flags;
+pub mod form_core;
+pub mod form_registry;
+pub mod linked_list;
+pub mod full_name;
+pub mod value_components;
+pub mod leveled_list;
+pub mod model_component;
+pub mod race_component;
+pub mod reaction_component;
+pub mod small_components;
+pub mod texture_swap;
 pub mod actor_values;
 pub mod effects;
 pub mod faction;
@@ -17,6 +35,7 @@ pub mod header;
 pub mod load_order;
 pub mod master;
 pub mod merged;
+pub mod plugin_file;
 pub mod query;
 pub mod reader;
 pub mod records;

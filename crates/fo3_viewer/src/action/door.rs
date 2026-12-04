@@ -102,9 +102,12 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     app.controller.initial_spawn_point = spawn_pos;
     app.controller.player_camera.current_eye =
         spawn_pos + glam::Vec3::new(0.0, 0.0, 60.0);
-    app.controller.player_camera.yaw = tp.dest_rot[2];
+    // The original sets the heading directly from the destination
+    // marker Rot.z; the port camera yaw is psi = PI/2 - theta.
+    let dest_yaw = std::f32::consts::FRAC_PI_2 - tp.dest_rot[2];
+    app.controller.player_camera.yaw = dest_yaw;
     app.controller.player_camera.pitch = 0.0;
-    app.controller.camera.yaw = tp.dest_rot[2];
+    app.controller.camera.yaw = dest_yaw;
     app.controller.camera.pitch = 0.0;
 
     // シーンを丸ごと置換したため、旧シーンの生インデックスを持つプレイヤー
@@ -119,7 +122,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
         &mut app.texture_cache,
         &mut app.scene,
         feet_pos,
-        tp.dest_rot[2],
+        dest_yaw,
     );
     match rebuilt {
         Some(mut p) => {

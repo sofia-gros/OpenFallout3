@@ -656,7 +656,12 @@ impl ViewerState {
                             let move_dir = dir / dist;
                             actor.world_transform.translation += move_dir * move_dist;
                             // Yaw (Z軸回転) を進行方向に向ける
-                            let yaw = move_dir.y.atan2(move_dir.x);
+                            // The original heading for travel direction d is
+                            // theta = atan2(d.x, d.y), facing (sin, cos). A
+                            // +Y-forward model under rotation_z(a) faces
+                            // (-sin a, cos a), so a = atan2(d.y, d.x) - PI/2.
+                            let yaw = move_dir.y.atan2(move_dir.x)
+                                - std::f32::consts::FRAC_PI_2;
                             actor.world_transform.rotation = glam::Mat3::from_rotation_z(yaw);
                         }
                     } else {
