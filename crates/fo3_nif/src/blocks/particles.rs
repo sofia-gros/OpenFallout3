@@ -315,6 +315,14 @@ pub struct NiPSysModifier {
 }
 
 impl NiPSysModifier {
+    /// 正典の IsEqual 相当: 名前・順序・有効フラグを比較する
+    /// (対象システム参照は比較対象に含まない)。
+    pub fn is_equal(&self, other: &Self) -> bool {
+        self.name_index == other.name_index
+            && self.order == other.order
+            && self.active == other.active
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysModifier {
             name_index: reader.read_u32::<LittleEndian>()?,
@@ -346,6 +354,22 @@ pub struct NiPSysEmitterCore {
 }
 
 impl NiPSysEmitterCore {
+    /// 正典の IsEqual 相当: モディファイア基底と全エミッタ共通値を比較する。
+    pub fn is_equal(&self, other: &Self) -> bool {
+        self.modifier.is_equal(&other.modifier)
+            && self.speed == other.speed
+            && self.speed_variation == other.speed_variation
+            && self.declination == other.declination
+            && self.declination_variation == other.declination_variation
+            && self.planar_angle == other.planar_angle
+            && self.planar_angle_variation == other.planar_angle_variation
+            && self.initial_color == other.initial_color
+            && self.initial_radius == other.initial_radius
+            && self.radius_variation == other.radius_variation
+            && self.life_span == other.life_span
+            && self.life_span_variation == other.life_span_variation
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysEmitterCore {
             modifier: NiPSysModifier::read(reader)?,
@@ -394,6 +418,13 @@ pub struct NiPSysCylinderEmitter {
 }
 
 impl NiPSysCylinderEmitter {
+    /// 正典の IsEqual 相当: 基底の一致に加えて半径と高さを比較する。
+    pub fn is_equal(&self, other: &Self) -> bool {
+        self.core.is_equal(&other.core)
+            && self.radius == other.radius
+            && self.height == other.height
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysCylinderEmitter {
             core: NiPSysEmitterCore::read(reader)?,
@@ -433,6 +464,16 @@ pub struct NiPSysMeshEmitter {
 }
 
 impl NiPSysMeshEmitter {
+    /// 正典の IsEqual 相当: 基底の一致、エミッタメッシュ数の一致、
+    /// 各メッシュ参照の一致、速度種別・放出種別・放出軸の一致で判定する。
+    pub fn is_equal(&self, other: &Self) -> bool {
+        self.core.is_equal(&other.core)
+            && self.emitter_meshes == other.emitter_meshes
+            && self.initial_velocity_type == other.initial_velocity_type
+            && self.emission_type == other.emission_type
+            && self.emission_axis == other.emission_axis
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let core = NiPSysEmitterCore::read(reader)?;
         let num = reader.read_u32::<LittleEndian>()? as usize;

@@ -12,7 +12,10 @@
 //! 親速度 (BSParentVelocityModifier) は静止エミッタでは無作用、
 //! ストリップ系 (BSStripParticleSystem) はクアッド描画で近似する。
 
-use glam::{Mat4, Vec3};
+use glam::{Mat3, Mat4, Vec3};
+
+use crate::particle_mesh_emitter::{EmitterGeometrySlot, MeshEmitter, MeshGeometryData};
+use crate::particle_system::{CanonRandom, Transform as CanonTransform};
 
 /// コントローラのキー列 (時刻はコントローラ局所時間)。
 #[derive(Clone, Debug, Default)]
@@ -116,8 +119,26 @@ pub enum EmitterShape {
     Box { width: f32, height: f32, depth: f32 },
     Cylinder { radius: f32, height: f32 },
     Sphere { radius: f32 },
-    /// メッシュ頂点から放出 (頂点はエミッタ局所座標)。
-    Mesh { vertices: Vec<Vec3> },
+    /// メッシュから放出 (ジオメトリごとの頂点/法線/三角形)。
+    Mesh {
+        geometries: Vec<MeshGeometryDef>,
+        /// 初期速度種別 (0=法線, 1=ランダム, 2=軸方向)
+        initial_velocity_type: u32,
+        /// 放出種別 (0=頂点, 1=面中心, 2=辺中心, 3=面上, 4=辺上)
+        emission_type: u32,
+        emission_axis: Vec3,
+    },
+}
+
+/// メッシュエミッタの 1 ジオメトリ分のサンプリングデータ。
+#[derive(Clone, Debug)]
+pub struct MeshGeometryDef {
+    pub vertices: Vec<Vec3>,
+    pub normals: Vec<Vec3>,
+    pub triangles: Vec<[u16; 3]>,
+    /// ジオメトリのワールド変換
+    pub world: Mat4,
+    pub is_line_based: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -320,6 +341,12 @@ pub struct ParticleSim {
     rng: SimRng,
     /// 累計スポーン数 (検証用)
     pub total_spawned: u64,
+    /// 前回更新時刻 (正典のシステム更新の巻き戻し判定に使う)
+    last_time: f32,
+    /// 蓄積保留フラグ (次回更新でシステムリセットを行う)
+    pub has_accumulation: bool,
+    /// 空だったシステムが初めて粒子を得た (祖先通知相当)
+    pub gained_first_particles: bool,
 }
 
 impl ParticleSim {
@@ -332,6 +359,9 @@ impl ParticleSim {
             time: 0.0,
             rng: SimRng(seed | 1),
             total_spawned: 0,
+            last_time: -f32::MAX,
+            has_accumulation: false,
+            gained_first_particles: false,
         }
     }
 
@@ -346,12 +376,31 @@ impl ParticleSim {
         }
     }
 
+    /// システムリセット (巻き戻し/蓄積時): 粒子とスポーン蓄積を初期化する。
+    fn reset_on_loop(&mut self) {
+        self.particles.clear();
+        for acc in &mut self.spawn_acc {
+            *acc = 0.0;
+        }
+    }
+
     /// 1 ステップ進める。
     pub fn update(&mut self, dt: f32) {
         if dt <= 0.0 {
             return;
         }
-        self.time += dt;
+        // 正典のシステム更新: 空だったかの記録、巻き戻し/蓄積でのリセット、
+        // 初回時刻の確定を修飾子パイプラインの前に行う。
+        let was_empty = self.particles.is_empty();
+        let new_time = self.time + dt;
+        if self.has_accumulation || self.last_time > new_time {
+            self.reset_on_loop();
+            self.has_accumulation = false;
+        }
+        if self.last_time == -f32::MAX {
+            self.last_time = new_time;
+        }
+        self.time = new_time;
         let t = self.time;
         let def = &self.def;
 
@@ -697,11 +746,106 @@ impl ParticleSim {
             }
             p.angle += p.angle_speed * dt;
         }
+
+        // 正典のシステム更新の末尾: 時刻を記録し、空だったシステムが
+        // 初めて粒子を得たら祖先通知フラグを立てる。
+        self.last_time = new_time;
+        if was_empty && !self.particles.is_empty() {
+            self.gained_first_particles = true;
+        }
     }
 
     /// 描画用ワールド座標 (シミュレーションはワールド空間で実施)。
     pub fn particle_world_pos(&self, p: &Particle) -> Vec3 {
         p.pos
+    }
+}
+
+/// SimRng を正典の乱数ソース (0..=32767) として使うアダプタ。
+struct SimCanonRandom<'a>(&'a mut SimRng);
+
+impl CanonRandom for SimCanonRandom<'_> {
+    fn next_int(&mut self) -> i32 {
+        (self.0.next_u32() & 0x7fff) as i32
+    }
+}
+
+fn mat4_to_canon_transform(m: Mat4) -> CanonTransform {
+    let (scale, rotation, translation) = m.to_scale_rotation_translation();
+    CanonTransform {
+        rotation: Mat3::from_quat(rotation),
+        translation,
+        scale: scale.x,
+    }
+}
+
+fn no_skin_partition(
+    _geometry: &crate::particle_mesh_emitter::MeshGeometryData,
+    _data: &crate::particle_mesh_emitter::SkinnedEmitterData,
+    _bones_per_partition: u32,
+    _bones_per_vertex: u32,
+) -> Option<crate::particle_mesh_emitter::SkinPartitionSet> {
+    None
+}
+
+/// メッシュエミッタの正典サンプリングで 1 粒子の位置/速度を求める。
+/// サンプリングできなかった場合はエミッタ原点にフォールバックする。
+fn sample_mesh_particle(
+    emitter: &EmitterDef,
+    local_velocity: Vec3,
+    rng: &mut SimRng,
+) -> (Vec3, Vec3) {
+    let (geometries, velocity_type, emission_type, axis) = match &emitter.shape {
+        EmitterShape::Mesh {
+            geometries,
+            initial_velocity_type,
+            emission_type,
+            emission_axis,
+        } => (
+            geometries,
+            *initial_velocity_type,
+            *emission_type,
+            *emission_axis,
+        ),
+        _ => unreachable!(),
+    };
+    let mut mesh = MeshEmitter {
+        slots: geometries
+            .iter()
+            .map(|g| EmitterGeometrySlot {
+                geometry: MeshGeometryData {
+                    vertices: g.vertices.clone(),
+                    normals: g.normals.clone(),
+                    triangles: g.triangles.clone(),
+                    is_triangle_based: !g.triangles.is_empty(),
+                    is_line_based: g.is_line_based,
+                    has_model_data: !g.vertices.is_empty(),
+                    is_ready: !g.vertices.is_empty(),
+                    extra_has_data: false,
+                    world: mat4_to_canon_transform(g.world),
+                    skinned_data: None,
+                    stream_flags: None,
+                },
+                skin_instance: None,
+            })
+            .collect(),
+        initial_velocity_type: velocity_type,
+        emission_type,
+        emission_axis: axis,
+        speed: emitter.speed,
+        speed_variation: emitter.speed_variation,
+        ..Default::default()
+    };
+    let mut pos = Vec3::ZERO;
+    let mut vel = local_velocity;
+    let mut adapter = SimCanonRandom(rng);
+    if mesh.update_emitter_sample(&mut pos, &mut vel, &mut adapter, &no_skin_partition) {
+        (pos, vel)
+    } else {
+        (
+            emitter.world.transform_point3(Vec3::ZERO),
+            emitter.world.transform_vector3(local_velocity),
+        )
     }
 }
 
@@ -712,35 +856,6 @@ fn make_particle(
     emitter: &EmitterDef,
     t: f32,
 ) -> Particle {
-    // 放出位置 (エミッタ局所 -> ワールド)
-    let local_pos = match &emitter.shape {
-        EmitterShape::Box {
-            width,
-            height,
-            depth,
-        } => Vec3::new(
-            rng.signed() * width * 0.5,
-            rng.signed() * height * 0.5,
-            rng.signed() * depth * 0.5,
-        ),
-        EmitterShape::Cylinder { radius, height } => {
-            let a = rng.next_f32() * std::f32::consts::TAU;
-            let r = radius * rng.next_f32().sqrt();
-            Vec3::new(a.cos() * r, a.sin() * r, rng.signed() * height * 0.5)
-        }
-        EmitterShape::Sphere { radius } => {
-            Vec3::new(rng.signed(), rng.signed(), rng.signed()).normalize_or_zero()
-                * (radius * rng.next_f32())
-        }
-        EmitterShape::Mesh { vertices } => {
-            if vertices.is_empty() {
-                Vec3::ZERO
-            } else {
-                vertices[(rng.next_u32() as usize) % vertices.len()]
-            }
-        }
-    };
-    let pos = emitter.world.transform_point3(local_pos);
     // 速度方向: declination は +Z 軸からの角度、planar は XY 平面内の角度
     // (Gamebryo エミッタ規約)。
     let speed_base = emitter
@@ -756,7 +871,42 @@ fn make_particle(
         dec.sin() * planar.cos(),
         dec.cos(),
     );
-    let vel = emitter.world.transform_vector3(dir_local) * speed;
+    // 放出位置と初速度。メッシュエミッタは正典のサンプリング
+    // (ジオメトリ選択 -> 放出種別ごとのサンプリング -> エミッタ変換)
+    // を使い、それ以外はエミッタ局所形状から求める。
+    let (pos, vel) = match &emitter.shape {
+        EmitterShape::Mesh { .. } => {
+            sample_mesh_particle(emitter, dir_local * speed, rng)
+        }
+        _ => {
+            let local_pos = match &emitter.shape {
+                EmitterShape::Box {
+                    width,
+                    height,
+                    depth,
+                } => Vec3::new(
+                    rng.signed() * width * 0.5,
+                    rng.signed() * height * 0.5,
+                    rng.signed() * depth * 0.5,
+                ),
+                EmitterShape::Cylinder { radius, height } => {
+                    let a = rng.next_f32() * std::f32::consts::TAU;
+                    let r = radius * rng.next_f32().sqrt();
+                    Vec3::new(a.cos() * r, a.sin() * r, rng.signed() * height * 0.5)
+                }
+                EmitterShape::Sphere { radius } => {
+                    Vec3::new(rng.signed(), rng.signed(), rng.signed())
+                        .normalize_or_zero()
+                        * (radius * rng.next_f32())
+                }
+                EmitterShape::Mesh { .. } => unreachable!(),
+            };
+            (
+                emitter.world.transform_point3(local_pos),
+                emitter.world.transform_vector3(dir_local) * speed,
+            )
+        }
+    };
     let life_base = emitter
         .life_span_track
         .as_ref()
