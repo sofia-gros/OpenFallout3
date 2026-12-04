@@ -3265,14 +3265,17 @@ impl NodeCollector {
         sort_nodes: &mut dyn FnMut(&mut Vec<usize>, i32, i32, i32),
     ) {
         list.clear();
-        let mut need = self.required_capacity;
+        let need = self.required_capacity;
+        if (list.capacity() as i32) < need {
+            list.reserve((need - list.capacity() as i32) as usize);
+        }
         let mut node = self.head;
         if node.is_some() {
-            need = -1;
+            let tag_value = -1;
             loop {
                 let current = node.unwrap();
                 if (flag & 0xff) != 0 {
-                    self.nodes[current].tag = need;
+                    self.nodes[current].tag = tag_value;
                 }
                 list.push(current);
                 node = self.nodes[current].next;
@@ -3971,10 +3974,8 @@ impl RawBlockPool {
         let mut previous = 0u32;
         let mut current = first_slot as i32;
         let mut counter = 0x1fi32;
-        let mut head = first_slot;
         loop {
             raw_block_store_word(&mut block, current as usize, previous);
-            head = current as usize;
             previous = current as u32;
             counter -= 1;
             current -= slot_step as i32;
@@ -3983,7 +3984,11 @@ impl RawBlockPool {
             }
         }
         raw_block_store_word(&mut block, count_word, 0);
-        raw_block_store_word(&mut block, head_word, head as u32);
+        raw_block_store_word(
+            &mut block,
+            head_word,
+            (first_slot - 31 * slot_step) as u32,
+        );
         self.blocks.push(block);
         if self.blocks.len() > 1 {
             let last = self.blocks.len() - 1;
@@ -4360,7 +4365,7 @@ impl LocateMesh {
 /// One triangle carrying only packed link words, for the item
 /// processing walks.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct ItemTriangle {
+pub struct LinkedItemTriangle {
     pub links: [u32; 3],
 }
 
@@ -4378,7 +4383,7 @@ pub struct ProcessItem {
 /// read, and when it is the null edge the walk returns, otherwise the
 /// walk continues at the linked edge.
 pub fn process_items_along_edge(
-    triangles: &[ItemTriangle],
+    triangles: &[LinkedItemTriangle],
     mut edge: MeshEdge,
     items: &[ProcessItem; 2],
     apply_item: &mut dyn FnMut(MeshEdge, i32),
@@ -4469,7 +4474,7 @@ pub fn remove_edge_filter_entry(
 /// packed pair: the last recorded triangle in the high word and the
 /// last recorded word in the low word.
 pub fn process_edge_pair_items(
-    triangles: &[ItemTriangle],
+    triangles: &[LinkedItemTriangle],
     mut edge: MeshEdge,
     items: &mut [ProcessItem; 2],
     lookup: &mut dyn FnMut(MeshEdge) -> u32,
@@ -4572,6 +4577,17 @@ pub struct LoopFace {
     pub material: i32,
 }
 
+
+/// Swap-with-last removal for the loop list (the loop array's own
+/// removal operation, as in the repair row above).
+fn remove_loop_at_swap(loops: &mut Vec<Vec<MeshEdge>>, index: usize) {
+    let last = loops.len() - 1;
+    if last != index {
+        loops.swap(index, last);
+    }
+    loops.pop();
+}
+
 /// Extracts boundary loops: every naked edge of every face whose
 /// material matches `material` (or of every face when it is -1)
 /// starts its own one-edge loop. The loops are then merged in
@@ -4636,7 +4652,7 @@ pub fn extract_boundary_loops(
                 if ends_b.0 == ends_a.1 {
                     let taken = loops[k as usize].clone();
                     loops[i as usize].extend(taken);
-                    remove_at_swap(&mut loops, k as usize);
+                    remove_loop_at_swap(&mut loops, k as usize);
                     merged_any = true;
                     // The original decrements k and the loop increment
                     // restores it: the same slot is examined again.
@@ -4645,7 +4661,7 @@ pub fn extract_boundary_loops(
                     let taken = loops[i as usize].clone();
                     loops[k as usize].extend(taken);
                     loops.swap(i as usize, k as usize);
-                    remove_at_swap(&mut loops, k as usize);
+                    remove_loop_at_swap(&mut loops, k as usize);
                     merged_any = true;
                     // The original sets k to one before the removed
                     // slot and the loop increment restores it: the
