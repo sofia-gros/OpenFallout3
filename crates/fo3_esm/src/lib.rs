@@ -39,21 +39,28 @@ pub use records::{
     OwnershipExtra, PackDialogueData, PackEscortData, PackFollowData, PackIdleCollection,
     PackLocation, PackPatrolData, PackRecord, PackSchedule, PackSection, PackSections, PackTarget,
     PackType, PackUseWeaponData, PerkData, PerkEntry, PerkRecord, PerkScriptBlock, ProjectileData,
-    ProjectileRecord, QuestObjective, QuestRecord, QuestStage, RaceData, RaceFaceGen,
+    ClmtRecord, GrasRecord, LgtmRecord, ProjectileRecord, PwatRecord, QuestObjective,
+    QuestRecord, QuestStage, RaceData, RaceFaceGen,
     RacePartEntry, RaceParts, RaceRecord, RagdollCapsuleData, RagdollData, RagdollRecord,
-    RefrRecord, ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType, StatRecord, TargetCondition,
-    TeleportDoor, TermMenuItem, TermRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord,
-    WeapRecord, WorldRecord, FLAG_LOCK_DOORS_AT_END, FLAG_LOCK_DOORS_AT_START, FLAG_MUST_COMPLETE,
-    FLAG_MUST_REACH_LOCATION, FLAG_OFFERS_SERVICES, FLAG_UNLOCK_DOORS_AT_END,
-    FLAG_UNLOCK_DOORS_AT_START, ScheduleInstant, LAND_HEIGHT_SCALE, LAND_NUM_VERTS,
-    LAND_REAL_SIZE, LAND_VERTS_PER_SIDE,
+    RefrRecord, RegnRecord, RegionArea, RegionDataEntry, RegionGrass, RegionObject, RegionSound,
+    RegionWeather, ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType, StatRecord,
+    TargetCondition, TeleportDoor, TermMenuItem, TermRecord, Tes4Header, TextureSetRecord,
+    TimeOfDay, TreeRecord, VoiceTypeRecord, WaterVisualData, WatrRecord, WeapRecord, WeatherChance,
+    WeatherFog, WeatherParams, WeatherSound, WorldRecord, WthrRecord, FLAG_LOCK_DOORS_AT_END,
+    FLAG_LOCK_DOORS_AT_START, FLAG_MUST_COMPLETE, FLAG_MUST_REACH_LOCATION, FLAG_OFFERS_SERVICES,
+    FLAG_UNLOCK_DOORS_AT_END, FLAG_UNLOCK_DOORS_AT_START, LNAM_INHERIT_ALL, LNAM_INHERIT_AMBIENT,
+    LNAM_INHERIT_DIRECTIONAL, LNAM_INHERIT_DIRECTIONAL_FADE, LNAM_INHERIT_FOG_CLIP,
+    LNAM_INHERIT_FOG_COLOR, LNAM_INHERIT_FOG_FAR, LNAM_INHERIT_FOG_NEAR, LNAM_INHERIT_FOG_POWER,
+    LNAM_INHERIT_ROTATION, ScheduleInstant, LAND_HEIGHT_SCALE, LAND_NUM_VERTS, LAND_REAL_SIZE,
+    LAND_VERTS_PER_SIDE,
 };
 pub use subrecord::Subrecord;
 pub use types::{
     FormId, FourCC, ObjectBounds, REC_ACHR, REC_ACRE, REC_AVIF, REC_BPTD, REC_CLAS, REC_CREA,
     REC_CSTY, REC_DIAL, REC_EXPL, REC_EYES, REC_FACT, REC_GLOB, REC_HDPT, REC_INFO, REC_IPCT,
-    REC_IPDS, REC_LTEX, REC_LVLC, REC_LVLI, REC_PACK, REC_PERK, REC_PROJ, REC_RACE, REC_REFR,
-    REC_RGDL, REC_SCPT, REC_TERM, REC_TXST, REC_VTYP,
+    REC_CLMT, REC_GRAS, REC_IPDS, REC_LTEX, REC_LVLC, REC_LVLI, REC_PACK, REC_PERK, REC_PROJ,
+    REC_PWAT, REC_RACE, REC_REFR, REC_REGN, REC_RGDL, REC_SCPT, REC_TERM, REC_TREE, REC_TXST,
+    REC_VTYP, REC_WATR, REC_WTHR,
 };
 
 #[cfg(test)]

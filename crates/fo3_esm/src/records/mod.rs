@@ -14,6 +14,7 @@ pub mod armo;
 pub mod avif;
 pub mod bptd;
 pub mod clas;
+pub mod climate;
 pub mod crea;
 pub mod csty;
 pub mod destructible;
@@ -22,6 +23,7 @@ pub mod equipment;
 pub mod eyes;
 pub mod fact;
 pub mod glob;
+pub mod grass_tree;
 pub mod hair;
 pub mod hdpt;
 pub mod idle;
@@ -29,6 +31,7 @@ pub mod ipct;
 pub mod items;
 pub mod lvli;
 pub mod lvlc;
+pub mod lgtm;
 pub mod mesg;
 pub mod misc_items;
 pub mod navm;
@@ -43,16 +46,26 @@ pub mod perk;
 pub mod proj;
 pub mod quest;
 pub mod race;
+pub mod region;
+pub mod region_parse;
 pub mod scpt;
 pub mod soun;
 pub mod term;
 pub mod vtyp;
+pub mod water;
+pub mod weather;
 
 pub use armo::ArmorRecord;
 pub use avif::ActorValueRecord;
 pub use bptd::{BodyPart, BodyPartDataRecord, BodyPartNodeData};
 pub use clas::{ClassData, ClassRecord};
-pub use cell::{CellLighting, CellRecord};
+pub use climate::{ClmtRecord, WeatherChance};
+pub use cell::{
+    CellLighting, CellRecord, LNAM_INHERIT_ALL, LNAM_INHERIT_AMBIENT,
+    LNAM_INHERIT_DIRECTIONAL, LNAM_INHERIT_DIRECTIONAL_FADE, LNAM_INHERIT_FOG_CLIP,
+    LNAM_INHERIT_FOG_COLOR, LNAM_INHERIT_FOG_FAR, LNAM_INHERIT_FOG_NEAR,
+    LNAM_INHERIT_FOG_POWER, LNAM_INHERIT_ROTATION,
+};
 pub use crea::{
     CreatureAiData, CreatureBaseData, CreatureFaction, CreatureRecord, CreatureSound,
     CreatureStats, OwnershipExtra,
@@ -64,6 +77,7 @@ pub use equipment::{AmmoRecord, WeapRecord};
 pub use eyes::EyesRecord;
 pub use fact::{FactionRank, FactionRecord, FactionRelation};
 pub use glob::GlobRecord;
+pub use grass_tree::{GrasRecord, TreeRecord};
 pub use hair::HairRecord;
 pub use hdpt::HeadPartRecord;
 pub use idle::IdleRecord;
@@ -75,6 +89,7 @@ pub use land::{
     LandRecord, LandTextureLayer, LAND_HEIGHT_SCALE, LAND_NUM_VERTS, LAND_REAL_SIZE,
     LAND_VERTS_PER_SIDE,
 };
+pub use lgtm::LgtmRecord;
 pub use light::LightRecord;
 pub use ltex::LtexRecord;
 pub use lvli::{LvliRecord, LvloEntry};
@@ -101,6 +116,10 @@ pub use perk::{PerkData, PerkEntry, PerkRecord, PerkScriptBlock};
 pub use proj::{ExplosionData, ExplosionRecord, ProjectileData, ProjectileRecord};
 pub use quest::{QuestObjective, QuestRecord, QuestStage};
 pub use race::{RaceData, RaceFaceGen, RacePartEntry, RaceParts, RaceRecord};
+pub use region::{
+    RegnRecord, RegionArea, RegionDataEntry, RegionGrass, RegionObject, RegionSound,
+    RegionWeather,
+};
 pub use refr::{EnableParent, LockData, RefrRecord, TeleportDoor};
 pub use scpt::{ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType};
 pub use soun::SounRecord;
@@ -109,4 +128,6 @@ pub use term::{TermMenuItem, TermRecord};
 pub use tes4::Tes4Header;
 pub use txst::TextureSetRecord;
 pub use vtyp::VoiceTypeRecord;
+pub use water::{PwatRecord, WaterVisualData, WatrRecord};
+pub use weather::{TimeOfDay, WeatherFog, WeatherParams, WeatherSound, WthrRecord};
 pub use wrld::WorldRecord;
