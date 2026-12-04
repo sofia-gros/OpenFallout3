@@ -36,19 +36,36 @@ pub fn inverse_sqrt(number: f32) -> f32 {
     number * y
 }
 
-/// Static-init shell: runs the base class registration once.
-pub fn init_mesh_emitter_class(base_init_calls: &mut u32) {
-    *base_init_calls += 1;
+/// Static-init shell: a single tail jump to the base registration
+/// entry. The emitter (`this`) and the one stack argument are
+/// forwarded unchanged, and whatever the base entry returns is
+/// returned as-is. There is no local state and nothing is counted.
+pub fn init_mesh_emitter_class(
+    emitter: &MeshEmitter,
+    argument: u32,
+    base_entry: fn(&MeshEmitter, u32) -> u32,
+) -> u32 {
+    base_entry(emitter, argument)
 }
 
-/// Class name table for the mesh emitter class.
+/// RTTI accessor for this address: the object it returns is the
+/// key-based interpolator's, so the name table is that class and
+/// its base chain (key-based interpolator, interpolator, object).
 pub fn mesh_emitter_class_names() -> &'static [&'static str] {
-    &["NiPSysMeshEmitter"]
+    &["NiKeyBasedInterpolator", "NiInterpolator", "NiObject"]
 }
 
-/// Class name table for the volume emitter base class.
+/// RTTI accessor for this address: the object it returns is the
+/// colour interpolator's, so the name table is that class and its
+/// base chain (colour interpolator, key-based interpolator,
+/// interpolator, object).
 pub fn volume_emitter_class_names() -> &'static [&'static str] {
-    &["NiPSysVolumeEmitter"]
+    &[
+        "NiColorInterpolator",
+        "NiKeyBasedInterpolator",
+        "NiInterpolator",
+        "NiObject",
+    ]
 }
 
 // ---------------------------------------------------------------------------
@@ -1019,25 +1036,37 @@ impl MeshEmitter {
         clone
     }
 
-    /// Clone-items: base clone-items, then each geometry is mapped
-    /// through the clone process (unmapped geometries carry over as
-    /// themselves) and registered on the output emitter.
+    /// Clone-items: the base clone-items call runs first; the
+    /// output emitter is this emitter's own clone as recorded in
+    /// the clone process's object map. Then each geometry slot is
+    /// registered on the output: when the clone map holds a clone
+    /// of the slot's geometry, the mapped clone object itself is
+    /// registered; otherwise the original geometry is registered.
+    /// (Absent slots are structural in the port: the slot array
+    /// only ever holds present geometries, so the canon null-item
+    /// skip has no element to act on.)
     pub fn clone_items(
         &self,
-        process: &CloneProcess,
+        process: &mut CloneProcess,
         self_id: u32,
         geometry_ids: &[u32],
-        output: &mut MeshEmitter,
     ) {
-        output.base_clone_calls += 1;
-        let _ = process.lookup(self_id);
+        let mut geometries: Vec<MeshGeometryData> = Vec::with_capacity(self.slots.len());
         for (i, slot) in self.slots.iter().enumerate() {
             let mapped = geometry_ids
                 .get(i)
-                .and_then(|id| process.lookup(*id))
-                .unwrap_or(geometry_ids.get(i).copied().unwrap_or(0));
-            let _ = mapped;
-            output.set_skin_geom(slot.geometry.clone());
+                .and_then(|id| process.lookup_geometry_clone(*id));
+            match mapped {
+                Some(clone) => geometries.push(clone.clone()),
+                None => geometries.push(slot.geometry.clone()),
+            }
+        }
+        let Some(output) = process.lookup_emitter_clone_mut(self_id) else {
+            return;
+        };
+        output.base_clone_calls += 1;
+        for geometry in geometries {
+            output.set_skin_geom(geometry);
         }
     }
 

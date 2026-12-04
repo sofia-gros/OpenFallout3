@@ -10,6 +10,8 @@
 //! conditions stay visible.
 
 use glam::{Mat3, Vec3};
+
+use super::particle_mesh_emitter::{MeshEmitter, MeshGeometryData};
 use std::collections::{HashMap, VecDeque};
 
 /// Canon "no time yet" sentinel: -3.402823466e+38 (negative FLT_MAX).
@@ -721,17 +723,39 @@ impl SaveSink {
     }
 }
 
-/// Clone-process model: an object-id map plus call counters so the canon
-/// ProcessClone/CopyMemberData traversal order stays observable.
+/// Clone-process model: an object-to-object clone map plus call
+/// counters so the canon ProcessClone/CopyMemberData traversal
+/// order stays observable. Lookups return the cloned object itself
+/// (a geometry clone, or the emitter clone that clone-items writes
+/// into), never just a mapped id.
 #[derive(Default)]
 pub struct CloneProcess {
-    pub map: HashMap<u32, u32>,
+    pub geometry_clones: HashMap<u32, MeshGeometryData>,
+    pub emitter_clones: HashMap<u32, MeshEmitter>,
     pub process_clone_calls: u32,
 }
 
 impl CloneProcess {
-    pub fn lookup(&self, id: u32) -> Option<u32> {
-        self.map.get(&id).copied()
+    /// Records the cloned geometry for a source geometry id.
+    pub fn register_geometry_clone(&mut self, source_id: u32, clone: MeshGeometryData) {
+        self.geometry_clones.insert(source_id, clone);
+    }
+
+    /// The cloned geometry object recorded for a source geometry
+    /// id, when the clone map holds one.
+    pub fn lookup_geometry_clone(&self, source_id: u32) -> Option<&MeshGeometryData> {
+        self.geometry_clones.get(&source_id)
+    }
+
+    /// Records the cloned emitter for a source emitter id.
+    pub fn register_emitter_clone(&mut self, source_id: u32, clone: MeshEmitter) {
+        self.emitter_clones.insert(source_id, clone);
+    }
+
+    /// The cloned emitter object recorded for a source emitter
+    /// id, when the clone map holds one.
+    pub fn lookup_emitter_clone_mut(&mut self, source_id: u32) -> Option<&mut MeshEmitter> {
+        self.emitter_clones.get_mut(&source_id)
     }
 }
 
@@ -1071,9 +1095,17 @@ impl ParticleSystemRuntime {
         ));
     }
 
-    /// Class name table for the particle system class.
+    /// RTTI accessor for this address: the object it returns is
+    /// the geometry morpher controller's, so the name table is
+    /// that class and its base chain (geometry morpher controller,
+    /// interpolator controller, time controller, object).
     pub fn class_names() -> &'static [&'static str] {
-        &["NiParticleSystem"]
+        &[
+            "NiGeomMorpherController",
+            "NiInterpController",
+            "NiTimeController",
+            "NiObject",
+        ]
     }
 }
 
@@ -1633,17 +1665,29 @@ pub fn interpolator_channel_matches(present: &[ChannelKind], index: u16) -> bool
     }
 }
 
+/// RTTI identity the target-modifier checks compare against: the
+/// emitter class's RTTI object, identified by its canon address.
+/// Its class chain is the emitter class, its modifier base, then
+/// the root object (see `emitter_class_names`).
+pub const EMITTER_CLASS_ID: u32 = 0x0116_EC38;
+
+/// Class name chain of the emitter class the target-modifier
+/// checks compare against: emitter, modifier, object.
+pub fn emitter_class_names() -> &'static [&'static str] {
+    &["NiPSysEmitter", "NiPSysModifier", "NiObject"]
+}
+
 /// Target-modifier check: the target must be a particle system (when
 /// that check applies), it must contain a modifier under the
-/// controller's key, and that modifier's RTTI chain must contain the
-/// emitter-modifier class id.
+/// controller's key, and that modifier's RTTI chain must contain
+/// the emitter class identity (`EMITTER_CLASS_ID`) — the compared
+/// class is fixed, not supplied by the caller.
 pub fn is_target_modifier(
     target_is_particle_system: bool,
     require_system_check: bool,
     system: &ParticleSystemRuntime,
     modifier_key: u32,
     modifier_rtti_chain: &[u32],
-    emitter_modifier_class_id: u32,
 ) -> bool {
     if require_system_check && !target_is_particle_system {
         return false;
@@ -1652,7 +1696,7 @@ pub fn is_target_modifier(
         return false;
     }
     for entry in modifier_rtti_chain {
-        if *entry == emitter_modifier_class_id {
+        if *entry == EMITTER_CLASS_ID {
             return true;
         }
     }
