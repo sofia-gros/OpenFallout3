@@ -102,8 +102,29 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     app.controller.player_camera.pitch = 0.0;
     app.controller.camera.yaw = tp.dest_rot[2];
     app.controller.camera.pitch = 0.0;
-    if let Some(ref mut player) = app.controller.player_actor {
-        player.position = spawn_pos;
+
+    // シーンを丸ごと置換したため、旧シーンの生インデックスを持つプレイヤー
+    // アクターは無効 (別アクターを指す) になる。新シーンへ組み立て直す。
+    let feet_pos = spawn_pos - glam::Vec3::new(0.0, 0.0, 64.0);
+    let rebuilt = crate::player::build_player_actor(
+        &app.device,
+        &app.queue,
+        &app.context,
+        &mut app.vfs,
+        &mut app.nif_cache,
+        &mut app.texture_cache,
+        &mut app.scene,
+        feet_pos,
+        tp.dest_rot[2],
+    );
+    match rebuilt {
+        Some(mut p) => {
+            p.set_view_mode(app.controller.player_camera.mode, &mut app.scene.meshes);
+            app.controller.player_actor = Some(p);
+        }
+        None => {
+            app.controller.player_actor = None;
+        }
     }
 
     // 物理ワールドの再初期化

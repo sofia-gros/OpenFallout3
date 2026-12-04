@@ -61,6 +61,30 @@ impl PlayerActor {
         }
     }
 
+    /// セルのアンロードでシーン配列が圧縮された後、保持している生インデックスを
+    /// 再マップする。プレイヤーアクター自身はセルに所属しない (cell_id = None)
+    /// ため除去されることはなく、位置がずれるだけである。再マップしないと
+    /// 別アクター (NPC) へプレイヤーの変換・姿勢を書き込み続け、画面上では
+    /// 「カメラに張り付く他人の体と余分な腕」として現れる。
+    pub fn remap_after_unload(&mut self, removed_meshes: &[usize], removed_actors: &[usize]) {
+        if let Some(new_idx) = remap_index(self.third_person_actor_idx, removed_actors) {
+            self.third_person_actor_idx = new_idx;
+        }
+        if let Some(arm_idx) = self.first_person_arms_actor_idx {
+            self.first_person_arms_actor_idx = remap_index(arm_idx, removed_actors);
+        }
+        self.third_person_mesh_indices = self
+            .third_person_mesh_indices
+            .iter()
+            .filter_map(|&i| remap_index(i, removed_meshes))
+            .collect();
+        self.first_person_mesh_indices = self
+            .first_person_mesh_indices
+            .iter()
+            .filter_map(|&i| remap_index(i, removed_meshes))
+            .collect();
+    }
+
     /// カメラ視点モードを切り替え、メッシュの可視性を設定する。
     pub fn set_view_mode(&mut self, mode: CameraViewMode, meshes: &mut [RenderMesh]) {
         self.view_mode = mode;
@@ -105,11 +129,14 @@ impl PlayerActor {
 
     /// 毎フレームの更新処理。
     /// 位置、旋回角、アニメーション姿勢、および GPU スキニングバッファを同期更新する。
+    #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
         dt: f32,
         new_pos: Vec3,
         camera_yaw: f32,
+        camera_pitch: f32,
+        camera_eye: Vec3,
         is_moving: bool,
         move_dir: Option<Vec3>,
         device: &wgpu::Device,
@@ -168,21 +195,87 @@ impl PlayerActor {
             }
         }
 
-        // 一人称腕アクターの更新 (カメラ手前に配置)
+        // 一人称腕アクターの更新: 実機では一人称スケルトンはカメラノード
+        // (Camera1st) に取り付けられ、カメラの目位置・Yaw・Pitch に追従する。
+        // 足元に Yaw だけで置くと腕が体から切り離されて浮く。
         if let Some(arm_idx) = self.first_person_arms_actor_idx {
             if arm_idx < actors.len() {
                 let arm_actor = &mut actors[arm_idx];
-                // 一人称腕も同様に -90度オフセットを適用してカメラ視線正面に位置合わせ
-                let arm_yaw = camera_yaw - std::f32::consts::FRAC_PI_2;
                 let arm_transform = NiTransform {
-                    rotation: glam::Mat3::from_quat(Quat::from_rotation_z(arm_yaw)),
-                    translation: self.position,
+                    rotation: glam::Mat3::from_quat(first_person_arms_rotation(
+                        camera_yaw,
+                        camera_pitch,
+                    )),
+                    translation: camera_eye,
                     scale: 1.0,
                 };
                 arm_actor.world_transform = arm_transform;
                 arm_actor.update(dt, device, queue, meshes);
             }
         }
+    }
+}
+
+/// 昇順の除去インデックス一覧に対して生インデックスを再マップする。
+/// 除去された要素自身は None、そうでなければ前方に詰めた位置を返す。
+pub fn remap_index(idx: usize, removed: &[usize]) -> Option<usize> {
+    match removed.binary_search(&idx) {
+        Ok(_) => None,
+        Err(pos) => Some(idx - pos),
+    }
+}
+
+/// 一人称腕スケルトンのワールド回転。モデルの正面 (+Y) をカメラ視線方向へ
+/// 合わせる: まず -90° オフセット付きの Yaw 回転で水平視線に合わせ、
+/// カメラの右軸まわりの Pitch 回転を合成する。
+pub fn first_person_arms_rotation(yaw: f32, pitch: f32) -> Quat {
+    let right = Vec3::new(yaw.sin(), -yaw.cos(), 0.0);
+    Quat::from_axis_angle(right, pitch)
+        * Quat::from_rotation_z(yaw - std::f32::consts::FRAC_PI_2)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arms_rotation_faces_camera_forward() {
+        for &(yaw, pitch) in &[
+            (0.0f32, 0.0f32),
+            (1.1, 0.0),
+            (0.0, 0.5),
+            (-2.3, -0.4),
+            (3.0, 1.2),
+        ] {
+            let q = first_person_arms_rotation(yaw, pitch);
+            let model_fwd = q * Vec3::Y;
+            let cam_fwd = Vec3::new(
+                pitch.cos() * yaw.cos(),
+                pitch.cos() * yaw.sin(),
+                pitch.sin(),
+            );
+            assert!(
+                (model_fwd - cam_fwd).length() < 1e-4,
+                "yaw={} pitch={}: model fwd {:?} != camera fwd {:?}",
+                yaw,
+                pitch,
+                model_fwd,
+                cam_fwd
+            );
+        }
+    }
+
+    #[test]
+    fn remap_index_shifts_and_drops() {
+        // アクター 3 が除去された: 24 -> 23, 25 -> 24
+        assert_eq!(remap_index(24, &[3]), Some(23));
+        assert_eq!(remap_index(25, &[3]), Some(24));
+        assert_eq!(remap_index(3, &[3]), None);
+        assert_eq!(remap_index(2, &[3]), Some(2));
+        // メッシュ 100, 105 が除去された
+        assert_eq!(remap_index(110, &[100, 105]), Some(108));
+        assert_eq!(remap_index(100, &[100, 105]), None);
+        assert_eq!(remap_index(120, &[100, 105]), Some(118));
     }
 }
 
