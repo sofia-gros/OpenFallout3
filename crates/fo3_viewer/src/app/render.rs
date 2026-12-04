@@ -45,6 +45,19 @@ impl ViewerState {
                 label: Some("Render Encoder"),
             });
 
+        // Phase 10c: 指向性光シャドウマップパス (メインパスの前に深度を記録)
+        {
+            let center = self.controller.camera.target;
+            self.scene.render_shadow(
+                &mut encoder,
+                &self.context,
+                &self.queue,
+                self.dir_light_dir,
+                center,
+                2800.0,
+            );
+        }
+
         {
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),

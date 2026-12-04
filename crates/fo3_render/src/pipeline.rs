@@ -126,12 +126,131 @@ pub struct RenderContext {
     pub depth_format: wgpu::TextureFormat,
     /// サーフェスフォーマット (Phase 10c: パーティクル/ポスト用に保持)
     pub surface_format: wgpu::TextureFormat,
+    /// Phase 10c: シャドウマップ深度専用パイプライン
+    pub shadow_pipeline: wgpu::RenderPipeline,
+    /// Phase 10c: シャドウマップのテクスチャビュー (深度パス書き込み先)
+    pub shadow_view: wgpu::TextureView,
+    /// Phase 10c: メインパス用シャドウサンプリングバインドグループ
+    pub shadow_sample_bind_group: wgpu::BindGroup,
+    /// Phase 10c: 深度パス用ライトカメラバインドグループ
+    pub shadow_camera_bind_group: wgpu::BindGroup,
+    /// Phase 10c: ライト視点 view_proj 行列バッファ (64B)
+    pub shadow_light_buffer: wgpu::Buffer,
+    /// Phase 10c: シャドウマップ解像度
+    pub shadow_map_size: u32,
 }
 
 impl RenderContext {
     pub const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
     pub fn new(device: &wgpu::Device, surface_format: wgpu::TextureFormat) -> Self {
+        // Phase 10c: シャドウマップリソース (指向性光 1 枚, 2048x2048)
+        let shadow_map_size: u32 = 2048;
+        let shadow_texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Shadow Map"),
+            size: wgpu::Extent3d {
+                width: shadow_map_size,
+                height: shadow_map_size,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: Self::DEPTH_FORMAT,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let shadow_view = shadow_texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let shadow_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("Shadow Comparison Sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            compare: Some(wgpu::CompareFunction::LessEqual),
+            ..Default::default()
+        });
+        let shadow_light_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Shadow Light ViewProj"),
+            size: 64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let shadow_bind_group_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Shadow Sample Bind Group Layout"),
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            multisampled: false,
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            sample_type: wgpu::TextureSampleType::Depth,
+                        },
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 2,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Uniform,
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
+                    },
+                ],
+            });
+        let shadow_sample_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Shadow Sample Bind Group"),
+            layout: &shadow_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&shadow_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&shadow_sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: shadow_light_buffer.as_entire_binding(),
+                },
+            ],
+        });
+        let shadow_camera_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Shadow Camera Bind Group Layout"),
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                }],
+            });
+        let shadow_camera_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Shadow Camera Bind Group"),
+            layout: &shadow_camera_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: shadow_light_buffer.as_entire_binding(),
+            }],
+        });
+
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Mesh Shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -233,6 +352,7 @@ impl RenderContext {
                 &camera_bind_group_layout,
                 &model_bind_group_layout,
                 &texture_bind_group_layout,
+                &shadow_bind_group_layout,
             ],
             push_constant_ranges: &[],
         });
@@ -396,6 +516,7 @@ impl RenderContext {
                     &model_bind_group_layout,
                     &texture_bind_group_layout,
                     &bone_bind_group_layout,
+                    &shadow_bind_group_layout,
                 ],
                 push_constant_ranges: &[],
             });
@@ -486,6 +607,52 @@ impl RenderContext {
                 cache: None,
             });
 
+        // Phase 10c: シャドウマップ深度専用パイプライン
+        let shadow_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Shadow Depth Shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("shadow_shader.wgsl").into()),
+        });
+        let shadow_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Shadow Pipeline Layout"),
+                bind_group_layouts: &[&shadow_camera_layout, &model_bind_group_layout],
+                push_constant_ranges: &[],
+            });
+        let shadow_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Shadow Depth Pipeline"),
+            layout: Some(&shadow_pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shadow_shader,
+                entry_point: Some("vs_main"),
+                buffers: &[Vertex::desc()],
+                compilation_options: Default::default(),
+            },
+            fragment: None,
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: None,
+                polygon_mode: wgpu::PolygonMode::Fill,
+                unclipped_depth: false,
+                conservative: false,
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: Self::DEPTH_FORMAT,
+                depth_write_enabled: true,
+                depth_compare: wgpu::CompareFunction::LessEqual,
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState {
+                    constant: 2,
+                    slope_scale: 1.5,
+                    clamp: 0.0,
+                },
+            }),
+            multisample: wgpu::MultisampleState::default(),
+            multiview: None,
+            cache: None,
+        });
+
         RenderContext {
             pipeline,
             transparent_pipeline,
@@ -498,6 +665,12 @@ impl RenderContext {
             bone_bind_group_layout,
             depth_format: Self::DEPTH_FORMAT,
             surface_format,
+            shadow_pipeline,
+            shadow_view,
+            shadow_sample_bind_group,
+            shadow_camera_bind_group,
+            shadow_light_buffer,
+            shadow_map_size,
         }
     }
 
@@ -548,6 +721,18 @@ mod tests {
         assert!(
             parse_res.is_ok(),
             "collision_shader.wgsl の構文検証エラー: {:?}",
+            parse_res.err()
+        );
+    }
+
+    /// Phase 10c: シャドウ深度用 WGSL シェーダーの構文バリデーションテスト。
+    #[test]
+    fn test_shadow_shader_wgsl_validity() {
+        let shader_src = include_str!("shadow_shader.wgsl");
+        let parse_res = wgpu::naga::front::wgsl::parse_str(shader_src);
+        assert!(
+            parse_res.is_ok(),
+            "shadow_shader.wgsl の構文検証エラー: {:?}",
             parse_res.err()
         );
     }

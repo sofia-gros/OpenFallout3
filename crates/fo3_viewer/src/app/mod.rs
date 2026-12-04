@@ -110,6 +110,8 @@ pub struct ViewerState {
     pub post_chain: Option<fo3_render::PostChain>,
     /// イメージスペース評価状態 (Phase 10c)
     pub image_space: fo3_render::ImageSpaceState,
+    /// 現在の指向性光方向 (Phase 10c: シャドウマップ用)
+    pub dir_light_dir: glam::Vec3,
     /// 前フレームの描画時刻 (パーティクル更新用)
     pub last_frame: Instant,
     /// オーディオ再生及びダイアログ・字幕進行管理

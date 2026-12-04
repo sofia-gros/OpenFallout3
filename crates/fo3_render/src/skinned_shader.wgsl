@@ -72,6 +72,42 @@ struct VertexInput {
     @location(7) bone_weights: vec4<f32>,
 };
 
+// Phase 10c: シャドウマップ (指向性光) — group 4 にバインドされる。
+struct LightCamera {
+    light_view_proj: mat4x4<f32>,
+};
+
+@group(4) @binding(0)
+var t_shadow: texture_depth_2d;
+@group(4) @binding(1)
+var s_shadow: sampler_comparison;
+@group(4) @binding(2)
+var<uniform> light_cam: LightCamera;
+
+fn shadow_factor(world_pos: vec3<f32>) -> f32 {
+    let proj = light_cam.light_view_proj * vec4<f32>(world_pos, 1.0);
+    if (proj.w <= 0.0) {
+        return 1.0;
+    }
+    let ndc = proj.xyz / proj.w;
+    if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < 0.0 || ndc.z > 1.0) {
+        return 1.0;
+    }
+    let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+    let texel = 1.0 / 2048.0;
+    var sum = 0.0;
+    for (var x = -1; x <= 1; x = x + 1) {
+        for (var y = -1; y <= 1; y = y + 1) {
+            sum = sum + textureSampleCompareLevel(
+                t_shadow, s_shadow,
+                uv + vec2<f32>(f32(x), f32(y)) * texel,
+                ndc.z - 0.0008,
+            );
+        }
+    }
+    return sum / 9.0;
+}
+
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
     @location(0) world_normal: vec3<f32>,
@@ -155,13 +191,14 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let H = normalize(L + V);
 
     let NdotL = max(dot(N, L), 0.0);
-    let diff = lighting.dir_light_color.rgb * NdotL;
+    let shadow = shadow_factor(in.world_pos);
+    let diff = lighting.dir_light_color.rgb * NdotL * shadow;
 
     // Blinn-Phong スペキュラ (Fallout 3: 20.0 * gloss^2)
     let NdotH = max(dot(N, H), 0.0);
     let spec_power = max(1.0, 32.0 * gloss);
     let spec_intensity = pow(NdotH, spec_power) * gloss;
-    let spec = lighting.dir_light_color.rgb * model.specular_color.rgb * spec_intensity;
+    let spec = lighting.dir_light_color.rgb * model.specular_color.rgb * spec_intensity * shadow;
 
     // 点光源の累積
     var point_diffuse = vec3<f32>(0.0);

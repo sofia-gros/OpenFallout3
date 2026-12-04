@@ -460,6 +460,12 @@ impl RenderScene {
                 } else {
                     &context.pipeline
                 });
+                // Phase 10c: シャドウサンプリンググループ (静的=3 / スキン=4)
+                if is_skinned {
+                    render_pass.set_bind_group(4, &context.shadow_sample_bind_group, &[]);
+                } else {
+                    render_pass.set_bind_group(3, &context.shadow_sample_bind_group, &[]);
+                }
                 current_skinned = Some(is_skinned);
             }
 
@@ -508,6 +514,11 @@ impl RenderScene {
                 } else {
                     &context.transparent_pipeline
                 });
+                if is_skinned {
+                    render_pass.set_bind_group(4, &context.shadow_sample_bind_group, &[]);
+                } else {
+                    render_pass.set_bind_group(3, &context.shadow_sample_bind_group, &[]);
+                }
                 current_trans_skinned = Some(is_skinned);
             }
 
@@ -522,6 +533,72 @@ impl RenderScene {
                 wgpu::IndexFormat::Uint16,
             );
             render_pass.draw_indexed(0..mesh_node.mesh.num_elements, 0, 0..1);
+        }
+    }
+
+    /// Phase 10c: 指向性光シャドウマップを描く (光源視点の深度パス)。
+    /// キャスターは不透明な静的メッシュのみ。スキンメッシュ (アクター) は
+    /// 頂点フォーマットが異なるため対象外 (名前付きシーム)。
+    /// `light_dir` は光源方向 (面から光源へ向かう単位ベクトル相当、
+    /// LightingUniform.dir_light_dir と同じ規約)。
+    pub fn render_shadow(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        context: &RenderContext,
+        queue: &wgpu::Queue,
+        light_dir: Vec3,
+        center: Vec3,
+        extent: f32,
+    ) {
+        let dir = light_dir.normalize_or_zero();
+        if dir == Vec3::ZERO || extent <= 0.0 {
+            return;
+        }
+        let up = if dir.z.abs() > 0.99 { Vec3::Y } else { Vec3::Z };
+        let eye = center + dir * extent * 1.6;
+        let view = Mat4::look_at_rh(eye, center, up);
+        let proj = Mat4::orthographic_rh(
+            -extent,
+            extent,
+            -extent,
+            extent,
+            1.0,
+            extent * 3.4,
+        );
+        let vp = proj * view;
+        queue.write_buffer(
+            &context.shadow_light_buffer,
+            0,
+            bytemuck::cast_slice(&[vp.to_cols_array_2d()]),
+        );
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Shadow Map Pass"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &context.shadow_view,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(1.0),
+                    store: wgpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+        });
+        pass.set_pipeline(&context.shadow_pipeline);
+        pass.set_bind_group(0, &context.shadow_camera_bind_group, &[]);
+        for mesh_node in self
+            .meshes
+            .iter()
+            .filter(|m| m.is_visible && !m.is_transparent && m.bone_palette.is_none())
+        {
+            pass.set_bind_group(1, &mesh_node.model_bind_group, &[]);
+            pass.set_vertex_buffer(0, mesh_node.mesh.vertex_buffer.slice(..));
+            pass.set_index_buffer(
+                mesh_node.mesh.index_buffer.slice(..),
+                wgpu::IndexFormat::Uint16,
+            );
+            pass.draw_indexed(0..mesh_node.mesh.num_elements, 0, 0..1);
         }
     }
 

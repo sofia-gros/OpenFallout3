@@ -451,6 +451,12 @@ impl ViewerState {
             0,
             bytemuck::cast_slice(&[light_uniform]),
         );
+        // Phase 10c: シャドウマップ用に現在の指向性光方向を保持する
+        self.dir_light_dir = glam::Vec3::new(
+            light_uniform.dir_light_dir[0],
+            light_uniform.dir_light_dir[1],
+            light_uniform.dir_light_dir[2],
+        );
 
         // プレイヤーアクター (三人称・一人称) の姿勢・位置・ロコモーション・GPUスキニング更新
         if let Some(ref mut player) = self.controller.player_actor {

@@ -314,6 +314,7 @@ impl ViewerState {
                 s.base = initial_imgs;
                 s
             },
+            dir_light_dir: glam::Vec3::new(0.5, 0.5, 0.8).normalize(),
             last_frame: Instant::now(),
             screen_fade_color: [0.0, 0.0, 0.0, 1.0],
             screen_fade_alpha: if matches!(target, ViewerTarget::NewGame { .. }) {
