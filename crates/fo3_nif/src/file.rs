@@ -734,6 +734,27 @@ impl NifFile {
                         data: block_bytes,
                     },
                 },
+                "NiBlendFloatInterpolator" => match NiBlendFloatInterpolator::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiBlendFloatInterpolator(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiBlendBoolInterpolator" => match NiBlendBoolInterpolator::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiBlendBoolInterpolator(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiBlendPoint3Interpolator" => match NiBlendPoint3Interpolator::read(&mut cursor) {
+                    Ok(b) => NifBlock::NiBlendPoint3Interpolator(b),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
                 "NiBoolInterpolator" => match NiBoolInterpolator::read(&mut cursor) {
                     Ok(b) => NifBlock::NiBoolInterpolator(b),
                     Err(_) => NifBlock::Unknown {

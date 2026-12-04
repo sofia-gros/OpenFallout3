@@ -107,21 +107,24 @@ fn name_of(nif: &NifFile, name_index: u32) -> String {
         .unwrap_or_default()
 }
 
-/// NiTimeController + 補間子から KeyTrack を構築する。
-fn ctlr_track(
+/// 補間子ブロックを (キー列, 定数) に解決する。ブレンド補間子は最も重みの
+/// 大きい子へ再帰する (マネージャ管理で子が無い場合は保持値が定数になる)。
+fn resolve_interp(
     nif: &NifFile,
-    base: &NiTimeController,
     interpolator: i32,
     want_bool: bool,
-) -> Option<KeyTrack> {
-    let block = nif.blocks.get(interpolator as usize)?;
-    let (keys, constant) = match block {
+    depth: u32,
+) -> Option<(Vec<(f32, f32)>, f32)> {
+    if depth > 4 {
+        return None;
+    }
+    match nif.blocks.get(interpolator as usize)? {
         NifBlock::NiFloatInterpolator(f) => {
             let mut keys = Vec::new();
             if let Some(NifBlock::NiFloatData(d)) = nif.blocks.get(f.data as usize) {
                 keys = d.data.keys.iter().map(|k| (k.time, k.value)).collect();
             }
-            (keys, f.value)
+            Some((keys, f.value))
         }
         NifBlock::NiBoolInterpolator(b) if want_bool => {
             let mut keys = Vec::new();
@@ -133,10 +136,46 @@ fn ctlr_track(
                     .map(|k| (k.time, if k.value { 1.0 } else { 0.0 }))
                     .collect();
             }
-            (keys, if b.value { 1.0 } else { 0.0 })
+            Some((keys, if b.value { 1.0 } else { 0.0 }))
         }
-        _ => return None,
-    };
+        NifBlock::NiBlendFloatInterpolator(b) if !want_bool => {
+            match b
+                .blend
+                .items
+                .iter()
+                .max_by(|a, c| a.weight.total_cmp(&c.weight))
+            {
+                Some(item) => {
+                    resolve_interp(nif, item.interpolator, want_bool, depth + 1)
+                }
+                None => Some((Vec::new(), b.value)),
+            }
+        }
+        NifBlock::NiBlendBoolInterpolator(b) if want_bool => {
+            match b
+                .blend
+                .items
+                .iter()
+                .max_by(|a, c| a.weight.total_cmp(&c.weight))
+            {
+                Some(item) => {
+                    resolve_interp(nif, item.interpolator, want_bool, depth + 1)
+                }
+                None => Some((Vec::new(), if b.value { 1.0 } else { 0.0 })),
+            }
+        }
+        _ => None,
+    }
+}
+
+/// NiTimeController + 補間子から KeyTrack を構築する。
+fn ctlr_track(
+    nif: &NifFile,
+    base: &NiTimeController,
+    interpolator: i32,
+    want_bool: bool,
+) -> Option<KeyTrack> {
+    let (keys, constant) = resolve_interp(nif, interpolator, want_bool, 0)?;
     Some(KeyTrack {
         keys,
         constant,
@@ -335,9 +374,18 @@ fn build_system_def(
                 if let Some(track) =
                     ctlr_track(nif, &ec.ctlr.ctlr, ec.ctlr.interpolator, false)
                 {
+                    let mut matched = false;
                     for e in emitters.iter_mut() {
                         if target.is_empty() || e.name == target {
                             e.birth_rate = Some(track.clone());
+                            matched = true;
+                        }
+                    }
+                    if !matched {
+                        if let Some(e) =
+                            emitters.iter_mut().find(|e| e.birth_rate.is_none())
+                        {
+                            e.birth_rate = Some(track);
                         }
                     }
                 }
@@ -752,16 +800,19 @@ pub fn collect_nif_features(nif: &NifFile, root_transform: Mat4) -> NifFeatures 
     }
     let mut worlds: HashMap<i32, Mat4> = HashMap::new();
     compute_worlds(0, root_transform, nif, &mut worlds, 0);
+    let mut def_index_by_block: HashMap<i32, usize> = HashMap::new();
     for (idx, block) in nif.blocks.iter().enumerate() {
         let world = worlds.get(&(idx as i32)).copied().unwrap_or(root_transform);
         match block {
             NifBlock::NiParticleSystem(_) => {
                 if let Some(def) = build_system_def(nif, idx as i32, &worlds, false) {
+                    def_index_by_block.insert(idx as i32, out.particle_systems.len());
                     out.particle_systems.push(def);
                 }
             }
             NifBlock::BSStripParticleSystem(_) => {
                 if let Some(def) = build_system_def(nif, idx as i32, &worlds, true) {
+                    def_index_by_block.insert(idx as i32, out.particle_systems.len());
                     out.particle_systems.push(def);
                 }
             }
@@ -825,6 +876,29 @@ pub fn collect_nif_features(nif: &NifFile, root_transform: Mat4) -> NifFeatures 
                         vector_blocks: d.vector_blocks.len(),
                         points,
                     });
+                }
+            }
+        }
+    }
+    // マスターシステムのコントローラ (MultiTarget) を配下システムへ伝播する
+    for block in nif.blocks.iter() {
+        if let NifBlock::BSMasterParticleSystem(master) = block {
+            let chain = ctlr_chain(nif, master.node.av.net.controller);
+            for c in &chain {
+                if let NifBlock::BSPSysMultiTargetEmitterCtlr(mc) = c {
+                    if let Some(track) =
+                        ctlr_track(nif, &mc.ctlr.ctlr, mc.ctlr.interpolator, false)
+                    {
+                        for &sys_ref in &master.particle_systems {
+                            if let Some(&di) = def_index_by_block.get(&sys_ref) {
+                                for e in out.particle_systems[di].emitters.iter_mut() {
+                                    if e.birth_rate.is_none() {
+                                        e.birth_rate = Some(track.clone());
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

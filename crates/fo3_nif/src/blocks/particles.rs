@@ -1314,3 +1314,88 @@ impl NiFogProperty {
         })
     }
 }
+
+// ---------------------------------------------------------------------------
+// Blend interpolators (NiBlendInterpolator family, BS202 layout).
+// When the Manager Controlled flag (bit 0) is set, only the header and the
+// stored value are serialized; the child items are attached at runtime.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct InterpBlendItem {
+    pub interpolator: i32,
+    pub weight: f32,
+    pub normalized_weight: f32,
+    pub priority: u8,
+    pub ease_spinner: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NiBlendCore {
+    pub flags: u8,
+    pub weight_threshold: f32,
+    pub items: Vec<InterpBlendItem>,
+}
+
+fn read_blend_core<R: Read>(reader: &mut R) -> io::Result<NiBlendCore> {
+    let flags = reader.read_u8()?;
+    let array_size = reader.read_u8()? as usize;
+    let weight_threshold = reader.read_f32::<LittleEndian>()?;
+    let mut items = Vec::new();
+    if flags & 1 == 0 {
+        let _interp_count = reader.read_u8()?;
+        let _single_index = reader.read_u8()?;
+        let _high_priority = reader.read_i8()?;
+        let _next_high_priority = reader.read_i8()?;
+        let _single_time = reader.read_f32::<LittleEndian>()?;
+        let _high_weights_sum = reader.read_f32::<LittleEndian>()?;
+        let _next_high_weights_sum = reader.read_f32::<LittleEndian>()?;
+        let _high_ease_spinner = reader.read_f32::<LittleEndian>()?;
+        for _ in 0..array_size {
+            items.push(InterpBlendItem {
+                interpolator: reader.read_i32::<LittleEndian>()?,
+                weight: reader.read_f32::<LittleEndian>()?,
+                normalized_weight: reader.read_f32::<LittleEndian>()?,
+                priority: reader.read_u8()?,
+                ease_spinner: reader.read_f32::<LittleEndian>()?,
+            });
+        }
+    }
+    Ok(NiBlendCore { flags, weight_threshold, items })
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NiBlendFloatInterpolator {
+    pub blend: NiBlendCore,
+    pub value: f32,
+}
+
+impl NiBlendFloatInterpolator {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self { blend: read_blend_core(reader)?, value: reader.read_f32::<LittleEndian>()? })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NiBlendBoolInterpolator {
+    pub blend: NiBlendCore,
+    pub value: bool,
+}
+
+impl NiBlendBoolInterpolator {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self { blend: read_blend_core(reader)?, value: read_bool(reader)? })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NiBlendPoint3Interpolator {
+    pub blend: NiBlendCore,
+    pub value: Vector3,
+}
+
+impl NiBlendPoint3Interpolator {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self { blend: read_blend_core(reader)?, value: Vector3::read(reader)? })
+    }
+}
