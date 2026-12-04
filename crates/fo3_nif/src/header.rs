@@ -30,6 +30,10 @@ pub enum NifError {
 
     #[error("不正な文字列エンコーディング: {0}")]
     Utf8Error(#[from] std::string::FromUtf8Error),
+
+    /// ストリーム層のエラー (元のエラーコードとメッセージを保持する)。
+    #[error("NIF ストリームエラー (コード {code}): {message}")]
+    StreamError { code: u32, message: String },
 }
 
 /// Bethesda 固有のエクスポート文字列構造体。
@@ -75,13 +79,11 @@ pub struct BSStreamHeader {
 
 impl BSStreamHeader {
     pub fn read<R: Read>(reader: &mut R) -> Result<Self, NifError> {
+        // ストリーム層は BS バージョンの後に長さ付き文字列を常に3つ読む
+        // (著者 / 処理スクリプト / エクスポートスクリプト)。
         let bs_version = reader.read_u32::<LittleEndian>()?;
         let author = ExportString::read(reader)?;
-        let process_script = if bs_version < 131 {
-            Some(ExportString::read(reader)?)
-        } else {
-            None
-        };
+        let process_script = Some(ExportString::read(reader)?);
         let export_script = ExportString::read(reader)?;
 
         Ok(BSStreamHeader {
@@ -127,43 +129,125 @@ pub struct NifHeader {
     pub block_sizes: Vec<u32>,
     /// グローバル文字列プール配列
     pub strings: Vec<String>,
+    /// オブジェクトグループのサイズ配列 (グループ表は先頭に空きスロットを
+    /// 1つ持ち、実グループはその後に続く。ここには実グループのサイズのみ
+    /// を保持する)
+    pub groups: Vec<u32>,
 }
 
 impl NifHeader {
     /// バッファリーダーから Fallout 3 NIF ヘッダーをパースする。
+    ///
+    /// 検証はストリーム層の手順そのもの: 先頭行 (最大 0x80 バイト) に
+    /// "File Format" を含むこと、バージョンが最小値以上・最大値以下で
+    /// あること、エンディアンバイトはバージョン >= 0x14000003 のとき
+    /// のみ読みリトルエンディアン以外は不一致エラー、ユーザーバージョン
+    /// はバージョン >= 0x0A000108 のときのみ読み範囲内であること。
+    /// BS ヘッダーはバージョン > 0x0A000100 かつ (バージョン <=
+    /// 0x0A000108 またはユーザーバージョン != 0) のときに読み、BS
+    /// バージョン < 0x15 は古すぎるエラーになる。
     pub fn read<R: BufRead>(reader: &mut R) -> Result<Self, NifError> {
-        // 1. Header String ('\n' 終端)
+        // 1. Header String (最大 0x80 バイトの行, "File Format" を含むこと)
         let mut header_bytes = Vec::new();
-        reader.read_until(b'\n', &mut header_bytes)?;
+        {
+            let mut limited = reader.by_ref().take(0x80);
+            limited.read_until(b'\n', &mut header_bytes)?;
+        }
         let header_string = String::from_utf8_lossy(&header_bytes).to_string();
 
-        if !header_string.starts_with("Gamebryo File Format, Version 20.2.0.7") {
-            return Err(NifError::InvalidHeaderString(header_string));
+        if !header_string.contains("File Format") {
+            return Err(NifError::StreamError {
+                code: 2,
+                message: "Not a NIF file".to_string(),
+            });
         }
 
-        // 2. Version
-        let version = reader.read_u32::<LittleEndian>()?;
-        if version != 0x14020007 {
-            return Err(NifError::UnsupportedVersion(version));
+        // 2. Version (最小 0x03010000 / 最大 0x14020007)
+        let mut version = reader.read_u32::<LittleEndian>()?;
+        if version < 0x0301_0000 {
+            return Err(NifError::StreamError {
+                code: 3,
+                message: "NIF version is too old.".to_string(),
+            });
+        }
+        if version > 0x1402_0007 {
+            return Err(NifError::StreamError {
+                code: 4,
+                message: "Unknown NIF version.".to_string(),
+            });
         }
 
-        // 3. Endian Type (0: BIG, 1: LITTLE - 参照元: nif.xml:L1228 EndianType)
-        let endian_type = reader.read_u8()?;
+        // 3. Endian Type (バージョン >= 0x14000003 のときのみ読む。
+        //    1 = LITTLE。それ以外はエンディアン不一致エラー)
+        let mut endian_type = 1u8;
+        if version >= 0x1400_0003 {
+            endian_type = reader.read_u8()?;
+        }
         if endian_type != 1 {
-            return Err(NifError::UnsupportedEndian(endian_type));
+            return Err(NifError::StreamError {
+                code: 6,
+                message: "Endian mismatch.".to_string(),
+            });
         }
 
-        // 4. User Version
-        let user_version = reader.read_u32::<LittleEndian>()?;
-        if user_version != 11 {
-            return Err(NifError::UnsupportedUserVersion(user_version));
+        // 4. User Version (バージョン >= 0x0A000108 のときのみ読む。
+        //    バージョン == 0x0A000165 では 1 に固定される)
+        let mut user_version = 11u32;
+        if version >= 0x0A00_0108 {
+            user_version = reader.read_u32::<LittleEndian>()?;
+            if version == 0x0A00_0165 {
+                user_version = 1;
+            }
+        }
+        if user_version > 11 {
+            return Err(NifError::StreamError {
+                code: 4,
+                message: "Unknown NIF user defined version.".to_string(),
+            });
         }
 
         // 5. Num Blocks
         let num_blocks = reader.read_u32::<LittleEndian>()?;
 
-        // 6. BS Header (#BSSTREAMHEADER# 条件合致: 20.2.0.7 && user_version 11)
-        let bs_header = BSStreamHeader::read(reader)?;
+        // 6. BS Header (条件: バージョン > 0x0A000100 かつ
+        //    (バージョン <= 0x0A000108 またはユーザーバージョン != 0)。
+        //    バージョン > 0x0A000101 のとき BS バージョンを読み、
+        //    バージョン == 0x0A000102 は 0x0A000101 に書き換えられる)
+        let bs_header = if version > 0x0A00_0100 && (version <= 0x0A00_0108 || user_version != 0) {
+            // BS バージョンはバージョン > 0x0A000101 のときのみ読む
+            let bs_version = if version > 0x0A00_0101 {
+                reader.read_u32::<LittleEndian>()?
+            } else {
+                0
+            };
+            let bs = BSStreamHeader {
+                bs_version,
+                author: ExportString::read(reader)?,
+                process_script: Some(ExportString::read(reader)?),
+                export_script: ExportString::read(reader)?,
+            };
+            if version == 0x0A00_0102 {
+                version = 0x0A00_0101;
+            }
+            if bs.bs_version < 0x15 {
+                return Err(NifError::StreamError {
+                    code: 3,
+                    message: "NIF BSversion is too old".to_string(),
+                });
+            }
+            bs
+        } else {
+            BSStreamHeader {
+                bs_version: 0,
+                author: ExportString {
+                    value: String::new(),
+                },
+                process_script: None,
+                export_script: ExportString {
+                    value: String::new(),
+                },
+            }
+        };
 
         // 7. Num Block Types
         let num_block_types = reader.read_u16::<LittleEndian>()? as usize;
@@ -189,18 +273,33 @@ impl NifHeader {
         // 11. Num Strings
         let num_strings = reader.read_u32::<LittleEndian>()? as usize;
         // 12. Max String Length
-        let _max_string_len = reader.read_u32::<LittleEndian>()?;
+        let max_string_len = reader.read_u32::<LittleEndian>()? as usize;
 
         // 13. Strings (グローバル文字列プール)
+        //    最大長 + 1 バイトのスクラッチバッファを1つ確保し、各文字列の
+        //    長さとバイト列をそこへ読み込んで終端してから取り込む。
+        let mut scratch = vec![0u8; max_string_len + 1];
         let mut strings = Vec::with_capacity(num_strings);
         for _ in 0..num_strings {
-            strings.push(read_sized_string(reader)?);
+            let len = reader.read_u32::<LittleEndian>()? as usize;
+            if len <= max_string_len {
+                reader.read_exact(&mut scratch[..len])?;
+                scratch[len] = 0;
+                strings.push(String::from_utf8_lossy(&scratch[..len]).to_string());
+            } else {
+                let mut buf = vec![0u8; len];
+                reader.read_exact(&mut buf)?;
+                strings.push(String::from_utf8_lossy(&buf).to_string());
+            }
         }
 
-        // 14. Num Groups (通常 0)
-        let num_groups = reader.read_u32::<LittleEndian>()?;
+        // 14. Num Groups と各グループのサイズ
+        //    (グループ表は count + 1 スロットに拡張され、先頭は空き、
+        //     残りにサイズ付きグループが入る)
+        let num_groups = reader.read_u32::<LittleEndian>()? as usize;
+        let mut groups = Vec::with_capacity(num_groups);
         for _ in 0..num_groups {
-            let _ = reader.read_u32::<LittleEndian>()?;
+            groups.push(reader.read_u32::<LittleEndian>()?);
         }
 
         Ok(NifHeader {
@@ -214,6 +313,7 @@ impl NifHeader {
             block_type_indices,
             block_sizes,
             strings,
+            groups,
         })
     }
 }
