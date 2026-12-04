@@ -15,8 +15,13 @@ use super::{
 /// `DIRECTION_THRESHOLD_HIGH` (or below `DIRECTION_THRESHOLD_LOW`)
 /// counts as aligned with that axis when classifying a splitting-plane
 /// direction into one of the thirteen direction codes.
-pub const DIRECTION_THRESHOLD_HIGH: f64 = 0.5;
-pub const DIRECTION_THRESHOLD_LOW: f64 = -0.5;
+///
+/// Resolved from the original binary's read-only data: the high
+/// threshold is the f64 value at 0x00dc0ac8 and the low threshold is
+/// the f64 value at 0x00e00da8 (both are the f32 value 0.1 promoted
+/// to f64, with the low one negated).
+pub const DIRECTION_THRESHOLD_HIGH: f64 = 0.10000000149011612;
+pub const DIRECTION_THRESHOLD_LOW: f64 = -0.10000000149011612;
 
 /// Per-node scale information carried down the tree while assembling.
 ///

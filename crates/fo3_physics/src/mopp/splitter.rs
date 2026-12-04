@@ -9,19 +9,39 @@ use super::{Extent, IntRange};
 
 /// Midpoint factor used by the response curves: `(upper + lower)`
 /// is scaled by this to get the center of a range.
+///
+/// Resolved from the original binary's read-only data: the f64
+/// value at 0x00db7de8 is exactly 0.5.
 pub const RESPONSE_MIDPOINT_FACTOR: f64 = 0.5;
 /// Polynomial coefficient of the squared term in the response curves.
-pub const RESPONSE_COEFF_SQUARE: f64 = 0.0;
+///
+/// Resolved from the original binary's read-only data: the f64
+/// value at 0x00e88640 (the f32 value 2.9 promoted to f64).
+pub const RESPONSE_COEFF_SQUARE: f64 = 2.9000000953674316;
 /// Polynomial coefficient of the fourth-power term in the response
-/// curves (the sibling curve spells this term with the literal 3.0).
+/// curves.
+///
+/// Resolved from the original binary's read-only data: the f64
+/// value at 0x00dc8050 is exactly 3.0.
 pub const RESPONSE_COEFF_FOURTH: f64 = 3.0;
 /// Polynomial coefficient of the eighth-power term in the response
 /// curves.
-pub const RESPONSE_COEFF_EIGHTH: f64 = 0.0;
+///
+/// Resolved from the original binary's read-only data: the f64
+/// value at 0x00e05668 is exactly 1500.0.
+pub const RESPONSE_COEFF_EIGHTH: f64 = 1500.0;
 /// Fallback factor used when a response denominator is not positive.
-pub const RESPONSE_FALLBACK_FACTOR: f32 = f32::MAX;
+///
+/// Resolved from the original binary's read-only data: the f32
+/// value at 0x00e88648 has bits 0x7dccccbf (3.402820170493728e+37),
+/// which is not the largest finite f32.
+pub const RESPONSE_FALLBACK_FACTOR: f32 = f32::from_bits(0x7dcc_ccbf);
 /// Difference adjustment subtracted before scaling in the
-/// count-based score (the sibling scorer spells these 0.75 and 6.0).
+/// count-based score.
+///
+/// Resolved from the original binary's read-only data: the f64
+/// value at 0x00dbe5e0 is exactly 0.75 and the f64 value at
+/// 0x00dd27a0 is exactly 6.0.
 pub const SCORE_DIFFERENCE_OFFSET: f64 = 0.75;
 pub const SCORE_DIFFERENCE_SCALE: f64 = 6.0;
 
@@ -1553,11 +1573,22 @@ pub struct SequentialSearch {
 
 /// The epsilon below which a range counts as degenerate in the
 /// search (its reciprocal is then taken as 1).
-pub const SEARCH_RANGE_EPSILON: f32 = 0.0;
-/// The initial best cost of the search (the largest float).
-pub const SEARCH_INITIAL_BEST: f32 = f32::MAX;
+///
+/// Resolved from the original binary's read-only data: the f32
+/// value at 0x00db7df0 is 0.001.
+pub const SEARCH_RANGE_EPSILON: f32 = 0.001;
+/// The initial best cost of the search.
+///
+/// Resolved from the original binary's read-only data: the f32
+/// value at 0x00e85f90 is exactly 10000000.0, not the largest
+/// finite f32.
+pub const SEARCH_INITIAL_BEST: f32 = 10000000.0;
 /// The double factor applied to the scorer's f18 for narrow id spans.
-pub const SEARCH_NARROW_SPAN_FACTOR: f64 = 1.0;
+///
+/// Resolved from the original binary's read-only data: the f64
+/// value at 0x00e88638 is the f32 value -0.03 promoted to f64
+/// (negative).
+pub const SEARCH_NARROW_SPAN_FACTOR: f64 = -0.029999999329447746;
 
 impl SequentialSearch {
     /// Runs the search over a span: for each item, expired candidates
@@ -1634,7 +1665,7 @@ impl SequentialSearch {
             let span_width = (ctx.max_id as i64 - ctx.min_id as i64) as i32;
             ctx.object_value = object.value10;
             if span_width < 16 {
-                ctx.penalty = self.scorer.f18 * SEARCH_NARROW_SPAN_FACTOR as f32;
+                ctx.penalty = (self.scorer.f18 as f64 * SEARCH_NARROW_SPAN_FACTOR) as f32;
             } else {
                 ctx.penalty = 0.0;
             }
