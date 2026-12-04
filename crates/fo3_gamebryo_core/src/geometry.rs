@@ -877,8 +877,8 @@ impl NiGeometry {
     /// おらず、かつ前回半径が 0 でない）なら何もしない。
     /// バウンド未確保なら確保してゼロ初期化し、スキンがあれば画面
     /// バウンド経由、無ければジオメトリデータのバウンドとワールド
-    /// 変換から更新する。bit 22 が立っていれば、バウンドが変化したか
-    /// どうかで bit 22 を立て直す／落とす。
+    /// 変換から更新する。bit 22 が立っていれば、新しいバウンドが
+    /// 前回と等しいとき bit 22 を立て直し、異なるとき落とす。
     pub fn update_world_bound(&mut self) {
         // 前回バウンドは入口時点の現在のワールドバウンドのコピー
         // （未確保なら既定バウンド）。フィールドには保持しない。
@@ -911,7 +911,7 @@ impl NiGeometry {
         let mut saved_flags = self.av.flags;
         if (saved_flags >> 22) & 1 != 0 {
             let world = self.world_bound.unwrap();
-            if world != previous {
+            if world == previous {
                 saved_flags |= 0x400000;
             } else {
                 saved_flags &= !0x400000;

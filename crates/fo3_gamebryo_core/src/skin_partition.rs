@@ -410,13 +410,21 @@ fn buffers_equal_u16(right: Option<&[u16]>, left: Option<&[u16]>, count: usize) 
     right.len() >= count && left.len() >= count && right[..count] == left[..count]
 }
 
+/// 浮動小数バッファはバイト列として比べる（原典の比較はバイト単位）
+/// ため、値ではなくビットパターンで判定する: -0.0 と +0.0 は異なり、
+/// 同じビットパターンの NaN は等しい。
 fn buffers_equal_f32(right: Option<&[f32]>, left: Option<&[f32]>, count: usize) -> bool {
     if count == 0 {
         return true;
     }
     let right = right.unwrap();
     let left = left.unwrap();
-    right.len() >= count && left.len() >= count && right[..count] == left[..count]
+    right.len() >= count
+        && left.len() >= count
+        && right[..count]
+            .iter()
+            .zip(left[..count].iter())
+            .all(|(r, l)| r.to_bits() == l.to_bits())
 }
 
 fn buffers_equal_u8(right: Option<&[u8]>, left: Option<&[u8]>, count: usize) -> bool {
