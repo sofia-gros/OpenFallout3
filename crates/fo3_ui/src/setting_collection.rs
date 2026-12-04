@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 100 件の
-//! 初期化関数 (25 件ずつ 3 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 125 件の
+//! 初期化関数 (25 件ずつ 5 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -450,6 +450,37 @@ static LOCK_SKILL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fLockSkillM
 static LOCK_LEVEL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fLockLevelBase");
 static LOCK_LEVEL_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fLockLevelMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、5 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static LOCK_PICK_QUALITY_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fLockPickQualityBase");
+static LOCK_PICK_QUALITY_MULT: GameSetting = GameSetting::new(0x3ca3_d70a, "fLockPickQualityMult");
+static LOCK_PICK_BREAK_BASE: GameSetting = GameSetting::new(0x3d4c_cccd, "fLockPickBreakBase");
+static LOCK_PICK_BREAK_MULT: GameSetting = GameSetting::new(0xba83_126f, "fLockPickBreakMult");
+static LOCK_TRAP_GO_OFF_BASE: GameSetting = GameSetting::new(0x3ca3_d70a, "fLockTrapGoOffBase");
+static LOCK_TRAP_GO_OFF_MULT: GameSetting = GameSetting::new(0xbb03_126f, "fLockTrapGoOffMult");
+static ALERT_AGGRESSION_MIN: GameSetting = GameSetting::new(0x0000_0032, "iAlertAgressionMin");
+static CRIME_ALARM_REC_DISTANCE: GameSetting = GameSetting::new(0x0000_2710, "iCrimeAlarmRecDistance");
+static CRIME_ALARM_RESP_MULT: GameSetting = GameSetting::new(0x3fd9_999a, "fCrimeAlarmRespMult");
+static NUMBER_GUARDS_CRIME_RESPONSE: GameSetting = GameSetting::new(0x0000_0004, "iNumberGuardsCrimeResponse");
+static NUMBER_ACTORS_IN_COMBAT_PLAYER: GameSetting = GameSetting::new(0x0000_0014, "iNumberActorsInCombatPlayer");
+static NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER: GameSetting = GameSetting::new(0x0000_0006, "iNumberActorsAllowedToFollowPlayer");
+static AI_MOVE_DISTANCE_TO_RECALC_FOLLOW_PATH: GameSetting = GameSetting::new(0x4396_0000, "fAIMoveDistanceToRecalcFollowPath");
+static AI_PURSUE_DISTANCE_LINE_OF_SIGHT: GameSetting = GameSetting::new(0x451c_4000, "fAIPursueDistanceLineOfSight");
+static AI_ESCORT_WAIT_DISTANCE_EXTERIOR: GameSetting = GameSetting::new(0x4000_0000, "fAIEscortWaitDistanceExterior");
+static AI_ESCORT_WAIT_DISTANCE_INTERIOR: GameSetting = GameSetting::new(0x4400_0000, "fAIEscortWaitDistanceInterior");
+static AI_ESCORT_HYSTERESIS_WIDTH: GameSetting = GameSetting::new(0x4248_0000, "fAIEscortHysteresisWidth");
+static AI_TALK_TO_SAME_NPC_TIMER: GameSetting = GameSetting::new(0x42f0_0000, "fAItalktosameNPCtimer");
+static AI_TALK_TO_NPC_TIMER: GameSetting = GameSetting::new(0x4270_0000, "fAItalktoNPCtimer");
+static AI_MAX_HEAD_TRACK_DISTANCE_FROM_PC: GameSetting = GameSetting::new(0x44fa_0000, "fAIMaxHeadTrackDistanceFromPC");
+static AI_MAX_HEAD_TRACK_DISTANCE: GameSetting = GameSetting::new(0x43c8_0000, "fAIMaxHeadTrackDistance");
+static AI_BEST_HEAD_TRACK_DISTANCE: GameSetting = GameSetting::new(0x43fa_0000, "fAIBestHeadTrackDistance");
+static AI_INTERIOR_HEAD_TRACK_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fAIInteriorHeadTrackMult");
+static AI_MIN_GREETING_DISTANCE: GameSetting = GameSetting::new(0x4316_0000, "fAIMinGreetingDistance");
+static AI_MAX_SMILE_DISTANCE: GameSetting = GameSetting::new(0x4348_0000, "fAIMaxSmileDistance");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -564,6 +595,35 @@ pub static FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &LOCK_SKILL_MULT,
     &LOCK_LEVEL_BASE,
     &LOCK_LEVEL_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、5 番目の 25 件)。
+pub static FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &LOCK_PICK_QUALITY_BASE,
+    &LOCK_PICK_QUALITY_MULT,
+    &LOCK_PICK_BREAK_BASE,
+    &LOCK_PICK_BREAK_MULT,
+    &LOCK_TRAP_GO_OFF_BASE,
+    &LOCK_TRAP_GO_OFF_MULT,
+    &ALERT_AGGRESSION_MIN,
+    &CRIME_ALARM_REC_DISTANCE,
+    &CRIME_ALARM_RESP_MULT,
+    &NUMBER_GUARDS_CRIME_RESPONSE,
+    &NUMBER_ACTORS_IN_COMBAT_PLAYER,
+    &NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER,
+    &AI_MOVE_DISTANCE_TO_RECALC_FOLLOW_PATH,
+    &AI_PURSUE_DISTANCE_LINE_OF_SIGHT,
+    &AI_ESCORT_WAIT_DISTANCE_EXTERIOR,
+    &AI_ESCORT_WAIT_DISTANCE_INTERIOR,
+    &AI_ESCORT_HYSTERESIS_WIDTH,
+    &AI_TALK_TO_SAME_NPC_TIMER,
+    &AI_TALK_TO_NPC_TIMER,
+    &AI_MAX_HEAD_TRACK_DISTANCE_FROM_PC,
+    &AI_MAX_HEAD_TRACK_DISTANCE,
+    &AI_BEST_HEAD_TRACK_DISTANCE,
+    &AI_INTERIOR_HEAD_TRACK_MULT,
+    &AI_MIN_GREETING_DISTANCE,
+    &AI_MAX_SMILE_DISTANCE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1085,6 +1145,136 @@ pub fn initialize_setting_lock_level_mult() {
     initialize_setting(&LOCK_LEVEL_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、5 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca25b0 の初期化関数 (fLockPickQualityBase)。
+pub fn initialize_setting_lock_pick_quality_base() {
+    initialize_setting(&LOCK_PICK_QUALITY_BASE);
+}
+
+/// 原典アドレス 0x00ca2610 の初期化関数 (fLockPickQualityMult)。
+pub fn initialize_setting_lock_pick_quality_mult() {
+    initialize_setting(&LOCK_PICK_QUALITY_MULT);
+}
+
+/// 原典アドレス 0x00ca2670 の初期化関数 (fLockPickBreakBase)。
+pub fn initialize_setting_lock_pick_break_base() {
+    initialize_setting(&LOCK_PICK_BREAK_BASE);
+}
+
+/// 原典アドレス 0x00ca26d0 の初期化関数 (fLockPickBreakMult)。
+pub fn initialize_setting_lock_pick_break_mult() {
+    initialize_setting(&LOCK_PICK_BREAK_MULT);
+}
+
+/// 原典アドレス 0x00ca2730 の初期化関数 (fLockTrapGoOffBase)。
+pub fn initialize_setting_lock_trap_go_off_base() {
+    initialize_setting(&LOCK_TRAP_GO_OFF_BASE);
+}
+
+/// 原典アドレス 0x00ca2790 の初期化関数 (fLockTrapGoOffMult)。
+pub fn initialize_setting_lock_trap_go_off_mult() {
+    initialize_setting(&LOCK_TRAP_GO_OFF_MULT);
+}
+
+/// 原典アドレス 0x00ca27f0 の初期化関数 (iAlertAgressionMin)。
+pub fn initialize_setting_alert_aggression_min() {
+    initialize_setting(&ALERT_AGGRESSION_MIN);
+}
+
+/// 原典アドレス 0x00ca2850 の初期化関数 (iCrimeAlarmRecDistance)。
+pub fn initialize_setting_crime_alarm_rec_distance() {
+    initialize_setting(&CRIME_ALARM_REC_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca28b0 の初期化関数 (fCrimeAlarmRespMult)。
+pub fn initialize_setting_crime_alarm_resp_mult() {
+    initialize_setting(&CRIME_ALARM_RESP_MULT);
+}
+
+/// 原典アドレス 0x00ca2910 の初期化関数 (iNumberGuardsCrimeResponse)。
+pub fn initialize_setting_number_guards_crime_response() {
+    initialize_setting(&NUMBER_GUARDS_CRIME_RESPONSE);
+}
+
+/// 原典アドレス 0x00ca2970 の初期化関数 (iNumberActorsInCombatPlayer)。
+pub fn initialize_setting_number_actors_in_combat_player() {
+    initialize_setting(&NUMBER_ACTORS_IN_COMBAT_PLAYER);
+}
+
+/// 原典アドレス 0x00ca29d0 の初期化関数 (iNumberActorsAllowedToFollowPlayer)。
+pub fn initialize_setting_number_actors_allowed_to_follow_player() {
+    initialize_setting(&NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER);
+}
+
+/// 原典アドレス 0x00ca2a30 の初期化関数 (fAIMoveDistanceToRecalcFollowPath)。
+pub fn initialize_setting_ai_move_distance_to_recalc_follow_path() {
+    initialize_setting(&AI_MOVE_DISTANCE_TO_RECALC_FOLLOW_PATH);
+}
+
+/// 原典アドレス 0x00ca2a90 の初期化関数 (fAIPursueDistanceLineOfSight)。
+pub fn initialize_setting_ai_pursue_distance_line_of_sight() {
+    initialize_setting(&AI_PURSUE_DISTANCE_LINE_OF_SIGHT);
+}
+
+/// 原典アドレス 0x00ca2af0 の初期化関数 (fAIEscortWaitDistanceExterior)。
+pub fn initialize_setting_ai_escort_wait_distance_exterior() {
+    initialize_setting(&AI_ESCORT_WAIT_DISTANCE_EXTERIOR);
+}
+
+/// 原典アドレス 0x00ca2b50 の初期化関数 (fAIEscortWaitDistanceInterior)。
+pub fn initialize_setting_ai_escort_wait_distance_interior() {
+    initialize_setting(&AI_ESCORT_WAIT_DISTANCE_INTERIOR);
+}
+
+/// 原典アドレス 0x00ca2bb0 の初期化関数 (fAIEscortHysteresisWidth)。
+pub fn initialize_setting_ai_escort_hysteresis_width() {
+    initialize_setting(&AI_ESCORT_HYSTERESIS_WIDTH);
+}
+
+/// 原典アドレス 0x00ca2c10 の初期化関数 (fAItalktosameNPCtimer)。
+pub fn initialize_setting_ai_talk_to_same_npc_timer() {
+    initialize_setting(&AI_TALK_TO_SAME_NPC_TIMER);
+}
+
+/// 原典アドレス 0x00ca2c70 の初期化関数 (fAItalktoNPCtimer)。
+pub fn initialize_setting_ai_talk_to_npc_timer() {
+    initialize_setting(&AI_TALK_TO_NPC_TIMER);
+}
+
+/// 原典アドレス 0x00ca2cd0 の初期化関数 (fAIMaxHeadTrackDistanceFromPC)。
+pub fn initialize_setting_ai_max_head_track_distance_from_pc() {
+    initialize_setting(&AI_MAX_HEAD_TRACK_DISTANCE_FROM_PC);
+}
+
+/// 原典アドレス 0x00ca2d30 の初期化関数 (fAIMaxHeadTrackDistance)。
+pub fn initialize_setting_ai_max_head_track_distance() {
+    initialize_setting(&AI_MAX_HEAD_TRACK_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca2d90 の初期化関数 (fAIBestHeadTrackDistance)。
+pub fn initialize_setting_ai_best_head_track_distance() {
+    initialize_setting(&AI_BEST_HEAD_TRACK_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca2df0 の初期化関数 (fAIInteriorHeadTrackMult)。
+pub fn initialize_setting_ai_interior_head_track_mult() {
+    initialize_setting(&AI_INTERIOR_HEAD_TRACK_MULT);
+}
+
+/// 原典アドレス 0x00ca2e50 の初期化関数 (fAIMinGreetingDistance)。
+pub fn initialize_setting_ai_min_greeting_distance() {
+    initialize_setting(&AI_MIN_GREETING_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca2eb0 の初期化関数 (fAIMaxSmileDistance)。
+pub fn initialize_setting_ai_max_smile_distance() {
+    initialize_setting(&AI_MAX_SMILE_DISTANCE);
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1323,6 +1513,71 @@ mod tests {
     }
 
     #[test]
+    fn fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fLockPickQualityBase", 0x3f80_0000),
+            ("fLockPickQualityMult", 0x3ca3_d70a),
+            ("fLockPickBreakBase", 0x3d4c_cccd),
+            ("fLockPickBreakMult", 0xba83_126f),
+            ("fLockTrapGoOffBase", 0x3ca3_d70a),
+            ("fLockTrapGoOffMult", 0xbb03_126f),
+            ("iAlertAgressionMin", 0x0000_0032),
+            ("iCrimeAlarmRecDistance", 0x0000_2710),
+            ("fCrimeAlarmRespMult", 0x3fd9_999a),
+            ("iNumberGuardsCrimeResponse", 0x0000_0004),
+            ("iNumberActorsInCombatPlayer", 0x0000_0014),
+            ("iNumberActorsAllowedToFollowPlayer", 0x0000_0006),
+            ("fAIMoveDistanceToRecalcFollowPath", 0x4396_0000),
+            ("fAIPursueDistanceLineOfSight", 0x451c_4000),
+            ("fAIEscortWaitDistanceExterior", 0x4000_0000),
+            ("fAIEscortWaitDistanceInterior", 0x4400_0000),
+            ("fAIEscortHysteresisWidth", 0x4248_0000),
+            ("fAItalktosameNPCtimer", 0x42f0_0000),
+            ("fAItalktoNPCtimer", 0x4270_0000),
+            ("fAIMaxHeadTrackDistanceFromPC", 0x44fa_0000),
+            ("fAIMaxHeadTrackDistance", 0x43c8_0000),
+            ("fAIBestHeadTrackDistance", 0x43fa_0000),
+            ("fAIInteriorHeadTrackMult", 0x3f00_0000),
+            ("fAIMinGreetingDistance", 0x4316_0000),
+            ("fAIMaxSmileDistance", 0x4348_0000),
+        ];
+        for (setting, (name, bits)) in FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(ALERT_AGGRESSION_MIN.value_as_i32(), 50);
+        assert_eq!(CRIME_ALARM_REC_DISTANCE.value_as_i32(), 10000);
+        assert_eq!(NUMBER_GUARDS_CRIME_RESPONSE.value_as_i32(), 4);
+        assert_eq!(NUMBER_ACTORS_IN_COMBAT_PLAYER.value_as_i32(), 20);
+        assert_eq!(NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER.value_as_i32(), 6);
+        assert_eq!(LOCK_PICK_QUALITY_BASE.value_as_f32(), 1.0);
+        assert_eq!(LOCK_PICK_BREAK_MULT.value_as_f32(), -0.001);
+        assert_eq!(CRIME_ALARM_RESP_MULT.value_as_f32(), 1.7);
+        assert_eq!(AI_PURSUE_DISTANCE_LINE_OF_SIGHT.value_as_f32(), 2500.0);
+        assert_eq!(AI_ESCORT_WAIT_DISTANCE_INTERIOR.value_as_f32(), 512.0);
+        assert_eq!(AI_INTERIOR_HEAD_TRACK_MULT.value_as_f32(), 0.5);
+    }
+
+    #[test]
+    fn register_inserts_each_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -1388,7 +1643,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 100] = [
+        let initializers: [fn(); 125] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -1489,6 +1744,31 @@ mod tests {
             initialize_setting_lock_skill_mult,
             initialize_setting_lock_level_base,
             initialize_setting_lock_level_mult,
+            initialize_setting_lock_pick_quality_base,
+            initialize_setting_lock_pick_quality_mult,
+            initialize_setting_lock_pick_break_base,
+            initialize_setting_lock_pick_break_mult,
+            initialize_setting_lock_trap_go_off_base,
+            initialize_setting_lock_trap_go_off_mult,
+            initialize_setting_alert_aggression_min,
+            initialize_setting_crime_alarm_rec_distance,
+            initialize_setting_crime_alarm_resp_mult,
+            initialize_setting_number_guards_crime_response,
+            initialize_setting_number_actors_in_combat_player,
+            initialize_setting_number_actors_allowed_to_follow_player,
+            initialize_setting_ai_move_distance_to_recalc_follow_path,
+            initialize_setting_ai_pursue_distance_line_of_sight,
+            initialize_setting_ai_escort_wait_distance_exterior,
+            initialize_setting_ai_escort_wait_distance_interior,
+            initialize_setting_ai_escort_hysteresis_width,
+            initialize_setting_ai_talk_to_same_npc_timer,
+            initialize_setting_ai_talk_to_npc_timer,
+            initialize_setting_ai_max_head_track_distance_from_pc,
+            initialize_setting_ai_max_head_track_distance,
+            initialize_setting_ai_best_head_track_distance,
+            initialize_setting_ai_interior_head_track_mult,
+            initialize_setting_ai_min_greeting_distance,
+            initialize_setting_ai_max_smile_distance,
         ];
         for initialize in initializers {
             initialize();
@@ -1501,8 +1781,10 @@ mod tests {
         assert_eq!(found, Some(THIRD_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FOURTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 100);
+            assert_eq!(collection.registered_count(), 125);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
