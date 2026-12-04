@@ -86,7 +86,7 @@ pub trait RefCounted: Any {
         self.object_id() == other.object_id()
     }
     /// Any としての参照（ダウンキャスト用）。
-    fn as_any(&self) -> &dyn Any {
+    fn as_any(&self) -> &dyn Any where Self: Sized {
         self
     }
     /// クローン処理のフック（原典の ProcessClone 呼び出し点）。
@@ -184,7 +184,7 @@ impl RefCounted for InterpolatorObject {
         self.destroyed.set(true);
     }
     fn is_same_as(&self, other: &dyn RefCounted) -> bool {
-        if let Some(other) = other.as_any().downcast_ref::<InterpolatorObject>() {
+        if let Some(other) = (other as &dyn Any).downcast_ref::<InterpolatorObject>() {
             self.content_key == other.content_key
         } else {
             false
@@ -258,7 +258,7 @@ impl RefCounted for ControllerObject {
         self.destroyed.set(true);
     }
     fn is_same_as(&self, other: &dyn RefCounted) -> bool {
-        if let Some(other) = other.as_any().downcast_ref::<ControllerObject>() {
+        if let Some(other) = (other as &dyn Any).downcast_ref::<ControllerObject>() {
             self.content_key == other.content_key
         } else {
             false
