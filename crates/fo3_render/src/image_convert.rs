@@ -2349,12 +2349,14 @@ pub fn convert_mip_level(dest: &mut PixelData, source: &PixelData, mip: i32) -> 
             let source_data = source.pixels[source_range].to_vec();
             let dest_range = dest.pixels_range(level, face);
             let size = dest.size_in_bytes(level);
+            let dest_width = dest.width(level);
+            let dest_height = dest.height(level);
             let (before, rest) = dest.pixels.split_at_mut(dest_range.start);
             let _ = before;
             let dest_slice = &mut rest[..size as usize];
             convert(
-                dest.width(level),
-                dest.height(level),
+                dest_width,
+                dest_height,
                 size,
                 dest_slice,
                 source.palette.as_ref(),
