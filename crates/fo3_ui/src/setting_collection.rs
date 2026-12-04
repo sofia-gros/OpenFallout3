@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 350 件の
-//! 初期化関数 (25 件ずつ 14 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 375 件の
+//! 初期化関数 (25 件ずつ 15 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -766,6 +766,37 @@ static DISARMED_PICKUP_WEAPON_DISTANCE_MULT: GameSetting = GameSetting::new(0x40
 static PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT: GameSetting = GameSetting::new(0x4080_0000, "fPickupWeaponTargetUnreachableDistanceMult");
 static PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD: GameSetting = GameSetting::new(0x3f00_0000, "fPickupWeaponRangedMeleeDPSRatioThreshold");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、15 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fPickupWeaponDistanceMinMaxDPSMult");
+static PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPickupWeaponMeleeWeaponDPSMult");
+static PICKUP_ITEM_DISTANCE_FUDGE: GameSetting = GameSetting::new(0x4200_0000, "fPickupItemDistanceFudge");
+static GRENADE_HIGH_ARC_SPEED_PERCENTAGE: GameSetting = GameSetting::new(0x3f2b_851f, "fGrenadeHighArcSpeedPercentage");
+static COVER_EVALUATION_LAST_SEEN_EXPIRE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCoverEvaluationLastSeenExpireTime");
+static COVER_FIRED_PROJECTILE_EXPIRE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCoverFiredProjectileExpireTime");
+static COVER_WAIT_RELOAD_CLIP_PERCENT: GameSetting = GameSetting::new(0x3ea8_f5c3, "fCoverWaitReloadClipPercent");
+static COVER_FIRING_RELOAD_CLIP_PERCENT: GameSetting = GameSetting::new(0x3e80_0000, "fCoverFiringReloadClipPercent");
+static EMBEDDED_WEAPON_SWITCH_CHANCE: GameSetting = GameSetting::new(0x3f00_0000, "fEmbeddedWeaponSwitchChance");
+static EMBEDDED_WEAPON_SWITCH_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fEmbeddedWeaponSwitchTime");
+static MOVEMENT_TARGET_AVOID_RADIUS_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fMovementTargetAvoidRadiusMult");
+static MOVEMENT_TARGET_AVOID_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fMovementTargetAvoidRadius");
+static MOVEMENT_TARGET_AVOID_COST: GameSetting = GameSetting::new(0x41c8_0000, "fMovementTargetAvoidCost");
+static MOVEMENT_NEAR_TARGET_AVOID_RADIUS: GameSetting = GameSetting::new(0x4280_0000, "fMovementNearTargetAvoidRadius");
+static MOVEMENT_NEAR_TARGET_AVOID_COST: GameSetting = GameSetting::new(0x41c8_0000, "fMovementNearTargetAvoidCost");
+static COMBAT_IRON_SIGHTS_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fCombatIronSightsDistance");
+static COMBAT_IRON_SIGHTS_RANGE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fCombatIronSightsRangeMult");
+static TARGET_MOVED_REPATH_LENGTH: GameSetting = GameSetting::new(0x4280_0000, "fTargetMovedRepathLength");
+static TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH: GameSetting = GameSetting::new(0x4380_0000, "fTargetMovedCoveredMoveRepathLength");
+static TARGET_MOVED_REPATH_LENGTH_LOW: GameSetting = GameSetting::new(0x4500_0000, "fTargetMovedRepathLengthLow");
+static BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS: GameSetting = GameSetting::new(0x0000_0004, "iBallisticProjectilePathPickSegments");
+static GRENADE_THROW_HIT_FRACTION_THRESHOLD: GameSetting = GameSetting::new(0x3f4c_cccd, "fGrenadeThrowHitFractionThreshold");
+static NPC_MAX_GUN_WOBBLE_ANGLE: GameSetting = GameSetting::new(0x40a0_0000, "fNPCMaxGunWobbleAngle");
+static MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fMeleeMovementRestrictionsUpdateTime");
+static AUTOMATIC_WEAPON_BURST_FIRE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fAutomaticWeaponBurstFireTime");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1170,6 +1201,35 @@ pub static FOURTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &DISARMED_PICKUP_WEAPON_DISTANCE_MULT,
     &PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT,
     &PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、15 番目の 25 件)。
+pub static FIFTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT,
+    &PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT,
+    &PICKUP_ITEM_DISTANCE_FUDGE,
+    &GRENADE_HIGH_ARC_SPEED_PERCENTAGE,
+    &COVER_EVALUATION_LAST_SEEN_EXPIRE_TIME,
+    &COVER_FIRED_PROJECTILE_EXPIRE_TIME,
+    &COVER_WAIT_RELOAD_CLIP_PERCENT,
+    &COVER_FIRING_RELOAD_CLIP_PERCENT,
+    &EMBEDDED_WEAPON_SWITCH_CHANCE,
+    &EMBEDDED_WEAPON_SWITCH_TIME,
+    &MOVEMENT_TARGET_AVOID_RADIUS_MULT,
+    &MOVEMENT_TARGET_AVOID_RADIUS,
+    &MOVEMENT_TARGET_AVOID_COST,
+    &MOVEMENT_NEAR_TARGET_AVOID_RADIUS,
+    &MOVEMENT_NEAR_TARGET_AVOID_COST,
+    &COMBAT_IRON_SIGHTS_DISTANCE,
+    &COMBAT_IRON_SIGHTS_RANGE_MULT,
+    &TARGET_MOVED_REPATH_LENGTH,
+    &TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH,
+    &TARGET_MOVED_REPATH_LENGTH_LOW,
+    &BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS,
+    &GRENADE_THROW_HIT_FRACTION_THRESHOLD,
+    &NPC_MAX_GUN_WOBBLE_ANGLE,
+    &MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME,
+    &AUTOMATIC_WEAPON_BURST_FIRE_TIME,
 ];
 
 // ---------------------------------------------------------------------------
@@ -2981,6 +3041,136 @@ pub fn initialize_setting_pickup_weapon_ranged_melee_dps_ratio_threshold() {
     initialize_setting(&PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、15 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca8520 の初期化関数 (fPickupWeaponDistanceMinMaxDPSMult)。
+pub fn initialize_setting_pickup_weapon_distance_min_max_dps_mult() {
+    initialize_setting(&PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT);
+}
+
+/// 原典アドレス 0x00ca8580 の初期化関数 (fPickupWeaponMeleeWeaponDPSMult)。
+pub fn initialize_setting_pickup_weapon_melee_weapon_dps_mult() {
+    initialize_setting(&PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT);
+}
+
+/// 原典アドレス 0x00ca85e0 の初期化関数 (fPickupItemDistanceFudge)。
+pub fn initialize_setting_pickup_item_distance_fudge() {
+    initialize_setting(&PICKUP_ITEM_DISTANCE_FUDGE);
+}
+
+/// 原典アドレス 0x00ca8640 の初期化関数 (fGrenadeHighArcSpeedPercentage)。
+pub fn initialize_setting_grenade_high_arc_speed_percentage() {
+    initialize_setting(&GRENADE_HIGH_ARC_SPEED_PERCENTAGE);
+}
+
+/// 原典アドレス 0x00ca86a0 の初期化関数 (fCoverEvaluationLastSeenExpireTime)。
+pub fn initialize_setting_cover_evaluation_last_seen_expire_time() {
+    initialize_setting(&COVER_EVALUATION_LAST_SEEN_EXPIRE_TIME);
+}
+
+/// 原典アドレス 0x00ca8700 の初期化関数 (fCoverFiredProjectileExpireTime)。
+pub fn initialize_setting_cover_fired_projectile_expire_time() {
+    initialize_setting(&COVER_FIRED_PROJECTILE_EXPIRE_TIME);
+}
+
+/// 原典アドレス 0x00ca8760 の初期化関数 (fCoverWaitReloadClipPercent)。
+pub fn initialize_setting_cover_wait_reload_clip_percent() {
+    initialize_setting(&COVER_WAIT_RELOAD_CLIP_PERCENT);
+}
+
+/// 原典アドレス 0x00ca87c0 の初期化関数 (fCoverFiringReloadClipPercent)。
+pub fn initialize_setting_cover_firing_reload_clip_percent() {
+    initialize_setting(&COVER_FIRING_RELOAD_CLIP_PERCENT);
+}
+
+/// 原典アドレス 0x00ca8820 の初期化関数 (fEmbeddedWeaponSwitchChance)。
+pub fn initialize_setting_embedded_weapon_switch_chance() {
+    initialize_setting(&EMBEDDED_WEAPON_SWITCH_CHANCE);
+}
+
+/// 原典アドレス 0x00ca8880 の初期化関数 (fEmbeddedWeaponSwitchTime)。
+pub fn initialize_setting_embedded_weapon_switch_time() {
+    initialize_setting(&EMBEDDED_WEAPON_SWITCH_TIME);
+}
+
+/// 原典アドレス 0x00ca88e0 の初期化関数 (fMovementTargetAvoidRadiusMult)。
+pub fn initialize_setting_movement_target_avoid_radius_mult() {
+    initialize_setting(&MOVEMENT_TARGET_AVOID_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca8940 の初期化関数 (fMovementTargetAvoidRadius)。
+pub fn initialize_setting_movement_target_avoid_radius() {
+    initialize_setting(&MOVEMENT_TARGET_AVOID_RADIUS);
+}
+
+/// 原典アドレス 0x00ca89a0 の初期化関数 (fMovementTargetAvoidCost)。
+pub fn initialize_setting_movement_target_avoid_cost() {
+    initialize_setting(&MOVEMENT_TARGET_AVOID_COST);
+}
+
+/// 原典アドレス 0x00ca8a00 の初期化関数 (fMovementNearTargetAvoidRadius)。
+pub fn initialize_setting_movement_near_target_avoid_radius() {
+    initialize_setting(&MOVEMENT_NEAR_TARGET_AVOID_RADIUS);
+}
+
+/// 原典アドレス 0x00ca8a60 の初期化関数 (fMovementNearTargetAvoidCost)。
+pub fn initialize_setting_movement_near_target_avoid_cost() {
+    initialize_setting(&MOVEMENT_NEAR_TARGET_AVOID_COST);
+}
+
+/// 原典アドレス 0x00ca8ac0 の初期化関数 (fCombatIronSightsDistance)。
+pub fn initialize_setting_combat_iron_sights_distance() {
+    initialize_setting(&COMBAT_IRON_SIGHTS_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca8b20 の初期化関数 (fCombatIronSightsRangeMult)。
+pub fn initialize_setting_combat_iron_sights_range_mult() {
+    initialize_setting(&COMBAT_IRON_SIGHTS_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca8b80 の初期化関数 (fTargetMovedRepathLength)。
+pub fn initialize_setting_target_moved_repath_length() {
+    initialize_setting(&TARGET_MOVED_REPATH_LENGTH);
+}
+
+/// 原典アドレス 0x00ca8be0 の初期化関数 (fTargetMovedCoveredMoveRepathLength)。
+pub fn initialize_setting_target_moved_covered_move_repath_length() {
+    initialize_setting(&TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH);
+}
+
+/// 原典アドレス 0x00ca8c40 の初期化関数 (fTargetMovedRepathLengthLow)。
+pub fn initialize_setting_target_moved_repath_length_low() {
+    initialize_setting(&TARGET_MOVED_REPATH_LENGTH_LOW);
+}
+
+/// 原典アドレス 0x00ca8ca0 の初期化関数 (iBallisticProjectilePathPickSegments)。
+pub fn initialize_setting_ballistic_projectile_path_pick_segments() {
+    initialize_setting(&BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS);
+}
+
+/// 原典アドレス 0x00ca8d00 の初期化関数 (fGrenadeThrowHitFractionThreshold)。
+pub fn initialize_setting_grenade_throw_hit_fraction_threshold() {
+    initialize_setting(&GRENADE_THROW_HIT_FRACTION_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca8d60 の初期化関数 (fNPCMaxGunWobbleAngle)。
+pub fn initialize_setting_npc_max_gun_wobble_angle() {
+    initialize_setting(&NPC_MAX_GUN_WOBBLE_ANGLE);
+}
+
+/// 原典アドレス 0x00ca8dc0 の初期化関数 (fMeleeMovementRestrictionsUpdateTime)。
+pub fn initialize_setting_melee_movement_restrictions_update_time() {
+    initialize_setting(&MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00ca8e20 の初期化関数 (fAutomaticWeaponBurstFireTime)。
+pub fn initialize_setting_automatic_weapon_burst_fire_time() {
+    initialize_setting(&AUTOMATIC_WEAPON_BURST_FIRE_TIME);
+}
+
+
 
 
 
@@ -3889,6 +4079,75 @@ mod tests {
     }
 
     #[test]
+    fn fifteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPickupWeaponDistanceMinMaxDPSMult", 0x40a0_0000),
+            ("fPickupWeaponMeleeWeaponDPSMult", 0x3f00_0000),
+            ("fPickupItemDistanceFudge", 0x4200_0000),
+            ("fGrenadeHighArcSpeedPercentage", 0x3f2b_851f),
+            ("fCoverEvaluationLastSeenExpireTime", 0x40a0_0000),
+            ("fCoverFiredProjectileExpireTime", 0x40a0_0000),
+            ("fCoverWaitReloadClipPercent", 0x3ea8_f5c3),
+            ("fCoverFiringReloadClipPercent", 0x3e80_0000),
+            ("fEmbeddedWeaponSwitchChance", 0x3f00_0000),
+            ("fEmbeddedWeaponSwitchTime", 0x40a0_0000),
+            ("fMovementTargetAvoidRadiusMult", 0x3fa0_0000),
+            ("fMovementTargetAvoidRadius", 0x4400_0000),
+            ("fMovementTargetAvoidCost", 0x41c8_0000),
+            ("fMovementNearTargetAvoidRadius", 0x4280_0000),
+            ("fMovementNearTargetAvoidCost", 0x41c8_0000),
+            ("fCombatIronSightsDistance", 0x4400_0000),
+            ("fCombatIronSightsRangeMult", 0x40a0_0000),
+            ("fTargetMovedRepathLength", 0x4280_0000),
+            ("fTargetMovedCoveredMoveRepathLength", 0x4380_0000),
+            ("fTargetMovedRepathLengthLow", 0x4500_0000),
+            ("iBallisticProjectilePathPickSegments", 0x0000_0004),
+            ("fGrenadeThrowHitFractionThreshold", 0x3f4c_cccd),
+            ("fNPCMaxGunWobbleAngle", 0x40a0_0000),
+            ("fMeleeMovementRestrictionsUpdateTime", 0x3f80_0000),
+            ("fAutomaticWeaponBurstFireTime", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in FIFTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT.value_as_f32(), 5.0);
+        assert_eq!(PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT.value_as_f32(), 0.5);
+        assert_eq!(PICKUP_ITEM_DISTANCE_FUDGE.value_as_f32(), 32.0);
+        assert_eq!(GRENADE_HIGH_ARC_SPEED_PERCENTAGE.value_as_f32(), 0.67);
+        assert_eq!(COVER_WAIT_RELOAD_CLIP_PERCENT.value_as_f32(), 0.33);
+        assert_eq!(COVER_FIRING_RELOAD_CLIP_PERCENT.value_as_f32(), 0.25);
+        assert_eq!(MOVEMENT_TARGET_AVOID_RADIUS_MULT.value_as_f32(), 1.25);
+        assert_eq!(MOVEMENT_TARGET_AVOID_RADIUS.value_as_f32(), 512.0);
+        assert_eq!(MOVEMENT_TARGET_AVOID_COST.value_as_f32(), 25.0);
+        assert_eq!(MOVEMENT_NEAR_TARGET_AVOID_RADIUS.value_as_f32(), 64.0);
+        assert_eq!(TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH.value_as_f32(), 256.0);
+        assert_eq!(TARGET_MOVED_REPATH_LENGTH_LOW.value_as_f32(), 2048.0);
+        assert_eq!(BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS.value_as_i32(), 4);
+        assert_eq!(GRENADE_THROW_HIT_FRACTION_THRESHOLD.value_as_f32(), 0.8);
+        assert_eq!(MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -3954,7 +4213,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 350] = [
+        let initializers: [fn(); 375] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -4305,6 +4564,31 @@ mod tests {
             initialize_setting_disarmed_pickup_weapon_distance_mult,
             initialize_setting_pickup_weapon_target_unreachable_distance_mult,
             initialize_setting_pickup_weapon_ranged_melee_dps_ratio_threshold,
+            initialize_setting_pickup_weapon_distance_min_max_dps_mult,
+            initialize_setting_pickup_weapon_melee_weapon_dps_mult,
+            initialize_setting_pickup_item_distance_fudge,
+            initialize_setting_grenade_high_arc_speed_percentage,
+            initialize_setting_cover_evaluation_last_seen_expire_time,
+            initialize_setting_cover_fired_projectile_expire_time,
+            initialize_setting_cover_wait_reload_clip_percent,
+            initialize_setting_cover_firing_reload_clip_percent,
+            initialize_setting_embedded_weapon_switch_chance,
+            initialize_setting_embedded_weapon_switch_time,
+            initialize_setting_movement_target_avoid_radius_mult,
+            initialize_setting_movement_target_avoid_radius,
+            initialize_setting_movement_target_avoid_cost,
+            initialize_setting_movement_near_target_avoid_radius,
+            initialize_setting_movement_near_target_avoid_cost,
+            initialize_setting_combat_iron_sights_distance,
+            initialize_setting_combat_iron_sights_range_mult,
+            initialize_setting_target_moved_repath_length,
+            initialize_setting_target_moved_covered_move_repath_length,
+            initialize_setting_target_moved_repath_length_low,
+            initialize_setting_ballistic_projectile_path_pick_segments,
+            initialize_setting_grenade_throw_hit_fraction_threshold,
+            initialize_setting_npc_max_gun_wobble_angle,
+            initialize_setting_melee_movement_restrictions_update_time,
+            initialize_setting_automatic_weapon_burst_fire_time,
         ];
         for initialize in initializers {
             initialize();
@@ -4337,8 +4621,10 @@ mod tests {
         assert_eq!(found, Some(THIRTEENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FOURTEENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FOURTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTEENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 350);
+            assert_eq!(collection.registered_count(), 375);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
