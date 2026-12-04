@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 300 件の
-//! 初期化関数 (25 件ずつ 12 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 325 件の
+//! 初期化関数 (25 件ずつ 13 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -704,6 +704,37 @@ static AVD_SKILL_SPEECH_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDS
 static AVD_SKILL_UNARMED_BASE: GameSetting = GameSetting::new(0x4170_0000, "fAVDSkillUnarmedBase");
 static AVD_SKILL_PRIMARY_BONUS_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAVDSkillPrimaryBonusMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、13 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AVD_TAG_SKILL_BONUS: GameSetting = GameSetting::new(0x4120_0000, "fAVDTagSkillBonus");
+static AVD_POISON_RESIST_ENDURANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAVDPoisonResistEnduranceMult");
+static AVD_POISON_RESIST_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDPoisonResistEnduranceOffset");
+static AVD_RAD_RESIST_ENDURANCE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAVDRadResistEnduranceMult");
+static AVD_RAD_RESIST_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDRadResistEnduranceOffset");
+static AVD_UNARMED_DAMAGE_MULT: GameSetting = GameSetting::new(0x3e19_999a, "fAVDUnarmedDamageMult");
+static AVD_UNARMED_DAMAGE_BASE: GameSetting = GameSetting::new(0x4000_0000, "fAVDUnarmedDamageBase");
+static AI_MELEE_WEAPON_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAIMeleeWeaponMult");
+static AI_MELEE_ARMOR_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIMeleeArmorMult");
+static AI_MELEE_HAND_MULT: GameSetting = GameSetting::new(0x3fa6_6666, "fAIMeleeHandMult");
+static AI_RANGED_WEAPON_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAIRangedWeaponMult");
+static AI_MAGIC_SPELL_MULT: GameSetting = GameSetting::new(0x4040_0000, "fAIMagicSpellMult");
+static AI_RANG_MAGIC_SPELL_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAIRangMagicSpellMult");
+static AI_FLEE_HEALTH_MULT: GameSetting = GameSetting::new(0x41a0_0000, "fAIFleeHealthMult");
+static AI_FLEE_CONF_BASE: GameSetting = GameSetting::new(0x4220_0000, "fAIFleeConfBase");
+static AI_FLEE_CONF_MULT: GameSetting = GameSetting::new(0xbf00_0000, "fAIFleeConfMult");
+static AI_FLEE_MAX_HIT_COUNT: GameSetting = GameSetting::new(0x0000_0003, "iAIFleeMaxHitCount");
+static AI_FLEE_SUCCESS_TIMEOUT: GameSetting = GameSetting::new(0x42f0_0000, "fAIFleeSuccessTimeout");
+static AI_DODGE_FAVOR_LEFT_RIGHT_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAIDodgeFavorLeftRightMult");
+static AI_DODGE_DECISION_BASE: GameSetting = GameSetting::new(0x4120_0000, "fAIDodgeDecisionBase");
+static AI_DODGE_WALK_CHANCE: GameSetting = GameSetting::new(0x4296_0000, "fAIDodgeWalkChance");
+static AI_DODGE_VERTICAL_RANGED_ATTACK_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fAIDodgeVerticalRangedAttackMult");
+static DETECTION_EVENT_EXPIRE_TIME: GameSetting = GameSetting::new(0x4120_0000, "fDetectionEventExpireTime");
+static AI_FACE_TARGET_ANIMATION_ANGLE: GameSetting = GameSetting::new(0x420c_0000, "fAIFaceTargetAnimationAngle");
+static PLAYER_TARGET_COMBAT_DISTANCE: GameSetting = GameSetting::new(0x453b_8000, "fPlayerTargetCombatDistance");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1050,6 +1081,35 @@ pub static TWELFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &AVD_SKILL_SPEECH_BASE,
     &AVD_SKILL_UNARMED_BASE,
     &AVD_SKILL_PRIMARY_BONUS_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、13 番目の 25 件)。
+pub static THIRTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AVD_TAG_SKILL_BONUS,
+    &AVD_POISON_RESIST_ENDURANCE_MULT,
+    &AVD_POISON_RESIST_ENDURANCE_OFFSET,
+    &AVD_RAD_RESIST_ENDURANCE_MULT,
+    &AVD_RAD_RESIST_ENDURANCE_OFFSET,
+    &AVD_UNARMED_DAMAGE_MULT,
+    &AVD_UNARMED_DAMAGE_BASE,
+    &AI_MELEE_WEAPON_MULT,
+    &AI_MELEE_ARMOR_MULT,
+    &AI_MELEE_HAND_MULT,
+    &AI_RANGED_WEAPON_MULT,
+    &AI_MAGIC_SPELL_MULT,
+    &AI_RANG_MAGIC_SPELL_MULT,
+    &AI_FLEE_HEALTH_MULT,
+    &AI_FLEE_CONF_BASE,
+    &AI_FLEE_CONF_MULT,
+    &AI_FLEE_MAX_HIT_COUNT,
+    &AI_FLEE_SUCCESS_TIMEOUT,
+    &AI_DODGE_FAVOR_LEFT_RIGHT_MULT,
+    &AI_DODGE_DECISION_BASE,
+    &AI_DODGE_WALK_CHANCE,
+    &AI_DODGE_VERTICAL_RANGED_ATTACK_MULT,
+    &DETECTION_EVENT_EXPIRE_TIME,
+    &AI_FACE_TARGET_ANIMATION_ANGLE,
+    &PLAYER_TARGET_COMBAT_DISTANCE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -2603,6 +2663,136 @@ pub fn initialize_setting_avd_skill_primary_bonus_mult() {
     initialize_setting(&AVD_SKILL_PRIMARY_BONUS_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、13 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca70b0 の初期化関数 (fAVDTagSkillBonus)。
+pub fn initialize_setting_avd_tag_skill_bonus() {
+    initialize_setting(&AVD_TAG_SKILL_BONUS);
+}
+
+/// 原典アドレス 0x00ca7110 の初期化関数 (fAVDPoisonResistEnduranceMult)。
+pub fn initialize_setting_avd_poison_resist_endurance_mult() {
+    initialize_setting(&AVD_POISON_RESIST_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca7170 の初期化関数 (fAVDPoisonResistEnduranceOffset)。
+pub fn initialize_setting_avd_poison_resist_endurance_offset() {
+    initialize_setting(&AVD_POISON_RESIST_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca71d0 の初期化関数 (fAVDRadResistEnduranceMult)。
+pub fn initialize_setting_avd_rad_resist_endurance_mult() {
+    initialize_setting(&AVD_RAD_RESIST_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca7230 の初期化関数 (fAVDRadResistEnduranceOffset)。
+pub fn initialize_setting_avd_rad_resist_endurance_offset() {
+    initialize_setting(&AVD_RAD_RESIST_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca7290 の初期化関数 (fAVDUnarmedDamageMult)。
+pub fn initialize_setting_avd_unarmed_damage_mult() {
+    initialize_setting(&AVD_UNARMED_DAMAGE_MULT);
+}
+
+/// 原典アドレス 0x00ca72f0 の初期化関数 (fAVDUnarmedDamageBase)。
+pub fn initialize_setting_avd_unarmed_damage_base() {
+    initialize_setting(&AVD_UNARMED_DAMAGE_BASE);
+}
+
+/// 原典アドレス 0x00ca7500 の初期化関数 (fAIMeleeWeaponMult)。
+pub fn initialize_setting_ai_melee_weapon_mult() {
+    initialize_setting(&AI_MELEE_WEAPON_MULT);
+}
+
+/// 原典アドレス 0x00ca7560 の初期化関数 (fAIMeleeArmorMult)。
+pub fn initialize_setting_ai_melee_armor_mult() {
+    initialize_setting(&AI_MELEE_ARMOR_MULT);
+}
+
+/// 原典アドレス 0x00ca75c0 の初期化関数 (fAIMeleeHandMult)。
+pub fn initialize_setting_ai_melee_hand_mult() {
+    initialize_setting(&AI_MELEE_HAND_MULT);
+}
+
+/// 原典アドレス 0x00ca7620 の初期化関数 (fAIRangedWeaponMult)。
+pub fn initialize_setting_ai_ranged_weapon_mult() {
+    initialize_setting(&AI_RANGED_WEAPON_MULT);
+}
+
+/// 原典アドレス 0x00ca7680 の初期化関数 (fAIMagicSpellMult)。
+pub fn initialize_setting_ai_magic_spell_mult() {
+    initialize_setting(&AI_MAGIC_SPELL_MULT);
+}
+
+/// 原典アドレス 0x00ca76e0 の初期化関数 (fAIRangMagicSpellMult)。
+pub fn initialize_setting_ai_rang_magic_spell_mult() {
+    initialize_setting(&AI_RANG_MAGIC_SPELL_MULT);
+}
+
+/// 原典アドレス 0x00ca7740 の初期化関数 (fAIFleeHealthMult)。
+pub fn initialize_setting_ai_flee_health_mult() {
+    initialize_setting(&AI_FLEE_HEALTH_MULT);
+}
+
+/// 原典アドレス 0x00ca77a0 の初期化関数 (fAIFleeConfBase)。
+pub fn initialize_setting_ai_flee_conf_base() {
+    initialize_setting(&AI_FLEE_CONF_BASE);
+}
+
+/// 原典アドレス 0x00ca7800 の初期化関数 (fAIFleeConfMult)。
+pub fn initialize_setting_ai_flee_conf_mult() {
+    initialize_setting(&AI_FLEE_CONF_MULT);
+}
+
+/// 原典アドレス 0x00ca7860 の初期化関数 (iAIFleeMaxHitCount)。
+pub fn initialize_setting_ai_flee_max_hit_count() {
+    initialize_setting(&AI_FLEE_MAX_HIT_COUNT);
+}
+
+/// 原典アドレス 0x00ca78c0 の初期化関数 (fAIFleeSuccessTimeout)。
+pub fn initialize_setting_ai_flee_success_timeout() {
+    initialize_setting(&AI_FLEE_SUCCESS_TIMEOUT);
+}
+
+/// 原典アドレス 0x00ca7920 の初期化関数 (fAIDodgeFavorLeftRightMult)。
+pub fn initialize_setting_ai_dodge_favor_left_right_mult() {
+    initialize_setting(&AI_DODGE_FAVOR_LEFT_RIGHT_MULT);
+}
+
+/// 原典アドレス 0x00ca7980 の初期化関数 (fAIDodgeDecisionBase)。
+pub fn initialize_setting_ai_dodge_decision_base() {
+    initialize_setting(&AI_DODGE_DECISION_BASE);
+}
+
+/// 原典アドレス 0x00ca79e0 の初期化関数 (fAIDodgeWalkChance)。
+pub fn initialize_setting_ai_dodge_walk_chance() {
+    initialize_setting(&AI_DODGE_WALK_CHANCE);
+}
+
+/// 原典アドレス 0x00ca7a40 の初期化関数 (fAIDodgeVerticalRangedAttackMult)。
+pub fn initialize_setting_ai_dodge_vertical_ranged_attack_mult() {
+    initialize_setting(&AI_DODGE_VERTICAL_RANGED_ATTACK_MULT);
+}
+
+/// 原典アドレス 0x00ca7aa0 の初期化関数 (fDetectionEventExpireTime)。
+pub fn initialize_setting_detection_event_expire_time() {
+    initialize_setting(&DETECTION_EVENT_EXPIRE_TIME);
+}
+
+/// 原典アドレス 0x00ca7b00 の初期化関数 (fAIFaceTargetAnimationAngle)。
+pub fn initialize_setting_ai_face_target_animation_angle() {
+    initialize_setting(&AI_FACE_TARGET_ANIMATION_ANGLE);
+}
+
+/// 原典アドレス 0x00ca7b60 の初期化関数 (fPlayerTargetCombatDistance)。
+pub fn initialize_setting_player_target_combat_distance() {
+    initialize_setting(&PLAYER_TARGET_COMBAT_DISTANCE);
+}
+
+
 
 
 
@@ -3366,6 +3556,77 @@ mod tests {
     }
 
     #[test]
+    fn thirteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAVDTagSkillBonus", 0x4120_0000),
+            ("fAVDPoisonResistEnduranceMult", 0x40a0_0000),
+            ("fAVDPoisonResistEnduranceOffset", 0xbf80_0000),
+            ("fAVDRadResistEnduranceMult", 0x4000_0000),
+            ("fAVDRadResistEnduranceOffset", 0xbf80_0000),
+            ("fAVDUnarmedDamageMult", 0x3e19_999a),
+            ("fAVDUnarmedDamageBase", 0x4000_0000),
+            ("fAIMeleeWeaponMult", 0x4000_0000),
+            ("fAIMeleeArmorMult", 0x3f80_0000),
+            ("fAIMeleeHandMult", 0x3fa6_6666),
+            ("fAIRangedWeaponMult", 0x40a0_0000),
+            ("fAIMagicSpellMult", 0x4040_0000),
+            ("fAIRangMagicSpellMult", 0x40a0_0000),
+            ("fAIFleeHealthMult", 0x41a0_0000),
+            ("fAIFleeConfBase", 0x4220_0000),
+            ("fAIFleeConfMult", 0xbf00_0000),
+            ("iAIFleeMaxHitCount", 0x0000_0003),
+            ("fAIFleeSuccessTimeout", 0x42f0_0000),
+            ("fAIDodgeFavorLeftRightMult", 0x4000_0000),
+            ("fAIDodgeDecisionBase", 0x4120_0000),
+            ("fAIDodgeWalkChance", 0x4296_0000),
+            ("fAIDodgeVerticalRangedAttackMult", 0x3dcc_cccd),
+            ("fDetectionEventExpireTime", 0x4120_0000),
+            ("fAIFaceTargetAnimationAngle", 0x420c_0000),
+            ("fPlayerTargetCombatDistance", 0x453b_8000),
+        ];
+        for (setting, (name, bits)) in THIRTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(AVD_TAG_SKILL_BONUS.value_as_f32(), 10.0);
+        assert_eq!(AVD_POISON_RESIST_ENDURANCE_MULT.value_as_f32(), 5.0);
+        assert_eq!(AVD_POISON_RESIST_ENDURANCE_OFFSET.value_as_f32(), -1.0);
+        assert_eq!(AVD_RAD_RESIST_ENDURANCE_MULT.value_as_f32(), 2.0);
+        assert_eq!(AVD_UNARMED_DAMAGE_MULT.value_as_f32(), 0.15);
+        assert_eq!(AI_MELEE_ARMOR_MULT.value_as_f32(), 1.0);
+        assert_eq!(AI_MELEE_HAND_MULT.value_as_f32(), 1.3);
+        assert_eq!(AI_MAGIC_SPELL_MULT.value_as_f32(), 3.0);
+        assert_eq!(AI_FLEE_HEALTH_MULT.value_as_f32(), 20.0);
+        assert_eq!(AI_FLEE_CONF_BASE.value_as_f32(), 40.0);
+        assert_eq!(AI_FLEE_CONF_MULT.value_as_f32(), -0.5);
+        assert_eq!(AI_FLEE_MAX_HIT_COUNT.value_as_i32(), 3);
+        assert_eq!(AI_FLEE_SUCCESS_TIMEOUT.value_as_f32(), 120.0);
+        assert_eq!(AI_DODGE_WALK_CHANCE.value_as_f32(), 75.0);
+        assert_eq!(AI_DODGE_VERTICAL_RANGED_ATTACK_MULT.value_as_f32(), 0.1);
+        assert_eq!(AI_FACE_TARGET_ANIMATION_ANGLE.value_as_f32(), 35.0);
+        assert_eq!(PLAYER_TARGET_COMBAT_DISTANCE.value_as_f32(), 3000.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -3431,7 +3692,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 300] = [
+        let initializers: [fn(); 325] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -3732,6 +3993,31 @@ mod tests {
             initialize_setting_avd_skill_speech_base,
             initialize_setting_avd_skill_unarmed_base,
             initialize_setting_avd_skill_primary_bonus_mult,
+            initialize_setting_avd_tag_skill_bonus,
+            initialize_setting_avd_poison_resist_endurance_mult,
+            initialize_setting_avd_poison_resist_endurance_offset,
+            initialize_setting_avd_rad_resist_endurance_mult,
+            initialize_setting_avd_rad_resist_endurance_offset,
+            initialize_setting_avd_unarmed_damage_mult,
+            initialize_setting_avd_unarmed_damage_base,
+            initialize_setting_ai_melee_weapon_mult,
+            initialize_setting_ai_melee_armor_mult,
+            initialize_setting_ai_melee_hand_mult,
+            initialize_setting_ai_ranged_weapon_mult,
+            initialize_setting_ai_magic_spell_mult,
+            initialize_setting_ai_rang_magic_spell_mult,
+            initialize_setting_ai_flee_health_mult,
+            initialize_setting_ai_flee_conf_base,
+            initialize_setting_ai_flee_conf_mult,
+            initialize_setting_ai_flee_max_hit_count,
+            initialize_setting_ai_flee_success_timeout,
+            initialize_setting_ai_dodge_favor_left_right_mult,
+            initialize_setting_ai_dodge_decision_base,
+            initialize_setting_ai_dodge_walk_chance,
+            initialize_setting_ai_dodge_vertical_ranged_attack_mult,
+            initialize_setting_detection_event_expire_time,
+            initialize_setting_ai_face_target_animation_angle,
+            initialize_setting_player_target_combat_distance,
         ];
         for initialize in initializers {
             initialize();
@@ -3760,8 +4046,10 @@ mod tests {
         assert_eq!(found, Some(ELEVENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWELFTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWELFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTEENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 300);
+            assert_eq!(collection.registered_count(), 325);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
