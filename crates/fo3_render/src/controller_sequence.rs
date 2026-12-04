@@ -847,11 +847,23 @@ pub trait ItemStreamSource {
     fn version(&self) -> u32;
     /// 残りのオブジェクト数。
     fn remaining_object_count(&self) -> usize;
-    /// 次のオブジェクトを指定型として読む。
-    fn read_object_as<T: RefCounted>(&mut self) -> Option<Rc<T>>;
+    /// 次のオブジェクトを型なしで読む（型の復元は読み手側で行う）。
+    fn read_object(&mut self) -> Option<Rc<dyn Any>>;
     /// バイト列を読む。
     fn read_bytes(&mut self, buffer: &mut [u8]);
 }
+
+/// 型付き読み取りの補助トレイト。本体トレイトを dyn 対応に保つため、
+/// ジェネリックな読み取りはこちらへ分離する。
+pub trait ItemStreamSourceExt: ItemStreamSource {
+    /// 次のオブジェクトを指定型として読む。型が合わなければ None。
+    fn read_object_as<T: RefCounted>(&mut self) -> Option<Rc<T>> {
+        self.read_object()
+            .and_then(|object| object.downcast::<T>().ok())
+    }
+}
+
+impl<S: ItemStreamSource + ?Sized> ItemStreamSourceExt for S {}
 
 /// シーケンス参照（原典の NiPointer<NiControllerSequence> 相当）。
 pub type SequenceRef = Rc<RefCell<ControllerSequence>>;
@@ -883,7 +895,8 @@ pub struct ControllerSequence {
     pub last_key_time: f32,
     /// 前回評価した外部時刻（センチネル初期化）。
     pub last_time: Cell<f32>,
-    /// 累積時間。
+    /// 累積時間（ウェイト調整済みの前回時刻として保持され、スケール済み
+    /// 時刻の累積に使われる。前回時刻とは別のフィールド）。
     pub accumulated_time: Cell<f32>,
     /// スケール済み時間。
     pub scaled_time: Cell<f32>,
@@ -1229,7 +1242,8 @@ impl ControllerSequence {
 
     /// 別シーケンスへクロスフェードする。自身をトランジション付きで無効化し、
     /// 自身を相手へのトランジションとして開始し直し、相手を直接アクティブ化
-    /// する。自身はクロスフェード元状態になる。
+    /// する。自身はクロスフェード元状態になる。相手側ではオフセットと前回
+    /// 時刻へセンチネルを書く（累積時間には触れない）。
     pub fn cross_fade_to(
         &mut self,
         destination: &SequenceRef,
@@ -1261,7 +1275,7 @@ impl ControllerSequence {
                 dest.start_time = 0.0;
             }
             dest.sequence_offset = NEGATIVE_FLT_MAX;
-            dest.accumulated_time.set(NEGATIVE_FLT_MAX);
+            dest.last_time.set(NEGATIVE_FLT_MAX);
             drop(dest);
             self.set_state(animation_state::CROSS_FADE_SOURCE);
             return true;
