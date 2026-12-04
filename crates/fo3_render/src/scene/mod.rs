@@ -543,22 +543,10 @@ impl RenderScene {
         center: Vec3,
         extent: f32,
     ) {
-        let dir = light_dir.normalize_or_zero();
-        if dir == Vec3::ZERO || extent <= 0.0 {
+        let Some(vp) = shadow_view_proj(light_dir, center, extent, context.shadow_map_size)
+        else {
             return;
-        }
-        let up = if dir.z.abs() > 0.99 { Vec3::Y } else { Vec3::Z };
-        let eye = center + dir * extent * 1.6;
-        let view = Mat4::look_at_rh(eye, center, up);
-        let proj = Mat4::orthographic_rh(
-            -extent,
-            extent,
-            -extent,
-            extent,
-            1.0,
-            extent * 3.4,
-        );
-        let vp = proj * view;
+        };
         queue.write_buffer(
             &context.shadow_light_buffer,
             0,
@@ -813,4 +801,115 @@ fn billboard_world(bb: &BillboardInfo, base: Mat4, camera_pos: Vec3) -> Mat4 {
     let r_delta = r_target * r_base.transpose();
     let rot4 = Mat4::from_mat3(r_delta);
     Mat4::from_translation(pivot) * rot4 * Mat4::from_translation(-pivot) * base
+}
+
+/// 方向性光シャドウ用の view-projection 行列。シャドウカメラ中心を
+/// ライト空間のテクセル格子へスナップする (shadow swimming 修正)。
+///
+/// スナップしない場合、中心のサブテクセル移動でシャドウマップ全体の
+/// ラスタライズ位相が変わり、影境界とセルフシャドウのアクネが全表面で
+/// 再配置される (所有者の実機報告 2026-12-04: カメラを僅かに動かすだけで
+/// テクスチャが変わって見える)。中心をテクセル単位で量子化すれば、任意の
+/// ワールド点のシャドウ UV は中心によらず整数テクセル分しかずれず、
+/// 被覆範囲内では shadow factor が中心不変になる。
+pub(crate) fn shadow_view_proj(
+    light_dir: Vec3,
+    center: Vec3,
+    extent: f32,
+    map_size: u32,
+) -> Option<Mat4> {
+    let dir = light_dir.normalize_or_zero();
+    if dir == Vec3::ZERO || extent <= 0.0 || map_size == 0 {
+        return None;
+    }
+    let up = if dir.z.abs() > 0.99 { Vec3::Y } else { Vec3::Z };
+    let eye = center + dir * extent * 1.6;
+    let view = Mat4::look_at_rh(eye, center, up);
+    // ライト空間の軸 (view 回転行列の行) をワールド座標で取り出す。
+    let right = Vec3::new(view.x_axis.x, view.y_axis.x, view.z_axis.x);
+    let up_axis = Vec3::new(view.x_axis.y, view.y_axis.y, view.z_axis.y);
+    // 1 テクセルのワールド換算サイズ。
+    let texel = 2.0 * extent / map_size as f32;
+    // ワールド原点のライト空間座標がテクセル倍数になるよう、中心 (と目) を
+    // ライト軸方向へサブテクセル残差分だけずらす。
+    let origin_ls = view.transform_point3(Vec3::ZERO);
+    let shift = right * (origin_ls.x - (origin_ls.x / texel).round() * texel)
+        + up_axis * (origin_ls.y - (origin_ls.y / texel).round() * texel);
+    let view = Mat4::look_at_rh(eye + shift, center + shift, up);
+    let proj = Mat4::orthographic_rh(-extent, extent, -extent, extent, 1.0, extent * 3.4);
+    Some(proj * view)
+}
+
+#[cfg(test)]
+mod shadow_snap_tests {
+    use super::shadow_view_proj;
+    use glam::{Mat4, Vec3};
+
+    fn shadow_uv(vp: Mat4, p: Vec3) -> (f32, f32) {
+        let clip = vp * p.extend(1.0);
+        let ndc = clip.truncate() / clip.w;
+        (ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5)
+    }
+
+    /// スナップ後の VP では、中心をどう動かしても任意のワールド点の
+    /// シャドウ UV は整数テクセル分しかずれない (= シャドウが泳がない)。
+    #[test]
+    fn snapped_shadow_uv_moves_by_whole_texels_only() {
+        let dir = Vec3::new(-0.45, -0.35, 0.82).normalize();
+        let extent = 2800.0;
+        let map = 2048.0f32;
+        // DCWorld08 スポーン付近の実座標 (大きな絶対値での f32 精度も含めて検証)
+        let base = Vec3::new(71959.0, -30776.0, 12720.0);
+        let deltas = [
+            Vec3::new(0.001, 0.0, 0.0),
+            Vec3::new(0.37, 0.21, 0.0),
+            Vec3::new(1.9, -1.3, 0.0),
+            Vec3::new(37.5, -12.25, 3.0),
+            Vec3::new(-123.4, 56.7, 0.0),
+        ];
+        let vp0 = shadow_view_proj(dir, base, extent, 2048).expect("vp");
+        for d in deltas {
+            let vp1 = shadow_view_proj(dir, base + d, extent, 2048).expect("vp");
+            for gx in -8..=8 {
+                for gy in -8..=8 {
+                    let p = base + Vec3::new(gx as f32 * 137.0, gy as f32 * 149.0, 40.0);
+                    let (u0, v0) = shadow_uv(vp0, p);
+                    let (u1, v1) = shadow_uv(vp1, p);
+                    let du = (u1 - u0) * map;
+                    let dv = (v1 - v0) * map;
+                    assert!(
+                        (du - du.round()).abs() < 0.05,
+                        "du={du} is not a whole number of texels (delta {d:?})"
+                    );
+                    assert!(
+                        (dv - dv.round()).abs() < 0.05,
+                        "dv={dv} is not a whole number of texels (delta {d:?})"
+                    );
+                }
+            }
+        }
+    }
+
+    /// 対照: 修正前の式 (スナップなし) では同じ移動で UV が非整数テクセル
+    /// ずれる。バグ機構そのものの記録。
+    #[test]
+    fn unsnapped_formula_would_swim() {
+        let dir = Vec3::new(-0.45, -0.35, 0.82).normalize();
+        let extent = 2800.0f32;
+        let old_vp = |center: Vec3| {
+            let up = if dir.z.abs() > 0.99 { Vec3::Y } else { Vec3::Z };
+            let eye = center + dir * extent * 1.6;
+            Mat4::orthographic_rh(-extent, extent, -extent, extent, 1.0, extent * 3.4)
+                * Mat4::look_at_rh(eye, center, up)
+        };
+        let base = Vec3::new(71959.0, -30776.0, 12720.0);
+        let p = base + Vec3::new(120.0, -80.0, 40.0);
+        let (u0, _) = shadow_uv(old_vp(base), p);
+        let (u1, _) = shadow_uv(old_vp(base + Vec3::new(1.9, -1.3, 0.0)), p);
+        let du = (u1 - u0) * 2048.0;
+        assert!(
+            (du - du.round()).abs() > 0.05,
+            "old formula unexpectedly stable: du={du}"
+        );
+    }
 }
