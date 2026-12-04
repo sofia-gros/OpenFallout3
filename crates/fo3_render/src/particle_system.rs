@@ -733,6 +733,11 @@ pub struct CloneProcess {
     pub geometry_clones: HashMap<u32, MeshGeometryData>,
     pub emitter_clones: HashMap<u32, MeshEmitter>,
     pub process_clone_calls: u32,
+    /// Base clone-items calls: clone-items records its base call
+    /// here, first and unconditionally, because the process is the
+    /// call's argument and is present on every run — including the
+    /// runs where the emitter's own clone is absent from the map.
+    pub base_clone_items_calls: u32,
 }
 
 impl CloneProcess {
@@ -750,6 +755,12 @@ impl CloneProcess {
     /// Records the cloned emitter for a source emitter id.
     pub fn register_emitter_clone(&mut self, source_id: u32, clone: MeshEmitter) {
         self.emitter_clones.insert(source_id, clone);
+    }
+
+    /// The cloned emitter object recorded for a source emitter
+    /// id, when the clone map holds one.
+    pub fn lookup_emitter_clone(&self, source_id: u32) -> Option<&MeshEmitter> {
+        self.emitter_clones.get(&source_id)
     }
 
     /// The cloned emitter object recorded for a source emitter

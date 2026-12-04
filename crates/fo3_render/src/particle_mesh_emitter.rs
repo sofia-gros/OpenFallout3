@@ -333,6 +333,11 @@ pub struct MeshEmitter {
     /// Volume-emitter base: the single emitter object slot.
     pub emitter_object: Option<usize>,
     pub slots: Vec<EmitterGeometrySlot>,
+    /// The geometry count stored beside the geometry array: the
+    /// bound clone-items loops over. It is its own value, separate
+    /// from the array, so the count and the array length can
+    /// differ exactly as the stored count and the array can.
+    pub geometry_count: u16,
     /// Parallel skin-data wrappers built at registration time.
     pub skin_wrappers: Vec<SkinDataWrapper>,
     pub initial_velocity_type: u32,
@@ -959,6 +964,7 @@ impl MeshEmitter {
             geometry,
             skin_instance: None,
         });
+        self.geometry_count += 1;
         if let Some(slot) = self.slots.last_mut() {
             if let Some(flags) = &mut slot.geometry.stream_flags {
                 *flags |= 0x33;
@@ -1015,6 +1021,7 @@ impl MeshEmitter {
     pub fn destroy(&mut self) {
         self.skin_wrappers.clear();
         self.slots.clear();
+        self.geometry_count = 0;
         self.base_destroy_calls += 1;
     }
 
@@ -1026,6 +1033,7 @@ impl MeshEmitter {
         clone.base_clone_calls += 1;
         clone.emitter_object = self.emitter_object;
         clone.slots = self.slots.clone();
+        clone.geometry_count = self.geometry_count;
         clone.skin_wrappers = self.skin_wrappers.clone();
         clone.initial_velocity_type = self.initial_velocity_type;
         clone.emission_type = self.emission_type;
@@ -1036,37 +1044,54 @@ impl MeshEmitter {
         clone
     }
 
-    /// Clone-items: the base clone-items call runs first; the
-    /// output emitter is this emitter's own clone as recorded in
-    /// the clone process's object map. Then each geometry slot is
-    /// registered on the output: when the clone map holds a clone
-    /// of the slot's geometry, the mapped clone object itself is
-    /// registered; otherwise the original geometry is registered.
-    /// (Absent slots are structural in the port: the slot array
-    /// only ever holds present geometries, so the canon null-item
-    /// skip has no element to act on.)
+    /// Clone-items: the base clone-items call runs first and
+    /// unconditionally, recorded on the clone process before any
+    /// lookup. The output emitter is this emitter's own clone as
+    /// recorded in the clone process's object map; canon looks it
+    /// up once before the loop and never tests that lookup's
+    /// success — the looked-up value is the registration target
+    /// regardless (the map does not change during the loop, so
+    /// consulting it at each registration yields that same value).
+    /// When the map holds no clone of this emitter the output
+    /// stays absent and is dereferenced at the first registration
+    /// below: the unwrap panics exactly where the canon code
+    /// dereferences the absent output, and with no present item
+    /// the absent output is never used.
+    /// The loop bound is the stored geometry count, re-read on
+    /// every iteration and independent of the geometry array.
+    /// Each array entry is named by the parallel geometry-id
+    /// entry: a None entry is a null array entry and is skipped
+    /// with no lookup and no registration. For a present
+    /// entry, when the clone map holds a clone of its geometry,
+    /// the mapped clone object itself is registered on the
+    /// output; otherwise the original geometry is registered.
     pub fn clone_items(
         &self,
         process: &mut CloneProcess,
         self_id: u32,
-        geometry_ids: &[u32],
+        geometry_ids: &[Option<u32>],
     ) {
-        let mut geometries: Vec<MeshGeometryData> = Vec::with_capacity(self.slots.len());
-        for (i, slot) in self.slots.iter().enumerate() {
-            let mapped = geometry_ids
-                .get(i)
-                .and_then(|id| process.lookup_geometry_clone(*id));
-            match mapped {
-                Some(clone) => geometries.push(clone.clone()),
-                None => geometries.push(slot.geometry.clone()),
+        process.base_clone_items_calls += 1;
+        // The clone of this emitter is looked up before the loop
+        // and the lookup's success is not tested; the looked-up
+        // value is the registration target regardless.
+        let _ = process.lookup_emitter_clone(self_id);
+        let mut index: usize = 0;
+        while index < usize::from(self.geometry_count) {
+            let item_id = geometry_ids.get(index).copied().flatten();
+            if let Some(item_id) = item_id {
+                if let Some(slot) = self.slots.get(index) {
+                    let geometry = match process.lookup_geometry_clone(item_id) {
+                        Some(clone) => clone.clone(),
+                        None => slot.geometry.clone(),
+                    };
+                    let output = process
+                        .lookup_emitter_clone_mut(self_id)
+                        .expect("clone-items registers on the clone of this emitter");
+                    output.set_skin_geom(geometry);
+                }
             }
-        }
-        let Some(output) = process.lookup_emitter_clone_mut(self_id) else {
-            return;
-        };
-        output.base_clone_calls += 1;
-        for geometry in geometries {
-            output.set_skin_geom(geometry);
+            index += 1;
         }
     }
 
