@@ -10,6 +10,7 @@
 
 pub mod actor_base_data;
 pub mod biped_model;
+pub mod container;
 pub mod actor_values;
 pub mod effects;
 pub mod faction;
