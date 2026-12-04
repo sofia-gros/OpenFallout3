@@ -2348,23 +2348,23 @@ impl DefaultAssembler {
             let (selected, cost, old_size) = if max_cost > min_cost {
                 let cost = max_cost;
                 let old_size = max_size;
-                max_cost = 5;
+                max_cost = 3;
                 max_removed = true;
                 total = if min_removed {
-                    split_size + 10
+                    split_size + 6
                 } else {
-                    split_size + min_cost + 5
+                    split_size + min_cost + 3
                 };
                 (nodes[node_index].child_max, cost, old_size)
             } else {
                 let cost = min_cost;
                 let old_size = min_size;
-                min_cost = 5;
+                min_cost = 3;
                 min_removed = true;
                 total = if max_removed {
-                    split_size + 10
+                    split_size + 6
                 } else {
-                    split_size + max_cost + 5
+                    split_size + max_cost + 3
                 };
                 (nodes[node_index].child_min, cost, old_size)
             };
@@ -2372,16 +2372,16 @@ impl DefaultAssembler {
             if let Some(selected) = selected {
                 nodes[selected].terminal_key = index;
             }
-            self.code.pos += 5 - old_size;
+            self.code.pos += 3 - old_size;
             if let Some(low_child) = nodes[node_index].child_min {
                 if min_removed {
-                    nodes[low_child].chunk_offset += 5 - old_size;
+                    nodes[low_child].chunk_offset += 3 - old_size;
                 }
             }
             if let Some(high_child) = nodes[node_index].child_max {
-                nodes[high_child].chunk_offset += 5 - old_size;
+                nodes[high_child].chunk_offset += 3 - old_size;
             }
-            nodes[node_index].chunk_offset += 5 - old_size;
+            nodes[node_index].chunk_offset += 3 - old_size;
         }
         chunk_prims.clear();
         if !min_removed {
