@@ -507,3 +507,311 @@ pub fn fixup_form_id(id: &mut u32, file: Option<&dyn FormFileView>) {
         }
     }
 }
+
+/// The global manager's stream, as the manager flags pair sees it:
+/// a word write entry point and a word read entry point on the
+/// manager object. Unlike the flags save/load pair above, there is
+/// no gating flag byte on the stream itself — the rows' own
+/// argument bit 0 gates the transfer.
+pub trait ManagerFlagsStream {
+    /// Write one word through the manager's write entry point.
+    fn write_manager_value(&mut self, value: u32);
+    /// Read one word through the manager's read entry point.
+    fn read_manager_value(&mut self) -> u32;
+}
+
+impl FormCore {
+    /// Save the stored flags word through the global manager's
+    /// stream, when the argument's bit 0 is set.
+    pub fn save_flags_to_manager(&self, argument: u32, stream: &mut dyn ManagerFlagsStream) {
+        if argument & 1 != 0 {
+            stream.write_manager_value(self.flags);
+        }
+    }
+
+    /// Load the stored flags word through the global manager's
+    /// stream, when the argument's bit 0 is set: a word is read,
+    /// then only the bits in the selected mask are taken from it —
+    /// the wide mask when this form's cast test succeeds, the
+    /// narrow mask otherwise.
+    pub fn load_flags_from_manager(
+        &mut self,
+        argument: u32,
+        stream: &mut dyn ManagerFlagsStream,
+        cast_succeeds: bool,
+    ) {
+        if argument & 1 != 0 {
+            let read = stream.read_manager_value();
+            let mask: u32 = if cast_succeeds {
+                0x0091_2860
+            } else {
+                0x4000_0c20
+            };
+            self.flags = (self.flags & !mask) | (read & mask);
+        }
+    }
+}
+
+/// A form's save-data component values, as the save-data family
+/// sees them: each field is present only when the form carries the
+/// corresponding component (the original reaches each one through a
+/// cast of the form). The stored field of each component sits at
+/// the same offset in the original; the port keeps the values
+/// themselves.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ComponentDataView {
+    /// The uses component's byte.
+    pub uses: Option<u8>,
+    /// The value component's stored word.
+    pub value: Option<i32>,
+    /// The health component's stored word.
+    pub health: Option<u32>,
+    /// The weight component's stored float.
+    pub weight: Option<f32>,
+    /// The quality component's stored byte (written out as a
+    /// float; see the save operation).
+    pub quality: Option<u8>,
+    /// The attack-damage component's damage word, already read
+    /// through its getter.
+    pub damage: Option<u16>,
+    /// The attributes component's seven stored bytes.
+    pub attributes: Option<[u8; 7]>,
+    /// The clip-rounds component's byte.
+    pub clip_rounds: Option<u8>,
+}
+
+impl ComponentDataView {
+    /// The total size of the component values, in the original's
+    /// accumulation order: uses sets the size to 1, then value,
+    /// health, weight and quality add 4 each, damage adds 2,
+    /// attributes add 7, and clip rounds add 1.
+    pub fn total_size(&self) -> u16 {
+        let mut size: u16 = 0;
+        if self.uses.is_some() {
+            size = 1;
+        }
+        if self.value.is_some() {
+            size += 4;
+        }
+        if self.health.is_some() {
+            size += 4;
+        }
+        if self.weight.is_some() {
+            size += 4;
+        }
+        if self.quality.is_some() {
+            size += 4;
+        }
+        if self.damage.is_some() {
+            size += 2;
+        }
+        if self.attributes.is_some() {
+            size += 7;
+        }
+        if self.clip_rounds.is_some() {
+            size += 1;
+        }
+        size
+    }
+}
+
+impl RecordSaveBuffer {
+    /// Write a chunk header with no payload: the used size grows
+    /// by the six header bytes and the header (tag, then a zero
+    /// size word) is byte-swapped when the swap mode is on.
+    pub fn write_empty_chunk(&mut self, tag: u32) {
+        self.write_small_chunk(tag, &[]);
+    }
+
+    /// Write a chunk holding a single byte: the header's size word
+    /// is 1 and the byte follows the header.
+    pub fn write_byte_chunk(&mut self, tag: u32, value: u8) {
+        self.write_small_chunk(tag, &[value]);
+    }
+
+    /// Write a chunk holding a single word: the value itself is
+    /// byte-swapped first when the swap mode is on, then stored
+    /// after a header whose size word is 2.
+    pub fn write_word_chunk(&mut self, tag: u32, value: u16) {
+        let value = if self.swap_bytes {
+            value.swap_bytes()
+        } else {
+            value
+        };
+        self.write_small_chunk(tag, &value.to_le_bytes());
+    }
+
+    /// Write a chunk holding a single dword: the value itself is
+    /// byte-swapped first when the swap mode is on, then stored
+    /// after a header whose size word is 4.
+    pub fn write_dword_chunk(&mut self, tag: u32, value: u32) {
+        let value = if self.swap_bytes {
+            value.swap_bytes()
+        } else {
+            value
+        };
+        self.write_small_chunk(tag, &value.to_le_bytes());
+    }
+
+    /// The shared body of the small chunk writers: the buffer
+    /// grows by the payload size plus the six-byte header, the
+    /// header (tag, then the payload size as a word) is written at
+    /// the old end and byte-swapped when the swap mode is on, and
+    /// the payload follows the header. Unlike the general chunk
+    /// write, no oversize prefix chunk is ever produced — the
+    /// original writes these headers directly.
+    fn write_small_chunk(&mut self, tag: u32, payload: &[u8]) {
+        let offset = self.size;
+        self.size = offset + payload.len() + 6;
+        if self.data.len() < self.size {
+            self.data.resize(self.size, 0);
+        }
+        write_u32_at(&mut self.data, offset, tag);
+        write_u16_at(&mut self.data, offset + 4, payload.len() as u16);
+        if self.swap_bytes {
+            let (rest, _) = self.data.split_at_mut(offset + 6);
+            swap_chunk_header(&mut rest[offset..]);
+        }
+        self.data[offset + 6..offset + 6 + payload.len()].copy_from_slice(payload);
+    }
+
+    /// Write an array of dwords as one chunk: when the swap mode
+    /// is on, a copy of the array is byte-swapped element by
+    /// element first; otherwise the array is written as it is.
+    pub fn write_dword_array(&mut self, tag: u32, values: &[u32]) {
+        if self.swap_bytes {
+            let swapped: Vec<u8> = values
+                .iter()
+                .flat_map(|value| value.swap_bytes().to_le_bytes())
+                .collect();
+            self.write_chunk(tag, &swapped);
+        } else {
+            let bytes: Vec<u8> = values
+                .iter()
+                .flat_map(|value| value.to_le_bytes())
+                .collect();
+            self.write_chunk(tag, &bytes);
+        }
+    }
+
+    /// Write an array of words as one chunk: when the swap mode is
+    /// on, a copy of the array is byte-swapped element by element
+    /// first; otherwise the array is written as it is.
+    pub fn write_word_array(&mut self, tag: u32, values: &[u16]) {
+        if self.swap_bytes {
+            let swapped: Vec<u8> = values
+                .iter()
+                .flat_map(|value| value.swap_bytes().to_le_bytes())
+                .collect();
+            self.write_chunk(tag, &swapped);
+        } else {
+            let bytes: Vec<u8> = values
+                .iter()
+                .flat_map(|value| value.to_le_bytes())
+                .collect();
+            self.write_chunk(tag, &bytes);
+        }
+    }
+
+    /// Save a form's data block together with its component
+    /// values: a payload longer than 0xffff is reported and
+    /// nothing is written. Otherwise the payload is written as a
+    /// 'DATA' chunk; when the form carries no component values,
+    /// that is all. When it does, the DATA chunk is grown by the
+    /// component total (giving up, with the chunk left at its
+    /// original size, when the growth fails) and the values are
+    /// appended inside the chunk in the order uses, value, health,
+    /// weight, quality, damage, attributes, clip rounds — dwords
+    /// and words byte-swapped when the swap mode is on, the
+    /// quality byte written as the float it converts to, the
+    /// attributes as their seven stored bytes.
+    pub fn save_form_data(
+        &mut self,
+        payload: &[u8],
+        components: &ComponentDataView,
+        host: &mut dyn FormCoreHost,
+    ) {
+        if payload.len() > 0xffff {
+            host.report_diagnostic("MASTERFILE: Trying to SaveData that's too large.");
+            return;
+        }
+        let offset = self.size;
+        self.write_chunk(0x4154_4144, payload);
+        let total = components.total_size();
+        if total == 0 {
+            return;
+        }
+        if !self.grow_chunk(offset, total as i32) {
+            return;
+        }
+        let mut cursor = offset + 6 + payload.len();
+        if let Some(uses) = components.uses {
+            self.data[cursor] = uses;
+            cursor += 1;
+        }
+        if let Some(value) = components.value {
+            let stored = if self.swap_bytes {
+                value.swap_bytes()
+            } else {
+                value
+            };
+            write_u32_at(&mut self.data, cursor, stored as u32);
+            cursor += 4;
+        }
+        if let Some(health) = components.health {
+            let stored = if self.swap_bytes {
+                health.swap_bytes()
+            } else {
+                health
+            };
+            write_u32_at(&mut self.data, cursor, stored);
+            cursor += 4;
+        }
+        if let Some(weight) = components.weight {
+            let bits = weight.to_bits();
+            let stored = if self.swap_bytes {
+                bits.swap_bytes()
+            } else {
+                bits
+            };
+            write_u32_at(&mut self.data, cursor, stored);
+            cursor += 4;
+        }
+        if let Some(quality) = components.quality {
+            let bits = (quality as f32).to_bits();
+            let stored = if self.swap_bytes {
+                bits.swap_bytes()
+            } else {
+                bits
+            };
+            write_u32_at(&mut self.data, cursor, stored);
+            cursor += 4;
+        }
+        if let Some(damage) = components.damage {
+            let stored = if self.swap_bytes {
+                damage.swap_bytes()
+            } else {
+                damage
+            };
+            write_u16_at(&mut self.data, cursor, stored);
+            cursor += 2;
+        }
+        if let Some(attributes) = components.attributes {
+            self.data[cursor..cursor + 7].copy_from_slice(&attributes);
+            cursor += 7;
+        }
+        if let Some(clip_rounds) = components.clip_rounds {
+            self.data[cursor] = clip_rounds;
+        }
+    }
+
+    /// Save a form's component values with an empty data payload:
+    /// the save-data operation called with no payload bytes.
+    pub fn save_empty_form_data(
+        &mut self,
+        components: &ComponentDataView,
+        host: &mut dyn FormCoreHost,
+    ) {
+        self.save_form_data(&[], components, host);
+    }
+}
