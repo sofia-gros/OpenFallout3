@@ -96,6 +96,58 @@ pub fn submit_owner_query<Owner, Query>(
     submit(&query);
 }
 
+/// Target object held by a motion object, receiving an applied vector.
+pub struct MotionTargetObject {
+    /// Vector field at offset 0x20 of the target; zeroed after the
+    /// summed vector has been applied to the target.
+    pub stored_vector: [f32; 4],
+}
+
+/// Motion object state used by the vector-application body.
+pub struct MotionObject {
+    /// Held target object (field at offset 0x08); may be absent.
+    pub target: Option<MotionTargetObject>,
+    /// Local nine-word block at offset 0x570, handed to the vector
+    /// load helper together with the linked block address.
+    pub local_block: [u32; 9],
+    /// Base address taken from the pointer at offset 0x08 of the
+    /// linked record at offset 0x594; absent when no linked record
+    /// is held, in which case the base is 0.
+    pub linked_base: Option<u64>,
+}
+
+impl MotionObject {
+    /// Loads a four-component vector from the block 0xb0 bytes past
+    /// the linked base, combined with the local block, adds the input
+    /// vector to it component-wise, and, when a target object is
+    /// held, brackets the target application with the guard
+    /// operation: guard, apply the sum to the target, zero the
+    /// target's stored vector, guard again. With no target held,
+    /// nothing further happens.
+    pub fn apply_offset_vector(
+        &mut self,
+        input: [f32; 4],
+        load_vector: impl FnOnce(u64, &[u32; 9]) -> [f32; 4],
+        guard: &mut impl FnMut(),
+        apply_to_target: impl FnOnce(&mut MotionTargetObject, &[f32; 4]),
+    ) {
+        let block_address = self.linked_base.unwrap_or(0) + 0xb0;
+        let loaded = load_vector(block_address, &self.local_block);
+        let sum = [
+            input[0] + loaded[0],
+            input[1] + loaded[1],
+            input[2] + loaded[2],
+            input[3] + loaded[3],
+        ];
+        if let Some(target) = self.target.as_mut() {
+            guard();
+            apply_to_target(target, &sum);
+            target.stored_vector = [0.0; 4];
+            guard();
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // tesobjectrefr_o2_variant.cpp rows
 // ---------------------------------------------------------------------------
