@@ -10,8 +10,9 @@ use crate::app::ViewerState;
 use crate::interact::InteractableKind;
 use crate::interactive_anim::InteractiveAnimator;
 use crate::ui::{DialogChoice, DialogState, TerminalState, ViewerMode};
-use fo3_esm::FormId;
-use fo3_script::{evaluate_conditions, ConditionContext};
+use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord};
+use fo3_script::{evaluate_conditions, ConditionContext, ScriptVm};
+use std::collections::HashMap;
 
 /// フォーカス中オブジェクトに対するインタラクトアクション (`E` キー) を実行する。
 pub fn perform_interact(app: &mut ViewerState) {
@@ -223,30 +224,43 @@ pub fn perform_interact(app: &mut ViewerState) {
             let esm_path = std::path::Path::new(&app.data_dir).join("Fallout3.esm");
             if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
                 match reader.find_npc_dialogue(FormId(*base_form_id)) {
-                    Ok((greeting_opt, topics)) => {
-                        let greeting = greeting_opt
-                            .as_ref()
+                    Ok((greeting_candidates, topics)) => {
+                        // 挨拶: CTDA を満たす候補から選択する (Phase 11a)。
+                        // 旧実装は無条件に最初の候補を使っていた。
+                        let mut rng = seed_rng();
+                        let passing_greetings: Vec<&InfoRecord> = greeting_candidates
+                            .iter()
+                            .filter(|info| {
+                                info.conditions.is_empty()
+                                    || evaluate_conditions(&info.conditions, &cond_ctx, &app.vm)
+                            })
+                            .collect();
+                        let greeting = pick_dialogue_info(&passing_greetings, &mut rng)
                             .map(|g| g.response_text.as_str())
                             .unwrap_or("何か用か？");
 
-                        let choices: Vec<DialogChoice> = topics
-                            .into_iter()
-                            .filter_map(|(dial, infos)| {
-                                // CTDA 条件式を満たす INFO を検索
-                                let valid_info = infos
-                                    .into_iter()
-                                    .find(|info| evaluate_conditions(&info.conditions, &cond_ctx, &app.vm));
+                        // TCLT / TCLF のリンク先はマスターコンテキスト (全 ESM)
+                        // から FormID で解決する。
+                        let master_topics: HashMap<FormId, (&DialRecord, &Vec<InfoRecord>)> =
+                            app.master_context
+                                .topic_map
+                                .values()
+                                .map(|(d, infos)| (d.form_id, (d, infos)))
+                                .collect();
 
-                                valid_info.map(|info| {
-                                    let prompt = dial.prompt.clone().unwrap_or(dial.edid.clone());
-                                    DialogChoice {
-                                        prompt,
-                                        response: info.response_text.clone(),
-                                        is_goodbye: info.is_goodbye(),
-                                        result_script: info.result_script_source.clone(),
-                                        info_form_id: Some(info.form_id),
-                                    }
-                                })
+                        let choices: Vec<DialogChoice> = topics
+                            .iter()
+                            .filter_map(|(dial, infos)| {
+                                build_dialog_choice(
+                                    dial,
+                                    infos,
+                                    &cond_ctx,
+                                    &app.vm,
+                                    &app.master_context,
+                                    &master_topics,
+                                    0,
+                                    &mut rng,
+                                )
                             })
                             .collect();
 
@@ -352,4 +366,192 @@ pub fn perform_interact(app: &mut ViewerState) {
             );
         }
     }
+}
+/// 対話用の軽量 RNG シード (xorshift64 用)。
+fn seed_rng() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0x2545F4914F6CDD1D)
+        | 1
+}
+
+/// xorshift64 で [0, n) のインデックスを引く。
+fn rand_below(state: &mut u64, n: usize) -> usize {
+    let mut x = *state;
+    x ^= x << 13;
+    x ^= x >> 7;
+    x ^= x << 17;
+    *state = x;
+    if n == 0 {
+        0
+    } else {
+        (x % n as u64) as usize
+    }
+}
+
+/// 条件を満たした INFO 候補から 1 件を選ぶ。
+///
+/// 原典の意味論 (Phase 11a): Random フラグ付き候補があればその中から
+/// 無作為に選び、無ければ先頭 (ファイル順 = 優先順) を選ぶ。
+fn pick_dialogue_info<'a>(
+    candidates: &[&'a InfoRecord],
+    rng: &mut u64,
+) -> Option<&'a InfoRecord> {
+    if candidates.is_empty() {
+        return None;
+    }
+    let randoms: Vec<&InfoRecord> = candidates
+        .iter()
+        .filter(|i| i.is_random())
+        .copied()
+        .collect();
+    if !randoms.is_empty() {
+        let idx = rand_below(rng, randoms.len());
+        return Some(randoms[idx]);
+    }
+    candidates.first().copied()
+}
+
+/// プレイヤーのアクター値を VM のインデックスストアから引く。
+/// chargen 経路がこのストアをまだ埋めていない場合は中立値 50 を返す
+/// (Phase 11a seam: プレイヤー AV ストアの統合はキャラクター系の課題)。
+fn player_actor_value(vm: &ScriptVm, av_edid: &str) -> f32 {
+    let index = match fo3_esm::actor_values::av_index_of(av_edid) {
+        Some(i) => i as u16,
+        None => return 50.0,
+    };
+    vm.actor_values_by_index
+        .get(&FormId(0x00000014))
+        .and_then(|m| m.get(&index))
+        .map(|v| *v as f32)
+        .unwrap_or(50.0)
+}
+
+/// スピーチチャレンジの成功率 (%) を算出する。
+///
+/// 難易度閾値は GMST `iSpeechChallengeDifficulty*` (実データ値:
+/// VeryEasy=10, Easy=40, Average=55, Hard=70, VeryHard=80) を使い、
+/// 対象スキルは `KNAM` の AVIF (無ければ Speech) を引く。
+/// `fSpeechAutoSuccessThreshold` = 0.9 の解釈として、スキルが
+/// 閾値 / 0.9 以上なら自動成功とする。
+///
+/// 注意 (seam): 成功率の正確な式は原典の会話メニューコード内部にあり
+/// 未確定 (GMST `fSpeechChallengeSpeechBase` 等はデータに存在せず
+/// エンジン内蔵デフォルト依存)。ここでは閾値ベースの近似式を使う。
+fn speech_challenge_chance(master: &EsmMasterContext, vm: &ScriptVm, info: &InfoRecord) -> f32 {
+    const LEVEL_GMSTS: [&str; 5] = [
+        "iSpeechChallengeDifficultyVeryEasy",
+        "iSpeechChallengeDifficultyEasy",
+        "iSpeechChallengeDifficultyAverage",
+        "iSpeechChallengeDifficultyHard",
+        "iSpeechChallengeDifficultyVeryHard",
+    ];
+    const FALLBACK_THRESHOLDS: [f32; 5] = [10.0, 40.0, 55.0, 70.0, 80.0];
+    let level = info.speech_challenge.unwrap_or(0);
+    let threshold = if (1..=5).contains(&level) {
+        let idx = (level - 1) as usize;
+        match master.gmst_map.get(LEVEL_GMSTS[idx]) {
+            Some(fo3_esm::GmstValue::Int(v)) => *v as f32,
+            Some(fo3_esm::GmstValue::Float(v)) => *v,
+            _ => FALLBACK_THRESHOLDS[idx],
+        }
+    } else {
+        FALLBACK_THRESHOLDS[2]
+    };
+    let skill = match info
+        .check_ref
+        .and_then(|fid| master.actor_value_map.get(&fid))
+    {
+        Some(av) => player_actor_value(vm, &av.edid),
+        None => player_actor_value(vm, "AVSpeech"),
+    };
+    if skill >= threshold / 0.9 {
+        return 100.0;
+    }
+    (50.0 + skill - threshold).clamp(5.0, 95.0)
+}
+
+/// 1 トピック分の選択肢を構築する (TCLT/TCLF を再帰的に解決)。
+#[allow(clippy::too_many_arguments)]
+fn build_dialog_choice(
+    dial: &DialRecord,
+    infos: &[InfoRecord],
+    cond_ctx: &ConditionContext,
+    vm: &ScriptVm,
+    master: &EsmMasterContext,
+    master_topics: &HashMap<FormId, (&DialRecord, &Vec<InfoRecord>)>,
+    depth: usize,
+    rng: &mut u64,
+) -> Option<DialogChoice> {
+    let passing: Vec<&InfoRecord> = infos
+        .iter()
+        .filter(|info| {
+            info.conditions.is_empty() || evaluate_conditions(&info.conditions, cond_ctx, vm)
+        })
+        .collect();
+    let info = pick_dialogue_info(&passing, rng)?;
+
+    let prompt = info
+        .prompt_override
+        .clone()
+        .or_else(|| dial.prompt.clone())
+        .unwrap_or_else(|| dial.edid.clone());
+
+    let challenge_chance = if info.is_speech_challenge() {
+        Some(speech_challenge_chance(master, vm, info))
+    } else {
+        None
+    };
+
+    let mut added_choices = Vec::new();
+    let mut failure_choices = Vec::new();
+    if depth < 3 {
+        for target in &info.choices {
+            if let Some((d2, infos2)) = master_topics.get(target) {
+                if let Some(c) = build_dialog_choice(
+                    d2,
+                    infos2,
+                    cond_ctx,
+                    vm,
+                    master,
+                    master_topics,
+                    depth + 1,
+                    rng,
+                ) {
+                    added_choices.push(c);
+                }
+            }
+        }
+        for target in &info.forced_choices {
+            if let Some((d2, infos2)) = master_topics.get(target) {
+                if let Some(c) = build_dialog_choice(
+                    d2,
+                    infos2,
+                    cond_ctx,
+                    vm,
+                    master,
+                    master_topics,
+                    depth + 1,
+                    rng,
+                ) {
+                    failure_choices.push(c);
+                }
+            }
+        }
+    }
+    let failure_response = failure_choices.first().map(|c| c.response.clone());
+
+    Some(DialogChoice {
+        prompt,
+        response: info.response_text.clone(),
+        is_goodbye: info.is_goodbye(),
+        result_script: info.result_script_source.clone(),
+        info_form_id: Some(info.form_id),
+        say_once: info.is_say_once(),
+        challenge_chance,
+        failure_response,
+        added_choices,
+        failure_choices,
+    })
 }

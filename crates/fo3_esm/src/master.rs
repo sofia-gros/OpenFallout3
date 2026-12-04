@@ -29,6 +29,7 @@ use crate::records::climate::ClmtRecord;
 use crate::records::grass_tree::{GrasRecord, TreeRecord};
 use crate::records::lgtm::LgtmRecord;
 use crate::records::region::RegnRecord;
+use crate::records::tact::TactRecord;
 use crate::records::vtyp::VoiceTypeRecord;
 use crate::records::efsh::EffectShaderRecord;
 use crate::records::ench::EnchantmentRecord;
@@ -41,7 +42,6 @@ use crate::records::weather::WthrRecord;
 use crate::records::aspc::AspcRecord;
 use crate::records::musc::MuscRecord;
 use crate::records::note::NoteRecord;
-use crate::records::tact::TactRecord;
 use crate::records::dial::{DialRecord, InfoRecord};
 use crate::records::equipment::{AmmoRecord, WeapRecord};
 use crate::records::items::GmstValue;
@@ -144,6 +144,8 @@ pub struct EsmMasterContext {
     pub head_part_map: HashMap<FormId, HeadPartRecord>,
     /// FormID からボイスタイプレコードへのマップ (VTYP)
     pub voice_type_map: HashMap<FormId, VoiceTypeRecord>,
+    /// FormID から会話アクティベーターへのマップ (TACT) (Phase 11a)
+    pub talking_activator_map: HashMap<FormId, TactRecord>,
     /// FormID からスペルレコードへのマップ (SPEL) (Phase 10a)
     pub spell_map: HashMap<FormId, SpellRecord>,
     /// FormID から魔法効果定義へのマップ (MGEF) (Phase 10a)
@@ -230,6 +232,7 @@ impl EsmMasterContext {
         let mesg_map = reader.read_all_messages_map().unwrap_or_default();
         let soun_map = reader.read_all_sounds_map().unwrap_or_default();
         let (topic_map, info_map) = reader.read_all_dialogues_map().unwrap_or_default();
+        let talking_activator_map = reader.read_talking_activator_map().unwrap_or_default();
         let navm_map = reader.read_all_navmeshes_map().unwrap_or_default();
         let (creature_map, leveled_creature_map, ragdoll_map) =
             reader.read_creature_maps().unwrap_or_default();
@@ -317,6 +320,7 @@ impl EsmMasterContext {
             eyes_map,
             head_part_map,
             voice_type_map,
+            talking_activator_map,
             spell_map,
             magic_effect_map,
             enchantment_map,
@@ -546,6 +550,12 @@ impl EsmMasterContext {
             order,
             plugin,
         );
+        merge_map(
+            &mut self.talking_activator_map,
+            part.talking_activator_map,
+            order,
+            plugin,
+        );
         merge_map(&mut self.spell_map, part.spell_map, order, plugin);
         merge_map(
             &mut self.magic_effect_map,
@@ -646,6 +656,7 @@ impl EsmMasterContext {
             + self.eyes_map.len()
             + self.head_part_map.len()
             + self.voice_type_map.len()
+            + self.talking_activator_map.len()
     }
 
     /// ACRE のベース FormID をこのコンテキストのインデックスで解決する。

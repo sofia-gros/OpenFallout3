@@ -19,9 +19,10 @@ use crate::records::{
     LightRecord, LtexRecord, LvliRecord, MagicEffectRecord, MesgRecord, NpcRecord, OtftRecord,
     ImadRecord, ImgsRecord,
     GmstValue, PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord,
-    ScptRecord, SounRecord, SpellRecord, StatRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord,
+    ScptRecord, SounRecord, SpellRecord, StatRecord, TactRecord, Tes4Header, TextureSetRecord,
+    VoiceTypeRecord,
     WeapRecord, AmmoRecord, ClmtRecord, GrasRecord, LgtmRecord, PwatRecord, RegnRecord, TreeRecord,
-    WatrRecord, WthrRecord, AspcRecord, MuscRecord, NoteRecord, TactRecord,
+    WatrRecord, WthrRecord, AspcRecord, MuscRecord, NoteRecord,
 };
 use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
@@ -30,10 +31,11 @@ use crate::types::{
     REC_EYES, REC_FACT, REC_FURN, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_INGR,
     REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MGEF,
     REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
-    REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TERM, REC_TES4, REC_TXST,
+    REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TACT, REC_TERM, REC_TES4,
+    REC_TXST,
     REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI, REC_LGTM, REC_CLMT, REC_GRAS, REC_PWAT,
     REC_REGN, REC_TREE, REC_WATR, REC_WTHR, REC_IMAD, REC_IMGS, REC_ASPC, REC_MUSC,
-    REC_NOTE, REC_TACT,
+    REC_NOTE,
 
 };
 
@@ -729,6 +731,19 @@ impl<R: Read + Seek> EsmReader<R> {
             head_parts,
             voice_types,
         ))
+    }
+
+    /// ESM 内の会話アクティベーター (TACT) を一括収集する (Phase 11a)。
+    pub fn read_talking_activator_map(
+        &mut self,
+    ) -> io::Result<HashMap<FormId, TactRecord>> {
+        let mut tacts = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_TACT])? {
+            if let Ok(rec) = TactRecord::from_record(&header, &subs) {
+                tacts.insert(header.form_id, rec);
+            }
+        }
+        Ok(tacts)
     }
 
     /// ESM 内の効果系レコード (SPEL, MGEF, ENCH, EFSH, ALCH, INGR) を

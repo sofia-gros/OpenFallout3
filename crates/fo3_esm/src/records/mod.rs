@@ -86,7 +86,10 @@ pub use crea::{
 };
 pub use csty::{CombatStyleData, CombatStyleRecord};
 pub use destructible::{DestData, DestructibleData, DestructibleStage};
-pub use dial::{info_flags, DialRecord, InfoRecord, TargetCondition};
+pub use dial::{
+    info_flags, DialRecord, DialogueScript, InfoRecord, InfoResponse, ResponseData,
+    TargetCondition,
+};
 pub use equipment::{AmmoRecord, WeapRecord};
 pub use eyes::EyesRecord;
 pub use fact::{FactionRank, FactionRecord, FactionRelation};
