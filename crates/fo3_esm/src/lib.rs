@@ -16,6 +16,8 @@ pub mod form_flags;
 pub mod form_core;
 pub mod form_registry;
 pub mod linked_list;
+pub mod full_name;
+pub mod value_components;
 pub mod actor_values;
 pub mod effects;
 pub mod faction;

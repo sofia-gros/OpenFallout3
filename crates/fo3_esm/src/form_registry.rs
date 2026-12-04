@@ -252,3 +252,66 @@ impl FormCore {
         }
     }
 }
+
+/// The collaborators the registered-reference row reaches
+/// outside itself: the by-ID registry's remove and insert entry
+/// points and the global object's change notification. In the
+/// original these objects are dereferenced unconditionally once
+/// the row's own gates pass, so the port takes the host as always
+/// present.
+pub trait RegisteredReferenceHost {
+    /// Remove a key from the by-ID registry.
+    fn remove_registry_key(&mut self, key: u32);
+    /// Notify the global object that a key is changing.
+    fn notify_reference_changed(&mut self, key: u32);
+    /// Insert a key into the by-ID registry, registered to the
+    /// holder's token.
+    fn insert_registry_key(&mut self, key: u32, holder_token: u32);
+}
+
+/// A holder of one registered reference: its stored flags word
+/// (bit 14 is the temporary flag) and the registered key it
+/// currently holds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RegisteredReferenceHolder {
+    /// The stored flags word.
+    pub flags: u32,
+    /// The currently held reference key (0 when none).
+    pub reference_key: u32,
+}
+
+impl RegisteredReferenceHolder {
+    /// Set the registered reference: an equal value changes
+    /// nothing. When the holder's flags bit 14 is clear, a
+    /// non-zero old key is removed from the by-ID registry; then,
+    /// when the notify flag is set and the old key is non-zero,
+    /// the global object is notified with the old key; then a
+    /// non-zero new value is inserted into the registry against
+    /// this holder. The stored key becomes the new value
+    /// regardless (also when bit 14 is set, with no registry
+    /// traffic at all).
+    pub fn set_registered_reference(
+        &mut self,
+        value: u32,
+        notify: bool,
+        holder_token: u32,
+        host: &mut dyn RegisteredReferenceHost,
+    ) {
+        let old = self.reference_key;
+        if value == old {
+            return;
+        }
+        if (self.flags >> 14) & 1 == 0 {
+            if old != 0 {
+                host.remove_registry_key(old);
+            }
+            if notify && old != 0 {
+                host.notify_reference_changed(old);
+            }
+            if value != 0 {
+                host.insert_registry_key(value, holder_token);
+            }
+        }
+        self.reference_key = value;
+    }
+}

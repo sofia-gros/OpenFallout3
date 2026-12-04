@@ -815,3 +815,27 @@ impl RecordSaveBuffer {
         self.save_form_data(&[], components, host);
     }
 }
+
+/// The collaborator the form-description row reaches outside
+/// itself: the formatting entry point that renders a format
+/// string with a type name, a name and a value into an output
+/// buffer.
+pub trait FormDescriptionHost {
+    /// The name of a form type, from the form-type table (the name
+    /// pointer at the type's table entry).
+    fn form_type_name(&mut self, form_type: u8) -> String;
+    /// Render the description with the given verbatim format
+    /// string and arguments into the output buffer.
+    fn format_description(&mut self, format: &str, type_name: &str, name: &str, value: u32);
+}
+
+impl FormCore {
+    /// Format this form's description into an output buffer
+    /// through the formatting entry point: the type's name from
+    /// the form-type table, an empty name string, and this form's
+    /// ID value, under the original's verbatim format.
+    pub fn format_description(&self, host: &mut dyn FormDescriptionHost) {
+        let type_name = host.form_type_name(self.form_type);
+        host.format_description("%s Form '%s' (%08X)", &type_name, "", self.form_id);
+    }
+}
