@@ -544,11 +544,9 @@ fn rgb565_to_rgb8(v: u16) -> [u8; 3] {
     let r5 = (v >> 11) & 0x1F;
     let g6 = (v >> 5) & 0x3F;
     let b5 = v & 0x1F;
-    [
-        ((r5 << 3) | (r5 >> 2)) as u8,
-        ((g6 << 2) | (g6 >> 4)) as u8,
-        ((b5 << 3) | (b5 >> 2)) as u8,
-    ]
+    // Pure shifts only, matching the original 565-to-888 expansion:
+    // full-scale channel values map to 0xf8 / 0xfc, not 0xff.
+    [(r5 << 3) as u8, (g6 << 2) as u8, (b5 << 3) as u8]
 }
 
 /// EGT モーフデータから指定座標 (output_x, output_y) の RGB 差分値をバイリニア補間サンプリングする。
