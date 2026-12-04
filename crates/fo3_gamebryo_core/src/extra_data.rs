@@ -1,0 +1,3748 @@
+//! # Extra data system (BSExtraData / ExtraDataList)
+//!
+//! Runtime per-reference data attached to forms: a singly linked list of
+//! typed entries, a presence bitset over type bytes, and per-type data
+//! classes. Generated from the canon element traces for this system; the
+//! list runtime below follows the canon bodies operation by operation
+//! (insertion order, presence-bit maintenance, cache invalidation).
+//!
+//! Form and object references are represented as `FormRef` handles
+//! (0 = none), matching how the rest of the port refers to forms before
+//! the form runtime exists.
+
+/// Handle to a form or object reference; 0 means none.
+pub type FormRef = u32;
+
+/// Fallback returned by the float getters for type bytes 0x25, 0x54 and
+/// 0x56 when the entry is absent: canon returns one shared global float.
+/// Its value was resolved from the original executable's data section;
+/// evidence is recorded in the step-2 audit records.
+pub const SHARED_FLOAT_DEFAULT: f32 = -1.0;
+
+/// Lock data held by the lock extra entry. The comparator checks the
+/// fields in this order: field_08, field_04, the key's level category,
+/// field_0c, field_10.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LockData {
+    /// Key form handle (compared through `lock_level_category`).
+    pub key: FormRef,
+    pub field_04: u32,
+    pub field_08: u32,
+    pub field_0c: u32,
+    pub field_10: u32,
+}
+
+/// Upper limits of the five lock level categories, resolved from the
+/// original executable's data section; evidence is recorded in the
+/// step-2 audit records. No code in the original executable writes to
+/// this table, so the limits are baked in as constants.
+pub const LOCK_LEVEL_LIMITS: [i32; 5] = [0, 25, 50, 75, 100];
+
+/// Level category of a lock key value: 0..=5 by the five ascending
+/// limits in `LOCK_LEVEL_LIMITS`.
+pub fn lock_level_category(value: i32) -> i32 {
+    for (i, t) in LOCK_LEVEL_LIMITS.iter().enumerate() {
+        if value <= *t {
+            return i as i32;
+        }
+    }
+    5
+}
+
+impl LockData {
+    /// Comparator with the canon field order, using raw key comparison.
+    pub fn is_not_equal(&self, other: &LockData) -> bool {
+        if self.field_08 != other.field_08 {
+            return true;
+        }
+        if self.field_04 != other.field_04 {
+            return true;
+        }
+        if self.key != other.key {
+            return true;
+        }
+        if self.field_0c != other.field_0c {
+            return true;
+        }
+        if self.field_10 != other.field_10 {
+            return true;
+        }
+        false
+    }
+
+    /// Comparator variant where the key is compared by level category
+    /// (the canon behaviour) instead of by raw value.
+    pub fn is_not_equal_categorized(&self, other: &LockData) -> bool {
+        if self.field_08 != other.field_08 {
+            return true;
+        }
+        if self.field_04 != other.field_04 {
+            return true;
+        }
+        if lock_level_category(self.key as i32)
+            != lock_level_category(other.key as i32)
+        {
+            return true;
+        }
+        if self.field_0c != other.field_0c {
+            return true;
+        }
+        if self.field_10 != other.field_10 {
+            return true;
+        }
+        false
+    }
+}
+
+/// Teleport data held by the teleport extra entry.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TeleportData {
+    pub door: FormRef,
+    pub position: [f32; 3],
+    pub rotation: [f32; 3],
+    /// Serialized length reported by the teleport data's own size routine
+    /// (defined in its own canon unit); used by the list save-size walk.
+    pub serialized_len: u16,
+}
+
+/// Timed value payload held by the timed-value extra entry. The canon
+/// apply operation writes this structure; the word at offset 0x0C is the
+/// one the list getter exposes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TimedValueData {
+    pub words: [u32; 4],
+}
+
+impl TimedValueData {
+    /// The word at offset 0x0C of the payload.
+    pub fn field_at_0c(&self) -> u32 {
+        self.words[3]
+    }
+
+    /// Byte-swap all four words in place (the canon swap applied to
+    /// this payload when a byte-swapped file is read).
+    pub fn swap_words(&mut self) {
+        for w in self.words.iter_mut() {
+            *w = w.swap_bytes();
+        }
+    }
+}
+
+/// Whether an entry of this type is "copyable" for the copy/compare
+/// walks: canon returns false for type bytes 1, 2, 4, 12, 15, 16, 17,
+/// 21, 41, 52, 64, 75, 82, 84, 85 and 88, and true for everything else
+/// (including a missing entry).
+pub fn is_copyable(entry: Option<&ExtraData>) -> bool {
+    match entry {
+        None => true,
+        Some(e) => !matches!(
+            e.type_id(),
+            1 | 2 | 4 | 12 | 15 | 16 | 17 | 21 | 41 | 52 | 64 | 75 | 82 | 84 | 85 | 88
+        ),
+    }
+}
+
+/// Context the list save-size walk reads from the game state.
+pub struct SaveSizeContext<'a> {
+    /// Whether the extended save header is in use (adds 6 to the base).
+    pub extended_header: bool,
+    /// Save format version, compared against 0x40 for the package case.
+    pub save_version: u32,
+    /// Whether the owning reference reports the actor flag used by the
+    /// type 0x0C save case.
+    pub owner_is_actor: bool,
+    /// Whether a form id exists in the data handler (package case).
+    pub form_id_exists: &'a dyn Fn(FormRef) -> bool,
+}
+
+/// A list of extra-data entries with the canon presence bitset
+/// (18 bytes at the head of the list object; bit index = type byte)
+/// and a per-type lookup cache invalidated on every mutation.
+#[derive(Clone, Debug)]
+pub struct ExtraDataList {
+    entries: Vec<ExtraData>,
+    presence: [u8; 0x12],
+    cache: [Option<usize>; 0x8D],
+}
+
+impl Default for ExtraDataList {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            presence: [0; 0x12],
+            cache: std::array::from_fn(|_| None),
+        }
+    }
+}
+
+impl ExtraDataList {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// All entries in list order (head first).
+    pub fn entries(&self) -> &[ExtraData] {
+        &self.entries
+    }
+
+    /// Number of entries in the list (canon count walk).
+    pub fn count(&self) -> i32 {
+        self.entries.len() as i32
+    }
+
+    fn invalidate_cache(&mut self) {
+        self.cache = [None; 0x8D];
+    }
+
+    fn mark_type(&mut self, type_id: u8, present: bool) {
+        let index = (type_id >> 3) as usize;
+        if index < 0x12 {
+            let bit = 1u8 << (type_id % 8);
+            if present {
+                self.presence[index] |= bit;
+            } else {
+                self.presence[index] &= !bit;
+            }
+        }
+    }
+
+    /// Presence-bit test used by every typed getter.
+    pub fn has_type(&self, type_id: u8) -> bool {
+        let index = (type_id >> 3) as usize;
+        if index >= 0x12 {
+            return false;
+        }
+        self.presence[index] & (1u8 << (type_id % 8)) != 0
+    }
+
+    /// Clear the list. With `destroy`, entries are dropped; without it the
+    /// canon body only detaches the head and zeroes the presence bytes  E    /// in this owned representation both paths end with an empty list.
+    pub fn clear(&mut self, _destroy: bool) {
+        self.invalidate_cache();
+        self.entries.clear();
+        self.presence = [0; 0x12];
+    }
+
+    /// Add an entry. Type bytes 0x0C, 0x0D, 0x0E, 0x15 and 0x2B are
+    /// prepended at the head; all other types are appended at the tail.
+    /// The presence bit for the type is set.
+    pub fn add(&mut self, extra: ExtraData) {
+        let type_id = extra.type_id();
+        self.invalidate_cache();
+        match type_id {
+            0x0C | 0x0D | 0x0E | 0x15 | 0x2B => self.entries.insert(0, extra),
+            _ => self.entries.push(extra),
+        }
+        self.mark_type(type_id, true);
+    }
+
+    /// Remove the first entry of the given type, if any. Canon clears the
+    /// presence bit afterwards even if a duplicate of the type remains.
+    pub fn remove_by_type(&mut self, type_id: u8) {
+        self.invalidate_cache();
+        if let Some(pos) = self.entries.iter().position(|e| e.type_id() == type_id) {
+            self.entries.remove(pos);
+        }
+        self.mark_type(type_id, false);
+    }
+
+    /// Find the entry of the given type: presence bit first, then the
+    /// cache, then a head-to-tail scan that fills the cache.
+    pub fn get_by_type(&self, type_id: u8) -> Option<&ExtraData> {
+        if !self.has_type(type_id) {
+            return None;
+        }
+        if let Some(idx) = self.cache.get(type_id as usize).copied().flatten() {
+            if let Some(e) = self.entries.get(idx) {
+                if e.type_id() == type_id {
+                    return Some(e);
+                }
+            }
+        }
+        self.entries.iter().find(|e| e.type_id() == type_id)
+    }
+
+    pub fn get_by_type_mut(&mut self, type_id: u8) -> Option<&mut ExtraData> {
+        if !self.has_type(type_id) {
+            return None;
+        }
+        let pos = self.entries.iter().position(|e| e.type_id() == type_id)?;
+        Some(&mut self.entries[pos])
+    }
+
+    /// Index of the entry before the first entry of the given type
+    /// (canon returns the previous node; None when the first match is the
+    /// head or when the type is not present).
+    pub fn find_previous_index(&self, type_id: u8) -> Option<usize> {
+        if !self.has_type(type_id) {
+            return None;
+        }
+        let mut previous = None;
+        for (i, e) in self.entries.iter().enumerate() {
+            if e.type_id() == type_id {
+                break;
+            }
+            previous = Some(i);
+        }
+        previous
+    }
+
+    /// Remove one specific entry (identified by index). The presence bit
+    /// for its type is cleared, as in the canon remove-entry body.
+    pub fn remove_entry(&mut self, index: usize) -> Option<ExtraData> {
+        if index >= self.entries.len() {
+            return None;
+        }
+        self.invalidate_cache();
+        let removed = self.entries.remove(index);
+        self.mark_type(removed.type_id(), false);
+        Some(removed)
+    }
+
+    /// Remove every copyable entry (canon RemoveAllCopyableExtra).
+    pub fn remove_all_copyable(&mut self) {
+        self.invalidate_cache();
+        let mut kept = Vec::with_capacity(self.entries.len());
+        for e in std::mem::take(&mut self.entries) {
+            if !is_copyable(Some(&e)) {
+                kept.push(e);
+            }
+        }
+        self.entries = kept;
+    }
+
+    /// Remove non-persistent cell data: type 4 always survives; types 1
+    /// and 2 survive only when `keep_transient` (a canon global flag bit)
+    /// is set; every other type is removed.
+    pub fn remove_non_persistent_cell_data(&mut self, keep_transient: bool) {
+        self.invalidate_cache();
+        let mut kept = Vec::with_capacity(self.entries.len());
+        for e in std::mem::take(&mut self.entries) {
+            let keep = match e.type_id() {
+                4 => true,
+                1 | 2 => keep_transient,
+                _ => false,
+            };
+            if keep {
+                kept.push(e);
+            } else {
+                self.mark_type(e.type_id(), false);
+            }
+        }
+        self.entries = kept;
+    }
+
+    /// Whether the list holds a worn entry: with `worn_left`, only the
+    /// worn-left type counts; otherwise either worn type counts.
+    pub fn is_worn(&self, worn_left: bool) -> bool {
+        if worn_left {
+            self.has_type(0x17)
+        } else {
+            self.has_type(0x16) || self.has_type(0x17)
+        }
+    }
+
+    /// Set or clear the worn marker: the persistent form uses the
+    /// worn-left type, the plain form the worn type.
+    pub fn set_worn(&mut self, add: bool, persistent: bool) {
+        let (type_id, entry) = if persistent {
+            (0x17, ExtraData::ExtraWornLeft(ExtraWornLeft))
+        } else {
+            (0x16, ExtraData::ExtraWorn(ExtraWorn))
+        };
+        if add {
+            if !self.has_type(type_id) {
+                self.add(entry);
+            }
+        } else if self.has_type(type_id) {
+            self.remove_by_type(type_id);
+        }
+    }
+
+    /// Compare against another list (canon CompareListForContainer):
+    /// returns true when the lists differ. When `compare_script_and_owner`
+    /// is false, script (0x0D) and ownership (0x21) entries in the other
+    /// list force a difference; types 0x24 and 0x4A are skipped.
+    pub fn differs_from(&self, other: &ExtraDataList, compare_script_and_owner: bool) -> bool {
+        for work in other.entries.iter() {
+            if !compare_script_and_owner {
+                if work.type_id() == 0x0D || work.type_id() == 0x21 {
+                    return true;
+                }
+            }
+            if work.type_id() != 0x24 && work.type_id() != 0x4A {
+                let extra = self.get_by_type(work.type_id());
+                match extra {
+                    None => return true,
+                    Some(e) => {
+                        if e.is_not_equal(Some(work)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// Full two-direction list comparison (canon CompareList): copyable
+    /// entries are compared both ways, then, when the entry counts
+    /// differ, a third pass checks presence of this list's copyable
+    /// types in the other list.
+    pub fn compare_list(&self, other: &ExtraDataList) -> bool {
+        let mut different = false;
+        for work in other.entries.iter() {
+            if is_copyable(Some(work)) {
+                let e = self.get_by_type(work.type_id());
+                if e.is_none() || e.unwrap().is_not_equal(Some(work)) {
+                    different = true;
+                    break;
+                }
+            }
+        }
+        if !different {
+            for work in self.entries.iter() {
+                if is_copyable(Some(work)) {
+                    let e = other.get_by_type(work.type_id());
+                    if e.is_none() || e.unwrap().is_not_equal(Some(work)) {
+                        different = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if self.count() != other.count() {
+            for work in self.entries.iter() {
+                if is_copyable(Some(work)) && other.get_by_type(work.type_id()).is_none() {
+                    different = true;
+                    break;
+                }
+            }
+        }
+        different
+    }
+
+    /// Save-allowed check: every entry's type must be in the canon
+    /// allowed set {0x0D, 0x1C, 0x20, 0x21, 0x24, 0x27, 0x2F, 0x30,
+    /// 0x4A}, plus 0x16 when `include_worn` is set.
+    pub fn all_entries_save_allowed(&self, include_worn: bool) -> bool {
+        for e in self.entries.iter() {
+            let ok = match e.type_id() {
+                0x0D | 0x1C | 0x20 | 0x21 | 0x24 | 0x27 | 0x2F | 0x30 | 0x4A => true,
+                0x16 => include_worn,
+                _ => false,
+            };
+            if !ok {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Ownership scan with the canon quirk: allowed types {0x0D, 0x1C,
+    /// 0x20, 0x24, 0x27, 0x2F, 0x30, 0x4A} are skipped, type 0x21 sets
+    /// the result, and any other type clears a set result and returns
+    /// immediately.
+    pub fn only_allowed_extras_with_ownership(&self) -> bool {
+        let mut result = false;
+        for e in self.entries.iter() {
+            match e.type_id() {
+                0x0D | 0x1C | 0x20 | 0x24 | 0x27 | 0x2F | 0x30 | 0x4A => {}
+                0x21 => result = true,
+                _ => {
+                    if result {
+                        result = false;
+                    }
+                    return result;
+                }
+            }
+        }
+        result
+    }
+
+    /// Serialized size of the list in a save (canon save-size walk):
+    /// base 2, plus 6 with the extended header; then per entry a payload
+    /// size by type, plus 1 for the type byte whenever the payload size
+    /// is non-zero or the type is 0x1F.
+    pub fn save_size(&self, flags: u32, ctx: &SaveSizeContext) -> u16 {
+        let mut size: u32 = 0;
+        if ctx.extended_header {
+            size = 6;
+        }
+        size += 2;
+        for extra in self.entries.iter() {
+            let prev_size = size;
+            match extra {
+                ExtraData::ExtraLock(_) => {
+                    if flags & 0x1000 != 0 {
+                        size += 6;
+                    }
+                }
+                ExtraData::ExtraPackage(p) => {
+                    size += 0xE;
+                    if ctx.save_version >= 0x40
+                        && p.package_data != 0
+                        && (ctx.form_id_exists)(p.package_data)
+                    {
+                        size += p.package_data_serialized_len as u32 + 1;
+                    }
+                }
+                ExtraData::ExtraRunOncePacks(p) => {
+                    let count = p.packs.iter().filter(|f| **f != 0).count() as u32;
+                    size += 2 + count + count * 4;
+                }
+                ExtraData::ExtraPackageStartLocation(_) => {
+                    size += 0x20;
+                }
+                ExtraData::ExtraFollower(p) => {
+                    let count = p.followers.iter().filter(|f| **f != 0).count() as u32;
+                    size += count * 4 + 2;
+                }
+                ExtraData::ExtraTeleport(t) => {
+                    if flags & 0x20000 != 0 {
+                        size += t.data.serialized_len as u32;
+                    }
+                }
+                ExtraData::ExtraLastFinishedSequence(s) => {
+                    if flags & 0x10000000 != 0 {
+                        size += s.sequence.len() as u32 + 1;
+                    }
+                }
+                ExtraData::ExtraIntValue0C(_) => {
+                    if ctx.owner_is_actor {
+                        size += 4;
+                    }
+                }
+                ExtraData::ExtraMultiBoundData(_) | ExtraData::ExtraHeadingTarget(_) => {
+                    size += 4;
+                }
+                ExtraData::ExtraInfoGeneralTopic(t) => {
+                    if t.data_serialized_len > 0 {
+                        size += t.data_serialized_len as u32;
+                    }
+                }
+                ExtraData::ExtraByteData(_) => {
+                    size += 1;
+                }
+                _ => {}
+            }
+            if prev_size != size || extra.type_id() == 0x1F {
+                size += 1;
+            }
+        }
+        size as u16
+    }
+}
+
+/// Per-type extra data class for type byte 0x0C.
+/// value getter defaults to 0; the save-size walk adds 4 only when the owning reference reports its actor flag.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraIntValue0C {
+    pub value: i32,
+}
+impl ExtraIntValue0C {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x0D.
+/// ctor installs the supplied script id in the first field and zeroes the second; the list setter writes the first field, the clear helper zeroes the second.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraScript {
+    pub script: FormRef,
+    pub script_data: u32,
+}
+impl ExtraScript {
+    pub fn new(script: FormRef, script_data: u32) -> Self { Self { script, script_data } }
+}
+
+/// Per-type extra data class for type byte 0x0E.
+/// get-or-create accessor returns the entry; value getter defaults to 1 in one accessor and to 0 in another, so both getters are generated on the list.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraIntValue0E {
+    pub value: u32,
+    /// Second field of the action entry, at offset 0x10; the action
+    /// setter removes the entry for value 1 only while this is zero.
+    pub field_10: u32,
+}
+impl ExtraIntValue0E {
+    pub fn new(value: u32) -> Self { Self { value, field_10: 0 } }
+}
+
+/// Per-type extra data class for type byte 0x0F.
+/// ctor copies the reference's rotation (at +0x0C) and position (at +0x18).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraStartingPosition {
+    pub rotation: [f32; 3],
+    pub position: [f32; 3],
+}
+impl ExtraStartingPosition {
+    pub fn new(rotation: [f32; 3], position: [f32; 3]) -> Self { Self { rotation, position } }
+}
+
+/// Per-type extra data class for type byte 0x15.
+/// setter only writes when the value is non-zero; getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraIntValue15 {
+    pub value: i32,
+}
+impl ExtraIntValue15 {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x16.
+/// payload-less worn marker.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraWorn;
+
+/// Per-type extra data class for type byte 0x17.
+/// payload-less worn-left marker.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraWornLeft;
+
+/// Per-type extra data class for type byte 0x18.
+/// ctor stores cell if non-null else worldspace as location; comparator memcmps the 0x14 bytes from +0x0C (all three fields).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPackageStartLocation {
+    pub location: FormRef,
+    pub position: [f32; 3],
+    pub z_angle: f32,
+}
+impl ExtraPackageStartLocation {
+    pub fn new(location: FormRef, position: [f32; 3], z_angle: f32) -> Self { Self { location, position, z_angle } }
+}
+
+/// Per-type extra data class for type byte 0x19.
+/// ctor defaults: data 0, field_10 -1, field_14 0, three flag bytes false. Accessors read/write field_10, field_14 and each flag byte.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPackage {
+    pub package_data: u32,
+    pub package_data_serialized_len: u16,
+    pub field_10: i32,
+    pub field_14: i32,
+    pub flag_18: bool,
+    pub flag_19: bool,
+    pub flag_1a: bool,
+}
+impl ExtraPackage {
+    pub fn new(package_data: u32, package_data_serialized_len: u16, field_10: i32, field_14: i32, flag_18: bool, flag_19: bool, flag_1a: bool) -> Self { Self { package_data, package_data_serialized_len, field_10, field_14, flag_18, flag_19, flag_1a } }
+}
+
+/// Per-type extra data class for type byte 0x1A.
+/// ctor installs the supplied int; value getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraValue {
+    pub value: i32,
+}
+impl ExtraValue {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x1B.
+/// ctor allocates the pack list; save-size counts non-null items.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraRunOncePacks {
+    pub packs: Vec<FormRef>,
+}
+impl ExtraRunOncePacks {
+    pub fn new(packs: Vec<FormRef>) -> Self { Self { packs } }
+}
+
+/// Per-type extra data class for type byte 0x1C.
+/// set-or-create accessor (its guard conditions live in another system).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue1C {
+    pub value: u32,
+}
+impl ExtraDataValue1C {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x1D.
+/// ctor allocates the follower list; save-size counts non-null items.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraFollower {
+    pub followers: Vec<FormRef>,
+}
+impl ExtraFollower {
+    pub fn new(followers: Vec<FormRef>) -> Self { Self { followers } }
+}
+
+/// Per-type extra data class for type byte 0x1E.
+/// setter: value 4 removes the entry, any other value sets or creates it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue1E {
+    pub data: i32,
+}
+impl ExtraDataValue1E {
+    pub fn new(data: i32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x1F.
+/// payload-less marker toggled by an enable/disable setter pair; the save-size routine counts its type byte even though it has no payload.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraEnableParent;
+
+/// Per-type extra data class for type byte 0x20.
+/// canon add accessor first writes an existing entry, then still appends a new entry and returns it; reproduced in the list method add_value_20.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue20 {
+    pub value: i32,
+}
+impl ExtraDataValue20 {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x21.
+/// comparator compares only the owner field.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraOwnership {
+    pub owner: FormRef,
+}
+impl ExtraOwnership {
+    pub fn new(owner: FormRef) -> Self { Self { owner } }
+}
+
+/// Per-type extra data class for type byte 0x22.
+/// comparator compares only the global field.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraGlobal {
+    pub global: FormRef,
+}
+impl ExtraGlobal {
+    pub fn new(global: FormRef) -> Self { Self { global } }
+}
+
+/// Per-type extra data class for type byte 0x23.
+/// value getter defaults to -1.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraIntValue23 {
+    pub value: i32,
+}
+impl ExtraIntValue23 {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x24.
+/// comparator compares the count; the list getter returns the count as short and defaults to 1.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraCount {
+    pub count: i16,
+}
+impl ExtraCount {
+    pub fn new(count: i16) -> Self { Self { count } }
+}
+
+/// Per-type extra data class for type byte 0x25.
+/// float setter creates the entry when absent; getter falls back to a shared canon global float (see SHARED_FLOAT_DEFAULT note). Comparator compares health.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraHealthPercentage {
+    pub health: f32,
+}
+impl ExtraHealthPercentage {
+    pub fn new(health: f32) -> Self { Self { health } }
+}
+
+/// Per-type extra data class for type byte 0x26.
+/// byte setter creates the entry when absent; getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraByteValue26 {
+    pub value: u8,
+}
+impl ExtraByteValue26 {
+    pub fn new(value: u8) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x27.
+/// float setter creates the entry when absent.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraFloatValue27 {
+    pub value: f32,
+}
+impl ExtraFloatValue27 {
+    pub fn new(value: f32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x2A.
+/// the lock-data setter replaces the held LockData; comparator compares the LockData fields in order 08, 04, key category, 0C, 10 (see LockData).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraLock {
+    pub data: LockData,
+}
+impl ExtraLock {
+    pub fn new(data: LockData) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x2B.
+/// data getter returns the held teleport data; comparator delegates to the teleport data comparison in its own canon unit.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraTeleport {
+    pub data: TeleportData,
+}
+impl ExtraTeleport {
+    pub fn new(data: TeleportData) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x2E.
+/// ctor zeroes both fields; separate getters read each.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPair2E {
+    pub first: i32,
+    pub second: i32,
+}
+impl ExtraPair2E {
+    pub fn new(first: i32, second: i32) -> Self { Self { first, second } }
+}
+
+/// Per-type extra data class for type byte 0x2F.
+/// setter writes the value and clears the flag byte.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraIntValue2F {
+    pub value: i32,
+    pub flag: u8,
+}
+impl ExtraIntValue2F {
+    pub fn new(value: i32, flag: u8) -> Self { Self { value, flag } }
+}
+
+/// Per-type extra data class for type byte 0x30.
+/// float getter defaults to 1.0; comparator compares health.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraHealth {
+    pub health: f32,
+}
+impl ExtraHealth {
+    pub fn new(health: f32) -> Self { Self { health } }
+}
+
+/// Per-type extra data class for type byte 0x39.
+/// pointer setter removes the entry when passed null; save-size adds 4.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraMultiBoundData {
+    pub data: u32,
+}
+impl ExtraMultiBoundData {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x3B.
+/// pointer setter removes the entry when passed null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue3B {
+    pub value: u32,
+}
+impl ExtraDataValue3B {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x3C.
+/// setter removes the entry when passed 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue3C {
+    pub value: i32,
+}
+impl ExtraDataValue3C {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x3D.
+/// consume accessors read the data, clear it, remove the entry, return true.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraSavedHavokData {
+    pub data: u32,
+}
+impl ExtraSavedHavokData {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x41.
+/// ctor copies the supplied text; comparator is a string compare; save-size adds strlen + 1 when the save flag 0x10000000 is set.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraLastFinishedSequence {
+    pub sequence: String,
+}
+impl ExtraLastFinishedSequence {
+    pub fn new(sequence: String) -> Self { Self { sequence } }
+}
+
+/// Per-type extra data class for type byte 0x42.
+/// consume accessor reads the data, clears it, removes the entry, returns true.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraSavedAnimation {
+    pub data: u32,
+}
+impl ExtraSavedAnimation {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x44.
+/// pointer setter creates the entry when absent.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue44 {
+    pub value: u32,
+}
+impl ExtraDataValue44 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x45.
+/// get-or-create accessor returns an object whose methods live in another unit.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraObject45;
+
+/// Per-type extra data class for type byte 0x46.
+/// ctor installs the target reference; save-size adds 4.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraHeadingTarget {
+    pub target: FormRef,
+}
+impl ExtraHeadingTarget {
+    pub fn new(target: FormRef) -> Self { Self { target } }
+}
+
+/// Per-type extra data class for type byte 0x48.
+/// ctor installs the supplied float.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraFloatValue48 {
+    pub value: f32,
+}
+impl ExtraFloatValue48 {
+    pub fn new(value: f32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x4A.
+/// setter stores the low byte of the supplied int; getter defaults to 0xFF.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraByteValue4A {
+    pub value: u8,
+}
+impl ExtraByteValue4A {
+    pub fn new(value: u8) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x4C.
+/// ctor, when the reference is non-null, copies its position and start position into all three fields.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraEditorRefMoveData {
+    pub reference_position: [f32; 3],
+    pub start_position: [f32; 3],
+    pub current_position: [f32; 3],
+}
+impl ExtraEditorRefMoveData {
+    pub fn new(reference_position: [f32; 3], start_position: [f32; 3], current_position: [f32; 3]) -> Self { Self { reference_position, start_position, current_position } }
+}
+
+/// Per-type extra data class for type byte 0x4D.
+/// set-or-create accessor writes the value; save-size adds the held data's serialized length when present.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraInfoGeneralTopic {
+    pub value: i32,
+    pub data_serialized_len: u16,
+}
+impl ExtraInfoGeneralTopic {
+    pub fn new(value: i32, data_serialized_len: u16) -> Self { Self { value, data_serialized_len } }
+}
+
+/// Per-type extra data class for type byte 0x4E.
+/// ctor installs the supplied byte; save-size adds 1.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraByteData {
+    pub value: u8,
+}
+impl ExtraByteData {
+    pub fn new(value: u8) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x4F.
+/// ctor installs (value, flag, extra); the out-param getter defaults to (-1, 0, 0).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraTriple4F {
+    pub value: i32,
+    pub flag: u8,
+    pub extra: i32,
+}
+impl ExtraTriple4F {
+    pub fn new(value: i32, flag: u8, extra: i32) -> Self { Self { value, flag, extra } }
+}
+
+/// Per-type extra data class for type byte 0x50.
+/// getter reads the byte at +0x0D and defaults to 0xFF.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue50 {
+    pub field_0d: u8,
+}
+impl ExtraDataValue50 {
+    pub fn new(field_0d: u8) -> Self { Self { field_0d } }
+}
+
+/// Per-type extra data class for type byte 0x51.
+/// pointer setter removes the entry when passed null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue51 {
+    pub data: u32,
+}
+impl ExtraDataValue51 {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x53.
+/// keyed-map object; its map operations live in another unit.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraObject53;
+
+/// Per-type extra data class for type byte 0x54.
+/// getter falls back to the shared canon global float.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraFloatValue54 {
+    pub value: f32,
+}
+impl ExtraFloatValue54 {
+    pub fn new(value: f32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x55.
+/// ctor zeroes an actor field; plain getter returns the entry.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraObject55;
+
+/// Per-type extra data class for type byte 0x56.
+/// float setter creates the entry when absent; getter falls back to the shared canon global float.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraFloatValue56 {
+    pub value: f32,
+}
+impl ExtraFloatValue56 {
+    pub fn new(value: f32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x57.
+/// ctor zeroes both fields; the list setter forwards to the entry's own method.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPair57 {
+    pub data: u32,
+    pub extra: u32,
+}
+impl ExtraPair57 {
+    pub fn new(data: u32, extra: u32) -> Self { Self { data, extra } }
+}
+
+/// Per-type extra data class for type byte 0x5A.
+/// add accessor only creates the entry when absent, from the source's portal.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraNavMeshPortal {
+    pub portal: u32,
+}
+impl ExtraNavMeshPortal {
+    pub fn new(portal: u32) -> Self { Self { portal } }
+}
+
+/// Per-type extra data class for type byte 0x5B.
+/// set-or-create accessor writes both fields.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPair5B {
+    pub first: i32,
+    pub second: i32,
+}
+impl ExtraPair5B {
+    pub fn new(first: i32, second: i32) -> Self { Self { first, second } }
+}
+
+/// Per-type extra data class for type byte 0x5C.
+/// setter removes the entry when passed 0.0; getter defaults to 0.0; comparator compares radius.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraRadius {
+    pub radius: f32,
+}
+impl ExtraRadius {
+    pub fn new(radius: f32) -> Self { Self { radius } }
+}
+
+/// Per-type extra data class for type byte 0x5D.
+/// setter removes the entry when passed 0.0; getter defaults to 0.0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraRadiation {
+    pub radiation: f32,
+}
+impl ExtraRadiation {
+    pub fn new(radiation: f32) -> Self { Self { radiation } }
+}
+
+/// Per-type extra data class for type byte 0x5F.
+/// get-or-create accessor returns the entry object.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraObject5F;
+
+/// Per-type extra data class for type byte 0x62.
+/// setter frees and replaces the held data.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue62 {
+    pub data: u32,
+}
+impl ExtraDataValue62 {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x63.
+/// setter removes the entry when passed 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue63 {
+    pub value: i32,
+}
+impl ExtraDataValue63 {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x65.
+/// value getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue65 {
+    pub value: u32,
+}
+impl ExtraDataValue65 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x66.
+/// value getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue66 {
+    pub value: u32,
+}
+impl ExtraDataValue66 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x67.
+/// pointer setter removes the entry when passed null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue67 {
+    pub value: u32,
+}
+impl ExtraDataValue67 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x68.
+/// setter applies the supplied timed value to the held data, creating the entry when absent; a null value removes the entry. The apply operation itself lives in the neighbouring canon unit.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraTimedValue {
+    pub timed: TimedValueData,
+}
+impl ExtraTimedValue {
+    pub fn new(timed: TimedValueData) -> Self { Self { timed } }
+}
+
+/// Per-type extra data class for type byte 0x69.
+/// pointer setter removes the entry when passed null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue69 {
+    pub data: u32,
+}
+impl ExtraDataValue69 {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x6E.
+/// setter only writes when both ammo and count are non-zero.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraAmmo {
+    pub ammo: FormRef,
+    pub count: i32,
+}
+impl ExtraAmmo {
+    pub fn new(ammo: FormRef, count: i32) -> Self { Self { ammo, count } }
+}
+
+/// Per-type extra data class for type byte 0x70.
+/// setter creates the entry with the value when absent.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue70 {
+    pub data: i32,
+}
+impl ExtraDataValue70 {
+    pub fn new(data: i32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x73.
+/// ctor allocates the pair list.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraSayTopicInfoOnceADay {
+    pub pairs: Vec<(FormRef, u32)>,
+}
+impl ExtraSayTopicInfoOnceADay {
+    pub fn new(pairs: Vec<(FormRef, u32)>) -> Self { Self { pairs } }
+}
+
+/// Per-type extra data class for type byte 0x74.
+/// pointer setter removes the entry when passed null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue74 {
+    pub data: u32,
+}
+impl ExtraDataValue74 {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x75.
+/// value getters default to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue75 {
+    pub value: i32,
+}
+impl ExtraDataValue75 {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x79.
+/// ctor zeroes the room field.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraRoom {
+    pub room: FormRef,
+}
+impl ExtraRoom {
+    pub fn new(room: FormRef) -> Self { Self { room } }
+}
+
+/// Per-type extra data class for type byte 0x80.
+/// payload-less marker.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraIgnoredBySandbox;
+
+/// Per-type extra data class for type byte 0x81.
+/// value getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue81 {
+    pub value: u32,
+}
+impl ExtraDataValue81 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x83.
+/// ctor installs the supplied sound handle.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraWeaponIdleSound {
+    pub sound_handle: u32,
+}
+impl ExtraWeaponIdleSound {
+    pub fn new(sound_handle: u32) -> Self { Self { sound_handle } }
+}
+
+/// Per-type extra data class for type byte 0x84.
+/// getter returns a reference to the value field.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue84 {
+    pub value: i32,
+}
+impl ExtraDataValue84 {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x86.
+/// the out-param getter defaults to (-1, 0, 0).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraTriple86 {
+    pub value: i32,
+    pub flag: u8,
+    pub extra: i32,
+}
+impl ExtraTriple86 {
+    pub fn new(value: i32, flag: u8, extra: i32) -> Self { Self { value, flag, extra } }
+}
+
+/// Per-type extra data class for type byte 0x87.
+/// ctor installs (value, flag, extra).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraTriple87 {
+    pub value: i32,
+    pub flag: u8,
+    pub extra: i32,
+}
+impl ExtraTriple87 {
+    pub fn new(value: i32, flag: u8, extra: i32) -> Self { Self { value, flag, extra } }
+}
+
+/// Per-type extra data class for type byte 0x88.
+/// ctor copies the source entry's value field, or 0 when the source is null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue88 {
+    pub value: u32,
+}
+impl ExtraDataValue88 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x89.
+/// value getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue89 {
+    pub value: u32,
+}
+impl ExtraDataValue89 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x8B.
+/// get-or-create accessor returns the entry object.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraObject8B;
+
+/// Per-type extra data class for type byte 0x8C.
+/// value getter defaults to 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue8C {
+    pub value: u32,
+}
+impl ExtraDataValue8C {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+
+/// Per-type extra data class for type byte 0x03.
+/// the value setter writes or creates the entry for a non-null value
+/// and removes the entry for null; the comparator compares the held
+/// handle at +0x0C.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue03 {
+    pub value: u32,
+}
+impl ExtraDataValue03 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x04.
+/// holds a handle to a region-list object; the setter replaces the
+/// held list (or removes the entry when passed none).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraRegionList {
+    pub region_list: u32,
+}
+impl ExtraRegionList {
+    pub fn new(region_list: u32) -> Self { Self { region_list } }
+}
+
+/// Per-type extra data class for type byte 0x07 (cell music type).
+/// the comparator compares the held integer at +0x0C after the base
+/// comparison; the value setter removes the entry for 0.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraCellMusicType {
+    pub value: i32,
+}
+impl ExtraCellMusicType {
+    pub fn new(value: i32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x08 (cell climate).
+/// the comparator compares the held climate form handle at +0x0C
+/// after the base comparison.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraCellClimate {
+    pub climate: FormRef,
+}
+impl ExtraCellClimate {
+    pub fn new(climate: FormRef) -> Self { Self { climate } }
+}
+
+/// Per-type extra data class for type byte 0x13.
+/// the position setter creates the entry when absent and writes the
+/// position triple at +0x0C.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue13 {
+    pub position: [f32; 3],
+}
+impl ExtraDataValue13 {
+    pub fn new(position: [f32; 3]) -> Self { Self { position } }
+}
+
+/// Per-type extra data class for type byte 0x14 (ragdoll data).
+/// the payload is a handle to the ragdoll data object held at +0x0C.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraRagDollData {
+    pub data: u32,
+}
+impl ExtraRagDollData {
+    pub fn new(data: u32) -> Self { Self { data } }
+
+    /// Comparator with the canon branch shape: a null held handle
+    /// compares by handle inequality; a non-null handle delegates to
+    /// the owning system's deep comparison of the two ragdoll data
+    /// objects, supplied here as `deep_differs`.
+    pub fn is_not_equal_with(
+        &self,
+        other: &ExtraRagDollData,
+        deep_differs: &dyn Fn(u32, u32) -> bool,
+    ) -> bool {
+        if self.data == 0 {
+            return other.data != self.data;
+        }
+        deep_differs(self.data, other.data)
+    }
+}
+
+/// Per-type extra data class for type byte 0x28 (charge).
+/// the comparator compares the held float at +0x0C after the base
+/// comparison; the charge setter writes or creates the entry.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraCharge {
+    pub charge: f32,
+}
+impl ExtraCharge {
+    pub fn new(charge: f32) -> Self { Self { charge } }
+}
+
+/// Per-type extra data class for type byte 0x2C (map marker data).
+/// the payload is a handle to the marker data object at +0x0C; the
+/// list getter returns it, defaulting to 0 when absent.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraMapMarkerData {
+    pub value: u32,
+}
+impl ExtraMapMarkerData {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x31.
+/// the byte setter writes or creates the entry, and removes the
+/// entry for the sentinel value 255.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraByteValue31 {
+    pub value: u8,
+}
+impl ExtraByteValue31 {
+    pub fn new(value: u8) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x37 (enable-parent data).
+/// holds a reference at +0x0C and a flags byte at +0x10, written by
+/// two separate canon setters.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraEnableParentRef {
+    pub reference: FormRef,
+    pub flags: u8,
+}
+impl ExtraEnableParentRef {
+    pub fn new(reference: FormRef) -> Self { Self { reference, flags: 0 } }
+}
+
+/// Per-type extra data class for type byte 0x3F (poison).
+/// the comparator compares only the held poison form handle at
+/// +0x0C (the canon body performs no base comparison call); the
+/// poison setter writes or creates the entry.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPoison {
+    pub poison: FormRef,
+}
+impl ExtraPoison {
+    pub fn new(poison: FormRef) -> Self { Self { poison } }
+}
+
+/// Per-type extra data class for type byte 0x59 (cell image space).
+/// the comparator compares the held image-space form handle at
+/// +0x0C after the base comparison.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraCellImageSpace {
+    pub image_space: FormRef,
+}
+impl ExtraCellImageSpace {
+    pub fn new(image_space: FormRef) -> Self { Self { image_space } }
+}
+
+/// Per-type extra data class for type byte 0x6B (primitive).
+/// the primitive setter appends a new entry for every non-null
+/// primitive, without a presence check.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPrimitive {
+    pub primitive: u32,
+}
+impl ExtraPrimitive {
+    pub fn new(primitive: u32) -> Self { Self { primitive } }
+}
+
+/// Per-type extra data class for type byte 0x6F (patrol reference data).
+/// the setter removes any existing entry, then appends a new one
+/// when the supplied data handle is non-null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPatrolRefData {
+    pub data: u32,
+}
+impl ExtraPatrolRefData {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x71 (occlusion plane).
+/// the plane setter writes or creates the entry for a non-null
+/// plane handle and removes the entry for null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraOcclusionPlane {
+    pub plane: u32,
+}
+impl ExtraOcclusionPlane {
+    pub fn new(plane: u32) -> Self { Self { plane } }
+}
+
+/// Per-type extra data class for type byte 0x72.
+/// the setter removes any existing entry, then appends a new one
+/// when the supplied data handle is non-null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue72 {
+    pub data: u32,
+}
+impl ExtraDataValue72 {
+    pub fn new(data: u32) -> Self { Self { data } }
+}
+
+/// Room data object held by the type 0x7B entry: a flags byte plus
+/// the list of member reference handles, in list order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RoomData {
+    pub flags: u8,
+    pub refs: Vec<FormRef>,
+}
+
+/// Per-type extra data class for type byte 0x7B (room data).
+/// the setter removes any existing entry, then appends a new one
+/// when the supplied room data is present.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraRoomData {
+    pub data: RoomData,
+}
+impl ExtraRoomData {
+    pub fn new(data: RoomData) -> Self { Self { data } }
+}
+
+/// Per-type extra data class for type byte 0x76.
+/// the setter removes any existing entry, then appends a new one
+/// when the supplied value handle is non-null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue76 {
+    pub value: u32,
+}
+impl ExtraDataValue76 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x77 (portal reference data).
+/// the setter removes any existing entry, then appends a new one
+/// when the supplied portal reference handle is non-null.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraPortalRefData {
+    pub portal_ref: u32,
+}
+impl ExtraPortalRefData {
+    pub fn new(portal_ref: u32) -> Self { Self { portal_ref } }
+}
+
+/// Per-type extra data class for type byte 0x7A (health percentage,
+/// second class). The comparator compares the held float at +0x0C
+/// after the base comparison; the setter removes the entry when the
+/// value equals 1.0 and otherwise writes or creates it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraHealthPerc {
+    pub health_perc: f32,
+}
+impl ExtraHealthPerc {
+    pub fn new(health_perc: f32) -> Self { Self { health_perc } }
+}
+
+/// Per-type extra data class for type byte 0x85 (lit water references).
+/// the comparator first compares the reference counts, then requires
+/// every reference of the other entry to be present in this entry's
+/// list.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraLitWaterRefs {
+    pub refs: Vec<FormRef>,
+}
+impl ExtraLitWaterRefs {
+    pub fn new(refs: Vec<FormRef>) -> Self { Self { refs } }
+}
+
+/// One extra-data entry: a type byte plus its per-type payload.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ExtraData {
+    ExtraIntValue0C(ExtraIntValue0C),
+    ExtraScript(ExtraScript),
+    ExtraIntValue0E(ExtraIntValue0E),
+    ExtraStartingPosition(ExtraStartingPosition),
+    ExtraIntValue15(ExtraIntValue15),
+    ExtraWorn(ExtraWorn),
+    ExtraWornLeft(ExtraWornLeft),
+    ExtraPackageStartLocation(ExtraPackageStartLocation),
+    ExtraPackage(ExtraPackage),
+    ExtraValue(ExtraValue),
+    ExtraRunOncePacks(ExtraRunOncePacks),
+    ExtraDataValue1C(ExtraDataValue1C),
+    ExtraFollower(ExtraFollower),
+    ExtraDataValue1E(ExtraDataValue1E),
+    ExtraEnableParent(ExtraEnableParent),
+    ExtraDataValue20(ExtraDataValue20),
+    ExtraOwnership(ExtraOwnership),
+    ExtraGlobal(ExtraGlobal),
+    ExtraIntValue23(ExtraIntValue23),
+    ExtraCount(ExtraCount),
+    ExtraHealthPercentage(ExtraHealthPercentage),
+    ExtraByteValue26(ExtraByteValue26),
+    ExtraFloatValue27(ExtraFloatValue27),
+    ExtraLock(ExtraLock),
+    ExtraTeleport(ExtraTeleport),
+    ExtraPair2E(ExtraPair2E),
+    ExtraIntValue2F(ExtraIntValue2F),
+    ExtraHealth(ExtraHealth),
+    ExtraMultiBoundData(ExtraMultiBoundData),
+    ExtraDataValue3B(ExtraDataValue3B),
+    ExtraDataValue3C(ExtraDataValue3C),
+    ExtraSavedHavokData(ExtraSavedHavokData),
+    ExtraLastFinishedSequence(ExtraLastFinishedSequence),
+    ExtraSavedAnimation(ExtraSavedAnimation),
+    ExtraDataValue44(ExtraDataValue44),
+    ExtraObject45(ExtraObject45),
+    ExtraHeadingTarget(ExtraHeadingTarget),
+    ExtraFloatValue48(ExtraFloatValue48),
+    ExtraByteValue4A(ExtraByteValue4A),
+    ExtraEditorRefMoveData(ExtraEditorRefMoveData),
+    ExtraInfoGeneralTopic(ExtraInfoGeneralTopic),
+    ExtraByteData(ExtraByteData),
+    ExtraTriple4F(ExtraTriple4F),
+    ExtraDataValue50(ExtraDataValue50),
+    ExtraDataValue51(ExtraDataValue51),
+    ExtraObject53(ExtraObject53),
+    ExtraFloatValue54(ExtraFloatValue54),
+    ExtraObject55(ExtraObject55),
+    ExtraFloatValue56(ExtraFloatValue56),
+    ExtraPair57(ExtraPair57),
+    ExtraNavMeshPortal(ExtraNavMeshPortal),
+    ExtraPair5B(ExtraPair5B),
+    ExtraRadius(ExtraRadius),
+    ExtraRadiation(ExtraRadiation),
+    ExtraObject5F(ExtraObject5F),
+    ExtraDataValue62(ExtraDataValue62),
+    ExtraDataValue63(ExtraDataValue63),
+    ExtraDataValue65(ExtraDataValue65),
+    ExtraDataValue66(ExtraDataValue66),
+    ExtraDataValue67(ExtraDataValue67),
+    ExtraTimedValue(ExtraTimedValue),
+    ExtraDataValue69(ExtraDataValue69),
+    ExtraAmmo(ExtraAmmo),
+    ExtraDataValue70(ExtraDataValue70),
+    ExtraSayTopicInfoOnceADay(ExtraSayTopicInfoOnceADay),
+    ExtraDataValue74(ExtraDataValue74),
+    ExtraDataValue75(ExtraDataValue75),
+    ExtraRoom(ExtraRoom),
+    ExtraIgnoredBySandbox(ExtraIgnoredBySandbox),
+    ExtraDataValue81(ExtraDataValue81),
+    ExtraWeaponIdleSound(ExtraWeaponIdleSound),
+    ExtraDataValue84(ExtraDataValue84),
+    ExtraTriple86(ExtraTriple86),
+    ExtraTriple87(ExtraTriple87),
+    ExtraDataValue88(ExtraDataValue88),
+    ExtraDataValue89(ExtraDataValue89),
+    ExtraObject8B(ExtraObject8B),
+    ExtraDataValue8C(ExtraDataValue8C),
+    ExtraDataValue03(ExtraDataValue03),
+    ExtraRegionList(ExtraRegionList),
+    ExtraCellMusicType(ExtraCellMusicType),
+    ExtraCellClimate(ExtraCellClimate),
+    ExtraDataValue13(ExtraDataValue13),
+    ExtraRagDollData(ExtraRagDollData),
+    ExtraCharge(ExtraCharge),
+    ExtraMapMarkerData(ExtraMapMarkerData),
+    ExtraByteValue31(ExtraByteValue31),
+    ExtraEnableParentRef(ExtraEnableParentRef),
+    ExtraPoison(ExtraPoison),
+    ExtraCellImageSpace(ExtraCellImageSpace),
+    ExtraPrimitive(ExtraPrimitive),
+    ExtraPatrolRefData(ExtraPatrolRefData),
+    ExtraOcclusionPlane(ExtraOcclusionPlane),
+    ExtraDataValue72(ExtraDataValue72),
+    ExtraRoomData(ExtraRoomData),
+    ExtraDataValue76(ExtraDataValue76),
+    ExtraPortalRefData(ExtraPortalRefData),
+    ExtraHealthPerc(ExtraHealthPerc),
+    ExtraLitWaterRefs(ExtraLitWaterRefs),
+}
+
+impl ExtraData {
+    /// The type byte installed by the class constructor.
+    pub fn type_id(&self) -> u8 {
+        match self {
+            ExtraData::ExtraIntValue0C(_) => 0x0C,
+            ExtraData::ExtraScript(_) => 0x0D,
+            ExtraData::ExtraIntValue0E(_) => 0x0E,
+            ExtraData::ExtraStartingPosition(_) => 0x0F,
+            ExtraData::ExtraIntValue15(_) => 0x15,
+            ExtraData::ExtraWorn(_) => 0x16,
+            ExtraData::ExtraWornLeft(_) => 0x17,
+            ExtraData::ExtraPackageStartLocation(_) => 0x18,
+            ExtraData::ExtraPackage(_) => 0x19,
+            ExtraData::ExtraValue(_) => 0x1A,
+            ExtraData::ExtraRunOncePacks(_) => 0x1B,
+            ExtraData::ExtraDataValue1C(_) => 0x1C,
+            ExtraData::ExtraFollower(_) => 0x1D,
+            ExtraData::ExtraDataValue1E(_) => 0x1E,
+            ExtraData::ExtraEnableParent(_) => 0x1F,
+            ExtraData::ExtraDataValue20(_) => 0x20,
+            ExtraData::ExtraOwnership(_) => 0x21,
+            ExtraData::ExtraGlobal(_) => 0x22,
+            ExtraData::ExtraIntValue23(_) => 0x23,
+            ExtraData::ExtraCount(_) => 0x24,
+            ExtraData::ExtraHealthPercentage(_) => 0x25,
+            ExtraData::ExtraByteValue26(_) => 0x26,
+            ExtraData::ExtraFloatValue27(_) => 0x27,
+            ExtraData::ExtraLock(_) => 0x2A,
+            ExtraData::ExtraTeleport(_) => 0x2B,
+            ExtraData::ExtraPair2E(_) => 0x2E,
+            ExtraData::ExtraIntValue2F(_) => 0x2F,
+            ExtraData::ExtraHealth(_) => 0x30,
+            ExtraData::ExtraMultiBoundData(_) => 0x39,
+            ExtraData::ExtraDataValue3B(_) => 0x3B,
+            ExtraData::ExtraDataValue3C(_) => 0x3C,
+            ExtraData::ExtraSavedHavokData(_) => 0x3D,
+            ExtraData::ExtraLastFinishedSequence(_) => 0x41,
+            ExtraData::ExtraSavedAnimation(_) => 0x42,
+            ExtraData::ExtraDataValue44(_) => 0x44,
+            ExtraData::ExtraObject45(_) => 0x45,
+            ExtraData::ExtraHeadingTarget(_) => 0x46,
+            ExtraData::ExtraFloatValue48(_) => 0x48,
+            ExtraData::ExtraByteValue4A(_) => 0x4A,
+            ExtraData::ExtraEditorRefMoveData(_) => 0x4C,
+            ExtraData::ExtraInfoGeneralTopic(_) => 0x4D,
+            ExtraData::ExtraByteData(_) => 0x4E,
+            ExtraData::ExtraTriple4F(_) => 0x4F,
+            ExtraData::ExtraDataValue50(_) => 0x50,
+            ExtraData::ExtraDataValue51(_) => 0x51,
+            ExtraData::ExtraObject53(_) => 0x53,
+            ExtraData::ExtraFloatValue54(_) => 0x54,
+            ExtraData::ExtraObject55(_) => 0x55,
+            ExtraData::ExtraFloatValue56(_) => 0x56,
+            ExtraData::ExtraPair57(_) => 0x57,
+            ExtraData::ExtraNavMeshPortal(_) => 0x5A,
+            ExtraData::ExtraPair5B(_) => 0x5B,
+            ExtraData::ExtraRadius(_) => 0x5C,
+            ExtraData::ExtraRadiation(_) => 0x5D,
+            ExtraData::ExtraObject5F(_) => 0x5F,
+            ExtraData::ExtraDataValue62(_) => 0x62,
+            ExtraData::ExtraDataValue63(_) => 0x63,
+            ExtraData::ExtraDataValue65(_) => 0x65,
+            ExtraData::ExtraDataValue66(_) => 0x66,
+            ExtraData::ExtraDataValue67(_) => 0x67,
+            ExtraData::ExtraTimedValue(_) => 0x68,
+            ExtraData::ExtraDataValue69(_) => 0x69,
+            ExtraData::ExtraAmmo(_) => 0x6E,
+            ExtraData::ExtraDataValue70(_) => 0x70,
+            ExtraData::ExtraSayTopicInfoOnceADay(_) => 0x73,
+            ExtraData::ExtraDataValue74(_) => 0x74,
+            ExtraData::ExtraDataValue75(_) => 0x75,
+            ExtraData::ExtraRoom(_) => 0x79,
+            ExtraData::ExtraIgnoredBySandbox(_) => 0x80,
+            ExtraData::ExtraDataValue81(_) => 0x81,
+            ExtraData::ExtraWeaponIdleSound(_) => 0x83,
+            ExtraData::ExtraDataValue84(_) => 0x84,
+            ExtraData::ExtraTriple86(_) => 0x86,
+            ExtraData::ExtraTriple87(_) => 0x87,
+            ExtraData::ExtraDataValue88(_) => 0x88,
+            ExtraData::ExtraDataValue89(_) => 0x89,
+            ExtraData::ExtraObject8B(_) => 0x8B,
+            ExtraData::ExtraDataValue8C(_) => 0x8C,
+            ExtraData::ExtraDataValue03(_) => 0x03,
+            ExtraData::ExtraRegionList(_) => 0x04,
+            ExtraData::ExtraCellMusicType(_) => 0x07,
+            ExtraData::ExtraCellClimate(_) => 0x08,
+            ExtraData::ExtraDataValue13(_) => 0x13,
+            ExtraData::ExtraRagDollData(_) => 0x14,
+            ExtraData::ExtraCharge(_) => 0x28,
+            ExtraData::ExtraMapMarkerData(_) => 0x2C,
+            ExtraData::ExtraByteValue31(_) => 0x31,
+            ExtraData::ExtraEnableParentRef(_) => 0x37,
+            ExtraData::ExtraPoison(_) => 0x3F,
+            ExtraData::ExtraCellImageSpace(_) => 0x59,
+            ExtraData::ExtraPrimitive(_) => 0x6B,
+            ExtraData::ExtraPatrolRefData(_) => 0x6F,
+            ExtraData::ExtraOcclusionPlane(_) => 0x71,
+            ExtraData::ExtraDataValue72(_) => 0x72,
+            ExtraData::ExtraRoomData(_) => 0x7B,
+            ExtraData::ExtraDataValue76(_) => 0x76,
+            ExtraData::ExtraPortalRefData(_) => 0x77,
+            ExtraData::ExtraHealthPerc(_) => 0x7A,
+            ExtraData::ExtraLitWaterRefs(_) => 0x85,
+        }
+    }
+
+    /// Base comparison: a missing other entry differs, and entries of
+    /// different type bytes differ; otherwise the per-type comparator runs.
+    pub fn is_not_equal(&self, other: Option<&ExtraData>) -> bool {
+        let other = match other { None => return true, Some(o) => o };
+        if self.type_id() != other.type_id() { return true; }
+        match (self, other) {
+            (ExtraData::ExtraIntValue0C(a), ExtraData::ExtraIntValue0C(b)) => a != b,
+            (ExtraData::ExtraScript(a), ExtraData::ExtraScript(b)) => a.script != b.script,
+            // The action comparator compares only the action byte at
+            // +0x0C, not the trailing field.
+            (ExtraData::ExtraIntValue0E(a), ExtraData::ExtraIntValue0E(b)) => {
+                (a.value as u8) != (b.value as u8)
+            }
+            (ExtraData::ExtraStartingPosition(a), ExtraData::ExtraStartingPosition(b)) => a != b,
+            (ExtraData::ExtraIntValue15(a), ExtraData::ExtraIntValue15(b)) => a != b,
+            (ExtraData::ExtraWorn(_), ExtraData::ExtraWorn(_)) => false,
+            (ExtraData::ExtraWornLeft(_), ExtraData::ExtraWornLeft(_)) => false,
+            (ExtraData::ExtraPackageStartLocation(a), ExtraData::ExtraPackageStartLocation(b)) => a != b,
+            (ExtraData::ExtraPackage(a), ExtraData::ExtraPackage(b)) => a != b,
+            (ExtraData::ExtraValue(a), ExtraData::ExtraValue(b)) => a != b,
+            (ExtraData::ExtraRunOncePacks(a), ExtraData::ExtraRunOncePacks(b)) => a != b,
+            (ExtraData::ExtraDataValue1C(a), ExtraData::ExtraDataValue1C(b)) => a != b,
+            (ExtraData::ExtraFollower(a), ExtraData::ExtraFollower(b)) => a != b,
+            (ExtraData::ExtraDataValue1E(a), ExtraData::ExtraDataValue1E(b)) => a != b,
+            (ExtraData::ExtraEnableParent(_), ExtraData::ExtraEnableParent(_)) => false,
+            (ExtraData::ExtraDataValue20(a), ExtraData::ExtraDataValue20(b)) => a != b,
+            (ExtraData::ExtraOwnership(a), ExtraData::ExtraOwnership(b)) => a.owner != b.owner,
+            (ExtraData::ExtraGlobal(a), ExtraData::ExtraGlobal(b)) => a.global != b.global,
+            (ExtraData::ExtraIntValue23(a), ExtraData::ExtraIntValue23(b)) => a != b,
+            (ExtraData::ExtraCount(a), ExtraData::ExtraCount(b)) => a.count != b.count,
+            (ExtraData::ExtraHealthPercentage(a), ExtraData::ExtraHealthPercentage(b)) => a.health != b.health,
+            (ExtraData::ExtraByteValue26(a), ExtraData::ExtraByteValue26(b)) => a != b,
+            (ExtraData::ExtraFloatValue27(a), ExtraData::ExtraFloatValue27(b)) => a != b,
+            (ExtraData::ExtraLock(a), ExtraData::ExtraLock(b)) => {
+                a.data.is_not_equal_categorized(&b.data)
+            }
+            (ExtraData::ExtraTeleport(a), ExtraData::ExtraTeleport(b)) => a != b,
+            (ExtraData::ExtraPair2E(a), ExtraData::ExtraPair2E(b)) => a != b,
+            (ExtraData::ExtraIntValue2F(a), ExtraData::ExtraIntValue2F(b)) => a != b,
+            (ExtraData::ExtraHealth(a), ExtraData::ExtraHealth(b)) => a.health != b.health,
+            (ExtraData::ExtraMultiBoundData(a), ExtraData::ExtraMultiBoundData(b)) => a != b,
+            (ExtraData::ExtraDataValue3B(a), ExtraData::ExtraDataValue3B(b)) => a != b,
+            (ExtraData::ExtraDataValue3C(a), ExtraData::ExtraDataValue3C(b)) => a != b,
+            (ExtraData::ExtraSavedHavokData(a), ExtraData::ExtraSavedHavokData(b)) => a != b,
+            (ExtraData::ExtraLastFinishedSequence(a), ExtraData::ExtraLastFinishedSequence(b)) => a.sequence != b.sequence,
+            (ExtraData::ExtraSavedAnimation(a), ExtraData::ExtraSavedAnimation(b)) => a != b,
+            (ExtraData::ExtraDataValue44(a), ExtraData::ExtraDataValue44(b)) => a != b,
+            (ExtraData::ExtraObject45(_), ExtraData::ExtraObject45(_)) => false,
+            (ExtraData::ExtraHeadingTarget(a), ExtraData::ExtraHeadingTarget(b)) => a != b,
+            (ExtraData::ExtraFloatValue48(a), ExtraData::ExtraFloatValue48(b)) => a != b,
+            (ExtraData::ExtraByteValue4A(a), ExtraData::ExtraByteValue4A(b)) => a != b,
+            (ExtraData::ExtraEditorRefMoveData(a), ExtraData::ExtraEditorRefMoveData(b)) => a != b,
+            (ExtraData::ExtraInfoGeneralTopic(a), ExtraData::ExtraInfoGeneralTopic(b)) => a != b,
+            (ExtraData::ExtraByteData(a), ExtraData::ExtraByteData(b)) => a != b,
+            (ExtraData::ExtraTriple4F(a), ExtraData::ExtraTriple4F(b)) => a != b,
+            (ExtraData::ExtraDataValue50(a), ExtraData::ExtraDataValue50(b)) => a != b,
+            (ExtraData::ExtraDataValue51(a), ExtraData::ExtraDataValue51(b)) => a != b,
+            (ExtraData::ExtraObject53(_), ExtraData::ExtraObject53(_)) => false,
+            (ExtraData::ExtraFloatValue54(a), ExtraData::ExtraFloatValue54(b)) => a != b,
+            (ExtraData::ExtraObject55(_), ExtraData::ExtraObject55(_)) => false,
+            (ExtraData::ExtraFloatValue56(a), ExtraData::ExtraFloatValue56(b)) => a != b,
+            (ExtraData::ExtraPair57(a), ExtraData::ExtraPair57(b)) => a != b,
+            (ExtraData::ExtraNavMeshPortal(a), ExtraData::ExtraNavMeshPortal(b)) => a != b,
+            (ExtraData::ExtraPair5B(a), ExtraData::ExtraPair5B(b)) => a != b,
+            (ExtraData::ExtraRadius(a), ExtraData::ExtraRadius(b)) => a.radius != b.radius,
+            (ExtraData::ExtraRadiation(a), ExtraData::ExtraRadiation(b)) => a != b,
+            (ExtraData::ExtraObject5F(_), ExtraData::ExtraObject5F(_)) => false,
+            (ExtraData::ExtraDataValue62(a), ExtraData::ExtraDataValue62(b)) => a != b,
+            (ExtraData::ExtraDataValue63(a), ExtraData::ExtraDataValue63(b)) => a != b,
+            (ExtraData::ExtraDataValue65(a), ExtraData::ExtraDataValue65(b)) => a != b,
+            (ExtraData::ExtraDataValue66(a), ExtraData::ExtraDataValue66(b)) => a != b,
+            (ExtraData::ExtraDataValue67(a), ExtraData::ExtraDataValue67(b)) => a != b,
+            (ExtraData::ExtraTimedValue(a), ExtraData::ExtraTimedValue(b)) => a != b,
+            (ExtraData::ExtraDataValue69(a), ExtraData::ExtraDataValue69(b)) => a != b,
+            (ExtraData::ExtraAmmo(a), ExtraData::ExtraAmmo(b)) => a != b,
+            (ExtraData::ExtraDataValue70(a), ExtraData::ExtraDataValue70(b)) => a != b,
+            (ExtraData::ExtraSayTopicInfoOnceADay(a), ExtraData::ExtraSayTopicInfoOnceADay(b)) => a != b,
+            (ExtraData::ExtraDataValue74(a), ExtraData::ExtraDataValue74(b)) => a != b,
+            (ExtraData::ExtraDataValue75(a), ExtraData::ExtraDataValue75(b)) => a != b,
+            (ExtraData::ExtraRoom(a), ExtraData::ExtraRoom(b)) => a != b,
+            (ExtraData::ExtraIgnoredBySandbox(_), ExtraData::ExtraIgnoredBySandbox(_)) => false,
+            (ExtraData::ExtraDataValue81(a), ExtraData::ExtraDataValue81(b)) => a != b,
+            (ExtraData::ExtraWeaponIdleSound(a), ExtraData::ExtraWeaponIdleSound(b)) => a != b,
+            (ExtraData::ExtraDataValue84(a), ExtraData::ExtraDataValue84(b)) => a != b,
+            (ExtraData::ExtraTriple86(a), ExtraData::ExtraTriple86(b)) => a != b,
+            (ExtraData::ExtraTriple87(a), ExtraData::ExtraTriple87(b)) => a != b,
+            (ExtraData::ExtraDataValue88(a), ExtraData::ExtraDataValue88(b)) => a != b,
+            (ExtraData::ExtraDataValue89(a), ExtraData::ExtraDataValue89(b)) => a != b,
+            (ExtraData::ExtraObject8B(_), ExtraData::ExtraObject8B(_)) => false,
+            // The impact-swap comparator: both handles null compares
+            // equal, exactly one null differs, and two non-null handles
+            // delegate to the impact data's own comparison in canon;
+            // in this handle model distinct handles differ.
+            (ExtraData::ExtraDataValue8C(a), ExtraData::ExtraDataValue8C(b)) => {
+                match (a.value, b.value) {
+                    (0, 0) => false,
+                    (0, _) | (_, 0) => true,
+                    _ => a.value != b.value,
+                }
+            }
+            (ExtraData::ExtraDataValue03(a), ExtraData::ExtraDataValue03(b)) => a.value != b.value,
+            (ExtraData::ExtraRegionList(a), ExtraData::ExtraRegionList(b)) => a != b,
+            (ExtraData::ExtraCellMusicType(a), ExtraData::ExtraCellMusicType(b)) => a.value != b.value,
+            (ExtraData::ExtraCellClimate(a), ExtraData::ExtraCellClimate(b)) => a.climate != b.climate,
+            (ExtraData::ExtraDataValue13(a), ExtraData::ExtraDataValue13(b)) => a != b,
+            (ExtraData::ExtraRagDollData(a), ExtraData::ExtraRagDollData(b)) => {
+                match (a.data, b.data) {
+                    (0, 0) => false,
+                    (0, _) | (_, 0) => true,
+                    _ => a.data != b.data,
+                }
+            }
+            (ExtraData::ExtraCharge(a), ExtraData::ExtraCharge(b)) => a.charge != b.charge,
+            (ExtraData::ExtraMapMarkerData(a), ExtraData::ExtraMapMarkerData(b)) => a != b,
+            (ExtraData::ExtraByteValue31(a), ExtraData::ExtraByteValue31(b)) => a != b,
+            (ExtraData::ExtraEnableParentRef(a), ExtraData::ExtraEnableParentRef(b)) => a != b,
+            (ExtraData::ExtraPoison(a), ExtraData::ExtraPoison(b)) => a.poison != b.poison,
+            (ExtraData::ExtraCellImageSpace(a), ExtraData::ExtraCellImageSpace(b)) => {
+                a.image_space != b.image_space
+            }
+            (ExtraData::ExtraPrimitive(a), ExtraData::ExtraPrimitive(b)) => a != b,
+            (ExtraData::ExtraPatrolRefData(a), ExtraData::ExtraPatrolRefData(b)) => a != b,
+            (ExtraData::ExtraOcclusionPlane(a), ExtraData::ExtraOcclusionPlane(b)) => a != b,
+            (ExtraData::ExtraDataValue72(a), ExtraData::ExtraDataValue72(b)) => a != b,
+            (ExtraData::ExtraRoomData(a), ExtraData::ExtraRoomData(b)) => a != b,
+            (ExtraData::ExtraDataValue76(a), ExtraData::ExtraDataValue76(b)) => a != b,
+            (ExtraData::ExtraPortalRefData(a), ExtraData::ExtraPortalRefData(b)) => a != b,
+            (ExtraData::ExtraHealthPerc(a), ExtraData::ExtraHealthPerc(b)) => {
+                a.health_perc != b.health_perc
+            }
+            (ExtraData::ExtraLitWaterRefs(a), ExtraData::ExtraLitWaterRefs(b)) => {
+                if a.refs.len() != b.refs.len() {
+                    true
+                } else {
+                    b.refs.iter().any(|r| !a.refs.contains(r))
+                }
+            }
+            _ => true,
+        }
+    }
+}
+
+impl ExtraDataList {
+    /// Typed getter for type byte 0x0C.
+    pub fn get_extra_int_value0_c(&self) -> Option<&ExtraIntValue0C> {
+        match self.get_by_type(0x0C) { Some(ExtraData::ExtraIntValue0C(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_int_value0_c_mut(&mut self) -> Option<&mut ExtraIntValue0C> {
+        match self.get_by_type_mut(0x0C) { Some(ExtraData::ExtraIntValue0C(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x0D.
+    pub fn get_extra_script(&self) -> Option<&ExtraScript> {
+        match self.get_by_type(0x0D) { Some(ExtraData::ExtraScript(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_script_mut(&mut self) -> Option<&mut ExtraScript> {
+        match self.get_by_type_mut(0x0D) { Some(ExtraData::ExtraScript(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x0E.
+    pub fn get_extra_int_value0_e(&self) -> Option<&ExtraIntValue0E> {
+        match self.get_by_type(0x0E) { Some(ExtraData::ExtraIntValue0E(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_int_value0_e_mut(&mut self) -> Option<&mut ExtraIntValue0E> {
+        match self.get_by_type_mut(0x0E) { Some(ExtraData::ExtraIntValue0E(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x0F.
+    pub fn get_extra_starting_position(&self) -> Option<&ExtraStartingPosition> {
+        match self.get_by_type(0x0F) { Some(ExtraData::ExtraStartingPosition(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_starting_position_mut(&mut self) -> Option<&mut ExtraStartingPosition> {
+        match self.get_by_type_mut(0x0F) { Some(ExtraData::ExtraStartingPosition(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x15.
+    pub fn get_extra_int_value15(&self) -> Option<&ExtraIntValue15> {
+        match self.get_by_type(0x15) { Some(ExtraData::ExtraIntValue15(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_int_value15_mut(&mut self) -> Option<&mut ExtraIntValue15> {
+        match self.get_by_type_mut(0x15) { Some(ExtraData::ExtraIntValue15(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x16.
+    pub fn get_extra_worn(&self) -> Option<&ExtraWorn> {
+        match self.get_by_type(0x16) { Some(ExtraData::ExtraWorn(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_worn_mut(&mut self) -> Option<&mut ExtraWorn> {
+        match self.get_by_type_mut(0x16) { Some(ExtraData::ExtraWorn(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x17.
+    pub fn get_extra_worn_left(&self) -> Option<&ExtraWornLeft> {
+        match self.get_by_type(0x17) { Some(ExtraData::ExtraWornLeft(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_worn_left_mut(&mut self) -> Option<&mut ExtraWornLeft> {
+        match self.get_by_type_mut(0x17) { Some(ExtraData::ExtraWornLeft(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x18.
+    pub fn get_extra_package_start_location(&self) -> Option<&ExtraPackageStartLocation> {
+        match self.get_by_type(0x18) { Some(ExtraData::ExtraPackageStartLocation(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_package_start_location_mut(&mut self) -> Option<&mut ExtraPackageStartLocation> {
+        match self.get_by_type_mut(0x18) { Some(ExtraData::ExtraPackageStartLocation(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x19.
+    pub fn get_extra_package(&self) -> Option<&ExtraPackage> {
+        match self.get_by_type(0x19) { Some(ExtraData::ExtraPackage(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_package_mut(&mut self) -> Option<&mut ExtraPackage> {
+        match self.get_by_type_mut(0x19) { Some(ExtraData::ExtraPackage(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x1A.
+    pub fn get_extra_value(&self) -> Option<&ExtraValue> {
+        match self.get_by_type(0x1A) { Some(ExtraData::ExtraValue(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_value_mut(&mut self) -> Option<&mut ExtraValue> {
+        match self.get_by_type_mut(0x1A) { Some(ExtraData::ExtraValue(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x1B.
+    pub fn get_extra_run_once_packs(&self) -> Option<&ExtraRunOncePacks> {
+        match self.get_by_type(0x1B) { Some(ExtraData::ExtraRunOncePacks(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_run_once_packs_mut(&mut self) -> Option<&mut ExtraRunOncePacks> {
+        match self.get_by_type_mut(0x1B) { Some(ExtraData::ExtraRunOncePacks(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x1C.
+    pub fn get_extra_data_value1_c(&self) -> Option<&ExtraDataValue1C> {
+        match self.get_by_type(0x1C) { Some(ExtraData::ExtraDataValue1C(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value1_c_mut(&mut self) -> Option<&mut ExtraDataValue1C> {
+        match self.get_by_type_mut(0x1C) { Some(ExtraData::ExtraDataValue1C(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x1D.
+    pub fn get_extra_follower(&self) -> Option<&ExtraFollower> {
+        match self.get_by_type(0x1D) { Some(ExtraData::ExtraFollower(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_follower_mut(&mut self) -> Option<&mut ExtraFollower> {
+        match self.get_by_type_mut(0x1D) { Some(ExtraData::ExtraFollower(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x1E.
+    pub fn get_extra_data_value1_e(&self) -> Option<&ExtraDataValue1E> {
+        match self.get_by_type(0x1E) { Some(ExtraData::ExtraDataValue1E(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value1_e_mut(&mut self) -> Option<&mut ExtraDataValue1E> {
+        match self.get_by_type_mut(0x1E) { Some(ExtraData::ExtraDataValue1E(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x1F.
+    pub fn get_extra_enable_parent(&self) -> Option<&ExtraEnableParent> {
+        match self.get_by_type(0x1F) { Some(ExtraData::ExtraEnableParent(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_enable_parent_mut(&mut self) -> Option<&mut ExtraEnableParent> {
+        match self.get_by_type_mut(0x1F) { Some(ExtraData::ExtraEnableParent(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x20.
+    pub fn get_extra_data_value20(&self) -> Option<&ExtraDataValue20> {
+        match self.get_by_type(0x20) { Some(ExtraData::ExtraDataValue20(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value20_mut(&mut self) -> Option<&mut ExtraDataValue20> {
+        match self.get_by_type_mut(0x20) { Some(ExtraData::ExtraDataValue20(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x21.
+    pub fn get_extra_ownership(&self) -> Option<&ExtraOwnership> {
+        match self.get_by_type(0x21) { Some(ExtraData::ExtraOwnership(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_ownership_mut(&mut self) -> Option<&mut ExtraOwnership> {
+        match self.get_by_type_mut(0x21) { Some(ExtraData::ExtraOwnership(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x22.
+    pub fn get_extra_global(&self) -> Option<&ExtraGlobal> {
+        match self.get_by_type(0x22) { Some(ExtraData::ExtraGlobal(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_global_mut(&mut self) -> Option<&mut ExtraGlobal> {
+        match self.get_by_type_mut(0x22) { Some(ExtraData::ExtraGlobal(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x23.
+    pub fn get_extra_int_value23(&self) -> Option<&ExtraIntValue23> {
+        match self.get_by_type(0x23) { Some(ExtraData::ExtraIntValue23(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_int_value23_mut(&mut self) -> Option<&mut ExtraIntValue23> {
+        match self.get_by_type_mut(0x23) { Some(ExtraData::ExtraIntValue23(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x24.
+    pub fn get_extra_count(&self) -> Option<&ExtraCount> {
+        match self.get_by_type(0x24) { Some(ExtraData::ExtraCount(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_count_mut(&mut self) -> Option<&mut ExtraCount> {
+        match self.get_by_type_mut(0x24) { Some(ExtraData::ExtraCount(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x25.
+    pub fn get_extra_health_percentage(&self) -> Option<&ExtraHealthPercentage> {
+        match self.get_by_type(0x25) { Some(ExtraData::ExtraHealthPercentage(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_health_percentage_mut(&mut self) -> Option<&mut ExtraHealthPercentage> {
+        match self.get_by_type_mut(0x25) { Some(ExtraData::ExtraHealthPercentage(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x26.
+    pub fn get_extra_byte_value26(&self) -> Option<&ExtraByteValue26> {
+        match self.get_by_type(0x26) { Some(ExtraData::ExtraByteValue26(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_byte_value26_mut(&mut self) -> Option<&mut ExtraByteValue26> {
+        match self.get_by_type_mut(0x26) { Some(ExtraData::ExtraByteValue26(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x27.
+    pub fn get_extra_float_value27(&self) -> Option<&ExtraFloatValue27> {
+        match self.get_by_type(0x27) { Some(ExtraData::ExtraFloatValue27(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_float_value27_mut(&mut self) -> Option<&mut ExtraFloatValue27> {
+        match self.get_by_type_mut(0x27) { Some(ExtraData::ExtraFloatValue27(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x2A.
+    pub fn get_extra_lock(&self) -> Option<&ExtraLock> {
+        match self.get_by_type(0x2A) { Some(ExtraData::ExtraLock(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_lock_mut(&mut self) -> Option<&mut ExtraLock> {
+        match self.get_by_type_mut(0x2A) { Some(ExtraData::ExtraLock(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x2B.
+    pub fn get_extra_teleport(&self) -> Option<&ExtraTeleport> {
+        match self.get_by_type(0x2B) { Some(ExtraData::ExtraTeleport(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_teleport_mut(&mut self) -> Option<&mut ExtraTeleport> {
+        match self.get_by_type_mut(0x2B) { Some(ExtraData::ExtraTeleport(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x2E.
+    pub fn get_extra_pair2_e(&self) -> Option<&ExtraPair2E> {
+        match self.get_by_type(0x2E) { Some(ExtraData::ExtraPair2E(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_pair2_e_mut(&mut self) -> Option<&mut ExtraPair2E> {
+        match self.get_by_type_mut(0x2E) { Some(ExtraData::ExtraPair2E(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x2F.
+    pub fn get_extra_int_value2_f(&self) -> Option<&ExtraIntValue2F> {
+        match self.get_by_type(0x2F) { Some(ExtraData::ExtraIntValue2F(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_int_value2_f_mut(&mut self) -> Option<&mut ExtraIntValue2F> {
+        match self.get_by_type_mut(0x2F) { Some(ExtraData::ExtraIntValue2F(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x30.
+    pub fn get_extra_health(&self) -> Option<&ExtraHealth> {
+        match self.get_by_type(0x30) { Some(ExtraData::ExtraHealth(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_health_mut(&mut self) -> Option<&mut ExtraHealth> {
+        match self.get_by_type_mut(0x30) { Some(ExtraData::ExtraHealth(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x39.
+    pub fn get_extra_multi_bound_data(&self) -> Option<&ExtraMultiBoundData> {
+        match self.get_by_type(0x39) { Some(ExtraData::ExtraMultiBoundData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_multi_bound_data_mut(&mut self) -> Option<&mut ExtraMultiBoundData> {
+        match self.get_by_type_mut(0x39) { Some(ExtraData::ExtraMultiBoundData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x3B.
+    pub fn get_extra_data_value3_b(&self) -> Option<&ExtraDataValue3B> {
+        match self.get_by_type(0x3B) { Some(ExtraData::ExtraDataValue3B(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value3_b_mut(&mut self) -> Option<&mut ExtraDataValue3B> {
+        match self.get_by_type_mut(0x3B) { Some(ExtraData::ExtraDataValue3B(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x3C.
+    pub fn get_extra_data_value3_c(&self) -> Option<&ExtraDataValue3C> {
+        match self.get_by_type(0x3C) { Some(ExtraData::ExtraDataValue3C(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value3_c_mut(&mut self) -> Option<&mut ExtraDataValue3C> {
+        match self.get_by_type_mut(0x3C) { Some(ExtraData::ExtraDataValue3C(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x3D.
+    pub fn get_extra_saved_havok_data(&self) -> Option<&ExtraSavedHavokData> {
+        match self.get_by_type(0x3D) { Some(ExtraData::ExtraSavedHavokData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_saved_havok_data_mut(&mut self) -> Option<&mut ExtraSavedHavokData> {
+        match self.get_by_type_mut(0x3D) { Some(ExtraData::ExtraSavedHavokData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x41.
+    pub fn get_extra_last_finished_sequence(&self) -> Option<&ExtraLastFinishedSequence> {
+        match self.get_by_type(0x41) { Some(ExtraData::ExtraLastFinishedSequence(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_last_finished_sequence_mut(&mut self) -> Option<&mut ExtraLastFinishedSequence> {
+        match self.get_by_type_mut(0x41) { Some(ExtraData::ExtraLastFinishedSequence(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x42.
+    pub fn get_extra_saved_animation(&self) -> Option<&ExtraSavedAnimation> {
+        match self.get_by_type(0x42) { Some(ExtraData::ExtraSavedAnimation(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_saved_animation_mut(&mut self) -> Option<&mut ExtraSavedAnimation> {
+        match self.get_by_type_mut(0x42) { Some(ExtraData::ExtraSavedAnimation(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x44.
+    pub fn get_extra_data_value44(&self) -> Option<&ExtraDataValue44> {
+        match self.get_by_type(0x44) { Some(ExtraData::ExtraDataValue44(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value44_mut(&mut self) -> Option<&mut ExtraDataValue44> {
+        match self.get_by_type_mut(0x44) { Some(ExtraData::ExtraDataValue44(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x45.
+    pub fn get_extra_object45(&self) -> Option<&ExtraObject45> {
+        match self.get_by_type(0x45) { Some(ExtraData::ExtraObject45(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_object45_mut(&mut self) -> Option<&mut ExtraObject45> {
+        match self.get_by_type_mut(0x45) { Some(ExtraData::ExtraObject45(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x46.
+    pub fn get_extra_heading_target(&self) -> Option<&ExtraHeadingTarget> {
+        match self.get_by_type(0x46) { Some(ExtraData::ExtraHeadingTarget(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_heading_target_mut(&mut self) -> Option<&mut ExtraHeadingTarget> {
+        match self.get_by_type_mut(0x46) { Some(ExtraData::ExtraHeadingTarget(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x48.
+    pub fn get_extra_float_value48(&self) -> Option<&ExtraFloatValue48> {
+        match self.get_by_type(0x48) { Some(ExtraData::ExtraFloatValue48(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_float_value48_mut(&mut self) -> Option<&mut ExtraFloatValue48> {
+        match self.get_by_type_mut(0x48) { Some(ExtraData::ExtraFloatValue48(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x4A.
+    pub fn get_extra_byte_value4_a(&self) -> Option<&ExtraByteValue4A> {
+        match self.get_by_type(0x4A) { Some(ExtraData::ExtraByteValue4A(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_byte_value4_a_mut(&mut self) -> Option<&mut ExtraByteValue4A> {
+        match self.get_by_type_mut(0x4A) { Some(ExtraData::ExtraByteValue4A(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x4C.
+    pub fn get_extra_editor_ref_move_data(&self) -> Option<&ExtraEditorRefMoveData> {
+        match self.get_by_type(0x4C) { Some(ExtraData::ExtraEditorRefMoveData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_editor_ref_move_data_mut(&mut self) -> Option<&mut ExtraEditorRefMoveData> {
+        match self.get_by_type_mut(0x4C) { Some(ExtraData::ExtraEditorRefMoveData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x4D.
+    pub fn get_extra_info_general_topic(&self) -> Option<&ExtraInfoGeneralTopic> {
+        match self.get_by_type(0x4D) { Some(ExtraData::ExtraInfoGeneralTopic(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_info_general_topic_mut(&mut self) -> Option<&mut ExtraInfoGeneralTopic> {
+        match self.get_by_type_mut(0x4D) { Some(ExtraData::ExtraInfoGeneralTopic(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x4E.
+    pub fn get_extra_byte_data(&self) -> Option<&ExtraByteData> {
+        match self.get_by_type(0x4E) { Some(ExtraData::ExtraByteData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_byte_data_mut(&mut self) -> Option<&mut ExtraByteData> {
+        match self.get_by_type_mut(0x4E) { Some(ExtraData::ExtraByteData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x4F.
+    pub fn get_extra_triple4_f(&self) -> Option<&ExtraTriple4F> {
+        match self.get_by_type(0x4F) { Some(ExtraData::ExtraTriple4F(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_triple4_f_mut(&mut self) -> Option<&mut ExtraTriple4F> {
+        match self.get_by_type_mut(0x4F) { Some(ExtraData::ExtraTriple4F(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x50.
+    pub fn get_extra_data_value50(&self) -> Option<&ExtraDataValue50> {
+        match self.get_by_type(0x50) { Some(ExtraData::ExtraDataValue50(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value50_mut(&mut self) -> Option<&mut ExtraDataValue50> {
+        match self.get_by_type_mut(0x50) { Some(ExtraData::ExtraDataValue50(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x51.
+    pub fn get_extra_data_value51(&self) -> Option<&ExtraDataValue51> {
+        match self.get_by_type(0x51) { Some(ExtraData::ExtraDataValue51(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value51_mut(&mut self) -> Option<&mut ExtraDataValue51> {
+        match self.get_by_type_mut(0x51) { Some(ExtraData::ExtraDataValue51(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x53.
+    pub fn get_extra_object53(&self) -> Option<&ExtraObject53> {
+        match self.get_by_type(0x53) { Some(ExtraData::ExtraObject53(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_object53_mut(&mut self) -> Option<&mut ExtraObject53> {
+        match self.get_by_type_mut(0x53) { Some(ExtraData::ExtraObject53(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x54.
+    pub fn get_extra_float_value54(&self) -> Option<&ExtraFloatValue54> {
+        match self.get_by_type(0x54) { Some(ExtraData::ExtraFloatValue54(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_float_value54_mut(&mut self) -> Option<&mut ExtraFloatValue54> {
+        match self.get_by_type_mut(0x54) { Some(ExtraData::ExtraFloatValue54(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x55.
+    pub fn get_extra_object55(&self) -> Option<&ExtraObject55> {
+        match self.get_by_type(0x55) { Some(ExtraData::ExtraObject55(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_object55_mut(&mut self) -> Option<&mut ExtraObject55> {
+        match self.get_by_type_mut(0x55) { Some(ExtraData::ExtraObject55(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x56.
+    pub fn get_extra_float_value56(&self) -> Option<&ExtraFloatValue56> {
+        match self.get_by_type(0x56) { Some(ExtraData::ExtraFloatValue56(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_float_value56_mut(&mut self) -> Option<&mut ExtraFloatValue56> {
+        match self.get_by_type_mut(0x56) { Some(ExtraData::ExtraFloatValue56(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x57.
+    pub fn get_extra_pair57(&self) -> Option<&ExtraPair57> {
+        match self.get_by_type(0x57) { Some(ExtraData::ExtraPair57(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_pair57_mut(&mut self) -> Option<&mut ExtraPair57> {
+        match self.get_by_type_mut(0x57) { Some(ExtraData::ExtraPair57(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x5A.
+    pub fn get_extra_nav_mesh_portal(&self) -> Option<&ExtraNavMeshPortal> {
+        match self.get_by_type(0x5A) { Some(ExtraData::ExtraNavMeshPortal(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_nav_mesh_portal_mut(&mut self) -> Option<&mut ExtraNavMeshPortal> {
+        match self.get_by_type_mut(0x5A) { Some(ExtraData::ExtraNavMeshPortal(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x5B.
+    pub fn get_extra_pair5_b(&self) -> Option<&ExtraPair5B> {
+        match self.get_by_type(0x5B) { Some(ExtraData::ExtraPair5B(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_pair5_b_mut(&mut self) -> Option<&mut ExtraPair5B> {
+        match self.get_by_type_mut(0x5B) { Some(ExtraData::ExtraPair5B(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x5C.
+    pub fn get_extra_radius(&self) -> Option<&ExtraRadius> {
+        match self.get_by_type(0x5C) { Some(ExtraData::ExtraRadius(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_radius_mut(&mut self) -> Option<&mut ExtraRadius> {
+        match self.get_by_type_mut(0x5C) { Some(ExtraData::ExtraRadius(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x5D.
+    pub fn get_extra_radiation(&self) -> Option<&ExtraRadiation> {
+        match self.get_by_type(0x5D) { Some(ExtraData::ExtraRadiation(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_radiation_mut(&mut self) -> Option<&mut ExtraRadiation> {
+        match self.get_by_type_mut(0x5D) { Some(ExtraData::ExtraRadiation(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x5F.
+    pub fn get_extra_object5_f(&self) -> Option<&ExtraObject5F> {
+        match self.get_by_type(0x5F) { Some(ExtraData::ExtraObject5F(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_object5_f_mut(&mut self) -> Option<&mut ExtraObject5F> {
+        match self.get_by_type_mut(0x5F) { Some(ExtraData::ExtraObject5F(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x62.
+    pub fn get_extra_data_value62(&self) -> Option<&ExtraDataValue62> {
+        match self.get_by_type(0x62) { Some(ExtraData::ExtraDataValue62(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value62_mut(&mut self) -> Option<&mut ExtraDataValue62> {
+        match self.get_by_type_mut(0x62) { Some(ExtraData::ExtraDataValue62(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x63.
+    pub fn get_extra_data_value63(&self) -> Option<&ExtraDataValue63> {
+        match self.get_by_type(0x63) { Some(ExtraData::ExtraDataValue63(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value63_mut(&mut self) -> Option<&mut ExtraDataValue63> {
+        match self.get_by_type_mut(0x63) { Some(ExtraData::ExtraDataValue63(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x65.
+    pub fn get_extra_data_value65(&self) -> Option<&ExtraDataValue65> {
+        match self.get_by_type(0x65) { Some(ExtraData::ExtraDataValue65(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value65_mut(&mut self) -> Option<&mut ExtraDataValue65> {
+        match self.get_by_type_mut(0x65) { Some(ExtraData::ExtraDataValue65(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x66.
+    pub fn get_extra_data_value66(&self) -> Option<&ExtraDataValue66> {
+        match self.get_by_type(0x66) { Some(ExtraData::ExtraDataValue66(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value66_mut(&mut self) -> Option<&mut ExtraDataValue66> {
+        match self.get_by_type_mut(0x66) { Some(ExtraData::ExtraDataValue66(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x67.
+    pub fn get_extra_data_value67(&self) -> Option<&ExtraDataValue67> {
+        match self.get_by_type(0x67) { Some(ExtraData::ExtraDataValue67(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value67_mut(&mut self) -> Option<&mut ExtraDataValue67> {
+        match self.get_by_type_mut(0x67) { Some(ExtraData::ExtraDataValue67(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x68.
+    pub fn get_extra_timed_value(&self) -> Option<&ExtraTimedValue> {
+        match self.get_by_type(0x68) { Some(ExtraData::ExtraTimedValue(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_timed_value_mut(&mut self) -> Option<&mut ExtraTimedValue> {
+        match self.get_by_type_mut(0x68) { Some(ExtraData::ExtraTimedValue(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x69.
+    pub fn get_extra_data_value69(&self) -> Option<&ExtraDataValue69> {
+        match self.get_by_type(0x69) { Some(ExtraData::ExtraDataValue69(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value69_mut(&mut self) -> Option<&mut ExtraDataValue69> {
+        match self.get_by_type_mut(0x69) { Some(ExtraData::ExtraDataValue69(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x6E.
+    pub fn get_extra_ammo(&self) -> Option<&ExtraAmmo> {
+        match self.get_by_type(0x6E) { Some(ExtraData::ExtraAmmo(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_ammo_mut(&mut self) -> Option<&mut ExtraAmmo> {
+        match self.get_by_type_mut(0x6E) { Some(ExtraData::ExtraAmmo(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x70.
+    pub fn get_extra_data_value70(&self) -> Option<&ExtraDataValue70> {
+        match self.get_by_type(0x70) { Some(ExtraData::ExtraDataValue70(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value70_mut(&mut self) -> Option<&mut ExtraDataValue70> {
+        match self.get_by_type_mut(0x70) { Some(ExtraData::ExtraDataValue70(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x73.
+    pub fn get_extra_say_topic_info_once_a_day(&self) -> Option<&ExtraSayTopicInfoOnceADay> {
+        match self.get_by_type(0x73) { Some(ExtraData::ExtraSayTopicInfoOnceADay(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_say_topic_info_once_a_day_mut(&mut self) -> Option<&mut ExtraSayTopicInfoOnceADay> {
+        match self.get_by_type_mut(0x73) { Some(ExtraData::ExtraSayTopicInfoOnceADay(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x74.
+    pub fn get_extra_data_value74(&self) -> Option<&ExtraDataValue74> {
+        match self.get_by_type(0x74) { Some(ExtraData::ExtraDataValue74(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value74_mut(&mut self) -> Option<&mut ExtraDataValue74> {
+        match self.get_by_type_mut(0x74) { Some(ExtraData::ExtraDataValue74(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x75.
+    pub fn get_extra_data_value75(&self) -> Option<&ExtraDataValue75> {
+        match self.get_by_type(0x75) { Some(ExtraData::ExtraDataValue75(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value75_mut(&mut self) -> Option<&mut ExtraDataValue75> {
+        match self.get_by_type_mut(0x75) { Some(ExtraData::ExtraDataValue75(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x79.
+    pub fn get_extra_room(&self) -> Option<&ExtraRoom> {
+        match self.get_by_type(0x79) { Some(ExtraData::ExtraRoom(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_room_mut(&mut self) -> Option<&mut ExtraRoom> {
+        match self.get_by_type_mut(0x79) { Some(ExtraData::ExtraRoom(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x80.
+    pub fn get_extra_ignored_by_sandbox(&self) -> Option<&ExtraIgnoredBySandbox> {
+        match self.get_by_type(0x80) { Some(ExtraData::ExtraIgnoredBySandbox(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_ignored_by_sandbox_mut(&mut self) -> Option<&mut ExtraIgnoredBySandbox> {
+        match self.get_by_type_mut(0x80) { Some(ExtraData::ExtraIgnoredBySandbox(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x81.
+    pub fn get_extra_data_value81(&self) -> Option<&ExtraDataValue81> {
+        match self.get_by_type(0x81) { Some(ExtraData::ExtraDataValue81(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value81_mut(&mut self) -> Option<&mut ExtraDataValue81> {
+        match self.get_by_type_mut(0x81) { Some(ExtraData::ExtraDataValue81(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x83.
+    pub fn get_extra_weapon_idle_sound(&self) -> Option<&ExtraWeaponIdleSound> {
+        match self.get_by_type(0x83) { Some(ExtraData::ExtraWeaponIdleSound(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_weapon_idle_sound_mut(&mut self) -> Option<&mut ExtraWeaponIdleSound> {
+        match self.get_by_type_mut(0x83) { Some(ExtraData::ExtraWeaponIdleSound(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x84.
+    pub fn get_extra_data_value84(&self) -> Option<&ExtraDataValue84> {
+        match self.get_by_type(0x84) { Some(ExtraData::ExtraDataValue84(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value84_mut(&mut self) -> Option<&mut ExtraDataValue84> {
+        match self.get_by_type_mut(0x84) { Some(ExtraData::ExtraDataValue84(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x86.
+    pub fn get_extra_triple86(&self) -> Option<&ExtraTriple86> {
+        match self.get_by_type(0x86) { Some(ExtraData::ExtraTriple86(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_triple86_mut(&mut self) -> Option<&mut ExtraTriple86> {
+        match self.get_by_type_mut(0x86) { Some(ExtraData::ExtraTriple86(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x87.
+    pub fn get_extra_triple87(&self) -> Option<&ExtraTriple87> {
+        match self.get_by_type(0x87) { Some(ExtraData::ExtraTriple87(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_triple87_mut(&mut self) -> Option<&mut ExtraTriple87> {
+        match self.get_by_type_mut(0x87) { Some(ExtraData::ExtraTriple87(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x88.
+    pub fn get_extra_data_value88(&self) -> Option<&ExtraDataValue88> {
+        match self.get_by_type(0x88) { Some(ExtraData::ExtraDataValue88(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value88_mut(&mut self) -> Option<&mut ExtraDataValue88> {
+        match self.get_by_type_mut(0x88) { Some(ExtraData::ExtraDataValue88(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x89.
+    pub fn get_extra_data_value89(&self) -> Option<&ExtraDataValue89> {
+        match self.get_by_type(0x89) { Some(ExtraData::ExtraDataValue89(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value89_mut(&mut self) -> Option<&mut ExtraDataValue89> {
+        match self.get_by_type_mut(0x89) { Some(ExtraData::ExtraDataValue89(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x8B.
+    pub fn get_extra_object8_b(&self) -> Option<&ExtraObject8B> {
+        match self.get_by_type(0x8B) { Some(ExtraData::ExtraObject8B(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_object8_b_mut(&mut self) -> Option<&mut ExtraObject8B> {
+        match self.get_by_type_mut(0x8B) { Some(ExtraData::ExtraObject8B(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x8C.
+    pub fn get_extra_data_value8_c(&self) -> Option<&ExtraDataValue8C> {
+        match self.get_by_type(0x8C) { Some(ExtraData::ExtraDataValue8C(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value8_c_mut(&mut self) -> Option<&mut ExtraDataValue8C> {
+        match self.get_by_type_mut(0x8C) { Some(ExtraData::ExtraDataValue8C(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x03.
+    pub fn get_extra_data_value03(&self) -> Option<&ExtraDataValue03> {
+        match self.get_by_type(0x03) { Some(ExtraData::ExtraDataValue03(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value03_mut(&mut self) -> Option<&mut ExtraDataValue03> {
+        match self.get_by_type_mut(0x03) { Some(ExtraData::ExtraDataValue03(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x04.
+    pub fn get_extra_region_list(&self) -> Option<&ExtraRegionList> {
+        match self.get_by_type(0x04) { Some(ExtraData::ExtraRegionList(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_region_list_mut(&mut self) -> Option<&mut ExtraRegionList> {
+        match self.get_by_type_mut(0x04) { Some(ExtraData::ExtraRegionList(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x07.
+    pub fn get_extra_cell_music_type(&self) -> Option<&ExtraCellMusicType> {
+        match self.get_by_type(0x07) { Some(ExtraData::ExtraCellMusicType(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_cell_music_type_mut(&mut self) -> Option<&mut ExtraCellMusicType> {
+        match self.get_by_type_mut(0x07) { Some(ExtraData::ExtraCellMusicType(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x08.
+    pub fn get_extra_cell_climate(&self) -> Option<&ExtraCellClimate> {
+        match self.get_by_type(0x08) { Some(ExtraData::ExtraCellClimate(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_cell_climate_mut(&mut self) -> Option<&mut ExtraCellClimate> {
+        match self.get_by_type_mut(0x08) { Some(ExtraData::ExtraCellClimate(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x13.
+    pub fn get_extra_data_value13(&self) -> Option<&ExtraDataValue13> {
+        match self.get_by_type(0x13) { Some(ExtraData::ExtraDataValue13(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value13_mut(&mut self) -> Option<&mut ExtraDataValue13> {
+        match self.get_by_type_mut(0x13) { Some(ExtraData::ExtraDataValue13(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x14.
+    pub fn get_extra_rag_doll_data(&self) -> Option<&ExtraRagDollData> {
+        match self.get_by_type(0x14) { Some(ExtraData::ExtraRagDollData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_rag_doll_data_mut(&mut self) -> Option<&mut ExtraRagDollData> {
+        match self.get_by_type_mut(0x14) { Some(ExtraData::ExtraRagDollData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x28.
+    pub fn get_extra_charge(&self) -> Option<&ExtraCharge> {
+        match self.get_by_type(0x28) { Some(ExtraData::ExtraCharge(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_charge_mut(&mut self) -> Option<&mut ExtraCharge> {
+        match self.get_by_type_mut(0x28) { Some(ExtraData::ExtraCharge(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x2C.
+    pub fn get_extra_map_marker_data(&self) -> Option<&ExtraMapMarkerData> {
+        match self.get_by_type(0x2C) { Some(ExtraData::ExtraMapMarkerData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_map_marker_data_mut(&mut self) -> Option<&mut ExtraMapMarkerData> {
+        match self.get_by_type_mut(0x2C) { Some(ExtraData::ExtraMapMarkerData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x31.
+    pub fn get_extra_byte_value31(&self) -> Option<&ExtraByteValue31> {
+        match self.get_by_type(0x31) { Some(ExtraData::ExtraByteValue31(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_byte_value31_mut(&mut self) -> Option<&mut ExtraByteValue31> {
+        match self.get_by_type_mut(0x31) { Some(ExtraData::ExtraByteValue31(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x37.
+    pub fn get_extra_enable_parent_ref(&self) -> Option<&ExtraEnableParentRef> {
+        match self.get_by_type(0x37) { Some(ExtraData::ExtraEnableParentRef(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_enable_parent_ref_mut(&mut self) -> Option<&mut ExtraEnableParentRef> {
+        match self.get_by_type_mut(0x37) { Some(ExtraData::ExtraEnableParentRef(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x3F.
+    pub fn get_extra_poison(&self) -> Option<&ExtraPoison> {
+        match self.get_by_type(0x3F) { Some(ExtraData::ExtraPoison(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_poison_mut(&mut self) -> Option<&mut ExtraPoison> {
+        match self.get_by_type_mut(0x3F) { Some(ExtraData::ExtraPoison(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x59.
+    pub fn get_extra_cell_image_space(&self) -> Option<&ExtraCellImageSpace> {
+        match self.get_by_type(0x59) { Some(ExtraData::ExtraCellImageSpace(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_cell_image_space_mut(&mut self) -> Option<&mut ExtraCellImageSpace> {
+        match self.get_by_type_mut(0x59) { Some(ExtraData::ExtraCellImageSpace(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x6B.
+    pub fn get_extra_primitive(&self) -> Option<&ExtraPrimitive> {
+        match self.get_by_type(0x6B) { Some(ExtraData::ExtraPrimitive(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_primitive_mut(&mut self) -> Option<&mut ExtraPrimitive> {
+        match self.get_by_type_mut(0x6B) { Some(ExtraData::ExtraPrimitive(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x6F.
+    pub fn get_extra_patrol_ref_data(&self) -> Option<&ExtraPatrolRefData> {
+        match self.get_by_type(0x6F) { Some(ExtraData::ExtraPatrolRefData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_patrol_ref_data_mut(&mut self) -> Option<&mut ExtraPatrolRefData> {
+        match self.get_by_type_mut(0x6F) { Some(ExtraData::ExtraPatrolRefData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x71.
+    pub fn get_extra_occlusion_plane(&self) -> Option<&ExtraOcclusionPlane> {
+        match self.get_by_type(0x71) { Some(ExtraData::ExtraOcclusionPlane(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_occlusion_plane_mut(&mut self) -> Option<&mut ExtraOcclusionPlane> {
+        match self.get_by_type_mut(0x71) { Some(ExtraData::ExtraOcclusionPlane(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x72.
+    pub fn get_extra_data_value72(&self) -> Option<&ExtraDataValue72> {
+        match self.get_by_type(0x72) { Some(ExtraData::ExtraDataValue72(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value72_mut(&mut self) -> Option<&mut ExtraDataValue72> {
+        match self.get_by_type_mut(0x72) { Some(ExtraData::ExtraDataValue72(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x7B.
+    pub fn get_extra_room_data(&self) -> Option<&ExtraRoomData> {
+        match self.get_by_type(0x7B) { Some(ExtraData::ExtraRoomData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_room_data_mut(&mut self) -> Option<&mut ExtraRoomData> {
+        match self.get_by_type_mut(0x7B) { Some(ExtraData::ExtraRoomData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x76.
+    pub fn get_extra_data_value76(&self) -> Option<&ExtraDataValue76> {
+        match self.get_by_type(0x76) { Some(ExtraData::ExtraDataValue76(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value76_mut(&mut self) -> Option<&mut ExtraDataValue76> {
+        match self.get_by_type_mut(0x76) { Some(ExtraData::ExtraDataValue76(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x77.
+    pub fn get_extra_portal_ref_data(&self) -> Option<&ExtraPortalRefData> {
+        match self.get_by_type(0x77) { Some(ExtraData::ExtraPortalRefData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_portal_ref_data_mut(&mut self) -> Option<&mut ExtraPortalRefData> {
+        match self.get_by_type_mut(0x77) { Some(ExtraData::ExtraPortalRefData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x7A.
+    pub fn get_extra_health_perc(&self) -> Option<&ExtraHealthPerc> {
+        match self.get_by_type(0x7A) { Some(ExtraData::ExtraHealthPerc(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_health_perc_mut(&mut self) -> Option<&mut ExtraHealthPerc> {
+        match self.get_by_type_mut(0x7A) { Some(ExtraData::ExtraHealthPerc(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x85.
+    pub fn get_extra_lit_water_refs(&self) -> Option<&ExtraLitWaterRefs> {
+        match self.get_by_type(0x85) { Some(ExtraData::ExtraLitWaterRefs(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_lit_water_refs_mut(&mut self) -> Option<&mut ExtraLitWaterRefs> {
+        match self.get_by_type_mut(0x85) { Some(ExtraData::ExtraLitWaterRefs(v)) => Some(v), _ => None }
+    }
+}
+
+
+impl ExtraDataList {
+    // ---- typed value accessors (canon getter/setter family) ----
+
+    /// Count getter: the count field, defaulting to 1 when absent.
+    pub fn get_count(&self) -> i16 {
+        match self.get_extra_count() {
+            Some(c) => c.count,
+            None => 1,
+        }
+    }
+
+    /// Health getter: the health field, defaulting to 1.0 when absent.
+    pub fn get_health(&self) -> f32 {
+        match self.get_extra_health() {
+            Some(h) => h.health,
+            None => 1.0,
+        }
+    }
+
+    /// Health-percentage getter: falls back to the shared canon global.
+    pub fn get_health_percentage(&self) -> f32 {
+        match self.get_extra_health_percentage() {
+            Some(h) => h.health,
+            None => SHARED_FLOAT_DEFAULT,
+        }
+    }
+
+    /// Health-percentage setter: writes the entry, creating it if absent.
+    pub fn set_health_percentage(&mut self, value: f32) {
+        if let Some(h) = self.get_extra_health_percentage_mut() {
+            h.health = value;
+            return;
+        }
+        self.add(ExtraData::ExtraHealthPercentage(ExtraHealthPercentage { health: value }));
+    }
+
+    /// Byte-value (0x26) setter: writes the entry, creating it if absent.
+    pub fn set_byte_value_26(&mut self, value: u8) {
+        if let Some(b) = self.get_extra_byte_value26_mut() {
+            b.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraByteValue26(ExtraByteValue26 { value }));
+    }
+
+    /// Float-value (0x27) setter: writes the entry, creating it if absent.
+    pub fn set_float_value_27(&mut self, value: f32) {
+        if let Some(f) = self.get_extra_float_value27_mut() {
+            f.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraFloatValue27(ExtraFloatValue27 { value }));
+    }
+
+    /// Float-value (0x56) setter: writes the entry, creating it if absent.
+    pub fn set_float_value_56(&mut self, value: f32) {
+        if let Some(f) = self.get_extra_float_value56_mut() {
+            f.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraFloatValue56(ExtraFloatValue56 { value }));
+    }
+
+    /// Radius setter: 0.0 removes the entry; otherwise writes or creates.
+    pub fn set_radius(&mut self, radius: f32) {
+        if radius == 0.0 {
+            self.remove_by_type(0x5C);
+            return;
+        }
+        if let Some(r) = self.get_extra_radius_mut() {
+            r.radius = radius;
+            return;
+        }
+        self.add(ExtraData::ExtraRadius(ExtraRadius { radius }));
+    }
+
+    /// Radiation setter: 0.0 removes the entry; otherwise writes or creates.
+    pub fn set_radiation(&mut self, radiation: f32) {
+        if radiation == 0.0 {
+            self.remove_by_type(0x5D);
+            return;
+        }
+        if let Some(r) = self.get_extra_radiation_mut() {
+            r.radiation = radiation;
+            return;
+        }
+        self.add(ExtraData::ExtraRadiation(ExtraRadiation { radiation }));
+    }
+
+    /// Script setter: writes the script field of the existing entry, or
+    /// creates the entry with it.
+    pub fn set_script(&mut self, script: FormRef) {
+        if let Some(s) = self.get_extra_script_mut() {
+            s.script = script;
+            return;
+        }
+        self.add(ExtraData::ExtraScript(ExtraScript { script, script_data: 0 }));
+    }
+
+    /// Clear the script entry's second field.
+    pub fn clear_script_data(&mut self) {
+        if let Some(s) = self.get_extra_script_mut() {
+            s.script_data = 0;
+        }
+    }
+
+    /// Enable/disable the 0x1F marker entry.
+    pub fn set_enable_parent(&mut self, enable: bool) {
+        let has = self.has_type(0x1F);
+        if enable {
+            if !has {
+                self.add(ExtraData::ExtraEnableParent(ExtraEnableParent));
+            }
+        } else if has {
+            self.remove_by_type(0x1F);
+        }
+    }
+
+    /// Canon add accessor for type 0x20: an existing entry is written
+    /// first, then a new entry is still appended and returned.
+    pub fn add_value_20(&mut self, value: i32) -> &ExtraData {
+        if let Some(v) = self.get_extra_data_value20_mut() {
+            v.value = value;
+        }
+        self.add(ExtraData::ExtraDataValue20(ExtraDataValue20 { value }));
+        self.entries.last().unwrap()
+    }
+
+    /// Timed-value setter: a supplied value is applied to the held data
+    /// (creating the entry when absent); None removes the entry.
+    pub fn set_timed_value(&mut self, value: Option<TimedValueData>) {
+        match value {
+            Some(v) => {
+                if let Some(t) = self.get_extra_timed_value_mut() {
+                    t.timed = v;
+                    return;
+                }
+                self.add(ExtraData::ExtraTimedValue(ExtraTimedValue { timed: v }));
+            }
+            None => self.remove_by_type(0x68),
+        }
+    }
+
+    /// Teleport data getter: the held teleport data, or None.
+    pub fn get_teleport_data(&self) -> Option<&TeleportData> {
+        self.get_extra_teleport().map(|t| &t.data)
+    }
+
+    /// Lock-data setter: replaces the held lock data, creating the entry
+    /// when absent.
+    pub fn set_lock_data(&mut self, data: LockData) {
+        if let Some(l) = self.get_extra_lock_mut() {
+            l.data = data;
+            return;
+        }
+        self.add(ExtraData::ExtraLock(ExtraLock { data }));
+    }
+
+    /// Package-start-location setter: creates the entry when absent;
+    /// otherwise updates location (only when the supplied location is
+    /// non-zero), position and angle from the arguments.
+    pub fn set_package_start_location(
+        &mut self,
+        world: FormRef,
+        cell: FormRef,
+        position: [f32; 3],
+        rotation: f32,
+    ) {
+        if self.get_extra_package_start_location().is_none() {
+            let location = if cell != 0 { cell } else { world };
+            self.add(ExtraData::ExtraPackageStartLocation(ExtraPackageStartLocation {
+                location,
+                position,
+                z_angle: rotation,
+            }));
+            return;
+        }
+        let entry = self.get_extra_package_start_location_mut().unwrap();
+        if world != 0 {
+            entry.location = world;
+        }
+        entry.position = position;
+        entry.z_angle = rotation;
+    }
+
+    /// Consume the saved-animation entry: returns its data and removes
+    /// the entry, or None when absent.
+    pub fn take_saved_animation(&mut self) -> Option<u32> {
+        let data = self.get_extra_saved_animation()?.data;
+        self.remove_by_type(0x42);
+        Some(data)
+    }
+
+    /// Consume the saved-Havok-data entry: returns its data and removes
+    /// the entry, or None when absent.
+    pub fn take_saved_havok_data(&mut self) -> Option<u32> {
+        let data = self.get_extra_saved_havok_data()?.data;
+        self.remove_by_type(0x3D);
+        Some(data)
+    }
+
+    /// Ammo setter: only writes when both ammo and count are non-zero.
+    pub fn set_ammo(&mut self, ammo: FormRef, count: i32) {
+        if ammo == 0 || count == 0 {
+            return;
+        }
+        if let Some(a) = self.get_extra_ammo_mut() {
+            a.ammo = ammo;
+            a.count = count;
+            return;
+        }
+        self.add(ExtraData::ExtraAmmo(ExtraAmmo { ammo, count }));
+    }
+
+    /// Remove helpers for the single-type removers in the canon family.
+    pub fn remove_ownership(&mut self) {
+        self.remove_by_type(0x21);
+    }
+    pub fn remove_health_percentage(&mut self) {
+        self.remove_by_type(0x25);
+    }
+    pub fn remove_count(&mut self) {
+        self.remove_by_type(0x24);
+    }
+    pub fn remove_data_value_3f(&mut self) {
+        self.remove_by_type(0x3F);
+    }
+    pub fn remove_script(&mut self) {
+        self.remove_by_type(0x0D);
+    }
+    pub fn remove_health(&mut self) {
+        self.remove_by_type(0x30);
+    }
+    pub fn remove_byte_data(&mut self) {
+        self.remove_by_type(0x4E);
+    }
+    pub fn remove_pair_5b(&mut self) {
+        self.remove_by_type(0x5B);
+    }
+
+    // ---- canon setter family (write-or-create / remove-on-sentinel) ----
+
+    /// Ownership setter: an existing entry is removed for a null
+    /// owner and written otherwise; a non-null owner creates the
+    /// entry when absent.
+    pub fn set_ownership(&mut self, owner: FormRef) {
+        if self.get_extra_ownership().is_some() {
+            if owner == 0 {
+                self.remove_entry_of_type(0x21);
+            } else if let Some(o) = self.get_extra_ownership_mut() {
+                o.owner = owner;
+            }
+            return;
+        }
+        if owner != 0 {
+            self.add(ExtraData::ExtraOwnership(ExtraOwnership { owner }));
+        }
+    }
+
+    /// Global setter: an existing entry is removed for value 0 and
+    /// written otherwise; a non-zero value creates the entry when
+    /// absent.
+    pub fn set_global(&mut self, value: i32) {
+        if self.get_extra_global().is_some() {
+            if value == 0 {
+                self.remove_entry_of_type(0x22);
+            } else if let Some(g) = self.get_extra_global_mut() {
+                g.global = value as FormRef;
+            }
+            return;
+        }
+        if value != 0 {
+            self.add(ExtraData::ExtraGlobal(ExtraGlobal { global: value as FormRef }));
+        }
+    }
+
+    /// Rank setter: value -1 removes an existing entry and never
+    /// creates one; any other value writes or creates the entry.
+    pub fn set_rank(&mut self, value: i32) {
+        if self.get_extra_int_value23().is_some() {
+            if value == -1 {
+                self.remove_entry_of_type(0x23);
+            } else if let Some(r) = self.get_extra_int_value23_mut() {
+                r.value = value;
+            }
+            return;
+        }
+        if value != -1 {
+            self.add(ExtraData::ExtraIntValue23(ExtraIntValue23 { value }));
+        }
+    }
+
+    /// Action setter: with no entry, value 1 does nothing and any
+    /// other value creates the entry first; with an entry, value 1
+    /// removes it while its trailing field is zero. The action byte
+    /// is written last.
+    pub fn set_action(&mut self, value: i32) {
+        if self.get_extra_int_value0_e().is_none() {
+            if value == 1 {
+                return;
+            }
+            self.add(ExtraData::ExtraIntValue0E(ExtraIntValue0E::new(0)));
+        } else if value == 1
+            && self.get_extra_int_value0_e().map(|e| e.field_10) == Some(0)
+        {
+            self.remove_entry_of_type(0x0E);
+            return;
+        }
+        if let Some(e) = self.get_extra_int_value0_e_mut() {
+            e.value = (value as u8) as u32;
+        }
+    }
+
+    /// Count setter: counts 0 and 1 remove an existing entry;
+    /// any other count writes or creates the entry.
+    pub fn set_count(&mut self, count: i16) {
+        if count == 0 || count == 1 {
+            if self.get_extra_count().is_some() {
+                self.remove_entry_of_type(0x24);
+            }
+            return;
+        }
+        if let Some(c) = self.get_extra_count_mut() {
+            c.count = count;
+            return;
+        }
+        self.add(ExtraData::ExtraCount(ExtraCount { count }));
+    }
+
+    /// Health-percentage setter (type 0x7A class): value 1.0 removes
+    /// the entry; any other value writes or creates it.
+    pub fn set_health_perc(&mut self, value: f32) {
+        if value != 1.0 {
+            if let Some(h) = self.get_extra_health_perc_mut() {
+                h.health_perc = value;
+                return;
+            }
+            self.add(ExtraData::ExtraHealthPerc(ExtraHealthPerc { health_perc: value }));
+        } else {
+            self.remove_by_type(0x7A);
+        }
+    }
+
+    /// Charge setter: writes the entry, creating it if absent.
+    pub fn set_charge(&mut self, value: f32) {
+        if let Some(c) = self.get_extra_charge_mut() {
+            c.charge = value;
+            return;
+        }
+        self.add(ExtraData::ExtraCharge(ExtraCharge { charge: value }));
+    }
+
+    /// Poison setter: writes the entry, creating it if absent
+    /// (the canon body creates even for a null poison).
+    pub fn set_poison(&mut self, poison: FormRef) {
+        if let Some(p) = self.get_extra_poison_mut() {
+            p.poison = poison;
+            return;
+        }
+        self.add(ExtraData::ExtraPoison(ExtraPoison { poison }));
+    }
+
+    /// Music-type setter: value 0 removes an existing entry; a
+    /// non-zero value writes or creates the entry.
+    pub fn set_music_type(&mut self, value: i32) {
+        if value == 0 {
+            if self.get_extra_cell_music_type().is_some() {
+                self.remove_entry_of_type(0x07);
+            }
+            return;
+        }
+        if self.get_extra_cell_music_type().is_none() {
+            self.add(ExtraData::ExtraCellMusicType(ExtraCellMusicType { value }));
+            return;
+        }
+        if let Some(m) = self.get_extra_cell_music_type_mut() {
+            m.value = value;
+        }
+    }
+
+    /// Acoustic-space setter: a null value removes an existing
+    /// entry; a non-null value writes or creates the entry.
+    pub fn set_acoustic_space(&mut self, value: FormRef) {
+        if value == 0 {
+            if self.get_extra_data_value81().is_some() {
+                self.remove_entry_of_type(0x81);
+            }
+            return;
+        }
+        if let Some(a) = self.get_extra_data_value81_mut() {
+            a.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraDataValue81(ExtraDataValue81 { value }));
+    }
+
+    /// Cell-climate setter: a null value removes an existing entry;
+    /// a non-null value writes or creates the entry.
+    pub fn set_cell_climate(&mut self, value: FormRef) {
+        if value == 0 {
+            if self.get_extra_cell_climate().is_some() {
+                self.remove_entry_of_type(0x08);
+            }
+            return;
+        }
+        if let Some(c) = self.get_extra_cell_climate_mut() {
+            c.climate = value;
+            return;
+        }
+        self.add(ExtraData::ExtraCellClimate(ExtraCellClimate { climate: value }));
+    }
+
+    /// Cell-image-space setter: a null value removes an existing
+    /// entry; a non-null value writes or creates the entry.
+    pub fn set_cell_image_space(&mut self, value: FormRef) {
+        if value == 0 {
+            if self.get_extra_cell_image_space().is_some() {
+                self.remove_entry_of_type(0x59);
+            }
+            return;
+        }
+        if let Some(c) = self.get_extra_cell_image_space_mut() {
+            c.image_space = value;
+            return;
+        }
+        self.add(ExtraData::ExtraCellImageSpace(ExtraCellImageSpace { image_space: value }));
+    }
+
+    /// Type 0x03 setter: a non-null value writes or creates the
+    /// entry; null removes the entry by type.
+    pub fn set_data_value_03(&mut self, value: u32) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value03_mut() {
+                v.value = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue03(ExtraDataValue03 { value }));
+        } else {
+            self.remove_by_type(0x03);
+        }
+    }
+
+    /// Position (type 0x13) setter: creates the entry when absent,
+    /// then writes the position triple.
+    pub fn set_position_13(&mut self, position: [f32; 3]) {
+        if let Some(v) = self.get_extra_data_value13_mut() {
+            v.position = position;
+            return;
+        }
+        self.add(ExtraData::ExtraDataValue13(ExtraDataValue13 { position }));
+    }
+
+    /// Seed byte (type 0x31) setter: the sentinel value 255 removes
+    /// an existing entry; any other value writes or creates it.
+    pub fn set_seed_value(&mut self, value: u8) {
+        if value != 255 {
+            if let Some(v) = self.get_extra_byte_value31_mut() {
+                v.value = value;
+                return;
+            }
+            self.add(ExtraData::ExtraByteValue31(ExtraByteValue31 { value }));
+            return;
+        }
+        if self.get_extra_byte_value31().is_some() {
+            self.remove_entry_of_type(0x31);
+        }
+    }
+
+    /// Enable-parent reference setter (type 0x37): a non-null
+    /// reference writes or creates the entry; null removes it.
+    pub fn set_enable_parent_ref(&mut self, reference: FormRef) {
+        if reference != 0 {
+            if let Some(v) = self.get_extra_enable_parent_ref_mut() {
+                v.reference = reference;
+                return;
+            }
+            self.add(ExtraData::ExtraEnableParentRef(ExtraEnableParentRef::new(reference)));
+        } else {
+            self.remove_by_type(0x37);
+        }
+    }
+
+    /// Enable-parent flags setter (type 0x37): writes the flags byte
+    /// of the existing entry only.
+    pub fn set_enable_parent_flags(&mut self, flags: u8) {
+        if let Some(v) = self.get_extra_enable_parent_ref_mut() {
+            v.flags = flags;
+        }
+    }
+
+    /// Type 0x3B setter: a non-null value writes or creates the
+    /// entry; null removes the entry by type.
+    pub fn set_data_value_3b(&mut self, value: u32) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value3_b_mut() {
+                v.value = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue3B(ExtraDataValue3B { value }));
+        } else {
+            self.remove_by_type(0x3B);
+        }
+    }
+
+    /// Type 0x51 setter: a non-null value writes or creates the
+    /// entry; null removes the entry by type.
+    pub fn set_data_value_51(&mut self, value: u32) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value51_mut() {
+                v.data = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue51(ExtraDataValue51 { data: value }));
+        } else {
+            self.remove_by_type(0x51);
+        }
+    }
+
+    /// Type 0x3C setter: a non-null value writes or creates the
+    /// entry; null removes the entry by type.
+    pub fn set_data_value_3c(&mut self, value: i32) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value3_c_mut() {
+                v.value = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue3C(ExtraDataValue3C { value }));
+        } else {
+            self.remove_by_type(0x3C);
+        }
+    }
+
+    /// Type 0x1E setter: any value other than 4 writes or creates
+    /// the entry; value 4 removes the entry by type.
+    pub fn set_data_value_1e(&mut self, value: i32) {
+        if value != 4 {
+            if let Some(v) = self.get_extra_data_value1_e_mut() {
+                v.data = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue1E(ExtraDataValue1E { data: value }));
+        } else {
+            self.remove_by_type(0x1E);
+        }
+    }
+
+    /// Crosshair-target setter (type 0x44): a non-null value writes
+    /// or creates the entry; null removes the entry by type.
+    pub fn set_x_target(&mut self, value: FormRef) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value44_mut() {
+                v.value = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue44(ExtraDataValue44 { value }));
+        } else {
+            self.remove_by_type(0x44);
+        }
+    }
+
+    /// Encounter-zone setter (type 0x74): a non-null value writes or
+    /// creates the entry; null removes the entry by type.
+    pub fn set_encounter_zone(&mut self, value: FormRef) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value74_mut() {
+                v.data = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue74(ExtraDataValue74 { data: value }));
+        } else {
+            self.remove_by_type(0x74);
+        }
+    }
+
+    /// Emittance-source setter (type 0x67): a non-null value writes
+    /// or creates the entry; null removes the entry by type.
+    pub fn set_emittance_source(&mut self, value: FormRef) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value67_mut() {
+                v.value = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue67(ExtraDataValue67 { value }));
+        } else {
+            self.remove_by_type(0x67);
+        }
+    }
+
+    /// Type 0x63 setter: a non-null value writes or creates the
+    /// entry; null removes the entry by type.
+    pub fn set_data_value_63(&mut self, value: i32) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value63_mut() {
+                v.value = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue63(ExtraDataValue63 { value }));
+        } else {
+            self.remove_by_type(0x63);
+        }
+    }
+
+    /// Type 0x62 setter: a non-null value replaces the held data
+    /// (creating the entry when absent); null removes the entry.
+    pub fn set_data_value_62(&mut self, value: u32) {
+        if value != 0 {
+            if let Some(v) = self.get_extra_data_value62_mut() {
+                v.data = value;
+                return;
+            }
+            self.add(ExtraData::ExtraDataValue62(ExtraDataValue62 { data: value }));
+        } else {
+            self.remove_by_type(0x62);
+        }
+    }
+
+    /// Nav-mesh portal add: creates the entry only when absent.
+    pub fn add_nav_mesh_portal(&mut self, portal: u32) {
+        if self.get_extra_nav_mesh_portal().is_none() {
+            self.add(ExtraData::ExtraNavMeshPortal(ExtraNavMeshPortal { portal }));
+        }
+    }
+
+    /// Ignored-by-sandbox setter: a true value creates the marker
+    /// when absent; a false value removes an existing marker.
+    pub fn set_ignored_by_sandbox(&mut self, ignored: bool) {
+        let has = self.get_extra_ignored_by_sandbox().is_some();
+        if !has && ignored {
+            self.add(ExtraData::ExtraIgnoredBySandbox(ExtraIgnoredBySandbox));
+        } else if has && !ignored {
+            self.remove_entry_of_type(0x80);
+        }
+    }
+
+    /// Lit-water reference list update (type 0x85): adding appends
+    /// the reference unless already present (creating the entry when
+    /// absent); removing deletes it from the list and removes the
+    /// entry when the list becomes empty.
+    pub fn update_lit_water_ref(&mut self, value: FormRef, add: bool) {
+        if self.get_extra_lit_water_refs().is_some() {
+            if add {
+                if let Some(v) = self.get_extra_lit_water_refs_mut() {
+                    if !v.refs.contains(&value) {
+                        v.refs.push(value);
+                    }
+                }
+            } else {
+                let mut empty = false;
+                if let Some(v) = self.get_extra_lit_water_refs_mut() {
+                    v.refs.retain(|r| *r != value);
+                    empty = v.refs.is_empty();
+                }
+                if empty {
+                    self.remove_entry_of_type(0x85);
+                }
+            }
+            return;
+        }
+        if add {
+            self.add(ExtraData::ExtraLitWaterRefs(ExtraLitWaterRefs { refs: vec![value] }));
+        }
+    }
+
+    /// Teleport-data setter: an existing entry is removed for None
+    /// and has its held data replaced otherwise; Some creates the
+    /// entry when absent.
+    pub fn set_teleport_data(&mut self, data: Option<TeleportData>) {
+        if self.get_extra_teleport().is_some() {
+            match data {
+                None => self.remove_entry_of_type(0x2B),
+                Some(d) => {
+                    if let Some(t) = self.get_extra_teleport_mut() {
+                        t.data = d;
+                    }
+                }
+            }
+            return;
+        }
+        if let Some(d) = data {
+            self.add(ExtraData::ExtraTeleport(ExtraTeleport { data: d }));
+        }
+    }
+
+    /// Map-marker data getter: the held marker data handle, or 0
+    /// when the entry is absent.
+    pub fn get_map_marker_data(&self) -> u32 {
+        match self.get_extra_map_marker_data() {
+            Some(m) => m.value,
+            None => 0,
+        }
+    }
+
+    /// Map-marker data setter: an existing entry is removed for a
+    /// null handle and has its held data replaced otherwise; a
+    /// non-null handle creates the entry when absent. Returns the
+    /// stored handle after the operation, or None.
+    pub fn set_map_marker_data(&mut self, data: u32) -> Option<u32> {
+        if self.get_extra_map_marker_data().is_some() {
+            if data == 0 {
+                self.remove_entry_of_type(0x2C);
+                return None;
+            }
+            if let Some(m) = self.get_extra_map_marker_data_mut() {
+                m.value = data;
+            }
+            return Some(data);
+        }
+        if data != 0 {
+            self.add(ExtraData::ExtraMapMarkerData(ExtraMapMarkerData { value: data }));
+            return Some(data);
+        }
+        None
+    }
+
+    /// Region-list setter: None removes an existing entry; Some
+    /// replaces the held list handle, creating the entry when absent.
+    pub fn set_region_list(&mut self, region_list: Option<u32>) {
+        match region_list {
+            None => {
+                if self.get_extra_region_list().is_some() {
+                    self.remove_entry_of_type(0x04);
+                }
+            }
+            Some(list) => {
+                if let Some(r) = self.get_extra_region_list_mut() {
+                    r.region_list = list;
+                    return;
+                }
+                self.add(ExtraData::ExtraRegionList(ExtraRegionList { region_list: list }));
+            }
+        }
+    }
+
+    /// Occlusion-plane setter: a non-null plane writes or creates
+    /// the entry; null removes the entry by type.
+    pub fn set_occlusion_plane(&mut self, plane: u32) {
+        if plane != 0 {
+            if let Some(p) = self.get_extra_occlusion_plane_mut() {
+                p.plane = plane;
+                return;
+            }
+            self.add(ExtraData::ExtraOcclusionPlane(ExtraOcclusionPlane { plane }));
+        } else {
+            self.remove_by_type(0x71);
+        }
+    }
+
+    /// Primitive setter: appends a new entry for every non-null
+    /// primitive, without checking for an existing entry.
+    pub fn set_primitive(&mut self, primitive: u32) {
+        if primitive != 0 {
+            self.add(ExtraData::ExtraPrimitive(ExtraPrimitive { primitive }));
+        }
+    }
+
+    /// Patrol data getter: the held patrol data handle, or 0 when
+    /// the entry is absent.
+    pub fn get_patrol_data(&self) -> u32 {
+        match self.get_extra_patrol_ref_data() {
+            Some(p) => p.data,
+            None => 0,
+        }
+    }
+
+    /// Patrol reference data setter: removes any existing entry,
+    /// then appends a new one when the handle is non-null.
+    pub fn set_patrol_ref_data(&mut self, data: u32) {
+        if self.get_extra_patrol_ref_data().is_some() {
+            self.remove_entry_of_type(0x6F);
+        }
+        if data != 0 {
+            self.add(ExtraData::ExtraPatrolRefData(ExtraPatrolRefData { data }));
+        }
+    }
+
+    /// Type 0x76 setter: removes any existing entry, then appends a
+    /// new one when the value handle is non-null.
+    pub fn set_data_value_76(&mut self, value: u32) {
+        if self.get_extra_data_value76().is_some() {
+            self.remove_entry_of_type(0x76);
+        }
+        if value != 0 {
+            self.add(ExtraData::ExtraDataValue76(ExtraDataValue76 { value }));
+        }
+    }
+
+    /// Portal reference data setter: removes any existing entry,
+    /// then appends a new one when the handle is non-null.
+    pub fn set_portal_ref_data(&mut self, portal_ref: u32) {
+        if self.get_extra_portal_ref_data().is_some() {
+            self.remove_entry_of_type(0x77);
+        }
+        if portal_ref != 0 {
+            self.add(ExtraData::ExtraPortalRefData(ExtraPortalRefData { portal_ref }));
+        }
+    }
+
+    /// Room data setter: removes any existing entry, then appends a
+    /// new one when the room data is present.
+    pub fn set_room_data(&mut self, data: Option<RoomData>) {
+        if self.get_extra_room_data().is_some() {
+            self.remove_entry_of_type(0x7B);
+        }
+        if let Some(d) = data {
+            self.add(ExtraData::ExtraRoomData(ExtraRoomData { data: d }));
+        }
+    }
+
+    /// Type 0x72 setter: removes any existing entry, then appends a
+    /// new one when the data handle is non-null.
+    pub fn set_data_value_72(&mut self, data: u32) {
+        if self.get_extra_data_value72().is_some() {
+            self.remove_entry_of_type(0x72);
+        }
+        if data != 0 {
+            self.add(ExtraData::ExtraDataValue72(ExtraDataValue72 { data }));
+        }
+    }
+
+    /// Remove the entry of the given type through the canon
+    /// remove-entry path (the entry itself is destroyed).
+    fn remove_entry_of_type(&mut self, type_id: u8) {
+        if let Some(pos) = self.entries.iter().position(|e| e.type_id() == type_id) {
+            let _ = self.remove_entry(pos);
+        }
+    }
+
+    // ---- TESFile chunk load ----
+    //
+    // Loads one extra-data chunk (subrecord) from the plugin file
+    // currently being read: the chunk tag selects the payload shape,
+    // and each case reads the chunk through the file's chunk surface
+    // and forwards the value to the matching list setter above.
+    // `owner_base_is_door` carries the owning reference's base-form
+    // check (base form type 0x23) that gates two cases in canon.
+    // Cases whose payload is built by an external system (region
+    // list, ragdoll data, package data, multi-bound data, occlusion
+    // planes, script data, the teleport and map-marker data loads,
+    // the power entry list) are not handled here; the chunk is left
+    // for the caller's advance, exactly as an unmatched tag is.
+    pub fn load_from_tes_file(
+        &mut self,
+        file: &mut fo3_esm::form_runtime::TesFile,
+        owner_base_is_door: bool,
+    ) {
+        fn chunk_bytes(
+            file: &mut fo3_esm::form_runtime::TesFile,
+            diagnostics: &mut Vec<String>,
+        ) -> Vec<u8> {
+            file.read_chunk_data(0, diagnostics)
+        }
+        fn word(bytes: &[u8], index: usize, swapped: bool) -> u32 {
+            let offset = index * 4;
+            if offset + 4 > bytes.len() {
+                return 0;
+            }
+            let raw =
+                u32::from_le_bytes([bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]]);
+            if swapped {
+                raw.swap_bytes()
+            } else {
+                raw
+            }
+        }
+        fn real(bytes: &[u8], index: usize, swapped: bool) -> f32 {
+            f32::from_bits(word(bytes, index, swapped))
+        }
+
+        let mut diagnostics: Vec<String> = Vec::new();
+        let swapped = file.endian_swap;
+        match file.chunk_type {
+            // XACT: action value.
+            0x5443_4158 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_action(word(&bytes, 0, swapped) as i32);
+            }
+            // XOWN: ownership owner.
+            0x4e57_4f58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_ownership(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XGLB: ownership condition global.
+            0x424c_4758 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_global(word(&bytes, 0, swapped) as i32);
+            }
+            // XRNK: faction rank.
+            0x4b4e_5258 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_rank(word(&bytes, 0, swapped) as i32);
+            }
+            // XHLT: an int read, converted to float for the type
+            // 0x25 setter.
+            0x544c_4858 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_health_percentage(word(&bytes, 0, swapped) as i32 as f32);
+            }
+            // XHLP: health percentage (type 0x7A class).
+            0x504c_4858 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_health_perc(real(&bytes, 0, swapped));
+            }
+            // XUSE: uses, truncated to a byte.
+            0x4553_5558 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_byte_value_26(word(&bytes, 0, swapped) as u8);
+            }
+            // XTIM: time left.
+            0x4d49_5458 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_float_value_27(real(&bytes, 0, swapped));
+            }
+            // XCNT: count, truncated to a short.
+            0x544e_4358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_count((word(&bytes, 0, swapped) as u16) as i16);
+            }
+            // XAMC: ammo count for the already-held ammo form.
+            0x434d_4158 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                let count = word(&bytes, 0, swapped) as i32;
+                if let Some(ammo) = self.get_extra_ammo().map(|a| a.ammo) {
+                    self.set_ammo(ammo, count);
+                }
+            }
+            // XAMT: ammo form with the fixed count 999.
+            0x544d_4158 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_ammo(word(&bytes, 0, swapped) as FormRef, 999);
+            }
+            // XCHG: charge.
+            0x4748_4358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_charge(real(&bytes, 0, swapped));
+            }
+            // XPSN: poison.
+            0x4e53_5058 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_poison(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XLOC: lock data, 0x14 raw bytes. The word order in this
+            // port's lock data is: level word, key word, flags word,
+            // then the two trailing words. A byte-swapped file swaps
+            // only the key word; afterwards the loaded flag is set.
+            0x434f_4c58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                let mut data = LockData {
+                    key: word(&bytes, 0, false),
+                    field_04: word(&bytes, 1, false),
+                    field_08: word(&bytes, 2, false),
+                    field_0c: word(&bytes, 3, false),
+                    field_10: word(&bytes, 4, false),
+                };
+                if swapped {
+                    data.field_04 = data.field_04.swap_bytes();
+                }
+                data.field_08 |= 1;
+                self.set_lock_data(data);
+            }
+            // XRDO: timed (radio) value, four words, swapped whole
+            // when the file is byte-swapped.
+            0x4f44_5258 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                let mut timed = TimedValueData {
+                    words: [
+                        word(&bytes, 0, false),
+                        word(&bytes, 1, false),
+                        word(&bytes, 2, false),
+                        word(&bytes, 3, false),
+                    ],
+                };
+                if swapped {
+                    timed.swap_words();
+                }
+                self.set_timed_value(Some(timed));
+            }
+            // XSED: seed byte; a 4-byte chunk carries it in an int.
+            0x4445_5358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                let value = if file.chunk_size == 4 {
+                    word(&bytes, 0, swapped) as u8
+                } else {
+                    bytes.first().copied().unwrap_or(0)
+                };
+                self.set_seed_value(value);
+            }
+            // XCMT / XCET: single byte read and discarded.
+            0x544d_4358 | 0x5445_4358 => {
+                let _ = chunk_bytes(file, &mut diagnostics);
+            }
+            // XCMO: cell music type.
+            0x4f4d_4358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_music_type(word(&bytes, 0, swapped) as i32);
+            }
+            // XCAS: cell acoustic space.
+            0x5341_4358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_acoustic_space(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XCCM: cell climate.
+            0x4d43_4358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_cell_climate(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XCIM: cell image space.
+            0x4d49_4358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_cell_image_space(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XCWT: the type 0x03 value.
+            0x5457_4358 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_data_value_03(word(&bytes, 0, swapped));
+            }
+            // XPSL: package start location data, 0x14 bytes: reference,
+            // position triple, heading. A byte-swapped file swaps the
+            // first four words only.
+            0x4c53_5058 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                let reference = word(&bytes, 0, swapped);
+                let position = [
+                    real(&bytes, 1, swapped),
+                    real(&bytes, 2, swapped),
+                    real(&bytes, 3, swapped),
+                ];
+                let heading = real(&bytes, 4, false);
+                self.set_package_start_location(reference, 0, position, heading);
+            }
+            // XLOD: load position triple (type 0x13).
+            0x444f_4c58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                let position = [
+                    real(&bytes, 0, swapped),
+                    real(&bytes, 1, swapped),
+                    real(&bytes, 2, swapped),
+                ];
+                self.set_position_13(position);
+            }
+            // XESP: enable-parent data, 8 bytes: reference and flags.
+            // A byte-swapped file swaps only the reference word; the
+            // flags word is read as stored.
+            0x5053_4558 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                let reference = word(&bytes, 0, swapped);
+                let flags = word(&bytes, 1, false);
+                self.set_enable_parent_ref(reference);
+                self.set_enable_parent_flags(flags as u8);
+            }
+            // XRTM: type 0x3B value.
+            0x4d54_5258 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_data_value_3b(word(&bytes, 0, swapped));
+            }
+            // XLKR: type 0x51 value.
+            0x524b_4c58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_data_value_51(word(&bytes, 0, swapped));
+            }
+            // XMRC: type 0x3C value.
+            0x4352_4d58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_data_value_3c(word(&bytes, 0, swapped) as i32);
+            }
+            // XTRG: crosshair target.
+            0x4752_5458 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_x_target(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XEZN: encounter zone.
+            0x4e5a_4558 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_encounter_zone(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XEMI: emittance source.
+            0x494d_4558 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_emittance_source(word(&bytes, 0, swapped) as FormRef);
+            }
+            // XMBR: type 0x63 value.
+            0x5242_4d58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_data_value_63(word(&bytes, 0, swapped) as i32);
+            }
+            // XLCM: type 0x1E value.
+            0x4d43_4c58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_data_value_1e(word(&bytes, 0, swapped) as i32);
+            }
+            // XPCI: consumes one form reference from the file and
+            // stores nothing.
+            0x4943_5058 => {}
+            // XNDP: nav-mesh portal data, 8 bytes; the first word is
+            // the portal.
+            0x5044_4e58 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.add_nav_mesh_portal(word(&bytes, 0, swapped));
+            }
+            // XRDS: radius.
+            0x5344_5258 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_radius(real(&bytes, 0, swapped));
+            }
+            // XRAD: radiation.
+            0x4441_5258 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_radiation(real(&bytes, 0, swapped));
+            }
+            // XLTW: lit water reference; skipped entirely when the
+            // owner's base form is a door (the chunk is not read).
+            0x5754_4c58 => {
+                if !owner_base_is_door {
+                    let bytes = chunk_bytes(file, &mut diagnostics);
+                    let value = word(&bytes, 0, swapped) as FormRef;
+                    self.update_lit_water_ref(value, true);
+                }
+            }
+            // XPTL: portal data, 36 bytes read and discarded.
+            0x4c54_5058 => {
+                let _ = chunk_bytes(file, &mut diagnostics);
+            }
+            // XPRD: patrol value, one word; the patrol data object is
+            // built from this value, held here as its handle payload.
+            0x4452_5058 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_patrol_ref_data(word(&bytes, 0, swapped));
+            }
+            // XTRI: trigger data, one word.
+            0x4952_5458 => {
+                let bytes = chunk_bytes(file, &mut diagnostics);
+                self.set_data_value_72(word(&bytes, 0, swapped));
+            }
+            // XIBS: ignored-by-sandbox marker.
+            0x5342_4958 => {
+                self.set_ignored_by_sandbox(true);
+            }
+            _ => {}
+        }
+    }
+}
+
+
