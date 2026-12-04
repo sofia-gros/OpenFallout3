@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 175 件の
-//! 初期化関数 (25 件ずつ 7 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 200 件の
+//! 初期化関数 (25 件ずつ 8 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -545,6 +545,39 @@ static OVER_SHOULDER_ROT_MULT: GameSetting = GameSetting::new(0x3f19_999a, "fOve
 static OVER_SHOULDER_OFFSET_POINT_ZOOMING_X: GameSetting = GameSetting::new(0x0000_0000, "fOverShoulderOffsetPointZoomingX");
 static OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y: GameSetting = GameSetting::new(0x461c_4000, "fOverShoulderOffsetPointZoomingY");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、8 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// iLowResponsiblityLevel / iMediumResponsiblityLevel の綴りは原典の
+// 名前バイトそのまま (Responsibility の綴り違いを含む)。
+// ---------------------------------------------------------------------------
+
+static OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z: GameSetting = GameSetting::new(0xc120_0000, "fOverShoulderOffsetPointZoomingZ");
+static OVER_SHOULDER_OFFSET_POINT_X: GameSetting = GameSetting::new(0x42c4_cccd, "fOverShoulderOffsetPointX");
+static OVER_SHOULDER_OFFSET_POINT_Y: GameSetting = GameSetting::new(0x4180_0000, "fOverShoulderOffsetPointY");
+static OVER_SHOULDER_OFFSET_POINT_Z: GameSetting = GameSetting::new(0xc1c6_6666, "fOverShoulderOffsetPointZ");
+static MOUNTED_MAX_LOOKING_DOWN: GameSetting = GameSetting::new(0x4220_0000, "fMountedMaxLookingDown");
+static SITTING_MAX_LOOKING_DOWN: GameSetting = GameSetting::new(0x4220_0000, "fSittingMaxLookingDown");
+static LOW_RESPONSIBLITY_LEVEL: GameSetting = GameSetting::new(0x0000_0024, "iLowResponsiblityLevel");
+static MEDIUM_RESPONSIBLITY_LEVEL: GameSetting = GameSetting::new(0x0000_0032, "iMediumResponsiblityLevel");
+static HIGH_RESPONSIBILITY: GameSetting = GameSetting::new(0x0000_005a, "iHighResponsibility");
+static DISTANCE_EXTERIOR_REACT_COMBAT: GameSetting = GameSetting::new(0x4416_0000, "fDistanceExteriorReactCombat");
+static DISTANCE_INTERIOR_REACT_COMBAT: GameSetting = GameSetting::new(0x4396_0000, "fDistanceInteriorReactCombat");
+static FLEE_IS_SAFE_TIMER: GameSetting = GameSetting::new(0x41f0_0000, "fFleeIsSafeTimer");
+static BOW_HOLD_TIMER: GameSetting = GameSetting::new(0x3f4c_cccd, "fBowHoldTimer");
+static COMBAT_ROUND_AMOUNT: GameSetting = GameSetting::new(0x4040_0000, "fCombatRoundAmount");
+static CURRENT_TARGET_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iCurrentTargetBonus");
+static REMOTE_COMBAT_MISSED_ATTACK: GameSetting = GameSetting::new(0x4080_0000, "fRemoteCombatMissedAttack");
+static DYING_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fDyingTimer");
+static RE_EQUIP_ARMOR_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fReEquipArmorTime");
+static PLAYER_DEATH_RELOAD_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fPlayerDeathReloadTime");
+static PLAYER_WEAPON_RELOAD_TIMER: GameSetting = GameSetting::new(0x3f00_0000, "fPlayerWeaponReloadTimer");
+static PLAYER_PIP_BOY_LIGHT_TIMER: GameSetting = GameSetting::new(0x3f4c_cccd, "fPlayerPipBoyLightTimer");
+static OBJECT_WEIGHT_PICKUP_DETECTION_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fObjectWeightPickupDetectionMult");
+static SPELL_CASTING_DETECTION_MOD: GameSetting = GameSetting::new(0x4120_0000, "fSpellCastingDetectionMod");
+static SPELL_CASTING_DETECTION_HIT_ACTOR_MOD: GameSetting = GameSetting::new(0x4220_0000, "fSpellCastingDetectionHitActorMod");
+static DETECTION_ACTION_TIMER: GameSetting = GameSetting::new(0x3f99_999a, "fDetectionActionTimer");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -746,6 +779,35 @@ pub static SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &OVER_SHOULDER_ROT_MULT,
     &OVER_SHOULDER_OFFSET_POINT_ZOOMING_X,
     &OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、8 番目の 25 件)。
+pub static EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z,
+    &OVER_SHOULDER_OFFSET_POINT_X,
+    &OVER_SHOULDER_OFFSET_POINT_Y,
+    &OVER_SHOULDER_OFFSET_POINT_Z,
+    &MOUNTED_MAX_LOOKING_DOWN,
+    &SITTING_MAX_LOOKING_DOWN,
+    &LOW_RESPONSIBLITY_LEVEL,
+    &MEDIUM_RESPONSIBLITY_LEVEL,
+    &HIGH_RESPONSIBILITY,
+    &DISTANCE_EXTERIOR_REACT_COMBAT,
+    &DISTANCE_INTERIOR_REACT_COMBAT,
+    &FLEE_IS_SAFE_TIMER,
+    &BOW_HOLD_TIMER,
+    &COMBAT_ROUND_AMOUNT,
+    &CURRENT_TARGET_BONUS,
+    &REMOTE_COMBAT_MISSED_ATTACK,
+    &DYING_TIMER,
+    &RE_EQUIP_ARMOR_TIME,
+    &PLAYER_DEATH_RELOAD_TIME,
+    &PLAYER_WEAPON_RELOAD_TIMER,
+    &PLAYER_PIP_BOY_LIGHT_TIMER,
+    &OBJECT_WEIGHT_PICKUP_DETECTION_MULT,
+    &SPELL_CASTING_DETECTION_MOD,
+    &SPELL_CASTING_DETECTION_HIT_ACTOR_MOD,
+    &DETECTION_ACTION_TIMER,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1654,6 +1716,136 @@ pub fn initialize_setting_over_shoulder_offset_point_zooming_y() {
     initialize_setting(&OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、8 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca41d0 の初期化関数 (fOverShoulderOffsetPointZoomingZ)。
+pub fn initialize_setting_over_shoulder_offset_point_zooming_z() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z);
+}
+
+/// 原典アドレス 0x00ca4230 の初期化関数 (fOverShoulderOffsetPointX)。
+pub fn initialize_setting_over_shoulder_offset_point_x() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_X);
+}
+
+/// 原典アドレス 0x00ca4290 の初期化関数 (fOverShoulderOffsetPointY)。
+pub fn initialize_setting_over_shoulder_offset_point_y() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_Y);
+}
+
+/// 原典アドレス 0x00ca42f0 の初期化関数 (fOverShoulderOffsetPointZ)。
+pub fn initialize_setting_over_shoulder_offset_point_z() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_Z);
+}
+
+/// 原典アドレス 0x00ca4350 の初期化関数 (fMountedMaxLookingDown)。
+pub fn initialize_setting_mounted_max_looking_down() {
+    initialize_setting(&MOUNTED_MAX_LOOKING_DOWN);
+}
+
+/// 原典アドレス 0x00ca43b0 の初期化関数 (fSittingMaxLookingDown)。
+pub fn initialize_setting_sitting_max_looking_down() {
+    initialize_setting(&SITTING_MAX_LOOKING_DOWN);
+}
+
+/// 原典アドレス 0x00ca4410 の初期化関数 (iLowResponsiblityLevel)。
+pub fn initialize_setting_low_responsiblity_level() {
+    initialize_setting(&LOW_RESPONSIBLITY_LEVEL);
+}
+
+/// 原典アドレス 0x00ca4470 の初期化関数 (iMediumResponsiblityLevel)。
+pub fn initialize_setting_medium_responsiblity_level() {
+    initialize_setting(&MEDIUM_RESPONSIBLITY_LEVEL);
+}
+
+/// 原典アドレス 0x00ca44d0 の初期化関数 (iHighResponsibility)。
+pub fn initialize_setting_high_responsibility() {
+    initialize_setting(&HIGH_RESPONSIBILITY);
+}
+
+/// 原典アドレス 0x00ca4530 の初期化関数 (fDistanceExteriorReactCombat)。
+pub fn initialize_setting_distance_exterior_react_combat() {
+    initialize_setting(&DISTANCE_EXTERIOR_REACT_COMBAT);
+}
+
+/// 原典アドレス 0x00ca4590 の初期化関数 (fDistanceInteriorReactCombat)。
+pub fn initialize_setting_distance_interior_react_combat() {
+    initialize_setting(&DISTANCE_INTERIOR_REACT_COMBAT);
+}
+
+/// 原典アドレス 0x00ca45f0 の初期化関数 (fFleeIsSafeTimer)。
+pub fn initialize_setting_flee_is_safe_timer() {
+    initialize_setting(&FLEE_IS_SAFE_TIMER);
+}
+
+/// 原典アドレス 0x00ca4650 の初期化関数 (fBowHoldTimer)。
+pub fn initialize_setting_bow_hold_timer() {
+    initialize_setting(&BOW_HOLD_TIMER);
+}
+
+/// 原典アドレス 0x00ca46b0 の初期化関数 (fCombatRoundAmount)。
+pub fn initialize_setting_combat_round_amount() {
+    initialize_setting(&COMBAT_ROUND_AMOUNT);
+}
+
+/// 原典アドレス 0x00ca4710 の初期化関数 (iCurrentTargetBonus)。
+pub fn initialize_setting_current_target_bonus() {
+    initialize_setting(&CURRENT_TARGET_BONUS);
+}
+
+/// 原典アドレス 0x00ca4770 の初期化関数 (fRemoteCombatMissedAttack)。
+pub fn initialize_setting_remote_combat_missed_attack() {
+    initialize_setting(&REMOTE_COMBAT_MISSED_ATTACK);
+}
+
+/// 原典アドレス 0x00ca47d0 の初期化関数 (fDyingTimer)。
+pub fn initialize_setting_dying_timer() {
+    initialize_setting(&DYING_TIMER);
+}
+
+/// 原典アドレス 0x00ca4830 の初期化関数 (fReEquipArmorTime)。
+pub fn initialize_setting_re_equip_armor_time() {
+    initialize_setting(&RE_EQUIP_ARMOR_TIME);
+}
+
+/// 原典アドレス 0x00ca4890 の初期化関数 (fPlayerDeathReloadTime)。
+pub fn initialize_setting_player_death_reload_time() {
+    initialize_setting(&PLAYER_DEATH_RELOAD_TIME);
+}
+
+/// 原典アドレス 0x00ca48f0 の初期化関数 (fPlayerWeaponReloadTimer)。
+pub fn initialize_setting_player_weapon_reload_timer() {
+    initialize_setting(&PLAYER_WEAPON_RELOAD_TIMER);
+}
+
+/// 原典アドレス 0x00ca4950 の初期化関数 (fPlayerPipBoyLightTimer)。
+pub fn initialize_setting_player_pip_boy_light_timer() {
+    initialize_setting(&PLAYER_PIP_BOY_LIGHT_TIMER);
+}
+
+/// 原典アドレス 0x00ca49b0 の初期化関数 (fObjectWeightPickupDetectionMult)。
+pub fn initialize_setting_object_weight_pickup_detection_mult() {
+    initialize_setting(&OBJECT_WEIGHT_PICKUP_DETECTION_MULT);
+}
+
+/// 原典アドレス 0x00ca4a10 の初期化関数 (fSpellCastingDetectionMod)。
+pub fn initialize_setting_spell_casting_detection_mod() {
+    initialize_setting(&SPELL_CASTING_DETECTION_MOD);
+}
+
+/// 原典アドレス 0x00ca4a70 の初期化関数 (fSpellCastingDetectionHitActorMod)。
+pub fn initialize_setting_spell_casting_detection_hit_actor_mod() {
+    initialize_setting(&SPELL_CASTING_DETECTION_HIT_ACTOR_MOD);
+}
+
+/// 原典アドレス 0x00ca4ad0 の初期化関数 (fDetectionActionTimer)。
+pub fn initialize_setting_detection_action_timer() {
+    initialize_setting(&DETECTION_ACTION_TIMER);
+}
+
+
 
 
 
@@ -2086,6 +2278,70 @@ mod tests {
     }
 
     #[test]
+    fn eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fOverShoulderOffsetPointZoomingZ", 0xc120_0000),
+            ("fOverShoulderOffsetPointX", 0x42c4_cccd),
+            ("fOverShoulderOffsetPointY", 0x4180_0000),
+            ("fOverShoulderOffsetPointZ", 0xc1c6_6666),
+            ("fMountedMaxLookingDown", 0x4220_0000),
+            ("fSittingMaxLookingDown", 0x4220_0000),
+            ("iLowResponsiblityLevel", 0x0000_0024),
+            ("iMediumResponsiblityLevel", 0x0000_0032),
+            ("iHighResponsibility", 0x0000_005a),
+            ("fDistanceExteriorReactCombat", 0x4416_0000),
+            ("fDistanceInteriorReactCombat", 0x4396_0000),
+            ("fFleeIsSafeTimer", 0x41f0_0000),
+            ("fBowHoldTimer", 0x3f4c_cccd),
+            ("fCombatRoundAmount", 0x4040_0000),
+            ("iCurrentTargetBonus", 0x0000_0032),
+            ("fRemoteCombatMissedAttack", 0x4080_0000),
+            ("fDyingTimer", 0x4000_0000),
+            ("fReEquipArmorTime", 0x3f80_0000),
+            ("fPlayerDeathReloadTime", 0x40a0_0000),
+            ("fPlayerWeaponReloadTimer", 0x3f00_0000),
+            ("fPlayerPipBoyLightTimer", 0x3f4c_cccd),
+            ("fObjectWeightPickupDetectionMult", 0x3f80_0000),
+            ("fSpellCastingDetectionMod", 0x4120_0000),
+            ("fSpellCastingDetectionHitActorMod", 0x4220_0000),
+            ("fDetectionActionTimer", 0x3f99_999a),
+        ];
+        for (setting, (name, bits)) in EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(LOW_RESPONSIBLITY_LEVEL.value_as_i32(), 36);
+        assert_eq!(MEDIUM_RESPONSIBLITY_LEVEL.value_as_i32(), 50);
+        assert_eq!(HIGH_RESPONSIBILITY.value_as_i32(), 90);
+        assert_eq!(CURRENT_TARGET_BONUS.value_as_i32(), 50);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z.value_as_f32(), -10.0);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_X.value_as_f32(), 98.4);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_Z.value_as_f32(), -24.8);
+        assert_eq!(DISTANCE_EXTERIOR_REACT_COMBAT.value_as_f32(), 600.0);
+        assert_eq!(BOW_HOLD_TIMER.value_as_f32(), 0.8);
+        assert_eq!(DETECTION_ACTION_TIMER.value_as_f32(), 1.2);
+    }
+
+    #[test]
+    fn register_inserts_each_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -2151,7 +2407,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 175] = [
+        let initializers: [fn(); 200] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -2327,6 +2583,31 @@ mod tests {
             initialize_setting_over_shoulder_rot_mult,
             initialize_setting_over_shoulder_offset_point_zooming_x,
             initialize_setting_over_shoulder_offset_point_zooming_y,
+            initialize_setting_over_shoulder_offset_point_zooming_z,
+            initialize_setting_over_shoulder_offset_point_x,
+            initialize_setting_over_shoulder_offset_point_y,
+            initialize_setting_over_shoulder_offset_point_z,
+            initialize_setting_mounted_max_looking_down,
+            initialize_setting_sitting_max_looking_down,
+            initialize_setting_low_responsiblity_level,
+            initialize_setting_medium_responsiblity_level,
+            initialize_setting_high_responsibility,
+            initialize_setting_distance_exterior_react_combat,
+            initialize_setting_distance_interior_react_combat,
+            initialize_setting_flee_is_safe_timer,
+            initialize_setting_bow_hold_timer,
+            initialize_setting_combat_round_amount,
+            initialize_setting_current_target_bonus,
+            initialize_setting_remote_combat_missed_attack,
+            initialize_setting_dying_timer,
+            initialize_setting_re_equip_armor_time,
+            initialize_setting_player_death_reload_time,
+            initialize_setting_player_weapon_reload_timer,
+            initialize_setting_player_pip_boy_light_timer,
+            initialize_setting_object_weight_pickup_detection_mult,
+            initialize_setting_spell_casting_detection_mod,
+            initialize_setting_spell_casting_detection_hit_actor_mod,
+            initialize_setting_detection_action_timer,
         ];
         for initialize in initializers {
             initialize();
@@ -2345,8 +2626,10 @@ mod tests {
         assert_eq!(found, Some(SIXTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(EIGHTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 175);
+            assert_eq!(collection.registered_count(), 200);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
