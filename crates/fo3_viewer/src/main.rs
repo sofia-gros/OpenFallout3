@@ -11,6 +11,8 @@ mod anim;
 mod app;
 pub mod audio;
 mod bink_player;
+mod music;
+mod radio;
 mod camera;
 mod chargen;
 mod chargen_menu;

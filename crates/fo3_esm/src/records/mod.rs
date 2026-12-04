@@ -11,6 +11,7 @@ pub mod txst;
 pub mod wrld;
 
 pub mod armo;
+pub mod aspc;
 pub mod avif;
 pub mod bptd;
 pub mod clas;
@@ -35,7 +36,9 @@ pub mod lvlc;
 pub mod lgtm;
 pub mod mesg;
 pub mod misc_items;
+pub mod musc;
 pub mod navm;
+pub mod note;
 pub mod npc;
 pub mod otft;
 pub mod pack;
@@ -51,6 +54,7 @@ pub mod region;
 pub mod region_parse;
 pub mod scpt;
 pub mod soun;
+pub mod tact;
 pub mod term;
 pub mod vtyp;
 pub mod water;
@@ -64,6 +68,7 @@ pub mod mgef;
 pub mod spel;
 
 pub use armo::ArmorRecord;
+pub use aspc::AspcRecord;
 pub use avif::ActorValueRecord;
 pub use bptd::{BodyPart, BodyPartDataRecord, BodyPartNodeData};
 pub use clas::{ClassData, ClassRecord};
@@ -104,6 +109,9 @@ pub use ltex::LtexRecord;
 pub use lvli::{LvliRecord, LvloEntry};
 pub use lvlc::{LeveledCreatureRecord, RagdollCapsuleData, RagdollData, RagdollRecord};
 pub use mesg::MesgRecord;
+pub use musc::{MuscRecord, MuscTarget};
+pub use note::{NoteContent, NoteKind, NoteRecord};
+pub use tact::TactRecord;
 pub use misc_items::{AlchRecord, BookRecord, KeymRecord};
 pub use navm::{
     NavMeshDoor, NavMeshExternalConnection, NavMeshGrid, NavMeshRecord, NavMeshTriangle,

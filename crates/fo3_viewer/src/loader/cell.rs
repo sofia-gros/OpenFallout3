@@ -76,6 +76,7 @@ pub fn load_cell_targets(
     let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut primary_image_space: Option<fo3_esm::FormId> = None;
+    let mut primary_cell: Option<fo3_esm::CellRecord> = None;
     let mut door_spawn_point: Option<(glam::Vec3, f32)> = None;
 
     for (cell, refrs, _) in &cells {
@@ -84,6 +85,9 @@ pub fn load_cell_targets(
         }
         if primary_image_space.is_none() {
             primary_image_space = cell.image_space;
+        }
+        if primary_cell.is_none() {
+            primary_cell = Some(cell.clone());
         }
 
         // セル所有 REFR の台帳 (アンロード時のバインディング除去用)
@@ -488,6 +492,7 @@ pub fn load_cell_targets(
         scene,
         cell_lighting: primary_lighting,
         image_space: primary_image_space,
+        primary_cell,
         placed_lights,
         clear_color,
         physics_world: own_physics_world,

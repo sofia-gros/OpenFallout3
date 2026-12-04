@@ -314,6 +314,7 @@ impl ViewerState {
         let initial_imgs = loaded
             .image_space
             .and_then(|fid| master_context.imgs_map.get(&fid).cloned());
+        let radio_manager = crate::radio::RadioManager::new(&master_context);
         let mut state = Self {
             window,
             surface,
@@ -375,6 +376,9 @@ impl ViewerState {
                 0.0
             },
             sound_engine: crate::audio::SoundEngine::new(),
+            current_cell: loaded.primary_cell,
+            music_manager: crate::music::MusicManager::new(),
+            radio_manager,
             chargen_menu: crate::chargen_menu::ChargenMenu::new(),
             bink_player: None,
             bink_video_bind_group: None,

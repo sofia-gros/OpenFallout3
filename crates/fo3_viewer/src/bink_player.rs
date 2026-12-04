@@ -115,6 +115,38 @@ impl VideoPipeReader {
     }
 }
 
+/// Bink 1 ヘッダ (先頭 48 バイト) から動画メタデータを読む。
+///
+/// レイアウト (実データ 35 本全件で検証済み、ffmpeg bink デマルチプレクサ準拠):
+/// 0: 署名 "BIKi", 8: フレーム数, 20: 幅, 24: 高さ,
+/// 28: fps 分子, 32: fps 分母, 40: 音声トラック数。
+#[allow(dead_code)]
+pub struct BinkHeader {
+    pub frames: u32,
+    pub width: u32,
+    pub height: u32,
+    pub fps_num: u32,
+    pub fps_den: u32,
+}
+
+pub fn read_bink_header(file_path: &str) -> Option<BinkHeader> {
+    use std::io::Read as _;
+    let mut f = std::fs::File::open(file_path).ok()?;
+    let mut buf = [0u8; 48];
+    f.read_exact(&mut buf).ok()?;
+    if &buf[0..3] != b"BIK" {
+        return None;
+    }
+    let u32_at = |o: usize| u32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]);
+    Some(BinkHeader {
+        frames: u32_at(8),
+        width: u32_at(20),
+        height: u32_at(24),
+        fps_num: u32_at(28),
+        fps_den: u32_at(32),
+    })
+}
+
 pub struct BinkPlayer {
     _process: Option<Child>,
     _video_thread: Option<JoinHandle<()>>,
@@ -126,8 +158,13 @@ pub struct BinkPlayer {
     pub finished: bool,
     pub texture: wgpu::Texture,
     pub texture_view: wgpu::TextureView,
-    /// 前回のフレーム描画時刻 (30fps 固定タイマー用)
+    /// 前回のフレーム描画時刻
     last_frame_time: std::time::Instant,
+    /// フレーム表示間隔 (Bink ヘッダの fps から導出。実データは全件
+    /// 30000/1001 fps = 33.37ms。ヘッダが読めない場合は 33ms にフォールバック)
+    frame_interval: Duration,
+    /// これまでに表示したフレーム数 (0 のまま EOF = デコード失敗の検出用)
+    frames_displayed: u64,
     _audio_process: Option<Child>,
     _audio_thread: Option<JoinHandle<()>>,
     audio_stop: Arc<AtomicBool>,
@@ -146,6 +183,19 @@ impl BinkPlayer {
     ) -> Option<Self> {
         let target_width = target_width.clamp(640, 1920);
         let target_height = target_height.clamp(480, 1080);
+        let header = read_bink_header(file_path);
+        let frame_interval = header
+            .as_ref()
+            .filter(|h| h.fps_num > 0)
+            .map(|h| Duration::from_secs_f64(h.fps_den as f64 / h.fps_num as f64))
+            .unwrap_or(Duration::from_millis(33));
+        // 原典は Bink をネイティブアスペクト (全件 1280x720) で中央表示し
+        // 余白は黒で埋める (BinkCopyToBufferRect)。ffmpeg 側でレターボックス
+        // まで済ませ、テクスチャ全体がそのまま最終画面になるようにする。
+        let vf = format!(
+            "scale={}:{}:force_original_aspect_ratio=decrease,pad={}:{}:(ow-iw)/2:(oh-ih)/2:black",
+            target_width, target_height, target_width, target_height
+        );
         let mut child = Command::new("ffmpeg")
             .args([
                 "-re",
@@ -154,6 +204,8 @@ impl BinkPlayer {
                 "-i",
                 file_path,
                 "-an",
+                "-vf",
+                &vf,
                 "-f",
                 "rawvideo",
                 "-pix_fmt",
@@ -221,6 +273,8 @@ impl BinkPlayer {
             texture,
             texture_view,
             last_frame_time: std::time::Instant::now(),
+            frame_interval,
+            frames_displayed: 0,
             _audio_process: audio_process,
             _audio_thread: audio_thread,
             audio_stop,
@@ -314,9 +368,9 @@ impl BinkPlayer {
             return false;
         }
 
-        // 30fps (約33ms) 未満の過剰なフレーム更新を抑制し、GPUバス帯域とVRAM過負荷によるクラッシュを防止
+        // ヘッダ fps 未満の過剰なフレーム更新を抑制し、GPUバス帯域とVRAM過負荷によるクラッシュを防止
         let now = std::time::Instant::now();
-        if now.duration_since(self.last_frame_time) < Duration::from_millis(33) {
+        if now.duration_since(self.last_frame_time) < self.frame_interval {
             return true;
         }
 
@@ -330,6 +384,7 @@ impl BinkPlayer {
         }
 
         if let Some(data) = frame_data {
+            self.frames_displayed += 1;
             queue.write_texture(
                 wgpu::ImageCopyTexture {
                     texture: &self.texture,
@@ -352,6 +407,11 @@ impl BinkPlayer {
             true
         } else {
             if self.video_eof.load(Ordering::Acquire) {
+                if self.frames_displayed == 0 {
+                    eprintln!(
+                        "[BinkPlayer] 警告: 1 フレームもデコードできずに終了しました (ffmpeg デコード失敗の可能性)"
+                    );
+                }
                 self.finished = true;
                 false
             } else {

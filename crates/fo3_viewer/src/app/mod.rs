@@ -116,6 +116,12 @@ pub struct ViewerState {
     pub last_frame: Instant,
     /// オーディオ再生及びダイアログ・字幕進行管理
     pub sound_engine: crate::audio::SoundEngine,
+    /// プレイヤーの現在セル (Phase 11b: 音楽/音響の文脈入力)
+    pub current_cell: Option<fo3_esm::CellRecord>,
+    /// 音楽状態マネージャ (Phase 11b: MUSC 駆動)
+    pub music_manager: crate::music::MusicManager,
+    /// ラジオ放送マネージャ (Phase 11b: DIAL type 7 駆動)
+    pub radio_manager: crate::radio::RadioManager,
     /// キャラクター作成画面 (RaceSexMenu / NameMenu)
     pub chargen_menu: crate::chargen_menu::ChargenMenu,
     /// ゲームウィンドウ内 Bink ムービープレイヤー (再生中のみ Some)
