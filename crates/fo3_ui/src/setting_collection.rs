@@ -1,0 +1,631 @@
+//! INI / ゲーム設定オブジェクトの登録簿 (設定コレクション)。
+//!
+//! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
+//! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 25 件の
+//! 初期化関数を再現する。
+//!
+//! 設定オブジェクトのレイアウト (12 バイト、実測):
+//! - +0x00 vtable
+//! - +0x04 値スロット (32 ビット共用体。消費者が int / float として読む)
+//! - +0x08 名前 (文字列へのポインタ)
+//!
+//! コレクション内部の名前マップは、キー = 名前文字列へのポインタそのもの
+//! であり、バケット番号は `ポインタ % バケット数`、キーの等価判定は
+//! ポインタ同一性である (文字列内容の比較ではない)。実測に基づき、
+//! 本モデルでもキーは文字列のデータポインタで識別する。
+
+use std::sync::Mutex;
+
+/// コレクション生成時に渡されるバケット数 (原典のグローバル実測値 401)。
+pub const SETTING_COLLECTION_BUCKET_COUNT: usize = 401;
+
+/// 重複登録時に原典がログへ出す診断文の書式 (%s は設定名)。
+const DUPLICATE_KEY_MESSAGE_FORMAT: &str =
+    "DEFAULT: Setting key '%s' already used in map.\nSetting keys must be unique.\n";
+
+/// 名前と既定値を持つ設定オブジェクト (原典レイアウト +0x04 / +0x08)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GameSetting {
+    value_bits: u32,
+    name: Option<&'static str>,
+}
+
+impl GameSetting {
+    /// 静的オブジェクトとしての構築 (値スロットのビットパターンと名前)。
+    pub const fn new(value_bits: u32, name: &'static str) -> Self {
+        Self {
+            value_bits,
+            name: Some(name),
+        }
+    }
+
+    /// 名前を持たない設定 (原典の登録関数の null 名前分岐を表すために使う)。
+    #[cfg(test)]
+    const fn without_name(value_bits: u32) -> Self {
+        Self {
+            value_bits,
+            name: None,
+        }
+    }
+
+    /// 値スロットの生ビット。
+    pub fn value_bits(&self) -> u32 {
+        self.value_bits
+    }
+
+    /// 値スロットを int として読む。
+    pub fn value_as_i32(&self) -> i32 {
+        self.value_bits as i32
+    }
+
+    /// 値スロットを float として読む。
+    pub fn value_as_f32(&self) -> f32 {
+        f32::from_bits(self.value_bits)
+    }
+
+    /// 名前 (原典 +0x08)。無い場合は None (原典では null ポインタ)。
+    pub fn name(&self) -> Option<&'static str> {
+        self.name
+    }
+}
+
+/// 名前マップのエントリ (原典: +0x00 次エントリ / +0x04 キー / +0x08 値)。
+struct SettingMapEntry {
+    key: &'static str,
+    setting: &'static GameSetting,
+}
+
+/// ポインタ同一性でキーを引く名前マップ (コレクション +0x10c の実体)。
+///
+/// バケットはキーのデータポインタをバケット数で割った剰余。新規エントリは
+/// バケットチェーンの先頭へ連結される。エントリ総数を数える。
+struct SettingMap {
+    buckets: Vec<Vec<SettingMapEntry>>,
+    entry_count: usize,
+    /// キーの所有形態フラグ (原典マップ +0x10)。このコレクションでは 0 =
+    /// キーをコピーしないため、既存キーへの再設定では保存キーも差し替わる。
+    copy_keys: bool,
+}
+
+impl SettingMap {
+    fn new(bucket_count: usize) -> Self {
+        let mut buckets = Vec::with_capacity(bucket_count);
+        buckets.resize_with(bucket_count, Vec::new);
+        Self {
+            buckets,
+            entry_count: 0,
+            copy_keys: false,
+        }
+    }
+
+    fn bucket_index(&self, key: &str) -> usize {
+        (key.as_ptr() as usize) % self.buckets.len()
+    }
+
+    /// ポインタ同一性による検索。ヒットすれば登録済み設定を返す。
+    fn find(&self, key: &str) -> Option<&'static GameSetting> {
+        let bucket = &self.buckets[self.bucket_index(key)];
+        for entry in bucket {
+            if std::ptr::eq(entry.key.as_ptr(), key.as_ptr()) {
+                return Some(entry.setting);
+            }
+        }
+        None
+    }
+
+    /// 原典の set 意味論: 既存キーがあれば (copy_keys = 0 のため保存キーも
+    /// 差し替えて) 値を差し替え、無ければチェーン先頭へ新規エントリを
+    /// 連結して総数を 1 増やす。
+    fn set(&mut self, key: &'static str, setting: &'static GameSetting) {
+        let index = self.bucket_index(key);
+        let bucket = &mut self.buckets[index];
+        for entry in bucket.iter_mut() {
+            if std::ptr::eq(entry.key.as_ptr(), key.as_ptr()) {
+                if !self.copy_keys {
+                    entry.key = key;
+                }
+                entry.setting = setting;
+                return;
+            }
+        }
+        bucket.insert(0, SettingMapEntry { key, setting });
+        self.entry_count += 1;
+    }
+
+    /// 原典の erase 意味論: 既存キーを外して総数を 1 減らし true、
+    /// 無ければ false。
+    fn erase(&mut self, key: &str) -> bool {
+        let index = self.bucket_index(key);
+        let bucket = &mut self.buckets[index];
+        for position in 0..bucket.len() {
+            if std::ptr::eq(bucket[position].key.as_ptr(), key.as_ptr()) {
+                bucket.remove(position);
+                self.entry_count -= 1;
+                return true;
+            }
+        }
+        false
+    }
+
+    fn len(&self) -> usize {
+        self.entry_count
+    }
+}
+
+/// 設定コレクション本体。名前マップと、重複登録の診断ログを持つ。
+pub struct SettingCollection {
+    map: SettingMap,
+    diagnostics: Vec<String>,
+}
+
+impl Default for SettingCollection {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SettingCollection {
+    /// バケット数 401 で生成する (原典コンストラクタの引数実測値)。
+    pub fn new() -> Self {
+        Self {
+            map: SettingMap::new(SETTING_COLLECTION_BUCKET_COUNT),
+            diagnostics: Vec::new(),
+        }
+    }
+
+    /// 設定の登録 (原典アドレス 0x00402ef0)。
+    ///
+    /// 設定が null、または名前が null なら何もしない。名前が登録済みなら
+    /// 診断文を記録して登録は行わない。無ければ名前マップへ挿入する。
+    pub fn register(&mut self, setting: Option<&'static GameSetting>) {
+        if let Some(setting) = setting {
+            if let Some(name) = setting.name() {
+                if self.map.find(name).is_some() {
+                    self.diagnostics
+                        .push(DUPLICATE_KEY_MESSAGE_FORMAT.replace("%s", name));
+                } else {
+                    self.map.set(name, setting);
+                }
+            }
+        }
+    }
+
+    /// 設定の登録解除 (原典アドレス 0x00402ba0)。
+    ///
+    /// 設定が null、または名前が null なら何もしない。そうでなければ
+    /// 名前をキーにマップから外す。
+    pub fn remove(&mut self, setting: Option<&'static GameSetting>) {
+        if let Some(setting) = setting {
+            if let Some(name) = setting.name() {
+                self.map.erase(name);
+            }
+        }
+    }
+
+    /// 名前ポインタ同一性による登録済み設定の検索。
+    pub fn lookup(&self, name: &'static str) -> Option<&'static GameSetting> {
+        self.map.find(name)
+    }
+
+    /// 登録済み設定の総数。
+    pub fn registered_count(&self) -> usize {
+        self.map.len()
+    }
+
+    /// 重複登録で記録された診断文。
+    pub fn diagnostics(&self) -> &[String] {
+        &self.diagnostics
+    }
+}
+
+/// コレクションの単一インスタンス (原典のグローバル 0x010701a8)。
+static SETTING_COLLECTION: Mutex<Option<SettingCollection>> = Mutex::new(None);
+
+/// 終了時クリーンアップの登録表 (原典の atexit 登録を表す)。
+static SETTING_EXIT_CLEANUPS: Mutex<Vec<&'static GameSetting>> = Mutex::new(Vec::new());
+
+/// 単一インスタンスの遅延生成 (原典アドレス 0x00403080)。
+///
+/// インスタンスが無ければバケット数 401 で生成して格納する。
+/// 既にあれば何もしない。
+pub fn ensure_setting_collection() {
+    let mut guard = SETTING_COLLECTION.lock().unwrap();
+    if guard.is_none() {
+        *guard = Some(SettingCollection::new());
+    }
+}
+
+/// 生成済み単一インスタンスへのアクセス。原典は ensure の後に無条件で
+/// 参照するため、欠けていれば panic する (原典の null 参照クラッシュ相当)。
+fn with_setting_collection<R>(body: impl FnOnce(&mut SettingCollection) -> R) -> R {
+    let mut guard = SETTING_COLLECTION.lock().unwrap();
+    let collection = guard
+        .as_mut()
+        .expect("setting collection must exist after ensure");
+    body(collection)
+}
+
+/// 終了時クリーンアップを 1 件登録する (原典の atexit 登録)。
+fn register_setting_exit_cleanup(setting: &'static GameSetting) {
+    SETTING_EXIT_CLEANUPS.lock().unwrap().push(setting);
+}
+
+/// 登録済みの終了時クリーンアップを、登録と逆順 (atexit の LIFO 順) に
+/// 実行する。各クリーンアップは、設定オブジェクトの破棄要素のうち
+/// ゲームに見える部分 — ensure の後にコレクションから登録解除する —
+/// を行う (原典アドレス 0x00403170 の本体要素)。
+pub fn run_setting_exit_cleanups() {
+    let cleanups = std::mem::take(&mut *SETTING_EXIT_CLEANUPS.lock().unwrap());
+    for setting in cleanups.iter().rev() {
+        ensure_setting_collection();
+        with_setting_collection(|collection| collection.remove(Some(setting)));
+    }
+}
+
+/// 単一インスタンス経由の名前検索。インスタンスが無ければ None。
+pub fn lookup_registered_setting(name: &'static str) -> Option<&'static GameSetting> {
+    let guard = SETTING_COLLECTION.lock().unwrap();
+    guard.as_ref().and_then(|collection| collection.lookup(name))
+}
+
+/// 1 件の静的設定に対する初期化関数の本体 (原典アドレス 0x00ca0030 以降の
+/// 各初期化関数の共通要素): ensure → 登録 → 終了時クリーンアップ登録、
+/// の順で行う。
+fn initialize_setting(setting: &'static GameSetting) {
+    ensure_setting_collection();
+    with_setting_collection(|collection| collection.register(Some(setting)));
+    register_setting_exit_cleanup(setting);
+}
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、最初の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SOUND_LEVEL_NORMAL: GameSetting = GameSetting::new(0x0000_0032, "iSoundLevelNormal");
+static SOUND_LEVEL_LOUD: GameSetting = GameSetting::new(0x0000_0064, "iSoundLevelLoud");
+static PICK_UP_WEAPON_DELAY: GameSetting = GameSetting::new(0x3f4c_cccd, "fPickUpWeaponDelay");
+static CRIME_SOUND_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fCrimeSoundBase");
+static CRIME_SOUND_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fCrimeSoundMult");
+static SNEAK_NOTICED_MIN: GameSetting = GameSetting::new(0xc1a0_0000, "fSneakNoticedMin");
+static SNEAK_SEEN_MIN: GameSetting = GameSetting::new(0x0000_0000, "fSneakSeenMin");
+static SNEAK_UNSEEN_MIN: GameSetting = GameSetting::new(0x0000_0000, "fSneakUnseenMin");
+static SNEAK_LOST_MIN: GameSetting = GameSetting::new(0xc1a0_0000, "fSneakLostMin");
+static SNEAK_SKILL_USE_DISTANCE: GameSetting =
+    GameSetting::new(0x0000_03e8, "iSneakSkillUseDistance");
+static SPEAK_SOUND_LIP_DISTANCE: GameSetting =
+    GameSetting::new(0x0000_02ee, "iSpeakSoundLipDistance");
+static BONE_LOD_DIST_MULT: GameSetting = GameSetting::new(0x0000_03e8, "iBoneLODDistMult");
+static ACTOR_TELEPORT_FADE_SECONDS: GameSetting =
+    GameSetting::new(0x3f00_0000, "fActorTeleportFadeSeconds");
+static PLAYER_TELEPORT_FADE_SECONDS: GameSetting =
+    GameSetting::new(0x3a83_126f, "fPlayerTeleportFadeSeconds");
+static DRINK_REPEAT_RATE: GameSetting = GameSetting::new(0x3f80_0000, "fDrinkRepeatRate");
+static DISP_ACTOR_CHAR_BASE: GameSetting = GameSetting::new(0xc1f0_0000, "fDispActorCharBase");
+static DISP_ACTOR_CHAR_MULT: GameSetting = GameSetting::new(0x4120_0000, "fDispActorCharMult");
+static DISP_TARGET_CHAR_BASE: GameSetting = GameSetting::new(0x0000_0000, "fDispTargetCharBase");
+static DISP_TARGET_CHAR_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fDispTargetCharMult");
+static DISP_TARGET_KARMA_MULT: GameSetting =
+    GameSetting::new(0x3b03_126f, "fDispTargetKarmaMult");
+static DISP_ACTOR_RESP_BASE: GameSetting = GameSetting::new(0xc248_0000, "fDispActorRespBase");
+static DISP_ACTOR_RESP_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDispActorRespMult");
+static DISP_TARGET_RACE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDispTargetRaceMult");
+static DISP_TARGET_FACTION_MULT: GameSetting =
+    GameSetting::new(0x3f80_0000, "fDispTargetFactionMult");
+static DISP_TARGET_FACTION_RANK_BASE: GameSetting =
+    GameSetting::new(0x3f80_0000, "fDispTargetFactionRankBase");
+
+/// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
+pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &SOUND_LEVEL_NORMAL,
+    &SOUND_LEVEL_LOUD,
+    &PICK_UP_WEAPON_DELAY,
+    &CRIME_SOUND_BASE,
+    &CRIME_SOUND_MULT,
+    &SNEAK_NOTICED_MIN,
+    &SNEAK_SEEN_MIN,
+    &SNEAK_UNSEEN_MIN,
+    &SNEAK_LOST_MIN,
+    &SNEAK_SKILL_USE_DISTANCE,
+    &SPEAK_SOUND_LIP_DISTANCE,
+    &BONE_LOD_DIST_MULT,
+    &ACTOR_TELEPORT_FADE_SECONDS,
+    &PLAYER_TELEPORT_FADE_SECONDS,
+    &DRINK_REPEAT_RATE,
+    &DISP_ACTOR_CHAR_BASE,
+    &DISP_ACTOR_CHAR_MULT,
+    &DISP_TARGET_CHAR_BASE,
+    &DISP_TARGET_CHAR_MULT,
+    &DISP_TARGET_KARMA_MULT,
+    &DISP_ACTOR_RESP_BASE,
+    &DISP_ACTOR_RESP_MULT,
+    &DISP_TARGET_RACE_MULT,
+    &DISP_TARGET_FACTION_MULT,
+    &DISP_TARGET_FACTION_RANK_BASE,
+];
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、最初の 25 件)。各関数は対応する静的設定を
+// コレクションへ登録し、終了時クリーンアップを登録する。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca0030 の初期化関数 (iSoundLevelNormal)。
+pub fn initialize_setting_sound_level_normal() {
+    initialize_setting(&SOUND_LEVEL_NORMAL);
+}
+
+/// 原典アドレス 0x00ca0090 の初期化関数 (iSoundLevelLoud)。
+pub fn initialize_setting_sound_level_loud() {
+    initialize_setting(&SOUND_LEVEL_LOUD);
+}
+
+/// 原典アドレス 0x00ca00f0 の初期化関数 (fPickUpWeaponDelay)。
+pub fn initialize_setting_pick_up_weapon_delay() {
+    initialize_setting(&PICK_UP_WEAPON_DELAY);
+}
+
+/// 原典アドレス 0x00ca0150 の初期化関数 (fCrimeSoundBase)。
+pub fn initialize_setting_crime_sound_base() {
+    initialize_setting(&CRIME_SOUND_BASE);
+}
+
+/// 原典アドレス 0x00ca01b0 の初期化関数 (fCrimeSoundMult)。
+pub fn initialize_setting_crime_sound_mult() {
+    initialize_setting(&CRIME_SOUND_MULT);
+}
+
+/// 原典アドレス 0x00ca0210 の初期化関数 (fSneakNoticedMin)。
+pub fn initialize_setting_sneak_noticed_min() {
+    initialize_setting(&SNEAK_NOTICED_MIN);
+}
+
+/// 原典アドレス 0x00ca0270 の初期化関数 (fSneakSeenMin)。
+pub fn initialize_setting_sneak_seen_min() {
+    initialize_setting(&SNEAK_SEEN_MIN);
+}
+
+/// 原典アドレス 0x00ca02d0 の初期化関数 (fSneakUnseenMin)。
+pub fn initialize_setting_sneak_unseen_min() {
+    initialize_setting(&SNEAK_UNSEEN_MIN);
+}
+
+/// 原典アドレス 0x00ca0330 の初期化関数 (fSneakLostMin)。
+pub fn initialize_setting_sneak_lost_min() {
+    initialize_setting(&SNEAK_LOST_MIN);
+}
+
+/// 原典アドレス 0x00ca0390 の初期化関数 (iSneakSkillUseDistance)。
+pub fn initialize_setting_sneak_skill_use_distance() {
+    initialize_setting(&SNEAK_SKILL_USE_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca03f0 の初期化関数 (iSpeakSoundLipDistance)。
+pub fn initialize_setting_speak_sound_lip_distance() {
+    initialize_setting(&SPEAK_SOUND_LIP_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca0450 の初期化関数 (iBoneLODDistMult)。
+pub fn initialize_setting_bone_lod_dist_mult() {
+    initialize_setting(&BONE_LOD_DIST_MULT);
+}
+
+/// 原典アドレス 0x00ca04b0 の初期化関数 (fActorTeleportFadeSeconds)。
+pub fn initialize_setting_actor_teleport_fade_seconds() {
+    initialize_setting(&ACTOR_TELEPORT_FADE_SECONDS);
+}
+
+/// 原典アドレス 0x00ca0510 の初期化関数 (fPlayerTeleportFadeSeconds)。
+pub fn initialize_setting_player_teleport_fade_seconds() {
+    initialize_setting(&PLAYER_TELEPORT_FADE_SECONDS);
+}
+
+/// 原典アドレス 0x00ca0570 の初期化関数 (fDrinkRepeatRate)。
+pub fn initialize_setting_drink_repeat_rate() {
+    initialize_setting(&DRINK_REPEAT_RATE);
+}
+
+/// 原典アドレス 0x00ca05d0 の初期化関数 (fDispActorCharBase)。
+pub fn initialize_setting_disp_actor_char_base() {
+    initialize_setting(&DISP_ACTOR_CHAR_BASE);
+}
+
+/// 原典アドレス 0x00ca0630 の初期化関数 (fDispActorCharMult)。
+pub fn initialize_setting_disp_actor_char_mult() {
+    initialize_setting(&DISP_ACTOR_CHAR_MULT);
+}
+
+/// 原典アドレス 0x00ca0690 の初期化関数 (fDispTargetCharBase)。
+pub fn initialize_setting_disp_target_char_base() {
+    initialize_setting(&DISP_TARGET_CHAR_BASE);
+}
+
+/// 原典アドレス 0x00ca06f0 の初期化関数 (fDispTargetCharMult)。
+pub fn initialize_setting_disp_target_char_mult() {
+    initialize_setting(&DISP_TARGET_CHAR_MULT);
+}
+
+/// 原典アドレス 0x00ca0750 の初期化関数 (fDispTargetKarmaMult)。
+pub fn initialize_setting_disp_target_karma_mult() {
+    initialize_setting(&DISP_TARGET_KARMA_MULT);
+}
+
+/// 原典アドレス 0x00ca07b0 の初期化関数 (fDispActorRespBase)。
+pub fn initialize_setting_disp_actor_resp_base() {
+    initialize_setting(&DISP_ACTOR_RESP_BASE);
+}
+
+/// 原典アドレス 0x00ca0810 の初期化関数 (fDispActorRespMult)。
+pub fn initialize_setting_disp_actor_resp_mult() {
+    initialize_setting(&DISP_ACTOR_RESP_MULT);
+}
+
+/// 原典アドレス 0x00ca0870 の初期化関数 (fDispTargetRaceMult)。
+pub fn initialize_setting_disp_target_race_mult() {
+    initialize_setting(&DISP_TARGET_RACE_MULT);
+}
+
+/// 原典アドレス 0x00ca08d0 の初期化関数 (fDispTargetFactionMult)。
+pub fn initialize_setting_disp_target_faction_mult() {
+    initialize_setting(&DISP_TARGET_FACTION_MULT);
+}
+
+/// 原典アドレス 0x00ca0930 の初期化関数 (fDispTargetFactionRankBase)。
+pub fn initialize_setting_disp_target_faction_rank_base() {
+    initialize_setting(&DISP_TARGET_FACTION_RANK_BASE);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    static UNNAMED_SETTING: GameSetting = GameSetting::without_name(7);
+
+    #[test]
+    fn static_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iSoundLevelNormal", 0x0000_0032),
+            ("iSoundLevelLoud", 0x0000_0064),
+            ("fPickUpWeaponDelay", 0x3f4c_cccd),
+            ("fCrimeSoundBase", 0x3f80_0000),
+            ("fCrimeSoundMult", 0x3f80_0000),
+            ("fSneakNoticedMin", 0xc1a0_0000),
+            ("fSneakSeenMin", 0x0000_0000),
+            ("fSneakUnseenMin", 0x0000_0000),
+            ("fSneakLostMin", 0xc1a0_0000),
+            ("iSneakSkillUseDistance", 0x0000_03e8),
+            ("iSpeakSoundLipDistance", 0x0000_02ee),
+            ("iBoneLODDistMult", 0x0000_03e8),
+            ("fActorTeleportFadeSeconds", 0x3f00_0000),
+            ("fPlayerTeleportFadeSeconds", 0x3a83_126f),
+            ("fDrinkRepeatRate", 0x3f80_0000),
+            ("fDispActorCharBase", 0xc1f0_0000),
+            ("fDispActorCharMult", 0x4120_0000),
+            ("fDispTargetCharBase", 0x0000_0000),
+            ("fDispTargetCharMult", 0x40a0_0000),
+            ("fDispTargetKarmaMult", 0x3b03_126f),
+            ("fDispActorRespBase", 0xc248_0000),
+            ("fDispActorRespMult", 0x3f80_0000),
+            ("fDispTargetRaceMult", 0x3f80_0000),
+            ("fDispTargetFactionMult", 0x3f80_0000),
+            ("fDispTargetFactionRankBase", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(SOUND_LEVEL_NORMAL.value_as_i32(), 50);
+        assert_eq!(SNEAK_SKILL_USE_DISTANCE.value_as_i32(), 1000);
+        assert_eq!(PICK_UP_WEAPON_DELAY.value_as_f32(), 0.8);
+        assert_eq!(SNEAK_NOTICED_MIN.value_as_f32(), -20.0);
+        assert_eq!(PLAYER_TELEPORT_FADE_SECONDS.value_as_f32(), 0.001);
+    }
+
+    #[test]
+    fn register_inserts_each_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+    }
+
+    #[test]
+    fn duplicate_registration_logs_the_verbatim_diagnostic_and_keeps_the_first() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&SOUND_LEVEL_NORMAL));
+        collection.register(Some(&SOUND_LEVEL_NORMAL));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(
+            collection.diagnostics(),
+            ["DEFAULT: Setting key 'iSoundLevelNormal' already used in map.\nSetting keys must be unique.\n"]
+        );
+    }
+
+    #[test]
+    fn register_ignores_missing_setting_and_missing_name() {
+        let mut collection = SettingCollection::new();
+        collection.register(None);
+        collection.register(Some(&UNNAMED_SETTING));
+        assert_eq!(collection.registered_count(), 0);
+        assert!(collection.diagnostics().is_empty());
+    }
+
+    #[test]
+    fn remove_ignores_missing_setting_and_missing_name() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&SOUND_LEVEL_LOUD));
+        collection.remove(None);
+        collection.remove(Some(&UNNAMED_SETTING));
+        assert_eq!(collection.registered_count(), 1);
+        collection.remove(Some(&SOUND_LEVEL_LOUD));
+        assert_eq!(collection.registered_count(), 0);
+        // 二度目の解除も無害 (原典 erase は不在キーで false を返すだけ)。
+        collection.remove(Some(&SOUND_LEVEL_LOUD));
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn map_is_keyed_by_name_pointer_identity_not_content() {
+        // 同じ内容でも別の割り当ての文字列は、原典では別キーとして扱われる。
+        let same_content_other_allocation: &'static str =
+            Box::leak("iSoundLevelNormal".to_string().into_boxed_str());
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&SOUND_LEVEL_NORMAL));
+        assert!(collection.lookup(same_content_other_allocation).is_none());
+        // 内容が同じ別ポインタの設定は重複と判定されず、別エントリになる。
+        let other = GameSetting::new(0x0000_0032, same_content_other_allocation);
+        collection.register(Some(Box::leak(Box::new(other))));
+        assert_eq!(collection.registered_count(), 2);
+        assert!(collection.diagnostics().is_empty());
+    }
+
+    #[test]
+    fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
+        let initializers: [fn(); 25] = [
+            initialize_setting_sound_level_normal,
+            initialize_setting_sound_level_loud,
+            initialize_setting_pick_up_weapon_delay,
+            initialize_setting_crime_sound_base,
+            initialize_setting_crime_sound_mult,
+            initialize_setting_sneak_noticed_min,
+            initialize_setting_sneak_seen_min,
+            initialize_setting_sneak_unseen_min,
+            initialize_setting_sneak_lost_min,
+            initialize_setting_sneak_skill_use_distance,
+            initialize_setting_speak_sound_lip_distance,
+            initialize_setting_bone_lod_dist_mult,
+            initialize_setting_actor_teleport_fade_seconds,
+            initialize_setting_player_teleport_fade_seconds,
+            initialize_setting_drink_repeat_rate,
+            initialize_setting_disp_actor_char_base,
+            initialize_setting_disp_actor_char_mult,
+            initialize_setting_disp_target_char_base,
+            initialize_setting_disp_target_char_mult,
+            initialize_setting_disp_target_karma_mult,
+            initialize_setting_disp_actor_resp_base,
+            initialize_setting_disp_actor_resp_mult,
+            initialize_setting_disp_target_race_mult,
+            initialize_setting_disp_target_faction_mult,
+            initialize_setting_disp_target_faction_rank_base,
+        ];
+        for initialize in initializers {
+            initialize();
+        }
+        let found = lookup_registered_setting(FIRST_BLOCK_SETTINGS[0].name().unwrap());
+        assert_eq!(found, Some(FIRST_BLOCK_SETTINGS[0]));
+        with_setting_collection(|collection| {
+            assert_eq!(collection.registered_count(), 25);
+        });
+        run_setting_exit_cleanups();
+        with_setting_collection(|collection| {
+            assert_eq!(collection.registered_count(), 0);
+        });
+    }
+}

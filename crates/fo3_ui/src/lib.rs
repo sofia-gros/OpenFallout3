@@ -62,6 +62,7 @@ pub mod ini_registry;
 pub mod lockpick;
 pub mod rng;
 pub mod settings;
+pub mod setting_collection;
 
 pub use barter::{
     appraised_value, barter_price, condition_adjusted_value, enchanted_value,
@@ -85,3 +86,7 @@ pub use lockpick::{
 };
 pub use rng::{ScriptedRng, UiRng, XorShiftRng};
 pub use settings::UiSettings;
+pub use setting_collection::{
+    ensure_setting_collection, lookup_registered_setting, run_setting_exit_cleanups, GameSetting,
+    SettingCollection, FIRST_BLOCK_SETTINGS, SETTING_COLLECTION_BUCKET_COUNT,
+};
