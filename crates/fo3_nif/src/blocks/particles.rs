@@ -121,6 +121,21 @@ pub struct NiPSysEmitterCtlr {
 
 impl NiPSysEmitterCtlr {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Self::load_binary(reader)
+    }
+
+    /// Load body: the base (modifier-controller) load, followed by the
+    /// stream-state reset. Nothing else is read by this block's load.
+    fn load_binary<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let loaded = Self::load_binary_base(reader)?;
+        reset_stream_state();
+        Ok(loaded)
+    }
+
+    /// Base-class load: the single-interpolator controller part, the
+    /// target modifier name, and the visibility interpolator reference,
+    /// in stream order.
+    fn load_binary_base<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysEmitterCtlr {
             ctlr: NiSingleInterpController::read(reader)?,
             modifier_name_index: reader.read_u32::<LittleEndian>()?,
@@ -128,6 +143,12 @@ impl NiPSysEmitterCtlr {
         })
     }
 }
+
+/// Stream-state reset step: the plain byte reader used by the block
+/// readers carries no per-stream state, so there is no state to clear
+/// and no bytes are consumed; the read position is left as the base
+/// load advanced it.
+fn reset_stream_state() {}
 
 /// 複数ターゲットエミッタコントローラ (BSMasterParticleSystem 用)。
 #[derive(Clone, Debug, PartialEq)]
@@ -418,9 +439,11 @@ pub struct NiPSysCylinderEmitter {
 }
 
 impl NiPSysCylinderEmitter {
-    /// 正典の IsEqual 相当: 基底の一致に加えて半径と高さを比較する。
+    /// 正典の IsEqual 相当: 基底の一致とエミッタオブジェクトの有無
+    /// (リンク -1 が無し) の一致に加えて半径と高さを比較する。
     pub fn is_equal(&self, other: &Self) -> bool {
         self.core.is_equal(&other.core)
+            && (self.emitter_object >= 0) == (other.emitter_object >= 0)
             && self.radius == other.radius
             && self.height == other.height
     }
@@ -464,12 +487,40 @@ pub struct NiPSysMeshEmitter {
 }
 
 impl NiPSysMeshEmitter {
-    /// 正典の IsEqual 相当: 基底の一致、エミッタメッシュ数の一致、
-    /// 各メッシュ参照の一致、速度種別・放出種別・放出軸の一致で判定する。
-    pub fn is_equal(&self, other: &Self) -> bool {
-        self.core.is_equal(&other.core)
-            && self.emitter_meshes == other.emitter_meshes
-            && self.initial_velocity_type == other.initial_velocity_type
+    /// Canon equivalence: base equality, emitter-object presence,
+    /// equal mesh count, then per mesh a presence match and the
+    /// resolved sub-object equality supplied by `mesh_is_equal`
+    /// (called only when both sides are present; a block link of -1
+    /// is absent), then the velocity type, the emission type, and
+    /// the emission axis (the canon axis compare is inverted, so
+    /// equality is its negation).
+    pub fn is_equal(
+        &self,
+        other: &Self,
+        self_emitter_object_present: bool,
+        other_emitter_object_present: bool,
+        mesh_is_equal: &dyn Fn(i32, i32) -> bool,
+    ) -> bool {
+        if !self.core.is_equal(&other.core) {
+            return false;
+        }
+        if self_emitter_object_present != other_emitter_object_present {
+            return false;
+        }
+        if self.emitter_meshes.len() != other.emitter_meshes.len() {
+            return false;
+        }
+        for (a, b) in self.emitter_meshes.iter().zip(other.emitter_meshes.iter()) {
+            let a_present = *a >= 0;
+            let b_present = *b >= 0;
+            if a_present != b_present {
+                return false;
+            }
+            if a_present && !mesh_is_equal(*a, *b) {
+                return false;
+            }
+        }
+        self.initial_velocity_type == other.initial_velocity_type
             && self.emission_type == other.emission_type
             && self.emission_axis == other.emission_axis
     }

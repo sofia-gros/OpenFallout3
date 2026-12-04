@@ -1429,7 +1429,9 @@ pub fn create_interpolator_by_index(index: u16) -> Option<Interpolator> {
 }
 
 /// Blend interpolator factory by variant: 0 -> float blend, 1 -> bool
-/// blend; the manager-controlled flag is carried on the result.
+/// blend. The manager-controlled flag is received but not passed to
+/// either variant constructor, so a blend produced here is never
+/// manager-controlled.
 pub fn create_blend_interpolator(
     variant: u16,
     accumulate: bool,
@@ -1437,6 +1439,7 @@ pub fn create_blend_interpolator(
     weight_threshold: f32,
     array_size: u8,
 ) -> Option<BlendInterpolator> {
+    let _ = manager_controlled;
     let kind = match variant {
         0 => BlendKind::Float,
         1 => BlendKind::Bool,
@@ -1445,7 +1448,7 @@ pub fn create_blend_interpolator(
     Some(BlendInterpolator::new(
         kind,
         accumulate,
-        manager_controlled,
+        false,
         weight_threshold,
         array_size,
     ))

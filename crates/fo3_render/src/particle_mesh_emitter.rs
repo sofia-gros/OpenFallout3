@@ -77,6 +77,13 @@ pub struct MeshGeometryData {
 }
 
 impl MeshGeometryData {
+    /// Geometry-data equality: vertex, normal and triangle arrays.
+    pub fn is_equal(&self, other: &MeshGeometryData) -> bool {
+        self.vertices == other.vertices
+            && self.normals == other.normals
+            && self.triangles == other.triangles
+    }
+
     pub fn vertex_count(&self) -> usize {
         self.vertices.len()
     }
@@ -932,21 +939,24 @@ impl MeshEmitter {
         }
     }
 
-    /// Equality: base equality, equal geometry counts, per-geometry
-    /// presence and equality, equal velocity/emission types, and an
-    /// equal emission axis.
+    /// Equivalence: base equality (which includes the emitter-object
+    /// presence match below), equal geometry counts, per-geometry
+    /// sub-object equality, equal velocity/emission types, and the
+    /// emission axis (the canon axis compare is inverted, so equality
+    /// is its negation). Geometry slots hold their geometry by value,
+    /// so per-item presence is structural: both sides are present.
     pub fn is_equal(&self, other: &MeshEmitter, base_equal: bool) -> bool {
         if !base_equal {
+            return false;
+        }
+        if self.emitter_object.is_some() != other.emitter_object.is_some() {
             return false;
         }
         if self.slots.len() != other.slots.len() {
             return false;
         }
         for (a, b) in self.slots.iter().zip(other.slots.iter()) {
-            if a.geometry.vertex_count() != b.geometry.vertex_count()
-                || a.geometry.triangles != b.geometry.triangles
-                || a.geometry.vertices != b.geometry.vertices
-            {
+            if !a.geometry.is_equal(&b.geometry) {
                 return false;
             }
         }
