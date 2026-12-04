@@ -64,10 +64,30 @@ pub fn copy_file_path(source: &str) -> String {
     source.chars().take(MAX_PATH_BYTES).collect()
 }
 
-/// Standardizes a file path in place (separator normalization applied by
-/// the low-level file layer).
-pub fn standardize_file_path(path: &mut String) {
-    *path = path.replace('\\', "/");
+/// Standardizes a file path in place: every forward slash becomes a
+/// backslash, and a separator is dropped when the previous character was
+/// also a separator and its index is greater than 1. Returns whether
+/// anything changed (a converted slash, or a dropped repeated separator).
+pub fn standardize_file_path(path: &mut String) -> bool {
+    let mut changed = false;
+    let mut previous_was_separator = false;
+    let mut output: Vec<u8> = Vec::with_capacity(path.len());
+    for (index, byte) in path.bytes().enumerate() {
+        let mut current = byte;
+        if current == b'/' {
+            changed = true;
+            current = b'\\';
+        }
+        let is_separator = current == b'\\';
+        if is_separator && previous_was_separator && index > 1 {
+            changed = true;
+        } else {
+            output.push(current);
+            previous_was_separator = is_separator;
+        }
+    }
+    *path = String::from_utf8_lossy(&output).into_owned();
+    changed
 }
 
 /// Packs a dotted version string ("20.2.0.7") into a 32-bit version word:
@@ -471,6 +491,31 @@ impl FixedStringTable {
         index as u32
     }
 
+    /// Finds the index of `value` in the table, or -1: the empty string
+    /// yields -1 before the scan starts, exactly as the shared empty
+    /// handle never matches a stored slot.
+    pub fn find(&self, value: &str) -> i32 {
+        if value.is_empty() {
+            return -1;
+        }
+        for i in 0..self.array.size {
+            if self.get(i) == value {
+                return i as i32;
+            }
+        }
+        -1
+    }
+
+    /// Adds a name to the table only when it is not already present:
+    /// the string is looked up first and stored through `add` only when
+    /// the lookup misses. Returns true in all cases.
+    pub fn add_name(&mut self, value: &str) -> bool {
+        if self.find(value) == -1 {
+            self.add(value);
+        }
+        true
+    }
+
     pub fn remove_all(&mut self) {
         self.array.remove_all();
     }
@@ -764,6 +809,11 @@ pub struct NifStream {
     pub post_link_cursor: usize,
     pub thread_priority: u32,
     pub load_path: String,
+    /// Native thread id recorded by the file-open failure branch.
+    pub native_thread_id: u32,
+    /// Second path buffer: the file-open failure branch stores its
+    /// message text here.
+    pub second_path_buffer: String,
     pub error_code: u32,
     pub error_message: String,
     pub stream_path: String,
@@ -836,6 +886,8 @@ impl NifStream {
             post_link_cursor: 0,
             thread_priority: 2,
             load_path: String::new(),
+            native_thread_id: 0,
+            second_path_buffer: String::new(),
             error_code: 0,
             error_message: String::new(),
             stream_path: String::new(),
@@ -895,8 +947,9 @@ impl NifStream {
     /// Loads from a named file: copies and standardizes the path into the
     /// input path (and, when non-empty, into the load path), opens the
     /// file with an 0x8000-byte read buffer, and loads from it. When the
-    /// file cannot be opened, the error code is set to 1 with the message
-    /// "Cannot open file.".
+    /// file cannot be opened, the native thread id is set to 1 and the
+    /// message "Cannot open file." is stored in the second path buffer;
+    /// the error code / message pair is not touched.
     pub fn open_file(&mut self, file_path: &str) -> bool {
         self.input_file_path = copy_file_path(file_path);
         standardize_file_path(&mut self.input_file_path);
@@ -912,7 +965,8 @@ impl NifStream {
                 self.load_from_binary_stream(stream)
             }
             Err(_) => {
-                self.set_error(error_code::CANNOT_OPEN_FILE, "Cannot open file.");
+                self.native_thread_id = 1;
+                self.second_path_buffer = copy_file_path("Cannot open file.");
                 false
             }
         }
@@ -936,12 +990,15 @@ impl NifStream {
         }
     }
 
-    /// Saves into a caller memory buffer: runs the save pipeline over an
-    /// empty memory stream and hands back the buffer and its logical size.
+    /// Saves into a caller memory buffer: installs an empty memory stream
+    /// as the backing stream, runs the save pipeline, captures the written
+    /// stream, and clears the backing slot before handing back the buffer
+    /// and its logical size.
     pub fn save_to_memory(&mut self) -> (bool, Vec<u8>, usize) {
         let mut memory = MemoryStream::new_empty();
         let binary = std::mem::replace(memory.as_binary_stream(), BinaryStream::new_empty());
-        let result = self.save_to_binary_stream(binary);
+        self.backing = Some(binary);
+        let result = self.save_pipeline();
         let written = self.backing.take();
         match written {
             Some(stream) => {
@@ -953,11 +1010,11 @@ impl NifStream {
     }
 
     /// Saves to a binary stream: installs it as the backing stream, runs
-    /// the save pipeline, and clears the backing slot afterwards. The
-    /// written stream is left in the backing slot for the caller to take.
+    /// the save pipeline, and clears the backing slot afterwards.
     pub fn save_to_binary_stream(&mut self, stream: BinaryStream) -> bool {
         self.backing = Some(stream);
         let result = self.save_pipeline();
+        self.backing = None;
         result
     }
 
@@ -997,9 +1054,13 @@ impl NifStream {
         resolver.and_then(|resolve| resolve(texture_name))
     }
 
-    /// Returns the object group stored at `group_id` in the group table.
-    pub fn get_object_group(&self, group_id: usize) -> Option<&ObjectGroup> {
-        self.object_groups.get(group_id)
+    /// Returns the object group stored at `group_id` in the group table:
+    /// the group array is indexed directly, with no bounds or presence
+    /// guard, so an out-of-range id panics.
+    pub fn get_object_group(&self, group_id: usize) -> &ObjectGroup {
+        self.object_groups.base[group_id]
+            .as_ref()
+            .expect("object group slot is empty")
     }
 
     // -- Loaded-object access -------------------------------------------
@@ -1087,14 +1148,16 @@ impl NifStream {
         true
     }
 
-    /// Registers every top-level object with the stream: each object in
-    /// the top-level list is asked to register its streamables in order.
+    /// Registers every top-level object with the stream: each slot in
+    /// the top-level list is asked to register its streamables in order,
+    /// with no presence guard on the slot.
     pub fn register_objects(&mut self) {
         let count = self.top_level_objects.size;
         for index in 0..count {
-            if let Some(object) = self.top_level_objects.get(index).cloned() {
-                object.borrow_mut().register_streamables(self);
-            }
+            let object = self.top_level_objects.base[index]
+                .clone()
+                .expect("top-level object slot is empty");
+            object.borrow_mut().register_streamables(self);
         }
     }
 
