@@ -359,10 +359,10 @@ pub fn shared_registry_entry() -> u64 {
 /// Loads through the base load body, then, when the stream endian byte
 /// at offset 0x1e5 is not 1 and a record is returned by the virtual
 /// getter, swaps the 16-bit word at record offset 0x1a.
-pub fn load_then_swap_record_word(
+pub fn load_then_swap_record_word<'a>(
     load_base: impl FnOnce(),
     endian_byte: u8,
-    virtual_get: impl FnOnce() -> Option<&mut [u8]>,
+    virtual_get: impl FnOnce() -> Option<&'a mut [u8]>,
 ) {
     load_base();
     if endian_byte != 1 {
@@ -374,27 +374,29 @@ pub fn load_then_swap_record_word(
     }
 }
 
-/// Swaps the 16-bit word at offset 0x1a of the record obtained from the
-/// argument (when present), runs the save body, then repeats the same
-/// swap. Each swap only happens when the argument endian byte at
-/// offset 0x1e4 is not 1.
+/// Swaps the 16-bit word at offset 0x1a of the record handed over by
+/// the record accessor (when present), runs the save body, then
+/// repeats the same swap. Each swap only happens when the argument
+/// endian byte at offset 0x1e4 is not 1. The accessor uses the
+/// callback form: it is called once per swap and, when a record is
+/// present, passes the record to the supplied swap closure, because
+/// a shared getter closure cannot hand out two successive exclusive
+/// borrows of the same caller buffer.
 pub fn swap_save_swap_record_word(
     endian_byte: u8,
-    get_record: impl Fn() -> Option<&mut [u8]>,
+    mut with_record: impl FnMut(&mut dyn FnMut(&mut [u8])),
     save_body: impl FnOnce(),
 ) {
+    let mut swap_word = |record: &mut [u8]| {
+        let word = u16::from_ne_bytes([record[0x1a], record[0x1b]]);
+        record[0x1a..0x1c].copy_from_slice(&swap_bytes_u16(word).to_ne_bytes());
+    };
     if endian_byte != 1 {
-        if let Some(record) = get_record() {
-            let word = u16::from_ne_bytes([record[0x1a], record[0x1b]]);
-            record[0x1a..0x1c].copy_from_slice(&swap_bytes_u16(word).to_ne_bytes());
-        }
+        with_record(&mut swap_word);
     }
     save_body();
     if endian_byte != 1 {
-        if let Some(record) = get_record() {
-            let word = u16::from_ne_bytes([record[0x1a], record[0x1b]]);
-            record[0x1a..0x1c].copy_from_slice(&swap_bytes_u16(word).to_ne_bytes());
-        }
+        with_record(&mut swap_word);
     }
 }
 
@@ -459,10 +461,10 @@ pub fn fill_output_from_source(
 /// Saves through the base save body, then, when the endian byte at
 /// offset 0x1e5 is not 1 and a record exists, swaps its 32-bit word at
 /// offset 4.
-pub fn save_then_swap_record_dword(
+pub fn save_then_swap_record_dword<'a>(
     save_base: impl FnOnce(),
     endian_byte: u8,
-    get_record: impl FnOnce() -> Option<&mut [u8]>,
+    get_record: impl FnOnce() -> Option<&'a mut [u8]>,
 ) {
     save_base();
     if endian_byte != 1 {
@@ -518,10 +520,10 @@ pub fn create_projectile_with_mode(
 /// (returning early when there is none) and, when the endian byte at
 /// offset 0x1e5 is not 1, swaps the eight 32-bit words at offsets
 /// 0x30, 0x34, 0x38, 0x3c, 0x20, 0x24, 0x28 and 0x2c in that order.
-pub fn load_then_swap_eight_record_words(
+pub fn load_then_swap_eight_record_words<'a>(
     load_base: impl FnOnce(),
     endian_byte: u8,
-    get_record: impl FnOnce() -> Option<&mut [u8]>,
+    get_record: impl FnOnce() -> Option<&'a mut [u8]>,
 ) {
     load_base();
     let record = match get_record() {
@@ -683,10 +685,10 @@ pub struct CallbackObject;
 /// Saves through the wrapped save body, then, when the endian byte at
 /// offset 0x1e5 is not 1 and a record is returned, swaps its four
 /// 32-bit words at indices 4, 5, 6 and 7.
-pub fn save_wrapped_then_swap_four_words(
+pub fn save_wrapped_then_swap_four_words<'a>(
     save_wrapped: impl FnOnce(),
     endian_byte: u8,
-    get_record: impl FnOnce() -> Option<&mut [u32]>,
+    get_record: impl FnOnce() -> Option<&'a mut [u32]>,
 ) {
     save_wrapped();
     if endian_byte != 1 {
@@ -701,27 +703,28 @@ pub fn save_wrapped_then_swap_four_words(
 
 /// Swaps the same four record words before and after the wrapped save
 /// body, each time only when the endian byte at offset 0x1e4 is not 1.
+/// The record accessor uses the callback form: it is called once per
+/// swap and, when a record is present, passes the record to the
+/// supplied swap closure, because a shared getter closure cannot
+/// hand out two successive exclusive borrows of the same caller
+/// buffer.
 pub fn swap_save_swap_four_words(
     endian_byte: u8,
-    get_record: impl Fn() -> Option<&mut [u32]>,
+    mut with_record: impl FnMut(&mut dyn FnMut(&mut [u32])),
     save_wrapped: impl FnOnce(),
 ) {
+    let mut swap_words = |record: &mut [u32]| {
+        record[4] = swap_bytes_u32(record[4]);
+        record[5] = swap_bytes_u32(record[5]);
+        record[6] = swap_bytes_u32(record[6]);
+        record[7] = swap_bytes_u32(record[7]);
+    };
     if endian_byte != 1 {
-        if let Some(record) = get_record() {
-            record[4] = swap_bytes_u32(record[4]);
-            record[5] = swap_bytes_u32(record[5]);
-            record[6] = swap_bytes_u32(record[6]);
-            record[7] = swap_bytes_u32(record[7]);
-        }
+        with_record(&mut swap_words);
     }
     save_wrapped();
     if endian_byte != 1 {
-        if let Some(record) = get_record() {
-            record[4] = swap_bytes_u32(record[4]);
-            record[5] = swap_bytes_u32(record[5]);
-            record[6] = swap_bytes_u32(record[6]);
-            record[7] = swap_bytes_u32(record[7]);
-        }
+        with_record(&mut swap_words);
     }
 }
 
