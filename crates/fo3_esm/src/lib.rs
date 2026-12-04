@@ -59,6 +59,7 @@ pub use records::{
     WeatherSound, WthrRecord, LNAM_INHERIT_ALL, LNAM_INHERIT_AMBIENT, LNAM_INHERIT_DIRECTIONAL,
     LNAM_INHERIT_DIRECTIONAL_FADE, LNAM_INHERIT_FOG_CLIP, LNAM_INHERIT_FOG_COLOR,
     LNAM_INHERIT_FOG_FAR, LNAM_INHERIT_FOG_NEAR, LNAM_INHERIT_FOG_POWER, LNAM_INHERIT_ROTATION,
+    ImadColorKey, ImadRecord, ImadScalarKey, ImgsRecord,
 };
 pub use subrecord::Subrecord;
 pub use types::{

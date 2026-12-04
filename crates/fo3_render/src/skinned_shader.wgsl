@@ -29,6 +29,10 @@ struct ModelUniform {
     alpha_test_func: u32,
     alpha_threshold: f32,
     has_glow_map: u32,
+    fade_alpha: f32,
+    _pad0: f32,
+    _pad1: f32,
+    _pad2: f32,
 };
 
 // パーティション内のボーン変換行列パレット（最大 80 ボーン）
@@ -67,6 +71,44 @@ struct VertexInput {
     @location(6) bone_indices: vec4<u32>,
     @location(7) bone_weights: vec4<f32>,
 };
+
+// Phase 10c: シャドウマップ (指向性光)。
+// FINISHER: バインドグループ上限 (4) 適合のため group 0 の binding 2-4 に畳み込み
+// (旧 group 4 を廃止し、スキニングは [camera, model, texture, bone] の 4 グループ化)。
+struct LightCamera {
+    light_view_proj: mat4x4<f32>,
+};
+
+@group(0) @binding(2)
+var t_shadow: texture_depth_2d;
+@group(0) @binding(3)
+var s_shadow: sampler_comparison;
+@group(0) @binding(4)
+var<uniform> light_cam: LightCamera;
+
+fn shadow_factor(world_pos: vec3<f32>) -> f32 {
+    let proj = light_cam.light_view_proj * vec4<f32>(world_pos, 1.0);
+    if (proj.w <= 0.0) {
+        return 1.0;
+    }
+    let ndc = proj.xyz / proj.w;
+    if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < 0.0 || ndc.z > 1.0) {
+        return 1.0;
+    }
+    let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+    let texel = 1.0 / 2048.0;
+    var sum = 0.0;
+    for (var x = -1; x <= 1; x = x + 1) {
+        for (var y = -1; y <= 1; y = y + 1) {
+            sum = sum + textureSampleCompareLevel(
+                t_shadow, s_shadow,
+                uv + vec2<f32>(f32(x), f32(y)) * texel,
+                ndc.z - 0.0008,
+            );
+        }
+    }
+    return sum / 9.0;
+}
 
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
@@ -151,13 +193,14 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let H = normalize(L + V);
 
     let NdotL = max(dot(N, L), 0.0);
-    let diff = lighting.dir_light_color.rgb * NdotL;
+    let shadow = shadow_factor(in.world_pos);
+    let diff = lighting.dir_light_color.rgb * NdotL * shadow;
 
     // Blinn-Phong スペキュラ (Fallout 3: 20.0 * gloss^2)
     let NdotH = max(dot(N, H), 0.0);
     let spec_power = max(1.0, 32.0 * gloss);
     let spec_intensity = pow(NdotH, spec_power) * gloss;
-    let spec = lighting.dir_light_color.rgb * model.specular_color.rgb * spec_intensity;
+    let spec = lighting.dir_light_color.rgb * model.specular_color.rgb * spec_intensity * shadow;
 
     // 点光源の累積
     var point_diffuse = vec3<f32>(0.0);
@@ -214,5 +257,5 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         final_color = mix(final_color, lighting.fog_color_near.rgb, fog_amount);
     }
 
-    return vec4<f32>(final_color, tex_color.a);
+    return vec4<f32>(final_color, tex_color.a * model.fade_alpha);
 }

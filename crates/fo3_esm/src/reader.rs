@@ -17,6 +17,7 @@ use crate::records::{
     ExplosionRecord, EyesRecord, FactionRecord, GmstRecord, HairRecord, HeadPartRecord, IdleRecord,
     ImpactDatasetRecord, ImpactRecord, InfoRecord, IngredientRecord, LeveledCreatureRecord,
     LightRecord, LtexRecord, LvliRecord, MagicEffectRecord, MesgRecord, NpcRecord, OtftRecord,
+    ImadRecord, ImgsRecord,
     GmstValue, PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord,
     ScptRecord, SounRecord, SpellRecord, StatRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord,
     WeapRecord, AmmoRecord, ClmtRecord, GrasRecord, LgtmRecord, PwatRecord, RegnRecord, TreeRecord,
@@ -31,7 +32,7 @@ use crate::types::{
     REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
     REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TERM, REC_TES4, REC_TXST,
     REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI, REC_LGTM, REC_CLMT, REC_GRAS, REC_PWAT,
-    REC_REGN, REC_TREE, REC_WATR, REC_WTHR,
+    REC_REGN, REC_TREE, REC_WATR, REC_WTHR, REC_IMAD, REC_IMGS,
 
 };
 
@@ -971,6 +972,26 @@ impl<R: Read + Seek> EsmReader<R> {
         Ok((weapons, ammos))
     }
 
+
+    /// ESM 内の IMGS / IMAD を一括収集する (Phase 10c)。
+    pub fn read_image_space_maps(
+        &mut self,
+    ) -> io::Result<(HashMap<FormId, ImgsRecord>, HashMap<FormId, ImadRecord>)> {
+        let mut imgs = HashMap::new();
+        let mut imads = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_IMGS, REC_IMAD])? {
+            if header.type_id == REC_IMGS {
+                if let Ok(rec) = ImgsRecord::from_record(&header, &subs) {
+                    imgs.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_IMAD {
+                if let Ok(rec) = ImadRecord::from_record(&header, &subs) {
+                    imads.insert(header.form_id, rec);
+                }
+            }
+        }
+        Ok((imgs, imads))
+    }
 
     /// 全てのスクリプトレコード (SCPT) を一括走査して FormID -> ScptRecord マップを構築する。
     pub fn read_all_scripts_map(&mut self) -> io::Result<HashMap<FormId, ScptRecord>> {

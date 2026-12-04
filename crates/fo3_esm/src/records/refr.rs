@@ -7,7 +7,7 @@ use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
 use crate::types::{
     FormId, FourCC, SUB_DATA, SUB_EDID, SUB_NAME, SUB_SCRI, SUB_TNAM, SUB_XCNT, SUB_XESP, SUB_XLOC,
-    SUB_XMRK, SUB_XOWN, SUB_XRNK, SUB_XSCL, SUB_XTEL,
+    SUB_XLOD, SUB_XMRK, SUB_XOWN, SUB_XRNK, SUB_XSCL, SUB_XTEL,
 };
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor};
@@ -88,6 +88,11 @@ pub struct RefrRecord {
     pub count: i32,
     /// アタッチされたスクリプトの FormID (SCRI, 存在する場合)
     pub script: Option<FormId>,
+    /// LOD データ (XLOD, 12 バイト = f32 × 3, Phase 10c)。
+    /// 遠方 LOD とのフェード距離パラメータ。個別要素の意味は
+    /// [0] がフェード開始側の距離であること以外は未確定 = 名前付きシーム
+    /// として生値を保持する。
+    pub lod_data: Option<[f32; 3]>,
 }
 
 impl RefrRecord {
@@ -107,6 +112,7 @@ impl RefrRecord {
         let mut faction_rank = None;
         let mut count = 1;
         let mut script = None;
+        let mut lod_data = None;
 
         for sub in subrecords {
             match sub.type_id {
@@ -122,6 +128,15 @@ impl RefrRecord {
                     if let Ok((pos, rot)) = sub.as_pos_rot() {
                         position = pos;
                         rotation = rot;
+                    }
+                }
+                SUB_XLOD => {
+                    if sub.data.len() >= 12 {
+                        let mut cursor = Cursor::new(&sub.data);
+                        let a = cursor.read_f32::<LittleEndian>().unwrap_or(0.0);
+                        let b = cursor.read_f32::<LittleEndian>().unwrap_or(0.0);
+                        let c = cursor.read_f32::<LittleEndian>().unwrap_or(0.0);
+                        lod_data = Some([a, b, c]);
                     }
                 }
                 SUB_XSCL => {
@@ -256,6 +271,7 @@ impl RefrRecord {
             faction_rank,
             count,
             script,
+            lod_data,
         })
     }
 }

@@ -23,7 +23,8 @@ use crate::scene::bones::{
 };
 use crate::scene::mesh::{
     create_render_mesh, create_render_mesh_with_override, find_alpha_property,
-    find_material_property, has_vertex_colors_enabled, to_core_transform, RenderMesh,
+    find_material_property, has_vertex_colors_enabled, to_core_transform, BillboardInfo,
+    RenderMesh,
 };
 
 /// アクターパーツのメッシュ走査時に、生成された RenderMesh と
@@ -102,12 +103,133 @@ pub fn traverse_block(
     default_normal_texture: &GpuTexture,
     default_glow_texture: &GpuTexture,
     mut anim_collector: Option<&mut ActorPartAnimCollector>,
+    billboard: Option<BillboardInfo>,
 ) {
     if block_index < 0 || block_index as usize >= nif.blocks.len() {
         return;
     }
 
+    let mesh_start = out_meshes.len();
     let block = &nif.blocks[block_index as usize];
+
+    // Phase 10c: 汎用ノード群 (BS 系ノード + ビルボード) と
+    // BSSegmentedTriShape の前段処理。いずれも NiNode と同じ
+    // プロパティ継承・ボーン名伝播規則で子を走査する。
+    {
+        let generic: Option<(&fo3_nif::NiAVObject, &[i32], Option<u16>)> = match block {
+            NifBlock::BSMultiBoundNode(n) => Some((&n.node.av, &n.node.children, None)),
+            NifBlock::BSOrderedNode(n) => Some((&n.node.av, &n.node.children, None)),
+            NifBlock::BSValueNode(n) => Some((&n.node.av, &n.node.children, None)),
+            NifBlock::BSBlastNode(n) => Some((&n.node.av, &n.node.children, None)),
+            NifBlock::BSDebrisNode(n) => Some((&n.node.av, &n.node.children, None)),
+            NifBlock::BSMasterParticleSystem(n) => {
+                Some((&n.node.av, &n.node.children, None))
+            }
+            NifBlock::NiBillboardNode(n) => {
+                Some((&n.node.av, &n.node.children, Some(n.billboard_mode)))
+            }
+            _ => None,
+        };
+        if let Some((av, children, bb_mode)) = generic {
+            if is_node_hidden(av, nif) {
+                return;
+            }
+            let local_transform = to_core_transform(av);
+            let world_transform = parent_world.compose(&local_transform);
+            bone_world_map.insert(block_index, world_transform.to_mat4());
+            let current_alpha = find_alpha_property(&av.properties, nif).or(parent_alpha);
+            let current_material =
+                find_material_property(&av.properties, nif).or(parent_material);
+            let node_name = nif.get_string(av.net.name_index as u32).unwrap_or("");
+            let current_bone_name = if !node_name.is_empty() {
+                Some(node_name)
+            } else {
+                parent_bone_name
+            };
+            let child_billboard = match bb_mode {
+                Some(mode) => {
+                    let m = world_transform.to_mat4();
+                    Some(BillboardInfo {
+                        mode,
+                        pivot: glam::Vec3::new(m.w_axis.x, m.w_axis.y, m.w_axis.z),
+                    })
+                }
+                None => billboard,
+            };
+            for &child in children {
+                traverse_block(
+                    child,
+                    &world_transform,
+                    current_alpha,
+                    current_material,
+                    current_bone_name,
+                    nif,
+                    vfs,
+                    device,
+                    queue,
+                    context,
+                    out_meshes,
+                    texture_cache,
+                    bone_world_map,
+                    skeleton_bone_name_map,
+                    default_texture,
+                    default_normal_texture,
+                    default_glow_texture,
+                    anim_collector.as_deref_mut(),
+                    child_billboard,
+                );
+            }
+            apply_billboard(out_meshes, mesh_start, billboard);
+            return;
+        }
+        // BSSegmentedTriShape: セグメント分割は部位別マテリアル用で、
+        // 形状全体をバインドポーズで描画する (スキン適用は名前付きシーム)。
+        if let NifBlock::BSSegmentedTriShape(shape) = block {
+            if is_node_hidden(&shape.geom.av, nif) {
+                return;
+            }
+            let local_transform = to_core_transform(&shape.geom.av);
+            let world_transform = parent_world.compose(&local_transform);
+            let name = nif
+                .get_string(shape.geom.av.net.name_index as u32)
+                .unwrap_or("")
+                .to_string();
+            if shape.geom.data >= 0 && (shape.geom.data as usize) < nif.blocks.len() {
+                if let NifBlock::NiTriShapeData(ref data) =
+                    nif.blocks[shape.geom.data as usize]
+                {
+                    let use_vc = has_vertex_colors_enabled(&shape.geom.av.properties, nif);
+                    if let Some(gpu_mesh) =
+                        GpuMesh::from_tri_shape_with_vc(device, data, use_vc)
+                    {
+                        let tint = anim_collector.as_ref().and_then(|c| c.tint_color);
+                        let render_mesh = create_render_mesh(
+                            device,
+                            context,
+                            &name,
+                            gpu_mesh,
+                            &world_transform,
+                            &shape.geom.av.properties,
+                            parent_alpha,
+                            parent_material,
+                            nif,
+                            vfs,
+                            queue,
+                            texture_cache,
+                            default_texture,
+                            default_normal_texture,
+                            default_glow_texture,
+                            tint,
+                        );
+                        out_meshes.push(render_mesh);
+                    }
+                }
+            }
+            apply_billboard(out_meshes, mesh_start, billboard);
+            return;
+        }
+    }
+
     match block {
         NifBlock::NiNode(node) => {
             if is_node_hidden(&node.av, nif) {
@@ -148,6 +270,7 @@ pub fn traverse_block(
                     default_normal_texture,
                     default_glow_texture,
                     anim_collector.as_deref_mut(),
+                    billboard,
                 );
             }
         }
@@ -191,6 +314,7 @@ pub fn traverse_block(
                     default_normal_texture,
                     default_glow_texture,
                     anim_collector.as_deref_mut(),
+                    billboard,
                 );
             }
         }
@@ -549,6 +673,24 @@ pub fn traverse_block(
             }
         }
         _ => {}
+    }
+    apply_billboard(out_meshes, mesh_start, billboard);
+}
+
+/// この呼び出しで生成されたメッシュへビルボード情報を伝播する
+/// (子側で設定済みのものは優先する)。
+fn apply_billboard(
+    out_meshes: &mut [RenderMesh],
+    start: usize,
+    billboard: Option<BillboardInfo>,
+) {
+    if billboard.is_none() {
+        return;
+    }
+    for m in &mut out_meshes[start..] {
+        if m.billboard.is_none() {
+            m.billboard = billboard;
+        }
     }
 }
 

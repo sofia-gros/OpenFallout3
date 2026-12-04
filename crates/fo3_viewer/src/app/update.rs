@@ -359,6 +359,11 @@ impl ViewerState {
             }
             self.markers.extend(loaded.markers);
             self.scene.append(loaded.scene);
+            if let Some(fid) = loaded.image_space {
+                if let Some(imgs) = self.master_context.imgs_map.get(&fid) {
+                    self.image_space.base = Some(imgs.clone());
+                }
+            }
             self.placed_lights.extend(loaded.placed_lights);
             self.interactables.extend(loaded.interactables);
         }
@@ -423,6 +428,8 @@ impl ViewerState {
         }
 
         let mut lights = self.placed_lights.clone();
+        // Phase 10c: NIF 内蔵ライトも合成する (セル単位で出し入れ済み)
+        lights.extend(self.scene.nif_lights.iter().copied());
         if self.headlight {
             lights.push(PlacedPointLight {
                 position: self.controller.camera.eye_position(),
@@ -443,6 +450,12 @@ impl ViewerState {
             &self.lighting_buffer,
             0,
             bytemuck::cast_slice(&[light_uniform]),
+        );
+        // Phase 10c: シャドウマップ用に現在の指向性光方向を保持する
+        self.dir_light_dir = glam::Vec3::new(
+            light_uniform.dir_light_dir[0],
+            light_uniform.dir_light_dir[1],
+            light_uniform.dir_light_dir[2],
         );
 
         // プレイヤーアクター (三人称・一人称) の姿勢・位置・ロコモーション・GPUスキニング更新
@@ -564,27 +577,41 @@ impl ViewerState {
         self.dispatcher.push_event(fo3_script::GameEvent::GameMode);
         let _ = self.dispatcher.process_queue(&mut self.vm);
 
-        // 画面エフェクト (Image Space Modifier: 暗転・ホワイトアウト等のフェード演出)
-        // 参照元: GECK `imod` (ImageSpace Modifier) 仕様
-        let has_white_fade = self.vm.active_imods.iter().any(|m| {
-            let lower = m.to_ascii_lowercase();
-            lower.contains("birth") || lower.contains("white") || lower.contains("flash")
-        });
-        let has_black_fade = self.vm.active_imods.iter().any(|m| {
-            let lower = m.to_ascii_lowercase();
-            lower.contains("black") || lower.contains("dark")
-        });
-
-        if has_white_fade {
-            self.screen_fade_color = [1.0, 1.0, 1.0, 1.0];
-            if self.screen_fade_alpha > 0.0 {
-                self.screen_fade_alpha = (self.screen_fade_alpha - dt * 0.2).max(0.0);
+        // 画面エフェクト (Image Space Modifier) — Phase 10c でレコード駆動化。
+        // 旧実装は EDID 名の部分文字列 ("birth"/"white"/"black" 等) で
+        // フェード色を決める偽物だった。現在は VM の active_imods (EDID) を
+        // IMAD レコードへ解決し、ImageSpaceState のスタックで持続時間を
+        // 評価する。フェード/ティント/ブラーの適用はポストチェーン
+        // (render.rs の composite) が行う。
+        {
+            let active_names: Vec<String> = self.vm.active_imods.clone();
+            self.image_space.active.retain(|a| {
+                active_names
+                    .iter()
+                    .any(|n| a.record.edid.eq_ignore_ascii_case(n))
+            });
+            for name in &active_names {
+                let already = self
+                    .image_space
+                    .active
+                    .iter()
+                    .any(|a| a.record.edid.eq_ignore_ascii_case(name));
+                if !already {
+                    if let Some(rec) = self
+                        .master_context
+                        .imad_edid_map
+                        .get(&name.to_ascii_uppercase())
+                        .and_then(|fid| self.master_context.imad_map.get(fid))
+                    {
+                        self.image_space.push_imad(rec.clone());
+                    }
+                }
             }
-        } else if has_black_fade {
-            self.screen_fade_color = [0.0, 0.0, 0.0, 1.0];
-            self.screen_fade_alpha = 1.0;
-        } else if self.screen_fade_alpha > 0.0 {
-            self.screen_fade_alpha = (self.screen_fade_alpha - dt * 1.0).max(0.0);
+            self.image_space.update(dt);
+            // 旧フェード矩形は NewGame イントロの初期暗転専用として減衰のみ残す
+            if self.screen_fade_alpha > 0.0 {
+                self.screen_fade_alpha = (self.screen_fade_alpha - dt * 1.0).max(0.0);
+            }
         }
 
         // クエスト通知の出力

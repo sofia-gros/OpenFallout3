@@ -827,6 +827,7 @@ impl RenderScene {
                 &default_normal_texture,
                 &default_glow_texture,
                 Some(&mut collector),
+                None,
             );
         }
 

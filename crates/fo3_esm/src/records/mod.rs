@@ -27,6 +27,7 @@ pub mod grass_tree;
 pub mod hair;
 pub mod hdpt;
 pub mod idle;
+pub mod image_space;
 pub mod ipct;
 pub mod items;
 pub mod lvli;
@@ -73,6 +74,7 @@ pub use cell::{
     LNAM_INHERIT_FOG_COLOR, LNAM_INHERIT_FOG_FAR, LNAM_INHERIT_FOG_NEAR,
     LNAM_INHERIT_FOG_POWER, LNAM_INHERIT_ROTATION,
 };
+pub use image_space::{ImadColorKey, ImadRecord, ImadScalarKey, ImgsRecord};
 pub use crea::{
     CreatureAiData, CreatureBaseData, CreatureFaction, CreatureRecord, CreatureSound,
     CreatureStats, OwnershipExtra,

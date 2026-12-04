@@ -30,6 +30,8 @@ use crate::types::{get_actor_part_paths, ViewerTarget};
 pub struct LoadedSceneResult {
     pub scene: RenderScene,
     pub cell_lighting: Option<CellLighting>,
+    /// 主セルのイメージスペース (CELL.XCIM) の FormID (Phase 10c)
+    pub image_space: Option<fo3_esm::FormId>,
     pub placed_lights: Vec<PlacedPointLight>,
     pub clear_color: wgpu::Color,
     /// 構築された物理ワールド。`load_scene` に外部の物理ワールド
@@ -139,6 +141,7 @@ fn load_mesh_target(
     LoadedSceneResult {
         scene,
         cell_lighting: None,
+        image_space: None,
         placed_lights: Vec::new(),
         clear_color: wgpu::Color {
             r: 0.1,
@@ -237,6 +240,7 @@ fn load_actor_target(
     LoadedSceneResult {
         scene,
         cell_lighting: None,
+        image_space: None,
         placed_lights: Vec::new(),
         clear_color: wgpu::Color {
             r: 0.1,

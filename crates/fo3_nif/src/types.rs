@@ -404,3 +404,104 @@ impl KeyGroup<Vector3> {
         })
     }
 }
+
+// ---------------------------------------------------------------------------
+// Phase 10c additions: Vector4 + bool/Color4 key groups (particle/light
+// interpolator data blocks reference these).
+// ---------------------------------------------------------------------------
+
+/// 4要素ベクトル (XYZW)。NiPSysData のサブテクスチャオフセット等で使用。
+///
+/// 参照元: `references/nifxml/nif.xml` (`Vector4`)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Vector4 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub w: f32,
+}
+
+impl Vector4 {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let x = reader.read_f32::<LittleEndian>()?;
+        let y = reader.read_f32::<LittleEndian>()?;
+        let z = reader.read_f32::<LittleEndian>()?;
+        let w = reader.read_f32::<LittleEndian>()?;
+        Ok(Vector4 { x, y, z, w })
+    }
+}
+
+impl KeyGroup<bool> {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let num_keys = reader.read_u32::<LittleEndian>()? as usize;
+        if num_keys == 0 {
+            return Ok(KeyGroup::default());
+        }
+        let interpolation = KeyType::from_u32(reader.read_u32::<LittleEndian>()?);
+        let mut keys = Vec::with_capacity(num_keys);
+        for _ in 0..num_keys {
+            let time = reader.read_f32::<LittleEndian>()?;
+            let value = reader.read_u8()? != 0;
+            let (forward, backward) = if interpolation == KeyType::Quadratic {
+                (
+                    Some(reader.read_u8()? != 0),
+                    Some(reader.read_u8()? != 0),
+                )
+            } else {
+                (None, None)
+            };
+            let tbc = if interpolation == KeyType::Tbc {
+                Some(Tbc::read(reader)?)
+            } else {
+                None
+            };
+            keys.push(Key {
+                time,
+                value,
+                forward,
+                backward,
+                tbc,
+            });
+        }
+        Ok(KeyGroup {
+            interpolation,
+            keys,
+        })
+    }
+}
+
+impl KeyGroup<Color4> {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let num_keys = reader.read_u32::<LittleEndian>()? as usize;
+        if num_keys == 0 {
+            return Ok(KeyGroup::default());
+        }
+        let interpolation = KeyType::from_u32(reader.read_u32::<LittleEndian>()?);
+        let mut keys = Vec::with_capacity(num_keys);
+        for _ in 0..num_keys {
+            let time = reader.read_f32::<LittleEndian>()?;
+            let value = Color4::read(reader)?;
+            let (forward, backward) = if interpolation == KeyType::Quadratic {
+                (Some(Color4::read(reader)?), Some(Color4::read(reader)?))
+            } else {
+                (None, None)
+            };
+            let tbc = if interpolation == KeyType::Tbc {
+                Some(Tbc::read(reader)?)
+            } else {
+                None
+            };
+            keys.push(Key {
+                time,
+                value,
+                forward,
+                backward,
+                tbc,
+            });
+        }
+        Ok(KeyGroup {
+            interpolation,
+            keys,
+        })
+    }
+}

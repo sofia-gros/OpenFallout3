@@ -28,6 +28,10 @@ struct ModelUniform {
     alpha_test_func: u32,
     alpha_threshold: f32,
     has_glow_map: u32,
+    fade_alpha: f32,
+    _pad0: f32,
+    _pad1: f32,
+    _pad2: f32,
 };
 
 @group(0) @binding(0)
@@ -47,6 +51,43 @@ var s_diffuse: sampler;
 var t_normal: texture_2d<f32>;
 @group(2) @binding(3)
 var t_glow: texture_2d<f32>;
+
+// Phase 10c: シャドウマップ (指向性光)。
+// FINISHER: バインドグループ上限 (4) 適合のため group 0 の binding 2-4 に畳み込み。
+struct LightCamera {
+    light_view_proj: mat4x4<f32>,
+};
+
+@group(0) @binding(2)
+var t_shadow: texture_depth_2d;
+@group(0) @binding(3)
+var s_shadow: sampler_comparison;
+@group(0) @binding(4)
+var<uniform> light_cam: LightCamera;
+
+fn shadow_factor(world_pos: vec3<f32>) -> f32 {
+    let proj = light_cam.light_view_proj * vec4<f32>(world_pos, 1.0);
+    if (proj.w <= 0.0) {
+        return 1.0;
+    }
+    let ndc = proj.xyz / proj.w;
+    if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < 0.0 || ndc.z > 1.0) {
+        return 1.0;
+    }
+    let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+    let texel = 1.0 / 2048.0;
+    var sum = 0.0;
+    for (var x = -1; x <= 1; x = x + 1) {
+        for (var y = -1; y <= 1; y = y + 1) {
+            sum = sum + textureSampleCompareLevel(
+                t_shadow, s_shadow,
+                uv + vec2<f32>(f32(x), f32(y)) * texel,
+                ndc.z - 0.0008,
+            );
+        }
+    }
+    return sum / 9.0;
+}
 
 struct VertexInput {
     @location(0) position: vec3<f32>,
@@ -145,7 +186,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     if (dir_len > 0.001) {
         let L = normalize(lighting.dir_light_dir.xyz);
         let n_dot_l = max(dot(N, L), 0.0);
-        diffuse_light += lighting.dir_light_color.rgb * n_dot_l;
+        let shadow = shadow_factor(in.world_pos);
+        diffuse_light += lighting.dir_light_color.rgb * n_dot_l * shadow;
 
         // Blinn-Phong スペキュラ反射 (NiMaterialProperty::glossiness & specular_color)
         // 参照元: Gamebryo 2.6 NiMaterialProperty, references/nifxml/nif.xml:L4363
@@ -154,7 +196,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             let n_dot_h = max(dot(N, H), 0.0);
             let glossiness = max(model.specular_color.w, 1.0);
             let spec = pow(n_dot_h, glossiness) * gloss;
-            specular_light += lighting.dir_light_color.rgb * model.specular_color.rgb * spec;
+            specular_light += lighting.dir_light_color.rgb * model.specular_color.rgb * spec * shadow;
         }
     }
 
@@ -213,5 +255,5 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         lit_rgb = mix(lit_rgb, fog_color, fog_blend);
     }
 
-    return vec4<f32>(lit_rgb, base_color.a);
+    return vec4<f32>(lit_rgb, base_color.a * model.fade_alpha);
 }

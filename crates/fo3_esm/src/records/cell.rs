@@ -8,7 +8,7 @@ use crate::subrecord::Subrecord;
 use crate::records::lgtm::LgtmRecord;
 use crate::types::{
     FormId, SUB_DATA, SUB_EDID, SUB_FULL, SUB_LNAM, SUB_LTMP, SUB_XCCM, SUB_XCLC, SUB_XCLL,
-    SUB_XCLR, SUB_XCLW, SUB_XCWT, SUB_XNAM,
+    SUB_XCLR, SUB_XCLW, SUB_XCWT, SUB_XNAM, SUB_XCIM,
 };
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor, Read};
@@ -123,6 +123,8 @@ pub struct CellRecord {
     pub climate: Option<FormId>,
     /// 水タイプ (WATR) 参照 (XCWT)
     pub water_type: Option<FormId>,
+    /// イメージスペース参照 FormID (XCIM, Phase 10c)
+    pub image_space: Option<FormId>,
 }
 
 impl CellRecord {
@@ -205,6 +207,7 @@ impl CellRecord {
         let mut regions = Vec::new();
         let mut climate = None;
         let mut water_type = None;
+        let mut image_space = None;
 
         for sub in subrecords {
             match sub.type_id {
@@ -245,6 +248,12 @@ impl CellRecord {
                     if sub.data.len() >= 4 {
                         let mut cursor = Cursor::new(&sub.data);
                         lighting_template = Some(FormId(cursor.read_u32::<LittleEndian>()?));
+                    }
+                }
+                SUB_XCIM => {
+                    if sub.data.len() >= 4 {
+                        let mut cursor = Cursor::new(&sub.data);
+                        image_space = Some(FormId(cursor.read_u32::<LittleEndian>()?));
                     }
                 }
                 SUB_LNAM => {
@@ -302,6 +311,7 @@ impl CellRecord {
             regions,
             climate,
             water_type,
+            image_space,
         })
     }
 }

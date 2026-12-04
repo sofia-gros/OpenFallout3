@@ -13,17 +13,56 @@ impl ViewerState {
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
 
+        // Phase 10c: パーティクル更新 + ビルボード/LOD フェード更新
+        let frame_dt = self.last_frame.elapsed().as_secs_f32().min(0.1);
+        self.last_frame = std::time::Instant::now();
+        self.scene.update_particles(frame_dt);
+        let eye_pos = self.controller.camera.eye_position();
+        self.scene.update_dynamic_uniforms(&self.queue, eye_pos);
+
+        // Phase 10c: HDR ポストチェーンの遅延初期化 / リサイズ
+        match &mut self.post_chain {
+            None => {
+                self.post_chain = Some(fo3_render::PostChain::new(
+                    &self.device,
+                    self.config.format,
+                    self.size.width,
+                    self.size.height,
+                ));
+            }
+            Some(chain) => {
+                chain.resize(&self.device, self.size.width, self.size.height);
+            }
+        }
+        let main_view = match &self.post_chain {
+            Some(chain) => &chain.hdr_view,
+            None => &view,
+        };
+
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Render Encoder"),
             });
 
+        // Phase 10c: 指向性光シャドウマップパス (メインパスの前に深度を記録)
+        {
+            let center = self.controller.camera.target;
+            self.scene.render_shadow(
+                &mut encoder,
+                &self.context,
+                &self.queue,
+                self.dir_light_dir,
+                center,
+                2800.0,
+            );
+        }
+
         {
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view: main_view,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(self.clear_color),
@@ -51,6 +90,15 @@ impl ViewerState {
 
             if self.show_collision {
                 self.scene.render_collision(&mut render_pass, &self.context);
+            }
+
+            // Phase 10c: パーティクル描画 (半透明の後段)
+            {
+                let vp = glam::Mat4::from_cols_array(
+                    &self.controller.camera.build_uniform().view_proj,
+                );
+                self.scene
+                    .draw_particles(&mut render_pass, &self.queue, vp, eye_pos);
             }
 
             // Fallout 3 実機 HUD / UI オーバーレイ描画
@@ -97,6 +145,13 @@ impl ViewerState {
                     self.size.height as f32,
                 );
             }
+        }
+
+        // Phase 10c: イメージスペース合成 (HDR -> スワップチェーン)。
+        // UI パスはこの後にスワップチェーンへ直接描かれる。
+        if let Some(chain) = &self.post_chain {
+            let params = self.image_space.evaluate();
+            chain.composite(&self.device, &mut encoder, &self.queue, &view, &params);
         }
 
         // Phase 9: 最前面 2D UI (会話テキスト・選択肢・ターミナル画面) の描画パス

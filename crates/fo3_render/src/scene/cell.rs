@@ -10,8 +10,9 @@ use glam::{Mat4, Vec3};
 use std::collections::HashMap;
 use wgpu::util::DeviceExt;
 
-use super::RenderScene;
+use super::{ParticleRuntime, RenderScene};
 use crate::collision::{extract_collision_lines, GpuCollisionMesh};
+use crate::lighting::PlacedPointLight;
 use crate::mesh::GpuMesh;
 use crate::pipeline::{ModelUniform, RenderContext};
 use crate::scene::bones::collect_bone_world_transforms;
@@ -73,6 +74,10 @@ impl RenderScene {
     ) -> Self {
         let mut meshes = Vec::new();
         let mut refr_mesh_ranges = Vec::new();
+        let mut particle_systems: Vec<ParticleRuntime> = Vec::new();
+        let mut nif_lights: Vec<PlacedPointLight> = Vec::new();
+        let mut decals: Vec<(Option<u32>, super::features::DecalDef)> = Vec::new();
+        let mut nif_ambient: Vec<[f32; 3]> = Vec::new();
         let mut collision_meshes = Vec::new();
         let mut bone_world_map: HashMap<i32, Mat4> = HashMap::new();
         let default_texture = GpuTexture::create_default_white(device, queue);
@@ -194,6 +199,10 @@ impl RenderScene {
                             bone_palette: None,
                             is_visible: true,
                             cell_id: Some(cell_id),
+                            billboard: None,
+                            lod_fade: None,
+                            base_world: glam::Mat4::IDENTITY,
+                            fade_alpha: 1.0,
                         });
                     }
                 }
@@ -304,6 +313,10 @@ impl RenderScene {
                             bone_palette: None,
                             is_visible: true,
                             cell_id: Some(cell_id),
+                            billboard: None,
+                            lod_fade: None,
+                            base_world: glam::Mat4::IDENTITY,
+                            fade_alpha: 1.0,
                         });
                     }
                 }
@@ -350,11 +363,43 @@ impl RenderScene {
                         &default_normal_texture,
                         &default_glow_texture,
                         None,
+                        None,
                     );
 
                     let end_idx = meshes.len();
                     for m in &mut meshes[start_idx..end_idx] {
                         m.cell_id = Some(cell_id);
+                    }
+
+                    // Phase 10c: パーティクル / NIF 内ライト / デカールを収集
+                    {
+                        let feats = super::features::collect_nif_features(
+                            nif,
+                            world_transform.to_mat4(),
+                        );
+                        for (pi, def) in feats.particle_systems.into_iter().enumerate() {
+                            particle_systems.push(ParticleRuntime::new(
+                                device,
+                                queue,
+                                context,
+                                vfs,
+                                texture_cache,
+                                &default_texture,
+                                def,
+                                Some(cell_id),
+                                0x85EBCA6Bu32
+                                    .wrapping_mul((idx as u32).wrapping_add(1))
+                                    .wrapping_add(pi as u32),
+                            ));
+                        }
+                        nif_lights.extend(feats.point_lights.into_iter().map(|mut l| {
+                            l.cell_id = Some(cell_id);
+                            l
+                        }));
+                        decals.extend(
+                            feats.decals.into_iter().map(|d| (Some(cell_id), d)),
+                        );
+                        nif_ambient.extend(feats.ambient_colors);
                     }
 
                     // コリジョンワイヤーフレームの抽出
@@ -414,6 +459,10 @@ impl RenderScene {
             bounds_center,
             bounds_radius,
             refr_mesh_ranges,
+            particle_systems,
+            nif_lights,
+            decals,
+            nif_ambient,
         }
     }
 }

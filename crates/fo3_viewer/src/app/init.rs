@@ -239,6 +239,19 @@ impl ViewerState {
                     binding: 1,
                     resource: lighting_buffer.as_entire_binding(),
                 },
+                // Phase 10c FINISHER: シャドウマップ (group 0 へ畳み込み)
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&context.shadow_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::Sampler(&context.shadow_sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: context.shadow_light_buffer.as_entire_binding(),
+                },
             ],
         });
 
@@ -259,6 +272,9 @@ impl ViewerState {
             Some("UI RTT"),
         );
 
+        let initial_imgs = loaded
+            .image_space
+            .and_then(|fid| master_context.imgs_map.get(&fid).cloned());
         let mut state = Self {
             window,
             surface,
@@ -305,6 +321,14 @@ impl ViewerState {
             dispatcher,
             ui_renderer,
             input_manager: crate::input::InputManager::new(),
+            post_chain: None,
+            image_space: {
+                let mut s = fo3_render::ImageSpaceState::new();
+                s.base = initial_imgs;
+                s
+            },
+            dir_light_dir: glam::Vec3::new(0.5, 0.5, 0.8).normalize(),
+            last_frame: Instant::now(),
             screen_fade_color: [0.0, 0.0, 0.0, 1.0],
             screen_fade_alpha: if matches!(target, ViewerTarget::NewGame { .. }) {
                 1.0

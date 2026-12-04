@@ -17,13 +17,14 @@
 
 pub mod actor;
 pub mod bones;
+pub mod features;
 pub mod bounds;
 pub mod cell;
 pub mod mesh;
 pub mod traversal;
 
 
-use glam::{Mat4, Vec3};
+use glam::{Mat3, Mat4, Vec3};
 use std::collections::HashMap;
 
 use fo3_gamebryo_core::NiTransform;
@@ -31,6 +32,9 @@ pub use fo3_nif::{NifBlock, NifFile};
 use fo3_vfs::VfsManager;
 
 use crate::collision::{extract_collision_lines, GpuCollisionMesh};
+use crate::lighting::PlacedPointLight;
+use crate::particle_gpu::ParticleGpu;
+use crate::particles::ParticleSim;
 use crate::pipeline::RenderContext;
 use crate::texture::GpuTexture;
 
@@ -39,6 +43,34 @@ pub use bones::*;
 pub use bounds::*;
 pub use mesh::*;
 pub use traversal::*;
+
+/// パーティクルシステムの実行時状態 (Phase 10c)。
+pub struct ParticleRuntime {
+    pub sim: ParticleSim,
+    pub gpu: ParticleGpu,
+    pub cell_id: Option<u32>,
+}
+
+impl ParticleRuntime {
+    pub fn new(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        context: &RenderContext,
+        vfs: &mut VfsManager,
+        texture_cache: &mut HashMap<String, GpuTexture>,
+        default_texture: &GpuTexture,
+        def: crate::particles::ParticleSystemDef,
+        cell_id: Option<u32>,
+        seed: u32,
+    ) -> Self {
+        let gpu = ParticleGpu::new(device, queue, context, vfs, texture_cache, default_texture, &def);
+        ParticleRuntime {
+            sim: ParticleSim::new(def, seed),
+            gpu,
+            cell_id,
+        }
+    }
+}
 
 /// NIF から構築された完全な描画シーン。
 pub struct RenderScene {
@@ -57,6 +89,14 @@ pub struct RenderScene {
     pub actors: Vec<RenderActorInstance>,
     /// 配置オブジェクト (REFR) ごとの生成メッシュインデックス範囲リスト
     pub refr_mesh_ranges: Vec<std::ops::Range<usize>>,
+    /// パーティクルシステム群 (Phase 10c)
+    pub particle_systems: Vec<ParticleRuntime>,
+    /// NIF 内蔵の点光源 (セル単位で出し入れする, Phase 10c)
+    pub nif_lights: Vec<PlacedPointLight>,
+    /// NIF 内デカール配置データ (セル ID 付き, Phase 10c)
+    pub decals: Vec<(Option<u32>, features::DecalDef)>,
+    /// NIF 内環境光の色 (統合は名前付きシーム, Phase 10c)
+    pub nif_ambient: Vec<[f32; 3]>,
 }
 
 impl RenderScene {
@@ -103,6 +143,7 @@ impl RenderScene {
                 &default_normal_texture,
                 &default_glow_texture,
                 None,
+                None,
             );
         }
 
@@ -124,6 +165,23 @@ impl RenderScene {
         // アニメーション対応スキンメッシュ情報を収集
         let anim_skin_meshes = collect_anim_skin_meshes(nif, &meshes);
 
+        // Phase 10c: パーティクル / NIF 内ライト / デカールを収集する
+        let feats = features::collect_nif_features(nif, Mat4::IDENTITY);
+        let mut particle_systems = Vec::new();
+        for (i, def) in feats.particle_systems.into_iter().enumerate() {
+            particle_systems.push(ParticleRuntime::new(
+                device,
+                queue,
+                context,
+                vfs,
+                &mut texture_cache,
+                &default_texture,
+                def,
+                None,
+                0x9E3779B9u32.wrapping_mul(i as u32 + 1),
+            ));
+        }
+
         RenderScene {
             meshes,
             collision_meshes,
@@ -133,6 +191,10 @@ impl RenderScene {
             anim_rigid_meshes: Vec::new(),
             actors: Vec::new(),
             refr_mesh_ranges: Vec::new(),
+            particle_systems,
+            nif_lights: feats.point_lights,
+            decals: feats.decals.into_iter().map(|d| (None, d)).collect(),
+            nif_ambient: feats.ambient_colors,
         }
     }
 
@@ -252,6 +314,7 @@ impl RenderScene {
                 &default_normal_texture,
                 &default_glow_texture,
                 Some(&mut collector),
+                None,
             );
         }
 
@@ -280,6 +343,10 @@ impl RenderScene {
             anim_rigid_meshes,
             actors: Vec::new(),
             refr_mesh_ranges: Vec::new(),
+            particle_systems: Vec::new(),
+            nif_lights: Vec::new(),
+            decals: Vec::new(),
+            nif_ambient: Vec::new(),
         }
     }
 
@@ -301,6 +368,9 @@ impl RenderScene {
             .collect();
 
         self.actors.retain(|a| a.cell_id != Some(cell_id));
+        self.particle_systems.retain(|p| p.cell_id != Some(cell_id));
+        self.nif_lights.retain(|l| l.cell_id != Some(cell_id));
+        self.decals.retain(|(c, _)| *c != Some(cell_id));
         if removed.is_empty() {
             return removed;
         }
@@ -351,25 +421,29 @@ impl RenderScene {
         self.anim_rigid_meshes.append(&mut other.anim_rigid_meshes);
         self.actors.append(&mut other.actors);
         self.refr_mesh_ranges.append(&mut other.refr_mesh_ranges);
+        self.particle_systems.append(&mut other.particle_systems);
+        self.nif_lights.append(&mut other.nif_lights);
+        self.decals.append(&mut other.decals);
+        self.nif_ambient.append(&mut other.nif_ambient);
         // bounds_center / bounds_radius は全体の巨大な球になるため、ストリーミング時は再計算不要。
     }
 
     /// シーン内のすべてのメッシュを描画する（不透明パス → 半透明パス）。
     /// 参照元: Gamebryo 2.6 レンダリング順序（不透明オブジェクトを先に深度書き込みありで描画し、その後半透明オブジェクトを合成）
-    pub fn render<'a>(
-        &'a self,
-        render_pass: &mut wgpu::RenderPass<'a>,
-        context: &'a RenderContext,
+    pub fn render(
+        &self,
+        render_pass: &mut wgpu::RenderPass,
+        context: &RenderContext,
     ) {
         self.render_with_camera_pos(render_pass, context, None);
     }
 
     /// カメラ位置を考慮してシーンを描画（半透明メッシュをカメラから遠い順にソートして合成）。
     /// 参照元: Gamebryo 2.6 `NiAccumulator::RecordObject` (奥から手前へのソート描画)
-    pub fn render_with_camera_pos<'a>(
-        &'a self,
-        render_pass: &mut wgpu::RenderPass<'a>,
-        context: &'a RenderContext,
+    pub fn render_with_camera_pos(
+        &self,
+        render_pass: &mut wgpu::RenderPass,
+        context: &RenderContext,
         camera_pos: Option<Vec3>,
     ) {
         // 1. 不透明メッシュ群の描画 (深度書き込み有効)
@@ -386,6 +460,9 @@ impl RenderScene {
                 } else {
                     &context.pipeline
                 });
+                // Phase 10c FINISHER: シャドウサンプリングは group 0
+                // (カメラ&ライティング, binding 2-4) に畳み込み済み。
+                // group 0 は呼び出し側がセットするため、ここでの個別セットは不要。
                 current_skinned = Some(is_skinned);
             }
 
@@ -434,6 +511,7 @@ impl RenderScene {
                 } else {
                     &context.transparent_pipeline
                 });
+                // Phase 10c FINISHER: シャドウは group 0 に畳み込み済み (上記参照)。
                 current_trans_skinned = Some(is_skinned);
             }
 
@@ -451,11 +529,131 @@ impl RenderScene {
         }
     }
 
+    /// Phase 10c: 指向性光シャドウマップを描く (光源視点の深度パス)。
+    /// キャスターは不透明な静的メッシュのみ。スキンメッシュ (アクター) は
+    /// 頂点フォーマットが異なるため対象外 (名前付きシーム)。
+    /// `light_dir` は光源方向 (面から光源へ向かう単位ベクトル相当、
+    /// LightingUniform.dir_light_dir と同じ規約)。
+    pub fn render_shadow(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        context: &RenderContext,
+        queue: &wgpu::Queue,
+        light_dir: Vec3,
+        center: Vec3,
+        extent: f32,
+    ) {
+        let dir = light_dir.normalize_or_zero();
+        if dir == Vec3::ZERO || extent <= 0.0 {
+            return;
+        }
+        let up = if dir.z.abs() > 0.99 { Vec3::Y } else { Vec3::Z };
+        let eye = center + dir * extent * 1.6;
+        let view = Mat4::look_at_rh(eye, center, up);
+        let proj = Mat4::orthographic_rh(
+            -extent,
+            extent,
+            -extent,
+            extent,
+            1.0,
+            extent * 3.4,
+        );
+        let vp = proj * view;
+        queue.write_buffer(
+            &context.shadow_light_buffer,
+            0,
+            bytemuck::cast_slice(&[vp.to_cols_array_2d()]),
+        );
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Shadow Map Pass"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &context.shadow_view,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(1.0),
+                    store: wgpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+        });
+        pass.set_pipeline(&context.shadow_pipeline);
+        pass.set_bind_group(0, &context.shadow_camera_bind_group, &[]);
+        for mesh_node in self
+            .meshes
+            .iter()
+            .filter(|m| m.is_visible && !m.is_transparent && m.bone_palette.is_none())
+        {
+            pass.set_bind_group(1, &mesh_node.model_bind_group, &[]);
+            pass.set_vertex_buffer(0, mesh_node.mesh.vertex_buffer.slice(..));
+            pass.set_index_buffer(
+                mesh_node.mesh.index_buffer.slice(..),
+                wgpu::IndexFormat::Uint16,
+            );
+            pass.draw_indexed(0..mesh_node.mesh.num_elements, 0, 0..1);
+        }
+    }
+
+    /// パーティクルシミュレーションを進める (Phase 10c)。
+    pub fn update_particles(&mut self, dt: f32) {
+        for rt in &mut self.particle_systems {
+            rt.sim.update(dt);
+        }
+    }
+
+    /// パーティクルを描画する (半透明メッシュの後に呼ぶ, Phase 10c)。
+    pub fn draw_particles(
+        &mut self,
+        render_pass: &mut wgpu::RenderPass,
+        queue: &wgpu::Queue,
+        view_proj: Mat4,
+        camera_pos: Vec3,
+    ) {
+        if self.particle_systems.is_empty() {
+            return;
+        }
+        let inv = view_proj.inverse();
+        let cam_right = inv.x_axis.truncate().normalize_or_zero();
+        let cam_up = inv.y_axis.truncate().normalize_or_zero();
+        let _ = camera_pos;
+        for rt in &mut self.particle_systems {
+            rt.gpu.draw(render_pass, queue, &rt.sim, view_proj, cam_right, cam_up);
+        }
+    }
+
+    /// ビルボード再計算と LOD フェードのモデル Uniform 更新 (Phase 10c)。
+    /// 毎フレーム、描画前に呼ぶ。
+    pub fn update_dynamic_uniforms(&mut self, queue: &wgpu::Queue, camera_pos: Vec3) {
+        for mesh in &mut self.meshes {
+            if let Some(bb) = mesh.billboard {
+                let new_world = billboard_world(&bb, mesh.base_world, camera_pos);
+                queue.write_buffer(
+                    &mesh.model_uniform_buffer,
+                    0,
+                    bytemuck::cast_slice(&[new_world.to_cols_array_2d()]),
+                );
+            }
+            if let Some((near, far)) = mesh.lod_fade {
+                let d = camera_pos.distance(mesh.world_center);
+                let a = crate::lod::lod_fade_alpha(d, near, far);
+                if (a - mesh.fade_alpha).abs() > 0.005 {
+                    mesh.fade_alpha = a;
+                    // fade_alpha は ModelUniform のオフセット 128 バイト
+                    queue.write_buffer(&mesh.model_uniform_buffer, 128, &a.to_le_bytes());
+                    if a < 0.999 {
+                        mesh.is_transparent = true;
+                    }
+                }
+            }
+        }
+    }
+
     /// シーン内のすべての Havok コリジョンワイヤーフレームを描画する。
-    pub fn render_collision<'a>(
-        &'a self,
-        render_pass: &mut wgpu::RenderPass<'a>,
-        context: &'a RenderContext,
+    pub fn render_collision(
+        &self,
+        render_pass: &mut wgpu::RenderPass,
+        context: &RenderContext,
     ) {
         render_pass.set_pipeline(&context.collision_pipeline);
         for col_mesh in &self.collision_meshes {
@@ -562,4 +760,57 @@ mod streaming_index_tests {
         assert!(remap_mesh_range(&mut empty, &removed));
         assert_eq!(empty, 2..2);
     }
+}
+
+/// ビルボードのワールド行列を計算する (Phase 10c)。
+/// base の回転を、ピボット周りでカメラ向きへ回した行列を返す。
+fn billboard_world(bb: &BillboardInfo, base: Mat4, camera_pos: Vec3) -> Mat4 {
+    let pivot = bb.pivot;
+    let to_cam = camera_pos - pivot;
+    if to_cam.length_squared() < 1e-6 {
+        return base;
+    }
+    // base の回転 (正規化した列) とスケールを取り出す
+    let bx = base.x_axis.truncate();
+    let by = base.y_axis.truncate();
+    let bz = base.z_axis.truncate();
+    let scale = Vec3::new(bx.length(), by.length(), bz.length());
+    let r_base = Mat3::from_cols(bx / scale.x.max(1e-6), by / scale.y.max(1e-6), bz / scale.z.max(1e-6));
+    let r_target = match bb.mode {
+        // ROTATE_ABOUT_UP 系: ワールド Z 軸周りのヨーのみカメラへ追従
+        1 | 5 => {
+            let yaw = (to_cam.y).atan2(to_cam.x);
+            let base_yaw = r_base.y_axis.y.atan2(r_base.y_axis.x);
+            let delta = Mat3::from_axis_angle(Vec3::Z, yaw - base_yaw);
+            delta * r_base
+        }
+        // RIGID_FACE 系: アップ軸 (base の Z) を保ったままカメラを向く
+        2 | 4 => {
+            let fwd = to_cam.normalize();
+            let up = r_base.z_axis;
+            let right = up.cross(fwd).normalize_or_zero();
+            if right == Vec3::ZERO {
+                r_base
+            } else {
+                let up2 = fwd.cross(right);
+                Mat3::from_cols(right, up2, fwd)
+            }
+        }
+        // ALWAYS_FACE_CAMERA / FACE_CENTER / SCREEN_ALIGNED:
+        // ローカル Z がカメラを向き、アップはワールド Z に寄せる
+        _ => {
+            let fwd = to_cam.normalize();
+            let world_up = Vec3::Z;
+            let right = world_up.cross(fwd).normalize_or_zero();
+            if right == Vec3::ZERO {
+                r_base
+            } else {
+                let up2 = fwd.cross(right);
+                Mat3::from_cols(right, up2, fwd)
+            }
+        }
+    };
+    let r_delta = r_target * r_base.transpose();
+    let rot4 = Mat4::from_mat3(r_delta);
+    Mat4::from_translation(pivot) * rot4 * Mat4::from_translation(-pivot) * base
 }
