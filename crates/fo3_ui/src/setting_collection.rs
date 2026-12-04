@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 75 件の
-//! 初期化関数 (25 件ずつ 3 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 250 件の
+//! 初期化関数 (25 件ずつ 10 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -413,6 +413,235 @@ static SNEAK_AMBUSH_TARGET_MOD: GameSetting =
 static SNEAK_AMBUSH_NON_TARGET_MOD: GameSetting =
     GameSetting::new(0xbe80_0000, "fSneakAmbushNonTargetMod");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、4 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CHANCE_FLEE_DIALOG: GameSetting = GameSetting::new(0x0000_0019, "iChanceFleeDialog");
+static PICK_POCKET_ACTOR_SKILL_BASE: GameSetting =
+    GameSetting::new(0x0000_0000, "fPickPocketActorSkillBase");
+static PICK_POCKET_ACTOR_SKILL_MULT: GameSetting =
+    GameSetting::new(0x3f80_0000, "fPickPocketActorSkillMult");
+static PICK_POCKET_TARGET_SKILL_BASE: GameSetting =
+    GameSetting::new(0x0000_0000, "fPickPocketTargetSkillBase");
+static PICK_POCKET_TARGET_SKILL_MULT: GameSetting =
+    GameSetting::new(0xbf80_0000, "fPickPocketTargetSkillMult");
+static PICK_POCKET_AMOUNT_BASE: GameSetting =
+    GameSetting::new(0x0000_0000, "fPickPocketAmountBase");
+static PICK_POCKET_AMOUNT_MULT: GameSetting =
+    GameSetting::new(0xc040_0000, "fPickPocketAmountMult");
+static AI_ENERGY_LEVEL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAIEnergyLevelBase");
+static AI_ENERGY_LEVEL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIEngergyLevelMult");
+static AI_MAX_WANDER_TIME: GameSetting = GameSetting::new(0x42c8_0000, "fAIMaxWanderTime");
+static AI_IDLE_WAIT_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fAIIdleWaitTime");
+static PICK_POCKET_MIN_CHANCE: GameSetting = GameSetting::new(0x40a0_0000, "fPickPocketMinChance");
+static PICK_POCKET_MAX_CHANCE: GameSetting = GameSetting::new(0x4296_0000, "fPickPocketMaxChance");
+static PICK_NUM_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fPickNumBase");
+static PICK_NUM_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fPickNumMult");
+static PICK_SPRING1: GameSetting = GameSetting::new(0x40a0_0000, "fPickSpring1");
+static PICK_SPRING2: GameSetting = GameSetting::new(0x4080_0000, "fPickSpring2");
+static PICK_SPRING3: GameSetting = GameSetting::new(0x4040_0000, "fPickSpring3");
+static PICK_SPRING4: GameSetting = GameSetting::new(0x4000_0000, "fPickSpring4");
+static PICK_SPRING5: GameSetting = GameSetting::new(0x3f80_0000, "fPickSpring5");
+static PICK_LEVEL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fPickLevelBase");
+static PICK_LEVEL_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPickLevelMult");
+static LOCK_SKILL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fLockSkillMult");
+static LOCK_LEVEL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fLockLevelBase");
+static LOCK_LEVEL_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fLockLevelMult");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、5 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static LOCK_PICK_QUALITY_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fLockPickQualityBase");
+static LOCK_PICK_QUALITY_MULT: GameSetting = GameSetting::new(0x3ca3_d70a, "fLockPickQualityMult");
+static LOCK_PICK_BREAK_BASE: GameSetting = GameSetting::new(0x3d4c_cccd, "fLockPickBreakBase");
+static LOCK_PICK_BREAK_MULT: GameSetting = GameSetting::new(0xba83_126f, "fLockPickBreakMult");
+static LOCK_TRAP_GO_OFF_BASE: GameSetting = GameSetting::new(0x3ca3_d70a, "fLockTrapGoOffBase");
+static LOCK_TRAP_GO_OFF_MULT: GameSetting = GameSetting::new(0xbb03_126f, "fLockTrapGoOffMult");
+static ALERT_AGGRESSION_MIN: GameSetting = GameSetting::new(0x0000_0032, "iAlertAgressionMin");
+static CRIME_ALARM_REC_DISTANCE: GameSetting = GameSetting::new(0x0000_2710, "iCrimeAlarmRecDistance");
+static CRIME_ALARM_RESP_MULT: GameSetting = GameSetting::new(0x3fd9_999a, "fCrimeAlarmRespMult");
+static NUMBER_GUARDS_CRIME_RESPONSE: GameSetting = GameSetting::new(0x0000_0004, "iNumberGuardsCrimeResponse");
+static NUMBER_ACTORS_IN_COMBAT_PLAYER: GameSetting = GameSetting::new(0x0000_0014, "iNumberActorsInCombatPlayer");
+static NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER: GameSetting = GameSetting::new(0x0000_0006, "iNumberActorsAllowedToFollowPlayer");
+static AI_MOVE_DISTANCE_TO_RECALC_FOLLOW_PATH: GameSetting = GameSetting::new(0x4396_0000, "fAIMoveDistanceToRecalcFollowPath");
+static AI_PURSUE_DISTANCE_LINE_OF_SIGHT: GameSetting = GameSetting::new(0x451c_4000, "fAIPursueDistanceLineOfSight");
+static AI_ESCORT_WAIT_DISTANCE_EXTERIOR: GameSetting = GameSetting::new(0x4000_0000, "fAIEscortWaitDistanceExterior");
+static AI_ESCORT_WAIT_DISTANCE_INTERIOR: GameSetting = GameSetting::new(0x4400_0000, "fAIEscortWaitDistanceInterior");
+static AI_ESCORT_HYSTERESIS_WIDTH: GameSetting = GameSetting::new(0x4248_0000, "fAIEscortHysteresisWidth");
+static AI_TALK_TO_SAME_NPC_TIMER: GameSetting = GameSetting::new(0x42f0_0000, "fAItalktosameNPCtimer");
+static AI_TALK_TO_NPC_TIMER: GameSetting = GameSetting::new(0x4270_0000, "fAItalktoNPCtimer");
+static AI_MAX_HEAD_TRACK_DISTANCE_FROM_PC: GameSetting = GameSetting::new(0x44fa_0000, "fAIMaxHeadTrackDistanceFromPC");
+static AI_MAX_HEAD_TRACK_DISTANCE: GameSetting = GameSetting::new(0x43c8_0000, "fAIMaxHeadTrackDistance");
+static AI_BEST_HEAD_TRACK_DISTANCE: GameSetting = GameSetting::new(0x43fa_0000, "fAIBestHeadTrackDistance");
+static AI_INTERIOR_HEAD_TRACK_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fAIInteriorHeadTrackMult");
+static AI_MIN_GREETING_DISTANCE: GameSetting = GameSetting::new(0x4316_0000, "fAIMinGreetingDistance");
+static AI_MAX_SMILE_DISTANCE: GameSetting = GameSetting::new(0x4348_0000, "fAIMaxSmileDistance");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、6 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AI_GREETING_TIMER: GameSetting = GameSetting::new(0x41a0_0000, "fAIGreetingTimer");
+static AI_DEFAULT_SPEECH_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fAIDefaultSpeechMult");
+static AI_HOLD_DEFAULT_HEAD_TRACK_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fAIHoldDefaultHeadTrackTimer");
+static AI_EXTERIOR_SPECTATOR_DETECTION: GameSetting = GameSetting::new(0x447a_0000, "fAIExteriorSpectatorDetection");
+static AI_EXTERIOR_SPECTATOR_DISTANCE: GameSetting = GameSetting::new(0x43e1_0000, "fAIExteriorSpectatorDistance");
+static AI_INTERIOR_SPECTATOR_DETECTION: GameSetting = GameSetting::new(0x4416_0000, "fAIInteriorSpectatorDetection");
+static AI_INTERIOR_SPECTATOR_DISTANCE: GameSetting = GameSetting::new(0x4348_0000, "fAIInteriorSpectatorDistance");
+static AI_DISTANCE_RADIUS_MIN_LOCATION: GameSetting = GameSetting::new(0x0000_0064, "iAIDistanceRadiusMinLocation");
+static AI_TRESPASS_WARNING_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fAITrespassWarningTimer");
+static AI_AWARE_OF_PLAYER_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fAIAwareofPlayerTimer");
+static AI_CONVERSATION_EXPLORE_TIME: GameSetting = GameSetting::new(0x3e80_0000, "fAIConversationExploreTime");
+static POWER_ATTACK_DELAY: GameSetting = GameSetting::new(0x3e99_999a, "fPowerAttackDelay");
+static VANITY_MODE_DELAY: GameSetting = GameSetting::new(0x3e80_0000, "fVanityModeDelay");
+static VANITY_MODE_WHEEL_IN_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fVanityModeWheelInMult");
+static VANITY_MODE_WHEEL_OUT_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fVanityModeWheelOutMult");
+static VANITY_MODE_WHEEL_MIN: GameSetting = GameSetting::new(0x41f0_0000, "fVanityModeWheelMin");
+static VANITY_MODE_WHEEL_MAX: GameSetting = GameSetting::new(0x4416_0000, "fVanityModeWheelMax");
+static VANITY_MODE_WHEEL_DEFAULT: GameSetting = GameSetting::new(0x4270_0000, "fVanityModeWheelDefault");
+static VANITY_MODE_FORCE_DEFAULT: GameSetting = GameSetting::new(0x4396_0000, "fVanityModeForceDefault");
+static VANITY_MODE_WHEEL_DEAD_MIN: GameSetting = GameSetting::new(0x4296_0000, "fVanityModeWheelDeadMin");
+static VANITY_MODE_X_MULT: GameSetting = GameSetting::new(0x41f0_0000, "fVanityModeXMult");
+static VANITY_MODE_Y_MULT: GameSetting = GameSetting::new(0x4120_0000, "fVanityModeYMult");
+static VANITY_MODE_XBOX_X_MULT: GameSetting = GameSetting::new(0x4080_0000, "fVanityModeXBoxXMult");
+static VANITY_MODE_AUTO_DELAY: GameSetting = GameSetting::new(0x41f0_0000, "fVanityModeAutoDelay");
+static VANITY_MODE_AUTO_X_SPEED: GameSetting = GameSetting::new(0x40e0_0000, "fVanityModeAutoXSpeed");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、7 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// sFirstPersonSkeleton の値スロットは、文字列
+// "Characters\_1stPerson\Skeleton.NIF" へのポインタ (実測アドレス) である。
+// ---------------------------------------------------------------------------
+
+static VANITY_MODE_AUTO_Y_SPEED: GameSetting = GameSetting::new(0x4000_0000, "fVanityModeAutoYSpeed");
+static VANITY_MODE_AUTO_Y_DEGREES: GameSetting = GameSetting::new(0x41b0_0000, "fVanityModeAutoYDegrees");
+static FIRST_PERSON_SKELETON: GameSetting = GameSetting::new(0x00de_9180, "sFirstPersonSkeleton");
+static FIRST_PERSON_ZOOM_MIN_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fFirstPersonZoomMinMult");
+static FIRST_PERSON_ZOOM_MAX_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fFirstPersonZoomMaxMult");
+static FIRST_PERSON_HAND_FOLLOW_MULT: GameSetting = GameSetting::new(0x3f59_999a, "fFirstPersonHandFollowMult");
+static FIRST_PERSON_HAND_CHASE_SECONDS: GameSetting = GameSetting::new(0x4000_0000, "fFirstPersonHandChaseSeconds");
+static FIRST_PERSON_HAND_CHASE_SECONDS_ATTACK: GameSetting = GameSetting::new(0x3d4c_cccd, "fFirstPersonHandChaseSecondsAttack");
+static FIRST_PERSON_CAMERA_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fFirstPersonCameraMult");
+static CHASE_3RD_PERSON_VANITY_XY_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fChase3rdPersonVanityXYMult");
+static CHASE_3RD_PERSON_Z_UNITS_PER_SECOND: GameSetting = GameSetting::new(0x4396_0000, "fChase3rdPersonZUnitsPerSecond");
+static INVENTORY_MENU_IDLE_DELAY: GameSetting = GameSetting::new(0x0000_000a, "iInventoryMenuIdleDelay");
+static CHARACTER_DEFAULT_TURNING_SPEED: GameSetting = GameSetting::new(0x42b4_0000, "fCharacterDefaultTurningSpeed");
+static PC_TURN_ANIM_DELTA_THRESHOLD: GameSetting = GameSetting::new(0x3e19_999a, "fPCTurnAnimDeltaThreshold");
+static PC_TURN_ANIM_MIN_TIME: GameSetting = GameSetting::new(0x3dcc_cccd, "fPCTurnAnimMinTime");
+static ACTOR_TURN_ANIM_MIN_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fActorTurnAnimMinTime");
+static ACTOR_TURN_DEGREE: GameSetting = GameSetting::new(0x0000_0064, "iActorTurnDegree");
+static ACTOR_KEEP_TURN_DEGREE: GameSetting = GameSetting::new(0x0000_000a, "iActorKeepTurnDegree");
+static ACTOR_TORSO_MAX_ROTATION: GameSetting = GameSetting::new(0x0000_002d, "iActorTorsoMaxRotation");
+static OVER_SHOULDER_START_BLEND_DIST: GameSetting = GameSetting::new(0x0000_0000, "fOverShoulderStartBlendDist");
+static OVER_SHOULDER_POS_X: GameSetting = GameSetting::new(0x4220_0000, "fOverShoulderPosX");
+static OVER_SHOULDER_POS_Z: GameSetting = GameSetting::new(0xc120_0000, "fOverShoulderPosZ");
+static OVER_SHOULDER_ROT_MULT: GameSetting = GameSetting::new(0x3f19_999a, "fOverShoulderRotMult");
+static OVER_SHOULDER_OFFSET_POINT_ZOOMING_X: GameSetting = GameSetting::new(0x0000_0000, "fOverShoulderOffsetPointZoomingX");
+static OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y: GameSetting = GameSetting::new(0x461c_4000, "fOverShoulderOffsetPointZoomingY");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、8 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// iLowResponsiblityLevel / iMediumResponsiblityLevel の綴りは原典の
+// 名前バイトそのまま (Responsibility の綴り違いを含む)。
+// ---------------------------------------------------------------------------
+
+static OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z: GameSetting = GameSetting::new(0xc120_0000, "fOverShoulderOffsetPointZoomingZ");
+static OVER_SHOULDER_OFFSET_POINT_X: GameSetting = GameSetting::new(0x42c4_cccd, "fOverShoulderOffsetPointX");
+static OVER_SHOULDER_OFFSET_POINT_Y: GameSetting = GameSetting::new(0x4180_0000, "fOverShoulderOffsetPointY");
+static OVER_SHOULDER_OFFSET_POINT_Z: GameSetting = GameSetting::new(0xc1c6_6666, "fOverShoulderOffsetPointZ");
+static MOUNTED_MAX_LOOKING_DOWN: GameSetting = GameSetting::new(0x4220_0000, "fMountedMaxLookingDown");
+static SITTING_MAX_LOOKING_DOWN: GameSetting = GameSetting::new(0x4220_0000, "fSittingMaxLookingDown");
+static LOW_RESPONSIBLITY_LEVEL: GameSetting = GameSetting::new(0x0000_0024, "iLowResponsiblityLevel");
+static MEDIUM_RESPONSIBLITY_LEVEL: GameSetting = GameSetting::new(0x0000_0032, "iMediumResponsiblityLevel");
+static HIGH_RESPONSIBILITY: GameSetting = GameSetting::new(0x0000_005a, "iHighResponsibility");
+static DISTANCE_EXTERIOR_REACT_COMBAT: GameSetting = GameSetting::new(0x4416_0000, "fDistanceExteriorReactCombat");
+static DISTANCE_INTERIOR_REACT_COMBAT: GameSetting = GameSetting::new(0x4396_0000, "fDistanceInteriorReactCombat");
+static FLEE_IS_SAFE_TIMER: GameSetting = GameSetting::new(0x41f0_0000, "fFleeIsSafeTimer");
+static BOW_HOLD_TIMER: GameSetting = GameSetting::new(0x3f4c_cccd, "fBowHoldTimer");
+static COMBAT_ROUND_AMOUNT: GameSetting = GameSetting::new(0x4040_0000, "fCombatRoundAmount");
+static CURRENT_TARGET_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iCurrentTargetBonus");
+static REMOTE_COMBAT_MISSED_ATTACK: GameSetting = GameSetting::new(0x4080_0000, "fRemoteCombatMissedAttack");
+static DYING_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fDyingTimer");
+static RE_EQUIP_ARMOR_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fReEquipArmorTime");
+static PLAYER_DEATH_RELOAD_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fPlayerDeathReloadTime");
+static PLAYER_WEAPON_RELOAD_TIMER: GameSetting = GameSetting::new(0x3f00_0000, "fPlayerWeaponReloadTimer");
+static PLAYER_PIP_BOY_LIGHT_TIMER: GameSetting = GameSetting::new(0x3f4c_cccd, "fPlayerPipBoyLightTimer");
+static OBJECT_WEIGHT_PICKUP_DETECTION_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fObjectWeightPickupDetectionMult");
+static SPELL_CASTING_DETECTION_MOD: GameSetting = GameSetting::new(0x4120_0000, "fSpellCastingDetectionMod");
+static SPELL_CASTING_DETECTION_HIT_ACTOR_MOD: GameSetting = GameSetting::new(0x4220_0000, "fSpellCastingDetectionHitActorMod");
+static DETECTION_ACTION_TIMER: GameSetting = GameSetting::new(0x3f99_999a, "fDetectionActionTimer");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、9 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// iDispKaramMax の綴りは原典の名前バイトそのまま (Karma の綴り違いを含む)。
+// fAmbushOverRideRadiusforPlayerDetection の綴りも原典の名前バイトそのまま。
+// ---------------------------------------------------------------------------
+
+static CHECK_DEAD_BODY_TIMER: GameSetting = GameSetting::new(0x41a0_0000, "fCheckDeadBodyTimer");
+static AI_IDLE_ANIMATION_DISTANCE: GameSetting = GameSetting::new(0x44fa_0000, "fAIIdleAnimationDistance");
+static AI_USE_WEAPON_DISTANCE: GameSetting = GameSetting::new(0x459c_4000, "fAIUseWeaponDistance");
+static AI_NUMBER_ACTORS_COMPLEX_SCENE: GameSetting = GameSetting::new(0x0000_0014, "iAINumberActorsComplexScene");
+static SHADER_SHADOW_UPDATE_DISTANCE: GameSetting = GameSetting::new(0x453b_8000, "fShaderShadowUpdateDistance");
+static SORT_ACTOR_DISTANCE_LIST_TIMER: GameSetting = GameSetting::new(0x4040_0000, "fSortActorDistanceListTimer");
+static DISP_KARAM_MAX: GameSetting = GameSetting::new(0x0000_0014, "iDispKaramMax");
+static STEAL_WARNINGS: GameSetting = GameSetting::new(0x0000_0002, "iStealWarnings");
+static PICK_POCKET_WARNINGS: GameSetting = GameSetting::new(0x0000_0002, "iPickPocketWarnings");
+static GUARD_WARNINGS: GameSetting = GameSetting::new(0x0000_0002, "iGuardWarnings");
+static WARNING_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fWarningTimer");
+static TAKE_BACK_TIMER_SETTING: GameSetting = GameSetting::new(0x41a0_0000, "fTakeBackTimerSetting");
+static COOL_DOWN_TIMER_SETTING: GameSetting = GameSetting::new(0x0000_0003, "iCoolDownTimerSetting");
+static PERCEPTION_MULT: GameSetting = GameSetting::new(0x43c8_0000, "fPerceptionMult");
+static GUARD_PACKAGE_ATTACK_RADIUS_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fGuardPackageAttackRadiusMult");
+static AMBUSH_OVER_RIDE_RADIUS_FOR_PLAYER_DETECTION: GameSetting = GameSetting::new(0x447a_0000, "fAmbushOverRideRadiusforPlayerDetection");
+static SAND_BOX_SEARCH_RADIUS: GameSetting = GameSetting::new(0x45bb_8000, "fSandBoxSearchRadius");
+static SAND_BOX_EXTRA_DIALOGUE_RANGE: GameSetting = GameSetting::new(0x43c0_0000, "fSandBoxExtraDialogueRange");
+static SAND_BOX_PREVENT_REPEATED_ACTION_TIME: GameSetting = GameSetting::new(0x0000_001e, "iSandBoxPreventRepeatedActionTime");
+static MIN_SANDBOX_RESCAN_SECONDS: GameSetting = GameSetting::new(0x0000_0003, "iMinSandboxRescanSeconds");
+static MAX_SANDBOX_RESCAN_SECONDS: GameSetting = GameSetting::new(0x0000_0006, "iMaxSandboxRescanSeconds");
+static SANDBOX_SLEEP_START_MIN: GameSetting = GameSetting::new(0x4198_0000, "fSandboxSleepStartMin");
+static SANDBOX_SLEEP_START_MAX: GameSetting = GameSetting::new(0x3f80_0000, "fSandboxSleepStartMax");
+static SANDBOX_SLEEP_DURATION_MIN: GameSetting = GameSetting::new(0x40c0_0000, "fSandboxSleepDurationMin");
+static SANDBOX_SLEEP_DURATION_MAX: GameSetting = GameSetting::new(0x4120_0000, "fSandboxSleepDurationMax");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、10 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SANDBOX_BREAKFAST_MIN: GameSetting = GameSetting::new(0x40c0_0000, "fSandboxBreakfastMin");
+static SANDBOX_BREAKFAST_MAX: GameSetting = GameSetting::new(0x4110_0000, "fSandboxBreakfastMax");
+static SANDBOX_LUNCH_MIN: GameSetting = GameSetting::new(0x4130_0000, "fSandboxLunchMin");
+static SANDBOX_LUNCH_MAX: GameSetting = GameSetting::new(0x4160_0000, "fSandboxLunchMax");
+static SANDBOX_DINNER_MIN: GameSetting = GameSetting::new(0x4188_0000, "fSandboxDinnerMin");
+static SANDBOX_DINNER_MAX: GameSetting = GameSetting::new(0x41a0_0000, "fSandboxDinnerMax");
+static SANDBOX_MEAL_DURATION_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fSandboxMealDurationMin");
+static SANDBOX_MEAL_DURATION_MAX: GameSetting = GameSetting::new(0x4000_0000, "fSandboxMealDurationMax");
+static SANDBOX_DURATION_BASE: GameSetting = GameSetting::new(0x4120_0000, "fSandboxDurationBase");
+static SANDBOX_DURATION_MULT_FURNITURE: GameSetting = GameSetting::new(0x4000_0000, "fSandboxDurationMultFurniture");
+static SANDBOX_DURATION_MULT_IDLE_MARKER: GameSetting = GameSetting::new(0x3f80_0000, "fSandboxDurationMultIdleMarker");
+static SANDBOX_DURATION_MULT_EATING: GameSetting = GameSetting::new(0x3f40_0000, "fSandboxDurationMultEating");
+static SANDBOX_DURATION_MULT_WANDERING: GameSetting = GameSetting::new(0x3f00_0000, "fSandboxDurationMultWandering");
+static SANDBOX_ENERGY_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fSandboxEnergyMult");
+static SANDBOX_ENERGY_MULT_FURNITURE: GameSetting = GameSetting::new(0xbdcc_cccd, "fSandboxEnergyMultFurniture");
+static SANDBOX_ENERGY_MULT_IDLE_MARKER: GameSetting = GameSetting::new(0x3d4c_cccd, "fSandboxEnergyMultIdleMarker");
+static SANDBOX_ENERGY_MULT_EATING: GameSetting = GameSetting::new(0xbd4c_cccd, "fSandboxEnergyMultEating");
+static SANDBOX_ENERGY_MULT_WANDERING: GameSetting = GameSetting::new(0x3e4c_cccd, "fSandboxEnergyMultWandering");
+static SANDBOX_DURATION_RANGE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fSandboxDurationRangeMult");
+static RADIATION_RESISTANCE_AVOID_LEVEL: GameSetting = GameSetting::new(0x4120_0000, "fRadiationResistanceAvoidLevel");
+static SKILL_POINTS_TAG_SKILL_MULT: GameSetting = GameSetting::new(0x0000_0001, "iSkillPointsTagSkillMult");
+static KARMA_MOD_KILLING_EVIL_ACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fKarmaModKillingEvilActor");
+static KARMA_MOD_MURDERING_NON_EVIL_NPC: GameSetting = GameSetting::new(0xc2c8_0000, "fKarmaModMurderingNonEvilNPC");
+static KARMA_MOD_MURDERING_NON_EVIL_CREATURE: GameSetting = GameSetting::new(0xc1c8_0000, "fKarmaModMurderingNonEvilCreature");
+static KARMA_MOD_STEALING: GameSetting = GameSetting::new(0xc0a0_0000, "fKarmaModStealing");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -498,6 +727,209 @@ pub static THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SNEAK_COMBAT_MOD,
     &SNEAK_AMBUSH_TARGET_MOD,
     &SNEAK_AMBUSH_NON_TARGET_MOD,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、4 番目の 25 件)。
+pub static FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CHANCE_FLEE_DIALOG,
+    &PICK_POCKET_ACTOR_SKILL_BASE,
+    &PICK_POCKET_ACTOR_SKILL_MULT,
+    &PICK_POCKET_TARGET_SKILL_BASE,
+    &PICK_POCKET_TARGET_SKILL_MULT,
+    &PICK_POCKET_AMOUNT_BASE,
+    &PICK_POCKET_AMOUNT_MULT,
+    &AI_ENERGY_LEVEL_BASE,
+    &AI_ENERGY_LEVEL_MULT,
+    &AI_MAX_WANDER_TIME,
+    &AI_IDLE_WAIT_TIME,
+    &PICK_POCKET_MIN_CHANCE,
+    &PICK_POCKET_MAX_CHANCE,
+    &PICK_NUM_BASE,
+    &PICK_NUM_MULT,
+    &PICK_SPRING1,
+    &PICK_SPRING2,
+    &PICK_SPRING3,
+    &PICK_SPRING4,
+    &PICK_SPRING5,
+    &PICK_LEVEL_BASE,
+    &PICK_LEVEL_MULT,
+    &LOCK_SKILL_MULT,
+    &LOCK_LEVEL_BASE,
+    &LOCK_LEVEL_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、5 番目の 25 件)。
+pub static FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &LOCK_PICK_QUALITY_BASE,
+    &LOCK_PICK_QUALITY_MULT,
+    &LOCK_PICK_BREAK_BASE,
+    &LOCK_PICK_BREAK_MULT,
+    &LOCK_TRAP_GO_OFF_BASE,
+    &LOCK_TRAP_GO_OFF_MULT,
+    &ALERT_AGGRESSION_MIN,
+    &CRIME_ALARM_REC_DISTANCE,
+    &CRIME_ALARM_RESP_MULT,
+    &NUMBER_GUARDS_CRIME_RESPONSE,
+    &NUMBER_ACTORS_IN_COMBAT_PLAYER,
+    &NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER,
+    &AI_MOVE_DISTANCE_TO_RECALC_FOLLOW_PATH,
+    &AI_PURSUE_DISTANCE_LINE_OF_SIGHT,
+    &AI_ESCORT_WAIT_DISTANCE_EXTERIOR,
+    &AI_ESCORT_WAIT_DISTANCE_INTERIOR,
+    &AI_ESCORT_HYSTERESIS_WIDTH,
+    &AI_TALK_TO_SAME_NPC_TIMER,
+    &AI_TALK_TO_NPC_TIMER,
+    &AI_MAX_HEAD_TRACK_DISTANCE_FROM_PC,
+    &AI_MAX_HEAD_TRACK_DISTANCE,
+    &AI_BEST_HEAD_TRACK_DISTANCE,
+    &AI_INTERIOR_HEAD_TRACK_MULT,
+    &AI_MIN_GREETING_DISTANCE,
+    &AI_MAX_SMILE_DISTANCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、6 番目の 25 件)。
+pub static SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AI_GREETING_TIMER,
+    &AI_DEFAULT_SPEECH_MULT,
+    &AI_HOLD_DEFAULT_HEAD_TRACK_TIMER,
+    &AI_EXTERIOR_SPECTATOR_DETECTION,
+    &AI_EXTERIOR_SPECTATOR_DISTANCE,
+    &AI_INTERIOR_SPECTATOR_DETECTION,
+    &AI_INTERIOR_SPECTATOR_DISTANCE,
+    &AI_DISTANCE_RADIUS_MIN_LOCATION,
+    &AI_TRESPASS_WARNING_TIMER,
+    &AI_AWARE_OF_PLAYER_TIMER,
+    &AI_CONVERSATION_EXPLORE_TIME,
+    &POWER_ATTACK_DELAY,
+    &VANITY_MODE_DELAY,
+    &VANITY_MODE_WHEEL_IN_MULT,
+    &VANITY_MODE_WHEEL_OUT_MULT,
+    &VANITY_MODE_WHEEL_MIN,
+    &VANITY_MODE_WHEEL_MAX,
+    &VANITY_MODE_WHEEL_DEFAULT,
+    &VANITY_MODE_FORCE_DEFAULT,
+    &VANITY_MODE_WHEEL_DEAD_MIN,
+    &VANITY_MODE_X_MULT,
+    &VANITY_MODE_Y_MULT,
+    &VANITY_MODE_XBOX_X_MULT,
+    &VANITY_MODE_AUTO_DELAY,
+    &VANITY_MODE_AUTO_X_SPEED,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、7 番目の 25 件)。
+pub static SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VANITY_MODE_AUTO_Y_SPEED,
+    &VANITY_MODE_AUTO_Y_DEGREES,
+    &FIRST_PERSON_SKELETON,
+    &FIRST_PERSON_ZOOM_MIN_MULT,
+    &FIRST_PERSON_ZOOM_MAX_MULT,
+    &FIRST_PERSON_HAND_FOLLOW_MULT,
+    &FIRST_PERSON_HAND_CHASE_SECONDS,
+    &FIRST_PERSON_HAND_CHASE_SECONDS_ATTACK,
+    &FIRST_PERSON_CAMERA_MULT,
+    &CHASE_3RD_PERSON_VANITY_XY_MULT,
+    &CHASE_3RD_PERSON_Z_UNITS_PER_SECOND,
+    &INVENTORY_MENU_IDLE_DELAY,
+    &CHARACTER_DEFAULT_TURNING_SPEED,
+    &PC_TURN_ANIM_DELTA_THRESHOLD,
+    &PC_TURN_ANIM_MIN_TIME,
+    &ACTOR_TURN_ANIM_MIN_TIME,
+    &ACTOR_TURN_DEGREE,
+    &ACTOR_KEEP_TURN_DEGREE,
+    &ACTOR_TORSO_MAX_ROTATION,
+    &OVER_SHOULDER_START_BLEND_DIST,
+    &OVER_SHOULDER_POS_X,
+    &OVER_SHOULDER_POS_Z,
+    &OVER_SHOULDER_ROT_MULT,
+    &OVER_SHOULDER_OFFSET_POINT_ZOOMING_X,
+    &OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、8 番目の 25 件)。
+pub static EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z,
+    &OVER_SHOULDER_OFFSET_POINT_X,
+    &OVER_SHOULDER_OFFSET_POINT_Y,
+    &OVER_SHOULDER_OFFSET_POINT_Z,
+    &MOUNTED_MAX_LOOKING_DOWN,
+    &SITTING_MAX_LOOKING_DOWN,
+    &LOW_RESPONSIBLITY_LEVEL,
+    &MEDIUM_RESPONSIBLITY_LEVEL,
+    &HIGH_RESPONSIBILITY,
+    &DISTANCE_EXTERIOR_REACT_COMBAT,
+    &DISTANCE_INTERIOR_REACT_COMBAT,
+    &FLEE_IS_SAFE_TIMER,
+    &BOW_HOLD_TIMER,
+    &COMBAT_ROUND_AMOUNT,
+    &CURRENT_TARGET_BONUS,
+    &REMOTE_COMBAT_MISSED_ATTACK,
+    &DYING_TIMER,
+    &RE_EQUIP_ARMOR_TIME,
+    &PLAYER_DEATH_RELOAD_TIME,
+    &PLAYER_WEAPON_RELOAD_TIMER,
+    &PLAYER_PIP_BOY_LIGHT_TIMER,
+    &OBJECT_WEIGHT_PICKUP_DETECTION_MULT,
+    &SPELL_CASTING_DETECTION_MOD,
+    &SPELL_CASTING_DETECTION_HIT_ACTOR_MOD,
+    &DETECTION_ACTION_TIMER,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、9 番目の 25 件)。
+pub static NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CHECK_DEAD_BODY_TIMER,
+    &AI_IDLE_ANIMATION_DISTANCE,
+    &AI_USE_WEAPON_DISTANCE,
+    &AI_NUMBER_ACTORS_COMPLEX_SCENE,
+    &SHADER_SHADOW_UPDATE_DISTANCE,
+    &SORT_ACTOR_DISTANCE_LIST_TIMER,
+    &DISP_KARAM_MAX,
+    &STEAL_WARNINGS,
+    &PICK_POCKET_WARNINGS,
+    &GUARD_WARNINGS,
+    &WARNING_TIMER,
+    &TAKE_BACK_TIMER_SETTING,
+    &COOL_DOWN_TIMER_SETTING,
+    &PERCEPTION_MULT,
+    &GUARD_PACKAGE_ATTACK_RADIUS_MULT,
+    &AMBUSH_OVER_RIDE_RADIUS_FOR_PLAYER_DETECTION,
+    &SAND_BOX_SEARCH_RADIUS,
+    &SAND_BOX_EXTRA_DIALOGUE_RANGE,
+    &SAND_BOX_PREVENT_REPEATED_ACTION_TIME,
+    &MIN_SANDBOX_RESCAN_SECONDS,
+    &MAX_SANDBOX_RESCAN_SECONDS,
+    &SANDBOX_SLEEP_START_MIN,
+    &SANDBOX_SLEEP_START_MAX,
+    &SANDBOX_SLEEP_DURATION_MIN,
+    &SANDBOX_SLEEP_DURATION_MAX,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、10 番目の 25 件)。
+pub static TENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &SANDBOX_BREAKFAST_MIN,
+    &SANDBOX_BREAKFAST_MAX,
+    &SANDBOX_LUNCH_MIN,
+    &SANDBOX_LUNCH_MAX,
+    &SANDBOX_DINNER_MIN,
+    &SANDBOX_DINNER_MAX,
+    &SANDBOX_MEAL_DURATION_MIN,
+    &SANDBOX_MEAL_DURATION_MAX,
+    &SANDBOX_DURATION_BASE,
+    &SANDBOX_DURATION_MULT_FURNITURE,
+    &SANDBOX_DURATION_MULT_IDLE_MARKER,
+    &SANDBOX_DURATION_MULT_EATING,
+    &SANDBOX_DURATION_MULT_WANDERING,
+    &SANDBOX_ENERGY_MULT,
+    &SANDBOX_ENERGY_MULT_FURNITURE,
+    &SANDBOX_ENERGY_MULT_IDLE_MARKER,
+    &SANDBOX_ENERGY_MULT_EATING,
+    &SANDBOX_ENERGY_MULT_WANDERING,
+    &SANDBOX_DURATION_RANGE_MULT,
+    &RADIATION_RESISTANCE_AVOID_LEVEL,
+    &SKILL_POINTS_TAG_SKILL_MULT,
+    &KARMA_MOD_KILLING_EVIL_ACTOR,
+    &KARMA_MOD_MURDERING_NON_EVIL_NPC,
+    &KARMA_MOD_MURDERING_NON_EVIL_CREATURE,
+    &KARMA_MOD_STEALING,
 ];
 
 // ---------------------------------------------------------------------------
@@ -890,6 +1322,915 @@ pub fn initialize_setting_sneak_ambush_non_target_mod() {
     initialize_setting(&SNEAK_AMBUSH_NON_TARGET_MOD);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、4 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca1c50 の初期化関数 (iChanceFleeDialog)。
+pub fn initialize_setting_chance_flee_dialog() {
+    initialize_setting(&CHANCE_FLEE_DIALOG);
+}
+
+/// 原典アドレス 0x00ca1cb0 の初期化関数 (fPickPocketActorSkillBase)。
+pub fn initialize_setting_pick_pocket_actor_skill_base() {
+    initialize_setting(&PICK_POCKET_ACTOR_SKILL_BASE);
+}
+
+/// 原典アドレス 0x00ca1d10 の初期化関数 (fPickPocketActorSkillMult)。
+pub fn initialize_setting_pick_pocket_actor_skill_mult() {
+    initialize_setting(&PICK_POCKET_ACTOR_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca1d70 の初期化関数 (fPickPocketTargetSkillBase)。
+pub fn initialize_setting_pick_pocket_target_skill_base() {
+    initialize_setting(&PICK_POCKET_TARGET_SKILL_BASE);
+}
+
+/// 原典アドレス 0x00ca1dd0 の初期化関数 (fPickPocketTargetSkillMult)。
+pub fn initialize_setting_pick_pocket_target_skill_mult() {
+    initialize_setting(&PICK_POCKET_TARGET_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca1e30 の初期化関数 (fPickPocketAmountBase)。
+pub fn initialize_setting_pick_pocket_amount_base() {
+    initialize_setting(&PICK_POCKET_AMOUNT_BASE);
+}
+
+/// 原典アドレス 0x00ca1e90 の初期化関数 (fPickPocketAmountMult)。
+pub fn initialize_setting_pick_pocket_amount_mult() {
+    initialize_setting(&PICK_POCKET_AMOUNT_MULT);
+}
+
+/// 原典アドレス 0x00ca1ef0 の初期化関数 (fAIEnergyLevelBase)。
+pub fn initialize_setting_ai_energy_level_base() {
+    initialize_setting(&AI_ENERGY_LEVEL_BASE);
+}
+
+/// 原典アドレス 0x00ca1f50 の初期化関数 (fAIEngergyLevelMult)。
+pub fn initialize_setting_ai_energy_level_mult() {
+    initialize_setting(&AI_ENERGY_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca1fb0 の初期化関数 (fAIMaxWanderTime)。
+pub fn initialize_setting_ai_max_wander_time() {
+    initialize_setting(&AI_MAX_WANDER_TIME);
+}
+
+/// 原典アドレス 0x00ca2010 の初期化関数 (fAIIdleWaitTime)。
+pub fn initialize_setting_ai_idle_wait_time() {
+    initialize_setting(&AI_IDLE_WAIT_TIME);
+}
+
+/// 原典アドレス 0x00ca2070 の初期化関数 (fPickPocketMinChance)。
+pub fn initialize_setting_pick_pocket_min_chance() {
+    initialize_setting(&PICK_POCKET_MIN_CHANCE);
+}
+
+/// 原典アドレス 0x00ca20d0 の初期化関数 (fPickPocketMaxChance)。
+pub fn initialize_setting_pick_pocket_max_chance() {
+    initialize_setting(&PICK_POCKET_MAX_CHANCE);
+}
+
+/// 原典アドレス 0x00ca2130 の初期化関数 (fPickNumBase)。
+pub fn initialize_setting_pick_num_base() {
+    initialize_setting(&PICK_NUM_BASE);
+}
+
+/// 原典アドレス 0x00ca2190 の初期化関数 (fPickNumMult)。
+pub fn initialize_setting_pick_num_mult() {
+    initialize_setting(&PICK_NUM_MULT);
+}
+
+/// 原典アドレス 0x00ca21f0 の初期化関数 (fPickSpring1)。
+pub fn initialize_setting_pick_spring1() {
+    initialize_setting(&PICK_SPRING1);
+}
+
+/// 原典アドレス 0x00ca2250 の初期化関数 (fPickSpring2)。
+pub fn initialize_setting_pick_spring2() {
+    initialize_setting(&PICK_SPRING2);
+}
+
+/// 原典アドレス 0x00ca22b0 の初期化関数 (fPickSpring3)。
+pub fn initialize_setting_pick_spring3() {
+    initialize_setting(&PICK_SPRING3);
+}
+
+/// 原典アドレス 0x00ca2310 の初期化関数 (fPickSpring4)。
+pub fn initialize_setting_pick_spring4() {
+    initialize_setting(&PICK_SPRING4);
+}
+
+/// 原典アドレス 0x00ca2370 の初期化関数 (fPickSpring5)。
+pub fn initialize_setting_pick_spring5() {
+    initialize_setting(&PICK_SPRING5);
+}
+
+/// 原典アドレス 0x00ca23d0 の初期化関数 (fPickLevelBase)。
+pub fn initialize_setting_pick_level_base() {
+    initialize_setting(&PICK_LEVEL_BASE);
+}
+
+/// 原典アドレス 0x00ca2430 の初期化関数 (fPickLevelMult)。
+pub fn initialize_setting_pick_level_mult() {
+    initialize_setting(&PICK_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca2490 の初期化関数 (fLockSkillMult)。
+pub fn initialize_setting_lock_skill_mult() {
+    initialize_setting(&LOCK_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca24f0 の初期化関数 (fLockLevelBase)。
+pub fn initialize_setting_lock_level_base() {
+    initialize_setting(&LOCK_LEVEL_BASE);
+}
+
+/// 原典アドレス 0x00ca2550 の初期化関数 (fLockLevelMult)。
+pub fn initialize_setting_lock_level_mult() {
+    initialize_setting(&LOCK_LEVEL_MULT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、5 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca25b0 の初期化関数 (fLockPickQualityBase)。
+pub fn initialize_setting_lock_pick_quality_base() {
+    initialize_setting(&LOCK_PICK_QUALITY_BASE);
+}
+
+/// 原典アドレス 0x00ca2610 の初期化関数 (fLockPickQualityMult)。
+pub fn initialize_setting_lock_pick_quality_mult() {
+    initialize_setting(&LOCK_PICK_QUALITY_MULT);
+}
+
+/// 原典アドレス 0x00ca2670 の初期化関数 (fLockPickBreakBase)。
+pub fn initialize_setting_lock_pick_break_base() {
+    initialize_setting(&LOCK_PICK_BREAK_BASE);
+}
+
+/// 原典アドレス 0x00ca26d0 の初期化関数 (fLockPickBreakMult)。
+pub fn initialize_setting_lock_pick_break_mult() {
+    initialize_setting(&LOCK_PICK_BREAK_MULT);
+}
+
+/// 原典アドレス 0x00ca2730 の初期化関数 (fLockTrapGoOffBase)。
+pub fn initialize_setting_lock_trap_go_off_base() {
+    initialize_setting(&LOCK_TRAP_GO_OFF_BASE);
+}
+
+/// 原典アドレス 0x00ca2790 の初期化関数 (fLockTrapGoOffMult)。
+pub fn initialize_setting_lock_trap_go_off_mult() {
+    initialize_setting(&LOCK_TRAP_GO_OFF_MULT);
+}
+
+/// 原典アドレス 0x00ca27f0 の初期化関数 (iAlertAgressionMin)。
+pub fn initialize_setting_alert_aggression_min() {
+    initialize_setting(&ALERT_AGGRESSION_MIN);
+}
+
+/// 原典アドレス 0x00ca2850 の初期化関数 (iCrimeAlarmRecDistance)。
+pub fn initialize_setting_crime_alarm_rec_distance() {
+    initialize_setting(&CRIME_ALARM_REC_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca28b0 の初期化関数 (fCrimeAlarmRespMult)。
+pub fn initialize_setting_crime_alarm_resp_mult() {
+    initialize_setting(&CRIME_ALARM_RESP_MULT);
+}
+
+/// 原典アドレス 0x00ca2910 の初期化関数 (iNumberGuardsCrimeResponse)。
+pub fn initialize_setting_number_guards_crime_response() {
+    initialize_setting(&NUMBER_GUARDS_CRIME_RESPONSE);
+}
+
+/// 原典アドレス 0x00ca2970 の初期化関数 (iNumberActorsInCombatPlayer)。
+pub fn initialize_setting_number_actors_in_combat_player() {
+    initialize_setting(&NUMBER_ACTORS_IN_COMBAT_PLAYER);
+}
+
+/// 原典アドレス 0x00ca29d0 の初期化関数 (iNumberActorsAllowedToFollowPlayer)。
+pub fn initialize_setting_number_actors_allowed_to_follow_player() {
+    initialize_setting(&NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER);
+}
+
+/// 原典アドレス 0x00ca2a30 の初期化関数 (fAIMoveDistanceToRecalcFollowPath)。
+pub fn initialize_setting_ai_move_distance_to_recalc_follow_path() {
+    initialize_setting(&AI_MOVE_DISTANCE_TO_RECALC_FOLLOW_PATH);
+}
+
+/// 原典アドレス 0x00ca2a90 の初期化関数 (fAIPursueDistanceLineOfSight)。
+pub fn initialize_setting_ai_pursue_distance_line_of_sight() {
+    initialize_setting(&AI_PURSUE_DISTANCE_LINE_OF_SIGHT);
+}
+
+/// 原典アドレス 0x00ca2af0 の初期化関数 (fAIEscortWaitDistanceExterior)。
+pub fn initialize_setting_ai_escort_wait_distance_exterior() {
+    initialize_setting(&AI_ESCORT_WAIT_DISTANCE_EXTERIOR);
+}
+
+/// 原典アドレス 0x00ca2b50 の初期化関数 (fAIEscortWaitDistanceInterior)。
+pub fn initialize_setting_ai_escort_wait_distance_interior() {
+    initialize_setting(&AI_ESCORT_WAIT_DISTANCE_INTERIOR);
+}
+
+/// 原典アドレス 0x00ca2bb0 の初期化関数 (fAIEscortHysteresisWidth)。
+pub fn initialize_setting_ai_escort_hysteresis_width() {
+    initialize_setting(&AI_ESCORT_HYSTERESIS_WIDTH);
+}
+
+/// 原典アドレス 0x00ca2c10 の初期化関数 (fAItalktosameNPCtimer)。
+pub fn initialize_setting_ai_talk_to_same_npc_timer() {
+    initialize_setting(&AI_TALK_TO_SAME_NPC_TIMER);
+}
+
+/// 原典アドレス 0x00ca2c70 の初期化関数 (fAItalktoNPCtimer)。
+pub fn initialize_setting_ai_talk_to_npc_timer() {
+    initialize_setting(&AI_TALK_TO_NPC_TIMER);
+}
+
+/// 原典アドレス 0x00ca2cd0 の初期化関数 (fAIMaxHeadTrackDistanceFromPC)。
+pub fn initialize_setting_ai_max_head_track_distance_from_pc() {
+    initialize_setting(&AI_MAX_HEAD_TRACK_DISTANCE_FROM_PC);
+}
+
+/// 原典アドレス 0x00ca2d30 の初期化関数 (fAIMaxHeadTrackDistance)。
+pub fn initialize_setting_ai_max_head_track_distance() {
+    initialize_setting(&AI_MAX_HEAD_TRACK_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca2d90 の初期化関数 (fAIBestHeadTrackDistance)。
+pub fn initialize_setting_ai_best_head_track_distance() {
+    initialize_setting(&AI_BEST_HEAD_TRACK_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca2df0 の初期化関数 (fAIInteriorHeadTrackMult)。
+pub fn initialize_setting_ai_interior_head_track_mult() {
+    initialize_setting(&AI_INTERIOR_HEAD_TRACK_MULT);
+}
+
+/// 原典アドレス 0x00ca2e50 の初期化関数 (fAIMinGreetingDistance)。
+pub fn initialize_setting_ai_min_greeting_distance() {
+    initialize_setting(&AI_MIN_GREETING_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca2eb0 の初期化関数 (fAIMaxSmileDistance)。
+pub fn initialize_setting_ai_max_smile_distance() {
+    initialize_setting(&AI_MAX_SMILE_DISTANCE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、6 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca2f10 の初期化関数 (fAIGreetingTimer)。
+pub fn initialize_setting_ai_greeting_timer() {
+    initialize_setting(&AI_GREETING_TIMER);
+}
+
+/// 原典アドレス 0x00ca2f70 の初期化関数 (fAIDefaultSpeechMult)。
+pub fn initialize_setting_ai_default_speech_mult() {
+    initialize_setting(&AI_DEFAULT_SPEECH_MULT);
+}
+
+/// 原典アドレス 0x00ca2fd0 の初期化関数 (fAIHoldDefaultHeadTrackTimer)。
+pub fn initialize_setting_ai_hold_default_head_track_timer() {
+    initialize_setting(&AI_HOLD_DEFAULT_HEAD_TRACK_TIMER);
+}
+
+/// 原典アドレス 0x00ca3030 の初期化関数 (fAIExteriorSpectatorDetection)。
+pub fn initialize_setting_ai_exterior_spectator_detection() {
+    initialize_setting(&AI_EXTERIOR_SPECTATOR_DETECTION);
+}
+
+/// 原典アドレス 0x00ca3090 の初期化関数 (fAIExteriorSpectatorDistance)。
+pub fn initialize_setting_ai_exterior_spectator_distance() {
+    initialize_setting(&AI_EXTERIOR_SPECTATOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca30f0 の初期化関数 (fAIInteriorSpectatorDetection)。
+pub fn initialize_setting_ai_interior_spectator_detection() {
+    initialize_setting(&AI_INTERIOR_SPECTATOR_DETECTION);
+}
+
+/// 原典アドレス 0x00ca3150 の初期化関数 (fAIInteriorSpectatorDistance)。
+pub fn initialize_setting_ai_interior_spectator_distance() {
+    initialize_setting(&AI_INTERIOR_SPECTATOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca31b0 の初期化関数 (iAIDistanceRadiusMinLocation)。
+pub fn initialize_setting_ai_distance_radius_min_location() {
+    initialize_setting(&AI_DISTANCE_RADIUS_MIN_LOCATION);
+}
+
+/// 原典アドレス 0x00ca3210 の初期化関数 (fAITrespassWarningTimer)。
+pub fn initialize_setting_ai_trespass_warning_timer() {
+    initialize_setting(&AI_TRESPASS_WARNING_TIMER);
+}
+
+/// 原典アドレス 0x00ca3270 の初期化関数 (fAIAwareofPlayerTimer)。
+pub fn initialize_setting_ai_aware_of_player_timer() {
+    initialize_setting(&AI_AWARE_OF_PLAYER_TIMER);
+}
+
+/// 原典アドレス 0x00ca32d0 の初期化関数 (fAIConversationExploreTime)。
+pub fn initialize_setting_ai_conversation_explore_time() {
+    initialize_setting(&AI_CONVERSATION_EXPLORE_TIME);
+}
+
+/// 原典アドレス 0x00ca3330 の初期化関数 (fPowerAttackDelay)。
+pub fn initialize_setting_power_attack_delay() {
+    initialize_setting(&POWER_ATTACK_DELAY);
+}
+
+/// 原典アドレス 0x00ca3390 の初期化関数 (fVanityModeDelay)。
+pub fn initialize_setting_vanity_mode_delay() {
+    initialize_setting(&VANITY_MODE_DELAY);
+}
+
+/// 原典アドレス 0x00ca33f0 の初期化関数 (fVanityModeWheelInMult)。
+pub fn initialize_setting_vanity_mode_wheel_in_mult() {
+    initialize_setting(&VANITY_MODE_WHEEL_IN_MULT);
+}
+
+/// 原典アドレス 0x00ca3450 の初期化関数 (fVanityModeWheelOutMult)。
+pub fn initialize_setting_vanity_mode_wheel_out_mult() {
+    initialize_setting(&VANITY_MODE_WHEEL_OUT_MULT);
+}
+
+/// 原典アドレス 0x00ca34b0 の初期化関数 (fVanityModeWheelMin)。
+pub fn initialize_setting_vanity_mode_wheel_min() {
+    initialize_setting(&VANITY_MODE_WHEEL_MIN);
+}
+
+/// 原典アドレス 0x00ca3510 の初期化関数 (fVanityModeWheelMax)。
+pub fn initialize_setting_vanity_mode_wheel_max() {
+    initialize_setting(&VANITY_MODE_WHEEL_MAX);
+}
+
+/// 原典アドレス 0x00ca3570 の初期化関数 (fVanityModeWheelDefault)。
+pub fn initialize_setting_vanity_mode_wheel_default() {
+    initialize_setting(&VANITY_MODE_WHEEL_DEFAULT);
+}
+
+/// 原典アドレス 0x00ca35d0 の初期化関数 (fVanityModeForceDefault)。
+pub fn initialize_setting_vanity_mode_force_default() {
+    initialize_setting(&VANITY_MODE_FORCE_DEFAULT);
+}
+
+/// 原典アドレス 0x00ca3630 の初期化関数 (fVanityModeWheelDeadMin)。
+pub fn initialize_setting_vanity_mode_wheel_dead_min() {
+    initialize_setting(&VANITY_MODE_WHEEL_DEAD_MIN);
+}
+
+/// 原典アドレス 0x00ca3690 の初期化関数 (fVanityModeXMult)。
+pub fn initialize_setting_vanity_mode_x_mult() {
+    initialize_setting(&VANITY_MODE_X_MULT);
+}
+
+/// 原典アドレス 0x00ca36f0 の初期化関数 (fVanityModeYMult)。
+pub fn initialize_setting_vanity_mode_y_mult() {
+    initialize_setting(&VANITY_MODE_Y_MULT);
+}
+
+/// 原典アドレス 0x00ca3750 の初期化関数 (fVanityModeXBoxXMult)。
+pub fn initialize_setting_vanity_mode_xbox_x_mult() {
+    initialize_setting(&VANITY_MODE_XBOX_X_MULT);
+}
+
+/// 原典アドレス 0x00ca37b0 の初期化関数 (fVanityModeAutoDelay)。
+pub fn initialize_setting_vanity_mode_auto_delay() {
+    initialize_setting(&VANITY_MODE_AUTO_DELAY);
+}
+
+/// 原典アドレス 0x00ca3810 の初期化関数 (fVanityModeAutoXSpeed)。
+pub fn initialize_setting_vanity_mode_auto_x_speed() {
+    initialize_setting(&VANITY_MODE_AUTO_X_SPEED);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、7 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca3870 の初期化関数 (fVanityModeAutoYSpeed)。
+pub fn initialize_setting_vanity_mode_auto_y_speed() {
+    initialize_setting(&VANITY_MODE_AUTO_Y_SPEED);
+}
+
+/// 原典アドレス 0x00ca38d0 の初期化関数 (fVanityModeAutoYDegrees)。
+pub fn initialize_setting_vanity_mode_auto_y_degrees() {
+    initialize_setting(&VANITY_MODE_AUTO_Y_DEGREES);
+}
+
+/// 原典アドレス 0x00ca3930 の初期化関数 (sFirstPersonSkeleton)。
+pub fn initialize_setting_first_person_skeleton() {
+    initialize_setting(&FIRST_PERSON_SKELETON);
+}
+
+/// 原典アドレス 0x00ca3990 の初期化関数 (fFirstPersonZoomMinMult)。
+pub fn initialize_setting_first_person_zoom_min_mult() {
+    initialize_setting(&FIRST_PERSON_ZOOM_MIN_MULT);
+}
+
+/// 原典アドレス 0x00ca39f0 の初期化関数 (fFirstPersonZoomMaxMult)。
+pub fn initialize_setting_first_person_zoom_max_mult() {
+    initialize_setting(&FIRST_PERSON_ZOOM_MAX_MULT);
+}
+
+/// 原典アドレス 0x00ca3a50 の初期化関数 (fFirstPersonHandFollowMult)。
+pub fn initialize_setting_first_person_hand_follow_mult() {
+    initialize_setting(&FIRST_PERSON_HAND_FOLLOW_MULT);
+}
+
+/// 原典アドレス 0x00ca3ab0 の初期化関数 (fFirstPersonHandChaseSeconds)。
+pub fn initialize_setting_first_person_hand_chase_seconds() {
+    initialize_setting(&FIRST_PERSON_HAND_CHASE_SECONDS);
+}
+
+/// 原典アドレス 0x00ca3b10 の初期化関数 (fFirstPersonHandChaseSecondsAttack)。
+pub fn initialize_setting_first_person_hand_chase_seconds_attack() {
+    initialize_setting(&FIRST_PERSON_HAND_CHASE_SECONDS_ATTACK);
+}
+
+/// 原典アドレス 0x00ca3b70 の初期化関数 (fFirstPersonCameraMult)。
+pub fn initialize_setting_first_person_camera_mult() {
+    initialize_setting(&FIRST_PERSON_CAMERA_MULT);
+}
+
+/// 原典アドレス 0x00ca3bd0 の初期化関数 (fChase3rdPersonVanityXYMult)。
+pub fn initialize_setting_chase_3rd_person_vanity_xy_mult() {
+    initialize_setting(&CHASE_3RD_PERSON_VANITY_XY_MULT);
+}
+
+/// 原典アドレス 0x00ca3c30 の初期化関数 (fChase3rdPersonZUnitsPerSecond)。
+pub fn initialize_setting_chase_3rd_person_z_units_per_second() {
+    initialize_setting(&CHASE_3RD_PERSON_Z_UNITS_PER_SECOND);
+}
+
+/// 原典アドレス 0x00ca3c90 の初期化関数 (iInventoryMenuIdleDelay)。
+pub fn initialize_setting_inventory_menu_idle_delay() {
+    initialize_setting(&INVENTORY_MENU_IDLE_DELAY);
+}
+
+/// 原典アドレス 0x00ca3cf0 の初期化関数 (fCharacterDefaultTurningSpeed)。
+pub fn initialize_setting_character_default_turning_speed() {
+    initialize_setting(&CHARACTER_DEFAULT_TURNING_SPEED);
+}
+
+/// 原典アドレス 0x00ca3d50 の初期化関数 (fPCTurnAnimDeltaThreshold)。
+pub fn initialize_setting_pc_turn_anim_delta_threshold() {
+    initialize_setting(&PC_TURN_ANIM_DELTA_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca3db0 の初期化関数 (fPCTurnAnimMinTime)。
+pub fn initialize_setting_pc_turn_anim_min_time() {
+    initialize_setting(&PC_TURN_ANIM_MIN_TIME);
+}
+
+/// 原典アドレス 0x00ca3e10 の初期化関数 (fActorTurnAnimMinTime)。
+pub fn initialize_setting_actor_turn_anim_min_time() {
+    initialize_setting(&ACTOR_TURN_ANIM_MIN_TIME);
+}
+
+/// 原典アドレス 0x00ca3e70 の初期化関数 (iActorTurnDegree)。
+pub fn initialize_setting_actor_turn_degree() {
+    initialize_setting(&ACTOR_TURN_DEGREE);
+}
+
+/// 原典アドレス 0x00ca3ed0 の初期化関数 (iActorKeepTurnDegree)。
+pub fn initialize_setting_actor_keep_turn_degree() {
+    initialize_setting(&ACTOR_KEEP_TURN_DEGREE);
+}
+
+/// 原典アドレス 0x00ca3f30 の初期化関数 (iActorTorsoMaxRotation)。
+pub fn initialize_setting_actor_torso_max_rotation() {
+    initialize_setting(&ACTOR_TORSO_MAX_ROTATION);
+}
+
+/// 原典アドレス 0x00ca3f90 の初期化関数 (fOverShoulderStartBlendDist)。
+pub fn initialize_setting_over_shoulder_start_blend_dist() {
+    initialize_setting(&OVER_SHOULDER_START_BLEND_DIST);
+}
+
+/// 原典アドレス 0x00ca3ff0 の初期化関数 (fOverShoulderPosX)。
+pub fn initialize_setting_over_shoulder_pos_x() {
+    initialize_setting(&OVER_SHOULDER_POS_X);
+}
+
+/// 原典アドレス 0x00ca4050 の初期化関数 (fOverShoulderPosZ)。
+pub fn initialize_setting_over_shoulder_pos_z() {
+    initialize_setting(&OVER_SHOULDER_POS_Z);
+}
+
+/// 原典アドレス 0x00ca40b0 の初期化関数 (fOverShoulderRotMult)。
+pub fn initialize_setting_over_shoulder_rot_mult() {
+    initialize_setting(&OVER_SHOULDER_ROT_MULT);
+}
+
+/// 原典アドレス 0x00ca4110 の初期化関数 (fOverShoulderOffsetPointZoomingX)。
+pub fn initialize_setting_over_shoulder_offset_point_zooming_x() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_ZOOMING_X);
+}
+
+/// 原典アドレス 0x00ca4170 の初期化関数 (fOverShoulderOffsetPointZoomingY)。
+pub fn initialize_setting_over_shoulder_offset_point_zooming_y() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、8 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca41d0 の初期化関数 (fOverShoulderOffsetPointZoomingZ)。
+pub fn initialize_setting_over_shoulder_offset_point_zooming_z() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z);
+}
+
+/// 原典アドレス 0x00ca4230 の初期化関数 (fOverShoulderOffsetPointX)。
+pub fn initialize_setting_over_shoulder_offset_point_x() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_X);
+}
+
+/// 原典アドレス 0x00ca4290 の初期化関数 (fOverShoulderOffsetPointY)。
+pub fn initialize_setting_over_shoulder_offset_point_y() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_Y);
+}
+
+/// 原典アドレス 0x00ca42f0 の初期化関数 (fOverShoulderOffsetPointZ)。
+pub fn initialize_setting_over_shoulder_offset_point_z() {
+    initialize_setting(&OVER_SHOULDER_OFFSET_POINT_Z);
+}
+
+/// 原典アドレス 0x00ca4350 の初期化関数 (fMountedMaxLookingDown)。
+pub fn initialize_setting_mounted_max_looking_down() {
+    initialize_setting(&MOUNTED_MAX_LOOKING_DOWN);
+}
+
+/// 原典アドレス 0x00ca43b0 の初期化関数 (fSittingMaxLookingDown)。
+pub fn initialize_setting_sitting_max_looking_down() {
+    initialize_setting(&SITTING_MAX_LOOKING_DOWN);
+}
+
+/// 原典アドレス 0x00ca4410 の初期化関数 (iLowResponsiblityLevel)。
+pub fn initialize_setting_low_responsiblity_level() {
+    initialize_setting(&LOW_RESPONSIBLITY_LEVEL);
+}
+
+/// 原典アドレス 0x00ca4470 の初期化関数 (iMediumResponsiblityLevel)。
+pub fn initialize_setting_medium_responsiblity_level() {
+    initialize_setting(&MEDIUM_RESPONSIBLITY_LEVEL);
+}
+
+/// 原典アドレス 0x00ca44d0 の初期化関数 (iHighResponsibility)。
+pub fn initialize_setting_high_responsibility() {
+    initialize_setting(&HIGH_RESPONSIBILITY);
+}
+
+/// 原典アドレス 0x00ca4530 の初期化関数 (fDistanceExteriorReactCombat)。
+pub fn initialize_setting_distance_exterior_react_combat() {
+    initialize_setting(&DISTANCE_EXTERIOR_REACT_COMBAT);
+}
+
+/// 原典アドレス 0x00ca4590 の初期化関数 (fDistanceInteriorReactCombat)。
+pub fn initialize_setting_distance_interior_react_combat() {
+    initialize_setting(&DISTANCE_INTERIOR_REACT_COMBAT);
+}
+
+/// 原典アドレス 0x00ca45f0 の初期化関数 (fFleeIsSafeTimer)。
+pub fn initialize_setting_flee_is_safe_timer() {
+    initialize_setting(&FLEE_IS_SAFE_TIMER);
+}
+
+/// 原典アドレス 0x00ca4650 の初期化関数 (fBowHoldTimer)。
+pub fn initialize_setting_bow_hold_timer() {
+    initialize_setting(&BOW_HOLD_TIMER);
+}
+
+/// 原典アドレス 0x00ca46b0 の初期化関数 (fCombatRoundAmount)。
+pub fn initialize_setting_combat_round_amount() {
+    initialize_setting(&COMBAT_ROUND_AMOUNT);
+}
+
+/// 原典アドレス 0x00ca4710 の初期化関数 (iCurrentTargetBonus)。
+pub fn initialize_setting_current_target_bonus() {
+    initialize_setting(&CURRENT_TARGET_BONUS);
+}
+
+/// 原典アドレス 0x00ca4770 の初期化関数 (fRemoteCombatMissedAttack)。
+pub fn initialize_setting_remote_combat_missed_attack() {
+    initialize_setting(&REMOTE_COMBAT_MISSED_ATTACK);
+}
+
+/// 原典アドレス 0x00ca47d0 の初期化関数 (fDyingTimer)。
+pub fn initialize_setting_dying_timer() {
+    initialize_setting(&DYING_TIMER);
+}
+
+/// 原典アドレス 0x00ca4830 の初期化関数 (fReEquipArmorTime)。
+pub fn initialize_setting_re_equip_armor_time() {
+    initialize_setting(&RE_EQUIP_ARMOR_TIME);
+}
+
+/// 原典アドレス 0x00ca4890 の初期化関数 (fPlayerDeathReloadTime)。
+pub fn initialize_setting_player_death_reload_time() {
+    initialize_setting(&PLAYER_DEATH_RELOAD_TIME);
+}
+
+/// 原典アドレス 0x00ca48f0 の初期化関数 (fPlayerWeaponReloadTimer)。
+pub fn initialize_setting_player_weapon_reload_timer() {
+    initialize_setting(&PLAYER_WEAPON_RELOAD_TIMER);
+}
+
+/// 原典アドレス 0x00ca4950 の初期化関数 (fPlayerPipBoyLightTimer)。
+pub fn initialize_setting_player_pip_boy_light_timer() {
+    initialize_setting(&PLAYER_PIP_BOY_LIGHT_TIMER);
+}
+
+/// 原典アドレス 0x00ca49b0 の初期化関数 (fObjectWeightPickupDetectionMult)。
+pub fn initialize_setting_object_weight_pickup_detection_mult() {
+    initialize_setting(&OBJECT_WEIGHT_PICKUP_DETECTION_MULT);
+}
+
+/// 原典アドレス 0x00ca4a10 の初期化関数 (fSpellCastingDetectionMod)。
+pub fn initialize_setting_spell_casting_detection_mod() {
+    initialize_setting(&SPELL_CASTING_DETECTION_MOD);
+}
+
+/// 原典アドレス 0x00ca4a70 の初期化関数 (fSpellCastingDetectionHitActorMod)。
+pub fn initialize_setting_spell_casting_detection_hit_actor_mod() {
+    initialize_setting(&SPELL_CASTING_DETECTION_HIT_ACTOR_MOD);
+}
+
+/// 原典アドレス 0x00ca4ad0 の初期化関数 (fDetectionActionTimer)。
+pub fn initialize_setting_detection_action_timer() {
+    initialize_setting(&DETECTION_ACTION_TIMER);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、9 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca4b30 の初期化関数 (fCheckDeadBodyTimer)。
+pub fn initialize_setting_check_dead_body_timer() {
+    initialize_setting(&CHECK_DEAD_BODY_TIMER);
+}
+
+/// 原典アドレス 0x00ca4b90 の初期化関数 (fAIIdleAnimationDistance)。
+pub fn initialize_setting_ai_idle_animation_distance() {
+    initialize_setting(&AI_IDLE_ANIMATION_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca4bf0 の初期化関数 (fAIUseWeaponDistance)。
+pub fn initialize_setting_ai_use_weapon_distance() {
+    initialize_setting(&AI_USE_WEAPON_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca4c50 の初期化関数 (iAINumberActorsComplexScene)。
+pub fn initialize_setting_ai_number_actors_complex_scene() {
+    initialize_setting(&AI_NUMBER_ACTORS_COMPLEX_SCENE);
+}
+
+/// 原典アドレス 0x00ca4cb0 の初期化関数 (fShaderShadowUpdateDistance)。
+pub fn initialize_setting_shader_shadow_update_distance() {
+    initialize_setting(&SHADER_SHADOW_UPDATE_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca4d10 の初期化関数 (fSortActorDistanceListTimer)。
+pub fn initialize_setting_sort_actor_distance_list_timer() {
+    initialize_setting(&SORT_ACTOR_DISTANCE_LIST_TIMER);
+}
+
+/// 原典アドレス 0x00ca4d70 の初期化関数 (iDispKaramMax)。
+pub fn initialize_setting_disp_karam_max() {
+    initialize_setting(&DISP_KARAM_MAX);
+}
+
+/// 原典アドレス 0x00ca4dd0 の初期化関数 (iStealWarnings)。
+pub fn initialize_setting_steal_warnings() {
+    initialize_setting(&STEAL_WARNINGS);
+}
+
+/// 原典アドレス 0x00ca4e30 の初期化関数 (iPickPocketWarnings)。
+pub fn initialize_setting_pick_pocket_warnings() {
+    initialize_setting(&PICK_POCKET_WARNINGS);
+}
+
+/// 原典アドレス 0x00ca4e90 の初期化関数 (iGuardWarnings)。
+pub fn initialize_setting_guard_warnings() {
+    initialize_setting(&GUARD_WARNINGS);
+}
+
+/// 原典アドレス 0x00ca4ef0 の初期化関数 (fWarningTimer)。
+pub fn initialize_setting_warning_timer() {
+    initialize_setting(&WARNING_TIMER);
+}
+
+/// 原典アドレス 0x00ca4f50 の初期化関数 (fTakeBackTimerSetting)。
+pub fn initialize_setting_take_back_timer_setting() {
+    initialize_setting(&TAKE_BACK_TIMER_SETTING);
+}
+
+/// 原典アドレス 0x00ca4fb0 の初期化関数 (iCoolDownTimerSetting)。
+pub fn initialize_setting_cool_down_timer_setting() {
+    initialize_setting(&COOL_DOWN_TIMER_SETTING);
+}
+
+/// 原典アドレス 0x00ca5010 の初期化関数 (fPerceptionMult)。
+pub fn initialize_setting_perception_mult() {
+    initialize_setting(&PERCEPTION_MULT);
+}
+
+/// 原典アドレス 0x00ca5070 の初期化関数 (fGuardPackageAttackRadiusMult)。
+pub fn initialize_setting_guard_package_attack_radius_mult() {
+    initialize_setting(&GUARD_PACKAGE_ATTACK_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca50d0 の初期化関数 (fAmbushOverRideRadiusforPlayerDetection)。
+pub fn initialize_setting_ambush_over_ride_radius_for_player_detection() {
+    initialize_setting(&AMBUSH_OVER_RIDE_RADIUS_FOR_PLAYER_DETECTION);
+}
+
+/// 原典アドレス 0x00ca5130 の初期化関数 (fSandBoxSearchRadius)。
+pub fn initialize_setting_sand_box_search_radius() {
+    initialize_setting(&SAND_BOX_SEARCH_RADIUS);
+}
+
+/// 原典アドレス 0x00ca5190 の初期化関数 (fSandBoxExtraDialogueRange)。
+pub fn initialize_setting_sand_box_extra_dialogue_range() {
+    initialize_setting(&SAND_BOX_EXTRA_DIALOGUE_RANGE);
+}
+
+/// 原典アドレス 0x00ca51f0 の初期化関数 (iSandBoxPreventRepeatedActionTime)。
+pub fn initialize_setting_sand_box_prevent_repeated_action_time() {
+    initialize_setting(&SAND_BOX_PREVENT_REPEATED_ACTION_TIME);
+}
+
+/// 原典アドレス 0x00ca5250 の初期化関数 (iMinSandboxRescanSeconds)。
+pub fn initialize_setting_min_sandbox_rescan_seconds() {
+    initialize_setting(&MIN_SANDBOX_RESCAN_SECONDS);
+}
+
+/// 原典アドレス 0x00ca52b0 の初期化関数 (iMaxSandboxRescanSeconds)。
+pub fn initialize_setting_max_sandbox_rescan_seconds() {
+    initialize_setting(&MAX_SANDBOX_RESCAN_SECONDS);
+}
+
+/// 原典アドレス 0x00ca5310 の初期化関数 (fSandboxSleepStartMin)。
+pub fn initialize_setting_sandbox_sleep_start_min() {
+    initialize_setting(&SANDBOX_SLEEP_START_MIN);
+}
+
+/// 原典アドレス 0x00ca5370 の初期化関数 (fSandboxSleepStartMax)。
+pub fn initialize_setting_sandbox_sleep_start_max() {
+    initialize_setting(&SANDBOX_SLEEP_START_MAX);
+}
+
+/// 原典アドレス 0x00ca53d0 の初期化関数 (fSandboxSleepDurationMin)。
+pub fn initialize_setting_sandbox_sleep_duration_min() {
+    initialize_setting(&SANDBOX_SLEEP_DURATION_MIN);
+}
+
+/// 原典アドレス 0x00ca5430 の初期化関数 (fSandboxSleepDurationMax)。
+pub fn initialize_setting_sandbox_sleep_duration_max() {
+    initialize_setting(&SANDBOX_SLEEP_DURATION_MAX);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、10 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca5490 の初期化関数 (fSandboxBreakfastMin)。
+pub fn initialize_setting_sandbox_breakfast_min() {
+    initialize_setting(&SANDBOX_BREAKFAST_MIN);
+}
+
+/// 原典アドレス 0x00ca54f0 の初期化関数 (fSandboxBreakfastMax)。
+pub fn initialize_setting_sandbox_breakfast_max() {
+    initialize_setting(&SANDBOX_BREAKFAST_MAX);
+}
+
+/// 原典アドレス 0x00ca5550 の初期化関数 (fSandboxLunchMin)。
+pub fn initialize_setting_sandbox_lunch_min() {
+    initialize_setting(&SANDBOX_LUNCH_MIN);
+}
+
+/// 原典アドレス 0x00ca55b0 の初期化関数 (fSandboxLunchMax)。
+pub fn initialize_setting_sandbox_lunch_max() {
+    initialize_setting(&SANDBOX_LUNCH_MAX);
+}
+
+/// 原典アドレス 0x00ca5610 の初期化関数 (fSandboxDinnerMin)。
+pub fn initialize_setting_sandbox_dinner_min() {
+    initialize_setting(&SANDBOX_DINNER_MIN);
+}
+
+/// 原典アドレス 0x00ca5670 の初期化関数 (fSandboxDinnerMax)。
+pub fn initialize_setting_sandbox_dinner_max() {
+    initialize_setting(&SANDBOX_DINNER_MAX);
+}
+
+/// 原典アドレス 0x00ca56d0 の初期化関数 (fSandboxMealDurationMin)。
+pub fn initialize_setting_sandbox_meal_duration_min() {
+    initialize_setting(&SANDBOX_MEAL_DURATION_MIN);
+}
+
+/// 原典アドレス 0x00ca5730 の初期化関数 (fSandboxMealDurationMax)。
+pub fn initialize_setting_sandbox_meal_duration_max() {
+    initialize_setting(&SANDBOX_MEAL_DURATION_MAX);
+}
+
+/// 原典アドレス 0x00ca5790 の初期化関数 (fSandboxDurationBase)。
+pub fn initialize_setting_sandbox_duration_base() {
+    initialize_setting(&SANDBOX_DURATION_BASE);
+}
+
+/// 原典アドレス 0x00ca57f0 の初期化関数 (fSandboxDurationMultFurniture)。
+pub fn initialize_setting_sandbox_duration_mult_furniture() {
+    initialize_setting(&SANDBOX_DURATION_MULT_FURNITURE);
+}
+
+/// 原典アドレス 0x00ca5850 の初期化関数 (fSandboxDurationMultIdleMarker)。
+pub fn initialize_setting_sandbox_duration_mult_idle_marker() {
+    initialize_setting(&SANDBOX_DURATION_MULT_IDLE_MARKER);
+}
+
+/// 原典アドレス 0x00ca58b0 の初期化関数 (fSandboxDurationMultEating)。
+pub fn initialize_setting_sandbox_duration_mult_eating() {
+    initialize_setting(&SANDBOX_DURATION_MULT_EATING);
+}
+
+/// 原典アドレス 0x00ca5910 の初期化関数 (fSandboxDurationMultWandering)。
+pub fn initialize_setting_sandbox_duration_mult_wandering() {
+    initialize_setting(&SANDBOX_DURATION_MULT_WANDERING);
+}
+
+/// 原典アドレス 0x00ca5970 の初期化関数 (fSandboxEnergyMult)。
+pub fn initialize_setting_sandbox_energy_mult() {
+    initialize_setting(&SANDBOX_ENERGY_MULT);
+}
+
+/// 原典アドレス 0x00ca59d0 の初期化関数 (fSandboxEnergyMultFurniture)。
+pub fn initialize_setting_sandbox_energy_mult_furniture() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_FURNITURE);
+}
+
+/// 原典アドレス 0x00ca5a30 の初期化関数 (fSandboxEnergyMultIdleMarker)。
+pub fn initialize_setting_sandbox_energy_mult_idle_marker() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_IDLE_MARKER);
+}
+
+/// 原典アドレス 0x00ca5a90 の初期化関数 (fSandboxEnergyMultEating)。
+pub fn initialize_setting_sandbox_energy_mult_eating() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_EATING);
+}
+
+/// 原典アドレス 0x00ca5af0 の初期化関数 (fSandboxEnergyMultWandering)。
+pub fn initialize_setting_sandbox_energy_mult_wandering() {
+    initialize_setting(&SANDBOX_ENERGY_MULT_WANDERING);
+}
+
+/// 原典アドレス 0x00ca5b50 の初期化関数 (fSandboxDurationRangeMult)。
+pub fn initialize_setting_sandbox_duration_range_mult() {
+    initialize_setting(&SANDBOX_DURATION_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca5bb0 の初期化関数 (fRadiationResistanceAvoidLevel)。
+pub fn initialize_setting_radiation_resistance_avoid_level() {
+    initialize_setting(&RADIATION_RESISTANCE_AVOID_LEVEL);
+}
+
+/// 原典アドレス 0x00ca5c10 の初期化関数 (iSkillPointsTagSkillMult)。
+pub fn initialize_setting_skill_points_tag_skill_mult() {
+    initialize_setting(&SKILL_POINTS_TAG_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca5c70 の初期化関数 (fKarmaModKillingEvilActor)。
+pub fn initialize_setting_karma_mod_killing_evil_actor() {
+    initialize_setting(&KARMA_MOD_KILLING_EVIL_ACTOR);
+}
+
+/// 原典アドレス 0x00ca5cd0 の初期化関数 (fKarmaModMurderingNonEvilNPC)。
+pub fn initialize_setting_karma_mod_murdering_non_evil_npc() {
+    initialize_setting(&KARMA_MOD_MURDERING_NON_EVIL_NPC);
+}
+
+/// 原典アドレス 0x00ca5d30 の初期化関数 (fKarmaModMurderingNonEvilCreature)。
+pub fn initialize_setting_karma_mod_murdering_non_evil_creature() {
+    initialize_setting(&KARMA_MOD_MURDERING_NON_EVIL_CREATURE);
+}
+
+/// 原典アドレス 0x00ca5d90 の初期化関数 (fKarmaModStealing)。
+pub fn initialize_setting_karma_mod_stealing() {
+    initialize_setting(&KARMA_MOD_STEALING);
+}
+
+
+
+
+
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1066,6 +2407,453 @@ mod tests {
     }
 
     #[test]
+    fn fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iChanceFleeDialog", 0x0000_0019),
+            ("fPickPocketActorSkillBase", 0x0000_0000),
+            ("fPickPocketActorSkillMult", 0x3f80_0000),
+            ("fPickPocketTargetSkillBase", 0x0000_0000),
+            ("fPickPocketTargetSkillMult", 0xbf80_0000),
+            ("fPickPocketAmountBase", 0x0000_0000),
+            ("fPickPocketAmountMult", 0xc040_0000),
+            ("fAIEnergyLevelBase", 0x0000_0000),
+            ("fAIEngergyLevelMult", 0x3f80_0000),
+            ("fAIMaxWanderTime", 0x42c8_0000),
+            ("fAIIdleWaitTime", 0x3f80_0000),
+            ("fPickPocketMinChance", 0x40a0_0000),
+            ("fPickPocketMaxChance", 0x4296_0000),
+            ("fPickNumBase", 0x3f80_0000),
+            ("fPickNumMult", 0x3dcc_cccd),
+            ("fPickSpring1", 0x40a0_0000),
+            ("fPickSpring2", 0x4080_0000),
+            ("fPickSpring3", 0x4040_0000),
+            ("fPickSpring4", 0x4000_0000),
+            ("fPickSpring5", 0x3f80_0000),
+            ("fPickLevelBase", 0x0000_0000),
+            ("fPickLevelMult", 0x0000_0000),
+            ("fLockSkillMult", 0x3f80_0000),
+            ("fLockLevelBase", 0x0000_0000),
+            ("fLockLevelMult", 0xbf80_0000),
+        ];
+        for (setting, (name, bits)) in FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(CHANCE_FLEE_DIALOG.value_as_i32(), 25);
+        assert_eq!(PICK_POCKET_AMOUNT_MULT.value_as_f32(), -3.0);
+        assert_eq!(AI_MAX_WANDER_TIME.value_as_f32(), 100.0);
+        assert_eq!(PICK_POCKET_MAX_CHANCE.value_as_f32(), 75.0);
+        assert_eq!(PICK_NUM_MULT.value_as_f32(), 0.1);
+        assert_eq!(PICK_SPRING1.value_as_f32(), 5.0);
+        assert_eq!(PICK_SPRING5.value_as_f32(), 1.0);
+        assert_eq!(LOCK_LEVEL_MULT.value_as_f32(), -1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fLockPickQualityBase", 0x3f80_0000),
+            ("fLockPickQualityMult", 0x3ca3_d70a),
+            ("fLockPickBreakBase", 0x3d4c_cccd),
+            ("fLockPickBreakMult", 0xba83_126f),
+            ("fLockTrapGoOffBase", 0x3ca3_d70a),
+            ("fLockTrapGoOffMult", 0xbb03_126f),
+            ("iAlertAgressionMin", 0x0000_0032),
+            ("iCrimeAlarmRecDistance", 0x0000_2710),
+            ("fCrimeAlarmRespMult", 0x3fd9_999a),
+            ("iNumberGuardsCrimeResponse", 0x0000_0004),
+            ("iNumberActorsInCombatPlayer", 0x0000_0014),
+            ("iNumberActorsAllowedToFollowPlayer", 0x0000_0006),
+            ("fAIMoveDistanceToRecalcFollowPath", 0x4396_0000),
+            ("fAIPursueDistanceLineOfSight", 0x451c_4000),
+            ("fAIEscortWaitDistanceExterior", 0x4000_0000),
+            ("fAIEscortWaitDistanceInterior", 0x4400_0000),
+            ("fAIEscortHysteresisWidth", 0x4248_0000),
+            ("fAItalktosameNPCtimer", 0x42f0_0000),
+            ("fAItalktoNPCtimer", 0x4270_0000),
+            ("fAIMaxHeadTrackDistanceFromPC", 0x44fa_0000),
+            ("fAIMaxHeadTrackDistance", 0x43c8_0000),
+            ("fAIBestHeadTrackDistance", 0x43fa_0000),
+            ("fAIInteriorHeadTrackMult", 0x3f00_0000),
+            ("fAIMinGreetingDistance", 0x4316_0000),
+            ("fAIMaxSmileDistance", 0x4348_0000),
+        ];
+        for (setting, (name, bits)) in FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(ALERT_AGGRESSION_MIN.value_as_i32(), 50);
+        assert_eq!(CRIME_ALARM_REC_DISTANCE.value_as_i32(), 10000);
+        assert_eq!(NUMBER_GUARDS_CRIME_RESPONSE.value_as_i32(), 4);
+        assert_eq!(NUMBER_ACTORS_IN_COMBAT_PLAYER.value_as_i32(), 20);
+        assert_eq!(NUMBER_ACTORS_ALLOWED_TO_FOLLOW_PLAYER.value_as_i32(), 6);
+        assert_eq!(LOCK_PICK_QUALITY_BASE.value_as_f32(), 1.0);
+        assert_eq!(LOCK_PICK_BREAK_MULT.value_as_f32(), -0.001);
+        assert_eq!(CRIME_ALARM_RESP_MULT.value_as_f32(), 1.7);
+        assert_eq!(AI_PURSUE_DISTANCE_LINE_OF_SIGHT.value_as_f32(), 2500.0);
+        assert_eq!(AI_ESCORT_WAIT_DISTANCE_INTERIOR.value_as_f32(), 512.0);
+        assert_eq!(AI_INTERIOR_HEAD_TRACK_MULT.value_as_f32(), 0.5);
+    }
+
+    #[test]
+    fn register_inserts_each_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn sixth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAIGreetingTimer", 0x41a0_0000),
+            ("fAIDefaultSpeechMult", 0x3d4c_cccd),
+            ("fAIHoldDefaultHeadTrackTimer", 0x4120_0000),
+            ("fAIExteriorSpectatorDetection", 0x447a_0000),
+            ("fAIExteriorSpectatorDistance", 0x43e1_0000),
+            ("fAIInteriorSpectatorDetection", 0x4416_0000),
+            ("fAIInteriorSpectatorDistance", 0x4348_0000),
+            ("iAIDistanceRadiusMinLocation", 0x0000_0064),
+            ("fAITrespassWarningTimer", 0x4120_0000),
+            ("fAIAwareofPlayerTimer", 0x40a0_0000),
+            ("fAIConversationExploreTime", 0x3e80_0000),
+            ("fPowerAttackDelay", 0x3e99_999a),
+            ("fVanityModeDelay", 0x3e80_0000),
+            ("fVanityModeWheelInMult", 0x3d4c_cccd),
+            ("fVanityModeWheelOutMult", 0x3dcc_cccd),
+            ("fVanityModeWheelMin", 0x41f0_0000),
+            ("fVanityModeWheelMax", 0x4416_0000),
+            ("fVanityModeWheelDefault", 0x4270_0000),
+            ("fVanityModeForceDefault", 0x4396_0000),
+            ("fVanityModeWheelDeadMin", 0x4296_0000),
+            ("fVanityModeXMult", 0x41f0_0000),
+            ("fVanityModeYMult", 0x4120_0000),
+            ("fVanityModeXBoxXMult", 0x4080_0000),
+            ("fVanityModeAutoDelay", 0x41f0_0000),
+            ("fVanityModeAutoXSpeed", 0x40e0_0000),
+        ];
+        for (setting, (name, bits)) in SIXTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(AI_DISTANCE_RADIUS_MIN_LOCATION.value_as_i32(), 100);
+        assert_eq!(AI_GREETING_TIMER.value_as_f32(), 20.0);
+        assert_eq!(AI_DEFAULT_SPEECH_MULT.value_as_f32(), 0.05);
+        assert_eq!(AI_EXTERIOR_SPECTATOR_DETECTION.value_as_f32(), 1000.0);
+        assert_eq!(AI_CONVERSATION_EXPLORE_TIME.value_as_f32(), 0.25);
+        assert_eq!(POWER_ATTACK_DELAY.value_as_f32(), 0.3);
+        assert_eq!(VANITY_MODE_WHEEL_MAX.value_as_f32(), 600.0);
+        assert_eq!(VANITY_MODE_AUTO_X_SPEED.value_as_f32(), 7.0);
+    }
+
+    #[test]
+    fn register_inserts_each_sixth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SIXTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SIXTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SIXTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVanityModeAutoYSpeed", 0x4000_0000),
+            ("fVanityModeAutoYDegrees", 0x41b0_0000),
+            ("sFirstPersonSkeleton", 0x00de_9180),
+            ("fFirstPersonZoomMinMult", 0x3e80_0000),
+            ("fFirstPersonZoomMaxMult", 0x40a0_0000),
+            ("fFirstPersonHandFollowMult", 0x3f59_999a),
+            ("fFirstPersonHandChaseSeconds", 0x4000_0000),
+            ("fFirstPersonHandChaseSecondsAttack", 0x3d4c_cccd),
+            ("fFirstPersonCameraMult", 0x3f80_0000),
+            ("fChase3rdPersonVanityXYMult", 0x3f00_0000),
+            ("fChase3rdPersonZUnitsPerSecond", 0x4396_0000),
+            ("iInventoryMenuIdleDelay", 0x0000_000a),
+            ("fCharacterDefaultTurningSpeed", 0x42b4_0000),
+            ("fPCTurnAnimDeltaThreshold", 0x3e19_999a),
+            ("fPCTurnAnimMinTime", 0x3dcc_cccd),
+            ("fActorTurnAnimMinTime", 0x3e99_999a),
+            ("iActorTurnDegree", 0x0000_0064),
+            ("iActorKeepTurnDegree", 0x0000_000a),
+            ("iActorTorsoMaxRotation", 0x0000_002d),
+            ("fOverShoulderStartBlendDist", 0x0000_0000),
+            ("fOverShoulderPosX", 0x4220_0000),
+            ("fOverShoulderPosZ", 0xc120_0000),
+            ("fOverShoulderRotMult", 0x3f19_999a),
+            ("fOverShoulderOffsetPointZoomingX", 0x0000_0000),
+            ("fOverShoulderOffsetPointZoomingY", 0x461c_4000),
+        ];
+        for (setting, (name, bits)) in SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系、文字列ポインタ系)。
+        assert_eq!(INVENTORY_MENU_IDLE_DELAY.value_as_i32(), 10);
+        assert_eq!(ACTOR_TURN_DEGREE.value_as_i32(), 100);
+        assert_eq!(ACTOR_TORSO_MAX_ROTATION.value_as_i32(), 45);
+        assert_eq!(FIRST_PERSON_SKELETON.value_bits(), 0x00de_9180);
+        assert_eq!(VANITY_MODE_AUTO_Y_SPEED.value_as_f32(), 2.0);
+        assert_eq!(VANITY_MODE_AUTO_Y_DEGREES.value_as_f32(), 22.0);
+        assert_eq!(FIRST_PERSON_HAND_FOLLOW_MULT.value_as_f32(), 0.85);
+        assert_eq!(CHASE_3RD_PERSON_Z_UNITS_PER_SECOND.value_as_f32(), 300.0);
+        assert_eq!(OVER_SHOULDER_POS_Z.value_as_f32(), -10.0);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_ZOOMING_Y.value_as_f32(), 10000.0);
+    }
+
+    #[test]
+    fn register_inserts_each_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fOverShoulderOffsetPointZoomingZ", 0xc120_0000),
+            ("fOverShoulderOffsetPointX", 0x42c4_cccd),
+            ("fOverShoulderOffsetPointY", 0x4180_0000),
+            ("fOverShoulderOffsetPointZ", 0xc1c6_6666),
+            ("fMountedMaxLookingDown", 0x4220_0000),
+            ("fSittingMaxLookingDown", 0x4220_0000),
+            ("iLowResponsiblityLevel", 0x0000_0024),
+            ("iMediumResponsiblityLevel", 0x0000_0032),
+            ("iHighResponsibility", 0x0000_005a),
+            ("fDistanceExteriorReactCombat", 0x4416_0000),
+            ("fDistanceInteriorReactCombat", 0x4396_0000),
+            ("fFleeIsSafeTimer", 0x41f0_0000),
+            ("fBowHoldTimer", 0x3f4c_cccd),
+            ("fCombatRoundAmount", 0x4040_0000),
+            ("iCurrentTargetBonus", 0x0000_0032),
+            ("fRemoteCombatMissedAttack", 0x4080_0000),
+            ("fDyingTimer", 0x4000_0000),
+            ("fReEquipArmorTime", 0x3f80_0000),
+            ("fPlayerDeathReloadTime", 0x40a0_0000),
+            ("fPlayerWeaponReloadTimer", 0x3f00_0000),
+            ("fPlayerPipBoyLightTimer", 0x3f4c_cccd),
+            ("fObjectWeightPickupDetectionMult", 0x3f80_0000),
+            ("fSpellCastingDetectionMod", 0x4120_0000),
+            ("fSpellCastingDetectionHitActorMod", 0x4220_0000),
+            ("fDetectionActionTimer", 0x3f99_999a),
+        ];
+        for (setting, (name, bits)) in EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(LOW_RESPONSIBLITY_LEVEL.value_as_i32(), 36);
+        assert_eq!(MEDIUM_RESPONSIBLITY_LEVEL.value_as_i32(), 50);
+        assert_eq!(HIGH_RESPONSIBILITY.value_as_i32(), 90);
+        assert_eq!(CURRENT_TARGET_BONUS.value_as_i32(), 50);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_ZOOMING_Z.value_as_f32(), -10.0);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_X.value_as_f32(), 98.4);
+        assert_eq!(OVER_SHOULDER_OFFSET_POINT_Z.value_as_f32(), -24.8);
+        assert_eq!(DISTANCE_EXTERIOR_REACT_COMBAT.value_as_f32(), 600.0);
+        assert_eq!(BOW_HOLD_TIMER.value_as_f32(), 0.8);
+        assert_eq!(DETECTION_ACTION_TIMER.value_as_f32(), 1.2);
+    }
+
+    #[test]
+    fn register_inserts_each_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn ninth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCheckDeadBodyTimer", 0x41a0_0000),
+            ("fAIIdleAnimationDistance", 0x44fa_0000),
+            ("fAIUseWeaponDistance", 0x459c_4000),
+            ("iAINumberActorsComplexScene", 0x0000_0014),
+            ("fShaderShadowUpdateDistance", 0x453b_8000),
+            ("fSortActorDistanceListTimer", 0x4040_0000),
+            ("iDispKaramMax", 0x0000_0014),
+            ("iStealWarnings", 0x0000_0002),
+            ("iPickPocketWarnings", 0x0000_0002),
+            ("iGuardWarnings", 0x0000_0002),
+            ("fWarningTimer", 0x40a0_0000),
+            ("fTakeBackTimerSetting", 0x41a0_0000),
+            ("iCoolDownTimerSetting", 0x0000_0003),
+            ("fPerceptionMult", 0x43c8_0000),
+            ("fGuardPackageAttackRadiusMult", 0x3e80_0000),
+            ("fAmbushOverRideRadiusforPlayerDetection", 0x447a_0000),
+            ("fSandBoxSearchRadius", 0x45bb_8000),
+            ("fSandBoxExtraDialogueRange", 0x43c0_0000),
+            ("iSandBoxPreventRepeatedActionTime", 0x0000_001e),
+            ("iMinSandboxRescanSeconds", 0x0000_0003),
+            ("iMaxSandboxRescanSeconds", 0x0000_0006),
+            ("fSandboxSleepStartMin", 0x4198_0000),
+            ("fSandboxSleepStartMax", 0x3f80_0000),
+            ("fSandboxSleepDurationMin", 0x40c0_0000),
+            ("fSandboxSleepDurationMax", 0x4120_0000),
+        ];
+        for (setting, (name, bits)) in NINTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(AI_NUMBER_ACTORS_COMPLEX_SCENE.value_as_i32(), 20);
+        assert_eq!(DISP_KARAM_MAX.value_as_i32(), 20);
+        assert_eq!(STEAL_WARNINGS.value_as_i32(), 2);
+        assert_eq!(COOL_DOWN_TIMER_SETTING.value_as_i32(), 3);
+        assert_eq!(SAND_BOX_PREVENT_REPEATED_ACTION_TIME.value_as_i32(), 30);
+        assert_eq!(MAX_SANDBOX_RESCAN_SECONDS.value_as_i32(), 6);
+        assert_eq!(CHECK_DEAD_BODY_TIMER.value_as_f32(), 20.0);
+        assert_eq!(AI_USE_WEAPON_DISTANCE.value_as_f32(), 5000.0);
+        assert_eq!(GUARD_PACKAGE_ATTACK_RADIUS_MULT.value_as_f32(), 0.25);
+        assert_eq!(AMBUSH_OVER_RIDE_RADIUS_FOR_PLAYER_DETECTION.value_as_f32(), 1000.0);
+        assert_eq!(SAND_BOX_SEARCH_RADIUS.value_as_f32(), 6000.0);
+        assert_eq!(SANDBOX_SLEEP_START_MIN.value_as_f32(), 19.0);
+    }
+
+    #[test]
+    fn register_inserts_each_ninth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in NINTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in NINTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in NINTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn tenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fSandboxBreakfastMin", 0x40c0_0000),
+            ("fSandboxBreakfastMax", 0x4110_0000),
+            ("fSandboxLunchMin", 0x4130_0000),
+            ("fSandboxLunchMax", 0x4160_0000),
+            ("fSandboxDinnerMin", 0x4188_0000),
+            ("fSandboxDinnerMax", 0x41a0_0000),
+            ("fSandboxMealDurationMin", 0x3f00_0000),
+            ("fSandboxMealDurationMax", 0x4000_0000),
+            ("fSandboxDurationBase", 0x4120_0000),
+            ("fSandboxDurationMultFurniture", 0x4000_0000),
+            ("fSandboxDurationMultIdleMarker", 0x3f80_0000),
+            ("fSandboxDurationMultEating", 0x3f40_0000),
+            ("fSandboxDurationMultWandering", 0x3f00_0000),
+            ("fSandboxEnergyMult", 0x3d4c_cccd),
+            ("fSandboxEnergyMultFurniture", 0xbdcc_cccd),
+            ("fSandboxEnergyMultIdleMarker", 0x3d4c_cccd),
+            ("fSandboxEnergyMultEating", 0xbd4c_cccd),
+            ("fSandboxEnergyMultWandering", 0x3e4c_cccd),
+            ("fSandboxDurationRangeMult", 0x3e80_0000),
+            ("fRadiationResistanceAvoidLevel", 0x4120_0000),
+            ("iSkillPointsTagSkillMult", 0x0000_0001),
+            ("fKarmaModKillingEvilActor", 0x3f80_0000),
+            ("fKarmaModMurderingNonEvilNPC", 0xc2c8_0000),
+            ("fKarmaModMurderingNonEvilCreature", 0xc1c8_0000),
+            ("fKarmaModStealing", 0xc0a0_0000),
+        ];
+        for (setting, (name, bits)) in TENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(SKILL_POINTS_TAG_SKILL_MULT.value_as_i32(), 1);
+        assert_eq!(SANDBOX_BREAKFAST_MIN.value_as_f32(), 6.0);
+        assert_eq!(SANDBOX_DINNER_MAX.value_as_f32(), 20.0);
+        assert_eq!(SANDBOX_DURATION_MULT_EATING.value_as_f32(), 0.75);
+        assert_eq!(SANDBOX_ENERGY_MULT.value_as_f32(), 0.05);
+        assert_eq!(SANDBOX_ENERGY_MULT_FURNITURE.value_as_f32(), -0.1);
+        assert_eq!(SANDBOX_DURATION_RANGE_MULT.value_as_f32(), 0.25);
+        assert_eq!(KARMA_MOD_MURDERING_NON_EVIL_NPC.value_as_f32(), -100.0);
+        assert_eq!(KARMA_MOD_MURDERING_NON_EVIL_CREATURE.value_as_f32(), -25.0);
+        assert_eq!(KARMA_MOD_STEALING.value_as_f32(), -5.0);
+    }
+
+    #[test]
+    fn register_inserts_each_tenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -1131,7 +2919,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 75] = [
+        let initializers: [fn(); 250] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -1207,6 +2995,181 @@ mod tests {
             initialize_setting_sneak_combat_mod,
             initialize_setting_sneak_ambush_target_mod,
             initialize_setting_sneak_ambush_non_target_mod,
+            initialize_setting_chance_flee_dialog,
+            initialize_setting_pick_pocket_actor_skill_base,
+            initialize_setting_pick_pocket_actor_skill_mult,
+            initialize_setting_pick_pocket_target_skill_base,
+            initialize_setting_pick_pocket_target_skill_mult,
+            initialize_setting_pick_pocket_amount_base,
+            initialize_setting_pick_pocket_amount_mult,
+            initialize_setting_ai_energy_level_base,
+            initialize_setting_ai_energy_level_mult,
+            initialize_setting_ai_max_wander_time,
+            initialize_setting_ai_idle_wait_time,
+            initialize_setting_pick_pocket_min_chance,
+            initialize_setting_pick_pocket_max_chance,
+            initialize_setting_pick_num_base,
+            initialize_setting_pick_num_mult,
+            initialize_setting_pick_spring1,
+            initialize_setting_pick_spring2,
+            initialize_setting_pick_spring3,
+            initialize_setting_pick_spring4,
+            initialize_setting_pick_spring5,
+            initialize_setting_pick_level_base,
+            initialize_setting_pick_level_mult,
+            initialize_setting_lock_skill_mult,
+            initialize_setting_lock_level_base,
+            initialize_setting_lock_level_mult,
+            initialize_setting_lock_pick_quality_base,
+            initialize_setting_lock_pick_quality_mult,
+            initialize_setting_lock_pick_break_base,
+            initialize_setting_lock_pick_break_mult,
+            initialize_setting_lock_trap_go_off_base,
+            initialize_setting_lock_trap_go_off_mult,
+            initialize_setting_alert_aggression_min,
+            initialize_setting_crime_alarm_rec_distance,
+            initialize_setting_crime_alarm_resp_mult,
+            initialize_setting_number_guards_crime_response,
+            initialize_setting_number_actors_in_combat_player,
+            initialize_setting_number_actors_allowed_to_follow_player,
+            initialize_setting_ai_move_distance_to_recalc_follow_path,
+            initialize_setting_ai_pursue_distance_line_of_sight,
+            initialize_setting_ai_escort_wait_distance_exterior,
+            initialize_setting_ai_escort_wait_distance_interior,
+            initialize_setting_ai_escort_hysteresis_width,
+            initialize_setting_ai_talk_to_same_npc_timer,
+            initialize_setting_ai_talk_to_npc_timer,
+            initialize_setting_ai_max_head_track_distance_from_pc,
+            initialize_setting_ai_max_head_track_distance,
+            initialize_setting_ai_best_head_track_distance,
+            initialize_setting_ai_interior_head_track_mult,
+            initialize_setting_ai_min_greeting_distance,
+            initialize_setting_ai_max_smile_distance,
+            initialize_setting_ai_greeting_timer,
+            initialize_setting_ai_default_speech_mult,
+            initialize_setting_ai_hold_default_head_track_timer,
+            initialize_setting_ai_exterior_spectator_detection,
+            initialize_setting_ai_exterior_spectator_distance,
+            initialize_setting_ai_interior_spectator_detection,
+            initialize_setting_ai_interior_spectator_distance,
+            initialize_setting_ai_distance_radius_min_location,
+            initialize_setting_ai_trespass_warning_timer,
+            initialize_setting_ai_aware_of_player_timer,
+            initialize_setting_ai_conversation_explore_time,
+            initialize_setting_power_attack_delay,
+            initialize_setting_vanity_mode_delay,
+            initialize_setting_vanity_mode_wheel_in_mult,
+            initialize_setting_vanity_mode_wheel_out_mult,
+            initialize_setting_vanity_mode_wheel_min,
+            initialize_setting_vanity_mode_wheel_max,
+            initialize_setting_vanity_mode_wheel_default,
+            initialize_setting_vanity_mode_force_default,
+            initialize_setting_vanity_mode_wheel_dead_min,
+            initialize_setting_vanity_mode_x_mult,
+            initialize_setting_vanity_mode_y_mult,
+            initialize_setting_vanity_mode_xbox_x_mult,
+            initialize_setting_vanity_mode_auto_delay,
+            initialize_setting_vanity_mode_auto_x_speed,
+            initialize_setting_vanity_mode_auto_y_speed,
+            initialize_setting_vanity_mode_auto_y_degrees,
+            initialize_setting_first_person_skeleton,
+            initialize_setting_first_person_zoom_min_mult,
+            initialize_setting_first_person_zoom_max_mult,
+            initialize_setting_first_person_hand_follow_mult,
+            initialize_setting_first_person_hand_chase_seconds,
+            initialize_setting_first_person_hand_chase_seconds_attack,
+            initialize_setting_first_person_camera_mult,
+            initialize_setting_chase_3rd_person_vanity_xy_mult,
+            initialize_setting_chase_3rd_person_z_units_per_second,
+            initialize_setting_inventory_menu_idle_delay,
+            initialize_setting_character_default_turning_speed,
+            initialize_setting_pc_turn_anim_delta_threshold,
+            initialize_setting_pc_turn_anim_min_time,
+            initialize_setting_actor_turn_anim_min_time,
+            initialize_setting_actor_turn_degree,
+            initialize_setting_actor_keep_turn_degree,
+            initialize_setting_actor_torso_max_rotation,
+            initialize_setting_over_shoulder_start_blend_dist,
+            initialize_setting_over_shoulder_pos_x,
+            initialize_setting_over_shoulder_pos_z,
+            initialize_setting_over_shoulder_rot_mult,
+            initialize_setting_over_shoulder_offset_point_zooming_x,
+            initialize_setting_over_shoulder_offset_point_zooming_y,
+            initialize_setting_over_shoulder_offset_point_zooming_z,
+            initialize_setting_over_shoulder_offset_point_x,
+            initialize_setting_over_shoulder_offset_point_y,
+            initialize_setting_over_shoulder_offset_point_z,
+            initialize_setting_mounted_max_looking_down,
+            initialize_setting_sitting_max_looking_down,
+            initialize_setting_low_responsiblity_level,
+            initialize_setting_medium_responsiblity_level,
+            initialize_setting_high_responsibility,
+            initialize_setting_distance_exterior_react_combat,
+            initialize_setting_distance_interior_react_combat,
+            initialize_setting_flee_is_safe_timer,
+            initialize_setting_bow_hold_timer,
+            initialize_setting_combat_round_amount,
+            initialize_setting_current_target_bonus,
+            initialize_setting_remote_combat_missed_attack,
+            initialize_setting_dying_timer,
+            initialize_setting_re_equip_armor_time,
+            initialize_setting_player_death_reload_time,
+            initialize_setting_player_weapon_reload_timer,
+            initialize_setting_player_pip_boy_light_timer,
+            initialize_setting_object_weight_pickup_detection_mult,
+            initialize_setting_spell_casting_detection_mod,
+            initialize_setting_spell_casting_detection_hit_actor_mod,
+            initialize_setting_detection_action_timer,
+            initialize_setting_check_dead_body_timer,
+            initialize_setting_ai_idle_animation_distance,
+            initialize_setting_ai_use_weapon_distance,
+            initialize_setting_ai_number_actors_complex_scene,
+            initialize_setting_shader_shadow_update_distance,
+            initialize_setting_sort_actor_distance_list_timer,
+            initialize_setting_disp_karam_max,
+            initialize_setting_steal_warnings,
+            initialize_setting_pick_pocket_warnings,
+            initialize_setting_guard_warnings,
+            initialize_setting_warning_timer,
+            initialize_setting_take_back_timer_setting,
+            initialize_setting_cool_down_timer_setting,
+            initialize_setting_perception_mult,
+            initialize_setting_guard_package_attack_radius_mult,
+            initialize_setting_ambush_over_ride_radius_for_player_detection,
+            initialize_setting_sand_box_search_radius,
+            initialize_setting_sand_box_extra_dialogue_range,
+            initialize_setting_sand_box_prevent_repeated_action_time,
+            initialize_setting_min_sandbox_rescan_seconds,
+            initialize_setting_max_sandbox_rescan_seconds,
+            initialize_setting_sandbox_sleep_start_min,
+            initialize_setting_sandbox_sleep_start_max,
+            initialize_setting_sandbox_sleep_duration_min,
+            initialize_setting_sandbox_sleep_duration_max,
+            initialize_setting_sandbox_breakfast_min,
+            initialize_setting_sandbox_breakfast_max,
+            initialize_setting_sandbox_lunch_min,
+            initialize_setting_sandbox_lunch_max,
+            initialize_setting_sandbox_dinner_min,
+            initialize_setting_sandbox_dinner_max,
+            initialize_setting_sandbox_meal_duration_min,
+            initialize_setting_sandbox_meal_duration_max,
+            initialize_setting_sandbox_duration_base,
+            initialize_setting_sandbox_duration_mult_furniture,
+            initialize_setting_sandbox_duration_mult_idle_marker,
+            initialize_setting_sandbox_duration_mult_eating,
+            initialize_setting_sandbox_duration_mult_wandering,
+            initialize_setting_sandbox_energy_mult,
+            initialize_setting_sandbox_energy_mult_furniture,
+            initialize_setting_sandbox_energy_mult_idle_marker,
+            initialize_setting_sandbox_energy_mult_eating,
+            initialize_setting_sandbox_energy_mult_wandering,
+            initialize_setting_sandbox_duration_range_mult,
+            initialize_setting_radiation_resistance_avoid_level,
+            initialize_setting_skill_points_tag_skill_mult,
+            initialize_setting_karma_mod_killing_evil_actor,
+            initialize_setting_karma_mod_murdering_non_evil_npc,
+            initialize_setting_karma_mod_murdering_non_evil_creature,
+            initialize_setting_karma_mod_stealing,
         ];
         for initialize in initializers {
             initialize();
@@ -1217,8 +3180,22 @@ mod tests {
         assert_eq!(found, Some(SECOND_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRD_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SIXTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(EIGHTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(NINTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 75);
+            assert_eq!(collection.registered_count(), 250);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
