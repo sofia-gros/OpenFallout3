@@ -11,6 +11,7 @@
 pub mod actor_values;
 pub mod effects;
 pub mod faction;
+pub mod form_components;
 pub mod form_runtime;
 pub mod header;
 pub mod load_order;
@@ -22,6 +23,14 @@ pub mod records;
 pub mod subrecord;
 pub mod types;
 
+pub use form_components::{
+    AiForm, AttackDamageForm, ClipRoundsForm, ComponentPresence, Container, ContainerEntry,
+    ContainerExtra, ContainerTransferHost, DestructionData, DestructionExtra, DestructionStage,
+    DestructibleObjectForm, FullName, HealthForm, LeveledEntry, LeveledExtra, LeveledList, Model,
+    ModelTextureSwap, ProduceForm, QualityForm, Reaction, ReactionForm, ReactionLoadStream,
+    ReferenceOwner, SaveFormInfo, SeasonChance, TextureSwap, TransferExtraList, UsesForm, ValueForm,
+    WeightForm, component_data_size,
+};
 pub use form_runtime::{
     DataHandlerCore, FormGlobals, TesAttributes, TesFile, TesFileHeaderFields, TesForm,
 };
