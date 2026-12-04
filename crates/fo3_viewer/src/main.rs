@@ -17,6 +17,7 @@ mod camera;
 mod chargen;
 mod chargen_menu;
 mod controller;
+mod gamepad;
 mod hud;
 pub mod init;
 pub mod input;

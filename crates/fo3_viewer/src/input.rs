@@ -87,6 +87,14 @@ pub struct InputManager {
     just_released_game: HashSet<GameAction>,
     /// 当該フレームで離されたデバッグアクション (立ち下がりエッジ)
     just_released_debug: HashSet<DebugAction>,
+    /// ゲームパッド入力源からアクションへのマップ (Phase 11c)
+    pad_bindings: HashMap<fo3_ui::gamepad::PadSource, GameAction>,
+    /// 現在押下中のゲームパッド由来アクション (Phase 11c)
+    pad_down: HashSet<GameAction>,
+    /// 左スティック移動軸 (デッドゾーン適用後, Phase 11c)
+    pad_move: (f32, f32),
+    /// 右スティック視点軸 (デッドゾーン適用後, Phase 11c)
+    pad_look: (f32, f32),
 }
 
 impl Default for InputManager {
@@ -105,6 +113,10 @@ impl InputManager {
             just_pressed_debug: HashSet::new(),
             just_released_game: HashSet::new(),
             just_released_debug: HashSet::new(),
+            pad_bindings: HashMap::new(),
+            pad_down: HashSet::new(),
+            pad_move: (0.0, 0.0),
+            pad_look: (0.0, 0.0),
         };
 
         // --- Fallout 3 PC 実機標準コントロール ---
@@ -144,6 +156,25 @@ impl InputManager {
         mgr.bind_debug(KeyCode::F10, DebugAction::ToggleHud);
         mgr.bind_debug(KeyCode::F11, DebugAction::ToggleFullscreen);
         mgr.bind_debug(KeyCode::F12, DebugAction::ToggleFreeOrbit);
+
+        // --- ゲームパッド (Phase 11c) ---
+        // FalloutPrefs.ini [Controls] のパッドコード (原典の入力管理
+        // FUN_00629b00 が引くコード表) に基づく既定割り当て。
+        // コード→物理ボタンの対応は fo3_ui::gamepad::PadSource を参照。
+        use fo3_ui::gamepad::PadSource;
+        mgr.bind_pad(PadSource::A, GameAction::Activate); // 0x0A Activate
+        mgr.bind_pad(PadSource::B, GameAction::PipBoy); // 0x0B MenuMode
+        mgr.bind_pad(PadSource::X, GameAction::ReadyWeapon); // 0x0C ReadyItem
+        mgr.bind_pad(PadSource::Y, GameAction::Jump); // 0x0D Jump
+        mgr.bind_pad(PadSource::LeftThumb, GameAction::Sneak); // 0x08 Crouch
+        mgr.bind_pad(PadSource::LeftShoulder, GameAction::TogglePOV); // 0x0F TogglePOV
+        mgr.bind_pad(PadSource::Back, GameAction::Wait); // 0x07 Rest
+        mgr.bind_pad(PadSource::LeftStickUp, GameAction::Forward); // 0x13 Forward
+        mgr.bind_pad(PadSource::LeftStickDown, GameAction::Backward); // 0x14 Back
+        mgr.bind_pad(PadSource::LeftStickRight, GameAction::StrafeRight); // 0x16 SlideRight
+        mgr.bind_pad(PadSource::LeftStickLeft, GameAction::StrafeLeft); // 0x17 SlideLeft
+        // 0x09 Grab / 0x0E Vats / 0x10 Block / 0x11 Use は現行 GameAction に
+        // 対応するアクションが無いため未割当 (fo3_ui 側の表には存在する)。
 
         mgr
     }
@@ -233,12 +264,13 @@ impl InputManager {
     /// ゲームアクションが現在押下中（ホールド状態）であるかを判定。
     pub fn is_action_down(&self, action: GameAction) -> bool {
         let target = InputCommand::Game(action);
-        self.pressed_keys.iter().any(|k| {
-            self.bindings
-                .get(k)
-                .map(|list| list.contains(&target))
-                .unwrap_or(false)
-        })
+        self.pad_down.contains(&action)
+            || self.pressed_keys.iter().any(|k| {
+                self.bindings
+                    .get(k)
+                    .map(|list| list.contains(&target))
+                    .unwrap_or(false)
+            })
     }
 
     /// デバッグアクションが現在押下中であるかを判定。
@@ -260,6 +292,80 @@ impl InputManager {
     /// 当該フレームでデバッグアクションが新たに押されたか（立ち上がりエッジ）。
     pub fn is_debug_just_pressed(&self, action: DebugAction) -> bool {
         self.just_pressed_debug.contains(&action)
+    }
+
+    /// ゲームパッド入力源にアクションを割り当てる (Phase 11c)。
+    pub fn bind_pad(&mut self, source: fo3_ui::gamepad::PadSource, action: GameAction) {
+        self.pad_bindings.insert(source, action);
+    }
+
+    /// ポーリングした XInput 状態を取り込み、エッジを
+    /// just_pressed / just_released へ統合する (Phase 11c)。
+    /// 毎フレーム update_frame() の後に呼ぶ。
+    pub fn apply_pad_state(&mut self, state: &fo3_ui::gamepad::XInputStateRaw) {
+        let mut down: HashSet<GameAction> = HashSet::new();
+        for (source, action) in &self.pad_bindings {
+            if state.is_active(*source) {
+                down.insert(*action);
+            }
+        }
+        for action in &down {
+            if !self.pad_down.contains(action) {
+                self.just_pressed_game.insert(*action);
+            }
+        }
+        for action in &self.pad_down {
+            if !down.contains(action) {
+                self.just_released_game.insert(*action);
+            }
+        }
+        self.pad_down = down;
+        self.pad_move = state.move_axes();
+        self.pad_look = state.look_axes();
+    }
+
+    /// 左スティックの移動軸 (x: 右+, y: 前+) (Phase 11c)。
+    pub fn pad_move_axes(&self) -> (f32, f32) {
+        self.pad_move
+    }
+
+    /// 右スティックの視点軸 (x: 右+, y: 上+) (Phase 11c)。
+    pub fn pad_look_axes(&self) -> (f32, f32) {
+        self.pad_look
+    }
+
+    /// INI [Controls] のパッドコード割り当てを反映する (Phase 11c)。
+    /// アクション名は INI 側の名称 (Activate, Jump, ...) で対応付ける。
+    pub fn apply_pad_bindings_from_ini(&mut self, doc: &fo3_ui::ini::IniDocument) {
+        for binding in fo3_ui::ini::controls_bindings(doc) {
+            let Some(source) = binding.pad else {
+                continue;
+            };
+            if matches!(
+                source,
+                fo3_ui::gamepad::PadSource::Unknown(_)
+                    | fo3_ui::gamepad::PadSource::Reserved12
+                    | fo3_ui::gamepad::PadSource::Reserved15
+            ) {
+                continue;
+            }
+            // アクション名は IniDocument 側で小文字化されている。
+            let action = match binding.action.as_str() {
+                "forward" => GameAction::Forward,
+                "back" => GameAction::Backward,
+                "slideleft" => GameAction::StrafeLeft,
+                "slideright" => GameAction::StrafeRight,
+                "jump" => GameAction::Jump,
+                "crouch" => GameAction::Sneak,
+                "activate" => GameAction::Activate,
+                "readyitem" => GameAction::ReadyWeapon,
+                "togglepov" => GameAction::TogglePOV,
+                "menumode" => GameAction::PipBoy,
+                "rest" => GameAction::Wait,
+                _ => continue,
+            };
+            self.bind_pad(source, action);
+        }
     }
 
     /// 操作説明ガイドテキストを生成して返す。
