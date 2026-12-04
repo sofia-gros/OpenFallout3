@@ -329,6 +329,7 @@ pub struct MeshEmitter {
     pub base_clone_calls: u32,
     pub base_save_calls: u32,
     pub base_viewer_calls: u32,
+    pub base_destroy_calls: u32,
 }
 
 /// Skin-data wrapper created per registered skinned geometry.
@@ -342,8 +343,12 @@ impl MeshEmitter {
         MeshEmitter::default()
     }
 
+    /// Factory construction: a new emitter whose emission axis
+    /// starts as the unit x axis.
     pub fn create() -> Self {
-        MeshEmitter::new()
+        let mut emitter = MeshEmitter::new();
+        emitter.emission_axis = Vec3::X;
+        emitter
     }
 
     /// Volume-emitter setter: stores the emitter object.
@@ -819,13 +824,15 @@ impl MeshEmitter {
     }
 
     /// Ensures the geometry's skin instance has a partition: builds
-    /// one from the skin data (at least 4 bones per partition, 4
-    /// bones per vertex) when missing. The partition construction
-    /// itself is supplied by the skinning layer through
-    /// `build_partition`.
+    /// one from the skin data (at least 4 bones per partition) when
+    /// missing. The partition construction itself is supplied by
+    /// the skinning layer through `build_partition`, which receives
+    /// the full construction argument set: the geometry, the skin
+    /// data, the bones per partition, then 4, 0 and three false
+    /// flags.
     pub fn ensure_skin_partition(
         slot: &mut EmitterGeometrySlot,
-        build_partition: &dyn Fn(&MeshGeometryData, &SkinnedEmitterData, u32, u32) -> Option<SkinPartitionSet>,
+        build_partition: &dyn Fn(&MeshGeometryData, &SkinnedEmitterData, u32, u32, u32, bool, bool, bool) -> Option<SkinPartitionSet>,
     ) -> bool {
         let geometry = &slot.geometry;
         if !geometry.has_model_data {
@@ -844,7 +851,7 @@ impl MeshEmitter {
             if bones_per_partition < 4 {
                 bones_per_partition = 4;
             }
-            let partition = build_partition(geometry, data, bones_per_partition, 4);
+            let partition = build_partition(geometry, data, bones_per_partition, 4, 0, false, false, false);
             match partition {
                 Some(p) => {
                     skin.partition = Some(p);
@@ -866,7 +873,7 @@ impl MeshEmitter {
         position: &mut Vec3,
         velocity: &mut Vec3,
         rng: &mut R,
-        build_partition: &dyn Fn(&MeshGeometryData, &SkinnedEmitterData, u32, u32) -> Option<SkinPartitionSet>,
+        build_partition: &dyn Fn(&MeshGeometryData, &SkinnedEmitterData, u32, u32, u32, bool, bool, bool) -> Option<SkinPartitionSet>,
     ) -> bool {
         let count = self.slots.len();
         if count == 0 {
@@ -918,15 +925,13 @@ impl MeshEmitter {
         }
     }
 
-    /// Registers one geometry: appends it to the geometry array, and
-    /// when it carries skin data, builds the parallel skin wrapper
-    /// (reserved to the skin's bone count); a present stream-flags
-    /// object gains bits 0x33.
+    /// Registers one geometry: appends it to the geometry array,
+    /// and when it carries skin data, builds the parallel skin
+    /// wrapper (reserved to the skin's bone count); a present
+    /// stream-flags object gains bits 0x33, set last, after both
+    /// array registrations.
     pub fn set_skin_geom(&mut self, mut geometry: MeshGeometryData) {
         let skin_data = geometry.skinned_data.take();
-        if let Some(flags) = &mut geometry.stream_flags {
-            *flags |= 0x33;
-        }
         if let Some(data) = &skin_data {
             self.skin_wrappers.push(SkinDataWrapper {
                 reserved_bones: data.bone_count as usize,
@@ -937,6 +942,11 @@ impl MeshEmitter {
             geometry,
             skin_instance: None,
         });
+        if let Some(slot) = self.slots.last_mut() {
+            if let Some(flags) = &mut slot.geometry.stream_flags {
+                *flags |= 0x33;
+            }
+        }
     }
 
     /// Link step: base link, then the geometry count as a link id;
@@ -982,10 +992,13 @@ impl MeshEmitter {
         self.emission_axis == other.emission_axis
     }
 
-    /// Destruction shell: both object arrays are released.
+    /// Destruction shell: the skin-wrapper array is released
+    /// first, then the geometry array, then the base destruction
+    /// runs (the conditional self-delete is ownership in the port).
     pub fn destroy(&mut self) {
         self.skin_wrappers.clear();
         self.slots.clear();
+        self.base_destroy_calls += 1;
     }
 
     /// Clone: a fresh emitter with the base members copied, arrays

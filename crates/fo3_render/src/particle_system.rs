@@ -609,6 +609,18 @@ impl Interpolator {
         self.set_time_range(start, end);
     }
 
+    /// Clone processing for this interpolator: records the call on
+    /// the clone process.
+    pub fn process_clone(&mut self, process: &mut CloneProcess) {
+        process.process_clone_calls += 1;
+    }
+
+    /// Streamable registration for this interpolator: records the
+    /// call on the shared registration counter.
+    pub fn register_streamables(&mut self, register_calls: &mut u32) {
+        *register_calls += 1;
+    }
+
     /// Viewer strings: the class name line for this interpolator.
     pub fn append_viewer_strings(&self, strings: &mut ViewerStrings) {
         let name = match self {
@@ -1156,19 +1168,23 @@ pub struct WorldTransformState {
 }
 
 impl WorldTransformState {
-    /// World update: base hook, previous world becomes the old world,
-    /// then world = parent world composed with local (or local alone
-    /// at the root, where the local transform resets to identity).
-    pub fn update_world(&mut self, parent: Option<&WorldTransformState>, is_root: bool) {
+    /// World update: the base update runs first (it composes the
+    /// world transform from the parent's world and the local
+    /// transform), then the previous world becomes the current
+    /// world, and when the object's world-space flag is set the
+    /// world rotation and translation are reset to the identity
+    /// transform's (the scale is left untouched).
+    pub fn update_world(&mut self, parent: Option<&WorldTransformState>, world_space: bool) {
         self.base_update_calls += 1;
-        self.previous_world = self.world;
-        if is_root {
-            self.local = Transform::IDENTITY;
-        }
         self.world = match parent {
             Some(p) => p.world.compose(&self.local),
             None => self.local,
         };
+        self.previous_world = self.world;
+        if world_space {
+            self.world.rotation = Mat3::IDENTITY;
+            self.world.translation = Vec3::ZERO;
+        }
     }
 }
 
@@ -1372,11 +1388,18 @@ pub struct MultiBoundNode {
     pub base_equal_calls: u32,
     pub base_copy_calls: u32,
     pub base_save_calls: u32,
+    pub base_destroy_calls: u32,
 }
 
 impl MultiBoundNode {
+    /// Factory construction: the base construction, then the
+    /// world-space flag starts set and the d4 time field starts at
+    /// the negative-time sentinel; the bound list starts empty.
     pub fn create() -> Self {
-        MultiBoundNode::default()
+        let mut node = MultiBoundNode::default();
+        node.flag_c4 = true;
+        node.value_d4 = NEG_TIME;
+        node
     }
 
     /// Sorted insertion by bound key: into an empty list at the head,
@@ -1447,10 +1470,12 @@ impl MultiBoundNode {
         clone
     }
 
-    /// Destruction shell: the bound list is emptied (ownership handles
-    /// the rest in the port).
+    /// Destruction shell: the bound list is emptied first, then the
+    /// base destruction runs (the conditional self-delete is
+    /// ownership in the port).
     pub fn destroy(&mut self) {
         self.bounds.remove_all();
+        self.base_destroy_calls += 1;
     }
 
     /// Save body: base save, the stream flag byte, the enum value,
@@ -2352,23 +2377,24 @@ impl EmitterController {
         clone
     }
 
-    /// Clone processing: base first, then the visibility interpolator.
+    /// Clone processing: base first, then the visibility
+    /// interpolator's own clone processing when present.
     pub fn process_clone(&mut self, process: &mut CloneProcess) {
         process.process_clone_calls += 1;
-        if self.visibility_interpolator.is_some() {
-            process.process_clone_calls += 1;
+        if let Some(interp) = &mut self.visibility_interpolator {
+            interp.process_clone(process);
         }
     }
 
     /// Streamable registration: base first (failure propagates), then
-    /// the visibility interpolator.
+    /// the visibility interpolator's own registration when present.
     pub fn register_streamables(&mut self, base_ok: bool) -> bool {
         if !base_ok {
             return false;
         }
         self.base_register_calls += 1;
-        if self.visibility_interpolator.is_some() {
-            self.base_register_calls += 1;
+        if let Some(interp) = &mut self.visibility_interpolator {
+            interp.register_streamables(&mut self.base_register_calls);
         }
         true
     }

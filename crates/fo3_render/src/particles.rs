@@ -784,6 +784,10 @@ fn no_skin_partition(
     _data: &crate::particle_mesh_emitter::SkinnedEmitterData,
     _bones_per_partition: u32,
     _bones_per_vertex: u32,
+    _partition_arg_0: u32,
+    _partition_flag_a: bool,
+    _partition_flag_b: bool,
+    _partition_flag_c: bool,
 ) -> Option<crate::particle_mesh_emitter::SkinPartitionSet> {
     None
 }
