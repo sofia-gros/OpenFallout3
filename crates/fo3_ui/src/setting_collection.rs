@@ -2,7 +2,7 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 75 件の
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 100 件の
 //! 初期化関数 (25 件ずつ 3 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
@@ -413,6 +413,43 @@ static SNEAK_AMBUSH_TARGET_MOD: GameSetting =
 static SNEAK_AMBUSH_NON_TARGET_MOD: GameSetting =
     GameSetting::new(0xbe80_0000, "fSneakAmbushNonTargetMod");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、4 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CHANCE_FLEE_DIALOG: GameSetting = GameSetting::new(0x0000_0019, "iChanceFleeDialog");
+static PICK_POCKET_ACTOR_SKILL_BASE: GameSetting =
+    GameSetting::new(0x0000_0000, "fPickPocketActorSkillBase");
+static PICK_POCKET_ACTOR_SKILL_MULT: GameSetting =
+    GameSetting::new(0x3f80_0000, "fPickPocketActorSkillMult");
+static PICK_POCKET_TARGET_SKILL_BASE: GameSetting =
+    GameSetting::new(0x0000_0000, "fPickPocketTargetSkillBase");
+static PICK_POCKET_TARGET_SKILL_MULT: GameSetting =
+    GameSetting::new(0xbf80_0000, "fPickPocketTargetSkillMult");
+static PICK_POCKET_AMOUNT_BASE: GameSetting =
+    GameSetting::new(0x0000_0000, "fPickPocketAmountBase");
+static PICK_POCKET_AMOUNT_MULT: GameSetting =
+    GameSetting::new(0xc040_0000, "fPickPocketAmountMult");
+static AI_ENERGY_LEVEL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAIEnergyLevelBase");
+static AI_ENERGY_LEVEL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIEngergyLevelMult");
+static AI_MAX_WANDER_TIME: GameSetting = GameSetting::new(0x42c8_0000, "fAIMaxWanderTime");
+static AI_IDLE_WAIT_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fAIIdleWaitTime");
+static PICK_POCKET_MIN_CHANCE: GameSetting = GameSetting::new(0x40a0_0000, "fPickPocketMinChance");
+static PICK_POCKET_MAX_CHANCE: GameSetting = GameSetting::new(0x4296_0000, "fPickPocketMaxChance");
+static PICK_NUM_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fPickNumBase");
+static PICK_NUM_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fPickNumMult");
+static PICK_SPRING1: GameSetting = GameSetting::new(0x40a0_0000, "fPickSpring1");
+static PICK_SPRING2: GameSetting = GameSetting::new(0x4080_0000, "fPickSpring2");
+static PICK_SPRING3: GameSetting = GameSetting::new(0x4040_0000, "fPickSpring3");
+static PICK_SPRING4: GameSetting = GameSetting::new(0x4000_0000, "fPickSpring4");
+static PICK_SPRING5: GameSetting = GameSetting::new(0x3f80_0000, "fPickSpring5");
+static PICK_LEVEL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fPickLevelBase");
+static PICK_LEVEL_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPickLevelMult");
+static LOCK_SKILL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fLockSkillMult");
+static LOCK_LEVEL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fLockLevelBase");
+static LOCK_LEVEL_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fLockLevelMult");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -498,6 +535,35 @@ pub static THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SNEAK_COMBAT_MOD,
     &SNEAK_AMBUSH_TARGET_MOD,
     &SNEAK_AMBUSH_NON_TARGET_MOD,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、4 番目の 25 件)。
+pub static FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CHANCE_FLEE_DIALOG,
+    &PICK_POCKET_ACTOR_SKILL_BASE,
+    &PICK_POCKET_ACTOR_SKILL_MULT,
+    &PICK_POCKET_TARGET_SKILL_BASE,
+    &PICK_POCKET_TARGET_SKILL_MULT,
+    &PICK_POCKET_AMOUNT_BASE,
+    &PICK_POCKET_AMOUNT_MULT,
+    &AI_ENERGY_LEVEL_BASE,
+    &AI_ENERGY_LEVEL_MULT,
+    &AI_MAX_WANDER_TIME,
+    &AI_IDLE_WAIT_TIME,
+    &PICK_POCKET_MIN_CHANCE,
+    &PICK_POCKET_MAX_CHANCE,
+    &PICK_NUM_BASE,
+    &PICK_NUM_MULT,
+    &PICK_SPRING1,
+    &PICK_SPRING2,
+    &PICK_SPRING3,
+    &PICK_SPRING4,
+    &PICK_SPRING5,
+    &PICK_LEVEL_BASE,
+    &PICK_LEVEL_MULT,
+    &LOCK_SKILL_MULT,
+    &LOCK_LEVEL_BASE,
+    &LOCK_LEVEL_MULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -890,6 +956,135 @@ pub fn initialize_setting_sneak_ambush_non_target_mod() {
     initialize_setting(&SNEAK_AMBUSH_NON_TARGET_MOD);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、4 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca1c50 の初期化関数 (iChanceFleeDialog)。
+pub fn initialize_setting_chance_flee_dialog() {
+    initialize_setting(&CHANCE_FLEE_DIALOG);
+}
+
+/// 原典アドレス 0x00ca1cb0 の初期化関数 (fPickPocketActorSkillBase)。
+pub fn initialize_setting_pick_pocket_actor_skill_base() {
+    initialize_setting(&PICK_POCKET_ACTOR_SKILL_BASE);
+}
+
+/// 原典アドレス 0x00ca1d10 の初期化関数 (fPickPocketActorSkillMult)。
+pub fn initialize_setting_pick_pocket_actor_skill_mult() {
+    initialize_setting(&PICK_POCKET_ACTOR_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca1d70 の初期化関数 (fPickPocketTargetSkillBase)。
+pub fn initialize_setting_pick_pocket_target_skill_base() {
+    initialize_setting(&PICK_POCKET_TARGET_SKILL_BASE);
+}
+
+/// 原典アドレス 0x00ca1dd0 の初期化関数 (fPickPocketTargetSkillMult)。
+pub fn initialize_setting_pick_pocket_target_skill_mult() {
+    initialize_setting(&PICK_POCKET_TARGET_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca1e30 の初期化関数 (fPickPocketAmountBase)。
+pub fn initialize_setting_pick_pocket_amount_base() {
+    initialize_setting(&PICK_POCKET_AMOUNT_BASE);
+}
+
+/// 原典アドレス 0x00ca1e90 の初期化関数 (fPickPocketAmountMult)。
+pub fn initialize_setting_pick_pocket_amount_mult() {
+    initialize_setting(&PICK_POCKET_AMOUNT_MULT);
+}
+
+/// 原典アドレス 0x00ca1ef0 の初期化関数 (fAIEnergyLevelBase)。
+pub fn initialize_setting_ai_energy_level_base() {
+    initialize_setting(&AI_ENERGY_LEVEL_BASE);
+}
+
+/// 原典アドレス 0x00ca1f50 の初期化関数 (fAIEngergyLevelMult)。
+pub fn initialize_setting_ai_energy_level_mult() {
+    initialize_setting(&AI_ENERGY_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca1fb0 の初期化関数 (fAIMaxWanderTime)。
+pub fn initialize_setting_ai_max_wander_time() {
+    initialize_setting(&AI_MAX_WANDER_TIME);
+}
+
+/// 原典アドレス 0x00ca2010 の初期化関数 (fAIIdleWaitTime)。
+pub fn initialize_setting_ai_idle_wait_time() {
+    initialize_setting(&AI_IDLE_WAIT_TIME);
+}
+
+/// 原典アドレス 0x00ca2070 の初期化関数 (fPickPocketMinChance)。
+pub fn initialize_setting_pick_pocket_min_chance() {
+    initialize_setting(&PICK_POCKET_MIN_CHANCE);
+}
+
+/// 原典アドレス 0x00ca20d0 の初期化関数 (fPickPocketMaxChance)。
+pub fn initialize_setting_pick_pocket_max_chance() {
+    initialize_setting(&PICK_POCKET_MAX_CHANCE);
+}
+
+/// 原典アドレス 0x00ca2130 の初期化関数 (fPickNumBase)。
+pub fn initialize_setting_pick_num_base() {
+    initialize_setting(&PICK_NUM_BASE);
+}
+
+/// 原典アドレス 0x00ca2190 の初期化関数 (fPickNumMult)。
+pub fn initialize_setting_pick_num_mult() {
+    initialize_setting(&PICK_NUM_MULT);
+}
+
+/// 原典アドレス 0x00ca21f0 の初期化関数 (fPickSpring1)。
+pub fn initialize_setting_pick_spring1() {
+    initialize_setting(&PICK_SPRING1);
+}
+
+/// 原典アドレス 0x00ca2250 の初期化関数 (fPickSpring2)。
+pub fn initialize_setting_pick_spring2() {
+    initialize_setting(&PICK_SPRING2);
+}
+
+/// 原典アドレス 0x00ca22b0 の初期化関数 (fPickSpring3)。
+pub fn initialize_setting_pick_spring3() {
+    initialize_setting(&PICK_SPRING3);
+}
+
+/// 原典アドレス 0x00ca2310 の初期化関数 (fPickSpring4)。
+pub fn initialize_setting_pick_spring4() {
+    initialize_setting(&PICK_SPRING4);
+}
+
+/// 原典アドレス 0x00ca2370 の初期化関数 (fPickSpring5)。
+pub fn initialize_setting_pick_spring5() {
+    initialize_setting(&PICK_SPRING5);
+}
+
+/// 原典アドレス 0x00ca23d0 の初期化関数 (fPickLevelBase)。
+pub fn initialize_setting_pick_level_base() {
+    initialize_setting(&PICK_LEVEL_BASE);
+}
+
+/// 原典アドレス 0x00ca2430 の初期化関数 (fPickLevelMult)。
+pub fn initialize_setting_pick_level_mult() {
+    initialize_setting(&PICK_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca2490 の初期化関数 (fLockSkillMult)。
+pub fn initialize_setting_lock_skill_mult() {
+    initialize_setting(&LOCK_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00ca24f0 の初期化関数 (fLockLevelBase)。
+pub fn initialize_setting_lock_level_base() {
+    initialize_setting(&LOCK_LEVEL_BASE);
+}
+
+/// 原典アドレス 0x00ca2550 の初期化関数 (fLockLevelMult)。
+pub fn initialize_setting_lock_level_mult() {
+    initialize_setting(&LOCK_LEVEL_MULT);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1066,6 +1261,68 @@ mod tests {
     }
 
     #[test]
+    fn fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iChanceFleeDialog", 0x0000_0019),
+            ("fPickPocketActorSkillBase", 0x0000_0000),
+            ("fPickPocketActorSkillMult", 0x3f80_0000),
+            ("fPickPocketTargetSkillBase", 0x0000_0000),
+            ("fPickPocketTargetSkillMult", 0xbf80_0000),
+            ("fPickPocketAmountBase", 0x0000_0000),
+            ("fPickPocketAmountMult", 0xc040_0000),
+            ("fAIEnergyLevelBase", 0x0000_0000),
+            ("fAIEngergyLevelMult", 0x3f80_0000),
+            ("fAIMaxWanderTime", 0x42c8_0000),
+            ("fAIIdleWaitTime", 0x3f80_0000),
+            ("fPickPocketMinChance", 0x40a0_0000),
+            ("fPickPocketMaxChance", 0x4296_0000),
+            ("fPickNumBase", 0x3f80_0000),
+            ("fPickNumMult", 0x3dcc_cccd),
+            ("fPickSpring1", 0x40a0_0000),
+            ("fPickSpring2", 0x4080_0000),
+            ("fPickSpring3", 0x4040_0000),
+            ("fPickSpring4", 0x4000_0000),
+            ("fPickSpring5", 0x3f80_0000),
+            ("fPickLevelBase", 0x0000_0000),
+            ("fPickLevelMult", 0x0000_0000),
+            ("fLockSkillMult", 0x3f80_0000),
+            ("fLockLevelBase", 0x0000_0000),
+            ("fLockLevelMult", 0xbf80_0000),
+        ];
+        for (setting, (name, bits)) in FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(CHANCE_FLEE_DIALOG.value_as_i32(), 25);
+        assert_eq!(PICK_POCKET_AMOUNT_MULT.value_as_f32(), -3.0);
+        assert_eq!(AI_MAX_WANDER_TIME.value_as_f32(), 100.0);
+        assert_eq!(PICK_POCKET_MAX_CHANCE.value_as_f32(), 75.0);
+        assert_eq!(PICK_NUM_MULT.value_as_f32(), 0.1);
+        assert_eq!(PICK_SPRING1.value_as_f32(), 5.0);
+        assert_eq!(PICK_SPRING5.value_as_f32(), 1.0);
+        assert_eq!(LOCK_LEVEL_MULT.value_as_f32(), -1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -1131,7 +1388,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 75] = [
+        let initializers: [fn(); 100] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -1207,6 +1464,31 @@ mod tests {
             initialize_setting_sneak_combat_mod,
             initialize_setting_sneak_ambush_target_mod,
             initialize_setting_sneak_ambush_non_target_mod,
+            initialize_setting_chance_flee_dialog,
+            initialize_setting_pick_pocket_actor_skill_base,
+            initialize_setting_pick_pocket_actor_skill_mult,
+            initialize_setting_pick_pocket_target_skill_base,
+            initialize_setting_pick_pocket_target_skill_mult,
+            initialize_setting_pick_pocket_amount_base,
+            initialize_setting_pick_pocket_amount_mult,
+            initialize_setting_ai_energy_level_base,
+            initialize_setting_ai_energy_level_mult,
+            initialize_setting_ai_max_wander_time,
+            initialize_setting_ai_idle_wait_time,
+            initialize_setting_pick_pocket_min_chance,
+            initialize_setting_pick_pocket_max_chance,
+            initialize_setting_pick_num_base,
+            initialize_setting_pick_num_mult,
+            initialize_setting_pick_spring1,
+            initialize_setting_pick_spring2,
+            initialize_setting_pick_spring3,
+            initialize_setting_pick_spring4,
+            initialize_setting_pick_spring5,
+            initialize_setting_pick_level_base,
+            initialize_setting_pick_level_mult,
+            initialize_setting_lock_skill_mult,
+            initialize_setting_lock_level_base,
+            initialize_setting_lock_level_mult,
         ];
         for initialize in initializers {
             initialize();
@@ -1217,8 +1499,10 @@ mod tests {
         assert_eq!(found, Some(SECOND_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRD_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FOURTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 75);
+            assert_eq!(collection.registered_count(), 100);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
