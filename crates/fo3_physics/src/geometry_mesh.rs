@@ -3165,3 +3165,1635 @@ impl WalkMesh {
         MeshEdge::null()
     }
 }
+
+// ---------------------------------------------------------------------------
+// Pointer-array quicksort by triangle area, the sorted node collection
+// built on it, and the coplanar-region grouping built on the collection.
+// ---------------------------------------------------------------------------
+
+/// The area measure of one triangle: the square root (scalar component)
+/// of the dot of the cross product of its two edge vectors with itself,
+/// the dot summed z plus (y plus x).
+fn triangle_area_measure(vertices: &[Vec4; 3]) -> f32 {
+    let first_edge = sub4(&vertices[1], &vertices[0]);
+    let second_edge = sub4(&vertices[2], &vertices[0]);
+    let crossed = cross(&first_edge, &second_edge);
+    let dot = crossed[2] * crossed[2] + (crossed[1] * crossed[1] + crossed[0] * crossed[0]);
+    dot.sqrt()
+}
+
+/// Quick-sorts triangle ids in place between `low` and `high`
+/// (inclusive), descending by the area measure: the pivot is the middle
+/// element's triangle, elements are scanned from both ends while the
+/// left element's area exceeds the pivot's and the pivot's exceeds the
+/// right element's, out-of-order pairs are swapped, the left part is
+/// sorted recursively and the loop continues on the right part.
+pub fn quicksort_triangles_by_area(
+    triangles: &mut [usize],
+    triangle_vertices: &[[Vec4; 3]],
+    mut low: i32,
+    high: i32,
+) {
+    loop {
+        let mut i = low;
+        let mut j = high;
+        let pivot = triangles[((low + high) >> 1) as usize];
+        loop {
+            while triangle_area_measure(&triangle_vertices[triangles[i as usize]])
+                > triangle_area_measure(&triangle_vertices[pivot])
+            {
+                i += 1;
+            }
+            while triangle_area_measure(&triangle_vertices[pivot])
+                > triangle_area_measure(&triangle_vertices[triangles[j as usize]])
+            {
+                j -= 1;
+            }
+            if i <= j {
+                if j != i {
+                    triangles.swap(i as usize, j as usize);
+                }
+                j -= 1;
+                i += 1;
+            }
+            if i > j {
+                break;
+            }
+        }
+        if low < j {
+            quicksort_triangles_by_area(triangles, triangle_vertices, low, j);
+        }
+        if i < high {
+            low = i;
+            continue;
+        }
+        break;
+    }
+}
+
+/// One node of the sorted-collection owner's list: the next node and a
+/// tag word.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CollectNode {
+    pub next: Option<usize>,
+    pub tag: i32,
+}
+
+/// The owner of the sorted node collection: its node list head and the
+/// capacity it requires of a collected list.
+#[derive(Clone, Debug, Default)]
+pub struct NodeCollector {
+    pub nodes: Vec<CollectNode>,
+    pub head: Option<usize>,
+    pub required_capacity: i32,
+}
+
+impl NodeCollector {
+    /// Collects the owner's nodes, in list order, into `list` (whose
+    /// count is first reset to zero; growing it to the required
+    /// capacity is container substrate): when the low byte of `flag` is
+    /// set, each node's tag is first set to -1. Afterwards the flag's
+    /// low byte is cleared, and when more than one node was collected
+    /// the list is sorted through the `sort_nodes` callback, which
+    /// receives the list, 0, the last index, and the cleared flag word
+    /// — the original passes that word as the area-sort comparator
+    /// object of the quicksort row above.
+    pub fn collect_sorted_nodes(
+        &mut self,
+        list: &mut Vec<usize>,
+        flag: i32,
+        sort_nodes: &mut dyn FnMut(&mut Vec<usize>, i32, i32, i32),
+    ) {
+        list.clear();
+        let mut need = self.required_capacity;
+        let mut node = self.head;
+        if node.is_some() {
+            need = -1;
+            loop {
+                let current = node.unwrap();
+                if (flag & 0xff) != 0 {
+                    self.nodes[current].tag = need;
+                }
+                list.push(current);
+                node = self.nodes[current].next;
+                if node.is_none() {
+                    break;
+                }
+            }
+        }
+        let cleared_flag = flag & !0xff;
+        if list.len() > 1 {
+            let last = list.len() as i32 - 1;
+            sort_nodes(list, 0, last, cleared_flag);
+        }
+    }
+}
+
+/// One triangle of the coplanar grouping: a normal, three packed link
+/// words, a region tag, a group word, and list membership.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct GroupTriangle {
+    pub next: Option<usize>,
+    pub normal: Vec4,
+    pub links: [u32; 3],
+    pub region: i32,
+    pub group: i32,
+}
+
+/// Groups triangles into coplanar regions: the sorted collection of
+/// triangles is walked (through the `collect_sorted` callback, the
+/// collection row above on the grouping owner's own list); each
+/// untagged triangle whose normal passes the vector-is-ok callback at
+/// tolerance 0.0001 starts a region — its normal is recorded, the
+/// triangle takes the region index, and a stack flood follows links to
+/// untagged triangles (restricted to the same group word when
+/// `same_group_only` is set) whose normal's dot with the region normal
+/// (summed z plus (y plus x)) is at least `min_dot` and whose normal's
+/// w differs from the region normal's w by at most `max_w_difference`;
+/// reached triangles take the region index and push their next and
+/// previous edges (the (9 >> 2k) & 3 and (0x12 >> 2k) & 3 maps of the
+/// entry edge). Returns the number of regions.
+#[allow(clippy::too_many_arguments)]
+pub fn group_coplanar_triangles(
+    triangles: &mut [GroupTriangle],
+    head: Option<usize>,
+    min_dot: f32,
+    max_w_difference: f32,
+    same_group_only: bool,
+    collect_sorted: &mut dyn FnMut(&mut Vec<usize>),
+    vector_is_ok: &dyn Fn(&Vec4, f32) -> bool,
+    groups: &mut Vec<Vec4>,
+    group_triangles: &mut Vec<usize>,
+) -> i32 {
+    groups.clear();
+    group_triangles.clear();
+    if head.is_none() {
+        return 0;
+    }
+    let mut order: Vec<usize> = Vec::new();
+    collect_sorted(&mut order);
+    let mut stack: Vec<MeshEdge> = Vec::new();
+    for &triangle in order.iter() {
+        if triangles[triangle].region < 0 {
+            if vector_is_ok(&triangles[triangle].normal, 0.0001) {
+                let dot = triangles[triangle].normal;
+                triangles[triangle].region = groups.len() as i32;
+                stack.clear();
+                for index in 0..3 {
+                    stack.push(MeshEdge::new(triangle, index));
+                }
+                groups.push(dot);
+                group_triangles.push(triangle);
+                while let Some(edge) = stack.pop() {
+                    let link_word = triangles[edge.triangle.unwrap()].links[edge.index];
+                    let entry_index = (link_word & 3) as usize;
+                    let next_triangle = MeshEdge::from_packed(link_word).triangle;
+                    let next_triangle = match next_triangle {
+                        Some(next) => next,
+                        None => continue,
+                    };
+                    if triangles[next_triangle].region != -1 {
+                        continue;
+                    }
+                    if same_group_only
+                        && triangles[next_triangle].group != triangles[triangle].group
+                    {
+                        continue;
+                    }
+                    let next_normal = triangles[next_triangle].normal;
+                    let product = [
+                        next_normal[0] * dot[0],
+                        next_normal[1] * dot[1],
+                        next_normal[2] * dot[2],
+                        next_normal[3] * dot[3],
+                    ];
+                    let link = product[2] + (product[1] + product[0]);
+                    if !(link >= min_dot) {
+                        continue;
+                    }
+                    let w_difference = (dot[3] - next_normal[3]).abs();
+                    if !(w_difference <= max_w_difference) {
+                        continue;
+                    }
+                    triangles[next_triangle].region = triangles[triangle].region;
+                    stack.push(MeshEdge::new(
+                        next_triangle,
+                        (9 >> (2 * entry_index)) & 3,
+                    ));
+                    stack.push(MeshEdge::new(
+                        next_triangle,
+                        (0x12 >> (2 * entry_index)) & 3,
+                    ));
+                }
+            }
+        }
+    }
+    groups.len() as i32
+}
+
+/// One vertex of the unreferenced-vertex sweep: list membership and a
+/// mark written as a float.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MarkVertex {
+    pub next: Option<usize>,
+    pub mark: f32,
+}
+
+/// One triangle of the unreferenced-vertex sweep: list membership and
+/// its three vertex ids.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ReferenceTriangle {
+    pub next: Option<usize>,
+    pub vertices: [usize; 3],
+}
+
+/// A mesh swept for unreferenced vertices.
+#[derive(Clone, Debug, Default)]
+pub struct UnreferencedVertexMesh {
+    pub vertices: Vec<MarkVertex>,
+    pub vertex_head: Option<usize>,
+    pub triangles: Vec<ReferenceTriangle>,
+    pub triangle_head: Option<usize>,
+}
+
+impl UnreferencedVertexMesh {
+    /// Removes every vertex no triangle references: all vertex marks
+    /// are set to 0, each triangle's three vertices are marked 1, then
+    /// the vertex list is walked (next saved before removal) removing
+    /// the still-unmarked vertices. When at least one was removed the
+    /// `release_subobject` callback runs. Returns the removal count.
+    pub fn remove_unreferenced_vertices(
+        &mut self,
+        release_subobject: &mut dyn FnMut(),
+    ) -> i32 {
+        let mut removed = 0i32;
+        let mut vertex = self.vertex_head;
+        while let Some(current) = vertex {
+            self.vertices[current].mark = 0.0;
+            vertex = self.vertices[current].next;
+        }
+        let mut triangle = self.triangle_head;
+        while let Some(current) = triangle {
+            for &marked in self.triangles[current].vertices.iter() {
+                self.vertices[marked].mark = 1.0;
+            }
+            triangle = self.triangles[current].next;
+        }
+        let mut previous: Option<usize> = None;
+        let mut vertex = self.vertex_head;
+        while let Some(current) = vertex {
+            let next = self.vertices[current].next;
+            if self.vertices[current].mark == 0.0 {
+                match previous {
+                    Some(prev) => self.vertices[prev].next = next,
+                    None => self.vertex_head = next,
+                }
+                removed += 1;
+            } else {
+                previous = Some(current);
+            }
+            vertex = next;
+        }
+        if removed != 0 {
+            release_subobject();
+        }
+        removed
+    }
+}
+
+/// One triangle of the edge-linking mesh: list membership, three vertex
+/// ids, and three packed link words.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LinkTriangle {
+    pub next: Option<usize>,
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+}
+
+/// A mesh whose unlinked edges are linked to matching triangles.
+#[derive(Clone, Debug, Default)]
+pub struct EdgeLinkMesh {
+    pub triangles: Vec<LinkTriangle>,
+    pub head: Option<usize>,
+    pub repair_flag: bool,
+}
+
+impl EdgeLinkMesh {
+    fn edge_start(&self, edge: MeshEdge) -> usize {
+        self.triangles[edge.triangle.unwrap()].vertices[edge.index]
+    }
+
+    fn edge_end(&self, edge: MeshEdge) -> usize {
+        self.edge_start(edge.next())
+    }
+
+    /// Links one edge to the matching triangle: an already-linked edge
+    /// succeeds at once. Otherwise the edge's start and end vertices
+    /// are taken and the face list is scanned for an edge whose end is
+    /// this edge's start and whose start is this edge's end (skipping
+    /// linked edges when `skip_linked` is set); on a match both link
+    /// slots are set to the packed opposite edge and the result is
+    /// true. When nothing matches, the diagnostic callback runs if
+    /// `report` is set, and the result is false.
+    pub fn link_edge(
+        &mut self,
+        edge: MeshEdge,
+        skip_linked: bool,
+        report: bool,
+        report_unmatched: &mut dyn FnMut(),
+    ) -> bool {
+        let triangle = edge.triangle.unwrap();
+        if (self.triangles[triangle].links[edge.index] & !3) != 0 {
+            return true;
+        }
+        let start = self.edge_start(edge);
+        let end = self.edge_end(edge);
+        let mut node = self.head;
+        while let Some(current) = node {
+            for index in 0..3 {
+                if skip_linked && (self.triangles[current].links[index] & !3) != 0 {
+                    continue;
+                }
+                let candidate = MeshEdge::new(current, index);
+                if self.edge_end(candidate) != start {
+                    continue;
+                }
+                if self.edge_start(candidate) != end {
+                    continue;
+                }
+                self.triangles[current].links[index] = edge.packed();
+                if let Some(own) = edge.triangle {
+                    self.triangles[own].links[edge.index] = candidate.packed();
+                }
+                return true;
+            }
+            node = self.triangles[current].next;
+        }
+        if report {
+            report_unmatched();
+        }
+        false
+    }
+
+    /// Repairs unlinked edges: every naked edge of the face list is
+    /// collected (in face order, edges in index order); each collected
+    /// edge is matched against the following ones — an edge matches
+    /// when the other edge is the null edge or runs between the same
+    /// vertices reversed — and a match binds both link slots, removes
+    /// the later entry (swap-with-last), counts one fix, and restarts
+    /// the scan at the same position. When the initial count was
+    /// nonzero the report callback receives it and twice the fix
+    /// count. The repair flag is cleared at the end.
+    pub fn repair_unlinked_edges(&mut self, report: &mut dyn FnMut(i32, i32)) {
+        let mut collected: Vec<MeshEdge> = Vec::new();
+        let mut face = self.head;
+        while let Some(current) = face {
+            for index in 0..3 {
+                if (self.triangles[current].links[index] & !3) == 0 {
+                    collected.push(MeshEdge::new(current, index));
+                }
+            }
+            face = self.triangles[current].next;
+        }
+        let original_count = collected.len() as i32;
+        let mut fixed = 0i32;
+        let mut i = 0usize;
+        while i < collected.len() {
+            let mut j = i + 1;
+            if j >= collected.len() {
+                i += 1;
+                continue;
+            }
+            let mut matched = false;
+            while j < collected.len() {
+                let first = collected[i];
+                let second = collected[j];
+                let matches = match second.triangle {
+                    None => true,
+                    Some(_) => {
+                        self.edge_start(first) == self.edge_end(second)
+                            && self.edge_end(first) == self.edge_start(second)
+                    }
+                };
+                if !matches {
+                    j += 1;
+                    continue;
+                }
+                let first_triangle = first.triangle.unwrap();
+                self.triangles[first_triangle].links[first.index] = second.packed();
+                if let Some(second_triangle) = second.triangle {
+                    self.triangles[second_triangle].links[second.index] = first.packed();
+                }
+                remove_at_swap(&mut collected, j);
+                fixed += 1;
+                matched = true;
+                break;
+            }
+            if !matched {
+                i += 1;
+            }
+        }
+        if original_count != 0 {
+            report(original_count, fixed * 2);
+        }
+        self.repair_flag = false;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pair-result hash lookup and the flagged-entry link check.
+// ---------------------------------------------------------------------------
+
+/// One searchable item: the two hash words the lookup mixes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SearchItem {
+    pub hash_x: u32,
+    pub hash_y: u32,
+}
+
+/// One hash-bucket entry: the item pair it was stored for and its
+/// result.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PairEntry {
+    pub left: usize,
+    pub right: usize,
+    pub result: i32,
+}
+
+/// The pair-result hash table: its buckets in order.
+#[derive(Clone, Debug, Default)]
+pub struct PairResultTable {
+    pub buckets: Vec<Vec<PairEntry>>,
+}
+
+/// A search path: the item ids visited and the current depth.
+#[derive(Clone, Debug, Default)]
+pub struct SearchPath {
+    pub nodes: Vec<usize>,
+    pub depth: i32,
+}
+
+/// Looks up the stored result for the pair of items the path selects:
+/// without a path or a table the result is 0. The left item is the
+/// node at depth + 2 and the right item the node at ((9 >> 2*depth) & 3)
+/// + 2; the left hash is hash_y * 0x3442a5 plus hash_x * 0x21528000 and
+/// the right hash is hash_y * 0x1958e9 minus hash_x * 0x538b8000 (all
+/// wrapping); the bucket is (left ^ right) modulo the bucket count,
+/// and the first entry stored for exactly that pair yields its result.
+/// No match yields 0.
+pub fn lookup_pair_result(
+    table: Option<&PairResultTable>,
+    items: &[SearchItem],
+    path: Option<&SearchPath>,
+) -> i32 {
+    let (path, table) = match (path, table) {
+        (Some(path), Some(table)) => (path, table),
+        _ => return 0,
+    };
+    let depth = path.depth;
+    let left = path.nodes[(depth + 2) as usize];
+    let right = path.nodes[(((9u32).wrapping_shr((depth * 2) as u32) & 3) + 2) as usize];
+    let mut left_hash = items[left].hash_y.wrapping_mul(0x3442a5);
+    left_hash = left_hash.wrapping_add(items[left].hash_x.wrapping_mul(0x21528000));
+    let mut right_hash = items[right].hash_y.wrapping_mul(0x1958e9);
+    right_hash = right_hash.wrapping_sub(items[right].hash_x.wrapping_mul(0x538b8000));
+    let bucket = &table.buckets[((left_hash ^ right_hash) % table.buckets.len() as u32) as usize];
+    let count = bucket.len() as i32;
+    let mut i = 0i32;
+    if count > 0 {
+        loop {
+            let entry = &bucket[i as usize];
+            if entry.left == left && entry.right == right {
+                if i == -1 {
+                    return 0;
+                }
+                return bucket[i as usize].result;
+            }
+            i += 1;
+            if i >= count {
+                break;
+            }
+        }
+    }
+    0
+}
+
+/// A reference handed to the link-check visit callback: the entry it
+/// belongs to (as its id) and an extra word — the edge index for an
+/// entry's own reference, the link's tag for a linked reference.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LinkReference {
+    pub value: usize,
+    pub extra: u32,
+}
+
+/// One entry of the link-check list: list membership, three packed
+/// link words, and a flags word.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LinkCheckEntry {
+    pub next: Option<usize>,
+    pub links: [u32; 3],
+    pub flags: u32,
+}
+
+/// The list whose flagged entries' links are checked.
+#[derive(Clone, Debug, Default)]
+pub struct LinkCheckList {
+    pub entries: Vec<LinkCheckEntry>,
+    pub head: Option<usize>,
+}
+
+impl LinkCheckList {
+    /// Checks the links of every entry carrying flag 0x10: for each of
+    /// its three edges the entry's own reference (its id, the edge
+    /// index) is visited; for a linked edge the linked reference (the
+    /// linked entry's id, the link's tag) is visited only when the own
+    /// visit failed, and its success counts as bad while the own
+    /// visit's success counts as good; for a naked edge a failed own
+    /// visit counts as bad directly. Returns whether good exceeds bad.
+    pub fn check_links(&self, visit: &mut dyn FnMut(&LinkReference) -> bool) -> bool {
+        let mut good = 0i32;
+        let mut bad = 0i32;
+        let mut entry = self.head;
+        while let Some(current) = entry {
+            let record = &self.entries[current];
+            if record.flags & 0x10 != 0 {
+                for index in 0..3 {
+                    let own = LinkReference {
+                        value: current,
+                        extra: index as u32,
+                    };
+                    let link = record.links[index];
+                    if (link & !3) != 0 {
+                        let linked = LinkReference {
+                            value: MeshEdge::from_packed(link).triangle.unwrap(),
+                            extra: link & 3,
+                        };
+                        if visit(&own) {
+                            good += 1;
+                        } else if visit(&linked) {
+                            bad += 1;
+                        }
+                    } else if visit(&own) {
+                        good += 1;
+                    } else {
+                        bad += 1;
+                    }
+                }
+            }
+            entry = record.next;
+        }
+        good > bad
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Triangulator block pools: block builders (typed and raw-byte), the
+// vertex/triangle append operations that consume them, pool item
+// release, and a returning append.
+// ---------------------------------------------------------------------------
+
+/// One vertex-pool element: list links, the two data words copied on
+/// append, and a flags word.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PoolVertex {
+    pub next: Option<usize>,
+    pub previous: Option<usize>,
+    pub x: i32,
+    pub y: i32,
+    pub flags: u32,
+}
+
+/// One vertex-pool block: the arena index of its first element, its
+/// free-list head, and its allocated count.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct VertexBlock {
+    pub first: usize,
+    pub free: Option<usize>,
+    pub used: i32,
+}
+
+/// The vertex pool: an arena of elements, its blocks, the element list
+/// head, and the element count.
+#[derive(Clone, Debug, Default)]
+pub struct VertexPool {
+    pub elements: Vec<PoolVertex>,
+    pub blocks: Vec<VertexBlock>,
+    pub head: Option<usize>,
+    pub count: i32,
+}
+
+impl VertexPool {
+    /// Builds a new block of 32 elements chained into a free list
+    /// (each element's next is the following element, the last's is
+    /// none; the free head is the first element and the allocated
+    /// count is 0), appends it to the block list, swaps it with the
+    /// first block when there are several, and returns its block
+    /// index (the swap leaves a fresh block first, as the original's
+    /// callers observe it through the block list head).
+    pub fn add_vertex_block(&mut self) -> usize {
+        let first = self.elements.len();
+        for offset in 0..32 {
+            self.elements.push(PoolVertex {
+                next: if offset < 31 {
+                    Some(first + offset + 1)
+                } else {
+                    None
+                },
+                ..Default::default()
+            });
+        }
+        self.blocks.push(VertexBlock {
+            first,
+            free: Some(first),
+            used: 0,
+        });
+        if self.blocks.len() > 1 {
+            let last = self.blocks.len() - 1;
+            self.blocks.swap(0, last);
+        }
+        0
+    }
+
+    /// Appends a vertex copied from `source`: when the pool is empty
+    /// or its current block (the first block) has no free element, a
+    /// new block is built (the block-builder row above); the block's
+    /// free head is taken (its successor becomes the free head, the
+    /// block's allocated count grows). The taken element receives the
+    /// source's two data words; its flags word is merged in two steps
+    /// — first its bit 0 is taken from the source while its own bits
+    /// above bit 0 are kept, then its bits above bit 0 are taken from
+    /// the source while the merged bit 0 is kept (so the final flags
+    /// equal the source's); its previous link is cleared, it is
+    /// linked at the list head (the old head's previous link points
+    /// back), the count grows, and the new element's id is returned.
+    pub fn append_vertex(&mut self, source: &PoolVertex) -> usize {
+        let block_index = if self.blocks.is_empty() || self.blocks[0].free.is_none() {
+            self.add_vertex_block()
+        } else {
+            0
+        };
+        let element = self.blocks[block_index].free.unwrap();
+        let following = self.elements[element].next;
+        self.blocks[block_index].free = following;
+        self.blocks[block_index].used += 1;
+        self.elements[element].x = source.x;
+        self.elements[element].y = source.y;
+        self.elements[element].flags =
+            (self.elements[element].flags & !1) | (source.flags & 1);
+        self.elements[element].flags =
+            (source.flags & !1) | (self.elements[element].flags & 1);
+        self.elements[element].previous = None;
+        self.elements[element].next = self.head;
+        if let Some(head) = self.head {
+            self.elements[head].previous = Some(element);
+        }
+        self.count += 1;
+        self.head = Some(element);
+        element
+    }
+}
+
+/// One triangle-pool element: list links plus the payload (three
+/// vertex ids, three packed link words, and a flags word).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PoolTriangle {
+    pub next: Option<usize>,
+    pub previous: Option<usize>,
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub flags: u32,
+}
+
+/// One triangle-pool block: the arena index of its first element, its
+/// free-list head, and its allocated count.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TriangleBlock {
+    pub first: usize,
+    pub free: Option<usize>,
+    pub used: i32,
+}
+
+/// The triangle pool: an arena of elements, its blocks, the element
+/// list head, and the element count.
+#[derive(Clone, Debug, Default)]
+pub struct TrianglePool {
+    pub elements: Vec<PoolTriangle>,
+    pub blocks: Vec<TriangleBlock>,
+    pub head: Option<usize>,
+    pub count: i32,
+}
+
+impl TrianglePool {
+    /// Builds a new block of 32 elements chained into a free list,
+    /// appends it to the block list, swaps it with the first block
+    /// when there are several, and returns its block index — the same
+    /// construction as the vertex block builder, on triangle elements.
+    pub fn add_triangle_block(&mut self) -> usize {
+        let first = self.elements.len();
+        for offset in 0..32 {
+            self.elements.push(PoolTriangle {
+                next: if offset < 31 {
+                    Some(first + offset + 1)
+                } else {
+                    None
+                },
+                ..Default::default()
+            });
+        }
+        self.blocks.push(TriangleBlock {
+            first,
+            free: Some(first),
+            used: 0,
+        });
+        if self.blocks.len() > 1 {
+            let last = self.blocks.len() - 1;
+            self.blocks.swap(0, last);
+        }
+        0
+    }
+
+    /// Appends a triangle copied from `source`: when the pool is
+    /// empty or its first block has no free element, a new block is
+    /// built (the block-builder row above); the block's free head is
+    /// taken and its allocated count grows. The taken element receives
+    /// the source's whole payload, its previous link is cleared, it is
+    /// linked at the list head (the old head's previous link points
+    /// back), the count grows, and the new element's id is returned.
+    pub fn append_triangle(&mut self, source: &PoolTriangle) -> usize {
+        let block_index = if self.blocks.is_empty() || self.blocks[0].free.is_none() {
+            self.add_triangle_block()
+        } else {
+            0
+        };
+        let element = self.blocks[block_index].free.unwrap();
+        let following = self.elements[element].next;
+        self.blocks[block_index].free = following;
+        self.blocks[block_index].used += 1;
+        self.elements[element].vertices = source.vertices;
+        self.elements[element].links = source.links;
+        self.elements[element].flags = source.flags;
+        self.elements[element].previous = None;
+        self.elements[element].next = self.head;
+        if let Some(head) = self.head {
+            self.elements[head].previous = Some(element);
+        }
+        self.count += 1;
+        self.head = Some(element);
+        element
+    }
+}
+
+/// A pool of raw byte blocks whose free slots are chained inside the
+/// block bytes themselves: each slot's first word holds the previous
+/// slot's byte offset (0 for the chain's tail, the original's null
+/// pointer), the head word near the block end holds the first free
+/// slot's offset, and the last word holds the allocated count.
+#[derive(Clone, Debug, Default)]
+pub struct RawBlockPool {
+    pub blocks: Vec<Vec<u8>>,
+}
+
+fn raw_block_store_word(block: &mut [u8], offset: usize, value: u32) {
+    block[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+}
+
+impl RawBlockPool {
+    fn add_raw_block(
+        &mut self,
+        size: usize,
+        first_slot: usize,
+        slot_step: usize,
+        head_word: usize,
+        count_word: usize,
+    ) -> usize {
+        let mut block = vec![0u8; size];
+        let mut previous = 0u32;
+        let mut current = first_slot as i32;
+        let mut counter = 0x1fi32;
+        let mut head = first_slot;
+        loop {
+            raw_block_store_word(&mut block, current as usize, previous);
+            head = current as usize;
+            previous = current as u32;
+            counter -= 1;
+            current -= slot_step as i32;
+            if counter < 0 {
+                break;
+            }
+        }
+        raw_block_store_word(&mut block, count_word, 0);
+        raw_block_store_word(&mut block, head_word, head as u32);
+        self.blocks.push(block);
+        if self.blocks.len() > 1 {
+            let last = self.blocks.len() - 1;
+            self.blocks.swap(0, last);
+        }
+        0
+    }
+
+    /// Builds a 0xa08-byte block: 32 free slots of stride 0x50 chained
+    /// from offset 0x9b0 down to offset 0, the free head stored at
+    /// 0xa00 and a zero allocated count at 0xa04; the block is
+    /// appended to the block list and swapped with the first block
+    /// when there are several. Returns the new block's index.
+    pub fn add_large_raw_block(&mut self) -> usize {
+        self.add_raw_block(0xa08, 0x9b0, 0x50, 0xa00, 0xa04)
+    }
+
+    /// Builds a 0x388-byte block: 32 free slots of stride 0x1c chained
+    /// from offset 0x364 down to offset 0, the free head stored at
+    /// 0x380 and a zero allocated count at 0x384; the block is
+    /// appended to the block list and swapped with the first block
+    /// when there are several. Returns the new block's index.
+    pub fn add_small_raw_block(&mut self) -> usize {
+        self.add_raw_block(0x388, 0x364, 0x1c, 0x380, 0x384)
+    }
+}
+
+/// One block of the item-release pool: the first item id it owns (it
+/// owns 32 consecutive ids) and its allocated count.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ReleaseBlock {
+    pub first_item: usize,
+    pub allocated_count: i32,
+}
+
+/// The pool items are released back to.
+#[derive(Clone, Debug, Default)]
+pub struct ItemReleasePool {
+    pub blocks: Vec<ReleaseBlock>,
+}
+
+impl ItemReleasePool {
+    /// Releases one item: a missing item does nothing. The block whose
+    /// 32-id range holds the item has its allocated count decremented;
+    /// when it reaches zero the block is removed (swap-with-last
+    /// removal, the block array's own removal operation; releasing the
+    /// block's storage is allocator substrate). When no block holds
+    /// the item, the diagnostic callback runs.
+    pub fn release_item(&mut self, item: Option<usize>, report: &mut dyn FnMut()) {
+        let item = match item {
+            Some(item) => item,
+            None => return,
+        };
+        for index in 0..self.blocks.len() {
+            let block = self.blocks[index];
+            if item >= block.first_item && item <= block.first_item + 31 {
+                self.blocks[index].allocated_count -= 1;
+                if self.blocks[index].allocated_count == 0 {
+                    remove_at_swap(&mut self.blocks, index);
+                }
+                return;
+            }
+        }
+        report();
+    }
+}
+
+/// A list of entry ids built by repeated appends.
+#[derive(Clone, Debug, Default)]
+pub struct EntryAccumulator {
+    pub entries: Vec<usize>,
+}
+
+impl EntryAccumulator {
+    /// Appends one entry id to the list (growing it is container
+    /// substrate) and returns 1.0.
+    pub fn append_entry(&mut self, entry: usize) -> f64 {
+        self.entries.push(entry);
+        1.0
+    }
+}
+
+/// The stored state the closest-query result is constructed with: the
+/// two global words copied into each new result.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ResultGlobals {
+    pub initialized: bool,
+    pub first: u32,
+    pub second: u32,
+}
+
+/// A closest-query result: direction, hit normal, barycentric
+/// coordinates, and point vectors, the hit fraction, the hit flag, a
+/// counter, and the two global words.
+#[derive(Clone, Copy, Debug)]
+pub struct ClosestResultState {
+    pub direction: Vec4,
+    pub hit_normal: Vec4,
+    pub barycentric: Vec4,
+    pub point: Vec4,
+    pub hit_fraction: f32,
+    pub hit_flags: bool,
+    pub counter: u32,
+    pub global_first: u32,
+    pub global_second: u32,
+}
+
+impl Default for ClosestResultState {
+    fn default() -> Self {
+        ClosestResultState {
+            direction: ZERO_VECTOR,
+            hit_normal: ZERO_VECTOR,
+            barycentric: ZERO_VECTOR,
+            point: ZERO_VECTOR,
+            hit_fraction: 0.0,
+            hit_flags: false,
+            counter: 0,
+            global_first: 0,
+            global_second: 0,
+        }
+    }
+}
+
+/// Constructs a closest-query result: the direction, hit normal, and
+/// barycentric vectors are the zero vector (the point vector is not
+/// set by the construction; the port's default zero stands for its
+/// uninitialised original), the hit fraction is 3.402820018375656e+38,
+/// the hit flag is cleared, and the counter is zero. The global pair
+/// is initialised to zero on first use (guarded by its flag word),
+/// then copied into the result.
+pub fn new_closest_result(globals: &mut ResultGlobals) -> ClosestResultState {
+    let mut result = ClosestResultState::default();
+    result.hit_fraction = 3.402820018375656e38;
+    if !globals.initialized {
+        globals.initialized = true;
+        globals.first = 0;
+        globals.second = 0;
+    }
+    result.global_first = globals.first;
+    result.global_second = globals.second;
+    result
+}
+
+// ---------------------------------------------------------------------------
+// Scene bone-vector selection and AABB construction.
+// ---------------------------------------------------------------------------
+
+/// One scene bone: its position vector and the two field vectors the
+/// bone-vector routines combine.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SceneBone {
+    pub position: Vec4,
+    pub field20: Vec4,
+    pub field30: Vec4,
+}
+
+/// Selects the bone vector most aligned with `direction`: the first
+/// bone's position (loaded through the `copy_bone` callback, the bone
+/// copy routine) is stored with its w bits set to 0x3f000000 and
+/// becomes the output and the best score's vector; the score is the
+/// component product sum with `direction`, summed z plus (y plus x).
+/// Then for i from 1 to 5 the bone at index i >> 1 is copied; on odd i
+/// the broadcast of its field30 y component times its field20 vector
+/// is added in; its w bits become i | 0x3f000000; when its dot with
+/// `direction` (same summation order) exceeds the best score, it
+/// becomes the output and the score.
+pub fn select_best_bone_vector(
+    bones: &[SceneBone; 3],
+    direction: &Vec4,
+    copy_bone: &dyn Fn(&SceneBone) -> Vec4,
+    out: &mut Vec4,
+) {
+    let mut local = copy_bone(&bones[0]);
+    local[3] = f32::from_bits(0x3f000000);
+    *out = local;
+    out[3] = f32::from_bits(0x3f000000);
+    let product = [
+        direction[0] * out[0],
+        direction[1] * out[1],
+        direction[2] * out[2],
+        direction[3] * out[3],
+    ];
+    let mut best = product[2] + (product[1] + product[0]);
+    for i in 1..6i32 {
+        let bone = &bones[(i >> 1) as usize];
+        local = copy_bone(bone);
+        if i & 1 != 0 {
+            let spread = bone.field30[1];
+            for component in 0..4 {
+                local[component] = spread * bone.field20[component] + local[component];
+            }
+        }
+        let iteration_bits = (i as u32) | 0x3f000000;
+        local[3] = f32::from_bits(iteration_bits);
+        let score = local[2] * direction[2] + (local[1] * direction[1] + local[0] * direction[0]);
+        if score > best {
+            *out = local;
+            out[3] = f32::from_bits(iteration_bits);
+            best = score;
+        }
+    }
+}
+
+/// Builds the six scene vectors and hands them to the AABB callback
+/// together with `buffer_address`, which is also the return value:
+/// for each of the three bones, one vector is its position with w
+/// bits 0x3f000000 plus twice its index, and the next is that position
+/// plus the broadcast of its field30 y component times its field20
+/// vector, with w bits one higher.
+pub fn build_scene_vectors_aabb(
+    bones: &[SceneBone; 3],
+    buffer_address: usize,
+    compute_aabb: impl Fn(&[Vec4; 6], usize),
+) -> usize {
+    let mut vectors = [[0.0f32; 4]; 6];
+    for (pair, bone) in bones.iter().enumerate() {
+        let base = pair * 2;
+        vectors[base] = bone.position;
+        vectors[base][3] = f32::from_bits(0x3f000000 + base as u32);
+        vectors[base + 1] = bone.position;
+        let spread = bone.field30[1];
+        for component in 0..4 {
+            vectors[base + 1][component] =
+                spread * bone.field20[component] + vectors[base + 1][component];
+        }
+        vectors[base + 1][3] = f32::from_bits(0x3f000000 + (base + 1) as u32);
+    }
+    compute_aabb(&vectors, buffer_address);
+    buffer_address
+}
+
+// ---------------------------------------------------------------------------
+// Grid point location in a triangulation.
+// ---------------------------------------------------------------------------
+
+/// One triangle of the located triangulation: list membership and
+/// three packed link words.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LocateTriangle {
+    pub next: Option<usize>,
+    pub links: [u32; 3],
+}
+
+/// The result of locating a point: a kind word (0 in face, 1 on edge,
+/// 2 at vertex, 3 degenerate, 4 cycle) and the edge found.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LocateResult {
+    pub kind: i32,
+    pub edge: MeshEdge,
+}
+
+/// A triangulation with a 16-wide lookup grid over its triangles.
+#[derive(Clone, Debug)]
+pub struct LocateMesh {
+    pub triangles: Vec<LocateTriangle>,
+    pub head: Option<usize>,
+    pub grid: [Option<usize>; 256],
+    pub max_iterations: i32,
+}
+
+impl Default for LocateMesh {
+    fn default() -> Self {
+        LocateMesh {
+            triangles: Vec::new(),
+            head: None,
+            grid: [None; 256],
+            max_iterations: 0,
+        }
+    }
+}
+
+impl LocateMesh {
+    fn locate_link(&self, edge: MeshEdge) -> MeshEdge {
+        MeshEdge::from_packed(self.triangles[edge.triangle.unwrap()].links[edge.index])
+    }
+
+    /// Locates the point (x, y): the start edge is the grid triangle
+    /// at (y >> 11) * 16 + (x >> 11), or the head triangle when the
+    /// cell is empty, at index 0. For each root triangle in the list:
+    /// the edge is walked across links while the orientation callback
+    /// reports it negative; then, up to the maximum iteration count,
+    /// the next and previous edges' orientations decide — when the
+    /// better of the two is not negative, the zero-pattern of the
+    /// three orientations selects the result (in-face on the current
+    /// edge, on the better/next/previous edge, at a vertex on the
+    /// next/previous/current edge, or the degenerate result with the
+    /// null edge); otherwise the walk crosses the better edge's link
+    /// with the negated orientation. The next root restarts from the
+    /// previous root's triangle at index 0. When every root is
+    /// exhausted the cycle diagnostic callback runs and the result is
+    /// kind 4 with the null edge.
+    pub fn locate_point(
+        &self,
+        x: i32,
+        y: i32,
+        orientation: &dyn Fn(MeshEdge, i32, i32) -> i32,
+        report_cycle: &mut dyn FnMut(),
+    ) -> LocateResult {
+        let start = self.grid[((y >> 11) * 16 + (x >> 11)) as usize].or(self.head);
+        let mut edge = MeshEdge {
+            triangle: start,
+            index: 0,
+        };
+        let mut root = self.head;
+        while let Some(root_triangle) = root {
+            let iterations = self.max_iterations;
+            let mut current = orientation(edge, x, y);
+            while current < 0 {
+                edge = self.locate_link(edge).next();
+                current = orientation(edge, x, y);
+            }
+            let mut remaining = iterations;
+            while remaining > 0 {
+                let edges = [edge.next(), edge.prev()];
+                let orients = [
+                    orientation(edges[0], x, y),
+                    orientation(edges[1], x, y),
+                ];
+                let best = if orients[0] >= orients[1] { 1 } else { 0 };
+                let best_orient = orients[best];
+                if best_orient >= 0 {
+                    let code = (if current == 0 { 1 } else { 0 })
+                        + (if orients[0] == 0 { 2 } else { 0 })
+                        + (if orients[1] == 0 { 4 } else { 0 });
+                    return match code {
+                        0 => LocateResult { kind: 0, edge },
+                        1 => LocateResult { kind: 1, edge },
+                        2 => LocateResult {
+                            kind: 1,
+                            edge: edges[0],
+                        },
+                        4 => LocateResult {
+                            kind: 1,
+                            edge: edges[1],
+                        },
+                        3 => LocateResult {
+                            kind: 2,
+                            edge: edges[0],
+                        },
+                        6 => LocateResult {
+                            kind: 2,
+                            edge: edges[1],
+                        },
+                        5 => LocateResult { kind: 2, edge },
+                        _ => LocateResult {
+                            kind: 3,
+                            edge: MeshEdge::null(),
+                        },
+                    };
+                }
+                current = -best_orient;
+                edge = self.locate_link(edges[best]);
+                remaining -= 1;
+            }
+            edge = MeshEdge {
+                triangle: Some(root_triangle),
+                index: 0,
+            };
+            root = self.triangles[root_triangle].next;
+        }
+        report_cycle();
+        LocateResult {
+            kind: 4,
+            edge: MeshEdge::null(),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Constraint-item processing along linked edges, edge-filter removal,
+// and the two-item edge process that combines lookup and removal.
+// ---------------------------------------------------------------------------
+
+/// One triangle carrying only packed link words, for the item
+/// processing walks.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ItemTriangle {
+    pub links: [u32; 3],
+}
+
+/// One processable item: an enabled byte and its data word.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ProcessItem {
+    pub enabled: bool,
+    pub data: i32,
+}
+
+/// Processes at most two items along a linked edge chain: for each of
+/// the two items, an enabled item is applied (through the `apply_item`
+/// callback, the item-application row of the constraint table) with
+/// the current edge and its data; then the current edge's link is
+/// read, and when it is the null edge the walk returns, otherwise the
+/// walk continues at the linked edge.
+pub fn process_items_along_edge(
+    triangles: &[ItemTriangle],
+    mut edge: MeshEdge,
+    items: &[ProcessItem; 2],
+    apply_item: &mut dyn FnMut(MeshEdge, i32),
+) {
+    for item in items.iter() {
+        if item.enabled {
+            apply_item(edge, item.data);
+        }
+        let next = triangles[edge.triangle.unwrap()].links[edge.index];
+        if (next & !3) == 0 {
+            return;
+        }
+        edge = MeshEdge::from_packed(next);
+    }
+}
+
+/// One entry of the edge-filter map: the vertex pair it is keyed by
+/// and its filter value.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct EdgeFilterEntry {
+    pub first: usize,
+    pub second: usize,
+    pub filter_value: u32,
+}
+
+/// The edge-filter map: entries in storage order (lookup and removal
+/// by exact vertex pair; the count is the entry count).
+#[derive(Clone, Debug, Default)]
+pub struct EdgeFilterMap {
+    pub entries: Vec<EdgeFilterEntry>,
+}
+
+impl EdgeFilterMap {
+    fn get(&self, first: usize, second: usize) -> Option<EdgeFilterEntry> {
+        self.entries
+            .iter()
+            .find(|entry| entry.first == first && entry.second == second)
+            .copied()
+    }
+
+    fn remove(&mut self, first: usize, second: usize) {
+        if let Some(position) = self
+            .entries
+            .iter()
+            .position(|entry| entry.first == first && entry.second == second)
+        {
+            self.entries.remove(position);
+        }
+    }
+}
+
+/// Removes one edge from the filter map: without a map nothing
+/// happens. The edge's start and end vertex ids are taken; when the
+/// map holds an entry for that pair, its filter value is passed to
+/// the `insert_filter` callback (the filter-set insertion) and the
+/// entry is removed. When the map is then empty, the `cleanup`
+/// callback runs (the owner's empty-map cleanup).
+pub fn remove_edge_filter_entry(
+    triangles: &[WalkTriangle],
+    edge: MeshEdge,
+    map: &mut Option<EdgeFilterMap>,
+    insert_filter: &mut dyn FnMut(u32),
+    cleanup: &mut dyn FnMut(),
+) {
+    if let Some(map) = map {
+        let triangle = &triangles[edge.triangle.unwrap()];
+        let first = triangle.vertices[edge.index];
+        let second = triangle.vertices[(9 >> (2 * edge.index)) & 3];
+        if let Some(entry) = map.get(first, second) {
+            insert_filter(entry.filter_value);
+            map.remove(first, second);
+        }
+        if map.entries.is_empty() {
+            cleanup();
+        }
+    }
+}
+
+/// Processes the two items of an edge and its linked edge: both
+/// items' enabled bytes are cleared first. For each of the two steps
+/// the pair-result lookup callback is run on the current edge; a
+/// nonzero value is assigned into the item (through the `assign`
+/// callback), the item is enabled, and the filter-removal callback
+/// runs on the edge. The step's result words are recorded — the
+/// current triangle and its link word — and when the link is the null
+/// edge the walk breaks; otherwise it continues at the linked edge
+/// and the result's low word becomes the linked triangle. Returns the
+/// packed pair: the last recorded triangle in the high word and the
+/// last recorded word in the low word.
+pub fn process_edge_pair_items(
+    triangles: &[ItemTriangle],
+    mut edge: MeshEdge,
+    items: &mut [ProcessItem; 2],
+    lookup: &mut dyn FnMut(MeshEdge) -> u32,
+    assign: &mut dyn FnMut(&mut ProcessItem, u32),
+    remove_filter: &mut dyn FnMut(MeshEdge),
+) -> u64 {
+    items[0].enabled = false;
+    items[1].enabled = false;
+    let mut result_last = 0u32;
+    let mut result_previous = 0u32;
+    for item in items.iter_mut() {
+        let value = lookup(edge);
+        if value != 0 {
+            assign(item, value);
+            item.enabled = true;
+            remove_filter(edge);
+        }
+        let node = edge.triangle.unwrap();
+        let packed = triangles[node].links[edge.index];
+        result_previous = node as u32;
+        result_last = packed;
+        if (packed & !3) == 0 {
+            break;
+        }
+        edge = MeshEdge::from_packed(packed);
+        result_last = edge.triangle.unwrap() as u32;
+    }
+    ((result_previous as u64) << 32) | (result_last as u64)
+}
+
+// ---------------------------------------------------------------------------
+// Averaged closest distance over repeated closest queries.
+// ---------------------------------------------------------------------------
+
+/// Averages a closest-query measure over `count` points: a temporary
+/// list collects, for each step, the point moved by the broadcast of
+/// (scale minus the signed root) halved — the signed root is the
+/// square root of the query callback's return (the owner's closest
+/// query, the implemented closest-result row on another owner type),
+/// negated when the query's flag is set — times the query's output
+/// vector, added to the point. The point then becomes the sum of the
+/// collected vectors scaled by the reciprocal of the count, a final
+/// query's signed root is computed the same way, and that value is
+/// returned.
+pub fn averaged_closest_distance(
+    scale: f32,
+    point: &mut Vec4,
+    count: i32,
+    query: &mut dyn FnMut(&Vec4, &mut Vec4, &mut bool) -> f32,
+) -> f32 {
+    let mut flag = false;
+    let mut temporary: Vec4 = ZERO_VECTOR;
+    let mut collected: Vec<Vec4> = Vec::new();
+    for _ in 0..count {
+        let root = (query(point, &mut temporary, &mut flag) as f64).sqrt() as f32;
+        let mut signed = root;
+        if flag {
+            signed = -signed;
+        }
+        let factor = ((scale - signed) as f64 * 0.5) as f32;
+        let moved = [
+            factor * temporary[0] + point[0],
+            factor * temporary[1] + point[1],
+            factor * temporary[2] + point[2],
+            factor * temporary[3] + point[3],
+        ];
+        *point = moved;
+        collected.push(moved);
+    }
+    *point = ZERO_VECTOR;
+    for item in collected.iter() {
+        for component in 0..4 {
+            point[component] = item[component] + point[component];
+        }
+    }
+    let reciprocal = 1.0f32 / collected.len() as f32;
+    for component in 0..4 {
+        point[component] *= reciprocal;
+    }
+    let root = (query(point, &mut temporary, &mut flag) as f64).sqrt() as f32;
+    let mut signed = root;
+    if flag {
+        signed = -signed;
+    }
+    signed
+}
+
+// ---------------------------------------------------------------------------
+// Boundary-loop extraction and merging, the conforming flip pass, and
+// the AABB-tree build over a triangle list.
+// ---------------------------------------------------------------------------
+
+/// One face of the loop-extraction mesh: list membership, three
+/// vertex ids, three packed link words, and a material index.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LoopFace {
+    pub next: Option<usize>,
+    pub vertices: [usize; 3],
+    pub links: [u32; 3],
+    pub material: i32,
+}
+
+/// Extracts boundary loops: every naked edge of every face whose
+/// material matches `material` (or of every face when it is -1)
+/// starts its own one-edge loop. The loops are then merged in
+/// repeated passes until a pass merges nothing: a pair of loops whose
+/// ends are not closed is joined when the second starts where the
+/// first ends (its edges are appended to the first and it is removed,
+/// swap-with-last) or when the first starts where the second ends
+/// (the first's edges are appended to the second, the two loop slots
+/// are swapped, and the slot then holding the first is removed). The
+/// loop with the greatest extent (the `loop_extent` callback, the
+/// implemented edge-extent row on the loop's edges) is swapped to the
+/// front, all loops are appended to `out_loops`, and the loop count
+/// is returned. No loops returns 0.
+#[allow(clippy::too_many_arguments)]
+pub fn extract_boundary_loops(
+    faces: &[LoopFace],
+    head: Option<usize>,
+    material: i32,
+    loop_extent: &dyn Fn(&[MeshEdge], &[LoopFace]) -> f32,
+    out_loops: &mut Vec<Vec<MeshEdge>>,
+) -> i32 {
+    let mut loops: Vec<Vec<MeshEdge>> = Vec::new();
+    let mut face = head;
+    while let Some(current) = face {
+        let record = &faces[current];
+        if material == -1 || record.material == material {
+            for index in 0..3 {
+                if (record.links[index] & !3) == 0 {
+                    loops.push(vec![MeshEdge::new(current, index)]);
+                }
+            }
+        }
+        face = record.next;
+    }
+    if loops.is_empty() {
+        return 0;
+    }
+    let loop_start = |loops: &[Vec<MeshEdge>], which: usize| -> usize {
+        let edge = loops[which][0];
+        faces[edge.triangle.unwrap()].vertices[edge.index]
+    };
+    let loop_end = |loops: &[Vec<MeshEdge>], which: usize| -> usize {
+        let edge = *loops[which].last().unwrap();
+        faces[edge.triangle.unwrap()].vertices[(9 >> (2 * edge.index)) & 3]
+    };
+    loop {
+        let mut merged_any = false;
+        let mut i = 0i32;
+        while (i as usize) < loops.len() {
+            let mut k = i + 1;
+            while (k as usize) < loops.len() {
+                let ends_a = (loop_start(&loops, i as usize), loop_end(&loops, i as usize));
+                if ends_a.0 == ends_a.1 {
+                    k += 1;
+                    continue;
+                }
+                let ends_b = (loop_start(&loops, k as usize), loop_end(&loops, k as usize));
+                if ends_b.0 == ends_b.1 {
+                    k += 1;
+                    continue;
+                }
+                if ends_b.0 == ends_a.1 {
+                    let taken = loops[k as usize].clone();
+                    loops[i as usize].extend(taken);
+                    remove_at_swap(&mut loops, k as usize);
+                    merged_any = true;
+                    // The original decrements k and the loop increment
+                    // restores it: the same slot is examined again.
+                    continue;
+                } else if ends_a.0 == ends_b.1 {
+                    let taken = loops[i as usize].clone();
+                    loops[k as usize].extend(taken);
+                    loops.swap(i as usize, k as usize);
+                    remove_at_swap(&mut loops, k as usize);
+                    merged_any = true;
+                    // The original sets k to one before the removed
+                    // slot and the loop increment restores it: the
+                    // same slot is examined again.
+                    continue;
+                }
+                k += 1;
+            }
+            i += 1;
+        }
+        if !merged_any {
+            break;
+        }
+    }
+    let mut best_index = 0usize;
+    let mut best = loop_extent(&loops[0], faces);
+    for index in 1..loops.len() {
+        let area = loop_extent(&loops[index], faces);
+        if area > best {
+            best = area;
+            best_index = index;
+        }
+    }
+    if best_index != 0 {
+        loops.swap(0, best_index);
+    }
+    let count = loops.len() as i32;
+    out_loops.extend(loops);
+    count
+}
+
+/// Repeatedly flips non-conforming edges until a full pass flips
+/// nothing: each pass walks the face list and, for every edge that
+/// does not conform (the `conforms` callback) and is flippable (the
+/// `flippable` callback), flips it (the `flip` callback) and marks
+/// the pass changed.
+pub fn conform_all_edges(
+    head: Option<usize>,
+    faces: &[LocateTriangle],
+    conforms: &dyn Fn(MeshEdge) -> bool,
+    flippable: &dyn Fn(MeshEdge) -> bool,
+    flip: &mut dyn FnMut(MeshEdge) -> MeshEdge,
+) {
+    loop {
+        let mut changed = false;
+        let mut face = head;
+        while let Some(current) = face {
+            for index in 0..3 {
+                let mut edge = MeshEdge::new(current, index);
+                if !conforms(edge) && flippable(edge) {
+                    edge = flip(edge);
+                    let _ = edge;
+                    changed = true;
+                }
+            }
+            face = faces[current].next;
+        }
+        if !changed {
+            break;
+        }
+    }
+}
+
+/// One triangle of the tree build: list membership, its three vertex
+/// positions, its checked vector, and its tree index.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TreeTriangle {
+    pub next: Option<usize>,
+    pub vertices: [Vec4; 3],
+    pub checked: Vec4,
+    pub tree_index: i32,
+}
+
+/// The mesh an AABB tree is built over.
+#[derive(Clone, Debug, Default)]
+pub struct TreeMesh {
+    pub triangles: Vec<TreeTriangle>,
+    pub head: Option<usize>,
+}
+
+impl TreeMesh {
+    /// Builds the AABB tree over the triangle list: the sub-object
+    /// reset callback runs first (the tree owner's own reset). Each
+    /// triangle whose checked vector passes the vector-is-ok callback
+    /// at tolerance 0.0001 gets a box from the box callback, expanded
+    /// on both sides by the box diagonal's length — square root of the
+    /// (low minus high) squared length, summed z plus (y plus x) —
+    /// halved and scaled by 0.01 (both in double precision before the
+    /// float store); it takes the next sequential tree index and is
+    /// collected with its box. Failing triangles take index
+    /// 0x7fffffff. The tree-build callback then receives the boxes and
+    /// collected triangle ids and returns the index mapping, which is
+    /// written back into every collected triangle.
+    pub fn build_aabb_tree(
+        &mut self,
+        reset_subobject: &mut dyn FnMut(),
+        vector_is_ok: &dyn Fn(&Vec4, f32) -> bool,
+        compute_box: &dyn Fn(&[Vec4; 3]) -> (Vec4, Vec4),
+        build_tree: &mut dyn FnMut(&[(Vec4, Vec4)], &[usize]) -> Vec<i32>,
+    ) {
+        reset_subobject();
+        let mut boxes: Vec<(Vec4, Vec4)> = Vec::new();
+        let mut nodes: Vec<usize> = Vec::new();
+        let mut index = 0i32;
+        let mut triangle = self.head;
+        while let Some(current) = triangle {
+            let record = self.triangles[current];
+            if vector_is_ok(&record.checked, 0.0001) {
+                let (low, high) = compute_box(&record.vertices);
+                let difference = sub4(&low, &high);
+                let squared = [
+                    difference[0] * difference[0],
+                    difference[1] * difference[1],
+                    difference[2] * difference[2],
+                    difference[3] * difference[3],
+                ];
+                let sum = squared[2] + (squared[1] + squared[0]);
+                let mut length = (sum.sqrt() as f64 * 0.5) as f32;
+                length = (length as f64 * 0.009999999776482582) as f32;
+                let expanded_low = [
+                    low[0] - length,
+                    low[1] - length,
+                    low[2] - length,
+                    low[3] - length,
+                ];
+                let expanded_high = [
+                    high[0] + length,
+                    high[1] + length,
+                    high[2] + length,
+                    high[3] + length,
+                ];
+                self.triangles[current].tree_index = index;
+                index += 1;
+                boxes.push((expanded_low, expanded_high));
+                nodes.push(current);
+            } else {
+                self.triangles[current].tree_index = 0x7fffffff;
+            }
+            triangle = record.next;
+        }
+        let mapping = build_tree(&boxes, &nodes);
+        let mut triangle = self.head;
+        while let Some(current) = triangle {
+            let stored = self.triangles[current].tree_index;
+            if stored != 0x7fffffff {
+                self.triangles[current].tree_index = mapping[stored as usize];
+            }
+            triangle = self.triangles[current].next;
+        }
+    }
+}
