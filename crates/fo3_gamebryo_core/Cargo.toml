@@ -7,3 +7,4 @@ edition = "2021"
 glam = { workspace = true }
 thiserror = { workspace = true }
 slotmap = { workspace = true }
+fo3_esm = { path = "../fo3_esm" }
