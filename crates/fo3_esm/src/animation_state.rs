@@ -329,7 +329,7 @@ impl TextHolder {
         for entry in entries {
             if let Some(text) = &entry.text {
                 if prefix_matches_case_insensitive(text, prefix, length) {
-                    return lower_of_signed_byte(text.as_bytes()[length]);
+                    return lower_of_signed_byte(text.as_bytes().get(length).copied().unwrap_or(0));
                 }
             }
         }
@@ -414,7 +414,7 @@ impl SequenceSet {
                     if let Some(out) = time_out.as_deref_mut() {
                         *out = key.time;
                     }
-                    return lower_of_signed_byte(name.as_bytes()[length]);
+                    return lower_of_signed_byte(name.as_bytes().get(length).copied().unwrap_or(0));
                 }
             }
         }
