@@ -12,8 +12,8 @@
 //! - `references/nifxml/nif.xml:L4214` (`NiControllerSequence`)
 
 use crate::types::{KeyGroup, KeyType, NiQuatTransform, QuatKey, Vector3};
-use byteorder::{LittleEndian, ReadBytesExt};
-use std::io::{self, Read};
+use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
+use std::io::{self, Read, Write};
 
 /// 文字列パレット（0x00 区切りの文字列バッファ）。
 ///
@@ -264,6 +264,117 @@ impl NiBSplineBasisData {
         let num_control_points = reader.read_u32::<LittleEndian>()?;
         Ok(NiBSplineBasisData { num_control_points })
     }
+
+    /// SaveBinary: base save writes no fields, then the control point
+    /// count is written as one 4-byte scalar.
+    pub fn write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_u32::<LittleEndian>(self.num_control_points)
+    }
+
+    /// Class name string for the RTTI / viewer-string facilities.
+    pub fn class_name() -> &'static str {
+        "NiBSplineBasisData"
+    }
+
+    /// GetViewerStrings: the base class entries followed by this
+    /// class's own name string.
+    pub fn viewer_strings(base: &[String]) -> Vec<String> {
+        let mut out = base.to_vec();
+        out.push(Self::class_name().to_string());
+        out
+    }
+
+    /// IsEqual: after the base type check passes, equality is the
+    /// control point count stored at offset 8 in both objects.
+    pub fn is_equal(&self, other: &NiBSplineBasisData, same_type: bool) -> bool {
+        if !same_type {
+            return false;
+        }
+        self.num_control_points == other.num_control_points
+    }
+}
+
+/// The spline basis object itself: control point count plus the cached
+/// basis state (four weights, last time, span ends), all zeroed by the
+/// constructor except the count.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NiBSplineBasis {
+    /// Base-init parameter 1 from the constructor
+    pub degree_arg: i32,
+    /// Control point count (constructor argument 2)
+    pub num_control_points: i32,
+    /// Base-init parameter 3 from the constructor
+    pub base_arg: i32,
+    /// Basis weights (zeroed by the constructor)
+    pub weights: [f32; 4],
+    /// Last-time cache (zeroed by the constructor)
+    pub last_time: f32,
+    /// Span start (zeroed by the constructor)
+    pub min_control_point: i32,
+    /// Span end (zeroed by the constructor)
+    pub max_control_point: i32,
+}
+
+impl NiBSplineBasis {
+    pub fn new(degree_arg: i32, num_control_points: i32, base_arg: i32) -> Self {
+        NiBSplineBasis {
+            degree_arg,
+            num_control_points,
+            base_arg,
+            weights: [0.0; 4],
+            last_time: 0.0,
+            min_control_point: 0,
+            max_control_point: 0,
+        }
+    }
+}
+
+/// Runtime spline implementation object created by the factory: its
+/// basis carries the factory defaults (no control points, last time
+/// -1.0, span 0..3).
+#[derive(Clone, Debug, PartialEq)]
+pub struct NiSplineImpl {
+    pub basis: NiBSplineBasis,
+}
+
+impl NiSplineImpl {
+    /// Factory: a fresh impl whose basis defaults are count 0,
+    /// last time -1.0, min control point 0, max control point 3.
+    pub fn create() -> Self {
+        let mut basis = NiBSplineBasis::new(0, 0, 0);
+        basis.last_time = -1.0;
+        basis.min_control_point = 0;
+        basis.max_control_point = 3;
+        NiSplineImpl { basis }
+    }
+}
+
+/// A created spline object: the owner's basis block is copied into it;
+/// its own fields start at last time -1.0, two zero words, and 3.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SplineObject {
+    pub basis: NiBSplineBasis,
+    pub flags: u8,
+    pub field_00: u32,
+    pub field_18: u32,
+    pub field_1c: u32,
+}
+
+/// Owner-side creation: allocate the object with its constructor
+/// defaults, run the vertex-buffer-set creation with `flags`, then
+/// copy the owner's basis block over the object's basis block.
+pub fn create_spline_object(owner_basis: &NiBSplineBasis, flags: u8) -> SplineObject {
+    let mut basis = NiBSplineBasis::new(0, 0, 0);
+    basis.last_time = -1.0;
+    let mut obj = SplineObject {
+        basis,
+        flags,
+        field_00: 0,
+        field_18: 0,
+        field_1c: 3,
+    };
+    obj.basis = owner_basis.clone();
+    obj
 }
 
 /// Bスプライン制御点データ配列（浮動小数点またはコンパクト整数）。
