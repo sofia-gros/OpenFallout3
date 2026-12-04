@@ -1,7 +1,8 @@
 //! エンジン状態 (`ScriptVm`) と .fos の間のマッピング。
 //!
 //! # マッピングされる面 (V4b の対象)
-//! - ヘッダ項目 (プレイヤー名/レベル/位置/プレイ時間) とプラグイン列
+//! - ヘッダ項目 (プレイヤー名/レベル/カルマ称号/現在地名/プレイ時間)
+    //!   とプラグイン列
 //! - クエストごとの到達ステージ集合 (QUST 変更レコードのステージブロック)
 //! - クエストに付属するスクリプト変数 (TESScript ブロック)
 //!
@@ -39,8 +40,11 @@ use crate::record::{form_type_for_index, ChangeRecord, FORM_TYPE_QUEST, QUEST_TY
 pub struct SaveMeta {
     pub player_name: String,
     pub player_level: u32,
-    pub player_location: String,
+    /// カルマ称号 (ヘッダのソース A)。
+    pub karma_title: String,
+    /// 現在地名 (ヘッダのソース B)。
     pub location_name: String,
+    /// プレイ時間文字列 (ヘッダのソース D)。
     pub play_time: String,
     pub plugins: Vec<String>,
 }
@@ -194,10 +198,10 @@ impl EngineSaveState {
         let mut file = SaveFile {
             header: SaveHeader {
                 player_name: self.meta.player_name.clone().into_bytes(),
-                player_location: self.meta.player_location.clone().into_bytes(),
+                karma_title: self.meta.karma_title.clone().into_bytes(),
                 player_level: self.meta.player_level,
-                play_time: self.meta.play_time.clone().into_bytes(),
                 location_name: self.meta.location_name.clone().into_bytes(),
+                play_time: self.meta.play_time.clone().into_bytes(),
                 ..SaveHeader::default()
             },
             plugins: self.meta.plugins.clone(),
@@ -214,44 +218,42 @@ impl EngineSaveState {
                     value: *value,
                 })
                 .collect();
-            let mut flags = 0u32;
-            if !quest.reached_stages.is_empty() {
-                flags |= 0x8000_0000;
-            }
-            if !vars.is_empty() {
-                flags |= 0x4000_0000;
-            }
+            // 実セーブの文法: payload は spacer フレーミングの
+            // セクション列 (クエスト本体 + スクリプトは同一 payload 内)。
+            let quest_block = QuestBlock {
+                base_data: None,
+                quest_flags: None,
+                float_field: None,
+                stages: if quest.reached_stages.is_empty() {
+                    None
+                } else {
+                    Some(
+                        quest
+                            .reached_stages
+                            .iter()
+                            .filter(|s| **s <= u8::MAX as u16)
+                            .map(|s| QuestStageEntry {
+                                stage_index: *s as u8,
+                                byte2: 0,
+                                log_entries: Vec::new(),
+                            })
+                            .collect(),
+                    )
+                },
+                script: if vars.is_empty() {
+                    None
+                } else {
+                    Some(ScriptBlock { vars, tail: None })
+                },
+                pairs: None,
+            };
+            let flags = quest_block.change_flags();
             if flags == 0 {
                 continue;
             }
-            let quest_block = QuestBlock {
-                quest_flags: None,
-                stages: Some(
-                    quest
-                        .reached_stages
-                        .iter()
-                        .filter(|s| **s <= u8::MAX as u16)
-                        .map(|s| QuestStageEntry {
-                            stage_index: *s as u8,
-                            byte2: 0,
-                            log_entries: Vec::new(),
-                        })
-                        .collect(),
-                ),
-            };
-            let mut blocks: Vec<Vec<u8>> = vec![quest_block.encode(flags)];
-            if !vars.is_empty() {
-                blocks.push(
-                    ScriptBlock {
-                        vars,
-                        tail: None,
-                    }
-                    .encode(),
-                );
-            }
-            let refs: Vec<&[u8]> = blocks.iter().map(|b| b.as_slice()).collect();
-            let data = crate::payload::join_blocks(&refs)
-                .expect("quest/script blocks always fit the u16 block size");
+            let data = quest_block
+                .encode()
+                .expect("quest payload counts always fit the u8 count fields");
             file.change_records.push(ChangeRecord {
                 ref_id: quest.quest.0,
                 change_flags: flags,
@@ -270,8 +272,7 @@ impl EngineSaveState {
         let meta = SaveMeta {
             player_name: String::from_utf8_lossy(&file.header.player_name).into_owned(),
             player_level: file.header.player_level,
-            player_location: String::from_utf8_lossy(&file.header.player_location)
-                .into_owned(),
+            karma_title: String::from_utf8_lossy(&file.header.karma_title).into_owned(),
             location_name: String::from_utf8_lossy(&file.header.location_name).into_owned(),
             play_time: String::from_utf8_lossy(&file.header.play_time).into_owned(),
             plugins: file.plugins.clone(),
@@ -285,11 +286,9 @@ impl EngineSaveState {
             if form_type_for_index(record.form_type_index) != Some(FORM_TYPE_QUEST) {
                 continue;
             }
-            let Ok(blocks) = crate::payload::split_blocks(&record.data) else {
-                continue;
-            };
-            let Some(first) = blocks.first() else { continue };
-            let Ok(quest_block) = QuestBlock::decode(first, record.change_flags) else {
+            let Ok(quest_block) =
+                QuestBlock::decode(&record.data, record.change_flags)
+            else {
                 continue;
             };
             let mut reached: Vec<u16> = quest_block
@@ -307,13 +306,11 @@ impl EngineSaveState {
                 reached_stages: reached,
                 ..Default::default()
             });
-            if let Some(script_bytes) = blocks.get(1) {
-                if let Ok(script) = ScriptBlock::decode(script_bytes) {
-                    for var in script.vars {
-                        state
-                            .script_vars
-                            .push((FormId(record.ref_id), var.id as u16, var.value));
-                    }
+            if let Some(script) = &quest_block.script {
+                for var in &script.vars {
+                    state
+                        .script_vars
+                        .push((FormId(record.ref_id), var.id as u16, var.value));
                 }
             }
         }
