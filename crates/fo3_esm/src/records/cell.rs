@@ -5,7 +5,9 @@
 
 use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
-use crate::types::{FormId, SUB_DATA, SUB_EDID, SUB_FULL, SUB_LNAM, SUB_LTMP, SUB_XCLC, SUB_XCLL};
+use crate::types::{
+    FormId, SUB_DATA, SUB_EDID, SUB_FULL, SUB_LNAM, SUB_LTMP, SUB_XCIM, SUB_XCLC, SUB_XCLL,
+};
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor, Read};
 
@@ -86,6 +88,8 @@ pub struct CellRecord {
     pub lighting_template: Option<FormId>,
     /// ライティングテンプレートフラグ (LNAM)
     pub lighting_template_flags: Option<u32>,
+    /// イメージスペース参照 FormID (XCIM, Phase 10c)
+    pub image_space: Option<FormId>,
 }
 
 impl CellRecord {
@@ -103,6 +107,7 @@ impl CellRecord {
         let mut lighting = None;
         let mut lighting_template = None;
         let mut lighting_template_flags = None;
+        let mut image_space = None;
 
         for sub in subrecords {
             match sub.type_id {
@@ -142,6 +147,12 @@ impl CellRecord {
                         lighting_template = Some(FormId(cursor.read_u32::<LittleEndian>()?));
                     }
                 }
+                SUB_XCIM => {
+                    if sub.data.len() >= 4 {
+                        let mut cursor = Cursor::new(&sub.data);
+                        image_space = Some(FormId(cursor.read_u32::<LittleEndian>()?));
+                    }
+                }
                 SUB_LNAM => {
                     if sub.data.len() >= 4 {
                         let mut cursor = Cursor::new(&sub.data);
@@ -161,6 +172,7 @@ impl CellRecord {
             lighting,
             lighting_template,
             lighting_template_flags,
+            image_space,
         })
     }
 }

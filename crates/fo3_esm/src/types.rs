@@ -48,6 +48,8 @@ impl From<&[u8; 4]> for FourCC {
 pub const REC_TES4: FourCC = FourCC(*b"TES4");
 pub const REC_GRUP: FourCC = FourCC(*b"GRUP");
 pub const REC_GMST: FourCC = FourCC(*b"GMST");
+pub const REC_IMGS: FourCC = FourCC(*b"IMGS");
+pub const REC_IMAD: FourCC = FourCC(*b"IMAD");
 pub const REC_STAT: FourCC = FourCC(*b"STAT");
 pub const REC_SCOL: FourCC = FourCC(*b"SCOL");
 pub const REC_DOOR: FourCC = FourCC(*b"DOOR");
@@ -106,6 +108,18 @@ pub const REC_HDPT: FourCC = FourCC(*b"HDPT");
 pub const REC_VTYP: FourCC = FourCC(*b"VTYP");
 
 pub const SUB_EDID: FourCC = FourCC(*b"EDID");
+pub const SUB_DNAM: FourCC = FourCC(*b"DNAM");
+pub const SUB_BNAM: FourCC = FourCC(*b"BNAM");
+pub const SUB_VNAM: FourCC = FourCC(*b"VNAM");
+pub const SUB_RNAM: FourCC = FourCC(*b"RNAM");
+pub const SUB_UNAM: FourCC = FourCC(*b"UNAM");
+pub const SUB_NAM1: FourCC = FourCC(*b"NAM1");
+pub const SUB_NAM3: FourCC = FourCC(*b"NAM3");
+pub const SUB_NAM4: FourCC = FourCC(*b"NAM4");
+pub const SUB_XNAM: FourCC = FourCC(*b"XNAM");
+pub const SUB_YNAM: FourCC = FourCC(*b"YNAM");
+pub const SUB_XCIM: FourCC = FourCC(*b"XCIM");
+
 pub const SUB_PKDT: FourCC = FourCC(*b"PKDT");
 pub const SUB_PLDT: FourCC = FourCC(*b"PLDT");
 pub const SUB_PTDT: FourCC = FourCC(*b"PTDT");

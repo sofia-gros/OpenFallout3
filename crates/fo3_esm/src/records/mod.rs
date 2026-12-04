@@ -25,6 +25,7 @@ pub mod glob;
 pub mod hair;
 pub mod hdpt;
 pub mod idle;
+pub mod image_space;
 pub mod ipct;
 pub mod items;
 pub mod lvli;
@@ -52,6 +53,7 @@ pub use armo::ArmorRecord;
 pub use avif::ActorValueRecord;
 pub use bptd::{BodyPart, BodyPartDataRecord, BodyPartNodeData};
 pub use clas::{ClassData, ClassRecord};
+pub use image_space::{ImadRecord, ImgsRecord};
 pub use cell::{CellLighting, CellRecord};
 pub use crea::{
     CreatureAiData, CreatureBaseData, CreatureFaction, CreatureRecord, CreatureSound,

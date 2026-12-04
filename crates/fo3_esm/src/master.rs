@@ -31,6 +31,7 @@ use crate::records::equipment::{AmmoRecord, WeapRecord};
 use crate::records::items::GmstValue;
 use crate::records::hair::HairRecord;
 use crate::records::idle::IdleRecord;
+use crate::records::image_space::{ImadRecord, ImgsRecord};
 use crate::records::light::LightRecord;
 use crate::records::lvli::LvliRecord;
 use crate::records::mesg::MesgRecord;
@@ -127,6 +128,12 @@ pub struct EsmMasterContext {
     pub head_part_map: HashMap<FormId, HeadPartRecord>,
     /// FormID からボイスタイプレコードへのマップ (VTYP)
     pub voice_type_map: HashMap<FormId, VoiceTypeRecord>,
+    /// FormID からイメージスペースレコードへのマップ (IMGS, Phase 10c)
+    pub imgs_map: HashMap<FormId, ImgsRecord>,
+    /// FormID からイメージスペース修飾レコードへのマップ (IMAD, Phase 10c)
+    pub imad_map: HashMap<FormId, ImadRecord>,
+    /// IMAD を EDID (大文字) で引く索引 (スクリプト VM の名前指定用, Phase 10c)
+    pub imad_edid_map: HashMap<String, FormId>,
 
 }
 
@@ -182,6 +189,7 @@ impl EsmMasterContext {
         ) = reader.read_combat_maps().unwrap_or_default();
         let gmst_map = reader.read_gmst_map().unwrap_or_default();
         let (weapon_map, ammo_map) = reader.read_weapon_maps().unwrap_or_default();
+        let (imgs_map, imad_map) = reader.read_image_space_maps().unwrap_or_default();
         let (
             race_map,
             actor_value_map,
@@ -234,7 +242,9 @@ impl EsmMasterContext {
             eyes_map,
             head_part_map,
             voice_type_map,
-
+            imgs_map,
+            imad_map,
+            imad_edid_map: HashMap::new(),
         };
         ctx.rebuild_indexes();
         Ok(ctx)
@@ -254,6 +264,13 @@ impl EsmMasterContext {
             if !m.editor_id.is_empty() {
                 self.mesg_edid_map
                     .insert(m.editor_id.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.imad_edid_map.clear();
+        for (form_id, m) in &self.imad_map {
+            if !m.edid.is_empty() {
+                self.imad_edid_map
+                    .insert(m.edid.to_ascii_uppercase(), *form_id);
             }
         }
         self.soun_edid_map.clear();
@@ -427,6 +444,8 @@ impl EsmMasterContext {
             order,
             plugin,
         );
+        merge_map(&mut self.imgs_map, part.imgs_map, order, plugin);
+        merge_map(&mut self.imad_map, part.imad_map, order, plugin);
         // GMST は EDID キー: 後続プラグインが先行を上書きする
         for (edid, value) in part.gmst_map {
             self.gmst_map.insert(edid, value);

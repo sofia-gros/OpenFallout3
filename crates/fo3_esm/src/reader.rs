@@ -15,7 +15,8 @@ use crate::records::{
     ActorValueRecord, ArmorRecord, BodyPartDataRecord, ClassRecord, CombatStyleRecord,
     CreatureRecord, DialRecord, ExplosionRecord, EyesRecord, FactionRecord, GmstRecord, HairRecord,
     HeadPartRecord, IdleRecord, ImpactDatasetRecord, ImpactRecord, InfoRecord,
-    LeveledCreatureRecord, LightRecord, LtexRecord, LvliRecord, MesgRecord, NpcRecord, OtftRecord,
+    ImadRecord, ImgsRecord, LeveledCreatureRecord, LightRecord, LtexRecord, LvliRecord,
+    MesgRecord, NpcRecord, OtftRecord,
     GmstValue, PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord,
     ScptRecord, SounRecord, StatRecord, Tes4Header, TextureSetRecord, VoiceTypeRecord, WeapRecord,
     AmmoRecord,
@@ -25,7 +26,7 @@ use crate::types::{
     FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_AVIF, REC_BOOK, REC_BPTD,
     REC_CLAS, REC_CONT, REC_CREA, REC_CSTY, REC_DIAL, REC_DOOR, REC_EXPL, REC_EYES, REC_FACT,
     REC_FURN, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_IPCT, REC_IPDS, REC_KEYM,
-    REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT,
+    REC_IMAD, REC_IMGS, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT,
     REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE, REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN,
     REC_STAT, REC_TERM, REC_TES4, REC_TXST, REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI,
 
@@ -818,6 +819,26 @@ impl<R: Read + Seek> EsmReader<R> {
         Ok((weapons, ammos))
     }
 
+
+    /// ESM 内の IMGS / IMAD を一括収集する (Phase 10c)。
+    pub fn read_image_space_maps(
+        &mut self,
+    ) -> io::Result<(HashMap<FormId, ImgsRecord>, HashMap<FormId, ImadRecord>)> {
+        let mut imgs = HashMap::new();
+        let mut imads = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_IMGS, REC_IMAD])? {
+            if header.type_id == REC_IMGS {
+                if let Ok(rec) = ImgsRecord::from_record(&header, &subs) {
+                    imgs.insert(header.form_id, rec);
+                }
+            } else if header.type_id == REC_IMAD {
+                if let Ok(rec) = ImadRecord::from_record(&header, &subs) {
+                    imads.insert(header.form_id, rec);
+                }
+            }
+        }
+        Ok((imgs, imads))
+    }
 
     /// 全てのスクリプトレコード (SCPT) を一括走査して FormID -> ScptRecord マップを構築する。
     pub fn read_all_scripts_map(&mut self) -> io::Result<HashMap<FormId, ScptRecord>> {
