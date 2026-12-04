@@ -481,7 +481,9 @@ pub fn apply_stage_walk(
 /// is met with none remembered), the last non-zero effect dword
 /// below the limit, and the last threshold seen. When the final
 /// threshold is below the value, the timer is set to
-/// `threshold / 100 * maximum`, a remembered effect fires the
+/// `threshold / 100 * maximum` in double precision stored as a
+/// float (maximum is already the float-rounded total, so its
+/// double conversion is exact), a remembered effect fires the
 /// object's apply virtual call and its effect start, and the
 /// stage walk is applied with force off.
 pub fn clamp_object_to_stage(
@@ -515,7 +517,7 @@ pub fn clamp_object_to_stage(
         enabled = current;
     }
     if enabled < value {
-        object.set_timer_value((enabled as f32 / 100.0) * maximum);
+        object.set_timer_value(((enabled as f64 / 100.0) * (maximum as f64)) as f32);
         if effect != 0 {
             object.apply_virtual();
             let token = object.token();
@@ -1081,6 +1083,44 @@ mod tests {
         assert_eq!(clamped.set_values, vec![25.0]);
         assert_eq!(clamped.virtual_calls, 1);
         assert_eq!(clamped.effects, vec![(9, 0x1234)]);
+    }
+
+    #[test]
+    fn clamp_timer_value_uses_single_rounding() {
+        // The timer value is threshold / 100 * maximum evaluated
+        // in double precision with one rounding to float. Cases
+        // where a float-only evaluation rounds twice and lands
+        // one step lower (expected bits derived from the double
+        // formula): 3 / 100 * 3 and 1 / 100 * 9 are both the
+        // float nearest 0.09, and 3 / 100 * 10 is the float
+        // nearest 0.3. Health is half the total, so the limit
+        // is 50 and the second entry's level is the threshold.
+        let applied = RefCell::new(Vec::new());
+        let apply = |token: usize, value: u32| applied.borrow_mut().push((token, value));
+        for (total, health, threshold, expected_bits) in [
+            (3i32, 1.5f32, 3u8, 0x3db8_51ecu32),
+            (9, 4.5, 1, 0x3db8_51ec),
+            (10, 5.0, 3, 0x3e99_999a),
+        ] {
+            let mut object = TestObject {
+                component: Some(component(
+                    total,
+                    vec![entry(80, 5, 0), entry(threshold, 6, 0)],
+                )),
+                timer: health,
+                active: false,
+                amount: 0.0,
+                has_3d: true,
+                node: 77,
+                set_values: Vec::new(),
+                virtual_calls: 0,
+                effects: Vec::new(),
+            };
+            let comp = object.component.clone().unwrap();
+            clamp_object_to_stage(&comp, &mut object, &apply);
+            assert_eq!(object.set_values.len(), 1);
+            assert_eq!(object.set_values[0].to_bits(), expected_bits);
+        }
     }
 
     #[test]
