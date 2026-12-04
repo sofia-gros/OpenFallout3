@@ -1269,8 +1269,8 @@ impl OffsetFieldRecord {
 /// sample points within the interval and their weights. The integral
 /// of the sample length over an interval is approximated by sampling
 /// at these points.
-pub const QUADRATURE_POINTS: [f32; 5] = [0.04691008, 0.2307653, 0.5, 0.7692347, 0.9530899];
-pub const QUADRATURE_WEIGHTS: [f32; 5] = [0.1184634, 0.2393143, 0.2844445, 0.2393143, 0.1184634];
+pub const QUADRATURE_POINTS: [f32; 5] = [f32::from_bits(0x3D4024C8), f32::from_bits(0x3E6C4DC0), f32::from_bits(0x3F000000), f32::from_bits(0x3F44EC90), f32::from_bits(0x3F73FDB3)];
+pub const QUADRATURE_WEIGHTS: [f32; 5] = [f32::from_bits(0x3DF29CF6), f32::from_bits(0x3E750ED1), f32::from_bits(0x3E91A2B4), f32::from_bits(0x3E750ED1), f32::from_bits(0x3DF29CF6)];
 
 /// Integrates a sampled length over an interval: samples the length
 /// at the five quadrature points scaled by the interval, weights and
