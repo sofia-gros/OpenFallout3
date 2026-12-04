@@ -149,3 +149,48 @@ pub fn build_cell_physics(
 
     (refr_bindings, total_colliders)
 }
+
+/// 描画フィルタで除外された REFR の物理専用コライダーを登録する。
+///
+/// 原典は NIF の bhk データから名前の例外なくコリジョンを構築するため、
+/// 描画から外れた REFR (マーカー名・グロー・エフェクト系) でも物理は構築する。
+/// これらのアイテムはメッシュを持たないので `RefrBinding` は作らない
+/// (バインディングは `scene.refr_mesh_ranges` と位置で対応付く通常アイテム専用)。
+/// 登録はセル単位で記録され、アンロード時は通常アイテムと一緒に除去される。
+pub fn build_physics_only_colliders(
+    physics_world: &mut RapierPhysicsWorld,
+    cells_form_ids: &[u32],
+    physics_only_items: &[Vec<(
+        u32,
+        u32,
+        Arc<NifFile>,
+        NiTransform,
+        fo3_esm::types::FourCC,
+        String,
+        bool,
+    )>],
+) -> usize {
+    let mut total_colliders = 0;
+    for (cell_id, cell_items) in cells_form_ids.iter().zip(physics_only_items.iter()) {
+        for (form_id, _base_id, nif, world_transform, _record_type, _model_path, _has_lod) in
+            cell_items
+        {
+            let col_data = extract_collision_data(nif);
+            if col_data.bodies.is_empty() {
+                continue;
+            }
+            total_colliders += col_data.bodies.len();
+            let quat = glam::Quat::from_mat3(&world_transform.rotation);
+            let handles = physics_world.add_nif_collision_with_user_data(
+                &col_data,
+                world_transform.translation,
+                quat,
+                *form_id as u128,
+            );
+            let rb_handles: Vec<_> = handles.iter().map(|(rb, _)| *rb).collect();
+            let col_handles: Vec<_> = handles.iter().map(|(_, c)| *c).collect();
+            physics_world.register_cell_objects(*cell_id, &rb_handles, &col_handles);
+        }
+    }
+    total_colliders
+}

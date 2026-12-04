@@ -30,7 +30,7 @@ type CellItem = (
 );
 use super::finder::find_cells_for_target;
 use super::interactable::try_resolve_interactable;
-use super::physics::build_cell_physics;
+use super::physics::{build_cell_physics, build_physics_only_colliders};
 use super::LoadedSceneResult;
 
 /// セルおよび近傍セル・ワールドスペースの配置オブジェクトを一括ロードする。
@@ -56,6 +56,21 @@ pub fn load_cell_targets(
     let light_map = &master_context.light_map;
 
     let mut all_cell_items: Vec<
+        Vec<(
+            u32,
+            u32,
+            Arc<NifFile>,
+            NiTransform,
+            fo3_esm::types::FourCC,
+            String,
+            bool,
+        )>,
+    > = Vec::new();
+    // 描画フィルタで除外された REFR の物理専用アイテム (セル別)。
+    // 原典は NIF の bhk データから名前の例外なくコリジョンを構築するため、
+    // 描画から外れた REFR でも物理だけは構築する (2026-12-04 全数調査:
+    // フィルタ起因の欠落 797 件が根拠)。
+    let mut all_cell_physics_only: Vec<
         Vec<(
             u32,
             u32,
@@ -121,6 +136,15 @@ pub fn load_cell_targets(
         }
 
         let mut cell_items: Vec<(
+            u32,
+            u32,
+            Arc<NifFile>,
+            NiTransform,
+            fo3_esm::types::FourCC,
+            String,
+            bool,
+        )> = Vec::new();
+        let mut cell_physics_only: Vec<(
             u32,
             u32,
             Arc<NifFile>,
@@ -286,9 +310,26 @@ pub fn load_cell_targets(
                         interactables.push(interactable);
                     }
                 }
+            } else if let Some(obj_info) = model_map.get(&refr.base_object) {
+                // 描画フィルタで除外された REFR: 描画はしないが、物理は原典通り
+                // NIF の bhk データから構築する (物理専用アイテムとして収集)。
+                if !obj_info.model.is_empty() {
+                    if let Ok(nif) = nif_cache.get_or_load(&obj_info.model, vfs) {
+                        cell_physics_only.push((
+                            refr.form_id.0,
+                            refr.base_object.0,
+                            nif,
+                            world_transform,
+                            obj_info.record_type,
+                            obj_info.model.clone(),
+                            refr.lod_data.is_some(),
+                        ));
+                    }
+                }
             }
         }
         all_cell_items.push(cell_items);
+        all_cell_physics_only.push(cell_physics_only);
     }
 
     let mut animated_statics: Vec<(
@@ -452,7 +493,13 @@ pub fn load_cell_targets(
         &cell_form_ids,
         &all_physics_items,
     );
-    println!("物理ワールド構築完了: 登録剛体数 {}", total_colliders);
+    let physics_only_colliders =
+        build_physics_only_colliders(physics_world, &cell_form_ids, &all_cell_physics_only);
+    println!(
+        "物理ワールド構築完了: 登録剛体数 {} (うち物理専用 {})",
+        total_colliders + physics_only_colliders,
+        physics_only_colliders
+    );
 
     let clear_color = if let Some(ref cl) = primary_lighting {
         if cl.fog_color != [0, 0, 0, 0] {

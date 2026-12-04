@@ -76,9 +76,13 @@ pub fn is_editor_marker_or_effect(edid: &str, model: &str) -> bool {
         return true;
     }
     // 環境光線・グローエフェクト (不透明ジオメトリ描画では真っ白な板として現れてしまうもの)
+    // 注意: "ray" の部分一致は除去した (2026-12-04 全数調査の実測: ヒットした
+    // 28 ベース全てが Ashtray/CafeteriaTray/XrayLightbox 等の実在オブジェクトで、
+    // 光線プレーンは 1 件も無かった)。フィルタされた REFR の物理は
+    // loader 側で物理専用アイテムとして別途構築される (原典は bhk データを
+    // 名前で例外扱いしない)。
     if lower_model.contains("lightbeam")
         || lower_model.contains("glow")
-        || lower_model.contains("ray")
         || lower_model.starts_with("effects\\")
         || lower_model.starts_with("effects/")
     {
