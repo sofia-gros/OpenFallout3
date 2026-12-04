@@ -21,19 +21,23 @@ pub struct SaveHeader {
     pub save_version: u32,
     pub shot_width: u32,
     pub shot_height: u32,
-    /// ヘッダ第 4 フィールド。原典では BGSSaveLoadGame グローバル +8 の値で
-    /// 意味は未解明。読み書きともそのまま保持する。
-    pub field4: u32,
+    /// セーブカウンタ (ヘッダ第 4 フィールド)。実セーブ全件で
+    /// ゲーム自身の「Save N」の番号と一致する (番号付き 9 件で実証、
+    /// オートセーブでは 38)。読み書きともそのまま保持する。
+    pub save_counter: u32,
     /// プレイヤー名 (ゲームの ANSI 文字列。そのままバイト列で保持)。
     pub player_name: Vec<u8>,
-    /// プレイヤー位置名 (ソース A)。
-    pub player_location: Vec<u8>,
+    /// カルマ称号 (ソース A、FUN_0044f3e0)。レベル帯に応じた
+    /// カルマの称号文字列 (例: "Vault Martyr", "Peacekeeper")。
+    /// Phase 6 はプレイヤー位置名と誤認していた (実セーブで是正)。
+    pub karma_title: Vec<u8>,
     /// プレイヤーレベル (書き込み側で 16 ビットにマスクされる)。
     pub player_level: u32,
-    /// プレイ時間文字列 `"%03i.%02i.%02i"` (時.分.秒)。
-    pub play_time: Vec<u8>,
-    /// 現在セル名 (ソース B)。
+    /// 現在地名 (ソース B、FUN_006d5d20)。現在セル/ワールドの
+    /// 表示名。Phase 6 はプレイ時間と取り違えていた (実セーブで是正)。
     pub location_name: Vec<u8>,
+    /// プレイ時間文字列 `"%03i.%02i.%02i"` (時.分.秒、FUN_006d4510)。
+    pub play_time: Vec<u8>,
     /// スクリーンショット RGB 画素 (`shot_width * shot_height * 3` バイト)。
     pub screenshot: Vec<u8>,
 }
@@ -44,12 +48,12 @@ impl Default for SaveHeader {
             save_version: SAVE_VERSION,
             shot_width: 0,
             shot_height: 0,
-            field4: 0,
+            save_counter: 0,
             player_name: Vec::new(),
-            player_location: Vec::new(),
+            karma_title: Vec::new(),
             player_level: 1,
-            play_time: b"000.00.00".to_vec(),
             location_name: Vec::new(),
+            play_time: b"000.00.00".to_vec(),
             screenshot: Vec::new(),
         }
     }
@@ -63,12 +67,12 @@ impl SaveHeader {
         buf.write_u32(self.save_version);
         buf.write_u32(self.shot_width);
         buf.write_u32(self.shot_height);
-        buf.write_u32(self.field4);
+        buf.write_u32(self.save_counter);
         buf.write_string(&self.player_name);
-        buf.write_string(&self.player_location);
+        buf.write_string(&self.karma_title);
         buf.write_u32(self.player_level & 0xFFFF);
-        buf.write_string(&self.play_time);
         buf.write_string(&self.location_name);
+        buf.write_string(&self.play_time);
         buf.flush_into(out);
         out.extend_from_slice(&self.screenshot);
     }
@@ -86,12 +90,12 @@ impl SaveHeader {
         }
         let shot_width = section.read_u32()?;
         let shot_height = section.read_u32()?;
-        let field4 = section.read_u32()?;
+        let save_counter = section.read_u32()?;
         let player_name = section.read_string()?;
-        let player_location = section.read_string()?;
+        let karma_title = section.read_string()?;
         let player_level = section.read_u32()?;
-        let play_time = section.read_string()?;
         let location_name = section.read_string()?;
+        let play_time = section.read_string()?;
         section.finish()?;
         let pixels = (shot_width as u64)
             .checked_mul(shot_height as u64)
@@ -102,12 +106,12 @@ impl SaveHeader {
             save_version,
             shot_width,
             shot_height,
-            field4,
+            save_counter,
             player_name,
-            player_location,
+            karma_title,
             player_level,
-            play_time,
             location_name,
+            play_time,
             screenshot,
         })
     }

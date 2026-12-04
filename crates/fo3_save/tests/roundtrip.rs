@@ -1,12 +1,12 @@
 //! V4 往復テスト (合成セーブ)。
 //!
-//! 実 `.fos` は本 PC に存在しないため、実セーブ往復は保留中。
-//! ここではモデル化した全領域を含む合成セーブで
+//! 実セーブでの往復は 2026-12-04 に実 `.fos` 10 件で実証済み
+//! (SAVE-VERIFY)。ここではモデル化した全領域を含む合成セーブで
 //! 「読み → 書き = バイト一致」と「状態 → 保存 → 読込 → 状態」の
 //! 等価性を検証する。
 
 use fo3_esm::FormId;
-use fo3_save::payload::{join_blocks, QuestBlock, QuestStageEntry, ScriptBlock, ScriptVar, ScriptVarValue};
+use fo3_save::payload::{QuestBlock, QuestStageEntry, ScriptBlock, ScriptVar, ScriptVarValue};
 use fo3_save::record::QUEST_TYPE_INDEX;
 use fo3_save::{
     ChangeRecord, EngineSaveState, GlobalDataEntry, SaveFile, SaveMeta,
@@ -18,14 +18,14 @@ use fo3_script::ScriptVm;
 fn full_synthetic_save() -> SaveFile {
     let mut file = SaveFile::default();
     file.header.player_name = b"Albert".to_vec();
-    file.header.player_location = b"Vault 101".to_vec();
+    file.header.karma_title = b"Paragon".to_vec();
     file.header.player_level = 7;
     file.header.play_time = b"012.34.56".to_vec();
     file.header.location_name = b"Vault101d".to_vec();
     file.header.shot_width = 2;
     file.header.shot_height = 2;
     file.header.screenshot = vec![0x11; 2 * 2 * 3];
-    file.header.field4 = 0xDEAD_BEEF;
+    file.header.save_counter = 0xDEAD_BEEF;
     file.plugins = vec![
         "Fallout3.esm".into(),
         "Anchorage.esm".into(),
@@ -51,21 +51,24 @@ fn full_synthetic_save() -> SaveFile {
     // 変更レコード: サイズクラス 0/1/2 + 生成フォーム + クエスト
     let quest_payload = {
         let qb = QuestBlock {
+            base_data: None,
             quest_flags: None,
+            float_field: None,
             stages: Some(vec![QuestStageEntry {
                 stage_index: 10,
                 byte2: 0,
                 log_entries: vec![],
             }]),
+            script: Some(ScriptBlock {
+                vars: vec![ScriptVar {
+                    id: 3,
+                    value: ScriptVarValue::Float(2.5),
+                }],
+                tail: None,
+            }),
+            pairs: None,
         };
-        let sb = ScriptBlock {
-            vars: vec![ScriptVar {
-                id: 3,
-                value: ScriptVarValue::Float(2.5),
-            }],
-            tail: None,
-        };
-        join_blocks(&[&qb.encode(0xC000_0000), &sb.encode()]).unwrap()
+        qb.encode().unwrap()
     };
     file.change_records = vec![
         ChangeRecord {
@@ -161,7 +164,7 @@ fn state_roundtrip_mapped_surface() {
     let meta = SaveMeta {
         player_name: "Albert".into(),
         player_level: 7,
-        player_location: "Vault 101".into(),
+        karma_title: "Paragon".into(),
         location_name: "Vault101d".into(),
         play_time: "012.34.56".into(),
         plugins: vec!["Fallout3.esm".into()],
