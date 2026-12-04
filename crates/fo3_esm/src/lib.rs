@@ -8,6 +8,7 @@
 //! - `records`: 各種レコード実装 (`Tes4Header`, `StatRecord`, `CellRecord`, `RefrRecord`)
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
+pub mod animation_state;
 pub mod actor_base_data;
 pub mod biped_model;
 pub mod component_state;
