@@ -7,8 +7,8 @@
 //! - `references/nifxml/nif.xml:L6131` (`BSFadeNode`)
 
 use crate::types::{Matrix33, Vector3};
-use byteorder::{LittleEndian, ReadBytesExt};
-use std::io::{self, Read};
+use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
+use std::io::{self, Read, Write};
 
 /// 名前や追加データを持つオブジェクトの共通基底。
 ///
@@ -67,14 +67,143 @@ pub struct NiAVObject {
     pub collision_object: i32,
 }
 
+/// 旧バージョンのコリジョン読み込み要求。
+/// バージョン 0x05000013 未満のストリームでは、コリジョンはリンクではなく
+/// 旧形式データとして現れる。読み込み側はこの要求を受けて旧形式コリジョンを構築する。
+#[derive(Clone, Debug, PartialEq)]
+pub struct LegacyCollisionRequest {
+    /// 旧形式コリジョンモード (フラグビット 1..3 から抽出)
+    pub mode: u16,
+    /// 有効フラグ
+    pub enabled: bool,
+    /// 旧形式の平行移動ベクトル
+    pub legacy_translation: Vector3,
+    /// バージョン変換が必要かどうか (0x0a000106 未満)
+    pub convert_requested: bool,
+}
+
 impl NiAVObject {
+    /// Fallout 3 形式 (バージョン 0x14020007) として読み込む。
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let (object, _legacy, _legacy_flags) =
+            Self::read_streamed(reader, 0x14020007, 28, "")?;
+        Ok(object)
+    }
+
+    /// バージョンとフォーマットを指定して読み込む (バイナリストリームの LoadBinary 相当)。
+    ///
+    /// 読み込み順序とフラグ処理:
+    /// - フォーマット 28 未満ではフラグは u16、それ以外は u32
+    /// - バージョン 0x0401000b / 0x0401000c / 0x05000001 未満ではフラグビットを再配置
+    /// - 平行移動、回転、スケールの順に読み込む
+    /// - バージョン 0x05000013 未満では旧形式コリジョン分岐 (旧平行移動、
+    ///   プロパティリスト、有効フラグの順) を通る
+    /// - それ以外ではプロパティリストとコリジョンリンクを読み込む
+    /// - バージョン 0x0a000102 未満では旧フラグを返し、フラグを 0x3f に制限
+    /// - バージョン 0x14000004 未満ではビット 0x40 をクリア
+    /// - 最後にフラグを (flags & !0x10) | 0x8000e に正規化する
+    ///
+    /// 戻り値は (オブジェクト, 旧形式コリジョン要求, 旧フラグ) 。
+    pub fn read_streamed<R: Read>(
+        reader: &mut R,
+        version: u32,
+        format: u32,
+        type_name: &str,
+    ) -> io::Result<(Self, Option<LegacyCollisionRequest>, u16)> {
         let net = NiObjectNET::read(reader)?;
-        let flags = reader.read_u32::<LittleEndian>()?;
+
+        let mut flags: u32 = if format < 28 {
+            reader.read_u16::<LittleEndian>()? as u32
+        } else {
+            reader.read_u32::<LittleEndian>()?
+        };
+        if version < 0x0401000b {
+            let low = flags as u16;
+            flags = (flags & !7) << 1;
+            flags |= (low & 7) as u32;
+        }
+        if version < 0x0401000c {
+            let low = flags as u16;
+            flags <<= 4;
+            flags &= !0xff;
+            flags &= !0x80;
+            flags |= (low & 15) as u32;
+            flags |= 0x70;
+        }
+        if version < 0x05000001 {
+            let low = flags as u16;
+            flags = (flags & !255) << 1;
+            flags |= (low as u8) as u32;
+        }
+
         let translation = Vector3::read(reader)?;
         let rotation = Matrix33::read(reader)?;
         let scale = reader.read_f32::<LittleEndian>()?;
 
+        let mut legacy_request: Option<LegacyCollisionRequest> = None;
+        let mut collision_object: i32 = -1;
+        let properties: Vec<i32>;
+        if version < 0x05000013 {
+            let mut mode = (flags >> 1) & 7;
+            let low = flags as u16;
+            flags = (flags >> 3) & 0xfffe;
+            flags |= (low & 1) as u32;
+            let old_translation = Vector3::read(reader)?;
+            properties = Self::read_property_list(reader)?;
+            let enabled = if version < 0x04010000 {
+                reader.read_u32::<LittleEndian>()? != 0
+            } else {
+                reader.read_u8()? != 0
+            };
+            if type_name == "NiCollisionSwitch" && ((flags >> 3) as u8 & 1) == 0 {
+                mode = 4;
+            }
+            let zero = Vector3 { x: 0.0, y: 0.0, z: 0.0 };
+            if enabled || old_translation != zero || mode != 2 {
+                legacy_request = Some(LegacyCollisionRequest {
+                    mode: mode as u16,
+                    enabled,
+                    legacy_translation: old_translation,
+                    convert_requested: false,
+                });
+            }
+        } else {
+            properties = Self::read_property_list(reader)?;
+            collision_object = reader.read_i32::<LittleEndian>()?;
+        }
+
+        let mut legacy_flags: u16 = 0;
+        if version < 0x0a000102 {
+            legacy_flags = flags as u16;
+            flags &= 0x3f;
+        }
+        if version < 0x0a000106 {
+            if let Some(request) = &mut legacy_request {
+                request.convert_requested = true;
+            }
+        }
+        if version < 0x14000004 {
+            flags &= !0x40;
+        }
+        flags = (flags & !0x10) | 0x8000e;
+
+        Ok((
+            NiAVObject {
+                net,
+                flags,
+                translation,
+                rotation,
+                scale,
+                properties,
+                collision_object,
+            },
+            legacy_request,
+            legacy_flags,
+        ))
+    }
+
+    /// プロパティ参照リスト (件数 + i32 参照列) を読み込む。
+    fn read_property_list<R: Read>(reader: &mut R) -> io::Result<Vec<i32>> {
         let num_properties = reader.read_u32::<LittleEndian>()? as usize;
         if num_properties > 4096 {
             return Err(io::Error::new(
@@ -86,19 +215,43 @@ impl NiAVObject {
         for _ in 0..num_properties {
             properties.push(reader.read_i32::<LittleEndian>()?);
         }
-
-        let collision_object = reader.read_i32::<LittleEndian>()?;
-
-        Ok(NiAVObject {
-            net,
-            flags,
-            translation,
-            rotation,
-            scale,
-            properties,
-            collision_object,
-        })
+        Ok(properties)
     }
+
+    /// バイナリストリーム形式で書き出す (SaveBinary 相当)。
+    ///
+    /// 順序: 基底リンク (名前、追加データ列、コントローラー)、フラグ、
+    /// 平行移動、回転、スケール、プロパティリンク (リスト逆順)、コリジョンリンク。
+    /// `link_id` はブロック参照をリンク ID に変換する (負値は無効リンク)。
+    pub fn write_binary<W: Write>(
+        &self,
+        writer: &mut W,
+        link_id: &dyn Fn(i32) -> u32,
+    ) -> io::Result<()> {
+        writer.write_u32::<LittleEndian>(self.net.name_index)?;
+        writer.write_u32::<LittleEndian>(self.net.extra_data_list.len() as u32)?;
+        for &extra in &self.net.extra_data_list {
+            writer.write_u32::<LittleEndian>(link_id(extra))?;
+        }
+        writer.write_u32::<LittleEndian>(link_id(self.net.controller))?;
+        writer.write_u32::<LittleEndian>(self.flags)?;
+        writer.write_f32::<LittleEndian>(self.translation.x)?;
+        writer.write_f32::<LittleEndian>(self.translation.y)?;
+        writer.write_f32::<LittleEndian>(self.translation.z)?;
+        for row in &self.rotation.m {
+            for value in row {
+                writer.write_f32::<LittleEndian>(*value)?;
+            }
+        }
+        writer.write_f32::<LittleEndian>(self.scale)?;
+        writer.write_u32::<LittleEndian>(self.properties.len() as u32)?;
+        for &property in self.properties.iter().rev() {
+            writer.write_u32::<LittleEndian>(link_id(property))?;
+        }
+        writer.write_u32::<LittleEndian>(link_id(self.collision_object))?;
+        Ok(())
+    }
+}
 }
 
 /// 子ノードを持つ階層グループノード。
@@ -115,7 +268,7 @@ pub struct NiNode {
 
 impl NiNode {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let av = NiAVObject::read(reader)?;
+        let mut av = NiAVObject::read(reader)?;
 
         let num_children = reader.read_u32::<LittleEndian>()? as usize;
         if num_children > 65536 {
@@ -141,11 +294,72 @@ impl NiNode {
             effects.push(reader.read_i32::<LittleEndian>()?);
         }
 
+        // 子とエフェクトの件数を読み終えた後、フラグビット 0x00200000 をクリアする
+        av.flags &= !0x0020_0000;
+
         Ok(NiNode {
             av,
             children,
             effects,
         })
+    }
+
+    /// バージョンを指定して読み込む (子リンク解決フェーズ相当)。
+    ///
+    /// 基底オブジェクトを読み、子の件数と子リンクを読み込む。
+    /// バージョン 0x05000013 以上ではコントローラーリンクも読み込む。
+    /// エフェクトはこのフェーズでは読み込まない (別フェーズで破棄される)。
+    pub fn read_streamed<R: Read>(
+        reader: &mut R,
+        version: u32,
+        format: u32,
+        type_name: &str,
+    ) -> io::Result<(Self, i32)> {
+        let (av, _legacy, _legacy_flags) =
+            NiAVObject::read_streamed(reader, version, format, type_name)?;
+
+        let num_children = reader.read_u32::<LittleEndian>()? as usize;
+        if num_children > 65536 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("num_children too large: {}", num_children),
+            ));
+        }
+        let mut children = Vec::with_capacity(num_children);
+        for _ in 0..num_children {
+            children.push(reader.read_i32::<LittleEndian>()?);
+        }
+
+        let mut controller_link = av.net.controller;
+        if version >= 0x05000013 {
+            controller_link = reader.read_i32::<LittleEndian>()?;
+        }
+
+        Ok((
+            NiNode {
+                av,
+                children,
+                effects: Vec::new(),
+            },
+            controller_link,
+        ))
+    }
+
+    /// バイナリストリーム形式で書き出す (SaveBinary 相当)。
+    ///
+    /// 基底の書き出しに続き、子の件数、各子のリンク、最後に 0 (エフェクト件数) を書く。
+    pub fn write_binary<W: Write>(
+        &self,
+        writer: &mut W,
+        link_id: &dyn Fn(i32) -> u32,
+    ) -> io::Result<()> {
+        self.av.write_binary(writer, link_id)?;
+        writer.write_u32::<LittleEndian>(self.children.len() as u32)?;
+        for &child in &self.children {
+            writer.write_u32::<LittleEndian>(link_id(child))?;
+        }
+        writer.write_u32::<LittleEndian>(0)?;
+        Ok(())
     }
 }
 
@@ -162,5 +376,89 @@ impl BSFadeNode {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let node = NiNode::read(reader)?;
         Ok(BSFadeNode { node })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn av_bytes(flags: u32) -> Vec<u8> {
+        let mut data = Vec::new();
+        // NiObjectNET: name_index, num_extra, controller
+        data.write_u32::<LittleEndian>(0).unwrap();
+        data.write_u32::<LittleEndian>(0).unwrap();
+        data.write_i32::<LittleEndian>(-1).unwrap();
+        data.write_u32::<LittleEndian>(flags).unwrap();
+        // translation
+        for _ in 0..3 { data.write_f32::<LittleEndian>(0.0).unwrap(); }
+        // rotation (identity)
+        for i in 0..9 { data.write_f32::<LittleEndian>(if i % 4 == 0 { 1.0 } else { 0.0 }).unwrap(); }
+        // scale
+        data.write_f32::<LittleEndian>(1.0).unwrap();
+        // num_properties, collision_object
+        data.write_u32::<LittleEndian>(0).unwrap();
+        data.write_i32::<LittleEndian>(-1).unwrap();
+        data
+    }
+
+    #[test]
+    fn av_read_normalizes_flags() {
+        let mut cursor = Cursor::new(av_bytes(0xffff_ffff));
+        let object = NiAVObject::read(&mut cursor).unwrap();
+        // (0xffffffff & !0x10) | 0x8000e
+        assert_eq!(object.flags, 0xffff_ffef);
+    }
+
+    #[test]
+    fn av_read_streamed_legacy_flag_remap() {
+        // version 0x0401000a, format 27 (flags are u16)
+        let mut data = Vec::new();
+        data.write_u32::<LittleEndian>(0).unwrap();
+        data.write_u32::<LittleEndian>(0).unwrap();
+        data.write_i32::<LittleEndian>(-1).unwrap();
+        data.write_u16::<LittleEndian>(0x0005).unwrap();
+        for _ in 0..3 { data.write_f32::<LittleEndian>(0.0).unwrap(); }
+        for i in 0..9 { data.write_f32::<LittleEndian>(if i % 4 == 0 { 1.0 } else { 0.0 }).unwrap(); }
+        data.write_f32::<LittleEndian>(1.0).unwrap();
+        // legacy branch: old translation, property count, enabled byte
+        for _ in 0..3 { data.write_f32::<LittleEndian>(0.0).unwrap(); }
+        data.write_u32::<LittleEndian>(0).unwrap();
+        data.push(0);
+        let mut cursor = Cursor::new(data);
+        let (object, legacy, legacy_flags) =
+            NiAVObject::read_streamed(&mut cursor, 0x0401000a, 27, "").unwrap();
+        assert_eq!(object.flags, 0x0008_000f);
+        assert_eq!(legacy_flags, 0x000f);
+        // enabled == false, old translation == 0, mode == 2: no legacy collision
+        assert_eq!(legacy, None);
+    }
+
+    #[test]
+    fn node_read_clears_load_flag_bit() {
+        let mut data = av_bytes(0x0020_0000);
+        // children (0) and effects (0)
+        data.write_u32::<LittleEndian>(0).unwrap();
+        data.write_u32::<LittleEndian>(0).unwrap();
+        let mut cursor = Cursor::new(data);
+        let node = NiNode::read(&mut cursor).unwrap();
+        assert_eq!(node.av.flags & 0x0020_0000, 0);
+    }
+
+    #[test]
+    fn av_write_binary_reverses_properties() {
+        let mut object = NiAVObject::read(&mut Cursor::new(av_bytes(0))).unwrap();
+        object.properties = vec![1, 2, 3];
+        let mut out = Vec::new();
+        object.write_binary(&mut out, &|value| if value < 0 { 0 } else { value as u32 }).unwrap();
+        // name(4) extra-count(4) controller(4) flags(4) translation(12)
+        // rotation(36) scale(4) = 68 bytes before the property count
+        let count = u32::from_le_bytes(out[68..72].try_into().unwrap());
+        assert_eq!(count, 3);
+        let first = u32::from_le_bytes(out[72..76].try_into().unwrap());
+        let second = u32::from_le_bytes(out[76..80].try_into().unwrap());
+        let third = u32::from_le_bytes(out[80..84].try_into().unwrap());
+        assert_eq!((first, second, third), (3, 2, 1));
     }
 }
