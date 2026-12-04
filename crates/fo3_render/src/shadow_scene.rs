@@ -1758,7 +1758,8 @@ fn evaluate_light_weighted(
     } else {
         dot
     };
-    entry.last_attenuation * factor * brightest
+    entry.last_attenuation = entry.last_attenuation * factor * brightest;
+    entry.last_attenuation
 }
 
 /// The shadow scene node: owns the scene's light list, the shadow light
