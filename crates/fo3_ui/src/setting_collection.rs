@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 275 件の
-//! 初期化関数 (25 件ずつ 11 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 300 件の
+//! 初期化関数 (25 件ずつ 12 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -673,6 +673,37 @@ static AVD_ACTION_POINTS_BASE: GameSetting = GameSetting::new(0x4282_0000, "fAVD
 static AVD_CARRY_WEIGHT_MULT: GameSetting = GameSetting::new(0x41c8_0000, "fAVDCarryWeightMult");
 static AVD_CARRY_WEIGHTS_BASE: GameSetting = GameSetting::new(0x4316_0000, "fAVDCarryWeightsBase");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、12 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AVD_DEFAULT_BODY_PART_CONDITION: GameSetting = GameSetting::new(0x42c8_0000, "fAVDDefaultBodyPartCondition");
+static AVD_HEAL_RATE_ENDURANCE_6_BONUS: GameSetting = GameSetting::new(0x3f80_0000, "fAVDHealRateEndurance6Bonus");
+static AVD_HEAL_RATE_ENDURANCE_7_BONUS: GameSetting = GameSetting::new(0x3f80_0000, "fAVDHealRateEndurance7Bonus");
+static AVD_HEAL_RATE_ENDURANCE_8_BONUS: GameSetting = GameSetting::new(0x3f80_0000, "fAVDHealRateEndurance8Bonus");
+static AVD_HEAL_RATE_ENDURANCE_9_BONUS: GameSetting = GameSetting::new(0x4000_0000, "fAVDHealRateEndurance9Bonus");
+static AVD_HEAL_RATE_ENDURANCE_10_BONUS: GameSetting = GameSetting::new(0x4000_0000, "fAVDHealRateEndurance10Bonus");
+static AVD_CRIT_LUCK_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAVDCritLuckBase");
+static AVD_CRIT_LUCK_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAVDCritLuckMult");
+static AVD_MELEE_DAMAGE_STRENGTH_OFFSET: GameSetting = GameSetting::new(0xc0c0_0000, "fAVDMeleeDamageStrengthOffset");
+static AVD_MELEE_DAMAGE_STRENGTH_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAVDMeleeDamageStrengthMult");
+static AVD_SKILL_LUCK_BONUS_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fAVDSkillLuckBonusMult");
+static AVD_SKILL_BARTER_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillBarterBase");
+static AVD_SKILL_BIG_GUNS_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAVDSkillBigGunsBase");
+static AVD_SKILL_ENERGY_WEAPONS_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAVDSkillEnergyWeaponsBase");
+static AVD_SKILL_EXPLOSIVES_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillExplosivesBase");
+static AVD_SKILL_LOCKPICK_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillLockpickBase");
+static AVD_SKILL_MEDICINE_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillMedicineBase");
+static AVD_SKILL_MELEE_WEAPONS_BASE: GameSetting = GameSetting::new(0x4140_0000, "fAVDSkillMeleeWeaponsBase");
+static AVD_SKILL_REPAIR_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillRepairBase");
+static AVD_SKILL_SCIENCE_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillScienceBase");
+static AVD_SKILL_SMALL_GUNS_BASE: GameSetting = GameSetting::new(0x40e0_0000, "fAVDSkillSmallGunsBase");
+static AVD_SKILL_SNEAK_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillSneakBase");
+static AVD_SKILL_SPEECH_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillSpeechBase");
+static AVD_SKILL_UNARMED_BASE: GameSetting = GameSetting::new(0x4170_0000, "fAVDSkillUnarmedBase");
+static AVD_SKILL_PRIMARY_BONUS_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAVDSkillPrimaryBonusMult");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -990,6 +1021,35 @@ pub static ELEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &AVD_ACTION_POINTS_BASE,
     &AVD_CARRY_WEIGHT_MULT,
     &AVD_CARRY_WEIGHTS_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、12 番目の 25 件)。
+pub static TWELFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AVD_DEFAULT_BODY_PART_CONDITION,
+    &AVD_HEAL_RATE_ENDURANCE_6_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_7_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_8_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_9_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_10_BONUS,
+    &AVD_CRIT_LUCK_BASE,
+    &AVD_CRIT_LUCK_MULT,
+    &AVD_MELEE_DAMAGE_STRENGTH_OFFSET,
+    &AVD_MELEE_DAMAGE_STRENGTH_MULT,
+    &AVD_SKILL_LUCK_BONUS_MULT,
+    &AVD_SKILL_BARTER_BASE,
+    &AVD_SKILL_BIG_GUNS_BASE,
+    &AVD_SKILL_ENERGY_WEAPONS_BASE,
+    &AVD_SKILL_EXPLOSIVES_BASE,
+    &AVD_SKILL_LOCKPICK_BASE,
+    &AVD_SKILL_MEDICINE_BASE,
+    &AVD_SKILL_MELEE_WEAPONS_BASE,
+    &AVD_SKILL_REPAIR_BASE,
+    &AVD_SKILL_SCIENCE_BASE,
+    &AVD_SKILL_SMALL_GUNS_BASE,
+    &AVD_SKILL_SNEAK_BASE,
+    &AVD_SKILL_SPEECH_BASE,
+    &AVD_SKILL_UNARMED_BASE,
+    &AVD_SKILL_PRIMARY_BONUS_MULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -2414,6 +2474,136 @@ pub fn initialize_setting_avd_carry_weights_base() {
     initialize_setting(&AVD_CARRY_WEIGHTS_BASE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、12 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca6750 の初期化関数 (fAVDDefaultBodyPartCondition)。
+pub fn initialize_setting_avd_default_body_part_condition() {
+    initialize_setting(&AVD_DEFAULT_BODY_PART_CONDITION);
+}
+
+/// 原典アドレス 0x00ca67b0 の初期化関数 (fAVDHealRateEndurance6Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_6_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_6_BONUS);
+}
+
+/// 原典アドレス 0x00ca6810 の初期化関数 (fAVDHealRateEndurance7Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_7_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_7_BONUS);
+}
+
+/// 原典アドレス 0x00ca6870 の初期化関数 (fAVDHealRateEndurance8Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_8_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_8_BONUS);
+}
+
+/// 原典アドレス 0x00ca68d0 の初期化関数 (fAVDHealRateEndurance9Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_9_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_9_BONUS);
+}
+
+/// 原典アドレス 0x00ca6930 の初期化関数 (fAVDHealRateEndurance10Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_10_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_10_BONUS);
+}
+
+/// 原典アドレス 0x00ca6990 の初期化関数 (fAVDCritLuckBase)。
+pub fn initialize_setting_avd_crit_luck_base() {
+    initialize_setting(&AVD_CRIT_LUCK_BASE);
+}
+
+/// 原典アドレス 0x00ca69f0 の初期化関数 (fAVDCritLuckMult)。
+pub fn initialize_setting_avd_crit_luck_mult() {
+    initialize_setting(&AVD_CRIT_LUCK_MULT);
+}
+
+/// 原典アドレス 0x00ca6a50 の初期化関数 (fAVDMeleeDamageStrengthOffset)。
+pub fn initialize_setting_avd_melee_damage_strength_offset() {
+    initialize_setting(&AVD_MELEE_DAMAGE_STRENGTH_OFFSET);
+}
+
+/// 原典アドレス 0x00ca6ab0 の初期化関数 (fAVDMeleeDamageStrengthMult)。
+pub fn initialize_setting_avd_melee_damage_strength_mult() {
+    initialize_setting(&AVD_MELEE_DAMAGE_STRENGTH_MULT);
+}
+
+/// 原典アドレス 0x00ca6b10 の初期化関数 (fAVDSkillLuckBonusMult)。
+pub fn initialize_setting_avd_skill_luck_bonus_mult() {
+    initialize_setting(&AVD_SKILL_LUCK_BONUS_MULT);
+}
+
+/// 原典アドレス 0x00ca6b70 の初期化関数 (fAVDSkillBarterBase)。
+pub fn initialize_setting_avd_skill_barter_base() {
+    initialize_setting(&AVD_SKILL_BARTER_BASE);
+}
+
+/// 原典アドレス 0x00ca6bd0 の初期化関数 (fAVDSkillBigGunsBase)。
+pub fn initialize_setting_avd_skill_big_guns_base() {
+    initialize_setting(&AVD_SKILL_BIG_GUNS_BASE);
+}
+
+/// 原典アドレス 0x00ca6c30 の初期化関数 (fAVDSkillEnergyWeaponsBase)。
+pub fn initialize_setting_avd_skill_energy_weapons_base() {
+    initialize_setting(&AVD_SKILL_ENERGY_WEAPONS_BASE);
+}
+
+/// 原典アドレス 0x00ca6c90 の初期化関数 (fAVDSkillExplosivesBase)。
+pub fn initialize_setting_avd_skill_explosives_base() {
+    initialize_setting(&AVD_SKILL_EXPLOSIVES_BASE);
+}
+
+/// 原典アドレス 0x00ca6cf0 の初期化関数 (fAVDSkillLockpickBase)。
+pub fn initialize_setting_avd_skill_lockpick_base() {
+    initialize_setting(&AVD_SKILL_LOCKPICK_BASE);
+}
+
+/// 原典アドレス 0x00ca6d50 の初期化関数 (fAVDSkillMedicineBase)。
+pub fn initialize_setting_avd_skill_medicine_base() {
+    initialize_setting(&AVD_SKILL_MEDICINE_BASE);
+}
+
+/// 原典アドレス 0x00ca6db0 の初期化関数 (fAVDSkillMeleeWeaponsBase)。
+pub fn initialize_setting_avd_skill_melee_weapons_base() {
+    initialize_setting(&AVD_SKILL_MELEE_WEAPONS_BASE);
+}
+
+/// 原典アドレス 0x00ca6e10 の初期化関数 (fAVDSkillRepairBase)。
+pub fn initialize_setting_avd_skill_repair_base() {
+    initialize_setting(&AVD_SKILL_REPAIR_BASE);
+}
+
+/// 原典アドレス 0x00ca6e70 の初期化関数 (fAVDSkillScienceBase)。
+pub fn initialize_setting_avd_skill_science_base() {
+    initialize_setting(&AVD_SKILL_SCIENCE_BASE);
+}
+
+/// 原典アドレス 0x00ca6ed0 の初期化関数 (fAVDSkillSmallGunsBase)。
+pub fn initialize_setting_avd_skill_small_guns_base() {
+    initialize_setting(&AVD_SKILL_SMALL_GUNS_BASE);
+}
+
+/// 原典アドレス 0x00ca6f30 の初期化関数 (fAVDSkillSneakBase)。
+pub fn initialize_setting_avd_skill_sneak_base() {
+    initialize_setting(&AVD_SKILL_SNEAK_BASE);
+}
+
+/// 原典アドレス 0x00ca6f90 の初期化関数 (fAVDSkillSpeechBase)。
+pub fn initialize_setting_avd_skill_speech_base() {
+    initialize_setting(&AVD_SKILL_SPEECH_BASE);
+}
+
+/// 原典アドレス 0x00ca6ff0 の初期化関数 (fAVDSkillUnarmedBase)。
+pub fn initialize_setting_avd_skill_unarmed_base() {
+    initialize_setting(&AVD_SKILL_UNARMED_BASE);
+}
+
+/// 原典アドレス 0x00ca7050 の初期化関数 (fAVDSkillPrimaryBonusMult)。
+pub fn initialize_setting_avd_skill_primary_bonus_mult() {
+    initialize_setting(&AVD_SKILL_PRIMARY_BONUS_MULT);
+}
+
+
 
 
 
@@ -3110,6 +3300,72 @@ mod tests {
     }
 
     #[test]
+    fn twelfth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAVDDefaultBodyPartCondition", 0x42c8_0000),
+            ("fAVDHealRateEndurance6Bonus", 0x3f80_0000),
+            ("fAVDHealRateEndurance7Bonus", 0x3f80_0000),
+            ("fAVDHealRateEndurance8Bonus", 0x3f80_0000),
+            ("fAVDHealRateEndurance9Bonus", 0x4000_0000),
+            ("fAVDHealRateEndurance10Bonus", 0x4000_0000),
+            ("fAVDCritLuckBase", 0x0000_0000),
+            ("fAVDCritLuckMult", 0x3f80_0000),
+            ("fAVDMeleeDamageStrengthOffset", 0xc0c0_0000),
+            ("fAVDMeleeDamageStrengthMult", 0x3f80_0000),
+            ("fAVDSkillLuckBonusMult", 0x3f00_0000),
+            ("fAVDSkillBarterBase", 0x4040_0000),
+            ("fAVDSkillBigGunsBase", 0x0000_0000),
+            ("fAVDSkillEnergyWeaponsBase", 0x0000_0000),
+            ("fAVDSkillExplosivesBase", 0x4040_0000),
+            ("fAVDSkillLockpickBase", 0x4040_0000),
+            ("fAVDSkillMedicineBase", 0x4080_0000),
+            ("fAVDSkillMeleeWeaponsBase", 0x4140_0000),
+            ("fAVDSkillRepairBase", 0x4040_0000),
+            ("fAVDSkillScienceBase", 0x4080_0000),
+            ("fAVDSkillSmallGunsBase", 0x40e0_0000),
+            ("fAVDSkillSneakBase", 0x4080_0000),
+            ("fAVDSkillSpeechBase", 0x4080_0000),
+            ("fAVDSkillUnarmedBase", 0x4170_0000),
+            ("fAVDSkillPrimaryBonusMult", 0x4000_0000),
+        ];
+        for (setting, (name, bits)) in TWELFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系)。
+        assert_eq!(AVD_DEFAULT_BODY_PART_CONDITION.value_as_f32(), 100.0);
+        assert_eq!(AVD_HEAL_RATE_ENDURANCE_6_BONUS.value_as_f32(), 1.0);
+        assert_eq!(AVD_HEAL_RATE_ENDURANCE_9_BONUS.value_as_f32(), 2.0);
+        assert_eq!(AVD_HEAL_RATE_ENDURANCE_10_BONUS.value_as_f32(), 2.0);
+        assert_eq!(AVD_CRIT_LUCK_BASE.value_as_f32(), 0.0);
+        assert_eq!(AVD_MELEE_DAMAGE_STRENGTH_OFFSET.value_as_f32(), -6.0);
+        assert_eq!(AVD_SKILL_LUCK_BONUS_MULT.value_as_f32(), 0.5);
+        assert_eq!(AVD_SKILL_BARTER_BASE.value_as_f32(), 3.0);
+        assert_eq!(AVD_SKILL_MELEE_WEAPONS_BASE.value_as_f32(), 12.0);
+        assert_eq!(AVD_SKILL_SMALL_GUNS_BASE.value_as_f32(), 7.0);
+        assert_eq!(AVD_SKILL_UNARMED_BASE.value_as_f32(), 15.0);
+        assert_eq!(AVD_SKILL_PRIMARY_BONUS_MULT.value_as_f32(), 2.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twelfth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWELFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWELFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWELFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -3175,7 +3431,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 275] = [
+        let initializers: [fn(); 300] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -3451,6 +3707,31 @@ mod tests {
             initialize_setting_avd_action_points_base,
             initialize_setting_avd_carry_weight_mult,
             initialize_setting_avd_carry_weights_base,
+            initialize_setting_avd_default_body_part_condition,
+            initialize_setting_avd_heal_rate_endurance_6_bonus,
+            initialize_setting_avd_heal_rate_endurance_7_bonus,
+            initialize_setting_avd_heal_rate_endurance_8_bonus,
+            initialize_setting_avd_heal_rate_endurance_9_bonus,
+            initialize_setting_avd_heal_rate_endurance_10_bonus,
+            initialize_setting_avd_crit_luck_base,
+            initialize_setting_avd_crit_luck_mult,
+            initialize_setting_avd_melee_damage_strength_offset,
+            initialize_setting_avd_melee_damage_strength_mult,
+            initialize_setting_avd_skill_luck_bonus_mult,
+            initialize_setting_avd_skill_barter_base,
+            initialize_setting_avd_skill_big_guns_base,
+            initialize_setting_avd_skill_energy_weapons_base,
+            initialize_setting_avd_skill_explosives_base,
+            initialize_setting_avd_skill_lockpick_base,
+            initialize_setting_avd_skill_medicine_base,
+            initialize_setting_avd_skill_melee_weapons_base,
+            initialize_setting_avd_skill_repair_base,
+            initialize_setting_avd_skill_science_base,
+            initialize_setting_avd_skill_small_guns_base,
+            initialize_setting_avd_skill_sneak_base,
+            initialize_setting_avd_skill_speech_base,
+            initialize_setting_avd_skill_unarmed_base,
+            initialize_setting_avd_skill_primary_bonus_mult,
         ];
         for initialize in initializers {
             initialize();
@@ -3477,8 +3758,10 @@ mod tests {
         assert_eq!(found, Some(TENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(ELEVENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(ELEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWELFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWELFTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 275);
+            assert_eq!(collection.registered_count(), 300);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
