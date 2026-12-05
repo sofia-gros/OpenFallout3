@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 400 件の
-//! 初期化関数 (25 件ずつ 16 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 425 件の
+//! 初期化関数 (25 件ずつ 17 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -828,6 +828,37 @@ static COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS: GameSetting = GameSetting::new(0x4400_
 static COMBAT_FOLLOW_RADIUS_MULT: GameSetting = GameSetting::new(0x4040_0000, "fCombatFollowRadiusMult");
 static COMBAT_FOLLOW_RADIUS_MIN: GameSetting = GameSetting::new(0x4400_0000, "fCombatFollowRadiusMin");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、17 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_FOLLOW_RADIUS_BASE: GameSetting = GameSetting::new(0x4400_0000, "fCombatFollowRadiusBase");
+static COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT: GameSetting = GameSetting::new(0x4040_0000, "fCombatTeammateFollowRadiusMult");
+static COMBAT_TEAMMATE_FOLLOW_RADIUS_MIN: GameSetting = GameSetting::new(0x4400_0000, "fCombatTeammateFollowRadiusMin");
+static COMBAT_TEAMMATE_FOLLOW_RADIUS_BASE: GameSetting = GameSetting::new(0x4400_0000, "fCombatTeammateFollowRadiusBase");
+static COMBAT_GUARD_RADIUS_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatGuardRadiusMult");
+static COMBAT_GUARD_RADIUS_MIN: GameSetting = GameSetting::new(0x43c0_0000, "fCombatGuardRadiusMin");
+static COMBAT_LOCATION_TARGET_RADIUS_MIN: GameSetting = GameSetting::new(0x4120_0000, "fCombatLocationTargetRadiusMin");
+static COMBAT_GUARD_FOLLOW_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fCombatGuardFollowBufferDistance");
+static COMBAT_ITEM_RESTORE_TIMER: GameSetting = GameSetting::new(0x41f0_0000, "fCombatItemRestoreTimer");
+static COMBAT_ITEM_BUFF_TIMER: GameSetting = GameSetting::new(0x4234_0000, "fCombatItemBuffTimer");
+static COMBAT_INVENTORY_UPDATE_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fCombatInventoryUpdateTimer");
+static COMBAT_FIRING_ARC_STATIONARY_TURN_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fCombatFiringArcStationaryTurnMult");
+static COMBAT_RADIUS_MIN_MULT: GameSetting = GameSetting::new(0x3f66_6666, "fCombatRadiusMinMult");
+static COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x4280_0000, "fCombatMoveToActorBufferDistance");
+static COMBAT_HIDE_FAILED_TARGET_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fCombatHideFailedTargetDistance");
+static COMBAT_FLEE_WAIT_TIME: GameSetting = GameSetting::new(0x4270_0000, "fCombatFleeWaitTime");
+static COMBAT_FLEE_MIN_ALLY_DISTANCE: GameSetting = GameSetting::new(0x44c0_0000, "fCombatFleeMinAllyDistance");
+static COMBAT_FLEE_MAX_ALLY_DISTANCE: GameSetting = GameSetting::new(0x4580_0000, "fCombatFleeMaxAllyDistance");
+static COMBAT_FLEE_MAX_DOOR_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fCombatFleeMaxDoorDistance");
+static COMBAT_FLEE_MIN_COVER_DISTANCE: GameSetting = GameSetting::new(0x44c0_0000, "fCombatFleeMinCoverDistance");
+static COMBAT_FLEE_MAX_COVER_DISTANCE: GameSetting = GameSetting::new(0x4540_0000, "fCombatFleeMaxCoverDistance");
+static COMBAT_FLEE_NORMAL_DISTANCE: GameSetting = GameSetting::new(0x4500_0000, "fCombatFleeNormalDistance");
+static COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fCombatFleeBoostConfidenceTargetRadius");
+static COMBAT_FLEE_TARGET_AVOID_RADIUS: GameSetting = GameSetting::new(0x4500_0000, "fCombatFleeTargetAvoidRadius");
+static COMBAT_FLEE_TARGET_GATHER_RADIUS: GameSetting = GameSetting::new(0x4540_0000, "fCombatFleeTargetGatherRadius");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1290,6 +1321,35 @@ pub static SIXTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS,
     &COMBAT_FOLLOW_RADIUS_MULT,
     &COMBAT_FOLLOW_RADIUS_MIN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、17 番目の 25 件)。
+pub static SEVENTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_FOLLOW_RADIUS_BASE,
+    &COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT,
+    &COMBAT_TEAMMATE_FOLLOW_RADIUS_MIN,
+    &COMBAT_TEAMMATE_FOLLOW_RADIUS_BASE,
+    &COMBAT_GUARD_RADIUS_MULT,
+    &COMBAT_GUARD_RADIUS_MIN,
+    &COMBAT_LOCATION_TARGET_RADIUS_MIN,
+    &COMBAT_GUARD_FOLLOW_BUFFER_DISTANCE,
+    &COMBAT_ITEM_RESTORE_TIMER,
+    &COMBAT_ITEM_BUFF_TIMER,
+    &COMBAT_INVENTORY_UPDATE_TIMER,
+    &COMBAT_FIRING_ARC_STATIONARY_TURN_MULT,
+    &COMBAT_RADIUS_MIN_MULT,
+    &COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE,
+    &COMBAT_HIDE_FAILED_TARGET_DISTANCE,
+    &COMBAT_FLEE_WAIT_TIME,
+    &COMBAT_FLEE_MIN_ALLY_DISTANCE,
+    &COMBAT_FLEE_MAX_ALLY_DISTANCE,
+    &COMBAT_FLEE_MAX_DOOR_DISTANCE,
+    &COMBAT_FLEE_MIN_COVER_DISTANCE,
+    &COMBAT_FLEE_MAX_COVER_DISTANCE,
+    &COMBAT_FLEE_NORMAL_DISTANCE,
+    &COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS,
+    &COMBAT_FLEE_TARGET_AVOID_RADIUS,
+    &COMBAT_FLEE_TARGET_GATHER_RADIUS,
 ];
 
 // ---------------------------------------------------------------------------
@@ -3359,6 +3419,136 @@ pub fn initialize_setting_combat_follow_radius_min() {
     initialize_setting(&COMBAT_FOLLOW_RADIUS_MIN);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、17 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca97e0 の初期化関数 (fCombatFollowRadiusBase)。
+pub fn initialize_setting_combat_follow_radius_base() {
+    initialize_setting(&COMBAT_FOLLOW_RADIUS_BASE);
+}
+
+/// 原典アドレス 0x00ca9840 の初期化関数 (fCombatTeammateFollowRadiusMult)。
+pub fn initialize_setting_combat_teammate_follow_radius_mult() {
+    initialize_setting(&COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca98a0 の初期化関数 (fCombatTeammateFollowRadiusMin)。
+pub fn initialize_setting_combat_teammate_follow_radius_min() {
+    initialize_setting(&COMBAT_TEAMMATE_FOLLOW_RADIUS_MIN);
+}
+
+/// 原典アドレス 0x00ca9900 の初期化関数 (fCombatTeammateFollowRadiusBase)。
+pub fn initialize_setting_combat_teammate_follow_radius_base() {
+    initialize_setting(&COMBAT_TEAMMATE_FOLLOW_RADIUS_BASE);
+}
+
+/// 原典アドレス 0x00ca9960 の初期化関数 (fCombatGuardRadiusMult)。
+pub fn initialize_setting_combat_guard_radius_mult() {
+    initialize_setting(&COMBAT_GUARD_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca99c0 の初期化関数 (fCombatGuardRadiusMin)。
+pub fn initialize_setting_combat_guard_radius_min() {
+    initialize_setting(&COMBAT_GUARD_RADIUS_MIN);
+}
+
+/// 原典アドレス 0x00ca9a20 の初期化関数 (fCombatLocationTargetRadiusMin)。
+pub fn initialize_setting_combat_location_target_radius_min() {
+    initialize_setting(&COMBAT_LOCATION_TARGET_RADIUS_MIN);
+}
+
+/// 原典アドレス 0x00ca9a80 の初期化関数 (fCombatGuardFollowBufferDistance)。
+pub fn initialize_setting_combat_guard_follow_buffer_distance() {
+    initialize_setting(&COMBAT_GUARD_FOLLOW_BUFFER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9ae0 の初期化関数 (fCombatItemRestoreTimer)。
+pub fn initialize_setting_combat_item_restore_timer() {
+    initialize_setting(&COMBAT_ITEM_RESTORE_TIMER);
+}
+
+/// 原典アドレス 0x00ca9b40 の初期化関数 (fCombatItemBuffTimer)。
+pub fn initialize_setting_combat_item_buff_timer() {
+    initialize_setting(&COMBAT_ITEM_BUFF_TIMER);
+}
+
+/// 原典アドレス 0x00ca9ba0 の初期化関数 (fCombatInventoryUpdateTimer)。
+pub fn initialize_setting_combat_inventory_update_timer() {
+    initialize_setting(&COMBAT_INVENTORY_UPDATE_TIMER);
+}
+
+/// 原典アドレス 0x00ca9c00 の初期化関数 (fCombatFiringArcStationaryTurnMult)。
+pub fn initialize_setting_combat_firing_arc_stationary_turn_mult() {
+    initialize_setting(&COMBAT_FIRING_ARC_STATIONARY_TURN_MULT);
+}
+
+/// 原典アドレス 0x00ca9c60 の初期化関数 (fCombatRadiusMinMult)。
+pub fn initialize_setting_combat_radius_min_mult() {
+    initialize_setting(&COMBAT_RADIUS_MIN_MULT);
+}
+
+/// 原典アドレス 0x00ca9cc0 の初期化関数 (fCombatMoveToActorBufferDistance)。
+pub fn initialize_setting_combat_move_to_actor_buffer_distance() {
+    initialize_setting(&COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9d20 の初期化関数 (fCombatHideFailedTargetDistance)。
+pub fn initialize_setting_combat_hide_failed_target_distance() {
+    initialize_setting(&COMBAT_HIDE_FAILED_TARGET_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9d80 の初期化関数 (fCombatFleeWaitTime)。
+pub fn initialize_setting_combat_flee_wait_time() {
+    initialize_setting(&COMBAT_FLEE_WAIT_TIME);
+}
+
+/// 原典アドレス 0x00ca9de0 の初期化関数 (fCombatFleeMinAllyDistance)。
+pub fn initialize_setting_combat_flee_min_ally_distance() {
+    initialize_setting(&COMBAT_FLEE_MIN_ALLY_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9e40 の初期化関数 (fCombatFleeMaxAllyDistance)。
+pub fn initialize_setting_combat_flee_max_ally_distance() {
+    initialize_setting(&COMBAT_FLEE_MAX_ALLY_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9ea0 の初期化関数 (fCombatFleeMaxDoorDistance)。
+pub fn initialize_setting_combat_flee_max_door_distance() {
+    initialize_setting(&COMBAT_FLEE_MAX_DOOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9f00 の初期化関数 (fCombatFleeMinCoverDistance)。
+pub fn initialize_setting_combat_flee_min_cover_distance() {
+    initialize_setting(&COMBAT_FLEE_MIN_COVER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9f60 の初期化関数 (fCombatFleeMaxCoverDistance)。
+pub fn initialize_setting_combat_flee_max_cover_distance() {
+    initialize_setting(&COMBAT_FLEE_MAX_COVER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9fc0 の初期化関数 (fCombatFleeNormalDistance)。
+pub fn initialize_setting_combat_flee_normal_distance() {
+    initialize_setting(&COMBAT_FLEE_NORMAL_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa020 の初期化関数 (fCombatFleeBoostConfidenceTargetRadius)。
+pub fn initialize_setting_combat_flee_boost_confidence_target_radius() {
+    initialize_setting(&COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS);
+}
+
+/// 原典アドレス 0x00caa080 の初期化関数 (fCombatFleeTargetAvoidRadius)。
+pub fn initialize_setting_combat_flee_target_avoid_radius() {
+    initialize_setting(&COMBAT_FLEE_TARGET_AVOID_RADIUS);
+}
+
+/// 原典アドレス 0x00caa0e0 の初期化関数 (fCombatFleeTargetGatherRadius)。
+pub fn initialize_setting_combat_flee_target_gather_radius() {
+    initialize_setting(&COMBAT_FLEE_TARGET_GATHER_RADIUS);
+}
+
+
 
 
 
@@ -4409,6 +4599,76 @@ mod tests {
     }
 
     #[test]
+    fn seventeenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatFollowRadiusBase", 0x4400_0000),
+            ("fCombatTeammateFollowRadiusMult", 0x4040_0000),
+            ("fCombatTeammateFollowRadiusMin", 0x4400_0000),
+            ("fCombatTeammateFollowRadiusBase", 0x4400_0000),
+            ("fCombatGuardRadiusMult", 0x3fc0_0000),
+            ("fCombatGuardRadiusMin", 0x43c0_0000),
+            ("fCombatLocationTargetRadiusMin", 0x4120_0000),
+            ("fCombatGuardFollowBufferDistance", 0x43c0_0000),
+            ("fCombatItemRestoreTimer", 0x41f0_0000),
+            ("fCombatItemBuffTimer", 0x4234_0000),
+            ("fCombatInventoryUpdateTimer", 0x40a0_0000),
+            ("fCombatFiringArcStationaryTurnMult", 0x3f40_0000),
+            ("fCombatRadiusMinMult", 0x3f66_6666),
+            ("fCombatMoveToActorBufferDistance", 0x4280_0000),
+            ("fCombatHideFailedTargetDistance", 0x43c0_0000),
+            ("fCombatFleeWaitTime", 0x4270_0000),
+            ("fCombatFleeMinAllyDistance", 0x44c0_0000),
+            ("fCombatFleeMaxAllyDistance", 0x4580_0000),
+            ("fCombatFleeMaxDoorDistance", 0x4480_0000),
+            ("fCombatFleeMinCoverDistance", 0x44c0_0000),
+            ("fCombatFleeMaxCoverDistance", 0x4540_0000),
+            ("fCombatFleeNormalDistance", 0x4500_0000),
+            ("fCombatFleeBoostConfidenceTargetRadius", 0x4400_0000),
+            ("fCombatFleeTargetAvoidRadius", 0x4500_0000),
+            ("fCombatFleeTargetGatherRadius", 0x4540_0000),
+        ];
+        for (setting, (name, bits)) in SEVENTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_FOLLOW_RADIUS_BASE.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_GUARD_RADIUS_MULT.value_as_f32(), 1.5);
+        assert_eq!(COMBAT_GUARD_RADIUS_MIN.value_as_f32(), 384.0);
+        assert_eq!(COMBAT_LOCATION_TARGET_RADIUS_MIN.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_ITEM_RESTORE_TIMER.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_ITEM_BUFF_TIMER.value_as_f32(), 45.0);
+        assert_eq!(COMBAT_INVENTORY_UPDATE_TIMER.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_FIRING_ARC_STATIONARY_TURN_MULT.value_as_f32(), 0.75);
+        assert_eq!(COMBAT_RADIUS_MIN_MULT.value_as_f32(), 0.9);
+        assert_eq!(COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE.value_as_f32(), 64.0);
+        assert_eq!(COMBAT_FLEE_WAIT_TIME.value_as_f32(), 60.0);
+        assert_eq!(COMBAT_FLEE_MIN_ALLY_DISTANCE.value_as_f32(), 1536.0);
+        assert_eq!(COMBAT_FLEE_MAX_ALLY_DISTANCE.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_FLEE_MAX_DOOR_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(COMBAT_FLEE_MAX_COVER_DISTANCE.value_as_f32(), 3072.0);
+        assert_eq!(COMBAT_FLEE_NORMAL_DISTANCE.value_as_f32(), 2048.0);
+    }
+
+    #[test]
+    fn register_inserts_each_seventeenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SEVENTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SEVENTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SEVENTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -4474,7 +4734,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 400] = [
+        let initializers: [fn(); 425] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -4875,6 +5135,31 @@ mod tests {
             initialize_setting_combat_follow_sneak_follow_radius,
             initialize_setting_combat_follow_radius_mult,
             initialize_setting_combat_follow_radius_min,
+            initialize_setting_combat_follow_radius_base,
+            initialize_setting_combat_teammate_follow_radius_mult,
+            initialize_setting_combat_teammate_follow_radius_min,
+            initialize_setting_combat_teammate_follow_radius_base,
+            initialize_setting_combat_guard_radius_mult,
+            initialize_setting_combat_guard_radius_min,
+            initialize_setting_combat_location_target_radius_min,
+            initialize_setting_combat_guard_follow_buffer_distance,
+            initialize_setting_combat_item_restore_timer,
+            initialize_setting_combat_item_buff_timer,
+            initialize_setting_combat_inventory_update_timer,
+            initialize_setting_combat_firing_arc_stationary_turn_mult,
+            initialize_setting_combat_radius_min_mult,
+            initialize_setting_combat_move_to_actor_buffer_distance,
+            initialize_setting_combat_hide_failed_target_distance,
+            initialize_setting_combat_flee_wait_time,
+            initialize_setting_combat_flee_min_ally_distance,
+            initialize_setting_combat_flee_max_ally_distance,
+            initialize_setting_combat_flee_max_door_distance,
+            initialize_setting_combat_flee_min_cover_distance,
+            initialize_setting_combat_flee_max_cover_distance,
+            initialize_setting_combat_flee_normal_distance,
+            initialize_setting_combat_flee_boost_confidence_target_radius,
+            initialize_setting_combat_flee_target_avoid_radius,
+            initialize_setting_combat_flee_target_gather_radius,
         ];
         for initialize in initializers {
             initialize();
@@ -4911,8 +5196,10 @@ mod tests {
         assert_eq!(found, Some(FIFTEENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(SIXTEENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(SIXTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SEVENTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SEVENTEENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 400);
+            assert_eq!(collection.registered_count(), 425);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
