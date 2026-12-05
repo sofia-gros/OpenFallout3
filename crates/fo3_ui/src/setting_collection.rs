@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 650 件の
-//! 初期化関数 (25 件ずつ 26 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 675 件の
+//! 初期化関数 (25 件ずつ 27 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1138,6 +1138,37 @@ static COMBAT_STAFF_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fCombatS
 static KNOCKDOWN_AGIL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fKnockdownAgilBase");
 static KNOCKDOWN_AGIL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fKnockdownAgilMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、27 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KNOCKDOWN_DAMAGE_BASE: GameSetting = GameSetting::new(0x0000_0000, "fKnockdownDamageBase");
+static KNOCKDOWN_DAMAGE_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fKnockdownDamageMult");
+static KNOCKDOWN_CHANCE: GameSetting = GameSetting::new(0x3e80_0000, "fKnockdownChance");
+static KNOCKBACK_AGIL_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fKnockbackAgilBase");
+static KNOCKBACK_AGIL_MULT: GameSetting = GameSetting::new(0xbc03_126f, "fKnockbackAgilMult");
+static KNOCKBACK_DAMAGE_BASE: GameSetting = GameSetting::new(0x4248_0000, "fKnockbackDamageBase");
+static KNOCKBACK_DAMAGE_MULT: GameSetting = GameSetting::new(0x4120_0000, "fKnockbackDamageMult");
+static KNOCKBACK_FORCE_MAX: GameSetting = GameSetting::new(0x4400_0000, "fKnockbackForceMax");
+static KNOCKBACK_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fKnockbackTime");
+static FATIGUE_ATTACK_WEAPON_BASE: GameSetting = GameSetting::new(0x4100_0000, "fFatigueAttackWeaponBase");
+static FATIGUE_ATTACK_WEAPON_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fFatigueAttackWeaponMult");
+static POWER_ATTACK_FATIGUE_PENALTY: GameSetting = GameSetting::new(0x40a0_0000, "fPowerAttackFatiguePenalty");
+static FATIGUE_BLOCK_BASE: GameSetting = GameSetting::new(0x0000_0000, "fFatigueBlockBase");
+static FATIGUE_BLOCK_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fFatigueBlockMult");
+static FATIGUE_BLOCK_SKILL_BASE: GameSetting = GameSetting::new(0x40a0_0000, "fFatigueBlockSkillBase");
+static FATIGUE_BLOCK_SKILL_MULT: GameSetting = GameSetting::new(0xbd23_d70a, "fFatigueBlockSkillMult");
+static MARKSMAN_FATIGUE_BURN_PER_SECOND: GameSetting = GameSetting::new(0x4170_0000, "fMarksmanFatigueBurnPerSecond");
+static MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL: GameSetting = GameSetting::new(0x0000_0014, "iMarksmanFatigueBurnPerSecondSkill");
+static MARKSMAN_FATIGUE_BURN_PER_SHOT: GameSetting = GameSetting::new(0x40a0_0000, "fMarksmanFatigueBurnPerShot");
+static FLEE_DISTANCE_EXTERIOR: GameSetting = GameSetting::new(0x44fa_0000, "fFleeDistanceExterior");
+static FLEE_DISTANCE_INTERIOR: GameSetting = GameSetting::new(0x4396_0000, "fFleeDistanceInterior");
+static FLEE_DONE_DISTANCE_EXTERIOR: GameSetting = GameSetting::new(0x451c_4000, "fFleeDoneDistanceExterior");
+static FLEE_DONE_DISTANCE_INTERIOR: GameSetting = GameSetting::new(0x4416_0000, "fFleeDoneDistanceInterior");
+static AI_COMBAT_FLEE_SCORE_THRESHOLD: GameSetting = GameSetting::new(0x4120_0000, "fAICombatFleeScoreThreshold");
+static GUN_SPREAD_COND_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadCondBase");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1890,6 +1921,35 @@ pub static TWENTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &COMBAT_STAFF_TIMER,
     &KNOCKDOWN_AGIL_BASE,
     &KNOCKDOWN_AGIL_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、27 番目の 25 件)。
+pub static TWENTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &KNOCKDOWN_DAMAGE_BASE,
+    &KNOCKDOWN_DAMAGE_MULT,
+    &KNOCKDOWN_CHANCE,
+    &KNOCKBACK_AGIL_BASE,
+    &KNOCKBACK_AGIL_MULT,
+    &KNOCKBACK_DAMAGE_BASE,
+    &KNOCKBACK_DAMAGE_MULT,
+    &KNOCKBACK_FORCE_MAX,
+    &KNOCKBACK_TIME,
+    &FATIGUE_ATTACK_WEAPON_BASE,
+    &FATIGUE_ATTACK_WEAPON_MULT,
+    &POWER_ATTACK_FATIGUE_PENALTY,
+    &FATIGUE_BLOCK_BASE,
+    &FATIGUE_BLOCK_MULT,
+    &FATIGUE_BLOCK_SKILL_BASE,
+    &FATIGUE_BLOCK_SKILL_MULT,
+    &MARKSMAN_FATIGUE_BURN_PER_SECOND,
+    &MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL,
+    &MARKSMAN_FATIGUE_BURN_PER_SHOT,
+    &FLEE_DISTANCE_EXTERIOR,
+    &FLEE_DISTANCE_INTERIOR,
+    &FLEE_DONE_DISTANCE_EXTERIOR,
+    &FLEE_DONE_DISTANCE_INTERIOR,
+    &AI_COMBAT_FLEE_SCORE_THRESHOLD,
+    &GUN_SPREAD_COND_BASE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -5249,6 +5309,135 @@ pub fn initialize_setting_knockdown_agil_mult() {
     initialize_setting(&KNOCKDOWN_AGIL_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、27 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fKnockdownDamageBase)。
+pub fn initialize_setting_knockdown_damage_base() {
+    initialize_setting(&KNOCKDOWN_DAMAGE_BASE);
+}
+
+/// 初期化関数 (fKnockdownDamageMult)。
+pub fn initialize_setting_knockdown_damage_mult() {
+    initialize_setting(&KNOCKDOWN_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fKnockdownChance)。
+pub fn initialize_setting_knockdown_chance() {
+    initialize_setting(&KNOCKDOWN_CHANCE);
+}
+
+/// 初期化関数 (fKnockbackAgilBase)。
+pub fn initialize_setting_knockback_agil_base() {
+    initialize_setting(&KNOCKBACK_AGIL_BASE);
+}
+
+/// 初期化関数 (fKnockbackAgilMult)。
+pub fn initialize_setting_knockback_agil_mult() {
+    initialize_setting(&KNOCKBACK_AGIL_MULT);
+}
+
+/// 初期化関数 (fKnockbackDamageBase)。
+pub fn initialize_setting_knockback_damage_base() {
+    initialize_setting(&KNOCKBACK_DAMAGE_BASE);
+}
+
+/// 初期化関数 (fKnockbackDamageMult)。
+pub fn initialize_setting_knockback_damage_mult() {
+    initialize_setting(&KNOCKBACK_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fKnockbackForceMax)。
+pub fn initialize_setting_knockback_force_max() {
+    initialize_setting(&KNOCKBACK_FORCE_MAX);
+}
+
+/// 初期化関数 (fKnockbackTime)。
+pub fn initialize_setting_knockback_time() {
+    initialize_setting(&KNOCKBACK_TIME);
+}
+
+/// 初期化関数 (fFatigueAttackWeaponBase)。
+pub fn initialize_setting_fatigue_attack_weapon_base() {
+    initialize_setting(&FATIGUE_ATTACK_WEAPON_BASE);
+}
+
+/// 初期化関数 (fFatigueAttackWeaponMult)。
+pub fn initialize_setting_fatigue_attack_weapon_mult() {
+    initialize_setting(&FATIGUE_ATTACK_WEAPON_MULT);
+}
+
+/// 初期化関数 (fPowerAttackFatiguePenalty)。
+pub fn initialize_setting_power_attack_fatigue_penalty() {
+    initialize_setting(&POWER_ATTACK_FATIGUE_PENALTY);
+}
+
+/// 初期化関数 (fFatigueBlockBase)。
+pub fn initialize_setting_fatigue_block_base() {
+    initialize_setting(&FATIGUE_BLOCK_BASE);
+}
+
+/// 初期化関数 (fFatigueBlockMult)。
+pub fn initialize_setting_fatigue_block_mult() {
+    initialize_setting(&FATIGUE_BLOCK_MULT);
+}
+
+/// 初期化関数 (fFatigueBlockSkillBase)。
+pub fn initialize_setting_fatigue_block_skill_base() {
+    initialize_setting(&FATIGUE_BLOCK_SKILL_BASE);
+}
+
+/// 初期化関数 (fFatigueBlockSkillMult)。
+pub fn initialize_setting_fatigue_block_skill_mult() {
+    initialize_setting(&FATIGUE_BLOCK_SKILL_MULT);
+}
+
+/// 初期化関数 (fMarksmanFatigueBurnPerSecond)。
+pub fn initialize_setting_marksman_fatigue_burn_per_second() {
+    initialize_setting(&MARKSMAN_FATIGUE_BURN_PER_SECOND);
+}
+
+/// 初期化関数 (iMarksmanFatigueBurnPerSecondSkill)。
+pub fn initialize_setting_marksman_fatigue_burn_per_second_skill() {
+    initialize_setting(&MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL);
+}
+
+/// 初期化関数 (fMarksmanFatigueBurnPerShot)。
+pub fn initialize_setting_marksman_fatigue_burn_per_shot() {
+    initialize_setting(&MARKSMAN_FATIGUE_BURN_PER_SHOT);
+}
+
+/// 初期化関数 (fFleeDistanceExterior)。
+pub fn initialize_setting_flee_distance_exterior() {
+    initialize_setting(&FLEE_DISTANCE_EXTERIOR);
+}
+
+/// 初期化関数 (fFleeDistanceInterior)。
+pub fn initialize_setting_flee_distance_interior() {
+    initialize_setting(&FLEE_DISTANCE_INTERIOR);
+}
+
+/// 初期化関数 (fFleeDoneDistanceExterior)。
+pub fn initialize_setting_flee_done_distance_exterior() {
+    initialize_setting(&FLEE_DONE_DISTANCE_EXTERIOR);
+}
+
+/// 初期化関数 (fFleeDoneDistanceInterior)。
+pub fn initialize_setting_flee_done_distance_interior() {
+    initialize_setting(&FLEE_DONE_DISTANCE_INTERIOR);
+}
+
+/// 初期化関数 (fAICombatFleeScoreThreshold)。
+pub fn initialize_setting_ai_combat_flee_score_threshold() {
+    initialize_setting(&AI_COMBAT_FLEE_SCORE_THRESHOLD);
+}
+
+/// 初期化関数 (fGunSpreadCondBase)。
+pub fn initialize_setting_gun_spread_cond_base() {
+    initialize_setting(&GUN_SPREAD_COND_BASE);
+}
+
 
 
 
@@ -7029,6 +7218,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn twenty_seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fKnockdownDamageBase", 0x0000_0000),
+            ("fKnockdownDamageMult", 0x3e99_999a),
+            ("fKnockdownChance", 0x3e80_0000),
+            ("fKnockbackAgilBase", 0x3f80_0000),
+            ("fKnockbackAgilMult", 0xbc03_126f),
+            ("fKnockbackDamageBase", 0x4248_0000),
+            ("fKnockbackDamageMult", 0x4120_0000),
+            ("fKnockbackForceMax", 0x4400_0000),
+            ("fKnockbackTime", 0x3f80_0000),
+            ("fFatigueAttackWeaponBase", 0x4100_0000),
+            ("fFatigueAttackWeaponMult", 0x3dcc_cccd),
+            ("fPowerAttackFatiguePenalty", 0x40a0_0000),
+            ("fFatigueBlockBase", 0x0000_0000),
+            ("fFatigueBlockMult", 0x3f80_0000),
+            ("fFatigueBlockSkillBase", 0x40a0_0000),
+            ("fFatigueBlockSkillMult", 0xbd23_d70a),
+            ("fMarksmanFatigueBurnPerSecond", 0x4170_0000),
+            ("iMarksmanFatigueBurnPerSecondSkill", 0x0000_0014),
+            ("fMarksmanFatigueBurnPerShot", 0x40a0_0000),
+            ("fFleeDistanceExterior", 0x44fa_0000),
+            ("fFleeDistanceInterior", 0x4396_0000),
+            ("fFleeDoneDistanceExterior", 0x451c_4000),
+            ("fFleeDoneDistanceInterior", 0x4416_0000),
+            ("fAICombatFleeScoreThreshold", 0x4120_0000),
+            ("fGunSpreadCondBase", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(KNOCKDOWN_DAMAGE_BASE.value_as_f32(), 0.0);
+        assert_eq!(KNOCKDOWN_DAMAGE_MULT.value_as_f32(), 0.3);
+        assert_eq!(KNOCKDOWN_CHANCE.value_as_f32(), 0.25);
+        assert_eq!(KNOCKBACK_AGIL_BASE.value_as_f32(), 1.0);
+        assert_eq!(KNOCKBACK_AGIL_MULT.value_as_f32(), -0.008);
+        assert_eq!(KNOCKBACK_DAMAGE_BASE.value_as_f32(), 50.0);
+        assert_eq!(KNOCKBACK_DAMAGE_MULT.value_as_f32(), 10.0);
+        assert_eq!(KNOCKBACK_FORCE_MAX.value_as_f32(), 512.0);
+        assert_eq!(KNOCKBACK_TIME.value_as_f32(), 1.0);
+        assert_eq!(FATIGUE_ATTACK_WEAPON_BASE.value_as_f32(), 8.0);
+        assert_eq!(FATIGUE_ATTACK_WEAPON_MULT.value_as_f32(), 0.1);
+        assert_eq!(POWER_ATTACK_FATIGUE_PENALTY.value_as_f32(), 5.0);
+        assert_eq!(FATIGUE_BLOCK_BASE.value_as_f32(), 0.0);
+        assert_eq!(FATIGUE_BLOCK_MULT.value_as_f32(), 1.0);
+        assert_eq!(FATIGUE_BLOCK_SKILL_BASE.value_as_f32(), 5.0);
+        assert_eq!(FATIGUE_BLOCK_SKILL_MULT.value_as_f32(), -0.04);
+        assert_eq!(MARKSMAN_FATIGUE_BURN_PER_SECOND.value_as_f32(), 15.0);
+        assert_eq!(MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL.value_as_i32(), 20);
+        assert_eq!(MARKSMAN_FATIGUE_BURN_PER_SHOT.value_as_f32(), 5.0);
+        assert_eq!(FLEE_DISTANCE_EXTERIOR.value_as_f32(), 2000.0);
+        assert_eq!(FLEE_DISTANCE_INTERIOR.value_as_f32(), 300.0);
+        assert_eq!(FLEE_DONE_DISTANCE_EXTERIOR.value_as_f32(), 2500.0);
+        assert_eq!(FLEE_DONE_DISTANCE_INTERIOR.value_as_f32(), 600.0);
+        assert_eq!(AI_COMBAT_FLEE_SCORE_THRESHOLD.value_as_f32(), 10.0);
+        assert_eq!(GUN_SPREAD_COND_BASE.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -7095,7 +7363,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 650] = [
+        let initializers: [fn(); 675] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -7746,6 +8014,31 @@ mod tests {
             initialize_setting_combat_staff_timer,
             initialize_setting_knockdown_agil_base,
             initialize_setting_knockdown_agil_mult,
+            initialize_setting_knockdown_damage_base,
+            initialize_setting_knockdown_damage_mult,
+            initialize_setting_knockdown_chance,
+            initialize_setting_knockback_agil_base,
+            initialize_setting_knockback_agil_mult,
+            initialize_setting_knockback_damage_base,
+            initialize_setting_knockback_damage_mult,
+            initialize_setting_knockback_force_max,
+            initialize_setting_knockback_time,
+            initialize_setting_fatigue_attack_weapon_base,
+            initialize_setting_fatigue_attack_weapon_mult,
+            initialize_setting_power_attack_fatigue_penalty,
+            initialize_setting_fatigue_block_base,
+            initialize_setting_fatigue_block_mult,
+            initialize_setting_fatigue_block_skill_base,
+            initialize_setting_fatigue_block_skill_mult,
+            initialize_setting_marksman_fatigue_burn_per_second,
+            initialize_setting_marksman_fatigue_burn_per_second_skill,
+            initialize_setting_marksman_fatigue_burn_per_shot,
+            initialize_setting_flee_distance_exterior,
+            initialize_setting_flee_distance_interior,
+            initialize_setting_flee_done_distance_exterior,
+            initialize_setting_flee_done_distance_interior,
+            initialize_setting_ai_combat_flee_score_threshold,
+            initialize_setting_gun_spread_cond_base,
         ];
         for initialize in initializers {
             initialize();
@@ -7802,8 +8095,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_FIFTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_SEVENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 650);
+            assert_eq!(collection.registered_count(), 675);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
