@@ -15,9 +15,10 @@ use std::rc::Rc;
 use fo3_gamebryo_core::NiBound;
 
 /// Colour whose ambient and diffuse components initialise a default light
-/// (the shared global colour constant of the original binary; its runtime
-/// value is set by static initialisation outside this unit).
-pub const DEFAULT_LIGHT_COLOR: [f32; 3] = [1.0, 1.0, 1.0];
+/// (the shared global colour constant of the original binary; that global
+/// lives in uninitialised storage and is never written, so it reads as
+/// zero on every use).
+pub const DEFAULT_LIGHT_COLOR: [f32; 3] = [0.0, 0.0, 0.0];
 
 /// Light data flag bit 0: the light has been detached from shadow work.
 /// Set on a light when its shadow entry's texture is torn down; bound,
