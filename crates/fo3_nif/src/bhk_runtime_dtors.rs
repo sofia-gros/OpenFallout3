@@ -1551,3 +1551,570 @@ mod s2_r4c_bhk_dtor_tests {
         assert_eq!(BHK_CACHING_SHAPE_PHANTOM_TABLE_WORD, 0xe3314c);
     }
 }
+
+// ----------------------------------------------------------------
+// The constraint and rigid body destructors.
+//
+// The limited hinge constraint body follows the identical shape
+// as the eleven above: restore the object's own class table word
+// at offset 0; run the shared member teardown; decrement the
+// class's own global instance counter by one (a plain decrement
+// of a 32-bit counter word, not an interlocked operation); then
+// call the base class teardown. It restores table word 0xe3443c,
+// decrements the counter word at 0x10f3340 and calls the
+// constraint base teardown. Its extent is 0x10 bytes, the size
+// its scalar deleting wrapper releases when the deleting flag's
+// bit zero is set; that release rides on the wrapper, not on
+// this body. The same runtime state and the same parameterised
+// destroy serve it, with a thin named entry.
+//
+// The rigid body template body differs. It restores table word
+// 0xe36b44, then runs a variant member teardown: first a teardown
+// call on the sub-object at offset 0x14 (the call receives the
+// address of that sub-object, not the word stored there), then a
+// tail jump into the shared member teardown above, so the gated
+// and final releases follow the offset-0x14 call. Only after the
+// whole variant teardown does the body decrement the counter
+// word at 0x10f33b0 (a plain decrement, as above), and its last
+// step calls the rigid body base teardown. Its deleting wrapper
+// has no fixed extent: under the deleting flag, and only for a
+// non-null object, it reads the allocation size byte stored one
+// byte before the object and releases the allocation starting
+// that many bytes before the object through the memory manager
+// free entry. That wrapper is modelled explicitly below.
+
+/// Own class table word of the limited hinge constraint class.
+pub const BHK_LIMITED_HINGE_CONSTRAINT_TABLE_WORD: usize = 0xe3443c;
+/// Own class table word of the rigid body template class.
+pub const BHK_RIGID_BODY_T_TABLE_WORD: usize = 0xe36b44;
+
+/// Extent of the limited hinge constraint class: the size its
+/// scalar deleting wrapper releases under the deleting flag.
+pub const BHK_LIMITED_HINGE_CONSTRAINT_EXTENT: u32 = 0x10;
+
+/// Canon offset of the rigid body template sub-object whose
+/// address the variant member teardown passes to its teardown
+/// call before the shared member teardown runs.
+pub const BHK_RIGID_BODY_T_MEMBER_OFFSET: usize = 0x14;
+
+/// Teardown of the limited hinge constraint class: restores its
+/// own table word, runs the shared member teardown, decrements
+/// the limited hinge constraint instance counter through the
+/// hook and runs the constraint base teardown hook.
+pub fn destroy_bhk_limited_hinge_constraint(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_LIMITED_HINGE_CONSTRAINT_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Signature of the rigid body template sub-object teardown.
+/// The entry receives the address of the sub-object at offset
+/// 0x14 of the owner object; the original passes that address,
+/// not the word stored there.
+pub type BhkRigidBodyMemberTeardownFn = fn(*mut u8);
+
+/// Signature of a base class teardown run as the rigid body
+/// template body's last step. The entry receives the owner
+/// object.
+pub type BhkRigidBodyBaseDestroyFn = fn(*mut BhkShapeRuntimeState);
+
+/// The caller-supplied hooks for the rigid body template
+/// teardown, one per distinct external effect in its trace.
+pub struct BhkRigidBodyTeardownHooks {
+    /// The sub-object teardown at offset 0x14, run before the
+    /// shared member teardown.
+    pub member_teardown: BhkRigidBodyMemberTeardownFn,
+    /// The per-class instance counter decrement, run after the
+    /// whole variant member teardown.
+    pub decrement_instance_counter: BhkInstanceCounterDecrementFn,
+    /// The base class teardown, run as the body's last step.
+    pub base_destroy: BhkRigidBodyBaseDestroyFn,
+}
+
+/// The variant member teardown of the rigid body template
+/// class. The steps run in exactly this order:
+///
+/// 1. The sub-object teardown runs on the address of the
+///    sub-object at offset 0x14.
+/// 2. The shared member teardown runs (the original reaches it
+///    by a tail jump, which is why the counter decrement and
+///    the base call in the body run only after both releases).
+pub fn teardown_rigid_body_members(
+    state: &mut BhkShapeRuntimeState,
+    member_teardown: BhkRigidBodyMemberTeardownFn,
+    slots: &BhkShapeMemberTeardownSlots,
+) {
+    // The original computes the sub-object address from the
+    // object base and the canon offset; the model does the
+    // same. The address is passed on, never dereferenced here.
+    let member_address = (state as *mut BhkShapeRuntimeState as *mut u8)
+        .wrapping_add(BHK_RIGID_BODY_T_MEMBER_OFFSET);
+    member_teardown(member_address);
+    teardown_havok_shape_members(state, slots);
+}
+
+/// Teardown of the rigid body template class. The steps run in
+/// exactly this order:
+///
+/// 1. The own class table word is restored at offset 0.
+/// 2. The variant member teardown runs: the offset-0x14
+///    sub-object teardown, then the shared member teardown.
+/// 3. The per-class instance counter decrement hook runs on
+///    the caller-supplied counter word.
+/// 4. The base teardown hook runs.
+///
+/// No member slot is ever written.
+pub fn destroy_bhk_rigid_body_t(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkRigidBodyTeardownHooks,
+) {
+    state.vtable = BHK_RIGID_BODY_T_TABLE_WORD;
+    teardown_rigid_body_members(state, hooks.member_teardown, slots);
+    (hooks.decrement_instance_counter)(instance_counter);
+    (hooks.base_destroy)(state);
+}
+
+/// Signature of the memory manager free entry used by the
+/// rigid body template deleting wrapper. The entry receives
+/// the allocation base pointer (the object pointer lowered by
+/// the allocation size byte) and that size byte.
+pub type BhkManagerFreeFn = fn(*mut u8, u8);
+
+/// The deleting wrapper of the rigid body template class. The
+/// steps run in exactly this order:
+///
+/// 1. The destructor body runs on the object.
+/// 2. Only when bit zero of the deleting flag is set and the
+///    object pointer is non-null, the allocation size byte
+///    stored one byte before the object (`alloc_header_byte`,
+///    read by the caller at that position) is used to lower
+///    the object pointer, and the manager free entry runs on
+///    the lowered pointer with that byte.
+///
+/// The wrapper returns the object pointer. In the original the
+/// body runs before the null test, so a null object pointer is
+/// undefined there; this model runs the body only for a
+/// non-null object and guarantees the free-side gate exactly.
+pub fn destroy_bhk_rigid_body_t_deleting(
+    state: *mut BhkShapeRuntimeState,
+    deleting_flag: u32,
+    alloc_header_byte: u8,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkRigidBodyTeardownHooks,
+    manager_free: BhkManagerFreeFn,
+) -> *mut BhkShapeRuntimeState {
+    if !state.is_null() {
+        // The wrapper only ever receives the live state object
+        // its caller owns.
+        let state_ref = unsafe { &mut *state };
+        destroy_bhk_rigid_body_t(state_ref, slots, instance_counter, hooks);
+        if deleting_flag & 1 != 0 {
+            let allocation_base =
+                (state as *mut u8).wrapping_sub(alloc_header_byte as usize);
+            manager_free(allocation_base, alloc_header_byte);
+        }
+    }
+    state
+}
+
+#[cfg(test)]
+mod s2_r4d_bhk_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    /// Each entry names the effect, the flag word it carried and
+    /// the table word the object held at that moment, so the
+    /// table-word restoration is pinned to its position at the
+    /// head of the order.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn table_word_of(owner: *mut BhkShapeRuntimeState) -> usize {
+        // The recording entries only ever receive the live state
+        // object the test built.
+        unsafe { (*owner).vtable }
+    }
+
+    fn recording_gated_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "gated_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_final_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "final_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_counter_decrement(counter: &mut u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push("counter_decrement".to_string());
+        decrement_bhk_instance_counter(counter);
+    }
+
+    fn recording_base_constraint(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_constraint:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_rigid_body(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_rigid_body:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    /// Records the sub-object teardown. The event carries the
+    /// offset of the received address from the owner object,
+    /// recovered from the owner pointer the test stashes in the
+    /// log setup; here the address itself is checked by the
+    /// tests through the recorded difference to the object base
+    /// kept in OWNER_BASE.
+    static OWNER_BASE: Mutex<usize> = Mutex::new(0);
+
+    fn recording_member_teardown(member_address: *mut u8) {
+        let base = *OWNER_BASE.lock().unwrap();
+        EVENTS.lock().unwrap().push(format!(
+            "member_teardown:offset={:x}",
+            (member_address as usize).wrapping_sub(base)
+        ));
+    }
+
+    fn recording_manager_free(allocation_base: *mut u8, header_byte: u8) {
+        let owner = *OWNER_BASE.lock().unwrap();
+        EVENTS.lock().unwrap().push(format!(
+            "manager_free:header={:x}:base_delta={}",
+            header_byte,
+            (owner as isize).wrapping_sub(allocation_base as isize)
+        ));
+    }
+
+    fn slots() -> BhkShapeMemberTeardownSlots {
+        BhkShapeMemberTeardownSlots {
+            gated_release: recording_gated_release,
+            final_release: recording_final_release,
+        }
+    }
+
+    fn constraint_hooks() -> BhkShapeTeardownHooks {
+        BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: recording_base_constraint,
+        }
+    }
+
+    fn rigid_body_hooks() -> BhkRigidBodyTeardownHooks {
+        BhkRigidBodyTeardownHooks {
+            member_teardown: recording_member_teardown,
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: recording_base_rigid_body,
+        }
+    }
+
+    /// A state carrying a live member word and patterned
+    /// unmodelled regions, under a stale table word.
+    fn live_state(member: *mut u8) -> BhkShapeRuntimeState {
+        let mut state = BhkShapeRuntimeState::new();
+        state.vtable = 0xdead;
+        state.reserved_0x04 = [0x11, 0x22, 0x33, 0x44];
+        state.member_ptr_0x08 = member;
+        state.reserved_0x0c = [0x55; 8];
+        state
+    }
+
+    fn assert_unmodelled_regions_untouched(state: &BhkShapeRuntimeState) {
+        assert_eq!(state.reserved_0x04, [0x11, 0x22, 0x33, 0x44]);
+        assert_eq!(state.reserved_0x0c, [0x55; 8]);
+    }
+
+    #[test]
+    fn bhk_limited_hinge_constraint_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        destroy_bhk_limited_hinge_constraint(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &constraint_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e3443c".to_string(),
+                "final_release:flag=1:table=e3443c".to_string(),
+                "counter_decrement".to_string(),
+                "base_constraint:table=e3443c".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, BHK_LIMITED_HINGE_CONSTRAINT_TABLE_WORD);
+        assert_eq!(state.member_ptr_0x08, member);
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    #[test]
+    fn bhk_limited_hinge_constraint_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = live_state(ptr::null_mut());
+        let mut counter: u32 = 5;
+        destroy_bhk_limited_hinge_constraint(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &constraint_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "final_release:flag=1:table=e3443c".to_string(),
+                "counter_decrement".to_string(),
+                "base_constraint:table=e3443c".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, BHK_LIMITED_HINGE_CONSTRAINT_TABLE_WORD);
+        assert!(state.member_ptr_0x08.is_null());
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    #[test]
+    fn bhk_limited_hinge_constraint_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkShapeRuntimeState::new();
+        let mut counter: u32 = 0;
+        destroy_bhk_limited_hinge_constraint(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &constraint_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "final_release:flag=1:table=e3443c".to_string(),
+                "counter_decrement".to_string(),
+                "base_constraint:table=e3443c".to_string(),
+            ]
+        );
+        // The plain decrement wraps at zero.
+        assert_eq!(counter, u32::MAX);
+        assert_eq!(state.vtable, BHK_LIMITED_HINGE_CONSTRAINT_TABLE_WORD);
+    }
+
+    #[test]
+    fn bhk_rigid_body_t_destroy_runs_member_teardown_before_shared_teardown() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        *OWNER_BASE.lock().unwrap() = &state as *const BhkShapeRuntimeState as usize;
+        let mut counter: u32 = 5;
+        destroy_bhk_rigid_body_t(&mut state, &slots(), &mut counter, &rigid_body_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                "member_teardown:offset=14".to_string(),
+                "gated_release:flag=0:table=e36b44".to_string(),
+                "final_release:flag=1:table=e36b44".to_string(),
+                "counter_decrement".to_string(),
+                "base_rigid_body:table=e36b44".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, BHK_RIGID_BODY_T_TABLE_WORD);
+        assert_eq!(state.member_ptr_0x08, member);
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    #[test]
+    fn bhk_rigid_body_t_destroy_with_null_member_still_runs_member_teardown_first() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = live_state(ptr::null_mut());
+        *OWNER_BASE.lock().unwrap() = &state as *const BhkShapeRuntimeState as usize;
+        let mut counter: u32 = 5;
+        destroy_bhk_rigid_body_t(&mut state, &slots(), &mut counter, &rigid_body_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                "member_teardown:offset=14".to_string(),
+                "final_release:flag=1:table=e36b44".to_string(),
+                "counter_decrement".to_string(),
+                "base_rigid_body:table=e36b44".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, BHK_RIGID_BODY_T_TABLE_WORD);
+        assert!(state.member_ptr_0x08.is_null());
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    #[test]
+    fn bhk_rigid_body_t_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkShapeRuntimeState::new();
+        *OWNER_BASE.lock().unwrap() = &state as *const BhkShapeRuntimeState as usize;
+        let mut counter: u32 = 0;
+        destroy_bhk_rigid_body_t(&mut state, &slots(), &mut counter, &rigid_body_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                "member_teardown:offset=14".to_string(),
+                "final_release:flag=1:table=e36b44".to_string(),
+                "counter_decrement".to_string(),
+                "base_rigid_body:table=e36b44".to_string(),
+            ]
+        );
+        // The plain decrement wraps at zero.
+        assert_eq!(counter, u32::MAX);
+        assert_eq!(state.vtable, BHK_RIGID_BODY_T_TABLE_WORD);
+    }
+
+    #[test]
+    fn bhk_rigid_body_t_deleting_wrapper_frees_from_the_header_byte() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        for header in [0x10_u8, 0x24_u8] {
+            reset_events();
+            let mut member_block = 0_u32;
+            let member = &mut member_block as *mut u32 as *mut u8;
+            let mut state = live_state(member);
+            *OWNER_BASE.lock().unwrap() =
+                &state as *const BhkShapeRuntimeState as usize;
+            let mut counter: u32 = 5;
+            let returned = destroy_bhk_rigid_body_t_deleting(
+                &mut state,
+                1,
+                header,
+                &slots(),
+                &mut counter,
+                &rigid_body_hooks(),
+                recording_manager_free,
+            );
+            assert_eq!(
+                returned as usize,
+                *OWNER_BASE.lock().unwrap()
+            );
+            assert_eq!(
+                events(),
+                vec![
+                    "member_teardown:offset=14".to_string(),
+                    "gated_release:flag=0:table=e36b44".to_string(),
+                    "final_release:flag=1:table=e36b44".to_string(),
+                    "counter_decrement".to_string(),
+                    "base_rigid_body:table=e36b44".to_string(),
+                    format!(
+                        "manager_free:header={:x}:base_delta={}",
+                        header, header
+                    ),
+                ]
+            );
+            assert_eq!(counter, 4);
+        }
+    }
+
+    #[test]
+    fn bhk_rigid_body_t_deleting_wrapper_without_flag_runs_body_without_free() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        *OWNER_BASE.lock().unwrap() = &state as *const BhkShapeRuntimeState as usize;
+        let mut counter: u32 = 5;
+        destroy_bhk_rigid_body_t_deleting(
+            &mut state,
+            0,
+            0x10,
+            &slots(),
+            &mut counter,
+            &rigid_body_hooks(),
+            recording_manager_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "member_teardown:offset=14".to_string(),
+                "gated_release:flag=0:table=e36b44".to_string(),
+                "final_release:flag=1:table=e36b44".to_string(),
+                "counter_decrement".to_string(),
+                "base_rigid_body:table=e36b44".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+    }
+
+    #[test]
+    fn bhk_rigid_body_t_deleting_wrapper_with_null_object_frees_nothing() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        *OWNER_BASE.lock().unwrap() = 0;
+        let mut counter: u32 = 5;
+        let returned = destroy_bhk_rigid_body_t_deleting(
+            ptr::null_mut(),
+            1,
+            0x10,
+            &slots(),
+            &mut counter,
+            &rigid_body_hooks(),
+            recording_manager_free,
+        );
+        assert!(returned.is_null());
+        // No body effect and no free run for a null object; the
+        // counter is untouched because the body never ran.
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(counter, 5);
+    }
+
+    #[test]
+    fn bhk_r4d_extents_and_table_words_match_the_wrappers() {
+        // The limited hinge constraint's scalar deleting wrapper
+        // releases exactly this many bytes under the deleting
+        // flag; the rigid body template wrapper is variable-size
+        // and has no fixed extent constant.
+        assert_eq!(BHK_LIMITED_HINGE_CONSTRAINT_EXTENT, 0x10);
+        assert_eq!(BHK_LIMITED_HINGE_CONSTRAINT_TABLE_WORD, 0xe3443c);
+        assert_eq!(BHK_RIGID_BODY_T_TABLE_WORD, 0xe36b44);
+        assert_eq!(BHK_RIGID_BODY_T_MEMBER_OFFSET, 0x14);
+    }
+}
