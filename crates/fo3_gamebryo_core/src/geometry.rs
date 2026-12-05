@@ -164,6 +164,8 @@ fn point_divide(point: [f32; 3], scalar: f32) -> [f32; 3] {
 pub struct Property {
     /// プロパティ種別（0..=7 がプロパティ状態のスロット対象）
     pub property_type: u32,
+    /// このプロパティの動的クラスの実行時型情報レコード。
+    pub rtti: &'static RuntimeTypeRecord,
 }
 
 /// プロパティ状態（種別ごとのスロット表）。
@@ -723,6 +725,13 @@ impl AvObjectState {
             "SelUpdatePropControllers = {}",
             format_bool(self.flags >> 3 & 1 != 0)
         ));
+        for property in &self.properties {
+            strings.push(format!(
+                "{} = {}",
+                property.rtti.name,
+                format_pointer(Rc::as_ptr(property) as *const () as usize)
+            ));
+        }
         if let Some(collision) = &self.collision_object {
             strings.push(format!(
                 "m_spCollisionObject = {}",
@@ -1421,5 +1430,105 @@ mod tests {
         assert!(strings.contains(&"GeomData = 00000000".to_string()));
         assert!(strings.contains(&"shader = NULL".to_string()));
         assert!(!strings.iter().any(|entry| entry.starts_with("skin partitions")));
+    }
+
+    #[test]
+    fn viewer_strings_empty_property_list_has_no_property_lines() {
+        let state = AvObjectState::default();
+        let mut strings = Vec::new();
+        state.append_viewer_strings(&mut strings);
+        assert!(
+            !strings
+                .iter()
+                .any(|entry| entry.starts_with("NiProperty ="))
+        );
+    }
+
+    #[test]
+    fn viewer_strings_same_property_twice_repeats_identical_line() {
+        let property = Rc::new(Property {
+            property_type: 0,
+            rtti: &crate::PROPERTY_RUNTIME_TYPE,
+        });
+        let mut state = AvObjectState::default();
+        state.properties.push(Rc::clone(&property));
+        state.properties.push(Rc::clone(&property));
+        let mut strings = Vec::new();
+        state.append_viewer_strings(&mut strings);
+        let expected = format!(
+            "NiProperty = {:08X}",
+            Rc::as_ptr(&property) as *const () as usize
+        );
+        let lines: Vec<&String> = strings
+            .iter()
+            .filter(|entry| entry.starts_with("NiProperty ="))
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0], &expected);
+        assert_eq!(lines[1], &expected);
+    }
+
+    #[test]
+    fn viewer_strings_distinct_properties_of_same_class_have_distinct_pointers() {
+        let first = Rc::new(Property {
+            property_type: 0,
+            rtti: &crate::PROPERTY_RUNTIME_TYPE,
+        });
+        let second = Rc::new(Property {
+            property_type: 0,
+            rtti: &crate::PROPERTY_RUNTIME_TYPE,
+        });
+        let mut state = AvObjectState::default();
+        state.properties.push(Rc::clone(&first));
+        state.properties.push(Rc::clone(&second));
+        let mut strings = Vec::new();
+        state.append_viewer_strings(&mut strings);
+        let lines: Vec<&String> = strings
+            .iter()
+            .filter(|entry| entry.starts_with("NiProperty ="))
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(
+            lines[0],
+            &format!(
+                "NiProperty = {:08X}",
+                Rc::as_ptr(&first) as *const () as usize
+            )
+        );
+        assert_eq!(
+            lines[1],
+            &format!(
+                "NiProperty = {:08X}",
+                Rc::as_ptr(&second) as *const () as usize
+            )
+        );
+        assert_ne!(lines[0], lines[1]);
+    }
+
+    #[test]
+    fn viewer_strings_property_lines_sit_between_controller_and_collision_entries() {
+        let property = Rc::new(Property {
+            property_type: 0,
+            rtti: &crate::PROPERTY_RUNTIME_TYPE,
+        });
+        let mut state = AvObjectState::default();
+        state.properties.push(property);
+        state.collision_object = Some(Rc::new(RefCell::new(CollisionObjectState::default())));
+        let mut strings = Vec::new();
+        state.append_viewer_strings(&mut strings);
+        let controller_index = strings
+            .iter()
+            .position(|entry| entry.starts_with("SelUpdatePropControllers ="))
+            .expect("controller entry");
+        let property_index = strings
+            .iter()
+            .position(|entry| entry.starts_with("NiProperty ="))
+            .expect("property entry");
+        let collision_index = strings
+            .iter()
+            .position(|entry| entry.starts_with("m_spCollisionObject ="))
+            .expect("collision entry");
+        assert!(controller_index < property_index);
+        assert!(property_index < collision_index);
     }
 }

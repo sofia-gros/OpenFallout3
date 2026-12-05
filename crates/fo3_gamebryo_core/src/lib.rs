@@ -218,6 +218,12 @@ pub static GEOMETRY_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
     parent: Some(&AV_OBJECT_RUNTIME_TYPE),
 };
 
+/// レンダリングプロパティ基底の実行時型情報レコード。
+pub static PROPERTY_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiProperty",
+    parent: Some(&OBJECT_NET_RUNTIME_TYPE),
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;
