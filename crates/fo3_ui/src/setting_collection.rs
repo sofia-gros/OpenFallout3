@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,225 件の
-//! 初期化関数 (25 件ずつ 49 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,250 件の
+//! 初期化関数 (25 件ずつ 50 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1851,6 +1851,37 @@ static CLASS_PRIEST: GameSetting = GameSetting::new(0x0002_3785, "iClassPriest")
 static CLASS_WARRIOR: GameSetting = GameSetting::new(0x0002_3787, "iClassWarrior");
 static CLASS_BARBARIAN: GameSetting = GameSetting::new(0x0002_3788, "iClassBarbarian");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、50 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CLASS_CRUSADER: GameSetting = GameSetting::new(0x0002_3789, "iClassCrusader");
+static CLASS_SCOUT: GameSetting = GameSetting::new(0x0002_378a, "iClassScout");
+static CLASS_ARCHER: GameSetting = GameSetting::new(0x0002_378b, "iClassArcher");
+static CLASS_ROGUE: GameSetting = GameSetting::new(0x0002_378c, "iClassRogue");
+static CLASS_THIEF: GameSetting = GameSetting::new(0x0002_378f, "iClassThief");
+static CLASS_MONK: GameSetting = GameSetting::new(0x0002_37a9, "iClassMonk");
+static CLASS_SORCERER: GameSetting = GameSetting::new(0x0002_37ac, "iClassSorcerer");
+static CLASS_BATTLEMAGE: GameSetting = GameSetting::new(0x0002_3997, "iClassBattlemage");
+static CLASS_WITCHHUNTER: GameSetting = GameSetting::new(0x0002_3998, "iClassWitchhunter");
+static CLASS_SPELLSWORD: GameSetting = GameSetting::new(0x0002_3c07, "iClassSpellsword");
+static CLASS_NIGHTBLADE: GameSetting = GameSetting::new(0x0002_3c08, "iClassNightblade");
+static CLASS_CHARACTERGEN_CLASS: GameSetting = GameSetting::new(0x0002_30e6, "iClassCharactergenClass");
+static ESSENTIAL_DEATH_TIME: GameSetting = GameSetting::new(0x4120_0000, "fEssentialDeathTime");
+static ESSENTIAL_HEALTH_PERCENT_RE_GAIN: GameSetting = GameSetting::new(0x3e99_999a, "fEssentialHealthPercentReGain");
+static NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT: GameSetting = GameSetting::new(0x0000_0002, "iNumberActorsGoThroughLoadDoorInCombat");
+static MAX_ARMOR_RATING: GameSetting = GameSetting::new(0x42b4_0000, "fMaxArmorRating");
+static PLAYER_MAX_RESISTANCE: GameSetting = GameSetting::new(0x42aa_0000, "fPlayerMaxResistance");
+static PLAYER_DROP_DISTANCE: GameSetting = GameSetting::new(0x42c8_0000, "fPlayerDropDistance");
+static ACTIVATE_PICK_LENGTH: GameSetting = GameSetting::new(0x0000_0096, "iActivatePickLength");
+static OBJECT_HIT_WEAPON_REACH: GameSetting = GameSetting::new(0x4316_0000, "fObjectHitWeaponReach");
+static OBJECT_HIT_H2_H_REACH: GameSetting = GameSetting::new(0x4280_0000, "fObjectHitH2HReach");
+static OBJECT_HIT_ONE_HAND_REACH: GameSetting = GameSetting::new(0x42a0_0000, "fObjectHitOneHandReach");
+static OBJECT_HIT_TWO_HAND_REACH: GameSetting = GameSetting::new(0x42e0_0000, "fObjectHitTwoHandReach");
+static REMOVE_EXCESS_DEAD_TIME: GameSetting = GameSetting::new(0x4120_0000, "fRemoveExcessDeadTime");
+static REMOVE_EXCESS_DEAD_COUNT: GameSetting = GameSetting::new(0x0000_000f, "iRemoveExcessDeadCount");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3270,6 +3301,35 @@ pub static FORTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &CLASS_PRIEST,
     &CLASS_WARRIOR,
     &CLASS_BARBARIAN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、50 番目の 25 件)。
+pub static FIFTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CLASS_CRUSADER,
+    &CLASS_SCOUT,
+    &CLASS_ARCHER,
+    &CLASS_ROGUE,
+    &CLASS_THIEF,
+    &CLASS_MONK,
+    &CLASS_SORCERER,
+    &CLASS_BATTLEMAGE,
+    &CLASS_WITCHHUNTER,
+    &CLASS_SPELLSWORD,
+    &CLASS_NIGHTBLADE,
+    &CLASS_CHARACTERGEN_CLASS,
+    &ESSENTIAL_DEATH_TIME,
+    &ESSENTIAL_HEALTH_PERCENT_RE_GAIN,
+    &NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT,
+    &MAX_ARMOR_RATING,
+    &PLAYER_MAX_RESISTANCE,
+    &PLAYER_DROP_DISTANCE,
+    &ACTIVATE_PICK_LENGTH,
+    &OBJECT_HIT_WEAPON_REACH,
+    &OBJECT_HIT_H2_H_REACH,
+    &OBJECT_HIT_ONE_HAND_REACH,
+    &OBJECT_HIT_TWO_HAND_REACH,
+    &REMOVE_EXCESS_DEAD_TIME,
+    &REMOVE_EXCESS_DEAD_COUNT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9596,6 +9656,135 @@ pub fn initialize_setting_class_barbarian() {
     initialize_setting(&CLASS_BARBARIAN);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、50 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (iClassCrusader)。
+pub fn initialize_setting_class_crusader() {
+    initialize_setting(&CLASS_CRUSADER);
+}
+
+/// 初期化関数 (iClassScout)。
+pub fn initialize_setting_class_scout() {
+    initialize_setting(&CLASS_SCOUT);
+}
+
+/// 初期化関数 (iClassArcher)。
+pub fn initialize_setting_class_archer() {
+    initialize_setting(&CLASS_ARCHER);
+}
+
+/// 初期化関数 (iClassRogue)。
+pub fn initialize_setting_class_rogue() {
+    initialize_setting(&CLASS_ROGUE);
+}
+
+/// 初期化関数 (iClassThief)。
+pub fn initialize_setting_class_thief() {
+    initialize_setting(&CLASS_THIEF);
+}
+
+/// 初期化関数 (iClassMonk)。
+pub fn initialize_setting_class_monk() {
+    initialize_setting(&CLASS_MONK);
+}
+
+/// 初期化関数 (iClassSorcerer)。
+pub fn initialize_setting_class_sorcerer() {
+    initialize_setting(&CLASS_SORCERER);
+}
+
+/// 初期化関数 (iClassBattlemage)。
+pub fn initialize_setting_class_battlemage() {
+    initialize_setting(&CLASS_BATTLEMAGE);
+}
+
+/// 初期化関数 (iClassWitchhunter)。
+pub fn initialize_setting_class_witchhunter() {
+    initialize_setting(&CLASS_WITCHHUNTER);
+}
+
+/// 初期化関数 (iClassSpellsword)。
+pub fn initialize_setting_class_spellsword() {
+    initialize_setting(&CLASS_SPELLSWORD);
+}
+
+/// 初期化関数 (iClassNightblade)。
+pub fn initialize_setting_class_nightblade() {
+    initialize_setting(&CLASS_NIGHTBLADE);
+}
+
+/// 初期化関数 (iClassCharactergenClass)。
+pub fn initialize_setting_class_charactergen_class() {
+    initialize_setting(&CLASS_CHARACTERGEN_CLASS);
+}
+
+/// 初期化関数 (fEssentialDeathTime)。
+pub fn initialize_setting_essential_death_time() {
+    initialize_setting(&ESSENTIAL_DEATH_TIME);
+}
+
+/// 初期化関数 (fEssentialHealthPercentReGain)。
+pub fn initialize_setting_essential_health_percent_re_gain() {
+    initialize_setting(&ESSENTIAL_HEALTH_PERCENT_RE_GAIN);
+}
+
+/// 初期化関数 (iNumberActorsGoThroughLoadDoorInCombat)。
+pub fn initialize_setting_number_actors_go_through_load_door_in_combat() {
+    initialize_setting(&NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT);
+}
+
+/// 初期化関数 (fMaxArmorRating)。
+pub fn initialize_setting_max_armor_rating() {
+    initialize_setting(&MAX_ARMOR_RATING);
+}
+
+/// 初期化関数 (fPlayerMaxResistance)。
+pub fn initialize_setting_player_max_resistance() {
+    initialize_setting(&PLAYER_MAX_RESISTANCE);
+}
+
+/// 初期化関数 (fPlayerDropDistance)。
+pub fn initialize_setting_player_drop_distance() {
+    initialize_setting(&PLAYER_DROP_DISTANCE);
+}
+
+/// 初期化関数 (iActivatePickLength)。
+pub fn initialize_setting_activate_pick_length() {
+    initialize_setting(&ACTIVATE_PICK_LENGTH);
+}
+
+/// 初期化関数 (fObjectHitWeaponReach)。
+pub fn initialize_setting_object_hit_weapon_reach() {
+    initialize_setting(&OBJECT_HIT_WEAPON_REACH);
+}
+
+/// 初期化関数 (fObjectHitH2HReach)。
+pub fn initialize_setting_object_hit_h2_h_reach() {
+    initialize_setting(&OBJECT_HIT_H2_H_REACH);
+}
+
+/// 初期化関数 (fObjectHitOneHandReach)。
+pub fn initialize_setting_object_hit_one_hand_reach() {
+    initialize_setting(&OBJECT_HIT_ONE_HAND_REACH);
+}
+
+/// 初期化関数 (fObjectHitTwoHandReach)。
+pub fn initialize_setting_object_hit_two_hand_reach() {
+    initialize_setting(&OBJECT_HIT_TWO_HAND_REACH);
+}
+
+/// 初期化関数 (fRemoveExcessDeadTime)。
+pub fn initialize_setting_remove_excess_dead_time() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_TIME);
+}
+
+/// 初期化関数 (iRemoveExcessDeadCount)。
+pub fn initialize_setting_remove_excess_dead_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_COUNT);
+}
+
 
 
 
@@ -13193,6 +13382,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fiftieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iClassCrusader", 0x0002_3789),
+            ("iClassScout", 0x0002_378a),
+            ("iClassArcher", 0x0002_378b),
+            ("iClassRogue", 0x0002_378c),
+            ("iClassThief", 0x0002_378f),
+            ("iClassMonk", 0x0002_37a9),
+            ("iClassSorcerer", 0x0002_37ac),
+            ("iClassBattlemage", 0x0002_3997),
+            ("iClassWitchhunter", 0x0002_3998),
+            ("iClassSpellsword", 0x0002_3c07),
+            ("iClassNightblade", 0x0002_3c08),
+            ("iClassCharactergenClass", 0x0002_30e6),
+            ("fEssentialDeathTime", 0x4120_0000),
+            ("fEssentialHealthPercentReGain", 0x3e99_999a),
+            ("iNumberActorsGoThroughLoadDoorInCombat", 0x0000_0002),
+            ("fMaxArmorRating", 0x42b4_0000),
+            ("fPlayerMaxResistance", 0x42aa_0000),
+            ("fPlayerDropDistance", 0x42c8_0000),
+            ("iActivatePickLength", 0x0000_0096),
+            ("fObjectHitWeaponReach", 0x4316_0000),
+            ("fObjectHitH2HReach", 0x4280_0000),
+            ("fObjectHitOneHandReach", 0x42a0_0000),
+            ("fObjectHitTwoHandReach", 0x42e0_0000),
+            ("fRemoveExcessDeadTime", 0x4120_0000),
+            ("iRemoveExcessDeadCount", 0x0000_000f),
+        ];
+        for (setting, (name, bits)) in FIFTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(CLASS_CRUSADER.value_as_i32(), 145289);
+        assert_eq!(CLASS_SCOUT.value_as_i32(), 145290);
+        assert_eq!(CLASS_ARCHER.value_as_i32(), 145291);
+        assert_eq!(CLASS_ROGUE.value_as_i32(), 145292);
+        assert_eq!(CLASS_THIEF.value_as_i32(), 145295);
+        assert_eq!(CLASS_MONK.value_as_i32(), 145321);
+        assert_eq!(CLASS_SORCERER.value_as_i32(), 145324);
+        assert_eq!(CLASS_BATTLEMAGE.value_as_i32(), 145815);
+        assert_eq!(CLASS_WITCHHUNTER.value_as_i32(), 145816);
+        assert_eq!(CLASS_SPELLSWORD.value_as_i32(), 146439);
+        assert_eq!(CLASS_NIGHTBLADE.value_as_i32(), 146440);
+        assert_eq!(CLASS_CHARACTERGEN_CLASS.value_as_i32(), 143590);
+        assert_eq!(ESSENTIAL_DEATH_TIME.value_as_f32(), 10.0);
+        assert_eq!(ESSENTIAL_HEALTH_PERCENT_RE_GAIN.value_as_f32(), 0.3);
+        assert_eq!(NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT.value_as_i32(), 2);
+        assert_eq!(MAX_ARMOR_RATING.value_as_f32(), 90.0);
+        assert_eq!(PLAYER_MAX_RESISTANCE.value_as_f32(), 85.0);
+        assert_eq!(PLAYER_DROP_DISTANCE.value_as_f32(), 100.0);
+        assert_eq!(ACTIVATE_PICK_LENGTH.value_as_i32(), 150);
+        assert_eq!(OBJECT_HIT_WEAPON_REACH.value_as_f32(), 150.0);
+        assert_eq!(OBJECT_HIT_H2_H_REACH.value_as_f32(), 64.0);
+        assert_eq!(OBJECT_HIT_ONE_HAND_REACH.value_as_f32(), 80.0);
+        assert_eq!(OBJECT_HIT_TWO_HAND_REACH.value_as_f32(), 112.0);
+        assert_eq!(REMOVE_EXCESS_DEAD_TIME.value_as_f32(), 10.0);
+        assert_eq!(REMOVE_EXCESS_DEAD_COUNT.value_as_i32(), 15);
+    }
+
+    #[test]
+    fn register_inserts_each_fiftieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -13259,7 +13527,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1225] = [
+        let initializers: [fn(); 1250] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -14485,6 +14753,31 @@ mod tests {
             initialize_setting_class_priest,
             initialize_setting_class_warrior,
             initialize_setting_class_barbarian,
+            initialize_setting_class_crusader,
+            initialize_setting_class_scout,
+            initialize_setting_class_archer,
+            initialize_setting_class_rogue,
+            initialize_setting_class_thief,
+            initialize_setting_class_monk,
+            initialize_setting_class_sorcerer,
+            initialize_setting_class_battlemage,
+            initialize_setting_class_witchhunter,
+            initialize_setting_class_spellsword,
+            initialize_setting_class_nightblade,
+            initialize_setting_class_charactergen_class,
+            initialize_setting_essential_death_time,
+            initialize_setting_essential_health_percent_re_gain,
+            initialize_setting_number_actors_go_through_load_door_in_combat,
+            initialize_setting_max_armor_rating,
+            initialize_setting_player_max_resistance,
+            initialize_setting_player_drop_distance,
+            initialize_setting_activate_pick_length,
+            initialize_setting_object_hit_weapon_reach,
+            initialize_setting_object_hit_h2_h_reach,
+            initialize_setting_object_hit_one_hand_reach,
+            initialize_setting_object_hit_two_hand_reach,
+            initialize_setting_remove_excess_dead_time,
+            initialize_setting_remove_excess_dead_count,
         ];
         for initialize in initializers {
             initialize();
@@ -14587,8 +14880,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_EIGHTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTIETH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1225);
+            assert_eq!(collection.registered_count(), 1250);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
