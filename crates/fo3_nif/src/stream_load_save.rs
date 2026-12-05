@@ -37,6 +37,16 @@
 //! which the caller supplies as a single key-group loader callback;
 //! the stream-visible sequence (key count, the version-gated key type,
 //! then the key bytes the callback consumes) is in the port body.
+//!
+//! A fourth group is the bone LOD controller pair and the transform
+//! blend interpolator's load. The LOD bodies loop over link groups:
+//! on save each group writes its element count (zero for a null
+//! group) followed by one link step per element (two per skin pair),
+//! and on load each group is allocated before its child count is
+//! read, each child taking one link-resolution step (two for a skin
+//! pair: geometry, then instance). The transform blend load adds,
+//! only on stream versions below 0x0a01006e, one full
+//! quaternion-transform load whose value this build discards.
 
 use crate::stream::BinaryStream;
 
@@ -630,6 +640,41 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
             StreamOp::Field("num_keys"),
             StreamOp::ConditionalField("key_type"),
             StreamOp::ConditionalField("keys"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendTransformInterpolator",
+        is_load: true,
+        ops: &[StreamOp::BaseCall, StreamOp::ConditionalField("legacy_value")],
+    },
+    LoadSaveSpec {
+        class_name: "NiBoneLODController",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("current_lod"),
+            StreamOp::Field("lod_count"),
+            StreamOp::Field("node_group_count"),
+            StreamOp::ConditionalField("node_groups"),
+            StreamOp::Field("skin_group_count"),
+            StreamOp::ConditionalField("skin_groups"),
+            StreamOp::Field("extra_link_count"),
+            StreamOp::ConditionalField("extra_links"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBoneLODController",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("lod"),
+            StreamOp::Field("lod_count"),
+            StreamOp::Field("node_group_count"),
+            StreamOp::ConditionalField("node_groups"),
+            StreamOp::Field("skin_group_count"),
+            StreamOp::ConditionalField("skin_groups"),
+            StreamOp::Field("default_node_count"),
+            StreamOp::ConditionalField("default_nodes"),
         ],
     },
 ];
@@ -2244,6 +2289,168 @@ pub fn load_pos_data(
     fields
 }
 
+/// NiBlendTransformInterpolator's LoadBinary: the blend-interpolator
+/// portion first (the base call here is the blend interpolator's own
+/// LoadBinary, which the loader above performs). On stream versions
+/// below 0x0a01006e the stream then carries one more
+/// quaternion transform, which this build reads — with the
+/// quaternion-transform LoadBinary, validity bytes included — into
+/// a scratch value and discards; no member is written. The port
+/// performs the same read and drops the result, so only the blend
+/// portion is returned.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BlendTransformInterpolatorFields {
+    pub blend: BlendInterpolatorFields,
+}
+
+pub fn load_blend_transform_interpolator(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+    current_blend: BlendInterpolatorFields,
+) -> BlendTransformInterpolatorFields {
+    let blend = load_blend_interpolator(
+        stream,
+        stream_version,
+        base_load,
+        resolve_object,
+        current_blend,
+    );
+    if stream_version < 0x0a01_006e {
+        let _legacy_value = load_quat_transform_binary(stream, stream_version);
+    }
+    BlendTransformInterpolatorFields { blend }
+}
+
+/// NiBoneLODController's loaded state: the current LOD level and
+/// the LOD count, then the node link groups, the skin link groups
+/// (each child a geometry/instance pair of resolved object
+/// indices) and the extra links. On load the original allocates
+/// each group before reading its child count and adds a
+/// placeholder child that the following link-resolution step then
+/// fixes up; the port stores the resolved index directly, in the
+/// same order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BoneLODControllerLoadFields {
+    pub current_lod: i32,
+    pub lod_count: u32,
+    pub node_groups: Vec<Vec<u32>>,
+    pub skin_groups: Vec<Vec<(u32, u32)>>,
+    pub extra_links: Vec<u32>,
+}
+
+/// NiBoneLODController's LoadBinary: the time-controller base call,
+/// the current LOD and LOD count, then the node groups, the skin
+/// groups and the extra links, each group headed by its count.
+pub fn load_bone_lod_controller(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+) -> BoneLODControllerLoadFields {
+    base_load(stream);
+    let current_lod = stream.read_i32();
+    let lod_count = stream.read_u32();
+    let node_group_count = stream.read_u32();
+    let mut node_groups = Vec::new();
+    for _ in 0..node_group_count {
+        let child_count = stream.read_u32();
+        let mut group = Vec::new();
+        for _ in 0..child_count {
+            group.push(resolve_object(stream));
+        }
+        node_groups.push(group);
+    }
+    let skin_group_count = stream.read_u32();
+    let mut skin_groups = Vec::new();
+    for _ in 0..skin_group_count {
+        let child_count = stream.read_u32();
+        let mut group = Vec::new();
+        for _ in 0..child_count {
+            let geometry = resolve_object(stream);
+            let instance = resolve_object(stream);
+            group.push((geometry, instance));
+        }
+        skin_groups.push(group);
+    }
+    let extra_link_count = stream.read_u32();
+    let mut extra_links = Vec::new();
+    for _ in 0..extra_link_count {
+        extra_links.push(resolve_object(stream));
+    }
+    BoneLODControllerLoadFields {
+        current_lod,
+        lod_count,
+        node_groups,
+        skin_groups,
+        extra_links,
+    }
+}
+
+/// NiBoneLODController's fields as written by its SaveBinary: the
+/// LOD level and LOD count, the node groups, the skin groups and
+/// the default nodes. A null group is written as a zero element
+/// count with no link steps; a present group writes its element
+/// count followed by one link step per element (two per skin pair:
+/// the node, then its reference). Element values are the link
+/// targets' object indices; the stream records each target's link
+/// ID through the caller-supplied link step, invoked once per
+/// element in the order written.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BoneLODControllerSaveFields {
+    pub lod: i32,
+    pub lod_count: u32,
+    pub node_groups: Vec<Option<Vec<u32>>>,
+    pub skin_groups: Vec<Option<Vec<(u32, u32)>>>,
+    pub default_nodes: Vec<u32>,
+}
+
+/// NiBoneLODController's SaveBinary: the time-controller base call,
+/// then the LOD level, the LOD count and the three link groups.
+pub fn save_bone_lod_controller(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_link: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BoneLODControllerSaveFields,
+) {
+    base_save(stream);
+    stream.write_u32(fields.lod as u32);
+    stream.write_u32(fields.lod_count);
+    stream.write_u32(fields.node_groups.len() as u32);
+    for group in &fields.node_groups {
+        match group {
+            Some(elements) => {
+                stream.write_u32(elements.len() as u32);
+                for _ in elements {
+                    save_link(stream);
+                }
+            }
+            None => {
+                stream.write_u32(0);
+            }
+        }
+    }
+    stream.write_u32(fields.skin_groups.len() as u32);
+    for group in &fields.skin_groups {
+        match group {
+            Some(pairs) => {
+                stream.write_u32(pairs.len() as u32);
+                for _ in pairs {
+                    save_link(stream);
+                    save_link(stream);
+                }
+            }
+            None => {
+                stream.write_u32(0);
+            }
+        }
+    }
+    stream.write_u32(fields.default_nodes.len() as u32);
+    for _ in &fields.default_nodes {
+        save_link(stream);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2259,15 +2466,15 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_sixty_seven_rows_with_unique_entries() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 67);
+    fn spec_table_covers_seventy_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 70);
         let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
             .iter()
             .map(|s| (s.class_name, s.is_load))
             .collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 67);
+        assert_eq!(keys.len(), 70);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
         // Every row except NiColor SaveBinary, NiPoint2 LoadBinary,
         // NiTransform LoadBinary, BooleanKey LoadBinary, the blend
@@ -3819,5 +4026,183 @@ mod tests {
         assert_eq!(fields.key_data_size, 28);
         assert_eq!(fields.keys, vec![5u8; 8]);
         assert_eq!(stream.position(), 9);
+    }
+
+    #[test]
+    fn blend_transform_load_modern_version_reads_only_blend_portion() {
+        // Version 0x0a01006e: at the gate, so no legacy transform
+        // follows the blend portion (mid regime, zero items).
+        let mut data = vec![0xAAu8, 0];
+        data.push(0u8);
+        data.extend(floats_bytes(&[1.25]));
+        data.push(1u8);
+        data.extend([4u8, 2]);
+        data.extend(3u32.to_le_bytes());
+        data.extend(floats_bytes(&[8.5]));
+        data.extend([0xFBu8, 6]);
+        let len = data.len();
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32() + 1000;
+        let fields = load_blend_transform_interpolator(
+            &mut stream,
+            0x0a01_006e,
+            &mut base,
+            &mut resolve,
+            BlendInterpolatorFields::default(),
+        );
+        assert_eq!(fields.blend.array_size, 0);
+        assert_eq!(fields.blend.single_interpolator, 1003);
+        assert_eq!(stream.position() as usize, len);
+    }
+
+    #[test]
+    fn blend_transform_load_legacy_version_consumes_quat_transform() {
+        // Version 0x0a01006d: the blend portion in its legacy regime
+        // (zero items), then one full quaternion transform (eight
+        // floats plus the three validity bytes) is read and
+        // discarded; the validity bytes do not surface anywhere.
+        let mut data = vec![0xAAu8];
+        data.extend(0u16.to_le_bytes());
+        data.extend(0u16.to_le_bytes());
+        data.push(1u8);
+        data.extend(floats_bytes(&[0.25]));
+        data.push(0u8);
+        data.extend(3u16.to_le_bytes());
+        data.extend(2u16.to_le_bytes());
+        data.extend(8u32.to_le_bytes());
+        data.extend(floats_bytes(&[7.5]));
+        data.extend(i32::MIN.to_le_bytes());
+        data.extend(300i32.to_le_bytes());
+        data.extend(floats_bytes(&[1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0, 2.0]));
+        data.extend([0u8, 1, 0]);
+        let len = data.len();
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32() + 1000;
+        let fields = load_blend_transform_interpolator(
+            &mut stream,
+            0x0a01_006d,
+            &mut base,
+            &mut resolve,
+            BlendInterpolatorFields::default(),
+        );
+        assert_eq!(fields.blend.array_size, 0);
+        assert_eq!(fields.blend.single_interpolator, 1008);
+        assert_eq!(stream.position() as usize, len);
+    }
+
+    #[test]
+    fn bone_lod_load_reads_groups_pairs_and_extra_links() {
+        let mut data = vec![0xAAu8];
+        data.extend((-2i32).to_le_bytes());
+        data.extend(3u32.to_le_bytes());
+        // Two node groups: [10, 20], [] (allocated, child count 0).
+        data.extend(2u32.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
+        data.extend(10u32.to_le_bytes());
+        data.extend(20u32.to_le_bytes());
+        data.extend(0u32.to_le_bytes());
+        // One skin group with one (geometry, instance) pair.
+        data.extend(1u32.to_le_bytes());
+        data.extend(1u32.to_le_bytes());
+        data.extend(30u32.to_le_bytes());
+        data.extend(40u32.to_le_bytes());
+        // Two extra links.
+        data.extend(2u32.to_le_bytes());
+        data.extend(50u32.to_le_bytes());
+        data.extend(60u32.to_le_bytes());
+        let len = data.len();
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let fields = load_bone_lod_controller(&mut stream, &mut base, &mut resolve);
+        assert_eq!(fields.current_lod, -2);
+        assert_eq!(fields.lod_count, 3);
+        assert_eq!(fields.node_groups, vec![vec![10, 20], vec![]]);
+        assert_eq!(fields.skin_groups, vec![vec![(30, 40)]]);
+        assert_eq!(fields.extra_links, vec![50, 60]);
+        assert_eq!(stream.position() as usize, len);
+    }
+
+    #[test]
+    fn bone_lod_save_writes_counts_and_links_in_order() {
+        let fields = BoneLODControllerSaveFields {
+            lod: -2,
+            lod_count: 3,
+            node_groups: vec![Some(vec![10, 20]), None, Some(vec![])],
+            skin_groups: vec![Some(vec![(30, 40)]), None],
+            default_nodes: vec![50],
+        };
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut next_link = 0u32;
+        let mut save_link = |s: &mut BinaryStream| {
+            next_link += 1;
+            s.write_u32(1000 + next_link);
+        };
+        save_bone_lod_controller(&mut stream, &mut base, &mut save_link, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend((-2i32).to_le_bytes());
+        expected.extend(3u32.to_le_bytes());
+        expected.extend(3u32.to_le_bytes());
+        expected.extend(2u32.to_le_bytes());
+        expected.extend(1001u32.to_le_bytes());
+        expected.extend(1002u32.to_le_bytes());
+        expected.extend(0u32.to_le_bytes());
+        expected.extend(0u32.to_le_bytes());
+        expected.extend(2u32.to_le_bytes());
+        expected.extend(1u32.to_le_bytes());
+        expected.extend(1003u32.to_le_bytes());
+        expected.extend(1004u32.to_le_bytes());
+        expected.extend(0u32.to_le_bytes());
+        expected.extend(1u32.to_le_bytes());
+        expected.extend(1005u32.to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn bone_lod_round_trip_preserves_structure() {
+        let saved = BoneLODControllerSaveFields {
+            lod: 1,
+            lod_count: 2,
+            node_groups: vec![Some(vec![10, 20]), Some(vec![])],
+            skin_groups: vec![Some(vec![(30, 40), (50, 60)])],
+            default_nodes: vec![70, 80],
+        };
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        // The link step writes the targets in stream order; the
+        // queue mirrors the order SaveBinary visits them.
+        let mut queue = vec![10u32, 20, 30, 40, 50, 60, 70, 80].into_iter();
+        let mut save_link = |s: &mut BinaryStream| {
+            let value = queue.next().unwrap();
+            s.write_u32(value);
+        };
+        save_bone_lod_controller(&mut stream, &mut base, &mut save_link, &saved);
+
+        let mut read_stream = BinaryStream::from_buffer(stream.into_buffer());
+        let mut load_base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let loaded = load_bone_lod_controller(&mut read_stream, &mut load_base, &mut resolve);
+        assert_eq!(loaded.current_lod, 1);
+        assert_eq!(loaded.lod_count, 2);
+        assert_eq!(loaded.node_groups, vec![vec![10, 20], vec![]]);
+        assert_eq!(loaded.skin_groups, vec![vec![(30, 40), (50, 60)]]);
+        // SaveBinary's third group is the default nodes; LoadBinary
+        // reads its third group as the extra links.
+        assert_eq!(loaded.extra_links, vec![70, 80]);
     }
 }
