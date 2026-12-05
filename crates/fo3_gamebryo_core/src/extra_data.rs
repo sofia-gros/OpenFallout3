@@ -897,6 +897,16 @@ impl ExtraSavedAnimation {
     pub fn new(data: u32) -> Self { Self { data } }
 }
 
+/// Per-type extra data class for type byte 0x43.
+/// ctor stores the float 0.0; the float setter writes the held value.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraFloatValue43 {
+    pub value: f32,
+}
+impl ExtraFloatValue43 {
+    pub fn new(value: f32) -> Self { Self { value } }
+}
+
 /// Per-type extra data class for type byte 0x44.
 /// pointer setter creates the entry when absent.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1890,6 +1900,7 @@ pub enum ExtraData {
     ExtraSavedHavokData(ExtraSavedHavokData),
     ExtraLastFinishedSequence(ExtraLastFinishedSequence),
     ExtraSavedAnimation(ExtraSavedAnimation),
+    ExtraFloatValue43(ExtraFloatValue43),
     ExtraDataValue44(ExtraDataValue44),
     ExtraObject45(ExtraObject45),
     ExtraHeadingTarget(ExtraHeadingTarget),
@@ -2017,6 +2028,7 @@ impl ExtraData {
             ExtraData::ExtraSavedHavokData(_) => 0x3D,
             ExtraData::ExtraLastFinishedSequence(_) => 0x41,
             ExtraData::ExtraSavedAnimation(_) => 0x42,
+            ExtraData::ExtraFloatValue43(_) => 0x43,
             ExtraData::ExtraDataValue44(_) => 0x44,
             ExtraData::ExtraObject45(_) => 0x45,
             ExtraData::ExtraHeadingTarget(_) => 0x46,
@@ -2219,6 +2231,7 @@ impl ExtraData {
             ExtraData::ExtraHealthPercentage(v) if byte_offset == 0xC => Some(v.health),
             ExtraData::ExtraHealthPerc(v) if byte_offset == 0xC => Some(v.health_perc),
             ExtraData::ExtraFloatValue27(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraFloatValue43(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraCharge(v) if byte_offset == 0xC => Some(v.charge),
             ExtraData::ExtraHealth(v) if byte_offset == 0xC => Some(v.health),
             ExtraData::ExtraRadius(v) if byte_offset == 0xC => Some(v.radius),
@@ -2346,6 +2359,7 @@ impl ExtraData {
             (ExtraData::ExtraSavedHavokData(a), ExtraData::ExtraSavedHavokData(b)) => a != b,
             (ExtraData::ExtraLastFinishedSequence(a), ExtraData::ExtraLastFinishedSequence(b)) => a.sequence != b.sequence,
             (ExtraData::ExtraSavedAnimation(a), ExtraData::ExtraSavedAnimation(b)) => a != b,
+            (ExtraData::ExtraFloatValue43(a), ExtraData::ExtraFloatValue43(b)) => a != b,
             (ExtraData::ExtraDataValue44(a), ExtraData::ExtraDataValue44(b)) => a != b,
             (ExtraData::ExtraObject45(_), ExtraData::ExtraObject45(_)) => false,
             (ExtraData::ExtraHeadingTarget(a), ExtraData::ExtraHeadingTarget(b)) => a != b,
@@ -2908,6 +2922,165 @@ impl ExtraData {
     pub fn new_for_type_70(payload: u32) -> Self {
         ExtraData::ExtraHeadingTarget(ExtraHeadingTarget::new(payload))
     }
+
+    // ---- strict entry constructors ----
+    // Each constructor below performs only its type's element
+    // stores: the type byte comes from the variant, the entry starts
+    // unlinked, and the payload elements are the argument or the
+    // immediate named in the constructor's doc. Byte and word stores
+    // write only the low part of their payload word in the original
+    // data; the unmodelled remainder is zero in this model, the
+    // file-wide convention. Constructors are keyed by type byte,
+    // which is not always the byte the variant's name suggests.
+    /// Build a type 67 entry; the payload float at +0x0C is 0.0.
+    pub fn new_for_type_67() -> Self {
+        ExtraData::ExtraFloatValue43(ExtraFloatValue43::new(0.0))
+    }
+    /// Build a type 46 entry with both payload fields zero.
+    pub fn new_for_type_46() -> Self {
+        ExtraData::ExtraPair2E(ExtraPair2E::new(0, 0))
+    }
+    /// Build a type 14 entry; the payload byte at +0x0C is 1 and
+    /// the second field is zero.
+    pub fn new_for_type_14() -> Self {
+        ExtraData::ExtraIntValue0E(ExtraIntValue0E::new(1))
+    }
+    /// Build a type 36 entry holding `value` as its count word.
+    pub fn new_for_type_36(value: u16) -> Self {
+        ExtraData::ExtraCount(ExtraCount::new(value as i16))
+    }
+    /// Build a type 37 entry holding the float `value` at +0x0C.
+    pub fn new_for_type_37(value: f32) -> Self {
+        ExtraData::ExtraHealthPercentage(ExtraHealthPercentage::new(value))
+    }
+    /// Build a type 38 entry holding the byte `value` at +0x0C.
+    pub fn new_for_type_38(value: u8) -> Self {
+        ExtraData::ExtraByteValue26(ExtraByteValue26::new(value))
+    }
+    /// Build a type 39 entry holding the float `value` at +0x0C.
+    pub fn new_for_type_39(value: f32) -> Self {
+        ExtraData::ExtraFloatValue27(ExtraFloatValue27::new(value))
+    }
+    /// Build a type 40 entry holding the float `value` at +0x0C.
+    pub fn new_for_type_40(value: f32) -> Self {
+        ExtraData::ExtraCharge(ExtraCharge::new(value))
+    }
+    /// Build a type 13 entry holding `payload` at +0x0C and zero
+    /// in the second field.
+    pub fn new_for_type_13(payload: u32) -> Self {
+        ExtraData::ExtraScript(ExtraScript::new(payload, 0))
+    }
+    /// Build a type 48 entry holding the float `value` at +0x0C.
+    pub fn new_for_type_48(value: f32) -> Self {
+        ExtraData::ExtraHealth(ExtraHealth::new(value))
+    }
+    /// Build a type 74 entry holding the byte `value` at +0x0C.
+    pub fn new_for_type_74(value: u8) -> Self {
+        ExtraData::ExtraByteValue4A(ExtraByteValue4A::new(value))
+    }
+    /// Build a type 49 entry holding the byte `value` at +0x0C.
+    pub fn new_for_type_49(value: u8) -> Self {
+        ExtraData::ExtraByteValue31(ExtraByteValue31::new(value))
+    }
+    /// Build a type 24 package start location entry. The location
+    /// stored at +0x0C is `cell` when it is non-zero, otherwise
+    /// `world_space`; the three position elements and the angle
+    /// follow in order.
+    pub fn new_package_start_location(
+        cell: u32,
+        world_space: u32,
+        position: [f32; 3],
+        angle: f32,
+    ) -> Self {
+        let location = if cell != 0 { cell } else { world_space };
+        ExtraData::ExtraPackageStartLocation(ExtraPackageStartLocation::new(
+            location, position, angle,
+        ))
+    }
+    /// Build a type 25 package entry with the default elements:
+    /// data 0, second field -1, third field 0, all flag bytes false.
+    pub fn new_package_entry_default() -> Self {
+        ExtraData::ExtraPackage(ExtraPackage::new(0, 0, -1, 0, false, false, false))
+    }
+    /// Build a type 25 package entry from its six elements: the
+    /// three payload dwords in order, then the three flag bytes.
+    pub fn new_package_entry(
+        package: u32,
+        first: u32,
+        second: u32,
+        flag_a: bool,
+        flag_b: bool,
+        flag_c: bool,
+    ) -> Self {
+        ExtraData::ExtraPackage(ExtraPackage::new(
+            package,
+            0,
+            first as i32,
+            second as i32,
+            flag_a,
+            flag_b,
+            flag_c,
+        ))
+    }
+    /// Build a type 47 entry holding `payload` at +0x0C and the
+    /// flag byte 1 at +0x10.
+    pub fn new_for_type_47(payload: u32) -> Self {
+        ExtraData::ExtraIntValue2F(ExtraIntValue2F::new(payload as i32, 1))
+    }
+    /// Build a type 30 entry; the payload value at +0x0C is 4.
+    pub fn new_for_type_30() -> Self {
+        ExtraData::ExtraDataValue1E(ExtraDataValue1E::new(4))
+    }
+    /// Build a type 19 entry; the position triple at +0x0C is
+    /// 0.0, 0.0 and the fixed float constant whose bits are
+    /// 0x3F7851EC.
+    pub fn new_for_type_19() -> Self {
+        ExtraData::ExtraDataValue13(ExtraDataValue13::new([
+            0.0,
+            0.0,
+            f32::from_bits(0x3F78_51EC),
+        ]))
+    }
+    /// Build a type 72 entry holding the float `value` at +0x0C.
+    pub fn new_for_type_72(value: f32) -> Self {
+        ExtraData::ExtraFloatValue48(ExtraFloatValue48::new(value))
+    }
+    /// Build a type 78 entry holding the byte `value` at +0x0C.
+    pub fn new_for_type_78(value: u8) -> Self {
+        ExtraData::ExtraByteData(ExtraByteData::new(value))
+    }
+    /// Build a type 117 entry with a zero payload value; the
+    /// remaining payload stores of this type are zero stores into
+    /// slots this model does not hold.
+    pub fn new_for_type_117() -> Self {
+        ExtraData::ExtraDataValue75(ExtraDataValue75::new(0))
+    }
+    /// Build a type 117 entry holding `payload` at +0x0C; the
+    /// remaining payload stores are zero, as in the zero-payload
+    /// constructor.
+    pub fn new_for_type_117_with_payload(payload: u32) -> Self {
+        ExtraData::ExtraDataValue75(ExtraDataValue75::new(payload as i32))
+    }
+    /// Build a type 136 entry holding the source entry's payload
+    /// value; when there is no source, the stored value is 0 (the
+    /// original data stores 0 explicitly in that case).
+    pub fn new_for_type_136(source_payload: Option<u32>) -> Self {
+        ExtraData::ExtraDataValue88(ExtraDataValue88::new(source_payload.unwrap_or(0)))
+    }
+    /// Build a type 84 entry; every payload store of this type is
+    /// zero, and its only float field holds 0.0.
+    pub fn new_for_type_84() -> Self {
+        ExtraData::ExtraFloatValue54(ExtraFloatValue54::new(0.0))
+    }
+    /// Build a type 83 entry; every payload store of this type is
+    /// a zero store, and the class holds no payload field.
+    pub fn new_for_type_83() -> Self {
+        ExtraData::ExtraObject53(ExtraObject53)
+    }
+    /// Build a type 87 entry with both payload fields zero.
+    pub fn new_for_type_87() -> Self {
+        ExtraData::ExtraPair57(ExtraPair57::new(0, 0))
+    }
 }
 
 impl ExtraDataList {
@@ -3148,6 +3321,13 @@ impl ExtraDataList {
     }
     pub fn get_extra_saved_animation_mut(&mut self) -> Option<&mut ExtraSavedAnimation> {
         match self.get_by_type_mut(0x42) { Some(ExtraData::ExtraSavedAnimation(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x43.
+    pub fn get_extra_float_value43(&self) -> Option<&ExtraFloatValue43> {
+        match self.get_by_type(0x43) { Some(ExtraData::ExtraFloatValue43(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_float_value43_mut(&mut self) -> Option<&mut ExtraFloatValue43> {
+        match self.get_by_type_mut(0x43) { Some(ExtraData::ExtraFloatValue43(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x44.
     pub fn get_extra_data_value44(&self) -> Option<&ExtraDataValue44> {
@@ -7406,5 +7586,365 @@ mod gi_gj_gk1_gl_gm_rehome_tests {
         assert_eq!(idle.triple(), None);
         let mut idle2 = idle.clone();
         assert!(!idle2.set_triple(ExtraDataTriple { id: 1, flag: 2, value: 3 }));
+    }
+}
+
+#[cfg(test)]
+mod strict_ctor_rehome_tests {
+    use super::*;
+
+    /// The float held at +0x0C by a float-payload entry, read from
+    /// its typed field. Entries are keyed by type byte: the class
+    /// names do not follow the type bytes in numeric order.
+    fn float_field(entry: &ExtraData) -> f32 {
+        match entry {
+            ExtraData::ExtraHealthPercentage(v) => v.health,
+            ExtraData::ExtraFloatValue27(v) => v.value,
+            ExtraData::ExtraCharge(v) => v.charge,
+            ExtraData::ExtraHealth(v) => v.health,
+            ExtraData::ExtraFloatValue48(v) => v.value,
+            _ => panic!("not a float-payload entry: type {}", entry.type_id()),
+        }
+    }
+
+    /// The byte held at +0x0C by a byte-payload entry, read from
+    /// its typed field.
+    fn byte_field(entry: &ExtraData) -> u8 {
+        match entry {
+            ExtraData::ExtraByteValue26(v) => v.value,
+            ExtraData::ExtraByteValue4A(v) => v.value,
+            ExtraData::ExtraByteValue31(v) => v.value,
+            ExtraData::ExtraByteData(v) => v.value,
+            _ => panic!("not a byte-payload entry: type {}", entry.type_id()),
+        }
+    }
+
+    #[test]
+    fn strict_float_arg_ctors_store_argument_bits() {
+        // A float argument lands at +0x0C with its exact bit
+        // pattern; it must not be read back as an integer value.
+        for (data_type, ctor) in [
+            (37_u8, ExtraData::new_for_type_37 as fn(f32) -> ExtraData),
+            (39, ExtraData::new_for_type_39),
+            (40, ExtraData::new_for_type_40),
+            (48, ExtraData::new_for_type_48),
+            (72, ExtraData::new_for_type_72),
+        ] {
+            let entry = ctor(1.5);
+            assert_eq!(entry.type_id(), data_type, "type {data_type}");
+            assert_eq!(float_field(&entry).to_bits(), 1.5_f32.to_bits(), "type {data_type}");
+            assert_eq!(ctor(-0.0).type_id(), data_type, "type {data_type}");
+            assert_eq!(
+                float_field(&ctor(-0.0)).to_bits(),
+                (-0.0_f32).to_bits(),
+                "type {data_type}"
+            );
+            assert_eq!(float_field(&ctor(0.0)).to_bits(), 0, "type {data_type}");
+        }
+        // The float projection exposes the same value where the
+        // entry's class has an arm for it.
+        for entry in [
+            ExtraData::new_for_type_37(1.5),
+            ExtraData::new_for_type_39(1.5),
+            ExtraData::new_for_type_40(1.5),
+            ExtraData::new_for_type_48(1.5),
+        ] {
+            assert_eq!(entry.payload_float_at(0xC), Some(1.5), "type {}", entry.type_id());
+        }
+    }
+
+    #[test]
+    fn strict_byte_arg_ctors_store_only_the_byte() {
+        // A byte argument lands alone at +0x0C.
+        for (data_type, ctor) in [
+            (38_u8, ExtraData::new_for_type_38 as fn(u8) -> ExtraData),
+            (74, ExtraData::new_for_type_74),
+            (49, ExtraData::new_for_type_49),
+            (78, ExtraData::new_for_type_78),
+        ] {
+            let entry = ctor(0xAB);
+            assert_eq!(entry.type_id(), data_type, "type {data_type}");
+            assert_eq!(byte_field(&entry), 0xAB, "type {data_type}");
+            assert_eq!(byte_field(&ctor(0)), 0, "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn strict_word_and_mixed_arg_ctors_route_arguments() {
+        // The word argument keeps its full 16-bit pattern through
+        // the signed count field, the top bit included.
+        let entry = ExtraData::new_for_type_36(0xBEEF);
+        assert_eq!(entry.type_id(), 36);
+        match &entry {
+            ExtraData::ExtraCount(v) => assert_eq!(v.count as u16, 0xBEEF),
+            _ => panic!("type 36 entry holds another class"),
+        }
+        let entry = ExtraData::new_for_type_36(0x8000);
+        match &entry {
+            ExtraData::ExtraCount(v) => assert_eq!(v.count as u16, 0x8000),
+            _ => panic!("type 36 entry holds another class"),
+        }
+        // Type 13 stores its argument at +0x0C and zero at +0x10.
+        let entry = ExtraData::new_for_type_13(0xCAFE_F00D);
+        assert_eq!(entry.type_id(), 13);
+        assert_eq!(entry.payload_dword_at(0xC), Some(0xCAFE_F00D));
+        assert_eq!(entry.payload_dword_at(0x10), Some(0));
+        // Type 47 stores its argument at +0x0C and the flag byte 1
+        // at +0x10.
+        let entry = ExtraData::new_for_type_47(0x0BAD_F00D);
+        assert_eq!(entry.type_id(), 47);
+        match &entry {
+            ExtraData::ExtraIntValue2F(v) => {
+                assert_eq!(v.value as u32, 0x0BAD_F00D);
+                assert_eq!(v.flag, 1);
+            }
+            _ => panic!("type 47 entry holds another class"),
+        }
+    }
+
+    #[test]
+    fn strict_noarg_ctors_store_their_immediates() {
+        // Type 67: the payload float is 0.0.
+        let entry = ExtraData::new_for_type_67();
+        assert_eq!(entry.type_id(), 67);
+        assert_eq!(entry.payload_float_at(0xC), Some(0.0));
+        // Type 46: both payload fields are zero.
+        let entry = ExtraData::new_for_type_46();
+        assert_eq!(entry.type_id(), 46);
+        assert_eq!(entry.payload_dword_at(0xC), Some(0));
+        assert_eq!(entry.payload_dword_at(0x10), Some(0));
+        // Type 14: the payload byte is 1, the second field zero.
+        let entry = ExtraData::new_for_type_14();
+        assert_eq!(entry.type_id(), 14);
+        assert_eq!(entry.payload_dword_at(0xC), Some(1));
+        assert_eq!(entry.payload_dword_at(0x10), Some(0));
+        // Type 30: the payload value is 4.
+        let entry = ExtraData::new_for_type_30();
+        assert_eq!(entry.type_id(), 30);
+        match &entry {
+            ExtraData::ExtraDataValue1E(v) => assert_eq!(v.data, 4),
+            _ => panic!("type 30 entry holds another class"),
+        }
+        // Type 19: the position triple is 0.0, 0.0 and the fixed
+        // float constant of the original data.
+        let entry = ExtraData::new_for_type_19();
+        assert_eq!(entry.type_id(), 19);
+        match &entry {
+            ExtraData::ExtraDataValue13(v) => {
+                assert_eq!(v.position[0].to_bits(), 0);
+                assert_eq!(v.position[1].to_bits(), 0);
+                assert_eq!(v.position[2].to_bits(), 0x3F78_51EC);
+            }
+            _ => panic!("type 19 entry holds another class"),
+        }
+        // Type 117: the payload value is zero.
+        let entry = ExtraData::new_for_type_117();
+        assert_eq!(entry.type_id(), 117);
+        match &entry {
+            ExtraData::ExtraDataValue75(v) => assert_eq!(v.value, 0),
+            _ => panic!("type 117 entry holds another class"),
+        }
+        // Type 84: its only float field holds 0.0.
+        let entry = ExtraData::new_for_type_84();
+        assert_eq!(entry.type_id(), 84);
+        match &entry {
+            ExtraData::ExtraFloatValue54(v) => assert_eq!(v.value.to_bits(), 0),
+            _ => panic!("type 84 entry holds another class"),
+        }
+        // Type 83: the class holds no payload field; the type byte
+        // is the whole constructed state.
+        let entry = ExtraData::new_for_type_83();
+        assert_eq!(entry.type_id(), 83);
+        assert!(matches!(entry, ExtraData::ExtraObject53(_)));
+        // Type 87: both payload fields are zero.
+        let entry = ExtraData::new_for_type_87();
+        assert_eq!(entry.type_id(), 87);
+        assert_eq!(entry.payload_dword_at(0xC), Some(0));
+        match &entry {
+            ExtraData::ExtraPair57(v) => {
+                assert_eq!(v.data, 0);
+                assert_eq!(v.extra, 0);
+            }
+            _ => panic!("type 87 entry holds another class"),
+        }
+    }
+
+    #[test]
+    fn strict_package_ctors_store_their_elements() {
+        // Default construction: only the second field is -1.
+        let entry = ExtraData::new_package_entry_default();
+        assert_eq!(entry.type_id(), 25);
+        assert_eq!(entry.payload_dword_at(0xC), Some(0));
+        assert_eq!(entry.payload_dword_at(0x10), Some(u32::MAX));
+        assert_eq!(entry.payload_dword_at(0x14), Some(0));
+        match &entry {
+            ExtraData::ExtraPackage(v) => {
+                assert_eq!(v.package_data, 0);
+                assert_eq!(v.field_10, -1);
+                assert_eq!(v.field_14, 0);
+                assert!(!v.flag_18 && !v.flag_19 && !v.flag_1a);
+            }
+            _ => panic!("type 25 entry holds another class"),
+        }
+        // Six-element construction: the three dwords land in
+        // order and each flag lands in its own byte position.
+        let entry = ExtraData::new_package_entry(0xA0, 0xB1, 0xC2, true, false, true);
+        assert_eq!(entry.type_id(), 25);
+        assert_eq!(entry.payload_dword_at(0xC), Some(0xA0));
+        assert_eq!(entry.payload_dword_at(0x10), Some(0xB1));
+        assert_eq!(entry.payload_dword_at(0x14), Some(0xC2));
+        match &entry {
+            ExtraData::ExtraPackage(v) => {
+                assert!(v.flag_18 && !v.flag_19 && v.flag_1a);
+            }
+            _ => panic!("type 25 entry holds another class"),
+        }
+        let entry = ExtraData::new_package_entry(0, 0, 0, false, true, false);
+        match &entry {
+            ExtraData::ExtraPackage(v) => {
+                assert!(!v.flag_18 && v.flag_19 && !v.flag_1a);
+            }
+            _ => panic!("type 25 entry holds another class"),
+        }
+    }
+
+    #[test]
+    fn strict_package_start_location_selects_and_stores() {
+        // A non-zero cell wins over the world space.
+        let entry = ExtraData::new_package_start_location(0x1111, 0x2222, [1.0, 2.0, 3.0], 0.5);
+        assert_eq!(entry.type_id(), 24);
+        match &entry {
+            ExtraData::ExtraPackageStartLocation(v) => {
+                assert_eq!(v.location, 0x1111);
+                assert_eq!(v.position[0].to_bits(), 1.0_f32.to_bits());
+                assert_eq!(v.position[1].to_bits(), 2.0_f32.to_bits());
+                assert_eq!(v.position[2].to_bits(), 3.0_f32.to_bits());
+                assert_eq!(v.z_angle.to_bits(), 0.5_f32.to_bits());
+            }
+            _ => panic!("type 24 entry holds another class"),
+        }
+        // A zero cell falls back to the world space.
+        let entry = ExtraData::new_package_start_location(0, 0x2222, [0.0; 3], 0.0);
+        match &entry {
+            ExtraData::ExtraPackageStartLocation(v) => assert_eq!(v.location, 0x2222),
+            _ => panic!("type 24 entry holds another class"),
+        }
+    }
+
+    #[test]
+    fn strict_value_or_zero_ctors_follow_their_source() {
+        // Type 117 with a payload: the argument lands at +0x0C.
+        let entry = ExtraData::new_for_type_117_with_payload(0xFEED_FACE);
+        assert_eq!(entry.type_id(), 117);
+        match &entry {
+            ExtraData::ExtraDataValue75(v) => assert_eq!(v.value as u32, 0xFEED_FACE),
+            _ => panic!("type 117 entry holds another class"),
+        }
+        // Type 136: a supplied source value is stored; with no
+        // source the stored value is 0.
+        let entry = ExtraData::new_for_type_136(Some(0x1234_5678));
+        assert_eq!(entry.type_id(), 136);
+        match &entry {
+            ExtraData::ExtraDataValue88(v) => assert_eq!(v.value, 0x1234_5678),
+            _ => panic!("type 136 entry holds another class"),
+        }
+        let entry = ExtraData::new_for_type_136(None);
+        assert_eq!(entry.type_id(), 136);
+        match &entry {
+            ExtraData::ExtraDataValue88(v) => assert_eq!(v.value, 0),
+            _ => panic!("type 136 entry holds another class"),
+        }
+    }
+
+    #[test]
+    fn new_variant_type_43_round_trips_through_list() {
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_67());
+        let found = list.get_by_type(0x43).expect("type 67 entry present");
+        assert_eq!(found.type_id(), 0x43);
+        assert_eq!(found.payload_float_at(0xC), Some(0.0));
+        assert_eq!(
+            list.get_extra_float_value43().map(|v| v.value.to_bits()),
+            Some(0)
+        );
+        list.remove_by_type(0x43);
+        assert!(list.get_by_type(0x43).is_none());
+        assert!(!list.has_type(0x43));
+    }
+
+    #[test]
+    fn nav_mesh_portal_ctor_row_is_not_claimed() {
+        // The type 90 constructor row is not part of this family:
+        // its second store is a caller-supplied word at +0x10, and
+        // the type 90 class in this model holds only the +0x0C
+        // portal dword, so no slot exists for that word. The
+        // projection documents the missing slot.
+        let entry = ExtraData::ExtraNavMeshPortal(ExtraNavMeshPortal::new(0));
+        assert_eq!(entry.type_id(), 90);
+        match &entry {
+            ExtraData::ExtraNavMeshPortal(v) => assert_eq!(v.portal, 0),
+            _ => panic!("type 90 entry holds another class"),
+        }
+        assert_eq!(entry.payload_dword_at(0x10), None);
+    }
+
+    #[test]
+    fn constructed_entries_are_found_by_lookup() {
+        // Every constructed entry of this family is stored by the
+        // list and found again by its type byte, payload intact.
+        // Types 13 and 14 are in the list's prepend set, so this
+        // also exercises the original insertion order on
+        // constructor-built entries.
+        let entries: Vec<ExtraData> = vec![
+            ExtraData::new_for_type_67(),
+            ExtraData::new_for_type_46(),
+            ExtraData::new_for_type_14(),
+            ExtraData::new_for_type_36(0xBEEF),
+            ExtraData::new_for_type_37(1.5),
+            ExtraData::new_for_type_38(0xAB),
+            ExtraData::new_for_type_39(1.5),
+            ExtraData::new_for_type_40(1.5),
+            ExtraData::new_for_type_13(0xCAFE_F00D),
+            ExtraData::new_for_type_48(1.5),
+            ExtraData::new_for_type_74(0xAB),
+            ExtraData::new_for_type_49(0xAB),
+            ExtraData::new_package_start_location(0x1111, 0x2222, [1.0, 2.0, 3.0], 0.5),
+            ExtraData::new_package_entry(0xA0, 0xB1, 0xC2, true, false, true),
+            ExtraData::new_for_type_47(0x0BAD_F00D),
+            ExtraData::new_for_type_30(),
+            ExtraData::new_for_type_19(),
+            ExtraData::new_for_type_72(1.5),
+            ExtraData::new_for_type_78(0xAB),
+            ExtraData::new_for_type_117(),
+            ExtraData::new_for_type_136(Some(0x1234_5678)),
+            ExtraData::new_for_type_84(),
+            ExtraData::new_for_type_83(),
+            ExtraData::new_for_type_87(),
+        ];
+        assert_eq!(entries.len(), 24);
+        let mut list = ExtraDataList::new();
+        for entry in &entries {
+            list.add(entry.clone());
+        }
+        for entry in &entries {
+            let found = list
+                .get_by_type(entry.type_id())
+                .unwrap_or_else(|| panic!("type {} not found", entry.type_id()));
+            assert_eq!(found, entry, "type {}", entry.type_id());
+        }
+        // The two remaining constructors build types already in
+        // the list above; their entries are found the same way in
+        // a fresh list.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_package_entry_default());
+        list.add(ExtraData::new_for_type_117_with_payload(0xFEED_FACE));
+        assert_eq!(
+            list.get_by_type(25),
+            Some(&ExtraData::new_package_entry_default())
+        );
+        assert_eq!(
+            list.get_by_type(117),
+            Some(&ExtraData::new_for_type_117_with_payload(0xFEED_FACE))
+        );
     }
 }
