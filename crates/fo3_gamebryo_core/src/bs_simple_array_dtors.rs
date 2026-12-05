@@ -2152,3 +2152,958 @@ mod fam4_m4b_dtor_tests {
         );
     }
 }
+
+/// Signature of the call made on the first owned pointer of the
+/// owned-pair object. The call receives the pointer and a single
+/// argument word whose value is fixed at zero by the trace.
+pub type OwnedPointerCallFn = fn(*mut u8, u32);
+
+/// Signature of the teardown run on the second owned pointer of
+/// the owned-pair object before the pointer block itself is
+/// released through the memory manager.
+pub type OwnedPointerDestroyFn = fn(*mut u8);
+
+/// The caller-supplied hooks for the owned-pair teardown, one per
+/// distinct external effect in the trace.
+pub struct OwnedPairTeardownHooks {
+    /// The call made on the pointer at offset 0x54, with the fixed
+    /// argument zero.
+    pub call_first_pointer: OwnedPointerCallFn,
+    /// The teardown run on the pointer at offset 0x58.
+    pub destroy_second_pointer: OwnedPointerDestroyFn,
+}
+
+/// The table words restored into the owned-pair object's three
+/// array headers during its teardown, one per header.
+pub struct OwnedPairTableWords {
+    /// Table word for the header at offset 0x24.
+    pub header_0x24: usize,
+    /// Table word for the header at offset 0x34.
+    pub header_0x34: usize,
+    /// Table word for the header at offset 0x44.
+    pub header_0x44: usize,
+}
+
+/// State of an object carrying two owned pointers (at byte
+/// offsets 0x54 and 0x58) and three embedded simple-array headers
+/// (at offsets 0x24, 0x34 and 0x44). The remaining bytes belong
+/// to members the destructor does not touch. The object's extent
+/// is 0x5c bytes.
+#[repr(C)]
+pub struct OwnedPairObjectState {
+    /// Bytes before the first embedded header (offsets 0..0x24);
+    /// the destructor never touches them.
+    pub reserved_0x00: [u8; 0x24],
+    /// Embedded array header at offset 0x24.
+    pub header_0x24: BsSimpleArrayHeader,
+    /// Embedded array header at offset 0x34.
+    pub header_0x34: BsSimpleArrayHeader,
+    /// Embedded array header at offset 0x44.
+    pub header_0x44: BsSimpleArrayHeader,
+    /// Owned pointer at offset 0x54. The teardown calls a
+    /// caller-supplied entry on it; the slot itself is never
+    /// written.
+    pub owned_ptr_0x54: *mut u8,
+    /// Owned pointer at offset 0x58. The teardown runs a
+    /// caller-supplied teardown on it and then releases the block
+    /// through the memory manager; the slot itself is never
+    /// written.
+    pub owned_ptr_0x58: *mut u8,
+}
+
+impl OwnedPairObjectState {
+    /// An empty object: every header empty, both pointers null.
+    pub const fn new() -> Self {
+        Self {
+            reserved_0x00: [0; 0x24],
+            header_0x24: BsSimpleArrayHeader::new(),
+            header_0x34: BsSimpleArrayHeader::new(),
+            header_0x44: BsSimpleArrayHeader::new(),
+            owned_ptr_0x54: ptr::null_mut(),
+            owned_ptr_0x58: ptr::null_mut(),
+        }
+    }
+}
+
+/// Teardown for the owned-pair object. The steps run in exactly
+/// this order:
+///
+/// 1. If the pointer at offset 0x54 is non-null, the first-pointer
+///    call hook is invoked on it with the fixed argument zero.
+/// 2. If the pointer at offset 0x58 is non-null, the
+///    second-pointer teardown hook runs on it, and the block is
+///    then released through the memory manager.
+/// 3. The header at offset 0x44 is destroyed (shared body).
+/// 4. The header at offset 0x34 is destroyed (shared body).
+/// 5. The header at offset 0x24 is destroyed (shared body).
+///
+/// Neither pointer slot is ever written by this teardown.
+pub fn destroy_owned_pair_object(
+    state: &mut OwnedPairObjectState,
+    tables: &OwnedPairTableWords,
+    hooks: &OwnedPairTeardownHooks,
+    free: MemoryManagerFreeFn,
+) {
+    if !state.owned_ptr_0x54.is_null() {
+        (hooks.call_first_pointer)(state.owned_ptr_0x54, 0);
+    }
+    if !state.owned_ptr_0x58.is_null() {
+        (hooks.destroy_second_pointer)(state.owned_ptr_0x58);
+        free(state.owned_ptr_0x58);
+    }
+    state.header_0x44.destroy_buffer(tables.header_0x44, free);
+    state.header_0x34.destroy_buffer(tables.header_0x34, free);
+    state.header_0x24.destroy_buffer(tables.header_0x24, free);
+}
+
+/// Signature of the global counter decrement the parent-linked
+/// object performs as the first step of its teardown. In the
+/// original body the decrement is a single inline instruction on
+/// a global word; it is modelled as a hook so the position is
+/// explicit.
+pub type GlobalCounterDecrementFn = fn();
+
+/// Signature of the helper the parent-linked object invokes near
+/// the start of its teardown. The helper receives the owner
+/// object.
+pub type ParentLinkedHelperFn = fn(*mut ParentLinkedObjectState);
+
+/// Signature of the manager unregister call made for the parent
+/// pointer. The call receives the parent pointer and a single
+/// argument word whose value is fixed at zero by the trace.
+pub type ParentUnregisterFn = fn(*mut u8, u32);
+
+/// Signature of the parent release entry. It is invoked with a
+/// live parent object: the object's reference count (the word at
+/// byte offset 8 of the object) is decremented as an interlocked
+/// operation, and when the decrement reaches zero the object's
+/// own deleting teardown runs through the first word of its
+/// table with the argument 1. Releasing the parent never writes
+/// back to the slot it was read from; clearing the slot is the
+/// destroy's own store.
+pub type ParentRefCountReleaseFn = fn(*mut u8);
+
+/// Signature of a member teardown of the parent-linked object.
+/// The entry receives the address of the member inside the owner
+/// object.
+pub type MemberTeardownFn = fn(*mut u8);
+
+/// The caller-supplied hooks for the parent-linked teardown, one
+/// per distinct external effect in the trace.
+pub struct ParentLinkedTeardownHooks {
+    /// Decrements the global counter; runs first.
+    pub decrement_global_counter: GlobalCounterDecrementFn,
+    /// The helper invoked second.
+    pub run_helper: ParentLinkedHelperFn,
+    /// Unregisters the parent from its manager, with the fixed
+    /// argument zero.
+    pub unregister_parent: ParentUnregisterFn,
+    /// Releases one parent reference (see
+    /// `ParentRefCountReleaseFn`).
+    pub release_parent: ParentRefCountReleaseFn,
+    /// Tears down the member at offset 0x24.
+    pub destroy_member_0x24: MemberTeardownFn,
+    /// Tears down the member at offset 0x14.
+    pub destroy_member_0x14: MemberTeardownFn,
+}
+
+/// The table words restored into the parent-linked object's
+/// headers during its teardown.
+pub struct ParentLinkedTableWords {
+    /// Table word restored into the header at offset 0x34 at its
+    /// second destruction position.
+    pub header_0x34: usize,
+    /// Table word restored into the header at offset 0x04.
+    pub header_0x04: usize,
+}
+
+/// State of an object linked to a parent object through the
+/// pointer at byte offset 0, carrying two embedded simple-array
+/// headers (at offsets 0x04 and 0x34) and two opaque members (at
+/// offsets 0x14 and 0x24, sixteen bytes each). The object's
+/// extent is 0x44 bytes.
+#[repr(C)]
+pub struct ParentLinkedObjectState {
+    /// Parent object pointer at offset 0. The teardown
+    /// unregisters and releases it, then stores zero into the
+    /// slot.
+    pub parent_ptr: *mut u8,
+    /// Embedded array header at offset 0x04.
+    pub header_0x04: BsSimpleArrayHeader,
+    /// Opaque member at offset 0x14; only its address is handed
+    /// to its teardown entry.
+    pub member_0x14: [u8; 0x10],
+    /// Opaque member at offset 0x24; only its address is handed
+    /// to its teardown entry.
+    pub member_0x24: [u8; 0x10],
+    /// Embedded array header at offset 0x34. Its buffer is
+    /// released twice in the teardown sequence: once through the
+    /// header's current table entry near the start, and once at
+    /// the table-reset position after the parent block, where the
+    /// release is a no-op because the buffer is already cleared.
+    pub header_0x34: BsSimpleArrayHeader,
+}
+
+impl ParentLinkedObjectState {
+    /// An empty object: parent null, both headers empty, both
+    /// members zeroed.
+    pub const fn new() -> Self {
+        Self {
+            parent_ptr: ptr::null_mut(),
+            header_0x04: BsSimpleArrayHeader::new(),
+            member_0x14: [0; 0x10],
+            member_0x24: [0; 0x10],
+            header_0x34: BsSimpleArrayHeader::new(),
+        }
+    }
+}
+
+/// Teardown for the parent-linked object. The steps run in
+/// exactly this order:
+///
+/// 1. The global counter decrement hook runs.
+/// 2. The helper hook runs on the object.
+/// 3. The buffer of the header at offset 0x34 is released through
+///    the entry read from the header's CURRENT table word, and
+///    the header fields are cleared in the order buffer,
+///    capacity, size. The table word is NOT restored at this
+///    position. A null buffer writes nothing.
+/// 4. The parent block: if the pointer at offset 0 is non-null,
+///    the manager unregister hook is invoked on it with the
+///    fixed argument zero, the parent release entry runs on it,
+///    and zero is stored into the slot.
+/// 5. The header at offset 0x34 again: its table word is
+///    restored, and the conditional release through the new
+///    table's entry runs (a no-op, the buffer already being
+///    cleared), with the same field clearing as step 3.
+/// 6. The member at offset 0x24 is torn down.
+/// 7. The member at offset 0x14 is torn down.
+/// 8. The header at offset 0x04: its table word is restored and
+///    the conditional release through the new table's entry
+///    runs, with the field clearing in the order buffer,
+///    capacity, size.
+/// 9. Trailing step: the parent slot is read once more at the
+///    parent member's own release position. The slot was
+///    cleared at step 4, so the read always finds it empty and
+///    nothing runs; the step is kept explicit so the ordering
+///    is visible.
+pub fn destroy_parent_linked_object(
+    state: &mut ParentLinkedObjectState,
+    tables: &ParentLinkedTableWords,
+    hooks: &ParentLinkedTeardownHooks,
+) {
+    (hooks.decrement_global_counter)();
+    let owner = state as *mut ParentLinkedObjectState;
+    (hooks.run_helper)(owner);
+    release_header_buffer_through_table(&mut state.header_0x34);
+    if !state.parent_ptr.is_null() {
+        (hooks.unregister_parent)(state.parent_ptr, 0);
+        (hooks.release_parent)(state.parent_ptr);
+        state.parent_ptr = ptr::null_mut();
+    }
+    state.header_0x34.vtable = tables.header_0x34;
+    release_header_buffer_through_table(&mut state.header_0x34);
+    (hooks.destroy_member_0x24)(state.member_0x24.as_mut_ptr());
+    (hooks.destroy_member_0x14)(state.member_0x14.as_mut_ptr());
+    state.header_0x04.vtable = tables.header_0x04;
+    release_header_buffer_through_table(&mut state.header_0x04);
+    // Trailing parent-member release position: the slot is
+    // always empty here, so this never runs.
+    if !state.parent_ptr.is_null() {
+        (hooks.release_parent)(state.parent_ptr);
+    }
+}
+
+/// Signature of the global-words clearing the icon-set object
+/// performs right after the global buffer is released. In the
+/// original body two global words are stored zero, the second
+/// word first and the buffer word second; the hook stands for
+/// both stores at this position.
+pub type GlobalWordsZeroFn = fn();
+
+/// Signature of the helper the icon-set object invokes after
+/// the global steps. The helper receives the owner object.
+pub type IconSetHelperFn = fn(*mut IconSetObjectState);
+
+/// Signature of the element teardown the icon-set object runs
+/// over each of its four stored elements. The entry receives
+/// the address of one element; each element is eight bytes.
+pub type IconElementDestroyFn = fn(*mut u8);
+
+/// The caller-supplied hooks for the icon-set teardown, one per
+/// distinct external effect in the trace.
+pub struct IconSetTeardownHooks {
+    /// Zeroes the two global words; runs immediately after the
+    /// global buffer release.
+    pub zero_global_words: GlobalWordsZeroFn,
+    /// The helper invoked after the global steps.
+    pub run_helper: IconSetHelperFn,
+    /// Tears down one stored element.
+    pub destroy_element: IconElementDestroyFn,
+}
+
+/// State of an object owning a file block (pointer at byte
+/// offset 0x04), four stored elements of eight bytes each (at
+/// offset 0x0c), a further owned pointer stored as a single
+/// word at offset 0x3c with two neighbouring word fields at
+/// offsets 0x40 and 0x42, and one embedded simple-array header
+/// at offset 0x44. The object's extent is 0x54 bytes.
+#[repr(C)]
+pub struct IconSetObjectState {
+    /// Leading word (offset 0); the destructor never touches
+    /// it.
+    pub field_0x00: u32,
+    /// File block pointer at offset 0x04. The teardown releases
+    /// it through the memory manager unconditionally; the slot
+    /// itself is never written.
+    pub file_ptr: *mut u8,
+    /// The four stored elements at offset 0x0c, eight bytes
+    /// each, as one opaque block. Teardown runs the element
+    /// teardown entry over each element in reverse order.
+    pub elements_0x0c: [u8; 0x20],
+    /// Bytes between the elements and the word at offset 0x3c
+    /// (offsets 0x2c..0x3c); the destructor never touches them.
+    pub reserved_0x2c: [u8; 0x10],
+    /// Owned pointer at offset 0x3c, stored at word width: the
+    /// field's neighbours at offsets 0x40 and 0x42 are live word
+    /// fields, so the slot is kept at exactly the original
+    /// four-byte width. The teardown releases the block through
+    /// the memory manager when the value is non-zero, then
+    /// stores zero into the slot.
+    pub ptr_0x3c: u32,
+    /// Word field at offset 0x40. The teardown stores zero into
+    /// it at exactly two-byte width.
+    pub field_0x40: u16,
+    /// Word field at offset 0x42. The teardown stores zero into
+    /// it at exactly two-byte width.
+    pub field_0x42: u16,
+    /// Embedded array header at offset 0x44.
+    pub header_0x44: BsSimpleArrayHeader,
+}
+
+impl IconSetObjectState {
+    /// An empty object: file pointer null, elements and fields
+    /// zero, header empty.
+    pub const fn new() -> Self {
+        Self {
+            field_0x00: 0,
+            file_ptr: ptr::null_mut(),
+            elements_0x0c: [0; 0x20],
+            reserved_0x2c: [0; 0x10],
+            ptr_0x3c: 0,
+            field_0x40: 0,
+            field_0x42: 0,
+            header_0x44: BsSimpleArrayHeader::new(),
+        }
+    }
+}
+
+/// Teardown for the icon-set object. The steps run in exactly
+/// this order:
+///
+/// 1. The global buffer block whose current value is passed in
+///    as `global_buffer` is released through the memory manager.
+///    The release is unconditional: it runs even when the value
+///    is null. The zero-global-words hook then runs, standing
+///    for the two global zero stores.
+/// 2. The helper hook runs on the object.
+/// 3. The file block at offset 0x04 is released through the
+///    memory manager, unconditionally. The slot is not written.
+/// 4. The header at offset 0x44 is destroyed (shared body).
+/// 5. If the word at offset 0x3c is non-zero, the block it
+///    names is released through the memory manager. Then zero
+///    is stored into the word at offset 0x3c, into the word
+///    field at offset 0x42, and into the word field at offset
+///    0x40, in that order and each at its own width; these
+///    stores are unconditional.
+/// 6. The element teardown entry runs over the four stored
+///    elements at offset 0x0c in REVERSE order (last element
+///    first), one call per eight-byte element. The order comes
+///    from the shared element-teardown iterator's own body,
+///    which starts past the last element and steps backwards.
+pub fn destroy_icon_set_object(
+    state: &mut IconSetObjectState,
+    global_buffer: *mut u8,
+    header_vtable: usize,
+    hooks: &IconSetTeardownHooks,
+    free: MemoryManagerFreeFn,
+) {
+    free(global_buffer);
+    (hooks.zero_global_words)();
+    let owner = state as *mut IconSetObjectState;
+    (hooks.run_helper)(owner);
+    free(state.file_ptr);
+    state.header_0x44.destroy_buffer(header_vtable, free);
+    if state.ptr_0x3c != 0 {
+        free(state.ptr_0x3c as *mut u8);
+    }
+    state.ptr_0x3c = 0;
+    state.field_0x42 = 0;
+    state.field_0x40 = 0;
+    let elements = state.elements_0x0c.as_mut_ptr();
+    for index in (0..4).rev() {
+        // The caller guarantees the block holds four live
+        // elements of eight bytes each.
+        let element = unsafe { elements.add(index * 8) };
+        (hooks.destroy_element)(element);
+    }
+}
+
+#[cfg(test)]
+mod fam4_m4c_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    /// Each entry names the effect and the value it carried.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn recording_free(block: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("free:{}", block as usize));
+    }
+
+    fn recording_call_first(pointer: *mut u8, argument: u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("call_first:{}:{}", pointer as usize, argument));
+    }
+
+    fn recording_destroy_second(pointer: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("destroy_second:{}", pointer as usize));
+    }
+
+    fn recording_counter() {
+        EVENTS.lock().unwrap().push("counter_dec".to_string());
+    }
+
+    fn recording_helper_parent(_owner: *mut ParentLinkedObjectState) {
+        EVENTS.lock().unwrap().push("helper".to_string());
+    }
+
+    fn recording_unregister(parent: *mut u8, argument: u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("unregister:{}:{}", parent as usize, argument));
+    }
+
+    fn recording_release_parent(parent: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("release_parent:{}", parent as usize));
+    }
+
+    fn recording_member_0x24(member: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member_0x24:{}", member as usize));
+    }
+
+    fn recording_member_0x14(member: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member_0x14:{}", member as usize));
+    }
+
+    fn recording_entry_current_0x34(header: *mut BsSimpleArrayHeader, buffer: *mut u8) {
+        let _ = header;
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("release_0x34_current:{}", buffer as usize));
+    }
+
+    fn recording_entry_new_0x34(header: *mut BsSimpleArrayHeader, buffer: *mut u8) {
+        let _ = header;
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("release_0x34_new:{}", buffer as usize));
+    }
+
+    fn recording_entry_0x04(header: *mut BsSimpleArrayHeader, buffer: *mut u8) {
+        let _ = header;
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("release_0x04:{}", buffer as usize));
+    }
+
+    fn recording_zero_globals() {
+        EVENTS.lock().unwrap().push("zero_globals".to_string());
+    }
+
+    fn recording_helper_icon(_owner: *mut IconSetObjectState) {
+        EVENTS.lock().unwrap().push("helper".to_string());
+    }
+
+    fn recording_element(element: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("elem:{}", element as usize));
+    }
+
+    /// Builds a two-word table whose release entry (the word at
+    /// byte offset 8) is `entry`.
+    fn table_with_entry(entry: TableReleaseEntryFn) -> [usize; 2] {
+        [0, entry as usize]
+    }
+
+    fn owned_pair_hooks() -> OwnedPairTeardownHooks {
+        OwnedPairTeardownHooks {
+            call_first_pointer: recording_call_first,
+            destroy_second_pointer: recording_destroy_second,
+        }
+    }
+
+    fn owned_pair_tables() -> OwnedPairTableWords {
+        OwnedPairTableWords {
+            header_0x24: 0x2424,
+            header_0x34: 0x3434,
+            header_0x44: 0x4444,
+        }
+    }
+
+    #[test]
+    fn owned_pair_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut first_block = 0_u32;
+        let mut second_block = 0_u32;
+        let mut word_0x24 = 0_u32;
+        let mut word_0x34 = 0_u32;
+        let mut word_0x44 = 0_u32;
+        let mut state = OwnedPairObjectState::new();
+        state.owned_ptr_0x54 = &mut first_block as *mut u32 as *mut u8;
+        state.owned_ptr_0x58 = &mut second_block as *mut u32 as *mut u8;
+        state.header_0x24.buffer = &mut word_0x24 as *mut u32 as *mut u8;
+        state.header_0x24.size = 1;
+        state.header_0x24.capacity = 1;
+        state.header_0x34.buffer = &mut word_0x34 as *mut u32 as *mut u8;
+        state.header_0x34.size = 2;
+        state.header_0x34.capacity = 2;
+        state.header_0x44.buffer = &mut word_0x44 as *mut u32 as *mut u8;
+        state.header_0x44.size = 3;
+        state.header_0x44.capacity = 3;
+        let first = state.owned_ptr_0x54;
+        let second = state.owned_ptr_0x58;
+        let buffer_0x24 = state.header_0x24.buffer;
+        let buffer_0x34 = state.header_0x34.buffer;
+        let buffer_0x44 = state.header_0x44.buffer;
+        destroy_owned_pair_object(
+            &mut state,
+            &owned_pair_tables(),
+            &owned_pair_hooks(),
+            recording_free,
+        );
+        // The whole teardown as one event log: the first pointer
+        // call with argument zero, the second pointer's teardown
+        // and release, then the three header buffers in the
+        // order 0x44, 0x34, 0x24.
+        assert_eq!(
+            events(),
+            vec![
+                format!("call_first:{}:0", first as usize),
+                format!("destroy_second:{}", second as usize),
+                format!("free:{}", second as usize),
+                format!("free:{}", buffer_0x44 as usize),
+                format!("free:{}", buffer_0x34 as usize),
+                format!("free:{}", buffer_0x24 as usize),
+            ]
+        );
+        // The pointer slots are never written by the teardown.
+        assert_eq!(state.owned_ptr_0x54, first);
+        assert_eq!(state.owned_ptr_0x58, second);
+        // Each header took its own table word and was cleared.
+        assert_eq!(state.header_0x44.vtable, 0x4444);
+        assert_eq!(state.header_0x34.vtable, 0x3434);
+        assert_eq!(state.header_0x24.vtable, 0x2424);
+        assert!(state.header_0x44.buffer.is_null());
+        assert!(state.header_0x34.buffer.is_null());
+        assert!(state.header_0x24.buffer.is_null());
+        assert_eq!(state.header_0x44.size, 0);
+        assert_eq!(state.header_0x34.capacity, 0);
+        assert_eq!(state.header_0x24.size, 0);
+    }
+
+    #[test]
+    fn owned_pair_with_null_pointers_and_buffers_only_resets_tables() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = OwnedPairObjectState::new();
+        state.header_0x24.size = 5;
+        state.header_0x24.capacity = 6;
+        state.header_0x34.size = 7;
+        state.header_0x34.capacity = 8;
+        state.header_0x44.size = 9;
+        state.header_0x44.capacity = 10;
+        destroy_owned_pair_object(
+            &mut state,
+            &owned_pair_tables(),
+            &owned_pair_hooks(),
+            recording_free,
+        );
+        // Both pointer gates skip their effects entirely and no
+        // header owns a buffer, so nothing is recorded; only the
+        // three table words are restored and the sizes and
+        // capacities keep their values.
+        assert!(events().is_empty());
+        assert_eq!(state.header_0x44.vtable, 0x4444);
+        assert_eq!(state.header_0x34.vtable, 0x3434);
+        assert_eq!(state.header_0x24.vtable, 0x2424);
+        assert_eq!(state.header_0x24.size, 5);
+        assert_eq!(state.header_0x34.capacity, 8);
+        assert_eq!(state.header_0x44.size, 9);
+    }
+
+    #[test]
+    fn owned_pair_skips_first_pointer_call_when_null() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut second_block = 0_u32;
+        let mut word_0x34 = 0_u32;
+        let mut state = OwnedPairObjectState::new();
+        state.owned_ptr_0x58 = &mut second_block as *mut u32 as *mut u8;
+        state.header_0x34.buffer = &mut word_0x34 as *mut u32 as *mut u8;
+        state.header_0x34.size = 1;
+        state.header_0x34.capacity = 1;
+        let second = state.owned_ptr_0x58;
+        let buffer_0x34 = state.header_0x34.buffer;
+        destroy_owned_pair_object(
+            &mut state,
+            &owned_pair_tables(),
+            &owned_pair_hooks(),
+            recording_free,
+        );
+        // The null first pointer produces no call; the second
+        // pointer is torn down and released, and of the headers
+        // only the one at offset 0x34 owns a buffer.
+        assert_eq!(
+            events(),
+            vec![
+                format!("destroy_second:{}", second as usize),
+                format!("free:{}", second as usize),
+                format!("free:{}", buffer_0x34 as usize),
+            ]
+        );
+    }
+
+    fn parent_linked_hooks() -> ParentLinkedTeardownHooks {
+        ParentLinkedTeardownHooks {
+            decrement_global_counter: recording_counter,
+            run_helper: recording_helper_parent,
+            unregister_parent: recording_unregister,
+            release_parent: recording_release_parent,
+            destroy_member_0x24: recording_member_0x24,
+            destroy_member_0x14: recording_member_0x14,
+        }
+    }
+
+    #[test]
+    fn parent_linked_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let current_table = table_with_entry(recording_entry_current_0x34);
+        let new_table = table_with_entry(recording_entry_new_0x34);
+        let table_0x04 = table_with_entry(recording_entry_0x04);
+        let mut parent_block = vec![0_u8; 0x10];
+        let mut word_0x04 = 0_u32;
+        let mut word_0x34 = 0_u32;
+        let mut state = ParentLinkedObjectState::new();
+        state.parent_ptr = parent_block.as_mut_ptr();
+        state.header_0x34.vtable = current_table.as_ptr() as usize;
+        state.header_0x34.buffer = &mut word_0x34 as *mut u32 as *mut u8;
+        state.header_0x34.size = 2;
+        state.header_0x34.capacity = 3;
+        state.header_0x04.buffer = &mut word_0x04 as *mut u32 as *mut u8;
+        state.header_0x04.size = 1;
+        state.header_0x04.capacity = 1;
+        let parent = state.parent_ptr;
+        let buffer_0x04 = state.header_0x04.buffer;
+        let buffer_0x34 = state.header_0x34.buffer;
+        let member_0x24 = state.member_0x24.as_ptr() as usize;
+        let member_0x14 = state.member_0x14.as_ptr() as usize;
+        let tables = ParentLinkedTableWords {
+            header_0x34: new_table.as_ptr() as usize,
+            header_0x04: table_0x04.as_ptr() as usize,
+        };
+        destroy_parent_linked_object(&mut state, &tables, &parent_linked_hooks());
+        // The whole teardown as one event log: counter first,
+        // helper, the 0x34 header released through its CURRENT
+        // table, the parent block (unregister with argument
+        // zero, then the release), the member teardowns in the
+        // order 0x24 then 0x14, and the 0x04 header released
+        // through its new table. The 0x34 header's second
+        // position records nothing (its buffer is already
+        // cleared, so the new table's entry never runs), and
+        // the trailing parent position records nothing either:
+        // the release entry runs exactly once.
+        assert_eq!(
+            events(),
+            vec![
+                "counter_dec".to_string(),
+                "helper".to_string(),
+                format!("release_0x34_current:{}", buffer_0x34 as usize),
+                format!("unregister:{}:0", parent as usize),
+                format!("release_parent:{}", parent as usize),
+                format!("member_0x24:{}", member_0x24),
+                format!("member_0x14:{}", member_0x14),
+                format!("release_0x04:{}", buffer_0x04 as usize),
+            ]
+        );
+        // The parent slot was stored zero by the parent block.
+        assert!(state.parent_ptr.is_null());
+        // The 0x34 header took the new table word at its second
+        // position and stayed cleared.
+        assert_eq!(state.header_0x34.vtable, new_table.as_ptr() as usize);
+        assert!(state.header_0x34.buffer.is_null());
+        assert_eq!(state.header_0x34.size, 0);
+        assert_eq!(state.header_0x34.capacity, 0);
+        // The 0x04 header took its table word and was cleared.
+        assert_eq!(state.header_0x04.vtable, table_0x04.as_ptr() as usize);
+        assert!(state.header_0x04.buffer.is_null());
+        assert_eq!(state.header_0x04.size, 0);
+        assert_eq!(state.header_0x04.capacity, 0);
+    }
+
+    #[test]
+    fn parent_linked_with_null_parent_and_buffers_records_hooks_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let new_table = table_with_entry(recording_entry_new_0x34);
+        let table_0x04 = table_with_entry(recording_entry_0x04);
+        let mut state = ParentLinkedObjectState::new();
+        state.header_0x34.size = 4;
+        state.header_0x34.capacity = 5;
+        state.header_0x04.size = 6;
+        state.header_0x04.capacity = 7;
+        let member_0x24 = state.member_0x24.as_ptr() as usize;
+        let member_0x14 = state.member_0x14.as_ptr() as usize;
+        let tables = ParentLinkedTableWords {
+            header_0x34: new_table.as_ptr() as usize,
+            header_0x04: table_0x04.as_ptr() as usize,
+        };
+        destroy_parent_linked_object(&mut state, &tables, &parent_linked_hooks());
+        // No parent and no buffers: only the counter, the helper
+        // and the two member teardowns run. The table words are
+        // still restored at their positions, and the null-buffer
+        // headers keep their sizes and capacities.
+        assert_eq!(
+            events(),
+            vec![
+                "counter_dec".to_string(),
+                "helper".to_string(),
+                format!("member_0x24:{}", member_0x24),
+                format!("member_0x14:{}", member_0x14),
+            ]
+        );
+        assert!(state.parent_ptr.is_null());
+        assert_eq!(state.header_0x34.vtable, new_table.as_ptr() as usize);
+        assert_eq!(state.header_0x34.size, 4);
+        assert_eq!(state.header_0x34.capacity, 5);
+        assert_eq!(state.header_0x04.vtable, table_0x04.as_ptr() as usize);
+        assert_eq!(state.header_0x04.size, 6);
+        assert_eq!(state.header_0x04.capacity, 7);
+    }
+
+    #[test]
+    fn parent_linked_parent_block_unregisters_releases_and_clears_slot() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let new_table = table_with_entry(recording_entry_new_0x34);
+        let table_0x04 = table_with_entry(recording_entry_0x04);
+        let mut parent_block = vec![0_u8; 0x10];
+        let mut state = ParentLinkedObjectState::new();
+        state.parent_ptr = parent_block.as_mut_ptr();
+        let parent = state.parent_ptr;
+        let member_0x24 = state.member_0x24.as_ptr() as usize;
+        let member_0x14 = state.member_0x14.as_ptr() as usize;
+        let tables = ParentLinkedTableWords {
+            header_0x34: new_table.as_ptr() as usize,
+            header_0x04: table_0x04.as_ptr() as usize,
+        };
+        destroy_parent_linked_object(&mut state, &tables, &parent_linked_hooks());
+        // With a parent but no buffers, the parent block is the
+        // only release: unregister (argument zero) before the
+        // release entry, exactly one release in total (the
+        // trailing position is a no-op), and the slot cleared.
+        assert_eq!(
+            events(),
+            vec![
+                "counter_dec".to_string(),
+                "helper".to_string(),
+                format!("unregister:{}:0", parent as usize),
+                format!("release_parent:{}", parent as usize),
+                format!("member_0x24:{}", member_0x24),
+                format!("member_0x14:{}", member_0x14),
+            ]
+        );
+        assert!(state.parent_ptr.is_null());
+    }
+
+    fn icon_set_hooks() -> IconSetTeardownHooks {
+        IconSetTeardownHooks {
+            zero_global_words: recording_zero_globals,
+            run_helper: recording_helper_icon,
+            destroy_element: recording_element,
+        }
+    }
+
+    #[test]
+    fn icon_set_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut global_block = 0_u32;
+        let mut file_block = 0_u32;
+        let mut word_0x44 = 0_u32;
+        let mut state = IconSetObjectState::new();
+        state.file_ptr = &mut file_block as *mut u32 as *mut u8;
+        state.header_0x44.buffer = &mut word_0x44 as *mut u32 as *mut u8;
+        state.header_0x44.size = 2;
+        state.header_0x44.capacity = 2;
+        state.ptr_0x3c = 0x1122_3344;
+        state.field_0x40 = 0xBEEF;
+        state.field_0x42 = 0xCAFE;
+        state.reserved_0x2c[0x0f] = 0xA5;
+        let global_buffer = &mut global_block as *mut u32 as *mut u8;
+        let file = state.file_ptr;
+        let buffer_0x44 = state.header_0x44.buffer;
+        let elements_base = state.elements_0x0c.as_ptr() as usize;
+        destroy_icon_set_object(
+            &mut state,
+            global_buffer,
+            0x4444,
+            &icon_set_hooks(),
+            recording_free,
+        );
+        // The whole teardown as one event log: the global buffer
+        // release and the global zeroing first, the helper, the
+        // file release, the header buffer, the word-named block
+        // at offset 0x3c, and the four elements in REVERSE order
+        // (the shared element iterator steps backwards).
+        assert_eq!(
+            events(),
+            vec![
+                format!("free:{}", global_buffer as usize),
+                "zero_globals".to_string(),
+                "helper".to_string(),
+                format!("free:{}", file as usize),
+                format!("free:{}", buffer_0x44 as usize),
+                format!("free:{}", 0x1122_3344_usize),
+                format!("elem:{}", elements_base + 24),
+                format!("elem:{}", elements_base + 16),
+                format!("elem:{}", elements_base + 8),
+                format!("elem:{}", elements_base),
+            ]
+        );
+        // The word at 0x3c and both word fields were stored zero;
+        // the neighbouring reserved byte kept its value.
+        assert_eq!(state.ptr_0x3c, 0);
+        assert_eq!(state.field_0x40, 0);
+        assert_eq!(state.field_0x42, 0);
+        assert_eq!(state.reserved_0x2c[0x0f], 0xA5);
+        // The file slot is never written by the teardown.
+        assert_eq!(state.file_ptr, file);
+        // The header took its table word and was cleared.
+        assert_eq!(state.header_0x44.vtable, 0x4444);
+        assert!(state.header_0x44.buffer.is_null());
+        assert_eq!(state.header_0x44.size, 0);
+        assert_eq!(state.header_0x44.capacity, 0);
+    }
+
+    #[test]
+    fn icon_set_releases_globals_and_file_even_when_null() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = IconSetObjectState::new();
+        state.field_0x40 = 0x1234;
+        state.field_0x42 = 0x5678;
+        let elements_base = state.elements_0x0c.as_ptr() as usize;
+        destroy_icon_set_object(
+            &mut state,
+            ptr::null_mut(),
+            0x4444,
+            &icon_set_hooks(),
+            recording_free,
+        );
+        // The global release and the file release are
+        // unconditional: both run with a null block. The word at
+        // 0x3c is zero, so no release is recorded for it, but
+        // its zero stores still ran (asserted below), and the
+        // elements are still torn down in reverse order.
+        assert_eq!(
+            events(),
+            vec![
+                "free:0".to_string(),
+                "zero_globals".to_string(),
+                "helper".to_string(),
+                "free:0".to_string(),
+                format!("elem:{}", elements_base + 24),
+                format!("elem:{}", elements_base + 16),
+                format!("elem:{}", elements_base + 8),
+                format!("elem:{}", elements_base),
+            ]
+        );
+        assert_eq!(state.ptr_0x3c, 0);
+        assert_eq!(state.field_0x40, 0);
+        assert_eq!(state.field_0x42, 0);
+        assert_eq!(state.header_0x44.vtable, 0x4444);
+    }
+
+    #[test]
+    fn icon_set_word_stores_keep_neighbouring_fields() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = IconSetObjectState::new();
+        state.ptr_0x3c = 0xAABB_CCDD;
+        state.field_0x40 = 0xFFFF;
+        state.field_0x42 = 0xFFFF;
+        // Neighbours of the three stored words: the reserved
+        // byte just before offset 0x3c, and the header just
+        // after offset 0x44, whose size and capacity must
+        // survive because its buffer is null.
+        state.reserved_0x2c[0x0f] = 0x5A;
+        state.header_0x44.size = 7;
+        state.header_0x44.capacity = 9;
+        destroy_icon_set_object(
+            &mut state,
+            ptr::null_mut(),
+            0x4444,
+            &icon_set_hooks(),
+            recording_free,
+        );
+        // The block named by the word at 0x3c was released with
+        // exactly that word value.
+        assert!(events().contains(&format!("free:{}", 0xAABB_CCDD_usize)));
+        // All three stores landed at their own widths: the word
+        // at 0x3c and both word fields are zero, and nothing
+        // around them changed.
+        assert_eq!(state.ptr_0x3c, 0);
+        assert_eq!(state.field_0x40, 0);
+        assert_eq!(state.field_0x42, 0);
+        assert_eq!(state.reserved_0x2c[0x0f], 0x5A);
+        assert_eq!(state.header_0x44.size, 7);
+        assert_eq!(state.header_0x44.capacity, 9);
+    }
+}
