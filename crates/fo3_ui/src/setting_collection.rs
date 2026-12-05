@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,660 件の
-//! 初期化関数を再現する (S026 系統の 1,360 件と G-A 系統の 300 件の統合)。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,882 件の
+//! 初期化関数を再現する (S026 系統の 1,360 件と G-A 系統の 522 件の統合)。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -10646,7 +10646,7 @@ pub fn initialize_setting_speech_challenge_disposition_base() {
     initialize_setting(&SPEECH_CHALLENGE_DISPOSITION_BASE);
 }
 
-// G-A 系統の静的設定オブジェクトと初期化関数 (300 件)。
+// G-A 系統の静的設定オブジェクトと初期化関数 (522 件)。
 // ---------------------------------------------------------------------------
 static MAGIC_EFFECT_ITEM_FOR: GameSetting =
     GameSetting::new_string("for", "sMagicEffectItemFor");
@@ -13057,6 +13057,1649 @@ pub fn initialize_setting_furniture_marker14_delta_z() {
 }
 
 
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、13 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FURNITURE_MARKER15_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker15DeltaX");
+
+static FURNITURE_MARKER15_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker15DeltaY");
+
+static FURNITURE_MARKER15_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker15DeltaZ");
+
+static FURNITURE_MARKER16_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker16DeltaX");
+
+static FURNITURE_MARKER16_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker16DeltaY");
+
+static FURNITURE_MARKER16_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker16DeltaZ");
+
+static FURNITURE_MARKER17_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker17DeltaX");
+
+static FURNITURE_MARKER17_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker17DeltaY");
+
+static FURNITURE_MARKER17_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker17DeltaZ");
+
+static FURNITURE_MARKER18_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker18DeltaX");
+
+static FURNITURE_MARKER18_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker18DeltaY");
+
+static FURNITURE_MARKER18_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker18DeltaZ");
+
+static FURNITURE_MARKER19_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker19DeltaX");
+
+static FURNITURE_MARKER19_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker19DeltaY");
+
+static FURNITURE_MARKER19_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker19DeltaZ");
+
+static FURNITURE_MARKER20_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker20DeltaX");
+
+static FURNITURE_MARKER20_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker20DeltaY");
+
+static FURNITURE_MARKER20_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker20DeltaZ");
+
+static FURNITURE_MARKER21_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker21DeltaX");
+
+static FURNITURE_MARKER21_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker21DeltaY");
+
+static FURNITURE_MARKER21_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker21DeltaZ");
+
+static FURNITURE_MARKER22_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker22DeltaX");
+
+static FURNITURE_MARKER22_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker22DeltaY");
+
+static FURNITURE_MARKER22_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker22DeltaZ");
+
+static FURNITURE_MARKER23_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker23DeltaX");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、14 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FURNITURE_MARKER23_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker23DeltaY");
+
+static FURNITURE_MARKER23_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker23DeltaZ");
+
+static FURNITURE_MARKER24_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker24DeltaX");
+
+static FURNITURE_MARKER24_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker24DeltaY");
+
+static FURNITURE_MARKER24_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker24DeltaZ");
+
+static FURNITURE_MARKER25_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker25DeltaX");
+
+static FURNITURE_MARKER25_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker25DeltaY");
+
+static FURNITURE_MARKER25_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker25DeltaZ");
+
+static FURNITURE_MARKER26_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker26DeltaX");
+
+static FURNITURE_MARKER26_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker26DeltaY");
+
+static FURNITURE_MARKER26_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker26DeltaZ");
+
+static FURNITURE_MARKER27_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker27DeltaX");
+
+static FURNITURE_MARKER27_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker27DeltaY");
+
+static FURNITURE_MARKER27_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker27DeltaZ");
+
+static FURNITURE_MARKER28_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker28DeltaX");
+
+static FURNITURE_MARKER28_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker28DeltaY");
+
+static FURNITURE_MARKER28_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker28DeltaZ");
+
+static FURNITURE_MARKER29_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker29DeltaX");
+
+static FURNITURE_MARKER29_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker29DeltaY");
+
+static FURNITURE_MARKER29_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker29DeltaZ");
+
+static FURNITURE_MARKER30_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker30DeltaX");
+
+static FURNITURE_MARKER30_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker30DeltaY");
+
+static FURNITURE_MARKER30_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker30DeltaZ");
+
+static FURNITURE_MARKER31_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker31DeltaX");
+
+static FURNITURE_MARKER31_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker31DeltaY");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、15 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FURNITURE_MARKER31_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker31DeltaZ");
+
+static FURNITURE_MARKER32_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker32DeltaX");
+
+static FURNITURE_MARKER32_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker32DeltaY");
+
+static FURNITURE_MARKER32_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker32DeltaZ");
+
+static FURNITURE_MARKER33_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker33DeltaX");
+
+static FURNITURE_MARKER33_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker33DeltaY");
+
+static FURNITURE_MARKER33_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker33DeltaZ");
+
+static FURNITURE_MARKER34_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker34DeltaX");
+
+static FURNITURE_MARKER34_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker34DeltaY");
+
+static FURNITURE_MARKER34_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker34DeltaZ");
+
+static FURNITURE_MARKER35_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker35DeltaX");
+
+static FURNITURE_MARKER35_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker35DeltaY");
+
+static FURNITURE_MARKER35_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker35DeltaZ");
+
+static FURNITURE_MARKER36_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker36DeltaX");
+
+static FURNITURE_MARKER36_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker36DeltaY");
+
+static FURNITURE_MARKER36_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker36DeltaZ");
+
+static FURNITURE_MARKER37_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker37DeltaX");
+
+static FURNITURE_MARKER37_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker37DeltaY");
+
+static FURNITURE_MARKER37_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker37DeltaZ");
+
+static FURNITURE_MARKER38_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker38DeltaX");
+
+static FURNITURE_MARKER38_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker38DeltaY");
+
+static FURNITURE_MARKER38_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker38DeltaZ");
+
+static FURNITURE_MARKER39_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker39DeltaX");
+
+static FURNITURE_MARKER39_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker39DeltaY");
+
+static FURNITURE_MARKER39_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker39DeltaZ");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、16 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FURNITURE_MARKER40_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker40DeltaX");
+
+static FURNITURE_MARKER40_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker40DeltaY");
+
+static FURNITURE_MARKER40_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker40DeltaZ");
+
+static FURNITURE_MARKER01_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker01HeadingDelta");
+
+static FURNITURE_MARKER02_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker02HeadingDelta");
+
+static FURNITURE_MARKER03_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker03HeadingDelta");
+
+static FURNITURE_MARKER04_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker04HeadingDelta");
+
+static FURNITURE_MARKER05_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker05HeadingDelta");
+
+static FURNITURE_MARKER06_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker06HeadingDelta");
+
+static FURNITURE_MARKER07_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker07HeadingDelta");
+
+static FURNITURE_MARKER08_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker08HeadingDelta");
+
+static FURNITURE_MARKER09_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker09HeadingDelta");
+
+static FURNITURE_MARKER10_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker10HeadingDelta");
+
+static FURNITURE_MARKER11_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker11HeadingDelta");
+
+static FURNITURE_MARKER12_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker12HeadingDelta");
+
+static FURNITURE_MARKER13_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker13HeadingDelta");
+
+static FURNITURE_MARKER14_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker14HeadingDelta");
+
+static FURNITURE_MARKER15_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker15HeadingDelta");
+
+static FURNITURE_MARKER16_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker16HeadingDelta");
+
+static FURNITURE_MARKER17_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker17HeadingDelta");
+
+static FURNITURE_MARKER18_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker18HeadingDelta");
+
+static FURNITURE_MARKER19_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker19HeadingDelta");
+
+static FURNITURE_MARKER20_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker20HeadingDelta");
+
+static FURNITURE_MARKER21_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker21HeadingDelta");
+
+static FURNITURE_MARKER22_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker22HeadingDelta");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、13 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fFurnitureMarker15DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker15_delta_x() {
+    initialize_setting(&FURNITURE_MARKER15_DELTA_X);
+}
+
+/// `fFurnitureMarker15DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker15_delta_y() {
+    initialize_setting(&FURNITURE_MARKER15_DELTA_Y);
+}
+
+/// `fFurnitureMarker15DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker15_delta_z() {
+    initialize_setting(&FURNITURE_MARKER15_DELTA_Z);
+}
+
+/// `fFurnitureMarker16DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker16_delta_x() {
+    initialize_setting(&FURNITURE_MARKER16_DELTA_X);
+}
+
+/// `fFurnitureMarker16DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker16_delta_y() {
+    initialize_setting(&FURNITURE_MARKER16_DELTA_Y);
+}
+
+/// `fFurnitureMarker16DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker16_delta_z() {
+    initialize_setting(&FURNITURE_MARKER16_DELTA_Z);
+}
+
+/// `fFurnitureMarker17DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker17_delta_x() {
+    initialize_setting(&FURNITURE_MARKER17_DELTA_X);
+}
+
+/// `fFurnitureMarker17DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker17_delta_y() {
+    initialize_setting(&FURNITURE_MARKER17_DELTA_Y);
+}
+
+/// `fFurnitureMarker17DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker17_delta_z() {
+    initialize_setting(&FURNITURE_MARKER17_DELTA_Z);
+}
+
+/// `fFurnitureMarker18DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker18_delta_x() {
+    initialize_setting(&FURNITURE_MARKER18_DELTA_X);
+}
+
+/// `fFurnitureMarker18DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker18_delta_y() {
+    initialize_setting(&FURNITURE_MARKER18_DELTA_Y);
+}
+
+/// `fFurnitureMarker18DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker18_delta_z() {
+    initialize_setting(&FURNITURE_MARKER18_DELTA_Z);
+}
+
+/// `fFurnitureMarker19DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker19_delta_x() {
+    initialize_setting(&FURNITURE_MARKER19_DELTA_X);
+}
+
+/// `fFurnitureMarker19DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker19_delta_y() {
+    initialize_setting(&FURNITURE_MARKER19_DELTA_Y);
+}
+
+/// `fFurnitureMarker19DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker19_delta_z() {
+    initialize_setting(&FURNITURE_MARKER19_DELTA_Z);
+}
+
+/// `fFurnitureMarker20DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker20_delta_x() {
+    initialize_setting(&FURNITURE_MARKER20_DELTA_X);
+}
+
+/// `fFurnitureMarker20DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker20_delta_y() {
+    initialize_setting(&FURNITURE_MARKER20_DELTA_Y);
+}
+
+/// `fFurnitureMarker20DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker20_delta_z() {
+    initialize_setting(&FURNITURE_MARKER20_DELTA_Z);
+}
+
+/// `fFurnitureMarker21DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker21_delta_x() {
+    initialize_setting(&FURNITURE_MARKER21_DELTA_X);
+}
+
+/// `fFurnitureMarker21DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker21_delta_y() {
+    initialize_setting(&FURNITURE_MARKER21_DELTA_Y);
+}
+
+/// `fFurnitureMarker21DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker21_delta_z() {
+    initialize_setting(&FURNITURE_MARKER21_DELTA_Z);
+}
+
+/// `fFurnitureMarker22DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker22_delta_x() {
+    initialize_setting(&FURNITURE_MARKER22_DELTA_X);
+}
+
+/// `fFurnitureMarker22DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker22_delta_y() {
+    initialize_setting(&FURNITURE_MARKER22_DELTA_Y);
+}
+
+/// `fFurnitureMarker22DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker22_delta_z() {
+    initialize_setting(&FURNITURE_MARKER22_DELTA_Z);
+}
+
+/// `fFurnitureMarker23DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker23_delta_x() {
+    initialize_setting(&FURNITURE_MARKER23_DELTA_X);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、14 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fFurnitureMarker23DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker23_delta_y() {
+    initialize_setting(&FURNITURE_MARKER23_DELTA_Y);
+}
+
+/// `fFurnitureMarker23DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker23_delta_z() {
+    initialize_setting(&FURNITURE_MARKER23_DELTA_Z);
+}
+
+/// `fFurnitureMarker24DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker24_delta_x() {
+    initialize_setting(&FURNITURE_MARKER24_DELTA_X);
+}
+
+/// `fFurnitureMarker24DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker24_delta_y() {
+    initialize_setting(&FURNITURE_MARKER24_DELTA_Y);
+}
+
+/// `fFurnitureMarker24DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker24_delta_z() {
+    initialize_setting(&FURNITURE_MARKER24_DELTA_Z);
+}
+
+/// `fFurnitureMarker25DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker25_delta_x() {
+    initialize_setting(&FURNITURE_MARKER25_DELTA_X);
+}
+
+/// `fFurnitureMarker25DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker25_delta_y() {
+    initialize_setting(&FURNITURE_MARKER25_DELTA_Y);
+}
+
+/// `fFurnitureMarker25DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker25_delta_z() {
+    initialize_setting(&FURNITURE_MARKER25_DELTA_Z);
+}
+
+/// `fFurnitureMarker26DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker26_delta_x() {
+    initialize_setting(&FURNITURE_MARKER26_DELTA_X);
+}
+
+/// `fFurnitureMarker26DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker26_delta_y() {
+    initialize_setting(&FURNITURE_MARKER26_DELTA_Y);
+}
+
+/// `fFurnitureMarker26DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker26_delta_z() {
+    initialize_setting(&FURNITURE_MARKER26_DELTA_Z);
+}
+
+/// `fFurnitureMarker27DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker27_delta_x() {
+    initialize_setting(&FURNITURE_MARKER27_DELTA_X);
+}
+
+/// `fFurnitureMarker27DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker27_delta_y() {
+    initialize_setting(&FURNITURE_MARKER27_DELTA_Y);
+}
+
+/// `fFurnitureMarker27DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker27_delta_z() {
+    initialize_setting(&FURNITURE_MARKER27_DELTA_Z);
+}
+
+/// `fFurnitureMarker28DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker28_delta_x() {
+    initialize_setting(&FURNITURE_MARKER28_DELTA_X);
+}
+
+/// `fFurnitureMarker28DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker28_delta_y() {
+    initialize_setting(&FURNITURE_MARKER28_DELTA_Y);
+}
+
+/// `fFurnitureMarker28DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker28_delta_z() {
+    initialize_setting(&FURNITURE_MARKER28_DELTA_Z);
+}
+
+/// `fFurnitureMarker29DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker29_delta_x() {
+    initialize_setting(&FURNITURE_MARKER29_DELTA_X);
+}
+
+/// `fFurnitureMarker29DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker29_delta_y() {
+    initialize_setting(&FURNITURE_MARKER29_DELTA_Y);
+}
+
+/// `fFurnitureMarker29DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker29_delta_z() {
+    initialize_setting(&FURNITURE_MARKER29_DELTA_Z);
+}
+
+/// `fFurnitureMarker30DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker30_delta_x() {
+    initialize_setting(&FURNITURE_MARKER30_DELTA_X);
+}
+
+/// `fFurnitureMarker30DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker30_delta_y() {
+    initialize_setting(&FURNITURE_MARKER30_DELTA_Y);
+}
+
+/// `fFurnitureMarker30DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker30_delta_z() {
+    initialize_setting(&FURNITURE_MARKER30_DELTA_Z);
+}
+
+/// `fFurnitureMarker31DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker31_delta_x() {
+    initialize_setting(&FURNITURE_MARKER31_DELTA_X);
+}
+
+/// `fFurnitureMarker31DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker31_delta_y() {
+    initialize_setting(&FURNITURE_MARKER31_DELTA_Y);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、15 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fFurnitureMarker31DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker31_delta_z() {
+    initialize_setting(&FURNITURE_MARKER31_DELTA_Z);
+}
+
+/// `fFurnitureMarker32DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker32_delta_x() {
+    initialize_setting(&FURNITURE_MARKER32_DELTA_X);
+}
+
+/// `fFurnitureMarker32DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker32_delta_y() {
+    initialize_setting(&FURNITURE_MARKER32_DELTA_Y);
+}
+
+/// `fFurnitureMarker32DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker32_delta_z() {
+    initialize_setting(&FURNITURE_MARKER32_DELTA_Z);
+}
+
+/// `fFurnitureMarker33DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker33_delta_x() {
+    initialize_setting(&FURNITURE_MARKER33_DELTA_X);
+}
+
+/// `fFurnitureMarker33DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker33_delta_y() {
+    initialize_setting(&FURNITURE_MARKER33_DELTA_Y);
+}
+
+/// `fFurnitureMarker33DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker33_delta_z() {
+    initialize_setting(&FURNITURE_MARKER33_DELTA_Z);
+}
+
+/// `fFurnitureMarker34DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker34_delta_x() {
+    initialize_setting(&FURNITURE_MARKER34_DELTA_X);
+}
+
+/// `fFurnitureMarker34DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker34_delta_y() {
+    initialize_setting(&FURNITURE_MARKER34_DELTA_Y);
+}
+
+/// `fFurnitureMarker34DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker34_delta_z() {
+    initialize_setting(&FURNITURE_MARKER34_DELTA_Z);
+}
+
+/// `fFurnitureMarker35DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker35_delta_x() {
+    initialize_setting(&FURNITURE_MARKER35_DELTA_X);
+}
+
+/// `fFurnitureMarker35DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker35_delta_y() {
+    initialize_setting(&FURNITURE_MARKER35_DELTA_Y);
+}
+
+/// `fFurnitureMarker35DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker35_delta_z() {
+    initialize_setting(&FURNITURE_MARKER35_DELTA_Z);
+}
+
+/// `fFurnitureMarker36DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker36_delta_x() {
+    initialize_setting(&FURNITURE_MARKER36_DELTA_X);
+}
+
+/// `fFurnitureMarker36DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker36_delta_y() {
+    initialize_setting(&FURNITURE_MARKER36_DELTA_Y);
+}
+
+/// `fFurnitureMarker36DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker36_delta_z() {
+    initialize_setting(&FURNITURE_MARKER36_DELTA_Z);
+}
+
+/// `fFurnitureMarker37DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker37_delta_x() {
+    initialize_setting(&FURNITURE_MARKER37_DELTA_X);
+}
+
+/// `fFurnitureMarker37DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker37_delta_y() {
+    initialize_setting(&FURNITURE_MARKER37_DELTA_Y);
+}
+
+/// `fFurnitureMarker37DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker37_delta_z() {
+    initialize_setting(&FURNITURE_MARKER37_DELTA_Z);
+}
+
+/// `fFurnitureMarker38DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker38_delta_x() {
+    initialize_setting(&FURNITURE_MARKER38_DELTA_X);
+}
+
+/// `fFurnitureMarker38DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker38_delta_y() {
+    initialize_setting(&FURNITURE_MARKER38_DELTA_Y);
+}
+
+/// `fFurnitureMarker38DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker38_delta_z() {
+    initialize_setting(&FURNITURE_MARKER38_DELTA_Z);
+}
+
+/// `fFurnitureMarker39DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker39_delta_x() {
+    initialize_setting(&FURNITURE_MARKER39_DELTA_X);
+}
+
+/// `fFurnitureMarker39DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker39_delta_y() {
+    initialize_setting(&FURNITURE_MARKER39_DELTA_Y);
+}
+
+/// `fFurnitureMarker39DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker39_delta_z() {
+    initialize_setting(&FURNITURE_MARKER39_DELTA_Z);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、16 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fFurnitureMarker40DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker40_delta_x() {
+    initialize_setting(&FURNITURE_MARKER40_DELTA_X);
+}
+
+/// `fFurnitureMarker40DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker40_delta_y() {
+    initialize_setting(&FURNITURE_MARKER40_DELTA_Y);
+}
+
+/// `fFurnitureMarker40DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker40_delta_z() {
+    initialize_setting(&FURNITURE_MARKER40_DELTA_Z);
+}
+
+/// `fFurnitureMarker01HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker01_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER01_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker02HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker02_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER02_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker03HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker03_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER03_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker04HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker04_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER04_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker05HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker05_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER05_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker06HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker06_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER06_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker07HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker07_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER07_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker08HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker08_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER08_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker09HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker09_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER09_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker10HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker10_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER10_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker11HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker11_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER11_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker12HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker12_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER12_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker13HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker13_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER13_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker14HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker14_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER14_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker15HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker15_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER15_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker16HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker16_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER16_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker17HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker17_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER17_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker18HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker18_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER18_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker19HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker19_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER19_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker20HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker20_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER20_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker21HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker21_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER21_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker22HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker22_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER22_HEADING_DELTA);
+}
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、17 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FURNITURE_MARKER23_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker23HeadingDelta");
+
+static FURNITURE_MARKER24_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker24HeadingDelta");
+
+static FURNITURE_MARKER25_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker25HeadingDelta");
+
+static FURNITURE_MARKER26_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker26HeadingDelta");
+
+static FURNITURE_MARKER27_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker27HeadingDelta");
+
+static FURNITURE_MARKER28_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker28HeadingDelta");
+
+static FURNITURE_MARKER29_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker29HeadingDelta");
+
+static FURNITURE_MARKER30_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker30HeadingDelta");
+
+static FURNITURE_MARKER31_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker31HeadingDelta");
+
+static FURNITURE_MARKER32_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker32HeadingDelta");
+
+static FURNITURE_MARKER33_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker33HeadingDelta");
+
+static FURNITURE_MARKER34_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker34HeadingDelta");
+
+static FURNITURE_MARKER35_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker35HeadingDelta");
+
+static FURNITURE_MARKER36_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker36HeadingDelta");
+
+static FURNITURE_MARKER37_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker37HeadingDelta");
+
+static FURNITURE_MARKER38_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker38HeadingDelta");
+
+static FURNITURE_MARKER39_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker39HeadingDelta");
+
+static FURNITURE_MARKER40_HEADING_DELTA: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker40HeadingDelta");
+
+static LEV_CHAR_LEVEL_DIFFERENCE_MAX: GameSetting = GameSetting::new(0x0000_0000, "iLevCharLevelDifferenceMax");
+
+static LEV_CREA_LEVEL_DIFFERENCE_MAX: GameSetting = GameSetting::new(0x0000_0000, "iLevCreaLevelDifferenceMax");
+
+static LEV_ITEM_LEVEL_DIFFERENCE_MAX: GameSetting = GameSetting::new(0x0000_0000, "iLevItemLevelDifferenceMax");
+
+static ARMOR_WEIGHT_LIGHT: GameSetting =
+    GameSetting::new_string("Light", "sArmorWeightLight");
+
+static ARMOR_WEIGHT_HEAVY: GameSetting =
+    GameSetting::new_string("Heavy", "sArmorWeightHeavy");
+
+static ARMOR_WEIGHT_HELMET: GameSetting = GameSetting::new(0x0000_0005, "iArmorWeightHelmet");
+
+static ARMOR_WEIGHT_CUIRASS: GameSetting = GameSetting::new(0x0000_001e, "iArmorWeightCuirass");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、18 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static ARMOR_WEIGHT_GREAVES: GameSetting = GameSetting::new(0x0000_000f, "iArmorWeightGreaves");
+
+static ARMOR_WEIGHT_GAUNTLETS: GameSetting = GameSetting::new(0x0000_0005, "iArmorWeightGauntlets");
+
+static ARMOR_WEIGHT_BOOTS: GameSetting = GameSetting::new(0x0000_0014, "iArmorWeightBoots");
+
+static ARMOR_WEIGHT_SHIELD: GameSetting = GameSetting::new(0x0000_000f, "iArmorWeightShield");
+
+static RANDOM_DOOR_DISTANCE: GameSetting = GameSetting::new(0x4316_0000, "fRandomDoorDistance");
+
+static AUTO_DOOR_ACTIVATE_DISTANCE: GameSetting = GameSetting::new(0x4396_0000, "fAutoDoorActivateDistance");
+
+static RANDOM_DOOR_TELEPORT_FAILURE_MESSAGE: GameSetting =
+    GameSetting::new_string("This door leads nowhere.", "sRandomDoorTeleportFailureMessage");
+
+static LEVEL_SCALING_MULT: GameSetting = GameSetting::new(0x3f19_999a, "fLevelScalingMult");
+
+static DEFAULT_CELL_NAME: GameSetting =
+    GameSetting::new_string("Wilderness", "sDefaultCellName");
+
+static SEEN_DATA_UPDATE_RADIUS: GameSetting = GameSetting::new(0x4480_0000, "fSeenDataUpdateRadius");
+
+static HOURS_TO_RESPAWN_CELL: GameSetting = GameSetting::new(0x0000_0048, "iHoursToRespawnCell");
+
+static CALC_LEVEL_ADJUST_DOWN: GameSetting = GameSetting::new(0x0000_0001, "iCalcLevelAdjustDown");
+
+static CALC_LEVEL_ADJUST_UP: GameSetting = GameSetting::new(0x0000_0001, "iCalcLevelAdjustUp");
+
+static VATS_CAMERA_DOLLY_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fVATSCameraDollyTime");
+
+static VATS_CAMERA_DOLLY_MIN: GameSetting = GameSetting::new(0x4380_0000, "fVATSCameraDollyMin");
+
+static VATS_CAMERA_CUT_AWAY_DISTANCE: GameSetting = GameSetting::new(0x41c8_0000, "fVATSCameraCutAwayDistance");
+
+static MESSAGE_BOX_MAX_ITEMS: GameSetting = GameSetting::new(0x0000_000a, "iMessageBoxMaxItems");
+
+static COMBAT_SOUND_WEAPON_PCT: GameSetting = GameSetting::new(0x3f59_999a, "fCombatSoundWeaponPct");
+
+static COMBAT_SOUND_ARMOR_PCT: GameSetting = GameSetting::new(0x3f66_6666, "fCombatSoundArmorPct");
+
+static COMBAT_SOUND_FLESH_PCT: GameSetting = GameSetting::new(0x3f4c_cccd, "fCombatSoundFleshPct");
+
+static CREATURE_CALC_DAMAGE: GameSetting = GameSetting::new(0x3f80_0000, "fCreatureCalcDamage");
+
+static CREATURE_CALC_COMBAT: GameSetting = GameSetting::new(0x4000_0000, "fCreatureCalcCombat");
+
+static CREATURE_CALC_MAGIC: GameSetting = GameSetting::new(0x4000_0000, "fCreatureCalcMagic");
+
+static CREATURE_CALC_STEALTH: GameSetting = GameSetting::new(0x4000_0000, "fCreatureCalcStealth");
+
+static NPC_GENETIC_VARIATION: GameSetting = GameSetting::new(0x3f00_0000, "fNPCGeneticVariation");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、19 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static VAMPIRISM_AGE_OFFSET: GameSetting = GameSetting::new(0x0000_0014, "iVampirismAgeOffset");
+
+static ATTRIBUTE_CLASS_PRIMARY_BONUS: GameSetting = GameSetting::new(0x40a0_0000, "fAttributeClassPrimaryBonus");
+
+static ATTRIBUTE_CLASS_SECONDARY_BONUS: GameSetting = GameSetting::new(0x40a0_0000, "fAttributeClassSecondaryBonus");
+
+static RACE_GENETIC_VARIATION: GameSetting = GameSetting::new(0x3f00_0000, "fRaceGeneticVariation");
+
+static STANDARD_EMOTION_VALUE: GameSetting = GameSetting::new(0x0000_0064, "iStandardEmotionValue");
+
+static SPEC_NAME_COMBAT: GameSetting =
+    GameSetting::new_string("Combat", "sSpecNameCombat");
+
+static SPEC_NAME_MAGIC: GameSetting =
+    GameSetting::new_string("Magic", "sSpecNameMagic");
+
+static SPEC_NAME_STEALTH: GameSetting =
+    GameSetting::new_string("Stealth", "sSpecNameStealth");
+
+static NOVICE_SKILL_LEVEL_TEXT: GameSetting =
+    GameSetting::new_string("You have a basic understanding of this skill.", "sNoviceSkillLevelText");
+
+static SPEECH_CHALLENGE_DIFFICULTY_VERY_EASY: GameSetting = GameSetting::new(0x0000_0000, "iSpeechChallengeDifficultyVeryEasy");
+
+static SPEECH_CHALLENGE_DIFFICULTY_EASY: GameSetting = GameSetting::new(0x0000_0019, "iSpeechChallengeDifficultyEasy");
+
+static SPEECH_CHALLENGE_DIFFICULTY_AVERAGE: GameSetting = GameSetting::new(0x0000_0032, "iSpeechChallengeDifficultyAverage");
+
+static SPEECH_CHALLENGE_DIFFICULTY_HARD: GameSetting = GameSetting::new(0x0000_004b, "iSpeechChallengeDifficultyHard");
+
+static SPEECH_CHALLENGE_DIFFICULTY_VERY_HARD: GameSetting = GameSetting::new(0x0000_0064, "iSpeechChallengeDifficultyVeryHard");
+
+static HIT_CASTER_SIZE_SMALL: GameSetting = GameSetting::new(0x4140_0000, "fHitCasterSizeSmall");
+
+static HIT_CASTER_SIZE_LARGE: GameSetting = GameSetting::new(0x41c0_0000, "fHitCasterSizeLarge");
+
+static WEATHER_CLOUD_SPEED_MAX: GameSetting = GameSetting::new(0x3dcc_cccd, "fWeatherCloudSpeedMax");
+
+static MASSER_ANGLE_FADE_START: GameSetting = GameSetting::new(0x425c_0000, "fMasserAngleFadeStart");
+
+static MASSER_ANGLE_FADE_END: GameSetting = GameSetting::new(0x4234_0000, "fMasserAngleFadeEnd");
+
+static MASSER_ANGLE_SHADOW_EARLY_FADE: GameSetting = GameSetting::new(0x3f00_0000, "fMasserAngleShadowEarlyFade");
+
+static MASSER_SPEED: GameSetting = GameSetting::new(0x3e80_0000, "fMasserSpeed");
+
+static MASSER_Z_OFFSET: GameSetting = GameSetting::new(0x420c_0000, "fMasserZOffset");
+
+static MASSER_SIZE: GameSetting = GameSetting::new(0x0000_005e, "iMasserSize");
+
+static SECUNDA_ANGLE_FADE_START: GameSetting = GameSetting::new(0x425c_0000, "fSecundaAngleFadeStart");
+
+static SECUNDA_ANGLE_FADE_END: GameSetting = GameSetting::new(0x4220_0000, "fSecundaAngleFadeEnd");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、20 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SECUNDA_ANGLE_SHADOW_EARLY_FADE: GameSetting = GameSetting::new(0x3f00_0000, "fSecundaAngleShadowEarlyFade");
+
+static SECUNDA_SPEED: GameSetting = GameSetting::new(0x3e99_999a, "fSecundaSpeed");
+
+static SECUNDA_Z_OFFSET: GameSetting = GameSetting::new(0x4248_0000, "fSecundaZOffset");
+
+static SECUNDA_SIZE: GameSetting = GameSetting::new(0x0000_0028, "iSecundaSize");
+
+static WEATHER_TRANS_MAX: GameSetting = GameSetting::new(0x3e80_0000, "fWeatherTransMax");
+
+static WEATHER_TRANS_MIN: GameSetting = GameSetting::new(0x3c23_d70a, "fWeatherTransMin");
+
+static WEATHER_TRANS_ACCEL: GameSetting = GameSetting::new(0x4080_0000, "fWeatherTransAccel");
+
+static WEATHER_FLASH_DURATION: GameSetting = GameSetting::new(0x3e80_0000, "fWeatherFlashDuration");
+
+static WEATHER_FLASH_DIRECTIONAL: GameSetting = GameSetting::new(0x3f80_0000, "fWeatherFlashDirectional");
+
+static WEATHER_FLASH_AMBIENT: GameSetting = GameSetting::new(0x3e99_999a, "fWeatherFlashAmbient");
+
+static SECONDS_BETWEEN_WINDOW_UPDATE: GameSetting = GameSetting::new(0x4120_0000, "fSecondsBetweenWindowUpdate");
+
+static UNDERWATER_FULL_DEPTH: GameSetting = GameSetting::new(0x447a_0000, "fUnderwaterFullDepth");
+
+static DAYTIME_COLOR_EXTENSION: GameSetting = GameSetting::new(0x3f00_0000, "fDaytimeColorExtension");
+
+static STARS_ROTATE_DAYS: GameSetting = GameSetting::new(0x4080_0000, "fStarsRotateDays");
+
+static STARS_ROTATE_X_AXIS: GameSetting = GameSetting::new(0x0000_0000, "fStarsRotateXAxis");
+
+static STARS_ROTATE_Y_AXIS: GameSetting = GameSetting::new(0x0000_0000, "fStarsRotateYAxis");
+
+static STARS_ROTATE_Z_AXIS: GameSetting = GameSetting::new(0x3f80_0000, "fStarsRotateZAxis");
+
+static SUN_MINIMUM_GLARE_SCALE: GameSetting = GameSetting::new(0x3e80_0000, "fSunMinimumGlareScale");
+
+static SUN_REDUCE_GLARE_SPEED: GameSetting = GameSetting::new(0x4080_0000, "fSunReduceGlareSpeed");
+
+static SUN_ALPHA_TRANS_TIME: GameSetting = GameSetting::new(0x4000_0000, "fSunAlphaTransTime");
+
+static SUN_X_EXTREME: GameSetting = GameSetting::new(0xc3c8_0000, "fSunXExtreme");
+
+static SUN_Y_EXTREME: GameSetting = GameSetting::new(0x41c8_0000, "fSunYExtreme");
+
+static SUN_Z_EXTREME: GameSetting = GameSetting::new(0xc2c8_0000, "fSunZExtreme");
+
+static SNEAK_BASE_VALUE: GameSetting = GameSetting::new(0xc1c8_0000, "fSneakBaseValue");
+
+static SNEAK_MAX_DISTANCE: GameSetting = GameSetting::new(0x44bb_8000, "fSneakMaxDistance");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、17 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fFurnitureMarker23HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker23_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER23_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker24HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker24_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER24_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker25HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker25_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER25_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker26HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker26_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER26_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker27HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker27_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER27_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker28HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker28_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER28_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker29HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker29_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER29_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker30HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker30_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER30_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker31HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker31_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER31_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker32HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker32_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER32_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker33HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker33_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER33_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker34HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker34_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER34_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker35HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker35_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER35_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker36HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker36_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER36_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker37HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker37_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER37_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker38HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker38_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER38_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker39HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker39_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER39_HEADING_DELTA);
+}
+
+/// `fFurnitureMarker40HeadingDelta` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker40_heading_delta() {
+    initialize_setting(&FURNITURE_MARKER40_HEADING_DELTA);
+}
+
+/// `iLevCharLevelDifferenceMax` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lev_char_level_difference_max() {
+    initialize_setting(&LEV_CHAR_LEVEL_DIFFERENCE_MAX);
+}
+
+/// `iLevCreaLevelDifferenceMax` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lev_crea_level_difference_max() {
+    initialize_setting(&LEV_CREA_LEVEL_DIFFERENCE_MAX);
+}
+
+/// `iLevItemLevelDifferenceMax` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lev_item_level_difference_max() {
+    initialize_setting(&LEV_ITEM_LEVEL_DIFFERENCE_MAX);
+}
+
+/// `sArmorWeightLight` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_light() {
+    initialize_setting(&ARMOR_WEIGHT_LIGHT);
+}
+
+/// `sArmorWeightHeavy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_heavy() {
+    initialize_setting(&ARMOR_WEIGHT_HEAVY);
+}
+
+/// `iArmorWeightHelmet` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_helmet() {
+    initialize_setting(&ARMOR_WEIGHT_HELMET);
+}
+
+/// `iArmorWeightCuirass` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_cuirass() {
+    initialize_setting(&ARMOR_WEIGHT_CUIRASS);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、18 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `iArmorWeightGreaves` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_greaves() {
+    initialize_setting(&ARMOR_WEIGHT_GREAVES);
+}
+
+/// `iArmorWeightGauntlets` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_gauntlets() {
+    initialize_setting(&ARMOR_WEIGHT_GAUNTLETS);
+}
+
+/// `iArmorWeightBoots` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_boots() {
+    initialize_setting(&ARMOR_WEIGHT_BOOTS);
+}
+
+/// `iArmorWeightShield` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_armor_weight_shield() {
+    initialize_setting(&ARMOR_WEIGHT_SHIELD);
+}
+
+/// `fRandomDoorDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_random_door_distance() {
+    initialize_setting(&RANDOM_DOOR_DISTANCE);
+}
+
+/// `fAutoDoorActivateDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_auto_door_activate_distance() {
+    initialize_setting(&AUTO_DOOR_ACTIVATE_DISTANCE);
+}
+
+/// `sRandomDoorTeleportFailureMessage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_random_door_teleport_failure_message() {
+    initialize_setting(&RANDOM_DOOR_TELEPORT_FAILURE_MESSAGE);
+}
+
+/// `fLevelScalingMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_level_scaling_mult() {
+    initialize_setting(&LEVEL_SCALING_MULT);
+}
+
+/// `sDefaultCellName` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_default_cell_name() {
+    initialize_setting(&DEFAULT_CELL_NAME);
+}
+
+/// `fSeenDataUpdateRadius` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_seen_data_update_radius() {
+    initialize_setting(&SEEN_DATA_UPDATE_RADIUS);
+}
+
+/// `iHoursToRespawnCell` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hours_to_respawn_cell() {
+    initialize_setting(&HOURS_TO_RESPAWN_CELL);
+}
+
+/// `iCalcLevelAdjustDown` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_calc_level_adjust_down() {
+    initialize_setting(&CALC_LEVEL_ADJUST_DOWN);
+}
+
+/// `iCalcLevelAdjustUp` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_calc_level_adjust_up() {
+    initialize_setting(&CALC_LEVEL_ADJUST_UP);
+}
+
+/// `fVATSCameraDollyTime` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_vats_camera_dolly_time() {
+    initialize_setting(&VATS_CAMERA_DOLLY_TIME);
+}
+
+/// `fVATSCameraDollyMin` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_vats_camera_dolly_min() {
+    initialize_setting(&VATS_CAMERA_DOLLY_MIN);
+}
+
+/// `fVATSCameraCutAwayDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_vats_camera_cut_away_distance() {
+    initialize_setting(&VATS_CAMERA_CUT_AWAY_DISTANCE);
+}
+
+/// `iMessageBoxMaxItems` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_message_box_max_items() {
+    initialize_setting(&MESSAGE_BOX_MAX_ITEMS);
+}
+
+/// `fCombatSoundWeaponPct` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_combat_sound_weapon_pct() {
+    initialize_setting(&COMBAT_SOUND_WEAPON_PCT);
+}
+
+/// `fCombatSoundArmorPct` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_combat_sound_armor_pct() {
+    initialize_setting(&COMBAT_SOUND_ARMOR_PCT);
+}
+
+/// `fCombatSoundFleshPct` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_combat_sound_flesh_pct() {
+    initialize_setting(&COMBAT_SOUND_FLESH_PCT);
+}
+
+/// `fCreatureCalcDamage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_creature_calc_damage() {
+    initialize_setting(&CREATURE_CALC_DAMAGE);
+}
+
+/// `fCreatureCalcCombat` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_creature_calc_combat() {
+    initialize_setting(&CREATURE_CALC_COMBAT);
+}
+
+/// `fCreatureCalcMagic` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_creature_calc_magic() {
+    initialize_setting(&CREATURE_CALC_MAGIC);
+}
+
+/// `fCreatureCalcStealth` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_creature_calc_stealth() {
+    initialize_setting(&CREATURE_CALC_STEALTH);
+}
+
+/// `fNPCGeneticVariation` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_npc_genetic_variation() {
+    initialize_setting(&NPC_GENETIC_VARIATION);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、19 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `iVampirismAgeOffset` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_vampirism_age_offset() {
+    initialize_setting(&VAMPIRISM_AGE_OFFSET);
+}
+
+/// `fAttributeClassPrimaryBonus` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_attribute_class_primary_bonus() {
+    initialize_setting(&ATTRIBUTE_CLASS_PRIMARY_BONUS);
+}
+
+/// `fAttributeClassSecondaryBonus` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_attribute_class_secondary_bonus() {
+    initialize_setting(&ATTRIBUTE_CLASS_SECONDARY_BONUS);
+}
+
+/// `fRaceGeneticVariation` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_race_genetic_variation() {
+    initialize_setting(&RACE_GENETIC_VARIATION);
+}
+
+/// `iStandardEmotionValue` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_standard_emotion_value() {
+    initialize_setting(&STANDARD_EMOTION_VALUE);
+}
+
+/// `sSpecNameCombat` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spec_name_combat() {
+    initialize_setting(&SPEC_NAME_COMBAT);
+}
+
+/// `sSpecNameMagic` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spec_name_magic() {
+    initialize_setting(&SPEC_NAME_MAGIC);
+}
+
+/// `sSpecNameStealth` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spec_name_stealth() {
+    initialize_setting(&SPEC_NAME_STEALTH);
+}
+
+/// `sNoviceSkillLevelText` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_novice_skill_level_text() {
+    initialize_setting(&NOVICE_SKILL_LEVEL_TEXT);
+}
+
+/// `iSpeechChallengeDifficultyVeryEasy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_speech_challenge_difficulty_very_easy() {
+    initialize_setting(&SPEECH_CHALLENGE_DIFFICULTY_VERY_EASY);
+}
+
+/// `iSpeechChallengeDifficultyEasy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_speech_challenge_difficulty_easy() {
+    initialize_setting(&SPEECH_CHALLENGE_DIFFICULTY_EASY);
+}
+
+/// `iSpeechChallengeDifficultyAverage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_speech_challenge_difficulty_average() {
+    initialize_setting(&SPEECH_CHALLENGE_DIFFICULTY_AVERAGE);
+}
+
+/// `iSpeechChallengeDifficultyHard` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_speech_challenge_difficulty_hard() {
+    initialize_setting(&SPEECH_CHALLENGE_DIFFICULTY_HARD);
+}
+
+/// `iSpeechChallengeDifficultyVeryHard` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_speech_challenge_difficulty_very_hard() {
+    initialize_setting(&SPEECH_CHALLENGE_DIFFICULTY_VERY_HARD);
+}
+
+/// `fHitCasterSizeSmall` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hit_caster_size_small() {
+    initialize_setting(&HIT_CASTER_SIZE_SMALL);
+}
+
+/// `fHitCasterSizeLarge` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hit_caster_size_large() {
+    initialize_setting(&HIT_CASTER_SIZE_LARGE);
+}
+
+/// `fWeatherCloudSpeedMax` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_weather_cloud_speed_max() {
+    initialize_setting(&WEATHER_CLOUD_SPEED_MAX);
+}
+
+/// `fMasserAngleFadeStart` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_masser_angle_fade_start() {
+    initialize_setting(&MASSER_ANGLE_FADE_START);
+}
+
+/// `fMasserAngleFadeEnd` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_masser_angle_fade_end() {
+    initialize_setting(&MASSER_ANGLE_FADE_END);
+}
+
+/// `fMasserAngleShadowEarlyFade` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_masser_angle_shadow_early_fade() {
+    initialize_setting(&MASSER_ANGLE_SHADOW_EARLY_FADE);
+}
+
+/// `fMasserSpeed` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_masser_speed() {
+    initialize_setting(&MASSER_SPEED);
+}
+
+/// `fMasserZOffset` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_masser_z_offset() {
+    initialize_setting(&MASSER_Z_OFFSET);
+}
+
+/// `iMasserSize` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_masser_size() {
+    initialize_setting(&MASSER_SIZE);
+}
+
+/// `fSecundaAngleFadeStart` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_secunda_angle_fade_start() {
+    initialize_setting(&SECUNDA_ANGLE_FADE_START);
+}
+
+/// `fSecundaAngleFadeEnd` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_secunda_angle_fade_end() {
+    initialize_setting(&SECUNDA_ANGLE_FADE_END);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、20 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fSecundaAngleShadowEarlyFade` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_secunda_angle_shadow_early_fade() {
+    initialize_setting(&SECUNDA_ANGLE_SHADOW_EARLY_FADE);
+}
+
+/// `fSecundaSpeed` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_secunda_speed() {
+    initialize_setting(&SECUNDA_SPEED);
+}
+
+/// `fSecundaZOffset` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_secunda_z_offset() {
+    initialize_setting(&SECUNDA_Z_OFFSET);
+}
+
+/// `iSecundaSize` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_secunda_size() {
+    initialize_setting(&SECUNDA_SIZE);
+}
+
+/// `fWeatherTransMax` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_weather_trans_max() {
+    initialize_setting(&WEATHER_TRANS_MAX);
+}
+
+/// `fWeatherTransMin` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_weather_trans_min() {
+    initialize_setting(&WEATHER_TRANS_MIN);
+}
+
+/// `fWeatherTransAccel` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_weather_trans_accel() {
+    initialize_setting(&WEATHER_TRANS_ACCEL);
+}
+
+/// `fWeatherFlashDuration` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_weather_flash_duration() {
+    initialize_setting(&WEATHER_FLASH_DURATION);
+}
+
+/// `fWeatherFlashDirectional` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_weather_flash_directional() {
+    initialize_setting(&WEATHER_FLASH_DIRECTIONAL);
+}
+
+/// `fWeatherFlashAmbient` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_weather_flash_ambient() {
+    initialize_setting(&WEATHER_FLASH_AMBIENT);
+}
+
+/// `fSecondsBetweenWindowUpdate` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_seconds_between_window_update() {
+    initialize_setting(&SECONDS_BETWEEN_WINDOW_UPDATE);
+}
+
+/// `fUnderwaterFullDepth` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_underwater_full_depth() {
+    initialize_setting(&UNDERWATER_FULL_DEPTH);
+}
+
+/// `fDaytimeColorExtension` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_daytime_color_extension() {
+    initialize_setting(&DAYTIME_COLOR_EXTENSION);
+}
+
+/// `fStarsRotateDays` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_stars_rotate_days() {
+    initialize_setting(&STARS_ROTATE_DAYS);
+}
+
+/// `fStarsRotateXAxis` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_stars_rotate_x_axis() {
+    initialize_setting(&STARS_ROTATE_X_AXIS);
+}
+
+/// `fStarsRotateYAxis` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_stars_rotate_y_axis() {
+    initialize_setting(&STARS_ROTATE_Y_AXIS);
+}
+
+/// `fStarsRotateZAxis` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_stars_rotate_z_axis() {
+    initialize_setting(&STARS_ROTATE_Z_AXIS);
+}
+
+/// `fSunMinimumGlareScale` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sun_minimum_glare_scale() {
+    initialize_setting(&SUN_MINIMUM_GLARE_SCALE);
+}
+
+/// `fSunReduceGlareSpeed` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sun_reduce_glare_speed() {
+    initialize_setting(&SUN_REDUCE_GLARE_SPEED);
+}
+
+/// `fSunAlphaTransTime` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sun_alpha_trans_time() {
+    initialize_setting(&SUN_ALPHA_TRANS_TIME);
+}
+
+/// `fSunXExtreme` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sun_x_extreme() {
+    initialize_setting(&SUN_X_EXTREME);
+}
+
+/// `fSunYExtreme` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sun_y_extreme() {
+    initialize_setting(&SUN_Y_EXTREME);
+}
+
+/// `fSunZExtreme` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sun_z_extreme() {
+    initialize_setting(&SUN_Z_EXTREME);
+}
+
+/// `fSneakBaseValue` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_base_value() {
+    initialize_setting(&SNEAK_BASE_VALUE);
+}
+
+/// `fSneakMaxDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_max_distance() {
+    initialize_setting(&SNEAK_MAX_DISTANCE);
+}
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、21 番目の 22 件、最終)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SNEAK_BOOT_WEIGHT_BASE: GameSetting = GameSetting::new(0x4160_0000, "fSneakBootWeightBase");
+
+static SNEAK_BOOT_WEIGHT_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fSneakBootWeightMult");
+
+static SNEAK_SKILL_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fSneakSkillMult");
+
+static SNEAK_SOUND_LOS_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fSneakSoundLosMult");
+
+static SNEAK_RUNNING_MULT: GameSetting = GameSetting::new(0x4000_0000, "fSneakRunningMult");
+
+static SNEAK_LIGHT_MULT: GameSetting = GameSetting::new(0x3fb3_3333, "fSneakLightMult");
+
+static SNEAK_SOUNDS_MULT: GameSetting = GameSetting::new(0x3fcc_cccd, "fSneakSoundsMult");
+
+static SNEAK_SIZE_BASE: GameSetting = GameSetting::new(0x41a0_0000, "fSneakSizeBase");
+
+static SNEAK_ACTION_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fSneakActionMult");
+
+static DETECTION_SNEAK_LIGHT_MOD: GameSetting = GameSetting::new(0x0000_0000, "fDetectionSneakLightMod");
+
+static SNEAK_LIGHT_MOVE_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fSneakLightMoveMult");
+
+static SNEAK_LIGHT_RUN_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fSneakLightRunMult");
+
+static SNEAK_SLEEP_BONUS: GameSetting = GameSetting::new(0xbe4c_cccd, "fSneakSleepBonus");
+
+static SNEAK_ALERT_MOD: GameSetting = GameSetting::new(0x3e4c_cccd, "fSneakAlertMod");
+
+static SNEAK_PERCEPTION_SKILL_MIN: GameSetting = GameSetting::new(0x4120_0000, "fSneakPerceptionSkillMin");
+
+static SNEAK_PERCEPTION_SKILL_MAX: GameSetting = GameSetting::new(0x42b4_0000, "fSneakPerceptionSkillMax");
+
+static SNEAK_EXTERIOR_DISTANCE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fSneakExteriorDistanceMult");
+
+static SNEAK_DISTANCE_ATTENUATION_EXPONENT: GameSetting = GameSetting::new(0x4000_0000, "fSneakDistanceAttenuationExponent");
+
+static SNEAK_STEALTH_BOY_MULT: GameSetting = GameSetting::new(0x0000_0000, "fSneakStealthBoyMult");
+
+static DETECTION_VIEW_CONE: GameSetting = GameSetting::new(0x433e_0000, "fDetectionViewCone");
+
+static ACTOR_ALERT_SOUND_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fActorAlertSoundTimer");
+
+static SOUND_LEVEL_SILENT: GameSetting = GameSetting::new(0x0000_0000, "iSoundLevelSilent");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、21 番目の 22 件、最終)。
+// ---------------------------------------------------------------------------
+
+/// `fSneakBootWeightBase` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_boot_weight_base() {
+    initialize_setting(&SNEAK_BOOT_WEIGHT_BASE);
+}
+
+/// `fSneakBootWeightMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_boot_weight_mult() {
+    initialize_setting(&SNEAK_BOOT_WEIGHT_MULT);
+}
+
+/// `fSneakSkillMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_skill_mult() {
+    initialize_setting(&SNEAK_SKILL_MULT);
+}
+
+/// `fSneakSoundLosMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_sound_los_mult() {
+    initialize_setting(&SNEAK_SOUND_LOS_MULT);
+}
+
+/// `fSneakRunningMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_running_mult() {
+    initialize_setting(&SNEAK_RUNNING_MULT);
+}
+
+/// `fSneakLightMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_light_mult() {
+    initialize_setting(&SNEAK_LIGHT_MULT);
+}
+
+/// `fSneakSoundsMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_sounds_mult() {
+    initialize_setting(&SNEAK_SOUNDS_MULT);
+}
+
+/// `fSneakSizeBase` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_size_base() {
+    initialize_setting(&SNEAK_SIZE_BASE);
+}
+
+/// `fSneakActionMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_action_mult() {
+    initialize_setting(&SNEAK_ACTION_MULT);
+}
+
+/// `fDetectionSneakLightMod` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_detection_sneak_light_mod() {
+    initialize_setting(&DETECTION_SNEAK_LIGHT_MOD);
+}
+
+/// `fSneakLightMoveMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_light_move_mult() {
+    initialize_setting(&SNEAK_LIGHT_MOVE_MULT);
+}
+
+/// `fSneakLightRunMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_light_run_mult() {
+    initialize_setting(&SNEAK_LIGHT_RUN_MULT);
+}
+
+/// `fSneakSleepBonus` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_sleep_bonus() {
+    initialize_setting(&SNEAK_SLEEP_BONUS);
+}
+
+/// `fSneakAlertMod` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_alert_mod() {
+    initialize_setting(&SNEAK_ALERT_MOD);
+}
+
+/// `fSneakPerceptionSkillMin` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_perception_skill_min() {
+    initialize_setting(&SNEAK_PERCEPTION_SKILL_MIN);
+}
+
+/// `fSneakPerceptionSkillMax` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_perception_skill_max() {
+    initialize_setting(&SNEAK_PERCEPTION_SKILL_MAX);
+}
+
+/// `fSneakExteriorDistanceMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_exterior_distance_mult() {
+    initialize_setting(&SNEAK_EXTERIOR_DISTANCE_MULT);
+}
+
+/// `fSneakDistanceAttenuationExponent` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_distance_attenuation_exponent() {
+    initialize_setting(&SNEAK_DISTANCE_ATTENUATION_EXPONENT);
+}
+
+/// `fSneakStealthBoyMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_stealth_boy_mult() {
+    initialize_setting(&SNEAK_STEALTH_BOY_MULT);
+}
+
+/// `fDetectionViewCone` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_detection_view_cone() {
+    initialize_setting(&DETECTION_VIEW_CONE);
+}
+
+/// `fActorAlertSoundTimer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_actor_alert_sound_timer() {
+    initialize_setting(&ACTOR_ALERT_SOUND_TIMER);
+}
+
+/// `iSoundLevelSilent` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sound_level_silent() {
+    initialize_setting(&SOUND_LEVEL_SILENT);
+}
 
 #[cfg(test)]
 mod tests {
@@ -18741,5 +20384,120 @@ mod tests {
     fn slice3_string_default_is_byte_exact() {
         assert_eq!(HOLIDAY_SOUTH_WINDS_PRAYER.default_string(), Some("South Wind's Prayer"));
         assert_eq!(TERMINAL_SERVER_TEXT10.default_string(), Some("-Server 10-."));
+    }
+
+    #[test]
+    fn slice4_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&FURNITURE_MARKER15_DELTA_X));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(FURNITURE_MARKER15_DELTA_X.name().unwrap());
+        assert_eq!(found.map(|s| s.value_as_f32()), Some(0.0));
+    }
+
+    #[test]
+    fn slice4_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&FURNITURE_MARKER15_DELTA_Y));
+        collection.register(Some(&FURNITURE_MARKER15_DELTA_Y));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice4_numeric_value_readings() {
+        assert_eq!(FURNITURE_MARKER20_DELTA_Z.value_as_f32(), 0.0);
+        assert_eq!(FURNITURE_MARKER30_DELTA_X.value_as_i32(), 0);
+        assert_eq!(FURNITURE_MARKER40_DELTA_Z.value_as_f32(), 0.0);
+    }
+
+    #[test]
+    fn slice4_name_is_byte_exact() {
+        assert_eq!(FURNITURE_MARKER40_DELTA_Z.name(), Some("fFurnitureMarker40DeltaZ"));
+        assert_eq!(FURNITURE_MARKER01_HEADING_DELTA.name(), Some("fFurnitureMarker01HeadingDelta"));
+    }
+
+    #[test]
+    fn slice4_heading_delta_value_readings() {
+        assert_eq!(FURNITURE_MARKER01_HEADING_DELTA.value_as_f32(), 0.0);
+        assert_eq!(FURNITURE_MARKER22_HEADING_DELTA.value_as_f32(), 0.0);
+        assert_eq!(FURNITURE_MARKER22_HEADING_DELTA.name(), Some("fFurnitureMarker22HeadingDelta"));
+    }
+
+    #[test]
+    fn slice5_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&FURNITURE_MARKER23_HEADING_DELTA));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(FURNITURE_MARKER23_HEADING_DELTA.name().unwrap());
+        assert_eq!(found.map(|s| s.value_as_f32()), Some(0.0));
+    }
+
+    #[test]
+    fn slice5_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&FURNITURE_MARKER24_HEADING_DELTA));
+        collection.register(Some(&FURNITURE_MARKER24_HEADING_DELTA));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice5_numeric_value_readings() {
+        assert_eq!(ARMOR_WEIGHT_CUIRASS.value_as_i32(), 30);
+        assert_eq!(HOURS_TO_RESPAWN_CELL.value_as_i32(), 72);
+        assert_eq!(VATS_CAMERA_DOLLY_TIME.value_as_f32(), 1.0);
+        assert_eq!(SNEAK_MAX_DISTANCE.value_as_f32(), 1500.0);
+        assert_eq!(SNEAK_BASE_VALUE.value_as_f32(), -25.0);
+    }
+
+    #[test]
+    fn slice5_name_is_byte_exact() {
+        assert_eq!(SNEAK_MAX_DISTANCE.name(), Some("fSneakMaxDistance"));
+        assert_eq!(DEFAULT_CELL_NAME.name(), Some("sDefaultCellName"));
+    }
+
+    #[test]
+    fn slice5_string_default_readings() {
+        assert_eq!(ARMOR_WEIGHT_LIGHT.default_string(), Some("Light"));
+        assert_eq!(DEFAULT_CELL_NAME.default_string(), Some("Wilderness"));
+        assert_eq!(
+            NOVICE_SKILL_LEVEL_TEXT.default_string(),
+            Some("You have a basic understanding of this skill.")
+        );
+    }
+
+    #[test]
+    fn slice6_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&SNEAK_BOOT_WEIGHT_BASE));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(SNEAK_BOOT_WEIGHT_BASE.name().unwrap());
+        assert_eq!(found.map(|s| s.value_as_f32()), Some(14.0));
+    }
+
+    #[test]
+    fn slice6_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&SNEAK_BOOT_WEIGHT_MULT));
+        collection.register(Some(&SNEAK_BOOT_WEIGHT_MULT));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice6_numeric_value_readings() {
+        assert_eq!(SNEAK_BOOT_WEIGHT_BASE.value_as_f32(), 14.0);
+        assert_eq!(SNEAK_SKILL_MULT.value_as_f32(), 0.5);
+        assert_eq!(SNEAK_SIZE_BASE.value_as_f32(), 20.0);
+        assert_eq!(DETECTION_VIEW_CONE.value_as_f32(), 190.0);
+        assert_eq!(ACTOR_ALERT_SOUND_TIMER.value_as_f32(), 5.0);
+        assert_eq!(SOUND_LEVEL_SILENT.value_as_i32(), 0);
+    }
+
+    #[test]
+    fn slice6_name_is_byte_exact() {
+        assert_eq!(DETECTION_VIEW_CONE.name(), Some("fDetectionViewCone"));
+        assert_eq!(SOUND_LEVEL_SILENT.name(), Some("iSoundLevelSilent"));
     }
 }
