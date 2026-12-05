@@ -109,3 +109,147 @@ mod acc5_tests {
         assert_eq!(std::mem::size_of::<HkpShapePhantomState>(), 0xa4);
     }
 }
+
+/// Class reflection state (RTTI class hkClass). Its proven field
+/// is the dword at 0x14: the element count of the declared-enum
+/// array whose data pointer sits at 0x10, proven by a
+/// value-returning accessor that loads the dword at 0x14.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct HkClassState {
+    _pad_0x0: [u8; 20],
+    /// Field at byte offset 0x14.
+    pub field_0x14: i32,
+}
+
+impl Default for HkClassState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl HkClassState {
+    /// Value of the field at byte offset 0x14.
+    pub fn field_0x14(&self) -> i32 {
+        self.field_0x14
+    }
+}
+
+/// Packfile reader state (RTTI class hkPackfileReader). Its
+/// proven field is the dword at 0x14, proven by a value-returning
+/// accessor that loads it.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct HkPackfileReaderState {
+    _pad_0x0: [u8; 20],
+    /// Field at byte offset 0x14.
+    pub field_0x14: i32,
+}
+
+impl Default for HkPackfileReaderState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl HkPackfileReaderState {
+    /// Value of the field at byte offset 0x14.
+    pub fn field_0x14(&self) -> i32 {
+        self.field_0x14
+    }
+}
+
+/// XML packfile reader state (RTTI class hkXmlPackfileReader).
+/// Its proven field is the member at 0x38, proven by an
+/// address-returning accessor that computes its address.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct HkXmlPackfileReaderState {
+    _pad_0x0: [u8; 56],
+    /// Field at byte offset 0x38.
+    pub field_0x38: i32,
+}
+
+impl Default for HkXmlPackfileReaderState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl HkXmlPackfileReaderState {
+    /// Address of the field at byte offset 0x38.
+    pub fn field_0x38_ref(&self) -> &i32 {
+        &self.field_0x38
+    }
+}
+
+/// Rigid body wrapper state (RTTI class bhkRigidBody, the
+/// Gamebryo-side wrapper of the Havok rigid body). No field
+/// accessor is proven for it in this slice; its proven behaviour
+/// is the constant 224 returned by its constant accessor.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct BhkRigidBodyState {
+    _pad_0x0: [u8; 0],
+}
+
+impl Default for BhkRigidBodyState {
+    fn default() -> Self {
+        // The state carries no proven fields, so the all-zero
+        // value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl BhkRigidBodyState {
+    /// The constant 224.
+    pub fn constant_int_224(&self) -> i32 {
+        224
+    }
+}
+
+#[cfg(test)]
+mod acc6_tests {
+    use super::*;
+
+    #[test]
+    fn acc6_hk_class_field() {
+        let mut s = HkClassState::default();
+        s.field_0x14 = 0x0102_0304;
+        assert_eq!(s.field_0x14(), 0x0102_0304);
+        let base = &s as *const HkClassState as usize;
+        let addr = &s.field_0x14 as *const i32 as usize;
+        assert_eq!(addr - base, 0x14);
+        assert_eq!(std::mem::size_of::<HkClassState>(), 0x18);
+    }
+
+    #[test]
+    fn acc6_packfile_reader_fields() {
+        let mut s = HkPackfileReaderState::default();
+        s.field_0x14 = -123_456;
+        assert_eq!(s.field_0x14(), -123_456);
+        let base = &s as *const HkPackfileReaderState as usize;
+        let addr = &s.field_0x14 as *const i32 as usize;
+        assert_eq!(addr - base, 0x14);
+        assert_eq!(std::mem::size_of::<HkPackfileReaderState>(), 0x18);
+
+        let mut x = HkXmlPackfileReaderState::default();
+        x.field_0x38 = 987_654;
+        assert_eq!(x.field_0x38_ref(), &987_654);
+        let xbase = &x as *const HkXmlPackfileReaderState as usize;
+        assert_eq!(x.field_0x38_ref() as *const i32 as usize - xbase, 0x38);
+        assert_eq!(std::mem::size_of::<HkXmlPackfileReaderState>(), 0x3c);
+    }
+
+    #[test]
+    fn acc6_bhk_rigid_body_constant() {
+        let s = BhkRigidBodyState::default();
+        assert_eq!(s.constant_int_224(), 224);
+    }
+}
