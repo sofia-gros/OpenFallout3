@@ -920,9 +920,17 @@ impl ExtraDataValue44 {
 }
 
 /// Per-type extra data class for type byte 0x45.
-/// get-or-create accessor returns an object whose methods live in another unit.
+/// Holds the timestamps of recent friendly hits as a dynamic array
+/// of floats; the record-hit row prunes entries older than its
+/// window and appends the current time when the newest entry is at
+/// least its minimum interval behind it.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraObject45;
+pub struct ExtraFriendHits {
+    pub hits: Vec<f32>,
+}
+impl ExtraFriendHits {
+    pub fn new(hits: Vec<f32>) -> Self { Self { hits } }
+}
 
 /// Per-type extra data class for type byte 0x46.
 /// ctor installs the target reference; save-size adds 4.
@@ -1039,13 +1047,18 @@ pub struct ExtraDataTriple {
 }
 
 /// Per-type extra data class for type byte 0x50.
-/// getter reads the byte at +0x0D and defaults to 0xFF.
+/// The byte at +0x0C is the value written by the value setter; the
+/// byte at +0x0D is the flag read by the getter (defaulting to 0xFF)
+/// and consulted by the value setter's clear path. Canon creation
+/// zeroes the +0x0C byte and installs 0xFF at +0x0D; `new` installs
+/// the supplied +0x0D byte and zeroes +0x0C.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraDataValue50 {
+    pub field_0c: u8,
     pub field_0d: u8,
 }
 impl ExtraDataValue50 {
-    pub fn new(field_0d: u8) -> Self { Self { field_0d } }
+    pub fn new(field_0d: u8) -> Self { Self { field_0c: 0, field_0d } }
 }
 
 /// Per-type extra data class for type byte 0x52.
@@ -1076,13 +1089,17 @@ impl ExtraDataValue51 {
 pub struct ExtraObject53;
 
 /// Per-type extra data class for type byte 0x54.
-/// getter falls back to the shared canon global float.
+/// The float at +0x14 is the held value the getter reads (falling
+/// back to the shared canon global float); the list at +0x0C holds
+/// (key, float) pairs appended by the key-registration row, each
+/// created with a zero float.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraFloatValue54 {
     pub value: f32,
+    pub entries: Vec<(u32, f32)>,
 }
 impl ExtraFloatValue54 {
-    pub fn new(value: f32) -> Self { Self { value } }
+    pub fn new(value: f32) -> Self { Self { value, entries: Vec::new() } }
 }
 
 /// Per-type extra data class for type byte 0x55.
@@ -1112,13 +1129,18 @@ impl ExtraPair57 {
 }
 
 /// Per-type extra data class for type byte 0x5A.
-/// add accessor only creates the entry when absent, from the source's portal.
+/// The add accessor only creates the entry when absent, copying the
+/// dword at the source's +0x0C into `portal` and the word at the
+/// source's +0x10 into `field_10`. `new` installs a zero `field_10`;
+/// creators that hold the source word pass it through the add
+/// accessor instead.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraNavMeshPortal {
     pub portal: u32,
+    pub field_10: u16,
 }
 impl ExtraNavMeshPortal {
-    pub fn new(portal: u32) -> Self { Self { portal } }
+    pub fn new(portal: u32) -> Self { Self { portal, field_10: 0 } }
 }
 
 /// Per-type extra data class for type byte 0x5B.
@@ -1269,13 +1291,19 @@ impl ExtraDataValue74 {
 }
 
 /// Per-type extra data class for type byte 0x75.
-/// value getters default to 0.
+/// The dword at +0x0C is the topic handle the value getters read
+/// (defaulting to 0); the dword at +0x10 is the second topic
+/// reference stored by the topic setter; the byte at +0x14 is a
+/// flag the constructor zeroes whose writer belongs to another row,
+/// held here as storage only.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraDataValue75 {
     pub value: i32,
+    pub topic_ref: u32,
+    pub flag_14: u8,
 }
 impl ExtraDataValue75 {
-    pub fn new(value: i32) -> Self { Self { value } }
+    pub fn new(value: i32) -> Self { Self { value, topic_ref: 0, flag_14: 0 } }
 }
 
 /// Per-type extra data class for type byte 0x79.
@@ -1314,13 +1342,15 @@ impl ExtraWeaponIdleSound {
 }
 
 /// Per-type extra data class for type byte 0x84.
-/// getter returns a reference to the value field.
+/// Holds the entry's list of item values; the list update row
+/// appends a value that is not already present and removes a value
+/// on request.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraDataValue84 {
-    pub value: i32,
+pub struct ExtraItemList84 {
+    pub items: Vec<u32>,
 }
-impl ExtraDataValue84 {
-    pub fn new(value: i32) -> Self { Self { value } }
+impl ExtraItemList84 {
+    pub fn new(items: Vec<u32>) -> Self { Self { items } }
 }
 
 /// Per-type extra data class for type byte 0x86.
@@ -1654,15 +1684,15 @@ impl ExtraDataValue05 {
 }
 
 /// Per-type extra data class for type byte 0x06.
-/// Partial model: only the payload dword at +0x0C is held, which is
-/// the one word the by-type field accessors read for this type; the
-/// class's full payload belongs to separate rows of the same system.
+/// Holds the entry's editor identifier text; the string sub-object
+/// sits at +0x0C in canon, so the payload word there is the text's
+/// data pointer and no dword projection is exposed for this type.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraDataValue06 {
-    pub value: u32,
+pub struct ExtraEditorID {
+    pub editor_id: String,
 }
-impl ExtraDataValue06 {
-    pub fn new(value: u32) -> Self { Self { value } }
+impl ExtraEditorID {
+    pub fn new(editor_id: String) -> Self { Self { editor_id } }
 }
 
 /// Per-type extra data class for type byte 0x0B.
@@ -1813,17 +1843,11 @@ impl ExtraDataValue2D {
 }
 
 /// Per-type extra data class for type byte 0x3E.
-/// Partial model: only the payload dword at +0x0C is held, which is
-/// the one word the by-type entry lookups, removals and constructors
-/// use for this type; the class's full payload belongs to separate
-/// rows of the same system.
+/// Payload-less marker: the canon entry is the header alone (its
+/// allocation is exactly the header size), so there is no payload
+/// word at +0x0C and no dword projection for this type.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraDataValue3E {
-    pub value: u32,
-}
-impl ExtraDataValue3E {
-    pub fn new(value: u32) -> Self { Self { value } }
-}
+pub struct ExtraCannotWear;
 
 /// Per-type extra data class for type byte 0x5E.
 /// Partial model: only the payload dword at +0x0C is held, which is
@@ -1941,7 +1965,7 @@ pub enum ExtraData {
     ExtraSavedAnimation(ExtraSavedAnimation),
     ExtraFloatValue43(ExtraFloatValue43),
     ExtraDataValue44(ExtraDataValue44),
-    ExtraObject45(ExtraObject45),
+    ExtraFriendHits(ExtraFriendHits),
     ExtraHeadingTarget(ExtraHeadingTarget),
     ExtraFloatValue48(ExtraFloatValue48),
     ExtraByteValue4A(ExtraByteValue4A),
@@ -1979,7 +2003,7 @@ pub enum ExtraData {
     ExtraIgnoredBySandbox(ExtraIgnoredBySandbox),
     ExtraDataValue81(ExtraDataValue81),
     ExtraWeaponIdleSound(ExtraWeaponIdleSound),
-    ExtraDataValue84(ExtraDataValue84),
+    ExtraItemList84(ExtraItemList84),
     ExtraTriple86(ExtraTriple86),
     ExtraTriple87(ExtraTriple87),
     ExtraTriple8A(ExtraTriple8A),
@@ -2009,7 +2033,7 @@ pub enum ExtraData {
     ExtraHealthPerc(ExtraHealthPerc),
     ExtraLitWaterRefs(ExtraLitWaterRefs),
     ExtraDataValue05(ExtraDataValue05),
-    ExtraDataValue06(ExtraDataValue06),
+    ExtraEditorID(ExtraEditorID),
     ExtraDataValue0B(ExtraDataValue0B),
     ExtraDataValue10(ExtraDataValue10),
     ExtraDataValue29(ExtraDataValue29),
@@ -2022,7 +2046,7 @@ pub enum ExtraData {
     ExtraDataValue09(ExtraDataValue09),
     ExtraDataValue12(ExtraDataValue12),
     ExtraDataValue2D(ExtraDataValue2D),
-    ExtraDataValue3E(ExtraDataValue3E),
+    ExtraCannotWear(ExtraCannotWear),
     ExtraDataValue5E(ExtraDataValue5E),
     ExtraDataValue60(ExtraDataValue60),
     ExtraDataValue82(ExtraDataValue82),
@@ -2072,7 +2096,7 @@ impl ExtraData {
             ExtraData::ExtraSavedAnimation(_) => 0x42,
             ExtraData::ExtraFloatValue43(_) => 0x43,
             ExtraData::ExtraDataValue44(_) => 0x44,
-            ExtraData::ExtraObject45(_) => 0x45,
+            ExtraData::ExtraFriendHits(_) => 0x45,
             ExtraData::ExtraHeadingTarget(_) => 0x46,
             ExtraData::ExtraFloatValue48(_) => 0x48,
             ExtraData::ExtraByteValue4A(_) => 0x4A,
@@ -2110,7 +2134,7 @@ impl ExtraData {
             ExtraData::ExtraIgnoredBySandbox(_) => 0x80,
             ExtraData::ExtraDataValue81(_) => 0x81,
             ExtraData::ExtraWeaponIdleSound(_) => 0x83,
-            ExtraData::ExtraDataValue84(_) => 0x84,
+            ExtraData::ExtraItemList84(_) => 0x84,
             ExtraData::ExtraTriple86(_) => 0x86,
             ExtraData::ExtraTriple87(_) => 0x87,
             ExtraData::ExtraTriple8A(_) => 0x8A,
@@ -2140,7 +2164,7 @@ impl ExtraData {
             ExtraData::ExtraHealthPerc(_) => 0x7A,
             ExtraData::ExtraLitWaterRefs(_) => 0x85,
             ExtraData::ExtraDataValue05(_) => 0x05,
-            ExtraData::ExtraDataValue06(_) => 0x06,
+            ExtraData::ExtraEditorID(_) => 0x06,
             ExtraData::ExtraDataValue0B(_) => 0x0B,
             ExtraData::ExtraDataValue10(_) => 0x10,
             ExtraData::ExtraDataValue29(_) => 0x29,
@@ -2153,7 +2177,7 @@ impl ExtraData {
             ExtraData::ExtraDataValue09(_) => 0x09,
             ExtraData::ExtraDataValue12(_) => 0x12,
             ExtraData::ExtraDataValue2D(_) => 0x2D,
-            ExtraData::ExtraDataValue3E(_) => 0x3E,
+            ExtraData::ExtraCannotWear(_) => 0x3E,
             ExtraData::ExtraDataValue5E(_) => 0x5E,
             ExtraData::ExtraDataValue60(_) => 0x60,
             ExtraData::ExtraDataValue82(_) => 0x82,
@@ -2237,11 +2261,9 @@ impl ExtraData {
             ExtraData::ExtraDataValue09(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue12(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue2D(v) if byte_offset == 0xC => Some(v.value),
-            ExtraData::ExtraDataValue3E(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue5E(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue60(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue82(v) if byte_offset == 0xC => Some(v.value),
-            ExtraData::ExtraDataValue06(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue38(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue52(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraIntValue0E(v) if matches!(byte_offset, 0xC | 0x10) => Some(match byte_offset {
@@ -2566,7 +2588,7 @@ impl ExtraData {
             (ExtraData::ExtraSavedAnimation(a), ExtraData::ExtraSavedAnimation(b)) => a != b,
             (ExtraData::ExtraFloatValue43(a), ExtraData::ExtraFloatValue43(b)) => a != b,
             (ExtraData::ExtraDataValue44(a), ExtraData::ExtraDataValue44(b)) => a != b,
-            (ExtraData::ExtraObject45(_), ExtraData::ExtraObject45(_)) => false,
+            (ExtraData::ExtraFriendHits(_), ExtraData::ExtraFriendHits(_)) => false,
             (ExtraData::ExtraHeadingTarget(a), ExtraData::ExtraHeadingTarget(b)) => a != b,
             (ExtraData::ExtraFloatValue48(a), ExtraData::ExtraFloatValue48(b)) => a != b,
             (ExtraData::ExtraByteValue4A(a), ExtraData::ExtraByteValue4A(b)) => a != b,
@@ -2603,7 +2625,7 @@ impl ExtraData {
             (ExtraData::ExtraIgnoredBySandbox(_), ExtraData::ExtraIgnoredBySandbox(_)) => false,
             (ExtraData::ExtraDataValue81(a), ExtraData::ExtraDataValue81(b)) => a != b,
             (ExtraData::ExtraWeaponIdleSound(a), ExtraData::ExtraWeaponIdleSound(b)) => a != b,
-            (ExtraData::ExtraDataValue84(a), ExtraData::ExtraDataValue84(b)) => a != b,
+            (ExtraData::ExtraItemList84(a), ExtraData::ExtraItemList84(b)) => a != b,
             (ExtraData::ExtraTriple86(a), ExtraData::ExtraTriple86(b)) => a != b,
             (ExtraData::ExtraTriple87(a), ExtraData::ExtraTriple87(b)) => a != b,
             (ExtraData::ExtraTriple8A(a), ExtraData::ExtraTriple8A(b)) => a != b,
@@ -2671,14 +2693,14 @@ impl ExtraData {
             (ExtraData::ExtraDataValue09(a), ExtraData::ExtraDataValue09(b)) => a != b,
             (ExtraData::ExtraDataValue12(a), ExtraData::ExtraDataValue12(b)) => a != b,
             (ExtraData::ExtraDataValue2D(a), ExtraData::ExtraDataValue2D(b)) => a != b,
-            (ExtraData::ExtraDataValue3E(a), ExtraData::ExtraDataValue3E(b)) => a != b,
+            (ExtraData::ExtraCannotWear(_), ExtraData::ExtraCannotWear(_)) => false,
             (ExtraData::ExtraDataValue5E(a), ExtraData::ExtraDataValue5E(b)) => a != b,
             (ExtraData::ExtraDataValue60(a), ExtraData::ExtraDataValue60(b)) => a != b,
             (ExtraData::ExtraDataValue82(a), ExtraData::ExtraDataValue82(b)) => a != b,
             (ExtraData::ExtraDataValue3A(a), ExtraData::ExtraDataValue3A(b)) => a != b,
             (ExtraData::ExtraDataValue43(a), ExtraData::ExtraDataValue43(b)) => a != b,
             (ExtraData::ExtraDataValue7E(a), ExtraData::ExtraDataValue7E(b)) => a != b,
-            (ExtraData::ExtraDataValue06(a), ExtraData::ExtraDataValue06(b)) => a != b,
+            (ExtraData::ExtraEditorID(a), ExtraData::ExtraEditorID(b)) => a != b,
             (ExtraData::ExtraDataValue38(a), ExtraData::ExtraDataValue38(b)) => a != b,
             (ExtraData::ExtraDataValue52(a), ExtraData::ExtraDataValue52(b)) => a != b,
             _ => true,
@@ -3156,10 +3178,10 @@ impl ExtraData {
     pub fn new_for_type_31() -> Self {
         ExtraData::ExtraEnableParent(ExtraEnableParent)
     }
-    /// Build a type 62 entry: type byte only; the payload word is
-    /// left unwritten, represented here as zero.
+    /// Build a type 62 entry: type byte only; the canon entry has
+    /// no payload at all.
     pub fn new_for_type_62() -> Self {
-        ExtraData::ExtraDataValue3E(ExtraDataValue3E::new(0))
+        ExtraData::ExtraCannotWear(ExtraCannotWear)
     }
     /// Build a type 128 entry: type byte only, no payload store.
     pub fn new_for_type_128() -> Self {
@@ -3816,11 +3838,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x44) { Some(ExtraData::ExtraDataValue44(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x45.
-    pub fn get_extra_object45(&self) -> Option<&ExtraObject45> {
-        match self.get_by_type(0x45) { Some(ExtraData::ExtraObject45(v)) => Some(v), _ => None }
+    pub fn get_extra_friend_hits(&self) -> Option<&ExtraFriendHits> {
+        match self.get_by_type(0x45) { Some(ExtraData::ExtraFriendHits(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_object45_mut(&mut self) -> Option<&mut ExtraObject45> {
-        match self.get_by_type_mut(0x45) { Some(ExtraData::ExtraObject45(v)) => Some(v), _ => None }
+    pub fn get_extra_friend_hits_mut(&mut self) -> Option<&mut ExtraFriendHits> {
+        match self.get_by_type_mut(0x45) { Some(ExtraData::ExtraFriendHits(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x46.
     pub fn get_extra_heading_target(&self) -> Option<&ExtraHeadingTarget> {
@@ -4075,11 +4097,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x83) { Some(ExtraData::ExtraWeaponIdleSound(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x84.
-    pub fn get_extra_data_value84(&self) -> Option<&ExtraDataValue84> {
-        match self.get_by_type(0x84) { Some(ExtraData::ExtraDataValue84(v)) => Some(v), _ => None }
+    pub fn get_extra_item_list84(&self) -> Option<&ExtraItemList84> {
+        match self.get_by_type(0x84) { Some(ExtraData::ExtraItemList84(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_data_value84_mut(&mut self) -> Option<&mut ExtraDataValue84> {
-        match self.get_by_type_mut(0x84) { Some(ExtraData::ExtraDataValue84(v)) => Some(v), _ => None }
+    pub fn get_extra_item_list84_mut(&mut self) -> Option<&mut ExtraItemList84> {
+        match self.get_by_type_mut(0x84) { Some(ExtraData::ExtraItemList84(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x86.
     pub fn get_extra_triple86(&self) -> Option<&ExtraTriple86> {
@@ -4292,11 +4314,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x0B) { Some(ExtraData::ExtraDataValue0B(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x06.
-    pub fn get_extra_data_value06(&self) -> Option<&ExtraDataValue06> {
-        match self.get_by_type(0x06) { Some(ExtraData::ExtraDataValue06(v)) => Some(v), _ => None }
+    pub fn get_extra_editor_id(&self) -> Option<&ExtraEditorID> {
+        match self.get_by_type(0x06) { Some(ExtraData::ExtraEditorID(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_data_value06_mut(&mut self) -> Option<&mut ExtraDataValue06> {
-        match self.get_by_type_mut(0x06) { Some(ExtraData::ExtraDataValue06(v)) => Some(v), _ => None }
+    pub fn get_extra_editor_id_mut(&mut self) -> Option<&mut ExtraEditorID> {
+        match self.get_by_type_mut(0x06) { Some(ExtraData::ExtraEditorID(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x38.
     pub fn get_extra_data_value38(&self) -> Option<&ExtraDataValue38> {
@@ -4390,11 +4412,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x2D) { Some(ExtraData::ExtraDataValue2D(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x3E.
-    pub fn get_extra_data_value3_e(&self) -> Option<&ExtraDataValue3E> {
-        match self.get_by_type(0x3E) { Some(ExtraData::ExtraDataValue3E(v)) => Some(v), _ => None }
+    pub fn get_extra_cannot_wear(&self) -> Option<&ExtraCannotWear> {
+        match self.get_by_type(0x3E) { Some(ExtraData::ExtraCannotWear(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_data_value3_e_mut(&mut self) -> Option<&mut ExtraDataValue3E> {
-        match self.get_by_type_mut(0x3E) { Some(ExtraData::ExtraDataValue3E(v)) => Some(v), _ => None }
+    pub fn get_extra_cannot_wear_mut(&mut self) -> Option<&mut ExtraCannotWear> {
+        match self.get_by_type_mut(0x3E) { Some(ExtraData::ExtraCannotWear(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x5E.
     pub fn get_extra_data_value5_e(&self) -> Option<&ExtraDataValue5E> {
@@ -5263,10 +5285,32 @@ impl ExtraDataList {
         }
     }
 
-    /// Nav-mesh portal add: creates the entry only when absent.
-    pub fn add_nav_mesh_portal(&mut self, portal: u32) {
+    /// Nav-mesh portal add: creates the entry only when absent,
+    /// copying the source's portal dword and the source's word at
+    /// +0x10; when the entry is present nothing is stored.
+    pub fn add_nav_mesh_portal(&mut self, portal: u32, field_10: u16) {
         if self.get_extra_nav_mesh_portal().is_none() {
-            self.add(ExtraData::ExtraNavMeshPortal(ExtraNavMeshPortal { portal }));
+            self.add(ExtraData::ExtraNavMeshPortal(ExtraNavMeshPortal { portal, field_10 }));
+        }
+    }
+
+    /// Cannot-wear marker update (type 0x3E): with the enable byte
+    /// set, the marker entry is created when the owner flag reports
+    /// it absent; with the enable byte clear, the entry is removed
+    /// when the owner flag reports it present; the other two
+    /// combinations do nothing. The entry is payload-less in canon.
+    /// The owner flag is read in canon from the owning object's own
+    /// byte (bit 6 of the byte at +0x0F, the marker's presence bit
+    /// in canon's layout); this port takes it as a caller-supplied
+    /// input, following the file's precedent for state held outside
+    /// the list (as with the chunk loader's owner checks).
+    pub fn set_cannot_wear(&mut self, enable: bool, owner_flag: bool) {
+        if enable {
+            if !owner_flag {
+                self.add(ExtraData::ExtraCannotWear(ExtraCannotWear));
+            }
+        } else if owner_flag {
+            self.remove_by_type(0x3E);
         }
     }
 
@@ -5596,19 +5640,45 @@ impl ExtraDataList {
 
     /// Data-value (0x50) flag setter: a true value stores the byte
     /// 1 in the entry, creating it when absent (the created entry's
-    /// other byte is zero in canon and is not modelled by this
-    /// variant); a false value stores the byte 0 in an existing
-    /// entry without removing it, and does nothing when absent.
+    /// +0x0C byte is zero in canon, as this variant now models); a
+    /// false value stores the byte 0 in an existing entry without
+    /// removing it, and does nothing when absent.
     pub fn set_data_value_50_flag(&mut self, value: bool) {
         if value {
             if self.get_extra_data_value50().is_none() {
-                self.add(ExtraData::ExtraDataValue50(ExtraDataValue50 { field_0d: 0 }));
+                self.add(ExtraData::ExtraDataValue50(ExtraDataValue50 { field_0c: 0, field_0d: 0 }));
             }
             if let Some(v) = self.get_extra_data_value50_mut() {
                 v.field_0d = 1;
             }
         } else if let Some(v) = self.get_extra_data_value50_mut() {
             v.field_0d = 0;
+        }
+    }
+
+    /// Data-value (0x50) value setter: a non-zero byte is stored at
+    /// +0x0C, creating the entry when absent (creation installs 0 at
+    /// +0x0C and 0xFF at +0x0D before the store, so both the created
+    /// and the present path end holding the byte). A zero byte, when
+    /// the entry is present, clears +0x0C to 0 and removes the entry
+    /// only when the +0x0D byte is 0xFF; when absent it does nothing.
+    pub fn set_data_value_50_value(&mut self, value: u8) {
+        if value != 0 {
+            if self.get_extra_data_value50().is_none() {
+                self.add(ExtraData::ExtraDataValue50(ExtraDataValue50 { field_0c: 0, field_0d: 0xFF }));
+            }
+            if let Some(v) = self.get_extra_data_value50_mut() {
+                v.field_0c = value;
+            }
+        } else if self.get_extra_data_value50().is_some() {
+            let remove = {
+                let v = self.get_extra_data_value50_mut().expect("entry present");
+                v.field_0c = 0;
+                v.field_0d == 0xFF
+            };
+            if remove {
+                self.remove_entry_of_type(0x50);
+            }
         }
     }
 
@@ -5757,9 +5827,9 @@ impl ExtraDataList {
 
     /// Data-value (0x75) setter: a zero value removes an existing
     /// entry; a non-zero value is written to the entry, creating it
-    /// when absent. The created entry's remaining fields are a
-    /// zeroed list container this body never uses; the variant
-    /// models only the stored dword.
+    /// when absent. The created entry's remaining fields (the second
+    /// topic reference and the flag byte) are zeroed by the canon
+    /// constructor and are not touched by this body.
     pub fn set_data_value_75(&mut self, value: i32) {
         if value == 0 {
             if self.get_extra_data_value75().is_some() {
@@ -5771,7 +5841,142 @@ impl ExtraDataList {
             v.value = value;
             return;
         }
-        self.add(ExtraData::ExtraDataValue75(ExtraDataValue75 { value }));
+        self.add(ExtraData::ExtraDataValue75(ExtraDataValue75::new(value)));
+    }
+
+    /// Data-value (0x75) topic setter: a zero topic removes the
+    /// entry when present. A non-zero topic is stored at +0x10,
+    /// creating the entry when absent (creation zeroes the +0x0C
+    /// handle after the constructor, so a created entry holds 0
+    /// there, and its flag byte stays zeroed).
+    pub fn set_data_value_75_topic(&mut self, topic: u32) {
+        if topic == 0 {
+            if self.get_extra_data_value75().is_some() {
+                self.remove_entry_of_type(0x75);
+            }
+            return;
+        }
+        if self.get_extra_data_value75().is_none() {
+            self.add(ExtraData::ExtraDataValue75(ExtraDataValue75::new(0)));
+        }
+        if let Some(v) = self.get_extra_data_value75_mut() {
+            v.topic_ref = topic;
+        }
+    }
+
+    /// Float-value (0x54) key registration: a zero key returns at
+    /// once, without any lookup. Otherwise the entry is found or
+    /// created (creation zeroes the held float at +0x14), and the
+    /// pair (key, 0.0) is appended to the entry's list only when no
+    /// pair with that key is already present. The held float at
+    /// +0x14 is never written by this row.
+    pub fn add_float_value_54_entry_key(&mut self, key: u32) {
+        if key == 0 {
+            return;
+        }
+        if self.get_extra_float_value54().is_none() {
+            self.add(ExtraData::ExtraFloatValue54(ExtraFloatValue54::new(0.0)));
+        }
+        if let Some(v) = self.get_extra_float_value54_mut() {
+            if !v.entries.iter().any(|&(k, _)| k == key) {
+                v.entries.push((key, 0.0));
+            }
+        }
+    }
+
+    /// Drop the friend-hit timestamps that are more than the
+    /// retention window behind the current time. Removal follows
+    /// the canon array erase exactly: the last element is copied
+    /// into the removed slot and the same slot is examined again.
+    /// The window (10.0) and the timestamps are floats; the
+    /// comparison is strict, so an entry exactly one window old is
+    /// kept, as is any entry whose difference is unordered.
+    fn prune_friend_hits(hits: &mut Vec<f32>, current_time: f32) {
+        let mut i = 0;
+        while i < hits.len() {
+            if current_time - hits[i] > 10.0 {
+                let last = *hits.last().expect("list non-empty");
+                hits[i] = last;
+                hits.pop();
+            } else {
+                i += 1;
+            }
+        }
+    }
+
+    /// Friend-hit record (type 0x45): the entry is found or created
+    /// (creation starts with an empty timestamp array), then both of
+    /// the entry's helper computations run in order: the first
+    /// prunes timestamps older than the retention window (10.0) and
+    /// appends the current time unless the newest remaining
+    /// timestamp is less than the minimum interval (0.5, read from
+    /// the original executable's data) behind it; the second prunes
+    /// again and yields the timestamp count, which is this row's
+    /// return value. Canon reads the current time from a global the
+    /// game clock maintains; that state lives outside the list, so
+    /// the caller supplies it here, following the file's precedent
+    /// for externally held state.
+    pub fn record_friend_hit(&mut self, current_time: f32) -> usize {
+        if self.get_extra_friend_hits().is_none() {
+            self.add(ExtraData::ExtraFriendHits(ExtraFriendHits { hits: Vec::new() }));
+        }
+        let v = self.get_extra_friend_hits_mut().expect("entry present");
+        Self::prune_friend_hits(&mut v.hits, current_time);
+        let skip = match v.hits.last() {
+            Some(&last) => current_time - last < 0.5,
+            None => false,
+        };
+        if !skip {
+            v.hits.push(current_time);
+        }
+        Self::prune_friend_hits(&mut v.hits, current_time);
+        v.hits.len()
+    }
+
+    /// Item-list (0x84) update: with the add flag set, the value is
+    /// appended to the entry's list only when not already present,
+    /// creating the entry (with the value as its sole element) when
+    /// absent. With the add flag clear, the value is removed from
+    /// the list when the entry is present (the entry itself stays,
+    /// even when its list becomes empty); when absent, nothing
+    /// happens.
+    pub fn update_item_list_84(&mut self, value: u32, add: bool) {
+        if self.get_extra_item_list84().is_some() {
+            if let Some(v) = self.get_extra_item_list84_mut() {
+                if add {
+                    if !v.items.contains(&value) {
+                        v.items.push(value);
+                    }
+                } else if let Some(pos) = v.items.iter().position(|&item| item == value) {
+                    v.items.remove(pos);
+                }
+            }
+        } else if add {
+            self.add(ExtraData::ExtraItemList84(ExtraItemList84 { items: vec![value] }));
+        }
+    }
+
+    /// Editor-identifier update (type 0x06): the canon argument is
+    /// a nullable text pointer. No text (None here) removes the
+    /// entry when present. Text (Some) is stored into the entry's
+    /// string on both paths, creating the entry holding that text
+    /// when absent; an empty text is still text, so Some("") stores
+    /// an empty identifier and does not remove the entry.
+    pub fn set_editor_id(&mut self, editor_id: Option<&str>) {
+        match editor_id {
+            None => {
+                if self.get_extra_editor_id().is_some() {
+                    self.remove_entry_of_type(0x06);
+                }
+            }
+            Some(text) => {
+                if self.get_extra_editor_id().is_none() {
+                    self.add(ExtraData::ExtraEditorID(ExtraEditorID { editor_id: text.to_string() }));
+                } else if let Some(v) = self.get_extra_editor_id_mut() {
+                    v.editor_id = text.to_string();
+                }
+            }
+        }
     }
 
     /// Say-topic-info registration: a zero value removes an
@@ -6087,11 +6292,17 @@ impl ExtraDataList {
             // XPCI: consumes one form reference from the file and
             // stores nothing.
             0x4943_5058 => {}
-            // XNDP: nav-mesh portal data, 8 bytes; the first word is
-            // the portal.
+            // XNDP: nav-mesh portal data, 8 bytes. The canon add
+            // copies its source object's dword at +0x0C and word at
+            // +0x10; the source payload begins after the standard
+            // header, so the dword is the chunk's first word and the
+            // word is the low half of the chunk's second word. (No
+            // separate source object is constructed anywhere in this
+            // port; this loader is the only portal construction
+            // path, and it keeps both fields from the same chunk.)
             0x5044_4e58 => {
                 let bytes = chunk_bytes(file, &mut diagnostics);
-                self.add_nav_mesh_portal(word(&bytes, 0, swapped));
+                self.add_nav_mesh_portal(word(&bytes, 0, swapped), word(&bytes, 1, swapped) as u16);
             }
             // XRDS: radius.
             0x5344_5258 => {
@@ -6482,7 +6693,10 @@ impl ExtraDataList {
         self.field_dword_or_zero(140, 0xc)
     }
     /// The payload dword 0 (byte offset 0xc) of the type 6
-    /// entry; 0 when the entry is absent.
+    /// entry; 0 when the entry is absent. The type 6 payload word
+    /// is the editor-identifier string's data pointer in canon, not
+    /// a value dword, so the string model exposes no dword for it
+    /// and this accessor yields 0 for a present entry as well.
     pub fn field_for_type_6_at_dword_0(&self) -> u32 {
         self.field_dword_or_zero(6, 0xc)
     }
@@ -8839,10 +9053,10 @@ mod gb_gc_rehome_tests {
             63 => ExtraData::ExtraPoison(ExtraPoison::new(dword)),
             13 => ExtraData::ExtraScript(ExtraScript::new(dword, 0)),
             48 => ExtraData::ExtraHealth(ExtraHealth::new(f32::from_bits(dword))),
-            62 => ExtraData::ExtraDataValue3E(ExtraDataValue3E::new(dword)),
+            62 => ExtraData::ExtraCannotWear(ExtraCannotWear),
             86 => ExtraData::ExtraFloatValue56(ExtraFloatValue56::new(f32::from_bits(dword))),
             78 => ExtraData::ExtraByteData(ExtraByteData::new(dword as u8)),
-            69 => ExtraData::ExtraObject45(ExtraObject45),
+            69 => ExtraData::ExtraFriendHits(ExtraFriendHits::new(Vec::new())),
             65 => ExtraData::ExtraLastFinishedSequence(ExtraLastFinishedSequence::new(String::new())),
             66 => ExtraData::ExtraSavedAnimation(ExtraSavedAnimation::new(dword)),
             61 => ExtraData::ExtraSavedHavokData(ExtraSavedHavokData::new(dword)),
@@ -8864,7 +9078,7 @@ mod gb_gc_rehome_tests {
         match entry {
             ExtraData::ExtraObject55(_) => 0,
             ExtraData::ExtraObject5F(_) => 0,
-            ExtraData::ExtraObject45(_) => 0,
+            ExtraData::ExtraFriendHits(_) => 0,
             ExtraData::ExtraFollower(f) => f.followers[0],
             ExtraData::ExtraSayTopicInfoOnceADay(s) => s.pairs[0].0,
             ExtraData::ExtraCount(c) => c.count as u16 as u32,
@@ -9175,9 +9389,12 @@ mod gb_gc_rehome_tests {
         assert_eq!(list.get_by_type(45), None);
         assert!(!list.has_type(45));
 
+        // Type 62 is payload-less in canon: the entry is the header
+        // alone, so it is found by type and reports no payload dword.
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue3E(ExtraDataValue3E::new(0x3E3E_3E3E)));
-        assert_eq!(list.get_by_type(62).and_then(|e| e.payload_dword_at(0xC)), Some(0x3E3E_3E3E));
+        list.add(ExtraData::ExtraCannotWear(ExtraCannotWear));
+        assert!(list.get_by_type(62).is_some());
+        assert_eq!(list.get_by_type(62).and_then(|e| e.payload_dword_at(0xC)), None);
         list.remove_entry_for_type_62();
         assert_eq!(list.get_by_type(62), None);
         assert!(!list.has_type(62));
@@ -9226,7 +9443,7 @@ mod gd_ge_gf_gg_rehome_tests {
         match data_type {
             3 => ExtraData::ExtraDataValue03(ExtraDataValue03::new(d0)),
             4 => ExtraData::ExtraRegionList(ExtraRegionList::new(d0)),
-            6 => ExtraData::ExtraDataValue06(ExtraDataValue06::new(d0)),
+            6 => ExtraData::ExtraEditorID(ExtraEditorID::new(String::new())),
             7 => ExtraData::ExtraCellMusicType(ExtraCellMusicType::new(d0 as i32)),
             8 => ExtraData::ExtraCellClimate(ExtraCellClimate::new(d0)),
             11 => ExtraData::ExtraDataValue0B(ExtraDataValue0B::new(d0)),
@@ -9326,7 +9543,6 @@ mod gd_ge_gf_gg_rehome_tests {
         (8, 0xc, ExtraDataList::field_for_type_8_at_dword_0),
         (89, 0xc, ExtraDataList::field_for_type_89_at_dword_0),
         (140, 0xc, ExtraDataList::field_for_type_140_at_dword_0),
-        (6, 0xc, ExtraDataList::field_for_type_6_at_dword_0),
     ];
 
     /// The re-homed remove-if-present rows: (type, remover).
@@ -9511,7 +9727,10 @@ mod gd_ge_gf_gg_rehome_tests {
 
     #[test]
     fn branched_accessor_table_covers_every_row() {
-        assert_eq!(BRANCHED_ACCESSOR_TABLE.len(), 8);
+        // Type 6 is no longer a row here: its payload word is the
+        // editor-identifier string's data pointer in canon, which
+        // the string model cannot report as a dword.
+        assert_eq!(BRANCHED_ACCESSOR_TABLE.len(), 7);
         assert!(BRANCHED_ACCESSOR_TABLE.iter().any(|e| (e.0, e.1) == (14, 0x10)));
         for (i, a) in BRANCHED_ACCESSOR_TABLE.iter().enumerate() {
             for b in BRANCHED_ACCESSOR_TABLE.iter().skip(i + 1) {
@@ -9618,16 +9837,18 @@ mod gd_ge_gf_gg_rehome_tests {
 
     #[test]
     fn new_variant_types_round_trip_through_mut_and_read_paths() {
-        // Type 6: construct, add, read through the branched accessor
-        // and the typed getter, then remove.
+        // Type 6: the editor identifier is text; set it through the
+        // update row, read it through the typed getter, confirm the
+        // payload reports no dword (the canon payload word is the
+        // text's data pointer), then remove.
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue06(ExtraDataValue06::new(0x0606_0606)));
-        assert_eq!(list.field_for_type_6_at_dword_0(), 0x0606_0606);
-        assert_eq!(list.get_extra_data_value06().map(|v| v.value), Some(0x0606_0606));
+        list.set_editor_id(Some("EditorID06"));
+        assert_eq!(list.field_for_type_6_at_dword_0(), 0);
         assert_eq!(
-            list.get_by_type(6).and_then(|e| e.payload_dword_at(0xC)),
-            Some(0x0606_0606)
+            list.get_extra_editor_id().map(|v| v.editor_id.as_str()),
+            Some("EditorID06")
         );
+        assert_eq!(list.get_by_type(6).and_then(|e| e.payload_dword_at(0xC)), None);
         list.remove_by_type(6);
         assert_eq!(list.get_by_type(6), None);
         assert!(!list.has_type(6));
@@ -9989,8 +10210,8 @@ mod gi_gj_gk1_gl_gm_rehome_tests {
             assert_eq!(entry.type_id(), *data_type, "type {data_type}");
             match &entry {
                 ExtraData::ExtraWorn(_) | ExtraData::ExtraWornLeft(_)
-                | ExtraData::ExtraEnableParent(_) | ExtraData::ExtraIgnoredBySandbox(_) => {}
-                ExtraData::ExtraDataValue3E(v) => assert_eq!(v.value, 0),
+                | ExtraData::ExtraEnableParent(_) | ExtraData::ExtraIgnoredBySandbox(_)
+                | ExtraData::ExtraCannotWear(_) => {}
                 ExtraData::ExtraPackageStartLocation(v) => {
                     assert_eq!(v.location, 0);
                     assert_eq!(v.position, [0.0; 3]);
@@ -13142,5 +13363,261 @@ mod bespoke7_get_or_create_tests {
         list.update_lit_water_ref(303, false);
         list.update_lit_water_ref(301, false);
         assert!(!list.has_type(0x85));
+    }
+}
+
+#[cfg(test)]
+mod bespoke8d1a_tests {
+    use super::*;
+
+    // ---------- type 0x3E cannot-wear marker ----------
+
+    #[test]
+    fn cannot_wear_creates_only_when_enabled_and_owner_flag_clear() {
+        // Enable with the flag clear creates the payload-less entry.
+        let mut list = ExtraDataList::new();
+        list.set_cannot_wear(true, false);
+        assert!(list.get_extra_cannot_wear().is_some());
+        assert_eq!(
+            list.get_by_type(0x3E).and_then(|e| e.payload_dword_at(0xC)),
+            None
+        );
+        // Enable with the flag set does nothing (no second entry).
+        list.set_cannot_wear(true, true);
+        assert_eq!(list.entries().iter().filter(|e| e.type_id() == 0x3E).count(), 1);
+        // The type-only constructor builds the same unit entry.
+        assert_eq!(ExtraData::new_for_type_62().type_id(), 0x3E);
+    }
+
+    #[test]
+    fn cannot_wear_removes_only_when_disabled_and_owner_flag_set() {
+        let mut list = ExtraDataList::new();
+        list.set_cannot_wear(true, false);
+        // Disable with the flag clear does nothing.
+        list.set_cannot_wear(false, false);
+        assert!(list.get_extra_cannot_wear().is_some());
+        // Disable with the flag set removes the entry.
+        list.set_cannot_wear(false, true);
+        assert!(list.get_extra_cannot_wear().is_none());
+        assert!(!list.has_type(0x3E));
+        // Disable with the flag set while absent is a no-op.
+        list.set_cannot_wear(false, true);
+        assert!(list.entries().is_empty());
+    }
+
+    // ---------- type 0x50 value byte ----------
+
+    #[test]
+    fn data_value_50_value_stores_byte_and_creates_with_ff_flag() {
+        let mut list = ExtraDataList::new();
+        list.set_data_value_50_value(0x42);
+        let v = list.get_extra_data_value50().expect("entry created");
+        assert_eq!(v.field_0c, 0x42);
+        assert_eq!(v.field_0d, 0xFF);
+        // Present path stores the new byte; the flag byte is untouched.
+        list.set_data_value_50_value(0x07);
+        let v = list.get_extra_data_value50().expect("entry present");
+        assert_eq!(v.field_0c, 0x07);
+        assert_eq!(v.field_0d, 0xFF);
+    }
+
+    #[test]
+    fn data_value_50_zero_clears_and_removes_only_when_flag_is_ff() {
+        // Flag byte 0xFF: a zero value clears the byte and removes.
+        let mut list = ExtraDataList::new();
+        list.set_data_value_50_value(0x42);
+        list.set_data_value_50_value(0);
+        assert!(list.get_extra_data_value50().is_none());
+        // Flag byte not 0xFF: a zero value clears the byte and keeps
+        // the entry.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue50(ExtraDataValue50 { field_0c: 0x42, field_0d: 0x10 }));
+        list.set_data_value_50_value(0);
+        let v = list.get_extra_data_value50().expect("entry kept");
+        assert_eq!(v.field_0c, 0);
+        assert_eq!(v.field_0d, 0x10);
+        // Zero while absent does nothing.
+        let mut list = ExtraDataList::new();
+        list.set_data_value_50_value(0);
+        assert!(list.entries().is_empty());
+    }
+
+    #[test]
+    fn data_value_50_flag_setter_creates_with_zero_value_byte() {
+        // The flipped flag setter's creation shape is unchanged by
+        // the new field: the value byte starts at zero.
+        let mut list = ExtraDataList::new();
+        list.set_data_value_50_flag(true);
+        let v = list.get_extra_data_value50().expect("entry created");
+        assert_eq!(v.field_0c, 0);
+        assert_eq!(v.field_0d, 1);
+    }
+
+    // ---------- type 0x5A nav-mesh portal ----------
+
+    #[test]
+    fn nav_mesh_portal_create_stores_both_fields_and_present_stores_nothing() {
+        let mut list = ExtraDataList::new();
+        list.add_nav_mesh_portal(0x1234_5678, 0x9ABC);
+        let v = list.get_extra_nav_mesh_portal().expect("entry created");
+        assert_eq!(v.portal, 0x1234_5678);
+        assert_eq!(v.field_10, 0x9ABC);
+        // Present: neither field is stored again.
+        list.add_nav_mesh_portal(0xFFFF_FFFF, 0x1111);
+        let v = list.get_extra_nav_mesh_portal().expect("entry present");
+        assert_eq!(v.portal, 0x1234_5678);
+        assert_eq!(v.field_10, 0x9ABC);
+    }
+
+    // ---------- type 0x75 topic reference ----------
+
+    #[test]
+    fn data_value_75_topic_stores_on_create_and_present() {
+        let mut list = ExtraDataList::new();
+        list.set_data_value_75_topic(0x00AB_CDEF);
+        let v = list.get_extra_data_value75().expect("entry created");
+        // Creation zeroes the +0x0C handle; the topic lands at +0x10.
+        assert_eq!(v.value, 0);
+        assert_eq!(v.topic_ref, 0x00AB_CDEF);
+        assert_eq!(v.flag_14, 0);
+        // Present path stores the new topic; the handle is untouched.
+        list.set_data_value_75(0x1111_2222);
+        list.set_data_value_75_topic(0x3333_4444);
+        let v = list.get_extra_data_value75().expect("entry present");
+        assert_eq!(v.value, 0x1111_2222);
+        assert_eq!(v.topic_ref, 0x3333_4444);
+    }
+
+    #[test]
+    fn data_value_75_zero_topic_removes_and_absent_is_noop() {
+        let mut list = ExtraDataList::new();
+        list.set_data_value_75_topic(0x00AB_CDEF);
+        list.set_data_value_75_topic(0);
+        assert!(list.get_extra_data_value75().is_none());
+        assert!(!list.has_type(0x75));
+        list.set_data_value_75_topic(0);
+        assert!(list.entries().is_empty());
+    }
+
+    // ---------- type 0x54 key list ----------
+
+    #[test]
+    fn float_value_54_zero_key_returns_without_lookup_or_create() {
+        let mut list = ExtraDataList::new();
+        list.add_float_value_54_entry_key(0);
+        assert!(list.get_extra_float_value54().is_none());
+        assert!(list.entries().is_empty());
+    }
+
+    #[test]
+    fn float_value_54_appends_missing_key_once_and_keeps_value() {
+        let mut list = ExtraDataList::new();
+        list.add_float_value_54_entry_key(7);
+        let v = list.get_extra_float_value54().expect("entry created");
+        assert_eq!(v.entries, vec![(7, 0.0)]);
+        // The +0x14 value is not written by this row.
+        assert_eq!(v.value, 0.0);
+        // A duplicate key appends nothing; a new key appends in order.
+        list.add_float_value_54_entry_key(7);
+        list.add_float_value_54_entry_key(9);
+        let v = list.get_extra_float_value54().expect("entry present");
+        assert_eq!(v.entries, vec![(7, 0.0), (9, 0.0)]);
+    }
+
+    // ---------- type 0x45 friend hits ----------
+
+    #[test]
+    fn friend_hits_append_first_hit_and_return_count() {
+        let mut list = ExtraDataList::new();
+        let count = list.record_friend_hit(100.0);
+        assert_eq!(count, 1);
+        let v = list.get_extra_friend_hits().expect("entry created");
+        assert_eq!(v.hits, vec![100.0]);
+    }
+
+    #[test]
+    fn friend_hits_skip_within_min_interval_and_append_at_it() {
+        let mut list = ExtraDataList::new();
+        assert_eq!(list.record_friend_hit(100.0), 1);
+        // 0.4 behind the newest hit: below the 0.5 interval, skipped.
+        assert_eq!(list.record_friend_hit(100.4), 1);
+        assert_eq!(list.get_extra_friend_hits().expect("entry").hits, vec![100.0]);
+        // Exactly 0.5 behind: the interval is met, appended.
+        assert_eq!(list.record_friend_hit(100.5), 2);
+        assert_eq!(
+            list.get_extra_friend_hits().expect("entry").hits,
+            vec![100.0, 100.5]
+        );
+    }
+
+    #[test]
+    fn friend_hits_prune_entries_older_than_the_window() {
+        // Both timestamps are more than 10.0 behind: both are pruned
+        // (swap-remove re-examines the swapped-in element), then the
+        // new time is appended to the empty array.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraFriendHits(ExtraFriendHits::new(vec![0.0, 9.0])));
+        assert_eq!(list.record_friend_hit(20.0), 1);
+        assert_eq!(list.get_extra_friend_hits().expect("entry").hits, vec![20.0]);
+        // A fresh element survives pruning; an exactly-one-window-old
+        // element is kept (the prune comparison is strict).
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraFriendHits(ExtraFriendHits::new(vec![10.0, 15.0])));
+        assert_eq!(list.record_friend_hit(20.0), 3);
+        assert_eq!(
+            list.get_extra_friend_hits().expect("entry").hits,
+            vec![10.0, 15.0, 20.0]
+        );
+    }
+
+    // ---------- type 0x84 item list ----------
+
+    #[test]
+    fn item_list_84_add_append_remove_semantics() {
+        let mut list = ExtraDataList::new();
+        // Absent + remove: nothing happens.
+        list.update_item_list_84(11, false);
+        assert!(list.get_extra_item_list84().is_none());
+        // Absent + add: creates the entry holding just the value.
+        list.update_item_list_84(11, true);
+        assert_eq!(list.get_extra_item_list84().expect("entry").items, vec![11]);
+        // Present + add of a duplicate appends nothing; a new value
+        // appends at the tail.
+        list.update_item_list_84(11, true);
+        list.update_item_list_84(22, true);
+        assert_eq!(list.get_extra_item_list84().expect("entry").items, vec![11, 22]);
+        // Present + remove deletes the value; the entry itself stays.
+        list.update_item_list_84(11, false);
+        assert_eq!(list.get_extra_item_list84().expect("entry").items, vec![22]);
+        list.update_item_list_84(22, false);
+        let v = list.get_extra_item_list84().expect("entry stays");
+        assert!(v.items.is_empty());
+    }
+
+    // ---------- type 0x06 editor identifier ----------
+
+    #[test]
+    fn editor_id_set_create_present_and_none_removes() {
+        let mut list = ExtraDataList::new();
+        // None while absent is a no-op.
+        list.set_editor_id(None);
+        assert!(list.get_extra_editor_id().is_none());
+        // Some creates the entry holding the text.
+        list.set_editor_id(Some("FirstID"));
+        assert_eq!(
+            list.get_extra_editor_id().map(|v| v.editor_id.as_str()),
+            Some("FirstID")
+        );
+        // Some on the present path replaces the text; an empty text
+        // is still text and does not remove the entry.
+        list.set_editor_id(Some(""));
+        assert_eq!(
+            list.get_extra_editor_id().map(|v| v.editor_id.as_str()),
+            Some("")
+        );
+        // None removes the entry.
+        list.set_editor_id(None);
+        assert!(list.get_extra_editor_id().is_none());
+        assert!(!list.has_type(0x06));
     }
 }
