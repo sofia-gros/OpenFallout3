@@ -155,9 +155,16 @@ pub struct SaveSizeContext<'a> {
     pub form_id_exists: &'a dyn Fn(FormRef) -> bool,
 }
 
-/// A list of extra-data entries with the canon presence bitset
-/// (18 bytes at the head of the list object; bit index = type byte)
-/// and a per-type lookup cache invalidated on every mutation.
+/// A list of extra-data entries with a presence bitset over type
+/// bytes (bit index = type byte) and a per-type lookup cache
+/// invalidated on every mutation. The canon list object carries 21
+/// presence bytes, but every canon body that reads or writes them
+/// bounds the flag-byte index below 18, so the bytes for type bytes
+/// 144 and above are unobservable; this model stores the 18 bytes
+/// that canon bodies can touch.
+/// The lookup cache is never populated: every mutator invalidates it
+/// and no path stores an index into it, so lookups always resolve by
+/// the head-to-tail scan below.
 #[derive(Clone, Debug)]
 pub struct ExtraDataList {
     entries: Vec<ExtraData>,
@@ -247,7 +254,8 @@ impl ExtraDataList {
     }
 
     /// Find the entry of the given type: presence bit first, then the
-    /// cache, then a head-to-tail scan that fills the cache.
+    /// cache (never populated, so it always misses), then a
+    /// head-to-tail scan; the first match wins.
     pub fn get_by_type(&self, type_id: u8) -> Option<&ExtraData> {
         if !self.has_type(type_id) {
             return None;
@@ -1555,6 +1563,126 @@ impl ExtraLitWaterRefs {
     pub fn new(refs: Vec<FormRef>) -> Self { Self { refs } }
 }
 
+/// Per-type extra data class for type byte 0x05.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue05 {
+    pub value: u32,
+}
+impl ExtraDataValue05 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x0B.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue0B {
+    pub value: u32,
+}
+impl ExtraDataValue0B {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x10.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue10 {
+    pub value: u32,
+}
+impl ExtraDataValue10 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x29.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue29 {
+    pub value: u32,
+}
+impl ExtraDataValue29 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x35.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue35 {
+    pub value: u32,
+}
+impl ExtraDataValue35 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x40.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue40 {
+    pub value: u32,
+}
+impl ExtraDataValue40 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x49.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue49 {
+    pub value: u32,
+}
+impl ExtraDataValue49 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x61.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue61 {
+    pub value: u32,
+}
+impl ExtraDataValue61 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x6C.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue6C {
+    pub value: u32,
+}
+impl ExtraDataValue6C {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x78.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type field accessors read for this type; the
+/// class's full payload belongs to separate rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue78 {
+    pub value: u32,
+}
+impl ExtraDataValue78 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
 /// One extra-data entry: a type byte plus its per-type payload.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ExtraData {
@@ -1657,6 +1785,16 @@ pub enum ExtraData {
     ExtraPortalRefData(ExtraPortalRefData),
     ExtraHealthPerc(ExtraHealthPerc),
     ExtraLitWaterRefs(ExtraLitWaterRefs),
+    ExtraDataValue05(ExtraDataValue05),
+    ExtraDataValue0B(ExtraDataValue0B),
+    ExtraDataValue10(ExtraDataValue10),
+    ExtraDataValue29(ExtraDataValue29),
+    ExtraDataValue35(ExtraDataValue35),
+    ExtraDataValue40(ExtraDataValue40),
+    ExtraDataValue49(ExtraDataValue49),
+    ExtraDataValue61(ExtraDataValue61),
+    ExtraDataValue6C(ExtraDataValue6C),
+    ExtraDataValue78(ExtraDataValue78),
 }
 
 impl ExtraData {
@@ -1762,6 +1900,89 @@ impl ExtraData {
             ExtraData::ExtraPortalRefData(_) => 0x77,
             ExtraData::ExtraHealthPerc(_) => 0x7A,
             ExtraData::ExtraLitWaterRefs(_) => 0x85,
+            ExtraData::ExtraDataValue05(_) => 0x05,
+            ExtraData::ExtraDataValue0B(_) => 0x0B,
+            ExtraData::ExtraDataValue10(_) => 0x10,
+            ExtraData::ExtraDataValue29(_) => 0x29,
+            ExtraData::ExtraDataValue35(_) => 0x35,
+            ExtraData::ExtraDataValue40(_) => 0x40,
+            ExtraData::ExtraDataValue49(_) => 0x49,
+            ExtraData::ExtraDataValue61(_) => 0x61,
+            ExtraData::ExtraDataValue6C(_) => 0x6C,
+            ExtraData::ExtraDataValue78(_) => 0x78,
+        }
+    }
+
+    /// The payload dword at the given entry-relative byte offset,
+    /// when this entry's class holds a dword field at that offset.
+    /// Offsets are entry-relative: the payload starts at 0x0C, so
+    /// 0x0C is the first payload dword, 0x10 the second and 0x14
+    /// the third. Classes whose payload word at the offset is not
+    /// a single dword field (a wider field, a composite object
+    /// held inline, or text) return None, as do offsets past the
+    /// class's dword fields.
+    pub fn payload_dword_at(&self, byte_offset: usize) -> Option<u32> {
+        match self {
+            ExtraData::ExtraIntValue0C(v) if byte_offset == 0xC => Some(v.value as u32),
+            ExtraData::ExtraScript(v) if matches!(byte_offset, 0xC | 0x10) => Some(match byte_offset {
+                0xC => v.script,
+                0x10 => v.script_data,
+                _ => unreachable!(),
+            }),
+            ExtraData::ExtraIntValue15(v) if byte_offset == 0xC => Some(v.value as u32),
+            ExtraData::ExtraPackage(v) if matches!(byte_offset, 0xC | 0x10 | 0x14) => Some(match byte_offset {
+                0xC => v.package_data,
+                0x10 => v.field_10 as u32,
+                0x14 => v.field_14 as u32,
+                _ => unreachable!(),
+            }),
+            ExtraData::ExtraValue(v) if byte_offset == 0xC => Some(v.value as u32),
+            ExtraData::ExtraDataValue1C(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue20(v) if byte_offset == 0xC => Some(v.value as u32),
+            ExtraData::ExtraOwnership(v) if byte_offset == 0xC => Some(v.owner),
+            ExtraData::ExtraGlobal(v) if byte_offset == 0xC => Some(v.global),
+            ExtraData::ExtraPoison(v) if byte_offset == 0xC => Some(v.poison),
+            ExtraData::ExtraHeadingTarget(v) if byte_offset == 0xC => Some(v.target),
+            ExtraData::ExtraRagDollData(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraEnableParentRef(v) if byte_offset == 0xC => Some(v.reference),
+            ExtraData::ExtraDataValue03(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue3B(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue3C(v) if byte_offset == 0xC => Some(v.value as u32),
+            ExtraData::ExtraPair2E(v) if matches!(byte_offset, 0xC | 0x10) => Some(match byte_offset {
+                0xC => v.first as u32,
+                0x10 => v.second as u32,
+                _ => unreachable!(),
+            }),
+            ExtraData::ExtraDataValue44(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraMapMarkerData(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue51(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraDataValue62(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraDataValue63(v) if byte_offset == 0xC => Some(v.value as u32),
+            ExtraData::ExtraDataValue67(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue69(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraDataValue70(v) if byte_offset == 0xC => Some(v.data as u32),
+            ExtraData::ExtraDataValue72(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraDataValue74(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraDataValue76(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue89(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraSavedHavokData(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraSavedAnimation(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraPrimitive(v) if byte_offset == 0xC => Some(v.primitive),
+            ExtraData::ExtraPatrolRefData(v) if byte_offset == 0xC => Some(v.data),
+            ExtraData::ExtraPortalRefData(v) if byte_offset == 0xC => Some(v.portal_ref),
+            ExtraData::ExtraPair5B(v) if byte_offset == 0xC => Some(v.first as u32),
+            ExtraData::ExtraRoom(v) if byte_offset == 0xC => Some(v.room),
+            ExtraData::ExtraDataValue05(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue0B(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue10(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue29(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue35(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue40(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue49(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue61(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue6C(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue78(v) if byte_offset == 0xC => Some(v.value),
+            _ => None,
         }
     }
 
@@ -1902,6 +2123,16 @@ impl ExtraData {
                     b.refs.iter().any(|r| !a.refs.contains(r))
                 }
             }
+            (ExtraData::ExtraDataValue05(a), ExtraData::ExtraDataValue05(b)) => a != b,
+            (ExtraData::ExtraDataValue0B(a), ExtraData::ExtraDataValue0B(b)) => a != b,
+            (ExtraData::ExtraDataValue10(a), ExtraData::ExtraDataValue10(b)) => a != b,
+            (ExtraData::ExtraDataValue29(a), ExtraData::ExtraDataValue29(b)) => a != b,
+            (ExtraData::ExtraDataValue35(a), ExtraData::ExtraDataValue35(b)) => a != b,
+            (ExtraData::ExtraDataValue40(a), ExtraData::ExtraDataValue40(b)) => a != b,
+            (ExtraData::ExtraDataValue49(a), ExtraData::ExtraDataValue49(b)) => a != b,
+            (ExtraData::ExtraDataValue61(a), ExtraData::ExtraDataValue61(b)) => a != b,
+            (ExtraData::ExtraDataValue6C(a), ExtraData::ExtraDataValue6C(b)) => a != b,
+            (ExtraData::ExtraDataValue78(a), ExtraData::ExtraDataValue78(b)) => a != b,
             _ => true,
         }
     }
@@ -2600,6 +2831,76 @@ impl ExtraDataList {
     }
     pub fn get_extra_lit_water_refs_mut(&mut self) -> Option<&mut ExtraLitWaterRefs> {
         match self.get_by_type_mut(0x85) { Some(ExtraData::ExtraLitWaterRefs(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x05.
+    pub fn get_extra_data_value05(&self) -> Option<&ExtraDataValue05> {
+        match self.get_by_type(0x05) { Some(ExtraData::ExtraDataValue05(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value05_mut(&mut self) -> Option<&mut ExtraDataValue05> {
+        match self.get_by_type_mut(0x05) { Some(ExtraData::ExtraDataValue05(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x0B.
+    pub fn get_extra_data_value0_b(&self) -> Option<&ExtraDataValue0B> {
+        match self.get_by_type(0x0B) { Some(ExtraData::ExtraDataValue0B(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value0_b_mut(&mut self) -> Option<&mut ExtraDataValue0B> {
+        match self.get_by_type_mut(0x0B) { Some(ExtraData::ExtraDataValue0B(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x10.
+    pub fn get_extra_data_value10(&self) -> Option<&ExtraDataValue10> {
+        match self.get_by_type(0x10) { Some(ExtraData::ExtraDataValue10(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value10_mut(&mut self) -> Option<&mut ExtraDataValue10> {
+        match self.get_by_type_mut(0x10) { Some(ExtraData::ExtraDataValue10(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x29.
+    pub fn get_extra_data_value29(&self) -> Option<&ExtraDataValue29> {
+        match self.get_by_type(0x29) { Some(ExtraData::ExtraDataValue29(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value29_mut(&mut self) -> Option<&mut ExtraDataValue29> {
+        match self.get_by_type_mut(0x29) { Some(ExtraData::ExtraDataValue29(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x35.
+    pub fn get_extra_data_value35(&self) -> Option<&ExtraDataValue35> {
+        match self.get_by_type(0x35) { Some(ExtraData::ExtraDataValue35(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value35_mut(&mut self) -> Option<&mut ExtraDataValue35> {
+        match self.get_by_type_mut(0x35) { Some(ExtraData::ExtraDataValue35(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x40.
+    pub fn get_extra_data_value40(&self) -> Option<&ExtraDataValue40> {
+        match self.get_by_type(0x40) { Some(ExtraData::ExtraDataValue40(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value40_mut(&mut self) -> Option<&mut ExtraDataValue40> {
+        match self.get_by_type_mut(0x40) { Some(ExtraData::ExtraDataValue40(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x49.
+    pub fn get_extra_data_value49(&self) -> Option<&ExtraDataValue49> {
+        match self.get_by_type(0x49) { Some(ExtraData::ExtraDataValue49(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value49_mut(&mut self) -> Option<&mut ExtraDataValue49> {
+        match self.get_by_type_mut(0x49) { Some(ExtraData::ExtraDataValue49(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x61.
+    pub fn get_extra_data_value61(&self) -> Option<&ExtraDataValue61> {
+        match self.get_by_type(0x61) { Some(ExtraData::ExtraDataValue61(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value61_mut(&mut self) -> Option<&mut ExtraDataValue61> {
+        match self.get_by_type_mut(0x61) { Some(ExtraData::ExtraDataValue61(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x6C.
+    pub fn get_extra_data_value6c(&self) -> Option<&ExtraDataValue6C> {
+        match self.get_by_type(0x6C) { Some(ExtraData::ExtraDataValue6C(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value6c_mut(&mut self) -> Option<&mut ExtraDataValue6C> {
+        match self.get_by_type_mut(0x6C) { Some(ExtraData::ExtraDataValue6C(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x78.
+    pub fn get_extra_data_value78(&self) -> Option<&ExtraDataValue78> {
+        match self.get_by_type(0x78) { Some(ExtraData::ExtraDataValue78(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value78_mut(&mut self) -> Option<&mut ExtraDataValue78> {
+        match self.get_by_type_mut(0x78) { Some(ExtraData::ExtraDataValue78(v)) => Some(v), _ => None }
     }
 }
 
@@ -3745,4 +4046,491 @@ impl ExtraDataList {
     }
 }
 
+impl ExtraDataList {
+    /// Shared element of the by-type field accessors below: look the
+    /// type up and read the payload dword at the given entry-relative
+    /// byte offset; 0 when the type is absent (or holds no dword
+    /// field at that offset).
+    fn field_dword_or_zero(&self, data_type: u8, byte_offset: usize) -> u32 {
+        match self.get_by_type(data_type) {
+            Some(entry) => entry.payload_dword_at(byte_offset).unwrap_or(0),
+            None => 0,
+        }
+    }
 
+    /// The payload dword 0 (byte offset 0xc) of the type 16
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_16_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(16, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 41
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_41_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(41, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 64
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_64_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(64, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 44
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_44_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(44, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 21
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_21_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(21, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 32
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_32_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(32, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 33
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_33_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(33, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 34
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_34_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(34, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 63
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_63_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(63, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 13
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_13_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(13, 0xc)
+    }
+    /// The payload dword 1 (byte offset 0x10) of the type 13
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_13_at_dword_1(&self) -> u32 {
+        self.field_dword_or_zero(13, 0x10)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 70
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_70_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(70, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 73
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_73_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(73, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 28
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_28_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(28, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 25
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_25_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(25, 0xc)
+    }
+    /// The payload dword 1 (byte offset 0x10) of the type 25
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_25_at_dword_1(&self) -> u32 {
+        self.field_dword_or_zero(25, 0x10)
+    }
+    /// The payload dword 2 (byte offset 0x14) of the type 25
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_25_at_dword_2(&self) -> u32 {
+        self.field_dword_or_zero(25, 0x14)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 26
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_26_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(26, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 53
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_53_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(53, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 12
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_12_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(12, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 20
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_20_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(20, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 55
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_55_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(55, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 3
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_3_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(3, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 59
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_59_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(59, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 137
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_137_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(137, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 81
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_81_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(81, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 108
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_108_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(108, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 107
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_107_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(107, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 111
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_111_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(111, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 118
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_118_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(118, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 119
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_119_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(119, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 114
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_114_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(114, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 112
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_112_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(112, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 60
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_60_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(60, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 46
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_46_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(46, 0xc)
+    }
+    /// The payload dword 1 (byte offset 0x10) of the type 46
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_46_at_dword_1(&self) -> u32 {
+        self.field_dword_or_zero(46, 0x10)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 11
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_11_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(11, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 5
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_5_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(5, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 68
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_68_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(68, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 116
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_116_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(116, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 103
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_103_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(103, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 99
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_99_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(99, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 98
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_98_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(98, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 66
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_66_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(66, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 61
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_61_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(61, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 91
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_91_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(91, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 105
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_105_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(105, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 120
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_120_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(120, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 121
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_121_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(121, 0xc)
+    }
+    /// The payload dword 0 (byte offset 0xc) of the type 97
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_97_at_dword_0(&self) -> u32 {
+        self.field_dword_or_zero(97, 0xc)
+    }
+}
+
+#[cfg(test)]
+mod ga_accessor_tests {
+    use super::*;
+
+    /// Planted payload for one accessor-table row: builds the entry of
+    /// the row's type holding the three planted dwords at payload
+    /// offsets 0x0C, 0x10 and 0x14 (only the fields the class has).
+    fn planted_entry(data_type: u8, d: [u32; 3]) -> ExtraData {
+        match data_type {
+            3 => ExtraData::ExtraDataValue03(ExtraDataValue03::new(d[0])),
+            5 => ExtraData::ExtraDataValue05(ExtraDataValue05::new(d[0])),
+            11 => ExtraData::ExtraDataValue0B(ExtraDataValue0B::new(d[0])),
+            12 => ExtraData::ExtraIntValue0C(ExtraIntValue0C::new(d[0] as i32)),
+            13 => ExtraData::ExtraScript(ExtraScript::new(d[0], d[1])),
+            16 => ExtraData::ExtraDataValue10(ExtraDataValue10::new(d[0])),
+            20 => ExtraData::ExtraRagDollData(ExtraRagDollData::new(d[0])),
+            21 => ExtraData::ExtraIntValue15(ExtraIntValue15::new(d[0] as i32)),
+            25 => ExtraData::ExtraPackage(ExtraPackage::new(d[0], 0, d[1] as i32, d[2] as i32, false, false, false)),
+            26 => ExtraData::ExtraValue(ExtraValue::new(d[0] as i32)),
+            28 => ExtraData::ExtraDataValue1C(ExtraDataValue1C::new(d[0])),
+            32 => ExtraData::ExtraDataValue20(ExtraDataValue20::new(d[0] as i32)),
+            33 => ExtraData::ExtraOwnership(ExtraOwnership::new(d[0])),
+            34 => ExtraData::ExtraGlobal(ExtraGlobal::new(d[0])),
+            41 => ExtraData::ExtraDataValue29(ExtraDataValue29::new(d[0])),
+            44 => ExtraData::ExtraMapMarkerData(ExtraMapMarkerData::new(d[0])),
+            46 => ExtraData::ExtraPair2E(ExtraPair2E::new(d[0] as i32, d[1] as i32)),
+            53 => ExtraData::ExtraDataValue35(ExtraDataValue35::new(d[0])),
+            55 => ExtraData::ExtraEnableParentRef(ExtraEnableParentRef::new(d[0])),
+            59 => ExtraData::ExtraDataValue3B(ExtraDataValue3B::new(d[0])),
+            60 => ExtraData::ExtraDataValue3C(ExtraDataValue3C::new(d[0] as i32)),
+            61 => ExtraData::ExtraSavedHavokData(ExtraSavedHavokData::new(d[0])),
+            63 => ExtraData::ExtraPoison(ExtraPoison::new(d[0])),
+            64 => ExtraData::ExtraDataValue40(ExtraDataValue40::new(d[0])),
+            66 => ExtraData::ExtraSavedAnimation(ExtraSavedAnimation::new(d[0])),
+            68 => ExtraData::ExtraDataValue44(ExtraDataValue44::new(d[0])),
+            70 => ExtraData::ExtraHeadingTarget(ExtraHeadingTarget::new(d[0])),
+            73 => ExtraData::ExtraDataValue49(ExtraDataValue49::new(d[0])),
+            81 => ExtraData::ExtraDataValue51(ExtraDataValue51::new(d[0])),
+            91 => ExtraData::ExtraPair5B(ExtraPair5B::new(d[0] as i32, 0)),
+            97 => ExtraData::ExtraDataValue61(ExtraDataValue61::new(d[0])),
+            98 => ExtraData::ExtraDataValue62(ExtraDataValue62::new(d[0])),
+            99 => ExtraData::ExtraDataValue63(ExtraDataValue63::new(d[0] as i32)),
+            103 => ExtraData::ExtraDataValue67(ExtraDataValue67::new(d[0])),
+            105 => ExtraData::ExtraDataValue69(ExtraDataValue69::new(d[0])),
+            107 => ExtraData::ExtraPrimitive(ExtraPrimitive::new(d[0])),
+            108 => ExtraData::ExtraDataValue6C(ExtraDataValue6C::new(d[0])),
+            111 => ExtraData::ExtraPatrolRefData(ExtraPatrolRefData::new(d[0])),
+            112 => ExtraData::ExtraDataValue70(ExtraDataValue70::new(d[0] as i32)),
+            114 => ExtraData::ExtraDataValue72(ExtraDataValue72::new(d[0])),
+            116 => ExtraData::ExtraDataValue74(ExtraDataValue74::new(d[0])),
+            118 => ExtraData::ExtraDataValue76(ExtraDataValue76::new(d[0])),
+            119 => ExtraData::ExtraPortalRefData(ExtraPortalRefData::new(d[0])),
+            120 => ExtraData::ExtraDataValue78(ExtraDataValue78::new(d[0])),
+            121 => ExtraData::ExtraRoom(ExtraRoom::new(d[0])),
+            137 => ExtraData::ExtraDataValue89(ExtraDataValue89::new(d[0])),
+            _ => panic!("no planted constructor for type {data_type}"),
+        }
+    }
+
+    /// The re-homed accessor rows: (type, entry-relative byte offset,
+    /// accessor). The (type, offset) pairs are the values derived from
+    /// the original executable's accessor bodies, not from either
+    /// implementation's output.
+    const ACCESSOR_TABLE: &[(u8, usize, fn(&ExtraDataList) -> u32)] = &[
+        (16, 0xc, ExtraDataList::field_for_type_16_at_dword_0),
+        (41, 0xc, ExtraDataList::field_for_type_41_at_dword_0),
+        (64, 0xc, ExtraDataList::field_for_type_64_at_dword_0),
+        (44, 0xc, ExtraDataList::field_for_type_44_at_dword_0),
+        (21, 0xc, ExtraDataList::field_for_type_21_at_dword_0),
+        (32, 0xc, ExtraDataList::field_for_type_32_at_dword_0),
+        (33, 0xc, ExtraDataList::field_for_type_33_at_dword_0),
+        (34, 0xc, ExtraDataList::field_for_type_34_at_dword_0),
+        (63, 0xc, ExtraDataList::field_for_type_63_at_dword_0),
+        (13, 0xc, ExtraDataList::field_for_type_13_at_dword_0),
+        (13, 0x10, ExtraDataList::field_for_type_13_at_dword_1),
+        (70, 0xc, ExtraDataList::field_for_type_70_at_dword_0),
+        (73, 0xc, ExtraDataList::field_for_type_73_at_dword_0),
+        (28, 0xc, ExtraDataList::field_for_type_28_at_dword_0),
+        (25, 0xc, ExtraDataList::field_for_type_25_at_dword_0),
+        (25, 0x10, ExtraDataList::field_for_type_25_at_dword_1),
+        (25, 0x14, ExtraDataList::field_for_type_25_at_dword_2),
+        (26, 0xc, ExtraDataList::field_for_type_26_at_dword_0),
+        (53, 0xc, ExtraDataList::field_for_type_53_at_dword_0),
+        (12, 0xc, ExtraDataList::field_for_type_12_at_dword_0),
+        (20, 0xc, ExtraDataList::field_for_type_20_at_dword_0),
+        (55, 0xc, ExtraDataList::field_for_type_55_at_dword_0),
+        (3, 0xc, ExtraDataList::field_for_type_3_at_dword_0),
+        (59, 0xc, ExtraDataList::field_for_type_59_at_dword_0),
+        (137, 0xc, ExtraDataList::field_for_type_137_at_dword_0),
+        (81, 0xc, ExtraDataList::field_for_type_81_at_dword_0),
+        (108, 0xc, ExtraDataList::field_for_type_108_at_dword_0),
+        (107, 0xc, ExtraDataList::field_for_type_107_at_dword_0),
+        (111, 0xc, ExtraDataList::field_for_type_111_at_dword_0),
+        (118, 0xc, ExtraDataList::field_for_type_118_at_dword_0),
+        (119, 0xc, ExtraDataList::field_for_type_119_at_dword_0),
+        (114, 0xc, ExtraDataList::field_for_type_114_at_dword_0),
+        (112, 0xc, ExtraDataList::field_for_type_112_at_dword_0),
+        (60, 0xc, ExtraDataList::field_for_type_60_at_dword_0),
+        (46, 0xc, ExtraDataList::field_for_type_46_at_dword_0),
+        (46, 0x10, ExtraDataList::field_for_type_46_at_dword_1),
+        (11, 0xc, ExtraDataList::field_for_type_11_at_dword_0),
+        (5, 0xc, ExtraDataList::field_for_type_5_at_dword_0),
+        (68, 0xc, ExtraDataList::field_for_type_68_at_dword_0),
+        (116, 0xc, ExtraDataList::field_for_type_116_at_dword_0),
+        (103, 0xc, ExtraDataList::field_for_type_103_at_dword_0),
+        (99, 0xc, ExtraDataList::field_for_type_99_at_dword_0),
+        (98, 0xc, ExtraDataList::field_for_type_98_at_dword_0),
+        (66, 0xc, ExtraDataList::field_for_type_66_at_dword_0),
+        (61, 0xc, ExtraDataList::field_for_type_61_at_dword_0),
+        (91, 0xc, ExtraDataList::field_for_type_91_at_dword_0),
+        (105, 0xc, ExtraDataList::field_for_type_105_at_dword_0),
+        (120, 0xc, ExtraDataList::field_for_type_120_at_dword_0),
+        (121, 0xc, ExtraDataList::field_for_type_121_at_dword_0),
+        (97, 0xc, ExtraDataList::field_for_type_97_at_dword_0),
+    ];
+
+    #[test]
+    fn accessor_table_covers_every_row() {
+        assert_eq!(ACCESSOR_TABLE.len(), 50);
+        for (i, a) in ACCESSOR_TABLE.iter().enumerate() {
+            for b in ACCESSOR_TABLE.iter().skip(i + 1) {
+                assert!((a.0, a.1) != (b.0, b.1));
+            }
+        }
+    }
+
+    #[test]
+    fn every_accessor_returns_planted_field_value() {
+        for &(data_type, byte_offset, accessor) in ACCESSOR_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(planted_entry(
+                data_type,
+                [0xA5A5_0001, 0xA5A5_0002, 0xA5A5_0003],
+            ));
+            let planted = [0xA5A5_0001_u32, 0xA5A5_0002, 0xA5A5_0003]
+                [(byte_offset - 0xC) / 4];
+            assert_eq!(
+                accessor(&list),
+                planted,
+                "type {data_type} offset {byte_offset:#x}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_accessor_returns_zero_when_type_absent() {
+        let empty = ExtraDataList::new();
+        for &(_, _, accessor) in ACCESSOR_TABLE {
+            assert_eq!(accessor(&empty), 0);
+        }
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraCharge(ExtraCharge::new(1.0)));
+        for &(data_type, _, accessor) in ACCESSOR_TABLE {
+            if data_type != 40 {
+                assert_eq!(accessor(&list), 0, "type {data_type}");
+            }
+        }
+    }
+
+    #[test]
+    fn lookup_walks_past_nonmatching_entries() {
+        let mut list = ExtraDataList::new();
+        list.add(planted_entry(25, [0x1111_1111, 0x2222_2222, 0x3333_3333]));
+        list.add(planted_entry(46, [0x4444_4444, 0x5555_5555, 0x6666_6666]));
+        list.add(planted_entry(13, [0x7777_7777, 0x8888_8888, 0x9999_9999]));
+        assert_eq!(list.field_for_type_25_at_dword_0(), 0x1111_1111);
+        assert_eq!(list.field_for_type_25_at_dword_1(), 0x2222_2222);
+        assert_eq!(list.field_for_type_25_at_dword_2(), 0x3333_3333);
+        assert_eq!(list.field_for_type_46_at_dword_1(), 0x5555_5555);
+        assert_eq!(list.field_for_type_13_at_dword_0(), 0x7777_7777);
+    }
+
+    #[test]
+    fn presence_flag_gates_the_lookup() {
+        // Two entries of the type are added, then one is removed: the
+        // removal clears the presence bit even though the duplicate
+        // entry remains in the list, so the lookup must report the
+        // type absent until a later add sets the bit again.
+        let mut list = ExtraDataList::new();
+        list.add(planted_entry(16, [0x1111_2222, 0, 0]));
+        list.add(planted_entry(16, [0x3333_4444, 0, 0]));
+        list.remove_by_type(16);
+        assert_eq!(list.count(), 1);
+        assert_eq!(list.get_by_type(16), None);
+        assert_eq!(list.field_for_type_16_at_dword_0(), 0);
+        list.add(planted_entry(16, [0x5555_6666, 0, 0]));
+        // First match in list order is the surviving duplicate.
+        assert_eq!(list.field_for_type_16_at_dword_0(), 0x3333_4444);
+    }
+
+    #[test]
+    fn type_beyond_lookup_flag_limit_is_absent() {
+        // Type bytes whose flag-byte index reaches the lookup limit
+        // are absent regardless of list state.
+        let list = ExtraDataList::new();
+        assert!(!list.has_type(144));
+        assert_eq!(list.get_by_type(144), None);
+        let mut list = ExtraDataList::new();
+        list.add(planted_entry(16, [0x1234_5678, 0, 0]));
+        assert!(!list.has_type(144));
+        assert_eq!(list.get_by_type(144), None);
+    }
+
+    #[test]
+    fn inlined_object_payloads_have_no_dword_projection() {
+        // Classes whose entry word is a pointer to a separately held
+        // object (lock data, teleport data, room data) or the text
+        // itself (last finished sequence) are held inline in this
+        // model and expose no dword at the payload offset.
+        let lock = ExtraData::ExtraLock(ExtraLock::new(LockData::default()));
+        assert_eq!(lock.payload_dword_at(0xC), None);
+        let teleport = ExtraData::ExtraTeleport(ExtraTeleport::new(TeleportData::default()));
+        assert_eq!(teleport.payload_dword_at(0xC), None);
+        let room = ExtraData::ExtraRoomData(ExtraRoomData::new(RoomData {
+            flags: 0,
+            refs: Vec::new(),
+        }));
+        assert_eq!(room.payload_dword_at(0xC), None);
+        let sequence = ExtraData::ExtraLastFinishedSequence(ExtraLastFinishedSequence::new(
+            "seq".to_string(),
+        ));
+        assert_eq!(sequence.payload_dword_at(0xC), None);
+    }
+}
