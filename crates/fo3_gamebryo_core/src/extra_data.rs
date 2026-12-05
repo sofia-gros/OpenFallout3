@@ -4577,8 +4577,10 @@ impl ExtraDataList {
     }
 
     /// Package-start-location setter: creates the entry when absent;
-    /// otherwise updates location (only when the supplied location is
-    /// non-zero), position and angle from the arguments.
+    /// otherwise updates it. On both paths the location is the world
+    /// handle when it is non-zero and the cell handle otherwise. The
+    /// update path writes location and position only; the angle field
+    /// is written solely by the constructor on the create path.
     pub fn set_package_start_location(
         &mut self,
         world: FormRef,
@@ -4586,8 +4588,8 @@ impl ExtraDataList {
         position: [f32; 3],
         rotation: f32,
     ) {
+        let location = if world != 0 { world } else { cell };
         if self.get_extra_package_start_location().is_none() {
-            let location = if cell != 0 { cell } else { world };
             self.add(ExtraData::ExtraPackageStartLocation(ExtraPackageStartLocation {
                 location,
                 position,
@@ -4596,11 +4598,229 @@ impl ExtraDataList {
             return;
         }
         let entry = self.get_extra_package_start_location_mut().unwrap();
-        if world != 0 {
-            entry.location = world;
-        }
+        entry.location = location;
         entry.position = position;
-        entry.z_angle = rotation;
+    }
+
+    /// Starting-position setter: returns the existing entry unchanged
+    /// when present; otherwise creates it from the supplied rotation
+    /// and position triples (copied from the source reference by the
+    /// canon body) and returns the created entry.
+    pub fn set_starting_position(
+        &mut self,
+        rotation: [f32; 3],
+        position: [f32; 3],
+    ) -> &ExtraData {
+        if self.get_extra_starting_position().is_none() {
+            self.add(ExtraData::ExtraStartingPosition(ExtraStartingPosition::new(
+                rotation, position,
+            )));
+        }
+        self.get_by_type(0x0F).unwrap()
+    }
+
+    /// Container-changes value setter: a zero value is a complete
+    /// no-op (the canon body returns before any lookup); a non-zero
+    /// value is written to the entry, creating it when absent.
+    pub fn set_container_changes_value(&mut self, value: i32) {
+        if value == 0 {
+            return;
+        }
+        if let Some(v) = self.get_extra_int_value15_mut() {
+            v.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraIntValue15(ExtraIntValue15 { value }));
+    }
+
+    /// Reference-pointer setter: when the combined external gate
+    /// (a manager check plus a check on the value itself, neither of
+    /// which is modelled here) blocks the call, it returns without
+    /// touching the list; otherwise the value is written to the
+    /// entry, creating it when absent.
+    pub fn set_reference_pointer(&mut self, value: u32, blocked: bool) {
+        if blocked {
+            return;
+        }
+        if let Some(v) = self.get_extra_data_value1_c_mut() {
+            v.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraDataValue1C(ExtraDataValue1C { value }));
+    }
+
+    /// Trespass-package setter: writes the package handle to the
+    /// entry, creating it when absent. Replacing a held package
+    /// releases the old one (reference-count bookkeeping modelled as
+    /// the value replacement itself).
+    pub fn set_trespass_package(&mut self, package: u32) {
+        if let Some(v) = self.get_extra_value_mut() {
+            v.value = package as i32;
+            return;
+        }
+        self.add(ExtraData::ExtraValue(ExtraValue { value: package as i32 }));
+    }
+
+    /// Leveled-item setter: writes the value to the entry, creating
+    /// it when absent, and clears the entry's flag byte on both
+    /// paths (the constructor sets the flag, and the canon body
+    /// clears it again after the create-or-find).
+    pub fn set_leveled_item(&mut self, value: i32) {
+        if let Some(v) = self.get_extra_int_value2_f_mut() {
+            v.value = value;
+            v.flag = 0;
+            return;
+        }
+        self.add(ExtraData::ExtraIntValue2F(ExtraIntValue2F { value, flag: 0 }));
+    }
+
+    /// Run-once pack registration: ensures the entry exists (creating
+    /// it with an empty pack list when absent), then records the
+    /// pack in the entry's list unless it is already recorded. The
+    /// canon body also stores the low byte of the second argument
+    /// alongside each pack; the modelled pack list holds the pack
+    /// handles only, so that byte is not retained here.
+    pub fn add_run_once_pack(&mut self, pack: FormRef, byte_value: i32) {
+        let _ = byte_value;
+        if self.get_extra_run_once_packs().is_none() {
+            self.add(ExtraData::ExtraRunOncePacks(ExtraRunOncePacks::new(vec![])));
+        }
+        let packs = &mut self.get_extra_run_once_packs_mut().unwrap().packs;
+        if !packs.contains(&pack) {
+            packs.push(pack);
+        }
+    }
+
+    /// Item-dropper data setter: a zero value removes the entry;
+    /// otherwise the value is written to the entry, creating it when
+    /// absent (the constructor zeroes the field and the canon body
+    /// stores the value after the create).
+    pub fn set_item_dropper_data(&mut self, value: u32) {
+        if value == 0 {
+            self.remove_by_type(0x39);
+            return;
+        }
+        if let Some(v) = self.get_extra_multi_bound_data_mut() {
+            v.data = value;
+            return;
+        }
+        self.add(ExtraData::ExtraMultiBoundData(ExtraMultiBoundData { data: value }));
+    }
+
+    /// Data-value (0x6C) setter: a zero value removes the entry;
+    /// otherwise the value is written to the entry, creating it when
+    /// absent.
+    pub fn set_data_value_6c(&mut self, value: u32) {
+        if value == 0 {
+            self.remove_by_type(0x6C);
+            return;
+        }
+        if let Some(v) = self.get_extra_data_value6c_mut() {
+            v.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraDataValue6C(ExtraDataValue6C { value }));
+    }
+
+    /// Data-value (0x70) setter: writes the value to the entry,
+    /// creating it when absent.
+    pub fn set_data_value_70(&mut self, value: i32) {
+        if let Some(v) = self.get_extra_data_value70_mut() {
+            v.data = value;
+            return;
+        }
+        self.add(ExtraData::ExtraDataValue70(ExtraDataValue70 { data: value }));
+    }
+
+    /// Leveled-creature pair setter: when either handle is zero the
+    /// entry is removed; otherwise both handles are written to the
+    /// entry, creating it when absent (the constructor zeroes both
+    /// fields and the canon body stores both after the create).
+    pub fn set_leveled_creature_pair(&mut self, first: u32, second: u32) {
+        if first == 0 || second == 0 {
+            self.remove_by_type(0x2E);
+            return;
+        }
+        if let Some(v) = self.get_extra_pair2_e_mut() {
+            v.first = first as i32;
+            v.second = second as i32;
+            return;
+        }
+        self.add(ExtraData::ExtraPair2E(ExtraPair2E {
+            first: first as i32,
+            second: second as i32,
+        }));
+    }
+
+    /// Seen-data setter: a zero value removes the entry; otherwise
+    /// the value is written to the entry, creating it when absent
+    /// (replacing a held value releases the old one, modelled as the
+    /// value replacement itself).
+    pub fn set_seen_data(&mut self, value: u32) {
+        if value == 0 {
+            self.remove_by_type(0x05);
+            return;
+        }
+        if let Some(v) = self.get_extra_data_value05_mut() {
+            v.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraDataValue05(ExtraDataValue05 { value }));
+    }
+
+    /// North-rotation setter: a zero (or unordered) value removes
+    /// the entry; otherwise the value is written to the entry,
+    /// creating it when absent.
+    pub fn set_north_rotation(&mut self, value: f32) {
+        if value == 0.0 || value.is_nan() {
+            self.remove_by_type(0x43);
+            return;
+        }
+        if let Some(v) = self.get_extra_float_value43_mut() {
+            v.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraFloatValue43(ExtraFloatValue43 { value }));
+    }
+
+    /// Hot-key setter: stores the low byte of the value in the
+    /// entry, creating it when absent.
+    pub fn set_hot_key(&mut self, value: i32) {
+        let byte = value as u8;
+        if let Some(v) = self.get_extra_byte_value4_a_mut() {
+            v.value = byte;
+            return;
+        }
+        self.add(ExtraData::ExtraByteValue4A(ExtraByteValue4A { value: byte }));
+    }
+
+    /// Info-general-topic setter: writes the value to the entry,
+    /// creating it when absent.
+    pub fn set_info_general_topic(&mut self, value: i32) {
+        if let Some(v) = self.get_extra_info_general_topic_mut() {
+            v.value = value;
+            return;
+        }
+        self.add(ExtraData::ExtraInfoGeneralTopic(ExtraInfoGeneralTopic::new(value, 0)));
+    }
+
+    /// Pair (0x5B) setter: writes both fields to the entry, creating
+    /// it when absent.
+    pub fn set_pair_5b(&mut self, first: i32, second: i32) {
+        if let Some(v) = self.get_extra_pair5_b_mut() {
+            v.first = first;
+            v.second = second;
+            return;
+        }
+        self.add(ExtraData::ExtraPair5B(ExtraPair5B { first, second }));
+    }
+
+    /// Faction-changes entry creation: creates the entry only when
+    /// absent; a present entry is left completely untouched.
+    pub fn ensure_faction_changes_entry(&mut self) {
+        if self.get_extra_data_value5_e().is_none() {
+            self.add(ExtraData::new_for_type_94());
+        }
     }
 
     /// Consume the saved-animation entry: returns its data and removes
@@ -11611,5 +11831,340 @@ mod health_percentage_setter_tests {
         assert_eq!(list.count(), total_before);
         assert_eq!(count_of_type(&list, 0x25), 1);
         assert_eq!(list.get_extra_health_percentage().map(|h| h.health), Some(3.25));
+    }
+}
+
+#[cfg(test)]
+mod bespoke_get_or_create_tests {
+    use super::*;
+
+    fn count_of_type(list: &ExtraDataList, type_id: u8) -> usize {
+        list.entries().iter().filter(|e| e.type_id() == type_id).count()
+    }
+
+    #[test]
+    fn starting_position_returns_existing_or_creates_entry() {
+        let mut list = ExtraDataList::new();
+        let created = list.set_starting_position([0.1, 0.2, 0.3], [4.0, 5.0, 6.0]).clone();
+        assert_eq!(created.type_id(), 0x0F);
+        assert_eq!(count_of_type(&list, 0x0F), 1);
+        let stored = list.get_extra_starting_position().unwrap();
+        assert_eq!(stored.rotation, [0.1, 0.2, 0.3]);
+        assert_eq!(stored.position, [4.0, 5.0, 6.0]);
+        // Present: the existing entry is returned unchanged.
+        let again = list.set_starting_position([9.0, 9.0, 9.0], [8.0, 8.0, 8.0]).clone();
+        assert_eq!(again, created);
+        assert_eq!(count_of_type(&list, 0x0F), 1);
+        let stored = list.get_extra_starting_position().unwrap();
+        assert_eq!(stored.rotation, [0.1, 0.2, 0.3]);
+        assert_eq!(stored.position, [4.0, 5.0, 6.0]);
+    }
+
+    #[test]
+    fn lock_data_replaces_present_or_creates_absent() {
+        let first = LockData { key: 7, field_04: 1, field_08: 2, field_0c: 3, field_10: 4 };
+        let second = LockData { key: 8, field_04: 5, field_08: 6, field_0c: 7, field_10: 8 };
+        let mut list = ExtraDataList::new();
+        list.set_lock_data(first);
+        assert_eq!(list.get_extra_lock().map(|l| l.data), Some(first));
+        list.set_lock_data(second);
+        assert_eq!(count_of_type(&list, 0x2A), 1);
+        assert_eq!(list.get_extra_lock().map(|l| l.data), Some(second));
+    }
+
+    #[test]
+    fn container_changes_value_zero_is_noop_and_nonzero_sets_or_creates() {
+        let mut list = ExtraDataList::new();
+        list.set_container_changes_value(0);
+        assert!(!list.has_type(0x15));
+        // Create path lands at the head (prepend type).
+        list.add(ExtraData::new_for_type_36(7));
+        list.set_container_changes_value(42);
+        assert_eq!(list.entries().first().map(|e| e.type_id()), Some(0x15));
+        assert_eq!(list.get_extra_int_value15().map(|v| v.value), Some(42));
+        // Present path stores; a later zero call leaves it untouched.
+        list.set_container_changes_value(-3);
+        assert_eq!(list.get_extra_int_value15().map(|v| v.value), Some(-3));
+        list.set_container_changes_value(0);
+        assert_eq!(list.get_extra_int_value15().map(|v| v.value), Some(-3));
+        assert_eq!(count_of_type(&list, 0x15), 1);
+    }
+
+    #[test]
+    fn time_left_value_sets_present_or_creates_absent() {
+        let mut list = ExtraDataList::new();
+        list.set_float_value_27(1.5);
+        assert_eq!(list.get_extra_float_value27().map(|v| v.value), Some(1.5));
+        list.set_float_value_27(-0.5);
+        assert_eq!(count_of_type(&list, 0x27), 1);
+        assert_eq!(list.get_extra_float_value27().map(|v| v.value), Some(-0.5));
+    }
+
+    #[test]
+    fn enable_parent_marker_adds_and_removes() {
+        let mut list = ExtraDataList::new();
+        list.set_enable_parent(true);
+        assert!(list.has_type(0x1F));
+        list.set_enable_parent(true);
+        assert_eq!(count_of_type(&list, 0x1F), 1);
+        list.set_enable_parent(false);
+        assert!(!list.has_type(0x1F));
+        list.set_enable_parent(false);
+        assert!(!list.has_type(0x1F));
+    }
+
+    #[test]
+    fn worn_markers_follow_persistent_flag() {
+        let mut list = ExtraDataList::new();
+        list.set_worn(true, true);
+        assert!(list.has_type(0x17));
+        assert!(!list.has_type(0x16));
+        list.set_worn(true, false);
+        assert!(list.has_type(0x16));
+        list.set_worn(false, true);
+        assert!(!list.has_type(0x17));
+        assert!(list.has_type(0x16));
+        list.set_worn(false, false);
+        assert!(!list.has_type(0x16));
+    }
+
+    #[test]
+    fn package_start_location_location_priority_and_angle_untouched_on_update() {
+        let mut list = ExtraDataList::new();
+        // Create with world == 0: location falls back to the cell.
+        list.set_package_start_location(0, 55, [1.0, 2.0, 3.0], 0.25);
+        let e = list.get_extra_package_start_location().unwrap();
+        assert_eq!(e.location, 55);
+        assert_eq!(e.position, [1.0, 2.0, 3.0]);
+        assert_eq!(e.z_angle, 0.25);
+        // Update: world wins when non-zero; the angle is not rewritten.
+        list.set_package_start_location(77, 99, [4.0, 5.0, 6.0], 9.0);
+        let e = list.get_extra_package_start_location().unwrap();
+        assert_eq!(e.location, 77);
+        assert_eq!(e.position, [4.0, 5.0, 6.0]);
+        assert_eq!(e.z_angle, 0.25);
+        // Update with world == 0: location falls back to the cell again.
+        list.set_package_start_location(0, 66, [7.0, 8.0, 9.0], 1.0);
+        let e = list.get_extra_package_start_location().unwrap();
+        assert_eq!(e.location, 66);
+        assert_eq!(e.z_angle, 0.25);
+        assert_eq!(count_of_type(&list, 0x18), 1);
+        // Create with world non-zero: location is the world.
+        let mut list = ExtraDataList::new();
+        list.set_package_start_location(12, 34, [0.0, 0.0, 0.0], 0.5);
+        assert_eq!(list.get_extra_package_start_location().map(|e| e.location), Some(12));
+    }
+
+    #[test]
+    fn float_56_value_sets_present_or_creates_absent() {
+        let mut list = ExtraDataList::new();
+        list.set_float_value_56(2.25);
+        assert_eq!(list.get_extra_float_value56().map(|v| v.value), Some(2.25));
+        list.set_float_value_56(-1.0);
+        assert_eq!(count_of_type(&list, 0x56), 1);
+        assert_eq!(list.get_extra_float_value56().map(|v| v.value), Some(-1.0));
+    }
+
+    #[test]
+    fn reference_pointer_blocked_gate_and_set_or_create() {
+        let mut list = ExtraDataList::new();
+        list.set_reference_pointer(10, true);
+        assert!(!list.has_type(0x1C));
+        list.set_reference_pointer(10, false);
+        assert_eq!(list.get_extra_data_value1_c().map(|v| v.value), Some(10));
+        list.set_reference_pointer(20, true);
+        assert_eq!(list.get_extra_data_value1_c().map(|v| v.value), Some(10));
+        list.set_reference_pointer(20, false);
+        assert_eq!(count_of_type(&list, 0x1C), 1);
+        assert_eq!(list.get_extra_data_value1_c().map(|v| v.value), Some(20));
+    }
+
+    #[test]
+    fn trespass_package_replaces_present_or_creates_absent() {
+        let mut list = ExtraDataList::new();
+        list.set_trespass_package(123);
+        assert_eq!(list.get_extra_value().map(|v| v.value), Some(123));
+        list.set_trespass_package(456);
+        assert_eq!(count_of_type(&list, 0x1A), 1);
+        assert_eq!(list.get_extra_value().map(|v| v.value), Some(456));
+    }
+
+    #[test]
+    fn leveled_item_stores_value_and_clears_flag_on_both_paths() {
+        let mut list = ExtraDataList::new();
+        list.set_leveled_item(9);
+        let e = list.get_extra_int_value2_f().unwrap();
+        assert_eq!(e.value, 9);
+        assert_eq!(e.flag, 0);
+        // Present path: a set flag is cleared while the value updates.
+        list.get_extra_int_value2_f_mut().unwrap().flag = 1;
+        list.set_leveled_item(-2);
+        let e = list.get_extra_int_value2_f().unwrap();
+        assert_eq!(e.value, -2);
+        assert_eq!(e.flag, 0);
+        assert_eq!(count_of_type(&list, 0x2F), 1);
+    }
+
+    #[test]
+    fn run_once_packs_creates_entry_and_adds_pack_once() {
+        let mut list = ExtraDataList::new();
+        list.add_run_once_pack(100, 1);
+        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.clone()), Some(vec![100]));
+        list.add_run_once_pack(100, 0);
+        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.len()), Some(1));
+        list.add_run_once_pack(200, 1);
+        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.clone()), Some(vec![100, 200]));
+        assert_eq!(count_of_type(&list, 0x1B), 1);
+    }
+
+    #[test]
+    fn item_dropper_data_sets_or_creates_and_zero_removes() {
+        let mut list = ExtraDataList::new();
+        list.set_item_dropper_data(0);
+        assert!(!list.has_type(0x39));
+        list.set_item_dropper_data(77);
+        assert_eq!(list.get_extra_multi_bound_data().map(|v| v.data), Some(77));
+        list.set_item_dropper_data(78);
+        assert_eq!(count_of_type(&list, 0x39), 1);
+        assert_eq!(list.get_extra_multi_bound_data().map(|v| v.data), Some(78));
+        list.set_item_dropper_data(0);
+        assert!(!list.has_type(0x39));
+    }
+
+    #[test]
+    fn data_value_6c_sets_or_creates_and_zero_removes() {
+        let mut list = ExtraDataList::new();
+        list.set_data_value_6c(5);
+        assert_eq!(list.get_extra_data_value6c().map(|v| v.value), Some(5));
+        list.set_data_value_6c(6);
+        assert_eq!(count_of_type(&list, 0x6C), 1);
+        assert_eq!(list.get_extra_data_value6c().map(|v| v.value), Some(6));
+        list.set_data_value_6c(0);
+        assert!(!list.has_type(0x6C));
+    }
+
+    #[test]
+    fn data_value_70_sets_present_or_creates_absent() {
+        let mut list = ExtraDataList::new();
+        list.set_data_value_70(-11);
+        assert_eq!(list.get_extra_data_value70().map(|v| v.data), Some(-11));
+        list.set_data_value_70(12);
+        assert_eq!(count_of_type(&list, 0x70), 1);
+        assert_eq!(list.get_extra_data_value70().map(|v| v.data), Some(12));
+    }
+
+    #[test]
+    fn levelled_creature_modifier_value_four_removes_and_other_sets_or_creates() {
+        let mut list = ExtraDataList::new();
+        list.set_data_value_1e(2);
+        assert_eq!(list.get_extra_data_value1_e().map(|v| v.data), Some(2));
+        list.set_data_value_1e(3);
+        assert_eq!(count_of_type(&list, 0x1E), 1);
+        assert_eq!(list.get_extra_data_value1_e().map(|v| v.data), Some(3));
+        list.set_data_value_1e(4);
+        assert!(!list.has_type(0x1E));
+    }
+
+    #[test]
+    fn leveled_creature_pair_sets_or_creates_and_missing_side_removes() {
+        let mut list = ExtraDataList::new();
+        list.set_leveled_creature_pair(10, 20);
+        let e = list.get_extra_pair2_e().unwrap();
+        assert_eq!(e.first, 10);
+        assert_eq!(e.second, 20);
+        list.set_leveled_creature_pair(30, 40);
+        let e = list.get_extra_pair2_e().unwrap();
+        assert_eq!(e.first, 30);
+        assert_eq!(e.second, 40);
+        assert_eq!(count_of_type(&list, 0x2E), 1);
+        list.set_leveled_creature_pair(0, 40);
+        assert!(!list.has_type(0x2E));
+        list.set_leveled_creature_pair(10, 20);
+        list.set_leveled_creature_pair(10, 0);
+        assert!(!list.has_type(0x2E));
+    }
+
+    #[test]
+    fn seen_data_sets_or_creates_and_zero_removes() {
+        let mut list = ExtraDataList::new();
+        list.set_seen_data(900);
+        assert_eq!(list.get_extra_data_value05().map(|v| v.value), Some(900));
+        list.set_seen_data(901);
+        assert_eq!(count_of_type(&list, 0x05), 1);
+        assert_eq!(list.get_extra_data_value05().map(|v| v.value), Some(901));
+        list.set_seen_data(0);
+        assert!(!list.has_type(0x05));
+    }
+
+    #[test]
+    fn north_rotation_sets_or_creates_and_zero_removes() {
+        let mut list = ExtraDataList::new();
+        list.set_north_rotation(0.75);
+        assert_eq!(list.get_extra_float_value43().map(|v| v.value), Some(0.75));
+        list.set_north_rotation(-0.25);
+        assert_eq!(count_of_type(&list, 0x43), 1);
+        assert_eq!(list.get_extra_float_value43().map(|v| v.value), Some(-0.25));
+        list.set_north_rotation(0.0);
+        assert!(!list.has_type(0x43));
+    }
+
+    #[test]
+    fn multi_bound_data_62_sets_or_creates_and_zero_removes() {
+        let mut list = ExtraDataList::new();
+        list.set_data_value_62(31);
+        assert_eq!(list.get_extra_data_value62().map(|v| v.data), Some(31));
+        list.set_data_value_62(32);
+        assert_eq!(count_of_type(&list, 0x62), 1);
+        assert_eq!(list.get_extra_data_value62().map(|v| v.data), Some(32));
+        list.set_data_value_62(0);
+        assert!(!list.has_type(0x62));
+    }
+
+    #[test]
+    fn hot_key_stores_low_byte_on_both_paths() {
+        let mut list = ExtraDataList::new();
+        list.set_hot_key(0x1AB);
+        assert_eq!(list.get_extra_byte_value4_a().map(|v| v.value), Some(0xAB));
+        list.set_hot_key(0x207);
+        assert_eq!(count_of_type(&list, 0x4A), 1);
+        assert_eq!(list.get_extra_byte_value4_a().map(|v| v.value), Some(0x07));
+    }
+
+    #[test]
+    fn info_general_topic_stores_value_on_both_paths() {
+        let mut list = ExtraDataList::new();
+        list.set_info_general_topic(64);
+        let e = list.get_extra_info_general_topic().unwrap();
+        assert_eq!(e.value, 64);
+        assert_eq!(e.data_serialized_len, 0);
+        list.set_info_general_topic(-64);
+        assert_eq!(count_of_type(&list, 0x4D), 1);
+        assert_eq!(list.get_extra_info_general_topic().map(|v| v.value), Some(-64));
+    }
+
+    #[test]
+    fn pair_5b_stores_both_fields_on_both_paths() {
+        let mut list = ExtraDataList::new();
+        list.set_pair_5b(3, -4);
+        let e = list.get_extra_pair5_b().unwrap();
+        assert_eq!(e.first, 3);
+        assert_eq!(e.second, -4);
+        list.set_pair_5b(-5, 6);
+        let e = list.get_extra_pair5_b().unwrap();
+        assert_eq!(e.first, -5);
+        assert_eq!(e.second, 6);
+        assert_eq!(count_of_type(&list, 0x5B), 1);
+    }
+
+    #[test]
+    fn faction_changes_entry_created_only_when_absent() {
+        let mut list = ExtraDataList::new();
+        list.ensure_faction_changes_entry();
+        assert!(list.has_type(0x5E));
+        assert_eq!(list.get_extra_data_value5_e().map(|v| v.value), Some(0));
+        let total = list.count();
+        list.ensure_faction_changes_entry();
+        assert_eq!(list.count(), total);
+        assert_eq!(count_of_type(&list, 0x5E), 1);
     }
 }
