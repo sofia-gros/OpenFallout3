@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 650 件の
-//! 初期化関数 (25 件ずつ 26 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 725 件の
+//! 初期化関数 (25 件ずつ 29 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1138,6 +1138,99 @@ static COMBAT_STAFF_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fCombatS
 static KNOCKDOWN_AGIL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fKnockdownAgilBase");
 static KNOCKDOWN_AGIL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fKnockdownAgilMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、27 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KNOCKDOWN_DAMAGE_BASE: GameSetting = GameSetting::new(0x0000_0000, "fKnockdownDamageBase");
+static KNOCKDOWN_DAMAGE_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fKnockdownDamageMult");
+static KNOCKDOWN_CHANCE: GameSetting = GameSetting::new(0x3e80_0000, "fKnockdownChance");
+static KNOCKBACK_AGIL_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fKnockbackAgilBase");
+static KNOCKBACK_AGIL_MULT: GameSetting = GameSetting::new(0xbc03_126f, "fKnockbackAgilMult");
+static KNOCKBACK_DAMAGE_BASE: GameSetting = GameSetting::new(0x4248_0000, "fKnockbackDamageBase");
+static KNOCKBACK_DAMAGE_MULT: GameSetting = GameSetting::new(0x4120_0000, "fKnockbackDamageMult");
+static KNOCKBACK_FORCE_MAX: GameSetting = GameSetting::new(0x4400_0000, "fKnockbackForceMax");
+static KNOCKBACK_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fKnockbackTime");
+static FATIGUE_ATTACK_WEAPON_BASE: GameSetting = GameSetting::new(0x4100_0000, "fFatigueAttackWeaponBase");
+static FATIGUE_ATTACK_WEAPON_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fFatigueAttackWeaponMult");
+static POWER_ATTACK_FATIGUE_PENALTY: GameSetting = GameSetting::new(0x40a0_0000, "fPowerAttackFatiguePenalty");
+static FATIGUE_BLOCK_BASE: GameSetting = GameSetting::new(0x0000_0000, "fFatigueBlockBase");
+static FATIGUE_BLOCK_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fFatigueBlockMult");
+static FATIGUE_BLOCK_SKILL_BASE: GameSetting = GameSetting::new(0x40a0_0000, "fFatigueBlockSkillBase");
+static FATIGUE_BLOCK_SKILL_MULT: GameSetting = GameSetting::new(0xbd23_d70a, "fFatigueBlockSkillMult");
+static MARKSMAN_FATIGUE_BURN_PER_SECOND: GameSetting = GameSetting::new(0x4170_0000, "fMarksmanFatigueBurnPerSecond");
+static MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL: GameSetting = GameSetting::new(0x0000_0014, "iMarksmanFatigueBurnPerSecondSkill");
+static MARKSMAN_FATIGUE_BURN_PER_SHOT: GameSetting = GameSetting::new(0x40a0_0000, "fMarksmanFatigueBurnPerShot");
+static FLEE_DISTANCE_EXTERIOR: GameSetting = GameSetting::new(0x44fa_0000, "fFleeDistanceExterior");
+static FLEE_DISTANCE_INTERIOR: GameSetting = GameSetting::new(0x4396_0000, "fFleeDistanceInterior");
+static FLEE_DONE_DISTANCE_EXTERIOR: GameSetting = GameSetting::new(0x451c_4000, "fFleeDoneDistanceExterior");
+static FLEE_DONE_DISTANCE_INTERIOR: GameSetting = GameSetting::new(0x4416_0000, "fFleeDoneDistanceInterior");
+static AI_COMBAT_FLEE_SCORE_THRESHOLD: GameSetting = GameSetting::new(0x4120_0000, "fAICombatFleeScoreThreshold");
+static GUN_SPREAD_COND_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadCondBase");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、28 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static GUN_SPREAD_COND_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fGunSpreadCondMult");
+static GUN_SPREAD_SKILL_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadSkillBase");
+static GUN_SPREAD_SKILL_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fGunSpreadSkillMult");
+static GUN_SPREAD_ARM_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadArmBase");
+static GUN_SPREAD_ARM_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fGunSpreadArmMult");
+static GUN_SPREAD_NPC_ARM_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fGunSpreadNPCArmBase");
+static GUN_SPREAD_NPC_ARM_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadNPCArmMult");
+static GUN_SPREAD_HEAD_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadHeadBase");
+static GUN_SPREAD_HEAD_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fGunSpreadHeadMult");
+static GUN_SPREAD_DRIFT_BASE: GameSetting = GameSetting::new(0x0000_0000, "fGunSpreadDriftBase");
+static GUN_SPREAD_DRIFT_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fGunSpreadDriftMult");
+static GUN_SPREAD_IRON_SIGHTS_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadIronSightsBase");
+static GUN_SPREAD_IRON_SIGHTS_MULT: GameSetting = GameSetting::new(0xbf26_6666, "fGunSpreadIronSightsMult");
+static GUN_SPREAD_CROUCH_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadCrouchBase");
+static GUN_SPREAD_CROUCH_MULT: GameSetting = GameSetting::new(0xbecc_cccd, "fGunSpreadCrouchMult");
+static GUN_SPREAD_WALK_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadWalkBase");
+static GUN_SPREAD_WALK_MULT: GameSetting = GameSetting::new(0x0000_0000, "fGunSpreadWalkMult");
+static GUN_SPREAD_RUN_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadRunBase");
+static GUN_SPREAD_RUN_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadRunMult");
+static GUN_SHELL_ROTATE_SPEED: GameSetting = GameSetting::new(0x4396_0000, "fGunShellRotateSpeed");
+static GUN_SHELL_EJECT_SPEED: GameSetting = GameSetting::new(0x42c8_0000, "fGunShellEjectSpeed");
+static GUN_SHELL_LIFETIME: GameSetting = GameSetting::new(0x40a0_0000, "fGunShellLifetime");
+static GUN_SHELL_DIRECTION_RANDOMIZE: GameSetting = GameSetting::new(0x3dcc_cccd, "fGunShellDirectionRandomize");
+static GUN_SHELL_ROTATE_RANDOMIZE: GameSetting = GameSetting::new(0x3dcc_cccd, "fGunShellRotateRandomize");
+static GUN_SHELL_CAMERA_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fGunShellCameraDistance");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、29 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static GUN_DECAL_CAMERA_DISTANCE: GameSetting = GameSetting::new(0x4500_0000, "fGunDecalCameraDistance");
+static GUN_PARTICLE_CAMERA_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fGunParticleCameraDistance");
+static GUN_REFERENCE_SKILL: GameSetting = GameSetting::new(0x0000_0000, "fGunReferenceSkill");
+static DEBRIS_FADE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fDebrisFadeTime");
+static DEBRIS_MAX_COUNT: GameSetting = GameSetting::new(0x0000_0019, "iDebrisMaxCount");
+static NON_ATTACK_GUN_WOBBLE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fNonAttackGunWobbleMult");
+static GUN_WOBBLE_MULT_SCOPE: GameSetting = GameSetting::new(0x3e4c_cccd, "fGunWobbleMultScope");
+static GUN_WOBBLE_CHASE_DRIFT_TIME: GameSetting = GameSetting::new(0x3f40_0000, "fGunWobbleChaseDriftTime");
+static GRENADE_AGE_MAX: GameSetting = GameSetting::new(0x42b4_0000, "fGrenadeAgeMax");
+static MINE_AGE_MAX: GameSetting = GameSetting::new(0x0000_0000, "fMineAgeMax");
+static ARROW_SPEED_MULT: GameSetting = GameSetting::new(0x44bb_8000, "fArrowSpeedMult");
+static ARROW_AGE_MAX: GameSetting = GameSetting::new(0x42b4_0000, "fArrowAgeMax");
+static ARROW_BOUNCE_ROTATE_SPEED: GameSetting = GameSetting::new(0x40f0_0000, "fArrowBounceRotateSpeed");
+static ARROW_BOUNCE_LINEAR_SPEED: GameSetting = GameSetting::new(0x3dcc_cccd, "fArrowBounceLinearSpeed");
+static ARROW_BOUNCE_BLOCK_PERCENTAGE: GameSetting = GameSetting::new(0x3f73_3333, "fArrowBounceBlockPercentage");
+static ARROW_GRAVITY_BASE: GameSetting = GameSetting::new(0x3e99_999a, "fArrowGravityBase");
+static ARROW_GRAVITY_MULT: GameSetting = GameSetting::new(0x3b03_126f, "fArrowGravityMult");
+static ARROW_GRAVITY_MIN: GameSetting = GameSetting::new(0x3d4c_cccd, "fArrowGravityMin");
+static ARROW_BOW_TIMER_BASE: GameSetting = GameSetting::new(0x3e80_0000, "fArrowBowTimerBase");
+static ARROW_BOW_TIMER_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fArrowBowTimerMult");
+static ARROW_WEAK_SPEED: GameSetting = GameSetting::new(0x3c23_d70a, "fArrowWeakSpeed");
+static ARROW_WEAK_GRAVITY: GameSetting = GameSetting::new(0x3fe0_0000, "fArrowWeakGravity");
+static IRON_SIGHTS_FOV_TIME_CHANGE: GameSetting = GameSetting::new(0x3e80_0000, "fIronSightsFOVTimeChange");
+static VATS_TARGET_FOV_MULT_NEAR: GameSetting = GameSetting::new(0x4238_0000, "fVATSTargetFOVMultNear");
+static VATS_TARGET_FOV_MULT_FAR: GameSetting = GameSetting::new(0x41f0_0000, "fVATSTargetFOVMultFar");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1890,6 +1983,93 @@ pub static TWENTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &COMBAT_STAFF_TIMER,
     &KNOCKDOWN_AGIL_BASE,
     &KNOCKDOWN_AGIL_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、27 番目の 25 件)。
+pub static TWENTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &KNOCKDOWN_DAMAGE_BASE,
+    &KNOCKDOWN_DAMAGE_MULT,
+    &KNOCKDOWN_CHANCE,
+    &KNOCKBACK_AGIL_BASE,
+    &KNOCKBACK_AGIL_MULT,
+    &KNOCKBACK_DAMAGE_BASE,
+    &KNOCKBACK_DAMAGE_MULT,
+    &KNOCKBACK_FORCE_MAX,
+    &KNOCKBACK_TIME,
+    &FATIGUE_ATTACK_WEAPON_BASE,
+    &FATIGUE_ATTACK_WEAPON_MULT,
+    &POWER_ATTACK_FATIGUE_PENALTY,
+    &FATIGUE_BLOCK_BASE,
+    &FATIGUE_BLOCK_MULT,
+    &FATIGUE_BLOCK_SKILL_BASE,
+    &FATIGUE_BLOCK_SKILL_MULT,
+    &MARKSMAN_FATIGUE_BURN_PER_SECOND,
+    &MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL,
+    &MARKSMAN_FATIGUE_BURN_PER_SHOT,
+    &FLEE_DISTANCE_EXTERIOR,
+    &FLEE_DISTANCE_INTERIOR,
+    &FLEE_DONE_DISTANCE_EXTERIOR,
+    &FLEE_DONE_DISTANCE_INTERIOR,
+    &AI_COMBAT_FLEE_SCORE_THRESHOLD,
+    &GUN_SPREAD_COND_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、28 番目の 25 件)。
+pub static TWENTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &GUN_SPREAD_COND_MULT,
+    &GUN_SPREAD_SKILL_BASE,
+    &GUN_SPREAD_SKILL_MULT,
+    &GUN_SPREAD_ARM_BASE,
+    &GUN_SPREAD_ARM_MULT,
+    &GUN_SPREAD_NPC_ARM_BASE,
+    &GUN_SPREAD_NPC_ARM_MULT,
+    &GUN_SPREAD_HEAD_BASE,
+    &GUN_SPREAD_HEAD_MULT,
+    &GUN_SPREAD_DRIFT_BASE,
+    &GUN_SPREAD_DRIFT_MULT,
+    &GUN_SPREAD_IRON_SIGHTS_BASE,
+    &GUN_SPREAD_IRON_SIGHTS_MULT,
+    &GUN_SPREAD_CROUCH_BASE,
+    &GUN_SPREAD_CROUCH_MULT,
+    &GUN_SPREAD_WALK_BASE,
+    &GUN_SPREAD_WALK_MULT,
+    &GUN_SPREAD_RUN_BASE,
+    &GUN_SPREAD_RUN_MULT,
+    &GUN_SHELL_ROTATE_SPEED,
+    &GUN_SHELL_EJECT_SPEED,
+    &GUN_SHELL_LIFETIME,
+    &GUN_SHELL_DIRECTION_RANDOMIZE,
+    &GUN_SHELL_ROTATE_RANDOMIZE,
+    &GUN_SHELL_CAMERA_DISTANCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、29 番目の 25 件)。
+pub static TWENTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &GUN_DECAL_CAMERA_DISTANCE,
+    &GUN_PARTICLE_CAMERA_DISTANCE,
+    &GUN_REFERENCE_SKILL,
+    &DEBRIS_FADE_TIME,
+    &DEBRIS_MAX_COUNT,
+    &NON_ATTACK_GUN_WOBBLE_MULT,
+    &GUN_WOBBLE_MULT_SCOPE,
+    &GUN_WOBBLE_CHASE_DRIFT_TIME,
+    &GRENADE_AGE_MAX,
+    &MINE_AGE_MAX,
+    &ARROW_SPEED_MULT,
+    &ARROW_AGE_MAX,
+    &ARROW_BOUNCE_ROTATE_SPEED,
+    &ARROW_BOUNCE_LINEAR_SPEED,
+    &ARROW_BOUNCE_BLOCK_PERCENTAGE,
+    &ARROW_GRAVITY_BASE,
+    &ARROW_GRAVITY_MULT,
+    &ARROW_GRAVITY_MIN,
+    &ARROW_BOW_TIMER_BASE,
+    &ARROW_BOW_TIMER_MULT,
+    &ARROW_WEAK_SPEED,
+    &ARROW_WEAK_GRAVITY,
+    &IRON_SIGHTS_FOV_TIME_CHANGE,
+    &VATS_TARGET_FOV_MULT_NEAR,
+    &VATS_TARGET_FOV_MULT_FAR,
 ];
 
 // ---------------------------------------------------------------------------
@@ -5249,6 +5429,393 @@ pub fn initialize_setting_knockdown_agil_mult() {
     initialize_setting(&KNOCKDOWN_AGIL_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、27 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fKnockdownDamageBase)。
+pub fn initialize_setting_knockdown_damage_base() {
+    initialize_setting(&KNOCKDOWN_DAMAGE_BASE);
+}
+
+/// 初期化関数 (fKnockdownDamageMult)。
+pub fn initialize_setting_knockdown_damage_mult() {
+    initialize_setting(&KNOCKDOWN_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fKnockdownChance)。
+pub fn initialize_setting_knockdown_chance() {
+    initialize_setting(&KNOCKDOWN_CHANCE);
+}
+
+/// 初期化関数 (fKnockbackAgilBase)。
+pub fn initialize_setting_knockback_agil_base() {
+    initialize_setting(&KNOCKBACK_AGIL_BASE);
+}
+
+/// 初期化関数 (fKnockbackAgilMult)。
+pub fn initialize_setting_knockback_agil_mult() {
+    initialize_setting(&KNOCKBACK_AGIL_MULT);
+}
+
+/// 初期化関数 (fKnockbackDamageBase)。
+pub fn initialize_setting_knockback_damage_base() {
+    initialize_setting(&KNOCKBACK_DAMAGE_BASE);
+}
+
+/// 初期化関数 (fKnockbackDamageMult)。
+pub fn initialize_setting_knockback_damage_mult() {
+    initialize_setting(&KNOCKBACK_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fKnockbackForceMax)。
+pub fn initialize_setting_knockback_force_max() {
+    initialize_setting(&KNOCKBACK_FORCE_MAX);
+}
+
+/// 初期化関数 (fKnockbackTime)。
+pub fn initialize_setting_knockback_time() {
+    initialize_setting(&KNOCKBACK_TIME);
+}
+
+/// 初期化関数 (fFatigueAttackWeaponBase)。
+pub fn initialize_setting_fatigue_attack_weapon_base() {
+    initialize_setting(&FATIGUE_ATTACK_WEAPON_BASE);
+}
+
+/// 初期化関数 (fFatigueAttackWeaponMult)。
+pub fn initialize_setting_fatigue_attack_weapon_mult() {
+    initialize_setting(&FATIGUE_ATTACK_WEAPON_MULT);
+}
+
+/// 初期化関数 (fPowerAttackFatiguePenalty)。
+pub fn initialize_setting_power_attack_fatigue_penalty() {
+    initialize_setting(&POWER_ATTACK_FATIGUE_PENALTY);
+}
+
+/// 初期化関数 (fFatigueBlockBase)。
+pub fn initialize_setting_fatigue_block_base() {
+    initialize_setting(&FATIGUE_BLOCK_BASE);
+}
+
+/// 初期化関数 (fFatigueBlockMult)。
+pub fn initialize_setting_fatigue_block_mult() {
+    initialize_setting(&FATIGUE_BLOCK_MULT);
+}
+
+/// 初期化関数 (fFatigueBlockSkillBase)。
+pub fn initialize_setting_fatigue_block_skill_base() {
+    initialize_setting(&FATIGUE_BLOCK_SKILL_BASE);
+}
+
+/// 初期化関数 (fFatigueBlockSkillMult)。
+pub fn initialize_setting_fatigue_block_skill_mult() {
+    initialize_setting(&FATIGUE_BLOCK_SKILL_MULT);
+}
+
+/// 初期化関数 (fMarksmanFatigueBurnPerSecond)。
+pub fn initialize_setting_marksman_fatigue_burn_per_second() {
+    initialize_setting(&MARKSMAN_FATIGUE_BURN_PER_SECOND);
+}
+
+/// 初期化関数 (iMarksmanFatigueBurnPerSecondSkill)。
+pub fn initialize_setting_marksman_fatigue_burn_per_second_skill() {
+    initialize_setting(&MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL);
+}
+
+/// 初期化関数 (fMarksmanFatigueBurnPerShot)。
+pub fn initialize_setting_marksman_fatigue_burn_per_shot() {
+    initialize_setting(&MARKSMAN_FATIGUE_BURN_PER_SHOT);
+}
+
+/// 初期化関数 (fFleeDistanceExterior)。
+pub fn initialize_setting_flee_distance_exterior() {
+    initialize_setting(&FLEE_DISTANCE_EXTERIOR);
+}
+
+/// 初期化関数 (fFleeDistanceInterior)。
+pub fn initialize_setting_flee_distance_interior() {
+    initialize_setting(&FLEE_DISTANCE_INTERIOR);
+}
+
+/// 初期化関数 (fFleeDoneDistanceExterior)。
+pub fn initialize_setting_flee_done_distance_exterior() {
+    initialize_setting(&FLEE_DONE_DISTANCE_EXTERIOR);
+}
+
+/// 初期化関数 (fFleeDoneDistanceInterior)。
+pub fn initialize_setting_flee_done_distance_interior() {
+    initialize_setting(&FLEE_DONE_DISTANCE_INTERIOR);
+}
+
+/// 初期化関数 (fAICombatFleeScoreThreshold)。
+pub fn initialize_setting_ai_combat_flee_score_threshold() {
+    initialize_setting(&AI_COMBAT_FLEE_SCORE_THRESHOLD);
+}
+
+/// 初期化関数 (fGunSpreadCondBase)。
+pub fn initialize_setting_gun_spread_cond_base() {
+    initialize_setting(&GUN_SPREAD_COND_BASE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、28 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fGunSpreadCondMult)。
+pub fn initialize_setting_gun_spread_cond_mult() {
+    initialize_setting(&GUN_SPREAD_COND_MULT);
+}
+
+/// 初期化関数 (fGunSpreadSkillBase)。
+pub fn initialize_setting_gun_spread_skill_base() {
+    initialize_setting(&GUN_SPREAD_SKILL_BASE);
+}
+
+/// 初期化関数 (fGunSpreadSkillMult)。
+pub fn initialize_setting_gun_spread_skill_mult() {
+    initialize_setting(&GUN_SPREAD_SKILL_MULT);
+}
+
+/// 初期化関数 (fGunSpreadArmBase)。
+pub fn initialize_setting_gun_spread_arm_base() {
+    initialize_setting(&GUN_SPREAD_ARM_BASE);
+}
+
+/// 初期化関数 (fGunSpreadArmMult)。
+pub fn initialize_setting_gun_spread_arm_mult() {
+    initialize_setting(&GUN_SPREAD_ARM_MULT);
+}
+
+/// 初期化関数 (fGunSpreadNPCArmBase)。
+pub fn initialize_setting_gun_spread_npc_arm_base() {
+    initialize_setting(&GUN_SPREAD_NPC_ARM_BASE);
+}
+
+/// 初期化関数 (fGunSpreadNPCArmMult)。
+pub fn initialize_setting_gun_spread_npc_arm_mult() {
+    initialize_setting(&GUN_SPREAD_NPC_ARM_MULT);
+}
+
+/// 初期化関数 (fGunSpreadHeadBase)。
+pub fn initialize_setting_gun_spread_head_base() {
+    initialize_setting(&GUN_SPREAD_HEAD_BASE);
+}
+
+/// 初期化関数 (fGunSpreadHeadMult)。
+pub fn initialize_setting_gun_spread_head_mult() {
+    initialize_setting(&GUN_SPREAD_HEAD_MULT);
+}
+
+/// 初期化関数 (fGunSpreadDriftBase)。
+pub fn initialize_setting_gun_spread_drift_base() {
+    initialize_setting(&GUN_SPREAD_DRIFT_BASE);
+}
+
+/// 初期化関数 (fGunSpreadDriftMult)。
+pub fn initialize_setting_gun_spread_drift_mult() {
+    initialize_setting(&GUN_SPREAD_DRIFT_MULT);
+}
+
+/// 初期化関数 (fGunSpreadIronSightsBase)。
+pub fn initialize_setting_gun_spread_iron_sights_base() {
+    initialize_setting(&GUN_SPREAD_IRON_SIGHTS_BASE);
+}
+
+/// 初期化関数 (fGunSpreadIronSightsMult)。
+pub fn initialize_setting_gun_spread_iron_sights_mult() {
+    initialize_setting(&GUN_SPREAD_IRON_SIGHTS_MULT);
+}
+
+/// 初期化関数 (fGunSpreadCrouchBase)。
+pub fn initialize_setting_gun_spread_crouch_base() {
+    initialize_setting(&GUN_SPREAD_CROUCH_BASE);
+}
+
+/// 初期化関数 (fGunSpreadCrouchMult)。
+pub fn initialize_setting_gun_spread_crouch_mult() {
+    initialize_setting(&GUN_SPREAD_CROUCH_MULT);
+}
+
+/// 初期化関数 (fGunSpreadWalkBase)。
+pub fn initialize_setting_gun_spread_walk_base() {
+    initialize_setting(&GUN_SPREAD_WALK_BASE);
+}
+
+/// 初期化関数 (fGunSpreadWalkMult)。
+pub fn initialize_setting_gun_spread_walk_mult() {
+    initialize_setting(&GUN_SPREAD_WALK_MULT);
+}
+
+/// 初期化関数 (fGunSpreadRunBase)。
+pub fn initialize_setting_gun_spread_run_base() {
+    initialize_setting(&GUN_SPREAD_RUN_BASE);
+}
+
+/// 初期化関数 (fGunSpreadRunMult)。
+pub fn initialize_setting_gun_spread_run_mult() {
+    initialize_setting(&GUN_SPREAD_RUN_MULT);
+}
+
+/// 初期化関数 (fGunShellRotateSpeed)。
+pub fn initialize_setting_gun_shell_rotate_speed() {
+    initialize_setting(&GUN_SHELL_ROTATE_SPEED);
+}
+
+/// 初期化関数 (fGunShellEjectSpeed)。
+pub fn initialize_setting_gun_shell_eject_speed() {
+    initialize_setting(&GUN_SHELL_EJECT_SPEED);
+}
+
+/// 初期化関数 (fGunShellLifetime)。
+pub fn initialize_setting_gun_shell_lifetime() {
+    initialize_setting(&GUN_SHELL_LIFETIME);
+}
+
+/// 初期化関数 (fGunShellDirectionRandomize)。
+pub fn initialize_setting_gun_shell_direction_randomize() {
+    initialize_setting(&GUN_SHELL_DIRECTION_RANDOMIZE);
+}
+
+/// 初期化関数 (fGunShellRotateRandomize)。
+pub fn initialize_setting_gun_shell_rotate_randomize() {
+    initialize_setting(&GUN_SHELL_ROTATE_RANDOMIZE);
+}
+
+/// 初期化関数 (fGunShellCameraDistance)。
+pub fn initialize_setting_gun_shell_camera_distance() {
+    initialize_setting(&GUN_SHELL_CAMERA_DISTANCE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、29 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fGunDecalCameraDistance)。
+pub fn initialize_setting_gun_decal_camera_distance() {
+    initialize_setting(&GUN_DECAL_CAMERA_DISTANCE);
+}
+
+/// 初期化関数 (fGunParticleCameraDistance)。
+pub fn initialize_setting_gun_particle_camera_distance() {
+    initialize_setting(&GUN_PARTICLE_CAMERA_DISTANCE);
+}
+
+/// 初期化関数 (fGunReferenceSkill)。
+pub fn initialize_setting_gun_reference_skill() {
+    initialize_setting(&GUN_REFERENCE_SKILL);
+}
+
+/// 初期化関数 (fDebrisFadeTime)。
+pub fn initialize_setting_debris_fade_time() {
+    initialize_setting(&DEBRIS_FADE_TIME);
+}
+
+/// 初期化関数 (iDebrisMaxCount)。
+pub fn initialize_setting_debris_max_count() {
+    initialize_setting(&DEBRIS_MAX_COUNT);
+}
+
+/// 初期化関数 (fNonAttackGunWobbleMult)。
+pub fn initialize_setting_non_attack_gun_wobble_mult() {
+    initialize_setting(&NON_ATTACK_GUN_WOBBLE_MULT);
+}
+
+/// 初期化関数 (fGunWobbleMultScope)。
+pub fn initialize_setting_gun_wobble_mult_scope() {
+    initialize_setting(&GUN_WOBBLE_MULT_SCOPE);
+}
+
+/// 初期化関数 (fGunWobbleChaseDriftTime)。
+pub fn initialize_setting_gun_wobble_chase_drift_time() {
+    initialize_setting(&GUN_WOBBLE_CHASE_DRIFT_TIME);
+}
+
+/// 初期化関数 (fGrenadeAgeMax)。
+pub fn initialize_setting_grenade_age_max() {
+    initialize_setting(&GRENADE_AGE_MAX);
+}
+
+/// 初期化関数 (fMineAgeMax)。
+pub fn initialize_setting_mine_age_max() {
+    initialize_setting(&MINE_AGE_MAX);
+}
+
+/// 初期化関数 (fArrowSpeedMult)。
+pub fn initialize_setting_arrow_speed_mult() {
+    initialize_setting(&ARROW_SPEED_MULT);
+}
+
+/// 初期化関数 (fArrowAgeMax)。
+pub fn initialize_setting_arrow_age_max() {
+    initialize_setting(&ARROW_AGE_MAX);
+}
+
+/// 初期化関数 (fArrowBounceRotateSpeed)。
+pub fn initialize_setting_arrow_bounce_rotate_speed() {
+    initialize_setting(&ARROW_BOUNCE_ROTATE_SPEED);
+}
+
+/// 初期化関数 (fArrowBounceLinearSpeed)。
+pub fn initialize_setting_arrow_bounce_linear_speed() {
+    initialize_setting(&ARROW_BOUNCE_LINEAR_SPEED);
+}
+
+/// 初期化関数 (fArrowBounceBlockPercentage)。
+pub fn initialize_setting_arrow_bounce_block_percentage() {
+    initialize_setting(&ARROW_BOUNCE_BLOCK_PERCENTAGE);
+}
+
+/// 初期化関数 (fArrowGravityBase)。
+pub fn initialize_setting_arrow_gravity_base() {
+    initialize_setting(&ARROW_GRAVITY_BASE);
+}
+
+/// 初期化関数 (fArrowGravityMult)。
+pub fn initialize_setting_arrow_gravity_mult() {
+    initialize_setting(&ARROW_GRAVITY_MULT);
+}
+
+/// 初期化関数 (fArrowGravityMin)。
+pub fn initialize_setting_arrow_gravity_min() {
+    initialize_setting(&ARROW_GRAVITY_MIN);
+}
+
+/// 初期化関数 (fArrowBowTimerBase)。
+pub fn initialize_setting_arrow_bow_timer_base() {
+    initialize_setting(&ARROW_BOW_TIMER_BASE);
+}
+
+/// 初期化関数 (fArrowBowTimerMult)。
+pub fn initialize_setting_arrow_bow_timer_mult() {
+    initialize_setting(&ARROW_BOW_TIMER_MULT);
+}
+
+/// 初期化関数 (fArrowWeakSpeed)。
+pub fn initialize_setting_arrow_weak_speed() {
+    initialize_setting(&ARROW_WEAK_SPEED);
+}
+
+/// 初期化関数 (fArrowWeakGravity)。
+pub fn initialize_setting_arrow_weak_gravity() {
+    initialize_setting(&ARROW_WEAK_GRAVITY);
+}
+
+/// 初期化関数 (fIronSightsFOVTimeChange)。
+pub fn initialize_setting_iron_sights_fov_time_change() {
+    initialize_setting(&IRON_SIGHTS_FOV_TIME_CHANGE);
+}
+
+/// 初期化関数 (fVATSTargetFOVMultNear)。
+pub fn initialize_setting_vats_target_fov_mult_near() {
+    initialize_setting(&VATS_TARGET_FOV_MULT_NEAR);
+}
+
+/// 初期化関数 (fVATSTargetFOVMultFar)。
+pub fn initialize_setting_vats_target_fov_mult_far() {
+    initialize_setting(&VATS_TARGET_FOV_MULT_FAR);
+}
+
 
 
 
@@ -7029,6 +7596,243 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn twenty_seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fKnockdownDamageBase", 0x0000_0000),
+            ("fKnockdownDamageMult", 0x3e99_999a),
+            ("fKnockdownChance", 0x3e80_0000),
+            ("fKnockbackAgilBase", 0x3f80_0000),
+            ("fKnockbackAgilMult", 0xbc03_126f),
+            ("fKnockbackDamageBase", 0x4248_0000),
+            ("fKnockbackDamageMult", 0x4120_0000),
+            ("fKnockbackForceMax", 0x4400_0000),
+            ("fKnockbackTime", 0x3f80_0000),
+            ("fFatigueAttackWeaponBase", 0x4100_0000),
+            ("fFatigueAttackWeaponMult", 0x3dcc_cccd),
+            ("fPowerAttackFatiguePenalty", 0x40a0_0000),
+            ("fFatigueBlockBase", 0x0000_0000),
+            ("fFatigueBlockMult", 0x3f80_0000),
+            ("fFatigueBlockSkillBase", 0x40a0_0000),
+            ("fFatigueBlockSkillMult", 0xbd23_d70a),
+            ("fMarksmanFatigueBurnPerSecond", 0x4170_0000),
+            ("iMarksmanFatigueBurnPerSecondSkill", 0x0000_0014),
+            ("fMarksmanFatigueBurnPerShot", 0x40a0_0000),
+            ("fFleeDistanceExterior", 0x44fa_0000),
+            ("fFleeDistanceInterior", 0x4396_0000),
+            ("fFleeDoneDistanceExterior", 0x451c_4000),
+            ("fFleeDoneDistanceInterior", 0x4416_0000),
+            ("fAICombatFleeScoreThreshold", 0x4120_0000),
+            ("fGunSpreadCondBase", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(KNOCKDOWN_DAMAGE_BASE.value_as_f32(), 0.0);
+        assert_eq!(KNOCKDOWN_DAMAGE_MULT.value_as_f32(), 0.3);
+        assert_eq!(KNOCKDOWN_CHANCE.value_as_f32(), 0.25);
+        assert_eq!(KNOCKBACK_AGIL_BASE.value_as_f32(), 1.0);
+        assert_eq!(KNOCKBACK_AGIL_MULT.value_as_f32(), -0.008);
+        assert_eq!(KNOCKBACK_DAMAGE_BASE.value_as_f32(), 50.0);
+        assert_eq!(KNOCKBACK_DAMAGE_MULT.value_as_f32(), 10.0);
+        assert_eq!(KNOCKBACK_FORCE_MAX.value_as_f32(), 512.0);
+        assert_eq!(KNOCKBACK_TIME.value_as_f32(), 1.0);
+        assert_eq!(FATIGUE_ATTACK_WEAPON_BASE.value_as_f32(), 8.0);
+        assert_eq!(FATIGUE_ATTACK_WEAPON_MULT.value_as_f32(), 0.1);
+        assert_eq!(POWER_ATTACK_FATIGUE_PENALTY.value_as_f32(), 5.0);
+        assert_eq!(FATIGUE_BLOCK_BASE.value_as_f32(), 0.0);
+        assert_eq!(FATIGUE_BLOCK_MULT.value_as_f32(), 1.0);
+        assert_eq!(FATIGUE_BLOCK_SKILL_BASE.value_as_f32(), 5.0);
+        assert_eq!(FATIGUE_BLOCK_SKILL_MULT.value_as_f32(), -0.04);
+        assert_eq!(MARKSMAN_FATIGUE_BURN_PER_SECOND.value_as_f32(), 15.0);
+        assert_eq!(MARKSMAN_FATIGUE_BURN_PER_SECOND_SKILL.value_as_i32(), 20);
+        assert_eq!(MARKSMAN_FATIGUE_BURN_PER_SHOT.value_as_f32(), 5.0);
+        assert_eq!(FLEE_DISTANCE_EXTERIOR.value_as_f32(), 2000.0);
+        assert_eq!(FLEE_DISTANCE_INTERIOR.value_as_f32(), 300.0);
+        assert_eq!(FLEE_DONE_DISTANCE_EXTERIOR.value_as_f32(), 2500.0);
+        assert_eq!(FLEE_DONE_DISTANCE_INTERIOR.value_as_f32(), 600.0);
+        assert_eq!(AI_COMBAT_FLEE_SCORE_THRESHOLD.value_as_f32(), 10.0);
+        assert_eq!(GUN_SPREAD_COND_BASE.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn twenty_eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fGunSpreadCondMult", 0xbf80_0000),
+            ("fGunSpreadSkillBase", 0x3f80_0000),
+            ("fGunSpreadSkillMult", 0xbc23_d70a),
+            ("fGunSpreadArmBase", 0x3f80_0000),
+            ("fGunSpreadArmMult", 0xbf80_0000),
+            ("fGunSpreadNPCArmBase", 0x3f00_0000),
+            ("fGunSpreadNPCArmMult", 0x3f80_0000),
+            ("fGunSpreadHeadBase", 0x3f80_0000),
+            ("fGunSpreadHeadMult", 0xbf80_0000),
+            ("fGunSpreadDriftBase", 0x0000_0000),
+            ("fGunSpreadDriftMult", 0x3dcc_cccd),
+            ("fGunSpreadIronSightsBase", 0x3f80_0000),
+            ("fGunSpreadIronSightsMult", 0xbf26_6666),
+            ("fGunSpreadCrouchBase", 0x3f80_0000),
+            ("fGunSpreadCrouchMult", 0xbecc_cccd),
+            ("fGunSpreadWalkBase", 0x3f80_0000),
+            ("fGunSpreadWalkMult", 0x0000_0000),
+            ("fGunSpreadRunBase", 0x3f80_0000),
+            ("fGunSpreadRunMult", 0x3f80_0000),
+            ("fGunShellRotateSpeed", 0x4396_0000),
+            ("fGunShellEjectSpeed", 0x42c8_0000),
+            ("fGunShellLifetime", 0x40a0_0000),
+            ("fGunShellDirectionRandomize", 0x3dcc_cccd),
+            ("fGunShellRotateRandomize", 0x3dcc_cccd),
+            ("fGunShellCameraDistance", 0x4400_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(GUN_SPREAD_COND_MULT.value_as_f32(), -1.0);
+        assert_eq!(GUN_SPREAD_SKILL_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_SKILL_MULT.value_as_f32(), -0.01);
+        assert_eq!(GUN_SPREAD_ARM_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_ARM_MULT.value_as_f32(), -1.0);
+        assert_eq!(GUN_SPREAD_NPC_ARM_BASE.value_as_f32(), 0.5);
+        assert_eq!(GUN_SPREAD_NPC_ARM_MULT.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_HEAD_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_HEAD_MULT.value_as_f32(), -1.0);
+        assert_eq!(GUN_SPREAD_DRIFT_BASE.value_as_f32(), 0.0);
+        assert_eq!(GUN_SPREAD_DRIFT_MULT.value_as_f32(), 0.1);
+        assert_eq!(GUN_SPREAD_IRON_SIGHTS_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_IRON_SIGHTS_MULT.value_as_f32(), -0.65);
+        assert_eq!(GUN_SPREAD_CROUCH_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_CROUCH_MULT.value_as_f32(), -0.4);
+        assert_eq!(GUN_SPREAD_WALK_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_WALK_MULT.value_as_f32(), 0.0);
+        assert_eq!(GUN_SPREAD_RUN_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_RUN_MULT.value_as_f32(), 1.0);
+        assert_eq!(GUN_SHELL_ROTATE_SPEED.value_as_f32(), 300.0);
+        assert_eq!(GUN_SHELL_EJECT_SPEED.value_as_f32(), 100.0);
+        assert_eq!(GUN_SHELL_LIFETIME.value_as_f32(), 5.0);
+        assert_eq!(GUN_SHELL_DIRECTION_RANDOMIZE.value_as_f32(), 0.1);
+        assert_eq!(GUN_SHELL_ROTATE_RANDOMIZE.value_as_f32(), 0.1);
+        assert_eq!(GUN_SHELL_CAMERA_DISTANCE.value_as_f32(), 512.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn twenty_ninth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fGunDecalCameraDistance", 0x4500_0000),
+            ("fGunParticleCameraDistance", 0x4480_0000),
+            ("fGunReferenceSkill", 0x0000_0000),
+            ("fDebrisFadeTime", 0x3f80_0000),
+            ("iDebrisMaxCount", 0x0000_0019),
+            ("fNonAttackGunWobbleMult", 0x3e80_0000),
+            ("fGunWobbleMultScope", 0x3e4c_cccd),
+            ("fGunWobbleChaseDriftTime", 0x3f40_0000),
+            ("fGrenadeAgeMax", 0x42b4_0000),
+            ("fMineAgeMax", 0x0000_0000),
+            ("fArrowSpeedMult", 0x44bb_8000),
+            ("fArrowAgeMax", 0x42b4_0000),
+            ("fArrowBounceRotateSpeed", 0x40f0_0000),
+            ("fArrowBounceLinearSpeed", 0x3dcc_cccd),
+            ("fArrowBounceBlockPercentage", 0x3f73_3333),
+            ("fArrowGravityBase", 0x3e99_999a),
+            ("fArrowGravityMult", 0x3b03_126f),
+            ("fArrowGravityMin", 0x3d4c_cccd),
+            ("fArrowBowTimerBase", 0x3e80_0000),
+            ("fArrowBowTimerMult", 0x3ecc_cccd),
+            ("fArrowWeakSpeed", 0x3c23_d70a),
+            ("fArrowWeakGravity", 0x3fe0_0000),
+            ("fIronSightsFOVTimeChange", 0x3e80_0000),
+            ("fVATSTargetFOVMultNear", 0x4238_0000),
+            ("fVATSTargetFOVMultFar", 0x41f0_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_NINTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(GUN_DECAL_CAMERA_DISTANCE.value_as_f32(), 2048.0);
+        assert_eq!(GUN_PARTICLE_CAMERA_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(GUN_REFERENCE_SKILL.value_as_f32(), 0.0);
+        assert_eq!(DEBRIS_FADE_TIME.value_as_f32(), 1.0);
+        assert_eq!(DEBRIS_MAX_COUNT.value_as_i32(), 25);
+        assert_eq!(NON_ATTACK_GUN_WOBBLE_MULT.value_as_f32(), 0.25);
+        assert_eq!(GUN_WOBBLE_MULT_SCOPE.value_as_f32(), 0.2);
+        assert_eq!(GUN_WOBBLE_CHASE_DRIFT_TIME.value_as_f32(), 0.75);
+        assert_eq!(GRENADE_AGE_MAX.value_as_f32(), 90.0);
+        assert_eq!(MINE_AGE_MAX.value_as_f32(), 0.0);
+        assert_eq!(ARROW_SPEED_MULT.value_as_f32(), 1500.0);
+        assert_eq!(ARROW_AGE_MAX.value_as_f32(), 90.0);
+        assert_eq!(ARROW_BOUNCE_ROTATE_SPEED.value_as_f32(), 7.5);
+        assert_eq!(ARROW_BOUNCE_LINEAR_SPEED.value_as_f32(), 0.1);
+        assert_eq!(ARROW_BOUNCE_BLOCK_PERCENTAGE.value_as_f32(), 0.95);
+        assert_eq!(ARROW_GRAVITY_BASE.value_as_f32(), 0.3);
+        assert_eq!(ARROW_GRAVITY_MULT.value_as_f32(), 0.002);
+        assert_eq!(ARROW_GRAVITY_MIN.value_as_f32(), 0.05);
+        assert_eq!(ARROW_BOW_TIMER_BASE.value_as_f32(), 0.25);
+        assert_eq!(ARROW_BOW_TIMER_MULT.value_as_f32(), 0.4);
+        assert_eq!(ARROW_WEAK_SPEED.value_as_f32(), 0.01);
+        assert_eq!(ARROW_WEAK_GRAVITY.value_as_f32(), 1.75);
+        assert_eq!(IRON_SIGHTS_FOV_TIME_CHANGE.value_as_f32(), 0.25);
+        assert_eq!(VATS_TARGET_FOV_MULT_NEAR.value_as_f32(), 46.0);
+        assert_eq!(VATS_TARGET_FOV_MULT_FAR.value_as_f32(), 30.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_ninth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_NINTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_NINTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_NINTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -7095,7 +7899,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 650] = [
+        let initializers: [fn(); 725] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -7746,6 +8550,81 @@ mod tests {
             initialize_setting_combat_staff_timer,
             initialize_setting_knockdown_agil_base,
             initialize_setting_knockdown_agil_mult,
+            initialize_setting_knockdown_damage_base,
+            initialize_setting_knockdown_damage_mult,
+            initialize_setting_knockdown_chance,
+            initialize_setting_knockback_agil_base,
+            initialize_setting_knockback_agil_mult,
+            initialize_setting_knockback_damage_base,
+            initialize_setting_knockback_damage_mult,
+            initialize_setting_knockback_force_max,
+            initialize_setting_knockback_time,
+            initialize_setting_fatigue_attack_weapon_base,
+            initialize_setting_fatigue_attack_weapon_mult,
+            initialize_setting_power_attack_fatigue_penalty,
+            initialize_setting_fatigue_block_base,
+            initialize_setting_fatigue_block_mult,
+            initialize_setting_fatigue_block_skill_base,
+            initialize_setting_fatigue_block_skill_mult,
+            initialize_setting_marksman_fatigue_burn_per_second,
+            initialize_setting_marksman_fatigue_burn_per_second_skill,
+            initialize_setting_marksman_fatigue_burn_per_shot,
+            initialize_setting_flee_distance_exterior,
+            initialize_setting_flee_distance_interior,
+            initialize_setting_flee_done_distance_exterior,
+            initialize_setting_flee_done_distance_interior,
+            initialize_setting_ai_combat_flee_score_threshold,
+            initialize_setting_gun_spread_cond_base,
+            initialize_setting_gun_spread_cond_mult,
+            initialize_setting_gun_spread_skill_base,
+            initialize_setting_gun_spread_skill_mult,
+            initialize_setting_gun_spread_arm_base,
+            initialize_setting_gun_spread_arm_mult,
+            initialize_setting_gun_spread_npc_arm_base,
+            initialize_setting_gun_spread_npc_arm_mult,
+            initialize_setting_gun_spread_head_base,
+            initialize_setting_gun_spread_head_mult,
+            initialize_setting_gun_spread_drift_base,
+            initialize_setting_gun_spread_drift_mult,
+            initialize_setting_gun_spread_iron_sights_base,
+            initialize_setting_gun_spread_iron_sights_mult,
+            initialize_setting_gun_spread_crouch_base,
+            initialize_setting_gun_spread_crouch_mult,
+            initialize_setting_gun_spread_walk_base,
+            initialize_setting_gun_spread_walk_mult,
+            initialize_setting_gun_spread_run_base,
+            initialize_setting_gun_spread_run_mult,
+            initialize_setting_gun_shell_rotate_speed,
+            initialize_setting_gun_shell_eject_speed,
+            initialize_setting_gun_shell_lifetime,
+            initialize_setting_gun_shell_direction_randomize,
+            initialize_setting_gun_shell_rotate_randomize,
+            initialize_setting_gun_shell_camera_distance,
+            initialize_setting_gun_decal_camera_distance,
+            initialize_setting_gun_particle_camera_distance,
+            initialize_setting_gun_reference_skill,
+            initialize_setting_debris_fade_time,
+            initialize_setting_debris_max_count,
+            initialize_setting_non_attack_gun_wobble_mult,
+            initialize_setting_gun_wobble_mult_scope,
+            initialize_setting_gun_wobble_chase_drift_time,
+            initialize_setting_grenade_age_max,
+            initialize_setting_mine_age_max,
+            initialize_setting_arrow_speed_mult,
+            initialize_setting_arrow_age_max,
+            initialize_setting_arrow_bounce_rotate_speed,
+            initialize_setting_arrow_bounce_linear_speed,
+            initialize_setting_arrow_bounce_block_percentage,
+            initialize_setting_arrow_gravity_base,
+            initialize_setting_arrow_gravity_mult,
+            initialize_setting_arrow_gravity_min,
+            initialize_setting_arrow_bow_timer_base,
+            initialize_setting_arrow_bow_timer_mult,
+            initialize_setting_arrow_weak_speed,
+            initialize_setting_arrow_weak_gravity,
+            initialize_setting_iron_sights_fov_time_change,
+            initialize_setting_vats_target_fov_mult_near,
+            initialize_setting_vats_target_fov_mult_far,
         ];
         for initialize in initializers {
             initialize();
@@ -7802,8 +8681,14 @@ mod tests {
         assert_eq!(found, Some(TWENTY_FIFTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_EIGHTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_NINTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 650);
+            assert_eq!(collection.registered_count(), 725);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
