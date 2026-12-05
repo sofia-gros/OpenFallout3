@@ -418,7 +418,29 @@ pub struct NiPSysBoxEmitter {
     pub depth: f32,
 }
 
+/// 単一ブロックリンクの有無一致 + 解決済みサブオブジェクト一致:
+/// リンク -1 が無し。両側で有無が一致しなければ不一致、両側に
+/// ある場合は `sub_is_equal` が解決済みペアの一致を判定する。
+fn linked_is_equal(a: i32, b: i32, sub_is_equal: &dyn Fn(i32, i32) -> bool) -> bool {
+    let a_present = a >= 0;
+    if a_present != (b >= 0) {
+        return false;
+    }
+    !a_present || sub_is_equal(a, b)
+}
+
 impl NiPSysBoxEmitter {
+    /// 正典の IsEqual 相当: 基底の一致、エミッタオブジェクトの
+    /// 有無のみの一致 (解決済みオブジェクト自体は比較しない)、
+    /// 幅・高さ・奥行きの順に比較する。
+    pub fn is_equal(&self, other: &Self) -> bool {
+        self.core.is_equal(&other.core)
+            && (self.emitter_object >= 0) == (other.emitter_object >= 0)
+            && self.width == other.width
+            && self.height == other.height
+            && self.depth == other.depth
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysBoxEmitter {
             core: NiPSysEmitterCore::read(reader)?,
@@ -551,6 +573,23 @@ pub struct NiPSysAgeDeathModifier {
 }
 
 impl NiPSysAgeDeathModifier {
+    /// 正典の IsEqual 相当: モディファイア基底の一致、死亡時生成
+    /// フラグ、生成モディファイアリンクの有無一致 + 解決済み
+    /// サブオブジェクト一致 (`spawn_modifier_is_equal`) の順。
+    pub fn is_equal(
+        &self,
+        other: &Self,
+        spawn_modifier_is_equal: &dyn Fn(i32, i32) -> bool,
+    ) -> bool {
+        self.modifier.is_equal(&other.modifier)
+            && self.spawn_on_death == other.spawn_on_death
+            && linked_is_equal(
+                self.spawn_modifier,
+                other.spawn_modifier,
+                spawn_modifier_is_equal,
+            )
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysAgeDeathModifier {
             modifier: NiPSysModifier::read(reader)?,
@@ -612,6 +651,18 @@ pub struct NiPSysGrowFadeModifier {
 }
 
 impl NiPSysGrowFadeModifier {
+    /// 正典の IsEqual 相当: モディファイア基底の一致に続き、
+    /// 成長時間、生成世代、フェード時間、基準スケール、
+    /// フェード世代の順に比較する。
+    pub fn is_equal(&self, other: &Self) -> bool {
+        self.modifier.is_equal(&other.modifier)
+            && self.grow_time == other.grow_time
+            && self.grow_generation == other.grow_generation
+            && self.fade_time == other.fade_time
+            && self.base_scale == other.base_scale
+            && self.fade_generation == other.fade_generation
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysGrowFadeModifier {
             modifier: NiPSysModifier::read(reader)?,
@@ -663,6 +714,30 @@ pub struct NiPSysGravityModifier {
 }
 
 impl NiPSysGravityModifier {
+    /// 正典の IsEqual 相当: モディファイア基底の一致、重力
+    /// オブジェクトリンクの有無一致 + 解決済みサブオブジェクト
+    /// 一致 (`gravity_object_is_equal`)、重力軸、減衰、強さ、
+    /// 力の種類、乱流、乱流スケール、ワールド整列の順に比較する。
+    pub fn is_equal(
+        &self,
+        other: &Self,
+        gravity_object_is_equal: &dyn Fn(i32, i32) -> bool,
+    ) -> bool {
+        self.modifier.is_equal(&other.modifier)
+            && linked_is_equal(
+                self.gravity_object,
+                other.gravity_object,
+                gravity_object_is_equal,
+            )
+            && self.gravity_axis == other.gravity_axis
+            && self.decay == other.decay
+            && self.strength == other.strength
+            && self.force_type == other.force_type
+            && self.turbulence == other.turbulence
+            && self.turbulence_scale == other.turbulence_scale
+            && self.world_aligned == other.world_aligned
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysGravityModifier {
             modifier: NiPSysModifier::read(reader)?,
@@ -769,6 +844,20 @@ pub struct NiPSysBombModifier {
 }
 
 impl NiPSysBombModifier {
+    /// 正典の IsEqual 相当: モディファイア基底の一致、爆発
+    /// オブジェクトリンクの有無一致 + 解決済みサブオブジェクト
+    /// 一致 (`bomb_object_is_equal`)、爆発軸、減衰、速度変化、
+    /// 減衰種別、対称種別の順に比較する。
+    pub fn is_equal(&self, other: &Self, bomb_object_is_equal: &dyn Fn(i32, i32) -> bool) -> bool {
+        self.modifier.is_equal(&other.modifier)
+            && linked_is_equal(self.bomb_object, other.bomb_object, bomb_object_is_equal)
+            && self.bomb_axis == other.bomb_axis
+            && self.decay == other.decay
+            && self.delta_v == other.delta_v
+            && self.decay_type == other.decay_type
+            && self.symmetry_type == other.symmetry_type
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysBombModifier {
             modifier: NiPSysModifier::read(reader)?,
@@ -834,6 +923,14 @@ pub struct NiPSysColliderManager {
 }
 
 impl NiPSysColliderManager {
+    /// 正典の IsEqual 相当: モディファイア基底の一致に続き、
+    /// 先頭コライダリンクの有無一致 + 解決済みサブオブジェクト
+    /// 一致 (`collider_is_equal`) のみを比較する。
+    pub fn is_equal(&self, other: &Self, collider_is_equal: &dyn Fn(i32, i32) -> bool) -> bool {
+        self.modifier.is_equal(&other.modifier)
+            && linked_is_equal(self.collider, other.collider, collider_is_equal)
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysColliderManager {
             modifier: NiPSysModifier::read(reader)?,
@@ -858,6 +955,21 @@ pub struct NiPSysCollider {
 }
 
 impl NiPSysCollider {
+    /// 正典の IsEqual 相当: 反発、衝突時生成、衝突時消滅、
+    /// 生成モディファイアリンクの有無一致 + 解決済み
+    /// サブオブジェクト一致 (`sub_is_equal`)、管理リンクの
+    /// 有無のみの一致、次コライダリンクの有無一致 + 解決済み
+    /// サブオブジェクト一致の順に比較する。衝突オブジェクト
+    /// リンクは比較対象に含まない。
+    pub fn is_equal(&self, other: &Self, sub_is_equal: &dyn Fn(i32, i32) -> bool) -> bool {
+        self.bounce == other.bounce
+            && self.spawn_on_collide == other.spawn_on_collide
+            && self.die_on_collide == other.die_on_collide
+            && linked_is_equal(self.spawn_modifier, other.spawn_modifier, sub_is_equal)
+            && (self.parent >= 0) == (other.parent >= 0)
+            && linked_is_equal(self.next_collider, other.next_collider, sub_is_equal)
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysCollider {
             bounce: reader.read_f32::<LittleEndian>()?,
@@ -881,6 +993,23 @@ pub struct NiPSysPlanarCollider {
 }
 
 impl NiPSysPlanarCollider {
+    /// 正典の IsEqual 相当: コライダ基底の一致に続き、衝突
+    /// オブジェクトリンクの有無一致 + 解決済みサブオブジェクト
+    /// 一致 (`sub_is_equal`)、幅、高さ、第 1 軸、第 2 軸の順に
+    /// 比較する。
+    pub fn is_equal(&self, other: &Self, sub_is_equal: &dyn Fn(i32, i32) -> bool) -> bool {
+        self.collider.is_equal(&other.collider, sub_is_equal)
+            && linked_is_equal(
+                self.collider.collider_object,
+                other.collider.collider_object,
+                sub_is_equal,
+            )
+            && self.width == other.width
+            && self.height == other.height
+            && self.x_axis == other.x_axis
+            && self.y_axis == other.y_axis
+    }
+
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(NiPSysPlanarCollider {
             collider: NiPSysCollider::read(reader)?,
@@ -1500,5 +1629,262 @@ pub struct NiBlendPoint3Interpolator {
 impl NiBlendPoint3Interpolator {
     pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(Self { blend: read_blend_core(reader)?, value: Vector3::read(reader)? })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn modifier(target: i32) -> NiPSysModifier {
+        NiPSysModifier {
+            name_index: 7,
+            order: 3,
+            target,
+            active: true,
+        }
+    }
+
+    fn always_equal(_a: i32, _b: i32) -> bool {
+        true
+    }
+
+    fn never_equal(_a: i32, _b: i32) -> bool {
+        false
+    }
+
+    fn grow_fade(target: i32) -> NiPSysGrowFadeModifier {
+        NiPSysGrowFadeModifier {
+            modifier: modifier(target),
+            grow_time: 1.5,
+            grow_generation: 2,
+            fade_time: 0.5,
+            fade_generation: 4,
+            base_scale: 0.25,
+        }
+    }
+
+    #[test]
+    fn grow_fade_is_equal_excludes_target() {
+        let a = grow_fade(10);
+        let mut b = grow_fade(99);
+        assert!(a.is_equal(&b));
+        b.base_scale = 0.5;
+        assert!(!a.is_equal(&b));
+        b.base_scale = 0.25;
+        b.fade_generation = 9;
+        assert!(!a.is_equal(&b));
+    }
+
+    fn emitter_core(target: i32) -> NiPSysEmitterCore {
+        NiPSysEmitterCore {
+            modifier: modifier(target),
+            speed: 1.0,
+            speed_variation: 0.1,
+            declination: 0.2,
+            declination_variation: 0.3,
+            planar_angle: 0.4,
+            planar_angle_variation: 0.5,
+            initial_color: Color4 {
+                r: 1.0,
+                g: 0.5,
+                b: 0.25,
+                a: 1.0,
+            },
+            initial_radius: 0.6,
+            radius_variation: 0.7,
+            life_span: 2.0,
+            life_span_variation: 0.8,
+        }
+    }
+
+    fn box_emitter(target: i32, emitter_object: i32) -> NiPSysBoxEmitter {
+        NiPSysBoxEmitter {
+            core: emitter_core(target),
+            emitter_object,
+            width: 1.0,
+            height: 2.0,
+            depth: 3.0,
+        }
+    }
+
+    #[test]
+    fn box_emitter_is_equal_compares_emitter_object_presence_only() {
+        let a = box_emitter(10, 5);
+        let mut b = box_emitter(99, 42);
+        assert!(a.is_equal(&b));
+        b.emitter_object = -1;
+        assert!(!a.is_equal(&b));
+        b = box_emitter(10, -1);
+        let c = box_emitter(20, -1);
+        assert!(b.is_equal(&c));
+        b.width = 9.0;
+        assert!(!b.is_equal(&c));
+    }
+
+    fn age_death(target: i32, spawn_modifier: i32) -> NiPSysAgeDeathModifier {
+        NiPSysAgeDeathModifier {
+            modifier: modifier(target),
+            spawn_on_death: true,
+            spawn_modifier,
+        }
+    }
+
+    #[test]
+    fn age_death_is_equal_resolves_spawn_modifier() {
+        let a = age_death(10, 5);
+        let mut b = age_death(99, 42);
+        assert!(a.is_equal(&b, &always_equal));
+        assert!(!a.is_equal(&b, &never_equal));
+        b.spawn_modifier = -1;
+        assert!(!a.is_equal(&b, &always_equal));
+        b = age_death(10, -1);
+        assert!(b.is_equal(&age_death(30, -1), &never_equal));
+        b.spawn_on_death = false;
+        assert!(!b.is_equal(&age_death(30, -1), &always_equal));
+    }
+
+    fn gravity(target: i32, gravity_object: i32) -> NiPSysGravityModifier {
+        NiPSysGravityModifier {
+            modifier: modifier(target),
+            gravity_object,
+            gravity_axis: Vector3 {
+                x: 0.0,
+                y: 0.0,
+                z: -1.0,
+            },
+            decay: 0.1,
+            strength: 9.8,
+            force_type: 1,
+            turbulence: 0.2,
+            turbulence_scale: 0.3,
+            world_aligned: false,
+        }
+    }
+
+    #[test]
+    fn gravity_is_equal_resolves_gravity_object_and_excludes_target() {
+        let a = gravity(10, 5);
+        let mut b = gravity(99, 42);
+        assert!(a.is_equal(&b, &always_equal));
+        assert!(!a.is_equal(&b, &never_equal));
+        b.gravity_object = -1;
+        assert!(!a.is_equal(&b, &always_equal));
+        b = gravity(10, 5);
+        b.strength = 1.0;
+        assert!(!a.is_equal(&b, &always_equal));
+    }
+
+    fn bomb(target: i32, bomb_object: i32) -> NiPSysBombModifier {
+        NiPSysBombModifier {
+            modifier: modifier(target),
+            bomb_object,
+            bomb_axis: Vector3 {
+                x: 1.0,
+                y: 0.0,
+                z: 0.0,
+            },
+            decay: 0.4,
+            delta_v: 2.5,
+            decay_type: 0,
+            symmetry_type: 1,
+        }
+    }
+
+    #[test]
+    fn bomb_is_equal_resolves_bomb_object_and_excludes_target() {
+        let a = bomb(10, 5);
+        let mut b = bomb(99, 42);
+        assert!(a.is_equal(&b, &always_equal));
+        assert!(!a.is_equal(&b, &never_equal));
+        b.bomb_object = -1;
+        assert!(!a.is_equal(&b, &always_equal));
+        b = bomb(10, 5);
+        b.decay = 9.0;
+        assert!(!a.is_equal(&b, &always_equal));
+    }
+
+    fn collider_manager(target: i32, collider: i32) -> NiPSysColliderManager {
+        NiPSysColliderManager {
+            modifier: modifier(target),
+            collider,
+        }
+    }
+
+    #[test]
+    fn collider_manager_is_equal_resolves_first_collider_and_excludes_target() {
+        let a = collider_manager(10, 5);
+        let mut b = collider_manager(99, 42);
+        assert!(a.is_equal(&b, &always_equal));
+        assert!(!a.is_equal(&b, &never_equal));
+        b.collider = -1;
+        assert!(!a.is_equal(&b, &always_equal));
+        assert!(collider_manager(1, -1).is_equal(&collider_manager(2, -1), &never_equal));
+    }
+
+    fn collider() -> NiPSysCollider {
+        NiPSysCollider {
+            bounce: 0.5,
+            spawn_on_collide: true,
+            die_on_collide: false,
+            spawn_modifier: 5,
+            parent: 6,
+            next_collider: 7,
+            collider_object: 8,
+        }
+    }
+
+    #[test]
+    fn collider_is_equal_uses_presence_for_manager_and_skips_collider_object() {
+        let a = collider();
+        let mut b = collider();
+        b.spawn_modifier = 50;
+        b.parent = 60;
+        b.next_collider = 70;
+        b.collider_object = 80;
+        assert!(a.is_equal(&b, &always_equal));
+        assert!(!a.is_equal(&b, &never_equal));
+        b.collider_object = -1;
+        assert!(a.is_equal(&b, &always_equal));
+        b.parent = -1;
+        assert!(!a.is_equal(&b, &always_equal));
+        b = collider();
+        b.bounce = 1.5;
+        assert!(!a.is_equal(&b, &always_equal));
+    }
+
+    fn planar() -> NiPSysPlanarCollider {
+        NiPSysPlanarCollider {
+            collider: collider(),
+            width: 2.0,
+            height: 3.0,
+            x_axis: Vector3 {
+                x: 1.0,
+                y: 0.0,
+                z: 0.0,
+            },
+            y_axis: Vector3 {
+                x: 0.0,
+                y: 1.0,
+                z: 0.0,
+            },
+        }
+    }
+
+    #[test]
+    fn planar_collider_is_equal_resolves_collider_object() {
+        let a = planar();
+        let mut b = planar();
+        b.collider.spawn_modifier = 50;
+        b.collider.parent = 60;
+        b.collider.next_collider = 70;
+        b.collider.collider_object = 80;
+        assert!(a.is_equal(&b, &always_equal));
+        assert!(!a.is_equal(&b, &never_equal));
+        b.collider.collider_object = -1;
+        assert!(!a.is_equal(&b, &always_equal));
+        b = planar();
+        b.width = 9.0;
+        assert!(!a.is_equal(&b, &always_equal));
     }
 }
