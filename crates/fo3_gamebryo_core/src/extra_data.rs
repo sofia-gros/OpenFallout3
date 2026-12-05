@@ -11613,3 +11613,125 @@ mod health_percentage_setter_tests {
         assert_eq!(list.get_extra_health_percentage().map(|h| h.health), Some(3.25));
     }
 }
+
+#[cfg(test)]
+mod add_link_position_tests {
+    use super::*;
+
+    fn entry_types(list: &ExtraDataList) -> Vec<u8> {
+        list.entries().iter().map(|e| e.type_id()).collect()
+    }
+
+    /// Build one entry of the given type byte with a zero payload.
+    fn entry_for(type_id: u8) -> ExtraData {
+        match type_id {
+            0x0B => ExtraData::ExtraDataValue0B(ExtraDataValue0B::new(0)),
+            0x0C => ExtraData::ExtraIntValue0C(ExtraIntValue0C::new(0)),
+            0x0D => ExtraData::ExtraScript(ExtraScript::new(0, 0)),
+            0x0E => ExtraData::ExtraIntValue0E(ExtraIntValue0E::new(0)),
+            0x0F => ExtraData::ExtraStartingPosition(ExtraStartingPosition::new(
+                [0.0; 3],
+                [0.0; 3],
+            )),
+            0x10 => ExtraData::ExtraDataValue10(ExtraDataValue10::new(0)),
+            0x15 => ExtraData::ExtraIntValue15(ExtraIntValue15::new(0)),
+            0x19 => ExtraData::ExtraPackage(ExtraPackage::new(
+                0, 0, 0, 0, false, false, false,
+            )),
+            0x2A => ExtraData::ExtraLock(ExtraLock::new(LockData::default())),
+            0x2B => ExtraData::ExtraTeleport(ExtraTeleport::new(TeleportData::default())),
+            0x2C => ExtraData::ExtraMapMarkerData(ExtraMapMarkerData::new(0)),
+            0x89 => ExtraData::ExtraDataValue89(ExtraDataValue89::new(0)),
+            0x7E => ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0)),
+            _ => panic!("no constructor for type {type_id:#04x} in this test module"),
+        }
+    }
+
+    #[test]
+    fn add_prepends_each_prepend_set_type_at_head() {
+        // Each of the five prepend-set type bytes, added after an
+        // append-type sentinel entry, must land at the head.
+        for type_id in [0x0C, 0x0D, 0x0E, 0x15, 0x2B] {
+            let mut list = ExtraDataList::new();
+            list.add(entry_for(0x7E));
+            list.add(entry_for(type_id));
+            assert_eq!(entry_types(&list), vec![type_id, 0x7E], "type {type_id:#04x}");
+            assert_eq!(list.count(), 2, "type {type_id:#04x}");
+            assert!(list.has_type(type_id), "type {type_id:#04x}");
+            assert!(list.has_type(0x7E), "type {type_id:#04x}");
+        }
+    }
+
+    #[test]
+    fn add_appends_other_types_at_tail_including_range_edges() {
+        // Type bytes outside the prepend set append at the tail:
+        // 0x0B sits just below the selector range, 0x0F and 0x2A are
+        // inside the range but not in the set, and 0x2C sits just
+        // above the range.
+        for type_id in [0x0B, 0x0F, 0x2A, 0x2C] {
+            let mut list = ExtraDataList::new();
+            list.add(entry_for(0x7E));
+            list.add(entry_for(type_id));
+            assert_eq!(entry_types(&list), vec![0x7E, type_id], "type {type_id:#04x}");
+            assert_eq!(list.count(), 2, "type {type_id:#04x}");
+            assert!(list.has_type(type_id), "type {type_id:#04x}");
+            assert!(list.has_type(0x7E), "type {type_id:#04x}");
+        }
+    }
+
+    #[test]
+    fn add_mixed_sequence_orders_prepends_before_appends() {
+        // Interleaved adds: each prepend lands ahead of everything
+        // already linked, each append behind it.
+        let mut list = ExtraDataList::new();
+        list.add(entry_for(0x10));
+        list.add(entry_for(0x0C));
+        list.add(entry_for(0x19));
+        list.add(entry_for(0x2B));
+        assert_eq!(entry_types(&list), vec![0x2B, 0x0C, 0x10, 0x19]);
+        assert_eq!(list.count(), 4);
+        for type_id in [0x10, 0x0C, 0x19, 0x2B] {
+            assert!(list.has_type(type_id), "type {type_id:#04x}");
+        }
+    }
+
+    #[test]
+    fn add_keeps_duplicate_types_on_both_sides() {
+        // No deduplication on the prepend side: the second add of a
+        // prepend type becomes the new head, ahead of the first.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraScript(ExtraScript::new(111, 0)));
+        list.add(ExtraData::ExtraScript(ExtraScript::new(222, 0)));
+        assert_eq!(list.count(), 2);
+        assert_eq!(entry_types(&list), vec![0x0D, 0x0D]);
+        assert_eq!(list.entries()[0].payload_dword_at(0xC), Some(222));
+        assert_eq!(list.entries()[1].payload_dword_at(0xC), Some(111));
+        assert!(list.has_type(0x0D));
+
+        // No deduplication on the append side either: the first add
+        // of the pair stays earlier in entry order.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue10(ExtraDataValue10::new(11)));
+        list.add(ExtraData::ExtraDataValue10(ExtraDataValue10::new(22)));
+        assert_eq!(list.count(), 2);
+        assert_eq!(entry_types(&list), vec![0x10, 0x10]);
+        assert_eq!(list.entries()[0].payload_dword_at(0xC), Some(11));
+        assert_eq!(list.entries()[1].payload_dword_at(0xC), Some(22));
+        assert!(list.has_type(0x10));
+    }
+
+    #[test]
+    fn add_sets_presence_bit_for_highest_constructible_type_byte() {
+        // 0x89 uses flag index 17, the last index below the presence
+        // guard, so its bit must be set by the add. Type bytes at or
+        // above 0x90 have no typed variant in this model, so the
+        // skipped-bit state for them cannot be constructed through
+        // the public API and is not exercised here.
+        let mut list = ExtraDataList::new();
+        assert!(!list.has_type(0x89));
+        list.add(entry_for(0x89));
+        assert!(list.has_type(0x89));
+        assert_eq!(list.count(), 1);
+        assert_eq!(entry_types(&list), vec![0x89]);
+    }
+}
