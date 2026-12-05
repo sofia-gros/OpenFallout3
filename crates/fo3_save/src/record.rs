@@ -67,6 +67,13 @@ pub fn decode_ref_id(bytes: [u8; 3]) -> u32 {
     }
 }
 
+/// パック済みバイトの生成: 既存バイトの下位 6 ビット
+/// (フォームタイプ index) を保持したまま、上位 2 ビットへ
+/// サイズクラスを差し込む。既存の下位ビットを作り直さない。
+pub fn pack_size_class(existing: u8, size_class: u8) -> u8 {
+    (existing & 0x3F) | (size_class << 6)
+}
+
 /// データ長 → サイズクラス (FUN_006cd5d0)。
 pub fn size_class(len: usize) -> u8 {
     if len < 0x100 {
@@ -97,7 +104,7 @@ impl ChangeRecord {
         out.extend_from_slice(&encode_ref_id(self.ref_id));
         out.extend_from_slice(&self.change_flags.to_le_bytes());
         let class = size_class(self.data.len());
-        out.push((class << 6) | (self.form_type_index & 0x3F));
+        out.push(pack_size_class(self.form_type_index, class));
         out.push(self.version);
         match class {
             0 => out.push(self.data.len() as u8),
@@ -148,6 +155,15 @@ mod tests {
         // 生成フォーム: 0xFF...... は 0x800000 マーカー付きで格納される。
         assert_eq!(encode_ref_id(0xFF01_2345), [0x81, 0x23, 0x45]);
         assert_eq!(decode_ref_id([0x81, 0x23, 0x45]), 0xFF01_2345);
+    }
+
+    #[test]
+    fn pack_preserves_low_bits() {
+        // 下位 6 ビットは既存値を保持し、上位 2 ビットだけが差し替わる。
+        assert_eq!(pack_size_class(0xFF, 0), 0x3F);
+        assert_eq!(pack_size_class(0xFF, 1), 0x7F);
+        assert_eq!(pack_size_class(0xC9, 2), 0x89);
+        assert_eq!(pack_size_class(0x00, 2), 0x80);
     }
 
     #[test]
