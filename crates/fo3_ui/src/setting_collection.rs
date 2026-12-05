@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 725 件の
-//! 初期化関数 (25 件ずつ 29 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 750 件の
+//! 初期化関数 (25 件ずつ 30 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1231,6 +1231,37 @@ static IRON_SIGHTS_FOV_TIME_CHANGE: GameSetting = GameSetting::new(0x3e80_0000, 
 static VATS_TARGET_FOV_MULT_NEAR: GameSetting = GameSetting::new(0x4238_0000, "fVATSTargetFOVMultNear");
 static VATS_TARGET_FOV_MULT_FAR: GameSetting = GameSetting::new(0x41f0_0000, "fVATSTargetFOVMultFar");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、30 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static VATS_TARGET_FOV_MULT_FAR_DIST: GameSetting = GameSetting::new(0x44da_c000, "fVATSTargetFOVMultFarDist");
+static VATS_TARGET_FOV_MIN_DIST: GameSetting = GameSetting::new(0x4316_0000, "fVATSTargetFOVMinDist");
+static VATS_TARGET_FOV_MIN_FOV: GameSetting = GameSetting::new(0x3fc0_0000, "fVATSTargetFOVMinFOV");
+static VATS_TARGET_ROTATE_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fVATSTargetRotateMult");
+static VATS_TARGET_SCAN_ROTATE_MULT: GameSetting = GameSetting::new(0x3f33_3333, "fVATSTargetScanRotateMult");
+static VATS_TARGET_ACTOR_Z_MULT_NEAR: GameSetting = GameSetting::new(0x3f4c_cccd, "fVATSTargetActorZMultNear");
+static VATS_TARGET_ACTOR_Z_MULT_FAR: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSTargetActorZMultFar");
+static VATS_TARGET_ACTOR_Z_MULT_FAR_DIST: GameSetting = GameSetting::new(0x432f_0000, "fVATSTargetActorZMultFarDist");
+static VATS_TARGET_ACTOR_HEIGHT_PAN_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSTargetActorHeightPanMult");
+static VATS_MOVE_CAMERA_X_PERCENT: GameSetting = GameSetting::new(0x0000_0000, "fVATSMoveCameraXPercent");
+static VATS_MOVE_CAMERA_Y_PERCENT: GameSetting = GameSetting::new(0x3e19_999a, "fVATSMoveCameraYPercent");
+static VATS_MOVE_CAMERA_MAX_SPEED: GameSetting = GameSetting::new(0x469c_4000, "fVATSMoveCameraMaxSpeed");
+static VATS_MOVE_CAMERA_LIMB_PERCENT: GameSetting = GameSetting::new(0x3dcc_cccd, "fVATSMoveCameraLimbPercent");
+static VATS_MOVE_CAMERA_LIMB_MULT: GameSetting = GameSetting::new(0x3eb3_3333, "fVATSMoveCameraLimbMult");
+static PROJECTILE_MAX_DISTANCE: GameSetting = GameSetting::new(0x4700_0000, "fProjectileMaxDistance");
+static AIMING_NUM_ITERATIONS: GameSetting = GameSetting::new(0x0000_000a, "iAimingNumIterations");
+static ARROW_INVENTORY_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iArrowInventoryChance");
+static ARROW_MAX_REF_COUNT: GameSetting = GameSetting::new(0x0000_000f, "iArrowMaxRefCount");
+static ARROW_FAKE_MASS: GameSetting = GameSetting::new(0x3e80_0000, "fArrowFakeMass");
+static PROJECTILE_COLLISION_IMPULSE_SCALE: GameSetting = GameSetting::new(0x3f80_0000, "fProjectileCollisionImpulseScale");
+static PROJECTILE_KNOCK_MULT_CLUTTER: GameSetting = GameSetting::new(0x3e19_999a, "fProjectileKnockMultClutter");
+static PROJECTILE_KNOCK_MULT_PROP: GameSetting = GameSetting::new(0x3f80_0000, "fProjectileKnockMultProp");
+static PROJECTILE_KNOCK_MULT_BIPED: GameSetting = GameSetting::new(0x3fe0_0000, "fProjectileKnockMultBiped");
+static PROJECTILE_KNOCK_MULT_TRAP: GameSetting = GameSetting::new(0x3d4c_cccd, "fProjectileKnockMultTrap");
+static PROJECTILE_KNOCK_MIN_MASS: GameSetting = GameSetting::new(0x40a0_0000, "fProjectileKnockMinMass");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2070,6 +2101,35 @@ pub static TWENTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &IRON_SIGHTS_FOV_TIME_CHANGE,
     &VATS_TARGET_FOV_MULT_NEAR,
     &VATS_TARGET_FOV_MULT_FAR,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、30 番目の 25 件)。
+pub static THIRTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VATS_TARGET_FOV_MULT_FAR_DIST,
+    &VATS_TARGET_FOV_MIN_DIST,
+    &VATS_TARGET_FOV_MIN_FOV,
+    &VATS_TARGET_ROTATE_MULT,
+    &VATS_TARGET_SCAN_ROTATE_MULT,
+    &VATS_TARGET_ACTOR_Z_MULT_NEAR,
+    &VATS_TARGET_ACTOR_Z_MULT_FAR,
+    &VATS_TARGET_ACTOR_Z_MULT_FAR_DIST,
+    &VATS_TARGET_ACTOR_HEIGHT_PAN_MULT,
+    &VATS_MOVE_CAMERA_X_PERCENT,
+    &VATS_MOVE_CAMERA_Y_PERCENT,
+    &VATS_MOVE_CAMERA_MAX_SPEED,
+    &VATS_MOVE_CAMERA_LIMB_PERCENT,
+    &VATS_MOVE_CAMERA_LIMB_MULT,
+    &PROJECTILE_MAX_DISTANCE,
+    &AIMING_NUM_ITERATIONS,
+    &ARROW_INVENTORY_CHANCE,
+    &ARROW_MAX_REF_COUNT,
+    &ARROW_FAKE_MASS,
+    &PROJECTILE_COLLISION_IMPULSE_SCALE,
+    &PROJECTILE_KNOCK_MULT_CLUTTER,
+    &PROJECTILE_KNOCK_MULT_PROP,
+    &PROJECTILE_KNOCK_MULT_BIPED,
+    &PROJECTILE_KNOCK_MULT_TRAP,
+    &PROJECTILE_KNOCK_MIN_MASS,
 ];
 
 // ---------------------------------------------------------------------------
@@ -5816,6 +5876,135 @@ pub fn initialize_setting_vats_target_fov_mult_far() {
     initialize_setting(&VATS_TARGET_FOV_MULT_FAR);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、30 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fVATSTargetFOVMultFarDist)。
+pub fn initialize_setting_vats_target_fov_mult_far_dist() {
+    initialize_setting(&VATS_TARGET_FOV_MULT_FAR_DIST);
+}
+
+/// 初期化関数 (fVATSTargetFOVMinDist)。
+pub fn initialize_setting_vats_target_fov_min_dist() {
+    initialize_setting(&VATS_TARGET_FOV_MIN_DIST);
+}
+
+/// 初期化関数 (fVATSTargetFOVMinFOV)。
+pub fn initialize_setting_vats_target_fov_min_fov() {
+    initialize_setting(&VATS_TARGET_FOV_MIN_FOV);
+}
+
+/// 初期化関数 (fVATSTargetRotateMult)。
+pub fn initialize_setting_vats_target_rotate_mult() {
+    initialize_setting(&VATS_TARGET_ROTATE_MULT);
+}
+
+/// 初期化関数 (fVATSTargetScanRotateMult)。
+pub fn initialize_setting_vats_target_scan_rotate_mult() {
+    initialize_setting(&VATS_TARGET_SCAN_ROTATE_MULT);
+}
+
+/// 初期化関数 (fVATSTargetActorZMultNear)。
+pub fn initialize_setting_vats_target_actor_z_mult_near() {
+    initialize_setting(&VATS_TARGET_ACTOR_Z_MULT_NEAR);
+}
+
+/// 初期化関数 (fVATSTargetActorZMultFar)。
+pub fn initialize_setting_vats_target_actor_z_mult_far() {
+    initialize_setting(&VATS_TARGET_ACTOR_Z_MULT_FAR);
+}
+
+/// 初期化関数 (fVATSTargetActorZMultFarDist)。
+pub fn initialize_setting_vats_target_actor_z_mult_far_dist() {
+    initialize_setting(&VATS_TARGET_ACTOR_Z_MULT_FAR_DIST);
+}
+
+/// 初期化関数 (fVATSTargetActorHeightPanMult)。
+pub fn initialize_setting_vats_target_actor_height_pan_mult() {
+    initialize_setting(&VATS_TARGET_ACTOR_HEIGHT_PAN_MULT);
+}
+
+/// 初期化関数 (fVATSMoveCameraXPercent)。
+pub fn initialize_setting_vats_move_camera_x_percent() {
+    initialize_setting(&VATS_MOVE_CAMERA_X_PERCENT);
+}
+
+/// 初期化関数 (fVATSMoveCameraYPercent)。
+pub fn initialize_setting_vats_move_camera_y_percent() {
+    initialize_setting(&VATS_MOVE_CAMERA_Y_PERCENT);
+}
+
+/// 初期化関数 (fVATSMoveCameraMaxSpeed)。
+pub fn initialize_setting_vats_move_camera_max_speed() {
+    initialize_setting(&VATS_MOVE_CAMERA_MAX_SPEED);
+}
+
+/// 初期化関数 (fVATSMoveCameraLimbPercent)。
+pub fn initialize_setting_vats_move_camera_limb_percent() {
+    initialize_setting(&VATS_MOVE_CAMERA_LIMB_PERCENT);
+}
+
+/// 初期化関数 (fVATSMoveCameraLimbMult)。
+pub fn initialize_setting_vats_move_camera_limb_mult() {
+    initialize_setting(&VATS_MOVE_CAMERA_LIMB_MULT);
+}
+
+/// 初期化関数 (fProjectileMaxDistance)。
+pub fn initialize_setting_projectile_max_distance() {
+    initialize_setting(&PROJECTILE_MAX_DISTANCE);
+}
+
+/// 初期化関数 (iAimingNumIterations)。
+pub fn initialize_setting_aiming_num_iterations() {
+    initialize_setting(&AIMING_NUM_ITERATIONS);
+}
+
+/// 初期化関数 (iArrowInventoryChance)。
+pub fn initialize_setting_arrow_inventory_chance() {
+    initialize_setting(&ARROW_INVENTORY_CHANCE);
+}
+
+/// 初期化関数 (iArrowMaxRefCount)。
+pub fn initialize_setting_arrow_max_ref_count() {
+    initialize_setting(&ARROW_MAX_REF_COUNT);
+}
+
+/// 初期化関数 (fArrowFakeMass)。
+pub fn initialize_setting_arrow_fake_mass() {
+    initialize_setting(&ARROW_FAKE_MASS);
+}
+
+/// 初期化関数 (fProjectileCollisionImpulseScale)。
+pub fn initialize_setting_projectile_collision_impulse_scale() {
+    initialize_setting(&PROJECTILE_COLLISION_IMPULSE_SCALE);
+}
+
+/// 初期化関数 (fProjectileKnockMultClutter)。
+pub fn initialize_setting_projectile_knock_mult_clutter() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_CLUTTER);
+}
+
+/// 初期化関数 (fProjectileKnockMultProp)。
+pub fn initialize_setting_projectile_knock_mult_prop() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_PROP);
+}
+
+/// 初期化関数 (fProjectileKnockMultBiped)。
+pub fn initialize_setting_projectile_knock_mult_biped() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_BIPED);
+}
+
+/// 初期化関数 (fProjectileKnockMultTrap)。
+pub fn initialize_setting_projectile_knock_mult_trap() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_TRAP);
+}
+
+/// 初期化関数 (fProjectileKnockMinMass)。
+pub fn initialize_setting_projectile_knock_min_mass() {
+    initialize_setting(&PROJECTILE_KNOCK_MIN_MASS);
+}
+
 
 
 
@@ -7833,6 +8022,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirtieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVATSTargetFOVMultFarDist", 0x44da_c000),
+            ("fVATSTargetFOVMinDist", 0x4316_0000),
+            ("fVATSTargetFOVMinFOV", 0x3fc0_0000),
+            ("fVATSTargetRotateMult", 0x3ecc_cccd),
+            ("fVATSTargetScanRotateMult", 0x3f33_3333),
+            ("fVATSTargetActorZMultNear", 0x3f4c_cccd),
+            ("fVATSTargetActorZMultFar", 0x3e4c_cccd),
+            ("fVATSTargetActorZMultFarDist", 0x432f_0000),
+            ("fVATSTargetActorHeightPanMult", 0x3e4c_cccd),
+            ("fVATSMoveCameraXPercent", 0x0000_0000),
+            ("fVATSMoveCameraYPercent", 0x3e19_999a),
+            ("fVATSMoveCameraMaxSpeed", 0x469c_4000),
+            ("fVATSMoveCameraLimbPercent", 0x3dcc_cccd),
+            ("fVATSMoveCameraLimbMult", 0x3eb3_3333),
+            ("fProjectileMaxDistance", 0x4700_0000),
+            ("iAimingNumIterations", 0x0000_000a),
+            ("iArrowInventoryChance", 0x0000_0032),
+            ("iArrowMaxRefCount", 0x0000_000f),
+            ("fArrowFakeMass", 0x3e80_0000),
+            ("fProjectileCollisionImpulseScale", 0x3f80_0000),
+            ("fProjectileKnockMultClutter", 0x3e19_999a),
+            ("fProjectileKnockMultProp", 0x3f80_0000),
+            ("fProjectileKnockMultBiped", 0x3fe0_0000),
+            ("fProjectileKnockMultTrap", 0x3d4c_cccd),
+            ("fProjectileKnockMinMass", 0x40a0_0000),
+        ];
+        for (setting, (name, bits)) in THIRTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(VATS_TARGET_FOV_MULT_FAR_DIST.value_as_f32(), 1750.0);
+        assert_eq!(VATS_TARGET_FOV_MIN_DIST.value_as_f32(), 150.0);
+        assert_eq!(VATS_TARGET_FOV_MIN_FOV.value_as_f32(), 1.5);
+        assert_eq!(VATS_TARGET_ROTATE_MULT.value_as_f32(), 0.4);
+        assert_eq!(VATS_TARGET_SCAN_ROTATE_MULT.value_as_f32(), 0.7);
+        assert_eq!(VATS_TARGET_ACTOR_Z_MULT_NEAR.value_as_f32(), 0.8);
+        assert_eq!(VATS_TARGET_ACTOR_Z_MULT_FAR.value_as_f32(), 0.2);
+        assert_eq!(VATS_TARGET_ACTOR_Z_MULT_FAR_DIST.value_as_f32(), 175.0);
+        assert_eq!(VATS_TARGET_ACTOR_HEIGHT_PAN_MULT.value_as_f32(), 0.2);
+        assert_eq!(VATS_MOVE_CAMERA_X_PERCENT.value_as_f32(), 0.0);
+        assert_eq!(VATS_MOVE_CAMERA_Y_PERCENT.value_as_f32(), 0.15);
+        assert_eq!(VATS_MOVE_CAMERA_MAX_SPEED.value_as_f32(), 20000.0);
+        assert_eq!(VATS_MOVE_CAMERA_LIMB_PERCENT.value_as_f32(), 0.1);
+        assert_eq!(VATS_MOVE_CAMERA_LIMB_MULT.value_as_f32(), 0.35);
+        assert_eq!(PROJECTILE_MAX_DISTANCE.value_as_f32(), 32768.0);
+        assert_eq!(AIMING_NUM_ITERATIONS.value_as_i32(), 10);
+        assert_eq!(ARROW_INVENTORY_CHANCE.value_as_i32(), 50);
+        assert_eq!(ARROW_MAX_REF_COUNT.value_as_i32(), 15);
+        assert_eq!(ARROW_FAKE_MASS.value_as_f32(), 0.25);
+        assert_eq!(PROJECTILE_COLLISION_IMPULSE_SCALE.value_as_f32(), 1.0);
+        assert_eq!(PROJECTILE_KNOCK_MULT_CLUTTER.value_as_f32(), 0.15);
+        assert_eq!(PROJECTILE_KNOCK_MULT_PROP.value_as_f32(), 1.0);
+        assert_eq!(PROJECTILE_KNOCK_MULT_BIPED.value_as_f32(), 1.75);
+        assert_eq!(PROJECTILE_KNOCK_MULT_TRAP.value_as_f32(), 0.05);
+        assert_eq!(PROJECTILE_KNOCK_MIN_MASS.value_as_f32(), 5.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirtieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -7899,7 +8167,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 725] = [
+        let initializers: [fn(); 750] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -8625,6 +8893,31 @@ mod tests {
             initialize_setting_iron_sights_fov_time_change,
             initialize_setting_vats_target_fov_mult_near,
             initialize_setting_vats_target_fov_mult_far,
+            initialize_setting_vats_target_fov_mult_far_dist,
+            initialize_setting_vats_target_fov_min_dist,
+            initialize_setting_vats_target_fov_min_fov,
+            initialize_setting_vats_target_rotate_mult,
+            initialize_setting_vats_target_scan_rotate_mult,
+            initialize_setting_vats_target_actor_z_mult_near,
+            initialize_setting_vats_target_actor_z_mult_far,
+            initialize_setting_vats_target_actor_z_mult_far_dist,
+            initialize_setting_vats_target_actor_height_pan_mult,
+            initialize_setting_vats_move_camera_x_percent,
+            initialize_setting_vats_move_camera_y_percent,
+            initialize_setting_vats_move_camera_max_speed,
+            initialize_setting_vats_move_camera_limb_percent,
+            initialize_setting_vats_move_camera_limb_mult,
+            initialize_setting_projectile_max_distance,
+            initialize_setting_aiming_num_iterations,
+            initialize_setting_arrow_inventory_chance,
+            initialize_setting_arrow_max_ref_count,
+            initialize_setting_arrow_fake_mass,
+            initialize_setting_projectile_collision_impulse_scale,
+            initialize_setting_projectile_knock_mult_clutter,
+            initialize_setting_projectile_knock_mult_prop,
+            initialize_setting_projectile_knock_mult_biped,
+            initialize_setting_projectile_knock_mult_trap,
+            initialize_setting_projectile_knock_min_mass,
         ];
         for initialize in initializers {
             initialize();
@@ -8687,8 +8980,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_EIGHTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTIETH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 725);
+            assert_eq!(collection.registered_count(), 750);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
