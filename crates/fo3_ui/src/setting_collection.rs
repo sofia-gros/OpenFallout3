@@ -2,12 +2,14 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,225 件の
-//! 初期化関数 (25 件ずつ 49 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,525 件の
+//! 初期化関数を再現する (S026 系統の 1,225 件と G-A 系統の 300 件の統合)。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
-//! - +0x04 値スロット (32 ビット共用体。消費者が int / float として読む)
+//! - +0x04 値スロット (32 ビット共用体。名前が `s` で始まる設定では
+//!   既定文字列へのポインタ、`i` / `f` で始まる設定では int / float の
+//!   ビットパターンが入る)
 //! - +0x08 名前 (文字列へのポインタ)
 //!
 //! コレクション内部の名前マップは、キー = 名前文字列へのポインタそのもの
@@ -28,14 +30,26 @@ const DUPLICATE_KEY_MESSAGE_FORMAT: &str =
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameSetting {
     value_bits: u32,
+    default_string: Option<&'static str>,
     name: Option<&'static str>,
 }
 
 impl GameSetting {
-    /// 静的オブジェクトとしての構築 (値スロットのビットパターンと名前)。
+    /// 数値設定としての構築 (値スロットのビットパターンと名前)。
     pub const fn new(value_bits: u32, name: &'static str) -> Self {
         Self {
             value_bits,
+            default_string: None,
+            name: Some(name),
+        }
+    }
+
+    /// 文字列設定としての構築 (既定文字列と名前)。原典の値スロットには
+    /// 既定文字列へのポインタが入る。
+    pub const fn new_string(default: &'static str, name: &'static str) -> Self {
+        Self {
+            value_bits: 0,
+            default_string: Some(default),
             name: Some(name),
         }
     }
@@ -45,11 +59,13 @@ impl GameSetting {
     const fn without_name(value_bits: u32) -> Self {
         Self {
             value_bits,
+            default_string: None,
             name: None,
         }
     }
 
-    /// 値スロットの生ビット。
+    /// 値スロットの生ビット (文字列設定では 0。既定値は
+    /// [`GameSetting::default_string`] を参照)。
     pub fn value_bits(&self) -> u32 {
         self.value_bits
     }
@@ -62,6 +78,11 @@ impl GameSetting {
     /// 値スロットを float として読む。
     pub fn value_as_f32(&self) -> f32 {
         f32::from_bits(self.value_bits)
+    }
+
+    /// 文字列設定の既定文字列。数値設定では None。
+    pub fn default_string(&self) -> Option<&'static str> {
+        self.default_string
     }
 
     /// 名前 (原典 +0x08)。無い場合は None (原典では null ポインタ)。
@@ -9596,24 +9617,2416 @@ pub fn initialize_setting_class_barbarian() {
     initialize_setting(&CLASS_BARBARIAN);
 }
 
+// ---------------------------------------------------------------------------
+// G-A 系統の静的設定オブジェクトと初期化関数 (300 件)。
+// ---------------------------------------------------------------------------
+static MAGIC_EFFECT_ITEM_FOR: GameSetting =
+    GameSetting::new_string("for", "sMagicEffectItemFor");
 
+static MAGIC_EFFECT_ITEM_ON: GameSetting =
+    GameSetting::new_string("on", "sMagicEffectItemOn");
 
+static MAGIC_EFFECT_ITEM_IN: GameSetting =
+    GameSetting::new_string("in", "sMagicEffectItemIn");
 
+static MAGIC_EFFECT_ITEM_SECONDS_SINGULAR: GameSetting =
+    GameSetting::new_string("sec", "sMagicEffectItemSecondsSingular");
 
+static MAGIC_EFFECT_ITEM_PERCENT: GameSetting =
+    GameSetting::new_string("%", "sMagicEffectItemPercent");
 
+static MAGIC_EFFECT_ITEM_POINTS_SINGULAR: GameSetting =
+    GameSetting::new_string("pt", "sMagicEffectItemPointsSingular");
 
+static MAGIC_EFFECT_ITEM_SECONDS_PLURAL: GameSetting =
+    GameSetting::new_string("secs", "sMagicEffectItemSecondsPlural");
 
+static MAGIC_EFFECT_ITEM_POINTS_PLURAL: GameSetting =
+    GameSetting::new_string("pts", "sMagicEffectItemPointsPlural");
 
+static MAGIC_EFFECT_ITEM_FEET: GameSetting =
+    GameSetting::new_string("ft", "sMagicEffectItemFeet");
 
+static MAGIC_EFFECT_ITEM_LOCK: GameSetting =
+    GameSetting::new_string("Lock", "sMagicEffectItemLock");
 
+static MAGIC_EFFECT_ITEM_CREATE_LOCK: GameSetting =
+    GameSetting::new_string("Create", "sMagicEffectItemCreateLock");
 
+static MAGIC_EFFECT_ITEM_UP_TO_LEVEL: GameSetting =
+    GameSetting::new_string("up to level", "sMagicEffectItemUpToLevel");
 
+static MAGIC_EFFECT_ITEM_FORTIFY: GameSetting =
+    GameSetting::new_string("Fortify", "sMagicEffectItemFortify");
 
+static MAGIC_EFFECT_ITEM_RESTORE: GameSetting =
+    GameSetting::new_string("Restore", "sMagicEffectItemRestore");
 
+static MAGIC_EFFECT_ITEM_DRAIN: GameSetting =
+    GameSetting::new_string("Drain", "sMagicEffectItemDrain");
 
+static MAGIC_EFFECT_ITEM_DAMAGE: GameSetting =
+    GameSetting::new_string("Damage", "sMagicEffectItemDamage");
 
+static MAGIC_EFFECT_ITEM_ABSORB: GameSetting =
+    GameSetting::new_string("Absorb", "sMagicEffectItemAbsorb");
 
+static MAGIC_RANGE_STRIKE: GameSetting =
+    GameSetting::new_string("Strike", "sMagicRangeStrike");
 
+static MAGIC_COSTLIEST_EFFECT_REQUIRES: GameSetting =
+    GameSetting::new_string("Requires ", "sMagicCostliestEffectRequires");
+
+static MAGIC_COSTLIEST_EFFECT_SKILL_OF: GameSetting =
+    GameSetting::new_string(" Skill of ", "sMagicCostliestEffectSkillOf");
+
+static MAGIC_SCHOOL: GameSetting =
+    GameSetting::new_string("Magic School", "sMagicSchool");
+
+static MAGIC_CAST_OK_TEXT: GameSetting =
+    GameSetting::new_string("", "sMagicCastOKText");
+
+static MAGIC_CAST_INSUFFICIENT_MAGICKA: GameSetting =
+    GameSetting::new_string("You don't have enough Magicka", "sMagicCastInsufficientMagicka");
+
+static MAGIC_CAST_INSUFFICIENT_SKILL: GameSetting =
+    GameSetting::new_string("Your Skill level is too low", "sMagicCastInsufficientSkill");
+
+static MAGIC_CAST_SILENCED: GameSetting =
+    GameSetting::new_string("You are currently Silenced", "sMagicCastSilenced");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、2 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static MAGIC_CAST_POWER_USED: GameSetting =
+    GameSetting::new_string("You can only cast Powers once per day", "sMagicCastPowerUsed");
+
+static MAGIC_CAST_MULTIPLE_BOUND_EFFECTS: GameSetting =
+    GameSetting::new_string("You already have that kind of Bound Item", "sMagicCastMultipleBoundEffects");
+
+static MAGIC_CAST_RANGED_UNDERWATER: GameSetting =
+    GameSetting::new_string("You cannot cast ranged spells underwater", "sMagicCastRangedUnderwater");
+
+static MAGIC_MAX_SUMMONED_CREATURE_TYPES: GameSetting = GameSetting::new(0x0000_000a, "iMagicMaxSummonedCreatureTypes");
+
+static MAGIC_SCHOOL_ALTERATION: GameSetting =
+    GameSetting::new_string("Alteration", "sMagicSchoolAlteration");
+
+static MAGIC_SCHOOL_CONJURATION: GameSetting =
+    GameSetting::new_string("Conjuration", "sMagicSchoolConjuration");
+
+static MAGIC_SCHOOL_DESTRUCTION: GameSetting =
+    GameSetting::new_string("Destruction", "sMagicSchoolDestruction");
+
+static MAGIC_SCHOOL_ILLUSION: GameSetting =
+    GameSetting::new_string("Illusion", "sMagicSchoolIllusion");
+
+static MAGIC_SCHOOL_MYSTICISM: GameSetting =
+    GameSetting::new_string("Mysticism", "sMagicSchoolMysticism");
+
+static MAGIC_SCHOOL_RESTORATION: GameSetting =
+    GameSetting::new_string("Restoration", "sMagicSchoolRestoration");
+
+static MAGIC_TYPE_SPELL: GameSetting =
+    GameSetting::new_string("Actor Effect", "sMagicTypeSpell");
+
+static MAGIC_TYPE_ABILITY: GameSetting =
+    GameSetting::new_string("Ability", "sMagicTypeAbility");
+
+static MAGIC_TYPE_DISEASE: GameSetting =
+    GameSetting::new_string("Disease", "sMagicTypeDisease");
+
+static MAGIC_TYPE_LESSER_POWER: GameSetting =
+    GameSetting::new_string("Lesser Power", "sMagicTypeLesserPower");
+
+static MAGIC_TYPE_POWER: GameSetting =
+    GameSetting::new_string("Power", "sMagicTypePower");
+
+static MAGIC_TYPE_POISON: GameSetting =
+    GameSetting::new_string("Poison", "sMagicTypePoison");
+
+static MAGIC_TYPE_ENCHANTMENT: GameSetting =
+    GameSetting::new_string("Object Effect", "sMagicTypeEnchantment");
+
+static MAGIC_TYPE_POTION: GameSetting =
+    GameSetting::new_string("Potion", "sMagicTypePotion");
+
+static MAGIC_TYPE_WORTCRAFT: GameSetting =
+    GameSetting::new_string("Wortcraft", "sMagicTypeWortcraft");
+
+static MAGIC_TYPE_LEVELLED: GameSetting =
+    GameSetting::new_string("Leveled Actor Effect", "sMagicTypeLevelled");
+
+static MAGIC_TYPE_ADDICTION: GameSetting =
+    GameSetting::new_string("Addiction", "sMagicTypeAddiction");
+
+static MAGIC_CAST_ONCE: GameSetting =
+    GameSetting::new_string("(unused)", "sMagicCastOnce");
+
+static MAGIC_CAST_WHEN_STRIKES: GameSetting =
+    GameSetting::new_string("Weapon", "sMagicCastWhenStrikes");
+
+static MAGIC_CAST_WHEN_USED: GameSetting =
+    GameSetting::new_string("(unused)", "sMagicCastWhenUsed");
+
+static MAGIC_CAST_CONSTANT: GameSetting =
+    GameSetting::new_string("Apparel", "sMagicCastConstant");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、3 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static MAGIC_RANGE_SELF: GameSetting =
+    GameSetting::new_string("Self", "sMagicRangeSelf");
+
+static MAGIC_RANGE_TOUCH: GameSetting =
+    GameSetting::new_string("Touch", "sMagicRangeTouch");
+
+static MAGIC_RANGE_TARGET: GameSetting =
+    GameSetting::new_string("Target", "sMagicRangeTarget");
+
+static MAGIC_PROJECTILE_TYPE_BALL: GameSetting =
+    GameSetting::new_string("Ball", "sMagicProjectileTypeBall");
+
+static MAGIC_PROJECTILE_TYPE_BOLT: GameSetting =
+    GameSetting::new_string("Bolt", "sMagicProjectileTypeBolt");
+
+static MAGIC_PROJECTILE_TYPE_SPRAY: GameSetting =
+    GameSetting::new_string("Spray", "sMagicProjectileTypeSpray");
+
+static MAGIC_PROJECTILE_TYPE_FOG: GameSetting =
+    GameSetting::new_string("Fog", "sMagicProjectileTypeFog");
+
+static MAGIC_BALL_OPTIMAL_DISTANCE: GameSetting = GameSetting::new(0x447a_0000, "fMagicBallOptimalDistance");
+
+static MAGIC_BALL_MAXIMUM_DISTANCE: GameSetting = GameSetting::new(0x44fa_0000, "fMagicBallMaximumDistance");
+
+static MAGIC_BOLT_OPTIMAL_DISTANCE: GameSetting = GameSetting::new(0x447a_0000, "fMagicBoltOptimalDistance");
+
+static MAGIC_BOLT_MAXIMUM_DISTANCE: GameSetting = GameSetting::new(0x44fa_0000, "fMagicBoltMaximumDistance");
+
+static MAGIC_SPRAY_OPTIMAL_DISTANCE: GameSetting = GameSetting::new(0x43fa_0000, "fMagicSprayOptimalDistance");
+
+static MAGIC_SPRAY_MAXIMUM_DISTANCE: GameSetting = GameSetting::new(0x447a_0000, "fMagicSprayMaximumDistance");
+
+static MAGIC_FOG_OPTIMAL_DISTANCE: GameSetting = GameSetting::new(0x4396_0000, "fMagicFogOptimalDistance");
+
+static MAGIC_FOG_MAXIMUM_DISTANCE: GameSetting = GameSetting::new(0x43fa_0000, "fMagicFogMaximumDistance");
+
+static WORTCRAFT_MAX_EFFECTS_NOVICE: GameSetting = GameSetting::new(0x0000_0001, "iWortcraftMaxEffectsNovice");
+
+static WORTCRAFT_MAX_EFFECTS_APPRENTICE: GameSetting = GameSetting::new(0x0000_0002, "iWortcraftMaxEffectsApprentice");
+
+static WORTCRAFT_MAX_EFFECTS_JOURNEYMAN: GameSetting = GameSetting::new(0x0000_0003, "iWortcraftMaxEffectsJourneyman");
+
+static WORTCRAFT_MAX_EFFECTS_EXPERT: GameSetting = GameSetting::new(0x0000_0004, "iWortcraftMaxEffectsExpert");
+
+static WORTCRAFT_MAX_EFFECTS_MASTER: GameSetting = GameSetting::new(0x0000_0005, "iWortcraftMaxEffectsMaster");
+
+static CHAMELEON_MAX_REFRACTION: GameSetting = GameSetting::new(0x3f80_0000, "fChameleonMaxRefraction");
+
+static CHAMELEON_MIN_REFRACTION: GameSetting = GameSetting::new(0x3c23_d70a, "fChameleonMinRefraction");
+
+static MAGIC_DEFAULT_CE_ENCHANT_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fMagicDefaultCEEnchantFactor");
+
+static MAGIC_DEFAULT_CE_BARTER_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fMagicDefaultCEBarterFactor");
+
+static LEVELED_LOCK_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fLeveledLockMult");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、4 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static LOCK_LEVEL_NAME_VERY_EASY: GameSetting =
+    GameSetting::new_string("Very Easy", "sLockLevelNameVeryEasy");
+
+static LOCK_LEVEL_NAME_EASY: GameSetting =
+    GameSetting::new_string("Easy", "sLockLevelNameEasy");
+
+static LOCK_LEVEL_NAME_AVERAGE: GameSetting =
+    GameSetting::new_string("Average", "sLockLevelNameAverage");
+
+static LOCK_LEVEL_NAME_HARD: GameSetting =
+    GameSetting::new_string("Hard", "sLockLevelNameHard");
+
+static LOCK_LEVEL_NAME_VERY_HARD: GameSetting =
+    GameSetting::new_string("Very Hard", "sLockLevelNameVeryHard");
+
+static LOCK_LEVEL_NAME_IMPOSSIBLE: GameSetting =
+    GameSetting::new_string("Requires Key", "sLockLevelNameImpossible");
+
+static LOCK_LEVEL_MAX_VERY_EASY: GameSetting = GameSetting::new(0x0000_0000, "iLockLevelMaxVeryEasy");
+
+static LOCK_LEVEL_MAX_EASY: GameSetting = GameSetting::new(0x0000_0019, "iLockLevelMaxEasy");
+
+static LOCK_LEVEL_MAX_AVERAGE: GameSetting = GameSetting::new(0x0000_0032, "iLockLevelMaxAverage");
+
+static LOCK_LEVEL_MAX_HARD: GameSetting = GameSetting::new(0x0000_004b, "iLockLevelMaxHard");
+
+static LOCK_LEVEL_MAX_VERY_HARD: GameSetting = GameSetting::new(0x0000_0064, "iLockLevelMaxVeryHard");
+
+static LOCK_LEVEL_MAX_IMPOSSIBLE: GameSetting = GameSetting::new(0x0000_00ff, "iLockLevelMaxImpossible");
+
+static LEVELED_ACTOR_MULT_EASY: GameSetting = GameSetting::new(0x3e80_0000, "fLeveledActorMultEasy");
+
+static LEVELED_ACTOR_MULT_MEDIUM: GameSetting = GameSetting::new(0x3f00_0000, "fLeveledActorMultMedium");
+
+static LEVELED_ACTOR_MULT_HARD: GameSetting = GameSetting::new(0x3f40_0000, "fLeveledActorMultHard");
+
+static LEVELED_ACTOR_MULT_BOSS: GameSetting = GameSetting::new(0x3f80_0000, "fLeveledActorMultBoss");
+
+static DEBRIS_MIN_EXTENT: GameSetting = GameSetting::new(0x4000_0000, "fDebrisMinExtent");
+
+static DEBRIS_MAX_VELOCITY: GameSetting = GameSetting::new(0x41c8_0000, "fDebrisMaxVelocity");
+
+static FADE_TO_BLACK_FADE_SECONDS: GameSetting = GameSetting::new(0x3e99_999a, "fFadeToBlackFadeSeconds");
+
+static CHARACTER_CONTROLLER_MULTIPLE_STEP_SPEED: GameSetting = GameSetting::new(0x41c8_0000, "fCharacterControllerMultipleStepSpeed");
+
+static DEFAULT_FATIGUE: GameSetting = GameSetting::new(0x4248_0000, "fDefaultFatigue");
+
+static DEFAULT_KARMA: GameSetting = GameSetting::new(0x0000_0000, "fDefaultKarma");
+
+static KARMA_DEATH_PENALTY: GameSetting = GameSetting::new(0x3fc0_0000, "fKarmaDeathPenalty");
+
+static BASE_DISPOSITION: GameSetting = GameSetting::new(0x0000_0023, "iBaseDisposition");
+
+static ALIGN_EVIL_MAX_KARMA: GameSetting = GameSetting::new(0xc37a_0000, "fAlignEvilMaxKarma");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、1 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sMagicEffectItemFor` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_for() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_FOR);
+}
+
+/// `sMagicEffectItemOn` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_on() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_ON);
+}
+
+/// `sMagicEffectItemIn` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_in() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_IN);
+}
+
+/// `sMagicEffectItemSecondsSingular` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_seconds_singular() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_SECONDS_SINGULAR);
+}
+
+/// `sMagicEffectItemPercent` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_percent() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_PERCENT);
+}
+
+/// `sMagicEffectItemPointsSingular` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_points_singular() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_POINTS_SINGULAR);
+}
+
+/// `sMagicEffectItemSecondsPlural` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_seconds_plural() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_SECONDS_PLURAL);
+}
+
+/// `sMagicEffectItemPointsPlural` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_points_plural() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_POINTS_PLURAL);
+}
+
+/// `sMagicEffectItemFeet` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_feet() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_FEET);
+}
+
+/// `sMagicEffectItemLock` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_lock() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_LOCK);
+}
+
+/// `sMagicEffectItemCreateLock` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_create_lock() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_CREATE_LOCK);
+}
+
+/// `sMagicEffectItemUpToLevel` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_up_to_level() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_UP_TO_LEVEL);
+}
+
+/// `sMagicEffectItemFortify` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_fortify() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_FORTIFY);
+}
+
+/// `sMagicEffectItemRestore` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_restore() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_RESTORE);
+}
+
+/// `sMagicEffectItemDrain` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_drain() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_DRAIN);
+}
+
+/// `sMagicEffectItemDamage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_damage() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_DAMAGE);
+}
+
+/// `sMagicEffectItemAbsorb` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_effect_item_absorb() {
+    initialize_setting(&MAGIC_EFFECT_ITEM_ABSORB);
+}
+
+/// `sMagicRangeStrike` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_range_strike() {
+    initialize_setting(&MAGIC_RANGE_STRIKE);
+}
+
+/// `sMagicCostliestEffectRequires` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_costliest_effect_requires() {
+    initialize_setting(&MAGIC_COSTLIEST_EFFECT_REQUIRES);
+}
+
+/// `sMagicCostliestEffectSkillOf` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_costliest_effect_skill_of() {
+    initialize_setting(&MAGIC_COSTLIEST_EFFECT_SKILL_OF);
+}
+
+/// `sMagicSchool` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_school() {
+    initialize_setting(&MAGIC_SCHOOL);
+}
+
+/// `sMagicCastOKText` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_ok_text() {
+    initialize_setting(&MAGIC_CAST_OK_TEXT);
+}
+
+/// `sMagicCastInsufficientMagicka` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_insufficient_magicka() {
+    initialize_setting(&MAGIC_CAST_INSUFFICIENT_MAGICKA);
+}
+
+/// `sMagicCastInsufficientSkill` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_insufficient_skill() {
+    initialize_setting(&MAGIC_CAST_INSUFFICIENT_SKILL);
+}
+
+/// `sMagicCastSilenced` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_silenced() {
+    initialize_setting(&MAGIC_CAST_SILENCED);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、2 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sMagicCastPowerUsed` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_power_used() {
+    initialize_setting(&MAGIC_CAST_POWER_USED);
+}
+
+/// `sMagicCastMultipleBoundEffects` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_multiple_bound_effects() {
+    initialize_setting(&MAGIC_CAST_MULTIPLE_BOUND_EFFECTS);
+}
+
+/// `sMagicCastRangedUnderwater` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_ranged_underwater() {
+    initialize_setting(&MAGIC_CAST_RANGED_UNDERWATER);
+}
+
+/// `iMagicMaxSummonedCreatureTypes` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_max_summoned_creature_types() {
+    initialize_setting(&MAGIC_MAX_SUMMONED_CREATURE_TYPES);
+}
+
+/// `sMagicSchoolAlteration` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_school_alteration() {
+    initialize_setting(&MAGIC_SCHOOL_ALTERATION);
+}
+
+/// `sMagicSchoolConjuration` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_school_conjuration() {
+    initialize_setting(&MAGIC_SCHOOL_CONJURATION);
+}
+
+/// `sMagicSchoolDestruction` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_school_destruction() {
+    initialize_setting(&MAGIC_SCHOOL_DESTRUCTION);
+}
+
+/// `sMagicSchoolIllusion` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_school_illusion() {
+    initialize_setting(&MAGIC_SCHOOL_ILLUSION);
+}
+
+/// `sMagicSchoolMysticism` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_school_mysticism() {
+    initialize_setting(&MAGIC_SCHOOL_MYSTICISM);
+}
+
+/// `sMagicSchoolRestoration` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_school_restoration() {
+    initialize_setting(&MAGIC_SCHOOL_RESTORATION);
+}
+
+/// `sMagicTypeSpell` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_spell() {
+    initialize_setting(&MAGIC_TYPE_SPELL);
+}
+
+/// `sMagicTypeAbility` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_ability() {
+    initialize_setting(&MAGIC_TYPE_ABILITY);
+}
+
+/// `sMagicTypeDisease` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_disease() {
+    initialize_setting(&MAGIC_TYPE_DISEASE);
+}
+
+/// `sMagicTypeLesserPower` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_lesser_power() {
+    initialize_setting(&MAGIC_TYPE_LESSER_POWER);
+}
+
+/// `sMagicTypePower` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_power() {
+    initialize_setting(&MAGIC_TYPE_POWER);
+}
+
+/// `sMagicTypePoison` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_poison() {
+    initialize_setting(&MAGIC_TYPE_POISON);
+}
+
+/// `sMagicTypeEnchantment` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_enchantment() {
+    initialize_setting(&MAGIC_TYPE_ENCHANTMENT);
+}
+
+/// `sMagicTypePotion` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_potion() {
+    initialize_setting(&MAGIC_TYPE_POTION);
+}
+
+/// `sMagicTypeWortcraft` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_wortcraft() {
+    initialize_setting(&MAGIC_TYPE_WORTCRAFT);
+}
+
+/// `sMagicTypeLevelled` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_levelled() {
+    initialize_setting(&MAGIC_TYPE_LEVELLED);
+}
+
+/// `sMagicTypeAddiction` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_type_addiction() {
+    initialize_setting(&MAGIC_TYPE_ADDICTION);
+}
+
+/// `sMagicCastOnce` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_once() {
+    initialize_setting(&MAGIC_CAST_ONCE);
+}
+
+/// `sMagicCastWhenStrikes` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_when_strikes() {
+    initialize_setting(&MAGIC_CAST_WHEN_STRIKES);
+}
+
+/// `sMagicCastWhenUsed` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_when_used() {
+    initialize_setting(&MAGIC_CAST_WHEN_USED);
+}
+
+/// `sMagicCastConstant` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_cast_constant() {
+    initialize_setting(&MAGIC_CAST_CONSTANT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、3 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sMagicRangeSelf` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_range_self() {
+    initialize_setting(&MAGIC_RANGE_SELF);
+}
+
+/// `sMagicRangeTouch` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_range_touch() {
+    initialize_setting(&MAGIC_RANGE_TOUCH);
+}
+
+/// `sMagicRangeTarget` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_range_target() {
+    initialize_setting(&MAGIC_RANGE_TARGET);
+}
+
+/// `sMagicProjectileTypeBall` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_projectile_type_ball() {
+    initialize_setting(&MAGIC_PROJECTILE_TYPE_BALL);
+}
+
+/// `sMagicProjectileTypeBolt` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_projectile_type_bolt() {
+    initialize_setting(&MAGIC_PROJECTILE_TYPE_BOLT);
+}
+
+/// `sMagicProjectileTypeSpray` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_projectile_type_spray() {
+    initialize_setting(&MAGIC_PROJECTILE_TYPE_SPRAY);
+}
+
+/// `sMagicProjectileTypeFog` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_projectile_type_fog() {
+    initialize_setting(&MAGIC_PROJECTILE_TYPE_FOG);
+}
+
+/// `fMagicBallOptimalDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_ball_optimal_distance() {
+    initialize_setting(&MAGIC_BALL_OPTIMAL_DISTANCE);
+}
+
+/// `fMagicBallMaximumDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_ball_maximum_distance() {
+    initialize_setting(&MAGIC_BALL_MAXIMUM_DISTANCE);
+}
+
+/// `fMagicBoltOptimalDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_bolt_optimal_distance() {
+    initialize_setting(&MAGIC_BOLT_OPTIMAL_DISTANCE);
+}
+
+/// `fMagicBoltMaximumDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_bolt_maximum_distance() {
+    initialize_setting(&MAGIC_BOLT_MAXIMUM_DISTANCE);
+}
+
+/// `fMagicSprayOptimalDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_spray_optimal_distance() {
+    initialize_setting(&MAGIC_SPRAY_OPTIMAL_DISTANCE);
+}
+
+/// `fMagicSprayMaximumDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_spray_maximum_distance() {
+    initialize_setting(&MAGIC_SPRAY_MAXIMUM_DISTANCE);
+}
+
+/// `fMagicFogOptimalDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_fog_optimal_distance() {
+    initialize_setting(&MAGIC_FOG_OPTIMAL_DISTANCE);
+}
+
+/// `fMagicFogMaximumDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_fog_maximum_distance() {
+    initialize_setting(&MAGIC_FOG_MAXIMUM_DISTANCE);
+}
+
+/// `iWortcraftMaxEffectsNovice` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_wortcraft_max_effects_novice() {
+    initialize_setting(&WORTCRAFT_MAX_EFFECTS_NOVICE);
+}
+
+/// `iWortcraftMaxEffectsApprentice` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_wortcraft_max_effects_apprentice() {
+    initialize_setting(&WORTCRAFT_MAX_EFFECTS_APPRENTICE);
+}
+
+/// `iWortcraftMaxEffectsJourneyman` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_wortcraft_max_effects_journeyman() {
+    initialize_setting(&WORTCRAFT_MAX_EFFECTS_JOURNEYMAN);
+}
+
+/// `iWortcraftMaxEffectsExpert` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_wortcraft_max_effects_expert() {
+    initialize_setting(&WORTCRAFT_MAX_EFFECTS_EXPERT);
+}
+
+/// `iWortcraftMaxEffectsMaster` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_wortcraft_max_effects_master() {
+    initialize_setting(&WORTCRAFT_MAX_EFFECTS_MASTER);
+}
+
+/// `fChameleonMaxRefraction` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_chameleon_max_refraction() {
+    initialize_setting(&CHAMELEON_MAX_REFRACTION);
+}
+
+/// `fChameleonMinRefraction` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_chameleon_min_refraction() {
+    initialize_setting(&CHAMELEON_MIN_REFRACTION);
+}
+
+/// `fMagicDefaultCEEnchantFactor` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_default_ce_enchant_factor() {
+    initialize_setting(&MAGIC_DEFAULT_CE_ENCHANT_FACTOR);
+}
+
+/// `fMagicDefaultCEBarterFactor` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_magic_default_ce_barter_factor() {
+    initialize_setting(&MAGIC_DEFAULT_CE_BARTER_FACTOR);
+}
+
+/// `fLeveledLockMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_leveled_lock_mult() {
+    initialize_setting(&LEVELED_LOCK_MULT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、4 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sLockLevelNameVeryEasy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_name_very_easy() {
+    initialize_setting(&LOCK_LEVEL_NAME_VERY_EASY);
+}
+
+/// `sLockLevelNameEasy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_name_easy() {
+    initialize_setting(&LOCK_LEVEL_NAME_EASY);
+}
+
+/// `sLockLevelNameAverage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_name_average() {
+    initialize_setting(&LOCK_LEVEL_NAME_AVERAGE);
+}
+
+/// `sLockLevelNameHard` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_name_hard() {
+    initialize_setting(&LOCK_LEVEL_NAME_HARD);
+}
+
+/// `sLockLevelNameVeryHard` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_name_very_hard() {
+    initialize_setting(&LOCK_LEVEL_NAME_VERY_HARD);
+}
+
+/// `sLockLevelNameImpossible` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_name_impossible() {
+    initialize_setting(&LOCK_LEVEL_NAME_IMPOSSIBLE);
+}
+
+/// `iLockLevelMaxVeryEasy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_max_very_easy() {
+    initialize_setting(&LOCK_LEVEL_MAX_VERY_EASY);
+}
+
+/// `iLockLevelMaxEasy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_max_easy() {
+    initialize_setting(&LOCK_LEVEL_MAX_EASY);
+}
+
+/// `iLockLevelMaxAverage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_max_average() {
+    initialize_setting(&LOCK_LEVEL_MAX_AVERAGE);
+}
+
+/// `iLockLevelMaxHard` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_max_hard() {
+    initialize_setting(&LOCK_LEVEL_MAX_HARD);
+}
+
+/// `iLockLevelMaxVeryHard` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_max_very_hard() {
+    initialize_setting(&LOCK_LEVEL_MAX_VERY_HARD);
+}
+
+/// `iLockLevelMaxImpossible` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_lock_level_max_impossible() {
+    initialize_setting(&LOCK_LEVEL_MAX_IMPOSSIBLE);
+}
+
+/// `fLeveledActorMultEasy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_leveled_actor_mult_easy() {
+    initialize_setting(&LEVELED_ACTOR_MULT_EASY);
+}
+
+/// `fLeveledActorMultMedium` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_leveled_actor_mult_medium() {
+    initialize_setting(&LEVELED_ACTOR_MULT_MEDIUM);
+}
+
+/// `fLeveledActorMultHard` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_leveled_actor_mult_hard() {
+    initialize_setting(&LEVELED_ACTOR_MULT_HARD);
+}
+
+/// `fLeveledActorMultBoss` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_leveled_actor_mult_boss() {
+    initialize_setting(&LEVELED_ACTOR_MULT_BOSS);
+}
+
+/// `fDebrisMinExtent` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_debris_min_extent() {
+    initialize_setting(&DEBRIS_MIN_EXTENT);
+}
+
+/// `fDebrisMaxVelocity` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_debris_max_velocity() {
+    initialize_setting(&DEBRIS_MAX_VELOCITY);
+}
+
+/// `fFadeToBlackFadeSeconds` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_fade_to_black_fade_seconds() {
+    initialize_setting(&FADE_TO_BLACK_FADE_SECONDS);
+}
+
+/// `fCharacterControllerMultipleStepSpeed` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_character_controller_multiple_step_speed() {
+    initialize_setting(&CHARACTER_CONTROLLER_MULTIPLE_STEP_SPEED);
+}
+
+/// `fDefaultFatigue` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_default_fatigue() {
+    initialize_setting(&DEFAULT_FATIGUE);
+}
+
+/// `fDefaultKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_default_karma() {
+    initialize_setting(&DEFAULT_KARMA);
+}
+
+/// `fKarmaDeathPenalty` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karma_death_penalty() {
+    initialize_setting(&KARMA_DEATH_PENALTY);
+}
+
+/// `iBaseDisposition` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_base_disposition() {
+    initialize_setting(&BASE_DISPOSITION);
+}
+
+/// `fAlignEvilMaxKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_evil_max_karma() {
+    initialize_setting(&ALIGN_EVIL_MAX_KARMA);
+}
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、5 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static ALIGN_GOOD_MIN_KARMA: GameSetting = GameSetting::new(0x437a_0000, "fAlignGoodMinKarma");
+
+static ALIGN_VERY_EVIL_MAX_KARMA: GameSetting = GameSetting::new(0xc43b_8000, "fAlignVeryEvilMaxKarma");
+
+static ALIGN_VERY_GOOD_MIN_KARMA: GameSetting = GameSetting::new(0x443b_8000, "fAlignVeryGoodMinKarma");
+
+static ALIGN_MIN_KARMA: GameSetting = GameSetting::new(0xc47a_0000, "fAlignMinKarma");
+
+static ALIGN_MAX_KARMA: GameSetting = GameSetting::new(0x447a_0000, "fAlignMaxKarma");
+
+static KARMIC_TITLE_GOOD01: GameSetting =
+    GameSetting::new_string("Vault Guardian", "sKarmicTitleGood01");
+
+static KARMIC_TITLE_GOOD02: GameSetting =
+    GameSetting::new_string("Vault Martyr", "sKarmicTitleGood02");
+
+static KARMIC_TITLE_GOOD03: GameSetting =
+    GameSetting::new_string("Sentinel", "sKarmicTitleGood03");
+
+static KARMIC_TITLE_GOOD04: GameSetting =
+    GameSetting::new_string("Defender", "sKarmicTitleGood04");
+
+static KARMIC_TITLE_GOOD05: GameSetting =
+    GameSetting::new_string("Dignitary", "sKarmicTitleGood05");
+
+static KARMIC_TITLE_GOOD06: GameSetting =
+    GameSetting::new_string("Peacekeeper", "sKarmicTitleGood06");
+
+static KARMIC_TITLE_GOOD07: GameSetting =
+    GameSetting::new_string("Ranger of the Wastes", "sKarmicTitleGood07");
+
+static KARMIC_TITLE_GOOD08: GameSetting =
+    GameSetting::new_string("Protector", "sKarmicTitleGood08");
+
+static KARMIC_TITLE_GOOD09: GameSetting =
+    GameSetting::new_string("Urban Avenger", "sKarmicTitleGood09");
+
+static KARMIC_TITLE_GOOD10: GameSetting =
+    GameSetting::new_string("Exemplar", "sKarmicTitleGood10");
+
+static KARMIC_TITLE_GOOD11: GameSetting =
+    GameSetting::new_string("Capitol Crusader", "sKarmicTitleGood11");
+
+static KARMIC_TITLE_GOOD12: GameSetting =
+    GameSetting::new_string("Paladin", "sKarmicTitleGood12");
+
+static KARMIC_TITLE_GOOD13: GameSetting =
+    GameSetting::new_string("Vault Legend", "sKarmicTitleGood13");
+
+static KARMIC_TITLE_GOOD14: GameSetting =
+    GameSetting::new_string("Ambassador of Peace", "sKarmicTitleGood14");
+
+static KARMIC_TITLE_GOOD15: GameSetting =
+    GameSetting::new_string("Urban Legend", "sKarmicTitleGood15");
+
+static KARMIC_TITLE_GOOD16: GameSetting =
+    GameSetting::new_string("Hero of the Wastes", "sKarmicTitleGood16");
+
+static KARMIC_TITLE_GOOD17: GameSetting =
+    GameSetting::new_string("Paragon", "sKarmicTitleGood17");
+
+static KARMIC_TITLE_GOOD18: GameSetting =
+    GameSetting::new_string("Wasteland Savior", "sKarmicTitleGood18");
+
+static KARMIC_TITLE_GOOD19: GameSetting =
+    GameSetting::new_string("Saint", "sKarmicTitleGood19");
+
+static KARMIC_TITLE_GOOD20: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood20");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、6 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMIC_TITLE_GOOD21: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood21");
+
+static KARMIC_TITLE_GOOD22: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood22");
+
+static KARMIC_TITLE_GOOD23: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood23");
+
+static KARMIC_TITLE_GOOD24: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood24");
+
+static KARMIC_TITLE_GOOD25: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood25");
+
+static KARMIC_TITLE_GOOD26: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood26");
+
+static KARMIC_TITLE_GOOD27: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood27");
+
+static KARMIC_TITLE_GOOD28: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood28");
+
+static KARMIC_TITLE_GOOD29: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood29");
+
+static KARMIC_TITLE_GOOD30: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood30");
+
+static KARMIC_TITLE_NEUTRAL01: GameSetting =
+    GameSetting::new_string("Vault Dweller", "sKarmicTitleNeutral01");
+
+static KARMIC_TITLE_NEUTRAL02: GameSetting =
+    GameSetting::new_string("Vault Renegade", "sKarmicTitleNeutral02");
+
+static KARMIC_TITLE_NEUTRAL03: GameSetting =
+    GameSetting::new_string("Seeker", "sKarmicTitleNeutral03");
+
+static KARMIC_TITLE_NEUTRAL04: GameSetting =
+    GameSetting::new_string("Wanderer", "sKarmicTitleNeutral04");
+
+static KARMIC_TITLE_NEUTRAL05: GameSetting =
+    GameSetting::new_string("Citizen", "sKarmicTitleNeutral05");
+
+static KARMIC_TITLE_NEUTRAL06: GameSetting =
+    GameSetting::new_string("Adventurer", "sKarmicTitleNeutral06");
+
+static KARMIC_TITLE_NEUTRAL07: GameSetting =
+    GameSetting::new_string("Vagabond of the Wastes", "sKarmicTitleNeutral07");
+
+static KARMIC_TITLE_NEUTRAL08: GameSetting =
+    GameSetting::new_string("Mercenary", "sKarmicTitleNeutral08");
+
+static KARMIC_TITLE_NEUTRAL09: GameSetting =
+    GameSetting::new_string("Urban Ranger", "sKarmicTitleNeutral09");
+
+static KARMIC_TITLE_NEUTRAL10: GameSetting =
+    GameSetting::new_string("Observer", "sKarmicTitleNeutral10");
+
+static KARMIC_TITLE_NEUTRAL11: GameSetting =
+    GameSetting::new_string("Capitol Councilor", "sKarmicTitleNeutral11");
+
+static KARMIC_TITLE_NEUTRAL12: GameSetting =
+    GameSetting::new_string("Keeper", "sKarmicTitleNeutral12");
+
+static KARMIC_TITLE_NEUTRAL13: GameSetting =
+    GameSetting::new_string("Vault Descendant", "sKarmicTitleNeutral13");
+
+static KARMIC_TITLE_NEUTRAL14: GameSetting =
+    GameSetting::new_string("Pinnacle of Survival", "sKarmicTitleNeutral14");
+
+static KARMIC_TITLE_NEUTRAL15: GameSetting =
+    GameSetting::new_string("Urban Myth", "sKarmicTitleNeutral15");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、7 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMIC_TITLE_NEUTRAL16: GameSetting =
+    GameSetting::new_string("Strider of the Wastes", "sKarmicTitleNeutral16");
+
+static KARMIC_TITLE_NEUTRAL17: GameSetting =
+    GameSetting::new_string("Beholder", "sKarmicTitleNeutral17");
+
+static KARMIC_TITLE_NEUTRAL18: GameSetting =
+    GameSetting::new_string("Wasteland Watcher", "sKarmicTitleNeutral18");
+
+static KARMIC_TITLE_NEUTRAL19: GameSetting =
+    GameSetting::new_string("Super-Human", "sKarmicTitleNeutral19");
+
+static KARMIC_TITLE_NEUTRAL20: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral20");
+
+static KARMIC_TITLE_NEUTRAL21: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral21");
+
+static KARMIC_TITLE_NEUTRAL22: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral22");
+
+static KARMIC_TITLE_NEUTRAL23: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral23");
+
+static KARMIC_TITLE_NEUTRAL24: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral24");
+
+static KARMIC_TITLE_NEUTRAL25: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral25");
+
+static KARMIC_TITLE_NEUTRAL26: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral26");
+
+static KARMIC_TITLE_NEUTRAL27: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral27");
+
+static KARMIC_TITLE_NEUTRAL28: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral28");
+
+static KARMIC_TITLE_NEUTRAL29: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral29");
+
+static KARMIC_TITLE_NEUTRAL30: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral30");
+
+static KARMIC_TITLE_EVIL01: GameSetting =
+    GameSetting::new_string("Vault Delinquent", "sKarmicTitleEvil01");
+
+static KARMIC_TITLE_EVIL02: GameSetting =
+    GameSetting::new_string("Vault Outlaw", "sKarmicTitleEvil02");
+
+static KARMIC_TITLE_EVIL03: GameSetting =
+    GameSetting::new_string("Opportunist", "sKarmicTitleEvil03");
+
+static KARMIC_TITLE_EVIL04: GameSetting =
+    GameSetting::new_string("Plunderer", "sKarmicTitleEvil04");
+
+static KARMIC_TITLE_EVIL05: GameSetting =
+    GameSetting::new_string("Fat Cat", "sKarmicTitleEvil05");
+
+static KARMIC_TITLE_EVIL06: GameSetting =
+    GameSetting::new_string("Marauder", "sKarmicTitleEvil06");
+
+static KARMIC_TITLE_EVIL07: GameSetting =
+    GameSetting::new_string("Pirate of the Wastes", "sKarmicTitleEvil07");
+
+static KARMIC_TITLE_EVIL08: GameSetting =
+    GameSetting::new_string("Reaver", "sKarmicTitleEvil08");
+
+static KARMIC_TITLE_EVIL09: GameSetting =
+    GameSetting::new_string("Urban Invader", "sKarmicTitleEvil09");
+
+static KARMIC_TITLE_EVIL10: GameSetting =
+    GameSetting::new_string("Ne'er-do-well", "sKarmicTitleEvil10");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、8 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMIC_TITLE_EVIL11: GameSetting =
+    GameSetting::new_string("Capitol Crimelord", "sKarmicTitleEvil11");
+
+static KARMIC_TITLE_EVIL12: GameSetting =
+    GameSetting::new_string("Defiler", "sKarmicTitleEvil12");
+
+static KARMIC_TITLE_EVIL13: GameSetting =
+    GameSetting::new_string("Vault Boogeyman", "sKarmicTitleEvil13");
+
+static KARMIC_TITLE_EVIL14: GameSetting =
+    GameSetting::new_string("Harbinger of War", "sKarmicTitleEvil14");
+
+static KARMIC_TITLE_EVIL15: GameSetting =
+    GameSetting::new_string("Urban Superstition", "sKarmicTitleEvil15");
+
+static KARMIC_TITLE_EVIL16: GameSetting =
+    GameSetting::new_string("Villain of the Wastes", "sKarmicTitleEvil16");
+
+static KARMIC_TITLE_EVIL17: GameSetting =
+    GameSetting::new_string("Fiend", "sKarmicTitleEvil17");
+
+static KARMIC_TITLE_EVIL18: GameSetting =
+    GameSetting::new_string("Wasteland Destroyer", "sKarmicTitleEvil18");
+
+static KARMIC_TITLE_EVIL19: GameSetting =
+    GameSetting::new_string("Evil Incarnate", "sKarmicTitleEvil19");
+
+static KARMIC_TITLE_EVIL20: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil20");
+
+static KARMIC_TITLE_EVIL21: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil21");
+
+static KARMIC_TITLE_EVIL22: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil22");
+
+static KARMIC_TITLE_EVIL23: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil23");
+
+static KARMIC_TITLE_EVIL24: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil24");
+
+static KARMIC_TITLE_EVIL25: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil25");
+
+static KARMIC_TITLE_EVIL26: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil26");
+
+static KARMIC_TITLE_EVIL27: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil27");
+
+static KARMIC_TITLE_EVIL28: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil28");
+
+static KARMIC_TITLE_EVIL29: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil29");
+
+static KARMIC_TITLE_EVIL30: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil30");
+
+static CONFIDENCE_FOOLHARDY: GameSetting = GameSetting::new(0x0000_0000, "fConfidenceFoolhardy");
+
+static CONFIDENCE_BRAVE: GameSetting = GameSetting::new(0x3f00_0000, "fConfidenceBrave");
+
+static CONFIDENCE_AVERAGE: GameSetting = GameSetting::new(0x3f80_0000, "fConfidenceAverage");
+
+static CONFIDENCE_CAUTIOUS: GameSetting = GameSetting::new(0x4000_0000, "fConfidenceCautious");
+
+static CONFIDENCE_COWARDLY: GameSetting = GameSetting::new(0x447a_0000, "fConfidenceCowardly");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、5 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fAlignGoodMinKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_good_min_karma() {
+    initialize_setting(&ALIGN_GOOD_MIN_KARMA);
+}
+
+/// `fAlignVeryEvilMaxKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_very_evil_max_karma() {
+    initialize_setting(&ALIGN_VERY_EVIL_MAX_KARMA);
+}
+
+/// `fAlignVeryGoodMinKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_very_good_min_karma() {
+    initialize_setting(&ALIGN_VERY_GOOD_MIN_KARMA);
+}
+
+/// `fAlignMinKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_min_karma() {
+    initialize_setting(&ALIGN_MIN_KARMA);
+}
+
+/// `fAlignMaxKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_max_karma() {
+    initialize_setting(&ALIGN_MAX_KARMA);
+}
+
+/// `sKarmicTitleGood01` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good01() {
+    initialize_setting(&KARMIC_TITLE_GOOD01);
+}
+
+/// `sKarmicTitleGood02` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good02() {
+    initialize_setting(&KARMIC_TITLE_GOOD02);
+}
+
+/// `sKarmicTitleGood03` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good03() {
+    initialize_setting(&KARMIC_TITLE_GOOD03);
+}
+
+/// `sKarmicTitleGood04` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good04() {
+    initialize_setting(&KARMIC_TITLE_GOOD04);
+}
+
+/// `sKarmicTitleGood05` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good05() {
+    initialize_setting(&KARMIC_TITLE_GOOD05);
+}
+
+/// `sKarmicTitleGood06` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good06() {
+    initialize_setting(&KARMIC_TITLE_GOOD06);
+}
+
+/// `sKarmicTitleGood07` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good07() {
+    initialize_setting(&KARMIC_TITLE_GOOD07);
+}
+
+/// `sKarmicTitleGood08` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good08() {
+    initialize_setting(&KARMIC_TITLE_GOOD08);
+}
+
+/// `sKarmicTitleGood09` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good09() {
+    initialize_setting(&KARMIC_TITLE_GOOD09);
+}
+
+/// `sKarmicTitleGood10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good10() {
+    initialize_setting(&KARMIC_TITLE_GOOD10);
+}
+
+/// `sKarmicTitleGood11` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good11() {
+    initialize_setting(&KARMIC_TITLE_GOOD11);
+}
+
+/// `sKarmicTitleGood12` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good12() {
+    initialize_setting(&KARMIC_TITLE_GOOD12);
+}
+
+/// `sKarmicTitleGood13` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good13() {
+    initialize_setting(&KARMIC_TITLE_GOOD13);
+}
+
+/// `sKarmicTitleGood14` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good14() {
+    initialize_setting(&KARMIC_TITLE_GOOD14);
+}
+
+/// `sKarmicTitleGood15` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good15() {
+    initialize_setting(&KARMIC_TITLE_GOOD15);
+}
+
+/// `sKarmicTitleGood16` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good16() {
+    initialize_setting(&KARMIC_TITLE_GOOD16);
+}
+
+/// `sKarmicTitleGood17` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good17() {
+    initialize_setting(&KARMIC_TITLE_GOOD17);
+}
+
+/// `sKarmicTitleGood18` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good18() {
+    initialize_setting(&KARMIC_TITLE_GOOD18);
+}
+
+/// `sKarmicTitleGood19` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good19() {
+    initialize_setting(&KARMIC_TITLE_GOOD19);
+}
+
+/// `sKarmicTitleGood20` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good20() {
+    initialize_setting(&KARMIC_TITLE_GOOD20);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、6 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sKarmicTitleGood21` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good21() {
+    initialize_setting(&KARMIC_TITLE_GOOD21);
+}
+
+/// `sKarmicTitleGood22` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good22() {
+    initialize_setting(&KARMIC_TITLE_GOOD22);
+}
+
+/// `sKarmicTitleGood23` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good23() {
+    initialize_setting(&KARMIC_TITLE_GOOD23);
+}
+
+/// `sKarmicTitleGood24` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good24() {
+    initialize_setting(&KARMIC_TITLE_GOOD24);
+}
+
+/// `sKarmicTitleGood25` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good25() {
+    initialize_setting(&KARMIC_TITLE_GOOD25);
+}
+
+/// `sKarmicTitleGood26` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good26() {
+    initialize_setting(&KARMIC_TITLE_GOOD26);
+}
+
+/// `sKarmicTitleGood27` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good27() {
+    initialize_setting(&KARMIC_TITLE_GOOD27);
+}
+
+/// `sKarmicTitleGood28` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good28() {
+    initialize_setting(&KARMIC_TITLE_GOOD28);
+}
+
+/// `sKarmicTitleGood29` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good29() {
+    initialize_setting(&KARMIC_TITLE_GOOD29);
+}
+
+/// `sKarmicTitleGood30` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good30() {
+    initialize_setting(&KARMIC_TITLE_GOOD30);
+}
+
+/// `sKarmicTitleNeutral01` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral01() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL01);
+}
+
+/// `sKarmicTitleNeutral02` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral02() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL02);
+}
+
+/// `sKarmicTitleNeutral03` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral03() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL03);
+}
+
+/// `sKarmicTitleNeutral04` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral04() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL04);
+}
+
+/// `sKarmicTitleNeutral05` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral05() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL05);
+}
+
+/// `sKarmicTitleNeutral06` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral06() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL06);
+}
+
+/// `sKarmicTitleNeutral07` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral07() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL07);
+}
+
+/// `sKarmicTitleNeutral08` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral08() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL08);
+}
+
+/// `sKarmicTitleNeutral09` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral09() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL09);
+}
+
+/// `sKarmicTitleNeutral10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral10() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL10);
+}
+
+/// `sKarmicTitleNeutral11` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral11() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL11);
+}
+
+/// `sKarmicTitleNeutral12` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral12() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL12);
+}
+
+/// `sKarmicTitleNeutral13` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral13() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL13);
+}
+
+/// `sKarmicTitleNeutral14` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral14() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL14);
+}
+
+/// `sKarmicTitleNeutral15` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral15() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL15);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、7 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sKarmicTitleNeutral16` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral16() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL16);
+}
+
+/// `sKarmicTitleNeutral17` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral17() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL17);
+}
+
+/// `sKarmicTitleNeutral18` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral18() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL18);
+}
+
+/// `sKarmicTitleNeutral19` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral19() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL19);
+}
+
+/// `sKarmicTitleNeutral20` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral20() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL20);
+}
+
+/// `sKarmicTitleNeutral21` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral21() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL21);
+}
+
+/// `sKarmicTitleNeutral22` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral22() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL22);
+}
+
+/// `sKarmicTitleNeutral23` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral23() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL23);
+}
+
+/// `sKarmicTitleNeutral24` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral24() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL24);
+}
+
+/// `sKarmicTitleNeutral25` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral25() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL25);
+}
+
+/// `sKarmicTitleNeutral26` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral26() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL26);
+}
+
+/// `sKarmicTitleNeutral27` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral27() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL27);
+}
+
+/// `sKarmicTitleNeutral28` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral28() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL28);
+}
+
+/// `sKarmicTitleNeutral29` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral29() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL29);
+}
+
+/// `sKarmicTitleNeutral30` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral30() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL30);
+}
+
+/// `sKarmicTitleEvil01` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil01() {
+    initialize_setting(&KARMIC_TITLE_EVIL01);
+}
+
+/// `sKarmicTitleEvil02` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil02() {
+    initialize_setting(&KARMIC_TITLE_EVIL02);
+}
+
+/// `sKarmicTitleEvil03` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil03() {
+    initialize_setting(&KARMIC_TITLE_EVIL03);
+}
+
+/// `sKarmicTitleEvil04` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil04() {
+    initialize_setting(&KARMIC_TITLE_EVIL04);
+}
+
+/// `sKarmicTitleEvil05` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil05() {
+    initialize_setting(&KARMIC_TITLE_EVIL05);
+}
+
+/// `sKarmicTitleEvil06` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil06() {
+    initialize_setting(&KARMIC_TITLE_EVIL06);
+}
+
+/// `sKarmicTitleEvil07` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil07() {
+    initialize_setting(&KARMIC_TITLE_EVIL07);
+}
+
+/// `sKarmicTitleEvil08` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil08() {
+    initialize_setting(&KARMIC_TITLE_EVIL08);
+}
+
+/// `sKarmicTitleEvil09` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil09() {
+    initialize_setting(&KARMIC_TITLE_EVIL09);
+}
+
+/// `sKarmicTitleEvil10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil10() {
+    initialize_setting(&KARMIC_TITLE_EVIL10);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、8 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sKarmicTitleEvil11` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil11() {
+    initialize_setting(&KARMIC_TITLE_EVIL11);
+}
+
+/// `sKarmicTitleEvil12` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil12() {
+    initialize_setting(&KARMIC_TITLE_EVIL12);
+}
+
+/// `sKarmicTitleEvil13` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil13() {
+    initialize_setting(&KARMIC_TITLE_EVIL13);
+}
+
+/// `sKarmicTitleEvil14` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil14() {
+    initialize_setting(&KARMIC_TITLE_EVIL14);
+}
+
+/// `sKarmicTitleEvil15` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil15() {
+    initialize_setting(&KARMIC_TITLE_EVIL15);
+}
+
+/// `sKarmicTitleEvil16` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil16() {
+    initialize_setting(&KARMIC_TITLE_EVIL16);
+}
+
+/// `sKarmicTitleEvil17` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil17() {
+    initialize_setting(&KARMIC_TITLE_EVIL17);
+}
+
+/// `sKarmicTitleEvil18` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil18() {
+    initialize_setting(&KARMIC_TITLE_EVIL18);
+}
+
+/// `sKarmicTitleEvil19` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil19() {
+    initialize_setting(&KARMIC_TITLE_EVIL19);
+}
+
+/// `sKarmicTitleEvil20` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil20() {
+    initialize_setting(&KARMIC_TITLE_EVIL20);
+}
+
+/// `sKarmicTitleEvil21` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil21() {
+    initialize_setting(&KARMIC_TITLE_EVIL21);
+}
+
+/// `sKarmicTitleEvil22` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil22() {
+    initialize_setting(&KARMIC_TITLE_EVIL22);
+}
+
+/// `sKarmicTitleEvil23` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil23() {
+    initialize_setting(&KARMIC_TITLE_EVIL23);
+}
+
+/// `sKarmicTitleEvil24` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil24() {
+    initialize_setting(&KARMIC_TITLE_EVIL24);
+}
+
+/// `sKarmicTitleEvil25` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil25() {
+    initialize_setting(&KARMIC_TITLE_EVIL25);
+}
+
+/// `sKarmicTitleEvil26` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil26() {
+    initialize_setting(&KARMIC_TITLE_EVIL26);
+}
+
+/// `sKarmicTitleEvil27` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil27() {
+    initialize_setting(&KARMIC_TITLE_EVIL27);
+}
+
+/// `sKarmicTitleEvil28` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil28() {
+    initialize_setting(&KARMIC_TITLE_EVIL28);
+}
+
+/// `sKarmicTitleEvil29` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil29() {
+    initialize_setting(&KARMIC_TITLE_EVIL29);
+}
+
+/// `sKarmicTitleEvil30` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil30() {
+    initialize_setting(&KARMIC_TITLE_EVIL30);
+}
+
+/// `fConfidenceFoolhardy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_foolhardy() {
+    initialize_setting(&CONFIDENCE_FOOLHARDY);
+}
+
+/// `fConfidenceBrave` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_brave() {
+    initialize_setting(&CONFIDENCE_BRAVE);
+}
+
+/// `fConfidenceAverage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_average() {
+    initialize_setting(&CONFIDENCE_AVERAGE);
+}
+
+/// `fConfidenceCautious` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_cautious() {
+    initialize_setting(&CONFIDENCE_CAUTIOUS);
+}
+
+/// `fConfidenceCowardly` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_cowardly() {
+    initialize_setting(&CONFIDENCE_COWARDLY);
+}
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、9 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SPRAY_DECALS_DISTANCE: GameSetting = GameSetting::new(0x4280_0000, "fSprayDecalsDistance");
+
+static SPRAY_DECALS_GRAVITY: GameSetting = GameSetting::new(0x4300_0000, "fSprayDecalsGravity");
+
+static SPRAY_DECALS_DEBUG: GameSetting = GameSetting::new(0x0000_0000, "iSprayDecalsDebug");
+
+static HAND_TO_HAND_ICON: GameSetting =
+    GameSetting::new_string("Icons\\Weapons\\HandToHand.dds", "sHandToHandIcon");
+
+static MONTH_JANUARY: GameSetting =
+    GameSetting::new_string("January", "sMonthJanuary");
+
+static MONTH_FEBRUARY: GameSetting =
+    GameSetting::new_string("February", "sMonthFebruary");
+
+static MONTH_MARCH: GameSetting =
+    GameSetting::new_string("March", "sMonthMarch");
+
+static MONTH_APRIL: GameSetting =
+    GameSetting::new_string("April", "sMonthApril");
+
+static MONTH_MAY: GameSetting =
+    GameSetting::new_string("May", "sMonthMay");
+
+static MONTH_JUNE: GameSetting =
+    GameSetting::new_string("June", "sMonthJune");
+
+static MONTH_JULY: GameSetting =
+    GameSetting::new_string("July", "sMonthJuly");
+
+static MONTH_AUGUST: GameSetting =
+    GameSetting::new_string("August", "sMonthAugust");
+
+static MONTH_SEPTEMBER: GameSetting =
+    GameSetting::new_string("September", "sMonthSeptember");
+
+static MONTH_OCTOBER: GameSetting =
+    GameSetting::new_string("October", "sMonthOctober");
+
+static MONTH_NOVEMBER: GameSetting =
+    GameSetting::new_string("November", "sMonthNovember");
+
+static MONTH_DECEMBER: GameSetting =
+    GameSetting::new_string("December", "sMonthDecember");
+
+static DAY_SUNDAY: GameSetting =
+    GameSetting::new_string("Sunday", "sDaySunday");
+
+static DAY_MONDAY: GameSetting =
+    GameSetting::new_string("Monday", "sDayMonday");
+
+static DAY_TUESDAY: GameSetting =
+    GameSetting::new_string("Tuesday", "sDayTuesday");
+
+static DAY_WEDNESDAY: GameSetting =
+    GameSetting::new_string("Wednesday", "sDayWednesday");
+
+static DAY_THURSDAY: GameSetting =
+    GameSetting::new_string("Thursday", "sDayThursday");
+
+static DAY_FRIDAY: GameSetting =
+    GameSetting::new_string("Friday", "sDayFriday");
+
+static DAY_SATURDAY: GameSetting =
+    GameSetting::new_string("Saturday", "sDaySaturday");
+
+static HOLIDAY_NEW_LIFE_FESTIVAL: GameSetting =
+    GameSetting::new_string("New Life Festival", "sHolidayNewLifeFestival");
+
+static HOLIDAY_SOUTH_WINDS_PRAYER: GameSetting =
+    GameSetting::new_string("South Wind's Prayer", "sHolidaySouthWindsPrayer");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、10 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static HOLIDAY_FIRST_PLANTING: GameSetting =
+    GameSetting::new_string("First Planting", "sHolidayFirstPlanting");
+
+static HOLIDAY_JESTERS_DAY: GameSetting =
+    GameSetting::new_string("Jester's Day", "sHolidayJestersDay");
+
+static HOLIDAY_SECOND_PLANTING: GameSetting =
+    GameSetting::new_string("Second Planting", "sHolidaySecondPlanting");
+
+static HOLIDAY_MID_YEAR_CELEBRATION: GameSetting =
+    GameSetting::new_string("Mid Year Celebration", "sHolidayMidYearCelebration");
+
+static HOLIDAY_MERCHANTS_FESTIVAL: GameSetting =
+    GameSetting::new_string("Merchant's Festival", "sHolidayMerchantsFestival");
+
+static HOLIDAY_SUNS_REST: GameSetting =
+    GameSetting::new_string("Sun's Rest", "sHolidaySunsRest");
+
+static HOLIDAY_HARVESTS_END: GameSetting =
+    GameSetting::new_string("Harvest's End", "sHolidayHarvestsEnd");
+
+static HOLIDAY_TALES_AND_TALLOWS: GameSetting =
+    GameSetting::new_string("Tales and Tallows", "sHolidayTalesAndTallows");
+
+static HOLIDAY_WITCHES_FESTIVAL: GameSetting =
+    GameSetting::new_string("Witches' Festival", "sHolidayWitchesFestival");
+
+static HOLIDAY_EMPERORS_BIRTHDAY: GameSetting =
+    GameSetting::new_string("Emperor's Birthday", "sHolidayEmperorsBirthday");
+
+static HOLIDAY_WARRIORS_FESTIVAL: GameSetting =
+    GameSetting::new_string("Warrior's Festival", "sHolidayWarriorsFestival");
+
+static HOLIDAY_NORTH_WINDS_PRAYER: GameSetting =
+    GameSetting::new_string("North Wind's Prayer", "sHolidayNorthWindsPrayer");
+
+static HOLIDAY_OLD_LIFE_FESTIVAL: GameSetting =
+    GameSetting::new_string("Old Life Festival", "sHolidayOldLifeFestival");
+
+static SEASON_SPRING: GameSetting =
+    GameSetting::new_string("Spring", "sSeasonSpring");
+
+static SEASON_SUMMER: GameSetting =
+    GameSetting::new_string("Summer", "sSeasonSummer");
+
+static SEASON_FALL: GameSetting =
+    GameSetting::new_string("Fall", "sSeasonFall");
+
+static SEASON_WINTER: GameSetting =
+    GameSetting::new_string("Winter", "sSeasonWinter");
+
+static HACK_LEVEL_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fHackLevelMult");
+
+static TERMINAL_LOCKED: GameSetting =
+    GameSetting::new_string("You cannot hack this computer.", "sTerminalLocked");
+
+static TERMINAL_SERVER_TEXT1: GameSetting =
+    GameSetting::new_string("-Server 1-", "sTerminalServerText1");
+
+static TERMINAL_SERVER_TEXT2: GameSetting =
+    GameSetting::new_string("-Server 2-", "sTerminalServerText2");
+
+static TERMINAL_SERVER_TEXT3: GameSetting =
+    GameSetting::new_string("-Server 3-", "sTerminalServerText3");
+
+static TERMINAL_SERVER_TEXT4: GameSetting =
+    GameSetting::new_string("-Server 4-", "sTerminalServerText4");
+
+static TERMINAL_SERVER_TEXT5: GameSetting =
+    GameSetting::new_string("-Server 5-", "sTerminalServerText5");
+
+static TERMINAL_SERVER_TEXT6: GameSetting =
+    GameSetting::new_string("-Server 6-", "sTerminalServerText6");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、11 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static TERMINAL_SERVER_TEXT7: GameSetting =
+    GameSetting::new_string("-Server 7-", "sTerminalServerText7");
+
+static TERMINAL_SERVER_TEXT8: GameSetting =
+    GameSetting::new_string("-Server 8-", "sTerminalServerText8");
+
+static TERMINAL_SERVER_TEXT9: GameSetting =
+    GameSetting::new_string("-Server 9-", "sTerminalServerText9");
+
+static TERMINAL_SERVER_TEXT10: GameSetting =
+    GameSetting::new_string("-Server 10-.", "sTerminalServerText10");
+
+static HACK_INELIGIBLE: GameSetting =
+    GameSetting::new_string("A %s skill of %d is required to hack this terminal.", "sHackIneligible");
+
+static MAX_ARROWS_IN_QUIVER: GameSetting = GameSetting::new(0x0000_0014, "iMaxArrowsInQuiver");
+
+static FLORA_SUCCESS_MESSAGE: GameSetting =
+    GameSetting::new_string("You successfully harvest %s.", "sFloraSuccessMessage");
+
+static FLORA_FAILURE_MESSAGE: GameSetting =
+    GameSetting::new_string("You find nothing of use.", "sFloraFailureMessage");
+
+static FURNITURE_MARKER01_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker01DeltaX");
+
+static FURNITURE_MARKER01_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker01DeltaY");
+
+static FURNITURE_MARKER01_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker01DeltaZ");
+
+static FURNITURE_MARKER02_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker02DeltaX");
+
+static FURNITURE_MARKER02_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker02DeltaY");
+
+static FURNITURE_MARKER02_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker02DeltaZ");
+
+static FURNITURE_MARKER03_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker03DeltaX");
+
+static FURNITURE_MARKER03_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker03DeltaY");
+
+static FURNITURE_MARKER03_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker03DeltaZ");
+
+static FURNITURE_MARKER04_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker04DeltaX");
+
+static FURNITURE_MARKER04_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker04DeltaY");
+
+static FURNITURE_MARKER04_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker04DeltaZ");
+
+static FURNITURE_MARKER05_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker05DeltaX");
+
+static FURNITURE_MARKER05_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker05DeltaY");
+
+static FURNITURE_MARKER05_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker05DeltaZ");
+
+static FURNITURE_MARKER06_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker06DeltaX");
+
+static FURNITURE_MARKER06_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker06DeltaY");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、12 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FURNITURE_MARKER06_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker06DeltaZ");
+
+static FURNITURE_MARKER07_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker07DeltaX");
+
+static FURNITURE_MARKER07_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker07DeltaY");
+
+static FURNITURE_MARKER07_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker07DeltaZ");
+
+static FURNITURE_MARKER08_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker08DeltaX");
+
+static FURNITURE_MARKER08_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker08DeltaY");
+
+static FURNITURE_MARKER08_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker08DeltaZ");
+
+static FURNITURE_MARKER09_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker09DeltaX");
+
+static FURNITURE_MARKER09_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker09DeltaY");
+
+static FURNITURE_MARKER09_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker09DeltaZ");
+
+static FURNITURE_MARKER10_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker10DeltaX");
+
+static FURNITURE_MARKER10_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker10DeltaY");
+
+static FURNITURE_MARKER10_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker10DeltaZ");
+
+static FURNITURE_MARKER11_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker11DeltaX");
+
+static FURNITURE_MARKER11_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker11DeltaY");
+
+static FURNITURE_MARKER11_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker11DeltaZ");
+
+static FURNITURE_MARKER12_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker12DeltaX");
+
+static FURNITURE_MARKER12_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker12DeltaY");
+
+static FURNITURE_MARKER12_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker12DeltaZ");
+
+static FURNITURE_MARKER13_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker13DeltaX");
+
+static FURNITURE_MARKER13_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker13DeltaY");
+
+static FURNITURE_MARKER13_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker13DeltaZ");
+
+static FURNITURE_MARKER14_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker14DeltaX");
+
+static FURNITURE_MARKER14_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker14DeltaY");
+
+static FURNITURE_MARKER14_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker14DeltaZ");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、9 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fSprayDecalsDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spray_decals_distance() {
+    initialize_setting(&SPRAY_DECALS_DISTANCE);
+}
+
+/// `fSprayDecalsGravity` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spray_decals_gravity() {
+    initialize_setting(&SPRAY_DECALS_GRAVITY);
+}
+
+/// `iSprayDecalsDebug` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spray_decals_debug() {
+    initialize_setting(&SPRAY_DECALS_DEBUG);
+}
+
+/// `sHandToHandIcon` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hand_to_hand_icon() {
+    initialize_setting(&HAND_TO_HAND_ICON);
+}
+
+/// `sMonthJanuary` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_january() {
+    initialize_setting(&MONTH_JANUARY);
+}
+
+/// `sMonthFebruary` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_february() {
+    initialize_setting(&MONTH_FEBRUARY);
+}
+
+/// `sMonthMarch` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_march() {
+    initialize_setting(&MONTH_MARCH);
+}
+
+/// `sMonthApril` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_april() {
+    initialize_setting(&MONTH_APRIL);
+}
+
+/// `sMonthMay` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_may() {
+    initialize_setting(&MONTH_MAY);
+}
+
+/// `sMonthJune` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_june() {
+    initialize_setting(&MONTH_JUNE);
+}
+
+/// `sMonthJuly` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_july() {
+    initialize_setting(&MONTH_JULY);
+}
+
+/// `sMonthAugust` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_august() {
+    initialize_setting(&MONTH_AUGUST);
+}
+
+/// `sMonthSeptember` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_september() {
+    initialize_setting(&MONTH_SEPTEMBER);
+}
+
+/// `sMonthOctober` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_october() {
+    initialize_setting(&MONTH_OCTOBER);
+}
+
+/// `sMonthNovember` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_november() {
+    initialize_setting(&MONTH_NOVEMBER);
+}
+
+/// `sMonthDecember` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_december() {
+    initialize_setting(&MONTH_DECEMBER);
+}
+
+/// `sDaySunday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_sunday() {
+    initialize_setting(&DAY_SUNDAY);
+}
+
+/// `sDayMonday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_monday() {
+    initialize_setting(&DAY_MONDAY);
+}
+
+/// `sDayTuesday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_tuesday() {
+    initialize_setting(&DAY_TUESDAY);
+}
+
+/// `sDayWednesday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_wednesday() {
+    initialize_setting(&DAY_WEDNESDAY);
+}
+
+/// `sDayThursday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_thursday() {
+    initialize_setting(&DAY_THURSDAY);
+}
+
+/// `sDayFriday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_friday() {
+    initialize_setting(&DAY_FRIDAY);
+}
+
+/// `sDaySaturday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_saturday() {
+    initialize_setting(&DAY_SATURDAY);
+}
+
+/// `sHolidayNewLifeFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_new_life_festival() {
+    initialize_setting(&HOLIDAY_NEW_LIFE_FESTIVAL);
+}
+
+/// `sHolidaySouthWindsPrayer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_south_winds_prayer() {
+    initialize_setting(&HOLIDAY_SOUTH_WINDS_PRAYER);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、10 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sHolidayFirstPlanting` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_first_planting() {
+    initialize_setting(&HOLIDAY_FIRST_PLANTING);
+}
+
+/// `sHolidayJestersDay` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_jesters_day() {
+    initialize_setting(&HOLIDAY_JESTERS_DAY);
+}
+
+/// `sHolidaySecondPlanting` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_second_planting() {
+    initialize_setting(&HOLIDAY_SECOND_PLANTING);
+}
+
+/// `sHolidayMidYearCelebration` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_mid_year_celebration() {
+    initialize_setting(&HOLIDAY_MID_YEAR_CELEBRATION);
+}
+
+/// `sHolidayMerchantsFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_merchants_festival() {
+    initialize_setting(&HOLIDAY_MERCHANTS_FESTIVAL);
+}
+
+/// `sHolidaySunsRest` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_suns_rest() {
+    initialize_setting(&HOLIDAY_SUNS_REST);
+}
+
+/// `sHolidayHarvestsEnd` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_harvests_end() {
+    initialize_setting(&HOLIDAY_HARVESTS_END);
+}
+
+/// `sHolidayTalesAndTallows` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_tales_and_tallows() {
+    initialize_setting(&HOLIDAY_TALES_AND_TALLOWS);
+}
+
+/// `sHolidayWitchesFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_witches_festival() {
+    initialize_setting(&HOLIDAY_WITCHES_FESTIVAL);
+}
+
+/// `sHolidayEmperorsBirthday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_emperors_birthday() {
+    initialize_setting(&HOLIDAY_EMPERORS_BIRTHDAY);
+}
+
+/// `sHolidayWarriorsFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_warriors_festival() {
+    initialize_setting(&HOLIDAY_WARRIORS_FESTIVAL);
+}
+
+/// `sHolidayNorthWindsPrayer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_north_winds_prayer() {
+    initialize_setting(&HOLIDAY_NORTH_WINDS_PRAYER);
+}
+
+/// `sHolidayOldLifeFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_old_life_festival() {
+    initialize_setting(&HOLIDAY_OLD_LIFE_FESTIVAL);
+}
+
+/// `sSeasonSpring` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_spring() {
+    initialize_setting(&SEASON_SPRING);
+}
+
+/// `sSeasonSummer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_summer() {
+    initialize_setting(&SEASON_SUMMER);
+}
+
+/// `sSeasonFall` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_fall() {
+    initialize_setting(&SEASON_FALL);
+}
+
+/// `sSeasonWinter` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_winter() {
+    initialize_setting(&SEASON_WINTER);
+}
+
+/// `fHackLevelMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hack_level_mult() {
+    initialize_setting(&HACK_LEVEL_MULT);
+}
+
+/// `sTerminalLocked` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_locked() {
+    initialize_setting(&TERMINAL_LOCKED);
+}
+
+/// `sTerminalServerText1` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text1() {
+    initialize_setting(&TERMINAL_SERVER_TEXT1);
+}
+
+/// `sTerminalServerText2` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text2() {
+    initialize_setting(&TERMINAL_SERVER_TEXT2);
+}
+
+/// `sTerminalServerText3` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text3() {
+    initialize_setting(&TERMINAL_SERVER_TEXT3);
+}
+
+/// `sTerminalServerText4` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text4() {
+    initialize_setting(&TERMINAL_SERVER_TEXT4);
+}
+
+/// `sTerminalServerText5` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text5() {
+    initialize_setting(&TERMINAL_SERVER_TEXT5);
+}
+
+/// `sTerminalServerText6` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text6() {
+    initialize_setting(&TERMINAL_SERVER_TEXT6);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、11 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sTerminalServerText7` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text7() {
+    initialize_setting(&TERMINAL_SERVER_TEXT7);
+}
+
+/// `sTerminalServerText8` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text8() {
+    initialize_setting(&TERMINAL_SERVER_TEXT8);
+}
+
+/// `sTerminalServerText9` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text9() {
+    initialize_setting(&TERMINAL_SERVER_TEXT9);
+}
+
+/// `sTerminalServerText10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text10() {
+    initialize_setting(&TERMINAL_SERVER_TEXT10);
+}
+
+/// `sHackIneligible` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hack_ineligible() {
+    initialize_setting(&HACK_INELIGIBLE);
+}
+
+/// `iMaxArrowsInQuiver` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_max_arrows_in_quiver() {
+    initialize_setting(&MAX_ARROWS_IN_QUIVER);
+}
+
+/// `sFloraSuccessMessage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_flora_success_message() {
+    initialize_setting(&FLORA_SUCCESS_MESSAGE);
+}
+
+/// `sFloraFailureMessage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_flora_failure_message() {
+    initialize_setting(&FLORA_FAILURE_MESSAGE);
+}
+
+/// `fFurnitureMarker01DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker01_delta_x() {
+    initialize_setting(&FURNITURE_MARKER01_DELTA_X);
+}
+
+/// `fFurnitureMarker01DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker01_delta_y() {
+    initialize_setting(&FURNITURE_MARKER01_DELTA_Y);
+}
+
+/// `fFurnitureMarker01DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker01_delta_z() {
+    initialize_setting(&FURNITURE_MARKER01_DELTA_Z);
+}
+
+/// `fFurnitureMarker02DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker02_delta_x() {
+    initialize_setting(&FURNITURE_MARKER02_DELTA_X);
+}
+
+/// `fFurnitureMarker02DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker02_delta_y() {
+    initialize_setting(&FURNITURE_MARKER02_DELTA_Y);
+}
+
+/// `fFurnitureMarker02DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker02_delta_z() {
+    initialize_setting(&FURNITURE_MARKER02_DELTA_Z);
+}
+
+/// `fFurnitureMarker03DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker03_delta_x() {
+    initialize_setting(&FURNITURE_MARKER03_DELTA_X);
+}
+
+/// `fFurnitureMarker03DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker03_delta_y() {
+    initialize_setting(&FURNITURE_MARKER03_DELTA_Y);
+}
+
+/// `fFurnitureMarker03DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker03_delta_z() {
+    initialize_setting(&FURNITURE_MARKER03_DELTA_Z);
+}
+
+/// `fFurnitureMarker04DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker04_delta_x() {
+    initialize_setting(&FURNITURE_MARKER04_DELTA_X);
+}
+
+/// `fFurnitureMarker04DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker04_delta_y() {
+    initialize_setting(&FURNITURE_MARKER04_DELTA_Y);
+}
+
+/// `fFurnitureMarker04DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker04_delta_z() {
+    initialize_setting(&FURNITURE_MARKER04_DELTA_Z);
+}
+
+/// `fFurnitureMarker05DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker05_delta_x() {
+    initialize_setting(&FURNITURE_MARKER05_DELTA_X);
+}
+
+/// `fFurnitureMarker05DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker05_delta_y() {
+    initialize_setting(&FURNITURE_MARKER05_DELTA_Y);
+}
+
+/// `fFurnitureMarker05DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker05_delta_z() {
+    initialize_setting(&FURNITURE_MARKER05_DELTA_Z);
+}
+
+/// `fFurnitureMarker06DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker06_delta_x() {
+    initialize_setting(&FURNITURE_MARKER06_DELTA_X);
+}
+
+/// `fFurnitureMarker06DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker06_delta_y() {
+    initialize_setting(&FURNITURE_MARKER06_DELTA_Y);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、12 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fFurnitureMarker06DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker06_delta_z() {
+    initialize_setting(&FURNITURE_MARKER06_DELTA_Z);
+}
+
+/// `fFurnitureMarker07DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker07_delta_x() {
+    initialize_setting(&FURNITURE_MARKER07_DELTA_X);
+}
+
+/// `fFurnitureMarker07DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker07_delta_y() {
+    initialize_setting(&FURNITURE_MARKER07_DELTA_Y);
+}
+
+/// `fFurnitureMarker07DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker07_delta_z() {
+    initialize_setting(&FURNITURE_MARKER07_DELTA_Z);
+}
+
+/// `fFurnitureMarker08DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker08_delta_x() {
+    initialize_setting(&FURNITURE_MARKER08_DELTA_X);
+}
+
+/// `fFurnitureMarker08DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker08_delta_y() {
+    initialize_setting(&FURNITURE_MARKER08_DELTA_Y);
+}
+
+/// `fFurnitureMarker08DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker08_delta_z() {
+    initialize_setting(&FURNITURE_MARKER08_DELTA_Z);
+}
+
+/// `fFurnitureMarker09DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker09_delta_x() {
+    initialize_setting(&FURNITURE_MARKER09_DELTA_X);
+}
+
+/// `fFurnitureMarker09DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker09_delta_y() {
+    initialize_setting(&FURNITURE_MARKER09_DELTA_Y);
+}
+
+/// `fFurnitureMarker09DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker09_delta_z() {
+    initialize_setting(&FURNITURE_MARKER09_DELTA_Z);
+}
+
+/// `fFurnitureMarker10DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker10_delta_x() {
+    initialize_setting(&FURNITURE_MARKER10_DELTA_X);
+}
+
+/// `fFurnitureMarker10DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker10_delta_y() {
+    initialize_setting(&FURNITURE_MARKER10_DELTA_Y);
+}
+
+/// `fFurnitureMarker10DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker10_delta_z() {
+    initialize_setting(&FURNITURE_MARKER10_DELTA_Z);
+}
+
+/// `fFurnitureMarker11DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker11_delta_x() {
+    initialize_setting(&FURNITURE_MARKER11_DELTA_X);
+}
+
+/// `fFurnitureMarker11DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker11_delta_y() {
+    initialize_setting(&FURNITURE_MARKER11_DELTA_Y);
+}
+
+/// `fFurnitureMarker11DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker11_delta_z() {
+    initialize_setting(&FURNITURE_MARKER11_DELTA_Z);
+}
+
+/// `fFurnitureMarker12DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker12_delta_x() {
+    initialize_setting(&FURNITURE_MARKER12_DELTA_X);
+}
+
+/// `fFurnitureMarker12DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker12_delta_y() {
+    initialize_setting(&FURNITURE_MARKER12_DELTA_Y);
+}
+
+/// `fFurnitureMarker12DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker12_delta_z() {
+    initialize_setting(&FURNITURE_MARKER12_DELTA_Z);
+}
+
+/// `fFurnitureMarker13DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker13_delta_x() {
+    initialize_setting(&FURNITURE_MARKER13_DELTA_X);
+}
+
+/// `fFurnitureMarker13DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker13_delta_y() {
+    initialize_setting(&FURNITURE_MARKER13_DELTA_Y);
+}
+
+/// `fFurnitureMarker13DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker13_delta_z() {
+    initialize_setting(&FURNITURE_MARKER13_DELTA_Z);
+}
+
+/// `fFurnitureMarker14DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker14_delta_x() {
+    initialize_setting(&FURNITURE_MARKER14_DELTA_X);
+}
+
+/// `fFurnitureMarker14DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker14_delta_y() {
+    initialize_setting(&FURNITURE_MARKER14_DELTA_Y);
+}
+
+/// `fFurnitureMarker14DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker14_delta_z() {
+    initialize_setting(&FURNITURE_MARKER14_DELTA_Z);
+}
 
 
 
@@ -14594,5 +17007,120 @@ mod tests {
         with_setting_collection(|collection| {
             assert_eq!(collection.registered_count(), 0);
         });
+    }
+
+    #[test]
+    fn register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&MAGIC_EFFECT_ITEM_FOR));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(MAGIC_EFFECT_ITEM_FOR.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("for")));
+    }
+
+    #[test]
+    fn duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&MAGIC_EFFECT_ITEM_ON));
+        collection.register(Some(&MAGIC_EFFECT_ITEM_ON));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn nameless_setting_is_not_registered() {
+        static NAMELESS: GameSetting = GameSetting::without_name(0);
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&NAMELESS));
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn numeric_value_readings() {
+        assert_eq!(MAGIC_MAX_SUMMONED_CREATURE_TYPES.value_as_i32(), 10);
+        assert_eq!(MAGIC_BALL_OPTIMAL_DISTANCE.value_as_f32(), 1000.0);
+        assert_eq!(LOCK_LEVEL_MAX_VERY_HARD.value_as_i32(), 100);
+    }
+
+    #[test]
+    fn shared_default_string_settings() {
+        // 2 件の設定が同じ既定文字列を共有する (原典でも同一ポインタ)。
+        assert_eq!(MAGIC_CAST_ONCE.default_string(), Some("(unused)"));
+        assert_eq!(MAGIC_CAST_WHEN_USED.default_string(), Some("(unused)"));
+    }
+
+    #[test]
+    fn slice2_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&KARMIC_TITLE_GOOD01));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(KARMIC_TITLE_GOOD01.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("Vault Guardian")));
+    }
+
+    #[test]
+    fn slice2_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&KARMIC_TITLE_GOOD02));
+        collection.register(Some(&KARMIC_TITLE_GOOD02));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice2_numeric_value_readings() {
+        assert_eq!(ALIGN_GOOD_MIN_KARMA.value_as_f32(), 250.0);
+        assert_eq!(ALIGN_VERY_EVIL_MAX_KARMA.value_as_f32(), -750.0);
+        assert_eq!(CONFIDENCE_AVERAGE.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn slice2_shared_default_string_settings() {
+        // 2 件の設定が同じ既定文字列を共有する (原典でも同一ポインタ)。
+        assert_eq!(KARMIC_TITLE_GOOD20.default_string(), Some("Last, Best Hope of Humanity"));
+        assert_eq!(KARMIC_TITLE_GOOD21.default_string(), Some("Last, Best Hope of Humanity"));
+    }
+
+    #[test]
+    fn slice2_string_default_is_byte_exact() {
+        assert_eq!(KARMIC_TITLE_GOOD07.default_string(), Some("Ranger of the Wastes"));
+        assert_eq!(KARMIC_TITLE_GOOD07.name(), Some("sKarmicTitleGood07"));
+    }
+
+    #[test]
+    fn slice3_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&MONTH_JANUARY));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(MONTH_JANUARY.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("January")));
+    }
+
+    #[test]
+    fn slice3_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&MONTH_FEBRUARY));
+        collection.register(Some(&MONTH_FEBRUARY));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice3_numeric_value_readings() {
+        assert_eq!(SPRAY_DECALS_DISTANCE.value_as_f32(), 64.0);
+        assert_eq!(SPRAY_DECALS_GRAVITY.value_as_f32(), 128.0);
+        assert_eq!(HACK_LEVEL_MULT.value_as_f32(), 0.25);
+    }
+
+    #[test]
+    fn slice3_backslash_path_default_is_byte_exact() {
+        assert_eq!(HAND_TO_HAND_ICON.default_string(), Some("Icons\\Weapons\\HandToHand.dds"));
+        assert_eq!(HAND_TO_HAND_ICON.name(), Some("sHandToHandIcon"));
+    }
+
+    #[test]
+    fn slice3_string_default_is_byte_exact() {
+        assert_eq!(HOLIDAY_SOUTH_WINDS_PRAYER.default_string(), Some("South Wind's Prayer"));
+        assert_eq!(TERMINAL_SERVER_TEXT10.default_string(), Some("-Server 10-."));
     }
 }

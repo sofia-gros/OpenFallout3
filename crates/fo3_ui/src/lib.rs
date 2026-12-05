@@ -62,9 +62,9 @@ pub mod ini_registry;
 pub mod lockpick;
 pub mod registered_float_settings;
 pub mod rng;
+pub mod setting_collection;
 pub mod settings;
 pub mod token_reader;
-pub mod setting_collection;
 
 pub use barter::{
     appraised_value, barter_price, condition_adjusted_value, enchanted_value,
