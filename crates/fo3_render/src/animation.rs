@@ -1095,6 +1095,7 @@ mod tests {
                 block_type_indices: vec![],
                 block_sizes: vec![],
                 strings: vec![String::new(), "Bip01".to_string()],
+                groups: vec![],
             },
             blocks: vec![
                 NifBlock::NiControllerSequence(seq),
@@ -1194,6 +1195,7 @@ mod tests {
                 block_type_indices: vec![],
                 block_sizes: vec![],
                 strings: vec![],
+                groups: vec![],
             },
             blocks: vec![],
         };
@@ -1240,6 +1242,7 @@ mod tests {
                 block_type_indices: vec![],
                 block_sizes: vec![],
                 strings: vec![],
+                groups: vec![],
             },
             blocks: vec![],
         };
