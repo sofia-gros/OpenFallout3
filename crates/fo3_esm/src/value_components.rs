@@ -10,7 +10,7 @@
 //! result the original branches on (each row's cast uses its own
 //! runtime type pair, named in the rows that differ only by it).
 
-use crate::form_core::RecordSaveBuffer;
+use crate::form_core::{fixup_form_id, FormFileView, RecordSaveBuffer};
 
 /// A component holding one stored dword value.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -106,6 +106,92 @@ impl ImageSpaceModifierHolder {
         };
         self.modifier.map(|modifier| modifier.token) != other.modifier.map(|modifier| modifier.token)
     }
+
+    /// Resolve the held modifier from its stored form ID: during
+    /// loading the held field carries the raw form ID instead of
+    /// an object. With a context, the ID is first fixed up
+    /// against the context's last file (the file-at-index walk
+    /// with index -1 supplies that file). The lookup seam then
+    /// resolves the ID to a modifier object (the global form
+    /// lookup plus its type cast), and the result — object or
+    /// nothing — replaces the held field either way. When the
+    /// resolution fails, the failure is reported through the
+    /// report seam with the owner description the context
+    /// supplies.
+    pub fn resolve_modifier(
+        &mut self,
+        context: Option<&dyn ModifierResolveContext>,
+        lookup: impl FnOnce(u32) -> Option<ImageSpaceModifierObject>,
+        report: impl FnOnce(ModifierResolveFailure),
+    ) {
+        let Some(held) = self.modifier else {
+            return;
+        };
+        let mut form_id = held.token;
+        if let Some(context) = context {
+            fixup_form_id(&mut form_id, context.last_file());
+        }
+        self.modifier = lookup(form_id);
+        if self.modifier.is_none() {
+            let failure = match context {
+                None => ModifierResolveFailure::UnknownOwner { form_id },
+                Some(context) => match context.editor_name() {
+                    Some(name) => ModifierResolveFailure::OwnerName {
+                        form_id,
+                        owner_name: name.to_string(),
+                    },
+                    None => ModifierResolveFailure::OwnerFormId {
+                        form_id,
+                        owner_id: context.form_id(),
+                    },
+                },
+            };
+            report(failure);
+        }
+    }
+}
+
+/// The context form as the modifier resolution sees it: the file
+/// list it can fix form IDs up against, its editor name, and its
+/// own form ID.
+pub trait ModifierResolveContext {
+    /// The context's last file (the file-at-index result for
+    /// index -1), when the context has any file.
+    fn last_file(&self) -> Option<&dyn FormFileView>;
+    /// The context's editor name, when its editor-name test
+    /// passes (a non-empty editor name).
+    fn editor_name(&self) -> Option<&str>;
+    /// The context's own form ID.
+    fn form_id(&self) -> u32;
+}
+
+/// A failed modifier resolution, as reported by the resolve row:
+/// the unresolved form ID and the owner description selected by
+/// the context (its editor name when the name test passes, its
+/// form ID otherwise, and no owner at all without a context).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ModifierResolveFailure {
+    /// No context was supplied.
+    UnknownOwner {
+        /// The unresolved form ID.
+        form_id: u32,
+    },
+    /// The context's editor-name test failed; the owner is
+    /// described by its form ID.
+    OwnerFormId {
+        /// The unresolved form ID.
+        form_id: u32,
+        /// The owner context's form ID.
+        owner_id: u32,
+    },
+    /// The context's editor-name test passed; the owner is
+    /// described by its editor name.
+    OwnerName {
+        /// The unresolved form ID.
+        form_id: u32,
+        /// The owner context's editor name.
+        owner_name: String,
+    },
 }
 
 /// A stat value's source object: the port keeps the one field the
@@ -244,3 +330,121 @@ pub fn leveled_list_field(form: Option<&mut LeveledListFormView>) -> Option<&mut
         _ => None,
     }
 }
+#[cfg(test)]
+mod resolve_tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    struct StubFile {
+        own: u8,
+    }
+
+    impl FormFileView for StubFile {
+        fn master_file_index(&self, _index: u32) -> Option<u8> {
+            None
+        }
+        fn own_file_index(&self) -> u8 {
+            self.own
+        }
+    }
+
+    struct StubContext {
+        file: Option<StubFile>,
+        name: Option<&'static str>,
+        id: u32,
+    }
+
+    impl ModifierResolveContext for StubContext {
+        fn last_file(&self) -> Option<&dyn FormFileView> {
+            self.file.as_ref().map(|file| file as &dyn FormFileView)
+        }
+        fn editor_name(&self) -> Option<&str> {
+            self.name
+        }
+        fn form_id(&self) -> u32 {
+            self.id
+        }
+    }
+
+    fn holder_with_id(id: u32) -> ImageSpaceModifierHolder {
+        ImageSpaceModifierHolder {
+            modifier: Some(ImageSpaceModifierObject {
+                token: id,
+                stored_value: 0,
+            }),
+        }
+    }
+
+    #[test]
+    fn resolve_modifier_fixes_up_id_and_stores_result() {
+        let mut holder = holder_with_id(0x0200_1234);
+        let context = StubContext {
+            file: Some(StubFile { own: 3 }),
+            name: None,
+            id: 9,
+        };
+        let seen = RefCell::new(0u32);
+        holder.resolve_modifier(
+            Some(&context),
+            |id| {
+                *seen.borrow_mut() = id;
+                Some(ImageSpaceModifierObject {
+                    token: 4242,
+                    stored_value: 1,
+                })
+            },
+            |_| panic!("no failure expected"),
+        );
+        assert_eq!(*seen.borrow(), 0x0300_1234);
+        assert_eq!(holder.modifier.unwrap().token, 4242);
+    }
+
+    #[test]
+    fn resolve_modifier_reports_each_failure_shape() {
+        let mut reports: Vec<ModifierResolveFailure> = Vec::new();
+
+        let mut holder = holder_with_id(77);
+        holder.resolve_modifier(None, |_| None, |failure| reports.push(failure));
+
+        let context = StubContext {
+            file: None,
+            name: None,
+            id: 55,
+        };
+        let mut holder = holder_with_id(78);
+        holder.resolve_modifier(Some(&context), |_| None, |failure| reports.push(failure));
+
+        let context = StubContext {
+            file: None,
+            name: Some("OwnerName"),
+            id: 56,
+        };
+        let mut holder = holder_with_id(79);
+        holder.resolve_modifier(Some(&context), |_| None, |failure| reports.push(failure));
+
+        assert_eq!(
+            reports,
+            [
+                ModifierResolveFailure::UnknownOwner { form_id: 77 },
+                ModifierResolveFailure::OwnerFormId {
+                    form_id: 78,
+                    owner_id: 55,
+                },
+                ModifierResolveFailure::OwnerName {
+                    form_id: 79,
+                    owner_name: "OwnerName".to_string(),
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn resolve_modifier_without_modifier_does_nothing() {
+        let mut holder = ImageSpaceModifierHolder::empty();
+        holder.resolve_modifier(None, |_| panic!("no lookup expected"), |_| {
+            panic!("no report expected")
+        });
+        assert!(holder.modifier.is_none());
+    }
+}
+
