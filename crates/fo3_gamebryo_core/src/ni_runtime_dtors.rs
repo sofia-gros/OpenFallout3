@@ -8951,3 +8951,1323 @@ mod s2_n3d_ni_dtor_tests {
         assert_eq!(state.vtable, NI_REF_OBJECT_TABLE_WORD);
     }
 }
+
+/// Signature of the member list teardown entries run on the
+/// list sub-objects embedded in the portal and room objects.
+/// The entry receives the list sub-object itself.
+pub type BsMemberListDestroyFn = fn(*mut u8);
+
+/// Signature of the compound frustum teardown entry run on an
+/// owned frustum object before the object block is released
+/// through the memory manager. The entry receives the owned
+/// object.
+pub type BsOwnedFrustumDestroyFn = fn(*mut u8);
+
+/// Signature of the buffer release entry of an embedded array
+/// member, read from the eighth byte of the member's current
+/// table word. The entry receives the array member itself, the
+/// buffer pointer being released, and the table word the entry
+/// was read from, so the chosen entry stays observable.
+pub type BsArrayMemberFreeFn = fn(*mut u8, *mut u8, usize);
+
+/// Signature of the base teardown a portal or room body runs
+/// at its end. The entry receives the owner object.
+pub type BsPortalBaseDestroyFn = fn(*mut u8);
+
+/// State of an embedded array member of the shape the portal
+/// and room bodies tear down twice: a table word, a buffer
+/// pointer, a size word and a capacity word, in that order.
+#[repr(C)]
+pub struct BsArrayMemberState {
+    /// Table word (member offset 0).
+    pub table: usize,
+    /// Buffer pointer (member offset 0x04), passed to the
+    /// member's buffer release entry when non-null.
+    pub data: *mut u8,
+    /// Size word (member offset 0x08); stored back as zero
+    /// after a release, inside the release branch.
+    pub size_0x08: u32,
+    /// Capacity word (member offset 0x0c); stored back as zero
+    /// after a release, inside the release branch.
+    pub capacity_0x0c: u32,
+}
+
+impl BsArrayMemberState {
+    /// An empty member: no table word, no buffer and zero
+    /// size and capacity words.
+    pub const fn new() -> Self {
+        Self {
+            table: 0,
+            data: ptr::null_mut(),
+            size_0x08: 0,
+            capacity_0x0c: 0,
+        }
+    }
+}
+
+/// Runs one array member teardown: when the member's buffer
+/// pointer is non-null, the buffer release entry read from the
+/// member's current table runs on the member and the buffer,
+/// and the member's buffer, capacity and size words are stored
+/// back as zero, in that order. When the buffer pointer is
+/// null, nothing runs and no word is written — the zero stores
+/// sit inside the non-null branch in the original bodies.
+fn destroy_bs_array_member(
+    member: &mut BsArrayMemberState,
+    member_ptr: *mut u8,
+    free_entry: BsArrayMemberFreeFn,
+) {
+    let data = member.data;
+    if data.is_null() {
+        return;
+    }
+    free_entry(member_ptr, data, member.table);
+    member.data = ptr::null_mut();
+    member.capacity_0x0c = 0;
+    member.size_0x08 = 0;
+}
+
+/// The table words restored by the multi bound room teardown.
+pub struct BsMultiBoundRoomTableWords {
+    /// The object's own table word, restored at offset 0
+    /// before any other effect.
+    pub own_vtable: usize,
+    /// The array member's base table word, stored at offset
+    /// 0xdc before the member's second teardown.
+    pub array_base_table_0xdc: usize,
+}
+
+/// The caller-supplied hooks for the multi bound room
+/// teardown.
+pub struct BsMultiBoundRoomTeardownHooks {
+    /// The list teardown entry run on the list sub-objects at
+    /// offsets 0xb4 and 0xc0.
+    pub list_destroy: BsMemberListDestroyFn,
+    /// The list teardown entry run on the list sub-object at
+    /// offset 0xd0.
+    pub list_destroy_alt: BsMemberListDestroyFn,
+    /// The compound frustum teardown entry run on the owned
+    /// object at offset 0xcc.
+    pub frustum_destroy: BsOwnedFrustumDestroyFn,
+    /// The buffer release entry of the array member at offset
+    /// 0xdc, read from the member's current table.
+    pub array_member_free: BsArrayMemberFreeFn,
+    /// The base teardown, run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: BsPortalBaseDestroyFn,
+}
+
+/// State of the multi bound room object. The object's extent
+/// is 0xec bytes. The destructor runs list teardowns on the
+/// sub-objects at offsets 0xb4, 0xc0 and 0xd0, tears down the
+/// array member at offset 0xdc twice, and destroys the owned
+/// frustum object at offset 0xcc, besides the vtable word.
+#[repr(C)]
+pub struct BsMultiBoundRoomState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0xcc); the
+    /// destructor passes the list sub-object addresses inside
+    /// it to the list teardown entries but never reads or
+    /// writes the words themselves.
+    pub reserved_0x04: [u8; 0xc8],
+    /// Owned compound frustum object pointer (offset 0xcc).
+    /// When non-null, the frustum teardown runs on it, the
+    /// block is released through the memory manager, and zero
+    /// is stored back — the store sits inside the non-null
+    /// branch.
+    pub owned_frustum_0xcc: *mut u8,
+    /// Member region (offsets 0xd0..0xdc), holding the third
+    /// list sub-object; the destructor never reads or writes
+    /// the words themselves.
+    pub reserved_0xd0: [u8; 0x0c],
+    /// Array member at offset 0xdc, torn down twice.
+    pub array_member_0xdc: BsArrayMemberState,
+}
+
+impl BsMultiBoundRoomState {
+    /// An empty object: no table word, no owned frustum and an
+    /// empty array member.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0xc8],
+            owned_frustum_0xcc: ptr::null_mut(),
+            reserved_0xd0: [0; 0x0c],
+            array_member_0xdc: BsArrayMemberState::new(),
+        }
+    }
+}
+
+/// Own class table word of the multi bound room class.
+pub const BS_MULTI_BOUND_ROOM_TABLE_WORD: usize = 0xe894b4;
+
+/// Base table word of the array member shared by the room
+/// and portal classes, stored before the member's second
+/// teardown.
+pub const BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD: usize = 0xe894a0;
+
+/// Extent of the multi bound room class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BS_MULTI_BOUND_ROOM_EXTENT: u32 = 0xec;
+
+/// Teardown for the multi bound room object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The list teardowns run on the sub-objects at offsets
+///    0xb4 and 0xc0, then the alternate list teardown on the
+///    sub-object at offset 0xd0.
+/// 3. The array member at offset 0xdc receives its first
+///    teardown, through the entry of its current table.
+/// 4. When the owned pointer at offset 0xcc is non-null, the
+///    frustum teardown runs on it, the block is released
+///    through the memory manager, and zero is stored back to
+///    offset 0xcc.
+/// 5. The array member's base table word is stored at offset
+///    0xdc and the member receives its second teardown
+///    (always inert after step 3, unless a hook rewrote the
+///    member's buffer slot).
+/// 6. The list teardowns run again in reverse: the alternate
+///    entry on offset 0xd0, then the entry on offsets 0xc0
+///    and 0xb4.
+/// 7. The base teardown runs.
+pub fn destroy_bs_multi_bound_room(
+    state: &mut BsMultiBoundRoomState,
+    tables: &BsMultiBoundRoomTableWords,
+    hooks: &BsMultiBoundRoomTeardownHooks,
+    memory_manager_free: MemoryManagerFreeFn,
+) {
+    state.vtable = tables.own_vtable;
+    let owner = state as *mut BsMultiBoundRoomState as *mut u8;
+    // The caller guarantees the object carries its list
+    // sub-objects at the stated offsets; the entries receive
+    // the sub-object addresses exactly as the original forms
+    // them.
+    let list_0xb4 = unsafe { owner.add(0xb4) };
+    let list_0xc0 = unsafe { owner.add(0xc0) };
+    let list_0xd0 = unsafe { owner.add(0xd0) };
+    (hooks.list_destroy)(list_0xb4);
+    (hooks.list_destroy)(list_0xc0);
+    (hooks.list_destroy_alt)(list_0xd0);
+    let member_ptr = unsafe { owner.add(0xdc) };
+    destroy_bs_array_member(&mut state.array_member_0xdc, member_ptr, hooks.array_member_free);
+    let owned = state.owned_frustum_0xcc;
+    if !owned.is_null() {
+        (hooks.frustum_destroy)(owned);
+        memory_manager_free(owned);
+        state.owned_frustum_0xcc = ptr::null_mut();
+    }
+    state.array_member_0xdc.table = tables.array_base_table_0xdc;
+    destroy_bs_array_member(&mut state.array_member_0xdc, member_ptr, hooks.array_member_free);
+    (hooks.list_destroy_alt)(list_0xd0);
+    (hooks.list_destroy)(list_0xc0);
+    (hooks.list_destroy)(list_0xb4);
+    (hooks.base_destroy)(owner);
+}
+
+/// Signature of the detach entry the reference body runs on
+/// itself before its base teardown. The entry receives the
+/// owner object and a flag the body fixes at false.
+pub type BsReferenceDetachFn = fn(*mut u8, bool);
+
+/// The table words restored by the reference teardown.
+pub struct BsReferenceTableWords {
+    /// The object's own table word, restored at offset 0
+    /// before any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the reference teardown.
+pub struct BsReferenceTeardownHooks {
+    /// The detach entry, run with a false flag.
+    pub detach: BsReferenceDetachFn,
+    /// The reference object base teardown, run as the body's
+    /// last step. It receives the owner object.
+    pub base_destroy: BsPortalBaseDestroyFn,
+}
+
+/// State of the reference object. The object's extent is
+/// 0x0c bytes; the destructor touches only the vtable word.
+#[repr(C)]
+pub struct BsReferenceState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Trailing region (offsets 0x04..0x0c); the destructor
+    /// never touches it.
+    pub reserved_0x04: [u8; 0x08],
+}
+
+impl BsReferenceState {
+    /// An empty object: no table word.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x08],
+        }
+    }
+}
+
+/// Own class table word of the reference class.
+pub const BS_REFERENCE_TABLE_WORD: usize = 0xe89c14;
+
+/// Extent of the reference class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BS_REFERENCE_EXTENT: u32 = 0x0c;
+
+/// Teardown for the reference object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The detach entry runs on the object with a false flag.
+/// 3. The reference object base teardown runs.
+pub fn destroy_bs_reference(
+    state: &mut BsReferenceState,
+    tables: &BsReferenceTableWords,
+    hooks: &BsReferenceTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    let owner = state as *mut BsReferenceState as *mut u8;
+    (hooks.detach)(owner, false);
+    (hooks.base_destroy)(owner);
+}
+
+/// The table words restored by the node references teardown.
+pub struct BsNodeReferencesTableWords {
+    /// The object's own table word, restored at offset 0
+    /// before any other effect.
+    pub own_vtable: usize,
+    /// The sub-object table word stored at offset 0x08 before
+    /// the element array is released.
+    pub sub_table_0x08: usize,
+}
+
+/// The caller-supplied hooks for the node references
+/// teardown.
+pub struct BsNodeReferencesTeardownHooks {
+    /// The reference object base teardown, run as the body's
+    /// last step. It receives the owner object.
+    pub base_destroy: BsPortalBaseDestroyFn,
+}
+
+/// State of the node references object. The object's extent
+/// is 0x18 bytes. The destructor zeroes every slot of the
+/// element array at offset 0x0c, clears the two count words
+/// at offsets 0x12 and 0x14, restores the sub-object table
+/// word at offset 0x08 and releases the array, besides the
+/// vtable word.
+#[repr(C)]
+pub struct BsNodeReferencesState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Bytes before the sub-object table word (offsets
+    /// 0x04..0x08); the destructor never touches them.
+    pub reserved_0x04: [u8; 4],
+    /// Sub-object table word (offset 0x08), restored before
+    /// the element array is released.
+    pub sub_table_0x08: usize,
+    /// Element array pointer (offset 0x0c): an array of
+    /// element pointers, every counted slot stored back as
+    /// zero by the teardown. Released through the plain free
+    /// entry after the count words are cleared; the slot is
+    /// never written.
+    pub elements_0x0c: *mut *mut u8,
+    /// Bytes before the count word (offsets 0x10..0x12); the
+    /// destructor never touches them.
+    pub reserved_0x10: [u8; 2],
+    /// Element count word (offset 0x12). The zeroing loop
+    /// bound; re-read on every pass, then stored back as
+    /// zero after the loop.
+    pub count_0x12: u16,
+    /// Second count word (offset 0x14), stored back as zero
+    /// right after the first.
+    pub capacity_0x14: u16,
+    /// Trailing bytes (offsets 0x16..0x18); the destructor
+    /// never touches them.
+    pub reserved_0x16: [u8; 2],
+}
+
+impl BsNodeReferencesState {
+    /// An empty object: no table words, a null element array
+    /// and zero count words.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 4],
+            sub_table_0x08: 0,
+            elements_0x0c: ptr::null_mut(),
+            reserved_0x10: [0; 2],
+            count_0x12: 0,
+            capacity_0x14: 0,
+            reserved_0x16: [0; 2],
+        }
+    }
+}
+
+/// Own class table word of the node references class.
+pub const BS_NODE_REFERENCES_TABLE_WORD: usize = 0xe89cb4;
+
+/// Sub-object table word of the node references class,
+/// stored at offset 0x08 during its teardown.
+pub const BS_NODE_REFERENCES_SUB_TABLE_WORD: usize = 0xdffc4c;
+
+/// Extent of the node references class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BS_NODE_REFERENCES_EXTENT: u32 = 0x18;
+
+/// Teardown for the node references object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The remove-all loop runs: for each index below the
+///    count word at offset 0x12 (re-read on every pass),
+///    zero is stored into that slot of the element array.
+/// 3. The count words at offsets 0x12 and 0x14 are stored
+///    back as zero, in that order.
+/// 4. The sub-object table word is stored at offset 0x08.
+/// 5. The element array is released through the plain free
+///    entry, unconditionally.
+/// 6. The reference object base teardown runs.
+pub fn destroy_bs_node_references(
+    state: &mut BsNodeReferencesState,
+    tables: &BsNodeReferencesTableWords,
+    hooks: &BsNodeReferencesTeardownHooks,
+    ni_free: NiFreeFn,
+) {
+    state.vtable = tables.own_vtable;
+    let mut index: u16 = 0;
+    while index < state.count_0x12 {
+        // The caller guarantees the array holds at least the
+        // counted number of element pointers. The array
+        // pointer and the count are re-read on every pass,
+        // exactly as the original re-reads them.
+        let array = state.elements_0x0c;
+        let slot = unsafe { &mut *array.add(index as usize) };
+        *slot = ptr::null_mut();
+        index += 1;
+    }
+    state.count_0x12 = 0;
+    state.capacity_0x14 = 0;
+    let array = state.elements_0x0c;
+    state.sub_table_0x08 = tables.sub_table_0x08;
+    ni_free(array as *mut u8);
+    (hooks.base_destroy)(state as *mut BsNodeReferencesState as *mut u8);
+}
+
+/// Signature of the member pre-teardown entry the portal
+/// body runs on itself before any table word is stored. The
+/// entry receives the owner object.
+pub type BsPortalPreTeardownFn = fn(*mut u8);
+
+/// The table words restored by the portal teardown.
+pub struct BsPortalTableWords {
+    /// The object's own table word, stored at offset 0 after
+    /// the member pre-teardown has run.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the portal teardown.
+pub struct BsPortalTeardownHooks {
+    /// The member pre-teardown entry, run first, before any
+    /// table word is stored.
+    pub pre_teardown: BsPortalPreTeardownFn,
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on a released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+}
+
+/// State of the portal object. The object's extent is at
+/// least 0x108 bytes. The destructor touches only the
+/// reference-counted pointer at offset 0x104, besides the
+/// vtable word; it runs no base teardown.
+#[repr(C)]
+pub struct BsPortalState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x104); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x100],
+    /// Reference-counted object pointer (offset 0x104). The
+    /// body stores zero into the slot before loading it for
+    /// the checked release, so the release always sees a null
+    /// value; the conditional zero store after the release
+    /// therefore never runs either.
+    pub refcount_ptr_0x104: *mut u8,
+}
+
+impl BsPortalState {
+    /// An empty object: no table word and a null member
+    /// pointer.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x100],
+            refcount_ptr_0x104: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the portal class.
+pub const BS_PORTAL_TABLE_WORD: usize = 0xdbee5c;
+
+/// Extent lower bound of the portal class: its deleting
+/// wrapper was not part of the verified evidence, so only
+/// the highest member offset the body touches is proven.
+pub const BS_PORTAL_EXTENT_LOWER_BOUND: u32 = 0x108;
+
+/// Teardown for the portal object. The steps run in exactly
+/// this order:
+///
+/// 1. The member pre-teardown entry runs on the object,
+///    before any table word is stored.
+/// 2. The own table word is stored at offset 0.
+/// 3. Zero is stored to offset 0x104.
+/// 4. The reloaded pointer at offset 0x104 receives the
+///    checked reference release (always a null value after
+///    step 3, so the release never runs its body); only
+///    when it was non-null, zero would be stored back.
+/// The body has no base teardown: it ends after step 4.
+pub fn destroy_bs_portal(
+    state: &mut BsPortalState,
+    tables: &BsPortalTableWords,
+    hooks: &BsPortalTeardownHooks,
+) {
+    let owner = state as *mut BsPortalState as *mut u8;
+    (hooks.pre_teardown)(owner);
+    state.vtable = tables.own_vtable;
+    state.refcount_ptr_0x104 = ptr::null_mut();
+    let member = state.refcount_ptr_0x104;
+    checked_ref_release(member, hooks.decrement, hooks.deleting_call);
+    if !member.is_null() {
+        state.refcount_ptr_0x104 = ptr::null_mut();
+    }
+}
+
+/// The table words restored by the portal shared node
+/// teardown.
+pub struct BsPortalSharedNodeTableWords {
+    /// The object's own table word, restored at offset 0
+    /// before any other effect.
+    pub own_vtable: usize,
+    /// The array member's base table word, stored at offset
+    /// 0xb0 before the member's second teardown.
+    pub array_base_table_0xb0: usize,
+}
+
+/// The caller-supplied hooks for the portal shared node
+/// teardown.
+pub struct BsPortalSharedNodeTeardownHooks {
+    /// The compound frustum teardown entry run on the owned
+    /// object at offset 0xac.
+    pub frustum_destroy: BsOwnedFrustumDestroyFn,
+    /// The buffer release entry of the array member at
+    /// offset 0xb0, read from the member's current table.
+    pub array_member_free: BsArrayMemberFreeFn,
+    /// The base teardown, run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: BsPortalBaseDestroyFn,
+}
+
+/// State of the portal shared node object. The object's
+/// extent is 0xc4 bytes. The destructor destroys the owned
+/// frustum object at offset 0xac, tears down the array
+/// member at offset 0xb0 twice and clears the field at
+/// offset 0xc0, besides the vtable word.
+#[repr(C)]
+pub struct BsPortalSharedNodeState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0xac); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0xa8],
+    /// Owned compound frustum object pointer (offset 0xac).
+    /// When non-null, the frustum teardown runs on it and
+    /// the block is released through the memory manager.
+    /// The slot is never written.
+    pub owned_frustum_0xac: *mut u8,
+    /// Array member at offset 0xb0, torn down twice.
+    pub array_member_0xb0: BsArrayMemberState,
+    /// Field at offset 0xc0, stored back as zero between
+    /// the array member's two teardowns, unconditionally.
+    pub field_0xc0: u32,
+}
+
+impl BsPortalSharedNodeState {
+    /// An empty object: no table word, no owned frustum, an
+    /// empty array member and a zero field.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0xa8],
+            owned_frustum_0xac: ptr::null_mut(),
+            array_member_0xb0: BsArrayMemberState::new(),
+            field_0xc0: 0,
+        }
+    }
+}
+
+/// Own class table word of the portal shared node class.
+pub const BS_PORTAL_SHARED_NODE_TABLE_WORD: usize = 0xe8a66c;
+
+/// Extent of the portal shared node class: the size its
+/// scalar deleting wrapper releases under the deleting
+/// flag.
+pub const BS_PORTAL_SHARED_NODE_EXTENT: u32 = 0xc4;
+
+/// Teardown for the portal shared node object. The steps
+/// run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. When the owned pointer at offset 0xac is non-null,
+///    the frustum teardown runs on it and the block is
+///    released through the memory manager. The slot is
+///    never written.
+/// 3. The array member at offset 0xb0 receives its first
+///    teardown, through the entry of its current table.
+/// 4. Zero is stored to offset 0xc0, unconditionally.
+/// 5. The array member's base table word is stored at
+///    offset 0xb0 and the member receives its second
+///    teardown (always inert after step 3, unless a hook
+///    rewrote the member's buffer slot).
+/// 6. The base teardown runs.
+pub fn destroy_bs_portal_shared_node(
+    state: &mut BsPortalSharedNodeState,
+    tables: &BsPortalSharedNodeTableWords,
+    hooks: &BsPortalSharedNodeTeardownHooks,
+    memory_manager_free: MemoryManagerFreeFn,
+) {
+    state.vtable = tables.own_vtable;
+    let owner = state as *mut BsPortalSharedNodeState as *mut u8;
+    let owned = state.owned_frustum_0xac;
+    if !owned.is_null() {
+        (hooks.frustum_destroy)(owned);
+        memory_manager_free(owned);
+    }
+    let member_ptr = unsafe { owner.add(0xb0) };
+    destroy_bs_array_member(&mut state.array_member_0xb0, member_ptr, hooks.array_member_free);
+    state.field_0xc0 = 0;
+    state.array_member_0xb0.table = tables.array_base_table_0xb0;
+    destroy_bs_array_member(&mut state.array_member_0xb0, member_ptr, hooks.array_member_free);
+    (hooks.base_destroy)(owner);
+}
+
+#[cfg(test)]
+mod fam4_n3e_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    /// Address of the multi bound room state under destroy.
+    static ROOM_OWNER: Mutex<usize> = Mutex::new(0);
+    /// Address of the portal shared node state under destroy.
+    static SHARED_OWNER: Mutex<usize> = Mutex::new(0);
+    /// Address of the real array-data slot of the state under
+    /// destroy, for the rewriting array release entry.
+    static REAL_ARRAY_DATA: Mutex<usize> = Mutex::new(0);
+    /// Replacement buffer the rewriting array release entry
+    /// installs into the member's data slot.
+    static REWRITE_DATA: Mutex<usize> = Mutex::new(0);
+    /// Address of the real sub-table word of the node
+    /// references state under destroy.
+    static REAL_SUB_TABLE: Mutex<usize> = Mutex::new(0);
+    /// Address of the real vtable word of the portal state
+    /// under destroy.
+    static REAL_VTABLE: Mutex<usize> = Mutex::new(0);
+    /// Address of the real member slot of the portal state
+    /// under destroy, for the installing pre-teardown entry.
+    static REAL_MEMBER_SLOT: Mutex<usize> = Mutex::new(0);
+    /// Value the installing pre-teardown entry writes into
+    /// the portal member slot.
+    static INSTALL_MEMBER: Mutex<usize> = Mutex::new(0);
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+        *REWRITE_DATA.lock().unwrap() = 0;
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn push(event: String) {
+        EVENTS.lock().unwrap().push(event);
+    }
+
+    fn recording_list_destroy(list: *mut u8) {
+        push(format!("list:{}", list as usize));
+    }
+
+    fn recording_list_destroy_alt(list: *mut u8) {
+        push(format!("list_alt:{}", list as usize));
+    }
+
+    fn recording_frustum_destroy(object: *mut u8) {
+        push(format!("frustum:{}", object as usize));
+    }
+
+    fn recording_mem_free(block: *mut u8) {
+        push(format!("mem_free:{}", block as usize));
+    }
+
+    fn recording_array_free(member: *mut u8, data: *mut u8, table: usize) {
+        push(format!(
+            "array_free:{}:{}:tbl={:x}",
+            member as usize, data as usize, table
+        ));
+    }
+
+    /// A memory manager free entry that, after recording,
+    /// installs the registered replacement buffer into the
+    /// array member's real data slot. In the room body this
+    /// free runs between the member's two teardowns, after
+    /// the first teardown's zero stores, so the installed
+    /// buffer survives into the second teardown.
+    fn rewriting_mem_free(block: *mut u8) {
+        recording_mem_free(block);
+        let replacement = *REWRITE_DATA.lock().unwrap();
+        if replacement != 0 {
+            let slot = *REAL_ARRAY_DATA.lock().unwrap() as *mut *mut u8;
+            unsafe {
+                *slot = replacement as *mut u8;
+            }
+            *REWRITE_DATA.lock().unwrap() = 0;
+        }
+    }
+
+    /// Address of the real field at offset 0xc0 of the
+    /// portal shared node state under destroy.
+    static REAL_FIELD_0XC0: Mutex<usize> = Mutex::new(0);
+
+    /// An array release entry that also records the value of
+    /// the shared node's field at offset 0xc0 at call time.
+    fn field_recording_array_free(member: *mut u8, data: *mut u8, table: usize) {
+        let slot = *REAL_FIELD_0XC0.lock().unwrap() as *const u32;
+        let value = unsafe { *slot };
+        push(format!(
+            "array_free:{}:{}:tbl={:x}:field={}",
+            member as usize, data as usize, table, value
+        ));
+    }
+
+    fn recording_base(owner: *mut u8) {
+        push(format!("base:{}", owner as usize));
+    }
+
+    fn recording_detach(owner: *mut u8, flag: bool) {
+        push(format!("detach:{}:{}", owner as usize, flag));
+    }
+
+    /// A plain free entry that also records the sub-table word
+    /// visible in the node references state at call time.
+    fn recording_ni_free_sub(block: *mut u8) {
+        let sub = *REAL_SUB_TABLE.lock().unwrap() as *const usize;
+        let value = unsafe { *sub };
+        push(format!("ni_free:{}:sub={:x}", block as usize, value));
+    }
+
+    fn recording_ni_free(block: *mut u8) {
+        push(format!("ni_free:{}", block as usize));
+    }
+
+    /// A pre-teardown entry that records the vtable word
+    /// visible in the portal state at call time.
+    fn recording_pre_teardown(owner: *mut u8) {
+        let slot = *REAL_VTABLE.lock().unwrap() as *const usize;
+        let value = unsafe { *slot };
+        push(format!("pre:{}:tbl={:x}", owner as usize, value));
+    }
+
+    fn recording_decrement(counter: &mut u32) -> u32 {
+        push(format!("dec:{}", counter as *mut u32 as usize));
+        *counter = counter.wrapping_sub(1);
+        *counter
+    }
+
+    fn recording_deleting_call(object: *mut u8) {
+        push(format!("deleting:{}", object as usize));
+    }
+
+    fn room_tables() -> BsMultiBoundRoomTableWords {
+        BsMultiBoundRoomTableWords {
+            own_vtable: BS_MULTI_BOUND_ROOM_TABLE_WORD,
+            array_base_table_0xdc: BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD,
+        }
+    }
+
+    fn room_hooks() -> BsMultiBoundRoomTeardownHooks {
+        BsMultiBoundRoomTeardownHooks {
+            list_destroy: recording_list_destroy,
+            list_destroy_alt: recording_list_destroy_alt,
+            frustum_destroy: recording_frustum_destroy,
+            array_member_free: recording_array_free,
+            base_destroy: recording_base,
+        }
+    }
+
+    fn shared_tables() -> BsPortalSharedNodeTableWords {
+        BsPortalSharedNodeTableWords {
+            own_vtable: BS_PORTAL_SHARED_NODE_TABLE_WORD,
+            array_base_table_0xb0: BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD,
+        }
+    }
+
+    fn shared_hooks() -> BsPortalSharedNodeTeardownHooks {
+        BsPortalSharedNodeTeardownHooks {
+            frustum_destroy: recording_frustum_destroy,
+            array_member_free: recording_array_free,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn room_full_teardown_orders_every_step() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let frustum = 0x8100_usize as *mut u8;
+        let buffer = 0x8200_usize as *mut u8;
+        let mut state = BsMultiBoundRoomState::new();
+        state.vtable = 0x1111;
+        state.owned_frustum_0xcc = frustum;
+        state.array_member_0xdc.table = 0x2222;
+        state.array_member_0xdc.data = buffer;
+        state.array_member_0xdc.size_0x08 = 3;
+        state.array_member_0xdc.capacity_0x0c = 4;
+        let owner = &state as *const BsMultiBoundRoomState as usize;
+        destroy_bs_multi_bound_room(&mut state, &room_tables(), &room_hooks(), recording_mem_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("list:{}", owner + 0xb4),
+                format!("list:{}", owner + 0xc0),
+                format!("list_alt:{}", owner + 0xd0),
+                format!("array_free:{}:{}:tbl=2222", owner + 0xdc, buffer as usize),
+                format!("frustum:{}", frustum as usize),
+                format!("mem_free:{}", frustum as usize),
+                format!("list_alt:{}", owner + 0xd0),
+                format!("list:{}", owner + 0xc0),
+                format!("list:{}", owner + 0xb4),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.vtable, BS_MULTI_BOUND_ROOM_TABLE_WORD);
+        assert!(state.owned_frustum_0xcc.is_null());
+        assert!(state.array_member_0xdc.data.is_null());
+        assert_eq!(state.array_member_0xdc.size_0x08, 0);
+        assert_eq!(state.array_member_0xdc.capacity_0x0c, 0);
+        assert_eq!(
+            state.array_member_0xdc.table,
+            BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD
+        );
+    }
+
+    #[test]
+    fn room_null_array_buffer_skips_release_and_zero_stores() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BsMultiBoundRoomState::new();
+        state.array_member_0xdc.table = 0x2222;
+        state.array_member_0xdc.size_0x08 = 3;
+        state.array_member_0xdc.capacity_0x0c = 4;
+        let owner = &state as *const BsMultiBoundRoomState as usize;
+        destroy_bs_multi_bound_room(&mut state, &room_tables(), &room_hooks(), recording_mem_free);
+        // No array release and no frustum effects at all; the
+        // member's size and capacity words keep their values
+        // because the zero stores sit inside the release
+        // branch. The base table store still lands.
+        assert_eq!(
+            events(),
+            vec![
+                format!("list:{}", owner + 0xb4),
+                format!("list:{}", owner + 0xc0),
+                format!("list_alt:{}", owner + 0xd0),
+                format!("list_alt:{}", owner + 0xd0),
+                format!("list:{}", owner + 0xc0),
+                format!("list:{}", owner + 0xb4),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.array_member_0xdc.size_0x08, 3);
+        assert_eq!(state.array_member_0xdc.capacity_0x0c, 4);
+        assert_eq!(
+            state.array_member_0xdc.table,
+            BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD
+        );
+    }
+
+    #[test]
+    fn room_null_owned_frustum_skips_destroy_free_and_store() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let buffer = 0x8200_usize as *mut u8;
+        let mut state = BsMultiBoundRoomState::new();
+        state.array_member_0xdc.table = 0x2222;
+        state.array_member_0xdc.data = buffer;
+        let owner = &state as *const BsMultiBoundRoomState as usize;
+        destroy_bs_multi_bound_room(&mut state, &room_tables(), &room_hooks(), recording_mem_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("list:{}", owner + 0xb4),
+                format!("list:{}", owner + 0xc0),
+                format!("list_alt:{}", owner + 0xd0),
+                format!("array_free:{}:{}:tbl=2222", owner + 0xdc, buffer as usize),
+                format!("list_alt:{}", owner + 0xd0),
+                format!("list:{}", owner + 0xc0),
+                format!("list:{}", owner + 0xb4),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(state.owned_frustum_0xcc.is_null());
+    }
+
+    #[test]
+    fn room_second_array_teardown_uses_base_table_when_rewritten() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let buffer = 0x8200_usize as *mut u8;
+        let replacement = 0x8300_usize as *mut u8;
+        let frustum = 0x8100_usize as *mut u8;
+        let mut state = BsMultiBoundRoomState::new();
+        state.owned_frustum_0xcc = frustum;
+        state.array_member_0xdc.table = 0x2222;
+        state.array_member_0xdc.data = buffer;
+        state.array_member_0xdc.size_0x08 = 1;
+        state.array_member_0xdc.capacity_0x0c = 1;
+        *REAL_ARRAY_DATA.lock().unwrap() =
+            &mut state.array_member_0xdc.data as *mut *mut u8 as usize;
+        *REWRITE_DATA.lock().unwrap() = replacement as usize;
+        *ROOM_OWNER.lock().unwrap() = &state as *const BsMultiBoundRoomState as usize;
+        let hooks = room_hooks();
+        let owner = *ROOM_OWNER.lock().unwrap();
+        destroy_bs_multi_bound_room(&mut state, &room_tables(), &hooks, rewriting_mem_free);
+        assert_eq!(
+            events()
+                .iter()
+                .filter(|event| event.starts_with("array_free"))
+                .cloned()
+                .collect::<Vec<_>>(),
+            vec![
+                format!("array_free:{}:{}:tbl=2222", owner + 0xdc, buffer as usize),
+                format!(
+                    "array_free:{}:{}:tbl={:x}",
+                    owner + 0xdc,
+                    replacement as usize,
+                    BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD
+                ),
+            ]
+        );
+        assert!(state.array_member_0xdc.data.is_null());
+        assert_eq!(state.array_member_0xdc.size_0x08, 0);
+        assert_eq!(state.array_member_0xdc.capacity_0x0c, 0);
+    }
+
+    #[test]
+    fn room_empty_object_runs_only_lists_and_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BsMultiBoundRoomState::new();
+        let owner = &state as *const BsMultiBoundRoomState as usize;
+        destroy_bs_multi_bound_room(&mut state, &room_tables(), &room_hooks(), recording_mem_free);
+        assert_eq!(events().len(), 7);
+        assert_eq!(events()[6], format!("base:{}", owner));
+        assert_eq!(state.vtable, BS_MULTI_BOUND_ROOM_TABLE_WORD);
+        assert_eq!(BS_MULTI_BOUND_ROOM_EXTENT, 0xec);
+    }
+
+    #[test]
+    fn reference_detaches_with_false_then_runs_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BsReferenceState::new();
+        state.vtable = 0x1111;
+        let owner = &state as *const BsReferenceState as usize;
+        let tables = BsReferenceTableWords {
+            own_vtable: BS_REFERENCE_TABLE_WORD,
+        };
+        let hooks = BsReferenceTeardownHooks {
+            detach: recording_detach,
+            base_destroy: recording_base,
+        };
+        destroy_bs_reference(&mut state, &tables, &hooks);
+        assert_eq!(
+            events(),
+            vec![
+                format!("detach:{}:false", owner),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.vtable, BS_REFERENCE_TABLE_WORD);
+        assert_eq!(BS_REFERENCE_EXTENT, 0x0c);
+    }
+
+    #[test]
+    fn reference_table_word_is_restored_before_detach() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        fn detach_records_table(owner: *mut u8, flag: bool) {
+            let value = unsafe { *(owner as *const usize) };
+            push(format!("detach:{:x}:{}", value, flag));
+        }
+        let mut state = BsReferenceState::new();
+        state.vtable = 0x1111;
+        let tables = BsReferenceTableWords {
+            own_vtable: BS_REFERENCE_TABLE_WORD,
+        };
+        let hooks = BsReferenceTeardownHooks {
+            detach: detach_records_table,
+            base_destroy: recording_base,
+        };
+        destroy_bs_reference(&mut state, &tables, &hooks);
+        assert_eq!(
+            events()[0],
+            format!("detach:{:x}:false", BS_REFERENCE_TABLE_WORD)
+        );
+    }
+
+    fn node_ref_tables() -> BsNodeReferencesTableWords {
+        BsNodeReferencesTableWords {
+            own_vtable: BS_NODE_REFERENCES_TABLE_WORD,
+            sub_table_0x08: BS_NODE_REFERENCES_SUB_TABLE_WORD,
+        }
+    }
+
+    #[test]
+    fn node_references_zeroes_slots_counts_then_frees() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let elem0 = 0x8400_usize as *mut u8;
+        let elem1 = 0x8410_usize as *mut u8;
+        let elem2 = 0x8420_usize as *mut u8;
+        let mut elements: Vec<*mut u8> = vec![elem0, elem1, elem2];
+        let elements_ptr = elements.as_mut_ptr();
+        let mut state = BsNodeReferencesState::new();
+        state.sub_table_0x08 = 0x1111;
+        state.elements_0x0c = elements_ptr;
+        state.count_0x12 = 3;
+        state.capacity_0x14 = 3;
+        *REAL_SUB_TABLE.lock().unwrap() = &state.sub_table_0x08 as *const usize as usize;
+        let owner = &state as *const BsNodeReferencesState as usize;
+        let hooks = BsNodeReferencesTeardownHooks {
+            base_destroy: recording_base,
+        };
+        destroy_bs_node_references(&mut state, &node_ref_tables(), &hooks, recording_ni_free_sub);
+        assert!(elements.iter().all(|slot| slot.is_null()));
+        assert_eq!(state.count_0x12, 0);
+        assert_eq!(state.capacity_0x14, 0);
+        assert_eq!(
+            events(),
+            vec![
+                format!(
+                    "ni_free:{}:sub={:x}",
+                    elements_ptr as usize, BS_NODE_REFERENCES_SUB_TABLE_WORD
+                ),
+                format!("base:{}", owner),
+            ]
+        );
+        // The array slot itself is never written.
+        assert_eq!(state.elements_0x0c, elements_ptr);
+    }
+
+    #[test]
+    fn node_references_zero_count_still_frees_and_clears() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let elem0 = 0x8400_usize as *mut u8;
+        let mut elements: Vec<*mut u8> = vec![elem0];
+        let elements_ptr = elements.as_mut_ptr();
+        let mut state = BsNodeReferencesState::new();
+        state.elements_0x0c = elements_ptr;
+        state.count_0x12 = 0;
+        state.capacity_0x14 = 5;
+        *REAL_SUB_TABLE.lock().unwrap() = &state.sub_table_0x08 as *const usize as usize;
+        let hooks = BsNodeReferencesTeardownHooks {
+            base_destroy: recording_base,
+        };
+        destroy_bs_node_references(&mut state, &node_ref_tables(), &hooks, recording_ni_free_sub);
+        // No slot is zeroed when the count is zero, but the
+        // capacity word is still cleared and the free runs.
+        assert_eq!(elements[0], elem0);
+        assert_eq!(state.capacity_0x14, 0);
+        assert_eq!(
+            events()[0],
+            format!(
+                "ni_free:{}:sub={:x}",
+                elements_ptr as usize, BS_NODE_REFERENCES_SUB_TABLE_WORD
+            )
+        );
+    }
+
+    #[test]
+    fn node_references_partial_count_zeroes_only_counted_slots() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let elem0 = 0x8400_usize as *mut u8;
+        let elem1 = 0x8410_usize as *mut u8;
+        let elem2 = 0x8420_usize as *mut u8;
+        let mut elements: Vec<*mut u8> = vec![elem0, elem1, elem2];
+        let mut state = BsNodeReferencesState::new();
+        state.elements_0x0c = elements.as_mut_ptr();
+        state.count_0x12 = 2;
+        let hooks = BsNodeReferencesTeardownHooks {
+            base_destroy: recording_base,
+        };
+        destroy_bs_node_references(&mut state, &node_ref_tables(), &hooks, recording_ni_free);
+        assert!(elements[0].is_null());
+        assert!(elements[1].is_null());
+        assert_eq!(elements[2], elem2);
+        assert_eq!(BS_NODE_REFERENCES_EXTENT, 0x18);
+    }
+
+    fn portal_tables() -> BsPortalTableWords {
+        BsPortalTableWords {
+            own_vtable: BS_PORTAL_TABLE_WORD,
+        }
+    }
+
+    fn portal_hooks() -> BsPortalTeardownHooks {
+        BsPortalTeardownHooks {
+            pre_teardown: recording_pre_teardown,
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+        }
+    }
+
+    #[test]
+    fn portal_pre_teardown_runs_before_table_store() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BsPortalState::new();
+        state.vtable = 0x1111;
+        *REAL_VTABLE.lock().unwrap() = &state.vtable as *const usize as usize;
+        let owner = &state as *const BsPortalState as usize;
+        destroy_bs_portal(&mut state, &portal_tables(), &portal_hooks());
+        // The pre-teardown still sees the entry table word;
+        // the own table word lands only after it returns.
+        assert_eq!(events(), vec![format!("pre:{}:tbl=1111", owner)]);
+        assert_eq!(state.vtable, BS_PORTAL_TABLE_WORD);
+    }
+
+    #[test]
+    fn portal_member_is_zeroed_before_release_so_release_never_fires() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut block = vec![0u8; 16];
+        let member = block.as_mut_ptr();
+        let mut state = BsPortalState::new();
+        state.refcount_ptr_0x104 = member;
+        *REAL_VTABLE.lock().unwrap() = &state.vtable as *const usize as usize;
+        destroy_bs_portal(&mut state, &portal_tables(), &portal_hooks());
+        // The unconditional zero store precedes the release:
+        // no decrement and no deleting call ever run, and the
+        // body ends without any base teardown.
+        assert_eq!(events().len(), 1);
+        assert!(events()[0].starts_with("pre:"));
+        assert!(state.refcount_ptr_0x104.is_null());
+        assert_eq!(BS_PORTAL_EXTENT_LOWER_BOUND, 0x108);
+    }
+
+    #[test]
+    fn portal_null_member_also_ends_after_pre_teardown() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BsPortalState::new();
+        *REAL_VTABLE.lock().unwrap() = &state.vtable as *const usize as usize;
+        let owner = &state as *const BsPortalState as usize;
+        destroy_bs_portal(&mut state, &portal_tables(), &portal_hooks());
+        assert_eq!(events(), vec![format!("pre:{}:tbl=0", owner)]);
+        assert_eq!(state.vtable, BS_PORTAL_TABLE_WORD);
+        assert!(state.refcount_ptr_0x104.is_null());
+    }
+
+    /// A pre-teardown entry that installs a member pointer
+    /// into the portal's member slot while it runs.
+    fn installing_pre_teardown(owner: *mut u8) {
+        push(format!("pre_install:{}", owner as usize));
+        let slot = *REAL_MEMBER_SLOT.lock().unwrap() as *mut *mut u8;
+        let value = *INSTALL_MEMBER.lock().unwrap() as *mut u8;
+        unsafe {
+            *slot = value;
+        }
+    }
+
+    #[test]
+    fn portal_member_installed_by_pre_teardown_is_still_zeroed_before_release() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut block = vec![0u8; 16];
+        let member = block.as_mut_ptr();
+        let mut state = BsPortalState::new();
+        *REAL_MEMBER_SLOT.lock().unwrap() =
+            &mut state.refcount_ptr_0x104 as *mut *mut u8 as usize;
+        *INSTALL_MEMBER.lock().unwrap() = member as usize;
+        let mut hooks = portal_hooks();
+        hooks.pre_teardown = installing_pre_teardown;
+        let owner = &state as *const BsPortalState as usize;
+        destroy_bs_portal(&mut state, &portal_tables(), &hooks);
+        // The zero store follows the pre-teardown, so even a
+        // member installed by the pre-teardown itself is
+        // cleared before the release load: no decrement runs.
+        assert_eq!(events(), vec![format!("pre_install:{}", owner)]);
+        assert!(state.refcount_ptr_0x104.is_null());
+    }
+
+    #[test]
+    fn shared_node_full_teardown_orders_every_step() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let frustum = 0x8500_usize as *mut u8;
+        let buffer = 0x8600_usize as *mut u8;
+        let mut state = BsPortalSharedNodeState::new();
+        state.owned_frustum_0xac = frustum;
+        state.array_member_0xb0.table = 0x3333;
+        state.array_member_0xb0.data = buffer;
+        state.array_member_0xb0.size_0x08 = 2;
+        state.array_member_0xb0.capacity_0x0c = 2;
+        state.field_0xc0 = 9;
+        let owner = &state as *const BsPortalSharedNodeState as usize;
+        destroy_bs_portal_shared_node(
+            &mut state,
+            &shared_tables(),
+            &shared_hooks(),
+            recording_mem_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("frustum:{}", frustum as usize),
+                format!("mem_free:{}", frustum as usize),
+                format!("array_free:{}:{}:tbl=3333", owner + 0xb0, buffer as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.vtable, BS_PORTAL_SHARED_NODE_TABLE_WORD);
+        // The owned slot is never written by this body.
+        assert_eq!(state.owned_frustum_0xac, frustum);
+        assert!(state.array_member_0xb0.data.is_null());
+        assert_eq!(state.field_0xc0, 0);
+        assert_eq!(
+            state.array_member_0xb0.table,
+            BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD
+        );
+    }
+
+    #[test]
+    fn shared_node_null_owned_skips_frustum_effects() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let buffer = 0x8600_usize as *mut u8;
+        let mut state = BsPortalSharedNodeState::new();
+        state.array_member_0xb0.table = 0x3333;
+        state.array_member_0xb0.data = buffer;
+        state.field_0xc0 = 9;
+        let owner = &state as *const BsPortalSharedNodeState as usize;
+        destroy_bs_portal_shared_node(
+            &mut state,
+            &shared_tables(),
+            &shared_hooks(),
+            recording_mem_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("array_free:{}:{}:tbl=3333", owner + 0xb0, buffer as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(state.owned_frustum_0xac.is_null());
+        assert_eq!(state.field_0xc0, 0);
+    }
+
+    #[test]
+    fn shared_node_null_array_buffer_keeps_member_words_but_clears_field() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BsPortalSharedNodeState::new();
+        state.array_member_0xb0.table = 0x3333;
+        state.array_member_0xb0.size_0x08 = 7;
+        state.array_member_0xb0.capacity_0x0c = 8;
+        state.field_0xc0 = 9;
+        let owner = &state as *const BsPortalSharedNodeState as usize;
+        destroy_bs_portal_shared_node(
+            &mut state,
+            &shared_tables(),
+            &shared_hooks(),
+            recording_mem_free,
+        );
+        assert_eq!(events(), vec![format!("base:{}", owner)]);
+        // The member zero stores sit inside the release
+        // branch, so size and capacity survive; the separate
+        // field at 0xc0 is cleared unconditionally.
+        assert_eq!(state.array_member_0xb0.size_0x08, 7);
+        assert_eq!(state.array_member_0xb0.capacity_0x0c, 8);
+        assert_eq!(state.field_0xc0, 0);
+        assert_eq!(
+            state.array_member_0xb0.table,
+            BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD
+        );
+    }
+
+    #[test]
+    fn shared_node_field_zero_lands_after_first_array_teardown() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let buffer = 0x8600_usize as *mut u8;
+        let mut state = BsPortalSharedNodeState::new();
+        state.array_member_0xb0.table = 0x3333;
+        state.array_member_0xb0.data = buffer;
+        state.field_0xc0 = 9;
+        *REAL_FIELD_0XC0.lock().unwrap() = &state.field_0xc0 as *const u32 as usize;
+        *SHARED_OWNER.lock().unwrap() = &state as *const BsPortalSharedNodeState as usize;
+        let mut hooks = shared_hooks();
+        hooks.array_member_free = field_recording_array_free;
+        let owner = *SHARED_OWNER.lock().unwrap();
+        destroy_bs_portal_shared_node(&mut state, &shared_tables(), &hooks, recording_mem_free);
+        // The first teardown's release still sees the field's
+        // entry value: the unconditional zero store at offset
+        // 0xc0 lands only after that teardown completes. No
+        // second release fires — the first teardown zeroed
+        // the buffer slot and no hook runs between the two
+        // teardowns that could install a new buffer, so the
+        // second teardown's live branch is unpinnable in
+        // principle (recorded in the lane status).
+        assert_eq!(
+            events(),
+            vec![
+                format!(
+                    "array_free:{}:{}:tbl=3333:field=9",
+                    owner + 0xb0,
+                    buffer as usize
+                ),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.field_0xc0, 0);
+        assert_eq!(
+            state.array_member_0xb0.table,
+            BS_PORTAL_ARRAY_MEMBER_BASE_TABLE_WORD
+        );
+    }
+
+    #[test]
+    fn shared_node_empty_object_runs_only_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BsPortalSharedNodeState::new();
+        let owner = &state as *const BsPortalSharedNodeState as usize;
+        destroy_bs_portal_shared_node(
+            &mut state,
+            &shared_tables(),
+            &shared_hooks(),
+            recording_mem_free,
+        );
+        assert_eq!(events(), vec![format!("base:{}", owner)]);
+        assert_eq!(state.vtable, BS_PORTAL_SHARED_NODE_TABLE_WORD);
+        assert_eq!(BS_PORTAL_SHARED_NODE_EXTENT, 0xc4);
+    }
+}
