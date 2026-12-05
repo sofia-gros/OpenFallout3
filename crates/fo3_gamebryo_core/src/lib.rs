@@ -300,3 +300,4 @@ pub mod setter_accessors;
 pub mod flag_predicates;
 pub mod tes_form;
 pub mod bs_simple_array_dtors;
+pub mod ni_runtime_dtors;
