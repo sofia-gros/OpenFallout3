@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,150 件の
-//! 初期化関数 (25 件ずつ 46 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,175 件の
+//! 初期化関数 (25 件ずつ 47 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1758,6 +1758,37 @@ static PC_START_SPELL_SKILL_LEVEL: GameSetting = GameSetting::new(0x0000_001e, "
 static BUOYANCY_STONE: GameSetting = GameSetting::new(0xbf40_0000, "fBuoyancyStone");
 static BUOYANCY_SODA_CAN: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancySodaCan");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、47 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BUOYANCY_BOTTLE: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancyBottle");
+static BUOYANCY_CLOTH: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancyCloth");
+static BUOYANCY_DIRT: GameSetting = GameSetting::new(0x3e80_0000, "fBuoyancyDirt");
+static BUOYANCY_GLASS: GameSetting = GameSetting::new(0xbe4c_cccd, "fBuoyancyGlass");
+static BUOYANCY_GRASS: GameSetting = GameSetting::new(0x3e80_0000, "fBuoyancyGrass");
+static BUOYANCY_METAL: GameSetting = GameSetting::new(0xbf80_0000, "fBuoyancyMetal");
+static BUOYANCY_ORGANIC: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancyOrganic");
+static BUOYANCY_SKIN: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancySkin");
+static BUOYANCY_WATER: GameSetting = GameSetting::new(0x0000_0000, "fBuoyancyWater");
+static BUOYANCY_WOOD: GameSetting = GameSetting::new(0x3f80_0000, "fBuoyancyWood");
+static BUOYANCY_MULT_BODY: GameSetting = GameSetting::new(0x3f80_0000, "fBuoyancyMultBody");
+static BUOYANCY_MULT_EXTREMITY: GameSetting = GameSetting::new(0xbe99_999a, "fBuoyancyMultExtremity");
+static SUBMERGED_MAX_SPEED: GameSetting = GameSetting::new(0x4000_0000, "fSubmergedMaxSpeed");
+static SUBMERGED_LOD_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fSubmergedLODDistance");
+static SUBMERGED_MAX_WATER_DISTANCE: GameSetting = GameSetting::new(0x4240_0000, "fSubmergedMaxWaterDistance");
+static SUBMERGED_LINEAR_DAMPING_H: GameSetting = GameSetting::new(0x4000_0000, "fSubmergedLinearDampingH");
+static SUBMERGED_LINEAR_DAMPING_V: GameSetting = GameSetting::new(0x4080_0000, "fSubmergedLinearDampingV");
+static SUBMERGED_ANGULAR_DAMPING: GameSetting = GameSetting::new(0x3f40_0000, "fSubmergedAngularDamping");
+static SPLASH_SOUND_HEAVY: GameSetting = GameSetting::new(0x4248_0000, "fSplashSoundHeavy");
+static SPLASH_SOUND_MEDIUM: GameSetting = GameSetting::new(0x41c8_0000, "fSplashSoundMedium");
+static SPLASH_SOUND_LIGHT: GameSetting = GameSetting::new(0x40a0_0000, "fSplashSoundLight");
+static SPLASH_SOUND_TIMER: GameSetting = GameSetting::new(0x3e80_0000, "fSplashSoundTimer");
+static SPLASH_SOUND_VELOCITY_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fSplashSoundVelocityMult");
+static SPLASH_SOUND_OUT_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fSplashSoundOutMult");
+static SPLASH_PARTICLES: GameSetting = GameSetting::new(0x00de_fd04, "sSplashParticles");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3090,6 +3121,35 @@ pub static FORTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PC_START_SPELL_SKILL_LEVEL,
     &BUOYANCY_STONE,
     &BUOYANCY_SODA_CAN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、47 番目の 25 件)。
+pub static FORTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BUOYANCY_BOTTLE,
+    &BUOYANCY_CLOTH,
+    &BUOYANCY_DIRT,
+    &BUOYANCY_GLASS,
+    &BUOYANCY_GRASS,
+    &BUOYANCY_METAL,
+    &BUOYANCY_ORGANIC,
+    &BUOYANCY_SKIN,
+    &BUOYANCY_WATER,
+    &BUOYANCY_WOOD,
+    &BUOYANCY_MULT_BODY,
+    &BUOYANCY_MULT_EXTREMITY,
+    &SUBMERGED_MAX_SPEED,
+    &SUBMERGED_LOD_DISTANCE,
+    &SUBMERGED_MAX_WATER_DISTANCE,
+    &SUBMERGED_LINEAR_DAMPING_H,
+    &SUBMERGED_LINEAR_DAMPING_V,
+    &SUBMERGED_ANGULAR_DAMPING,
+    &SPLASH_SOUND_HEAVY,
+    &SPLASH_SOUND_MEDIUM,
+    &SPLASH_SOUND_LIGHT,
+    &SPLASH_SOUND_TIMER,
+    &SPLASH_SOUND_VELOCITY_MULT,
+    &SPLASH_SOUND_OUT_MULT,
+    &SPLASH_PARTICLES,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9029,6 +9089,135 @@ pub fn initialize_setting_buoyancy_soda_can() {
     initialize_setting(&BUOYANCY_SODA_CAN);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、47 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fBuoyancyBottle)。
+pub fn initialize_setting_buoyancy_bottle() {
+    initialize_setting(&BUOYANCY_BOTTLE);
+}
+
+/// 初期化関数 (fBuoyancyCloth)。
+pub fn initialize_setting_buoyancy_cloth() {
+    initialize_setting(&BUOYANCY_CLOTH);
+}
+
+/// 初期化関数 (fBuoyancyDirt)。
+pub fn initialize_setting_buoyancy_dirt() {
+    initialize_setting(&BUOYANCY_DIRT);
+}
+
+/// 初期化関数 (fBuoyancyGlass)。
+pub fn initialize_setting_buoyancy_glass() {
+    initialize_setting(&BUOYANCY_GLASS);
+}
+
+/// 初期化関数 (fBuoyancyGrass)。
+pub fn initialize_setting_buoyancy_grass() {
+    initialize_setting(&BUOYANCY_GRASS);
+}
+
+/// 初期化関数 (fBuoyancyMetal)。
+pub fn initialize_setting_buoyancy_metal() {
+    initialize_setting(&BUOYANCY_METAL);
+}
+
+/// 初期化関数 (fBuoyancyOrganic)。
+pub fn initialize_setting_buoyancy_organic() {
+    initialize_setting(&BUOYANCY_ORGANIC);
+}
+
+/// 初期化関数 (fBuoyancySkin)。
+pub fn initialize_setting_buoyancy_skin() {
+    initialize_setting(&BUOYANCY_SKIN);
+}
+
+/// 初期化関数 (fBuoyancyWater)。
+pub fn initialize_setting_buoyancy_water() {
+    initialize_setting(&BUOYANCY_WATER);
+}
+
+/// 初期化関数 (fBuoyancyWood)。
+pub fn initialize_setting_buoyancy_wood() {
+    initialize_setting(&BUOYANCY_WOOD);
+}
+
+/// 初期化関数 (fBuoyancyMultBody)。
+pub fn initialize_setting_buoyancy_mult_body() {
+    initialize_setting(&BUOYANCY_MULT_BODY);
+}
+
+/// 初期化関数 (fBuoyancyMultExtremity)。
+pub fn initialize_setting_buoyancy_mult_extremity() {
+    initialize_setting(&BUOYANCY_MULT_EXTREMITY);
+}
+
+/// 初期化関数 (fSubmergedMaxSpeed)。
+pub fn initialize_setting_submerged_max_speed() {
+    initialize_setting(&SUBMERGED_MAX_SPEED);
+}
+
+/// 初期化関数 (fSubmergedLODDistance)。
+pub fn initialize_setting_submerged_lod_distance() {
+    initialize_setting(&SUBMERGED_LOD_DISTANCE);
+}
+
+/// 初期化関数 (fSubmergedMaxWaterDistance)。
+pub fn initialize_setting_submerged_max_water_distance() {
+    initialize_setting(&SUBMERGED_MAX_WATER_DISTANCE);
+}
+
+/// 初期化関数 (fSubmergedLinearDampingH)。
+pub fn initialize_setting_submerged_linear_damping_h() {
+    initialize_setting(&SUBMERGED_LINEAR_DAMPING_H);
+}
+
+/// 初期化関数 (fSubmergedLinearDampingV)。
+pub fn initialize_setting_submerged_linear_damping_v() {
+    initialize_setting(&SUBMERGED_LINEAR_DAMPING_V);
+}
+
+/// 初期化関数 (fSubmergedAngularDamping)。
+pub fn initialize_setting_submerged_angular_damping() {
+    initialize_setting(&SUBMERGED_ANGULAR_DAMPING);
+}
+
+/// 初期化関数 (fSplashSoundHeavy)。
+pub fn initialize_setting_splash_sound_heavy() {
+    initialize_setting(&SPLASH_SOUND_HEAVY);
+}
+
+/// 初期化関数 (fSplashSoundMedium)。
+pub fn initialize_setting_splash_sound_medium() {
+    initialize_setting(&SPLASH_SOUND_MEDIUM);
+}
+
+/// 初期化関数 (fSplashSoundLight)。
+pub fn initialize_setting_splash_sound_light() {
+    initialize_setting(&SPLASH_SOUND_LIGHT);
+}
+
+/// 初期化関数 (fSplashSoundTimer)。
+pub fn initialize_setting_splash_sound_timer() {
+    initialize_setting(&SPLASH_SOUND_TIMER);
+}
+
+/// 初期化関数 (fSplashSoundVelocityMult)。
+pub fn initialize_setting_splash_sound_velocity_mult() {
+    initialize_setting(&SPLASH_SOUND_VELOCITY_MULT);
+}
+
+/// 初期化関数 (fSplashSoundOutMult)。
+pub fn initialize_setting_splash_sound_out_mult() {
+    initialize_setting(&SPLASH_SOUND_OUT_MULT);
+}
+
+/// 初期化関数 (sSplashParticles)。
+pub fn initialize_setting_splash_particles() {
+    initialize_setting(&SPLASH_PARTICLES);
+}
+
 
 
 
@@ -12389,6 +12578,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fBuoyancyBottle", 0x3f40_0000),
+            ("fBuoyancyCloth", 0x3f40_0000),
+            ("fBuoyancyDirt", 0x3e80_0000),
+            ("fBuoyancyGlass", 0xbe4c_cccd),
+            ("fBuoyancyGrass", 0x3e80_0000),
+            ("fBuoyancyMetal", 0xbf80_0000),
+            ("fBuoyancyOrganic", 0x3f40_0000),
+            ("fBuoyancySkin", 0x3f40_0000),
+            ("fBuoyancyWater", 0x0000_0000),
+            ("fBuoyancyWood", 0x3f80_0000),
+            ("fBuoyancyMultBody", 0x3f80_0000),
+            ("fBuoyancyMultExtremity", 0xbe99_999a),
+            ("fSubmergedMaxSpeed", 0x4000_0000),
+            ("fSubmergedLODDistance", 0x43c0_0000),
+            ("fSubmergedMaxWaterDistance", 0x4240_0000),
+            ("fSubmergedLinearDampingH", 0x4000_0000),
+            ("fSubmergedLinearDampingV", 0x4080_0000),
+            ("fSubmergedAngularDamping", 0x3f40_0000),
+            ("fSplashSoundHeavy", 0x4248_0000),
+            ("fSplashSoundMedium", 0x41c8_0000),
+            ("fSplashSoundLight", 0x40a0_0000),
+            ("fSplashSoundTimer", 0x3e80_0000),
+            ("fSplashSoundVelocityMult", 0x3d4c_cccd),
+            ("fSplashSoundOutMult", 0x3f00_0000),
+            ("sSplashParticles", 0x00de_fd04),
+        ];
+        for (setting, (name, bits)) in FORTY_SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BUOYANCY_BOTTLE.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_CLOTH.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_DIRT.value_as_f32(), 0.25);
+        assert_eq!(BUOYANCY_GLASS.value_as_f32(), -0.2);
+        assert_eq!(BUOYANCY_GRASS.value_as_f32(), 0.25);
+        assert_eq!(BUOYANCY_METAL.value_as_f32(), -1.0);
+        assert_eq!(BUOYANCY_ORGANIC.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_SKIN.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_WATER.value_as_f32(), 0.0);
+        assert_eq!(BUOYANCY_WOOD.value_as_f32(), 1.0);
+        assert_eq!(BUOYANCY_MULT_BODY.value_as_f32(), 1.0);
+        assert_eq!(BUOYANCY_MULT_EXTREMITY.value_as_f32(), -0.3);
+        assert_eq!(SUBMERGED_MAX_SPEED.value_as_f32(), 2.0);
+        assert_eq!(SUBMERGED_LOD_DISTANCE.value_as_f32(), 384.0);
+        assert_eq!(SUBMERGED_MAX_WATER_DISTANCE.value_as_f32(), 48.0);
+        assert_eq!(SUBMERGED_LINEAR_DAMPING_H.value_as_f32(), 2.0);
+        assert_eq!(SUBMERGED_LINEAR_DAMPING_V.value_as_f32(), 4.0);
+        assert_eq!(SUBMERGED_ANGULAR_DAMPING.value_as_f32(), 0.75);
+        assert_eq!(SPLASH_SOUND_HEAVY.value_as_f32(), 50.0);
+        assert_eq!(SPLASH_SOUND_MEDIUM.value_as_f32(), 25.0);
+        assert_eq!(SPLASH_SOUND_LIGHT.value_as_f32(), 5.0);
+        assert_eq!(SPLASH_SOUND_TIMER.value_as_f32(), 0.25);
+        assert_eq!(SPLASH_SOUND_VELOCITY_MULT.value_as_f32(), 0.05);
+        assert_eq!(SPLASH_SOUND_OUT_MULT.value_as_f32(), 0.5);
+        assert_eq!(SPLASH_PARTICLES.value_bits(), 0x00de_fd04);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -12455,7 +12723,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1150] = [
+        let initializers: [fn(); 1175] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -13606,6 +13874,31 @@ mod tests {
             initialize_setting_pc_start_spell_skill_level,
             initialize_setting_buoyancy_stone,
             initialize_setting_buoyancy_soda_can,
+            initialize_setting_buoyancy_bottle,
+            initialize_setting_buoyancy_cloth,
+            initialize_setting_buoyancy_dirt,
+            initialize_setting_buoyancy_glass,
+            initialize_setting_buoyancy_grass,
+            initialize_setting_buoyancy_metal,
+            initialize_setting_buoyancy_organic,
+            initialize_setting_buoyancy_skin,
+            initialize_setting_buoyancy_water,
+            initialize_setting_buoyancy_wood,
+            initialize_setting_buoyancy_mult_body,
+            initialize_setting_buoyancy_mult_extremity,
+            initialize_setting_submerged_max_speed,
+            initialize_setting_submerged_lod_distance,
+            initialize_setting_submerged_max_water_distance,
+            initialize_setting_submerged_linear_damping_h,
+            initialize_setting_submerged_linear_damping_v,
+            initialize_setting_submerged_angular_damping,
+            initialize_setting_splash_sound_heavy,
+            initialize_setting_splash_sound_medium,
+            initialize_setting_splash_sound_light,
+            initialize_setting_splash_sound_timer,
+            initialize_setting_splash_sound_velocity_mult,
+            initialize_setting_splash_sound_out_mult,
+            initialize_setting_splash_particles,
         ];
         for initialize in initializers {
             initialize();
@@ -13702,8 +13995,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_FIFTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_SEVENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1150);
+            assert_eq!(collection.registered_count(), 1175);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
