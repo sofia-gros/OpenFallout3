@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 925 件の
-//! 初期化関数 (25 件ずつ 37 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,150 件の
+//! 初期化関数 (25 件ずつ 46 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1479,6 +1479,285 @@ static VATS_DESTRUCTIBLE_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fVAT
 static VATS_GRENADE_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSGrenadeChanceMult");
 static VATS_GRENADE_RANGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSGrenadeRangeMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、38 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static VATS_GRENADE_RANGE_MIN: GameSetting = GameSetting::new(0x4300_0000, "fVATSGrenadeRangeMin");
+static VATS_GRENADE_SKILL_FACTOR: GameSetting = GameSetting::new(0x3ecc_cccd, "fVATSGrenadeSkillFactor");
+static VATS_RANGE_SPREAD_UNCERTAINTY: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSRangeSpreadUncertainty");
+static COMBAT_GRENADE_BOUNCE_TIME_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fCombatGrenadeBounceTimeMin");
+static COMBAT_GRENADE_BOUNCE_TIME_MAX: GameSetting = GameSetting::new(0x40a0_0000, "fCombatGrenadeBounceTimeMax");
+static BS_UNITS_PER_FOOT: GameSetting = GameSetting::new(0x41b0_0000, "fBSUnitsPerFoot");
+static ACTOR_LUCK_SKILL_BASE: GameSetting = GameSetting::new(0xffff_ffec, "iActorLuckSkillBase");
+static ACTOR_LUCK_SKILL_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fActorLuckSkillMult");
+static ARMOR_WEIGHT_LIGHT_MAX_MOD: GameSetting = GameSetting::new(0x3f19_999a, "fArmorWeightLightMaxMod");
+static ARMOR_BASE_SKILL: GameSetting = GameSetting::new(0x0000_0032, "iArmorBaseSkill");
+static ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fActorWeaponDesirabilityDamageMult");
+static ACTOR_WEAPON_DESIRABILITY_SKILL_MULT: GameSetting = GameSetting::new(0x4120_0000, "fActorWeaponDesirabilitySkillMult");
+static ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fActorArmorDesirabilityDamageMult");
+static ACTOR_ARMOR_DESIRABILITY_SKILL_MULT: GameSetting = GameSetting::new(0x4120_0000, "fActorArmorDesirabilitySkillMult");
+static VALUEOF_ITEM_FOR_NO_OWNERSHIP: GameSetting = GameSetting::new(0x4234_0000, "fValueofItemForNoOwnership");
+static MOVE_ENCUM_EFFECT: GameSetting = GameSetting::new(0x3ecc_cccd, "fMoveEncumEffect");
+static MOVE_ENCUM_EFFECT_NO_WEA: GameSetting = GameSetting::new(0x3e99_999a, "fMoveEncumEffectNoWea");
+static MOVE_RUN_MULT: GameSetting = GameSetting::new(0x4080_0000, "fMoveRunMult");
+static MOVE_WEIGHT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fMoveWeightMin");
+static MOVE_WEIGHT_MAX: GameSetting = GameSetting::new(0x4316_0000, "fMoveWeightMax");
+static MOVE_NO_WEAPON_MULT: GameSetting = GameSetting::new(0x3f8c_cccd, "fMoveNoWeaponMult");
+static MOVE_SNEAK_MULT: GameSetting = GameSetting::new(0x3f19_999a, "fMoveSneakMult");
+static MOVE_BASE_SPEED: GameSetting = GameSetting::new(0x42aa_0000, "fMoveBaseSpeed");
+static MOVE_LEG_CONDITION_MULT: GameSetting = GameSetting::new(0x3f66_6666, "fMoveLegConditionMult");
+static MOVE_SWIM_WALK_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fMoveSwimWalkBase");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、39 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static MOVE_SWIM_WALK_ATHLETICS_MULT: GameSetting = GameSetting::new(0x3ca3_d70a, "fMoveSwimWalkAthleticsMult");
+static MOVE_SWIM_RUN_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fMoveSwimRunBase");
+static MOVE_SWIM_RUN_ATHLETICS_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fMoveSwimRunAthleticsMult");
+static MOVE_MIN_FLY_SPEED: GameSetting = GameSetting::new(0x40a0_0000, "fMoveMinFlySpeed");
+static MOVE_MAX_FLY_SPEED: GameSetting = GameSetting::new(0x4396_0000, "fMoveMaxFlySpeed");
+static JUMP_FALL_HEIGHT_MIN: GameSetting = GameSetting::new(0x4380_0000, "fJumpFallHeightMin");
+static JUMP_FALL_HEIGHT_EXPONENT: GameSetting = GameSetting::new(0x4000_0000, "fJumpFallHeightExponent");
+static JUMP_FALL_HEIGHT_MULT: GameSetting = GameSetting::new(0x3ccc_cccd, "fJumpFallHeightMult");
+static JUMP_FALL_VELOCITY_MIN: GameSetting = GameSetting::new(0x4416_0000, "fJumpFallVelocityMin");
+static JUMP_FALL_SKILL_BASE: GameSetting = GameSetting::new(0x3fa0_0000, "fJumpFallSkillBase");
+static JUMP_FALL_SKILL_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fJumpFallSkillMult");
+static JUMP_FALL_RIDER_MULT: GameSetting = GameSetting::new(0x0000_0000, "fJumpFallRiderMult");
+static JUMP_HEIGHT_MIN: GameSetting = GameSetting::new(0x4280_0000, "fJumpHeightMin");
+static JUMP_SWIMMING_MULT: GameSetting = GameSetting::new(0x4000_0000, "fJumpSwimmingMult");
+static JUMP_DOUBLE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fJumpDoubleMult");
+static JUMP_MOVE_BASE: GameSetting = GameSetting::new(0x0000_0000, "fJumpMoveBase");
+static JUMP_MOVE_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fJumpMoveMult");
+static PERK_HEAVY_ARMOR_JUMP_SUM: GameSetting = GameSetting::new(0x0000_0023, "iPerkHeavyArmorJumpSum");
+static PERK_HEAVY_ARMOR_SINK_SUM: GameSetting = GameSetting::new(0x0000_0023, "iPerkHeavyArmorSinkSum");
+static PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT: GameSetting = GameSetting::new(0x4170_0000, "fPerkHeavyArmorSinkGravityMult");
+static PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkHeavyArmorExpertSpeedMult");
+static PERK_HEAVY_ARMOR_MASTER_SPEED_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPerkHeavyArmorMasterSpeedMult");
+static PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPerkLightArmorExpertSpeedMult");
+static PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkLightArmorNoviceDamageMult");
+static PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkHeavyArmorNoviceDamageMult");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、40 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkHeavyArmorJourneymanDamageMult");
+static PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkLightArmorJourneymanDamageMult");
+static PERK_JUMP_FATIGUE_EXPERT_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkJumpFatigueExpertMult");
+static HORSE_TURN_DEGREES_PER_SECOND: GameSetting = GameSetting::new(0x0000_002d, "iHorseTurnDegreesPerSecond");
+static HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND: GameSetting = GameSetting::new(0x0000_0050, "iHorseTurnDegreesRampUpPerSecond");
+static MIN_DISTANCE_USE_HORSE: GameSetting = GameSetting::new(0x461c_4000, "fMinDistanceUseHorse");
+static FALL_LEG_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fFallLegDamageMult");
+static FALL_LEG_DAMAGE_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iFallLegDamageChance");
+static FATIGUE_RETURN_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fFatigueReturnBase");
+static FATIGUE_RETURN_MULT: GameSetting = GameSetting::new(0x0000_0000, "fFatigueReturnMult");
+static ACTOR_STRENGTH_ENCUMBRANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fActorStrengthEncumbranceMult");
+static ACTOR_SWIM_BREATH_BASE: GameSetting = GameSetting::new(0x4120_0000, "fActorSwimBreathBase");
+static ACTOR_SWIM_BREATH_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fActorSwimBreathMult");
+static ACTOR_SWIM_BREATH_DAMAGE: GameSetting = GameSetting::new(0x3e4c_cccd, "fActorSwimBreathDamage");
+static BARTER_BUY_BASE: GameSetting = GameSetting::new(0x3fc0_0000, "fBarterBuyBase");
+static BARTER_SELL_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fBarterSellBase");
+static BARTER_BUY_MULT: GameSetting = GameSetting::new(0xbf00_0000, "fBarterBuyMult");
+static BARTER_SELL_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fBarterSellMult");
+static ITEM_CONDITION_VALUE_MULT: GameSetting = GameSetting::new(0x3d01_83f9, "fItemConditionValueMult");
+static ITEM_CONDITION_VALUE_EXP: GameSetting = GameSetting::new(0x3fc0_0000, "fItemConditionValueExp");
+static ITEM_CONDITION_VALUE_BASE: GameSetting = GameSetting::new(0x3e80_0000, "fItemConditionValueBase");
+static BARTER_DISP_BASE: GameSetting = GameSetting::new(0x3fc0_0000, "fBarterDispBase");
+static BARTER_HAGGLE_DISP_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fBarterHaggleDispMult");
+static BARTER_HAGGLE_BASE: GameSetting = GameSetting::new(0x3f0c_cccd, "fBarterHaggleBase");
+static BARTER_HAGGLE_MAX: GameSetting = GameSetting::new(0x4220_0000, "fBarterHaggleMax");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、41 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BARTER_HAGGLE_CURVE: GameSetting = GameSetting::new(0x3f80_0000, "fBarterHaggleCurve");
+static BARTER_DISPOSITION_MOD: GameSetting = GameSetting::new(0x3c23_d70a, "fBarterDispositionMod");
+static BARTER_DISPOSITION_PENALTY: GameSetting = GameSetting::new(0xffff_ffff, "iBarterDispositionPenalty");
+static PERK_EXTRA_BARTER_GOLD_MASTER: GameSetting = GameSetting::new(0x0000_00c8, "iPerkExtraBarterGoldMaster");
+static PERK_ATHLETICS_NOVICE_FATIGUE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fPerkAthleticsNoviceFatigueMult");
+static PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fPerkAthleticsApprenticeFatigueMult");
+static PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkAthleticsJourneymanFatigueMult");
+static PERK_ATHLETICS_EXPERT_FATIGUE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fPerkAthleticsExpertFatigueMult");
+static PERK_ATHLETICS_MASTER_FATIGUE_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPerkAthleticsMasterFatigueMult");
+static LEVEL_UP_SKILL_COUNT: GameSetting = GameSetting::new(0x0000_000a, "iLevelUpSkillCount");
+static LEVEL_UP01_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp01Mult");
+static LEVEL_UP02_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp02Mult");
+static LEVEL_UP03_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp03Mult");
+static LEVEL_UP04_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp04Mult");
+static LEVEL_UP05_MULT: GameSetting = GameSetting::new(0x0000_0003, "iLevelUp05Mult");
+static LEVEL_UP06_MULT: GameSetting = GameSetting::new(0x0000_0003, "iLevelUp06Mult");
+static LEVEL_UP07_MULT: GameSetting = GameSetting::new(0x0000_0003, "iLevelUp07Mult");
+static LEVEL_UP08_MULT: GameSetting = GameSetting::new(0x0000_0004, "iLevelUp08Mult");
+static LEVEL_UP09_MULT: GameSetting = GameSetting::new(0x0000_0004, "iLevelUp09Mult");
+static LEVEL_UP10_MULT: GameSetting = GameSetting::new(0x0000_0005, "iLevelUp10Mult");
+static SKILL_USE_SPEC_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fSkillUseSpecMult");
+static SKILL_USE_MAJOR_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fSkillUseMajorMult");
+static SKILL_USE_MINOR_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fSkillUseMinorMult");
+static CRIME_GOLD_ATTACK: GameSetting = GameSetting::new(0x0000_0028, "iCrimeGoldAttack");
+static CRIME_GOLD_MURDER: GameSetting = GameSetting::new(0x0000_03e8, "iCrimeGoldMurder");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、42 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CRIME_GOLD_STEAL: GameSetting = GameSetting::new(0x3f00_0000, "fCrimeGoldSteal");
+static CRIME_GOLD_PICKPOCKET: GameSetting = GameSetting::new(0x0000_0019, "iCrimeGoldPickpocket");
+static CRIME_GOLD_TRESSPASS: GameSetting = GameSetting::new(0x0000_0005, "iCrimeGoldTresspass");
+static CRIME_GOLD_STEAL_HORSE: GameSetting = GameSetting::new(0x0000_0019, "iCrimeGoldStealHorse");
+static CRIME_GOLD_MIN_VALUE: GameSetting = GameSetting::new(0x0000_000a, "iCrimeGoldMinValue");
+static CRIME_DISP_ATTACK: GameSetting = GameSetting::new(0xc120_0000, "fCrimeDispAttack");
+static CRIME_DISP_MURDER: GameSetting = GameSetting::new(0xc248_0000, "fCrimeDispMurder");
+static CRIME_DISP_STEAL: GameSetting = GameSetting::new(0xbf00_0000, "fCrimeDispSteal");
+static CRIME_DISP_PICKPOCKET: GameSetting = GameSetting::new(0xc1c8_0000, "fCrimeDispPickpocket");
+static CRIME_DISP_TRESSPASS: GameSetting = GameSetting::new(0xc1a0_0000, "fCrimeDispTresspass");
+static CRIME_DISP_PERSONAL: GameSetting = GameSetting::new(0x4000_0000, "fCrimeDispPersonal");
+static CRIME_DAYS_IN_PRISON_MOD: GameSetting = GameSetting::new(0x0000_0064, "iCrimeDaysInPrisonMod");
+static MAXIMUM_WIND: GameSetting = GameSetting::new(0x4380_0000, "fMaximumWind");
+static STATS_HEALTH_START_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fStatsHealthStartMult");
+static STATS_HEALTH_LEVEL_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fStatsHealthLevelMult");
+static PC_BASE_MAGICKA_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPCBaseMagickaMult");
+static NPC_BASE_MAGICKA_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fNPCBaseMagickaMult");
+static PC_BASE_HEALTH_MULT: GameSetting = GameSetting::new(0x4000_0000, "fPCBaseHealthMult");
+static TRAINING_SKILLS: GameSetting = GameSetting::new(0x0000_0005, "iTrainingSkills");
+static TORCH_LIGHT_LEVEL_MORNING: GameSetting = GameSetting::new(0x3f19_999a, "fTorchLightLevelMorning");
+static TORCH_LIGHT_LEVEL_NIGHT: GameSetting = GameSetting::new(0x3f99_999a, "fTorchLightLevelNight");
+static TORCH_LIGHT_LEVEL_INTERIOR: GameSetting = GameSetting::new(0x4220_0000, "fTorchLightLevelInterior");
+static TRAINING_COST_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fTrainingCostMult");
+static PERS_ADMIRE_AGGR: GameSetting = GameSetting::new(0xc0a0_0000, "fPersAdmireAggr");
+static PERS_ADMIRE_CONF: GameSetting = GameSetting::new(0x3f80_0000, "fPersAdmireConf");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、43 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERS_ADMIRE_ENER: GameSetting = GameSetting::new(0xc000_0000, "fPersAdmireEner");
+static PERS_ADMIRE_RESP: GameSetting = GameSetting::new(0x4000_0000, "fPersAdmireResp");
+static PERS_ADMIRE_STRE: GameSetting = GameSetting::new(0x3f80_0000, "fPersAdmireStre");
+static PERS_ADMIRE_INTEL: GameSetting = GameSetting::new(0xbf80_0000, "fPersAdmireIntel");
+static PERS_ADMIRE_WILLP: GameSetting = GameSetting::new(0xc000_0000, "fPersAdmireWillp");
+static PERS_ADMIRE_PERS: GameSetting = GameSetting::new(0xbf80_0000, "fPersAdmirePers");
+static PERS_JOKE_AGGR: GameSetting = GameSetting::new(0x40a0_0000, "fPersJokeAggr");
+static PERS_JOKE_CONF: GameSetting = GameSetting::new(0xbf80_0000, "fPersJokeConf");
+static PERS_JOKE_ENER: GameSetting = GameSetting::new(0x4000_0000, "fPersJokeEner");
+static PERS_JOKE_RESP: GameSetting = GameSetting::new(0xc000_0000, "fPersJokeResp");
+static PERS_JOKE_STRE: GameSetting = GameSetting::new(0x3f80_0000, "fPersJokeStre");
+static PERS_JOKE_INTEL: GameSetting = GameSetting::new(0xc000_0000, "fPersJokeIntel");
+static PERS_JOKE_WILLP: GameSetting = GameSetting::new(0x4000_0000, "fPersJokeWillp");
+static PERS_JOKE_PERS: GameSetting = GameSetting::new(0x3f80_0000, "fPersJokePers");
+static PERS_BULLY_AGGR: GameSetting = GameSetting::new(0xc120_0000, "fPersBullyAggr");
+static PERS_BULLY_CONF: GameSetting = GameSetting::new(0x4000_0000, "fPersBullyConf");
+static PERS_BULLY_ENER: GameSetting = GameSetting::new(0x3f80_0000, "fPersBullyEner");
+static PERS_BULLY_RESP: GameSetting = GameSetting::new(0xbf80_0000, "fPersBullyResp");
+static PERS_BULLY_STRE: GameSetting = GameSetting::new(0x4000_0000, "fPersBullyStre");
+static PERS_BULLY_INTEL: GameSetting = GameSetting::new(0xbf80_0000, "fPersBullyIntel");
+static PERS_BULLY_WILLP: GameSetting = GameSetting::new(0x3f80_0000, "fPersBullyWillp");
+static PERS_BULLY_PERS: GameSetting = GameSetting::new(0xc000_0000, "fPersBullyPers");
+static PERS_BOAST_AGGR: GameSetting = GameSetting::new(0x4120_0000, "fPersBoastAggr");
+static PERS_BOAST_CONF: GameSetting = GameSetting::new(0xc000_0000, "fPersBoastConf");
+static PERS_BOAST_ENER: GameSetting = GameSetting::new(0xbf80_0000, "fPersBoastEner");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、44 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERS_BOAST_RESP: GameSetting = GameSetting::new(0x3f80_0000, "fPersBoastResp");
+static PERS_BOAST_STRE: GameSetting = GameSetting::new(0x3f80_0000, "fPersBoastStre");
+static PERS_BOAST_INTEL: GameSetting = GameSetting::new(0x4000_0000, "fPersBoastIntel");
+static PERS_BOAST_WILLP: GameSetting = GameSetting::new(0xbf80_0000, "fPersBoastWillp");
+static PERS_BOAST_PERS: GameSetting = GameSetting::new(0xc000_0000, "fPersBoastPers");
+static PERSUASION_POWER1: GameSetting = GameSetting::new(0x0000_0005, "iPersuasionPower1");
+static PERSUASION_POWER2: GameSetting = GameSetting::new(0x0000_0014, "iPersuasionPower2");
+static PERSUASION_POWER3: GameSetting = GameSetting::new(0x0000_0028, "iPersuasionPower3");
+static PERSUASION_ANGLE_MIN: GameSetting = GameSetting::new(0x0000_000a, "iPersuasionAngleMin");
+static PERSUASION_ANGLE_MAX: GameSetting = GameSetting::new(0x0000_005a, "iPersuasionAngleMax");
+static PERSUASION_BRIBE_GOLD: GameSetting = GameSetting::new(0x0000_000a, "iPersuasionBribeGold");
+static PERSUASION_DEMAND_GOLD: GameSetting = GameSetting::new(0x0000_000a, "iPersuasionDemandGold");
+static PERSUASION_OUTER: GameSetting = GameSetting::new(0x0000_0032, "iPersuasionOuter");
+static PERSUASION_MIDDLE: GameSetting = GameSetting::new(0x0000_0019, "iPersuasionMiddle");
+static PERSUASION_INNER: GameSetting = GameSetting::new(0x0000_000f, "iPersuasionInner");
+static PERSUASION_DEMAND_DISPOSITION: GameSetting = GameSetting::new(0xffff_fffe, "iPersuasionDemandDisposition");
+static DETECTION_TIMER_SETTING: GameSetting = GameSetting::new(0x3e99_999a, "fDetectionTimerSetting");
+static DEATH_DROP_WEAPON_CHANCE: GameSetting = GameSetting::new(0x0000_0000, "iDeathDropWeaponChance");
+static SPEECH_CRAFT_BASE: GameSetting = GameSetting::new(0x42c8_0000, "fSpeechCraftBase");
+static SPEECH_CRAFT_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fSpeechCraftMult");
+static BRIBE_BASE: GameSetting = GameSetting::new(0x4120_0000, "fBribeBase");
+static BRIBE_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fBribeMult");
+static DEMAND_BASE: GameSetting = GameSetting::new(0x4120_0000, "fDemandBase");
+static DEMAND_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fDemandMult");
+static PERSUASION_SHAPE: GameSetting = GameSetting::new(0x4120_0000, "fPersuasionShape");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、45 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERSUASION_MIN_DISPOSTION: GameSetting = GameSetting::new(0x40a0_0000, "fPersuasionMinDispostion");
+static PERSUASION_MAX_DISPOSITION: GameSetting = GameSetting::new(0x4248_0000, "fPersuasionMaxDisposition");
+static PERSUASION_BASE_VALUE_SHAPE: GameSetting = GameSetting::new(0x4168_0000, "fPersuasionBaseValueShape");
+static PERSUASION_BASE_VALUE_MIN_DISPOSTION: GameSetting = GameSetting::new(0x3ecc_cccd, "fPersuasionBaseValueMinDispostion");
+static PERSUASION_BASE_VALUE_MAX_DISPOSITION: GameSetting = GameSetting::new(0x40a0_0000, "fPersuasionBaseValueMaxDisposition");
+static PERSUASION_ACCURACY_MIN_DISPOSTION: GameSetting = GameSetting::new(0x3d4c_cccd, "fPersuasionAccuracyMinDispostion");
+static PERSUASION_ACCURACY_MAX_DISPOSITION: GameSetting = GameSetting::new(0x3f80_0000, "fPersuasionAccuracyMaxDisposition");
+static PERSUASION_ACCURACY_MIN_SELECT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionAccuracyMinSelect");
+static PERSUASION_ACCURACY_MAX_SELECT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionAccuracyMaxSelect");
+static PERSUASION_BASE_VALUE_MIN_SELECT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionBaseValueMinSelect");
+static PERSUASION_BASE_VALUE_MAX_SELECT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionBaseValueMaxSelect");
+static PERSUASION_MIN_SELECT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionMinSelect");
+static PERSUASION_MAX_SELECT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionMaxSelect");
+static PERSUASION_BRIBE_SCALE: GameSetting = GameSetting::new(0x0000_0005, "iPersuasionBribeScale");
+static PERSUASION_BRIBE_REFUSE: GameSetting = GameSetting::new(0x0000_003c, "iPersuasionBribeRefuse");
+static PERSUASION_BRIBE_CRIME: GameSetting = GameSetting::new(0x0000_005a, "iPersuasionBribeCrime");
+static PERSUASION_DEMAND_SCALE: GameSetting = GameSetting::new(0x0000_0005, "iPersuasionDemandScale");
+static PERSUASION_DEMAND_REFUSE: GameSetting = GameSetting::new(0x0000_004b, "iPersuasionDemandRefuse");
+static PERSUASION_MAX_INPUT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionMaxInput");
+static PERSUASION_MIN_INPUT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionMinInput");
+static PERSUASION_MIN_PERCENT_CIRCLE: GameSetting = GameSetting::new(0x41c8_0000, "fPersuasionMinPercentCircle");
+static REPAIR_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fRepairMin");
+static REPAIR_MAX: GameSetting = GameSetting::new(0x4000_0000, "fRepairMax");
+static REPAIR_SCAVENGE_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fRepairScavengeMult");
+static REPAIR_SKILL_BASE: GameSetting = GameSetting::new(0x4080_0000, "fRepairSkillBase");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、46 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static REPAIR_SKILL_MAX: GameSetting = GameSetting::new(0x4110_0000, "fRepairSkillMax");
+static ITEM_REPAIR_COST_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fItemRepairCostMult");
+static RECHARGE_GOLD_MULT: GameSetting = GameSetting::new(0x4000_0000, "fRechargeGoldMult");
+static POTION_MORT_PESTLE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fPotionMortPestleMult");
+static POTION_T1_MAG_MULT: GameSetting = GameSetting::new(0x4020_0000, "fPotionT1MagMult");
+static POTION_T1_RET_MAG_MULT: GameSetting = GameSetting::new(0x3ba3_d70a, "fPotionT1RetMagMult");
+static POTION_T1_RET_DUR_MULT: GameSetting = GameSetting::new(0x3b44_9ba6, "fPotionT1RetDurMult");
+static POTION_T1_CAL_MAG_MULT: GameSetting = GameSetting::new(0x3b65_6042, "fPotionT1CalMagMult");
+static POTION_T1_CAL_DUR_MULT: GameSetting = GameSetting::new(0x3b23_d70a, "fPotionT1CalDurMult");
+static POTION_T1_ALE_MAG_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fPotionT1AleMagMult");
+static POTION_T1_ALE_DUR_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fPotionT1AleDurMult");
+static POTION_T2_RET_DUR_MULT: GameSetting = GameSetting::new(0x3b65_6042, "fPotionT2RetDurMult");
+static POTION_T2_CAL_DUR_MULT: GameSetting = GameSetting::new(0x3b23_d70a, "fPotionT2CalDurMult");
+static POTION_T2_ALE_DUR_MULT: GameSetting = GameSetting::new(0xbca3_d70a, "fPotionT2AleDurMult");
+static POTION_T3_RET_MAG_MULT: GameSetting = GameSetting::new(0x3ba3_d70a, "fPotionT3RetMagMult");
+static POTION_T3_CAL_MAG_MULT: GameSetting = GameSetting::new(0x3b44_9ba6, "fPotionT3CalMagMult");
+static POTION_T3_ALE_MAG_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fPotionT3AleMagMult");
+static POTION_GOLD_VALUE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fPotionGoldValueMult");
+static DETECTION_NIGHT_EYE_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDetectionNightEyeBonus");
+static TORCH_EVALUATION_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fTorchEvaluationTimer");
+static ENCHANTMENT_POINTS_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fEnchantmentPointsMult");
+static ENCHANTMENT_EFFECT_POINTS_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fEnchantmentEffectPointsMult");
+static PC_START_SPELL_SKILL_LEVEL: GameSetting = GameSetting::new(0x0000_001e, "iPCStartSpellSkillLevel");
+static BUOYANCY_STONE: GameSetting = GameSetting::new(0xbf40_0000, "fBuoyancyStone");
+static BUOYANCY_SODA_CAN: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancySodaCan");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2550,6 +2829,267 @@ pub static THIRTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &VATS_DESTRUCTIBLE_MULT,
     &VATS_GRENADE_CHANCE_MULT,
     &VATS_GRENADE_RANGE_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、38 番目の 25 件)。
+pub static THIRTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VATS_GRENADE_RANGE_MIN,
+    &VATS_GRENADE_SKILL_FACTOR,
+    &VATS_RANGE_SPREAD_UNCERTAINTY,
+    &COMBAT_GRENADE_BOUNCE_TIME_MIN,
+    &COMBAT_GRENADE_BOUNCE_TIME_MAX,
+    &BS_UNITS_PER_FOOT,
+    &ACTOR_LUCK_SKILL_BASE,
+    &ACTOR_LUCK_SKILL_MULT,
+    &ARMOR_WEIGHT_LIGHT_MAX_MOD,
+    &ARMOR_BASE_SKILL,
+    &ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT,
+    &ACTOR_WEAPON_DESIRABILITY_SKILL_MULT,
+    &ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT,
+    &ACTOR_ARMOR_DESIRABILITY_SKILL_MULT,
+    &VALUEOF_ITEM_FOR_NO_OWNERSHIP,
+    &MOVE_ENCUM_EFFECT,
+    &MOVE_ENCUM_EFFECT_NO_WEA,
+    &MOVE_RUN_MULT,
+    &MOVE_WEIGHT_MIN,
+    &MOVE_WEIGHT_MAX,
+    &MOVE_NO_WEAPON_MULT,
+    &MOVE_SNEAK_MULT,
+    &MOVE_BASE_SPEED,
+    &MOVE_LEG_CONDITION_MULT,
+    &MOVE_SWIM_WALK_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、39 番目の 25 件)。
+pub static THIRTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &MOVE_SWIM_WALK_ATHLETICS_MULT,
+    &MOVE_SWIM_RUN_BASE,
+    &MOVE_SWIM_RUN_ATHLETICS_MULT,
+    &MOVE_MIN_FLY_SPEED,
+    &MOVE_MAX_FLY_SPEED,
+    &JUMP_FALL_HEIGHT_MIN,
+    &JUMP_FALL_HEIGHT_EXPONENT,
+    &JUMP_FALL_HEIGHT_MULT,
+    &JUMP_FALL_VELOCITY_MIN,
+    &JUMP_FALL_SKILL_BASE,
+    &JUMP_FALL_SKILL_MULT,
+    &JUMP_FALL_RIDER_MULT,
+    &JUMP_HEIGHT_MIN,
+    &JUMP_SWIMMING_MULT,
+    &JUMP_DOUBLE_MULT,
+    &JUMP_MOVE_BASE,
+    &JUMP_MOVE_MULT,
+    &PERK_HEAVY_ARMOR_JUMP_SUM,
+    &PERK_HEAVY_ARMOR_SINK_SUM,
+    &PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT,
+    &PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT,
+    &PERK_HEAVY_ARMOR_MASTER_SPEED_MULT,
+    &PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT,
+    &PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT,
+    &PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、40 番目の 25 件)。
+pub static FORTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT,
+    &PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT,
+    &PERK_JUMP_FATIGUE_EXPERT_MULT,
+    &HORSE_TURN_DEGREES_PER_SECOND,
+    &HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND,
+    &MIN_DISTANCE_USE_HORSE,
+    &FALL_LEG_DAMAGE_MULT,
+    &FALL_LEG_DAMAGE_CHANCE,
+    &FATIGUE_RETURN_BASE,
+    &FATIGUE_RETURN_MULT,
+    &ACTOR_STRENGTH_ENCUMBRANCE_MULT,
+    &ACTOR_SWIM_BREATH_BASE,
+    &ACTOR_SWIM_BREATH_MULT,
+    &ACTOR_SWIM_BREATH_DAMAGE,
+    &BARTER_BUY_BASE,
+    &BARTER_SELL_BASE,
+    &BARTER_BUY_MULT,
+    &BARTER_SELL_MULT,
+    &ITEM_CONDITION_VALUE_MULT,
+    &ITEM_CONDITION_VALUE_EXP,
+    &ITEM_CONDITION_VALUE_BASE,
+    &BARTER_DISP_BASE,
+    &BARTER_HAGGLE_DISP_MULT,
+    &BARTER_HAGGLE_BASE,
+    &BARTER_HAGGLE_MAX,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、41 番目の 25 件)。
+pub static FORTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BARTER_HAGGLE_CURVE,
+    &BARTER_DISPOSITION_MOD,
+    &BARTER_DISPOSITION_PENALTY,
+    &PERK_EXTRA_BARTER_GOLD_MASTER,
+    &PERK_ATHLETICS_NOVICE_FATIGUE_MULT,
+    &PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT,
+    &PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT,
+    &PERK_ATHLETICS_EXPERT_FATIGUE_MULT,
+    &PERK_ATHLETICS_MASTER_FATIGUE_MULT,
+    &LEVEL_UP_SKILL_COUNT,
+    &LEVEL_UP01_MULT,
+    &LEVEL_UP02_MULT,
+    &LEVEL_UP03_MULT,
+    &LEVEL_UP04_MULT,
+    &LEVEL_UP05_MULT,
+    &LEVEL_UP06_MULT,
+    &LEVEL_UP07_MULT,
+    &LEVEL_UP08_MULT,
+    &LEVEL_UP09_MULT,
+    &LEVEL_UP10_MULT,
+    &SKILL_USE_SPEC_MULT,
+    &SKILL_USE_MAJOR_MULT,
+    &SKILL_USE_MINOR_MULT,
+    &CRIME_GOLD_ATTACK,
+    &CRIME_GOLD_MURDER,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、42 番目の 25 件)。
+pub static FORTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CRIME_GOLD_STEAL,
+    &CRIME_GOLD_PICKPOCKET,
+    &CRIME_GOLD_TRESSPASS,
+    &CRIME_GOLD_STEAL_HORSE,
+    &CRIME_GOLD_MIN_VALUE,
+    &CRIME_DISP_ATTACK,
+    &CRIME_DISP_MURDER,
+    &CRIME_DISP_STEAL,
+    &CRIME_DISP_PICKPOCKET,
+    &CRIME_DISP_TRESSPASS,
+    &CRIME_DISP_PERSONAL,
+    &CRIME_DAYS_IN_PRISON_MOD,
+    &MAXIMUM_WIND,
+    &STATS_HEALTH_START_MULT,
+    &STATS_HEALTH_LEVEL_MULT,
+    &PC_BASE_MAGICKA_MULT,
+    &NPC_BASE_MAGICKA_MULT,
+    &PC_BASE_HEALTH_MULT,
+    &TRAINING_SKILLS,
+    &TORCH_LIGHT_LEVEL_MORNING,
+    &TORCH_LIGHT_LEVEL_NIGHT,
+    &TORCH_LIGHT_LEVEL_INTERIOR,
+    &TRAINING_COST_MULT,
+    &PERS_ADMIRE_AGGR,
+    &PERS_ADMIRE_CONF,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、43 番目の 25 件)。
+pub static FORTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERS_ADMIRE_ENER,
+    &PERS_ADMIRE_RESP,
+    &PERS_ADMIRE_STRE,
+    &PERS_ADMIRE_INTEL,
+    &PERS_ADMIRE_WILLP,
+    &PERS_ADMIRE_PERS,
+    &PERS_JOKE_AGGR,
+    &PERS_JOKE_CONF,
+    &PERS_JOKE_ENER,
+    &PERS_JOKE_RESP,
+    &PERS_JOKE_STRE,
+    &PERS_JOKE_INTEL,
+    &PERS_JOKE_WILLP,
+    &PERS_JOKE_PERS,
+    &PERS_BULLY_AGGR,
+    &PERS_BULLY_CONF,
+    &PERS_BULLY_ENER,
+    &PERS_BULLY_RESP,
+    &PERS_BULLY_STRE,
+    &PERS_BULLY_INTEL,
+    &PERS_BULLY_WILLP,
+    &PERS_BULLY_PERS,
+    &PERS_BOAST_AGGR,
+    &PERS_BOAST_CONF,
+    &PERS_BOAST_ENER,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、44 番目の 25 件)。
+pub static FORTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERS_BOAST_RESP,
+    &PERS_BOAST_STRE,
+    &PERS_BOAST_INTEL,
+    &PERS_BOAST_WILLP,
+    &PERS_BOAST_PERS,
+    &PERSUASION_POWER1,
+    &PERSUASION_POWER2,
+    &PERSUASION_POWER3,
+    &PERSUASION_ANGLE_MIN,
+    &PERSUASION_ANGLE_MAX,
+    &PERSUASION_BRIBE_GOLD,
+    &PERSUASION_DEMAND_GOLD,
+    &PERSUASION_OUTER,
+    &PERSUASION_MIDDLE,
+    &PERSUASION_INNER,
+    &PERSUASION_DEMAND_DISPOSITION,
+    &DETECTION_TIMER_SETTING,
+    &DEATH_DROP_WEAPON_CHANCE,
+    &SPEECH_CRAFT_BASE,
+    &SPEECH_CRAFT_MULT,
+    &BRIBE_BASE,
+    &BRIBE_MULT,
+    &DEMAND_BASE,
+    &DEMAND_MULT,
+    &PERSUASION_SHAPE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、45 番目の 25 件)。
+pub static FORTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERSUASION_MIN_DISPOSTION,
+    &PERSUASION_MAX_DISPOSITION,
+    &PERSUASION_BASE_VALUE_SHAPE,
+    &PERSUASION_BASE_VALUE_MIN_DISPOSTION,
+    &PERSUASION_BASE_VALUE_MAX_DISPOSITION,
+    &PERSUASION_ACCURACY_MIN_DISPOSTION,
+    &PERSUASION_ACCURACY_MAX_DISPOSITION,
+    &PERSUASION_ACCURACY_MIN_SELECT,
+    &PERSUASION_ACCURACY_MAX_SELECT,
+    &PERSUASION_BASE_VALUE_MIN_SELECT,
+    &PERSUASION_BASE_VALUE_MAX_SELECT,
+    &PERSUASION_MIN_SELECT,
+    &PERSUASION_MAX_SELECT,
+    &PERSUASION_BRIBE_SCALE,
+    &PERSUASION_BRIBE_REFUSE,
+    &PERSUASION_BRIBE_CRIME,
+    &PERSUASION_DEMAND_SCALE,
+    &PERSUASION_DEMAND_REFUSE,
+    &PERSUASION_MAX_INPUT,
+    &PERSUASION_MIN_INPUT,
+    &PERSUASION_MIN_PERCENT_CIRCLE,
+    &REPAIR_MIN,
+    &REPAIR_MAX,
+    &REPAIR_SCAVENGE_MULT,
+    &REPAIR_SKILL_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、46 番目の 25 件)。
+pub static FORTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &REPAIR_SKILL_MAX,
+    &ITEM_REPAIR_COST_MULT,
+    &RECHARGE_GOLD_MULT,
+    &POTION_MORT_PESTLE_MULT,
+    &POTION_T1_MAG_MULT,
+    &POTION_T1_RET_MAG_MULT,
+    &POTION_T1_RET_DUR_MULT,
+    &POTION_T1_CAL_MAG_MULT,
+    &POTION_T1_CAL_DUR_MULT,
+    &POTION_T1_ALE_MAG_MULT,
+    &POTION_T1_ALE_DUR_MULT,
+    &POTION_T2_RET_DUR_MULT,
+    &POTION_T2_CAL_DUR_MULT,
+    &POTION_T2_ALE_DUR_MULT,
+    &POTION_T3_RET_MAG_MULT,
+    &POTION_T3_CAL_MAG_MULT,
+    &POTION_T3_ALE_MAG_MULT,
+    &POTION_GOLD_VALUE_MULT,
+    &DETECTION_NIGHT_EYE_BONUS,
+    &TORCH_EVALUATION_TIMER,
+    &ENCHANTMENT_POINTS_MULT,
+    &ENCHANTMENT_EFFECT_POINTS_MULT,
+    &PC_START_SPELL_SKILL_LEVEL,
+    &BUOYANCY_STONE,
+    &BUOYANCY_SODA_CAN,
 ];
 
 // ---------------------------------------------------------------------------
@@ -7328,6 +7868,1167 @@ pub fn initialize_setting_vats_grenade_range_mult() {
     initialize_setting(&VATS_GRENADE_RANGE_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、38 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fVATSGrenadeRangeMin)。
+pub fn initialize_setting_vats_grenade_range_min() {
+    initialize_setting(&VATS_GRENADE_RANGE_MIN);
+}
+
+/// 初期化関数 (fVATSGrenadeSkillFactor)。
+pub fn initialize_setting_vats_grenade_skill_factor() {
+    initialize_setting(&VATS_GRENADE_SKILL_FACTOR);
+}
+
+/// 初期化関数 (fVATSRangeSpreadUncertainty)。
+pub fn initialize_setting_vats_range_spread_uncertainty() {
+    initialize_setting(&VATS_RANGE_SPREAD_UNCERTAINTY);
+}
+
+/// 初期化関数 (fCombatGrenadeBounceTimeMin)。
+pub fn initialize_setting_combat_grenade_bounce_time_min() {
+    initialize_setting(&COMBAT_GRENADE_BOUNCE_TIME_MIN);
+}
+
+/// 初期化関数 (fCombatGrenadeBounceTimeMax)。
+pub fn initialize_setting_combat_grenade_bounce_time_max() {
+    initialize_setting(&COMBAT_GRENADE_BOUNCE_TIME_MAX);
+}
+
+/// 初期化関数 (fBSUnitsPerFoot)。
+pub fn initialize_setting_bs_units_per_foot() {
+    initialize_setting(&BS_UNITS_PER_FOOT);
+}
+
+/// 初期化関数 (iActorLuckSkillBase)。
+pub fn initialize_setting_actor_luck_skill_base() {
+    initialize_setting(&ACTOR_LUCK_SKILL_BASE);
+}
+
+/// 初期化関数 (fActorLuckSkillMult)。
+pub fn initialize_setting_actor_luck_skill_mult() {
+    initialize_setting(&ACTOR_LUCK_SKILL_MULT);
+}
+
+/// 初期化関数 (fArmorWeightLightMaxMod)。
+pub fn initialize_setting_armor_weight_light_max_mod() {
+    initialize_setting(&ARMOR_WEIGHT_LIGHT_MAX_MOD);
+}
+
+/// 初期化関数 (iArmorBaseSkill)。
+pub fn initialize_setting_armor_base_skill() {
+    initialize_setting(&ARMOR_BASE_SKILL);
+}
+
+/// 初期化関数 (fActorWeaponDesirabilityDamageMult)。
+pub fn initialize_setting_actor_weapon_desirability_damage_mult() {
+    initialize_setting(&ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fActorWeaponDesirabilitySkillMult)。
+pub fn initialize_setting_actor_weapon_desirability_skill_mult() {
+    initialize_setting(&ACTOR_WEAPON_DESIRABILITY_SKILL_MULT);
+}
+
+/// 初期化関数 (fActorArmorDesirabilityDamageMult)。
+pub fn initialize_setting_actor_armor_desirability_damage_mult() {
+    initialize_setting(&ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fActorArmorDesirabilitySkillMult)。
+pub fn initialize_setting_actor_armor_desirability_skill_mult() {
+    initialize_setting(&ACTOR_ARMOR_DESIRABILITY_SKILL_MULT);
+}
+
+/// 初期化関数 (fValueofItemForNoOwnership)。
+pub fn initialize_setting_valueof_item_for_no_ownership() {
+    initialize_setting(&VALUEOF_ITEM_FOR_NO_OWNERSHIP);
+}
+
+/// 初期化関数 (fMoveEncumEffect)。
+pub fn initialize_setting_move_encum_effect() {
+    initialize_setting(&MOVE_ENCUM_EFFECT);
+}
+
+/// 初期化関数 (fMoveEncumEffectNoWea)。
+pub fn initialize_setting_move_encum_effect_no_wea() {
+    initialize_setting(&MOVE_ENCUM_EFFECT_NO_WEA);
+}
+
+/// 初期化関数 (fMoveRunMult)。
+pub fn initialize_setting_move_run_mult() {
+    initialize_setting(&MOVE_RUN_MULT);
+}
+
+/// 初期化関数 (fMoveWeightMin)。
+pub fn initialize_setting_move_weight_min() {
+    initialize_setting(&MOVE_WEIGHT_MIN);
+}
+
+/// 初期化関数 (fMoveWeightMax)。
+pub fn initialize_setting_move_weight_max() {
+    initialize_setting(&MOVE_WEIGHT_MAX);
+}
+
+/// 初期化関数 (fMoveNoWeaponMult)。
+pub fn initialize_setting_move_no_weapon_mult() {
+    initialize_setting(&MOVE_NO_WEAPON_MULT);
+}
+
+/// 初期化関数 (fMoveSneakMult)。
+pub fn initialize_setting_move_sneak_mult() {
+    initialize_setting(&MOVE_SNEAK_MULT);
+}
+
+/// 初期化関数 (fMoveBaseSpeed)。
+pub fn initialize_setting_move_base_speed() {
+    initialize_setting(&MOVE_BASE_SPEED);
+}
+
+/// 初期化関数 (fMoveLegConditionMult)。
+pub fn initialize_setting_move_leg_condition_mult() {
+    initialize_setting(&MOVE_LEG_CONDITION_MULT);
+}
+
+/// 初期化関数 (fMoveSwimWalkBase)。
+pub fn initialize_setting_move_swim_walk_base() {
+    initialize_setting(&MOVE_SWIM_WALK_BASE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、39 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fMoveSwimWalkAthleticsMult)。
+pub fn initialize_setting_move_swim_walk_athletics_mult() {
+    initialize_setting(&MOVE_SWIM_WALK_ATHLETICS_MULT);
+}
+
+/// 初期化関数 (fMoveSwimRunBase)。
+pub fn initialize_setting_move_swim_run_base() {
+    initialize_setting(&MOVE_SWIM_RUN_BASE);
+}
+
+/// 初期化関数 (fMoveSwimRunAthleticsMult)。
+pub fn initialize_setting_move_swim_run_athletics_mult() {
+    initialize_setting(&MOVE_SWIM_RUN_ATHLETICS_MULT);
+}
+
+/// 初期化関数 (fMoveMinFlySpeed)。
+pub fn initialize_setting_move_min_fly_speed() {
+    initialize_setting(&MOVE_MIN_FLY_SPEED);
+}
+
+/// 初期化関数 (fMoveMaxFlySpeed)。
+pub fn initialize_setting_move_max_fly_speed() {
+    initialize_setting(&MOVE_MAX_FLY_SPEED);
+}
+
+/// 初期化関数 (fJumpFallHeightMin)。
+pub fn initialize_setting_jump_fall_height_min() {
+    initialize_setting(&JUMP_FALL_HEIGHT_MIN);
+}
+
+/// 初期化関数 (fJumpFallHeightExponent)。
+pub fn initialize_setting_jump_fall_height_exponent() {
+    initialize_setting(&JUMP_FALL_HEIGHT_EXPONENT);
+}
+
+/// 初期化関数 (fJumpFallHeightMult)。
+pub fn initialize_setting_jump_fall_height_mult() {
+    initialize_setting(&JUMP_FALL_HEIGHT_MULT);
+}
+
+/// 初期化関数 (fJumpFallVelocityMin)。
+pub fn initialize_setting_jump_fall_velocity_min() {
+    initialize_setting(&JUMP_FALL_VELOCITY_MIN);
+}
+
+/// 初期化関数 (fJumpFallSkillBase)。
+pub fn initialize_setting_jump_fall_skill_base() {
+    initialize_setting(&JUMP_FALL_SKILL_BASE);
+}
+
+/// 初期化関数 (fJumpFallSkillMult)。
+pub fn initialize_setting_jump_fall_skill_mult() {
+    initialize_setting(&JUMP_FALL_SKILL_MULT);
+}
+
+/// 初期化関数 (fJumpFallRiderMult)。
+pub fn initialize_setting_jump_fall_rider_mult() {
+    initialize_setting(&JUMP_FALL_RIDER_MULT);
+}
+
+/// 初期化関数 (fJumpHeightMin)。
+pub fn initialize_setting_jump_height_min() {
+    initialize_setting(&JUMP_HEIGHT_MIN);
+}
+
+/// 初期化関数 (fJumpSwimmingMult)。
+pub fn initialize_setting_jump_swimming_mult() {
+    initialize_setting(&JUMP_SWIMMING_MULT);
+}
+
+/// 初期化関数 (fJumpDoubleMult)。
+pub fn initialize_setting_jump_double_mult() {
+    initialize_setting(&JUMP_DOUBLE_MULT);
+}
+
+/// 初期化関数 (fJumpMoveBase)。
+pub fn initialize_setting_jump_move_base() {
+    initialize_setting(&JUMP_MOVE_BASE);
+}
+
+/// 初期化関数 (fJumpMoveMult)。
+pub fn initialize_setting_jump_move_mult() {
+    initialize_setting(&JUMP_MOVE_MULT);
+}
+
+/// 初期化関数 (iPerkHeavyArmorJumpSum)。
+pub fn initialize_setting_perk_heavy_armor_jump_sum() {
+    initialize_setting(&PERK_HEAVY_ARMOR_JUMP_SUM);
+}
+
+/// 初期化関数 (iPerkHeavyArmorSinkSum)。
+pub fn initialize_setting_perk_heavy_armor_sink_sum() {
+    initialize_setting(&PERK_HEAVY_ARMOR_SINK_SUM);
+}
+
+/// 初期化関数 (fPerkHeavyArmorSinkGravityMult)。
+pub fn initialize_setting_perk_heavy_armor_sink_gravity_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT);
+}
+
+/// 初期化関数 (fPerkHeavyArmorExpertSpeedMult)。
+pub fn initialize_setting_perk_heavy_armor_expert_speed_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT);
+}
+
+/// 初期化関数 (fPerkHeavyArmorMasterSpeedMult)。
+pub fn initialize_setting_perk_heavy_armor_master_speed_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_MASTER_SPEED_MULT);
+}
+
+/// 初期化関数 (fPerkLightArmorExpertSpeedMult)。
+pub fn initialize_setting_perk_light_armor_expert_speed_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT);
+}
+
+/// 初期化関数 (fPerkLightArmorNoviceDamageMult)。
+pub fn initialize_setting_perk_light_armor_novice_damage_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fPerkHeavyArmorNoviceDamageMult)。
+pub fn initialize_setting_perk_heavy_armor_novice_damage_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、40 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPerkHeavyArmorJourneymanDamageMult)。
+pub fn initialize_setting_perk_heavy_armor_journeyman_damage_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fPerkLightArmorJourneymanDamageMult)。
+pub fn initialize_setting_perk_light_armor_journeyman_damage_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fPerkJumpFatigueExpertMult)。
+pub fn initialize_setting_perk_jump_fatigue_expert_mult() {
+    initialize_setting(&PERK_JUMP_FATIGUE_EXPERT_MULT);
+}
+
+/// 初期化関数 (iHorseTurnDegreesPerSecond)。
+pub fn initialize_setting_horse_turn_degrees_per_second() {
+    initialize_setting(&HORSE_TURN_DEGREES_PER_SECOND);
+}
+
+/// 初期化関数 (iHorseTurnDegreesRampUpPerSecond)。
+pub fn initialize_setting_horse_turn_degrees_ramp_up_per_second() {
+    initialize_setting(&HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND);
+}
+
+/// 初期化関数 (fMinDistanceUseHorse)。
+pub fn initialize_setting_min_distance_use_horse() {
+    initialize_setting(&MIN_DISTANCE_USE_HORSE);
+}
+
+/// 初期化関数 (fFallLegDamageMult)。
+pub fn initialize_setting_fall_leg_damage_mult() {
+    initialize_setting(&FALL_LEG_DAMAGE_MULT);
+}
+
+/// 初期化関数 (iFallLegDamageChance)。
+pub fn initialize_setting_fall_leg_damage_chance() {
+    initialize_setting(&FALL_LEG_DAMAGE_CHANCE);
+}
+
+/// 初期化関数 (fFatigueReturnBase)。
+pub fn initialize_setting_fatigue_return_base() {
+    initialize_setting(&FATIGUE_RETURN_BASE);
+}
+
+/// 初期化関数 (fFatigueReturnMult)。
+pub fn initialize_setting_fatigue_return_mult() {
+    initialize_setting(&FATIGUE_RETURN_MULT);
+}
+
+/// 初期化関数 (fActorStrengthEncumbranceMult)。
+pub fn initialize_setting_actor_strength_encumbrance_mult() {
+    initialize_setting(&ACTOR_STRENGTH_ENCUMBRANCE_MULT);
+}
+
+/// 初期化関数 (fActorSwimBreathBase)。
+pub fn initialize_setting_actor_swim_breath_base() {
+    initialize_setting(&ACTOR_SWIM_BREATH_BASE);
+}
+
+/// 初期化関数 (fActorSwimBreathMult)。
+pub fn initialize_setting_actor_swim_breath_mult() {
+    initialize_setting(&ACTOR_SWIM_BREATH_MULT);
+}
+
+/// 初期化関数 (fActorSwimBreathDamage)。
+pub fn initialize_setting_actor_swim_breath_damage() {
+    initialize_setting(&ACTOR_SWIM_BREATH_DAMAGE);
+}
+
+/// 初期化関数 (fBarterBuyBase)。
+pub fn initialize_setting_barter_buy_base() {
+    initialize_setting(&BARTER_BUY_BASE);
+}
+
+/// 初期化関数 (fBarterSellBase)。
+pub fn initialize_setting_barter_sell_base() {
+    initialize_setting(&BARTER_SELL_BASE);
+}
+
+/// 初期化関数 (fBarterBuyMult)。
+pub fn initialize_setting_barter_buy_mult() {
+    initialize_setting(&BARTER_BUY_MULT);
+}
+
+/// 初期化関数 (fBarterSellMult)。
+pub fn initialize_setting_barter_sell_mult() {
+    initialize_setting(&BARTER_SELL_MULT);
+}
+
+/// 初期化関数 (fItemConditionValueMult)。
+pub fn initialize_setting_item_condition_value_mult() {
+    initialize_setting(&ITEM_CONDITION_VALUE_MULT);
+}
+
+/// 初期化関数 (fItemConditionValueExp)。
+pub fn initialize_setting_item_condition_value_exp() {
+    initialize_setting(&ITEM_CONDITION_VALUE_EXP);
+}
+
+/// 初期化関数 (fItemConditionValueBase)。
+pub fn initialize_setting_item_condition_value_base() {
+    initialize_setting(&ITEM_CONDITION_VALUE_BASE);
+}
+
+/// 初期化関数 (fBarterDispBase)。
+pub fn initialize_setting_barter_disp_base() {
+    initialize_setting(&BARTER_DISP_BASE);
+}
+
+/// 初期化関数 (fBarterHaggleDispMult)。
+pub fn initialize_setting_barter_haggle_disp_mult() {
+    initialize_setting(&BARTER_HAGGLE_DISP_MULT);
+}
+
+/// 初期化関数 (fBarterHaggleBase)。
+pub fn initialize_setting_barter_haggle_base() {
+    initialize_setting(&BARTER_HAGGLE_BASE);
+}
+
+/// 初期化関数 (fBarterHaggleMax)。
+pub fn initialize_setting_barter_haggle_max() {
+    initialize_setting(&BARTER_HAGGLE_MAX);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、41 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fBarterHaggleCurve)。
+pub fn initialize_setting_barter_haggle_curve() {
+    initialize_setting(&BARTER_HAGGLE_CURVE);
+}
+
+/// 初期化関数 (fBarterDispositionMod)。
+pub fn initialize_setting_barter_disposition_mod() {
+    initialize_setting(&BARTER_DISPOSITION_MOD);
+}
+
+/// 初期化関数 (iBarterDispositionPenalty)。
+pub fn initialize_setting_barter_disposition_penalty() {
+    initialize_setting(&BARTER_DISPOSITION_PENALTY);
+}
+
+/// 初期化関数 (iPerkExtraBarterGoldMaster)。
+pub fn initialize_setting_perk_extra_barter_gold_master() {
+    initialize_setting(&PERK_EXTRA_BARTER_GOLD_MASTER);
+}
+
+/// 初期化関数 (fPerkAthleticsNoviceFatigueMult)。
+pub fn initialize_setting_perk_athletics_novice_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_NOVICE_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsApprenticeFatigueMult)。
+pub fn initialize_setting_perk_athletics_apprentice_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsJourneymanFatigueMult)。
+pub fn initialize_setting_perk_athletics_journeyman_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsExpertFatigueMult)。
+pub fn initialize_setting_perk_athletics_expert_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_EXPERT_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsMasterFatigueMult)。
+pub fn initialize_setting_perk_athletics_master_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_MASTER_FATIGUE_MULT);
+}
+
+/// 初期化関数 (iLevelUpSkillCount)。
+pub fn initialize_setting_level_up_skill_count() {
+    initialize_setting(&LEVEL_UP_SKILL_COUNT);
+}
+
+/// 初期化関数 (iLevelUp01Mult)。
+pub fn initialize_setting_level_up01_mult() {
+    initialize_setting(&LEVEL_UP01_MULT);
+}
+
+/// 初期化関数 (iLevelUp02Mult)。
+pub fn initialize_setting_level_up02_mult() {
+    initialize_setting(&LEVEL_UP02_MULT);
+}
+
+/// 初期化関数 (iLevelUp03Mult)。
+pub fn initialize_setting_level_up03_mult() {
+    initialize_setting(&LEVEL_UP03_MULT);
+}
+
+/// 初期化関数 (iLevelUp04Mult)。
+pub fn initialize_setting_level_up04_mult() {
+    initialize_setting(&LEVEL_UP04_MULT);
+}
+
+/// 初期化関数 (iLevelUp05Mult)。
+pub fn initialize_setting_level_up05_mult() {
+    initialize_setting(&LEVEL_UP05_MULT);
+}
+
+/// 初期化関数 (iLevelUp06Mult)。
+pub fn initialize_setting_level_up06_mult() {
+    initialize_setting(&LEVEL_UP06_MULT);
+}
+
+/// 初期化関数 (iLevelUp07Mult)。
+pub fn initialize_setting_level_up07_mult() {
+    initialize_setting(&LEVEL_UP07_MULT);
+}
+
+/// 初期化関数 (iLevelUp08Mult)。
+pub fn initialize_setting_level_up08_mult() {
+    initialize_setting(&LEVEL_UP08_MULT);
+}
+
+/// 初期化関数 (iLevelUp09Mult)。
+pub fn initialize_setting_level_up09_mult() {
+    initialize_setting(&LEVEL_UP09_MULT);
+}
+
+/// 初期化関数 (iLevelUp10Mult)。
+pub fn initialize_setting_level_up10_mult() {
+    initialize_setting(&LEVEL_UP10_MULT);
+}
+
+/// 初期化関数 (fSkillUseSpecMult)。
+pub fn initialize_setting_skill_use_spec_mult() {
+    initialize_setting(&SKILL_USE_SPEC_MULT);
+}
+
+/// 初期化関数 (fSkillUseMajorMult)。
+pub fn initialize_setting_skill_use_major_mult() {
+    initialize_setting(&SKILL_USE_MAJOR_MULT);
+}
+
+/// 初期化関数 (fSkillUseMinorMult)。
+pub fn initialize_setting_skill_use_minor_mult() {
+    initialize_setting(&SKILL_USE_MINOR_MULT);
+}
+
+/// 初期化関数 (iCrimeGoldAttack)。
+pub fn initialize_setting_crime_gold_attack() {
+    initialize_setting(&CRIME_GOLD_ATTACK);
+}
+
+/// 初期化関数 (iCrimeGoldMurder)。
+pub fn initialize_setting_crime_gold_murder() {
+    initialize_setting(&CRIME_GOLD_MURDER);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、42 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCrimeGoldSteal)。
+pub fn initialize_setting_crime_gold_steal() {
+    initialize_setting(&CRIME_GOLD_STEAL);
+}
+
+/// 初期化関数 (iCrimeGoldPickpocket)。
+pub fn initialize_setting_crime_gold_pickpocket() {
+    initialize_setting(&CRIME_GOLD_PICKPOCKET);
+}
+
+/// 初期化関数 (iCrimeGoldTresspass)。
+pub fn initialize_setting_crime_gold_tresspass() {
+    initialize_setting(&CRIME_GOLD_TRESSPASS);
+}
+
+/// 初期化関数 (iCrimeGoldStealHorse)。
+pub fn initialize_setting_crime_gold_steal_horse() {
+    initialize_setting(&CRIME_GOLD_STEAL_HORSE);
+}
+
+/// 初期化関数 (iCrimeGoldMinValue)。
+pub fn initialize_setting_crime_gold_min_value() {
+    initialize_setting(&CRIME_GOLD_MIN_VALUE);
+}
+
+/// 初期化関数 (fCrimeDispAttack)。
+pub fn initialize_setting_crime_disp_attack() {
+    initialize_setting(&CRIME_DISP_ATTACK);
+}
+
+/// 初期化関数 (fCrimeDispMurder)。
+pub fn initialize_setting_crime_disp_murder() {
+    initialize_setting(&CRIME_DISP_MURDER);
+}
+
+/// 初期化関数 (fCrimeDispSteal)。
+pub fn initialize_setting_crime_disp_steal() {
+    initialize_setting(&CRIME_DISP_STEAL);
+}
+
+/// 初期化関数 (fCrimeDispPickpocket)。
+pub fn initialize_setting_crime_disp_pickpocket() {
+    initialize_setting(&CRIME_DISP_PICKPOCKET);
+}
+
+/// 初期化関数 (fCrimeDispTresspass)。
+pub fn initialize_setting_crime_disp_tresspass() {
+    initialize_setting(&CRIME_DISP_TRESSPASS);
+}
+
+/// 初期化関数 (fCrimeDispPersonal)。
+pub fn initialize_setting_crime_disp_personal() {
+    initialize_setting(&CRIME_DISP_PERSONAL);
+}
+
+/// 初期化関数 (iCrimeDaysInPrisonMod)。
+pub fn initialize_setting_crime_days_in_prison_mod() {
+    initialize_setting(&CRIME_DAYS_IN_PRISON_MOD);
+}
+
+/// 初期化関数 (fMaximumWind)。
+pub fn initialize_setting_maximum_wind() {
+    initialize_setting(&MAXIMUM_WIND);
+}
+
+/// 初期化関数 (fStatsHealthStartMult)。
+pub fn initialize_setting_stats_health_start_mult() {
+    initialize_setting(&STATS_HEALTH_START_MULT);
+}
+
+/// 初期化関数 (fStatsHealthLevelMult)。
+pub fn initialize_setting_stats_health_level_mult() {
+    initialize_setting(&STATS_HEALTH_LEVEL_MULT);
+}
+
+/// 初期化関数 (fPCBaseMagickaMult)。
+pub fn initialize_setting_pc_base_magicka_mult() {
+    initialize_setting(&PC_BASE_MAGICKA_MULT);
+}
+
+/// 初期化関数 (fNPCBaseMagickaMult)。
+pub fn initialize_setting_npc_base_magicka_mult() {
+    initialize_setting(&NPC_BASE_MAGICKA_MULT);
+}
+
+/// 初期化関数 (fPCBaseHealthMult)。
+pub fn initialize_setting_pc_base_health_mult() {
+    initialize_setting(&PC_BASE_HEALTH_MULT);
+}
+
+/// 初期化関数 (iTrainingSkills)。
+pub fn initialize_setting_training_skills() {
+    initialize_setting(&TRAINING_SKILLS);
+}
+
+/// 初期化関数 (fTorchLightLevelMorning)。
+pub fn initialize_setting_torch_light_level_morning() {
+    initialize_setting(&TORCH_LIGHT_LEVEL_MORNING);
+}
+
+/// 初期化関数 (fTorchLightLevelNight)。
+pub fn initialize_setting_torch_light_level_night() {
+    initialize_setting(&TORCH_LIGHT_LEVEL_NIGHT);
+}
+
+/// 初期化関数 (fTorchLightLevelInterior)。
+pub fn initialize_setting_torch_light_level_interior() {
+    initialize_setting(&TORCH_LIGHT_LEVEL_INTERIOR);
+}
+
+/// 初期化関数 (fTrainingCostMult)。
+pub fn initialize_setting_training_cost_mult() {
+    initialize_setting(&TRAINING_COST_MULT);
+}
+
+/// 初期化関数 (fPersAdmireAggr)。
+pub fn initialize_setting_pers_admire_aggr() {
+    initialize_setting(&PERS_ADMIRE_AGGR);
+}
+
+/// 初期化関数 (fPersAdmireConf)。
+pub fn initialize_setting_pers_admire_conf() {
+    initialize_setting(&PERS_ADMIRE_CONF);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、43 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPersAdmireEner)。
+pub fn initialize_setting_pers_admire_ener() {
+    initialize_setting(&PERS_ADMIRE_ENER);
+}
+
+/// 初期化関数 (fPersAdmireResp)。
+pub fn initialize_setting_pers_admire_resp() {
+    initialize_setting(&PERS_ADMIRE_RESP);
+}
+
+/// 初期化関数 (fPersAdmireStre)。
+pub fn initialize_setting_pers_admire_stre() {
+    initialize_setting(&PERS_ADMIRE_STRE);
+}
+
+/// 初期化関数 (fPersAdmireIntel)。
+pub fn initialize_setting_pers_admire_intel() {
+    initialize_setting(&PERS_ADMIRE_INTEL);
+}
+
+/// 初期化関数 (fPersAdmireWillp)。
+pub fn initialize_setting_pers_admire_willp() {
+    initialize_setting(&PERS_ADMIRE_WILLP);
+}
+
+/// 初期化関数 (fPersAdmirePers)。
+pub fn initialize_setting_pers_admire_pers() {
+    initialize_setting(&PERS_ADMIRE_PERS);
+}
+
+/// 初期化関数 (fPersJokeAggr)。
+pub fn initialize_setting_pers_joke_aggr() {
+    initialize_setting(&PERS_JOKE_AGGR);
+}
+
+/// 初期化関数 (fPersJokeConf)。
+pub fn initialize_setting_pers_joke_conf() {
+    initialize_setting(&PERS_JOKE_CONF);
+}
+
+/// 初期化関数 (fPersJokeEner)。
+pub fn initialize_setting_pers_joke_ener() {
+    initialize_setting(&PERS_JOKE_ENER);
+}
+
+/// 初期化関数 (fPersJokeResp)。
+pub fn initialize_setting_pers_joke_resp() {
+    initialize_setting(&PERS_JOKE_RESP);
+}
+
+/// 初期化関数 (fPersJokeStre)。
+pub fn initialize_setting_pers_joke_stre() {
+    initialize_setting(&PERS_JOKE_STRE);
+}
+
+/// 初期化関数 (fPersJokeIntel)。
+pub fn initialize_setting_pers_joke_intel() {
+    initialize_setting(&PERS_JOKE_INTEL);
+}
+
+/// 初期化関数 (fPersJokeWillp)。
+pub fn initialize_setting_pers_joke_willp() {
+    initialize_setting(&PERS_JOKE_WILLP);
+}
+
+/// 初期化関数 (fPersJokePers)。
+pub fn initialize_setting_pers_joke_pers() {
+    initialize_setting(&PERS_JOKE_PERS);
+}
+
+/// 初期化関数 (fPersBullyAggr)。
+pub fn initialize_setting_pers_bully_aggr() {
+    initialize_setting(&PERS_BULLY_AGGR);
+}
+
+/// 初期化関数 (fPersBullyConf)。
+pub fn initialize_setting_pers_bully_conf() {
+    initialize_setting(&PERS_BULLY_CONF);
+}
+
+/// 初期化関数 (fPersBullyEner)。
+pub fn initialize_setting_pers_bully_ener() {
+    initialize_setting(&PERS_BULLY_ENER);
+}
+
+/// 初期化関数 (fPersBullyResp)。
+pub fn initialize_setting_pers_bully_resp() {
+    initialize_setting(&PERS_BULLY_RESP);
+}
+
+/// 初期化関数 (fPersBullyStre)。
+pub fn initialize_setting_pers_bully_stre() {
+    initialize_setting(&PERS_BULLY_STRE);
+}
+
+/// 初期化関数 (fPersBullyIntel)。
+pub fn initialize_setting_pers_bully_intel() {
+    initialize_setting(&PERS_BULLY_INTEL);
+}
+
+/// 初期化関数 (fPersBullyWillp)。
+pub fn initialize_setting_pers_bully_willp() {
+    initialize_setting(&PERS_BULLY_WILLP);
+}
+
+/// 初期化関数 (fPersBullyPers)。
+pub fn initialize_setting_pers_bully_pers() {
+    initialize_setting(&PERS_BULLY_PERS);
+}
+
+/// 初期化関数 (fPersBoastAggr)。
+pub fn initialize_setting_pers_boast_aggr() {
+    initialize_setting(&PERS_BOAST_AGGR);
+}
+
+/// 初期化関数 (fPersBoastConf)。
+pub fn initialize_setting_pers_boast_conf() {
+    initialize_setting(&PERS_BOAST_CONF);
+}
+
+/// 初期化関数 (fPersBoastEner)。
+pub fn initialize_setting_pers_boast_ener() {
+    initialize_setting(&PERS_BOAST_ENER);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、44 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPersBoastResp)。
+pub fn initialize_setting_pers_boast_resp() {
+    initialize_setting(&PERS_BOAST_RESP);
+}
+
+/// 初期化関数 (fPersBoastStre)。
+pub fn initialize_setting_pers_boast_stre() {
+    initialize_setting(&PERS_BOAST_STRE);
+}
+
+/// 初期化関数 (fPersBoastIntel)。
+pub fn initialize_setting_pers_boast_intel() {
+    initialize_setting(&PERS_BOAST_INTEL);
+}
+
+/// 初期化関数 (fPersBoastWillp)。
+pub fn initialize_setting_pers_boast_willp() {
+    initialize_setting(&PERS_BOAST_WILLP);
+}
+
+/// 初期化関数 (fPersBoastPers)。
+pub fn initialize_setting_pers_boast_pers() {
+    initialize_setting(&PERS_BOAST_PERS);
+}
+
+/// 初期化関数 (iPersuasionPower1)。
+pub fn initialize_setting_persuasion_power1() {
+    initialize_setting(&PERSUASION_POWER1);
+}
+
+/// 初期化関数 (iPersuasionPower2)。
+pub fn initialize_setting_persuasion_power2() {
+    initialize_setting(&PERSUASION_POWER2);
+}
+
+/// 初期化関数 (iPersuasionPower3)。
+pub fn initialize_setting_persuasion_power3() {
+    initialize_setting(&PERSUASION_POWER3);
+}
+
+/// 初期化関数 (iPersuasionAngleMin)。
+pub fn initialize_setting_persuasion_angle_min() {
+    initialize_setting(&PERSUASION_ANGLE_MIN);
+}
+
+/// 初期化関数 (iPersuasionAngleMax)。
+pub fn initialize_setting_persuasion_angle_max() {
+    initialize_setting(&PERSUASION_ANGLE_MAX);
+}
+
+/// 初期化関数 (iPersuasionBribeGold)。
+pub fn initialize_setting_persuasion_bribe_gold() {
+    initialize_setting(&PERSUASION_BRIBE_GOLD);
+}
+
+/// 初期化関数 (iPersuasionDemandGold)。
+pub fn initialize_setting_persuasion_demand_gold() {
+    initialize_setting(&PERSUASION_DEMAND_GOLD);
+}
+
+/// 初期化関数 (iPersuasionOuter)。
+pub fn initialize_setting_persuasion_outer() {
+    initialize_setting(&PERSUASION_OUTER);
+}
+
+/// 初期化関数 (iPersuasionMiddle)。
+pub fn initialize_setting_persuasion_middle() {
+    initialize_setting(&PERSUASION_MIDDLE);
+}
+
+/// 初期化関数 (iPersuasionInner)。
+pub fn initialize_setting_persuasion_inner() {
+    initialize_setting(&PERSUASION_INNER);
+}
+
+/// 初期化関数 (iPersuasionDemandDisposition)。
+pub fn initialize_setting_persuasion_demand_disposition() {
+    initialize_setting(&PERSUASION_DEMAND_DISPOSITION);
+}
+
+/// 初期化関数 (fDetectionTimerSetting)。
+pub fn initialize_setting_detection_timer_setting() {
+    initialize_setting(&DETECTION_TIMER_SETTING);
+}
+
+/// 初期化関数 (iDeathDropWeaponChance)。
+pub fn initialize_setting_death_drop_weapon_chance() {
+    initialize_setting(&DEATH_DROP_WEAPON_CHANCE);
+}
+
+/// 初期化関数 (fSpeechCraftBase)。
+pub fn initialize_setting_speech_craft_base() {
+    initialize_setting(&SPEECH_CRAFT_BASE);
+}
+
+/// 初期化関数 (fSpeechCraftMult)。
+pub fn initialize_setting_speech_craft_mult() {
+    initialize_setting(&SPEECH_CRAFT_MULT);
+}
+
+/// 初期化関数 (fBribeBase)。
+pub fn initialize_setting_bribe_base() {
+    initialize_setting(&BRIBE_BASE);
+}
+
+/// 初期化関数 (fBribeMult)。
+pub fn initialize_setting_bribe_mult() {
+    initialize_setting(&BRIBE_MULT);
+}
+
+/// 初期化関数 (fDemandBase)。
+pub fn initialize_setting_demand_base() {
+    initialize_setting(&DEMAND_BASE);
+}
+
+/// 初期化関数 (fDemandMult)。
+pub fn initialize_setting_demand_mult() {
+    initialize_setting(&DEMAND_MULT);
+}
+
+/// 初期化関数 (fPersuasionShape)。
+pub fn initialize_setting_persuasion_shape() {
+    initialize_setting(&PERSUASION_SHAPE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、45 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPersuasionMinDispostion)。
+pub fn initialize_setting_persuasion_min_dispostion() {
+    initialize_setting(&PERSUASION_MIN_DISPOSTION);
+}
+
+/// 初期化関数 (fPersuasionMaxDisposition)。
+pub fn initialize_setting_persuasion_max_disposition() {
+    initialize_setting(&PERSUASION_MAX_DISPOSITION);
+}
+
+/// 初期化関数 (fPersuasionBaseValueShape)。
+pub fn initialize_setting_persuasion_base_value_shape() {
+    initialize_setting(&PERSUASION_BASE_VALUE_SHAPE);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMinDispostion)。
+pub fn initialize_setting_persuasion_base_value_min_dispostion() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MIN_DISPOSTION);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMaxDisposition)。
+pub fn initialize_setting_persuasion_base_value_max_disposition() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MAX_DISPOSITION);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMinDispostion)。
+pub fn initialize_setting_persuasion_accuracy_min_dispostion() {
+    initialize_setting(&PERSUASION_ACCURACY_MIN_DISPOSTION);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMaxDisposition)。
+pub fn initialize_setting_persuasion_accuracy_max_disposition() {
+    initialize_setting(&PERSUASION_ACCURACY_MAX_DISPOSITION);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMinSelect)。
+pub fn initialize_setting_persuasion_accuracy_min_select() {
+    initialize_setting(&PERSUASION_ACCURACY_MIN_SELECT);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMaxSelect)。
+pub fn initialize_setting_persuasion_accuracy_max_select() {
+    initialize_setting(&PERSUASION_ACCURACY_MAX_SELECT);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMinSelect)。
+pub fn initialize_setting_persuasion_base_value_min_select() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MIN_SELECT);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMaxSelect)。
+pub fn initialize_setting_persuasion_base_value_max_select() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MAX_SELECT);
+}
+
+/// 初期化関数 (fPersuasionMinSelect)。
+pub fn initialize_setting_persuasion_min_select() {
+    initialize_setting(&PERSUASION_MIN_SELECT);
+}
+
+/// 初期化関数 (fPersuasionMaxSelect)。
+pub fn initialize_setting_persuasion_max_select() {
+    initialize_setting(&PERSUASION_MAX_SELECT);
+}
+
+/// 初期化関数 (iPersuasionBribeScale)。
+pub fn initialize_setting_persuasion_bribe_scale() {
+    initialize_setting(&PERSUASION_BRIBE_SCALE);
+}
+
+/// 初期化関数 (iPersuasionBribeRefuse)。
+pub fn initialize_setting_persuasion_bribe_refuse() {
+    initialize_setting(&PERSUASION_BRIBE_REFUSE);
+}
+
+/// 初期化関数 (iPersuasionBribeCrime)。
+pub fn initialize_setting_persuasion_bribe_crime() {
+    initialize_setting(&PERSUASION_BRIBE_CRIME);
+}
+
+/// 初期化関数 (iPersuasionDemandScale)。
+pub fn initialize_setting_persuasion_demand_scale() {
+    initialize_setting(&PERSUASION_DEMAND_SCALE);
+}
+
+/// 初期化関数 (iPersuasionDemandRefuse)。
+pub fn initialize_setting_persuasion_demand_refuse() {
+    initialize_setting(&PERSUASION_DEMAND_REFUSE);
+}
+
+/// 初期化関数 (fPersuasionMaxInput)。
+pub fn initialize_setting_persuasion_max_input() {
+    initialize_setting(&PERSUASION_MAX_INPUT);
+}
+
+/// 初期化関数 (fPersuasionMinInput)。
+pub fn initialize_setting_persuasion_min_input() {
+    initialize_setting(&PERSUASION_MIN_INPUT);
+}
+
+/// 初期化関数 (fPersuasionMinPercentCircle)。
+pub fn initialize_setting_persuasion_min_percent_circle() {
+    initialize_setting(&PERSUASION_MIN_PERCENT_CIRCLE);
+}
+
+/// 初期化関数 (fRepairMin)。
+pub fn initialize_setting_repair_min() {
+    initialize_setting(&REPAIR_MIN);
+}
+
+/// 初期化関数 (fRepairMax)。
+pub fn initialize_setting_repair_max() {
+    initialize_setting(&REPAIR_MAX);
+}
+
+/// 初期化関数 (fRepairScavengeMult)。
+pub fn initialize_setting_repair_scavenge_mult() {
+    initialize_setting(&REPAIR_SCAVENGE_MULT);
+}
+
+/// 初期化関数 (fRepairSkillBase)。
+pub fn initialize_setting_repair_skill_base() {
+    initialize_setting(&REPAIR_SKILL_BASE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、46 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fRepairSkillMax)。
+pub fn initialize_setting_repair_skill_max() {
+    initialize_setting(&REPAIR_SKILL_MAX);
+}
+
+/// 初期化関数 (fItemRepairCostMult)。
+pub fn initialize_setting_item_repair_cost_mult() {
+    initialize_setting(&ITEM_REPAIR_COST_MULT);
+}
+
+/// 初期化関数 (fRechargeGoldMult)。
+pub fn initialize_setting_recharge_gold_mult() {
+    initialize_setting(&RECHARGE_GOLD_MULT);
+}
+
+/// 初期化関数 (fPotionMortPestleMult)。
+pub fn initialize_setting_potion_mort_pestle_mult() {
+    initialize_setting(&POTION_MORT_PESTLE_MULT);
+}
+
+/// 初期化関数 (fPotionT1MagMult)。
+pub fn initialize_setting_potion_t1_mag_mult() {
+    initialize_setting(&POTION_T1_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1RetMagMult)。
+pub fn initialize_setting_potion_t1_ret_mag_mult() {
+    initialize_setting(&POTION_T1_RET_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1RetDurMult)。
+pub fn initialize_setting_potion_t1_ret_dur_mult() {
+    initialize_setting(&POTION_T1_RET_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT1CalMagMult)。
+pub fn initialize_setting_potion_t1_cal_mag_mult() {
+    initialize_setting(&POTION_T1_CAL_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1CalDurMult)。
+pub fn initialize_setting_potion_t1_cal_dur_mult() {
+    initialize_setting(&POTION_T1_CAL_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT1AleMagMult)。
+pub fn initialize_setting_potion_t1_ale_mag_mult() {
+    initialize_setting(&POTION_T1_ALE_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1AleDurMult)。
+pub fn initialize_setting_potion_t1_ale_dur_mult() {
+    initialize_setting(&POTION_T1_ALE_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT2RetDurMult)。
+pub fn initialize_setting_potion_t2_ret_dur_mult() {
+    initialize_setting(&POTION_T2_RET_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT2CalDurMult)。
+pub fn initialize_setting_potion_t2_cal_dur_mult() {
+    initialize_setting(&POTION_T2_CAL_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT2AleDurMult)。
+pub fn initialize_setting_potion_t2_ale_dur_mult() {
+    initialize_setting(&POTION_T2_ALE_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT3RetMagMult)。
+pub fn initialize_setting_potion_t3_ret_mag_mult() {
+    initialize_setting(&POTION_T3_RET_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT3CalMagMult)。
+pub fn initialize_setting_potion_t3_cal_mag_mult() {
+    initialize_setting(&POTION_T3_CAL_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT3AleMagMult)。
+pub fn initialize_setting_potion_t3_ale_mag_mult() {
+    initialize_setting(&POTION_T3_ALE_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionGoldValueMult)。
+pub fn initialize_setting_potion_gold_value_mult() {
+    initialize_setting(&POTION_GOLD_VALUE_MULT);
+}
+
+/// 初期化関数 (fDetectionNightEyeBonus)。
+pub fn initialize_setting_detection_night_eye_bonus() {
+    initialize_setting(&DETECTION_NIGHT_EYE_BONUS);
+}
+
+/// 初期化関数 (fTorchEvaluationTimer)。
+pub fn initialize_setting_torch_evaluation_timer() {
+    initialize_setting(&TORCH_EVALUATION_TIMER);
+}
+
+/// 初期化関数 (fEnchantmentPointsMult)。
+pub fn initialize_setting_enchantment_points_mult() {
+    initialize_setting(&ENCHANTMENT_POINTS_MULT);
+}
+
+/// 初期化関数 (fEnchantmentEffectPointsMult)。
+pub fn initialize_setting_enchantment_effect_points_mult() {
+    initialize_setting(&ENCHANTMENT_EFFECT_POINTS_MULT);
+}
+
+/// 初期化関数 (iPCStartSpellSkillLevel)。
+pub fn initialize_setting_pc_start_spell_skill_level() {
+    initialize_setting(&PC_START_SPELL_SKILL_LEVEL);
+}
+
+/// 初期化関数 (fBuoyancyStone)。
+pub fn initialize_setting_buoyancy_stone() {
+    initialize_setting(&BUOYANCY_STONE);
+}
+
+/// 初期化関数 (fBuoyancySodaCan)。
+pub fn initialize_setting_buoyancy_soda_can() {
+    initialize_setting(&BUOYANCY_SODA_CAN);
+}
+
 
 
 
@@ -9977,6 +11678,717 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVATSGrenadeRangeMin", 0x4300_0000),
+            ("fVATSGrenadeSkillFactor", 0x3ecc_cccd),
+            ("fVATSRangeSpreadUncertainty", 0x3e4c_cccd),
+            ("fCombatGrenadeBounceTimeMin", 0x3f00_0000),
+            ("fCombatGrenadeBounceTimeMax", 0x40a0_0000),
+            ("fBSUnitsPerFoot", 0x41b0_0000),
+            ("iActorLuckSkillBase", 0xffff_ffec),
+            ("fActorLuckSkillMult", 0x3ecc_cccd),
+            ("fArmorWeightLightMaxMod", 0x3f19_999a),
+            ("iArmorBaseSkill", 0x0000_0032),
+            ("fActorWeaponDesirabilityDamageMult", 0x3f00_0000),
+            ("fActorWeaponDesirabilitySkillMult", 0x4120_0000),
+            ("fActorArmorDesirabilityDamageMult", 0x3f00_0000),
+            ("fActorArmorDesirabilitySkillMult", 0x4120_0000),
+            ("fValueofItemForNoOwnership", 0x4234_0000),
+            ("fMoveEncumEffect", 0x3ecc_cccd),
+            ("fMoveEncumEffectNoWea", 0x3e99_999a),
+            ("fMoveRunMult", 0x4080_0000),
+            ("fMoveWeightMin", 0x0000_0000),
+            ("fMoveWeightMax", 0x4316_0000),
+            ("fMoveNoWeaponMult", 0x3f8c_cccd),
+            ("fMoveSneakMult", 0x3f19_999a),
+            ("fMoveBaseSpeed", 0x42aa_0000),
+            ("fMoveLegConditionMult", 0x3f66_6666),
+            ("fMoveSwimWalkBase", 0x3f00_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(VATS_GRENADE_RANGE_MIN.value_as_f32(), 128.0);
+        assert_eq!(VATS_GRENADE_SKILL_FACTOR.value_as_f32(), 0.4);
+        assert_eq!(VATS_RANGE_SPREAD_UNCERTAINTY.value_as_f32(), 0.2);
+        assert_eq!(COMBAT_GRENADE_BOUNCE_TIME_MIN.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_GRENADE_BOUNCE_TIME_MAX.value_as_f32(), 5.0);
+        assert_eq!(BS_UNITS_PER_FOOT.value_as_f32(), 22.0);
+        assert_eq!(ACTOR_LUCK_SKILL_BASE.value_as_i32(), -20);
+        assert_eq!(ACTOR_LUCK_SKILL_MULT.value_as_f32(), 0.4);
+        assert_eq!(ARMOR_WEIGHT_LIGHT_MAX_MOD.value_as_f32(), 0.6);
+        assert_eq!(ARMOR_BASE_SKILL.value_as_i32(), 50);
+        assert_eq!(ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(ACTOR_WEAPON_DESIRABILITY_SKILL_MULT.value_as_f32(), 10.0);
+        assert_eq!(ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(ACTOR_ARMOR_DESIRABILITY_SKILL_MULT.value_as_f32(), 10.0);
+        assert_eq!(VALUEOF_ITEM_FOR_NO_OWNERSHIP.value_as_f32(), 45.0);
+        assert_eq!(MOVE_ENCUM_EFFECT.value_as_f32(), 0.4);
+        assert_eq!(MOVE_ENCUM_EFFECT_NO_WEA.value_as_f32(), 0.3);
+        assert_eq!(MOVE_RUN_MULT.value_as_f32(), 4.0);
+        assert_eq!(MOVE_WEIGHT_MIN.value_as_f32(), 0.0);
+        assert_eq!(MOVE_WEIGHT_MAX.value_as_f32(), 150.0);
+        assert_eq!(MOVE_NO_WEAPON_MULT.value_as_f32(), 1.1);
+        assert_eq!(MOVE_SNEAK_MULT.value_as_f32(), 0.6);
+        assert_eq!(MOVE_BASE_SPEED.value_as_f32(), 85.0);
+        assert_eq!(MOVE_LEG_CONDITION_MULT.value_as_f32(), 0.9);
+        assert_eq!(MOVE_SWIM_WALK_BASE.value_as_f32(), 0.5);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn thirty_ninth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fMoveSwimWalkAthleticsMult", 0x3ca3_d70a),
+            ("fMoveSwimRunBase", 0x3f00_0000),
+            ("fMoveSwimRunAthleticsMult", 0x3dcc_cccd),
+            ("fMoveMinFlySpeed", 0x40a0_0000),
+            ("fMoveMaxFlySpeed", 0x4396_0000),
+            ("fJumpFallHeightMin", 0x4380_0000),
+            ("fJumpFallHeightExponent", 0x4000_0000),
+            ("fJumpFallHeightMult", 0x3ccc_cccd),
+            ("fJumpFallVelocityMin", 0x4416_0000),
+            ("fJumpFallSkillBase", 0x3fa0_0000),
+            ("fJumpFallSkillMult", 0xbc23_d70a),
+            ("fJumpFallRiderMult", 0x0000_0000),
+            ("fJumpHeightMin", 0x4280_0000),
+            ("fJumpSwimmingMult", 0x4000_0000),
+            ("fJumpDoubleMult", 0x3f00_0000),
+            ("fJumpMoveBase", 0x0000_0000),
+            ("fJumpMoveMult", 0x3e99_999a),
+            ("iPerkHeavyArmorJumpSum", 0x0000_0023),
+            ("iPerkHeavyArmorSinkSum", 0x0000_0023),
+            ("fPerkHeavyArmorSinkGravityMult", 0x4170_0000),
+            ("fPerkHeavyArmorExpertSpeedMult", 0x3f00_0000),
+            ("fPerkHeavyArmorMasterSpeedMult", 0x0000_0000),
+            ("fPerkLightArmorExpertSpeedMult", 0x0000_0000),
+            ("fPerkLightArmorNoviceDamageMult", 0x3fc0_0000),
+            ("fPerkHeavyArmorNoviceDamageMult", 0x3fc0_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_NINTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(MOVE_SWIM_WALK_ATHLETICS_MULT.value_as_f32(), 0.02);
+        assert_eq!(MOVE_SWIM_RUN_BASE.value_as_f32(), 0.5);
+        assert_eq!(MOVE_SWIM_RUN_ATHLETICS_MULT.value_as_f32(), 0.1);
+        assert_eq!(MOVE_MIN_FLY_SPEED.value_as_f32(), 5.0);
+        assert_eq!(MOVE_MAX_FLY_SPEED.value_as_f32(), 300.0);
+        assert_eq!(JUMP_FALL_HEIGHT_MIN.value_as_f32(), 256.0);
+        assert_eq!(JUMP_FALL_HEIGHT_EXPONENT.value_as_f32(), 2.0);
+        assert_eq!(JUMP_FALL_HEIGHT_MULT.value_as_f32(), 0.025);
+        assert_eq!(JUMP_FALL_VELOCITY_MIN.value_as_f32(), 600.0);
+        assert_eq!(JUMP_FALL_SKILL_BASE.value_as_f32(), 1.25);
+        assert_eq!(JUMP_FALL_SKILL_MULT.value_as_f32(), -0.01);
+        assert_eq!(JUMP_FALL_RIDER_MULT.value_as_f32(), 0.0);
+        assert_eq!(JUMP_HEIGHT_MIN.value_as_f32(), 64.0);
+        assert_eq!(JUMP_SWIMMING_MULT.value_as_f32(), 2.0);
+        assert_eq!(JUMP_DOUBLE_MULT.value_as_f32(), 0.5);
+        assert_eq!(JUMP_MOVE_BASE.value_as_f32(), 0.0);
+        assert_eq!(JUMP_MOVE_MULT.value_as_f32(), 0.3);
+        assert_eq!(PERK_HEAVY_ARMOR_JUMP_SUM.value_as_i32(), 35);
+        assert_eq!(PERK_HEAVY_ARMOR_SINK_SUM.value_as_i32(), 35);
+        assert_eq!(PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT.value_as_f32(), 15.0);
+        assert_eq!(PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_HEAVY_ARMOR_MASTER_SPEED_MULT.value_as_f32(), 0.0);
+        assert_eq!(PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT.value_as_f32(), 0.0);
+        assert_eq!(PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT.value_as_f32(), 1.5);
+        assert_eq!(PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT.value_as_f32(), 1.5);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_ninth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_NINTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_NINTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_NINTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn fortieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPerkHeavyArmorJourneymanDamageMult", 0x3f00_0000),
+            ("fPerkLightArmorJourneymanDamageMult", 0x3f00_0000),
+            ("fPerkJumpFatigueExpertMult", 0x3f00_0000),
+            ("iHorseTurnDegreesPerSecond", 0x0000_002d),
+            ("iHorseTurnDegreesRampUpPerSecond", 0x0000_0050),
+            ("fMinDistanceUseHorse", 0x461c_4000),
+            ("fFallLegDamageMult", 0x3f00_0000),
+            ("iFallLegDamageChance", 0x0000_0032),
+            ("fFatigueReturnBase", 0x3f80_0000),
+            ("fFatigueReturnMult", 0x0000_0000),
+            ("fActorStrengthEncumbranceMult", 0x40a0_0000),
+            ("fActorSwimBreathBase", 0x4120_0000),
+            ("fActorSwimBreathMult", 0x3f00_0000),
+            ("fActorSwimBreathDamage", 0x3e4c_cccd),
+            ("fBarterBuyBase", 0x3fc0_0000),
+            ("fBarterSellBase", 0x3f00_0000),
+            ("fBarterBuyMult", 0xbf00_0000),
+            ("fBarterSellMult", 0x3f00_0000),
+            ("fItemConditionValueMult", 0x3d01_83f9),
+            ("fItemConditionValueExp", 0x3fc0_0000),
+            ("fItemConditionValueBase", 0x3e80_0000),
+            ("fBarterDispBase", 0x3fc0_0000),
+            ("fBarterHaggleDispMult", 0x3f00_0000),
+            ("fBarterHaggleBase", 0x3f0c_cccd),
+            ("fBarterHaggleMax", 0x4220_0000),
+        ];
+        for (setting, (name, bits)) in FORTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_JUMP_FATIGUE_EXPERT_MULT.value_as_f32(), 0.5);
+        assert_eq!(HORSE_TURN_DEGREES_PER_SECOND.value_as_i32(), 45);
+        assert_eq!(HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND.value_as_i32(), 80);
+        assert_eq!(MIN_DISTANCE_USE_HORSE.value_as_f32(), 10000.0);
+        assert_eq!(FALL_LEG_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(FALL_LEG_DAMAGE_CHANCE.value_as_i32(), 50);
+        assert_eq!(FATIGUE_RETURN_BASE.value_as_f32(), 1.0);
+        assert_eq!(FATIGUE_RETURN_MULT.value_as_f32(), 0.0);
+        assert_eq!(ACTOR_STRENGTH_ENCUMBRANCE_MULT.value_as_f32(), 5.0);
+        assert_eq!(ACTOR_SWIM_BREATH_BASE.value_as_f32(), 10.0);
+        assert_eq!(ACTOR_SWIM_BREATH_MULT.value_as_f32(), 0.5);
+        assert_eq!(ACTOR_SWIM_BREATH_DAMAGE.value_as_f32(), 0.2);
+        assert_eq!(BARTER_BUY_BASE.value_as_f32(), 1.5);
+        assert_eq!(BARTER_SELL_BASE.value_as_f32(), 0.5);
+        assert_eq!(BARTER_BUY_MULT.value_as_f32(), -0.5);
+        assert_eq!(BARTER_SELL_MULT.value_as_f32(), 0.5);
+        assert_eq!(ITEM_CONDITION_VALUE_MULT.value_as_f32(), 0.03162);
+        assert_eq!(ITEM_CONDITION_VALUE_EXP.value_as_f32(), 1.5);
+        assert_eq!(ITEM_CONDITION_VALUE_BASE.value_as_f32(), 0.25);
+        assert_eq!(BARTER_DISP_BASE.value_as_f32(), 1.5);
+        assert_eq!(BARTER_HAGGLE_DISP_MULT.value_as_f32(), 0.5);
+        assert_eq!(BARTER_HAGGLE_BASE.value_as_f32(), 0.55);
+        assert_eq!(BARTER_HAGGLE_MAX.value_as_f32(), 40.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fortieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fBarterHaggleCurve", 0x3f80_0000),
+            ("fBarterDispositionMod", 0x3c23_d70a),
+            ("iBarterDispositionPenalty", 0xffff_ffff),
+            ("iPerkExtraBarterGoldMaster", 0x0000_00c8),
+            ("fPerkAthleticsNoviceFatigueMult", 0x3f80_0000),
+            ("fPerkAthleticsApprenticeFatigueMult", 0x3f40_0000),
+            ("fPerkAthleticsJourneymanFatigueMult", 0x3f00_0000),
+            ("fPerkAthleticsExpertFatigueMult", 0x3e80_0000),
+            ("fPerkAthleticsMasterFatigueMult", 0x0000_0000),
+            ("iLevelUpSkillCount", 0x0000_000a),
+            ("iLevelUp01Mult", 0x0000_0002),
+            ("iLevelUp02Mult", 0x0000_0002),
+            ("iLevelUp03Mult", 0x0000_0002),
+            ("iLevelUp04Mult", 0x0000_0002),
+            ("iLevelUp05Mult", 0x0000_0003),
+            ("iLevelUp06Mult", 0x0000_0003),
+            ("iLevelUp07Mult", 0x0000_0003),
+            ("iLevelUp08Mult", 0x0000_0004),
+            ("iLevelUp09Mult", 0x0000_0004),
+            ("iLevelUp10Mult", 0x0000_0005),
+            ("fSkillUseSpecMult", 0x3f40_0000),
+            ("fSkillUseMajorMult", 0x3f40_0000),
+            ("fSkillUseMinorMult", 0x3fa0_0000),
+            ("iCrimeGoldAttack", 0x0000_0028),
+            ("iCrimeGoldMurder", 0x0000_03e8),
+        ];
+        for (setting, (name, bits)) in FORTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BARTER_HAGGLE_CURVE.value_as_f32(), 1.0);
+        assert_eq!(BARTER_DISPOSITION_MOD.value_as_f32(), 0.01);
+        assert_eq!(BARTER_DISPOSITION_PENALTY.value_as_i32(), -1);
+        assert_eq!(PERK_EXTRA_BARTER_GOLD_MASTER.value_as_i32(), 200);
+        assert_eq!(PERK_ATHLETICS_NOVICE_FATIGUE_MULT.value_as_f32(), 1.0);
+        assert_eq!(PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT.value_as_f32(), 0.75);
+        assert_eq!(PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_ATHLETICS_EXPERT_FATIGUE_MULT.value_as_f32(), 0.25);
+        assert_eq!(PERK_ATHLETICS_MASTER_FATIGUE_MULT.value_as_f32(), 0.0);
+        assert_eq!(LEVEL_UP_SKILL_COUNT.value_as_i32(), 10);
+        assert_eq!(LEVEL_UP01_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP02_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP03_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP04_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP05_MULT.value_as_i32(), 3);
+        assert_eq!(LEVEL_UP06_MULT.value_as_i32(), 3);
+        assert_eq!(LEVEL_UP07_MULT.value_as_i32(), 3);
+        assert_eq!(LEVEL_UP08_MULT.value_as_i32(), 4);
+        assert_eq!(LEVEL_UP09_MULT.value_as_i32(), 4);
+        assert_eq!(LEVEL_UP10_MULT.value_as_i32(), 5);
+        assert_eq!(SKILL_USE_SPEC_MULT.value_as_f32(), 0.75);
+        assert_eq!(SKILL_USE_MAJOR_MULT.value_as_f32(), 0.75);
+        assert_eq!(SKILL_USE_MINOR_MULT.value_as_f32(), 1.25);
+        assert_eq!(CRIME_GOLD_ATTACK.value_as_i32(), 40);
+        assert_eq!(CRIME_GOLD_MURDER.value_as_i32(), 1000);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCrimeGoldSteal", 0x3f00_0000),
+            ("iCrimeGoldPickpocket", 0x0000_0019),
+            ("iCrimeGoldTresspass", 0x0000_0005),
+            ("iCrimeGoldStealHorse", 0x0000_0019),
+            ("iCrimeGoldMinValue", 0x0000_000a),
+            ("fCrimeDispAttack", 0xc120_0000),
+            ("fCrimeDispMurder", 0xc248_0000),
+            ("fCrimeDispSteal", 0xbf00_0000),
+            ("fCrimeDispPickpocket", 0xc1c8_0000),
+            ("fCrimeDispTresspass", 0xc1a0_0000),
+            ("fCrimeDispPersonal", 0x4000_0000),
+            ("iCrimeDaysInPrisonMod", 0x0000_0064),
+            ("fMaximumWind", 0x4380_0000),
+            ("fStatsHealthStartMult", 0x3f00_0000),
+            ("fStatsHealthLevelMult", 0x3dcc_cccd),
+            ("fPCBaseMagickaMult", 0x3f00_0000),
+            ("fNPCBaseMagickaMult", 0x3e4c_cccd),
+            ("fPCBaseHealthMult", 0x4000_0000),
+            ("iTrainingSkills", 0x0000_0005),
+            ("fTorchLightLevelMorning", 0x3f19_999a),
+            ("fTorchLightLevelNight", 0x3f99_999a),
+            ("fTorchLightLevelInterior", 0x4220_0000),
+            ("fTrainingCostMult", 0x3f80_0000),
+            ("fPersAdmireAggr", 0xc0a0_0000),
+            ("fPersAdmireConf", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(CRIME_GOLD_STEAL.value_as_f32(), 0.5);
+        assert_eq!(CRIME_GOLD_PICKPOCKET.value_as_i32(), 25);
+        assert_eq!(CRIME_GOLD_TRESSPASS.value_as_i32(), 5);
+        assert_eq!(CRIME_GOLD_STEAL_HORSE.value_as_i32(), 25);
+        assert_eq!(CRIME_GOLD_MIN_VALUE.value_as_i32(), 10);
+        assert_eq!(CRIME_DISP_ATTACK.value_as_f32(), -10.0);
+        assert_eq!(CRIME_DISP_MURDER.value_as_f32(), -50.0);
+        assert_eq!(CRIME_DISP_STEAL.value_as_f32(), -0.5);
+        assert_eq!(CRIME_DISP_PICKPOCKET.value_as_f32(), -25.0);
+        assert_eq!(CRIME_DISP_TRESSPASS.value_as_f32(), -20.0);
+        assert_eq!(CRIME_DISP_PERSONAL.value_as_f32(), 2.0);
+        assert_eq!(CRIME_DAYS_IN_PRISON_MOD.value_as_i32(), 100);
+        assert_eq!(MAXIMUM_WIND.value_as_f32(), 256.0);
+        assert_eq!(STATS_HEALTH_START_MULT.value_as_f32(), 0.5);
+        assert_eq!(STATS_HEALTH_LEVEL_MULT.value_as_f32(), 0.1);
+        assert_eq!(PC_BASE_MAGICKA_MULT.value_as_f32(), 0.5);
+        assert_eq!(NPC_BASE_MAGICKA_MULT.value_as_f32(), 0.2);
+        assert_eq!(PC_BASE_HEALTH_MULT.value_as_f32(), 2.0);
+        assert_eq!(TRAINING_SKILLS.value_as_i32(), 5);
+        assert_eq!(TORCH_LIGHT_LEVEL_MORNING.value_as_f32(), 0.6);
+        assert_eq!(TORCH_LIGHT_LEVEL_NIGHT.value_as_f32(), 1.2);
+        assert_eq!(TORCH_LIGHT_LEVEL_INTERIOR.value_as_f32(), 40.0);
+        assert_eq!(TRAINING_COST_MULT.value_as_f32(), 1.0);
+        assert_eq!(PERS_ADMIRE_AGGR.value_as_f32(), -5.0);
+        assert_eq!(PERS_ADMIRE_CONF.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPersAdmireEner", 0xc000_0000),
+            ("fPersAdmireResp", 0x4000_0000),
+            ("fPersAdmireStre", 0x3f80_0000),
+            ("fPersAdmireIntel", 0xbf80_0000),
+            ("fPersAdmireWillp", 0xc000_0000),
+            ("fPersAdmirePers", 0xbf80_0000),
+            ("fPersJokeAggr", 0x40a0_0000),
+            ("fPersJokeConf", 0xbf80_0000),
+            ("fPersJokeEner", 0x4000_0000),
+            ("fPersJokeResp", 0xc000_0000),
+            ("fPersJokeStre", 0x3f80_0000),
+            ("fPersJokeIntel", 0xc000_0000),
+            ("fPersJokeWillp", 0x4000_0000),
+            ("fPersJokePers", 0x3f80_0000),
+            ("fPersBullyAggr", 0xc120_0000),
+            ("fPersBullyConf", 0x4000_0000),
+            ("fPersBullyEner", 0x3f80_0000),
+            ("fPersBullyResp", 0xbf80_0000),
+            ("fPersBullyStre", 0x4000_0000),
+            ("fPersBullyIntel", 0xbf80_0000),
+            ("fPersBullyWillp", 0x3f80_0000),
+            ("fPersBullyPers", 0xc000_0000),
+            ("fPersBoastAggr", 0x4120_0000),
+            ("fPersBoastConf", 0xc000_0000),
+            ("fPersBoastEner", 0xbf80_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERS_ADMIRE_ENER.value_as_f32(), -2.0);
+        assert_eq!(PERS_ADMIRE_RESP.value_as_f32(), 2.0);
+        assert_eq!(PERS_ADMIRE_STRE.value_as_f32(), 1.0);
+        assert_eq!(PERS_ADMIRE_INTEL.value_as_f32(), -1.0);
+        assert_eq!(PERS_ADMIRE_WILLP.value_as_f32(), -2.0);
+        assert_eq!(PERS_ADMIRE_PERS.value_as_f32(), -1.0);
+        assert_eq!(PERS_JOKE_AGGR.value_as_f32(), 5.0);
+        assert_eq!(PERS_JOKE_CONF.value_as_f32(), -1.0);
+        assert_eq!(PERS_JOKE_ENER.value_as_f32(), 2.0);
+        assert_eq!(PERS_JOKE_RESP.value_as_f32(), -2.0);
+        assert_eq!(PERS_JOKE_STRE.value_as_f32(), 1.0);
+        assert_eq!(PERS_JOKE_INTEL.value_as_f32(), -2.0);
+        assert_eq!(PERS_JOKE_WILLP.value_as_f32(), 2.0);
+        assert_eq!(PERS_JOKE_PERS.value_as_f32(), 1.0);
+        assert_eq!(PERS_BULLY_AGGR.value_as_f32(), -10.0);
+        assert_eq!(PERS_BULLY_CONF.value_as_f32(), 2.0);
+        assert_eq!(PERS_BULLY_ENER.value_as_f32(), 1.0);
+        assert_eq!(PERS_BULLY_RESP.value_as_f32(), -1.0);
+        assert_eq!(PERS_BULLY_STRE.value_as_f32(), 2.0);
+        assert_eq!(PERS_BULLY_INTEL.value_as_f32(), -1.0);
+        assert_eq!(PERS_BULLY_WILLP.value_as_f32(), 1.0);
+        assert_eq!(PERS_BULLY_PERS.value_as_f32(), -2.0);
+        assert_eq!(PERS_BOAST_AGGR.value_as_f32(), 10.0);
+        assert_eq!(PERS_BOAST_CONF.value_as_f32(), -2.0);
+        assert_eq!(PERS_BOAST_ENER.value_as_f32(), -1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPersBoastResp", 0x3f80_0000),
+            ("fPersBoastStre", 0x3f80_0000),
+            ("fPersBoastIntel", 0x4000_0000),
+            ("fPersBoastWillp", 0xbf80_0000),
+            ("fPersBoastPers", 0xc000_0000),
+            ("iPersuasionPower1", 0x0000_0005),
+            ("iPersuasionPower2", 0x0000_0014),
+            ("iPersuasionPower3", 0x0000_0028),
+            ("iPersuasionAngleMin", 0x0000_000a),
+            ("iPersuasionAngleMax", 0x0000_005a),
+            ("iPersuasionBribeGold", 0x0000_000a),
+            ("iPersuasionDemandGold", 0x0000_000a),
+            ("iPersuasionOuter", 0x0000_0032),
+            ("iPersuasionMiddle", 0x0000_0019),
+            ("iPersuasionInner", 0x0000_000f),
+            ("iPersuasionDemandDisposition", 0xffff_fffe),
+            ("fDetectionTimerSetting", 0x3e99_999a),
+            ("iDeathDropWeaponChance", 0x0000_0000),
+            ("fSpeechCraftBase", 0x42c8_0000),
+            ("fSpeechCraftMult", 0x3f80_0000),
+            ("fBribeBase", 0x4120_0000),
+            ("fBribeMult", 0x3e99_999a),
+            ("fDemandBase", 0x4120_0000),
+            ("fDemandMult", 0x3e99_999a),
+            ("fPersuasionShape", 0x4120_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERS_BOAST_RESP.value_as_f32(), 1.0);
+        assert_eq!(PERS_BOAST_STRE.value_as_f32(), 1.0);
+        assert_eq!(PERS_BOAST_INTEL.value_as_f32(), 2.0);
+        assert_eq!(PERS_BOAST_WILLP.value_as_f32(), -1.0);
+        assert_eq!(PERS_BOAST_PERS.value_as_f32(), -2.0);
+        assert_eq!(PERSUASION_POWER1.value_as_i32(), 5);
+        assert_eq!(PERSUASION_POWER2.value_as_i32(), 20);
+        assert_eq!(PERSUASION_POWER3.value_as_i32(), 40);
+        assert_eq!(PERSUASION_ANGLE_MIN.value_as_i32(), 10);
+        assert_eq!(PERSUASION_ANGLE_MAX.value_as_i32(), 90);
+        assert_eq!(PERSUASION_BRIBE_GOLD.value_as_i32(), 10);
+        assert_eq!(PERSUASION_DEMAND_GOLD.value_as_i32(), 10);
+        assert_eq!(PERSUASION_OUTER.value_as_i32(), 50);
+        assert_eq!(PERSUASION_MIDDLE.value_as_i32(), 25);
+        assert_eq!(PERSUASION_INNER.value_as_i32(), 15);
+        assert_eq!(PERSUASION_DEMAND_DISPOSITION.value_as_i32(), -2);
+        assert_eq!(DETECTION_TIMER_SETTING.value_as_f32(), 0.3);
+        assert_eq!(DEATH_DROP_WEAPON_CHANCE.value_as_i32(), 0);
+        assert_eq!(SPEECH_CRAFT_BASE.value_as_f32(), 100.0);
+        assert_eq!(SPEECH_CRAFT_MULT.value_as_f32(), 1.0);
+        assert_eq!(BRIBE_BASE.value_as_f32(), 10.0);
+        assert_eq!(BRIBE_MULT.value_as_f32(), 0.3);
+        assert_eq!(DEMAND_BASE.value_as_f32(), 10.0);
+        assert_eq!(DEMAND_MULT.value_as_f32(), 0.3);
+        assert_eq!(PERSUASION_SHAPE.value_as_f32(), 10.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPersuasionMinDispostion", 0x40a0_0000),
+            ("fPersuasionMaxDisposition", 0x4248_0000),
+            ("fPersuasionBaseValueShape", 0x4168_0000),
+            ("fPersuasionBaseValueMinDispostion", 0x3ecc_cccd),
+            ("fPersuasionBaseValueMaxDisposition", 0x40a0_0000),
+            ("fPersuasionAccuracyMinDispostion", 0x3d4c_cccd),
+            ("fPersuasionAccuracyMaxDisposition", 0x3f80_0000),
+            ("fPersuasionAccuracyMinSelect", 0x0000_0000),
+            ("fPersuasionAccuracyMaxSelect", 0x42c8_0000),
+            ("fPersuasionBaseValueMinSelect", 0x0000_0000),
+            ("fPersuasionBaseValueMaxSelect", 0x42c8_0000),
+            ("fPersuasionMinSelect", 0x0000_0000),
+            ("fPersuasionMaxSelect", 0x42c8_0000),
+            ("iPersuasionBribeScale", 0x0000_0005),
+            ("iPersuasionBribeRefuse", 0x0000_003c),
+            ("iPersuasionBribeCrime", 0x0000_005a),
+            ("iPersuasionDemandScale", 0x0000_0005),
+            ("iPersuasionDemandRefuse", 0x0000_004b),
+            ("fPersuasionMaxInput", 0x42c8_0000),
+            ("fPersuasionMinInput", 0x0000_0000),
+            ("fPersuasionMinPercentCircle", 0x41c8_0000),
+            ("fRepairMin", 0x3f00_0000),
+            ("fRepairMax", 0x4000_0000),
+            ("fRepairScavengeMult", 0x3d4c_cccd),
+            ("fRepairSkillBase", 0x4080_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERSUASION_MIN_DISPOSTION.value_as_f32(), 5.0);
+        assert_eq!(PERSUASION_MAX_DISPOSITION.value_as_f32(), 50.0);
+        assert_eq!(PERSUASION_BASE_VALUE_SHAPE.value_as_f32(), 14.5);
+        assert_eq!(PERSUASION_BASE_VALUE_MIN_DISPOSTION.value_as_f32(), 0.4);
+        assert_eq!(PERSUASION_BASE_VALUE_MAX_DISPOSITION.value_as_f32(), 5.0);
+        assert_eq!(PERSUASION_ACCURACY_MIN_DISPOSTION.value_as_f32(), 0.05);
+        assert_eq!(PERSUASION_ACCURACY_MAX_DISPOSITION.value_as_f32(), 1.0);
+        assert_eq!(PERSUASION_ACCURACY_MIN_SELECT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_ACCURACY_MAX_SELECT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_BASE_VALUE_MIN_SELECT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_BASE_VALUE_MAX_SELECT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_MIN_SELECT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_MAX_SELECT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_BRIBE_SCALE.value_as_i32(), 5);
+        assert_eq!(PERSUASION_BRIBE_REFUSE.value_as_i32(), 60);
+        assert_eq!(PERSUASION_BRIBE_CRIME.value_as_i32(), 90);
+        assert_eq!(PERSUASION_DEMAND_SCALE.value_as_i32(), 5);
+        assert_eq!(PERSUASION_DEMAND_REFUSE.value_as_i32(), 75);
+        assert_eq!(PERSUASION_MAX_INPUT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_MIN_INPUT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_MIN_PERCENT_CIRCLE.value_as_f32(), 25.0);
+        assert_eq!(REPAIR_MIN.value_as_f32(), 0.5);
+        assert_eq!(REPAIR_MAX.value_as_f32(), 2.0);
+        assert_eq!(REPAIR_SCAVENGE_MULT.value_as_f32(), 0.05);
+        assert_eq!(REPAIR_SKILL_BASE.value_as_f32(), 4.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_sixth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fRepairSkillMax", 0x4110_0000),
+            ("fItemRepairCostMult", 0x3f80_0000),
+            ("fRechargeGoldMult", 0x4000_0000),
+            ("fPotionMortPestleMult", 0x3e80_0000),
+            ("fPotionT1MagMult", 0x4020_0000),
+            ("fPotionT1RetMagMult", 0x3ba3_d70a),
+            ("fPotionT1RetDurMult", 0x3b44_9ba6),
+            ("fPotionT1CalMagMult", 0x3b65_6042),
+            ("fPotionT1CalDurMult", 0x3b23_d70a),
+            ("fPotionT1AleMagMult", 0xbc23_d70a),
+            ("fPotionT1AleDurMult", 0xbc23_d70a),
+            ("fPotionT2RetDurMult", 0x3b65_6042),
+            ("fPotionT2CalDurMult", 0x3b23_d70a),
+            ("fPotionT2AleDurMult", 0xbca3_d70a),
+            ("fPotionT3RetMagMult", 0x3ba3_d70a),
+            ("fPotionT3CalMagMult", 0x3b44_9ba6),
+            ("fPotionT3AleMagMult", 0xbc23_d70a),
+            ("fPotionGoldValueMult", 0x3f80_0000),
+            ("fDetectionNightEyeBonus", 0x4040_0000),
+            ("fTorchEvaluationTimer", 0x40a0_0000),
+            ("fEnchantmentPointsMult", 0x3ecc_cccd),
+            ("fEnchantmentEffectPointsMult", 0x3ecc_cccd),
+            ("iPCStartSpellSkillLevel", 0x0000_001e),
+            ("fBuoyancyStone", 0xbf40_0000),
+            ("fBuoyancySodaCan", 0x3f40_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_SIXTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(REPAIR_SKILL_MAX.value_as_f32(), 9.0);
+        assert_eq!(ITEM_REPAIR_COST_MULT.value_as_f32(), 1.0);
+        assert_eq!(RECHARGE_GOLD_MULT.value_as_f32(), 2.0);
+        assert_eq!(POTION_MORT_PESTLE_MULT.value_as_f32(), 0.25);
+        assert_eq!(POTION_T1_MAG_MULT.value_as_f32(), 2.5);
+        assert_eq!(POTION_T1_RET_MAG_MULT.value_as_f32(), 0.005);
+        assert_eq!(POTION_T1_RET_DUR_MULT.value_as_f32(), 0.003);
+        assert_eq!(POTION_T1_CAL_MAG_MULT.value_as_f32(), 0.0035);
+        assert_eq!(POTION_T1_CAL_DUR_MULT.value_as_f32(), 0.0025);
+        assert_eq!(POTION_T1_ALE_MAG_MULT.value_as_f32(), -0.01);
+        assert_eq!(POTION_T1_ALE_DUR_MULT.value_as_f32(), -0.01);
+        assert_eq!(POTION_T2_RET_DUR_MULT.value_as_f32(), 0.0035);
+        assert_eq!(POTION_T2_CAL_DUR_MULT.value_as_f32(), 0.0025);
+        assert_eq!(POTION_T2_ALE_DUR_MULT.value_as_f32(), -0.02);
+        assert_eq!(POTION_T3_RET_MAG_MULT.value_as_f32(), 0.005);
+        assert_eq!(POTION_T3_CAL_MAG_MULT.value_as_f32(), 0.003);
+        assert_eq!(POTION_T3_ALE_MAG_MULT.value_as_f32(), -0.01);
+        assert_eq!(POTION_GOLD_VALUE_MULT.value_as_f32(), 1.0);
+        assert_eq!(DETECTION_NIGHT_EYE_BONUS.value_as_f32(), 3.0);
+        assert_eq!(TORCH_EVALUATION_TIMER.value_as_f32(), 5.0);
+        assert_eq!(ENCHANTMENT_POINTS_MULT.value_as_f32(), 0.4);
+        assert_eq!(ENCHANTMENT_EFFECT_POINTS_MULT.value_as_f32(), 0.4);
+        assert_eq!(PC_START_SPELL_SKILL_LEVEL.value_as_i32(), 30);
+        assert_eq!(BUOYANCY_STONE.value_as_f32(), -0.75);
+        assert_eq!(BUOYANCY_SODA_CAN.value_as_f32(), 0.75);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_sixth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_SIXTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_SIXTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_SIXTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -10043,7 +12455,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 925] = [
+        let initializers: [fn(); 1150] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -10969,6 +13381,231 @@ mod tests {
             initialize_setting_vats_destructible_mult,
             initialize_setting_vats_grenade_chance_mult,
             initialize_setting_vats_grenade_range_mult,
+            initialize_setting_vats_grenade_range_min,
+            initialize_setting_vats_grenade_skill_factor,
+            initialize_setting_vats_range_spread_uncertainty,
+            initialize_setting_combat_grenade_bounce_time_min,
+            initialize_setting_combat_grenade_bounce_time_max,
+            initialize_setting_bs_units_per_foot,
+            initialize_setting_actor_luck_skill_base,
+            initialize_setting_actor_luck_skill_mult,
+            initialize_setting_armor_weight_light_max_mod,
+            initialize_setting_armor_base_skill,
+            initialize_setting_actor_weapon_desirability_damage_mult,
+            initialize_setting_actor_weapon_desirability_skill_mult,
+            initialize_setting_actor_armor_desirability_damage_mult,
+            initialize_setting_actor_armor_desirability_skill_mult,
+            initialize_setting_valueof_item_for_no_ownership,
+            initialize_setting_move_encum_effect,
+            initialize_setting_move_encum_effect_no_wea,
+            initialize_setting_move_run_mult,
+            initialize_setting_move_weight_min,
+            initialize_setting_move_weight_max,
+            initialize_setting_move_no_weapon_mult,
+            initialize_setting_move_sneak_mult,
+            initialize_setting_move_base_speed,
+            initialize_setting_move_leg_condition_mult,
+            initialize_setting_move_swim_walk_base,
+            initialize_setting_move_swim_walk_athletics_mult,
+            initialize_setting_move_swim_run_base,
+            initialize_setting_move_swim_run_athletics_mult,
+            initialize_setting_move_min_fly_speed,
+            initialize_setting_move_max_fly_speed,
+            initialize_setting_jump_fall_height_min,
+            initialize_setting_jump_fall_height_exponent,
+            initialize_setting_jump_fall_height_mult,
+            initialize_setting_jump_fall_velocity_min,
+            initialize_setting_jump_fall_skill_base,
+            initialize_setting_jump_fall_skill_mult,
+            initialize_setting_jump_fall_rider_mult,
+            initialize_setting_jump_height_min,
+            initialize_setting_jump_swimming_mult,
+            initialize_setting_jump_double_mult,
+            initialize_setting_jump_move_base,
+            initialize_setting_jump_move_mult,
+            initialize_setting_perk_heavy_armor_jump_sum,
+            initialize_setting_perk_heavy_armor_sink_sum,
+            initialize_setting_perk_heavy_armor_sink_gravity_mult,
+            initialize_setting_perk_heavy_armor_expert_speed_mult,
+            initialize_setting_perk_heavy_armor_master_speed_mult,
+            initialize_setting_perk_light_armor_expert_speed_mult,
+            initialize_setting_perk_light_armor_novice_damage_mult,
+            initialize_setting_perk_heavy_armor_novice_damage_mult,
+            initialize_setting_perk_heavy_armor_journeyman_damage_mult,
+            initialize_setting_perk_light_armor_journeyman_damage_mult,
+            initialize_setting_perk_jump_fatigue_expert_mult,
+            initialize_setting_horse_turn_degrees_per_second,
+            initialize_setting_horse_turn_degrees_ramp_up_per_second,
+            initialize_setting_min_distance_use_horse,
+            initialize_setting_fall_leg_damage_mult,
+            initialize_setting_fall_leg_damage_chance,
+            initialize_setting_fatigue_return_base,
+            initialize_setting_fatigue_return_mult,
+            initialize_setting_actor_strength_encumbrance_mult,
+            initialize_setting_actor_swim_breath_base,
+            initialize_setting_actor_swim_breath_mult,
+            initialize_setting_actor_swim_breath_damage,
+            initialize_setting_barter_buy_base,
+            initialize_setting_barter_sell_base,
+            initialize_setting_barter_buy_mult,
+            initialize_setting_barter_sell_mult,
+            initialize_setting_item_condition_value_mult,
+            initialize_setting_item_condition_value_exp,
+            initialize_setting_item_condition_value_base,
+            initialize_setting_barter_disp_base,
+            initialize_setting_barter_haggle_disp_mult,
+            initialize_setting_barter_haggle_base,
+            initialize_setting_barter_haggle_max,
+            initialize_setting_barter_haggle_curve,
+            initialize_setting_barter_disposition_mod,
+            initialize_setting_barter_disposition_penalty,
+            initialize_setting_perk_extra_barter_gold_master,
+            initialize_setting_perk_athletics_novice_fatigue_mult,
+            initialize_setting_perk_athletics_apprentice_fatigue_mult,
+            initialize_setting_perk_athletics_journeyman_fatigue_mult,
+            initialize_setting_perk_athletics_expert_fatigue_mult,
+            initialize_setting_perk_athletics_master_fatigue_mult,
+            initialize_setting_level_up_skill_count,
+            initialize_setting_level_up01_mult,
+            initialize_setting_level_up02_mult,
+            initialize_setting_level_up03_mult,
+            initialize_setting_level_up04_mult,
+            initialize_setting_level_up05_mult,
+            initialize_setting_level_up06_mult,
+            initialize_setting_level_up07_mult,
+            initialize_setting_level_up08_mult,
+            initialize_setting_level_up09_mult,
+            initialize_setting_level_up10_mult,
+            initialize_setting_skill_use_spec_mult,
+            initialize_setting_skill_use_major_mult,
+            initialize_setting_skill_use_minor_mult,
+            initialize_setting_crime_gold_attack,
+            initialize_setting_crime_gold_murder,
+            initialize_setting_crime_gold_steal,
+            initialize_setting_crime_gold_pickpocket,
+            initialize_setting_crime_gold_tresspass,
+            initialize_setting_crime_gold_steal_horse,
+            initialize_setting_crime_gold_min_value,
+            initialize_setting_crime_disp_attack,
+            initialize_setting_crime_disp_murder,
+            initialize_setting_crime_disp_steal,
+            initialize_setting_crime_disp_pickpocket,
+            initialize_setting_crime_disp_tresspass,
+            initialize_setting_crime_disp_personal,
+            initialize_setting_crime_days_in_prison_mod,
+            initialize_setting_maximum_wind,
+            initialize_setting_stats_health_start_mult,
+            initialize_setting_stats_health_level_mult,
+            initialize_setting_pc_base_magicka_mult,
+            initialize_setting_npc_base_magicka_mult,
+            initialize_setting_pc_base_health_mult,
+            initialize_setting_training_skills,
+            initialize_setting_torch_light_level_morning,
+            initialize_setting_torch_light_level_night,
+            initialize_setting_torch_light_level_interior,
+            initialize_setting_training_cost_mult,
+            initialize_setting_pers_admire_aggr,
+            initialize_setting_pers_admire_conf,
+            initialize_setting_pers_admire_ener,
+            initialize_setting_pers_admire_resp,
+            initialize_setting_pers_admire_stre,
+            initialize_setting_pers_admire_intel,
+            initialize_setting_pers_admire_willp,
+            initialize_setting_pers_admire_pers,
+            initialize_setting_pers_joke_aggr,
+            initialize_setting_pers_joke_conf,
+            initialize_setting_pers_joke_ener,
+            initialize_setting_pers_joke_resp,
+            initialize_setting_pers_joke_stre,
+            initialize_setting_pers_joke_intel,
+            initialize_setting_pers_joke_willp,
+            initialize_setting_pers_joke_pers,
+            initialize_setting_pers_bully_aggr,
+            initialize_setting_pers_bully_conf,
+            initialize_setting_pers_bully_ener,
+            initialize_setting_pers_bully_resp,
+            initialize_setting_pers_bully_stre,
+            initialize_setting_pers_bully_intel,
+            initialize_setting_pers_bully_willp,
+            initialize_setting_pers_bully_pers,
+            initialize_setting_pers_boast_aggr,
+            initialize_setting_pers_boast_conf,
+            initialize_setting_pers_boast_ener,
+            initialize_setting_pers_boast_resp,
+            initialize_setting_pers_boast_stre,
+            initialize_setting_pers_boast_intel,
+            initialize_setting_pers_boast_willp,
+            initialize_setting_pers_boast_pers,
+            initialize_setting_persuasion_power1,
+            initialize_setting_persuasion_power2,
+            initialize_setting_persuasion_power3,
+            initialize_setting_persuasion_angle_min,
+            initialize_setting_persuasion_angle_max,
+            initialize_setting_persuasion_bribe_gold,
+            initialize_setting_persuasion_demand_gold,
+            initialize_setting_persuasion_outer,
+            initialize_setting_persuasion_middle,
+            initialize_setting_persuasion_inner,
+            initialize_setting_persuasion_demand_disposition,
+            initialize_setting_detection_timer_setting,
+            initialize_setting_death_drop_weapon_chance,
+            initialize_setting_speech_craft_base,
+            initialize_setting_speech_craft_mult,
+            initialize_setting_bribe_base,
+            initialize_setting_bribe_mult,
+            initialize_setting_demand_base,
+            initialize_setting_demand_mult,
+            initialize_setting_persuasion_shape,
+            initialize_setting_persuasion_min_dispostion,
+            initialize_setting_persuasion_max_disposition,
+            initialize_setting_persuasion_base_value_shape,
+            initialize_setting_persuasion_base_value_min_dispostion,
+            initialize_setting_persuasion_base_value_max_disposition,
+            initialize_setting_persuasion_accuracy_min_dispostion,
+            initialize_setting_persuasion_accuracy_max_disposition,
+            initialize_setting_persuasion_accuracy_min_select,
+            initialize_setting_persuasion_accuracy_max_select,
+            initialize_setting_persuasion_base_value_min_select,
+            initialize_setting_persuasion_base_value_max_select,
+            initialize_setting_persuasion_min_select,
+            initialize_setting_persuasion_max_select,
+            initialize_setting_persuasion_bribe_scale,
+            initialize_setting_persuasion_bribe_refuse,
+            initialize_setting_persuasion_bribe_crime,
+            initialize_setting_persuasion_demand_scale,
+            initialize_setting_persuasion_demand_refuse,
+            initialize_setting_persuasion_max_input,
+            initialize_setting_persuasion_min_input,
+            initialize_setting_persuasion_min_percent_circle,
+            initialize_setting_repair_min,
+            initialize_setting_repair_max,
+            initialize_setting_repair_scavenge_mult,
+            initialize_setting_repair_skill_base,
+            initialize_setting_repair_skill_max,
+            initialize_setting_item_repair_cost_mult,
+            initialize_setting_recharge_gold_mult,
+            initialize_setting_potion_mort_pestle_mult,
+            initialize_setting_potion_t1_mag_mult,
+            initialize_setting_potion_t1_ret_mag_mult,
+            initialize_setting_potion_t1_ret_dur_mult,
+            initialize_setting_potion_t1_cal_mag_mult,
+            initialize_setting_potion_t1_cal_dur_mult,
+            initialize_setting_potion_t1_ale_mag_mult,
+            initialize_setting_potion_t1_ale_dur_mult,
+            initialize_setting_potion_t2_ret_dur_mult,
+            initialize_setting_potion_t2_cal_dur_mult,
+            initialize_setting_potion_t2_ale_dur_mult,
+            initialize_setting_potion_t3_ret_mag_mult,
+            initialize_setting_potion_t3_cal_mag_mult,
+            initialize_setting_potion_t3_ale_mag_mult,
+            initialize_setting_potion_gold_value_mult,
+            initialize_setting_detection_night_eye_bonus,
+            initialize_setting_torch_evaluation_timer,
+            initialize_setting_enchantment_points_mult,
+            initialize_setting_enchantment_effect_points_mult,
+            initialize_setting_pc_start_spell_skill_level,
+            initialize_setting_buoyancy_stone,
+            initialize_setting_buoyancy_soda_can,
         ];
         for initialize in initializers {
             initialize();
@@ -11047,8 +13684,26 @@ mod tests {
         assert_eq!(found, Some(THIRTY_SIXTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_EIGHTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_FIFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_FIFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_SIXTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 925);
+            assert_eq!(collection.registered_count(), 1150);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
