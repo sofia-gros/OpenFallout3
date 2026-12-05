@@ -3109,3 +3109,2336 @@ mod s2_n2_hkp_data_dtor_tests {
         assert_eq!(state.vtable, 0xdcc494);
     }
 }
+
+// ----------------------------------------------------------------
+// The Havok array-and-release destructor family.
+//
+// Nine bodies share three release shapes. The first is the
+// Havok array buffer free: when the signed capacity-and-flags
+// word is non-negative, the buffer is released through the
+// Havok heap free with a byte count of the masked capacity
+// times the element size and the fixed tag word 0x17. The
+// second is the common Havok object release, called on array
+// elements and members, in most of these bodies with no null
+// test on the element. The third is the shared word-counted
+// member release already used by the constraint data bodies
+// above (gate word at byte offset 4, count word at byte
+// offset 6, deleting entry at count zero with flag one).
+//
+// Two bodies call sibling bodies of this same family on an
+// embedded sub-object: the physics context body runs the
+// process context body on its offset-0x08 sub-object, and the
+// simple constraint contact manager body runs the constraint
+// instance body on its offset-0x44 sub-object. The chain
+// instance body ends with a tail jump into the constraint
+// instance body on the very same object, whose leading layout
+// (offsets 0x00..0x1c) the chain body shares.
+
+/// Signature of the Havok heap buffer free. The entry receives
+/// the buffer pointer, the byte count and the tag word the
+/// call site fixes.
+pub type HavokHeapBufferFreeFn = fn(*mut u8, u32, u32);
+
+/// Signature of the Havok heap scalar free. The entry receives
+/// the scalar pointer.
+pub type HavokHeapScalarFreeFn = fn(*mut u8);
+
+/// Signature of the memory manager free. The entry receives
+/// the pointer to release; the manager itself is implicit.
+pub type MemoryManagerFreeFn = fn(*mut u8);
+
+/// Signature of the plain allocator free. The entry receives
+/// the pointer to release, which may be null; the call is made
+/// unconditionally at its call sites.
+pub type NiAllocatorFreeFn = fn(*mut u8);
+
+/// Signature of the vector destructor iterator. The entry
+/// receives the array pointer, the element size, the element
+/// count (read by the caller from the word four bytes before
+/// the array) and the element destructor word.
+pub type VectorDtorIteratorFn = fn(*mut u8, u32, u32, usize);
+
+/// Signature of the common Havok object release. The entry
+/// receives the object to release.
+pub type HavokObjectReleaseFn = fn(*mut u8);
+
+/// Signature of a teardown entry that receives a raw object
+/// pointer: a base class body or a member teardown whose
+/// effects live entirely inside the entry.
+pub type RawTeardownFn = fn(*mut u8);
+
+/// Tag word carried by every Havok array buffer free in this
+/// family.
+pub const HAVOK_ARRAY_FREE_TAG: u32 = 0x17;
+
+/// Mask that strips the flag bits from a Havok array
+/// capacity-and-flags word, leaving the capacity.
+pub const HAVOK_ARRAY_CAPACITY_MASK: u32 = 0x3fffffff;
+
+/// Runs one Havok array buffer free: only when the signed
+/// capacity-and-flags word is non-negative, the buffer is
+/// released with a byte count of the masked capacity times
+/// the element size and the fixed tag word. The array's own
+/// fields are never written here; any reset is the caller's
+/// own step.
+fn free_havok_array_buffer(
+    heap_free: HavokHeapBufferFreeFn,
+    data: *mut u8,
+    cap_flags: u32,
+    elem_size: u32,
+) {
+    if (cap_flags as i32) >= 0 {
+        heap_free(
+            data,
+            (cap_flags & HAVOK_ARRAY_CAPACITY_MASK).wrapping_mul(elem_size),
+            HAVOK_ARRAY_FREE_TAG,
+        );
+    }
+}
+
+// ----------------------------------------------------------------
+// The pose array body: a counted string array, then a counted
+// entry array whose entries each own a heap scalar buffer.
+
+/// Own class table word of the pose array class.
+pub const BHK_POSE_ARRAY_TABLE_WORD: usize = 0xe7a2b4;
+
+/// Extent of the pose array class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BHK_POSE_ARRAY_EXTENT: u32 = 0x18;
+
+/// Element destructor word run over the bone-name array.
+pub const BHK_POSE_ARRAY_NAME_ELEMENT_DTOR_WORD: usize = 0x422950;
+
+/// The caller-supplied hooks for the pose array teardown.
+pub struct BhkPoseArrayTeardownHooks {
+    /// The vector destructor iterator, run over the bone-name
+    /// array when it is non-null.
+    pub vector_dtor_iterator: VectorDtorIteratorFn,
+    /// The memory manager free, run on the bone-name array's
+    /// header word, on each entry and on the entry array.
+    pub memory_manager_free: MemoryManagerFreeFn,
+    /// The Havok heap scalar free, run on an entry's buffer
+    /// when that buffer is non-null.
+    pub heap_scalar_free: HavokHeapScalarFreeFn,
+    /// The base class teardown, run as the body's last step.
+    pub base_destroy: RawTeardownFn,
+}
+
+/// State of the pose array object. The destructor reads the
+/// bone-name array word at offset 0x0c, the entry count at
+/// offset 0x10 and the entry array word at offset 0x14, and
+/// writes only the table word.
+#[repr(C)]
+pub struct BhkPoseArrayState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled region (offsets 0x04..0x0c); never read or
+    /// written by the body.
+    pub reserved_0x04: [u8; 8],
+    /// Bone-name array word (offset 0x0c): an array of counted
+    /// strings whose element count sits in the word four bytes
+    /// before it. The word is never written.
+    pub bone_names_0x0c: *mut u8,
+    /// Entry count (offset 0x10), compared unsigned. The field
+    /// is never written.
+    pub entry_count_0x10: u32,
+    /// Entry array word (offset 0x14): an array of entry
+    /// pointers, re-read on every loop iteration together with
+    /// the count. The word is never written.
+    pub entries_0x14: *mut *mut u8,
+}
+
+impl BhkPoseArrayState {
+    /// An empty object: no table word, null arrays and a zero
+    /// entry count.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 8],
+            bone_names_0x0c: ptr::null_mut(),
+            entry_count_0x10: 0,
+            entries_0x14: ptr::null_mut(),
+        }
+    }
+}
+
+/// Teardown for the pose array object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. When the bone-name array word is non-null, the vector
+///    destructor iterator runs over it (element size 4, count
+///    read from the word four bytes before the array, the
+///    name element destructor word), then the memory manager
+///    free runs on that header word.
+/// 3. When the entry array word is non-null, each entry below
+///    the unsigned count is visited: a null entry is skipped;
+///    a live entry whose buffer word at its offset 4 is
+///    non-null releases that buffer through the heap scalar
+///    free, and the entry itself is then released through the
+///    memory manager free. After the loop the memory manager
+///    free runs on the entry array itself — inside the same
+///    branch, so it runs even when the count is zero.
+/// 4. The base teardown hook runs.
+pub fn destroy_bhk_pose_array(
+    state: &mut BhkPoseArrayState,
+    hooks: &BhkPoseArrayTeardownHooks,
+) {
+    state.vtable = BHK_POSE_ARRAY_TABLE_WORD;
+    let names = state.bone_names_0x0c;
+    if !names.is_null() {
+        // The caller guarantees the array carries its element
+        // count in the word four bytes before it.
+        let count = unsafe { *(names.sub(4) as *const u32) };
+        (hooks.vector_dtor_iterator)(
+            names,
+            4,
+            count,
+            BHK_POSE_ARRAY_NAME_ELEMENT_DTOR_WORD,
+        );
+        (hooks.memory_manager_free)(unsafe { names.sub(4) });
+    }
+    if !state.entries_0x14.is_null() {
+        let mut index: u32 = 0;
+        while index < state.entry_count_0x10 {
+            let array = state.entries_0x14;
+            // The caller guarantees the array holds at least
+            // `entry_count_0x10` entry slots.
+            let item = unsafe { *array.add(index as usize) };
+            if !item.is_null() {
+                // The buffer word sits at the entry's offset
+                // 4, a word-aligned but pointer-unaligned
+                // position in this layout.
+                let buffer =
+                    unsafe { ptr::read_unaligned(item.add(4) as *const *mut u8) };
+                if !buffer.is_null() {
+                    (hooks.heap_scalar_free)(buffer);
+                }
+                (hooks.memory_manager_free)(item);
+            }
+            index += 1;
+        }
+        let array = state.entries_0x14;
+        (hooks.memory_manager_free)(array as *mut u8);
+    }
+    (hooks.base_destroy)(state as *mut BhkPoseArrayState as *mut u8);
+}
+
+// ----------------------------------------------------------------
+// The extended mesh shape data body: one counted item array,
+// then the same base teardown as the pose array body.
+
+/// Own class table word of the extended mesh shape data class.
+pub const BHK_EXTENDED_MESH_SHAPE_DATA_TABLE_WORD: usize = 0xe7b56c;
+
+/// Extent of the extended mesh shape data class.
+pub const BHK_EXTENDED_MESH_SHAPE_DATA_EXTENT: u32 = 0x10;
+
+/// Element destructor word run over the item array.
+pub const BHK_EXTENDED_MESH_SHAPE_DATA_ELEMENT_DTOR_WORD: usize = 0x94edd0;
+
+/// The caller-supplied hooks for the extended mesh shape data
+/// teardown.
+pub struct BhkExtendedMeshShapeDataTeardownHooks {
+    /// The vector destructor iterator, run over the item array
+    /// when it is non-null.
+    pub vector_dtor_iterator: VectorDtorIteratorFn,
+    /// The memory manager free, run on the item array's header
+    /// word.
+    pub memory_manager_free: MemoryManagerFreeFn,
+    /// The base class teardown, run as the body's last step.
+    pub base_destroy: RawTeardownFn,
+}
+
+/// State of the extended mesh shape data object. The
+/// destructor reads only the item array word at offset 0x0c
+/// and writes only the table word.
+#[repr(C)]
+pub struct BhkExtendedMeshShapeDataState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled region (offsets 0x04..0x0c); never read or
+    /// written by the body.
+    pub reserved_0x04: [u8; 8],
+    /// Item array word (offset 0x0c): an array whose element
+    /// count sits in the word four bytes before it. The word
+    /// is never written.
+    pub items_0x0c: *mut u8,
+}
+
+impl BhkExtendedMeshShapeDataState {
+    /// An empty object: no table word and a null item array.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 8],
+            items_0x0c: ptr::null_mut(),
+        }
+    }
+}
+
+/// Teardown for the extended mesh shape data object. The
+/// steps run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. When the item array word is non-null, the vector
+///    destructor iterator runs over it (element size 0x14,
+///    count read from the word four bytes before the array,
+///    the item element destructor word), then the memory
+///    manager free runs on that header word.
+/// 3. The base teardown hook runs.
+pub fn destroy_bhk_extended_mesh_shape_data(
+    state: &mut BhkExtendedMeshShapeDataState,
+    hooks: &BhkExtendedMeshShapeDataTeardownHooks,
+) {
+    state.vtable = BHK_EXTENDED_MESH_SHAPE_DATA_TABLE_WORD;
+    let items = state.items_0x0c;
+    if !items.is_null() {
+        // The caller guarantees the array carries its element
+        // count in the word four bytes before it.
+        let count = unsafe { *(items.sub(4) as *const u32) };
+        (hooks.vector_dtor_iterator)(
+            items,
+            0x14,
+            count,
+            BHK_EXTENDED_MESH_SHAPE_DATA_ELEMENT_DTOR_WORD,
+        );
+        (hooks.memory_manager_free)(unsafe { items.sub(4) });
+    }
+    (hooks.base_destroy)(state as *mut BhkExtendedMeshShapeDataState as *mut u8);
+}
+
+// ----------------------------------------------------------------
+// The extra data body: a member teardown on the embedded
+// member at offset 0x0c, the member's own table store, and an
+// unconditional free of the member's buffer word.
+
+/// Own class table word of the extra data class.
+pub const BHK_EXTRA_DATA_TABLE_WORD: usize = 0xe7a35c;
+
+/// Table word stored on the embedded member after its
+/// teardown runs.
+pub const BHK_EXTRA_DATA_MEMBER_TABLE_WORD: usize = 0xe7a348;
+
+/// Extent of the extra data class.
+pub const BHK_EXTRA_DATA_EXTENT: u32 = 0x24;
+
+/// State of the member embedded at offset 0x0c of the extra
+/// data object. The body runs the member teardown on it,
+/// stores its table word and frees its buffer word at its
+/// offset 4.
+#[repr(C)]
+pub struct BhkExtraDataMemberState {
+    /// Member table word (offset 0 of the member).
+    pub vtable: usize,
+    /// Member buffer word (offset 4 of the member), freed
+    /// unconditionally. The word is never written.
+    pub buffer_0x04: *mut u8,
+}
+
+impl BhkExtraDataMemberState {
+    /// An empty member: no table word and a null buffer word.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            buffer_0x04: ptr::null_mut(),
+        }
+    }
+}
+
+/// The caller-supplied hooks for the extra data teardown.
+pub struct BhkExtraDataTeardownHooks {
+    /// The member teardown, run on the embedded member before
+    /// its table word is stored.
+    pub member_teardown: RawTeardownFn,
+    /// The plain allocator free, run on the member's buffer
+    /// word unconditionally.
+    pub ni_free: NiAllocatorFreeFn,
+    /// The base class teardown, run as the body's last step.
+    pub base_destroy: RawTeardownFn,
+}
+
+/// State of the extra data object. The destructor touches
+/// only the table word and the embedded member at offset
+/// 0x0c.
+#[repr(C)]
+pub struct BhkExtraDataState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled region (offsets 0x04..0x0c); never read or
+    /// written by the body.
+    pub reserved_0x04: [u8; 8],
+    /// The embedded member at offset 0x0c.
+    pub member_0x0c: BhkExtraDataMemberState,
+}
+
+impl BhkExtraDataState {
+    /// An empty object: no table word and an empty member.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 8],
+            member_0x0c: BhkExtraDataMemberState::new(),
+        }
+    }
+}
+
+/// Teardown for the extra data object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The member teardown hook runs on the embedded member
+///    at offset 0x0c.
+/// 3. The member's table word is stored.
+/// 4. The plain allocator free runs on the member's buffer
+///    word — unconditionally, so a null buffer is passed
+///    through exactly as the body passes it.
+/// 5. The base teardown hook runs.
+pub fn destroy_bhk_extra_data(
+    state: &mut BhkExtraDataState,
+    hooks: &BhkExtraDataTeardownHooks,
+) {
+    state.vtable = BHK_EXTRA_DATA_TABLE_WORD;
+    (hooks.member_teardown)(&mut state.member_0x0c as *mut BhkExtraDataMemberState as *mut u8);
+    state.member_0x0c.vtable = BHK_EXTRA_DATA_MEMBER_TABLE_WORD;
+    (hooks.ni_free)(state.member_0x0c.buffer_0x04);
+    (hooks.base_destroy)(state as *mut BhkExtraDataState as *mut u8);
+}
+
+// ----------------------------------------------------------------
+// The process context body: two Havok array buffer frees and
+// nothing else. It is also the body the physics context body
+// runs on its embedded sub-object.
+
+/// Own class table word of the process context class.
+pub const HK_PROCESS_CONTEXT_TABLE_WORD: usize = 0xe7bf2c;
+
+/// State of the process context object. The destructor reads
+/// the two array data words at offsets 0x08 and 0x2c and the
+/// two capacity-and-flags words at offsets 0x10 and 0x34,
+/// and writes only the table word.
+#[repr(C)]
+pub struct HkProcessContextState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled word (offset 0x04); never read or written.
+    pub reserved_0x04: [u8; 4],
+    /// First array data word (offset 0x08). Never written.
+    pub first_data_0x08: *mut u8,
+    /// First array size word (offset 0x0c); never read or
+    /// written by the body.
+    pub first_size_0x0c: u32,
+    /// First array capacity-and-flags word (offset 0x10).
+    /// Never written.
+    pub first_cap_0x10: u32,
+    /// Unmodelled region (offsets 0x14..0x2c); never read or
+    /// written by the body.
+    pub reserved_0x14: [u8; 0x18],
+    /// Second array data word (offset 0x2c). Never written.
+    pub second_data_0x2c: *mut u8,
+    /// Second array size word (offset 0x30); never read or
+    /// written by the body.
+    pub second_size_0x30: u32,
+    /// Second array capacity-and-flags word (offset 0x34).
+    /// Never written.
+    pub second_cap_0x34: u32,
+}
+
+impl HkProcessContextState {
+    /// An empty object: no table word, null array data words
+    /// and zero capacity words.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 4],
+            first_data_0x08: ptr::null_mut(),
+            first_size_0x0c: 0,
+            first_cap_0x10: 0,
+            reserved_0x14: [0; 0x18],
+            second_data_0x2c: ptr::null_mut(),
+            second_size_0x30: 0,
+            second_cap_0x34: 0,
+        }
+    }
+}
+
+/// Teardown for the process context object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The second array's buffer free runs (data at offset
+///    0x2c, capacity-and-flags at offset 0x34, element size
+///    4).
+/// 3. The first array's buffer free runs (data at offset
+///    0x08, capacity-and-flags at offset 0x10, element size
+///    4).
+///
+/// There is no base call and no final store: the body simply
+/// returns after the two frees.
+pub fn destroy_hk_process_context(
+    state: &mut HkProcessContextState,
+    heap_free: HavokHeapBufferFreeFn,
+) {
+    state.vtable = HK_PROCESS_CONTEXT_TABLE_WORD;
+    free_havok_array_buffer(heap_free, state.second_data_0x2c, state.second_cap_0x34, 4);
+    free_havok_array_buffer(heap_free, state.first_data_0x08, state.first_cap_0x10, 4);
+}
+
+// ----------------------------------------------------------------
+// The physics context body: listener table stores, a reverse
+// entity-removal walk over its entity array, two array buffer
+// frees, a second round of listener table stores, the process
+// context body on the embedded sub-object, and the shared
+// base table store.
+
+/// Own class table word of the physics context class.
+pub const HKP_PHYSICS_CONTEXT_TABLE_WORD: usize = 0xe7bfa8;
+
+/// Table word first stored on the embedded process context
+/// sub-object at offset 0x08.
+pub const HKP_PHYSICS_CONTEXT_SUB_OBJECT_TABLE_WORD: usize = 0xe7bf98;
+
+/// Table words first stored on the five listener sub-objects
+/// at offsets 0x58, 0x5c, 0x60, 0x64 and 0x68, in that order.
+pub const HKP_PHYSICS_CONTEXT_LISTENER_TABLE_WORDS: [usize; 5] =
+    [0xe7bf8c, 0xe7bf74, 0xe7bf5c, 0xe7bf4c, 0xe7bf3c];
+
+/// Table words stored on the five listener sub-objects in
+/// the second round, at offsets 0x68, 0x64, 0x60, 0x5c and
+/// 0x58, in that order.
+pub const HKP_PHYSICS_CONTEXT_LISTENER_BASE_TABLE_WORDS: [usize; 5] =
+    [0xe7bf00, 0xe7bf10, 0xde7434, 0xdcd094, 0xe7bef4];
+
+/// Signature of the entity-removal entry of the physics
+/// context body. The entry receives the owner object and one
+/// entity pointer from the entity array.
+pub type PhysicsContextEntityRemoveFn = fn(*mut u8, *mut u8);
+
+/// The caller-supplied hooks for the physics context
+/// teardown.
+pub struct HkpPhysicsContextTeardownHooks {
+    /// The entity-removal entry, run once per entity in
+    /// reverse index order.
+    pub entity_remove: PhysicsContextEntityRemoveFn,
+    /// The Havok heap buffer free, run on both arrays and,
+    /// through the embedded process context body, on the
+    /// sub-object's two arrays.
+    pub heap_free: HavokHeapBufferFreeFn,
+}
+
+/// State of the physics context object. The destructor reads
+/// the entity array word at offset 0x6c and its signed count
+/// at offset 0x70 before any store, the array fields at
+/// offsets 0x74..0x84, and writes the table words at offsets
+/// 0, 0x08 and 0x58..0x6c.
+#[repr(C)]
+pub struct HkpPhysicsContextState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// The embedded process context sub-object region
+    /// (offsets 0x08..0x58); its teardown is the process
+    /// context body run on the address at offset 0x08.
+    pub process_context_0x08: [u8; 0x50],
+    /// Listener sub-object table word (offset 0x58).
+    pub listener_table_0x58: usize,
+    /// Listener sub-object table word (offset 0x5c).
+    pub listener_table_0x5c: usize,
+    /// Listener sub-object table word (offset 0x60).
+    pub listener_table_0x60: usize,
+    /// Listener sub-object table word (offset 0x64).
+    pub listener_table_0x64: usize,
+    /// Listener sub-object table word (offset 0x68).
+    pub listener_table_0x68: usize,
+    /// Entity array word (offset 0x6c): an array of entity
+    /// pointers, re-read on every walk iteration. Never
+    /// written.
+    pub entities_0x6c: *mut *mut u8,
+    /// Signed entity count (offset 0x70), read once before
+    /// the table stores to form the starting index. Never
+    /// written.
+    pub entity_count_0x70: i32,
+    /// Entity array capacity-and-flags word (offset 0x74).
+    /// Never written.
+    pub entities_cap_0x74: u32,
+    /// Second array data word (offset 0x78). Never written.
+    pub second_data_0x78: *mut u8,
+    /// Second array size word (offset 0x7c); never read or
+    /// written by the body.
+    pub second_size_0x7c: u32,
+    /// Second array capacity-and-flags word (offset 0x80).
+    /// Never written.
+    pub second_cap_0x80: u32,
+}
+
+impl HkpPhysicsContextState {
+    /// An empty object: no table words, a null entity array
+    /// and zero counts and capacities.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            process_context_0x08: [0; 0x50],
+            listener_table_0x58: 0,
+            listener_table_0x5c: 0,
+            listener_table_0x60: 0,
+            listener_table_0x64: 0,
+            listener_table_0x68: 0,
+            entities_0x6c: ptr::null_mut(),
+            entity_count_0x70: 0,
+            entities_cap_0x74: 0,
+            second_data_0x78: ptr::null_mut(),
+            second_size_0x7c: 0,
+            second_cap_0x80: 0,
+        }
+    }
+}
+
+/// Teardown for the physics context object. The steps run in
+/// exactly this order:
+///
+/// 1. The starting index is formed as the entity count minus
+///    one, read before any store.
+/// 2. The own table word is restored at offset 0; the
+///    sub-object table word is stored at offset 0x08; the
+///    five listener table words are stored at offsets
+///    0x58..0x6c.
+/// 3. The entity-removal entry runs on each entity from the
+///    starting index down to zero; a negative starting index
+///    skips the walk entirely.
+/// 4. The second array's buffer free runs (data at offset
+///    0x78, capacity-and-flags at offset 0x80, element size
+///    4), then the entity array's buffer free runs (data at
+///    offset 0x6c, capacity-and-flags at offset 0x74, element
+///    size 4).
+/// 5. The second round of listener table words is stored at
+///    offsets 0x68, 0x64, 0x60, 0x5c and 0x58.
+/// 6. The process context body runs on the sub-object at
+///    offset 0x08.
+/// 7. The shared base table word is stored at offset 0.
+pub fn destroy_hkp_physics_context(
+    state: &mut HkpPhysicsContextState,
+    hooks: &HkpPhysicsContextTeardownHooks,
+) {
+    let owner = state as *mut HkpPhysicsContextState as *mut u8;
+    let mut index: i32 = state.entity_count_0x70.wrapping_sub(1);
+    state.vtable = HKP_PHYSICS_CONTEXT_TABLE_WORD;
+    // The sub-object's first table store, at offset 0x08.
+    let sub_object = unsafe { &mut *(owner.add(0x08) as *mut HkProcessContextState) };
+    sub_object.vtable = HKP_PHYSICS_CONTEXT_SUB_OBJECT_TABLE_WORD;
+    state.listener_table_0x58 = HKP_PHYSICS_CONTEXT_LISTENER_TABLE_WORDS[0];
+    state.listener_table_0x5c = HKP_PHYSICS_CONTEXT_LISTENER_TABLE_WORDS[1];
+    state.listener_table_0x60 = HKP_PHYSICS_CONTEXT_LISTENER_TABLE_WORDS[2];
+    state.listener_table_0x64 = HKP_PHYSICS_CONTEXT_LISTENER_TABLE_WORDS[3];
+    state.listener_table_0x68 = HKP_PHYSICS_CONTEXT_LISTENER_TABLE_WORDS[4];
+    while index >= 0 {
+        let array = state.entities_0x6c;
+        // The caller guarantees the array holds at least
+        // `entity_count_0x70` entity pointers.
+        let entity = unsafe { *array.add(index as usize) };
+        (hooks.entity_remove)(owner, entity);
+        index = index.wrapping_sub(1);
+    }
+    free_havok_array_buffer(hooks.heap_free, state.second_data_0x78, state.second_cap_0x80, 4);
+    free_havok_array_buffer(
+        hooks.heap_free,
+        state.entities_0x6c as *mut u8,
+        state.entities_cap_0x74,
+        4,
+    );
+    state.listener_table_0x68 = HKP_PHYSICS_CONTEXT_LISTENER_BASE_TABLE_WORDS[0];
+    state.listener_table_0x64 = HKP_PHYSICS_CONTEXT_LISTENER_BASE_TABLE_WORDS[1];
+    state.listener_table_0x60 = HKP_PHYSICS_CONTEXT_LISTENER_BASE_TABLE_WORDS[2];
+    state.listener_table_0x5c = HKP_PHYSICS_CONTEXT_LISTENER_BASE_TABLE_WORDS[3];
+    state.listener_table_0x58 = HKP_PHYSICS_CONTEXT_LISTENER_BASE_TABLE_WORDS[4];
+    destroy_hk_process_context(sub_object, hooks.heap_free);
+    state.vtable = HKP_CONSTRAINT_DATA_BASE_TABLE_WORD;
+}
+
+// ----------------------------------------------------------------
+// The constraint instance body: a sub-object table store, two
+// gated object releases, a type-tagged node-list walk whose
+// tail node survives, a word-counted member release, and the
+// shared base table store.
+
+/// Table word stored at offset 0 by the constraint instance
+/// body; the body stores no own-class table word of its own.
+pub const HKP_CONSTRAINT_INSTANCE_TABLE_WORD: usize = 0xe7ce98;
+
+/// Type word at or above which a node of the constraint
+/// instance's node list is released by the walk; the first
+/// node below it ends the walk and is not freed.
+pub const HKP_CONSTRAINT_INSTANCE_NODE_FREE_TYPE: u16 = 0x17;
+
+/// Tag word carried by the node walk's heap frees.
+pub const HKP_CONSTRAINT_INSTANCE_NODE_FREE_TAG: u32 = 0x2c;
+
+/// The caller-supplied hooks for the constraint instance
+/// teardown.
+pub struct HkpConstraintInstanceTeardownHooks {
+    /// The Havok heap buffer free, run on each freed node
+    /// with the byte count read from the node's own word at
+    /// its offset 0x10 and the node tag word.
+    pub heap_free: HavokHeapBufferFreeFn,
+    /// The common Havok object release, run on the two gated
+    /// member words.
+    pub object_release: HavokObjectReleaseFn,
+    /// The deleting entry run on the offset-0x0c member when
+    /// its word-counted release reaches zero.
+    pub deleting_call: HavokMemberDeletingCallFn,
+}
+
+/// State of the constraint instance object. The destructor
+/// reads the member words at offsets 0x0c, 0x14 and 0x18 and
+/// the node list head at offset 0x10, and writes only the
+/// table word at offset 0.
+#[repr(C)]
+pub struct HkpConstraintInstanceState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled region (offsets 0x04..0x0c); never read or
+    /// written by the body.
+    pub reserved_0x04: [u8; 8],
+    /// Word-counted member word (offset 0x0c), released last
+    /// through the shared member release when non-null. The
+    /// word is never written.
+    pub member_0x0c: *mut u8,
+    /// Node list head word (offset 0x10). The word is never
+    /// written; the nodes it chains are read and freed by
+    /// the walk.
+    pub node_list_0x10: *mut u8,
+    /// First gated member word (offset 0x14), released when
+    /// non-null. The word is never written.
+    pub first_0x14: *mut u8,
+    /// Second gated member word (offset 0x18), released when
+    /// non-null. The word is never written.
+    pub second_0x18: *mut u8,
+}
+
+impl HkpConstraintInstanceState {
+    /// An empty object: no table word and all member words
+    /// null.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 8],
+            member_0x0c: ptr::null_mut(),
+            node_list_0x10: ptr::null_mut(),
+            first_0x14: ptr::null_mut(),
+            second_0x18: ptr::null_mut(),
+        }
+    }
+}
+
+/// Teardown for the constraint instance object. The steps
+/// run in exactly this order:
+///
+/// 1. The sub-object table word is stored at offset 0.
+/// 2. When the member word at offset 0x14 is non-null, the
+///    object release runs on it.
+/// 3. When the member word at offset 0x18 is non-null, the
+///    object release runs on it.
+/// 4. The node walk: starting from the head word at offset
+///    0x10, while the current node is non-null-checked once
+///    at entry and its type word at its offset 0 is at or
+///    above the free threshold, the node's next word at its
+///    offset 0x14 is read, the node is freed through the
+///    heap free with the byte count from its word at offset
+///    0x10 and the node tag word, and the walk continues at
+///    the next node. The first node below the threshold is
+///    NOT freed and ends the walk.
+/// 5. When the member word at offset 0x0c is non-null, the
+///    shared word-counted member release runs on it.
+/// 6. The shared base table word is stored at offset 0.
+pub fn destroy_hkp_constraint_instance(
+    state: &mut HkpConstraintInstanceState,
+    hooks: &HkpConstraintInstanceTeardownHooks,
+) {
+    state.vtable = HKP_CONSTRAINT_INSTANCE_TABLE_WORD;
+    let first = state.first_0x14;
+    if !first.is_null() {
+        (hooks.object_release)(first);
+    }
+    let second = state.second_0x18;
+    if !second.is_null() {
+        (hooks.object_release)(second);
+    }
+    let mut node = state.node_list_0x10;
+    if !node.is_null() && unsafe { *(node as *const u16) } >= HKP_CONSTRAINT_INSTANCE_NODE_FREE_TYPE
+    {
+        loop {
+            // The caller guarantees the chain holds together
+            // exactly as the body walks it: each freed node
+            // supplies its own next word before it is freed,
+            // and the walk's last test reads the tail node's
+            // type word.
+            // The next word sits at the node's offset 0x14,
+            // a word-aligned but pointer-unaligned position
+            // in this layout.
+            let next =
+                unsafe { ptr::read_unaligned(node.add(0x14) as *const *mut u8) };
+            let bytes = unsafe { *(node.add(0x10) as *const u16) } as u32;
+            (hooks.heap_free)(node, bytes, HKP_CONSTRAINT_INSTANCE_NODE_FREE_TAG);
+            node = next;
+            if unsafe { *(node as *const u16) } < HKP_CONSTRAINT_INSTANCE_NODE_FREE_TYPE {
+                break;
+            }
+        }
+    }
+    let member = state.member_0x0c;
+    if !member.is_null() {
+        release_havok_constraint_member(member, hooks.deleting_call);
+    }
+    state.vtable = HKP_CONSTRAINT_DATA_BASE_TABLE_WORD;
+}
+
+// ----------------------------------------------------------------
+// The simple constraint contact manager body: a gated detach
+// call on behalf of its embedded constraint instance, three
+// zero stores into that instance, the constraint instance
+// body on it, a member teardown, and the shared base table
+// store. The manager word is loaded before the table store
+// and dereferenced with no null test.
+
+/// Own class table word of the simple constraint contact
+/// manager class.
+pub const HKP_SIMPLE_CONSTRAINT_CONTACT_MGR_TABLE_WORD: usize = 0xe7d804;
+
+/// Signature of the detach entry of the contact manager
+/// body. The entry receives the word stored at offset 0x0c,
+/// the address of the embedded instance at offset 0x44 and
+/// the fixed flag word 1.
+pub type ContactMgrDetachFn = fn(*mut u8, *mut u8, u32);
+
+/// The caller-supplied hooks for the contact manager
+/// teardown.
+pub struct HkpSimpleConstraintContactMgrTeardownHooks {
+    /// The detach entry, run when the manager word's gate
+    /// word at its offset 4 is non-zero.
+    pub detach_call: ContactMgrDetachFn,
+    /// The member teardown, run on the sub-object at offset
+    /// 0x14 after the embedded instance body.
+    pub member_teardown: RawTeardownFn,
+    /// The hooks the embedded constraint instance body runs
+    /// with.
+    pub instance_hooks: HkpConstraintInstanceTeardownHooks,
+}
+
+/// State of the simple constraint contact manager object.
+/// The destructor reads the word at offset 0x0c and the
+/// manager word at offset 0x3c, writes the table word and
+/// the three zero stores inside the embedded instance at
+/// offset 0x44, and runs the instance body on that instance.
+#[repr(C)]
+pub struct HkpSimpleConstraintContactMgrState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled region (offsets 0x04..0x0c); never read or
+    /// written by the body.
+    pub reserved_0x04: [u8; 8],
+    /// The word at offset 0x0c, passed to the detach entry.
+    /// The word is never written.
+    pub word_0x0c: *mut u8,
+    /// The sub-object region at offset 0x14 (offsets
+    /// 0x14..0x3c); only its address is passed to the member
+    /// teardown.
+    pub member_0x14: [u8; 0x28],
+    /// Manager word (offset 0x3c), loaded before the table
+    /// store; its gate word at its offset 4 decides the
+    /// detach call. The word is never written.
+    pub manager_0x3c: *mut u8,
+    /// Unmodelled word (offset 0x40) and the padding that
+    /// keeps the embedded instance region pointer-aligned in
+    /// this layout; never read or written.
+    pub reserved_0x40: [u8; 8],
+    /// The embedded constraint instance region (offsets
+    /// 0x44..0x60); the constraint instance body runs on the
+    /// address at offset 0x44. The region is sized to hold
+    /// the full instance state view the body runs through.
+    pub instance_0x44: [u8; 0x30],
+}
+
+impl HkpSimpleConstraintContactMgrState {
+    /// An empty object: no table word and null member words.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 8],
+            word_0x0c: ptr::null_mut(),
+            member_0x14: [0; 0x28],
+            manager_0x3c: ptr::null_mut(),
+            reserved_0x40: [0; 8],
+            instance_0x44: [0; 0x30],
+        }
+    }
+}
+
+/// Teardown for the simple constraint contact manager
+/// object. The steps run in exactly this order:
+///
+/// 1. The manager word at offset 0x3c is loaded.
+/// 2. The own table word is restored at offset 0.
+/// 3. When the manager's gate word at its offset 4 is
+///    non-zero — the manager word itself is dereferenced
+///    with no null test — the detach entry runs with the
+///    word at offset 0x0c, the address of the embedded
+///    instance at offset 0x44 and flag word 1.
+/// 4. Three zero stores land inside the embedded instance,
+///    at its offsets 0x14, 0x18 and 0x0c, in that order
+///    (absolute offsets 0x58, 0x5c and 0x50).
+/// 5. The constraint instance body runs on the embedded
+///    instance at offset 0x44 — after the zero stores, so
+///    the instance body sees those three member words as
+///    null.
+/// 6. The member teardown hook runs on the sub-object at
+///    offset 0x14.
+/// 7. The shared base table word is stored at offset 0.
+pub fn destroy_hkp_simple_constraint_contact_mgr(
+    state: &mut HkpSimpleConstraintContactMgrState,
+    hooks: &HkpSimpleConstraintContactMgrTeardownHooks,
+) {
+    let manager = state.manager_0x3c;
+    state.vtable = HKP_SIMPLE_CONSTRAINT_CONTACT_MGR_TABLE_WORD;
+    // The caller guarantees the manager word points at a live
+    // manager whose gate word sits at its offset 4: the body
+    // dereferences it with no null test.
+    let gate_word = unsafe { *(manager.add(4) as *const u16) };
+    // The embedded instance at offset 0x44 and the sub-object
+    // at offset 0x14 are passed by address.
+    let instance_ptr = &mut state.instance_0x44 as *mut [u8; 0x30] as *mut u8;
+    let member_ptr = &mut state.member_0x14 as *mut [u8; 0x28] as *mut u8;
+    if gate_word != 0 {
+        (hooks.detach_call)(state.word_0x0c, instance_ptr, 1);
+    }
+    let instance = unsafe { &mut *(instance_ptr as *mut HkpConstraintInstanceState) };
+    instance.first_0x14 = ptr::null_mut();
+    instance.second_0x18 = ptr::null_mut();
+    instance.member_0x0c = ptr::null_mut();
+    destroy_hkp_constraint_instance(instance, &hooks.instance_hooks);
+    (hooks.member_teardown)(member_ptr);
+    state.vtable = HKP_CONSTRAINT_DATA_BASE_TABLE_WORD;
+}
+
+// ----------------------------------------------------------------
+// The constraint chain instance body: an ungated element
+// release loop, a word-counted member release with no outer
+// null test, one array buffer free, and a tail jump into the
+// constraint instance body on the same object.
+
+/// Own class table word of the constraint chain instance
+/// class.
+pub const HKP_CONSTRAINT_CHAIN_INSTANCE_TABLE_WORD: usize = 0xe84bf8;
+
+/// The caller-supplied hooks for the chain instance
+/// teardown.
+pub struct HkpConstraintChainInstanceTeardownHooks {
+    /// The common Havok object release, run on every element
+    /// the signed count covers, with no null test.
+    pub object_release: HavokObjectReleaseFn,
+    /// The deleting entry run on the offset-0x38 member when
+    /// its word-counted release reaches zero.
+    pub deleting_call: HavokMemberDeletingCallFn,
+    /// The Havok heap buffer free, run on the element array
+    /// and, through the tail-called instance body, on its
+    /// nodes.
+    pub heap_free: HavokHeapBufferFreeFn,
+}
+
+/// State of the constraint chain instance object. The
+/// destructor reads the element array word at offset 0x2c,
+/// the signed count at offset 0x30, the capacity-and-flags
+/// word at offset 0x34 and the member word at offset 0x38,
+/// and writes only the table word. Its leading layout
+/// (offsets 0x00..0x1c) is the constraint instance layout,
+/// which the tail-called instance body then reads.
+#[repr(C)]
+pub struct HkpConstraintChainInstanceState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Leading region shared with the constraint instance
+    /// layout (offsets 0x04..0x2c); the chain body itself
+    /// never reads or writes it, the tail-called instance
+    /// body does.
+    pub reserved_0x04: [u8; 0x28],
+    /// Element array word (offset 0x2c): an array of object
+    /// pointers, re-read on every loop iteration. The word
+    /// is never written.
+    pub elements_0x2c: *mut *mut u8,
+    /// Signed element count (offset 0x30), re-read on every
+    /// loop iteration. The field is never written.
+    pub element_count_0x30: i32,
+    /// Element array capacity-and-flags word (offset 0x34).
+    /// The field is never written.
+    pub elements_cap_0x34: u32,
+    /// Word-counted member word (offset 0x38), released with
+    /// no outer null test. The word is never written.
+    pub member_0x38: *mut u8,
+}
+
+impl HkpConstraintChainInstanceState {
+    /// An empty object: no table word, a null element array
+    /// and a zero count.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x28],
+            elements_0x2c: ptr::null_mut(),
+            element_count_0x30: 0,
+            elements_cap_0x34: 0,
+            member_0x38: ptr::null_mut(),
+        }
+    }
+}
+
+/// Teardown for the constraint chain instance object. The
+/// steps run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The object release runs on every element below the
+///    signed count — ungated, exactly as the body
+///    dereferences every element it covers.
+/// 3. The shared word-counted member release runs on the
+///    member word at offset 0x38 — with NO outer null test;
+///    the member's own gate word decides.
+/// 4. The element array's buffer free runs (data at offset
+///    0x2c, capacity-and-flags at offset 0x34, element size
+///    4).
+/// 5. The body tail-jumps into the constraint instance body
+///    on this very object: the instance body stores its
+///    table word at offset 0, runs its gated releases and
+///    node walk over the shared leading layout, releases
+///    the member at offset 0x0c and stores the shared base
+///    table word.
+pub fn destroy_hkp_constraint_chain_instance(
+    state: &mut HkpConstraintChainInstanceState,
+    hooks: &HkpConstraintChainInstanceTeardownHooks,
+) {
+    state.vtable = HKP_CONSTRAINT_CHAIN_INSTANCE_TABLE_WORD;
+    let mut index: i32 = 0;
+    while index < state.element_count_0x30 {
+        let array = state.elements_0x2c;
+        // The caller guarantees the array holds at least
+        // `element_count_0x30` live objects: the body
+        // dereferences each element with no null test.
+        let object = unsafe { *array.add(index as usize) };
+        (hooks.object_release)(object);
+        index += 1;
+    }
+    release_havok_constraint_member(state.member_0x38, hooks.deleting_call);
+    free_havok_array_buffer(
+        hooks.heap_free,
+        state.elements_0x2c as *mut u8,
+        state.elements_cap_0x34,
+        4,
+    );
+    let instance_hooks = HkpConstraintInstanceTeardownHooks {
+        heap_free: hooks.heap_free,
+        object_release: hooks.object_release,
+        deleting_call: hooks.deleting_call,
+    };
+    let instance = unsafe {
+        &mut *(state as *mut HkpConstraintChainInstanceState as *mut HkpConstraintInstanceState)
+    };
+    destroy_hkp_constraint_instance(instance, &instance_hooks);
+}
+
+// ----------------------------------------------------------------
+// The character point collector body: an ungated element
+// release loop over its point array, then six Havok array
+// buffer frees over its three arrays. The first free of each
+// array is followed by an array-state reset (data word zero,
+// size word zero, capacity word keeping only its top two
+// flag bits and gaining the sign bit), which makes the
+// second free of each array — issued later in member-destroy
+// order — dead in practice: its capacity word always has
+// the sign bit set after the reset.
+
+/// Own class table word of the character point collector
+/// class.
+pub const BHK_CHARACTER_POINT_COLLECTOR_TABLE_WORD: usize = 0xe7c654;
+
+/// The caller-supplied hooks for the character point
+/// collector teardown.
+pub struct BhkCharacterPointCollectorTeardownHooks {
+    /// The common Havok object release, run on every point
+    /// element the signed count covers, with no null test.
+    pub object_release: HavokObjectReleaseFn,
+    /// The Havok heap buffer free, run at the six array free
+    /// sites.
+    pub heap_free: HavokHeapBufferFreeFn,
+    /// The base class teardown, run as the body's last step.
+    pub base_destroy: RawTeardownFn,
+}
+
+/// State of the character point collector object. The
+/// destructor reads the point array at offsets 0x224..0x230
+/// and the two further arrays at offsets 0x230..0x23c and
+/// 0x23c..0x248, writes the table word, and rewrites all
+/// three arrays' fields in the three resets.
+#[repr(C)]
+pub struct BhkCharacterPointCollectorState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled region (offsets 0x04..0x224); never read
+    /// or written by the body.
+    pub reserved_0x04: [u8; 0x220],
+    /// Point array data word (offset 0x224): an array of
+    /// object pointers.
+    pub points_data_0x224: *mut u8,
+    /// Point array signed size (offset 0x228).
+    pub points_size_0x228: i32,
+    /// Point array capacity-and-flags word (offset 0x22c).
+    pub points_cap_0x22c: u32,
+    /// Third array data word (offset 0x230).
+    pub third_data_0x230: *mut u8,
+    /// Third array size word (offset 0x234).
+    pub third_size_0x234: i32,
+    /// Third array capacity-and-flags word (offset 0x238).
+    pub third_cap_0x238: u32,
+    /// Second array data word (offset 0x23c).
+    pub second_data_0x23c: *mut u8,
+    /// Second array size word (offset 0x240).
+    pub second_size_0x240: i32,
+    /// Second array capacity-and-flags word (offset 0x244).
+    pub second_cap_0x244: u32,
+}
+
+impl BhkCharacterPointCollectorState {
+    /// An empty object: no table word, null array data words
+    /// and zero sizes and capacities.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x220],
+            points_data_0x224: ptr::null_mut(),
+            points_size_0x228: 0,
+            points_cap_0x22c: 0,
+            third_data_0x230: ptr::null_mut(),
+            third_size_0x234: 0,
+            third_cap_0x238: 0,
+            second_data_0x23c: ptr::null_mut(),
+            second_size_0x240: 0,
+            second_cap_0x244: 0,
+        }
+    }
+}
+
+/// One array-state reset of the point collector body: the
+/// data word and the size word are zeroed, and the capacity
+/// word keeps only its top two flag bits and gains the sign
+/// bit. The reset runs whether or not the preceding buffer
+/// free fired.
+fn reset_collector_array(data: &mut *mut u8, size: &mut i32, cap_flags: &mut u32) {
+    let old = *cap_flags;
+    *data = ptr::null_mut();
+    *size = 0;
+    *cap_flags = (old & 0xc0000000) | 0x80000000;
+}
+
+/// Teardown for the character point collector object. The
+/// steps run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The object release runs on every point element below
+///    the signed size at offset 0x228 — ungated.
+/// 3. The point array's buffer free runs (element size 4),
+///    then the point array's fields are reset.
+/// 4. The second array's buffer free runs (element size
+///    0x40), then its fields are reset.
+/// 5. The third array's buffer free runs (element size 4),
+///    then its fields are reset.
+/// 6. The second array's buffer free runs a second time,
+///    then the third array's, then the point array's — each
+///    dead after its reset, whose capacity word carries the
+///    sign bit, so none of the three reaches the heap free.
+/// 7. The base teardown hook runs.
+pub fn destroy_bhk_character_point_collector(
+    state: &mut BhkCharacterPointCollectorState,
+    hooks: &BhkCharacterPointCollectorTeardownHooks,
+) {
+    state.vtable = BHK_CHARACTER_POINT_COLLECTOR_TABLE_WORD;
+    let mut index: i32 = 0;
+    while index < state.points_size_0x228 {
+        let array = state.points_data_0x224 as *mut *mut u8;
+        // The caller guarantees the array holds at least
+        // `points_size_0x228` live objects: the body
+        // dereferences each element with no null test.
+        let object = unsafe { *array.add(index as usize) };
+        (hooks.object_release)(object);
+        index += 1;
+    }
+    free_havok_array_buffer(
+        hooks.heap_free,
+        state.points_data_0x224,
+        state.points_cap_0x22c,
+        4,
+    );
+    reset_collector_array(
+        &mut state.points_data_0x224,
+        &mut state.points_size_0x228,
+        &mut state.points_cap_0x22c,
+    );
+    free_havok_array_buffer(hooks.heap_free, state.second_data_0x23c, state.second_cap_0x244, 0x40);
+    reset_collector_array(
+        &mut state.second_data_0x23c,
+        &mut state.second_size_0x240,
+        &mut state.second_cap_0x244,
+    );
+    free_havok_array_buffer(hooks.heap_free, state.third_data_0x230, state.third_cap_0x238, 4);
+    reset_collector_array(
+        &mut state.third_data_0x230,
+        &mut state.third_size_0x234,
+        &mut state.third_cap_0x238,
+    );
+    // Second frees, in member-destroy order: second array,
+    // third array, point array. Each is dead after its
+    // reset above; the calls are kept as explicit steps.
+    free_havok_array_buffer(hooks.heap_free, state.second_data_0x23c, state.second_cap_0x244, 0x40);
+    free_havok_array_buffer(hooks.heap_free, state.third_data_0x230, state.third_cap_0x238, 4);
+    free_havok_array_buffer(
+        hooks.heap_free,
+        state.points_data_0x224,
+        state.points_cap_0x22c,
+        4,
+    );
+    (hooks.base_destroy)(state as *mut BhkCharacterPointCollectorState as *mut u8);
+}
+
+#[cfg(test)]
+mod s2_n3a_array_release_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    /// Owner pointer whose table word the table-recording
+    /// release entry reads, pinning a table store to its
+    /// position in the body's order.
+    static OWNER: Mutex<usize> = Mutex::new(0);
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn rec_heap_free(data: *mut u8, bytes: u32, tag: u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("heap_free:{}:{}:{:x}", data as usize, bytes, tag));
+    }
+
+    fn rec_heap_scalar_free(pointer: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("scalar_free:{}", pointer as usize));
+    }
+
+    fn rec_mem_free(pointer: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("mem_free:{}", pointer as usize));
+    }
+
+    fn rec_ni_free(pointer: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("ni_free:{}", pointer as usize));
+    }
+
+    fn rec_vec_iter(array: *mut u8, elem_size: u32, count: u32, dtor_word: usize) {
+        EVENTS.lock().unwrap().push(format!(
+            "vec_iter:{}:{}:{}:{:x}",
+            array as usize, elem_size, count, dtor_word
+        ));
+    }
+
+    fn rec_release(pointer: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("release:{}", pointer as usize));
+    }
+
+    fn rec_release_with_owner_table(pointer: *mut u8) {
+        let owner = *OWNER.lock().unwrap();
+        let table = unsafe { *(owner as *const usize) };
+        EVENTS.lock().unwrap().push(format!(
+            "release:{}:owner_table={:x}",
+            pointer as usize, table
+        ));
+    }
+
+    fn rec_base(pointer: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("base:{}", pointer as usize));
+    }
+
+    fn rec_member_teardown(pointer: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member_teardown:{}", pointer as usize));
+    }
+
+    fn rec_deleting(object: *mut u8, flag: u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member_delete:{}:{}", object as usize, flag));
+    }
+
+    fn rec_entity_remove(owner: *mut u8, entity: *mut u8) {
+        EVENTS.lock().unwrap().push(format!(
+            "entity_remove:{}:{}",
+            owner as usize, entity as usize
+        ));
+    }
+
+    fn rec_detach(word: *mut u8, instance: *mut u8, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "detach:{}:{}:{}",
+            word as usize, instance as usize, flag
+        ));
+    }
+
+    fn set_gate(block: *mut u8, gate: u16) {
+        unsafe {
+            *(block.add(4) as *mut u16) = gate;
+        }
+    }
+
+    fn set_count(block: *mut u8, count: u16) {
+        unsafe {
+            *(block.add(6) as *mut u16) = count;
+        }
+    }
+
+    fn count_of(block: *mut u8) -> u16 {
+        unsafe { *(block.add(6) as *const u16) }
+    }
+
+    fn set_node(node: *mut u8, type_word: u16, size_word: u16, next: *mut u8) {
+        unsafe {
+            *(node as *mut u16) = type_word;
+            *(node.add(0x10) as *mut u16) = size_word;
+            ptr::write_unaligned(node.add(0x14) as *mut *mut u8, next);
+        }
+    }
+
+    fn pose_hooks() -> BhkPoseArrayTeardownHooks {
+        BhkPoseArrayTeardownHooks {
+            vector_dtor_iterator: rec_vec_iter,
+            memory_manager_free: rec_mem_free,
+            heap_scalar_free: rec_heap_scalar_free,
+            base_destroy: rec_base,
+        }
+    }
+
+    fn instance_hooks() -> HkpConstraintInstanceTeardownHooks {
+        HkpConstraintInstanceTeardownHooks {
+            heap_free: rec_heap_free,
+            object_release: rec_release,
+            deleting_call: rec_deleting,
+        }
+    }
+
+    // --- bhkPoseArray ---
+
+    #[test]
+    fn pose_array_full_teardown_runs_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        // Bone-name array with its count word four bytes before it.
+        let mut names_backing = [0_u32; 4];
+        names_backing[0] = 3;
+        let names = unsafe { (names_backing.as_mut_ptr() as *mut u8).add(4) };
+        // Two entries: the first owns a buffer, the second does not.
+        let mut buffer = [0_u8; 8];
+        let buffer_ptr = buffer.as_mut_ptr();
+        let mut item_a = [0_u32; 4];
+        let item_a_ptr = item_a.as_mut_ptr() as *mut u8;
+        unsafe {
+            ptr::write_unaligned(item_a_ptr.add(4) as *mut *mut u8, buffer_ptr);
+        }
+        let mut item_b = [0_u32; 4];
+        let item_b_ptr = item_b.as_mut_ptr() as *mut u8;
+        let mut entries: [*mut u8; 2] = [item_a_ptr, item_b_ptr];
+        let entries_ptr = entries.as_mut_ptr();
+        let mut state = BhkPoseArrayState::new();
+        state.bone_names_0x0c = names;
+        state.entry_count_0x10 = 2;
+        state.entries_0x14 = entries_ptr;
+        let owner = &mut state as *mut BhkPoseArrayState as usize;
+        destroy_bhk_pose_array(&mut state, &pose_hooks());
+        assert_eq!(BHK_POSE_ARRAY_TABLE_WORD, 0xe7a2b4);
+        assert_eq!(BHK_POSE_ARRAY_EXTENT, 0x18);
+        assert_eq!(
+            events(),
+            vec![
+                format!("vec_iter:{}:4:3:422950", names as usize),
+                format!("mem_free:{}", names_backing.as_ptr() as usize),
+                format!("scalar_free:{}", buffer_ptr as usize),
+                format!("mem_free:{}", item_a_ptr as usize),
+                format!("mem_free:{}", item_b_ptr as usize),
+                format!("mem_free:{}", entries_ptr as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.vtable, 0xe7a2b4);
+    }
+
+    #[test]
+    fn pose_array_null_names_skips_iterator_but_processes_entries() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut item = [0_u32; 4];
+        let item_ptr = item.as_mut_ptr() as *mut u8;
+        let mut entries: [*mut u8; 1] = [item_ptr];
+        let entries_ptr = entries.as_mut_ptr();
+        let mut state = BhkPoseArrayState::new();
+        state.entry_count_0x10 = 1;
+        state.entries_0x14 = entries_ptr;
+        let owner = &mut state as *mut BhkPoseArrayState as usize;
+        destroy_bhk_pose_array(&mut state, &pose_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("mem_free:{}", item_ptr as usize),
+                format!("mem_free:{}", entries_ptr as usize),
+                format!("base:{}", owner),
+            ]
+        );
+    }
+
+    #[test]
+    fn pose_array_null_entries_skips_entry_phase_but_runs_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut names_backing = [0_u32; 2];
+        names_backing[0] = 1;
+        let names = unsafe { (names_backing.as_mut_ptr() as *mut u8).add(4) };
+        let mut state = BhkPoseArrayState::new();
+        state.bone_names_0x0c = names;
+        state.entry_count_0x10 = 5;
+        let owner = &mut state as *mut BhkPoseArrayState as usize;
+        destroy_bhk_pose_array(&mut state, &pose_hooks());
+        // No entry effect at all: the array free sits inside
+        // the non-null branch, so a null entry array frees
+        // nothing even with a nonzero count.
+        assert_eq!(
+            events(),
+            vec![
+                format!("vec_iter:{}:4:1:422950", names as usize),
+                format!("mem_free:{}", names_backing.as_ptr() as usize),
+                format!("base:{}", owner),
+            ]
+        );
+    }
+
+    #[test]
+    fn pose_array_zero_count_still_frees_the_entry_array() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut entries: [*mut u8; 1] = [ptr::null_mut()];
+        let entries_ptr = entries.as_mut_ptr();
+        let mut state = BhkPoseArrayState::new();
+        state.entry_count_0x10 = 0;
+        state.entries_0x14 = entries_ptr;
+        let owner = &mut state as *mut BhkPoseArrayState as usize;
+        destroy_bhk_pose_array(&mut state, &pose_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("mem_free:{}", entries_ptr as usize),
+                format!("base:{}", owner),
+            ]
+        );
+    }
+
+    #[test]
+    fn pose_array_null_entry_slot_is_skipped() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut item = [0_u32; 4];
+        let item_ptr = item.as_mut_ptr() as *mut u8;
+        let mut entries: [*mut u8; 2] = [ptr::null_mut(), item_ptr];
+        let entries_ptr = entries.as_mut_ptr();
+        let mut state = BhkPoseArrayState::new();
+        state.entry_count_0x10 = 2;
+        state.entries_0x14 = entries_ptr;
+        let owner = &mut state as *mut BhkPoseArrayState as usize;
+        destroy_bhk_pose_array(&mut state, &pose_hooks());
+        // The null slot produces nothing; the live entry has a
+        // null buffer word, so it is freed with no scalar free.
+        assert_eq!(
+            events(),
+            vec![
+                format!("mem_free:{}", item_ptr as usize),
+                format!("mem_free:{}", entries_ptr as usize),
+                format!("base:{}", owner),
+            ]
+        );
+    }
+
+    // --- bhkExtendedMeshShapeData ---
+
+    #[test]
+    fn extended_mesh_shape_data_full_teardown() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut backing = [0_u32; 6];
+        backing[0] = 2;
+        let items = unsafe { (backing.as_mut_ptr() as *mut u8).add(4) };
+        let mut state = BhkExtendedMeshShapeDataState::new();
+        state.items_0x0c = items;
+        let owner = &mut state as *mut BhkExtendedMeshShapeDataState as usize;
+        destroy_bhk_extended_mesh_shape_data(
+            &mut state,
+            &BhkExtendedMeshShapeDataTeardownHooks {
+                vector_dtor_iterator: rec_vec_iter,
+                memory_manager_free: rec_mem_free,
+                base_destroy: rec_base,
+            },
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("vec_iter:{}:20:2:94edd0", items as usize),
+                format!("mem_free:{}", backing.as_ptr() as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.vtable, 0xe7b56c);
+    }
+
+    #[test]
+    fn extended_mesh_shape_data_null_items_runs_only_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkExtendedMeshShapeDataState::new();
+        let owner = &mut state as *mut BhkExtendedMeshShapeDataState as usize;
+        destroy_bhk_extended_mesh_shape_data(
+            &mut state,
+            &BhkExtendedMeshShapeDataTeardownHooks {
+                vector_dtor_iterator: rec_vec_iter,
+                memory_manager_free: rec_mem_free,
+                base_destroy: rec_base,
+            },
+        );
+        assert_eq!(events(), vec![format!("base:{}", owner)]);
+        assert_eq!(state.vtable, 0xe7b56c);
+    }
+
+    #[test]
+    fn extended_mesh_shape_data_words_and_extent() {
+        assert_eq!(BHK_EXTENDED_MESH_SHAPE_DATA_TABLE_WORD, 0xe7b56c);
+        assert_eq!(BHK_EXTENDED_MESH_SHAPE_DATA_EXTENT, 0x10);
+        assert_eq!(BHK_EXTENDED_MESH_SHAPE_DATA_ELEMENT_DTOR_WORD, 0x94edd0);
+    }
+
+    // --- bhkExtraData ---
+
+    #[test]
+    fn extra_data_member_teardown_then_table_store_then_free() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut buffer = [0_u8; 4];
+        let buffer_ptr = buffer.as_mut_ptr();
+        let mut state = BhkExtraDataState::new();
+        state.member_0x0c.buffer_0x04 = buffer_ptr;
+        let member_ptr = &mut state.member_0x0c as *mut BhkExtraDataMemberState as usize;
+        let owner = &mut state as *mut BhkExtraDataState as usize;
+        destroy_bhk_extra_data(
+            &mut state,
+            &BhkExtraDataTeardownHooks {
+                member_teardown: rec_member_teardown,
+                ni_free: rec_ni_free,
+                base_destroy: rec_base,
+            },
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("member_teardown:{}", member_ptr),
+                format!("ni_free:{}", buffer_ptr as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.member_0x0c.vtable, 0xe7a348);
+        assert_eq!(state.vtable, 0xe7a35c);
+    }
+
+    #[test]
+    fn extra_data_null_buffer_still_calls_the_free() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkExtraDataState::new();
+        let owner = &mut state as *mut BhkExtraDataState as usize;
+        destroy_bhk_extra_data(
+            &mut state,
+            &BhkExtraDataTeardownHooks {
+                member_teardown: rec_member_teardown,
+                ni_free: rec_ni_free,
+                base_destroy: rec_base,
+            },
+        );
+        // The free is unconditional: a null buffer word is
+        // passed through, not gated away.
+        assert_eq!(
+            events(),
+            vec![
+                format!(
+                    "member_teardown:{}",
+                    &mut state.member_0x0c as *mut BhkExtraDataMemberState as usize
+                ),
+                "ni_free:0".to_string(),
+                format!("base:{}", owner),
+            ]
+        );
+    }
+
+    #[test]
+    fn extra_data_words_and_extent() {
+        assert_eq!(BHK_EXTRA_DATA_TABLE_WORD, 0xe7a35c);
+        assert_eq!(BHK_EXTRA_DATA_MEMBER_TABLE_WORD, 0xe7a348);
+        assert_eq!(BHK_EXTRA_DATA_EXTENT, 0x24);
+    }
+
+    // --- hkProcessContext ---
+
+    #[test]
+    fn process_context_frees_second_array_then_first() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut first = [0_u8; 8];
+        let mut second = [0_u8; 8];
+        let mut state = HkProcessContextState::new();
+        state.first_data_0x08 = first.as_mut_ptr();
+        state.first_cap_0x10 = 2;
+        state.second_data_0x2c = second.as_mut_ptr();
+        state.second_cap_0x34 = 3;
+        destroy_hk_process_context(&mut state, rec_heap_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("heap_free:{}:12:17", second.as_ptr() as usize),
+                format!("heap_free:{}:8:17", first.as_ptr() as usize),
+            ]
+        );
+        assert_eq!(state.vtable, 0xe7bf2c);
+    }
+
+    #[test]
+    fn process_context_negative_cap_skips_only_that_free() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut first = [0_u8; 8];
+        let mut second = [0_u8; 8];
+        let mut state = HkProcessContextState::new();
+        state.first_data_0x08 = first.as_mut_ptr();
+        state.first_cap_0x10 = 1;
+        state.second_data_0x2c = second.as_mut_ptr();
+        state.second_cap_0x34 = 0x80000003;
+        destroy_hk_process_context(&mut state, rec_heap_free);
+        assert_eq!(
+            events(),
+            vec![format!("heap_free:{}:4:17", first.as_ptr() as usize)]
+        );
+    }
+
+    #[test]
+    fn process_context_capacity_is_masked_before_scaling() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut second = [0_u8; 8];
+        let mut state = HkProcessContextState::new();
+        state.first_cap_0x10 = 0x80000000;
+        state.second_data_0x2c = second.as_mut_ptr();
+        // Flag bit 0x40000000 set: the byte count uses only
+        // the masked capacity 5.
+        state.second_cap_0x34 = 0x40000005;
+        destroy_hk_process_context(&mut state, rec_heap_free);
+        assert_eq!(
+            events(),
+            vec![format!("heap_free:{}:20:17", second.as_ptr() as usize)]
+        );
+    }
+
+    // --- hkpPhysicsContext ---
+
+    fn physics_hooks() -> HkpPhysicsContextTeardownHooks {
+        HkpPhysicsContextTeardownHooks {
+            entity_remove: rec_entity_remove,
+            heap_free: rec_heap_free,
+        }
+    }
+
+    fn sub_context_of(state: &mut HkpPhysicsContextState) -> *mut HkProcessContextState {
+        (state as *mut HkpPhysicsContextState as *mut u8).wrapping_add(0x08)
+            as *mut HkProcessContextState
+    }
+
+    #[test]
+    fn physics_context_reverse_walk_then_frees_then_sub_body() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut e0 = [0_u8; 4];
+        let mut e1 = [0_u8; 4];
+        let mut e2 = [0_u8; 4];
+        let mut entities: [*mut u8; 3] = [e0.as_mut_ptr(), e1.as_mut_ptr(), e2.as_mut_ptr()];
+        let entities_ptr = entities.as_mut_ptr();
+        let mut second = [0_u8; 8];
+        let second_ptr = second.as_mut_ptr();
+        let mut sub_first = [0_u8; 8];
+        let mut sub_second = [0_u8; 8];
+        let (sub_first_ptr, sub_second_ptr) = (sub_first.as_mut_ptr(), sub_second.as_mut_ptr());
+        let mut state = HkpPhysicsContextState::new();
+        state.entities_0x6c = entities_ptr;
+        state.entity_count_0x70 = 3;
+        state.entities_cap_0x74 = 3;
+        state.second_data_0x78 = second_ptr;
+        state.second_cap_0x80 = 2;
+        let owner = &mut state as *mut HkpPhysicsContextState as usize;
+        unsafe {
+            let sub = &mut *sub_context_of(&mut state);
+            sub.first_data_0x08 = sub_first_ptr;
+            sub.first_cap_0x10 = 2;
+            sub.second_data_0x2c = sub_second_ptr;
+            sub.second_cap_0x34 = 1;
+        }
+        destroy_hkp_physics_context(&mut state, &physics_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("entity_remove:{}:{}", owner, e2.as_ptr() as usize),
+                format!("entity_remove:{}:{}", owner, e1.as_ptr() as usize),
+                format!("entity_remove:{}:{}", owner, e0.as_ptr() as usize),
+                format!("heap_free:{}:8:17", second_ptr as usize),
+                format!("heap_free:{}:12:17", entities_ptr as usize),
+                format!("heap_free:{}:4:17", sub_second_ptr as usize),
+                format!("heap_free:{}:8:17", sub_first_ptr as usize),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+        // Second-round listener table words are the final ones.
+        assert_eq!(state.listener_table_0x58, 0xe7bef4);
+        assert_eq!(state.listener_table_0x5c, 0xdcd094);
+        assert_eq!(state.listener_table_0x60, 0xde7434);
+        assert_eq!(state.listener_table_0x64, 0xe7bf10);
+        assert_eq!(state.listener_table_0x68, 0xe7bf00);
+        // The sub-object body stored its own table word last.
+        let sub_table = unsafe { (*(sub_context_of(&mut state))).vtable };
+        assert_eq!(sub_table, 0xe7bf2c);
+    }
+
+    #[test]
+    fn physics_context_zero_count_skips_the_walk() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = HkpPhysicsContextState::new();
+        state.entity_count_0x70 = 0;
+        // Suppress every array free so the walk is the only
+        // possible source of events.
+        state.entities_cap_0x74 = 0x80000000;
+        state.second_cap_0x80 = 0x80000000;
+        unsafe {
+            let sub = &mut *sub_context_of(&mut state);
+            sub.first_cap_0x10 = 0x80000000;
+            sub.second_cap_0x34 = 0x80000000;
+        }
+        destroy_hkp_physics_context(&mut state, &physics_hooks());
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn physics_context_negative_count_skips_the_walk() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = HkpPhysicsContextState::new();
+        state.entity_count_0x70 = -4;
+        state.entities_cap_0x74 = 0x80000000;
+        state.second_cap_0x80 = 0x80000000;
+        unsafe {
+            let sub = &mut *sub_context_of(&mut state);
+            sub.first_cap_0x10 = 0x80000000;
+            sub.second_cap_0x34 = 0x80000000;
+        }
+        destroy_hkp_physics_context(&mut state, &physics_hooks());
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn physics_context_negative_caps_skip_frees_but_sub_body_runs() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut sub_first = [0_u8; 8];
+        let sub_first_ptr = sub_first.as_mut_ptr();
+        let mut state = HkpPhysicsContextState::new();
+        state.entities_cap_0x74 = 0x80000001;
+        state.second_cap_0x80 = 0xffffffff;
+        unsafe {
+            let sub = &mut *sub_context_of(&mut state);
+            sub.first_data_0x08 = sub_first_ptr;
+            sub.first_cap_0x10 = 1;
+        }
+        destroy_hkp_physics_context(&mut state, &physics_hooks());
+        // Both own frees are sign-gated away; the embedded
+        // process context body still runs: its second array
+        // (null data, zero capacity) is freed before its
+        // first.
+        assert_eq!(
+            events(),
+            vec![
+                "heap_free:0:0:17".to_string(),
+                format!("heap_free:{}:4:17", sub_first_ptr as usize),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    // --- hkpConstraintInstance ---
+
+    #[test]
+    fn constraint_instance_gated_releases_run_in_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut first = [0_u8; 4];
+        let mut second = [0_u8; 4];
+        let mut state = HkpConstraintInstanceState::new();
+        state.first_0x14 = first.as_mut_ptr();
+        state.second_0x18 = second.as_mut_ptr();
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("release:{}", first.as_ptr() as usize),
+                format!("release:{}", second.as_ptr() as usize),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn constraint_instance_table_store_precedes_the_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut first = [0_u8; 4];
+        let mut state = HkpConstraintInstanceState::new();
+        state.first_0x14 = first.as_mut_ptr();
+        *OWNER.lock().unwrap() = &mut state as *mut HkpConstraintInstanceState as usize;
+        let hooks = HkpConstraintInstanceTeardownHooks {
+            heap_free: rec_heap_free,
+            object_release: rec_release_with_owner_table,
+            deleting_call: rec_deleting,
+        };
+        destroy_hkp_constraint_instance(&mut state, &hooks);
+        // At the moment of the first release the object's
+        // table word is already the sub-object table word.
+        assert_eq!(
+            events(),
+            vec![format!(
+                "release:{}:owner_table=e7ce98",
+                first.as_ptr() as usize
+            )]
+        );
+    }
+
+    #[test]
+    fn constraint_instance_null_members_skip_their_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = HkpConstraintInstanceState::new();
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn constraint_instance_node_walk_frees_until_the_tail_node() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut n3 = [0_u32; 8];
+        let n3_ptr = n3.as_mut_ptr() as *mut u8;
+        set_node(n3_ptr, 0x05, 0x99, ptr::null_mut());
+        let mut n2 = [0_u32; 8];
+        let n2_ptr = n2.as_mut_ptr() as *mut u8;
+        set_node(n2_ptr, 0x17, 0x10, n3_ptr);
+        let mut n1 = [0_u32; 8];
+        let n1_ptr = n1.as_mut_ptr() as *mut u8;
+        set_node(n1_ptr, 0x20, 0x30, n2_ptr);
+        let mut state = HkpConstraintInstanceState::new();
+        state.node_list_0x10 = n1_ptr;
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        // Both nodes at or above the threshold are freed with
+        // their own byte words and the node tag; the tail node
+        // below the threshold is not freed.
+        assert_eq!(
+            events(),
+            vec![
+                format!("heap_free:{}:48:2c", n1_ptr as usize),
+                format!("heap_free:{}:16:2c", n2_ptr as usize),
+            ]
+        );
+    }
+
+    #[test]
+    fn constraint_instance_node_walk_stops_at_a_low_first_node() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut n1 = [0_u32; 8];
+        let n1_ptr = n1.as_mut_ptr() as *mut u8;
+        set_node(n1_ptr, 0x10, 0x30, ptr::null_mut());
+        let mut state = HkpConstraintInstanceState::new();
+        state.node_list_0x10 = n1_ptr;
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        assert_eq!(events(), Vec::<String>::new());
+        // A null head likewise frees nothing.
+        let mut state = HkpConstraintInstanceState::new();
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        assert_eq!(events(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn constraint_instance_member_release_decrements_and_deletes() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member = [0_u32; 4];
+        let member_ptr = member.as_mut_ptr() as *mut u8;
+        set_gate(member_ptr, 1);
+        set_count(member_ptr, 1);
+        let mut state = HkpConstraintInstanceState::new();
+        state.member_0x0c = member_ptr;
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        assert_eq!(
+            events(),
+            vec![format!("member_delete:{}:1", member_ptr as usize)]
+        );
+        assert_eq!(count_of(member_ptr), 0);
+    }
+
+    #[test]
+    fn constraint_instance_member_release_gate_and_partial_count() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member = [0_u32; 4];
+        let member_ptr = member.as_mut_ptr() as *mut u8;
+        set_gate(member_ptr, 0);
+        set_count(member_ptr, 1);
+        let mut state = HkpConstraintInstanceState::new();
+        state.member_0x0c = member_ptr;
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(count_of(member_ptr), 1);
+        // Gate open with count two: decremented, not deleted.
+        set_gate(member_ptr, 3);
+        set_count(member_ptr, 2);
+        destroy_hkp_constraint_instance(&mut state, &instance_hooks());
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(count_of(member_ptr), 1);
+    }
+
+    // --- hkpSimpleConstraintContactMgr ---
+
+    fn contact_mgr_hooks() -> HkpSimpleConstraintContactMgrTeardownHooks {
+        HkpSimpleConstraintContactMgrTeardownHooks {
+            detach_call: rec_detach,
+            member_teardown: rec_member_teardown,
+            instance_hooks: instance_hooks(),
+        }
+    }
+
+    fn embedded_instance_of(
+        state: &mut HkpSimpleConstraintContactMgrState,
+    ) -> *mut HkpConstraintInstanceState {
+        &mut state.instance_0x44 as *mut [u8; 0x30] as *mut HkpConstraintInstanceState
+    }
+
+    fn member_sub_object_addr(state: &mut HkpSimpleConstraintContactMgrState) -> usize {
+        &mut state.member_0x14 as *mut [u8; 0x28] as usize
+    }
+
+    #[test]
+    fn contact_mgr_detach_then_instance_body_then_member_teardown() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut mgr = [0_u32; 4];
+        let mgr_ptr = mgr.as_mut_ptr() as *mut u8;
+        set_gate(mgr_ptr, 1);
+        let mut word = [0_u8; 4];
+        let word_ptr = word.as_mut_ptr();
+        let mut live = [0_u8; 4];
+        let live_ptr = live.as_mut_ptr();
+        let mut state = HkpSimpleConstraintContactMgrState::new();
+        state.manager_0x3c = mgr_ptr;
+        state.word_0x0c = word_ptr;
+        let instance_addr = embedded_instance_of(&mut state) as usize;
+        let member_addr = member_sub_object_addr(&mut state);
+        unsafe {
+            // A live word in the embedded instance's first
+            // gated slot: the zero stores land before the
+            // instance body runs, so it is never released.
+            let instance = &mut *embedded_instance_of(&mut state);
+            instance.first_0x14 = live_ptr;
+        }
+        destroy_hkp_simple_constraint_contact_mgr(&mut state, &contact_mgr_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("detach:{}:{}:1", word_ptr as usize, instance_addr),
+                format!("member_teardown:{}", member_addr),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+        let instance_table = unsafe { (*(embedded_instance_of(&mut state))).vtable };
+        assert_eq!(instance_table, 0xdcc494);
+    }
+
+    #[test]
+    fn contact_mgr_closed_gate_skips_only_the_detach() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut mgr = [0_u32; 4];
+        let mgr_ptr = mgr.as_mut_ptr() as *mut u8;
+        set_gate(mgr_ptr, 0);
+        let mut state = HkpSimpleConstraintContactMgrState::new();
+        state.manager_0x3c = mgr_ptr;
+        let member_addr = member_sub_object_addr(&mut state);
+        destroy_hkp_simple_constraint_contact_mgr(&mut state, &contact_mgr_hooks());
+        assert_eq!(
+            events(),
+            vec![format!("member_teardown:{}", member_addr)]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn contact_mgr_zero_stores_disarm_the_embedded_member() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut mgr = [0_u32; 4];
+        let mgr_ptr = mgr.as_mut_ptr() as *mut u8;
+        set_gate(mgr_ptr, 0);
+        let mut member = [0_u32; 4];
+        let member_ptr = member.as_mut_ptr() as *mut u8;
+        set_gate(member_ptr, 1);
+        set_count(member_ptr, 1);
+        let mut state = HkpSimpleConstraintContactMgrState::new();
+        state.manager_0x3c = mgr_ptr;
+        let member_addr = member_sub_object_addr(&mut state);
+        unsafe {
+            let instance = &mut *embedded_instance_of(&mut state);
+            instance.member_0x0c = member_ptr;
+        }
+        destroy_hkp_simple_constraint_contact_mgr(&mut state, &contact_mgr_hooks());
+        // The member word was zeroed before the instance body
+        // ran: no release, and the member's count is intact.
+        assert_eq!(
+            events(),
+            vec![format!("member_teardown:{}", member_addr)]
+        );
+        assert_eq!(count_of(member_ptr), 1);
+    }
+
+    #[test]
+    fn contact_mgr_embedded_instance_body_walks_its_nodes() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut mgr = [0_u32; 4];
+        let mgr_ptr = mgr.as_mut_ptr() as *mut u8;
+        set_gate(mgr_ptr, 0);
+        let mut tail = [0_u32; 8];
+        let tail_ptr = tail.as_mut_ptr() as *mut u8;
+        set_node(tail_ptr, 0x02, 0x77, ptr::null_mut());
+        let mut node = [0_u32; 8];
+        let node_ptr = node.as_mut_ptr() as *mut u8;
+        set_node(node_ptr, 0x40, 0x24, tail_ptr);
+        let mut state = HkpSimpleConstraintContactMgrState::new();
+        state.manager_0x3c = mgr_ptr;
+        let member_addr = member_sub_object_addr(&mut state);
+        unsafe {
+            let instance = &mut *embedded_instance_of(&mut state);
+            instance.node_list_0x10 = node_ptr;
+        }
+        destroy_hkp_simple_constraint_contact_mgr(&mut state, &contact_mgr_hooks());
+        // The real instance body ran on the embedded object:
+        // its node was freed with the node tag, its tail
+        // survived.
+        assert_eq!(
+            events(),
+            vec![
+                format!("heap_free:{}:36:2c", node_ptr as usize),
+                format!("member_teardown:{}", member_addr),
+            ]
+        );
+    }
+
+    // --- hkpConstraintChainInstance ---
+
+    fn chain_hooks() -> HkpConstraintChainInstanceTeardownHooks {
+        HkpConstraintChainInstanceTeardownHooks {
+            object_release: rec_release,
+            deleting_call: rec_deleting,
+            heap_free: rec_heap_free,
+        }
+    }
+
+    fn as_instance_of(
+        state: &mut HkpConstraintChainInstanceState,
+    ) -> *mut HkpConstraintInstanceState {
+        state as *mut HkpConstraintChainInstanceState as *mut HkpConstraintInstanceState
+    }
+
+    #[test]
+    fn chain_instance_loop_member_free_then_tail_body() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut e0 = [0_u8; 4];
+        let mut e1 = [0_u8; 4];
+        let mut elements: [*mut u8; 2] = [e0.as_mut_ptr(), e1.as_mut_ptr()];
+        let elements_ptr = elements.as_mut_ptr();
+        let mut member = [0_u32; 4];
+        let member_ptr = member.as_mut_ptr() as *mut u8;
+        set_gate(member_ptr, 1);
+        set_count(member_ptr, 1);
+        let mut tail_member = [0_u8; 4];
+        let tail_member_ptr = tail_member.as_mut_ptr();
+        let mut state = HkpConstraintChainInstanceState::new();
+        state.elements_0x2c = elements_ptr;
+        state.element_count_0x30 = 2;
+        state.elements_cap_0x34 = 2;
+        state.member_0x38 = member_ptr;
+        unsafe {
+            let instance = &mut *as_instance_of(&mut state);
+            instance.first_0x14 = tail_member_ptr;
+        }
+        destroy_hkp_constraint_chain_instance(&mut state, &chain_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("release:{}", e0.as_ptr() as usize),
+                format!("release:{}", e1.as_ptr() as usize),
+                format!("member_delete:{}:1", member_ptr as usize),
+                format!("heap_free:{}:8:17", elements_ptr as usize),
+                // The tail-called instance body then releases
+                // the word in the shared leading layout.
+                format!("release:{}", tail_member_ptr as usize),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn chain_instance_zero_count_skips_loop_but_rest_runs() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member = [0_u32; 4];
+        let member_ptr = member.as_mut_ptr() as *mut u8;
+        set_gate(member_ptr, 1);
+        set_count(member_ptr, 2);
+        let mut state = HkpConstraintChainInstanceState::new();
+        state.element_count_0x30 = 0;
+        state.member_0x38 = member_ptr;
+        destroy_hkp_constraint_chain_instance(&mut state, &chain_hooks());
+        // The only event is the array buffer free: a zero
+        // capacity is non-negative, so the free fires on the
+        // null data word with a zero byte count.
+        assert_eq!(events(), vec!["heap_free:0:0:17".to_string()]);
+        assert_eq!(count_of(member_ptr), 1);
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn chain_instance_negative_cap_skips_free_but_tail_body_runs() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member = [0_u32; 4];
+        let member_ptr = member.as_mut_ptr() as *mut u8;
+        set_gate(member_ptr, 1);
+        set_count(member_ptr, 1);
+        let mut tail_member = [0_u32; 4];
+        let tail_member_ptr = tail_member.as_mut_ptr() as *mut u8;
+        set_gate(tail_member_ptr, 1);
+        set_count(tail_member_ptr, 2);
+        let mut state = HkpConstraintChainInstanceState::new();
+        state.elements_cap_0x34 = 0x80000002;
+        state.member_0x38 = member_ptr;
+        unsafe {
+            let instance = &mut *as_instance_of(&mut state);
+            instance.member_0x0c = tail_member_ptr;
+        }
+        destroy_hkp_constraint_chain_instance(&mut state, &chain_hooks());
+        // No array free (sign-gated), no element release
+        // (count zero), but the chain member is deleted and
+        // the tail body decrements the shared-layout member.
+        assert_eq!(
+            events(),
+            vec![format!("member_delete:{}:1", member_ptr as usize)]
+        );
+        assert_eq!(count_of(tail_member_ptr), 1);
+    }
+
+    #[test]
+    fn chain_instance_tail_body_walks_the_shared_node_list() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member = [0_u32; 4];
+        let member_ptr = member.as_mut_ptr() as *mut u8;
+        set_gate(member_ptr, 0);
+        let mut tail = [0_u32; 8];
+        let tail_ptr = tail.as_mut_ptr() as *mut u8;
+        set_node(tail_ptr, 0x01, 0x55, ptr::null_mut());
+        let mut node = [0_u32; 8];
+        let node_ptr = node.as_mut_ptr() as *mut u8;
+        set_node(node_ptr, 0x18, 0x28, tail_ptr);
+        let mut state = HkpConstraintChainInstanceState::new();
+        state.member_0x38 = member_ptr;
+        unsafe {
+            let instance = &mut *as_instance_of(&mut state);
+            instance.node_list_0x10 = node_ptr;
+        }
+        destroy_hkp_constraint_chain_instance(&mut state, &chain_hooks());
+        // The chain body's own array free (zero capacity on a
+        // null data word) precedes the tail body's node free.
+        assert_eq!(
+            events(),
+            vec![
+                "heap_free:0:0:17".to_string(),
+                format!("heap_free:{}:40:2c", node_ptr as usize),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    // --- bhkCharacterPointCollector ---
+
+    fn collector_hooks() -> BhkCharacterPointCollectorTeardownHooks {
+        BhkCharacterPointCollectorTeardownHooks {
+            object_release: rec_release,
+            heap_free: rec_heap_free,
+            base_destroy: rec_base,
+        }
+    }
+
+    #[test]
+    fn collector_loop_first_frees_and_resets_in_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut e0 = [0_u8; 4];
+        let mut e1 = [0_u8; 4];
+        let mut points: [*mut u8; 2] = [e0.as_mut_ptr(), e1.as_mut_ptr()];
+        let points_ptr = points.as_mut_ptr() as *mut u8;
+        let mut second = [0_u8; 16];
+        let second_ptr = second.as_mut_ptr();
+        let mut third = [0_u8; 16];
+        let third_ptr = third.as_mut_ptr();
+        let mut state = BhkCharacterPointCollectorState::new();
+        state.points_data_0x224 = points_ptr;
+        state.points_size_0x228 = 2;
+        state.points_cap_0x22c = 0x40000003;
+        state.second_data_0x23c = second_ptr;
+        state.second_cap_0x244 = 2;
+        state.third_data_0x230 = third_ptr;
+        state.third_cap_0x238 = 5;
+        let owner = &mut state as *mut BhkCharacterPointCollectorState as usize;
+        destroy_bhk_character_point_collector(&mut state, &collector_hooks());
+        // Exactly three heap frees reach the heap: the second
+        // free of each array is dead after its reset.
+        assert_eq!(
+            events(),
+            vec![
+                format!("release:{}", e0.as_ptr() as usize),
+                format!("release:{}", e1.as_ptr() as usize),
+                format!("heap_free:{}:12:17", points_ptr as usize),
+                format!("heap_free:{}:128:17", second_ptr as usize),
+                format!("heap_free:{}:20:17", third_ptr as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.vtable, 0xe7c654);
+        assert!(state.points_data_0x224.is_null());
+        assert_eq!(state.points_size_0x228, 0);
+        assert_eq!(state.points_cap_0x22c, 0xc0000000);
+        assert!(state.second_data_0x23c.is_null());
+        assert_eq!(state.second_size_0x240, 0);
+        assert_eq!(state.second_cap_0x244, 0x80000000);
+        assert!(state.third_data_0x230.is_null());
+        assert_eq!(state.third_size_0x234, 0);
+        assert_eq!(state.third_cap_0x238, 0x80000000);
+    }
+
+    #[test]
+    fn collector_resets_keep_only_the_top_flag_bits() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkCharacterPointCollectorState::new();
+        state.points_cap_0x22c = 0x7fffffff;
+        state.second_cap_0x244 = 0x80000009;
+        state.third_cap_0x238 = 0x00000000;
+        destroy_bhk_character_point_collector(&mut state, &collector_hooks());
+        // The second array's free is sign-gated away (its cap
+        // already carries the sign bit), the other two fire
+        // with masked capacities; every reset keeps the top
+        // two flag bits and sets the sign bit.
+        assert_eq!(state.points_cap_0x22c, 0xc0000000);
+        assert_eq!(state.second_cap_0x244, 0x80000000);
+        assert_eq!(state.third_cap_0x238, 0x80000000);
+        let heap_events: Vec<String> = events()
+            .into_iter()
+            .filter(|e| e.starts_with("heap_free"))
+            .collect();
+        assert_eq!(heap_events.len(), 2);
+    }
+
+    #[test]
+    fn collector_negative_size_and_cap_still_reset() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkCharacterPointCollectorState::new();
+        state.points_size_0x228 = -3;
+        state.points_cap_0x22c = 0x80000007;
+        state.second_cap_0x244 = 0x80000000;
+        state.third_cap_0x238 = 0x80000000;
+        let owner = &mut state as *mut BhkCharacterPointCollectorState as usize;
+        destroy_bhk_character_point_collector(&mut state, &collector_hooks());
+        // No element release (negative size), no point free
+        // (negative cap) — but the reset still lands and the
+        // base teardown still runs.
+        assert_eq!(events(), vec![format!("base:{}", owner)]);
+        assert_eq!(state.points_size_0x228, 0);
+        assert_eq!(state.points_cap_0x22c, 0x80000000);
+        assert!(state.points_data_0x224.is_null());
+    }
+
+    #[test]
+    fn collector_second_array_scales_by_its_element_size() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut second = [0_u8; 16];
+        let second_ptr = second.as_mut_ptr();
+        let mut state = BhkCharacterPointCollectorState::new();
+        state.points_cap_0x22c = 0x80000000;
+        state.third_cap_0x238 = 0x80000000;
+        state.second_data_0x23c = second_ptr;
+        state.second_cap_0x244 = 3;
+        destroy_bhk_character_point_collector(&mut state, &collector_hooks());
+        assert_eq!(
+            events()
+                .into_iter()
+                .filter(|e| e.starts_with("heap_free"))
+                .collect::<Vec<String>>(),
+            vec![format!("heap_free:{}:192:17", second_ptr as usize)]
+        );
+    }
+}
