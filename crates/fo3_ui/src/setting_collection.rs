@@ -7,6 +7,8 @@
 //! 加えて、値コンストラクタで構築される名前付き設定 139 件の全件
 //! (系統別コレクションへの登録) と、メッセージハンドラ単一
 //! オブジェクト 1 件の初期化を再現する。
+//! 加えて、静的配列の全要素を一括構築する初期化関数 2 件 (要素を
+//! 順に構築し、終了時に逆順で破棄する) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -28,6 +30,11 @@ pub const SETTING_COLLECTION_BUCKET_COUNT: usize = 401;
 /// 重複登録時に原典がログへ出す診断文の書式 (%s は設定名)。
 const DUPLICATE_KEY_MESSAGE_FORMAT: &str =
     "DEFAULT: Setting key '%s' already used in map.\nSetting keys must be unique.\n";
+
+/// 系統コレクションで重複登録時に原典がログへ出す診断文の書式
+/// (%s は設定名)。単一コレクションの文面とは "list" の一語が違う。
+const DUPLICATE_KEY_MESSAGE_FORMAT_LIST: &str =
+    "DEFAULT: Setting key '%s' already used in list.\nSetting keys must be unique.\n";
 
 /// 名前と既定値を持つ設定オブジェクト (原典レイアウト +0x04 / +0x08)。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -181,6 +188,8 @@ impl SettingMap {
 pub struct SettingCollection {
     map: SettingMap,
     diagnostics: Vec<String>,
+    /// 重複登録の診断文の書式 (コレクションごとに文面が違う)。
+    duplicate_message_format: &'static str,
 }
 
 impl Default for SettingCollection {
@@ -195,6 +204,17 @@ impl SettingCollection {
         Self {
             map: SettingMap::new(SETTING_COLLECTION_BUCKET_COUNT),
             diagnostics: Vec::new(),
+            duplicate_message_format: DUPLICATE_KEY_MESSAGE_FORMAT,
+        }
+    }
+
+    /// 系統コレクション用に生成する。重複登録の診断文が系統側の
+    /// 文面 ("list") になる以外は [`SettingCollection::new`] と同じ。
+    pub fn new_family() -> Self {
+        Self {
+            map: SettingMap::new(SETTING_COLLECTION_BUCKET_COUNT),
+            diagnostics: Vec::new(),
+            duplicate_message_format: DUPLICATE_KEY_MESSAGE_FORMAT_LIST,
         }
     }
 
@@ -207,7 +227,7 @@ impl SettingCollection {
             if let Some(name) = setting.name() {
                 if self.map.find(name).is_some() {
                     self.diagnostics
-                        .push(DUPLICATE_KEY_MESSAGE_FORMAT.replace("%s", name));
+                        .push(self.duplicate_message_format.replace("%s", name));
                 } else {
                     self.map.set(name, setting);
                 }
@@ -4397,11 +4417,14 @@ static VALUE_SETTING_COLLECTIONS: [Mutex<Option<SettingCollection>>; 3] = [
 static VALUE_SETTING_EXIT_CLEANUPS: Mutex<Vec<(ValueSettingFamily, &'static GameSetting)>> =
     Mutex::new(Vec::new());
 
-/// 系統コレクションの遅延生成。無ければバケット数 401 で生成する。
+/// 系統コレクションの遅延生成。原典の系統コレクションはバケット
+/// 配列を持たず、先頭フィールドとノードチェーンで名前を管理する
+/// 構造である。移植側は登録・解除の観測可能な振る舞いを共有機構
+/// で再現する。
 pub fn ensure_value_setting_collection(family: ValueSettingFamily) {
     let mut guard = VALUE_SETTING_COLLECTIONS[family.index()].lock().unwrap();
     if guard.is_none() {
-        *guard = Some(SettingCollection::new());
+        *guard = Some(SettingCollection::new_family());
     }
 }
 
@@ -5919,6 +5942,227 @@ pub fn run_message_handler_exit_cleanups() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// 静的配列の一括構築 (2 件)。
+//
+// 原典では、静的配列の全要素を 1 つの初期化関数が専用ヘルパーで
+// 構築する。ヘルパーは要素を先頭から順にコンストラクタ呼び出しし、
+// 構築が全て終わった場合にだけ完了を記録する (構築中の例外時は
+// 構築済みの要素だけを逆順に破棄する巻き戻しが走る。SEAM-GE1:
+// 移植側の構築は失敗しないため巻き戻し経路は再現しない)。
+// 終了時は別のヘルパーが要素を末尾から逆順に破棄する。どちらの
+// 配列も静的領域は全てゼロ初期化であり、要素はその場で構築される。
+// ---------------------------------------------------------------------------
+
+/// モデルオブジェクト (要素サイズ 24 バイト)。コンストラクタは
+/// 文字列メンバ (+0x04) を空にし、フラグバイト (+0x0c / +0x14) と
+/// 所有ポインタ (+0x10) をゼロにする。デストラクタは所有ポインタ
+/// と文字列バッファを解放する (SEAM-GE2: 要素内部はコンストラクタ /
+/// デストラクタから観測できるフィールドだけを再現する)。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TesModelObject {
+    /// +0x04 の文字列メンバ (構築時は空)。
+    text: String,
+    /// +0x0c のフラグバイト (構築時は false)。
+    flag: bool,
+    /// +0x10 の所有ポインタ (構築時は無し、破棄時に解放される)。
+    owned: Option<String>,
+    /// +0x14 のフラグバイト (構築時は false)。
+    tail_flag: bool,
+    /// 構築済みかどうか (原典では vtable の書き込みが相当する)。
+    constructed: bool,
+}
+
+impl TesModelObject {
+    /// ゼロ初期化状態 (構築前)。
+    const fn zeroed() -> Self {
+        Self {
+            text: String::new(),
+            flag: false,
+            owned: None,
+            tail_flag: false,
+            constructed: false,
+        }
+    }
+
+    /// コンストラクタの観測可能な書き込み (全フィールドの初期化)。
+    fn construct(&mut self) {
+        *self = Self {
+            text: String::new(),
+            flag: false,
+            owned: None,
+            tail_flag: false,
+            constructed: true,
+        };
+    }
+
+    /// デストラクタ: 所有物を解放し、ゼロ初期化状態へ戻す。
+    fn destroy(&mut self) {
+        *self = Self::zeroed();
+    }
+
+    /// 構築済みかどうか。
+    pub fn is_constructed(&self) -> bool {
+        self.constructed
+    }
+
+    /// 文字列メンバの内容 (構築直後は空)。
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+}
+
+/// スクリプトオブジェクト (要素サイズ 84 バイト)。コンストラクタは
+/// 基底構築の後、フラグバイト (+0x04) へ 0x11 を書き、数値
+/// フィールド群 (+0x18 から +0x50) をゼロにし、浮動小数スロット
+/// (+0x34 / +0x38 / +0x3c) へ 0.0 を書く。デストラクタは所有
+/// ポインタ (+0x2c / +0x30) を解放し、部分オブジェクトの破棄と
+/// リストの解体を行う (SEAM-GE2: 部分オブジェクトとリストの実体は
+/// 移植側に対応物が無いため再現しない)。
+#[derive(Clone, Debug, PartialEq)]
+pub struct ScriptObject {
+    /// +0x04 のフラグバイト (構築時に 0x11 が書かれる)。
+    flag: u8,
+    /// +0x34 / +0x38 / +0x3c の浮動小数スロット (構築時に 0.0)。
+    floats: [f32; 3],
+    /// ゼロ初期化される数値フィールド群 (構築時に全て 0)。
+    words: [u32; 12],
+    /// 構築済みかどうか (原典では vtable の書き込みが相当する)。
+    constructed: bool,
+}
+
+impl ScriptObject {
+    /// ゼロ初期化状態 (構築前)。
+    const fn zeroed() -> Self {
+        Self {
+            flag: 0,
+            floats: [0.0; 3],
+            words: [0; 12],
+            constructed: false,
+        }
+    }
+
+    /// コンストラクタの観測可能な書き込み。
+    fn construct(&mut self) {
+        *self = Self {
+            flag: 0x11,
+            floats: [0.0; 3],
+            words: [0; 12],
+            constructed: true,
+        };
+    }
+
+    /// デストラクタ: 所有物を解放し、ゼロ初期化状態へ戻す。
+    fn destroy(&mut self) {
+        *self = Self::zeroed();
+    }
+
+    /// 構築済みかどうか。
+    pub fn is_constructed(&self) -> bool {
+        self.constructed
+    }
+
+    /// +0x04 のフラグバイト。
+    pub fn flag(&self) -> u8 {
+        self.flag
+    }
+
+    /// 浮動小数スロット (構築直後は全て 0.0)。
+    pub fn floats(&self) -> [f32; 3] {
+        self.floats
+    }
+}
+
+/// 一括構築配列の種別 (終了時クリーンアップ登録表の要素)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StartupArray {
+    TesModel,
+    Script,
+}
+
+/// モデルオブジェクトの静的配列 (20 要素、ゼロ初期化)。
+static TES_MODEL_ARRAY: Mutex<[TesModelObject; 20]> =
+    Mutex::new([const { TesModelObject::zeroed() }; 20]);
+
+/// スクリプトオブジェクトの静的配列 (2 要素、ゼロ初期化)。
+static SCRIPT_ARRAY: Mutex<[ScriptObject; 2]> =
+    Mutex::new([const { ScriptObject::zeroed() }; 2]);
+
+/// 一括構築配列の終了時クリーンアップ登録表 (登録順に保持する)。
+static STARTUP_ARRAY_EXIT_CLEANUPS: Mutex<Vec<StartupArray>> = Mutex::new(Vec::new());
+
+/// モデル配列の初期化関数: 全要素を先頭から順に構築し、終了時
+/// クリーンアップを登録する。
+pub fn initialize_tes_model_array() {
+    {
+        let mut array = TES_MODEL_ARRAY.lock().unwrap();
+        for element in array.iter_mut() {
+            element.construct();
+        }
+    }
+    STARTUP_ARRAY_EXIT_CLEANUPS
+        .lock()
+        .unwrap()
+        .push(StartupArray::TesModel);
+}
+
+/// スクリプト配列の初期化関数: 全要素を先頭から順に構築し、終了時
+/// クリーンアップを登録する。
+pub fn initialize_script_array() {
+    {
+        let mut array = SCRIPT_ARRAY.lock().unwrap();
+        for element in array.iter_mut() {
+            element.construct();
+        }
+    }
+    STARTUP_ARRAY_EXIT_CLEANUPS
+        .lock()
+        .unwrap()
+        .push(StartupArray::Script);
+}
+
+/// 登録済みの配列クリーンアップを、登録と逆順 (atexit の LIFO 順)
+/// に実行する。各配列は要素を末尾から逆順に破棄する。
+pub fn run_startup_array_exit_cleanups() {
+    let cleanups = std::mem::take(&mut *STARTUP_ARRAY_EXIT_CLEANUPS.lock().unwrap());
+    for array_kind in cleanups.iter().rev() {
+        match array_kind {
+            StartupArray::TesModel => {
+                let mut array = TES_MODEL_ARRAY.lock().unwrap();
+                for element in array.iter_mut().rev() {
+                    element.destroy();
+                }
+            }
+            StartupArray::Script => {
+                let mut array = SCRIPT_ARRAY.lock().unwrap();
+                for element in array.iter_mut().rev() {
+                    element.destroy();
+                }
+            }
+        }
+    }
+}
+
+/// モデル配列の構築済み要素数。
+pub fn tes_model_array_constructed_count() -> usize {
+    TES_MODEL_ARRAY
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|element| element.is_constructed())
+        .count()
+}
+
+/// スクリプト配列の構築済み要素数。
+pub fn script_array_constructed_count() -> usize {
+    SCRIPT_ARRAY
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|element| element.is_constructed())
+        .count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6282,5 +6526,48 @@ mod tests {
         assert_eq!(current.flag(), 1);
         run_message_handler_exit_cleanups();
         assert!(current_message_handler().is_none());
+    }
+
+    #[test]
+    fn slice10_step0_family_duplicate_diagnostic_uses_list_wording() {
+        // 系統コレクションの重複診断は "list" の文面 (実測)。
+        let mut family = SettingCollection::new_family();
+        family.register(Some(&ENV_REDUCE_COLOR_WEATHER));
+        family.register(Some(&ENV_REDUCE_COLOR_WEATHER));
+        assert_eq!(family.registered_count(), 1);
+        assert_eq!(family.diagnostics().len(), 1);
+        assert_eq!(
+            family.diagnostics()[0],
+            "DEFAULT: Setting key 'sEnvReduceColor:Weather' already used in list.\nSetting keys must be unique.\n"
+        );
+        // 単一コレクションの文面は "map" のまま (実測)。
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&ENV_REDUCE_COLOR_WEATHER));
+        collection.register(Some(&ENV_REDUCE_COLOR_WEATHER));
+        assert_eq!(collection.diagnostics().len(), 1);
+        assert_eq!(
+            collection.diagnostics()[0],
+            "DEFAULT: Setting key 'sEnvReduceColor:Weather' already used in map.\nSetting keys must be unique.\n"
+        );
+    }
+
+    #[test]
+    fn slice10_array_register_construction_and_cleanup() {
+        initialize_tes_model_array();
+        initialize_script_array();
+        assert_eq!(tes_model_array_constructed_count(), 20);
+        assert_eq!(script_array_constructed_count(), 2);
+        {
+            let models = TES_MODEL_ARRAY.lock().unwrap();
+            assert!(models.iter().all(|element| element.text().is_empty()));
+        }
+        {
+            let scripts = SCRIPT_ARRAY.lock().unwrap();
+            assert!(scripts.iter().all(|element| element.flag() == 0x11));
+            assert!(scripts.iter().all(|element| element.floats() == [0.0; 3]));
+        }
+        run_startup_array_exit_cleanups();
+        assert_eq!(tes_model_array_constructed_count(), 0);
+        assert_eq!(script_array_constructed_count(), 0);
     }
 }
