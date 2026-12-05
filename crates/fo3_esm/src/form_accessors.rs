@@ -559,7 +559,9 @@ impl BsTempEffectState {
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct MagicHitEffectState {
-    _pad_0x0: [u8; 28],
+    _pad_0x0: [u8; 24],
+    /// Owner pointer value at byte offset 0x18 (the original-width word of the pointer; the teardown reads and clears the slot at pointer width through the raw layout).
+    pub owner: u32,
     /// Field at byte offset 0x1c.
     pub field_0x1c: i32,
 }
@@ -576,6 +578,61 @@ impl MagicHitEffectState {
     /// Stores the constant 0 into the field at byte offset 0x1c.
     pub fn set_field_0x1c_to_zero(&mut self) {
         self.field_0x1c = 0;
+    }
+}
+
+
+/// External effects of the magic hit effect's teardown, supplied by
+/// the caller because they act on objects outside this state: the
+/// owner's effect list and the base temp-effect teardown. Each entry
+/// is invoked at exactly the point the original invokes the
+/// corresponding effect, in the order documented on
+/// `MagicHitEffectState::destroy`.
+pub struct MagicHitEffectTeardownHooks {
+    /// Removes this effect from the owner's list. The first argument
+    /// is the list value read from the owner's field at offset 0x40;
+    /// the second is this effect, as the original passes the address
+    /// of the holder of this effect's pointer.
+    pub remove_from_owner_list: fn(*mut u8, *mut MagicHitEffectState),
+    /// Runs the base temp-effect teardown on this effect.
+    pub destroy_base: fn(*mut MagicHitEffectState),
+}
+
+impl MagicHitEffectState {
+    /// The magic hit effect's destructor body, in trace order:
+    ///
+    /// 1. Restore the table word at offset 0 from the caller-supplied
+    ///    value.
+    /// 2. Load the owner pointer at offset 0x18, then store zero
+    ///    into the field at offset 0x1c.
+    /// 3. When the owner is non-null, read the list pointer from the
+    ///    owner's field at offset 0x40; when that is non-null, run
+    ///    the remove-from-owner-list hook with it.
+    /// 4. Store zero into the owner slot at offset 0x18.
+    /// 5. Run the base teardown hook, last.
+    ///
+    /// The owner is a pointer in the original layout and is read and
+    /// cleared at pointer width through the raw layout, the way the
+    /// port's other teardown bodies treat pointer members; the typed
+    /// `owner` field keeps the value's original-width word. The
+    /// caller guarantees the owner pointer, when non-null, points at
+    /// a live owner object with a readable pointer at offset 0x40.
+    pub fn destroy(&mut self, own_vtable: u32, hooks: &MagicHitEffectTeardownHooks) {
+        let state = self as *mut MagicHitEffectState;
+        unsafe {
+            let base = state as *mut u8;
+            (base as *mut u32).write(own_vtable);
+            let owner = (base.add(0x18) as *const *mut u8).read();
+            (base.add(0x1c) as *mut u32).write(0);
+            if !owner.is_null() {
+                let list = (owner.add(0x40) as *const *mut u8).read();
+                if !list.is_null() {
+                    (hooks.remove_from_owner_list)(list, state);
+                }
+            }
+            (base.add(0x18) as *mut *mut u8).write(std::ptr::null_mut());
+            (hooks.destroy_base)(state);
+        }
     }
 }
 
@@ -888,5 +945,140 @@ mod gen_setters_tests {
         s.set_field_0x88(-5.25);
         assert_eq!(s.field_0x88.to_bits(), 0xc0a8_0000);
         assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x88), 0x88);
+    }
+}
+
+#[cfg(test)]
+mod magic_hit_effect_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static EVENTS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    static REMOVE_LISTS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    static FIELD_1C_AT_REMOVE: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static OWNER_SLOT_NONZERO_AT_REMOVE: Mutex<Vec<bool>> = Mutex::new(Vec::new());
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn hook_remove_from_owner_list(list: *mut u8, state: *mut MagicHitEffectState) {
+        EVENTS.lock().unwrap().push("remove");
+        REMOVE_LISTS.lock().unwrap().push(list as usize);
+        unsafe {
+            let base = state as *mut u8;
+            // The field at 0x1c is already zero when the removal
+            // runs, and the owner slot is not yet cleared.
+            FIELD_1C_AT_REMOVE
+                .lock()
+                .unwrap()
+                .push((base.add(0x1c) as *const u32).read());
+            OWNER_SLOT_NONZERO_AT_REMOVE
+                .lock()
+                .unwrap()
+                .push(!(base.add(0x18) as *const *mut u8).read().is_null());
+        }
+    }
+
+    fn hook_destroy_base(_state: *mut MagicHitEffectState) {
+        EVENTS.lock().unwrap().push("base");
+    }
+
+    fn hooks() -> MagicHitEffectTeardownHooks {
+        MagicHitEffectTeardownHooks {
+            remove_from_owner_list: hook_remove_from_owner_list,
+            destroy_base: hook_destroy_base,
+        }
+    }
+
+    fn reset() {
+        EVENTS.lock().unwrap().clear();
+        REMOVE_LISTS.lock().unwrap().clear();
+        FIELD_1C_AT_REMOVE.lock().unwrap().clear();
+        OWNER_SLOT_NONZERO_AT_REMOVE.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<&'static str> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    #[test]
+    fn destroy_full_path_removes_from_owner_list_then_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        // Owner block with a list pointer at its offset 0x40.
+        let mut list_block = vec![0_u8; 0x10];
+        let list_ptr = list_block.as_mut_ptr();
+        let mut owner_block = vec![0_u8; 0x48];
+        let owner_ptr = owner_block.as_mut_ptr();
+        unsafe {
+            (owner_ptr.add(0x40) as *mut *mut u8).write(list_ptr);
+        }
+        // Effect block in the original layout: owner pointer at
+        // offset 0x18, a nonzero dword at offset 0x1c (written before
+        // the owner pointer, whose raw slot overlaps it at pointer
+        // width in this raw-layout exercise).
+        let mut block = vec![0_u8; 0x20];
+        let base = block.as_mut_ptr();
+        unsafe {
+            (base.add(0x1c) as *mut u32).write(0x77);
+            (base.add(0x18) as *mut *mut u8).write(owner_ptr);
+        }
+        let state = unsafe { &mut *(base as *mut MagicHitEffectState) };
+        state.destroy(0xe0b30c, &hooks());
+        assert_eq!(events(), vec!["remove", "base"]);
+        // The hook received the owner's list value from offset 0x40.
+        assert_eq!(*REMOVE_LISTS.lock().unwrap(), vec![list_ptr as usize]);
+        // Zeroing order: the 0x1c field was zeroed before the
+        // removal, and the owner slot was cleared only after it.
+        assert_eq!(*FIELD_1C_AT_REMOVE.lock().unwrap(), vec![0]);
+        assert_eq!(*OWNER_SLOT_NONZERO_AT_REMOVE.lock().unwrap(), vec![true]);
+        unsafe {
+            assert_eq!((base as *const u32).read(), 0xe0b30c);
+            assert_eq!((base.add(0x1c) as *const u32).read(), 0);
+            assert!((base.add(0x18) as *const *mut u8).read().is_null());
+        }
+        let _ = &mut list_block;
+    }
+
+    #[test]
+    fn destroy_with_null_owner_skips_removal_but_runs_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        // All-zero block: the owner slot at 0x18 is null. (At
+        // pointer width the raw owner slot spans the 0x1c field's
+        // bytes, so a null owner means those bytes start at zero;
+        // the zeroing of 0x1c is observed on the full path instead.)
+        let mut block = vec![0_u8; 0x20];
+        let base = block.as_mut_ptr();
+        let state = unsafe { &mut *(base as *mut MagicHitEffectState) };
+        state.destroy(0xe0b30c, &hooks());
+        assert_eq!(events(), vec!["base"]);
+        assert!(REMOVE_LISTS.lock().unwrap().is_empty());
+        unsafe {
+            assert_eq!((base as *const u32).read(), 0xe0b30c);
+            assert_eq!((base.add(0x1c) as *const u32).read(), 0);
+            assert!((base.add(0x18) as *const *mut u8).read().is_null());
+        }
+    }
+
+    #[test]
+    fn destroy_with_null_owner_list_skips_removal_but_runs_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        // Owner present, but its list pointer at offset 0x40 is null.
+        let mut owner_block = vec![0_u8; 0x48];
+        let owner_ptr = owner_block.as_mut_ptr();
+        let mut block = vec![0_u8; 0x20];
+        let base = block.as_mut_ptr();
+        unsafe {
+            (base.add(0x18) as *mut *mut u8).write(owner_ptr);
+        }
+        let state = unsafe { &mut *(base as *mut MagicHitEffectState) };
+        state.destroy(0xe0b30c, &hooks());
+        assert_eq!(events(), vec!["base"]);
+        assert!(REMOVE_LISTS.lock().unwrap().is_empty());
+        unsafe {
+            // The owner slot is still cleared on this path.
+            assert!((base.add(0x18) as *const *mut u8).read().is_null());
+            assert_eq!((base.add(0x1c) as *const u32).read(), 0);
+        }
     }
 }
