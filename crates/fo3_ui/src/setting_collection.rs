@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 575 件の
-//! 初期化関数 (25 件ずつ 23 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 600 件の
+//! 初期化関数 (25 件ずつ 24 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1045,6 +1045,37 @@ static WEAPON_CONDITION_JAM1: GameSetting = GameSetting::new(0x3ecc_cccd, "fWeap
 static WEAPON_CONDITION_JAM2: GameSetting = GameSetting::new(0x3e4c_cccd, "fWeaponConditionJam2");
 static WEAPON_CONDITION_JAM3: GameSetting = GameSetting::new(0x3dcc_cccd, "fWeaponConditionJam3");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、24 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static WEAPON_CONDITION_JAM4: GameSetting = GameSetting::new(0x3d4c_cccd, "fWeaponConditionJam4");
+static WEAPON_CONDITION_JAM5: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam5");
+static WEAPON_CONDITION_JAM6: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam6");
+static WEAPON_CONDITION_JAM7: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam7");
+static WEAPON_CONDITION_JAM8: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam8");
+static WEAPON_CONDITION_JAM9: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam9");
+static WEAPON_CONDITION_JAM10: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam10");
+static WEAPON_CONDITION_RATE_OF_FIRE1: GameSetting = GameSetting::new(0x3f00_0000, "fWeaponConditionRateOfFire1");
+static WEAPON_CONDITION_RATE_OF_FIRE2: GameSetting = GameSetting::new(0x3f0c_cccd, "fWeaponConditionRateOfFire2");
+static WEAPON_CONDITION_RATE_OF_FIRE3: GameSetting = GameSetting::new(0x3f19_999a, "fWeaponConditionRateOfFire3");
+static WEAPON_CONDITION_RATE_OF_FIRE4: GameSetting = GameSetting::new(0x3f26_6666, "fWeaponConditionRateOfFire4");
+static WEAPON_CONDITION_RATE_OF_FIRE5: GameSetting = GameSetting::new(0x3f33_3333, "fWeaponConditionRateOfFire5");
+static WEAPON_CONDITION_RATE_OF_FIRE6: GameSetting = GameSetting::new(0x3f40_0000, "fWeaponConditionRateOfFire6");
+static WEAPON_CONDITION_RATE_OF_FIRE7: GameSetting = GameSetting::new(0x3f4c_cccd, "fWeaponConditionRateOfFire7");
+static WEAPON_CONDITION_RATE_OF_FIRE8: GameSetting = GameSetting::new(0x3f59_999a, "fWeaponConditionRateOfFire8");
+static WEAPON_CONDITION_RATE_OF_FIRE9: GameSetting = GameSetting::new(0x3f66_6666, "fWeaponConditionRateOfFire9");
+static WEAPON_CONDITION_RATE_OF_FIRE10: GameSetting = GameSetting::new(0x3f80_0000, "fWeaponConditionRateOfFire10");
+static WEAPON_CONDITION_RELOAD_JAM1: GameSetting = GameSetting::new(0x3f80_0000, "fWeaponConditionReloadJam1");
+static WEAPON_CONDITION_RELOAD_JAM2: GameSetting = GameSetting::new(0x3f40_0000, "fWeaponConditionReloadJam2");
+static WEAPON_CONDITION_RELOAD_JAM3: GameSetting = GameSetting::new(0x3f00_0000, "fWeaponConditionReloadJam3");
+static WEAPON_CONDITION_RELOAD_JAM4: GameSetting = GameSetting::new(0x3e80_0000, "fWeaponConditionReloadJam4");
+static WEAPON_CONDITION_RELOAD_JAM5: GameSetting = GameSetting::new(0x3dcc_cccd, "fWeaponConditionReloadJam5");
+static WEAPON_CONDITION_RELOAD_JAM6: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionReloadJam6");
+static WEAPON_CONDITION_RELOAD_JAM7: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionReloadJam7");
+static WEAPON_CONDITION_RELOAD_JAM8: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionReloadJam8");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1710,6 +1741,35 @@ pub static TWENTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &WEAPON_CONDITION_JAM1,
     &WEAPON_CONDITION_JAM2,
     &WEAPON_CONDITION_JAM3,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、24 番目の 25 件)。
+pub static TWENTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &WEAPON_CONDITION_JAM4,
+    &WEAPON_CONDITION_JAM5,
+    &WEAPON_CONDITION_JAM6,
+    &WEAPON_CONDITION_JAM7,
+    &WEAPON_CONDITION_JAM8,
+    &WEAPON_CONDITION_JAM9,
+    &WEAPON_CONDITION_JAM10,
+    &WEAPON_CONDITION_RATE_OF_FIRE1,
+    &WEAPON_CONDITION_RATE_OF_FIRE2,
+    &WEAPON_CONDITION_RATE_OF_FIRE3,
+    &WEAPON_CONDITION_RATE_OF_FIRE4,
+    &WEAPON_CONDITION_RATE_OF_FIRE5,
+    &WEAPON_CONDITION_RATE_OF_FIRE6,
+    &WEAPON_CONDITION_RATE_OF_FIRE7,
+    &WEAPON_CONDITION_RATE_OF_FIRE8,
+    &WEAPON_CONDITION_RATE_OF_FIRE9,
+    &WEAPON_CONDITION_RATE_OF_FIRE10,
+    &WEAPON_CONDITION_RELOAD_JAM1,
+    &WEAPON_CONDITION_RELOAD_JAM2,
+    &WEAPON_CONDITION_RELOAD_JAM3,
+    &WEAPON_CONDITION_RELOAD_JAM4,
+    &WEAPON_CONDITION_RELOAD_JAM5,
+    &WEAPON_CONDITION_RELOAD_JAM6,
+    &WEAPON_CONDITION_RELOAD_JAM7,
+    &WEAPON_CONDITION_RELOAD_JAM8,
 ];
 
 // ---------------------------------------------------------------------------
@@ -4682,6 +4742,136 @@ pub fn initialize_setting_weapon_condition_jam3() {
     initialize_setting(&WEAPON_CONDITION_JAM3);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、24 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fWeaponConditionJam4)。
+pub fn initialize_setting_weapon_condition_jam4() {
+    initialize_setting(&WEAPON_CONDITION_JAM4);
+}
+
+/// 初期化関数 (fWeaponConditionJam5)。
+pub fn initialize_setting_weapon_condition_jam5() {
+    initialize_setting(&WEAPON_CONDITION_JAM5);
+}
+
+/// 初期化関数 (fWeaponConditionJam6)。
+pub fn initialize_setting_weapon_condition_jam6() {
+    initialize_setting(&WEAPON_CONDITION_JAM6);
+}
+
+/// 初期化関数 (fWeaponConditionJam7)。
+pub fn initialize_setting_weapon_condition_jam7() {
+    initialize_setting(&WEAPON_CONDITION_JAM7);
+}
+
+/// 初期化関数 (fWeaponConditionJam8)。
+pub fn initialize_setting_weapon_condition_jam8() {
+    initialize_setting(&WEAPON_CONDITION_JAM8);
+}
+
+/// 初期化関数 (fWeaponConditionJam9)。
+pub fn initialize_setting_weapon_condition_jam9() {
+    initialize_setting(&WEAPON_CONDITION_JAM9);
+}
+
+/// 初期化関数 (fWeaponConditionJam10)。
+pub fn initialize_setting_weapon_condition_jam10() {
+    initialize_setting(&WEAPON_CONDITION_JAM10);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire1)。
+pub fn initialize_setting_weapon_condition_rate_of_fire1() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE1);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire2)。
+pub fn initialize_setting_weapon_condition_rate_of_fire2() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE2);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire3)。
+pub fn initialize_setting_weapon_condition_rate_of_fire3() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE3);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire4)。
+pub fn initialize_setting_weapon_condition_rate_of_fire4() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE4);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire5)。
+pub fn initialize_setting_weapon_condition_rate_of_fire5() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE5);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire6)。
+pub fn initialize_setting_weapon_condition_rate_of_fire6() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE6);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire7)。
+pub fn initialize_setting_weapon_condition_rate_of_fire7() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE7);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire8)。
+pub fn initialize_setting_weapon_condition_rate_of_fire8() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE8);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire9)。
+pub fn initialize_setting_weapon_condition_rate_of_fire9() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE9);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire10)。
+pub fn initialize_setting_weapon_condition_rate_of_fire10() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE10);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam1)。
+pub fn initialize_setting_weapon_condition_reload_jam1() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM1);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam2)。
+pub fn initialize_setting_weapon_condition_reload_jam2() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM2);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam3)。
+pub fn initialize_setting_weapon_condition_reload_jam3() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM3);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam4)。
+pub fn initialize_setting_weapon_condition_reload_jam4() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM4);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam5)。
+pub fn initialize_setting_weapon_condition_reload_jam5() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM5);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam6)。
+pub fn initialize_setting_weapon_condition_reload_jam6() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM6);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam7)。
+pub fn initialize_setting_weapon_condition_reload_jam7() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM7);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam8)。
+pub fn initialize_setting_weapon_condition_reload_jam8() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM8);
+}
+
+
 
 
 
@@ -6227,6 +6417,84 @@ mod tests {
     }
 
     #[test]
+    fn twenty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fWeaponConditionJam4", 0x3d4c_cccd),
+            ("fWeaponConditionJam5", 0x0000_0000),
+            ("fWeaponConditionJam6", 0x0000_0000),
+            ("fWeaponConditionJam7", 0x0000_0000),
+            ("fWeaponConditionJam8", 0x0000_0000),
+            ("fWeaponConditionJam9", 0x0000_0000),
+            ("fWeaponConditionJam10", 0x0000_0000),
+            ("fWeaponConditionRateOfFire1", 0x3f00_0000),
+            ("fWeaponConditionRateOfFire2", 0x3f0c_cccd),
+            ("fWeaponConditionRateOfFire3", 0x3f19_999a),
+            ("fWeaponConditionRateOfFire4", 0x3f26_6666),
+            ("fWeaponConditionRateOfFire5", 0x3f33_3333),
+            ("fWeaponConditionRateOfFire6", 0x3f40_0000),
+            ("fWeaponConditionRateOfFire7", 0x3f4c_cccd),
+            ("fWeaponConditionRateOfFire8", 0x3f59_999a),
+            ("fWeaponConditionRateOfFire9", 0x3f66_6666),
+            ("fWeaponConditionRateOfFire10", 0x3f80_0000),
+            ("fWeaponConditionReloadJam1", 0x3f80_0000),
+            ("fWeaponConditionReloadJam2", 0x3f40_0000),
+            ("fWeaponConditionReloadJam3", 0x3f00_0000),
+            ("fWeaponConditionReloadJam4", 0x3e80_0000),
+            ("fWeaponConditionReloadJam5", 0x3dcc_cccd),
+            ("fWeaponConditionReloadJam6", 0x0000_0000),
+            ("fWeaponConditionReloadJam7", 0x0000_0000),
+            ("fWeaponConditionReloadJam8", 0x0000_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(WEAPON_CONDITION_JAM4.value_as_f32(), 0.05);
+        assert_eq!(WEAPON_CONDITION_JAM5.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM6.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM7.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM8.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM9.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM10.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE1.value_as_f32(), 0.5);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE2.value_as_f32(), 0.55);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE3.value_as_f32(), 0.6);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE4.value_as_f32(), 0.65);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE5.value_as_f32(), 0.7);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE6.value_as_f32(), 0.75);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE7.value_as_f32(), 0.8);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE8.value_as_f32(), 0.85);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE9.value_as_f32(), 0.9);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE10.value_as_f32(), 1.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM1.value_as_f32(), 1.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM2.value_as_f32(), 0.75);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM3.value_as_f32(), 0.5);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM4.value_as_f32(), 0.25);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM5.value_as_f32(), 0.1);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM6.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM7.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM8.value_as_f32(), 0.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -6292,7 +6560,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 575] = [
+        let initializers: [fn(); 600] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -6868,6 +7136,31 @@ mod tests {
             initialize_setting_weapon_condition_jam1,
             initialize_setting_weapon_condition_jam2,
             initialize_setting_weapon_condition_jam3,
+            initialize_setting_weapon_condition_jam4,
+            initialize_setting_weapon_condition_jam5,
+            initialize_setting_weapon_condition_jam6,
+            initialize_setting_weapon_condition_jam7,
+            initialize_setting_weapon_condition_jam8,
+            initialize_setting_weapon_condition_jam9,
+            initialize_setting_weapon_condition_jam10,
+            initialize_setting_weapon_condition_rate_of_fire1,
+            initialize_setting_weapon_condition_rate_of_fire2,
+            initialize_setting_weapon_condition_rate_of_fire3,
+            initialize_setting_weapon_condition_rate_of_fire4,
+            initialize_setting_weapon_condition_rate_of_fire5,
+            initialize_setting_weapon_condition_rate_of_fire6,
+            initialize_setting_weapon_condition_rate_of_fire7,
+            initialize_setting_weapon_condition_rate_of_fire8,
+            initialize_setting_weapon_condition_rate_of_fire9,
+            initialize_setting_weapon_condition_rate_of_fire10,
+            initialize_setting_weapon_condition_reload_jam1,
+            initialize_setting_weapon_condition_reload_jam2,
+            initialize_setting_weapon_condition_reload_jam3,
+            initialize_setting_weapon_condition_reload_jam4,
+            initialize_setting_weapon_condition_reload_jam5,
+            initialize_setting_weapon_condition_reload_jam6,
+            initialize_setting_weapon_condition_reload_jam7,
+            initialize_setting_weapon_condition_reload_jam8,
         ];
         for initialize in initializers {
             initialize();
@@ -6918,8 +7211,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_SECOND_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_FOURTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 575);
+            assert_eq!(collection.registered_count(), 600);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
