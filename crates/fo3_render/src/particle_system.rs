@@ -12,6 +12,7 @@
 use glam::{Mat3, Vec3};
 
 use super::particle_mesh_emitter::{MeshEmitter, MeshGeometryData};
+use std::cell::Cell;
 use std::collections::{HashMap, VecDeque};
 
 /// Canon "no time yet" sentinel: -3.402823466e+38 (negative FLT_MAX).
@@ -1758,6 +1759,32 @@ pub trait EmitterSink {
     fn update_emitter(&mut self, time: f32, count: u32, ages: &[f32]);
 }
 
+/// Thread-local result cache of the canon scaled-time computation:
+/// the previous call's key fields (hi/lo key times, the pre-transform
+/// scaled value, the cycle type) and its final result. Canon keeps
+/// these in thread-local storage shared by every controller on the
+/// thread, zero-initialised; a call whose key fields all match the
+/// cache returns the cached result without running the transform.
+#[derive(Clone, Copy, Default)]
+struct ScaledTimeCache {
+    last_scaled_time: f32,
+    last_cycle_type: u32,
+    last_time: f32,
+    last_lo_key_time: f32,
+    last_hi_key_time: f32,
+}
+
+thread_local! {
+    static SCALED_TIME_CACHE: Cell<ScaledTimeCache> =
+        Cell::new(ScaledTimeCache {
+            last_scaled_time: 0.0,
+            last_cycle_type: 0,
+            last_time: 0.0,
+            last_lo_key_time: 0.0,
+            last_hi_key_time: 0.0,
+        });
+}
+
 /// The emitter controller: drives one emitter modifier from a birth
 /// rate (slot 0) and an emitter-active (slot 1) interpolator.
 #[derive(Clone, Debug)]
@@ -1770,6 +1797,9 @@ pub struct EmitterController {
     pub start_time: f32,
     pub stop_time: f32,
     pub last_time: f32,
+    /// Frequency-weighted elapsed time accumulated across
+    /// compute_scaled_time calls (canon +0x24).
+    pub weight_adjusted_time: f32,
     pub controller_time: f32,
     pub lo_key_time: f32,
     pub hi_key_time: f32,
@@ -1809,6 +1839,7 @@ impl Default for EmitterController {
             start_time: 0.0,
             stop_time: 0.0,
             last_time: NEG_TIME,
+            weight_adjusted_time: 0.0,
             controller_time: 0.0,
             lo_key_time: NEG_TIME,
             hi_key_time: NEG_TIME,
@@ -1860,30 +1891,121 @@ impl EmitterController {
         (self.flags >> 1) & 0x3
     }
 
-    /// Computes the scaled controller time for `time`: phase plus
-    /// frequency times time, wrapped (cycle 0), ping-ponged
-    /// (cycle 1) or clamped (any other cycle) into the key range.
-    pub fn compute_scaled_time(&self, time: f32) -> f32 {
-        let raw = self.phase + self.frequency * time;
-        let start = self.start_time;
-        let stop = self.stop_time;
-        if stop > start {
-            match self.cycle_type() {
-                0 => start + (raw - start).rem_euclid(stop - start),
-                1 => {
-                    let span = stop - start;
-                    let x = (raw - start).rem_euclid(2.0 * span);
-                    if x <= span {
-                        start + x
-                    } else {
-                        start + 2.0 * span - x
-                    }
-                }
-                _ => raw.clamp(start, stop),
+    /// Computes the scaled controller time for `time` (canon
+    /// NiTimeController::ComputeScaledTime, nitimecontroller.cpp):
+    /// a stateful accumulator, not a pure function of `time`.
+    ///
+    /// If the start time still holds the -FLT_MAX sentinel it is set
+    /// to `time`. On the first call (last time still sentinel) the
+    /// weight-adjusted time restarts at 0 and the elapsed time is
+    /// the whole `time`, or 0 when flag bit 0 is set; later calls
+    /// use the time since the previous call. The weight-adjusted
+    /// time accumulates frequency times elapsed (a single x87 chain
+    /// in canon, modelled here in double precision), the scaled time
+    /// is that plus the phase, and the last time is stored.
+    ///
+    /// A thread-local cache keyed on the hi/lo key times, the
+    /// pre-transform scaled value and the cycle type returns the
+    /// previous result when all four match; on a miss the key fields
+    /// are stored before the transform and the result after it.
+    ///
+    /// The cycle transform runs only when the hi/lo pair is set
+    /// (hi != -FLT_MAX and lo != +FLT_MAX): cycle 0 wraps with the
+    /// CRT remainder of (scaled - lo) over the span, then adds lo
+    /// and adds the span if the result fell below lo; cycle 1
+    /// ping-pongs the remainder of the scaled value itself over
+    /// twice the span, then adds lo; a zero span yields lo for both.
+    /// Other cycle types get no transform. The result is then
+    /// clamped into [lo, hi] unconditionally, for every cycle type,
+    /// and finally reflected as hi - (scaled - lo) when the reverse
+    /// bit (flags >> 4) & 1 is set.
+    pub fn compute_scaled_time(&mut self, time: f32) -> f32 {
+        if self.start_time == NEG_TIME {
+            self.start_time = time;
+        }
+        let elapsed = if self.last_time == NEG_TIME {
+            self.weight_adjusted_time = 0.0;
+            if (self.flags & 1) != 0 {
+                0.0
+            } else {
+                time
             }
         } else {
-            raw
+            time - self.last_time
+        };
+        self.weight_adjusted_time = ((self.frequency as f64 * elapsed as f64)
+            + self.weight_adjusted_time as f64) as f32;
+        let mut scaled = self.weight_adjusted_time + self.phase;
+        self.last_time = time;
+
+        let cycle = self.cycle_type() as u32;
+        let mut cache = SCALED_TIME_CACHE.with(|c| c.get());
+        if cache.last_hi_key_time == self.hi_key_time
+            && cache.last_lo_key_time == self.lo_key_time
+            && cache.last_time == scaled
+            && cache.last_cycle_type == cycle
+        {
+            return cache.last_scaled_time;
         }
+        cache.last_hi_key_time = self.hi_key_time;
+        cache.last_cycle_type = cycle;
+        cache.last_lo_key_time = self.lo_key_time;
+        cache.last_time = scaled;
+
+        if self.hi_key_time != NEG_TIME
+            && self.lo_key_time != f32::MAX
+            && !self.hi_key_time.is_nan()
+            && !self.lo_key_time.is_nan()
+        {
+            match cycle {
+                0 => {
+                    let span = self.hi_key_time - self.lo_key_time;
+                    if !span.is_nan() && span != 0.0 {
+                        let mut folded = ((scaled as f64 - self.lo_key_time as f64)
+                            % span as f64) as f32
+                            + self.lo_key_time;
+                        if folded < self.lo_key_time {
+                            folded += span;
+                        }
+                        scaled = folded;
+                    } else {
+                        scaled = self.lo_key_time;
+                    }
+                }
+                1 => {
+                    let span = self.hi_key_time - self.lo_key_time;
+                    if !span.is_nan() && span != 0.0 {
+                        let two_span = span + span;
+                        let mut folded = (scaled as f64 % two_span as f64) as f32;
+                        if folded < 0.0 {
+                            folded += two_span;
+                        }
+                        if folded > span {
+                            folded = two_span - folded;
+                        }
+                        scaled = folded + self.lo_key_time;
+                    } else {
+                        scaled = self.lo_key_time;
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        if scaled > self.hi_key_time {
+            scaled = self.hi_key_time;
+        } else if scaled < self.lo_key_time {
+            scaled = self.lo_key_time;
+        }
+
+        if ((self.flags >> 4) & 1) != 0 {
+            scaled = (self.hi_key_time as f64 - (scaled as f64 - self.lo_key_time as f64))
+                as f32;
+        }
+
+        cache.last_scaled_time = scaled;
+        SCALED_TIME_CACHE.with(|c| c.set(cache));
+        scaled
     }
 
     /// Scaled-time update gate: reports whether the controller is
@@ -2473,6 +2595,165 @@ impl EmitterController {
     /// Class name table for the emitter controller class.
     pub fn class_names() -> &'static [&'static str] {
         &["NiPSysEmitterCtlr"]
+    }
+}
+
+#[cfg(test)]
+mod scaled_time_tests {
+    use super::*;
+
+    /// A controller in the canon fresh state: start and last times
+    /// still at the -FLT_MAX sentinel, the given key range set.
+    fn fresh(flags: u16, frequency: f32, phase: f32, lo: f32, hi: f32) -> EmitterController {
+        let mut ctl = EmitterController::new();
+        ctl.flags = flags;
+        ctl.frequency = frequency;
+        ctl.phase = phase;
+        ctl.start_time = NEG_TIME;
+        ctl.lo_key_time = lo;
+        ctl.hi_key_time = hi;
+        ctl
+    }
+
+    /// First call initialises the start-time sentinel, the
+    /// weight-adjusted time accumulates frequency times the elapsed
+    /// time of each call (so a frequency change applies only to the
+    /// time after it), and the state fields track the canon stores.
+    /// Cycle type 2: no transform, clamp range [0, 10] never binds.
+    #[test]
+    fn accumulation_across_calls_with_frequency_change() {
+        let mut ctl = fresh(4, 2.0, 0.5, 0.0, 10.0);
+        // First call: elapsed is the whole time (flag bit 0 clear).
+        assert_eq!(ctl.compute_scaled_time(1.0), 2.5);
+        assert_eq!(ctl.start_time, 1.0);
+        assert_eq!(ctl.last_time, 1.0);
+        assert_eq!(ctl.weight_adjusted_time, 2.0);
+        // Second call: elapsed 1, weight 2 + 2*1.
+        assert_eq!(ctl.compute_scaled_time(2.0), 4.5);
+        assert_eq!(ctl.weight_adjusted_time, 4.0);
+        // Frequency change: only the new interval uses it.
+        ctl.frequency = 3.0;
+        assert_eq!(ctl.compute_scaled_time(3.0), 7.5);
+        assert_eq!(ctl.weight_adjusted_time, 7.0);
+        // Time moving backwards subtracts from the accumulation.
+        assert_eq!(ctl.compute_scaled_time(2.0), 4.5);
+        assert_eq!(ctl.weight_adjusted_time, 4.0);
+        assert_eq!(ctl.last_time, 2.0);
+    }
+
+    /// With flag bit 0 set, the first call's elapsed time is 0: the
+    /// scaled time is just the phase, and accumulation starts with
+    /// the second call.
+    #[test]
+    fn first_call_elapsed_zero_when_flag_bit0_set() {
+        let mut ctl = fresh(5, 2.0, 1.0, 0.0, 100.0);
+        assert_eq!(ctl.compute_scaled_time(5.0), 1.0);
+        assert_eq!(ctl.weight_adjusted_time, 0.0);
+        assert_eq!(ctl.start_time, 5.0);
+        assert_eq!(ctl.compute_scaled_time(6.0), 3.0);
+        assert_eq!(ctl.weight_adjusted_time, 2.0);
+    }
+
+    /// The thread-local cache: a repeat call whose pre-transform
+    /// scaled value, key range and cycle type all match returns the
+    /// cached result — even after the reverse bit (not part of the
+    /// cache key) is switched on — and the cache is shared between
+    /// controller instances on the same thread.
+    #[test]
+    fn thread_local_cache_reuse_and_sharing() {
+        let mut a = fresh(4, 1.0, 0.0, 0.0, 10.0);
+        assert_eq!(a.compute_scaled_time(3.0), 3.0);
+        // Reverse on: a recomputation would reflect 3 to 7, but the
+        // cache key does not include the reverse bit, so the repeat
+        // call returns the cached 3.
+        a.flags |= 0x10;
+        assert_eq!(a.compute_scaled_time(3.0), 3.0);
+        // A new scaled value misses and reflects: 10 - (4 - 0).
+        assert_eq!(a.compute_scaled_time(4.0), 6.0);
+        // The repeat of that call hits the cache again.
+        assert_eq!(a.compute_scaled_time(4.0), 6.0);
+
+        // A second controller (reverse off) whose first call lands
+        // on the cached key (same range, cycle and scaled value 4)
+        // receives the first controller's cached result 6, not its
+        // own unreflected value 4.
+        let mut b = fresh(4, 1.0, 0.0, 0.0, 10.0);
+        assert_eq!(b.compute_scaled_time(4.0), 6.0);
+    }
+
+    /// Cycle 0 wraps the accumulated scaled value over [lo, hi]
+    /// using the truncated remainder of (scaled - lo), for a
+    /// non-zero lo.
+    #[test]
+    fn cycle_wrap_with_nonzero_lo() {
+        let mut ctl = fresh(0, 1.0, 0.0, 2.0, 6.0);
+        // scaled 1: remainder(-1, 4) = -1, +2 = 1 < lo, +4 = 5.
+        assert_eq!(ctl.compute_scaled_time(1.0), 5.0);
+        // scaled 2: remainder(0, 4) = 0, +2 = 2.
+        assert_eq!(ctl.compute_scaled_time(2.0), 2.0);
+        // scaled 7: remainder(5, 4) = 1, +2 = 3.
+        assert_eq!(ctl.compute_scaled_time(7.0), 3.0);
+    }
+
+    /// Cycle 1 ping-pongs the accumulated scaled value itself (not
+    /// scaled - lo) over twice the span, then adds lo.
+    #[test]
+    fn cycle_pingpong_folds_the_scaled_value() {
+        let mut ctl = fresh(2, 1.0, 0.0, 2.0, 6.0);
+        // scaled 7: remainder(7, 8) = 7 > span 4, 8 - 7 = 1, +2 = 3.
+        assert_eq!(ctl.compute_scaled_time(7.0), 3.0);
+        // scaled 9: remainder(9, 8) = 1 <= 4, +2 = 3.
+        assert_eq!(ctl.compute_scaled_time(9.0), 3.0);
+        // Negative scaled: remainder(-3, 8) = -3, +8 = 5 > 4,
+        // 8 - 5 = 3, +2 = 5.
+        let mut neg = fresh(2, 1.0, 0.0, 2.0, 6.0);
+        assert_eq!(neg.compute_scaled_time(-3.0), 5.0);
+    }
+
+    /// A zero span yields lo for both transform cycle types.
+    #[test]
+    fn zero_span_yields_lo() {
+        let mut wrap = fresh(0, 1.0, 0.0, 4.0, 4.0);
+        assert_eq!(wrap.compute_scaled_time(1.0), 4.0);
+        let mut pingpong = fresh(2, 1.0, 0.0, 4.0, 4.0);
+        assert_eq!(pingpong.compute_scaled_time(1.0), 4.0);
+    }
+
+    /// The clamp runs for every cycle type, including cycle 3,
+    /// which has no transform.
+    #[test]
+    fn clamp_is_unconditional_for_all_cycle_types() {
+        let mut ctl = fresh(6, 1.0, 0.0, 0.0, 10.0);
+        assert_eq!(ctl.compute_scaled_time(25.0), 10.0);
+        assert_eq!(ctl.compute_scaled_time(26.0), 10.0);
+        let mut neg = fresh(6, 1.0, 0.0, 0.0, 10.0);
+        assert_eq!(neg.compute_scaled_time(-5.0), 0.0);
+    }
+
+    /// With the key range never set (hi still at the -FLT_MAX
+    /// sentinel), the transform is skipped but the unconditional
+    /// clamp still applies, forcing the result to hi.
+    #[test]
+    fn unset_key_range_still_clamps() {
+        let mut ctl = fresh(4, 1.0, 0.0, f32::MAX, NEG_TIME);
+        assert_eq!(ctl.compute_scaled_time(3.0), NEG_TIME);
+        // The port-default range (both key times at -FLT_MAX)
+        // behaves the same way.
+        let mut defaulted = EmitterController::new();
+        defaulted.flags = 4;
+        defaulted.start_time = NEG_TIME;
+        assert_eq!(defaulted.compute_scaled_time(3.0), NEG_TIME);
+    }
+
+    /// The reverse bit reflects the clamped result inside the key
+    /// range: hi - (scaled - lo).
+    #[test]
+    fn reverse_bit_reflects_within_range() {
+        let mut ctl = fresh(0x14, 1.0, 0.0, 2.0, 6.0);
+        // scaled 3 is inside [2, 6]: 6 - (3 - 2) = 5.
+        assert_eq!(ctl.compute_scaled_time(3.0), 5.0);
+        // scaled 4: 6 - (4 - 2) = 4.
+        assert_eq!(ctl.compute_scaled_time(4.0), 4.0);
     }
 }
 
