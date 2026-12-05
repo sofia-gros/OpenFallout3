@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,275 件の
-//! 初期化関数 (25 件ずつ 51 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,300 件の
+//! 初期化関数 (25 件ずつ 52 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1913,6 +1913,37 @@ static GAMEPLAY_IMPULSE_MULT_TRAP: GameSetting = GameSetting::new(0x3e19_999a, "
 static GAMEPLAY_IMPULSE_MULT_BIPED: GameSetting = GameSetting::new(0x3e4c_cccd, "fGameplayImpulseMultBiped");
 static GAMEPLAY_IMPULSE_MULT_PROP: GameSetting = GameSetting::new(0x3dcc_cccd, "fGameplayImpulseMultProp");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、52 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static GAMEPLAY_IMPULSE_MULT_CLUTTER: GameSetting = GameSetting::new(0x3f80_0000, "fGameplayImpulseMultClutter");
+static GAMEPLAY_IMPULSE_MIN_MASS: GameSetting = GameSetting::new(0x40a0_0000, "fGameplayImpulseMinMass");
+static GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE: GameSetting = GameSetting::new(0x3f80_0000, "fGameplayImpulseMultDebrisLarge");
+static EXPLOSION_SHUDDER_POWER_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fExplosionShudderPowerMin");
+static EXPLOSION_SHUDDER_DURATION_X: GameSetting = GameSetting::new(0x43fa_0000, "fExplosionShudderDurationX");
+static EXPLOSION_SHUDDER_DURATION_Y: GameSetting = GameSetting::new(0x443b_8000, "fExplosionShudderDurationY");
+static EXPLOSION_SHUDDER_INTENSITY_X: GameSetting = GameSetting::new(0x3d4c_cccd, "fExplosionShudderIntensityX");
+static EXPLOSION_SHUDDER_INTENSITY_Y: GameSetting = GameSetting::new(0x3dcc_cccd, "fExplosionShudderIntensityY");
+static EXPLOSION_SHUDDER_FREQUENCY_X: GameSetting = GameSetting::new(0x3e99_999a, "fExplosionShudderFrequencyX");
+static EXPLOSION_SHUDDER_FREQUENCY_Y: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionShudderFrequencyY");
+static RADIATION_REEVALUATION_RATE: GameSetting = GameSetting::new(0x4000_0000, "fRadiationReevaluationRate");
+static RADIATION_ACCUMULATION_RATE: GameSetting = GameSetting::new(0x3c23_d70a, "fRadiationAccumulationRate");
+static RADIATION_DECAY_RATE: GameSetting = GameSetting::new(0x3f80_0000, "fRadiationDecayRate");
+static SWIM_RADIATION_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fSwimRadiationDamageMult");
+static WADE_RADIATION_DAMAGE_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fWadeRadiationDamageMult");
+static XP_REWARD_KILL_OPPONENT: GameSetting = GameSetting::new(0x0000_0014, "iXPRewardKillOpponent");
+static XP_REWARD_PICK_LOCK: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardPickLock");
+static XP_REWARD_HACK_COMPUTER: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardHackComputer");
+static XP_REWARD_DISCOVER_MAP_MARKER: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardDiscoverMapMarker");
+static XP_REWARD_DISCOVER_SECRET_AREA: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardDiscoverSecretArea");
+static DIALOGUE_DISPOSITION_FRIEND_VALUE: GameSetting = GameSetting::new(0x0000_0032, "iDialogueDispositionFriendValue");
+static Z_KEY_SPRING_DAMPING: GameSetting = GameSetting::new(0x3f00_0000, "fZKeySpringDamping");
+static Z_KEY_SPRING_ELASTICITY: GameSetting = GameSetting::new(0x3e4c_cccd, "fZKeySpringElasticity");
+static Z_KEY_OBJECT_DAMPING: GameSetting = GameSetting::new(0x3f40_0000, "fZKeyObjectDamping");
+static Z_KEY_MAX_FORCE: GameSetting = GameSetting::new(0x443b_8000, "fZKeyMaxForce");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3390,6 +3421,35 @@ pub static FIFTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &GAMEPLAY_IMPULSE_MULT_TRAP,
     &GAMEPLAY_IMPULSE_MULT_BIPED,
     &GAMEPLAY_IMPULSE_MULT_PROP,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、52 番目の 25 件)。
+pub static FIFTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &GAMEPLAY_IMPULSE_MULT_CLUTTER,
+    &GAMEPLAY_IMPULSE_MIN_MASS,
+    &GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE,
+    &EXPLOSION_SHUDDER_POWER_MIN,
+    &EXPLOSION_SHUDDER_DURATION_X,
+    &EXPLOSION_SHUDDER_DURATION_Y,
+    &EXPLOSION_SHUDDER_INTENSITY_X,
+    &EXPLOSION_SHUDDER_INTENSITY_Y,
+    &EXPLOSION_SHUDDER_FREQUENCY_X,
+    &EXPLOSION_SHUDDER_FREQUENCY_Y,
+    &RADIATION_REEVALUATION_RATE,
+    &RADIATION_ACCUMULATION_RATE,
+    &RADIATION_DECAY_RATE,
+    &SWIM_RADIATION_DAMAGE_MULT,
+    &WADE_RADIATION_DAMAGE_MULT,
+    &XP_REWARD_KILL_OPPONENT,
+    &XP_REWARD_PICK_LOCK,
+    &XP_REWARD_HACK_COMPUTER,
+    &XP_REWARD_DISCOVER_MAP_MARKER,
+    &XP_REWARD_DISCOVER_SECRET_AREA,
+    &DIALOGUE_DISPOSITION_FRIEND_VALUE,
+    &Z_KEY_SPRING_DAMPING,
+    &Z_KEY_SPRING_ELASTICITY,
+    &Z_KEY_OBJECT_DAMPING,
+    &Z_KEY_MAX_FORCE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9974,6 +10034,135 @@ pub fn initialize_setting_gameplay_impulse_mult_prop() {
     initialize_setting(&GAMEPLAY_IMPULSE_MULT_PROP);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、52 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fGameplayImpulseMultClutter)。
+pub fn initialize_setting_gameplay_impulse_mult_clutter() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_CLUTTER);
+}
+
+/// 初期化関数 (fGameplayImpulseMinMass)。
+pub fn initialize_setting_gameplay_impulse_min_mass() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MIN_MASS);
+}
+
+/// 初期化関数 (fGameplayImpulseMultDebrisLarge)。
+pub fn initialize_setting_gameplay_impulse_mult_debris_large() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE);
+}
+
+/// 初期化関数 (fExplosionShudderPowerMin)。
+pub fn initialize_setting_explosion_shudder_power_min() {
+    initialize_setting(&EXPLOSION_SHUDDER_POWER_MIN);
+}
+
+/// 初期化関数 (fExplosionShudderDurationX)。
+pub fn initialize_setting_explosion_shudder_duration_x() {
+    initialize_setting(&EXPLOSION_SHUDDER_DURATION_X);
+}
+
+/// 初期化関数 (fExplosionShudderDurationY)。
+pub fn initialize_setting_explosion_shudder_duration_y() {
+    initialize_setting(&EXPLOSION_SHUDDER_DURATION_Y);
+}
+
+/// 初期化関数 (fExplosionShudderIntensityX)。
+pub fn initialize_setting_explosion_shudder_intensity_x() {
+    initialize_setting(&EXPLOSION_SHUDDER_INTENSITY_X);
+}
+
+/// 初期化関数 (fExplosionShudderIntensityY)。
+pub fn initialize_setting_explosion_shudder_intensity_y() {
+    initialize_setting(&EXPLOSION_SHUDDER_INTENSITY_Y);
+}
+
+/// 初期化関数 (fExplosionShudderFrequencyX)。
+pub fn initialize_setting_explosion_shudder_frequency_x() {
+    initialize_setting(&EXPLOSION_SHUDDER_FREQUENCY_X);
+}
+
+/// 初期化関数 (fExplosionShudderFrequencyY)。
+pub fn initialize_setting_explosion_shudder_frequency_y() {
+    initialize_setting(&EXPLOSION_SHUDDER_FREQUENCY_Y);
+}
+
+/// 初期化関数 (fRadiationReevaluationRate)。
+pub fn initialize_setting_radiation_reevaluation_rate() {
+    initialize_setting(&RADIATION_REEVALUATION_RATE);
+}
+
+/// 初期化関数 (fRadiationAccumulationRate)。
+pub fn initialize_setting_radiation_accumulation_rate() {
+    initialize_setting(&RADIATION_ACCUMULATION_RATE);
+}
+
+/// 初期化関数 (fRadiationDecayRate)。
+pub fn initialize_setting_radiation_decay_rate() {
+    initialize_setting(&RADIATION_DECAY_RATE);
+}
+
+/// 初期化関数 (fSwimRadiationDamageMult)。
+pub fn initialize_setting_swim_radiation_damage_mult() {
+    initialize_setting(&SWIM_RADIATION_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fWadeRadiationDamageMult)。
+pub fn initialize_setting_wade_radiation_damage_mult() {
+    initialize_setting(&WADE_RADIATION_DAMAGE_MULT);
+}
+
+/// 初期化関数 (iXPRewardKillOpponent)。
+pub fn initialize_setting_xp_reward_kill_opponent() {
+    initialize_setting(&XP_REWARD_KILL_OPPONENT);
+}
+
+/// 初期化関数 (iXPRewardPickLock)。
+pub fn initialize_setting_xp_reward_pick_lock() {
+    initialize_setting(&XP_REWARD_PICK_LOCK);
+}
+
+/// 初期化関数 (iXPRewardHackComputer)。
+pub fn initialize_setting_xp_reward_hack_computer() {
+    initialize_setting(&XP_REWARD_HACK_COMPUTER);
+}
+
+/// 初期化関数 (iXPRewardDiscoverMapMarker)。
+pub fn initialize_setting_xp_reward_discover_map_marker() {
+    initialize_setting(&XP_REWARD_DISCOVER_MAP_MARKER);
+}
+
+/// 初期化関数 (iXPRewardDiscoverSecretArea)。
+pub fn initialize_setting_xp_reward_discover_secret_area() {
+    initialize_setting(&XP_REWARD_DISCOVER_SECRET_AREA);
+}
+
+/// 初期化関数 (iDialogueDispositionFriendValue)。
+pub fn initialize_setting_dialogue_disposition_friend_value() {
+    initialize_setting(&DIALOGUE_DISPOSITION_FRIEND_VALUE);
+}
+
+/// 初期化関数 (fZKeySpringDamping)。
+pub fn initialize_setting_z_key_spring_damping() {
+    initialize_setting(&Z_KEY_SPRING_DAMPING);
+}
+
+/// 初期化関数 (fZKeySpringElasticity)。
+pub fn initialize_setting_z_key_spring_elasticity() {
+    initialize_setting(&Z_KEY_SPRING_ELASTICITY);
+}
+
+/// 初期化関数 (fZKeyObjectDamping)。
+pub fn initialize_setting_z_key_object_damping() {
+    initialize_setting(&Z_KEY_OBJECT_DAMPING);
+}
+
+/// 初期化関数 (fZKeyMaxForce)。
+pub fn initialize_setting_z_key_max_force() {
+    initialize_setting(&Z_KEY_MAX_FORCE);
+}
+
 
 
 
@@ -13729,6 +13918,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fifty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fGameplayImpulseMultClutter", 0x3f80_0000),
+            ("fGameplayImpulseMinMass", 0x40a0_0000),
+            ("fGameplayImpulseMultDebrisLarge", 0x3f80_0000),
+            ("fExplosionShudderPowerMin", 0x3f00_0000),
+            ("fExplosionShudderDurationX", 0x43fa_0000),
+            ("fExplosionShudderDurationY", 0x443b_8000),
+            ("fExplosionShudderIntensityX", 0x3d4c_cccd),
+            ("fExplosionShudderIntensityY", 0x3dcc_cccd),
+            ("fExplosionShudderFrequencyX", 0x3e99_999a),
+            ("fExplosionShudderFrequencyY", 0x3f80_0000),
+            ("fRadiationReevaluationRate", 0x4000_0000),
+            ("fRadiationAccumulationRate", 0x3c23_d70a),
+            ("fRadiationDecayRate", 0x3f80_0000),
+            ("fSwimRadiationDamageMult", 0x3f00_0000),
+            ("fWadeRadiationDamageMult", 0x3dcc_cccd),
+            ("iXPRewardKillOpponent", 0x0000_0014),
+            ("iXPRewardPickLock", 0x0000_000a),
+            ("iXPRewardHackComputer", 0x0000_000a),
+            ("iXPRewardDiscoverMapMarker", 0x0000_000a),
+            ("iXPRewardDiscoverSecretArea", 0x0000_000a),
+            ("iDialogueDispositionFriendValue", 0x0000_0032),
+            ("fZKeySpringDamping", 0x3f00_0000),
+            ("fZKeySpringElasticity", 0x3e4c_cccd),
+            ("fZKeyObjectDamping", 0x3f40_0000),
+            ("fZKeyMaxForce", 0x443b_8000),
+        ];
+        for (setting, (name, bits)) in FIFTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_CLUTTER.value_as_f32(), 1.0);
+        assert_eq!(GAMEPLAY_IMPULSE_MIN_MASS.value_as_f32(), 5.0);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_SHUDDER_POWER_MIN.value_as_f32(), 0.5);
+        assert_eq!(EXPLOSION_SHUDDER_DURATION_X.value_as_f32(), 500.0);
+        assert_eq!(EXPLOSION_SHUDDER_DURATION_Y.value_as_f32(), 750.0);
+        assert_eq!(EXPLOSION_SHUDDER_INTENSITY_X.value_as_f32(), 0.05);
+        assert_eq!(EXPLOSION_SHUDDER_INTENSITY_Y.value_as_f32(), 0.1);
+        assert_eq!(EXPLOSION_SHUDDER_FREQUENCY_X.value_as_f32(), 0.3);
+        assert_eq!(EXPLOSION_SHUDDER_FREQUENCY_Y.value_as_f32(), 1.0);
+        assert_eq!(RADIATION_REEVALUATION_RATE.value_as_f32(), 2.0);
+        assert_eq!(RADIATION_ACCUMULATION_RATE.value_as_f32(), 0.01);
+        assert_eq!(RADIATION_DECAY_RATE.value_as_f32(), 1.0);
+        assert_eq!(SWIM_RADIATION_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(WADE_RADIATION_DAMAGE_MULT.value_as_f32(), 0.1);
+        assert_eq!(XP_REWARD_KILL_OPPONENT.value_as_i32(), 20);
+        assert_eq!(XP_REWARD_PICK_LOCK.value_as_i32(), 10);
+        assert_eq!(XP_REWARD_HACK_COMPUTER.value_as_i32(), 10);
+        assert_eq!(XP_REWARD_DISCOVER_MAP_MARKER.value_as_i32(), 10);
+        assert_eq!(XP_REWARD_DISCOVER_SECRET_AREA.value_as_i32(), 10);
+        assert_eq!(DIALOGUE_DISPOSITION_FRIEND_VALUE.value_as_i32(), 50);
+        assert_eq!(Z_KEY_SPRING_DAMPING.value_as_f32(), 0.5);
+        assert_eq!(Z_KEY_SPRING_ELASTICITY.value_as_f32(), 0.2);
+        assert_eq!(Z_KEY_OBJECT_DAMPING.value_as_f32(), 0.75);
+        assert_eq!(Z_KEY_MAX_FORCE.value_as_f32(), 750.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -13795,7 +14063,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1275] = [
+        let initializers: [fn(); 1300] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -15071,6 +15339,31 @@ mod tests {
             initialize_setting_gameplay_impulse_mult_trap,
             initialize_setting_gameplay_impulse_mult_biped,
             initialize_setting_gameplay_impulse_mult_prop,
+            initialize_setting_gameplay_impulse_mult_clutter,
+            initialize_setting_gameplay_impulse_min_mass,
+            initialize_setting_gameplay_impulse_mult_debris_large,
+            initialize_setting_explosion_shudder_power_min,
+            initialize_setting_explosion_shudder_duration_x,
+            initialize_setting_explosion_shudder_duration_y,
+            initialize_setting_explosion_shudder_intensity_x,
+            initialize_setting_explosion_shudder_intensity_y,
+            initialize_setting_explosion_shudder_frequency_x,
+            initialize_setting_explosion_shudder_frequency_y,
+            initialize_setting_radiation_reevaluation_rate,
+            initialize_setting_radiation_accumulation_rate,
+            initialize_setting_radiation_decay_rate,
+            initialize_setting_swim_radiation_damage_mult,
+            initialize_setting_wade_radiation_damage_mult,
+            initialize_setting_xp_reward_kill_opponent,
+            initialize_setting_xp_reward_pick_lock,
+            initialize_setting_xp_reward_hack_computer,
+            initialize_setting_xp_reward_discover_map_marker,
+            initialize_setting_xp_reward_discover_secret_area,
+            initialize_setting_dialogue_disposition_friend_value,
+            initialize_setting_z_key_spring_damping,
+            initialize_setting_z_key_spring_elasticity,
+            initialize_setting_z_key_object_damping,
+            initialize_setting_z_key_max_force,
         ];
         for initialize in initializers {
             initialize();
@@ -15177,8 +15470,10 @@ mod tests {
         assert_eq!(found, Some(FIFTIETH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FIFTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FIFTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_SECOND_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1275);
+            assert_eq!(collection.registered_count(), 1300);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
