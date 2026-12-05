@@ -1,5 +1,5 @@
 //! Pins the full debug-string sequence of
-//! `collect_world_object_debug_strings` (canon VA 008f9fc0): base info
+//! `collect_world_object_debug_strings`, the world-object debug string collector: base info
 //! first, header line second, body debug helper output third
 //! (unconditional), then the guarded shape line
 //! `Shape = <name>: 0x<addr>` — canon composes the buffer built with
