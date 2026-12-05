@@ -9,6 +9,7 @@
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
 pub mod animation_state;
+pub mod animation_dispatch;
 pub mod actor_base_data;
 pub mod actor_base_accessors;
 pub mod actor_flags;
