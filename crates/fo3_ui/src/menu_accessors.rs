@@ -286,3 +286,97 @@ mod tests {
         assert_eq!(LockPickMenuState.constant_int_1014(), 1014);
     }
 }
+
+/// Map menu state (RTTI class MapMenu). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MapMenuState;
+
+impl MapMenuState {
+    /// Constant integer member: returns 1023.
+    pub fn constant_int_1023(&self) -> i32 {
+        1023
+    }
+}
+/// Message menu state (RTTI class MessageMenu). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MessageMenuState;
+
+impl MessageMenuState {
+    /// Constant integer member: returns 1001.
+    pub fn constant_int_1001(&self) -> i32 {
+        1001
+    }
+}
+/// Race/sex menu state (RTTI class RaceSexMenu). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RaceSexMenuState;
+
+impl RaceSexMenuState {
+    /// Constant integer member: returns 1036.
+    pub fn constant_int_1036(&self) -> i32 {
+        1036
+    }
+}
+/// Repair menu state (RTTI class RepairMenu). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RepairMenuState;
+
+impl RepairMenuState {
+    /// Constant integer member: returns 1035.
+    pub fn constant_int_1035(&self) -> u32 {
+        1035
+    }
+}
+/// Repair services menu state (RTTI class RepairServicesMenu). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RepairServicesMenuState;
+
+impl RepairServicesMenuState {
+    /// Constant integer member: returns 1058.
+    pub fn constant_int_1058(&self) -> i32 {
+        1058
+    }
+}
+/// Sleep/wait menu state (RTTI class SleepWaitMenu). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SleepWaitMenuState;
+
+impl SleepWaitMenuState {
+    /// Constant integer member: returns 1012.
+    pub fn constant_int_1012(&self) -> i32 {
+        1012
+    }
+}
+/// Start menu state (RTTI class StartMenu). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StartMenuState;
+
+impl StartMenuState {
+    /// Constant integer member: returns 1013.
+    pub fn constant_int_1013(&self) -> i32 {
+        1013
+    }
+}
+#[cfg(test)]
+mod acc5_tests {
+    use super::*;
+
+    #[test]
+    fn acc5_menu_identifiers() {
+        assert_eq!(MapMenuState.constant_int_1023(), 1023);
+        assert_eq!(MessageMenuState.constant_int_1001(), 1001);
+        assert_eq!(RaceSexMenuState.constant_int_1036(), 1036);
+        assert_eq!(RepairMenuState.constant_int_1035(), 1035u32);
+        assert_eq!(RepairServicesMenuState.constant_int_1058(), 1058);
+        assert_eq!(SleepWaitMenuState.constant_int_1012(), 1012);
+        assert_eq!(StartMenuState.constant_int_1013(), 1013);
+    }
+}
+

@@ -32,6 +32,10 @@ impl BaseProcessState {
     pub fn constant_float_zero(&self, _arg0: i32, _arg1: i32, _arg2: i32) -> f32 {
         0.0
     }
+    /// Constant float member: ignores its two arguments and returns 0.0.
+    pub fn constant_float_zero_two_args(&self, _arg0: i32, _arg1: i32) -> f32 {
+        0.0
+    }
 }
 
 /// Per-actor AI state owned by the LowProcess level.
@@ -96,10 +100,18 @@ pub struct MiddleHighProcessState {
     pub field_0x127: u8,
     /// Field at byte offset 0x128.
     pub field_0x128: u8,
-    _pad_0x129: [u8; 19],
+    _pad_0x129: [u8; 11],
+    /// Field at byte offset 0x134.
+    pub field_0x134: u8,
+    /// Field at byte offset 0x135.
+    pub field_0x135: u8,
+    _pad_0x136: [u8; 6],
     /// Field at byte offset 0x13c.
     pub field_0x13c: i8,
-    _pad_0x13d: [u8; 27],
+    _pad_0x13d: [u8; 11],
+    /// Field at byte offset 0x148.
+    pub field_0x148: i32,
+    _pad_0x14c: [u8; 12],
     /// Field at byte offset 0x158.
     pub field_0x158: i32,
     /// Field at byte offset 0x15c.
@@ -135,7 +147,12 @@ pub struct MiddleHighProcessState {
     pub field_0x19c: u8,
     /// Field at byte offset 0x19d.
     pub field_0x19d: u8,
-    _pad_0x19e: [u8; 14],
+    _pad_0x19e: [u8; 2],
+    /// Field at byte offset 0x1a0.
+    pub field_0x1a0: i32,
+    /// Field at byte offset 0x1a4.
+    pub field_0x1a4: i32,
+    _pad_0x1a8: [u8; 4],
     /// Field at byte offset 0x1ac.
     pub field_0x1ac: i32,
     _pad_0x1b0: [u8; 8],
@@ -153,12 +170,16 @@ pub struct MiddleHighProcessState {
     pub field_0x1d8: u8,
     /// Field at byte offset 0x1d9.
     pub field_0x1d9: u8,
-    _pad_0x1da: [u8; 74],
+    /// Field at byte offset 0x1da.
+    pub field_0x1da: u8,
+    _pad_0x1db: [u8; 73],
     /// Field at byte offset 0x224.
     pub field_0x224: i32,
     /// Field at byte offset 0x228.
     pub field_0x228: u8,
-    _pad_0x229: [u8; 15],
+    _pad_0x229: [u8; 11],
+    /// Field at byte offset 0x234.
+    pub field_0x234: f32,
     /// Field at byte offset 0x238.
     pub field_0x238: f32,
 }
@@ -587,13 +608,26 @@ mod tests {
 // ---------------------------------------------------------------------------
 
 
-/// Actor state (RTTI class Actor). Its proven field is the dword at 0x13c.
+/// Actor state (RTTI class Actor). Its proven fields are the two
+/// bytes at 0x138/0x139 and the dwords at 0x13c and 0x194..0x19c.
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct ActorState {
-    _pad_0x0: [u8; 316],
+    _pad_0x0: [u8; 312],
+    /// Field at byte offset 0x138.
+    pub field_0x138: u8,
+    /// Field at byte offset 0x139.
+    pub field_0x139: u8,
+    _pad_0x13a: [u8; 2],
     /// Field at byte offset 0x13c.
     pub field_0x13c: i32,
+    _pad_0x140: [u8; 84],
+    /// Field at byte offset 0x194.
+    pub field_0x194: i32,
+    /// Field at byte offset 0x198.
+    pub field_0x198: i32,
+    /// Field at byte offset 0x19c.
+    pub field_0x19c: i32,
 }
 
 impl Default for ActorState {
@@ -651,7 +685,7 @@ mod acc1r_tests {
         let mut s = ActorState::default();
         s.field_0x13c = -987_654;
         assert_eq!(s.field_0x13c(), -987_654);
-        assert_eq!(std::mem::size_of::<ActorState>(), 0x140);
+        assert_eq!(std::mem::size_of::<ActorState>(), 0x1a0);
     }
 
     #[test]
@@ -776,5 +810,131 @@ mod acc4_tests {
         assert_eq!(s.field_0x8fc(), 0x0102_0304);
         s.field_0x918 = -2_147_483_647;
         assert_eq!(s.field_0x918(), -2_147_483_647);
+    }
+}
+
+
+// ---------------------------------------------------------------------------
+// ACC-5 additions: further proven members of the actor class, the
+// middle-high process level and the base process level, from the
+// same single-load accessor family.
+// ---------------------------------------------------------------------------
+
+impl ActorState {
+    /// Byte field at byte offset 0x138.
+    pub fn field_0x138(&self) -> u8 {
+        self.field_0x138
+    }
+    /// Byte field at byte offset 0x139.
+    pub fn field_0x139(&self) -> u8 {
+        self.field_0x139
+    }
+    /// Constant integer member: returns 73.
+    pub fn constant_int_73(&self) -> i32 {
+        73
+    }
+    /// Dword field at byte offset 0x194.
+    pub fn field_0x194(&self) -> i32 {
+        self.field_0x194
+    }
+    /// Dword field at byte offset 0x198.
+    pub fn field_0x198(&self) -> i32 {
+        self.field_0x198
+    }
+    /// Dword field at byte offset 0x19c.
+    pub fn field_0x19c(&self) -> i32 {
+        self.field_0x19c
+    }
+}
+
+impl MiddleHighProcessState {
+    /// Byte field at byte offset 0x134.
+    pub fn field_0x134(&self) -> u8 {
+        self.field_0x134
+    }
+    /// Byte field at byte offset 0x135.
+    pub fn field_0x135(&self) -> u8 {
+        self.field_0x135
+    }
+    /// Address of the integer field at byte offset 0x148.
+    pub fn field_0x148_ref(&self) -> &i32 {
+        &self.field_0x148
+    }
+    /// Dword field at byte offset 0x1a0.
+    pub fn field_0x1a0(&self) -> i32 {
+        self.field_0x1a0
+    }
+    /// Dword field at byte offset 0x1a4.
+    pub fn field_0x1a4(&self) -> i32 {
+        self.field_0x1a4
+    }
+    /// Byte field at byte offset 0x1da.
+    pub fn field_0x1da(&self) -> u8 {
+        self.field_0x1da
+    }
+    /// Float field at byte offset 0x234.
+    pub fn field_0x234(&self) -> f32 {
+        self.field_0x234
+    }
+}
+
+#[cfg(test)]
+mod acc5_tests {
+    use super::*;
+
+    #[test]
+    fn acc5_actor_fields() {
+        let mut s = ActorState::default();
+        s.field_0x138 = 0xa5;
+        s.field_0x139 = 0x5a;
+        assert_eq!(s.field_0x138(), 0xa5);
+        assert_eq!(s.field_0x139(), 0x5a);
+        assert_eq!(s.constant_int_73(), 73);
+        s.field_0x194 = 0x0102_0304;
+        s.field_0x198 = -987_654;
+        s.field_0x19c = 2_147_483_647;
+        assert_eq!(s.field_0x194(), 0x0102_0304);
+        assert_eq!(s.field_0x198(), -987_654);
+        assert_eq!(s.field_0x19c(), 2_147_483_647);
+        assert_eq!(std::mem::offset_of!(ActorState, field_0x138), 0x138);
+        assert_eq!(std::mem::offset_of!(ActorState, field_0x194), 0x194);
+        assert_eq!(std::mem::offset_of!(ActorState, field_0x19c), 0x19c);
+        assert_eq!(std::mem::size_of::<ActorState>(), 0x1a0);
+    }
+
+    #[test]
+    fn acc5_middle_high_process_fields() {
+        let mut p = MiddleHighProcessState::default();
+        p.field_0x134 = 0x11;
+        p.field_0x135 = 0x22;
+        assert_eq!(p.field_0x134(), 0x11);
+        assert_eq!(p.field_0x135(), 0x22);
+        p.field_0x148 = -424_242;
+        assert_eq!(p.field_0x148_ref(), &-424_242);
+        let base = &p as *const MiddleHighProcessState as usize;
+        let addr = p.field_0x148_ref() as *const i32 as usize;
+        assert_eq!(addr - base, 0x148);
+        p.field_0x1a0 = 111_222_333;
+        p.field_0x1a4 = -444_555_666;
+        assert_eq!(p.field_0x1a0(), 111_222_333);
+        assert_eq!(p.field_0x1a4(), -444_555_666);
+        p.field_0x1da = 0xc3;
+        assert_eq!(p.field_0x1da(), 0xc3);
+        p.field_0x234 = -0.5;
+        assert_eq!(p.field_0x234().to_bits(), 0xbf00_0000);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x134), 0x134);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x148), 0x148);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x1a0), 0x1a0);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x1a4), 0x1a4);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x1da), 0x1da);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x234), 0x234);
+        assert_eq!(std::mem::size_of::<MiddleHighProcessState>(), 0x23c);
+    }
+
+    #[test]
+    fn acc5_base_process_float_zero_two_args() {
+        let base = BaseProcessState;
+        assert_eq!(base.constant_float_zero_two_args(9, -9).to_bits(), 0);
+        assert_eq!(base.constant_float_zero_two_args(0, 0).to_bits(), 0);
     }
 }
