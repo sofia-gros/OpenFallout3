@@ -5743,7 +5743,7 @@ impl ExtraDataList {
                     None => v.entries.push((key, 1)),
                 }
                 let key_value = reading(key).map(|r| r.1).unwrap_or(0.0);
-                if !(key_value <= f32::MIN) {
+                if key_value > f32::MIN {
                     v.current = key;
                 }
             } else {
@@ -14223,6 +14223,40 @@ mod bespoke8d1b_tests {
         let v = list.get_extra_water_zone_map().expect("water entry");
         assert_eq!(v.entries, vec![(0xA1, 1), (0xB2, 1), (0xC3, 1)]);
         assert_eq!(v.current, 0xC3);
+    }
+
+    #[test]
+    fn water_zone_map_add_nan_reading_never_becomes_current() {
+        let mut list = ExtraDataList::new();
+        // A key whose float field is NaN is recorded with count
+        // one but never becomes the current item: the canon
+        // comparison is unordered for NaN, so the current-set is
+        // skipped and the row returns zero while current is unset.
+        let returned = list.update_water_zone_map(0xD4, true, &[(0xD4, f32::NAN, 0xFEED)]);
+        assert_eq!(returned, 0);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xD4, 1)]);
+        assert_eq!(v.current, 0);
+        // A normal key becomes current.
+        let returned = list.update_water_zone_map(
+            0xA1,
+            true,
+            &[(0xD4, f32::NAN, 0xFEED), (0xA1, 2.0, 0xD00D)],
+        );
+        assert_eq!(returned, 0xD00D);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.current, 0xA1);
+        // Adding another NaN key leaves the current item standing
+        // and its field is what returns.
+        let returned = list.update_water_zone_map(
+            0xE5,
+            true,
+            &[(0xD4, f32::NAN, 0xFEED), (0xA1, 2.0, 0xD00D), (0xE5, f32::NAN, 0x1234)],
+        );
+        assert_eq!(returned, 0xD00D);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xD4, 1), (0xA1, 1), (0xE5, 1)]);
+        assert_eq!(v.current, 0xA1);
     }
 
     #[test]
