@@ -14,6 +14,7 @@ pub mod actor_base_accessors;
 pub mod actor_flags;
 pub mod entry_state;
 pub mod entry_lists;
+pub mod keyed_maps;
 pub mod biped_model;
 pub mod component_forms;
 pub mod component_state;
