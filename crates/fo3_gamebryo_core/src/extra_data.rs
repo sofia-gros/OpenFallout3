@@ -11555,3 +11555,61 @@ mod rehome_bespoke4_xd_tests {
         assert_eq!(entry.payload_dword_at(0xC), Some(0x02));
     }
 }
+
+#[cfg(test)]
+mod health_percentage_setter_tests {
+    use super::*;
+
+    fn index_of_type(list: &ExtraDataList, type_id: u8) -> Option<usize> {
+        list.entries().iter().position(|e| e.type_id() == type_id)
+    }
+
+    fn count_of_type(list: &ExtraDataList, type_id: u8) -> usize {
+        list.entries().iter().filter(|e| e.type_id() == type_id).count()
+    }
+
+    #[test]
+    fn set_health_percentage_stores_or_creates_when_absent() {
+        // Absent on an empty list: the entry is created and the
+        // value reads back through both getter seams.
+        let mut list = ExtraDataList::new();
+        assert!(!list.has_type(0x25));
+        list.set_health_percentage(2.5);
+        assert!(list.has_type(0x25));
+        assert_eq!(list.get_extra_health_percentage().map(|h| h.health), Some(2.5));
+        assert_eq!(list.float_for_type_37_at_dword_0(), 2.5);
+        assert_eq!(count_of_type(&list, 0x25), 1);
+
+        // Present: a second call overwrites in place; the total
+        // entry count is unchanged and no duplicate is created.
+        let total_before = list.count();
+        list.set_health_percentage(-0.25);
+        assert_eq!(list.count(), total_before);
+        assert_eq!(count_of_type(&list, 0x25), 1);
+        assert_eq!(list.get_extra_health_percentage().map(|h| h.health), Some(-0.25));
+        assert_eq!(list.float_for_type_37_at_dword_0(), -0.25);
+
+        // Create-on-absent lands at the tail: with another entry
+        // already present, the created entry is the last one.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_36(7));
+        list.set_health_percentage(0.5);
+        assert_eq!(list.entries().last().map(|e| e.type_id()), Some(0x25));
+        assert_eq!(index_of_type(&list, 0x25), Some(list.entries().len() - 1));
+
+        // Present-branch position preservation: an entry that is
+        // not last keeps its index when the setter overwrites it
+        // (a recreate-on-present would move it to the tail).
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_36(1));
+        list.add(ExtraData::new_for_type_37(9.0));
+        list.add(ExtraData::new_for_type_38(3));
+        assert_eq!(index_of_type(&list, 0x25), Some(1));
+        let total_before = list.count();
+        list.set_health_percentage(3.25);
+        assert_eq!(index_of_type(&list, 0x25), Some(1));
+        assert_eq!(list.count(), total_before);
+        assert_eq!(count_of_type(&list, 0x25), 1);
+        assert_eq!(list.get_extra_health_percentage().map(|h| h.health), Some(3.25));
+    }
+}
