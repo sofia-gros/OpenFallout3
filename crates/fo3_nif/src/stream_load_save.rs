@@ -7,7 +7,10 @@
 //! no base call at all, and several load rows carry a stream-level
 //! epilogue call, also supplied by the caller: for NiPSysVolumeEmitter,
 //! NiPSysPlanarCollider, NiPSysDragModifier and NiPSysEmitterCtlr it sits
-//! immediately after the base call, before any of the class's own fields.
+//! immediately after the base call, before any of the class's own fields;
+//! NiPSysCollider instead carries three epilogue calls after its own
+//! fields. BooleanKey, like NiPoint2, is a standalone key value with no
+//! base call.
 //!
 //! The quaternion-transform sub-object value is represented by its own
 //! field sequence (translation, rotation, scale), which is the sequence
@@ -399,6 +402,29 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
         class_name: "BSResizableTriShape",
         is_load: true,
         ops: &[StreamOp::BaseCall, StreamOp::Field("extra_value")],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysCollider",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("bounce_factor"),
+            StreamOp::Field("spawn_on_collision"),
+            StreamOp::Field("die_on_collision"),
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysSphereEmitter",
+        is_load: true,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("bound_radius")],
+    },
+    LoadSaveSpec {
+        class_name: "BooleanKey",
+        is_load: true,
+        ops: &[StreamOp::Field("time"), StreamOp::Field("value")],
     },
 ];
 
@@ -1295,6 +1321,69 @@ pub fn save_resizable_tri_shape(
     stream.write_u32(fields.extra_value);
 }
 
+/// NiPSysCollider's own fields, read after the object base portion:
+/// the bounce factor, then the spawn-on-collision and die-on-collision
+/// bytes (each stored as a bool), then three stream-level epilogue
+/// calls close the body.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysColliderFields {
+    pub bounce_factor: f32,
+    pub spawn_on_collision: bool,
+    pub die_on_collision: bool,
+}
+
+pub fn load_psys_collider(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysColliderFields {
+    base_load(stream);
+    let bounce_factor = read_float(stream);
+    let spawn_on_collision = stream.read_u8() != 0;
+    let die_on_collision = stream.read_u8() != 0;
+    let fields = PSysColliderFields {
+        bounce_factor,
+        spawn_on_collision,
+        die_on_collision,
+    };
+    stream_epilogue(stream);
+    stream_epilogue(stream);
+    stream_epilogue(stream);
+    fields
+}
+
+/// NiPSysSphereEmitter's own field, read after the whole
+/// volume-emitter chain: the emitter volume's bound radius.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysSphereEmitterFields {
+    pub bound_radius: f32,
+}
+
+pub fn load_psys_sphere_emitter(
+    stream: &mut BinaryStream,
+    emitter_base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysSphereEmitterFields {
+    load_psys_volume_emitter(stream, emitter_base_load, stream_epilogue);
+    PSysSphereEmitterFields {
+        bound_radius: read_float(stream),
+    }
+}
+
+/// A boolean animation key: a standalone value with no base call,
+/// holding the key time, then a single byte stored as a bool.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BooleanKeyFields {
+    pub time: f32,
+    pub value: bool,
+}
+
+pub fn load_boolean_key(stream: &mut BinaryStream) -> BooleanKeyFields {
+    let time = read_float(stream);
+    let value = stream.read_u8() != 0;
+    BooleanKeyFields { time, value }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1310,26 +1399,27 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_forty_six_rows_with_unique_entries() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 46);
+    fn spec_table_covers_forty_nine_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 49);
         let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
             .iter()
             .map(|s| (s.class_name, s.is_load))
             .collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 46);
+        assert_eq!(keys.len(), 49);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
         // Every row except NiColor SaveBinary, NiPoint2 LoadBinary,
-        // NiTransform LoadBinary and the blend interpolator's array
-        // item SaveBinary (none of which have a base call) starts with
-        // the base call.
+        // NiTransform LoadBinary, BooleanKey LoadBinary and the blend
+        // interpolator's array item SaveBinary (none of which have a
+        // base call) starts with the base call.
         assert!(LOAD_SAVE_SPECS
             .iter()
             .filter(|s| {
                 s.class_name != "NiColor"
                     && s.class_name != "NiPoint2"
                     && s.class_name != "NiTransform"
+                    && s.class_name != "BooleanKey"
                     && s.class_name != "NiBlendInterpolator::InterpArrayItem"
             })
             .all(|s| s.ops[0] == StreamOp::BaseCall));
@@ -2058,5 +2148,63 @@ mod tests {
         let fields = load_resizable_tri_shape(&mut stream, &mut base);
         assert_eq!(fields.extra_value, 77);
         assert_eq!(stream.position(), 5);
+    }
+
+    #[test]
+    fn psys_collider_load_reads_fields_then_three_epilogues() {
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[0.75]));
+        data.push(1u8);
+        data.push(0u8);
+        data.extend([0xE1u8, 0xE2, 0xE3]);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue_calls = 0u32;
+        let mut epilogue = |s: &mut BinaryStream| {
+            epilogue_calls += 1;
+            assert_eq!(s.read_u8(), 0xE0 + epilogue_calls as u8);
+        };
+        let fields = load_psys_collider(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(fields.bounce_factor, 0.75);
+        assert!(fields.spawn_on_collision);
+        assert!(!fields.die_on_collision);
+        assert_eq!(epilogue_calls, 3);
+        assert_eq!(stream.position(), 10);
+    }
+
+    #[test]
+    fn psys_sphere_emitter_load_reads_bound_radius_after_volume_chain() {
+        let mut data = vec![0xAAu8, 0xEE];
+        data.extend(floats_bytes(&[12.5]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        let fields = load_psys_sphere_emitter(&mut stream, &mut base, &mut epilogue);
+        assert_eq!(fields.bound_radius, 12.5);
+        assert_eq!(stream.position(), 6);
+    }
+
+    #[test]
+    fn boolean_key_load_reads_time_then_value_byte() {
+        let mut data = floats_bytes(&[2.5]);
+        data.push(7u8);
+        let mut stream = BinaryStream::from_buffer(data);
+        let fields = load_boolean_key(&mut stream);
+        assert_eq!(fields.time, 2.5);
+        assert!(fields.value);
+        assert_eq!(stream.position(), 5);
+
+        let mut data = floats_bytes(&[0.0]);
+        data.push(0u8);
+        let mut stream = BinaryStream::from_buffer(data);
+        let fields = load_boolean_key(&mut stream);
+        assert_eq!(fields.time, 0.0);
+        assert!(!fields.value);
     }
 }
