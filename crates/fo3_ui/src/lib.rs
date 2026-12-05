@@ -88,7 +88,7 @@ pub use lockpick::{
     band_max_level, force_lock_chance, force_lock_roll, gate, lock_band, menu_band,
     required_skill, xp_reward, LockGate, LockpickEvent, LockpickSession, LockpickState,
 };
-pub use rng::{ScriptedRng, UiRng, XorShiftRng};
+pub use rng::{GlobalRng, ScriptedRng, UiRng, XorShiftRng};
 pub use settings::UiSettings;
 pub use token_reader::{
     parse_float, parse_unsigned, read_byte_value, skip_whitespace, SliceTokenStream, TokenReader,
