@@ -1700,9 +1700,9 @@ fn fixed_string_release(
         return;
     }
     // The caller guarantees the value points into a live
-    // fixed-string block whose header count word sits four
+    // fixed-string block whose header count word sits eight
     // bytes before the data pointer.
-    let count_word = unsafe { &mut *(value.sub(4) as *mut u32) };
+    let count_word = unsafe { &mut *(value.sub(8) as *mut u32) };
     let _ = decrement(count_word);
 }
 
@@ -2582,26 +2582,26 @@ pub struct BsWin32TaskletDataTableWords {
     /// the holder teardown runs.
     pub own_vtable: usize,
     /// The object's second table word (its secondary base
-    /// table), stored at offset 0 after the holder's object
-    /// slot has been zeroed and before the task object slot is
+    /// table), stored at offset 0 after the holder's first
+    /// word has been zeroed and before the task object slot is
     /// considered for zeroing.
     pub second_vtable: usize,
 }
 
 /// State of the holder sub-object embedded at offset 0x10 of
 /// the tasklet data object. The destructor writes only the
-/// object pointer at the holder's offset 0x10.
+/// word at the holder's offset 0: zero is stored there
+/// unconditionally after the holder teardown runs.
 #[repr(C)]
 pub struct BsWin32TaskletHolderState {
-    /// Holder table word (holder offset 0); the destructor
-    /// never touches it.
+    /// Holder table word (holder offset 0). Zero is stored
+    /// here unconditionally after the holder teardown runs.
     pub vtable: usize,
     /// Holder member region (holder offsets 0x04..0x10); the
     /// destructor never touches it.
     pub reserved_0x04: [u8; 0x0c],
     /// Held object pointer (holder offset 0x10, object offset
-    /// 0x20). Zero is stored here unconditionally after the
-    /// holder teardown runs.
+    /// 0x20). The destructor never writes it.
     pub held_object_0x10: *mut u8,
 }
 
@@ -2618,8 +2618,9 @@ impl BsWin32TaskletHolderState {
 
 /// State of the Win32 tasklet data object. The destructor
 /// reads the task object pointer at offset 0x08 and writes the
-/// vtable word (twice), the holder's held-object slot and —
-/// only when a task object is present — the task object slot.
+/// vtable word (twice), the word at the holder's offset 0 and
+/// — only when a task object is present — the task object
+/// slot.
 #[repr(C)]
 pub struct BsWin32TaskletDataState {
     /// Vtable word (offset 0).
@@ -2636,7 +2637,7 @@ pub struct BsWin32TaskletDataState {
     /// destructor never touches them.
     pub reserved_0x0c: [u8; 4],
     /// Holder sub-object at offset 0x10, torn down by the
-    /// holder teardown entry; its held-object slot is zeroed
+    /// holder teardown entry; its first word is zeroed
     /// unconditionally afterwards.
     pub holder_0x10: BsWin32TaskletHolderState,
 }
@@ -2669,7 +2670,7 @@ pub const BS_WIN32_TASKLET_DATA_SECOND_TABLE_WORD: usize = 0xe01e28;
 ///    at offset 0x10.
 /// 3. The task object pointer at offset 0x08 is tested for
 ///    non-null (the result is kept for step 6).
-/// 4. Zero is stored to the holder's held-object slot,
+/// 4. Zero is stored to the word at the holder's offset 0,
 ///    unconditionally.
 /// 5. The second table word is stored at offset 0.
 /// 6. Only when the step-3 test found a task object, zero is
@@ -2682,7 +2683,7 @@ pub fn destroy_bs_win32_tasklet_data(
     state.vtable = tables.own_vtable;
     holder_teardown(&mut state.holder_0x10);
     let task_present = !state.task_object_0x08.is_null();
-    state.holder_0x10.held_object_0x10 = ptr::null_mut();
+    state.holder_0x10.vtable = 0;
     state.vtable = tables.second_vtable;
     if task_present {
         state.task_object_0x08 = ptr::null_mut();
@@ -2812,6 +2813,24 @@ mod fam4_n2_dtor_tests {
         (block as usize) + 4
     }
 
+    /// Writes the fixed-string header count word at the very
+    /// start of a fake string block; the block's data pointer
+    /// sits eight bytes in, so the count word lives eight
+    /// bytes before the data pointer.
+    fn set_string_count(block: *mut u8, count: u32) {
+        unsafe {
+            *(block as *mut u32) = count;
+        }
+    }
+
+    fn string_count(block: *mut u8) -> u32 {
+        unsafe { *(block as *const u32) }
+    }
+
+    fn string_count_addr(block: *mut u8) -> usize {
+        block as usize
+    }
+
     // --- NiRefObject ---
 
     #[test]
@@ -2881,13 +2900,16 @@ mod fam4_n2_dtor_tests {
     fn shader_live_name_decrements_header_before_base() {
         let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         reset_events();
-        // Fake fixed-string block: header words at the start,
-        // data pointer eight bytes in, count word four bytes
-        // before the data.
+        // Fake fixed-string block: the count word sits at the
+        // very start of the block and the data pointer is
+        // eight bytes in, so the count word is eight bytes
+        // before the data. The word four bytes before the
+        // data is a guard: the release must not touch it.
         let mut block = [0_u32; 4];
         let base = block.as_mut_ptr() as *mut u8;
         let data = unsafe { base.add(8) };
-        set_ref_count(base, 9);
+        set_string_count(base, 9);
+        set_ref_count(base, 0x5555);
         let mut global_counter: u32 = 2;
         let global_addr = &mut global_counter as *mut u32 as usize;
         let mut state = NiShaderState::new();
@@ -2904,11 +2926,14 @@ mod fam4_n2_dtor_tests {
         assert_eq!(
             events(),
             vec![
-                format!("dec:{}", ref_count_addr(base)),
+                format!("dec:{}", string_count_addr(base)),
                 format!("dec:{}", global_addr),
             ]
         );
-        assert_eq!(ref_count(base), 8);
+        assert_eq!(string_count(base), 8);
+        // The guard word four bytes before the data is not the
+        // count word: it keeps its value.
+        assert_eq!(ref_count(base), 0x5555);
         assert_eq!(global_counter, 1);
         assert_eq!(state.vtable, 0xdb7764);
         assert_eq!(state.name_value_0x08, data);
@@ -3373,10 +3398,15 @@ mod fam4_n2_dtor_tests {
         let mut block_34 = [0_u32; 4];
         let object_34 = block_34.as_mut_ptr() as *mut u8;
         set_ref_count(object_34, 2);
+        // Fake fixed-string block: count word at the block
+        // start, data pointer eight bytes in; the word four
+        // bytes before the data is a guard the release must
+        // not touch.
         let mut string_block = [0_u32; 4];
         let string_base = string_block.as_mut_ptr() as *mut u8;
         let string_data = unsafe { string_base.add(8) };
-        set_ref_count(string_base, 5);
+        set_string_count(string_base, 5);
+        set_ref_count(string_base, 0x3333);
         let mut state = NiExtraDataControllerState::new();
         state.vtable = 0xdead;
         state.refcount_ptr_0x3c = object_3c;
@@ -3398,11 +3428,13 @@ mod fam4_n2_dtor_tests {
             events(),
             vec![
                 format!("dec:{}", ref_count_addr(object_3c)),
-                format!("dec:{}", ref_count_addr(string_base)),
+                format!("dec:{}", string_count_addr(string_base)),
                 format!("dec:{}", ref_count_addr(object_34)),
                 format!("base:{}", state_ptr),
             ]
         );
+        assert_eq!(string_count(string_base), 4);
+        assert_eq!(ref_count(string_base), 0x3333);
         assert_eq!(state.vtable, 0xe313e4);
     }
 
@@ -3585,10 +3617,15 @@ mod fam4_n2_dtor_tests {
     fn material_library_teardown_then_string_release_then_base() {
         let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         reset_events();
+        // Fake fixed-string block: count word at the block
+        // start, data pointer eight bytes in; the word four
+        // bytes before the data is a guard the release must
+        // not touch.
         let mut string_block = [0_u32; 4];
         let string_base = string_block.as_mut_ptr() as *mut u8;
         let string_data = unsafe { string_base.add(8) };
-        set_ref_count(string_base, 4);
+        set_string_count(string_base, 4);
+        set_ref_count(string_base, 0x2222);
         let mut global_counter: u32 = 9;
         let global_addr = &mut global_counter as *mut u32 as usize;
         let mut state = NiMaterialLibraryState::new();
@@ -3609,11 +3646,12 @@ mod fam4_n2_dtor_tests {
             events(),
             vec![
                 format!("member_teardown:{}", state_ptr),
-                format!("dec:{}", ref_count_addr(string_base)),
+                format!("dec:{}", string_count_addr(string_base)),
                 format!("dec:{}", global_addr),
             ]
         );
-        assert_eq!(ref_count(string_base), 3);
+        assert_eq!(string_count(string_base), 3);
+        assert_eq!(ref_count(string_base), 0x2222);
         assert_eq!(global_counter, 8);
         assert_eq!(state.vtable, 0xdb7764);
     }
@@ -3656,7 +3694,7 @@ mod fam4_n2_dtor_tests {
     }
 
     #[test]
-    fn tasklet_data_with_task_object_zeroes_both_slots() {
+    fn tasklet_data_with_task_object_zeroes_holder_first_word_and_task_slot() {
         let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         reset_events();
         let mut task_block = 0_u32;
@@ -3664,7 +3702,9 @@ mod fam4_n2_dtor_tests {
         let mut state = BsWin32TaskletDataState::new();
         state.vtable = 0xdead;
         state.task_object_0x08 = &mut task_block as *mut u32 as *mut u8;
+        state.holder_0x10.vtable = 0xbeef;
         state.holder_0x10.held_object_0x10 = &mut held_block as *mut u32 as *mut u8;
+        let held = state.holder_0x10.held_object_0x10;
         let holder_ptr = &mut state.holder_0x10 as *mut BsWin32TaskletHolderState as usize;
         destroy_bs_win32_tasklet_data(
             &mut state,
@@ -3677,27 +3717,35 @@ mod fam4_n2_dtor_tests {
             events(),
             vec![format!("holder_teardown:{}", holder_ptr)]
         );
-        assert!(state.holder_0x10.held_object_0x10.is_null());
+        // The unconditional zero lands on the word at holder
+        // offset 0; the held-object slot at holder offset 0x10
+        // is not written by this body.
+        assert_eq!(state.holder_0x10.vtable, 0);
+        assert_eq!(state.holder_0x10.held_object_0x10, held);
         assert!(state.task_object_0x08.is_null());
         assert_eq!(state.vtable, 0xe01e28);
     }
 
     #[test]
-    fn tasklet_data_without_task_object_still_zeroes_holder_slot() {
+    fn tasklet_data_without_task_object_still_zeroes_holder_first_word() {
         let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         reset_events();
         let mut held_block = 0_u32;
         let mut state = BsWin32TaskletDataState::new();
+        state.holder_0x10.vtable = 0xbeef;
         state.holder_0x10.held_object_0x10 = &mut held_block as *mut u32 as *mut u8;
+        let held = state.holder_0x10.held_object_0x10;
         destroy_bs_win32_tasklet_data(
             &mut state,
             &tasklet_tables(),
             recording_holder_teardown,
         );
-        // The holder slot zero is unconditional; the task slot
-        // simply stays null, and the second table word is
-        // stored either way.
-        assert!(state.holder_0x10.held_object_0x10.is_null());
+        // The zero at holder offset 0 is unconditional; the
+        // held-object slot at holder offset 0x10 keeps its
+        // value, the task slot simply stays null, and the
+        // second table word is stored either way.
+        assert_eq!(state.holder_0x10.vtable, 0);
+        assert_eq!(state.holder_0x10.held_object_0x10, held);
         assert!(state.task_object_0x08.is_null());
         assert_eq!(state.vtable, 0xe01e28);
     }
