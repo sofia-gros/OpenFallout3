@@ -314,3 +314,5 @@ pub mod setting_dtors;
 pub mod bst_queue_dtors;
 pub mod bs_temp_effect_dtors;
 pub mod lock_free_dtors;
+pub mod tile_dtors;
+pub mod listbox_dtors;
