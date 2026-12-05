@@ -106,8 +106,11 @@ pub struct TeleportData {
 }
 
 /// Timed value payload held by the timed-value extra entry. The canon
-/// apply operation writes this structure; the word at offset 0x0C is the
-/// one the list getter exposes.
+/// apply operation writes this structure inline after the entry's 0x0C
+/// header, so the list getter's entry-relative offset 0x0C is this
+/// payload's first word (`words[0]`). Offsets into the payload itself
+/// are payload-relative: the payload word at offset 0x0C (`words[3]`,
+/// see `field_at_0c`) sits at entry offset 0x18, a different word.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TimedValueData {
     pub words: [u32; 4],
@@ -2190,7 +2193,7 @@ impl ExtraData {
     /// past the class's dword fields.
     pub fn payload_dword_mut(&mut self, byte_offset: usize) -> Option<&mut u32> {
         match self {
-            ExtraData::ExtraTimedValue(v) if byte_offset == 0xC => Some(&mut v.timed.words[3]),
+            ExtraData::ExtraTimedValue(v) if byte_offset == 0xC => Some(&mut v.timed.words[0]),
             ExtraData::ExtraPair57(v) if byte_offset == 0xC => Some(&mut v.data),
             ExtraData::ExtraDataValue65(v) if byte_offset == 0xC => Some(&mut v.value),
             ExtraData::ExtraDataValue66(v) if byte_offset == 0xC => Some(&mut v.value),
@@ -6012,10 +6015,13 @@ mod gd_ge_gf_gg_rehome_tests {
     use super::*;
 
     /// Planted entry for one table row's type: `d0` lands in the
-    /// payload dword at offset 0x0C (for type 104, the timed value's
-    /// word at 0x0C) and `d1` in the class's second field where it has
-    /// one (type 14's field at 0x10, type 87's second word, type 25's
-    /// field at 0x10; type 104's remaining timed words).
+    /// payload dword at entry-relative offset 0x0C (for type 104, the
+    /// timed value's first word: the payload sits inline after the
+    /// entry's 0x0C header, so entry offset 0x0C is payload word 0,
+    /// not the payload-relative word at offset 0x0C) and `d1` in the
+    /// class's second field where it has one (type 14's field at
+    /// 0x10, type 87's second word, type 25's field at 0x10; type
+    /// 104's remaining timed words).
     fn planted_entry(data_type: u8, d0: u32, d1: u32) -> ExtraData {
         match data_type {
             3 => ExtraData::ExtraDataValue03(ExtraDataValue03::new(d0)),
@@ -6045,7 +6051,7 @@ mod gd_ge_gf_gg_rehome_tests {
             102 => ExtraData::ExtraDataValue66(ExtraDataValue66::new(d0)),
             103 => ExtraData::ExtraDataValue67(ExtraDataValue67::new(d0)),
             104 => ExtraData::ExtraTimedValue(ExtraTimedValue::new(TimedValueData {
-                words: [d1, d1, d1, d0],
+                words: [d0, d1, d1, d1],
             })),
             112 => ExtraData::ExtraDataValue70(ExtraDataValue70::new(d0 as i32)),
             116 => ExtraData::ExtraDataValue74(ExtraDataValue74::new(d0)),
@@ -6155,16 +6161,20 @@ mod gd_ge_gf_gg_rehome_tests {
             *slot = 0x5A5A_5A5A;
             let entry = list.get_by_type(data_type).expect("entry present");
             let readback = match entry {
-                ExtraData::ExtraTimedValue(v) => v.timed.field_at_0c(),
+                // Entry-relative readback: the accessor addresses
+                // entry offset 0x0C, which for the inline timed
+                // payload is its first word — not `field_at_0c`,
+                // which is payload-relative (entry offset 0x18).
+                ExtraData::ExtraTimedValue(v) => v.timed.words[0],
                 other => other.payload_dword_at(0xC).expect("dword projection"),
             };
             assert_eq!(readback, 0x5A5A_5A5A, "type {data_type}");
             // Neighbouring state is untouched by the write.
             if data_type == 104 {
                 let timed = list.get_extra_timed_value().expect("timed entry");
-                assert_eq!(timed.timed.words[0], 0x3333_4444);
                 assert_eq!(timed.timed.words[1], 0x3333_4444);
                 assert_eq!(timed.timed.words[2], 0x3333_4444);
+                assert_eq!(timed.timed.words[3], 0x3333_4444);
             }
             if data_type == 87 {
                 match list.get_by_type(87) {
