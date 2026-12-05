@@ -105,10 +105,15 @@ pub struct MiddleHighProcessState {
     pub field_0x134: u8,
     /// Field at byte offset 0x135.
     pub field_0x135: u8,
-    _pad_0x136: [u8; 6],
+    _pad_0x136: [u8; 2],
+    /// Field at byte offset 0x138.
+    pub field_0x138: i32,
     /// Field at byte offset 0x13c.
     pub field_0x13c: i8,
-    _pad_0x13d: [u8; 11],
+    _pad_0x13d: [u8; 7],
+    /// Field at byte offset 0x144.
+    pub field_0x144: u8,
+    _pad_0x145: [u8; 3],
     /// Field at byte offset 0x148.
     pub field_0x148: i32,
     _pad_0x14c: [u8; 12],
@@ -172,7 +177,13 @@ pub struct MiddleHighProcessState {
     pub field_0x1d9: u8,
     /// Field at byte offset 0x1da.
     pub field_0x1da: u8,
-    _pad_0x1db: [u8; 73],
+    _pad_0x1db: [u8; 61],
+    /// Field at byte offset 0x218.
+    pub field_0x218: i32,
+    /// Field at byte offset 0x21c.
+    pub field_0x21c: i32,
+    /// Field at byte offset 0x220.
+    pub field_0x220: i32,
     /// Field at byte offset 0x224.
     pub field_0x224: i32,
     /// Field at byte offset 0x228.
@@ -182,6 +193,18 @@ pub struct MiddleHighProcessState {
     pub field_0x234: f32,
     /// Field at byte offset 0x238.
     pub field_0x238: f32,
+    /// Field at byte offset 0x23c.
+    pub field_0x23c: f32,
+    /// Field at byte offset 0x240.
+    pub field_0x240: i32,
+    /// Field at byte offset 0x244.
+    pub field_0x244: i32,
+    /// Field at byte offset 0x248.
+    pub field_0x248: i32,
+    /// Field at byte offset 0x24c.
+    pub field_0x24c: u32,
+    /// Field at byte offset 0x250.
+    pub field_0x250: i32,
 }
 
 impl Default for MiddleHighProcessState {
@@ -335,17 +358,133 @@ impl MiddleHighProcessState {
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct HighProcessState {
-    _pad_0x0: [u8; 740],
+    _pad_0x0: [u8; 704],
+    /// Field at byte offset 0x2c0.
+    pub field_0x2c0: f32,
+    _pad_0x2c4: [u8; 32],
     /// Field at byte offset 0x2e4.
     pub field_0x2e4: i16,
     _pad_0x2e6: [u8; 2],
     /// Field at byte offset 0x2e8.
     pub field_0x2e8: i32,
-    _pad_0x2ec: [u8; 184],
+    /// Field at byte offset 0x2ec.
+    pub field_0x2ec: u8,
+    _pad_0x2ed: [u8; 3],
+    /// Field at byte offset 0x2f0.
+    pub field_0x2f0: f32,
+    _pad_0x2f4: [u8; 4],
+    /// Field at byte offset 0x2f8.
+    pub field_0x2f8: [u8; 4],
+    _pad_0x2fc: [u8; 8],
+    /// Field at byte offset 0x304.
+    pub field_0x304: i32,
+    /// Field at byte offset 0x308.
+    pub field_0x308: f32,
+    _pad_0x30c: [u8; 24],
+    /// Field at byte offset 0x324.
+    pub field_0x324: u8,
+    _pad_0x325: [u8; 3],
+    /// Field at byte offset 0x328.
+    pub field_0x328: f32,
+    /// Field at byte offset 0x32c.
+    pub field_0x32c: f32,
+    _pad_0x330: [u8; 4],
+    /// Field at byte offset 0x334.
+    pub field_0x334: f32,
+    _pad_0x338: [u8; 8],
+    /// Field at byte offset 0x340.
+    pub field_0x340: u8,
+    /// Field at byte offset 0x341.
+    pub field_0x341: u8,
+    _pad_0x342: [u8; 2],
+    /// Field at byte offset 0x344.
+    pub field_0x344: f32,
+    /// Field at byte offset 0x348.
+    pub field_0x348: i32,
+    /// Field at byte offset 0x34c.
+    pub field_0x34c: i32,
+    _pad_0x350: [u8; 4],
+    /// Field at byte offset 0x354.
+    pub field_0x354: i32,
+    _pad_0x358: [u8; 4],
+    /// Field at byte offset 0x35c.
+    pub field_0x35c: u8,
+    _pad_0x35d: [u8; 7],
+    /// Field at byte offset 0x364.
+    pub field_0x364: i32,
+    /// Field at byte offset 0x368.
+    pub field_0x368: i32,
+    /// Field at byte offset 0x36c.
+    pub field_0x36c: u8,
+    _pad_0x36d: [u8; 3],
+    /// Field at byte offset 0x370.
+    pub field_0x370: f32,
+    _pad_0x374: [u8; 16],
+    /// Field at byte offset 0x384.
+    pub field_0x384: [u8; 4],
+    _pad_0x388: [u8; 4],
+    /// Field at byte offset 0x38c.
+    pub field_0x38c: [u8; 4],
+    _pad_0x390: [u8; 4],
+    /// Field at byte offset 0x394.
+    pub field_0x394: i32,
+    /// Field at byte offset 0x398.
+    pub field_0x398: u8,
+    _pad_0x399: [u8; 11],
     /// Field at byte offset 0x3a4.
     pub field_0x3a4: i32,
     /// Field at byte offset 0x3a8.
     pub field_0x3a8: i32,
+    _pad_0x3ac: [u8; 5],
+    /// Field at byte offset 0x3b1.
+    pub field_0x3b1: u8,
+    _pad_0x3b2: [u8; 2],
+    /// Field at byte offset 0x3b4.
+    pub field_0x3b4: f32,
+    /// Field at byte offset 0x3b8.
+    pub field_0x3b8: f32,
+    /// Field at byte offset 0x3bc.
+    pub field_0x3bc: f32,
+    /// Field at byte offset 0x3c0.
+    pub field_0x3c0: f32,
+    /// Field at byte offset 0x3c4.
+    pub field_0x3c4: i32,
+    /// Field at byte offset 0x3c8.
+    pub field_0x3c8: u8,
+    /// Field at byte offset 0x3c9.
+    pub field_0x3c9: u8,
+    _pad_0x3ca: [u8; 2],
+    /// Field at byte offset 0x3cc.
+    pub field_0x3cc: u32,
+    _pad_0x3d0: [u8; 4],
+    /// Field at byte offset 0x3d4.
+    pub field_0x3d4: i32,
+    /// Field at byte offset 0x3d8.
+    pub field_0x3d8: u8,
+    _pad_0x3d9: [u8; 3],
+    /// Field at byte offset 0x3dc.
+    pub field_0x3dc: u32,
+    _pad_0x3e0: [u8; 40],
+    /// Field at byte offset 0x408.
+    pub field_0x408: f32,
+    /// Field at byte offset 0x40c.
+    pub field_0x40c: u32,
+    /// Field at byte offset 0x410.
+    pub field_0x410: u8,
+    _pad_0x411: [u8; 3],
+    /// Field at byte offset 0x414.
+    pub field_0x414: i32,
+    _pad_0x418: [u8; 28],
+    /// Field at byte offset 0x434.
+    pub field_0x434: u8,
+    /// Field at byte offset 0x435.
+    pub field_0x435: u8,
+    _pad_0x436: [u8; 14],
+    /// Field at byte offset 0x444.
+    pub field_0x444: i32,
+    _pad_0x448: [u8; 1],
+    /// Field at byte offset 0x449.
+    pub field_0x449: u8,
 }
 
 impl Default for HighProcessState {
@@ -480,12 +619,14 @@ mod tests {
         assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x16c), 0x16c);
         assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x1c0), 0x1c0);
         assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x238), 0x238);
-        assert_eq!(std::mem::size_of::<MiddleHighProcessState>(), 0x23c);
+        // Union layout size: every proven field keeps its proven offset.
+        assert_eq!(std::mem::size_of::<MiddleHighProcessState>(), 0x254);
         assert_eq!(std::mem::offset_of!(HighProcessState, field_0x2e4), 0x2e4);
         assert_eq!(std::mem::offset_of!(HighProcessState, field_0x2e8), 0x2e8);
         assert_eq!(std::mem::offset_of!(HighProcessState, field_0x3a4), 0x3a4);
         assert_eq!(std::mem::offset_of!(HighProcessState, field_0x3a8), 0x3a8);
-        assert_eq!(std::mem::size_of::<HighProcessState>(), 0x3ac);
+        // Union layout size: every proven field keeps its proven offset.
+        assert_eq!(std::mem::size_of::<HighProcessState>(), 0x44c);
     }
 
     #[test]
@@ -928,7 +1069,8 @@ mod acc5_tests {
         assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x1a4), 0x1a4);
         assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x1da), 0x1da);
         assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x234), 0x234);
-        assert_eq!(std::mem::size_of::<MiddleHighProcessState>(), 0x23c);
+        // Union layout size: every proven field keeps its proven offset.
+        assert_eq!(std::mem::size_of::<MiddleHighProcessState>(), 0x254);
     }
 
     #[test]
