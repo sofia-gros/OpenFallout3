@@ -6150,6 +6150,14 @@ impl ExtraDataList {
     pub fn field_for_type_112_at_dword_0(&self) -> u32 {
         self.field_dword_or_zero(112, 0xc)
     }
+    /// The payload dword 0 (byte offset 0xc) of the type 113
+    /// entry; 0 when the entry is absent.
+    pub fn field_for_type_113_at_dword_0(&self) -> u32 {
+        match self.get_extra_occlusion_plane() {
+            Some(v) => v.plane,
+            None => 0,
+        }
+    }
     /// The payload dword 0 (byte offset 0xc) of the type 60
     /// entry; 0 when the entry is absent.
     pub fn field_for_type_60_at_dword_0(&self) -> u32 {
@@ -11043,6 +11051,14 @@ mod rehome_bespoke_xd_tests {
         let mut empty = ExtraDataList::new();
         empty.clear_field_for_type_13_at_dword_1();
         assert!(empty.get_by_type(13).is_none());
+    }
+
+    #[test]
+    fn field_for_type_113_defaults_to_zero() {
+        let mut list = ExtraDataList::new();
+        assert_eq!(list.field_for_type_113_at_dword_0(), 0);
+        list.add(ExtraData::ExtraOcclusionPlane(ExtraOcclusionPlane::new(0xABCD)));
+        assert_eq!(list.field_for_type_113_at_dword_0(), 0xABCD);
     }
 
     #[test]
