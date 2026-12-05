@@ -109,3 +109,39 @@ mod acc5_tests {
         assert_eq!(std::mem::size_of::<HkpShapePhantomState>(), 0xa4);
     }
 }
+
+/// Motion state (RTTI class hkpMotion). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct HkpMotionState {
+    _pad_0x0: [u8; 204],
+    /// Field at byte offset 0xcc.
+    pub field_0xcc: f32,
+}
+
+impl Default for HkpMotionState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl HkpMotionState {
+    /// Stores the float argument into the field at byte offset 0xcc.
+    pub fn set_field_0xcc(&mut self, value: f32) {
+        self.field_0xcc = value;
+    }
+}
+
+#[cfg(test)]
+mod gen_setters_tests {
+    use super::*;
+    #[test]
+    fn hkpmotionstate_setters() {
+        let mut s = HkpMotionState::default();
+        s.set_field_0xcc(-5.25);
+        assert_eq!(s.field_0xcc.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(HkpMotionState, field_0xcc), 0xcc);
+    }
+}
