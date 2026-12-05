@@ -2335,6 +2335,18 @@ impl ExtraData {
             ExtraData::ExtraPackage(v) if byte_offset == 0x10 => { v.field_10 = value as i32; true }
             ExtraData::ExtraPackage(v) if byte_offset == 0x14 => { v.field_14 = value as i32; true }
             ExtraData::ExtraPoison(v) if byte_offset == 0xC => { v.poison = value; true }
+            ExtraData::ExtraCellMusicType(v) if byte_offset == 0xC => { v.value = value as i32; true }
+            ExtraData::ExtraDataValue81(v) if byte_offset == 0xC => { v.value = value; true }
+            ExtraData::ExtraCellClimate(v) if byte_offset == 0xC => { v.climate = value; true }
+            ExtraData::ExtraCellImageSpace(v) if byte_offset == 0xC => { v.image_space = value; true }
+            ExtraData::ExtraOwnership(v) if byte_offset == 0xC => { v.owner = value; true }
+            ExtraData::ExtraGlobal(v) if byte_offset == 0xC => { v.global = value; true }
+            ExtraData::ExtraIntValue0C(v) if byte_offset == 0xC => { v.value = value as i32; true }
+            ExtraData::ExtraDataValue78(v) if byte_offset == 0xC => { v.value = value; true }
+            ExtraData::ExtraRoom(v) if byte_offset == 0xC => { v.room = value; true }
+            ExtraData::ExtraDataValue61(v) if byte_offset == 0xC => { v.value = value; true }
+            ExtraData::ExtraSavedAnimation(v) if byte_offset == 0xC => { v.data = value; true }
+            ExtraData::ExtraSavedHavokData(v) if byte_offset == 0xC => { v.data = value; true }
             _ => false,
         }
     }
@@ -6396,6 +6408,276 @@ impl ExtraDataList {
 }
 
 
+
+impl ExtraDataList {
+    /// Shared element of the value set-or-remove group whose
+    /// value test comes first: a value of zero removes the entry
+    /// the gated lookup finds (and nothing when it finds none,
+    /// which is what separates this removal from a remove by
+    /// type). A non-zero value is stored into the found entry's
+    /// payload dword 0, or, when the type is absent, into a newly
+    /// constructed entry which is then added.
+    fn set_or_remove_value_value_first(
+        &mut self,
+        data_type: u8,
+        value: u32,
+        construct: fn(u32) -> ExtraData,
+    ) {
+        if value == 0 {
+            self.remove_found_entry(data_type);
+            return;
+        }
+        if let Some(entry) = self.get_by_type_mut(data_type) {
+            entry.set_payload_dword_at(0xC, value);
+            return;
+        }
+        self.add(construct(value));
+    }
+
+    /// Set the payload dword 0 of the type 7 entry, constructing
+    /// and adding the entry when it is absent. A value of zero
+    /// removes the entry.
+    pub fn set_or_remove_value_for_type_7(&mut self, value: u32) {
+        self.set_or_remove_value_value_first(7, value, ExtraData::new_for_type_7)
+    }
+    /// Set the payload dword 0 of the type 129 entry,
+    /// constructing and adding the entry when it is absent.
+    /// A value of zero removes the entry.
+    pub fn set_or_remove_value_for_type_129(&mut self, value: u32) {
+        self.set_or_remove_value_value_first(129, value, ExtraData::new_for_type_129)
+    }
+    /// Set the payload dword 0 of the type 8 entry, constructing
+    /// and adding the entry when it is absent. A value of zero
+    /// removes the entry.
+    pub fn set_or_remove_value_for_type_8(&mut self, value: u32) {
+        self.set_or_remove_value_value_first(8, value, ExtraData::new_for_type_8)
+    }
+    /// Set the payload dword 0 of the type 89 entry,
+    /// constructing and adding the entry when it is absent.
+    /// A value of zero removes the entry.
+    pub fn set_or_remove_value_for_type_89(&mut self, value: u32) {
+        self.set_or_remove_value_value_first(89, value, ExtraData::new_for_type_89)
+    }
+
+    /// Shared element of the value set-or-remove group whose
+    /// lookup result is tested first: when the lookup finds an
+    /// entry, a value of zero removes it and any other value is
+    /// stored into its payload dword 0. When the lookup finds
+    /// nothing, a value of zero does nothing and any other value
+    /// constructs an entry and adds it (the list add body decides
+    /// the link position from the type byte). The evaluation
+    /// order differs from the value-first group, so the two are
+    /// not merged.
+    fn set_or_remove_value_lookup_first(
+        &mut self,
+        data_type: u8,
+        value: u32,
+        construct: fn(u32) -> ExtraData,
+    ) {
+        if self.get_by_type(data_type).is_some() {
+            if value == 0 {
+                self.remove_found_entry(data_type);
+            } else if let Some(entry) = self.get_by_type_mut(data_type) {
+                entry.set_payload_dword_at(0xC, value);
+            }
+            return;
+        }
+        if value == 0 {
+            return;
+        }
+        self.add(construct(value));
+    }
+
+    /// Set the payload dword 0 of the type 33 entry, constructing
+    /// and adding the entry when it is absent. A value of zero
+    /// removes the entry.
+    pub fn set_or_remove_value_for_type_33(&mut self, value: u32) {
+        self.set_or_remove_value_lookup_first(33, value, ExtraData::new_for_type_33)
+    }
+    /// Set the payload dword 0 of the type 34 entry, constructing
+    /// and adding the entry when it is absent. A value of zero
+    /// removes the entry.
+    pub fn set_or_remove_value_for_type_34(&mut self, value: u32) {
+        self.set_or_remove_value_lookup_first(34, value, ExtraData::new_for_type_34)
+    }
+    /// Set the payload dword 0 of the type 12 entry, constructing
+    /// and adding the entry when it is absent (the add body links
+    /// this type at the head). A value of zero removes the entry.
+    pub fn set_or_remove_value_for_type_12(&mut self, value: u32) {
+        self.set_or_remove_value_lookup_first(12, value, ExtraData::new_for_type_12)
+    }
+
+    /// Shared element of the container-pointer set-or-remove
+    /// group: a value of zero removes the type's entry by type
+    /// and ends. Any other value is assigned into the found
+    /// entry's payload dword 0, or, when the type is absent, into
+    /// a newly constructed zeroed entry which is assigned before
+    /// it is added (construct, assign, add, in that order). The
+    /// assignment's release of the old pointee and incref of the
+    /// new one act on the pointee, outside this model; the only
+    /// payload-visible effect is the store.
+    fn set_or_remove_container_pointer(
+        &mut self,
+        data_type: u8,
+        value: u32,
+        construct: fn() -> ExtraData,
+    ) {
+        if value == 0 {
+            self.remove_by_type(data_type);
+            return;
+        }
+        if let Some(entry) = self.get_by_type_mut(data_type) {
+            entry.set_payload_dword_at(0xC, value);
+            return;
+        }
+        let mut entry = construct();
+        entry.set_payload_dword_at(0xC, value);
+        self.add(entry);
+    }
+
+    /// Set the container pointer in the payload dword 0 of the
+    /// type 120 entry, constructing and adding the entry when it
+    /// is absent. A value of zero removes the entry.
+    pub fn set_or_remove_container_pointer_for_type_120(&mut self, value: u32) {
+        self.set_or_remove_container_pointer(120, value, || {
+            ExtraData::ExtraDataValue78(ExtraDataValue78::new(0))
+        })
+    }
+    /// Set the container pointer in the payload dword 0 of the
+    /// type 121 entry, constructing and adding the entry when it
+    /// is absent. A value of zero removes the entry.
+    pub fn set_or_remove_container_pointer_for_type_121(&mut self, value: u32) {
+        self.set_or_remove_container_pointer(121, value, || {
+            ExtraData::ExtraRoom(ExtraRoom::new(0))
+        })
+    }
+    /// Set the container pointer in the payload dword 0 of the
+    /// type 97 entry, constructing and adding the entry when it
+    /// is absent. A value of zero removes the entry.
+    pub fn set_or_remove_container_pointer_for_type_97(&mut self, value: u32) {
+        self.set_or_remove_container_pointer(97, value, || {
+            ExtraData::ExtraDataValue61(ExtraDataValue61::new(0))
+        })
+    }
+
+    /// Shared element of the saved-pointer set-or-remove group:
+    /// a value of zero removes the type's entry by type and ends.
+    /// Any other value is stored into the found entry's payload
+    /// dword 0 (the manager notification and the release of the
+    /// old payload pointer that precede the store act outside
+    /// the entry and are not modelled), or, when the type is
+    /// absent, the entry is constructed and added first and the
+    /// value stored afterwards (add, then store, in that order).
+    fn set_or_remove_saved_pointer(
+        &mut self,
+        data_type: u8,
+        value: u32,
+        construct: fn() -> ExtraData,
+    ) {
+        if value == 0 {
+            self.remove_by_type(data_type);
+            return;
+        }
+        if self.get_by_type(data_type).is_some() {
+            if let Some(entry) = self.get_by_type_mut(data_type) {
+                entry.set_payload_dword_at(0xC, value);
+            }
+            return;
+        }
+        self.add(construct());
+        if let Some(entry) = self.get_by_type_mut(data_type) {
+            entry.set_payload_dword_at(0xC, value);
+        }
+    }
+
+    /// Set the saved pointer in the payload dword 0 of the
+    /// type 66 entry, constructing and adding the entry when it
+    /// is absent. A value of zero removes the entry.
+    pub fn set_or_remove_saved_pointer_for_type_66(&mut self, value: u32) {
+        self.set_or_remove_saved_pointer(66, value, ExtraData::new_for_type_66)
+    }
+    /// Set the saved pointer in the payload dword 0 of the
+    /// type 61 entry, constructing and adding the entry when it
+    /// is absent. A value of zero removes the entry.
+    pub fn set_or_remove_saved_pointer_for_type_61(&mut self, value: u32) {
+        self.set_or_remove_saved_pointer(61, value, ExtraData::new_for_type_61)
+    }
+
+    /// Shared element of the saved-pointer take group: look the
+    /// type up; when it is absent, return false. When it is
+    /// found, the payload dword 0 value is handed to the outside
+    /// helper together with the output object (that helper is a
+    /// subsystem operation on the caller's object, outside this
+    /// model, and the output is taken as an opaque token), the
+    /// payload dword 0 is zeroed, the entry is removed by type,
+    /// and true is returned, in that order.
+    fn take_saved_pointer(&mut self, data_type: u8, output: u32) -> bool {
+        let detached = match self.get_by_type(data_type) {
+            Some(entry) => entry.payload_dword_at(0xC).unwrap_or(0),
+            None => return false,
+        };
+        let _ = (detached, output);
+        if let Some(entry) = self.get_by_type_mut(data_type) {
+            entry.set_payload_dword_at(0xC, 0);
+        }
+        self.remove_by_type(data_type);
+        true
+    }
+
+    /// Take the saved pointer from the type 66 entry. When the
+    /// entry is absent, returns false; otherwise the entry is
+    /// removed and true is returned.
+    pub fn take_saved_pointer_for_type_66(&mut self, output: u32) -> bool {
+        self.take_saved_pointer(66, output)
+    }
+    /// Take the saved pointer from the type 61 entry. When the
+    /// entry is absent, returns false; otherwise the entry is
+    /// removed and true is returned.
+    pub fn take_saved_pointer_for_type_61(&mut self, output: u32) -> bool {
+        self.take_saved_pointer(61, output)
+    }
+
+    /// Shared element of the paired-pointer set-or-remove group:
+    /// the lookup runs first. When an entry is found, a value of
+    /// zero removes it, and any other value is assigned into the
+    /// sub-object behind the payload pointer only, leaving the
+    /// entry and its payload dword untouched. When the type is
+    /// absent, a value of zero does nothing and any other value
+    /// constructs the entry and adds it. The sub-object lives
+    /// behind the payload pointer, outside the entry, and has no
+    /// in-model address, so a created entry's payload dword 0 is
+    /// the zero the type's constructor installs. The two wrappers
+    /// stay separate because their assignment operations differ
+    /// (value-driven versus object copy), both outside this model.
+    fn set_or_remove_paired_pointer(&mut self, data_type: u8, value: u32) {
+        if self.get_by_type(data_type).is_some() {
+            if value == 0 {
+                self.remove_found_entry(data_type);
+            }
+            return;
+        }
+        if value == 0 {
+            return;
+        }
+        self.add(ExtraData::new_for_type_20());
+    }
+
+    /// Set a value into the sub-object of the type 20 entry
+    /// (the value-driven assignment). When the entry is absent,
+    /// the entry and its sub-object are constructed and added.
+    /// A value of zero removes the entry.
+    pub fn set_or_remove_paired_value_for_type_20(&mut self, value: u32) {
+        self.set_or_remove_paired_pointer(20, value)
+    }
+    /// Set an object into the sub-object of the type 20 entry
+    /// (the data-copy assignment). When the entry is absent,
+    /// the entry and its sub-object are constructed and added.
+    /// A value of zero removes the entry.
+    pub fn set_or_remove_paired_object_for_type_20(&mut self, value: u32) {
+        self.set_or_remove_paired_pointer(20, value)
+    }
+}
+
 #[cfg(test)]
 mod sl12_rehome_tests {
     use super::*;
@@ -9206,5 +9488,320 @@ mod strict_ctor_rehome_tests {
             list.get_by_type(117),
             Some(&ExtraData::new_for_type_117_with_payload(0xFEED_FACE))
         );
+    }
+}
+
+#[cfg(test)]
+mod sl3_rehome_tests {
+    use super::*;
+
+    /// Entry type bytes in list order (head first).
+    fn entry_types(list: &ExtraDataList) -> Vec<u8> {
+        list.entries().iter().map(|e| e.type_id()).collect()
+    }
+
+    /// Build an entry of the given type holding `value` in its
+    /// payload dword 0, for every type this re-home plants.
+    fn planted_entry(data_type: u8, value: u32) -> ExtraData {
+        match data_type {
+            7 => ExtraData::ExtraCellMusicType(ExtraCellMusicType::new(value as i32)),
+            129 => ExtraData::ExtraDataValue81(ExtraDataValue81::new(value)),
+            8 => ExtraData::ExtraCellClimate(ExtraCellClimate::new(value)),
+            89 => ExtraData::ExtraCellImageSpace(ExtraCellImageSpace::new(value)),
+            33 => ExtraData::ExtraOwnership(ExtraOwnership::new(value)),
+            34 => ExtraData::ExtraGlobal(ExtraGlobal::new(value)),
+            12 => ExtraData::ExtraIntValue0C(ExtraIntValue0C::new(value as i32)),
+            120 => ExtraData::ExtraDataValue78(ExtraDataValue78::new(value)),
+            121 => ExtraData::ExtraRoom(ExtraRoom::new(value)),
+            97 => ExtraData::ExtraDataValue61(ExtraDataValue61::new(value)),
+            66 => ExtraData::ExtraSavedAnimation(ExtraSavedAnimation::new(value)),
+            61 => ExtraData::ExtraSavedHavokData(ExtraSavedHavokData::new(value)),
+            20 => ExtraData::ExtraRagDollData(ExtraRagDollData::new(value)),
+            56 => ExtraData::ExtraDataValue38(ExtraDataValue38::new(value)),
+            58 => ExtraData::ExtraDataValue3A(ExtraDataValue3A::new(value)),
+            82 => ExtraData::ExtraDataValue52(ExtraDataValue52::new(value)),
+            _ => panic!("not a planted kind: {data_type}"),
+        }
+    }
+
+    fn payload_of(list: &ExtraDataList, data_type: u8) -> Option<u32> {
+        list.get_by_type(data_type)
+            .and_then(|e| e.payload_dword_at(0xC))
+    }
+
+    /// The value-first set-or-remove rows.
+    const VALUE_FIRST_TABLE: &[(u8, fn(&mut ExtraDataList, u32))] = &[
+        (7, ExtraDataList::set_or_remove_value_for_type_7),
+        (129, ExtraDataList::set_or_remove_value_for_type_129),
+        (8, ExtraDataList::set_or_remove_value_for_type_8),
+        (89, ExtraDataList::set_or_remove_value_for_type_89),
+    ];
+
+    /// The lookup-first set-or-remove rows.
+    const LOOKUP_FIRST_TABLE: &[(u8, fn(&mut ExtraDataList, u32))] = &[
+        (33, ExtraDataList::set_or_remove_value_for_type_33),
+        (34, ExtraDataList::set_or_remove_value_for_type_34),
+        (12, ExtraDataList::set_or_remove_value_for_type_12),
+    ];
+
+    #[test]
+    fn set_or_remove_tables_cover_every_row() {
+        assert_eq!(VALUE_FIRST_TABLE.len(), 4);
+        assert_eq!(LOOKUP_FIRST_TABLE.len(), 3);
+        for table in [VALUE_FIRST_TABLE, LOOKUP_FIRST_TABLE] {
+            for (i, a) in table.iter().enumerate() {
+                for b in table.iter().skip(i + 1) {
+                    assert_ne!(a.0, b.0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn set_or_remove_creates_stores_and_removes() {
+        // Both shapes: absent + non-zero constructs and stores,
+        // absent + zero does nothing, present + non-zero stores
+        // in place, present + zero removes. Only type 12 is
+        // created at the head (the add body decides); the rest
+        // are created at the tail.
+        for &(data_type, setter) in VALUE_FIRST_TABLE
+            .iter()
+            .chain(LOOKUP_FIRST_TABLE.iter())
+        {
+            let mut list = ExtraDataList::new();
+            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            setter(&mut list, 0xABCD_1234);
+            let expected_chain = if data_type == 12 {
+                vec![12, 126]
+            } else {
+                vec![126, data_type]
+            };
+            assert_eq!(entry_types(&list), expected_chain, "type {data_type}");
+            assert_eq!(payload_of(&list, data_type), Some(0xABCD_1234), "type {data_type}");
+            setter(&mut list, 0x5555_6666);
+            assert_eq!(entry_types(&list), expected_chain, "type {data_type}");
+            assert_eq!(payload_of(&list, data_type), Some(0x5555_6666), "type {data_type}");
+            setter(&mut list, 0);
+            assert_eq!(list.get_by_type(data_type), None, "type {data_type}");
+            assert_eq!(entry_types(&list), vec![126], "type {data_type}");
+            let mut empty = ExtraDataList::new();
+            setter(&mut empty, 0);
+            assert_eq!(entry_types(&empty), Vec::<u8>::new(), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn set_or_remove_zero_keeps_entry_hidden_behind_flag_gate() {
+        // Both shapes remove through the gated found-entry
+        // removal: an entry in the list whose presence bit is
+        // clear is not found by the lookup, so a zero value does
+        // not remove it (a remove-by-type would: that is the
+        // discriminating case).
+        for &(data_type, setter) in VALUE_FIRST_TABLE
+            .iter()
+            .chain(LOOKUP_FIRST_TABLE.iter())
+        {
+            let mut list = ExtraDataList::new();
+            list.add(planted_entry(data_type, 0x2222_2222));
+            list.mark_type(data_type, false);
+            setter(&mut list, 0);
+            assert_eq!(entry_types(&list), vec![data_type], "type {data_type}");
+            assert_eq!(
+                list.entries()[0].payload_dword_at(0xC),
+                Some(0x2222_2222),
+                "type {data_type}"
+            );
+        }
+    }
+
+    /// The container-pointer rows.
+    const CONTAINER_TABLE: &[(u8, fn(&mut ExtraDataList, u32))] = &[
+        (120, ExtraDataList::set_or_remove_container_pointer_for_type_120),
+        (121, ExtraDataList::set_or_remove_container_pointer_for_type_121),
+        (97, ExtraDataList::set_or_remove_container_pointer_for_type_97),
+    ];
+
+    #[test]
+    fn container_pointer_set_or_remove() {
+        assert_eq!(CONTAINER_TABLE.len(), 3);
+        for &(data_type, setter) in CONTAINER_TABLE {
+            // Absent + non-zero: created at the tail holding the
+            // value as its single payload dword.
+            let mut list = ExtraDataList::new();
+            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            setter(&mut list, 0xCAFE_0001);
+            assert_eq!(entry_types(&list), vec![126, data_type], "type {data_type}");
+            assert_eq!(payload_of(&list, data_type), Some(0xCAFE_0001), "type {data_type}");
+            // Present + non-zero: only the value changes.
+            setter(&mut list, 0xCAFE_0002);
+            assert_eq!(entry_types(&list), vec![126, data_type], "type {data_type}");
+            assert_eq!(payload_of(&list, data_type), Some(0xCAFE_0002), "type {data_type}");
+            // Zero removes; absent + zero does nothing.
+            setter(&mut list, 0);
+            assert_eq!(list.get_by_type(data_type), None, "type {data_type}");
+            setter(&mut list, 0);
+            assert_eq!(entry_types(&list), vec![126], "type {data_type}");
+            // The removal is by type: an entry hidden behind a
+            // cleared presence bit is still removed, the contrast
+            // with the gated removal above.
+            let mut gated = ExtraDataList::new();
+            gated.add(planted_entry(data_type, 0x2222_2222));
+            gated.mark_type(data_type, false);
+            setter(&mut gated, 0);
+            assert_eq!(entry_types(&gated), Vec::<u8>::new(), "type {data_type}");
+        }
+    }
+
+    /// The saved-pointer rows: (type, setter, take).
+    const SAVED_TABLE: &[(
+        u8,
+        fn(&mut ExtraDataList, u32),
+        fn(&mut ExtraDataList, u32) -> bool,
+    )] = &[
+        (
+            66,
+            ExtraDataList::set_or_remove_saved_pointer_for_type_66,
+            ExtraDataList::take_saved_pointer_for_type_66,
+        ),
+        (
+            61,
+            ExtraDataList::set_or_remove_saved_pointer_for_type_61,
+            ExtraDataList::take_saved_pointer_for_type_61,
+        ),
+    ];
+
+    #[test]
+    fn saved_pointer_set_remove_and_take() {
+        assert_eq!(SAVED_TABLE.len(), 2);
+        for &(data_type, setter, take) in SAVED_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            // Absent + non-zero: created at the tail with the value.
+            setter(&mut list, 0xD00D_0001);
+            assert_eq!(entry_types(&list), vec![126, data_type], "type {data_type}");
+            assert_eq!(payload_of(&list, data_type), Some(0xD00D_0001), "type {data_type}");
+            // Present + non-zero: stored in place.
+            setter(&mut list, 0xD00D_0002);
+            assert_eq!(payload_of(&list, data_type), Some(0xD00D_0002), "type {data_type}");
+            // Take: returns true and the entry is gone.
+            assert!(take(&mut list, 0x0B1E_C700), "type {data_type}");
+            assert_eq!(list.get_by_type(data_type), None, "type {data_type}");
+            assert_eq!(entry_types(&list), vec![126], "type {data_type}");
+            // Take when absent: false.
+            assert!(!take(&mut list, 0x0B1E_C700), "type {data_type}");
+            // A zero set removes by type: even an entry hidden
+            // behind a cleared presence bit is unlinked, the
+            // contrast with the gated removal.
+            setter(&mut list, 0xD00D_0003);
+            setter(&mut list, 0);
+            assert_eq!(list.get_by_type(data_type), None, "type {data_type}");
+            let mut gated = ExtraDataList::new();
+            gated.add(planted_entry(data_type, 0x2222_2222));
+            gated.mark_type(data_type, false);
+            setter(&mut gated, 0);
+            assert_eq!(entry_types(&gated), Vec::<u8>::new(), "type {data_type}");
+        }
+    }
+
+    /// The paired-pointer rows: the two wrappers differ only in
+    /// their outside-model assignment operation.
+    const PAIRED_TABLE: &[fn(&mut ExtraDataList, u32)] = &[
+        ExtraDataList::set_or_remove_paired_value_for_type_20,
+        ExtraDataList::set_or_remove_paired_object_for_type_20,
+    ];
+
+    #[test]
+    fn paired_pointer_set_or_remove() {
+        assert_eq!(PAIRED_TABLE.len(), 2);
+        for &setter in PAIRED_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            // Absent + zero: nothing. Absent + non-zero: created
+            // at the tail with a zero payload dword (the modelled
+            // sub-object pointer).
+            setter(&mut list, 0);
+            assert_eq!(entry_types(&list), vec![126]);
+            setter(&mut list, 0xFACE_0001);
+            assert_eq!(entry_types(&list), vec![126, 20]);
+            assert_eq!(payload_of(&list, 20), Some(0));
+            // Present + non-zero: the assignment writes only into
+            // the pointee, so a planted payload value survives
+            // untouched (a store into the payload would fail).
+            let mut planted = ExtraDataList::new();
+            planted.add(planted_entry(20, 0x5EED_0001));
+            setter(&mut planted, 0xFACE_0002);
+            assert_eq!(entry_types(&planted), vec![20]);
+            assert_eq!(payload_of(&planted, 20), Some(0x5EED_0001));
+            // Present + zero: removed.
+            setter(&mut planted, 0);
+            assert_eq!(planted.get_by_type(20), None);
+            assert_eq!(entry_types(&planted), Vec::<u8>::new());
+        }
+    }
+
+    #[test]
+    fn set_arms_store_bit_exact_for_every_rehomed_type() {
+        // Every new store arm: plant the type's entry, store the
+        // bit pattern through the type's wrapper, and read the
+        // identical bits back. The pattern has its high bit set,
+        // so a signed field that did not round-trip bit-exactly
+        // would fail, as would an arm writing a different field.
+        const PATTERN: u32 = 0x89AB_CDEF;
+        for &(data_type, setter) in VALUE_FIRST_TABLE
+            .iter()
+            .chain(LOOKUP_FIRST_TABLE.iter())
+            .chain(CONTAINER_TABLE.iter())
+        {
+            let mut list = ExtraDataList::new();
+            list.add(planted_entry(data_type, 0));
+            setter(&mut list, PATTERN);
+            assert_eq!(payload_of(&list, data_type), Some(PATTERN), "type {data_type}");
+        }
+        for &(data_type, setter, _) in SAVED_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(planted_entry(data_type, 0));
+            setter(&mut list, PATTERN);
+            assert_eq!(payload_of(&list, data_type), Some(PATTERN), "type {data_type}");
+        }
+        // The arms also store directly on a planted entry,
+        // including the paired type's neighbours: type 20 itself
+        // has no store arm in this re-home (its wrapper never
+        // stores into the entry).
+        for &data_type in &[7u8, 129, 8, 89, 33, 34, 12, 120, 121, 97, 66, 61] {
+            let mut entry = planted_entry(data_type, 0);
+            assert!(entry.set_payload_dword_at(0xC, PATTERN), "type {data_type}");
+            assert_eq!(entry.payload_dword_at(0xC), Some(PATTERN), "type {data_type}");
+        }
+        let mut paired = planted_entry(20, 0x5EED_0001);
+        assert!(!paired.set_payload_dword_at(0xC, PATTERN));
+        assert_eq!(paired.payload_dword_at(0xC), Some(0x5EED_0001));
+    }
+
+    #[test]
+    fn child_key_rows_are_not_claimed() {
+        // No wrapper table in this re-home carries any of the
+        // child-key types: their rows are not part of this
+        // re-home.
+        for &(data_type, _) in VALUE_FIRST_TABLE
+            .iter()
+            .chain(LOOKUP_FIRST_TABLE.iter())
+            .chain(CONTAINER_TABLE.iter())
+        {
+            assert!(!matches!(data_type, 56 | 58 | 82), "type {data_type}");
+        }
+        for &(data_type, _, _) in SAVED_TABLE {
+            assert!(!matches!(data_type, 56 | 58 | 82), "type {data_type}");
+        }
+        // The child-key types hold a single payload dword in
+        // this model: there is no second-dword slot at the next
+        // offset, for reading or for storing, which is the
+        // missing storage that keeps those rows elsewhere.
+        for &data_type in &[56u8, 58, 82] {
+            let mut entry = planted_entry(data_type, 0x1111_2222);
+            assert_eq!(entry.payload_dword_at(0xC), Some(0x1111_2222), "type {data_type}");
+            assert_eq!(entry.payload_dword_at(0x10), None, "type {data_type}");
+            assert!(!entry.set_payload_dword_at(0x10, 0x3333_4444), "type {data_type}");
+            assert_eq!(entry.payload_dword_at(0xC), Some(0x1111_2222), "type {data_type}");
+        }
     }
 }
