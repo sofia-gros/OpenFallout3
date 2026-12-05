@@ -3393,6 +3393,58 @@ impl ExtraData {
     pub fn new_for_type_87() -> Self {
         ExtraData::ExtraPair57(ExtraPair57::new(0, 0))
     }
+    // ---- member-allocating entry constructors ----
+    // Each constructor in this group, besides setting the type
+    // byte and starting unlinked, allocates an 8-byte member
+    // whose two dwords are both zero, with no member construction
+    // call. Where the entry's payload dword represents the member
+    // pointer, it is represented here as 0, since the member's
+    // real address has no counterpart in this model and the
+    // allocation-failure case stores 0 as well. Where this model
+    // holds the member list inline, the member is built empty,
+    // which is exactly the zeroed member's state.
+    /// Build a type 29 entry; the allocated member is the
+    /// follower list, held inline here and built empty.
+    pub fn new_for_type_29() -> Self {
+        ExtraData::ExtraFollower(ExtraFollower::new(vec![]))
+    }
+    /// Build a type 53 entry; the payload dword at +0x0C holds
+    /// the allocated member's pointer, represented here as 0.
+    pub fn new_for_type_53() -> Self {
+        ExtraData::ExtraDataValue35(ExtraDataValue35::new(0))
+    }
+    /// Build a type 27 entry; the allocated member is the pack
+    /// list, held inline here and built empty.
+    pub fn new_for_type_27() -> Self {
+        ExtraData::ExtraRunOncePacks(ExtraRunOncePacks::new(vec![]))
+    }
+    /// Build a type 94 entry; the payload dword at +0x0C holds
+    /// the allocated member's pointer, represented here as 0.
+    pub fn new_for_type_94() -> Self {
+        ExtraData::ExtraDataValue5E(ExtraDataValue5E::new(0))
+    }
+    /// Build a type 115 entry; the allocated member is the pair
+    /// list, held inline here and built empty.
+    pub fn new_for_type_115() -> Self {
+        ExtraData::ExtraSayTopicInfoOnceADay(ExtraSayTopicInfoOnceADay::new(vec![]))
+    }
+    // ---- container entry constructors ----
+    // Each constructor in this group, besides setting the type
+    // byte and starting unlinked, stores 0 into payload dword 0
+    // (the container head). A following walk over a global list
+    // never executes, because its walk register is the constant
+    // 0 and the comparison always skips it, so the zero store is
+    // the only observable element.
+    /// Build a type 120 entry; payload dword 0 (the container
+    /// head) is 0.
+    pub fn new_for_type_120() -> Self {
+        ExtraData::ExtraDataValue78(ExtraDataValue78::new(0))
+    }
+    /// Build a type 121 entry; payload dword 0 (the container
+    /// head) is 0.
+    pub fn new_for_type_121() -> Self {
+        ExtraData::ExtraRoom(ExtraRoom::new(0))
+    }
 }
 
 impl ExtraDataList {
@@ -10437,5 +10489,158 @@ mod sl4_rehome_tests {
             let entry = range_entry(*data_type, &vec![0x1020_3040; byte_count / 4]);
             assert_eq!(entry.payload_byte_at(0xC), None, "type {data_type}");
         }
+    }
+}
+
+#[cfg(test)]
+mod sl5_rehome_tests {
+    use super::*;
+
+    /// The member-allocating rows: decimal type byte paired with
+    /// its constructor.
+    const MEMBER_CTOR_TABLE: &[(u8, fn() -> ExtraData)] = &[
+        (29, ExtraData::new_for_type_29),
+        (53, ExtraData::new_for_type_53),
+        (27, ExtraData::new_for_type_27),
+        (94, ExtraData::new_for_type_94),
+        (115, ExtraData::new_for_type_115),
+    ];
+
+    /// The container rows: decimal type byte paired with its
+    /// constructor.
+    const CONTAINER_CTOR_TABLE: &[(u8, fn() -> ExtraData)] = &[
+        (120, ExtraData::new_for_type_120),
+        (121, ExtraData::new_for_type_121),
+    ];
+
+    #[test]
+    fn member_and_container_ctor_tables_cover_every_row() {
+        assert_eq!(MEMBER_CTOR_TABLE.len(), 5);
+        assert_eq!(CONTAINER_CTOR_TABLE.len(), 2);
+        // The type bytes are pairwise distinct across both
+        // tables. Type 120 is a different type from the
+        // byte-argument type 78; confusing the decimal byte with
+        // its hexadecimal spelling fails here.
+        let mut types: Vec<u8> = MEMBER_CTOR_TABLE.iter().map(|e| e.0).collect();
+        types.extend(CONTAINER_CTOR_TABLE.iter().map(|e| e.0));
+        for (i, a) in types.iter().enumerate() {
+            for b in types.iter().skip(i + 1) {
+                assert_ne!(a, b);
+            }
+        }
+        assert!(!types.contains(&78));
+    }
+
+    #[test]
+    fn every_member_ctor_builds_single_dword_entry() {
+        // The member-allocating constructors are split by
+        // representation. The dword rows (53, 94) hold the member
+        // pointer represented as 0 in the payload dword. The
+        // list rows (29, 27, 115) hold the allocated member list
+        // inline, built empty.
+        for &(data_type, ctor) in MEMBER_CTOR_TABLE {
+            let entry = ctor();
+            assert_eq!(entry.type_id(), data_type, "type {data_type}");
+            match data_type {
+                53 | 94 => {
+                    assert_eq!(entry.payload_dword_at(0xC), Some(0), "type {data_type}");
+                }
+                29 => match &entry {
+                    ExtraData::ExtraFollower(v) => assert!(v.followers.is_empty()),
+                    _ => panic!("type 29 must build the follower variant"),
+                },
+                27 => match &entry {
+                    ExtraData::ExtraRunOncePacks(v) => assert!(v.packs.is_empty()),
+                    _ => panic!("type 27 must build the run-once-packs variant"),
+                },
+                115 => match &entry {
+                    ExtraData::ExtraSayTopicInfoOnceADay(v) => assert!(v.pairs.is_empty()),
+                    _ => panic!("type 115 must build the say-topic variant"),
+                },
+                _ => panic!("unexpected member type {data_type}"),
+            }
+        }
+    }
+
+    #[test]
+    fn every_container_ctor_builds_empty_head_entry() {
+        // The container constructors hold the container head,
+        // payload dword 0, as 0. Swapping types 120 and 121
+        // fails the type-byte check.
+        for &(data_type, ctor) in CONTAINER_CTOR_TABLE {
+            let entry = ctor();
+            assert_eq!(entry.type_id(), data_type, "type {data_type}");
+            assert_eq!(entry.payload_dword_at(0xC), Some(0), "type {data_type}");
+        }
+        assert_ne!(
+            ExtraData::new_for_type_120().type_id(),
+            ExtraData::new_for_type_121().type_id()
+        );
+    }
+
+    #[test]
+    fn member_ctor_names_are_keyed_by_decimal_type_byte() {
+        // Constructor names carry the decimal type byte, while
+        // most variant names carry the hexadecimal byte. Each
+        // constructor must build the variant of its own decimal
+        // type byte, not the variant whose name matches the
+        // decimal number.
+        let e29 = ExtraData::new_for_type_29();
+        assert!(matches!(e29, ExtraData::ExtraFollower(_)));
+        assert!(!matches!(e29, ExtraData::ExtraDataValue29(_)));
+        assert_eq!(e29.type_id(), 29);
+        let e53 = ExtraData::new_for_type_53();
+        assert!(matches!(e53, ExtraData::ExtraDataValue35(_)));
+        assert!(!matches!(e53, ExtraData::ExtraIntValue23(_)));
+        assert_eq!(e53.type_id(), 53);
+        let e27 = ExtraData::new_for_type_27();
+        assert!(matches!(e27, ExtraData::ExtraRunOncePacks(_)));
+        assert_eq!(e27.type_id(), 27);
+        let e94 = ExtraData::new_for_type_94();
+        assert!(matches!(e94, ExtraData::ExtraDataValue5E(_)));
+        assert_eq!(e94.type_id(), 94);
+        let e115 = ExtraData::new_for_type_115();
+        assert!(matches!(e115, ExtraData::ExtraSayTopicInfoOnceADay(_)));
+        assert_eq!(e115.type_id(), 115);
+        let e120 = ExtraData::new_for_type_120();
+        assert!(matches!(e120, ExtraData::ExtraDataValue78(_)));
+        assert!(!matches!(e120, ExtraData::ExtraByteData(_)));
+        assert_eq!(e120.type_id(), 120);
+        let e121 = ExtraData::new_for_type_121();
+        assert!(matches!(e121, ExtraData::ExtraRoom(_)));
+        assert_eq!(e121.type_id(), 121);
+    }
+
+    #[test]
+    fn member_alloc_list_entries_hold_no_pointer_dword() {
+        // The two representations stay apart: the list rows
+        // claim no pointer dword through the dword projection,
+        // and their typed getters return the empty collection;
+        // the dword rows read back the represented pointer, 0.
+        for &(data_type, ctor) in MEMBER_CTOR_TABLE {
+            let entry = ctor();
+            match data_type {
+                29 | 27 | 115 => {
+                    assert_eq!(entry.payload_dword_at(0xC), None, "type {data_type}");
+                }
+                53 | 94 => {
+                    assert_eq!(entry.payload_dword_at(0xC), Some(0), "type {data_type}");
+                }
+                _ => panic!("unexpected member type {data_type}"),
+            }
+        }
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_29());
+        assert!(list.get_extra_follower().expect("follower").followers.is_empty());
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_27());
+        assert!(list.get_extra_run_once_packs().expect("packs").packs.is_empty());
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_115());
+        assert!(list
+            .get_extra_say_topic_info_once_a_day()
+            .expect("pairs")
+            .pairs
+            .is_empty());
     }
 }
