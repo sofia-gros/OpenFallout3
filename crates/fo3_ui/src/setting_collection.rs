@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 975 件の
-//! 初期化関数 (25 件ずつ 39 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,000 件の
+//! 初期化関数 (25 件ずつ 40 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1541,6 +1541,37 @@ static PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT: GameSetting = GameSetting::new(0x0000
 static PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkLightArmorNoviceDamageMult");
 static PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkHeavyArmorNoviceDamageMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、40 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkHeavyArmorJourneymanDamageMult");
+static PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkLightArmorJourneymanDamageMult");
+static PERK_JUMP_FATIGUE_EXPERT_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkJumpFatigueExpertMult");
+static HORSE_TURN_DEGREES_PER_SECOND: GameSetting = GameSetting::new(0x0000_002d, "iHorseTurnDegreesPerSecond");
+static HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND: GameSetting = GameSetting::new(0x0000_0050, "iHorseTurnDegreesRampUpPerSecond");
+static MIN_DISTANCE_USE_HORSE: GameSetting = GameSetting::new(0x461c_4000, "fMinDistanceUseHorse");
+static FALL_LEG_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fFallLegDamageMult");
+static FALL_LEG_DAMAGE_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iFallLegDamageChance");
+static FATIGUE_RETURN_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fFatigueReturnBase");
+static FATIGUE_RETURN_MULT: GameSetting = GameSetting::new(0x0000_0000, "fFatigueReturnMult");
+static ACTOR_STRENGTH_ENCUMBRANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fActorStrengthEncumbranceMult");
+static ACTOR_SWIM_BREATH_BASE: GameSetting = GameSetting::new(0x4120_0000, "fActorSwimBreathBase");
+static ACTOR_SWIM_BREATH_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fActorSwimBreathMult");
+static ACTOR_SWIM_BREATH_DAMAGE: GameSetting = GameSetting::new(0x3e4c_cccd, "fActorSwimBreathDamage");
+static BARTER_BUY_BASE: GameSetting = GameSetting::new(0x3fc0_0000, "fBarterBuyBase");
+static BARTER_SELL_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fBarterSellBase");
+static BARTER_BUY_MULT: GameSetting = GameSetting::new(0xbf00_0000, "fBarterBuyMult");
+static BARTER_SELL_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fBarterSellMult");
+static ITEM_CONDITION_VALUE_MULT: GameSetting = GameSetting::new(0x3d01_83f9, "fItemConditionValueMult");
+static ITEM_CONDITION_VALUE_EXP: GameSetting = GameSetting::new(0x3fc0_0000, "fItemConditionValueExp");
+static ITEM_CONDITION_VALUE_BASE: GameSetting = GameSetting::new(0x3e80_0000, "fItemConditionValueBase");
+static BARTER_DISP_BASE: GameSetting = GameSetting::new(0x3fc0_0000, "fBarterDispBase");
+static BARTER_HAGGLE_DISP_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fBarterHaggleDispMult");
+static BARTER_HAGGLE_BASE: GameSetting = GameSetting::new(0x3f0c_cccd, "fBarterHaggleBase");
+static BARTER_HAGGLE_MAX: GameSetting = GameSetting::new(0x4220_0000, "fBarterHaggleMax");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2670,6 +2701,35 @@ pub static THIRTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT,
     &PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT,
     &PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、40 番目の 25 件)。
+pub static FORTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT,
+    &PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT,
+    &PERK_JUMP_FATIGUE_EXPERT_MULT,
+    &HORSE_TURN_DEGREES_PER_SECOND,
+    &HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND,
+    &MIN_DISTANCE_USE_HORSE,
+    &FALL_LEG_DAMAGE_MULT,
+    &FALL_LEG_DAMAGE_CHANCE,
+    &FATIGUE_RETURN_BASE,
+    &FATIGUE_RETURN_MULT,
+    &ACTOR_STRENGTH_ENCUMBRANCE_MULT,
+    &ACTOR_SWIM_BREATH_BASE,
+    &ACTOR_SWIM_BREATH_MULT,
+    &ACTOR_SWIM_BREATH_DAMAGE,
+    &BARTER_BUY_BASE,
+    &BARTER_SELL_BASE,
+    &BARTER_BUY_MULT,
+    &BARTER_SELL_MULT,
+    &ITEM_CONDITION_VALUE_MULT,
+    &ITEM_CONDITION_VALUE_EXP,
+    &ITEM_CONDITION_VALUE_BASE,
+    &BARTER_DISP_BASE,
+    &BARTER_HAGGLE_DISP_MULT,
+    &BARTER_HAGGLE_BASE,
+    &BARTER_HAGGLE_MAX,
 ];
 
 // ---------------------------------------------------------------------------
@@ -7706,6 +7766,135 @@ pub fn initialize_setting_perk_heavy_armor_novice_damage_mult() {
     initialize_setting(&PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、40 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPerkHeavyArmorJourneymanDamageMult)。
+pub fn initialize_setting_perk_heavy_armor_journeyman_damage_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fPerkLightArmorJourneymanDamageMult)。
+pub fn initialize_setting_perk_light_armor_journeyman_damage_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fPerkJumpFatigueExpertMult)。
+pub fn initialize_setting_perk_jump_fatigue_expert_mult() {
+    initialize_setting(&PERK_JUMP_FATIGUE_EXPERT_MULT);
+}
+
+/// 初期化関数 (iHorseTurnDegreesPerSecond)。
+pub fn initialize_setting_horse_turn_degrees_per_second() {
+    initialize_setting(&HORSE_TURN_DEGREES_PER_SECOND);
+}
+
+/// 初期化関数 (iHorseTurnDegreesRampUpPerSecond)。
+pub fn initialize_setting_horse_turn_degrees_ramp_up_per_second() {
+    initialize_setting(&HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND);
+}
+
+/// 初期化関数 (fMinDistanceUseHorse)。
+pub fn initialize_setting_min_distance_use_horse() {
+    initialize_setting(&MIN_DISTANCE_USE_HORSE);
+}
+
+/// 初期化関数 (fFallLegDamageMult)。
+pub fn initialize_setting_fall_leg_damage_mult() {
+    initialize_setting(&FALL_LEG_DAMAGE_MULT);
+}
+
+/// 初期化関数 (iFallLegDamageChance)。
+pub fn initialize_setting_fall_leg_damage_chance() {
+    initialize_setting(&FALL_LEG_DAMAGE_CHANCE);
+}
+
+/// 初期化関数 (fFatigueReturnBase)。
+pub fn initialize_setting_fatigue_return_base() {
+    initialize_setting(&FATIGUE_RETURN_BASE);
+}
+
+/// 初期化関数 (fFatigueReturnMult)。
+pub fn initialize_setting_fatigue_return_mult() {
+    initialize_setting(&FATIGUE_RETURN_MULT);
+}
+
+/// 初期化関数 (fActorStrengthEncumbranceMult)。
+pub fn initialize_setting_actor_strength_encumbrance_mult() {
+    initialize_setting(&ACTOR_STRENGTH_ENCUMBRANCE_MULT);
+}
+
+/// 初期化関数 (fActorSwimBreathBase)。
+pub fn initialize_setting_actor_swim_breath_base() {
+    initialize_setting(&ACTOR_SWIM_BREATH_BASE);
+}
+
+/// 初期化関数 (fActorSwimBreathMult)。
+pub fn initialize_setting_actor_swim_breath_mult() {
+    initialize_setting(&ACTOR_SWIM_BREATH_MULT);
+}
+
+/// 初期化関数 (fActorSwimBreathDamage)。
+pub fn initialize_setting_actor_swim_breath_damage() {
+    initialize_setting(&ACTOR_SWIM_BREATH_DAMAGE);
+}
+
+/// 初期化関数 (fBarterBuyBase)。
+pub fn initialize_setting_barter_buy_base() {
+    initialize_setting(&BARTER_BUY_BASE);
+}
+
+/// 初期化関数 (fBarterSellBase)。
+pub fn initialize_setting_barter_sell_base() {
+    initialize_setting(&BARTER_SELL_BASE);
+}
+
+/// 初期化関数 (fBarterBuyMult)。
+pub fn initialize_setting_barter_buy_mult() {
+    initialize_setting(&BARTER_BUY_MULT);
+}
+
+/// 初期化関数 (fBarterSellMult)。
+pub fn initialize_setting_barter_sell_mult() {
+    initialize_setting(&BARTER_SELL_MULT);
+}
+
+/// 初期化関数 (fItemConditionValueMult)。
+pub fn initialize_setting_item_condition_value_mult() {
+    initialize_setting(&ITEM_CONDITION_VALUE_MULT);
+}
+
+/// 初期化関数 (fItemConditionValueExp)。
+pub fn initialize_setting_item_condition_value_exp() {
+    initialize_setting(&ITEM_CONDITION_VALUE_EXP);
+}
+
+/// 初期化関数 (fItemConditionValueBase)。
+pub fn initialize_setting_item_condition_value_base() {
+    initialize_setting(&ITEM_CONDITION_VALUE_BASE);
+}
+
+/// 初期化関数 (fBarterDispBase)。
+pub fn initialize_setting_barter_disp_base() {
+    initialize_setting(&BARTER_DISP_BASE);
+}
+
+/// 初期化関数 (fBarterHaggleDispMult)。
+pub fn initialize_setting_barter_haggle_disp_mult() {
+    initialize_setting(&BARTER_HAGGLE_DISP_MULT);
+}
+
+/// 初期化関数 (fBarterHaggleBase)。
+pub fn initialize_setting_barter_haggle_base() {
+    initialize_setting(&BARTER_HAGGLE_BASE);
+}
+
+/// 初期化関数 (fBarterHaggleMax)。
+pub fn initialize_setting_barter_haggle_max() {
+    initialize_setting(&BARTER_HAGGLE_MAX);
+}
+
 
 
 
@@ -10513,6 +10702,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fortieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPerkHeavyArmorJourneymanDamageMult", 0x3f00_0000),
+            ("fPerkLightArmorJourneymanDamageMult", 0x3f00_0000),
+            ("fPerkJumpFatigueExpertMult", 0x3f00_0000),
+            ("iHorseTurnDegreesPerSecond", 0x0000_002d),
+            ("iHorseTurnDegreesRampUpPerSecond", 0x0000_0050),
+            ("fMinDistanceUseHorse", 0x461c_4000),
+            ("fFallLegDamageMult", 0x3f00_0000),
+            ("iFallLegDamageChance", 0x0000_0032),
+            ("fFatigueReturnBase", 0x3f80_0000),
+            ("fFatigueReturnMult", 0x0000_0000),
+            ("fActorStrengthEncumbranceMult", 0x40a0_0000),
+            ("fActorSwimBreathBase", 0x4120_0000),
+            ("fActorSwimBreathMult", 0x3f00_0000),
+            ("fActorSwimBreathDamage", 0x3e4c_cccd),
+            ("fBarterBuyBase", 0x3fc0_0000),
+            ("fBarterSellBase", 0x3f00_0000),
+            ("fBarterBuyMult", 0xbf00_0000),
+            ("fBarterSellMult", 0x3f00_0000),
+            ("fItemConditionValueMult", 0x3d01_83f9),
+            ("fItemConditionValueExp", 0x3fc0_0000),
+            ("fItemConditionValueBase", 0x3e80_0000),
+            ("fBarterDispBase", 0x3fc0_0000),
+            ("fBarterHaggleDispMult", 0x3f00_0000),
+            ("fBarterHaggleBase", 0x3f0c_cccd),
+            ("fBarterHaggleMax", 0x4220_0000),
+        ];
+        for (setting, (name, bits)) in FORTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERK_HEAVY_ARMOR_JOURNEYMAN_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_LIGHT_ARMOR_JOURNEYMAN_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_JUMP_FATIGUE_EXPERT_MULT.value_as_f32(), 0.5);
+        assert_eq!(HORSE_TURN_DEGREES_PER_SECOND.value_as_i32(), 45);
+        assert_eq!(HORSE_TURN_DEGREES_RAMP_UP_PER_SECOND.value_as_i32(), 80);
+        assert_eq!(MIN_DISTANCE_USE_HORSE.value_as_f32(), 10000.0);
+        assert_eq!(FALL_LEG_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(FALL_LEG_DAMAGE_CHANCE.value_as_i32(), 50);
+        assert_eq!(FATIGUE_RETURN_BASE.value_as_f32(), 1.0);
+        assert_eq!(FATIGUE_RETURN_MULT.value_as_f32(), 0.0);
+        assert_eq!(ACTOR_STRENGTH_ENCUMBRANCE_MULT.value_as_f32(), 5.0);
+        assert_eq!(ACTOR_SWIM_BREATH_BASE.value_as_f32(), 10.0);
+        assert_eq!(ACTOR_SWIM_BREATH_MULT.value_as_f32(), 0.5);
+        assert_eq!(ACTOR_SWIM_BREATH_DAMAGE.value_as_f32(), 0.2);
+        assert_eq!(BARTER_BUY_BASE.value_as_f32(), 1.5);
+        assert_eq!(BARTER_SELL_BASE.value_as_f32(), 0.5);
+        assert_eq!(BARTER_BUY_MULT.value_as_f32(), -0.5);
+        assert_eq!(BARTER_SELL_MULT.value_as_f32(), 0.5);
+        assert_eq!(ITEM_CONDITION_VALUE_MULT.value_as_f32(), 0.03162);
+        assert_eq!(ITEM_CONDITION_VALUE_EXP.value_as_f32(), 1.5);
+        assert_eq!(ITEM_CONDITION_VALUE_BASE.value_as_f32(), 0.25);
+        assert_eq!(BARTER_DISP_BASE.value_as_f32(), 1.5);
+        assert_eq!(BARTER_HAGGLE_DISP_MULT.value_as_f32(), 0.5);
+        assert_eq!(BARTER_HAGGLE_BASE.value_as_f32(), 0.55);
+        assert_eq!(BARTER_HAGGLE_MAX.value_as_f32(), 40.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fortieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -10579,7 +10847,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 975] = [
+        let initializers: [fn(); 1000] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -11555,6 +11823,31 @@ mod tests {
             initialize_setting_perk_light_armor_expert_speed_mult,
             initialize_setting_perk_light_armor_novice_damage_mult,
             initialize_setting_perk_heavy_armor_novice_damage_mult,
+            initialize_setting_perk_heavy_armor_journeyman_damage_mult,
+            initialize_setting_perk_light_armor_journeyman_damage_mult,
+            initialize_setting_perk_jump_fatigue_expert_mult,
+            initialize_setting_horse_turn_degrees_per_second,
+            initialize_setting_horse_turn_degrees_ramp_up_per_second,
+            initialize_setting_min_distance_use_horse,
+            initialize_setting_fall_leg_damage_mult,
+            initialize_setting_fall_leg_damage_chance,
+            initialize_setting_fatigue_return_base,
+            initialize_setting_fatigue_return_mult,
+            initialize_setting_actor_strength_encumbrance_mult,
+            initialize_setting_actor_swim_breath_base,
+            initialize_setting_actor_swim_breath_mult,
+            initialize_setting_actor_swim_breath_damage,
+            initialize_setting_barter_buy_base,
+            initialize_setting_barter_sell_base,
+            initialize_setting_barter_buy_mult,
+            initialize_setting_barter_sell_mult,
+            initialize_setting_item_condition_value_mult,
+            initialize_setting_item_condition_value_exp,
+            initialize_setting_item_condition_value_base,
+            initialize_setting_barter_disp_base,
+            initialize_setting_barter_haggle_disp_mult,
+            initialize_setting_barter_haggle_base,
+            initialize_setting_barter_haggle_max,
         ];
         for initialize in initializers {
             initialize();
@@ -11637,8 +11930,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_EIGHTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTIETH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 975);
+            assert_eq!(collection.registered_count(), 1000);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
