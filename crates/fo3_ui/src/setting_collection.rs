@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 725 件の
-//! 初期化関数 (25 件ずつ 29 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 800 件の
+//! 初期化関数 (25 件ずつ 32 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1231,6 +1231,99 @@ static IRON_SIGHTS_FOV_TIME_CHANGE: GameSetting = GameSetting::new(0x3e80_0000, 
 static VATS_TARGET_FOV_MULT_NEAR: GameSetting = GameSetting::new(0x4238_0000, "fVATSTargetFOVMultNear");
 static VATS_TARGET_FOV_MULT_FAR: GameSetting = GameSetting::new(0x41f0_0000, "fVATSTargetFOVMultFar");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、30 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static VATS_TARGET_FOV_MULT_FAR_DIST: GameSetting = GameSetting::new(0x44da_c000, "fVATSTargetFOVMultFarDist");
+static VATS_TARGET_FOV_MIN_DIST: GameSetting = GameSetting::new(0x4316_0000, "fVATSTargetFOVMinDist");
+static VATS_TARGET_FOV_MIN_FOV: GameSetting = GameSetting::new(0x3fc0_0000, "fVATSTargetFOVMinFOV");
+static VATS_TARGET_ROTATE_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fVATSTargetRotateMult");
+static VATS_TARGET_SCAN_ROTATE_MULT: GameSetting = GameSetting::new(0x3f33_3333, "fVATSTargetScanRotateMult");
+static VATS_TARGET_ACTOR_Z_MULT_NEAR: GameSetting = GameSetting::new(0x3f4c_cccd, "fVATSTargetActorZMultNear");
+static VATS_TARGET_ACTOR_Z_MULT_FAR: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSTargetActorZMultFar");
+static VATS_TARGET_ACTOR_Z_MULT_FAR_DIST: GameSetting = GameSetting::new(0x432f_0000, "fVATSTargetActorZMultFarDist");
+static VATS_TARGET_ACTOR_HEIGHT_PAN_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSTargetActorHeightPanMult");
+static VATS_MOVE_CAMERA_X_PERCENT: GameSetting = GameSetting::new(0x0000_0000, "fVATSMoveCameraXPercent");
+static VATS_MOVE_CAMERA_Y_PERCENT: GameSetting = GameSetting::new(0x3e19_999a, "fVATSMoveCameraYPercent");
+static VATS_MOVE_CAMERA_MAX_SPEED: GameSetting = GameSetting::new(0x469c_4000, "fVATSMoveCameraMaxSpeed");
+static VATS_MOVE_CAMERA_LIMB_PERCENT: GameSetting = GameSetting::new(0x3dcc_cccd, "fVATSMoveCameraLimbPercent");
+static VATS_MOVE_CAMERA_LIMB_MULT: GameSetting = GameSetting::new(0x3eb3_3333, "fVATSMoveCameraLimbMult");
+static PROJECTILE_MAX_DISTANCE: GameSetting = GameSetting::new(0x4700_0000, "fProjectileMaxDistance");
+static AIMING_NUM_ITERATIONS: GameSetting = GameSetting::new(0x0000_000a, "iAimingNumIterations");
+static ARROW_INVENTORY_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iArrowInventoryChance");
+static ARROW_MAX_REF_COUNT: GameSetting = GameSetting::new(0x0000_000f, "iArrowMaxRefCount");
+static ARROW_FAKE_MASS: GameSetting = GameSetting::new(0x3e80_0000, "fArrowFakeMass");
+static PROJECTILE_COLLISION_IMPULSE_SCALE: GameSetting = GameSetting::new(0x3f80_0000, "fProjectileCollisionImpulseScale");
+static PROJECTILE_KNOCK_MULT_CLUTTER: GameSetting = GameSetting::new(0x3e19_999a, "fProjectileKnockMultClutter");
+static PROJECTILE_KNOCK_MULT_PROP: GameSetting = GameSetting::new(0x3f80_0000, "fProjectileKnockMultProp");
+static PROJECTILE_KNOCK_MULT_BIPED: GameSetting = GameSetting::new(0x3fe0_0000, "fProjectileKnockMultBiped");
+static PROJECTILE_KNOCK_MULT_TRAP: GameSetting = GameSetting::new(0x3d4c_cccd, "fProjectileKnockMultTrap");
+static PROJECTILE_KNOCK_MIN_MASS: GameSetting = GameSetting::new(0x40a0_0000, "fProjectileKnockMinMass");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、31 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static MINE_EXTERIOR_RADIUS_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fMineExteriorRadiusMult");
+static MINE_DISARM_EXPERIENCE: GameSetting = GameSetting::new(0x0000_0000, "iMineDisarmExperience");
+static ARROW_OPTIMAL_DISTANCE: GameSetting = GameSetting::new(0x447a_0000, "fArrowOptimalDistance");
+static ARROW_MAX_DISTANCE: GameSetting = GameSetting::new(0x44fa_0000, "fArrowMaxDistance");
+static GRENADE_RESTITUTION: GameSetting = GameSetting::new(0x0000_0000, "fGrenadeRestitution");
+static GRENADE_FRICTION: GameSetting = GameSetting::new(0x0000_0000, "fGrenadeFriction");
+static PROJECTILE_INVENTORY_GRENADE_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fProjectileInventoryGrenadeTimer");
+static PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME: GameSetting = GameSetting::new(0x3f00_0000, "fProjectileInventoryGrenadeFreakoutTime");
+static PROJECTILE_MINE_SHOOTER_CAN_TRIGGER: GameSetting = GameSetting::new(0x0000_0000, "iProjectileMineShooterCanTrigger");
+static ROCKIT_DAMAGE_BONUS_WEIGHT_MULT: GameSetting = GameSetting::new(0x0000_0000, "fRockitDamageBonusWeightMult");
+static ROCKIT_DAMAGE_BONUS_WEIGHT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fRockitDamageBonusWeightMin");
+static MINES_DELAY_MIN: GameSetting = GameSetting::new(0x3dcc_cccd, "fMinesDelayMin");
+static MINES_BLINK_MAX: GameSetting = GameSetting::new(0x4000_0000, "fMinesBlinkMax");
+static MINES_BLINK_SLOW: GameSetting = GameSetting::new(0x3e80_0000, "fMinesBlinkSlow");
+static MINES_BLINK_FAST: GameSetting = GameSetting::new(0x3dcc_cccd, "fMinesBlinkFast");
+static ENEMY_HEALTH_BAR_TIMER: GameSetting = GameSetting::new(0x40b0_0000, "fEnemyHealthBarTimer");
+static COMBAT_MAX_HOLD_SCORE: GameSetting = GameSetting::new(0x41f0_0000, "fCombatMaxHoldScore");
+static WEAPON_CLUTTER_KNOCK_MULT: GameSetting = GameSetting::new(0x443b_8000, "fWeaponClutterKnockMult");
+static WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS: GameSetting = GameSetting::new(0x40a0_0000, "fWeaponClutterKnockMaxWeaponMass");
+static WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS: GameSetting = GameSetting::new(0x4170_0000, "fWeaponClutterKnockMinClutterMass");
+static WEAPON_CLUTTER_KNOCK_BIPED_SCALE: GameSetting = GameSetting::new(0x40a0_0000, "fWeaponClutterKnockBipedScale");
+static BLOOD_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d580, "sBloodParticleDefault");
+static DISMEMBER_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d5b0, "sDismemberParticleDefault");
+static DISMEMBER_ROBOT_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d5e8, "sDismemberRobotParticleDefault");
+static BLOOD_TEXTURE_DEFAULT: GameSetting = GameSetting::new(0x00de_d624, "sBloodTextureDefault");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、32 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BLOOD_PARTICLE_MELEE_DEFAULT: GameSetting = GameSetting::new(0x00de_d654, "sBloodParticleMeleeDefault");
+static IMPACT_PARTICLE_METAL_DEFAULT: GameSetting = GameSetting::new(0x00de_d694, "sImpactParticleMetalDefault");
+static IMPACT_PARTICLE_CONCRETE_DEFAULT: GameSetting = GameSetting::new(0x00de_d6d4, "sImpactParticleConcreteDefault");
+static IMPACT_PARTICLE_WOOD_DEFAULT: GameSetting = GameSetting::new(0x00de_d71c, "sImpactParticleWoodDefault");
+static DEATH_FORCE_FORCE_MIN: GameSetting = GameSetting::new(0x420c_0000, "fDeathForceForceMin");
+static DEATH_FORCE_FORCE_MAX: GameSetting = GameSetting::new(0x42aa_0000, "fDeathForceForceMax");
+static DEATH_FORCE_DAMAGE_MIN: GameSetting = GameSetting::new(0x0000_0000, "fDeathForceDamageMin");
+static DEATH_FORCE_DAMAGE_MAX: GameSetting = GameSetting::new(0x4248_0000, "fDeathForceDamageMax");
+static DEATH_FORCE_RANGED_FORCE_MIN: GameSetting = GameSetting::new(0x41a0_0000, "fDeathForceRangedForceMin");
+static DEATH_FORCE_RANGED_FORCE_MAX: GameSetting = GameSetting::new(0x4220_0000, "fDeathForceRangedForceMax");
+static DEATH_FORCE_RANGED_DAMAGE_MIN: GameSetting = GameSetting::new(0x3dcc_cccd, "fDeathForceRangedDamageMin");
+static DEATH_FORCE_RANGED_DAMAGE_MAX: GameSetting = GameSetting::new(0x4120_0000, "fDeathForceRangedDamageMax");
+static AINPC_RACE_POWER_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iAINPCRacePowerChance");
+static NORMAL_WEAPONS_RESISTED: GameSetting = GameSetting::new(0x00de_d83c, "sNormalWeaponsResisted");
+static COMBAT_HIGH_PRIORITY_MODIFIER: GameSetting = GameSetting::new(0x0000_0064, "iCombatHighPriorityModifier");
+static AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT: GameSetting = GameSetting::new(0x3f66_6666, "fAICombatUnreachableTargetPriorityMult");
+static AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAICombatNoTargetLOSPriorityMult");
+static PERK_ATTACK_DISARM_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkAttackDisarmChance");
+static PERK_BLOCK_DISARM_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkBlockDisarmChance");
+static PERK_BLOCK_STAGGER_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkBlockStaggerChance");
+static PERK_MARKSMAN_KNOCKDOWN_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkMarksmanKnockdownChance");
+static PERK_MARKSMAN_PARALYZE_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkMarksmanParalyzeChance");
+static PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE: GameSetting = GameSetting::new(0x0000_0019, "iPerkHandToHandBlockRecoilChance");
+static PERK_LIGHT_ARMOR_MASTER_RATING_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkLightArmorMasterRatingMult");
+static PERK_LIGHT_ARMOR_MASTER_MIN_SUM: GameSetting = GameSetting::new(0x0000_0005, "iPerkLightArmorMasterMinSum");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2070,6 +2163,93 @@ pub static TWENTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &IRON_SIGHTS_FOV_TIME_CHANGE,
     &VATS_TARGET_FOV_MULT_NEAR,
     &VATS_TARGET_FOV_MULT_FAR,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、30 番目の 25 件)。
+pub static THIRTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VATS_TARGET_FOV_MULT_FAR_DIST,
+    &VATS_TARGET_FOV_MIN_DIST,
+    &VATS_TARGET_FOV_MIN_FOV,
+    &VATS_TARGET_ROTATE_MULT,
+    &VATS_TARGET_SCAN_ROTATE_MULT,
+    &VATS_TARGET_ACTOR_Z_MULT_NEAR,
+    &VATS_TARGET_ACTOR_Z_MULT_FAR,
+    &VATS_TARGET_ACTOR_Z_MULT_FAR_DIST,
+    &VATS_TARGET_ACTOR_HEIGHT_PAN_MULT,
+    &VATS_MOVE_CAMERA_X_PERCENT,
+    &VATS_MOVE_CAMERA_Y_PERCENT,
+    &VATS_MOVE_CAMERA_MAX_SPEED,
+    &VATS_MOVE_CAMERA_LIMB_PERCENT,
+    &VATS_MOVE_CAMERA_LIMB_MULT,
+    &PROJECTILE_MAX_DISTANCE,
+    &AIMING_NUM_ITERATIONS,
+    &ARROW_INVENTORY_CHANCE,
+    &ARROW_MAX_REF_COUNT,
+    &ARROW_FAKE_MASS,
+    &PROJECTILE_COLLISION_IMPULSE_SCALE,
+    &PROJECTILE_KNOCK_MULT_CLUTTER,
+    &PROJECTILE_KNOCK_MULT_PROP,
+    &PROJECTILE_KNOCK_MULT_BIPED,
+    &PROJECTILE_KNOCK_MULT_TRAP,
+    &PROJECTILE_KNOCK_MIN_MASS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、31 番目の 25 件)。
+pub static THIRTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &MINE_EXTERIOR_RADIUS_MULT,
+    &MINE_DISARM_EXPERIENCE,
+    &ARROW_OPTIMAL_DISTANCE,
+    &ARROW_MAX_DISTANCE,
+    &GRENADE_RESTITUTION,
+    &GRENADE_FRICTION,
+    &PROJECTILE_INVENTORY_GRENADE_TIMER,
+    &PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME,
+    &PROJECTILE_MINE_SHOOTER_CAN_TRIGGER,
+    &ROCKIT_DAMAGE_BONUS_WEIGHT_MULT,
+    &ROCKIT_DAMAGE_BONUS_WEIGHT_MIN,
+    &MINES_DELAY_MIN,
+    &MINES_BLINK_MAX,
+    &MINES_BLINK_SLOW,
+    &MINES_BLINK_FAST,
+    &ENEMY_HEALTH_BAR_TIMER,
+    &COMBAT_MAX_HOLD_SCORE,
+    &WEAPON_CLUTTER_KNOCK_MULT,
+    &WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS,
+    &WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS,
+    &WEAPON_CLUTTER_KNOCK_BIPED_SCALE,
+    &BLOOD_PARTICLE_DEFAULT,
+    &DISMEMBER_PARTICLE_DEFAULT,
+    &DISMEMBER_ROBOT_PARTICLE_DEFAULT,
+    &BLOOD_TEXTURE_DEFAULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、32 番目の 25 件)。
+pub static THIRTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BLOOD_PARTICLE_MELEE_DEFAULT,
+    &IMPACT_PARTICLE_METAL_DEFAULT,
+    &IMPACT_PARTICLE_CONCRETE_DEFAULT,
+    &IMPACT_PARTICLE_WOOD_DEFAULT,
+    &DEATH_FORCE_FORCE_MIN,
+    &DEATH_FORCE_FORCE_MAX,
+    &DEATH_FORCE_DAMAGE_MIN,
+    &DEATH_FORCE_DAMAGE_MAX,
+    &DEATH_FORCE_RANGED_FORCE_MIN,
+    &DEATH_FORCE_RANGED_FORCE_MAX,
+    &DEATH_FORCE_RANGED_DAMAGE_MIN,
+    &DEATH_FORCE_RANGED_DAMAGE_MAX,
+    &AINPC_RACE_POWER_CHANCE,
+    &NORMAL_WEAPONS_RESISTED,
+    &COMBAT_HIGH_PRIORITY_MODIFIER,
+    &AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT,
+    &AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT,
+    &PERK_ATTACK_DISARM_CHANCE,
+    &PERK_BLOCK_DISARM_CHANCE,
+    &PERK_BLOCK_STAGGER_CHANCE,
+    &PERK_MARKSMAN_KNOCKDOWN_CHANCE,
+    &PERK_MARKSMAN_PARALYZE_CHANCE,
+    &PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE,
+    &PERK_LIGHT_ARMOR_MASTER_RATING_MULT,
+    &PERK_LIGHT_ARMOR_MASTER_MIN_SUM,
 ];
 
 // ---------------------------------------------------------------------------
@@ -5816,6 +5996,393 @@ pub fn initialize_setting_vats_target_fov_mult_far() {
     initialize_setting(&VATS_TARGET_FOV_MULT_FAR);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、30 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fVATSTargetFOVMultFarDist)。
+pub fn initialize_setting_vats_target_fov_mult_far_dist() {
+    initialize_setting(&VATS_TARGET_FOV_MULT_FAR_DIST);
+}
+
+/// 初期化関数 (fVATSTargetFOVMinDist)。
+pub fn initialize_setting_vats_target_fov_min_dist() {
+    initialize_setting(&VATS_TARGET_FOV_MIN_DIST);
+}
+
+/// 初期化関数 (fVATSTargetFOVMinFOV)。
+pub fn initialize_setting_vats_target_fov_min_fov() {
+    initialize_setting(&VATS_TARGET_FOV_MIN_FOV);
+}
+
+/// 初期化関数 (fVATSTargetRotateMult)。
+pub fn initialize_setting_vats_target_rotate_mult() {
+    initialize_setting(&VATS_TARGET_ROTATE_MULT);
+}
+
+/// 初期化関数 (fVATSTargetScanRotateMult)。
+pub fn initialize_setting_vats_target_scan_rotate_mult() {
+    initialize_setting(&VATS_TARGET_SCAN_ROTATE_MULT);
+}
+
+/// 初期化関数 (fVATSTargetActorZMultNear)。
+pub fn initialize_setting_vats_target_actor_z_mult_near() {
+    initialize_setting(&VATS_TARGET_ACTOR_Z_MULT_NEAR);
+}
+
+/// 初期化関数 (fVATSTargetActorZMultFar)。
+pub fn initialize_setting_vats_target_actor_z_mult_far() {
+    initialize_setting(&VATS_TARGET_ACTOR_Z_MULT_FAR);
+}
+
+/// 初期化関数 (fVATSTargetActorZMultFarDist)。
+pub fn initialize_setting_vats_target_actor_z_mult_far_dist() {
+    initialize_setting(&VATS_TARGET_ACTOR_Z_MULT_FAR_DIST);
+}
+
+/// 初期化関数 (fVATSTargetActorHeightPanMult)。
+pub fn initialize_setting_vats_target_actor_height_pan_mult() {
+    initialize_setting(&VATS_TARGET_ACTOR_HEIGHT_PAN_MULT);
+}
+
+/// 初期化関数 (fVATSMoveCameraXPercent)。
+pub fn initialize_setting_vats_move_camera_x_percent() {
+    initialize_setting(&VATS_MOVE_CAMERA_X_PERCENT);
+}
+
+/// 初期化関数 (fVATSMoveCameraYPercent)。
+pub fn initialize_setting_vats_move_camera_y_percent() {
+    initialize_setting(&VATS_MOVE_CAMERA_Y_PERCENT);
+}
+
+/// 初期化関数 (fVATSMoveCameraMaxSpeed)。
+pub fn initialize_setting_vats_move_camera_max_speed() {
+    initialize_setting(&VATS_MOVE_CAMERA_MAX_SPEED);
+}
+
+/// 初期化関数 (fVATSMoveCameraLimbPercent)。
+pub fn initialize_setting_vats_move_camera_limb_percent() {
+    initialize_setting(&VATS_MOVE_CAMERA_LIMB_PERCENT);
+}
+
+/// 初期化関数 (fVATSMoveCameraLimbMult)。
+pub fn initialize_setting_vats_move_camera_limb_mult() {
+    initialize_setting(&VATS_MOVE_CAMERA_LIMB_MULT);
+}
+
+/// 初期化関数 (fProjectileMaxDistance)。
+pub fn initialize_setting_projectile_max_distance() {
+    initialize_setting(&PROJECTILE_MAX_DISTANCE);
+}
+
+/// 初期化関数 (iAimingNumIterations)。
+pub fn initialize_setting_aiming_num_iterations() {
+    initialize_setting(&AIMING_NUM_ITERATIONS);
+}
+
+/// 初期化関数 (iArrowInventoryChance)。
+pub fn initialize_setting_arrow_inventory_chance() {
+    initialize_setting(&ARROW_INVENTORY_CHANCE);
+}
+
+/// 初期化関数 (iArrowMaxRefCount)。
+pub fn initialize_setting_arrow_max_ref_count() {
+    initialize_setting(&ARROW_MAX_REF_COUNT);
+}
+
+/// 初期化関数 (fArrowFakeMass)。
+pub fn initialize_setting_arrow_fake_mass() {
+    initialize_setting(&ARROW_FAKE_MASS);
+}
+
+/// 初期化関数 (fProjectileCollisionImpulseScale)。
+pub fn initialize_setting_projectile_collision_impulse_scale() {
+    initialize_setting(&PROJECTILE_COLLISION_IMPULSE_SCALE);
+}
+
+/// 初期化関数 (fProjectileKnockMultClutter)。
+pub fn initialize_setting_projectile_knock_mult_clutter() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_CLUTTER);
+}
+
+/// 初期化関数 (fProjectileKnockMultProp)。
+pub fn initialize_setting_projectile_knock_mult_prop() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_PROP);
+}
+
+/// 初期化関数 (fProjectileKnockMultBiped)。
+pub fn initialize_setting_projectile_knock_mult_biped() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_BIPED);
+}
+
+/// 初期化関数 (fProjectileKnockMultTrap)。
+pub fn initialize_setting_projectile_knock_mult_trap() {
+    initialize_setting(&PROJECTILE_KNOCK_MULT_TRAP);
+}
+
+/// 初期化関数 (fProjectileKnockMinMass)。
+pub fn initialize_setting_projectile_knock_min_mass() {
+    initialize_setting(&PROJECTILE_KNOCK_MIN_MASS);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、31 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fMineExteriorRadiusMult)。
+pub fn initialize_setting_mine_exterior_radius_mult() {
+    initialize_setting(&MINE_EXTERIOR_RADIUS_MULT);
+}
+
+/// 初期化関数 (iMineDisarmExperience)。
+pub fn initialize_setting_mine_disarm_experience() {
+    initialize_setting(&MINE_DISARM_EXPERIENCE);
+}
+
+/// 初期化関数 (fArrowOptimalDistance)。
+pub fn initialize_setting_arrow_optimal_distance() {
+    initialize_setting(&ARROW_OPTIMAL_DISTANCE);
+}
+
+/// 初期化関数 (fArrowMaxDistance)。
+pub fn initialize_setting_arrow_max_distance() {
+    initialize_setting(&ARROW_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fGrenadeRestitution)。
+pub fn initialize_setting_grenade_restitution() {
+    initialize_setting(&GRENADE_RESTITUTION);
+}
+
+/// 初期化関数 (fGrenadeFriction)。
+pub fn initialize_setting_grenade_friction() {
+    initialize_setting(&GRENADE_FRICTION);
+}
+
+/// 初期化関数 (fProjectileInventoryGrenadeTimer)。
+pub fn initialize_setting_projectile_inventory_grenade_timer() {
+    initialize_setting(&PROJECTILE_INVENTORY_GRENADE_TIMER);
+}
+
+/// 初期化関数 (fProjectileInventoryGrenadeFreakoutTime)。
+pub fn initialize_setting_projectile_inventory_grenade_freakout_time() {
+    initialize_setting(&PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME);
+}
+
+/// 初期化関数 (iProjectileMineShooterCanTrigger)。
+pub fn initialize_setting_projectile_mine_shooter_can_trigger() {
+    initialize_setting(&PROJECTILE_MINE_SHOOTER_CAN_TRIGGER);
+}
+
+/// 初期化関数 (fRockitDamageBonusWeightMult)。
+pub fn initialize_setting_rockit_damage_bonus_weight_mult() {
+    initialize_setting(&ROCKIT_DAMAGE_BONUS_WEIGHT_MULT);
+}
+
+/// 初期化関数 (fRockitDamageBonusWeightMin)。
+pub fn initialize_setting_rockit_damage_bonus_weight_min() {
+    initialize_setting(&ROCKIT_DAMAGE_BONUS_WEIGHT_MIN);
+}
+
+/// 初期化関数 (fMinesDelayMin)。
+pub fn initialize_setting_mines_delay_min() {
+    initialize_setting(&MINES_DELAY_MIN);
+}
+
+/// 初期化関数 (fMinesBlinkMax)。
+pub fn initialize_setting_mines_blink_max() {
+    initialize_setting(&MINES_BLINK_MAX);
+}
+
+/// 初期化関数 (fMinesBlinkSlow)。
+pub fn initialize_setting_mines_blink_slow() {
+    initialize_setting(&MINES_BLINK_SLOW);
+}
+
+/// 初期化関数 (fMinesBlinkFast)。
+pub fn initialize_setting_mines_blink_fast() {
+    initialize_setting(&MINES_BLINK_FAST);
+}
+
+/// 初期化関数 (fEnemyHealthBarTimer)。
+pub fn initialize_setting_enemy_health_bar_timer() {
+    initialize_setting(&ENEMY_HEALTH_BAR_TIMER);
+}
+
+/// 初期化関数 (fCombatMaxHoldScore)。
+pub fn initialize_setting_combat_max_hold_score() {
+    initialize_setting(&COMBAT_MAX_HOLD_SCORE);
+}
+
+/// 初期化関数 (fWeaponClutterKnockMult)。
+pub fn initialize_setting_weapon_clutter_knock_mult() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_MULT);
+}
+
+/// 初期化関数 (fWeaponClutterKnockMaxWeaponMass)。
+pub fn initialize_setting_weapon_clutter_knock_max_weapon_mass() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS);
+}
+
+/// 初期化関数 (fWeaponClutterKnockMinClutterMass)。
+pub fn initialize_setting_weapon_clutter_knock_min_clutter_mass() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS);
+}
+
+/// 初期化関数 (fWeaponClutterKnockBipedScale)。
+pub fn initialize_setting_weapon_clutter_knock_biped_scale() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_BIPED_SCALE);
+}
+
+/// 初期化関数 (sBloodParticleDefault)。
+pub fn initialize_setting_blood_particle_default() {
+    initialize_setting(&BLOOD_PARTICLE_DEFAULT);
+}
+
+/// 初期化関数 (sDismemberParticleDefault)。
+pub fn initialize_setting_dismember_particle_default() {
+    initialize_setting(&DISMEMBER_PARTICLE_DEFAULT);
+}
+
+/// 初期化関数 (sDismemberRobotParticleDefault)。
+pub fn initialize_setting_dismember_robot_particle_default() {
+    initialize_setting(&DISMEMBER_ROBOT_PARTICLE_DEFAULT);
+}
+
+/// 初期化関数 (sBloodTextureDefault)。
+pub fn initialize_setting_blood_texture_default() {
+    initialize_setting(&BLOOD_TEXTURE_DEFAULT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、32 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (sBloodParticleMeleeDefault)。
+pub fn initialize_setting_blood_particle_melee_default() {
+    initialize_setting(&BLOOD_PARTICLE_MELEE_DEFAULT);
+}
+
+/// 初期化関数 (sImpactParticleMetalDefault)。
+pub fn initialize_setting_impact_particle_metal_default() {
+    initialize_setting(&IMPACT_PARTICLE_METAL_DEFAULT);
+}
+
+/// 初期化関数 (sImpactParticleConcreteDefault)。
+pub fn initialize_setting_impact_particle_concrete_default() {
+    initialize_setting(&IMPACT_PARTICLE_CONCRETE_DEFAULT);
+}
+
+/// 初期化関数 (sImpactParticleWoodDefault)。
+pub fn initialize_setting_impact_particle_wood_default() {
+    initialize_setting(&IMPACT_PARTICLE_WOOD_DEFAULT);
+}
+
+/// 初期化関数 (fDeathForceForceMin)。
+pub fn initialize_setting_death_force_force_min() {
+    initialize_setting(&DEATH_FORCE_FORCE_MIN);
+}
+
+/// 初期化関数 (fDeathForceForceMax)。
+pub fn initialize_setting_death_force_force_max() {
+    initialize_setting(&DEATH_FORCE_FORCE_MAX);
+}
+
+/// 初期化関数 (fDeathForceDamageMin)。
+pub fn initialize_setting_death_force_damage_min() {
+    initialize_setting(&DEATH_FORCE_DAMAGE_MIN);
+}
+
+/// 初期化関数 (fDeathForceDamageMax)。
+pub fn initialize_setting_death_force_damage_max() {
+    initialize_setting(&DEATH_FORCE_DAMAGE_MAX);
+}
+
+/// 初期化関数 (fDeathForceRangedForceMin)。
+pub fn initialize_setting_death_force_ranged_force_min() {
+    initialize_setting(&DEATH_FORCE_RANGED_FORCE_MIN);
+}
+
+/// 初期化関数 (fDeathForceRangedForceMax)。
+pub fn initialize_setting_death_force_ranged_force_max() {
+    initialize_setting(&DEATH_FORCE_RANGED_FORCE_MAX);
+}
+
+/// 初期化関数 (fDeathForceRangedDamageMin)。
+pub fn initialize_setting_death_force_ranged_damage_min() {
+    initialize_setting(&DEATH_FORCE_RANGED_DAMAGE_MIN);
+}
+
+/// 初期化関数 (fDeathForceRangedDamageMax)。
+pub fn initialize_setting_death_force_ranged_damage_max() {
+    initialize_setting(&DEATH_FORCE_RANGED_DAMAGE_MAX);
+}
+
+/// 初期化関数 (iAINPCRacePowerChance)。
+pub fn initialize_setting_ainpc_race_power_chance() {
+    initialize_setting(&AINPC_RACE_POWER_CHANCE);
+}
+
+/// 初期化関数 (sNormalWeaponsResisted)。
+pub fn initialize_setting_normal_weapons_resisted() {
+    initialize_setting(&NORMAL_WEAPONS_RESISTED);
+}
+
+/// 初期化関数 (iCombatHighPriorityModifier)。
+pub fn initialize_setting_combat_high_priority_modifier() {
+    initialize_setting(&COMBAT_HIGH_PRIORITY_MODIFIER);
+}
+
+/// 初期化関数 (fAICombatUnreachableTargetPriorityMult)。
+pub fn initialize_setting_ai_combat_unreachable_target_priority_mult() {
+    initialize_setting(&AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT);
+}
+
+/// 初期化関数 (fAICombatNoTargetLOSPriorityMult)。
+pub fn initialize_setting_ai_combat_no_target_los_priority_mult() {
+    initialize_setting(&AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT);
+}
+
+/// 初期化関数 (iPerkAttackDisarmChance)。
+pub fn initialize_setting_perk_attack_disarm_chance() {
+    initialize_setting(&PERK_ATTACK_DISARM_CHANCE);
+}
+
+/// 初期化関数 (iPerkBlockDisarmChance)。
+pub fn initialize_setting_perk_block_disarm_chance() {
+    initialize_setting(&PERK_BLOCK_DISARM_CHANCE);
+}
+
+/// 初期化関数 (iPerkBlockStaggerChance)。
+pub fn initialize_setting_perk_block_stagger_chance() {
+    initialize_setting(&PERK_BLOCK_STAGGER_CHANCE);
+}
+
+/// 初期化関数 (iPerkMarksmanKnockdownChance)。
+pub fn initialize_setting_perk_marksman_knockdown_chance() {
+    initialize_setting(&PERK_MARKSMAN_KNOCKDOWN_CHANCE);
+}
+
+/// 初期化関数 (iPerkMarksmanParalyzeChance)。
+pub fn initialize_setting_perk_marksman_paralyze_chance() {
+    initialize_setting(&PERK_MARKSMAN_PARALYZE_CHANCE);
+}
+
+/// 初期化関数 (iPerkHandToHandBlockRecoilChance)。
+pub fn initialize_setting_perk_hand_to_hand_block_recoil_chance() {
+    initialize_setting(&PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE);
+}
+
+/// 初期化関数 (fPerkLightArmorMasterRatingMult)。
+pub fn initialize_setting_perk_light_armor_master_rating_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_MASTER_RATING_MULT);
+}
+
+/// 初期化関数 (iPerkLightArmorMasterMinSum)。
+pub fn initialize_setting_perk_light_armor_master_min_sum() {
+    initialize_setting(&PERK_LIGHT_ARMOR_MASTER_MIN_SUM);
+}
+
 
 
 
@@ -7833,6 +8400,243 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirtieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVATSTargetFOVMultFarDist", 0x44da_c000),
+            ("fVATSTargetFOVMinDist", 0x4316_0000),
+            ("fVATSTargetFOVMinFOV", 0x3fc0_0000),
+            ("fVATSTargetRotateMult", 0x3ecc_cccd),
+            ("fVATSTargetScanRotateMult", 0x3f33_3333),
+            ("fVATSTargetActorZMultNear", 0x3f4c_cccd),
+            ("fVATSTargetActorZMultFar", 0x3e4c_cccd),
+            ("fVATSTargetActorZMultFarDist", 0x432f_0000),
+            ("fVATSTargetActorHeightPanMult", 0x3e4c_cccd),
+            ("fVATSMoveCameraXPercent", 0x0000_0000),
+            ("fVATSMoveCameraYPercent", 0x3e19_999a),
+            ("fVATSMoveCameraMaxSpeed", 0x469c_4000),
+            ("fVATSMoveCameraLimbPercent", 0x3dcc_cccd),
+            ("fVATSMoveCameraLimbMult", 0x3eb3_3333),
+            ("fProjectileMaxDistance", 0x4700_0000),
+            ("iAimingNumIterations", 0x0000_000a),
+            ("iArrowInventoryChance", 0x0000_0032),
+            ("iArrowMaxRefCount", 0x0000_000f),
+            ("fArrowFakeMass", 0x3e80_0000),
+            ("fProjectileCollisionImpulseScale", 0x3f80_0000),
+            ("fProjectileKnockMultClutter", 0x3e19_999a),
+            ("fProjectileKnockMultProp", 0x3f80_0000),
+            ("fProjectileKnockMultBiped", 0x3fe0_0000),
+            ("fProjectileKnockMultTrap", 0x3d4c_cccd),
+            ("fProjectileKnockMinMass", 0x40a0_0000),
+        ];
+        for (setting, (name, bits)) in THIRTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(VATS_TARGET_FOV_MULT_FAR_DIST.value_as_f32(), 1750.0);
+        assert_eq!(VATS_TARGET_FOV_MIN_DIST.value_as_f32(), 150.0);
+        assert_eq!(VATS_TARGET_FOV_MIN_FOV.value_as_f32(), 1.5);
+        assert_eq!(VATS_TARGET_ROTATE_MULT.value_as_f32(), 0.4);
+        assert_eq!(VATS_TARGET_SCAN_ROTATE_MULT.value_as_f32(), 0.7);
+        assert_eq!(VATS_TARGET_ACTOR_Z_MULT_NEAR.value_as_f32(), 0.8);
+        assert_eq!(VATS_TARGET_ACTOR_Z_MULT_FAR.value_as_f32(), 0.2);
+        assert_eq!(VATS_TARGET_ACTOR_Z_MULT_FAR_DIST.value_as_f32(), 175.0);
+        assert_eq!(VATS_TARGET_ACTOR_HEIGHT_PAN_MULT.value_as_f32(), 0.2);
+        assert_eq!(VATS_MOVE_CAMERA_X_PERCENT.value_as_f32(), 0.0);
+        assert_eq!(VATS_MOVE_CAMERA_Y_PERCENT.value_as_f32(), 0.15);
+        assert_eq!(VATS_MOVE_CAMERA_MAX_SPEED.value_as_f32(), 20000.0);
+        assert_eq!(VATS_MOVE_CAMERA_LIMB_PERCENT.value_as_f32(), 0.1);
+        assert_eq!(VATS_MOVE_CAMERA_LIMB_MULT.value_as_f32(), 0.35);
+        assert_eq!(PROJECTILE_MAX_DISTANCE.value_as_f32(), 32768.0);
+        assert_eq!(AIMING_NUM_ITERATIONS.value_as_i32(), 10);
+        assert_eq!(ARROW_INVENTORY_CHANCE.value_as_i32(), 50);
+        assert_eq!(ARROW_MAX_REF_COUNT.value_as_i32(), 15);
+        assert_eq!(ARROW_FAKE_MASS.value_as_f32(), 0.25);
+        assert_eq!(PROJECTILE_COLLISION_IMPULSE_SCALE.value_as_f32(), 1.0);
+        assert_eq!(PROJECTILE_KNOCK_MULT_CLUTTER.value_as_f32(), 0.15);
+        assert_eq!(PROJECTILE_KNOCK_MULT_PROP.value_as_f32(), 1.0);
+        assert_eq!(PROJECTILE_KNOCK_MULT_BIPED.value_as_f32(), 1.75);
+        assert_eq!(PROJECTILE_KNOCK_MULT_TRAP.value_as_f32(), 0.05);
+        assert_eq!(PROJECTILE_KNOCK_MIN_MASS.value_as_f32(), 5.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirtieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn thirty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fMineExteriorRadiusMult", 0x3f80_0000),
+            ("iMineDisarmExperience", 0x0000_0000),
+            ("fArrowOptimalDistance", 0x447a_0000),
+            ("fArrowMaxDistance", 0x44fa_0000),
+            ("fGrenadeRestitution", 0x0000_0000),
+            ("fGrenadeFriction", 0x0000_0000),
+            ("fProjectileInventoryGrenadeTimer", 0x4000_0000),
+            ("fProjectileInventoryGrenadeFreakoutTime", 0x3f00_0000),
+            ("iProjectileMineShooterCanTrigger", 0x0000_0000),
+            ("fRockitDamageBonusWeightMult", 0x0000_0000),
+            ("fRockitDamageBonusWeightMin", 0x0000_0000),
+            ("fMinesDelayMin", 0x3dcc_cccd),
+            ("fMinesBlinkMax", 0x4000_0000),
+            ("fMinesBlinkSlow", 0x3e80_0000),
+            ("fMinesBlinkFast", 0x3dcc_cccd),
+            ("fEnemyHealthBarTimer", 0x40b0_0000),
+            ("fCombatMaxHoldScore", 0x41f0_0000),
+            ("fWeaponClutterKnockMult", 0x443b_8000),
+            ("fWeaponClutterKnockMaxWeaponMass", 0x40a0_0000),
+            ("fWeaponClutterKnockMinClutterMass", 0x4170_0000),
+            ("fWeaponClutterKnockBipedScale", 0x40a0_0000),
+            ("sBloodParticleDefault", 0x00de_d580),
+            ("sDismemberParticleDefault", 0x00de_d5b0),
+            ("sDismemberRobotParticleDefault", 0x00de_d5e8),
+            ("sBloodTextureDefault", 0x00de_d624),
+        ];
+        for (setting, (name, bits)) in THIRTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(MINE_EXTERIOR_RADIUS_MULT.value_as_f32(), 1.0);
+        assert_eq!(MINE_DISARM_EXPERIENCE.value_as_i32(), 0);
+        assert_eq!(ARROW_OPTIMAL_DISTANCE.value_as_f32(), 1000.0);
+        assert_eq!(ARROW_MAX_DISTANCE.value_as_f32(), 2000.0);
+        assert_eq!(GRENADE_RESTITUTION.value_as_f32(), 0.0);
+        assert_eq!(GRENADE_FRICTION.value_as_f32(), 0.0);
+        assert_eq!(PROJECTILE_INVENTORY_GRENADE_TIMER.value_as_f32(), 2.0);
+        assert_eq!(PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME.value_as_f32(), 0.5);
+        assert_eq!(PROJECTILE_MINE_SHOOTER_CAN_TRIGGER.value_as_i32(), 0);
+        assert_eq!(ROCKIT_DAMAGE_BONUS_WEIGHT_MULT.value_as_f32(), 0.0);
+        assert_eq!(ROCKIT_DAMAGE_BONUS_WEIGHT_MIN.value_as_f32(), 0.0);
+        assert_eq!(MINES_DELAY_MIN.value_as_f32(), 0.1);
+        assert_eq!(MINES_BLINK_MAX.value_as_f32(), 2.0);
+        assert_eq!(MINES_BLINK_SLOW.value_as_f32(), 0.25);
+        assert_eq!(MINES_BLINK_FAST.value_as_f32(), 0.1);
+        assert_eq!(ENEMY_HEALTH_BAR_TIMER.value_as_f32(), 5.5);
+        assert_eq!(COMBAT_MAX_HOLD_SCORE.value_as_f32(), 30.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_MULT.value_as_f32(), 750.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS.value_as_f32(), 5.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS.value_as_f32(), 15.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_BIPED_SCALE.value_as_f32(), 5.0);
+        assert_eq!(BLOOD_PARTICLE_DEFAULT.value_bits(), 0x00de_d580);
+        assert_eq!(DISMEMBER_PARTICLE_DEFAULT.value_bits(), 0x00de_d5b0);
+        assert_eq!(DISMEMBER_ROBOT_PARTICLE_DEFAULT.value_bits(), 0x00de_d5e8);
+        assert_eq!(BLOOD_TEXTURE_DEFAULT.value_bits(), 0x00de_d624);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn thirty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("sBloodParticleMeleeDefault", 0x00de_d654),
+            ("sImpactParticleMetalDefault", 0x00de_d694),
+            ("sImpactParticleConcreteDefault", 0x00de_d6d4),
+            ("sImpactParticleWoodDefault", 0x00de_d71c),
+            ("fDeathForceForceMin", 0x420c_0000),
+            ("fDeathForceForceMax", 0x42aa_0000),
+            ("fDeathForceDamageMin", 0x0000_0000),
+            ("fDeathForceDamageMax", 0x4248_0000),
+            ("fDeathForceRangedForceMin", 0x41a0_0000),
+            ("fDeathForceRangedForceMax", 0x4220_0000),
+            ("fDeathForceRangedDamageMin", 0x3dcc_cccd),
+            ("fDeathForceRangedDamageMax", 0x4120_0000),
+            ("iAINPCRacePowerChance", 0x0000_0005),
+            ("sNormalWeaponsResisted", 0x00de_d83c),
+            ("iCombatHighPriorityModifier", 0x0000_0064),
+            ("fAICombatUnreachableTargetPriorityMult", 0x3f66_6666),
+            ("fAICombatNoTargetLOSPriorityMult", 0x3f80_0000),
+            ("iPerkAttackDisarmChance", 0x0000_0005),
+            ("iPerkBlockDisarmChance", 0x0000_0005),
+            ("iPerkBlockStaggerChance", 0x0000_0005),
+            ("iPerkMarksmanKnockdownChance", 0x0000_0005),
+            ("iPerkMarksmanParalyzeChance", 0x0000_0005),
+            ("iPerkHandToHandBlockRecoilChance", 0x0000_0019),
+            ("fPerkLightArmorMasterRatingMult", 0x3fc0_0000),
+            ("iPerkLightArmorMasterMinSum", 0x0000_0005),
+        ];
+        for (setting, (name, bits)) in THIRTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BLOOD_PARTICLE_MELEE_DEFAULT.value_bits(), 0x00de_d654);
+        assert_eq!(IMPACT_PARTICLE_METAL_DEFAULT.value_bits(), 0x00de_d694);
+        assert_eq!(IMPACT_PARTICLE_CONCRETE_DEFAULT.value_bits(), 0x00de_d6d4);
+        assert_eq!(IMPACT_PARTICLE_WOOD_DEFAULT.value_bits(), 0x00de_d71c);
+        assert_eq!(DEATH_FORCE_FORCE_MIN.value_as_f32(), 35.0);
+        assert_eq!(DEATH_FORCE_FORCE_MAX.value_as_f32(), 85.0);
+        assert_eq!(DEATH_FORCE_DAMAGE_MIN.value_as_f32(), 0.0);
+        assert_eq!(DEATH_FORCE_DAMAGE_MAX.value_as_f32(), 50.0);
+        assert_eq!(DEATH_FORCE_RANGED_FORCE_MIN.value_as_f32(), 20.0);
+        assert_eq!(DEATH_FORCE_RANGED_FORCE_MAX.value_as_f32(), 40.0);
+        assert_eq!(DEATH_FORCE_RANGED_DAMAGE_MIN.value_as_f32(), 0.1);
+        assert_eq!(DEATH_FORCE_RANGED_DAMAGE_MAX.value_as_f32(), 10.0);
+        assert_eq!(AINPC_RACE_POWER_CHANCE.value_as_i32(), 5);
+        assert_eq!(NORMAL_WEAPONS_RESISTED.value_bits(), 0x00de_d83c);
+        assert_eq!(COMBAT_HIGH_PRIORITY_MODIFIER.value_as_i32(), 100);
+        assert_eq!(AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT.value_as_f32(), 0.9);
+        assert_eq!(AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT.value_as_f32(), 1.0);
+        assert_eq!(PERK_ATTACK_DISARM_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_BLOCK_DISARM_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_BLOCK_STAGGER_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_MARKSMAN_KNOCKDOWN_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_MARKSMAN_PARALYZE_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE.value_as_i32(), 25);
+        assert_eq!(PERK_LIGHT_ARMOR_MASTER_RATING_MULT.value_as_f32(), 1.5);
+        assert_eq!(PERK_LIGHT_ARMOR_MASTER_MIN_SUM.value_as_i32(), 5);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -7899,7 +8703,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 725] = [
+        let initializers: [fn(); 800] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -8625,6 +9429,81 @@ mod tests {
             initialize_setting_iron_sights_fov_time_change,
             initialize_setting_vats_target_fov_mult_near,
             initialize_setting_vats_target_fov_mult_far,
+            initialize_setting_vats_target_fov_mult_far_dist,
+            initialize_setting_vats_target_fov_min_dist,
+            initialize_setting_vats_target_fov_min_fov,
+            initialize_setting_vats_target_rotate_mult,
+            initialize_setting_vats_target_scan_rotate_mult,
+            initialize_setting_vats_target_actor_z_mult_near,
+            initialize_setting_vats_target_actor_z_mult_far,
+            initialize_setting_vats_target_actor_z_mult_far_dist,
+            initialize_setting_vats_target_actor_height_pan_mult,
+            initialize_setting_vats_move_camera_x_percent,
+            initialize_setting_vats_move_camera_y_percent,
+            initialize_setting_vats_move_camera_max_speed,
+            initialize_setting_vats_move_camera_limb_percent,
+            initialize_setting_vats_move_camera_limb_mult,
+            initialize_setting_projectile_max_distance,
+            initialize_setting_aiming_num_iterations,
+            initialize_setting_arrow_inventory_chance,
+            initialize_setting_arrow_max_ref_count,
+            initialize_setting_arrow_fake_mass,
+            initialize_setting_projectile_collision_impulse_scale,
+            initialize_setting_projectile_knock_mult_clutter,
+            initialize_setting_projectile_knock_mult_prop,
+            initialize_setting_projectile_knock_mult_biped,
+            initialize_setting_projectile_knock_mult_trap,
+            initialize_setting_projectile_knock_min_mass,
+            initialize_setting_mine_exterior_radius_mult,
+            initialize_setting_mine_disarm_experience,
+            initialize_setting_arrow_optimal_distance,
+            initialize_setting_arrow_max_distance,
+            initialize_setting_grenade_restitution,
+            initialize_setting_grenade_friction,
+            initialize_setting_projectile_inventory_grenade_timer,
+            initialize_setting_projectile_inventory_grenade_freakout_time,
+            initialize_setting_projectile_mine_shooter_can_trigger,
+            initialize_setting_rockit_damage_bonus_weight_mult,
+            initialize_setting_rockit_damage_bonus_weight_min,
+            initialize_setting_mines_delay_min,
+            initialize_setting_mines_blink_max,
+            initialize_setting_mines_blink_slow,
+            initialize_setting_mines_blink_fast,
+            initialize_setting_enemy_health_bar_timer,
+            initialize_setting_combat_max_hold_score,
+            initialize_setting_weapon_clutter_knock_mult,
+            initialize_setting_weapon_clutter_knock_max_weapon_mass,
+            initialize_setting_weapon_clutter_knock_min_clutter_mass,
+            initialize_setting_weapon_clutter_knock_biped_scale,
+            initialize_setting_blood_particle_default,
+            initialize_setting_dismember_particle_default,
+            initialize_setting_dismember_robot_particle_default,
+            initialize_setting_blood_texture_default,
+            initialize_setting_blood_particle_melee_default,
+            initialize_setting_impact_particle_metal_default,
+            initialize_setting_impact_particle_concrete_default,
+            initialize_setting_impact_particle_wood_default,
+            initialize_setting_death_force_force_min,
+            initialize_setting_death_force_force_max,
+            initialize_setting_death_force_damage_min,
+            initialize_setting_death_force_damage_max,
+            initialize_setting_death_force_ranged_force_min,
+            initialize_setting_death_force_ranged_force_max,
+            initialize_setting_death_force_ranged_damage_min,
+            initialize_setting_death_force_ranged_damage_max,
+            initialize_setting_ainpc_race_power_chance,
+            initialize_setting_normal_weapons_resisted,
+            initialize_setting_combat_high_priority_modifier,
+            initialize_setting_ai_combat_unreachable_target_priority_mult,
+            initialize_setting_ai_combat_no_target_los_priority_mult,
+            initialize_setting_perk_attack_disarm_chance,
+            initialize_setting_perk_block_disarm_chance,
+            initialize_setting_perk_block_stagger_chance,
+            initialize_setting_perk_marksman_knockdown_chance,
+            initialize_setting_perk_marksman_paralyze_chance,
+            initialize_setting_perk_hand_to_hand_block_recoil_chance,
+            initialize_setting_perk_light_armor_master_rating_mult,
+            initialize_setting_perk_light_armor_master_min_sum,
         ];
         for initialize in initializers {
             initialize();
@@ -8687,8 +9566,14 @@ mod tests {
         assert_eq!(found, Some(TWENTY_EIGHTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_SECOND_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 725);
+            assert_eq!(collection.registered_count(), 800);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
