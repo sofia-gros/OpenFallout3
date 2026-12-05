@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 800 件の
-//! 初期化関数 (25 件ずつ 32 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 925 件の
+//! 初期化関数 (25 件ずつ 37 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1324,6 +1324,161 @@ static PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE: GameSetting = GameSetting::new(0x0
 static PERK_LIGHT_ARMOR_MASTER_RATING_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkLightArmorMasterRatingMult");
 static PERK_LIGHT_ARMOR_MASTER_MIN_SUM: GameSetting = GameSetting::new(0x0000_0005, "iPerkLightArmorMasterMinSum");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、33 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_GIANT_CREATURE_REACH_MULT: GameSetting = GameSetting::new(0x4000_0000, "fCombatGiantCreatureReachMult");
+static CREATURE_DEFAULT_TURNING_SPEED: GameSetting = GameSetting::new(0x4234_0000, "fCreatureDefaultTurningSpeed");
+static COMBAT_CAST_DRAIN_MINIMUM_VALUE: GameSetting = GameSetting::new(0x0000_0001, "iCombatCastDrainMinimumValue");
+static COMBAT_LINE_OF_SIGHT_TIMER: GameSetting = GameSetting::new(0x3e80_0000, "fCombatLineOfSightTimer");
+static COMBAT_COLLECT_ALLIES_TIMER: GameSetting = GameSetting::new(0x3f80_0000, "fCombatCollectAlliesTimer");
+static COMBAT_MONITOR_BUFFS_TIMER: GameSetting = GameSetting::new(0x4040_0000, "fCombatMonitorBuffsTimer");
+static COMBAT_IN_THE_WAY_TIMER: GameSetting = GameSetting::new(0x3f80_0000, "fCombatInTheWayTimer");
+static COMBAT_BUFF_STANDOFF_TIMER: GameSetting = GameSetting::new(0x4040_0000, "fCombatBuffStandoffTimer");
+static COMBAT_BUFF_MAX_TIMER: GameSetting = GameSetting::new(0x40c0_0000, "fCombatBuffMaxTimer");
+static COMBAT_RANGED_STANDOFF_TIMER: GameSetting = GameSetting::new(0x40c0_0000, "fCombatRangedStandoffTimer");
+static AI_COMBAT_MAX_ALLY_SUMMON_COUNT: GameSetting = GameSetting::new(0x0000_0003, "iAICombatMaxAllySummonCount");
+static AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE: GameSetting = GameSetting::new(0x43af_0000, "fAICombatNoAreaEffectAllyDistance");
+static AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fAICombatTargetUnreachablePriorityMult");
+static AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE: GameSetting = GameSetting::new(0x4240_0000, "fAIUpdateMovementRestrictionsDistance");
+static AI_COMBAT_RESTORE_HEALTH_PERCENTAGE: GameSetting = GameSetting::new(0x0000_001e, "iAICombatRestoreHealthPercentage");
+static AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE: GameSetting = GameSetting::new(0x0000_001e, "iAICombatRestoreMagickaPercentage");
+static AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE: GameSetting = GameSetting::new(0x0000_001e, "iAICombatRestoreFatiguePercentage");
+static AI_MAGIC_TIMER: GameSetting = GameSetting::new(0x4040_0000, "fAIMagicTimer");
+static AI_COMBAT_MIN_DETECTION: GameSetting = GameSetting::new(0xffff_ffce, "iAICombatMinDetection");
+static ACTIVATE_NPC_CALMED: GameSetting = GameSetting::new(0x00de_dbf4, "sActivateNPCCalmed");
+static ACTIVATE_CREATURE_CALMED: GameSetting = GameSetting::new(0x00de_dc28, "sActivateCreatureCalmed");
+static COMBAT_VULNERABILITY_MOD: GameSetting = GameSetting::new(0x3dcc_cccd, "fCombatVulnerabilityMod");
+static COMBAT_RELATIVE_DAMAGE_MOD: GameSetting = GameSetting::new(0x42c8_0000, "fCombatRelativeDamageMod");
+static COMBAT_DAMAGE_SCALE: GameSetting = GameSetting::new(0x3f00_0000, "fCombatDamageScale");
+static COMBAT_DISTANCE_MIN: GameSetting = GameSetting::new(0x43c8_0000, "fCombatDistanceMin");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、34 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CHECK_POSITION_FALL_DISTANCE: GameSetting = GameSetting::new(0x4290_0000, "fCheckPositionFallDistance");
+static AI_COMBAT_SLOPE_DIFFERENCE: GameSetting = GameSetting::new(0x4240_0000, "fAICombatSlopeDifference");
+static PHYSICS_DAMAGE1_MASS: GameSetting = GameSetting::new(0x4120_0000, "fPhysicsDamage1Mass");
+static PHYSICS_DAMAGE2_MASS: GameSetting = GameSetting::new(0x4248_0000, "fPhysicsDamage2Mass");
+static PHYSICS_DAMAGE3_MASS: GameSetting = GameSetting::new(0x42c8_0000, "fPhysicsDamage3Mass");
+static PHYSICS_DAMAGE1_DAMAGE: GameSetting = GameSetting::new(0x3f80_0000, "fPhysicsDamage1Damage");
+static PHYSICS_DAMAGE2_DAMAGE: GameSetting = GameSetting::new(0x40a0_0000, "fPhysicsDamage2Damage");
+static PHYSICS_DAMAGE3_DAMAGE: GameSetting = GameSetting::new(0x4120_0000, "fPhysicsDamage3Damage");
+static PHYSICS_DAMAGE_SPEED_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fPhysicsDamageSpeedBase");
+static PHYSICS_DAMAGE_SPEED_MULT: GameSetting = GameSetting::new(0x38d1_b717, "fPhysicsDamageSpeedMult");
+static PHYSICS_DAMAGE_SPEED_MIN: GameSetting = GameSetting::new(0x43fa_0000, "fPhysicsDamageSpeedMin");
+static GET_HIT_PAIN_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fGetHitPainMult");
+static BEAM_WIDTH_DEFAULT: GameSetting = GameSetting::new(0x40a0_0000, "fBeamWidthDefault");
+static MESS_INTACT_LIMB_DISMEMBER_CHANCE: GameSetting = GameSetting::new(0x0000_004b, "iMessIntactLimbDismemberChance");
+static MESS_INTACT_LIMB_EXPLODE_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iMessIntactLimbExplodeBonus");
+static MESS_CRIPPLED_LIMB_EXPLODE_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iMessCrippledLimbExplodeBonus");
+static MESS_TARGETED_LIMB_EXPLODE_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iMessTargetedLimbExplodeBonus");
+static MESS_TORSO_EXPLODE_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iMessTorsoExplodeChance");
+static COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iCombatCrippledTorsoHitStaggerChance");
+static DISMEMBER_BLOOD_DECAL_COUNT: GameSetting = GameSetting::new(0x0000_000a, "iDismemberBloodDecalCount");
+static EXPLODE_LIMB_REMOVAL_DELAY: GameSetting = GameSetting::new(0x3e80_0000, "fExplodeLimbRemovalDelay");
+static EXPLODE_LIMB_REMOVAL_DELAY_VATS: GameSetting = GameSetting::new(0x3e80_0000, "fExplodeLimbRemovalDelayVATS");
+static BLOOD_SPLATTER_DURATION: GameSetting = GameSetting::new(0x40a0_0000, "fBloodSplatterDuration");
+static BLOOD_SPLATTER_FADE_START: GameSetting = GameSetting::new(0x3f4c_cccd, "fBloodSplatterFadeStart");
+static BLOOD_SPLATTER_MIN_SIZE: GameSetting = GameSetting::new(0x3ccc_cccd, "fBloodSplatterMinSize");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、35 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BLOOD_SPLATTER_MAX_SIZE: GameSetting = GameSetting::new(0x3e00_0000, "fBloodSplatterMaxSize");
+static BLOOD_SPLATTER_MIN_OPACITY: GameSetting = GameSetting::new(0x3dcc_cccd, "fBloodSplatterMinOpacity");
+static BLOOD_SPLATTER_MAX_OPACITY: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterMaxOpacity");
+static BLOOD_SPLATTER_MIN_OPACITY2: GameSetting = GameSetting::new(0x3dcc_cccd, "fBloodSplatterMinOpacity2");
+static BLOOD_SPLATTER_MAX_OPACITY2: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterMaxOpacity2");
+static BLOOD_SPLATTER_OPACITY_CHANCE: GameSetting = GameSetting::new(0x3f4c_cccd, "fBloodSplatterOpacityChance");
+static BLOOD_SPLATTER_FLARE_OFFSET_SCALE: GameSetting = GameSetting::new(0x3edc_28f6, "fBloodSplatterFlareOffsetScale");
+static BLOOD_SPLATTER_FLARE_SIZE: GameSetting = GameSetting::new(0x3d85_1eb8, "fBloodSplatterFlareSize");
+static BLOOD_SPLATTER_FLARE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterFlareMult");
+static BLOOD_SPLATTER_MAX_COUNT: GameSetting = GameSetting::new(0x0000_000a, "iBloodSplatterMaxCount");
+static BLOOD_SPLATTER_ALPHA01_OPT_FILENAME: GameSetting = GameSetting::new(0x00de_e058, "sBloodSplatterAlpha01OPTFilename");
+static BLOOD_SPLATTER_COLOR01_OPT_FILENAME: GameSetting = GameSetting::new(0x00de_e0a4, "sBloodSplatterColor01OPTFilename");
+static BLOOD_SPLATTER_FLARE01_FILENAME: GameSetting = GameSetting::new(0x00de_e0f0, "sBloodSplatterFlare01Filename");
+static BLOOD_SPLATTER_COUNT_BASE: GameSetting = GameSetting::new(0x4000_0000, "fBloodSplatterCountBase");
+static BLOOD_SPLATTER_COUNT_DAMAGE_BASE: GameSetting = GameSetting::new(0x0000_0000, "fBloodSplatterCountDamageBase");
+static BLOOD_SPLATTER_COUNT_DAMAGE_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fBloodSplatterCountDamageMult");
+static BLOOD_SPLATTER_COUNT_RANDOM_MARGIN: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterCountRandomMargin");
+static COMBAT_ENVIRONMENT_BLOOD_CHANCE: GameSetting = GameSetting::new(0x3f40_0000, "fCombatEnvironmentBloodChance");
+static COMBAT_SNEAK_ATTACK_BONUS_MULT: GameSetting = GameSetting::new(0x4040_0000, "fCombatSneakAttackBonusMult");
+static COMBAT_DAMAGE_BONUS_SNEAKING_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDamageBonusSneakingMult");
+static COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDamageBonusMeleeSneakingMult");
+static MINIMUM_FATIGUE: GameSetting = GameSetting::new(0xc1c8_0000, "fMinimumFatigue");
+static WEAPON_CRITICAL_HIT_DROP_CHANCE: GameSetting = GameSetting::new(0x0000_0064, "iWeaponCriticalHitDropChance");
+static COMBAT_PLAYER_LIMB_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fCombatPlayerLimbDamageMult");
+static COMBAT_DISMEMBERED_LIMB_VELOCITY: GameSetting = GameSetting::new(0x4120_0000, "fCombatDismemberedLimbVelocity");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、36 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_UNARMED_CRIT_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fCombatUnarmedCritDamageMult");
+static AI_EXPLOSIVE_WEAPON_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIExplosiveWeaponDamageMult");
+static AI_EXPLOSIVE_WEAPON_RANGE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIExplosiveWeaponRangeMult");
+static DAMAGE_ARM_CONDITION_MULT: GameSetting = GameSetting::new(0x3f4c_cccd, "fDamageArmConditionMult");
+static DAMAGE_ARM_CONDITION_BASE: GameSetting = GameSetting::new(0x3e4c_cccd, "fDamageArmConditionBase");
+static MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY: GameSetting = GameSetting::new(0x0000_0002, "iMinClipSizeToAddReloadDelay");
+static UNARMED_NPCDPS_MULT: GameSetting = GameSetting::new(0x3fc8_f5c3, "fUnarmedNPCDPSMult");
+static UNARMED_CREATURE_DPS_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fUnarmedCreatureDPSMult");
+static UNARMED_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fUnarmedDamageMult");
+static VATS_DAMAGE_TO_WEAPON_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSDamageToWeaponMult");
+static DAMAGE_TO_WEAPON_GUN_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponGunMult");
+static DAMAGE_TO_WEAPON_ENERGY_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponEnergyMult");
+static DAMAGE_TO_WEAPON_LAUNCHER_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponLauncherMult");
+static DAMAGE_TO_WEAPON_MELEE_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponMeleeMult");
+static ARMOR_RATING_MAX: GameSetting = GameSetting::new(0x3f80_0000, "fArmorRatingMax");
+static ARMOR_RATING_BASE: GameSetting = GameSetting::new(0x3eb3_3333, "fArmorRatingBase");
+static ARMOR_RATING_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fArmorRatingMult");
+static ARMOR_RATING_CONDITION_BASE: GameSetting = GameSetting::new(0x0000_0000, "fArmorRatingConditionBase");
+static ARMOR_RATING_CONDITION_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fArmorRatingConditionMult");
+static KNOCKDOWN_BASE_HEALTH_THRESHOLD: GameSetting = GameSetting::new(0x4296_0000, "fKnockdownBaseHealthThreshold");
+static KNOCKDOWN_CURRENT_HEALTH_THRESHOLD: GameSetting = GameSetting::new(0x41c8_0000, "fKnockdownCurrentHealthThreshold");
+static PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT: GameSetting = GameSetting::new(0x4080_0000, "fPerkSneakAttackMeleeNoviceMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMarksmanNoviceMult");
+static PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeApprenticeMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanApprenticeMult");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、37 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeJourneymanMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanJourneymanMult");
+static PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeExpertMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanExpertMult");
+static PERK_SNEAK_ATTACK_MELEE_MASTER_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeMasterMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanMasterMult");
+static COMBAT_DISMEMBER_PART_CHANCE: GameSetting = GameSetting::new(0x0000_0019, "iCombatDismemberPartChance");
+static COMBAT_EXPLODE_PART_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iCombatExplodePartChance");
+static VATS_THROWN_WEAPON_RANGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSThrownWeaponRangeMult");
+static VATS_MAX_CHANCE: GameSetting = GameSetting::new(0x42be_0000, "fVATSMaxChance");
+static VATS_RANGE_SPREAD_MAX: GameSetting = GameSetting::new(0x4000_0000, "fVATSRangeSpreadMax");
+static VATS_HIT_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSHitChanceMult");
+static VATS_DISTANCE_FACTOR: GameSetting = GameSetting::new(0x4000_0000, "fVATSDistanceFactor");
+static VATS_SPREAD_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSSpreadMult");
+static VATS_SCREEN_PERCENT_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fVATSScreenPercentFactor");
+static VATS_MELEE_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSMeleeChanceMult");
+static VATS_SKILL_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fVATSSkillFactor");
+static VATS_MELEE_ARM_CONDITION_MULT: GameSetting = GameSetting::new(0x3f4c_cccd, "fVATSMeleeArmConditionMult");
+static VATS_MELEE_ARM_CONDITION_BASE: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSMeleeArmConditionBase");
+static VATS_STEALTH_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fVATSStealthMult");
+static VATS_GRENADE_TARGET_AREA: GameSetting = GameSetting::new(0x41c8_0000, "fVATSGrenadeTargetArea");
+static VATS_GRENADE_TARGET_MELEE: GameSetting = GameSetting::new(0x3f40_0000, "fVATSGrenadeTargetMelee");
+static VATS_DESTRUCTIBLE_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fVATSDestructibleMult");
+static VATS_GRENADE_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSGrenadeChanceMult");
+static VATS_GRENADE_RANGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSGrenadeRangeMult");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2250,6 +2405,151 @@ pub static THIRTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE,
     &PERK_LIGHT_ARMOR_MASTER_RATING_MULT,
     &PERK_LIGHT_ARMOR_MASTER_MIN_SUM,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、33 番目の 25 件)。
+pub static THIRTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_GIANT_CREATURE_REACH_MULT,
+    &CREATURE_DEFAULT_TURNING_SPEED,
+    &COMBAT_CAST_DRAIN_MINIMUM_VALUE,
+    &COMBAT_LINE_OF_SIGHT_TIMER,
+    &COMBAT_COLLECT_ALLIES_TIMER,
+    &COMBAT_MONITOR_BUFFS_TIMER,
+    &COMBAT_IN_THE_WAY_TIMER,
+    &COMBAT_BUFF_STANDOFF_TIMER,
+    &COMBAT_BUFF_MAX_TIMER,
+    &COMBAT_RANGED_STANDOFF_TIMER,
+    &AI_COMBAT_MAX_ALLY_SUMMON_COUNT,
+    &AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE,
+    &AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT,
+    &AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE,
+    &AI_COMBAT_RESTORE_HEALTH_PERCENTAGE,
+    &AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE,
+    &AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE,
+    &AI_MAGIC_TIMER,
+    &AI_COMBAT_MIN_DETECTION,
+    &ACTIVATE_NPC_CALMED,
+    &ACTIVATE_CREATURE_CALMED,
+    &COMBAT_VULNERABILITY_MOD,
+    &COMBAT_RELATIVE_DAMAGE_MOD,
+    &COMBAT_DAMAGE_SCALE,
+    &COMBAT_DISTANCE_MIN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、34 番目の 25 件)。
+pub static THIRTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CHECK_POSITION_FALL_DISTANCE,
+    &AI_COMBAT_SLOPE_DIFFERENCE,
+    &PHYSICS_DAMAGE1_MASS,
+    &PHYSICS_DAMAGE2_MASS,
+    &PHYSICS_DAMAGE3_MASS,
+    &PHYSICS_DAMAGE1_DAMAGE,
+    &PHYSICS_DAMAGE2_DAMAGE,
+    &PHYSICS_DAMAGE3_DAMAGE,
+    &PHYSICS_DAMAGE_SPEED_BASE,
+    &PHYSICS_DAMAGE_SPEED_MULT,
+    &PHYSICS_DAMAGE_SPEED_MIN,
+    &GET_HIT_PAIN_MULT,
+    &BEAM_WIDTH_DEFAULT,
+    &MESS_INTACT_LIMB_DISMEMBER_CHANCE,
+    &MESS_INTACT_LIMB_EXPLODE_BONUS,
+    &MESS_CRIPPLED_LIMB_EXPLODE_BONUS,
+    &MESS_TARGETED_LIMB_EXPLODE_BONUS,
+    &MESS_TORSO_EXPLODE_CHANCE,
+    &COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE,
+    &DISMEMBER_BLOOD_DECAL_COUNT,
+    &EXPLODE_LIMB_REMOVAL_DELAY,
+    &EXPLODE_LIMB_REMOVAL_DELAY_VATS,
+    &BLOOD_SPLATTER_DURATION,
+    &BLOOD_SPLATTER_FADE_START,
+    &BLOOD_SPLATTER_MIN_SIZE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、35 番目の 25 件)。
+pub static THIRTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BLOOD_SPLATTER_MAX_SIZE,
+    &BLOOD_SPLATTER_MIN_OPACITY,
+    &BLOOD_SPLATTER_MAX_OPACITY,
+    &BLOOD_SPLATTER_MIN_OPACITY2,
+    &BLOOD_SPLATTER_MAX_OPACITY2,
+    &BLOOD_SPLATTER_OPACITY_CHANCE,
+    &BLOOD_SPLATTER_FLARE_OFFSET_SCALE,
+    &BLOOD_SPLATTER_FLARE_SIZE,
+    &BLOOD_SPLATTER_FLARE_MULT,
+    &BLOOD_SPLATTER_MAX_COUNT,
+    &BLOOD_SPLATTER_ALPHA01_OPT_FILENAME,
+    &BLOOD_SPLATTER_COLOR01_OPT_FILENAME,
+    &BLOOD_SPLATTER_FLARE01_FILENAME,
+    &BLOOD_SPLATTER_COUNT_BASE,
+    &BLOOD_SPLATTER_COUNT_DAMAGE_BASE,
+    &BLOOD_SPLATTER_COUNT_DAMAGE_MULT,
+    &BLOOD_SPLATTER_COUNT_RANDOM_MARGIN,
+    &COMBAT_ENVIRONMENT_BLOOD_CHANCE,
+    &COMBAT_SNEAK_ATTACK_BONUS_MULT,
+    &COMBAT_DAMAGE_BONUS_SNEAKING_MULT,
+    &COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT,
+    &MINIMUM_FATIGUE,
+    &WEAPON_CRITICAL_HIT_DROP_CHANCE,
+    &COMBAT_PLAYER_LIMB_DAMAGE_MULT,
+    &COMBAT_DISMEMBERED_LIMB_VELOCITY,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、36 番目の 25 件)。
+pub static THIRTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_UNARMED_CRIT_DAMAGE_MULT,
+    &AI_EXPLOSIVE_WEAPON_DAMAGE_MULT,
+    &AI_EXPLOSIVE_WEAPON_RANGE_MULT,
+    &DAMAGE_ARM_CONDITION_MULT,
+    &DAMAGE_ARM_CONDITION_BASE,
+    &MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY,
+    &UNARMED_NPCDPS_MULT,
+    &UNARMED_CREATURE_DPS_MULT,
+    &UNARMED_DAMAGE_MULT,
+    &VATS_DAMAGE_TO_WEAPON_MULT,
+    &DAMAGE_TO_WEAPON_GUN_MULT,
+    &DAMAGE_TO_WEAPON_ENERGY_MULT,
+    &DAMAGE_TO_WEAPON_LAUNCHER_MULT,
+    &DAMAGE_TO_WEAPON_MELEE_MULT,
+    &ARMOR_RATING_MAX,
+    &ARMOR_RATING_BASE,
+    &ARMOR_RATING_MULT,
+    &ARMOR_RATING_CONDITION_BASE,
+    &ARMOR_RATING_CONDITION_MULT,
+    &KNOCKDOWN_BASE_HEALTH_THRESHOLD,
+    &KNOCKDOWN_CURRENT_HEALTH_THRESHOLD,
+    &PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT,
+    &PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、37 番目の 25 件)。
+pub static THIRTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT,
+    &PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT,
+    &PERK_SNEAK_ATTACK_MELEE_MASTER_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT,
+    &COMBAT_DISMEMBER_PART_CHANCE,
+    &COMBAT_EXPLODE_PART_CHANCE,
+    &VATS_THROWN_WEAPON_RANGE_MULT,
+    &VATS_MAX_CHANCE,
+    &VATS_RANGE_SPREAD_MAX,
+    &VATS_HIT_CHANCE_MULT,
+    &VATS_DISTANCE_FACTOR,
+    &VATS_SPREAD_MULT,
+    &VATS_SCREEN_PERCENT_FACTOR,
+    &VATS_MELEE_CHANCE_MULT,
+    &VATS_SKILL_FACTOR,
+    &VATS_MELEE_ARM_CONDITION_MULT,
+    &VATS_MELEE_ARM_CONDITION_BASE,
+    &VATS_STEALTH_MULT,
+    &VATS_GRENADE_TARGET_AREA,
+    &VATS_GRENADE_TARGET_MELEE,
+    &VATS_DESTRUCTIBLE_MULT,
+    &VATS_GRENADE_CHANCE_MULT,
+    &VATS_GRENADE_RANGE_MULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -6383,6 +6683,651 @@ pub fn initialize_setting_perk_light_armor_master_min_sum() {
     initialize_setting(&PERK_LIGHT_ARMOR_MASTER_MIN_SUM);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、33 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCombatGiantCreatureReachMult)。
+pub fn initialize_setting_combat_giant_creature_reach_mult() {
+    initialize_setting(&COMBAT_GIANT_CREATURE_REACH_MULT);
+}
+
+/// 初期化関数 (fCreatureDefaultTurningSpeed)。
+pub fn initialize_setting_creature_default_turning_speed() {
+    initialize_setting(&CREATURE_DEFAULT_TURNING_SPEED);
+}
+
+/// 初期化関数 (iCombatCastDrainMinimumValue)。
+pub fn initialize_setting_combat_cast_drain_minimum_value() {
+    initialize_setting(&COMBAT_CAST_DRAIN_MINIMUM_VALUE);
+}
+
+/// 初期化関数 (fCombatLineOfSightTimer)。
+pub fn initialize_setting_combat_line_of_sight_timer() {
+    initialize_setting(&COMBAT_LINE_OF_SIGHT_TIMER);
+}
+
+/// 初期化関数 (fCombatCollectAlliesTimer)。
+pub fn initialize_setting_combat_collect_allies_timer() {
+    initialize_setting(&COMBAT_COLLECT_ALLIES_TIMER);
+}
+
+/// 初期化関数 (fCombatMonitorBuffsTimer)。
+pub fn initialize_setting_combat_monitor_buffs_timer() {
+    initialize_setting(&COMBAT_MONITOR_BUFFS_TIMER);
+}
+
+/// 初期化関数 (fCombatInTheWayTimer)。
+pub fn initialize_setting_combat_in_the_way_timer() {
+    initialize_setting(&COMBAT_IN_THE_WAY_TIMER);
+}
+
+/// 初期化関数 (fCombatBuffStandoffTimer)。
+pub fn initialize_setting_combat_buff_standoff_timer() {
+    initialize_setting(&COMBAT_BUFF_STANDOFF_TIMER);
+}
+
+/// 初期化関数 (fCombatBuffMaxTimer)。
+pub fn initialize_setting_combat_buff_max_timer() {
+    initialize_setting(&COMBAT_BUFF_MAX_TIMER);
+}
+
+/// 初期化関数 (fCombatRangedStandoffTimer)。
+pub fn initialize_setting_combat_ranged_standoff_timer() {
+    initialize_setting(&COMBAT_RANGED_STANDOFF_TIMER);
+}
+
+/// 初期化関数 (iAICombatMaxAllySummonCount)。
+pub fn initialize_setting_ai_combat_max_ally_summon_count() {
+    initialize_setting(&AI_COMBAT_MAX_ALLY_SUMMON_COUNT);
+}
+
+/// 初期化関数 (fAICombatNoAreaEffectAllyDistance)。
+pub fn initialize_setting_ai_combat_no_area_effect_ally_distance() {
+    initialize_setting(&AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE);
+}
+
+/// 初期化関数 (fAICombatTargetUnreachablePriorityMult)。
+pub fn initialize_setting_ai_combat_target_unreachable_priority_mult() {
+    initialize_setting(&AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT);
+}
+
+/// 初期化関数 (fAIUpdateMovementRestrictionsDistance)。
+pub fn initialize_setting_ai_update_movement_restrictions_distance() {
+    initialize_setting(&AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE);
+}
+
+/// 初期化関数 (iAICombatRestoreHealthPercentage)。
+pub fn initialize_setting_ai_combat_restore_health_percentage() {
+    initialize_setting(&AI_COMBAT_RESTORE_HEALTH_PERCENTAGE);
+}
+
+/// 初期化関数 (iAICombatRestoreMagickaPercentage)。
+pub fn initialize_setting_ai_combat_restore_magicka_percentage() {
+    initialize_setting(&AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE);
+}
+
+/// 初期化関数 (iAICombatRestoreFatiguePercentage)。
+pub fn initialize_setting_ai_combat_restore_fatigue_percentage() {
+    initialize_setting(&AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE);
+}
+
+/// 初期化関数 (fAIMagicTimer)。
+pub fn initialize_setting_ai_magic_timer() {
+    initialize_setting(&AI_MAGIC_TIMER);
+}
+
+/// 初期化関数 (iAICombatMinDetection)。
+pub fn initialize_setting_ai_combat_min_detection() {
+    initialize_setting(&AI_COMBAT_MIN_DETECTION);
+}
+
+/// 初期化関数 (sActivateNPCCalmed)。
+pub fn initialize_setting_activate_npc_calmed() {
+    initialize_setting(&ACTIVATE_NPC_CALMED);
+}
+
+/// 初期化関数 (sActivateCreatureCalmed)。
+pub fn initialize_setting_activate_creature_calmed() {
+    initialize_setting(&ACTIVATE_CREATURE_CALMED);
+}
+
+/// 初期化関数 (fCombatVulnerabilityMod)。
+pub fn initialize_setting_combat_vulnerability_mod() {
+    initialize_setting(&COMBAT_VULNERABILITY_MOD);
+}
+
+/// 初期化関数 (fCombatRelativeDamageMod)。
+pub fn initialize_setting_combat_relative_damage_mod() {
+    initialize_setting(&COMBAT_RELATIVE_DAMAGE_MOD);
+}
+
+/// 初期化関数 (fCombatDamageScale)。
+pub fn initialize_setting_combat_damage_scale() {
+    initialize_setting(&COMBAT_DAMAGE_SCALE);
+}
+
+/// 初期化関数 (fCombatDistanceMin)。
+pub fn initialize_setting_combat_distance_min() {
+    initialize_setting(&COMBAT_DISTANCE_MIN);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、34 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCheckPositionFallDistance)。
+pub fn initialize_setting_check_position_fall_distance() {
+    initialize_setting(&CHECK_POSITION_FALL_DISTANCE);
+}
+
+/// 初期化関数 (fAICombatSlopeDifference)。
+pub fn initialize_setting_ai_combat_slope_difference() {
+    initialize_setting(&AI_COMBAT_SLOPE_DIFFERENCE);
+}
+
+/// 初期化関数 (fPhysicsDamage1Mass)。
+pub fn initialize_setting_physics_damage1_mass() {
+    initialize_setting(&PHYSICS_DAMAGE1_MASS);
+}
+
+/// 初期化関数 (fPhysicsDamage2Mass)。
+pub fn initialize_setting_physics_damage2_mass() {
+    initialize_setting(&PHYSICS_DAMAGE2_MASS);
+}
+
+/// 初期化関数 (fPhysicsDamage3Mass)。
+pub fn initialize_setting_physics_damage3_mass() {
+    initialize_setting(&PHYSICS_DAMAGE3_MASS);
+}
+
+/// 初期化関数 (fPhysicsDamage1Damage)。
+pub fn initialize_setting_physics_damage1_damage() {
+    initialize_setting(&PHYSICS_DAMAGE1_DAMAGE);
+}
+
+/// 初期化関数 (fPhysicsDamage2Damage)。
+pub fn initialize_setting_physics_damage2_damage() {
+    initialize_setting(&PHYSICS_DAMAGE2_DAMAGE);
+}
+
+/// 初期化関数 (fPhysicsDamage3Damage)。
+pub fn initialize_setting_physics_damage3_damage() {
+    initialize_setting(&PHYSICS_DAMAGE3_DAMAGE);
+}
+
+/// 初期化関数 (fPhysicsDamageSpeedBase)。
+pub fn initialize_setting_physics_damage_speed_base() {
+    initialize_setting(&PHYSICS_DAMAGE_SPEED_BASE);
+}
+
+/// 初期化関数 (fPhysicsDamageSpeedMult)。
+pub fn initialize_setting_physics_damage_speed_mult() {
+    initialize_setting(&PHYSICS_DAMAGE_SPEED_MULT);
+}
+
+/// 初期化関数 (fPhysicsDamageSpeedMin)。
+pub fn initialize_setting_physics_damage_speed_min() {
+    initialize_setting(&PHYSICS_DAMAGE_SPEED_MIN);
+}
+
+/// 初期化関数 (fGetHitPainMult)。
+pub fn initialize_setting_get_hit_pain_mult() {
+    initialize_setting(&GET_HIT_PAIN_MULT);
+}
+
+/// 初期化関数 (fBeamWidthDefault)。
+pub fn initialize_setting_beam_width_default() {
+    initialize_setting(&BEAM_WIDTH_DEFAULT);
+}
+
+/// 初期化関数 (iMessIntactLimbDismemberChance)。
+pub fn initialize_setting_mess_intact_limb_dismember_chance() {
+    initialize_setting(&MESS_INTACT_LIMB_DISMEMBER_CHANCE);
+}
+
+/// 初期化関数 (iMessIntactLimbExplodeBonus)。
+pub fn initialize_setting_mess_intact_limb_explode_bonus() {
+    initialize_setting(&MESS_INTACT_LIMB_EXPLODE_BONUS);
+}
+
+/// 初期化関数 (iMessCrippledLimbExplodeBonus)。
+pub fn initialize_setting_mess_crippled_limb_explode_bonus() {
+    initialize_setting(&MESS_CRIPPLED_LIMB_EXPLODE_BONUS);
+}
+
+/// 初期化関数 (iMessTargetedLimbExplodeBonus)。
+pub fn initialize_setting_mess_targeted_limb_explode_bonus() {
+    initialize_setting(&MESS_TARGETED_LIMB_EXPLODE_BONUS);
+}
+
+/// 初期化関数 (iMessTorsoExplodeChance)。
+pub fn initialize_setting_mess_torso_explode_chance() {
+    initialize_setting(&MESS_TORSO_EXPLODE_CHANCE);
+}
+
+/// 初期化関数 (iCombatCrippledTorsoHitStaggerChance)。
+pub fn initialize_setting_combat_crippled_torso_hit_stagger_chance() {
+    initialize_setting(&COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE);
+}
+
+/// 初期化関数 (iDismemberBloodDecalCount)。
+pub fn initialize_setting_dismember_blood_decal_count() {
+    initialize_setting(&DISMEMBER_BLOOD_DECAL_COUNT);
+}
+
+/// 初期化関数 (fExplodeLimbRemovalDelay)。
+pub fn initialize_setting_explode_limb_removal_delay() {
+    initialize_setting(&EXPLODE_LIMB_REMOVAL_DELAY);
+}
+
+/// 初期化関数 (fExplodeLimbRemovalDelayVATS)。
+pub fn initialize_setting_explode_limb_removal_delay_vats() {
+    initialize_setting(&EXPLODE_LIMB_REMOVAL_DELAY_VATS);
+}
+
+/// 初期化関数 (fBloodSplatterDuration)。
+pub fn initialize_setting_blood_splatter_duration() {
+    initialize_setting(&BLOOD_SPLATTER_DURATION);
+}
+
+/// 初期化関数 (fBloodSplatterFadeStart)。
+pub fn initialize_setting_blood_splatter_fade_start() {
+    initialize_setting(&BLOOD_SPLATTER_FADE_START);
+}
+
+/// 初期化関数 (fBloodSplatterMinSize)。
+pub fn initialize_setting_blood_splatter_min_size() {
+    initialize_setting(&BLOOD_SPLATTER_MIN_SIZE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、35 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fBloodSplatterMaxSize)。
+pub fn initialize_setting_blood_splatter_max_size() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_SIZE);
+}
+
+/// 初期化関数 (fBloodSplatterMinOpacity)。
+pub fn initialize_setting_blood_splatter_min_opacity() {
+    initialize_setting(&BLOOD_SPLATTER_MIN_OPACITY);
+}
+
+/// 初期化関数 (fBloodSplatterMaxOpacity)。
+pub fn initialize_setting_blood_splatter_max_opacity() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_OPACITY);
+}
+
+/// 初期化関数 (fBloodSplatterMinOpacity2)。
+pub fn initialize_setting_blood_splatter_min_opacity2() {
+    initialize_setting(&BLOOD_SPLATTER_MIN_OPACITY2);
+}
+
+/// 初期化関数 (fBloodSplatterMaxOpacity2)。
+pub fn initialize_setting_blood_splatter_max_opacity2() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_OPACITY2);
+}
+
+/// 初期化関数 (fBloodSplatterOpacityChance)。
+pub fn initialize_setting_blood_splatter_opacity_chance() {
+    initialize_setting(&BLOOD_SPLATTER_OPACITY_CHANCE);
+}
+
+/// 初期化関数 (fBloodSplatterFlareOffsetScale)。
+pub fn initialize_setting_blood_splatter_flare_offset_scale() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE_OFFSET_SCALE);
+}
+
+/// 初期化関数 (fBloodSplatterFlareSize)。
+pub fn initialize_setting_blood_splatter_flare_size() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE_SIZE);
+}
+
+/// 初期化関数 (fBloodSplatterFlareMult)。
+pub fn initialize_setting_blood_splatter_flare_mult() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE_MULT);
+}
+
+/// 初期化関数 (iBloodSplatterMaxCount)。
+pub fn initialize_setting_blood_splatter_max_count() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_COUNT);
+}
+
+/// 初期化関数 (sBloodSplatterAlpha01OPTFilename)。
+pub fn initialize_setting_blood_splatter_alpha01_opt_filename() {
+    initialize_setting(&BLOOD_SPLATTER_ALPHA01_OPT_FILENAME);
+}
+
+/// 初期化関数 (sBloodSplatterColor01OPTFilename)。
+pub fn initialize_setting_blood_splatter_color01_opt_filename() {
+    initialize_setting(&BLOOD_SPLATTER_COLOR01_OPT_FILENAME);
+}
+
+/// 初期化関数 (sBloodSplatterFlare01Filename)。
+pub fn initialize_setting_blood_splatter_flare01_filename() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE01_FILENAME);
+}
+
+/// 初期化関数 (fBloodSplatterCountBase)。
+pub fn initialize_setting_blood_splatter_count_base() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_BASE);
+}
+
+/// 初期化関数 (fBloodSplatterCountDamageBase)。
+pub fn initialize_setting_blood_splatter_count_damage_base() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_DAMAGE_BASE);
+}
+
+/// 初期化関数 (fBloodSplatterCountDamageMult)。
+pub fn initialize_setting_blood_splatter_count_damage_mult() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fBloodSplatterCountRandomMargin)。
+pub fn initialize_setting_blood_splatter_count_random_margin() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_RANDOM_MARGIN);
+}
+
+/// 初期化関数 (fCombatEnvironmentBloodChance)。
+pub fn initialize_setting_combat_environment_blood_chance() {
+    initialize_setting(&COMBAT_ENVIRONMENT_BLOOD_CHANCE);
+}
+
+/// 初期化関数 (fCombatSneakAttackBonusMult)。
+pub fn initialize_setting_combat_sneak_attack_bonus_mult() {
+    initialize_setting(&COMBAT_SNEAK_ATTACK_BONUS_MULT);
+}
+
+/// 初期化関数 (fCombatDamageBonusSneakingMult)。
+pub fn initialize_setting_combat_damage_bonus_sneaking_mult() {
+    initialize_setting(&COMBAT_DAMAGE_BONUS_SNEAKING_MULT);
+}
+
+/// 初期化関数 (fCombatDamageBonusMeleeSneakingMult)。
+pub fn initialize_setting_combat_damage_bonus_melee_sneaking_mult() {
+    initialize_setting(&COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT);
+}
+
+/// 初期化関数 (fMinimumFatigue)。
+pub fn initialize_setting_minimum_fatigue() {
+    initialize_setting(&MINIMUM_FATIGUE);
+}
+
+/// 初期化関数 (iWeaponCriticalHitDropChance)。
+pub fn initialize_setting_weapon_critical_hit_drop_chance() {
+    initialize_setting(&WEAPON_CRITICAL_HIT_DROP_CHANCE);
+}
+
+/// 初期化関数 (fCombatPlayerLimbDamageMult)。
+pub fn initialize_setting_combat_player_limb_damage_mult() {
+    initialize_setting(&COMBAT_PLAYER_LIMB_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fCombatDismemberedLimbVelocity)。
+pub fn initialize_setting_combat_dismembered_limb_velocity() {
+    initialize_setting(&COMBAT_DISMEMBERED_LIMB_VELOCITY);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、36 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCombatUnarmedCritDamageMult)。
+pub fn initialize_setting_combat_unarmed_crit_damage_mult() {
+    initialize_setting(&COMBAT_UNARMED_CRIT_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fAIExplosiveWeaponDamageMult)。
+pub fn initialize_setting_ai_explosive_weapon_damage_mult() {
+    initialize_setting(&AI_EXPLOSIVE_WEAPON_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fAIExplosiveWeaponRangeMult)。
+pub fn initialize_setting_ai_explosive_weapon_range_mult() {
+    initialize_setting(&AI_EXPLOSIVE_WEAPON_RANGE_MULT);
+}
+
+/// 初期化関数 (fDamageArmConditionMult)。
+pub fn initialize_setting_damage_arm_condition_mult() {
+    initialize_setting(&DAMAGE_ARM_CONDITION_MULT);
+}
+
+/// 初期化関数 (fDamageArmConditionBase)。
+pub fn initialize_setting_damage_arm_condition_base() {
+    initialize_setting(&DAMAGE_ARM_CONDITION_BASE);
+}
+
+/// 初期化関数 (iMinClipSizeToAddReloadDelay)。
+pub fn initialize_setting_min_clip_size_to_add_reload_delay() {
+    initialize_setting(&MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY);
+}
+
+/// 初期化関数 (fUnarmedNPCDPSMult)。
+pub fn initialize_setting_unarmed_npcdps_mult() {
+    initialize_setting(&UNARMED_NPCDPS_MULT);
+}
+
+/// 初期化関数 (fUnarmedCreatureDPSMult)。
+pub fn initialize_setting_unarmed_creature_dps_mult() {
+    initialize_setting(&UNARMED_CREATURE_DPS_MULT);
+}
+
+/// 初期化関数 (fUnarmedDamageMult)。
+pub fn initialize_setting_unarmed_damage_mult() {
+    initialize_setting(&UNARMED_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fVATSDamageToWeaponMult)。
+pub fn initialize_setting_vats_damage_to_weapon_mult() {
+    initialize_setting(&VATS_DAMAGE_TO_WEAPON_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponGunMult)。
+pub fn initialize_setting_damage_to_weapon_gun_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_GUN_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponEnergyMult)。
+pub fn initialize_setting_damage_to_weapon_energy_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_ENERGY_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponLauncherMult)。
+pub fn initialize_setting_damage_to_weapon_launcher_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_LAUNCHER_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponMeleeMult)。
+pub fn initialize_setting_damage_to_weapon_melee_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_MELEE_MULT);
+}
+
+/// 初期化関数 (fArmorRatingMax)。
+pub fn initialize_setting_armor_rating_max() {
+    initialize_setting(&ARMOR_RATING_MAX);
+}
+
+/// 初期化関数 (fArmorRatingBase)。
+pub fn initialize_setting_armor_rating_base() {
+    initialize_setting(&ARMOR_RATING_BASE);
+}
+
+/// 初期化関数 (fArmorRatingMult)。
+pub fn initialize_setting_armor_rating_mult() {
+    initialize_setting(&ARMOR_RATING_MULT);
+}
+
+/// 初期化関数 (fArmorRatingConditionBase)。
+pub fn initialize_setting_armor_rating_condition_base() {
+    initialize_setting(&ARMOR_RATING_CONDITION_BASE);
+}
+
+/// 初期化関数 (fArmorRatingConditionMult)。
+pub fn initialize_setting_armor_rating_condition_mult() {
+    initialize_setting(&ARMOR_RATING_CONDITION_MULT);
+}
+
+/// 初期化関数 (fKnockdownBaseHealthThreshold)。
+pub fn initialize_setting_knockdown_base_health_threshold() {
+    initialize_setting(&KNOCKDOWN_BASE_HEALTH_THRESHOLD);
+}
+
+/// 初期化関数 (fKnockdownCurrentHealthThreshold)。
+pub fn initialize_setting_knockdown_current_health_threshold() {
+    initialize_setting(&KNOCKDOWN_CURRENT_HEALTH_THRESHOLD);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeNoviceMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_novice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanNoviceMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_novice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeApprenticeMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_apprentice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanApprenticeMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_apprentice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、37 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPerkSneakAttackMeleeJourneymanMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_journeyman_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanJourneymanMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_journeyman_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeExpertMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_expert_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanExpertMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_expert_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeMasterMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_master_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_MASTER_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanMasterMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_master_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT);
+}
+
+/// 初期化関数 (iCombatDismemberPartChance)。
+pub fn initialize_setting_combat_dismember_part_chance() {
+    initialize_setting(&COMBAT_DISMEMBER_PART_CHANCE);
+}
+
+/// 初期化関数 (iCombatExplodePartChance)。
+pub fn initialize_setting_combat_explode_part_chance() {
+    initialize_setting(&COMBAT_EXPLODE_PART_CHANCE);
+}
+
+/// 初期化関数 (fVATSThrownWeaponRangeMult)。
+pub fn initialize_setting_vats_thrown_weapon_range_mult() {
+    initialize_setting(&VATS_THROWN_WEAPON_RANGE_MULT);
+}
+
+/// 初期化関数 (fVATSMaxChance)。
+pub fn initialize_setting_vats_max_chance() {
+    initialize_setting(&VATS_MAX_CHANCE);
+}
+
+/// 初期化関数 (fVATSRangeSpreadMax)。
+pub fn initialize_setting_vats_range_spread_max() {
+    initialize_setting(&VATS_RANGE_SPREAD_MAX);
+}
+
+/// 初期化関数 (fVATSHitChanceMult)。
+pub fn initialize_setting_vats_hit_chance_mult() {
+    initialize_setting(&VATS_HIT_CHANCE_MULT);
+}
+
+/// 初期化関数 (fVATSDistanceFactor)。
+pub fn initialize_setting_vats_distance_factor() {
+    initialize_setting(&VATS_DISTANCE_FACTOR);
+}
+
+/// 初期化関数 (fVATSSpreadMult)。
+pub fn initialize_setting_vats_spread_mult() {
+    initialize_setting(&VATS_SPREAD_MULT);
+}
+
+/// 初期化関数 (fVATSScreenPercentFactor)。
+pub fn initialize_setting_vats_screen_percent_factor() {
+    initialize_setting(&VATS_SCREEN_PERCENT_FACTOR);
+}
+
+/// 初期化関数 (fVATSMeleeChanceMult)。
+pub fn initialize_setting_vats_melee_chance_mult() {
+    initialize_setting(&VATS_MELEE_CHANCE_MULT);
+}
+
+/// 初期化関数 (fVATSSkillFactor)。
+pub fn initialize_setting_vats_skill_factor() {
+    initialize_setting(&VATS_SKILL_FACTOR);
+}
+
+/// 初期化関数 (fVATSMeleeArmConditionMult)。
+pub fn initialize_setting_vats_melee_arm_condition_mult() {
+    initialize_setting(&VATS_MELEE_ARM_CONDITION_MULT);
+}
+
+/// 初期化関数 (fVATSMeleeArmConditionBase)。
+pub fn initialize_setting_vats_melee_arm_condition_base() {
+    initialize_setting(&VATS_MELEE_ARM_CONDITION_BASE);
+}
+
+/// 初期化関数 (fVATSStealthMult)。
+pub fn initialize_setting_vats_stealth_mult() {
+    initialize_setting(&VATS_STEALTH_MULT);
+}
+
+/// 初期化関数 (fVATSGrenadeTargetArea)。
+pub fn initialize_setting_vats_grenade_target_area() {
+    initialize_setting(&VATS_GRENADE_TARGET_AREA);
+}
+
+/// 初期化関数 (fVATSGrenadeTargetMelee)。
+pub fn initialize_setting_vats_grenade_target_melee() {
+    initialize_setting(&VATS_GRENADE_TARGET_MELEE);
+}
+
+/// 初期化関数 (fVATSDestructibleMult)。
+pub fn initialize_setting_vats_destructible_mult() {
+    initialize_setting(&VATS_DESTRUCTIBLE_MULT);
+}
+
+/// 初期化関数 (fVATSGrenadeChanceMult)。
+pub fn initialize_setting_vats_grenade_chance_mult() {
+    initialize_setting(&VATS_GRENADE_CHANCE_MULT);
+}
+
+/// 初期化関数 (fVATSGrenadeRangeMult)。
+pub fn initialize_setting_vats_grenade_range_mult() {
+    initialize_setting(&VATS_GRENADE_RANGE_MULT);
+}
+
 
 
 
@@ -8637,6 +9582,401 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatGiantCreatureReachMult", 0x4000_0000),
+            ("fCreatureDefaultTurningSpeed", 0x4234_0000),
+            ("iCombatCastDrainMinimumValue", 0x0000_0001),
+            ("fCombatLineOfSightTimer", 0x3e80_0000),
+            ("fCombatCollectAlliesTimer", 0x3f80_0000),
+            ("fCombatMonitorBuffsTimer", 0x4040_0000),
+            ("fCombatInTheWayTimer", 0x3f80_0000),
+            ("fCombatBuffStandoffTimer", 0x4040_0000),
+            ("fCombatBuffMaxTimer", 0x40c0_0000),
+            ("fCombatRangedStandoffTimer", 0x40c0_0000),
+            ("iAICombatMaxAllySummonCount", 0x0000_0003),
+            ("fAICombatNoAreaEffectAllyDistance", 0x43af_0000),
+            ("fAICombatTargetUnreachablePriorityMult", 0x3e80_0000),
+            ("fAIUpdateMovementRestrictionsDistance", 0x4240_0000),
+            ("iAICombatRestoreHealthPercentage", 0x0000_001e),
+            ("iAICombatRestoreMagickaPercentage", 0x0000_001e),
+            ("iAICombatRestoreFatiguePercentage", 0x0000_001e),
+            ("fAIMagicTimer", 0x4040_0000),
+            ("iAICombatMinDetection", 0xffff_ffce),
+            ("sActivateNPCCalmed", 0x00de_dbf4),
+            ("sActivateCreatureCalmed", 0x00de_dc28),
+            ("fCombatVulnerabilityMod", 0x3dcc_cccd),
+            ("fCombatRelativeDamageMod", 0x42c8_0000),
+            ("fCombatDamageScale", 0x3f00_0000),
+            ("fCombatDistanceMin", 0x43c8_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_GIANT_CREATURE_REACH_MULT.value_as_f32(), 2.0);
+        assert_eq!(CREATURE_DEFAULT_TURNING_SPEED.value_as_f32(), 45.0);
+        assert_eq!(COMBAT_CAST_DRAIN_MINIMUM_VALUE.value_as_i32(), 1);
+        assert_eq!(COMBAT_LINE_OF_SIGHT_TIMER.value_as_f32(), 0.25);
+        assert_eq!(COMBAT_COLLECT_ALLIES_TIMER.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_MONITOR_BUFFS_TIMER.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_IN_THE_WAY_TIMER.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_BUFF_STANDOFF_TIMER.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_BUFF_MAX_TIMER.value_as_f32(), 6.0);
+        assert_eq!(COMBAT_RANGED_STANDOFF_TIMER.value_as_f32(), 6.0);
+        assert_eq!(AI_COMBAT_MAX_ALLY_SUMMON_COUNT.value_as_i32(), 3);
+        assert_eq!(AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE.value_as_f32(), 350.0);
+        assert_eq!(AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT.value_as_f32(), 0.25);
+        assert_eq!(AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE.value_as_f32(), 48.0);
+        assert_eq!(AI_COMBAT_RESTORE_HEALTH_PERCENTAGE.value_as_i32(), 30);
+        assert_eq!(AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE.value_as_i32(), 30);
+        assert_eq!(AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE.value_as_i32(), 30);
+        assert_eq!(AI_MAGIC_TIMER.value_as_f32(), 3.0);
+        assert_eq!(AI_COMBAT_MIN_DETECTION.value_as_i32(), -50);
+        assert_eq!(ACTIVATE_NPC_CALMED.value_bits(), 0x00de_dbf4);
+        assert_eq!(ACTIVATE_CREATURE_CALMED.value_bits(), 0x00de_dc28);
+        assert_eq!(COMBAT_VULNERABILITY_MOD.value_as_f32(), 0.1);
+        assert_eq!(COMBAT_RELATIVE_DAMAGE_MOD.value_as_f32(), 100.0);
+        assert_eq!(COMBAT_DAMAGE_SCALE.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_DISTANCE_MIN.value_as_f32(), 400.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn thirty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCheckPositionFallDistance", 0x4290_0000),
+            ("fAICombatSlopeDifference", 0x4240_0000),
+            ("fPhysicsDamage1Mass", 0x4120_0000),
+            ("fPhysicsDamage2Mass", 0x4248_0000),
+            ("fPhysicsDamage3Mass", 0x42c8_0000),
+            ("fPhysicsDamage1Damage", 0x3f80_0000),
+            ("fPhysicsDamage2Damage", 0x40a0_0000),
+            ("fPhysicsDamage3Damage", 0x4120_0000),
+            ("fPhysicsDamageSpeedBase", 0x3f80_0000),
+            ("fPhysicsDamageSpeedMult", 0x38d1_b717),
+            ("fPhysicsDamageSpeedMin", 0x43fa_0000),
+            ("fGetHitPainMult", 0x3fc0_0000),
+            ("fBeamWidthDefault", 0x40a0_0000),
+            ("iMessIntactLimbDismemberChance", 0x0000_004b),
+            ("iMessIntactLimbExplodeBonus", 0x0000_0032),
+            ("iMessCrippledLimbExplodeBonus", 0x0000_0032),
+            ("iMessTargetedLimbExplodeBonus", 0x0000_0032),
+            ("iMessTorsoExplodeChance", 0x0000_0032),
+            ("iCombatCrippledTorsoHitStaggerChance", 0x0000_0032),
+            ("iDismemberBloodDecalCount", 0x0000_000a),
+            ("fExplodeLimbRemovalDelay", 0x3e80_0000),
+            ("fExplodeLimbRemovalDelayVATS", 0x3e80_0000),
+            ("fBloodSplatterDuration", 0x40a0_0000),
+            ("fBloodSplatterFadeStart", 0x3f4c_cccd),
+            ("fBloodSplatterMinSize", 0x3ccc_cccd),
+        ];
+        for (setting, (name, bits)) in THIRTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(CHECK_POSITION_FALL_DISTANCE.value_as_f32(), 72.0);
+        assert_eq!(AI_COMBAT_SLOPE_DIFFERENCE.value_as_f32(), 48.0);
+        assert_eq!(PHYSICS_DAMAGE1_MASS.value_as_f32(), 10.0);
+        assert_eq!(PHYSICS_DAMAGE2_MASS.value_as_f32(), 50.0);
+        assert_eq!(PHYSICS_DAMAGE3_MASS.value_as_f32(), 100.0);
+        assert_eq!(PHYSICS_DAMAGE1_DAMAGE.value_as_f32(), 1.0);
+        assert_eq!(PHYSICS_DAMAGE2_DAMAGE.value_as_f32(), 5.0);
+        assert_eq!(PHYSICS_DAMAGE3_DAMAGE.value_as_f32(), 10.0);
+        assert_eq!(PHYSICS_DAMAGE_SPEED_BASE.value_as_f32(), 1.0);
+        assert_eq!(PHYSICS_DAMAGE_SPEED_MULT.value_as_f32(), 0.0001);
+        assert_eq!(PHYSICS_DAMAGE_SPEED_MIN.value_as_f32(), 500.0);
+        assert_eq!(GET_HIT_PAIN_MULT.value_as_f32(), 1.5);
+        assert_eq!(BEAM_WIDTH_DEFAULT.value_as_f32(), 5.0);
+        assert_eq!(MESS_INTACT_LIMB_DISMEMBER_CHANCE.value_as_i32(), 75);
+        assert_eq!(MESS_INTACT_LIMB_EXPLODE_BONUS.value_as_i32(), 50);
+        assert_eq!(MESS_CRIPPLED_LIMB_EXPLODE_BONUS.value_as_i32(), 50);
+        assert_eq!(MESS_TARGETED_LIMB_EXPLODE_BONUS.value_as_i32(), 50);
+        assert_eq!(MESS_TORSO_EXPLODE_CHANCE.value_as_i32(), 50);
+        assert_eq!(COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE.value_as_i32(), 50);
+        assert_eq!(DISMEMBER_BLOOD_DECAL_COUNT.value_as_i32(), 10);
+        assert_eq!(EXPLODE_LIMB_REMOVAL_DELAY.value_as_f32(), 0.25);
+        assert_eq!(EXPLODE_LIMB_REMOVAL_DELAY_VATS.value_as_f32(), 0.25);
+        assert_eq!(BLOOD_SPLATTER_DURATION.value_as_f32(), 5.0);
+        assert_eq!(BLOOD_SPLATTER_FADE_START.value_as_f32(), 0.8);
+        assert_eq!(BLOOD_SPLATTER_MIN_SIZE.value_as_f32(), 0.025);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn thirty_fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fBloodSplatterMaxSize", 0x3e00_0000),
+            ("fBloodSplatterMinOpacity", 0x3dcc_cccd),
+            ("fBloodSplatterMaxOpacity", 0x3f80_0000),
+            ("fBloodSplatterMinOpacity2", 0x3dcc_cccd),
+            ("fBloodSplatterMaxOpacity2", 0x3f80_0000),
+            ("fBloodSplatterOpacityChance", 0x3f4c_cccd),
+            ("fBloodSplatterFlareOffsetScale", 0x3edc_28f6),
+            ("fBloodSplatterFlareSize", 0x3d85_1eb8),
+            ("fBloodSplatterFlareMult", 0x3f80_0000),
+            ("iBloodSplatterMaxCount", 0x0000_000a),
+            ("sBloodSplatterAlpha01OPTFilename", 0x00de_e058),
+            ("sBloodSplatterColor01OPTFilename", 0x00de_e0a4),
+            ("sBloodSplatterFlare01Filename", 0x00de_e0f0),
+            ("fBloodSplatterCountBase", 0x4000_0000),
+            ("fBloodSplatterCountDamageBase", 0x0000_0000),
+            ("fBloodSplatterCountDamageMult", 0x3dcc_cccd),
+            ("fBloodSplatterCountRandomMargin", 0x3f80_0000),
+            ("fCombatEnvironmentBloodChance", 0x3f40_0000),
+            ("fCombatSneakAttackBonusMult", 0x4040_0000),
+            ("fCombatDamageBonusSneakingMult", 0x3f80_0000),
+            ("fCombatDamageBonusMeleeSneakingMult", 0x40a0_0000),
+            ("fMinimumFatigue", 0xc1c8_0000),
+            ("iWeaponCriticalHitDropChance", 0x0000_0064),
+            ("fCombatPlayerLimbDamageMult", 0x3f00_0000),
+            ("fCombatDismemberedLimbVelocity", 0x4120_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BLOOD_SPLATTER_MAX_SIZE.value_as_f32(), 0.125);
+        assert_eq!(BLOOD_SPLATTER_MIN_OPACITY.value_as_f32(), 0.1);
+        assert_eq!(BLOOD_SPLATTER_MAX_OPACITY.value_as_f32(), 1.0);
+        assert_eq!(BLOOD_SPLATTER_MIN_OPACITY2.value_as_f32(), 0.1);
+        assert_eq!(BLOOD_SPLATTER_MAX_OPACITY2.value_as_f32(), 1.0);
+        assert_eq!(BLOOD_SPLATTER_OPACITY_CHANCE.value_as_f32(), 0.8);
+        assert_eq!(BLOOD_SPLATTER_FLARE_OFFSET_SCALE.value_as_f32(), 0.43);
+        assert_eq!(BLOOD_SPLATTER_FLARE_SIZE.value_as_f32(), 0.065);
+        assert_eq!(BLOOD_SPLATTER_FLARE_MULT.value_as_f32(), 1.0);
+        assert_eq!(BLOOD_SPLATTER_MAX_COUNT.value_as_i32(), 10);
+        assert_eq!(BLOOD_SPLATTER_ALPHA01_OPT_FILENAME.value_bits(), 0x00de_e058);
+        assert_eq!(BLOOD_SPLATTER_COLOR01_OPT_FILENAME.value_bits(), 0x00de_e0a4);
+        assert_eq!(BLOOD_SPLATTER_FLARE01_FILENAME.value_bits(), 0x00de_e0f0);
+        assert_eq!(BLOOD_SPLATTER_COUNT_BASE.value_as_f32(), 2.0);
+        assert_eq!(BLOOD_SPLATTER_COUNT_DAMAGE_BASE.value_as_f32(), 0.0);
+        assert_eq!(BLOOD_SPLATTER_COUNT_DAMAGE_MULT.value_as_f32(), 0.1);
+        assert_eq!(BLOOD_SPLATTER_COUNT_RANDOM_MARGIN.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_ENVIRONMENT_BLOOD_CHANCE.value_as_f32(), 0.75);
+        assert_eq!(COMBAT_SNEAK_ATTACK_BONUS_MULT.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_DAMAGE_BONUS_SNEAKING_MULT.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT.value_as_f32(), 5.0);
+        assert_eq!(MINIMUM_FATIGUE.value_as_f32(), -25.0);
+        assert_eq!(WEAPON_CRITICAL_HIT_DROP_CHANCE.value_as_i32(), 100);
+        assert_eq!(COMBAT_PLAYER_LIMB_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_DISMEMBERED_LIMB_VELOCITY.value_as_f32(), 10.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn thirty_sixth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatUnarmedCritDamageMult", 0x3f00_0000),
+            ("fAIExplosiveWeaponDamageMult", 0x3f80_0000),
+            ("fAIExplosiveWeaponRangeMult", 0x3f80_0000),
+            ("fDamageArmConditionMult", 0x3f4c_cccd),
+            ("fDamageArmConditionBase", 0x3e4c_cccd),
+            ("iMinClipSizeToAddReloadDelay", 0x0000_0002),
+            ("fUnarmedNPCDPSMult", 0x3fc8_f5c3),
+            ("fUnarmedCreatureDPSMult", 0x3f80_0000),
+            ("fUnarmedDamageMult", 0x3f00_0000),
+            ("fVATSDamageToWeaponMult", 0x4000_0000),
+            ("fDamageToWeaponGunMult", 0x3c23_d70a),
+            ("fDamageToWeaponEnergyMult", 0x3c23_d70a),
+            ("fDamageToWeaponLauncherMult", 0x3c23_d70a),
+            ("fDamageToWeaponMeleeMult", 0x3c23_d70a),
+            ("fArmorRatingMax", 0x3f80_0000),
+            ("fArmorRatingBase", 0x3eb3_3333),
+            ("fArmorRatingMult", 0x3f80_0000),
+            ("fArmorRatingConditionBase", 0x0000_0000),
+            ("fArmorRatingConditionMult", 0x3f80_0000),
+            ("fKnockdownBaseHealthThreshold", 0x4296_0000),
+            ("fKnockdownCurrentHealthThreshold", 0x41c8_0000),
+            ("fPerkSneakAttackMeleeNoviceMult", 0x4080_0000),
+            ("fPerkSneakAttackMarksmanNoviceMult", 0x40c0_0000),
+            ("fPerkSneakAttackMeleeApprenticeMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanApprenticeMult", 0x4100_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_SIXTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_UNARMED_CRIT_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(AI_EXPLOSIVE_WEAPON_DAMAGE_MULT.value_as_f32(), 1.0);
+        assert_eq!(AI_EXPLOSIVE_WEAPON_RANGE_MULT.value_as_f32(), 1.0);
+        assert_eq!(DAMAGE_ARM_CONDITION_MULT.value_as_f32(), 0.8);
+        assert_eq!(DAMAGE_ARM_CONDITION_BASE.value_as_f32(), 0.2);
+        assert_eq!(MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY.value_as_i32(), 2);
+        assert_eq!(UNARMED_NPCDPS_MULT.value_as_f32(), 1.57);
+        assert_eq!(UNARMED_CREATURE_DPS_MULT.value_as_f32(), 1.0);
+        assert_eq!(UNARMED_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(VATS_DAMAGE_TO_WEAPON_MULT.value_as_f32(), 2.0);
+        assert_eq!(DAMAGE_TO_WEAPON_GUN_MULT.value_as_f32(), 0.01);
+        assert_eq!(DAMAGE_TO_WEAPON_ENERGY_MULT.value_as_f32(), 0.01);
+        assert_eq!(DAMAGE_TO_WEAPON_LAUNCHER_MULT.value_as_f32(), 0.01);
+        assert_eq!(DAMAGE_TO_WEAPON_MELEE_MULT.value_as_f32(), 0.01);
+        assert_eq!(ARMOR_RATING_MAX.value_as_f32(), 1.0);
+        assert_eq!(ARMOR_RATING_BASE.value_as_f32(), 0.35);
+        assert_eq!(ARMOR_RATING_MULT.value_as_f32(), 1.0);
+        assert_eq!(ARMOR_RATING_CONDITION_BASE.value_as_f32(), 0.0);
+        assert_eq!(ARMOR_RATING_CONDITION_MULT.value_as_f32(), 1.0);
+        assert_eq!(KNOCKDOWN_BASE_HEALTH_THRESHOLD.value_as_f32(), 75.0);
+        assert_eq!(KNOCKDOWN_CURRENT_HEALTH_THRESHOLD.value_as_f32(), 25.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT.value_as_f32(), 4.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT.value_as_f32(), 8.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_sixth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_SIXTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_SIXTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_SIXTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn thirty_seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPerkSneakAttackMeleeJourneymanMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanJourneymanMult", 0x4100_0000),
+            ("fPerkSneakAttackMeleeExpertMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanExpertMult", 0x4100_0000),
+            ("fPerkSneakAttackMeleeMasterMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanMasterMult", 0x4100_0000),
+            ("iCombatDismemberPartChance", 0x0000_0019),
+            ("iCombatExplodePartChance", 0x0000_0005),
+            ("fVATSThrownWeaponRangeMult", 0x4000_0000),
+            ("fVATSMaxChance", 0x42be_0000),
+            ("fVATSRangeSpreadMax", 0x4000_0000),
+            ("fVATSHitChanceMult", 0x3f80_0000),
+            ("fVATSDistanceFactor", 0x4000_0000),
+            ("fVATSSpreadMult", 0x3f80_0000),
+            ("fVATSScreenPercentFactor", 0x3f80_0000),
+            ("fVATSMeleeChanceMult", 0x3f80_0000),
+            ("fVATSSkillFactor", 0x3f80_0000),
+            ("fVATSMeleeArmConditionMult", 0x3f4c_cccd),
+            ("fVATSMeleeArmConditionBase", 0x3e4c_cccd),
+            ("fVATSStealthMult", 0x3f00_0000),
+            ("fVATSGrenadeTargetArea", 0x41c8_0000),
+            ("fVATSGrenadeTargetMelee", 0x3f40_0000),
+            ("fVATSDestructibleMult", 0x3fa0_0000),
+            ("fVATSGrenadeChanceMult", 0x3f80_0000),
+            ("fVATSGrenadeRangeMult", 0x4000_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT.value_as_f32(), 8.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT.value_as_f32(), 8.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_MASTER_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT.value_as_f32(), 8.0);
+        assert_eq!(COMBAT_DISMEMBER_PART_CHANCE.value_as_i32(), 25);
+        assert_eq!(COMBAT_EXPLODE_PART_CHANCE.value_as_i32(), 5);
+        assert_eq!(VATS_THROWN_WEAPON_RANGE_MULT.value_as_f32(), 2.0);
+        assert_eq!(VATS_MAX_CHANCE.value_as_f32(), 95.0);
+        assert_eq!(VATS_RANGE_SPREAD_MAX.value_as_f32(), 2.0);
+        assert_eq!(VATS_HIT_CHANCE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_DISTANCE_FACTOR.value_as_f32(), 2.0);
+        assert_eq!(VATS_SPREAD_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_SCREEN_PERCENT_FACTOR.value_as_f32(), 1.0);
+        assert_eq!(VATS_MELEE_CHANCE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_SKILL_FACTOR.value_as_f32(), 1.0);
+        assert_eq!(VATS_MELEE_ARM_CONDITION_MULT.value_as_f32(), 0.8);
+        assert_eq!(VATS_MELEE_ARM_CONDITION_BASE.value_as_f32(), 0.2);
+        assert_eq!(VATS_STEALTH_MULT.value_as_f32(), 0.5);
+        assert_eq!(VATS_GRENADE_TARGET_AREA.value_as_f32(), 25.0);
+        assert_eq!(VATS_GRENADE_TARGET_MELEE.value_as_f32(), 0.75);
+        assert_eq!(VATS_DESTRUCTIBLE_MULT.value_as_f32(), 1.25);
+        assert_eq!(VATS_GRENADE_CHANCE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_GRENADE_RANGE_MULT.value_as_f32(), 2.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -8703,7 +10043,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 800] = [
+        let initializers: [fn(); 925] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -9504,6 +10844,131 @@ mod tests {
             initialize_setting_perk_hand_to_hand_block_recoil_chance,
             initialize_setting_perk_light_armor_master_rating_mult,
             initialize_setting_perk_light_armor_master_min_sum,
+            initialize_setting_combat_giant_creature_reach_mult,
+            initialize_setting_creature_default_turning_speed,
+            initialize_setting_combat_cast_drain_minimum_value,
+            initialize_setting_combat_line_of_sight_timer,
+            initialize_setting_combat_collect_allies_timer,
+            initialize_setting_combat_monitor_buffs_timer,
+            initialize_setting_combat_in_the_way_timer,
+            initialize_setting_combat_buff_standoff_timer,
+            initialize_setting_combat_buff_max_timer,
+            initialize_setting_combat_ranged_standoff_timer,
+            initialize_setting_ai_combat_max_ally_summon_count,
+            initialize_setting_ai_combat_no_area_effect_ally_distance,
+            initialize_setting_ai_combat_target_unreachable_priority_mult,
+            initialize_setting_ai_update_movement_restrictions_distance,
+            initialize_setting_ai_combat_restore_health_percentage,
+            initialize_setting_ai_combat_restore_magicka_percentage,
+            initialize_setting_ai_combat_restore_fatigue_percentage,
+            initialize_setting_ai_magic_timer,
+            initialize_setting_ai_combat_min_detection,
+            initialize_setting_activate_npc_calmed,
+            initialize_setting_activate_creature_calmed,
+            initialize_setting_combat_vulnerability_mod,
+            initialize_setting_combat_relative_damage_mod,
+            initialize_setting_combat_damage_scale,
+            initialize_setting_combat_distance_min,
+            initialize_setting_check_position_fall_distance,
+            initialize_setting_ai_combat_slope_difference,
+            initialize_setting_physics_damage1_mass,
+            initialize_setting_physics_damage2_mass,
+            initialize_setting_physics_damage3_mass,
+            initialize_setting_physics_damage1_damage,
+            initialize_setting_physics_damage2_damage,
+            initialize_setting_physics_damage3_damage,
+            initialize_setting_physics_damage_speed_base,
+            initialize_setting_physics_damage_speed_mult,
+            initialize_setting_physics_damage_speed_min,
+            initialize_setting_get_hit_pain_mult,
+            initialize_setting_beam_width_default,
+            initialize_setting_mess_intact_limb_dismember_chance,
+            initialize_setting_mess_intact_limb_explode_bonus,
+            initialize_setting_mess_crippled_limb_explode_bonus,
+            initialize_setting_mess_targeted_limb_explode_bonus,
+            initialize_setting_mess_torso_explode_chance,
+            initialize_setting_combat_crippled_torso_hit_stagger_chance,
+            initialize_setting_dismember_blood_decal_count,
+            initialize_setting_explode_limb_removal_delay,
+            initialize_setting_explode_limb_removal_delay_vats,
+            initialize_setting_blood_splatter_duration,
+            initialize_setting_blood_splatter_fade_start,
+            initialize_setting_blood_splatter_min_size,
+            initialize_setting_blood_splatter_max_size,
+            initialize_setting_blood_splatter_min_opacity,
+            initialize_setting_blood_splatter_max_opacity,
+            initialize_setting_blood_splatter_min_opacity2,
+            initialize_setting_blood_splatter_max_opacity2,
+            initialize_setting_blood_splatter_opacity_chance,
+            initialize_setting_blood_splatter_flare_offset_scale,
+            initialize_setting_blood_splatter_flare_size,
+            initialize_setting_blood_splatter_flare_mult,
+            initialize_setting_blood_splatter_max_count,
+            initialize_setting_blood_splatter_alpha01_opt_filename,
+            initialize_setting_blood_splatter_color01_opt_filename,
+            initialize_setting_blood_splatter_flare01_filename,
+            initialize_setting_blood_splatter_count_base,
+            initialize_setting_blood_splatter_count_damage_base,
+            initialize_setting_blood_splatter_count_damage_mult,
+            initialize_setting_blood_splatter_count_random_margin,
+            initialize_setting_combat_environment_blood_chance,
+            initialize_setting_combat_sneak_attack_bonus_mult,
+            initialize_setting_combat_damage_bonus_sneaking_mult,
+            initialize_setting_combat_damage_bonus_melee_sneaking_mult,
+            initialize_setting_minimum_fatigue,
+            initialize_setting_weapon_critical_hit_drop_chance,
+            initialize_setting_combat_player_limb_damage_mult,
+            initialize_setting_combat_dismembered_limb_velocity,
+            initialize_setting_combat_unarmed_crit_damage_mult,
+            initialize_setting_ai_explosive_weapon_damage_mult,
+            initialize_setting_ai_explosive_weapon_range_mult,
+            initialize_setting_damage_arm_condition_mult,
+            initialize_setting_damage_arm_condition_base,
+            initialize_setting_min_clip_size_to_add_reload_delay,
+            initialize_setting_unarmed_npcdps_mult,
+            initialize_setting_unarmed_creature_dps_mult,
+            initialize_setting_unarmed_damage_mult,
+            initialize_setting_vats_damage_to_weapon_mult,
+            initialize_setting_damage_to_weapon_gun_mult,
+            initialize_setting_damage_to_weapon_energy_mult,
+            initialize_setting_damage_to_weapon_launcher_mult,
+            initialize_setting_damage_to_weapon_melee_mult,
+            initialize_setting_armor_rating_max,
+            initialize_setting_armor_rating_base,
+            initialize_setting_armor_rating_mult,
+            initialize_setting_armor_rating_condition_base,
+            initialize_setting_armor_rating_condition_mult,
+            initialize_setting_knockdown_base_health_threshold,
+            initialize_setting_knockdown_current_health_threshold,
+            initialize_setting_perk_sneak_attack_melee_novice_mult,
+            initialize_setting_perk_sneak_attack_marksman_novice_mult,
+            initialize_setting_perk_sneak_attack_melee_apprentice_mult,
+            initialize_setting_perk_sneak_attack_marksman_apprentice_mult,
+            initialize_setting_perk_sneak_attack_melee_journeyman_mult,
+            initialize_setting_perk_sneak_attack_marksman_journeyman_mult,
+            initialize_setting_perk_sneak_attack_melee_expert_mult,
+            initialize_setting_perk_sneak_attack_marksman_expert_mult,
+            initialize_setting_perk_sneak_attack_melee_master_mult,
+            initialize_setting_perk_sneak_attack_marksman_master_mult,
+            initialize_setting_combat_dismember_part_chance,
+            initialize_setting_combat_explode_part_chance,
+            initialize_setting_vats_thrown_weapon_range_mult,
+            initialize_setting_vats_max_chance,
+            initialize_setting_vats_range_spread_max,
+            initialize_setting_vats_hit_chance_mult,
+            initialize_setting_vats_distance_factor,
+            initialize_setting_vats_spread_mult,
+            initialize_setting_vats_screen_percent_factor,
+            initialize_setting_vats_melee_chance_mult,
+            initialize_setting_vats_skill_factor,
+            initialize_setting_vats_melee_arm_condition_mult,
+            initialize_setting_vats_melee_arm_condition_base,
+            initialize_setting_vats_stealth_mult,
+            initialize_setting_vats_grenade_target_area,
+            initialize_setting_vats_grenade_target_melee,
+            initialize_setting_vats_destructible_mult,
+            initialize_setting_vats_grenade_chance_mult,
+            initialize_setting_vats_grenade_range_mult,
         ];
         for initialize in initializers {
             initialize();
@@ -9572,8 +11037,18 @@ mod tests {
         assert_eq!(found, Some(THIRTY_FIRST_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_FIFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_FIFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_SEVENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 800);
+            assert_eq!(collection.registered_count(), 925);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
