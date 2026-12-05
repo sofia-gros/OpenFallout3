@@ -373,6 +373,20 @@ impl ReverseCodeStream {
         }
     }
 
+    /// Writes a size value with the tiered encoding selected by its
+    /// magnitude: below 0x100 the byte form with opcode 9, below
+    /// 0x10000 the short form with opcode 0xa, otherwise the int form
+    /// with opcode 0xb.
+    pub fn write_size_value(&mut self, value: u32) {
+        if value < 0x100 {
+            self.write_byte_value_op(9, value as i32);
+        } else if value < 0x10000 {
+            self.write_short_value_op(0xa, value as i32);
+        } else {
+            self.write_int_value_op(0xb, value);
+        }
+    }
+
     /// Writes a back-reference to `target`: the distance from the
     /// current position, encoded with width codes 5..8 chosen by its
     /// magnitude. Nothing is written when the distance is not positive.
@@ -1085,7 +1099,7 @@ impl DefaultAssembler {
         );
         let difference = nodes[third].size_field - nodes[second].size_field;
         if difference != 0 {
-            self.code.write_offset_value(difference as u32);
+            self.code.write_size_value(difference as u32);
         }
         let second_snapshot = nodes[second].clone();
         let third_snapshot = nodes[third].clone();
@@ -2741,4 +2755,42 @@ pub fn pre_calc_scale(
         }
     }
     min_level
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ReverseCodeStream;
+
+    /// Writes one size value into a fresh stream and returns the
+    /// written region in memory order. The stream is filled backwards,
+    /// so the opcode byte (written last) appears first in the region.
+    fn size_bytes(value: u32) -> Vec<u8> {
+        let mut stream = ReverseCodeStream::new(0);
+        stream.write_size_value(value);
+        stream.written_region().to_vec()
+    }
+
+    #[test]
+    fn size_value_byte_tier_below_0x100() {
+        // Byte form: the value byte, then opcode 9.
+        assert_eq!(size_bytes(0), vec![9, 0]);
+        assert_eq!(size_bytes(0x40), vec![9, 0x40]);
+        assert_eq!(size_bytes(0xff), vec![9, 0xff]);
+    }
+
+    #[test]
+    fn size_value_short_tier_from_0x100_to_0xffff() {
+        // Short form: value low byte, value high byte, then opcode 0xa.
+        assert_eq!(size_bytes(0x100), vec![0xa, 0x01, 0x00]);
+        assert_eq!(size_bytes(0x1234), vec![0xa, 0x12, 0x34]);
+        assert_eq!(size_bytes(0xffff), vec![0xa, 0xff, 0xff]);
+    }
+
+    #[test]
+    fn size_value_int_tier_from_0x10000() {
+        // Int form: the value's four bytes low to high, then opcode 0xb.
+        assert_eq!(size_bytes(0x10000), vec![0xb, 0x00, 0x01, 0x00, 0x00]);
+        assert_eq!(size_bytes(0x12345678), vec![0xb, 0x12, 0x34, 0x56, 0x78]);
+        assert_eq!(size_bytes(0xffffffff), vec![0xb, 0xff, 0xff, 0xff, 0xff]);
+    }
 }
