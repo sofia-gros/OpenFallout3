@@ -7,12 +7,13 @@
 //! lock was not taken and the drain ends at once. Otherwise the
 //! queue's try-pop entry (the seventh word of the queue's table)
 //! runs with the queue and a local task slot, the exchange entry
-//! runs again with the pair (0, 1) to release the lock, the popped
-//! local is destroyed, and the drain repeats only while the try-pop
-//! reported success. The per-item destruction of the local is part
-//! of the try-pop step in this model: the original runs it from the
-//! local's own scope cleanup, once per try-pop call, after the lock
-//! release.
+//! runs again with the pair (0, 1) to release the lock, and the
+//! drain repeats only while the try-pop reported success. No
+//! per-item destruction runs inside the drain: neither original
+//! body calls any local destructor in its loop (006e84f0 has no
+//! local constructor or destructor at all, and 0073a4d0's guard
+//! cleanup runs exactly once, after the drain, as part of the
+//! leftover-item release below).
 //!
 //! The scrap-heap queue restores its own table word first and the
 //! shared queue base table word after the drain, with no base call.
@@ -53,10 +54,6 @@ pub type InterlockedDecrementFn = fn(&mut u32) -> u32;
 /// of the queue's table). It receives the queue and the local task
 /// slot to fill, and reports whether an item was popped.
 pub type QueueTryPopFn = fn(*mut u8, *mut u8) -> bool;
-
-/// Function signature of the per-item destruction run on the
-/// popped local task slot after each try-pop call.
-pub type PoppedTaskDestroyFn = fn(*mut u8);
 
 /// Function signature of the lock-guard local construction the
 /// lock-free-list queue runs before draining. It receives the
@@ -109,15 +106,13 @@ pub struct QueueDrainHooks {
     pub exchange: InterlockedExchangeFn,
     /// The queue's try-pop entry.
     pub try_pop: QueueTryPopFn,
-    /// The per-item destruction of the popped local.
-    pub destroy_popped: PoppedTaskDestroyFn,
 }
 
 /// Runs the shared queue drain on `queue`. Each step exchanges
 /// (1, 0) on the lock word and stops when the returned previous
 /// value is non-zero; otherwise it try-pops into `local_task`,
-/// exchanges (0, 1) to release the lock, destroys the local, and
-/// repeats only while the try-pop succeeded.
+/// exchanges (0, 1) to release the lock, and repeats only while
+/// the try-pop succeeded. Nothing else runs inside the loop.
 fn drain_message_queue(
     queue: *mut u8,
     lock: &mut u32,
@@ -130,7 +125,6 @@ fn drain_message_queue(
         }
         let popped = (hooks.try_pop)(queue, local_task);
         let _ = (hooks.exchange)(lock, 0, 1);
-        (hooks.destroy_popped)(local_task);
         if !popped {
             break;
         }
@@ -343,7 +337,6 @@ mod tests {
     enum Event {
         Exchange(u32, u32, u32),
         TryPop(usize),
-        DestroyPopped,
         ConstructGuard,
         Decrement(u32),
         DeletingCall(usize),
@@ -408,10 +401,6 @@ mod tests {
         }
     }
 
-    fn recording_destroy_popped(_local: *mut u8) {
-        EVENTS.lock().unwrap().push(Event::DestroyPopped);
-    }
-
     fn recording_construct_guard(guard: *mut u8) {
         *GUARD_ADDR.lock().unwrap() = guard as usize;
         EVENTS.lock().unwrap().push(Event::ConstructGuard);
@@ -454,7 +443,6 @@ mod tests {
         QueueDrainHooks {
             exchange: recording_exchange,
             try_pop: recording_try_pop,
-            destroy_popped: recording_destroy_popped,
         }
     }
 
@@ -518,7 +506,6 @@ mod tests {
                 Event::Exchange(0, 1, 0),
                 Event::TryPop(queue),
                 Event::Exchange(1, 0, 1),
-                Event::DestroyPopped,
             ]
         );
         assert_eq!(state.lock_0x04, 0);
@@ -536,7 +523,6 @@ mod tests {
             Event::Exchange(0, 1, 0),
             Event::TryPop(queue),
             Event::Exchange(1, 0, 1),
-            Event::DestroyPopped,
         ];
         let mut expected = Vec::new();
         for _ in 0..3 {
