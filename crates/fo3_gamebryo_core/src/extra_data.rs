@@ -2441,6 +2441,37 @@ impl ExtraData {
     }
 
     /// Shared reference to the payload dword at the given
+    /// Read the three-dword window of a starting-position entry
+    /// selected by its first payload dword: window 0 is the
+    /// rotation triple, window 3 is the position triple. Each
+    /// element is the bit pattern of the stored float. Any other
+    /// entry kind reads as all zeros; the list rows that use this
+    /// helper only call it on a starting-position entry they have
+    /// already found or created.
+    fn triple_window(&self, first_dword: usize) -> [u32; 3] {
+        match self {
+            ExtraData::ExtraStartingPosition(v) => {
+                let fields = if first_dword == 0 { &v.rotation } else { &v.position };
+                [fields[0].to_bits(), fields[1].to_bits(), fields[2].to_bits()]
+            }
+            _ => [0, 0, 0],
+        }
+    }
+
+    /// Store a three-dword window into a starting-position entry:
+    /// window 0 writes the rotation triple, window 3 writes the
+    /// position triple, each element bit-reinterpreted as a float.
+    /// The other window is untouched. Any other entry kind is
+    /// left unchanged.
+    fn set_triple_window(&mut self, first_dword: usize, value: [u32; 3]) {
+        if let ExtraData::ExtraStartingPosition(v) = self {
+            let fields = if first_dword == 0 { &mut v.rotation } else { &mut v.position };
+            fields[0] = f32::from_bits(value[0]);
+            fields[1] = f32::from_bits(value[1]);
+            fields[2] = f32::from_bits(value[2]);
+        }
+    }
+
     /// entry-relative byte offset, for the classes whose payload
     /// address the by-type address getters return (all at offset
     /// 0x0C). Classes whose entry word at the offset is a pointer
@@ -3475,6 +3506,83 @@ impl ExtraDataList {
     }
     pub fn get_extra_starting_position_mut(&mut self) -> Option<&mut ExtraStartingPosition> {
         match self.get_by_type_mut(0x0F) { Some(ExtraData::ExtraStartingPosition(v)) => Some(v), _ => None }
+    }
+
+    /// Find the type 15 entry, creating it first if absent. A
+    /// created entry is born with both triples zeroed: the values
+    /// a creation would copy come from a reference object outside
+    /// this model, so the model has no counterpart for them and
+    /// the entry starts at zero. The reference handle is accepted
+    /// for the rows' shape and otherwise unused. Type 15 is not
+    /// one of the head-prepended types, so a created entry lands
+    /// at the tail of the list.
+    fn get_or_create_entry_for_type_15(&mut self, _reference: u32) -> Option<&mut ExtraData> {
+        if self.get_by_type(0x0F).is_none() {
+            self.add(ExtraData::ExtraStartingPosition(ExtraStartingPosition::new([0.0; 3], [0.0; 3])));
+        }
+        self.get_by_type_mut(0x0F)
+    }
+
+    /// Shared read element of the type 15 triple rows: find or
+    /// create the entry, then read the window selected by its
+    /// first payload dword. A failed creation reads as zeros.
+    fn triple_window_for_type_15(&mut self, reference: u32, first_dword: usize) -> [u32; 3] {
+        match self.get_or_create_entry_for_type_15(reference) {
+            Some(entry) => entry.triple_window(first_dword),
+            None => [0, 0, 0],
+        }
+    }
+
+    /// Shared write element of the type 15 triple rows: find or
+    /// create the entry, then store the value into the window
+    /// selected by its first payload dword. The returned triple
+    /// is the stored argument itself.
+    fn set_triple_window_for_type_15(
+        &mut self,
+        reference: u32,
+        first_dword: usize,
+        value: [u32; 3],
+    ) -> [u32; 3] {
+        if let Some(entry) = self.get_or_create_entry_for_type_15(reference) {
+            entry.set_triple_window(first_dword, value);
+        }
+        value
+    }
+
+    /// Return the type 15 entry's window at payload dwords 3 to 5
+    /// (the position triple), creating the entry from the
+    /// reference if absent.
+    pub fn triple_window_for_type_15_at_dword_3(&mut self, reference: u32) -> [u32; 3] {
+        self.triple_window_for_type_15(reference, 3)
+    }
+
+    /// Return the type 15 entry's window at payload dwords 0 to 2
+    /// (the rotation triple), creating the entry from the
+    /// reference if absent.
+    pub fn triple_window_for_type_15_at_dword_0(&mut self, reference: u32) -> [u32; 3] {
+        self.triple_window_for_type_15(reference, 0)
+    }
+
+    /// Store a triple into the type 15 entry's window at payload
+    /// dwords 3 to 5 (the position triple) and return the stored
+    /// triple, creating the entry from the reference if absent.
+    pub fn set_triple_window_for_type_15_at_dword_3(
+        &mut self,
+        reference: u32,
+        value: [u32; 3],
+    ) -> [u32; 3] {
+        self.set_triple_window_for_type_15(reference, 3, value)
+    }
+
+    /// Store a triple into the type 15 entry's window at payload
+    /// dwords 0 to 2 (the rotation triple) and return the stored
+    /// triple, creating the entry from the reference if absent.
+    pub fn set_triple_window_for_type_15_at_dword_0(
+        &mut self,
+        reference: u32,
+        value: [u32; 3],
+    ) -> [u32; 3] {
+        self.set_triple_window_for_type_15(reference, 0, value)
     }
     /// Typed getter for type byte 0x15.
     pub fn get_extra_int_value15(&self) -> Option<&ExtraIntValue15> {
@@ -10642,5 +10750,107 @@ mod sl5_rehome_tests {
             .expect("pairs")
             .pairs
             .is_empty());
+    }
+}
+
+#[cfg(test)]
+mod sl6_rehome_tests {
+    use super::*;
+
+    /// Plant a type 15 entry whose six payload dwords are the
+    /// given bit patterns: the first three are the rotation
+    /// triple, the last three the position triple.
+    fn starting_position_entry(dwords: [u32; 6]) -> ExtraData {
+        ExtraData::ExtraStartingPosition(ExtraStartingPosition::new(
+            [
+                f32::from_bits(dwords[0]),
+                f32::from_bits(dwords[1]),
+                f32::from_bits(dwords[2]),
+            ],
+            [
+                f32::from_bits(dwords[3]),
+                f32::from_bits(dwords[4]),
+                f32::from_bits(dwords[5]),
+            ],
+        ))
+    }
+
+    /// The six payload dwords of the list's type 15 entry, in
+    /// entry order (rotation triple, then position triple).
+    fn starting_position_dwords(list: &ExtraDataList) -> [u32; 6] {
+        let entry = list.get_extra_starting_position().expect("type 15 entry");
+        [
+            entry.rotation[0].to_bits(),
+            entry.rotation[1].to_bits(),
+            entry.rotation[2].to_bits(),
+            entry.position[0].to_bits(),
+            entry.position[1].to_bits(),
+            entry.position[2].to_bits(),
+        ]
+    }
+
+    #[test]
+    fn triple_window_reads_the_planted_window_of_each_row() {
+        let mut list = ExtraDataList::new();
+        list.add(starting_position_entry([10, 11, 12, 13, 14, 15]));
+        // The two get rows read different windows of the same
+        // entry; distinct planted values separate a swapped
+        // window from the correct one.
+        assert_eq!(list.triple_window_for_type_15_at_dword_0(0), [10, 11, 12]);
+        assert_eq!(list.triple_window_for_type_15_at_dword_3(0), [13, 14, 15]);
+        // A read does not change the entry.
+        assert_eq!(starting_position_dwords(&list), [10, 11, 12, 13, 14, 15]);
+    }
+
+    #[test]
+    fn triple_window_set_stores_only_its_window_and_returns_the_value() {
+        let mut list = ExtraDataList::new();
+        list.add(starting_position_entry([1, 2, 3, 4, 5, 6]));
+        assert_eq!(
+            list.set_triple_window_for_type_15_at_dword_3(0, [70, 80, 90]),
+            [70, 80, 90]
+        );
+        assert_eq!(starting_position_dwords(&list), [1, 2, 3, 70, 80, 90]);
+        assert_eq!(
+            list.set_triple_window_for_type_15_at_dword_0(0, [7, 8, 9]),
+            [7, 8, 9]
+        );
+        assert_eq!(starting_position_dwords(&list), [7, 8, 9, 70, 80, 90]);
+    }
+
+    #[test]
+    fn triple_window_get_or_create_makes_a_zeroed_type_15_entry() {
+        let mut list = ExtraDataList::new();
+        // Absent, the entry is created. The values a creation
+        // copies live on the reference object, outside this
+        // model, so the window reads back zeroed (a disclosed
+        // modelling); the entry itself is created with all six
+        // dwords zero.
+        assert_eq!(list.triple_window_for_type_15_at_dword_0(0x1234), [0, 0, 0]);
+        let entry = list.get_by_type(0x0F).expect("type 15 entry");
+        assert_eq!(entry.type_id(), 15);
+        assert_eq!(starting_position_dwords(&list), [0, 0, 0, 0, 0, 0]);
+        // A set on the created entry lands normally.
+        assert_eq!(
+            list.set_triple_window_for_type_15_at_dword_3(0x1234, [31, 32, 33]),
+            [31, 32, 33]
+        );
+        assert_eq!(list.triple_window_for_type_15_at_dword_3(0x1234), [31, 32, 33]);
+        assert_eq!(list.triple_window_for_type_15_at_dword_0(0x1234), [0, 0, 0]);
+    }
+
+    #[test]
+    fn triple_window_create_births_both_windows_zero_and_lands_at_tail() {
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_3());
+        // A window-3 get on an absent type 15 entry creates it.
+        assert_eq!(list.triple_window_for_type_15_at_dword_3(0x5678), [0, 0, 0]);
+        // The created entry lands at the tail, behind the
+        // pre-existing entry, and both of its windows are zero.
+        assert_eq!(list.entries().len(), 2);
+        assert_eq!(list.entries()[0].type_id(), 3);
+        assert_eq!(list.entries()[1].type_id(), 15);
+        assert_eq!(list.triple_window_for_type_15_at_dword_0(0x5678), [0, 0, 0]);
+        assert_eq!(starting_position_dwords(&list), [0, 0, 0, 0, 0, 0]);
     }
 }
