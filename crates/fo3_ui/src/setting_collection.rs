@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,025 件の
-//! 初期化関数 (25 件ずつ 41 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,050 件の
+//! 初期化関数 (25 件ずつ 42 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1603,6 +1603,37 @@ static SKILL_USE_MINOR_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fSkill
 static CRIME_GOLD_ATTACK: GameSetting = GameSetting::new(0x0000_0028, "iCrimeGoldAttack");
 static CRIME_GOLD_MURDER: GameSetting = GameSetting::new(0x0000_03e8, "iCrimeGoldMurder");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、42 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CRIME_GOLD_STEAL: GameSetting = GameSetting::new(0x3f00_0000, "fCrimeGoldSteal");
+static CRIME_GOLD_PICKPOCKET: GameSetting = GameSetting::new(0x0000_0019, "iCrimeGoldPickpocket");
+static CRIME_GOLD_TRESSPASS: GameSetting = GameSetting::new(0x0000_0005, "iCrimeGoldTresspass");
+static CRIME_GOLD_STEAL_HORSE: GameSetting = GameSetting::new(0x0000_0019, "iCrimeGoldStealHorse");
+static CRIME_GOLD_MIN_VALUE: GameSetting = GameSetting::new(0x0000_000a, "iCrimeGoldMinValue");
+static CRIME_DISP_ATTACK: GameSetting = GameSetting::new(0xc120_0000, "fCrimeDispAttack");
+static CRIME_DISP_MURDER: GameSetting = GameSetting::new(0xc248_0000, "fCrimeDispMurder");
+static CRIME_DISP_STEAL: GameSetting = GameSetting::new(0xbf00_0000, "fCrimeDispSteal");
+static CRIME_DISP_PICKPOCKET: GameSetting = GameSetting::new(0xc1c8_0000, "fCrimeDispPickpocket");
+static CRIME_DISP_TRESSPASS: GameSetting = GameSetting::new(0xc1a0_0000, "fCrimeDispTresspass");
+static CRIME_DISP_PERSONAL: GameSetting = GameSetting::new(0x4000_0000, "fCrimeDispPersonal");
+static CRIME_DAYS_IN_PRISON_MOD: GameSetting = GameSetting::new(0x0000_0064, "iCrimeDaysInPrisonMod");
+static MAXIMUM_WIND: GameSetting = GameSetting::new(0x4380_0000, "fMaximumWind");
+static STATS_HEALTH_START_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fStatsHealthStartMult");
+static STATS_HEALTH_LEVEL_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fStatsHealthLevelMult");
+static PC_BASE_MAGICKA_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPCBaseMagickaMult");
+static NPC_BASE_MAGICKA_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fNPCBaseMagickaMult");
+static PC_BASE_HEALTH_MULT: GameSetting = GameSetting::new(0x4000_0000, "fPCBaseHealthMult");
+static TRAINING_SKILLS: GameSetting = GameSetting::new(0x0000_0005, "iTrainingSkills");
+static TORCH_LIGHT_LEVEL_MORNING: GameSetting = GameSetting::new(0x3f19_999a, "fTorchLightLevelMorning");
+static TORCH_LIGHT_LEVEL_NIGHT: GameSetting = GameSetting::new(0x3f99_999a, "fTorchLightLevelNight");
+static TORCH_LIGHT_LEVEL_INTERIOR: GameSetting = GameSetting::new(0x4220_0000, "fTorchLightLevelInterior");
+static TRAINING_COST_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fTrainingCostMult");
+static PERS_ADMIRE_AGGR: GameSetting = GameSetting::new(0xc0a0_0000, "fPersAdmireAggr");
+static PERS_ADMIRE_CONF: GameSetting = GameSetting::new(0x3f80_0000, "fPersAdmireConf");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2790,6 +2821,35 @@ pub static FORTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SKILL_USE_MINOR_MULT,
     &CRIME_GOLD_ATTACK,
     &CRIME_GOLD_MURDER,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、42 番目の 25 件)。
+pub static FORTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CRIME_GOLD_STEAL,
+    &CRIME_GOLD_PICKPOCKET,
+    &CRIME_GOLD_TRESSPASS,
+    &CRIME_GOLD_STEAL_HORSE,
+    &CRIME_GOLD_MIN_VALUE,
+    &CRIME_DISP_ATTACK,
+    &CRIME_DISP_MURDER,
+    &CRIME_DISP_STEAL,
+    &CRIME_DISP_PICKPOCKET,
+    &CRIME_DISP_TRESSPASS,
+    &CRIME_DISP_PERSONAL,
+    &CRIME_DAYS_IN_PRISON_MOD,
+    &MAXIMUM_WIND,
+    &STATS_HEALTH_START_MULT,
+    &STATS_HEALTH_LEVEL_MULT,
+    &PC_BASE_MAGICKA_MULT,
+    &NPC_BASE_MAGICKA_MULT,
+    &PC_BASE_HEALTH_MULT,
+    &TRAINING_SKILLS,
+    &TORCH_LIGHT_LEVEL_MORNING,
+    &TORCH_LIGHT_LEVEL_NIGHT,
+    &TORCH_LIGHT_LEVEL_INTERIOR,
+    &TRAINING_COST_MULT,
+    &PERS_ADMIRE_AGGR,
+    &PERS_ADMIRE_CONF,
 ];
 
 // ---------------------------------------------------------------------------
@@ -8084,6 +8144,135 @@ pub fn initialize_setting_crime_gold_murder() {
     initialize_setting(&CRIME_GOLD_MURDER);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、42 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCrimeGoldSteal)。
+pub fn initialize_setting_crime_gold_steal() {
+    initialize_setting(&CRIME_GOLD_STEAL);
+}
+
+/// 初期化関数 (iCrimeGoldPickpocket)。
+pub fn initialize_setting_crime_gold_pickpocket() {
+    initialize_setting(&CRIME_GOLD_PICKPOCKET);
+}
+
+/// 初期化関数 (iCrimeGoldTresspass)。
+pub fn initialize_setting_crime_gold_tresspass() {
+    initialize_setting(&CRIME_GOLD_TRESSPASS);
+}
+
+/// 初期化関数 (iCrimeGoldStealHorse)。
+pub fn initialize_setting_crime_gold_steal_horse() {
+    initialize_setting(&CRIME_GOLD_STEAL_HORSE);
+}
+
+/// 初期化関数 (iCrimeGoldMinValue)。
+pub fn initialize_setting_crime_gold_min_value() {
+    initialize_setting(&CRIME_GOLD_MIN_VALUE);
+}
+
+/// 初期化関数 (fCrimeDispAttack)。
+pub fn initialize_setting_crime_disp_attack() {
+    initialize_setting(&CRIME_DISP_ATTACK);
+}
+
+/// 初期化関数 (fCrimeDispMurder)。
+pub fn initialize_setting_crime_disp_murder() {
+    initialize_setting(&CRIME_DISP_MURDER);
+}
+
+/// 初期化関数 (fCrimeDispSteal)。
+pub fn initialize_setting_crime_disp_steal() {
+    initialize_setting(&CRIME_DISP_STEAL);
+}
+
+/// 初期化関数 (fCrimeDispPickpocket)。
+pub fn initialize_setting_crime_disp_pickpocket() {
+    initialize_setting(&CRIME_DISP_PICKPOCKET);
+}
+
+/// 初期化関数 (fCrimeDispTresspass)。
+pub fn initialize_setting_crime_disp_tresspass() {
+    initialize_setting(&CRIME_DISP_TRESSPASS);
+}
+
+/// 初期化関数 (fCrimeDispPersonal)。
+pub fn initialize_setting_crime_disp_personal() {
+    initialize_setting(&CRIME_DISP_PERSONAL);
+}
+
+/// 初期化関数 (iCrimeDaysInPrisonMod)。
+pub fn initialize_setting_crime_days_in_prison_mod() {
+    initialize_setting(&CRIME_DAYS_IN_PRISON_MOD);
+}
+
+/// 初期化関数 (fMaximumWind)。
+pub fn initialize_setting_maximum_wind() {
+    initialize_setting(&MAXIMUM_WIND);
+}
+
+/// 初期化関数 (fStatsHealthStartMult)。
+pub fn initialize_setting_stats_health_start_mult() {
+    initialize_setting(&STATS_HEALTH_START_MULT);
+}
+
+/// 初期化関数 (fStatsHealthLevelMult)。
+pub fn initialize_setting_stats_health_level_mult() {
+    initialize_setting(&STATS_HEALTH_LEVEL_MULT);
+}
+
+/// 初期化関数 (fPCBaseMagickaMult)。
+pub fn initialize_setting_pc_base_magicka_mult() {
+    initialize_setting(&PC_BASE_MAGICKA_MULT);
+}
+
+/// 初期化関数 (fNPCBaseMagickaMult)。
+pub fn initialize_setting_npc_base_magicka_mult() {
+    initialize_setting(&NPC_BASE_MAGICKA_MULT);
+}
+
+/// 初期化関数 (fPCBaseHealthMult)。
+pub fn initialize_setting_pc_base_health_mult() {
+    initialize_setting(&PC_BASE_HEALTH_MULT);
+}
+
+/// 初期化関数 (iTrainingSkills)。
+pub fn initialize_setting_training_skills() {
+    initialize_setting(&TRAINING_SKILLS);
+}
+
+/// 初期化関数 (fTorchLightLevelMorning)。
+pub fn initialize_setting_torch_light_level_morning() {
+    initialize_setting(&TORCH_LIGHT_LEVEL_MORNING);
+}
+
+/// 初期化関数 (fTorchLightLevelNight)。
+pub fn initialize_setting_torch_light_level_night() {
+    initialize_setting(&TORCH_LIGHT_LEVEL_NIGHT);
+}
+
+/// 初期化関数 (fTorchLightLevelInterior)。
+pub fn initialize_setting_torch_light_level_interior() {
+    initialize_setting(&TORCH_LIGHT_LEVEL_INTERIOR);
+}
+
+/// 初期化関数 (fTrainingCostMult)。
+pub fn initialize_setting_training_cost_mult() {
+    initialize_setting(&TRAINING_COST_MULT);
+}
+
+/// 初期化関数 (fPersAdmireAggr)。
+pub fn initialize_setting_pers_admire_aggr() {
+    initialize_setting(&PERS_ADMIRE_AGGR);
+}
+
+/// 初期化関数 (fPersAdmireConf)。
+pub fn initialize_setting_pers_admire_conf() {
+    initialize_setting(&PERS_ADMIRE_CONF);
+}
+
 
 
 
@@ -11049,6 +11238,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCrimeGoldSteal", 0x3f00_0000),
+            ("iCrimeGoldPickpocket", 0x0000_0019),
+            ("iCrimeGoldTresspass", 0x0000_0005),
+            ("iCrimeGoldStealHorse", 0x0000_0019),
+            ("iCrimeGoldMinValue", 0x0000_000a),
+            ("fCrimeDispAttack", 0xc120_0000),
+            ("fCrimeDispMurder", 0xc248_0000),
+            ("fCrimeDispSteal", 0xbf00_0000),
+            ("fCrimeDispPickpocket", 0xc1c8_0000),
+            ("fCrimeDispTresspass", 0xc1a0_0000),
+            ("fCrimeDispPersonal", 0x4000_0000),
+            ("iCrimeDaysInPrisonMod", 0x0000_0064),
+            ("fMaximumWind", 0x4380_0000),
+            ("fStatsHealthStartMult", 0x3f00_0000),
+            ("fStatsHealthLevelMult", 0x3dcc_cccd),
+            ("fPCBaseMagickaMult", 0x3f00_0000),
+            ("fNPCBaseMagickaMult", 0x3e4c_cccd),
+            ("fPCBaseHealthMult", 0x4000_0000),
+            ("iTrainingSkills", 0x0000_0005),
+            ("fTorchLightLevelMorning", 0x3f19_999a),
+            ("fTorchLightLevelNight", 0x3f99_999a),
+            ("fTorchLightLevelInterior", 0x4220_0000),
+            ("fTrainingCostMult", 0x3f80_0000),
+            ("fPersAdmireAggr", 0xc0a0_0000),
+            ("fPersAdmireConf", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(CRIME_GOLD_STEAL.value_as_f32(), 0.5);
+        assert_eq!(CRIME_GOLD_PICKPOCKET.value_as_i32(), 25);
+        assert_eq!(CRIME_GOLD_TRESSPASS.value_as_i32(), 5);
+        assert_eq!(CRIME_GOLD_STEAL_HORSE.value_as_i32(), 25);
+        assert_eq!(CRIME_GOLD_MIN_VALUE.value_as_i32(), 10);
+        assert_eq!(CRIME_DISP_ATTACK.value_as_f32(), -10.0);
+        assert_eq!(CRIME_DISP_MURDER.value_as_f32(), -50.0);
+        assert_eq!(CRIME_DISP_STEAL.value_as_f32(), -0.5);
+        assert_eq!(CRIME_DISP_PICKPOCKET.value_as_f32(), -25.0);
+        assert_eq!(CRIME_DISP_TRESSPASS.value_as_f32(), -20.0);
+        assert_eq!(CRIME_DISP_PERSONAL.value_as_f32(), 2.0);
+        assert_eq!(CRIME_DAYS_IN_PRISON_MOD.value_as_i32(), 100);
+        assert_eq!(MAXIMUM_WIND.value_as_f32(), 256.0);
+        assert_eq!(STATS_HEALTH_START_MULT.value_as_f32(), 0.5);
+        assert_eq!(STATS_HEALTH_LEVEL_MULT.value_as_f32(), 0.1);
+        assert_eq!(PC_BASE_MAGICKA_MULT.value_as_f32(), 0.5);
+        assert_eq!(NPC_BASE_MAGICKA_MULT.value_as_f32(), 0.2);
+        assert_eq!(PC_BASE_HEALTH_MULT.value_as_f32(), 2.0);
+        assert_eq!(TRAINING_SKILLS.value_as_i32(), 5);
+        assert_eq!(TORCH_LIGHT_LEVEL_MORNING.value_as_f32(), 0.6);
+        assert_eq!(TORCH_LIGHT_LEVEL_NIGHT.value_as_f32(), 1.2);
+        assert_eq!(TORCH_LIGHT_LEVEL_INTERIOR.value_as_f32(), 40.0);
+        assert_eq!(TRAINING_COST_MULT.value_as_f32(), 1.0);
+        assert_eq!(PERS_ADMIRE_AGGR.value_as_f32(), -5.0);
+        assert_eq!(PERS_ADMIRE_CONF.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -11115,7 +11383,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1025] = [
+        let initializers: [fn(); 1050] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -12141,6 +12409,31 @@ mod tests {
             initialize_setting_skill_use_minor_mult,
             initialize_setting_crime_gold_attack,
             initialize_setting_crime_gold_murder,
+            initialize_setting_crime_gold_steal,
+            initialize_setting_crime_gold_pickpocket,
+            initialize_setting_crime_gold_tresspass,
+            initialize_setting_crime_gold_steal_horse,
+            initialize_setting_crime_gold_min_value,
+            initialize_setting_crime_disp_attack,
+            initialize_setting_crime_disp_murder,
+            initialize_setting_crime_disp_steal,
+            initialize_setting_crime_disp_pickpocket,
+            initialize_setting_crime_disp_tresspass,
+            initialize_setting_crime_disp_personal,
+            initialize_setting_crime_days_in_prison_mod,
+            initialize_setting_maximum_wind,
+            initialize_setting_stats_health_start_mult,
+            initialize_setting_stats_health_level_mult,
+            initialize_setting_pc_base_magicka_mult,
+            initialize_setting_npc_base_magicka_mult,
+            initialize_setting_pc_base_health_mult,
+            initialize_setting_training_skills,
+            initialize_setting_torch_light_level_morning,
+            initialize_setting_torch_light_level_night,
+            initialize_setting_torch_light_level_interior,
+            initialize_setting_training_cost_mult,
+            initialize_setting_pers_admire_aggr,
+            initialize_setting_pers_admire_conf,
         ];
         for initialize in initializers {
             initialize();
@@ -12227,8 +12520,10 @@ mod tests {
         assert_eq!(found, Some(FORTIETH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_SECOND_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1025);
+            assert_eq!(collection.registered_count(), 1050);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
