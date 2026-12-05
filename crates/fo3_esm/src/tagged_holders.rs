@@ -1925,6 +1925,639 @@ impl HandlerState {
     }
 }
 
+
+/// A node in a walkable scene tree: a link chain reached
+/// through one virtual call, a thirty-six-byte position
+/// block, a twelve-byte vector block, and a child list
+/// reached through a second virtual call.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WalkNode {
+    /// The link identities in walk order: the first is
+    /// the head call's result and each following entry is
+    /// the previous link's next field; the walk ends at
+    /// the end of the list (a null link in the original).
+    pub link_chain: Vec<u32>,
+    /// The thirty-six-byte block at the node's position
+    /// offset, copied whole by the placement call.
+    pub position_block: [u32; 9],
+    /// The twelve-byte block at the node's vector
+    /// offset, copied by one call and pointed to by
+    /// another.
+    pub vector_block: [u32; 3],
+    /// The child nodes, in child-list index order.
+    pub children: Vec<WalkNode>,
+}
+
+/// The argument object of the placement walk: an
+/// identity and the field the placement call reads.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WalkArg {
+    /// The argument object's identity value.
+    pub id: u32,
+    /// The field at the argument's fixed offset, passed
+    /// to the placement call as its fourth argument.
+    pub field: u32,
+}
+
+/// Walk a node tree for placement: a missing node yields
+/// zero. The node's link chain is walked in order; when
+/// an entry equals the sentinel identity — carried here
+/// as an explicit parameter — the check call (a supplied
+/// call) runs with the node and the third argument, and
+/// when it answers true the placement call (a supplied
+/// call) runs with the first argument, the argument
+/// object twice, its field, and copies of the node's
+/// position and vector blocks, and the result starts at
+/// one. The children are then walked in order with the
+/// same arguments and their results added. The result is
+/// returned.
+#[allow(clippy::too_many_arguments)]
+pub fn place_walk_node(
+    node: Option<&WalkNode>,
+    sentinel: u32,
+    first: i32,
+    third: i32,
+    arg: &WalkArg,
+    check: &mut dyn FnMut(&WalkNode, i32) -> bool,
+    apply: &mut dyn FnMut(i32, u32, u32, u32, [u32; 9], [u32; 3]),
+) -> i32 {
+    let Some(node) = node else {
+        return 0;
+    };
+    let mut result = 0i32;
+    if node.link_chain.iter().any(|link| *link == sentinel) && check(node, third) {
+        apply(first, arg.id, arg.id, arg.field, node.position_block, node.vector_block);
+        result = 1;
+    }
+    for child in &node.children {
+        result = result.wrapping_add(place_walk_node(
+            Some(child),
+            sentinel,
+            first,
+            third,
+            arg,
+            check,
+            apply,
+        ));
+    }
+    result
+}
+
+/// The context object of the manager walk: the field
+/// the manager call receives.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WalkContext {
+    /// The field at the context's fixed offset, passed
+    /// to the manager call as its first argument.
+    pub field: u32,
+}
+
+/// Walk a node tree for the manager: a missing node
+/// yields zero. The node's link chain is walked in
+/// order; when an entry equals the sentinel identity —
+/// carried here as an explicit parameter — the check
+/// call (a supplied call) runs with the node and the
+/// third argument, and when it answers true the
+/// context's field is read first, then the measure call
+/// (a supplied call) yields a single-precision value,
+/// and the manager call (a supplied call) runs with the
+/// manager identity, the field, the node's vector
+/// block, the fifth argument, and that value; the sum
+/// starts at one. The children are then walked in order
+/// with the same arguments and their results added. The
+/// sum is returned.
+#[allow(clippy::too_many_arguments)]
+pub fn manager_walk_node(
+    node: Option<&WalkNode>,
+    sentinel: u32,
+    manager: u32,
+    third: u32,
+    context: &WalkContext,
+    fifth: u32,
+    check: &mut dyn FnMut(&WalkNode, u32) -> bool,
+    measure: &mut dyn FnMut(&WalkContext) -> f32,
+    apply: &mut dyn FnMut(u32, u32, [u32; 3], u32, f32),
+) -> i32 {
+    let Some(node) = node else {
+        return 0;
+    };
+    let mut sum = 0i32;
+    if node.link_chain.iter().any(|link| *link == sentinel) && check(node, third) {
+        let field = context.field;
+        let measured = measure(context);
+        apply(manager, field, node.vector_block, fifth, measured);
+        sum = 1;
+    }
+    for child in &node.children {
+        sum = sum.wrapping_add(manager_walk_node(
+            Some(child),
+            sentinel,
+            manager,
+            third,
+            context,
+            fifth,
+            check,
+            measure,
+            apply,
+        ));
+    }
+    sum
+}
+
+/// Apply a call over a node tree: a missing node does
+/// nothing. When the node's link chain contains the
+/// sentinel identity — carried here as an explicit
+/// parameter — the apply call (a supplied call) runs
+/// with the node and the argument. The children are
+/// then visited in order with the same argument.
+pub fn apply_to_walk_tree(
+    node: Option<&WalkNode>,
+    sentinel: u32,
+    arg: u32,
+    apply: &mut dyn FnMut(&WalkNode, u32),
+) {
+    let Some(node) = node else {
+        return;
+    };
+    if node.link_chain.iter().any(|link| *link == sentinel) {
+        apply(node, arg);
+    }
+    for child in &node.children {
+        apply_to_walk_tree(Some(child), sentinel, arg, apply);
+    }
+}
+
+/// A reference in the global scale pass: an identity
+/// and its flags dword.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ScaleReference {
+    /// The reference's identity value.
+    pub id: u32,
+    /// The flags dword; bits eleven and five gate the
+    /// entry.
+    pub flags: u32,
+}
+
+/// One entry of the global scale pass, in map order.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ScaleEntry {
+    /// The entry's reference (absent for none).
+    pub reference: Option<ScaleReference>,
+    /// The entry's signed value.
+    pub value: i32,
+}
+
+/// Run the global scale pass over the entries in order:
+/// an entry with no reference is skipped, as is one
+/// whose reference flags have bit eleven set or bit
+/// five set. For the rest, the amount is the entry's
+/// value times the scale — carried here as an explicit
+/// parameter — as a single-precision product. When the
+/// global mode word — also an explicit parameter —
+/// equals one, the query call (a supplied call) runs on
+/// the reference: a true answer runs the pair call (a
+/// supplied call) with the amount, zero, and zero; a
+/// false answer runs the flagged call (a supplied call)
+/// with the amount and true. Any other mode runs the
+/// manager call (a supplied call) with the reference,
+/// the amount, and true.
+#[allow(clippy::too_many_arguments)]
+pub fn scale_references(
+    entries: &[ScaleEntry],
+    scale: f32,
+    global_mode: u32,
+    query: &mut dyn FnMut(&ScaleReference) -> bool,
+    apply_pair: &mut dyn FnMut(&ScaleReference, f32, f32, i32),
+    apply_flagged: &mut dyn FnMut(&ScaleReference, f32, bool),
+    manager_apply: &mut dyn FnMut(&ScaleReference, f32, bool),
+) {
+    for entry in entries {
+        let Some(reference) = &entry.reference else {
+            continue;
+        };
+        if reference.flags >> 11 & 1 != 0 || reference.flags >> 5 & 1 != 0 {
+            continue;
+        }
+        let amount = entry.value as f32 * scale;
+        if global_mode == 1 {
+            if query(reference) {
+                apply_pair(reference, amount, 0.0, 0);
+            } else {
+                apply_flagged(reference, amount, true);
+            }
+        } else {
+            manager_apply(reference, amount, true);
+        }
+    }
+}
+
+/// The object an attach owner can hold: an identity and
+/// the value read through its inner pointer (absent
+/// when the inner pointer is null).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AttachObject {
+    /// The object's identity value.
+    pub id: u32,
+    /// The word read at the inner pointer's fixed
+    /// offset (absent when there is no inner pointer).
+    pub inner_value: Option<u32>,
+}
+
+/// The data an attach owner points to: the held object
+/// slot and the use count.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AttachData {
+    /// The held object (absent for an empty slot).
+    pub object: Option<AttachObject>,
+    /// The use count, incremented at the end of the
+    /// ensure call while an object is held.
+    pub use_count: u32,
+}
+
+/// An owner holding an optional data block.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AttachOwner {
+    /// The data block (absent for none).
+    pub data: Option<AttachData>,
+}
+
+impl AttachOwner {
+    /// Ensure the held object exists: no data block ends
+    /// the call at once. When the object slot is empty,
+    /// the create call (a supplied call) runs — it builds
+    /// a forty-byte object with the fixed kind word five
+    /// and yields nothing when its allocation fails —
+    /// and its result is stored into the slot; the
+    /// register call (a supplied call) then runs with
+    /// the argument, the same kind word five, and the
+    /// created object's identity. The stored object is
+    /// then checked: an absent inner value, or an inner
+    /// value of zero, runs the release call (a supplied
+    /// call) on it and empties the slot. At the end,
+    /// while an object is held, the use count is
+    /// incremented (wrapping, as the original's
+    /// interlocked increment wraps).
+    pub fn ensure_object(
+        &mut self,
+        arg: i32,
+        create: &mut dyn FnMut() -> Option<AttachObject>,
+        register: &mut dyn FnMut(i32, u32, u32),
+        release: &mut dyn FnMut(u32),
+    ) {
+        let Some(data) = &mut self.data else {
+            return;
+        };
+        if data.object.is_none() {
+            data.object = create();
+            if let Some(object) = data.object {
+                register(arg, 5, object.id);
+            }
+            let clear = match data.object {
+                Some(object) => matches!(object.inner_value, None | Some(0)),
+                None => false,
+            };
+            if clear {
+                let object = data.object.unwrap();
+                release(object.id);
+                data.object = None;
+            }
+        }
+        if data.object.is_some() {
+            data.use_count = data.use_count.wrapping_add(1);
+        }
+    }
+}
+
+/// An object the classification reads a form word from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ClassObject {
+    /// The object's form word.
+    pub form: u32,
+}
+
+/// Classify an object: a missing object, or a failed
+/// form check (a supplied call) on its form word,
+/// yields zero. The flag call (a supplied call) then
+/// sets the result to one when it answers true and
+/// three when it answers false. The value call (a
+/// supplied call) yields the looked-up id — the value's
+/// stored word, or zero when there is no value — and
+/// the record call (a supplied call) looks that id up
+/// in the fixed global table: no record keeps the
+/// result. Two keyed lookups (a supplied call) then run
+/// on the record in order, with the two global key
+/// words — carried here as explicit parameters: when
+/// both are found, a first state of one yields two and
+/// otherwise a second state of one yields four. The
+/// result is returned.
+#[allow(clippy::too_many_arguments)]
+pub fn classify_object(
+    object: Option<&ClassObject>,
+    key_first: u32,
+    key_second: u32,
+    form_check: &mut dyn FnMut(u32) -> bool,
+    flag_check: &mut dyn FnMut(&ClassObject) -> bool,
+    value_id: &mut dyn FnMut(&ClassObject) -> Option<u32>,
+    record_of: &mut dyn FnMut(u32) -> Option<u32>,
+    map_lookup: &mut dyn FnMut(u32, u32) -> Option<u32>,
+) -> i32 {
+    let Some(object) = object else {
+        return 0;
+    };
+    if !form_check(object.form) {
+        return 0;
+    }
+    let mut result = if flag_check(object) { 1 } else { 3 };
+    let id = value_id(object).unwrap_or(0);
+    let Some(record) = record_of(id) else {
+        return result;
+    };
+    let first = map_lookup(record, key_first);
+    let second = map_lookup(record, key_second);
+    if let (Some(first_state), Some(second_state)) = (first, second) {
+        if first_state == 1 {
+            result = 2;
+        } else if second_state == 1 {
+            result = 4;
+        }
+    }
+    result
+}
+
+/// The parameter block the selected-object play call
+/// receives: a time and five flag bytes, all zeroed by
+/// the run.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct AnimParams {
+    /// The time field, zero.
+    pub time: f32,
+    /// The five flag bytes, all false.
+    pub flags: [bool; 5],
+}
+
+/// Run the selected object of an owner: the object call
+/// (a supplied call) yields the selected object, and no
+/// object ends the run. The record call (a supplied
+/// call) yields the record's flags word for the object;
+/// association is needed when a record exists whose
+/// flags have bit five set and bit six clear. When
+/// needed, the association call (a supplied call) runs
+/// with false and the object before the play call, and
+/// with true and the object after it. The play call (a
+/// supplied call) always runs while an object is
+/// selected, with a zeroed parameter block. The owner's
+/// own identity is only used by the object call, which
+/// the caller binds to it.
+pub fn run_selected_object(
+    get_object: &mut dyn FnMut() -> Option<u32>,
+    record_flags: &mut dyn FnMut(u32) -> Option<u16>,
+    set_association: &mut dyn FnMut(bool, u32),
+    play: &mut dyn FnMut(u32, AnimParams),
+) {
+    let Some(selected) = get_object() else {
+        return;
+    };
+    let need_association = match record_flags(selected) {
+        Some(flags) => flags & 0x20 != 0 && (flags >> 6) & 1 == 0,
+        None => false,
+    };
+    if need_association {
+        set_association(false, selected);
+    }
+    play(selected, AnimParams { time: 0.0, flags: [false; 5] });
+    if need_association {
+        set_association(true, selected);
+    }
+}
+
+/// A reference in the door open/close event: its base
+/// form word and that form's type byte.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DoorRef {
+    /// The reference's identity value.
+    pub id: u32,
+    /// The base form word, handed to the handler call.
+    pub base_form: u32,
+    /// The base form's type byte.
+    pub base_form_type: u8,
+}
+
+/// The player fields the door event resets: a float
+/// field and a byte field.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DoorPlayerState {
+    /// The float field, set to zero on a player door
+    /// open.
+    pub float_field: f32,
+    /// The byte field, set to zero on a player door
+    /// open.
+    pub byte_field: u8,
+}
+
+/// Handle a door open/close event beyond the sibling
+/// open/close handling: a missing reference or a
+/// missing event name ends the call. The inner call (a
+/// supplied call) — the sibling open/close row bound to
+/// the same reference and event — runs first. An exact
+/// "Open" name then runs the acquire call (a supplied
+/// call) with the lock flag 0x10000; the lock value call
+/// (a supplied call) yielding a non-zero value runs the
+/// handler call (a supplied call) on the base form, a
+/// present handler receives the open call (a supplied
+/// call) with the reference and the value, and the lock
+/// clear call (a supplied call) runs; when the value
+/// also equals the player identity — carried here as an
+/// explicit parameter — and the handler is a door (the
+/// door call, a supplied call), the player state's
+/// float and byte fields are zeroed. An exact "Close"
+/// name does the same with the lock flag 0x20000 and
+/// the close call, without the player part. In either
+/// branch, regardless of the lock value, when the
+/// global byte — carried here as `global_enabled` — is
+/// set and the base form's type byte is 0x1c, the mode
+/// call (a supplied call) chooses the notify target:
+/// the manager notify call (a supplied call) on true,
+/// the fallback notify call (a supplied call) on
+/// false; both receive the reference and which of open
+/// or close is being notified.
+#[allow(clippy::too_many_arguments)]
+pub fn door_event(
+    reference: Option<&DoorRef>,
+    event_name: Option<&str>,
+    global_enabled: bool,
+    player_id: u32,
+    player_state: &mut DoorPlayerState,
+    inner: &mut dyn FnMut(),
+    acquire: &mut dyn FnMut(&DoorRef, u32),
+    lock_value: &mut dyn FnMut(&DoorRef) -> u32,
+    handler_of: &mut dyn FnMut(u32) -> Option<u32>,
+    on_open: &mut dyn FnMut(u32, &DoorRef, u32),
+    on_close: &mut dyn FnMut(u32, &DoorRef, u32),
+    clear_lock: &mut dyn FnMut(&DoorRef),
+    is_door: &mut dyn FnMut(u32) -> bool,
+    use_manager: &mut dyn FnMut() -> bool,
+    notify_manager: &mut dyn FnMut(&DoorRef, bool),
+    notify_fallback: &mut dyn FnMut(&DoorRef, bool),
+) {
+    let (Some(reference), Some(name)) = (reference, event_name) else {
+        return;
+    };
+    inner();
+    let open = if name == "Open" {
+        true
+    } else if name == "Close" {
+        false
+    } else {
+        return;
+    };
+    acquire(reference, if open { 0x10000 } else { 0x20000 });
+    let value = lock_value(reference);
+    if value != 0 {
+        let handler = handler_of(reference.base_form);
+        if let Some(handler) = handler {
+            if open {
+                on_open(handler, reference, value);
+            } else {
+                on_close(handler, reference, value);
+            }
+        }
+        clear_lock(reference);
+        if open && value == player_id {
+            if let Some(handler) = handler {
+                if is_door(handler) {
+                    player_state.float_field = 0.0;
+                    player_state.byte_field = 0;
+                }
+            }
+        }
+    }
+    if global_enabled && reference.base_form_type == 0x1c {
+        if use_manager() {
+            notify_manager(reference, open);
+        } else {
+            notify_fallback(reference, open);
+        }
+    }
+}
+
+/// A description the object creation reads a type byte
+/// from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CreateDesc {
+    /// The type byte, handed to the create call.
+    pub type_byte: u8,
+}
+
+/// Create an object from a description: the
+/// thread-local flag word — carried here as an explicit
+/// parameter — is read first: whether its low byte's
+/// bit zero was clear is remembered, and the bit is set
+/// before anything else happens. The create call (a
+/// supplied call) then runs with the description's type
+/// byte and yields the object; the init call (a
+/// supplied call) runs on it with the description; the
+/// set call (a supplied call) runs on it with the value
+/// argument. At the end the flag bit is restored: set
+/// again when it was set at entry, cleared when it was
+/// clear. The object is returned. The description is
+/// dereferenced unconditionally by the original, so it
+/// is taken by reference here.
+pub fn create_object_from_desc(
+    desc: &CreateDesc,
+    value: i32,
+    tls_word: &mut u32,
+    create: &mut dyn FnMut(u8) -> u32,
+    init: &mut dyn FnMut(u32, &CreateDesc),
+    set_value: &mut dyn FnMut(u32, i32),
+) -> u32 {
+    let was_clear = (*tls_word as u8) & 1 == 0;
+    *tls_word |= 1;
+    let object = create(desc.type_byte);
+    init(object, desc);
+    set_value(object, value);
+    if was_clear {
+        *tls_word &= !1;
+    } else {
+        *tls_word |= 1;
+    }
+    object
+}
+
+/// An item in the mode pass: the reference it acts on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ModeItem {
+    /// The item's reference identity.
+    pub reference: u32,
+}
+
+/// One entry of the player cell's list in the mode
+/// pass.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CellEntry {
+    /// The entry's object identity.
+    pub object: u32,
+    /// The entry's flags word; bit three excludes the
+    /// entry from matching.
+    pub flags: u32,
+    /// The entry's signed state byte.
+    pub state: i8,
+}
+
+/// An owner with an embedded item list for the mode
+/// pass.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ModeOwner {
+    /// The list entries in walk order; an absent item
+    /// ends the whole pass when reached.
+    pub items: Vec<Option<ModeItem>>,
+}
+
+impl ModeOwner {
+    /// Apply a mode over the items in order: an absent
+    /// item ends the whole pass at once. Each item's
+    /// state is found in the player cell's entries —
+    /// carried here as an explicit parameter, absent
+    /// when there is no cell: the first entry whose
+    /// object equals the item's reference with flag bit
+    /// three clear gives its state byte, and no match
+    /// leaves the state at minus one, which skips the
+    /// item. Otherwise the mode selects the flag word —
+    /// zero gives 0x40, one gives 0x20, two gives 0x10,
+    /// any other mode gives no call — and the apply call
+    /// (a supplied call) runs with the reference, the
+    /// flag word, and one.
+    pub fn apply_mode(
+        &self,
+        mode: i32,
+        cell_entries: Option<&[CellEntry]>,
+        apply: &mut dyn FnMut(u32, u32, u32),
+    ) {
+        for item in &self.items {
+            let Some(item) = item else {
+                return;
+            };
+            let state = cell_entries
+                .and_then(|entries| {
+                    entries
+                        .iter()
+                        .find(|entry| entry.flags >> 3 & 1 == 0 && entry.object == item.reference)
+                })
+                .map(|entry| entry.state)
+                .unwrap_or(-1);
+            if state == -1 {
+                continue;
+            }
+            let flag = match mode {
+                0 => 0x40,
+                1 => 0x20,
+                2 => 0x10,
+                _ => continue,
+            };
+            apply(item.reference, flag, 1);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3158,6 +3791,406 @@ mod tests {
         assert!(state.enabled);
         assert_eq!(state.flags_after, [false; 2]);
         assert!(!state.late_flag);
+    }
+
+
+    #[test]
+    fn place_walk_node_sums_matching_children() {
+        let arg = WalkArg { id: 77, field: 0x33 };
+        let mut node = WalkNode {
+            link_chain: vec![5, 9],
+            position_block: [1; 9],
+            vector_block: [2; 3],
+            children: vec![
+                WalkNode { link_chain: vec![9], ..Default::default() },
+                WalkNode { link_chain: vec![1], ..Default::default() },
+            ],
+        };
+        node.children[0].children.push(WalkNode { link_chain: vec![9], ..Default::default() });
+        let applied = std::cell::RefCell::new(Vec::new());
+        let mut check = |_: &WalkNode, third: i32| {
+            assert_eq!(third, 3);
+            true
+        };
+        let mut apply = |first: i32, a: u32, b: u32, field: u32, pos: [u32; 9], vec3: [u32; 3]| {
+            applied.borrow_mut().push((first, a, b, field, pos, vec3));
+        };
+        // Root matches and applies, first child matches, its child
+        // matches, second child does not: 1 + 1 + 1 + 0 = 3.
+        assert_eq!(place_walk_node(Some(&node), 9, 2, 3, &arg, &mut check, &mut apply), 3);
+        assert_eq!(applied.borrow().len(), 3);
+        assert_eq!(applied.borrow()[0], (2, 77, 77, 0x33, [1; 9], [2; 3]));
+        // A failed check suppresses only that node's own application.
+        let mut deny = |_: &WalkNode, _: i32| false;
+        assert_eq!(place_walk_node(Some(&node), 9, 2, 3, &arg, &mut deny, &mut apply), 0);
+        assert_eq!(place_walk_node(None, 9, 2, 3, &arg, &mut check, &mut apply), 0);
+    }
+
+    #[test]
+    fn manager_walk_node_applies_with_the_measured_value() {
+        let context = WalkContext { field: 0x44 };
+        let node = WalkNode {
+            link_chain: vec![7],
+            vector_block: [8, 9, 10],
+            children: vec![WalkNode { link_chain: vec![3], ..Default::default() }],
+            ..Default::default()
+        };
+        let calls = std::cell::RefCell::new(Vec::new());
+        let mut check = |_: &WalkNode, third: u32| {
+            assert_eq!(third, 0xaaaa);
+            true
+        };
+        let mut measure = |ctx: &WalkContext| {
+            assert_eq!(ctx.field, 0x44);
+            2.5f32
+        };
+        let mut apply = |manager: u32, field: u32, vec3: [u32; 3], fifth: u32, value: f32| {
+            calls.borrow_mut().push((manager, field, vec3, fifth, value));
+        };
+        assert_eq!(
+            manager_walk_node(Some(&node), 7, 0x5151, 0xaaaa, &context, 0xbbbb, &mut check, &mut measure, &mut apply),
+            1
+        );
+        assert_eq!(*calls.borrow(), vec![(0x5151, 0x44, [8, 9, 10], 0xbbbb, 2.5)]);
+        assert_eq!(
+            manager_walk_node(None, 7, 0x5151, 0xaaaa, &context, 0xbbbb, &mut check, &mut measure, &mut apply),
+            0
+        );
+    }
+
+    #[test]
+    fn apply_to_walk_tree_visits_matching_nodes_in_order() {
+        let mut root = WalkNode {
+            link_chain: vec![4],
+            children: vec![
+                WalkNode { link_chain: vec![1], ..Default::default() },
+                WalkNode { link_chain: vec![4], ..Default::default() },
+            ],
+            ..Default::default()
+        };
+        root.children[1].children.push(WalkNode { link_chain: vec![4], ..Default::default() });
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut apply = |node: &WalkNode, arg: u32| {
+            seen.borrow_mut().push((node.link_chain.clone(), arg));
+        };
+        apply_to_walk_tree(Some(&root), 4, 0x99, &mut apply);
+        // Root, second child, then its child: three applications.
+        assert_eq!(seen.borrow().len(), 3);
+        assert!(seen.borrow().iter().all(|(_, arg)| *arg == 0x99));
+        apply_to_walk_tree(None, 4, 0x99, &mut apply);
+        assert_eq!(seen.borrow().len(), 3);
+    }
+
+    #[test]
+    fn scale_references_routes_by_mode_and_flags() {
+        let entries = vec![
+            ScaleEntry { reference: Some(ScaleReference { id: 1, flags: 0 }), value: 3 },
+            ScaleEntry { reference: Some(ScaleReference { id: 2, flags: 1 << 11 }), value: 5 },
+            ScaleEntry { reference: Some(ScaleReference { id: 3, flags: 1 << 5 }), value: 7 },
+            ScaleEntry { reference: None, value: 11 },
+            ScaleEntry { reference: Some(ScaleReference { id: 4, flags: 0 }), value: -2 },
+        ];
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut query = |reference: &ScaleReference| reference.id == 1;
+        let mut apply_pair = |reference: &ScaleReference, amount: f32, zero: f32, flag: i32| {
+            log.borrow_mut().push(("pair", reference.id, amount, zero, flag));
+        };
+        let mut apply_flagged = |reference: &ScaleReference, amount: f32, on: bool| {
+            log.borrow_mut().push(("flagged", reference.id, amount, 0.0, on as i32));
+        };
+        let mut manager_apply = |reference: &ScaleReference, amount: f32, on: bool| {
+            log.borrow_mut().push(("manager", reference.id, amount, 0.0, on as i32));
+        };
+        scale_references(&entries, 0.5, 1, &mut query, &mut apply_pair, &mut apply_flagged, &mut manager_apply);
+        assert_eq!(
+            *log.borrow(),
+            vec![("pair", 1, 1.5, 0.0, 0), ("flagged", 4, -1.0, 0.0, 1)]
+        );
+        log.borrow_mut().clear();
+        scale_references(&entries, 0.5, 2, &mut query, &mut apply_pair, &mut apply_flagged, &mut manager_apply);
+        assert_eq!(
+            *log.borrow(),
+            vec![("manager", 1, 1.5, 0.0, 1), ("manager", 4, -1.0, 0.0, 1)]
+        );
+    }
+
+    #[test]
+    fn attach_owner_ensure_object_creates_registers_and_counts() {
+        // No data: nothing happens.
+        let mut owner = AttachOwner { data: None };
+        let mut create = || -> Option<AttachObject> { panic!("must not create") };
+        let mut register = |_: i32, _: u32, _: u32| panic!("must not register");
+        let mut release = |_: u32| panic!("must not release");
+        owner.ensure_object(9, &mut create, &mut register, &mut release);
+
+        // Empty slot: create, register with the kind word, count.
+        let mut owner = AttachOwner { data: Some(AttachData { object: None, use_count: 41 }) };
+        let mut create = || Some(AttachObject { id: 500, inner_value: Some(3) });
+        let registered = std::cell::Cell::new((0, 0, 0));
+        let mut register = |arg: i32, kind: u32, id: u32| registered.set((arg, kind, id));
+        let mut release = |_: u32| panic!("must not release");
+        owner.ensure_object(9, &mut create, &mut register, &mut release);
+        assert_eq!(registered.get(), (9, 5, 500));
+        assert_eq!(owner.data.unwrap().use_count, 42);
+        // A held object skips creation and still counts.
+        owner.ensure_object(9, &mut create, &mut register, &mut release);
+        assert_eq!(owner.data.unwrap().use_count, 43);
+
+        // An inner value of zero clears the slot through the
+        // release call, and no count follows.
+        let mut owner = AttachOwner { data: Some(AttachData { object: None, use_count: 7 }) };
+        let mut create = || Some(AttachObject { id: 600, inner_value: Some(0) });
+        let released = std::cell::Cell::new(0u32);
+        let mut register = |_: i32, _: u32, _: u32| {};
+        let mut release = |id: u32| released.set(id);
+        owner.ensure_object(1, &mut create, &mut register, &mut release);
+        assert_eq!(released.get(), 600);
+        assert_eq!(owner.data.unwrap().object, None);
+        assert_eq!(owner.data.unwrap().use_count, 7);
+
+        // A failed creation stores nothing and counts nothing.
+        let mut owner = AttachOwner { data: Some(AttachData { object: None, use_count: 0 }) };
+        let mut create = || -> Option<AttachObject> { None };
+        owner.ensure_object(1, &mut create, &mut register, &mut release);
+        assert_eq!(owner.data.unwrap().use_count, 0);
+    }
+
+    #[test]
+    fn classify_object_walks_its_lookup_chain() {
+        let object = ClassObject { form: 12 };
+        let mut form_check = |form: u32| form == 12;
+        let mut flag_true = |_: &ClassObject| true;
+        let mut flag_false = |_: &ClassObject| false;
+        let mut value_id = |_: &ClassObject| Some(0x1234);
+        let mut no_value = |_: &ClassObject| -> Option<u32> { None };
+        let mut record_of = |id: u32| {
+            assert_eq!(id, 0x1234);
+            Some(900)
+        };
+        let mut lookups = |_: u32, key: u32| -> Option<u32> {
+            if key == 10 { Some(1) } else { Some(0) }
+        };
+        assert_eq!(
+            classify_object(Some(&object), 10, 20, &mut form_check, &mut flag_true, &mut value_id, &mut record_of, &mut lookups),
+            2
+        );
+        // Second state of one yields four when the first is not.
+        let mut lookups = |_: u32, key: u32| -> Option<u32> {
+            if key == 10 { Some(7) } else { Some(1) }
+        };
+        assert_eq!(
+            classify_object(Some(&object), 10, 20, &mut form_check, &mut flag_false, &mut value_id, &mut record_of, &mut lookups),
+            4
+        );
+        // A missing lookup keeps the flag result (three here).
+        let mut lookups = |_: u32, _: u32| -> Option<u32> { None };
+        assert_eq!(
+            classify_object(Some(&object), 10, 20, &mut form_check, &mut flag_false, &mut value_id, &mut record_of, &mut lookups),
+            3
+        );
+        // No value still looks the record up with id zero.
+        let mut record_of = |id: u32| {
+            assert_eq!(id, 0);
+            None::<u32>
+        };
+        assert_eq!(
+            classify_object(Some(&object), 10, 20, &mut form_check, &mut flag_true, &mut no_value, &mut record_of, &mut lookups),
+            1
+        );
+        // Failed form check and missing object yield zero.
+        let mut bad_form = |_: u32| false;
+        assert_eq!(
+            classify_object(Some(&object), 10, 20, &mut bad_form, &mut flag_true, &mut value_id, &mut record_of, &mut lookups),
+            0
+        );
+        assert_eq!(
+            classify_object(None, 10, 20, &mut form_check, &mut flag_true, &mut value_id, &mut record_of, &mut lookups),
+            0
+        );
+    }
+
+    #[test]
+    fn run_selected_object_wraps_the_play_call_when_needed() {
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut get_object = || Some(4242u32);
+        let mut record_flags = |_: u32| Some(0x20u16);
+        let mut set_association = |on: bool, object: u32| {
+            log.borrow_mut().push(("assoc", on, object));
+        };
+        let mut play = |object: u32, params: AnimParams| {
+            assert_eq!(params.time, 0.0);
+            assert_eq!(params.flags, [false; 5]);
+            log.borrow_mut().push(("play", false, object));
+        };
+        run_selected_object(&mut get_object, &mut record_flags, &mut set_association, &mut play);
+        assert_eq!(
+            *log.borrow(),
+            vec![("assoc", false, 4242), ("play", false, 4242), ("assoc", true, 4242)]
+        );
+        // Bit six set: no association wrapping, play still runs.
+        log.borrow_mut().clear();
+        let mut record_flags = |_: u32| Some(0x60u16);
+        run_selected_object(&mut get_object, &mut record_flags, &mut set_association, &mut play);
+        assert_eq!(*log.borrow(), vec![("play", false, 4242)]);
+        // No record: same. No object: nothing at all.
+        let mut record_flags = |_: u32| -> Option<u16> { None };
+        run_selected_object(&mut get_object, &mut record_flags, &mut set_association, &mut play);
+        assert_eq!(log.borrow().len(), 2);
+        let mut get_none = || -> Option<u32> { None };
+        run_selected_object(&mut get_none, &mut record_flags, &mut set_association, &mut play);
+        assert_eq!(log.borrow().len(), 2);
+    }
+
+    #[test]
+    fn door_event_opens_closes_and_notifies() {
+        let reference = DoorRef { id: 31, base_form: 77, base_form_type: 0x1c };
+        let mut state = DoorPlayerState { float_field: 3.5, byte_field: 9 };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut inner = || log.borrow_mut().push("inner");
+        let mut acquire = |_: &DoorRef, flag: u32| {
+            log.borrow_mut().push(if flag == 0x10000 { "acquire-open" } else { "acquire-close" });
+        };
+        let mut lock_value = |_: &DoorRef| 0x107u32;
+        let mut handler_of = |form: u32| {
+            assert_eq!(form, 77);
+            Some(600u32)
+        };
+        let mut on_open = |handler: u32, _: &DoorRef, value: u32| {
+            assert_eq!((handler, value), (600, 0x107));
+            log.borrow_mut().push("on-open");
+        };
+        let mut on_close = |_: u32, _: &DoorRef, _: u32| log.borrow_mut().push("on-close");
+        let mut clear_lock = |_: &DoorRef| log.borrow_mut().push("clear");
+        let mut is_door = |handler: u32| handler == 600;
+        let mut use_manager = || true;
+        let mut notify_manager = |_: &DoorRef, open: bool| {
+            log.borrow_mut().push(if open { "notify-manager-open" } else { "notify-manager-close" });
+        };
+        let mut notify_fallback = |_: &DoorRef, _: bool| log.borrow_mut().push("notify-fallback");
+        // Open for the player (value 0x107 == player id): the
+        // player fields are reset, then the manager notify runs.
+        door_event(
+            Some(&reference), Some("Open"), true, 0x107, &mut state,
+            &mut inner, &mut acquire, &mut lock_value, &mut handler_of, &mut on_open,
+            &mut on_close, &mut clear_lock, &mut is_door, &mut use_manager,
+            &mut notify_manager, &mut notify_fallback,
+        );
+        assert_eq!(
+            *log.borrow(),
+            vec!["inner", "acquire-open", "on-open", "clear", "notify-manager-open"]
+        );
+        assert_eq!((state.float_field, state.byte_field), (0.0, 0));
+        // Close: no player part; the fallback notify runs when the
+        // mode call answers false.
+        log.borrow_mut().clear();
+        state.float_field = 3.5;
+        let mut use_manager = || false;
+        door_event(
+            Some(&reference), Some("Close"), true, 0x107, &mut state,
+            &mut inner, &mut acquire, &mut lock_value, &mut handler_of, &mut on_open,
+            &mut on_close, &mut clear_lock, &mut is_door, &mut use_manager,
+            &mut notify_manager, &mut notify_fallback,
+        );
+        assert_eq!(
+            *log.borrow(),
+            vec!["inner", "acquire-close", "on-close", "clear", "notify-fallback"]
+        );
+        assert_eq!(state.float_field, 3.5);
+        // A zero lock value skips the handler and the clear but
+        // still notifies; an unknown name stops after the inner call.
+        log.borrow_mut().clear();
+        let mut lock_none = |_: &DoorRef| 0u32;
+        let mut use_manager = || true;
+        door_event(
+            Some(&reference), Some("Open"), true, 0x107, &mut state,
+            &mut inner, &mut acquire, &mut lock_none, &mut handler_of, &mut on_open,
+            &mut on_close, &mut clear_lock, &mut is_door, &mut use_manager,
+            &mut notify_manager, &mut notify_fallback,
+        );
+        assert_eq!(*log.borrow(), vec!["inner", "acquire-open", "notify-manager-open"]);
+        log.borrow_mut().clear();
+        door_event(
+            Some(&reference), Some("Knock"), true, 0x107, &mut state,
+            &mut inner, &mut acquire, &mut lock_value, &mut handler_of, &mut on_open,
+            &mut on_close, &mut clear_lock, &mut is_door, &mut use_manager,
+            &mut notify_manager, &mut notify_fallback,
+        );
+        assert_eq!(*log.borrow(), vec!["inner"]);
+        door_event(
+            None, Some("Open"), true, 0x107, &mut state,
+            &mut inner, &mut acquire, &mut lock_value, &mut handler_of, &mut on_open,
+            &mut on_close, &mut clear_lock, &mut is_door, &mut use_manager,
+            &mut notify_manager, &mut notify_fallback,
+        );
+        assert_eq!(*log.borrow(), vec!["inner"]);
+    }
+
+    #[test]
+    fn create_object_from_desc_restores_the_flag_bit() {
+        let desc = CreateDesc { type_byte: 0x2a };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut create = |kind: u8| {
+            assert_eq!(kind, 0x2a);
+            log.borrow_mut().push("create");
+            800u32
+        };
+        let mut init = |object: u32, given: &CreateDesc| {
+            assert_eq!((object, given.type_byte), (800, 0x2a));
+            log.borrow_mut().push("init");
+        };
+        let mut set_value = |object: u32, value: i32| {
+            assert_eq!((object, value), (800, -7));
+            log.borrow_mut().push("set");
+        };
+        // Bit clear at entry: clear again after the calls.
+        let mut tls = 0u32;
+        let mut create_plain = |kind: u8| create(kind);
+        assert_eq!(create_object_from_desc(&desc, -7, &mut tls, &mut create_plain, &mut init, &mut set_value), 800);
+        assert_eq!(tls, 0);
+        assert_eq!(*log.borrow(), vec!["create", "init", "set"]);
+        // Bit set at entry: still set after, other bits untouched.
+        let mut tls = 0b101u32;
+        assert_eq!(create_object_from_desc(&desc, -7, &mut tls, &mut create_plain, &mut init, &mut set_value), 800);
+        assert_eq!(tls, 0b101);
+    }
+
+    #[test]
+    fn mode_owner_apply_mode_matches_cell_states() {
+        let owner = ModeOwner {
+            items: vec![
+                Some(ModeItem { reference: 10 }),
+                Some(ModeItem { reference: 20 }),
+                Some(ModeItem { reference: 30 }),
+                None,
+                Some(ModeItem { reference: 40 }),
+            ],
+        };
+        let entries = vec![
+            CellEntry { object: 10, flags: 1 << 3, state: 0 },
+            CellEntry { object: 10, flags: 0, state: 2 },
+            CellEntry { object: 20, flags: 0, state: -1 },
+            CellEntry { object: 30, flags: 0, state: 1 },
+        ];
+        let calls = std::cell::RefCell::new(Vec::new());
+        let mut apply = |reference: u32, flag: u32, one: u32| {
+            calls.borrow_mut().push((reference, flag, one));
+        };
+        // Item 10 matches its second entry (the first is flag-
+        // excluded), 20 is at state minus one, 30 applies, and
+        // the absent item ends the pass before item 40.
+        owner.apply_mode(1, Some(&entries), &mut apply);
+        assert_eq!(*calls.borrow(), vec![(10, 0x20, 1), (30, 0x20, 1)]);
+        calls.borrow_mut().clear();
+        owner.apply_mode(0, Some(&entries), &mut apply);
+        assert_eq!(*calls.borrow(), vec![(10, 0x40, 1), (30, 0x40, 1)]);
+        calls.borrow_mut().clear();
+        owner.apply_mode(2, Some(&entries), &mut apply);
+        assert_eq!(*calls.borrow(), vec![(10, 0x10, 1), (30, 0x10, 1)]);
+        // No cell and an unknown mode both apply nothing.
+        calls.borrow_mut().clear();
+        owner.apply_mode(1, None, &mut apply);
+        owner.apply_mode(9, Some(&entries), &mut apply);
+        assert!(calls.borrow().is_empty());
     }
 
 }
