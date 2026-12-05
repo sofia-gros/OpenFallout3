@@ -301,3 +301,4 @@ pub mod flag_predicates;
 pub mod tes_form;
 pub mod bs_simple_array_dtors;
 pub mod ni_runtime_dtors;
+pub mod ni_map_dtors;
