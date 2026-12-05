@@ -1605,6 +1605,23 @@ impl TextRecordAt3C {
     pub fn text_copy(&self) -> String {
         self.text.clone()
     }
+
+    /// 新しいテキストと異なれば差し替える
+    /// (手書き残余群・第 5 弾)。原典はまず自分のテキストの
+    /// 複製を作り、それと新しいテキストを比べる: 新しい
+    /// テキストが不在なら、複製が空でない場合にだけ異なる
+    /// とみなして自分のテキストを空にする。新しいテキスト
+    /// があれば、バイト列が一致しない場合にだけ異なる
+    /// とみなして差し替える。
+    pub fn replace_text_if_different(&mut self, new_text: Option<&str>) {
+        let differs = match new_text {
+            None => !self.text.is_empty(),
+            Some(text) => self.text.as_str() != text,
+        };
+        if differs {
+            self.text = new_text.unwrap_or("").to_string();
+        }
+    }
 }
 
 /// 角度の正弦と余弦を返す (手書き残余群・第 3 弾)。
@@ -2538,6 +2555,320 @@ impl PairChainHolder {
             }
             _ => true,
         }
+    }
+}
+
+/// +0x28 にバイトを持つ所有者 (手書き残余群・第 5 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FlagByteAt28 {
+    /// +0x28 のバイト。
+    byte: u8,
+}
+
+impl FlagByteAt28 {
+    /// バイトをそのまま格納して構築する。
+    pub fn new(byte: u8) -> Self {
+        Self { byte }
+    }
+
+    /// 格納されているバイトを返す。
+    pub fn byte(&self) -> u8 {
+        self.byte
+    }
+
+    /// 引数が 0 ならビット 0 を立て、0 でなければ
+    /// ビット 0 を落とす。他のビットは保存される。
+    pub fn apply_flag_value(&mut self, value: u8) {
+        if value == 0 {
+            self.byte |= 1;
+        } else {
+            self.byte &= !1;
+        }
+    }
+}
+
+/// 効果アイテムの保持者の要素 (手書き残余群・第 5 弾)。
+/// 保持者は無条件に参照されるため、モデルでは保持者の
+/// 要素そのものを保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EffectHolder {
+    /// 保持者の +0x58 のフラグ DWORD。
+    flags: u32,
+    /// 保持者の +0x98 の種別表添字 DWORD。
+    table_index: u32,
+    /// 保持者の +0x9C の範囲 DWORD。
+    range_value: i32,
+}
+
+impl EffectHolder {
+    /// 3 つの要素をそのまま格納して構築する。
+    pub fn new(flags: u32, table_index: u32, range_value: i32) -> Self {
+        Self {
+            flags,
+            table_index,
+            range_value,
+        }
+    }
+}
+
+/// 効果アイテムの要素列 (手書き残余群・第 5 弾)。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EffectItemFields {
+    /// +0x0 の符号付き DWORD。
+    value_at_0: i32,
+    /// +0x4 の符号付き DWORD。
+    value_at_4: i32,
+    /// +0x8 の符号付き DWORD。
+    value_at_8: i32,
+    /// +0xC の存在 DWORD。
+    presence: i32,
+    /// +0x10 の符号付き DWORD。
+    value_at_10: i32,
+    /// +0x14 が指す保持者。
+    holder: EffectHolder,
+    /// +0x18 の単精度値。
+    scale: f32,
+    /// +0x1C のテキスト要素。
+    text: String,
+}
+
+impl EffectItemFields {
+    /// 要素をそのまま格納して構築する。
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        value_at_0: i32,
+        value_at_4: i32,
+        value_at_8: i32,
+        presence: i32,
+        value_at_10: i32,
+        holder: EffectHolder,
+        scale: f32,
+        text: String,
+    ) -> Self {
+        Self {
+            value_at_0,
+            value_at_4,
+            value_at_8,
+            presence,
+            value_at_10,
+            holder,
+            scale,
+            text,
+        }
+    }
+
+    /// +0x0 の DWORD を返す。
+    pub fn value_at_0(&self) -> i32 {
+        self.value_at_0
+    }
+
+    /// +0x4 の DWORD を返す。
+    pub fn value_at_4(&self) -> i32 {
+        self.value_at_4
+    }
+
+    /// +0x8 の DWORD を返す。
+    pub fn value_at_8(&self) -> i32 {
+        self.value_at_8
+    }
+
+    /// +0xC の存在 DWORD を返す。
+    pub fn presence(&self) -> i32 {
+        self.presence
+    }
+
+    /// +0x10 の DWORD を返す。
+    pub fn value_at_10(&self) -> i32 {
+        self.value_at_10
+    }
+
+    /// +0x18 の単精度値を返す。
+    pub fn scale(&self) -> f32 {
+        self.scale
+    }
+
+    /// +0x1C のテキストを返す。
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// 種別引数で保持者フラグを調べる: 種別 1 はビット 5、
+    /// 種別 2 はビット 6、種別 0 はビット 4 を調べ、
+    /// 立っていれば種別引数を +0xC へ、-1.0 を +0x18 へ
+    /// 格納して真を返す。それ以外の種別、またはビットが
+    /// 落ちていれば何も格納せず偽を返す。
+    pub fn apply_kind(&mut self, kind: i32) -> bool {
+        let bit = match kind {
+            1 => (self.holder.flags >> 5) & 1,
+            2 => (self.holder.flags >> 6) & 1,
+            0 => (self.holder.flags >> 4) & 1,
+            _ => return false,
+        };
+        if bit == 0 {
+            return false;
+        }
+        self.presence = kind;
+        self.scale = -1.0;
+        true
+    }
+
+    /// 供給元から要素を写す。要素の順序は原典そのまま:
+    /// まず保持者を差し替え、次に供給元の存在 DWORD を
+    /// 種別引数として自分の種別判定を行い (結果は捨てる)、
+    /// 続いて 3 つの値をそれぞれ保持者ビットによる門と
+    /// 符号判定を通して写し (門を通ればその都度 +0x18 へ
+    /// -1.0 を格納してから値を格納する)、次に種別表の
+    /// ビット 1 で +0x10 の値を選んで格納し、テキストを
+    /// 写し、最後に +0x18 へ -1.0 を無条件に格納する。
+    /// 各値の門は、供給側の値が保持者ビット 8 / 9 / 7 で
+    /// 抑止されれば 0 になり、受ける側は同じビットが
+    /// 立っているか (+0x4 の値ではさらに自分の存在
+    /// DWORD が 0 でないか) を見て、値が負なら写さない。
+    pub fn copy_from_source(&mut self, source: &EffectItemFields, table: &RecordTypeTable) {
+        self.holder = source.holder;
+        let _ = self.apply_kind(source.presence);
+        let first = if (source.holder.flags >> 8) & 1 == 1 {
+            0
+        } else {
+            source.value_at_0
+        };
+        if (self.holder.flags >> 8) & 1 == 0 && first >= 0 {
+            self.scale = -1.0;
+            self.value_at_0 = first;
+        }
+        let second = if (source.holder.flags >> 9) & 1 == 1 || source.presence == 0 {
+            0
+        } else {
+            source.value_at_4
+        };
+        if (self.holder.flags >> 9) & 1 == 0 && self.presence != 0 && second >= 0 {
+            self.scale = -1.0;
+            self.value_at_4 = second;
+        }
+        let third = if (source.holder.flags >> 7) & 1 == 1 {
+            0
+        } else {
+            source.value_at_8
+        };
+        if (self.holder.flags >> 7) & 1 == 0 && third >= 0 {
+            self.scale = -1.0;
+            self.value_at_8 = third;
+        }
+        let entry = table.entry(source.holder.table_index as usize);
+        self.value_at_10 = if (entry[0] >> 1) & 1 == 1 {
+            source.value_at_10
+        } else {
+            -1
+        };
+        self.text = source.text.clone();
+        self.scale = -1.0;
+    }
+}
+
+/// 6 つの大域セル (手書き残余群・第 5 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GlobalValueCells {
+    /// 連続する 6 つの符号付きセル。
+    cells: [i32; 6],
+}
+
+impl GlobalValueCells {
+    /// セル列をそのまま格納して構築する。
+    pub fn new(cells: [i32; 6]) -> Self {
+        Self { cells }
+    }
+
+    /// 添字 (符号なし) が 0 から 5 ならそのセルを返し、
+    /// それより大きければ 0 を返す。
+    pub fn value_for_index(&self, index: u32) -> i32 {
+        if index <= 5 {
+            self.cells[index as usize]
+        } else {
+            0
+        }
+    }
+}
+
+/// バイト順変換対象のデータ塊 (手書き残余群・第 5 弾)。
+/// 17 個の DWORD と、その合間にある 1 個のワードからなる。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SerialDataBlock {
+    /// +0x0 から +0x47 までのバイト列。
+    bytes: [u8; 72],
+}
+
+impl SerialDataBlock {
+    /// バイト列をそのまま格納して構築する。
+    pub fn new(bytes: [u8; 72]) -> Self {
+        Self { bytes }
+    }
+
+    /// 格納されているバイト列を返す。
+    pub fn bytes(&self) -> [u8; 72] {
+        self.bytes
+    }
+
+    /// すべての DWORD (オフセット 0x0, 0x4, 0x44, 0x8,
+    /// 0xC, 0x10, 0x18, 0x1C, 0x20, 0x24, 0x28, 0x2C,
+    /// 0x30, 0x34, 0x38, 0x3C, 0x40 の順) と、+0x14 の
+    /// ワードのバイト順を反転して格納し直す。門は無く
+    /// 無条件に行う。ワードの隣のバイトには触れない。
+    pub fn swap_all_bytes(&mut self) {
+        for offset in [
+            0x00usize, 0x04, 0x44, 0x08, 0x0C, 0x10, 0x18, 0x1C, 0x20, 0x24, 0x28, 0x2C, 0x30,
+            0x34, 0x38, 0x3C, 0x40,
+        ] {
+            self.bytes[offset..offset + 4].reverse();
+        }
+        self.bytes[0x14..0x16].reverse();
+    }
+}
+
+/// 種別バイトと項目列を持つ所有者 (手書き残余群・第 5 弾)。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FormListFields {
+    /// +0x4 の種別バイト。
+    data_type: u8,
+    /// +0x10 の配列が指す項目列 (+0x14 の個数と一致する)。
+    items: Vec<u32>,
+}
+
+impl FormListFields {
+    /// 種別バイトと項目列をそのまま格納して構築する。
+    pub fn new(data_type: u8, items: Vec<u32>) -> Self {
+        Self { data_type, items }
+    }
+
+    /// 相手と異なるかどうかを返す。要素の順序は原典
+    /// そのまま: まず基底比較を行い、種別バイトが一致
+    /// すれば (相手が居る場合) その時点で異なるものとし
+    /// て真を返す。種別バイトが異なれば、個数が異なれば
+    /// 真、個数が一致すれば自分の項目を順に相手の項目列
+    /// 全体から探し (一致した項目は消費されない)、1 つ
+    /// でも見つからなければ真、すべて見つかれば偽を返す。
+    /// 相手が不在なら真を返す (原典はその先で不在の相手を
+    /// 参照するため結果は定義されない)。
+    pub fn differs_from(&self, other: Option<&FormListFields>) -> bool {
+        let base_differs = match other {
+            None => true,
+            Some(entry) => self.data_type != entry.data_type,
+        };
+        if !base_differs {
+            return true;
+        }
+        let other = match other {
+            Some(entry) => entry,
+            None => return true,
+        };
+        if self.items.len() != other.items.len() {
+            return true;
+        }
+        for item in &self.items {
+            if !other.items.contains(item) {
+                return true;
+            }
+        }
+        false
     }
 }
 
@@ -3635,4 +3966,219 @@ mod tests {
         assert!(head_longer.differs_from(&head_a));
     }
 
+
+    #[test]
+    fn flag_byte_at_28_sets_and_clears_bit_0_by_value() {
+        let mut flag = FlagByteAt28::new(0b1010_0000);
+        // 値 0 でビット 0 が立ち、他のビットは保存される。
+        flag.apply_flag_value(0);
+        assert_eq!(flag.byte(), 0b1010_0001);
+        // 0 でない値でビット 0 が落ちる。
+        flag.apply_flag_value(7);
+        assert_eq!(flag.byte(), 0b1010_0000);
+        flag.apply_flag_value(0);
+        flag.apply_flag_value(1);
+        assert_eq!(flag.byte(), 0b1010_0000);
+    }
+
+    #[test]
+    fn effect_item_apply_kind_gates_on_holder_bits() {
+        // ビット 5 だけが立っている保持者では種別 1 だけが通る。
+        let holder = EffectHolder::new(1 << 5, 0, 0);
+        let mut item = EffectItemFields::new(0, 0, 0, 0, 0, holder, 9.0, String::new());
+        assert!(item.apply_kind(1));
+        assert_eq!(item.presence(), 1);
+        assert_eq!(item.scale(), -1.0);
+        // ビット 6 と 4 が落ちているため種別 2 と 0 は通らず、何も格納されない。
+        let mut item = EffectItemFields::new(0, 0, 0, 7, 0, holder, 9.0, String::new());
+        assert!(!item.apply_kind(2));
+        assert!(!item.apply_kind(0));
+        assert_eq!(item.presence(), 7);
+        assert_eq!(item.scale(), 9.0);
+        // それ以外の種別はビットと無関係に通らない。
+        assert!(!item.apply_kind(3));
+        assert!(!item.apply_kind(-1));
+        // ビット 4 と 6 が立っていれば種別 0 と 2 が通る。
+        let holder = EffectHolder::new((1 << 4) | (1 << 6), 0, 0);
+        let mut item = EffectItemFields::new(0, 0, 0, 0, 0, holder, 0.0, String::new());
+        assert!(item.apply_kind(0));
+        assert_eq!(item.presence(), 0);
+        assert!(item.apply_kind(2));
+        assert_eq!(item.presence(), 2);
+    }
+
+    #[test]
+    fn effect_item_copy_from_source_gates_each_field() {
+        // 種別表のエントリ 0 のビット 1 が立っているため +0x10 が写る。
+        let table = RecordTypeTable::new(vec![[0b10, 0, 0, 0], [0, 0, 0, 0]]);
+        let source = EffectItemFields::new(
+            10,
+            20,
+            30,
+            0,
+            40,
+            EffectHolder::new(1 << 5, 0, 0),
+            3.0,
+            "src".to_string(),
+        );
+        let mut target = EffectItemFields::new(
+            -1,
+            -2,
+            -3,
+            0,
+            -4,
+            EffectHolder::new(0, 1, 0),
+            8.0,
+            "dst".to_string(),
+        );
+        target.copy_from_source(&source, &table);
+        // 種別判定 (存在 DWORD 0 = 種別 0、保持者ビット 5 は無関係) は
+        // 通らないが、3 つの値は門を通って写り、最後の格納で scale は -1.0。
+        assert_eq!(target.value_at_0(), 10);
+        assert_eq!(target.value_at_4(), -2);
+        assert_eq!(target.value_at_8(), 30);
+        assert_eq!(target.value_at_10(), 40);
+        assert_eq!(target.text(), "src");
+        assert_eq!(target.scale(), -1.0);
+        // 存在 DWORD が 0 でない供給元では +0x4 も写る。
+        let source = EffectItemFields::new(
+            1,
+            22,
+            3,
+            5,
+            4,
+            EffectHolder::new(0, 0, 0),
+            0.0,
+            String::new(),
+        );
+        let mut target = EffectItemFields::new(
+            0,
+            -9,
+            0,
+            1,
+            0,
+            EffectHolder::new(0, 0, 0),
+            0.0,
+            String::new(),
+        );
+        target.copy_from_source(&source, &table);
+        assert_eq!(target.value_at_4(), 22);
+        // 負の値と、保持者ビットで抑止された値は写らない。
+        let source = EffectItemFields::new(
+            -5,
+            6,
+            7,
+            1,
+            8,
+            EffectHolder::new(1 << 7, 0, 0),
+            0.0,
+            String::new(),
+        );
+        let mut target = EffectItemFields::new(
+            100,
+            200,
+            300,
+            1,
+            400,
+            EffectHolder::new(0, 0, 0),
+            0.0,
+            String::new(),
+        );
+        target.copy_from_source(&source, &table);
+        assert_eq!(target.value_at_0(), 100);
+        assert_eq!(target.value_at_8(), 300);
+        // 種別表のビット 1 が落ちていれば +0x10 は -1 になる。
+        let table = RecordTypeTable::new(vec![[0, 0, 0, 0]]);
+        let source = EffectItemFields::new(
+            1,
+            2,
+            3,
+            0,
+            44,
+            EffectHolder::new(0, 0, 0),
+            0.0,
+            String::new(),
+        );
+        let mut target = EffectItemFields::new(
+            0,
+            0,
+            0,
+            0,
+            55,
+            EffectHolder::new(0, 0, 0),
+            0.0,
+            String::new(),
+        );
+        target.copy_from_source(&source, &table);
+        assert_eq!(target.value_at_10(), -1);
+    }
+
+    #[test]
+    fn global_value_cells_return_cell_or_zero() {
+        let cells = GlobalValueCells::new([10, -20, 30, -40, 50, -60]);
+        assert_eq!(cells.value_for_index(0), 10);
+        assert_eq!(cells.value_for_index(5), -60);
+        assert_eq!(cells.value_for_index(6), 0);
+        assert_eq!(cells.value_for_index(u32::MAX), 0);
+    }
+
+    #[test]
+    fn serial_data_block_swaps_dwords_and_the_word() {
+        let mut bytes = [0u8; 72];
+        for (index, byte) in bytes.iter_mut().enumerate() {
+            *byte = index as u8;
+        }
+        let mut block = SerialDataBlock::new(bytes);
+        block.swap_all_bytes();
+        let out = block.bytes();
+        // 先頭 DWORD と末尾 (+0x44) の DWORD は 4 バイト反転する。
+        assert_eq!(&out[0..4], &[3, 2, 1, 0]);
+        assert_eq!(&out[0x44..0x48], &[71, 70, 69, 68]);
+        // +0x14 のワードは 2 バイトだけ反転し、隣の 2 バイトはそのまま。
+        assert_eq!(&out[0x14..0x18], &[21, 20, 22, 23]);
+        // もう一度行うと元に戻る。
+        block.swap_all_bytes();
+        assert_eq!(block.bytes(), bytes);
+    }
+
+    #[test]
+    fn form_list_difference_covers_base_count_and_subset() {
+        let mine = FormListFields::new(7, vec![1, 2, 3]);
+        // 種別バイトが一致すれば、その時点で異なる。
+        assert!(mine.differs_from(Some(&FormListFields::new(7, vec![1, 2, 3]))));
+        // 種別バイトが異なり、項目が順序違いで一致すれば異ならない。
+        assert!(!mine.differs_from(Some(&FormListFields::new(9, vec![3, 2, 1]))));
+        // 重複項目は消費されないため、相手に 1 つあれば足りる。
+        let dup = FormListFields::new(7, vec![5, 5]);
+        assert!(!dup.differs_from(Some(&FormListFields::new(9, vec![5, 6]))));
+        // 個数が異なれば異なる。
+        assert!(mine.differs_from(Some(&FormListFields::new(9, vec![1, 2]))));
+        // 項目が見つからなければ異なる。
+        assert!(mine.differs_from(Some(&FormListFields::new(9, vec![1, 2, 4]))));
+        // 相手が不在なら異なる。
+        assert!(mine.differs_from(None));
+        // 両方とも空なら異ならない。
+        let empty = FormListFields::new(7, vec![]);
+        assert!(!empty.differs_from(Some(&FormListFields::new(9, vec![]))));
+    }
+
+    #[test]
+    fn text_record_replace_only_when_different() {
+        let mut record = TextRecordAt3C::new("hello".to_string());
+        // 一致するテキストでは何も起きない。
+        record.replace_text_if_different(Some("hello"));
+        assert_eq!(record.text_copy(), "hello");
+        // 異なるテキストへ差し替わる。
+        record.replace_text_if_different(Some("world"));
+        assert_eq!(record.text_copy(), "world");
+        // 不在の新しいテキストは、空でないテキストを空にする。
+        record.replace_text_if_different(None);
+        assert_eq!(record.text_copy(), "");
+        // 空のテキストに不在を渡しても何も起きない。
+        record.replace_text_if_different(None);
+        assert_eq!(record.text_copy(), "");
+        // 空のテキストへ present なテキストが入る。
+        record.replace_text_if_different(Some("again"));
+        assert_eq!(record.text_copy(), "again");
+    }
 }
