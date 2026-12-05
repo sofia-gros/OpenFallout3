@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,150 件の
-//! 初期化関数 (25 件ずつ 46 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,225 件の
+//! 初期化関数 (25 件ずつ 49 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1758,6 +1758,99 @@ static PC_START_SPELL_SKILL_LEVEL: GameSetting = GameSetting::new(0x0000_001e, "
 static BUOYANCY_STONE: GameSetting = GameSetting::new(0xbf40_0000, "fBuoyancyStone");
 static BUOYANCY_SODA_CAN: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancySodaCan");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、47 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BUOYANCY_BOTTLE: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancyBottle");
+static BUOYANCY_CLOTH: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancyCloth");
+static BUOYANCY_DIRT: GameSetting = GameSetting::new(0x3e80_0000, "fBuoyancyDirt");
+static BUOYANCY_GLASS: GameSetting = GameSetting::new(0xbe4c_cccd, "fBuoyancyGlass");
+static BUOYANCY_GRASS: GameSetting = GameSetting::new(0x3e80_0000, "fBuoyancyGrass");
+static BUOYANCY_METAL: GameSetting = GameSetting::new(0xbf80_0000, "fBuoyancyMetal");
+static BUOYANCY_ORGANIC: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancyOrganic");
+static BUOYANCY_SKIN: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancySkin");
+static BUOYANCY_WATER: GameSetting = GameSetting::new(0x0000_0000, "fBuoyancyWater");
+static BUOYANCY_WOOD: GameSetting = GameSetting::new(0x3f80_0000, "fBuoyancyWood");
+static BUOYANCY_MULT_BODY: GameSetting = GameSetting::new(0x3f80_0000, "fBuoyancyMultBody");
+static BUOYANCY_MULT_EXTREMITY: GameSetting = GameSetting::new(0xbe99_999a, "fBuoyancyMultExtremity");
+static SUBMERGED_MAX_SPEED: GameSetting = GameSetting::new(0x4000_0000, "fSubmergedMaxSpeed");
+static SUBMERGED_LOD_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fSubmergedLODDistance");
+static SUBMERGED_MAX_WATER_DISTANCE: GameSetting = GameSetting::new(0x4240_0000, "fSubmergedMaxWaterDistance");
+static SUBMERGED_LINEAR_DAMPING_H: GameSetting = GameSetting::new(0x4000_0000, "fSubmergedLinearDampingH");
+static SUBMERGED_LINEAR_DAMPING_V: GameSetting = GameSetting::new(0x4080_0000, "fSubmergedLinearDampingV");
+static SUBMERGED_ANGULAR_DAMPING: GameSetting = GameSetting::new(0x3f40_0000, "fSubmergedAngularDamping");
+static SPLASH_SOUND_HEAVY: GameSetting = GameSetting::new(0x4248_0000, "fSplashSoundHeavy");
+static SPLASH_SOUND_MEDIUM: GameSetting = GameSetting::new(0x41c8_0000, "fSplashSoundMedium");
+static SPLASH_SOUND_LIGHT: GameSetting = GameSetting::new(0x40a0_0000, "fSplashSoundLight");
+static SPLASH_SOUND_TIMER: GameSetting = GameSetting::new(0x3e80_0000, "fSplashSoundTimer");
+static SPLASH_SOUND_VELOCITY_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fSplashSoundVelocityMult");
+static SPLASH_SOUND_OUT_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fSplashSoundOutMult");
+static SPLASH_PARTICLES: GameSetting = GameSetting::new(0x00de_fd04, "sSplashParticles");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、48 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SPLASH_SCALE1: GameSetting = GameSetting::new(0x3f80_0000, "fSplashScale1");
+static SPLASH_SCALE2: GameSetting = GameSetting::new(0x3f40_0000, "fSplashScale2");
+static SPLASH_SCALE3: GameSetting = GameSetting::new(0x3ecc_cccd, "fSplashScale3");
+static GRAB_MAX_WEIGHT_WALKING: GameSetting = GameSetting::new(0x42c8_0000, "fGrabMaxWeightWalking");
+static GRAB_MAX_WEIGHT_RUNNING: GameSetting = GameSetting::new(0x4248_0000, "fGrabMaxWeightRunning");
+static HOSTILE_ACTOR_INTERIOR_DISTANCE: GameSetting = GameSetting::new(0x44fa_0000, "fHostileActorInteriorDistance");
+static HOSTILE_ACTOR_EXTERIOR_DISTANCE: GameSetting = GameSetting::new(0x453b_8000, "fHostileActorExteriorDistance");
+static DIFFICULTY_MIN_VALUE: GameSetting = GameSetting::new(0xc000_0000, "fDifficultyMinValue");
+static DIFFICULTY_MAX_VALUE: GameSetting = GameSetting::new(0x4000_0000, "fDifficultyMaxValue");
+static DIFFICULTY_DEFAULT_VALUE: GameSetting = GameSetting::new(0x0000_0000, "fDifficultyDefaultValue");
+static DIFFICULTY_DAMAGE_MULTIPLIER: GameSetting = GameSetting::new(0x4120_0000, "fDifficultyDamageMultiplier");
+static CLOTHING_JEWELRY_BASE: GameSetting = GameSetting::new(0x40a0_0000, "fClothingJewelryBase");
+static CLOTHING_JEWELRY_SCALE: GameSetting = GameSetting::new(0x3d4c_cccd, "fClothingJewelryScale");
+static CLOTHING_BASE: GameSetting = GameSetting::new(0x0000_0000, "fClothingBase");
+static CLOTHING_CLASS_SCALE: GameSetting = GameSetting::new(0x4000_0000, "fClothingClassScale");
+static CLOTHING_ARMOR_SCALE: GameSetting = GameSetting::new(0x3e80_0000, "fClothingArmorScale");
+static CLOTHING_ARMOR_BASE: GameSetting = GameSetting::new(0x0000_0000, "fClothingArmorBase");
+static MAP_MARKER_REVEAL_DISTANCE: GameSetting = GameSetting::new(0x0000_03e8, "iMapMarkerRevealDistance");
+static MAP_MARKER_VISIBLE_DISTANCE: GameSetting = GameSetting::new(0x0000_4e20, "iMapMarkerVisibleDistance");
+static LOW_LEVEL_NPC_BASE_HEALTH_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fLowLevelNPCBaseHealthMult");
+static LOW_LEVEL_NPC_MAX_LEVEL: GameSetting = GameSetting::new(0x0000_0003, "iLowLevelNPCMaxLevel");
+static NPC_BASE_PER_LEVEL_HEALTH_MULT: GameSetting = GameSetting::new(0x0000_0004, "iNPCBasePerLevelHealthMult");
+static NPC_ATTRIBUTE_HEALTH_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fNPCAttributeHealthMult");
+static PLAYER_HEALTH_HEARTBEAT_SLOW: GameSetting = GameSetting::new(0x3e4c_cccd, "fPlayerHealthHeartbeatSlow");
+static PLAYER_HEALTH_HEARTBEAT_FAST: GameSetting = GameSetting::new(0x3dcc_cccd, "fPlayerHealthHeartbeatFast");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、49 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PAIN_DELAY: GameSetting = GameSetting::new(0x3fc0_0000, "fPainDelay");
+static RUMBLE_PAIN_TIME: GameSetting = GameSetting::new(0x3f00_0000, "fRumblePainTime");
+static RUMBLE_PAIN_STRENGTH: GameSetting = GameSetting::new(0x3f40_0000, "fRumblePainStrength");
+static RUMBLE_STRUCK_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleStruckTime");
+static RUMBLE_STRUCK_STRENGTH: GameSetting = GameSetting::new(0x3f40_0000, "fRumbleStruckStrength");
+static RUMBLE_BLOCK_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleBlockTime");
+static RUMBLE_BLOCK_STRENGTH: GameSetting = GameSetting::new(0x3f00_0000, "fRumbleBlockStrength");
+static RUMBLE_HIT_BLOCKED_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleHitBlockedTime");
+static RUMBLE_HIT_BLOCKED_STRENGTH: GameSetting = GameSetting::new(0x3f80_0000, "fRumbleHitBlockedStrength");
+static RUMBLE_HIT_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleHitTime");
+static RUMBLE_HIT_STRENGTH: GameSetting = GameSetting::new(0x3f00_0000, "fRumbleHitStrength");
+static RUMBLE_SHAKE_RADIUS_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fRumbleShakeRadiusMult");
+static RUMBLE_SHAKE_TIME_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fRumbleShakeTimeMult");
+static CLASS_ACROBAT: GameSetting = GameSetting::new(0x0002_37a8, "iClassAcrobat");
+static CLASS_AGENT: GameSetting = GameSetting::new(0x0002_3792, "iClassAgent");
+static CLASS_ASSASSIN: GameSetting = GameSetting::new(0x0002_3793, "iClassAssassin");
+static CLASS_PILGRIM: GameSetting = GameSetting::new(0x0000_0832, "iClassPilgrim");
+static CLASS_KNIGHT: GameSetting = GameSetting::new(0x0000_0836, "iClassKnight");
+static CLASS_HEALER: GameSetting = GameSetting::new(0x0000_0910, "iClassHealer");
+static CLASS_MAGE: GameSetting = GameSetting::new(0x0001_05d6, "iClassMage");
+static CLASS_BARD: GameSetting = GameSetting::new(0x0001_c824, "iClassBard");
+static PLAYER_CUSTOM_CLASS: GameSetting = GameSetting::new(0x0002_2843, "iPlayerCustomClass");
+static CLASS_PRIEST: GameSetting = GameSetting::new(0x0002_3785, "iClassPriest");
+static CLASS_WARRIOR: GameSetting = GameSetting::new(0x0002_3787, "iClassWarrior");
+static CLASS_BARBARIAN: GameSetting = GameSetting::new(0x0002_3788, "iClassBarbarian");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3090,6 +3183,93 @@ pub static FORTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PC_START_SPELL_SKILL_LEVEL,
     &BUOYANCY_STONE,
     &BUOYANCY_SODA_CAN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、47 番目の 25 件)。
+pub static FORTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BUOYANCY_BOTTLE,
+    &BUOYANCY_CLOTH,
+    &BUOYANCY_DIRT,
+    &BUOYANCY_GLASS,
+    &BUOYANCY_GRASS,
+    &BUOYANCY_METAL,
+    &BUOYANCY_ORGANIC,
+    &BUOYANCY_SKIN,
+    &BUOYANCY_WATER,
+    &BUOYANCY_WOOD,
+    &BUOYANCY_MULT_BODY,
+    &BUOYANCY_MULT_EXTREMITY,
+    &SUBMERGED_MAX_SPEED,
+    &SUBMERGED_LOD_DISTANCE,
+    &SUBMERGED_MAX_WATER_DISTANCE,
+    &SUBMERGED_LINEAR_DAMPING_H,
+    &SUBMERGED_LINEAR_DAMPING_V,
+    &SUBMERGED_ANGULAR_DAMPING,
+    &SPLASH_SOUND_HEAVY,
+    &SPLASH_SOUND_MEDIUM,
+    &SPLASH_SOUND_LIGHT,
+    &SPLASH_SOUND_TIMER,
+    &SPLASH_SOUND_VELOCITY_MULT,
+    &SPLASH_SOUND_OUT_MULT,
+    &SPLASH_PARTICLES,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、48 番目の 25 件)。
+pub static FORTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &SPLASH_SCALE1,
+    &SPLASH_SCALE2,
+    &SPLASH_SCALE3,
+    &GRAB_MAX_WEIGHT_WALKING,
+    &GRAB_MAX_WEIGHT_RUNNING,
+    &HOSTILE_ACTOR_INTERIOR_DISTANCE,
+    &HOSTILE_ACTOR_EXTERIOR_DISTANCE,
+    &DIFFICULTY_MIN_VALUE,
+    &DIFFICULTY_MAX_VALUE,
+    &DIFFICULTY_DEFAULT_VALUE,
+    &DIFFICULTY_DAMAGE_MULTIPLIER,
+    &CLOTHING_JEWELRY_BASE,
+    &CLOTHING_JEWELRY_SCALE,
+    &CLOTHING_BASE,
+    &CLOTHING_CLASS_SCALE,
+    &CLOTHING_ARMOR_SCALE,
+    &CLOTHING_ARMOR_BASE,
+    &MAP_MARKER_REVEAL_DISTANCE,
+    &MAP_MARKER_VISIBLE_DISTANCE,
+    &LOW_LEVEL_NPC_BASE_HEALTH_MULT,
+    &LOW_LEVEL_NPC_MAX_LEVEL,
+    &NPC_BASE_PER_LEVEL_HEALTH_MULT,
+    &NPC_ATTRIBUTE_HEALTH_MULT,
+    &PLAYER_HEALTH_HEARTBEAT_SLOW,
+    &PLAYER_HEALTH_HEARTBEAT_FAST,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、49 番目の 25 件)。
+pub static FORTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PAIN_DELAY,
+    &RUMBLE_PAIN_TIME,
+    &RUMBLE_PAIN_STRENGTH,
+    &RUMBLE_STRUCK_TIME,
+    &RUMBLE_STRUCK_STRENGTH,
+    &RUMBLE_BLOCK_TIME,
+    &RUMBLE_BLOCK_STRENGTH,
+    &RUMBLE_HIT_BLOCKED_TIME,
+    &RUMBLE_HIT_BLOCKED_STRENGTH,
+    &RUMBLE_HIT_TIME,
+    &RUMBLE_HIT_STRENGTH,
+    &RUMBLE_SHAKE_RADIUS_MULT,
+    &RUMBLE_SHAKE_TIME_MULT,
+    &CLASS_ACROBAT,
+    &CLASS_AGENT,
+    &CLASS_ASSASSIN,
+    &CLASS_PILGRIM,
+    &CLASS_KNIGHT,
+    &CLASS_HEALER,
+    &CLASS_MAGE,
+    &CLASS_BARD,
+    &PLAYER_CUSTOM_CLASS,
+    &CLASS_PRIEST,
+    &CLASS_WARRIOR,
+    &CLASS_BARBARIAN,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9029,6 +9209,393 @@ pub fn initialize_setting_buoyancy_soda_can() {
     initialize_setting(&BUOYANCY_SODA_CAN);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、47 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fBuoyancyBottle)。
+pub fn initialize_setting_buoyancy_bottle() {
+    initialize_setting(&BUOYANCY_BOTTLE);
+}
+
+/// 初期化関数 (fBuoyancyCloth)。
+pub fn initialize_setting_buoyancy_cloth() {
+    initialize_setting(&BUOYANCY_CLOTH);
+}
+
+/// 初期化関数 (fBuoyancyDirt)。
+pub fn initialize_setting_buoyancy_dirt() {
+    initialize_setting(&BUOYANCY_DIRT);
+}
+
+/// 初期化関数 (fBuoyancyGlass)。
+pub fn initialize_setting_buoyancy_glass() {
+    initialize_setting(&BUOYANCY_GLASS);
+}
+
+/// 初期化関数 (fBuoyancyGrass)。
+pub fn initialize_setting_buoyancy_grass() {
+    initialize_setting(&BUOYANCY_GRASS);
+}
+
+/// 初期化関数 (fBuoyancyMetal)。
+pub fn initialize_setting_buoyancy_metal() {
+    initialize_setting(&BUOYANCY_METAL);
+}
+
+/// 初期化関数 (fBuoyancyOrganic)。
+pub fn initialize_setting_buoyancy_organic() {
+    initialize_setting(&BUOYANCY_ORGANIC);
+}
+
+/// 初期化関数 (fBuoyancySkin)。
+pub fn initialize_setting_buoyancy_skin() {
+    initialize_setting(&BUOYANCY_SKIN);
+}
+
+/// 初期化関数 (fBuoyancyWater)。
+pub fn initialize_setting_buoyancy_water() {
+    initialize_setting(&BUOYANCY_WATER);
+}
+
+/// 初期化関数 (fBuoyancyWood)。
+pub fn initialize_setting_buoyancy_wood() {
+    initialize_setting(&BUOYANCY_WOOD);
+}
+
+/// 初期化関数 (fBuoyancyMultBody)。
+pub fn initialize_setting_buoyancy_mult_body() {
+    initialize_setting(&BUOYANCY_MULT_BODY);
+}
+
+/// 初期化関数 (fBuoyancyMultExtremity)。
+pub fn initialize_setting_buoyancy_mult_extremity() {
+    initialize_setting(&BUOYANCY_MULT_EXTREMITY);
+}
+
+/// 初期化関数 (fSubmergedMaxSpeed)。
+pub fn initialize_setting_submerged_max_speed() {
+    initialize_setting(&SUBMERGED_MAX_SPEED);
+}
+
+/// 初期化関数 (fSubmergedLODDistance)。
+pub fn initialize_setting_submerged_lod_distance() {
+    initialize_setting(&SUBMERGED_LOD_DISTANCE);
+}
+
+/// 初期化関数 (fSubmergedMaxWaterDistance)。
+pub fn initialize_setting_submerged_max_water_distance() {
+    initialize_setting(&SUBMERGED_MAX_WATER_DISTANCE);
+}
+
+/// 初期化関数 (fSubmergedLinearDampingH)。
+pub fn initialize_setting_submerged_linear_damping_h() {
+    initialize_setting(&SUBMERGED_LINEAR_DAMPING_H);
+}
+
+/// 初期化関数 (fSubmergedLinearDampingV)。
+pub fn initialize_setting_submerged_linear_damping_v() {
+    initialize_setting(&SUBMERGED_LINEAR_DAMPING_V);
+}
+
+/// 初期化関数 (fSubmergedAngularDamping)。
+pub fn initialize_setting_submerged_angular_damping() {
+    initialize_setting(&SUBMERGED_ANGULAR_DAMPING);
+}
+
+/// 初期化関数 (fSplashSoundHeavy)。
+pub fn initialize_setting_splash_sound_heavy() {
+    initialize_setting(&SPLASH_SOUND_HEAVY);
+}
+
+/// 初期化関数 (fSplashSoundMedium)。
+pub fn initialize_setting_splash_sound_medium() {
+    initialize_setting(&SPLASH_SOUND_MEDIUM);
+}
+
+/// 初期化関数 (fSplashSoundLight)。
+pub fn initialize_setting_splash_sound_light() {
+    initialize_setting(&SPLASH_SOUND_LIGHT);
+}
+
+/// 初期化関数 (fSplashSoundTimer)。
+pub fn initialize_setting_splash_sound_timer() {
+    initialize_setting(&SPLASH_SOUND_TIMER);
+}
+
+/// 初期化関数 (fSplashSoundVelocityMult)。
+pub fn initialize_setting_splash_sound_velocity_mult() {
+    initialize_setting(&SPLASH_SOUND_VELOCITY_MULT);
+}
+
+/// 初期化関数 (fSplashSoundOutMult)。
+pub fn initialize_setting_splash_sound_out_mult() {
+    initialize_setting(&SPLASH_SOUND_OUT_MULT);
+}
+
+/// 初期化関数 (sSplashParticles)。
+pub fn initialize_setting_splash_particles() {
+    initialize_setting(&SPLASH_PARTICLES);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、48 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fSplashScale1)。
+pub fn initialize_setting_splash_scale1() {
+    initialize_setting(&SPLASH_SCALE1);
+}
+
+/// 初期化関数 (fSplashScale2)。
+pub fn initialize_setting_splash_scale2() {
+    initialize_setting(&SPLASH_SCALE2);
+}
+
+/// 初期化関数 (fSplashScale3)。
+pub fn initialize_setting_splash_scale3() {
+    initialize_setting(&SPLASH_SCALE3);
+}
+
+/// 初期化関数 (fGrabMaxWeightWalking)。
+pub fn initialize_setting_grab_max_weight_walking() {
+    initialize_setting(&GRAB_MAX_WEIGHT_WALKING);
+}
+
+/// 初期化関数 (fGrabMaxWeightRunning)。
+pub fn initialize_setting_grab_max_weight_running() {
+    initialize_setting(&GRAB_MAX_WEIGHT_RUNNING);
+}
+
+/// 初期化関数 (fHostileActorInteriorDistance)。
+pub fn initialize_setting_hostile_actor_interior_distance() {
+    initialize_setting(&HOSTILE_ACTOR_INTERIOR_DISTANCE);
+}
+
+/// 初期化関数 (fHostileActorExteriorDistance)。
+pub fn initialize_setting_hostile_actor_exterior_distance() {
+    initialize_setting(&HOSTILE_ACTOR_EXTERIOR_DISTANCE);
+}
+
+/// 初期化関数 (fDifficultyMinValue)。
+pub fn initialize_setting_difficulty_min_value() {
+    initialize_setting(&DIFFICULTY_MIN_VALUE);
+}
+
+/// 初期化関数 (fDifficultyMaxValue)。
+pub fn initialize_setting_difficulty_max_value() {
+    initialize_setting(&DIFFICULTY_MAX_VALUE);
+}
+
+/// 初期化関数 (fDifficultyDefaultValue)。
+pub fn initialize_setting_difficulty_default_value() {
+    initialize_setting(&DIFFICULTY_DEFAULT_VALUE);
+}
+
+/// 初期化関数 (fDifficultyDamageMultiplier)。
+pub fn initialize_setting_difficulty_damage_multiplier() {
+    initialize_setting(&DIFFICULTY_DAMAGE_MULTIPLIER);
+}
+
+/// 初期化関数 (fClothingJewelryBase)。
+pub fn initialize_setting_clothing_jewelry_base() {
+    initialize_setting(&CLOTHING_JEWELRY_BASE);
+}
+
+/// 初期化関数 (fClothingJewelryScale)。
+pub fn initialize_setting_clothing_jewelry_scale() {
+    initialize_setting(&CLOTHING_JEWELRY_SCALE);
+}
+
+/// 初期化関数 (fClothingBase)。
+pub fn initialize_setting_clothing_base() {
+    initialize_setting(&CLOTHING_BASE);
+}
+
+/// 初期化関数 (fClothingClassScale)。
+pub fn initialize_setting_clothing_class_scale() {
+    initialize_setting(&CLOTHING_CLASS_SCALE);
+}
+
+/// 初期化関数 (fClothingArmorScale)。
+pub fn initialize_setting_clothing_armor_scale() {
+    initialize_setting(&CLOTHING_ARMOR_SCALE);
+}
+
+/// 初期化関数 (fClothingArmorBase)。
+pub fn initialize_setting_clothing_armor_base() {
+    initialize_setting(&CLOTHING_ARMOR_BASE);
+}
+
+/// 初期化関数 (iMapMarkerRevealDistance)。
+pub fn initialize_setting_map_marker_reveal_distance() {
+    initialize_setting(&MAP_MARKER_REVEAL_DISTANCE);
+}
+
+/// 初期化関数 (iMapMarkerVisibleDistance)。
+pub fn initialize_setting_map_marker_visible_distance() {
+    initialize_setting(&MAP_MARKER_VISIBLE_DISTANCE);
+}
+
+/// 初期化関数 (fLowLevelNPCBaseHealthMult)。
+pub fn initialize_setting_low_level_npc_base_health_mult() {
+    initialize_setting(&LOW_LEVEL_NPC_BASE_HEALTH_MULT);
+}
+
+/// 初期化関数 (iLowLevelNPCMaxLevel)。
+pub fn initialize_setting_low_level_npc_max_level() {
+    initialize_setting(&LOW_LEVEL_NPC_MAX_LEVEL);
+}
+
+/// 初期化関数 (iNPCBasePerLevelHealthMult)。
+pub fn initialize_setting_npc_base_per_level_health_mult() {
+    initialize_setting(&NPC_BASE_PER_LEVEL_HEALTH_MULT);
+}
+
+/// 初期化関数 (fNPCAttributeHealthMult)。
+pub fn initialize_setting_npc_attribute_health_mult() {
+    initialize_setting(&NPC_ATTRIBUTE_HEALTH_MULT);
+}
+
+/// 初期化関数 (fPlayerHealthHeartbeatSlow)。
+pub fn initialize_setting_player_health_heartbeat_slow() {
+    initialize_setting(&PLAYER_HEALTH_HEARTBEAT_SLOW);
+}
+
+/// 初期化関数 (fPlayerHealthHeartbeatFast)。
+pub fn initialize_setting_player_health_heartbeat_fast() {
+    initialize_setting(&PLAYER_HEALTH_HEARTBEAT_FAST);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、49 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPainDelay)。
+pub fn initialize_setting_pain_delay() {
+    initialize_setting(&PAIN_DELAY);
+}
+
+/// 初期化関数 (fRumblePainTime)。
+pub fn initialize_setting_rumble_pain_time() {
+    initialize_setting(&RUMBLE_PAIN_TIME);
+}
+
+/// 初期化関数 (fRumblePainStrength)。
+pub fn initialize_setting_rumble_pain_strength() {
+    initialize_setting(&RUMBLE_PAIN_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleStruckTime)。
+pub fn initialize_setting_rumble_struck_time() {
+    initialize_setting(&RUMBLE_STRUCK_TIME);
+}
+
+/// 初期化関数 (fRumbleStruckStrength)。
+pub fn initialize_setting_rumble_struck_strength() {
+    initialize_setting(&RUMBLE_STRUCK_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleBlockTime)。
+pub fn initialize_setting_rumble_block_time() {
+    initialize_setting(&RUMBLE_BLOCK_TIME);
+}
+
+/// 初期化関数 (fRumbleBlockStrength)。
+pub fn initialize_setting_rumble_block_strength() {
+    initialize_setting(&RUMBLE_BLOCK_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleHitBlockedTime)。
+pub fn initialize_setting_rumble_hit_blocked_time() {
+    initialize_setting(&RUMBLE_HIT_BLOCKED_TIME);
+}
+
+/// 初期化関数 (fRumbleHitBlockedStrength)。
+pub fn initialize_setting_rumble_hit_blocked_strength() {
+    initialize_setting(&RUMBLE_HIT_BLOCKED_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleHitTime)。
+pub fn initialize_setting_rumble_hit_time() {
+    initialize_setting(&RUMBLE_HIT_TIME);
+}
+
+/// 初期化関数 (fRumbleHitStrength)。
+pub fn initialize_setting_rumble_hit_strength() {
+    initialize_setting(&RUMBLE_HIT_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleShakeRadiusMult)。
+pub fn initialize_setting_rumble_shake_radius_mult() {
+    initialize_setting(&RUMBLE_SHAKE_RADIUS_MULT);
+}
+
+/// 初期化関数 (fRumbleShakeTimeMult)。
+pub fn initialize_setting_rumble_shake_time_mult() {
+    initialize_setting(&RUMBLE_SHAKE_TIME_MULT);
+}
+
+/// 初期化関数 (iClassAcrobat)。
+pub fn initialize_setting_class_acrobat() {
+    initialize_setting(&CLASS_ACROBAT);
+}
+
+/// 初期化関数 (iClassAgent)。
+pub fn initialize_setting_class_agent() {
+    initialize_setting(&CLASS_AGENT);
+}
+
+/// 初期化関数 (iClassAssassin)。
+pub fn initialize_setting_class_assassin() {
+    initialize_setting(&CLASS_ASSASSIN);
+}
+
+/// 初期化関数 (iClassPilgrim)。
+pub fn initialize_setting_class_pilgrim() {
+    initialize_setting(&CLASS_PILGRIM);
+}
+
+/// 初期化関数 (iClassKnight)。
+pub fn initialize_setting_class_knight() {
+    initialize_setting(&CLASS_KNIGHT);
+}
+
+/// 初期化関数 (iClassHealer)。
+pub fn initialize_setting_class_healer() {
+    initialize_setting(&CLASS_HEALER);
+}
+
+/// 初期化関数 (iClassMage)。
+pub fn initialize_setting_class_mage() {
+    initialize_setting(&CLASS_MAGE);
+}
+
+/// 初期化関数 (iClassBard)。
+pub fn initialize_setting_class_bard() {
+    initialize_setting(&CLASS_BARD);
+}
+
+/// 初期化関数 (iPlayerCustomClass)。
+pub fn initialize_setting_player_custom_class() {
+    initialize_setting(&PLAYER_CUSTOM_CLASS);
+}
+
+/// 初期化関数 (iClassPriest)。
+pub fn initialize_setting_class_priest() {
+    initialize_setting(&CLASS_PRIEST);
+}
+
+/// 初期化関数 (iClassWarrior)。
+pub fn initialize_setting_class_warrior() {
+    initialize_setting(&CLASS_WARRIOR);
+}
+
+/// 初期化関数 (iClassBarbarian)。
+pub fn initialize_setting_class_barbarian() {
+    initialize_setting(&CLASS_BARBARIAN);
+}
+
 
 
 
@@ -12389,6 +12956,243 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fBuoyancyBottle", 0x3f40_0000),
+            ("fBuoyancyCloth", 0x3f40_0000),
+            ("fBuoyancyDirt", 0x3e80_0000),
+            ("fBuoyancyGlass", 0xbe4c_cccd),
+            ("fBuoyancyGrass", 0x3e80_0000),
+            ("fBuoyancyMetal", 0xbf80_0000),
+            ("fBuoyancyOrganic", 0x3f40_0000),
+            ("fBuoyancySkin", 0x3f40_0000),
+            ("fBuoyancyWater", 0x0000_0000),
+            ("fBuoyancyWood", 0x3f80_0000),
+            ("fBuoyancyMultBody", 0x3f80_0000),
+            ("fBuoyancyMultExtremity", 0xbe99_999a),
+            ("fSubmergedMaxSpeed", 0x4000_0000),
+            ("fSubmergedLODDistance", 0x43c0_0000),
+            ("fSubmergedMaxWaterDistance", 0x4240_0000),
+            ("fSubmergedLinearDampingH", 0x4000_0000),
+            ("fSubmergedLinearDampingV", 0x4080_0000),
+            ("fSubmergedAngularDamping", 0x3f40_0000),
+            ("fSplashSoundHeavy", 0x4248_0000),
+            ("fSplashSoundMedium", 0x41c8_0000),
+            ("fSplashSoundLight", 0x40a0_0000),
+            ("fSplashSoundTimer", 0x3e80_0000),
+            ("fSplashSoundVelocityMult", 0x3d4c_cccd),
+            ("fSplashSoundOutMult", 0x3f00_0000),
+            ("sSplashParticles", 0x00de_fd04),
+        ];
+        for (setting, (name, bits)) in FORTY_SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BUOYANCY_BOTTLE.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_CLOTH.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_DIRT.value_as_f32(), 0.25);
+        assert_eq!(BUOYANCY_GLASS.value_as_f32(), -0.2);
+        assert_eq!(BUOYANCY_GRASS.value_as_f32(), 0.25);
+        assert_eq!(BUOYANCY_METAL.value_as_f32(), -1.0);
+        assert_eq!(BUOYANCY_ORGANIC.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_SKIN.value_as_f32(), 0.75);
+        assert_eq!(BUOYANCY_WATER.value_as_f32(), 0.0);
+        assert_eq!(BUOYANCY_WOOD.value_as_f32(), 1.0);
+        assert_eq!(BUOYANCY_MULT_BODY.value_as_f32(), 1.0);
+        assert_eq!(BUOYANCY_MULT_EXTREMITY.value_as_f32(), -0.3);
+        assert_eq!(SUBMERGED_MAX_SPEED.value_as_f32(), 2.0);
+        assert_eq!(SUBMERGED_LOD_DISTANCE.value_as_f32(), 384.0);
+        assert_eq!(SUBMERGED_MAX_WATER_DISTANCE.value_as_f32(), 48.0);
+        assert_eq!(SUBMERGED_LINEAR_DAMPING_H.value_as_f32(), 2.0);
+        assert_eq!(SUBMERGED_LINEAR_DAMPING_V.value_as_f32(), 4.0);
+        assert_eq!(SUBMERGED_ANGULAR_DAMPING.value_as_f32(), 0.75);
+        assert_eq!(SPLASH_SOUND_HEAVY.value_as_f32(), 50.0);
+        assert_eq!(SPLASH_SOUND_MEDIUM.value_as_f32(), 25.0);
+        assert_eq!(SPLASH_SOUND_LIGHT.value_as_f32(), 5.0);
+        assert_eq!(SPLASH_SOUND_TIMER.value_as_f32(), 0.25);
+        assert_eq!(SPLASH_SOUND_VELOCITY_MULT.value_as_f32(), 0.05);
+        assert_eq!(SPLASH_SOUND_OUT_MULT.value_as_f32(), 0.5);
+        assert_eq!(SPLASH_PARTICLES.value_bits(), 0x00de_fd04);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fSplashScale1", 0x3f80_0000),
+            ("fSplashScale2", 0x3f40_0000),
+            ("fSplashScale3", 0x3ecc_cccd),
+            ("fGrabMaxWeightWalking", 0x42c8_0000),
+            ("fGrabMaxWeightRunning", 0x4248_0000),
+            ("fHostileActorInteriorDistance", 0x44fa_0000),
+            ("fHostileActorExteriorDistance", 0x453b_8000),
+            ("fDifficultyMinValue", 0xc000_0000),
+            ("fDifficultyMaxValue", 0x4000_0000),
+            ("fDifficultyDefaultValue", 0x0000_0000),
+            ("fDifficultyDamageMultiplier", 0x4120_0000),
+            ("fClothingJewelryBase", 0x40a0_0000),
+            ("fClothingJewelryScale", 0x3d4c_cccd),
+            ("fClothingBase", 0x0000_0000),
+            ("fClothingClassScale", 0x4000_0000),
+            ("fClothingArmorScale", 0x3e80_0000),
+            ("fClothingArmorBase", 0x0000_0000),
+            ("iMapMarkerRevealDistance", 0x0000_03e8),
+            ("iMapMarkerVisibleDistance", 0x0000_4e20),
+            ("fLowLevelNPCBaseHealthMult", 0x3e80_0000),
+            ("iLowLevelNPCMaxLevel", 0x0000_0003),
+            ("iNPCBasePerLevelHealthMult", 0x0000_0004),
+            ("fNPCAttributeHealthMult", 0x3f00_0000),
+            ("fPlayerHealthHeartbeatSlow", 0x3e4c_cccd),
+            ("fPlayerHealthHeartbeatFast", 0x3dcc_cccd),
+        ];
+        for (setting, (name, bits)) in FORTY_EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(SPLASH_SCALE1.value_as_f32(), 1.0);
+        assert_eq!(SPLASH_SCALE2.value_as_f32(), 0.75);
+        assert_eq!(SPLASH_SCALE3.value_as_f32(), 0.4);
+        assert_eq!(GRAB_MAX_WEIGHT_WALKING.value_as_f32(), 100.0);
+        assert_eq!(GRAB_MAX_WEIGHT_RUNNING.value_as_f32(), 50.0);
+        assert_eq!(HOSTILE_ACTOR_INTERIOR_DISTANCE.value_as_f32(), 2000.0);
+        assert_eq!(HOSTILE_ACTOR_EXTERIOR_DISTANCE.value_as_f32(), 3000.0);
+        assert_eq!(DIFFICULTY_MIN_VALUE.value_as_f32(), -2.0);
+        assert_eq!(DIFFICULTY_MAX_VALUE.value_as_f32(), 2.0);
+        assert_eq!(DIFFICULTY_DEFAULT_VALUE.value_as_f32(), 0.0);
+        assert_eq!(DIFFICULTY_DAMAGE_MULTIPLIER.value_as_f32(), 10.0);
+        assert_eq!(CLOTHING_JEWELRY_BASE.value_as_f32(), 5.0);
+        assert_eq!(CLOTHING_JEWELRY_SCALE.value_as_f32(), 0.05);
+        assert_eq!(CLOTHING_BASE.value_as_f32(), 0.0);
+        assert_eq!(CLOTHING_CLASS_SCALE.value_as_f32(), 2.0);
+        assert_eq!(CLOTHING_ARMOR_SCALE.value_as_f32(), 0.25);
+        assert_eq!(CLOTHING_ARMOR_BASE.value_as_f32(), 0.0);
+        assert_eq!(MAP_MARKER_REVEAL_DISTANCE.value_as_i32(), 1000);
+        assert_eq!(MAP_MARKER_VISIBLE_DISTANCE.value_as_i32(), 20000);
+        assert_eq!(LOW_LEVEL_NPC_BASE_HEALTH_MULT.value_as_f32(), 0.25);
+        assert_eq!(LOW_LEVEL_NPC_MAX_LEVEL.value_as_i32(), 3);
+        assert_eq!(NPC_BASE_PER_LEVEL_HEALTH_MULT.value_as_i32(), 4);
+        assert_eq!(NPC_ATTRIBUTE_HEALTH_MULT.value_as_f32(), 0.5);
+        assert_eq!(PLAYER_HEALTH_HEARTBEAT_SLOW.value_as_f32(), 0.2);
+        assert_eq!(PLAYER_HEALTH_HEARTBEAT_FAST.value_as_f32(), 0.1);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn forty_ninth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPainDelay", 0x3fc0_0000),
+            ("fRumblePainTime", 0x3f00_0000),
+            ("fRumblePainStrength", 0x3f40_0000),
+            ("fRumbleStruckTime", 0x3e99_999a),
+            ("fRumbleStruckStrength", 0x3f40_0000),
+            ("fRumbleBlockTime", 0x3e99_999a),
+            ("fRumbleBlockStrength", 0x3f00_0000),
+            ("fRumbleHitBlockedTime", 0x3e99_999a),
+            ("fRumbleHitBlockedStrength", 0x3f80_0000),
+            ("fRumbleHitTime", 0x3e99_999a),
+            ("fRumbleHitStrength", 0x3f00_0000),
+            ("fRumbleShakeRadiusMult", 0x3f80_0000),
+            ("fRumbleShakeTimeMult", 0x3f80_0000),
+            ("iClassAcrobat", 0x0002_37a8),
+            ("iClassAgent", 0x0002_3792),
+            ("iClassAssassin", 0x0002_3793),
+            ("iClassPilgrim", 0x0000_0832),
+            ("iClassKnight", 0x0000_0836),
+            ("iClassHealer", 0x0000_0910),
+            ("iClassMage", 0x0001_05d6),
+            ("iClassBard", 0x0001_c824),
+            ("iPlayerCustomClass", 0x0002_2843),
+            ("iClassPriest", 0x0002_3785),
+            ("iClassWarrior", 0x0002_3787),
+            ("iClassBarbarian", 0x0002_3788),
+        ];
+        for (setting, (name, bits)) in FORTY_NINTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PAIN_DELAY.value_as_f32(), 1.5);
+        assert_eq!(RUMBLE_PAIN_TIME.value_as_f32(), 0.5);
+        assert_eq!(RUMBLE_PAIN_STRENGTH.value_as_f32(), 0.75);
+        assert_eq!(RUMBLE_STRUCK_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_STRUCK_STRENGTH.value_as_f32(), 0.75);
+        assert_eq!(RUMBLE_BLOCK_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_BLOCK_STRENGTH.value_as_f32(), 0.5);
+        assert_eq!(RUMBLE_HIT_BLOCKED_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_HIT_BLOCKED_STRENGTH.value_as_f32(), 1.0);
+        assert_eq!(RUMBLE_HIT_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_HIT_STRENGTH.value_as_f32(), 0.5);
+        assert_eq!(RUMBLE_SHAKE_RADIUS_MULT.value_as_f32(), 1.0);
+        assert_eq!(RUMBLE_SHAKE_TIME_MULT.value_as_f32(), 1.0);
+        assert_eq!(CLASS_ACROBAT.value_as_i32(), 145320);
+        assert_eq!(CLASS_AGENT.value_as_i32(), 145298);
+        assert_eq!(CLASS_ASSASSIN.value_as_i32(), 145299);
+        assert_eq!(CLASS_PILGRIM.value_as_i32(), 2098);
+        assert_eq!(CLASS_KNIGHT.value_as_i32(), 2102);
+        assert_eq!(CLASS_HEALER.value_as_i32(), 2320);
+        assert_eq!(CLASS_MAGE.value_as_i32(), 67030);
+        assert_eq!(CLASS_BARD.value_as_i32(), 116772);
+        assert_eq!(PLAYER_CUSTOM_CLASS.value_as_i32(), 141379);
+        assert_eq!(CLASS_PRIEST.value_as_i32(), 145285);
+        assert_eq!(CLASS_WARRIOR.value_as_i32(), 145287);
+        assert_eq!(CLASS_BARBARIAN.value_as_i32(), 145288);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_ninth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_NINTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_NINTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_NINTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -12455,7 +13259,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1150] = [
+        let initializers: [fn(); 1225] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -13606,6 +14410,81 @@ mod tests {
             initialize_setting_pc_start_spell_skill_level,
             initialize_setting_buoyancy_stone,
             initialize_setting_buoyancy_soda_can,
+            initialize_setting_buoyancy_bottle,
+            initialize_setting_buoyancy_cloth,
+            initialize_setting_buoyancy_dirt,
+            initialize_setting_buoyancy_glass,
+            initialize_setting_buoyancy_grass,
+            initialize_setting_buoyancy_metal,
+            initialize_setting_buoyancy_organic,
+            initialize_setting_buoyancy_skin,
+            initialize_setting_buoyancy_water,
+            initialize_setting_buoyancy_wood,
+            initialize_setting_buoyancy_mult_body,
+            initialize_setting_buoyancy_mult_extremity,
+            initialize_setting_submerged_max_speed,
+            initialize_setting_submerged_lod_distance,
+            initialize_setting_submerged_max_water_distance,
+            initialize_setting_submerged_linear_damping_h,
+            initialize_setting_submerged_linear_damping_v,
+            initialize_setting_submerged_angular_damping,
+            initialize_setting_splash_sound_heavy,
+            initialize_setting_splash_sound_medium,
+            initialize_setting_splash_sound_light,
+            initialize_setting_splash_sound_timer,
+            initialize_setting_splash_sound_velocity_mult,
+            initialize_setting_splash_sound_out_mult,
+            initialize_setting_splash_particles,
+            initialize_setting_splash_scale1,
+            initialize_setting_splash_scale2,
+            initialize_setting_splash_scale3,
+            initialize_setting_grab_max_weight_walking,
+            initialize_setting_grab_max_weight_running,
+            initialize_setting_hostile_actor_interior_distance,
+            initialize_setting_hostile_actor_exterior_distance,
+            initialize_setting_difficulty_min_value,
+            initialize_setting_difficulty_max_value,
+            initialize_setting_difficulty_default_value,
+            initialize_setting_difficulty_damage_multiplier,
+            initialize_setting_clothing_jewelry_base,
+            initialize_setting_clothing_jewelry_scale,
+            initialize_setting_clothing_base,
+            initialize_setting_clothing_class_scale,
+            initialize_setting_clothing_armor_scale,
+            initialize_setting_clothing_armor_base,
+            initialize_setting_map_marker_reveal_distance,
+            initialize_setting_map_marker_visible_distance,
+            initialize_setting_low_level_npc_base_health_mult,
+            initialize_setting_low_level_npc_max_level,
+            initialize_setting_npc_base_per_level_health_mult,
+            initialize_setting_npc_attribute_health_mult,
+            initialize_setting_player_health_heartbeat_slow,
+            initialize_setting_player_health_heartbeat_fast,
+            initialize_setting_pain_delay,
+            initialize_setting_rumble_pain_time,
+            initialize_setting_rumble_pain_strength,
+            initialize_setting_rumble_struck_time,
+            initialize_setting_rumble_struck_strength,
+            initialize_setting_rumble_block_time,
+            initialize_setting_rumble_block_strength,
+            initialize_setting_rumble_hit_blocked_time,
+            initialize_setting_rumble_hit_blocked_strength,
+            initialize_setting_rumble_hit_time,
+            initialize_setting_rumble_hit_strength,
+            initialize_setting_rumble_shake_radius_mult,
+            initialize_setting_rumble_shake_time_mult,
+            initialize_setting_class_acrobat,
+            initialize_setting_class_agent,
+            initialize_setting_class_assassin,
+            initialize_setting_class_pilgrim,
+            initialize_setting_class_knight,
+            initialize_setting_class_healer,
+            initialize_setting_class_mage,
+            initialize_setting_class_bard,
+            initialize_setting_player_custom_class,
+            initialize_setting_class_priest,
+            initialize_setting_class_warrior,
+            initialize_setting_class_barbarian,
         ];
         for initialize in initializers {
             initialize();
@@ -13702,8 +14581,14 @@ mod tests {
         assert_eq!(found, Some(FORTY_FIFTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_EIGHTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_NINTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1150);
+            assert_eq!(collection.registered_count(), 1225);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
