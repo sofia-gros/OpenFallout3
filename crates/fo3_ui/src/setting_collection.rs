@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,125 件の
-//! 初期化関数 (25 件ずつ 45 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,150 件の
+//! 初期化関数 (25 件ずつ 46 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1727,6 +1727,37 @@ static REPAIR_MAX: GameSetting = GameSetting::new(0x4000_0000, "fRepairMax");
 static REPAIR_SCAVENGE_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fRepairScavengeMult");
 static REPAIR_SKILL_BASE: GameSetting = GameSetting::new(0x4080_0000, "fRepairSkillBase");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、46 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static REPAIR_SKILL_MAX: GameSetting = GameSetting::new(0x4110_0000, "fRepairSkillMax");
+static ITEM_REPAIR_COST_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fItemRepairCostMult");
+static RECHARGE_GOLD_MULT: GameSetting = GameSetting::new(0x4000_0000, "fRechargeGoldMult");
+static POTION_MORT_PESTLE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fPotionMortPestleMult");
+static POTION_T1_MAG_MULT: GameSetting = GameSetting::new(0x4020_0000, "fPotionT1MagMult");
+static POTION_T1_RET_MAG_MULT: GameSetting = GameSetting::new(0x3ba3_d70a, "fPotionT1RetMagMult");
+static POTION_T1_RET_DUR_MULT: GameSetting = GameSetting::new(0x3b44_9ba6, "fPotionT1RetDurMult");
+static POTION_T1_CAL_MAG_MULT: GameSetting = GameSetting::new(0x3b65_6042, "fPotionT1CalMagMult");
+static POTION_T1_CAL_DUR_MULT: GameSetting = GameSetting::new(0x3b23_d70a, "fPotionT1CalDurMult");
+static POTION_T1_ALE_MAG_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fPotionT1AleMagMult");
+static POTION_T1_ALE_DUR_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fPotionT1AleDurMult");
+static POTION_T2_RET_DUR_MULT: GameSetting = GameSetting::new(0x3b65_6042, "fPotionT2RetDurMult");
+static POTION_T2_CAL_DUR_MULT: GameSetting = GameSetting::new(0x3b23_d70a, "fPotionT2CalDurMult");
+static POTION_T2_ALE_DUR_MULT: GameSetting = GameSetting::new(0xbca3_d70a, "fPotionT2AleDurMult");
+static POTION_T3_RET_MAG_MULT: GameSetting = GameSetting::new(0x3ba3_d70a, "fPotionT3RetMagMult");
+static POTION_T3_CAL_MAG_MULT: GameSetting = GameSetting::new(0x3b44_9ba6, "fPotionT3CalMagMult");
+static POTION_T3_ALE_MAG_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fPotionT3AleMagMult");
+static POTION_GOLD_VALUE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fPotionGoldValueMult");
+static DETECTION_NIGHT_EYE_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDetectionNightEyeBonus");
+static TORCH_EVALUATION_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fTorchEvaluationTimer");
+static ENCHANTMENT_POINTS_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fEnchantmentPointsMult");
+static ENCHANTMENT_EFFECT_POINTS_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fEnchantmentEffectPointsMult");
+static PC_START_SPELL_SKILL_LEVEL: GameSetting = GameSetting::new(0x0000_001e, "iPCStartSpellSkillLevel");
+static BUOYANCY_STONE: GameSetting = GameSetting::new(0xbf40_0000, "fBuoyancyStone");
+static BUOYANCY_SODA_CAN: GameSetting = GameSetting::new(0x3f40_0000, "fBuoyancySodaCan");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3030,6 +3061,35 @@ pub static FORTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &REPAIR_MAX,
     &REPAIR_SCAVENGE_MULT,
     &REPAIR_SKILL_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、46 番目の 25 件)。
+pub static FORTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &REPAIR_SKILL_MAX,
+    &ITEM_REPAIR_COST_MULT,
+    &RECHARGE_GOLD_MULT,
+    &POTION_MORT_PESTLE_MULT,
+    &POTION_T1_MAG_MULT,
+    &POTION_T1_RET_MAG_MULT,
+    &POTION_T1_RET_DUR_MULT,
+    &POTION_T1_CAL_MAG_MULT,
+    &POTION_T1_CAL_DUR_MULT,
+    &POTION_T1_ALE_MAG_MULT,
+    &POTION_T1_ALE_DUR_MULT,
+    &POTION_T2_RET_DUR_MULT,
+    &POTION_T2_CAL_DUR_MULT,
+    &POTION_T2_ALE_DUR_MULT,
+    &POTION_T3_RET_MAG_MULT,
+    &POTION_T3_CAL_MAG_MULT,
+    &POTION_T3_ALE_MAG_MULT,
+    &POTION_GOLD_VALUE_MULT,
+    &DETECTION_NIGHT_EYE_BONUS,
+    &TORCH_EVALUATION_TIMER,
+    &ENCHANTMENT_POINTS_MULT,
+    &ENCHANTMENT_EFFECT_POINTS_MULT,
+    &PC_START_SPELL_SKILL_LEVEL,
+    &BUOYANCY_STONE,
+    &BUOYANCY_SODA_CAN,
 ];
 
 // ---------------------------------------------------------------------------
@@ -8840,6 +8900,135 @@ pub fn initialize_setting_repair_skill_base() {
     initialize_setting(&REPAIR_SKILL_BASE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、46 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fRepairSkillMax)。
+pub fn initialize_setting_repair_skill_max() {
+    initialize_setting(&REPAIR_SKILL_MAX);
+}
+
+/// 初期化関数 (fItemRepairCostMult)。
+pub fn initialize_setting_item_repair_cost_mult() {
+    initialize_setting(&ITEM_REPAIR_COST_MULT);
+}
+
+/// 初期化関数 (fRechargeGoldMult)。
+pub fn initialize_setting_recharge_gold_mult() {
+    initialize_setting(&RECHARGE_GOLD_MULT);
+}
+
+/// 初期化関数 (fPotionMortPestleMult)。
+pub fn initialize_setting_potion_mort_pestle_mult() {
+    initialize_setting(&POTION_MORT_PESTLE_MULT);
+}
+
+/// 初期化関数 (fPotionT1MagMult)。
+pub fn initialize_setting_potion_t1_mag_mult() {
+    initialize_setting(&POTION_T1_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1RetMagMult)。
+pub fn initialize_setting_potion_t1_ret_mag_mult() {
+    initialize_setting(&POTION_T1_RET_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1RetDurMult)。
+pub fn initialize_setting_potion_t1_ret_dur_mult() {
+    initialize_setting(&POTION_T1_RET_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT1CalMagMult)。
+pub fn initialize_setting_potion_t1_cal_mag_mult() {
+    initialize_setting(&POTION_T1_CAL_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1CalDurMult)。
+pub fn initialize_setting_potion_t1_cal_dur_mult() {
+    initialize_setting(&POTION_T1_CAL_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT1AleMagMult)。
+pub fn initialize_setting_potion_t1_ale_mag_mult() {
+    initialize_setting(&POTION_T1_ALE_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT1AleDurMult)。
+pub fn initialize_setting_potion_t1_ale_dur_mult() {
+    initialize_setting(&POTION_T1_ALE_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT2RetDurMult)。
+pub fn initialize_setting_potion_t2_ret_dur_mult() {
+    initialize_setting(&POTION_T2_RET_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT2CalDurMult)。
+pub fn initialize_setting_potion_t2_cal_dur_mult() {
+    initialize_setting(&POTION_T2_CAL_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT2AleDurMult)。
+pub fn initialize_setting_potion_t2_ale_dur_mult() {
+    initialize_setting(&POTION_T2_ALE_DUR_MULT);
+}
+
+/// 初期化関数 (fPotionT3RetMagMult)。
+pub fn initialize_setting_potion_t3_ret_mag_mult() {
+    initialize_setting(&POTION_T3_RET_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT3CalMagMult)。
+pub fn initialize_setting_potion_t3_cal_mag_mult() {
+    initialize_setting(&POTION_T3_CAL_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionT3AleMagMult)。
+pub fn initialize_setting_potion_t3_ale_mag_mult() {
+    initialize_setting(&POTION_T3_ALE_MAG_MULT);
+}
+
+/// 初期化関数 (fPotionGoldValueMult)。
+pub fn initialize_setting_potion_gold_value_mult() {
+    initialize_setting(&POTION_GOLD_VALUE_MULT);
+}
+
+/// 初期化関数 (fDetectionNightEyeBonus)。
+pub fn initialize_setting_detection_night_eye_bonus() {
+    initialize_setting(&DETECTION_NIGHT_EYE_BONUS);
+}
+
+/// 初期化関数 (fTorchEvaluationTimer)。
+pub fn initialize_setting_torch_evaluation_timer() {
+    initialize_setting(&TORCH_EVALUATION_TIMER);
+}
+
+/// 初期化関数 (fEnchantmentPointsMult)。
+pub fn initialize_setting_enchantment_points_mult() {
+    initialize_setting(&ENCHANTMENT_POINTS_MULT);
+}
+
+/// 初期化関数 (fEnchantmentEffectPointsMult)。
+pub fn initialize_setting_enchantment_effect_points_mult() {
+    initialize_setting(&ENCHANTMENT_EFFECT_POINTS_MULT);
+}
+
+/// 初期化関数 (iPCStartSpellSkillLevel)。
+pub fn initialize_setting_pc_start_spell_skill_level() {
+    initialize_setting(&PC_START_SPELL_SKILL_LEVEL);
+}
+
+/// 初期化関数 (fBuoyancyStone)。
+pub fn initialize_setting_buoyancy_stone() {
+    initialize_setting(&BUOYANCY_STONE);
+}
+
+/// 初期化関数 (fBuoyancySodaCan)。
+pub fn initialize_setting_buoyancy_soda_can() {
+    initialize_setting(&BUOYANCY_SODA_CAN);
+}
+
 
 
 
@@ -12121,6 +12310,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_sixth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fRepairSkillMax", 0x4110_0000),
+            ("fItemRepairCostMult", 0x3f80_0000),
+            ("fRechargeGoldMult", 0x4000_0000),
+            ("fPotionMortPestleMult", 0x3e80_0000),
+            ("fPotionT1MagMult", 0x4020_0000),
+            ("fPotionT1RetMagMult", 0x3ba3_d70a),
+            ("fPotionT1RetDurMult", 0x3b44_9ba6),
+            ("fPotionT1CalMagMult", 0x3b65_6042),
+            ("fPotionT1CalDurMult", 0x3b23_d70a),
+            ("fPotionT1AleMagMult", 0xbc23_d70a),
+            ("fPotionT1AleDurMult", 0xbc23_d70a),
+            ("fPotionT2RetDurMult", 0x3b65_6042),
+            ("fPotionT2CalDurMult", 0x3b23_d70a),
+            ("fPotionT2AleDurMult", 0xbca3_d70a),
+            ("fPotionT3RetMagMult", 0x3ba3_d70a),
+            ("fPotionT3CalMagMult", 0x3b44_9ba6),
+            ("fPotionT3AleMagMult", 0xbc23_d70a),
+            ("fPotionGoldValueMult", 0x3f80_0000),
+            ("fDetectionNightEyeBonus", 0x4040_0000),
+            ("fTorchEvaluationTimer", 0x40a0_0000),
+            ("fEnchantmentPointsMult", 0x3ecc_cccd),
+            ("fEnchantmentEffectPointsMult", 0x3ecc_cccd),
+            ("iPCStartSpellSkillLevel", 0x0000_001e),
+            ("fBuoyancyStone", 0xbf40_0000),
+            ("fBuoyancySodaCan", 0x3f40_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_SIXTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(REPAIR_SKILL_MAX.value_as_f32(), 9.0);
+        assert_eq!(ITEM_REPAIR_COST_MULT.value_as_f32(), 1.0);
+        assert_eq!(RECHARGE_GOLD_MULT.value_as_f32(), 2.0);
+        assert_eq!(POTION_MORT_PESTLE_MULT.value_as_f32(), 0.25);
+        assert_eq!(POTION_T1_MAG_MULT.value_as_f32(), 2.5);
+        assert_eq!(POTION_T1_RET_MAG_MULT.value_as_f32(), 0.005);
+        assert_eq!(POTION_T1_RET_DUR_MULT.value_as_f32(), 0.003);
+        assert_eq!(POTION_T1_CAL_MAG_MULT.value_as_f32(), 0.0035);
+        assert_eq!(POTION_T1_CAL_DUR_MULT.value_as_f32(), 0.0025);
+        assert_eq!(POTION_T1_ALE_MAG_MULT.value_as_f32(), -0.01);
+        assert_eq!(POTION_T1_ALE_DUR_MULT.value_as_f32(), -0.01);
+        assert_eq!(POTION_T2_RET_DUR_MULT.value_as_f32(), 0.0035);
+        assert_eq!(POTION_T2_CAL_DUR_MULT.value_as_f32(), 0.0025);
+        assert_eq!(POTION_T2_ALE_DUR_MULT.value_as_f32(), -0.02);
+        assert_eq!(POTION_T3_RET_MAG_MULT.value_as_f32(), 0.005);
+        assert_eq!(POTION_T3_CAL_MAG_MULT.value_as_f32(), 0.003);
+        assert_eq!(POTION_T3_ALE_MAG_MULT.value_as_f32(), -0.01);
+        assert_eq!(POTION_GOLD_VALUE_MULT.value_as_f32(), 1.0);
+        assert_eq!(DETECTION_NIGHT_EYE_BONUS.value_as_f32(), 3.0);
+        assert_eq!(TORCH_EVALUATION_TIMER.value_as_f32(), 5.0);
+        assert_eq!(ENCHANTMENT_POINTS_MULT.value_as_f32(), 0.4);
+        assert_eq!(ENCHANTMENT_EFFECT_POINTS_MULT.value_as_f32(), 0.4);
+        assert_eq!(PC_START_SPELL_SKILL_LEVEL.value_as_i32(), 30);
+        assert_eq!(BUOYANCY_STONE.value_as_f32(), -0.75);
+        assert_eq!(BUOYANCY_SODA_CAN.value_as_f32(), 0.75);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_sixth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_SIXTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_SIXTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_SIXTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -12187,7 +12455,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1125] = [
+        let initializers: [fn(); 1150] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -13313,6 +13581,31 @@ mod tests {
             initialize_setting_repair_max,
             initialize_setting_repair_scavenge_mult,
             initialize_setting_repair_skill_base,
+            initialize_setting_repair_skill_max,
+            initialize_setting_item_repair_cost_mult,
+            initialize_setting_recharge_gold_mult,
+            initialize_setting_potion_mort_pestle_mult,
+            initialize_setting_potion_t1_mag_mult,
+            initialize_setting_potion_t1_ret_mag_mult,
+            initialize_setting_potion_t1_ret_dur_mult,
+            initialize_setting_potion_t1_cal_mag_mult,
+            initialize_setting_potion_t1_cal_dur_mult,
+            initialize_setting_potion_t1_ale_mag_mult,
+            initialize_setting_potion_t1_ale_dur_mult,
+            initialize_setting_potion_t2_ret_dur_mult,
+            initialize_setting_potion_t2_cal_dur_mult,
+            initialize_setting_potion_t2_ale_dur_mult,
+            initialize_setting_potion_t3_ret_mag_mult,
+            initialize_setting_potion_t3_cal_mag_mult,
+            initialize_setting_potion_t3_ale_mag_mult,
+            initialize_setting_potion_gold_value_mult,
+            initialize_setting_detection_night_eye_bonus,
+            initialize_setting_torch_evaluation_timer,
+            initialize_setting_enchantment_points_mult,
+            initialize_setting_enchantment_effect_points_mult,
+            initialize_setting_pc_start_spell_skill_level,
+            initialize_setting_buoyancy_stone,
+            initialize_setting_buoyancy_soda_can,
         ];
         for initialize in initializers {
             initialize();
@@ -13407,8 +13700,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_FOURTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_FIFTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_FIFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_SIXTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1125);
+            assert_eq!(collection.registered_count(), 1150);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
