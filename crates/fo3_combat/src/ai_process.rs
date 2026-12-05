@@ -580,3 +580,87 @@ mod tests {
         assert_eq!(tail.constant_word_five(123), 5u16);
     }
 }
+
+// ---------------------------------------------------------------------------
+// ACC-1 remainder additions: the actor class and the middle-low
+// process level, proven by the same single-load accessor family.
+// ---------------------------------------------------------------------------
+
+
+/// Actor state (RTTI class Actor). Its proven field is the dword at 0x13c.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct ActorState {
+    _pad_0x0: [u8; 316],
+    /// Field at byte offset 0x13c.
+    pub field_0x13c: i32,
+}
+
+impl Default for ActorState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl ActorState {
+    /// Dword field at byte offset 0x13c.
+    pub fn field_0x13c(&self) -> i32 {
+        self.field_0x13c
+    }
+}
+
+
+/// Per-actor AI state owned by the MiddleLowProcess level: two adjacent dwords.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct MiddleLowProcessState {
+    _pad_0x0: [u8; 176],
+    /// Field at byte offset 0xb0.
+    pub field_0xb0: i32,
+    /// Field at byte offset 0xb4.
+    pub field_0xb4: i32,
+}
+
+impl Default for MiddleLowProcessState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl MiddleLowProcessState {
+    /// Dword field at byte offset 0xb0.
+    pub fn field_0xb0(&self) -> i32 {
+        self.field_0xb0
+    }
+    /// Dword field at byte offset 0xb4.
+    pub fn field_0xb4(&self) -> i32 {
+        self.field_0xb4
+    }
+}
+
+#[cfg(test)]
+mod acc1r_tests {
+    use super::*;
+
+    #[test]
+    fn actor_field() {
+        let mut s = ActorState::default();
+        s.field_0x13c = -987_654;
+        assert_eq!(s.field_0x13c(), -987_654);
+        assert_eq!(std::mem::size_of::<ActorState>(), 0x140);
+    }
+
+    #[test]
+    fn middle_low_process_fields() {
+        let mut s = MiddleLowProcessState::default();
+        s.field_0xb0 = 0x0bad_f00d_u32 as i32;
+        s.field_0xb4 = 42;
+        assert_eq!(s.field_0xb0(), 0x0bad_f00d_u32 as i32);
+        assert_eq!(s.field_0xb4(), 42);
+        assert_eq!(std::mem::size_of::<MiddleLowProcessState>(), 0xb8);
+    }
+}

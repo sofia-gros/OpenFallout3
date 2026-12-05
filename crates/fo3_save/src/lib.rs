@@ -35,3 +35,4 @@ pub use header::{SaveHeader, BODY_VERSION, SAVE_MAGIC, SAVE_VERSION};
 pub use payload::{QuestBlock, ScriptBlock, ScriptVar, ScriptVarValue};
 pub use record::{ChangeRecord, QUEST_TYPE_INDEX};
 pub use state::{EngineSaveState, QuestSaveState, SaveMeta};
+pub mod load_save_accessors; 
