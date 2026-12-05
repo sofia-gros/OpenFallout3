@@ -1,0 +1,582 @@
+//! Actor AI process state: the field-access layer of the actor
+//! process hierarchy and the actor objects interleaved with it.
+//!
+//! Each struct carries only the fields proven by the accessor
+//! bodies that read them, at the exact byte offsets those bodies
+//! use. Every accessor below is a single field load with the width
+//! and extension its body performs: byte loads return the byte,
+//! signed byte and word loads sign-extend where the body does,
+//! float loads return the 32-bit float, and dword loads return the
+//! dword (signed or unsigned, as each body's declared result is).
+//! The constant members ignore their arguments exactly as the
+//! originals do; their argument lists reproduce the originals'
+//! stack-argument counts. One base-process member returns the float
+//! constant the original loads from its data section: the bit
+//! pattern of the most negative finite `f32`.
+
+
+/// Base level of the actor AI process hierarchy. Its proven members are all constant returns, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BaseProcessState;
+
+impl BaseProcessState {
+    /// Constant float member: ignores its arguments and returns the most negative finite float (bit pattern 0xff7f_ffff), the value the original loads from its data section.
+    pub fn constant_negative_float_max(&self, _arg0: i32, _arg1: i32) -> f32 {
+        f32::from_bits(0xff7f_ffff)
+    }
+    /// Constant integer member: ignores its arguments and returns 257 (0x101).
+    pub fn constant_int_257(&self, _arg0: i32, _arg1: i32, _arg2: i32, _arg3: i32, _arg4: i32, _arg5: i32) -> i32 {
+        0x101
+    }
+    /// Constant float member: ignores its arguments and returns 0.0.
+    pub fn constant_float_zero(&self, _arg0: i32, _arg1: i32, _arg2: i32) -> f32 {
+        0.0
+    }
+}
+
+/// Per-actor AI state owned by the LowProcess level.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct LowProcessState {
+    _pad_0x0: [u8; 88],
+    /// Field at byte offset 0x58.
+    pub field_0x58: i32,
+    _pad_0x5c: [u8; 72],
+    /// Field at byte offset 0xa4.
+    pub field_0xa4: f32,
+    _pad_0xa8: [u8; 4],
+    /// Field at byte offset 0xac.
+    pub field_0xac: f32,
+}
+
+impl Default for LowProcessState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl LowProcessState {
+    /// Dword field at byte offset 0x58.
+    pub fn field_0x58(&self) -> i32 {
+        self.field_0x58
+    }
+    /// Float field at byte offset 0xa4.
+    pub fn field_0xa4(&self) -> f32 {
+        self.field_0xa4
+    }
+    /// Float field at byte offset 0xac.
+    pub fn field_0xac(&self) -> f32 {
+        self.field_0xac
+    }
+}
+
+/// Per-actor AI state owned by the MiddleHighProcess level.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct MiddleHighProcessState {
+    _pad_0x0: [u8; 224],
+    /// Field at byte offset 0xe0.
+    pub field_0xe0: u8,
+    _pad_0xe1: [u8; 43],
+    /// Field at byte offset 0x10c.
+    pub field_0x10c: i32,
+    _pad_0x110: [u8; 4],
+    /// Field at byte offset 0x114.
+    pub field_0x114: i32,
+    _pad_0x118: [u8; 12],
+    /// Field at byte offset 0x124.
+    pub field_0x124: u8,
+    /// Field at byte offset 0x125.
+    pub field_0x125: u8,
+    /// Field at byte offset 0x126.
+    pub field_0x126: u8,
+    /// Field at byte offset 0x127.
+    pub field_0x127: u8,
+    /// Field at byte offset 0x128.
+    pub field_0x128: u8,
+    _pad_0x129: [u8; 19],
+    /// Field at byte offset 0x13c.
+    pub field_0x13c: i8,
+    _pad_0x13d: [u8; 27],
+    /// Field at byte offset 0x158.
+    pub field_0x158: i32,
+    /// Field at byte offset 0x15c.
+    pub field_0x15c: i32,
+    /// Field at byte offset 0x160.
+    pub field_0x160: i32,
+    /// Field at byte offset 0x164.
+    pub field_0x164: i32,
+    /// Field at byte offset 0x168.
+    pub field_0x168: u8,
+    _pad_0x169: [u8; 3],
+    /// Field at byte offset 0x16c.
+    pub field_0x16c: u32,
+    /// Field at byte offset 0x170.
+    pub field_0x170: f32,
+    /// Field at byte offset 0x174.
+    pub field_0x174: f32,
+    _pad_0x178: [u8; 4],
+    /// Field at byte offset 0x17c.
+    pub field_0x17c: u8,
+    _pad_0x17d: [u8; 11],
+    /// Field at byte offset 0x188.
+    pub field_0x188: u8,
+    _pad_0x189: [u8; 2],
+    /// Field at byte offset 0x18b.
+    pub field_0x18b: i8,
+    /// Field at byte offset 0x18c.
+    pub field_0x18c: u8,
+    /// Field at byte offset 0x18d.
+    pub field_0x18d: u8,
+    _pad_0x18e: [u8; 14],
+    /// Field at byte offset 0x19c.
+    pub field_0x19c: u8,
+    /// Field at byte offset 0x19d.
+    pub field_0x19d: u8,
+    _pad_0x19e: [u8; 14],
+    /// Field at byte offset 0x1ac.
+    pub field_0x1ac: i32,
+    _pad_0x1b0: [u8; 8],
+    /// Field at byte offset 0x1b8.
+    pub field_0x1b8: i32,
+    _pad_0x1bc: [u8; 4],
+    /// Field at byte offset 0x1c0.
+    pub field_0x1c0: i32,
+    _pad_0x1c4: [u8; 12],
+    /// Field at byte offset 0x1d0.
+    pub field_0x1d0: f32,
+    /// Field at byte offset 0x1d4.
+    pub field_0x1d4: f32,
+    /// Field at byte offset 0x1d8.
+    pub field_0x1d8: u8,
+    /// Field at byte offset 0x1d9.
+    pub field_0x1d9: u8,
+    _pad_0x1da: [u8; 74],
+    /// Field at byte offset 0x224.
+    pub field_0x224: i32,
+    /// Field at byte offset 0x228.
+    pub field_0x228: u8,
+    _pad_0x229: [u8; 15],
+    /// Field at byte offset 0x238.
+    pub field_0x238: f32,
+}
+
+impl Default for MiddleHighProcessState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl MiddleHighProcessState {
+    /// Byte field at byte offset 0xe0.
+    pub fn field_0xe0(&self) -> u8 {
+        self.field_0xe0
+    }
+    /// Dword field at byte offset 0x10c.
+    pub fn field_0x10c(&self) -> i32 {
+        self.field_0x10c
+    }
+    /// Dword field at byte offset 0x114.
+    pub fn field_0x114(&self) -> i32 {
+        self.field_0x114
+    }
+    /// Byte field at byte offset 0x124.
+    pub fn field_0x124(&self) -> u8 {
+        self.field_0x124
+    }
+    /// Byte field at byte offset 0x125.
+    pub fn field_0x125(&self) -> u8 {
+        self.field_0x125
+    }
+    /// Byte field at byte offset 0x126.
+    pub fn field_0x126(&self) -> u8 {
+        self.field_0x126
+    }
+    /// Byte field at byte offset 0x127.
+    pub fn field_0x127(&self) -> u8 {
+        self.field_0x127
+    }
+    /// Byte field at byte offset 0x128.
+    pub fn field_0x128(&self) -> u8 {
+        self.field_0x128
+    }
+    /// Signed byte field at byte offset 0x13c, sign-extended to 32 bits.
+    pub fn field_0x13c(&self) -> i32 {
+        self.field_0x13c as i32
+    }
+    /// Dword field at byte offset 0x158.
+    pub fn field_0x158(&self) -> i32 {
+        self.field_0x158
+    }
+    /// Dword field at byte offset 0x15c.
+    pub fn field_0x15c(&self) -> i32 {
+        self.field_0x15c
+    }
+    /// Dword field at byte offset 0x160.
+    pub fn field_0x160(&self) -> i32 {
+        self.field_0x160
+    }
+    /// Dword field at byte offset 0x164.
+    pub fn field_0x164(&self) -> i32 {
+        self.field_0x164
+    }
+    /// Byte field at byte offset 0x168.
+    pub fn field_0x168(&self) -> u8 {
+        self.field_0x168
+    }
+    /// Dword field at byte offset 0x16c.
+    pub fn field_0x16c(&self) -> u32 {
+        self.field_0x16c
+    }
+    /// Float field at byte offset 0x170.
+    pub fn field_0x170(&self) -> f32 {
+        self.field_0x170
+    }
+    /// Float field at byte offset 0x174.
+    pub fn field_0x174(&self) -> f32 {
+        self.field_0x174
+    }
+    /// Byte field at byte offset 0x17c.
+    pub fn field_0x17c(&self) -> u8 {
+        self.field_0x17c
+    }
+    /// Byte field at byte offset 0x188.
+    pub fn field_0x188(&self) -> u8 {
+        self.field_0x188
+    }
+    /// Signed byte field at byte offset 0x18b.
+    pub fn field_0x18b(&self) -> i8 {
+        self.field_0x18b
+    }
+    /// Byte field at byte offset 0x18c.
+    pub fn field_0x18c(&self) -> u8 {
+        self.field_0x18c
+    }
+    /// Byte field at byte offset 0x18d.
+    pub fn field_0x18d(&self) -> u8 {
+        self.field_0x18d
+    }
+    /// Byte field at byte offset 0x19c.
+    pub fn field_0x19c(&self) -> u8 {
+        self.field_0x19c
+    }
+    /// Byte field at byte offset 0x19d.
+    pub fn field_0x19d(&self) -> u8 {
+        self.field_0x19d
+    }
+    /// Dword field at byte offset 0x1ac.
+    pub fn field_0x1ac(&self) -> i32 {
+        self.field_0x1ac
+    }
+    /// Dword field at byte offset 0x1b8.
+    pub fn field_0x1b8(&self) -> i32 {
+        self.field_0x1b8
+    }
+    /// Dword field at byte offset 0x1c0.
+    pub fn field_0x1c0(&self) -> i32 {
+        self.field_0x1c0
+    }
+    /// Float field at byte offset 0x1d0.
+    pub fn field_0x1d0(&self) -> f32 {
+        self.field_0x1d0
+    }
+    /// Float field at byte offset 0x1d4.
+    pub fn field_0x1d4(&self) -> f32 {
+        self.field_0x1d4
+    }
+    /// Byte field at byte offset 0x1d8.
+    pub fn field_0x1d8(&self) -> u8 {
+        self.field_0x1d8
+    }
+    /// Byte field at byte offset 0x1d9.
+    pub fn field_0x1d9(&self) -> u8 {
+        self.field_0x1d9
+    }
+    /// Dword field at byte offset 0x224.
+    pub fn field_0x224(&self) -> i32 {
+        self.field_0x224
+    }
+    /// Byte field at byte offset 0x228.
+    pub fn field_0x228(&self) -> u8 {
+        self.field_0x228
+    }
+    /// Float field at byte offset 0x238.
+    pub fn field_0x238(&self) -> f32 {
+        self.field_0x238
+    }
+}
+
+/// Per-actor AI state owned by the HighProcess level.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct HighProcessState {
+    _pad_0x0: [u8; 740],
+    /// Field at byte offset 0x2e4.
+    pub field_0x2e4: i16,
+    _pad_0x2e6: [u8; 2],
+    /// Field at byte offset 0x2e8.
+    pub field_0x2e8: i32,
+    _pad_0x2ec: [u8; 184],
+    /// Field at byte offset 0x3a4.
+    pub field_0x3a4: i32,
+    /// Field at byte offset 0x3a8.
+    pub field_0x3a8: i32,
+}
+
+impl Default for HighProcessState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl HighProcessState {
+    /// Signed word field at byte offset 0x2e4, sign-extended to 32 bits.
+    pub fn field_0x2e4(&self) -> i32 {
+        self.field_0x2e4 as i32
+    }
+    /// Dword field at byte offset 0x2e8.
+    pub fn field_0x2e8(&self) -> i32 {
+        self.field_0x2e8
+    }
+    /// Dword field at byte offset 0x3a4.
+    pub fn field_0x3a4(&self) -> i32 {
+        self.field_0x3a4
+    }
+    /// Dword field at byte offset 0x3a8.
+    pub fn field_0x3a8(&self) -> i32 {
+        self.field_0x3a8
+    }
+}
+
+/// State of the character actor object, at the offsets its accessors use.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct CharacterState {
+    _pad_0x0: [u8; 424],
+    /// Field at byte offset 0x1a8.
+    pub field_0x1a8: u8,
+    /// Field at byte offset 0x1a9.
+    pub field_0x1a9: u8,
+    _pad_0x1aa: [u8; 2],
+    /// Field at byte offset 0x1ac.
+    pub field_0x1ac: f32,
+}
+
+impl Default for CharacterState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl CharacterState {
+    /// Byte field at byte offset 0x1a8.
+    pub fn field_0x1a8(&self) -> u8 {
+        self.field_0x1a8
+    }
+    /// Byte field at byte offset 0x1a9.
+    pub fn field_0x1a9(&self) -> u8 {
+        self.field_0x1a9
+    }
+    /// Float field at byte offset 0x1ac.
+    pub fn field_0x1ac(&self) -> f32 {
+        self.field_0x1ac
+    }
+}
+
+/// State of the creature actor object, at the offsets its accessors use.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct CreatureState {
+    _pad_0x0: [u8; 416],
+    /// Field at byte offset 0x1a0.
+    pub field_0x1a0: i8,
+}
+
+impl Default for CreatureState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl CreatureState {
+    /// Signed byte field at byte offset 0x1a0.
+    pub fn field_0x1a0(&self) -> i8 {
+        self.field_0x1a0
+    }
+}
+
+/// Magic caster component of an actor. Its proven member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MagicCasterState;
+
+impl MagicCasterState {
+    /// Constant float member: ignores its arguments and returns 1.0.
+    pub fn constant_float_one(&self, _arg0: i32, _arg1: i32) -> f32 {
+        1.0
+    }
+}
+
+/// Tail data block held as a member of the player character object. Its proven member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PlayerTailData;
+
+impl PlayerTailData {
+    /// Constant word member: ignores its argument and returns 5, this block's fixed contribution counted by its owner's size computation.
+    pub fn constant_word_five(&self, _arg0: i32) -> u16 {
+        5
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layout_offsets_match_proven_offsets() {
+        // Expected offsets are the displacements read from the
+        // original accessor bodies, not values derived from this
+        // code.
+        assert_eq!(std::mem::offset_of!(CharacterState, field_0x1a8), 0x1a8);
+        assert_eq!(std::mem::offset_of!(CharacterState, field_0x1ac), 0x1ac);
+        assert_eq!(std::mem::size_of::<CharacterState>(), 0x1b0);
+        assert_eq!(std::mem::offset_of!(CreatureState, field_0x1a0), 0x1a0);
+        assert_eq!(std::mem::offset_of!(LowProcessState, field_0x58), 0x58);
+        assert_eq!(std::mem::offset_of!(LowProcessState, field_0xa4), 0xa4);
+        assert_eq!(std::mem::offset_of!(LowProcessState, field_0xac), 0xac);
+        assert_eq!(std::mem::size_of::<LowProcessState>(), 0xb0);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0xe0), 0xe0);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x13c), 0x13c);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x16c), 0x16c);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x1c0), 0x1c0);
+        assert_eq!(std::mem::offset_of!(MiddleHighProcessState, field_0x238), 0x238);
+        assert_eq!(std::mem::size_of::<MiddleHighProcessState>(), 0x23c);
+        assert_eq!(std::mem::offset_of!(HighProcessState, field_0x2e4), 0x2e4);
+        assert_eq!(std::mem::offset_of!(HighProcessState, field_0x2e8), 0x2e8);
+        assert_eq!(std::mem::offset_of!(HighProcessState, field_0x3a4), 0x3a4);
+        assert_eq!(std::mem::offset_of!(HighProcessState, field_0x3a8), 0x3a8);
+        assert_eq!(std::mem::size_of::<HighProcessState>(), 0x3ac);
+    }
+
+    #[test]
+    fn character_fields() {
+        let mut c = CharacterState::default();
+        c.field_0x1a8 = 0xa5;
+        c.field_0x1a9 = 0x5a;
+        c.field_0x1ac = 1.5;
+        assert_eq!(c.field_0x1a8(), 0xa5);
+        assert_eq!(c.field_0x1a9(), 0x5a);
+        assert_eq!(c.field_0x1ac().to_bits(), 0x3fc0_0000);
+    }
+
+    #[test]
+    fn creature_signed_byte_field() {
+        let mut c = CreatureState::default();
+        c.field_0x1a0 = -128;
+        assert_eq!(c.field_0x1a0(), -128);
+        c.field_0x1a0 = 127;
+        assert_eq!(c.field_0x1a0(), 127);
+    }
+
+    #[test]
+    fn middle_high_process_byte_clusters() {
+        let mut p = MiddleHighProcessState::default();
+        // Adjacent byte fields must not be mixed up.
+        p.field_0x124 = 1;
+        p.field_0x125 = 2;
+        p.field_0x126 = 3;
+        p.field_0x127 = 4;
+        p.field_0x128 = 5;
+        assert_eq!(p.field_0x124(), 1);
+        assert_eq!(p.field_0x125(), 2);
+        assert_eq!(p.field_0x126(), 3);
+        assert_eq!(p.field_0x127(), 4);
+        assert_eq!(p.field_0x128(), 5);
+        // The 0x18b/0x18c/0x18d flag cluster: signed, unsigned, unsigned.
+        p.field_0x18b = -128;
+        p.field_0x18c = 0xc3;
+        p.field_0x18d = 0x3c;
+        assert_eq!(p.field_0x18b(), -128);
+        assert_eq!(p.field_0x18c(), 0xc3);
+        assert_eq!(p.field_0x18d(), 0x3c);
+    }
+
+    #[test]
+    fn middle_high_process_scalar_fields() {
+        let mut p = MiddleHighProcessState::default();
+        p.field_0x1c0 = -559_038_737;
+        assert_eq!(p.field_0x1c0(), -559_038_737);
+        p.field_0x16c = 3_735_928_559;
+        assert_eq!(p.field_0x16c(), 3_735_928_559);
+        p.field_0x1d0 = -2.5;
+        assert_eq!(p.field_0x1d0().to_bits(), 0xc020_0000);
+        p.field_0x238 = 1.5;
+        assert_eq!(p.field_0x238(), 1.5);
+        p.field_0x114 = 0x0102_0304;
+        assert_eq!(p.field_0x114(), 0x0102_0304);
+        p.field_0x224 = -2_147_483_647;
+        assert_eq!(p.field_0x224(), -2_147_483_647);
+        p.field_0xe0 = 0x99;
+        assert_eq!(p.field_0xe0(), 0x99);
+        p.field_0x228 = 0x42;
+        assert_eq!(p.field_0x228(), 0x42);
+    }
+
+    #[test]
+    fn middle_high_process_sign_extended_byte() {
+        let mut p = MiddleHighProcessState::default();
+        p.field_0x13c = -128;
+        assert_eq!(p.field_0x13c(), -128);
+        p.field_0x13c = 127;
+        assert_eq!(p.field_0x13c(), 127);
+        p.field_0x13c = -1;
+        assert_eq!(p.field_0x13c(), -1);
+    }
+
+    #[test]
+    fn high_process_fields() {
+        let mut p = HighProcessState::default();
+        p.field_0x2e4 = -32_768;
+        assert_eq!(p.field_0x2e4(), -32_768);
+        p.field_0x2e4 = 32_767;
+        assert_eq!(p.field_0x2e4(), 32_767);
+        p.field_0x2e8 = 0x0bad_f00d;
+        assert_eq!(p.field_0x2e8(), 0x0bad_f00d);
+        p.field_0x3a4 = 0x1111_2222;
+        p.field_0x3a8 = 0x3333_4444;
+        assert_eq!(p.field_0x3a4(), 0x1111_2222);
+        assert_eq!(p.field_0x3a8(), 0x3333_4444);
+    }
+
+    #[test]
+    fn low_process_fields() {
+        let mut p = LowProcessState::default();
+        p.field_0xa4 = 1.5;
+        assert_eq!(p.field_0xa4(), 1.5);
+        p.field_0x58 = -17_958_194;
+        assert_eq!(p.field_0x58(), -17_958_194);
+        p.field_0xac = -2.5;
+        assert_eq!(p.field_0xac().to_bits(), 0xc020_0000);
+    }
+
+    #[test]
+    fn constant_members() {
+        let caster = MagicCasterState;
+        assert_eq!(caster.constant_float_one(7, -3).to_bits(), 0x3f80_0000);
+        let base = BaseProcessState;
+        assert_eq!(base.constant_negative_float_max(1, 2).to_bits(), 0xff7f_ffff);
+        assert_eq!(base.constant_int_257(0, 0, 0, 0, 0, 0), 257);
+        assert_eq!(base.constant_float_zero(5, 6, 7).to_bits(), 0);
+        let tail = PlayerTailData;
+        assert_eq!(tail.constant_word_five(123), 5u16);
+    }
+}

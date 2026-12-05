@@ -10,6 +10,7 @@
 
 pub mod animation_state;
 pub mod animation_dispatch;
+pub mod chunk_ids;
 pub mod actor_base_data;
 pub mod actor_base_accessors;
 pub mod actor_flags;
