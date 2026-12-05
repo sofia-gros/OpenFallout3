@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 250 件の
-//! 初期化関数 (25 件ずつ 10 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 600 件の
+//! 初期化関数 (25 件ずつ 24 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -642,6 +642,440 @@ static KARMA_MOD_MURDERING_NON_EVIL_NPC: GameSetting = GameSetting::new(0xc2c8_0
 static KARMA_MOD_MURDERING_NON_EVIL_CREATURE: GameSetting = GameSetting::new(0xc1c8_0000, "fKarmaModMurderingNonEvilCreature");
 static KARMA_MOD_STEALING: GameSetting = GameSetting::new(0xc0a0_0000, "fKarmaModStealing");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、11 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMA_MIN: GameSetting = GameSetting::new(0xffff_fc18, "iKarmaMin");
+static KARMA_MAX: GameSetting = GameSetting::new(0x0000_03e8, "iKarmaMax");
+static FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER: GameSetting = GameSetting::new(0x3fc0_0000, "fFollowWalkMaxSpeedupMultiplier");
+static FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER: GameSetting = GameSetting::new(0x3f40_0000, "fFollowWalkMinSlowdownMultiplier");
+static FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER: GameSetting = GameSetting::new(0x3fa0_0000, "fFollowRunMaxSpeedupMultiplier");
+static FOLLOW_RUN_MIN_SLOWDOWN_MULTIPLIER: GameSetting = GameSetting::new(0x3f66_6666, "fFollowRunMinSlowdownMultiplier");
+static FOLLOW_SLOWDOWN_ZONE_WIDTH: GameSetting = GameSetting::new(0x4316_0000, "fFollowSlowdownZoneWidth");
+static FOLLOW_STOP_ZONE_MIN_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fFollowStopZoneMinMult");
+static FOLLOW_WALK_ZONE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fFollowWalkZoneMult");
+static FOLLOW_MATCH_SPEED_ZONE_WIDTH: GameSetting = GameSetting::new(0x4300_0000, "fFollowMatchSpeedZoneWidth");
+static FOLLOW_EXTRA_CATCH_UP_SPEED_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fFollowExtraCatchUpSpeedMult");
+static FOLLOW_SPACE_BETWEEN_FOLLOWERS: GameSetting = GameSetting::new(0x42c8_0000, "fFollowSpaceBetweenFollowers");
+static RADIATION_AVOID_THRESHOLD: GameSetting = GameSetting::new(0x4248_0000, "fRadiationAvoidThreshold");
+static DETECTION_LARGE_ACTOR_THRESHOLD: GameSetting = GameSetting::new(0x4307_0000, "fDetectionLargeActorThreshold");
+static DETECTION_LARGE_ACTOR_SIZE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDetectionLargeActorSizeMult");
+static AVD_HEALTH_ENDURANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAVDHealthEnduranceMult");
+static AVD_HEALTH_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDHealthEnduranceOffset");
+static AVD_HEALTH_LEVEL_MULT: GameSetting = GameSetting::new(0x41a0_0000, "fAVDHealthLevelMult");
+static AVD_NPC_HEALTH_ENDURANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAVDNPCHealthEnduranceMult");
+static AVD_NPC_HEALTH_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDNPCHealthEnduranceOffset");
+static AVD_NPC_HEALTH_LEVEL_MULT: GameSetting = GameSetting::new(0x41a0_0000, "fAVDNPCHealthLevelMult");
+static AVD_ACTION_POINTS_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAVDActionPointsMult");
+static AVD_ACTION_POINTS_BASE: GameSetting = GameSetting::new(0x4282_0000, "fAVDActionPointsBase");
+static AVD_CARRY_WEIGHT_MULT: GameSetting = GameSetting::new(0x41c8_0000, "fAVDCarryWeightMult");
+static AVD_CARRY_WEIGHTS_BASE: GameSetting = GameSetting::new(0x4316_0000, "fAVDCarryWeightsBase");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、12 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AVD_DEFAULT_BODY_PART_CONDITION: GameSetting = GameSetting::new(0x42c8_0000, "fAVDDefaultBodyPartCondition");
+static AVD_HEAL_RATE_ENDURANCE_6_BONUS: GameSetting = GameSetting::new(0x3f80_0000, "fAVDHealRateEndurance6Bonus");
+static AVD_HEAL_RATE_ENDURANCE_7_BONUS: GameSetting = GameSetting::new(0x3f80_0000, "fAVDHealRateEndurance7Bonus");
+static AVD_HEAL_RATE_ENDURANCE_8_BONUS: GameSetting = GameSetting::new(0x3f80_0000, "fAVDHealRateEndurance8Bonus");
+static AVD_HEAL_RATE_ENDURANCE_9_BONUS: GameSetting = GameSetting::new(0x4000_0000, "fAVDHealRateEndurance9Bonus");
+static AVD_HEAL_RATE_ENDURANCE_10_BONUS: GameSetting = GameSetting::new(0x4000_0000, "fAVDHealRateEndurance10Bonus");
+static AVD_CRIT_LUCK_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAVDCritLuckBase");
+static AVD_CRIT_LUCK_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAVDCritLuckMult");
+static AVD_MELEE_DAMAGE_STRENGTH_OFFSET: GameSetting = GameSetting::new(0xc0c0_0000, "fAVDMeleeDamageStrengthOffset");
+static AVD_MELEE_DAMAGE_STRENGTH_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAVDMeleeDamageStrengthMult");
+static AVD_SKILL_LUCK_BONUS_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fAVDSkillLuckBonusMult");
+static AVD_SKILL_BARTER_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillBarterBase");
+static AVD_SKILL_BIG_GUNS_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAVDSkillBigGunsBase");
+static AVD_SKILL_ENERGY_WEAPONS_BASE: GameSetting = GameSetting::new(0x0000_0000, "fAVDSkillEnergyWeaponsBase");
+static AVD_SKILL_EXPLOSIVES_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillExplosivesBase");
+static AVD_SKILL_LOCKPICK_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillLockpickBase");
+static AVD_SKILL_MEDICINE_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillMedicineBase");
+static AVD_SKILL_MELEE_WEAPONS_BASE: GameSetting = GameSetting::new(0x4140_0000, "fAVDSkillMeleeWeaponsBase");
+static AVD_SKILL_REPAIR_BASE: GameSetting = GameSetting::new(0x4040_0000, "fAVDSkillRepairBase");
+static AVD_SKILL_SCIENCE_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillScienceBase");
+static AVD_SKILL_SMALL_GUNS_BASE: GameSetting = GameSetting::new(0x40e0_0000, "fAVDSkillSmallGunsBase");
+static AVD_SKILL_SNEAK_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillSneakBase");
+static AVD_SKILL_SPEECH_BASE: GameSetting = GameSetting::new(0x4080_0000, "fAVDSkillSpeechBase");
+static AVD_SKILL_UNARMED_BASE: GameSetting = GameSetting::new(0x4170_0000, "fAVDSkillUnarmedBase");
+static AVD_SKILL_PRIMARY_BONUS_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAVDSkillPrimaryBonusMult");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、13 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AVD_TAG_SKILL_BONUS: GameSetting = GameSetting::new(0x4120_0000, "fAVDTagSkillBonus");
+static AVD_POISON_RESIST_ENDURANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAVDPoisonResistEnduranceMult");
+static AVD_POISON_RESIST_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDPoisonResistEnduranceOffset");
+static AVD_RAD_RESIST_ENDURANCE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAVDRadResistEnduranceMult");
+static AVD_RAD_RESIST_ENDURANCE_OFFSET: GameSetting = GameSetting::new(0xbf80_0000, "fAVDRadResistEnduranceOffset");
+static AVD_UNARMED_DAMAGE_MULT: GameSetting = GameSetting::new(0x3e19_999a, "fAVDUnarmedDamageMult");
+static AVD_UNARMED_DAMAGE_BASE: GameSetting = GameSetting::new(0x4000_0000, "fAVDUnarmedDamageBase");
+static AI_MELEE_WEAPON_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAIMeleeWeaponMult");
+static AI_MELEE_ARMOR_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIMeleeArmorMult");
+static AI_MELEE_HAND_MULT: GameSetting = GameSetting::new(0x3fa6_6666, "fAIMeleeHandMult");
+static AI_RANGED_WEAPON_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAIRangedWeaponMult");
+static AI_MAGIC_SPELL_MULT: GameSetting = GameSetting::new(0x4040_0000, "fAIMagicSpellMult");
+static AI_RANG_MAGIC_SPELL_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fAIRangMagicSpellMult");
+static AI_FLEE_HEALTH_MULT: GameSetting = GameSetting::new(0x41a0_0000, "fAIFleeHealthMult");
+static AI_FLEE_CONF_BASE: GameSetting = GameSetting::new(0x4220_0000, "fAIFleeConfBase");
+static AI_FLEE_CONF_MULT: GameSetting = GameSetting::new(0xbf00_0000, "fAIFleeConfMult");
+static AI_FLEE_MAX_HIT_COUNT: GameSetting = GameSetting::new(0x0000_0003, "iAIFleeMaxHitCount");
+static AI_FLEE_SUCCESS_TIMEOUT: GameSetting = GameSetting::new(0x42f0_0000, "fAIFleeSuccessTimeout");
+static AI_DODGE_FAVOR_LEFT_RIGHT_MULT: GameSetting = GameSetting::new(0x4000_0000, "fAIDodgeFavorLeftRightMult");
+static AI_DODGE_DECISION_BASE: GameSetting = GameSetting::new(0x4120_0000, "fAIDodgeDecisionBase");
+static AI_DODGE_WALK_CHANCE: GameSetting = GameSetting::new(0x4296_0000, "fAIDodgeWalkChance");
+static AI_DODGE_VERTICAL_RANGED_ATTACK_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fAIDodgeVerticalRangedAttackMult");
+static DETECTION_EVENT_EXPIRE_TIME: GameSetting = GameSetting::new(0x4120_0000, "fDetectionEventExpireTime");
+static AI_FACE_TARGET_ANIMATION_ANGLE: GameSetting = GameSetting::new(0x420c_0000, "fAIFaceTargetAnimationAngle");
+static PLAYER_TARGET_COMBAT_DISTANCE: GameSetting = GameSetting::new(0x453b_8000, "fPlayerTargetCombatDistance");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、14 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_TARGET_PLAYER_SOFT_CAP: GameSetting = GameSetting::new(0x0000_000f, "iCombatTargetPlayerSoftCap");
+static COMBAT_SPLASH_DAMAGE_MIN_RADIUS: GameSetting = GameSetting::new(0x4248_0000, "fCombatSplashDamageMinRadius");
+static COMBAT_SPLASH_DAMAGE_MIN_DAMAGE: GameSetting = GameSetting::new(0x41a0_0000, "fCombatSplashDamageMinDamage");
+static COMBAT_SPLASH_DAMAGE_MAX_SPEED: GameSetting = GameSetting::new(0x453b_8000, "fCombatSplashDamageMaxSpeed");
+static AVOID_HURTING_NON_TARGETS_RESPONSIBILITY: GameSetting = GameSetting::new(0x0000_0032, "iAvoidHurtingNonTargetsResponsibility");
+static DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE: GameSetting = GameSetting::new(0x40a0_0000, "fDangerousProjectileExplosionDamage");
+static DANGEROUS_PROJECTILE_EXPLOSION_RADIUS: GameSetting = GameSetting::new(0x41f0_0000, "fDangerousProjectileExplosionRadius");
+static DANGEROUS_OBJECT_EXPLOSION_DAMAGE: GameSetting = GameSetting::new(0x41c8_0000, "fDangerousObjectExplosionDamage");
+static DANGEROUS_OBJECT_EXPLOSION_RADIUS: GameSetting = GameSetting::new(0x42c8_0000, "fDangerousObjectExplosionRadius");
+static COMBAT_AVOID_THREATS_CHANCE: GameSetting = GameSetting::new(0x3f00_0000, "fCombatAvoidThreatsChance");
+static EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME: GameSetting = GameSetting::new(0x4020_0000, "fExplosiveProjectileBlockedWaitTime");
+static EXPLOSIVE_PROJECTILE_BLOCKED_RESET_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fExplosiveProjectileBlockedResetTime");
+static COMBAT_FIND_BETTER_WEAPON_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatFindBetterWeaponTime");
+static COMBAT_DISARMED_FIND_BETTER_WEAPON_TIME: GameSetting = GameSetting::new(0x4020_0000, "fCombatDisarmedFindBetterWeaponTime");
+static COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDisarmedFindBetterWeaponInitialTime");
+static PICKUP_WEAPON_MIN_DPS_IMPROVEMENT_PERCENT: GameSetting = GameSetting::new(0x3f00_0000, "fPickupWeaponMinDPSImprovementPercent");
+static PICKUP_WEAPON_UNARMED_DISTANCE_MIN: GameSetting = GameSetting::new(0x4380_0000, "fPickupWeaponUnarmedDistanceMin");
+static PICKUP_WEAPON_UNARMED_DISTANCE_MAX: GameSetting = GameSetting::new(0x4500_0000, "fPickupWeaponUnarmedDistanceMax");
+static PICKUP_WEAPON_MELEE_DISTANCE_MIN: GameSetting = GameSetting::new(0x4380_0000, "fPickupWeaponMeleeDistanceMin");
+static PICKUP_WEAPON_MELEE_DISTANCE_MAX: GameSetting = GameSetting::new(0x4480_0000, "fPickupWeaponMeleeDistanceMax");
+static PICKUP_WEAPON_RANGED_DISTANCE_MIN: GameSetting = GameSetting::new(0x4400_0000, "fPickupWeaponRangedDistanceMin");
+static PICKUP_WEAPON_RANGED_DISTANCE_MAX: GameSetting = GameSetting::new(0x4500_0000, "fPickupWeaponRangedDistanceMax");
+static DISARMED_PICKUP_WEAPON_DISTANCE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fDisarmedPickupWeaponDistanceMult");
+static PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT: GameSetting = GameSetting::new(0x4080_0000, "fPickupWeaponTargetUnreachableDistanceMult");
+static PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD: GameSetting = GameSetting::new(0x3f00_0000, "fPickupWeaponRangedMeleeDPSRatioThreshold");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、15 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fPickupWeaponDistanceMinMaxDPSMult");
+static PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPickupWeaponMeleeWeaponDPSMult");
+static PICKUP_ITEM_DISTANCE_FUDGE: GameSetting = GameSetting::new(0x4200_0000, "fPickupItemDistanceFudge");
+static GRENADE_HIGH_ARC_SPEED_PERCENTAGE: GameSetting = GameSetting::new(0x3f2b_851f, "fGrenadeHighArcSpeedPercentage");
+static COVER_EVALUATION_LAST_SEEN_EXPIRE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCoverEvaluationLastSeenExpireTime");
+static COVER_FIRED_PROJECTILE_EXPIRE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCoverFiredProjectileExpireTime");
+static COVER_WAIT_RELOAD_CLIP_PERCENT: GameSetting = GameSetting::new(0x3ea8_f5c3, "fCoverWaitReloadClipPercent");
+static COVER_FIRING_RELOAD_CLIP_PERCENT: GameSetting = GameSetting::new(0x3e80_0000, "fCoverFiringReloadClipPercent");
+static EMBEDDED_WEAPON_SWITCH_CHANCE: GameSetting = GameSetting::new(0x3f00_0000, "fEmbeddedWeaponSwitchChance");
+static EMBEDDED_WEAPON_SWITCH_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fEmbeddedWeaponSwitchTime");
+static MOVEMENT_TARGET_AVOID_RADIUS_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fMovementTargetAvoidRadiusMult");
+static MOVEMENT_TARGET_AVOID_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fMovementTargetAvoidRadius");
+static MOVEMENT_TARGET_AVOID_COST: GameSetting = GameSetting::new(0x41c8_0000, "fMovementTargetAvoidCost");
+static MOVEMENT_NEAR_TARGET_AVOID_RADIUS: GameSetting = GameSetting::new(0x4280_0000, "fMovementNearTargetAvoidRadius");
+static MOVEMENT_NEAR_TARGET_AVOID_COST: GameSetting = GameSetting::new(0x41c8_0000, "fMovementNearTargetAvoidCost");
+static COMBAT_IRON_SIGHTS_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fCombatIronSightsDistance");
+static COMBAT_IRON_SIGHTS_RANGE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fCombatIronSightsRangeMult");
+static TARGET_MOVED_REPATH_LENGTH: GameSetting = GameSetting::new(0x4280_0000, "fTargetMovedRepathLength");
+static TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH: GameSetting = GameSetting::new(0x4380_0000, "fTargetMovedCoveredMoveRepathLength");
+static TARGET_MOVED_REPATH_LENGTH_LOW: GameSetting = GameSetting::new(0x4500_0000, "fTargetMovedRepathLengthLow");
+static BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS: GameSetting = GameSetting::new(0x0000_0004, "iBallisticProjectilePathPickSegments");
+static GRENADE_THROW_HIT_FRACTION_THRESHOLD: GameSetting = GameSetting::new(0x3f4c_cccd, "fGrenadeThrowHitFractionThreshold");
+static NPC_MAX_GUN_WOBBLE_ANGLE: GameSetting = GameSetting::new(0x40a0_0000, "fNPCMaxGunWobbleAngle");
+static MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fMeleeMovementRestrictionsUpdateTime");
+static AUTOMATIC_WEAPON_BURST_FIRE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fAutomaticWeaponBurstFireTime");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、16 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fAutomaticWeaponBurstCooldownTime");
+static COMBAT_ABSOLUTE_MAX_RANGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatAbsoluteMaxRangeMult");
+static COMBAT_CURRENT_WEAPON_ABSOLUTE_MAX_RANGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatCurrentWeaponAbsoluteMaxRangeMult");
+static COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT: GameSetting = GameSetting::new(0x3f59_999a, "fCombatProjectileMaxRangeOptimalMult");
+static COMBAT_COVER_MAX_RANGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatCoverMaxRangeMult");
+static COMBAT_MISSILE_STICK_DEPTH: GameSetting = GameSetting::new(0x4120_0000, "fCombatMissileStickDepth");
+static COMBAT_MISSILE_IMPALE_DEPTH: GameSetting = GameSetting::new(0x4140_0000, "fCombatMissileImpaleDepth");
+static COMBAT_PATHING_LOOK_AHEAD_DELTA: GameSetting = GameSetting::new(0x3f00_0000, "fCombatPathingLookAheadDelta");
+static COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN: GameSetting = GameSetting::new(0x4380_0000, "fCoveredAdvanceMinAdvanceDistanceMin");
+static COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX: GameSetting = GameSetting::new(0x4400_0000, "fCoveredAdvanceMinAdvanceDistanceMax");
+static COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME: GameSetting = GameSetting::new(0x41f0_0000, "fCombatGroupFleeingTargetLostRemoveTime");
+static COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME: GameSetting = GameSetting::new(0x4170_0000, "fCombatGroupFleeingTargetLostRemoveDistanceTime");
+static COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE: GameSetting = GameSetting::new(0x4540_0000, "fCombatGroupFleeingTargetLostRemoveDistance");
+static COMBAT_TARGET_LOST_REMOVE_TIME: GameSetting = GameSetting::new(0x41f0_0000, "fCombatTargetLostRemoveTime");
+static COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME: GameSetting = GameSetting::new(0x4270_0000, "fCombatTargetLostRemoveDistanceTime");
+static COMBAT_TARGET_LOST_REMOVE_DISTANCE: GameSetting = GameSetting::new(0x4580_0000, "fCombatTargetLostRemoveDistance");
+static COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT: GameSetting = GameSetting::new(0x0000_0002, "iCombatTargetLostRemoveSearchCount");
+static COMBAT_SEARCH_TARGET_HIDDEN_REMOVE_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatSearchTargetHiddenRemoveTime");
+static COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME: GameSetting = GameSetting::new(0x41a0_0000, "fCombatSearchTargetHiddenMaxTime");
+static COMBAT_LOS_BUFFER_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatLOSBufferTime");
+static COMBAT_DETECTION_BUFFER_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatDetectionBufferTime");
+static COMBAT_DETECTION_LOST_TIME: GameSetting = GameSetting::new(0x4170_0000, "fCombatDetectionLostTime");
+static COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fCombatFollowSneakFollowRadius");
+static COMBAT_FOLLOW_RADIUS_MULT: GameSetting = GameSetting::new(0x4040_0000, "fCombatFollowRadiusMult");
+static COMBAT_FOLLOW_RADIUS_MIN: GameSetting = GameSetting::new(0x4400_0000, "fCombatFollowRadiusMin");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、17 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_FOLLOW_RADIUS_BASE: GameSetting = GameSetting::new(0x4400_0000, "fCombatFollowRadiusBase");
+static COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT: GameSetting = GameSetting::new(0x4040_0000, "fCombatTeammateFollowRadiusMult");
+static COMBAT_TEAMMATE_FOLLOW_RADIUS_MIN: GameSetting = GameSetting::new(0x4400_0000, "fCombatTeammateFollowRadiusMin");
+static COMBAT_TEAMMATE_FOLLOW_RADIUS_BASE: GameSetting = GameSetting::new(0x4400_0000, "fCombatTeammateFollowRadiusBase");
+static COMBAT_GUARD_RADIUS_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fCombatGuardRadiusMult");
+static COMBAT_GUARD_RADIUS_MIN: GameSetting = GameSetting::new(0x43c0_0000, "fCombatGuardRadiusMin");
+static COMBAT_LOCATION_TARGET_RADIUS_MIN: GameSetting = GameSetting::new(0x4120_0000, "fCombatLocationTargetRadiusMin");
+static COMBAT_GUARD_FOLLOW_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fCombatGuardFollowBufferDistance");
+static COMBAT_ITEM_RESTORE_TIMER: GameSetting = GameSetting::new(0x41f0_0000, "fCombatItemRestoreTimer");
+static COMBAT_ITEM_BUFF_TIMER: GameSetting = GameSetting::new(0x4234_0000, "fCombatItemBuffTimer");
+static COMBAT_INVENTORY_UPDATE_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fCombatInventoryUpdateTimer");
+static COMBAT_FIRING_ARC_STATIONARY_TURN_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fCombatFiringArcStationaryTurnMult");
+static COMBAT_RADIUS_MIN_MULT: GameSetting = GameSetting::new(0x3f66_6666, "fCombatRadiusMinMult");
+static COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x4280_0000, "fCombatMoveToActorBufferDistance");
+static COMBAT_HIDE_FAILED_TARGET_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fCombatHideFailedTargetDistance");
+static COMBAT_FLEE_WAIT_TIME: GameSetting = GameSetting::new(0x4270_0000, "fCombatFleeWaitTime");
+static COMBAT_FLEE_MIN_ALLY_DISTANCE: GameSetting = GameSetting::new(0x44c0_0000, "fCombatFleeMinAllyDistance");
+static COMBAT_FLEE_MAX_ALLY_DISTANCE: GameSetting = GameSetting::new(0x4580_0000, "fCombatFleeMaxAllyDistance");
+static COMBAT_FLEE_MAX_DOOR_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fCombatFleeMaxDoorDistance");
+static COMBAT_FLEE_MIN_COVER_DISTANCE: GameSetting = GameSetting::new(0x44c0_0000, "fCombatFleeMinCoverDistance");
+static COMBAT_FLEE_MAX_COVER_DISTANCE: GameSetting = GameSetting::new(0x4540_0000, "fCombatFleeMaxCoverDistance");
+static COMBAT_FLEE_NORMAL_DISTANCE: GameSetting = GameSetting::new(0x4500_0000, "fCombatFleeNormalDistance");
+static COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fCombatFleeBoostConfidenceTargetRadius");
+static COMBAT_FLEE_TARGET_AVOID_RADIUS: GameSetting = GameSetting::new(0x4500_0000, "fCombatFleeTargetAvoidRadius");
+static COMBAT_FLEE_TARGET_GATHER_RADIUS: GameSetting = GameSetting::new(0x4540_0000, "fCombatFleeTargetGatherRadius");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、18 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_FLEE_TARGET_AVOID_COST: GameSetting = GameSetting::new(0x40a0_0000, "fCombatFleeTargetAvoidCost");
+static COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME: GameSetting = GameSetting::new(0x41f0_0000, "fCombatFleeLastDoorRestrictTime");
+static COMBAT_FLEE_USE_DOOR_RESTRICT_TIME: GameSetting = GameSetting::new(0x4170_0000, "fCombatFleeUseDoorRestrictTime");
+static COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE: GameSetting = GameSetting::new(0x3f40_0000, "fCombatFleeInitialDoorRestrictChance");
+static COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE: GameSetting = GameSetting::new(0x4300_0000, "fCombatFleeDoorTargetCheckDistance");
+static COMBAT_SEARCH_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchUpdateTime");
+static COMBAT_SEARCH_AREA_UPDATE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatSearchAreaUpdateTime");
+static COMBAT_SEARCH_SIGHT_RADIUS: GameSetting = GameSetting::new(0x44c0_0000, "fCombatSearchSightRadius");
+static COMBAT_SEARCH_EXTERIOR_MIN_RADIUS: GameSetting = GameSetting::new(0x4480_0000, "fCombatSearchExteriorMinRadius");
+static COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS: GameSetting = GameSetting::new(0x4500_0000, "fCombatSearchExteriorMediumRadius");
+static COMBAT_SEARCH_EXTERIOR_MAX_RADIUS: GameSetting = GameSetting::new(0x4580_0000, "fCombatSearchExteriorMaxRadius");
+static COMBAT_SEARCH_INTERIOR_MIN_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fCombatSearchInteriorMinRadius");
+static COMBAT_SEARCH_INTERIOR_MEDIUM_RADIUS: GameSetting = GameSetting::new(0x4480_0000, "fCombatSearchInteriorMediumRadius");
+static COMBAT_SEARCH_INTERIOR_MAX_RADIUS: GameSetting = GameSetting::new(0x4500_0000, "fCombatSearchInteriorMaxRadius");
+static COMBAT_SEARCH_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x4380_0000, "fCombatSearchBufferDistance");
+static COMBAT_SEARCH_LOCATION_REMOVE_DISTANCE: GameSetting = GameSetting::new(0x4380_0000, "fCombatSearchLocationRemoveDistance");
+static COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE: GameSetting = GameSetting::new(0x0000_0005, "iCombatSearchMaxSearchDoorFailure");
+static COMBAT_SEARCH_LOOK_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchLookTime");
+static COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fCombatSearchCheckDestinationMaxDistance");
+static COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fCombatSearchCheckDestinationMidDistance");
+static COMBAT_SEARCH_CHECK_DESTINATION_MIN_DISTANCE: GameSetting = GameSetting::new(0x4380_0000, "fCombatSearchCheckDestinationMinDistance");
+static COMBAT_SEARCH_CHECK_DESTINATION_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchCheckDestinationTime");
+static COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fCombatSearchCheckInvestigateMaxDistance");
+static COMBAT_SEARCH_CHECK_INVESTIGATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchCheckInvestigateTime");
+static COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME: GameSetting = GameSetting::new(0x4000_0000, "fCombatSearchCheckInvestigateInitialTime");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、19 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_SEARCH_CHECK_DOOR_DISTANCE: GameSetting = GameSetting::new(0x44c0_0000, "fCombatSearchCheckDoorDistance");
+static COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fCombatSearchCheckDoorMovingDistance");
+static COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE: GameSetting = GameSetting::new(0x4580_0000, "fCombatSearchCheckDoorLowDistance");
+static COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatSearchCheckDoorMovingTime");
+static COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDialogueAttackMinElapsedTime");
+static COMBAT_DIALOGUE_ATTACK_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueAttackMaxElapsedTime");
+static COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDialogueFireExplosiveMinElapsedTime");
+static COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueFireExplosiveMaxElapsedTime");
+static COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDialogueAvoidThreatMinElapsedTime");
+static COMBAT_DIALOGUE_AVOID_THREAT_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueAvoidThreatMaxElapsedTime");
+static COMBAT_DIALOGUE_FLEE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDialogueFleeMinElapsedTime");
+static COMBAT_DIALOGUE_FLEE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueFleeMaxElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDetectionDialogueMinElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDetectionDialogueMaxElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_IDLE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDetectionDialogueIdleMinElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatDetectionDialogueIdleMaxElapsedTime");
+static COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD: GameSetting = GameSetting::new(0x4000_0000, "fCombatThreatExtrudeVelocityThreshold");
+static COMBAT_THREAT_EXTRUDE_TIME: GameSetting = GameSetting::new(0x4000_0000, "fCombatThreatExtrudeTime");
+static COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME: GameSetting = GameSetting::new(0x3f00_0000, "fCombatThreatNegativeExtrudeTime");
+static COMBAT_THREAT_TIMED_EXPLOSION_LENGTH: GameSetting = GameSetting::new(0x40a0_0000, "fCombatThreatTimedExplosionLength");
+static COMBAT_THREAT_EXPLOSIVE_OBJECT_THREAT_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatThreatExplosiveObjectThreatTime");
+static COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH: GameSetting = GameSetting::new(0x41f0_0000, "fCombatThreatDangerousObjectHealth");
+static COMBAT_THREAT_SIGNIFICANT_SCORE: GameSetting = GameSetting::new(0x3d4c_cccd, "fCombatThreatSignificantScore");
+static COMBAT_THREAT_AVOID_COST: GameSetting = GameSetting::new(0x3f80_0000, "fCombatThreatAvoidCost");
+static COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatThreatProximityExplosionAvoidTime");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、20 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_MUSIC_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatMusicUpdateTime");
+static COMBAT_MUSIC_STOP_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatMusicStopTime");
+static COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS: GameSetting = GameSetting::new(0x451c_4000, "fCombatMusicNearCombatInnerRadius");
+static COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS: GameSetting = GameSetting::new(0x455a_c000, "fCombatMusicNearCombatOuterRadius");
+static COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO: GameSetting = GameSetting::new(0x4000_0000, "fCombatMusicPlayerTargetedThreatRatio");
+static COMBAT_MUSIC_GROUP_THREAT_RATIO_TIMER: GameSetting = GameSetting::new(0x3f80_0000, "fCombatMusicGroupThreatRatioTimer");
+static COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fCombatMusicGroupThreatRatioMin");
+static COMBAT_MUSIC_GROUP_THREAT_RATIO_MAX: GameSetting = GameSetting::new(0x4000_0000, "fCombatMusicGroupThreatRatioMax");
+static COMBAT_MUSIC_PLAYER_NEAR_STRENGTH_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fCombatMusicPlayerNearStrengthMult");
+static COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP: GameSetting = GameSetting::new(0x4708_b800, "fCombatMusicPlayerCombatStrengthCap");
+static COMBAT_CLUSTER_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatClusterUpdateTime");
+static COMBAT_YIELD_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatYieldTime");
+static COMBAT_YIELD_RETRY_TIME: GameSetting = GameSetting::new(0x4416_0000, "fCombatYieldRetryTime");
+static COMBAT_STRENGTH_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatStrengthUpdateTime");
+static COMBAT_THREAT_RATIO_UPDATE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatThreatRatioUpdateTime");
+static COMBAT_GROUP_COMBAT_STRENGTH_UPDATE_TIME: GameSetting = GameSetting::new(0x4000_0000, "fCombatGroupCombatStrengthUpdateTime");
+static COMBAT_CONFIDENCE_MODIFIER_MIN: GameSetting = GameSetting::new(0xbf00_0000, "fCombatConfidenceModifierMin");
+static COMBAT_CONFIDENCE_MODIFIER_MAX: GameSetting = GameSetting::new(0x3f00_0000, "fCombatConfidenceModifierMax");
+static COMBAT_LOW_TARGET_HIT_PERCENT: GameSetting = GameSetting::new(0x3f00_0000, "fCombatLowTargetHitPercent");
+static COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT: GameSetting = GameSetting::new(0x3e80_0000, "fCombatLowFleeingTargetHitPercent");
+static COMBAT_LOW_MAX_ATTACK_DISTANCE: GameSetting = GameSetting::new(0x4500_0000, "fCombatLowMaxAttackDistance");
+static AI_POWER_ATTACK_CREATURE_CHANCE: GameSetting = GameSetting::new(0x4296_0000, "fAIPowerAttackCreatureChance");
+static AI_POWER_ATTACK_NPC_CHANCE: GameSetting = GameSetting::new(0x41a0_0000, "fAIPowerAttackNPCChance");
+static AI_POWER_ATTACK_RECOIL_BONUS: GameSetting = GameSetting::new(0x4120_0000, "fAIPowerAttackRecoilBonus");
+static AI_POWER_ATTACK_KNOCKDOWN_BONUS: GameSetting = GameSetting::new(0x4170_0000, "fAIPowerAttackKnockdownBonus");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、21 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AI_POWER_ATTACK_FATIGUE_BASE: GameSetting = GameSetting::new(0x4170_0000, "fAIPowerAttackFatigueBase");
+static AI_POWER_ATTACK_FATIGUE_MULT: GameSetting = GameSetting::new(0xc170_0000, "fAIPowerAttackFatigueMult");
+static DAMAGE_WEAPON_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageWeaponMult");
+static DAMAGE_SKILL_BASE: GameSetting = GameSetting::new(0x3e4c_cccd, "fDamageSkillBase");
+static DAMAGE_SKILL_MULT: GameSetting = GameSetting::new(0x3fe6_6666, "fDamageSkillMult");
+static DAMAGE_GUN_WEAP_COND_BASE: GameSetting = GameSetting::new(0x0000_0000, "fDamageGunWeapCondBase");
+static DAMAGE_GUN_WEAP_COND_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageGunWeapCondMult");
+static DAMAGE_MELEE_WEAP_COND_BASE: GameSetting = GameSetting::new(0x0000_0000, "fDamageMeleeWeapCondBase");
+static DAMAGE_MELEE_WEAP_COND_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageMeleeWeapCondMult");
+static DAMAGE_STRENGTH_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fDamageStrengthBase");
+static DAMAGE_STRENGTH_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageStrengthMult");
+static DAMAGE_TO_ARMOR_PERCENTAGE: GameSetting = GameSetting::new(0x3f00_0000, "fDamageToArmorPercentage");
+static DAMAGE_POWER_ATTACK_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackBonus");
+static DAMAGE_POWER_ATTACK_STAND_BONUS: GameSetting = GameSetting::new(0x4080_0000, "fDamagePowerAttackStandBonus");
+static DAMAGE_POWER_ATTACK_SIDE_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackSideBonus");
+static DAMAGE_POWER_ATTACK_BACK_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackBackBonus");
+static DAMAGE_POWER_ATTACK_FORWARD_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackForwardBonus");
+static DAMAGE_SNEAK_ATTACK_MULT: GameSetting = GameSetting::new(0x4080_0000, "fDamageSneakAttackMult");
+static AUTO_AIM_MAX_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fAutoAimMaxDistance");
+static AUTO_AIM_SCREEN_PERCENTAGE: GameSetting = GameSetting::new(0x4040_0000, "fAutoAimScreenPercentage");
+static AUTO_AIM_MAX_DEGREES: GameSetting = GameSetting::new(0x4120_0000, "fAutoAimMaxDegrees");
+static AUTO_AIM_MAX_DEGREES_3RD_PERSON: GameSetting = GameSetting::new(0x4120_0000, "fAutoAimMaxDegrees3rdPerson");
+static AUTO_AIM_MAX_DEGREES_VATS: GameSetting = GameSetting::new(0x4170_0000, "fAutoAimMaxDegreesVATS");
+static AUTO_AIM_MAX_DEGREES_MELEE: GameSetting = GameSetting::new(0x42b4_0000, "fAutoAimMaxDegreesMelee");
+static AUTO_AIM_MAX_DEGREES_MISS: GameSetting = GameSetting::new(0x4040_0000, "fAutoAimMaxDegreesMiss");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、22 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AUTO_AIM_MELEE_CHASE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAutoAimMeleeChaseMult");
+static AUTO_AIM_MISS_RATIO_LOW: GameSetting = GameSetting::new(0x3f5c_28f6, "fAutoAimMissRatioLow");
+static AUTO_AIM_MISS_RATIO_HIGH: GameSetting = GameSetting::new(0x3f93_3333, "fAutoAimMissRatioHigh");
+static DOF_DISTANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fDOFDistanceMult");
+static IRON_SIGHTS_DOF_SWITCH_SECONDS: GameSetting = GameSetting::new(0x3e19_999a, "fIronSightsDOFSwitchSeconds");
+static IRON_SIGHTS_DOF_STRENGTH_CAP: GameSetting = GameSetting::new(0x3fd9_999a, "fIronSightsDOFStrengthCap");
+static IRON_SIGHTS_DOF_DISTANCE: GameSetting = GameSetting::new(0x439b_0000, "fIronSightsDOFDistance");
+static IRON_SIGHTS_DOF_RANGE: GameSetting = GameSetting::new(0x4416_0000, "fIronSightsDOFRange");
+static VATS_DOF_SWITCH_SECONDS: GameSetting = GameSetting::new(0x3e19_999a, "fVATSDOFSwitchSeconds");
+static VATS_DOF_STRENGTH_CAP: GameSetting = GameSetting::new(0x3f80_0000, "fVATSDOFStrengthCap");
+static VATS_DOF_RANGE: GameSetting = GameSetting::new(0x4396_0000, "fVATSDOFRange");
+static VATS_RADIAL_STRENGTH: GameSetting = GameSetting::new(0x3e80_0000, "fVATSRadialStrength");
+static VATS_RADIAL_RAMPUP: GameSetting = GameSetting::new(0x40a0_0000, "fVATSRadialRampup");
+static VATS_RADIAL_START: GameSetting = GameSetting::new(0x3e99_999a, "fVATSRadialStart");
+static IRON_SIGHTS_MOTION_BLUR: GameSetting = GameSetting::new(0x3e19_999a, "fIronSightsMotionBlur");
+static IRON_SIGHTS_GUN_MOTION_BLUR: GameSetting = GameSetting::new(0x3dcc_cccd, "fIronSightsGunMotionBlur");
+static MOTION_BLUR: GameSetting = GameSetting::new(0x0000_0000, "fMotionBlur");
+static OBJECT_MOTION_BLUR: GameSetting = GameSetting::new(0x42c8_0000, "fObjectMotionBlur");
+static VATS_PLAYER_TIME_UPDATE_MULT: GameSetting = GameSetting::new(0x4040_0000, "fVATSPlayerTimeUpdateMult");
+static VATS_TARGET_TIME_UPDATE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSTargetTimeUpdateMult");
+static VATS_SHOT_BURST_TIME: GameSetting = GameSetting::new(0x3edc_28f6, "fVATSShotBurstTime");
+static VATS_SHOT_LONG_BURST_TIME: GameSetting = GameSetting::new(0x3f40_0000, "fVATSShotLongBurstTime");
+static VATS_CAMERA_HIT_DIST: GameSetting = GameSetting::new(0x0000_0064, "iVATSCameraHitDist");
+static VATS_CAMERA_MAX_TIME: GameSetting = GameSetting::new(0x41a0_0000, "fVATSCameraMaxTime");
+static VATS_CAMERA_MIN_TIME: GameSetting = GameSetting::new(0x0000_0000, "fVATSCameraMinTime");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、23 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static VATS_GRENADE_DIST_AIM_Z_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fVATSGrenadeDistAimZMult");
+static VATS_IMAGE_SPACE_TRANSITION_TIME: GameSetting = GameSetting::new(0x3e19_999a, "fVATSImageSpaceTransitionTime");
+static VATS_PLAYBACK_DELAY: GameSetting = GameSetting::new(0x4040_0000, "fVATSPlaybackDelay");
+static VATS_CAM_TRANS_RB_STRENGTH_CAP: GameSetting = GameSetting::new(0x3f00_0000, "fVATSCamTransRBStrengthCap");
+static VATS_CAM_TRANS_RB_RAMPUP: GameSetting = GameSetting::new(0x4000_0000, "fVATSCamTransRBRampup");
+static VATS_CAM_TRANS_RB_START: GameSetting = GameSetting::new(0x0000_0000, "fVATSCamTransRBStart");
+static VATS_CAM_TRANS_RB_RAMP_DOWN: GameSetting = GameSetting::new(0x0000_0000, "fVATSCamTransRBRampDown");
+static VATS_CAM_TRANS_RB_DOWN_START: GameSetting = GameSetting::new(0x0000_0000, "fVATSCamTransRBDownStart");
+static VATS_PLAYER_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSPlayerDamageMult");
+static VATS_MELEE_MAX_DISTANCE: GameSetting = GameSetting::new(0x4396_0000, "fVATSMeleeMaxDistance");
+static VATS_MELEE_REACH_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSMeleeReachMult");
+static VATS_STRANGER_DISTANCE: GameSetting = GameSetting::new(0x4340_0000, "fVATSStrangerDistance");
+static VATS_STRANGER_ODDS: GameSetting = GameSetting::new(0x3dcc_cccd, "fVATSStrangerOdds");
+static VATS_STRANGER_MAX_HP: GameSetting = GameSetting::new(0x0000_0032, "iVATSStrangerMaxHP");
+static VATS_SHOTGUN_SPREAD_RATIO: GameSetting = GameSetting::new(0x3f80_0000, "fVatsShotgunSpreadRatio");
+static VATS_PARALYZE_PALM_CHANCE: GameSetting = GameSetting::new(0x3dcc_cccd, "fVATSParalyzePalmChance");
+static VATS_GRENADE_SUCCESS_EXPLODE_TIMER: GameSetting = GameSetting::new(0x0000_0000, "fVATSGrenadeSuccessExplodeTimer");
+static VATS_GRENADE_SUCCESS_MAX_DISTANCE: GameSetting = GameSetting::new(0x4296_0000, "fVATSGrenadeSuccessMaxDistance");
+static VATS_CRITICAL_CHANCE_BONUS: GameSetting = GameSetting::new(0x4170_0000, "fVATSCriticalChanceBonus");
+static VATS_H2H_WARP_DISTANCE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fVATSH2HWarpDistanceMult");
+static VATS_MELEE_WARP_DISTANCE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fVATSMeleeWarpDistanceMult");
+static VATS_AUTOMATIC_MELEE_DAMAGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSAutomaticMeleeDamageMult");
+static WEAPON_CONDITION_JAM1: GameSetting = GameSetting::new(0x3ecc_cccd, "fWeaponConditionJam1");
+static WEAPON_CONDITION_JAM2: GameSetting = GameSetting::new(0x3e4c_cccd, "fWeaponConditionJam2");
+static WEAPON_CONDITION_JAM3: GameSetting = GameSetting::new(0x3dcc_cccd, "fWeaponConditionJam3");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、24 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static WEAPON_CONDITION_JAM4: GameSetting = GameSetting::new(0x3d4c_cccd, "fWeaponConditionJam4");
+static WEAPON_CONDITION_JAM5: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam5");
+static WEAPON_CONDITION_JAM6: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam6");
+static WEAPON_CONDITION_JAM7: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam7");
+static WEAPON_CONDITION_JAM8: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam8");
+static WEAPON_CONDITION_JAM9: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam9");
+static WEAPON_CONDITION_JAM10: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionJam10");
+static WEAPON_CONDITION_RATE_OF_FIRE1: GameSetting = GameSetting::new(0x3f00_0000, "fWeaponConditionRateOfFire1");
+static WEAPON_CONDITION_RATE_OF_FIRE2: GameSetting = GameSetting::new(0x3f0c_cccd, "fWeaponConditionRateOfFire2");
+static WEAPON_CONDITION_RATE_OF_FIRE3: GameSetting = GameSetting::new(0x3f19_999a, "fWeaponConditionRateOfFire3");
+static WEAPON_CONDITION_RATE_OF_FIRE4: GameSetting = GameSetting::new(0x3f26_6666, "fWeaponConditionRateOfFire4");
+static WEAPON_CONDITION_RATE_OF_FIRE5: GameSetting = GameSetting::new(0x3f33_3333, "fWeaponConditionRateOfFire5");
+static WEAPON_CONDITION_RATE_OF_FIRE6: GameSetting = GameSetting::new(0x3f40_0000, "fWeaponConditionRateOfFire6");
+static WEAPON_CONDITION_RATE_OF_FIRE7: GameSetting = GameSetting::new(0x3f4c_cccd, "fWeaponConditionRateOfFire7");
+static WEAPON_CONDITION_RATE_OF_FIRE8: GameSetting = GameSetting::new(0x3f59_999a, "fWeaponConditionRateOfFire8");
+static WEAPON_CONDITION_RATE_OF_FIRE9: GameSetting = GameSetting::new(0x3f66_6666, "fWeaponConditionRateOfFire9");
+static WEAPON_CONDITION_RATE_OF_FIRE10: GameSetting = GameSetting::new(0x3f80_0000, "fWeaponConditionRateOfFire10");
+static WEAPON_CONDITION_RELOAD_JAM1: GameSetting = GameSetting::new(0x3f80_0000, "fWeaponConditionReloadJam1");
+static WEAPON_CONDITION_RELOAD_JAM2: GameSetting = GameSetting::new(0x3f40_0000, "fWeaponConditionReloadJam2");
+static WEAPON_CONDITION_RELOAD_JAM3: GameSetting = GameSetting::new(0x3f00_0000, "fWeaponConditionReloadJam3");
+static WEAPON_CONDITION_RELOAD_JAM4: GameSetting = GameSetting::new(0x3e80_0000, "fWeaponConditionReloadJam4");
+static WEAPON_CONDITION_RELOAD_JAM5: GameSetting = GameSetting::new(0x3dcc_cccd, "fWeaponConditionReloadJam5");
+static WEAPON_CONDITION_RELOAD_JAM6: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionReloadJam6");
+static WEAPON_CONDITION_RELOAD_JAM7: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionReloadJam7");
+static WEAPON_CONDITION_RELOAD_JAM8: GameSetting = GameSetting::new(0x0000_0000, "fWeaponConditionReloadJam8");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -930,6 +1364,412 @@ pub static TENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &KARMA_MOD_MURDERING_NON_EVIL_NPC,
     &KARMA_MOD_MURDERING_NON_EVIL_CREATURE,
     &KARMA_MOD_STEALING,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、11 番目の 25 件)。
+pub static ELEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &KARMA_MIN,
+    &KARMA_MAX,
+    &FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER,
+    &FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER,
+    &FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER,
+    &FOLLOW_RUN_MIN_SLOWDOWN_MULTIPLIER,
+    &FOLLOW_SLOWDOWN_ZONE_WIDTH,
+    &FOLLOW_STOP_ZONE_MIN_MULT,
+    &FOLLOW_WALK_ZONE_MULT,
+    &FOLLOW_MATCH_SPEED_ZONE_WIDTH,
+    &FOLLOW_EXTRA_CATCH_UP_SPEED_MULT,
+    &FOLLOW_SPACE_BETWEEN_FOLLOWERS,
+    &RADIATION_AVOID_THRESHOLD,
+    &DETECTION_LARGE_ACTOR_THRESHOLD,
+    &DETECTION_LARGE_ACTOR_SIZE_MULT,
+    &AVD_HEALTH_ENDURANCE_MULT,
+    &AVD_HEALTH_ENDURANCE_OFFSET,
+    &AVD_HEALTH_LEVEL_MULT,
+    &AVD_NPC_HEALTH_ENDURANCE_MULT,
+    &AVD_NPC_HEALTH_ENDURANCE_OFFSET,
+    &AVD_NPC_HEALTH_LEVEL_MULT,
+    &AVD_ACTION_POINTS_MULT,
+    &AVD_ACTION_POINTS_BASE,
+    &AVD_CARRY_WEIGHT_MULT,
+    &AVD_CARRY_WEIGHTS_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、12 番目の 25 件)。
+pub static TWELFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AVD_DEFAULT_BODY_PART_CONDITION,
+    &AVD_HEAL_RATE_ENDURANCE_6_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_7_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_8_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_9_BONUS,
+    &AVD_HEAL_RATE_ENDURANCE_10_BONUS,
+    &AVD_CRIT_LUCK_BASE,
+    &AVD_CRIT_LUCK_MULT,
+    &AVD_MELEE_DAMAGE_STRENGTH_OFFSET,
+    &AVD_MELEE_DAMAGE_STRENGTH_MULT,
+    &AVD_SKILL_LUCK_BONUS_MULT,
+    &AVD_SKILL_BARTER_BASE,
+    &AVD_SKILL_BIG_GUNS_BASE,
+    &AVD_SKILL_ENERGY_WEAPONS_BASE,
+    &AVD_SKILL_EXPLOSIVES_BASE,
+    &AVD_SKILL_LOCKPICK_BASE,
+    &AVD_SKILL_MEDICINE_BASE,
+    &AVD_SKILL_MELEE_WEAPONS_BASE,
+    &AVD_SKILL_REPAIR_BASE,
+    &AVD_SKILL_SCIENCE_BASE,
+    &AVD_SKILL_SMALL_GUNS_BASE,
+    &AVD_SKILL_SNEAK_BASE,
+    &AVD_SKILL_SPEECH_BASE,
+    &AVD_SKILL_UNARMED_BASE,
+    &AVD_SKILL_PRIMARY_BONUS_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、13 番目の 25 件)。
+pub static THIRTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AVD_TAG_SKILL_BONUS,
+    &AVD_POISON_RESIST_ENDURANCE_MULT,
+    &AVD_POISON_RESIST_ENDURANCE_OFFSET,
+    &AVD_RAD_RESIST_ENDURANCE_MULT,
+    &AVD_RAD_RESIST_ENDURANCE_OFFSET,
+    &AVD_UNARMED_DAMAGE_MULT,
+    &AVD_UNARMED_DAMAGE_BASE,
+    &AI_MELEE_WEAPON_MULT,
+    &AI_MELEE_ARMOR_MULT,
+    &AI_MELEE_HAND_MULT,
+    &AI_RANGED_WEAPON_MULT,
+    &AI_MAGIC_SPELL_MULT,
+    &AI_RANG_MAGIC_SPELL_MULT,
+    &AI_FLEE_HEALTH_MULT,
+    &AI_FLEE_CONF_BASE,
+    &AI_FLEE_CONF_MULT,
+    &AI_FLEE_MAX_HIT_COUNT,
+    &AI_FLEE_SUCCESS_TIMEOUT,
+    &AI_DODGE_FAVOR_LEFT_RIGHT_MULT,
+    &AI_DODGE_DECISION_BASE,
+    &AI_DODGE_WALK_CHANCE,
+    &AI_DODGE_VERTICAL_RANGED_ATTACK_MULT,
+    &DETECTION_EVENT_EXPIRE_TIME,
+    &AI_FACE_TARGET_ANIMATION_ANGLE,
+    &PLAYER_TARGET_COMBAT_DISTANCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、14 番目の 25 件)。
+pub static FOURTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_TARGET_PLAYER_SOFT_CAP,
+    &COMBAT_SPLASH_DAMAGE_MIN_RADIUS,
+    &COMBAT_SPLASH_DAMAGE_MIN_DAMAGE,
+    &COMBAT_SPLASH_DAMAGE_MAX_SPEED,
+    &AVOID_HURTING_NON_TARGETS_RESPONSIBILITY,
+    &DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE,
+    &DANGEROUS_PROJECTILE_EXPLOSION_RADIUS,
+    &DANGEROUS_OBJECT_EXPLOSION_DAMAGE,
+    &DANGEROUS_OBJECT_EXPLOSION_RADIUS,
+    &COMBAT_AVOID_THREATS_CHANCE,
+    &EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME,
+    &EXPLOSIVE_PROJECTILE_BLOCKED_RESET_TIME,
+    &COMBAT_FIND_BETTER_WEAPON_TIME,
+    &COMBAT_DISARMED_FIND_BETTER_WEAPON_TIME,
+    &COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME,
+    &PICKUP_WEAPON_MIN_DPS_IMPROVEMENT_PERCENT,
+    &PICKUP_WEAPON_UNARMED_DISTANCE_MIN,
+    &PICKUP_WEAPON_UNARMED_DISTANCE_MAX,
+    &PICKUP_WEAPON_MELEE_DISTANCE_MIN,
+    &PICKUP_WEAPON_MELEE_DISTANCE_MAX,
+    &PICKUP_WEAPON_RANGED_DISTANCE_MIN,
+    &PICKUP_WEAPON_RANGED_DISTANCE_MAX,
+    &DISARMED_PICKUP_WEAPON_DISTANCE_MULT,
+    &PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT,
+    &PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、15 番目の 25 件)。
+pub static FIFTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT,
+    &PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT,
+    &PICKUP_ITEM_DISTANCE_FUDGE,
+    &GRENADE_HIGH_ARC_SPEED_PERCENTAGE,
+    &COVER_EVALUATION_LAST_SEEN_EXPIRE_TIME,
+    &COVER_FIRED_PROJECTILE_EXPIRE_TIME,
+    &COVER_WAIT_RELOAD_CLIP_PERCENT,
+    &COVER_FIRING_RELOAD_CLIP_PERCENT,
+    &EMBEDDED_WEAPON_SWITCH_CHANCE,
+    &EMBEDDED_WEAPON_SWITCH_TIME,
+    &MOVEMENT_TARGET_AVOID_RADIUS_MULT,
+    &MOVEMENT_TARGET_AVOID_RADIUS,
+    &MOVEMENT_TARGET_AVOID_COST,
+    &MOVEMENT_NEAR_TARGET_AVOID_RADIUS,
+    &MOVEMENT_NEAR_TARGET_AVOID_COST,
+    &COMBAT_IRON_SIGHTS_DISTANCE,
+    &COMBAT_IRON_SIGHTS_RANGE_MULT,
+    &TARGET_MOVED_REPATH_LENGTH,
+    &TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH,
+    &TARGET_MOVED_REPATH_LENGTH_LOW,
+    &BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS,
+    &GRENADE_THROW_HIT_FRACTION_THRESHOLD,
+    &NPC_MAX_GUN_WOBBLE_ANGLE,
+    &MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME,
+    &AUTOMATIC_WEAPON_BURST_FIRE_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、16 番目の 25 件)。
+pub static SIXTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME,
+    &COMBAT_ABSOLUTE_MAX_RANGE_MULT,
+    &COMBAT_CURRENT_WEAPON_ABSOLUTE_MAX_RANGE_MULT,
+    &COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT,
+    &COMBAT_COVER_MAX_RANGE_MULT,
+    &COMBAT_MISSILE_STICK_DEPTH,
+    &COMBAT_MISSILE_IMPALE_DEPTH,
+    &COMBAT_PATHING_LOOK_AHEAD_DELTA,
+    &COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN,
+    &COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX,
+    &COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME,
+    &COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME,
+    &COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE,
+    &COMBAT_TARGET_LOST_REMOVE_TIME,
+    &COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME,
+    &COMBAT_TARGET_LOST_REMOVE_DISTANCE,
+    &COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT,
+    &COMBAT_SEARCH_TARGET_HIDDEN_REMOVE_TIME,
+    &COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME,
+    &COMBAT_LOS_BUFFER_TIME,
+    &COMBAT_DETECTION_BUFFER_TIME,
+    &COMBAT_DETECTION_LOST_TIME,
+    &COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS,
+    &COMBAT_FOLLOW_RADIUS_MULT,
+    &COMBAT_FOLLOW_RADIUS_MIN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、17 番目の 25 件)。
+pub static SEVENTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_FOLLOW_RADIUS_BASE,
+    &COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT,
+    &COMBAT_TEAMMATE_FOLLOW_RADIUS_MIN,
+    &COMBAT_TEAMMATE_FOLLOW_RADIUS_BASE,
+    &COMBAT_GUARD_RADIUS_MULT,
+    &COMBAT_GUARD_RADIUS_MIN,
+    &COMBAT_LOCATION_TARGET_RADIUS_MIN,
+    &COMBAT_GUARD_FOLLOW_BUFFER_DISTANCE,
+    &COMBAT_ITEM_RESTORE_TIMER,
+    &COMBAT_ITEM_BUFF_TIMER,
+    &COMBAT_INVENTORY_UPDATE_TIMER,
+    &COMBAT_FIRING_ARC_STATIONARY_TURN_MULT,
+    &COMBAT_RADIUS_MIN_MULT,
+    &COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE,
+    &COMBAT_HIDE_FAILED_TARGET_DISTANCE,
+    &COMBAT_FLEE_WAIT_TIME,
+    &COMBAT_FLEE_MIN_ALLY_DISTANCE,
+    &COMBAT_FLEE_MAX_ALLY_DISTANCE,
+    &COMBAT_FLEE_MAX_DOOR_DISTANCE,
+    &COMBAT_FLEE_MIN_COVER_DISTANCE,
+    &COMBAT_FLEE_MAX_COVER_DISTANCE,
+    &COMBAT_FLEE_NORMAL_DISTANCE,
+    &COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS,
+    &COMBAT_FLEE_TARGET_AVOID_RADIUS,
+    &COMBAT_FLEE_TARGET_GATHER_RADIUS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、18 番目の 25 件)。
+pub static EIGHTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_FLEE_TARGET_AVOID_COST,
+    &COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME,
+    &COMBAT_FLEE_USE_DOOR_RESTRICT_TIME,
+    &COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE,
+    &COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE,
+    &COMBAT_SEARCH_UPDATE_TIME,
+    &COMBAT_SEARCH_AREA_UPDATE_TIME,
+    &COMBAT_SEARCH_SIGHT_RADIUS,
+    &COMBAT_SEARCH_EXTERIOR_MIN_RADIUS,
+    &COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS,
+    &COMBAT_SEARCH_EXTERIOR_MAX_RADIUS,
+    &COMBAT_SEARCH_INTERIOR_MIN_RADIUS,
+    &COMBAT_SEARCH_INTERIOR_MEDIUM_RADIUS,
+    &COMBAT_SEARCH_INTERIOR_MAX_RADIUS,
+    &COMBAT_SEARCH_BUFFER_DISTANCE,
+    &COMBAT_SEARCH_LOCATION_REMOVE_DISTANCE,
+    &COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE,
+    &COMBAT_SEARCH_LOOK_TIME,
+    &COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DESTINATION_MIN_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DESTINATION_TIME,
+    &COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE,
+    &COMBAT_SEARCH_CHECK_INVESTIGATE_TIME,
+    &COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、19 番目の 25 件)。
+pub static NINETEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_SEARCH_CHECK_DOOR_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME,
+    &COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_ATTACK_MAX_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MAX_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_AVOID_THREAT_MAX_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FLEE_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FLEE_MAX_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_MIN_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_MAX_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_IDLE_MIN_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME,
+    &COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD,
+    &COMBAT_THREAT_EXTRUDE_TIME,
+    &COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME,
+    &COMBAT_THREAT_TIMED_EXPLOSION_LENGTH,
+    &COMBAT_THREAT_EXPLOSIVE_OBJECT_THREAT_TIME,
+    &COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH,
+    &COMBAT_THREAT_SIGNIFICANT_SCORE,
+    &COMBAT_THREAT_AVOID_COST,
+    &COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、20 番目の 25 件)。
+pub static TWENTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_MUSIC_UPDATE_TIME,
+    &COMBAT_MUSIC_STOP_TIME,
+    &COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS,
+    &COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS,
+    &COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO,
+    &COMBAT_MUSIC_GROUP_THREAT_RATIO_TIMER,
+    &COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN,
+    &COMBAT_MUSIC_GROUP_THREAT_RATIO_MAX,
+    &COMBAT_MUSIC_PLAYER_NEAR_STRENGTH_MULT,
+    &COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP,
+    &COMBAT_CLUSTER_UPDATE_TIME,
+    &COMBAT_YIELD_TIME,
+    &COMBAT_YIELD_RETRY_TIME,
+    &COMBAT_STRENGTH_UPDATE_TIME,
+    &COMBAT_THREAT_RATIO_UPDATE_TIME,
+    &COMBAT_GROUP_COMBAT_STRENGTH_UPDATE_TIME,
+    &COMBAT_CONFIDENCE_MODIFIER_MIN,
+    &COMBAT_CONFIDENCE_MODIFIER_MAX,
+    &COMBAT_LOW_TARGET_HIT_PERCENT,
+    &COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT,
+    &COMBAT_LOW_MAX_ATTACK_DISTANCE,
+    &AI_POWER_ATTACK_CREATURE_CHANCE,
+    &AI_POWER_ATTACK_NPC_CHANCE,
+    &AI_POWER_ATTACK_RECOIL_BONUS,
+    &AI_POWER_ATTACK_KNOCKDOWN_BONUS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、21 番目の 25 件)。
+pub static TWENTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AI_POWER_ATTACK_FATIGUE_BASE,
+    &AI_POWER_ATTACK_FATIGUE_MULT,
+    &DAMAGE_WEAPON_MULT,
+    &DAMAGE_SKILL_BASE,
+    &DAMAGE_SKILL_MULT,
+    &DAMAGE_GUN_WEAP_COND_BASE,
+    &DAMAGE_GUN_WEAP_COND_MULT,
+    &DAMAGE_MELEE_WEAP_COND_BASE,
+    &DAMAGE_MELEE_WEAP_COND_MULT,
+    &DAMAGE_STRENGTH_BASE,
+    &DAMAGE_STRENGTH_MULT,
+    &DAMAGE_TO_ARMOR_PERCENTAGE,
+    &DAMAGE_POWER_ATTACK_BONUS,
+    &DAMAGE_POWER_ATTACK_STAND_BONUS,
+    &DAMAGE_POWER_ATTACK_SIDE_BONUS,
+    &DAMAGE_POWER_ATTACK_BACK_BONUS,
+    &DAMAGE_POWER_ATTACK_FORWARD_BONUS,
+    &DAMAGE_SNEAK_ATTACK_MULT,
+    &AUTO_AIM_MAX_DISTANCE,
+    &AUTO_AIM_SCREEN_PERCENTAGE,
+    &AUTO_AIM_MAX_DEGREES,
+    &AUTO_AIM_MAX_DEGREES_3RD_PERSON,
+    &AUTO_AIM_MAX_DEGREES_VATS,
+    &AUTO_AIM_MAX_DEGREES_MELEE,
+    &AUTO_AIM_MAX_DEGREES_MISS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、22 番目の 25 件)。
+pub static TWENTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AUTO_AIM_MELEE_CHASE_MULT,
+    &AUTO_AIM_MISS_RATIO_LOW,
+    &AUTO_AIM_MISS_RATIO_HIGH,
+    &DOF_DISTANCE_MULT,
+    &IRON_SIGHTS_DOF_SWITCH_SECONDS,
+    &IRON_SIGHTS_DOF_STRENGTH_CAP,
+    &IRON_SIGHTS_DOF_DISTANCE,
+    &IRON_SIGHTS_DOF_RANGE,
+    &VATS_DOF_SWITCH_SECONDS,
+    &VATS_DOF_STRENGTH_CAP,
+    &VATS_DOF_RANGE,
+    &VATS_RADIAL_STRENGTH,
+    &VATS_RADIAL_RAMPUP,
+    &VATS_RADIAL_START,
+    &IRON_SIGHTS_MOTION_BLUR,
+    &IRON_SIGHTS_GUN_MOTION_BLUR,
+    &MOTION_BLUR,
+    &OBJECT_MOTION_BLUR,
+    &VATS_PLAYER_TIME_UPDATE_MULT,
+    &VATS_TARGET_TIME_UPDATE_MULT,
+    &VATS_SHOT_BURST_TIME,
+    &VATS_SHOT_LONG_BURST_TIME,
+    &VATS_CAMERA_HIT_DIST,
+    &VATS_CAMERA_MAX_TIME,
+    &VATS_CAMERA_MIN_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、23 番目の 25 件)。
+pub static TWENTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VATS_GRENADE_DIST_AIM_Z_MULT,
+    &VATS_IMAGE_SPACE_TRANSITION_TIME,
+    &VATS_PLAYBACK_DELAY,
+    &VATS_CAM_TRANS_RB_STRENGTH_CAP,
+    &VATS_CAM_TRANS_RB_RAMPUP,
+    &VATS_CAM_TRANS_RB_START,
+    &VATS_CAM_TRANS_RB_RAMP_DOWN,
+    &VATS_CAM_TRANS_RB_DOWN_START,
+    &VATS_PLAYER_DAMAGE_MULT,
+    &VATS_MELEE_MAX_DISTANCE,
+    &VATS_MELEE_REACH_MULT,
+    &VATS_STRANGER_DISTANCE,
+    &VATS_STRANGER_ODDS,
+    &VATS_STRANGER_MAX_HP,
+    &VATS_SHOTGUN_SPREAD_RATIO,
+    &VATS_PARALYZE_PALM_CHANCE,
+    &VATS_GRENADE_SUCCESS_EXPLODE_TIMER,
+    &VATS_GRENADE_SUCCESS_MAX_DISTANCE,
+    &VATS_CRITICAL_CHANCE_BONUS,
+    &VATS_H2H_WARP_DISTANCE_MULT,
+    &VATS_MELEE_WARP_DISTANCE_MULT,
+    &VATS_AUTOMATIC_MELEE_DAMAGE_MULT,
+    &WEAPON_CONDITION_JAM1,
+    &WEAPON_CONDITION_JAM2,
+    &WEAPON_CONDITION_JAM3,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、24 番目の 25 件)。
+pub static TWENTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &WEAPON_CONDITION_JAM4,
+    &WEAPON_CONDITION_JAM5,
+    &WEAPON_CONDITION_JAM6,
+    &WEAPON_CONDITION_JAM7,
+    &WEAPON_CONDITION_JAM8,
+    &WEAPON_CONDITION_JAM9,
+    &WEAPON_CONDITION_JAM10,
+    &WEAPON_CONDITION_RATE_OF_FIRE1,
+    &WEAPON_CONDITION_RATE_OF_FIRE2,
+    &WEAPON_CONDITION_RATE_OF_FIRE3,
+    &WEAPON_CONDITION_RATE_OF_FIRE4,
+    &WEAPON_CONDITION_RATE_OF_FIRE5,
+    &WEAPON_CONDITION_RATE_OF_FIRE6,
+    &WEAPON_CONDITION_RATE_OF_FIRE7,
+    &WEAPON_CONDITION_RATE_OF_FIRE8,
+    &WEAPON_CONDITION_RATE_OF_FIRE9,
+    &WEAPON_CONDITION_RATE_OF_FIRE10,
+    &WEAPON_CONDITION_RELOAD_JAM1,
+    &WEAPON_CONDITION_RELOAD_JAM2,
+    &WEAPON_CONDITION_RELOAD_JAM3,
+    &WEAPON_CONDITION_RELOAD_JAM4,
+    &WEAPON_CONDITION_RELOAD_JAM5,
+    &WEAPON_CONDITION_RELOAD_JAM6,
+    &WEAPON_CONDITION_RELOAD_JAM7,
+    &WEAPON_CONDITION_RELOAD_JAM8,
 ];
 
 // ---------------------------------------------------------------------------
@@ -2225,6 +3065,1826 @@ pub fn initialize_setting_karma_mod_stealing() {
     initialize_setting(&KARMA_MOD_STEALING);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、11 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca5df0 の初期化関数 (iKarmaMin)。
+pub fn initialize_setting_karma_min() {
+    initialize_setting(&KARMA_MIN);
+}
+
+/// 原典アドレス 0x00ca5e50 の初期化関数 (iKarmaMax)。
+pub fn initialize_setting_karma_max() {
+    initialize_setting(&KARMA_MAX);
+}
+
+/// 原典アドレス 0x00ca5eb0 の初期化関数 (fFollowWalkMaxSpeedupMultiplier)。
+pub fn initialize_setting_follow_walk_max_speedup_multiplier() {
+    initialize_setting(&FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca5f10 の初期化関数 (fFollowWalkMinSlowdownMultiplier)。
+pub fn initialize_setting_follow_walk_min_slowdown_multiplier() {
+    initialize_setting(&FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca5f70 の初期化関数 (fFollowRunMaxSpeedupMultiplier)。
+pub fn initialize_setting_follow_run_max_speedup_multiplier() {
+    initialize_setting(&FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca5fd0 の初期化関数 (fFollowRunMinSlowdownMultiplier)。
+pub fn initialize_setting_follow_run_min_slowdown_multiplier() {
+    initialize_setting(&FOLLOW_RUN_MIN_SLOWDOWN_MULTIPLIER);
+}
+
+/// 原典アドレス 0x00ca6030 の初期化関数 (fFollowSlowdownZoneWidth)。
+pub fn initialize_setting_follow_slowdown_zone_width() {
+    initialize_setting(&FOLLOW_SLOWDOWN_ZONE_WIDTH);
+}
+
+/// 原典アドレス 0x00ca6090 の初期化関数 (fFollowStopZoneMinMult)。
+pub fn initialize_setting_follow_stop_zone_min_mult() {
+    initialize_setting(&FOLLOW_STOP_ZONE_MIN_MULT);
+}
+
+/// 原典アドレス 0x00ca60f0 の初期化関数 (fFollowWalkZoneMult)。
+pub fn initialize_setting_follow_walk_zone_mult() {
+    initialize_setting(&FOLLOW_WALK_ZONE_MULT);
+}
+
+/// 原典アドレス 0x00ca6150 の初期化関数 (fFollowMatchSpeedZoneWidth)。
+pub fn initialize_setting_follow_match_speed_zone_width() {
+    initialize_setting(&FOLLOW_MATCH_SPEED_ZONE_WIDTH);
+}
+
+/// 原典アドレス 0x00ca61b0 の初期化関数 (fFollowExtraCatchUpSpeedMult)。
+pub fn initialize_setting_follow_extra_catch_up_speed_mult() {
+    initialize_setting(&FOLLOW_EXTRA_CATCH_UP_SPEED_MULT);
+}
+
+/// 原典アドレス 0x00ca6210 の初期化関数 (fFollowSpaceBetweenFollowers)。
+pub fn initialize_setting_follow_space_between_followers() {
+    initialize_setting(&FOLLOW_SPACE_BETWEEN_FOLLOWERS);
+}
+
+/// 原典アドレス 0x00ca6270 の初期化関数 (fRadiationAvoidThreshold)。
+pub fn initialize_setting_radiation_avoid_threshold() {
+    initialize_setting(&RADIATION_AVOID_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca62d0 の初期化関数 (fDetectionLargeActorThreshold)。
+pub fn initialize_setting_detection_large_actor_threshold() {
+    initialize_setting(&DETECTION_LARGE_ACTOR_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca6330 の初期化関数 (fDetectionLargeActorSizeMult)。
+pub fn initialize_setting_detection_large_actor_size_mult() {
+    initialize_setting(&DETECTION_LARGE_ACTOR_SIZE_MULT);
+}
+
+/// 原典アドレス 0x00ca6390 の初期化関数 (fAVDHealthEnduranceMult)。
+pub fn initialize_setting_avd_health_endurance_mult() {
+    initialize_setting(&AVD_HEALTH_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca63f0 の初期化関数 (fAVDHealthEnduranceOffset)。
+pub fn initialize_setting_avd_health_endurance_offset() {
+    initialize_setting(&AVD_HEALTH_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca6450 の初期化関数 (fAVDHealthLevelMult)。
+pub fn initialize_setting_avd_health_level_mult() {
+    initialize_setting(&AVD_HEALTH_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca64b0 の初期化関数 (fAVDNPCHealthEnduranceMult)。
+pub fn initialize_setting_avd_npc_health_endurance_mult() {
+    initialize_setting(&AVD_NPC_HEALTH_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca6510 の初期化関数 (fAVDNPCHealthEnduranceOffset)。
+pub fn initialize_setting_avd_npc_health_endurance_offset() {
+    initialize_setting(&AVD_NPC_HEALTH_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca6570 の初期化関数 (fAVDNPCHealthLevelMult)。
+pub fn initialize_setting_avd_npc_health_level_mult() {
+    initialize_setting(&AVD_NPC_HEALTH_LEVEL_MULT);
+}
+
+/// 原典アドレス 0x00ca65d0 の初期化関数 (fAVDActionPointsMult)。
+pub fn initialize_setting_avd_action_points_mult() {
+    initialize_setting(&AVD_ACTION_POINTS_MULT);
+}
+
+/// 原典アドレス 0x00ca6630 の初期化関数 (fAVDActionPointsBase)。
+pub fn initialize_setting_avd_action_points_base() {
+    initialize_setting(&AVD_ACTION_POINTS_BASE);
+}
+
+/// 原典アドレス 0x00ca6690 の初期化関数 (fAVDCarryWeightMult)。
+pub fn initialize_setting_avd_carry_weight_mult() {
+    initialize_setting(&AVD_CARRY_WEIGHT_MULT);
+}
+
+/// 原典アドレス 0x00ca66f0 の初期化関数 (fAVDCarryWeightsBase)。
+pub fn initialize_setting_avd_carry_weights_base() {
+    initialize_setting(&AVD_CARRY_WEIGHTS_BASE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、12 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca6750 の初期化関数 (fAVDDefaultBodyPartCondition)。
+pub fn initialize_setting_avd_default_body_part_condition() {
+    initialize_setting(&AVD_DEFAULT_BODY_PART_CONDITION);
+}
+
+/// 原典アドレス 0x00ca67b0 の初期化関数 (fAVDHealRateEndurance6Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_6_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_6_BONUS);
+}
+
+/// 原典アドレス 0x00ca6810 の初期化関数 (fAVDHealRateEndurance7Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_7_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_7_BONUS);
+}
+
+/// 原典アドレス 0x00ca6870 の初期化関数 (fAVDHealRateEndurance8Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_8_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_8_BONUS);
+}
+
+/// 原典アドレス 0x00ca68d0 の初期化関数 (fAVDHealRateEndurance9Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_9_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_9_BONUS);
+}
+
+/// 原典アドレス 0x00ca6930 の初期化関数 (fAVDHealRateEndurance10Bonus)。
+pub fn initialize_setting_avd_heal_rate_endurance_10_bonus() {
+    initialize_setting(&AVD_HEAL_RATE_ENDURANCE_10_BONUS);
+}
+
+/// 原典アドレス 0x00ca6990 の初期化関数 (fAVDCritLuckBase)。
+pub fn initialize_setting_avd_crit_luck_base() {
+    initialize_setting(&AVD_CRIT_LUCK_BASE);
+}
+
+/// 原典アドレス 0x00ca69f0 の初期化関数 (fAVDCritLuckMult)。
+pub fn initialize_setting_avd_crit_luck_mult() {
+    initialize_setting(&AVD_CRIT_LUCK_MULT);
+}
+
+/// 原典アドレス 0x00ca6a50 の初期化関数 (fAVDMeleeDamageStrengthOffset)。
+pub fn initialize_setting_avd_melee_damage_strength_offset() {
+    initialize_setting(&AVD_MELEE_DAMAGE_STRENGTH_OFFSET);
+}
+
+/// 原典アドレス 0x00ca6ab0 の初期化関数 (fAVDMeleeDamageStrengthMult)。
+pub fn initialize_setting_avd_melee_damage_strength_mult() {
+    initialize_setting(&AVD_MELEE_DAMAGE_STRENGTH_MULT);
+}
+
+/// 原典アドレス 0x00ca6b10 の初期化関数 (fAVDSkillLuckBonusMult)。
+pub fn initialize_setting_avd_skill_luck_bonus_mult() {
+    initialize_setting(&AVD_SKILL_LUCK_BONUS_MULT);
+}
+
+/// 原典アドレス 0x00ca6b70 の初期化関数 (fAVDSkillBarterBase)。
+pub fn initialize_setting_avd_skill_barter_base() {
+    initialize_setting(&AVD_SKILL_BARTER_BASE);
+}
+
+/// 原典アドレス 0x00ca6bd0 の初期化関数 (fAVDSkillBigGunsBase)。
+pub fn initialize_setting_avd_skill_big_guns_base() {
+    initialize_setting(&AVD_SKILL_BIG_GUNS_BASE);
+}
+
+/// 原典アドレス 0x00ca6c30 の初期化関数 (fAVDSkillEnergyWeaponsBase)。
+pub fn initialize_setting_avd_skill_energy_weapons_base() {
+    initialize_setting(&AVD_SKILL_ENERGY_WEAPONS_BASE);
+}
+
+/// 原典アドレス 0x00ca6c90 の初期化関数 (fAVDSkillExplosivesBase)。
+pub fn initialize_setting_avd_skill_explosives_base() {
+    initialize_setting(&AVD_SKILL_EXPLOSIVES_BASE);
+}
+
+/// 原典アドレス 0x00ca6cf0 の初期化関数 (fAVDSkillLockpickBase)。
+pub fn initialize_setting_avd_skill_lockpick_base() {
+    initialize_setting(&AVD_SKILL_LOCKPICK_BASE);
+}
+
+/// 原典アドレス 0x00ca6d50 の初期化関数 (fAVDSkillMedicineBase)。
+pub fn initialize_setting_avd_skill_medicine_base() {
+    initialize_setting(&AVD_SKILL_MEDICINE_BASE);
+}
+
+/// 原典アドレス 0x00ca6db0 の初期化関数 (fAVDSkillMeleeWeaponsBase)。
+pub fn initialize_setting_avd_skill_melee_weapons_base() {
+    initialize_setting(&AVD_SKILL_MELEE_WEAPONS_BASE);
+}
+
+/// 原典アドレス 0x00ca6e10 の初期化関数 (fAVDSkillRepairBase)。
+pub fn initialize_setting_avd_skill_repair_base() {
+    initialize_setting(&AVD_SKILL_REPAIR_BASE);
+}
+
+/// 原典アドレス 0x00ca6e70 の初期化関数 (fAVDSkillScienceBase)。
+pub fn initialize_setting_avd_skill_science_base() {
+    initialize_setting(&AVD_SKILL_SCIENCE_BASE);
+}
+
+/// 原典アドレス 0x00ca6ed0 の初期化関数 (fAVDSkillSmallGunsBase)。
+pub fn initialize_setting_avd_skill_small_guns_base() {
+    initialize_setting(&AVD_SKILL_SMALL_GUNS_BASE);
+}
+
+/// 原典アドレス 0x00ca6f30 の初期化関数 (fAVDSkillSneakBase)。
+pub fn initialize_setting_avd_skill_sneak_base() {
+    initialize_setting(&AVD_SKILL_SNEAK_BASE);
+}
+
+/// 原典アドレス 0x00ca6f90 の初期化関数 (fAVDSkillSpeechBase)。
+pub fn initialize_setting_avd_skill_speech_base() {
+    initialize_setting(&AVD_SKILL_SPEECH_BASE);
+}
+
+/// 原典アドレス 0x00ca6ff0 の初期化関数 (fAVDSkillUnarmedBase)。
+pub fn initialize_setting_avd_skill_unarmed_base() {
+    initialize_setting(&AVD_SKILL_UNARMED_BASE);
+}
+
+/// 原典アドレス 0x00ca7050 の初期化関数 (fAVDSkillPrimaryBonusMult)。
+pub fn initialize_setting_avd_skill_primary_bonus_mult() {
+    initialize_setting(&AVD_SKILL_PRIMARY_BONUS_MULT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、13 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca70b0 の初期化関数 (fAVDTagSkillBonus)。
+pub fn initialize_setting_avd_tag_skill_bonus() {
+    initialize_setting(&AVD_TAG_SKILL_BONUS);
+}
+
+/// 原典アドレス 0x00ca7110 の初期化関数 (fAVDPoisonResistEnduranceMult)。
+pub fn initialize_setting_avd_poison_resist_endurance_mult() {
+    initialize_setting(&AVD_POISON_RESIST_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca7170 の初期化関数 (fAVDPoisonResistEnduranceOffset)。
+pub fn initialize_setting_avd_poison_resist_endurance_offset() {
+    initialize_setting(&AVD_POISON_RESIST_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca71d0 の初期化関数 (fAVDRadResistEnduranceMult)。
+pub fn initialize_setting_avd_rad_resist_endurance_mult() {
+    initialize_setting(&AVD_RAD_RESIST_ENDURANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca7230 の初期化関数 (fAVDRadResistEnduranceOffset)。
+pub fn initialize_setting_avd_rad_resist_endurance_offset() {
+    initialize_setting(&AVD_RAD_RESIST_ENDURANCE_OFFSET);
+}
+
+/// 原典アドレス 0x00ca7290 の初期化関数 (fAVDUnarmedDamageMult)。
+pub fn initialize_setting_avd_unarmed_damage_mult() {
+    initialize_setting(&AVD_UNARMED_DAMAGE_MULT);
+}
+
+/// 原典アドレス 0x00ca72f0 の初期化関数 (fAVDUnarmedDamageBase)。
+pub fn initialize_setting_avd_unarmed_damage_base() {
+    initialize_setting(&AVD_UNARMED_DAMAGE_BASE);
+}
+
+/// 原典アドレス 0x00ca7500 の初期化関数 (fAIMeleeWeaponMult)。
+pub fn initialize_setting_ai_melee_weapon_mult() {
+    initialize_setting(&AI_MELEE_WEAPON_MULT);
+}
+
+/// 原典アドレス 0x00ca7560 の初期化関数 (fAIMeleeArmorMult)。
+pub fn initialize_setting_ai_melee_armor_mult() {
+    initialize_setting(&AI_MELEE_ARMOR_MULT);
+}
+
+/// 原典アドレス 0x00ca75c0 の初期化関数 (fAIMeleeHandMult)。
+pub fn initialize_setting_ai_melee_hand_mult() {
+    initialize_setting(&AI_MELEE_HAND_MULT);
+}
+
+/// 原典アドレス 0x00ca7620 の初期化関数 (fAIRangedWeaponMult)。
+pub fn initialize_setting_ai_ranged_weapon_mult() {
+    initialize_setting(&AI_RANGED_WEAPON_MULT);
+}
+
+/// 原典アドレス 0x00ca7680 の初期化関数 (fAIMagicSpellMult)。
+pub fn initialize_setting_ai_magic_spell_mult() {
+    initialize_setting(&AI_MAGIC_SPELL_MULT);
+}
+
+/// 原典アドレス 0x00ca76e0 の初期化関数 (fAIRangMagicSpellMult)。
+pub fn initialize_setting_ai_rang_magic_spell_mult() {
+    initialize_setting(&AI_RANG_MAGIC_SPELL_MULT);
+}
+
+/// 原典アドレス 0x00ca7740 の初期化関数 (fAIFleeHealthMult)。
+pub fn initialize_setting_ai_flee_health_mult() {
+    initialize_setting(&AI_FLEE_HEALTH_MULT);
+}
+
+/// 原典アドレス 0x00ca77a0 の初期化関数 (fAIFleeConfBase)。
+pub fn initialize_setting_ai_flee_conf_base() {
+    initialize_setting(&AI_FLEE_CONF_BASE);
+}
+
+/// 原典アドレス 0x00ca7800 の初期化関数 (fAIFleeConfMult)。
+pub fn initialize_setting_ai_flee_conf_mult() {
+    initialize_setting(&AI_FLEE_CONF_MULT);
+}
+
+/// 原典アドレス 0x00ca7860 の初期化関数 (iAIFleeMaxHitCount)。
+pub fn initialize_setting_ai_flee_max_hit_count() {
+    initialize_setting(&AI_FLEE_MAX_HIT_COUNT);
+}
+
+/// 原典アドレス 0x00ca78c0 の初期化関数 (fAIFleeSuccessTimeout)。
+pub fn initialize_setting_ai_flee_success_timeout() {
+    initialize_setting(&AI_FLEE_SUCCESS_TIMEOUT);
+}
+
+/// 原典アドレス 0x00ca7920 の初期化関数 (fAIDodgeFavorLeftRightMult)。
+pub fn initialize_setting_ai_dodge_favor_left_right_mult() {
+    initialize_setting(&AI_DODGE_FAVOR_LEFT_RIGHT_MULT);
+}
+
+/// 原典アドレス 0x00ca7980 の初期化関数 (fAIDodgeDecisionBase)。
+pub fn initialize_setting_ai_dodge_decision_base() {
+    initialize_setting(&AI_DODGE_DECISION_BASE);
+}
+
+/// 原典アドレス 0x00ca79e0 の初期化関数 (fAIDodgeWalkChance)。
+pub fn initialize_setting_ai_dodge_walk_chance() {
+    initialize_setting(&AI_DODGE_WALK_CHANCE);
+}
+
+/// 原典アドレス 0x00ca7a40 の初期化関数 (fAIDodgeVerticalRangedAttackMult)。
+pub fn initialize_setting_ai_dodge_vertical_ranged_attack_mult() {
+    initialize_setting(&AI_DODGE_VERTICAL_RANGED_ATTACK_MULT);
+}
+
+/// 原典アドレス 0x00ca7aa0 の初期化関数 (fDetectionEventExpireTime)。
+pub fn initialize_setting_detection_event_expire_time() {
+    initialize_setting(&DETECTION_EVENT_EXPIRE_TIME);
+}
+
+/// 原典アドレス 0x00ca7b00 の初期化関数 (fAIFaceTargetAnimationAngle)。
+pub fn initialize_setting_ai_face_target_animation_angle() {
+    initialize_setting(&AI_FACE_TARGET_ANIMATION_ANGLE);
+}
+
+/// 原典アドレス 0x00ca7b60 の初期化関数 (fPlayerTargetCombatDistance)。
+pub fn initialize_setting_player_target_combat_distance() {
+    initialize_setting(&PLAYER_TARGET_COMBAT_DISTANCE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、14 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca7bc0 の初期化関数 (iCombatTargetPlayerSoftCap)。
+pub fn initialize_setting_combat_target_player_soft_cap() {
+    initialize_setting(&COMBAT_TARGET_PLAYER_SOFT_CAP);
+}
+
+/// 原典アドレス 0x00ca7c20 の初期化関数 (fCombatSplashDamageMinRadius)。
+pub fn initialize_setting_combat_splash_damage_min_radius() {
+    initialize_setting(&COMBAT_SPLASH_DAMAGE_MIN_RADIUS);
+}
+
+/// 原典アドレス 0x00ca7c80 の初期化関数 (fCombatSplashDamageMinDamage)。
+pub fn initialize_setting_combat_splash_damage_min_damage() {
+    initialize_setting(&COMBAT_SPLASH_DAMAGE_MIN_DAMAGE);
+}
+
+/// 原典アドレス 0x00ca7ce0 の初期化関数 (fCombatSplashDamageMaxSpeed)。
+pub fn initialize_setting_combat_splash_damage_max_speed() {
+    initialize_setting(&COMBAT_SPLASH_DAMAGE_MAX_SPEED);
+}
+
+/// 原典アドレス 0x00ca7d40 の初期化関数 (iAvoidHurtingNonTargetsResponsibility)。
+pub fn initialize_setting_avoid_hurting_non_targets_responsibility() {
+    initialize_setting(&AVOID_HURTING_NON_TARGETS_RESPONSIBILITY);
+}
+
+/// 原典アドレス 0x00ca7da0 の初期化関数 (fDangerousProjectileExplosionDamage)。
+pub fn initialize_setting_dangerous_projectile_explosion_damage() {
+    initialize_setting(&DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE);
+}
+
+/// 原典アドレス 0x00ca7e00 の初期化関数 (fDangerousProjectileExplosionRadius)。
+pub fn initialize_setting_dangerous_projectile_explosion_radius() {
+    initialize_setting(&DANGEROUS_PROJECTILE_EXPLOSION_RADIUS);
+}
+
+/// 原典アドレス 0x00ca7e60 の初期化関数 (fDangerousObjectExplosionDamage)。
+pub fn initialize_setting_dangerous_object_explosion_damage() {
+    initialize_setting(&DANGEROUS_OBJECT_EXPLOSION_DAMAGE);
+}
+
+/// 原典アドレス 0x00ca7ec0 の初期化関数 (fDangerousObjectExplosionRadius)。
+pub fn initialize_setting_dangerous_object_explosion_radius() {
+    initialize_setting(&DANGEROUS_OBJECT_EXPLOSION_RADIUS);
+}
+
+/// 原典アドレス 0x00ca7f20 の初期化関数 (fCombatAvoidThreatsChance)。
+pub fn initialize_setting_combat_avoid_threats_chance() {
+    initialize_setting(&COMBAT_AVOID_THREATS_CHANCE);
+}
+
+/// 原典アドレス 0x00ca7f80 の初期化関数 (fExplosiveProjectileBlockedWaitTime)。
+pub fn initialize_setting_explosive_projectile_blocked_wait_time() {
+    initialize_setting(&EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME);
+}
+
+/// 原典アドレス 0x00ca7fe0 の初期化関数 (fExplosiveProjectileBlockedResetTime)。
+pub fn initialize_setting_explosive_projectile_blocked_reset_time() {
+    initialize_setting(&EXPLOSIVE_PROJECTILE_BLOCKED_RESET_TIME);
+}
+
+/// 原典アドレス 0x00ca8040 の初期化関数 (fCombatFindBetterWeaponTime)。
+pub fn initialize_setting_combat_find_better_weapon_time() {
+    initialize_setting(&COMBAT_FIND_BETTER_WEAPON_TIME);
+}
+
+/// 原典アドレス 0x00ca80a0 の初期化関数 (fCombatDisarmedFindBetterWeaponTime)。
+pub fn initialize_setting_combat_disarmed_find_better_weapon_time() {
+    initialize_setting(&COMBAT_DISARMED_FIND_BETTER_WEAPON_TIME);
+}
+
+/// 原典アドレス 0x00ca8100 の初期化関数 (fCombatDisarmedFindBetterWeaponInitialTime)。
+pub fn initialize_setting_combat_disarmed_find_better_weapon_initial_time() {
+    initialize_setting(&COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME);
+}
+
+/// 原典アドレス 0x00ca8160 の初期化関数 (fPickupWeaponMinDPSImprovementPercent)。
+pub fn initialize_setting_pickup_weapon_min_dps_improvement_percent() {
+    initialize_setting(&PICKUP_WEAPON_MIN_DPS_IMPROVEMENT_PERCENT);
+}
+
+/// 原典アドレス 0x00ca81c0 の初期化関数 (fPickupWeaponUnarmedDistanceMin)。
+pub fn initialize_setting_pickup_weapon_unarmed_distance_min() {
+    initialize_setting(&PICKUP_WEAPON_UNARMED_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca8220 の初期化関数 (fPickupWeaponUnarmedDistanceMax)。
+pub fn initialize_setting_pickup_weapon_unarmed_distance_max() {
+    initialize_setting(&PICKUP_WEAPON_UNARMED_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca8280 の初期化関数 (fPickupWeaponMeleeDistanceMin)。
+pub fn initialize_setting_pickup_weapon_melee_distance_min() {
+    initialize_setting(&PICKUP_WEAPON_MELEE_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca82e0 の初期化関数 (fPickupWeaponMeleeDistanceMax)。
+pub fn initialize_setting_pickup_weapon_melee_distance_max() {
+    initialize_setting(&PICKUP_WEAPON_MELEE_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca8340 の初期化関数 (fPickupWeaponRangedDistanceMin)。
+pub fn initialize_setting_pickup_weapon_ranged_distance_min() {
+    initialize_setting(&PICKUP_WEAPON_RANGED_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca83a0 の初期化関数 (fPickupWeaponRangedDistanceMax)。
+pub fn initialize_setting_pickup_weapon_ranged_distance_max() {
+    initialize_setting(&PICKUP_WEAPON_RANGED_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca8400 の初期化関数 (fDisarmedPickupWeaponDistanceMult)。
+pub fn initialize_setting_disarmed_pickup_weapon_distance_mult() {
+    initialize_setting(&DISARMED_PICKUP_WEAPON_DISTANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca8460 の初期化関数 (fPickupWeaponTargetUnreachableDistanceMult)。
+pub fn initialize_setting_pickup_weapon_target_unreachable_distance_mult() {
+    initialize_setting(&PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT);
+}
+
+/// 原典アドレス 0x00ca84c0 の初期化関数 (fPickupWeaponRangedMeleeDPSRatioThreshold)。
+pub fn initialize_setting_pickup_weapon_ranged_melee_dps_ratio_threshold() {
+    initialize_setting(&PICKUP_WEAPON_RANGED_MELEE_DPS_RATIO_THRESHOLD);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、15 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca8520 の初期化関数 (fPickupWeaponDistanceMinMaxDPSMult)。
+pub fn initialize_setting_pickup_weapon_distance_min_max_dps_mult() {
+    initialize_setting(&PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT);
+}
+
+/// 原典アドレス 0x00ca8580 の初期化関数 (fPickupWeaponMeleeWeaponDPSMult)。
+pub fn initialize_setting_pickup_weapon_melee_weapon_dps_mult() {
+    initialize_setting(&PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT);
+}
+
+/// 原典アドレス 0x00ca85e0 の初期化関数 (fPickupItemDistanceFudge)。
+pub fn initialize_setting_pickup_item_distance_fudge() {
+    initialize_setting(&PICKUP_ITEM_DISTANCE_FUDGE);
+}
+
+/// 原典アドレス 0x00ca8640 の初期化関数 (fGrenadeHighArcSpeedPercentage)。
+pub fn initialize_setting_grenade_high_arc_speed_percentage() {
+    initialize_setting(&GRENADE_HIGH_ARC_SPEED_PERCENTAGE);
+}
+
+/// 原典アドレス 0x00ca86a0 の初期化関数 (fCoverEvaluationLastSeenExpireTime)。
+pub fn initialize_setting_cover_evaluation_last_seen_expire_time() {
+    initialize_setting(&COVER_EVALUATION_LAST_SEEN_EXPIRE_TIME);
+}
+
+/// 原典アドレス 0x00ca8700 の初期化関数 (fCoverFiredProjectileExpireTime)。
+pub fn initialize_setting_cover_fired_projectile_expire_time() {
+    initialize_setting(&COVER_FIRED_PROJECTILE_EXPIRE_TIME);
+}
+
+/// 原典アドレス 0x00ca8760 の初期化関数 (fCoverWaitReloadClipPercent)。
+pub fn initialize_setting_cover_wait_reload_clip_percent() {
+    initialize_setting(&COVER_WAIT_RELOAD_CLIP_PERCENT);
+}
+
+/// 原典アドレス 0x00ca87c0 の初期化関数 (fCoverFiringReloadClipPercent)。
+pub fn initialize_setting_cover_firing_reload_clip_percent() {
+    initialize_setting(&COVER_FIRING_RELOAD_CLIP_PERCENT);
+}
+
+/// 原典アドレス 0x00ca8820 の初期化関数 (fEmbeddedWeaponSwitchChance)。
+pub fn initialize_setting_embedded_weapon_switch_chance() {
+    initialize_setting(&EMBEDDED_WEAPON_SWITCH_CHANCE);
+}
+
+/// 原典アドレス 0x00ca8880 の初期化関数 (fEmbeddedWeaponSwitchTime)。
+pub fn initialize_setting_embedded_weapon_switch_time() {
+    initialize_setting(&EMBEDDED_WEAPON_SWITCH_TIME);
+}
+
+/// 原典アドレス 0x00ca88e0 の初期化関数 (fMovementTargetAvoidRadiusMult)。
+pub fn initialize_setting_movement_target_avoid_radius_mult() {
+    initialize_setting(&MOVEMENT_TARGET_AVOID_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca8940 の初期化関数 (fMovementTargetAvoidRadius)。
+pub fn initialize_setting_movement_target_avoid_radius() {
+    initialize_setting(&MOVEMENT_TARGET_AVOID_RADIUS);
+}
+
+/// 原典アドレス 0x00ca89a0 の初期化関数 (fMovementTargetAvoidCost)。
+pub fn initialize_setting_movement_target_avoid_cost() {
+    initialize_setting(&MOVEMENT_TARGET_AVOID_COST);
+}
+
+/// 原典アドレス 0x00ca8a00 の初期化関数 (fMovementNearTargetAvoidRadius)。
+pub fn initialize_setting_movement_near_target_avoid_radius() {
+    initialize_setting(&MOVEMENT_NEAR_TARGET_AVOID_RADIUS);
+}
+
+/// 原典アドレス 0x00ca8a60 の初期化関数 (fMovementNearTargetAvoidCost)。
+pub fn initialize_setting_movement_near_target_avoid_cost() {
+    initialize_setting(&MOVEMENT_NEAR_TARGET_AVOID_COST);
+}
+
+/// 原典アドレス 0x00ca8ac0 の初期化関数 (fCombatIronSightsDistance)。
+pub fn initialize_setting_combat_iron_sights_distance() {
+    initialize_setting(&COMBAT_IRON_SIGHTS_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca8b20 の初期化関数 (fCombatIronSightsRangeMult)。
+pub fn initialize_setting_combat_iron_sights_range_mult() {
+    initialize_setting(&COMBAT_IRON_SIGHTS_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca8b80 の初期化関数 (fTargetMovedRepathLength)。
+pub fn initialize_setting_target_moved_repath_length() {
+    initialize_setting(&TARGET_MOVED_REPATH_LENGTH);
+}
+
+/// 原典アドレス 0x00ca8be0 の初期化関数 (fTargetMovedCoveredMoveRepathLength)。
+pub fn initialize_setting_target_moved_covered_move_repath_length() {
+    initialize_setting(&TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH);
+}
+
+/// 原典アドレス 0x00ca8c40 の初期化関数 (fTargetMovedRepathLengthLow)。
+pub fn initialize_setting_target_moved_repath_length_low() {
+    initialize_setting(&TARGET_MOVED_REPATH_LENGTH_LOW);
+}
+
+/// 原典アドレス 0x00ca8ca0 の初期化関数 (iBallisticProjectilePathPickSegments)。
+pub fn initialize_setting_ballistic_projectile_path_pick_segments() {
+    initialize_setting(&BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS);
+}
+
+/// 原典アドレス 0x00ca8d00 の初期化関数 (fGrenadeThrowHitFractionThreshold)。
+pub fn initialize_setting_grenade_throw_hit_fraction_threshold() {
+    initialize_setting(&GRENADE_THROW_HIT_FRACTION_THRESHOLD);
+}
+
+/// 原典アドレス 0x00ca8d60 の初期化関数 (fNPCMaxGunWobbleAngle)。
+pub fn initialize_setting_npc_max_gun_wobble_angle() {
+    initialize_setting(&NPC_MAX_GUN_WOBBLE_ANGLE);
+}
+
+/// 原典アドレス 0x00ca8dc0 の初期化関数 (fMeleeMovementRestrictionsUpdateTime)。
+pub fn initialize_setting_melee_movement_restrictions_update_time() {
+    initialize_setting(&MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00ca8e20 の初期化関数 (fAutomaticWeaponBurstFireTime)。
+pub fn initialize_setting_automatic_weapon_burst_fire_time() {
+    initialize_setting(&AUTOMATIC_WEAPON_BURST_FIRE_TIME);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、16 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca8e80 の初期化関数 (fAutomaticWeaponBurstCooldownTime)。
+pub fn initialize_setting_automatic_weapon_burst_cooldown_time() {
+    initialize_setting(&AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME);
+}
+
+/// 原典アドレス 0x00ca8ee0 の初期化関数 (fCombatAbsoluteMaxRangeMult)。
+pub fn initialize_setting_combat_absolute_max_range_mult() {
+    initialize_setting(&COMBAT_ABSOLUTE_MAX_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca8f40 の初期化関数 (fCombatCurrentWeaponAbsoluteMaxRangeMult)。
+pub fn initialize_setting_combat_current_weapon_absolute_max_range_mult() {
+    initialize_setting(&COMBAT_CURRENT_WEAPON_ABSOLUTE_MAX_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca8fa0 の初期化関数 (fCombatProjectileMaxRangeOptimalMult)。
+pub fn initialize_setting_combat_projectile_max_range_optimal_mult() {
+    initialize_setting(&COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT);
+}
+
+/// 原典アドレス 0x00ca9000 の初期化関数 (fCombatCoverMaxRangeMult)。
+pub fn initialize_setting_combat_cover_max_range_mult() {
+    initialize_setting(&COMBAT_COVER_MAX_RANGE_MULT);
+}
+
+/// 原典アドレス 0x00ca9060 の初期化関数 (fCombatMissileStickDepth)。
+pub fn initialize_setting_combat_missile_stick_depth() {
+    initialize_setting(&COMBAT_MISSILE_STICK_DEPTH);
+}
+
+/// 原典アドレス 0x00ca90c0 の初期化関数 (fCombatMissileImpaleDepth)。
+pub fn initialize_setting_combat_missile_impale_depth() {
+    initialize_setting(&COMBAT_MISSILE_IMPALE_DEPTH);
+}
+
+/// 原典アドレス 0x00ca9120 の初期化関数 (fCombatPathingLookAheadDelta)。
+pub fn initialize_setting_combat_pathing_look_ahead_delta() {
+    initialize_setting(&COMBAT_PATHING_LOOK_AHEAD_DELTA);
+}
+
+/// 原典アドレス 0x00ca9180 の初期化関数 (fCoveredAdvanceMinAdvanceDistanceMin)。
+pub fn initialize_setting_covered_advance_min_advance_distance_min() {
+    initialize_setting(&COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN);
+}
+
+/// 原典アドレス 0x00ca91e0 の初期化関数 (fCoveredAdvanceMinAdvanceDistanceMax)。
+pub fn initialize_setting_covered_advance_min_advance_distance_max() {
+    initialize_setting(&COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX);
+}
+
+/// 原典アドレス 0x00ca9240 の初期化関数 (fCombatGroupFleeingTargetLostRemoveTime)。
+pub fn initialize_setting_combat_group_fleeing_target_lost_remove_time() {
+    initialize_setting(&COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME);
+}
+
+/// 原典アドレス 0x00ca92a0 の初期化関数 (fCombatGroupFleeingTargetLostRemoveDistanceTime)。
+pub fn initialize_setting_combat_group_fleeing_target_lost_remove_distance_time() {
+    initialize_setting(&COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME);
+}
+
+/// 原典アドレス 0x00ca9300 の初期化関数 (fCombatGroupFleeingTargetLostRemoveDistance)。
+pub fn initialize_setting_combat_group_fleeing_target_lost_remove_distance() {
+    initialize_setting(&COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9360 の初期化関数 (fCombatTargetLostRemoveTime)。
+pub fn initialize_setting_combat_target_lost_remove_time() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_TIME);
+}
+
+/// 原典アドレス 0x00ca93c0 の初期化関数 (fCombatTargetLostRemoveDistanceTime)。
+pub fn initialize_setting_combat_target_lost_remove_distance_time() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME);
+}
+
+/// 原典アドレス 0x00ca9420 の初期化関数 (fCombatTargetLostRemoveDistance)。
+pub fn initialize_setting_combat_target_lost_remove_distance() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9480 の初期化関数 (iCombatTargetLostRemoveSearchCount)。
+pub fn initialize_setting_combat_target_lost_remove_search_count() {
+    initialize_setting(&COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT);
+}
+
+/// 原典アドレス 0x00ca94e0 の初期化関数 (fCombatSearchTargetHiddenRemoveTime)。
+pub fn initialize_setting_combat_search_target_hidden_remove_time() {
+    initialize_setting(&COMBAT_SEARCH_TARGET_HIDDEN_REMOVE_TIME);
+}
+
+/// 原典アドレス 0x00ca9540 の初期化関数 (fCombatSearchTargetHiddenMaxTime)。
+pub fn initialize_setting_combat_search_target_hidden_max_time() {
+    initialize_setting(&COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME);
+}
+
+/// 原典アドレス 0x00ca95a0 の初期化関数 (fCombatLOSBufferTime)。
+pub fn initialize_setting_combat_los_buffer_time() {
+    initialize_setting(&COMBAT_LOS_BUFFER_TIME);
+}
+
+/// 原典アドレス 0x00ca9600 の初期化関数 (fCombatDetectionBufferTime)。
+pub fn initialize_setting_combat_detection_buffer_time() {
+    initialize_setting(&COMBAT_DETECTION_BUFFER_TIME);
+}
+
+/// 原典アドレス 0x00ca9660 の初期化関数 (fCombatDetectionLostTime)。
+pub fn initialize_setting_combat_detection_lost_time() {
+    initialize_setting(&COMBAT_DETECTION_LOST_TIME);
+}
+
+/// 原典アドレス 0x00ca96c0 の初期化関数 (fCombatFollowSneakFollowRadius)。
+pub fn initialize_setting_combat_follow_sneak_follow_radius() {
+    initialize_setting(&COMBAT_FOLLOW_SNEAK_FOLLOW_RADIUS);
+}
+
+/// 原典アドレス 0x00ca9720 の初期化関数 (fCombatFollowRadiusMult)。
+pub fn initialize_setting_combat_follow_radius_mult() {
+    initialize_setting(&COMBAT_FOLLOW_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca9780 の初期化関数 (fCombatFollowRadiusMin)。
+pub fn initialize_setting_combat_follow_radius_min() {
+    initialize_setting(&COMBAT_FOLLOW_RADIUS_MIN);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、17 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00ca97e0 の初期化関数 (fCombatFollowRadiusBase)。
+pub fn initialize_setting_combat_follow_radius_base() {
+    initialize_setting(&COMBAT_FOLLOW_RADIUS_BASE);
+}
+
+/// 原典アドレス 0x00ca9840 の初期化関数 (fCombatTeammateFollowRadiusMult)。
+pub fn initialize_setting_combat_teammate_follow_radius_mult() {
+    initialize_setting(&COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca98a0 の初期化関数 (fCombatTeammateFollowRadiusMin)。
+pub fn initialize_setting_combat_teammate_follow_radius_min() {
+    initialize_setting(&COMBAT_TEAMMATE_FOLLOW_RADIUS_MIN);
+}
+
+/// 原典アドレス 0x00ca9900 の初期化関数 (fCombatTeammateFollowRadiusBase)。
+pub fn initialize_setting_combat_teammate_follow_radius_base() {
+    initialize_setting(&COMBAT_TEAMMATE_FOLLOW_RADIUS_BASE);
+}
+
+/// 原典アドレス 0x00ca9960 の初期化関数 (fCombatGuardRadiusMult)。
+pub fn initialize_setting_combat_guard_radius_mult() {
+    initialize_setting(&COMBAT_GUARD_RADIUS_MULT);
+}
+
+/// 原典アドレス 0x00ca99c0 の初期化関数 (fCombatGuardRadiusMin)。
+pub fn initialize_setting_combat_guard_radius_min() {
+    initialize_setting(&COMBAT_GUARD_RADIUS_MIN);
+}
+
+/// 原典アドレス 0x00ca9a20 の初期化関数 (fCombatLocationTargetRadiusMin)。
+pub fn initialize_setting_combat_location_target_radius_min() {
+    initialize_setting(&COMBAT_LOCATION_TARGET_RADIUS_MIN);
+}
+
+/// 原典アドレス 0x00ca9a80 の初期化関数 (fCombatGuardFollowBufferDistance)。
+pub fn initialize_setting_combat_guard_follow_buffer_distance() {
+    initialize_setting(&COMBAT_GUARD_FOLLOW_BUFFER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9ae0 の初期化関数 (fCombatItemRestoreTimer)。
+pub fn initialize_setting_combat_item_restore_timer() {
+    initialize_setting(&COMBAT_ITEM_RESTORE_TIMER);
+}
+
+/// 原典アドレス 0x00ca9b40 の初期化関数 (fCombatItemBuffTimer)。
+pub fn initialize_setting_combat_item_buff_timer() {
+    initialize_setting(&COMBAT_ITEM_BUFF_TIMER);
+}
+
+/// 原典アドレス 0x00ca9ba0 の初期化関数 (fCombatInventoryUpdateTimer)。
+pub fn initialize_setting_combat_inventory_update_timer() {
+    initialize_setting(&COMBAT_INVENTORY_UPDATE_TIMER);
+}
+
+/// 原典アドレス 0x00ca9c00 の初期化関数 (fCombatFiringArcStationaryTurnMult)。
+pub fn initialize_setting_combat_firing_arc_stationary_turn_mult() {
+    initialize_setting(&COMBAT_FIRING_ARC_STATIONARY_TURN_MULT);
+}
+
+/// 原典アドレス 0x00ca9c60 の初期化関数 (fCombatRadiusMinMult)。
+pub fn initialize_setting_combat_radius_min_mult() {
+    initialize_setting(&COMBAT_RADIUS_MIN_MULT);
+}
+
+/// 原典アドレス 0x00ca9cc0 の初期化関数 (fCombatMoveToActorBufferDistance)。
+pub fn initialize_setting_combat_move_to_actor_buffer_distance() {
+    initialize_setting(&COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9d20 の初期化関数 (fCombatHideFailedTargetDistance)。
+pub fn initialize_setting_combat_hide_failed_target_distance() {
+    initialize_setting(&COMBAT_HIDE_FAILED_TARGET_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9d80 の初期化関数 (fCombatFleeWaitTime)。
+pub fn initialize_setting_combat_flee_wait_time() {
+    initialize_setting(&COMBAT_FLEE_WAIT_TIME);
+}
+
+/// 原典アドレス 0x00ca9de0 の初期化関数 (fCombatFleeMinAllyDistance)。
+pub fn initialize_setting_combat_flee_min_ally_distance() {
+    initialize_setting(&COMBAT_FLEE_MIN_ALLY_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9e40 の初期化関数 (fCombatFleeMaxAllyDistance)。
+pub fn initialize_setting_combat_flee_max_ally_distance() {
+    initialize_setting(&COMBAT_FLEE_MAX_ALLY_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9ea0 の初期化関数 (fCombatFleeMaxDoorDistance)。
+pub fn initialize_setting_combat_flee_max_door_distance() {
+    initialize_setting(&COMBAT_FLEE_MAX_DOOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9f00 の初期化関数 (fCombatFleeMinCoverDistance)。
+pub fn initialize_setting_combat_flee_min_cover_distance() {
+    initialize_setting(&COMBAT_FLEE_MIN_COVER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9f60 の初期化関数 (fCombatFleeMaxCoverDistance)。
+pub fn initialize_setting_combat_flee_max_cover_distance() {
+    initialize_setting(&COMBAT_FLEE_MAX_COVER_DISTANCE);
+}
+
+/// 原典アドレス 0x00ca9fc0 の初期化関数 (fCombatFleeNormalDistance)。
+pub fn initialize_setting_combat_flee_normal_distance() {
+    initialize_setting(&COMBAT_FLEE_NORMAL_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa020 の初期化関数 (fCombatFleeBoostConfidenceTargetRadius)。
+pub fn initialize_setting_combat_flee_boost_confidence_target_radius() {
+    initialize_setting(&COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS);
+}
+
+/// 原典アドレス 0x00caa080 の初期化関数 (fCombatFleeTargetAvoidRadius)。
+pub fn initialize_setting_combat_flee_target_avoid_radius() {
+    initialize_setting(&COMBAT_FLEE_TARGET_AVOID_RADIUS);
+}
+
+/// 原典アドレス 0x00caa0e0 の初期化関数 (fCombatFleeTargetGatherRadius)。
+pub fn initialize_setting_combat_flee_target_gather_radius() {
+    initialize_setting(&COMBAT_FLEE_TARGET_GATHER_RADIUS);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、18 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00caa140 の初期化関数 (fCombatFleeTargetAvoidCost)。
+pub fn initialize_setting_combat_flee_target_avoid_cost() {
+    initialize_setting(&COMBAT_FLEE_TARGET_AVOID_COST);
+}
+
+/// 原典アドレス 0x00caa1a0 の初期化関数 (fCombatFleeLastDoorRestrictTime)。
+pub fn initialize_setting_combat_flee_last_door_restrict_time() {
+    initialize_setting(&COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME);
+}
+
+/// 原典アドレス 0x00caa200 の初期化関数 (fCombatFleeUseDoorRestrictTime)。
+pub fn initialize_setting_combat_flee_use_door_restrict_time() {
+    initialize_setting(&COMBAT_FLEE_USE_DOOR_RESTRICT_TIME);
+}
+
+/// 原典アドレス 0x00caa260 の初期化関数 (fCombatFleeInitialDoorRestrictChance)。
+pub fn initialize_setting_combat_flee_initial_door_restrict_chance() {
+    initialize_setting(&COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE);
+}
+
+/// 原典アドレス 0x00caa2c0 の初期化関数 (fCombatFleeDoorTargetCheckDistance)。
+pub fn initialize_setting_combat_flee_door_target_check_distance() {
+    initialize_setting(&COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa320 の初期化関数 (fCombatSearchUpdateTime)。
+pub fn initialize_setting_combat_search_update_time() {
+    initialize_setting(&COMBAT_SEARCH_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00caa380 の初期化関数 (fCombatSearchAreaUpdateTime)。
+pub fn initialize_setting_combat_search_area_update_time() {
+    initialize_setting(&COMBAT_SEARCH_AREA_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00caa3e0 の初期化関数 (fCombatSearchSightRadius)。
+pub fn initialize_setting_combat_search_sight_radius() {
+    initialize_setting(&COMBAT_SEARCH_SIGHT_RADIUS);
+}
+
+/// 原典アドレス 0x00caa440 の初期化関数 (fCombatSearchExteriorMinRadius)。
+pub fn initialize_setting_combat_search_exterior_min_radius() {
+    initialize_setting(&COMBAT_SEARCH_EXTERIOR_MIN_RADIUS);
+}
+
+/// 原典アドレス 0x00caa4a0 の初期化関数 (fCombatSearchExteriorMediumRadius)。
+pub fn initialize_setting_combat_search_exterior_medium_radius() {
+    initialize_setting(&COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS);
+}
+
+/// 原典アドレス 0x00caa500 の初期化関数 (fCombatSearchExteriorMaxRadius)。
+pub fn initialize_setting_combat_search_exterior_max_radius() {
+    initialize_setting(&COMBAT_SEARCH_EXTERIOR_MAX_RADIUS);
+}
+
+/// 原典アドレス 0x00caa560 の初期化関数 (fCombatSearchInteriorMinRadius)。
+pub fn initialize_setting_combat_search_interior_min_radius() {
+    initialize_setting(&COMBAT_SEARCH_INTERIOR_MIN_RADIUS);
+}
+
+/// 原典アドレス 0x00caa5c0 の初期化関数 (fCombatSearchInteriorMediumRadius)。
+pub fn initialize_setting_combat_search_interior_medium_radius() {
+    initialize_setting(&COMBAT_SEARCH_INTERIOR_MEDIUM_RADIUS);
+}
+
+/// 原典アドレス 0x00caa620 の初期化関数 (fCombatSearchInteriorMaxRadius)。
+pub fn initialize_setting_combat_search_interior_max_radius() {
+    initialize_setting(&COMBAT_SEARCH_INTERIOR_MAX_RADIUS);
+}
+
+/// 原典アドレス 0x00caa680 の初期化関数 (fCombatSearchBufferDistance)。
+pub fn initialize_setting_combat_search_buffer_distance() {
+    initialize_setting(&COMBAT_SEARCH_BUFFER_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa6e0 の初期化関数 (fCombatSearchLocationRemoveDistance)。
+pub fn initialize_setting_combat_search_location_remove_distance() {
+    initialize_setting(&COMBAT_SEARCH_LOCATION_REMOVE_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa740 の初期化関数 (iCombatSearchMaxSearchDoorFailure)。
+pub fn initialize_setting_combat_search_max_search_door_failure() {
+    initialize_setting(&COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE);
+}
+
+/// 原典アドレス 0x00caa7a0 の初期化関数 (fCombatSearchLookTime)。
+pub fn initialize_setting_combat_search_look_time() {
+    initialize_setting(&COMBAT_SEARCH_LOOK_TIME);
+}
+
+/// 原典アドレス 0x00caa800 の初期化関数 (fCombatSearchCheckDestinationMaxDistance)。
+pub fn initialize_setting_combat_search_check_destination_max_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa860 の初期化関数 (fCombatSearchCheckDestinationMidDistance)。
+pub fn initialize_setting_combat_search_check_destination_mid_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa8c0 の初期化関数 (fCombatSearchCheckDestinationMinDistance)。
+pub fn initialize_setting_combat_search_check_destination_min_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_MIN_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa920 の初期化関数 (fCombatSearchCheckDestinationTime)。
+pub fn initialize_setting_combat_search_check_destination_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_TIME);
+}
+
+/// 原典アドレス 0x00caa980 の初期化関数 (fCombatSearchCheckInvestigateMaxDistance)。
+pub fn initialize_setting_combat_search_check_investigate_max_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa9e0 の初期化関数 (fCombatSearchCheckInvestigateTime)。
+pub fn initialize_setting_combat_search_check_investigate_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_INVESTIGATE_TIME);
+}
+
+/// 原典アドレス 0x00caaa40 の初期化関数 (fCombatSearchCheckInvestigateInitialTime)。
+pub fn initialize_setting_combat_search_check_investigate_initial_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、19 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00caaaa0 の初期化関数 (fCombatSearchCheckDoorDistance)。
+pub fn initialize_setting_combat_search_check_door_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00caab00 の初期化関数 (fCombatSearchCheckDoorMovingDistance)。
+pub fn initialize_setting_combat_search_check_door_moving_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE);
+}
+
+/// 原典アドレス 0x00caab60 の初期化関数 (fCombatSearchCheckDoorLowDistance)。
+pub fn initialize_setting_combat_search_check_door_low_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE);
+}
+
+/// 原典アドレス 0x00caabc0 の初期化関数 (fCombatSearchCheckDoorMovingTime)。
+pub fn initialize_setting_combat_search_check_door_moving_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME);
+}
+
+/// 原典アドレス 0x00caac20 の初期化関数 (fCombatDialogueAttackMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_attack_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caac80 の初期化関数 (fCombatDialogueAttackMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_attack_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_ATTACK_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caace0 の初期化関数 (fCombatDialogueFireExplosiveMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_fire_explosive_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caad40 の初期化関数 (fCombatDialogueFireExplosiveMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_fire_explosive_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caada0 の初期化関数 (fCombatDialogueAvoidThreatMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_avoid_threat_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caae00 の初期化関数 (fCombatDialogueAvoidThreatMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_avoid_threat_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_AVOID_THREAT_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caae60 の初期化関数 (fCombatDialogueFleeMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_flee_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FLEE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caaec0 の初期化関数 (fCombatDialogueFleeMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_flee_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FLEE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caaf20 の初期化関数 (fCombatDetectionDialogueMinElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_min_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caaf80 の初期化関数 (fCombatDetectionDialogueMaxElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_max_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caafe0 の初期化関数 (fCombatDetectionDialogueIdleMinElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_idle_min_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_IDLE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00cab040 の初期化関数 (fCombatDetectionDialogueIdleMaxElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_idle_max_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00cab0a0 の初期化関数 (fCombatThreatExtrudeVelocityThreshold)。
+pub fn initialize_setting_combat_threat_extrude_velocity_threshold() {
+    initialize_setting(&COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD);
+}
+
+/// 原典アドレス 0x00cab100 の初期化関数 (fCombatThreatExtrudeTime)。
+pub fn initialize_setting_combat_threat_extrude_time() {
+    initialize_setting(&COMBAT_THREAT_EXTRUDE_TIME);
+}
+
+/// 原典アドレス 0x00cab160 の初期化関数 (fCombatThreatNegativeExtrudeTime)。
+pub fn initialize_setting_combat_threat_negative_extrude_time() {
+    initialize_setting(&COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME);
+}
+
+/// 原典アドレス 0x00cab1c0 の初期化関数 (fCombatThreatTimedExplosionLength)。
+pub fn initialize_setting_combat_threat_timed_explosion_length() {
+    initialize_setting(&COMBAT_THREAT_TIMED_EXPLOSION_LENGTH);
+}
+
+/// 原典アドレス 0x00cab220 の初期化関数 (fCombatThreatExplosiveObjectThreatTime)。
+pub fn initialize_setting_combat_threat_explosive_object_threat_time() {
+    initialize_setting(&COMBAT_THREAT_EXPLOSIVE_OBJECT_THREAT_TIME);
+}
+
+/// 原典アドレス 0x00cab280 の初期化関数 (fCombatThreatDangerousObjectHealth)。
+pub fn initialize_setting_combat_threat_dangerous_object_health() {
+    initialize_setting(&COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH);
+}
+
+/// 原典アドレス 0x00cab2e0 の初期化関数 (fCombatThreatSignificantScore)。
+pub fn initialize_setting_combat_threat_significant_score() {
+    initialize_setting(&COMBAT_THREAT_SIGNIFICANT_SCORE);
+}
+
+/// 原典アドレス 0x00cab340 の初期化関数 (fCombatThreatAvoidCost)。
+pub fn initialize_setting_combat_threat_avoid_cost() {
+    initialize_setting(&COMBAT_THREAT_AVOID_COST);
+}
+
+/// 原典アドレス 0x00cab3a0 の初期化関数 (fCombatThreatProximityExplosionAvoidTime)。
+pub fn initialize_setting_combat_threat_proximity_explosion_avoid_time() {
+    initialize_setting(&COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、20 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00cab400 の初期化関数 (fCombatMusicUpdateTime)。
+pub fn initialize_setting_combat_music_update_time() {
+    initialize_setting(&COMBAT_MUSIC_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab460 の初期化関数 (fCombatMusicStopTime)。
+pub fn initialize_setting_combat_music_stop_time() {
+    initialize_setting(&COMBAT_MUSIC_STOP_TIME);
+}
+
+/// 原典アドレス 0x00cab4c0 の初期化関数 (fCombatMusicNearCombatInnerRadius)。
+pub fn initialize_setting_combat_music_near_combat_inner_radius() {
+    initialize_setting(&COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS);
+}
+
+/// 原典アドレス 0x00cab520 の初期化関数 (fCombatMusicNearCombatOuterRadius)。
+pub fn initialize_setting_combat_music_near_combat_outer_radius() {
+    initialize_setting(&COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS);
+}
+
+/// 原典アドレス 0x00cab580 の初期化関数 (fCombatMusicPlayerTargetedThreatRatio)。
+pub fn initialize_setting_combat_music_player_targeted_threat_ratio() {
+    initialize_setting(&COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO);
+}
+
+/// 原典アドレス 0x00cab5e0 の初期化関数 (fCombatMusicGroupThreatRatioTimer)。
+pub fn initialize_setting_combat_music_group_threat_ratio_timer() {
+    initialize_setting(&COMBAT_MUSIC_GROUP_THREAT_RATIO_TIMER);
+}
+
+/// 原典アドレス 0x00cab640 の初期化関数 (fCombatMusicGroupThreatRatioMin)。
+pub fn initialize_setting_combat_music_group_threat_ratio_min() {
+    initialize_setting(&COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN);
+}
+
+/// 原典アドレス 0x00cab6a0 の初期化関数 (fCombatMusicGroupThreatRatioMax)。
+pub fn initialize_setting_combat_music_group_threat_ratio_max() {
+    initialize_setting(&COMBAT_MUSIC_GROUP_THREAT_RATIO_MAX);
+}
+
+/// 原典アドレス 0x00cab700 の初期化関数 (fCombatMusicPlayerNearStrengthMult)。
+pub fn initialize_setting_combat_music_player_near_strength_mult() {
+    initialize_setting(&COMBAT_MUSIC_PLAYER_NEAR_STRENGTH_MULT);
+}
+
+/// 原典アドレス 0x00cab760 の初期化関数 (fCombatMusicPlayerCombatStrengthCap)。
+pub fn initialize_setting_combat_music_player_combat_strength_cap() {
+    initialize_setting(&COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP);
+}
+
+/// 原典アドレス 0x00cab7c0 の初期化関数 (fCombatClusterUpdateTime)。
+pub fn initialize_setting_combat_cluster_update_time() {
+    initialize_setting(&COMBAT_CLUSTER_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab820 の初期化関数 (fCombatYieldTime)。
+pub fn initialize_setting_combat_yield_time() {
+    initialize_setting(&COMBAT_YIELD_TIME);
+}
+
+/// 原典アドレス 0x00cab880 の初期化関数 (fCombatYieldRetryTime)。
+pub fn initialize_setting_combat_yield_retry_time() {
+    initialize_setting(&COMBAT_YIELD_RETRY_TIME);
+}
+
+/// 原典アドレス 0x00cab8e0 の初期化関数 (fCombatStrengthUpdateTime)。
+pub fn initialize_setting_combat_strength_update_time() {
+    initialize_setting(&COMBAT_STRENGTH_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab940 の初期化関数 (fCombatThreatRatioUpdateTime)。
+pub fn initialize_setting_combat_threat_ratio_update_time() {
+    initialize_setting(&COMBAT_THREAT_RATIO_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab9a0 の初期化関数 (fCombatGroupCombatStrengthUpdateTime)。
+pub fn initialize_setting_combat_group_combat_strength_update_time() {
+    initialize_setting(&COMBAT_GROUP_COMBAT_STRENGTH_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00caba00 の初期化関数 (fCombatConfidenceModifierMin)。
+pub fn initialize_setting_combat_confidence_modifier_min() {
+    initialize_setting(&COMBAT_CONFIDENCE_MODIFIER_MIN);
+}
+
+/// 原典アドレス 0x00caba60 の初期化関数 (fCombatConfidenceModifierMax)。
+pub fn initialize_setting_combat_confidence_modifier_max() {
+    initialize_setting(&COMBAT_CONFIDENCE_MODIFIER_MAX);
+}
+
+/// 原典アドレス 0x00cabac0 の初期化関数 (fCombatLowTargetHitPercent)。
+pub fn initialize_setting_combat_low_target_hit_percent() {
+    initialize_setting(&COMBAT_LOW_TARGET_HIT_PERCENT);
+}
+
+/// 原典アドレス 0x00cabb20 の初期化関数 (fCombatLowFleeingTargetHitPercent)。
+pub fn initialize_setting_combat_low_fleeing_target_hit_percent() {
+    initialize_setting(&COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT);
+}
+
+/// 原典アドレス 0x00cabb80 の初期化関数 (fCombatLowMaxAttackDistance)。
+pub fn initialize_setting_combat_low_max_attack_distance() {
+    initialize_setting(&COMBAT_LOW_MAX_ATTACK_DISTANCE);
+}
+
+/// 原典アドレス 0x00cabbe0 の初期化関数 (fAIPowerAttackCreatureChance)。
+pub fn initialize_setting_ai_power_attack_creature_chance() {
+    initialize_setting(&AI_POWER_ATTACK_CREATURE_CHANCE);
+}
+
+/// 原典アドレス 0x00cabc40 の初期化関数 (fAIPowerAttackNPCChance)。
+pub fn initialize_setting_ai_power_attack_npc_chance() {
+    initialize_setting(&AI_POWER_ATTACK_NPC_CHANCE);
+}
+
+/// 原典アドレス 0x00cabca0 の初期化関数 (fAIPowerAttackRecoilBonus)。
+pub fn initialize_setting_ai_power_attack_recoil_bonus() {
+    initialize_setting(&AI_POWER_ATTACK_RECOIL_BONUS);
+}
+
+/// 原典アドレス 0x00cabd00 の初期化関数 (fAIPowerAttackKnockdownBonus)。
+pub fn initialize_setting_ai_power_attack_knockdown_bonus() {
+    initialize_setting(&AI_POWER_ATTACK_KNOCKDOWN_BONUS);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、21 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00cabd60 の初期化関数 (fAIPowerAttackFatigueBase)。
+pub fn initialize_setting_ai_power_attack_fatigue_base() {
+    initialize_setting(&AI_POWER_ATTACK_FATIGUE_BASE);
+}
+
+/// 原典アドレス 0x00cabdc0 の初期化関数 (fAIPowerAttackFatigueMult)。
+pub fn initialize_setting_ai_power_attack_fatigue_mult() {
+    initialize_setting(&AI_POWER_ATTACK_FATIGUE_MULT);
+}
+
+/// 原典アドレス 0x00cabe20 の初期化関数 (fDamageWeaponMult)。
+pub fn initialize_setting_damage_weapon_mult() {
+    initialize_setting(&DAMAGE_WEAPON_MULT);
+}
+
+/// 原典アドレス 0x00cabe80 の初期化関数 (fDamageSkillBase)。
+pub fn initialize_setting_damage_skill_base() {
+    initialize_setting(&DAMAGE_SKILL_BASE);
+}
+
+/// 原典アドレス 0x00cabee0 の初期化関数 (fDamageSkillMult)。
+pub fn initialize_setting_damage_skill_mult() {
+    initialize_setting(&DAMAGE_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00cabf40 の初期化関数 (fDamageGunWeapCondBase)。
+pub fn initialize_setting_damage_gun_weap_cond_base() {
+    initialize_setting(&DAMAGE_GUN_WEAP_COND_BASE);
+}
+
+/// 原典アドレス 0x00cabfa0 の初期化関数 (fDamageGunWeapCondMult)。
+pub fn initialize_setting_damage_gun_weap_cond_mult() {
+    initialize_setting(&DAMAGE_GUN_WEAP_COND_MULT);
+}
+
+/// 原典アドレス 0x00cac000 の初期化関数 (fDamageMeleeWeapCondBase)。
+pub fn initialize_setting_damage_melee_weap_cond_base() {
+    initialize_setting(&DAMAGE_MELEE_WEAP_COND_BASE);
+}
+
+/// 原典アドレス 0x00cac060 の初期化関数 (fDamageMeleeWeapCondMult)。
+pub fn initialize_setting_damage_melee_weap_cond_mult() {
+    initialize_setting(&DAMAGE_MELEE_WEAP_COND_MULT);
+}
+
+/// 原典アドレス 0x00cac0c0 の初期化関数 (fDamageStrengthBase)。
+pub fn initialize_setting_damage_strength_base() {
+    initialize_setting(&DAMAGE_STRENGTH_BASE);
+}
+
+/// 原典アドレス 0x00cac120 の初期化関数 (fDamageStrengthMult)。
+pub fn initialize_setting_damage_strength_mult() {
+    initialize_setting(&DAMAGE_STRENGTH_MULT);
+}
+
+/// 原典アドレス 0x00cac180 の初期化関数 (fDamageToArmorPercentage)。
+pub fn initialize_setting_damage_to_armor_percentage() {
+    initialize_setting(&DAMAGE_TO_ARMOR_PERCENTAGE);
+}
+
+/// 原典アドレス 0x00cac1e0 の初期化関数 (fDamagePowerAttackBonus)。
+pub fn initialize_setting_damage_power_attack_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_BONUS);
+}
+
+/// 原典アドレス 0x00cac240 の初期化関数 (fDamagePowerAttackStandBonus)。
+pub fn initialize_setting_damage_power_attack_stand_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_STAND_BONUS);
+}
+
+/// 原典アドレス 0x00cac2a0 の初期化関数 (fDamagePowerAttackSideBonus)。
+pub fn initialize_setting_damage_power_attack_side_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_SIDE_BONUS);
+}
+
+/// 原典アドレス 0x00cac300 の初期化関数 (fDamagePowerAttackBackBonus)。
+pub fn initialize_setting_damage_power_attack_back_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_BACK_BONUS);
+}
+
+/// 原典アドレス 0x00cac360 の初期化関数 (fDamagePowerAttackForwardBonus)。
+pub fn initialize_setting_damage_power_attack_forward_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_FORWARD_BONUS);
+}
+
+/// 原典アドレス 0x00cac3c0 の初期化関数 (fDamageSneakAttackMult)。
+pub fn initialize_setting_damage_sneak_attack_mult() {
+    initialize_setting(&DAMAGE_SNEAK_ATTACK_MULT);
+}
+
+/// 原典アドレス 0x00cac420 の初期化関数 (fAutoAimMaxDistance)。
+pub fn initialize_setting_auto_aim_max_distance() {
+    initialize_setting(&AUTO_AIM_MAX_DISTANCE);
+}
+
+/// 原典アドレス 0x00cac480 の初期化関数 (fAutoAimScreenPercentage)。
+pub fn initialize_setting_auto_aim_screen_percentage() {
+    initialize_setting(&AUTO_AIM_SCREEN_PERCENTAGE);
+}
+
+/// 原典アドレス 0x00cac4e0 の初期化関数 (fAutoAimMaxDegrees)。
+pub fn initialize_setting_auto_aim_max_degrees() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES);
+}
+
+/// 原典アドレス 0x00cac540 の初期化関数 (fAutoAimMaxDegrees3rdPerson)。
+pub fn initialize_setting_auto_aim_max_degrees_3rd_person() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_3RD_PERSON);
+}
+
+/// 原典アドレス 0x00cac5a0 の初期化関数 (fAutoAimMaxDegreesVATS)。
+pub fn initialize_setting_auto_aim_max_degrees_vats() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_VATS);
+}
+
+/// 原典アドレス 0x00cac600 の初期化関数 (fAutoAimMaxDegreesMelee)。
+pub fn initialize_setting_auto_aim_max_degrees_melee() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_MELEE);
+}
+
+/// 原典アドレス 0x00cac660 の初期化関数 (fAutoAimMaxDegreesMiss)。
+pub fn initialize_setting_auto_aim_max_degrees_miss() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_MISS);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、22 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00cac6c0 の初期化関数 (fAutoAimMeleeChaseMult)。
+pub fn initialize_setting_auto_aim_melee_chase_mult() {
+    initialize_setting(&AUTO_AIM_MELEE_CHASE_MULT);
+}
+
+/// 原典アドレス 0x00cac720 の初期化関数 (fAutoAimMissRatioLow)。
+pub fn initialize_setting_auto_aim_miss_ratio_low() {
+    initialize_setting(&AUTO_AIM_MISS_RATIO_LOW);
+}
+
+/// 原典アドレス 0x00cac780 の初期化関数 (fAutoAimMissRatioHigh)。
+pub fn initialize_setting_auto_aim_miss_ratio_high() {
+    initialize_setting(&AUTO_AIM_MISS_RATIO_HIGH);
+}
+
+/// 原典アドレス 0x00cac7e0 の初期化関数 (fDOFDistanceMult)。
+pub fn initialize_setting_dof_distance_mult() {
+    initialize_setting(&DOF_DISTANCE_MULT);
+}
+
+/// 原典アドレス 0x00cac840 の初期化関数 (fIronSightsDOFSwitchSeconds)。
+pub fn initialize_setting_iron_sights_dof_switch_seconds() {
+    initialize_setting(&IRON_SIGHTS_DOF_SWITCH_SECONDS);
+}
+
+/// 原典アドレス 0x00cac8a0 の初期化関数 (fIronSightsDOFStrengthCap)。
+pub fn initialize_setting_iron_sights_dof_strength_cap() {
+    initialize_setting(&IRON_SIGHTS_DOF_STRENGTH_CAP);
+}
+
+/// 原典アドレス 0x00cac900 の初期化関数 (fIronSightsDOFDistance)。
+pub fn initialize_setting_iron_sights_dof_distance() {
+    initialize_setting(&IRON_SIGHTS_DOF_DISTANCE);
+}
+
+/// 原典アドレス 0x00cac960 の初期化関数 (fIronSightsDOFRange)。
+pub fn initialize_setting_iron_sights_dof_range() {
+    initialize_setting(&IRON_SIGHTS_DOF_RANGE);
+}
+
+/// 原典アドレス 0x00cac9c0 の初期化関数 (fVATSDOFSwitchSeconds)。
+pub fn initialize_setting_vats_dof_switch_seconds() {
+    initialize_setting(&VATS_DOF_SWITCH_SECONDS);
+}
+
+/// 原典アドレス 0x00caca20 の初期化関数 (fVATSDOFStrengthCap)。
+pub fn initialize_setting_vats_dof_strength_cap() {
+    initialize_setting(&VATS_DOF_STRENGTH_CAP);
+}
+
+/// 原典アドレス 0x00caca80 の初期化関数 (fVATSDOFRange)。
+pub fn initialize_setting_vats_dof_range() {
+    initialize_setting(&VATS_DOF_RANGE);
+}
+
+/// 原典アドレス 0x00cacae0 の初期化関数 (fVATSRadialStrength)。
+pub fn initialize_setting_vats_radial_strength() {
+    initialize_setting(&VATS_RADIAL_STRENGTH);
+}
+
+/// 原典アドレス 0x00cacb40 の初期化関数 (fVATSRadialRampup)。
+pub fn initialize_setting_vats_radial_rampup() {
+    initialize_setting(&VATS_RADIAL_RAMPUP);
+}
+
+/// 原典アドレス 0x00cacba0 の初期化関数 (fVATSRadialStart)。
+pub fn initialize_setting_vats_radial_start() {
+    initialize_setting(&VATS_RADIAL_START);
+}
+
+/// 原典アドレス 0x00cacc00 の初期化関数 (fIronSightsMotionBlur)。
+pub fn initialize_setting_iron_sights_motion_blur() {
+    initialize_setting(&IRON_SIGHTS_MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00cacc60 の初期化関数 (fIronSightsGunMotionBlur)。
+pub fn initialize_setting_iron_sights_gun_motion_blur() {
+    initialize_setting(&IRON_SIGHTS_GUN_MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00caccc0 の初期化関数 (fMotionBlur)。
+pub fn initialize_setting_motion_blur() {
+    initialize_setting(&MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00cacd20 の初期化関数 (fObjectMotionBlur)。
+pub fn initialize_setting_object_motion_blur() {
+    initialize_setting(&OBJECT_MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00cacd80 の初期化関数 (fVATSPlayerTimeUpdateMult)。
+pub fn initialize_setting_vats_player_time_update_mult() {
+    initialize_setting(&VATS_PLAYER_TIME_UPDATE_MULT);
+}
+
+/// 原典アドレス 0x00cacde0 の初期化関数 (fVATSTargetTimeUpdateMult)。
+pub fn initialize_setting_vats_target_time_update_mult() {
+    initialize_setting(&VATS_TARGET_TIME_UPDATE_MULT);
+}
+
+/// 原典アドレス 0x00cace40 の初期化関数 (fVATSShotBurstTime)。
+pub fn initialize_setting_vats_shot_burst_time() {
+    initialize_setting(&VATS_SHOT_BURST_TIME);
+}
+
+/// 原典アドレス 0x00cacea0 の初期化関数 (fVATSShotLongBurstTime)。
+pub fn initialize_setting_vats_shot_long_burst_time() {
+    initialize_setting(&VATS_SHOT_LONG_BURST_TIME);
+}
+
+/// 原典アドレス 0x00cacf00 の初期化関数 (iVATSCameraHitDist)。
+pub fn initialize_setting_vats_camera_hit_dist() {
+    initialize_setting(&VATS_CAMERA_HIT_DIST);
+}
+
+/// 原典アドレス 0x00cacf60 の初期化関数 (fVATSCameraMaxTime)。
+pub fn initialize_setting_vats_camera_max_time() {
+    initialize_setting(&VATS_CAMERA_MAX_TIME);
+}
+
+/// 原典アドレス 0x00cacfc0 の初期化関数 (fVATSCameraMinTime)。
+pub fn initialize_setting_vats_camera_min_time() {
+    initialize_setting(&VATS_CAMERA_MIN_TIME);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、23 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fVATSGrenadeDistAimZMult)。
+pub fn initialize_setting_vats_grenade_dist_aim_z_mult() {
+    initialize_setting(&VATS_GRENADE_DIST_AIM_Z_MULT);
+}
+
+/// 初期化関数 (fVATSImageSpaceTransitionTime)。
+pub fn initialize_setting_vats_image_space_transition_time() {
+    initialize_setting(&VATS_IMAGE_SPACE_TRANSITION_TIME);
+}
+
+/// 初期化関数 (fVATSPlaybackDelay)。
+pub fn initialize_setting_vats_playback_delay() {
+    initialize_setting(&VATS_PLAYBACK_DELAY);
+}
+
+/// 初期化関数 (fVATSCamTransRBStrengthCap)。
+pub fn initialize_setting_vats_cam_trans_rb_strength_cap() {
+    initialize_setting(&VATS_CAM_TRANS_RB_STRENGTH_CAP);
+}
+
+/// 初期化関数 (fVATSCamTransRBRampup)。
+pub fn initialize_setting_vats_cam_trans_rb_rampup() {
+    initialize_setting(&VATS_CAM_TRANS_RB_RAMPUP);
+}
+
+/// 初期化関数 (fVATSCamTransRBStart)。
+pub fn initialize_setting_vats_cam_trans_rb_start() {
+    initialize_setting(&VATS_CAM_TRANS_RB_START);
+}
+
+/// 初期化関数 (fVATSCamTransRBRampDown)。
+pub fn initialize_setting_vats_cam_trans_rb_ramp_down() {
+    initialize_setting(&VATS_CAM_TRANS_RB_RAMP_DOWN);
+}
+
+/// 初期化関数 (fVATSCamTransRBDownStart)。
+pub fn initialize_setting_vats_cam_trans_rb_down_start() {
+    initialize_setting(&VATS_CAM_TRANS_RB_DOWN_START);
+}
+
+/// 初期化関数 (fVATSPlayerDamageMult)。
+pub fn initialize_setting_vats_player_damage_mult() {
+    initialize_setting(&VATS_PLAYER_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fVATSMeleeMaxDistance)。
+pub fn initialize_setting_vats_melee_max_distance() {
+    initialize_setting(&VATS_MELEE_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fVATSMeleeReachMult)。
+pub fn initialize_setting_vats_melee_reach_mult() {
+    initialize_setting(&VATS_MELEE_REACH_MULT);
+}
+
+/// 初期化関数 (fVATSStrangerDistance)。
+pub fn initialize_setting_vats_stranger_distance() {
+    initialize_setting(&VATS_STRANGER_DISTANCE);
+}
+
+/// 初期化関数 (fVATSStrangerOdds)。
+pub fn initialize_setting_vats_stranger_odds() {
+    initialize_setting(&VATS_STRANGER_ODDS);
+}
+
+/// 初期化関数 (iVATSStrangerMaxHP)。
+pub fn initialize_setting_vats_stranger_max_hp() {
+    initialize_setting(&VATS_STRANGER_MAX_HP);
+}
+
+/// 初期化関数 (fVatsShotgunSpreadRatio)。
+pub fn initialize_setting_vats_shotgun_spread_ratio() {
+    initialize_setting(&VATS_SHOTGUN_SPREAD_RATIO);
+}
+
+/// 初期化関数 (fVATSParalyzePalmChance)。
+pub fn initialize_setting_vats_paralyze_palm_chance() {
+    initialize_setting(&VATS_PARALYZE_PALM_CHANCE);
+}
+
+/// 初期化関数 (fVATSGrenadeSuccessExplodeTimer)。
+pub fn initialize_setting_vats_grenade_success_explode_timer() {
+    initialize_setting(&VATS_GRENADE_SUCCESS_EXPLODE_TIMER);
+}
+
+/// 初期化関数 (fVATSGrenadeSuccessMaxDistance)。
+pub fn initialize_setting_vats_grenade_success_max_distance() {
+    initialize_setting(&VATS_GRENADE_SUCCESS_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fVATSCriticalChanceBonus)。
+pub fn initialize_setting_vats_critical_chance_bonus() {
+    initialize_setting(&VATS_CRITICAL_CHANCE_BONUS);
+}
+
+/// 初期化関数 (fVATSH2HWarpDistanceMult)。
+pub fn initialize_setting_vats_h2h_warp_distance_mult() {
+    initialize_setting(&VATS_H2H_WARP_DISTANCE_MULT);
+}
+
+/// 初期化関数 (fVATSMeleeWarpDistanceMult)。
+pub fn initialize_setting_vats_melee_warp_distance_mult() {
+    initialize_setting(&VATS_MELEE_WARP_DISTANCE_MULT);
+}
+
+/// 初期化関数 (fVATSAutomaticMeleeDamageMult)。
+pub fn initialize_setting_vats_automatic_melee_damage_mult() {
+    initialize_setting(&VATS_AUTOMATIC_MELEE_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fWeaponConditionJam1)。
+pub fn initialize_setting_weapon_condition_jam1() {
+    initialize_setting(&WEAPON_CONDITION_JAM1);
+}
+
+/// 初期化関数 (fWeaponConditionJam2)。
+pub fn initialize_setting_weapon_condition_jam2() {
+    initialize_setting(&WEAPON_CONDITION_JAM2);
+}
+
+/// 初期化関数 (fWeaponConditionJam3)。
+pub fn initialize_setting_weapon_condition_jam3() {
+    initialize_setting(&WEAPON_CONDITION_JAM3);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、24 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fWeaponConditionJam4)。
+pub fn initialize_setting_weapon_condition_jam4() {
+    initialize_setting(&WEAPON_CONDITION_JAM4);
+}
+
+/// 初期化関数 (fWeaponConditionJam5)。
+pub fn initialize_setting_weapon_condition_jam5() {
+    initialize_setting(&WEAPON_CONDITION_JAM5);
+}
+
+/// 初期化関数 (fWeaponConditionJam6)。
+pub fn initialize_setting_weapon_condition_jam6() {
+    initialize_setting(&WEAPON_CONDITION_JAM6);
+}
+
+/// 初期化関数 (fWeaponConditionJam7)。
+pub fn initialize_setting_weapon_condition_jam7() {
+    initialize_setting(&WEAPON_CONDITION_JAM7);
+}
+
+/// 初期化関数 (fWeaponConditionJam8)。
+pub fn initialize_setting_weapon_condition_jam8() {
+    initialize_setting(&WEAPON_CONDITION_JAM8);
+}
+
+/// 初期化関数 (fWeaponConditionJam9)。
+pub fn initialize_setting_weapon_condition_jam9() {
+    initialize_setting(&WEAPON_CONDITION_JAM9);
+}
+
+/// 初期化関数 (fWeaponConditionJam10)。
+pub fn initialize_setting_weapon_condition_jam10() {
+    initialize_setting(&WEAPON_CONDITION_JAM10);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire1)。
+pub fn initialize_setting_weapon_condition_rate_of_fire1() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE1);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire2)。
+pub fn initialize_setting_weapon_condition_rate_of_fire2() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE2);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire3)。
+pub fn initialize_setting_weapon_condition_rate_of_fire3() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE3);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire4)。
+pub fn initialize_setting_weapon_condition_rate_of_fire4() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE4);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire5)。
+pub fn initialize_setting_weapon_condition_rate_of_fire5() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE5);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire6)。
+pub fn initialize_setting_weapon_condition_rate_of_fire6() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE6);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire7)。
+pub fn initialize_setting_weapon_condition_rate_of_fire7() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE7);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire8)。
+pub fn initialize_setting_weapon_condition_rate_of_fire8() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE8);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire9)。
+pub fn initialize_setting_weapon_condition_rate_of_fire9() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE9);
+}
+
+/// 初期化関数 (fWeaponConditionRateOfFire10)。
+pub fn initialize_setting_weapon_condition_rate_of_fire10() {
+    initialize_setting(&WEAPON_CONDITION_RATE_OF_FIRE10);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam1)。
+pub fn initialize_setting_weapon_condition_reload_jam1() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM1);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam2)。
+pub fn initialize_setting_weapon_condition_reload_jam2() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM2);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam3)。
+pub fn initialize_setting_weapon_condition_reload_jam3() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM3);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam4)。
+pub fn initialize_setting_weapon_condition_reload_jam4() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM4);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam5)。
+pub fn initialize_setting_weapon_condition_reload_jam5() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM5);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam6)。
+pub fn initialize_setting_weapon_condition_reload_jam6() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM6);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam7)。
+pub fn initialize_setting_weapon_condition_reload_jam7() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM7);
+}
+
+/// 初期化関数 (fWeaponConditionReloadJam8)。
+pub fn initialize_setting_weapon_condition_reload_jam8() {
+    initialize_setting(&WEAPON_CONDITION_RELOAD_JAM8);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2854,6 +5514,987 @@ mod tests {
     }
 
     #[test]
+    fn eleventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iKarmaMin", 0xffff_fc18),
+            ("iKarmaMax", 0x0000_03e8),
+            ("fFollowWalkMaxSpeedupMultiplier", 0x3fc0_0000),
+            ("fFollowWalkMinSlowdownMultiplier", 0x3f40_0000),
+            ("fFollowRunMaxSpeedupMultiplier", 0x3fa0_0000),
+            ("fFollowRunMinSlowdownMultiplier", 0x3f66_6666),
+            ("fFollowSlowdownZoneWidth", 0x4316_0000),
+            ("fFollowStopZoneMinMult", 0x3f00_0000),
+            ("fFollowWalkZoneMult", 0x3f80_0000),
+            ("fFollowMatchSpeedZoneWidth", 0x4300_0000),
+            ("fFollowExtraCatchUpSpeedMult", 0x3e4c_cccd),
+            ("fFollowSpaceBetweenFollowers", 0x42c8_0000),
+            ("fRadiationAvoidThreshold", 0x4248_0000),
+            ("fDetectionLargeActorThreshold", 0x4307_0000),
+            ("fDetectionLargeActorSizeMult", 0x3f80_0000),
+            ("fAVDHealthEnduranceMult", 0x40a0_0000),
+            ("fAVDHealthEnduranceOffset", 0xbf80_0000),
+            ("fAVDHealthLevelMult", 0x41a0_0000),
+            ("fAVDNPCHealthEnduranceMult", 0x40a0_0000),
+            ("fAVDNPCHealthEnduranceOffset", 0xbf80_0000),
+            ("fAVDNPCHealthLevelMult", 0x41a0_0000),
+            ("fAVDActionPointsMult", 0x4000_0000),
+            ("fAVDActionPointsBase", 0x4282_0000),
+            ("fAVDCarryWeightMult", 0x41c8_0000),
+            ("fAVDCarryWeightsBase", 0x4316_0000),
+        ];
+        for (setting, (name, bits)) in ELEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (int 系と float 系)。
+        assert_eq!(KARMA_MIN.value_as_i32(), -1000);
+        assert_eq!(KARMA_MAX.value_as_i32(), 1000);
+        assert_eq!(FOLLOW_WALK_MAX_SPEEDUP_MULTIPLIER.value_as_f32(), 1.5);
+        assert_eq!(FOLLOW_WALK_MIN_SLOWDOWN_MULTIPLIER.value_as_f32(), 0.75);
+        assert_eq!(FOLLOW_RUN_MAX_SPEEDUP_MULTIPLIER.value_as_f32(), 1.25);
+        assert_eq!(FOLLOW_SLOWDOWN_ZONE_WIDTH.value_as_f32(), 150.0);
+        assert_eq!(FOLLOW_MATCH_SPEED_ZONE_WIDTH.value_as_f32(), 128.0);
+        assert_eq!(FOLLOW_EXTRA_CATCH_UP_SPEED_MULT.value_as_f32(), 0.2);
+        assert_eq!(DETECTION_LARGE_ACTOR_THRESHOLD.value_as_f32(), 135.0);
+        assert_eq!(AVD_HEALTH_ENDURANCE_OFFSET.value_as_f32(), -1.0);
+        assert_eq!(AVD_ACTION_POINTS_BASE.value_as_f32(), 65.0);
+        assert_eq!(AVD_CARRY_WEIGHT_MULT.value_as_f32(), 25.0);
+    }
+
+    #[test]
+    fn register_inserts_each_eleventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in ELEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in ELEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in ELEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn twelfth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAVDDefaultBodyPartCondition", 0x42c8_0000),
+            ("fAVDHealRateEndurance6Bonus", 0x3f80_0000),
+            ("fAVDHealRateEndurance7Bonus", 0x3f80_0000),
+            ("fAVDHealRateEndurance8Bonus", 0x3f80_0000),
+            ("fAVDHealRateEndurance9Bonus", 0x4000_0000),
+            ("fAVDHealRateEndurance10Bonus", 0x4000_0000),
+            ("fAVDCritLuckBase", 0x0000_0000),
+            ("fAVDCritLuckMult", 0x3f80_0000),
+            ("fAVDMeleeDamageStrengthOffset", 0xc0c0_0000),
+            ("fAVDMeleeDamageStrengthMult", 0x3f80_0000),
+            ("fAVDSkillLuckBonusMult", 0x3f00_0000),
+            ("fAVDSkillBarterBase", 0x4040_0000),
+            ("fAVDSkillBigGunsBase", 0x0000_0000),
+            ("fAVDSkillEnergyWeaponsBase", 0x0000_0000),
+            ("fAVDSkillExplosivesBase", 0x4040_0000),
+            ("fAVDSkillLockpickBase", 0x4040_0000),
+            ("fAVDSkillMedicineBase", 0x4080_0000),
+            ("fAVDSkillMeleeWeaponsBase", 0x4140_0000),
+            ("fAVDSkillRepairBase", 0x4040_0000),
+            ("fAVDSkillScienceBase", 0x4080_0000),
+            ("fAVDSkillSmallGunsBase", 0x40e0_0000),
+            ("fAVDSkillSneakBase", 0x4080_0000),
+            ("fAVDSkillSpeechBase", 0x4080_0000),
+            ("fAVDSkillUnarmedBase", 0x4170_0000),
+            ("fAVDSkillPrimaryBonusMult", 0x4000_0000),
+        ];
+        for (setting, (name, bits)) in TWELFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系)。
+        assert_eq!(AVD_DEFAULT_BODY_PART_CONDITION.value_as_f32(), 100.0);
+        assert_eq!(AVD_HEAL_RATE_ENDURANCE_6_BONUS.value_as_f32(), 1.0);
+        assert_eq!(AVD_HEAL_RATE_ENDURANCE_9_BONUS.value_as_f32(), 2.0);
+        assert_eq!(AVD_HEAL_RATE_ENDURANCE_10_BONUS.value_as_f32(), 2.0);
+        assert_eq!(AVD_CRIT_LUCK_BASE.value_as_f32(), 0.0);
+        assert_eq!(AVD_MELEE_DAMAGE_STRENGTH_OFFSET.value_as_f32(), -6.0);
+        assert_eq!(AVD_SKILL_LUCK_BONUS_MULT.value_as_f32(), 0.5);
+        assert_eq!(AVD_SKILL_BARTER_BASE.value_as_f32(), 3.0);
+        assert_eq!(AVD_SKILL_MELEE_WEAPONS_BASE.value_as_f32(), 12.0);
+        assert_eq!(AVD_SKILL_SMALL_GUNS_BASE.value_as_f32(), 7.0);
+        assert_eq!(AVD_SKILL_UNARMED_BASE.value_as_f32(), 15.0);
+        assert_eq!(AVD_SKILL_PRIMARY_BONUS_MULT.value_as_f32(), 2.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twelfth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWELFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWELFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWELFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn thirteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAVDTagSkillBonus", 0x4120_0000),
+            ("fAVDPoisonResistEnduranceMult", 0x40a0_0000),
+            ("fAVDPoisonResistEnduranceOffset", 0xbf80_0000),
+            ("fAVDRadResistEnduranceMult", 0x4000_0000),
+            ("fAVDRadResistEnduranceOffset", 0xbf80_0000),
+            ("fAVDUnarmedDamageMult", 0x3e19_999a),
+            ("fAVDUnarmedDamageBase", 0x4000_0000),
+            ("fAIMeleeWeaponMult", 0x4000_0000),
+            ("fAIMeleeArmorMult", 0x3f80_0000),
+            ("fAIMeleeHandMult", 0x3fa6_6666),
+            ("fAIRangedWeaponMult", 0x40a0_0000),
+            ("fAIMagicSpellMult", 0x4040_0000),
+            ("fAIRangMagicSpellMult", 0x40a0_0000),
+            ("fAIFleeHealthMult", 0x41a0_0000),
+            ("fAIFleeConfBase", 0x4220_0000),
+            ("fAIFleeConfMult", 0xbf00_0000),
+            ("iAIFleeMaxHitCount", 0x0000_0003),
+            ("fAIFleeSuccessTimeout", 0x42f0_0000),
+            ("fAIDodgeFavorLeftRightMult", 0x4000_0000),
+            ("fAIDodgeDecisionBase", 0x4120_0000),
+            ("fAIDodgeWalkChance", 0x4296_0000),
+            ("fAIDodgeVerticalRangedAttackMult", 0x3dcc_cccd),
+            ("fDetectionEventExpireTime", 0x4120_0000),
+            ("fAIFaceTargetAnimationAngle", 0x420c_0000),
+            ("fPlayerTargetCombatDistance", 0x453b_8000),
+        ];
+        for (setting, (name, bits)) in THIRTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(AVD_TAG_SKILL_BONUS.value_as_f32(), 10.0);
+        assert_eq!(AVD_POISON_RESIST_ENDURANCE_MULT.value_as_f32(), 5.0);
+        assert_eq!(AVD_POISON_RESIST_ENDURANCE_OFFSET.value_as_f32(), -1.0);
+        assert_eq!(AVD_RAD_RESIST_ENDURANCE_MULT.value_as_f32(), 2.0);
+        assert_eq!(AVD_UNARMED_DAMAGE_MULT.value_as_f32(), 0.15);
+        assert_eq!(AI_MELEE_ARMOR_MULT.value_as_f32(), 1.0);
+        assert_eq!(AI_MELEE_HAND_MULT.value_as_f32(), 1.3);
+        assert_eq!(AI_MAGIC_SPELL_MULT.value_as_f32(), 3.0);
+        assert_eq!(AI_FLEE_HEALTH_MULT.value_as_f32(), 20.0);
+        assert_eq!(AI_FLEE_CONF_BASE.value_as_f32(), 40.0);
+        assert_eq!(AI_FLEE_CONF_MULT.value_as_f32(), -0.5);
+        assert_eq!(AI_FLEE_MAX_HIT_COUNT.value_as_i32(), 3);
+        assert_eq!(AI_FLEE_SUCCESS_TIMEOUT.value_as_f32(), 120.0);
+        assert_eq!(AI_DODGE_WALK_CHANCE.value_as_f32(), 75.0);
+        assert_eq!(AI_DODGE_VERTICAL_RANGED_ATTACK_MULT.value_as_f32(), 0.1);
+        assert_eq!(AI_FACE_TARGET_ANIMATION_ANGLE.value_as_f32(), 35.0);
+        assert_eq!(PLAYER_TARGET_COMBAT_DISTANCE.value_as_f32(), 3000.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn fourteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iCombatTargetPlayerSoftCap", 0x0000_000f),
+            ("fCombatSplashDamageMinRadius", 0x4248_0000),
+            ("fCombatSplashDamageMinDamage", 0x41a0_0000),
+            ("fCombatSplashDamageMaxSpeed", 0x453b_8000),
+            ("iAvoidHurtingNonTargetsResponsibility", 0x0000_0032),
+            ("fDangerousProjectileExplosionDamage", 0x40a0_0000),
+            ("fDangerousProjectileExplosionRadius", 0x41f0_0000),
+            ("fDangerousObjectExplosionDamage", 0x41c8_0000),
+            ("fDangerousObjectExplosionRadius", 0x42c8_0000),
+            ("fCombatAvoidThreatsChance", 0x3f00_0000),
+            ("fExplosiveProjectileBlockedWaitTime", 0x4020_0000),
+            ("fExplosiveProjectileBlockedResetTime", 0x40a0_0000),
+            ("fCombatFindBetterWeaponTime", 0x40a0_0000),
+            ("fCombatDisarmedFindBetterWeaponTime", 0x4020_0000),
+            ("fCombatDisarmedFindBetterWeaponInitialTime", 0x3f80_0000),
+            ("fPickupWeaponMinDPSImprovementPercent", 0x3f00_0000),
+            ("fPickupWeaponUnarmedDistanceMin", 0x4380_0000),
+            ("fPickupWeaponUnarmedDistanceMax", 0x4500_0000),
+            ("fPickupWeaponMeleeDistanceMin", 0x4380_0000),
+            ("fPickupWeaponMeleeDistanceMax", 0x4480_0000),
+            ("fPickupWeaponRangedDistanceMin", 0x4400_0000),
+            ("fPickupWeaponRangedDistanceMax", 0x4500_0000),
+            ("fDisarmedPickupWeaponDistanceMult", 0x4000_0000),
+            ("fPickupWeaponTargetUnreachableDistanceMult", 0x4080_0000),
+            ("fPickupWeaponRangedMeleeDPSRatioThreshold", 0x3f00_0000),
+        ];
+        for (setting, (name, bits)) in FOURTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(COMBAT_TARGET_PLAYER_SOFT_CAP.value_as_i32(), 15);
+        assert_eq!(COMBAT_SPLASH_DAMAGE_MIN_RADIUS.value_as_f32(), 50.0);
+        assert_eq!(COMBAT_SPLASH_DAMAGE_MIN_DAMAGE.value_as_f32(), 20.0);
+        assert_eq!(COMBAT_SPLASH_DAMAGE_MAX_SPEED.value_as_f32(), 3000.0);
+        assert_eq!(AVOID_HURTING_NON_TARGETS_RESPONSIBILITY.value_as_i32(), 50);
+        assert_eq!(DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE.value_as_f32(), 5.0);
+        assert_eq!(DANGEROUS_PROJECTILE_EXPLOSION_RADIUS.value_as_f32(), 30.0);
+        assert_eq!(DANGEROUS_OBJECT_EXPLOSION_DAMAGE.value_as_f32(), 25.0);
+        assert_eq!(DANGEROUS_OBJECT_EXPLOSION_RADIUS.value_as_f32(), 100.0);
+        assert_eq!(COMBAT_AVOID_THREATS_CHANCE.value_as_f32(), 0.5);
+        assert_eq!(EXPLOSIVE_PROJECTILE_BLOCKED_WAIT_TIME.value_as_f32(), 2.5);
+        assert_eq!(COMBAT_DISARMED_FIND_BETTER_WEAPON_INITIAL_TIME.value_as_f32(), 1.0);
+        assert_eq!(PICKUP_WEAPON_UNARMED_DISTANCE_MIN.value_as_f32(), 256.0);
+        assert_eq!(PICKUP_WEAPON_UNARMED_DISTANCE_MAX.value_as_f32(), 2048.0);
+        assert_eq!(PICKUP_WEAPON_MELEE_DISTANCE_MAX.value_as_f32(), 1024.0);
+        assert_eq!(PICKUP_WEAPON_RANGED_DISTANCE_MIN.value_as_f32(), 512.0);
+        assert_eq!(DISARMED_PICKUP_WEAPON_DISTANCE_MULT.value_as_f32(), 2.0);
+        assert_eq!(PICKUP_WEAPON_TARGET_UNREACHABLE_DISTANCE_MULT.value_as_f32(), 4.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fourteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FOURTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FOURTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FOURTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn fifteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPickupWeaponDistanceMinMaxDPSMult", 0x40a0_0000),
+            ("fPickupWeaponMeleeWeaponDPSMult", 0x3f00_0000),
+            ("fPickupItemDistanceFudge", 0x4200_0000),
+            ("fGrenadeHighArcSpeedPercentage", 0x3f2b_851f),
+            ("fCoverEvaluationLastSeenExpireTime", 0x40a0_0000),
+            ("fCoverFiredProjectileExpireTime", 0x40a0_0000),
+            ("fCoverWaitReloadClipPercent", 0x3ea8_f5c3),
+            ("fCoverFiringReloadClipPercent", 0x3e80_0000),
+            ("fEmbeddedWeaponSwitchChance", 0x3f00_0000),
+            ("fEmbeddedWeaponSwitchTime", 0x40a0_0000),
+            ("fMovementTargetAvoidRadiusMult", 0x3fa0_0000),
+            ("fMovementTargetAvoidRadius", 0x4400_0000),
+            ("fMovementTargetAvoidCost", 0x41c8_0000),
+            ("fMovementNearTargetAvoidRadius", 0x4280_0000),
+            ("fMovementNearTargetAvoidCost", 0x41c8_0000),
+            ("fCombatIronSightsDistance", 0x4400_0000),
+            ("fCombatIronSightsRangeMult", 0x40a0_0000),
+            ("fTargetMovedRepathLength", 0x4280_0000),
+            ("fTargetMovedCoveredMoveRepathLength", 0x4380_0000),
+            ("fTargetMovedRepathLengthLow", 0x4500_0000),
+            ("iBallisticProjectilePathPickSegments", 0x0000_0004),
+            ("fGrenadeThrowHitFractionThreshold", 0x3f4c_cccd),
+            ("fNPCMaxGunWobbleAngle", 0x40a0_0000),
+            ("fMeleeMovementRestrictionsUpdateTime", 0x3f80_0000),
+            ("fAutomaticWeaponBurstFireTime", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in FIFTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(PICKUP_WEAPON_DISTANCE_MIN_MAX_DPS_MULT.value_as_f32(), 5.0);
+        assert_eq!(PICKUP_WEAPON_MELEE_WEAPON_DPS_MULT.value_as_f32(), 0.5);
+        assert_eq!(PICKUP_ITEM_DISTANCE_FUDGE.value_as_f32(), 32.0);
+        assert_eq!(GRENADE_HIGH_ARC_SPEED_PERCENTAGE.value_as_f32(), 0.67);
+        assert_eq!(COVER_WAIT_RELOAD_CLIP_PERCENT.value_as_f32(), 0.33);
+        assert_eq!(COVER_FIRING_RELOAD_CLIP_PERCENT.value_as_f32(), 0.25);
+        assert_eq!(MOVEMENT_TARGET_AVOID_RADIUS_MULT.value_as_f32(), 1.25);
+        assert_eq!(MOVEMENT_TARGET_AVOID_RADIUS.value_as_f32(), 512.0);
+        assert_eq!(MOVEMENT_TARGET_AVOID_COST.value_as_f32(), 25.0);
+        assert_eq!(MOVEMENT_NEAR_TARGET_AVOID_RADIUS.value_as_f32(), 64.0);
+        assert_eq!(TARGET_MOVED_COVERED_MOVE_REPATH_LENGTH.value_as_f32(), 256.0);
+        assert_eq!(TARGET_MOVED_REPATH_LENGTH_LOW.value_as_f32(), 2048.0);
+        assert_eq!(BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS.value_as_i32(), 4);
+        assert_eq!(GRENADE_THROW_HIT_FRACTION_THRESHOLD.value_as_f32(), 0.8);
+        assert_eq!(MELEE_MOVEMENT_RESTRICTIONS_UPDATE_TIME.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn sixteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAutomaticWeaponBurstCooldownTime", 0x3f80_0000),
+            ("fCombatAbsoluteMaxRangeMult", 0x3fc0_0000),
+            ("fCombatCurrentWeaponAbsoluteMaxRangeMult", 0x3fc0_0000),
+            ("fCombatProjectileMaxRangeOptimalMult", 0x3f59_999a),
+            ("fCombatCoverMaxRangeMult", 0x3fc0_0000),
+            ("fCombatMissileStickDepth", 0x4120_0000),
+            ("fCombatMissileImpaleDepth", 0x4140_0000),
+            ("fCombatPathingLookAheadDelta", 0x3f00_0000),
+            ("fCoveredAdvanceMinAdvanceDistanceMin", 0x4380_0000),
+            ("fCoveredAdvanceMinAdvanceDistanceMax", 0x4400_0000),
+            ("fCombatGroupFleeingTargetLostRemoveTime", 0x41f0_0000),
+            ("fCombatGroupFleeingTargetLostRemoveDistanceTime", 0x4170_0000),
+            ("fCombatGroupFleeingTargetLostRemoveDistance", 0x4540_0000),
+            ("fCombatTargetLostRemoveTime", 0x41f0_0000),
+            ("fCombatTargetLostRemoveDistanceTime", 0x4270_0000),
+            ("fCombatTargetLostRemoveDistance", 0x4580_0000),
+            ("iCombatTargetLostRemoveSearchCount", 0x0000_0002),
+            ("fCombatSearchTargetHiddenRemoveTime", 0x4120_0000),
+            ("fCombatSearchTargetHiddenMaxTime", 0x41a0_0000),
+            ("fCombatLOSBufferTime", 0x40a0_0000),
+            ("fCombatDetectionBufferTime", 0x4120_0000),
+            ("fCombatDetectionLostTime", 0x4170_0000),
+            ("fCombatFollowSneakFollowRadius", 0x4400_0000),
+            ("fCombatFollowRadiusMult", 0x4040_0000),
+            ("fCombatFollowRadiusMin", 0x4400_0000),
+        ];
+        for (setting, (name, bits)) in SIXTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        // 値スロットの読み分け (float 系と int 系)。
+        assert_eq!(AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_ABSOLUTE_MAX_RANGE_MULT.value_as_f32(), 1.5);
+        assert_eq!(COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT.value_as_f32(), 0.85);
+        assert_eq!(COMBAT_MISSILE_STICK_DEPTH.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_MISSILE_IMPALE_DEPTH.value_as_f32(), 12.0);
+        assert_eq!(COMBAT_PATHING_LOOK_AHEAD_DELTA.value_as_f32(), 0.5);
+        assert_eq!(COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MIN.value_as_f32(), 256.0);
+        assert_eq!(COVERED_ADVANCE_MIN_ADVANCE_DISTANCE_MAX.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_TIME.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE_TIME.value_as_f32(), 15.0);
+        assert_eq!(COMBAT_GROUP_FLEEING_TARGET_LOST_REMOVE_DISTANCE.value_as_f32(), 3072.0);
+        assert_eq!(COMBAT_TARGET_LOST_REMOVE_DISTANCE_TIME.value_as_f32(), 60.0);
+        assert_eq!(COMBAT_TARGET_LOST_REMOVE_DISTANCE.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_TARGET_LOST_REMOVE_SEARCH_COUNT.value_as_i32(), 2);
+        assert_eq!(COMBAT_SEARCH_TARGET_HIDDEN_MAX_TIME.value_as_f32(), 20.0);
+        assert_eq!(COMBAT_LOS_BUFFER_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_FOLLOW_RADIUS_MULT.value_as_f32(), 3.0);
+    }
+
+    #[test]
+    fn register_inserts_each_sixteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SIXTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SIXTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SIXTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn seventeenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatFollowRadiusBase", 0x4400_0000),
+            ("fCombatTeammateFollowRadiusMult", 0x4040_0000),
+            ("fCombatTeammateFollowRadiusMin", 0x4400_0000),
+            ("fCombatTeammateFollowRadiusBase", 0x4400_0000),
+            ("fCombatGuardRadiusMult", 0x3fc0_0000),
+            ("fCombatGuardRadiusMin", 0x43c0_0000),
+            ("fCombatLocationTargetRadiusMin", 0x4120_0000),
+            ("fCombatGuardFollowBufferDistance", 0x43c0_0000),
+            ("fCombatItemRestoreTimer", 0x41f0_0000),
+            ("fCombatItemBuffTimer", 0x4234_0000),
+            ("fCombatInventoryUpdateTimer", 0x40a0_0000),
+            ("fCombatFiringArcStationaryTurnMult", 0x3f40_0000),
+            ("fCombatRadiusMinMult", 0x3f66_6666),
+            ("fCombatMoveToActorBufferDistance", 0x4280_0000),
+            ("fCombatHideFailedTargetDistance", 0x43c0_0000),
+            ("fCombatFleeWaitTime", 0x4270_0000),
+            ("fCombatFleeMinAllyDistance", 0x44c0_0000),
+            ("fCombatFleeMaxAllyDistance", 0x4580_0000),
+            ("fCombatFleeMaxDoorDistance", 0x4480_0000),
+            ("fCombatFleeMinCoverDistance", 0x44c0_0000),
+            ("fCombatFleeMaxCoverDistance", 0x4540_0000),
+            ("fCombatFleeNormalDistance", 0x4500_0000),
+            ("fCombatFleeBoostConfidenceTargetRadius", 0x4400_0000),
+            ("fCombatFleeTargetAvoidRadius", 0x4500_0000),
+            ("fCombatFleeTargetGatherRadius", 0x4540_0000),
+        ];
+        for (setting, (name, bits)) in SEVENTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_FOLLOW_RADIUS_BASE.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_TEAMMATE_FOLLOW_RADIUS_MULT.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_GUARD_RADIUS_MULT.value_as_f32(), 1.5);
+        assert_eq!(COMBAT_GUARD_RADIUS_MIN.value_as_f32(), 384.0);
+        assert_eq!(COMBAT_LOCATION_TARGET_RADIUS_MIN.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_ITEM_RESTORE_TIMER.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_ITEM_BUFF_TIMER.value_as_f32(), 45.0);
+        assert_eq!(COMBAT_INVENTORY_UPDATE_TIMER.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_FIRING_ARC_STATIONARY_TURN_MULT.value_as_f32(), 0.75);
+        assert_eq!(COMBAT_RADIUS_MIN_MULT.value_as_f32(), 0.9);
+        assert_eq!(COMBAT_MOVE_TO_ACTOR_BUFFER_DISTANCE.value_as_f32(), 64.0);
+        assert_eq!(COMBAT_FLEE_WAIT_TIME.value_as_f32(), 60.0);
+        assert_eq!(COMBAT_FLEE_MIN_ALLY_DISTANCE.value_as_f32(), 1536.0);
+        assert_eq!(COMBAT_FLEE_MAX_ALLY_DISTANCE.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_FLEE_MAX_DOOR_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(COMBAT_FLEE_MAX_COVER_DISTANCE.value_as_f32(), 3072.0);
+        assert_eq!(COMBAT_FLEE_NORMAL_DISTANCE.value_as_f32(), 2048.0);
+    }
+
+    #[test]
+    fn register_inserts_each_seventeenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in SEVENTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in SEVENTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in SEVENTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn eighteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatFleeTargetAvoidCost", 0x40a0_0000),
+            ("fCombatFleeLastDoorRestrictTime", 0x41f0_0000),
+            ("fCombatFleeUseDoorRestrictTime", 0x4170_0000),
+            ("fCombatFleeInitialDoorRestrictChance", 0x3f40_0000),
+            ("fCombatFleeDoorTargetCheckDistance", 0x4300_0000),
+            ("fCombatSearchUpdateTime", 0x3f80_0000),
+            ("fCombatSearchAreaUpdateTime", 0x40a0_0000),
+            ("fCombatSearchSightRadius", 0x44c0_0000),
+            ("fCombatSearchExteriorMinRadius", 0x4480_0000),
+            ("fCombatSearchExteriorMediumRadius", 0x4500_0000),
+            ("fCombatSearchExteriorMaxRadius", 0x4580_0000),
+            ("fCombatSearchInteriorMinRadius", 0x4400_0000),
+            ("fCombatSearchInteriorMediumRadius", 0x4480_0000),
+            ("fCombatSearchInteriorMaxRadius", 0x4500_0000),
+            ("fCombatSearchBufferDistance", 0x4380_0000),
+            ("fCombatSearchLocationRemoveDistance", 0x4380_0000),
+            ("iCombatSearchMaxSearchDoorFailure", 0x0000_0005),
+            ("fCombatSearchLookTime", 0x3f80_0000),
+            ("fCombatSearchCheckDestinationMaxDistance", 0x4400_0000),
+            ("fCombatSearchCheckDestinationMidDistance", 0x43c0_0000),
+            ("fCombatSearchCheckDestinationMinDistance", 0x4380_0000),
+            ("fCombatSearchCheckDestinationTime", 0x3f80_0000),
+            ("fCombatSearchCheckInvestigateMaxDistance", 0x4400_0000),
+            ("fCombatSearchCheckInvestigateTime", 0x3f80_0000),
+            ("fCombatSearchCheckInvestigateInitialTime", 0x4000_0000),
+        ];
+        for (setting, (name, bits)) in EIGHTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_FLEE_TARGET_AVOID_COST.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_FLEE_USE_DOOR_RESTRICT_TIME.value_as_f32(), 15.0);
+        assert_eq!(COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE.value_as_f32(), 0.75);
+        assert_eq!(COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE.value_as_f32(), 128.0);
+        assert_eq!(COMBAT_SEARCH_UPDATE_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_SEARCH_AREA_UPDATE_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_SEARCH_SIGHT_RADIUS.value_as_f32(), 1536.0);
+        assert_eq!(COMBAT_SEARCH_EXTERIOR_MIN_RADIUS.value_as_f32(), 1024.0);
+        assert_eq!(COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS.value_as_f32(), 2048.0);
+        assert_eq!(COMBAT_SEARCH_EXTERIOR_MAX_RADIUS.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_SEARCH_INTERIOR_MIN_RADIUS.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_SEARCH_BUFFER_DISTANCE.value_as_f32(), 256.0);
+        assert_eq!(COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE.value_as_i32(), 5);
+        assert_eq!(COMBAT_SEARCH_LOOK_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE.value_as_f32(), 384.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DESTINATION_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME.value_as_f32(), 2.0);
+    }
+
+    #[test]
+    fn register_inserts_each_eighteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in EIGHTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in EIGHTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in EIGHTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn nineteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatSearchCheckDoorDistance", 0x44c0_0000),
+            ("fCombatSearchCheckDoorMovingDistance", 0x4480_0000),
+            ("fCombatSearchCheckDoorLowDistance", 0x4580_0000),
+            ("fCombatSearchCheckDoorMovingTime", 0x40a0_0000),
+            ("fCombatDialogueAttackMinElapsedTime", 0x3f80_0000),
+            ("fCombatDialogueAttackMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDialogueFireExplosiveMinElapsedTime", 0x3f80_0000),
+            ("fCombatDialogueFireExplosiveMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDialogueAvoidThreatMinElapsedTime", 0x4040_0000),
+            ("fCombatDialogueAvoidThreatMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDialogueFleeMinElapsedTime", 0x4040_0000),
+            ("fCombatDialogueFleeMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDetectionDialogueMinElapsedTime", 0x3f80_0000),
+            ("fCombatDetectionDialogueMaxElapsedTime", 0x4040_0000),
+            ("fCombatDetectionDialogueIdleMinElapsedTime", 0x4040_0000),
+            ("fCombatDetectionDialogueIdleMaxElapsedTime", 0x4120_0000),
+            ("fCombatThreatExtrudeVelocityThreshold", 0x4000_0000),
+            ("fCombatThreatExtrudeTime", 0x4000_0000),
+            ("fCombatThreatNegativeExtrudeTime", 0x3f00_0000),
+            ("fCombatThreatTimedExplosionLength", 0x40a0_0000),
+            ("fCombatThreatExplosiveObjectThreatTime", 0x4040_0000),
+            ("fCombatThreatDangerousObjectHealth", 0x41f0_0000),
+            ("fCombatThreatSignificantScore", 0x3d4c_cccd),
+            ("fCombatThreatAvoidCost", 0x3f80_0000),
+            ("fCombatThreatProximityExplosionAvoidTime", 0x4120_0000),
+        ];
+        for (setting, (name, bits)) in NINETEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_DISTANCE.value_as_f32(), 1536.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD.value_as_f32(), 2.0);
+        assert_eq!(COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_THREAT_SIGNIFICANT_SCORE.value_as_f32(), 0.05);
+        assert_eq!(COMBAT_THREAT_AVOID_COST.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME.value_as_f32(), 10.0);
+    }
+
+    #[test]
+    fn register_inserts_each_nineteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in NINETEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in NINETEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in NINETEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn twentieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatMusicUpdateTime", 0x3f80_0000),
+            ("fCombatMusicStopTime", 0x40a0_0000),
+            ("fCombatMusicNearCombatInnerRadius", 0x451c_4000),
+            ("fCombatMusicNearCombatOuterRadius", 0x455a_c000),
+            ("fCombatMusicPlayerTargetedThreatRatio", 0x4000_0000),
+            ("fCombatMusicGroupThreatRatioTimer", 0x3f80_0000),
+            ("fCombatMusicGroupThreatRatioMin", 0x3f00_0000),
+            ("fCombatMusicGroupThreatRatioMax", 0x4000_0000),
+            ("fCombatMusicPlayerNearStrengthMult", 0x3f80_0000),
+            ("fCombatMusicPlayerCombatStrengthCap", 0x4708_b800),
+            ("fCombatClusterUpdateTime", 0x3f80_0000),
+            ("fCombatYieldTime", 0x4120_0000),
+            ("fCombatYieldRetryTime", 0x4416_0000),
+            ("fCombatStrengthUpdateTime", 0x3f80_0000),
+            ("fCombatThreatRatioUpdateTime", 0x40a0_0000),
+            ("fCombatGroupCombatStrengthUpdateTime", 0x4000_0000),
+            ("fCombatConfidenceModifierMin", 0xbf00_0000),
+            ("fCombatConfidenceModifierMax", 0x3f00_0000),
+            ("fCombatLowTargetHitPercent", 0x3f00_0000),
+            ("fCombatLowFleeingTargetHitPercent", 0x3e80_0000),
+            ("fCombatLowMaxAttackDistance", 0x4500_0000),
+            ("fAIPowerAttackCreatureChance", 0x4296_0000),
+            ("fAIPowerAttackNPCChance", 0x41a0_0000),
+            ("fAIPowerAttackRecoilBonus", 0x4120_0000),
+            ("fAIPowerAttackKnockdownBonus", 0x4170_0000),
+        ];
+        for (setting, (name, bits)) in TWENTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_MUSIC_UPDATE_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_MUSIC_STOP_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS.value_as_f32(), 2500.0);
+        assert_eq!(COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS.value_as_f32(), 3500.0);
+        assert_eq!(COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO.value_as_f32(), 2.0);
+        assert_eq!(COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP.value_as_f32(), 35000.0);
+        assert_eq!(COMBAT_YIELD_TIME.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_YIELD_RETRY_TIME.value_as_f32(), 600.0);
+        assert_eq!(COMBAT_CONFIDENCE_MODIFIER_MIN.value_as_f32(), -0.5);
+        assert_eq!(COMBAT_CONFIDENCE_MODIFIER_MAX.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT.value_as_f32(), 0.25);
+        assert_eq!(COMBAT_LOW_MAX_ATTACK_DISTANCE.value_as_f32(), 2048.0);
+        assert_eq!(AI_POWER_ATTACK_CREATURE_CHANCE.value_as_f32(), 75.0);
+        assert_eq!(AI_POWER_ATTACK_NPC_CHANCE.value_as_f32(), 20.0);
+        assert_eq!(AI_POWER_ATTACK_KNOCKDOWN_BONUS.value_as_f32(), 15.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twentieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn twenty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAIPowerAttackFatigueBase", 0x4170_0000),
+            ("fAIPowerAttackFatigueMult", 0xc170_0000),
+            ("fDamageWeaponMult", 0x3f80_0000),
+            ("fDamageSkillBase", 0x3e4c_cccd),
+            ("fDamageSkillMult", 0x3fe6_6666),
+            ("fDamageGunWeapCondBase", 0x0000_0000),
+            ("fDamageGunWeapCondMult", 0x3f80_0000),
+            ("fDamageMeleeWeapCondBase", 0x0000_0000),
+            ("fDamageMeleeWeapCondMult", 0x3f80_0000),
+            ("fDamageStrengthBase", 0x3f00_0000),
+            ("fDamageStrengthMult", 0x3f80_0000),
+            ("fDamageToArmorPercentage", 0x3f00_0000),
+            ("fDamagePowerAttackBonus", 0x4040_0000),
+            ("fDamagePowerAttackStandBonus", 0x4080_0000),
+            ("fDamagePowerAttackSideBonus", 0x4040_0000),
+            ("fDamagePowerAttackBackBonus", 0x4040_0000),
+            ("fDamagePowerAttackForwardBonus", 0x4040_0000),
+            ("fDamageSneakAttackMult", 0x4080_0000),
+            ("fAutoAimMaxDistance", 0x4480_0000),
+            ("fAutoAimScreenPercentage", 0x4040_0000),
+            ("fAutoAimMaxDegrees", 0x4120_0000),
+            ("fAutoAimMaxDegrees3rdPerson", 0x4120_0000),
+            ("fAutoAimMaxDegreesVATS", 0x4170_0000),
+            ("fAutoAimMaxDegreesMelee", 0x42b4_0000),
+            ("fAutoAimMaxDegreesMiss", 0x4040_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(AI_POWER_ATTACK_FATIGUE_BASE.value_as_f32(), 15.0);
+        assert_eq!(AI_POWER_ATTACK_FATIGUE_MULT.value_as_f32(), -15.0);
+        assert_eq!(DAMAGE_WEAPON_MULT.value_as_f32(), 1.0);
+        assert_eq!(DAMAGE_SKILL_BASE.value_as_f32(), 0.2);
+        assert_eq!(DAMAGE_SKILL_MULT.value_as_f32(), 1.8);
+        assert_eq!(DAMAGE_GUN_WEAP_COND_BASE.value_as_f32(), 0.0);
+        assert_eq!(DAMAGE_STRENGTH_BASE.value_as_f32(), 0.5);
+        assert_eq!(DAMAGE_POWER_ATTACK_BONUS.value_as_f32(), 3.0);
+        assert_eq!(DAMAGE_POWER_ATTACK_STAND_BONUS.value_as_f32(), 4.0);
+        assert_eq!(DAMAGE_SNEAK_ATTACK_MULT.value_as_f32(), 4.0);
+        assert_eq!(AUTO_AIM_MAX_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES.value_as_f32(), 10.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES_VATS.value_as_f32(), 15.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES_MELEE.value_as_f32(), 90.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES_MISS.value_as_f32(), 3.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn twenty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAutoAimMeleeChaseMult", 0x3f80_0000),
+            ("fAutoAimMissRatioLow", 0x3f5c_28f6),
+            ("fAutoAimMissRatioHigh", 0x3f93_3333),
+            ("fDOFDistanceMult", 0x40a0_0000),
+            ("fIronSightsDOFSwitchSeconds", 0x3e19_999a),
+            ("fIronSightsDOFStrengthCap", 0x3fd9_999a),
+            ("fIronSightsDOFDistance", 0x439b_0000),
+            ("fIronSightsDOFRange", 0x4416_0000),
+            ("fVATSDOFSwitchSeconds", 0x3e19_999a),
+            ("fVATSDOFStrengthCap", 0x3f80_0000),
+            ("fVATSDOFRange", 0x4396_0000),
+            ("fVATSRadialStrength", 0x3e80_0000),
+            ("fVATSRadialRampup", 0x40a0_0000),
+            ("fVATSRadialStart", 0x3e99_999a),
+            ("fIronSightsMotionBlur", 0x3e19_999a),
+            ("fIronSightsGunMotionBlur", 0x3dcc_cccd),
+            ("fMotionBlur", 0x0000_0000),
+            ("fObjectMotionBlur", 0x42c8_0000),
+            ("fVATSPlayerTimeUpdateMult", 0x4040_0000),
+            ("fVATSTargetTimeUpdateMult", 0x3f80_0000),
+            ("fVATSShotBurstTime", 0x3edc_28f6),
+            ("fVATSShotLongBurstTime", 0x3f40_0000),
+            ("iVATSCameraHitDist", 0x0000_0064),
+            ("fVATSCameraMaxTime", 0x41a0_0000),
+            ("fVATSCameraMinTime", 0x0000_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(AUTO_AIM_MELEE_CHASE_MULT.value_as_f32(), 1.0);
+        assert_eq!(AUTO_AIM_MISS_RATIO_LOW.value_as_f32(), 0.86);
+        assert_eq!(AUTO_AIM_MISS_RATIO_HIGH.value_as_f32(), 1.15);
+        assert_eq!(DOF_DISTANCE_MULT.value_as_f32(), 5.0);
+        assert_eq!(IRON_SIGHTS_DOF_SWITCH_SECONDS.value_as_f32(), 0.15);
+        assert_eq!(IRON_SIGHTS_DOF_STRENGTH_CAP.value_as_f32(), 1.7);
+        assert_eq!(IRON_SIGHTS_DOF_DISTANCE.value_as_f32(), 310.0);
+        assert_eq!(IRON_SIGHTS_DOF_RANGE.value_as_f32(), 600.0);
+        assert_eq!(VATS_DOF_RANGE.value_as_f32(), 300.0);
+        assert_eq!(VATS_RADIAL_STRENGTH.value_as_f32(), 0.25);
+        assert_eq!(VATS_RADIAL_START.value_as_f32(), 0.3);
+        assert_eq!(IRON_SIGHTS_GUN_MOTION_BLUR.value_as_f32(), 0.1);
+        assert_eq!(MOTION_BLUR.value_as_f32(), 0.0);
+        assert_eq!(OBJECT_MOTION_BLUR.value_as_f32(), 100.0);
+        assert_eq!(VATS_PLAYER_TIME_UPDATE_MULT.value_as_f32(), 3.0);
+        assert_eq!(VATS_SHOT_BURST_TIME.value_as_f32(), 0.43);
+        assert_eq!(VATS_SHOT_LONG_BURST_TIME.value_as_f32(), 0.75);
+        assert_eq!(VATS_CAMERA_HIT_DIST.value_as_i32(), 100);
+        assert_eq!(VATS_CAMERA_MAX_TIME.value_as_f32(), 20.0);
+        assert_eq!(VATS_CAMERA_MIN_TIME.value_as_f32(), 0.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn twenty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVATSGrenadeDistAimZMult", 0x3ecc_cccd),
+            ("fVATSImageSpaceTransitionTime", 0x3e19_999a),
+            ("fVATSPlaybackDelay", 0x4040_0000),
+            ("fVATSCamTransRBStrengthCap", 0x3f00_0000),
+            ("fVATSCamTransRBRampup", 0x4000_0000),
+            ("fVATSCamTransRBStart", 0x0000_0000),
+            ("fVATSCamTransRBRampDown", 0x0000_0000),
+            ("fVATSCamTransRBDownStart", 0x0000_0000),
+            ("fVATSPlayerDamageMult", 0x3f80_0000),
+            ("fVATSMeleeMaxDistance", 0x4396_0000),
+            ("fVATSMeleeReachMult", 0x4000_0000),
+            ("fVATSStrangerDistance", 0x4340_0000),
+            ("fVATSStrangerOdds", 0x3dcc_cccd),
+            ("iVATSStrangerMaxHP", 0x0000_0032),
+            ("fVatsShotgunSpreadRatio", 0x3f80_0000),
+            ("fVATSParalyzePalmChance", 0x3dcc_cccd),
+            ("fVATSGrenadeSuccessExplodeTimer", 0x0000_0000),
+            ("fVATSGrenadeSuccessMaxDistance", 0x4296_0000),
+            ("fVATSCriticalChanceBonus", 0x4170_0000),
+            ("fVATSH2HWarpDistanceMult", 0x3f00_0000),
+            ("fVATSMeleeWarpDistanceMult", 0x3f00_0000),
+            ("fVATSAutomaticMeleeDamageMult", 0x4000_0000),
+            ("fWeaponConditionJam1", 0x3ecc_cccd),
+            ("fWeaponConditionJam2", 0x3e4c_cccd),
+            ("fWeaponConditionJam3", 0x3dcc_cccd),
+        ];
+        for (setting, (name, bits)) in TWENTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(VATS_GRENADE_DIST_AIM_Z_MULT.value_as_f32(), 0.4);
+        assert_eq!(VATS_IMAGE_SPACE_TRANSITION_TIME.value_as_f32(), 0.15);
+        assert_eq!(VATS_PLAYBACK_DELAY.value_as_f32(), 3.0);
+        assert_eq!(VATS_CAM_TRANS_RB_STRENGTH_CAP.value_as_f32(), 0.5);
+        assert_eq!(VATS_CAM_TRANS_RB_RAMPUP.value_as_f32(), 2.0);
+        assert_eq!(VATS_CAM_TRANS_RB_START.value_as_f32(), 0.0);
+        assert_eq!(VATS_PLAYER_DAMAGE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_MELEE_MAX_DISTANCE.value_as_f32(), 300.0);
+        assert_eq!(VATS_STRANGER_DISTANCE.value_as_f32(), 192.0);
+        assert_eq!(VATS_STRANGER_ODDS.value_as_f32(), 0.1);
+        assert_eq!(VATS_STRANGER_MAX_HP.value_as_i32(), 50);
+        assert_eq!(VATS_GRENADE_SUCCESS_MAX_DISTANCE.value_as_f32(), 75.0);
+        assert_eq!(VATS_CRITICAL_CHANCE_BONUS.value_as_f32(), 15.0);
+        assert_eq!(VATS_H2H_WARP_DISTANCE_MULT.value_as_f32(), 0.5);
+        assert_eq!(WEAPON_CONDITION_JAM1.value_as_f32(), 0.4);
+        assert_eq!(WEAPON_CONDITION_JAM2.value_as_f32(), 0.2);
+        assert_eq!(WEAPON_CONDITION_JAM3.value_as_f32(), 0.1);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
+    fn twenty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fWeaponConditionJam4", 0x3d4c_cccd),
+            ("fWeaponConditionJam5", 0x0000_0000),
+            ("fWeaponConditionJam6", 0x0000_0000),
+            ("fWeaponConditionJam7", 0x0000_0000),
+            ("fWeaponConditionJam8", 0x0000_0000),
+            ("fWeaponConditionJam9", 0x0000_0000),
+            ("fWeaponConditionJam10", 0x0000_0000),
+            ("fWeaponConditionRateOfFire1", 0x3f00_0000),
+            ("fWeaponConditionRateOfFire2", 0x3f0c_cccd),
+            ("fWeaponConditionRateOfFire3", 0x3f19_999a),
+            ("fWeaponConditionRateOfFire4", 0x3f26_6666),
+            ("fWeaponConditionRateOfFire5", 0x3f33_3333),
+            ("fWeaponConditionRateOfFire6", 0x3f40_0000),
+            ("fWeaponConditionRateOfFire7", 0x3f4c_cccd),
+            ("fWeaponConditionRateOfFire8", 0x3f59_999a),
+            ("fWeaponConditionRateOfFire9", 0x3f66_6666),
+            ("fWeaponConditionRateOfFire10", 0x3f80_0000),
+            ("fWeaponConditionReloadJam1", 0x3f80_0000),
+            ("fWeaponConditionReloadJam2", 0x3f40_0000),
+            ("fWeaponConditionReloadJam3", 0x3f00_0000),
+            ("fWeaponConditionReloadJam4", 0x3e80_0000),
+            ("fWeaponConditionReloadJam5", 0x3dcc_cccd),
+            ("fWeaponConditionReloadJam6", 0x0000_0000),
+            ("fWeaponConditionReloadJam7", 0x0000_0000),
+            ("fWeaponConditionReloadJam8", 0x0000_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(WEAPON_CONDITION_JAM4.value_as_f32(), 0.05);
+        assert_eq!(WEAPON_CONDITION_JAM5.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM6.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM7.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM8.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM9.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_JAM10.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE1.value_as_f32(), 0.5);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE2.value_as_f32(), 0.55);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE3.value_as_f32(), 0.6);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE4.value_as_f32(), 0.65);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE5.value_as_f32(), 0.7);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE6.value_as_f32(), 0.75);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE7.value_as_f32(), 0.8);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE8.value_as_f32(), 0.85);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE9.value_as_f32(), 0.9);
+        assert_eq!(WEAPON_CONDITION_RATE_OF_FIRE10.value_as_f32(), 1.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM1.value_as_f32(), 1.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM2.value_as_f32(), 0.75);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM3.value_as_f32(), 0.5);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM4.value_as_f32(), 0.25);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM5.value_as_f32(), 0.1);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM6.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM7.value_as_f32(), 0.0);
+        assert_eq!(WEAPON_CONDITION_RELOAD_JAM8.value_as_f32(), 0.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -2919,7 +6560,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 250] = [
+        let initializers: [fn(); 600] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -3170,6 +6811,356 @@ mod tests {
             initialize_setting_karma_mod_murdering_non_evil_npc,
             initialize_setting_karma_mod_murdering_non_evil_creature,
             initialize_setting_karma_mod_stealing,
+            initialize_setting_karma_min,
+            initialize_setting_karma_max,
+            initialize_setting_follow_walk_max_speedup_multiplier,
+            initialize_setting_follow_walk_min_slowdown_multiplier,
+            initialize_setting_follow_run_max_speedup_multiplier,
+            initialize_setting_follow_run_min_slowdown_multiplier,
+            initialize_setting_follow_slowdown_zone_width,
+            initialize_setting_follow_stop_zone_min_mult,
+            initialize_setting_follow_walk_zone_mult,
+            initialize_setting_follow_match_speed_zone_width,
+            initialize_setting_follow_extra_catch_up_speed_mult,
+            initialize_setting_follow_space_between_followers,
+            initialize_setting_radiation_avoid_threshold,
+            initialize_setting_detection_large_actor_threshold,
+            initialize_setting_detection_large_actor_size_mult,
+            initialize_setting_avd_health_endurance_mult,
+            initialize_setting_avd_health_endurance_offset,
+            initialize_setting_avd_health_level_mult,
+            initialize_setting_avd_npc_health_endurance_mult,
+            initialize_setting_avd_npc_health_endurance_offset,
+            initialize_setting_avd_npc_health_level_mult,
+            initialize_setting_avd_action_points_mult,
+            initialize_setting_avd_action_points_base,
+            initialize_setting_avd_carry_weight_mult,
+            initialize_setting_avd_carry_weights_base,
+            initialize_setting_avd_default_body_part_condition,
+            initialize_setting_avd_heal_rate_endurance_6_bonus,
+            initialize_setting_avd_heal_rate_endurance_7_bonus,
+            initialize_setting_avd_heal_rate_endurance_8_bonus,
+            initialize_setting_avd_heal_rate_endurance_9_bonus,
+            initialize_setting_avd_heal_rate_endurance_10_bonus,
+            initialize_setting_avd_crit_luck_base,
+            initialize_setting_avd_crit_luck_mult,
+            initialize_setting_avd_melee_damage_strength_offset,
+            initialize_setting_avd_melee_damage_strength_mult,
+            initialize_setting_avd_skill_luck_bonus_mult,
+            initialize_setting_avd_skill_barter_base,
+            initialize_setting_avd_skill_big_guns_base,
+            initialize_setting_avd_skill_energy_weapons_base,
+            initialize_setting_avd_skill_explosives_base,
+            initialize_setting_avd_skill_lockpick_base,
+            initialize_setting_avd_skill_medicine_base,
+            initialize_setting_avd_skill_melee_weapons_base,
+            initialize_setting_avd_skill_repair_base,
+            initialize_setting_avd_skill_science_base,
+            initialize_setting_avd_skill_small_guns_base,
+            initialize_setting_avd_skill_sneak_base,
+            initialize_setting_avd_skill_speech_base,
+            initialize_setting_avd_skill_unarmed_base,
+            initialize_setting_avd_skill_primary_bonus_mult,
+            initialize_setting_avd_tag_skill_bonus,
+            initialize_setting_avd_poison_resist_endurance_mult,
+            initialize_setting_avd_poison_resist_endurance_offset,
+            initialize_setting_avd_rad_resist_endurance_mult,
+            initialize_setting_avd_rad_resist_endurance_offset,
+            initialize_setting_avd_unarmed_damage_mult,
+            initialize_setting_avd_unarmed_damage_base,
+            initialize_setting_ai_melee_weapon_mult,
+            initialize_setting_ai_melee_armor_mult,
+            initialize_setting_ai_melee_hand_mult,
+            initialize_setting_ai_ranged_weapon_mult,
+            initialize_setting_ai_magic_spell_mult,
+            initialize_setting_ai_rang_magic_spell_mult,
+            initialize_setting_ai_flee_health_mult,
+            initialize_setting_ai_flee_conf_base,
+            initialize_setting_ai_flee_conf_mult,
+            initialize_setting_ai_flee_max_hit_count,
+            initialize_setting_ai_flee_success_timeout,
+            initialize_setting_ai_dodge_favor_left_right_mult,
+            initialize_setting_ai_dodge_decision_base,
+            initialize_setting_ai_dodge_walk_chance,
+            initialize_setting_ai_dodge_vertical_ranged_attack_mult,
+            initialize_setting_detection_event_expire_time,
+            initialize_setting_ai_face_target_animation_angle,
+            initialize_setting_player_target_combat_distance,
+            initialize_setting_combat_target_player_soft_cap,
+            initialize_setting_combat_splash_damage_min_radius,
+            initialize_setting_combat_splash_damage_min_damage,
+            initialize_setting_combat_splash_damage_max_speed,
+            initialize_setting_avoid_hurting_non_targets_responsibility,
+            initialize_setting_dangerous_projectile_explosion_damage,
+            initialize_setting_dangerous_projectile_explosion_radius,
+            initialize_setting_dangerous_object_explosion_damage,
+            initialize_setting_dangerous_object_explosion_radius,
+            initialize_setting_combat_avoid_threats_chance,
+            initialize_setting_explosive_projectile_blocked_wait_time,
+            initialize_setting_explosive_projectile_blocked_reset_time,
+            initialize_setting_combat_find_better_weapon_time,
+            initialize_setting_combat_disarmed_find_better_weapon_time,
+            initialize_setting_combat_disarmed_find_better_weapon_initial_time,
+            initialize_setting_pickup_weapon_min_dps_improvement_percent,
+            initialize_setting_pickup_weapon_unarmed_distance_min,
+            initialize_setting_pickup_weapon_unarmed_distance_max,
+            initialize_setting_pickup_weapon_melee_distance_min,
+            initialize_setting_pickup_weapon_melee_distance_max,
+            initialize_setting_pickup_weapon_ranged_distance_min,
+            initialize_setting_pickup_weapon_ranged_distance_max,
+            initialize_setting_disarmed_pickup_weapon_distance_mult,
+            initialize_setting_pickup_weapon_target_unreachable_distance_mult,
+            initialize_setting_pickup_weapon_ranged_melee_dps_ratio_threshold,
+            initialize_setting_pickup_weapon_distance_min_max_dps_mult,
+            initialize_setting_pickup_weapon_melee_weapon_dps_mult,
+            initialize_setting_pickup_item_distance_fudge,
+            initialize_setting_grenade_high_arc_speed_percentage,
+            initialize_setting_cover_evaluation_last_seen_expire_time,
+            initialize_setting_cover_fired_projectile_expire_time,
+            initialize_setting_cover_wait_reload_clip_percent,
+            initialize_setting_cover_firing_reload_clip_percent,
+            initialize_setting_embedded_weapon_switch_chance,
+            initialize_setting_embedded_weapon_switch_time,
+            initialize_setting_movement_target_avoid_radius_mult,
+            initialize_setting_movement_target_avoid_radius,
+            initialize_setting_movement_target_avoid_cost,
+            initialize_setting_movement_near_target_avoid_radius,
+            initialize_setting_movement_near_target_avoid_cost,
+            initialize_setting_combat_iron_sights_distance,
+            initialize_setting_combat_iron_sights_range_mult,
+            initialize_setting_target_moved_repath_length,
+            initialize_setting_target_moved_covered_move_repath_length,
+            initialize_setting_target_moved_repath_length_low,
+            initialize_setting_ballistic_projectile_path_pick_segments,
+            initialize_setting_grenade_throw_hit_fraction_threshold,
+            initialize_setting_npc_max_gun_wobble_angle,
+            initialize_setting_melee_movement_restrictions_update_time,
+            initialize_setting_automatic_weapon_burst_fire_time,
+            initialize_setting_automatic_weapon_burst_cooldown_time,
+            initialize_setting_combat_absolute_max_range_mult,
+            initialize_setting_combat_current_weapon_absolute_max_range_mult,
+            initialize_setting_combat_projectile_max_range_optimal_mult,
+            initialize_setting_combat_cover_max_range_mult,
+            initialize_setting_combat_missile_stick_depth,
+            initialize_setting_combat_missile_impale_depth,
+            initialize_setting_combat_pathing_look_ahead_delta,
+            initialize_setting_covered_advance_min_advance_distance_min,
+            initialize_setting_covered_advance_min_advance_distance_max,
+            initialize_setting_combat_group_fleeing_target_lost_remove_time,
+            initialize_setting_combat_group_fleeing_target_lost_remove_distance_time,
+            initialize_setting_combat_group_fleeing_target_lost_remove_distance,
+            initialize_setting_combat_target_lost_remove_time,
+            initialize_setting_combat_target_lost_remove_distance_time,
+            initialize_setting_combat_target_lost_remove_distance,
+            initialize_setting_combat_target_lost_remove_search_count,
+            initialize_setting_combat_search_target_hidden_remove_time,
+            initialize_setting_combat_search_target_hidden_max_time,
+            initialize_setting_combat_los_buffer_time,
+            initialize_setting_combat_detection_buffer_time,
+            initialize_setting_combat_detection_lost_time,
+            initialize_setting_combat_follow_sneak_follow_radius,
+            initialize_setting_combat_follow_radius_mult,
+            initialize_setting_combat_follow_radius_min,
+            initialize_setting_combat_follow_radius_base,
+            initialize_setting_combat_teammate_follow_radius_mult,
+            initialize_setting_combat_teammate_follow_radius_min,
+            initialize_setting_combat_teammate_follow_radius_base,
+            initialize_setting_combat_guard_radius_mult,
+            initialize_setting_combat_guard_radius_min,
+            initialize_setting_combat_location_target_radius_min,
+            initialize_setting_combat_guard_follow_buffer_distance,
+            initialize_setting_combat_item_restore_timer,
+            initialize_setting_combat_item_buff_timer,
+            initialize_setting_combat_inventory_update_timer,
+            initialize_setting_combat_firing_arc_stationary_turn_mult,
+            initialize_setting_combat_radius_min_mult,
+            initialize_setting_combat_move_to_actor_buffer_distance,
+            initialize_setting_combat_hide_failed_target_distance,
+            initialize_setting_combat_flee_wait_time,
+            initialize_setting_combat_flee_min_ally_distance,
+            initialize_setting_combat_flee_max_ally_distance,
+            initialize_setting_combat_flee_max_door_distance,
+            initialize_setting_combat_flee_min_cover_distance,
+            initialize_setting_combat_flee_max_cover_distance,
+            initialize_setting_combat_flee_normal_distance,
+            initialize_setting_combat_flee_boost_confidence_target_radius,
+            initialize_setting_combat_flee_target_avoid_radius,
+            initialize_setting_combat_flee_target_gather_radius,
+            initialize_setting_combat_flee_target_avoid_cost,
+            initialize_setting_combat_flee_last_door_restrict_time,
+            initialize_setting_combat_flee_use_door_restrict_time,
+            initialize_setting_combat_flee_initial_door_restrict_chance,
+            initialize_setting_combat_flee_door_target_check_distance,
+            initialize_setting_combat_search_update_time,
+            initialize_setting_combat_search_area_update_time,
+            initialize_setting_combat_search_sight_radius,
+            initialize_setting_combat_search_exterior_min_radius,
+            initialize_setting_combat_search_exterior_medium_radius,
+            initialize_setting_combat_search_exterior_max_radius,
+            initialize_setting_combat_search_interior_min_radius,
+            initialize_setting_combat_search_interior_medium_radius,
+            initialize_setting_combat_search_interior_max_radius,
+            initialize_setting_combat_search_buffer_distance,
+            initialize_setting_combat_search_location_remove_distance,
+            initialize_setting_combat_search_max_search_door_failure,
+            initialize_setting_combat_search_look_time,
+            initialize_setting_combat_search_check_destination_max_distance,
+            initialize_setting_combat_search_check_destination_mid_distance,
+            initialize_setting_combat_search_check_destination_min_distance,
+            initialize_setting_combat_search_check_destination_time,
+            initialize_setting_combat_search_check_investigate_max_distance,
+            initialize_setting_combat_search_check_investigate_time,
+            initialize_setting_combat_search_check_investigate_initial_time,
+            initialize_setting_combat_search_check_door_distance,
+            initialize_setting_combat_search_check_door_moving_distance,
+            initialize_setting_combat_search_check_door_low_distance,
+            initialize_setting_combat_search_check_door_moving_time,
+            initialize_setting_combat_dialogue_attack_min_elapsed_time,
+            initialize_setting_combat_dialogue_attack_max_elapsed_time,
+            initialize_setting_combat_dialogue_fire_explosive_min_elapsed_time,
+            initialize_setting_combat_dialogue_fire_explosive_max_elapsed_time,
+            initialize_setting_combat_dialogue_avoid_threat_min_elapsed_time,
+            initialize_setting_combat_dialogue_avoid_threat_max_elapsed_time,
+            initialize_setting_combat_dialogue_flee_min_elapsed_time,
+            initialize_setting_combat_dialogue_flee_max_elapsed_time,
+            initialize_setting_combat_detection_dialogue_min_elapsed_time,
+            initialize_setting_combat_detection_dialogue_max_elapsed_time,
+            initialize_setting_combat_detection_dialogue_idle_min_elapsed_time,
+            initialize_setting_combat_detection_dialogue_idle_max_elapsed_time,
+            initialize_setting_combat_threat_extrude_velocity_threshold,
+            initialize_setting_combat_threat_extrude_time,
+            initialize_setting_combat_threat_negative_extrude_time,
+            initialize_setting_combat_threat_timed_explosion_length,
+            initialize_setting_combat_threat_explosive_object_threat_time,
+            initialize_setting_combat_threat_dangerous_object_health,
+            initialize_setting_combat_threat_significant_score,
+            initialize_setting_combat_threat_avoid_cost,
+            initialize_setting_combat_threat_proximity_explosion_avoid_time,
+            initialize_setting_combat_music_update_time,
+            initialize_setting_combat_music_stop_time,
+            initialize_setting_combat_music_near_combat_inner_radius,
+            initialize_setting_combat_music_near_combat_outer_radius,
+            initialize_setting_combat_music_player_targeted_threat_ratio,
+            initialize_setting_combat_music_group_threat_ratio_timer,
+            initialize_setting_combat_music_group_threat_ratio_min,
+            initialize_setting_combat_music_group_threat_ratio_max,
+            initialize_setting_combat_music_player_near_strength_mult,
+            initialize_setting_combat_music_player_combat_strength_cap,
+            initialize_setting_combat_cluster_update_time,
+            initialize_setting_combat_yield_time,
+            initialize_setting_combat_yield_retry_time,
+            initialize_setting_combat_strength_update_time,
+            initialize_setting_combat_threat_ratio_update_time,
+            initialize_setting_combat_group_combat_strength_update_time,
+            initialize_setting_combat_confidence_modifier_min,
+            initialize_setting_combat_confidence_modifier_max,
+            initialize_setting_combat_low_target_hit_percent,
+            initialize_setting_combat_low_fleeing_target_hit_percent,
+            initialize_setting_combat_low_max_attack_distance,
+            initialize_setting_ai_power_attack_creature_chance,
+            initialize_setting_ai_power_attack_npc_chance,
+            initialize_setting_ai_power_attack_recoil_bonus,
+            initialize_setting_ai_power_attack_knockdown_bonus,
+            initialize_setting_ai_power_attack_fatigue_base,
+            initialize_setting_ai_power_attack_fatigue_mult,
+            initialize_setting_damage_weapon_mult,
+            initialize_setting_damage_skill_base,
+            initialize_setting_damage_skill_mult,
+            initialize_setting_damage_gun_weap_cond_base,
+            initialize_setting_damage_gun_weap_cond_mult,
+            initialize_setting_damage_melee_weap_cond_base,
+            initialize_setting_damage_melee_weap_cond_mult,
+            initialize_setting_damage_strength_base,
+            initialize_setting_damage_strength_mult,
+            initialize_setting_damage_to_armor_percentage,
+            initialize_setting_damage_power_attack_bonus,
+            initialize_setting_damage_power_attack_stand_bonus,
+            initialize_setting_damage_power_attack_side_bonus,
+            initialize_setting_damage_power_attack_back_bonus,
+            initialize_setting_damage_power_attack_forward_bonus,
+            initialize_setting_damage_sneak_attack_mult,
+            initialize_setting_auto_aim_max_distance,
+            initialize_setting_auto_aim_screen_percentage,
+            initialize_setting_auto_aim_max_degrees,
+            initialize_setting_auto_aim_max_degrees_3rd_person,
+            initialize_setting_auto_aim_max_degrees_vats,
+            initialize_setting_auto_aim_max_degrees_melee,
+            initialize_setting_auto_aim_max_degrees_miss,
+            initialize_setting_auto_aim_melee_chase_mult,
+            initialize_setting_auto_aim_miss_ratio_low,
+            initialize_setting_auto_aim_miss_ratio_high,
+            initialize_setting_dof_distance_mult,
+            initialize_setting_iron_sights_dof_switch_seconds,
+            initialize_setting_iron_sights_dof_strength_cap,
+            initialize_setting_iron_sights_dof_distance,
+            initialize_setting_iron_sights_dof_range,
+            initialize_setting_vats_dof_switch_seconds,
+            initialize_setting_vats_dof_strength_cap,
+            initialize_setting_vats_dof_range,
+            initialize_setting_vats_radial_strength,
+            initialize_setting_vats_radial_rampup,
+            initialize_setting_vats_radial_start,
+            initialize_setting_iron_sights_motion_blur,
+            initialize_setting_iron_sights_gun_motion_blur,
+            initialize_setting_motion_blur,
+            initialize_setting_object_motion_blur,
+            initialize_setting_vats_player_time_update_mult,
+            initialize_setting_vats_target_time_update_mult,
+            initialize_setting_vats_shot_burst_time,
+            initialize_setting_vats_shot_long_burst_time,
+            initialize_setting_vats_camera_hit_dist,
+            initialize_setting_vats_camera_max_time,
+            initialize_setting_vats_camera_min_time,
+            initialize_setting_vats_grenade_dist_aim_z_mult,
+            initialize_setting_vats_image_space_transition_time,
+            initialize_setting_vats_playback_delay,
+            initialize_setting_vats_cam_trans_rb_strength_cap,
+            initialize_setting_vats_cam_trans_rb_rampup,
+            initialize_setting_vats_cam_trans_rb_start,
+            initialize_setting_vats_cam_trans_rb_ramp_down,
+            initialize_setting_vats_cam_trans_rb_down_start,
+            initialize_setting_vats_player_damage_mult,
+            initialize_setting_vats_melee_max_distance,
+            initialize_setting_vats_melee_reach_mult,
+            initialize_setting_vats_stranger_distance,
+            initialize_setting_vats_stranger_odds,
+            initialize_setting_vats_stranger_max_hp,
+            initialize_setting_vats_shotgun_spread_ratio,
+            initialize_setting_vats_paralyze_palm_chance,
+            initialize_setting_vats_grenade_success_explode_timer,
+            initialize_setting_vats_grenade_success_max_distance,
+            initialize_setting_vats_critical_chance_bonus,
+            initialize_setting_vats_h2h_warp_distance_mult,
+            initialize_setting_vats_melee_warp_distance_mult,
+            initialize_setting_vats_automatic_melee_damage_mult,
+            initialize_setting_weapon_condition_jam1,
+            initialize_setting_weapon_condition_jam2,
+            initialize_setting_weapon_condition_jam3,
+            initialize_setting_weapon_condition_jam4,
+            initialize_setting_weapon_condition_jam5,
+            initialize_setting_weapon_condition_jam6,
+            initialize_setting_weapon_condition_jam7,
+            initialize_setting_weapon_condition_jam8,
+            initialize_setting_weapon_condition_jam9,
+            initialize_setting_weapon_condition_jam10,
+            initialize_setting_weapon_condition_rate_of_fire1,
+            initialize_setting_weapon_condition_rate_of_fire2,
+            initialize_setting_weapon_condition_rate_of_fire3,
+            initialize_setting_weapon_condition_rate_of_fire4,
+            initialize_setting_weapon_condition_rate_of_fire5,
+            initialize_setting_weapon_condition_rate_of_fire6,
+            initialize_setting_weapon_condition_rate_of_fire7,
+            initialize_setting_weapon_condition_rate_of_fire8,
+            initialize_setting_weapon_condition_rate_of_fire9,
+            initialize_setting_weapon_condition_rate_of_fire10,
+            initialize_setting_weapon_condition_reload_jam1,
+            initialize_setting_weapon_condition_reload_jam2,
+            initialize_setting_weapon_condition_reload_jam3,
+            initialize_setting_weapon_condition_reload_jam4,
+            initialize_setting_weapon_condition_reload_jam5,
+            initialize_setting_weapon_condition_reload_jam6,
+            initialize_setting_weapon_condition_reload_jam7,
+            initialize_setting_weapon_condition_reload_jam8,
         ];
         for initialize in initializers {
             initialize();
@@ -3194,8 +7185,36 @@ mod tests {
         assert_eq!(found, Some(NINTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(ELEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(ELEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWELFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWELFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FOURTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FOURTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SIXTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SIXTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(SEVENTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(SEVENTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(EIGHTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(EIGHTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(NINETEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(NINETEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_FOURTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 250);
+            assert_eq!(collection.registered_count(), 600);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
