@@ -664,3 +664,117 @@ mod acc1r_tests {
         assert_eq!(std::mem::size_of::<MiddleLowProcessState>(), 0xb8);
     }
 }
+
+/// Player character state (RTTI class PlayerCharacter): the player object interleaved with the actor process family in the same original unit. Each field is proven by the single-load accessor body that reads it.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct PlayerCharacterState {
+    _pad_0x0: [u8; 32],
+    /// Field at byte offset 0x20.
+    pub field_0x20: f32,
+    _pad_0x24: [u8; 300],
+    /// Field at byte offset 0x150.
+    pub field_0x150: i32,
+    _pad_0x154: [u8; 1264],
+    /// Field at byte offset 0x644.
+    pub field_0x644: u8,
+    _pad_0x645: [u8; 75],
+    /// Field at byte offset 0x690.
+    pub field_0x690: i32,
+    /// Field at byte offset 0x694.
+    pub field_0x694: i32,
+    _pad_0x698: [u8; 284],
+    /// Field at byte offset 0x7b4.
+    pub field_0x7b4: i32,
+    _pad_0x7b8: [u8; 324],
+    /// Field at byte offset 0x8fc.
+    pub field_0x8fc: i32,
+    _pad_0x900: [u8; 24],
+    /// Field at byte offset 0x918.
+    pub field_0x918: i32,
+}
+
+impl Default for PlayerCharacterState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl PlayerCharacterState {
+    /// Float field at byte offset 0x20.
+    pub fn field_0x20(&self) -> f32 {
+        self.field_0x20
+    }
+    /// Dword field at byte offset 0x150.
+    pub fn field_0x150(&self) -> i32 {
+        self.field_0x150
+    }
+    /// Byte field at byte offset 0x644.
+    pub fn field_0x644(&self) -> u8 {
+        self.field_0x644
+    }
+    /// Dword field at byte offset 0x690.
+    pub fn field_0x690(&self) -> i32 {
+        self.field_0x690
+    }
+    /// Dword field at byte offset 0x694.
+    pub fn field_0x694(&self) -> i32 {
+        self.field_0x694
+    }
+    /// Address of the integer field at byte offset 0x7b4.
+    pub fn field_0x7b4_ref(&self) -> &i32 {
+        &self.field_0x7b4
+    }
+    /// Dword field at byte offset 0x8fc.
+    pub fn field_0x8fc(&self) -> i32 {
+        self.field_0x8fc
+    }
+    /// Dword field at byte offset 0x918.
+    pub fn field_0x918(&self) -> i32 {
+        self.field_0x918
+    }
+}
+
+#[cfg(test)]
+mod acc4_tests {
+    use super::*;
+
+    #[test]
+    fn player_character_layout() {
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x20), 0x20);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x150), 0x150);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x644), 0x644);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x690), 0x690);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x694), 0x694);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x7b4), 0x7b4);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x8fc), 0x8fc);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x918), 0x918);
+        assert_eq!(std::mem::size_of::<PlayerCharacterState>(), 0x91c);
+    }
+
+    #[test]
+    fn player_character_fields() {
+        let mut s = PlayerCharacterState::default();
+        s.field_0x20 = -0.5;
+        assert_eq!(s.field_0x20().to_bits(), 0xbf00_0000);
+        s.field_0x150 = -123_456;
+        assert_eq!(s.field_0x150(), -123_456);
+        s.field_0x644 = 0xa5;
+        assert_eq!(s.field_0x644(), 0xa5);
+        s.field_0x690 = 111;
+        s.field_0x694 = 222;
+        assert_eq!(s.field_0x690(), 111);
+        assert_eq!(s.field_0x694(), 222);
+        s.field_0x7b4 = 77;
+        assert_eq!(s.field_0x7b4_ref(), &77);
+        let base = &s as *const PlayerCharacterState as usize;
+        let addr = s.field_0x7b4_ref() as *const i32 as usize;
+        assert_eq!(addr - base, 0x7b4);
+        s.field_0x8fc = 0x0102_0304;
+        assert_eq!(s.field_0x8fc(), 0x0102_0304);
+        s.field_0x918 = -2_147_483_647;
+        assert_eq!(s.field_0x918(), -2_147_483_647);
+    }
+}

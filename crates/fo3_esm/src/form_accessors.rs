@@ -339,3 +339,120 @@ mod tests {
         assert_eq!(s.constant_float_one(1, 2, 3).to_bits(), 0x3f80_0000);
     }
 }
+
+/// Entry point perk entry form state (RTTI class BGSEntryPointPerkEntry). Its proven field is the signed byte at 0x9.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct BgsEntryPointPerkEntryState {
+    _pad_0x0: [u8; 9],
+    /// Field at byte offset 0x9.
+    pub field_0x9: i8,
+}
+
+impl Default for BgsEntryPointPerkEntryState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl BgsEntryPointPerkEntryState {
+    /// Signed byte field at byte offset 0x9.
+    pub fn field_0x9(&self) -> i8 {
+        self.field_0x9
+    }
+}
+
+/// Non-player character form state (RTTI class TESNPC). Its proven field is the unsigned dword at 0x1b4.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesNpcState {
+    _pad_0x0: [u8; 436],
+    /// Field at byte offset 0x1b4.
+    pub field_0x1b4: u32,
+}
+
+impl Default for TesNpcState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesNpcState {
+    /// Unsigned dword field at byte offset 0x1b4.
+    pub fn field_0x1b4(&self) -> u32 {
+        self.field_0x1b4
+    }
+}
+
+/// Actor base form state (RTTI class TESActorBase). The proven
+/// member sits on the interface subobject at byte offset 0x100
+/// and returns the address of the enclosing complete object:
+/// the subobject address minus 0x100.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesActorBaseState {
+    _pad_0x0: [u8; 256],
+    /// Interface subobject at byte offset 0x100.
+    pub member_0x100: TesActorBaseMemberState,
+}
+
+impl Default for TesActorBaseState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+/// The interface subobject carried at byte offset 0x100 of the
+/// actor base form. It carries no proven field of its own.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TesActorBaseMemberState;
+
+impl TesActorBaseMemberState {
+    /// Address of the enclosing actor base object: this
+    /// subobject's address minus 0x100.
+    pub fn enclosing_base_ref(&self) -> &TesActorBaseState {
+        unsafe {
+            &*((self as *const Self as *const u8).sub(0x100) as *const TesActorBaseState)
+        }
+    }
+}
+
+#[cfg(test)]
+mod acc4_tests {
+    use super::*;
+
+    #[test]
+    fn perk_entry_signed_byte_field() {
+        let mut s = BgsEntryPointPerkEntryState::default();
+        s.field_0x9 = -5;
+        assert_eq!(s.field_0x9(), -5);
+        s.field_0x9 = 127;
+        assert_eq!(s.field_0x9(), 127);
+        assert_eq!(std::mem::offset_of!(BgsEntryPointPerkEntryState, field_0x9), 0x9);
+        assert_eq!(std::mem::size_of::<BgsEntryPointPerkEntryState>(), 0xa);
+    }
+
+    #[test]
+    fn npc_unsigned_dword_field() {
+        let mut s = TesNpcState::default();
+        s.field_0x1b4 = 3_735_928_559;
+        assert_eq!(s.field_0x1b4(), 3_735_928_559);
+        assert_eq!(std::mem::offset_of!(TesNpcState, field_0x1b4), 0x1b4);
+        assert_eq!(std::mem::size_of::<TesNpcState>(), 0x1b8);
+    }
+
+    #[test]
+    fn actor_base_enclosing_address() {
+        let s = TesActorBaseState::default();
+        assert_eq!(std::mem::offset_of!(TesActorBaseState, member_0x100), 0x100);
+        assert_eq!(std::mem::size_of::<TesActorBaseState>(), 0x100);
+        let base = s.member_0x100.enclosing_base_ref() as *const TesActorBaseState;
+        assert_eq!(base, &s as *const TesActorBaseState);
+    }
+}

@@ -234,4 +234,5 @@ mod tests {
 }
 
 pub mod rtti_objects;
-pub mod mobile_object; 
+pub mod mobile_object;
+pub mod bound_accessors; 
