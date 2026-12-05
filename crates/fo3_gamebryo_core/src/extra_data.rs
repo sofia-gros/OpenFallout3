@@ -2392,8 +2392,50 @@ impl ExtraData {
         match self {
             ExtraData::ExtraByteValue26(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraByteValue31(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraIntValue0E(v) if byte_offset == 0xC => Some(v.value as u8),
+            ExtraData::ExtraByteValue4A(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue50(v) if byte_offset == 0xD => Some(v.field_0d),
             ExtraData::ExtraEnableParentRef(v) if byte_offset == 0x10 => Some(v.flags),
+            _ => None,
+        }
+    }
+
+    /// The payload bytes in entry order, starting at the given
+    /// entry-relative byte offset, for the classes whose payload is
+    /// a fixed sequence of words compared as a byte range. Only the
+    /// first payload position (offset 0x0C) is exposed, and a count
+    /// past the class's payload width returns None. Float fields
+    /// contribute their bit patterns in little-endian order, so the
+    /// returned bytes are the exact bytes a memory comparison over
+    /// the payload would read. Every other class returns None.
+    pub fn payload_byte_range(&self, byte_offset: usize, byte_count: usize) -> Option<Vec<u8>> {
+        match self {
+            ExtraData::ExtraStartingPosition(v) if byte_offset == 0xC && byte_count <= 24 => {
+                let mut bytes = Vec::with_capacity(byte_count);
+                for field in v.rotation.iter().chain(v.position.iter()) {
+                    bytes.extend_from_slice(&field.to_bits().to_le_bytes());
+                }
+                bytes.truncate(byte_count);
+                Some(bytes)
+            }
+            ExtraData::ExtraPackageStartLocation(v) if byte_offset == 0xC && byte_count <= 20 => {
+                let mut bytes = Vec::with_capacity(byte_count);
+                bytes.extend_from_slice(&v.location.to_le_bytes());
+                for field in v.position.iter() {
+                    bytes.extend_from_slice(&field.to_bits().to_le_bytes());
+                }
+                bytes.extend_from_slice(&v.z_angle.to_bits().to_le_bytes());
+                bytes.truncate(byte_count);
+                Some(bytes)
+            }
+            ExtraData::ExtraTimedValue(v) if byte_offset == 0xC && byte_count <= 16 => {
+                let mut bytes = Vec::with_capacity(byte_count);
+                for word in v.timed.words.iter() {
+                    bytes.extend_from_slice(&word.to_le_bytes());
+                }
+                bytes.truncate(byte_count);
+                Some(bytes)
+            }
             _ => None,
         }
     }
@@ -2680,6 +2722,47 @@ impl ExtraData {
         self.payload_dword_at(0xC) != cast.payload_dword_at(0xC)
     }
 
+    /// The cast-compare sequence for the kinds whose payload is a
+    /// single byte: cast the other entry to the kind (a failed cast
+    /// differs), run the base comparison on the original argument
+    /// (a difference differs), then compare only the payload byte
+    /// at +0x0C. The remaining bytes of the payload word, and any
+    /// later payload fields, have no effect on the result; this
+    /// sequence is deliberately not the dword sequence, which would
+    /// report a difference whenever any of those other bytes
+    /// differ.
+    fn differs_from_kind_byte(&self, other: Option<&ExtraData>, kind_type: u8) -> bool {
+        let cast = match Self::cast_to_kind(other, kind_type) {
+            Some(e) => e,
+            None => return true,
+        };
+        if self.base_differs(other) {
+            return true;
+        }
+        self.payload_byte_at(0xC) != cast.payload_byte_at(0xC)
+    }
+
+    /// The cast-compare sequence for the kinds whose payload is a
+    /// fixed byte range: cast the other entry to the kind (a failed
+    /// cast differs), run the base comparison on the original
+    /// argument (a difference differs), then compare the first
+    /// `byte_count` payload bytes as a byte sequence. The
+    /// comparison is over the bytes themselves (the first differing
+    /// byte decides), not over any numeric interpretation of the
+    /// fields the bytes encode: identical bit patterns never
+    /// differ, and bit patterns that differ always differ, even
+    /// when the fields they encode would compare equal as floats.
+    fn differs_from_kind_bytes(&self, other: Option<&ExtraData>, kind_type: u8, byte_count: usize) -> bool {
+        let cast = match Self::cast_to_kind(other, kind_type) {
+            Some(e) => e,
+            None => return true,
+        };
+        if self.base_differs(other) {
+            return true;
+        }
+        self.payload_byte_range(0xC, byte_count) != cast.payload_byte_range(0xC, byte_count)
+    }
+
     /// Whether this entry differs from the other entry under the
     /// random-teleport-marker comparison (kind type byte 59, direct
     /// cast-compare: payload dword only, no base comparison).
@@ -2818,6 +2901,107 @@ impl ExtraData {
     /// under the unordered float comparison).
     pub fn differs_from_radiation(&self, other: Option<&ExtraData>) -> bool {
         self.differs_from_kind_float(other, 93)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// cell-music-type comparison (kind type byte 7, payload dword
+    /// compared in full).
+    pub fn differs_from_cell_music_type(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 7)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// cell-acoustic-space comparison (kind type byte 129, payload
+    /// dword compared in full).
+    pub fn differs_from_cell_acoustic_space(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 129)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// cell-climate comparison (kind type byte 8, payload dword
+    /// compared in full).
+    pub fn differs_from_cell_climate(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 8)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// cell-image-space comparison (kind type byte 89, payload
+    /// dword compared in full).
+    pub fn differs_from_cell_image_space(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 89)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// cell-water-type comparison (kind type byte 3, payload dword
+    /// compared in full).
+    pub fn differs_from_cell_water_type(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 3)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// action comparison (kind type byte 14, payload byte only).
+    pub fn differs_from_action(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_byte(other, 14)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// uses comparison (kind type byte 38, payload byte only).
+    pub fn differs_from_uses(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_byte(other, 38)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// hot-key comparison (kind type byte 74, payload byte only).
+    pub fn differs_from_hot_key(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_byte(other, 74)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// seed comparison (kind type byte 49, payload byte only).
+    pub fn differs_from_seed(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_byte(other, 49)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// x-target comparison (kind type byte 68, direct cast-compare:
+    /// payload dword only, no base comparison).
+    pub fn differs_from_x_target(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 68)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// emittance-source comparison (kind type byte 103, direct
+    /// cast-compare: payload dword only, no base comparison).
+    pub fn differs_from_emittance_source(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 103)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// multi-bound-reference comparison (kind type byte 99, direct
+    /// cast-compare: payload dword only, no base comparison).
+    pub fn differs_from_multi_bound_ref(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 99)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// starting-position comparison (kind type byte 15, first 24
+    /// payload bytes compared as a byte sequence).
+    pub fn differs_from_starting_position(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_bytes(other, 15, 24)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// package-start-location comparison (kind type byte 24, first
+    /// 20 payload bytes compared as a byte sequence).
+    pub fn differs_from_package_start_location(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_bytes(other, 24, 20)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// radio-data comparison (kind type byte 104, first 16 payload
+    /// bytes compared as a byte sequence).
+    pub fn differs_from_radio_data(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_bytes(other, 104, 16)
     }
 }
 
@@ -9802,6 +9986,456 @@ mod sl3_rehome_tests {
             assert_eq!(entry.payload_dword_at(0x10), None, "type {data_type}");
             assert!(!entry.set_payload_dword_at(0x10, 0x3333_4444), "type {data_type}");
             assert_eq!(entry.payload_dword_at(0xC), Some(0x1111_2222), "type {data_type}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod sl4_rehome_tests {
+    use super::*;
+
+    /// One cast-compare wrapper under test: the row's kind type
+    /// byte paired with the wrapper as a function pointer.
+    type CompareFn = fn(&ExtraData, Option<&ExtraData>) -> bool;
+
+    /// Build the dword-kind entry for a type byte, storing `bits`
+    /// in the payload dword at +0x0C (bit-reinterpreted into the
+    /// signed field of the signed kind).
+    fn dword_entry(data_type: u8, bits: u32) -> ExtraData {
+        match data_type {
+            7 => ExtraData::ExtraCellMusicType(ExtraCellMusicType::new(bits as i32)),
+            129 => ExtraData::ExtraDataValue81(ExtraDataValue81::new(bits)),
+            8 => ExtraData::ExtraCellClimate(ExtraCellClimate::new(bits)),
+            89 => ExtraData::ExtraCellImageSpace(ExtraCellImageSpace::new(bits)),
+            3 => ExtraData::ExtraDataValue03(ExtraDataValue03::new(bits)),
+            _ => panic!("not a dword cast-compare kind: {data_type}"),
+        }
+    }
+
+    /// Build the byte-kind entry for a type byte whose compared
+    /// payload byte is `first_byte`. `rest` fills the rest of the
+    /// payload the model holds for the kind: for the action kind it
+    /// becomes the upper bytes of the first payload word and the
+    /// trailing field; the single-byte kinds hold nothing else, so
+    /// `rest` is inexpressible there and ignored.
+    fn byte_entry(data_type: u8, first_byte: u8, rest: u32) -> ExtraData {
+        match data_type {
+            14 => ExtraData::ExtraIntValue0E(ExtraIntValue0E {
+                value: (rest & 0xFFFF_FF00) | first_byte as u32,
+                field_10: rest,
+            }),
+            38 => ExtraData::ExtraByteValue26(ExtraByteValue26::new(first_byte)),
+            74 => ExtraData::ExtraByteValue4A(ExtraByteValue4A::new(first_byte)),
+            49 => ExtraData::ExtraByteValue31(ExtraByteValue31::new(first_byte)),
+            _ => panic!("not a byte cast-compare kind: {data_type}"),
+        }
+    }
+
+    /// Build the direct-kind entry for a type byte, storing `bits`
+    /// in the payload dword at +0x0C (bit-reinterpreted into the
+    /// signed field of the signed kind).
+    fn direct_entry(data_type: u8, bits: u32) -> ExtraData {
+        match data_type {
+            68 => ExtraData::ExtraDataValue44(ExtraDataValue44::new(bits)),
+            103 => ExtraData::ExtraDataValue67(ExtraDataValue67::new(bits)),
+            99 => ExtraData::ExtraDataValue63(ExtraDataValue63::new(bits as i32)),
+            _ => panic!("not a direct cast-compare kind: {data_type}"),
+        }
+    }
+
+    /// Build the range-kind entry for a type byte from its payload
+    /// dwords in entry order: float fields take the dword as their
+    /// bit pattern, so signed zeros and NaN patterns are planted
+    /// exactly.
+    fn range_entry(data_type: u8, dwords: &[u32]) -> ExtraData {
+        match data_type {
+            15 => {
+                assert_eq!(dwords.len(), 6);
+                ExtraData::ExtraStartingPosition(ExtraStartingPosition::new(
+                    [
+                        f32::from_bits(dwords[0]),
+                        f32::from_bits(dwords[1]),
+                        f32::from_bits(dwords[2]),
+                    ],
+                    [
+                        f32::from_bits(dwords[3]),
+                        f32::from_bits(dwords[4]),
+                        f32::from_bits(dwords[5]),
+                    ],
+                ))
+            }
+            24 => {
+                assert_eq!(dwords.len(), 5);
+                ExtraData::ExtraPackageStartLocation(ExtraPackageStartLocation::new(
+                    dwords[0],
+                    [
+                        f32::from_bits(dwords[1]),
+                        f32::from_bits(dwords[2]),
+                        f32::from_bits(dwords[3]),
+                    ],
+                    f32::from_bits(dwords[4]),
+                ))
+            }
+            104 => {
+                assert_eq!(dwords.len(), 4);
+                ExtraData::ExtraTimedValue(ExtraTimedValue::new(TimedValueData {
+                    words: [dwords[0], dwords[1], dwords[2], dwords[3]],
+                }))
+            }
+            _ => panic!("not a range cast-compare kind: {data_type}"),
+        }
+    }
+
+    /// An entry of a kind that is none of this re-home's kinds
+    /// (type byte 36), planted holding the low word of `bits`. The
+    /// cast rejects it on its type byte alone.
+    fn wrong_kind_entry(bits: u32) -> ExtraData {
+        ExtraData::ExtraCount(ExtraCount::new(bits as u16 as i16))
+    }
+
+    // ---------- cell dword rows ----------
+
+    const COMPARE_CELL_DWORD_TABLE: &[(u8, CompareFn)] = &[
+        (7, ExtraData::differs_from_cell_music_type),
+        (129, ExtraData::differs_from_cell_acoustic_space),
+        (8, ExtraData::differs_from_cell_climate),
+        (89, ExtraData::differs_from_cell_image_space),
+        (3, ExtraData::differs_from_cell_water_type),
+    ];
+
+    #[test]
+    fn cell_dword_compare_table_covers_every_row() {
+        assert_eq!(COMPARE_CELL_DWORD_TABLE.len(), 5);
+        let mut types: Vec<u8> = COMPARE_CELL_DWORD_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable();
+        types.dedup();
+        assert_eq!(types, vec![3, 7, 8, 89, 129]);
+        for (data_type, _) in COMPARE_CELL_DWORD_TABLE {
+            assert_eq!(dword_entry(*data_type, 0).type_id(), *data_type);
+        }
+    }
+
+    #[test]
+    fn every_cell_dword_compare_matches_on_equal_payload() {
+        for (data_type, compare) in COMPARE_CELL_DWORD_TABLE {
+            let entry = dword_entry(*data_type, 0x89AB_CDEF);
+            let other = dword_entry(*data_type, 0x89AB_CDEF);
+            assert!(!compare(&entry, Some(&other)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_cell_dword_compare_differs_on_unequal_payload() {
+        for (data_type, compare) in COMPARE_CELL_DWORD_TABLE {
+            let entry = dword_entry(*data_type, 0x89AB_CDEF);
+            let other = dword_entry(*data_type, 0x89AB_CDEE);
+            assert!(compare(&entry, Some(&other)), "type {data_type}");
+            // A difference in the sign bit only also differs: the
+            // comparison is over all 32 bits, not a byte compare.
+            let other_sign = dword_entry(*data_type, 0x09AB_CDEF);
+            assert!(compare(&entry, Some(&other_sign)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_cell_dword_compare_differs_when_other_absent_or_wrong_kind() {
+        for (data_type, compare) in COMPARE_CELL_DWORD_TABLE {
+            let entry = dword_entry(*data_type, 0x89AB_CDEF);
+            assert!(compare(&entry, None), "type {data_type}");
+            let wrong = wrong_kind_entry(0x89AB_CDEF);
+            assert!(compare(&entry, Some(&wrong)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_cell_dword_compare_differs_when_receiver_type_differs() {
+        // The base step: even with a successful cast and an equal
+        // payload, a receiver whose type byte differs from the
+        // other entry's differs.
+        for (data_type, compare) in COMPARE_CELL_DWORD_TABLE {
+            let receiver = wrong_kind_entry(0x89AB_CDEF);
+            let other = dword_entry(*data_type, 0x89AB_CDEF);
+            assert!(compare(&receiver, Some(&other)), "type {data_type}");
+        }
+    }
+
+    // ---------- byte rows ----------
+
+    const COMPARE_BYTE_TABLE: &[(u8, CompareFn)] = &[
+        (14, ExtraData::differs_from_action),
+        (38, ExtraData::differs_from_uses),
+        (74, ExtraData::differs_from_hot_key),
+        (49, ExtraData::differs_from_seed),
+    ];
+
+    #[test]
+    fn byte_compare_table_covers_every_row() {
+        assert_eq!(COMPARE_BYTE_TABLE.len(), 4);
+        let mut types: Vec<u8> = COMPARE_BYTE_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable();
+        types.dedup();
+        assert_eq!(types, vec![14, 38, 49, 74]);
+        for (data_type, _) in COMPARE_BYTE_TABLE {
+            assert_eq!(byte_entry(*data_type, 0, 0).type_id(), *data_type);
+        }
+    }
+
+    #[test]
+    fn every_byte_compare_ignores_all_but_the_first_byte() {
+        // With the first payload byte equal, differences in every
+        // other payload byte (and in later payload fields) do not
+        // differ. A dword-compare implementation differs here and
+        // fails.
+        for (data_type, compare) in COMPARE_BYTE_TABLE {
+            let entry = byte_entry(*data_type, 0x44, 0x1122_3300);
+            let other = byte_entry(*data_type, 0x44, 0x99AA_BB00);
+            assert!(!compare(&entry, Some(&other)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_byte_compare_differs_on_unequal_first_byte() {
+        for (data_type, compare) in COMPARE_BYTE_TABLE {
+            let entry = byte_entry(*data_type, 0x44, 0x1122_3300);
+            let other = byte_entry(*data_type, 0x45, 0x1122_3300);
+            assert!(compare(&entry, Some(&other)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_byte_compare_differs_when_other_absent_or_wrong_kind() {
+        for (data_type, compare) in COMPARE_BYTE_TABLE {
+            let entry = byte_entry(*data_type, 0x44, 0x1122_3300);
+            assert!(compare(&entry, None), "type {data_type}");
+            let wrong = wrong_kind_entry(0x1122_3344);
+            assert!(compare(&entry, Some(&wrong)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_byte_compare_differs_when_receiver_type_differs() {
+        for (data_type, compare) in COMPARE_BYTE_TABLE {
+            let receiver = wrong_kind_entry(0x1122_3344);
+            let other = byte_entry(*data_type, 0x44, 0x1122_3300);
+            assert!(compare(&receiver, Some(&other)), "type {data_type}");
+        }
+    }
+
+    // ---------- byte-range rows ----------
+
+    const COMPARE_BYTES_TABLE: &[(u8, usize, CompareFn)] = &[
+        (15, 24, ExtraData::differs_from_starting_position),
+        (24, 20, ExtraData::differs_from_package_start_location),
+        (104, 16, ExtraData::differs_from_radio_data),
+    ];
+
+    #[test]
+    fn bytes_compare_table_covers_every_row() {
+        assert_eq!(COMPARE_BYTES_TABLE.len(), 3);
+        let mut types: Vec<u8> = COMPARE_BYTES_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable();
+        types.dedup();
+        assert_eq!(types, vec![15, 24, 104]);
+        for (data_type, byte_count, _) in COMPARE_BYTES_TABLE {
+            let dwords = vec![0u32; byte_count / 4];
+            assert_eq!(range_entry(*data_type, &dwords).type_id(), *data_type);
+        }
+    }
+
+    #[test]
+    fn every_bytes_compare_matches_on_equal_range() {
+        // Each range kind's modelled payload is exactly the
+        // compared range, so a fully equal payload does not
+        // differ; there are no modelled bytes outside the range.
+        for (data_type, byte_count, compare) in COMPARE_BYTES_TABLE {
+            let base = vec![0x1020_3040u32; byte_count / 4];
+            let entry = range_entry(*data_type, &base);
+            let other = range_entry(*data_type, &base);
+            assert!(!compare(&entry, Some(&other)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_bytes_compare_differs_on_first_and_last_byte_of_range() {
+        for (data_type, byte_count, compare) in COMPARE_BYTES_TABLE {
+            let dwords = byte_count / 4;
+            let base = vec![0x1020_3040u32; dwords];
+            let entry = range_entry(*data_type, &base);
+            // First byte of the range (low bit of the first dword).
+            let mut first = base.clone();
+            first[0] ^= 0x01;
+            let other = range_entry(*data_type, &first);
+            assert!(compare(&entry, Some(&other)), "type {data_type} first");
+            // Last byte of the range (high bit of the last dword).
+            let mut last = base.clone();
+            last[dwords - 1] ^= 0x8000_0000;
+            let other = range_entry(*data_type, &last);
+            assert!(compare(&entry, Some(&other)), "type {data_type} last");
+            // A middle dword.
+            let mut middle = base.clone();
+            middle[dwords / 2] ^= 0x0000_0100;
+            let other = range_entry(*data_type, &middle);
+            assert!(compare(&entry, Some(&other)), "type {data_type} middle");
+        }
+    }
+
+    #[test]
+    fn every_bytes_compare_differs_when_other_absent_or_wrong_kind() {
+        for (data_type, byte_count, compare) in COMPARE_BYTES_TABLE {
+            let entry = range_entry(*data_type, &vec![0x1020_3040; byte_count / 4]);
+            assert!(compare(&entry, None), "type {data_type}");
+            let wrong = wrong_kind_entry(0x1020_3040);
+            assert!(compare(&entry, Some(&wrong)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_bytes_compare_differs_when_receiver_type_differs() {
+        for (data_type, byte_count, compare) in COMPARE_BYTES_TABLE {
+            let receiver = wrong_kind_entry(0x1020_3040);
+            let other = range_entry(*data_type, &vec![0x1020_3040; byte_count / 4]);
+            assert!(compare(&receiver, Some(&other)), "type {data_type}");
+        }
+    }
+
+    // ---------- direct rows ----------
+
+    const DIRECT_COMPARE_SL4_TABLE: &[(u8, CompareFn)] = &[
+        (68, ExtraData::differs_from_x_target),
+        (103, ExtraData::differs_from_emittance_source),
+        (99, ExtraData::differs_from_multi_bound_ref),
+    ];
+
+    #[test]
+    fn direct_compare_sl4_table_covers_every_row() {
+        assert_eq!(DIRECT_COMPARE_SL4_TABLE.len(), 3);
+        let mut types: Vec<u8> = DIRECT_COMPARE_SL4_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable();
+        types.dedup();
+        assert_eq!(types, vec![68, 99, 103]);
+        for (data_type, _) in DIRECT_COMPARE_SL4_TABLE {
+            assert_eq!(direct_entry(*data_type, 0).type_id(), *data_type);
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_sl4_matches_on_equal_payload() {
+        for (data_type, compare) in DIRECT_COMPARE_SL4_TABLE {
+            let entry = direct_entry(*data_type, 0xCAFE_BABE);
+            let other = direct_entry(*data_type, 0xCAFE_BABE);
+            assert!(!compare(&entry, Some(&other)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_sl4_differs_on_unequal_payload() {
+        for (data_type, compare) in DIRECT_COMPARE_SL4_TABLE {
+            let entry = direct_entry(*data_type, 0xCAFE_BABE);
+            let other = direct_entry(*data_type, 0xCAFE_BABF);
+            assert!(compare(&entry, Some(&other)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_sl4_differs_when_cast_fails() {
+        for (data_type, compare) in DIRECT_COMPARE_SL4_TABLE {
+            let entry = direct_entry(*data_type, 0xCAFE_BABE);
+            assert!(compare(&entry, None), "type {data_type}");
+            let wrong = wrong_kind_entry(0xCAFE_BABE);
+            assert!(compare(&entry, Some(&wrong)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_sl4_ignores_receiver_type() {
+        // The direct family has NO base comparison: a receiver of
+        // a different type whose payload dword equals the kind
+        // entry's does NOT differ. An implementation with a base
+        // step reports a difference here and fails. The receiver is
+        // planted as a non-kind entry that carries a payload dword
+        // (type byte 32).
+        for (data_type, compare) in DIRECT_COMPARE_SL4_TABLE {
+            let receiver =
+                ExtraData::ExtraDataValue20(ExtraDataValue20::new(0xCAFE_BABE_u32 as i32));
+            let other = direct_entry(*data_type, 0xCAFE_BABE);
+            assert!(!compare(&receiver, Some(&other)), "type {data_type}");
+            let other2 = direct_entry(*data_type, 0xCAFE_BABF);
+            assert!(compare(&receiver, Some(&other2)), "type {data_type}");
+        }
+    }
+
+    // ---------- new pins for this re-home ----------
+
+    #[test]
+    fn range_compare_is_bit_exact_not_float() {
+        // The range comparison is over bytes, not floats: two
+        // entries differing only in a float field's zero sign
+        // differ (a float comparison would call +0.0 and -0.0
+        // equal and fail), and two entries carrying the identical
+        // NaN bit pattern do not differ (a float comparison would
+        // call NaN unequal to itself and fail).
+        for (data_type, byte_count, compare) in COMPARE_BYTES_TABLE {
+            let dwords = byte_count / 4;
+            // Zero-sign: the first float field sits in dword 1
+            // for the package-start-location kind (dword 0 is its
+            // form reference) and in dword 0 for the starting
+            // position kind; for the timed-value kind dword 0 is a
+            // plain word whose sign-bit pattern plays the same
+            // bit-exactness role.
+            let zero_idx = if *data_type == 24 { 1 } else { 0 };
+            let mut pos_zero = vec![0x1020_3040u32; dwords];
+            pos_zero[zero_idx] = 0x0000_0000;
+            let mut neg_zero = pos_zero.clone();
+            neg_zero[zero_idx] = 0x8000_0000;
+            let entry = range_entry(*data_type, &pos_zero);
+            let other = range_entry(*data_type, &neg_zero);
+            assert!(compare(&entry, Some(&other)), "type {data_type} zero sign");
+            // Identical NaN pattern in the same field.
+            let mut nan_a = vec![0x1020_3040u32; dwords];
+            nan_a[zero_idx] = 0x7FC0_0000;
+            let nan_b = nan_a.clone();
+            let entry = range_entry(*data_type, &nan_a);
+            let other = range_entry(*data_type, &nan_b);
+            assert!(!compare(&entry, Some(&other)), "type {data_type} NaN pattern");
+        }
+    }
+
+    #[test]
+    fn byte_range_projection_covers_exactly_the_three_range_variants() {
+        // Starting position: rotation bits then position bits,
+        // little-endian, in entry order.
+        let entry = range_entry(15, &[0x0000_0001, 0x0000_0002, 0x0000_0003, 0x0000_0004, 0x0000_0005, 0x0000_0006]);
+        let bytes = entry.payload_byte_range(0xC, 24).expect("range");
+        assert_eq!(bytes.len(), 24);
+        assert_eq!(&bytes[0..4], &0x0000_0001u32.to_le_bytes());
+        assert_eq!(&bytes[20..24], &0x0000_0006u32.to_le_bytes());
+        // A shorter count truncates from the front of the range.
+        assert_eq!(entry.payload_byte_range(0xC, 4).map(|b| b.len()), Some(4));
+        // Package start location: form reference, position bits,
+        // then the angle bits.
+        let entry = range_entry(24, &[0x0A0B_0C0D, 0x0000_0002, 0x0000_0003, 0x0000_0004, 0x0000_0005]);
+        let bytes = entry.payload_byte_range(0xC, 20).expect("range");
+        assert_eq!(bytes.len(), 20);
+        assert_eq!(&bytes[0..4], &0x0A0B_0C0Du32.to_le_bytes());
+        assert_eq!(&bytes[16..20], &0x0000_0005u32.to_le_bytes());
+        // Radio data (timed value): the four words in index order.
+        let entry = range_entry(104, &[0x1111_1111, 0x2222_2222, 0x3333_3333, 0x4444_4444]);
+        let bytes = entry.payload_byte_range(0xC, 16).expect("range");
+        assert_eq!(bytes.len(), 16);
+        assert_eq!(&bytes[0..4], &0x1111_1111u32.to_le_bytes());
+        assert_eq!(&bytes[12..16], &0x4444_4444u32.to_le_bytes());
+        // No other variant is armed, and neither are counts past
+        // a variant's width or other offsets.
+        let other = wrong_kind_entry(0x1020_3040);
+        assert_eq!(other.payload_byte_range(0xC, 16), None);
+        let entry = range_entry(15, &[0; 6]);
+        assert_eq!(entry.payload_byte_range(0xC, 25), None);
+        assert_eq!(entry.payload_byte_range(0x10, 24), None);
+        // The range kinds are NOT armed through the single-byte
+        // projection.
+        for (data_type, byte_count, _) in COMPARE_BYTES_TABLE {
+            let entry = range_entry(*data_type, &vec![0x1020_3040; byte_count / 4]);
+            assert_eq!(entry.payload_byte_at(0xC), None, "type {data_type}");
         }
     }
 }
