@@ -12,6 +12,17 @@
 //! fields. BooleanKey, like NiPoint2, is a standalone key value with no
 //! base call.
 //!
+//! A second group of rows is version-gated: the caller supplies the
+//! stream version and the gated steps run only inside their version
+//! range, in the original order. In this group the interpolator
+//! controller chain is implemented concretely (the single-interpolator
+//! controller builds on the interpolator controller, and the particle
+//! system modifier controller builds on both), resolved objects are
+//! stored as their resolved object index (the reference-count swap in
+//! the original is the caller's ownership model, as with the link
+//! steps above), and version-selected string reads are supplied by the
+//! caller as callbacks, one per reader kind.
+//!
 //! The quaternion-transform sub-object value is represented by its own
 //! field sequence (translation, rotation, scale), which is the sequence
 //! its LoadBinary/SaveBinary performs for the modern stream layout.
@@ -35,6 +46,12 @@ pub enum StreamOp {
     /// records the field object's link ID; on load the stream resolves
     /// the field object from the link ID it reads.
     Link(&'static str),
+    /// Field step that runs only when the body's version gate or
+    /// value condition holds.
+    ConditionalField(&'static str),
+    /// Link resolution step that runs only when the body's version
+    /// gate holds.
+    ConditionalLink(&'static str),
 }
 
 /// The field sequence of one class's LoadBinary or SaveBinary.
@@ -425,6 +442,87 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
         class_name: "BooleanKey",
         is_load: true,
         ops: &[StreamOp::Field("time"), StreamOp::Field("value")],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendPoint3Interpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::SubObject("point3_value"),
+            StreamOp::ConditionalField("value_valid"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendColorInterpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::SubObject("color_value"),
+            StreamOp::ConditionalField("value_valid"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendColorInterpolator",
+        is_load: false,
+        ops: &[StreamOp::BaseCall, StreamOp::SubObject("color_value")],
+    },
+    LoadSaveSpec {
+        class_name: "NiInterpController",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("manager_controlled"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiSingleInterpController",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalLink("controller_interpolator"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiFloatInterpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("float_value"),
+            StreamOp::Link("float_data"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysModifierCtlr",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("target_modifier_name"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "LoadBinaryWithVersionCheck",
+        is_load: true,
+        ops: &[StreamOp::BaseCall, StreamOp::StreamCall],
+    },
+    LoadSaveSpec {
+        class_name: "NiQuatTransform",
+        is_load: true,
+        ops: &[
+            StreamOp::SubObject("translation"),
+            StreamOp::SubObject("rotation"),
+            StreamOp::Field("scale"),
+            StreamOp::ConditionalField("translation_validity"),
+            StreamOp::ConditionalField("rotation_validity"),
+            StreamOp::ConditionalField("scale_validity"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "TimedTextEntry",
+        is_load: true,
+        ops: &[
+            StreamOp::Field("time"),
+            StreamOp::ConditionalField("text"),
+        ],
     },
 ];
 
@@ -1384,6 +1482,258 @@ pub fn load_boolean_key(stream: &mut BinaryStream) -> BooleanKeyFields {
     BooleanKeyFields { time, value }
 }
 
+/// The sentinel component value marking an unset blend or transform
+/// value: the most negative finite float. A loaded blend value counts
+/// as valid when any of its components differs from this sentinel
+/// (an unordered comparison also counts as differing).
+const UNSET_COMPONENT_VALUE: f32 = f32::from_bits(0xff7f_ffff);
+
+/// NiBlendPoint3Interpolator's own fields, read after the
+/// blend-interpolator base portion: the point-3 value (three floats),
+/// then the value-valid flag, set when any component of the loaded
+/// value differs from the unset sentinel value.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BlendPoint3LoadFields {
+    pub point3_value: [f32; 3],
+    pub value_valid: bool,
+}
+
+pub fn load_blend_point3_interpolator(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> BlendPoint3LoadFields {
+    base_load(stream);
+    let point3_value = read_float_array(stream);
+    let value_valid = point3_value.iter().any(|v| *v != UNSET_COMPONENT_VALUE);
+    BlendPoint3LoadFields {
+        point3_value,
+        value_valid,
+    }
+}
+
+/// NiBlendColorInterpolator's own field: the colour value (four
+/// floats) stored after the blend-interpolator base portion. On load
+/// the value-valid flag is set when any component of the loaded value
+/// differs from the unset sentinel value; the save body writes the
+/// colour value only.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BlendColorFields {
+    pub color_value: [f32; 4],
+    pub value_valid: bool,
+}
+
+impl Default for BlendColorFields {
+    fn default() -> Self {
+        BlendColorFields {
+            color_value: [UNSET_COMPONENT_VALUE; 4],
+            value_valid: false,
+        }
+    }
+}
+
+pub fn load_blend_color_interpolator(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> BlendColorFields {
+    base_load(stream);
+    let color_value = read_float_array(stream);
+    let value_valid = color_value.iter().any(|v| *v != UNSET_COMPONENT_VALUE);
+    BlendColorFields {
+        color_value,
+        value_valid,
+    }
+}
+
+pub fn save_blend_color_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BlendColorFields,
+) {
+    base_save(stream);
+    write_float_array(stream, &fields.color_value);
+}
+
+/// NiInterpController's LoadBinary: after the time-controller base
+/// portion, only stream versions in [0x0a010068, 0x0a01006d) carry an
+/// extra byte; a nonzero byte sets the manager-controlled flag bit
+/// (0x20) in the controller flags, a zero byte clears it. Versions
+/// outside the range read nothing and leave the flags unchanged.
+/// Returns the updated flags.
+pub fn load_interp_controller(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    flags: u16,
+) -> u16 {
+    base_load(stream);
+    let mut flags = flags;
+    if (0x0a01_0068..0x0a01_006d).contains(&stream_version) {
+        if stream.read_u8() != 0 {
+            flags |= 0x20;
+        } else {
+            flags &= !0x20;
+        }
+    }
+    flags
+}
+
+/// NiSingleInterpController's own field, read after the
+/// interpolator-controller portion: from stream version 0x0a010068
+/// on, the controller interpolator object is resolved from the stream
+/// and replaces the current one; older versions resolve nothing and
+/// keep the current object.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SingleInterpControllerFields {
+    pub flags: u16,
+    pub controller_interpolator: u32,
+}
+
+pub fn load_single_interp_controller(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    flags: u16,
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+    current_interpolator: u32,
+) -> SingleInterpControllerFields {
+    let flags = load_interp_controller(stream, stream_version, base_load, flags);
+    let mut controller_interpolator = current_interpolator;
+    if stream_version >= 0x0a01_0068 {
+        controller_interpolator = resolve_object(stream);
+    }
+    SingleInterpControllerFields {
+        flags,
+        controller_interpolator,
+    }
+}
+
+/// NiFloatInterpolator's own fields, read after the key-based
+/// interpolator base portion: the float value, then the float data
+/// object resolved from the stream.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FloatInterpolatorFields {
+    pub float_value: f32,
+    pub float_data: u32,
+}
+
+pub fn load_float_interpolator(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+) -> FloatInterpolatorFields {
+    base_load(stream);
+    let float_value = read_float(stream);
+    let float_data = resolve_object(stream);
+    FloatInterpolatorFields {
+        float_value,
+        float_data,
+    }
+}
+
+/// NiPSysModifierCtlr's LoadBinary: the single-interpolator-controller
+/// portion first, then the target modifier name, read with the
+/// fixed-string reader on stream versions below 0x14010001 and with
+/// the string-table reader from that version on. The two readers are
+/// supplied by the caller, one per kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysModifierCtlrFields {
+    pub single_interp_controller: SingleInterpControllerFields,
+}
+
+pub fn load_psys_modifier_ctlr(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    flags: u16,
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+    current_interpolator: u32,
+    read_fixed_string: &mut dyn FnMut(&mut BinaryStream),
+    read_string_table_entry: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysModifierCtlrFields {
+    let single_interp_controller = load_single_interp_controller(
+        stream,
+        stream_version,
+        base_load,
+        flags,
+        resolve_object,
+        current_interpolator,
+    );
+    if stream_version < 0x1401_0001 {
+        read_fixed_string(stream);
+    } else {
+        read_string_table_entry(stream);
+    }
+    PSysModifierCtlrFields {
+        single_interp_controller,
+    }
+}
+
+/// The version-check wrapper around a modifier controller's
+/// LoadBinary: the object's own LoadBinary runs first (supplied by the
+/// caller), and on stream versions below 0x0a010068 the stream-level
+/// epilogue call follows; from that version on nothing else runs.
+pub fn load_binary_with_version_check(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    load_binary: &mut dyn FnMut(&mut BinaryStream),
+    stream_epilogue: &mut dyn FnMut(&mut BinaryStream),
+) {
+    load_binary(stream);
+    if stream_version < 0x0a01_0068 {
+        stream_epilogue(stream);
+    }
+}
+
+/// NiQuatTransform's LoadBinary: the translation (three floats), the
+/// rotation quaternion (four floats) and the uniform scale, then —
+/// only on stream versions below 0x0a01006e — three validity bytes,
+/// read in translation, rotation, scale order; a zero byte replaces
+/// the corresponding component (translation x, rotation y, the scale)
+/// with the unset sentinel value.
+pub fn load_quat_transform_binary(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+) -> QuatTransformValue {
+    let mut value = load_quat_transform(stream);
+    if stream_version < 0x0a01_006e {
+        if stream.read_u8() == 0 {
+            value.translation[0] = UNSET_COMPONENT_VALUE;
+        }
+        if stream.read_u8() == 0 {
+            value.rotation[1] = UNSET_COMPONENT_VALUE;
+        }
+        if stream.read_u8() == 0 {
+            value.scale = UNSET_COMPONENT_VALUE;
+        }
+    }
+    value
+}
+
+/// A timed text entry: a standalone value with no base call, holding
+/// the entry time, then its text, read with the fixed-string reader
+/// on stream versions below 0x14010001 and with the string-table
+/// reader from that version on. The two readers are supplied by the
+/// caller, one per kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TimedTextEntryFields {
+    pub time: f32,
+}
+
+pub fn load_timed_text_entry(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    read_fixed_string: &mut dyn FnMut(&mut BinaryStream),
+    read_string_table_entry: &mut dyn FnMut(&mut BinaryStream),
+) -> TimedTextEntryFields {
+    let time = read_float(stream);
+    if stream_version < 0x1401_0001 {
+        read_fixed_string(stream);
+    } else {
+        read_string_table_entry(stream);
+    }
+    TimedTextEntryFields { time }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1399,20 +1749,21 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_forty_nine_rows_with_unique_entries() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 49);
+    fn spec_table_covers_fifty_nine_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 59);
         let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
             .iter()
             .map(|s| (s.class_name, s.is_load))
             .collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 49);
+        assert_eq!(keys.len(), 59);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
         // Every row except NiColor SaveBinary, NiPoint2 LoadBinary,
-        // NiTransform LoadBinary, BooleanKey LoadBinary and the blend
-        // interpolator's array item SaveBinary (none of which have a
-        // base call) starts with the base call.
+        // NiTransform LoadBinary, BooleanKey LoadBinary, the blend
+        // interpolator's array item SaveBinary, NiQuatTransform
+        // LoadBinary and TimedTextEntry LoadBinary (none of which have
+        // a base call) starts with the base call.
         assert!(LOAD_SAVE_SPECS
             .iter()
             .filter(|s| {
@@ -1421,6 +1772,8 @@ mod tests {
                     && s.class_name != "NiTransform"
                     && s.class_name != "BooleanKey"
                     && s.class_name != "NiBlendInterpolator::InterpArrayItem"
+                    && s.class_name != "NiQuatTransform"
+                    && s.class_name != "TimedTextEntry"
             })
             .all(|s| s.ops[0] == StreamOp::BaseCall));
     }
@@ -2206,5 +2559,306 @@ mod tests {
         let fields = load_boolean_key(&mut stream);
         assert_eq!(fields.time, 0.0);
         assert!(!fields.value);
+    }
+
+    #[test]
+    fn blend_point3_load_sets_value_valid_only_off_sentinel() {
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[1.0, 2.0, 3.0]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_blend_point3_interpolator(&mut stream, &mut base);
+        assert_eq!(fields.point3_value, [1.0, 2.0, 3.0]);
+        assert!(fields.value_valid);
+        assert_eq!(stream.position(), 13);
+
+        let sentinel = f32::from_bits(0xff7f_ffff);
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[sentinel, sentinel, sentinel]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_blend_point3_interpolator(&mut stream, &mut base);
+        assert!(!fields.value_valid);
+
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[sentinel, 0.5, sentinel]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_blend_point3_interpolator(&mut stream, &mut base);
+        assert!(fields.value_valid);
+    }
+
+    #[test]
+    fn blend_color_load_sets_value_valid_only_off_sentinel() {
+        let sentinel = f32::from_bits(0xff7f_ffff);
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[sentinel, sentinel, sentinel, sentinel]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_blend_color_interpolator(&mut stream, &mut base);
+        assert_eq!(fields.color_value, [sentinel; 4]);
+        assert!(!fields.value_valid);
+        assert_eq!(stream.position(), 17);
+
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[sentinel, sentinel, sentinel, 1.0]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_blend_color_interpolator(&mut stream, &mut base);
+        assert!(fields.value_valid);
+    }
+
+    #[test]
+    fn blend_color_save_writes_base_then_four_floats() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let fields = BlendColorFields {
+            color_value: [0.25, 0.5, 0.75, 1.0],
+            value_valid: true,
+        };
+        save_blend_color_interpolator(&mut stream, &mut base, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(floats_bytes(&[0.25, 0.5, 0.75, 1.0]));
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn interp_controller_load_gates_flag_byte_by_version() {
+        // Inside [0x0a010068, 0x0a01006d): a nonzero byte sets the bit.
+        let mut stream = BinaryStream::from_buffer(vec![0xAA, 3]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let flags = load_interp_controller(&mut stream, 0x0a01_0068, &mut base, 0x0004);
+        assert_eq!(flags, 0x0024);
+        assert_eq!(stream.position(), 2);
+
+        // A zero byte clears the bit.
+        let mut stream = BinaryStream::from_buffer(vec![0xAA, 0]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let flags = load_interp_controller(&mut stream, 0x0a01_006c, &mut base, 0x0024);
+        assert_eq!(flags, 0x0004);
+
+        // Outside the range nothing is read and flags pass through.
+        let mut stream = BinaryStream::from_buffer(vec![0xAA]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let flags = load_interp_controller(&mut stream, 0x0a01_006d, &mut base, 0x0024);
+        assert_eq!(flags, 0x0024);
+        assert_eq!(stream.position(), 1);
+    }
+
+    #[test]
+    fn single_interp_controller_load_gates_resolution_by_version() {
+        // Version inside both gates: flag byte, then resolution.
+        let mut data = vec![0xAAu8, 1];
+        data.extend(77u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let fields = load_single_interp_controller(
+            &mut stream,
+            0x0a01_006a,
+            &mut base,
+            0,
+            &mut resolve,
+            5,
+        );
+        assert_eq!(fields.flags, 0x20);
+        assert_eq!(fields.controller_interpolator, 77);
+        assert_eq!(stream.position(), 6);
+
+        // Older version: no flag byte, no resolution, current kept.
+        let mut stream = BinaryStream::from_buffer(vec![0xAA]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |_: &mut BinaryStream| -> u32 {
+            panic!("resolution must not run below the version gate")
+        };
+        let fields = load_single_interp_controller(
+            &mut stream,
+            0x0a01_0067,
+            &mut base,
+            0x10,
+            &mut resolve,
+            5,
+        );
+        assert_eq!(fields.flags, 0x10);
+        assert_eq!(fields.controller_interpolator, 5);
+        assert_eq!(stream.position(), 1);
+    }
+
+    #[test]
+    fn float_interpolator_load_reads_value_then_resolves_data() {
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[2.25]));
+        data.extend(42u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let fields = load_float_interpolator(&mut stream, &mut base, &mut resolve);
+        assert_eq!(fields.float_value, 2.25);
+        assert_eq!(fields.float_data, 42);
+        assert_eq!(stream.position(), 9);
+    }
+
+    #[test]
+    fn psys_modifier_ctlr_load_chains_and_selects_string_reader() {
+        // Below 0x14010001: fixed-string reader after the chained
+        // controller portion (flag byte + resolution at this version).
+        let mut data = vec![0xAAu8, 1];
+        data.extend(9u32.to_le_bytes());
+        data.push(0xF1);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let mut fixed = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xF1);
+        };
+        let mut table = |_: &mut BinaryStream| {
+            panic!("string-table reader must not run below the version gate")
+        };
+        let fields = load_psys_modifier_ctlr(
+            &mut stream,
+            0x0a01_006a,
+            &mut base,
+            0,
+            &mut resolve,
+            3,
+            &mut fixed,
+            &mut table,
+        );
+        assert_eq!(fields.single_interp_controller.flags, 0x20);
+        assert_eq!(fields.single_interp_controller.controller_interpolator, 9);
+        assert_eq!(stream.position(), 7);
+
+        // From 0x14010001: string-table reader; no flag byte at this
+        // version, but resolution still runs.
+        let mut data = vec![0xAAu8];
+        data.extend(11u32.to_le_bytes());
+        data.push(0x7A);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let mut fixed = |_: &mut BinaryStream| {
+            panic!("fixed-string reader must not run at the version gate")
+        };
+        let mut table = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0x7A);
+        };
+        let fields = load_psys_modifier_ctlr(
+            &mut stream,
+            0x1401_0001,
+            &mut base,
+            0,
+            &mut resolve,
+            3,
+            &mut fixed,
+            &mut table,
+        );
+        assert_eq!(fields.single_interp_controller.controller_interpolator, 11);
+        assert_eq!(stream.position(), 6);
+    }
+
+    #[test]
+    fn version_check_wrapper_runs_epilogue_only_below_gate() {
+        let mut stream = BinaryStream::from_buffer(vec![0xAA, 0xEE]);
+        let mut load = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xEE);
+        };
+        load_binary_with_version_check(&mut stream, 0x0a01_0067, &mut load, &mut epilogue);
+        assert_eq!(stream.position(), 2);
+
+        let mut stream = BinaryStream::from_buffer(vec![0xAA]);
+        let mut load = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut epilogue = |_: &mut BinaryStream| {
+            panic!("epilogue must not run at the version gate")
+        };
+        load_binary_with_version_check(&mut stream, 0x0a01_0068, &mut load, &mut epilogue);
+        assert_eq!(stream.position(), 1);
+    }
+
+    #[test]
+    fn quat_transform_load_applies_validity_bytes_only_below_gate() {
+        // Modern version: eight floats and nothing else.
+        let mut data = floats_bytes(&[1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0]);
+        data.extend(floats_bytes(&[2.5]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let value = load_quat_transform_binary(&mut stream, 0x0a01_006e);
+        assert_eq!(value.translation, [1.0, 2.0, 3.0]);
+        assert_eq!(value.rotation, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(value.scale, 2.5);
+        assert_eq!(stream.position(), 32);
+
+        // Legacy version: validity bytes 0, 1, 0 unset the translation
+        // x and the scale but keep the rotation.
+        let sentinel = f32::from_bits(0xff7f_ffff);
+        let mut data = floats_bytes(&[1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0]);
+        data.extend(floats_bytes(&[2.5]));
+        data.extend([0u8, 1, 0]);
+        let mut stream = BinaryStream::from_buffer(data);
+        let value = load_quat_transform_binary(&mut stream, 0x0a01_006d);
+        assert_eq!(value.translation, [sentinel, 2.0, 3.0]);
+        assert_eq!(value.rotation, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(value.scale, sentinel);
+        assert_eq!(stream.position(), 35);
+    }
+
+    #[test]
+    fn timed_text_entry_load_reads_time_then_selects_string_reader() {
+        let mut data = floats_bytes(&[4.5]);
+        data.push(0xF1);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut fixed = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xF1);
+        };
+        let mut table = |_: &mut BinaryStream| {
+            panic!("string-table reader must not run below the version gate")
+        };
+        let fields = load_timed_text_entry(&mut stream, 0x1401_0000, &mut fixed, &mut table);
+        assert_eq!(fields.time, 4.5);
+        assert_eq!(stream.position(), 5);
+
+        let mut data = floats_bytes(&[4.5]);
+        data.push(0x7A);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut fixed = |_: &mut BinaryStream| {
+            panic!("fixed-string reader must not run at the version gate")
+        };
+        let mut table = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0x7A);
+        };
+        let fields = load_timed_text_entry(&mut stream, 0x1401_0001, &mut fixed, &mut table);
+        assert_eq!(fields.time, 4.5);
+        assert_eq!(stream.position(), 5);
     }
 }
