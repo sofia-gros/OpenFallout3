@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! 並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ登録する。
-//! 本モジュールはその登録機構と、アドレス順で最初の 500 件の初期化関数
-//! (25 件ずつ 20 ブロック) を再現する。
+//! 本モジュールはその登録機構と、アドレス順で最初の 522 件の初期化関数
+//! (25 件ずつ 20 ブロック + 最終 22 件) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -4191,6 +4191,169 @@ pub fn initialize_setting_sneak_max_distance() {
     initialize_setting(&SNEAK_MAX_DISTANCE);
 }
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、21 番目の 22 件、最終)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SNEAK_BOOT_WEIGHT_BASE: GameSetting = GameSetting::new(0x4160_0000, "fSneakBootWeightBase");
+
+static SNEAK_BOOT_WEIGHT_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fSneakBootWeightMult");
+
+static SNEAK_SKILL_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fSneakSkillMult");
+
+static SNEAK_SOUND_LOS_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fSneakSoundLosMult");
+
+static SNEAK_RUNNING_MULT: GameSetting = GameSetting::new(0x4000_0000, "fSneakRunningMult");
+
+static SNEAK_LIGHT_MULT: GameSetting = GameSetting::new(0x3fb3_3333, "fSneakLightMult");
+
+static SNEAK_SOUNDS_MULT: GameSetting = GameSetting::new(0x3fcc_cccd, "fSneakSoundsMult");
+
+static SNEAK_SIZE_BASE: GameSetting = GameSetting::new(0x41a0_0000, "fSneakSizeBase");
+
+static SNEAK_ACTION_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fSneakActionMult");
+
+static DETECTION_SNEAK_LIGHT_MOD: GameSetting = GameSetting::new(0x0000_0000, "fDetectionSneakLightMod");
+
+static SNEAK_LIGHT_MOVE_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fSneakLightMoveMult");
+
+static SNEAK_LIGHT_RUN_MULT: GameSetting = GameSetting::new(0x3e4c_cccd, "fSneakLightRunMult");
+
+static SNEAK_SLEEP_BONUS: GameSetting = GameSetting::new(0xbe4c_cccd, "fSneakSleepBonus");
+
+static SNEAK_ALERT_MOD: GameSetting = GameSetting::new(0x3e4c_cccd, "fSneakAlertMod");
+
+static SNEAK_PERCEPTION_SKILL_MIN: GameSetting = GameSetting::new(0x4120_0000, "fSneakPerceptionSkillMin");
+
+static SNEAK_PERCEPTION_SKILL_MAX: GameSetting = GameSetting::new(0x42b4_0000, "fSneakPerceptionSkillMax");
+
+static SNEAK_EXTERIOR_DISTANCE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fSneakExteriorDistanceMult");
+
+static SNEAK_DISTANCE_ATTENUATION_EXPONENT: GameSetting = GameSetting::new(0x4000_0000, "fSneakDistanceAttenuationExponent");
+
+static SNEAK_STEALTH_BOY_MULT: GameSetting = GameSetting::new(0x0000_0000, "fSneakStealthBoyMult");
+
+static DETECTION_VIEW_CONE: GameSetting = GameSetting::new(0x433e_0000, "fDetectionViewCone");
+
+static ACTOR_ALERT_SOUND_TIMER: GameSetting = GameSetting::new(0x40a0_0000, "fActorAlertSoundTimer");
+
+static SOUND_LEVEL_SILENT: GameSetting = GameSetting::new(0x0000_0000, "iSoundLevelSilent");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、21 番目の 22 件、最終)。
+// ---------------------------------------------------------------------------
+
+/// `fSneakBootWeightBase` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_boot_weight_base() {
+    initialize_setting(&SNEAK_BOOT_WEIGHT_BASE);
+}
+
+/// `fSneakBootWeightMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_boot_weight_mult() {
+    initialize_setting(&SNEAK_BOOT_WEIGHT_MULT);
+}
+
+/// `fSneakSkillMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_skill_mult() {
+    initialize_setting(&SNEAK_SKILL_MULT);
+}
+
+/// `fSneakSoundLosMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_sound_los_mult() {
+    initialize_setting(&SNEAK_SOUND_LOS_MULT);
+}
+
+/// `fSneakRunningMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_running_mult() {
+    initialize_setting(&SNEAK_RUNNING_MULT);
+}
+
+/// `fSneakLightMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_light_mult() {
+    initialize_setting(&SNEAK_LIGHT_MULT);
+}
+
+/// `fSneakSoundsMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_sounds_mult() {
+    initialize_setting(&SNEAK_SOUNDS_MULT);
+}
+
+/// `fSneakSizeBase` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_size_base() {
+    initialize_setting(&SNEAK_SIZE_BASE);
+}
+
+/// `fSneakActionMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_action_mult() {
+    initialize_setting(&SNEAK_ACTION_MULT);
+}
+
+/// `fDetectionSneakLightMod` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_detection_sneak_light_mod() {
+    initialize_setting(&DETECTION_SNEAK_LIGHT_MOD);
+}
+
+/// `fSneakLightMoveMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_light_move_mult() {
+    initialize_setting(&SNEAK_LIGHT_MOVE_MULT);
+}
+
+/// `fSneakLightRunMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_light_run_mult() {
+    initialize_setting(&SNEAK_LIGHT_RUN_MULT);
+}
+
+/// `fSneakSleepBonus` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_sleep_bonus() {
+    initialize_setting(&SNEAK_SLEEP_BONUS);
+}
+
+/// `fSneakAlertMod` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_alert_mod() {
+    initialize_setting(&SNEAK_ALERT_MOD);
+}
+
+/// `fSneakPerceptionSkillMin` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_perception_skill_min() {
+    initialize_setting(&SNEAK_PERCEPTION_SKILL_MIN);
+}
+
+/// `fSneakPerceptionSkillMax` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_perception_skill_max() {
+    initialize_setting(&SNEAK_PERCEPTION_SKILL_MAX);
+}
+
+/// `fSneakExteriorDistanceMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_exterior_distance_mult() {
+    initialize_setting(&SNEAK_EXTERIOR_DISTANCE_MULT);
+}
+
+/// `fSneakDistanceAttenuationExponent` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_distance_attenuation_exponent() {
+    initialize_setting(&SNEAK_DISTANCE_ATTENUATION_EXPONENT);
+}
+
+/// `fSneakStealthBoyMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sneak_stealth_boy_mult() {
+    initialize_setting(&SNEAK_STEALTH_BOY_MULT);
+}
+
+/// `fDetectionViewCone` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_detection_view_cone() {
+    initialize_setting(&DETECTION_VIEW_CONE);
+}
+
+/// `fActorAlertSoundTimer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_actor_alert_sound_timer() {
+    initialize_setting(&ACTOR_ALERT_SOUND_TIMER);
+}
+
+/// `iSoundLevelSilent` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_sound_level_silent() {
+    initialize_setting(&SOUND_LEVEL_SILENT);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4389,5 +4552,39 @@ mod tests {
             NOVICE_SKILL_LEVEL_TEXT.default_string(),
             Some("You have a basic understanding of this skill.")
         );
+    }
+
+    #[test]
+    fn slice6_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&SNEAK_BOOT_WEIGHT_BASE));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(SNEAK_BOOT_WEIGHT_BASE.name().unwrap());
+        assert_eq!(found.map(|s| s.value_as_f32()), Some(14.0));
+    }
+
+    #[test]
+    fn slice6_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&SNEAK_BOOT_WEIGHT_MULT));
+        collection.register(Some(&SNEAK_BOOT_WEIGHT_MULT));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice6_numeric_value_readings() {
+        assert_eq!(SNEAK_BOOT_WEIGHT_BASE.value_as_f32(), 14.0);
+        assert_eq!(SNEAK_SKILL_MULT.value_as_f32(), 0.5);
+        assert_eq!(SNEAK_SIZE_BASE.value_as_f32(), 20.0);
+        assert_eq!(DETECTION_VIEW_CONE.value_as_f32(), 190.0);
+        assert_eq!(ACTOR_ALERT_SOUND_TIMER.value_as_f32(), 5.0);
+        assert_eq!(SOUND_LEVEL_SILENT.value_as_i32(), 0);
+    }
+
+    #[test]
+    fn slice6_name_is_byte_exact() {
+        assert_eq!(DETECTION_VIEW_CONE.name(), Some("fDetectionViewCone"));
+        assert_eq!(SOUND_LEVEL_SILENT.name(), Some("iSoundLevelSilent"));
     }
 }
