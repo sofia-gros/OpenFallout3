@@ -2161,3 +2161,94 @@ pub static INI_DEFAULTS: &[(&str, &str, &str)] = &[
     ("DEFAULT", "sQuiver", "1.0, 1.0"),
     ("DEFAULT", "sPonyTail", "1.0, 1.0"),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::INI_DEFAULTS;
+
+    /// 既定値表のうち、登録済み設定オブジェクトの原典既定値と
+    /// 食い違っていた 67 件を原典ビットパターンで固定する。
+    /// 期待値は原典バイナリから実測した float32 ビット。
+    #[test]
+    fn reconciled_defaults_match_registered_settings() {
+        const EXPECTED: &[(&str, &str, u32)] = &[
+            ("LOD", "fLODBoundRadiusMult", 0x40400000),
+            ("LOD", "fLODFadeOutPercent", 0x3f666666),
+            ("LOD", "fDistanceMultiplier", 0x3f99999a),
+            ("LOD", "fFadeOutTime", 0x3f99999a),
+            ("LOD", "fLODFadeOutMultActors", 0x40200000),
+            ("BlurShader", "fAlphaAddInterior", 0x3f000000),
+            ("BlurShaderHDR", "fBlurRadius", 0x40800000),
+            ("BlurShaderHDR", "fBrightClamp", 0x3eb33333),
+            ("BlurShaderHDR", "fBrightScale", 0x3fc00000),
+            ("BlurShaderHDR", "fSunlightDimmer", 0x3fa66666),
+            ("BlurShaderHDR", "fEyeAdaptSpeed", 0x3f333333),
+            ("BlurShaderHDR", "fTreeDimmer", 0x3f99999a),
+            ("BlurShaderHDR", "fGrassDimmer", 0x3fa66666),
+            ("BlurShaderHDR", "fTargetLUM", 0x3f99999a),
+            ("Display", "fLightLODMaxStartFade", 0x44960000),
+            ("Display", "fShadowLODMaxStartFade", 0x43960000),
+            ("Display", "fSpecularLODMaxStartFade", 0x44160000),
+            ("Display", "fEyeEnvMapLOD1", 0x42340000),
+            ("Display", "fEyeEnvMapLOD2", 0x42820000),
+            ("Grass", "fTexturePctThreshold", 0x3e99999a),
+            ("Grass", "fGrassMinStartFadeDistance", 0x43c80000),
+            ("Audio", "fMinSoundVel", 0x41200000),
+            ("Weather", "fSunBaseSize", 0x437a0000),
+            ("Weather", "fSunGlareSize", 0x43af0000),
+            ("Interface", "fMenuBackgroundOpacity", 0x3f4ccccd),
+            ("LOD", "fTalkingDistance", 0x44fa0000),
+            ("TerrainManager", "fHighBlockLoadDistanceLow", 0x47927c00),
+            ("Menu", "fCreditsScrollSpeed", 0x425c0000),
+            ("Interface", "fRSMFaceSliderDefaultMin", 0xc0a00000),
+            ("Interface", "fRSMFaceSliderDefaultMax", 0x40a00000),
+            ("LOD", "fActorLODDefault", 0x40d00000),
+            ("InterfaceFX", "fBlurIntensityHUD", 0x3fc00000),
+            ("InterfaceFX", "fBlurRadiusMenus", 0x40000000),
+            ("Pipboy", "fBlurRadiusPipboy", 0x40000000),
+            ("InterfaceFX", "fDefaultBurstIntensity", 0x40400000),
+            ("InterfaceFX", "fMiniBurstDuration", 0x43160000),
+            ("InterfaceFX", "fMiniBurstIntensity", 0x40000000),
+            ("InterfaceFX", "fPulseBrightenIntensity", 0x3dcccccd),
+            ("InterfaceFX", "fPulseRadiusIntensity", 0x3ca3d70a),
+            ("InterfaceFX", "fPulseRate", 0x3983126f),
+            ("InterfaceFX", "fVertHoldChance", 0x3d4ccccd),
+            ("InterfaceFX", "fScreenLightBaseIntensity", 0x3e99999a),
+            ("InterfaceFX", "fScreenLightRadius", 0x42000000),
+            ("RenderedTerminal", "fRaceSexMenuVPos", 0x3ec28f5c),
+            ("RenderedTerminal", "fRaceSexMenuZoom", 0x42b80000),
+            ("RenderedTerminal", "fRenderedTerminalZoom", 0x41a00000),
+            ("RenderedTerminal", "fScreenLightBaseIntensity", 0x3e99999a),
+            ("RenderedTerminal", "fScreenLightRadius", 0x42000000),
+            ("Audio", "fASFadeOutTime", 0x40a00000),
+            ("Audio", "fRegionLoopFadeInTime", 0x3f19999a),
+            ("Audio", "fCollisionSoundHeavyThreshold", 0x42c80000),
+            ("Audio", "fPlayerFootVolume", 0x3f666666),
+            ("Interface", "fMenuBGBlurRadius", 0x3c23d70a),
+            ("HAVOK", "fMaxTime", 0x3c888889),
+            ("FootIK", "fOnOffGain", 0x3c23d70a),
+            ("FootIK", "fGroundAscendingGain", 0x3eb33333),
+            ("FootIK", "fGroundDescendingGain", 0x3e99999a),
+            ("FootIK", "fFootRaisedGain", 0x3e4ccccd),
+            ("FootIK", "fRagdollFeedback", 0x3f666666),
+            ("Display", "fNoLODFarDistanceMin", 0x44d48000),
+            ("Display", "fDefault1stPersonFOV", 0x42960000),
+            ("Display", "fPipboy1stPersonFOV", 0x42880000),
+            ("LOD", "fLODMultTrees", 0x3f99999a),
+            ("Audio", "fDialogMinDistance", 0x428c0000),
+            ("Audio", "fDialogMaxDistance", 0x47435000),
+            ("Audio", "fDefaultMusicVolume", 0x3ecccccd),
+            ("Audio", "fFilterDistortionGain", 0xc191999a),
+        ];
+        assert_eq!(EXPECTED.len(), 67);
+        for (section, key, bits) in EXPECTED {
+            let value = INI_DEFAULTS
+                .iter()
+                .find(|(s, k, _)| s == section && k == key)
+                .map(|(_, _, v)| *v)
+                .unwrap_or_else(|| panic!("missing default {section}:{key}"));
+            let parsed: f32 = value.parse().unwrap_or_else(|_| panic!("unparsable {value}"));
+            assert_eq!(parsed.to_bits(), *bits, "{section}:{key} = {value}");
+        }
+    }
+}
