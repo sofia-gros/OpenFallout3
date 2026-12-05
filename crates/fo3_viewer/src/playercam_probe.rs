@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use fo3_esm::EsmMasterContext;
-use fo3_physics::RapierCharacterController;
+use fo3_physics::{RapierCharacterController, WORLD_GRAVITY_Z};
 use fo3_render::{GpuTexture, NifCache, RenderContext};
 use fo3_vfs::VfsManager;
 
@@ -179,9 +179,9 @@ fn simulate_fall(
     let mut min_feet = f32::MAX;
     for _ in 0..steps {
         if kcc.is_grounded {
-            vel = -10.0;
+            vel = 0.0;
         } else {
-            vel += -980.0 * dt;
+            vel += WORLD_GRAVITY_Z * dt;
             vel = vel.clamp(-1200.0, 500.0);
         }
         let desired = glam::Vec3::new(0.0, 0.0, vel) * dt;
