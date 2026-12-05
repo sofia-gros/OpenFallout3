@@ -42,6 +42,7 @@
 //! - S11 `S-expl-falloff`: 爆発の減衰形状は未抽出のため線形モデル。
 //! - S12 `S-csty-semantics`: CSTY バイト列の行動名対応はレイアウト水準。
 
+pub mod ai_process;
 pub mod damage;
 pub mod explosion;
 pub mod hit;
