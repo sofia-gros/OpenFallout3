@@ -9,6 +9,9 @@
 //! オブジェクト 1 件の初期化を再現する。
 //! 加えて、静的配列の全要素を一括構築する初期化関数 2 件 (要素を
 //! 順に構築し、終了時に逆順で破棄する) を再現する。
+//! 加えて、機械生成できない個別実装 3 件 (計算で求まる既定値の
+//! 登録、呼び出し結果バイトの格納、記述子表のパラメータ配線) を
+//! 再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -6163,6 +6166,324 @@ pub fn script_array_constructed_count() -> usize {
         .count()
 }
 
+// ---------------------------------------------------------------------------
+// 個別実装の初期化関数 3 件 (機械生成できない行)。
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// 計算で求まる既定値を持つ値設定 1 件。
+//
+// 原典の初期化関数は、別の設定オブジェクトの値スロット (+0x04) を
+// ライブに読み、(v + 2) * v + 1 を計算し、その結果を既定値として
+// 系統 A の値コンストラクタで登録する。読み取り先は `uGridsToLoad`
+// 設定の値セルであり、ゼロ初期化領域にある。
+//
+// SEAM-BESPOKE1-INIT-ORDER: 結果は初期化順序に依存する。原典の
+// 初期化テーブルでは本初期化関数は uGridsToLoad 自身の登録より前に
+// 並ぶため、実行時点のセルはまだ 0 であり、登録される既定値は 1 に
+// なる。本移植でもセルをライブに読む形を保ち、定数へは潰さない。
+// uGridsToLoad 自身の登録は別ユニットの行 (本モジュールにはまだ
+// 無い) であり、到着時は write_grids_to_load_value 経由でセルへ
+// 書き込み、本初期化との前後関係を原典どおりに保つこと。
+// ---------------------------------------------------------------------------
+
+/// `uGridsToLoad` 設定オブジェクトの値スロットのライブセル
+/// (ゼロ初期化。所有側の登録が 5 を書き込むまでは 0)。
+static GRIDS_TO_LOAD_VALUE: Mutex<i32> = Mutex::new(0);
+
+/// ライブセルの現在値。
+pub fn grids_to_load_value() -> i32 {
+    *GRIDS_TO_LOAD_VALUE.lock().unwrap()
+}
+
+/// ライブセルへの書き込み (原典では所有側設定の値コンストラクタが
+/// 登録時に行う書き込みに相当する)。
+pub fn write_grids_to_load_value(value: i32) {
+    *GRIDS_TO_LOAD_VALUE.lock().unwrap() = value;
+}
+
+/// 既定値の計算: (v + 2) * v + 1。原典の加算・乗算は 32 ビット
+/// 符号付きでラップアラウンドする。
+fn exterior_cell_buffer_default(value: i32) -> i32 {
+    value.wrapping_add(2).wrapping_mul(value).wrapping_add(1)
+}
+
+/// 計算で構築された `uExterior Cell Buffer:General` 設定 (構築前は
+/// None)。値は実行時に決まるため、原典と同様に静的定数にはならない。
+static EXTERIOR_CELL_BUFFER_GENERAL: Mutex<Option<&'static GameSetting>> = Mutex::new(None);
+
+/// 構築済みの `uExterior Cell Buffer:General` 設定。未初期化なら None。
+pub fn exterior_cell_buffer_general_setting() -> Option<&'static GameSetting> {
+    *EXTERIOR_CELL_BUFFER_GENERAL.lock().unwrap()
+}
+
+/// `uExterior Cell Buffer:General` の初期化関数: ライブセルを読み →
+/// 既定値を計算 → 系統 A のコレクションへ登録 → 終了時クリーン
+/// アップ登録 (SEAM-BESPOKE1-INIT-ORDER 参照)。
+pub fn initialize_value_setting_exterior_cell_buffer_general() {
+    let value = exterior_cell_buffer_default(grids_to_load_value());
+    let setting: &'static GameSetting = Box::leak(Box::new(GameSetting::new(
+        value as u32,
+        "uExterior Cell Buffer:General",
+    )));
+    *EXTERIOR_CELL_BUFFER_GENERAL.lock().unwrap() = Some(setting);
+    initialize_value_setting(ValueSettingFamily::A, setting);
+}
+
+// ---------------------------------------------------------------------------
+// 呼び出し結果のバイトを格納するだけの初期化関数 1 件。
+//
+// 原典の初期化関数は引数なし関数を 1 回呼び、その戻り値のバイトを
+// 専用のフラグバイトへ格納して戻る。登録やクリーンアップ登録は
+// 一切行わない。呼び出し先は、能力ビットマスクの算出・2 つの数値の
+// 範囲丸め・2 つの浮動小数の補正を行う関数で、戻り値はどちらの
+// 出口でも無条件に真である。フラグバイトは呼び出し先と同じ
+// グローバル領域に属し (ビットマスクバイトの直後)、原典内で読み
+// 出される箇所は無い。
+//
+// SEAM-BESPOKE2-CALLEE: 呼び出し先の副作用 (ビットマスクバイト、
+// 範囲丸め、浮動小数補正) は呼び出し先自身の行 (別台帳) の担当で
+// あり、ここでは再現しない。本関数は戻り値 (無条件に真) と格納
+// だけを再現する。呼び出し先の行が実装されたら、本初期化関数は
+// 実物を呼ぶ形へ差し替えてこのシームを閉じる。
+// ---------------------------------------------------------------------------
+
+/// 起動時照会の結果バイトを保持する専用フラグ (ゼロ初期化)。
+static STARTUP_CAPABILITY_FLAG: Mutex<u8> = Mutex::new(0);
+
+/// フラグバイトの現在値。初期化前は 0。
+pub fn startup_capability_flag() -> u8 {
+    *STARTUP_CAPABILITY_FLAG.lock().unwrap()
+}
+
+/// 起動時照会のモデル: 原典の呼び出し先は戻り値が無条件に真
+/// (SEAM-BESPOKE2-CALLEE 参照)。
+fn run_startup_capability_query() -> bool {
+    true
+}
+
+/// フラグバイトの初期化関数: 照会を呼び、戻り値のバイトを格納する。
+pub fn initialize_startup_capability_flag() {
+    *STARTUP_CAPABILITY_FLAG.lock().unwrap() = run_startup_capability_query() as u8;
+}
+
+// ---------------------------------------------------------------------------
+// パーク特典のエントリポイント記述子表 (37 件) のパラメータ配線。
+//
+// 原典では、名前を持つ記述子 37 件が静的表として並び、パラメータ
+// リストだけがゼロ初期化のまま残る。初期化関数は呼び出しを一切
+// 含まず、9 つの共有パラメータリストの内容 (件数と名前配列) を
+// 各記述子のパラメータ欄へ順にコピーする。本節はその表データと
+// 配線を再現する。記述子の +0x0c ワードは原典の静的データのまま
+// 保持する (21 番が 1、27 番が 2、他は 0)。
+// ---------------------------------------------------------------------------
+
+/// 共有パラメータリスト (件数は名前配列の長さそのもの)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PerkEntryPointParameterList {
+    names: &'static [&'static str],
+}
+
+impl PerkEntryPointParameterList {
+    /// パラメータ名の配列。
+    pub fn names(&self) -> &'static [&'static str] {
+        self.names
+    }
+
+    /// パラメータ件数。
+    pub fn count(&self) -> usize {
+        self.names.len()
+    }
+}
+
+/// 共有リスト: 所有者のみ。
+static PARAMETER_LIST_PERK_OWNER: PerkEntryPointParameterList = PerkEntryPointParameterList {
+    names: &["Perk Owner"],
+};
+
+/// 共有リスト: 所有者と武器。
+static PARAMETER_LIST_PERK_OWNER_WEAPON: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Weapon"],
+    };
+
+/// 共有リスト: 所有者と武器と対象。
+static PARAMETER_LIST_PERK_OWNER_WEAPON_TARGET: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Weapon", "Target"],
+    };
+
+/// 共有リスト: 所有者と対象。
+static PARAMETER_LIST_PERK_OWNER_TARGET: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Target"],
+    };
+
+/// 共有リスト: 所有者と攻撃者。
+static PARAMETER_LIST_PERK_OWNER_ATTACKER: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Attacker"],
+    };
+
+/// 共有リスト: 所有者と攻撃者と攻撃者の武器。
+static PARAMETER_LIST_PERK_OWNER_ATTACKER_WEAPON: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Attacker", "Attacker Weapon"],
+    };
+
+/// 共有リスト: 所有者と攻撃者と被攻撃者。
+static PARAMETER_LIST_PERK_OWNER_ATTACKER_TARGET: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Attacker", "Attackee"],
+    };
+
+/// 共有リスト: 所有者とアイテム (1 つ目の実体)。
+static PARAMETER_LIST_PERK_OWNER_ITEM_FIRST: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Item"],
+    };
+
+/// 共有リスト: 所有者とアイテム (2 つ目の実体。原典では 1 つ目と
+/// 名前配列を共有するが、リスト自体は別実体である)。
+static PARAMETER_LIST_PERK_OWNER_ITEM_SECOND: PerkEntryPointParameterList =
+    PerkEntryPointParameterList {
+        names: &["Perk Owner", "Item"],
+    };
+
+/// エントリポイント記述子 1 件。パラメータ欄は初期化前は None
+/// (原典のゼロ初期化に相当する)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PerkEntryPointDescriptor {
+    name: &'static str,
+    parameters: Option<&'static PerkEntryPointParameterList>,
+    unknown_word: u32,
+}
+
+impl PerkEntryPointDescriptor {
+    /// ゼロ初期化状態の記述子 (名前と +0x0c ワードのみ静的データ)。
+    const fn new(name: &'static str, unknown_word: u32) -> Self {
+        Self {
+            name,
+            parameters: None,
+            unknown_word,
+        }
+    }
+
+    /// 記述子名。
+    pub fn name(&self) -> &'static str {
+        self.name
+    }
+
+    /// 配線済みのパラメータリスト。初期化前は None。
+    pub fn parameters(&self) -> Option<&'static PerkEntryPointParameterList> {
+        self.parameters
+    }
+
+    /// +0x0c のワード (原典の静的データ)。
+    pub fn unknown_word(&self) -> u32 {
+        self.unknown_word
+    }
+}
+
+/// 記述子表 (37 件、原典の並び順)。パラメータ欄は初期化関数が配線する。
+static PERK_ENTRY_POINT_DESCRIPTORS: Mutex<[PerkEntryPointDescriptor; 37]> = Mutex::new([
+    PerkEntryPointDescriptor::new("Calculate Weapon Damage", 0),
+    PerkEntryPointDescriptor::new("Calculate My Critical Hit Chance", 0),
+    PerkEntryPointDescriptor::new("Calculate My Critical Hit Damage", 0),
+    PerkEntryPointDescriptor::new("Calculate Weapon Attack AP Cost", 0),
+    PerkEntryPointDescriptor::new("Calculate Mine Explode Chance", 0),
+    PerkEntryPointDescriptor::new("Adjust Range Penalty", 0),
+    PerkEntryPointDescriptor::new("Adjust Limb Damage", 0),
+    PerkEntryPointDescriptor::new("Calculate Weapon Range", 0),
+    PerkEntryPointDescriptor::new("Calculate To Hit Chance", 0),
+    PerkEntryPointDescriptor::new("Adjust Experience Points", 0),
+    PerkEntryPointDescriptor::new("Adjust Gained Skill Points", 0),
+    PerkEntryPointDescriptor::new("Adjust Book Skill Points", 0),
+    PerkEntryPointDescriptor::new("Modify Recovered Health", 0),
+    PerkEntryPointDescriptor::new("Calculate Inventory AP Cost", 0),
+    PerkEntryPointDescriptor::new("Get Disposition", 0),
+    PerkEntryPointDescriptor::new("Get Should Attack", 0),
+    PerkEntryPointDescriptor::new("Get Should Assist", 0),
+    PerkEntryPointDescriptor::new("Calculate Buy Price", 0),
+    PerkEntryPointDescriptor::new("Get Bad Karma", 0),
+    PerkEntryPointDescriptor::new("Get Good Karma", 0),
+    PerkEntryPointDescriptor::new("Ignore Locked Terminal", 0),
+    PerkEntryPointDescriptor::new("Add Leveled List On Death", 1),
+    PerkEntryPointDescriptor::new("Get Max Carry Weight", 0),
+    PerkEntryPointDescriptor::new("Modify Addiction Chance", 0),
+    PerkEntryPointDescriptor::new("Modify Addiction Duration", 0),
+    PerkEntryPointDescriptor::new("Modify Positive Chem Duration", 0),
+    PerkEntryPointDescriptor::new("Adjust Drinking Radiation", 0),
+    PerkEntryPointDescriptor::new("Activate", 2),
+    PerkEntryPointDescriptor::new("Mysterious Stranger", 0),
+    PerkEntryPointDescriptor::new("Has Paralyzing Palm", 0),
+    PerkEntryPointDescriptor::new("Hacking Science Bonus", 0),
+    PerkEntryPointDescriptor::new("Ignore Running During Detection", 0),
+    PerkEntryPointDescriptor::new("Ignore Broken Lock", 0),
+    PerkEntryPointDescriptor::new("Has Concentrated Fire", 0),
+    PerkEntryPointDescriptor::new("Calculate Gun Spread", 0),
+    PerkEntryPointDescriptor::new("Player Kill AP Reward", 0),
+    PerkEntryPointDescriptor::new("Modify Enemy Critical Hit Chance", 0),
+]);
+
+/// 配線表: 記述子 i 件目へコピーされる共有リスト (原典の格納順)。
+const PERK_ENTRY_POINT_PARAMETER_WIRING: [&'static PerkEntryPointParameterList; 37] = [
+    &PARAMETER_LIST_PERK_OWNER_WEAPON_TARGET,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON_TARGET,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON_TARGET,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON,
+    &PARAMETER_LIST_PERK_OWNER_ITEM_SECOND,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON,
+    &PARAMETER_LIST_PERK_OWNER_ATTACKER_WEAPON,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON_TARGET,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER_TARGET,
+    &PARAMETER_LIST_PERK_OWNER_ATTACKER,
+    &PARAMETER_LIST_PERK_OWNER_ATTACKER_TARGET,
+    &PARAMETER_LIST_PERK_OWNER_ITEM_FIRST,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER_TARGET,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER_TARGET,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON_TARGET,
+    &PARAMETER_LIST_PERK_OWNER_WEAPON_TARGET,
+];
+
+/// 記述子表の初期化関数: 全 37 件のパラメータ欄へ配線表の共有
+/// リストを順にコピーする。呼び出しは一切行わない。
+pub fn initialize_perk_entry_point_descriptors() {
+    let mut table = PERK_ENTRY_POINT_DESCRIPTORS.lock().unwrap();
+    for (descriptor, list) in table
+        .iter_mut()
+        .zip(PERK_ENTRY_POINT_PARAMETER_WIRING.iter())
+    {
+        descriptor.parameters = Some(*list);
+    }
+}
+
+/// 記述子表の現在状態のコピー (37 件)。
+pub fn perk_entry_point_descriptors() -> [PerkEntryPointDescriptor; 37] {
+    *PERK_ENTRY_POINT_DESCRIPTORS.lock().unwrap()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6570,4 +6891,135 @@ mod tests {
         assert_eq!(tes_model_array_constructed_count(), 0);
         assert_eq!(script_array_constructed_count(), 0);
     }
+    #[test]
+    fn bespoke1_computed_default_formula() {
+        assert_eq!(exterior_cell_buffer_default(0), 1);
+        assert_eq!(exterior_cell_buffer_default(5), 36);
+        assert_eq!(exterior_cell_buffer_default(1), 4);
+        assert_eq!(exterior_cell_buffer_default(3), 16);
+        assert_eq!(exterior_cell_buffer_default(-1), 0);
+        // 32 ビット符号付きのラップアラウンド (原典の加算・乗算)。
+        assert_eq!(
+            exterior_cell_buffer_default(i32::MAX),
+            i32::MAX.wrapping_add(2).wrapping_mul(i32::MAX).wrapping_add(1)
+        );
+    }
+
+    #[test]
+    fn bespoke1_registration_reads_live_cell() {
+        // 原典の初期化順序ではセルはまだ 0: 登録される既定値は 1。
+        write_grids_to_load_value(0);
+        initialize_value_setting_exterior_cell_buffer_general();
+        let setting = exterior_cell_buffer_general_setting().expect("setting must be built");
+        assert_eq!(setting.name(), Some("uExterior Cell Buffer:General"));
+        assert_eq!(setting.value_as_i32(), 1);
+        let found = lookup_value_setting(ValueSettingFamily::A, setting.name().unwrap());
+        assert_eq!(found.map(|s| s.value_as_i32()), Some(1));
+        run_value_setting_exit_cleanups();
+        assert!(lookup_value_setting(ValueSettingFamily::A, setting.name().unwrap()).is_none());
+        // セルが 5 に変わっていれば同じ計算で 36 が登録される。
+        write_grids_to_load_value(5);
+        initialize_value_setting_exterior_cell_buffer_general();
+        let setting = exterior_cell_buffer_general_setting().expect("setting must be built");
+        assert_eq!(setting.value_as_i32(), 36);
+        run_value_setting_exit_cleanups();
+        write_grids_to_load_value(0);
+    }
+
+    #[test]
+    fn bespoke2_flag_store_from_query() {
+        assert!(run_startup_capability_query());
+        initialize_startup_capability_flag();
+        assert_eq!(startup_capability_flag(), 1);
+    }
+
+    #[test]
+    fn bespoke3_descriptor_static_data() {
+        let table = perk_entry_point_descriptors();
+        assert_eq!(table.len(), 37);
+        let names: Vec<&str> = table.iter().map(|d| d.name()).collect();
+        assert_eq!(
+            names,
+            [
+                "Calculate Weapon Damage",
+                "Calculate My Critical Hit Chance",
+                "Calculate My Critical Hit Damage",
+                "Calculate Weapon Attack AP Cost",
+                "Calculate Mine Explode Chance",
+                "Adjust Range Penalty",
+                "Adjust Limb Damage",
+                "Calculate Weapon Range",
+                "Calculate To Hit Chance",
+                "Adjust Experience Points",
+                "Adjust Gained Skill Points",
+                "Adjust Book Skill Points",
+                "Modify Recovered Health",
+                "Calculate Inventory AP Cost",
+                "Get Disposition",
+                "Get Should Attack",
+                "Get Should Assist",
+                "Calculate Buy Price",
+                "Get Bad Karma",
+                "Get Good Karma",
+                "Ignore Locked Terminal",
+                "Add Leveled List On Death",
+                "Get Max Carry Weight",
+                "Modify Addiction Chance",
+                "Modify Addiction Duration",
+                "Modify Positive Chem Duration",
+                "Adjust Drinking Radiation",
+                "Activate",
+                "Mysterious Stranger",
+                "Has Paralyzing Palm",
+                "Hacking Science Bonus",
+                "Ignore Running During Detection",
+                "Ignore Broken Lock",
+                "Has Concentrated Fire",
+                "Calculate Gun Spread",
+                "Player Kill AP Reward",
+                "Modify Enemy Critical Hit Chance",
+            ]
+        );
+        assert_eq!(table[21].unknown_word(), 1);
+        assert_eq!(table[27].unknown_word(), 2);
+        assert!(table
+            .iter()
+            .enumerate()
+            .all(|(i, d)| i == 21 || i == 27 || d.unknown_word() == 0));
+    }
+
+    #[test]
+    fn bespoke3_parameter_wiring_after_init() {
+        initialize_perk_entry_point_descriptors();
+        let table = perk_entry_point_descriptors();
+        for (descriptor, expected) in table
+            .iter()
+            .zip(PERK_ENTRY_POINT_PARAMETER_WIRING.iter())
+        {
+            let actual = descriptor.parameters().expect("parameters must be wired");
+            assert!(std::ptr::eq(actual, *expected));
+        }
+        // 代表件の内容確認 (件数と名前配列)。
+        assert_eq!(table[0].parameters().unwrap().count(), 3);
+        assert_eq!(
+            table[0].parameters().unwrap().names(),
+            ["Perk Owner", "Weapon", "Target"]
+        );
+        assert_eq!(table[9].parameters().unwrap().names(), ["Perk Owner"]);
+        assert_eq!(
+            table[6].parameters().unwrap().names(),
+            ["Perk Owner", "Attacker", "Attacker Weapon"]
+        );
+        assert_eq!(
+            table[16].parameters().unwrap().names(),
+            ["Perk Owner", "Attacker", "Attackee"]
+        );
+        // アイテム系の 2 リストは別実体で内容が等しい。
+        let first = table[17].parameters().unwrap();
+        let second = table[4].parameters().unwrap();
+        assert!(!std::ptr::eq(first, second));
+        assert_eq!(first.names(), second.names());
+        assert_eq!(first.names(), ["Perk Owner", "Item"]);
+    }
+
 }
