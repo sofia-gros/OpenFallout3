@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 475 件の
-//! 初期化関数 (25 件ずつ 19 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 500 件の
+//! 初期化関数 (25 件ずつ 20 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -921,6 +921,37 @@ static COMBAT_THREAT_SIGNIFICANT_SCORE: GameSetting = GameSetting::new(0x3d4c_cc
 static COMBAT_THREAT_AVOID_COST: GameSetting = GameSetting::new(0x3f80_0000, "fCombatThreatAvoidCost");
 static COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatThreatProximityExplosionAvoidTime");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、20 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_MUSIC_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatMusicUpdateTime");
+static COMBAT_MUSIC_STOP_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatMusicStopTime");
+static COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS: GameSetting = GameSetting::new(0x451c_4000, "fCombatMusicNearCombatInnerRadius");
+static COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS: GameSetting = GameSetting::new(0x455a_c000, "fCombatMusicNearCombatOuterRadius");
+static COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO: GameSetting = GameSetting::new(0x4000_0000, "fCombatMusicPlayerTargetedThreatRatio");
+static COMBAT_MUSIC_GROUP_THREAT_RATIO_TIMER: GameSetting = GameSetting::new(0x3f80_0000, "fCombatMusicGroupThreatRatioTimer");
+static COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fCombatMusicGroupThreatRatioMin");
+static COMBAT_MUSIC_GROUP_THREAT_RATIO_MAX: GameSetting = GameSetting::new(0x4000_0000, "fCombatMusicGroupThreatRatioMax");
+static COMBAT_MUSIC_PLAYER_NEAR_STRENGTH_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fCombatMusicPlayerNearStrengthMult");
+static COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP: GameSetting = GameSetting::new(0x4708_b800, "fCombatMusicPlayerCombatStrengthCap");
+static COMBAT_CLUSTER_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatClusterUpdateTime");
+static COMBAT_YIELD_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatYieldTime");
+static COMBAT_YIELD_RETRY_TIME: GameSetting = GameSetting::new(0x4416_0000, "fCombatYieldRetryTime");
+static COMBAT_STRENGTH_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatStrengthUpdateTime");
+static COMBAT_THREAT_RATIO_UPDATE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatThreatRatioUpdateTime");
+static COMBAT_GROUP_COMBAT_STRENGTH_UPDATE_TIME: GameSetting = GameSetting::new(0x4000_0000, "fCombatGroupCombatStrengthUpdateTime");
+static COMBAT_CONFIDENCE_MODIFIER_MIN: GameSetting = GameSetting::new(0xbf00_0000, "fCombatConfidenceModifierMin");
+static COMBAT_CONFIDENCE_MODIFIER_MAX: GameSetting = GameSetting::new(0x3f00_0000, "fCombatConfidenceModifierMax");
+static COMBAT_LOW_TARGET_HIT_PERCENT: GameSetting = GameSetting::new(0x3f00_0000, "fCombatLowTargetHitPercent");
+static COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT: GameSetting = GameSetting::new(0x3e80_0000, "fCombatLowFleeingTargetHitPercent");
+static COMBAT_LOW_MAX_ATTACK_DISTANCE: GameSetting = GameSetting::new(0x4500_0000, "fCombatLowMaxAttackDistance");
+static AI_POWER_ATTACK_CREATURE_CHANCE: GameSetting = GameSetting::new(0x4296_0000, "fAIPowerAttackCreatureChance");
+static AI_POWER_ATTACK_NPC_CHANCE: GameSetting = GameSetting::new(0x41a0_0000, "fAIPowerAttackNPCChance");
+static AI_POWER_ATTACK_RECOIL_BONUS: GameSetting = GameSetting::new(0x4120_0000, "fAIPowerAttackRecoilBonus");
+static AI_POWER_ATTACK_KNOCKDOWN_BONUS: GameSetting = GameSetting::new(0x4170_0000, "fAIPowerAttackKnockdownBonus");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1470,6 +1501,35 @@ pub static NINETEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &COMBAT_THREAT_SIGNIFICANT_SCORE,
     &COMBAT_THREAT_AVOID_COST,
     &COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、20 番目の 25 件)。
+pub static TWENTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_MUSIC_UPDATE_TIME,
+    &COMBAT_MUSIC_STOP_TIME,
+    &COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS,
+    &COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS,
+    &COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO,
+    &COMBAT_MUSIC_GROUP_THREAT_RATIO_TIMER,
+    &COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN,
+    &COMBAT_MUSIC_GROUP_THREAT_RATIO_MAX,
+    &COMBAT_MUSIC_PLAYER_NEAR_STRENGTH_MULT,
+    &COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP,
+    &COMBAT_CLUSTER_UPDATE_TIME,
+    &COMBAT_YIELD_TIME,
+    &COMBAT_YIELD_RETRY_TIME,
+    &COMBAT_STRENGTH_UPDATE_TIME,
+    &COMBAT_THREAT_RATIO_UPDATE_TIME,
+    &COMBAT_GROUP_COMBAT_STRENGTH_UPDATE_TIME,
+    &COMBAT_CONFIDENCE_MODIFIER_MIN,
+    &COMBAT_CONFIDENCE_MODIFIER_MAX,
+    &COMBAT_LOW_TARGET_HIT_PERCENT,
+    &COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT,
+    &COMBAT_LOW_MAX_ATTACK_DISTANCE,
+    &AI_POWER_ATTACK_CREATURE_CHANCE,
+    &AI_POWER_ATTACK_NPC_CHANCE,
+    &AI_POWER_ATTACK_RECOIL_BONUS,
+    &AI_POWER_ATTACK_KNOCKDOWN_BONUS,
 ];
 
 // ---------------------------------------------------------------------------
@@ -3926,6 +3986,136 @@ pub fn initialize_setting_combat_threat_proximity_explosion_avoid_time() {
     initialize_setting(&COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、20 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00cab400 の初期化関数 (fCombatMusicUpdateTime)。
+pub fn initialize_setting_combat_music_update_time() {
+    initialize_setting(&COMBAT_MUSIC_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab460 の初期化関数 (fCombatMusicStopTime)。
+pub fn initialize_setting_combat_music_stop_time() {
+    initialize_setting(&COMBAT_MUSIC_STOP_TIME);
+}
+
+/// 原典アドレス 0x00cab4c0 の初期化関数 (fCombatMusicNearCombatInnerRadius)。
+pub fn initialize_setting_combat_music_near_combat_inner_radius() {
+    initialize_setting(&COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS);
+}
+
+/// 原典アドレス 0x00cab520 の初期化関数 (fCombatMusicNearCombatOuterRadius)。
+pub fn initialize_setting_combat_music_near_combat_outer_radius() {
+    initialize_setting(&COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS);
+}
+
+/// 原典アドレス 0x00cab580 の初期化関数 (fCombatMusicPlayerTargetedThreatRatio)。
+pub fn initialize_setting_combat_music_player_targeted_threat_ratio() {
+    initialize_setting(&COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO);
+}
+
+/// 原典アドレス 0x00cab5e0 の初期化関数 (fCombatMusicGroupThreatRatioTimer)。
+pub fn initialize_setting_combat_music_group_threat_ratio_timer() {
+    initialize_setting(&COMBAT_MUSIC_GROUP_THREAT_RATIO_TIMER);
+}
+
+/// 原典アドレス 0x00cab640 の初期化関数 (fCombatMusicGroupThreatRatioMin)。
+pub fn initialize_setting_combat_music_group_threat_ratio_min() {
+    initialize_setting(&COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN);
+}
+
+/// 原典アドレス 0x00cab6a0 の初期化関数 (fCombatMusicGroupThreatRatioMax)。
+pub fn initialize_setting_combat_music_group_threat_ratio_max() {
+    initialize_setting(&COMBAT_MUSIC_GROUP_THREAT_RATIO_MAX);
+}
+
+/// 原典アドレス 0x00cab700 の初期化関数 (fCombatMusicPlayerNearStrengthMult)。
+pub fn initialize_setting_combat_music_player_near_strength_mult() {
+    initialize_setting(&COMBAT_MUSIC_PLAYER_NEAR_STRENGTH_MULT);
+}
+
+/// 原典アドレス 0x00cab760 の初期化関数 (fCombatMusicPlayerCombatStrengthCap)。
+pub fn initialize_setting_combat_music_player_combat_strength_cap() {
+    initialize_setting(&COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP);
+}
+
+/// 原典アドレス 0x00cab7c0 の初期化関数 (fCombatClusterUpdateTime)。
+pub fn initialize_setting_combat_cluster_update_time() {
+    initialize_setting(&COMBAT_CLUSTER_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab820 の初期化関数 (fCombatYieldTime)。
+pub fn initialize_setting_combat_yield_time() {
+    initialize_setting(&COMBAT_YIELD_TIME);
+}
+
+/// 原典アドレス 0x00cab880 の初期化関数 (fCombatYieldRetryTime)。
+pub fn initialize_setting_combat_yield_retry_time() {
+    initialize_setting(&COMBAT_YIELD_RETRY_TIME);
+}
+
+/// 原典アドレス 0x00cab8e0 の初期化関数 (fCombatStrengthUpdateTime)。
+pub fn initialize_setting_combat_strength_update_time() {
+    initialize_setting(&COMBAT_STRENGTH_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab940 の初期化関数 (fCombatThreatRatioUpdateTime)。
+pub fn initialize_setting_combat_threat_ratio_update_time() {
+    initialize_setting(&COMBAT_THREAT_RATIO_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00cab9a0 の初期化関数 (fCombatGroupCombatStrengthUpdateTime)。
+pub fn initialize_setting_combat_group_combat_strength_update_time() {
+    initialize_setting(&COMBAT_GROUP_COMBAT_STRENGTH_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00caba00 の初期化関数 (fCombatConfidenceModifierMin)。
+pub fn initialize_setting_combat_confidence_modifier_min() {
+    initialize_setting(&COMBAT_CONFIDENCE_MODIFIER_MIN);
+}
+
+/// 原典アドレス 0x00caba60 の初期化関数 (fCombatConfidenceModifierMax)。
+pub fn initialize_setting_combat_confidence_modifier_max() {
+    initialize_setting(&COMBAT_CONFIDENCE_MODIFIER_MAX);
+}
+
+/// 原典アドレス 0x00cabac0 の初期化関数 (fCombatLowTargetHitPercent)。
+pub fn initialize_setting_combat_low_target_hit_percent() {
+    initialize_setting(&COMBAT_LOW_TARGET_HIT_PERCENT);
+}
+
+/// 原典アドレス 0x00cabb20 の初期化関数 (fCombatLowFleeingTargetHitPercent)。
+pub fn initialize_setting_combat_low_fleeing_target_hit_percent() {
+    initialize_setting(&COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT);
+}
+
+/// 原典アドレス 0x00cabb80 の初期化関数 (fCombatLowMaxAttackDistance)。
+pub fn initialize_setting_combat_low_max_attack_distance() {
+    initialize_setting(&COMBAT_LOW_MAX_ATTACK_DISTANCE);
+}
+
+/// 原典アドレス 0x00cabbe0 の初期化関数 (fAIPowerAttackCreatureChance)。
+pub fn initialize_setting_ai_power_attack_creature_chance() {
+    initialize_setting(&AI_POWER_ATTACK_CREATURE_CHANCE);
+}
+
+/// 原典アドレス 0x00cabc40 の初期化関数 (fAIPowerAttackNPCChance)。
+pub fn initialize_setting_ai_power_attack_npc_chance() {
+    initialize_setting(&AI_POWER_ATTACK_NPC_CHANCE);
+}
+
+/// 原典アドレス 0x00cabca0 の初期化関数 (fAIPowerAttackRecoilBonus)。
+pub fn initialize_setting_ai_power_attack_recoil_bonus() {
+    initialize_setting(&AI_POWER_ATTACK_RECOIL_BONUS);
+}
+
+/// 原典アドレス 0x00cabd00 の初期化関数 (fAIPowerAttackKnockdownBonus)。
+pub fn initialize_setting_ai_power_attack_knockdown_bonus() {
+    initialize_setting(&AI_POWER_ATTACK_KNOCKDOWN_BONUS);
+}
+
+
 
 
 
@@ -5187,6 +5377,75 @@ mod tests {
     }
 
     #[test]
+    fn twentieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatMusicUpdateTime", 0x3f80_0000),
+            ("fCombatMusicStopTime", 0x40a0_0000),
+            ("fCombatMusicNearCombatInnerRadius", 0x451c_4000),
+            ("fCombatMusicNearCombatOuterRadius", 0x455a_c000),
+            ("fCombatMusicPlayerTargetedThreatRatio", 0x4000_0000),
+            ("fCombatMusicGroupThreatRatioTimer", 0x3f80_0000),
+            ("fCombatMusicGroupThreatRatioMin", 0x3f00_0000),
+            ("fCombatMusicGroupThreatRatioMax", 0x4000_0000),
+            ("fCombatMusicPlayerNearStrengthMult", 0x3f80_0000),
+            ("fCombatMusicPlayerCombatStrengthCap", 0x4708_b800),
+            ("fCombatClusterUpdateTime", 0x3f80_0000),
+            ("fCombatYieldTime", 0x4120_0000),
+            ("fCombatYieldRetryTime", 0x4416_0000),
+            ("fCombatStrengthUpdateTime", 0x3f80_0000),
+            ("fCombatThreatRatioUpdateTime", 0x40a0_0000),
+            ("fCombatGroupCombatStrengthUpdateTime", 0x4000_0000),
+            ("fCombatConfidenceModifierMin", 0xbf00_0000),
+            ("fCombatConfidenceModifierMax", 0x3f00_0000),
+            ("fCombatLowTargetHitPercent", 0x3f00_0000),
+            ("fCombatLowFleeingTargetHitPercent", 0x3e80_0000),
+            ("fCombatLowMaxAttackDistance", 0x4500_0000),
+            ("fAIPowerAttackCreatureChance", 0x4296_0000),
+            ("fAIPowerAttackNPCChance", 0x41a0_0000),
+            ("fAIPowerAttackRecoilBonus", 0x4120_0000),
+            ("fAIPowerAttackKnockdownBonus", 0x4170_0000),
+        ];
+        for (setting, (name, bits)) in TWENTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_MUSIC_UPDATE_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_MUSIC_STOP_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_MUSIC_NEAR_COMBAT_INNER_RADIUS.value_as_f32(), 2500.0);
+        assert_eq!(COMBAT_MUSIC_NEAR_COMBAT_OUTER_RADIUS.value_as_f32(), 3500.0);
+        assert_eq!(COMBAT_MUSIC_PLAYER_TARGETED_THREAT_RATIO.value_as_f32(), 2.0);
+        assert_eq!(COMBAT_MUSIC_GROUP_THREAT_RATIO_MIN.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_MUSIC_PLAYER_COMBAT_STRENGTH_CAP.value_as_f32(), 35000.0);
+        assert_eq!(COMBAT_YIELD_TIME.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_YIELD_RETRY_TIME.value_as_f32(), 600.0);
+        assert_eq!(COMBAT_CONFIDENCE_MODIFIER_MIN.value_as_f32(), -0.5);
+        assert_eq!(COMBAT_CONFIDENCE_MODIFIER_MAX.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_LOW_FLEEING_TARGET_HIT_PERCENT.value_as_f32(), 0.25);
+        assert_eq!(COMBAT_LOW_MAX_ATTACK_DISTANCE.value_as_f32(), 2048.0);
+        assert_eq!(AI_POWER_ATTACK_CREATURE_CHANCE.value_as_f32(), 75.0);
+        assert_eq!(AI_POWER_ATTACK_NPC_CHANCE.value_as_f32(), 20.0);
+        assert_eq!(AI_POWER_ATTACK_KNOCKDOWN_BONUS.value_as_f32(), 15.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twentieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -5252,7 +5511,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 475] = [
+        let initializers: [fn(); 500] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -5728,6 +5987,31 @@ mod tests {
             initialize_setting_combat_threat_significant_score,
             initialize_setting_combat_threat_avoid_cost,
             initialize_setting_combat_threat_proximity_explosion_avoid_time,
+            initialize_setting_combat_music_update_time,
+            initialize_setting_combat_music_stop_time,
+            initialize_setting_combat_music_near_combat_inner_radius,
+            initialize_setting_combat_music_near_combat_outer_radius,
+            initialize_setting_combat_music_player_targeted_threat_ratio,
+            initialize_setting_combat_music_group_threat_ratio_timer,
+            initialize_setting_combat_music_group_threat_ratio_min,
+            initialize_setting_combat_music_group_threat_ratio_max,
+            initialize_setting_combat_music_player_near_strength_mult,
+            initialize_setting_combat_music_player_combat_strength_cap,
+            initialize_setting_combat_cluster_update_time,
+            initialize_setting_combat_yield_time,
+            initialize_setting_combat_yield_retry_time,
+            initialize_setting_combat_strength_update_time,
+            initialize_setting_combat_threat_ratio_update_time,
+            initialize_setting_combat_group_combat_strength_update_time,
+            initialize_setting_combat_confidence_modifier_min,
+            initialize_setting_combat_confidence_modifier_max,
+            initialize_setting_combat_low_target_hit_percent,
+            initialize_setting_combat_low_fleeing_target_hit_percent,
+            initialize_setting_combat_low_max_attack_distance,
+            initialize_setting_ai_power_attack_creature_chance,
+            initialize_setting_ai_power_attack_npc_chance,
+            initialize_setting_ai_power_attack_recoil_bonus,
+            initialize_setting_ai_power_attack_knockdown_bonus,
         ];
         for initialize in initializers {
             initialize();
@@ -5770,8 +6054,10 @@ mod tests {
         assert_eq!(found, Some(EIGHTEENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(NINETEENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(NINETEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTIETH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 475);
+            assert_eq!(collection.registered_count(), 500);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
