@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 450 件の
-//! 初期化関数 (25 件ずつ 18 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 475 件の
+//! 初期化関数 (25 件ずつ 19 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -890,6 +890,37 @@ static COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE: GameSetting = GameSetting::
 static COMBAT_SEARCH_CHECK_INVESTIGATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchCheckInvestigateTime");
 static COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME: GameSetting = GameSetting::new(0x4000_0000, "fCombatSearchCheckInvestigateInitialTime");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、19 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_SEARCH_CHECK_DOOR_DISTANCE: GameSetting = GameSetting::new(0x44c0_0000, "fCombatSearchCheckDoorDistance");
+static COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fCombatSearchCheckDoorMovingDistance");
+static COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE: GameSetting = GameSetting::new(0x4580_0000, "fCombatSearchCheckDoorLowDistance");
+static COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatSearchCheckDoorMovingTime");
+static COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDialogueAttackMinElapsedTime");
+static COMBAT_DIALOGUE_ATTACK_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueAttackMaxElapsedTime");
+static COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDialogueFireExplosiveMinElapsedTime");
+static COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueFireExplosiveMaxElapsedTime");
+static COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDialogueAvoidThreatMinElapsedTime");
+static COMBAT_DIALOGUE_AVOID_THREAT_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueAvoidThreatMaxElapsedTime");
+static COMBAT_DIALOGUE_FLEE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDialogueFleeMinElapsedTime");
+static COMBAT_DIALOGUE_FLEE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDialogueFleeMaxElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDetectionDialogueMinElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDetectionDialogueMaxElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_IDLE_MIN_ELAPSED_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatDetectionDialogueIdleMinElapsedTime");
+static COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatDetectionDialogueIdleMaxElapsedTime");
+static COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD: GameSetting = GameSetting::new(0x4000_0000, "fCombatThreatExtrudeVelocityThreshold");
+static COMBAT_THREAT_EXTRUDE_TIME: GameSetting = GameSetting::new(0x4000_0000, "fCombatThreatExtrudeTime");
+static COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME: GameSetting = GameSetting::new(0x3f00_0000, "fCombatThreatNegativeExtrudeTime");
+static COMBAT_THREAT_TIMED_EXPLOSION_LENGTH: GameSetting = GameSetting::new(0x40a0_0000, "fCombatThreatTimedExplosionLength");
+static COMBAT_THREAT_EXPLOSIVE_OBJECT_THREAT_TIME: GameSetting = GameSetting::new(0x4040_0000, "fCombatThreatExplosiveObjectThreatTime");
+static COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH: GameSetting = GameSetting::new(0x41f0_0000, "fCombatThreatDangerousObjectHealth");
+static COMBAT_THREAT_SIGNIFICANT_SCORE: GameSetting = GameSetting::new(0x3d4c_cccd, "fCombatThreatSignificantScore");
+static COMBAT_THREAT_AVOID_COST: GameSetting = GameSetting::new(0x3f80_0000, "fCombatThreatAvoidCost");
+static COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME: GameSetting = GameSetting::new(0x4120_0000, "fCombatThreatProximityExplosionAvoidTime");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1410,6 +1441,35 @@ pub static EIGHTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE,
     &COMBAT_SEARCH_CHECK_INVESTIGATE_TIME,
     &COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、19 番目の 25 件)。
+pub static NINETEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_SEARCH_CHECK_DOOR_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME,
+    &COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_ATTACK_MAX_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MAX_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_AVOID_THREAT_MAX_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FLEE_MIN_ELAPSED_TIME,
+    &COMBAT_DIALOGUE_FLEE_MAX_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_MIN_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_MAX_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_IDLE_MIN_ELAPSED_TIME,
+    &COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME,
+    &COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD,
+    &COMBAT_THREAT_EXTRUDE_TIME,
+    &COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME,
+    &COMBAT_THREAT_TIMED_EXPLOSION_LENGTH,
+    &COMBAT_THREAT_EXPLOSIVE_OBJECT_THREAT_TIME,
+    &COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH,
+    &COMBAT_THREAT_SIGNIFICANT_SCORE,
+    &COMBAT_THREAT_AVOID_COST,
+    &COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME,
 ];
 
 // ---------------------------------------------------------------------------
@@ -3737,6 +3797,136 @@ pub fn initialize_setting_combat_search_check_investigate_initial_time() {
     initialize_setting(&COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、19 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00caaaa0 の初期化関数 (fCombatSearchCheckDoorDistance)。
+pub fn initialize_setting_combat_search_check_door_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_DISTANCE);
+}
+
+/// 原典アドレス 0x00caab00 の初期化関数 (fCombatSearchCheckDoorMovingDistance)。
+pub fn initialize_setting_combat_search_check_door_moving_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE);
+}
+
+/// 原典アドレス 0x00caab60 の初期化関数 (fCombatSearchCheckDoorLowDistance)。
+pub fn initialize_setting_combat_search_check_door_low_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE);
+}
+
+/// 原典アドレス 0x00caabc0 の初期化関数 (fCombatSearchCheckDoorMovingTime)。
+pub fn initialize_setting_combat_search_check_door_moving_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME);
+}
+
+/// 原典アドレス 0x00caac20 の初期化関数 (fCombatDialogueAttackMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_attack_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caac80 の初期化関数 (fCombatDialogueAttackMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_attack_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_ATTACK_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caace0 の初期化関数 (fCombatDialogueFireExplosiveMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_fire_explosive_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caad40 の初期化関数 (fCombatDialogueFireExplosiveMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_fire_explosive_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FIRE_EXPLOSIVE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caada0 の初期化関数 (fCombatDialogueAvoidThreatMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_avoid_threat_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caae00 の初期化関数 (fCombatDialogueAvoidThreatMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_avoid_threat_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_AVOID_THREAT_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caae60 の初期化関数 (fCombatDialogueFleeMinElapsedTime)。
+pub fn initialize_setting_combat_dialogue_flee_min_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FLEE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caaec0 の初期化関数 (fCombatDialogueFleeMaxElapsedTime)。
+pub fn initialize_setting_combat_dialogue_flee_max_elapsed_time() {
+    initialize_setting(&COMBAT_DIALOGUE_FLEE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caaf20 の初期化関数 (fCombatDetectionDialogueMinElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_min_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caaf80 の初期化関数 (fCombatDetectionDialogueMaxElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_max_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00caafe0 の初期化関数 (fCombatDetectionDialogueIdleMinElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_idle_min_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_IDLE_MIN_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00cab040 の初期化関数 (fCombatDetectionDialogueIdleMaxElapsedTime)。
+pub fn initialize_setting_combat_detection_dialogue_idle_max_elapsed_time() {
+    initialize_setting(&COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME);
+}
+
+/// 原典アドレス 0x00cab0a0 の初期化関数 (fCombatThreatExtrudeVelocityThreshold)。
+pub fn initialize_setting_combat_threat_extrude_velocity_threshold() {
+    initialize_setting(&COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD);
+}
+
+/// 原典アドレス 0x00cab100 の初期化関数 (fCombatThreatExtrudeTime)。
+pub fn initialize_setting_combat_threat_extrude_time() {
+    initialize_setting(&COMBAT_THREAT_EXTRUDE_TIME);
+}
+
+/// 原典アドレス 0x00cab160 の初期化関数 (fCombatThreatNegativeExtrudeTime)。
+pub fn initialize_setting_combat_threat_negative_extrude_time() {
+    initialize_setting(&COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME);
+}
+
+/// 原典アドレス 0x00cab1c0 の初期化関数 (fCombatThreatTimedExplosionLength)。
+pub fn initialize_setting_combat_threat_timed_explosion_length() {
+    initialize_setting(&COMBAT_THREAT_TIMED_EXPLOSION_LENGTH);
+}
+
+/// 原典アドレス 0x00cab220 の初期化関数 (fCombatThreatExplosiveObjectThreatTime)。
+pub fn initialize_setting_combat_threat_explosive_object_threat_time() {
+    initialize_setting(&COMBAT_THREAT_EXPLOSIVE_OBJECT_THREAT_TIME);
+}
+
+/// 原典アドレス 0x00cab280 の初期化関数 (fCombatThreatDangerousObjectHealth)。
+pub fn initialize_setting_combat_threat_dangerous_object_health() {
+    initialize_setting(&COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH);
+}
+
+/// 原典アドレス 0x00cab2e0 の初期化関数 (fCombatThreatSignificantScore)。
+pub fn initialize_setting_combat_threat_significant_score() {
+    initialize_setting(&COMBAT_THREAT_SIGNIFICANT_SCORE);
+}
+
+/// 原典アドレス 0x00cab340 の初期化関数 (fCombatThreatAvoidCost)。
+pub fn initialize_setting_combat_threat_avoid_cost() {
+    initialize_setting(&COMBAT_THREAT_AVOID_COST);
+}
+
+/// 原典アドレス 0x00cab3a0 の初期化関数 (fCombatThreatProximityExplosionAvoidTime)。
+pub fn initialize_setting_combat_threat_proximity_explosion_avoid_time() {
+    initialize_setting(&COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME);
+}
+
+
 
 
 
@@ -4931,6 +5121,72 @@ mod tests {
     }
 
     #[test]
+    fn nineteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatSearchCheckDoorDistance", 0x44c0_0000),
+            ("fCombatSearchCheckDoorMovingDistance", 0x4480_0000),
+            ("fCombatSearchCheckDoorLowDistance", 0x4580_0000),
+            ("fCombatSearchCheckDoorMovingTime", 0x40a0_0000),
+            ("fCombatDialogueAttackMinElapsedTime", 0x3f80_0000),
+            ("fCombatDialogueAttackMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDialogueFireExplosiveMinElapsedTime", 0x3f80_0000),
+            ("fCombatDialogueFireExplosiveMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDialogueAvoidThreatMinElapsedTime", 0x4040_0000),
+            ("fCombatDialogueAvoidThreatMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDialogueFleeMinElapsedTime", 0x4040_0000),
+            ("fCombatDialogueFleeMaxElapsedTime", 0x40a0_0000),
+            ("fCombatDetectionDialogueMinElapsedTime", 0x3f80_0000),
+            ("fCombatDetectionDialogueMaxElapsedTime", 0x4040_0000),
+            ("fCombatDetectionDialogueIdleMinElapsedTime", 0x4040_0000),
+            ("fCombatDetectionDialogueIdleMaxElapsedTime", 0x4120_0000),
+            ("fCombatThreatExtrudeVelocityThreshold", 0x4000_0000),
+            ("fCombatThreatExtrudeTime", 0x4000_0000),
+            ("fCombatThreatNegativeExtrudeTime", 0x3f00_0000),
+            ("fCombatThreatTimedExplosionLength", 0x40a0_0000),
+            ("fCombatThreatExplosiveObjectThreatTime", 0x4040_0000),
+            ("fCombatThreatDangerousObjectHealth", 0x41f0_0000),
+            ("fCombatThreatSignificantScore", 0x3d4c_cccd),
+            ("fCombatThreatAvoidCost", 0x3f80_0000),
+            ("fCombatThreatProximityExplosionAvoidTime", 0x4120_0000),
+        ];
+        for (setting, (name, bits)) in NINETEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_DISTANCE.value_as_f32(), 1536.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_MOVING_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_LOW_DISTANCE.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DOOR_MOVING_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_DIALOGUE_ATTACK_MIN_ELAPSED_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_DIALOGUE_AVOID_THREAT_MIN_ELAPSED_TIME.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_DETECTION_DIALOGUE_IDLE_MAX_ELAPSED_TIME.value_as_f32(), 10.0);
+        assert_eq!(COMBAT_THREAT_EXTRUDE_VELOCITY_THRESHOLD.value_as_f32(), 2.0);
+        assert_eq!(COMBAT_THREAT_NEGATIVE_EXTRUDE_TIME.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_THREAT_DANGEROUS_OBJECT_HEALTH.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_THREAT_SIGNIFICANT_SCORE.value_as_f32(), 0.05);
+        assert_eq!(COMBAT_THREAT_AVOID_COST.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_THREAT_PROXIMITY_EXPLOSION_AVOID_TIME.value_as_f32(), 10.0);
+    }
+
+    #[test]
+    fn register_inserts_each_nineteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in NINETEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in NINETEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in NINETEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -4996,7 +5252,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 450] = [
+        let initializers: [fn(); 475] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -5447,6 +5703,31 @@ mod tests {
             initialize_setting_combat_search_check_investigate_max_distance,
             initialize_setting_combat_search_check_investigate_time,
             initialize_setting_combat_search_check_investigate_initial_time,
+            initialize_setting_combat_search_check_door_distance,
+            initialize_setting_combat_search_check_door_moving_distance,
+            initialize_setting_combat_search_check_door_low_distance,
+            initialize_setting_combat_search_check_door_moving_time,
+            initialize_setting_combat_dialogue_attack_min_elapsed_time,
+            initialize_setting_combat_dialogue_attack_max_elapsed_time,
+            initialize_setting_combat_dialogue_fire_explosive_min_elapsed_time,
+            initialize_setting_combat_dialogue_fire_explosive_max_elapsed_time,
+            initialize_setting_combat_dialogue_avoid_threat_min_elapsed_time,
+            initialize_setting_combat_dialogue_avoid_threat_max_elapsed_time,
+            initialize_setting_combat_dialogue_flee_min_elapsed_time,
+            initialize_setting_combat_dialogue_flee_max_elapsed_time,
+            initialize_setting_combat_detection_dialogue_min_elapsed_time,
+            initialize_setting_combat_detection_dialogue_max_elapsed_time,
+            initialize_setting_combat_detection_dialogue_idle_min_elapsed_time,
+            initialize_setting_combat_detection_dialogue_idle_max_elapsed_time,
+            initialize_setting_combat_threat_extrude_velocity_threshold,
+            initialize_setting_combat_threat_extrude_time,
+            initialize_setting_combat_threat_negative_extrude_time,
+            initialize_setting_combat_threat_timed_explosion_length,
+            initialize_setting_combat_threat_explosive_object_threat_time,
+            initialize_setting_combat_threat_dangerous_object_health,
+            initialize_setting_combat_threat_significant_score,
+            initialize_setting_combat_threat_avoid_cost,
+            initialize_setting_combat_threat_proximity_explosion_avoid_time,
         ];
         for initialize in initializers {
             initialize();
@@ -5487,8 +5768,10 @@ mod tests {
         assert_eq!(found, Some(SEVENTEENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(EIGHTEENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(EIGHTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(NINETEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(NINETEENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 450);
+            assert_eq!(collection.registered_count(), 475);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
