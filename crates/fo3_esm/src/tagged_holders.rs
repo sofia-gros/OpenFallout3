@@ -1438,6 +1438,476 @@ pub fn form_value(
 }
 
 
+/// Remove one value from the global form registry: the
+/// registry object is a global, carried here as the remove
+/// call itself (a supplied call), which receives the value.
+pub fn registry_remove(value: u32, remove: &mut dyn FnMut(u32)) {
+    remove(value);
+}
+
+/// Register or remove in the global form registry: a zero
+/// second argument runs the registry's remove call (a
+/// supplied call) on the first argument; any other second
+/// argument runs the paired register call (a supplied call)
+/// with both arguments, in order. The registry object is a
+/// global, carried as the two calls.
+pub fn registry_remove_or_register(
+    first: u32,
+    second: u32,
+    remove: &mut dyn FnMut(u32),
+    register: &mut dyn FnMut(u32, u32),
+) {
+    if second == 0 {
+        remove(first);
+    } else {
+        register(first, second);
+    }
+}
+
+/// One entry of an entry table: an individually allocated
+/// record whose attached object pointer sits partway
+/// through it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TableEntry {
+    /// The entry's own identity value, released at destroy.
+    pub identity: u32,
+    /// The attached object's identity value (zero for none).
+    pub attached: u32,
+}
+
+/// A table of individually allocated entries: a first
+/// dword, a flag byte, a second dword, the entry list (its
+/// length is the table's count byte), and a tail member
+/// pointer.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EntryTable {
+    /// The table's own identity value.
+    pub identity: u32,
+    /// The first stored dword.
+    pub first_word: u32,
+    /// The stored flag byte.
+    pub flag: u8,
+    /// The second stored dword.
+    pub second_word: u32,
+    /// The entries, in table order.
+    pub entries: Vec<Option<TableEntry>>,
+    /// The tail member's identity value (zero for none).
+    pub tail_member: u32,
+}
+
+impl EntryTable {
+    /// Destroy the table: for each entry in order, a
+    /// present entry's attached object is released through
+    /// its release call (a supplied call) when the attached
+    /// value is non-zero, and the entry itself is then
+    /// released through the heap-release call (a supplied
+    /// call). The entry list is then dropped (the original
+    /// frees its block unconditionally). Finally the tail
+    /// member, when non-zero, goes through the check call
+    /// (a supplied call): only a zero check result runs the
+    /// member's own release call (a supplied call) on it.
+    pub fn destroy(
+        &mut self,
+        release_attached: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+        tail_check: &mut dyn FnMut(u32) -> bool,
+        tail_release: &mut dyn FnMut(u32),
+    ) {
+        for entry in self.entries.iter().flatten() {
+            if entry.attached != 0 {
+                release_attached(entry.attached);
+            }
+            release(entry.identity);
+        }
+        self.entries.clear();
+        if self.tail_member != 0 && !tail_check(self.tail_member) {
+            tail_release(self.tail_member);
+        }
+    }
+}
+
+/// An owner whose only member is an entry table pointer.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TableOwner {
+    /// The held table, when present.
+    pub table: Option<Box<EntryTable>>,
+}
+
+impl TableOwner {
+    /// Destroy the owner: a present table is destroyed
+    /// through the entry-table destroy (the same seams),
+    /// then released through the heap-release call (a
+    /// supplied call), and the slot is emptied after the
+    /// release. (The original also reinstalls its type
+    /// identity, which the port's type system carries.)
+    pub fn destroy(
+        &mut self,
+        release_attached: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+        tail_check: &mut dyn FnMut(u32) -> bool,
+        tail_release: &mut dyn FnMut(u32),
+    ) {
+        if let Some(mut table) = self.table.take() {
+            let identity = table.identity;
+            table.destroy(release_attached, release, tail_check, tail_release);
+            release(identity);
+        }
+    }
+}
+
+/// A holder of one heap string-like object: the held
+/// pointer, two stored words, and the holder's own
+/// identity.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HeldTextHolder {
+    /// The held pointer value (zero for none).
+    pub held: u32,
+    /// The first stored word.
+    pub first_word: u32,
+    /// The second stored word.
+    pub second_word: u32,
+    /// The holder's own identity value, returned by the
+    /// destroy either way.
+    pub identity: u32,
+}
+
+impl HeldTextHolder {
+    /// Destroy the holder: when the held pointer is
+    /// non-zero, the fixed release callee (a supplied call)
+    /// runs on it, and only then are the held pointer, the
+    /// second word, and the first word zeroed, in that
+    /// order — a zero held pointer skips all three stores.
+    /// Then, when `flags` bit zero is set, the heap-release
+    /// call (a supplied call) runs on the holder's own
+    /// identity. The identity is returned either way. (The
+    /// original also reinstalls its type identity, which
+    /// the port's type system carries.)
+    pub fn destroy(
+        &mut self,
+        flags: u32,
+        release_held: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+    ) -> u32 {
+        if self.held != 0 {
+            release_held(self.held);
+            self.held = 0;
+            self.second_word = 0;
+            self.first_word = 0;
+        }
+        if flags & 1 != 0 {
+            release(self.identity);
+        }
+        self.identity
+    }
+}
+
+/// A read view of another form's data table, reached
+/// through a runtime cast: the table's first word, flag
+/// byte, and entries in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FormDataView {
+    /// The source table's first dword.
+    pub first_word: u32,
+    /// The source table's flag byte.
+    pub flag: u8,
+    /// The source table's entries, in order.
+    pub entries: Vec<TableEntry>,
+}
+
+/// A form holding an optional entry table.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FormDataHolder {
+    /// The held table, when present.
+    pub data: Option<Box<EntryTable>>,
+}
+
+impl FormDataHolder {
+    /// Copy another form's data table into this one. The
+    /// runtime cast (a supplied call) yields the source
+    /// form's view; a failed cast changes nothing. When the
+    /// source has no table, a present own table is
+    /// destroyed through the entry-table destroy (the same
+    /// seams), released through the heap-release call, and
+    /// the slot is emptied. When the source has a table:
+    /// an absent own table is created through the create
+    /// call (a supplied call — a failed creation is
+    /// crash-equivalent in the original, so the call
+    /// returns the table), while a present own table is
+    /// cleared in place — each present entry's attached
+    /// object released (when non-zero) and the entry
+    /// released, in order, then the entry list dropped.
+    /// The flag byte, the first word, and the count are
+    /// then copied in that order; a non-zero count runs
+    /// the item-array allocation call (a supplied call)
+    /// for that many fresh entries, and the item-copy call
+    /// (a supplied call) runs on each pair in order.
+    #[allow(clippy::too_many_arguments)]
+    pub fn copy_data_from(
+        &mut self,
+        source: u32,
+        cast: &mut dyn FnMut(u32) -> Option<Option<FormDataView>>,
+        create_table: &mut dyn FnMut() -> EntryTable,
+        allocate_items: &mut dyn FnMut(usize) -> Vec<TableEntry>,
+        copy_item: &mut dyn FnMut(&mut TableEntry, &TableEntry),
+        release_attached: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+        tail_check: &mut dyn FnMut(u32) -> bool,
+        tail_release: &mut dyn FnMut(u32),
+    ) {
+        let Some(source_data) = cast(source) else {
+            return;
+        };
+        let Some(view) = source_data else {
+            if let Some(mut table) = self.data.take() {
+                let identity = table.identity;
+                table.destroy(release_attached, release, tail_check, tail_release);
+                release(identity);
+            }
+            return;
+        };
+        if self.data.is_none() {
+            self.data = Some(Box::new(create_table()));
+        }
+        let table = self.data.as_mut().unwrap();
+        if !table.entries.is_empty() {
+            for entry in table.entries.iter().flatten() {
+                if entry.attached != 0 {
+                    release_attached(entry.attached);
+                }
+                release(entry.identity);
+            }
+            table.entries.clear();
+        }
+        table.flag = view.flag;
+        table.first_word = view.first_word;
+        if !view.entries.is_empty() {
+            let mut fresh = allocate_items(view.entries.len());
+            for (own, source_entry) in fresh.iter_mut().zip(view.entries.iter()) {
+                copy_item(own, source_entry);
+            }
+            table.entries = fresh.into_iter().map(Some).collect();
+        }
+    }
+}
+
+/// A record whose part sub-object sits one dword in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ForwardRecord {
+    /// The part sub-object's identity value.
+    pub part: u32,
+}
+
+impl ForwardRecord {
+    /// Forward to the callee (a supplied call) with this
+    /// record's part sub-object and the context argument,
+    /// as a tail call: nothing else happens in this row.
+    pub fn forward(&self, context: u32, callee: &mut dyn FnMut(u32, u32)) {
+        callee(self.part, context);
+    }
+}
+
+/// A reference-like object whose process pointer is read
+/// for the open/close event.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EventReference {
+    /// The process object's identity value (zero for none).
+    pub process: u32,
+}
+
+/// Handle an open/close event for a reference: a missing
+/// reference or a missing event yields false. The event
+/// name is compared exactly (terminator included in the
+/// original) against the two fixed names; matching either
+/// sets the result. Only when the global manager byte —
+/// carried here as `manager_suppressed` — is clear and
+/// the result is set does anything else happen: the
+/// reference's node call (a supplied call) yields the
+/// node, and a present node goes to the manager play call
+/// (a supplied call) when the sound query (a supplied
+/// call) answers true; otherwise the reference's process,
+/// when non-zero, goes through the animation-get call (a
+/// supplied call), and a present animation receives the
+/// play call (a supplied call) with the node. The result
+/// is returned either way.
+#[allow(clippy::too_many_arguments)]
+pub fn open_close_event(
+    reference: Option<&EventReference>,
+    event_name: Option<&str>,
+    manager_suppressed: bool,
+    node_of: &mut dyn FnMut() -> Option<u32>,
+    sound_enabled: &mut dyn FnMut() -> bool,
+    play_on_manager: &mut dyn FnMut(u32),
+    animation_of: &mut dyn FnMut(u32) -> Option<u32>,
+    play_animation: &mut dyn FnMut(u32, u32),
+) -> bool {
+    let (Some(reference), Some(name)) = (reference, event_name) else {
+        return false;
+    };
+    let result = name == "Open" || name == "Close";
+    if !manager_suppressed && result {
+        if let Some(node) = node_of() {
+            if sound_enabled() {
+                play_on_manager(node);
+            } else if reference.process != 0 {
+                if let Some(animation) = animation_of(reference.process) {
+                    play_animation(animation, node);
+                }
+            }
+        }
+    }
+    result
+}
+
+/// A value with a scale flag, a stored word, and unsigned
+/// minimum/maximum clamp words.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ScaledValue {
+    /// The flags dword; bit seven is the scale flag.
+    pub flags: u32,
+    /// The stored word.
+    pub value: u16,
+    /// The minimum clamp word (zero disables the clamp).
+    pub minimum: u16,
+    /// The maximum clamp word (zero disables the clamp).
+    pub maximum: u16,
+}
+
+impl ScaledValue {
+    /// Read the effective value: with the scale flag set,
+    /// the scale is this value divided by one thousand,
+    /// rounded once to single precision (computed through
+    /// a double intermediate, the standing precision
+    /// rule), and the linked object's word — reached
+    /// through the global chain, carried here as the
+    /// linked-value call (a supplied call) — replaces this
+    /// value with the product of the two, truncated toward
+    /// zero to a word; a missing link keeps this value.
+    /// The clamps then apply as unsigned comparisons: a
+    /// non-zero minimum raises a smaller value to it, and
+    /// a non-zero maximum lowers a larger value to it.
+    pub fn effective_value(&self, linked_value: &mut dyn FnMut() -> Option<u16>) -> u16 {
+        let mut value = self.value;
+        if self.flags >> 7 & 1 != 0 {
+            let scale = (f64::from(self.value) / 1000.0) as f32;
+            if let Some(linked) = linked_value() {
+                value = (f64::from(linked) * f64::from(scale)) as i32 as u16;
+            }
+        }
+        if self.minimum > 0 && value < self.minimum {
+            value = self.minimum;
+        }
+        if self.maximum > 0 && value > self.maximum {
+            value = self.maximum;
+        }
+        value
+    }
+}
+
+/// Which part a handler-state creation call produces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandlerPart {
+    /// The first part: a sixteen-byte object whose
+    /// constructor takes the argument one.
+    First,
+    /// The second part: a sixteen-byte object whose
+    /// constructor takes the argument one.
+    Second,
+    /// The auxiliary part: an eight-byte object.
+    Aux,
+    /// The first global part: a forty-byte object.
+    GlobalFirst,
+    /// The second global part: a forty-byte object.
+    GlobalSecond,
+}
+
+/// The state built by the handler construction: two part
+/// pointers, an auxiliary part pointer, a small buffer
+/// descriptor, a zeroed data block, a shared capacity
+/// word, and the flag bytes the construction writes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HandlerState {
+    /// The first part's identity value (zero when its
+    /// creation failed).
+    pub first_part: u32,
+    /// The second part's identity value (zero when its
+    /// creation failed).
+    pub second_part: u32,
+    /// The auxiliary part's identity value (zero when its
+    /// creation failed).
+    pub aux_part: u32,
+    /// The group word, zeroed by the construction.
+    pub group_word: u32,
+    /// The buffer's capacity word.
+    pub buffer_capacity: u32,
+    /// The buffer's used word, zeroed by the construction.
+    pub buffer_used: u32,
+    /// The buffer's extra word, zeroed by the construction.
+    pub buffer_extra: u32,
+    /// The data block: zeroed by the construction.
+    pub data: Vec<u8>,
+    /// The shared capacity word.
+    pub shared_capacity: u16,
+    /// The six flag bytes the construction clears.
+    pub flags_before: [bool; 6],
+    /// The flag byte the construction sets.
+    pub enabled: bool,
+    /// The two flag bytes the construction clears after
+    /// the set flag.
+    pub flags_after: [bool; 2],
+    /// The late flag byte, cleared last.
+    pub late_flag: bool,
+}
+
+impl HandlerState {
+    /// Construct the state: every stored field starts
+    /// zeroed (the original zero-stores its field range
+    /// and constructs its embedded members to their empty
+    /// state). In order: the buffer capacity is set to
+    /// 2048, the used and extra words stay zero, the six
+    /// flags are cleared, the enabled flag is set, the two
+    /// later flags are cleared, and the data block is
+    /// zeroed (1020 bytes). The create call (a supplied
+    /// call) then runs for the first part and the second
+    /// part, the group word is zeroed, the shared capacity
+    /// word is set to 100, and the create call runs for
+    /// the auxiliary part and the two global parts, whose
+    /// results are stored into the two globals — carried
+    /// here as explicit parameters. The late flag is
+    /// cleared last. A failed creation stores zero and
+    /// skips that part's construction; nothing in this row
+    /// dereferences a failed part.
+    pub fn new(
+        create: &mut dyn FnMut(HandlerPart) -> u32,
+        first_global: &mut u32,
+        second_global: &mut u32,
+    ) -> Self {
+        let mut state = HandlerState {
+            first_part: 0,
+            second_part: 0,
+            aux_part: 0,
+            group_word: 0,
+            buffer_capacity: 0x800,
+            buffer_used: 0,
+            buffer_extra: 0,
+            data: vec![0; 1020],
+            shared_capacity: 0,
+            flags_before: [false; 6],
+            enabled: true,
+            flags_after: [false; 2],
+            late_flag: false,
+        };
+        state.first_part = create(HandlerPart::First);
+        state.second_part = create(HandlerPart::Second);
+        state.group_word = 0;
+        state.shared_capacity = 100;
+        state.aux_part = create(HandlerPart::Aux);
+        *first_global = create(HandlerPart::GlobalFirst);
+        *second_global = create(HandlerPart::GlobalSecond);
+        state.late_flag = false;
+        state
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2378,6 +2848,264 @@ mod tests {
             form_value(1, &mut value_miss, &mut magic_miss, &mut magic_miss_b),
             -1
         );
+    }
+
+    #[test]
+    fn registry_remove_calls_the_registry_once() {
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut remove = |value: u32| seen.borrow_mut().push(value);
+        registry_remove(77, &mut remove);
+        assert_eq!(*seen.borrow(), vec![77]);
+    }
+
+    #[test]
+    fn registry_remove_or_register_branches_on_the_second_argument() {
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut remove = |value: u32| log.borrow_mut().push((0, value, 0));
+        let mut register = |a: u32, b: u32| log.borrow_mut().push((1, a, b));
+        registry_remove_or_register(10, 0, &mut remove, &mut register);
+        registry_remove_or_register(10, 20, &mut remove, &mut register);
+        assert_eq!(*log.borrow(), vec![(0, 10, 0), (1, 10, 20)]);
+    }
+
+    #[test]
+    fn entry_table_destroy_releases_entries_then_the_tail_member() {
+        let mut table = EntryTable {
+            identity: 900,
+            entries: vec![
+                Some(TableEntry { identity: 1, attached: 11 }),
+                None,
+                Some(TableEntry { identity: 2, attached: 0 }),
+            ],
+            tail_member: 55,
+            ..Default::default()
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_attached = |v: u32| log.borrow_mut().push(('a', v));
+        let mut release = |v: u32| log.borrow_mut().push(('r', v));
+        let mut tail_check = |v: u32| {
+            log.borrow_mut().push(('c', v));
+            false
+        };
+        let mut tail_release = |v: u32| log.borrow_mut().push(('t', v));
+        table.destroy(&mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(
+            *log.borrow(),
+            vec![('a', 11), ('r', 1), ('r', 2), ('c', 55), ('t', 55)]
+        );
+        assert!(table.entries.is_empty());
+
+        let mut kept = EntryTable {
+            tail_member: 56,
+            ..Default::default()
+        };
+        let mut check_true = |_: u32| true;
+        let mut tail_release = |_: u32| panic!("tail must not release on a true check");
+        kept.destroy(&mut release_attached, &mut release, &mut check_true, &mut tail_release);
+        assert_eq!(kept.tail_member, 56);
+    }
+
+    #[test]
+    fn table_owner_destroy_runs_the_table_destroy_then_releases_it() {
+        let mut owner = TableOwner {
+            table: Some(Box::new(EntryTable {
+                identity: 900,
+                entries: vec![Some(TableEntry { identity: 1, attached: 0 })],
+                ..Default::default()
+            })),
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_attached = |_: u32| panic!("no attached object exists");
+        let mut release = |v: u32| log.borrow_mut().push(v);
+        let mut tail_check = |_: u32| panic!("no tail member exists");
+        let mut tail_release = |_: u32| panic!("no tail member exists");
+        owner.destroy(&mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(*log.borrow(), vec![1, 900]);
+        assert!(owner.table.is_none());
+        owner.destroy(&mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(*log.borrow(), vec![1, 900]);
+    }
+
+    #[test]
+    fn held_text_holder_destroy_zeroes_only_after_a_held_release() {
+        let mut holder = HeldTextHolder {
+            held: 10,
+            first_word: 20,
+            second_word: 30,
+            identity: 40,
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_held = |v: u32| log.borrow_mut().push(('h', v));
+        let mut release = |v: u32| log.borrow_mut().push(('r', v));
+        assert_eq!(holder.destroy(0, &mut release_held, &mut release), 40);
+        assert_eq!(*log.borrow(), vec![('h', 10)]);
+        assert_eq!((holder.held, holder.first_word, holder.second_word), (0, 0, 0));
+
+        let mut empty = HeldTextHolder {
+            held: 0,
+            first_word: 20,
+            second_word: 30,
+            identity: 41,
+        };
+        assert_eq!(empty.destroy(1, &mut release_held, &mut release), 41);
+        assert_eq!(*log.borrow(), vec![('h', 10), ('r', 41)]);
+        assert_eq!((empty.first_word, empty.second_word), (20, 30));
+    }
+
+    #[test]
+    fn form_data_copy_creates_clears_and_destroys_by_the_source() {
+        let mut create = || EntryTable { identity: 500, ..Default::default() };
+        let mut allocate = |count: usize| {
+            (0..count)
+                .map(|i| TableEntry { identity: 600 + i as u32, attached: 0 })
+                .collect::<Vec<_>>()
+        };
+        let mut copy_item = |own: &mut TableEntry, source: &TableEntry| {
+            own.attached = source.attached;
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_attached = |v: u32| log.borrow_mut().push(('a', v));
+        let mut release = |v: u32| log.borrow_mut().push(('r', v));
+        let mut tail_check = |_: u32| true;
+        let mut tail_release = |_: u32| panic!("tail check holds the member");
+
+        let mut holder = FormDataHolder::default();
+        let mut cast_miss = |_: u32| -> Option<Option<FormDataView>> { None };
+        holder.copy_data_from(1, &mut cast_miss, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert!(holder.data.is_none());
+
+        let view = FormDataView {
+            first_word: 7,
+            flag: 3,
+            entries: vec![
+                TableEntry { identity: 1, attached: 11 },
+                TableEntry { identity: 2, attached: 0 },
+            ],
+        };
+        let mut cast_view = |_: u32| Some(Some(FormDataView {
+            first_word: view.first_word,
+            flag: view.flag,
+            entries: view.entries.clone(),
+        }));
+        holder.copy_data_from(1, &mut cast_view, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        let table = holder.data.as_ref().unwrap();
+        assert_eq!((table.first_word, table.flag), (7, 3));
+        assert_eq!(
+            table.entries,
+            vec![
+                Some(TableEntry { identity: 600, attached: 11 }),
+                Some(TableEntry { identity: 601, attached: 0 }),
+            ]
+        );
+        assert!(log.borrow().is_empty());
+
+        holder.copy_data_from(1, &mut cast_view, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(*log.borrow(), vec![('a', 11), ('r', 600), ('r', 601)]);
+
+        let mut cast_none = |_: u32| Some(None);
+        holder.copy_data_from(1, &mut cast_none, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert!(holder.data.is_none());
+        assert_eq!(
+            *log.borrow(),
+            vec![('a', 11), ('r', 600), ('r', 601), ('a', 11), ('r', 600), ('r', 601), ('r', 500)]
+        );
+    }
+
+    #[test]
+    fn forward_record_passes_the_part_and_context() {
+        let record = ForwardRecord { part: 12 };
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut callee = |part: u32, context: u32| seen.borrow_mut().push((part, context));
+        record.forward(34, &mut callee);
+        assert_eq!(*seen.borrow(), vec![(12, 34)]);
+    }
+
+    #[test]
+    fn open_close_event_matches_names_and_routes_the_node() {
+        let reference = EventReference { process: 21 };
+        let mut no_node = || -> Option<u32> { None };
+        let mut sound = || true;
+        let played = std::cell::RefCell::new(Vec::new());
+        let mut play_manager = |node: u32| played.borrow_mut().push(('m', node));
+        let mut animation_of = |_: u32| -> Option<u32> { panic!("sound path runs first") };
+        let mut play_animation = |_: u32, _: u32| panic!("sound path runs first");
+        assert!(open_close_event(Some(&reference), Some("Open"), false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(played.borrow().is_empty());
+        assert!(!open_close_event(Some(&reference), Some("Open "), false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(!open_close_event(None, Some("Open"), false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(!open_close_event(Some(&reference), None, false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+
+        let mut node = || Some(31u32);
+        assert!(open_close_event(Some(&reference), Some("Close"), true, &mut node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(played.borrow().is_empty());
+        assert!(open_close_event(Some(&reference), Some("Close"), false, &mut node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert_eq!(*played.borrow(), vec![('m', 31)]);
+
+        let mut quiet = || false;
+        let animated = std::cell::RefCell::new(Vec::new());
+        let mut animation_of = |process: u32| {
+            assert_eq!(process, 21);
+            Some(41u32)
+        };
+        let mut play_animation = |animation: u32, node: u32| animated.borrow_mut().push((animation, node));
+        assert!(open_close_event(Some(&reference), Some("Open"), false, &mut node, &mut quiet, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert_eq!(*animated.borrow(), vec![(41, 31)]);
+    }
+
+    #[test]
+    fn scaled_value_scales_truncates_and_clamps_unsigned() {
+        let plain = ScaledValue { flags: 0, value: 500, minimum: 0, maximum: 0 };
+        let mut linked = || -> Option<u16> { panic!("no scale flag, no link read") };
+        assert_eq!(plain.effective_value(&mut linked), 500);
+
+        let scaled = ScaledValue { flags: 0x80, value: 1500, minimum: 0, maximum: 0 };
+        let mut linked = || Some(333u16);
+        assert_eq!(scaled.effective_value(&mut linked), 499);
+        let mut missing = || -> Option<u16> { None };
+        assert_eq!(scaled.effective_value(&mut missing), 1500);
+
+        let clamped = ScaledValue { flags: 0, value: 50, minimum: 100, maximum: 40 };
+        assert_eq!(clamped.effective_value(&mut missing), 40);
+        let floor_only = ScaledValue { flags: 0, value: 50, minimum: 100, maximum: 0 };
+        assert_eq!(floor_only.effective_value(&mut missing), 100);
+    }
+
+    #[test]
+    fn handler_state_construction_orders_its_creations() {
+        let order = std::cell::RefCell::new(Vec::new());
+        let mut create = |part: HandlerPart| {
+            order.borrow_mut().push(part);
+            match part {
+                HandlerPart::First => 101,
+                HandlerPart::Second => 102,
+                HandlerPart::Aux => 0,
+                HandlerPart::GlobalFirst => 201,
+                HandlerPart::GlobalSecond => 202,
+            }
+        };
+        let (mut first_global, mut second_global) = (0u32, 0u32);
+        let state = HandlerState::new(&mut create, &mut first_global, &mut second_global);
+        assert_eq!(
+            *order.borrow(),
+            vec![
+                HandlerPart::First,
+                HandlerPart::Second,
+                HandlerPart::Aux,
+                HandlerPart::GlobalFirst,
+                HandlerPart::GlobalSecond,
+            ]
+        );
+        assert_eq!((state.first_part, state.second_part, state.aux_part), (101, 102, 0));
+        assert_eq!((first_global, second_global), (201, 202));
+        assert_eq!(state.buffer_capacity, 0x800);
+        assert_eq!((state.buffer_used, state.buffer_extra, state.group_word), (0, 0, 0));
+        assert_eq!(state.data.len(), 1020);
+        assert!(state.data.iter().all(|byte| *byte == 0));
+        assert_eq!(state.shared_capacity, 100);
+        assert_eq!(state.flags_before, [false; 6]);
+        assert!(state.enabled);
+        assert_eq!(state.flags_after, [false; 2]);
+        assert!(!state.late_flag);
     }
 
 }
