@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 925 件の
-//! 初期化関数 (25 件ずつ 37 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 950 件の
+//! 初期化関数 (25 件ずつ 38 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1479,6 +1479,37 @@ static VATS_DESTRUCTIBLE_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fVAT
 static VATS_GRENADE_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSGrenadeChanceMult");
 static VATS_GRENADE_RANGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSGrenadeRangeMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、38 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static VATS_GRENADE_RANGE_MIN: GameSetting = GameSetting::new(0x4300_0000, "fVATSGrenadeRangeMin");
+static VATS_GRENADE_SKILL_FACTOR: GameSetting = GameSetting::new(0x3ecc_cccd, "fVATSGrenadeSkillFactor");
+static VATS_RANGE_SPREAD_UNCERTAINTY: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSRangeSpreadUncertainty");
+static COMBAT_GRENADE_BOUNCE_TIME_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fCombatGrenadeBounceTimeMin");
+static COMBAT_GRENADE_BOUNCE_TIME_MAX: GameSetting = GameSetting::new(0x40a0_0000, "fCombatGrenadeBounceTimeMax");
+static BS_UNITS_PER_FOOT: GameSetting = GameSetting::new(0x41b0_0000, "fBSUnitsPerFoot");
+static ACTOR_LUCK_SKILL_BASE: GameSetting = GameSetting::new(0xffff_ffec, "iActorLuckSkillBase");
+static ACTOR_LUCK_SKILL_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fActorLuckSkillMult");
+static ARMOR_WEIGHT_LIGHT_MAX_MOD: GameSetting = GameSetting::new(0x3f19_999a, "fArmorWeightLightMaxMod");
+static ARMOR_BASE_SKILL: GameSetting = GameSetting::new(0x0000_0032, "iArmorBaseSkill");
+static ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fActorWeaponDesirabilityDamageMult");
+static ACTOR_WEAPON_DESIRABILITY_SKILL_MULT: GameSetting = GameSetting::new(0x4120_0000, "fActorWeaponDesirabilitySkillMult");
+static ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fActorArmorDesirabilityDamageMult");
+static ACTOR_ARMOR_DESIRABILITY_SKILL_MULT: GameSetting = GameSetting::new(0x4120_0000, "fActorArmorDesirabilitySkillMult");
+static VALUEOF_ITEM_FOR_NO_OWNERSHIP: GameSetting = GameSetting::new(0x4234_0000, "fValueofItemForNoOwnership");
+static MOVE_ENCUM_EFFECT: GameSetting = GameSetting::new(0x3ecc_cccd, "fMoveEncumEffect");
+static MOVE_ENCUM_EFFECT_NO_WEA: GameSetting = GameSetting::new(0x3e99_999a, "fMoveEncumEffectNoWea");
+static MOVE_RUN_MULT: GameSetting = GameSetting::new(0x4080_0000, "fMoveRunMult");
+static MOVE_WEIGHT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fMoveWeightMin");
+static MOVE_WEIGHT_MAX: GameSetting = GameSetting::new(0x4316_0000, "fMoveWeightMax");
+static MOVE_NO_WEAPON_MULT: GameSetting = GameSetting::new(0x3f8c_cccd, "fMoveNoWeaponMult");
+static MOVE_SNEAK_MULT: GameSetting = GameSetting::new(0x3f19_999a, "fMoveSneakMult");
+static MOVE_BASE_SPEED: GameSetting = GameSetting::new(0x42aa_0000, "fMoveBaseSpeed");
+static MOVE_LEG_CONDITION_MULT: GameSetting = GameSetting::new(0x3f66_6666, "fMoveLegConditionMult");
+static MOVE_SWIM_WALK_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fMoveSwimWalkBase");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2550,6 +2581,35 @@ pub static THIRTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &VATS_DESTRUCTIBLE_MULT,
     &VATS_GRENADE_CHANCE_MULT,
     &VATS_GRENADE_RANGE_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、38 番目の 25 件)。
+pub static THIRTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VATS_GRENADE_RANGE_MIN,
+    &VATS_GRENADE_SKILL_FACTOR,
+    &VATS_RANGE_SPREAD_UNCERTAINTY,
+    &COMBAT_GRENADE_BOUNCE_TIME_MIN,
+    &COMBAT_GRENADE_BOUNCE_TIME_MAX,
+    &BS_UNITS_PER_FOOT,
+    &ACTOR_LUCK_SKILL_BASE,
+    &ACTOR_LUCK_SKILL_MULT,
+    &ARMOR_WEIGHT_LIGHT_MAX_MOD,
+    &ARMOR_BASE_SKILL,
+    &ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT,
+    &ACTOR_WEAPON_DESIRABILITY_SKILL_MULT,
+    &ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT,
+    &ACTOR_ARMOR_DESIRABILITY_SKILL_MULT,
+    &VALUEOF_ITEM_FOR_NO_OWNERSHIP,
+    &MOVE_ENCUM_EFFECT,
+    &MOVE_ENCUM_EFFECT_NO_WEA,
+    &MOVE_RUN_MULT,
+    &MOVE_WEIGHT_MIN,
+    &MOVE_WEIGHT_MAX,
+    &MOVE_NO_WEAPON_MULT,
+    &MOVE_SNEAK_MULT,
+    &MOVE_BASE_SPEED,
+    &MOVE_LEG_CONDITION_MULT,
+    &MOVE_SWIM_WALK_BASE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -7328,6 +7388,135 @@ pub fn initialize_setting_vats_grenade_range_mult() {
     initialize_setting(&VATS_GRENADE_RANGE_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、38 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fVATSGrenadeRangeMin)。
+pub fn initialize_setting_vats_grenade_range_min() {
+    initialize_setting(&VATS_GRENADE_RANGE_MIN);
+}
+
+/// 初期化関数 (fVATSGrenadeSkillFactor)。
+pub fn initialize_setting_vats_grenade_skill_factor() {
+    initialize_setting(&VATS_GRENADE_SKILL_FACTOR);
+}
+
+/// 初期化関数 (fVATSRangeSpreadUncertainty)。
+pub fn initialize_setting_vats_range_spread_uncertainty() {
+    initialize_setting(&VATS_RANGE_SPREAD_UNCERTAINTY);
+}
+
+/// 初期化関数 (fCombatGrenadeBounceTimeMin)。
+pub fn initialize_setting_combat_grenade_bounce_time_min() {
+    initialize_setting(&COMBAT_GRENADE_BOUNCE_TIME_MIN);
+}
+
+/// 初期化関数 (fCombatGrenadeBounceTimeMax)。
+pub fn initialize_setting_combat_grenade_bounce_time_max() {
+    initialize_setting(&COMBAT_GRENADE_BOUNCE_TIME_MAX);
+}
+
+/// 初期化関数 (fBSUnitsPerFoot)。
+pub fn initialize_setting_bs_units_per_foot() {
+    initialize_setting(&BS_UNITS_PER_FOOT);
+}
+
+/// 初期化関数 (iActorLuckSkillBase)。
+pub fn initialize_setting_actor_luck_skill_base() {
+    initialize_setting(&ACTOR_LUCK_SKILL_BASE);
+}
+
+/// 初期化関数 (fActorLuckSkillMult)。
+pub fn initialize_setting_actor_luck_skill_mult() {
+    initialize_setting(&ACTOR_LUCK_SKILL_MULT);
+}
+
+/// 初期化関数 (fArmorWeightLightMaxMod)。
+pub fn initialize_setting_armor_weight_light_max_mod() {
+    initialize_setting(&ARMOR_WEIGHT_LIGHT_MAX_MOD);
+}
+
+/// 初期化関数 (iArmorBaseSkill)。
+pub fn initialize_setting_armor_base_skill() {
+    initialize_setting(&ARMOR_BASE_SKILL);
+}
+
+/// 初期化関数 (fActorWeaponDesirabilityDamageMult)。
+pub fn initialize_setting_actor_weapon_desirability_damage_mult() {
+    initialize_setting(&ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fActorWeaponDesirabilitySkillMult)。
+pub fn initialize_setting_actor_weapon_desirability_skill_mult() {
+    initialize_setting(&ACTOR_WEAPON_DESIRABILITY_SKILL_MULT);
+}
+
+/// 初期化関数 (fActorArmorDesirabilityDamageMult)。
+pub fn initialize_setting_actor_armor_desirability_damage_mult() {
+    initialize_setting(&ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fActorArmorDesirabilitySkillMult)。
+pub fn initialize_setting_actor_armor_desirability_skill_mult() {
+    initialize_setting(&ACTOR_ARMOR_DESIRABILITY_SKILL_MULT);
+}
+
+/// 初期化関数 (fValueofItemForNoOwnership)。
+pub fn initialize_setting_valueof_item_for_no_ownership() {
+    initialize_setting(&VALUEOF_ITEM_FOR_NO_OWNERSHIP);
+}
+
+/// 初期化関数 (fMoveEncumEffect)。
+pub fn initialize_setting_move_encum_effect() {
+    initialize_setting(&MOVE_ENCUM_EFFECT);
+}
+
+/// 初期化関数 (fMoveEncumEffectNoWea)。
+pub fn initialize_setting_move_encum_effect_no_wea() {
+    initialize_setting(&MOVE_ENCUM_EFFECT_NO_WEA);
+}
+
+/// 初期化関数 (fMoveRunMult)。
+pub fn initialize_setting_move_run_mult() {
+    initialize_setting(&MOVE_RUN_MULT);
+}
+
+/// 初期化関数 (fMoveWeightMin)。
+pub fn initialize_setting_move_weight_min() {
+    initialize_setting(&MOVE_WEIGHT_MIN);
+}
+
+/// 初期化関数 (fMoveWeightMax)。
+pub fn initialize_setting_move_weight_max() {
+    initialize_setting(&MOVE_WEIGHT_MAX);
+}
+
+/// 初期化関数 (fMoveNoWeaponMult)。
+pub fn initialize_setting_move_no_weapon_mult() {
+    initialize_setting(&MOVE_NO_WEAPON_MULT);
+}
+
+/// 初期化関数 (fMoveSneakMult)。
+pub fn initialize_setting_move_sneak_mult() {
+    initialize_setting(&MOVE_SNEAK_MULT);
+}
+
+/// 初期化関数 (fMoveBaseSpeed)。
+pub fn initialize_setting_move_base_speed() {
+    initialize_setting(&MOVE_BASE_SPEED);
+}
+
+/// 初期化関数 (fMoveLegConditionMult)。
+pub fn initialize_setting_move_leg_condition_mult() {
+    initialize_setting(&MOVE_LEG_CONDITION_MULT);
+}
+
+/// 初期化関数 (fMoveSwimWalkBase)。
+pub fn initialize_setting_move_swim_walk_base() {
+    initialize_setting(&MOVE_SWIM_WALK_BASE);
+}
+
 
 
 
@@ -9977,6 +10166,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVATSGrenadeRangeMin", 0x4300_0000),
+            ("fVATSGrenadeSkillFactor", 0x3ecc_cccd),
+            ("fVATSRangeSpreadUncertainty", 0x3e4c_cccd),
+            ("fCombatGrenadeBounceTimeMin", 0x3f00_0000),
+            ("fCombatGrenadeBounceTimeMax", 0x40a0_0000),
+            ("fBSUnitsPerFoot", 0x41b0_0000),
+            ("iActorLuckSkillBase", 0xffff_ffec),
+            ("fActorLuckSkillMult", 0x3ecc_cccd),
+            ("fArmorWeightLightMaxMod", 0x3f19_999a),
+            ("iArmorBaseSkill", 0x0000_0032),
+            ("fActorWeaponDesirabilityDamageMult", 0x3f00_0000),
+            ("fActorWeaponDesirabilitySkillMult", 0x4120_0000),
+            ("fActorArmorDesirabilityDamageMult", 0x3f00_0000),
+            ("fActorArmorDesirabilitySkillMult", 0x4120_0000),
+            ("fValueofItemForNoOwnership", 0x4234_0000),
+            ("fMoveEncumEffect", 0x3ecc_cccd),
+            ("fMoveEncumEffectNoWea", 0x3e99_999a),
+            ("fMoveRunMult", 0x4080_0000),
+            ("fMoveWeightMin", 0x0000_0000),
+            ("fMoveWeightMax", 0x4316_0000),
+            ("fMoveNoWeaponMult", 0x3f8c_cccd),
+            ("fMoveSneakMult", 0x3f19_999a),
+            ("fMoveBaseSpeed", 0x42aa_0000),
+            ("fMoveLegConditionMult", 0x3f66_6666),
+            ("fMoveSwimWalkBase", 0x3f00_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(VATS_GRENADE_RANGE_MIN.value_as_f32(), 128.0);
+        assert_eq!(VATS_GRENADE_SKILL_FACTOR.value_as_f32(), 0.4);
+        assert_eq!(VATS_RANGE_SPREAD_UNCERTAINTY.value_as_f32(), 0.2);
+        assert_eq!(COMBAT_GRENADE_BOUNCE_TIME_MIN.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_GRENADE_BOUNCE_TIME_MAX.value_as_f32(), 5.0);
+        assert_eq!(BS_UNITS_PER_FOOT.value_as_f32(), 22.0);
+        assert_eq!(ACTOR_LUCK_SKILL_BASE.value_as_i32(), -20);
+        assert_eq!(ACTOR_LUCK_SKILL_MULT.value_as_f32(), 0.4);
+        assert_eq!(ARMOR_WEIGHT_LIGHT_MAX_MOD.value_as_f32(), 0.6);
+        assert_eq!(ARMOR_BASE_SKILL.value_as_i32(), 50);
+        assert_eq!(ACTOR_WEAPON_DESIRABILITY_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(ACTOR_WEAPON_DESIRABILITY_SKILL_MULT.value_as_f32(), 10.0);
+        assert_eq!(ACTOR_ARMOR_DESIRABILITY_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(ACTOR_ARMOR_DESIRABILITY_SKILL_MULT.value_as_f32(), 10.0);
+        assert_eq!(VALUEOF_ITEM_FOR_NO_OWNERSHIP.value_as_f32(), 45.0);
+        assert_eq!(MOVE_ENCUM_EFFECT.value_as_f32(), 0.4);
+        assert_eq!(MOVE_ENCUM_EFFECT_NO_WEA.value_as_f32(), 0.3);
+        assert_eq!(MOVE_RUN_MULT.value_as_f32(), 4.0);
+        assert_eq!(MOVE_WEIGHT_MIN.value_as_f32(), 0.0);
+        assert_eq!(MOVE_WEIGHT_MAX.value_as_f32(), 150.0);
+        assert_eq!(MOVE_NO_WEAPON_MULT.value_as_f32(), 1.1);
+        assert_eq!(MOVE_SNEAK_MULT.value_as_f32(), 0.6);
+        assert_eq!(MOVE_BASE_SPEED.value_as_f32(), 85.0);
+        assert_eq!(MOVE_LEG_CONDITION_MULT.value_as_f32(), 0.9);
+        assert_eq!(MOVE_SWIM_WALK_BASE.value_as_f32(), 0.5);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -10043,7 +10311,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 925] = [
+        let initializers: [fn(); 950] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -10969,6 +11237,31 @@ mod tests {
             initialize_setting_vats_destructible_mult,
             initialize_setting_vats_grenade_chance_mult,
             initialize_setting_vats_grenade_range_mult,
+            initialize_setting_vats_grenade_range_min,
+            initialize_setting_vats_grenade_skill_factor,
+            initialize_setting_vats_range_spread_uncertainty,
+            initialize_setting_combat_grenade_bounce_time_min,
+            initialize_setting_combat_grenade_bounce_time_max,
+            initialize_setting_bs_units_per_foot,
+            initialize_setting_actor_luck_skill_base,
+            initialize_setting_actor_luck_skill_mult,
+            initialize_setting_armor_weight_light_max_mod,
+            initialize_setting_armor_base_skill,
+            initialize_setting_actor_weapon_desirability_damage_mult,
+            initialize_setting_actor_weapon_desirability_skill_mult,
+            initialize_setting_actor_armor_desirability_damage_mult,
+            initialize_setting_actor_armor_desirability_skill_mult,
+            initialize_setting_valueof_item_for_no_ownership,
+            initialize_setting_move_encum_effect,
+            initialize_setting_move_encum_effect_no_wea,
+            initialize_setting_move_run_mult,
+            initialize_setting_move_weight_min,
+            initialize_setting_move_weight_max,
+            initialize_setting_move_no_weapon_mult,
+            initialize_setting_move_sneak_mult,
+            initialize_setting_move_base_speed,
+            initialize_setting_move_leg_condition_mult,
+            initialize_setting_move_swim_walk_base,
         ];
         for initialize in initializers {
             initialize();
@@ -11047,8 +11340,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_SIXTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_EIGHTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 925);
+            assert_eq!(collection.registered_count(), 950);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
