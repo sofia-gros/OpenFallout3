@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 775 件の
-//! 初期化関数 (25 件ずつ 31 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 800 件の
+//! 初期化関数 (25 件ずつ 32 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1293,6 +1293,37 @@ static DISMEMBER_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d5b0, "
 static DISMEMBER_ROBOT_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d5e8, "sDismemberRobotParticleDefault");
 static BLOOD_TEXTURE_DEFAULT: GameSetting = GameSetting::new(0x00de_d624, "sBloodTextureDefault");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、32 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BLOOD_PARTICLE_MELEE_DEFAULT: GameSetting = GameSetting::new(0x00de_d654, "sBloodParticleMeleeDefault");
+static IMPACT_PARTICLE_METAL_DEFAULT: GameSetting = GameSetting::new(0x00de_d694, "sImpactParticleMetalDefault");
+static IMPACT_PARTICLE_CONCRETE_DEFAULT: GameSetting = GameSetting::new(0x00de_d6d4, "sImpactParticleConcreteDefault");
+static IMPACT_PARTICLE_WOOD_DEFAULT: GameSetting = GameSetting::new(0x00de_d71c, "sImpactParticleWoodDefault");
+static DEATH_FORCE_FORCE_MIN: GameSetting = GameSetting::new(0x420c_0000, "fDeathForceForceMin");
+static DEATH_FORCE_FORCE_MAX: GameSetting = GameSetting::new(0x42aa_0000, "fDeathForceForceMax");
+static DEATH_FORCE_DAMAGE_MIN: GameSetting = GameSetting::new(0x0000_0000, "fDeathForceDamageMin");
+static DEATH_FORCE_DAMAGE_MAX: GameSetting = GameSetting::new(0x4248_0000, "fDeathForceDamageMax");
+static DEATH_FORCE_RANGED_FORCE_MIN: GameSetting = GameSetting::new(0x41a0_0000, "fDeathForceRangedForceMin");
+static DEATH_FORCE_RANGED_FORCE_MAX: GameSetting = GameSetting::new(0x4220_0000, "fDeathForceRangedForceMax");
+static DEATH_FORCE_RANGED_DAMAGE_MIN: GameSetting = GameSetting::new(0x3dcc_cccd, "fDeathForceRangedDamageMin");
+static DEATH_FORCE_RANGED_DAMAGE_MAX: GameSetting = GameSetting::new(0x4120_0000, "fDeathForceRangedDamageMax");
+static AINPC_RACE_POWER_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iAINPCRacePowerChance");
+static NORMAL_WEAPONS_RESISTED: GameSetting = GameSetting::new(0x00de_d83c, "sNormalWeaponsResisted");
+static COMBAT_HIGH_PRIORITY_MODIFIER: GameSetting = GameSetting::new(0x0000_0064, "iCombatHighPriorityModifier");
+static AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT: GameSetting = GameSetting::new(0x3f66_6666, "fAICombatUnreachableTargetPriorityMult");
+static AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAICombatNoTargetLOSPriorityMult");
+static PERK_ATTACK_DISARM_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkAttackDisarmChance");
+static PERK_BLOCK_DISARM_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkBlockDisarmChance");
+static PERK_BLOCK_STAGGER_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkBlockStaggerChance");
+static PERK_MARKSMAN_KNOCKDOWN_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkMarksmanKnockdownChance");
+static PERK_MARKSMAN_PARALYZE_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iPerkMarksmanParalyzeChance");
+static PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE: GameSetting = GameSetting::new(0x0000_0019, "iPerkHandToHandBlockRecoilChance");
+static PERK_LIGHT_ARMOR_MASTER_RATING_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkLightArmorMasterRatingMult");
+static PERK_LIGHT_ARMOR_MASTER_MIN_SUM: GameSetting = GameSetting::new(0x0000_0005, "iPerkLightArmorMasterMinSum");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2190,6 +2221,35 @@ pub static THIRTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &DISMEMBER_PARTICLE_DEFAULT,
     &DISMEMBER_ROBOT_PARTICLE_DEFAULT,
     &BLOOD_TEXTURE_DEFAULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、32 番目の 25 件)。
+pub static THIRTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BLOOD_PARTICLE_MELEE_DEFAULT,
+    &IMPACT_PARTICLE_METAL_DEFAULT,
+    &IMPACT_PARTICLE_CONCRETE_DEFAULT,
+    &IMPACT_PARTICLE_WOOD_DEFAULT,
+    &DEATH_FORCE_FORCE_MIN,
+    &DEATH_FORCE_FORCE_MAX,
+    &DEATH_FORCE_DAMAGE_MIN,
+    &DEATH_FORCE_DAMAGE_MAX,
+    &DEATH_FORCE_RANGED_FORCE_MIN,
+    &DEATH_FORCE_RANGED_FORCE_MAX,
+    &DEATH_FORCE_RANGED_DAMAGE_MIN,
+    &DEATH_FORCE_RANGED_DAMAGE_MAX,
+    &AINPC_RACE_POWER_CHANCE,
+    &NORMAL_WEAPONS_RESISTED,
+    &COMBAT_HIGH_PRIORITY_MODIFIER,
+    &AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT,
+    &AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT,
+    &PERK_ATTACK_DISARM_CHANCE,
+    &PERK_BLOCK_DISARM_CHANCE,
+    &PERK_BLOCK_STAGGER_CHANCE,
+    &PERK_MARKSMAN_KNOCKDOWN_CHANCE,
+    &PERK_MARKSMAN_PARALYZE_CHANCE,
+    &PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE,
+    &PERK_LIGHT_ARMOR_MASTER_RATING_MULT,
+    &PERK_LIGHT_ARMOR_MASTER_MIN_SUM,
 ];
 
 // ---------------------------------------------------------------------------
@@ -6194,6 +6254,135 @@ pub fn initialize_setting_blood_texture_default() {
     initialize_setting(&BLOOD_TEXTURE_DEFAULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、32 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (sBloodParticleMeleeDefault)。
+pub fn initialize_setting_blood_particle_melee_default() {
+    initialize_setting(&BLOOD_PARTICLE_MELEE_DEFAULT);
+}
+
+/// 初期化関数 (sImpactParticleMetalDefault)。
+pub fn initialize_setting_impact_particle_metal_default() {
+    initialize_setting(&IMPACT_PARTICLE_METAL_DEFAULT);
+}
+
+/// 初期化関数 (sImpactParticleConcreteDefault)。
+pub fn initialize_setting_impact_particle_concrete_default() {
+    initialize_setting(&IMPACT_PARTICLE_CONCRETE_DEFAULT);
+}
+
+/// 初期化関数 (sImpactParticleWoodDefault)。
+pub fn initialize_setting_impact_particle_wood_default() {
+    initialize_setting(&IMPACT_PARTICLE_WOOD_DEFAULT);
+}
+
+/// 初期化関数 (fDeathForceForceMin)。
+pub fn initialize_setting_death_force_force_min() {
+    initialize_setting(&DEATH_FORCE_FORCE_MIN);
+}
+
+/// 初期化関数 (fDeathForceForceMax)。
+pub fn initialize_setting_death_force_force_max() {
+    initialize_setting(&DEATH_FORCE_FORCE_MAX);
+}
+
+/// 初期化関数 (fDeathForceDamageMin)。
+pub fn initialize_setting_death_force_damage_min() {
+    initialize_setting(&DEATH_FORCE_DAMAGE_MIN);
+}
+
+/// 初期化関数 (fDeathForceDamageMax)。
+pub fn initialize_setting_death_force_damage_max() {
+    initialize_setting(&DEATH_FORCE_DAMAGE_MAX);
+}
+
+/// 初期化関数 (fDeathForceRangedForceMin)。
+pub fn initialize_setting_death_force_ranged_force_min() {
+    initialize_setting(&DEATH_FORCE_RANGED_FORCE_MIN);
+}
+
+/// 初期化関数 (fDeathForceRangedForceMax)。
+pub fn initialize_setting_death_force_ranged_force_max() {
+    initialize_setting(&DEATH_FORCE_RANGED_FORCE_MAX);
+}
+
+/// 初期化関数 (fDeathForceRangedDamageMin)。
+pub fn initialize_setting_death_force_ranged_damage_min() {
+    initialize_setting(&DEATH_FORCE_RANGED_DAMAGE_MIN);
+}
+
+/// 初期化関数 (fDeathForceRangedDamageMax)。
+pub fn initialize_setting_death_force_ranged_damage_max() {
+    initialize_setting(&DEATH_FORCE_RANGED_DAMAGE_MAX);
+}
+
+/// 初期化関数 (iAINPCRacePowerChance)。
+pub fn initialize_setting_ainpc_race_power_chance() {
+    initialize_setting(&AINPC_RACE_POWER_CHANCE);
+}
+
+/// 初期化関数 (sNormalWeaponsResisted)。
+pub fn initialize_setting_normal_weapons_resisted() {
+    initialize_setting(&NORMAL_WEAPONS_RESISTED);
+}
+
+/// 初期化関数 (iCombatHighPriorityModifier)。
+pub fn initialize_setting_combat_high_priority_modifier() {
+    initialize_setting(&COMBAT_HIGH_PRIORITY_MODIFIER);
+}
+
+/// 初期化関数 (fAICombatUnreachableTargetPriorityMult)。
+pub fn initialize_setting_ai_combat_unreachable_target_priority_mult() {
+    initialize_setting(&AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT);
+}
+
+/// 初期化関数 (fAICombatNoTargetLOSPriorityMult)。
+pub fn initialize_setting_ai_combat_no_target_los_priority_mult() {
+    initialize_setting(&AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT);
+}
+
+/// 初期化関数 (iPerkAttackDisarmChance)。
+pub fn initialize_setting_perk_attack_disarm_chance() {
+    initialize_setting(&PERK_ATTACK_DISARM_CHANCE);
+}
+
+/// 初期化関数 (iPerkBlockDisarmChance)。
+pub fn initialize_setting_perk_block_disarm_chance() {
+    initialize_setting(&PERK_BLOCK_DISARM_CHANCE);
+}
+
+/// 初期化関数 (iPerkBlockStaggerChance)。
+pub fn initialize_setting_perk_block_stagger_chance() {
+    initialize_setting(&PERK_BLOCK_STAGGER_CHANCE);
+}
+
+/// 初期化関数 (iPerkMarksmanKnockdownChance)。
+pub fn initialize_setting_perk_marksman_knockdown_chance() {
+    initialize_setting(&PERK_MARKSMAN_KNOCKDOWN_CHANCE);
+}
+
+/// 初期化関数 (iPerkMarksmanParalyzeChance)。
+pub fn initialize_setting_perk_marksman_paralyze_chance() {
+    initialize_setting(&PERK_MARKSMAN_PARALYZE_CHANCE);
+}
+
+/// 初期化関数 (iPerkHandToHandBlockRecoilChance)。
+pub fn initialize_setting_perk_hand_to_hand_block_recoil_chance() {
+    initialize_setting(&PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE);
+}
+
+/// 初期化関数 (fPerkLightArmorMasterRatingMult)。
+pub fn initialize_setting_perk_light_armor_master_rating_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_MASTER_RATING_MULT);
+}
+
+/// 初期化関数 (iPerkLightArmorMasterMinSum)。
+pub fn initialize_setting_perk_light_armor_master_min_sum() {
+    initialize_setting(&PERK_LIGHT_ARMOR_MASTER_MIN_SUM);
+}
+
 
 
 
@@ -8369,6 +8558,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("sBloodParticleMeleeDefault", 0x00de_d654),
+            ("sImpactParticleMetalDefault", 0x00de_d694),
+            ("sImpactParticleConcreteDefault", 0x00de_d6d4),
+            ("sImpactParticleWoodDefault", 0x00de_d71c),
+            ("fDeathForceForceMin", 0x420c_0000),
+            ("fDeathForceForceMax", 0x42aa_0000),
+            ("fDeathForceDamageMin", 0x0000_0000),
+            ("fDeathForceDamageMax", 0x4248_0000),
+            ("fDeathForceRangedForceMin", 0x41a0_0000),
+            ("fDeathForceRangedForceMax", 0x4220_0000),
+            ("fDeathForceRangedDamageMin", 0x3dcc_cccd),
+            ("fDeathForceRangedDamageMax", 0x4120_0000),
+            ("iAINPCRacePowerChance", 0x0000_0005),
+            ("sNormalWeaponsResisted", 0x00de_d83c),
+            ("iCombatHighPriorityModifier", 0x0000_0064),
+            ("fAICombatUnreachableTargetPriorityMult", 0x3f66_6666),
+            ("fAICombatNoTargetLOSPriorityMult", 0x3f80_0000),
+            ("iPerkAttackDisarmChance", 0x0000_0005),
+            ("iPerkBlockDisarmChance", 0x0000_0005),
+            ("iPerkBlockStaggerChance", 0x0000_0005),
+            ("iPerkMarksmanKnockdownChance", 0x0000_0005),
+            ("iPerkMarksmanParalyzeChance", 0x0000_0005),
+            ("iPerkHandToHandBlockRecoilChance", 0x0000_0019),
+            ("fPerkLightArmorMasterRatingMult", 0x3fc0_0000),
+            ("iPerkLightArmorMasterMinSum", 0x0000_0005),
+        ];
+        for (setting, (name, bits)) in THIRTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BLOOD_PARTICLE_MELEE_DEFAULT.value_bits(), 0x00de_d654);
+        assert_eq!(IMPACT_PARTICLE_METAL_DEFAULT.value_bits(), 0x00de_d694);
+        assert_eq!(IMPACT_PARTICLE_CONCRETE_DEFAULT.value_bits(), 0x00de_d6d4);
+        assert_eq!(IMPACT_PARTICLE_WOOD_DEFAULT.value_bits(), 0x00de_d71c);
+        assert_eq!(DEATH_FORCE_FORCE_MIN.value_as_f32(), 35.0);
+        assert_eq!(DEATH_FORCE_FORCE_MAX.value_as_f32(), 85.0);
+        assert_eq!(DEATH_FORCE_DAMAGE_MIN.value_as_f32(), 0.0);
+        assert_eq!(DEATH_FORCE_DAMAGE_MAX.value_as_f32(), 50.0);
+        assert_eq!(DEATH_FORCE_RANGED_FORCE_MIN.value_as_f32(), 20.0);
+        assert_eq!(DEATH_FORCE_RANGED_FORCE_MAX.value_as_f32(), 40.0);
+        assert_eq!(DEATH_FORCE_RANGED_DAMAGE_MIN.value_as_f32(), 0.1);
+        assert_eq!(DEATH_FORCE_RANGED_DAMAGE_MAX.value_as_f32(), 10.0);
+        assert_eq!(AINPC_RACE_POWER_CHANCE.value_as_i32(), 5);
+        assert_eq!(NORMAL_WEAPONS_RESISTED.value_bits(), 0x00de_d83c);
+        assert_eq!(COMBAT_HIGH_PRIORITY_MODIFIER.value_as_i32(), 100);
+        assert_eq!(AI_COMBAT_UNREACHABLE_TARGET_PRIORITY_MULT.value_as_f32(), 0.9);
+        assert_eq!(AI_COMBAT_NO_TARGET_LOS_PRIORITY_MULT.value_as_f32(), 1.0);
+        assert_eq!(PERK_ATTACK_DISARM_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_BLOCK_DISARM_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_BLOCK_STAGGER_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_MARKSMAN_KNOCKDOWN_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_MARKSMAN_PARALYZE_CHANCE.value_as_i32(), 5);
+        assert_eq!(PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE.value_as_i32(), 25);
+        assert_eq!(PERK_LIGHT_ARMOR_MASTER_RATING_MULT.value_as_f32(), 1.5);
+        assert_eq!(PERK_LIGHT_ARMOR_MASTER_MIN_SUM.value_as_i32(), 5);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -8435,7 +8703,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 775] = [
+        let initializers: [fn(); 800] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -9211,6 +9479,31 @@ mod tests {
             initialize_setting_dismember_particle_default,
             initialize_setting_dismember_robot_particle_default,
             initialize_setting_blood_texture_default,
+            initialize_setting_blood_particle_melee_default,
+            initialize_setting_impact_particle_metal_default,
+            initialize_setting_impact_particle_concrete_default,
+            initialize_setting_impact_particle_wood_default,
+            initialize_setting_death_force_force_min,
+            initialize_setting_death_force_force_max,
+            initialize_setting_death_force_damage_min,
+            initialize_setting_death_force_damage_max,
+            initialize_setting_death_force_ranged_force_min,
+            initialize_setting_death_force_ranged_force_max,
+            initialize_setting_death_force_ranged_damage_min,
+            initialize_setting_death_force_ranged_damage_max,
+            initialize_setting_ainpc_race_power_chance,
+            initialize_setting_normal_weapons_resisted,
+            initialize_setting_combat_high_priority_modifier,
+            initialize_setting_ai_combat_unreachable_target_priority_mult,
+            initialize_setting_ai_combat_no_target_los_priority_mult,
+            initialize_setting_perk_attack_disarm_chance,
+            initialize_setting_perk_block_disarm_chance,
+            initialize_setting_perk_block_stagger_chance,
+            initialize_setting_perk_marksman_knockdown_chance,
+            initialize_setting_perk_marksman_paralyze_chance,
+            initialize_setting_perk_hand_to_hand_block_recoil_chance,
+            initialize_setting_perk_light_armor_master_rating_mult,
+            initialize_setting_perk_light_armor_master_min_sum,
         ];
         for initialize in initializers {
             initialize();
@@ -9277,8 +9570,10 @@ mod tests {
         assert_eq!(found, Some(THIRTIETH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_SECOND_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 775);
+            assert_eq!(collection.registered_count(), 800);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
