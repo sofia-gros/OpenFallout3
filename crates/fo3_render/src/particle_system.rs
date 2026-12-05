@@ -1952,17 +1952,12 @@ impl EmitterController {
         cache.last_lo_key_time = self.lo_key_time;
         cache.last_time = scaled;
 
-        if self.hi_key_time != NEG_TIME
-            && self.lo_key_time != f32::MAX
-            && !self.hi_key_time.is_nan()
-            && !self.lo_key_time.is_nan()
-        {
+        if self.hi_key_time != NEG_TIME && self.lo_key_time != f32::MAX {
             match cycle {
                 0 => {
                     let span = self.hi_key_time - self.lo_key_time;
-                    if !span.is_nan() && span != 0.0 {
-                        let mut folded = ((scaled as f64 - self.lo_key_time as f64)
-                            % span as f64) as f32
+                    if span != 0.0 {
+                        let mut folded = ((scaled - self.lo_key_time) as f64 % span as f64) as f32
                             + self.lo_key_time;
                         if folded < self.lo_key_time {
                             folded += span;
@@ -1974,7 +1969,7 @@ impl EmitterController {
                 }
                 1 => {
                     let span = self.hi_key_time - self.lo_key_time;
-                    if !span.is_nan() && span != 0.0 {
+                    if span != 0.0 {
                         let two_span = span + span;
                         let mut folded = (scaled as f64 % two_span as f64) as f32;
                         if folded < 0.0 {
@@ -2754,6 +2749,45 @@ mod scaled_time_tests {
         assert_eq!(ctl.compute_scaled_time(3.0), 5.0);
         // scaled 4: 6 - (4 - 2) = 4.
         assert_eq!(ctl.compute_scaled_time(4.0), 4.0);
+    }
+
+    /// A NaN hi or lo key time does not skip the cycle transform:
+    /// the span is NaN, the remainder is NaN and the result is NaN,
+    /// never the finite pre-transform scaled value.
+    #[test]
+    fn nan_key_time_still_runs_the_transform() {
+        // Cycle 0, hi NaN: remainder of (1 - 0) over a NaN span.
+        let mut hi_nan = fresh(0, 1.0, 0.0, 0.0, f32::NAN);
+        assert!(hi_nan.compute_scaled_time(1.0).is_nan());
+        // Cycle 1, lo NaN: remainder of 2 over twice a NaN span,
+        // then the NaN lo is added.
+        let mut lo_nan = fresh(2, 1.0, 0.0, f32::NAN, 10.0);
+        assert!(lo_nan.compute_scaled_time(2.0).is_nan());
+    }
+
+    /// Equal infinite key times give a NaN span (inf - inf), which
+    /// is not the zero span: the remainder path runs and yields
+    /// NaN, not lo. Only an exactly zero span yields lo.
+    #[test]
+    fn infinite_equal_key_times_yield_nan_not_lo() {
+        let mut wrap = fresh(0, 1.0, 0.0, f32::INFINITY, f32::INFINITY);
+        assert!(wrap.compute_scaled_time(1.0).is_nan());
+        let mut pingpong = fresh(2, 1.0, 0.0, f32::INFINITY, f32::INFINITY);
+        assert!(pingpong.compute_scaled_time(2.0).is_nan());
+        let mut neg = fresh(0, 1.0, 0.0, f32::NEG_INFINITY, f32::NEG_INFINITY);
+        assert!(neg.compute_scaled_time(3.0).is_nan());
+    }
+
+    /// The cycle 0 remainder's dividend is rounded to single
+    /// precision before the double-precision remainder: scaled
+    /// 8388609 minus lo 0.5 is 8388608.5 in double precision, which
+    /// rounds to 8388608 as a float; the remainder over span 4 is
+    /// then 0 and the result is lo, 0.5. (Without the rounding the
+    /// remainder would be 0.5 and the result 1.0.)
+    #[test]
+    fn wrap_remainder_uses_single_precision_dividend() {
+        let mut ctl = fresh(0, 1.0, 0.0, 0.5, 4.5);
+        assert_eq!(ctl.compute_scaled_time(8388609.0), 0.5);
     }
 }
 
