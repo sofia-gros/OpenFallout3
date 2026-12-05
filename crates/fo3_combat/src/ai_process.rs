@@ -563,6 +563,7 @@ pub struct HighProcessState {
     _pad_0x448: [u8; 1],
     /// Field at byte offset 0x449.
     pub field_0x449: u8,
+    _pad_0x44a: [u8; 18],
 }
 
 impl Default for HighProcessState {
@@ -889,7 +890,7 @@ mod tests {
         assert_eq!(std::mem::offset_of!(HighProcessState, field_0x3a4), 0x3a4);
         assert_eq!(std::mem::offset_of!(HighProcessState, field_0x3a8), 0x3a8);
         // Union layout size: every proven field keeps its proven offset.
-        assert_eq!(std::mem::size_of::<HighProcessState>(), 0x44c);
+        assert_eq!(std::mem::size_of::<HighProcessState>(), 0x45c);
     }
 
     #[test]
@@ -2633,5 +2634,1300 @@ mod fam4_1b_dtor_tests {
         // proven fields keep their default values.
         assert_eq!(state.field_0xb0(), 0);
         assert_eq!(state.field_0xb4(), 0);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// F4-M6a additions: the middle-high and high process destructor
+// bodies. Both bodies work on the raw object words at their proven
+// offsets (the proven scalar fields keep their storage types; the
+// teardown reads and writes the same words as 32-bit values), and
+// every effect outside these states is a caller-supplied hook, one
+// per distinct external call in the original trace, at its exact
+// position. Several zero stores sit inside their non-null branch in
+// the original bodies; those placements are reproduced exactly.
+// ---------------------------------------------------------------------------
+
+/// Reads one 32-bit word of an object at a byte offset.
+unsafe fn teardown_read_word(base: *const u8, offset: usize) -> u32 {
+    (base.add(offset) as *const u32).read_unaligned()
+}
+
+/// Writes one 32-bit word of an object at a byte offset.
+unsafe fn teardown_write_word(base: *mut u8, offset: usize, value: u32) {
+    (base.add(offset) as *mut u32).write_unaligned(value);
+}
+
+/// External effects of the middle-high process teardown.
+pub struct MiddleHighProcessTeardownHooks {
+    /// Frees one block through the memory manager.
+    pub free_memory: fn(u32),
+    /// Runs the deleting destructor of one list item (the item is
+    /// destroyed through its own table's first entry with the
+    /// deleting flag set).
+    pub destroy_list_item: fn(u32),
+    /// Destroys the intrusive list whose head is the argument: the
+    /// head is either an embedded head address or a stored head
+    /// pointer value, exactly as the original passes it.
+    pub destroy_list_head: fn(*mut u8),
+    /// Reads the {data, next} words of one external list node.
+    pub read_list_node: fn(u32) -> (u32, u32),
+    /// Stores the next word of one external list node.
+    pub write_list_node_next: fn(u32, u32),
+    /// Releases one list-owner object (the owner first drains the
+    /// list it points at and the list inside that target, then the
+    /// caller frees the owner itself).
+    pub release_list_owner: fn(u32),
+    /// Checked reference release: decrements the count at offset 4
+    /// of the object and, when it reaches zero, calls the table
+    /// entry at offset 4.
+    pub checked_decref: fn(u32),
+    /// Checked reference release of the second shape: decrements
+    /// the count at offset 8 and, when it reaches zero, runs the
+    /// deleting destructor through the table's first entry.
+    pub checked_decref_deleting: fn(u32),
+    /// Asks the global save manager whether it holds the reference
+    /// member's target.
+    pub save_manager_holds_reference: fn() -> bool,
+    /// Hands the reference member's target to the save manager for
+    /// removal.
+    pub save_manager_remove_reference: fn(u32),
+    /// Calls this process's virtual member at table offset 0x208
+    /// and returns its result.
+    pub process_virtual_at_0x208: fn(*mut MiddleHighProcessState) -> u32,
+    /// Clears the reference member at offset 0xe4 (forward-body
+    /// form).
+    pub clear_reference_member: fn(*mut u8),
+    /// Destroys the reference member at offset 0xe4 (member
+    /// destructor form, used by the tail phase).
+    pub destroy_reference_member: fn(*mut u8),
+    /// Calls this process's virtual member at table offset 0x240.
+    pub process_virtual_at_0x240: fn(*mut MiddleHighProcessState),
+    /// Releases the object stored at offset 0x1c0 after its three
+    /// trailing words have been zeroed.
+    pub release_object_at_0x1c0: fn(u32),
+    /// Runs the per-item call for one node item of the list stored
+    /// at offset 0x1ac.
+    pub process_list_item: fn(u32),
+    /// Destroys the member object stored at offset 0x120.
+    pub destroy_member_object: fn(u32),
+    /// The mid-body helper call on this process.
+    pub run_process_helper: fn(*mut MiddleHighProcessState),
+    /// Runs the per-item call for one item of the embedded list at
+    /// offset 0x1b0 before the item is freed.
+    pub drain_list_item: fn(u32),
+    /// Destroys the object stored at offset 0x1a0 (the caller frees
+    /// it afterwards).
+    pub destroy_owned_object: fn(u32),
+    /// The late helper call on this process. Its contract: it
+    /// drains the head pointer stored at offset 0x230 (per node it
+    /// reports the node's item at offset 0x14 to the global
+    /// registry, releases that item with the offset-8 checked
+    /// release shape, and frees the node), then destroys and frees
+    /// the head itself and zeroes offset 0x230.
+    pub drain_trailing_lists: fn(*mut MiddleHighProcessState),
+    /// Runs the base middle-low process teardown on this object.
+    pub destroy_base: fn(*mut MiddleHighProcessState),
+}
+
+impl MiddleHighProcessState {
+    /// The middle-high process destructor body, in trace order.
+    /// The forward body is followed by the compiler member
+    /// destructor tail (descending teardown states), whose steps
+    /// mostly re-run forward steps that are no-ops because the
+    /// forward step zeroed the member, and finally the base
+    /// middle-low teardown.
+    pub fn destroy(&mut self, own_vtable: u32, hooks: &MiddleHighProcessTeardownHooks) {
+        let state = self as *mut MiddleHighProcessState;
+        let base = state as *mut u8;
+        unsafe {
+            teardown_write_word(base, 0x00, own_vtable);
+            // Owned pointer at 0x2c: freed; its zero store is on
+            // the non-null path only.
+            let owned = teardown_read_word(base, 0x2c);
+            if owned != 0 {
+                (hooks.free_memory)(owned);
+                teardown_write_word(base, 0x2c, 0);
+            }
+            // Head pointer at 0x1b8: walk the nodes, running the
+            // deleting destructor of each item, stopping at the
+            // first node whose item is zero; then destroy the
+            // head, reload it, and destroy and free it if it is
+            // still stored. No zero store to 0x1b8.
+            let head = teardown_read_word(base, 0x1b8);
+            if head != 0 {
+                let mut node = head;
+                loop {
+                    let (data, next) = (hooks.read_list_node)(node);
+                    if data == 0 {
+                        break;
+                    }
+                    (hooks.destroy_list_item)(data);
+                    node = next;
+                    if node == 0 {
+                        break;
+                    }
+                }
+                (hooks.destroy_list_head)(teardown_read_word(base, 0x1b8) as *mut u8);
+                let reloaded = teardown_read_word(base, 0x1b8);
+                if reloaded != 0 {
+                    (hooks.destroy_list_head)(reloaded as *mut u8);
+                    (hooks.free_memory)(reloaded);
+                }
+            }
+            // List-owner pointers at 0x114 and 0x118: released and
+            // freed; then three unconditional zero stores in order.
+            for offset in [0x114_usize, 0x118] {
+                let owner = teardown_read_word(base, offset);
+                if owner != 0 {
+                    (hooks.release_list_owner)(owner);
+                    (hooks.free_memory)(owner);
+                }
+            }
+            teardown_write_word(base, 0x130, 0);
+            teardown_write_word(base, 0x114, 0);
+            teardown_write_word(base, 0x118, 0);
+            // Smart pointer at 0x138: checked release; the zero
+            // store is on the non-null path only.
+            let smart = teardown_read_word(base, 0x138);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+                teardown_write_word(base, 0x138, 0);
+            }
+            // Reference member at 0xe4.
+            let target = teardown_read_word(base, 0xe4);
+            if target != 0 {
+                if (hooks.save_manager_holds_reference)() {
+                    (hooks.save_manager_remove_reference)(target);
+                } else {
+                    let result = (hooks.process_virtual_at_0x208)(state);
+                    (hooks.clear_reference_member)(base.add(0xe4));
+                    if result != 0 {
+                        (hooks.process_virtual_at_0x240)(state);
+                    }
+                }
+            }
+            // Embedded head at 0xc8: destroyed only when either of
+            // its two words is non-zero.
+            if teardown_read_word(base, 0xcc) != 0 || teardown_read_word(base, 0xc8) != 0 {
+                (hooks.destroy_list_head)(base.add(0xc8));
+            }
+            // Pointer at 0x1c0: its three trailing words are
+            // zeroed before its release call; the zero store to
+            // 0x1c0 itself is unconditional.
+            let object = teardown_read_word(base, 0x1c0);
+            if object != 0 {
+                teardown_write_word(base, 0x1c4, 0);
+                teardown_write_word(base, 0x1c8, 0);
+                teardown_write_word(base, 0x1cc, 0);
+                (hooks.release_object_at_0x1c0)(object);
+            }
+            teardown_write_word(base, 0x1c0, 0);
+            // Smart pointer at 0x220: checked release; zero store
+            // on the non-null path only.
+            let smart = teardown_read_word(base, 0x220);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+                teardown_write_word(base, 0x220, 0);
+            }
+            // Embedded head at 0xd0: destroyed unconditionally.
+            (hooks.destroy_list_head)(base.add(0xd0));
+            // Head pointer at 0x1ac: walk while a node has an item
+            // or a next node, running the per-item call for each
+            // non-zero item; then the same destroy/reload/free
+            // pattern as 0x1b8. The zero store is unconditional.
+            let head = teardown_read_word(base, 0x1ac);
+            if head != 0 {
+                let mut node = head;
+                loop {
+                    let (data, next) = (hooks.read_list_node)(node);
+                    if data == 0 && next == 0 {
+                        break;
+                    }
+                    if data != 0 {
+                        (hooks.process_list_item)(data);
+                    }
+                    node = next;
+                    if node == 0 {
+                        break;
+                    }
+                }
+                (hooks.destroy_list_head)(teardown_read_word(base, 0x1ac) as *mut u8);
+                let reloaded = teardown_read_word(base, 0x1ac);
+                if reloaded != 0 {
+                    (hooks.destroy_list_head)(reloaded as *mut u8);
+                    (hooks.free_memory)(reloaded);
+                }
+            }
+            teardown_write_word(base, 0x1ac, 0);
+            // Smart pointer at 0x11c: offset-8 checked release;
+            // zero store on the non-null path only.
+            let smart = teardown_read_word(base, 0x11c);
+            if smart != 0 {
+                (hooks.checked_decref_deleting)(smart);
+                teardown_write_word(base, 0x11c, 0);
+            }
+            // Member object at 0x120: destroyed; zero store on
+            // the non-null path only.
+            let member = teardown_read_word(base, 0x120);
+            if member != 0 {
+                (hooks.destroy_member_object)(member);
+                teardown_write_word(base, 0x120, 0);
+            }
+            // Mid-body helper.
+            (hooks.run_process_helper)(state);
+            // Embedded head at 0x1b0: inline splice drain. While
+            // the head has an item or a next node: run the per-item
+            // call on the item and free it; then splice the next
+            // node into the head (the node's own next word is
+            // zeroed, the node is list-destroyed and freed), or,
+            // with no next node, zero the head's item word.
+            loop {
+                let data = teardown_read_word(base, 0x1b0);
+                let next = teardown_read_word(base, 0x1b4);
+                if data == 0 && next == 0 {
+                    break;
+                }
+                if data != 0 {
+                    (hooks.drain_list_item)(data);
+                    (hooks.free_memory)(data);
+                }
+                if next != 0 {
+                    let (next_data, next_next) = (hooks.read_list_node)(next);
+                    teardown_write_word(base, 0x1b0, next_data);
+                    teardown_write_word(base, 0x1b4, next_next);
+                    (hooks.write_list_node_next)(next, 0);
+                    (hooks.destroy_list_head)(next as *mut u8);
+                    (hooks.free_memory)(next);
+                } else {
+                    teardown_write_word(base, 0x1b0, 0);
+                }
+            }
+            // Pointer at 0x1a0: destroyed and freed. No zero store.
+            let owned = teardown_read_word(base, 0x1a0);
+            if owned != 0 {
+                (hooks.destroy_owned_object)(owned);
+                (hooks.free_memory)(owned);
+            }
+            // Pointer at 0x240: freed. No zero store.
+            let owned = teardown_read_word(base, 0x240);
+            if owned != 0 {
+                (hooks.free_memory)(owned);
+            }
+            // Three unconditional zero stores.
+            teardown_write_word(base, 0x248, 0);
+            teardown_write_word(base, 0x24c, 0);
+            teardown_write_word(base, 0x250, 0);
+            // Late helper (drains the head pointer at 0x230).
+            (hooks.drain_trailing_lists)(state);
+            // Tail phase, descending teardown states.
+            let smart = teardown_read_word(base, 0x220);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            (hooks.destroy_list_head)(base.add(0x1b0));
+            let smart = teardown_read_word(base, 0x138);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            let member = teardown_read_word(base, 0x120);
+            if member != 0 {
+                (hooks.destroy_member_object)(member);
+            }
+            let smart = teardown_read_word(base, 0x11c);
+            if smart != 0 {
+                (hooks.checked_decref_deleting)(smart);
+            }
+            (hooks.destroy_reference_member)(base.add(0xe4));
+            (hooks.destroy_list_head)(base.add(0xd0));
+            (hooks.destroy_list_head)(base.add(0xc8));
+            // Base middle-low teardown.
+            (hooks.destroy_base)(state);
+        }
+    }
+}
+
+/// External effects of the high process teardown.
+pub struct HighProcessTeardownHooks {
+    /// Frees one block through the memory manager.
+    pub free_memory: fn(u32),
+    /// Destroys the intrusive list whose head is the argument.
+    pub destroy_list_head: fn(*mut u8),
+    /// Reads the {data, next} words of one external list node.
+    pub read_list_node: fn(u32) -> (u32, u32),
+    /// Checked reference release: decrements the count at offset 4
+    /// of the object and, when it reaches zero, calls the table
+    /// entry at offset 4.
+    pub checked_decref: fn(u32),
+    /// Checked reference release of a sub-object: the stored
+    /// pointer addresses a wrapper whose member at offset 0x14 is
+    /// released with the count at offset 0x18 and the table entry
+    /// at offset 4 of that member.
+    pub checked_decref_subobject: fn(u32),
+    /// Unchecked reference release: decrements the count at
+    /// offset 0x0c and discards the result (no destructor call).
+    pub unchecked_decref: fn(u32),
+    /// Reports whether the global current-process pointer's stored
+    /// process is this object.
+    pub player_process_is_current: fn(*mut HighProcessState) -> bool,
+    /// Reports whether the game is exiting.
+    pub game_is_exiting: fn() -> bool,
+    /// Logs the warning that the player character's high process
+    /// must not be destroyed before the game exits.
+    pub log_player_process_warning: fn(),
+    /// Detaches the health bar from its parent when it has one.
+    pub detach_health_bar: fn(u32),
+    /// The mid-body helper call on this process.
+    pub run_process_helper: fn(*mut HighProcessState),
+    /// Reports whether one sound handle (addressed by its first
+    /// word) is valid.
+    pub sound_handle_is_valid: fn(*mut u8) -> bool,
+    /// Reports whether one sound handle is currently playing.
+    pub sound_handle_is_playing: fn(*mut u8) -> bool,
+    /// Stops one sound handle.
+    pub sound_handle_stop: fn(*mut u8),
+    /// Releases one sound handle.
+    pub sound_handle_release: fn(*mut u8),
+    /// Destroys the object stored at offset 0x360 (the caller
+    /// frees it afterwards).
+    pub destroy_object_at_0x360: fn(u32),
+    /// Destroys the object stored at offset 0x3cc (the caller
+    /// frees it afterwards).
+    pub destroy_object_at_0x3cc: fn(u32),
+    /// Destroys the object stored at offset 0x3c4 (the caller
+    /// frees it afterwards).
+    pub destroy_owned_object: fn(u32),
+    /// Runs the element-destructor iterator over the two words at
+    /// offset 0x354 (stride 4, the word-pair element destructor).
+    pub destroy_word_pair_at_0x354: fn(*mut u8),
+    /// Runs the element-destructor iterator over the two smart
+    /// pointers at offset 0x34c (stride 4).
+    pub destroy_pointer_pair_at_0x34c: fn(*mut u8),
+    /// Runs the element-destructor iterator over the two sound
+    /// handles at offset 0x30c (stride 0x0c).
+    pub destroy_sound_handle_pair_at_0x30c: fn(*mut u8),
+    /// Runs the base middle-high process teardown on this object.
+    pub destroy_base: fn(*mut HighProcessState),
+}
+
+impl HighProcessState {
+    /// The high process destructor body, in trace order. The
+    /// forward body is followed by the compiler member destructor
+    /// tail (descending teardown states) and finally the base
+    /// middle-high teardown.
+    pub fn destroy(&mut self, own_vtable: u32, hooks: &HighProcessTeardownHooks) {
+        let state = self as *mut HighProcessState;
+        let base = state as *mut u8;
+        unsafe {
+            teardown_write_word(base, 0x00, own_vtable);
+            // Player guard: only when this object is the current
+            // player process and the game is not exiting.
+            if (hooks.player_process_is_current)(state) && !(hooks.game_is_exiting)() {
+                (hooks.log_player_process_warning)();
+            }
+            // Health bar at 0x378: detach from its parent, then
+            // the checked release of the reloaded pointer; the
+            // zero store is on the non-null path only.
+            let health_bar = teardown_read_word(base, 0x378);
+            if health_bar != 0 {
+                (hooks.detach_health_bar)(health_bar);
+                let reloaded = teardown_read_word(base, 0x378);
+                if reloaded != 0 {
+                    (hooks.checked_decref)(reloaded);
+                    teardown_write_word(base, 0x378, 0);
+                }
+            }
+            // Pointer at 0x3c4: destroyed and freed.
+            let owned = teardown_read_word(base, 0x3c4);
+            if owned != 0 {
+                (hooks.destroy_owned_object)(owned);
+                (hooks.free_memory)(owned);
+            }
+            // Last-spoke head pointer at 0x25c: the value is loaded
+            // first, then the two unconditional zero stores run,
+            // then the head is list-destroyed unconditionally
+            // (with the loaded value, even when zero), reloaded,
+            // and destroyed and freed when still stored. No zero
+            // store to 0x25c.
+            let last_spoke = teardown_read_word(base, 0x25c);
+            teardown_write_word(base, 0x3c4, 0);
+            teardown_write_word(base, 0x2c4, 0);
+            (hooks.destroy_list_head)(last_spoke as *mut u8);
+            let reloaded = teardown_read_word(base, 0x25c);
+            if reloaded != 0 {
+                (hooks.destroy_list_head)(reloaded as *mut u8);
+                (hooks.free_memory)(reloaded);
+            }
+            // Four detection-list head pointers, in the order
+            // 0x254, 0x260, 0x264, 0x258. Per head: walk the
+            // nodes freeing each non-zero item through the memory
+            // manager (plain free, no destructor call), stopping
+            // at the first zero item; then the unconditional
+            // destroy / reload / destroy-and-free pattern. No
+            // zero stores.
+            for offset in [0x254_usize, 0x260, 0x264, 0x258] {
+                let head = teardown_read_word(base, offset);
+                if head != 0 {
+                    let mut node = head;
+                    loop {
+                        let (data, next) = (hooks.read_list_node)(node);
+                        if data == 0 {
+                            break;
+                        }
+                        (hooks.free_memory)(data);
+                        node = next;
+                        if node == 0 {
+                            break;
+                        }
+                    }
+                }
+                (hooks.destroy_list_head)(teardown_read_word(base, offset) as *mut u8);
+                let reloaded = teardown_read_word(base, offset);
+                if reloaded != 0 {
+                    (hooks.destroy_list_head)(reloaded as *mut u8);
+                    (hooks.free_memory)(reloaded);
+                }
+            }
+            // Mid-body helper.
+            (hooks.run_process_helper)(state);
+            // Two sound handles at 0x30c, stride 0x0c. For each
+            // valid handle: stop it when it is playing, release
+            // it, then reset its three words (id to all-ones, the
+            // byte at offset 4 to zero, the word at offset 8 to
+            // zero). The stores are inside the valid branch.
+            for index in 0..2_usize {
+                let handle = base.add(0x30c + index * 0x0c);
+                if (hooks.sound_handle_is_valid)(handle) {
+                    if (hooks.sound_handle_is_playing)(handle) {
+                        (hooks.sound_handle_stop)(handle);
+                    }
+                    (hooks.sound_handle_release)(handle);
+                    teardown_write_word(handle, 0x00, 0xffff_ffff);
+                    handle.add(4).write(0);
+                    teardown_write_word(handle, 0x08, 0);
+                }
+            }
+            // Pointer at 0x360: destroyed and freed. No zero store.
+            let owned = teardown_read_word(base, 0x360);
+            if owned != 0 {
+                (hooks.destroy_object_at_0x360)(owned);
+                (hooks.free_memory)(owned);
+            }
+            // Head pointer at 0x3ac: destroy / reload /
+            // destroy-and-free, all inside the non-null branch,
+            // which also holds the zero store.
+            let head = teardown_read_word(base, 0x3ac);
+            if head != 0 {
+                (hooks.destroy_list_head)(head as *mut u8);
+                let reloaded = teardown_read_word(base, 0x3ac);
+                if reloaded != 0 {
+                    (hooks.destroy_list_head)(reloaded as *mut u8);
+                    (hooks.free_memory)(reloaded);
+                }
+                teardown_write_word(base, 0x3ac, 0);
+            }
+            // Pointer at 0x3cc: destroyed and freed. Its zero
+            // store is unconditional and sits after this step.
+            let owned = teardown_read_word(base, 0x3cc);
+            if owned != 0 {
+                (hooks.destroy_object_at_0x3cc)(owned);
+                (hooks.free_memory)(owned);
+            }
+            // Pointer at 0x418: freed; its zero store is on the
+            // non-null path only.
+            teardown_write_word(base, 0x3cc, 0);
+            let owned = teardown_read_word(base, 0x418);
+            if owned != 0 {
+                (hooks.free_memory)(owned);
+                teardown_write_word(base, 0x418, 0);
+            }
+            // Smart pointers at 0x34c and 0x350: checked releases;
+            // zero stores on the non-null paths only.
+            for offset in [0x34c_usize, 0x350] {
+                let smart = teardown_read_word(base, offset);
+                if smart != 0 {
+                    (hooks.checked_decref)(smart);
+                    teardown_write_word(base, offset, 0);
+                }
+            }
+            // Pointers at 0x354 and 0x358: unchecked releases
+            // (decrement only, result discarded); zero stores on
+            // the non-null paths only.
+            for offset in [0x354_usize, 0x358] {
+                let owned = teardown_read_word(base, offset);
+                if owned != 0 {
+                    (hooks.unchecked_decref)(owned);
+                    teardown_write_word(base, offset, 0);
+                }
+            }
+            // Smart pointer at 0x424: checked release; zero store
+            // on the non-null path only.
+            let smart = teardown_read_word(base, 0x424);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+                teardown_write_word(base, 0x424, 0);
+            }
+            // Pointer at 0x3d4: freed. No zero store.
+            let owned = teardown_read_word(base, 0x3d4);
+            if owned != 0 {
+                (hooks.free_memory)(owned);
+            }
+            // Tail phase, descending teardown states.
+            let sub = teardown_read_word(base, 0x458);
+            if sub != 0 {
+                (hooks.checked_decref_subobject)(sub);
+            }
+            let sub = teardown_read_word(base, 0x454);
+            if sub != 0 {
+                (hooks.checked_decref_subobject)(sub);
+            }
+            let smart = teardown_read_word(base, 0x450);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            let smart = teardown_read_word(base, 0x44c);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            let smart = teardown_read_word(base, 0x424);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            (hooks.destroy_list_head)(base.add(0x38c));
+            (hooks.destroy_list_head)(base.add(0x384));
+            let health_bar = teardown_read_word(base, 0x378);
+            if health_bar != 0 {
+                (hooks.checked_decref)(health_bar);
+            }
+            (hooks.destroy_word_pair_at_0x354)(base.add(0x354));
+            (hooks.destroy_pointer_pair_at_0x34c)(base.add(0x34c));
+            (hooks.destroy_sound_handle_pair_at_0x30c)(base.add(0x30c));
+            (hooks.destroy_list_head)(base.add(0x284));
+            (hooks.destroy_list_head)(base.add(0x27c));
+            (hooks.destroy_list_head)(base.add(0x274));
+            (hooks.destroy_list_head)(base.add(0x26c));
+            // Base middle-high teardown.
+            (hooks.destroy_base)(state);
+        }
+    }
+}
+
+#[cfg(test)]
+mod fam4_m6a_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static NODES: Mutex<Vec<(u32, (u32, u32))>> = Mutex::new(Vec::new());
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    static SAVE_HOLDS: Mutex<bool> = Mutex::new(false);
+    static VIRTUAL_208_RESULT: Mutex<u32> = Mutex::new(0);
+    static PLAYER_CURRENT: Mutex<bool> = Mutex::new(false);
+    static GAME_EXITING: Mutex<bool> = Mutex::new(false);
+    static SOUND_VALID: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    static SOUND_PLAYING: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+
+    fn log(event: String) {
+        EVENTS.lock().unwrap().push(event);
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn reset() {
+        EVENTS.lock().unwrap().clear();
+        NODES.lock().unwrap().clear();
+        *SAVE_HOLDS.lock().unwrap() = false;
+        *VIRTUAL_208_RESULT.lock().unwrap() = 0;
+        *PLAYER_CURRENT.lock().unwrap() = false;
+        *GAME_EXITING.lock().unwrap() = false;
+        SOUND_VALID.lock().unwrap().clear();
+        SOUND_PLAYING.lock().unwrap().clear();
+    }
+
+    fn set_node(node: u32, data: u32, next: u32) {
+        NODES.lock().unwrap().push((node, (data, next)));
+    }
+
+    fn read_node(node: u32) -> (u32, u32) {
+        NODES
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(n, _)| *n == node)
+            .map(|(_, words)| *words)
+            .unwrap_or((0, 0))
+    }
+
+    fn set_word(state: *mut u8, offset: usize, value: u32) {
+        unsafe { teardown_write_word(state, offset, value) }
+    }
+
+    fn get_word(state: *const u8, offset: usize) -> u32 {
+        unsafe { teardown_read_word(state, offset) }
+    }
+
+    // -- shared recording hooks -------------------------------------------
+
+    fn hook_free(value: u32) {
+        log(format!("free:{value:#x}"));
+    }
+    fn hook_list_head(head: *mut u8) {
+        log(format!("list_head:{}", head as usize));
+    }
+    fn hook_read_node(node: u32) -> (u32, u32) {
+        read_node(node)
+    }
+
+    // -- middle-high hooks -------------------------------------------------
+
+    fn mh_destroy_item(value: u32) {
+        log(format!("destroy_item:{value:#x}"));
+    }
+    fn mh_release_owner(value: u32) {
+        log(format!("release_owner:{value:#x}"));
+    }
+    fn mh_checked(value: u32) {
+        log(format!("checked:{value:#x}"));
+    }
+    fn mh_checked_deleting(value: u32) {
+        log(format!("checked_deleting:{value:#x}"));
+    }
+    fn mh_save_holds() -> bool {
+        *SAVE_HOLDS.lock().unwrap()
+    }
+    fn mh_save_remove(value: u32) {
+        log(format!("save_remove:{value:#x}"));
+    }
+    fn mh_virtual_208(_state: *mut MiddleHighProcessState) -> u32 {
+        log("virtual_208".to_string());
+        *VIRTUAL_208_RESULT.lock().unwrap()
+    }
+    fn mh_clear_reference(member: *mut u8) {
+        log(format!("clear_ref:{}", member as usize));
+    }
+    fn mh_destroy_reference(member: *mut u8) {
+        log(format!("destroy_ref:{}", member as usize));
+    }
+    fn mh_virtual_240(_state: *mut MiddleHighProcessState) {
+        log("virtual_240".to_string());
+    }
+    fn mh_release_1c0(value: u32) {
+        log(format!("release_1c0:{value:#x}"));
+    }
+    fn mh_process_item(value: u32) {
+        log(format!("process_item:{value:#x}"));
+    }
+    fn mh_destroy_member(value: u32) {
+        log(format!("destroy_member:{value:#x}"));
+    }
+    fn mh_helper(_state: *mut MiddleHighProcessState) {
+        log("helper".to_string());
+    }
+    fn mh_drain_item(value: u32) {
+        log(format!("drain_item:{value:#x}"));
+    }
+    fn mh_write_next(node: u32, next: u32) {
+        log(format!("node_next:{node:#x}={next:#x}"));
+        let mut nodes = NODES.lock().unwrap();
+        if let Some(entry) = nodes.iter_mut().find(|(n, _)| *n == node) {
+            entry.1 .1 = next;
+        }
+    }
+    fn mh_destroy_owned(value: u32) {
+        log(format!("destroy_owned:{value:#x}"));
+    }
+    fn mh_trailing(_state: *mut MiddleHighProcessState) {
+        log("trailing".to_string());
+    }
+    fn mh_base(_state: *mut MiddleHighProcessState) {
+        log("base".to_string());
+    }
+
+    fn mh_hooks() -> MiddleHighProcessTeardownHooks {
+        MiddleHighProcessTeardownHooks {
+            free_memory: hook_free,
+            destroy_list_item: mh_destroy_item,
+            destroy_list_head: hook_list_head,
+            read_list_node: hook_read_node,
+            write_list_node_next: mh_write_next,
+            release_list_owner: mh_release_owner,
+            checked_decref: mh_checked,
+            checked_decref_deleting: mh_checked_deleting,
+            save_manager_holds_reference: mh_save_holds,
+            save_manager_remove_reference: mh_save_remove,
+            process_virtual_at_0x208: mh_virtual_208,
+            clear_reference_member: mh_clear_reference,
+            destroy_reference_member: mh_destroy_reference,
+            process_virtual_at_0x240: mh_virtual_240,
+            release_object_at_0x1c0: mh_release_1c0,
+            process_list_item: mh_process_item,
+            destroy_member_object: mh_destroy_member,
+            run_process_helper: mh_helper,
+            drain_list_item: mh_drain_item,
+            destroy_owned_object: mh_destroy_owned,
+            drain_trailing_lists: mh_trailing,
+            destroy_base: mh_base,
+        }
+    }
+
+    // -- high hooks ---------------------------------------------------------
+
+    fn hi_checked(value: u32) {
+        log(format!("checked:{value:#x}"));
+    }
+    fn hi_checked_subobject(value: u32) {
+        log(format!("checked_sub:{value:#x}"));
+    }
+    fn hi_unchecked(value: u32) {
+        log(format!("unchecked:{value:#x}"));
+    }
+    fn hi_player_current(_state: *mut HighProcessState) -> bool {
+        *PLAYER_CURRENT.lock().unwrap()
+    }
+    fn hi_exiting() -> bool {
+        *GAME_EXITING.lock().unwrap()
+    }
+    fn hi_log_warning() {
+        log("log_warning".to_string());
+    }
+    fn hi_detach(value: u32) {
+        log(format!("detach:{value:#x}"));
+    }
+    fn hi_helper(_state: *mut HighProcessState) {
+        log("helper".to_string());
+    }
+    fn hi_sound_valid(handle: *mut u8) -> bool {
+        SOUND_VALID.lock().unwrap().contains(&(handle as usize))
+    }
+    fn hi_sound_playing(handle: *mut u8) -> bool {
+        SOUND_PLAYING.lock().unwrap().contains(&(handle as usize))
+    }
+    fn hi_sound_stop(handle: *mut u8) {
+        log(format!("sound_stop:{}", handle as usize));
+    }
+    fn hi_sound_release(handle: *mut u8) {
+        log(format!("sound_release:{}", handle as usize));
+    }
+    fn hi_destroy_360(value: u32) {
+        log(format!("destroy_360:{value:#x}"));
+    }
+    fn hi_destroy_3cc(value: u32) {
+        log(format!("destroy_3cc:{value:#x}"));
+    }
+    fn hi_destroy_owned(value: u32) {
+        log(format!("destroy_owned:{value:#x}"));
+    }
+    fn hi_iter_word_pair(at: *mut u8) {
+        log(format!("iter_word_pair:{}", at as usize));
+    }
+    fn hi_iter_pointer_pair(at: *mut u8) {
+        log(format!("iter_ptr_pair:{}", at as usize));
+    }
+    fn hi_iter_sound_pair(at: *mut u8) {
+        log(format!("iter_sound_pair:{}", at as usize));
+    }
+    fn hi_base(_state: *mut HighProcessState) {
+        log("base".to_string());
+    }
+
+    fn hi_hooks() -> HighProcessTeardownHooks {
+        HighProcessTeardownHooks {
+            free_memory: hook_free,
+            destroy_list_head: hook_list_head,
+            read_list_node: hook_read_node,
+            checked_decref: hi_checked,
+            checked_decref_subobject: hi_checked_subobject,
+            unchecked_decref: hi_unchecked,
+            player_process_is_current: hi_player_current,
+            game_is_exiting: hi_exiting,
+            log_player_process_warning: hi_log_warning,
+            detach_health_bar: hi_detach,
+            run_process_helper: hi_helper,
+            sound_handle_is_valid: hi_sound_valid,
+            sound_handle_is_playing: hi_sound_playing,
+            sound_handle_stop: hi_sound_stop,
+            sound_handle_release: hi_sound_release,
+            destroy_object_at_0x360: hi_destroy_360,
+            destroy_object_at_0x3cc: hi_destroy_3cc,
+            destroy_owned_object: hi_destroy_owned,
+            destroy_word_pair_at_0x354: hi_iter_word_pair,
+            destroy_pointer_pair_at_0x34c: hi_iter_pointer_pair,
+            destroy_sound_handle_pair_at_0x30c: hi_iter_sound_pair,
+            destroy_base: hi_base,
+        }
+    }
+
+    // -- middle-high tests --------------------------------------------------
+
+    #[test]
+    fn middle_high_destroy_full_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = MiddleHighProcessState::default();
+        let base = &mut s as *mut MiddleHighProcessState as *mut u8;
+        let base_addr = base as usize;
+        set_word(base, 0x2c, 0x2c0);
+        set_word(base, 0x1b8, 0x5000);
+        set_node(0x5000, 0x6000, 0x5100);
+        set_node(0x5100, 0, 0);
+        set_word(base, 0x114, 0x1100);
+        set_word(base, 0x118, 0x1200);
+        set_word(base, 0x130, 0x1300);
+        set_word(base, 0x138, 0x1400);
+        set_word(base, 0xe4, 0x1500);
+        *VIRTUAL_208_RESULT.lock().unwrap() = 0x1600;
+        set_word(base, 0xcc, 0x1700);
+        set_word(base, 0x1c0, 0x1800);
+        set_word(base, 0x1c4, 9);
+        set_word(base, 0x1c8, 9);
+        set_word(base, 0x1cc, 9);
+        set_word(base, 0x220, 0x1900);
+        set_word(base, 0x1ac, 0x5200);
+        set_node(0x5200, 0x6100, 0x5300);
+        set_node(0x5300, 0, 0);
+        set_word(base, 0x11c, 0x1a00);
+        set_word(base, 0x120, 0x1b00);
+        set_word(base, 0x1b0, 0x6200);
+        set_word(base, 0x1b4, 0x5400);
+        set_node(0x5400, 0x6300, 0);
+        set_word(base, 0x1a0, 0x1c00);
+        set_word(base, 0x240, 0x1d00);
+        set_word(base, 0x248, 7);
+        set_word(base, 0x24c, 7);
+        set_word(base, 0x250, 7);
+        s.destroy(0xe168_5c, &mh_hooks());
+        let expected: Vec<String> = vec![
+            "free:0x2c0".into(),
+            "destroy_item:0x6000".into(),
+            "list_head:20480".into(),
+            "list_head:20480".into(),
+            "free:0x5000".into(),
+            "release_owner:0x1100".into(),
+            "free:0x1100".into(),
+            "release_owner:0x1200".into(),
+            "free:0x1200".into(),
+            "checked:0x1400".into(),
+            "virtual_208".into(),
+            format!("clear_ref:{}", base_addr + 0xe4),
+            "virtual_240".into(),
+            format!("list_head:{}", base_addr + 0xc8),
+            "release_1c0:0x1800".into(),
+            "checked:0x1900".into(),
+            format!("list_head:{}", base_addr + 0xd0),
+            "process_item:0x6100".into(),
+            "list_head:20992".into(),
+            "list_head:20992".into(),
+            "free:0x5200".into(),
+            "checked_deleting:0x1a00".into(),
+            "destroy_member:0x1b00".into(),
+            "helper".into(),
+            "drain_item:0x6200".into(),
+            "free:0x6200".into(),
+            "node_next:0x5400=0x0".into(),
+            "list_head:21504".into(),
+            "free:0x5400".into(),
+            "drain_item:0x6300".into(),
+            "free:0x6300".into(),
+            "destroy_owned:0x1c00".into(),
+            "free:0x1c00".into(),
+            "free:0x1d00".into(),
+            "trailing".into(),
+            format!("list_head:{}", base_addr + 0x1b0),
+            format!("destroy_ref:{}", base_addr + 0xe4),
+            format!("list_head:{}", base_addr + 0xd0),
+            format!("list_head:{}", base_addr + 0xc8),
+            "base".into(),
+        ];
+        assert_eq!(events(), expected);
+        // Table word restored.
+        assert_eq!(get_word(base, 0x00), 0xe168_5c);
+        // Zero stores that ran.
+        for offset in [0x2c_usize, 0x114, 0x118, 0x130, 0x138, 0x1ac, 0x1c0, 0x1c4, 0x1c8, 0x1cc, 0x220, 0x11c, 0x120, 0x248, 0x24c, 0x250] {
+            assert_eq!(get_word(base, offset), 0, "offset {offset:#x}");
+        }
+        assert_eq!(std::mem::size_of::<MiddleHighProcessState>(), 0x254);
+    }
+
+    #[test]
+    fn middle_high_destroy_empty_state() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = MiddleHighProcessState::default();
+        let base_addr = &s as *const MiddleHighProcessState as usize;
+        s.destroy(0xe168_5c, &mh_hooks());
+        // Only the unconditional effects remain: the zero stores
+        // (not hooks), the embedded head at 0xd0, the helper, the
+        // trailing helper, the tail head destructions and the
+        // reference member destructor, and the base call.
+        assert_eq!(
+            events(),
+            vec![
+                format!("list_head:{}", base_addr + 0xd0),
+                "helper".to_string(),
+                "trailing".to_string(),
+                format!("list_head:{}", base_addr + 0x1b0),
+                format!("destroy_ref:{}", base_addr + 0xe4),
+                format!("list_head:{}", base_addr + 0xd0),
+                format!("list_head:{}", base_addr + 0xc8),
+                "base".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn middle_high_destroy_list_walk_stops_at_null_item() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = MiddleHighProcessState::default();
+        let base = &mut s as *mut MiddleHighProcessState as *mut u8;
+        set_word(base, 0x1b8, 0x5000);
+        set_node(0x5000, 0x6000, 0x5100);
+        // The second node's item is zero: the walk stops there and
+        // never reaches the third node.
+        set_node(0x5100, 0, 0x5200);
+        set_node(0x5200, 0x6100, 0);
+        s.destroy(0xe168_5c, &mh_hooks());
+        let ev = events();
+        let items: Vec<&String> = ev.iter().filter(|e| e.starts_with("destroy_item")).collect();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0], "destroy_item:0x6000");
+    }
+
+    #[test]
+    fn middle_high_destroy_reference_saved_branch() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        *SAVE_HOLDS.lock().unwrap() = true;
+        let mut s = MiddleHighProcessState::default();
+        let base = &mut s as *mut MiddleHighProcessState as *mut u8;
+        set_word(base, 0xe4, 0x1500);
+        s.destroy(0xe168_5c, &mh_hooks());
+        let ev = events();
+        assert!(ev.contains(&"save_remove:0x1500".to_string()));
+        assert!(!ev.iter().any(|e| e == "virtual_208"));
+        assert!(!ev.iter().any(|e| e.starts_with("clear_ref")));
+    }
+
+    #[test]
+    fn middle_high_destroy_reference_clear_branch_zero_result() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        *VIRTUAL_208_RESULT.lock().unwrap() = 0;
+        let mut s = MiddleHighProcessState::default();
+        let base = &mut s as *mut MiddleHighProcessState as *mut u8;
+        let base_addr = base as usize;
+        set_word(base, 0xe4, 0x1500);
+        s.destroy(0xe168_5c, &mh_hooks());
+        let ev = events();
+        // The clear call runs, but with a zero virtual result the
+        // second virtual call does not.
+        assert!(ev.contains(&format!("clear_ref:{}", base_addr + 0xe4)));
+        assert!(!ev.iter().any(|e| e == "virtual_240"));
+    }
+
+    #[test]
+    fn middle_high_destroy_no_zero_stores_at_unstored_offsets() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = MiddleHighProcessState::default();
+        let base = &mut s as *mut MiddleHighProcessState as *mut u8;
+        // Sentinels at the offsets the body never zeroes.
+        set_word(base, 0x1b8, 0x5000);
+        set_node(0x5000, 0, 0);
+        set_word(base, 0x1a0, 0x1c00);
+        set_word(base, 0x240, 0x1d00);
+        s.destroy(0xe168_5c, &mh_hooks());
+        assert_eq!(get_word(base, 0x1b8), 0x5000);
+        assert_eq!(get_word(base, 0x1a0), 0x1c00);
+        assert_eq!(get_word(base, 0x240), 0x1d00);
+    }
+
+    #[test]
+    fn middle_high_destroy_embedded_head_gate() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = MiddleHighProcessState::default();
+        let base = &mut s as *mut MiddleHighProcessState as *mut u8;
+        let base_addr = base as usize;
+        // Only the data word set: forward gate passes via +0xc8.
+        set_word(base, 0xc8, 0x1111);
+        s.destroy(0xe168_5c, &mh_hooks());
+        let forward_and_tail = events()
+            .iter()
+            .filter(|e| *e == &format!("list_head:{}", base_addr + 0xc8))
+            .count();
+        // Forward gated call plus the unconditional tail call.
+        assert_eq!(forward_and_tail, 2);
+    }
+
+    // -- high tests -----------------------------------------------------------
+
+    #[test]
+    fn high_destroy_full_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        *PLAYER_CURRENT.lock().unwrap() = true;
+        let mut s = HighProcessState::default();
+        let base = &mut s as *mut HighProcessState as *mut u8;
+        let base_addr = base as usize;
+        SOUND_VALID.lock().unwrap().push(base_addr + 0x30c);
+        SOUND_VALID.lock().unwrap().push(base_addr + 0x318);
+        SOUND_PLAYING.lock().unwrap().push(base_addr + 0x30c);
+        set_word(base, 0x30c, 0x1111);
+        set_word(base, 0x310, 0x22);
+        set_word(base, 0x314, 0x3333);
+        set_word(base, 0x378, 0x2000);
+        set_word(base, 0x3c4, 0x2100);
+        set_word(base, 0x25c, 0x2200);
+        set_word(base, 0x254, 0x5000);
+        set_node(0x5000, 0x6000, 0x5100);
+        set_node(0x5100, 0x6100, 0);
+        set_word(base, 0x260, 0x5200);
+        set_node(0x5200, 0x6200, 0);
+        set_word(base, 0x258, 0x5300);
+        set_node(0x5300, 0, 0);
+        set_word(base, 0x360, 0x2300);
+        set_word(base, 0x3ac, 0x2400);
+        set_word(base, 0x3cc, 0x2500);
+        set_word(base, 0x418, 0x2600);
+        set_word(base, 0x34c, 0x2700);
+        set_word(base, 0x350, 0x2800);
+        set_word(base, 0x354, 0x2900);
+        set_word(base, 0x358, 0x2a00);
+        set_word(base, 0x424, 0x2b00);
+        set_word(base, 0x3d4, 0x2c00);
+        set_word(base, 0x458, 0x2d00);
+        set_word(base, 0x454, 0x2e00);
+        set_word(base, 0x450, 0x2f00);
+        set_word(base, 0x44c, 0x3000);
+        s.destroy(0xe152_24, &hi_hooks());
+        let expected: Vec<String> = vec![
+            "log_warning".into(),
+            "detach:0x2000".into(),
+            "checked:0x2000".into(),
+            "destroy_owned:0x2100".into(),
+            "free:0x2100".into(),
+            "list_head:8704".into(),
+            "list_head:8704".into(),
+            "free:0x2200".into(),
+            "free:0x6000".into(),
+            "free:0x6100".into(),
+            "list_head:20480".into(),
+            "list_head:20480".into(),
+            "free:0x5000".into(),
+            "free:0x6200".into(),
+            "list_head:20992".into(),
+            "list_head:20992".into(),
+            "free:0x5200".into(),
+            "list_head:0".into(),
+            "list_head:21248".into(),
+            "list_head:21248".into(),
+            "free:0x5300".into(),
+            "helper".into(),
+            format!("sound_stop:{}", base_addr + 0x30c),
+            format!("sound_release:{}", base_addr + 0x30c),
+            format!("sound_release:{}", base_addr + 0x318),
+            "destroy_360:0x2300".into(),
+            "free:0x2300".into(),
+            "list_head:9216".into(),
+            "list_head:9216".into(),
+            "free:0x2400".into(),
+            "destroy_3cc:0x2500".into(),
+            "free:0x2500".into(),
+            "free:0x2600".into(),
+            "checked:0x2700".into(),
+            "checked:0x2800".into(),
+            "unchecked:0x2900".into(),
+            "unchecked:0x2a00".into(),
+            "checked:0x2b00".into(),
+            "free:0x2c00".into(),
+            "checked_sub:0x2d00".into(),
+            "checked_sub:0x2e00".into(),
+            "checked:0x2f00".into(),
+            "checked:0x3000".into(),
+            format!("list_head:{}", base_addr + 0x38c),
+            format!("list_head:{}", base_addr + 0x384),
+            format!("iter_word_pair:{}", base_addr + 0x354),
+            format!("iter_ptr_pair:{}", base_addr + 0x34c),
+            format!("iter_sound_pair:{}", base_addr + 0x30c),
+            format!("list_head:{}", base_addr + 0x284),
+            format!("list_head:{}", base_addr + 0x27c),
+            format!("list_head:{}", base_addr + 0x274),
+            format!("list_head:{}", base_addr + 0x26c),
+            "base".into(),
+        ];
+        assert_eq!(events(), expected);
+        assert_eq!(get_word(base, 0x00), 0xe152_24);
+        // Sound handle 0 was reset; handle 1's words were also
+        // reset by its valid branch.
+        assert_eq!(get_word(base, 0x30c), 0xffff_ffff);
+        assert_eq!(get_word(base, 0x310), 0);
+        assert_eq!(get_word(base, 0x314), 0);
+        assert_eq!(std::mem::size_of::<HighProcessState>(), 0x45c);
+    }
+
+    #[test]
+    fn high_destroy_guard_variants() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        // Not the current player process: no warning.
+        reset();
+        let mut s = HighProcessState::default();
+        s.destroy(0xe152_24, &hi_hooks());
+        assert!(!events().iter().any(|e| e == "log_warning"));
+        // Current, but the game is exiting: no warning.
+        reset();
+        *PLAYER_CURRENT.lock().unwrap() = true;
+        *GAME_EXITING.lock().unwrap() = true;
+        let mut s = HighProcessState::default();
+        s.destroy(0xe152_24, &hi_hooks());
+        assert!(!events().iter().any(|e| e == "log_warning"));
+    }
+
+    #[test]
+    fn high_destroy_detect_list_order_and_plain_free() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = HighProcessState::default();
+        let base = &mut s as *mut HighProcessState as *mut u8;
+        // Populate only the four detection heads with distinct
+        // items; the item frees must appear in head order
+        // 0x254, 0x260, 0x264, 0x258 and be plain frees.
+        set_word(base, 0x254, 0x5000);
+        set_node(0x5000, 0x6000, 0);
+        set_word(base, 0x260, 0x5100);
+        set_node(0x5100, 0x6100, 0);
+        set_word(base, 0x264, 0x5200);
+        set_node(0x5200, 0x6200, 0);
+        set_word(base, 0x258, 0x5300);
+        set_node(0x5300, 0x6300, 0);
+        s.destroy(0xe152_24, &hi_hooks());
+        let ev = events();
+        let item_frees: Vec<&String> = ev
+            .iter()
+            .filter(|e| ["free:0x6000", "free:0x6100", "free:0x6200", "free:0x6300"].contains(&e.as_str()))
+            .collect();
+        assert_eq!(
+            item_frees,
+            vec!["free:0x6000", "free:0x6100", "free:0x6200", "free:0x6300"]
+        );
+    }
+
+    #[test]
+    fn high_destroy_unchecked_decref_pair() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = HighProcessState::default();
+        let base = &mut s as *mut HighProcessState as *mut u8;
+        set_word(base, 0x354, 0x2900);
+        set_word(base, 0x358, 0x2a00);
+        s.destroy(0xe152_24, &hi_hooks());
+        let ev = events();
+        // Both words reach only the unchecked release (no checked
+        // release, which is the shape that would run a destructor
+        // at zero), and both are zeroed.
+        assert!(ev.contains(&"unchecked:0x2900".to_string()));
+        assert!(ev.contains(&"unchecked:0x2a00".to_string()));
+        assert!(!ev.contains(&"checked:0x2900".to_string()));
+        assert!(!ev.contains(&"checked:0x2a00".to_string()));
+        assert_eq!(get_word(base, 0x354), 0);
+        assert_eq!(get_word(base, 0x358), 0);
+    }
+
+    #[test]
+    fn high_destroy_zero_store_map() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = HighProcessState::default();
+        let base = &mut s as *mut HighProcessState as *mut u8;
+        set_word(base, 0x25c, 0x2200);
+        set_word(base, 0x360, 0x2300);
+        set_word(base, 0x3d4, 0x2c00);
+        set_word(base, 0x3c4, 0x2100);
+        set_word(base, 0x2c4, 0x9999);
+        set_word(base, 0x3cc, 0x2500);
+        set_word(base, 0x418, 0x2600);
+        set_word(base, 0x3ac, 0x2400);
+        s.destroy(0xe152_24, &hi_hooks());
+        // Never zeroed by the body.
+        assert_eq!(get_word(base, 0x25c), 0x2200);
+        assert_eq!(get_word(base, 0x360), 0x2300);
+        assert_eq!(get_word(base, 0x3d4), 0x2c00);
+        // Zeroed.
+        for offset in [0x3c4_usize, 0x2c4, 0x3cc, 0x418, 0x3ac] {
+            assert_eq!(get_word(base, offset), 0, "offset {offset:#x}");
+        }
+    }
+
+    #[test]
+    fn high_destroy_tail_only_steps() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = HighProcessState::default();
+        let base = &mut s as *mut HighProcessState as *mut u8;
+        let base_addr = base as usize;
+        // Only tail-phase members are populated.
+        set_word(base, 0x458, 0x2d00);
+        set_word(base, 0x454, 0x2e00);
+        set_word(base, 0x450, 0x2f00);
+        set_word(base, 0x44c, 0x3000);
+        s.destroy(0xe152_24, &hi_hooks());
+        let ev = events();
+        let tail_start = ev.iter().position(|e| e == "checked_sub:0x2d00").unwrap();
+        let tail = &ev[tail_start..];
+        assert_eq!(
+            tail,
+            vec![
+                "checked_sub:0x2d00".to_string(),
+                "checked_sub:0x2e00".to_string(),
+                "checked:0x2f00".to_string(),
+                "checked:0x3000".to_string(),
+                format!("list_head:{}", base_addr + 0x38c),
+                format!("list_head:{}", base_addr + 0x384),
+                format!("iter_word_pair:{}", base_addr + 0x354),
+                format!("iter_ptr_pair:{}", base_addr + 0x34c),
+                format!("iter_sound_pair:{}", base_addr + 0x30c),
+                format!("list_head:{}", base_addr + 0x284),
+                format!("list_head:{}", base_addr + 0x27c),
+                format!("list_head:{}", base_addr + 0x274),
+                format!("list_head:{}", base_addr + 0x26c),
+                "base".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn high_destroy_empty_state() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = HighProcessState::default();
+        let base_addr = &s as *const HighProcessState as usize;
+        s.destroy(0xe152_24, &hi_hooks());
+        // Unconditional effects only: the last-spoke head destroy
+        // with a zero value, the four detection head destroys with
+        // zero values, the helper, the tail head destructions and
+        // iterators, and the base call.
+        assert_eq!(
+            events(),
+            vec![
+                "list_head:0".to_string(),
+                "list_head:0".to_string(),
+                "list_head:0".to_string(),
+                "list_head:0".to_string(),
+                "list_head:0".to_string(),
+                "helper".to_string(),
+                format!("list_head:{}", base_addr + 0x38c),
+                format!("list_head:{}", base_addr + 0x384),
+                format!("iter_word_pair:{}", base_addr + 0x354),
+                format!("iter_ptr_pair:{}", base_addr + 0x34c),
+                format!("iter_sound_pair:{}", base_addr + 0x30c),
+                format!("list_head:{}", base_addr + 0x284),
+                format!("list_head:{}", base_addr + 0x27c),
+                format!("list_head:{}", base_addr + 0x274),
+                format!("list_head:{}", base_addr + 0x26c),
+                "base".to_string(),
+            ]
+        );
     }
 }
