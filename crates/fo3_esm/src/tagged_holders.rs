@@ -1061,6 +1061,870 @@ impl ContextBlockOwner {
     }
 }
 
+/// A map base holding one heap pointer at offset +8, seen
+/// through its scalar-deleting destroy: the held pointer is
+/// released first, and the object itself is released only
+/// when the destroy flags carry bit zero. (The original
+/// also reinstalls its class table pointer first, which the
+/// port does not model.)
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OwnedMapBase {
+    /// The held heap pointer value (zero for none).
+    pub held_pointer: u32,
+    /// The object's own identity value, returned by the
+    /// destroy either way.
+    pub identity: u32,
+}
+
+impl OwnedMapBase {
+    /// Destroy the object: the heap-release call (a supplied
+    /// call) runs on the held pointer when it is non-zero;
+    /// then, when `flags` bit zero is set, the same call runs
+    /// on the object's own identity. The identity is
+    /// returned either way.
+    pub fn destroy(&self, flags: u32, release: &mut dyn FnMut(u32)) -> u32 {
+        if self.held_pointer != 0 {
+            release(self.held_pointer);
+        }
+        if flags & 1 != 0 {
+            release(self.identity);
+        }
+        self.identity
+    }
+}
+
+/// One item of the deep-copied list: a twelve-byte record of
+/// three dwords, copied whole.
+pub type DeepCopyItem = [u32; 3];
+
+/// An owner of a list of twelve-byte items that is filled
+/// by deep-copying another object's list, reached through a
+/// runtime cast of an integer argument.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DeepCopyListOwner {
+    /// The held items, in list order.
+    pub items: Vec<DeepCopyItem>,
+}
+
+impl DeepCopyListOwner {
+    /// Copy the cast source's list into this one: a failed
+    /// cast (a supplied call) leaves this list untouched.
+    /// Otherwise this list is cleared first (its own clear
+    /// member), then the source list is walked in order — a
+    /// null item ends the walk — and each item is copied and
+    /// appended at the tail: the first copy fills the empty
+    /// head slot, every later copy needs a fresh node from
+    /// the node-allocation call (a supplied call), and a
+    /// failed node allocation drops that copy, leaving the
+    /// list as it was for that item.
+    pub fn copy_list_from_argument(
+        &mut self,
+        argument: i32,
+        cast: &mut dyn FnMut(i32) -> Option<Vec<Option<DeepCopyItem>>>,
+        node_allocates: &mut dyn FnMut() -> bool,
+    ) {
+        let source = match cast(argument) {
+            None => return,
+            Some(source) => source,
+        };
+        self.items.clear();
+        let mut head_slot_free = true;
+        for item in source {
+            let copy = match item {
+                None => break,
+                Some(item) => item,
+            };
+            if head_slot_free {
+                head_slot_free = false;
+                self.items.push(copy);
+            } else if node_allocates() {
+                self.items.push(copy);
+            }
+        }
+    }
+}
+
+/// One entry of the counted form list: a form identifier at
+/// offset +0 and a signed count at offset +4.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CountedFormEntry {
+    /// The form identifier.
+    pub form: u32,
+    /// The held count.
+    pub count: i32,
+}
+
+/// A list of counted form entries, adjusted one form at a
+/// time.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CountedFormList {
+    /// The entries, in list order.
+    pub entries: Vec<CountedFormEntry>,
+}
+
+impl CountedFormList {
+    /// Add `count` of `form`: a null form, or a zero count,
+    /// changes nothing (checked in that order). Otherwise
+    /// the first entry holding the form gains the count (a
+    /// plain wrapping add); a sum of zero removes that
+    /// entry. With no matching entry, a new entry holding
+    /// the form and the count is appended.
+    pub fn add(&mut self, form: u32, count: i32) {
+        if form == 0 {
+            return;
+        }
+        if count == 0 {
+            return;
+        }
+        for index in 0..self.entries.len() {
+            if self.entries[index].form == form {
+                let sum = self.entries[index].count.wrapping_add(count);
+                if sum == 0 {
+                    self.entries.remove(index);
+                } else {
+                    self.entries[index].count = sum;
+                }
+                return;
+            }
+        }
+        self.entries.push(CountedFormEntry { form, count });
+    }
+}
+
+/// One entry of the keyed value list: a key at offset +0, a
+/// zeroed dword at offset +4, and a value at offset +8.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KeyedValueEntry {
+    /// The entry key.
+    pub key: i32,
+    /// The held value (a raw pointer-sized value).
+    pub value: u32,
+}
+
+/// A list of keyed values, set one key at a time.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeyedValueList {
+    /// The entries, in list order.
+    pub entries: Vec<KeyedValueEntry>,
+}
+
+impl KeyedValueList {
+    /// Set the value for `key`: a zero key changes nothing.
+    /// The first entry holding the key has its value
+    /// replaced, whatever the new value is. With no matching
+    /// entry, a null value changes nothing; any other value
+    /// appends a new entry holding the key and the value.
+    pub fn set(&mut self, key: i32, value: u32) {
+        if key == 0 {
+            return;
+        }
+        for entry in &mut self.entries {
+            if entry.key == key {
+                entry.value = value;
+                return;
+            }
+        }
+        if value == 0 {
+            return;
+        }
+        self.entries.push(KeyedValueEntry { key, value });
+    }
+}
+
+/// A list of form entries seen by the remap walk: each slot
+/// holds an entry whose first dword is a form identifier,
+/// or no entry at all.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RemapEntryList {
+    /// The entry slots, in list order; `None` is a null
+    /// entry pointer.
+    pub entries: Vec<Option<u32>>,
+}
+
+impl RemapEntryList {
+    /// Remap every entry's identifier: unless `flags`
+    /// carries bit two, nothing runs. Otherwise the slots
+    /// are walked in order — a null entry is skipped — and
+    /// each identifier goes through the id-remap call (a
+    /// supplied call) and its result is stored back. A
+    /// non-zero result keeps the entry and advances the
+    /// walk; a zero result removes the entry's slot in
+    /// place and the walk re-examines the slot that shifted
+    /// into its position — except at the final slot, which
+    /// is left behind emptied. The second argument is
+    /// unused.
+    pub fn remap_all(
+        &mut self,
+        flags: u32,
+        _unused: i32,
+        remap: &mut dyn FnMut(u32) -> u32,
+    ) {
+        if flags & 4 == 0 {
+            return;
+        }
+        let mut index = 0;
+        while index < self.entries.len() {
+            match self.entries[index] {
+                None => index += 1,
+                Some(id) => {
+                    let resolved = remap(id);
+                    if resolved != 0 {
+                        self.entries[index] = Some(resolved);
+                        index += 1;
+                    } else if index + 1 == self.entries.len() {
+                        // Removing the final slot leaves the
+                        // slot itself behind, emptied.
+                        self.entries[index] = None;
+                        index += 1;
+                    } else {
+                        self.entries.remove(index);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A list of received records: each record is three dwords,
+/// filled by the stream in field order and prepended to
+/// the list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RecordReceiver {
+    /// The received records, most recent first.
+    pub records: Vec<[u32; 3]>,
+}
+
+impl RecordReceiver {
+    /// Receive the stream's records: unless the stream's
+    /// record-list flag (supplied, as the stream reports it)
+    /// is set, nothing runs. Otherwise the held list is
+    /// cleared first (its own clear member), the stream's
+    /// count call (a supplied call) runs once, and that many
+    /// records are read: for each, the stream's record-read
+    /// call fills the first dword, then its field-read call
+    /// runs on the second and on the third dword in order,
+    /// and the finished record is prepended to the list.
+    pub fn receive(
+        &mut self,
+        stream_has_records: bool,
+        count: &mut dyn FnMut() -> u32,
+        read_record: &mut dyn FnMut(&mut u32),
+        read_field: &mut dyn FnMut(&mut u32),
+    ) {
+        if !stream_has_records {
+            return;
+        }
+        self.records.clear();
+        let total = count();
+        for _ in 0..total {
+            let mut record = [0u32; 3];
+            read_record(&mut record[0]);
+            read_field(&mut record[1]);
+            read_field(&mut record[2]);
+            self.records.insert(0, record);
+        }
+    }
+}
+
+/// A list of reference-form entries pruned against a form:
+/// each slot holds an entry whose first dword is a form
+/// identifier, or no entry at all.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RefFormList {
+    /// The entry slots, in list order; `None` is a null
+    /// entry pointer.
+    pub entries: Vec<Option<u32>>,
+}
+
+impl RefFormList {
+    /// Prune the list: unless the form's flag (supplied, as
+    /// read from the form) is set, nothing runs. Otherwise
+    /// the slots are walked in order: a null entry in the
+    /// final slot ends the walk (the empty tail), and a null
+    /// entry anywhere else removes its slot. Each other
+    /// entry's identifier goes through the id-remap call (a
+    /// supplied call) — a zero identifier skips the call —
+    /// and the result is stored back: a non-zero result
+    /// keeps the entry and advances the walk, a zero result
+    /// removes the entry's slot and the walk re-examines
+    /// the slot that shifted into its position — except
+    /// when the slot is the only one, which is left behind
+    /// emptied.
+    pub fn prune(&mut self, form_flag_set: bool, remap: &mut dyn FnMut(u32) -> u32) {
+        if !form_flag_set {
+            return;
+        }
+        let mut index = 0;
+        while index < self.entries.len() {
+            match self.entries[index] {
+                None => {
+                    if index + 1 == self.entries.len() {
+                        break;
+                    }
+                    self.entries.remove(index);
+                }
+                Some(id) => {
+                    let resolved = if id != 0 { remap(id) } else { 0 };
+                    if resolved != 0 {
+                        self.entries[index] = Some(resolved);
+                        index += 1;
+                    } else if index == 0 && self.entries.len() == 1 {
+                        // Removing the only slot at the head
+                        // leaves the slot itself behind,
+                        // emptied.
+                        self.entries[index] = None;
+                        index += 1;
+                    } else {
+                        self.entries.remove(index);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A texture form as the path query sees it: its string at
+/// offset +4, which may itself be absent.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TextureFormView {
+    /// The texture's path string, when its string pointer
+    /// is set.
+    pub path: Option<String>,
+}
+
+/// The path of a form: when the form casts to a texture
+/// (the cast is a supplied call), the texture's string is
+/// the result, an absent string becoming the empty string.
+/// Otherwise the path call (a supplied call) runs with the
+/// form and the argument, and its result is the path, an
+/// absent result likewise becoming the empty string.
+pub fn form_path(
+    form: u32,
+    argument: i32,
+    cast: &mut dyn FnMut(u32) -> Option<TextureFormView>,
+    path_of: &mut dyn FnMut(u32, i32) -> Option<String>,
+) -> String {
+    match cast(form) {
+        Some(texture) => texture.path.unwrap_or_default(),
+        None => path_of(form, argument).unwrap_or_default(),
+    }
+}
+
+/// Convert a double to an integer the way the original's
+/// float-to-int conversion does: truncate toward zero, and
+/// when the truncated value falls outside the integer
+/// range — as NaN and the infinities do — yield the
+/// integer minimum instead of saturating.
+fn truncate_value_to_i32(value: f64) -> i32 {
+    let truncated = value.trunc();
+    if truncated.is_nan() || truncated < i32::MIN as f64 || truncated > i32::MAX as f64 {
+        i32::MIN
+    } else {
+        truncated as i32
+    }
+}
+
+/// The value of a form: a value form (reached through a
+/// supplied cast call) yields its stored value. Else a
+/// magic item (a supplied cast call performing the cast
+/// and the item's virtual value call, whose result is a
+/// double) yields that double converted to an integer by
+/// `truncate_value_to_i32` — the original converts through
+/// its float-to-int helper, which truncates toward zero and
+/// yields the integer minimum when the truncated value
+/// falls outside the integer range, NaN included. Else an
+/// alchemy item (the same shape
+/// of supplied call) yields the same conversion. When no
+/// cast matches, the result is -1.
+pub fn form_value(
+    form: u32,
+    value_cast: &mut dyn FnMut(u32) -> Option<i32>,
+    magic_cast: &mut dyn FnMut(u32) -> Option<f64>,
+    alchemy_cast: &mut dyn FnMut(u32) -> Option<f64>,
+) -> i32 {
+    if let Some(value) = value_cast(form) {
+        return value;
+    }
+    if let Some(result) = magic_cast(form) {
+        return truncate_value_to_i32(result);
+    }
+    if let Some(result) = alchemy_cast(form) {
+        return truncate_value_to_i32(result);
+    }
+    -1
+}
+
+
+/// Remove one value from the global form registry: the
+/// registry object is a global, carried here as the remove
+/// call itself (a supplied call), which receives the value.
+pub fn registry_remove(value: u32, remove: &mut dyn FnMut(u32)) {
+    remove(value);
+}
+
+/// Register or remove in the global form registry: a zero
+/// second argument runs the registry's remove call (a
+/// supplied call) on the first argument; any other second
+/// argument runs the paired register call (a supplied call)
+/// with both arguments, in order. The registry object is a
+/// global, carried as the two calls.
+pub fn registry_remove_or_register(
+    first: u32,
+    second: u32,
+    remove: &mut dyn FnMut(u32),
+    register: &mut dyn FnMut(u32, u32),
+) {
+    if second == 0 {
+        remove(first);
+    } else {
+        register(first, second);
+    }
+}
+
+/// One entry of an entry table: an individually allocated
+/// record whose attached object pointer sits partway
+/// through it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TableEntry {
+    /// The entry's own identity value, released at destroy.
+    pub identity: u32,
+    /// The attached object's identity value (zero for none).
+    pub attached: u32,
+}
+
+/// A table of individually allocated entries: a first
+/// dword, a flag byte, a second dword, the entry list (its
+/// length is the table's count byte), and a tail member
+/// pointer.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EntryTable {
+    /// The table's own identity value.
+    pub identity: u32,
+    /// The first stored dword.
+    pub first_word: u32,
+    /// The stored flag byte.
+    pub flag: u8,
+    /// The second stored dword.
+    pub second_word: u32,
+    /// The entries, in table order.
+    pub entries: Vec<Option<TableEntry>>,
+    /// The tail member's identity value (zero for none).
+    pub tail_member: u32,
+}
+
+impl EntryTable {
+    /// Destroy the table: for each entry in order, a
+    /// present entry's attached object is released through
+    /// its release call (a supplied call) when the attached
+    /// value is non-zero, and the entry itself is then
+    /// released through the heap-release call (a supplied
+    /// call). The entry list is then dropped (the original
+    /// frees its block unconditionally). Finally the tail
+    /// member, when non-zero, goes through the check call
+    /// (a supplied call): only a zero check result runs the
+    /// member's own release call (a supplied call) on it.
+    pub fn destroy(
+        &mut self,
+        release_attached: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+        tail_check: &mut dyn FnMut(u32) -> bool,
+        tail_release: &mut dyn FnMut(u32),
+    ) {
+        for entry in self.entries.iter().flatten() {
+            if entry.attached != 0 {
+                release_attached(entry.attached);
+            }
+            release(entry.identity);
+        }
+        self.entries.clear();
+        if self.tail_member != 0 && !tail_check(self.tail_member) {
+            tail_release(self.tail_member);
+        }
+    }
+}
+
+/// An owner whose only member is an entry table pointer.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TableOwner {
+    /// The held table, when present.
+    pub table: Option<Box<EntryTable>>,
+}
+
+impl TableOwner {
+    /// Destroy the owner: a present table is destroyed
+    /// through the entry-table destroy (the same seams),
+    /// then released through the heap-release call (a
+    /// supplied call), and the slot is emptied after the
+    /// release. (The original also reinstalls its type
+    /// identity, which the port's type system carries.)
+    pub fn destroy(
+        &mut self,
+        release_attached: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+        tail_check: &mut dyn FnMut(u32) -> bool,
+        tail_release: &mut dyn FnMut(u32),
+    ) {
+        if let Some(mut table) = self.table.take() {
+            let identity = table.identity;
+            table.destroy(release_attached, release, tail_check, tail_release);
+            release(identity);
+        }
+    }
+}
+
+/// A holder of one heap string-like object: the held
+/// pointer, two stored words, and the holder's own
+/// identity.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HeldTextHolder {
+    /// The held pointer value (zero for none).
+    pub held: u32,
+    /// The first stored word.
+    pub first_word: u32,
+    /// The second stored word.
+    pub second_word: u32,
+    /// The holder's own identity value, returned by the
+    /// destroy either way.
+    pub identity: u32,
+}
+
+impl HeldTextHolder {
+    /// Destroy the holder: when the held pointer is
+    /// non-zero, the fixed release callee (a supplied call)
+    /// runs on it, and only then are the held pointer, the
+    /// second word, and the first word zeroed, in that
+    /// order — a zero held pointer skips all three stores.
+    /// Then, when `flags` bit zero is set, the heap-release
+    /// call (a supplied call) runs on the holder's own
+    /// identity. The identity is returned either way. (The
+    /// original also reinstalls its type identity, which
+    /// the port's type system carries.)
+    pub fn destroy(
+        &mut self,
+        flags: u32,
+        release_held: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+    ) -> u32 {
+        if self.held != 0 {
+            release_held(self.held);
+            self.held = 0;
+            self.second_word = 0;
+            self.first_word = 0;
+        }
+        if flags & 1 != 0 {
+            release(self.identity);
+        }
+        self.identity
+    }
+}
+
+/// A read view of another form's data table, reached
+/// through a runtime cast: the table's first word, flag
+/// byte, and entries in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FormDataView {
+    /// The source table's first dword.
+    pub first_word: u32,
+    /// The source table's flag byte.
+    pub flag: u8,
+    /// The source table's entries, in order.
+    pub entries: Vec<TableEntry>,
+}
+
+/// A form holding an optional entry table.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FormDataHolder {
+    /// The held table, when present.
+    pub data: Option<Box<EntryTable>>,
+}
+
+impl FormDataHolder {
+    /// Copy another form's data table into this one. The
+    /// runtime cast (a supplied call) yields the source
+    /// form's view; a failed cast changes nothing. When the
+    /// source has no table, a present own table is
+    /// destroyed through the entry-table destroy (the same
+    /// seams), released through the heap-release call, and
+    /// the slot is emptied. When the source has a table:
+    /// an absent own table is created through the create
+    /// call (a supplied call — a failed creation is
+    /// crash-equivalent in the original, so the call
+    /// returns the table), while a present own table is
+    /// cleared in place — each present entry's attached
+    /// object released (when non-zero) and the entry
+    /// released, in order, then the entry list dropped.
+    /// The flag byte, the first word, and the count are
+    /// then copied in that order; a non-zero count runs
+    /// the item-array allocation call (a supplied call)
+    /// for that many fresh entries, and the item-copy call
+    /// (a supplied call) runs on each pair in order.
+    #[allow(clippy::too_many_arguments)]
+    pub fn copy_data_from(
+        &mut self,
+        source: u32,
+        cast: &mut dyn FnMut(u32) -> Option<Option<FormDataView>>,
+        create_table: &mut dyn FnMut() -> EntryTable,
+        allocate_items: &mut dyn FnMut(usize) -> Vec<TableEntry>,
+        copy_item: &mut dyn FnMut(&mut TableEntry, &TableEntry),
+        release_attached: &mut dyn FnMut(u32),
+        release: &mut dyn FnMut(u32),
+        tail_check: &mut dyn FnMut(u32) -> bool,
+        tail_release: &mut dyn FnMut(u32),
+    ) {
+        let Some(source_data) = cast(source) else {
+            return;
+        };
+        let Some(view) = source_data else {
+            if let Some(mut table) = self.data.take() {
+                let identity = table.identity;
+                table.destroy(release_attached, release, tail_check, tail_release);
+                release(identity);
+            }
+            return;
+        };
+        if self.data.is_none() {
+            self.data = Some(Box::new(create_table()));
+        }
+        let table = self.data.as_mut().unwrap();
+        if !table.entries.is_empty() {
+            for entry in table.entries.iter().flatten() {
+                if entry.attached != 0 {
+                    release_attached(entry.attached);
+                }
+                release(entry.identity);
+            }
+            table.entries.clear();
+        }
+        table.flag = view.flag;
+        table.first_word = view.first_word;
+        if !view.entries.is_empty() {
+            let mut fresh = allocate_items(view.entries.len());
+            for (own, source_entry) in fresh.iter_mut().zip(view.entries.iter()) {
+                copy_item(own, source_entry);
+            }
+            table.entries = fresh.into_iter().map(Some).collect();
+        }
+    }
+}
+
+/// A record whose part sub-object sits one dword in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ForwardRecord {
+    /// The part sub-object's identity value.
+    pub part: u32,
+}
+
+impl ForwardRecord {
+    /// Forward to the callee (a supplied call) with this
+    /// record's part sub-object and the context argument,
+    /// as a tail call: nothing else happens in this row.
+    pub fn forward(&self, context: u32, callee: &mut dyn FnMut(u32, u32)) {
+        callee(self.part, context);
+    }
+}
+
+/// A reference-like object whose process pointer is read
+/// for the open/close event.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EventReference {
+    /// The process object's identity value (zero for none).
+    pub process: u32,
+}
+
+/// Handle an open/close event for a reference: a missing
+/// reference or a missing event yields false. The event
+/// name is compared exactly (terminator included in the
+/// original) against the two fixed names; matching either
+/// sets the result. Only when the global manager byte —
+/// carried here as `manager_suppressed` — is clear and
+/// the result is set does anything else happen: the
+/// reference's node call (a supplied call) yields the
+/// node, and a present node goes to the manager play call
+/// (a supplied call) when the sound query (a supplied
+/// call) answers true; otherwise the reference's process,
+/// when non-zero, goes through the animation-get call (a
+/// supplied call), and a present animation receives the
+/// play call (a supplied call) with the node. The result
+/// is returned either way.
+#[allow(clippy::too_many_arguments)]
+pub fn open_close_event(
+    reference: Option<&EventReference>,
+    event_name: Option<&str>,
+    manager_suppressed: bool,
+    node_of: &mut dyn FnMut() -> Option<u32>,
+    sound_enabled: &mut dyn FnMut() -> bool,
+    play_on_manager: &mut dyn FnMut(u32),
+    animation_of: &mut dyn FnMut(u32) -> Option<u32>,
+    play_animation: &mut dyn FnMut(u32, u32),
+) -> bool {
+    let (Some(reference), Some(name)) = (reference, event_name) else {
+        return false;
+    };
+    let result = name == "Open" || name == "Close";
+    if !manager_suppressed && result {
+        if let Some(node) = node_of() {
+            if sound_enabled() {
+                play_on_manager(node);
+            } else if reference.process != 0 {
+                if let Some(animation) = animation_of(reference.process) {
+                    play_animation(animation, node);
+                }
+            }
+        }
+    }
+    result
+}
+
+/// A value with a scale flag, a stored word, and unsigned
+/// minimum/maximum clamp words.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ScaledValue {
+    /// The flags dword; bit seven is the scale flag.
+    pub flags: u32,
+    /// The stored word.
+    pub value: u16,
+    /// The minimum clamp word (zero disables the clamp).
+    pub minimum: u16,
+    /// The maximum clamp word (zero disables the clamp).
+    pub maximum: u16,
+}
+
+impl ScaledValue {
+    /// Read the effective value: with the scale flag set,
+    /// the scale is this value divided by one thousand,
+    /// rounded once to single precision (computed through
+    /// a double intermediate, the standing precision
+    /// rule), and the linked object's word — reached
+    /// through the global chain, carried here as the
+    /// linked-value call (a supplied call) — replaces this
+    /// value with the product of the two, truncated toward
+    /// zero to a word; a missing link keeps this value.
+    /// The clamps then apply as unsigned comparisons: a
+    /// non-zero minimum raises a smaller value to it, and
+    /// a non-zero maximum lowers a larger value to it.
+    pub fn effective_value(&self, linked_value: &mut dyn FnMut() -> Option<u16>) -> u16 {
+        let mut value = self.value;
+        if self.flags >> 7 & 1 != 0 {
+            let scale = (f64::from(self.value) / 1000.0) as f32;
+            if let Some(linked) = linked_value() {
+                value = (f64::from(linked) * f64::from(scale)) as i32 as u16;
+            }
+        }
+        if self.minimum > 0 && value < self.minimum {
+            value = self.minimum;
+        }
+        if self.maximum > 0 && value > self.maximum {
+            value = self.maximum;
+        }
+        value
+    }
+}
+
+/// Which part a handler-state creation call produces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandlerPart {
+    /// The first part: a sixteen-byte object whose
+    /// constructor takes the argument one.
+    First,
+    /// The second part: a sixteen-byte object whose
+    /// constructor takes the argument one.
+    Second,
+    /// The auxiliary part: an eight-byte object.
+    Aux,
+    /// The first global part: a forty-byte object.
+    GlobalFirst,
+    /// The second global part: a forty-byte object.
+    GlobalSecond,
+}
+
+/// The state built by the handler construction: two part
+/// pointers, an auxiliary part pointer, a small buffer
+/// descriptor, a zeroed data block, a shared capacity
+/// word, and the flag bytes the construction writes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HandlerState {
+    /// The first part's identity value (zero when its
+    /// creation failed).
+    pub first_part: u32,
+    /// The second part's identity value (zero when its
+    /// creation failed).
+    pub second_part: u32,
+    /// The auxiliary part's identity value (zero when its
+    /// creation failed).
+    pub aux_part: u32,
+    /// The group word, zeroed by the construction.
+    pub group_word: u32,
+    /// The buffer's capacity word.
+    pub buffer_capacity: u32,
+    /// The buffer's used word, zeroed by the construction.
+    pub buffer_used: u32,
+    /// The buffer's extra word, zeroed by the construction.
+    pub buffer_extra: u32,
+    /// The data block: zeroed by the construction.
+    pub data: Vec<u8>,
+    /// The shared capacity word.
+    pub shared_capacity: u16,
+    /// The six flag bytes the construction clears.
+    pub flags_before: [bool; 6],
+    /// The flag byte the construction sets.
+    pub enabled: bool,
+    /// The two flag bytes the construction clears after
+    /// the set flag.
+    pub flags_after: [bool; 2],
+    /// The late flag byte, cleared last.
+    pub late_flag: bool,
+}
+
+impl HandlerState {
+    /// Construct the state: every stored field starts
+    /// zeroed (the original zero-stores its field range
+    /// and constructs its embedded members to their empty
+    /// state). In order: the buffer capacity is set to
+    /// 2048, the used and extra words stay zero, the six
+    /// flags are cleared, the enabled flag is set, the two
+    /// later flags are cleared, and the data block is
+    /// zeroed (1020 bytes). The create call (a supplied
+    /// call) then runs for the first part and the second
+    /// part, the group word is zeroed, the shared capacity
+    /// word is set to 100, and the create call runs for
+    /// the auxiliary part and the two global parts, whose
+    /// results are stored into the two globals — carried
+    /// here as explicit parameters. The late flag is
+    /// cleared last. A failed creation stores zero and
+    /// skips that part's construction; nothing in this row
+    /// dereferences a failed part.
+    pub fn new(
+        create: &mut dyn FnMut(HandlerPart) -> u32,
+        first_global: &mut u32,
+        second_global: &mut u32,
+    ) -> Self {
+        let mut state = HandlerState {
+            first_part: 0,
+            second_part: 0,
+            aux_part: 0,
+            group_word: 0,
+            buffer_capacity: 0x800,
+            buffer_used: 0,
+            buffer_extra: 0,
+            data: vec![0; 1020],
+            shared_capacity: 0,
+            flags_before: [false; 6],
+            enabled: true,
+            flags_after: [false; 2],
+            late_flag: false,
+        };
+        state.first_part = create(HandlerPart::First);
+        state.second_part = create(HandlerPart::Second);
+        state.group_word = 0;
+        state.shared_capacity = 100;
+        state.aux_part = create(HandlerPart::Aux);
+        *first_global = create(HandlerPart::GlobalFirst);
+        *second_global = create(HandlerPart::GlobalSecond);
+        state.late_flag = false;
+        state
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1766,6 +2630,534 @@ mod tests {
             *block = [9; 20];
         });
         assert_eq!(owner.block, [9; 20]);
+    }
+
+
+    #[test]
+    fn map_base_destroy_releases_held_then_self_under_flag() {
+        let base = OwnedMapBase {
+            held_pointer: 0x1111,
+            identity: 0x2222,
+        };
+        let released = std::cell::RefCell::new(Vec::new());
+        let mut release = |value: u32| released.borrow_mut().push(value);
+        assert_eq!(base.destroy(0, &mut release), 0x2222);
+        assert_eq!(*released.borrow(), vec![0x1111]);
+        released.borrow_mut().clear();
+        assert_eq!(base.destroy(1, &mut release), 0x2222);
+        assert_eq!(*released.borrow(), vec![0x1111, 0x2222]);
+        let empty = OwnedMapBase {
+            held_pointer: 0,
+            identity: 0x3333,
+        };
+        released.borrow_mut().clear();
+        assert_eq!(empty.destroy(0, &mut release), 0x3333);
+        assert!(released.borrow().is_empty());
+    }
+
+    #[test]
+    fn deep_copy_list_needs_cast_and_drops_failed_node_copies() {
+        let mut owner = DeepCopyListOwner {
+            items: vec![[9, 9, 9]],
+        };
+        let mut no_cast = |_: i32| -> Option<Vec<Option<DeepCopyItem>>> { None };
+        let mut always = || true;
+        owner.copy_list_from_argument(3, &mut no_cast, &mut always);
+        assert_eq!(owner.items, vec![[9, 9, 9]]);
+
+        let mut cast = |argument: i32| -> Option<Vec<Option<DeepCopyItem>>> {
+            assert_eq!(argument, 3);
+            Some(vec![Some([1, 2, 3]), Some([4, 5, 6]), Some([7, 8, 9])])
+        };
+        let calls = std::cell::Cell::new(0);
+        let mut second_node_fails = || {
+            calls.set(calls.get() + 1);
+            calls.get() < 2
+        };
+        owner.copy_list_from_argument(3, &mut cast, &mut second_node_fails);
+        assert_eq!(owner.items, vec![[1, 2, 3], [4, 5, 6]]);
+        assert_eq!(calls.get(), 2);
+
+        let mut cast_null_item = |_: i32| -> Option<Vec<Option<DeepCopyItem>>> {
+            Some(vec![Some([1, 1, 1]), None, Some([2, 2, 2])])
+        };
+        owner.copy_list_from_argument(0, &mut cast_null_item, &mut always);
+        assert_eq!(owner.items, vec![[1, 1, 1]]);
+    }
+
+    #[test]
+    fn counted_form_list_adds_removes_and_appends() {
+        let mut list = CountedFormList::default();
+        list.add(0, 5);
+        list.add(7, 0);
+        assert!(list.entries.is_empty());
+        list.add(7, 3);
+        list.add(8, 2);
+        list.add(7, 4);
+        assert_eq!(
+            list.entries,
+            vec![
+                CountedFormEntry { form: 7, count: 7 },
+                CountedFormEntry { form: 8, count: 2 },
+            ]
+        );
+        list.add(7, -7);
+        assert_eq!(
+            list.entries,
+            vec![CountedFormEntry { form: 8, count: 2 }]
+        );
+        list.add(8, -1);
+        assert_eq!(
+            list.entries,
+            vec![CountedFormEntry { form: 8, count: 1 }]
+        );
+    }
+
+    #[test]
+    fn keyed_value_list_sets_replaces_and_skips_null_appends() {
+        let mut list = KeyedValueList::default();
+        list.set(0, 55);
+        list.set(3, 0);
+        assert!(list.entries.is_empty());
+        list.set(3, 10);
+        list.set(4, 20);
+        list.set(3, 0);
+        assert_eq!(
+            list.entries,
+            vec![
+                KeyedValueEntry { key: 3, value: 0 },
+                KeyedValueEntry { key: 4, value: 20 },
+            ]
+        );
+        list.set(4, 99);
+        assert_eq!(list.entries[1].value, 99);
+    }
+
+    #[test]
+    fn remap_entry_list_walks_only_under_flag_bit_two() {
+        let mut list = RemapEntryList {
+            entries: vec![Some(10), None, Some(20), Some(30)],
+        };
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut remap = |id: u32| {
+            seen.borrow_mut().push(id);
+            match id {
+                10 => 11,
+                20 => 0,
+                _ => 31,
+            }
+        };
+        list.remap_all(0, 0, &mut remap);
+        assert!(seen.borrow().is_empty());
+        assert_eq!(list.entries, vec![Some(10), None, Some(20), Some(30)]);
+        list.remap_all(4, 123, &mut remap);
+        assert_eq!(*seen.borrow(), vec![10, 20, 30]);
+        assert_eq!(list.entries, vec![Some(11), None, Some(31)]);
+
+        let mut tail = RemapEntryList {
+            entries: vec![Some(20)],
+        };
+        let mut zero = |_: u32| 0;
+        tail.remap_all(4, 0, &mut zero);
+        assert_eq!(tail.entries, vec![None]);
+    }
+
+    #[test]
+    fn record_receiver_prepends_stream_records_in_order() {
+        let mut receiver = RecordReceiver {
+            records: vec![[9, 9, 9]],
+        };
+        let mut count = || 2u32;
+        let mut read_record = |field: &mut u32| *field = 100;
+        let mut read_field = |field: &mut u32| *field += 1;
+        receiver.receive(false, &mut count, &mut read_record, &mut read_field);
+        assert_eq!(receiver.records, vec![[9, 9, 9]]);
+
+        let order = std::cell::RefCell::new(Vec::new());
+        let mut read_record = |field: &mut u32| {
+            order.borrow_mut().push('r');
+            *field = 7;
+        };
+        let mut read_field = |field: &mut u32| {
+            order.borrow_mut().push('f');
+            *field = 8;
+        };
+        receiver.receive(true, &mut count, &mut read_record, &mut read_field);
+        assert_eq!(*order.borrow(), vec!['r', 'f', 'f', 'r', 'f', 'f']);
+        assert_eq!(receiver.records, vec![[7, 8, 8], [7, 8, 8]]);
+    }
+
+    #[test]
+    fn ref_form_list_prunes_only_under_the_form_flag() {
+        let mut list = RefFormList {
+            entries: vec![Some(10), Some(0), None, Some(20), Some(30)],
+        };
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut remap = |id: u32| {
+            seen.borrow_mut().push(id);
+            if id == 20 { 0 } else { id + 1 }
+        };
+        list.prune(false, &mut remap);
+        assert!(seen.borrow().is_empty());
+        list.prune(true, &mut remap);
+        assert_eq!(*seen.borrow(), vec![10, 20, 30]);
+        assert_eq!(list.entries, vec![Some(11), Some(31)]);
+
+        let mut sentinel = RefFormList {
+            entries: vec![Some(5), None],
+        };
+        let mut keep = |id: u32| id;
+        sentinel.prune(true, &mut keep);
+        assert_eq!(sentinel.entries, vec![Some(5), None]);
+
+        let mut only = RefFormList {
+            entries: vec![Some(20)],
+        };
+        let mut zero = |_: u32| 0;
+        only.prune(true, &mut zero);
+        assert_eq!(only.entries, vec![None]);
+    }
+
+    #[test]
+    fn form_path_prefers_the_texture_string() {
+        let mut cast_hit = |_: u32| {
+            Some(TextureFormView {
+                path: Some("textures/a.dds".to_string()),
+            })
+        };
+        let mut path_of = |_: u32, _: i32| -> Option<String> {
+            panic!("path call must not run on a cast hit")
+        };
+        assert_eq!(form_path(5, 2, &mut cast_hit, &mut path_of), "textures/a.dds");
+
+        let mut cast_no_string = |_: u32| Some(TextureFormView { path: None });
+        assert_eq!(form_path(5, 2, &mut cast_no_string, &mut path_of), "");
+
+        let mut cast_miss = |_: u32| -> Option<TextureFormView> { None };
+        let mut path_some = |form: u32, argument: i32| {
+            assert_eq!((form, argument), (5, 2));
+            Some("meshes/b.nif".to_string())
+        };
+        assert_eq!(form_path(5, 2, &mut cast_miss, &mut path_some), "meshes/b.nif");
+        let mut path_none = |_: u32, _: i32| -> Option<String> { None };
+        assert_eq!(form_path(5, 2, &mut cast_miss, &mut path_none), "");
+    }
+
+    #[test]
+    fn form_value_follows_the_cast_chain() {
+        let mut value_hit = |_: u32| Some(42i32);
+        let mut unused_a = |_: u32| -> Option<f64> { panic!("later casts must not run") };
+        let mut unused_b = |_: u32| -> Option<f64> { panic!("later casts must not run") };
+        assert_eq!(form_value(1, &mut value_hit, &mut unused_a, &mut unused_b), 42);
+
+        let mut value_miss = |_: u32| -> Option<i32> { None };
+        let mut magic_hit = |_: u32| Some(17.75f64);
+        assert_eq!(form_value(1, &mut value_miss, &mut magic_hit, &mut unused_a), 17);
+
+        let mut magic_miss = |_: u32| -> Option<f64> { None };
+        let mut alchemy_hit = |_: u32| Some(-3.5f64);
+        assert_eq!(
+            form_value(1, &mut value_miss, &mut magic_miss, &mut alchemy_hit),
+            -3
+        );
+        let mut magic_miss_b = |_: u32| -> Option<f64> { None };
+        assert_eq!(
+            form_value(1, &mut value_miss, &mut magic_miss, &mut magic_miss_b),
+            -1
+        );
+    }
+
+    #[test]
+    fn form_value_conversion_matches_the_original_edges() {
+        let mut value_miss = |_: u32| -> Option<i32> { None };
+        let mut unused = |_: u32| -> Option<f64> { panic!("later casts must not run") };
+        let cases: [(f64, i32); 12] = [
+            (0.0, 0),
+            (-0.9, 0),
+            (2147483647.0, i32::MAX),
+            (2147483647.5, i32::MAX),
+            (2147483648.0, i32::MIN),
+            (3.0e9, i32::MIN),
+            (-2147483648.0, i32::MIN),
+            (-2147483648.5, i32::MIN),
+            (-2147483649.0, i32::MIN),
+            (f64::NAN, i32::MIN),
+            (f64::INFINITY, i32::MIN),
+            (f64::NEG_INFINITY, i32::MIN),
+        ];
+        for (input, expected) in cases {
+            let mut magic_hit = |_: u32| Some(input);
+            assert_eq!(
+                form_value(1, &mut value_miss, &mut magic_hit, &mut unused),
+                expected,
+                "magic path for {input}"
+            );
+        }
+        // The alchemy path shares the same conversion.
+        let mut magic_miss = |_: u32| -> Option<f64> { None };
+        let mut alchemy_hit = |_: u32| Some(f64::NAN);
+        assert_eq!(
+            form_value(1, &mut value_miss, &mut magic_miss, &mut alchemy_hit),
+            i32::MIN
+        );
+    }
+
+    #[test]
+    fn registry_remove_calls_the_registry_once() {
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut remove = |value: u32| seen.borrow_mut().push(value);
+        registry_remove(77, &mut remove);
+        assert_eq!(*seen.borrow(), vec![77]);
+    }
+
+    #[test]
+    fn registry_remove_or_register_branches_on_the_second_argument() {
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut remove = |value: u32| log.borrow_mut().push((0, value, 0));
+        let mut register = |a: u32, b: u32| log.borrow_mut().push((1, a, b));
+        registry_remove_or_register(10, 0, &mut remove, &mut register);
+        registry_remove_or_register(10, 20, &mut remove, &mut register);
+        assert_eq!(*log.borrow(), vec![(0, 10, 0), (1, 10, 20)]);
+    }
+
+    #[test]
+    fn entry_table_destroy_releases_entries_then_the_tail_member() {
+        let mut table = EntryTable {
+            identity: 900,
+            entries: vec![
+                Some(TableEntry { identity: 1, attached: 11 }),
+                None,
+                Some(TableEntry { identity: 2, attached: 0 }),
+            ],
+            tail_member: 55,
+            ..Default::default()
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_attached = |v: u32| log.borrow_mut().push(('a', v));
+        let mut release = |v: u32| log.borrow_mut().push(('r', v));
+        let mut tail_check = |v: u32| {
+            log.borrow_mut().push(('c', v));
+            false
+        };
+        let mut tail_release = |v: u32| log.borrow_mut().push(('t', v));
+        table.destroy(&mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(
+            *log.borrow(),
+            vec![('a', 11), ('r', 1), ('r', 2), ('c', 55), ('t', 55)]
+        );
+        assert!(table.entries.is_empty());
+
+        let mut kept = EntryTable {
+            tail_member: 56,
+            ..Default::default()
+        };
+        let mut check_true = |_: u32| true;
+        let mut tail_release = |_: u32| panic!("tail must not release on a true check");
+        kept.destroy(&mut release_attached, &mut release, &mut check_true, &mut tail_release);
+        assert_eq!(kept.tail_member, 56);
+    }
+
+    #[test]
+    fn table_owner_destroy_runs_the_table_destroy_then_releases_it() {
+        let mut owner = TableOwner {
+            table: Some(Box::new(EntryTable {
+                identity: 900,
+                entries: vec![Some(TableEntry { identity: 1, attached: 0 })],
+                ..Default::default()
+            })),
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_attached = |_: u32| panic!("no attached object exists");
+        let mut release = |v: u32| log.borrow_mut().push(v);
+        let mut tail_check = |_: u32| panic!("no tail member exists");
+        let mut tail_release = |_: u32| panic!("no tail member exists");
+        owner.destroy(&mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(*log.borrow(), vec![1, 900]);
+        assert!(owner.table.is_none());
+        owner.destroy(&mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(*log.borrow(), vec![1, 900]);
+    }
+
+    #[test]
+    fn held_text_holder_destroy_zeroes_only_after_a_held_release() {
+        let mut holder = HeldTextHolder {
+            held: 10,
+            first_word: 20,
+            second_word: 30,
+            identity: 40,
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_held = |v: u32| log.borrow_mut().push(('h', v));
+        let mut release = |v: u32| log.borrow_mut().push(('r', v));
+        assert_eq!(holder.destroy(0, &mut release_held, &mut release), 40);
+        assert_eq!(*log.borrow(), vec![('h', 10)]);
+        assert_eq!((holder.held, holder.first_word, holder.second_word), (0, 0, 0));
+
+        let mut empty = HeldTextHolder {
+            held: 0,
+            first_word: 20,
+            second_word: 30,
+            identity: 41,
+        };
+        assert_eq!(empty.destroy(1, &mut release_held, &mut release), 41);
+        assert_eq!(*log.borrow(), vec![('h', 10), ('r', 41)]);
+        assert_eq!((empty.first_word, empty.second_word), (20, 30));
+    }
+
+    #[test]
+    fn form_data_copy_creates_clears_and_destroys_by_the_source() {
+        let mut create = || EntryTable { identity: 500, ..Default::default() };
+        let mut allocate = |count: usize| {
+            (0..count)
+                .map(|i| TableEntry { identity: 600 + i as u32, attached: 0 })
+                .collect::<Vec<_>>()
+        };
+        let mut copy_item = |own: &mut TableEntry, source: &TableEntry| {
+            own.attached = source.attached;
+        };
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut release_attached = |v: u32| log.borrow_mut().push(('a', v));
+        let mut release = |v: u32| log.borrow_mut().push(('r', v));
+        let mut tail_check = |_: u32| true;
+        let mut tail_release = |_: u32| panic!("tail check holds the member");
+
+        let mut holder = FormDataHolder::default();
+        let mut cast_miss = |_: u32| -> Option<Option<FormDataView>> { None };
+        holder.copy_data_from(1, &mut cast_miss, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert!(holder.data.is_none());
+
+        let view = FormDataView {
+            first_word: 7,
+            flag: 3,
+            entries: vec![
+                TableEntry { identity: 1, attached: 11 },
+                TableEntry { identity: 2, attached: 0 },
+            ],
+        };
+        let mut cast_view = |_: u32| Some(Some(FormDataView {
+            first_word: view.first_word,
+            flag: view.flag,
+            entries: view.entries.clone(),
+        }));
+        holder.copy_data_from(1, &mut cast_view, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        let table = holder.data.as_ref().unwrap();
+        assert_eq!((table.first_word, table.flag), (7, 3));
+        assert_eq!(
+            table.entries,
+            vec![
+                Some(TableEntry { identity: 600, attached: 11 }),
+                Some(TableEntry { identity: 601, attached: 0 }),
+            ]
+        );
+        assert!(log.borrow().is_empty());
+
+        holder.copy_data_from(1, &mut cast_view, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert_eq!(*log.borrow(), vec![('a', 11), ('r', 600), ('r', 601)]);
+
+        let mut cast_none = |_: u32| Some(None);
+        holder.copy_data_from(1, &mut cast_none, &mut create, &mut allocate, &mut copy_item, &mut release_attached, &mut release, &mut tail_check, &mut tail_release);
+        assert!(holder.data.is_none());
+        assert_eq!(
+            *log.borrow(),
+            vec![('a', 11), ('r', 600), ('r', 601), ('a', 11), ('r', 600), ('r', 601), ('r', 500)]
+        );
+    }
+
+    #[test]
+    fn forward_record_passes_the_part_and_context() {
+        let record = ForwardRecord { part: 12 };
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut callee = |part: u32, context: u32| seen.borrow_mut().push((part, context));
+        record.forward(34, &mut callee);
+        assert_eq!(*seen.borrow(), vec![(12, 34)]);
+    }
+
+    #[test]
+    fn open_close_event_matches_names_and_routes_the_node() {
+        let reference = EventReference { process: 21 };
+        let mut no_node = || -> Option<u32> { None };
+        let mut sound = || true;
+        let played = std::cell::RefCell::new(Vec::new());
+        let mut play_manager = |node: u32| played.borrow_mut().push(('m', node));
+        let mut animation_of = |_: u32| -> Option<u32> { panic!("sound path runs first") };
+        let mut play_animation = |_: u32, _: u32| panic!("sound path runs first");
+        assert!(open_close_event(Some(&reference), Some("Open"), false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(played.borrow().is_empty());
+        assert!(!open_close_event(Some(&reference), Some("Open "), false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(!open_close_event(None, Some("Open"), false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(!open_close_event(Some(&reference), None, false, &mut no_node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+
+        let mut node = || Some(31u32);
+        assert!(open_close_event(Some(&reference), Some("Close"), true, &mut node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert!(played.borrow().is_empty());
+        assert!(open_close_event(Some(&reference), Some("Close"), false, &mut node, &mut sound, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert_eq!(*played.borrow(), vec![('m', 31)]);
+
+        let mut quiet = || false;
+        let animated = std::cell::RefCell::new(Vec::new());
+        let mut animation_of = |process: u32| {
+            assert_eq!(process, 21);
+            Some(41u32)
+        };
+        let mut play_animation = |animation: u32, node: u32| animated.borrow_mut().push((animation, node));
+        assert!(open_close_event(Some(&reference), Some("Open"), false, &mut node, &mut quiet, &mut play_manager, &mut animation_of, &mut play_animation));
+        assert_eq!(*animated.borrow(), vec![(41, 31)]);
+    }
+
+    #[test]
+    fn scaled_value_scales_truncates_and_clamps_unsigned() {
+        let plain = ScaledValue { flags: 0, value: 500, minimum: 0, maximum: 0 };
+        let mut linked = || -> Option<u16> { panic!("no scale flag, no link read") };
+        assert_eq!(plain.effective_value(&mut linked), 500);
+
+        let scaled = ScaledValue { flags: 0x80, value: 1500, minimum: 0, maximum: 0 };
+        let mut linked = || Some(333u16);
+        assert_eq!(scaled.effective_value(&mut linked), 499);
+        let mut missing = || -> Option<u16> { None };
+        assert_eq!(scaled.effective_value(&mut missing), 1500);
+
+        let clamped = ScaledValue { flags: 0, value: 50, minimum: 100, maximum: 40 };
+        assert_eq!(clamped.effective_value(&mut missing), 40);
+        let floor_only = ScaledValue { flags: 0, value: 50, minimum: 100, maximum: 0 };
+        assert_eq!(floor_only.effective_value(&mut missing), 100);
+    }
+
+    #[test]
+    fn handler_state_construction_orders_its_creations() {
+        let order = std::cell::RefCell::new(Vec::new());
+        let mut create = |part: HandlerPart| {
+            order.borrow_mut().push(part);
+            match part {
+                HandlerPart::First => 101,
+                HandlerPart::Second => 102,
+                HandlerPart::Aux => 0,
+                HandlerPart::GlobalFirst => 201,
+                HandlerPart::GlobalSecond => 202,
+            }
+        };
+        let (mut first_global, mut second_global) = (0u32, 0u32);
+        let state = HandlerState::new(&mut create, &mut first_global, &mut second_global);
+        assert_eq!(
+            *order.borrow(),
+            vec![
+                HandlerPart::First,
+                HandlerPart::Second,
+                HandlerPart::Aux,
+                HandlerPart::GlobalFirst,
+                HandlerPart::GlobalSecond,
+            ]
+        );
+        assert_eq!((state.first_part, state.second_part, state.aux_part), (101, 102, 0));
+        assert_eq!((first_global, second_global), (201, 202));
+        assert_eq!(state.buffer_capacity, 0x800);
+        assert_eq!((state.buffer_used, state.buffer_extra, state.group_word), (0, 0, 0));
+        assert_eq!(state.data.len(), 1020);
+        assert!(state.data.iter().all(|byte| *byte == 0));
+        assert_eq!(state.shared_capacity, 100);
+        assert_eq!(state.flags_before, [false; 6]);
+        assert!(state.enabled);
+        assert_eq!(state.flags_after, [false; 2]);
+        assert!(!state.late_flag);
     }
 
 }
