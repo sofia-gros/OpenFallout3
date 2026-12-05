@@ -1683,6 +1683,97 @@ impl ExtraDataValue78 {
     pub fn new(value: u32) -> Self { Self { value } }
 }
 
+/// Per-type extra data class for type byte 0x09.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type entry lookups, removals and constructors
+/// use for this type; the class's full payload belongs to separate
+/// rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue09 {
+    pub value: u32,
+}
+impl ExtraDataValue09 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x12.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type entry lookups, removals and constructors
+/// use for this type; the class's full payload belongs to separate
+/// rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue12 {
+    pub value: u32,
+}
+impl ExtraDataValue12 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x2D.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type entry lookups, removals and constructors
+/// use for this type; the class's full payload belongs to separate
+/// rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue2D {
+    pub value: u32,
+}
+impl ExtraDataValue2D {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x3E.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type entry lookups, removals and constructors
+/// use for this type; the class's full payload belongs to separate
+/// rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue3E {
+    pub value: u32,
+}
+impl ExtraDataValue3E {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x5E.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type entry lookups, removals and constructors
+/// use for this type; the class's full payload belongs to separate
+/// rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue5E {
+    pub value: u32,
+}
+impl ExtraDataValue5E {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x60.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type entry lookups, removals and constructors
+/// use for this type; the class's full payload belongs to separate
+/// rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue60 {
+    pub value: u32,
+}
+impl ExtraDataValue60 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
+/// Per-type extra data class for type byte 0x82.
+/// Partial model: only the payload dword at +0x0C is held, which is
+/// the one word the by-type entry lookups, removals and constructors
+/// use for this type; the class's full payload belongs to separate
+/// rows of the same system.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDataValue82 {
+    pub value: u32,
+}
+impl ExtraDataValue82 {
+    pub fn new(value: u32) -> Self { Self { value } }
+}
+
 /// One extra-data entry: a type byte plus its per-type payload.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ExtraData {
@@ -1795,6 +1886,13 @@ pub enum ExtraData {
     ExtraDataValue61(ExtraDataValue61),
     ExtraDataValue6C(ExtraDataValue6C),
     ExtraDataValue78(ExtraDataValue78),
+    ExtraDataValue09(ExtraDataValue09),
+    ExtraDataValue12(ExtraDataValue12),
+    ExtraDataValue2D(ExtraDataValue2D),
+    ExtraDataValue3E(ExtraDataValue3E),
+    ExtraDataValue5E(ExtraDataValue5E),
+    ExtraDataValue60(ExtraDataValue60),
+    ExtraDataValue82(ExtraDataValue82),
 }
 
 impl ExtraData {
@@ -1910,6 +2008,13 @@ impl ExtraData {
             ExtraData::ExtraDataValue61(_) => 0x61,
             ExtraData::ExtraDataValue6C(_) => 0x6C,
             ExtraData::ExtraDataValue78(_) => 0x78,
+            ExtraData::ExtraDataValue09(_) => 0x09,
+            ExtraData::ExtraDataValue12(_) => 0x12,
+            ExtraData::ExtraDataValue2D(_) => 0x2D,
+            ExtraData::ExtraDataValue3E(_) => 0x3E,
+            ExtraData::ExtraDataValue5E(_) => 0x5E,
+            ExtraData::ExtraDataValue60(_) => 0x60,
+            ExtraData::ExtraDataValue82(_) => 0x82,
         }
     }
 
@@ -1982,6 +2087,13 @@ impl ExtraData {
             ExtraData::ExtraDataValue61(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue6C(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue78(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue09(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue12(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue2D(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue3E(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue5E(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue60(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue82(v) if byte_offset == 0xC => Some(v.value),
             _ => None,
         }
     }
@@ -2133,8 +2245,192 @@ impl ExtraData {
             (ExtraData::ExtraDataValue61(a), ExtraData::ExtraDataValue61(b)) => a != b,
             (ExtraData::ExtraDataValue6C(a), ExtraData::ExtraDataValue6C(b)) => a != b,
             (ExtraData::ExtraDataValue78(a), ExtraData::ExtraDataValue78(b)) => a != b,
+            (ExtraData::ExtraDataValue09(a), ExtraData::ExtraDataValue09(b)) => a != b,
+            (ExtraData::ExtraDataValue12(a), ExtraData::ExtraDataValue12(b)) => a != b,
+            (ExtraData::ExtraDataValue2D(a), ExtraData::ExtraDataValue2D(b)) => a != b,
+            (ExtraData::ExtraDataValue3E(a), ExtraData::ExtraDataValue3E(b)) => a != b,
+            (ExtraData::ExtraDataValue5E(a), ExtraData::ExtraDataValue5E(b)) => a != b,
+            (ExtraData::ExtraDataValue60(a), ExtraData::ExtraDataValue60(b)) => a != b,
+            (ExtraData::ExtraDataValue82(a), ExtraData::ExtraDataValue82(b)) => a != b,
             _ => true,
         }
+    }
+}
+
+impl ExtraData {
+    // ---- per-type entry constructors ----
+    // Each constructor builds one entry of its fixed type: the type
+    // byte is set by the variant, the entry starts unlinked, and the
+    // payload dword at +0x0C is zero (no-argument constructors) or the
+    // caller's argument (one-argument constructors, stored into the
+    // variant's first payload field, bit-reinterpreted where that
+    // field is signed). The type 43 constructor is deliberately not
+    // part of this family: its argument is a pointer to a separately
+    // allocated record, and this model holds that record inline, so
+    // no payload dword exists for the pointer itself.
+    /// Build a type 140 entry with a zeroed payload dword.
+    pub fn new_for_type_140() -> Self {
+        ExtraData::ExtraDataValue8C(ExtraDataValue8C::new(0))
+    }
+    /// Build a type 3 entry with a zeroed payload dword.
+    pub fn new_for_type_3() -> Self {
+        ExtraData::ExtraDataValue03(ExtraDataValue03::new(0))
+    }
+    /// Build a type 9 entry with a zeroed payload dword.
+    pub fn new_for_type_9() -> Self {
+        ExtraData::ExtraDataValue09(ExtraDataValue09::new(0))
+    }
+    /// Build a type 5 entry with a zeroed payload dword.
+    pub fn new_for_type_5() -> Self {
+        ExtraData::ExtraDataValue05(ExtraDataValue05::new(0))
+    }
+    /// Build a type 11 entry with a zeroed payload dword.
+    pub fn new_for_type_11() -> Self {
+        ExtraData::ExtraDataValue0B(ExtraDataValue0B::new(0))
+    }
+    /// Build a type 73 entry with a zeroed payload dword.
+    pub fn new_for_type_73() -> Self {
+        ExtraData::ExtraDataValue49(ExtraDataValue49::new(0))
+    }
+    /// Build a type 20 entry with a zeroed payload dword.
+    pub fn new_for_type_20() -> Self {
+        ExtraData::ExtraRagDollData(ExtraRagDollData::new(0))
+    }
+    /// Build a type 116 entry with a zeroed payload dword.
+    pub fn new_for_type_116() -> Self {
+        ExtraData::ExtraDataValue74(ExtraDataValue74::new(0))
+    }
+    /// Build a type 18 entry with a zeroed payload dword.
+    pub fn new_for_type_18() -> Self {
+        ExtraData::ExtraDataValue12(ExtraDataValue12::new(0))
+    }
+    /// Build a type 130 entry with a zeroed payload dword.
+    pub fn new_for_type_130() -> Self {
+        ExtraData::ExtraDataValue82(ExtraDataValue82::new(0))
+    }
+    /// Build a type 59 entry with a zeroed payload dword.
+    pub fn new_for_type_59() -> Self {
+        ExtraData::ExtraDataValue3B(ExtraDataValue3B::new(0))
+    }
+    /// Build a type 81 entry with a zeroed payload dword.
+    pub fn new_for_type_81() -> Self {
+        ExtraData::ExtraDataValue51(ExtraDataValue51::new(0))
+    }
+    /// Build a type 137 entry with a zeroed payload dword.
+    pub fn new_for_type_137() -> Self {
+        ExtraData::ExtraDataValue89(ExtraDataValue89::new(0))
+    }
+    /// Build a type 60 entry with a zeroed payload dword.
+    pub fn new_for_type_60() -> Self {
+        ExtraData::ExtraDataValue3C(ExtraDataValue3C::new(0))
+    }
+    /// Build a type 68 entry with a zeroed payload dword.
+    pub fn new_for_type_68() -> Self {
+        ExtraData::ExtraDataValue44(ExtraDataValue44::new(0))
+    }
+    /// Build a type 103 entry with a zeroed payload dword.
+    pub fn new_for_type_103() -> Self {
+        ExtraData::ExtraDataValue67(ExtraDataValue67::new(0))
+    }
+    /// Build a type 99 entry with a zeroed payload dword.
+    pub fn new_for_type_99() -> Self {
+        ExtraData::ExtraDataValue63(ExtraDataValue63::new(0))
+    }
+    /// Build a type 98 entry with a zeroed payload dword.
+    pub fn new_for_type_98() -> Self {
+        ExtraData::ExtraDataValue62(ExtraDataValue62::new(0))
+    }
+    /// Build a type 57 entry with a zeroed payload dword.
+    pub fn new_for_type_57() -> Self {
+        ExtraData::ExtraMultiBoundData(ExtraMultiBoundData::new(0))
+    }
+    /// Build a type 66 entry with a zeroed payload dword.
+    pub fn new_for_type_66() -> Self {
+        ExtraData::ExtraSavedAnimation(ExtraSavedAnimation::new(0))
+    }
+    /// Build a type 61 entry with a zeroed payload dword.
+    pub fn new_for_type_61() -> Self {
+        ExtraData::ExtraSavedHavokData(ExtraSavedHavokData::new(0))
+    }
+    /// Build a type 85 entry with a zeroed payload dword.
+    pub fn new_for_type_85() -> Self {
+        ExtraData::ExtraObject55(ExtraObject55)
+    }
+    /// Build a type 4 entry holding `payload` in its payload dword.
+    pub fn new_for_type_4(payload: u32) -> Self {
+        ExtraData::ExtraRegionList(ExtraRegionList::new(payload))
+    }
+    /// Build a type 7 entry holding `payload` in its payload dword.
+    pub fn new_for_type_7(payload: u32) -> Self {
+        ExtraData::ExtraCellMusicType(ExtraCellMusicType::new(payload as i32))
+    }
+    /// Build a type 129 entry holding `payload` in its payload dword.
+    pub fn new_for_type_129(payload: u32) -> Self {
+        ExtraData::ExtraDataValue81(ExtraDataValue81::new(payload))
+    }
+    /// Build a type 8 entry holding `payload` in its payload dword.
+    pub fn new_for_type_8(payload: u32) -> Self {
+        ExtraData::ExtraCellClimate(ExtraCellClimate::new(payload))
+    }
+    /// Build a type 89 entry holding `payload` in its payload dword.
+    pub fn new_for_type_89(payload: u32) -> Self {
+        ExtraData::ExtraCellImageSpace(ExtraCellImageSpace::new(payload))
+    }
+    /// Build a type 16 entry holding `payload` in its payload dword.
+    pub fn new_for_type_16(payload: u32) -> Self {
+        ExtraData::ExtraDataValue10(ExtraDataValue10::new(payload))
+    }
+    /// Build a type 41 entry holding `payload` in its payload dword.
+    pub fn new_for_type_41(payload: u32) -> Self {
+        ExtraData::ExtraDataValue29(ExtraDataValue29::new(payload))
+    }
+    /// Build a type 44 entry holding `payload` in its payload dword.
+    pub fn new_for_type_44(payload: u32) -> Self {
+        ExtraData::ExtraMapMarkerData(ExtraMapMarkerData::new(payload))
+    }
+    /// Build a type 21 entry holding `payload` in its payload dword.
+    pub fn new_for_type_21(payload: u32) -> Self {
+        ExtraData::ExtraIntValue15(ExtraIntValue15::new(payload as i32))
+    }
+    /// Build a type 32 entry holding `payload` in its payload dword.
+    pub fn new_for_type_32(payload: u32) -> Self {
+        ExtraData::ExtraDataValue20(ExtraDataValue20::new(payload as i32))
+    }
+    /// Build a type 33 entry holding `payload` in its payload dword.
+    pub fn new_for_type_33(payload: u32) -> Self {
+        ExtraData::ExtraOwnership(ExtraOwnership::new(payload))
+    }
+    /// Build a type 34 entry holding `payload` in its payload dword.
+    pub fn new_for_type_34(payload: u32) -> Self {
+        ExtraData::ExtraGlobal(ExtraGlobal::new(payload))
+    }
+    /// Build a type 35 entry holding `payload` in its payload dword.
+    pub fn new_for_type_35(payload: u32) -> Self {
+        ExtraData::ExtraIntValue23(ExtraIntValue23::new(payload as i32))
+    }
+    /// Build a type 77 entry holding `payload` in its payload dword.
+    pub fn new_for_type_77(payload: u32) -> Self {
+        ExtraData::ExtraInfoGeneralTopic(ExtraInfoGeneralTopic::new(payload as i32, 0))
+    }
+    /// Build a type 28 entry holding `payload` in its payload dword.
+    pub fn new_for_type_28(payload: u32) -> Self {
+        ExtraData::ExtraDataValue1C(ExtraDataValue1C::new(payload))
+    }
+    /// Build a type 26 entry holding `payload` in its payload dword.
+    pub fn new_for_type_26(payload: u32) -> Self {
+        ExtraData::ExtraValue(ExtraValue::new(payload as i32))
+    }
+    /// Build a type 12 entry holding `payload` in its payload dword.
+    pub fn new_for_type_12(payload: u32) -> Self {
+        ExtraData::ExtraIntValue0C(ExtraIntValue0C::new(payload as i32))
+    }
+    /// Build a type 63 entry holding `payload` in its payload dword.
+    pub fn new_for_type_63(payload: u32) -> Self {
+        ExtraData::ExtraPoison(ExtraPoison::new(payload))
+    }
+    /// Build a type 70 entry holding `payload` in its payload dword.
+    pub fn new_for_type_70(payload: u32) -> Self {
+        ExtraData::ExtraHeadingTarget(ExtraHeadingTarget::new(payload))
     }
 }
 
@@ -2901,6 +3197,55 @@ impl ExtraDataList {
     }
     pub fn get_extra_data_value78_mut(&mut self) -> Option<&mut ExtraDataValue78> {
         match self.get_by_type_mut(0x78) { Some(ExtraData::ExtraDataValue78(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x09.
+    pub fn get_extra_data_value09(&self) -> Option<&ExtraDataValue09> {
+        match self.get_by_type(0x09) { Some(ExtraData::ExtraDataValue09(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value09_mut(&mut self) -> Option<&mut ExtraDataValue09> {
+        match self.get_by_type_mut(0x09) { Some(ExtraData::ExtraDataValue09(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x12.
+    pub fn get_extra_data_value12(&self) -> Option<&ExtraDataValue12> {
+        match self.get_by_type(0x12) { Some(ExtraData::ExtraDataValue12(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value12_mut(&mut self) -> Option<&mut ExtraDataValue12> {
+        match self.get_by_type_mut(0x12) { Some(ExtraData::ExtraDataValue12(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x2D.
+    pub fn get_extra_data_value2_d(&self) -> Option<&ExtraDataValue2D> {
+        match self.get_by_type(0x2D) { Some(ExtraData::ExtraDataValue2D(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value2_d_mut(&mut self) -> Option<&mut ExtraDataValue2D> {
+        match self.get_by_type_mut(0x2D) { Some(ExtraData::ExtraDataValue2D(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x3E.
+    pub fn get_extra_data_value3_e(&self) -> Option<&ExtraDataValue3E> {
+        match self.get_by_type(0x3E) { Some(ExtraData::ExtraDataValue3E(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value3_e_mut(&mut self) -> Option<&mut ExtraDataValue3E> {
+        match self.get_by_type_mut(0x3E) { Some(ExtraData::ExtraDataValue3E(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x5E.
+    pub fn get_extra_data_value5_e(&self) -> Option<&ExtraDataValue5E> {
+        match self.get_by_type(0x5E) { Some(ExtraData::ExtraDataValue5E(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value5_e_mut(&mut self) -> Option<&mut ExtraDataValue5E> {
+        match self.get_by_type_mut(0x5E) { Some(ExtraData::ExtraDataValue5E(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x60.
+    pub fn get_extra_data_value60(&self) -> Option<&ExtraDataValue60> {
+        match self.get_by_type(0x60) { Some(ExtraData::ExtraDataValue60(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value60_mut(&mut self) -> Option<&mut ExtraDataValue60> {
+        match self.get_by_type_mut(0x60) { Some(ExtraData::ExtraDataValue60(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x82.
+    pub fn get_extra_data_value82(&self) -> Option<&ExtraDataValue82> {
+        match self.get_by_type(0x82) { Some(ExtraData::ExtraDataValue82(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_data_value82_mut(&mut self) -> Option<&mut ExtraDataValue82> {
+        match self.get_by_type_mut(0x82) { Some(ExtraData::ExtraDataValue82(v)) => Some(v), _ => None }
     }
 }
 
@@ -4046,6 +4391,184 @@ impl ExtraDataList {
     }
 }
 
+
+impl ExtraDataList {
+    // ---- by-type entry lookups and removals ----
+    // Each method below is one fixed-type specialization of the list
+    // lookup / removal bodies: the lookup returns the entry itself
+    // (absent when the type is not present); the removal unlinks the
+    // first entry of its type and clears that type's presence bit
+    // even when no entry was present.
+    /// The type 45 entry itself, or absent when not present.
+    pub fn entry_for_type_45(&self) -> Option<&ExtraData> {
+        self.get_by_type(45)
+    }
+    /// The type 47 entry itself, or absent when not present.
+    pub fn entry_for_type_47(&self) -> Option<&ExtraData> {
+        self.get_by_type(47)
+    }
+    /// The type 29 entry itself, or absent when not present.
+    pub fn entry_for_type_29(&self) -> Option<&ExtraData> {
+        self.get_by_type(29)
+    }
+    /// The type 72 entry itself, or absent when not present.
+    pub fn entry_for_type_72(&self) -> Option<&ExtraData> {
+        self.get_by_type(72)
+    }
+    /// The type 85 entry itself, or absent when not present.
+    pub fn entry_for_type_85(&self) -> Option<&ExtraData> {
+        self.get_by_type(85)
+    }
+    /// The type 90 entry itself, or absent when not present.
+    pub fn entry_for_type_90(&self) -> Option<&ExtraData> {
+        self.get_by_type(90)
+    }
+    /// The type 94 entry itself, or absent when not present.
+    pub fn entry_for_type_94(&self) -> Option<&ExtraData> {
+        self.get_by_type(94)
+    }
+    /// The type 95 entry itself, or absent when not present.
+    pub fn entry_for_type_95(&self) -> Option<&ExtraData> {
+        self.get_by_type(95)
+    }
+    /// The type 96 entry itself, or absent when not present.
+    pub fn entry_for_type_96(&self) -> Option<&ExtraData> {
+        self.get_by_type(96)
+    }
+    /// The type 110 entry itself, or absent when not present.
+    pub fn entry_for_type_110(&self) -> Option<&ExtraData> {
+        self.get_by_type(110)
+    }
+    /// The type 117 entry itself, or absent when not present.
+    pub fn entry_for_type_117(&self) -> Option<&ExtraData> {
+        self.get_by_type(117)
+    }
+    /// The type 115 entry itself, or absent when not present.
+    pub fn entry_for_type_115(&self) -> Option<&ExtraData> {
+        self.get_by_type(115)
+    }
+    /// Remove the first type 16 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_16(&mut self) {
+        self.remove_by_type(16)
+    }
+    /// Remove the first type 45 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_45(&mut self) {
+        self.remove_by_type(45)
+    }
+    /// Remove the first type 41 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_41(&mut self) {
+        self.remove_by_type(41)
+    }
+    /// Remove the first type 64 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_64(&mut self) {
+        self.remove_by_type(64)
+    }
+    /// Remove the first type 42 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_42(&mut self) {
+        self.remove_by_type(42)
+    }
+    /// Remove the first type 43 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_43(&mut self) {
+        self.remove_by_type(43)
+    }
+    /// Remove the first type 21 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_21(&mut self) {
+        self.remove_by_type(21)
+    }
+    /// Remove the first type 33 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_33(&mut self) {
+        self.remove_by_type(33)
+    }
+    /// Remove the first type 37 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_37(&mut self) {
+        self.remove_by_type(37)
+    }
+    /// Remove the first type 36 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_36(&mut self) {
+        self.remove_by_type(36)
+    }
+    /// Remove the first type 63 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_63(&mut self) {
+        self.remove_by_type(63)
+    }
+    /// Remove the first type 13 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_13(&mut self) {
+        self.remove_by_type(13)
+    }
+    /// Remove the first type 48 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_48(&mut self) {
+        self.remove_by_type(48)
+    }
+    /// Remove the first type 62 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_62(&mut self) {
+        self.remove_by_type(62)
+    }
+    /// Remove the first type 86 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_86(&mut self) {
+        self.remove_by_type(86)
+    }
+    /// Remove the first type 78 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_78(&mut self) {
+        self.remove_by_type(78)
+    }
+    /// Remove the first type 69 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_69(&mut self) {
+        self.remove_by_type(69)
+    }
+    /// Remove the first type 65 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_65(&mut self) {
+        self.remove_by_type(65)
+    }
+    /// Remove the first type 66 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_66(&mut self) {
+        self.remove_by_type(66)
+    }
+    /// Remove the first type 61 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_61(&mut self) {
+        self.remove_by_type(61)
+    }
+    /// Remove the first type 74 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_74(&mut self) {
+        self.remove_by_type(74)
+    }
+    /// Remove the first type 77 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_77(&mut self) {
+        self.remove_by_type(77)
+    }
+    /// Remove the first type 85 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_85(&mut self) {
+        self.remove_by_type(85)
+    }
+    /// Remove the first type 91 entry from the list; the type's
+    /// presence bit is cleared even when no entry was present.
+    pub fn remove_entry_for_type_91(&mut self) {
+        self.remove_by_type(91)
+    }
+}
+
 impl ExtraDataList {
     /// Shared element of the by-type field accessors below: look the
     /// type up and read the payload dword at the given entry-relative
@@ -4532,5 +5055,408 @@ mod ga_accessor_tests {
             "seq".to_string(),
         ));
         assert_eq!(sequence.payload_dword_at(0xC), None);
+    }
+}
+
+#[cfg(test)]
+mod gb_gc_rehome_tests {
+    use super::*;
+
+    /// Builds the entry of the given type holding the planted payload
+    /// dword (only the fields the class has; unit classes ignore it).
+    fn planted_entry(data_type: u8, dword: u32) -> ExtraData {
+        match data_type {
+            45 => ExtraData::ExtraDataValue2D(ExtraDataValue2D::new(dword)),
+            47 => ExtraData::ExtraIntValue2F(ExtraIntValue2F::new(dword as i32, 0)),
+            29 => ExtraData::ExtraFollower(ExtraFollower::new(vec![dword])),
+            72 => ExtraData::ExtraFloatValue48(ExtraFloatValue48::new(f32::from_bits(dword))),
+            85 => ExtraData::ExtraObject55(ExtraObject55),
+            90 => ExtraData::ExtraNavMeshPortal(ExtraNavMeshPortal::new(dword)),
+            94 => ExtraData::ExtraDataValue5E(ExtraDataValue5E::new(dword)),
+            95 => ExtraData::ExtraObject5F(ExtraObject5F),
+            96 => ExtraData::ExtraDataValue60(ExtraDataValue60::new(dword)),
+            110 => ExtraData::ExtraAmmo(ExtraAmmo::new(dword, 0)),
+            117 => ExtraData::ExtraDataValue75(ExtraDataValue75::new(dword as i32)),
+            115 => ExtraData::ExtraSayTopicInfoOnceADay(ExtraSayTopicInfoOnceADay::new(vec![(dword, 0)])),
+            16 => ExtraData::ExtraDataValue10(ExtraDataValue10::new(dword)),
+            41 => ExtraData::ExtraDataValue29(ExtraDataValue29::new(dword)),
+            64 => ExtraData::ExtraDataValue40(ExtraDataValue40::new(dword)),
+            42 => ExtraData::ExtraLock(ExtraLock::new(LockData::default())),
+            43 => ExtraData::ExtraTeleport(ExtraTeleport::new(TeleportData::default())),
+            21 => ExtraData::ExtraIntValue15(ExtraIntValue15::new(dword as i32)),
+            33 => ExtraData::ExtraOwnership(ExtraOwnership::new(dword)),
+            37 => ExtraData::ExtraHealthPercentage(ExtraHealthPercentage::new(f32::from_bits(dword))),
+            36 => ExtraData::ExtraCount(ExtraCount::new(dword as i16)),
+            63 => ExtraData::ExtraPoison(ExtraPoison::new(dword)),
+            13 => ExtraData::ExtraScript(ExtraScript::new(dword, 0)),
+            48 => ExtraData::ExtraHealth(ExtraHealth::new(f32::from_bits(dword))),
+            62 => ExtraData::ExtraDataValue3E(ExtraDataValue3E::new(dword)),
+            86 => ExtraData::ExtraFloatValue56(ExtraFloatValue56::new(f32::from_bits(dword))),
+            78 => ExtraData::ExtraByteData(ExtraByteData::new(dword as u8)),
+            69 => ExtraData::ExtraObject45(ExtraObject45),
+            65 => ExtraData::ExtraLastFinishedSequence(ExtraLastFinishedSequence::new(String::new())),
+            66 => ExtraData::ExtraSavedAnimation(ExtraSavedAnimation::new(dword)),
+            61 => ExtraData::ExtraSavedHavokData(ExtraSavedHavokData::new(dword)),
+            74 => ExtraData::ExtraByteValue4A(ExtraByteValue4A::new(dword as u8)),
+            77 => ExtraData::ExtraInfoGeneralTopic(ExtraInfoGeneralTopic::new(dword as i32, 0)),
+            91 => ExtraData::ExtraPair5B(ExtraPair5B::new(dword as i32, 0)),
+            other => panic!("no planted-entry builder for type {other}"),
+        }
+    }
+
+    /// The payload dword a planted entry reports: the projection where
+    /// one exists, the typed first field for the unit classes (no
+    /// payload) and for the classes whose payload is not a plain
+    /// dword (followers list, topic pairs, count, bytes, pair head).
+    fn planted_payload(entry: &ExtraData) -> u32 {
+        if let Some(v) = entry.payload_dword_at(0xC) {
+            return v;
+        }
+        match entry {
+            ExtraData::ExtraObject55(_) => 0,
+            ExtraData::ExtraObject5F(_) => 0,
+            ExtraData::ExtraObject45(_) => 0,
+            ExtraData::ExtraFollower(f) => f.followers[0],
+            ExtraData::ExtraSayTopicInfoOnceADay(s) => s.pairs[0].0,
+            ExtraData::ExtraCount(c) => c.count as u16 as u32,
+            ExtraData::ExtraByteData(b) => b.value as u32,
+            ExtraData::ExtraByteValue4A(b) => b.value as u32,
+            ExtraData::ExtraFloatValue48(f) => f.value.to_bits(),
+            ExtraData::ExtraFloatValue56(f) => f.value.to_bits(),
+            ExtraData::ExtraHealthPercentage(h) => h.health.to_bits(),
+            ExtraData::ExtraHealth(h) => h.health.to_bits(),
+            ExtraData::ExtraPair5B(p) => p.first as u32,
+            ExtraData::ExtraIntValue2F(v) => v.value as u32,
+            ExtraData::ExtraNavMeshPortal(v) => v.portal,
+            ExtraData::ExtraAmmo(v) => v.ammo,
+            ExtraData::ExtraDataValue75(v) => v.value as u32,
+            other => panic!("no payload reader for {other:?}"),
+        }
+    }
+
+    /// Entry-lookup rows: (type, accessor). The types are the fixed
+    /// parameters of the re-homed lookup thunks.
+    const ENTRY_TABLE: &[(u8, fn(&ExtraDataList) -> Option<&ExtraData>)] = &[
+        (45, ExtraDataList::entry_for_type_45),
+        (47, ExtraDataList::entry_for_type_47),
+        (29, ExtraDataList::entry_for_type_29),
+        (72, ExtraDataList::entry_for_type_72),
+        (85, ExtraDataList::entry_for_type_85),
+        (90, ExtraDataList::entry_for_type_90),
+        (94, ExtraDataList::entry_for_type_94),
+        (95, ExtraDataList::entry_for_type_95),
+        (96, ExtraDataList::entry_for_type_96),
+        (110, ExtraDataList::entry_for_type_110),
+        (117, ExtraDataList::entry_for_type_117),
+        (115, ExtraDataList::entry_for_type_115),
+    ];
+
+    /// Removal rows: (type, remover).
+    const REMOVE_TABLE: &[(u8, fn(&mut ExtraDataList))] = &[
+        (16, ExtraDataList::remove_entry_for_type_16),
+        (45, ExtraDataList::remove_entry_for_type_45),
+        (41, ExtraDataList::remove_entry_for_type_41),
+        (64, ExtraDataList::remove_entry_for_type_64),
+        (42, ExtraDataList::remove_entry_for_type_42),
+        (43, ExtraDataList::remove_entry_for_type_43),
+        (21, ExtraDataList::remove_entry_for_type_21),
+        (33, ExtraDataList::remove_entry_for_type_33),
+        (37, ExtraDataList::remove_entry_for_type_37),
+        (36, ExtraDataList::remove_entry_for_type_36),
+        (63, ExtraDataList::remove_entry_for_type_63),
+        (13, ExtraDataList::remove_entry_for_type_13),
+        (48, ExtraDataList::remove_entry_for_type_48),
+        (62, ExtraDataList::remove_entry_for_type_62),
+        (86, ExtraDataList::remove_entry_for_type_86),
+        (78, ExtraDataList::remove_entry_for_type_78),
+        (69, ExtraDataList::remove_entry_for_type_69),
+        (65, ExtraDataList::remove_entry_for_type_65),
+        (66, ExtraDataList::remove_entry_for_type_66),
+        (61, ExtraDataList::remove_entry_for_type_61),
+        (74, ExtraDataList::remove_entry_for_type_74),
+        (77, ExtraDataList::remove_entry_for_type_77),
+        (85, ExtraDataList::remove_entry_for_type_85),
+        (91, ExtraDataList::remove_entry_for_type_91),
+    ];
+
+    /// No-argument constructor rows: (type, constructor).
+    const NOARG_CTOR_TABLE: &[(u8, fn() -> ExtraData)] = &[
+        (140, ExtraData::new_for_type_140),
+        (3, ExtraData::new_for_type_3),
+        (9, ExtraData::new_for_type_9),
+        (5, ExtraData::new_for_type_5),
+        (11, ExtraData::new_for_type_11),
+        (73, ExtraData::new_for_type_73),
+        (20, ExtraData::new_for_type_20),
+        (116, ExtraData::new_for_type_116),
+        (18, ExtraData::new_for_type_18),
+        (130, ExtraData::new_for_type_130),
+        (59, ExtraData::new_for_type_59),
+        (81, ExtraData::new_for_type_81),
+        (137, ExtraData::new_for_type_137),
+        (60, ExtraData::new_for_type_60),
+        (68, ExtraData::new_for_type_68),
+        (103, ExtraData::new_for_type_103),
+        (99, ExtraData::new_for_type_99),
+        (98, ExtraData::new_for_type_98),
+        (57, ExtraData::new_for_type_57),
+        (66, ExtraData::new_for_type_66),
+        (61, ExtraData::new_for_type_61),
+        (85, ExtraData::new_for_type_85),
+    ];
+
+    /// One-argument constructor rows: (type, constructor). Type 43 is
+    /// deliberately absent: its constructor is not part of the family.
+    const ARG_CTOR_TABLE: &[(u8, fn(u32) -> ExtraData)] = &[
+        (4, ExtraData::new_for_type_4),
+        (7, ExtraData::new_for_type_7),
+        (129, ExtraData::new_for_type_129),
+        (8, ExtraData::new_for_type_8),
+        (89, ExtraData::new_for_type_89),
+        (16, ExtraData::new_for_type_16),
+        (41, ExtraData::new_for_type_41),
+        (44, ExtraData::new_for_type_44),
+        (21, ExtraData::new_for_type_21),
+        (32, ExtraData::new_for_type_32),
+        (33, ExtraData::new_for_type_33),
+        (34, ExtraData::new_for_type_34),
+        (35, ExtraData::new_for_type_35),
+        (77, ExtraData::new_for_type_77),
+        (28, ExtraData::new_for_type_28),
+        (26, ExtraData::new_for_type_26),
+        (12, ExtraData::new_for_type_12),
+        (63, ExtraData::new_for_type_63),
+        (70, ExtraData::new_for_type_70),
+    ];
+
+    /// The payload dword at +0x0C of a constructor-built entry, read
+    /// through the projection where one exists and through the typed
+    /// field where it does not.
+    fn ctor_payload(entry: &ExtraData) -> Option<u32> {
+        if let Some(v) = entry.payload_dword_at(0xC) {
+            return Some(v);
+        }
+        match entry {
+            ExtraData::ExtraDataValue8C(v) => Some(v.value),
+            ExtraData::ExtraMultiBoundData(v) => Some(v.data),
+            ExtraData::ExtraObject55(_) => None,
+            ExtraData::ExtraRegionList(v) => Some(v.region_list),
+            ExtraData::ExtraCellMusicType(v) => Some(v.value as u32),
+            ExtraData::ExtraCellClimate(v) => Some(v.climate),
+            ExtraData::ExtraCellImageSpace(v) => Some(v.image_space),
+            ExtraData::ExtraIntValue23(v) => Some(v.value as u32),
+            ExtraData::ExtraInfoGeneralTopic(v) => Some(v.value as u32),
+            ExtraData::ExtraDataValue81(v) => Some(v.value),
+            other => panic!("no ctor payload reader for {other:?}"),
+        }
+    }
+
+    #[test]
+    fn entry_table_covers_every_row() {
+        assert_eq!(ENTRY_TABLE.len(), 12);
+        for (i, a) in ENTRY_TABLE.iter().enumerate() {
+            for b in ENTRY_TABLE.iter().skip(i + 1) {
+                assert_ne!(a.0, b.0);
+            }
+        }
+    }
+
+    #[test]
+    fn remove_table_covers_every_row() {
+        assert_eq!(REMOVE_TABLE.len(), 24);
+        for (i, a) in REMOVE_TABLE.iter().enumerate() {
+            for b in REMOVE_TABLE.iter().skip(i + 1) {
+                assert_ne!(a.0, b.0);
+            }
+        }
+    }
+
+    #[test]
+    fn every_entry_accessor_returns_planted_entry() {
+        for &(data_type, accessor) in ENTRY_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(planted_entry(data_type, 0xB5B5_0001));
+            let entry = accessor(&list).expect("planted entry must be found");
+            assert_eq!(entry.type_id(), data_type);
+            // The unit classes (types 85 and 95) hold no payload;
+            // for them the type identity is the whole comparison.
+            if data_type != 85 && data_type != 95 {
+                assert_eq!(planted_payload(entry), 0xB5B5_0001, "type {data_type}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_entry_accessor_returns_none_when_type_absent() {
+        let empty = ExtraDataList::new();
+        for &(_, accessor) in ENTRY_TABLE {
+            assert_eq!(accessor(&empty), None);
+        }
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue03(ExtraDataValue03::new(0xFFFF_FFFF)));
+        for &(data_type, accessor) in ENTRY_TABLE {
+            assert_eq!(accessor(&list), None, "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_remove_accessor_removes_only_its_type() {
+        for &(data_type, remover) in REMOVE_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(ExtraData::ExtraDataValue03(ExtraDataValue03::new(0x2222_2222)));
+            list.add(planted_entry(data_type, 0x1111_1111));
+            remover(&mut list);
+            // The target (an interior slot for appended types, the
+            // head for prepended ones) is gone; the other entry and
+            // its presence bit survive.
+            assert_eq!(list.entries().len(), 1, "type {data_type}");
+            assert_eq!(list.entries()[0].type_id(), 3, "type {data_type}");
+            assert!(!list.has_type(data_type), "type {data_type}");
+            assert!(list.has_type(3), "type {data_type}");
+            assert_eq!(list.get_by_type(data_type), None, "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn remove_clears_presence_flag_even_when_entry_absent() {
+        // The removal body clears the type's presence bit even when
+        // no entry of the type is in the list.
+        for &(data_type, remover) in REMOVE_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(planted_entry(data_type, 0x1111_1111));
+            list.entries.clear();
+            remover(&mut list);
+            assert!(!list.has_type(data_type), "type {data_type}");
+            assert!(list.entries().is_empty(), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn remove_walks_chain_without_presence_flag_gate() {
+        // Unlike the lookup, the removal body does not consult the
+        // presence bit: an entry whose bit was cleared is still
+        // removed, even though the lookup no longer reports it.
+        let mut list = ExtraDataList::new();
+        list.add(planted_entry(16, 0xDEAD_BEEF));
+        list.mark_type(16, false);
+        assert_eq!(list.get_by_type(16), None);
+        list.remove_entry_for_type_16();
+        assert!(list.entries().is_empty());
+    }
+
+    #[test]
+    fn remove_first_duplicate_still_clears_presence_flag() {
+        // With two entries of one type, the removal unlinks only the
+        // head-side one, and the presence bit still falls, so the
+        // survivor is invisible to the lookup. Type 45 appends, so
+        // the first-added entry is the head-side one.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue2D(ExtraDataValue2D::new(0xAAAA_AAAA)));
+        list.add(ExtraData::ExtraDataValue2D(ExtraDataValue2D::new(0xBBBB_BBBB)));
+        list.remove_entry_for_type_45();
+        assert_eq!(list.entries().len(), 1);
+        assert_eq!(list.entries()[0].payload_dword_at(0xC), Some(0xBBBB_BBBB));
+        assert_eq!(list.get_by_type(45), None);
+    }
+
+    #[test]
+    fn ctor_tables_cover_every_row() {
+        assert_eq!(NOARG_CTOR_TABLE.len(), 22);
+        assert_eq!(ARG_CTOR_TABLE.len(), 19);
+        // Types are distinct across both tables, and the excluded
+        // type 43 appears in neither.
+        let mut types: Vec<u8> = NOARG_CTOR_TABLE.iter().map(|e| e.0).collect();
+        types.extend(ARG_CTOR_TABLE.iter().map(|e| e.0));
+        assert!(!types.contains(&43));
+        for (i, a) in types.iter().enumerate() {
+            for b in types.iter().skip(i + 1) {
+                assert_ne!(a, b);
+            }
+        }
+    }
+
+    #[test]
+    fn every_noarg_ctor_builds_zeroed_entry() {
+        for &(data_type, ctor) in NOARG_CTOR_TABLE {
+            let entry = ctor();
+            assert_eq!(entry.type_id(), data_type, "type {data_type}");
+            if let Some(payload) = ctor_payload(&entry) {
+                assert_eq!(payload, 0, "type {data_type}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_arg_ctor_stores_its_argument() {
+        for &(data_type, ctor) in ARG_CTOR_TABLE {
+            let entry = ctor(0xDEAD_BEEF);
+            assert_eq!(entry.type_id(), data_type, "type {data_type}");
+            assert_eq!(ctor_payload(&entry), Some(0xDEAD_BEEF), "type {data_type}");
+            assert_eq!(ctor_payload(&ctor(0)), Some(0), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn constructed_entries_are_found_by_lookup() {
+        for &(data_type, ctor) in NOARG_CTOR_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(ctor());
+            let found = list.get_by_type(data_type).expect("type present");
+            if let Some(payload) = ctor_payload(found) {
+                assert_eq!(payload, 0, "type {data_type}");
+            }
+        }
+        for &(data_type, ctor) in ARG_CTOR_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(ctor(0x1234_5678));
+            let found = list.get_by_type(data_type).expect("type present");
+            assert_eq!(ctor_payload(found), Some(0x1234_5678), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn new_variant_types_round_trip_through_list() {
+        // The seven single-dword variants added by this re-home:
+        // construct, add, look up with the planted dword, remove,
+        // and confirm absence with the presence bit cleared.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue2D(ExtraDataValue2D::new(0x2D2D_2D2D)));
+        assert_eq!(list.entry_for_type_45().and_then(|e| e.payload_dword_at(0xC)), Some(0x2D2D_2D2D));
+        list.remove_entry_for_type_45();
+        assert_eq!(list.get_by_type(45), None);
+        assert!(!list.has_type(45));
+
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue3E(ExtraDataValue3E::new(0x3E3E_3E3E)));
+        assert_eq!(list.get_by_type(62).and_then(|e| e.payload_dword_at(0xC)), Some(0x3E3E_3E3E));
+        list.remove_entry_for_type_62();
+        assert_eq!(list.get_by_type(62), None);
+        assert!(!list.has_type(62));
+
+        for (data_type, entry) in [
+            (94u8, ExtraData::ExtraDataValue5E(ExtraDataValue5E::new(0x5E5E_5E5E))),
+            (96, ExtraData::ExtraDataValue60(ExtraDataValue60::new(0x6060_6060))),
+            (9, ExtraData::new_for_type_9()),
+            (18, ExtraData::new_for_type_18()),
+            (130, ExtraData::new_for_type_130()),
+        ] {
+            let planted = entry.payload_dword_at(0xC);
+            let mut list = ExtraDataList::new();
+            list.add(entry);
+            let found = list.get_by_type(data_type).expect("type present");
+            assert_eq!(found.payload_dword_at(0xC), planted, "type {data_type}");
+            list.remove_by_type(data_type);
+            assert_eq!(list.get_by_type(data_type), None, "type {data_type}");
+            assert!(!list.has_type(data_type), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn teleport_ctor_row_is_not_claimed() {
+        // The type 43 constructor's argument is a pointer to a
+        // separately allocated record; this model holds the record
+        // inline, so the entry exposes no payload dword for it and
+        // no constructor of that family exists for the type.
+        assert_eq!(ExtraData::ExtraTeleport(ExtraTeleport::default()).payload_dword_at(0xC), None);
     }
 }
