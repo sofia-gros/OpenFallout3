@@ -1965,6 +1965,582 @@ impl CastTargetFieldsB {
 }
 
 
+// ---- ここから手書き残余群・第 4 弾 ----
+
+/// +0xC にビットワードを持つ所有者 (手書き残余群・第 4 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BitWordAtC {
+    /// +0xC の DWORD そのもの。
+    word: u32,
+}
+
+impl BitWordAtC {
+    /// DWORD をそのまま格納して構築する。
+    pub fn new(word: u32) -> Self {
+        Self { word }
+    }
+
+    /// 格納されている DWORD を返す。
+    pub fn word(&self) -> u32 {
+        self.word
+    }
+
+    /// 添字が 30 未満で、そのビットが立っていれば真を
+    /// 返す。添字 30 以上は常に偽である。シフト量は
+    /// 添字そのものである (30 未満では回り込みは起きない)。
+    pub fn bit(&self, index: u32) -> bool {
+        if index >= 30 {
+            return false;
+        }
+        self.word & (1u32 << index) != 0
+    }
+
+    /// 添字が 30 未満なら、そのビットだけを立て / 落とす。
+    /// 添字 30 以上では何もしない。他のビットは保存される。
+    pub fn set_bit(&mut self, index: u32, set: bool) {
+        if index >= 30 {
+            return;
+        }
+        let mask = 1u32 << index;
+        if set {
+            self.word |= mask;
+        } else {
+            self.word &= !mask;
+        }
+    }
+}
+
+/// +0xC に状態 DWORD を持つ所有者 (手書き残余群・第 4 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StateValueAtC {
+    /// +0xC の状態 DWORD。
+    state: u32,
+}
+
+impl StateValueAtC {
+    /// 状態をそのまま格納して構築する。
+    pub fn new(state: u32) -> Self {
+        Self { state }
+    }
+
+    /// 状態に対応する単精度値を返す。状態 0 は 0.25、
+    /// 1 は 0.5、2 は 0.75、3 は 1.0 であり、状態 4 は
+    /// 表を引かずに 1.0 を返す。値はいずれも実バイナリの
+    /// データ領域にある設定値表から読み取ったものである。
+    /// 状態 5 以上は原典では表の外のポインタを読むため
+    /// 定義された結果を持たず、モデルでは状態 4 と同じ
+    /// 既定値 1.0 に倒す (対象外として記録済み)。
+    pub fn value(&self) -> f32 {
+        match self.state {
+            0 => 0.25,
+            1 => 0.5,
+            2 => 0.75,
+            _ => 1.0,
+        }
+    }
+}
+
+/// キー付きスロット連鎖の 1 ノード (手書き残余群・第 4 弾)。
+/// ノードは +0x0 にキー DWORD、+0x4 にフラグバイトを持つ。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KeyedSlotNode {
+    /// +0x0 のキー DWORD。
+    key: u32,
+    /// +0x4 のフラグバイト。
+    flag: u8,
+}
+
+impl KeyedSlotNode {
+    /// キーとフラグバイトをそのまま格納して構築する。
+    pub fn new(key: u32, flag: u8) -> Self {
+        Self { key, flag }
+    }
+
+    /// 格納されているキーとフラグバイトを返す。
+    pub fn fields(&self) -> (u32, u8) {
+        (self.key, self.flag)
+    }
+}
+
+/// キー付きスロット連鎖 (手書き残余群・第 4 弾)。
+///
+/// 所有者の +0xC からスロット列が始まる。各スロットは
+/// ノード (不在の場合もある) と後続スロットへのリンクを
+/// 持つ。モデルではスロット列そのものを保持し、並びの
+/// 続きがリンクの有無に対応する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeyedSlotChain {
+    /// 走査順のスロット列 (ノード不在のスロットを含む)。
+    slots: Vec<Option<KeyedSlotNode>>,
+}
+
+impl KeyedSlotChain {
+    /// スロット列をそのまま格納して構築する。
+    pub fn new(slots: Vec<Option<KeyedSlotNode>>) -> Self {
+        Self { slots }
+    }
+
+    /// スロット列を先頭から辿り、キーが一致する最初の
+    /// ノードの位置 (0 始まり) を返す。一致が無ければ
+    /// 不在を返す。末尾スロットが空の場合はそこで走査が
+    /// 終わる (結果は不在である)。
+    pub fn find_keyed_node(&self, key: u32) -> Option<usize> {
+        self.walk_for_key(key)
+    }
+
+    /// `find_keyed_node` と同じ走査だが、こちらは各
+    /// スロットで後続リンクを先に読み取ってからキーを
+    /// 比べる原典の形に対応する。観測できる結果は
+    /// 同一である。
+    pub fn find_keyed_node_scanned(&self, key: u32) -> Option<usize> {
+        self.walk_for_key(key)
+    }
+
+    /// 走査の要素: スロットを順に調べ、空スロットは
+    /// 一致しないものとして読み飛ばす。原典では連鎖の
+    /// 途中にある空スロットのノードを無条件に参照する
+    /// ため定義された結果を持たず (対象外として記録
+    /// 済み)、モデルでは読み飛ばしとして扱う。
+    fn walk_for_key(&self, key: u32) -> Option<usize> {
+        for (index, slot) in self.slots.iter().enumerate() {
+            if let Some(node) = slot {
+                if node.key == key {
+                    return Some(index);
+                }
+            }
+        }
+        None
+    }
+
+    /// キーが一致する最初のノードのフラグバイトへ値を
+    /// 書き込む。一致するノードが無ければ何もしない。
+    /// 空スロットに行き当たった場合はそこで終わる
+    /// (原典は空スロットのノード参照で止まる)。
+    pub fn set_flag_for_key(&mut self, key: u32, value: u8) {
+        for slot in &mut self.slots {
+            let node = match slot {
+                Some(node) => node,
+                None => return,
+            };
+            if node.key == key {
+                node.flag = value;
+                return;
+            }
+        }
+    }
+}
+
+/// 種別バイトで印バイトを書き分ける項目列
+/// (手書き残余群・第 4 弾)。所有者は +0x24 に項目配列、
+/// +0x28 にその個数を持つ。モデルでは項目列そのものを
+/// 保持し、列の長さが個数に対応する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TypedItemArray {
+    /// 走査順の項目列 (不在の項目を含む)。
+    items: Vec<Option<TypedItem>>,
+}
+
+impl TypedItemArray {
+    /// 項目列をそのまま格納して構築する。
+    pub fn new(items: Vec<Option<TypedItem>>) -> Self {
+        Self { items }
+    }
+
+    /// 項目列を先頭から順に調べ、存在し、種別バイトを
+    /// 0 拡張した値が引数と等しい項目すべての印バイトへ
+    /// 値を書き込む。不在の項目は読み飛ばす。
+    pub fn set_marker_for_type(&mut self, item_type: u32, value: u8) {
+        for item in &mut self.items {
+            if let Some(item) = item {
+                if item.type_byte as u32 == item_type {
+                    item.marker_byte = value;
+                }
+            }
+        }
+    }
+}
+
+/// 種別バイトと印バイトを持つ項目 (手書き残余群・第 4 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TypedItem {
+    /// +0x0 の種別バイト。
+    type_byte: u8,
+    /// +0x3 の印バイト。
+    marker_byte: u8,
+}
+
+impl TypedItem {
+    /// 種別バイトと印バイトをそのまま格納して構築する。
+    pub fn new(type_byte: u8, marker_byte: u8) -> Self {
+        Self {
+            type_byte,
+            marker_byte,
+        }
+    }
+
+    /// 格納されている種別バイトと印バイトを返す。
+    pub fn fields(&self) -> (u8, u8) {
+        (self.type_byte, self.marker_byte)
+    }
+}
+
+/// フォーム種別表 (手書き残余群・第 4 弾)。
+///
+/// 実バイナリのグローバル表は 16 バイト間隔のエントリ列
+/// であり、対象の計算が読むのは各エントリの先頭 DWORD
+/// だけである。モデルでは先頭 DWORD の列として保持する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FormTypeTable {
+    /// エントリ順の先頭 DWORD 列。
+    entries: Vec<u32>,
+}
+
+impl FormTypeTable {
+    /// 先頭 DWORD 列をそのまま格納して構築する。
+    pub fn new(entries: Vec<u32>) -> Self {
+        Self { entries }
+    }
+}
+
+/// 候補フォーム (手書き残余群・第 4 弾)。+0x4 に
+/// 種別バイトを持つ。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CandidateForm {
+    /// +0x4 の種別バイト。
+    type_byte: u8,
+}
+
+impl CandidateForm {
+    /// 種別バイトをそのまま格納して構築する。
+    pub fn new(type_byte: u8) -> Self {
+        Self { type_byte }
+    }
+}
+
+/// アイテムの保持者 (手書き残余群・第 4 弾)。
+///
+/// アイテムの +0x14 が指す対象であり、+0x58 にフラグ
+/// DWORD、+0x98 に種別表への添字、+0x60 に候補への
+/// リンクを持つ。モデルでは対象そのものを値として
+/// 保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FormHolder {
+    /// +0x58 のフラグ DWORD。
+    flags: u32,
+    /// +0x98 の種別添字。
+    type_index: u32,
+    /// +0x60 の候補 (不在の場合もある)。
+    candidate: Option<CandidateForm>,
+}
+
+impl FormHolder {
+    /// 要素をそのまま格納して構築する。
+    pub fn new(flags: u32, type_index: u32, candidate: Option<CandidateForm>) -> Self {
+        Self {
+            flags,
+            type_index,
+            candidate,
+        }
+    }
+}
+
+/// 保持者への参照を持つアイテム (手書き残余群・第 4 弾)。
+/// 保持者はアイテムの +0x14 にあり、無条件に参照される
+/// ため値として保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LinkedFormItem {
+    /// +0x14 の保持者。
+    holder: FormHolder,
+}
+
+impl LinkedFormItem {
+    /// 保持者をそのまま格納して構築する。
+    pub fn new(holder: FormHolder) -> Self {
+        Self { holder }
+    }
+
+    /// 保持者のフラグ DWORD を返す。
+    pub fn holder_flags(&self) -> u32 {
+        self.holder.flags
+    }
+
+    /// 種別表で保持者の種別添字を引き、先頭 DWORD の
+    /// ビット 6 が立っていて、候補が存在し、その種別
+    /// バイトが 0x11 なら候補への参照を返す。どれか
+    /// 1 つでも欠ければ不在を返す。判定は表、候補の
+    /// 有無、種別バイトの順である。原典は表を添字の
+    /// 範囲検査なしに引くため、範囲外の添字は定義された
+    /// 結果を持たない (対象外として記録済み)。
+    pub fn candidate_if_type_flag_set<'a>(
+        &'a self,
+        table: &'a FormTypeTable,
+    ) -> Option<&'a CandidateForm> {
+        let entry = table.entries[self.holder.type_index as usize];
+        if (entry >> 6) & 1 == 0 {
+            return None;
+        }
+        let candidate = self.holder.candidate.as_ref()?;
+        if candidate.type_byte != 0x11 {
+            return None;
+        }
+        Some(candidate)
+    }
+}
+
+/// アイテムを持つノードの連鎖 (手書き残余群・第 4 弾)。
+///
+/// 各ノードは +0x4 にアイテム (不在の場合もある) を
+/// 持ち、+0x8 のリンクで次のノードへつながる。モデル
+/// ではノードの並びそのものを保持する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LinkedFormChain {
+    /// 先頭から順に並んだ各ノードのアイテム。
+    nodes: Vec<Option<LinkedFormItem>>,
+}
+
+impl LinkedFormChain {
+    /// ノードの並びをそのまま格納して構築する。
+    pub fn new(nodes: Vec<Option<LinkedFormItem>>) -> Self {
+        Self { nodes }
+    }
+
+    /// 保持者フラグのビット 22 が立っているアイテムが
+    /// 連鎖内にあれば真を返す。アイテムの無いノードは
+    /// 読み飛ばす。
+    pub fn any_holder_bit_22_set(&self) -> bool {
+        self.nodes.iter().any(|node| match node {
+            Some(item) => (item.holder_flags() >> 22) & 1 == 1,
+            None => false,
+        })
+    }
+
+    /// 保持者フラグと引数マスクの AND が 0 でなく、かつ
+    /// ビット 22 が落ちているアイテムが連鎖内にあれば
+    /// 真を返す。判定はアイテムごとに AND、ビットの順
+    /// である。
+    pub fn any_holder_flags_match_mask_with_bit_22_clear(&self, mask: u32) -> bool {
+        self.nodes.iter().any(|node| match node {
+            Some(item) => {
+                let flags = item.holder_flags();
+                mask & flags != 0 && (flags >> 22) & 1 == 0
+            }
+            None => false,
+        })
+    }
+
+    /// 種別表で候補が得られ、その候補が引数と同一で、
+    /// かつ保持者フラグのビット 22 が落ちているアイテム
+    /// が連鎖内にあれば真を返す。同一性はポインタの
+    /// 一致であり、値の一致ではない。
+    pub fn any_item_matching_candidate(
+        &self,
+        candidate: &CandidateForm,
+        table: &FormTypeTable,
+    ) -> bool {
+        self.nodes.iter().any(|node| match node {
+            Some(item) => match item.candidate_if_type_flag_set(table) {
+                Some(found) => {
+                    std::ptr::eq(found, candidate)
+                        && (item.holder_flags() >> 22) & 1 == 0
+                }
+                None => false,
+            },
+            None => false,
+        })
+    }
+}
+
+/// +0x0 から 4 つの DWORD が並ぶバイト順変換対象の記録
+/// (手書き残余群・第 4 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SwappableQuad {
+    /// +0x0/+0x4/+0x8/+0xC の 4 つの DWORD。
+    words: [u32; 4],
+}
+
+impl SwappableQuad {
+    /// 4 つの DWORD をそのまま格納して構築する。
+    pub fn new(words: [u32; 4]) -> Self {
+        Self { words }
+    }
+
+    /// 格納されている 4 つの DWORD を返す。
+    pub fn words(&self) -> [u32; 4] {
+        self.words
+    }
+
+    /// 4 つの DWORD すべてのバイト順を反転して格納し直す。
+    pub fn swap_all_bytes(&mut self) {
+        for word in &mut self.words {
+            *word = word.swap_bytes();
+        }
+    }
+}
+
+/// +0x0 から 8 つの DWORD が並ぶバイト順変換対象の記録
+/// (手書き残余群・第 4 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SwappableEightWords {
+    /// +0x0 から +0x1C までの 8 つの DWORD。
+    words: [u32; 8],
+}
+
+impl SwappableEightWords {
+    /// 8 つの DWORD をそのまま格納して構築する。
+    pub fn new(words: [u32; 8]) -> Self {
+        Self { words }
+    }
+
+    /// 格納されている 8 つの DWORD を返す。
+    pub fn words(&self) -> [u32; 8] {
+        self.words
+    }
+
+    /// 8 つの DWORD すべてのバイト順を反転して格納し直す。
+    pub fn swap_all_bytes(&mut self) {
+        for word in &mut self.words {
+            *word = word.swap_bytes();
+        }
+    }
+}
+
+/// +0x0 から 9 つの DWORD が並ぶバイト順変換対象の記録
+/// (手書き残余群・第 4 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SwappableNineWords {
+    /// +0x0 から +0x20 までの 9 つの DWORD。
+    words: [u32; 9],
+}
+
+impl SwappableNineWords {
+    /// 9 つの DWORD をそのまま格納して構築する。
+    pub fn new(words: [u32; 9]) -> Self {
+        Self { words }
+    }
+
+    /// 格納されている 9 つの DWORD を返す。
+    pub fn words(&self) -> [u32; 9] {
+        self.words
+    }
+
+    /// 9 つの DWORD すべてのバイト順を反転して格納し直す。
+    pub fn swap_all_bytes(&mut self) {
+        for word in &mut self.words {
+            *word = word.swap_bytes();
+        }
+    }
+}
+
+/// +0xC に 4 DWORD ブロックへのリンクを持つ所有者
+/// (手書き残余群・第 4 弾)。ブロックはリンク先の
+/// +0x0 から並ぶ。モデルではブロックそのものを
+/// 値として保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct QuadDwordLink {
+    /// リンク先の 4 つの DWORD (リンクが無ければ不在)。
+    linked: Option<[u32; 4]>,
+}
+
+impl QuadDwordLink {
+    /// リンク先ブロックをそのまま格納して構築する。
+    pub fn new(linked: Option<[u32; 4]>) -> Self {
+        Self { linked }
+    }
+
+    /// 相手と異なるかどうかを返す。両方ともリンクが
+    /// 無ければ偽、片方だけ無ければ真、両方あれば
+    /// 4 つの DWORD を順に比べ 1 つでも異なれば真。
+    pub fn differs_from(&self, other: &QuadDwordLink) -> bool {
+        match (self.linked, other.linked) {
+            (None, None) => false,
+            (Some(mine), Some(theirs)) => mine != theirs,
+            _ => true,
+        }
+    }
+}
+
+/// +0xC に 2 DWORD ブロックへのリンクを持つ所有者
+/// (手書き残余群・第 4 弾)。ブロックはリンク先の
+/// +0x0 から並ぶ。モデルではブロックそのものを
+/// 値として保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PairDwordLink {
+    /// リンク先の 2 つの DWORD (リンクが無ければ不在)。
+    linked: Option<[u32; 2]>,
+}
+
+impl PairDwordLink {
+    /// リンク先ブロックをそのまま格納して構築する。
+    pub fn new(linked: Option<[u32; 2]>) -> Self {
+        Self { linked }
+    }
+
+    /// 相手と異なるかどうかを返す。両方ともリンクが
+    /// 無ければ偽、片方だけ無ければ真、両方あれば
+    /// 2 つの DWORD を順に比べ 1 つでも異なれば真。
+    pub fn differs_from(&self, other: &PairDwordLink) -> bool {
+        match (self.linked, other.linked) {
+            (None, None) => false,
+            (Some(mine), Some(theirs)) => mine != theirs,
+            _ => true,
+        }
+    }
+}
+
+/// ペア連鎖の先頭 (手書き残余群・第 4 弾)。
+///
+/// 先頭の +0x8 から (値 DWORD, 後続リンク) のペアが
+/// 始まり、先頭ペアは +0x8 に印バイトを持つ。モデル
+/// では印バイトと値列を保持し、値列の長さが連鎖の
+/// 長さに対応する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PairChainHead {
+    /// 先頭ペアの +0x8 の印バイト。
+    marker_byte: u8,
+    /// 走査順のペア値 DWORD 列。
+    values: Vec<u32>,
+}
+
+impl PairChainHead {
+    /// 印バイトと値列をそのまま格納して構築する。
+    pub fn new(marker_byte: u8, values: Vec<u32>) -> Self {
+        Self {
+            marker_byte,
+            values,
+        }
+    }
+}
+
+/// +0xC にペア連鎖へのリンクを持つ所有者
+/// (手書き残余群・第 4 弾)。モデルでは連鎖の先頭
+/// そのものを値として保持する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PairChainHolder {
+    /// リンク先の連鎖先頭 (リンクが無ければ不在)。
+    linked: Option<PairChainHead>,
+}
+
+impl PairChainHolder {
+    /// リンク先の先頭をそのまま格納して構築する。
+    pub fn new(linked: Option<PairChainHead>) -> Self {
+        Self { linked }
+    }
+
+    /// 相手と異なるかどうかを返す。両方ともリンクが
+    /// 無ければ偽、片方だけ無ければ真、両方あれば
+    /// まず印バイトを比べ、次に値列を順に比べて
+    /// 長さも含め 1 つでも異なれば真。
+    pub fn differs_from(&self, other: &PairChainHolder) -> bool {
+        match (&self.linked, &other.linked) {
+            (None, None) => false,
+            (Some(mine), Some(theirs)) => {
+                mine.marker_byte != theirs.marker_byte || mine.values != theirs.values
+            }
+            _ => true,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2797,4 +3373,266 @@ mod tests {
         assert!(target.differs_from_cast_source(None));
         assert!(target.differs_from_cast_source(Some(&CastSourceFieldsB::new(0xBEEF, 0x5B))));
     }
+    #[test]
+    fn bit_word_at_c_tests_and_sets_bits_below_30() {
+        let mut word = BitWordAtC::new(0b1010);
+        assert!(word.bit(1));
+        assert!(word.bit(3));
+        assert!(!word.bit(0));
+        assert!(!word.bit(29));
+        // 添字 30 以上はワードの内容によらず常に偽。
+        let all = BitWordAtC::new(u32::MAX);
+        assert!(!all.bit(30));
+        assert!(!all.bit(31));
+        assert!(!all.bit(1000));
+        word.set_bit(0, true);
+        assert_eq!(word.word(), 0b1011);
+        word.set_bit(3, false);
+        assert_eq!(word.word(), 0b0011);
+        // 添字 30 以上では何もしない。
+        word.set_bit(30, true);
+        word.set_bit(31, false);
+        assert_eq!(word.word(), 0b0011);
+        // 最高の有効添字 29 は通常どおり扱う。
+        word.set_bit(29, true);
+        assert_eq!(word.word(), 0b0011 | (1 << 29));
+    }
+
+    #[test]
+    fn state_value_at_c_uses_the_binary_table() {
+        assert_eq!(StateValueAtC::new(0).value(), 0.25);
+        assert_eq!(StateValueAtC::new(1).value(), 0.5);
+        assert_eq!(StateValueAtC::new(2).value(), 0.75);
+        assert_eq!(StateValueAtC::new(3).value(), 1.0);
+        assert_eq!(StateValueAtC::new(4).value(), 1.0);
+    }
+
+    #[test]
+    fn keyed_slot_chain_search_and_flag_write() {
+        let mut chain = KeyedSlotChain::new(vec![
+            Some(KeyedSlotNode::new(7, 0)),
+            None,
+            Some(KeyedSlotNode::new(9, 0)),
+            Some(KeyedSlotNode::new(9, 1)),
+        ]);
+        assert_eq!(chain.find_keyed_node(7), Some(0));
+        // 最初の一致が返る。
+        assert_eq!(chain.find_keyed_node(9), Some(2));
+        assert_eq!(chain.find_keyed_node(3), None);
+        assert_eq!(chain.find_keyed_node_scanned(9), Some(2));
+        assert_eq!(chain.find_keyed_node_scanned(3), None);
+        // 空スロットより前にある一致へは書き込める。
+        chain.set_flag_for_key(7, 0xAB);
+        // 空スロットに行き当たると、後方の一致には届かない。
+        chain.set_flag_for_key(9, 0xCD);
+        let fields: Vec<Option<(u32, u8)>> = vec![
+            Some((7, 0xAB)),
+            None,
+            Some((9, 0)),
+            Some((9, 1)),
+        ];
+        assert_eq!(
+            chain,
+            KeyedSlotChain::new(
+                fields
+                    .into_iter()
+                    .map(|slot| slot.map(|(key, flag)| KeyedSlotNode::new(key, flag)))
+                    .collect()
+            )
+        );
+        // 空スロットが無い連鎖では後方の一致にも書き込める。
+        let mut chain = KeyedSlotChain::new(vec![
+            Some(KeyedSlotNode::new(1, 0)),
+            Some(KeyedSlotNode::new(2, 0)),
+        ]);
+        chain.set_flag_for_key(2, 0x55);
+        chain.set_flag_for_key(8, 0x66);
+        assert_eq!(
+            chain,
+            KeyedSlotChain::new(vec![
+                Some(KeyedSlotNode::new(1, 0)),
+                Some(KeyedSlotNode::new(2, 0x55)),
+            ])
+        );
+    }
+
+    #[test]
+    fn typed_item_array_sets_marker_only_on_matching_type() {
+        let mut array = TypedItemArray::new(vec![
+            Some(TypedItem::new(0x11, 0)),
+            None,
+            Some(TypedItem::new(0x22, 0)),
+            Some(TypedItem::new(0x11, 3)),
+        ]);
+        array.set_marker_for_type(0x11, 0x7F);
+        assert_eq!(
+            array,
+            TypedItemArray::new(vec![
+                Some(TypedItem::new(0x11, 0x7F)),
+                None,
+                Some(TypedItem::new(0x22, 0)),
+                Some(TypedItem::new(0x11, 0x7F)),
+            ])
+        );
+        // 種別バイトは 0 拡張で比べるため、256 以上の
+        // 引数はどの項目にも一致しない。
+        array.set_marker_for_type(0x111, 0x01);
+        assert_eq!(
+            array,
+            TypedItemArray::new(vec![
+                Some(TypedItem::new(0x11, 0x7F)),
+                None,
+                Some(TypedItem::new(0x22, 0)),
+                Some(TypedItem::new(0x11, 0x7F)),
+            ])
+        );
+    }
+
+    #[test]
+    fn linked_form_item_candidate_is_gated_by_table_flag_and_type_byte() {
+        let table = FormTypeTable::new(vec![0x40, 0x00, 0xC0]);
+        let candidate = CandidateForm::new(0x11);
+        let item = LinkedFormItem::new(FormHolder::new(0, 0, Some(candidate)));
+        assert!(item.candidate_if_type_flag_set(&table).is_some());
+        // ビット 6 が落ちている表エントリでは得られない。
+        let item = LinkedFormItem::new(FormHolder::new(0, 1, Some(candidate)));
+        assert!(item.candidate_if_type_flag_set(&table).is_none());
+        // ビット 7 だけでは足りない (判定はビット 6)。
+        let item = LinkedFormItem::new(FormHolder::new(0, 2, Some(candidate)));
+        assert!(item.candidate_if_type_flag_set(&table).is_some());
+        // 候補が無ければ得られない。
+        let item = LinkedFormItem::new(FormHolder::new(0, 0, None));
+        assert!(item.candidate_if_type_flag_set(&table).is_none());
+        // 種別バイトが 0x11 でなければ得られない。
+        let item = LinkedFormItem::new(FormHolder::new(
+            0,
+            0,
+            Some(CandidateForm::new(0x12)),
+        ));
+        assert!(item.candidate_if_type_flag_set(&table).is_none());
+    }
+
+    #[test]
+    fn linked_form_chain_predicates_follow_holder_flags() {
+        let set = 1 << 22;
+        let clear = 0;
+        let chain = LinkedFormChain::new(vec![
+            None,
+            Some(LinkedFormItem::new(FormHolder::new(clear, 0, None))),
+            Some(LinkedFormItem::new(FormHolder::new(set, 0, None))),
+        ]);
+        assert!(chain.any_holder_bit_22_set());
+        let chain = LinkedFormChain::new(vec![
+            Some(LinkedFormItem::new(FormHolder::new(set | (1 << 21), 0, None))),
+            None,
+        ]);
+        assert!(chain.any_holder_bit_22_set());
+        let chain = LinkedFormChain::new(vec![Some(LinkedFormItem::new(FormHolder::new(
+            clear, 0, None,
+        )))]);
+        assert!(!chain.any_holder_bit_22_set());
+        // マスク判定: AND が 0 でなくビット 22 が落ちている
+        // アイテムだけが数える。
+        let chain = LinkedFormChain::new(vec![
+            Some(LinkedFormItem::new(FormHolder::new(set | 0x4, 0, None))),
+            Some(LinkedFormItem::new(FormHolder::new(0x4, 0, None))),
+        ]);
+        assert!(chain.any_holder_flags_match_mask_with_bit_22_clear(0x4));
+        let chain = LinkedFormChain::new(vec![Some(LinkedFormItem::new(FormHolder::new(
+            set | 0x4,
+            0,
+            None,
+        )))]);
+        assert!(!chain.any_holder_flags_match_mask_with_bit_22_clear(0x4));
+        assert!(!chain.any_holder_flags_match_mask_with_bit_22_clear(0x2));
+        let chain = LinkedFormChain::new(vec![Some(LinkedFormItem::new(FormHolder::new(
+            0x4, 0, None,
+        )))]);
+        assert!(!chain.any_holder_flags_match_mask_with_bit_22_clear(0x0));
+    }
+
+    #[test]
+    fn linked_form_chain_candidate_match_uses_identity_and_bit_22() {
+        let table = FormTypeTable::new(vec![0x40]);
+        let candidate = CandidateForm::new(0x11);
+        let other = CandidateForm::new(0x11);
+        let holder = FormHolder::new(0, 0, Some(candidate));
+        let chain = LinkedFormChain::new(vec![Some(LinkedFormItem::new(holder))]);
+        // 値が同じでも別の対象では一致しない。
+        assert!(!chain.any_item_matching_candidate(&other, &table));
+        // 同一の対象で、ビット 22 が落ちていれば一致する。
+        let target = chain.nodes[0]
+            .as_ref()
+            .unwrap()
+            .candidate_if_type_flag_set(&table)
+            .unwrap();
+        assert!(chain.any_item_matching_candidate(target, &table));
+        // ビット 22 が立っていれば一致しない。
+        let chain = LinkedFormChain::new(vec![Some(LinkedFormItem::new(FormHolder::new(
+            1 << 22,
+            0,
+            Some(candidate),
+        )))]);
+        let target = chain.nodes[0]
+            .as_ref()
+            .unwrap()
+            .candidate_if_type_flag_set(&table)
+            .unwrap();
+        assert!(!chain.any_item_matching_candidate(target, &table));
+    }
+
+    #[test]
+    fn swappable_word_groups_swap_every_word() {
+        let mut quad = SwappableQuad::new([0x01020304, 0, 0xFFFFFFFF, 0x80000001]);
+        quad.swap_all_bytes();
+        assert_eq!(quad.words(), [0x04030201, 0, 0xFFFFFFFF, 0x01000080]);
+        let mut eight = SwappableEightWords::new([0x01020304; 8]);
+        eight.swap_all_bytes();
+        assert_eq!(eight.words(), [0x04030201; 8]);
+        let mut nine = SwappableNineWords::new([0xA0B0C0D0; 9]);
+        nine.swap_all_bytes();
+        assert_eq!(nine.words(), [0xD0C0B0A0; 9]);
+        // 2 回反転すると元に戻る。
+        nine.swap_all_bytes();
+        assert_eq!(nine.words(), [0xA0B0C0D0; 9]);
+    }
+
+    #[test]
+    fn dword_link_difference_covers_presence_and_values() {
+        let quad_none = QuadDwordLink::new(None);
+        let quad_a = QuadDwordLink::new(Some([1, 2, 3, 4]));
+        let quad_a2 = QuadDwordLink::new(Some([1, 2, 3, 4]));
+        let quad_b = QuadDwordLink::new(Some([1, 2, 3, 5]));
+        assert!(!quad_none.differs_from(&quad_none));
+        assert!(quad_none.differs_from(&quad_a));
+        assert!(quad_a.differs_from(&quad_none));
+        assert!(!quad_a.differs_from(&quad_a2));
+        assert!(quad_a.differs_from(&quad_b));
+        let pair_none = PairDwordLink::new(None);
+        let pair_a = PairDwordLink::new(Some([7, 8]));
+        let pair_b = PairDwordLink::new(Some([7, 9]));
+        assert!(!pair_none.differs_from(&pair_none));
+        assert!(pair_none.differs_from(&pair_a));
+        assert!(!pair_a.differs_from(&PairDwordLink::new(Some([7, 8]))));
+        assert!(pair_a.differs_from(&pair_b));
+    }
+
+    #[test]
+    fn pair_chain_difference_covers_marker_values_and_length() {
+        let none = PairChainHolder::new(None);
+        let head_a = PairChainHolder::new(Some(PairChainHead::new(1, vec![10, 20])));
+        let head_a2 = PairChainHolder::new(Some(PairChainHead::new(1, vec![10, 20])));
+        let head_marker = PairChainHolder::new(Some(PairChainHead::new(2, vec![10, 20])));
+        let head_value = PairChainHolder::new(Some(PairChainHead::new(1, vec![10, 21])));
+        let head_longer = PairChainHolder::new(Some(PairChainHead::new(1, vec![10, 20, 30])));
+        assert!(!none.differs_from(&none));
+        assert!(none.differs_from(&head_a));
+        assert!(head_a.differs_from(&none));
+        assert!(!head_a.differs_from(&head_a2));
+        assert!(head_a.differs_from(&head_marker));
+        assert!(head_a.differs_from(&head_value));
+        assert!(head_a.differs_from(&head_longer));
+        assert!(head_longer.differs_from(&head_a));
+    }
+
 }
