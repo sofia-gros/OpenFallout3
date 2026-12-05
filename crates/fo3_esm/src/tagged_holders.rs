@@ -2103,17 +2103,19 @@ pub struct ScaleReference {
 pub struct ScaleEntry {
     /// The entry's reference (absent for none).
     pub reference: Option<ScaleReference>,
-    /// The entry's signed value.
-    pub value: i32,
+    /// The entry's value dword, read unsigned.
+    pub value: u32,
 }
 
 /// Run the global scale pass over the entries in order:
 /// an entry with no reference is skipped, as is one
 /// whose reference flags have bit eleven set or bit
 /// five set. For the rest, the amount is the entry's
-/// value times the scale — carried here as an explicit
-/// parameter — as a single-precision product. When the
-/// global mode word — also an explicit parameter —
+/// value — read unsigned — times the scale — carried
+/// here as an explicit parameter — computed in extended
+/// precision and rounded once to single precision.
+/// When the global mode word — also an explicit
+/// parameter —
 /// equals one, the query call (a supplied call) runs on
 /// the reference: a true answer runs the pair call (a
 /// supplied call) with the amount, zero, and zero; a
@@ -2138,7 +2140,7 @@ pub fn scale_references(
         if reference.flags >> 11 & 1 != 0 || reference.flags >> 5 & 1 != 0 {
             continue;
         }
-        let amount = entry.value as f32 * scale;
+        let amount = (f64::from(entry.value) * f64::from(scale)) as f32;
         if global_mode == 1 {
             if query(reference) {
                 apply_pair(reference, amount, 0.0, 0);
@@ -2190,7 +2192,9 @@ impl AttachOwner {
     /// and its result is stored into the slot; the
     /// register call (a supplied call) then runs with
     /// the argument, the same kind word five, and the
-    /// created object's identity. The stored object is
+    /// stored object's identity — unconditionally, so a
+    /// failed creation registers too, with identity zero
+    /// for the empty stored object. The stored object is
     /// then checked: an absent inner value, or an inner
     /// value of zero, runs the release call (a supplied
     /// call) on it and empties the slot. At the end,
@@ -2209,9 +2213,7 @@ impl AttachOwner {
         };
         if data.object.is_none() {
             data.object = create();
-            if let Some(object) = data.object {
-                register(arg, 5, object.id);
-            }
+            register(arg, 5, data.object.map_or(0, |object| object.id));
             let clear = match data.object {
                 Some(object) => matches!(object.inner_value, None | Some(0)),
                 None => false,
@@ -5149,7 +5151,7 @@ mod tests {
             ScaleEntry { reference: Some(ScaleReference { id: 2, flags: 1 << 11 }), value: 5 },
             ScaleEntry { reference: Some(ScaleReference { id: 3, flags: 1 << 5 }), value: 7 },
             ScaleEntry { reference: None, value: 11 },
-            ScaleEntry { reference: Some(ScaleReference { id: 4, flags: 0 }), value: -2 },
+            ScaleEntry { reference: Some(ScaleReference { id: 4, flags: 0 }), value: 4_294_967_294 },
         ];
         let log = std::cell::RefCell::new(Vec::new());
         let mut query = |reference: &ScaleReference| reference.id == 1;
@@ -5165,13 +5167,23 @@ mod tests {
         scale_references(&entries, 0.5, 1, &mut query, &mut apply_pair, &mut apply_flagged, &mut manager_apply);
         assert_eq!(
             *log.borrow(),
-            vec![("pair", 1, 1.5, 0.0, 0), ("flagged", 4, -1.0, 0.0, 1)]
+            vec![("pair", 1, 1.5, 0.0, 0), ("flagged", 4, 2_147_483_648.0, 0.0, 1)]
         );
         log.borrow_mut().clear();
         scale_references(&entries, 0.5, 2, &mut query, &mut apply_pair, &mut apply_flagged, &mut manager_apply);
         assert_eq!(
             *log.borrow(),
-            vec![("manager", 1, 1.5, 0.0, 1), ("manager", 4, -1.0, 0.0, 1)]
+            vec![("manager", 1, 1.5, 0.0, 1), ("manager", 4, 2_147_483_648.0, 0.0, 1)]
+        );
+        // The product rounds once: the exact product of
+        // 16777217 and 3.0 rounds up, where rounding the
+        // value to single precision first would lose it.
+        let entries = vec![ScaleEntry { reference: Some(ScaleReference { id: 5, flags: 0 }), value: 16_777_217 }];
+        log.borrow_mut().clear();
+        scale_references(&entries, 3.0, 2, &mut query, &mut apply_pair, &mut apply_flagged, &mut manager_apply);
+        assert_eq!(
+            *log.borrow(),
+            vec![("manager", 5, 50_331_652.0, 0.0, 1)]
         );
     }
 
@@ -5209,10 +5221,16 @@ mod tests {
         assert_eq!(owner.data.unwrap().object, None);
         assert_eq!(owner.data.unwrap().use_count, 7);
 
-        // A failed creation stores nothing and counts nothing.
+        // A failed creation still registers — with identity
+        // zero for the empty stored object — stores nothing,
+        // and counts nothing.
         let mut owner = AttachOwner { data: Some(AttachData { object: None, use_count: 0 }) };
         let mut create = || -> Option<AttachObject> { None };
+        let registered = std::cell::Cell::new((0, 0, 0));
+        let mut register = |arg: i32, kind: u32, id: u32| registered.set((arg, kind, id));
         owner.ensure_object(1, &mut create, &mut register, &mut release);
+        assert_eq!(registered.get(), (1, 5, 0));
+        assert_eq!(owner.data.unwrap().object, None);
         assert_eq!(owner.data.unwrap().use_count, 0);
     }
 
