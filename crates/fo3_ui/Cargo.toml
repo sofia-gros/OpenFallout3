@@ -1,0 +1,11 @@
+[package]
+name = "fo3_ui"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+fo3_esm = { path = "../fo3_esm" }
+
+[dev-dependencies]
+fo3_bsa = { path = "../fo3_bsa" }
+fo3_vfs = { path = "../fo3_vfs" }

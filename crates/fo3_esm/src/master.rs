@@ -1,0 +1,846 @@
+//! ESM マスター定義キャッシュ
+//!
+//! 参照元: Gamebryo 2.6 `NiStream`, Bethesda ESM/BSA 構造, `knowledge/gamebryo_resource_management_and_caching.md`
+//!
+//! `Fallout3.esm` に含まれる静的マスターレコード（3Dモデル定義、アクター、防具、衣装、髪型、レベルドアイテム、光源）
+//! をゲーム起動時に一度だけ走査・パースし、メモリ上に常駐させるための構造体を提供します。
+
+use std::collections::HashMap;
+use std::io::{self, Read, Seek};
+use std::path::Path;
+
+use crate::load_order::LoadOrder;
+use crate::reader::{BaseObjectInfo, EsmReader};
+use crate::records::armo::ArmorRecord;
+use crate::records::avif::ActorValueRecord;
+use crate::records::bptd::BodyPartDataRecord;
+use crate::records::clas::ClassRecord;
+use crate::records::crea::CreatureRecord;
+use crate::records::csty::CombatStyleRecord;
+use crate::records::eyes::EyesRecord;
+use crate::records::fact::FactionRecord;
+use crate::records::hdpt::HeadPartRecord;
+use crate::records::ipct::{ImpactDatasetRecord, ImpactRecord};
+use crate::records::lvlc::{LeveledCreatureRecord, RagdollRecord};
+use crate::records::perk::PerkRecord;
+use crate::records::proj::{ExplosionRecord, ProjectileRecord};
+use crate::records::race::RaceRecord;
+use crate::records::climate::ClmtRecord;
+use crate::records::grass_tree::{GrasRecord, TreeRecord};
+use crate::records::lgtm::LgtmRecord;
+use crate::records::region::RegnRecord;
+use crate::records::tact::TactRecord;
+use crate::records::vtyp::VoiceTypeRecord;
+use crate::records::efsh::EffectShaderRecord;
+use crate::records::ench::EnchantmentRecord;
+use crate::records::ingr::IngredientRecord;
+use crate::records::mgef::MagicEffectRecord;
+use crate::records::misc_items::AlchRecord;
+use crate::records::spel::SpellRecord;
+use crate::records::water::{PwatRecord, WatrRecord};
+use crate::records::weather::WthrRecord;
+use crate::records::aspc::AspcRecord;
+use crate::records::musc::MuscRecord;
+use crate::records::note::NoteRecord;
+use crate::records::dial::{DialRecord, InfoRecord};
+use crate::records::equipment::{AmmoRecord, WeapRecord};
+use crate::records::items::GmstValue;
+use crate::records::hair::HairRecord;
+use crate::records::idle::IdleRecord;
+use crate::records::image_space::{ImadRecord, ImgsRecord};
+use crate::records::light::LightRecord;
+use crate::records::lvli::LvliRecord;
+use crate::records::mesg::MesgRecord;
+use crate::records::npc::NpcRecord;
+use crate::records::otft::OtftRecord;
+use crate::records::pack::PackRecord;
+use crate::records::quest::QuestRecord;
+use crate::records::scpt::ScptRecord;
+use crate::records::soun::SounRecord;
+use crate::types::FormId;
+
+/// ESM ファイル全体の静的マスター定義をキャッシュする構造体。
+///
+/// セル間遷移（テレポート）のたびに 1GB 超の ESM 全体を再スキャンすることを防ぎ、
+/// 数値 FormID からの高速な O(1) 逆引きを実現します。
+#[derive(Clone, Debug, Default)]
+pub struct EsmMasterContext {
+    /// FormID から 3D モデル情報 (STAT, DOOR, CONT, ACTI, FURN, etc.) へのマップ
+    pub model_map: HashMap<FormId, BaseObjectInfo>,
+    /// FormID から NPC 定義レコードへのマップ
+    pub npc_map: HashMap<FormId, NpcRecord>,
+    /// FormID から防具レコードへのマップ
+    pub armor_map: HashMap<FormId, ArmorRecord>,
+    /// FormID から衣装レコードへのマップ
+    pub outfit_map: HashMap<FormId, OtftRecord>,
+    /// FormID から髪型レコードへのマップ
+    pub hair_map: HashMap<FormId, HairRecord>,
+    /// FormID からレベルドアイテムへのマップ
+    pub lvli_map: HashMap<FormId, LvliRecord>,
+    /// FormID から光源定義レコードへのマップ
+    pub light_map: HashMap<FormId, LightRecord>,
+    /// FormID からスクリプトレコードへのマップ (SCPT)
+    pub script_map: HashMap<FormId, ScptRecord>,
+    /// FormID からクエストレコードへのマップ (QUST)
+    pub quest_map: HashMap<FormId, QuestRecord>,
+    /// EditorID (大文字正規化) から Quest FormID へのインデックス
+    pub quest_edid_map: HashMap<String, FormId>,
+    /// FormID から AI パッケージレコードへのマップ (PACK)
+    pub pack_map: HashMap<FormId, PackRecord>,
+    /// FormID から Idle アニメーションレコードへのマップ (IDLE)
+    /// PACK の `IDLA` (Idle Collection) が参照し、`MODL` に KF ファイルパスを持つ
+    pub idle_map: HashMap<FormId, IdleRecord>,
+    /// FormID からメッセージレコードへのマップ (MESG)
+    pub mesg_map: HashMap<FormId, MesgRecord>,
+    /// EditorID (大文字正規化) から Message FormID へのインデックス
+    pub mesg_edid_map: HashMap<String, FormId>,
+    /// FormID からサウンドレコードへのマップ (SOUN)
+    pub soun_map: HashMap<FormId, SounRecord>,
+    /// EditorID (大文字正規化) から Sound FormID へのインデックス
+    pub soun_edid_map: HashMap<String, FormId>,
+    /// トピック EDID (大文字正規化) から (DIAL, 所属 INFO リスト) へのマップ
+    pub topic_map: HashMap<String, (DialRecord, Vec<InfoRecord>)>,
+    /// FormID から INFO レコードへのマップ
+    pub info_map: HashMap<FormId, InfoRecord>,
+    /// FormID から NavMesh レコードへのマップ (NAVM)
+    pub navm_map: HashMap<FormId, crate::records::navm::NavMeshRecord>,
+    /// FormID からクリーチャー定義レコードへのマップ (CREA)
+    pub creature_map: HashMap<FormId, CreatureRecord>,
+    /// FormID からレベルドクリーチャーレコードへのマップ (LVLC)
+    pub leveled_creature_map: HashMap<FormId, LeveledCreatureRecord>,
+    /// FormID からラグドールレコードへのマップ (RGDL)
+    pub ragdoll_map: HashMap<FormId, RagdollRecord>,
+    /// FormID から飛翔体レコードへのマップ (PROJ)
+    pub projectile_map: HashMap<FormId, ProjectileRecord>,
+    /// FormID から爆発レコードへのマップ (EXPL)
+    pub explosion_map: HashMap<FormId, ExplosionRecord>,
+    /// FormID からインパクトレコードへのマップ (IPCT)
+    pub impact_map: HashMap<FormId, ImpactRecord>,
+    /// FormID からインパクトデータセットへのマップ (IPDS)
+    pub impact_dataset_map: HashMap<FormId, ImpactDatasetRecord>,
+    /// FormID から戦闘スタイルレコードへのマップ (CSTY)
+    pub combat_style_map: HashMap<FormId, CombatStyleRecord>,
+    /// FormID から体部位データレコードへのマップ (BPTD)
+    pub body_part_map: HashMap<FormId, BodyPartDataRecord>,
+    /// GMST (ゲーム設定) を EDID で引くマップ (Phase 7 で追加)
+    pub gmst_map: HashMap<String, GmstValue>,
+    /// WEAP (武器) マップ (Phase 7 で追加)
+    pub weapon_map: HashMap<FormId, WeapRecord>,
+    /// AMMO (弾薬) マップ (Phase 7 で追加)
+    pub ammo_map: HashMap<FormId, AmmoRecord>,
+    /// FormID から種族レコードへのマップ (RACE)
+    pub race_map: HashMap<FormId, RaceRecord>,
+    /// FormID からアクター値定義へのマップ (AVIF)
+    pub actor_value_map: HashMap<FormId, ActorValueRecord>,
+    /// FormID からパークレコードへのマップ (PERK)
+    pub perk_map: HashMap<FormId, PerkRecord>,
+    /// FormID からファクションレコードへのマップ (FACT)
+    pub faction_map: HashMap<FormId, FactionRecord>,
+    /// FormID からクラスレコードへのマップ (CLAS)
+    pub class_map: HashMap<FormId, ClassRecord>,
+    /// FormID から目レコードへのマップ (EYES)
+    pub eyes_map: HashMap<FormId, EyesRecord>,
+    /// FormID から頭部パーツレコードへのマップ (HDPT)
+    pub head_part_map: HashMap<FormId, HeadPartRecord>,
+    /// FormID からボイスタイプレコードへのマップ (VTYP)
+    pub voice_type_map: HashMap<FormId, VoiceTypeRecord>,
+    /// FormID から会話アクティベーターへのマップ (TACT) (Phase 11a)
+    pub talking_activator_map: HashMap<FormId, TactRecord>,
+    /// FormID からスペルレコードへのマップ (SPEL) (Phase 10a)
+    pub spell_map: HashMap<FormId, SpellRecord>,
+    /// FormID から魔法効果定義へのマップ (MGEF) (Phase 10a)
+    pub magic_effect_map: HashMap<FormId, MagicEffectRecord>,
+    /// FormID からエンチャントレコードへのマップ (ENCH) (Phase 10a)
+    pub enchantment_map: HashMap<FormId, EnchantmentRecord>,
+    /// FormID からエフェクトシェーダレコードへのマップ (EFSH) (Phase 10a)
+    pub effect_shader_map: HashMap<FormId, EffectShaderRecord>,
+    /// FormID から摂取アイテムレコードへのマップ (ALCH) (Phase 10a)
+    pub alch_map: HashMap<FormId, AlchRecord>,
+    /// FormID から素材レコードへのマップ (INGR) (Phase 10a)
+    pub ingredient_map: HashMap<FormId, IngredientRecord>,
+    /// FormID から天候レコードへのマップ (WTHR、Phase 10b)
+    pub weather_map: HashMap<FormId, WthrRecord>,
+    /// FormID から気候レコードへのマップ (CLMT、Phase 10b)
+    pub climate_map: HashMap<FormId, ClmtRecord>,
+    /// FormID から水タイプへのマップ (WATR、Phase 10b)
+    pub water_map: HashMap<FormId, WatrRecord>,
+    /// FormID から配置可能水面へのマップ (PWAT、Phase 10b)
+    pub placeable_water_map: HashMap<FormId, PwatRecord>,
+    /// FormID からリージョンへのマップ (REGN、Phase 10b)
+    pub region_map: HashMap<FormId, RegnRecord>,
+    /// FormID からライティングテンプレートへのマップ (LGTM、Phase 10b)
+    pub lighting_template_map: HashMap<FormId, LgtmRecord>,
+    /// FormID から草レコードへのマップ (GRAS、Phase 10b)
+    pub grass_map: HashMap<FormId, GrasRecord>,
+    /// FormID から木レコードへのマップ (TREE、Phase 10b)
+    pub tree_map: HashMap<FormId, TreeRecord>,
+    /// FormID からイメージスペースレコードへのマップ (IMGS, Phase 10c)
+    pub imgs_map: HashMap<FormId, ImgsRecord>,
+    /// FormID からイメージスペース修飾レコードへのマップ (IMAD, Phase 10c)
+    pub imad_map: HashMap<FormId, ImadRecord>,
+    /// IMAD を EDID (大文字) で引く索引 (スクリプト VM の名前指定用, Phase 10c)
+    pub imad_edid_map: HashMap<String, FormId>,
+    /// FormID から音楽レコードへのマップ (MUSC、Phase 11b)
+    pub musc_map: HashMap<FormId, MuscRecord>,
+    /// MUSC を EDID (大文字) で引く索引 (音楽状態ロジックの名前指定用, Phase 11b)
+    pub musc_edid_map: HashMap<String, FormId>,
+    /// FormID からノートレコードへのマップ (NOTE、Phase 11b)
+    pub note_map: HashMap<FormId, NoteRecord>,
+    /// FormID からトーキングアクティベーターへのマップ (TACT、Phase 11b)
+    pub tact_map: HashMap<FormId, TactRecord>,
+    /// FormID から音響空間へのマップ (ASPC、Phase 11b)
+    pub aspc_map: HashMap<FormId, AspcRecord>,
+
+}
+
+/// ACRE (配置クリーチャー参照) のベース FormID の解決結果。
+///
+/// 解決は呼び出し側の `EsmMasterContext` が保持するマップに対して行う。
+/// コンテキストを [`EsmMasterContext::load_from_load_order`] で構築した
+/// 場合は Phase 4 のクリーチャー/戦闘マップも全体空間 FormID でマージ
+/// 済みであり、ファイル跨ぎのベース参照 (例: DLC の ACRE が
+/// Fallout3.esm の CREA を指す) も解決できる (統合ラウンド2で
+/// seam を閉じた)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AcreBaseResolution {
+    /// ベースは CREA レコード
+    Creature(FormId),
+    /// ベースは LVLC レコード (レベルドクリーチャー)
+    LeveledCreature(FormId),
+    /// インデックス内に存在しない
+    Missing,
+}
+
+impl EsmMasterContext {
+    /// 新しい空のマスターコンテキストを生成する。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// リーダーから全マスターレコードを一括走査・構築する。
+    ///
+    /// 参照元: `references/openmw/components/esm4/`
+    pub fn load_from_reader<R: Read + Seek>(reader: &mut EsmReader<R>) -> io::Result<Self> {
+        let model_map = reader.read_all_models_map()?;
+        let (npc_map, armor_map, outfit_map, hair_map, lvli_map) =
+            reader.read_npc_and_armor_map().unwrap_or_default();
+        let light_map = reader.read_light_map().unwrap_or_default();
+        let script_map = reader.read_all_scripts_map().unwrap_or_default();
+        let quest_map = reader.read_all_quests_map().unwrap_or_default();
+        let pack_map = reader.read_all_packages_map().unwrap_or_default();
+        let idle_map = reader.read_all_idles_map().unwrap_or_default();
+        let mesg_map = reader.read_all_messages_map().unwrap_or_default();
+        let soun_map = reader.read_all_sounds_map().unwrap_or_default();
+        let (topic_map, info_map) = reader.read_all_dialogues_map().unwrap_or_default();
+        let talking_activator_map = reader.read_talking_activator_map().unwrap_or_default();
+        let navm_map = reader.read_all_navmeshes_map().unwrap_or_default();
+        let (creature_map, leveled_creature_map, ragdoll_map) =
+            reader.read_creature_maps().unwrap_or_default();
+        let (
+            projectile_map,
+            explosion_map,
+            impact_map,
+            impact_dataset_map,
+            combat_style_map,
+            body_part_map,
+        ) = reader.read_combat_maps().unwrap_or_default();
+        let gmst_map = reader.read_gmst_map().unwrap_or_default();
+        let (weapon_map, ammo_map) = reader.read_weapon_maps().unwrap_or_default();
+        let (imgs_map, imad_map) = reader.read_image_space_maps().unwrap_or_default();
+        let (
+            race_map,
+            actor_value_map,
+            perk_map,
+            faction_map,
+            class_map,
+            eyes_map,
+            head_part_map,
+            voice_type_map,
+        ) = reader.read_character_maps().unwrap_or_default();
+        let (
+            spell_map,
+            magic_effect_map,
+            enchantment_map,
+            effect_shader_map,
+            alch_map,
+            ingredient_map,
+        ) = reader.read_effect_maps().unwrap_or_default();
+        let (
+            weather_map,
+            climate_map,
+            water_map,
+            placeable_water_map,
+            region_map,
+            lighting_template_map,
+            grass_map,
+            tree_map,
+        ) = reader.read_environment_maps().unwrap_or_default();
+        // メディア系レコード (Phase 11b で追加): MUSC / NOTE / TACT / ASPC
+        let (musc_map, note_map, tact_map, aspc_map) =
+            reader.read_media_maps().unwrap_or_default();
+
+
+        let mut ctx = Self {
+            model_map,
+            npc_map,
+            armor_map,
+            outfit_map,
+            hair_map,
+            lvli_map,
+            light_map,
+            script_map,
+            quest_map,
+            quest_edid_map: HashMap::new(),
+            pack_map,
+            idle_map,
+            mesg_map,
+            mesg_edid_map: HashMap::new(),
+            soun_map,
+            soun_edid_map: HashMap::new(),
+            topic_map,
+            info_map,
+            navm_map,
+            creature_map,
+            leveled_creature_map,
+            ragdoll_map,
+            projectile_map,
+            explosion_map,
+            impact_map,
+            impact_dataset_map,
+            combat_style_map,
+            body_part_map,
+            gmst_map,
+            weapon_map,
+            ammo_map,
+            race_map,
+            actor_value_map,
+            perk_map,
+            faction_map,
+            class_map,
+            eyes_map,
+            head_part_map,
+            voice_type_map,
+            talking_activator_map,
+            spell_map,
+            magic_effect_map,
+            enchantment_map,
+            effect_shader_map,
+            alch_map,
+            ingredient_map,
+            weather_map,
+            climate_map,
+            water_map,
+            placeable_water_map,
+            region_map,
+            lighting_template_map,
+            grass_map,
+            tree_map,
+
+            imgs_map,
+            imad_map,
+            imad_edid_map: HashMap::new(),
+            musc_map,
+            musc_edid_map: HashMap::new(),
+            note_map,
+            tact_map,
+            aspc_map,
+        };
+        ctx.rebuild_indexes();
+        Ok(ctx)
+    }
+
+    /// EDID 引きの各索引を現在のマップ内容から再構築する。
+    fn rebuild_indexes(&mut self) {
+        self.quest_edid_map.clear();
+        for (form_id, q) in &self.quest_map {
+            if !q.editor_id.is_empty() {
+                self.quest_edid_map
+                    .insert(q.editor_id.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.mesg_edid_map.clear();
+        for (form_id, m) in &self.mesg_map {
+            if !m.editor_id.is_empty() {
+                self.mesg_edid_map
+                    .insert(m.editor_id.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.imad_edid_map.clear();
+        for (form_id, m) in &self.imad_map {
+            if !m.edid.is_empty() {
+                self.imad_edid_map
+                    .insert(m.edid.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.musc_edid_map.clear();
+        for (form_id, m) in &self.musc_map {
+            if !m.edid.is_empty() {
+                self.musc_edid_map
+                    .insert(m.edid.to_ascii_uppercase(), *form_id);
+            }
+        }
+        self.soun_edid_map.clear();
+        for (form_id, s) in &self.soun_map {
+            if !s.edid.is_empty() {
+                self.soun_edid_map
+                    .insert(s.edid.to_ascii_uppercase(), *form_id);
+            }
+        }
+    }
+
+    /// ロードオーダー全体を読み込み、全体空間 FormID でマージした
+    /// マスターコンテキストを構築する。
+    ///
+    /// 各プラグインを順に読み、その FormID キーを [`LoadOrder::globalize`]
+    /// で全体空間へ変換しながら取り込む。後続プラグインの同 FormID
+    /// レコードが先行分を上書きする (本体の override 意味論)。
+    ///
+    /// 注意: レコード内部に格納された参照 FormID は、元のプラグインの
+    /// ローカル空間のまま保持される。参照解決は参照元プラグインを
+    /// 引数に [`LoadOrder::globalize`] を通すこと (フィールド単位の
+    /// 一括変換は後続フェーズの課題として明示する)。
+    pub fn load_from_load_order(order: &LoadOrder) -> io::Result<Self> {
+        let mut ctx = Self::new();
+        for (idx, plugin) in order.plugins().iter().enumerate() {
+            let mut reader = EsmReader::open(&plugin.path)?;
+            let part = Self::load_from_reader(&mut reader)?;
+            ctx.merge_part(part, order, idx);
+        }
+        ctx.globalize_package_refs(order);
+        ctx.rebuild_indexes();
+        Ok(ctx)
+    }
+
+    /// パッケージグラフの参照を全体空間へ変換する (Phase 8)。
+    ///
+    /// マップのキーは全体空間だが、レコード内部の参照 FormID は保持
+    /// プラグインのローカル空間のまま残る (load_from_load_order の注意)。
+    /// パッケージ選択は NPC の PKID リストと PACK のロケーション /
+    /// ターゲット参照を pack_map のキーと同じ空間で引くため、ここで
+    /// パッケージグラフに属するフィールドだけを全体空間へ揃える。
+    /// 実測根拠: 変換なしでは NPC->PACK リンク 9,746 件中 1,125 件
+    /// (DLC の NPC) が pack_map で引けなかった (diff-harness pack-eval)。
+    /// CTDA のパラメータは関数ごとに FormID とは限らないため変換しない。
+    fn globalize_package_refs(&mut self, order: &LoadOrder) {
+        fn gz(order: &LoadOrder, owner: usize, id: FormId) -> FormId {
+            order.globalize(owner, id).unwrap_or(id)
+        }
+        fn gz_opt(order: &LoadOrder, owner: usize, id: &mut Option<FormId>) {
+            if let Some(v) = id {
+                *v = gz(order, owner, *v);
+            }
+        }
+        for (key, pack) in self.pack_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            if let Some(l) = &mut pack.location {
+                gz_opt(order, owner, &mut l.form_id);
+            }
+            for l in &mut pack.locations2 {
+                gz_opt(order, owner, &mut l.form_id);
+            }
+            if let Some(t) = &mut pack.target {
+                gz_opt(order, owner, &mut t.form_id);
+            }
+            if let Some(t) = &mut pack.target2 {
+                gz_opt(order, owner, &mut t.form_id);
+            }
+            gz_opt(order, owner, &mut pack.combat_style_form_id);
+            gz_opt(order, owner, &mut pack.quest_form_id);
+            gz_opt(order, owner, &mut pack.topic_id);
+            if let Some(ic) = &mut pack.idle_collection {
+                for id in &mut ic.animation_form_ids {
+                    *id = gz(order, owner, *id);
+                }
+            }
+            if let Some(sections) = &mut pack.sections {
+                for s in [&mut sections.begin, &mut sections.end, &mut sections.change] {
+                    gz_opt(order, owner, &mut s.topic);
+                    gz_opt(order, owner, &mut s.idle_marker);
+                    if let Some(script) = &mut s.script {
+                        for id in &mut script.ref_objects {
+                            *id = gz(order, owner, *id);
+                        }
+                    }
+                }
+            }
+        }
+        for (key, npc) in self.npc_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for id in &mut npc.ai_packages {
+                *id = gz(order, owner, *id);
+            }
+        }
+    }
+
+    /// 1 プラグイン分のコンテキストを、キーを全体空間へ変換しながら
+    /// 自分へマージする (後勝ち)。
+    fn merge_part(&mut self, part: Self, order: &LoadOrder, plugin: usize) {
+        fn merge_map<T>(
+            dst: &mut HashMap<FormId, T>,
+            src: HashMap<FormId, T>,
+            order: &LoadOrder,
+            plugin: usize,
+        ) {
+            for (local, value) in src {
+                if let Some(global) = order.globalize(plugin, local) {
+                    dst.insert(global, value);
+                }
+            }
+        }
+        merge_map(&mut self.model_map, part.model_map, order, plugin);
+        merge_map(&mut self.npc_map, part.npc_map, order, plugin);
+        merge_map(&mut self.armor_map, part.armor_map, order, plugin);
+        merge_map(&mut self.outfit_map, part.outfit_map, order, plugin);
+        merge_map(&mut self.hair_map, part.hair_map, order, plugin);
+        merge_map(&mut self.lvli_map, part.lvli_map, order, plugin);
+        merge_map(&mut self.light_map, part.light_map, order, plugin);
+        merge_map(&mut self.script_map, part.script_map, order, plugin);
+        merge_map(&mut self.quest_map, part.quest_map, order, plugin);
+        merge_map(&mut self.pack_map, part.pack_map, order, plugin);
+        merge_map(&mut self.idle_map, part.idle_map, order, plugin);
+        merge_map(&mut self.mesg_map, part.mesg_map, order, plugin);
+        merge_map(&mut self.soun_map, part.soun_map, order, plugin);
+        merge_map(&mut self.info_map, part.info_map, order, plugin);
+        merge_map(&mut self.navm_map, part.navm_map, order, plugin);
+        merge_map(&mut self.creature_map, part.creature_map, order, plugin);
+        merge_map(
+            &mut self.leveled_creature_map,
+            part.leveled_creature_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.ragdoll_map, part.ragdoll_map, order, plugin);
+        merge_map(&mut self.projectile_map, part.projectile_map, order, plugin);
+        merge_map(&mut self.explosion_map, part.explosion_map, order, plugin);
+        merge_map(&mut self.impact_map, part.impact_map, order, plugin);
+        merge_map(
+            &mut self.impact_dataset_map,
+            part.impact_dataset_map,
+            order,
+            plugin,
+        );
+        merge_map(
+            &mut self.combat_style_map,
+            part.combat_style_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.body_part_map, part.body_part_map, order, plugin);
+        merge_map(&mut self.weapon_map, part.weapon_map, order, plugin);
+        merge_map(&mut self.ammo_map, part.ammo_map, order, plugin);
+        merge_map(&mut self.race_map, part.race_map, order, plugin);
+        merge_map(
+            &mut self.actor_value_map,
+            part.actor_value_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.perk_map, part.perk_map, order, plugin);
+        merge_map(&mut self.faction_map, part.faction_map, order, plugin);
+        merge_map(&mut self.class_map, part.class_map, order, plugin);
+        merge_map(&mut self.eyes_map, part.eyes_map, order, plugin);
+        merge_map(&mut self.head_part_map, part.head_part_map, order, plugin);
+        merge_map(
+            &mut self.voice_type_map,
+            part.voice_type_map,
+            order,
+            plugin,
+        );
+        merge_map(
+            &mut self.talking_activator_map,
+            part.talking_activator_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.spell_map, part.spell_map, order, plugin);
+        merge_map(
+            &mut self.magic_effect_map,
+            part.magic_effect_map,
+            order,
+            plugin,
+        );
+        merge_map(
+            &mut self.enchantment_map,
+            part.enchantment_map,
+            order,
+            plugin,
+        );
+        merge_map(
+            &mut self.effect_shader_map,
+            part.effect_shader_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.alch_map, part.alch_map, order, plugin);
+        merge_map(
+            &mut self.ingredient_map,
+            part.ingredient_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.weather_map, part.weather_map, order, plugin);
+        merge_map(&mut self.climate_map, part.climate_map, order, plugin);
+        merge_map(&mut self.water_map, part.water_map, order, plugin);
+        merge_map(
+            &mut self.placeable_water_map,
+            part.placeable_water_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.region_map, part.region_map, order, plugin);
+        merge_map(
+            &mut self.lighting_template_map,
+            part.lighting_template_map,
+            order,
+            plugin,
+        );
+        merge_map(&mut self.grass_map, part.grass_map, order, plugin);
+        merge_map(&mut self.tree_map, part.tree_map, order, plugin);
+        merge_map(&mut self.imgs_map, part.imgs_map, order, plugin);
+        merge_map(&mut self.imad_map, part.imad_map, order, plugin);
+        merge_map(&mut self.musc_map, part.musc_map, order, plugin);
+        merge_map(&mut self.note_map, part.note_map, order, plugin);
+        merge_map(&mut self.tact_map, part.tact_map, order, plugin);
+        merge_map(&mut self.aspc_map, part.aspc_map, order, plugin);
+        // GMST は EDID キー: 後続プラグインが先行を上書きする
+        for (edid, value) in part.gmst_map {
+            self.gmst_map.insert(edid, value);
+
+        }
+        // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
+        // (本体でも INFO の提示順はファイル順であるため)。
+        for (edid, (dial, infos)) in part.topic_map {
+            match self.topic_map.entry(edid) {
+                std::collections::hash_map::Entry::Occupied(mut e) => {
+                    let cur = e.get_mut();
+                    cur.0 = dial;
+                    cur.1.extend(infos);
+                }
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert((dial, infos));
+                }
+            }
+        }
+    }
+
+    /// 指定された ESM ファイルパスからマスターコンテキストを読み込む。
+    pub fn open_and_load(path: &Path) -> io::Result<Self> {
+        let mut reader = EsmReader::open(path)?;
+        Self::load_from_reader(&mut reader)
+    }
+
+    /// 登録されているマスターレコードの総数を返す。
+    pub fn total_records(&self) -> usize {
+        self.model_map.len()
+            + self.npc_map.len()
+            + self.armor_map.len()
+            + self.outfit_map.len()
+            + self.hair_map.len()
+            + self.lvli_map.len()
+            + self.light_map.len()
+            + self.creature_map.len()
+            + self.leveled_creature_map.len()
+            + self.projectile_map.len()
+            + self.explosion_map.len()
+            + self.combat_style_map.len()
+            + self.body_part_map.len()
+            + self.race_map.len()
+            + self.actor_value_map.len()
+            + self.perk_map.len()
+            + self.faction_map.len()
+            + self.class_map.len()
+            + self.eyes_map.len()
+            + self.head_part_map.len()
+            + self.voice_type_map.len()
+            + self.talking_activator_map.len()
+    }
+
+    /// ACRE のベース FormID をこのコンテキストのインデックスで解決する。
+    /// `load_from_load_order` 構築時はマージ済みインデックスに対する解決になる。
+    ///
+    /// 実データでは ACRE の NAME は CREA を直接指す (Fallout3.esm 内
+    /// 4,468 / 4,469 件)。LVLC を指すケースは実データには無いが、
+    /// 原典の仕様上あり得るため解決対象に含める。
+    pub fn resolve_acre_base(&self, base: FormId) -> AcreBaseResolution {
+        if self.creature_map.contains_key(&base) {
+            AcreBaseResolution::Creature(base)
+        } else if self.leveled_creature_map.contains_key(&base) {
+            AcreBaseResolution::LeveledCreature(base)
+        } else {
+            AcreBaseResolution::Missing
+        }
+    }
+
+    /// LVLC リストから、指定レベル以下で出現し得る CREA の FormID を
+    /// 決定的な順序 (エントリ出現順) で列挙する。入れ子の LVLC は再帰展開する。
+    pub fn leveled_creature_candidates(&self, list: FormId, level: i16) -> Vec<FormId> {
+        let mut out = Vec::new();
+        self.expand_leveled_creature(list, level, 0, &mut out);
+        out
+    }
+
+    fn expand_leveled_creature(
+        &self,
+        list: FormId,
+        level: i16,
+        depth: u32,
+        out: &mut Vec<FormId>,
+    ) {
+        if depth > 8 {
+            return;
+        }
+        if let Some(rec) = self.leveled_creature_map.get(&list) {
+            for entry in &rec.entries {
+                if entry.level <= level {
+                    if self.creature_map.contains_key(&entry.item) {
+                        out.push(entry.item);
+                    } else if self.leveled_creature_map.contains_key(&entry.item) {
+                        self.expand_leveled_creature(entry.item, level, depth + 1, out);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::load_order::PluginInfo;
+    use std::path::PathBuf;
+
+    /// サブレコード 1 個分 (sig + u16 size + data) を組み立てる。
+    fn subrecord(sig: &[u8; 4], data: &[u8]) -> Vec<u8> {
+        let mut v = Vec::new();
+        v.extend_from_slice(sig);
+        v.extend_from_slice(&(data.len() as u16).to_le_bytes());
+        v.extend_from_slice(data);
+        v
+    }
+
+    /// TES4 ヘッダーのバイト列を組み立てる。
+    fn tes4(masters: &[&str]) -> Vec<u8> {
+        let mut body = Vec::new();
+        let mut hedr = Vec::new();
+        hedr.extend_from_slice(&0.94f32.to_le_bytes());
+        hedr.extend_from_slice(&0i32.to_le_bytes());
+        hedr.extend_from_slice(&0x800u32.to_le_bytes());
+        body.extend_from_slice(&subrecord(b"HEDR", &hedr));
+        for m in masters {
+            let mut name = m.as_bytes().to_vec();
+            name.push(0);
+            body.extend_from_slice(&subrecord(b"MAST", &name));
+        }
+        let mut v = Vec::new();
+        v.extend_from_slice(b"TES4");
+        v.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        v.extend_from_slice(&1u32.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&15u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&body);
+        v
+    }
+
+    /// LIGH レコード 1 件 (EDID + DATA 32 バイト、半径で版を区別) 。
+    fn ligh(form_id: u32, edid: &str, radius: u32) -> Vec<u8> {
+        let mut body = Vec::new();
+        let mut name = edid.as_bytes().to_vec();
+        name.push(0);
+        body.extend_from_slice(&subrecord(b"EDID", &name));
+        let mut data = Vec::with_capacity(32);
+        data.extend_from_slice(&(-1i32).to_le_bytes());
+        data.extend_from_slice(&radius.to_le_bytes());
+        data.extend_from_slice(&[255, 255, 255, 255]);
+        data.extend_from_slice(&0i32.to_le_bytes());
+        data.extend_from_slice(&1.0f32.to_le_bytes());
+        data.extend_from_slice(&90.0f32.to_le_bytes());
+        data.extend_from_slice(&0u32.to_le_bytes());
+        data.extend_from_slice(&0.0f32.to_le_bytes());
+        body.extend_from_slice(&subrecord(b"DATA", &data));
+
+        let mut v = Vec::new();
+        v.extend_from_slice(b"LIGH");
+        v.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&form_id.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&15u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&body);
+        v
+    }
+
+    /// トップグループ 1 個分でレコード列を包む。
+    fn top_group(sig: &[u8; 4], records: &[Vec<u8>]) -> Vec<u8> {
+        let body: usize = records.iter().map(|r| r.len()).sum();
+        let mut v = Vec::new();
+        v.extend_from_slice(b"GRUP");
+        v.extend_from_slice(&((24 + body) as u32).to_le_bytes());
+        v.extend_from_slice(sig);
+        v.extend_from_slice(&0i32.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        for r in records {
+            v.extend_from_slice(r);
+        }
+        v
+    }
+
+    fn write_temp(name: &str, bytes: &[u8]) -> PathBuf {
+        let dir = std::env::temp_dir().join("fo3_master_merge_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path
+    }
+
+    fn info(name: &str, path: &Path, masters: &[&str]) -> PluginInfo {
+        PluginInfo {
+            file_name: name.to_string(),
+            path: path.to_path_buf(),
+            masters: masters.iter().map(|s| s.to_string()).collect(),
+            is_master: true,
+        }
+    }
+
+    #[test]
+    fn test_load_order_merge_override_and_global_keys() {
+        // ベース: LIGH 0x100 (半径 10)。DLC: 0x100 の上書き (半径 99) と
+        // 自ファイルの 0x01000200 (半径 55)。
+        let mut base = tes4(&[]);
+        base.extend_from_slice(&top_group(b"LIGH", &[ligh(0x0000_0100, "Lamp", 10)]));
+        let base_path = write_temp("Base.esm", &base);
+
+        let mut dlc = tes4(&["Base.esm"]);
+        dlc.extend_from_slice(&top_group(
+            b"LIGH",
+            &[
+                ligh(0x0000_0100, "Lamp", 99),
+                ligh(0x0100_0200, "DlcLamp", 55),
+            ],
+        ));
+        let dlc_path = write_temp("Dlc.esm", &dlc);
+
+        let order = LoadOrder::new(vec![
+            info("Base.esm", &base_path, &[]),
+            info("Dlc.esm", &dlc_path, &["Base.esm"]),
+        ])
+        .unwrap();
+        let ctx = EsmMasterContext::load_from_load_order(&order).unwrap();
+
+        assert_eq!(ctx.light_map.len(), 2);
+        // 上書きは DLC 側 (半径 99) が勝つ。
+        assert_eq!(ctx.light_map[&FormId(0x0000_0100)].radius, 99);
+        // DLC 自身のレコードは全体キー 0x01000200 で引ける。
+        assert_eq!(ctx.light_map[&FormId(0x0100_0200)].radius, 55);
+    }
+}
+

@@ -1,0 +1,790 @@
+//! ビューアーの毎フレーム更新処理 (`ViewerState::update`)。
+//!
+//! 参照元: Gamebryo 2.6 `NiAVObject::Update` / レンダリングパイプライン & スクリプト駆動
+
+use fo3_esm::FormId;
+use fo3_render::{LightingUniform, PlacedPointLight};
+use crate::interact::{
+    find_focused_by_raycast, find_focused_interactable, F_ACTIVATE_PICK_LENGTH,
+};
+use crate::interactive_anim::{InteractiveAnimator, RefrBinding};
+use super::ViewerState;
+
+/// メッシュインデックス一覧を削除集合に対して再マップする
+/// (削除されたインデックスは取り除く)。
+fn remap_index_list(indices: &mut Vec<usize>, removed: &[usize]) {
+    indices.retain_mut(|idx| {
+        match fo3_render::scene::remap_mesh_index(removed, *idx) {
+            Some(new_index) => {
+                *idx = new_index;
+                true
+            }
+            None => false,
+        }
+    });
+}
+
+fn binding_has_indices(binding: &RefrBinding) -> bool {
+    !binding.static_mesh_indices.is_empty()
+        || binding
+            .moving_parts
+            .iter()
+            .any(|p| !p.mesh_indices.is_empty())
+}
+
+/// バインディングのメッシュ参照を再マップする。
+/// 戻り値が false の場合、そのバインディングは除去されたセルに属していた
+/// (インデックスを持っていたが全て失われた) ため破棄すべきである。
+fn remap_binding_indices(binding: &mut RefrBinding, removed: &[usize]) -> bool {
+    let had = binding_has_indices(binding);
+    remap_index_list(&mut binding.static_mesh_indices, removed);
+    for part in &mut binding.moving_parts {
+        remap_index_list(&mut part.mesh_indices, removed);
+    }
+    !had || binding_has_indices(binding)
+}
+
+/// アニメーターのメッシュ参照を再マップする (意味は `remap_binding_indices` と同じ)。
+fn remap_animator_indices(animator: &mut InteractiveAnimator, removed: &[usize]) -> bool {
+    let had = !animator.static_mesh_indices.is_empty()
+        || animator
+            .moving_parts
+            .iter()
+            .any(|p| !p.mesh_indices.is_empty());
+    remap_index_list(&mut animator.static_mesh_indices, removed);
+    for part in &mut animator.moving_parts {
+        remap_index_list(&mut part.mesh_indices, removed);
+    }
+    let has = !animator.static_mesh_indices.is_empty()
+        || animator
+            .moving_parts
+            .iter()
+            .any(|p| !p.mesh_indices.is_empty());
+    !had || has
+}
+
+/// バインディングのメッシュインデックスへ一括オフセットを加える (シーン連結用)。
+fn offset_binding_indices(binding: &mut RefrBinding, offset: usize) {
+    for idx in &mut binding.static_mesh_indices {
+        *idx += offset;
+    }
+    for part in &mut binding.moving_parts {
+        for idx in &mut part.mesh_indices {
+            *idx += offset;
+        }
+    }
+}
+
+impl ViewerState {
+    /// 毎フレームのワールド状態、物理、スクリプト、アニメーション、カメラの更新を行う。
+    /// 1 グリッド分のロード結果を既存シーンへマージする。従来の同期ロードと
+    /// バックグラウンドロード (Phase 12-H) の共通処理。物理が未構築の結果は、
+    /// ここで実ワールドへ構築してから取り込む。
+    ///
+    /// `registry_before` はこのグリッドのロードが始まる前に控えたセル別
+    /// 物理レジストリ長。共有セルの二重登録分はこの長さまで巻き戻す
+    /// (元からあった当たり判定まで消す `unload_cell_physics` は使わない)。
+    fn merge_streamed_grid(
+        &mut self,
+        grid: (i32, i32),
+        mut loaded: crate::loader::LoadedSceneResult,
+        registry_before: &std::collections::HashMap<u32, (usize, usize)>,
+    ) {
+        if loaded.physics_input.is_some() {
+            crate::loader::finish_cell_physics(
+                &mut loaded,
+                Some(&mut self.controller.physics_world),
+            );
+        }
+        // このグリッドのセルを登録し、新規セルだけをマージ対象にする。
+        // 既登録の共有セルはサブシーン側から取り除く (二重登録防止)。
+        // 物理はロード時に実ワールドへ登録済みのため、共有セルについては
+        // 差分ロードが追加した分だけを巻き戻す (セル全体を解除すると
+        // 元からあった当たり判定まで消え、床をすり抜ける)。
+        let grid_cells: Vec<u32> = loaded
+            .cells_by_grid
+            .iter()
+            .find(|(g, _)| *g == grid)
+            .map(|(_, ids)| ids.clone())
+            .unwrap_or_else(|| loaded.cell_ids.clone());
+        let newly: Vec<u32> = match &mut self.streamer {
+            Some(s) => s.register_grid_cells(grid, &grid_cells),
+            None => return,
+        };
+        let newly_set: std::collections::HashSet<u32> =
+            newly.iter().copied().collect();
+        for cell_id in loaded
+            .cell_ids
+            .iter()
+            .filter(|c| !newly_set.contains(c))
+        {
+            let removed = loaded.scene.unload_cell(*cell_id);
+            if !removed.is_empty() {
+                loaded
+                    .refr_bindings
+                    .retain(|_, b| remap_binding_indices(b, &removed));
+            }
+            let (keep_bodies, keep_colliders) = registry_before
+                .get(cell_id)
+                .copied()
+                .unwrap_or((0, 0));
+            self.controller.physics_world.rollback_cell_objects(
+                *cell_id,
+                keep_bodies,
+                keep_colliders,
+            );
+        }
+        loaded
+            .interactables
+            .retain(|o| o.cell_id.map_or(true, |c| newly_set.contains(&c)));
+        loaded
+            .placed_lights
+            .retain(|l| l.cell_id.map_or(true, |c| newly_set.contains(&c)));
+        loaded
+            .script_attachments
+            .retain(|(c, _, _)| newly_set.contains(c));
+        loaded
+            .markers_by_cell
+            .retain(|c, _| newly_set.contains(c));
+        loaded
+            .refrs_by_cell
+            .retain(|c, _| newly_set.contains(c));
+        let kept_marker_keys: std::collections::HashSet<&String> = loaded
+            .markers_by_cell
+            .values()
+            .flatten()
+            .collect();
+        loaded
+            .markers
+            .retain(|k, _| kept_marker_keys.contains(k));
+
+        // 新規アクターの AI 登録とスクリプト接続 (初期ロードと同等の処理)
+        for actor in &loaded.scene.actors {
+            self.ai.register_actor(
+                FormId(actor.form_id),
+                FormId(actor.base_id),
+                &self.master_context,
+            );
+            let obj_id = FormId(actor.form_id);
+            let base_id = FormId(actor.base_id);
+            self.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+                if let Some(script_id) = npc.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            }
+        }
+        for obj in &loaded.interactables {
+            let obj_id = FormId(obj.form_id);
+            let base_id = FormId(obj.base_id);
+            self.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some(base_info) = self.master_context.model_map.get(&base_id) {
+                if let Some(script_id) = base_info.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            } else if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+                if let Some(script_id) = npc.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            }
+        }
+        for (_, refr_form, script_form) in &loaded.script_attachments {
+            self.dispatcher
+                .attach_script(FormId(*refr_form), FormId(*script_form));
+            self.vm
+                .attached_scripts
+                .insert(FormId(*refr_form), FormId(*script_form));
+        }
+
+        // バインディングのメッシュインデックスをマージ先末尾へオフセットしてから連結
+        let mesh_offset = self.scene.meshes.len();
+        if mesh_offset != 0 {
+            for binding in loaded.refr_bindings.values_mut() {
+                offset_binding_indices(binding, mesh_offset);
+            }
+        }
+        self.refr_bindings.extend(loaded.refr_bindings);
+        for (cell_id, keys) in loaded.markers_by_cell {
+            self.markers_by_cell
+                .entry(cell_id)
+                .or_default()
+                .extend(keys);
+        }
+        for (cell_id, ids) in loaded.refrs_by_cell {
+            self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
+        }
+        self.markers.extend(loaded.markers);
+        // 内装セルのストリーミングロードなら現在セルを更新する
+        // (屋外グリッドロードでは主セルがプレイヤー位置と一致しない)
+        if let Some(pc) = &loaded.primary_cell {
+            if pc.is_interior() {
+                self.current_cell = loaded.primary_cell.clone();
+            }
+        }
+        self.scene.append(loaded.scene);
+        if let Some(fid) = loaded.image_space {
+            if let Some(imgs) = self.master_context.imgs_map.get(&fid) {
+                self.image_space.base = Some(imgs.clone());
+            }
+        }
+        self.placed_lights.extend(loaded.placed_lights);
+        self.interactables.extend(loaded.interactables);
+    }
+    pub fn update(&mut self) {
+        self.input_manager.update_frame();
+        // Phase 11c: XInput ゲームパッドをポーリングして統合する
+        // (未接続時は poll() が None を返し、何も起きない)。
+        if let Some(pad) = crate::gamepad::poll() {
+            self.input_manager.apply_pad_state(&pad);
+        }
+        let dt = self.controller.update();
+
+        self.frame_count += 1;
+        if self.frame_count <= 5 || self.frame_count % 30 == 0 {
+            println!("[ENGINE:HEARTBEAT] Frame {} (dt: {:.3}s, bink: {})", self.frame_count, dt, self.bink_player.is_some());
+        }
+
+        // 0. スクリプトからの動画再生要求の消化
+        // playBink コマンドはファイル名のみを渡すため、data_dir/Video/ パスに解決する。
+        // 参照元: Fallout 3 実機 `playBink "1 year later.bik"` — Data/Video/ フォルダ基準
+        // 別ウィンドウは生成せず、ゲームウィンドウ内テクスチャとして描画する。
+        while !self.vm.play_bink_queue.is_empty() {
+            let bink_name = self.vm.play_bink_queue.remove(0);
+            let bink_path = if std::path::Path::new(&bink_name).is_absolute() {
+                bink_name.clone()
+            } else {
+                std::path::Path::new(&self.data_dir)
+                    .join("Video")
+                    .join(&bink_name)
+                    .to_string_lossy()
+                    .to_string()
+            };
+            // 現在再生中のムービーを停止して新しいムービーを開始
+            self.bink_video_bind_group = None;
+            self.bink_player = crate::bink_player::BinkPlayer::open(
+                &bink_path,
+                self.size.width,
+                self.size.height,
+                &self.device,
+                self.sound_engine.output_handle(),
+            );
+            // バインドグループを生成してキャッシュ
+            if let Some(ref player) = self.bink_player {
+                let bg = self
+                    .hud
+                    .create_video_bind_group(&self.device, &player.texture_view);
+                self.bink_video_bind_group = Some(bg);
+            }
+        }
+
+        // 再生中の Bink ムービーの次フレームを取得 (終了したら bink_player をクリア)
+        if let Some(ref mut player) = self.bink_player {
+            if !player.advance_frame(&self.queue) {
+                println!("[BinkPlayer] ムービー再生終了");
+                self.bink_player = None;
+                self.bink_video_bind_group = None;
+            }
+        }
+
+        // ムービー再生中はゲームワールドのシミュレーションを進めない。
+        // 旧 play_bink_video (ffplay 外部ウィンドウ・ブロッキング) と同等の
+        // 「動画再生中はゲーム進行を停止」する動作を維持する。
+        if self.bink_player.is_some() {
+            return;
+        }
+
+        // 0.1 スクリプトからのテレポート移動要求 (MoveTo) の消化
+        crate::action::process_teleport_requests(self);
+
+        // 0.2 スクリプトからの AI パッケージ操作要求 (AddScriptPackage / evp) を処理
+        crate::action::process_package_requests(self);
+        crate::action::process_playgroup_requests(self);
+
+        // 0.2.5 差分ロード (WorldStreaming) の処理
+        // プレイヤーの現在位置からグリッドを再計算し、ロード／アンロード対象を検出する。
+        // 所有権は WorldStreamer の参照数管理に従う: 複数グリッドから参照される
+        // 共有セル (グリッド座標を持たないパーシステントセル等) は、最後の参照が
+        // 外れるまで破棄しない。
+        let mut load_grids: Vec<(i32, i32)> = Vec::new();
+        let mut unload_cells: Vec<u32> = Vec::new();
+        if let Some(streamer) = &mut self.streamer {
+            let player_pos = self.controller.camera.target;
+            if let Some((to_load, to_unload)) = streamer.check_update(player_pos) {
+                println!(
+                    "[WorldStreamer] ストリーミング更新 (ロード: {} グリッド, アンロード: {} グリッド)",
+                    to_load.len(),
+                    to_unload.len()
+                );
+                for g in &to_unload {
+                    unload_cells.extend(streamer.unregister_grid(g));
+                }
+                load_grids = to_load;
+            }
+        }
+
+        // アンロードの実行: シーン・物理・インタラクト対象・配置光源・マーカー・
+        // バインディング・アニメーター・AI 登録・スクリプト実行をセル単位で
+        // 一括除去する (一部だけ残すとダングリング参照とリークになる)。
+        if !unload_cells.is_empty() {
+            // RTT バインドは生のメッシュインデックスを持つため、除去前に解除する
+            if !self.active_rtt_bindings.is_empty() {
+                self.unbind_ui();
+            }
+            for cell_id in &unload_cells {
+                let cell_id = *cell_id;
+                // アクターの AI 登録解除とスクリプト停止 (シーン除去前に FormID を拾う)。
+                // スクリプトは停止のみで、インスタンス状態は再ロード時に復帰する。
+                let actor_ids: Vec<u32> = self
+                    .scene
+                    .actors
+                    .iter()
+                    .filter(|a| a.cell_id == Some(cell_id))
+                    .map(|a| a.form_id)
+                    .collect();
+                for fid in actor_ids {
+                    self.ai.actors.remove(&FormId(fid));
+                    self.dispatcher.suspend_script(FormId(fid));
+                }
+                for obj in self
+                    .interactables
+                    .iter()
+                    .filter(|o| o.cell_id == Some(cell_id))
+                {
+                    self.dispatcher.suspend_script(FormId(obj.form_id));
+                }
+                if let Some(focused) = &self.focused_interactable {
+                    if focused.cell_id == Some(cell_id) {
+                        self.focused_interactable = None;
+                    }
+                }
+                let removed_actors: Vec<usize> = self
+                    .scene
+                    .actors
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, a)| a.cell_id == Some(cell_id))
+                    .map(|(i, _)| i)
+                    .collect();
+                let removed = self.scene.unload_cell(cell_id);
+                self.controller.physics_world.unload_cell_physics(cell_id);
+                // プレイヤーアクターの保持インデックスも同じ圧縮に追随させる
+                if let Some(player) = &mut self.controller.player_actor {
+                    player.remap_after_unload(&removed, &removed_actors);
+                }
+                self.interactables.retain(|o| o.cell_id != Some(cell_id));
+                self.placed_lights.retain(|l| l.cell_id != Some(cell_id));
+                if let Some(keys) = self.markers_by_cell.remove(&cell_id) {
+                    for key in keys {
+                        self.markers.remove(&key);
+                    }
+                }
+                // そのセルのバインディングは台帳で確実に除去する
+                // (メッシュを持たないバインディングは再マップ判定だけでは落ちない)
+                if let Some(ids) = self.refrs_by_cell.remove(&cell_id) {
+                    let id_set: std::collections::HashSet<u32> =
+                        ids.iter().copied().collect();
+                    self.refr_bindings.retain(|fid, _| !id_set.contains(fid));
+                }
+                // 残存セルのバインディング／アニメーターのメッシュ参照を再マップし、
+                // アンロードセルに属していたものは破棄する。
+                if !removed.is_empty() {
+                    self.refr_bindings
+                        .retain(|_, b| remap_binding_indices(b, &removed));
+                    self.animators
+                        .retain(|_, a| remap_animator_indices(a, &removed));
+                }
+            }
+        }
+
+        // ロードの実行: 原典 (ExteriorCellLoaderTask / 出荷 INI の
+        // [BackgroundLoad] bBackgroundCellLoads=1) と同様、屋外セルの準備は
+        // ワーカースレッドへ委譲し、フレームを止めない (Phase 12-H)。
+        // ローダーが無い状態では従来どおり同期ロードする。
+        if self.streamer.is_some() && self.stream_loader.is_none() {
+            self.stream_loader = Some(crate::stream_loader::StreamLoader::spawn(
+                self.device.clone(),
+                self.queue.clone(),
+                self.context.clone(),
+                self.data_dir.clone(),
+                self.master_context.clone(),
+            ));
+        }
+        if self.stream_loader.is_some() {
+            let world_edid = self.streamer.as_ref().map(|s| s.world_edid.clone());
+            if let (Some(loader), Some(world_edid)) = (&mut self.stream_loader, world_edid) {
+                for grid in &load_grids {
+                    loader.request(&world_edid, *grid);
+                }
+            }
+        } else {
+            for grid in load_grids {
+                let world_edid = match &self.streamer {
+                    Some(s) => s.world_edid.clone(),
+                    None => break,
+                };
+                // 差分ロードは既ロードセル分も共有物理ワールドへ再登録する。
+                // ロード前のレジストリ長を控え、マージ時に追加分だけを巻き戻す。
+                let registry_before = self.controller.physics_world.cell_registry_lengths();
+                let loaded = crate::loader::load_scene(
+                    &self.device,
+                    &self.queue,
+                    &self.context,
+                    &self.data_dir,
+                    &crate::types::ViewerTarget::WorldGrids(world_edid, vec![grid]),
+                    &mut self.vfs,
+                    &self.master_context,
+                    &mut self.nif_cache,
+                    &mut self.texture_cache,
+                    Some(&mut self.controller.physics_world),
+                );
+                self.merge_streamed_grid(grid, loaded, &registry_before);
+            }
+        }
+
+        // バックグラウンドロードの完了取り込み (非ブロッキング)。現在の
+        // ワールドと一致し、今も対象範囲内にあるグリッドだけをマージする。
+        // 範囲外になったグリッドの結果は破棄され、再入場時に再要求される。
+        if self.stream_loader.is_some() {
+            let done = self.stream_loader.as_mut().unwrap().poll();
+            for item in done {
+                let still_wanted = match &self.streamer {
+                    Some(s) => s.world_edid == item.world_edid && s.wants_grid(item.grid),
+                    None => false,
+                };
+                if still_wanted {
+                    let registry_before =
+                        self.controller.physics_world.cell_registry_lengths();
+                    self.merge_streamed_grid(item.grid, item.result, &registry_before);
+                }
+            }
+        }
+
+        // AI Package Evaluator を更新
+        let mut actor_positions = std::collections::HashMap::new();
+        for actor in &self.scene.actors {
+            actor_positions.insert(FormId(actor.form_id), actor.world_transform.translation);
+        }
+        self.ai.update(
+            &mut self.vm,
+            &self.master_context,
+            &self.nav_graph,
+            &actor_positions,
+        );
+
+        // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
+        self.vm.chargen_menu_active = self.chargen_menu.is_active();
+        self.sound_engine
+            .update(dt, &mut self.vm, &self.master_context, &mut self.vfs);
+
+        // 0.3b ラジオ放送 (Phase 11b: DIAL type 7) → 音楽 (MUSC) の順で更新。
+        // ラジオ再生中は原典同様 BGM を止めるため、音楽へは radio_playing を渡す。
+        self.radio_manager.update(
+            dt,
+            &self.master_context,
+            &mut self.sound_engine,
+            &mut self.vm,
+            &mut self.vfs,
+        );
+        let in_combat = self
+            .vm
+            .locals
+            .iter()
+            .any(|(k, v)| k.ends_with(".in_combat") && *v != 0.0);
+        let music_input = crate::music::MusicInput {
+            // 屋外ストリーミング中は現在セルレコードを保持しないため
+            // 文脈デフォルト (Explore) に委ねる。内装では current_cell を使う。
+            cell: if self.streamer.is_some() {
+                None
+            } else {
+                self.current_cell.as_ref()
+            },
+            in_combat,
+            radio_playing: self.radio_manager.is_playing(),
+        };
+        self.music_manager.update(
+            dt,
+            &music_input,
+            &self.master_context,
+            &mut self.sound_engine,
+            &mut self.vfs,
+        );
+
+        // 0.4 キャラクター作成イベント (GetPlayerName / ShowRaceMenu) のポーリング
+        self.chargen_menu.poll_events(&mut self.vm);
+
+        // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
+        // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従
+        for (_form_id, animator) in self.animators.iter_mut() {
+            if animator.is_animating() {
+                animator.update(dt);
+                let part_transforms = animator.compute_part_transforms();
+                for (mesh_indices, rigid_bodies, world_mat, pos, rot) in part_transforms {
+                    // 1. 可動パーツの物理剛体の位置・回転を同期
+                    for rb in rigid_bodies {
+                        self.controller
+                            .physics_world
+                            .set_rigid_body_transform(*rb, pos, rot);
+                    }
+                    // 2. 可動パーツの GPU 描画メッシュのワールド行列を同期
+                    let model_mat = world_mat.to_cols_array_2d();
+                    for &mesh_idx in mesh_indices {
+                        if let Some(mesh) = self.scene.meshes.get(mesh_idx) {
+                            self.queue.write_buffer(
+                                &mesh.model_uniform_buffer,
+                                0,
+                                bytemuck::cast_slice(&[model_mat]),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        let uniform = self.controller.camera.build_uniform();
+        self.queue
+            .write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
+
+        let mut current_lighting = self.cell_lighting.clone();
+        if !self.enable_fog {
+            if let Some(ref mut cl) = current_lighting {
+                cl.fog_far = 0.0;
+            }
+        }
+
+        let mut lights = self.placed_lights.clone();
+        // Phase 10c: NIF 内蔵ライトも合成する (セル単位で出し入れ済み)
+        lights.extend(self.scene.nif_lights.iter().copied());
+        if self.headlight {
+            lights.push(PlacedPointLight {
+                position: self.controller.camera.eye_position(),
+                radius: self.controller.camera.distance * 2.0 + 2000.0,
+                color: [1.0, 0.98, 0.95],
+                falloff: 1.0,
+                cell_id: None,
+            });
+        }
+
+        let light_uniform = LightingUniform::from_cell_lighting_with_focus(
+            current_lighting.as_ref(),
+            &lights,
+            self.controller.camera.eye_position(),
+            Some(self.controller.camera.target),
+        );
+        self.queue.write_buffer(
+            &self.lighting_buffer,
+            0,
+            bytemuck::cast_slice(&[light_uniform]),
+        );
+        // Phase 10c: シャドウマップ用に現在の指向性光方向を保持する
+        self.dir_light_dir = glam::Vec3::new(
+            light_uniform.dir_light_dir[0],
+            light_uniform.dir_light_dir[1],
+            light_uniform.dir_light_dir[2],
+        );
+
+        // プレイヤーアクター (三人称・一人称) の姿勢・位置・ロコモーション・GPUスキニング更新
+        if let Some(ref mut player) = self.controller.player_actor {
+            let feet_pos = self.controller.character_controller.feet_position();
+            let cam_yaw = self.controller.player_camera.yaw;
+            let is_moving = self.controller.key_forward
+                || self.controller.key_backward
+                || self.controller.key_left
+                || self.controller.key_right;
+            let fwd = glam::Vec3::new(cam_yaw.cos(), cam_yaw.sin(), 0.0).normalize();
+            let rgt = glam::Vec3::new(cam_yaw.sin(), -cam_yaw.cos(), 0.0).normalize();
+            let mut m_dir = glam::Vec3::ZERO;
+            if self.controller.key_forward {
+                m_dir += fwd;
+            }
+            if self.controller.key_backward {
+                m_dir -= fwd;
+            }
+            if self.controller.key_right {
+                m_dir += rgt;
+            }
+            if self.controller.key_left {
+                m_dir -= rgt;
+            }
+            let move_opt = if is_moving {
+                Some(m_dir.normalize())
+            } else {
+                None
+            };
+
+            let cam_pitch = self.controller.player_camera.pitch;
+            let cam_eye = self.controller.player_camera.current_eye;
+            player.update(
+                dt,
+                feet_pos,
+                cam_yaw,
+                cam_pitch,
+                cam_eye,
+                is_moving,
+                move_opt,
+                &self.device,
+                &self.queue,
+                &mut self.scene.actors,
+                &mut self.scene.meshes,
+            );
+        }
+
+        // 単体 Anim / Actor モード時のスキニング・アニメーション更新
+        self.anim
+            .update(dt, &self.device, &self.queue, &mut self.scene);
+
+        // 全 NPC アクターのアニメーション・ボーン姿勢・メッシュ更新と NavPath に沿った移動。
+        // このループが全アクターの唯一の更新箇所である。前段で同じ actor.update を
+        // 呼ぶと CPU スキニングと GPU バッファ書き込みを一フレームに二重実行する。
+        let walk_speed = 60.0; // 簡易的な歩行速度 (units/sec)
+
+        for actor in &mut self.scene.actors {
+            if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
+                if let Some(path) = &ai_state.current_path {
+                    if ai_state.path_target_index < path.points.len() {
+                        let target_pos = path.points[ai_state.path_target_index];
+                        let current_pos = actor.world_transform.translation;
+                        let dir = target_pos - current_pos;
+                        let dist = dir.length();
+
+                        if dist < 10.0 {
+                            ai_state.path_target_index += 1;
+                        } else {
+                            let move_dist = (walk_speed * dt).min(dist);
+                            let move_dir = dir / dist;
+                            actor.world_transform.translation += move_dir * move_dist;
+                            // Yaw (Z軸回転) を進行方向に向ける
+                            // The original heading for travel direction d is
+                            // theta = atan2(d.x, d.y), facing (sin, cos). A
+                            // +Y-forward model under rotation_z(a) faces
+                            // (-sin a, cos a), so a = atan2(d.y, d.x) - PI/2.
+                            let yaw = move_dir.y.atan2(move_dir.x)
+                                - std::f32::consts::FRAC_PI_2;
+                            actor.world_transform.rotation = glam::Mat3::from_rotation_z(yaw);
+                        }
+                    } else {
+                        ai_state.current_path = None;
+                    }
+                }
+            }
+
+            actor.update(dt, &self.device, &self.queue, &mut self.scene.meshes);
+            // KF アニメーション完了時、OnAnimationEnd を 1 回だけ発行する
+            // 参照元: `references/openmw/apps/openmw/mwlua/engineevents.hpp:63` (OnAnimationEnded)
+            if let Some(ref mut player) = actor.anim_player {
+                if player.is_finished() && !player.end_dispatched {
+                    player.end_dispatched = true;
+                    self.dispatcher
+                        .push_event(fo3_script::GameEvent::OnAnimationEnd {
+                            actor: fo3_esm::types::FormId(actor.form_id),
+                        });
+                }
+            }
+        }
+
+        // キャラクター作成・拘束中の固定視点カメラ (SetInCharGen 1 & DisablePlayerControls 時)
+        if self.vm.in_chargen && !self.vm.player_controls_enabled {
+            let feet = self.controller.character_controller.feet_position();
+            let eye = feet + glam::Vec3::new(0.0, 0.0, 22.0);
+            self.controller.player_camera.current_eye = eye;
+            self.controller.player_camera.yaw = -2.15;
+            self.controller.player_camera.pitch = 0.52;
+            self.controller.camera.override_eye = Some(eye);
+            self.controller.camera.yaw = -2.15;
+            self.controller.camera.pitch = 0.52;
+        }
+
+        // 毎フレームごとのスクリプト評価 (GameMode 駆動)
+        self.vm.delta_time = dt;
+
+        let events: Vec<_> = self.vm.pending_events.drain(..).collect();
+        for ev in events {
+            self.dispatcher.push_event(ev);
+        }
+        let var_updates: Vec<_> = self.vm.pending_var_updates.drain(..).collect();
+        for (form_id, var_name, value) in var_updates {
+            if let Some(instance) = self.dispatcher.get_instance_mut(form_id) {
+                instance.local_vars.insert(var_name.clone(), value as f64);
+            }
+        }
+
+        self.dispatcher.push_event(fo3_script::GameEvent::GameMode);
+        let _ = self.dispatcher.process_queue(&mut self.vm);
+
+        // 画面エフェクト (Image Space Modifier) — Phase 10c でレコード駆動化。
+        // 旧実装は EDID 名の部分文字列 ("birth"/"white"/"black" 等) で
+        // フェード色を決める偽物だった。現在は VM の active_imods (EDID) を
+        // IMAD レコードへ解決し、ImageSpaceState のスタックで持続時間を
+        // 評価する。フェード/ティント/ブラーの適用はポストチェーン
+        // (render.rs の composite) が行う。
+        {
+            let active_names: Vec<String> = self.vm.active_imods.clone();
+            self.image_space.active.retain(|a| {
+                active_names
+                    .iter()
+                    .any(|n| a.record.edid.eq_ignore_ascii_case(n))
+            });
+            for name in &active_names {
+                let already = self
+                    .image_space
+                    .active
+                    .iter()
+                    .any(|a| a.record.edid.eq_ignore_ascii_case(name));
+                if !already {
+                    if let Some(rec) = self
+                        .master_context
+                        .imad_edid_map
+                        .get(&name.to_ascii_uppercase())
+                        .and_then(|fid| self.master_context.imad_map.get(fid))
+                    {
+                        self.image_space.push_imad(rec.clone());
+                    }
+                }
+            }
+            self.image_space.update(dt);
+            // 旧フェード矩形は NewGame イントロの初期暗転専用として減衰のみ残す
+            if self.screen_fade_alpha > 0.0 {
+                self.screen_fade_alpha = (self.screen_fade_alpha - dt * 1.0).max(0.0);
+            }
+        }
+
+        // クエスト通知の出力
+        for notif in self.vm.quest_manager.notifications.drain(..) {
+            println!("[HUD通知] {}", notif);
+        }
+
+        // プレイヤー正面の視線レイキャスト & オブジェクト検知
+        // 参照元: Gamebryo 2.6 NiPick, FO3 実機インタラクト判定 (GMST fActivatePickLength = 180.0)
+        let eye = self.controller.camera.eye_position();
+        let forward = self.controller.camera.forward_vector();
+        let prev_focus = self.focused_interactable.as_ref().map(|o| o.form_id);
+
+        // 1. 画面中央（クロスヘア）からの物理レイキャストによる精密判定
+        let ray_hit = self.controller.physics_world.cast_ray_interaction(
+            eye,
+            forward,
+            F_ACTIVATE_PICK_LENGTH,
+        );
+        let mut new_focus = find_focused_by_raycast(ray_hit, &self.interactables).cloned();
+
+        // 2. コライダーを持たない一部アイテム/NPCに対する幾何フォールバック (手前に遮蔽壁がない場合のみ)
+        if new_focus.is_none() && ray_hit.is_none() {
+            new_focus = find_focused_interactable(
+                eye,
+                forward,
+                &self.interactables,
+                F_ACTIVATE_PICK_LENGTH,
+            )
+            .cloned();
+        }
+
+        if let Some(ref focused) = new_focus {
+            if prev_focus != Some(focused.form_id) {
+                println!("[インタラクト検知] {}", focused.prompt_text());
+            }
+        }
+        self.focused_interactable = new_focus;
+    }
+}

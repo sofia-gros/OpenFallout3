@@ -1,0 +1,10 @@
+[package]
+name = "fo3_gamebryo_core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+glam = { workspace = true }
+thiserror = { workspace = true }
+slotmap = { workspace = true }
+fo3_esm = { path = "../fo3_esm" }
