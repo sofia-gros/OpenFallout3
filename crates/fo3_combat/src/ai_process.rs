@@ -2528,3 +2528,110 @@ mod gen_setters_tests {
         assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x918), 0x918);
     }
 }
+
+/// External effects of the middle-low process teardown, supplied by
+/// the caller because they act on objects outside this state: the
+/// member sub-object that sits immediately after this state, and the
+/// base low-process teardown.
+pub struct MiddleLowProcessTeardownHooks {
+    /// Destroys the member sub-object at byte offset 0xb8 from the
+    /// process object base (immediately after this state).
+    pub destroy_trailing_member: fn(*mut u8),
+    /// Runs the base low-process teardown on this object.
+    pub destroy_base: fn(*mut MiddleLowProcessState),
+}
+
+impl MiddleLowProcessState {
+    /// The middle-low process destructor body, in trace order:
+    ///
+    /// 1. Restore the table word at offset 0, unconditionally.
+    /// 2. Destroy the member sub-object at offset 0xb8.
+    /// 3. Run the base low-process teardown.
+    ///
+    /// The table word is a 32-bit value in the original layout and
+    /// is written at that width. The caller guarantees the member
+    /// sub-object at offset 0xb8 is live.
+    pub fn destroy(&mut self, own_vtable: u32, hooks: &MiddleLowProcessTeardownHooks) {
+        let state = self as *mut MiddleLowProcessState;
+        unsafe {
+            let base = state as *mut u8;
+            (base as *mut u32).write(own_vtable);
+            (hooks.destroy_trailing_member)(base.add(0xb8));
+            (hooks.destroy_base)(state);
+        }
+    }
+}
+
+#[cfg(test)]
+mod fam4_1b_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static EVENTS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    static MEMBER_POINTERS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    static TABLE_WORD_AT_MEMBER_DESTROY: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn hook_destroy_member(member: *mut u8) {
+        EVENTS.lock().unwrap().push("member");
+        MEMBER_POINTERS.lock().unwrap().push(member as usize);
+        // The member pointer is the object base + 0xb8, so the table
+        // word at the base is 0xb8 bytes before it; it must already
+        // hold the restored table word when the member is destroyed.
+        let word = unsafe { (member.sub(0xb8) as *const u32).read() };
+        TABLE_WORD_AT_MEMBER_DESTROY.lock().unwrap().push(word);
+    }
+
+    fn hook_destroy_base(_state: *mut MiddleLowProcessState) {
+        EVENTS.lock().unwrap().push("base");
+    }
+
+    fn hooks() -> MiddleLowProcessTeardownHooks {
+        MiddleLowProcessTeardownHooks {
+            destroy_trailing_member: hook_destroy_member,
+            destroy_base: hook_destroy_base,
+        }
+    }
+
+    #[test]
+    fn destroy_order_member_then_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        EVENTS.lock().unwrap().clear();
+        MEMBER_POINTERS.lock().unwrap().clear();
+        TABLE_WORD_AT_MEMBER_DESTROY.lock().unwrap().clear();
+        // The object block extends past the state to hold the
+        // member sub-object at offset 0xb8.
+        let mut block = vec![0_u8; 0xc0];
+        let base_ptr = block.as_mut_ptr();
+        let state = unsafe { &mut *(base_ptr as *mut MiddleLowProcessState) };
+        state.field_0xb0 = 111;
+        state.field_0xb4 = 222;
+        state.destroy(0x1111_2222, &hooks());
+        assert_eq!(*EVENTS.lock().unwrap(), vec!["member", "base"]);
+        assert_eq!(
+            *MEMBER_POINTERS.lock().unwrap(),
+            vec![base_ptr as usize + 0xb8]
+        );
+        // The table word was already restored when the member
+        // teardown ran.
+        assert_eq!(*TABLE_WORD_AT_MEMBER_DESTROY.lock().unwrap(), vec![0x1111_2222]);
+        // The modeled fields are untouched by the teardown.
+        assert_eq!(state.field_0xb0, 111);
+        assert_eq!(state.field_0xb4, 222);
+    }
+
+    #[test]
+    fn destroy_restores_table_word_at_offset_zero() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let mut block = vec![0_u8; 0xc0];
+        let base_ptr = block.as_mut_ptr();
+        let state = unsafe { &mut *(base_ptr as *mut MiddleLowProcessState) };
+        state.destroy(0x1234_5678, &hooks());
+        let word = unsafe { (base_ptr as *const u32).read() };
+        assert_eq!(word, 0x1234_5678);
+        // Only the table word is written inside the state: the
+        // proven fields keep their default values.
+        assert_eq!(state.field_0xb0(), 0);
+        assert_eq!(state.field_0xb4(), 0);
+    }
+}
