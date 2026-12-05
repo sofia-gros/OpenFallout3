@@ -169,12 +169,24 @@ const fn entry(
 }
 
 /// Number of distinct array owners in this registry slice.
-pub const BS_SIMPLE_ARRAY_DESTRUCTOR_OWNER_COUNT: usize = 45;
+pub const BS_SIMPLE_ARRAY_DESTRUCTOR_OWNER_COUNT: usize = 73;
 
 /// Number of destructor functions covered by this registry slice: the
 /// plain bodies plus the scalar deleting destructors across all
 /// owners.
-pub const BS_SIMPLE_ARRAY_DESTRUCTOR_FUNCTION_COUNT: usize = 61;
+pub const BS_SIMPLE_ARRAY_DESTRUCTOR_FUNCTION_COUNT: usize = 98;
+
+/// Number of distinct array owners added by the second registry
+/// slice.
+pub const BS_SIMPLE_ARRAY_DESTRUCTOR_SLICE2_OWNER_COUNT: usize = 28;
+
+/// Number of destructor functions covered by the second registry
+/// slice.
+pub const BS_SIMPLE_ARRAY_DESTRUCTOR_SLICE2_FUNCTION_COUNT: usize = 37;
+
+/// Index of the first entry of the second registry slice within
+/// `BS_SIMPLE_ARRAY_DESTRUCTORS`.
+pub const BS_SIMPLE_ARRAY_DESTRUCTOR_SLICE2_START: usize = 45;
 
 /// Registry of the array owners in this slice, one entry per owner.
 pub static BS_SIMPLE_ARRAY_DESTRUCTORS: [BsSimpleArrayDestructorEntry;
@@ -269,6 +281,79 @@ pub static BS_SIMPLE_ARRAY_DESTRUCTORS: [BsSimpleArrayDestructorEntry;
     entry("UnreachableLocation", "VUnreachableLocation@@", true, true),
     entry("WeaponData", "UWeaponData@@", true, false),
     entry("TESAmmo*", "PAVTESAmmo@@", true, true),
+    entry("TESBoundObject*", "PAVTESBoundObject@@", true, false),
+    entry(
+        "HUDMainMenu::SubtitleData*",
+        "PAUSubtitleData@HUDMainMenu@@",
+        true,
+        false,
+    ),
+    entry("TESLoadScreen*", "PAVTESLoadScreen@@", true, false),
+    entry(
+        "MessageMenu::MessageMenuEntry*",
+        "PAUMessageMenuEntry@MessageMenu@@",
+        false,
+        true,
+    ),
+    entry("StartMenu::Option*", "PAVOption@StartMenu@@", false, true),
+    entry(
+        "StartMenu::UserOption*",
+        "PAVUserOption@StartMenu@@",
+        false,
+        true,
+    ),
+    entry("Actor*", "PAVActor@@", true, false),
+    entry("TESIdleForm*", "PAVTESIdleForm@@", true, true),
+    entry("ItemChange*", "PAVItemChange@@", true, true),
+    entry("BGSBodyPart*", "PAVBGSBodyPart@@", true, true),
+    entry(
+        "DetailedActorPathHandler::ActorAvoidanceData",
+        "UActorAvoidanceData@DetailedActorPathHandler@@",
+        true,
+        true,
+    ),
+    entry("SandBoxChoiceListItem", "VSandBoxChoiceListItem@@", true, false),
+    entry("const char*", "PBD", true, true),
+    entry("short", "F", false, true),
+    entry(
+        "LookIK_DATA::LookIK_Head_DATA",
+        "ULookIK_Head_DATA@LookIK_DATA@@",
+        false,
+        true,
+    ),
+    entry("BGSHeadPart*", "PAVBGSHeadPart@@", true, false),
+    entry(
+        "SPECIALBookMenu::SpecialBookTextItem*",
+        "PAVSpecialBookTextItem@SPECIALBookMenu@@",
+        true,
+        false,
+    ),
+    entry(
+        "SPECIALBookMenu::SpecialBookButton*",
+        "PAVSpecialBookButton@SPECIALBookMenu@@",
+        true,
+        false,
+    ),
+    entry("char*", "PAD", true, true),
+    entry("ReconstructFormData", "UReconstructFormData@@", true, false),
+    entry("OffsetData", "UOffsetData@@", true, false),
+    entry("BGSLoadFormBuffer*", "PAVBGSLoadFormBuffer@@", true, false),
+    entry("CoverReservation", "VCoverReservation@@", true, true),
+    entry("NiFrustumPlanes", "VNiFrustumPlanes@@", true, false),
+    entry("BSHash*", "PAVBSHash@@", false, true),
+    entry("ButtonIcon", "UButtonIcon@@", true, true),
+    entry(
+        "DebugText::sPrintData*",
+        "PAUsPrintData@DebugText@@",
+        true,
+        true,
+    ),
+    entry(
+        "bhkRagdollController::BoneTransf",
+        "UBoneTransf@bhkRagdollController@@",
+        true,
+        false,
+    ),
 ];
 
 #[cfg(test)]
@@ -430,6 +515,162 @@ mod tests {
         assert_eq!(returned, array);
         assert_eq!(released_blocks(), vec![buffer as usize]);
         assert_eq!(header.vtable, 0xDDDD);
+        assert!(header.buffer.is_null());
+        assert_eq!(header.capacity, 0);
+        assert_eq!(header.size, 0);
+        reset_recording(ptr::null_mut());
+    }
+    #[test]
+    fn slice2_registry_matches_census() {
+        // The second slice adds exactly its own owners and functions
+        // on top of the first slice, with no identity repeated
+        // anywhere in the combined registry.
+        let slice2 = &BS_SIMPLE_ARRAY_DESTRUCTORS
+            [BS_SIMPLE_ARRAY_DESTRUCTOR_SLICE2_START..];
+        assert_eq!(
+            slice2.len(),
+            BS_SIMPLE_ARRAY_DESTRUCTOR_SLICE2_OWNER_COUNT
+        );
+        let function_count: usize = slice2
+            .iter()
+            .map(|entry| {
+                entry.has_destructor_body as usize
+                    + entry.has_scalar_deleting_destructor as usize
+            })
+            .sum();
+        assert_eq!(
+            function_count,
+            BS_SIMPLE_ARRAY_DESTRUCTOR_SLICE2_FUNCTION_COUNT
+        );
+        // The slice's element type identities, exactly as recorded
+        // for each instantiation in the measured census.
+        const EXPECTED_IDENTITIES: [&str; 28] = [
+            "PAVTESBoundObject@@",
+            "PAUSubtitleData@HUDMainMenu@@",
+            "PAVTESLoadScreen@@",
+            "PAUMessageMenuEntry@MessageMenu@@",
+            "PAVOption@StartMenu@@",
+            "PAVUserOption@StartMenu@@",
+            "PAVActor@@",
+            "PAVTESIdleForm@@",
+            "PAVItemChange@@",
+            "PAVBGSBodyPart@@",
+            "UActorAvoidanceData@DetailedActorPathHandler@@",
+            "VSandBoxChoiceListItem@@",
+            "PBD",
+            "F",
+            "ULookIK_Head_DATA@LookIK_DATA@@",
+            "PAVBGSHeadPart@@",
+            "PAVSpecialBookTextItem@SPECIALBookMenu@@",
+            "PAVSpecialBookButton@SPECIALBookMenu@@",
+            "PAD",
+            "UReconstructFormData@@",
+            "UOffsetData@@",
+            "PAVBGSLoadFormBuffer@@",
+            "VCoverReservation@@",
+            "VNiFrustumPlanes@@",
+            "PAVBSHash@@",
+            "UButtonIcon@@",
+            "PAUsPrintData@DebugText@@",
+            "UBoneTransf@bhkRagdollController@@",
+        ];
+        for (entry, expected) in
+            slice2.iter().zip(EXPECTED_IDENTITIES.iter())
+        {
+            assert_eq!(entry.element_type_identity, *expected);
+            assert!(entry.has_destructor_body
+                || entry.has_scalar_deleting_destructor);
+        }
+        // No slice-two identity duplicates an earlier entry.
+        let earlier = &BS_SIMPLE_ARRAY_DESTRUCTORS
+            [..BS_SIMPLE_ARRAY_DESTRUCTOR_SLICE2_START];
+        for entry in slice2 {
+            assert!(earlier
+                .iter()
+                .all(|prior| prior.element_type_identity
+                    != entry.element_type_identity));
+        }
+    }
+
+    #[test]
+    fn slice2_destroy_buffer_releases_buffer_then_zeroes_in_order() {
+        let _serial = BEHAVIOUR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut buffer_word = 0_u32;
+        let mut header = BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: &mut buffer_word as *mut u32 as *mut u8,
+            size: 11,
+            capacity: 24,
+        };
+        let buffer = header.buffer;
+        reset_recording(&mut header as *mut BsSimpleArrayHeader);
+        header.destroy_buffer(0x1111, recording_free);
+        assert_eq!(header.vtable, 0x1111);
+        assert_eq!(released_blocks(), vec![buffer as usize]);
+        assert_eq!(
+            HEADER_AT_BUFFER_RELEASE.lock().unwrap().clone(),
+            vec![(11, 24)]
+        );
+        assert!(header.buffer.is_null());
+        assert_eq!(header.capacity, 0);
+        assert_eq!(header.size, 0);
+        reset_recording(ptr::null_mut());
+    }
+
+    #[test]
+    fn slice2_destroy_buffer_with_null_buffer_writes_nothing_beyond_vtable() {
+        let _serial = BEHAVIOUR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut header = BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: ptr::null_mut(),
+            size: 6,
+            capacity: 13,
+        };
+        reset_recording(&mut header as *mut BsSimpleArrayHeader);
+        header.destroy_buffer(0x2222, recording_free);
+        assert_eq!(header.vtable, 0x2222);
+        assert!(released_blocks().is_empty());
+        assert_eq!(header.size, 6);
+        assert_eq!(header.capacity, 13);
+        assert!(header.buffer.is_null());
+        reset_recording(ptr::null_mut());
+    }
+
+    #[test]
+    fn slice2_scalar_deleting_destructor_flag_controls_self_release() {
+        let _serial = BEHAVIOUR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        // Flag bit set: buffer release first, then the object itself.
+        let mut buffer_word = 0_u32;
+        let mut boxed = Box::new(BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: &mut buffer_word as *mut u32 as *mut u8,
+            size: 9,
+            capacity: 10,
+        });
+        let array = &mut *boxed as *mut BsSimpleArrayHeader;
+        let buffer = boxed.buffer;
+        reset_recording(array);
+        let returned = scalar_deleting_destructor(array, 0x3333, 1, recording_free);
+        assert_eq!(returned, array);
+        assert_eq!(released_blocks(), vec![buffer as usize, array as usize]);
+        let _ = Box::into_raw(boxed);
+        reset_recording(ptr::null_mut());
+
+        // Flag bit clear: only the buffer is released.
+        let mut buffer_word = 0_u32;
+        let mut header = BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: &mut buffer_word as *mut u32 as *mut u8,
+            size: 4,
+            capacity: 12,
+        };
+        let array = &mut header as *mut BsSimpleArrayHeader;
+        let buffer = header.buffer;
+        reset_recording(array);
+        let returned = scalar_deleting_destructor(array, 0x4444, 0, recording_free);
+        assert_eq!(returned, array);
+        assert_eq!(released_blocks(), vec![buffer as usize]);
+        assert_eq!(header.vtable, 0x4444);
         assert!(header.buffer.is_null());
         assert_eq!(header.capacity, 0);
         assert_eq!(header.size, 0);
