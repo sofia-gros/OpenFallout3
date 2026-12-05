@@ -1,0 +1,341 @@
+//! Field accessors for the form-side classes whose virtual
+//! getters are single field loads: the grass and tree object
+//! forms, the light form's addressed field, the alchemy item's
+//! addressed field, the texture-size class, the world space's
+//! float pair, and the magic target's constant. Each struct
+//! carries only the fields proven by the accessor bodies that
+//! read them, at the exact byte offsets those bodies use. Byte
+//! loads return the byte, the word load returns the word, float
+//! loads return the 32-bit float, the integer-to-float load
+//! converts the stored 32-bit integer to a 64-bit float, and
+//! the address loads return a reference to the addressed field.
+
+
+/// Alchemy item form state (RTTI class AlchemyItem). Its proven member is the addressed field at 0x88.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct AlchemyItemState {
+    _pad_0x0: [u8; 136],
+    /// Field at byte offset 0x88.
+    pub field_0x88: i32,
+}
+
+impl Default for AlchemyItemState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl AlchemyItemState {
+    /// Address of the integer field at byte offset 0x88.
+    pub fn field_0x88_ref(&self) -> &i32 {
+        &self.field_0x88
+    }
+}
+
+/// Grass form state (RTTI class TESGrass): three flag bytes, one word and four floats in one cluster.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesGrassState {
+    _pad_0x0: [u8; 72],
+    /// Field at byte offset 0x48.
+    pub field_0x48: u8,
+    /// Field at byte offset 0x49.
+    pub field_0x49: u8,
+    /// Field at byte offset 0x4a.
+    pub field_0x4a: u8,
+    _pad_0x4b: [u8; 1],
+    /// Field at byte offset 0x4c.
+    pub field_0x4c: i16,
+    _pad_0x4e: [u8; 6],
+    /// Field at byte offset 0x54.
+    pub field_0x54: f32,
+    /// Field at byte offset 0x58.
+    pub field_0x58: f32,
+    /// Field at byte offset 0x5c.
+    pub field_0x5c: f32,
+    /// Field at byte offset 0x60.
+    pub field_0x60: f32,
+}
+
+impl Default for TesGrassState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesGrassState {
+    /// Byte field at byte offset 0x48.
+    pub fn field_0x48(&self) -> u8 {
+        self.field_0x48
+    }
+    /// Byte field at byte offset 0x49.
+    pub fn field_0x49(&self) -> u8 {
+        self.field_0x49
+    }
+    /// Byte field at byte offset 0x4a.
+    pub fn field_0x4a(&self) -> u8 {
+        self.field_0x4a
+    }
+    /// Word field at byte offset 0x4c.
+    pub fn field_0x4c(&self) -> i16 {
+        self.field_0x4c
+    }
+    /// Float field at byte offset 0x54.
+    pub fn field_0x54(&self) -> f32 {
+        self.field_0x54
+    }
+    /// Float field at byte offset 0x58.
+    pub fn field_0x58(&self) -> f32 {
+        self.field_0x58
+    }
+    /// Float field at byte offset 0x5c.
+    pub fn field_0x5c(&self) -> f32 {
+        self.field_0x5c
+    }
+    /// Float field at byte offset 0x60.
+    pub fn field_0x60(&self) -> f32 {
+        self.field_0x60
+    }
+}
+
+/// Light form state (RTTI class TESObjectLIGH). Its proven member is the addressed field at 0xbc.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesObjectLighState {
+    _pad_0x0: [u8; 188],
+    /// Field at byte offset 0xbc.
+    pub field_0xbc: [u8; 4],
+}
+
+impl Default for TesObjectLighState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesObjectLighState {
+    /// Address of the field at byte offset 0xbc.
+    pub fn field_0xbc_ref(&self) -> &[u8; 4] {
+        &self.field_0xbc
+    }
+}
+
+/// Texture class whose size member returns its own size value
+/// (RTTI class TESTexture1024). No field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TesTexture1024State;
+
+impl TesTexture1024State {
+    /// Constant integer member: returns 1024.
+    pub fn constant_int_1024(&self) -> i32 {
+        1024
+    }
+}
+
+/// Tree form state (RTTI class TESObjectTREE): five floats and one integer in one cluster.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesObjectTreeState {
+    _pad_0x0: [u8; 108],
+    /// Field at byte offset 0x6c.
+    pub field_0x6c: f32,
+    /// Field at byte offset 0x70.
+    pub field_0x70: f32,
+    /// Field at byte offset 0x74.
+    pub field_0x74: f32,
+    /// Field at byte offset 0x78.
+    pub field_0x78: f32,
+    /// Field at byte offset 0x7c.
+    pub field_0x7c: f32,
+    /// Field at byte offset 0x80.
+    pub field_0x80: i32,
+}
+
+impl Default for TesObjectTreeState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesObjectTreeState {
+    /// Float field at byte offset 0x6c.
+    pub fn field_0x6c(&self) -> f32 {
+        self.field_0x6c
+    }
+    /// Address of the field at byte offset 0x6c.
+    pub fn field_0x6c_ref(&self) -> &f32 {
+        &self.field_0x6c
+    }
+    /// Float field at byte offset 0x70.
+    pub fn field_0x70(&self) -> f32 {
+        self.field_0x70
+    }
+    /// Float field at byte offset 0x74.
+    pub fn field_0x74(&self) -> f32 {
+        self.field_0x74
+    }
+    /// Float field at byte offset 0x78.
+    pub fn field_0x78(&self) -> f32 {
+        self.field_0x78
+    }
+    /// Float field at byte offset 0x7c.
+    pub fn field_0x7c(&self) -> f32 {
+        self.field_0x7c
+    }
+    /// Integer field at byte offset 0x80, converted to a 64-bit float.
+    pub fn field_0x80(&self) -> f64 {
+        self.field_0x80 as f64
+    }
+}
+
+/// World space state (RTTI class TESWorldSpace): a pair of consecutive floats.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesWorldSpaceState {
+    _pad_0x0: [u8; 200],
+    /// Field at byte offset 0xc8.
+    pub field_0xc8: f32,
+    /// Field at byte offset 0xcc.
+    pub field_0xcc: f32,
+}
+
+impl Default for TesWorldSpaceState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesWorldSpaceState {
+    /// Float field at byte offset 0xc8.
+    pub fn field_0xc8(&self) -> f32 {
+        self.field_0xc8
+    }
+    /// Float field at byte offset 0xcc.
+    pub fn field_0xcc(&self) -> f32 {
+        self.field_0xcc
+    }
+}
+
+
+/// Magic target interface state (RTTI class MagicTarget). Its
+/// proven member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MagicTargetState;
+
+impl MagicTargetState {
+    /// Constant float member: ignores its arguments and returns 1.0.
+    pub fn constant_float_one(&self, _arg0: i32, _arg1: i32, _arg2: i32) -> f32 {
+        1.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::form_runtime::TesForm;
+
+    #[test]
+    fn tes_form_type_byte() {
+        let form = TesForm { form_type: 0x2e, flags: 0, form_id: 0, file_list: Vec::new() };
+        assert_eq!(form.form_type_value(), 0x2e);
+        let form = TesForm { form_type: 0xff, flags: 0, form_id: 0, file_list: Vec::new() };
+        assert_eq!(form.form_type_value(), 0xff);
+    }
+
+    #[test]
+    fn alchemy_item_addressed_field() {
+        let mut s = AlchemyItemState::default();
+        s.field_0x88 = 0x1122_3344;
+        assert_eq!(s.field_0x88_ref(), &0x1122_3344);
+        let base = &s as *const AlchemyItemState as usize;
+        let addr = s.field_0x88_ref() as *const i32 as usize;
+        assert_eq!(addr - base, 0x88);
+    }
+
+    #[test]
+    fn tes_grass_fields() {
+        let mut s = TesGrassState::default();
+        s.field_0x48 = 0x12;
+        s.field_0x49 = 0x34;
+        s.field_0x4a = 0x56;
+        s.field_0x4c = -12345;
+        s.field_0x54 = 1.5;
+        s.field_0x58 = -2.5;
+        s.field_0x5c = 3.25;
+        s.field_0x60 = -4.75;
+        assert_eq!(s.field_0x48(), 0x12);
+        assert_eq!(s.field_0x49(), 0x34);
+        assert_eq!(s.field_0x4a(), 0x56);
+        assert_eq!(s.field_0x4c(), -12345);
+        assert_eq!(s.field_0x54().to_bits(), 0x3fc0_0000);
+        assert_eq!(s.field_0x58().to_bits(), 0xc020_0000);
+        assert_eq!(s.field_0x5c(), 3.25);
+        assert_eq!(s.field_0x60(), -4.75);
+        assert_eq!(std::mem::size_of::<TesGrassState>(), 0x64);
+    }
+
+    #[test]
+    fn tes_object_ligh_addressed_field() {
+        let mut s = TesObjectLighState::default();
+        s.field_0xbc = [0xab, 0xcd, 0xef, 0x42];
+        assert_eq!(s.field_0xbc_ref(), &[0xab, 0xcd, 0xef, 0x42]);
+        let base = &s as *const TesObjectLighState as usize;
+        let addr = s.field_0xbc_ref() as *const [u8; 4] as usize;
+        assert_eq!(addr - base, 0xbc);
+    }
+
+    #[test]
+    fn tes_texture_constant() {
+        let s = TesTexture1024State;
+        assert_eq!(s.constant_int_1024(), 1024);
+    }
+
+    #[test]
+    fn tes_object_tree_fields() {
+        let mut s = TesObjectTreeState::default();
+        s.field_0x6c = 0.5;
+        s.field_0x70 = 1.5;
+        s.field_0x74 = 2.5;
+        s.field_0x78 = 3.5;
+        s.field_0x7c = 4.5;
+        s.field_0x80 = -7;
+        assert_eq!(s.field_0x6c(), 0.5);
+        assert_eq!(s.field_0x6c_ref(), &0.5);
+        assert_eq!(s.field_0x70(), 1.5);
+        assert_eq!(s.field_0x74(), 2.5);
+        assert_eq!(s.field_0x78(), 3.5);
+        assert_eq!(s.field_0x7c(), 4.5);
+        assert_eq!(s.field_0x80(), -7.0f64);
+        let base = &s as *const TesObjectTreeState as usize;
+        let addr = s.field_0x6c_ref() as *const f32 as usize;
+        assert_eq!(addr - base, 0x6c);
+        assert_eq!(std::mem::size_of::<TesObjectTreeState>(), 0x84);
+    }
+
+    #[test]
+    fn tes_world_space_fields() {
+        let mut s = TesWorldSpaceState::default();
+        s.field_0xc8 = 128.25;
+        s.field_0xcc = -64.5;
+        assert_eq!(s.field_0xc8(), 128.25);
+        assert_eq!(s.field_0xcc(), -64.5);
+        assert_eq!(std::mem::size_of::<TesWorldSpaceState>(), 0xd0);
+    }
+
+    #[test]
+    fn magic_target_constant() {
+        let s = MagicTargetState;
+        assert_eq!(s.constant_float_one(1, 2, 3).to_bits(), 0x3f80_0000);
+    }
+}

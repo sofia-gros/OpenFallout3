@@ -1734,3 +1734,14 @@ mod tests {
         assert!(form.file_list.is_empty());
     }
 }
+
+
+impl TesForm {
+    /// The form type byte as an integer: the byte stored first in
+    /// the form (the proven form layout places the type byte
+    /// first, ahead of the flags word and the form ID),
+    /// zero-extended to a 32-bit result.
+    pub fn form_type_value(&self) -> i32 {
+        self.form_type as i32
+    }
+}

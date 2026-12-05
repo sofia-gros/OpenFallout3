@@ -235,3 +235,4 @@ mod tests {
 
 pub mod rtti_objects;
 pub mod reserved_noops;
+pub mod mobile_object;
