@@ -7675,3 +7675,1178 @@ mod s2_n3b_havok_system_dtor_tests {
         assert_eq!(state.vtable, 0xdcc494);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Slice N3-D: ragdoll template / penetration / liquid action bodies.
+//
+// Four destructor bodies of the bhk family share one member shape:
+// an embedded array member whose layout is a table word, a data
+// pointer at +0x04, a size word at +0x08 and a capacity word at
+// +0x0c. Tearing such a member down stores nothing first (or a
+// new table word, where the body does so), and only when the data
+// pointer is non-null calls the free entry read from offset 8 of
+// the member's current table with the member and its data
+// pointer; the three field zero stores (data at +0x04, capacity
+// at +0x0c, size at +0x08, in that order) sit inside that same
+// non-null branch, so a null-data member keeps its size and
+// capacity words untouched.
+// ---------------------------------------------------------------------------
+
+/// Signature of the free entry read from offset 8 of an array
+/// member's table. The entry receives the member sub-object and
+/// its data pointer.
+pub type BhkArrayMemberFreeFn = fn(*mut u8, *mut u8);
+
+/// Signature of the interlocked decrement entry used by the
+/// fixed-string release. It receives the counter word and
+/// returns its value after the decrement; the release discards
+/// the result.
+pub type BhkInterlockedDecrementFn = fn(&mut u32) -> u32;
+
+/// State of one embedded array member in the destructor's view:
+/// a table word, a data pointer, a size word and a capacity
+/// word, in the member's own layout order.
+#[repr(C)]
+pub struct BhkArrayMemberState {
+    /// Table word (member offset 0).
+    pub vtable: usize,
+    /// Data pointer (member offset 0x04).
+    pub data_0x04: *mut u8,
+    /// Size word (member offset 0x08).
+    pub size_0x08: u32,
+    /// Capacity word (member offset 0x0c).
+    pub capacity_0x0c: u32,
+}
+
+impl BhkArrayMemberState {
+    /// An empty member: no table word, a null data pointer and
+    /// zero size and capacity words.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            data_0x04: ptr::null_mut(),
+            size_0x08: 0,
+            capacity_0x0c: 0,
+        }
+    }
+}
+
+/// Tears one embedded array member down: only when its data
+/// pointer is non-null, the free entry runs on the member with
+/// its data pointer, then zero is stored to the data field, the
+/// capacity field and the size field, in that order. A null-data
+/// member is left completely untouched. The member's table word
+/// is the caller's concern: some bodies store a new table word
+/// before this step, others deliberately run it against the
+/// member's current table.
+fn teardown_bhk_array_member(member: &mut BhkArrayMemberState, free_entry: BhkArrayMemberFreeFn) {
+    let data = member.data_0x04;
+    if data.is_null() {
+        return;
+    }
+    free_entry(member as *mut BhkArrayMemberState as *mut u8, data);
+    member.data_0x04 = ptr::null_mut();
+    member.capacity_0x0c = 0;
+    member.size_0x08 = 0;
+}
+
+/// Runs the fixed-string release on one loaded member value:
+/// when the value differs from the shared empty-string
+/// sentinel, the count word of the header eight bytes before
+/// the string data is decremented and the result discarded.
+/// The slot is never written.
+fn bhk_fixed_string_release(
+    value: *mut u8,
+    empty_string_sentinel: usize,
+    decrement: BhkInterlockedDecrementFn,
+) {
+    if value as usize == empty_string_sentinel {
+        return;
+    }
+    // The caller guarantees the value points into a live
+    // fixed-string block whose header count word sits eight
+    // bytes before the data pointer.
+    let count_word = unsafe { &mut *(value.sub(8) as *mut u32) };
+    let _ = decrement(count_word);
+}
+
+/// Signature of the member entry-clearing entry run by the
+/// ragdoll penetration body on the owner object itself. The
+/// entry receives the owner object.
+pub type BhkPenetrationClearEntriesFn = fn(*mut u8);
+
+/// Signature of a base teardown run as a body's last step. The
+/// entry receives the owner object.
+pub type BhkNamedBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the ragdoll penetration
+/// teardown.
+pub struct BhkRagdollPenetrationUtilTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+    /// The embedded member's base table word, stored at offset
+    /// 0x04 before the member teardown runs.
+    pub member_vtable: usize,
+    /// The base table word, stored at offset 0 as the body's
+    /// last step.
+    pub base_vtable: usize,
+}
+
+/// The caller-supplied hooks for the ragdoll penetration
+/// teardown.
+pub struct BhkRagdollPenetrationUtilTeardownHooks {
+    /// The entry-clearing entry, run on the owner right after
+    /// the own table word is restored.
+    pub clear_entries: BhkPenetrationClearEntriesFn,
+    /// The member free entry, read in the original from the
+    /// word at 0xe36564 (offset 8 of the member's base table).
+    pub member_free: BhkArrayMemberFreeFn,
+}
+
+/// State of the ragdoll penetration utility object. Its extent
+/// is at least 0x14 bytes: the embedded array member at offset
+/// 0x04 ends at 0x14 and no member beyond it is touched.
+#[repr(C)]
+pub struct BhkRagdollPenetrationUtilState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// The embedded array member (offset 0x04).
+    pub member_0x04: BhkArrayMemberState,
+}
+
+impl BhkRagdollPenetrationUtilState {
+    /// An empty object: no table word and an empty member.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            member_0x04: BhkArrayMemberState::new(),
+        }
+    }
+}
+
+/// Own class table word of the ragdoll penetration utility.
+pub const BHK_RAGDOLL_PENETRATION_UTIL_TABLE_WORD: usize = 0xe36570;
+/// Base table word of its embedded array member.
+pub const BHK_RAGDOLL_PENETRATION_UTIL_MEMBER_TABLE_WORD: usize = 0xe3655c;
+/// Base table word stored at offset 0 as the body's last step.
+pub const BHK_RAGDOLL_PENETRATION_UTIL_BASE_TABLE_WORD: usize = 0xe36550;
+
+/// Teardown for the ragdoll penetration utility object. The
+/// steps run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The entry-clearing entry runs on the owner.
+/// 3. The member's base table word is stored at offset 0x04,
+///    then the member is torn down (its free entry runs only
+///    when its data pointer is non-null, with the field zero
+///    stores inside that branch).
+/// 4. The base table word is stored at offset 0. There is no
+///    base call.
+pub fn destroy_bhk_ragdoll_penetration_util(
+    state: &mut BhkRagdollPenetrationUtilState,
+    tables: &BhkRagdollPenetrationUtilTableWords,
+    hooks: &BhkRagdollPenetrationUtilTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    (hooks.clear_entries)(state as *mut BhkRagdollPenetrationUtilState as *mut u8);
+    state.member_0x04.vtable = tables.member_vtable;
+    teardown_bhk_array_member(&mut state.member_0x04, hooks.member_free);
+    state.vtable = tables.base_vtable;
+}
+
+/// Signature of the deleting entry run on one element of the
+/// ragdoll template data body's element array (the first word
+/// of the element's table). The body's deleting flag argument
+/// is fixed at one.
+pub type BhkTemplateElementDeletingCallFn = fn(*mut u8, u32);
+
+/// The table words restored by the ragdoll template data
+/// teardown.
+pub struct BhkRagdollTemplateDataTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+    /// The second member's base table word, stored at offset
+    /// 0x1c before its teardown.
+    pub member_0x1c_vtable: usize,
+    /// The first member's base table word, stored at offset
+    /// 0x0c before its second teardown.
+    pub member_0x0c_vtable: usize,
+}
+
+/// The caller-supplied hooks for the ragdoll template data
+/// teardown.
+pub struct BhkRagdollTemplateDataTeardownHooks {
+    /// The deleting entry run on each non-null element of the
+    /// first member's array, with the flag fixed at one.
+    pub element_deleting_call: BhkTemplateElementDeletingCallFn,
+    /// The first member's free entry for its first teardown,
+    /// read in the original from offset 8 of the member's
+    /// current table (before any table store of this body).
+    pub member_0x0c_free_current: BhkArrayMemberFreeFn,
+    /// The second member's free entry, read in the original
+    /// from the word at 0xe370b0 (offset 8 of its base table).
+    pub member_0x1c_free: BhkArrayMemberFreeFn,
+    /// The first member's free entry for its second teardown,
+    /// read in the original from the word at 0xe3709c (offset 8
+    /// of its base table).
+    pub member_0x0c_free_again: BhkArrayMemberFreeFn,
+    /// The interlocked decrement entry used by the fixed-string
+    /// release of the name value at offset 8.
+    pub decrement: BhkInterlockedDecrementFn,
+    /// The base teardown, run as the body's last step after the
+    /// string release. It receives the owner object.
+    pub base_destroy: BhkNamedBaseDestroyFn,
+}
+
+/// State of the ragdoll template data object. The object's
+/// extent is 0x40 bytes. The destructor reads the name value at
+/// offset 8, walks the first member's element array and tears
+/// both embedded array members down.
+#[repr(C)]
+pub struct BhkRagdollTemplateDataState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Fixed-string name value (offset 8); released at the end
+    /// of the body unless it equals the empty-string sentinel.
+    /// The slot is never written.
+    pub name_value_0x08: *mut u8,
+    /// The first embedded array member (offset 0x0c); its data
+    /// pointer and size word form the element array the body
+    /// walks first.
+    pub member_0x0c: BhkArrayMemberState,
+    /// The second embedded array member (offset 0x1c).
+    pub member_0x1c: BhkArrayMemberState,
+    /// Trailing region (offsets 0x2c..0x40); the destructor
+    /// never touches it.
+    pub reserved_0x2c: [u8; 0x14],
+}
+
+impl BhkRagdollTemplateDataState {
+    /// An empty object: no table word, a null name value and
+    /// two empty members.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            name_value_0x08: ptr::null_mut(),
+            member_0x0c: BhkArrayMemberState::new(),
+            member_0x1c: BhkArrayMemberState::new(),
+            reserved_0x2c: [0; 0x14],
+        }
+    }
+}
+
+/// Own class table word of the ragdoll template data class.
+pub const BHK_RAGDOLL_TEMPLATE_DATA_TABLE_WORD: usize = 0xe370bc;
+/// Base table word of the second embedded member.
+pub const BHK_RAGDOLL_TEMPLATE_DATA_MEMBER_0X1C_TABLE_WORD: usize = 0xe370a8;
+/// Base table word of the first embedded member.
+pub const BHK_RAGDOLL_TEMPLATE_DATA_MEMBER_0X0C_TABLE_WORD: usize = 0xe37094;
+
+/// Extent of the ragdoll template data class: the size its
+/// scalar deleting wrapper releases under the deleting flag.
+pub const BHK_RAGDOLL_TEMPLATE_DATA_EXTENT: u32 = 0x40;
+
+/// Teardown for the ragdoll template data object. The steps
+/// run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The first member's elements are walked by its unsigned
+///    size word: each non-null element receives the deleting
+///    entry with the flag fixed at one.
+/// 3. The first member is torn down against its CURRENT table
+///    (no table store precedes this step in the body).
+/// 4. The second member's base table word is stored at offset
+///    0x1c, then the second member is torn down.
+/// 5. The first member's base table word is stored at offset
+///    0x0c, then the first member is torn down a second time
+///    (after step 3 its data pointer is null whenever step 3
+///    ran, so this teardown is a dead step unless a hook
+///    rewrote the member).
+/// 6. The name value at offset 8 receives the fixed-string
+///    release.
+/// 7. The base teardown runs.
+pub fn destroy_bhk_ragdoll_template_data(
+    state: &mut BhkRagdollTemplateDataState,
+    tables: &BhkRagdollTemplateDataTableWords,
+    empty_string_sentinel: usize,
+    hooks: &BhkRagdollTemplateDataTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    // The walk re-reads the member's data pointer and size word
+    // on every pass, exactly as the body does.
+    let mut i: u32 = 0;
+    while i < state.member_0x0c.size_0x08 {
+        let data = state.member_0x0c.data_0x04;
+        let element = unsafe { *(data as *const *mut u8).add(i as usize) };
+        if !element.is_null() {
+            (hooks.element_deleting_call)(element, 1);
+        }
+        i += 1;
+    }
+    teardown_bhk_array_member(&mut state.member_0x0c, hooks.member_0x0c_free_current);
+    state.member_0x1c.vtable = tables.member_0x1c_vtable;
+    teardown_bhk_array_member(&mut state.member_0x1c, hooks.member_0x1c_free);
+    state.member_0x0c.vtable = tables.member_0x0c_vtable;
+    teardown_bhk_array_member(&mut state.member_0x0c, hooks.member_0x0c_free_again);
+    let name = state.name_value_0x08;
+    bhk_fixed_string_release(name, empty_string_sentinel, hooks.decrement);
+    (hooks.base_destroy)(state as *mut BhkRagdollTemplateDataState as *mut u8);
+}
+
+/// Signature of the element-clearing entry run by the ragdoll
+/// template body on its embedded member. The entry receives
+/// the member sub-object, its data pointer and its size word.
+pub type BhkTemplateElementClearFn = fn(*mut u8, *mut u8, u32);
+
+/// The table words restored by the ragdoll template teardown.
+pub struct BhkRagdollTemplateTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+    /// The embedded member's base table word, stored at offset
+    /// 0x0c between the two member teardowns.
+    pub member_vtable: usize,
+}
+
+/// The caller-supplied hooks for the ragdoll template
+/// teardown.
+pub struct BhkRagdollTemplateTeardownHooks {
+    /// The element-clearing entry, run on the member with its
+    /// data pointer and size word before the buffer free.
+    pub element_clear: BhkTemplateElementClearFn,
+    /// The member free entry, read in the original from offset
+    /// 8 of the member's current table at each teardown.
+    pub member_free: BhkArrayMemberFreeFn,
+    /// The base teardown, run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: BhkNamedBaseDestroyFn,
+}
+
+/// State of the ragdoll template object. The object's extent
+/// is 0x1c bytes: the embedded array member at offset 0x0c ends
+/// exactly at the extent.
+#[repr(C)]
+pub struct BhkRagdollTemplateState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Unmodelled word (offsets 0x04..0x0c); the destructor
+    /// never touches it.
+    pub reserved_0x04: [u8; 8],
+    /// The embedded array member (offset 0x0c).
+    pub member_0x0c: BhkArrayMemberState,
+}
+
+impl BhkRagdollTemplateState {
+    /// An empty object: no table word and an empty member.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 8],
+            member_0x0c: BhkArrayMemberState::new(),
+        }
+    }
+}
+
+/// Own class table word of the ragdoll template class.
+pub const BHK_RAGDOLL_TEMPLATE_TABLE_WORD: usize = 0xe371a4;
+/// Base table word of its embedded array member.
+pub const BHK_RAGDOLL_TEMPLATE_MEMBER_TABLE_WORD: usize = 0xe3714c;
+
+/// Extent of the ragdoll template class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BHK_RAGDOLL_TEMPLATE_EXTENT: u32 = 0x1c;
+
+/// One teardown pass over the ragdoll template's embedded
+/// member: only when the member's data pointer is non-null,
+/// the element-clearing entry runs on the member with its data
+/// pointer and size word, the member free entry runs on the
+/// member with its data pointer, and zero is stored to the
+/// data, capacity and size fields in that order.
+fn teardown_bhk_ragdoll_template_member(
+    member: &mut BhkArrayMemberState,
+    hooks: &BhkRagdollTemplateTeardownHooks,
+) {
+    let data = member.data_0x04;
+    if data.is_null() {
+        return;
+    }
+    let member_ptr = member as *mut BhkArrayMemberState as *mut u8;
+    (hooks.element_clear)(member_ptr, data, member.size_0x08);
+    (hooks.member_free)(member_ptr, data);
+    member.data_0x04 = ptr::null_mut();
+    member.capacity_0x0c = 0;
+    member.size_0x08 = 0;
+}
+
+/// Teardown for the ragdoll template object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The embedded member is torn down against its current
+///    table (element clear, then buffer free, then the field
+///    zero stores, all inside the non-null data branch).
+/// 3. The member's base table word is stored at offset 0x0c.
+/// 4. The member is torn down a second time (a dead step after
+///    step 2 zeroed its data pointer, unless a hook rewrote
+///    the member).
+/// 5. The base teardown runs.
+pub fn destroy_bhk_ragdoll_template(
+    state: &mut BhkRagdollTemplateState,
+    tables: &BhkRagdollTemplateTableWords,
+    hooks: &BhkRagdollTemplateTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    teardown_bhk_ragdoll_template_member(&mut state.member_0x0c, hooks);
+    state.member_0x0c.vtable = tables.member_vtable;
+    teardown_bhk_ragdoll_template_member(&mut state.member_0x0c, hooks);
+    (hooks.base_destroy)(state as *mut BhkRagdollTemplateState as *mut u8);
+}
+
+/// Signature of the registry lookup entry of the liquid action
+/// teardown. The entry receives the name value and an out slot
+/// it fills with the found registry entry (or leaves null).
+pub type BhkLiquidRegistryFindFn = fn(*mut u8, &mut *mut u8);
+
+/// Signature of the registry entry attach entry. The entry
+/// receives the found registry entry and the owner object.
+pub type BhkLiquidRegistryAttachFn = fn(*mut u8, *mut u8);
+
+/// Signature of the registry removal entry. The entry receives
+/// the name value.
+pub type BhkLiquidRegistryRemoveFn = fn(*mut u8);
+
+/// Signature of a teardown entry receiving one object pointer:
+/// the registry list-head destroy and the shared shape
+/// teardown of this body both have this shape.
+pub type BhkLiquidObjectTeardownFn = fn(*mut u8);
+
+/// Signature of the memory-manager free entry. The entry
+/// receives the block to release.
+pub type BhkLiquidManagerFreeFn = fn(*mut u8);
+
+/// The caller-supplied hooks for the liquid action teardown.
+/// The registry the lookups run against is the global registry
+/// at 0xf7b6a8; it is implicit in the supplied entries, as in
+/// the original.
+pub struct BhkLiquidActionTeardownHooks {
+    /// The registry lookup entry: fills the out slot with the
+    /// found entry for the name, or leaves it null.
+    pub registry_find: BhkLiquidRegistryFindFn,
+    /// The registry entry attach entry, run on the found entry
+    /// with the owner object.
+    pub registry_attach: BhkLiquidRegistryAttachFn,
+    /// The registry removal entry, run with the name value
+    /// only when the found entry's first two words are both
+    /// zero.
+    pub registry_remove: BhkLiquidRegistryRemoveFn,
+    /// The registry list-head destroy entry, run on the found
+    /// entry right after the removal.
+    pub list_head_destroy: BhkLiquidObjectTeardownFn,
+    /// The memory-manager free entry, run on the found entry
+    /// after the list-head destroy.
+    pub manager_free: BhkLiquidManagerFreeFn,
+    /// The shared shape teardown entry, run on the owner after
+    /// the registry cascade, unconditionally.
+    pub shape_teardown: BhkLiquidObjectTeardownFn,
+    /// The base teardown, run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: BhkNamedBaseDestroyFn,
+}
+
+/// State of the liquid action object. The object's extent is
+/// 0x40 bytes. The destructor reads only the name pointer at
+/// offset 0x10 besides the table word; every other effect
+/// lives inside the supplied entries.
+#[repr(C)]
+pub struct BhkLiquidActionState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x10); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x0c],
+    /// Name pointer (offset 0x10); the registry cascade runs
+    /// only when it is non-null. The slot is never written.
+    pub name_ptr_0x10: *mut u8,
+    /// Trailing region (offsets 0x14..0x40); the destructor
+    /// never touches it.
+    pub reserved_0x14: [u8; 0x2c],
+}
+
+impl BhkLiquidActionState {
+    /// An empty object: no table word and a null name pointer.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x0c],
+            name_ptr_0x10: ptr::null_mut(),
+            reserved_0x14: [0; 0x2c],
+        }
+    }
+}
+
+/// Own class table word of the liquid action class.
+pub const BHK_LIQUID_ACTION_TABLE_WORD: usize = 0xe1b724;
+
+/// Address of the liquid action class's global instance
+/// counter word, decremented once per body run by a plain
+/// decrement.
+pub const BHK_LIQUID_ACTION_COUNTER_ADDRESS: usize = 0x10f340c;
+
+/// Extent of the liquid action class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BHK_LIQUID_ACTION_EXTENT: u32 = 0x40;
+
+/// Teardown for the liquid action object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The registry cascade, each step gated by the previous:
+///    only when the name pointer is non-null, the registry
+///    lookup runs with the name and a zero-initialised out
+///    slot; only when the out slot comes back non-null, the
+///    attach entry runs on the found entry with the owner;
+///    only when the found entry's words at offsets 0 and 4
+///    are both zero, the registry removal runs with the name,
+///    the list-head destroy runs on the found entry and the
+///    memory-manager free releases the found entry.
+/// 3. The shared shape teardown entry runs on the owner,
+///    unconditionally.
+/// 4. The class instance counter is decremented by one (a
+///    plain decrement; the counter word is caller-supplied).
+/// 5. The base teardown runs.
+pub fn destroy_bhk_liquid_action(
+    state: &mut BhkLiquidActionState,
+    instance_counter: &mut u32,
+    hooks: &BhkLiquidActionTeardownHooks,
+) {
+    state.vtable = BHK_LIQUID_ACTION_TABLE_WORD;
+    let name = state.name_ptr_0x10;
+    if !name.is_null() {
+        let mut found: *mut u8 = ptr::null_mut();
+        (hooks.registry_find)(name, &mut found);
+        if !found.is_null() {
+            let owner = state as *mut BhkLiquidActionState as *mut u8;
+            (hooks.registry_attach)(found, owner);
+            // The caller guarantees the found entry carries the
+            // two gate words at byte offsets 0 and 4.
+            let gate_word_0x00 = unsafe { *(found as *const u32) };
+            let gate_word_0x04 = unsafe { *(found.add(4) as *const u32) };
+            if gate_word_0x04 == 0 && gate_word_0x00 == 0 {
+                (hooks.registry_remove)(name);
+                (hooks.list_head_destroy)(found);
+                (hooks.manager_free)(found);
+            }
+        }
+    }
+    let owner = state as *mut BhkLiquidActionState as *mut u8;
+    (hooks.shape_teardown)(owner);
+    decrement_bhk_instance_counter(instance_counter);
+    (hooks.base_destroy)(owner);
+}
+
+#[cfg(test)]
+mod s2_n3d_bhk_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn log(text: String) {
+        EVENTS.lock().unwrap().push(text);
+    }
+
+    fn recording_clear_entries(owner: *mut u8) {
+        log(format!("clear_entries:{}", owner as usize));
+    }
+
+    fn recording_member_free(member: *mut u8, data: *mut u8) {
+        log(format!("member_free:{}:{}", member as usize, data as usize));
+    }
+
+    fn recording_member_free_again(member: *mut u8, data: *mut u8) {
+        log(format!("member_free_again:{}:{}", member as usize, data as usize));
+    }
+
+    fn recording_element_deleting(element: *mut u8, flag: u32) {
+        log(format!("element_delete:{}:{}", element as usize, flag));
+    }
+
+    fn recording_element_clear(member: *mut u8, data: *mut u8, size: u32) {
+        log(format!("element_clear:{}:{}:{}", member as usize, data as usize, size));
+    }
+
+    fn recording_decrement(counter: &mut u32) -> u32 {
+        log(format!("dec:{}", counter as *mut u32 as usize));
+        *counter = counter.wrapping_sub(1);
+        *counter
+    }
+
+    fn recording_base(owner: *mut u8) {
+        log(format!("base:{}", owner as usize));
+    }
+
+    fn recording_registry_find(name: *mut u8, out: &mut *mut u8) {
+        log(format!("registry_find:{}", name as usize));
+        *out = *REGISTRY_FOUND.lock().unwrap() as *mut u8;
+    }
+
+    fn recording_registry_attach(found: *mut u8, owner: *mut u8) {
+        log(format!("registry_attach:{}:{}", found as usize, owner as usize));
+    }
+
+    fn recording_registry_remove(name: *mut u8) {
+        log(format!("registry_remove:{}", name as usize));
+    }
+
+    fn recording_list_head_destroy(found: *mut u8) {
+        log(format!("list_head_destroy:{}", found as usize));
+    }
+
+    fn recording_manager_free(block: *mut u8) {
+        log(format!("manager_free:{}", block as usize));
+    }
+
+    fn recording_shape_teardown(owner: *mut u8) {
+        log(format!("shape_teardown:{}", owner as usize));
+    }
+
+    /// The registry entry the recording lookup returns.
+    static REGISTRY_FOUND: Mutex<usize> = Mutex::new(0);
+
+    fn fake_block(tag: u8) -> *mut u8 {
+        let words = vec![tag as u64; 16];
+        Box::leak(words.into_boxed_slice()).as_mut_ptr() as *mut u8
+    }
+
+    // --- Ragdoll penetration utility ---
+
+    fn penetration_tables() -> BhkRagdollPenetrationUtilTableWords {
+        BhkRagdollPenetrationUtilTableWords {
+            own_vtable: BHK_RAGDOLL_PENETRATION_UTIL_TABLE_WORD,
+            member_vtable: BHK_RAGDOLL_PENETRATION_UTIL_MEMBER_TABLE_WORD,
+            base_vtable: BHK_RAGDOLL_PENETRATION_UTIL_BASE_TABLE_WORD,
+        }
+    }
+
+    fn penetration_hooks() -> BhkRagdollPenetrationUtilTeardownHooks {
+        BhkRagdollPenetrationUtilTeardownHooks {
+            clear_entries: recording_clear_entries,
+            member_free: recording_member_free,
+        }
+    }
+
+    #[test]
+    fn penetration_member_with_data_frees_and_zeroes_inside_branch() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BhkRagdollPenetrationUtilState::new();
+        let data = fake_block(1);
+        state.member_0x04.data_0x04 = data;
+        state.member_0x04.size_0x08 = 3;
+        state.member_0x04.capacity_0x0c = 4;
+        let owner = &state as *const BhkRagdollPenetrationUtilState as usize;
+        let member = &state.member_0x04 as *const BhkArrayMemberState as usize;
+        destroy_bhk_ragdoll_penetration_util(&mut state, &penetration_tables(), &penetration_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("clear_entries:{}", owner),
+                format!("member_free:{}:{}", member, data as usize),
+            ]
+        );
+        assert_eq!(state.vtable, BHK_RAGDOLL_PENETRATION_UTIL_BASE_TABLE_WORD);
+        assert_eq!(state.member_0x04.vtable, BHK_RAGDOLL_PENETRATION_UTIL_MEMBER_TABLE_WORD);
+        assert!(state.member_0x04.data_0x04.is_null());
+        assert_eq!(state.member_0x04.size_0x08, 0);
+        assert_eq!(state.member_0x04.capacity_0x0c, 0);
+    }
+
+    #[test]
+    fn penetration_null_data_member_keeps_size_and_capacity() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BhkRagdollPenetrationUtilState::new();
+        state.member_0x04.size_0x08 = 5;
+        state.member_0x04.capacity_0x0c = 6;
+        let owner = &state as *const BhkRagdollPenetrationUtilState as usize;
+        destroy_bhk_ragdoll_penetration_util(&mut state, &penetration_tables(), &penetration_hooks());
+        // The clear entry still runs; the member free and its
+        // zero stores do not.
+        assert_eq!(events(), vec![format!("clear_entries:{}", owner)]);
+        assert_eq!(state.member_0x04.size_0x08, 5);
+        assert_eq!(state.member_0x04.capacity_0x0c, 6);
+        assert_eq!(state.member_0x04.vtable, BHK_RAGDOLL_PENETRATION_UTIL_MEMBER_TABLE_WORD);
+        assert_eq!(state.vtable, BHK_RAGDOLL_PENETRATION_UTIL_BASE_TABLE_WORD);
+    }
+
+    #[test]
+    fn penetration_own_table_word_precedes_clear_entries() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        // A clear entry that observes the table word pins the
+        // own-table store before the call.
+        fn observing_clear(owner: *mut u8) {
+            let word = unsafe { *(owner as *const usize) };
+            log(format!("clear_entries_table:{:x}", word));
+        }
+        let hooks = BhkRagdollPenetrationUtilTeardownHooks {
+            clear_entries: observing_clear,
+            member_free: recording_member_free,
+        };
+        let mut state = BhkRagdollPenetrationUtilState::new();
+        destroy_bhk_ragdoll_penetration_util(&mut state, &penetration_tables(), &hooks);
+        assert_eq!(
+            events(),
+            vec![format!(
+                "clear_entries_table:{:x}",
+                BHK_RAGDOLL_PENETRATION_UTIL_TABLE_WORD
+            )]
+        );
+    }
+
+    // --- Ragdoll template data ---
+
+    fn template_data_tables() -> BhkRagdollTemplateDataTableWords {
+        BhkRagdollTemplateDataTableWords {
+            own_vtable: BHK_RAGDOLL_TEMPLATE_DATA_TABLE_WORD,
+            member_0x1c_vtable: BHK_RAGDOLL_TEMPLATE_DATA_MEMBER_0X1C_TABLE_WORD,
+            member_0x0c_vtable: BHK_RAGDOLL_TEMPLATE_DATA_MEMBER_0X0C_TABLE_WORD,
+        }
+    }
+
+    fn template_data_hooks() -> BhkRagdollTemplateDataTeardownHooks {
+        BhkRagdollTemplateDataTeardownHooks {
+            element_deleting_call: recording_element_deleting,
+            member_0x0c_free_current: recording_member_free,
+            member_0x1c_free: recording_member_free,
+            member_0x0c_free_again: recording_member_free_again,
+            decrement: recording_decrement,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn template_data_walks_only_non_null_elements_with_flag_one() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let first = fake_block(2);
+        let third = fake_block(3);
+        let elements: Vec<*mut u8> = vec![first, ptr::null_mut(), third];
+        let array = Box::leak(elements.into_boxed_slice()).as_mut_ptr() as *mut u8;
+        let mut state = BhkRagdollTemplateDataState::new();
+        state.name_value_0x08 = 0x1111 as *mut u8;
+        state.member_0x0c.data_0x04 = array;
+        state.member_0x0c.size_0x08 = 3;
+        destroy_bhk_ragdoll_template_data(&mut state, &template_data_tables(), 0x1111, &template_data_hooks());
+        let ev = events();
+        assert_eq!(ev[0], format!("element_delete:{}:1", first as usize));
+        assert_eq!(ev[1], format!("element_delete:{}:1", third as usize));
+        // The walk precedes the first member free.
+        assert!(ev[2].starts_with("member_free:"));
+    }
+
+    #[test]
+    fn template_data_teardown_order_and_dead_second_teardown() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let data_a = fake_block(4);
+        let data_b = fake_block(5);
+        let mut state = BhkRagdollTemplateDataState::new();
+        state.name_value_0x08 = 0x1111 as *mut u8;
+        state.member_0x0c.data_0x04 = data_a;
+        state.member_0x0c.size_0x08 = 0;
+        state.member_0x0c.capacity_0x0c = 7;
+        state.member_0x1c.data_0x04 = data_b;
+        state.member_0x1c.size_0x08 = 2;
+        state.member_0x1c.capacity_0x0c = 9;
+        let owner = &state as *const BhkRagdollTemplateDataState as usize;
+        let member_a = &state.member_0x0c as *const BhkArrayMemberState as usize;
+        let member_b = &state.member_0x1c as *const BhkArrayMemberState as usize;
+        destroy_bhk_ragdoll_template_data(&mut state, &template_data_tables(), 0x1111, &template_data_hooks());
+        // First member free (current table), second member free,
+        // then base. The first member's second free never runs:
+        // its data pointer was zeroed by the first teardown.
+        assert_eq!(
+            events(),
+            vec![
+                format!("member_free:{}:{}", member_a, data_a as usize),
+                format!("member_free:{}:{}", member_b, data_b as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.member_0x0c.vtable, BHK_RAGDOLL_TEMPLATE_DATA_MEMBER_0X0C_TABLE_WORD);
+        assert_eq!(state.member_0x1c.vtable, BHK_RAGDOLL_TEMPLATE_DATA_MEMBER_0X1C_TABLE_WORD);
+        assert!(state.member_0x1c.data_0x04.is_null());
+        assert_eq!(state.member_0x1c.size_0x08, 0);
+        assert_eq!(state.member_0x1c.capacity_0x0c, 0);
+    }
+
+    #[test]
+    fn template_data_null_members_skip_all_frees_but_run_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BhkRagdollTemplateDataState::new();
+        state.name_value_0x08 = 0x1111 as *mut u8;
+        state.member_0x0c.size_0x08 = 0;
+        state.member_0x1c.size_0x08 = 4;
+        state.member_0x1c.capacity_0x0c = 4;
+        let owner = &state as *const BhkRagdollTemplateDataState as usize;
+        destroy_bhk_ragdoll_template_data(&mut state, &template_data_tables(), 0x1111, &template_data_hooks());
+        assert_eq!(events(), vec![format!("base:{}", owner)]);
+        // Null-data members keep their size/capacity words.
+        assert_eq!(state.member_0x1c.size_0x08, 4);
+        assert_eq!(state.member_0x1c.capacity_0x0c, 4);
+    }
+
+    #[test]
+    fn template_data_name_release_decrements_header_count() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        // A live fixed-string block: an 8-byte header whose
+        // count word sits at its start, data right after.
+        let mut block = vec![0u8; 64];
+        block[0..4].copy_from_slice(&3u32.to_ne_bytes());
+        let base = block.as_mut_ptr();
+        let value = unsafe { base.add(8) };
+        let mut state = BhkRagdollTemplateDataState::new();
+        state.name_value_0x08 = value;
+        destroy_bhk_ragdoll_template_data(&mut state, &template_data_tables(), 0x2222, &template_data_hooks());
+        let count = u32::from_ne_bytes(block[0..4].try_into().unwrap());
+        assert_eq!(count, 2);
+        // The release runs after the member teardowns and
+        // before the base call.
+        let ev = events();
+        assert_eq!(ev.len(), 2);
+        assert!(ev[0].starts_with("dec:"));
+        assert!(ev[1].starts_with("base:"));
+        // The name slot itself is never written.
+        assert_eq!(state.name_value_0x08, value);
+    }
+
+    /// Owner address for the reinstalling second-member free.
+    static TEMPLATE_DATA_OWNER: Mutex<usize> = Mutex::new(0);
+    /// Replacement data the reinstalling free installs into
+    /// the first member.
+    static TEMPLATE_DATA_REINSTALL: Mutex<usize> = Mutex::new(0);
+
+    fn reinstalling_member_0x1c_free(member: *mut u8, data: *mut u8) {
+        log(format!("member_free:{}:{}", member as usize, data as usize));
+        let owner = *TEMPLATE_DATA_OWNER.lock().unwrap() as *mut BhkRagdollTemplateDataState;
+        let replacement = *TEMPLATE_DATA_REINSTALL.lock().unwrap() as *mut u8;
+        unsafe {
+            (*owner).member_0x0c.data_0x04 = replacement;
+            (*owner).member_0x0c.size_0x08 = 2;
+            (*owner).member_0x0c.capacity_0x0c = 2;
+        }
+    }
+
+    #[test]
+    fn template_data_second_teardown_reloads_member_after_hook_rewrite() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let data_a = fake_block(12);
+        let data_b = fake_block(13);
+        let replacement = fake_block(14);
+        let mut state = BhkRagdollTemplateDataState::new();
+        state.name_value_0x08 = 0x1111 as *mut u8;
+        state.member_0x0c.data_0x04 = data_a;
+        state.member_0x0c.size_0x08 = 0;
+        state.member_0x1c.data_0x04 = data_b;
+        *TEMPLATE_DATA_OWNER.lock().unwrap() =
+            &state as *const BhkRagdollTemplateDataState as usize;
+        *TEMPLATE_DATA_REINSTALL.lock().unwrap() = replacement as usize;
+        let mut hooks = template_data_hooks();
+        hooks.member_0x1c_free = reinstalling_member_0x1c_free;
+        let owner = *TEMPLATE_DATA_OWNER.lock().unwrap();
+        let member_a = &state.member_0x0c as *const BhkArrayMemberState as usize;
+        let member_b = &state.member_0x1c as *const BhkArrayMemberState as usize;
+        destroy_bhk_ragdoll_template_data(&mut state, &template_data_tables(), 0x1111, &hooks);
+        // The second teardown of the first member is a reload:
+        // after the second member's free reinstalls its data
+        // pointer, the second free entry runs on the new data.
+        assert_eq!(
+            events(),
+            vec![
+                format!("member_free:{}:{}", member_a, data_a as usize),
+                format!("member_free:{}:{}", member_b, data_b as usize),
+                format!("member_free_again:{}:{}", member_a, replacement as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(state.member_0x0c.data_0x04.is_null());
+    }
+
+    #[test]
+    fn template_data_sentinel_name_skips_release() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BhkRagdollTemplateDataState::new();
+        state.name_value_0x08 = 0x2222 as *mut u8;
+        let owner = &state as *const BhkRagdollTemplateDataState as usize;
+        destroy_bhk_ragdoll_template_data(&mut state, &template_data_tables(), 0x2222, &template_data_hooks());
+        assert_eq!(events(), vec![format!("base:{}", owner)]);
+    }
+
+    // --- Ragdoll template ---
+
+    fn template_tables() -> BhkRagdollTemplateTableWords {
+        BhkRagdollTemplateTableWords {
+            own_vtable: BHK_RAGDOLL_TEMPLATE_TABLE_WORD,
+            member_vtable: BHK_RAGDOLL_TEMPLATE_MEMBER_TABLE_WORD,
+        }
+    }
+
+    fn template_hooks() -> BhkRagdollTemplateTeardownHooks {
+        BhkRagdollTemplateTeardownHooks {
+            element_clear: recording_element_clear,
+            member_free: recording_member_free,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn template_member_teardown_runs_clear_then_free_then_zeroes() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let data = fake_block(6);
+        let mut state = BhkRagdollTemplateState::new();
+        state.member_0x0c.data_0x04 = data;
+        state.member_0x0c.size_0x08 = 5;
+        state.member_0x0c.capacity_0x0c = 8;
+        let owner = &state as *const BhkRagdollTemplateState as usize;
+        let member = &state.member_0x0c as *const BhkArrayMemberState as usize;
+        destroy_bhk_ragdoll_template(&mut state, &template_tables(), &template_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("element_clear:{}:{}:5", member, data as usize),
+                format!("member_free:{}:{}", member, data as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(state.member_0x0c.data_0x04.is_null());
+        assert_eq!(state.member_0x0c.size_0x08, 0);
+        assert_eq!(state.member_0x0c.capacity_0x0c, 0);
+        assert_eq!(state.member_0x0c.vtable, BHK_RAGDOLL_TEMPLATE_MEMBER_TABLE_WORD);
+    }
+
+    #[test]
+    fn template_null_data_skips_both_teardown_passes() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BhkRagdollTemplateState::new();
+        state.member_0x0c.size_0x08 = 3;
+        state.member_0x0c.capacity_0x0c = 3;
+        let owner = &state as *const BhkRagdollTemplateState as usize;
+        destroy_bhk_ragdoll_template(&mut state, &template_tables(), &template_hooks());
+        assert_eq!(events(), vec![format!("base:{}", owner)]);
+        // The member table store between the passes still runs.
+        assert_eq!(state.member_0x0c.vtable, BHK_RAGDOLL_TEMPLATE_MEMBER_TABLE_WORD);
+        assert_eq!(state.member_0x0c.size_0x08, 3);
+        assert_eq!(state.member_0x0c.capacity_0x0c, 3);
+    }
+
+    #[test]
+    fn template_second_pass_is_dead_after_first_zeroes() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let data = fake_block(7);
+        let mut state = BhkRagdollTemplateState::new();
+        state.member_0x0c.data_0x04 = data;
+        state.member_0x0c.size_0x08 = 1;
+        destroy_bhk_ragdoll_template(&mut state, &template_tables(), &template_hooks());
+        // Exactly one clear and one free: the second pass sees
+        // the zeroed data pointer and does nothing.
+        let clears = events().iter().filter(|e| e.starts_with("element_clear:")).count();
+        let frees = events().iter().filter(|e| e.starts_with("member_free:")).count();
+        assert_eq!(clears, 1);
+        assert_eq!(frees, 1);
+    }
+
+    #[test]
+    fn template_own_table_word_precedes_element_clear() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        fn observing_clear(member: *mut u8, _data: *mut u8, _size: u32) {
+            // The owner sits one member offset before the
+            // member field.
+            let owner = unsafe {
+                member.sub(std::mem::offset_of!(BhkRagdollTemplateState, member_0x0c))
+            };
+            let word = unsafe { *(owner as *const usize) };
+            log(format!("clear_table:{:x}", word));
+        }
+        let hooks = BhkRagdollTemplateTeardownHooks {
+            element_clear: observing_clear,
+            member_free: recording_member_free,
+            base_destroy: recording_base,
+        };
+        let data = fake_block(15);
+        let mut state = BhkRagdollTemplateState::new();
+        state.member_0x0c.data_0x04 = data;
+        state.member_0x0c.size_0x08 = 1;
+        destroy_bhk_ragdoll_template(&mut state, &template_tables(), &hooks);
+        assert_eq!(
+            events()[0],
+            format!("clear_table:{:x}", BHK_RAGDOLL_TEMPLATE_TABLE_WORD)
+        );
+    }
+
+    // --- Liquid action ---
+
+    fn liquid_hooks() -> BhkLiquidActionTeardownHooks {
+        BhkLiquidActionTeardownHooks {
+            registry_find: recording_registry_find,
+            registry_attach: recording_registry_attach,
+            registry_remove: recording_registry_remove,
+            list_head_destroy: recording_list_head_destroy,
+            manager_free: recording_manager_free,
+            shape_teardown: recording_shape_teardown,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn liquid_null_name_skips_cascade_but_runs_teardown_counter_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        *REGISTRY_FOUND.lock().unwrap() = 0;
+        let mut state = BhkLiquidActionState::new();
+        let mut counter: u32 = 10;
+        let owner = &state as *const BhkLiquidActionState as usize;
+        destroy_bhk_liquid_action(&mut state, &mut counter, &liquid_hooks());
+        assert_eq!(
+            events(),
+            vec![format!("shape_teardown:{}", owner), format!("base:{}", owner)]
+        );
+        assert_eq!(counter, 9);
+        assert_eq!(state.vtable, BHK_LIQUID_ACTION_TABLE_WORD);
+    }
+
+    #[test]
+    fn liquid_lookup_miss_stops_cascade() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        *REGISTRY_FOUND.lock().unwrap() = 0;
+        let name = fake_block(8);
+        let mut state = BhkLiquidActionState::new();
+        state.name_ptr_0x10 = name;
+        let mut counter: u32 = 1;
+        let owner = &state as *const BhkLiquidActionState as usize;
+        destroy_bhk_liquid_action(&mut state, &mut counter, &liquid_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("registry_find:{}", name as usize),
+                format!("shape_teardown:{}", owner),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(counter, 0);
+    }
+
+    #[test]
+    fn liquid_nonzero_gate_words_stop_before_removal() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        // Found entry whose word at offset 4 is non-zero.
+        let mut entry = vec![0u8; 64];
+        entry[4..8].copy_from_slice(&1u32.to_ne_bytes());
+        let found = entry.as_mut_ptr();
+        *REGISTRY_FOUND.lock().unwrap() = found as usize;
+        let name = fake_block(9);
+        let mut state = BhkLiquidActionState::new();
+        state.name_ptr_0x10 = name;
+        let mut counter: u32 = 5;
+        let owner = &state as *const BhkLiquidActionState as usize;
+        destroy_bhk_liquid_action(&mut state, &mut counter, &liquid_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("registry_find:{}", name as usize),
+                format!("registry_attach:{}:{}", found as usize, owner),
+                format!("shape_teardown:{}", owner),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(counter, 4);
+    }
+
+    #[test]
+    fn liquid_nonzero_first_gate_word_stops_before_removal() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        // Found entry whose word at offset 0 is non-zero
+        // while its word at offset 4 is zero.
+        let mut entry = vec![0u8; 64];
+        entry[0..4].copy_from_slice(&1u32.to_ne_bytes());
+        let found = entry.as_mut_ptr();
+        *REGISTRY_FOUND.lock().unwrap() = found as usize;
+        let name = fake_block(10);
+        let mut state = BhkLiquidActionState::new();
+        state.name_ptr_0x10 = name;
+        let mut counter: u32 = 7;
+        let owner = &state as *const BhkLiquidActionState as usize;
+        destroy_bhk_liquid_action(&mut state, &mut counter, &liquid_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("registry_find:{}", name as usize),
+                format!("registry_attach:{}:{}", found as usize, owner),
+                format!("shape_teardown:{}", owner),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(counter, 6);
+    }
+
+    #[test]
+    fn liquid_full_cascade_removes_destroys_and_frees() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let found = fake_block(0);
+        *REGISTRY_FOUND.lock().unwrap() = found as usize;
+        let name = fake_block(11);
+        let mut state = BhkLiquidActionState::new();
+        state.name_ptr_0x10 = name;
+        let mut counter: u32 = 3;
+        let owner = &state as *const BhkLiquidActionState as usize;
+        destroy_bhk_liquid_action(&mut state, &mut counter, &liquid_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("registry_find:{}", name as usize),
+                format!("registry_attach:{}:{}", found as usize, owner),
+                format!("registry_remove:{}", name as usize),
+                format!("list_head_destroy:{}", found as usize),
+                format!("manager_free:{}", found as usize),
+                format!("shape_teardown:{}", owner),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(counter, 2);
+    }
+
+    #[test]
+    fn liquid_counter_wraps_at_zero() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = BhkLiquidActionState::new();
+        let mut counter: u32 = 0;
+        destroy_bhk_liquid_action(&mut state, &mut counter, &liquid_hooks());
+        assert_eq!(counter, u32::MAX);
+    }
+}
