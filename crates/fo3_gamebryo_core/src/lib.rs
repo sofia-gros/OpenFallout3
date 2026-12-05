@@ -309,3 +309,4 @@ pub mod bs_simple_array_dtors;
 pub mod stdcall_noops;
 pub mod bs_scrap_array_dtors;
 pub mod ni_runtime_dtors;
+pub mod ni_map_dtors;

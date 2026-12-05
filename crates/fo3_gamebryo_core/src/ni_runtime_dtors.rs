@@ -6852,10 +6852,11 @@ pub fn destroy_ni_mesh_psys_data(
 }
 
 /// Signature of the sequence map step entry. It receives the
-/// map sub-object (at owner offset 0x1c) and a caller local it
-/// fills with a second object pointer, and returns a pointer
-/// to the map node's value slot.
-pub type SequenceMapStepFn = fn(*mut u8, &mut *mut u8) -> *mut u8;
+/// map sub-object (at owner offset 0x1c), a caller local it
+/// fills with a second object pointer, and the main loop's
+/// index for this pass (the loop counter, starting at zero),
+/// and returns a pointer to the map node's value slot.
+pub type SequenceMapStepFn = fn(*mut u8, &mut *mut u8, u32) -> *mut u8;
 
 /// Signature of the sequence map teardown entry. It receives
 /// the map sub-object (at owner offset 0x1c) and the value
@@ -7003,8 +7004,8 @@ pub const NI_SEQUENCE_EXTENT: u32 = 0x34;
 ///    the index is below the node count word at offset 0x26,
 ///    which is re-read on every pass. Each pass:
 ///    a. The map step entry runs on the map sub-object at
-///       offset 0x1c with a fresh null local; it returns the
-///       node value slot.
+///       offset 0x1c with a fresh null local and the loop
+///       index; it returns the node value slot.
 ///    b. When the value in that slot is non-null, it receives
 ///       the checked reference release and the slot is then
 ///       stored back as zero.
@@ -7045,7 +7046,7 @@ pub fn destroy_ni_sequence(
     let mut index: u32 = 0;
     while index < state.node_count_0x26 as u32 {
         let mut local: *mut u8 = ptr::null_mut();
-        let node_slot = (hooks.map_step)(unsafe { owner.add(0x1c) }, &mut local);
+        let node_slot = (hooks.map_step)(unsafe { owner.add(0x1c) }, &mut local, index);
         // The caller guarantees the map step returns a live
         // node value slot on every pass.
         let node_value = unsafe { *(node_slot as *const *mut u8) };
@@ -7263,21 +7264,21 @@ mod fam4_n3c_dtor_tests {
     /// The scripted map step entry: consumes one script pair,
     /// stores its local value through the caller local and
     /// returns its node slot.
-    fn recording_map_step(map: *mut u8, local: &mut *mut u8) -> *mut u8 {
+    fn recording_map_step(map: *mut u8, local: &mut *mut u8, index: u32) -> *mut u8 {
         let (slot, value) = MAP_SCRIPT.lock().unwrap().remove(0);
         *local = value as *mut u8;
         EVENTS
             .lock()
             .unwrap()
-            .push(format!("map_step:{}", map as usize));
+            .push(format!("map_step:{}:idx={}", map as usize, index));
         slot as *mut u8
     }
 
     /// A map step entry that additionally shrinks the owner's
     /// node count to one during the first pass, proving the
     /// loop re-reads the count word on every pass.
-    fn shrinking_map_step(map: *mut u8, local: &mut *mut u8) -> *mut u8 {
-        let node = recording_map_step(map, local);
+    fn shrinking_map_step(map: *mut u8, local: &mut *mut u8, index: u32) -> *mut u8 {
+        let node = recording_map_step(map, local, index);
         let owner = *SEQ_OWNER.lock().unwrap() as *mut NiSequenceState;
         unsafe {
             (*owner).node_count_0x26 = 1;
@@ -8096,11 +8097,11 @@ mod fam4_n3c_dtor_tests {
             events(),
             vec![
                 format!("ni_free:{}:sub0c={:x}", raw as usize, 0x1111),
-                format!("map_step:{}", map_addr),
+                format!("map_step:{}:idx=0", map_addr),
                 format!("dec:{}", count_addr(&node_a)),
                 format!("dec:{}", count_addr(&local_a)),
                 format!("ni_free:{}:sub0c={:x}", elem0 as usize, 0x1111),
-                format!("map_step:{}", map_addr),
+                format!("map_step:{}:idx=1", map_addr),
                 format!("dec:{}", count_addr(&node_b)),
                 format!("deleting:{}", counted_ptr(&node_b) as usize),
                 format!("ni_free:{}:sub0c={:x}", elem1 as usize, 0x1111),
@@ -8174,7 +8175,7 @@ mod fam4_n3c_dtor_tests {
             events(),
             vec![
                 "ni_free:0:sub0c=0".to_string(),
-                format!("map_step:{}", owner + 0x1c),
+                format!("map_step:{}:idx=0", owner + 0x1c),
                 "ni_free:0:sub0c=0".to_string(),
                 format!(
                     "map_teardown:{}:0:table={:x}",
@@ -8207,7 +8208,7 @@ mod fam4_n3c_dtor_tests {
             events(),
             vec![
                 "ni_free:0:sub0c=0".to_string(),
-                format!("map_step:{}", owner + 0x1c),
+                format!("map_step:{}:idx=0", owner + 0x1c),
                 format!("dec:{}", count_addr(&node)),
                 format!("deleting:{}", counted_ptr(&node) as usize),
                 format!("dec:{}", count_addr(&local)),
@@ -8280,6 +8281,39 @@ mod fam4_n3c_dtor_tests {
         );
         assert_eq!(MAP_SCRIPT.lock().unwrap().len(), 1);
         assert_eq!(state.node_count_0x26, 1);
+    }
+
+    #[test]
+    fn sequence_map_step_receives_loop_index_across_iterations() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut cell_a: *mut u8 = ptr::null_mut();
+        let mut cell_b: *mut u8 = ptr::null_mut();
+        let mut cell_c: *mut u8 = ptr::null_mut();
+        script_passes(&[
+            (&mut cell_a as *mut *mut u8 as usize, 0),
+            (&mut cell_b as *mut *mut u8 as usize, 0),
+            (&mut cell_c as *mut *mut u8 as usize, 0),
+        ]);
+        let mut state = NiSequenceState::new();
+        state.node_count_0x26 = 3;
+        *SEQ_OWNER.lock().unwrap() = &mut state as *mut NiSequenceState as usize;
+        let owner = &state as *const NiSequenceState as usize;
+        destroy_ni_sequence(&mut state, &seq_tables(), &seq_hooks(), seq_recording_ni_free);
+        // The map step entry receives the loop counter itself:
+        // zero on the first pass, then one and two, in order.
+        let step_events: Vec<String> = events()
+            .into_iter()
+            .filter(|event| event.starts_with("map_step"))
+            .collect();
+        assert_eq!(
+            step_events,
+            vec![
+                format!("map_step:{}:idx=0", owner + 0x1c),
+                format!("map_step:{}:idx=1", owner + 0x1c),
+                format!("map_step:{}:idx=2", owner + 0x1c),
+            ]
+        );
     }
 }
 
