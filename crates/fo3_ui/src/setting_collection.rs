@@ -4,8 +4,9 @@
 //! 並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ登録する。
 //! 本モジュールはその登録機構と、アドレス順で最初の 522 件の初期化関数
 //! (25 件ずつ 20 ブロック + 最終 22 件) を再現する。
-//! 加えて、値コンストラクタで構築される名前付き設定 139 件のうち
-//! 最初の 100 件 (系統別コレクションへの登録) を再現する。
+//! 加えて、値コンストラクタで構築される名前付き設定 139 件の全件
+//! (系統別コレクションへの登録) と、メッセージハンドラ単一
+//! オブジェクト 1 件の初期化を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -5433,6 +5434,491 @@ pub static VALUE_SETTINGS_SLICE7: &[(ValueSettingFamily, &'static GameSetting)] 
     (ValueSettingFamily::C, &L_FORE_ARM_HIT),
 ];
 
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、5 番目の 25 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static L_UPPER_ARM_HIT: GameSetting =
+    GameSetting::new_string("0.2, 0.5", "sLUpperArm:HIT");
+
+static SPINE2_HIT: GameSetting =
+    GameSetting::new_string("0.5, 0.7", "sSpine2:HIT");
+
+static SPINE1_HIT: GameSetting =
+    GameSetting::new_string("0.6, 0.8", "sSpine1:HIT");
+
+static BODY_HIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sBody:HIT");
+
+static HEAD_HIT: GameSetting =
+    GameSetting::new_string("0.4, 0.6", "sHead:HIT");
+
+static HIT_SPOT_QUADHIT: GameSetting =
+    GameSetting::new_string("Bip01 Head", "sHitSpot:QUADHIT");
+
+static HIT_START_QUADHIT: GameSetting =
+    GameSetting::new_string("Bip01 Head", "sHitStart:QUADHIT");
+
+static R_CALF_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRCalf:QUADHIT");
+
+static R_THIGH_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRThigh:QUADHIT");
+
+static R_FORE_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRForeArm:QUADHIT");
+
+static R_UPPER_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRUpperArm:QUADHIT");
+
+static L_CALF_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLCalf:QUADHIT");
+
+static L_THIGH_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLThigh:QUADHIT");
+
+static L_FORE_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLForeArm:QUADHIT");
+
+static L_UPPER_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLUpperArm:QUADHIT");
+
+static SPINE2_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine2:QUADHIT");
+
+static SPINE1_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine1:QUADHIT");
+
+static BODY_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sBody:QUADHIT");
+
+static HEAD_QUADHIT: GameSetting =
+    GameSetting::new_string("0.3, 0.9", "sHead:QUADHIT");
+
+static HEAD_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sHead:DEFAULT");
+
+static BODY_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sBody:DEFAULT");
+
+static SPINE1_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine1:DEFAULT");
+
+static SPINE2_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine2:DEFAULT");
+
+static L_UPPER_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLUpperArm:DEFAULT");
+
+static L_FORE_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLForeArm:DEFAULT");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、5 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sLUpperArm:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_upper_arm_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_UPPER_ARM_HIT);
+}
+
+/// `sSpine2:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine2_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE2_HIT);
+}
+
+/// `sSpine1:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine1_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE1_HIT);
+}
+
+/// `sBody:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_body_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &BODY_HIT);
+}
+
+/// `sHead:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_head_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &HEAD_HIT);
+}
+
+/// `sHitSpot:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_hit_spot_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &HIT_SPOT_QUADHIT);
+}
+
+/// `sHitStart:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_hit_start_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &HIT_START_QUADHIT);
+}
+
+/// `sRCalf:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_calf_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_CALF_QUADHIT);
+}
+
+/// `sRThigh:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_thigh_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_THIGH_QUADHIT);
+}
+
+/// `sRForeArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_fore_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_FORE_ARM_QUADHIT);
+}
+
+/// `sRUpperArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_upper_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_UPPER_ARM_QUADHIT);
+}
+
+/// `sLCalf:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_calf_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_CALF_QUADHIT);
+}
+
+/// `sLThigh:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_thigh_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_THIGH_QUADHIT);
+}
+
+/// `sLForeArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_fore_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_FORE_ARM_QUADHIT);
+}
+
+/// `sLUpperArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_upper_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_UPPER_ARM_QUADHIT);
+}
+
+/// `sSpine2:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine2_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE2_QUADHIT);
+}
+
+/// `sSpine1:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine1_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE1_QUADHIT);
+}
+
+/// `sBody:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_body_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &BODY_QUADHIT);
+}
+
+/// `sHead:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_head_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &HEAD_QUADHIT);
+}
+
+/// `sHead:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_head_default() {
+    initialize_value_setting(ValueSettingFamily::C, &HEAD_DEFAULT);
+}
+
+/// `sBody:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_body_default() {
+    initialize_value_setting(ValueSettingFamily::C, &BODY_DEFAULT);
+}
+
+/// `sSpine1:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine1_default() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE1_DEFAULT);
+}
+
+/// `sSpine2:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine2_default() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE2_DEFAULT);
+}
+
+/// `sLUpperArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_upper_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_UPPER_ARM_DEFAULT);
+}
+
+/// `sLForeArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_fore_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_FORE_ARM_DEFAULT);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、最終 14 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static L_HAND_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLHand:DEFAULT");
+
+static L_THIGH_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLThigh:DEFAULT");
+
+static L_CALF_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLCalf:DEFAULT");
+
+static L_FOOT_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLFoot:DEFAULT");
+
+static R_UPPER_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRUpperArm:DEFAULT");
+
+static R_FORE_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRForeArm:DEFAULT");
+
+static R_HAND_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0f, 1.0", "sRHand:DEFAULT");
+
+static R_THIGH_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRThigh:DEFAULT");
+
+static R_CALF_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRCalf:DEFAULT");
+
+static R_FOOT_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRFoot:DEFAULT");
+
+static TAIL_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sTail:DEFAULT");
+
+static SHIELD_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sShield:DEFAULT");
+
+static QUIVER_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sQuiver:DEFAULT");
+
+static PONY_TAIL_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sPonyTail:DEFAULT");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、最終 14 件)。
+// ---------------------------------------------------------------------------
+
+/// `sLHand:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_hand_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_HAND_DEFAULT);
+}
+
+/// `sLThigh:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_thigh_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_THIGH_DEFAULT);
+}
+
+/// `sLCalf:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_calf_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_CALF_DEFAULT);
+}
+
+/// `sLFoot:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_foot_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_FOOT_DEFAULT);
+}
+
+/// `sRUpperArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_upper_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_UPPER_ARM_DEFAULT);
+}
+
+/// `sRForeArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_fore_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_FORE_ARM_DEFAULT);
+}
+
+/// `sRHand:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_hand_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_HAND_DEFAULT);
+}
+
+/// `sRThigh:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_thigh_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_THIGH_DEFAULT);
+}
+
+/// `sRCalf:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_calf_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_CALF_DEFAULT);
+}
+
+/// `sRFoot:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_foot_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_FOOT_DEFAULT);
+}
+
+/// `sTail:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_tail_default() {
+    initialize_value_setting(ValueSettingFamily::C, &TAIL_DEFAULT);
+}
+
+/// `sShield:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_shield_default() {
+    initialize_value_setting(ValueSettingFamily::C, &SHIELD_DEFAULT);
+}
+
+/// `sQuiver:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_quiver_default() {
+    initialize_value_setting(ValueSettingFamily::C, &QUIVER_DEFAULT);
+}
+
+/// `sPonyTail:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_pony_tail_default() {
+    initialize_value_setting(ValueSettingFamily::C, &PONY_TAIL_DEFAULT);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の一覧 (登録順、最終 39 件)。系統と設定の組。
+// ---------------------------------------------------------------------------
+
+pub static VALUE_SETTINGS_SLICE8: &[(ValueSettingFamily, &'static GameSetting)] = &[
+    (ValueSettingFamily::C, &L_UPPER_ARM_HIT),
+    (ValueSettingFamily::C, &SPINE2_HIT),
+    (ValueSettingFamily::C, &SPINE1_HIT),
+    (ValueSettingFamily::C, &BODY_HIT),
+    (ValueSettingFamily::C, &HEAD_HIT),
+    (ValueSettingFamily::C, &HIT_SPOT_QUADHIT),
+    (ValueSettingFamily::C, &HIT_START_QUADHIT),
+    (ValueSettingFamily::C, &R_CALF_QUADHIT),
+    (ValueSettingFamily::C, &R_THIGH_QUADHIT),
+    (ValueSettingFamily::C, &R_FORE_ARM_QUADHIT),
+    (ValueSettingFamily::C, &R_UPPER_ARM_QUADHIT),
+    (ValueSettingFamily::C, &L_CALF_QUADHIT),
+    (ValueSettingFamily::C, &L_THIGH_QUADHIT),
+    (ValueSettingFamily::C, &L_FORE_ARM_QUADHIT),
+    (ValueSettingFamily::C, &L_UPPER_ARM_QUADHIT),
+    (ValueSettingFamily::C, &SPINE2_QUADHIT),
+    (ValueSettingFamily::C, &SPINE1_QUADHIT),
+    (ValueSettingFamily::C, &BODY_QUADHIT),
+    (ValueSettingFamily::C, &HEAD_QUADHIT),
+    (ValueSettingFamily::C, &HEAD_DEFAULT),
+    (ValueSettingFamily::C, &BODY_DEFAULT),
+    (ValueSettingFamily::C, &SPINE1_DEFAULT),
+    (ValueSettingFamily::C, &SPINE2_DEFAULT),
+    (ValueSettingFamily::C, &L_UPPER_ARM_DEFAULT),
+    (ValueSettingFamily::C, &L_FORE_ARM_DEFAULT),
+    (ValueSettingFamily::C, &L_HAND_DEFAULT),
+    (ValueSettingFamily::C, &L_THIGH_DEFAULT),
+    (ValueSettingFamily::C, &L_CALF_DEFAULT),
+    (ValueSettingFamily::C, &L_FOOT_DEFAULT),
+    (ValueSettingFamily::C, &R_UPPER_ARM_DEFAULT),
+    (ValueSettingFamily::C, &R_FORE_ARM_DEFAULT),
+    (ValueSettingFamily::C, &R_HAND_DEFAULT),
+    (ValueSettingFamily::C, &R_THIGH_DEFAULT),
+    (ValueSettingFamily::C, &R_CALF_DEFAULT),
+    (ValueSettingFamily::C, &R_FOOT_DEFAULT),
+    (ValueSettingFamily::C, &TAIL_DEFAULT),
+    (ValueSettingFamily::C, &SHIELD_DEFAULT),
+    (ValueSettingFamily::C, &QUIVER_DEFAULT),
+    (ValueSettingFamily::C, &PONY_TAIL_DEFAULT),
+];
+
+// ---------------------------------------------------------------------------
+// メッセージハンドラ単一オブジェクト。
+//
+// 原典では、名前を持たない単一オブジェクトが専用コンストラクタで構築
+// される。コンストラクタは基底構築の後、オブジェクト先頭の vtable を
+// 派生型のものへ差し替え、+0x04 のバイトへ引数 (1) を書き込み、
+// オブジェクトへのポインタを専用のグローバル変数へ格納する。設定
+// コレクションへの登録は行われない。終了時はグローバル変数がこの
+// オブジェクトを指していればクリアされる (SEAM-GBPRIME1 参照:
+// 原典デストラクタのディスパッチャ表に対する照会・除去は、対応する
+// 表が移植側に無いため再現しない。vtable の差し戻しも再現しない)。
+// ---------------------------------------------------------------------------
+
+/// メッセージハンドラオブジェクト (原典レイアウト +0x04 にバイト 1 つ)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MessageHandlerObject {
+    flag: u8,
+}
+
+impl MessageHandlerObject {
+    /// フラグバイトを指定して構築する。
+    pub const fn new(flag: u8) -> Self {
+        Self { flag }
+    }
+
+    /// +0x04 のフラグバイト。
+    pub fn flag(&self) -> u8 {
+        self.flag
+    }
+}
+
+/// メッセージハンドラ単一オブジェクト (フラグバイトは実測値 1)。
+static MESSAGE_HANDLER_OBJECT: MessageHandlerObject = MessageHandlerObject::new(1);
+
+/// 現在のメッセージハンドラへのポインタ (原典の専用グローバル変数)。
+static CURRENT_MESSAGE_HANDLER: Mutex<Option<&'static MessageHandlerObject>> =
+    Mutex::new(None);
+
+/// メッセージハンドラの終了時クリーンアップ登録表。
+static MESSAGE_HANDLER_EXIT_CLEANUPS: Mutex<Vec<&'static MessageHandlerObject>> =
+    Mutex::new(Vec::new());
+
+/// 現在のメッセージハンドラ。未初期化なら None。
+pub fn current_message_handler() -> Option<&'static MessageHandlerObject> {
+    *CURRENT_MESSAGE_HANDLER.lock().unwrap()
+}
+
+/// メッセージハンドラ単一オブジェクトの初期化関数: 現在ポインタへ
+/// 格納 → 終了時クリーンアップ登録。
+pub fn initialize_message_handler_object() {
+    *CURRENT_MESSAGE_HANDLER.lock().unwrap() = Some(&MESSAGE_HANDLER_OBJECT);
+    MESSAGE_HANDLER_EXIT_CLEANUPS
+        .lock()
+        .unwrap()
+        .push(&MESSAGE_HANDLER_OBJECT);
+}
+
+/// 登録済みの終了時クリーンアップを、登録と逆順に実行する。各
+/// クリーンアップは、現在ポインタがそのオブジェクトを指していれば
+/// クリアする。
+pub fn run_message_handler_exit_cleanups() {
+    let cleanups = std::mem::take(&mut *MESSAGE_HANDLER_EXIT_CLEANUPS.lock().unwrap());
+    for object in cleanups.iter().rev() {
+        let mut guard = CURRENT_MESSAGE_HANDLER.lock().unwrap();
+        if guard.map_or(false, |current| std::ptr::eq(current, *object)) {
+            *guard = None;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5734,5 +6220,67 @@ mod tests {
         assert_eq!(collections[2].registered_count(), 7);
         let found = collections[2].lookup(HIT_SPOT_HIT.name().unwrap());
         assert_eq!(found.map(|s| s.default_string()), Some(Some("Bip01 Spine2")));
+    }
+
+    #[test]
+    fn slice8_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&L_UPPER_ARM_HIT));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(L_UPPER_ARM_HIT.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("0.2, 0.5")));
+    }
+
+    #[test]
+    fn slice8_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&HEAD_QUADHIT));
+        collection.register(Some(&HEAD_QUADHIT));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice8_string_defaults_are_byte_exact() {
+        assert_eq!(L_UPPER_ARM_HIT.default_string(), Some("0.2, 0.5"));
+        assert_eq!(SPINE2_HIT.default_string(), Some("0.5, 0.7"));
+        assert_eq!(HEAD_HIT.default_string(), Some("0.4, 0.6"));
+        assert_eq!(HIT_SPOT_QUADHIT.default_string(), Some("Bip01 Head"));
+        assert_eq!(HEAD_QUADHIT.default_string(), Some("0.3, 0.9"));
+        // 実測どおり "1.0f" と f 付きで入っている既定値がある。
+        assert_eq!(R_HAND_DEFAULT.default_string(), Some("1.0f, 1.0"));
+        assert_eq!(PONY_TAIL_DEFAULT.default_string(), Some("1.0, 1.0"));
+        assert_eq!(PONY_TAIL_DEFAULT.name(), Some("sPonyTail:DEFAULT"));
+    }
+
+    #[test]
+    fn slice8_family_census_completes_value_settings() {
+        assert_eq!(VALUE_SETTINGS_SLICE8.len(), 39);
+        assert!(VALUE_SETTINGS_SLICE8
+            .iter()
+            .all(|(family, _)| *family == ValueSettingFamily::C));
+        let mut collection = SettingCollection::new();
+        for (_, setting) in VALUE_SETTINGS_SLICE8 {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 39);
+        // スライス 7 と合わせて値コンストラクタ設定は 139 件全件、
+        // 系統別は A 82 / B 11 / C 46。
+        let mut counts = [0usize; 3];
+        for (family, _) in VALUE_SETTINGS_SLICE7.iter().chain(VALUE_SETTINGS_SLICE8) {
+            counts[family.index()] += 1;
+        }
+        assert_eq!(counts, [82, 11, 46]);
+    }
+
+    #[test]
+    fn gbprime_message_handler_lifecycle() {
+        assert_eq!(MESSAGE_HANDLER_OBJECT.flag(), 1);
+        initialize_message_handler_object();
+        let current = current_message_handler().expect("handler must be current");
+        assert!(std::ptr::eq(current, &MESSAGE_HANDLER_OBJECT));
+        assert_eq!(current.flag(), 1);
+        run_message_handler_exit_cleanups();
+        assert!(current_message_handler().is_none());
     }
 }
