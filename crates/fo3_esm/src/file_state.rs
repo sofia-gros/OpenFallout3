@@ -92,11 +92,13 @@ impl<S: SeekStream> FileChunkState<S> {
     /// Copy this file's state into a destination. The state
     /// value comes from the already-ported lookup of the
     /// data key; when the key is zero the header is loaded
-    /// first through the already-ported load row — a failed
-    /// load returns zero with the destination untouched —
-    /// the position pair is zeroed, and the chunk advance
-    /// runs before the lookup. The state byte is stored,
-    /// the flags follow with 0x4000 OR-ed in only when the
+    /// first through the already-ported load row — on
+    /// success the position pair is zeroed and the chunk
+    /// advance runs before the lookup, while a failed load
+    /// skips the zeroing, the advance, and the lookup and
+    /// leaves the state at zero, and the copy below runs
+    /// either way. The state byte is stored, the flags
+    /// follow with 0x4000 OR-ed in only when the
     /// destination's own flags carry that bit, the value
     /// slot is called with the value and one, and the
     /// attach row runs last. Returns the state value.
@@ -107,14 +109,17 @@ impl<S: SeekStream> FileChunkState<S> {
         advance: &mut dyn FnMut(&mut Self),
         lookup: &dyn Fn(u32) -> i32,
     ) -> i32 {
-        if self.data_key == 0 {
-            if !load_header(self) {
-                return 0;
+        let state = if self.data_key == 0 {
+            if load_header(self) {
+                self.position_pair = [0, 0];
+                advance(self);
+                lookup(self.data_key)
+            } else {
+                0
             }
-            self.position_pair = [0, 0];
-            advance(self);
-        }
-        let state = lookup(self.data_key);
+        } else {
+            lookup(self.data_key)
+        };
         destination.set_state_byte(state as u8);
         if destination.flags() & 0x4000 != 0 {
             destination.set_flags(self.flags | 0x4000);
@@ -360,13 +365,51 @@ mod tests {
         assert_eq!(s.position_pair, [0, 0]);
         assert_eq!(d.state_byte, 55);
 
+        // A failed load leaves the state at zero and skips
+        // the zeroing, the advance, and the lookup, but the
+        // copy itself still runs with that zero state: the
+        // state byte is stored, the flags are copied with
+        // the OR governed by the destination's own bit, the
+        // value slot is called, and the attach row runs.
         let mut s = state();
         s.data_key = 0;
-        let mut d = FakeDestination::default();
+        let lookups = Cell::new(0);
+        let advances = Cell::new(0);
+        let mut d = FakeDestination {
+            flags: 0x4000,
+            state_byte: 0xEE,
+            ..Default::default()
+        };
+        let result = s.copy_to_destination(
+            &mut d,
+            &mut |_| false,
+            &mut |_| advances.set(advances.get() + 1),
+            &|_| {
+                lookups.set(lookups.get() + 1);
+                1
+            },
+        );
+        assert_eq!(result, 0);
+        assert_eq!(lookups.get(), 0);
+        assert_eq!(advances.get(), 0);
+        assert_eq!(s.position_pair, [1, 2]);
+        assert_eq!(d.state_byte, 0);
+        assert_eq!(d.flags, 0x40000 | 0x4000);
+        assert_eq!(d.values, [(99, 1)]);
+        assert_eq!(d.attached, [42]);
+
+        let mut s = state();
+        s.data_key = 0;
+        let mut d = FakeDestination {
+            state_byte: 0xEE,
+            ..Default::default()
+        };
         let result = s.copy_to_destination(&mut d, &mut |_| false, &mut |_| {}, &|_| 1);
         assert_eq!(result, 0);
-        assert_eq!(d.values, []);
-        assert_eq!(d.attached, []);
+        assert_eq!(d.state_byte, 0);
+        assert_eq!(d.flags, 0x40000);
+        assert_eq!(d.values, [(99, 1)]);
+        assert_eq!(d.attached, [42]);
     }
 
     #[test]
