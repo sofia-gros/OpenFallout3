@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,100 件の
-//! 初期化関数 (25 件ずつ 44 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,125 件の
+//! 初期化関数 (25 件ずつ 45 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1696,6 +1696,37 @@ static DEMAND_BASE: GameSetting = GameSetting::new(0x4120_0000, "fDemandBase");
 static DEMAND_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fDemandMult");
 static PERSUASION_SHAPE: GameSetting = GameSetting::new(0x4120_0000, "fPersuasionShape");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、45 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERSUASION_MIN_DISPOSTION: GameSetting = GameSetting::new(0x40a0_0000, "fPersuasionMinDispostion");
+static PERSUASION_MAX_DISPOSITION: GameSetting = GameSetting::new(0x4248_0000, "fPersuasionMaxDisposition");
+static PERSUASION_BASE_VALUE_SHAPE: GameSetting = GameSetting::new(0x4168_0000, "fPersuasionBaseValueShape");
+static PERSUASION_BASE_VALUE_MIN_DISPOSTION: GameSetting = GameSetting::new(0x3ecc_cccd, "fPersuasionBaseValueMinDispostion");
+static PERSUASION_BASE_VALUE_MAX_DISPOSITION: GameSetting = GameSetting::new(0x40a0_0000, "fPersuasionBaseValueMaxDisposition");
+static PERSUASION_ACCURACY_MIN_DISPOSTION: GameSetting = GameSetting::new(0x3d4c_cccd, "fPersuasionAccuracyMinDispostion");
+static PERSUASION_ACCURACY_MAX_DISPOSITION: GameSetting = GameSetting::new(0x3f80_0000, "fPersuasionAccuracyMaxDisposition");
+static PERSUASION_ACCURACY_MIN_SELECT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionAccuracyMinSelect");
+static PERSUASION_ACCURACY_MAX_SELECT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionAccuracyMaxSelect");
+static PERSUASION_BASE_VALUE_MIN_SELECT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionBaseValueMinSelect");
+static PERSUASION_BASE_VALUE_MAX_SELECT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionBaseValueMaxSelect");
+static PERSUASION_MIN_SELECT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionMinSelect");
+static PERSUASION_MAX_SELECT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionMaxSelect");
+static PERSUASION_BRIBE_SCALE: GameSetting = GameSetting::new(0x0000_0005, "iPersuasionBribeScale");
+static PERSUASION_BRIBE_REFUSE: GameSetting = GameSetting::new(0x0000_003c, "iPersuasionBribeRefuse");
+static PERSUASION_BRIBE_CRIME: GameSetting = GameSetting::new(0x0000_005a, "iPersuasionBribeCrime");
+static PERSUASION_DEMAND_SCALE: GameSetting = GameSetting::new(0x0000_0005, "iPersuasionDemandScale");
+static PERSUASION_DEMAND_REFUSE: GameSetting = GameSetting::new(0x0000_004b, "iPersuasionDemandRefuse");
+static PERSUASION_MAX_INPUT: GameSetting = GameSetting::new(0x42c8_0000, "fPersuasionMaxInput");
+static PERSUASION_MIN_INPUT: GameSetting = GameSetting::new(0x0000_0000, "fPersuasionMinInput");
+static PERSUASION_MIN_PERCENT_CIRCLE: GameSetting = GameSetting::new(0x41c8_0000, "fPersuasionMinPercentCircle");
+static REPAIR_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fRepairMin");
+static REPAIR_MAX: GameSetting = GameSetting::new(0x4000_0000, "fRepairMax");
+static REPAIR_SCAVENGE_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "fRepairScavengeMult");
+static REPAIR_SKILL_BASE: GameSetting = GameSetting::new(0x4080_0000, "fRepairSkillBase");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2970,6 +3001,35 @@ pub static FORTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &DEMAND_BASE,
     &DEMAND_MULT,
     &PERSUASION_SHAPE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、45 番目の 25 件)。
+pub static FORTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERSUASION_MIN_DISPOSTION,
+    &PERSUASION_MAX_DISPOSITION,
+    &PERSUASION_BASE_VALUE_SHAPE,
+    &PERSUASION_BASE_VALUE_MIN_DISPOSTION,
+    &PERSUASION_BASE_VALUE_MAX_DISPOSITION,
+    &PERSUASION_ACCURACY_MIN_DISPOSTION,
+    &PERSUASION_ACCURACY_MAX_DISPOSITION,
+    &PERSUASION_ACCURACY_MIN_SELECT,
+    &PERSUASION_ACCURACY_MAX_SELECT,
+    &PERSUASION_BASE_VALUE_MIN_SELECT,
+    &PERSUASION_BASE_VALUE_MAX_SELECT,
+    &PERSUASION_MIN_SELECT,
+    &PERSUASION_MAX_SELECT,
+    &PERSUASION_BRIBE_SCALE,
+    &PERSUASION_BRIBE_REFUSE,
+    &PERSUASION_BRIBE_CRIME,
+    &PERSUASION_DEMAND_SCALE,
+    &PERSUASION_DEMAND_REFUSE,
+    &PERSUASION_MAX_INPUT,
+    &PERSUASION_MIN_INPUT,
+    &PERSUASION_MIN_PERCENT_CIRCLE,
+    &REPAIR_MIN,
+    &REPAIR_MAX,
+    &REPAIR_SCAVENGE_MULT,
+    &REPAIR_SKILL_BASE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -8651,6 +8711,135 @@ pub fn initialize_setting_persuasion_shape() {
     initialize_setting(&PERSUASION_SHAPE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、45 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPersuasionMinDispostion)。
+pub fn initialize_setting_persuasion_min_dispostion() {
+    initialize_setting(&PERSUASION_MIN_DISPOSTION);
+}
+
+/// 初期化関数 (fPersuasionMaxDisposition)。
+pub fn initialize_setting_persuasion_max_disposition() {
+    initialize_setting(&PERSUASION_MAX_DISPOSITION);
+}
+
+/// 初期化関数 (fPersuasionBaseValueShape)。
+pub fn initialize_setting_persuasion_base_value_shape() {
+    initialize_setting(&PERSUASION_BASE_VALUE_SHAPE);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMinDispostion)。
+pub fn initialize_setting_persuasion_base_value_min_dispostion() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MIN_DISPOSTION);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMaxDisposition)。
+pub fn initialize_setting_persuasion_base_value_max_disposition() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MAX_DISPOSITION);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMinDispostion)。
+pub fn initialize_setting_persuasion_accuracy_min_dispostion() {
+    initialize_setting(&PERSUASION_ACCURACY_MIN_DISPOSTION);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMaxDisposition)。
+pub fn initialize_setting_persuasion_accuracy_max_disposition() {
+    initialize_setting(&PERSUASION_ACCURACY_MAX_DISPOSITION);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMinSelect)。
+pub fn initialize_setting_persuasion_accuracy_min_select() {
+    initialize_setting(&PERSUASION_ACCURACY_MIN_SELECT);
+}
+
+/// 初期化関数 (fPersuasionAccuracyMaxSelect)。
+pub fn initialize_setting_persuasion_accuracy_max_select() {
+    initialize_setting(&PERSUASION_ACCURACY_MAX_SELECT);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMinSelect)。
+pub fn initialize_setting_persuasion_base_value_min_select() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MIN_SELECT);
+}
+
+/// 初期化関数 (fPersuasionBaseValueMaxSelect)。
+pub fn initialize_setting_persuasion_base_value_max_select() {
+    initialize_setting(&PERSUASION_BASE_VALUE_MAX_SELECT);
+}
+
+/// 初期化関数 (fPersuasionMinSelect)。
+pub fn initialize_setting_persuasion_min_select() {
+    initialize_setting(&PERSUASION_MIN_SELECT);
+}
+
+/// 初期化関数 (fPersuasionMaxSelect)。
+pub fn initialize_setting_persuasion_max_select() {
+    initialize_setting(&PERSUASION_MAX_SELECT);
+}
+
+/// 初期化関数 (iPersuasionBribeScale)。
+pub fn initialize_setting_persuasion_bribe_scale() {
+    initialize_setting(&PERSUASION_BRIBE_SCALE);
+}
+
+/// 初期化関数 (iPersuasionBribeRefuse)。
+pub fn initialize_setting_persuasion_bribe_refuse() {
+    initialize_setting(&PERSUASION_BRIBE_REFUSE);
+}
+
+/// 初期化関数 (iPersuasionBribeCrime)。
+pub fn initialize_setting_persuasion_bribe_crime() {
+    initialize_setting(&PERSUASION_BRIBE_CRIME);
+}
+
+/// 初期化関数 (iPersuasionDemandScale)。
+pub fn initialize_setting_persuasion_demand_scale() {
+    initialize_setting(&PERSUASION_DEMAND_SCALE);
+}
+
+/// 初期化関数 (iPersuasionDemandRefuse)。
+pub fn initialize_setting_persuasion_demand_refuse() {
+    initialize_setting(&PERSUASION_DEMAND_REFUSE);
+}
+
+/// 初期化関数 (fPersuasionMaxInput)。
+pub fn initialize_setting_persuasion_max_input() {
+    initialize_setting(&PERSUASION_MAX_INPUT);
+}
+
+/// 初期化関数 (fPersuasionMinInput)。
+pub fn initialize_setting_persuasion_min_input() {
+    initialize_setting(&PERSUASION_MIN_INPUT);
+}
+
+/// 初期化関数 (fPersuasionMinPercentCircle)。
+pub fn initialize_setting_persuasion_min_percent_circle() {
+    initialize_setting(&PERSUASION_MIN_PERCENT_CIRCLE);
+}
+
+/// 初期化関数 (fRepairMin)。
+pub fn initialize_setting_repair_min() {
+    initialize_setting(&REPAIR_MIN);
+}
+
+/// 初期化関数 (fRepairMax)。
+pub fn initialize_setting_repair_max() {
+    initialize_setting(&REPAIR_MAX);
+}
+
+/// 初期化関数 (fRepairScavengeMult)。
+pub fn initialize_setting_repair_scavenge_mult() {
+    initialize_setting(&REPAIR_SCAVENGE_MULT);
+}
+
+/// 初期化関数 (fRepairSkillBase)。
+pub fn initialize_setting_repair_skill_base() {
+    initialize_setting(&REPAIR_SKILL_BASE);
+}
+
 
 
 
@@ -11853,6 +12042,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPersuasionMinDispostion", 0x40a0_0000),
+            ("fPersuasionMaxDisposition", 0x4248_0000),
+            ("fPersuasionBaseValueShape", 0x4168_0000),
+            ("fPersuasionBaseValueMinDispostion", 0x3ecc_cccd),
+            ("fPersuasionBaseValueMaxDisposition", 0x40a0_0000),
+            ("fPersuasionAccuracyMinDispostion", 0x3d4c_cccd),
+            ("fPersuasionAccuracyMaxDisposition", 0x3f80_0000),
+            ("fPersuasionAccuracyMinSelect", 0x0000_0000),
+            ("fPersuasionAccuracyMaxSelect", 0x42c8_0000),
+            ("fPersuasionBaseValueMinSelect", 0x0000_0000),
+            ("fPersuasionBaseValueMaxSelect", 0x42c8_0000),
+            ("fPersuasionMinSelect", 0x0000_0000),
+            ("fPersuasionMaxSelect", 0x42c8_0000),
+            ("iPersuasionBribeScale", 0x0000_0005),
+            ("iPersuasionBribeRefuse", 0x0000_003c),
+            ("iPersuasionBribeCrime", 0x0000_005a),
+            ("iPersuasionDemandScale", 0x0000_0005),
+            ("iPersuasionDemandRefuse", 0x0000_004b),
+            ("fPersuasionMaxInput", 0x42c8_0000),
+            ("fPersuasionMinInput", 0x0000_0000),
+            ("fPersuasionMinPercentCircle", 0x41c8_0000),
+            ("fRepairMin", 0x3f00_0000),
+            ("fRepairMax", 0x4000_0000),
+            ("fRepairScavengeMult", 0x3d4c_cccd),
+            ("fRepairSkillBase", 0x4080_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERSUASION_MIN_DISPOSTION.value_as_f32(), 5.0);
+        assert_eq!(PERSUASION_MAX_DISPOSITION.value_as_f32(), 50.0);
+        assert_eq!(PERSUASION_BASE_VALUE_SHAPE.value_as_f32(), 14.5);
+        assert_eq!(PERSUASION_BASE_VALUE_MIN_DISPOSTION.value_as_f32(), 0.4);
+        assert_eq!(PERSUASION_BASE_VALUE_MAX_DISPOSITION.value_as_f32(), 5.0);
+        assert_eq!(PERSUASION_ACCURACY_MIN_DISPOSTION.value_as_f32(), 0.05);
+        assert_eq!(PERSUASION_ACCURACY_MAX_DISPOSITION.value_as_f32(), 1.0);
+        assert_eq!(PERSUASION_ACCURACY_MIN_SELECT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_ACCURACY_MAX_SELECT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_BASE_VALUE_MIN_SELECT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_BASE_VALUE_MAX_SELECT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_MIN_SELECT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_MAX_SELECT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_BRIBE_SCALE.value_as_i32(), 5);
+        assert_eq!(PERSUASION_BRIBE_REFUSE.value_as_i32(), 60);
+        assert_eq!(PERSUASION_BRIBE_CRIME.value_as_i32(), 90);
+        assert_eq!(PERSUASION_DEMAND_SCALE.value_as_i32(), 5);
+        assert_eq!(PERSUASION_DEMAND_REFUSE.value_as_i32(), 75);
+        assert_eq!(PERSUASION_MAX_INPUT.value_as_f32(), 100.0);
+        assert_eq!(PERSUASION_MIN_INPUT.value_as_f32(), 0.0);
+        assert_eq!(PERSUASION_MIN_PERCENT_CIRCLE.value_as_f32(), 25.0);
+        assert_eq!(REPAIR_MIN.value_as_f32(), 0.5);
+        assert_eq!(REPAIR_MAX.value_as_f32(), 2.0);
+        assert_eq!(REPAIR_SCAVENGE_MULT.value_as_f32(), 0.05);
+        assert_eq!(REPAIR_SKILL_BASE.value_as_f32(), 4.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -11919,7 +12187,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1100] = [
+        let initializers: [fn(); 1125] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -13020,6 +13288,31 @@ mod tests {
             initialize_setting_demand_base,
             initialize_setting_demand_mult,
             initialize_setting_persuasion_shape,
+            initialize_setting_persuasion_min_dispostion,
+            initialize_setting_persuasion_max_disposition,
+            initialize_setting_persuasion_base_value_shape,
+            initialize_setting_persuasion_base_value_min_dispostion,
+            initialize_setting_persuasion_base_value_max_disposition,
+            initialize_setting_persuasion_accuracy_min_dispostion,
+            initialize_setting_persuasion_accuracy_max_disposition,
+            initialize_setting_persuasion_accuracy_min_select,
+            initialize_setting_persuasion_accuracy_max_select,
+            initialize_setting_persuasion_base_value_min_select,
+            initialize_setting_persuasion_base_value_max_select,
+            initialize_setting_persuasion_min_select,
+            initialize_setting_persuasion_max_select,
+            initialize_setting_persuasion_bribe_scale,
+            initialize_setting_persuasion_bribe_refuse,
+            initialize_setting_persuasion_bribe_crime,
+            initialize_setting_persuasion_demand_scale,
+            initialize_setting_persuasion_demand_refuse,
+            initialize_setting_persuasion_max_input,
+            initialize_setting_persuasion_min_input,
+            initialize_setting_persuasion_min_percent_circle,
+            initialize_setting_repair_min,
+            initialize_setting_repair_max,
+            initialize_setting_repair_scavenge_mult,
+            initialize_setting_repair_skill_base,
         ];
         for initialize in initializers {
             initialize();
@@ -13112,8 +13405,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_THIRD_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_FIFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_FIFTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1100);
+            assert_eq!(collection.registered_count(), 1125);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
