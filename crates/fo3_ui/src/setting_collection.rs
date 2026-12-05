@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 800 件の
-//! 初期化関数 (25 件ずつ 32 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 825 件の
+//! 初期化関数 (25 件ずつ 33 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1324,6 +1324,37 @@ static PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE: GameSetting = GameSetting::new(0x0
 static PERK_LIGHT_ARMOR_MASTER_RATING_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkLightArmorMasterRatingMult");
 static PERK_LIGHT_ARMOR_MASTER_MIN_SUM: GameSetting = GameSetting::new(0x0000_0005, "iPerkLightArmorMasterMinSum");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、33 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_GIANT_CREATURE_REACH_MULT: GameSetting = GameSetting::new(0x4000_0000, "fCombatGiantCreatureReachMult");
+static CREATURE_DEFAULT_TURNING_SPEED: GameSetting = GameSetting::new(0x4234_0000, "fCreatureDefaultTurningSpeed");
+static COMBAT_CAST_DRAIN_MINIMUM_VALUE: GameSetting = GameSetting::new(0x0000_0001, "iCombatCastDrainMinimumValue");
+static COMBAT_LINE_OF_SIGHT_TIMER: GameSetting = GameSetting::new(0x3e80_0000, "fCombatLineOfSightTimer");
+static COMBAT_COLLECT_ALLIES_TIMER: GameSetting = GameSetting::new(0x3f80_0000, "fCombatCollectAlliesTimer");
+static COMBAT_MONITOR_BUFFS_TIMER: GameSetting = GameSetting::new(0x4040_0000, "fCombatMonitorBuffsTimer");
+static COMBAT_IN_THE_WAY_TIMER: GameSetting = GameSetting::new(0x3f80_0000, "fCombatInTheWayTimer");
+static COMBAT_BUFF_STANDOFF_TIMER: GameSetting = GameSetting::new(0x4040_0000, "fCombatBuffStandoffTimer");
+static COMBAT_BUFF_MAX_TIMER: GameSetting = GameSetting::new(0x40c0_0000, "fCombatBuffMaxTimer");
+static COMBAT_RANGED_STANDOFF_TIMER: GameSetting = GameSetting::new(0x40c0_0000, "fCombatRangedStandoffTimer");
+static AI_COMBAT_MAX_ALLY_SUMMON_COUNT: GameSetting = GameSetting::new(0x0000_0003, "iAICombatMaxAllySummonCount");
+static AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE: GameSetting = GameSetting::new(0x43af_0000, "fAICombatNoAreaEffectAllyDistance");
+static AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fAICombatTargetUnreachablePriorityMult");
+static AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE: GameSetting = GameSetting::new(0x4240_0000, "fAIUpdateMovementRestrictionsDistance");
+static AI_COMBAT_RESTORE_HEALTH_PERCENTAGE: GameSetting = GameSetting::new(0x0000_001e, "iAICombatRestoreHealthPercentage");
+static AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE: GameSetting = GameSetting::new(0x0000_001e, "iAICombatRestoreMagickaPercentage");
+static AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE: GameSetting = GameSetting::new(0x0000_001e, "iAICombatRestoreFatiguePercentage");
+static AI_MAGIC_TIMER: GameSetting = GameSetting::new(0x4040_0000, "fAIMagicTimer");
+static AI_COMBAT_MIN_DETECTION: GameSetting = GameSetting::new(0xffff_ffce, "iAICombatMinDetection");
+static ACTIVATE_NPC_CALMED: GameSetting = GameSetting::new(0x00de_dbf4, "sActivateNPCCalmed");
+static ACTIVATE_CREATURE_CALMED: GameSetting = GameSetting::new(0x00de_dc28, "sActivateCreatureCalmed");
+static COMBAT_VULNERABILITY_MOD: GameSetting = GameSetting::new(0x3dcc_cccd, "fCombatVulnerabilityMod");
+static COMBAT_RELATIVE_DAMAGE_MOD: GameSetting = GameSetting::new(0x42c8_0000, "fCombatRelativeDamageMod");
+static COMBAT_DAMAGE_SCALE: GameSetting = GameSetting::new(0x3f00_0000, "fCombatDamageScale");
+static COMBAT_DISTANCE_MIN: GameSetting = GameSetting::new(0x43c8_0000, "fCombatDistanceMin");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2250,6 +2281,35 @@ pub static THIRTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PERK_HAND_TO_HAND_BLOCK_RECOIL_CHANCE,
     &PERK_LIGHT_ARMOR_MASTER_RATING_MULT,
     &PERK_LIGHT_ARMOR_MASTER_MIN_SUM,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、33 番目の 25 件)。
+pub static THIRTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_GIANT_CREATURE_REACH_MULT,
+    &CREATURE_DEFAULT_TURNING_SPEED,
+    &COMBAT_CAST_DRAIN_MINIMUM_VALUE,
+    &COMBAT_LINE_OF_SIGHT_TIMER,
+    &COMBAT_COLLECT_ALLIES_TIMER,
+    &COMBAT_MONITOR_BUFFS_TIMER,
+    &COMBAT_IN_THE_WAY_TIMER,
+    &COMBAT_BUFF_STANDOFF_TIMER,
+    &COMBAT_BUFF_MAX_TIMER,
+    &COMBAT_RANGED_STANDOFF_TIMER,
+    &AI_COMBAT_MAX_ALLY_SUMMON_COUNT,
+    &AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE,
+    &AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT,
+    &AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE,
+    &AI_COMBAT_RESTORE_HEALTH_PERCENTAGE,
+    &AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE,
+    &AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE,
+    &AI_MAGIC_TIMER,
+    &AI_COMBAT_MIN_DETECTION,
+    &ACTIVATE_NPC_CALMED,
+    &ACTIVATE_CREATURE_CALMED,
+    &COMBAT_VULNERABILITY_MOD,
+    &COMBAT_RELATIVE_DAMAGE_MOD,
+    &COMBAT_DAMAGE_SCALE,
+    &COMBAT_DISTANCE_MIN,
 ];
 
 // ---------------------------------------------------------------------------
@@ -6383,6 +6443,135 @@ pub fn initialize_setting_perk_light_armor_master_min_sum() {
     initialize_setting(&PERK_LIGHT_ARMOR_MASTER_MIN_SUM);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、33 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCombatGiantCreatureReachMult)。
+pub fn initialize_setting_combat_giant_creature_reach_mult() {
+    initialize_setting(&COMBAT_GIANT_CREATURE_REACH_MULT);
+}
+
+/// 初期化関数 (fCreatureDefaultTurningSpeed)。
+pub fn initialize_setting_creature_default_turning_speed() {
+    initialize_setting(&CREATURE_DEFAULT_TURNING_SPEED);
+}
+
+/// 初期化関数 (iCombatCastDrainMinimumValue)。
+pub fn initialize_setting_combat_cast_drain_minimum_value() {
+    initialize_setting(&COMBAT_CAST_DRAIN_MINIMUM_VALUE);
+}
+
+/// 初期化関数 (fCombatLineOfSightTimer)。
+pub fn initialize_setting_combat_line_of_sight_timer() {
+    initialize_setting(&COMBAT_LINE_OF_SIGHT_TIMER);
+}
+
+/// 初期化関数 (fCombatCollectAlliesTimer)。
+pub fn initialize_setting_combat_collect_allies_timer() {
+    initialize_setting(&COMBAT_COLLECT_ALLIES_TIMER);
+}
+
+/// 初期化関数 (fCombatMonitorBuffsTimer)。
+pub fn initialize_setting_combat_monitor_buffs_timer() {
+    initialize_setting(&COMBAT_MONITOR_BUFFS_TIMER);
+}
+
+/// 初期化関数 (fCombatInTheWayTimer)。
+pub fn initialize_setting_combat_in_the_way_timer() {
+    initialize_setting(&COMBAT_IN_THE_WAY_TIMER);
+}
+
+/// 初期化関数 (fCombatBuffStandoffTimer)。
+pub fn initialize_setting_combat_buff_standoff_timer() {
+    initialize_setting(&COMBAT_BUFF_STANDOFF_TIMER);
+}
+
+/// 初期化関数 (fCombatBuffMaxTimer)。
+pub fn initialize_setting_combat_buff_max_timer() {
+    initialize_setting(&COMBAT_BUFF_MAX_TIMER);
+}
+
+/// 初期化関数 (fCombatRangedStandoffTimer)。
+pub fn initialize_setting_combat_ranged_standoff_timer() {
+    initialize_setting(&COMBAT_RANGED_STANDOFF_TIMER);
+}
+
+/// 初期化関数 (iAICombatMaxAllySummonCount)。
+pub fn initialize_setting_ai_combat_max_ally_summon_count() {
+    initialize_setting(&AI_COMBAT_MAX_ALLY_SUMMON_COUNT);
+}
+
+/// 初期化関数 (fAICombatNoAreaEffectAllyDistance)。
+pub fn initialize_setting_ai_combat_no_area_effect_ally_distance() {
+    initialize_setting(&AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE);
+}
+
+/// 初期化関数 (fAICombatTargetUnreachablePriorityMult)。
+pub fn initialize_setting_ai_combat_target_unreachable_priority_mult() {
+    initialize_setting(&AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT);
+}
+
+/// 初期化関数 (fAIUpdateMovementRestrictionsDistance)。
+pub fn initialize_setting_ai_update_movement_restrictions_distance() {
+    initialize_setting(&AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE);
+}
+
+/// 初期化関数 (iAICombatRestoreHealthPercentage)。
+pub fn initialize_setting_ai_combat_restore_health_percentage() {
+    initialize_setting(&AI_COMBAT_RESTORE_HEALTH_PERCENTAGE);
+}
+
+/// 初期化関数 (iAICombatRestoreMagickaPercentage)。
+pub fn initialize_setting_ai_combat_restore_magicka_percentage() {
+    initialize_setting(&AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE);
+}
+
+/// 初期化関数 (iAICombatRestoreFatiguePercentage)。
+pub fn initialize_setting_ai_combat_restore_fatigue_percentage() {
+    initialize_setting(&AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE);
+}
+
+/// 初期化関数 (fAIMagicTimer)。
+pub fn initialize_setting_ai_magic_timer() {
+    initialize_setting(&AI_MAGIC_TIMER);
+}
+
+/// 初期化関数 (iAICombatMinDetection)。
+pub fn initialize_setting_ai_combat_min_detection() {
+    initialize_setting(&AI_COMBAT_MIN_DETECTION);
+}
+
+/// 初期化関数 (sActivateNPCCalmed)。
+pub fn initialize_setting_activate_npc_calmed() {
+    initialize_setting(&ACTIVATE_NPC_CALMED);
+}
+
+/// 初期化関数 (sActivateCreatureCalmed)。
+pub fn initialize_setting_activate_creature_calmed() {
+    initialize_setting(&ACTIVATE_CREATURE_CALMED);
+}
+
+/// 初期化関数 (fCombatVulnerabilityMod)。
+pub fn initialize_setting_combat_vulnerability_mod() {
+    initialize_setting(&COMBAT_VULNERABILITY_MOD);
+}
+
+/// 初期化関数 (fCombatRelativeDamageMod)。
+pub fn initialize_setting_combat_relative_damage_mod() {
+    initialize_setting(&COMBAT_RELATIVE_DAMAGE_MOD);
+}
+
+/// 初期化関数 (fCombatDamageScale)。
+pub fn initialize_setting_combat_damage_scale() {
+    initialize_setting(&COMBAT_DAMAGE_SCALE);
+}
+
+/// 初期化関数 (fCombatDistanceMin)。
+pub fn initialize_setting_combat_distance_min() {
+    initialize_setting(&COMBAT_DISTANCE_MIN);
+}
+
 
 
 
@@ -8637,6 +8826,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatGiantCreatureReachMult", 0x4000_0000),
+            ("fCreatureDefaultTurningSpeed", 0x4234_0000),
+            ("iCombatCastDrainMinimumValue", 0x0000_0001),
+            ("fCombatLineOfSightTimer", 0x3e80_0000),
+            ("fCombatCollectAlliesTimer", 0x3f80_0000),
+            ("fCombatMonitorBuffsTimer", 0x4040_0000),
+            ("fCombatInTheWayTimer", 0x3f80_0000),
+            ("fCombatBuffStandoffTimer", 0x4040_0000),
+            ("fCombatBuffMaxTimer", 0x40c0_0000),
+            ("fCombatRangedStandoffTimer", 0x40c0_0000),
+            ("iAICombatMaxAllySummonCount", 0x0000_0003),
+            ("fAICombatNoAreaEffectAllyDistance", 0x43af_0000),
+            ("fAICombatTargetUnreachablePriorityMult", 0x3e80_0000),
+            ("fAIUpdateMovementRestrictionsDistance", 0x4240_0000),
+            ("iAICombatRestoreHealthPercentage", 0x0000_001e),
+            ("iAICombatRestoreMagickaPercentage", 0x0000_001e),
+            ("iAICombatRestoreFatiguePercentage", 0x0000_001e),
+            ("fAIMagicTimer", 0x4040_0000),
+            ("iAICombatMinDetection", 0xffff_ffce),
+            ("sActivateNPCCalmed", 0x00de_dbf4),
+            ("sActivateCreatureCalmed", 0x00de_dc28),
+            ("fCombatVulnerabilityMod", 0x3dcc_cccd),
+            ("fCombatRelativeDamageMod", 0x42c8_0000),
+            ("fCombatDamageScale", 0x3f00_0000),
+            ("fCombatDistanceMin", 0x43c8_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_GIANT_CREATURE_REACH_MULT.value_as_f32(), 2.0);
+        assert_eq!(CREATURE_DEFAULT_TURNING_SPEED.value_as_f32(), 45.0);
+        assert_eq!(COMBAT_CAST_DRAIN_MINIMUM_VALUE.value_as_i32(), 1);
+        assert_eq!(COMBAT_LINE_OF_SIGHT_TIMER.value_as_f32(), 0.25);
+        assert_eq!(COMBAT_COLLECT_ALLIES_TIMER.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_MONITOR_BUFFS_TIMER.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_IN_THE_WAY_TIMER.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_BUFF_STANDOFF_TIMER.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_BUFF_MAX_TIMER.value_as_f32(), 6.0);
+        assert_eq!(COMBAT_RANGED_STANDOFF_TIMER.value_as_f32(), 6.0);
+        assert_eq!(AI_COMBAT_MAX_ALLY_SUMMON_COUNT.value_as_i32(), 3);
+        assert_eq!(AI_COMBAT_NO_AREA_EFFECT_ALLY_DISTANCE.value_as_f32(), 350.0);
+        assert_eq!(AI_COMBAT_TARGET_UNREACHABLE_PRIORITY_MULT.value_as_f32(), 0.25);
+        assert_eq!(AI_UPDATE_MOVEMENT_RESTRICTIONS_DISTANCE.value_as_f32(), 48.0);
+        assert_eq!(AI_COMBAT_RESTORE_HEALTH_PERCENTAGE.value_as_i32(), 30);
+        assert_eq!(AI_COMBAT_RESTORE_MAGICKA_PERCENTAGE.value_as_i32(), 30);
+        assert_eq!(AI_COMBAT_RESTORE_FATIGUE_PERCENTAGE.value_as_i32(), 30);
+        assert_eq!(AI_MAGIC_TIMER.value_as_f32(), 3.0);
+        assert_eq!(AI_COMBAT_MIN_DETECTION.value_as_i32(), -50);
+        assert_eq!(ACTIVATE_NPC_CALMED.value_bits(), 0x00de_dbf4);
+        assert_eq!(ACTIVATE_CREATURE_CALMED.value_bits(), 0x00de_dc28);
+        assert_eq!(COMBAT_VULNERABILITY_MOD.value_as_f32(), 0.1);
+        assert_eq!(COMBAT_RELATIVE_DAMAGE_MOD.value_as_f32(), 100.0);
+        assert_eq!(COMBAT_DAMAGE_SCALE.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_DISTANCE_MIN.value_as_f32(), 400.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -8703,7 +8971,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 800] = [
+        let initializers: [fn(); 825] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -9504,6 +9772,31 @@ mod tests {
             initialize_setting_perk_hand_to_hand_block_recoil_chance,
             initialize_setting_perk_light_armor_master_rating_mult,
             initialize_setting_perk_light_armor_master_min_sum,
+            initialize_setting_combat_giant_creature_reach_mult,
+            initialize_setting_creature_default_turning_speed,
+            initialize_setting_combat_cast_drain_minimum_value,
+            initialize_setting_combat_line_of_sight_timer,
+            initialize_setting_combat_collect_allies_timer,
+            initialize_setting_combat_monitor_buffs_timer,
+            initialize_setting_combat_in_the_way_timer,
+            initialize_setting_combat_buff_standoff_timer,
+            initialize_setting_combat_buff_max_timer,
+            initialize_setting_combat_ranged_standoff_timer,
+            initialize_setting_ai_combat_max_ally_summon_count,
+            initialize_setting_ai_combat_no_area_effect_ally_distance,
+            initialize_setting_ai_combat_target_unreachable_priority_mult,
+            initialize_setting_ai_update_movement_restrictions_distance,
+            initialize_setting_ai_combat_restore_health_percentage,
+            initialize_setting_ai_combat_restore_magicka_percentage,
+            initialize_setting_ai_combat_restore_fatigue_percentage,
+            initialize_setting_ai_magic_timer,
+            initialize_setting_ai_combat_min_detection,
+            initialize_setting_activate_npc_calmed,
+            initialize_setting_activate_creature_calmed,
+            initialize_setting_combat_vulnerability_mod,
+            initialize_setting_combat_relative_damage_mod,
+            initialize_setting_combat_damage_scale,
+            initialize_setting_combat_distance_min,
         ];
         for initialize in initializers {
             initialize();
@@ -9572,8 +9865,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_FIRST_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_THIRD_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 800);
+            assert_eq!(collection.registered_count(), 825);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
