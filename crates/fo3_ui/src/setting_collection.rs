@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,325 件の
-//! 初期化関数 (25 件ずつ 53 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,350 件の
+//! 初期化関数 (25 件ずつ 54 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1975,6 +1975,37 @@ static VATS_SMART_CAMERA_CHECK_STEP_DISTANCE: GameSetting = GameSetting::new(0x4
 static VATS_SMART_CAMERA_CHECK_STEP_COUNT: GameSetting = GameSetting::new(0x40a0_0000, "fVATSSmartCameraCheckStepCount");
 static VATS_SMART_CAMERA_CHECK_HEIGHT: GameSetting = GameSetting::new(0x42c0_0000, "fVATSSmartCameraCheckHeight");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、54 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PLAYER_DETECT_ACTOR_VALUE: GameSetting = GameSetting::new(0xc20c_0000, "fPlayerDetectActorValue");
+static MOVE_ONE_CRIPPLED_LEG_SPEED_MULT: GameSetting = GameSetting::new(0x3f59_999a, "fMoveOneCrippledLegSpeedMult");
+static MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fMoveTwoCrippledLegsSpeedMult");
+static SKILL_USE_EXP: GameSetting = GameSetting::new(0x3f80_0000, "fSkillUseExp");
+static SKILL_USE_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fSkillUseFactor");
+static IMPACT_SHADER_MAX_DISTANCE: GameSetting = GameSetting::new(0x459c_4000, "fImpactShaderMaxDistance");
+static IMPACT_SHADER_MIN_MAGNITUDE: GameSetting = GameSetting::new(0x3dcc_cccd, "fImpactShaderMinMagnitude");
+static IMPACT_SHADER_MAX_MAGNITUDE: GameSetting = GameSetting::new(0x40a0_0000, "fImpactShaderMaxMagnitude");
+static HEALING_RATE_SLEEPING_BASE: GameSetting = GameSetting::new(0x4000_0000, "fHealingRateSleepingBase");
+static HEALING_RATE_SLEEPING_MULT: GameSetting = GameSetting::new(0x4000_0000, "fHealingRateSleepingMult");
+static MAX_CHARACTER_LEVEL: GameSetting = GameSetting::new(0x0000_0014, "iMaxCharacterLevel");
+static XP_BASE: GameSetting = GameSetting::new(0x0000_00c8, "iXPBase");
+static XP_BUMP_BASE: GameSetting = GameSetting::new(0x0000_0064, "iXPBumpBase");
+static LEVEL_UP_SKILL_POINTS_BASE: GameSetting = GameSetting::new(0x0000_0007, "iLevelUpSkillPointsBase");
+static LEVEL_UP_SKILL_POINTS_INTERVAL: GameSetting = GameSetting::new(0x0000_0002, "iLevelUpSkillPointsInterval");
+static DIFF_MULT_HP_TO_PCVE: GameSetting = GameSetting::new(0x3f00_0000, "fDiffMultHPToPCVE");
+static DIFF_MULT_HP_TO_PCE: GameSetting = GameSetting::new(0x3f40_0000, "fDiffMultHPToPCE");
+static DIFF_MULT_HP_TO_PCN: GameSetting = GameSetting::new(0x3f80_0000, "fDiffMultHPToPCN");
+static DIFF_MULT_HP_TO_PCH: GameSetting = GameSetting::new(0x3fc0_0000, "fDiffMultHPToPCH");
+static DIFF_MULT_HP_TO_PCVH: GameSetting = GameSetting::new(0x4000_0000, "fDiffMultHPToPCVH");
+static DIFF_MULT_HP_BY_PCVE: GameSetting = GameSetting::new(0x4000_0000, "fDiffMultHPByPCVE");
+static DIFF_MULT_HP_BY_PCE: GameSetting = GameSetting::new(0x3fc0_0000, "fDiffMultHPByPCE");
+static DIFF_MULT_HP_BY_PCN: GameSetting = GameSetting::new(0x3f80_0000, "fDiffMultHPByPCN");
+static DIFF_MULT_HP_BY_PCH: GameSetting = GameSetting::new(0x3f40_0000, "fDiffMultHPByPCH");
+static DIFF_MULT_HP_BY_PCVH: GameSetting = GameSetting::new(0x3f00_0000, "fDiffMultHPByPCVH");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3510,6 +3541,35 @@ pub static FIFTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &VATS_SMART_CAMERA_CHECK_STEP_DISTANCE,
     &VATS_SMART_CAMERA_CHECK_STEP_COUNT,
     &VATS_SMART_CAMERA_CHECK_HEIGHT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、54 番目の 25 件)。
+pub static FIFTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PLAYER_DETECT_ACTOR_VALUE,
+    &MOVE_ONE_CRIPPLED_LEG_SPEED_MULT,
+    &MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT,
+    &SKILL_USE_EXP,
+    &SKILL_USE_FACTOR,
+    &IMPACT_SHADER_MAX_DISTANCE,
+    &IMPACT_SHADER_MIN_MAGNITUDE,
+    &IMPACT_SHADER_MAX_MAGNITUDE,
+    &HEALING_RATE_SLEEPING_BASE,
+    &HEALING_RATE_SLEEPING_MULT,
+    &MAX_CHARACTER_LEVEL,
+    &XP_BASE,
+    &XP_BUMP_BASE,
+    &LEVEL_UP_SKILL_POINTS_BASE,
+    &LEVEL_UP_SKILL_POINTS_INTERVAL,
+    &DIFF_MULT_HP_TO_PCVE,
+    &DIFF_MULT_HP_TO_PCE,
+    &DIFF_MULT_HP_TO_PCN,
+    &DIFF_MULT_HP_TO_PCH,
+    &DIFF_MULT_HP_TO_PCVH,
+    &DIFF_MULT_HP_BY_PCVE,
+    &DIFF_MULT_HP_BY_PCE,
+    &DIFF_MULT_HP_BY_PCN,
+    &DIFF_MULT_HP_BY_PCH,
+    &DIFF_MULT_HP_BY_PCVH,
 ];
 
 // ---------------------------------------------------------------------------
@@ -10352,6 +10412,135 @@ pub fn initialize_setting_vats_smart_camera_check_height() {
     initialize_setting(&VATS_SMART_CAMERA_CHECK_HEIGHT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、54 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPlayerDetectActorValue)。
+pub fn initialize_setting_player_detect_actor_value() {
+    initialize_setting(&PLAYER_DETECT_ACTOR_VALUE);
+}
+
+/// 初期化関数 (fMoveOneCrippledLegSpeedMult)。
+pub fn initialize_setting_move_one_crippled_leg_speed_mult() {
+    initialize_setting(&MOVE_ONE_CRIPPLED_LEG_SPEED_MULT);
+}
+
+/// 初期化関数 (fMoveTwoCrippledLegsSpeedMult)。
+pub fn initialize_setting_move_two_crippled_legs_speed_mult() {
+    initialize_setting(&MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT);
+}
+
+/// 初期化関数 (fSkillUseExp)。
+pub fn initialize_setting_skill_use_exp() {
+    initialize_setting(&SKILL_USE_EXP);
+}
+
+/// 初期化関数 (fSkillUseFactor)。
+pub fn initialize_setting_skill_use_factor() {
+    initialize_setting(&SKILL_USE_FACTOR);
+}
+
+/// 初期化関数 (fImpactShaderMaxDistance)。
+pub fn initialize_setting_impact_shader_max_distance() {
+    initialize_setting(&IMPACT_SHADER_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fImpactShaderMinMagnitude)。
+pub fn initialize_setting_impact_shader_min_magnitude() {
+    initialize_setting(&IMPACT_SHADER_MIN_MAGNITUDE);
+}
+
+/// 初期化関数 (fImpactShaderMaxMagnitude)。
+pub fn initialize_setting_impact_shader_max_magnitude() {
+    initialize_setting(&IMPACT_SHADER_MAX_MAGNITUDE);
+}
+
+/// 初期化関数 (fHealingRateSleepingBase)。
+pub fn initialize_setting_healing_rate_sleeping_base() {
+    initialize_setting(&HEALING_RATE_SLEEPING_BASE);
+}
+
+/// 初期化関数 (fHealingRateSleepingMult)。
+pub fn initialize_setting_healing_rate_sleeping_mult() {
+    initialize_setting(&HEALING_RATE_SLEEPING_MULT);
+}
+
+/// 初期化関数 (iMaxCharacterLevel)。
+pub fn initialize_setting_max_character_level() {
+    initialize_setting(&MAX_CHARACTER_LEVEL);
+}
+
+/// 初期化関数 (iXPBase)。
+pub fn initialize_setting_xp_base() {
+    initialize_setting(&XP_BASE);
+}
+
+/// 初期化関数 (iXPBumpBase)。
+pub fn initialize_setting_xp_bump_base() {
+    initialize_setting(&XP_BUMP_BASE);
+}
+
+/// 初期化関数 (iLevelUpSkillPointsBase)。
+pub fn initialize_setting_level_up_skill_points_base() {
+    initialize_setting(&LEVEL_UP_SKILL_POINTS_BASE);
+}
+
+/// 初期化関数 (iLevelUpSkillPointsInterval)。
+pub fn initialize_setting_level_up_skill_points_interval() {
+    initialize_setting(&LEVEL_UP_SKILL_POINTS_INTERVAL);
+}
+
+/// 初期化関数 (fDiffMultHPToPCVE)。
+pub fn initialize_setting_diff_mult_hp_to_pcve() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCVE);
+}
+
+/// 初期化関数 (fDiffMultHPToPCE)。
+pub fn initialize_setting_diff_mult_hp_to_pce() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCE);
+}
+
+/// 初期化関数 (fDiffMultHPToPCN)。
+pub fn initialize_setting_diff_mult_hp_to_pcn() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCN);
+}
+
+/// 初期化関数 (fDiffMultHPToPCH)。
+pub fn initialize_setting_diff_mult_hp_to_pch() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCH);
+}
+
+/// 初期化関数 (fDiffMultHPToPCVH)。
+pub fn initialize_setting_diff_mult_hp_to_pcvh() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCVH);
+}
+
+/// 初期化関数 (fDiffMultHPByPCVE)。
+pub fn initialize_setting_diff_mult_hp_by_pcve() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCVE);
+}
+
+/// 初期化関数 (fDiffMultHPByPCE)。
+pub fn initialize_setting_diff_mult_hp_by_pce() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCE);
+}
+
+/// 初期化関数 (fDiffMultHPByPCN)。
+pub fn initialize_setting_diff_mult_hp_by_pcn() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCN);
+}
+
+/// 初期化関数 (fDiffMultHPByPCH)。
+pub fn initialize_setting_diff_mult_hp_by_pch() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCH);
+}
+
+/// 初期化関数 (fDiffMultHPByPCVH)。
+pub fn initialize_setting_diff_mult_hp_by_pcvh() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCVH);
+}
+
 
 
 
@@ -14265,6 +14454,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fifty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPlayerDetectActorValue", 0xc20c_0000),
+            ("fMoveOneCrippledLegSpeedMult", 0x3f59_999a),
+            ("fMoveTwoCrippledLegsSpeedMult", 0x3f40_0000),
+            ("fSkillUseExp", 0x3f80_0000),
+            ("fSkillUseFactor", 0x3f80_0000),
+            ("fImpactShaderMaxDistance", 0x459c_4000),
+            ("fImpactShaderMinMagnitude", 0x3dcc_cccd),
+            ("fImpactShaderMaxMagnitude", 0x40a0_0000),
+            ("fHealingRateSleepingBase", 0x4000_0000),
+            ("fHealingRateSleepingMult", 0x4000_0000),
+            ("iMaxCharacterLevel", 0x0000_0014),
+            ("iXPBase", 0x0000_00c8),
+            ("iXPBumpBase", 0x0000_0064),
+            ("iLevelUpSkillPointsBase", 0x0000_0007),
+            ("iLevelUpSkillPointsInterval", 0x0000_0002),
+            ("fDiffMultHPToPCVE", 0x3f00_0000),
+            ("fDiffMultHPToPCE", 0x3f40_0000),
+            ("fDiffMultHPToPCN", 0x3f80_0000),
+            ("fDiffMultHPToPCH", 0x3fc0_0000),
+            ("fDiffMultHPToPCVH", 0x4000_0000),
+            ("fDiffMultHPByPCVE", 0x4000_0000),
+            ("fDiffMultHPByPCE", 0x3fc0_0000),
+            ("fDiffMultHPByPCN", 0x3f80_0000),
+            ("fDiffMultHPByPCH", 0x3f40_0000),
+            ("fDiffMultHPByPCVH", 0x3f00_0000),
+        ];
+        for (setting, (name, bits)) in FIFTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PLAYER_DETECT_ACTOR_VALUE.value_as_f32(), -35.0);
+        assert_eq!(MOVE_ONE_CRIPPLED_LEG_SPEED_MULT.value_as_f32(), 0.85);
+        assert_eq!(MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT.value_as_f32(), 0.75);
+        assert_eq!(SKILL_USE_EXP.value_as_f32(), 1.0);
+        assert_eq!(SKILL_USE_FACTOR.value_as_f32(), 1.0);
+        assert_eq!(IMPACT_SHADER_MAX_DISTANCE.value_as_f32(), 5000.0);
+        assert_eq!(IMPACT_SHADER_MIN_MAGNITUDE.value_as_f32(), 0.1);
+        assert_eq!(IMPACT_SHADER_MAX_MAGNITUDE.value_as_f32(), 5.0);
+        assert_eq!(HEALING_RATE_SLEEPING_BASE.value_as_f32(), 2.0);
+        assert_eq!(HEALING_RATE_SLEEPING_MULT.value_as_f32(), 2.0);
+        assert_eq!(MAX_CHARACTER_LEVEL.value_as_i32(), 20);
+        assert_eq!(XP_BASE.value_as_i32(), 200);
+        assert_eq!(XP_BUMP_BASE.value_as_i32(), 100);
+        assert_eq!(LEVEL_UP_SKILL_POINTS_BASE.value_as_i32(), 7);
+        assert_eq!(LEVEL_UP_SKILL_POINTS_INTERVAL.value_as_i32(), 2);
+        assert_eq!(DIFF_MULT_HP_TO_PCVE.value_as_f32(), 0.5);
+        assert_eq!(DIFF_MULT_HP_TO_PCE.value_as_f32(), 0.75);
+        assert_eq!(DIFF_MULT_HP_TO_PCN.value_as_f32(), 1.0);
+        assert_eq!(DIFF_MULT_HP_TO_PCH.value_as_f32(), 1.5);
+        assert_eq!(DIFF_MULT_HP_TO_PCVH.value_as_f32(), 2.0);
+        assert_eq!(DIFF_MULT_HP_BY_PCVE.value_as_f32(), 2.0);
+        assert_eq!(DIFF_MULT_HP_BY_PCE.value_as_f32(), 1.5);
+        assert_eq!(DIFF_MULT_HP_BY_PCN.value_as_f32(), 1.0);
+        assert_eq!(DIFF_MULT_HP_BY_PCH.value_as_f32(), 0.75);
+        assert_eq!(DIFF_MULT_HP_BY_PCVH.value_as_f32(), 0.5);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -14331,7 +14599,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1325] = [
+        let initializers: [fn(); 1350] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -15657,6 +15925,31 @@ mod tests {
             initialize_setting_vats_smart_camera_check_step_distance,
             initialize_setting_vats_smart_camera_check_step_count,
             initialize_setting_vats_smart_camera_check_height,
+            initialize_setting_player_detect_actor_value,
+            initialize_setting_move_one_crippled_leg_speed_mult,
+            initialize_setting_move_two_crippled_legs_speed_mult,
+            initialize_setting_skill_use_exp,
+            initialize_setting_skill_use_factor,
+            initialize_setting_impact_shader_max_distance,
+            initialize_setting_impact_shader_min_magnitude,
+            initialize_setting_impact_shader_max_magnitude,
+            initialize_setting_healing_rate_sleeping_base,
+            initialize_setting_healing_rate_sleeping_mult,
+            initialize_setting_max_character_level,
+            initialize_setting_xp_base,
+            initialize_setting_xp_bump_base,
+            initialize_setting_level_up_skill_points_base,
+            initialize_setting_level_up_skill_points_interval,
+            initialize_setting_diff_mult_hp_to_pcve,
+            initialize_setting_diff_mult_hp_to_pce,
+            initialize_setting_diff_mult_hp_to_pcn,
+            initialize_setting_diff_mult_hp_to_pch,
+            initialize_setting_diff_mult_hp_to_pcvh,
+            initialize_setting_diff_mult_hp_by_pcve,
+            initialize_setting_diff_mult_hp_by_pce,
+            initialize_setting_diff_mult_hp_by_pcn,
+            initialize_setting_diff_mult_hp_by_pch,
+            initialize_setting_diff_mult_hp_by_pcvh,
         ];
         for initialize in initializers {
             initialize();
@@ -15767,8 +16060,10 @@ mod tests {
         assert_eq!(found, Some(FIFTY_SECOND_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FIFTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FIFTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_FOURTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1325);
+            assert_eq!(collection.registered_count(), 1350);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
