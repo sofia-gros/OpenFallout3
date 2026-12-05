@@ -299,3 +299,4 @@ pub mod facegen_accessors;
 pub mod setter_accessors; 
 pub mod flag_predicates;
 pub mod tes_form;
+pub mod bs_simple_array_dtors;
