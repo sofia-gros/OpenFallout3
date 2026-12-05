@@ -499,7 +499,7 @@ impl ExtraDataList {
                     }
                 }
                 ExtraData::ExtraRunOncePacks(p) => {
-                    let count = p.packs.iter().filter(|f| **f != 0).count() as u32;
+                    let count = p.packs.iter().filter(|f| f.0 != 0).count() as u32;
                     size += 2 + count + count * 4;
                 }
                 ExtraData::ExtraPackageStartLocation(_) => {
@@ -650,12 +650,14 @@ impl ExtraValue {
 
 /// Per-type extra data class for type byte 0x1B.
 /// ctor allocates the pack list; save-size counts non-null items.
+/// Each element pairs a pack handle with the byte stored for it,
+/// most recently recorded first.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraRunOncePacks {
-    pub packs: Vec<FormRef>,
+    pub packs: Vec<(FormRef, u8)>,
 }
 impl ExtraRunOncePacks {
-    pub fn new(packs: Vec<FormRef>) -> Self { Self { packs } }
+    pub fn new(packs: Vec<(FormRef, u8)>) -> Self { Self { packs } }
 }
 
 /// Per-type extra data class for type byte 0x1C.
@@ -4676,18 +4678,21 @@ impl ExtraDataList {
 
     /// Run-once pack registration: ensures the entry exists (creating
     /// it with an empty pack list when absent), then records the
-    /// pack in the entry's list unless it is already recorded. The
-    /// canon body also stores the low byte of the second argument
-    /// alongside each pack; the modelled pack list holds the pack
-    /// handles only, so that byte is not retained here.
+    /// pack in the entry's list. A pack that is already recorded
+    /// keeps its position and has the byte stored for it rewritten;
+    /// a new pack goes at the head of the list, ahead of every pack
+    /// recorded earlier. The byte stored per pack is the low byte
+    /// of the second argument.
     pub fn add_run_once_pack(&mut self, pack: FormRef, byte_value: i32) {
-        let _ = byte_value;
+        let byte = byte_value as u8;
         if self.get_extra_run_once_packs().is_none() {
             self.add(ExtraData::ExtraRunOncePacks(ExtraRunOncePacks::new(vec![])));
         }
         let packs = &mut self.get_extra_run_once_packs_mut().unwrap().packs;
-        if !packs.contains(&pack) {
-            packs.push(pack);
+        if let Some(element) = packs.iter_mut().find(|element| element.0 == pack) {
+            element.1 = byte;
+        } else {
+            packs.insert(0, (pack, byte));
         }
     }
 
@@ -4768,11 +4773,12 @@ impl ExtraDataList {
         self.add(ExtraData::ExtraDataValue05(ExtraDataValue05 { value }));
     }
 
-    /// North-rotation setter: a zero (or unordered) value removes
-    /// the entry; otherwise the value is written to the entry,
-    /// creating it when absent.
+    /// North-rotation setter: a zero value removes the entry;
+    /// otherwise the value is written to the entry, creating it
+    /// when absent. An unordered (NaN) value compares unequal to
+    /// zero, so it is stored like any other non-zero value.
     pub fn set_north_rotation(&mut self, value: f32) {
-        if value == 0.0 || value.is_nan() {
+        if value == 0.0 {
             self.remove_by_type(0x43);
             return;
         }
@@ -12009,11 +12015,14 @@ mod bespoke_get_or_create_tests {
     fn run_once_packs_creates_entry_and_adds_pack_once() {
         let mut list = ExtraDataList::new();
         list.add_run_once_pack(100, 1);
-        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.clone()), Some(vec![100]));
+        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.clone()), Some(vec![(100, 1)]));
         list.add_run_once_pack(100, 0);
-        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.len()), Some(1));
-        list.add_run_once_pack(200, 1);
-        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.clone()), Some(vec![100, 200]));
+        assert_eq!(list.get_extra_run_once_packs().map(|p| p.packs.clone()), Some(vec![(100, 0)]));
+        list.add_run_once_pack(200, 0x1AB);
+        assert_eq!(
+            list.get_extra_run_once_packs().map(|p| p.packs.clone()),
+            Some(vec![(200, 0xAB), (100, 0)])
+        );
         assert_eq!(count_of_type(&list, 0x1B), 1);
     }
 
@@ -12104,7 +12113,14 @@ mod bespoke_get_or_create_tests {
         list.set_north_rotation(-0.25);
         assert_eq!(count_of_type(&list, 0x43), 1);
         assert_eq!(list.get_extra_float_value43().map(|v| v.value), Some(-0.25));
+        list.set_north_rotation(f32::NAN);
+        assert_eq!(count_of_type(&list, 0x43), 1);
+        assert!(list.get_extra_float_value43().map(|v| v.value.is_nan()).unwrap_or(false));
         list.set_north_rotation(0.0);
+        assert!(!list.has_type(0x43));
+        list.set_north_rotation(f32::NAN);
+        assert!(list.get_extra_float_value43().map(|v| v.value.is_nan()).unwrap_or(false));
+        list.set_north_rotation(-0.0);
         assert!(!list.has_type(0x43));
     }
 
