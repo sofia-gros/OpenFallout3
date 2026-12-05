@@ -4220,6 +4220,34 @@ mod s2_n3d_bhk_dtor_tests {
     }
 
     #[test]
+    fn liquid_nonzero_first_gate_word_stops_before_removal() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        // Found entry whose word at offset 0 is non-zero
+        // while its word at offset 4 is zero.
+        let mut entry = vec![0u8; 64];
+        entry[0..4].copy_from_slice(&1u32.to_ne_bytes());
+        let found = entry.as_mut_ptr();
+        *REGISTRY_FOUND.lock().unwrap() = found as usize;
+        let name = fake_block(10);
+        let mut state = BhkLiquidActionState::new();
+        state.name_ptr_0x10 = name;
+        let mut counter: u32 = 7;
+        let owner = &state as *const BhkLiquidActionState as usize;
+        destroy_bhk_liquid_action(&mut state, &mut counter, &liquid_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("registry_find:{}", name as usize),
+                format!("registry_attach:{}:{}", found as usize, owner),
+                format!("shape_teardown:{}", owner),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(counter, 6);
+    }
+
+    #[test]
     fn liquid_full_cascade_removes_destroys_and_frees() {
         let _guard = TEST_LOCK.lock().unwrap();
         reset_events();
