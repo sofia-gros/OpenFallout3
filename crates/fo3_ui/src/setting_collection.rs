@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,200 件の
-//! 初期化関数 (25 件ずつ 48 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,225 件の
+//! 初期化関数 (25 件ずつ 49 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1820,6 +1820,37 @@ static NPC_ATTRIBUTE_HEALTH_MULT: GameSetting = GameSetting::new(0x3f00_0000, "f
 static PLAYER_HEALTH_HEARTBEAT_SLOW: GameSetting = GameSetting::new(0x3e4c_cccd, "fPlayerHealthHeartbeatSlow");
 static PLAYER_HEALTH_HEARTBEAT_FAST: GameSetting = GameSetting::new(0x3dcc_cccd, "fPlayerHealthHeartbeatFast");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、49 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PAIN_DELAY: GameSetting = GameSetting::new(0x3fc0_0000, "fPainDelay");
+static RUMBLE_PAIN_TIME: GameSetting = GameSetting::new(0x3f00_0000, "fRumblePainTime");
+static RUMBLE_PAIN_STRENGTH: GameSetting = GameSetting::new(0x3f40_0000, "fRumblePainStrength");
+static RUMBLE_STRUCK_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleStruckTime");
+static RUMBLE_STRUCK_STRENGTH: GameSetting = GameSetting::new(0x3f40_0000, "fRumbleStruckStrength");
+static RUMBLE_BLOCK_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleBlockTime");
+static RUMBLE_BLOCK_STRENGTH: GameSetting = GameSetting::new(0x3f00_0000, "fRumbleBlockStrength");
+static RUMBLE_HIT_BLOCKED_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleHitBlockedTime");
+static RUMBLE_HIT_BLOCKED_STRENGTH: GameSetting = GameSetting::new(0x3f80_0000, "fRumbleHitBlockedStrength");
+static RUMBLE_HIT_TIME: GameSetting = GameSetting::new(0x3e99_999a, "fRumbleHitTime");
+static RUMBLE_HIT_STRENGTH: GameSetting = GameSetting::new(0x3f00_0000, "fRumbleHitStrength");
+static RUMBLE_SHAKE_RADIUS_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fRumbleShakeRadiusMult");
+static RUMBLE_SHAKE_TIME_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fRumbleShakeTimeMult");
+static CLASS_ACROBAT: GameSetting = GameSetting::new(0x0002_37a8, "iClassAcrobat");
+static CLASS_AGENT: GameSetting = GameSetting::new(0x0002_3792, "iClassAgent");
+static CLASS_ASSASSIN: GameSetting = GameSetting::new(0x0002_3793, "iClassAssassin");
+static CLASS_PILGRIM: GameSetting = GameSetting::new(0x0000_0832, "iClassPilgrim");
+static CLASS_KNIGHT: GameSetting = GameSetting::new(0x0000_0836, "iClassKnight");
+static CLASS_HEALER: GameSetting = GameSetting::new(0x0000_0910, "iClassHealer");
+static CLASS_MAGE: GameSetting = GameSetting::new(0x0001_05d6, "iClassMage");
+static CLASS_BARD: GameSetting = GameSetting::new(0x0001_c824, "iClassBard");
+static PLAYER_CUSTOM_CLASS: GameSetting = GameSetting::new(0x0002_2843, "iPlayerCustomClass");
+static CLASS_PRIEST: GameSetting = GameSetting::new(0x0002_3785, "iClassPriest");
+static CLASS_WARRIOR: GameSetting = GameSetting::new(0x0002_3787, "iClassWarrior");
+static CLASS_BARBARIAN: GameSetting = GameSetting::new(0x0002_3788, "iClassBarbarian");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3210,6 +3241,35 @@ pub static FORTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &NPC_ATTRIBUTE_HEALTH_MULT,
     &PLAYER_HEALTH_HEARTBEAT_SLOW,
     &PLAYER_HEALTH_HEARTBEAT_FAST,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、49 番目の 25 件)。
+pub static FORTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PAIN_DELAY,
+    &RUMBLE_PAIN_TIME,
+    &RUMBLE_PAIN_STRENGTH,
+    &RUMBLE_STRUCK_TIME,
+    &RUMBLE_STRUCK_STRENGTH,
+    &RUMBLE_BLOCK_TIME,
+    &RUMBLE_BLOCK_STRENGTH,
+    &RUMBLE_HIT_BLOCKED_TIME,
+    &RUMBLE_HIT_BLOCKED_STRENGTH,
+    &RUMBLE_HIT_TIME,
+    &RUMBLE_HIT_STRENGTH,
+    &RUMBLE_SHAKE_RADIUS_MULT,
+    &RUMBLE_SHAKE_TIME_MULT,
+    &CLASS_ACROBAT,
+    &CLASS_AGENT,
+    &CLASS_ASSASSIN,
+    &CLASS_PILGRIM,
+    &CLASS_KNIGHT,
+    &CLASS_HEALER,
+    &CLASS_MAGE,
+    &CLASS_BARD,
+    &PLAYER_CUSTOM_CLASS,
+    &CLASS_PRIEST,
+    &CLASS_WARRIOR,
+    &CLASS_BARBARIAN,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9407,6 +9467,135 @@ pub fn initialize_setting_player_health_heartbeat_fast() {
     initialize_setting(&PLAYER_HEALTH_HEARTBEAT_FAST);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、49 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPainDelay)。
+pub fn initialize_setting_pain_delay() {
+    initialize_setting(&PAIN_DELAY);
+}
+
+/// 初期化関数 (fRumblePainTime)。
+pub fn initialize_setting_rumble_pain_time() {
+    initialize_setting(&RUMBLE_PAIN_TIME);
+}
+
+/// 初期化関数 (fRumblePainStrength)。
+pub fn initialize_setting_rumble_pain_strength() {
+    initialize_setting(&RUMBLE_PAIN_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleStruckTime)。
+pub fn initialize_setting_rumble_struck_time() {
+    initialize_setting(&RUMBLE_STRUCK_TIME);
+}
+
+/// 初期化関数 (fRumbleStruckStrength)。
+pub fn initialize_setting_rumble_struck_strength() {
+    initialize_setting(&RUMBLE_STRUCK_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleBlockTime)。
+pub fn initialize_setting_rumble_block_time() {
+    initialize_setting(&RUMBLE_BLOCK_TIME);
+}
+
+/// 初期化関数 (fRumbleBlockStrength)。
+pub fn initialize_setting_rumble_block_strength() {
+    initialize_setting(&RUMBLE_BLOCK_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleHitBlockedTime)。
+pub fn initialize_setting_rumble_hit_blocked_time() {
+    initialize_setting(&RUMBLE_HIT_BLOCKED_TIME);
+}
+
+/// 初期化関数 (fRumbleHitBlockedStrength)。
+pub fn initialize_setting_rumble_hit_blocked_strength() {
+    initialize_setting(&RUMBLE_HIT_BLOCKED_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleHitTime)。
+pub fn initialize_setting_rumble_hit_time() {
+    initialize_setting(&RUMBLE_HIT_TIME);
+}
+
+/// 初期化関数 (fRumbleHitStrength)。
+pub fn initialize_setting_rumble_hit_strength() {
+    initialize_setting(&RUMBLE_HIT_STRENGTH);
+}
+
+/// 初期化関数 (fRumbleShakeRadiusMult)。
+pub fn initialize_setting_rumble_shake_radius_mult() {
+    initialize_setting(&RUMBLE_SHAKE_RADIUS_MULT);
+}
+
+/// 初期化関数 (fRumbleShakeTimeMult)。
+pub fn initialize_setting_rumble_shake_time_mult() {
+    initialize_setting(&RUMBLE_SHAKE_TIME_MULT);
+}
+
+/// 初期化関数 (iClassAcrobat)。
+pub fn initialize_setting_class_acrobat() {
+    initialize_setting(&CLASS_ACROBAT);
+}
+
+/// 初期化関数 (iClassAgent)。
+pub fn initialize_setting_class_agent() {
+    initialize_setting(&CLASS_AGENT);
+}
+
+/// 初期化関数 (iClassAssassin)。
+pub fn initialize_setting_class_assassin() {
+    initialize_setting(&CLASS_ASSASSIN);
+}
+
+/// 初期化関数 (iClassPilgrim)。
+pub fn initialize_setting_class_pilgrim() {
+    initialize_setting(&CLASS_PILGRIM);
+}
+
+/// 初期化関数 (iClassKnight)。
+pub fn initialize_setting_class_knight() {
+    initialize_setting(&CLASS_KNIGHT);
+}
+
+/// 初期化関数 (iClassHealer)。
+pub fn initialize_setting_class_healer() {
+    initialize_setting(&CLASS_HEALER);
+}
+
+/// 初期化関数 (iClassMage)。
+pub fn initialize_setting_class_mage() {
+    initialize_setting(&CLASS_MAGE);
+}
+
+/// 初期化関数 (iClassBard)。
+pub fn initialize_setting_class_bard() {
+    initialize_setting(&CLASS_BARD);
+}
+
+/// 初期化関数 (iPlayerCustomClass)。
+pub fn initialize_setting_player_custom_class() {
+    initialize_setting(&PLAYER_CUSTOM_CLASS);
+}
+
+/// 初期化関数 (iClassPriest)。
+pub fn initialize_setting_class_priest() {
+    initialize_setting(&CLASS_PRIEST);
+}
+
+/// 初期化関数 (iClassWarrior)。
+pub fn initialize_setting_class_warrior() {
+    initialize_setting(&CLASS_WARRIOR);
+}
+
+/// 初期化関数 (iClassBarbarian)。
+pub fn initialize_setting_class_barbarian() {
+    initialize_setting(&CLASS_BARBARIAN);
+}
+
 
 
 
@@ -12925,6 +13114,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_ninth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPainDelay", 0x3fc0_0000),
+            ("fRumblePainTime", 0x3f00_0000),
+            ("fRumblePainStrength", 0x3f40_0000),
+            ("fRumbleStruckTime", 0x3e99_999a),
+            ("fRumbleStruckStrength", 0x3f40_0000),
+            ("fRumbleBlockTime", 0x3e99_999a),
+            ("fRumbleBlockStrength", 0x3f00_0000),
+            ("fRumbleHitBlockedTime", 0x3e99_999a),
+            ("fRumbleHitBlockedStrength", 0x3f80_0000),
+            ("fRumbleHitTime", 0x3e99_999a),
+            ("fRumbleHitStrength", 0x3f00_0000),
+            ("fRumbleShakeRadiusMult", 0x3f80_0000),
+            ("fRumbleShakeTimeMult", 0x3f80_0000),
+            ("iClassAcrobat", 0x0002_37a8),
+            ("iClassAgent", 0x0002_3792),
+            ("iClassAssassin", 0x0002_3793),
+            ("iClassPilgrim", 0x0000_0832),
+            ("iClassKnight", 0x0000_0836),
+            ("iClassHealer", 0x0000_0910),
+            ("iClassMage", 0x0001_05d6),
+            ("iClassBard", 0x0001_c824),
+            ("iPlayerCustomClass", 0x0002_2843),
+            ("iClassPriest", 0x0002_3785),
+            ("iClassWarrior", 0x0002_3787),
+            ("iClassBarbarian", 0x0002_3788),
+        ];
+        for (setting, (name, bits)) in FORTY_NINTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PAIN_DELAY.value_as_f32(), 1.5);
+        assert_eq!(RUMBLE_PAIN_TIME.value_as_f32(), 0.5);
+        assert_eq!(RUMBLE_PAIN_STRENGTH.value_as_f32(), 0.75);
+        assert_eq!(RUMBLE_STRUCK_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_STRUCK_STRENGTH.value_as_f32(), 0.75);
+        assert_eq!(RUMBLE_BLOCK_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_BLOCK_STRENGTH.value_as_f32(), 0.5);
+        assert_eq!(RUMBLE_HIT_BLOCKED_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_HIT_BLOCKED_STRENGTH.value_as_f32(), 1.0);
+        assert_eq!(RUMBLE_HIT_TIME.value_as_f32(), 0.3);
+        assert_eq!(RUMBLE_HIT_STRENGTH.value_as_f32(), 0.5);
+        assert_eq!(RUMBLE_SHAKE_RADIUS_MULT.value_as_f32(), 1.0);
+        assert_eq!(RUMBLE_SHAKE_TIME_MULT.value_as_f32(), 1.0);
+        assert_eq!(CLASS_ACROBAT.value_as_i32(), 145320);
+        assert_eq!(CLASS_AGENT.value_as_i32(), 145298);
+        assert_eq!(CLASS_ASSASSIN.value_as_i32(), 145299);
+        assert_eq!(CLASS_PILGRIM.value_as_i32(), 2098);
+        assert_eq!(CLASS_KNIGHT.value_as_i32(), 2102);
+        assert_eq!(CLASS_HEALER.value_as_i32(), 2320);
+        assert_eq!(CLASS_MAGE.value_as_i32(), 67030);
+        assert_eq!(CLASS_BARD.value_as_i32(), 116772);
+        assert_eq!(PLAYER_CUSTOM_CLASS.value_as_i32(), 141379);
+        assert_eq!(CLASS_PRIEST.value_as_i32(), 145285);
+        assert_eq!(CLASS_WARRIOR.value_as_i32(), 145287);
+        assert_eq!(CLASS_BARBARIAN.value_as_i32(), 145288);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_ninth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_NINTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_NINTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_NINTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -12991,7 +13259,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1200] = [
+        let initializers: [fn(); 1225] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -14192,6 +14460,31 @@ mod tests {
             initialize_setting_npc_attribute_health_mult,
             initialize_setting_player_health_heartbeat_slow,
             initialize_setting_player_health_heartbeat_fast,
+            initialize_setting_pain_delay,
+            initialize_setting_rumble_pain_time,
+            initialize_setting_rumble_pain_strength,
+            initialize_setting_rumble_struck_time,
+            initialize_setting_rumble_struck_strength,
+            initialize_setting_rumble_block_time,
+            initialize_setting_rumble_block_strength,
+            initialize_setting_rumble_hit_blocked_time,
+            initialize_setting_rumble_hit_blocked_strength,
+            initialize_setting_rumble_hit_time,
+            initialize_setting_rumble_hit_strength,
+            initialize_setting_rumble_shake_radius_mult,
+            initialize_setting_rumble_shake_time_mult,
+            initialize_setting_class_acrobat,
+            initialize_setting_class_agent,
+            initialize_setting_class_assassin,
+            initialize_setting_class_pilgrim,
+            initialize_setting_class_knight,
+            initialize_setting_class_healer,
+            initialize_setting_class_mage,
+            initialize_setting_class_bard,
+            initialize_setting_player_custom_class,
+            initialize_setting_class_priest,
+            initialize_setting_class_warrior,
+            initialize_setting_class_barbarian,
         ];
         for initialize in initializers {
             initialize();
@@ -14292,8 +14585,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_SEVENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_EIGHTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_NINTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1200);
+            assert_eq!(collection.registered_count(), 1225);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
