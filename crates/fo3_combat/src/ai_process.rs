@@ -1534,6 +1534,7 @@ pub struct PlayerCharacterState {
     _pad_0x900: [u8; 24],
     /// Field at byte offset 0x918.
     pub field_0x918: i32,
+    _pad_0x91c: [u8; 156],
 }
 
 impl Default for PlayerCharacterState {
@@ -1593,7 +1594,7 @@ mod acc4_tests {
         assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x7b4), 0x7b4);
         assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x8fc), 0x8fc);
         assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x918), 0x918);
-        assert_eq!(std::mem::size_of::<PlayerCharacterState>(), 0x91c);
+        assert_eq!(std::mem::size_of::<PlayerCharacterState>(), 0x9b8);
     }
 
     #[test]
@@ -4688,5 +4689,1427 @@ mod fam4_m6b_actor_creature_tests {
         assert_eq!(get_word(base, 0x100), 0);
         assert_eq!(get_word(base, 0x184), 0);
     
+    }
+}
+
+// ---------------------------------------------------------------------------
+// F4-M6c additions: the character and player character destructor
+// bodies. Both bodies work on the raw object words at their proven
+// offsets (the proven scalar fields keep their storage types; the
+// teardown reads and writes the same words as 32-bit values), and
+// every effect outside these states is a caller-supplied hook, one
+// per distinct external call in the original trace, at its exact
+// position. Several zero stores sit inside their non-null branch in
+// the original bodies; those placements are reproduced exactly.
+// The player character state grows from 0x91c to 0x9b8 because its
+// teardown touches the array header at offset 0x9a8.
+// ---------------------------------------------------------------------------
+
+/// External effects of the character teardown.
+pub struct CharacterTeardownHooks {
+    /// The global notification call (arguments 0, 0); runs only
+    /// when bit 14 of the flags dword at offset 0x08 is clear.
+    pub notify_global_state: fn(*mut CharacterState, u32, u32),
+    /// Runs the base actor teardown on this object.
+    pub destroy_base: fn(*mut CharacterState),
+}
+
+impl CharacterState {
+    /// The character destructor body, in trace order: the six
+    /// table resets (offsets 0x00, 0x18, 0x80, 0x8c, 0x9c, 0xa0,
+    /// values in `vtable_words` in that order), the gated global
+    /// notification, and the base actor teardown. Nothing else.
+    pub fn destroy(&mut self, vtable_words: [u32; 6], hooks: &CharacterTeardownHooks) {
+        let state = self as *mut CharacterState;
+        let base = state as *mut u8;
+        unsafe {
+            teardown_write_word(base, 0x00, vtable_words[0]);
+            teardown_write_word(base, 0x18, vtable_words[1]);
+            teardown_write_word(base, 0x80, vtable_words[2]);
+            teardown_write_word(base, 0x8c, vtable_words[3]);
+            teardown_write_word(base, 0x9c, vtable_words[4]);
+            teardown_write_word(base, 0xa0, vtable_words[5]);
+            let flags = teardown_read_word(base, 0x08);
+            if (flags >> 14) & 1 == 0 {
+                (hooks.notify_global_state)(state, 0, 0);
+            }
+            (hooks.destroy_base)(state);
+        }
+    }
+}
+
+/// External effects of the player character teardown.
+pub struct PlayerCharacterTeardownHooks {
+    /// The first of the four preparation calls on this object at
+    /// the head of the body.
+    pub prepare_teardown_first: fn(*mut PlayerCharacterState),
+    /// The second preparation call on this object.
+    pub prepare_teardown_second: fn(*mut PlayerCharacterState),
+    /// The third preparation call on this object.
+    pub prepare_teardown_third: fn(*mut PlayerCharacterState),
+    /// The fourth preparation call on this object (argument 0).
+    pub prepare_teardown_fourth: fn(*mut PlayerCharacterState, u32),
+    /// Runs the deleting destructor of the object stored in one
+    /// pointer member (the object is destroyed through its own
+    /// table's first entry with the deleting flag set).
+    pub deleting_destroy: fn(u32),
+    /// Runs the deleting destructor of the object stored at offset
+    /// 0x650 through the table entry at offset 0x10 (a different
+    /// entry from the usual first one).
+    pub deleting_destroy_at_offset_0x10: fn(u32),
+    /// Frees one block through the memory manager.
+    pub free_memory: fn(u32),
+    /// Destroys the intrusive list whose head is the argument: the
+    /// head is either an embedded head address or a stored head
+    /// pointer value, exactly as the original passes it.
+    pub destroy_list_head: fn(*mut u8),
+    /// Reads the {data, next} words of one external list node.
+    pub read_list_node: fn(u32) -> (u32, u32),
+    /// Stores the {data, next} words of one external list node.
+    pub write_list_node: fn(u32, u32, u32),
+    /// Stores the data word of one external list node.
+    pub write_list_node_data: fn(u32, u32),
+    /// Stores the next word of one external list node.
+    pub write_list_node_next: fn(u32, u32),
+    /// Destroys the object stored at offset 0x1d8 (the caller
+    /// frees it afterwards).
+    pub destroy_object_at_0x1d8: fn(u32),
+    /// Checked reference release: decrements the count at offset 4
+    /// of the object and, when it reaches zero, calls the table
+    /// entry at offset 4.
+    pub checked_decref: fn(u32),
+    /// Releases the object stored at offset 0x648 with the
+    /// argument 1; this body neither zeroes the member nor frees
+    /// the object afterwards.
+    pub release_object_at_0x648: fn(u32),
+    /// The mid-body call on this object, after the two splice
+    /// drains and before the embedded head destroys.
+    pub run_mid_teardown: fn(*mut PlayerCharacterState),
+    /// The first of the two cleanup calls on this object after the
+    /// embedded head destroys.
+    pub run_cleanup_first: fn(*mut PlayerCharacterState),
+    /// The second cleanup call on this object.
+    pub run_cleanup_second: fn(*mut PlayerCharacterState),
+    /// Reports whether the model teardown block is blocked: the
+    /// global model object exists and both of its leading flag
+    /// bytes are clear.
+    pub model_teardown_blocked: fn() -> bool,
+    /// Logs the warning that the player model teardown was called
+    /// before the game was over; the model block is skipped when
+    /// this runs.
+    pub log_model_teardown_warning: fn(),
+    /// The global notification call (arguments 0, 1) at the head
+    /// of the model block.
+    pub notify_global_state: fn(*mut PlayerCharacterState, u32, u32),
+    /// Destroys the object stored at offset 0x5e8 (the caller
+    /// frees it afterwards).
+    pub destroy_object_at_0x5e8: fn(u32),
+    /// Destroys the object stored at offset 0x5ec (the caller
+    /// frees it afterwards).
+    pub destroy_object_at_0x5ec: fn(u32),
+    /// Zeroes the three global model reference words.
+    pub clear_global_model_references: fn(),
+    /// Runs the model manager refresh call that closes the model
+    /// block (after this object's 96-byte block at offset 0x928
+    /// has been zeroed).
+    pub refresh_model_manager: fn(),
+    /// Reports the object stored at offset 0x6d4 to the global
+    /// save manager; the member is neither zeroed nor freed.
+    pub report_object_at_0x6d4: fn(u32),
+    /// Reads the {buffer, count} header of the external array
+    /// object stored at offset 0x6fc: the buffer word at offset 4
+    /// and the element count word at offset 0x0a of that object.
+    pub read_array_object: fn(u32) -> (u32, u16),
+    /// Stores zero into one element of an array object's buffer
+    /// (element stride 4).
+    pub write_array_element: fn(u32, u16),
+    /// Zeroes the count and capacity words (offsets 0x0a and
+    /// 0x0c) of the external array object.
+    pub clear_array_object_counts: fn(u32),
+    /// Reports whether one sound handle (addressed by its first
+    /// word) is valid.
+    pub sound_handle_is_valid: fn(*mut u8) -> bool,
+    /// Stops one sound handle.
+    pub sound_handle_stop: fn(*mut u8),
+    /// Releases the global smart pointer: releases its stored
+    /// object with the checked release shape and zeroes the
+    /// global word.
+    pub release_global_smart_pointer: fn(),
+    /// Runs the global animation state reset call (both point
+    /// arguments are the shared zero point, third argument 0).
+    pub reset_global_animation_state: fn(),
+    /// Releases one text object stored at offset 0x578 or 0x57c
+    /// (a plain call with the stored value, no free in this body).
+    pub release_text_object: fn(u32),
+    /// Runs the forward-body call on the member at offset 0x654.
+    pub run_member_at_0x654_forward: fn(*mut u8),
+    /// Frees the first of the two global blocks freed at the end
+    /// of the forward body (the free call is unconditional; the
+    /// global word supplies the value).
+    pub free_first_global_block: fn(),
+    /// Frees the second global block.
+    pub free_second_global_block: fn(),
+    /// Destroys the buffer of the array header at offset 0x9a8
+    /// through the header table's entry at offset 8 (arguments:
+    /// the header address and the stored buffer word).
+    pub destroy_array_buffer: fn(*mut u8, u32),
+    /// Runs the element-destructor iterator over the 37 list
+    /// heads at offset 0x7bc (stride 8).
+    pub destroy_head_array_at_0x7bc: fn(*mut u8),
+    /// Destroys the member object at offset 0x7b0 (tail phase
+    /// only).
+    pub destroy_member_at_0x7b0: fn(*mut u8),
+    /// Destroys the map member at offset 0x78c (called twice in
+    /// the tail, once per table reset of that member).
+    pub destroy_map_member: fn(*mut u8),
+    /// Frees the bucket array word stored at offset 8 of the map
+    /// member at offset 0x78c.
+    pub free_map_bucket_array: fn(u32),
+    /// Runs the element-destructor iterator over the six sound
+    /// handles at offset 0x73c (stride 0x0c).
+    pub destroy_handle_array_at_0x73c: fn(*mut u8),
+    /// Destroys the member at offset 0x654 (its own destructor,
+    /// a different function from the forward-body call).
+    pub destroy_member_at_0x654: fn(*mut u8),
+    /// Runs the base character teardown on this object.
+    pub destroy_base: fn(*mut PlayerCharacterState),
+}
+
+impl PlayerCharacterState {
+    /// The player character destructor body, in trace order.
+    /// `vtable_words` carries the six table words in offset order
+    /// (0x00, 0x18, 0x80, 0x8c, 0x9c, 0xa0); `tail_table_words`
+    /// carries the three member table words of the tail phase in
+    /// the order: the array header table at offset 0x9a8, then the
+    /// two map tables at offset 0x78c (map table first, its base
+    /// table second). The forward body is followed by the compiler
+    /// member-destructor tail (descending teardown states, with
+    /// the map member's block sitting between the states for
+    /// offsets 0x7a0 and 0x784 exactly as the original emits it)
+    /// and finally the base character teardown.
+    pub fn destroy(
+        &mut self,
+        vtable_words: [u32; 6],
+        tail_table_words: [u32; 3],
+        hooks: &PlayerCharacterTeardownHooks,
+    ) {
+        let state = self as *mut PlayerCharacterState;
+        let base = state as *mut u8;
+        unsafe {
+            // Six table resets, in offset order.
+            teardown_write_word(base, 0x00, vtable_words[0]);
+            teardown_write_word(base, 0x18, vtable_words[1]);
+            teardown_write_word(base, 0x80, vtable_words[2]);
+            teardown_write_word(base, 0x8c, vtable_words[3]);
+            teardown_write_word(base, 0x9c, vtable_words[4]);
+            teardown_write_word(base, 0xa0, vtable_words[5]);
+            // Four preparation calls.
+            (hooks.prepare_teardown_first)(state);
+            (hooks.prepare_teardown_second)(state);
+            (hooks.prepare_teardown_third)(state);
+            (hooks.prepare_teardown_fourth)(state, 0);
+            // Pointer at 0x60: deleting destroy; the zero store
+            // is unconditional.
+            let owned = teardown_read_word(base, 0x60);
+            if owned != 0 {
+                (hooks.deleting_destroy)(owned);
+            }
+            teardown_write_word(base, 0x60, 0);
+            // Head pointers at 0x1f4 and 0x1f8: destroy the head,
+            // reload it, and destroy and free it if it is still
+            // stored; everything sits inside the non-null branch.
+            // No zero stores.
+            for offset in [0x1f4_usize, 0x1f8] {
+                let head = teardown_read_word(base, offset);
+                if head != 0 {
+                    (hooks.destroy_list_head)(head as *mut u8);
+                    let reloaded = teardown_read_word(base, offset);
+                    if reloaded != 0 {
+                        (hooks.destroy_list_head)(reloaded as *mut u8);
+                        (hooks.free_memory)(reloaded);
+                    }
+                }
+            }
+            // Pointer at 0x1d8: destroyed and freed. No zero store.
+            let owned = teardown_read_word(base, 0x1d8);
+            if owned != 0 {
+                (hooks.destroy_object_at_0x1d8)(owned);
+                (hooks.free_memory)(owned);
+            }
+            // Smart pointer at 0x594: checked release; the zero
+            // store is on the non-null path only.
+            let smart = teardown_read_word(base, 0x594);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+                teardown_write_word(base, 0x594, 0);
+            }
+            // Pointer at 0x648: released with argument 1. No zero
+            // store and no free.
+            let owned = teardown_read_word(base, 0x648);
+            if owned != 0 {
+                (hooks.release_object_at_0x648)(owned);
+            }
+            // Head pointer at 0x1cc: inline splice drain. While
+            // the stored head exists and its node has an item or a
+            // next node: run the deleting destructor of the item
+            // when it is non-zero, then splice the next node into
+            // the head node (the node's own next word is zeroed,
+            // the node is list-destroyed and freed), or, with no
+            // next node, zero the head node's item word. After the
+            // loop the head is list-destroyed and freed when still
+            // stored. No zero store to 0x1cc itself.
+            if teardown_read_word(base, 0x1cc) != 0 {
+                loop {
+                    let head = teardown_read_word(base, 0x1cc);
+                    if head == 0 {
+                        break;
+                    }
+                    let (data, next) = (hooks.read_list_node)(head);
+                    if data == 0 && next == 0 {
+                        break;
+                    }
+                    if data != 0 {
+                        (hooks.deleting_destroy)(data);
+                    }
+                    let head = teardown_read_word(base, 0x1cc);
+                    let (_, next) = (hooks.read_list_node)(head);
+                    if next != 0 {
+                        let (next_data, next_next) = (hooks.read_list_node)(next);
+                        (hooks.write_list_node)(head, next_data, next_next);
+                        (hooks.write_list_node_next)(next, 0);
+                        (hooks.destroy_list_head)(next as *mut u8);
+                        (hooks.free_memory)(next);
+                    } else {
+                        (hooks.write_list_node_data)(head, 0);
+                    }
+                }
+                let head = teardown_read_word(base, 0x1cc);
+                if head != 0 {
+                    (hooks.destroy_list_head)(head as *mut u8);
+                    (hooks.free_memory)(head);
+                }
+            }
+            // Head pointer at 0x590: inline splice drain of the
+            // same shape, except the loop ends as soon as the head
+            // node's item is zero and each item is freed through
+            // the memory manager (plain free, no destructor call).
+            // No zero store to 0x590 itself.
+            if teardown_read_word(base, 0x590) != 0 {
+                loop {
+                    let head = teardown_read_word(base, 0x590);
+                    if head == 0 {
+                        break;
+                    }
+                    let (data, _) = (hooks.read_list_node)(head);
+                    if data == 0 {
+                        break;
+                    }
+                    (hooks.free_memory)(data);
+                    let head = teardown_read_word(base, 0x590);
+                    let (_, next) = (hooks.read_list_node)(head);
+                    if next != 0 {
+                        let (next_data, next_next) = (hooks.read_list_node)(next);
+                        (hooks.write_list_node)(head, next_data, next_next);
+                        (hooks.write_list_node_next)(next, 0);
+                        (hooks.destroy_list_head)(next as *mut u8);
+                        (hooks.free_memory)(next);
+                    } else {
+                        (hooks.write_list_node_data)(head, 0);
+                    }
+                }
+                let head = teardown_read_word(base, 0x590);
+                if head != 0 {
+                    (hooks.destroy_list_head)(head as *mut u8);
+                    (hooks.free_memory)(head);
+                }
+            }
+            // Mid-body call.
+            (hooks.run_mid_teardown)(state);
+            // Embedded heads, in this order.
+            (hooks.destroy_list_head)(base.add(0x604));
+            (hooks.destroy_list_head)(base.add(0x60c));
+            (hooks.destroy_list_head)(base.add(0x620));
+            (hooks.destroy_list_head)(base.add(0x618));
+            // Two cleanup calls.
+            (hooks.run_cleanup_first)(state);
+            (hooks.run_cleanup_second)(state);
+            // Pointer at 0x600: deleting destroy. No zero store.
+            let owned = teardown_read_word(base, 0x600);
+            if owned != 0 {
+                (hooks.deleting_destroy)(owned);
+            }
+            // Model block: when the global model object exists
+            // with both leading flag bytes clear, only the warning
+            // runs and the rest of the block is skipped.
+            if (hooks.model_teardown_blocked)() {
+                (hooks.log_model_teardown_warning)();
+            } else {
+                (hooks.notify_global_state)(state, 0, 1);
+                // Pointer at 0x5e8: destroyed and freed. Its zero
+                // store is unconditional and sits after the load
+                // of the next pointer.
+                let owned = teardown_read_word(base, 0x5e8);
+                if owned != 0 {
+                    (hooks.destroy_object_at_0x5e8)(owned);
+                    (hooks.free_memory)(owned);
+                }
+                let owned_next = teardown_read_word(base, 0x5ec);
+                teardown_write_word(base, 0x5e8, 0);
+                // Pointer at 0x5ec: destroyed and freed; its zero
+                // store is unconditional.
+                if owned_next != 0 {
+                    (hooks.destroy_object_at_0x5ec)(owned_next);
+                    (hooks.free_memory)(owned_next);
+                }
+                teardown_write_word(base, 0x5ec, 0);
+                // Smart pointer at 0x5f0: checked release; the
+                // zero store is on the non-null path only.
+                let smart = teardown_read_word(base, 0x5f0);
+                if smart != 0 {
+                    (hooks.checked_decref)(smart);
+                    teardown_write_word(base, 0x5f0, 0);
+                }
+                // The three global model reference words are
+                // zeroed, then this object's 96-byte block at
+                // offset 0x928 is zeroed, then the model manager
+                // refresh call runs.
+                (hooks.clear_global_model_references)();
+                for index in 0..24_usize {
+                    teardown_write_word(base, 0x928 + index * 4, 0);
+                }
+                (hooks.refresh_model_manager)();
+            }
+            // Pointer at 0x6d4: reported to the global save
+            // manager. No zero store and no free.
+            let owned = teardown_read_word(base, 0x6d4);
+            if owned != 0 {
+                (hooks.report_object_at_0x6d4)(owned);
+            }
+            // Array object at 0x6fc: every buffer element is
+            // zeroed (the buffer and count words are re-read from
+            // the object on every iteration), the count and
+            // capacity words are zeroed, and the reloaded member
+            // is deleting-destroyed; the zero store to 0x6fc is
+            // on the non-null path only.
+            let array = teardown_read_word(base, 0x6fc);
+            if array != 0 {
+                let mut index: u16 = 0;
+                loop {
+                    let (buffer, count) = (hooks.read_array_object)(array);
+                    if index >= count {
+                        break;
+                    }
+                    (hooks.write_array_element)(buffer, index);
+                    index += 1;
+                }
+                (hooks.clear_array_object_counts)(array);
+                let reloaded = teardown_read_word(base, 0x6fc);
+                if reloaded != 0 {
+                    (hooks.deleting_destroy)(reloaded);
+                }
+                teardown_write_word(base, 0x6fc, 0);
+            }
+            // Sound handle at 0x730: when valid, its three words
+            // are reset inline (id to all-ones, the byte at offset
+            // 4 to zero, the word at offset 8 to zero) with no
+            // stop or release call, and the word at 0x72c is
+            // zeroed, all inside the valid branch.
+            let handle = base.add(0x730);
+            if (hooks.sound_handle_is_valid)(handle) {
+                teardown_write_word(handle, 0x00, 0xffff_ffff);
+                handle.add(4).write(0);
+                teardown_write_word(handle, 0x08, 0);
+                teardown_write_word(base, 0x72c, 0);
+            }
+            // Six sound handles at 0x73c, stride 0x0c: for each
+            // valid handle, stop it and reset its three words the
+            // same way (no release call).
+            for index in 0..6_usize {
+                let handle = base.add(0x73c + index * 0x0c);
+                if (hooks.sound_handle_is_valid)(handle) {
+                    (hooks.sound_handle_stop)(handle);
+                    teardown_write_word(handle, 0x00, 0xffff_ffff);
+                    handle.add(4).write(0);
+                    teardown_write_word(handle, 0x08, 0);
+                }
+            }
+            // Embedded head at 0x784.
+            (hooks.destroy_list_head)(base.add(0x784));
+            // Smart pointers at 0x79c and 0x7a0: checked releases;
+            // zero stores on the non-null paths only.
+            for offset in [0x79c_usize, 0x7a0] {
+                let smart = teardown_read_word(base, offset);
+                if smart != 0 {
+                    (hooks.checked_decref)(smart);
+                    teardown_write_word(base, offset, 0);
+                }
+            }
+            // The global smart pointer is released and its global
+            // word zeroed.
+            (hooks.release_global_smart_pointer)();
+            // Global animation state reset.
+            (hooks.reset_global_animation_state)();
+            // Embedded head at 0x7b4: walk the node chain starting
+            // at the head itself, freeing each node's item word
+            // through the memory manager (the call runs for the
+            // head even when its item is zero), then destroy the
+            // head. The proven field at 0x7b4 is this head's item
+            // word; the walk reads the chain through raw offsets.
+            let mut data = teardown_read_word(base, 0x7b4);
+            let mut next = teardown_read_word(base, 0x7b8);
+            loop {
+                (hooks.free_memory)(data);
+                if next == 0 {
+                    break;
+                }
+                let (node_data, node_next) = (hooks.read_list_node)(next);
+                data = node_data;
+                next = node_next;
+            }
+            (hooks.destroy_list_head)(base.add(0x7b4));
+            // Thirty-seven embedded heads at 0x7bc, stride 8,
+            // forward.
+            for index in 0..37_usize {
+                (hooks.destroy_list_head)(base.add(0x7bc + index * 8));
+            }
+            // Embedded head at 0x570.
+            (hooks.destroy_list_head)(base.add(0x570));
+            // Pointers at 0x578 and 0x57c: released with a plain
+            // call; zero stores on the non-null paths only.
+            for offset in [0x578_usize, 0x57c] {
+                let owned = teardown_read_word(base, offset);
+                if owned != 0 {
+                    (hooks.release_text_object)(owned);
+                    teardown_write_word(base, offset, 0);
+                }
+            }
+            // Pointer at 0x650: deleting destroy through the table
+            // entry at offset 0x10; the zero store is
+            // unconditional.
+            let owned = teardown_read_word(base, 0x650);
+            if owned != 0 {
+                (hooks.deleting_destroy_at_offset_0x10)(owned);
+            }
+            teardown_write_word(base, 0x650, 0);
+            // Forward-body call on the member at 0x654.
+            (hooks.run_member_at_0x654_forward)(base.add(0x654));
+            // The two global blocks are freed unconditionally.
+            (hooks.free_first_global_block)();
+            (hooks.free_second_global_block)();
+            // Tail phase, descending teardown states.
+            // Array header at 0x9a8: its table word is reset
+            // first; when a buffer is stored, the buffer is
+            // destroyed through the header table and the header's
+            // buffer, capacity and size words are zeroed in that
+            // order, all inside the non-null branch.
+            let buffer = teardown_read_word(base, 0x9ac);
+            teardown_write_word(base, 0x9a8, tail_table_words[0]);
+            if buffer != 0 {
+                (hooks.destroy_array_buffer)(base.add(0x9a8), buffer);
+                teardown_write_word(base, 0x9ac, 0);
+                teardown_write_word(base, 0x9b4, 0);
+                teardown_write_word(base, 0x9b0, 0);
+            }
+            // Smart pointer at 0x9a0: checked release (tail only).
+            let smart = teardown_read_word(base, 0x9a0);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            // Smart pointer at 0x8f4: checked release (tail only).
+            let smart = teardown_read_word(base, 0x8f4);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            // Element-destructor iterator over the 37 heads at
+            // 0x7bc.
+            (hooks.destroy_head_array_at_0x7bc)(base.add(0x7bc));
+            // Embedded head at 0x7b4 again.
+            (hooks.destroy_list_head)(base.add(0x7b4));
+            // Member at 0x7b0: destroyed (tail only).
+            (hooks.destroy_member_at_0x7b0)(base.add(0x7b0));
+            // Smart pointers at 0x7a0 and 0x79c: checked releases
+            // again (no zero stores in the tail).
+            let smart = teardown_read_word(base, 0x7a0);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            let smart = teardown_read_word(base, 0x79c);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            // Map member at 0x78c: reset to the map table, destroy,
+            // reset to the map base table, destroy again, then free
+            // its stored bucket array word. This block sits here,
+            // between the states for offsets 0x7a0 and 0x784, in
+            // the original's address order.
+            teardown_write_word(base, 0x78c, tail_table_words[1]);
+            (hooks.destroy_map_member)(base.add(0x78c));
+            teardown_write_word(base, 0x78c, tail_table_words[2]);
+            (hooks.destroy_map_member)(base.add(0x78c));
+            (hooks.free_map_bucket_array)(teardown_read_word(base, 0x794));
+            // Embedded head at 0x784 again.
+            (hooks.destroy_list_head)(base.add(0x784));
+            // Element-destructor iterator over the six handles at
+            // 0x73c (tail only).
+            (hooks.destroy_handle_array_at_0x73c)(base.add(0x73c));
+            // Embedded heads at 0x70c and 0x6c0 (tail only).
+            (hooks.destroy_list_head)(base.add(0x70c));
+            (hooks.destroy_list_head)(base.add(0x6c0));
+            // Member at 0x654: its own destructor (distinct from
+            // the forward-body call).
+            (hooks.destroy_member_at_0x654)(base.add(0x654));
+            // Embedded heads again, in reverse of the forward
+            // order.
+            (hooks.destroy_list_head)(base.add(0x620));
+            (hooks.destroy_list_head)(base.add(0x618));
+            (hooks.destroy_list_head)(base.add(0x60c));
+            (hooks.destroy_list_head)(base.add(0x604));
+            // Smart pointer at 0x5f8: checked release (tail only;
+            // the forward body never touches this member).
+            let smart = teardown_read_word(base, 0x5f8);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            // Smart pointers at 0x5f0 and 0x594: checked releases
+            // again.
+            let smart = teardown_read_word(base, 0x5f0);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            let smart = teardown_read_word(base, 0x594);
+            if smart != 0 {
+                (hooks.checked_decref)(smart);
+            }
+            // Embedded head at 0x570 again.
+            (hooks.destroy_list_head)(base.add(0x570));
+            // Base character teardown.
+            (hooks.destroy_base)(state);
+        }
+    }
+}
+
+#[cfg(test)]
+mod fam4_m6c_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static NODES: Mutex<Vec<(u32, (u32, u32))>> = Mutex::new(Vec::new());
+    static ARRAYS: Mutex<Vec<(u32, (u32, u16))>> = Mutex::new(Vec::new());
+    static VALID_HANDLES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    static MODEL_BLOCKED: Mutex<bool> = Mutex::new(false);
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    const CHAR_TABLES: [u32; 6] = [0xe1447c, 0xe14470, 0xe1441c, 0xe143e8, 0xe143b8, 0xe14374];
+    const PLAYER_TABLES: [u32; 6] = [0xe18114, 0xe18108, 0xe180b4, 0xe18080, 0xe18050, 0xe1800c];
+    const TAIL_TABLES: [u32; 3] = [0xe17f64, 0xe17f44, 0xe17dd4];
+
+    fn log(event: String) {
+        EVENTS.lock().unwrap().push(event);
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn reset() {
+        EVENTS.lock().unwrap().clear();
+        NODES.lock().unwrap().clear();
+        ARRAYS.lock().unwrap().clear();
+        VALID_HANDLES.lock().unwrap().clear();
+        *MODEL_BLOCKED.lock().unwrap() = false;
+    }
+
+    fn set_node(node: u32, data: u32, next: u32) {
+        NODES.lock().unwrap().push((node, (data, next)));
+    }
+
+    fn set_array(object: u32, buffer: u32, count: u16) {
+        ARRAYS.lock().unwrap().push((object, (buffer, count)));
+    }
+
+    fn set_word(state: *mut u8, offset: usize, value: u32) {
+        unsafe { teardown_write_word(state, offset, value) }
+    }
+
+    fn get_word(state: *const u8, offset: usize) -> u32 {
+        unsafe { teardown_read_word(state, offset) }
+    }
+
+    fn list_head_event(address: usize) -> String {
+        format!("list_head:{address}")
+    }
+
+    // -- character hooks ----------------------------------------------------
+
+    fn ch_notify(_state: *mut CharacterState, first: u32, second: u32) {
+        log(format!("notify:{first}:{second}"));
+    }
+    fn ch_base(_state: *mut CharacterState) {
+        log("base".to_string());
+    }
+
+    fn character_hooks() -> CharacterTeardownHooks {
+        CharacterTeardownHooks {
+            notify_global_state: ch_notify,
+            destroy_base: ch_base,
+        }
+    }
+
+    // -- player character hooks ----------------------------------------------
+
+    fn pc_prep_first(_state: *mut PlayerCharacterState) {
+        log("prep_first".to_string());
+    }
+    fn pc_prep_second(_state: *mut PlayerCharacterState) {
+        log("prep_second".to_string());
+    }
+    fn pc_prep_third(_state: *mut PlayerCharacterState) {
+        log("prep_third".to_string());
+    }
+    fn pc_prep_fourth(_state: *mut PlayerCharacterState, arg: u32) {
+        log(format!("prep_fourth:{arg}"));
+    }
+    fn pc_deleting(value: u32) {
+        log(format!("deleting:{value:#x}"));
+    }
+    fn pc_deleting_0x10(value: u32) {
+        log(format!("deleting10:{value:#x}"));
+    }
+    fn pc_free(value: u32) {
+        log(format!("free:{value:#x}"));
+    }
+    fn pc_list_head(head: *mut u8) {
+        log(list_head_event(head as usize));
+    }
+    fn pc_read_node(node: u32) -> (u32, u32) {
+        NODES
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(n, _)| *n == node)
+            .map(|(_, words)| *words)
+            .unwrap_or((0, 0))
+    }
+    fn pc_write_node(node: u32, data: u32, next: u32) {
+        log(format!("write_node:{node:#x}={data:#x},{next:#x}"));
+        let mut nodes = NODES.lock().unwrap();
+        if let Some(entry) = nodes.iter_mut().find(|(n, _)| *n == node) {
+            entry.1 = (data, next);
+        }
+    }
+    fn pc_write_node_data(node: u32, data: u32) {
+        log(format!("write_node_data:{node:#x}={data:#x}"));
+        let mut nodes = NODES.lock().unwrap();
+        if let Some(entry) = nodes.iter_mut().find(|(n, _)| *n == node) {
+            entry.1 .0 = data;
+        }
+    }
+    fn pc_write_node_next(node: u32, next: u32) {
+        log(format!("write_node_next:{node:#x}={next:#x}"));
+        let mut nodes = NODES.lock().unwrap();
+        if let Some(entry) = nodes.iter_mut().find(|(n, _)| *n == node) {
+            entry.1 .1 = next;
+        }
+    }
+    fn pc_destroy_0x1d8(value: u32) {
+        log(format!("destroy_1d8:{value:#x}"));
+    }
+    fn pc_checked(value: u32) {
+        log(format!("checked:{value:#x}"));
+    }
+    fn pc_release_0x648(value: u32) {
+        log(format!("release_648:{value:#x}"));
+    }
+    fn pc_mid(_state: *mut PlayerCharacterState) {
+        log("mid".to_string());
+    }
+    fn pc_cleanup_first(_state: *mut PlayerCharacterState) {
+        log("cleanup_first".to_string());
+    }
+    fn pc_cleanup_second(_state: *mut PlayerCharacterState) {
+        log("cleanup_second".to_string());
+    }
+    fn pc_blocked() -> bool {
+        *MODEL_BLOCKED.lock().unwrap()
+    }
+    fn pc_warning() {
+        log("model_warning".to_string());
+    }
+    fn pc_notify(_state: *mut PlayerCharacterState, first: u32, second: u32) {
+        log(format!("notify:{first}:{second}"));
+    }
+    fn pc_destroy_0x5e8(value: u32) {
+        log(format!("destroy_5e8:{value:#x}"));
+    }
+    fn pc_destroy_0x5ec(value: u32) {
+        log(format!("destroy_5ec:{value:#x}"));
+    }
+    fn pc_clear_globals() {
+        log("clear_globals".to_string());
+    }
+    fn pc_refresh() {
+        log("refresh_manager".to_string());
+    }
+    fn pc_report_0x6d4(value: u32) {
+        log(format!("report_6d4:{value:#x}"));
+    }
+    fn pc_read_array(object: u32) -> (u32, u16) {
+        ARRAYS
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(o, _)| *o == object)
+            .map(|(_, header)| *header)
+            .unwrap_or((0, 0))
+    }
+    fn pc_write_array_element(buffer: u32, index: u16) {
+        log(format!("array_elem:{buffer:#x}:{index}"));
+    }
+    fn pc_clear_array_counts(object: u32) {
+        log(format!("array_clear:{object:#x}"));
+    }
+    fn pc_handle_valid(handle: *mut u8) -> bool {
+        VALID_HANDLES.lock().unwrap().contains(&(handle as usize))
+    }
+    fn pc_handle_stop(handle: *mut u8) {
+        log(format!("stop:{}", handle as usize));
+    }
+    fn pc_release_global() {
+        log("release_global".to_string());
+    }
+    fn pc_reset_animation() {
+        log("reset_anim".to_string());
+    }
+    fn pc_text(value: u32) {
+        log(format!("text:{value:#x}"));
+    }
+    fn pc_member_0x654_forward(member: *mut u8) {
+        log(format!("member654_fwd:{}", member as usize));
+    }
+    fn pc_free_global_first() {
+        log("free_global_first".to_string());
+    }
+    fn pc_free_global_second() {
+        log("free_global_second".to_string());
+    }
+    fn pc_destroy_array_buffer(header: *mut u8, buffer: u32) {
+        log(format!("array_buffer:{}:{buffer:#x}", header as usize));
+    }
+    fn pc_head_array_0x7bc(heads: *mut u8) {
+        log(format!("head_array_7bc:{}", heads as usize));
+    }
+    fn pc_member_0x7b0(member: *mut u8) {
+        log(format!("member_7b0:{}", member as usize));
+    }
+    fn pc_map_member(member: *mut u8) {
+        log(format!("map_member:{}", member as usize));
+    }
+    fn pc_free_bucket(value: u32) {
+        log(format!("free_bucket:{value:#x}"));
+    }
+    fn pc_handle_array_0x73c(handles: *mut u8) {
+        log(format!("handle_array_73c:{}", handles as usize));
+    }
+    fn pc_member_0x654(member: *mut u8) {
+        log(format!("member654:{}", member as usize));
+    }
+    fn pc_base(_state: *mut PlayerCharacterState) {
+        log("base".to_string());
+    }
+
+    fn player_hooks() -> PlayerCharacterTeardownHooks {
+        PlayerCharacterTeardownHooks {
+            prepare_teardown_first: pc_prep_first,
+            prepare_teardown_second: pc_prep_second,
+            prepare_teardown_third: pc_prep_third,
+            prepare_teardown_fourth: pc_prep_fourth,
+            deleting_destroy: pc_deleting,
+            deleting_destroy_at_offset_0x10: pc_deleting_0x10,
+            free_memory: pc_free,
+            destroy_list_head: pc_list_head,
+            read_list_node: pc_read_node,
+            write_list_node: pc_write_node,
+            write_list_node_data: pc_write_node_data,
+            write_list_node_next: pc_write_node_next,
+            destroy_object_at_0x1d8: pc_destroy_0x1d8,
+            checked_decref: pc_checked,
+            release_object_at_0x648: pc_release_0x648,
+            run_mid_teardown: pc_mid,
+            run_cleanup_first: pc_cleanup_first,
+            run_cleanup_second: pc_cleanup_second,
+            model_teardown_blocked: pc_blocked,
+            log_model_teardown_warning: pc_warning,
+            notify_global_state: pc_notify,
+            destroy_object_at_0x5e8: pc_destroy_0x5e8,
+            destroy_object_at_0x5ec: pc_destroy_0x5ec,
+            clear_global_model_references: pc_clear_globals,
+            refresh_model_manager: pc_refresh,
+            report_object_at_0x6d4: pc_report_0x6d4,
+            read_array_object: pc_read_array,
+            write_array_element: pc_write_array_element,
+            clear_array_object_counts: pc_clear_array_counts,
+            sound_handle_is_valid: pc_handle_valid,
+            sound_handle_stop: pc_handle_stop,
+            release_global_smart_pointer: pc_release_global,
+            reset_global_animation_state: pc_reset_animation,
+            release_text_object: pc_text,
+            run_member_at_0x654_forward: pc_member_0x654_forward,
+            free_first_global_block: pc_free_global_first,
+            free_second_global_block: pc_free_global_second,
+            destroy_array_buffer: pc_destroy_array_buffer,
+            destroy_head_array_at_0x7bc: pc_head_array_0x7bc,
+            destroy_member_at_0x7b0: pc_member_0x7b0,
+            destroy_map_member: pc_map_member,
+            free_map_bucket_array: pc_free_bucket,
+            destroy_handle_array_at_0x73c: pc_handle_array_0x73c,
+            destroy_member_at_0x654: pc_member_0x654,
+            destroy_base: pc_base,
+        }
+    }
+
+    // -- character tests -------------------------------------------------------
+
+    #[test]
+    fn character_full_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = CharacterState::default();
+        s.field_0x1a8 = 0x11;
+        s.field_0x1a9 = 0x22;
+        s.field_0x1ac = 1.5;
+        s.destroy(CHAR_TABLES, &character_hooks());
+        assert_eq!(events(), vec!["notify:0:0", "base"]);
+        let base = &s as *const CharacterState as *const u8;
+        for (i, offset) in [0x00_usize, 0x18, 0x80, 0x8c, 0x9c, 0xa0].iter().enumerate() {
+            assert_eq!(get_word(base, *offset), CHAR_TABLES[i]);
+        }
+        // The proven fields past the resets are untouched.
+        assert_eq!(s.field_0x1a8(), 0x11);
+        assert_eq!(s.field_0x1a9(), 0x22);
+        assert_eq!(s.field_0x1ac().to_bits(), 1.5_f32.to_bits());
+        assert_eq!(std::mem::size_of::<CharacterState>(), 0x1b0);
+    }
+
+    #[test]
+    fn character_bit14_gate_skips_notification() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = CharacterState::default();
+        let base = &mut s as *mut CharacterState as *mut u8;
+        set_word(base, 0x08, 1 << 14);
+        s.destroy(CHAR_TABLES, &character_hooks());
+        assert_eq!(events(), vec!["base"]);
+    }
+
+    #[test]
+    fn character_default_state_runs_only_notification_and_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = CharacterState::default();
+        s.destroy([0; 6], &character_hooks());
+        assert_eq!(events(), vec!["notify:0:0", "base"]);
+        let base = &s as *const CharacterState as *const u8;
+        assert_eq!(get_word(base, 0x40), 0);
+        assert_eq!(get_word(base, 0x100), 0);
+        assert_eq!(get_word(base, 0x184), 0);
+    }
+
+    // -- player character tests -------------------------------------------------
+
+    #[test]
+    fn player_character_layout_grown_to_0x9b8() {
+        assert_eq!(std::mem::size_of::<PlayerCharacterState>(), 0x9b8);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x7b4), 0x7b4);
+        assert_eq!(std::mem::offset_of!(PlayerCharacterState, field_0x918), 0x918);
+    }
+
+    #[test]
+    fn player_character_empty_state_trace() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let base = &s as *const PlayerCharacterState as usize;
+        {
+            let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+            set_word(raw, 0x928, 0xdead_beef);
+            set_word(raw, 0x984, 0xdead_beef);
+        }
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let mut expected: Vec<String> = vec![
+            "prep_first".into(),
+            "prep_second".into(),
+            "prep_third".into(),
+            "prep_fourth:0".into(),
+            "mid".into(),
+            list_head_event(base + 0x604),
+            list_head_event(base + 0x60c),
+            list_head_event(base + 0x620),
+            list_head_event(base + 0x618),
+            "cleanup_first".into(),
+            "cleanup_second".into(),
+            "notify:0:1".into(),
+            "clear_globals".into(),
+            "refresh_manager".into(),
+            list_head_event(base + 0x784),
+            "release_global".into(),
+            "reset_anim".into(),
+            // The head walk frees the head's item word even when
+            // it is zero.
+            "free:0x0".into(),
+            list_head_event(base + 0x7b4),
+        ];
+        for index in 0..37_usize {
+            expected.push(list_head_event(base + 0x7bc + index * 8));
+        }
+        expected.extend([
+            list_head_event(base + 0x570),
+            format!("member654_fwd:{}", base + 0x654),
+            "free_global_first".into(),
+            "free_global_second".into(),
+            format!("head_array_7bc:{}", base + 0x7bc),
+            list_head_event(base + 0x7b4),
+            format!("member_7b0:{}", base + 0x7b0),
+            format!("map_member:{}", base + 0x78c),
+            format!("map_member:{}", base + 0x78c),
+            "free_bucket:0x0".into(),
+            list_head_event(base + 0x784),
+            format!("handle_array_73c:{}", base + 0x73c),
+            list_head_event(base + 0x70c),
+            list_head_event(base + 0x6c0),
+            format!("member654:{}", base + 0x654),
+            list_head_event(base + 0x620),
+            list_head_event(base + 0x618),
+            list_head_event(base + 0x60c),
+            list_head_event(base + 0x604),
+            list_head_event(base + 0x570),
+            "base".into(),
+        ]);
+        assert_eq!(events(), expected);
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        for (i, offset) in [0x00_usize, 0x18, 0x80, 0x8c, 0x9c, 0xa0].iter().enumerate() {
+            assert_eq!(get_word(raw, *offset), PLAYER_TABLES[i]);
+        }
+        // The model block zeroed the 96-byte block at 0x928.
+        assert_eq!(get_word(raw, 0x928), 0);
+        assert_eq!(get_word(raw, 0x984), 0);
+        // Tail table resets landed: array header table, and the
+        // map member ends on its base table.
+        assert_eq!(get_word(raw, 0x9a8), TAIL_TABLES[0]);
+        assert_eq!(get_word(raw, 0x78c), TAIL_TABLES[2]);
+    }
+
+    #[test]
+    fn player_character_full_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let base = &s as *const PlayerCharacterState as usize;
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        set_word(raw, 0x60, 0x600060);
+        set_word(raw, 0x1f4, 0x1f40);
+        set_word(raw, 0x1f8, 0x1f80);
+        set_word(raw, 0x1d8, 0x1d80);
+        set_word(raw, 0x594, 0x5940);
+        set_word(raw, 0x648, 0x6480);
+        set_word(raw, 0x1cc, 0x1cc0);
+        set_node(0x1cc0, 0xaaaa, 0x1cc4);
+        set_node(0x1cc4, 0xbbbb, 0);
+        set_word(raw, 0x590, 0x5900);
+        set_node(0x5900, 0xcccc, 0x5904);
+        set_node(0x5904, 0, 0);
+        set_word(raw, 0x600, 0x6004);
+        set_word(raw, 0x5e8, 0x5e80);
+        set_word(raw, 0x5ec, 0x5ec0);
+        set_word(raw, 0x5f0, 0x5f00);
+        set_word(raw, 0x928, 0xdead_beef);
+        set_word(raw, 0x6d4, 0x6d40);
+        set_word(raw, 0x6fc, 0x6fc0);
+        set_array(0x6fc0, 0x6fcb, 3);
+        // Sound handle at 0x730 valid, word at 0x72c holds junk.
+        set_word(raw, 0x72c, 0x7777);
+        set_word(raw, 0x730, 0x1111);
+        set_word(raw, 0x738, 0x2222);
+        VALID_HANDLES.lock().unwrap().push(base + 0x730);
+        // Sound handles at 0x73c: indices 1 and 4 valid.
+        for index in 0..6_usize {
+            set_word(raw, 0x73c + index * 0x0c, 0x3333);
+        }
+        VALID_HANDLES.lock().unwrap().push(base + 0x73c + 0x0c);
+        VALID_HANDLES.lock().unwrap().push(base + 0x73c + 4 * 0x0c);
+        set_word(raw, 0x79c, 0x79c0);
+        set_word(raw, 0x7a0, 0x7a00);
+        // Head at 0x7b4: item plus one external node.
+        set_word(raw, 0x7b4, 0x7b40);
+        set_word(raw, 0x7b8, 0x7b44);
+        set_node(0x7b44, 0x7b48, 0);
+        set_word(raw, 0x578, 0x5780);
+        set_word(raw, 0x57c, 0x57c0);
+        set_word(raw, 0x650, 0x6500);
+        // Tail-only members.
+        set_word(raw, 0x9a0, 0x9a00);
+        set_word(raw, 0x8f4, 0x8f40);
+        set_word(raw, 0x5f8, 0x5f80);
+        set_word(raw, 0x9ac, 0x9ac0);
+        set_word(raw, 0x9b0, 0x9999);
+        set_word(raw, 0x9b4, 0x8888);
+        set_word(raw, 0x794, 0x7940);
+
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+
+        let mut expected: Vec<String> = vec![
+            "prep_first".into(),
+            "prep_second".into(),
+            "prep_third".into(),
+            "prep_fourth:0".into(),
+            "deleting:0x600060".into(),
+            list_head_event(0x1f40),
+            list_head_event(0x1f40),
+            "free:0x1f40".into(),
+            list_head_event(0x1f80),
+            list_head_event(0x1f80),
+            "free:0x1f80".into(),
+            "destroy_1d8:0x1d80".into(),
+            "free:0x1d80".into(),
+            "checked:0x5940".into(),
+            "release_648:0x6480".into(),
+            // Splice drain at 0x1cc: two items deleting-destroyed.
+            "deleting:0xaaaa".into(),
+            "write_node:0x1cc0=0xbbbb,0x0".into(),
+            "write_node_next:0x1cc4=0x0".into(),
+            list_head_event(0x1cc4),
+            "free:0x1cc4".into(),
+            "deleting:0xbbbb".into(),
+            "write_node_data:0x1cc0=0x0".into(),
+            list_head_event(0x1cc0),
+            "free:0x1cc0".into(),
+            // Splice drain at 0x590: the item is plain-freed, and
+            // the drain stops at the node whose item is zero.
+            "free:0xcccc".into(),
+            "write_node:0x5900=0x0,0x0".into(),
+            "write_node_next:0x5904=0x0".into(),
+            list_head_event(0x5904),
+            "free:0x5904".into(),
+            list_head_event(0x5900),
+            "free:0x5900".into(),
+            "mid".into(),
+            list_head_event(base + 0x604),
+            list_head_event(base + 0x60c),
+            list_head_event(base + 0x620),
+            list_head_event(base + 0x618),
+            "cleanup_first".into(),
+            "cleanup_second".into(),
+            "deleting:0x6004".into(),
+            "notify:0:1".into(),
+            "destroy_5e8:0x5e80".into(),
+            "free:0x5e80".into(),
+            "destroy_5ec:0x5ec0".into(),
+            "free:0x5ec0".into(),
+            "checked:0x5f00".into(),
+            "clear_globals".into(),
+            "refresh_manager".into(),
+            "report_6d4:0x6d40".into(),
+            "array_elem:0x6fcb:0".into(),
+            "array_elem:0x6fcb:1".into(),
+            "array_elem:0x6fcb:2".into(),
+            "array_clear:0x6fc0".into(),
+            "deleting:0x6fc0".into(),
+            // Handle at 0x730: no event (inline stores only).
+            format!("stop:{}", base + 0x73c + 0x0c),
+            format!("stop:{}", base + 0x73c + 4 * 0x0c),
+            list_head_event(base + 0x784),
+            "checked:0x79c0".into(),
+            "checked:0x7a00".into(),
+            "release_global".into(),
+            "reset_anim".into(),
+            "free:0x7b40".into(),
+            "free:0x7b48".into(),
+            list_head_event(base + 0x7b4),
+        ];
+        for index in 0..37_usize {
+            expected.push(list_head_event(base + 0x7bc + index * 8));
+        }
+        expected.extend([
+            list_head_event(base + 0x570),
+            "text:0x5780".into(),
+            "text:0x57c0".into(),
+            "deleting10:0x6500".into(),
+            format!("member654_fwd:{}", base + 0x654),
+            "free_global_first".into(),
+            "free_global_second".into(),
+            format!("array_buffer:{}:0x9ac0", base + 0x9a8),
+            "checked:0x9a00".into(),
+            "checked:0x8f40".into(),
+            format!("head_array_7bc:{}", base + 0x7bc),
+            list_head_event(base + 0x7b4),
+            format!("member_7b0:{}", base + 0x7b0),
+            // The forward pass zeroed 0x7a0/0x79c, so their tail
+            // re-runs are no-ops and produce no events here.
+            format!("map_member:{}", base + 0x78c),
+            format!("map_member:{}", base + 0x78c),
+            "free_bucket:0x7940".into(),
+            list_head_event(base + 0x784),
+            format!("handle_array_73c:{}", base + 0x73c),
+            list_head_event(base + 0x70c),
+            list_head_event(base + 0x6c0),
+            format!("member654:{}", base + 0x654),
+            list_head_event(base + 0x620),
+            list_head_event(base + 0x618),
+            list_head_event(base + 0x60c),
+            list_head_event(base + 0x604),
+            "checked:0x5f80".into(),
+            list_head_event(base + 0x570),
+            "base".into(),
+        ]);
+        assert_eq!(events(), expected);
+
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        // Inline handle stores landed.
+        assert_eq!(get_word(raw, 0x730), 0xffff_ffff);
+        assert_eq!(get_word(raw, 0x738), 0);
+        assert_eq!(get_word(raw, 0x72c), 0);
+        assert_eq!(get_word(raw, 0x73c + 0x0c), 0xffff_ffff);
+        assert_eq!(get_word(raw, 0x73c + 4 * 0x0c), 0xffff_ffff);
+        // Invalid handles kept their junk.
+        assert_eq!(get_word(raw, 0x73c), 0x3333);
+        assert_eq!(get_word(raw, 0x73c + 2 * 0x0c), 0x3333);
+        // The model block zeroed its 96-byte block.
+        assert_eq!(get_word(raw, 0x928), 0);
+        // Array header words zeroed in the tail.
+        assert_eq!(get_word(raw, 0x9ac), 0);
+        assert_eq!(get_word(raw, 0x9b4), 0);
+        assert_eq!(get_word(raw, 0x9b0), 0);
+    }
+
+    #[test]
+    fn player_character_model_block_blocked_skips_block() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        *MODEL_BLOCKED.lock().unwrap() = true;
+        let mut s = PlayerCharacterState::default();
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        set_word(raw, 0x5e8, 0x5e80);
+        set_word(raw, 0x5ec, 0x5ec0);
+        set_word(raw, 0x5f0, 0x5f00);
+        set_word(raw, 0x928, 0xbeef);
+        set_word(raw, 0x6d4, 0x6d40);
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let ev = events();
+        assert!(ev.contains(&"model_warning".to_string()));
+        assert!(!ev.iter().any(|e| e == "notify:0:1"));
+        assert!(!ev.iter().any(|e| e.starts_with("destroy_5e8")));
+        assert!(!ev.iter().any(|e| e.starts_with("destroy_5ec")));
+        assert!(!ev.iter().any(|e| e == "clear_globals"));
+        assert!(!ev.iter().any(|e| e == "refresh_manager"));
+        // Steps after the block still run, and the base is last.
+        assert!(ev.contains(&"report_6d4:0x6d40".to_string()));
+        assert_eq!(ev.last().map(|e| e.as_str()), Some("base"));
+        // Nothing inside the skipped block was touched.
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        assert_eq!(get_word(raw, 0x5e8), 0x5e80);
+        assert_eq!(get_word(raw, 0x5ec), 0x5ec0);
+        assert_eq!(get_word(raw, 0x5f0), 0x5f00);
+        assert_eq!(get_word(raw, 0x928), 0xbeef);
+    }
+
+    #[test]
+    fn player_character_first_destroy_member_is_at_0x60_not_0x48() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        set_word(raw, 0x48, 0x4800);
+        set_word(raw, 0x60, 0x6000);
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let ev = events();
+        assert!(ev.contains(&"deleting:0x6000".to_string()));
+        assert!(!ev.iter().any(|e| e == "deleting:0x4800"));
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        assert_eq!(get_word(raw, 0x48), 0x4800);
+        assert_eq!(get_word(raw, 0x60), 0);
+    }
+
+    #[test]
+    fn player_character_array_object_zero_count() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        set_word(raw, 0x6fc, 0x6fc0);
+        set_array(0x6fc0, 0x6fcb, 0);
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let ev = events();
+        assert!(!ev.iter().any(|e| e.starts_with("array_elem")));
+        assert!(ev.contains(&"array_clear:0x6fc0".to_string()));
+        assert!(ev.contains(&"deleting:0x6fc0".to_string()));
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        assert_eq!(get_word(raw, 0x6fc), 0);
+    }
+
+    #[test]
+    fn player_character_zero_store_map() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        for (offset, value) in [
+            (0x60_usize, 0x6000_u32),
+            (0x1f4, 0x1f40),
+            (0x1f8, 0x1f80),
+            (0x1d8, 0x1d80),
+            (0x594, 0x5940),
+            (0x648, 0x6480),
+            (0x600, 0x6004),
+            (0x5e8, 0x5e80),
+            (0x5ec, 0x5ec0),
+            (0x5f0, 0x5f00),
+            (0x6d4, 0x6d40),
+            (0x6fc, 0x6fc0),
+            (0x72c, 0x7777),
+            (0x79c, 0x79c0),
+            (0x7a0, 0x7a00),
+            (0x578, 0x5780),
+            (0x57c, 0x57c0),
+            (0x650, 0x6500),
+            (0x9a0, 0x9a00),
+            (0x8f4, 0x8f40),
+            (0x5f8, 0x5f80),
+        ] {
+            set_word(raw, offset, value);
+        }
+        set_array(0x6fc0, 0x6fcb, 0);
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        // Zeroed by the body.
+        for offset in [0x60_usize, 0x594, 0x5e8, 0x5ec, 0x5f0, 0x6fc, 0x79c, 0x7a0, 0x578, 0x57c, 0x650] {
+            assert_eq!(get_word(raw, offset), 0, "offset {offset:#x} must be zeroed");
+        }
+        // Never zero-stored: head pointers, released-only members,
+        // the reported member, the deleting-destroyed member at
+        // 0x600, the word before the (invalid) handle at 0x730,
+        // and the tail-only decref members.
+        for (offset, value) in [
+            (0x1f4_usize, 0x1f40_u32),
+            (0x1f8, 0x1f80),
+            (0x1d8, 0x1d80),
+            (0x648, 0x6480),
+            (0x600, 0x6004),
+            (0x6d4, 0x6d40),
+            (0x72c, 0x7777),
+            (0x9a0, 0x9a00),
+            (0x8f4, 0x8f40),
+            (0x5f8, 0x5f80),
+        ] {
+            assert_eq!(get_word(raw, offset), value, "offset {offset:#x} must be retained");
+        }
+    }
+
+    #[test]
+    fn player_character_tail_only_members() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let base = &s as *const PlayerCharacterState as usize;
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        set_word(raw, 0x9a0, 0x9a00);
+        set_word(raw, 0x8f4, 0x8f40);
+        set_word(raw, 0x5f8, 0x5f80);
+        set_word(raw, 0x9ac, 0x9ac0);
+        set_word(raw, 0x9b0, 0x9999);
+        set_word(raw, 0x9b4, 0x8888);
+        set_word(raw, 0x794, 0x7940);
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let ev = events();
+        // Tail-only teardowns all ran, in tail order.
+        let pos = |needle: &str| ev.iter().position(|e| e == needle).unwrap();
+        let buffer_pos = pos(&format!("array_buffer:{}:0x9ac0", base + 0x9a8));
+        assert!(buffer_pos < pos("checked:0x9a00"));
+        assert!(pos("checked:0x9a00") < pos("checked:0x8f40"));
+        assert!(pos("checked:0x8f40") < pos(&format!("head_array_7bc:{}", base + 0x7bc)));
+        assert!(pos("checked:0x5f80") > pos(&format!("member654:{}", base + 0x654)));
+        // The tail-only embedded heads at 0x70c and 0x6c0 ran.
+        assert!(ev.contains(&list_head_event(base + 0x70c)));
+        assert!(ev.contains(&list_head_event(base + 0x6c0)));
+        assert!(ev.contains(&"free_bucket:0x7940".to_string()));
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        assert_eq!(get_word(raw, 0x9a8), TAIL_TABLES[0]);
+        assert_eq!(get_word(raw, 0x9ac), 0);
+        assert_eq!(get_word(raw, 0x9b4), 0);
+        assert_eq!(get_word(raw, 0x9b0), 0);
+        assert_eq!(get_word(raw, 0x78c), TAIL_TABLES[2]);
+    }
+
+    #[test]
+    fn player_character_splice_drains_stop_at_empty_nodes() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        set_word(raw, 0x1cc, 0x1cc0);
+        set_node(0x1cc0, 0, 0);
+        set_word(raw, 0x590, 0x5900);
+        set_node(0x5900, 0, 0x5904);
+        set_node(0x5904, 0xdddd, 0);
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let ev = events();
+        // Neither drain destroys or frees any item; each ends with
+        // the head destroy and free only. The second node of the
+        // 0x590 chain is never reached because the head node's
+        // item is zero.
+        assert!(!ev.iter().any(|e| e.starts_with("deleting:0xdddd")));
+        assert!(!ev.iter().any(|e| e == "free:0xdddd"));
+        let first = ev.iter().position(|e| e == &list_head_event(0x1cc0)).unwrap();
+        assert_eq!(ev[first + 1], "free:0x1cc0");
+        let second = ev.iter().position(|e| e == &list_head_event(0x5900)).unwrap();
+        assert_eq!(ev[second + 1], "free:0x5900");
+    }
+
+    #[test]
+    fn player_character_handles_invalid_keep_words() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let raw = &mut s as *mut PlayerCharacterState as *mut u8;
+        set_word(raw, 0x72c, 0x7777);
+        set_word(raw, 0x730, 0x1111);
+        set_word(raw, 0x73c, 0x3333);
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let ev = events();
+        assert!(!ev.iter().any(|e| e.starts_with("stop:")));
+        let raw = &s as *const PlayerCharacterState as *const u8;
+        assert_eq!(get_word(raw, 0x72c), 0x7777);
+        assert_eq!(get_word(raw, 0x730), 0x1111);
+        assert_eq!(get_word(raw, 0x73c), 0x3333);
+    }
+
+    #[test]
+    fn player_character_head_array_count_pin() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = PlayerCharacterState::default();
+        let base = &s as *const PlayerCharacterState as usize;
+        s.destroy(PLAYER_TABLES, TAIL_TABLES, &player_hooks());
+        let ev = events();
+        // Exactly 37 forward list-head destroys land on the head
+        // array at 0x7bc (stride 8), and the tail iterator hook
+        // runs exactly once over the same array.
+        let in_array = ev
+            .iter()
+            .filter(|e| {
+                e.strip_prefix("list_head:")
+                    .and_then(|rest| rest.parse::<usize>().ok())
+                    .map(|addr| addr >= base + 0x7bc && addr < base + 0x7bc + 37 * 8 && (addr - base - 0x7bc) % 8 == 0)
+                    .unwrap_or(false)
+            })
+            .count();
+        assert_eq!(in_array, 37);
+        assert_eq!(
+            ev.iter().filter(|e| e.starts_with("head_array_7bc:")).count(),
+            1
+        );
+        assert_eq!(
+            ev.iter().filter(|e| e.starts_with("handle_array_73c:")).count(),
+            1
+        );
     }
 }
