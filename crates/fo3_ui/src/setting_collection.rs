@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,050 件の
-//! 初期化関数 (25 件ずつ 42 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,075 件の
+//! 初期化関数 (25 件ずつ 43 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1634,6 +1634,37 @@ static TRAINING_COST_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fTrainin
 static PERS_ADMIRE_AGGR: GameSetting = GameSetting::new(0xc0a0_0000, "fPersAdmireAggr");
 static PERS_ADMIRE_CONF: GameSetting = GameSetting::new(0x3f80_0000, "fPersAdmireConf");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、43 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERS_ADMIRE_ENER: GameSetting = GameSetting::new(0xc000_0000, "fPersAdmireEner");
+static PERS_ADMIRE_RESP: GameSetting = GameSetting::new(0x4000_0000, "fPersAdmireResp");
+static PERS_ADMIRE_STRE: GameSetting = GameSetting::new(0x3f80_0000, "fPersAdmireStre");
+static PERS_ADMIRE_INTEL: GameSetting = GameSetting::new(0xbf80_0000, "fPersAdmireIntel");
+static PERS_ADMIRE_WILLP: GameSetting = GameSetting::new(0xc000_0000, "fPersAdmireWillp");
+static PERS_ADMIRE_PERS: GameSetting = GameSetting::new(0xbf80_0000, "fPersAdmirePers");
+static PERS_JOKE_AGGR: GameSetting = GameSetting::new(0x40a0_0000, "fPersJokeAggr");
+static PERS_JOKE_CONF: GameSetting = GameSetting::new(0xbf80_0000, "fPersJokeConf");
+static PERS_JOKE_ENER: GameSetting = GameSetting::new(0x4000_0000, "fPersJokeEner");
+static PERS_JOKE_RESP: GameSetting = GameSetting::new(0xc000_0000, "fPersJokeResp");
+static PERS_JOKE_STRE: GameSetting = GameSetting::new(0x3f80_0000, "fPersJokeStre");
+static PERS_JOKE_INTEL: GameSetting = GameSetting::new(0xc000_0000, "fPersJokeIntel");
+static PERS_JOKE_WILLP: GameSetting = GameSetting::new(0x4000_0000, "fPersJokeWillp");
+static PERS_JOKE_PERS: GameSetting = GameSetting::new(0x3f80_0000, "fPersJokePers");
+static PERS_BULLY_AGGR: GameSetting = GameSetting::new(0xc120_0000, "fPersBullyAggr");
+static PERS_BULLY_CONF: GameSetting = GameSetting::new(0x4000_0000, "fPersBullyConf");
+static PERS_BULLY_ENER: GameSetting = GameSetting::new(0x3f80_0000, "fPersBullyEner");
+static PERS_BULLY_RESP: GameSetting = GameSetting::new(0xbf80_0000, "fPersBullyResp");
+static PERS_BULLY_STRE: GameSetting = GameSetting::new(0x4000_0000, "fPersBullyStre");
+static PERS_BULLY_INTEL: GameSetting = GameSetting::new(0xbf80_0000, "fPersBullyIntel");
+static PERS_BULLY_WILLP: GameSetting = GameSetting::new(0x3f80_0000, "fPersBullyWillp");
+static PERS_BULLY_PERS: GameSetting = GameSetting::new(0xc000_0000, "fPersBullyPers");
+static PERS_BOAST_AGGR: GameSetting = GameSetting::new(0x4120_0000, "fPersBoastAggr");
+static PERS_BOAST_CONF: GameSetting = GameSetting::new(0xc000_0000, "fPersBoastConf");
+static PERS_BOAST_ENER: GameSetting = GameSetting::new(0xbf80_0000, "fPersBoastEner");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2850,6 +2881,35 @@ pub static FORTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &TRAINING_COST_MULT,
     &PERS_ADMIRE_AGGR,
     &PERS_ADMIRE_CONF,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、43 番目の 25 件)。
+pub static FORTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERS_ADMIRE_ENER,
+    &PERS_ADMIRE_RESP,
+    &PERS_ADMIRE_STRE,
+    &PERS_ADMIRE_INTEL,
+    &PERS_ADMIRE_WILLP,
+    &PERS_ADMIRE_PERS,
+    &PERS_JOKE_AGGR,
+    &PERS_JOKE_CONF,
+    &PERS_JOKE_ENER,
+    &PERS_JOKE_RESP,
+    &PERS_JOKE_STRE,
+    &PERS_JOKE_INTEL,
+    &PERS_JOKE_WILLP,
+    &PERS_JOKE_PERS,
+    &PERS_BULLY_AGGR,
+    &PERS_BULLY_CONF,
+    &PERS_BULLY_ENER,
+    &PERS_BULLY_RESP,
+    &PERS_BULLY_STRE,
+    &PERS_BULLY_INTEL,
+    &PERS_BULLY_WILLP,
+    &PERS_BULLY_PERS,
+    &PERS_BOAST_AGGR,
+    &PERS_BOAST_CONF,
+    &PERS_BOAST_ENER,
 ];
 
 // ---------------------------------------------------------------------------
@@ -8273,6 +8333,135 @@ pub fn initialize_setting_pers_admire_conf() {
     initialize_setting(&PERS_ADMIRE_CONF);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、43 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPersAdmireEner)。
+pub fn initialize_setting_pers_admire_ener() {
+    initialize_setting(&PERS_ADMIRE_ENER);
+}
+
+/// 初期化関数 (fPersAdmireResp)。
+pub fn initialize_setting_pers_admire_resp() {
+    initialize_setting(&PERS_ADMIRE_RESP);
+}
+
+/// 初期化関数 (fPersAdmireStre)。
+pub fn initialize_setting_pers_admire_stre() {
+    initialize_setting(&PERS_ADMIRE_STRE);
+}
+
+/// 初期化関数 (fPersAdmireIntel)。
+pub fn initialize_setting_pers_admire_intel() {
+    initialize_setting(&PERS_ADMIRE_INTEL);
+}
+
+/// 初期化関数 (fPersAdmireWillp)。
+pub fn initialize_setting_pers_admire_willp() {
+    initialize_setting(&PERS_ADMIRE_WILLP);
+}
+
+/// 初期化関数 (fPersAdmirePers)。
+pub fn initialize_setting_pers_admire_pers() {
+    initialize_setting(&PERS_ADMIRE_PERS);
+}
+
+/// 初期化関数 (fPersJokeAggr)。
+pub fn initialize_setting_pers_joke_aggr() {
+    initialize_setting(&PERS_JOKE_AGGR);
+}
+
+/// 初期化関数 (fPersJokeConf)。
+pub fn initialize_setting_pers_joke_conf() {
+    initialize_setting(&PERS_JOKE_CONF);
+}
+
+/// 初期化関数 (fPersJokeEner)。
+pub fn initialize_setting_pers_joke_ener() {
+    initialize_setting(&PERS_JOKE_ENER);
+}
+
+/// 初期化関数 (fPersJokeResp)。
+pub fn initialize_setting_pers_joke_resp() {
+    initialize_setting(&PERS_JOKE_RESP);
+}
+
+/// 初期化関数 (fPersJokeStre)。
+pub fn initialize_setting_pers_joke_stre() {
+    initialize_setting(&PERS_JOKE_STRE);
+}
+
+/// 初期化関数 (fPersJokeIntel)。
+pub fn initialize_setting_pers_joke_intel() {
+    initialize_setting(&PERS_JOKE_INTEL);
+}
+
+/// 初期化関数 (fPersJokeWillp)。
+pub fn initialize_setting_pers_joke_willp() {
+    initialize_setting(&PERS_JOKE_WILLP);
+}
+
+/// 初期化関数 (fPersJokePers)。
+pub fn initialize_setting_pers_joke_pers() {
+    initialize_setting(&PERS_JOKE_PERS);
+}
+
+/// 初期化関数 (fPersBullyAggr)。
+pub fn initialize_setting_pers_bully_aggr() {
+    initialize_setting(&PERS_BULLY_AGGR);
+}
+
+/// 初期化関数 (fPersBullyConf)。
+pub fn initialize_setting_pers_bully_conf() {
+    initialize_setting(&PERS_BULLY_CONF);
+}
+
+/// 初期化関数 (fPersBullyEner)。
+pub fn initialize_setting_pers_bully_ener() {
+    initialize_setting(&PERS_BULLY_ENER);
+}
+
+/// 初期化関数 (fPersBullyResp)。
+pub fn initialize_setting_pers_bully_resp() {
+    initialize_setting(&PERS_BULLY_RESP);
+}
+
+/// 初期化関数 (fPersBullyStre)。
+pub fn initialize_setting_pers_bully_stre() {
+    initialize_setting(&PERS_BULLY_STRE);
+}
+
+/// 初期化関数 (fPersBullyIntel)。
+pub fn initialize_setting_pers_bully_intel() {
+    initialize_setting(&PERS_BULLY_INTEL);
+}
+
+/// 初期化関数 (fPersBullyWillp)。
+pub fn initialize_setting_pers_bully_willp() {
+    initialize_setting(&PERS_BULLY_WILLP);
+}
+
+/// 初期化関数 (fPersBullyPers)。
+pub fn initialize_setting_pers_bully_pers() {
+    initialize_setting(&PERS_BULLY_PERS);
+}
+
+/// 初期化関数 (fPersBoastAggr)。
+pub fn initialize_setting_pers_boast_aggr() {
+    initialize_setting(&PERS_BOAST_AGGR);
+}
+
+/// 初期化関数 (fPersBoastConf)。
+pub fn initialize_setting_pers_boast_conf() {
+    initialize_setting(&PERS_BOAST_CONF);
+}
+
+/// 初期化関数 (fPersBoastEner)。
+pub fn initialize_setting_pers_boast_ener() {
+    initialize_setting(&PERS_BOAST_ENER);
+}
+
 
 
 
@@ -11317,6 +11506,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPersAdmireEner", 0xc000_0000),
+            ("fPersAdmireResp", 0x4000_0000),
+            ("fPersAdmireStre", 0x3f80_0000),
+            ("fPersAdmireIntel", 0xbf80_0000),
+            ("fPersAdmireWillp", 0xc000_0000),
+            ("fPersAdmirePers", 0xbf80_0000),
+            ("fPersJokeAggr", 0x40a0_0000),
+            ("fPersJokeConf", 0xbf80_0000),
+            ("fPersJokeEner", 0x4000_0000),
+            ("fPersJokeResp", 0xc000_0000),
+            ("fPersJokeStre", 0x3f80_0000),
+            ("fPersJokeIntel", 0xc000_0000),
+            ("fPersJokeWillp", 0x4000_0000),
+            ("fPersJokePers", 0x3f80_0000),
+            ("fPersBullyAggr", 0xc120_0000),
+            ("fPersBullyConf", 0x4000_0000),
+            ("fPersBullyEner", 0x3f80_0000),
+            ("fPersBullyResp", 0xbf80_0000),
+            ("fPersBullyStre", 0x4000_0000),
+            ("fPersBullyIntel", 0xbf80_0000),
+            ("fPersBullyWillp", 0x3f80_0000),
+            ("fPersBullyPers", 0xc000_0000),
+            ("fPersBoastAggr", 0x4120_0000),
+            ("fPersBoastConf", 0xc000_0000),
+            ("fPersBoastEner", 0xbf80_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERS_ADMIRE_ENER.value_as_f32(), -2.0);
+        assert_eq!(PERS_ADMIRE_RESP.value_as_f32(), 2.0);
+        assert_eq!(PERS_ADMIRE_STRE.value_as_f32(), 1.0);
+        assert_eq!(PERS_ADMIRE_INTEL.value_as_f32(), -1.0);
+        assert_eq!(PERS_ADMIRE_WILLP.value_as_f32(), -2.0);
+        assert_eq!(PERS_ADMIRE_PERS.value_as_f32(), -1.0);
+        assert_eq!(PERS_JOKE_AGGR.value_as_f32(), 5.0);
+        assert_eq!(PERS_JOKE_CONF.value_as_f32(), -1.0);
+        assert_eq!(PERS_JOKE_ENER.value_as_f32(), 2.0);
+        assert_eq!(PERS_JOKE_RESP.value_as_f32(), -2.0);
+        assert_eq!(PERS_JOKE_STRE.value_as_f32(), 1.0);
+        assert_eq!(PERS_JOKE_INTEL.value_as_f32(), -2.0);
+        assert_eq!(PERS_JOKE_WILLP.value_as_f32(), 2.0);
+        assert_eq!(PERS_JOKE_PERS.value_as_f32(), 1.0);
+        assert_eq!(PERS_BULLY_AGGR.value_as_f32(), -10.0);
+        assert_eq!(PERS_BULLY_CONF.value_as_f32(), 2.0);
+        assert_eq!(PERS_BULLY_ENER.value_as_f32(), 1.0);
+        assert_eq!(PERS_BULLY_RESP.value_as_f32(), -1.0);
+        assert_eq!(PERS_BULLY_STRE.value_as_f32(), 2.0);
+        assert_eq!(PERS_BULLY_INTEL.value_as_f32(), -1.0);
+        assert_eq!(PERS_BULLY_WILLP.value_as_f32(), 1.0);
+        assert_eq!(PERS_BULLY_PERS.value_as_f32(), -2.0);
+        assert_eq!(PERS_BOAST_AGGR.value_as_f32(), 10.0);
+        assert_eq!(PERS_BOAST_CONF.value_as_f32(), -2.0);
+        assert_eq!(PERS_BOAST_ENER.value_as_f32(), -1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -11383,7 +11651,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1050] = [
+        let initializers: [fn(); 1075] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -12434,6 +12702,31 @@ mod tests {
             initialize_setting_training_cost_mult,
             initialize_setting_pers_admire_aggr,
             initialize_setting_pers_admire_conf,
+            initialize_setting_pers_admire_ener,
+            initialize_setting_pers_admire_resp,
+            initialize_setting_pers_admire_stre,
+            initialize_setting_pers_admire_intel,
+            initialize_setting_pers_admire_willp,
+            initialize_setting_pers_admire_pers,
+            initialize_setting_pers_joke_aggr,
+            initialize_setting_pers_joke_conf,
+            initialize_setting_pers_joke_ener,
+            initialize_setting_pers_joke_resp,
+            initialize_setting_pers_joke_stre,
+            initialize_setting_pers_joke_intel,
+            initialize_setting_pers_joke_willp,
+            initialize_setting_pers_joke_pers,
+            initialize_setting_pers_bully_aggr,
+            initialize_setting_pers_bully_conf,
+            initialize_setting_pers_bully_ener,
+            initialize_setting_pers_bully_resp,
+            initialize_setting_pers_bully_stre,
+            initialize_setting_pers_bully_intel,
+            initialize_setting_pers_bully_willp,
+            initialize_setting_pers_bully_pers,
+            initialize_setting_pers_boast_aggr,
+            initialize_setting_pers_boast_conf,
+            initialize_setting_pers_boast_ener,
         ];
         for initialize in initializers {
             initialize();
@@ -12522,8 +12815,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_FIRST_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_THIRD_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1050);
+            assert_eq!(collection.registered_count(), 1075);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
