@@ -2587,3 +2587,1048 @@ mod s2_m7_bhk_dtor_tests {
         assert_eq!(state.vtable, BHK_BV_TREE_SHAPE_TABLE_WORD);
     }
 }
+
+// ----------------------------------------------------------------
+// The triangle shape, constraint and extended mesh destructors.
+//
+// Six further destructor bodies follow the identical shape as
+// the bodies above: restore the object's own class table word
+// at offset 0; run the shared member teardown; decrement the
+// class's own global instance counter by one (a plain decrement
+// of a 32-bit counter word, not an interlocked operation); then
+// call the base class teardown. None of the six bodies touches
+// a member field directly, and all six call the shared member
+// teardown directly, so the same runtime state and the same
+// parameterised destroy serve them, with a thin named entry per
+// class.
+//
+// The triangle shape body restores table word 0xe7b2bc,
+// decrements the counter word at 0x1169210 and calls the base
+// class teardown. The ragdoll limits constraint body restores
+// 0xe7a9e4, decrements the counter word at 0x11691b0 and calls
+// the constraint base teardown. The prismatic constraint body
+// restores 0xe7ab5c, decrements the counter word at 0x11691c8
+// and calls the constraint base teardown. The fixed constraint
+// body restores 0xe7ac54, decrements the counter word at
+// 0x11691d4 and calls the generic constraint body below as its
+// base teardown. The ball socket constraint chain body restores
+// 0xe7af3c, decrements the counter word at 0x11691ec and calls
+// the base class teardown. The generic constraint body restores
+// 0xe7ad2c, decrements the counter word at 0x11697b4 and calls
+// the constraint base teardown.
+//
+// The triangle shape's extent is 0x14 bytes; each constraint
+// class's extent is 0x10 bytes, the size its scalar deleting
+// wrapper releases when the deleting flag's bit zero is set;
+// that release rides on the wrapper, not on these bodies.
+//
+// The extended mesh shape body differs. It restores table word
+// 0xe7b5fc, runs the shared member teardown and decrements the
+// counter word at 0x1169228 by one, and then — before its base
+// call — runs a checked release on the reference-counted member
+// word at offset 0x14 twice: the first release zeroes the slot
+// after running, inside the same non-null branch; the second
+// step reloads the slot and repeats the checked release with no
+// zero store. Because the first step always leaves the slot
+// null and no call intervenes between the zero store and the
+// reload, the second step's branch never fires in practice; it
+// is the member-destroy position step of the body, kept here as
+// an explicit second step. The body's last step calls the base
+// class teardown. Its extent is 0x18 bytes.
+
+/// Own class table word of the triangle shape class.
+pub const BHK_TRIANGLE_SHAPE_TABLE_WORD: usize = 0xe7b2bc;
+/// Own class table word of the ragdoll limits constraint class.
+pub const BHK_RAGDOLL_LIMITS_CONSTRAINT_TABLE_WORD: usize = 0xe7a9e4;
+/// Own class table word of the prismatic constraint class.
+pub const BHK_PRISMATIC_CONSTRAINT_TABLE_WORD: usize = 0xe7ab5c;
+/// Own class table word of the fixed constraint class.
+pub const BHK_FIXED_CONSTRAINT_TABLE_WORD: usize = 0xe7ac54;
+/// Own class table word of the ball socket constraint
+/// chain class.
+pub const BHK_BALL_SOCKET_CONSTRAINT_CHAIN_TABLE_WORD: usize = 0xe7af3c;
+/// Own class table word of the generic constraint class.
+pub const BHK_GENERIC_CONSTRAINT_TABLE_WORD: usize = 0xe7ad2c;
+/// Own class table word of the extended mesh shape class.
+pub const BHK_EXTENDED_MESH_SHAPE_TABLE_WORD: usize = 0xe7b5fc;
+
+/// Extent of the triangle shape class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BHK_TRIANGLE_SHAPE_EXTENT: u32 = 0x14;
+/// Extent of the ragdoll limits constraint class.
+pub const BHK_RAGDOLL_LIMITS_CONSTRAINT_EXTENT: u32 = 0x10;
+/// Extent of the prismatic constraint class.
+pub const BHK_PRISMATIC_CONSTRAINT_EXTENT: u32 = 0x10;
+/// Extent of the fixed constraint class.
+pub const BHK_FIXED_CONSTRAINT_EXTENT: u32 = 0x10;
+/// Extent of the ball socket constraint chain class.
+pub const BHK_BALL_SOCKET_CONSTRAINT_CHAIN_EXTENT: u32 = 0x10;
+/// Extent of the generic constraint class.
+pub const BHK_GENERIC_CONSTRAINT_EXTENT: u32 = 0x10;
+/// Extent of the extended mesh shape class.
+pub const BHK_EXTENDED_MESH_SHAPE_EXTENT: u32 = 0x18;
+
+/// Canon offset of the extended mesh shape's reference-counted
+/// member word, the slot both checked releases of its body run
+/// on.
+pub const BHK_EXTENDED_MESH_SHAPE_MEMBER_OFFSET: usize = 0x14;
+
+/// Teardown of the triangle shape class: restores its own table
+/// word, runs the shared member teardown, decrements the
+/// triangle shape instance counter through the hook and runs
+/// the base class teardown hook.
+pub fn destroy_bhk_triangle_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_TRIANGLE_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the ragdoll limits constraint class: restores
+/// its own table word, runs the shared member teardown,
+/// decrements the ragdoll limits constraint instance counter
+/// through the hook and runs the constraint base teardown hook.
+pub fn destroy_bhk_ragdoll_limits_constraint(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_RAGDOLL_LIMITS_CONSTRAINT_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the prismatic constraint class: restores its own
+/// table word, runs the shared member teardown, decrements the
+/// prismatic constraint instance counter through the hook and
+/// runs the constraint base teardown hook.
+pub fn destroy_bhk_prismatic_constraint(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_PRISMATIC_CONSTRAINT_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the fixed constraint class: restores its own
+/// table word, runs the shared member teardown, decrements the
+/// fixed constraint instance counter through the hook and runs
+/// the generic constraint teardown hook. In the original the
+/// base call is the generic constraint body itself, modelled in
+/// this module as `destroy_bhk_generic_constraint`.
+pub fn destroy_bhk_fixed_constraint(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_FIXED_CONSTRAINT_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the ball socket constraint chain class: restores
+/// its own table word, runs the shared member teardown,
+/// decrements the ball socket constraint chain instance counter
+/// through the hook and runs the base class teardown hook.
+pub fn destroy_bhk_ball_socket_constraint_chain(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_BALL_SOCKET_CONSTRAINT_CHAIN_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the generic constraint class: restores its own
+/// table word, runs the shared member teardown, decrements the
+/// generic constraint instance counter through the hook and runs
+/// the constraint base teardown hook.
+pub fn destroy_bhk_generic_constraint(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_GENERIC_CONSTRAINT_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Signature of the reference-count release entry used by the
+/// extended mesh shape body. It is invoked with a live
+/// reference-counted object: the object's count (the word at
+/// byte offset 4 of the object) is decremented as an interlocked
+/// operation, and when the decrement reaches zero the object's
+/// own deleting teardown (the table entry at offset 4) runs.
+/// Releasing a slot never writes back to the slot itself; any
+/// zero store is the caller's own step.
+pub type BhkRefCountReleaseFn = fn(*mut u8);
+
+/// The caller-supplied hooks for the extended mesh shape
+/// teardown, one per distinct external effect in its trace
+/// beyond the shared member teardown.
+pub struct BhkExtendedMeshShapeTeardownHooks {
+    /// The per-class instance counter decrement, run after the
+    /// shared member teardown and before both member releases.
+    pub decrement_instance_counter: BhkInstanceCounterDecrementFn,
+    /// The checked release entry for the reference-counted
+    /// member at offset 0x14, run by each of the two release
+    /// steps whose slot is non-null at that step.
+    pub release_refcounted_member: BhkRefCountReleaseFn,
+    /// The base class teardown, run as the body's last step.
+    pub base_destroy: BhkShapeBaseDestroyFn,
+}
+
+/// Runtime state of an extended mesh shape object in the
+/// destructor's view. The object's extent is 0x18 bytes. The
+/// destructor writes the table word at offset 0 (through the
+/// shape base subobject) and the member word at offset 0x14,
+/// and reads the member word at offset 8 (inside the shared
+/// teardown) and the member word at offset 0x14.
+#[repr(C)]
+pub struct BhkExtendedMeshShapeRuntimeState {
+    /// The shape base subobject (offsets 0x00..0x14): its table
+    /// word, its shared-teardown member word and its unmodelled
+    /// regions, exactly as the shape family state above.
+    pub shape: BhkShapeRuntimeState,
+    /// Reference-counted member word (offset 0x14); both checked
+    /// release steps of the body run on this slot. The first
+    /// step zeroes it after a release; the second step only
+    /// reloads it.
+    pub refcounted_member_0x14: *mut u8,
+}
+
+impl BhkExtendedMeshShapeRuntimeState {
+    /// An empty object: an empty shape base subobject and a null
+    /// reference-counted member word.
+    pub const fn new() -> Self {
+        Self {
+            shape: BhkShapeRuntimeState::new(),
+            refcounted_member_0x14: ptr::null_mut(),
+        }
+    }
+}
+
+/// One checked release step of the extended mesh shape body on
+/// the member word at offset 0x14: a null slot is skipped
+/// entirely, and a live slot is handed to the release entry.
+/// Only the first step passes `zero_slot_after`, matching the
+/// body, whose zero store sits inside the first step's non-null
+/// branch and nowhere else.
+fn release_extended_mesh_member(
+    state: &mut BhkExtendedMeshShapeRuntimeState,
+    release: BhkRefCountReleaseFn,
+    zero_slot_after: bool,
+) {
+    if !state.refcounted_member_0x14.is_null() {
+        release(state.refcounted_member_0x14);
+        if zero_slot_after {
+            state.refcounted_member_0x14 = ptr::null_mut();
+        }
+    }
+}
+
+/// Teardown of the extended mesh shape class. The steps run in
+/// exactly this order:
+///
+/// 1. The own class table word is restored at offset 0.
+/// 2. The shared member teardown runs.
+/// 3. The per-class instance counter decrement hook runs on the
+///    caller-supplied counter word.
+/// 4. The first checked release runs on the member word at
+///    offset 0x14; a live slot is zeroed after its release.
+/// 5. The second checked release reloads the member word at
+///    offset 0x14 and runs on it with no zero store; the first
+///    step has always left the slot null, so this step's branch
+///    never fires in practice.
+/// 6. The base teardown hook runs on the shape base subobject.
+pub fn destroy_bhk_extended_mesh_shape(
+    state: &mut BhkExtendedMeshShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkExtendedMeshShapeTeardownHooks,
+) {
+    state.shape.vtable = BHK_EXTENDED_MESH_SHAPE_TABLE_WORD;
+    teardown_havok_shape_members(&mut state.shape, slots);
+    (hooks.decrement_instance_counter)(instance_counter);
+    release_extended_mesh_member(state, hooks.release_refcounted_member, true);
+    release_extended_mesh_member(state, hooks.release_refcounted_member, false);
+    (hooks.base_destroy)(&mut state.shape);
+}
+
+#[cfg(test)]
+mod s2_n1_bhk_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    /// Each entry names the effect, the flag word it carried and
+    /// the table word the object held at that moment, so the
+    /// table-word restoration is pinned to its position at the
+    /// head of the order.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    /// The base class's own instance counter, for the test whose
+    /// base hook runs an existing destroy of this module.
+    static BASE_COUNTER: Mutex<u32> = Mutex::new(0);
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn table_word_of(owner: *mut BhkShapeRuntimeState) -> usize {
+        // The recording entries only ever receive the live state
+        // object the test built.
+        unsafe { (*owner).vtable }
+    }
+
+    fn recording_gated_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "gated_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_final_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "final_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_counter_decrement(counter: &mut u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push("counter_decrement".to_string());
+        decrement_bhk_instance_counter(counter);
+    }
+
+    fn recording_base_counter_decrement(counter: &mut u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push("base_counter_decrement".to_string());
+        decrement_bhk_instance_counter(counter);
+    }
+
+    fn recording_base_teardown(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_teardown:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_constraint(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_constraint:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_generic_constraint(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_generic_constraint:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_gated_release(
+        owner: *mut BhkShapeRuntimeState,
+        flag: u32,
+    ) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_gated_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_final_release(
+        owner: *mut BhkShapeRuntimeState,
+        flag: u32,
+    ) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_final_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    /// A fake reference-counted member block: a table word
+    /// followed by the count word the release entry decrements,
+    /// standing in for the member object the extended mesh
+    /// shape's release steps run on.
+    #[repr(C)]
+    struct FakeRefCountedMember {
+        table_word: usize,
+        ref_count: u32,
+    }
+
+    /// The checked release entry, simulated on the fake member
+    /// object: the count word is decremented, and when the
+    /// decrement reaches zero the member's deleting teardown
+    /// event is recorded, exactly the entry's contract.
+    fn recording_member_release(member: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push("member_release".to_string());
+        // The entry only ever receives the fake member block
+        // the test built.
+        let block = unsafe { &mut *(member as *mut FakeRefCountedMember) };
+        block.ref_count = block.ref_count.wrapping_sub(1);
+        if block.ref_count == 0 {
+            EVENTS.lock().unwrap().push(format!(
+                "member_deleting_teardown:table={:x}",
+                block.table_word
+            ));
+        }
+    }
+
+    /// The base hook of the fixed constraint, wired to the
+    /// existing generic constraint destroy of this module,
+    /// exactly as the original body calls its base body.
+    fn base_via_generic_constraint_destroy(owner: *mut BhkShapeRuntimeState) {
+        let mut counter = BASE_COUNTER.lock().unwrap();
+        // The hook only ever receives the live state object
+        // the test built.
+        let state = unsafe { &mut *owner };
+        destroy_bhk_generic_constraint(
+            state,
+            &BhkShapeMemberTeardownSlots {
+                gated_release: recording_base_gated_release,
+                final_release: recording_base_final_release,
+            },
+            &mut counter,
+            &BhkShapeTeardownHooks {
+                decrement_instance_counter: recording_base_counter_decrement,
+                base_destroy: recording_base_constraint,
+            },
+        );
+    }
+
+    fn slots() -> BhkShapeMemberTeardownSlots {
+        BhkShapeMemberTeardownSlots {
+            gated_release: recording_gated_release,
+            final_release: recording_final_release,
+        }
+    }
+
+    fn hooks_with_base(base: BhkShapeBaseDestroyFn) -> BhkShapeTeardownHooks {
+        BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: base,
+        }
+    }
+
+    fn extended_mesh_hooks() -> BhkExtendedMeshShapeTeardownHooks {
+        BhkExtendedMeshShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            release_refcounted_member: recording_member_release,
+            base_destroy: recording_base_teardown,
+        }
+    }
+
+    /// A state carrying a live member word and patterned
+    /// unmodelled regions, under a stale table word.
+    fn live_state(member: *mut u8) -> BhkShapeRuntimeState {
+        let mut state = BhkShapeRuntimeState::new();
+        state.vtable = 0xdead;
+        state.reserved_0x04 = [0x11, 0x22, 0x33, 0x44];
+        state.member_ptr_0x08 = member;
+        state.reserved_0x0c = [0x55; 8];
+        state
+    }
+
+    fn assert_unmodelled_regions_untouched(state: &BhkShapeRuntimeState) {
+        assert_eq!(state.reserved_0x04, [0x11, 0x22, 0x33, 0x44]);
+        assert_eq!(state.reserved_0x0c, [0x55; 8]);
+    }
+
+    /// Signature shared by the six simple named teardown
+    /// entries of this section.
+    type DestroyFn = fn(
+        &mut BhkShapeRuntimeState,
+        &BhkShapeMemberTeardownSlots,
+        &mut u32,
+        &BhkShapeTeardownHooks,
+    );
+
+    /// Runs one class's full-order case: a live member word, a
+    /// counter at 5, and the complete event order with the own
+    /// table word visible inside every hook event.
+    fn run_full_order(
+        destroy: DestroyFn,
+        table_word: usize,
+        table_hex: &str,
+        base_label: &str,
+        base: BhkShapeBaseDestroyFn,
+    ) {
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        destroy(&mut state, &slots(), &mut counter, &hooks_with_base(base));
+        assert_eq!(
+            events(),
+            vec![
+                format!("gated_release:flag=0:table={}", table_hex),
+                format!("final_release:flag=1:table={}", table_hex),
+                "counter_decrement".to_string(),
+                format!("{}:table={}", base_label, table_hex),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, table_word);
+        assert_eq!(state.member_ptr_0x08, member);
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    /// Runs one class's gate-off case: a null member word skips
+    /// only the gated release; every other step is identical,
+    /// so the counter still decrements exactly once and the
+    /// base still runs after it.
+    fn run_null_member(
+        destroy: DestroyFn,
+        table_word: usize,
+        table_hex: &str,
+        base_label: &str,
+        base: BhkShapeBaseDestroyFn,
+    ) {
+        reset_events();
+        let mut state = live_state(ptr::null_mut());
+        let mut counter: u32 = 5;
+        destroy(&mut state, &slots(), &mut counter, &hooks_with_base(base));
+        assert_eq!(
+            events(),
+            vec![
+                format!("final_release:flag=1:table={}", table_hex),
+                "counter_decrement".to_string(),
+                format!("{}:table={}", base_label, table_hex),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, table_word);
+        assert!(state.member_ptr_0x08.is_null());
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    /// Runs one class's empty-state case: a null member word and
+    /// a counter at zero, which the plain decrement wraps.
+    fn run_empty_state(
+        destroy: DestroyFn,
+        table_word: usize,
+        table_hex: &str,
+        base_label: &str,
+        base: BhkShapeBaseDestroyFn,
+    ) {
+        reset_events();
+        let mut state = BhkShapeRuntimeState::new();
+        let mut counter: u32 = 0;
+        destroy(&mut state, &slots(), &mut counter, &hooks_with_base(base));
+        assert_eq!(
+            events(),
+            vec![
+                format!("final_release:flag=1:table={}", table_hex),
+                "counter_decrement".to_string(),
+                format!("{}:table={}", base_label, table_hex),
+            ]
+        );
+        // The plain decrement wraps at zero.
+        assert_eq!(counter, u32::MAX);
+        assert_eq!(state.vtable, table_word);
+    }
+
+    #[test]
+    fn bhk_triangle_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_triangle_shape,
+            BHK_TRIANGLE_SHAPE_TABLE_WORD,
+            "e7b2bc",
+            "base_teardown",
+            recording_base_teardown,
+        );
+    }
+
+    #[test]
+    fn bhk_triangle_shape_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_null_member(
+            destroy_bhk_triangle_shape,
+            BHK_TRIANGLE_SHAPE_TABLE_WORD,
+            "e7b2bc",
+            "base_teardown",
+            recording_base_teardown,
+        );
+    }
+
+    #[test]
+    fn bhk_triangle_shape_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_triangle_shape,
+            BHK_TRIANGLE_SHAPE_TABLE_WORD,
+            "e7b2bc",
+            "base_teardown",
+            recording_base_teardown,
+        );
+        assert_eq!(BHK_TRIANGLE_SHAPE_EXTENT, 0x14);
+    }
+
+    #[test]
+    fn bhk_ragdoll_limits_constraint_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_ragdoll_limits_constraint,
+            BHK_RAGDOLL_LIMITS_CONSTRAINT_TABLE_WORD,
+            "e7a9e4",
+            "base_constraint",
+            recording_base_constraint,
+        );
+    }
+
+    #[test]
+    fn bhk_ragdoll_limits_constraint_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_null_member(
+            destroy_bhk_ragdoll_limits_constraint,
+            BHK_RAGDOLL_LIMITS_CONSTRAINT_TABLE_WORD,
+            "e7a9e4",
+            "base_constraint",
+            recording_base_constraint,
+        );
+    }
+
+    #[test]
+    fn bhk_ragdoll_limits_constraint_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_ragdoll_limits_constraint,
+            BHK_RAGDOLL_LIMITS_CONSTRAINT_TABLE_WORD,
+            "e7a9e4",
+            "base_constraint",
+            recording_base_constraint,
+        );
+        assert_eq!(BHK_RAGDOLL_LIMITS_CONSTRAINT_EXTENT, 0x10);
+    }
+
+    #[test]
+    fn bhk_prismatic_constraint_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_prismatic_constraint,
+            BHK_PRISMATIC_CONSTRAINT_TABLE_WORD,
+            "e7ab5c",
+            "base_constraint",
+            recording_base_constraint,
+        );
+    }
+
+    #[test]
+    fn bhk_prismatic_constraint_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_null_member(
+            destroy_bhk_prismatic_constraint,
+            BHK_PRISMATIC_CONSTRAINT_TABLE_WORD,
+            "e7ab5c",
+            "base_constraint",
+            recording_base_constraint,
+        );
+    }
+
+    #[test]
+    fn bhk_prismatic_constraint_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_prismatic_constraint,
+            BHK_PRISMATIC_CONSTRAINT_TABLE_WORD,
+            "e7ab5c",
+            "base_constraint",
+            recording_base_constraint,
+        );
+        assert_eq!(BHK_PRISMATIC_CONSTRAINT_EXTENT, 0x10);
+    }
+
+    #[test]
+    fn bhk_fixed_constraint_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_fixed_constraint,
+            BHK_FIXED_CONSTRAINT_TABLE_WORD,
+            "e7ac54",
+            "base_generic_constraint",
+            recording_base_generic_constraint,
+        );
+    }
+
+    #[test]
+    fn bhk_fixed_constraint_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_fixed_constraint,
+            BHK_FIXED_CONSTRAINT_TABLE_WORD,
+            "e7ac54",
+            "base_generic_constraint",
+            recording_base_generic_constraint,
+        );
+        assert_eq!(BHK_FIXED_CONSTRAINT_EXTENT, 0x10);
+    }
+
+    #[test]
+    fn bhk_fixed_constraint_base_call_is_the_generic_constraint_destroy() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        *BASE_COUNTER.lock().unwrap() = 7;
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        let hooks = BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: base_via_generic_constraint_destroy,
+        };
+        destroy_bhk_fixed_constraint(&mut state, &slots(), &mut counter, &hooks);
+        // After the fixed body's own steps, the base call runs
+        // the whole generic constraint body on the same object:
+        // its table word, its member teardown, its own counter
+        // and its own base, in that order.
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7ac54".to_string(),
+                "final_release:flag=1:table=e7ac54".to_string(),
+                "counter_decrement".to_string(),
+                "base_gated_release:flag=0:table=e7ad2c".to_string(),
+                "base_final_release:flag=1:table=e7ad2c".to_string(),
+                "base_counter_decrement".to_string(),
+                "base_constraint:table=e7ad2c".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(*BASE_COUNTER.lock().unwrap(), 6);
+        assert_eq!(state.vtable, BHK_GENERIC_CONSTRAINT_TABLE_WORD);
+    }
+
+    #[test]
+    fn bhk_ball_socket_constraint_chain_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_ball_socket_constraint_chain,
+            BHK_BALL_SOCKET_CONSTRAINT_CHAIN_TABLE_WORD,
+            "e7af3c",
+            "base_teardown",
+            recording_base_teardown,
+        );
+    }
+
+    #[test]
+    fn bhk_ball_socket_constraint_chain_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_null_member(
+            destroy_bhk_ball_socket_constraint_chain,
+            BHK_BALL_SOCKET_CONSTRAINT_CHAIN_TABLE_WORD,
+            "e7af3c",
+            "base_teardown",
+            recording_base_teardown,
+        );
+    }
+
+    #[test]
+    fn bhk_ball_socket_constraint_chain_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_ball_socket_constraint_chain,
+            BHK_BALL_SOCKET_CONSTRAINT_CHAIN_TABLE_WORD,
+            "e7af3c",
+            "base_teardown",
+            recording_base_teardown,
+        );
+        assert_eq!(BHK_BALL_SOCKET_CONSTRAINT_CHAIN_EXTENT, 0x10);
+    }
+
+    #[test]
+    fn bhk_generic_constraint_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_generic_constraint,
+            BHK_GENERIC_CONSTRAINT_TABLE_WORD,
+            "e7ad2c",
+            "base_constraint",
+            recording_base_constraint,
+        );
+    }
+
+    #[test]
+    fn bhk_generic_constraint_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_null_member(
+            destroy_bhk_generic_constraint,
+            BHK_GENERIC_CONSTRAINT_TABLE_WORD,
+            "e7ad2c",
+            "base_constraint",
+            recording_base_constraint,
+        );
+    }
+
+    #[test]
+    fn bhk_generic_constraint_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_generic_constraint,
+            BHK_GENERIC_CONSTRAINT_TABLE_WORD,
+            "e7ad2c",
+            "base_constraint",
+            recording_base_constraint,
+        );
+        assert_eq!(BHK_GENERIC_CONSTRAINT_EXTENT, 0x10);
+    }
+
+    /// An extended mesh shape state carrying a live shared
+    /// member word, patterned unmodelled regions and the given
+    /// reference-counted member word, under a stale table word.
+    fn live_extended_state(
+        member: *mut u8,
+        refcounted_member: *mut u8,
+    ) -> BhkExtendedMeshShapeRuntimeState {
+        let mut state = BhkExtendedMeshShapeRuntimeState::new();
+        state.shape.vtable = 0xdead;
+        state.shape.reserved_0x04 = [0x11, 0x22, 0x33, 0x44];
+        state.shape.member_ptr_0x08 = member;
+        state.shape.reserved_0x0c = [0x55; 8];
+        state.refcounted_member_0x14 = refcounted_member;
+        state
+    }
+
+    #[test]
+    fn bhk_extended_mesh_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut fake = FakeRefCountedMember {
+            table_word: 0xbeef,
+            ref_count: 2,
+        };
+        let fake_ptr = &mut fake as *mut FakeRefCountedMember as *mut u8;
+        let mut state = live_extended_state(member, fake_ptr);
+        let mut counter: u32 = 5;
+        destroy_bhk_extended_mesh_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &extended_mesh_hooks(),
+        );
+        // The member release runs after the counter decrement
+        // and before the base call; a count of two decrements to
+        // one, so no deleting teardown fires inside the release.
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7b5fc".to_string(),
+                "final_release:flag=1:table=e7b5fc".to_string(),
+                "counter_decrement".to_string(),
+                "member_release".to_string(),
+                "base_teardown:table=e7b5fc".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(fake.ref_count, 1);
+        // The first release step zeroed the member slot.
+        assert!(state.refcounted_member_0x14.is_null());
+        assert_eq!(state.shape.vtable, BHK_EXTENDED_MESH_SHAPE_TABLE_WORD);
+        assert_eq!(state.shape.member_ptr_0x08, member);
+        assert_unmodelled_regions_untouched(&state.shape);
+    }
+
+    #[test]
+    fn bhk_extended_mesh_shape_destroy_releases_member_to_zero_and_runs_its_teardown() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut fake = FakeRefCountedMember {
+            table_word: 0xbeef,
+            ref_count: 1,
+        };
+        let fake_ptr = &mut fake as *mut FakeRefCountedMember as *mut u8;
+        let mut state = live_extended_state(member, fake_ptr);
+        let mut counter: u32 = 5;
+        destroy_bhk_extended_mesh_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &extended_mesh_hooks(),
+        );
+        // A count of one decrements to zero inside the release,
+        // so the member's deleting teardown fires there, before
+        // the base call.
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7b5fc".to_string(),
+                "final_release:flag=1:table=e7b5fc".to_string(),
+                "counter_decrement".to_string(),
+                "member_release".to_string(),
+                "member_deleting_teardown:table=beef".to_string(),
+                "base_teardown:table=e7b5fc".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(fake.ref_count, 0);
+        assert!(state.refcounted_member_0x14.is_null());
+        assert_eq!(state.shape.vtable, BHK_EXTENDED_MESH_SHAPE_TABLE_WORD);
+    }
+
+    #[test]
+    fn bhk_extended_mesh_shape_destroy_with_null_member_skips_both_release_steps() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_extended_state(member, ptr::null_mut());
+        let mut counter: u32 = 5;
+        destroy_bhk_extended_mesh_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &extended_mesh_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7b5fc".to_string(),
+                "final_release:flag=1:table=e7b5fc".to_string(),
+                "counter_decrement".to_string(),
+                "base_teardown:table=e7b5fc".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert!(state.refcounted_member_0x14.is_null());
+        assert_eq!(state.shape.vtable, BHK_EXTENDED_MESH_SHAPE_TABLE_WORD);
+        assert_unmodelled_regions_untouched(&state.shape);
+    }
+
+    #[test]
+    fn bhk_extended_mesh_shape_second_release_step_never_re_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut fake = FakeRefCountedMember {
+            table_word: 0xbeef,
+            ref_count: 3,
+        };
+        let fake_ptr = &mut fake as *mut FakeRefCountedMember as *mut u8;
+        let mut state = live_extended_state(ptr::null_mut(), fake_ptr);
+        let mut counter: u32 = 5;
+        destroy_bhk_extended_mesh_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &extended_mesh_hooks(),
+        );
+        // The first step released the member and zeroed the
+        // slot, so the second step's reload sees a null slot:
+        // exactly one release runs in the whole body, and the
+        // count fell by exactly one.
+        assert_eq!(
+            events(),
+            vec![
+                "final_release:flag=1:table=e7b5fc".to_string(),
+                "counter_decrement".to_string(),
+                "member_release".to_string(),
+                "base_teardown:table=e7b5fc".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(fake.ref_count, 2);
+        assert!(state.refcounted_member_0x14.is_null());
+    }
+
+    #[test]
+    fn bhk_extended_mesh_shape_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkExtendedMeshShapeRuntimeState::new();
+        let mut counter: u32 = 0;
+        destroy_bhk_extended_mesh_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &extended_mesh_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "final_release:flag=1:table=e7b5fc".to_string(),
+                "counter_decrement".to_string(),
+                "base_teardown:table=e7b5fc".to_string(),
+            ]
+        );
+        // The plain decrement wraps at zero.
+        assert_eq!(counter, u32::MAX);
+        assert_eq!(state.shape.vtable, BHK_EXTENDED_MESH_SHAPE_TABLE_WORD);
+        assert!(state.refcounted_member_0x14.is_null());
+        // The class's extent, member offset and own table word
+        // are the values the body and its deleting wrapper
+        // carry.
+        assert_eq!(BHK_EXTENDED_MESH_SHAPE_EXTENT, 0x18);
+        assert_eq!(BHK_EXTENDED_MESH_SHAPE_MEMBER_OFFSET, 0x14);
+        assert_eq!(BHK_EXTENDED_MESH_SHAPE_TABLE_WORD, 0xe7b5fc);
+    }
+}
