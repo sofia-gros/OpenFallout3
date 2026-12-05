@@ -12,7 +12,7 @@ use fo3_combat::damage::PaperDamageInput;
 use fo3_combat::state::av;
 use fo3_combat::{
     attack_ap_cost, paper_damage, vats_hit_chance, AvSet, CombatSettings, ScriptedRng,
-    VatsChanceInput, WeaponAttack,
+    VatsChanceInput, VatsWeapon, WeaponAttack,
 };
 use fo3_esm::{EsmMasterContext, FormId, LoadOrder};
 
@@ -145,7 +145,7 @@ fn vats_matches_independent_golden() {
         let formid = FormId(u32::from_str_radix(cols[0], 16).unwrap());
         let ap_expected: f32 = cols[2].parse().unwrap();
         let dist: f32 = cols[3].parse().unwrap();
-        let radius: f32 = cols[4].parse().unwrap();
+        let spread: f32 = cols[4].parse().unwrap();
         let chance_expected: f32 = cols[5].parse().unwrap();
         let (w, _rec) = resolve_weapon(&ctx, &order, formid, 1.0);
         if let std::collections::hash_map::Entry::Vacant(e) = ap_checked.entry(formid.0) {
@@ -157,25 +157,36 @@ fn vats_matches_independent_golden() {
             );
             e.insert(ap);
         }
+        // golden scenario: governing skill 50, arm conditions 100,
+        // weapon condition 1.0, ammo chance 1.0 (no ammo object),
+        // target bound 120, no target object (not destructible, not
+        // thrown, no stealth values), no explosion component, weapon
+        // range not limited, spread bonus 0.
+        let attacker = golden_attacker(w.skill_av, 50.0);
+        let vw = VatsWeapon {
+            weapon_type: w.weapon_type as i8,
+            explosion_proximity: None,
+            range: w.range_base,
+            spread,
+            limited_range: false,
+            skill_av: w.skill_av,
+        };
         let input = VatsChanceInput {
-            weapon_type: w.weapon_type,
-            part_to_hit: Some(75),
+            attacker: &attacker,
+            target: None,
+            weapon: Some(&vw),
+            spread_bonus: 0.0,
+            ammo_count: None,
+            mod_ammo_count: None,
+            weapon_condition: 1.0,
             distance: dist,
             target_bound_size: 120.0,
-            spread_hit_prob: 0.8,
-            spread_radius: radius,
-            attacker_skill: 50.0,
-            arm_usability: 1.0,
-            stealth_flag: false,
-            grenade_target: false,
-            explosion_radius: 0.0,
-            thrown_range_base: w.range_base,
+            chance_log: None,
         };
-        let mut rng = ScriptedRng::new(vec![0.25, 0.75]);
-        let got = vats_hit_chance(&input, &settings, &mut rng);
+        let got = vats_hit_chance(&input, &settings);
         assert!(
             close(got, chance_expected),
-            "VATS chance mismatch {} dist={dist} radius={radius}: rust={got} golden={chance_expected}",
+            "VATS chance mismatch {} dist={dist} spread={spread}: rust={got} golden={chance_expected}",
             cols[1]
         );
         chance_checked += 1;
