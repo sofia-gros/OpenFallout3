@@ -1611,3 +1611,2094 @@ mod fam4_m7_dtor_tests {
         assert_eq!(NI_SKIN_INSTANCE_TABLE_WORD, 0xdff91c);
     }
 }
+
+// ----------------------------------------------------------------
+// The reference object keystone and the small Ni/BS destructors.
+//
+// Thirteen further destructor bodies share the helpers below.
+// Three release shapes recur, each modelled once:
+//
+// * The checked reference release: when the slot value is
+//   non-null, the count word at byte offset 4 of the pointed-to
+//   object is decremented through the interlocked decrement
+//   entry, and only when the decrement reaches zero does the
+//   object's own deleting entry (the second word of its table)
+//   run on it. Whether the slot itself is written afterwards is
+//   a per-body fact, stated at each body.
+// * The fixed-string release: the member holds a string data
+//   pointer; when it differs from the shared empty-string
+//   sentinel value, the header word eight bytes before the data
+//   (the count word at offset 4 of that header) is decremented
+//   through the same interlocked entry and the result is
+//   discarded — no call follows, and the slot is never written.
+// * The inlined reference-object base teardown: the base class
+//   table word is stored at offset 0 and the class's global
+//   live-object counter is decremented through the interlocked
+//   entry, its result discarded. Bodies that tail-call a base
+//   instead name that base in their hooks.
+
+/// Signature of the interlocked decrement entry. It receives
+/// the counter word and returns its value after the decrement.
+/// Several bodies discard that return value; the checked
+/// release compares it against zero.
+pub type InterlockedDecrementFn = fn(&mut u32) -> u32;
+
+/// Signature of the deleting entry run on a reference-counted
+/// object whose count has reached zero (the second word of the
+/// object's table). The entry receives the object pointer.
+pub type RefObjectDeletingCallFn = fn(*mut u8);
+
+/// Signature of the deleting entry run on a child node object
+/// (the first word of the child's table). The body's deleting
+/// flag argument is fixed at one, so the entry receives only
+/// the child pointer.
+pub type ChildDeletingCallFn = fn(*mut u8);
+
+/// Own class table word of the reference object class, stored
+/// by its own body and inlined into derived bodies as their
+/// final step.
+pub const NI_REF_OBJECT_TABLE_WORD: usize = 0xdb7764;
+
+/// Extent of the reference object class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const NI_REF_OBJECT_EXTENT: u32 = 0x08;
+
+/// Runs the checked reference release on one loaded slot value:
+/// a null value is skipped entirely; otherwise the count word
+/// at byte offset 4 of the object is decremented, and when the
+/// decrement reaches zero the object's deleting entry runs.
+/// The slot itself is the caller's concern — this helper never
+/// writes it.
+fn checked_ref_release(
+    object: *mut u8,
+    decrement: InterlockedDecrementFn,
+    deleting_call: RefObjectDeletingCallFn,
+) {
+    if object.is_null() {
+        return;
+    }
+    // The caller guarantees the object carries its count word
+    // at byte offset 4, as every reference-counted object in
+    // this family does.
+    let count_word = unsafe { &mut *(object.add(4) as *mut u32) };
+    if decrement(count_word) == 0 {
+        deleting_call(object);
+    }
+}
+
+/// Runs the fixed-string release on one loaded member value:
+/// when the value differs from the shared empty-string
+/// sentinel, the count word of the header eight bytes before
+/// the string data is decremented and the result discarded.
+/// The slot is never written.
+fn fixed_string_release(
+    value: *mut u8,
+    empty_string_sentinel: usize,
+    decrement: InterlockedDecrementFn,
+) {
+    if value as usize == empty_string_sentinel {
+        return;
+    }
+    // The caller guarantees the value points into a live
+    // fixed-string block whose header count word sits four
+    // bytes before the data pointer.
+    let count_word = unsafe { &mut *(value.sub(4) as *mut u32) };
+    let _ = decrement(count_word);
+}
+
+/// The inlined reference-object base teardown shared by the
+/// bodies that end with it: the base table word is stored at
+/// offset 0 and the global live-object counter is decremented,
+/// its result discarded.
+fn ref_object_base_teardown(
+    vtable_slot: &mut usize,
+    global_counter: &mut u32,
+    decrement: InterlockedDecrementFn,
+) {
+    *vtable_slot = NI_REF_OBJECT_TABLE_WORD;
+    let _ = decrement(global_counter);
+}
+
+/// The table words restored by the reference object teardown.
+pub struct NiRefObjectTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// State of the reference object. The object's extent is 0x08
+/// bytes: the table word and the object's own reference count
+/// word, which its destructor never reads or writes (the count
+/// is decremented by whoever releases the object, before this
+/// body runs).
+#[repr(C)]
+pub struct NiRefObjectState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Reference count word (offset 0x04); untouched.
+    pub ref_count_0x04: u32,
+}
+
+impl NiRefObjectState {
+    /// An empty object: no table word and a zero count word.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            ref_count_0x04: 0,
+        }
+    }
+}
+
+/// Teardown for the reference object — the base body other
+/// destructors in this family inline or tail-call. The steps
+/// run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The global live-object counter is decremented through
+///    the interlocked entry; the result is discarded and no
+///    zero check follows.
+///
+/// Nothing else is read or written.
+pub fn destroy_ni_ref_object(
+    state: &mut NiRefObjectState,
+    tables: &NiRefObjectTableWords,
+    global_counter: &mut u32,
+    decrement: InterlockedDecrementFn,
+) {
+    state.vtable = tables.own_vtable;
+    let _ = decrement(global_counter);
+}
+
+/// The table words restored by the shader teardown.
+pub struct NiShaderTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// State of the shader object. The destructor reads only the
+/// fixed-string data pointer at offset 0x08 and writes only the
+/// vtable word.
+#[repr(C)]
+pub struct NiShaderState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Bytes before the string member (offsets 0x04..0x08); the
+    /// destructor never touches them.
+    pub reserved_0x04: [u8; 4],
+    /// Fixed-string data pointer (offset 0x08), released by the
+    /// fixed-string release. The slot is never written.
+    pub name_value_0x08: *mut u8,
+}
+
+impl NiShaderState {
+    /// An empty object: no table word and a null string member.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 4],
+            name_value_0x08: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the shader class.
+pub const NI_SHADER_TABLE_WORD: usize = 0xe24eac;
+
+/// Teardown for the shader object. The steps run in exactly
+/// this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The fixed-string member at offset 0x08 is released: when
+///    its value differs from the empty-string sentinel, the
+///    header count word is decremented and the result
+///    discarded.
+/// 3. The reference-object base teardown is inlined: the base
+///    table word is stored at offset 0 and the global
+///    live-object counter is decremented, result discarded.
+///
+/// No member slot is ever written.
+pub fn destroy_ni_shader(
+    state: &mut NiShaderState,
+    tables: &NiShaderTableWords,
+    empty_string_sentinel: usize,
+    global_counter: &mut u32,
+    decrement: InterlockedDecrementFn,
+) {
+    state.vtable = tables.own_vtable;
+    fixed_string_release(state.name_value_0x08, empty_string_sentinel, decrement);
+    ref_object_base_teardown(&mut state.vtable, global_counter, decrement);
+}
+
+/// Signature of the base teardown the controller bodies
+/// tail-call (the time controller teardown). The entry
+/// receives the owner object.
+pub type ControllerBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the float controller teardown.
+pub struct NiFloatControllerTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the float controller
+/// teardown.
+pub struct NiFloatControllerTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on the released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The time controller base teardown, tail-run as the
+    /// body's last step. It receives the owner object.
+    pub base_destroy: ControllerBaseDestroyFn,
+}
+
+/// State of the float controller object. The destructor reads
+/// and writes only the reference-counted pointer at offset
+/// 0x38, besides the vtable word.
+#[repr(C)]
+pub struct NiFloatControllerState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x38); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x34],
+    /// Reference-counted object pointer at offset 0x38. It is
+    /// released by the checked release, then — only when it was
+    /// non-null — the slot is stored back as zero, and the
+    /// reloaded slot is released a second time (always null at
+    /// that point, so the second release never runs its body).
+    pub refcount_ptr_0x38: *mut u8,
+}
+
+impl NiFloatControllerState {
+    /// An empty object: no table word and a null
+    /// reference-counted pointer.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x34],
+            refcount_ptr_0x38: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the float controller class.
+pub const NI_FLOAT_CONTROLLER_TABLE_WORD: usize = 0xe2efe4;
+
+/// Teardown for the float controller object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The pointer at offset 0x38 receives the checked
+///    reference release.
+/// 3. Only when that pointer was non-null, zero is stored back
+///    to offset 0x38.
+/// 4. The reloaded pointer at offset 0x38 receives the checked
+///    reference release a second time (the member-destroy
+///    position; after step 3 it is always null, and when step 3
+///    did not run it is the original null).
+/// 5. The time controller base teardown tail-runs.
+pub fn destroy_ni_float_controller(
+    state: &mut NiFloatControllerState,
+    tables: &NiFloatControllerTableWords,
+    hooks: &NiFloatControllerTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    let first = state.refcount_ptr_0x38;
+    checked_ref_release(first, hooks.decrement, hooks.deleting_call);
+    if !first.is_null() {
+        state.refcount_ptr_0x38 = ptr::null_mut();
+    }
+    let second = state.refcount_ptr_0x38;
+    checked_ref_release(second, hooks.decrement, hooks.deleting_call);
+    (hooks.base_destroy)(state as *mut NiFloatControllerState as *mut u8);
+}
+
+/// Signature of the file flush entry run by the file teardown
+/// before the close. The entry receives the owner object.
+pub type NiFileFlushFn = fn(*mut u8);
+
+/// Signature of the file close entry. The entry receives the
+/// open file handle stored in the object.
+pub type NiFileCloseFn = fn(*mut u8);
+
+/// Signature of the base teardown the file body tail-calls.
+/// The entry receives the owner object.
+pub type NiFileBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the file teardown.
+pub struct NiFileTableWords {
+    /// The object's own table word, restored at offset 0 after
+    /// the good flag has been read.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the file teardown.
+pub struct NiFileTeardownHooks {
+    /// The flush entry, run only when the good flag is set and
+    /// a file handle is present.
+    pub flush: NiFileFlushFn,
+    /// The close entry, run on the file handle right after the
+    /// flush, under the same gate.
+    pub close: NiFileCloseFn,
+    /// The base teardown, tail-run as the body's last step.
+    pub base_destroy: NiFileBaseDestroyFn,
+}
+
+/// State of the file object. The destructor reads the buffer
+/// pointer at offset 0x20, the file handle at offset 0x24 and
+/// the good flag byte at offset 0x2c, and writes only the
+/// vtable word.
+#[repr(C)]
+pub struct NiFileState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x20); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x1c],
+    /// Owned buffer pointer (offset 0x20), released through
+    /// the plain free entry unconditionally. The slot is never
+    /// written.
+    pub buffer_0x20: *mut u8,
+    /// Open file handle (offset 0x24); flushed and closed only
+    /// when the good flag is set and the handle is non-null.
+    /// The slot is never written.
+    pub file_handle_0x24: *mut u8,
+    /// Bytes between the handle and the flag (offsets
+    /// 0x28..0x2c); the destructor never touches them.
+    pub reserved_0x28: [u8; 4],
+    /// Good flag byte (offset 0x2c). It is read before the
+    /// table word is restored; any non-zero value opens the
+    /// flush/close gate.
+    pub good_flag_0x2c: u8,
+    /// Trailing bytes (offsets 0x2d..0x30); the destructor
+    /// never touches them.
+    pub reserved_0x2d: [u8; 3],
+}
+
+impl NiFileState {
+    /// An empty object: no table word, null buffer and handle,
+    /// and a clear good flag.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x1c],
+            buffer_0x20: ptr::null_mut(),
+            file_handle_0x24: ptr::null_mut(),
+            reserved_0x28: [0; 4],
+            good_flag_0x2c: 0,
+            reserved_0x2d: [0; 3],
+        }
+    }
+}
+
+/// Own class table word of the file class.
+pub const NI_FILE_TABLE_WORD: usize = 0xe2c4e0;
+
+/// Teardown for the file object. The steps run in exactly this
+/// order:
+///
+/// 1. The good flag byte at offset 0x2c is read.
+/// 2. The own table word is restored at offset 0.
+/// 3. When the good flag is set and the file handle at offset
+///    0x24 is non-null: the flush entry runs on the object,
+///    then the close entry runs on the handle.
+/// 4. The buffer at offset 0x20 is released through the plain
+///    free entry, unconditionally (no null test). Its slot is
+///    never written.
+/// 5. The base teardown tail-runs.
+pub fn destroy_ni_file(
+    state: &mut NiFileState,
+    tables: &NiFileTableWords,
+    hooks: &NiFileTeardownHooks,
+    ni_free: NiFreeFn,
+) {
+    let good = state.good_flag_0x2c != 0;
+    state.vtable = tables.own_vtable;
+    if good && !state.file_handle_0x24.is_null() {
+        (hooks.flush)(state as *mut NiFileState as *mut u8);
+        (hooks.close)(state.file_handle_0x24);
+    }
+    ni_free(state.buffer_0x20);
+    (hooks.base_destroy)(state as *mut NiFileState as *mut u8);
+}
+
+/// Signature of the base teardown the culling process body
+/// calls (a plain call, not a tail call). The entry receives
+/// the owner object.
+pub type CullingProcessBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the culling process teardown.
+pub struct BsCullingProcessTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the culling process teardown.
+pub struct BsCullingProcessTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on the released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The base teardown, called after the member release.
+    pub base_destroy: CullingProcessBaseDestroyFn,
+}
+
+/// State of the culling process object. The destructor reads
+/// only the reference-counted pointer at offset 0xc4 and
+/// writes only the vtable word.
+#[repr(C)]
+pub struct BsCullingProcessState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0xc4); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0xc0],
+    /// Reference-counted object pointer at offset 0xc4,
+    /// released by the checked release. The slot is never
+    /// written — unlike the float controller body, this body
+    /// stores no zero after the release.
+    pub refcount_ptr_0xc4: *mut u8,
+}
+
+impl BsCullingProcessState {
+    /// An empty object: no table word and a null
+    /// reference-counted pointer.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0xc0],
+            refcount_ptr_0xc4: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the culling process class.
+pub const BS_CULLING_PROCESS_TABLE_WORD: usize = 0xdbe7e4;
+
+/// Teardown for the culling process object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The pointer at offset 0xc4 receives the checked
+///    reference release. Its slot is never written.
+/// 3. The base teardown is called (not tail-called; the body
+///    returns after it).
+pub fn destroy_bs_culling_process(
+    state: &mut BsCullingProcessState,
+    tables: &BsCullingProcessTableWords,
+    hooks: &BsCullingProcessTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    checked_ref_release(state.refcount_ptr_0xc4, hooks.decrement, hooks.deleting_call);
+    (hooks.base_destroy)(state as *mut BsCullingProcessState as *mut u8);
+}
+
+/// The table words restored by the OBB node teardown.
+pub struct NiObbNodeTableWords {
+    /// The object's own table word, restored at offset 0 after
+    /// the primary child pointer has been loaded.
+    pub own_vtable: usize,
+}
+
+/// State of the OBB node object. The destructor reads the
+/// child pointers at offsets 0x80 and 0x84 and writes only the
+/// vtable word. There is no base call: the body returns after
+/// the child deletes.
+#[repr(C)]
+pub struct NiObbNodeState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x80); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x7c],
+    /// Primary child pointer (offset 0x80). It is loaded before
+    /// the table word is restored; when non-null it receives
+    /// the deleting call, and only inside that branch is the
+    /// secondary child considered. The slot is never written.
+    pub primary_child_0x80: *mut u8,
+    /// Secondary child pointer (offset 0x84). It receives the
+    /// deleting call only when the primary child was non-null
+    /// and the secondary is itself non-null. The slot is never
+    /// written.
+    pub secondary_child_0x84: *mut u8,
+}
+
+impl NiObbNodeState {
+    /// An empty object: no table word and both child pointers
+    /// null.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x7c],
+            primary_child_0x80: ptr::null_mut(),
+            secondary_child_0x84: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the OBB node class.
+pub const NI_OBB_NODE_TABLE_WORD: usize = 0xe20734;
+
+/// Teardown for the OBB node object. The steps run in exactly
+/// this order:
+///
+/// 1. The primary child pointer at offset 0x80 is loaded.
+/// 2. The own table word is restored at offset 0.
+/// 3. When the primary child is non-null: the deleting call
+///    runs on it (deleting flag fixed at one); then the
+///    secondary child pointer at offset 0x84 is loaded, and
+///    when it is non-null the deleting call runs on it too.
+///    When the primary child is null, the secondary is never
+///    touched.
+///
+/// No base teardown runs; the body simply returns.
+pub fn destroy_ni_obb_node(
+    state: &mut NiObbNodeState,
+    tables: &NiObbNodeTableWords,
+    deleting_call: ChildDeletingCallFn,
+) {
+    let primary = state.primary_child_0x80;
+    state.vtable = tables.own_vtable;
+    if !primary.is_null() {
+        deleting_call(primary);
+        let secondary = state.secondary_child_0x84;
+        if !secondary.is_null() {
+            deleting_call(secondary);
+        }
+    }
+}
+
+/// Signature of the member reset entry run by the flip
+/// controller body on its sub-object. The entry receives the
+/// sub-object pointer stored at offset 0x3c.
+pub type FlipControllerMemberResetFn = fn(*mut u8);
+
+/// The table words restored by the flip controller teardown.
+pub struct NiFlipControllerTableWords {
+    /// The object's own table word, restored at offset 0 after
+    /// the buffer pointer has been loaded.
+    pub own_vtable: usize,
+    /// The sub-object's base table word, stored at offset 0x38
+    /// after the buffer release and before the member reset
+    /// call.
+    pub sub_object_base_vtable: usize,
+}
+
+/// The caller-supplied hooks for the flip controller teardown.
+pub struct NiFlipControllerTeardownHooks {
+    /// The member reset entry, run on the sub-object pointer
+    /// at offset 0x3c after its table word (at offset 0x38) has
+    /// been reset.
+    pub member_reset: FlipControllerMemberResetFn,
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on the released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The time controller base teardown, tail-run as the
+    /// body's last step. It receives the owner object.
+    pub base_destroy: ControllerBaseDestroyFn,
+}
+
+/// State of the flip controller object. The destructor reads
+/// the pointers at offsets 0x34, 0x3c and 0x50, and writes the
+/// vtable word, the zero stored to offset 0x50 and the
+/// sub-object table word stored to offset 0x38.
+#[repr(C)]
+pub struct NiFlipControllerState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x34); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x30],
+    /// Reference-counted object pointer at offset 0x34,
+    /// released by the checked release after the member reset.
+    /// The slot is never written.
+    pub refcount_ptr_0x34: *mut u8,
+    /// Sub-object table word (offset 0x38): the sub-object
+    /// embedded at offset 0x38 has its base table word stored
+    /// here before the member reset call runs on the pointer
+    /// at offset 0x3c.
+    pub sub_object_vtable_0x38: usize,
+    /// Sub-object pointer (offset 0x3c), handed to the member
+    /// reset entry. The slot is never written.
+    pub sub_object_ptr_0x3c: *mut u8,
+    /// Member region (offsets 0x40..0x50); the destructor never
+    /// touches it.
+    pub reserved_0x40: [u8; 0x10],
+    /// Owned buffer pointer (offset 0x50). It is loaded before
+    /// the table word is restored and released through the
+    /// plain free entry unconditionally; zero is then stored
+    /// back to the slot.
+    pub buffer_0x50: *mut u8,
+}
+
+impl NiFlipControllerState {
+    /// An empty object: no table words and all pointers null.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x30],
+            refcount_ptr_0x34: ptr::null_mut(),
+            sub_object_vtable_0x38: 0,
+            sub_object_ptr_0x3c: ptr::null_mut(),
+            reserved_0x40: [0; 0x10],
+            buffer_0x50: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the flip controller class.
+pub const NI_FLIP_CONTROLLER_TABLE_WORD: usize = 0xe2fdcc;
+
+/// Sub-object base table word stored at offset 0x38 by the
+/// flip controller body.
+pub const NI_FLIP_CONTROLLER_SUB_OBJECT_TABLE_WORD: usize = 0xdd8fb0;
+
+/// Teardown for the flip controller object. The steps run in
+/// exactly this order:
+///
+/// 1. The buffer pointer at offset 0x50 is loaded.
+/// 2. The own table word is restored at offset 0.
+/// 3. The loaded buffer is released through the plain free
+///    entry, unconditionally (no null test).
+/// 4. Zero is stored back to offset 0x50.
+/// 5. The sub-object pointer at offset 0x3c is loaded, the
+///    sub-object base table word is stored at offset 0x38,
+///    and the member reset entry runs on the loaded pointer.
+/// 6. The pointer at offset 0x34 receives the checked
+///    reference release. Its slot is never written.
+/// 7. The time controller base teardown tail-runs.
+pub fn destroy_ni_flip_controller(
+    state: &mut NiFlipControllerState,
+    tables: &NiFlipControllerTableWords,
+    hooks: &NiFlipControllerTeardownHooks,
+    ni_free: NiFreeFn,
+) {
+    let buffer = state.buffer_0x50;
+    state.vtable = tables.own_vtable;
+    ni_free(buffer);
+    state.buffer_0x50 = ptr::null_mut();
+    let sub_object = state.sub_object_ptr_0x3c;
+    state.sub_object_vtable_0x38 = tables.sub_object_base_vtable;
+    (hooks.member_reset)(sub_object);
+    checked_ref_release(state.refcount_ptr_0x34, hooks.decrement, hooks.deleting_call);
+    (hooks.base_destroy)(state as *mut NiFlipControllerState as *mut u8);
+}
+
+/// The table words restored by the extra data controller
+/// teardown.
+pub struct NiExtraDataControllerTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the extra data controller
+/// teardown.
+pub struct NiExtraDataControllerTeardownHooks {
+    /// The interlocked decrement entry used by both release
+    /// shapes.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on a released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The time controller base teardown, tail-run as the
+    /// body's last step. It receives the owner object.
+    pub base_destroy: ControllerBaseDestroyFn,
+}
+
+/// State of the extra data controller object. The destructor
+/// reads the pointers at offsets 0x34, 0x38 and 0x3c and
+/// writes only the vtable word.
+#[repr(C)]
+pub struct NiExtraDataControllerState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x34); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x30],
+    /// Reference-counted object pointer at offset 0x34,
+    /// released last of the three members. The slot is never
+    /// written.
+    pub refcount_ptr_0x34: *mut u8,
+    /// Fixed-string data pointer (offset 0x38), released by
+    /// the fixed-string release between the two checked
+    /// releases. The slot is never written.
+    pub name_value_0x38: *mut u8,
+    /// Reference-counted object pointer at offset 0x3c,
+    /// released first of the three members. The slot is never
+    /// written.
+    pub refcount_ptr_0x3c: *mut u8,
+}
+
+impl NiExtraDataControllerState {
+    /// An empty object: no table word and all pointers null.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x30],
+            refcount_ptr_0x34: ptr::null_mut(),
+            name_value_0x38: ptr::null_mut(),
+            refcount_ptr_0x3c: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the extra data controller class.
+pub const NI_EXTRA_DATA_CONTROLLER_TABLE_WORD: usize = 0xe313e4;
+
+/// Teardown for the extra data controller object. The steps
+/// run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The pointer at offset 0x3c receives the checked
+///    reference release.
+/// 3. The fixed-string member at offset 0x38 is released
+///    (header decrement only when its value differs from the
+///    empty-string sentinel; result discarded).
+/// 4. The pointer at offset 0x34 receives the checked
+///    reference release.
+/// 5. The time controller base teardown tail-runs.
+///
+/// No member slot is ever written.
+pub fn destroy_ni_extra_data_controller(
+    state: &mut NiExtraDataControllerState,
+    tables: &NiExtraDataControllerTableWords,
+    hooks: &NiExtraDataControllerTeardownHooks,
+    empty_string_sentinel: usize,
+) {
+    state.vtable = tables.own_vtable;
+    checked_ref_release(state.refcount_ptr_0x3c, hooks.decrement, hooks.deleting_call);
+    fixed_string_release(state.name_value_0x38, empty_string_sentinel, hooks.decrement);
+    checked_ref_release(state.refcount_ptr_0x34, hooks.decrement, hooks.deleting_call);
+    (hooks.base_destroy)(state as *mut NiExtraDataControllerState as *mut u8);
+}
+
+/// Signature of the scalar deleting call run on the blends
+/// array object (the first word of its table). The body fixes
+/// the call's argument at three, the array's element size
+/// class, so the entry receives the array pointer and that
+/// fixed argument.
+pub type BlendsScalarDeletingCallFn = fn(*mut u8, u32);
+
+/// The table words restored by the multi-target transform
+/// controller teardown.
+pub struct NiMultiTargetTransformControllerTableWords {
+    /// The object's own table word, restored at offset 0 after
+    /// the blends pointer has been loaded.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the multi-target transform
+/// controller teardown.
+pub struct NiMultiTargetTransformControllerTeardownHooks {
+    /// The scalar deleting call run on the blends array when
+    /// its header count is non-zero, with the fixed argument
+    /// three.
+    pub blends_scalar_deleting_call: BlendsScalarDeletingCallFn,
+    /// The time controller base teardown, tail-run as the
+    /// body's last step. It receives the owner object.
+    pub base_destroy: ControllerBaseDestroyFn,
+}
+
+/// State of the multi-target transform controller object. The
+/// destructor reads the pointers at offsets 0x34 and 0x38 and
+/// writes only the vtable word.
+#[repr(C)]
+pub struct NiMultiTargetTransformControllerState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x34); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x30],
+    /// Blends array pointer (offset 0x34). It is loaded before
+    /// the table word is restored. The array carries a header
+    /// word four bytes before it: when the pointer is non-null
+    /// and that count word is non-zero, the array receives the
+    /// scalar deleting call; when the count word is zero, the
+    /// header block itself is released through the memory
+    /// manager. The slot is never written.
+    pub blends_0x34: *mut u8,
+    /// Targets array pointer (offset 0x38), released through
+    /// the plain free entry on every path. The slot is never
+    /// written.
+    pub targets_0x38: *mut u8,
+}
+
+impl NiMultiTargetTransformControllerState {
+    /// An empty object: no table word and both pointers null.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x30],
+            blends_0x34: ptr::null_mut(),
+            targets_0x38: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the multi-target transform
+/// controller class.
+pub const NI_MULTI_TARGET_TRANSFORM_CONTROLLER_TABLE_WORD: usize = 0xe2cebc;
+
+/// Teardown for the multi-target transform controller object.
+/// The steps run in exactly this order:
+///
+/// 1. The blends pointer at offset 0x34 is loaded.
+/// 2. The own table word is restored at offset 0.
+/// 3. When the blends pointer is non-null, its header count
+///    word (four bytes before the pointer) decides: non-zero
+///    runs the scalar deleting call on the array with the
+///    fixed argument three; zero releases the header block
+///    through the memory manager.
+/// 4. The targets array at offset 0x38 is released through
+///    the plain free entry — on every path, including the
+///    null-blends path.
+/// 5. The time controller base teardown tail-runs.
+pub fn destroy_ni_multi_target_transform_controller(
+    state: &mut NiMultiTargetTransformControllerState,
+    tables: &NiMultiTargetTransformControllerTableWords,
+    hooks: &NiMultiTargetTransformControllerTeardownHooks,
+    ni_free: NiFreeFn,
+    manager_free: MemoryManagerFreeFn,
+) {
+    let blends = state.blends_0x34;
+    state.vtable = tables.own_vtable;
+    if !blends.is_null() {
+        // The caller guarantees the blends pointer carries its
+        // header count word four bytes before it.
+        let header_count = unsafe { *(blends.sub(4) as *const u32) };
+        if header_count != 0 {
+            (hooks.blends_scalar_deleting_call)(blends, 3);
+            ni_free(state.targets_0x38);
+            (hooks.base_destroy)(
+                state as *mut NiMultiTargetTransformControllerState as *mut u8,
+            );
+            return;
+        }
+        manager_free(unsafe { blends.sub(4) });
+    }
+    ni_free(state.targets_0x38);
+    (hooks.base_destroy)(state as *mut NiMultiTargetTransformControllerState as *mut u8);
+}
+
+/// Signature of the member teardown entry run at the head of
+/// the material library body. The entry receives the owner
+/// object.
+pub type MaterialLibraryMemberTeardownFn = fn(*mut u8);
+
+/// The table words restored by the material library teardown.
+pub struct NiMaterialLibraryTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the material library
+/// teardown.
+pub struct NiMaterialLibraryTeardownHooks {
+    /// The member teardown entry, run on the object right
+    /// after the table word is restored.
+    pub member_teardown: MaterialLibraryMemberTeardownFn,
+    /// The interlocked decrement entry used by the
+    /// fixed-string release and the inlined base teardown.
+    pub decrement: InterlockedDecrementFn,
+}
+
+/// State of the material library object. The destructor reads
+/// only the fixed-string data pointer at offset 0x08 and
+/// writes only the vtable word.
+#[repr(C)]
+pub struct NiMaterialLibraryState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Bytes before the string member (offsets 0x04..0x08); the
+    /// destructor never touches them.
+    pub reserved_0x04: [u8; 4],
+    /// Fixed-string data pointer (offset 0x08), released by
+    /// the fixed-string release after the member teardown.
+    /// The slot is never written.
+    pub name_value_0x08: *mut u8,
+}
+
+impl NiMaterialLibraryState {
+    /// An empty object: no table word and a null string member.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 4],
+            name_value_0x08: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the material library class.
+pub const NI_MATERIAL_LIBRARY_TABLE_WORD: usize = 0xe251cc;
+
+/// Teardown for the material library object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The member teardown entry runs on the object.
+/// 3. The fixed-string member at offset 0x08 is released
+///    (header decrement only when its value differs from the
+///    empty-string sentinel; result discarded).
+/// 4. The reference-object base teardown is inlined: the base
+///    table word is stored at offset 0 and the global
+///    live-object counter is decremented, result discarded.
+///
+/// No member slot is ever written.
+pub fn destroy_ni_material_library(
+    state: &mut NiMaterialLibraryState,
+    tables: &NiMaterialLibraryTableWords,
+    hooks: &NiMaterialLibraryTeardownHooks,
+    empty_string_sentinel: usize,
+    global_counter: &mut u32,
+) {
+    state.vtable = tables.own_vtable;
+    (hooks.member_teardown)(state as *mut NiMaterialLibraryState as *mut u8);
+    fixed_string_release(state.name_value_0x08, empty_string_sentinel, hooks.decrement);
+    ref_object_base_teardown(&mut state.vtable, global_counter, hooks.decrement);
+}
+
+/// Signature of the holder teardown entry run by the tasklet
+/// data body on the holder sub-object at offset 0x10. The
+/// entry receives the holder sub-object.
+pub type TaskletHolderTeardownFn = fn(*mut BsWin32TaskletHolderState);
+
+/// The table words restored by the tasklet data teardown.
+pub struct BsWin32TaskletDataTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// the holder teardown runs.
+    pub own_vtable: usize,
+    /// The object's second table word (its secondary base
+    /// table), stored at offset 0 after the holder's object
+    /// slot has been zeroed and before the task object slot is
+    /// considered for zeroing.
+    pub second_vtable: usize,
+}
+
+/// State of the holder sub-object embedded at offset 0x10 of
+/// the tasklet data object. The destructor writes only the
+/// object pointer at the holder's offset 0x10.
+#[repr(C)]
+pub struct BsWin32TaskletHolderState {
+    /// Holder table word (holder offset 0); the destructor
+    /// never touches it.
+    pub vtable: usize,
+    /// Holder member region (holder offsets 0x04..0x10); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x0c],
+    /// Held object pointer (holder offset 0x10, object offset
+    /// 0x20). Zero is stored here unconditionally after the
+    /// holder teardown runs.
+    pub held_object_0x10: *mut u8,
+}
+
+impl BsWin32TaskletHolderState {
+    /// An empty holder: no table word and a null held object.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x0c],
+            held_object_0x10: ptr::null_mut(),
+        }
+    }
+}
+
+/// State of the Win32 tasklet data object. The destructor
+/// reads the task object pointer at offset 0x08 and writes the
+/// vtable word (twice), the holder's held-object slot and —
+/// only when a task object is present — the task object slot.
+#[repr(C)]
+pub struct BsWin32TaskletDataState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Bytes before the task object pointer (offsets
+    /// 0x04..0x08); the destructor never touches them.
+    pub reserved_0x04: [u8; 4],
+    /// Task object pointer (offset 0x08). Its non-null test is
+    /// taken before the holder slot is zeroed; zero is stored
+    /// here only when the pointer was non-null, after the
+    /// second table word has been stored.
+    pub task_object_0x08: *mut u8,
+    /// Bytes before the holder (offsets 0x0c..0x10); the
+    /// destructor never touches them.
+    pub reserved_0x0c: [u8; 4],
+    /// Holder sub-object at offset 0x10, torn down by the
+    /// holder teardown entry; its held-object slot is zeroed
+    /// unconditionally afterwards.
+    pub holder_0x10: BsWin32TaskletHolderState,
+}
+
+impl BsWin32TaskletDataState {
+    /// An empty object: no table word, a null task object and
+    /// an empty holder.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 4],
+            task_object_0x08: ptr::null_mut(),
+            reserved_0x0c: [0; 4],
+            holder_0x10: BsWin32TaskletHolderState::new(),
+        }
+    }
+}
+
+/// Own class table word of the Win32 tasklet data class.
+pub const BS_WIN32_TASKLET_DATA_TABLE_WORD: usize = 0xe01e3c;
+
+/// Second table word stored by the Win32 tasklet data body.
+pub const BS_WIN32_TASKLET_DATA_SECOND_TABLE_WORD: usize = 0xe01e28;
+
+/// Teardown for the Win32 tasklet data object. The steps run
+/// in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The holder teardown entry runs on the holder sub-object
+///    at offset 0x10.
+/// 3. The task object pointer at offset 0x08 is tested for
+///    non-null (the result is kept for step 6).
+/// 4. Zero is stored to the holder's held-object slot,
+///    unconditionally.
+/// 5. The second table word is stored at offset 0.
+/// 6. Only when the step-3 test found a task object, zero is
+///    stored to offset 0x08.
+pub fn destroy_bs_win32_tasklet_data(
+    state: &mut BsWin32TaskletDataState,
+    tables: &BsWin32TaskletDataTableWords,
+    holder_teardown: TaskletHolderTeardownFn,
+) {
+    state.vtable = tables.own_vtable;
+    holder_teardown(&mut state.holder_0x10);
+    let task_present = !state.task_object_0x08.is_null();
+    state.holder_0x10.held_object_0x10 = ptr::null_mut();
+    state.vtable = tables.second_vtable;
+    if task_present {
+        state.task_object_0x08 = ptr::null_mut();
+    }
+}
+
+#[cfg(test)]
+mod fam4_n2_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    /// The recording interlocked decrement: logs the counter
+    /// word's address, then performs the decrement and returns
+    /// the new value, exactly as the entry does.
+    fn recording_decrement(counter: &mut u32) -> u32 {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("dec:{}", counter as *mut u32 as usize));
+        *counter = counter.wrapping_sub(1);
+        *counter
+    }
+
+    fn recording_deleting_call(object: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("deleting:{}", object as usize));
+    }
+
+    fn recording_child_deleting(object: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("child_delete:{}", object as usize));
+    }
+
+    fn recording_base(owner: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("base:{}", owner as usize));
+    }
+
+    fn recording_ni_free(block: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("ni_free:{}", block as usize));
+    }
+
+    fn recording_manager_free(block: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("manager_free:{}", block as usize));
+    }
+
+    fn recording_flush(owner: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("flush:{}", owner as usize));
+    }
+
+    fn recording_close(handle: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("close:{}", handle as usize));
+    }
+
+    fn recording_member_reset(sub_object: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member_reset:{}", sub_object as usize));
+    }
+
+    fn recording_member_teardown(owner: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member_teardown:{}", owner as usize));
+    }
+
+    fn recording_blends_call(array: *mut u8, argument: u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("blends_call:{}:{}", array as usize, argument));
+    }
+
+    fn recording_holder_teardown(holder: *mut BsWin32TaskletHolderState) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("holder_teardown:{}", holder as usize));
+    }
+
+    /// Writes the reference count word at byte offset 4 of a
+    /// fake reference-counted object living in `block`.
+    fn set_ref_count(block: *mut u8, count: u32) {
+        unsafe {
+            *(block.add(4) as *mut u32) = count;
+        }
+    }
+
+    fn ref_count(block: *mut u8) -> u32 {
+        unsafe { *(block.add(4) as *const u32) }
+    }
+
+    fn ref_count_addr(block: *mut u8) -> usize {
+        (block as usize) + 4
+    }
+
+    // --- NiRefObject ---
+
+    #[test]
+    fn ref_object_stores_table_and_decrements_global_counter_once() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut global_counter: u32 = 7;
+        let global_addr = &mut global_counter as *mut u32 as usize;
+        let mut state = NiRefObjectState::new();
+        state.vtable = 0xdead;
+        state.ref_count_0x04 = 3;
+        destroy_ni_ref_object(
+            &mut state,
+            &NiRefObjectTableWords {
+                own_vtable: 0xdb7764,
+            },
+            &mut global_counter,
+            recording_decrement,
+        );
+        assert_eq!(state.vtable, 0xdb7764);
+        // The object's own count word is not the body's concern.
+        assert_eq!(state.ref_count_0x04, 3);
+        assert_eq!(global_counter, 6);
+        // Exactly one decrement, of the global counter, and no
+        // deleting call follows it even though a further
+        // decrement would reach zero: the result is discarded.
+        assert_eq!(events(), vec![format!("dec:{}", global_addr)]);
+    }
+
+    #[test]
+    fn ref_object_table_word_and_extent_match_the_binary() {
+        assert_eq!(NI_REF_OBJECT_TABLE_WORD, 0xdb7764);
+        assert_eq!(NI_REF_OBJECT_EXTENT, 0x08);
+    }
+
+    // --- NiShader ---
+
+    #[test]
+    fn shader_sentinel_name_skips_string_release_but_runs_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut global_counter: u32 = 5;
+        let global_addr = &mut global_counter as *mut u32 as usize;
+        let sentinel = 0x1000_usize;
+        let mut state = NiShaderState::new();
+        state.vtable = 0xdead;
+        state.name_value_0x08 = sentinel as *mut u8;
+        destroy_ni_shader(
+            &mut state,
+            &NiShaderTableWords {
+                own_vtable: 0xe24eac,
+            },
+            sentinel,
+            &mut global_counter,
+            recording_decrement,
+        );
+        assert_eq!(NI_SHADER_TABLE_WORD, 0xe24eac);
+        // Only the inlined base decrement ran; the final table
+        // word is the base class word.
+        assert_eq!(events(), vec![format!("dec:{}", global_addr)]);
+        assert_eq!(global_counter, 4);
+        assert_eq!(state.vtable, 0xdb7764);
+        assert_eq!(state.name_value_0x08 as usize, sentinel);
+    }
+
+    #[test]
+    fn shader_live_name_decrements_header_before_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        // Fake fixed-string block: header words at the start,
+        // data pointer eight bytes in, count word four bytes
+        // before the data.
+        let mut block = [0_u32; 4];
+        let base = block.as_mut_ptr() as *mut u8;
+        let data = unsafe { base.add(8) };
+        set_ref_count(base, 9);
+        let mut global_counter: u32 = 2;
+        let global_addr = &mut global_counter as *mut u32 as usize;
+        let mut state = NiShaderState::new();
+        state.name_value_0x08 = data;
+        destroy_ni_shader(
+            &mut state,
+            &NiShaderTableWords {
+                own_vtable: 0xe24eac,
+            },
+            0x1000,
+            &mut global_counter,
+            recording_decrement,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", ref_count_addr(base)),
+                format!("dec:{}", global_addr),
+            ]
+        );
+        assert_eq!(ref_count(base), 8);
+        assert_eq!(global_counter, 1);
+        assert_eq!(state.vtable, 0xdb7764);
+        assert_eq!(state.name_value_0x08, data);
+    }
+
+    // --- NiFloatController ---
+
+    fn float_hooks() -> NiFloatControllerTeardownHooks {
+        NiFloatControllerTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn float_controller_releases_to_zero_zeroes_slot_and_tail_calls_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_ref_count(object, 1);
+        let mut state = NiFloatControllerState::new();
+        state.vtable = 0xdead;
+        state.refcount_ptr_0x38 = object;
+        let state_ptr = &mut state as *mut NiFloatControllerState as usize;
+        destroy_ni_float_controller(
+            &mut state,
+            &NiFloatControllerTableWords {
+                own_vtable: 0xe2efe4,
+            },
+            &float_hooks(),
+        );
+        assert_eq!(NI_FLOAT_CONTROLLER_TABLE_WORD, 0xe2efe4);
+        assert_eq!(state.vtable, 0xe2efe4);
+        // One decrement only: the second checked release reads
+        // the zeroed slot and never runs.
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", ref_count_addr(object)),
+                format!("deleting:{}", object as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        assert!(state.refcount_ptr_0x38.is_null());
+    }
+
+    #[test]
+    fn float_controller_nonzero_count_skips_deleting_but_still_zeroes_slot() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_ref_count(object, 2);
+        let mut state = NiFloatControllerState::new();
+        state.refcount_ptr_0x38 = object;
+        let state_ptr = &mut state as *mut NiFloatControllerState as usize;
+        destroy_ni_float_controller(
+            &mut state,
+            &NiFloatControllerTableWords {
+                own_vtable: 0xe2efe4,
+            },
+            &float_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", ref_count_addr(object)),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        assert_eq!(ref_count(object), 1);
+        // The zero store sits inside the non-null branch, so it
+        // runs even when the deleting call does not.
+        assert!(state.refcount_ptr_0x38.is_null());
+    }
+
+    #[test]
+    fn float_controller_null_member_only_runs_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = NiFloatControllerState::new();
+        let state_ptr = &mut state as *mut NiFloatControllerState as usize;
+        destroy_ni_float_controller(
+            &mut state,
+            &NiFloatControllerTableWords {
+                own_vtable: 0xe2efe4,
+            },
+            &float_hooks(),
+        );
+        assert_eq!(events(), vec![format!("base:{}", state_ptr)]);
+        assert!(state.refcount_ptr_0x38.is_null());
+    }
+
+    // --- NiFile ---
+
+    fn file_hooks() -> NiFileTeardownHooks {
+        NiFileTeardownHooks {
+            flush: recording_flush,
+            close: recording_close,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn file_good_with_handle_flushes_closes_frees_and_tail_calls_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut buffer_block = 0_u32;
+        let mut handle_block = 0_u32;
+        let mut state = NiFileState::new();
+        state.vtable = 0xdead;
+        state.buffer_0x20 = &mut buffer_block as *mut u32 as *mut u8;
+        state.file_handle_0x24 = &mut handle_block as *mut u32 as *mut u8;
+        state.good_flag_0x2c = 1;
+        let buffer = state.buffer_0x20;
+        let handle = state.file_handle_0x24;
+        let state_ptr = &mut state as *mut NiFileState as usize;
+        destroy_ni_file(
+            &mut state,
+            &NiFileTableWords {
+                own_vtable: 0xe2c4e0,
+            },
+            &file_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(NI_FILE_TABLE_WORD, 0xe2c4e0);
+        assert_eq!(state.vtable, 0xe2c4e0);
+        assert_eq!(
+            events(),
+            vec![
+                format!("flush:{}", state_ptr),
+                format!("close:{}", handle as usize),
+                format!("ni_free:{}", buffer as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        // Neither slot is written.
+        assert_eq!(state.buffer_0x20, buffer);
+        assert_eq!(state.file_handle_0x24, handle);
+    }
+
+    #[test]
+    fn file_not_good_skips_flush_close_but_frees_buffer() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut buffer_block = 0_u32;
+        let mut handle_block = 0_u32;
+        let mut state = NiFileState::new();
+        state.buffer_0x20 = &mut buffer_block as *mut u32 as *mut u8;
+        state.file_handle_0x24 = &mut handle_block as *mut u32 as *mut u8;
+        state.good_flag_0x2c = 0;
+        let buffer = state.buffer_0x20;
+        let state_ptr = &mut state as *mut NiFileState as usize;
+        destroy_ni_file(
+            &mut state,
+            &NiFileTableWords {
+                own_vtable: 0xe2c4e0,
+            },
+            &file_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:{}", buffer as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+    }
+
+    #[test]
+    fn file_good_without_handle_skips_flush_close_but_still_frees() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = NiFileState::new();
+        state.good_flag_0x2c = 1;
+        // Handle and buffer both null: the flush/close gate
+        // stays shut, and the free entry is still called, with
+        // the null buffer — the call is unconditional.
+        let state_ptr = &mut state as *mut NiFileState as usize;
+        destroy_ni_file(
+            &mut state,
+            &NiFileTableWords {
+                own_vtable: 0xe2c4e0,
+            },
+            &file_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec!["ni_free:0".to_string(), format!("base:{}", state_ptr)]
+        );
+    }
+
+    // --- BSCullingProcess ---
+
+    fn culling_hooks() -> BsCullingProcessTeardownHooks {
+        BsCullingProcessTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn culling_process_releases_to_zero_and_keeps_slot_value() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_ref_count(object, 1);
+        let mut state = BsCullingProcessState::new();
+        state.vtable = 0xdead;
+        state.refcount_ptr_0xc4 = object;
+        let state_ptr = &mut state as *mut BsCullingProcessState as usize;
+        destroy_bs_culling_process(
+            &mut state,
+            &BsCullingProcessTableWords {
+                own_vtable: 0xdbe7e4,
+            },
+            &culling_hooks(),
+        );
+        assert_eq!(BS_CULLING_PROCESS_TABLE_WORD, 0xdbe7e4);
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", ref_count_addr(object)),
+                format!("deleting:{}", object as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        // This body stores no zero after the release.
+        assert_eq!(state.refcount_ptr_0xc4, object);
+    }
+
+    #[test]
+    fn culling_process_nonzero_count_skips_deleting_call() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_ref_count(object, 3);
+        let mut state = BsCullingProcessState::new();
+        state.refcount_ptr_0xc4 = object;
+        let state_ptr = &mut state as *mut BsCullingProcessState as usize;
+        destroy_bs_culling_process(
+            &mut state,
+            &BsCullingProcessTableWords {
+                own_vtable: 0xdbe7e4,
+            },
+            &culling_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", ref_count_addr(object)),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        assert_eq!(ref_count(object), 2);
+    }
+
+    #[test]
+    fn culling_process_null_member_only_calls_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BsCullingProcessState::new();
+        let state_ptr = &mut state as *mut BsCullingProcessState as usize;
+        destroy_bs_culling_process(
+            &mut state,
+            &BsCullingProcessTableWords {
+                own_vtable: 0xdbe7e4,
+            },
+            &culling_hooks(),
+        );
+        assert_eq!(events(), vec![format!("base:{}", state_ptr)]);
+    }
+
+    // --- NiOBBNode ---
+
+    #[test]
+    fn obb_node_deletes_primary_then_secondary() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut primary_block = 0_u32;
+        let mut secondary_block = 0_u32;
+        let mut state = NiObbNodeState::new();
+        state.vtable = 0xdead;
+        state.primary_child_0x80 = &mut primary_block as *mut u32 as *mut u8;
+        state.secondary_child_0x84 = &mut secondary_block as *mut u32 as *mut u8;
+        let primary = state.primary_child_0x80;
+        let secondary = state.secondary_child_0x84;
+        destroy_ni_obb_node(
+            &mut state,
+            &NiObbNodeTableWords {
+                own_vtable: 0xe20734,
+            },
+            recording_child_deleting,
+        );
+        assert_eq!(NI_OBB_NODE_TABLE_WORD, 0xe20734);
+        assert_eq!(state.vtable, 0xe20734);
+        assert_eq!(
+            events(),
+            vec![
+                format!("child_delete:{}", primary as usize),
+                format!("child_delete:{}", secondary as usize),
+            ]
+        );
+    }
+
+    #[test]
+    fn obb_node_null_primary_never_touches_secondary() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut secondary_block = 0_u32;
+        let mut state = NiObbNodeState::new();
+        state.secondary_child_0x84 = &mut secondary_block as *mut u32 as *mut u8;
+        destroy_ni_obb_node(
+            &mut state,
+            &NiObbNodeTableWords {
+                own_vtable: 0xe20734,
+            },
+            recording_child_deleting,
+        );
+        // The secondary delete lives inside the primary branch:
+        // with a null primary nothing runs at all.
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(state.vtable, 0xe20734);
+    }
+
+    #[test]
+    fn obb_node_primary_without_secondary_deletes_primary_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut primary_block = 0_u32;
+        let mut state = NiObbNodeState::new();
+        state.primary_child_0x80 = &mut primary_block as *mut u32 as *mut u8;
+        let primary = state.primary_child_0x80;
+        destroy_ni_obb_node(
+            &mut state,
+            &NiObbNodeTableWords {
+                own_vtable: 0xe20734,
+            },
+            recording_child_deleting,
+        );
+        assert_eq!(
+            events(),
+            vec![format!("child_delete:{}", primary as usize)]
+        );
+    }
+
+    // --- NiFlipController ---
+
+    fn flip_hooks() -> NiFlipControllerTeardownHooks {
+        NiFlipControllerTeardownHooks {
+            member_reset: recording_member_reset,
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    fn flip_tables() -> NiFlipControllerTableWords {
+        NiFlipControllerTableWords {
+            own_vtable: 0xe2fdcc,
+            sub_object_base_vtable: 0xdd8fb0,
+        }
+    }
+
+    #[test]
+    fn flip_controller_runs_full_trace_in_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut buffer_block = 0_u32;
+        let mut sub_block = 0_u32;
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_ref_count(object, 1);
+        let mut state = NiFlipControllerState::new();
+        state.vtable = 0xdead;
+        state.sub_object_vtable_0x38 = 0xbeef;
+        state.buffer_0x50 = &mut buffer_block as *mut u32 as *mut u8;
+        state.sub_object_ptr_0x3c = &mut sub_block as *mut u32 as *mut u8;
+        state.refcount_ptr_0x34 = object;
+        let buffer = state.buffer_0x50;
+        let sub_object = state.sub_object_ptr_0x3c;
+        let state_ptr = &mut state as *mut NiFlipControllerState as usize;
+        destroy_ni_flip_controller(
+            &mut state,
+            &flip_tables(),
+            &flip_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(NI_FLIP_CONTROLLER_TABLE_WORD, 0xe2fdcc);
+        assert_eq!(
+            NI_FLIP_CONTROLLER_SUB_OBJECT_TABLE_WORD, 0xdd8fb0
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:{}", buffer as usize),
+                format!("member_reset:{}", sub_object as usize),
+                format!("dec:{}", ref_count_addr(object)),
+                format!("deleting:{}", object as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        assert!(state.buffer_0x50.is_null());
+        assert_eq!(state.sub_object_vtable_0x38, 0xdd8fb0);
+        assert_eq!(state.vtable, 0xe2fdcc);
+    }
+
+    #[test]
+    fn flip_controller_null_buffer_still_frees_and_skips_null_ref() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut sub_block = 0_u32;
+        let mut state = NiFlipControllerState::new();
+        state.sub_object_ptr_0x3c = &mut sub_block as *mut u32 as *mut u8;
+        let sub_object = state.sub_object_ptr_0x3c;
+        let state_ptr = &mut state as *mut NiFlipControllerState as usize;
+        destroy_ni_flip_controller(
+            &mut state,
+            &flip_tables(),
+            &flip_hooks(),
+            recording_ni_free,
+        );
+        // The free entry runs even with a null buffer; the
+        // member reset still runs; the null reference member is
+        // skipped by the checked release.
+        assert_eq!(
+            events(),
+            vec![
+                "ni_free:0".to_string(),
+                format!("member_reset:{}", sub_object as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        assert!(state.buffer_0x50.is_null());
+        assert_eq!(state.sub_object_vtable_0x38, 0xdd8fb0);
+    }
+
+    // --- NiExtraDataController ---
+
+    fn extra_data_hooks() -> NiExtraDataControllerTeardownHooks {
+        NiExtraDataControllerTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn extra_data_controller_releases_members_in_binary_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block_3c = [0_u32; 4];
+        let object_3c = block_3c.as_mut_ptr() as *mut u8;
+        set_ref_count(object_3c, 2);
+        let mut block_34 = [0_u32; 4];
+        let object_34 = block_34.as_mut_ptr() as *mut u8;
+        set_ref_count(object_34, 2);
+        let mut string_block = [0_u32; 4];
+        let string_base = string_block.as_mut_ptr() as *mut u8;
+        let string_data = unsafe { string_base.add(8) };
+        set_ref_count(string_base, 5);
+        let mut state = NiExtraDataControllerState::new();
+        state.vtable = 0xdead;
+        state.refcount_ptr_0x3c = object_3c;
+        state.name_value_0x38 = string_data;
+        state.refcount_ptr_0x34 = object_34;
+        let state_ptr = &mut state as *mut NiExtraDataControllerState as usize;
+        destroy_ni_extra_data_controller(
+            &mut state,
+            &NiExtraDataControllerTableWords {
+                own_vtable: 0xe313e4,
+            },
+            &extra_data_hooks(),
+            0x1000,
+        );
+        assert_eq!(NI_EXTRA_DATA_CONTROLLER_TABLE_WORD, 0xe313e4);
+        // Binary order: the 0x3c release, the string release,
+        // then the 0x34 release.
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", ref_count_addr(object_3c)),
+                format!("dec:{}", ref_count_addr(string_base)),
+                format!("dec:{}", ref_count_addr(object_34)),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        assert_eq!(state.vtable, 0xe313e4);
+    }
+
+    #[test]
+    fn extra_data_controller_sentinel_name_skips_string_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block_3c = [0_u32; 4];
+        let object_3c = block_3c.as_mut_ptr() as *mut u8;
+        set_ref_count(object_3c, 2);
+        let mut block_34 = [0_u32; 4];
+        let object_34 = block_34.as_mut_ptr() as *mut u8;
+        set_ref_count(object_34, 2);
+        let mut state = NiExtraDataControllerState::new();
+        state.refcount_ptr_0x3c = object_3c;
+        state.name_value_0x38 = 0x1000 as *mut u8;
+        state.refcount_ptr_0x34 = object_34;
+        let state_ptr = &mut state as *mut NiExtraDataControllerState as usize;
+        destroy_ni_extra_data_controller(
+            &mut state,
+            &NiExtraDataControllerTableWords {
+                own_vtable: 0xe313e4,
+            },
+            &extra_data_hooks(),
+            0x1000,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", ref_count_addr(object_3c)),
+                format!("dec:{}", ref_count_addr(object_34)),
+                format!("base:{}", state_ptr),
+            ]
+        );
+    }
+
+    #[test]
+    fn extra_data_controller_empty_members_only_run_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = NiExtraDataControllerState::new();
+        state.name_value_0x38 = 0x1000 as *mut u8;
+        let state_ptr = &mut state as *mut NiExtraDataControllerState as usize;
+        destroy_ni_extra_data_controller(
+            &mut state,
+            &NiExtraDataControllerTableWords {
+                own_vtable: 0xe313e4,
+            },
+            &extra_data_hooks(),
+            0x1000,
+        );
+        assert_eq!(events(), vec![format!("base:{}", state_ptr)]);
+    }
+
+    // --- NiMultiTargetTransformController ---
+
+    fn multi_target_hooks() -> NiMultiTargetTransformControllerTeardownHooks {
+        NiMultiTargetTransformControllerTeardownHooks {
+            blends_scalar_deleting_call: recording_blends_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn multi_target_nonzero_header_count_scalar_deletes_blends() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        // Fake blends block: header count word first, the
+        // array pointer four bytes after it.
+        let mut blends_block = [0_u32; 4];
+        let header = blends_block.as_mut_ptr() as *mut u8;
+        blends_block[0] = 3;
+        let blends = unsafe { header.add(4) };
+        let mut targets_block = 0_u32;
+        let mut state = NiMultiTargetTransformControllerState::new();
+        state.vtable = 0xdead;
+        state.blends_0x34 = blends;
+        state.targets_0x38 = &mut targets_block as *mut u32 as *mut u8;
+        let targets = state.targets_0x38;
+        let state_ptr =
+            &mut state as *mut NiMultiTargetTransformControllerState as usize;
+        destroy_ni_multi_target_transform_controller(
+            &mut state,
+            &NiMultiTargetTransformControllerTableWords {
+                own_vtable: 0xe2cebc,
+            },
+            &multi_target_hooks(),
+            recording_ni_free,
+            recording_manager_free,
+        );
+        assert_eq!(
+            NI_MULTI_TARGET_TRANSFORM_CONTROLLER_TABLE_WORD, 0xe2cebc
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("blends_call:{}:3", blends as usize),
+                format!("ni_free:{}", targets as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+        assert_eq!(state.blends_0x34, blends);
+    }
+
+    #[test]
+    fn multi_target_zero_header_count_manager_frees_header() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut blends_block = [0_u32; 4];
+        let header = blends_block.as_mut_ptr() as *mut u8;
+        blends_block[0] = 0;
+        let blends = unsafe { header.add(4) };
+        let mut targets_block = 0_u32;
+        let mut state = NiMultiTargetTransformControllerState::new();
+        state.blends_0x34 = blends;
+        state.targets_0x38 = &mut targets_block as *mut u32 as *mut u8;
+        let targets = state.targets_0x38;
+        let state_ptr =
+            &mut state as *mut NiMultiTargetTransformControllerState as usize;
+        destroy_ni_multi_target_transform_controller(
+            &mut state,
+            &NiMultiTargetTransformControllerTableWords {
+                own_vtable: 0xe2cebc,
+            },
+            &multi_target_hooks(),
+            recording_ni_free,
+            recording_manager_free,
+        );
+        // The memory manager receives the header pointer (four
+        // bytes before the array), not the array itself, and
+        // the scalar deleting call never runs.
+        assert_eq!(
+            events(),
+            vec![
+                format!("manager_free:{}", header as usize),
+                format!("ni_free:{}", targets as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+    }
+
+    #[test]
+    fn multi_target_null_blends_only_frees_targets() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut targets_block = 0_u32;
+        let mut state = NiMultiTargetTransformControllerState::new();
+        state.targets_0x38 = &mut targets_block as *mut u32 as *mut u8;
+        let targets = state.targets_0x38;
+        let state_ptr =
+            &mut state as *mut NiMultiTargetTransformControllerState as usize;
+        destroy_ni_multi_target_transform_controller(
+            &mut state,
+            &NiMultiTargetTransformControllerTableWords {
+                own_vtable: 0xe2cebc,
+            },
+            &multi_target_hooks(),
+            recording_ni_free,
+            recording_manager_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:{}", targets as usize),
+                format!("base:{}", state_ptr),
+            ]
+        );
+    }
+
+    // --- NiMaterialLibrary ---
+
+    fn material_hooks() -> NiMaterialLibraryTeardownHooks {
+        NiMaterialLibraryTeardownHooks {
+            member_teardown: recording_member_teardown,
+            decrement: recording_decrement,
+        }
+    }
+
+    #[test]
+    fn material_library_teardown_then_string_release_then_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut string_block = [0_u32; 4];
+        let string_base = string_block.as_mut_ptr() as *mut u8;
+        let string_data = unsafe { string_base.add(8) };
+        set_ref_count(string_base, 4);
+        let mut global_counter: u32 = 9;
+        let global_addr = &mut global_counter as *mut u32 as usize;
+        let mut state = NiMaterialLibraryState::new();
+        state.vtable = 0xdead;
+        state.name_value_0x08 = string_data;
+        let state_ptr = &mut state as *mut NiMaterialLibraryState as usize;
+        destroy_ni_material_library(
+            &mut state,
+            &NiMaterialLibraryTableWords {
+                own_vtable: 0xe251cc,
+            },
+            &material_hooks(),
+            0x1000,
+            &mut global_counter,
+        );
+        assert_eq!(NI_MATERIAL_LIBRARY_TABLE_WORD, 0xe251cc);
+        assert_eq!(
+            events(),
+            vec![
+                format!("member_teardown:{}", state_ptr),
+                format!("dec:{}", ref_count_addr(string_base)),
+                format!("dec:{}", global_addr),
+            ]
+        );
+        assert_eq!(ref_count(string_base), 3);
+        assert_eq!(global_counter, 8);
+        assert_eq!(state.vtable, 0xdb7764);
+    }
+
+    #[test]
+    fn material_library_sentinel_name_skips_string_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut global_counter: u32 = 1;
+        let global_addr = &mut global_counter as *mut u32 as usize;
+        let mut state = NiMaterialLibraryState::new();
+        state.name_value_0x08 = 0x1000 as *mut u8;
+        let state_ptr = &mut state as *mut NiMaterialLibraryState as usize;
+        destroy_ni_material_library(
+            &mut state,
+            &NiMaterialLibraryTableWords {
+                own_vtable: 0xe251cc,
+            },
+            &material_hooks(),
+            0x1000,
+            &mut global_counter,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("member_teardown:{}", state_ptr),
+                format!("dec:{}", global_addr),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdb7764);
+    }
+
+    // --- BSWin32TaskletData ---
+
+    fn tasklet_tables() -> BsWin32TaskletDataTableWords {
+        BsWin32TaskletDataTableWords {
+            own_vtable: 0xe01e3c,
+            second_vtable: 0xe01e28,
+        }
+    }
+
+    #[test]
+    fn tasklet_data_with_task_object_zeroes_both_slots() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut task_block = 0_u32;
+        let mut held_block = 0_u32;
+        let mut state = BsWin32TaskletDataState::new();
+        state.vtable = 0xdead;
+        state.task_object_0x08 = &mut task_block as *mut u32 as *mut u8;
+        state.holder_0x10.held_object_0x10 = &mut held_block as *mut u32 as *mut u8;
+        let holder_ptr = &mut state.holder_0x10 as *mut BsWin32TaskletHolderState as usize;
+        destroy_bs_win32_tasklet_data(
+            &mut state,
+            &tasklet_tables(),
+            recording_holder_teardown,
+        );
+        assert_eq!(BS_WIN32_TASKLET_DATA_TABLE_WORD, 0xe01e3c);
+        assert_eq!(BS_WIN32_TASKLET_DATA_SECOND_TABLE_WORD, 0xe01e28);
+        assert_eq!(
+            events(),
+            vec![format!("holder_teardown:{}", holder_ptr)]
+        );
+        assert!(state.holder_0x10.held_object_0x10.is_null());
+        assert!(state.task_object_0x08.is_null());
+        assert_eq!(state.vtable, 0xe01e28);
+    }
+
+    #[test]
+    fn tasklet_data_without_task_object_still_zeroes_holder_slot() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut held_block = 0_u32;
+        let mut state = BsWin32TaskletDataState::new();
+        state.holder_0x10.held_object_0x10 = &mut held_block as *mut u32 as *mut u8;
+        destroy_bs_win32_tasklet_data(
+            &mut state,
+            &tasklet_tables(),
+            recording_holder_teardown,
+        );
+        // The holder slot zero is unconditional; the task slot
+        // simply stays null, and the second table word is
+        // stored either way.
+        assert!(state.holder_0x10.held_object_0x10.is_null());
+        assert!(state.task_object_0x08.is_null());
+        assert_eq!(state.vtable, 0xe01e28);
+    }
+}
