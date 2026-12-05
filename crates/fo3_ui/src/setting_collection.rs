@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,350 件の
-//! 初期化関数 (25 件ずつ 54 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,360 件の
+//! 初期化関数 (25 件ずつ 54 ブロックと最終 10 件) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -2006,6 +2006,22 @@ static DIFF_MULT_HP_BY_PCN: GameSetting = GameSetting::new(0x3f80_0000, "fDiffMu
 static DIFF_MULT_HP_BY_PCH: GameSetting = GameSetting::new(0x3f40_0000, "fDiffMultHPByPCH");
 static DIFF_MULT_HP_BY_PCVH: GameSetting = GameSetting::new(0x3f00_0000, "fDiffMultHPByPCVH");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、55 番目の最終 10 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static DIFF_MULT_XPVE: GameSetting = GameSetting::new(0x3f00_0000, "fDiffMultXPVE");
+static DIFF_MULT_XPE: GameSetting = GameSetting::new(0x3f40_0000, "fDiffMultXPE");
+static DIFF_MULT_XPN: GameSetting = GameSetting::new(0x3f80_0000, "fDiffMultXPN");
+static DIFF_MULT_XPH: GameSetting = GameSetting::new(0x3fc0_0000, "fDiffMultXPH");
+static DIFF_MULT_XPVH: GameSetting = GameSetting::new(0x4000_0000, "fDiffMultXPVH");
+static SPEECH_AUTO_SUCCESS_THRESHOLD: GameSetting = GameSetting::new(0x3f4c_cccd, "fSpeechAutoSuccessThreshold");
+static SPEECH_CHALLENGE_MULTIPLIER: GameSetting = GameSetting::new(0x3f80_0000, "fSpeechChallengeMultiplier");
+static SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER: GameSetting = GameSetting::new(0x4000_0000, "fSpeechChallengeDispositionMultiplier");
+static SPEECH_CHALLENGE_SPEECH_BASE: GameSetting = GameSetting::new(0x4248_0000, "fSpeechChallengeSpeechBase");
+static SPEECH_CHALLENGE_DISPOSITION_BASE: GameSetting = GameSetting::new(0x4248_0000, "fSpeechChallengeDispositionBase");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3570,6 +3586,20 @@ pub static FIFTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &DIFF_MULT_HP_BY_PCN,
     &DIFF_MULT_HP_BY_PCH,
     &DIFF_MULT_HP_BY_PCVH,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、55 番目の最終 10 件)。
+pub static FIFTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 10] = [
+    &DIFF_MULT_XPVE,
+    &DIFF_MULT_XPE,
+    &DIFF_MULT_XPN,
+    &DIFF_MULT_XPH,
+    &DIFF_MULT_XPVH,
+    &SPEECH_AUTO_SUCCESS_THRESHOLD,
+    &SPEECH_CHALLENGE_MULTIPLIER,
+    &SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER,
+    &SPEECH_CHALLENGE_SPEECH_BASE,
+    &SPEECH_CHALLENGE_DISPOSITION_BASE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -10541,6 +10571,60 @@ pub fn initialize_setting_diff_mult_hp_by_pcvh() {
     initialize_setting(&DIFF_MULT_HP_BY_PCVH);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、55 番目の最終 10 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fDiffMultXPVE)。
+pub fn initialize_setting_diff_mult_xpve() {
+    initialize_setting(&DIFF_MULT_XPVE);
+}
+
+/// 初期化関数 (fDiffMultXPE)。
+pub fn initialize_setting_diff_mult_xpe() {
+    initialize_setting(&DIFF_MULT_XPE);
+}
+
+/// 初期化関数 (fDiffMultXPN)。
+pub fn initialize_setting_diff_mult_xpn() {
+    initialize_setting(&DIFF_MULT_XPN);
+}
+
+/// 初期化関数 (fDiffMultXPH)。
+pub fn initialize_setting_diff_mult_xph() {
+    initialize_setting(&DIFF_MULT_XPH);
+}
+
+/// 初期化関数 (fDiffMultXPVH)。
+pub fn initialize_setting_diff_mult_xpvh() {
+    initialize_setting(&DIFF_MULT_XPVH);
+}
+
+/// 初期化関数 (fSpeechAutoSuccessThreshold)。
+pub fn initialize_setting_speech_auto_success_threshold() {
+    initialize_setting(&SPEECH_AUTO_SUCCESS_THRESHOLD);
+}
+
+/// 初期化関数 (fSpeechChallengeMultiplier)。
+pub fn initialize_setting_speech_challenge_multiplier() {
+    initialize_setting(&SPEECH_CHALLENGE_MULTIPLIER);
+}
+
+/// 初期化関数 (fSpeechChallengeDispositionMultiplier)。
+pub fn initialize_setting_speech_challenge_disposition_multiplier() {
+    initialize_setting(&SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER);
+}
+
+/// 初期化関数 (fSpeechChallengeSpeechBase)。
+pub fn initialize_setting_speech_challenge_speech_base() {
+    initialize_setting(&SPEECH_CHALLENGE_SPEECH_BASE);
+}
+
+/// 初期化関数 (fSpeechChallengeDispositionBase)。
+pub fn initialize_setting_speech_challenge_disposition_base() {
+    initialize_setting(&SPEECH_CHALLENGE_DISPOSITION_BASE);
+}
+
 
 
 
@@ -14533,6 +14617,55 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fifty_fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 10] = [
+            ("fDiffMultXPVE", 0x3f00_0000),
+            ("fDiffMultXPE", 0x3f40_0000),
+            ("fDiffMultXPN", 0x3f80_0000),
+            ("fDiffMultXPH", 0x3fc0_0000),
+            ("fDiffMultXPVH", 0x4000_0000),
+            ("fSpeechAutoSuccessThreshold", 0x3f4c_cccd),
+            ("fSpeechChallengeMultiplier", 0x3f80_0000),
+            ("fSpeechChallengeDispositionMultiplier", 0x4000_0000),
+            ("fSpeechChallengeSpeechBase", 0x4248_0000),
+            ("fSpeechChallengeDispositionBase", 0x4248_0000),
+        ];
+        for (setting, (name, bits)) in FIFTY_FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(DIFF_MULT_XPVE.value_as_f32(), 0.5);
+        assert_eq!(DIFF_MULT_XPE.value_as_f32(), 0.75);
+        assert_eq!(DIFF_MULT_XPN.value_as_f32(), 1.0);
+        assert_eq!(DIFF_MULT_XPH.value_as_f32(), 1.5);
+        assert_eq!(DIFF_MULT_XPVH.value_as_f32(), 2.0);
+        assert_eq!(SPEECH_AUTO_SUCCESS_THRESHOLD.value_as_f32(), 0.8);
+        assert_eq!(SPEECH_CHALLENGE_MULTIPLIER.value_as_f32(), 1.0);
+        assert_eq!(SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER.value_as_f32(), 2.0);
+        assert_eq!(SPEECH_CHALLENGE_SPEECH_BASE.value_as_f32(), 50.0);
+        assert_eq!(SPEECH_CHALLENGE_DISPOSITION_BASE.value_as_f32(), 50.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 10);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -14599,7 +14732,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1350] = [
+        let initializers: [fn(); 1360] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -15950,6 +16083,16 @@ mod tests {
             initialize_setting_diff_mult_hp_by_pcn,
             initialize_setting_diff_mult_hp_by_pch,
             initialize_setting_diff_mult_hp_by_pcvh,
+            initialize_setting_diff_mult_xpve,
+            initialize_setting_diff_mult_xpe,
+            initialize_setting_diff_mult_xpn,
+            initialize_setting_diff_mult_xph,
+            initialize_setting_diff_mult_xpvh,
+            initialize_setting_speech_auto_success_threshold,
+            initialize_setting_speech_challenge_multiplier,
+            initialize_setting_speech_challenge_disposition_multiplier,
+            initialize_setting_speech_challenge_speech_base,
+            initialize_setting_speech_challenge_disposition_base,
         ];
         for initialize in initializers {
             initialize();
@@ -16062,8 +16205,10 @@ mod tests {
         assert_eq!(found, Some(FIFTY_THIRD_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FIFTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FIFTY_FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_FIFTH_BLOCK_SETTINGS[9].name().unwrap());
+        assert_eq!(found, Some(FIFTY_FIFTH_BLOCK_SETTINGS[9]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1350);
+            assert_eq!(collection.registered_count(), 1360);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
