@@ -322,6 +322,84 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
             StreamOp::Field("key_index"),
         ],
     },
+    LoadSaveSpec {
+        class_name: "NiBSplineColorInterpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::SubObject("color_value"),
+            StreamOp::Field("key_index"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendBoolInterpolator",
+        is_load: false,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("bool_value")],
+    },
+    LoadSaveSpec {
+        class_name: "NiBSplineInterpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("start_time"),
+            StreamOp::Field("end_time"),
+            StreamOp::Link("transform_data"),
+            StreamOp::Link("spline_basis_data"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBSplineInterpolator",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("start_time"),
+            StreamOp::Field("end_time"),
+            StreamOp::Link("transform_data"),
+            StreamOp::Link("spline_basis_data"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiCamera",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConstAssign("flags"),
+            StreamOp::Field("frustum_left"),
+            StreamOp::Field("frustum_right"),
+            StreamOp::Field("frustum_top"),
+            StreamOp::Field("frustum_bottom"),
+            StreamOp::Field("frustum_near"),
+            StreamOp::Field("frustum_far"),
+            StreamOp::Field("orthographic"),
+            StreamOp::Field("port_minimum_u"),
+            StreamOp::Field("port_maximum_u"),
+            StreamOp::Field("port_minimum_v"),
+            StreamOp::Field("port_maximum_v"),
+            StreamOp::Field("trailing_value"),
+            StreamOp::Link("scene"),
+            StreamOp::ConstAssign("item_update_count"),
+            StreamOp::ConstAssign("item_update_count"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "BSPackedAdditionalGeometryData",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("first_value"),
+            StreamOp::Field("second_value"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "BSResizableTriShape",
+        is_load: false,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("extra_value")],
+    },
+    LoadSaveSpec {
+        class_name: "BSResizableTriShape",
+        is_load: true,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("extra_value")],
+    },
 ];
 
 fn read_float(stream: &mut BinaryStream) -> f32 {
@@ -1058,6 +1136,165 @@ pub fn save_bspline_color_interpolator(
     stream.write_u32(fields.key_index as u32);
 }
 
+
+/// NiBSplineColorInterpolator's LoadBinary: the spline-interpolator
+/// base portion (supplied by the caller), then the colour value's own
+/// sub-load (four floats), then the segment key index (the mirror of
+/// its SaveBinary).
+pub fn load_bspline_color_interpolator(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> BSplineColorFields {
+    base_load(stream);
+    let color_value = read_float_array(stream);
+    let key_index = stream.read_i32();
+    BSplineColorFields {
+        color_value,
+        key_index,
+    }
+}
+
+/// NiBlendBoolInterpolator's SaveBinary: the blend-interpolator base
+/// portion, then the single bool byte (the mirror of its LoadBinary).
+pub fn save_blend_bool_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BlendBoolFields,
+) {
+    base_save(stream);
+    stream.write_u8(fields.bool_value as u8);
+}
+
+/// NiBSplineInterpolator's own fields: the start and end times, then
+/// the transform data and spline basis data objects. On load each
+/// object is resolved from the stream (supplied by the caller) and
+/// stored as its resolved object index; on save the stream records
+/// each object's link ID at the same positions (also supplied by the
+/// caller).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BSplineInterpolatorFields {
+    pub start_time: f32,
+    pub end_time: f32,
+    pub transform_data: u32,
+    pub spline_basis_data: u32,
+}
+
+pub fn load_bspline_interpolator(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+) -> BSplineInterpolatorFields {
+    base_load(stream);
+    let start_time = read_float(stream);
+    let end_time = read_float(stream);
+    let transform_data = resolve_object(stream);
+    let spline_basis_data = resolve_object(stream);
+    BSplineInterpolatorFields {
+        start_time,
+        end_time,
+        transform_data,
+        spline_basis_data,
+    }
+}
+
+pub fn save_bspline_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_link: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BSplineInterpolatorFields,
+) {
+    base_save(stream);
+    write_float(stream, fields.start_time);
+    write_float(stream, fields.end_time);
+    save_link(stream);
+    save_link(stream);
+}
+
+/// NiCamera's own fields, written after the AV-object base portion:
+/// a zero flags half-word (a constant in the original), the six view
+/// frustum bounds, the orthographic byte, the four view port bounds,
+/// and the trailing float; the stream then records the (null) scene
+/// link ID, and two zero item-update counts close the body.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CameraFields {
+    pub frustum_left: f32,
+    pub frustum_right: f32,
+    pub frustum_top: f32,
+    pub frustum_bottom: f32,
+    pub frustum_near: f32,
+    pub frustum_far: f32,
+    pub orthographic: bool,
+    pub port_minimum_u: f32,
+    pub port_maximum_u: f32,
+    pub port_minimum_v: f32,
+    pub port_maximum_v: f32,
+    pub trailing_value: f32,
+}
+
+pub fn save_camera(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_scene_link: &mut dyn FnMut(&mut BinaryStream),
+    fields: &CameraFields,
+) {
+    base_save(stream);
+    stream.write_u16(0);
+    write_float(stream, fields.frustum_left);
+    write_float(stream, fields.frustum_right);
+    write_float(stream, fields.frustum_top);
+    write_float(stream, fields.frustum_bottom);
+    write_float(stream, fields.frustum_near);
+    write_float(stream, fields.frustum_far);
+    stream.write_u8(fields.orthographic as u8);
+    write_float(stream, fields.port_minimum_u);
+    write_float(stream, fields.port_maximum_u);
+    write_float(stream, fields.port_minimum_v);
+    write_float(stream, fields.port_maximum_v);
+    write_float(stream, fields.trailing_value);
+    save_scene_link(stream);
+    stream.write_u32(0);
+    stream.write_u32(0);
+}
+
+/// BSPackedAdditionalGeometryData's SaveBinary: the
+/// additional-geometry-data base portion, then the two floats (the
+/// mirror of its LoadBinary).
+pub fn save_bs_packed_additional_geometry_data(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &PackedAdditionalGeometryDataFields,
+) {
+    base_save(stream);
+    write_float(stream, fields.first_value);
+    write_float(stream, fields.second_value);
+}
+
+/// BSResizableTriShape's own field: the extra word stored after the
+/// whole tri-shape portion.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ResizableTriShapeFields {
+    pub extra_value: u32,
+}
+
+pub fn load_resizable_tri_shape(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> ResizableTriShapeFields {
+    base_load(stream);
+    ResizableTriShapeFields {
+        extra_value: stream.read_u32(),
+    }
+}
+
+pub fn save_resizable_tri_shape(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &ResizableTriShapeFields,
+) {
+    base_save(stream);
+    stream.write_u32(fields.extra_value);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1073,15 +1310,15 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_thirty_eight_rows_with_unique_entries() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 38);
+    fn spec_table_covers_forty_six_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 46);
         let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
             .iter()
             .map(|s| (s.class_name, s.is_load))
             .collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 38);
+        assert_eq!(keys.len(), 46);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
         // Every row except NiColor SaveBinary, NiPoint2 LoadBinary,
         // NiTransform LoadBinary and the blend interpolator's array
@@ -1677,5 +1914,149 @@ mod tests {
         expected.extend(floats_bytes(&[40.0, 41.0]));
         assert_eq!(stream.buffer().len(), 9);
         assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn bspline_color_load_reads_base_color_then_key_index() {
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[0.25, 0.5, 0.75, 1.0]));
+        data.extend(3i32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_bspline_color_interpolator(&mut stream, &mut base);
+        assert_eq!(fields.color_value, [0.25, 0.5, 0.75, 1.0]);
+        assert_eq!(fields.key_index, 3);
+        assert_eq!(stream.position(), 21);
+    }
+
+    #[test]
+    fn blend_bool_save_writes_base_then_one_byte() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        save_blend_bool_interpolator(&mut stream, &mut base, &BlendBoolFields { bool_value: true });
+        assert_eq!(stream.buffer(), [0xAAu8, 1].as_slice());
+    }
+
+    #[test]
+    fn bspline_interpolator_load_reads_times_then_resolves_two_objects() {
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[1.5, 9.5]));
+        data.extend(111u32.to_le_bytes());
+        data.extend(222u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let fields = load_bspline_interpolator(&mut stream, &mut base, &mut resolve);
+        assert_eq!(fields.start_time, 1.5);
+        assert_eq!(fields.end_time, 9.5);
+        assert_eq!(fields.transform_data, 111);
+        assert_eq!(fields.spline_basis_data, 222);
+    }
+
+    #[test]
+    fn bspline_interpolator_save_writes_times_then_two_links() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut link = |s: &mut BinaryStream| {
+            s.write_u32(0x1234_5678);
+        };
+        let fields = BSplineInterpolatorFields {
+            start_time: 1.5,
+            end_time: 9.5,
+            transform_data: 111,
+            spline_basis_data: 222,
+        };
+        save_bspline_interpolator(&mut stream, &mut base, &mut link, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(floats_bytes(&[1.5, 9.5]));
+        expected.extend(0x1234_5678u32.to_le_bytes());
+        expected.extend(0x1234_5678u32.to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn camera_save_writes_flags_frustum_port_trailing_link_and_zero_counts() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut link = |s: &mut BinaryStream| {
+            s.write_u32(0x0BAD_F00D);
+        };
+        let fields = CameraFields {
+            frustum_left: -1.0,
+            frustum_right: 1.0,
+            frustum_top: 0.75,
+            frustum_bottom: -0.75,
+            frustum_near: 0.5,
+            frustum_far: 100.0,
+            orthographic: true,
+            port_minimum_u: 0.0,
+            port_maximum_u: 1.0,
+            port_minimum_v: 0.0,
+            port_maximum_v: 1.0,
+            trailing_value: 42.0,
+        };
+        save_camera(&mut stream, &mut base, &mut link, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(0u16.to_le_bytes());
+        expected.extend(floats_bytes(&[-1.0, 1.0, 0.75, -0.75, 0.5, 100.0]));
+        expected.push(1u8);
+        expected.extend(floats_bytes(&[0.0, 1.0, 0.0, 1.0]));
+        expected.extend(floats_bytes(&[42.0]));
+        expected.extend(0x0BAD_F00Du32.to_le_bytes());
+        expected.extend(0u32.to_le_bytes());
+        expected.extend(0u32.to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn packed_additional_geometry_data_save_writes_two_floats() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let fields = PackedAdditionalGeometryDataFields {
+            first_value: 7.0,
+            second_value: 8.0,
+        };
+        save_bs_packed_additional_geometry_data(&mut stream, &mut base, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(floats_bytes(&[7.0, 8.0]));
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn resizable_tri_shape_save_writes_base_then_extra_word() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let fields = ResizableTriShapeFields { extra_value: 77 };
+        save_resizable_tri_shape(&mut stream, &mut base, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(77u32.to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn resizable_tri_shape_load_reads_base_then_extra_word() {
+        let mut data = vec![0xAAu8];
+        data.extend(77u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_resizable_tri_shape(&mut stream, &mut base);
+        assert_eq!(fields.extra_value, 77);
+        assert_eq!(stream.position(), 5);
     }
 }
