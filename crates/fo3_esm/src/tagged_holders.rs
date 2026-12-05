@@ -19,6 +19,7 @@
 //! writer rows that work through the same stream member,
 //! record stack, and counter fields.
 
+use crate::actor_flags::KARMA_SCALE_TABLE;
 use crate::form_core::RecordSaveBuffer;
 
 /// A member sub-object whose stored value sits at offset
@@ -654,6 +655,412 @@ pub fn priority_for_flags(flags: u8) -> u32 {
     }
 }
 
+/// A file owner seen by its open wrapper: a filename string
+/// at offset +0x20 and a directory string at offset +0x124.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FileOpener {
+    /// The filename string.
+    pub filename: String,
+    /// The directory string.
+    pub directory: String,
+}
+
+impl FileOpener {
+    /// Open the file: the open-file operation runs (a
+    /// supplied call — that operation's body is not ported;
+    /// the call is carried here) with the directory string,
+    /// the filename string, and the two arguments, in that
+    /// order, and its result is returned.
+    pub fn open_file(
+        &self,
+        first: u32,
+        second: u32,
+        open: &mut dyn FnMut(&str, &str, u32, u32) -> bool,
+    ) -> bool {
+        open(&self.directory, &self.filename, first, second)
+    }
+}
+
+/// A form a link points at, modelled by the elements the
+/// resolution reads: its raw stored value and its type byte
+/// at offset +4.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LinkTarget {
+    /// The raw stored value (the unresolved identifier
+    /// before resolution, the form's identity after).
+    pub raw: u32,
+    /// The type byte.
+    pub kind: u8,
+}
+
+/// The reference a link is resolved against: the elements
+/// the resolution reads from it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LinkReference {
+    /// The file context the reference reports for itself.
+    pub file_context: u32,
+    /// The reference's name string.
+    pub name: String,
+    /// The dword at offset +0xc.
+    pub field_0c: u32,
+}
+
+/// The report a failed link resolution emits, in its three
+/// shapes: with the reference's name, with the reference's
+/// dword field, or with the identifier alone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LinkReport {
+    /// The identifier and the reference's name.
+    WithName(u32, String),
+    /// The identifier and the reference's dword field.
+    WithField(u32, u32),
+    /// The identifier alone (no reference).
+    Bare(u32),
+}
+
+/// A link: a target pointer at offset +4 that starts as an
+/// unresolved identifier and is resolved against a
+/// reference.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Link {
+    /// The target, when the link field is set.
+    pub target: Option<LinkTarget>,
+}
+
+impl Link {
+    /// Resolve the link: an unset field returns at once and
+    /// the reference is untouched. Otherwise the identifier
+    /// is the field's raw value; the id-remap call runs with
+    /// the identifier (passed by reference, so the remap is
+    /// observable) and the reference's file context; the
+    /// lookup call then runs with the remapped identifier
+    /// and its result replaces the field. A found target
+    /// whose type byte is neither 0x29 nor 0x55 is cleared
+    /// back to unset. When the field is unset afterwards,
+    /// exactly one report runs: with a reference, its
+    /// editor-name-length call runs first (a supplied call;
+    /// that operation's body is not ported) — a non-zero
+    /// length reports the identifier with the reference's
+    /// name, a zero length reports it with the reference's
+    /// dword field; with no reference, the identifier alone
+    /// is reported. (With the field set and no reference,
+    /// the original dereferences the absent reference for
+    /// the file context — undefined behaviour, outside the
+    /// match scope; the port passes zero as the context.)
+    pub fn resolve(
+        &mut self,
+        reference: Option<&LinkReference>,
+        remap: &mut dyn FnMut(&mut u32, u32),
+        lookup: &mut dyn FnMut(u32) -> Option<LinkTarget>,
+        editor_name_length: &mut dyn FnMut(&LinkReference) -> u32,
+        report: &mut dyn FnMut(LinkReport),
+    ) {
+        let mut target = match self.target {
+            None => return,
+            Some(target) => target,
+        };
+        let mut id = target.raw;
+        let file_context = reference.map(|r| r.file_context).unwrap_or(0);
+        remap(&mut id, file_context);
+        target = match lookup(id) {
+            None => {
+                self.target = None;
+                self.report_unresolved(id, reference, editor_name_length, report);
+                return;
+            }
+            Some(found) => found,
+        };
+        if target.kind != 0x29 && target.kind != 0x55 {
+            self.target = None;
+            self.report_unresolved(id, reference, editor_name_length, report);
+            return;
+        }
+        self.target = Some(target);
+    }
+
+    /// The report tail of the resolution: the field is
+    /// unset, and exactly one of the three report shapes
+    /// runs, as described on the resolution.
+    fn report_unresolved(
+        &self,
+        id: u32,
+        reference: Option<&LinkReference>,
+        editor_name_length: &mut dyn FnMut(&LinkReference) -> u32,
+        report: &mut dyn FnMut(LinkReport),
+    ) {
+        match reference {
+            Some(reference) => {
+                if editor_name_length(reference) != 0 {
+                    report(LinkReport::WithName(id, reference.name.clone()));
+                } else {
+                    report(LinkReport::WithField(id, reference.field_0c));
+                }
+            }
+            None => report(LinkReport::Bare(id)),
+        }
+    }
+}
+
+/// The one-time scale-table state the settings reset
+/// initializes: an initialized flag and the five scale
+/// slots, held as one explicit state (the original keeps
+/// them in globals).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ScaleTableState {
+    /// Whether the one-time initialization has run.
+    pub initialized: bool,
+    /// The five scale slots.
+    pub table: [f32; 5],
+}
+
+impl Default for ScaleTableState {
+    fn default() -> Self {
+        ScaleTableState {
+            initialized: false,
+            table: [0.0; 5],
+        }
+    }
+}
+
+/// An AI settings block: byte fields at offsets +4..+8, a
+/// dword at +0xc, byte fields at +0x10..+0x13, and a dword
+/// at +0x14. (The bytes at +9..+0xb belong to no field the
+/// reset touches.)
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AiSettingsBlock {
+    /// The byte at +4.
+    pub byte_04: u8,
+    /// The byte at +5.
+    pub byte_05: u8,
+    /// The byte at +6.
+    pub byte_06: u8,
+    /// The byte at +7.
+    pub byte_07: u8,
+    /// The byte at +8.
+    pub byte_08: u8,
+    /// The dword at +0xc.
+    pub dword_0c: u32,
+    /// The byte at +0x10.
+    pub byte_10: u8,
+    /// The byte at +0x11.
+    pub byte_11: u8,
+    /// The byte at +0x12.
+    pub byte_12: u8,
+    /// The byte at +0x13.
+    pub byte_13: u8,
+    /// The dword at +0x14.
+    pub dword_14: u32,
+}
+
+impl AiSettingsBlock {
+    /// Reset the block: the byte at +5 becomes four and
+    /// every other field becomes zero, in field order. Then,
+    /// only when the scale-table state has not been
+    /// initialized yet: the first scale value is loaded, the
+    /// initialized flag is set, the value is stored into the
+    /// first slot, and the remaining four values are stored
+    /// in order.
+    pub fn reset(&mut self, scale: &mut ScaleTableState) {
+        let was_initialized = scale.initialized;
+        self.byte_04 = 0;
+        self.byte_05 = 4;
+        self.byte_06 = 0;
+        self.byte_07 = 0;
+        self.byte_08 = 0;
+        self.dword_0c = 0;
+        self.byte_10 = 0;
+        self.byte_11 = 0;
+        self.byte_12 = 0;
+        self.byte_13 = 0;
+        self.dword_14 = 0;
+        if !was_initialized {
+            let first = KARMA_SCALE_TABLE[0];
+            scale.initialized = true;
+            scale.table[0] = first;
+            scale.table[1] = KARMA_SCALE_TABLE[1];
+            scale.table[2] = KARMA_SCALE_TABLE[2];
+            scale.table[3] = KARMA_SCALE_TABLE[3];
+            scale.table[4] = KARMA_SCALE_TABLE[4];
+        }
+    }
+}
+
+/// An owner that forwards a call to its member sub-object
+/// at offset +0x18, gated by a global flag.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MemberForwarder;
+
+impl MemberForwarder {
+    /// Forward the argument to the member (a supplied call;
+    /// the member is the call's own this, fixed by the row):
+    /// when the supplied global flag reads set, nothing
+    /// runs; when it reads clear, the member call runs with
+    /// the argument unchanged.
+    pub fn forward(
+        &self,
+        argument: u32,
+        suppressed: bool,
+        call: &mut dyn FnMut(u32),
+    ) {
+        if !suppressed {
+            call(argument);
+        }
+    }
+}
+
+/// An object seen by the dispatch rows: an identity value
+/// and the raw base value of its based sub-object at offset
+/// +0x1c (zero when absent). The sub-object's receiver sits
+/// at base + 0x90 + 0x18.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DispatchObject {
+    /// The object's identity, passed to the dispatch callee.
+    pub identity: u32,
+    /// The raw base value of the based sub-object.
+    pub base: u32,
+}
+
+impl DispatchObject {
+    /// The dispatch receiver value: the base plus 0x90, or
+    /// nothing when the base is absent or the addition wraps
+    /// to zero; the receiver itself is a further +0x18.
+    fn receiver(&self) -> Option<u32> {
+        if self.base == 0 {
+            return None;
+        }
+        let shifted = self.base.wrapping_add(0x90);
+        if shifted == 0 {
+            return None;
+        }
+        Some(shifted.wrapping_add(0x18))
+    }
+}
+
+/// Query through a based sub-object: an absent object, an
+/// absent base, or a base whose +0x90 wraps to zero all
+/// read as zero and no call runs. Otherwise the dispatch
+/// callee runs (a supplied call) with the receiver value
+/// and the object's identity, and its result is returned.
+pub fn dispatch_query(
+    object: Option<&DispatchObject>,
+    callee: &mut dyn FnMut(u32, u32) -> i32,
+) -> i32 {
+    let mut result = 0;
+    if let Some(object) = object {
+        if let Some(receiver) = object.receiver() {
+            result = callee(receiver, object.identity);
+        }
+    }
+    result
+}
+
+/// Notify through a based sub-object: an absent owner, an
+/// absent base, or a base whose +0x90 wraps to zero all run
+/// nothing. Otherwise the dispatch callee runs (a supplied
+/// call) with the receiver value and the arguments (owner
+/// identity, key, first float, second float) in order.
+pub fn dispatch_notify(
+    owner: Option<&DispatchObject>,
+    key: i32,
+    first: f32,
+    second: f32,
+    callee: &mut dyn FnMut(u32, u32, i32, f32, f32),
+) {
+    if let Some(owner) = owner {
+        if let Some(receiver) = owner.receiver() {
+            callee(receiver, owner.identity, key, first, second);
+        }
+    }
+}
+
+/// An object whose five int fields sit at byte offsets
+/// +4..+8, modelled as its twelve bytes: each field read
+/// takes a four-byte window at its offset, so the windows
+/// overlap exactly as the original's pointers do.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct IntFieldBlock {
+    /// The object's bytes.
+    pub bytes: [u8; 12],
+}
+
+impl IntFieldBlock {
+    /// Stream-load the five int fields: only when the flags
+    /// byte has bit 8 set, the int-read callee runs (a
+    /// supplied call, carrying the count of one) five times
+    /// in order, once per field offset +4, +5, +6, +7, +8,
+    /// each time on the four-byte window at that offset.
+    pub fn load_int_fields(&mut self, flags: u8, read: &mut dyn FnMut(&mut [u8])) {
+        if flags & 8 != 0 {
+            for offset in 4..=8usize {
+                read(&mut self.bytes[offset..offset + 4]);
+            }
+        }
+    }
+}
+
+/// An object whose five short fields sit at byte offsets
+/// +4..+8, modelled as its ten bytes: each field read takes
+/// a two-byte window at its offset.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ShortFieldBlock {
+    /// The object's bytes.
+    pub bytes: [u8; 10],
+}
+
+impl ShortFieldBlock {
+    /// Stream-load the five short fields: only when the
+    /// flags value has bit 8 set, the short-read callee runs
+    /// (a supplied call, carrying the count of one) five
+    /// times in order, once per field offset +4, +5, +6, +7,
+    /// +8, each time on the two-byte window at that offset.
+    pub fn load_short_fields(&mut self, flags: i32, read: &mut dyn FnMut(&mut [u8])) {
+        if flags & 8 != 0 {
+            for offset in 4..=8usize {
+                read(&mut self.bytes[offset..offset + 2]);
+            }
+        }
+    }
+}
+
+/// An owner of a twenty-byte value block at offset +4 that
+/// moves to and from a context.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ContextBlockOwner {
+    /// The value block at +4.
+    pub block: [u8; 20],
+}
+
+impl ContextBlockOwner {
+    /// Save the block to the context: only when the supplied
+    /// context flag reads set, the context's write callee
+    /// runs (a supplied call) with the block, its length of
+    /// twenty (fixed by the row), and the extra argument
+    /// zero.
+    pub fn save_to_context(
+        &self,
+        context_flag_set: bool,
+        write: &mut dyn FnMut(&[u8; 20], u32),
+    ) {
+        if context_flag_set {
+            write(&self.block, 0);
+        }
+    }
+
+    /// Load the block from the context: only when the
+    /// supplied context flag reads set, the context's read
+    /// callee runs (a supplied call) with the block and its
+    /// length of twenty (fixed by the row).
+    pub fn load_from_context(
+        &mut self,
+        context_flag_set: bool,
+        read: &mut dyn FnMut(&mut [u8; 20]),
+    ) {
+        if context_flag_set {
+            read(&mut self.block);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1069,4 +1476,296 @@ mod tests {
         assert_eq!(priority_for_flags(0xff), 5);
         assert_eq!(priority_for_flags(0xf7), 0);
     }
+    #[test]
+    fn open_file_passes_directory_filename_and_args_in_order() {
+        let opener = FileOpener {
+            filename: "plugin.esp".to_string(),
+            directory: "Data\\".to_string(),
+        };
+        let seen = std::cell::RefCell::new(Vec::new());
+        let result = opener.open_file(3, 1, &mut |path, name, first, second| {
+            seen.borrow_mut()
+                .push((path.to_string(), name.to_string(), first, second));
+            true
+        });
+        assert!(result);
+        assert_eq!(
+            *seen.borrow(),
+            [("Data\\".to_string(), "plugin.esp".to_string(), 3, 1)]
+        );
+        // The callee's result is returned untouched.
+        let result = opener.open_file(0, 0, &mut |_, _, _, _| false);
+        assert!(!result);
+    }
+
+    #[test]
+    fn resolve_link_keeps_only_the_two_accepted_kinds() {
+        let reference = LinkReference {
+            file_context: 77,
+            name: "TargetName".to_string(),
+            field_0c: 0x0c0c,
+        };
+        // Unset field: nothing runs at all.
+        let mut link = Link { target: None };
+        link.resolve(
+            Some(&reference),
+            &mut |_, _| panic!("no remap expected"),
+            &mut |_| panic!("no lookup expected"),
+            &mut |_| panic!("no name-length call expected"),
+            &mut |_| panic!("no report expected"),
+        );
+        assert_eq!(link.target, None);
+        // Accepted kind 0x29: remapped id is looked up, target kept.
+        let mut link = Link {
+            target: Some(LinkTarget { raw: 10, kind: 0 }),
+        };
+        let reports = std::cell::RefCell::new(Vec::new());
+        link.resolve(
+            Some(&reference),
+            &mut |id, context| {
+                assert_eq!(context, 77);
+                *id += 5;
+            },
+            &mut |id| {
+                assert_eq!(id, 15);
+                Some(LinkTarget { raw: 900, kind: 0x29 })
+            },
+            &mut |_| panic!("no name-length call expected"),
+            &mut |report| reports.borrow_mut().push(report),
+        );
+        assert_eq!(link.target, Some(LinkTarget { raw: 900, kind: 0x29 }));
+        assert!(reports.borrow().is_empty());
+        // Accepted kind 0x55 also kept.
+        let mut link = Link {
+            target: Some(LinkTarget { raw: 1, kind: 0 }),
+        };
+        link.resolve(
+            Some(&reference),
+            &mut |_, _| {},
+            &mut |_| Some(LinkTarget { raw: 901, kind: 0x55 }),
+            &mut |_| panic!("no name-length call expected"),
+            &mut |_| panic!("no report expected"),
+        );
+        assert_eq!(link.target, Some(LinkTarget { raw: 901, kind: 0x55 }));
+    }
+
+    #[test]
+    fn resolve_link_reports_each_unresolved_shape() {
+        let reference = LinkReference {
+            file_context: 3,
+            name: "NamedRef".to_string(),
+            field_0c: 0x0c0c,
+        };
+        // Wrong kind, reference with an editor name: name report.
+        let mut link = Link {
+            target: Some(LinkTarget { raw: 20, kind: 0 }),
+        };
+        let reports = std::cell::RefCell::new(Vec::new());
+        link.resolve(
+            Some(&reference),
+            &mut |_, _| {},
+            &mut |_| Some(LinkTarget { raw: 902, kind: 0x10 }),
+            &mut |_| 4,
+            &mut |report| reports.borrow_mut().push(report),
+        );
+        assert_eq!(link.target, None);
+        assert_eq!(
+            *reports.borrow(),
+            [LinkReport::WithName(20, "NamedRef".to_string())]
+        );
+        // Lookup misses, zero name length: field report.
+        let mut link = Link {
+            target: Some(LinkTarget { raw: 21, kind: 0 }),
+        };
+        let reports = std::cell::RefCell::new(Vec::new());
+        link.resolve(
+            Some(&reference),
+            &mut |_, _| {},
+            &mut |_| None,
+            &mut |_| 0,
+            &mut |report| reports.borrow_mut().push(report),
+        );
+        assert_eq!(link.target, None);
+        assert_eq!(*reports.borrow(), [LinkReport::WithField(21, 0x0c0c)]);
+        // No reference: bare report, no name-length call.
+        let mut link = Link {
+            target: Some(LinkTarget { raw: 22, kind: 0 }),
+        };
+        let reports = std::cell::RefCell::new(Vec::new());
+        link.resolve(
+            None,
+            &mut |_, _| {},
+            &mut |_| None,
+            &mut |_| panic!("no name-length call expected"),
+            &mut |report| reports.borrow_mut().push(report),
+        );
+        assert_eq!(link.target, None);
+        assert_eq!(*reports.borrow(), [LinkReport::Bare(22)]);
+    }
+
+    #[test]
+    fn settings_reset_zeroes_and_initializes_the_scale_table_once() {
+        let mut block = AiSettingsBlock {
+            byte_04: 9,
+            byte_05: 9,
+            byte_06: 9,
+            byte_07: 9,
+            byte_08: 9,
+            dword_0c: 9,
+            byte_10: 9,
+            byte_11: 9,
+            byte_12: 9,
+            byte_13: 9,
+            dword_14: 9,
+        };
+        let mut scale = ScaleTableState::default();
+        block.reset(&mut scale);
+        assert_eq!(
+            block,
+            AiSettingsBlock {
+                byte_05: 4,
+                ..Default::default()
+            }
+        );
+        assert!(scale.initialized);
+        assert_eq!(scale.table, [1000.0, 2.0, 1.0, 0.5, 0.0]);
+        // Second reset: fields reset again, table untouched.
+        scale.table = [7.0; 5];
+        block.byte_05 = 1;
+        block.reset(&mut scale);
+        assert_eq!(block.byte_05, 4);
+        assert_eq!(scale.table, [7.0; 5]);
+    }
+
+    #[test]
+    fn member_forward_runs_only_when_not_suppressed() {
+        let forwarder = MemberForwarder;
+        let calls = Cell::new(0);
+        forwarder.forward(42, true, &mut |_| calls.set(calls.get() + 1));
+        assert_eq!(calls.get(), 0);
+        forwarder.forward(42, false, &mut |argument| {
+            assert_eq!(argument, 42);
+            calls.set(calls.get() + 1);
+        });
+        assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
+    fn dispatch_query_gates_on_object_base_and_wrap() {
+        // Absent object.
+        assert_eq!(
+            dispatch_query(None, &mut |_, _| panic!("no call expected")),
+            0
+        );
+        // Absent base.
+        let object = DispatchObject { identity: 5, base: 0 };
+        assert_eq!(
+            dispatch_query(Some(&object), &mut |_, _| panic!("no call expected")),
+            0
+        );
+        // Base whose +0x90 wraps to zero.
+        let object = DispatchObject {
+            identity: 5,
+            base: 0xffff_ff70,
+        };
+        assert_eq!(
+            dispatch_query(Some(&object), &mut |_, _| panic!("no call expected")),
+            0
+        );
+        // Live base: receiver is base + 0x90 + 0x18, result returned.
+        let object = DispatchObject {
+            identity: 5,
+            base: 0x2000,
+        };
+        let result = dispatch_query(Some(&object), &mut |receiver, identity| {
+            assert_eq!(receiver, 0x20a8);
+            assert_eq!(identity, 5);
+            -7
+        });
+        assert_eq!(result, -7);
+    }
+
+    #[test]
+    fn dispatch_notify_gates_and_passes_arguments_in_order() {
+        let calls = std::cell::RefCell::new(Vec::new());
+        dispatch_notify(None, 1, 2.0, 3.0, &mut |_, _, _, _, _| {
+            panic!("no call expected")
+        });
+        let owner = DispatchObject { identity: 6, base: 0 };
+        dispatch_notify(Some(&owner), 1, 2.0, 3.0, &mut |_, _, _, _, _| {
+            panic!("no call expected")
+        });
+        let owner = DispatchObject {
+            identity: 6,
+            base: 0x3000,
+        };
+        dispatch_notify(Some(&owner), -2, 1.5, -0.5, &mut |receiver, identity, key, a, b| {
+            calls.borrow_mut().push((receiver, identity, key, a, b));
+        });
+        assert_eq!(*calls.borrow(), [(0x30a8, 6, -2, 1.5, -0.5)]);
+    }
+
+    #[test]
+    fn load_int_fields_reads_five_overlapping_windows_only_with_bit_eight() {
+        let mut block = IntFieldBlock { bytes: [0; 12] };
+        // Bit 8 clear: nothing runs.
+        block.load_int_fields(0xf7, &mut |_| panic!("no read expected"));
+        assert_eq!(block.bytes, [0; 12]);
+        // Bit 8 set: five reads at offsets 4..8; each read fills
+        // its window with its own offset, so later windows
+        // overwrite the earlier ones byte by byte.
+        let order = std::cell::RefCell::new(Vec::new());
+        block.load_int_fields(8, &mut |window| {
+            order.borrow_mut().push(window.len());
+            let marker = window.as_ptr() as usize;
+            for byte in window.iter_mut() {
+                *byte = marker as u8;
+            }
+        });
+        assert_eq!(*order.borrow(), [4, 4, 4, 4, 4]);
+        // The last window (offset 8) wins the final byte run.
+        let base = block.bytes.as_ptr() as usize as u8;
+        assert_eq!(block.bytes[8], base.wrapping_add(8));
+        assert_eq!(block.bytes[11], base.wrapping_add(8));
+    }
+
+    #[test]
+    fn load_short_fields_reads_five_windows_only_with_bit_eight() {
+        let mut block = ShortFieldBlock { bytes: [0; 10] };
+        block.load_short_fields(0, &mut |_| panic!("no read expected"));
+        let count = Cell::new(0);
+        block.load_short_fields(8, &mut |window| {
+            assert_eq!(window.len(), 2);
+            count.set(count.get() + 1);
+            window.copy_from_slice(&[0xab, 0xcd]);
+        });
+        assert_eq!(count.get(), 5);
+        assert_eq!(block.bytes[4..10], [0xab, 0xab, 0xab, 0xab, 0xab, 0xcd]);
+        // Other bits with bit 8 set still run; bit 8 alone decides.
+        let count = Cell::new(0);
+        block.load_short_fields(-1, &mut |_| count.set(count.get() + 1));
+        assert_eq!(count.get(), 5);
+    }
+
+    #[test]
+    fn context_block_moves_only_when_the_flag_is_set() {
+        let mut owner = ContextBlockOwner { block: [3; 20] };
+        // Flag clear: neither direction runs.
+        owner.save_to_context(false, &mut |_, _| panic!("no write expected"));
+        owner.load_from_context(false, &mut |_| panic!("no read expected"));
+        assert_eq!(owner.block, [3; 20]);
+        // Save: the block and the extra argument zero are passed.
+        let saved = std::cell::RefCell::new(Vec::new());
+        owner.save_to_context(true, &mut |block, extra| {
+            assert_eq!(extra, 0);
+            saved.borrow_mut().push(*block);
+        });
+        assert_eq!(*saved.borrow(), [[3; 20]]);
+        // Load: the block is filled through the seam.
+        owner.load_from_context(true, &mut |block| {
+            *block = [9; 20];
+        });
+        assert_eq!(owner.block, [9; 20]);
+    }
+
 }
