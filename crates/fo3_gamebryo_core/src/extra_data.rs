@@ -2347,6 +2347,7 @@ impl ExtraData {
             ExtraData::ExtraDataValue61(v) if byte_offset == 0xC => { v.value = value; true }
             ExtraData::ExtraSavedAnimation(v) if byte_offset == 0xC => { v.data = value; true }
             ExtraData::ExtraSavedHavokData(v) if byte_offset == 0xC => { v.data = value; true }
+            ExtraData::ExtraValue(v) if byte_offset == 0xC => { v.value = value as i32; true }
             _ => false,
         }
     }
@@ -2481,6 +2482,7 @@ impl ExtraData {
         match self {
             ExtraData::ExtraPackageStartLocation(v) if byte_offset == 0xC => Some(&v.location),
             ExtraData::ExtraDataValue7E(v) if byte_offset == 0xC => Some(&v.value),
+            ExtraData::ExtraDataValue3A(v) if byte_offset == 0xC => Some(&v.value),
             _ => None,
         }
     }
@@ -2508,6 +2510,7 @@ impl ExtraData {
         match self {
             ExtraData::ExtraRadius(v) if byte_offset == 0xC => { v.radius = value; true }
             ExtraData::ExtraRadiation(v) if byte_offset == 0xC => { v.radiation = value; true }
+            ExtraData::ExtraFloatValue54(v) if byte_offset == 0x14 => { v.value = value; true }
             _ => false,
         }
     }
@@ -2693,7 +2696,7 @@ impl ExtraData {
     /// on the original (uncast) argument: a missing entry differs,
     /// otherwise the two entries' type bytes are compared for
     /// inequality. Nothing else is compared at this step.
-    fn base_differs(&self, other: Option<&ExtraData>) -> bool {
+    pub fn base_differs(&self, other: Option<&ExtraData>) -> bool {
         match other {
             None => true,
             Some(e) => self.type_id() != e.type_id(),
@@ -6460,6 +6463,11 @@ impl ExtraDataList {
     pub fn field_ref_shared_for_type_126_at_dword_0(&self) -> Option<&u32> {
         self.field_ref_shared_or_none(126, 0xc)
     }
+    /// Shared reference to the payload dword 0 (byte offset 0xc)
+    /// of the type 58 entry; None when the entry is absent.
+    pub fn field_address_for_type_58_at_dword_0(&self) -> Option<&u32> {
+        self.field_ref_shared_or_none(58, 0xc)
+    }
 
     /// Shared element of the by-type flag-bit getters below: look
     /// the type up, read the payload byte at the given
@@ -6473,6 +6481,11 @@ impl ExtraDataList {
         }
     }
 
+    /// Bit 0 of the payload byte 4 (byte offset 0x10) of the
+    /// type 55 entry; 0 when the entry is absent.
+    pub fn flag_bit_0_for_type_55(&self) -> u8 {
+        self.byte_bit_or_zero(55, 0x10, 0)
+    }
     /// Bit 1 of the payload byte 4 (byte offset 0x10) of the
     /// type 55 entry; 0 when the entry is absent.
     pub fn flag_bit_1_for_type_55(&self) -> u8 {
@@ -6498,6 +6511,11 @@ impl ExtraDataList {
     /// of the type 13 entry; nothing happens when it is absent.
     pub fn set_field_for_type_13_at_dword_1(&mut self, value: u32) {
         self.set_field_dword(13, 0x10, value)
+    }
+    /// Clear the payload dword 1 (byte offset 0x10) of the
+    /// type 13 entry; nothing happens when it is absent.
+    pub fn clear_field_for_type_13_at_dword_1(&mut self) {
+        self.set_field_for_type_13_at_dword_1(0)
     }
     /// Store a value into the payload dword 2 (byte offset 0x14)
     /// of the type 25 entry; nothing happens when it is absent.
@@ -7019,6 +7037,90 @@ impl ExtraDataList {
     /// A value of zero removes the entry.
     pub fn set_or_remove_paired_object_for_type_20(&mut self, value: u32) {
         self.set_or_remove_paired_pointer(20, value)
+    }
+}
+
+impl ExtraDataList {
+    // ---- Re-homed single-shape rows (lookup-gated only) ----
+    // Each row below shares only the by-type lookup gate; its
+    // default, write target and return shape are its own and were
+    // verified element by element against the original binary.
+
+    /// Whether the list holds a type 128 entry.
+    pub fn has_entry_for_type_128(&self) -> bool {
+        self.get_by_type(128).is_some()
+    }
+
+    /// The payload word 0 (the low two bytes at byte offset 0xc)
+    /// of the type 36 entry, read as a signed word; 1 when the
+    /// entry is absent. The type 36 class holds that word itself
+    /// as its count field, so the read goes through the typed
+    /// getter for the class.
+    pub fn word_for_type_36_at_word_0(&self) -> i16 {
+        match self.get_extra_count() {
+            Some(entry) => entry.count,
+            None => 1,
+        }
+    }
+
+    /// The payload byte 0 (byte offset 0xc) of the type 14 entry
+    /// as an unsigned 32-bit value; 1 when the entry is absent.
+    pub fn byte_for_type_14_at_byte_0_or_one(&self) -> u32 {
+        self.byte_field_or(14, 0xc, 1) as u32
+    }
+
+    /// Clear the payload dword 0 (byte offset 0xc) of the type 26
+    /// entry, but only when its current value equals the argument;
+    /// nothing happens when the entry is absent or differs.
+    pub fn clear_field_for_type_26_at_dword_0_if_matches(&mut self, value: u32) {
+        if let Some(entry) = self.get_by_type_mut(26) {
+            if entry.payload_dword_at(0xC) == Some(value) {
+                entry.set_payload_dword_at(0xC, 0);
+            }
+        }
+    }
+
+    /// Store a float into the payload dword 2 (byte offset 0x14)
+    /// of the type 84 entry and return the entry itself; None,
+    /// with nothing stored, when the entry is absent.
+    pub fn set_float_for_type_84_at_dword_2_returning_entry(
+        &mut self,
+        value: f32,
+    ) -> Option<&mut ExtraData> {
+        let entry = self.get_by_type_mut(84)?;
+        entry.set_payload_float_at(0x14, value);
+        Some(entry)
+    }
+
+    /// Remove the type 23 entry when `enabled` is set, otherwise
+    /// remove the type 22 entry. The removal is the ungated
+    /// remove-by-type body itself: it unlinks the first matching
+    /// entry and clears the type's presence bit whether or not
+    /// the gated lookup would have found the entry.
+    pub fn remove_type_23_if_enabled_else_type_22(&mut self, enabled: bool) {
+        if enabled {
+            self.remove_by_type(23);
+        } else {
+            self.remove_by_type(22);
+        }
+    }
+
+    /// Set or clear bit 0 of the payload byte 4 (byte offset 0x10)
+    /// of the type 55 entry, according to `on`; the rest of the
+    /// byte is preserved. Nothing happens when the entry is absent.
+    pub fn set_bit_0_for_type_55_at_byte_4(&mut self, on: bool) {
+        let byte = match self.get_by_type(55) {
+            Some(entry) => entry.payload_byte_at(0x10).unwrap_or(0),
+            None => return,
+        };
+        let updated = if on { byte | 1 } else { byte & 0xFE };
+        self.set_byte_for_type_55_at_byte_4(updated);
+    }
+
+    /// The payload byte 0 (byte offset 0xc) of the type 74 entry;
+    /// 0xFF when the entry is absent.
+    pub fn byte_for_type_74_at_byte_0_or_ff(&self) -> u8 {
+        self.byte_field_or(74, 0xc, 0xFF)
     }
 }
 
@@ -10852,5 +10954,222 @@ mod sl6_rehome_tests {
         assert_eq!(list.entries()[1].type_id(), 15);
         assert_eq!(list.triple_window_for_type_15_at_dword_0(0x5678), [0, 0, 0]);
         assert_eq!(starting_position_dwords(&list), [0, 0, 0, 0, 0, 0]);
+    }
+}
+
+#[cfg(test)]
+mod rehome_bespoke_xd_tests {
+    use super::*;
+
+    /// Entry type bytes in list order (head first).
+    fn entry_types(list: &ExtraDataList) -> Vec<u8> {
+        list.entries().iter().map(|e| e.type_id()).collect()
+    }
+
+    #[test]
+    fn base_differs_reports_type_byte_difference() {
+        let entry = ExtraData::new_for_type_26(0);
+        // A missing other entry differs.
+        assert!(entry.base_differs(None));
+        // Same type byte: no difference, the payload is not read.
+        assert!(!entry.base_differs(Some(&ExtraData::new_for_type_26(99))));
+        // A different type byte differs.
+        assert!(entry.base_differs(Some(&ExtraData::new_for_type_12(0))));
+    }
+
+    #[test]
+    fn has_entry_for_type_128_follows_lookup() {
+        let mut list = ExtraDataList::new();
+        assert!(!list.has_entry_for_type_128());
+        list.add(ExtraData::new_for_type_128());
+        assert!(list.has_entry_for_type_128());
+        // Another type alone does not make it true.
+        let mut other = ExtraDataList::new();
+        other.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0)));
+        assert!(!other.has_entry_for_type_128());
+    }
+
+    #[test]
+    fn clear_field_for_type_13_at_dword_1_only_touches_that_dword() {
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraScript(ExtraScript::new(11, 22)));
+        list.clear_field_for_type_13_at_dword_1();
+        let entry = list.get_by_type(13).unwrap();
+        assert_eq!(entry.payload_dword_at(0xC), Some(11));
+        assert_eq!(entry.payload_dword_at(0x10), Some(0));
+        // Absent: nothing happens.
+        let mut empty = ExtraDataList::new();
+        empty.clear_field_for_type_13_at_dword_1();
+        assert!(empty.get_by_type(13).is_none());
+    }
+
+    #[test]
+    fn word_for_type_36_defaults_to_one_and_reads_signed_word() {
+        let mut list = ExtraDataList::new();
+        assert_eq!(list.word_for_type_36_at_word_0(), 1);
+        list.add(ExtraData::ExtraCount(ExtraCount::new(-2)));
+        assert_eq!(list.word_for_type_36_at_word_0(), -2);
+        let mut other = ExtraDataList::new();
+        other.add(ExtraData::ExtraCount(ExtraCount::new(5)));
+        assert_eq!(other.word_for_type_36_at_word_0(), 5);
+    }
+
+    #[test]
+    fn byte_for_type_14_defaults_to_one() {
+        let mut list = ExtraDataList::new();
+        assert_eq!(list.byte_for_type_14_at_byte_0_or_one(), 1);
+        list.add(ExtraData::ExtraIntValue0E(ExtraIntValue0E::new(0x1234_5600)));
+        assert_eq!(list.byte_for_type_14_at_byte_0_or_one(), 0);
+        let mut low = ExtraDataList::new();
+        low.add(ExtraData::ExtraIntValue0E(ExtraIntValue0E::new(0x1234_5678)));
+        assert_eq!(low.byte_for_type_14_at_byte_0_or_one(), 0x78);
+    }
+
+    #[test]
+    fn flag_bit_0_for_type_55_reads_lowest_bit_of_byte_4() {
+        let mut list = ExtraDataList::new();
+        assert_eq!(list.flag_bit_0_for_type_55(), 0);
+        list.add(ExtraData::ExtraEnableParentRef(ExtraEnableParentRef {
+            reference: 0,
+            flags: 0xFE,
+        }));
+        assert_eq!(list.flag_bit_0_for_type_55(), 0);
+        let mut set = ExtraDataList::new();
+        set.add(ExtraData::ExtraEnableParentRef(ExtraEnableParentRef {
+            reference: 0,
+            flags: 0x03,
+        }));
+        assert_eq!(set.flag_bit_0_for_type_55(), 1);
+    }
+
+    #[test]
+    fn clear_field_for_type_26_requires_a_match() {
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraValue(ExtraValue::new(42)));
+        list.clear_field_for_type_26_at_dword_0_if_matches(41);
+        assert_eq!(list.field_for_type_26_at_dword_0(), 42);
+        list.clear_field_for_type_26_at_dword_0_if_matches(42);
+        assert_eq!(list.field_for_type_26_at_dword_0(), 0);
+        // Absent: nothing happens.
+        let mut empty = ExtraDataList::new();
+        empty.clear_field_for_type_26_at_dword_0_if_matches(0);
+        assert!(empty.get_by_type(26).is_none());
+    }
+
+    #[test]
+    fn set_float_for_type_84_writes_dword_2_and_returns_entry() {
+        let mut list = ExtraDataList::new();
+        assert!(list
+            .set_float_for_type_84_at_dword_2_returning_entry(2.5)
+            .is_none());
+        list.add(ExtraData::ExtraFloatValue54(ExtraFloatValue54::new(0.0)));
+        {
+            let entry = list
+                .set_float_for_type_84_at_dword_2_returning_entry(2.5)
+                .unwrap();
+            assert_eq!(entry.payload_float_at(0x14), Some(2.5));
+        }
+        assert_eq!(list.float_for_type_84_at_dword_2(), 2.5);
+    }
+
+    #[test]
+    fn remove_type_23_if_enabled_else_type_22_picks_by_flag() {
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_22());
+        list.add(ExtraData::new_for_type_23());
+        list.remove_type_23_if_enabled_else_type_22(true);
+        // Enabled: only type 23 is gone, type 22 stays.
+        assert_eq!(entry_types(&list), vec![22]);
+        list.remove_type_23_if_enabled_else_type_22(false);
+        assert_eq!(entry_types(&list), Vec::<u8>::new());
+        // Neither type present: nothing happens.
+        let mut empty = ExtraDataList::new();
+        empty.remove_type_23_if_enabled_else_type_22(true);
+        empty.remove_type_23_if_enabled_else_type_22(false);
+        assert_eq!(entry_types(&empty), Vec::<u8>::new());
+        // Ungated removal: an entry whose presence bit is clear is
+        // still unlinked (a gated removal would leave it in place).
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_22());
+        list.mark_type(22, false);
+        list.remove_type_23_if_enabled_else_type_22(false);
+        assert_eq!(entry_types(&list), Vec::<u8>::new());
+        // Ungated removal: a presence bit set with no entry behind
+        // it is still cleared by the call.
+        let mut list = ExtraDataList::new();
+        list.mark_type(23, true);
+        assert!(list.has_type(23));
+        list.remove_type_23_if_enabled_else_type_22(true);
+        assert!(!list.has_type(23));
+    }
+
+    #[test]
+    fn is_worn_reads_the_presence_bitmap() {
+        // Type 23 only: true for both designations.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_23());
+        assert!(list.is_worn(true));
+        assert!(list.is_worn(false));
+        // Type 22 only: false for the left designation, true otherwise.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_22());
+        assert!(!list.is_worn(true));
+        assert!(list.is_worn(false));
+        // Neither type: false for both.
+        let list = ExtraDataList::new();
+        assert!(!list.is_worn(true));
+        assert!(!list.is_worn(false));
+        // Neighbouring types 21 and 24 set neither worn bit.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraIntValue15(ExtraIntValue15::new(0)));
+        list.add(ExtraData::new_for_type_24());
+        assert!(!list.is_worn(true));
+        assert!(!list.is_worn(false));
+        // The bitmap is read directly, not the chain: an entry whose
+        // presence bit is clear does not count as worn.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_22());
+        list.mark_type(22, false);
+        assert!(!list.is_worn(false));
+        // And a set presence bit counts even with no entry behind it.
+        let mut list = ExtraDataList::new();
+        list.mark_type(23, true);
+        assert!(list.is_worn(true));
+    }
+
+    #[test]
+    fn set_bit_0_for_type_55_touches_only_the_lowest_bit() {
+        let mut list = ExtraDataList::new();
+        list.set_bit_0_for_type_55_at_byte_4(true);
+        assert!(list.get_by_type(55).is_none());
+        list.add(ExtraData::ExtraEnableParentRef(ExtraEnableParentRef {
+            reference: 0x1122_3300,
+            flags: 0xFE,
+        }));
+        list.set_bit_0_for_type_55_at_byte_4(true);
+        let entry = list.get_by_type(55).unwrap();
+        assert_eq!(entry.payload_byte_at(0x10), Some(0xFF));
+        assert_eq!(entry.payload_dword_at(0xC), Some(0x1122_3300));
+        list.set_bit_0_for_type_55_at_byte_4(false);
+        assert_eq!(list.get_by_type(55).unwrap().payload_byte_at(0x10), Some(0xFE));
+    }
+
+    #[test]
+    fn byte_for_type_74_defaults_to_ff() {
+        let mut list = ExtraDataList::new();
+        assert_eq!(list.byte_for_type_74_at_byte_0_or_ff(), 0xFF);
+        list.add(ExtraData::ExtraByteValue4A(ExtraByteValue4A::new(0xDD)));
+        assert_eq!(list.byte_for_type_74_at_byte_0_or_ff(), 0xDD);
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraByteValue4A(ExtraByteValue4A::new(0x00)));
+        assert_eq!(list.byte_for_type_74_at_byte_0_or_ff(), 0x00);
+    }
+
+    #[test]
+    fn field_address_for_type_58_points_at_payload_dword_0() {
+        let mut list = ExtraDataList::new();
+        assert!(list.field_address_for_type_58_at_dword_0().is_none());
+        list.add(ExtraData::ExtraDataValue3A(ExtraDataValue3A::new(0xCAFE)));
+        assert_eq!(list.field_address_for_type_58_at_dword_0(), Some(&0xCAFE));
     }
 }
