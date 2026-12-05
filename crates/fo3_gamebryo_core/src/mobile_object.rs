@@ -11,6 +11,9 @@ pub struct MobileObjectState {
     _pad_0x0: [u8; 40],
     /// Field at byte offset 0x28.
     pub field_0x28: f32,
+    _pad_0x2c: [u8; 83],
+    /// Field at byte offset 0x7f.
+    pub field_0x7f: u8,
 }
 
 impl Default for MobileObjectState {
@@ -37,7 +40,7 @@ mod tests {
         let mut s = MobileObjectState::default();
         s.field_0x28 = 2.75;
         assert_eq!(s.field_0x28(123.5), 2.75);
-        assert_eq!(std::mem::size_of::<MobileObjectState>(), 0x2c);
+        assert_eq!(std::mem::size_of::<MobileObjectState>(), 0x80);
     }
 }
 
@@ -76,5 +79,24 @@ mod acc4_tests {
         assert_eq!(s.field_0x118(), 0xdead_beef);
         assert_eq!(std::mem::offset_of!(ProjectileState, field_0x118), 0x118);
         assert_eq!(std::mem::size_of::<ProjectileState>(), 0x11c);
+    }
+}
+
+impl MobileObjectState {
+    /// Stores the byte argument into the field at byte offset 0x7f.
+    pub fn set_field_0x7f(&mut self, value: u8) {
+        self.field_0x7f = value;
+    }
+}
+
+#[cfg(test)]
+mod gen_setters_tests {
+    use super::*;
+    #[test]
+    fn mobileobjectstate_setters() {
+        let mut s = MobileObjectState::default();
+        s.set_field_0x7f(0xa5);
+        assert_eq!(s.field_0x7f, 0xa5);
+        assert_eq!(std::mem::offset_of!(MobileObjectState, field_0x7f), 0x7f);
     }
 }
