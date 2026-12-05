@@ -3632,3 +3632,525 @@ mod s2_n1_bhk_dtor_tests {
         assert_eq!(BHK_EXTENDED_MESH_SHAPE_TABLE_WORD, 0xe7b5fc);
     }
 }
+
+// ----------------------------------------------------------------
+// The Havok constraint data destructors.
+//
+// Two constraint data bodies share one member release shape and
+// one base table word. The member release operates on a
+// reference-counted member object through its raw layout: the
+// word at byte offset 4 is a gate (the release runs only when
+// it is non-zero), the word at byte offset 6 is the reference
+// count, decremented by one, and only when the count reaches
+// zero does the member's own deleting entry (the first word of
+// its table) run on it with the deleting flag fixed at one.
+//
+// The ragdoll data body walks exactly three member slots at
+// offsets 0xe0, 0xe4 and 0xe8, skipping null slots before the
+// gate test. The generic data body walks a caller-sized array
+// of member pointers under a signed count — with NO null test
+// on the elements: the body dereferences every element the
+// count covers, so the caller guarantees they are all live.
+// After its walk it runs the teardown of the sub-object
+// embedded at offset 0x18. Both bodies restore their own table
+// word first and store the shared base table word last.
+
+/// Signature of the deleting entry run on a member object
+/// whose reference count has reached zero (the first word of
+/// the member's table). The bodies fix the deleting flag
+/// argument at one.
+pub type HavokMemberDeletingCallFn = fn(*mut u8, u32);
+
+/// Shared base table word stored at the end of both
+/// constraint data bodies.
+pub const HKP_CONSTRAINT_DATA_BASE_TABLE_WORD: usize = 0xdcc494;
+
+/// Runs the shared member release on one member object whose
+/// presence the caller has already established: when the gate
+/// word at byte offset 4 is zero nothing happens; otherwise
+/// the count word at byte offset 6 is decremented, and when it
+/// reaches zero the member's deleting entry runs with the
+/// flag fixed at one.
+fn release_havok_constraint_member(
+    object: *mut u8,
+    deleting_call: HavokMemberDeletingCallFn,
+) {
+    // The caller guarantees the object is a live member with
+    // the gate and count words at byte offsets 4 and 6.
+    let gate_word = unsafe { *(object.add(4) as *const u16) };
+    if gate_word == 0 {
+        return;
+    }
+    let count_word = unsafe { &mut *(object.add(6) as *mut u16) };
+    *count_word = count_word.wrapping_sub(1);
+    if *count_word == 0 {
+        deleting_call(object, 1);
+    }
+}
+
+/// The table words restored by the ragdoll constraint data
+/// teardown.
+pub struct HkpRagdollConstraintDataTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+    /// The shared base table word, stored at offset 0 as the
+    /// body's last step.
+    pub base_vtable: usize,
+}
+
+/// State of the ragdoll constraint data object. The destructor
+/// reads only the three member slots at offsets 0xe0..0xec and
+/// writes only the vtable word.
+#[repr(C)]
+pub struct HkpRagdollConstraintDataState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0xe0); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0xdc],
+    /// The three member object slots at offsets 0xe0, 0xe4 and
+    /// 0xe8, walked in order. Null slots are skipped; live
+    /// slots receive the shared member release. The slots are
+    /// never written.
+    pub member_slots_0xe0: [*mut u8; 3],
+}
+
+impl HkpRagdollConstraintDataState {
+    /// An empty object: no table word and all three member
+    /// slots null.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0xdc],
+            member_slots_0xe0: [ptr::null_mut(); 3],
+        }
+    }
+}
+
+/// Own class table word of the ragdoll constraint data class.
+pub const HKP_RAGDOLL_CONSTRAINT_DATA_TABLE_WORD: usize = 0xe7c094;
+
+/// Teardown for the ragdoll constraint data object. The steps
+/// run in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The three member slots at offsets 0xe0, 0xe4 and 0xe8
+///    are walked in order: a null slot is skipped; a live slot
+///    receives the shared member release (gate word test,
+///    count decrement, deleting call only at zero).
+/// 3. The shared base table word is stored at offset 0.
+///
+/// No member slot is ever written.
+pub fn destroy_hkp_ragdoll_constraint_data(
+    state: &mut HkpRagdollConstraintDataState,
+    tables: &HkpRagdollConstraintDataTableWords,
+    deleting_call: HavokMemberDeletingCallFn,
+) {
+    state.vtable = tables.own_vtable;
+    for slot in state.member_slots_0xe0.iter() {
+        let object = *slot;
+        if !object.is_null() {
+            release_havok_constraint_member(object, deleting_call);
+        }
+    }
+    state.vtable = tables.base_vtable;
+}
+
+/// Signature of the sub-object teardown entry run by the
+/// generic constraint data body after its element walk. The
+/// entry receives the sub-object embedded at offset 0x18 of
+/// the owner.
+pub type ConstraintDataSubObjectTeardownFn = fn(*mut HkpConstraintDataSubObjectState);
+
+/// State of the sub-object embedded at offset 0x18 of the
+/// generic constraint data object. Its teardown lives entirely
+/// inside the teardown entry; this body never touches its
+/// bytes.
+#[repr(C)]
+pub struct HkpConstraintDataSubObjectState {
+    /// Sub-object region (offsets 0x00..0x30 of the
+    /// sub-object); untouched by this body.
+    pub reserved_0x00: [u8; 0x30],
+}
+
+impl HkpConstraintDataSubObjectState {
+    /// An empty sub-object: a zeroed region.
+    pub const fn new() -> Self {
+        Self {
+            reserved_0x00: [0; 0x30],
+        }
+    }
+}
+
+/// The table words restored by the generic constraint data
+/// teardown.
+pub struct HkpGenericConstraintDataTableWords {
+    /// The object's own table word, restored at offset 0 after
+    /// the element count has been read for the first test.
+    pub own_vtable: usize,
+    /// The shared base table word, stored at offset 0 as the
+    /// body's last step.
+    pub base_vtable: usize,
+}
+
+/// The caller-supplied hooks for the generic constraint data
+/// teardown.
+pub struct HkpGenericConstraintDataTeardownHooks {
+    /// The deleting entry run on an element whose count
+    /// reaches zero, with the flag fixed at one.
+    pub deleting_call: HavokMemberDeletingCallFn,
+    /// The sub-object teardown entry, run on the sub-object at
+    /// offset 0x18 after the element walk.
+    pub sub_object_teardown: ConstraintDataSubObjectTeardownFn,
+}
+
+/// State of the generic constraint data object. The destructor
+/// reads the element array pointer at offset 0x4c and the
+/// signed element count at offset 0x50, and writes only the
+/// vtable word.
+#[repr(C)]
+pub struct HkpGenericConstraintDataState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x18); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x14],
+    /// Sub-object at offset 0x18, torn down by the sub-object
+    /// teardown entry after the element walk.
+    pub sub_object_0x18: HkpConstraintDataSubObjectState,
+    /// Bytes between the sub-object and the array pointer
+    /// (offsets 0x48..0x4c); the destructor never touches
+    /// them.
+    pub reserved_0x48: [u8; 4],
+    /// Element array pointer (offset 0x4c): an array of member
+    /// object pointers, re-read on every walk iteration. The
+    /// slot is never written.
+    pub elements_0x4c: *mut *mut u8,
+    /// Signed element count (offset 0x50), re-read on every
+    /// walk iteration; the walk runs while the running index
+    /// is below it, so a zero or negative count skips the walk
+    /// entirely. The field is never written.
+    pub element_count_0x50: i32,
+}
+
+impl HkpGenericConstraintDataState {
+    /// An empty object: no table word, an empty sub-object, a
+    /// null element array and a zero count.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x14],
+            sub_object_0x18: HkpConstraintDataSubObjectState::new(),
+            reserved_0x48: [0; 4],
+            elements_0x4c: ptr::null_mut(),
+            element_count_0x50: 0,
+        }
+    }
+}
+
+/// Own class table word of the generic constraint data class.
+pub const HKP_GENERIC_CONSTRAINT_DATA_TABLE_WORD: usize = 0xe803ac;
+
+/// Teardown for the generic constraint data object. The steps
+/// run in exactly this order:
+///
+/// 1. The element count at offset 0x50 is read for the first
+///    walk test.
+/// 2. The own table word is restored at offset 0.
+/// 3. The walk runs for each index below the (re-read) signed
+///    count: the element pointer is loaded from the (re-read)
+///    array at offset 0x4c and receives the shared member
+///    release — with NO null test, exactly as the body
+///    dereferences every element it covers.
+/// 4. The sub-object teardown entry runs on the sub-object at
+///    offset 0x18.
+/// 5. The shared base table word is stored at offset 0.
+pub fn destroy_hkp_generic_constraint_data(
+    state: &mut HkpGenericConstraintDataState,
+    tables: &HkpGenericConstraintDataTableWords,
+    hooks: &HkpGenericConstraintDataTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    let mut index: i32 = 0;
+    while index < state.element_count_0x50 {
+        let array = state.elements_0x4c;
+        // The caller guarantees the array holds at least
+        // `element_count_0x50` live member objects: the body
+        // dereferences each element with no null test.
+        let object = unsafe { *array.add(index as usize) };
+        release_havok_constraint_member(object, hooks.deleting_call);
+        index += 1;
+    }
+    (hooks.sub_object_teardown)(&mut state.sub_object_0x18);
+    state.vtable = tables.base_vtable;
+}
+
+#[cfg(test)]
+mod s2_n2_hkp_data_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn recording_member_deleting(object: *mut u8, flag: u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member_delete:{}:{}", object as usize, flag));
+    }
+
+    fn recording_sub_object_teardown(sub_object: *mut HkpConstraintDataSubObjectState) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("sub_teardown:{}", sub_object as usize));
+    }
+
+    /// Writes the gate word at byte offset 4 of a fake member
+    /// object living in `block`.
+    fn set_gate(block: *mut u8, gate: u16) {
+        unsafe {
+            *(block.add(4) as *mut u16) = gate;
+        }
+    }
+
+    /// Writes the count word at byte offset 6 of a fake member
+    /// object living in `block`.
+    fn set_count(block: *mut u8, count: u16) {
+        unsafe {
+            *(block.add(6) as *mut u16) = count;
+        }
+    }
+
+    fn count_of(block: *mut u8) -> u16 {
+        unsafe { *(block.add(6) as *const u16) }
+    }
+
+    fn ragdoll_tables() -> HkpRagdollConstraintDataTableWords {
+        HkpRagdollConstraintDataTableWords {
+            own_vtable: 0xe7c094,
+            base_vtable: 0xdcc494,
+        }
+    }
+
+    fn generic_tables() -> HkpGenericConstraintDataTableWords {
+        HkpGenericConstraintDataTableWords {
+            own_vtable: 0xe803ac,
+            base_vtable: 0xdcc494,
+        }
+    }
+
+    fn generic_hooks() -> HkpGenericConstraintDataTeardownHooks {
+        HkpGenericConstraintDataTeardownHooks {
+            deleting_call: recording_member_deleting,
+            sub_object_teardown: recording_sub_object_teardown,
+        }
+    }
+
+    // --- hkpRagdollConstraintData ---
+
+    #[test]
+    fn ragdoll_data_decrements_to_zero_and_deletes_member() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_gate(object, 1);
+        set_count(object, 1);
+        let mut state = HkpRagdollConstraintDataState::new();
+        state.vtable = 0xdead;
+        state.member_slots_0xe0[0] = object;
+        destroy_hkp_ragdoll_constraint_data(
+            &mut state,
+            &ragdoll_tables(),
+            recording_member_deleting,
+        );
+        assert_eq!(HKP_RAGDOLL_CONSTRAINT_DATA_TABLE_WORD, 0xe7c094);
+        assert_eq!(HKP_CONSTRAINT_DATA_BASE_TABLE_WORD, 0xdcc494);
+        assert_eq!(
+            events(),
+            vec![format!("member_delete:{}:1", object as usize)]
+        );
+        assert_eq!(count_of(object), 0);
+        assert_eq!(state.vtable, 0xdcc494);
+        // The slot itself is never written.
+        assert_eq!(state.member_slots_0xe0[0], object);
+    }
+
+    #[test]
+    fn ragdoll_data_zero_gate_word_leaves_member_untouched() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_gate(object, 0);
+        set_count(object, 1);
+        let mut state = HkpRagdollConstraintDataState::new();
+        state.member_slots_0xe0[1] = object;
+        destroy_hkp_ragdoll_constraint_data(
+            &mut state,
+            &ragdoll_tables(),
+            recording_member_deleting,
+        );
+        assert_eq!(events(), Vec::<String>::new());
+        // The count is not decremented when the gate is closed.
+        assert_eq!(count_of(object), 1);
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn ragdoll_data_nonzero_count_after_decrement_skips_delete() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_gate(object, 2);
+        set_count(object, 2);
+        let mut state = HkpRagdollConstraintDataState::new();
+        state.member_slots_0xe0[2] = object;
+        destroy_hkp_ragdoll_constraint_data(
+            &mut state,
+            &ragdoll_tables(),
+            recording_member_deleting,
+        );
+        assert_eq!(events(), Vec::<String>::new());
+        assert_eq!(count_of(object), 1);
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn ragdoll_data_walks_exactly_three_slots_and_skips_nulls() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block_a = [0_u32; 4];
+        let object_a = block_a.as_mut_ptr() as *mut u8;
+        set_gate(object_a, 1);
+        set_count(object_a, 1);
+        let mut block_b = [0_u32; 4];
+        let object_b = block_b.as_mut_ptr() as *mut u8;
+        set_gate(object_b, 1);
+        set_count(object_b, 1);
+        let mut state = HkpRagdollConstraintDataState::new();
+        // Slot order: live, null, live — both live members are
+        // reached, in slot order, and the null slot is skipped.
+        state.member_slots_0xe0[0] = object_a;
+        state.member_slots_0xe0[1] = ptr::null_mut();
+        state.member_slots_0xe0[2] = object_b;
+        destroy_hkp_ragdoll_constraint_data(
+            &mut state,
+            &ragdoll_tables(),
+            recording_member_deleting,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("member_delete:{}:1", object_a as usize),
+                format!("member_delete:{}:1", object_b as usize),
+            ]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    // --- hkpGenericConstraintData ---
+
+    #[test]
+    fn generic_data_walks_elements_then_tears_down_sub_object() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block_a = [0_u32; 4];
+        let object_a = block_a.as_mut_ptr() as *mut u8;
+        set_gate(object_a, 1);
+        set_count(object_a, 1);
+        let mut block_b = [0_u32; 4];
+        let object_b = block_b.as_mut_ptr() as *mut u8;
+        set_gate(object_b, 1);
+        set_count(object_b, 3);
+        let mut elements: [*mut u8; 2] = [object_a, object_b];
+        let mut state = HkpGenericConstraintDataState::new();
+        state.vtable = 0xdead;
+        state.elements_0x4c = elements.as_mut_ptr();
+        state.element_count_0x50 = 2;
+        let sub_ptr = &mut state.sub_object_0x18 as *mut HkpConstraintDataSubObjectState as usize;
+        destroy_hkp_generic_constraint_data(&mut state, &generic_tables(), &generic_hooks());
+        assert_eq!(HKP_GENERIC_CONSTRAINT_DATA_TABLE_WORD, 0xe803ac);
+        // The first element reaches zero and is deleted; the
+        // second is only decremented; the sub-object teardown
+        // runs after the whole walk.
+        assert_eq!(
+            events(),
+            vec![
+                format!("member_delete:{}:1", object_a as usize),
+                format!("sub_teardown:{}", sub_ptr),
+            ]
+        );
+        assert_eq!(count_of(object_b), 2);
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn generic_data_zero_gate_word_leaves_element_untouched() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut block = [0_u32; 4];
+        let object = block.as_mut_ptr() as *mut u8;
+        set_gate(object, 0);
+        set_count(object, 1);
+        let mut elements: [*mut u8; 1] = [object];
+        let mut state = HkpGenericConstraintDataState::new();
+        state.elements_0x4c = elements.as_mut_ptr();
+        state.element_count_0x50 = 1;
+        let sub_ptr = &mut state.sub_object_0x18 as *mut HkpConstraintDataSubObjectState as usize;
+        destroy_hkp_generic_constraint_data(&mut state, &generic_tables(), &generic_hooks());
+        assert_eq!(
+            events(),
+            vec![format!("sub_teardown:{}", sub_ptr)]
+        );
+        assert_eq!(count_of(object), 1);
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn generic_data_zero_count_skips_walk_but_runs_sub_teardown() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = HkpGenericConstraintDataState::new();
+        state.element_count_0x50 = 0;
+        let sub_ptr = &mut state.sub_object_0x18 as *mut HkpConstraintDataSubObjectState as usize;
+        destroy_hkp_generic_constraint_data(&mut state, &generic_tables(), &generic_hooks());
+        assert_eq!(
+            events(),
+            vec![format!("sub_teardown:{}", sub_ptr)]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+
+    #[test]
+    fn generic_data_negative_count_skips_walk_but_runs_sub_teardown() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = HkpGenericConstraintDataState::new();
+        // The count is signed and the first test is a
+        // signed less-or-equal jump: a negative count behaves
+        // exactly like zero.
+        state.element_count_0x50 = -3;
+        let sub_ptr = &mut state.sub_object_0x18 as *mut HkpConstraintDataSubObjectState as usize;
+        destroy_hkp_generic_constraint_data(&mut state, &generic_tables(), &generic_hooks());
+        assert_eq!(
+            events(),
+            vec![format!("sub_teardown:{}", sub_ptr)]
+        );
+        assert_eq!(state.vtable, 0xdcc494);
+    }
+}
