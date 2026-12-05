@@ -28,6 +28,10 @@ pub enum StreamOp {
     ConstAssign(&'static str),
     /// Stream-level epilogue call after the class's own fields.
     StreamCall,
+    /// Stream link step for the named field: on save the stream
+    /// records the field object's link ID; on load the stream resolves
+    /// the field object from the link ID it reads.
+    Link(&'static str),
 }
 
 /// The field sequence of one class's LoadBinary or SaveBinary.
@@ -259,6 +263,64 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
         class_name: "NiPSysEmitterCtlr",
         is_load: true,
         ops: &[StreamOp::BaseCall, StreamOp::StreamCall],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendInterpolator::InterpArrayItem",
+        is_load: false,
+        ops: &[
+            StreamOp::Link("controller_interpolator"),
+            StreamOp::Field("weight"),
+            StreamOp::Field("normalized_weight"),
+            StreamOp::Field("priority"),
+            StreamOp::Field("ease_spinner"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiColorInterpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::SubObject("color_value"),
+            StreamOp::Link("color_data"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiColorInterpolator",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::SubObject("color_value"),
+            StreamOp::Link("color_data"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendFloatInterpolator",
+        is_load: false,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("float_value")],
+    },
+    LoadSaveSpec {
+        class_name: "NiBSplineCompTransformInterpolator",
+        is_load: false,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("offset_and_half_range")],
+    },
+    LoadSaveSpec {
+        class_name: "NiBSplineCompFloatInterpolator",
+        is_load: false,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("offset_and_half_range")],
+    },
+    LoadSaveSpec {
+        class_name: "NiBSplineCompColorInterpolator",
+        is_load: true,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("offset_and_half_range")],
+    },
+    LoadSaveSpec {
+        class_name: "NiBSplineColorInterpolator",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::SubObject("color_value"),
+            StreamOp::Field("key_index"),
+        ],
     },
 ];
 
@@ -855,6 +917,147 @@ pub fn load_psys_emitter_ctlr(
     stream_epilogue(stream);
 }
 
+/// One item of NiBlendInterpolator's interpolator array, as written by
+/// its SaveBinary: the stream records the controller interpolator's
+/// link ID first (supplied by the caller), then the item's weight,
+/// normalized weight, single priority byte and ease spinner, in that
+/// order. The item is not a streamed object, so there is no base call.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BlendInterpItemFields {
+    pub weight: f32,
+    pub normalized_weight: f32,
+    pub priority: u8,
+    pub ease_spinner: f32,
+}
+
+pub fn save_blend_interp_item(
+    stream: &mut BinaryStream,
+    save_link: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BlendInterpItemFields,
+) {
+    save_link(stream);
+    write_float(stream, fields.weight);
+    write_float(stream, fields.normalized_weight);
+    stream.write_u8(fields.priority);
+    write_float(stream, fields.ease_spinner);
+}
+
+/// NiColorInterpolator's own fields: the four-component colour value,
+/// then the colour data object. On load the data object is resolved
+/// from the stream (supplied by the caller) and stored as its resolved
+/// object index; on save the stream records its link ID at the same
+/// position (also supplied by the caller).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ColorInterpolatorFields {
+    pub color_value: [f32; 4],
+    pub color_data: u32,
+}
+
+pub fn load_color_interpolator(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+) -> ColorInterpolatorFields {
+    base_load(stream);
+    let color_value = read_float_array(stream);
+    let color_data = resolve_object(stream);
+    ColorInterpolatorFields {
+        color_value,
+        color_data,
+    }
+}
+
+pub fn save_color_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_link: &mut dyn FnMut(&mut BinaryStream),
+    fields: &ColorInterpolatorFields,
+) {
+    base_save(stream);
+    write_float_array(stream, &fields.color_value);
+    save_link(stream);
+}
+
+/// NiBlendFloatInterpolator's SaveBinary: the blend-interpolator base
+/// portion, then the float value (the mirror of its LoadBinary).
+pub fn save_blend_float_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BlendFloatFields,
+) {
+    base_save(stream);
+    write_float(stream, fields.float_value);
+}
+
+/// NiBSplineFloatInterpolator's SaveBinary: the spline-interpolator
+/// base portion, then the float value and its control-point handle
+/// (the mirror of its LoadBinary). Chaining helper for the comp-float
+/// save below; it carries no spec entry of its own.
+pub fn save_bspline_float_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BSplineFloatFields,
+) {
+    base_save(stream);
+    write_float(stream, fields.float_value);
+    stream.write_u32(fields.float_control_point_handle);
+}
+
+/// NiBSplineCompTransformInterpolator's SaveBinary: the whole
+/// transform-interpolator chain, then the six-float offset/half-range
+/// block (the mirror of its LoadBinary).
+pub fn save_bspline_comp_transform_interpolator(
+    stream: &mut BinaryStream,
+    spline_base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BSplineCompTransformFields,
+) {
+    save_bspline_transform_interpolator(stream, spline_base_save, &fields.base);
+    write_float_array(stream, &fields.offset_and_half_range);
+}
+
+/// NiBSplineCompFloatInterpolator's SaveBinary: the whole
+/// float-interpolator chain, then the two-float offset/half-range pair
+/// (the mirror of its LoadBinary).
+pub fn save_bspline_comp_float_interpolator(
+    stream: &mut BinaryStream,
+    spline_base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BSplineCompFloatFields,
+) {
+    save_bspline_float_interpolator(stream, spline_base_save, &fields.base);
+    write_float_array(stream, &fields.offset_and_half_range);
+}
+
+/// NiBSplineCompColorInterpolator's LoadBinary: the whole
+/// colour-interpolator base chain (supplied by the caller), then the
+/// two-float offset/half-range pair (the mirror of its SaveBinary).
+pub fn load_bspline_comp_color_interpolator(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> BSplineCompColorFields {
+    base_load(stream);
+    BSplineCompColorFields {
+        offset_and_half_range: read_float_array(stream),
+    }
+}
+
+/// NiBSplineColorInterpolator's own fields: the four-component colour
+/// value, then the segment key index (signed; -1 marks no segment).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BSplineColorFields {
+    pub color_value: [f32; 4],
+    pub key_index: i32,
+}
+
+pub fn save_bspline_color_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BSplineColorFields,
+) {
+    base_save(stream);
+    write_float_array(stream, &fields.color_value);
+    stream.write_u32(fields.key_index as u32);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -870,23 +1073,27 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_thirty_rows_with_unique_entries() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 30);
+    fn spec_table_covers_thirty_eight_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 38);
         let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
             .iter()
             .map(|s| (s.class_name, s.is_load))
             .collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 30);
+        assert_eq!(keys.len(), 38);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
-        // Every row except NiColor SaveBinary, NiPoint2 LoadBinary and
-        // NiTransform LoadBinary (which have no base call) starts with
+        // Every row except NiColor SaveBinary, NiPoint2 LoadBinary,
+        // NiTransform LoadBinary and the blend interpolator's array
+        // item SaveBinary (none of which have a base call) starts with
         // the base call.
         assert!(LOAD_SAVE_SPECS
             .iter()
             .filter(|s| {
-                s.class_name != "NiColor" && s.class_name != "NiPoint2" && s.class_name != "NiTransform"
+                s.class_name != "NiColor"
+                    && s.class_name != "NiPoint2"
+                    && s.class_name != "NiTransform"
+                    && s.class_name != "NiBlendInterpolator::InterpArrayItem"
             })
             .all(|s| s.ops[0] == StreamOp::BaseCall));
     }
@@ -1303,6 +1510,157 @@ mod tests {
         };
         load_psys_emitter_ctlr(&mut stream, &mut base, &mut epilogue);
         assert_eq!(stream.position(), 2);
+    }
+
+    #[test]
+    fn blend_interp_item_save_writes_link_then_weight_normalized_priority_ease() {
+        let mut stream = BinaryStream::new_empty();
+        let mut link = |s: &mut BinaryStream| {
+            s.write_u32(0x1234_5678);
+        };
+        let fields = BlendInterpItemFields {
+            weight: 0.25,
+            normalized_weight: 0.5,
+            priority: 3,
+            ease_spinner: 1.5,
+        };
+        save_blend_interp_item(&mut stream, &mut link, &fields);
+        let mut expected = 0x1234_5678u32.to_le_bytes().to_vec();
+        expected.extend(floats_bytes(&[0.25, 0.5]));
+        expected.push(3u8);
+        expected.extend(floats_bytes(&[1.5]));
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn color_interpolator_load_reads_base_color_then_resolved_object() {
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[0.1, 0.2, 0.3, 1.0]));
+        data.extend(42u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32() + 1000;
+        let fields = load_color_interpolator(&mut stream, &mut base, &mut resolve);
+        assert_eq!(fields.color_value, [0.1, 0.2, 0.3, 1.0]);
+        assert_eq!(fields.color_data, 1042);
+        assert_eq!(stream.position(), 21);
+    }
+
+    #[test]
+    fn color_interpolator_save_writes_base_color_then_link() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut link = |s: &mut BinaryStream| {
+            s.write_u32(0x1234_5678);
+        };
+        let fields = ColorInterpolatorFields {
+            color_value: [0.1, 0.2, 0.3, 1.0],
+            color_data: 7,
+        };
+        save_color_interpolator(&mut stream, &mut base, &mut link, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(floats_bytes(&[0.1, 0.2, 0.3, 1.0]));
+        expected.extend(0x1234_5678u32.to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn blend_float_save_writes_base_then_float() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let fields = BlendFloatFields { float_value: 2.5 };
+        save_blend_float_interpolator(&mut stream, &mut base, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(floats_bytes(&[2.5]));
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn bspline_comp_transform_save_writes_chain_then_six_floats() {
+        let fields = BSplineCompTransformFields {
+            base: BSplineTransformFields {
+                transform: QuatTransformValue {
+                    translation: [1.0, 2.0, 3.0],
+                    rotation: [0.0, 0.0, 0.0, 1.0],
+                    scale: 2.5,
+                },
+                translation_handle: 11,
+                rotation_handle: 22,
+                scale_handle: 33,
+            },
+            offset_and_half_range: [10.0, 11.0, 12.0, 13.0, 14.0, 15.0],
+        };
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u32(0xDEAD_BEEF);
+        };
+        save_bspline_comp_transform_interpolator(&mut stream, &mut base, &fields);
+        let mut expected = 0xDEAD_BEEFu32.to_le_bytes().to_vec();
+        expected.extend(floats_bytes(&[1.0, 2.0, 3.0]));
+        expected.extend(floats_bytes(&[0.0, 0.0, 0.0, 1.0]));
+        expected.extend(floats_bytes(&[2.5]));
+        expected.extend(11u32.to_le_bytes());
+        expected.extend(22u32.to_le_bytes());
+        expected.extend(33u32.to_le_bytes());
+        expected.extend(floats_bytes(&[10.0, 11.0, 12.0, 13.0, 14.0, 15.0]));
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn bspline_comp_float_save_writes_chain_then_pair() {
+        let fields = BSplineCompFloatFields {
+            base: BSplineFloatFields {
+                float_value: 4.5,
+                float_control_point_handle: 3,
+            },
+            offset_and_half_range: [30.0, 31.0],
+        };
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        save_bspline_comp_float_interpolator(&mut stream, &mut base, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(floats_bytes(&[4.5]));
+        expected.extend(3u32.to_le_bytes());
+        expected.extend(floats_bytes(&[30.0, 31.0]));
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn bspline_comp_color_load_reads_pair_after_base() {
+        let mut data = vec![0xAAu8];
+        data.extend(floats_bytes(&[40.0, 41.0]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_bspline_comp_color_interpolator(&mut stream, &mut base);
+        assert_eq!(fields.offset_and_half_range, [40.0, 41.0]);
+        assert_eq!(stream.position(), 9);
+    }
+
+    #[test]
+    fn bspline_color_save_writes_base_color_then_key_index() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let fields = BSplineColorFields {
+            color_value: [0.25, 0.5, 0.75, 1.0],
+            key_index: -1,
+        };
+        save_bspline_color_interpolator(&mut stream, &mut base, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(floats_bytes(&[0.25, 0.5, 0.75, 1.0]));
+        expected.extend((-1i32).to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
     }
 
     #[test]
