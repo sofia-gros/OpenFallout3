@@ -3931,3 +3931,762 @@ mod fam4_m6a_dtor_tests {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// F4-M6b additions: the actor and creature destructor bodies. Both
+// bodies work on the raw object words at their proven offsets (the
+// proven scalar fields keep their storage types; the teardown reads
+// and writes the same words as 32-bit values), and every effect
+// outside these states is a caller-supplied hook, one per distinct
+// external call in the original trace, at its exact position.
+// Several zero stores sit inside their non-null branch in the
+// original bodies; those placements are reproduced exactly.
+// ---------------------------------------------------------------------------
+
+/// External effects of the actor teardown.
+pub struct ActorTeardownHooks {
+    /// Runs the deleting destructor of the object stored in one
+    /// pointer member (the object is destroyed through its own
+    /// table's first entry with the deleting flag set).
+    pub deleting_destroy: fn(u32),
+    /// Builds a sound handle for the member at offset 0x40 into the
+    /// caller-provided local handle (which the teardown has just
+    /// initialised to the empty handle value).
+    pub build_member_sound_handle: fn(*mut u8, *mut u8),
+    /// Reports whether one sound handle (addressed by its first
+    /// word) is valid.
+    pub sound_handle_is_valid: fn(*mut u8) -> bool,
+    /// Releases one sound handle.
+    pub sound_handle_release: fn(*mut u8),
+    /// The early global cleanup call on this actor.
+    pub run_global_cleanup: fn(*mut ActorState),
+    /// Unregisters this actor from the process manager (first of
+    /// the two manager calls in the gated block).
+    pub process_manager_unregister_first: fn(*mut ActorState),
+    /// Unregisters this actor from the process manager (second of
+    /// the two manager calls in the gated block).
+    pub process_manager_unregister_second: fn(*mut ActorState),
+    /// Unregisters this actor from the AI manager (first call).
+    pub ai_manager_unregister_first: fn(*mut ActorState),
+    /// The self detach call in the gated block.
+    pub run_self_detach: fn(*mut ActorState),
+    /// Unregisters this actor from the event manager.
+    pub event_manager_unregister: fn(*mut ActorState),
+    /// Unregisters this actor from the AI manager (second call).
+    pub ai_manager_unregister_second: fn(*mut ActorState),
+    /// Reports whether the game is exiting (the shutdown byte is
+    /// set); the inner sub-block of the gated block runs only when
+    /// this is false.
+    pub game_is_exiting: fn() -> bool,
+    /// Destroys the sub-object at offset 0x8c (forward-body form).
+    pub destroy_subobject_forward: fn(*mut u8),
+    /// Releases this actor's reference form.
+    pub release_form_reference: fn(*mut ActorState),
+    /// Runs the gated block's state update with the argument 1.
+    pub update_actor_state: fn(*mut ActorState, u32),
+    /// Runs the gated block's state reset with the argument 0.
+    pub reset_actor_state: fn(*mut ActorState, u32),
+    /// Unregisters this actor from the AI manager (third call).
+    pub ai_manager_unregister_third: fn(*mut ActorState),
+    /// Sets this actor enabled in the AI manager (argument 1).
+    pub ai_manager_set_enabled: fn(*mut ActorState, u32),
+    /// Unregisters this actor from the AI manager (fourth call).
+    pub ai_manager_unregister_fourth: fn(*mut ActorState),
+    /// Reads the state word at offset 0x28 of an external object.
+    pub read_object_state_word: fn(u32) -> u32,
+    /// Queries the global renderer object; returns zero when there
+    /// is none.
+    pub query_global_renderer: fn() -> u32,
+    /// Registers the form word with the renderer object.
+    pub renderer_register_form: fn(u32, u32),
+    /// The first of the two post-registration calls on this actor;
+    /// it runs whenever the extra object's state word is 0 or 1,
+    /// whether or not a renderer was found.
+    pub run_post_register_first: fn(*mut ActorState),
+    /// The second post-registration call on this actor; it runs
+    /// whenever the extra pointer at offset 0x60 is non-null,
+    /// inside that gate but outside the state-word gate.
+    pub run_post_register_second: fn(*mut ActorState),
+    /// Unregisters this actor from the AI manager (final call,
+    /// after the shutdown sub-block).
+    pub ai_manager_unregister_final: fn(*mut ActorState),
+    /// Clears this actor's flagged state (argument 0); runs only
+    /// when the byte at offset 0xf8 is non-zero.
+    pub clear_flagged_state: fn(*mut ActorState, u32),
+    /// The final forward cleanup call on this actor; it is not
+    /// gated on the byte at offset 0xf8.
+    pub run_final_cleanup: fn(*mut ActorState),
+    /// Destroys one of the two member objects at offsets 0xc4 and
+    /// 0xd4 (forward-body form).
+    pub destroy_member_object: fn(*mut u8),
+    /// Releases the iterator built from the member at offset 0x40
+    /// (the chained release of the member's iterator object).
+    pub release_member_iterator: fn(*mut u8),
+    /// The global notification call (arguments 0, 0).
+    pub notify_global_state: fn(*mut ActorState, u32, u32),
+    /// Destroys the intrusive list whose head is the argument.
+    pub destroy_list_head: fn(*mut u8),
+    /// Destroys one of the two member objects at offsets 0xc4 and
+    /// 0xd4 (member-destructor tail form, a different function
+    /// from the forward form).
+    pub destroy_member_object_tail: fn(*mut u8),
+    /// Destroys the sub-object at offset 0x8c (member-destructor
+    /// tail form, a different function from the forward form).
+    pub destroy_subobject_tail: fn(*mut u8),
+    /// Destroys the base member object at offset 0x80 (tail form).
+    pub destroy_base_member: fn(*mut u8),
+    /// Runs the base mobile-object teardown on this object.
+    pub destroy_base: fn(*mut ActorState),
+}
+
+impl ActorState {
+    /// The actor destructor body, in trace order. `vtable_words`
+    /// carries the six table words in offset order (0x00, 0x18,
+    /// 0x80, 0x8c, 0x9c, 0xa0). The forward body is followed by
+    /// the compiler member-destructor tail (descending teardown
+    /// states) and finally the base mobile-object teardown.
+    ///
+    /// Everything after the two pointer pairs and the early
+    /// cleanup calls sits inside the gate on bit 14 of the flags
+    /// dword at offset 0x08: when the bit is set, the body runs
+    /// only the table resets, the four deleting destroys, the
+    /// sound-handle build and release, the early cleanup, the
+    /// tail phase and the base teardown.
+    pub fn destroy(&mut self, vtable_words: [u32; 6], hooks: &ActorTeardownHooks) {
+        let state = self as *mut ActorState;
+        let base = state as *mut u8;
+        unsafe {
+            // Six table resets, in offset order.
+            teardown_write_word(base, 0x00, vtable_words[0]);
+            teardown_write_word(base, 0x18, vtable_words[1]);
+            teardown_write_word(base, 0x80, vtable_words[2]);
+            teardown_write_word(base, 0x8c, vtable_words[3]);
+            teardown_write_word(base, 0x9c, vtable_words[4]);
+            teardown_write_word(base, 0xa0, vtable_words[5]);
+            // Deleting destroys of the pointers at 0xa4 and 0xa8.
+            // No zero stores.
+            for offset in [0xa4_usize, 0xa8] {
+                let owned = teardown_read_word(base, offset);
+                if owned != 0 {
+                    (hooks.deleting_destroy)(owned);
+                }
+            }
+            // Sound handle built from the member at 0x40 into a
+            // local handle initialised to the empty value (id
+            // all-ones, byte at 4 zero, word at 8 zero); released
+            // when valid.
+            let mut local_handle = [0_u8; 0x0c];
+            let local = local_handle.as_mut_ptr();
+            teardown_write_word(local, 0x00, 0xffff_ffff);
+            local.add(4).write(0);
+            teardown_write_word(local, 0x08, 0);
+            (hooks.build_member_sound_handle)(base.add(0x40), local);
+            if (hooks.sound_handle_is_valid)(local) {
+                (hooks.sound_handle_release)(local);
+            }
+            // Early global cleanup.
+            (hooks.run_global_cleanup)(state);
+            // Deleting destroys of the pointers at 0x120 and
+            // 0x124. No zero stores.
+            for offset in [0x120_usize, 0x124] {
+                let owned = teardown_read_word(base, offset);
+                if owned != 0 {
+                    (hooks.deleting_destroy)(owned);
+                }
+            }
+            // Gated block: only when bit 14 of the flags dword at
+            // offset 0x08 is clear. The member destroys, the
+            // iterator release, the pointer at 0x184 and the
+            // global notification at the end of the forward body
+            // are inside this gate as well.
+            let flags = teardown_read_word(base, 0x08);
+            if (flags >> 14) & 1 == 0 {
+                (hooks.process_manager_unregister_first)(state);
+                (hooks.process_manager_unregister_second)(state);
+                (hooks.ai_manager_unregister_first)(state);
+                (hooks.run_self_detach)(state);
+                (hooks.event_manager_unregister)(state);
+                (hooks.ai_manager_unregister_second)(state);
+                // Shutdown sub-block: only when the game is not
+                // exiting.
+                if !(hooks.game_is_exiting)() {
+                    (hooks.destroy_subobject_forward)(base.add(0x8c));
+                    (hooks.release_form_reference)(state);
+                    (hooks.update_actor_state)(state, 1);
+                    (hooks.reset_actor_state)(state, 0);
+                    (hooks.ai_manager_unregister_third)(state);
+                    (hooks.ai_manager_set_enabled)(state, 1);
+                    (hooks.ai_manager_unregister_fourth)(state);
+                    // Extra pointer at 0x60: the registration
+                    // sequence runs only when its state word at
+                    // offset 0x28 is 0 or 1; the second
+                    // post-registration call runs whenever the
+                    // pointer is non-null.
+                    let extra = teardown_read_word(base, 0x60);
+                    if extra != 0 {
+                        let mode = (hooks.read_object_state_word)(extra);
+                        if mode == 0 || mode == 1 {
+                            let renderer = (hooks.query_global_renderer)();
+                            if renderer != 0 {
+                                let form = teardown_read_word(base, 0x0c);
+                                (hooks.renderer_register_form)(renderer, form);
+                            }
+                            (hooks.run_post_register_first)(state);
+                        }
+                        (hooks.run_post_register_second)(state);
+                    }
+                }
+                (hooks.ai_manager_unregister_final)(state);
+                // The flagged-state clear is gated on the byte at
+                // 0xf8; the final cleanup call is not.
+                if (base.add(0xf8) as *const u8).read() != 0 {
+                    (hooks.clear_flagged_state)(state, 0);
+                }
+                (hooks.run_final_cleanup)(state);
+                // Member objects at 0xc4 and 0xd4 (forward form).
+                (hooks.destroy_member_object)(base.add(0xc4));
+                (hooks.destroy_member_object)(base.add(0xd4));
+                // Iterator teardown for the member at 0x40.
+                (hooks.release_member_iterator)(base.add(0x40));
+                // Pointer at 0x184: deleting destroy; the zero
+                // store is on the non-null path only.
+                let owned = teardown_read_word(base, 0x184);
+                if owned != 0 {
+                    (hooks.deleting_destroy)(owned);
+                    teardown_write_word(base, 0x184, 0);
+                }
+                // Global notification.
+                (hooks.notify_global_state)(state, 0, 0);
+            }
+            // Tail phase, descending teardown states.
+            (hooks.destroy_list_head)(base.add(0xf0));
+            (hooks.destroy_list_head)(base.add(0xe8));
+            (hooks.destroy_member_object_tail)(base.add(0xd4));
+            (hooks.destroy_member_object_tail)(base.add(0xc4));
+            (hooks.destroy_subobject_tail)(base.add(0x8c));
+            (hooks.destroy_base_member)(base.add(0x80));
+            // Base mobile-object teardown.
+            (hooks.destroy_base)(state);
+        }
+    }
+}
+
+/// External effects of the creature teardown.
+pub struct CreatureTeardownHooks {
+    /// The global notification call (arguments 0, 0); runs only
+    /// when bit 14 of the flags dword at offset 0x08 is clear.
+    pub notify_global_state: fn(*mut CreatureState, u32, u32),
+    /// Runs the base actor teardown on this object.
+    pub destroy_base: fn(*mut CreatureState),
+}
+
+impl CreatureState {
+    /// The creature destructor body, in trace order: the six
+    /// table resets (offsets 0x00, 0x18, 0x80, 0x8c, 0x9c, 0xa0,
+    /// values in `vtable_words` in that order), the gated global
+    /// notification, and the base actor teardown. Nothing else.
+    pub fn destroy(&mut self, vtable_words: [u32; 6], hooks: &CreatureTeardownHooks) {
+        let state = self as *mut CreatureState;
+        let base = state as *mut u8;
+        unsafe {
+            teardown_write_word(base, 0x00, vtable_words[0]);
+            teardown_write_word(base, 0x18, vtable_words[1]);
+            teardown_write_word(base, 0x80, vtable_words[2]);
+            teardown_write_word(base, 0x8c, vtable_words[3]);
+            teardown_write_word(base, 0x9c, vtable_words[4]);
+            teardown_write_word(base, 0xa0, vtable_words[5]);
+            let flags = teardown_read_word(base, 0x08);
+            if (flags >> 14) & 1 == 0 {
+                (hooks.notify_global_state)(state, 0, 0);
+            }
+            (hooks.destroy_base)(state);
+        }
+    }
+}
+
+#[cfg(test)]
+mod fam4_m6b_actor_creature_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    static GAME_EXITING: Mutex<bool> = Mutex::new(false);
+    static SOUND_VALID: Mutex<bool> = Mutex::new(false);
+    static LOCAL_INIT: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static EXTRA_MODE: Mutex<u32> = Mutex::new(0);
+    static RENDERER: Mutex<u32> = Mutex::new(0);
+
+    fn log(event: String) {
+        EVENTS.lock().unwrap().push(event);
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn reset() {
+        EVENTS.lock().unwrap().clear();
+        LOCAL_INIT.lock().unwrap().clear();
+        *GAME_EXITING.lock().unwrap() = false;
+        *SOUND_VALID.lock().unwrap() = false;
+        *EXTRA_MODE.lock().unwrap() = 0;
+        *RENDERER.lock().unwrap() = 0;
+    }
+
+    fn set_word(state: *mut u8, offset: usize, value: u32) {
+        unsafe { teardown_write_word(state, offset, value) }
+    }
+
+    fn get_word(state: *const u8, offset: usize) -> u32 {
+        unsafe { teardown_read_word(state, offset) }
+    }
+
+    // -- actor hooks --------------------------------------------------------
+
+    fn a_del(value: u32) {
+        log(format!("del:{value:#x}"));
+    }
+    fn a_build(member: *mut u8, local: *mut u8) {
+        log(format!("build:{}", member as usize));
+        unsafe {
+            LOCAL_INIT.lock().unwrap().push(teardown_read_word(local, 0));
+            LOCAL_INIT.lock().unwrap().push((local.add(4) as *const u32).read_unaligned());
+            LOCAL_INIT.lock().unwrap().push(teardown_read_word(local, 8));
+        }
+    }
+    fn a_sound_valid(_handle: *mut u8) -> bool {
+        *SOUND_VALID.lock().unwrap()
+    }
+    fn a_sound_release(handle: *mut u8) {
+        log(format!("sound_release:{}", handle as usize));
+    }
+    fn a_cleanup(_state: *mut ActorState) {
+        log("global_cleanup".to_string());
+    }
+    fn a_pm1(_state: *mut ActorState) {
+        log("pm_first".to_string());
+    }
+    fn a_pm2(_state: *mut ActorState) {
+        log("pm_second".to_string());
+    }
+    fn a_ai1(_state: *mut ActorState) {
+        log("ai_first".to_string());
+    }
+    fn a_detach(_state: *mut ActorState) {
+        log("self_detach".to_string());
+    }
+    fn a_event(_state: *mut ActorState) {
+        log("event_unreg".to_string());
+    }
+    fn a_ai2(_state: *mut ActorState) {
+        log("ai_second".to_string());
+    }
+    fn a_exiting() -> bool {
+        *GAME_EXITING.lock().unwrap()
+    }
+    fn a_subobj_fwd(member: *mut u8) {
+        log(format!("subobj_fwd:{}", member as usize));
+    }
+    fn a_release_form(_state: *mut ActorState) {
+        log("release_form".to_string());
+    }
+    fn a_update(_state: *mut ActorState, arg: u32) {
+        log(format!("update:{arg}"));
+    }
+    fn a_reset(_state: *mut ActorState, arg: u32) {
+        log(format!("reset_state:{arg}"));
+    }
+    fn a_ai3(_state: *mut ActorState) {
+        log("ai_third".to_string());
+    }
+    fn a_enable(_state: *mut ActorState, arg: u32) {
+        log(format!("ai_enable:{arg}"));
+    }
+    fn a_ai4(_state: *mut ActorState) {
+        log("ai_fourth".to_string());
+    }
+    fn a_read_state(value: u32) -> u32 {
+        log(format!("read_state:{value:#x}"));
+        *EXTRA_MODE.lock().unwrap()
+    }
+    fn a_query_renderer() -> u32 {
+        log("query_renderer".to_string());
+        *RENDERER.lock().unwrap()
+    }
+    fn a_register(renderer: u32, form: u32) {
+        log(format!("register:{renderer:#x}:{form:#x}"));
+    }
+    fn a_post1(_state: *mut ActorState) {
+        log("post_first".to_string());
+    }
+    fn a_post2(_state: *mut ActorState) {
+        log("post_second".to_string());
+    }
+    fn a_ai_final(_state: *mut ActorState) {
+        log("ai_final".to_string());
+    }
+    fn a_clear_flagged(_state: *mut ActorState, arg: u32) {
+        log(format!("clear_flagged:{arg}"));
+    }
+    fn a_final_cleanup(_state: *mut ActorState) {
+        log("final_cleanup".to_string());
+    }
+    fn a_member_fwd(member: *mut u8) {
+        log(format!("member_fwd:{}", member as usize));
+    }
+    fn a_iter_release(member: *mut u8) {
+        log(format!("iter_release:{}", member as usize));
+    }
+    fn a_notify(_state: *mut ActorState, first: u32, second: u32) {
+        log(format!("notify:{first}:{second}"));
+    }
+    fn a_list_head(head: *mut u8) {
+        log(format!("list_head:{}", head as usize));
+    }
+    fn a_member_tail(member: *mut u8) {
+        log(format!("member_tail:{}", member as usize));
+    }
+    fn a_subobj_tail(member: *mut u8) {
+        log(format!("subobj_tail:{}", member as usize));
+    }
+    fn a_base_member(member: *mut u8) {
+        log(format!("base_member:{}", member as usize));
+    }
+    fn a_base(_state: *mut ActorState) {
+        log("base".to_string());
+    }
+
+    fn actor_hooks() -> ActorTeardownHooks {
+        ActorTeardownHooks {
+            deleting_destroy: a_del,
+            build_member_sound_handle: a_build,
+            sound_handle_is_valid: a_sound_valid,
+            sound_handle_release: a_sound_release,
+            run_global_cleanup: a_cleanup,
+            process_manager_unregister_first: a_pm1,
+            process_manager_unregister_second: a_pm2,
+            ai_manager_unregister_first: a_ai1,
+            run_self_detach: a_detach,
+            event_manager_unregister: a_event,
+            ai_manager_unregister_second: a_ai2,
+            game_is_exiting: a_exiting,
+            destroy_subobject_forward: a_subobj_fwd,
+            release_form_reference: a_release_form,
+            update_actor_state: a_update,
+            reset_actor_state: a_reset,
+            ai_manager_unregister_third: a_ai3,
+            ai_manager_set_enabled: a_enable,
+            ai_manager_unregister_fourth: a_ai4,
+            read_object_state_word: a_read_state,
+            query_global_renderer: a_query_renderer,
+            renderer_register_form: a_register,
+            run_post_register_first: a_post1,
+            run_post_register_second: a_post2,
+            ai_manager_unregister_final: a_ai_final,
+            clear_flagged_state: a_clear_flagged,
+            run_final_cleanup: a_final_cleanup,
+            destroy_member_object: a_member_fwd,
+            release_member_iterator: a_iter_release,
+            notify_global_state: a_notify,
+            destroy_list_head: a_list_head,
+            destroy_member_object_tail: a_member_tail,
+            destroy_subobject_tail: a_subobj_tail,
+            destroy_base_member: a_base_member,
+            destroy_base: a_base,
+        }
+    }
+
+    const TABLES: [u32; 6] = [0x7ab1_0001, 0x7ab1_0002, 0x7ab1_0003, 0x7ab1_0004, 0x7ab1_0005, 0x7ab1_0006];
+
+    fn tail_events(base: usize) -> Vec<String> {
+        vec![
+            format!("list_head:{}", base + 0xf0),
+            format!("list_head:{}", base + 0xe8),
+            format!("member_tail:{}", base + 0xd4),
+            format!("member_tail:{}", base + 0xc4),
+            format!("subobj_tail:{}", base + 0x8c),
+            format!("base_member:{}", base + 0x80),
+            "base".to_string(),
+        ]
+    }
+
+    #[test]
+    fn actor_full_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        *SOUND_VALID.lock().unwrap() = true;
+        *EXTRA_MODE.lock().unwrap() = 0;
+        *RENDERER.lock().unwrap() = 0x9e17;
+        let mut s = ActorState::default();
+        let base = &mut s as *mut ActorState as *mut u8;
+        unsafe {
+            set_word(base, 0xa4, 0xa401);
+            set_word(base, 0xa8, 0xa801);
+            set_word(base, 0x120, 0x1201);
+            set_word(base, 0x124, 0x1241);
+            set_word(base, 0x184, 0x1841);
+            set_word(base, 0x60, 0xe570);
+            set_word(base, 0x0c, 0xf001);
+            (base.add(0xf8) as *mut u8).write(1);
+        }
+        s.field_0x13c = 0x13c0_0001_u32 as i32;
+        s.destroy(TABLES, &actor_hooks());
+        let b = base as usize;
+        let mut expected = vec![
+            "del:0xa401".to_string(),
+            "del:0xa801".to_string(),
+            format!("build:{}", b + 0x40),
+        ];
+        // The local handle address is stack-local; its release is
+        // recognised by prefix instead of an exact address.
+        let got = events();
+        assert_eq!(got.len(), 40);
+        assert_eq!(got[0..3], expected[0..3]);
+        assert!(got[3].starts_with("sound_release:"), "got {}", got[3]);
+        expected = vec![
+            "global_cleanup".to_string(),
+            "del:0x1201".to_string(),
+            "del:0x1241".to_string(),
+            "pm_first".to_string(),
+            "pm_second".to_string(),
+            "ai_first".to_string(),
+            "self_detach".to_string(),
+            "event_unreg".to_string(),
+            "ai_second".to_string(),
+            format!("subobj_fwd:{}", b + 0x8c),
+            "release_form".to_string(),
+            "update:1".to_string(),
+            "reset_state:0".to_string(),
+            "ai_third".to_string(),
+            "ai_enable:1".to_string(),
+            "ai_fourth".to_string(),
+            "read_state:0xe570".to_string(),
+            "query_renderer".to_string(),
+            "register:0x9e17:0xf001".to_string(),
+            "post_first".to_string(),
+            "post_second".to_string(),
+            "ai_final".to_string(),
+            "clear_flagged:0".to_string(),
+            "final_cleanup".to_string(),
+            format!("member_fwd:{}", b + 0xc4),
+            format!("member_fwd:{}", b + 0xd4),
+            format!("iter_release:{}", b + 0x40),
+            "del:0x1841".to_string(),
+            "notify:0:0".to_string(),
+        ];
+        expected.extend(tail_events(b));
+        assert_eq!(got[4..], expected[..]);
+        // The local handle was initialised to the empty value
+        // before the build call.
+        assert_eq!(*LOCAL_INIT.lock().unwrap(), vec![0xffff_ffff, 0, 0]);
+                // Six table resets landed at their offsets.
+        for (i, offset) in [0x00_usize, 0x18, 0x80, 0x8c, 0x9c, 0xa0].iter().enumerate() {
+            assert_eq!(get_word(base, *offset), TABLES[i]);
+        }
+        // Only 0x184 was zeroed; the deleting-destroy members
+        // keep their values, and the proven field is untouched.
+        assert_eq!(get_word(base, 0x184), 0);
+        assert_eq!(get_word(base, 0xa4), 0xa401);
+        assert_eq!(get_word(base, 0xa8), 0xa801);
+        assert_eq!(get_word(base, 0x120), 0x1201);
+        assert_eq!(get_word(base, 0x124), 0x1241);
+    
+        assert_eq!(s.field_0x13c(), 0x13c0_0001_u32 as i32);
+        assert_eq!(std::mem::size_of::<ActorState>(), 0x1a0);
+    }
+
+    #[test]
+    fn actor_bit14_gate_skips_the_whole_forward_block() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        *SOUND_VALID.lock().unwrap() = true;
+        let mut s = ActorState::default();
+        let base = &mut s as *mut ActorState as *mut u8;
+        unsafe {
+            set_word(base, 0x08, 1 << 14);
+            set_word(base, 0xa4, 0xa401);
+            set_word(base, 0x120, 0x1201);
+            set_word(base, 0x184, 0x1841);
+            (base.add(0xf8) as *mut u8).write(1);
+        }
+        s.destroy(TABLES, &actor_hooks());
+        let b = base as usize;
+        let got = events();
+        // Only the unconditional steps remain: the deleting
+        // destroys before the gate, the handle build/release, the
+        // early cleanup, then the tail and the base. In
+        // particular the member destroys, the 0x184 destroy and
+        // the global notification are inside the gate.
+        assert_eq!(got.len(), 5 + 7);
+        assert_eq!(got[0], "del:0xa401");
+        assert_eq!(got[1], format!("build:{}", b + 0x40));
+        assert!(got[2].starts_with("sound_release:"));
+        assert_eq!(got[3], "global_cleanup");
+        assert_eq!(got[4], "del:0x1201");
+        assert_eq!(got[5..], tail_events(b)[..]);
+                assert_eq!(get_word(base, 0x184), 0x1841);
+    
+    }
+
+    #[test]
+    fn actor_shutdown_skips_only_the_subblock() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        *GAME_EXITING.lock().unwrap() = true;
+        let mut s = ActorState::default();
+        let base = &mut s as *mut ActorState as *mut u8;
+                set_word(base, 0x60, 0xe570);
+        set_word(base, 0x184, 0x1841);
+    
+        s.destroy(TABLES, &actor_hooks());
+        let got = events();
+        for absent in [
+            "release_form",
+            "post_first",
+            "post_second",
+            "query_renderer",
+        ] {
+            assert!(!got.iter().any(|e| e == absent), "unexpected {absent}");
+        }
+        assert!(!got.iter().any(|e| e.starts_with("subobj_fwd:")));
+        assert!(!got.iter().any(|e| e.starts_with("read_state:")));
+        // The steps after the sub-block still run.
+        for present in ["ai_final", "final_cleanup", "del:0x1841", "notify:0:0"] {
+            assert!(got.iter().any(|e| e == present), "missing {present}");
+        }
+        assert!(got.iter().any(|e| e.starts_with("member_fwd:")));
+        assert!(got.iter().any(|e| e.starts_with("iter_release:")));
+    }
+
+    #[test]
+    fn actor_flag_byte_gates_only_the_flagged_clear() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = ActorState::default();
+        // Byte at 0xf8 stays zero.
+        s.destroy(TABLES, &actor_hooks());
+        let got = events();
+        assert!(!got.iter().any(|e| e.starts_with("clear_flagged:")));
+        assert!(got.iter().any(|e| e == "final_cleanup"));
+    }
+
+    #[test]
+    fn actor_extra_object_gate_matrix() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        // Case 1: extra pointer zero — no state read, no
+        // post-registration calls.
+        reset();
+        let mut s = ActorState::default();
+        s.destroy(TABLES, &actor_hooks());
+        let got = events();
+        assert!(!got.iter().any(|e| e.starts_with("read_state:")));
+        assert!(!got.iter().any(|e| e == "post_first"));
+        assert!(!got.iter().any(|e| e == "post_second"));
+        // Case 2: state word 2 — outside the gate; only the second
+        // post-registration call runs.
+        reset();
+        *EXTRA_MODE.lock().unwrap() = 2;
+        *RENDERER.lock().unwrap() = 0x9e17;
+        let mut s = ActorState::default();
+        let base = &mut s as *mut ActorState as *mut u8;
+                set_word(base, 0x60, 0xe570);
+    
+        s.destroy(TABLES, &actor_hooks());
+        let got = events();
+        assert!(got.iter().any(|e| e == "read_state:0xe570"));
+        assert!(!got.iter().any(|e| e == "query_renderer"));
+        assert!(!got.iter().any(|e| e == "post_first"));
+        assert!(got.iter().any(|e| e == "post_second"));
+        // Case 3: state word 1, renderer query returns zero — the
+        // register call is skipped but the first post-registration
+        // call still runs.
+        reset();
+        *EXTRA_MODE.lock().unwrap() = 1;
+        *RENDERER.lock().unwrap() = 0;
+        let mut s = ActorState::default();
+        let base = &mut s as *mut ActorState as *mut u8;
+                set_word(base, 0x60, 0xe570);
+        set_word(base, 0x0c, 0xf001);
+    
+        s.destroy(TABLES, &actor_hooks());
+        let got = events();
+        assert!(got.iter().any(|e| e == "query_renderer"));
+        assert!(!got.iter().any(|e| e.starts_with("register:")));
+        assert!(got.iter().any(|e| e == "post_first"));
+        assert!(got.iter().any(|e| e == "post_second"));
+    }
+
+    #[test]
+    fn actor_sound_handle_invalid_skips_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = ActorState::default();
+        s.destroy(TABLES, &actor_hooks());
+        let got = events();
+        assert!(got.iter().any(|e| e.starts_with("build:")));
+        assert!(!got.iter().any(|e| e.starts_with("sound_release:")));
+    }
+
+    // -- creature hooks -----------------------------------------------------
+
+    fn c_notify(_state: *mut CreatureState, first: u32, second: u32) {
+        log(format!("notify:{first}:{second}"));
+    }
+    fn c_base(_state: *mut CreatureState) {
+        log("base".to_string());
+    }
+
+    fn creature_hooks() -> CreatureTeardownHooks {
+        CreatureTeardownHooks {
+            notify_global_state: c_notify,
+            destroy_base: c_base,
+        }
+    }
+
+    #[test]
+    fn creature_full_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = CreatureState::default();
+        s.field_0x1a0 = 0x5a;
+        s.destroy(TABLES, &creature_hooks());
+        assert_eq!(events(), vec!["notify:0:0", "base"]);
+        let base = &s as *const CreatureState as *const u8;
+                for (i, offset) in [0x00_usize, 0x18, 0x80, 0x8c, 0x9c, 0xa0].iter().enumerate() {
+            assert_eq!(get_word(base, *offset), TABLES[i]);
+        }
+    
+        // The proven byte past the actor size is untouched.
+        assert_eq!(s.field_0x1a0(), 0x5a);
+        assert_eq!(std::mem::size_of::<CreatureState>(), 0x1a1);
+    }
+
+    #[test]
+    fn creature_bit14_gate_skips_notification() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = CreatureState::default();
+        let base = &mut s as *mut CreatureState as *mut u8;
+                set_word(base, 0x08, 1 << 14);
+    
+        s.destroy(TABLES, &creature_hooks());
+        assert_eq!(events(), vec!["base"]);
+    }
+
+    #[test]
+    fn creature_default_state_runs_only_notification_and_base() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset();
+        let mut s = CreatureState::default();
+        s.destroy([0; 6], &creature_hooks());
+        assert_eq!(events(), vec!["notify:0:0", "base"]);
+        // With zero table words supplied the resets write zeros,
+        // so the whole state stays zero.
+        let base = &s as *const CreatureState as *const u8;
+                assert_eq!(get_word(base, 0x40), 0);
+        assert_eq!(get_word(base, 0x100), 0);
+        assert_eq!(get_word(base, 0x184), 0);
+    
+    }
+}
