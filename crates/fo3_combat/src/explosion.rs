@@ -86,3 +86,46 @@ mod tests {
         assert_eq!(outside.damage, 0.0);
     }
 }
+
+/// Runtime explosion object state: the field-access layer of the
+/// Explosion class (distinct from the ESM record data above).
+/// Its proven field is the pointer-sized member at 0xc8, proven
+/// by a value-returning accessor that loads the dword at 0xc8.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct ExplosionState {
+    _pad_0x0: [u8; 200],
+    /// Field at byte offset 0xc8.
+    pub field_0xc8: i32,
+}
+
+impl Default for ExplosionState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl ExplosionState {
+    /// Value of the field at byte offset 0xc8.
+    pub fn field_0xc8(&self) -> i32 {
+        self.field_0xc8
+    }
+}
+
+#[cfg(test)]
+mod acc6_tests {
+    use super::*;
+
+    #[test]
+    fn acc6_explosion_field() {
+        let mut s = ExplosionState::default();
+        s.field_0xc8 = 0x0102_0304;
+        assert_eq!(s.field_0xc8(), 0x0102_0304);
+        let base = &s as *const ExplosionState as usize;
+        let addr = &s.field_0xc8 as *const i32 as usize;
+        assert_eq!(addr - base, 0xc8);
+        assert_eq!(std::mem::size_of::<ExplosionState>(), 0xcc);
+    }
+}
