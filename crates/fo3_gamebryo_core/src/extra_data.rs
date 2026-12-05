@@ -1766,6 +1766,74 @@ impl ExtraDataValue10 {
     pub fn new(value: u32) -> Self { Self { value } }
 }
 
+/// Per-type extra data class for type byte 0x7C (guarded reference
+/// list). The payload is a single dynamic array object held inline:
+/// a buffer of handle values with a count and a capacity. The
+/// registration row appends one handle value (the dword stored at
+/// the argument object's first payload word) when it is not
+/// already recorded; the entry is created empty.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraGuardedRefData {
+    pub entries: Vec<u32>,
+}
+impl ExtraGuardedRefData {
+    pub fn new(entries: Vec<u32>) -> Self { Self { entries } }
+}
+
+/// Per-type extra data class for type byte 0x02 (cell 3D node).
+/// The payload is a single reference-counted object handle at the
+/// first payload word, zero when the entry is created. The port
+/// stores the handle value itself; releasing the previously held
+/// object when the value is replaced is modelled as the value
+/// replacement itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraCell3D {
+    pub cell_node: u32,
+}
+impl ExtraCell3D {
+    pub fn new(cell_node: u32) -> Self { Self { cell_node } }
+}
+
+/// Per-type extra data class for type byte 0x01 (Havok data). The
+/// payload is two reference-counted object handles: the first at
+/// the first payload word (seeded from the entry constructor's
+/// argument), the second at the second payload word (zero at
+/// creation). The port stores the handle values themselves;
+/// releasing a previously held object when a value is replaced is
+/// modelled as the value replacement itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraHavok {
+    pub first_ref: u32,
+    pub second_ref: u32,
+}
+impl ExtraHavok {
+    pub fn new(first_ref: u32, second_ref: u32) -> Self { Self { first_ref, second_ref } }
+}
+
+/// Per-type extra data class for type byte 0x0A (cell canopy
+/// shadow mask). The payload is a plain state dword at the first
+/// payload word, a reference-counted texture handle at the second
+/// (the port stores the handle value itself; releasing the
+/// previously held object on replacement is modelled as the value
+/// replacement itself), and an eight-byte rectangle region at the
+/// third and fourth payload words, which the registration row
+/// hands out by address. The constructor stores zero into the
+/// rectangle's second word; it never stores the first word, whose
+/// creation value is therefore not defined by the original code
+/// -- the zero held here for it is a modelling choice, not a
+/// proven default.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraCellCanopyShadowMask {
+    pub state: i32,
+    pub texture: u32,
+    pub rect: [u32; 2],
+}
+impl ExtraCellCanopyShadowMask {
+    pub fn new(state: i32, texture: u32, rect: [u32; 2]) -> Self {
+        Self { state, texture, rect }
+    }
+}
+
 /// Per-type extra data class for type byte 0x29.
 /// Partial model: only the payload dword at +0x0C is held, which is
 /// the one word the by-type field accessors read for this type; the
@@ -2104,6 +2172,10 @@ pub enum ExtraData {
     ExtraDataValue3A(ExtraDataValue3A),
     ExtraDataValue43(ExtraDataValue43),
     ExtraWaterZoneMap(ExtraWaterZoneMap),
+    ExtraGuardedRefData(ExtraGuardedRefData),
+    ExtraCell3D(ExtraCell3D),
+    ExtraHavok(ExtraHavok),
+    ExtraCellCanopyShadowMask(ExtraCellCanopyShadowMask),
 }
 
 impl ExtraData {
@@ -2235,6 +2307,10 @@ impl ExtraData {
             ExtraData::ExtraDataValue3A(_) => 0x3A,
             ExtraData::ExtraDataValue43(_) => 0x43,
             ExtraData::ExtraWaterZoneMap(_) => 0x7E,
+            ExtraData::ExtraGuardedRefData(_) => 0x7C,
+            ExtraData::ExtraCell3D(_) => 0x02,
+            ExtraData::ExtraHavok(_) => 0x01,
+            ExtraData::ExtraCellCanopyShadowMask(_) => 0x0A,
         }
     }
 
@@ -2331,6 +2407,11 @@ impl ExtraData {
             ExtraData::ExtraDataValue75(v) if byte_offset == 0xC => Some(v.value as u32),
             ExtraData::ExtraDataValue3A(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue43(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraCellCanopyShadowMask(v) if matches!(byte_offset, 0xC | 0x10) => Some(match byte_offset {
+                0xC => v.state as u32,
+                0x10 => v.texture,
+                _ => unreachable!(),
+            }),
             _ => None,
         }
     }
@@ -2542,8 +2623,10 @@ impl ExtraData {
     }
 
     /// entry-relative byte offset, for the classes whose payload
-    /// address the by-type address getters return (all at offset
-    /// 0x0C). Classes whose entry word at the offset is a pointer
+    /// address the by-type address getters return (at offset 0x0C,
+    /// except the canopy shadow mask, whose handed-out address is
+    /// its rectangle region at 0x14). Classes whose entry word at
+    /// the offset is a pointer
     /// to a separately held object expose no such reference: the
     /// pointer itself is not a payload dword of this model. The
     /// water-zone map is the one exception: its payload is the
@@ -2556,6 +2639,7 @@ impl ExtraData {
             ExtraData::ExtraPackageStartLocation(v) if byte_offset == 0xC => Some(&v.location),
             ExtraData::ExtraWaterZoneMap(v) if byte_offset == 0xC => Some(&v.current),
             ExtraData::ExtraDataValue3A(v) if byte_offset == 0xC => Some(&v.value),
+            ExtraData::ExtraCellCanopyShadowMask(v) if byte_offset == 0x14 => Some(&v.rect[0]),
             _ => None,
         }
     }
@@ -2748,6 +2832,10 @@ impl ExtraData {
             (ExtraData::ExtraDataValue3A(a), ExtraData::ExtraDataValue3A(b)) => a != b,
             (ExtraData::ExtraDataValue43(a), ExtraData::ExtraDataValue43(b)) => a != b,
             (ExtraData::ExtraWaterZoneMap(a), ExtraData::ExtraWaterZoneMap(b)) => a != b,
+            (ExtraData::ExtraGuardedRefData(a), ExtraData::ExtraGuardedRefData(b)) => a != b,
+            (ExtraData::ExtraCell3D(a), ExtraData::ExtraCell3D(b)) => a != b,
+            (ExtraData::ExtraHavok(a), ExtraData::ExtraHavok(b)) => a != b,
+            (ExtraData::ExtraCellCanopyShadowMask(a), ExtraData::ExtraCellCanopyShadowMask(b)) => a != b,
             (ExtraData::ExtraEditorID(a), ExtraData::ExtraEditorID(b)) => a != b,
             (ExtraData::ExtraDataValue38(a), ExtraData::ExtraDataValue38(b)) => a != b,
             (ExtraData::ExtraDataValue52(a), ExtraData::ExtraDataValue52(b)) => a != b,
@@ -4391,6 +4479,34 @@ impl ExtraDataList {
     pub fn get_extra_data_value10_mut(&mut self) -> Option<&mut ExtraDataValue10> {
         match self.get_by_type_mut(0x10) { Some(ExtraData::ExtraDataValue10(v)) => Some(v), _ => None }
     }
+    /// Typed getter for type byte 0x7C.
+    pub fn get_extra_guarded_ref_data(&self) -> Option<&ExtraGuardedRefData> {
+        match self.get_by_type(0x7C) { Some(ExtraData::ExtraGuardedRefData(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_guarded_ref_data_mut(&mut self) -> Option<&mut ExtraGuardedRefData> {
+        match self.get_by_type_mut(0x7C) { Some(ExtraData::ExtraGuardedRefData(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x02.
+    pub fn get_extra_cell3_d(&self) -> Option<&ExtraCell3D> {
+        match self.get_by_type(0x02) { Some(ExtraData::ExtraCell3D(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_cell3_d_mut(&mut self) -> Option<&mut ExtraCell3D> {
+        match self.get_by_type_mut(0x02) { Some(ExtraData::ExtraCell3D(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x01.
+    pub fn get_extra_havok(&self) -> Option<&ExtraHavok> {
+        match self.get_by_type(0x01) { Some(ExtraData::ExtraHavok(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_havok_mut(&mut self) -> Option<&mut ExtraHavok> {
+        match self.get_by_type_mut(0x01) { Some(ExtraData::ExtraHavok(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x0A.
+    pub fn get_extra_cell_canopy_shadow_mask(&self) -> Option<&ExtraCellCanopyShadowMask> {
+        match self.get_by_type(0x0A) { Some(ExtraData::ExtraCellCanopyShadowMask(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_cell_canopy_shadow_mask_mut(&mut self) -> Option<&mut ExtraCellCanopyShadowMask> {
+        match self.get_by_type_mut(0x0A) { Some(ExtraData::ExtraCellCanopyShadowMask(v)) => Some(v), _ => None }
+    }
     /// Typed getter for type byte 0x29.
     pub fn get_extra_data_value29(&self) -> Option<&ExtraDataValue29> {
         match self.get_by_type(0x29) { Some(ExtraData::ExtraDataValue29(v)) => Some(v), _ => None }
@@ -5890,6 +6006,136 @@ impl ExtraDataList {
         }
         if data != 0 {
             self.add(ExtraData::ExtraDataValue72(ExtraDataValue72 { data }));
+        }
+    }
+
+    // ---- BESPOKE-8 D2 rows ----
+
+    /// Guarded reference registration (type 0x7C): the entry is
+    /// found or created (creation starts with an empty list), and
+    /// on both paths the value is appended to the entry's list
+    /// when it is not already recorded. The canon argument is an
+    /// object whose first payload dword is the value; the port
+    /// takes that dword directly.
+    pub fn add_guarded_ref(&mut self, value: u32) {
+        if self.get_extra_guarded_ref_data().is_none() {
+            self.add(ExtraData::ExtraGuardedRefData(ExtraGuardedRefData::new(Vec::new())));
+        }
+        let v = self.get_extra_guarded_ref_data_mut().expect("entry present");
+        if !v.entries.contains(&value) {
+            v.entries.push(value);
+        }
+    }
+
+    /// Cell 3D node setter (type 0x02): with a zero node and an
+    /// entry whose stored node is also zero, the entry is removed;
+    /// with a zero node and no entry, nothing happens. Otherwise
+    /// the entry is found or created (created holding zero) and
+    /// the node is stored into it, so a zero node stored into an
+    /// entry holding a non-zero node leaves the entry in place
+    /// holding zero. The stored value is a reference-counted
+    /// object handle in the original code; the port stores the
+    /// handle value, and releasing the previously held object is
+    /// modelled as the value replacement itself.
+    pub fn set_cell_3d_node(&mut self, node: u32) {
+        if node == 0 {
+            match self.get_extra_cell3_d() {
+                None => return,
+                Some(v) if v.cell_node == 0 => {
+                    self.remove_by_type(0x02);
+                    return;
+                }
+                Some(_) => {}
+            }
+        } else if self.get_extra_cell3_d().is_none() {
+            self.add(ExtraData::ExtraCell3D(ExtraCell3D::new(0)));
+        }
+        if let Some(v) = self.get_extra_cell3_d_mut() {
+            v.cell_node = node;
+        }
+    }
+
+    /// Havok first-reference setter (type 0x01): a null value
+    /// removes an existing entry and returns; with no entry it
+    /// does nothing. A non-null value is stored into the entry's
+    /// first reference word, creating the entry when absent with
+    /// the value as the constructor's seed (the second reference
+    /// word starts at zero). The stored value is a
+    /// reference-counted object handle in the original code; the
+    /// port stores the handle value, and releasing the previously
+    /// held object is modelled as the value replacement itself.
+    pub fn set_havok_first_ref(&mut self, value: u32) {
+        if value == 0 {
+            if self.get_extra_havok().is_some() {
+                self.remove_by_type(0x01);
+            }
+            return;
+        }
+        if let Some(v) = self.get_extra_havok_mut() {
+            v.first_ref = value;
+            return;
+        }
+        self.add(ExtraData::ExtraHavok(ExtraHavok::new(value, 0)));
+    }
+
+    /// Havok second-reference setter (type 0x01): the value is
+    /// stored into the entry's second reference word. With no
+    /// entry, a non-null value first creates the entry with a
+    /// zero constructor seed (both reference words zero) and the
+    /// store then runs. A null value with no entry has no defined
+    /// result in the original code (it writes through the missing
+    /// entry), so the port models only the defined paths and
+    /// leaves the list unchanged on that path. The stored value
+    /// is a reference-counted object handle in the original code;
+    /// the port stores the handle value, and releasing the
+    /// previously held object is modelled as the value replacement
+    /// itself.
+    pub fn set_havok_second_ref(&mut self, value: u32) {
+        if self.get_extra_havok().is_none() {
+            if value == 0 {
+                return;
+            }
+            self.add(ExtraData::ExtraHavok(ExtraHavok::new(0, 0)));
+        }
+        if let Some(v) = self.get_extra_havok_mut() {
+            v.second_ref = value;
+        }
+    }
+
+    /// Cell canopy shadow mask setter (type 0x0A): a zero state
+    /// removes an existing entry and returns without handing out
+    /// the rectangle (None). A non-zero state stores the state
+    /// and the texture into the entry, creating it when absent
+    /// (creation seeds both from the arguments), and hands out
+    /// the entry's rectangle region. The texture is a
+    /// reference-counted object handle in the original code; the
+    /// port stores the handle value, and releasing the previously
+    /// held object is modelled as the value replacement itself.
+    /// The rectangle's first word is zero at creation here as a
+    /// modelling choice: the original constructor never stores
+    /// that word, so its creation value is not defined by the
+    /// original code (the second word's zero is stored by the
+    /// constructor and is proven).
+    pub fn set_cell_canopy_shadow_mask(&mut self, state: i32, texture: u32) -> Option<&[u32; 2]> {
+        if state == 0 {
+            if self.get_extra_cell_canopy_shadow_mask().is_some() {
+                self.remove_by_type(0x0A);
+            }
+            return None;
+        }
+        if self.get_extra_cell_canopy_shadow_mask().is_none() {
+            self.add(ExtraData::ExtraCellCanopyShadowMask(ExtraCellCanopyShadowMask::new(
+                state,
+                texture,
+                [0, 0],
+            )));
+        } else if let Some(v) = self.get_extra_cell_canopy_shadow_mask_mut() {
+            v.state = state;
+            v.texture = texture;
+        }
+        match self.get_extra_cell_canopy_shadow_mask() {
+            Some(v) => Some(&v.rect),
+            None => None,
         }
     }
 
@@ -14480,5 +14726,212 @@ mod bespoke8d1b_tests {
             current: 9,
         }));
         assert_eq!(list.field_ref_shared_for_type_126_at_dword_0(), Some(&9));
+    }
+}
+
+#[cfg(test)]
+mod bespoke8d2_tests {
+    use super::*;
+
+    // ---- L430: type 0x7C guarded reference registration ----
+
+    #[test]
+    fn guarded_ref_creates_entry_and_appends() {
+        let mut list = ExtraDataList::new();
+        list.add_guarded_ref(0x1111);
+        let v = list.get_extra_guarded_ref_data().expect("entry created");
+        assert_eq!(v.entries, vec![0x1111]);
+        assert_eq!(list.get_by_type(0x7C).map(|e| e.type_id()), Some(0x7C));
+    }
+
+    #[test]
+    fn guarded_ref_appends_if_absent_only() {
+        let mut list = ExtraDataList::new();
+        list.add_guarded_ref(0x1111);
+        list.add_guarded_ref(0x1111);
+        list.add_guarded_ref(0x2222);
+        list.add_guarded_ref(0x1111);
+        let v = list.get_extra_guarded_ref_data().expect("entry present");
+        assert_eq!(v.entries, vec![0x1111, 0x2222]);
+        assert_eq!(list.count(), 1);
+    }
+
+    // ---- L548: type 0x02 cell 3D node setter ----
+
+    #[test]
+    fn cell3d_creates_and_stores_node() {
+        let mut list = ExtraDataList::new();
+        list.set_cell_3d_node(0xAAAA);
+        let v = list.get_extra_cell3_d().expect("entry created");
+        assert_eq!(v.cell_node, 0xAAAA);
+        assert_eq!(list.get_by_type(0x02).map(|e| e.type_id()), Some(0x02));
+    }
+
+    #[test]
+    fn cell3d_present_store_replaces_node() {
+        let mut list = ExtraDataList::new();
+        list.set_cell_3d_node(0xAAAA);
+        list.set_cell_3d_node(0xBBBB);
+        assert_eq!(list.get_extra_cell3_d().map(|v| v.cell_node), Some(0xBBBB));
+        assert_eq!(list.count(), 1);
+    }
+
+    #[test]
+    fn cell3d_zero_on_zero_stored_removes_entry() {
+        let mut list = ExtraDataList::new();
+        list.set_cell_3d_node(0xAAAA);
+        // A zero store into an entry holding a non-zero node runs
+        // the assign path: the entry stays, holding zero.
+        list.set_cell_3d_node(0);
+        assert_eq!(list.get_extra_cell3_d().map(|v| v.cell_node), Some(0));
+        // A zero call with zero already stored removes the entry.
+        list.set_cell_3d_node(0);
+        assert!(list.get_extra_cell3_d().is_none());
+        assert_eq!(list.count(), 0);
+    }
+
+    #[test]
+    fn cell3d_zero_without_entry_does_nothing() {
+        let mut list = ExtraDataList::new();
+        list.set_cell_3d_node(0);
+        assert!(list.get_extra_cell3_d().is_none());
+        assert_eq!(list.count(), 0);
+    }
+
+    // ---- L549: type 0x01 Havok first-reference setter ----
+
+    #[test]
+    fn havok_first_ref_create_seeds_first_word() {
+        let mut list = ExtraDataList::new();
+        list.set_havok_first_ref(0x1234);
+        let v = list.get_extra_havok().expect("entry created");
+        assert_eq!(v.first_ref, 0x1234);
+        assert_eq!(v.second_ref, 0);
+        assert_eq!(list.get_by_type(0x01).map(|e| e.type_id()), Some(0x01));
+    }
+
+    #[test]
+    fn havok_first_ref_present_store_keeps_second_word() {
+        let mut list = ExtraDataList::new();
+        list.set_havok_second_ref(0x9ABC);
+        list.set_havok_first_ref(0x5678);
+        let v = list.get_extra_havok().expect("entry present");
+        assert_eq!(v.first_ref, 0x5678);
+        assert_eq!(v.second_ref, 0x9ABC);
+        assert_eq!(list.count(), 1);
+    }
+
+    #[test]
+    fn havok_first_ref_null_removes_entry() {
+        let mut list = ExtraDataList::new();
+        list.set_havok_first_ref(0x1234);
+        list.set_havok_first_ref(0);
+        assert!(list.get_extra_havok().is_none());
+        assert_eq!(list.count(), 0);
+    }
+
+    #[test]
+    fn havok_first_ref_null_without_entry_does_nothing() {
+        let mut list = ExtraDataList::new();
+        list.set_havok_first_ref(0);
+        assert!(list.get_extra_havok().is_none());
+        assert_eq!(list.count(), 0);
+    }
+
+    // ---- L551: type 0x01 Havok second-reference setter ----
+
+    #[test]
+    fn havok_second_ref_create_seeds_second_word_only() {
+        let mut list = ExtraDataList::new();
+        list.set_havok_second_ref(0x9ABC);
+        let v = list.get_extra_havok().expect("entry created");
+        assert_eq!(v.first_ref, 0);
+        assert_eq!(v.second_ref, 0x9ABC);
+    }
+
+    #[test]
+    fn havok_second_ref_present_store_and_null_store() {
+        let mut list = ExtraDataList::new();
+        list.set_havok_first_ref(0x1234);
+        list.set_havok_second_ref(0x9ABC);
+        assert_eq!(list.get_extra_havok().map(|v| v.second_ref), Some(0x9ABC));
+        // A null store into a present entry stores zero; the entry
+        // and its first word are untouched.
+        list.set_havok_second_ref(0);
+        let v = list.get_extra_havok().expect("entry still present");
+        assert_eq!(v.first_ref, 0x1234);
+        assert_eq!(v.second_ref, 0);
+    }
+
+    #[test]
+    fn havok_second_ref_null_without_entry_creates_nothing() {
+        // The original code has no defined result on this path (it
+        // writes through the missing entry); the port models the
+        // defined paths only and leaves the list unchanged.
+        let mut list = ExtraDataList::new();
+        list.set_havok_second_ref(0);
+        assert!(list.get_extra_havok().is_none());
+        assert_eq!(list.count(), 0);
+    }
+
+    // ---- L560: type 0x0A cell canopy shadow mask setter ----
+
+    #[test]
+    fn canopy_create_stores_fields_and_hands_out_rect() {
+        let mut list = ExtraDataList::new();
+        let rect = list.set_cell_canopy_shadow_mask(3, 0x777).map(|r| *r);
+        // The rectangle's second word is zero by the constructor's
+        // own store (proven); the first word's zero is the port's
+        // modelling choice for a word the constructor never
+        // stores, not a proven default.
+        assert_eq!(rect, Some([0, 0]));
+        let v = list.get_extra_cell_canopy_shadow_mask().expect("entry created");
+        assert_eq!(v.state, 3);
+        assert_eq!(v.texture, 0x777);
+        assert_eq!(list.get_by_type(0x0A).map(|e| e.type_id()), Some(0x0A));
+    }
+
+    #[test]
+    fn canopy_present_store_updates_state_and_texture() {
+        let mut list = ExtraDataList::new();
+        assert!(list.set_cell_canopy_shadow_mask(3, 0x777).is_some());
+        let rect = list.set_cell_canopy_shadow_mask(5, 0x888).map(|r| *r);
+        assert_eq!(rect, Some([0, 0]));
+        let v = list.get_extra_cell_canopy_shadow_mask().expect("entry present");
+        assert_eq!(v.state, 5);
+        assert_eq!(v.texture, 0x888);
+        assert_eq!(list.count(), 1);
+    }
+
+    #[test]
+    fn canopy_zero_state_removes_and_hands_out_nothing() {
+        let mut list = ExtraDataList::new();
+        assert!(list.set_cell_canopy_shadow_mask(3, 0x777).is_some());
+        // Zero state removes the entry; the rectangle is not
+        // handed out on this path.
+        assert_eq!(list.set_cell_canopy_shadow_mask(0, 0x777), None);
+        assert!(list.get_extra_cell_canopy_shadow_mask().is_none());
+        assert_eq!(list.count(), 0);
+        // Zero state with no entry likewise hands out nothing and
+        // creates nothing.
+        assert_eq!(list.set_cell_canopy_shadow_mask(0, 0x777), None);
+        assert_eq!(list.count(), 0);
+    }
+
+    // ---- Type 0x0A accessor arms ----
+
+    #[test]
+    fn canopy_accessor_arms() {
+        let mut list = ExtraDataList::new();
+        assert!(list.set_cell_canopy_shadow_mask(3, 0x777).is_some());
+        let entry = list.get_by_type(0x0A).expect("entry present").clone();
+        assert_eq!(entry.payload_dword_at(0xC), Some(3));
+        assert_eq!(entry.payload_dword_at(0x10), Some(0x777));
+        // The rectangle region is not a dword projection; it is
+        // handed out by reference at 0x14 only.
+        assert_eq!(entry.payload_dword_at(0x14), None);
+        assert_eq!(entry.payload_dword_ref(0x14), Some(&0));
+        assert_eq!(entry.payload_dword_ref(0xC), None);
+        assert_eq!(entry.payload_dword_ref(0x10), None);
     }
 }
