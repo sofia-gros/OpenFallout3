@@ -93,6 +93,12 @@ impl DwordFlagSet {
         ((self.flags >> 6) & 1) as u8
     }
 
+    /// フラグ DWORD のビット 9 を 0 か 1 で返す
+    /// (手書き残余群・第 3 弾)。
+    pub fn flag_bit_9(&self) -> u8 {
+        ((self.flags >> 9) & 1) as u8
+    }
+
     /// フラグ DWORD のビット 17 を 0 か 1 で返す。
     pub fn flag_bit_17(&self) -> u8 {
         ((self.flags >> 17) & 1) as u8
@@ -1429,6 +1435,536 @@ pub fn floor_to_float(value: f32) -> f32 {
     }
 }
 
+// ---- ここから手書き残余群・第 3 弾 ----
+
+/// 9 つの DWORD の回転値と 2 つの汚染バイトを持つ所有者。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RotationFieldSet {
+    /// +0x1C から並ぶ 9 つの DWORD。
+    values: [u32; 9],
+    /// +0xE4 のバイト。
+    dirty_at_e4: u8,
+    /// +0xE5 のバイト。
+    dirty_at_e5: u8,
+}
+
+impl RotationFieldSet {
+    /// 要素をそのまま格納して構築する。
+    pub fn new(values: [u32; 9], dirty_at_e4: u8, dirty_at_e5: u8) -> Self {
+        Self { values, dirty_at_e4, dirty_at_e5 }
+    }
+
+    /// 格納されている要素を返す。
+    pub fn fields(&self) -> ([u32; 9], u8, u8) {
+        (self.values, self.dirty_at_e4, self.dirty_at_e5)
+    }
+
+    /// 供給元の 9 つの DWORD を順に写し、2 つの汚染
+    /// バイトを両方とも 1 にする。
+    pub fn copy_rotation_and_mark_dirty(&mut self, source: [u32; 9]) {
+        self.values = source;
+        self.dirty_at_e4 = 1;
+        self.dirty_at_e5 = 1;
+    }
+}
+
+/// 浮動小数点 2 つと DWORD 2 つからなる時限値。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TimedValueFields {
+    /// +0x0 の単精度浮動小数点。
+    value: f32,
+    /// +0x4 の DWORD。
+    dword_at_4: u32,
+    /// +0x8 の単精度浮動小数点。
+    time: f32,
+    /// +0xC の DWORD。
+    dword_at_c: u32,
+}
+
+impl TimedValueFields {
+    /// 要素をそのまま格納して構築する。
+    pub fn new(value: f32, dword_at_4: u32, time: f32, dword_at_c: u32) -> Self {
+        Self { value, dword_at_4, time, dword_at_c }
+    }
+
+    /// 格納されている要素を返す。
+    pub fn fields(&self) -> (f32, u32, f32, u32) {
+        (self.value, self.dword_at_4, self.time, self.dword_at_c)
+    }
+
+    /// 供給元があれば、その 4 要素を順に写す。
+    /// 供給元が無ければ何もしない。
+    pub fn copy_from_if_present(&mut self, source: Option<&TimedValueFields>) {
+        if let Some(source) = source {
+            self.value = source.value;
+            self.dword_at_4 = source.dword_at_4;
+            self.time = source.time;
+            self.dword_at_c = source.dword_at_c;
+        }
+    }
+}
+
+/// 項目 DWORD と後続リンクが交互に並ぶ単方向リストの
+/// 検索 (手書き残余群・第 3 弾)。モデルでは項目値だけを
+/// 走査順に保持する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SearchNodeChain {
+    /// 走査順の項目値列。
+    values: Vec<u32>,
+}
+
+impl SearchNodeChain {
+    /// 項目値列をそのまま格納して構築する。
+    pub fn new(values: Vec<u32>) -> Self {
+        Self { values }
+    }
+}
+
+/// リストを先頭から辿り、値が最初に現れる位置 (バイト
+/// カウンタ) を返す。リスト自体が無い、鎖が空、または
+/// 値が無ければ 0 を返す。位置 0 の一致も 0 を返す
+/// (その曖昧さは原典のものである)。カウンタは 1 バイト
+/// で回り込む。
+pub fn index_of_value_in_chain(chain: Option<&SearchNodeChain>, value: u32) -> u8 {
+    let chain = match chain {
+        Some(chain) => chain,
+        None => return 0,
+    };
+    let mut counter: u8 = 0;
+    for &stored in &chain.values {
+        if stored == value {
+            return counter;
+        }
+        counter = counter.wrapping_add(1);
+    }
+    0
+}
+
+/// 先頭ノードが所有者自身に埋め込まれた単方向リスト
+/// (手書き残余群・第 3 弾)。モデルではノード値だけを
+/// 走査順に保持する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EmbeddedNodeChain {
+    /// 走査順のノード値列。
+    values: Vec<u32>,
+}
+
+impl EmbeddedNodeChain {
+    /// ノード値列をそのまま格納して構築する。
+    pub fn new(values: Vec<u32>) -> Self {
+        Self { values }
+    }
+
+    /// ノード値を先頭から数え、0 でない値が 1 つも
+    /// 無ければ真を返す。
+    pub fn has_no_nonzero_values(&self) -> bool {
+        self.values.iter().filter(|&&stored| stored != 0).count() == 0
+    }
+}
+
+/// 構築時に全フィールドが 0 になるレコード
+/// (手書き残余群・第 3 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ZeroedRecordFields {
+    /// +0x0 の DWORD。
+    dword_at_0: u32,
+    /// +0x4 の WORD。
+    word_at_4: u16,
+    /// +0x6 の WORD。
+    word_at_6: u16,
+}
+
+impl ZeroedRecordFields {
+    /// 全フィールドを 0 にして構築する。対象レコード
+    /// 自身を返す。
+    pub fn new_zeroed() -> Self {
+        Self { dword_at_0: 0, word_at_4: 0, word_at_6: 0 }
+    }
+
+    /// 格納されている要素を返す。
+    pub fn fields(&self) -> (u32, u16, u16) {
+        (self.dword_at_0, self.word_at_4, self.word_at_6)
+    }
+}
+
+/// +0x3C にテキストを持つ所有者 (手書き残余群・第 3 弾)。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TextRecordAt3C {
+    /// +0x3C のテキストそのもの。
+    text: String,
+}
+
+impl TextRecordAt3C {
+    /// テキストをそのまま格納して構築する。
+    pub fn new(text: String) -> Self {
+        Self { text }
+    }
+
+    /// テキストの複製を返す。原典はテキストから新しい
+    /// 文字列対象を構築して返す。
+    pub fn text_copy(&self) -> String {
+        self.text.clone()
+    }
+}
+
+/// 角度の正弦と余弦を返す (手書き残余群・第 3 弾)。
+/// 原典は拡張精度で計算し、格納時に単精度へ丸める。
+/// モデルでは入力の正確な値を倍精度で計算し、各結果を
+/// 単精度へ丸める。戻り値は (正弦, 余弦) の順である。
+pub fn sine_and_cosine(angle: f32) -> (f32, f32) {
+    let exact = angle as f64;
+    (exact.sin() as f32, exact.cos() as f32)
+}
+
+/// +0x8 にクランプ結果を格納する所有者
+/// (手書き残余群・第 3 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ClampedValueAt8 {
+    /// +0x8 の単精度浮動小数点。
+    value: f32,
+}
+
+impl ClampedValueAt8 {
+    /// 値をそのまま格納して構築する。
+    pub fn new(value: f32) -> Self {
+        Self { value }
+    }
+
+    /// 格納されている値を返す。
+    pub fn value(&self) -> f32 {
+        self.value
+    }
+
+    /// 引数を調べ、1.0 より大きければ 1.0 に、0.0 より
+    /// 小さければ 0.0 に置き換えてから +0x8 へ格納する。
+    /// 非数はどちらの比較でも置き換わらずそのまま格納
+    /// される。
+    pub fn store_clamped(&mut self, value: f32) {
+        let mut stored = value;
+        if stored > 1.0 {
+            stored = 1.0;
+        }
+        if stored < 0.0 {
+            stored = 0.0;
+        }
+        self.value = stored;
+    }
+}
+
+/// +0xC が指す先の先頭 DWORD を保持する所有者
+/// (手書き残余群・第 3 弾)。モデルでは指す先の有無と
+/// その先頭 DWORD を保持する。原典は指す先を無条件に
+/// 参照する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LinkedDwordHolder {
+    /// 指す先の先頭 DWORD。指す先が無ければ不在。
+    linked_first_dword: Option<u32>,
+}
+
+impl LinkedDwordHolder {
+    /// 指す先の有無と先頭 DWORD をそのまま格納して
+    /// 構築する。
+    pub fn new(linked_first_dword: Option<u32>) -> Self {
+        Self { linked_first_dword }
+    }
+
+    /// 相手と異なるかどうかを返す。両方とも指す先が
+    /// 無ければ偽。一方だけ無ければ真。両方あれば
+    /// 先頭 DWORD の不一致を返す。
+    pub fn differs_from(&self, other: &LinkedDwordHolder) -> bool {
+        match (self.linked_first_dword, other.linked_first_dword) {
+            (None, None) => false,
+            (Some(_), None) | (None, Some(_)) => true,
+            (Some(mine), Some(theirs)) => mine != theirs,
+        }
+    }
+}
+
+/// 値を閾値の桶へ振り分ける (手書き残余群・第 3 弾)。
+/// 閾値は実バイナリのデータから読み取った 0、25、50、
+/// 75、100 であり、戻り値は 0 から 5 の桶番号である:
+/// 0 以下は 0、25 以下は 1、50 以下は 2、75 以下は 3、
+/// 100 以下は 4、それより大きければ 5。
+pub fn threshold_bucket(value: i32) -> i32 {
+    if value <= 0 {
+        return 0;
+    }
+    if value <= 25 {
+        return 1;
+    }
+    if value <= 50 {
+        return 2;
+    }
+    if value <= 75 {
+        return 3;
+    }
+    if value > 100 {
+        return 5;
+    }
+    4
+}
+
+impl TripleFieldSet {
+    /// 相手と異なるかどうかを返す (手書き残余群・
+    /// 第 3 弾)。相手が無ければ真。DWORD 2 つが両方
+    /// 一致し、浮動小数点が等しければ偽、それ以外は
+    /// 真。浮動小数点の比較では、どちらかが非数なら
+    /// 異なり、正の 0 と負の 0 は等しい。
+    pub fn differs_from(&self, other: Option<&TripleFieldSet>) -> bool {
+        let other = match other {
+            Some(other) => other,
+            None => return true,
+        };
+        if self.first != other.first {
+            return true;
+        }
+        if self.second != other.second {
+            return true;
+        }
+        !(self.third == other.third)
+    }
+}
+
+/// +0x4 にバイトを持つ所有者 (手書き残余群・第 3 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ByteHolderAt4 {
+    /// +0x4 のバイトそのもの。
+    byte: u8,
+}
+
+impl ByteHolderAt4 {
+    /// バイトをそのまま格納して構築する。
+    pub fn new(byte: u8) -> Self {
+        Self { byte }
+    }
+}
+
+/// 共有の予備バイト (手書き残余群・第 3 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SharedByteFallback {
+    /// 共有バイトそのもの。
+    byte: u8,
+}
+
+impl SharedByteFallback {
+    /// バイトをそのまま格納して構築する。
+    pub fn new(byte: u8) -> Self {
+        Self { byte }
+    }
+
+    /// 格納されているバイトを返す。
+    pub fn byte(&self) -> u8 {
+        self.byte
+    }
+}
+
+/// 所有者がいればそのバイトへの可変参照を返し、
+/// いなければ共有の予備へ 0 を書き込んでからそちらへの
+/// 可変参照を返す。予備への書き込みは呼び出しのたびに
+/// 行われる。
+pub fn byte_or_shared_fallback<'a>(
+    owner: Option<&'a mut ByteHolderAt4>,
+    shared: &'a mut SharedByteFallback,
+) -> &'a mut u8 {
+    match owner {
+        Some(holder) => &mut holder.byte,
+        None => {
+            shared.byte = 0;
+            &mut shared.byte
+        }
+    }
+}
+
+/// キーと符号付きフラグバイトの組が並ぶ単方向リスト
+/// (手書き残余群・第 3 弾)。モデルでは組だけを走査順に
+/// 保持する。原典は各ノードの項目を無条件に参照し、
+/// 項目が無いノードで走査が止まる点は、組が尽きること
+/// と等しい。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeyedEntryChain {
+    /// 走査順の (キー, フラグバイト) の組列。
+    entries: Vec<(u32, i8)>,
+}
+
+impl KeyedEntryChain {
+    /// 組列をそのまま格納して構築する。
+    pub fn new(entries: Vec<(u32, i8)>) -> Self {
+        Self { entries }
+    }
+
+    /// キーが一致し、かつフラグバイトが -1 より大きい
+    /// (符号付き比較) 組があるかどうかを返す。キーだけ
+    /// 一致する組は走査を止めない。
+    pub fn has_key_with_flag_above_minus_one(&self, key: u32) -> bool {
+        for &(stored_key, flag) in &self.entries {
+            if stored_key == key && flag > -1 {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// キーが一致し、かつフラグバイトが -1 と等しい組が
+    /// あるかどうかを返す。キーだけ一致する組は走査を
+    /// 止めない。
+    pub fn has_key_with_flag_minus_one(&self, key: u32) -> bool {
+        for &(stored_key, flag) in &self.entries {
+            if stored_key == key && flag == -1 {
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// 型変換先の供給元フィールド群 A (手書き残余群・
+/// 第 3 弾): +0x34、+0x38、+0x3C の DWORD と +0x40 の
+/// バイト。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CastSourceFieldsA {
+    /// +0x34 の DWORD。
+    dword_at_34: u32,
+    /// +0x38 の DWORD。
+    dword_at_38: u32,
+    /// +0x3C の DWORD。
+    dword_at_3c: u32,
+    /// +0x40 のバイト。
+    byte_at_40: u8,
+}
+
+impl CastSourceFieldsA {
+    /// 要素をそのまま格納して構築する。
+    pub fn new(dword_at_34: u32, dword_at_38: u32, dword_at_3c: u32, byte_at_40: u8) -> Self {
+        Self { dword_at_34, dword_at_38, dword_at_3c, byte_at_40 }
+    }
+}
+
+/// 供給元フィールド群 A の受け手 (手書き残余群・
+/// 第 3 弾): +0x1C、+0x20、+0x24 の DWORD と +0x28 の
+/// バイト。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CastTargetFieldsA {
+    /// +0x1C の DWORD。
+    dword_at_1c: u32,
+    /// +0x20 の DWORD。
+    dword_at_20: u32,
+    /// +0x24 の DWORD。
+    dword_at_24: u32,
+    /// +0x28 のバイト。
+    byte_at_28: u8,
+}
+
+impl CastTargetFieldsA {
+    /// 要素をそのまま格納して構築する。
+    pub fn new(dword_at_1c: u32, dword_at_20: u32, dword_at_24: u32, byte_at_28: u8) -> Self {
+        Self { dword_at_1c, dword_at_20, dword_at_24, byte_at_28 }
+    }
+
+    /// 格納されている要素を返す。
+    pub fn fields(&self) -> (u32, u32, u32, u8) {
+        (self.dword_at_1c, self.dword_at_20, self.dword_at_24, self.byte_at_28)
+    }
+
+    /// 型変換済みの供給元があれば、その要素を写す:
+    /// +0x38 を +0x20 へ、+0x3C を +0x24 へ、+0x34 を
+    /// +0x1C へ、+0x40 のバイトを +0x28 へ、この順で
+    /// ある。供給元が無ければ (変換失敗) 何もしない。
+    pub fn copy_from_cast_source(&mut self, source: Option<&CastSourceFieldsA>) {
+        if let Some(source) = source {
+            self.dword_at_20 = source.dword_at_38;
+            self.dword_at_24 = source.dword_at_3c;
+            self.dword_at_1c = source.dword_at_34;
+            self.byte_at_28 = source.byte_at_40;
+        }
+    }
+
+    /// 型変換済みの供給元と異なるかどうかを返す。
+    /// 供給元が無ければ (変換失敗) 真。各要素を
+    /// +0x38 対 +0x20、+0x3C 対 +0x24、+0x34 対 +0x1C、
+    /// バイト +0x40 対 +0x28 の順に比べ、1 つでも
+    /// 異なれば真、全て一致すれば偽。
+    pub fn differs_from_cast_source(&self, source: Option<&CastSourceFieldsA>) -> bool {
+        let source = match source {
+            Some(source) => source,
+            None => return true,
+        };
+        if source.dword_at_38 != self.dword_at_20 {
+            return true;
+        }
+        if source.dword_at_3c != self.dword_at_24 {
+            return true;
+        }
+        if source.dword_at_34 != self.dword_at_1c {
+            return true;
+        }
+        source.byte_at_40 != self.byte_at_28
+    }
+}
+
+/// 型変換先の供給元フィールド群 B (手書き残余群・
+/// 第 3 弾): +0x9C の DWORD と +0xA0 のバイト。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CastSourceFieldsB {
+    /// +0x9C の DWORD。
+    dword_at_9c: u32,
+    /// +0xA0 のバイト。
+    byte_at_a0: u8,
+}
+
+impl CastSourceFieldsB {
+    /// 要素をそのまま格納して構築する。
+    pub fn new(dword_at_9c: u32, byte_at_a0: u8) -> Self {
+        Self { dword_at_9c, byte_at_a0 }
+    }
+}
+
+/// 供給元フィールド群 B の受け手 (手書き残余群・
+/// 第 3 弾): +0x6C の DWORD と +0x70 のバイト。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CastTargetFieldsB {
+    /// +0x6C の DWORD。
+    dword_at_6c: u32,
+    /// +0x70 のバイト。
+    byte_at_70: u8,
+}
+
+impl CastTargetFieldsB {
+    /// 要素をそのまま格納して構築する。
+    pub fn new(dword_at_6c: u32, byte_at_70: u8) -> Self {
+        Self { dword_at_6c, byte_at_70 }
+    }
+
+    /// 格納されている要素を返す。
+    pub fn fields(&self) -> (u32, u8) {
+        (self.dword_at_6c, self.byte_at_70)
+    }
+
+    /// 型変換済みの供給元があれば、その +0x9C の DWORD
+    /// を +0x6C へ、+0xA0 のバイトを +0x70 へ写す。
+    /// 供給元が無ければ (変換失敗) 何もしない。
+    pub fn copy_from_cast_source(&mut self, source: Option<&CastSourceFieldsB>) {
+        if let Some(source) = source {
+            self.dword_at_6c = source.dword_at_9c;
+            self.byte_at_70 = source.byte_at_a0;
+        }
+    }
+
+    /// 型変換済みの供給元と異なるかどうかを返す。
+    /// 供給元が無ければ (変換失敗) 真。DWORD、バイトの
+    /// 順に比べ、どちらかが異なれば真、両方一致すれば偽。
+    pub fn differs_from_cast_source(&self, source: Option<&CastSourceFieldsB>) -> bool {
+        let source = match source {
+            Some(source) => source,
+            None => return true,
+        };
+        if source.dword_at_9c != self.dword_at_6c {
+            return true;
+        }
+        source.byte_at_a0 != self.byte_at_70
+    }
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2106,5 +2642,159 @@ mod tests {
         assert_eq!(floor_to_float(f32::NAN), -2147483648.0);
         assert_eq!(floor_to_float(1.0e30), -2147483648.0);
         assert_eq!(floor_to_float(-1.0e30), -2147483648.0);
+    }
+
+    #[test]
+    fn dword_flag_set_reads_bit_9() {
+        assert_eq!(DwordFlagSet::new(1 << 9).flag_bit_9(), 1);
+        assert_eq!(DwordFlagSet::new(0xFFFF_FDFF).flag_bit_9(), 0);
+        assert_eq!(DwordFlagSet::new(0).flag_bit_9(), 0);
+    }
+
+    #[test]
+    fn rotation_field_set_copy_stores_all_nine_and_sets_both_dirty_bytes() {
+        let mut set = RotationFieldSet::new([0; 9], 0, 0);
+        set.copy_rotation_and_mark_dirty([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert_eq!(set.fields(), ([1, 2, 3, 4, 5, 6, 7, 8, 9], 1, 1));
+    }
+
+    #[test]
+    fn timed_value_fields_copy_only_runs_with_a_source() {
+        let mut value = TimedValueFields::new(1.0, 2, 3.0, 4);
+        value.copy_from_if_present(None);
+        assert_eq!(value.fields(), (1.0, 2, 3.0, 4));
+        value.copy_from_if_present(Some(&TimedValueFields::new(5.0, 6, 7.0, 8)));
+        assert_eq!(value.fields(), (5.0, 6, 7.0, 8));
+    }
+
+    #[test]
+    fn index_of_value_in_chain_walks_from_the_head() {
+        assert_eq!(index_of_value_in_chain(None, 7), 0);
+        let chain = SearchNodeChain::new(vec![7, 8, 9]);
+        assert_eq!(index_of_value_in_chain(Some(&chain), 7), 0);
+        assert_eq!(index_of_value_in_chain(Some(&chain), 9), 2);
+        assert_eq!(index_of_value_in_chain(Some(&chain), 10), 0);
+        assert_eq!(index_of_value_in_chain(Some(&SearchNodeChain::new(vec![])), 7), 0);
+    }
+
+    #[test]
+    fn embedded_node_chain_reports_whether_all_values_are_zero() {
+        assert!(EmbeddedNodeChain::new(vec![]).has_no_nonzero_values());
+        assert!(EmbeddedNodeChain::new(vec![0, 0]).has_no_nonzero_values());
+        assert!(!EmbeddedNodeChain::new(vec![0, 3, 0]).has_no_nonzero_values());
+    }
+
+    #[test]
+    fn zeroed_record_fields_start_at_zero() {
+        assert_eq!(ZeroedRecordFields::new_zeroed().fields(), (0, 0, 0));
+    }
+
+    #[test]
+    fn text_record_copy_returns_the_stored_text() {
+        let record = TextRecordAt3C::new("hello".to_string());
+        assert_eq!(record.text_copy(), "hello");
+        assert_eq!(TextRecordAt3C::new(String::new()).text_copy(), "");
+    }
+
+    #[test]
+    fn sine_and_cosine_at_zero_are_exact() {
+        assert_eq!(sine_and_cosine(0.0), (0.0, 1.0));
+        let (sine, cosine) = sine_and_cosine(-0.0);
+        assert_eq!(sine.to_bits(), (-0.0f32).to_bits());
+        assert_eq!(cosine, 1.0);
+    }
+
+    #[test]
+    fn clamped_value_store_clamps_and_keeps_nan() {
+        let mut holder = ClampedValueAt8::new(0.5);
+        holder.store_clamped(2.5);
+        assert_eq!(holder.value(), 1.0);
+        holder.store_clamped(-0.25);
+        assert_eq!(holder.value(), 0.0);
+        holder.store_clamped(0.75);
+        assert_eq!(holder.value(), 0.75);
+        holder.store_clamped(f32::NAN);
+        assert!(holder.value().is_nan());
+    }
+
+    #[test]
+    fn linked_dword_holder_difference_covers_presence_and_value() {
+        assert!(!LinkedDwordHolder::new(None).differs_from(&LinkedDwordHolder::new(None)));
+        assert!(LinkedDwordHolder::new(None).differs_from(&LinkedDwordHolder::new(Some(1))));
+        assert!(LinkedDwordHolder::new(Some(1)).differs_from(&LinkedDwordHolder::new(None)));
+        assert!(!LinkedDwordHolder::new(Some(7)).differs_from(&LinkedDwordHolder::new(Some(7))));
+        assert!(LinkedDwordHolder::new(Some(7)).differs_from(&LinkedDwordHolder::new(Some(8))));
+    }
+
+    #[test]
+    fn threshold_bucket_uses_the_binary_thresholds() {
+        assert_eq!(threshold_bucket(-5), 0);
+        assert_eq!(threshold_bucket(0), 0);
+        assert_eq!(threshold_bucket(25), 1);
+        assert_eq!(threshold_bucket(26), 2);
+        assert_eq!(threshold_bucket(50), 2);
+        assert_eq!(threshold_bucket(75), 3);
+        assert_eq!(threshold_bucket(100), 4);
+        assert_eq!(threshold_bucket(101), 5);
+    }
+
+    #[test]
+    fn triple_field_set_difference_treats_nan_as_different() {
+        let set = TripleFieldSet::new(1, 2, 3.0);
+        assert!(set.differs_from(None));
+        assert!(!set.differs_from(Some(&TripleFieldSet::new(1, 2, 3.0))));
+        assert!(set.differs_from(Some(&TripleFieldSet::new(9, 2, 3.0))));
+        assert!(set.differs_from(Some(&TripleFieldSet::new(1, 9, 3.0))));
+        assert!(TripleFieldSet::new(1, 2, f32::NAN)
+            .differs_from(Some(&TripleFieldSet::new(1, 2, f32::NAN))));
+        assert!(!TripleFieldSet::new(1, 2, 0.0)
+            .differs_from(Some(&TripleFieldSet::new(1, 2, -0.0))));
+    }
+
+    #[test]
+    fn byte_or_shared_fallback_prefers_the_owner_and_resets_the_shared() {
+        let mut shared = SharedByteFallback::new(0x77);
+        assert_eq!(*byte_or_shared_fallback(None, &mut shared), 0);
+        assert_eq!(shared.byte(), 0);
+        let mut owner = ByteHolderAt4::new(0x42);
+        let mut shared = SharedByteFallback::new(0x77);
+        assert_eq!(*byte_or_shared_fallback(Some(&mut owner), &mut shared), 0x42);
+        assert_eq!(shared.byte(), 0x77);
+    }
+
+    #[test]
+    fn keyed_entry_chain_flag_checks_continue_past_key_only_matches() {
+        let chain = KeyedEntryChain::new(vec![(5, -1), (5, 3), (6, -2)]);
+        assert!(chain.has_key_with_flag_above_minus_one(5));
+        assert!(chain.has_key_with_flag_minus_one(5));
+        assert!(!chain.has_key_with_flag_above_minus_one(6));
+        assert!(!chain.has_key_with_flag_minus_one(6));
+        assert!(!chain.has_key_with_flag_above_minus_one(9));
+    }
+
+    #[test]
+    fn cast_target_fields_a_copy_and_difference_follow_the_source_layout() {
+        let source = CastSourceFieldsA::new(10, 20, 30, 40);
+        let mut target = CastTargetFieldsA::new(0, 0, 0, 0);
+        target.copy_from_cast_source(None);
+        assert_eq!(target.fields(), (0, 0, 0, 0));
+        target.copy_from_cast_source(Some(&source));
+        assert_eq!(target.fields(), (10, 20, 30, 40));
+        assert!(!target.differs_from_cast_source(Some(&source)));
+        assert!(target.differs_from_cast_source(None));
+        assert!(target.differs_from_cast_source(Some(&CastSourceFieldsA::new(10, 20, 30, 41))));
+    }
+
+    #[test]
+    fn cast_target_fields_b_copy_and_difference_follow_the_source_layout() {
+        let source = CastSourceFieldsB::new(0xBEEF, 0x5A);
+        let mut target = CastTargetFieldsB::new(0, 0);
+        target.copy_from_cast_source(None);
+        assert_eq!(target.fields(), (0, 0));
+        target.copy_from_cast_source(Some(&source));
+        assert_eq!(target.fields(), (0xBEEF, 0x5A));
+        assert!(!target.differs_from_cast_source(Some(&source)));
+        assert!(target.differs_from_cast_source(None));
+        assert!(target.differs_from_cast_source(Some(&CastSourceFieldsB::new(0xBEEF, 0x5B))));
     }
 }
