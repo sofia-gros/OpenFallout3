@@ -4,6 +4,9 @@
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
 //! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,882 件の
 //! 初期化関数を再現する (S026 系統の 1,360 件と G-A 系統の 522 件の統合)。
+//! 加えて、値コンストラクタで構築される名前付き設定 139 件の全件
+//! (系統別コレクションへの登録) と、メッセージハンドラ単一
+//! オブジェクト 1 件の初期化を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -14701,6 +14704,1568 @@ pub fn initialize_setting_sound_level_silent() {
     initialize_setting(&SOUND_LEVEL_SILENT);
 }
 
+// ---------------------------------------------------------------------------
+// 値コンストラクタで構築される名前付き設定。
+//
+// 原典では、これらの設定オブジェクトは静的データではなく、初期化関数が
+// 値コンストラクタを呼んで構築する。コンストラクタは名前と値を書き込み、
+// 系統ごとの単一コレクションへ登録する。系統は 3 つあり、それぞれ独自の
+// 単一コレクションを持つ (上のゲーム設定コレクションとは別物)。
+// 終了時は系統コレクションから登録解除される。
+// ---------------------------------------------------------------------------
+
+/// 値コンストラクタの系統。系統ごとに登録先の単一コレクションが異なる。
+/// 出現順に A / B / C と呼ぶ。系統 C の設定は全て文字列設定である。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ValueSettingFamily {
+    A,
+    B,
+    C,
+}
+
+impl ValueSettingFamily {
+    fn index(self) -> usize {
+        match self {
+            ValueSettingFamily::A => 0,
+            ValueSettingFamily::B => 1,
+            ValueSettingFamily::C => 2,
+        }
+    }
+}
+
+/// 系統ごとの単一コレクション (原典では系統ごとに 1 つずつ遅延生成)。
+static VALUE_SETTING_COLLECTIONS: [Mutex<Option<SettingCollection>>; 3] = [
+    Mutex::new(None),
+    Mutex::new(None),
+    Mutex::new(None),
+];
+
+/// 全系統共通の終了時クリーンアップ登録表 (登録順に保持する)。
+static VALUE_SETTING_EXIT_CLEANUPS: Mutex<Vec<(ValueSettingFamily, &'static GameSetting)>> =
+    Mutex::new(Vec::new());
+
+/// 系統コレクションの遅延生成。無ければバケット数 401 で生成する。
+pub fn ensure_value_setting_collection(family: ValueSettingFamily) {
+    let mut guard = VALUE_SETTING_COLLECTIONS[family.index()].lock().unwrap();
+    if guard.is_none() {
+        *guard = Some(SettingCollection::new());
+    }
+}
+
+/// 生成済み系統コレクションへのアクセス。原典は生成の後に無条件で
+/// 参照するため、欠けていれば panic する。
+fn with_value_setting_collection<R>(
+    family: ValueSettingFamily,
+    body: impl FnOnce(&mut SettingCollection) -> R,
+) -> R {
+    let mut guard = VALUE_SETTING_COLLECTIONS[family.index()].lock().unwrap();
+    let collection = guard
+        .as_mut()
+        .expect("value setting collection must exist after ensure");
+    body(collection)
+}
+
+/// 系統コレクション経由の名前検索。コレクションが無ければ None。
+pub fn lookup_value_setting(
+    family: ValueSettingFamily,
+    name: &'static str,
+) -> Option<&'static GameSetting> {
+    let guard = VALUE_SETTING_COLLECTIONS[family.index()].lock().unwrap();
+    guard.as_ref().and_then(|collection| collection.lookup(name))
+}
+
+/// 終了時クリーンアップを 1 件登録する (原典の atexit 登録)。
+fn register_value_setting_exit_cleanup(
+    family: ValueSettingFamily,
+    setting: &'static GameSetting,
+) {
+    VALUE_SETTING_EXIT_CLEANUPS
+        .lock()
+        .unwrap()
+        .push((family, setting));
+}
+
+/// 登録済みの終了時クリーンアップを、登録と逆順 (atexit の LIFO 順) に
+/// 実行する。各クリーンアップは、その設定の系統コレクションから
+/// 登録解除する。
+pub fn run_value_setting_exit_cleanups() {
+    let cleanups = std::mem::take(&mut *VALUE_SETTING_EXIT_CLEANUPS.lock().unwrap());
+    for (family, setting) in cleanups.iter().rev() {
+        ensure_value_setting_collection(*family);
+        with_value_setting_collection(*family, |collection| collection.remove(Some(setting)));
+    }
+}
+
+/// 値コンストラクタによる 1 件の初期化関数の本体 (共通要素):
+/// 系統コレクションの生成 → 登録 → 終了時クリーンアップ登録、の順。
+fn initialize_value_setting(family: ValueSettingFamily, setting: &'static GameSetting) {
+    ensure_value_setting_collection(family);
+    with_value_setting_collection(family, |collection| collection.register(Some(setting)));
+    register_value_setting_exit_cleanup(family, setting);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、1 番目の 25 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static INTERIOR_CELL_BUFFER_GENERAL: GameSetting = GameSetting::new(0x0000_0003, "uInterior Cell Buffer:General");
+
+static ENV_REDUCE_COLOR_WEATHER: GameSetting =
+    GameSetting::new_string("255,255,255,255", "sEnvReduceColor:Weather");
+
+static LERP_CLOSE_COLOR_WEATHER: GameSetting =
+    GameSetting::new_string("255,255,255,255", "sLerpCloseColor:Weather");
+
+static BUMP_FADE_COLOR_WEATHER: GameSetting =
+    GameSetting::new_string("255,255,255,255", "sBumpFadeColor:Weather");
+
+static ENTITY_BATCH_REMOVE_RATE_HAVOK: GameSetting = GameSetting::new(0x0000_0064, "iEntityBatchRemoveRate:HAVOK");
+
+static LANGUAGE_GENERAL: GameSetting =
+    GameSetting::new_string("ENGLISH", "sLanguage:General");
+
+static FAILURE_MESSAGE_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sFailureMessage:LANGUAGE");
+
+static SYS_UTIL_RETRY_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_Retry:LANGUAGE");
+
+static SYS_UTIL_AUTO_SAVE_WARNING_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_AutoSaveWarning:LANGUAGE");
+
+static SYS_UTIL_GAME_DATA_INSUFFICIENT_SPACE_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_GameDataInsufficientSpace:LANGUAGE");
+
+static SYS_UTIL_GAME_DATA_CORRUPT_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_GameDataCorrupt:LANGUAGE");
+
+static SYS_UTIL_SAVE_DATA_CREATE_NEW_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_SaveDataCreateNew:LANGUAGE");
+
+static SYS_UTIL_SAVE_DATA_INSUFFICIENT_SPACE_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_SaveDataInsufficientSpace:LANGUAGE");
+
+static SYS_UTIL_DISC_EJECT_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_DiscEject:LANGUAGE");
+
+static SYS_UTIL_DIRTY_DISC_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sSysUtil_DirtyDisc:LANGUAGE");
+
+static THUMBSTICK_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sThumbstick:LANGUAGE");
+
+static D_PAD_LANGUAGE: GameSetting =
+    GameSetting::new_string("No Default string.  Must be loaded from INIFile", "sDPad:LANGUAGE");
+
+static LOCAL_MASTER_PATH_GENERAL: GameSetting =
+    GameSetting::new_string("Data\\", "sLocalMasterPath:General");
+
+static LOCAL_SAVE_PATH_GENERAL: GameSetting =
+    GameSetting::new_string("Saves\\", "sLocalSavePath:General");
+
+static MASTER_MISMATCH_WARNING_GENERAL_WARNINGS: GameSetting =
+    GameSetting::new_string("One of the files that \"%s\" is dependent on has changed since the last save.", "sMasterMismatchWarning:GeneralWarnings");
+
+static GENERAL_MASTER_MISMATCH_WARNING_GENERAL_WARNINGS: GameSetting =
+    GameSetting::new_string("One or more plugins could not find the correct versions of the master files they depend on. Errors may occur during load or game play. Check the \"Warnings.txt\" file for more information.\r\n", "sGeneralMasterMismatchWarning:GeneralWarnings");
+
+static MAX_DECALS_PER_FRAME_DISPLAY: GameSetting = GameSetting::new(0x0000_000a, "iMaxDecalsPerFrame:Display");
+
+static MAX_SKIN_DECALS_PER_FRAME_DISPLAY: GameSetting = GameSetting::new(0x0000_0003, "iMaxSkinDecalsPerFrame:Display");
+
+static MAX_DECALS_DECALS: GameSetting = GameSetting::new(0x0000_0064, "uMaxDecals:Decals");
+
+static MAX_SKIN_DECALS_DECALS: GameSetting = GameSetting::new(0x0000_0018, "uMaxSkinDecals:Decals");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、1 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `uInterior Cell Buffer:General` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_interior_cell_buffer_general() {
+    initialize_value_setting(ValueSettingFamily::A, &INTERIOR_CELL_BUFFER_GENERAL);
+}
+
+/// `sEnvReduceColor:Weather` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_env_reduce_color_weather() {
+    initialize_value_setting(ValueSettingFamily::A, &ENV_REDUCE_COLOR_WEATHER);
+}
+
+/// `sLerpCloseColor:Weather` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_lerp_close_color_weather() {
+    initialize_value_setting(ValueSettingFamily::A, &LERP_CLOSE_COLOR_WEATHER);
+}
+
+/// `sBumpFadeColor:Weather` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_bump_fade_color_weather() {
+    initialize_value_setting(ValueSettingFamily::A, &BUMP_FADE_COLOR_WEATHER);
+}
+
+/// `iEntityBatchRemoveRate:HAVOK` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_entity_batch_remove_rate_havok() {
+    initialize_value_setting(ValueSettingFamily::A, &ENTITY_BATCH_REMOVE_RATE_HAVOK);
+}
+
+/// `sLanguage:General` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_language_general() {
+    initialize_value_setting(ValueSettingFamily::A, &LANGUAGE_GENERAL);
+}
+
+/// `sFailureMessage:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_failure_message_language() {
+    initialize_value_setting(ValueSettingFamily::A, &FAILURE_MESSAGE_LANGUAGE);
+}
+
+/// `sSysUtil_Retry:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_retry_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_RETRY_LANGUAGE);
+}
+
+/// `sSysUtil_AutoSaveWarning:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_auto_save_warning_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_AUTO_SAVE_WARNING_LANGUAGE);
+}
+
+/// `sSysUtil_GameDataInsufficientSpace:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_game_data_insufficient_space_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_GAME_DATA_INSUFFICIENT_SPACE_LANGUAGE);
+}
+
+/// `sSysUtil_GameDataCorrupt:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_game_data_corrupt_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_GAME_DATA_CORRUPT_LANGUAGE);
+}
+
+/// `sSysUtil_SaveDataCreateNew:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_save_data_create_new_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_SAVE_DATA_CREATE_NEW_LANGUAGE);
+}
+
+/// `sSysUtil_SaveDataInsufficientSpace:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_save_data_insufficient_space_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_SAVE_DATA_INSUFFICIENT_SPACE_LANGUAGE);
+}
+
+/// `sSysUtil_DiscEject:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_disc_eject_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_DISC_EJECT_LANGUAGE);
+}
+
+/// `sSysUtil_DirtyDisc:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_sys_util_dirty_disc_language() {
+    initialize_value_setting(ValueSettingFamily::A, &SYS_UTIL_DIRTY_DISC_LANGUAGE);
+}
+
+/// `sThumbstick:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_thumbstick_language() {
+    initialize_value_setting(ValueSettingFamily::A, &THUMBSTICK_LANGUAGE);
+}
+
+/// `sDPad:LANGUAGE` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_d_pad_language() {
+    initialize_value_setting(ValueSettingFamily::A, &D_PAD_LANGUAGE);
+}
+
+/// `sLocalMasterPath:General` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_local_master_path_general() {
+    initialize_value_setting(ValueSettingFamily::A, &LOCAL_MASTER_PATH_GENERAL);
+}
+
+/// `sLocalSavePath:General` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_local_save_path_general() {
+    initialize_value_setting(ValueSettingFamily::A, &LOCAL_SAVE_PATH_GENERAL);
+}
+
+/// `sMasterMismatchWarning:GeneralWarnings` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_master_mismatch_warning_general_warnings() {
+    initialize_value_setting(ValueSettingFamily::A, &MASTER_MISMATCH_WARNING_GENERAL_WARNINGS);
+}
+
+/// `sGeneralMasterMismatchWarning:GeneralWarnings` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_general_master_mismatch_warning_general_warnings() {
+    initialize_value_setting(ValueSettingFamily::A, &GENERAL_MASTER_MISMATCH_WARNING_GENERAL_WARNINGS);
+}
+
+/// `iMaxDecalsPerFrame:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_decals_per_frame_display() {
+    initialize_value_setting(ValueSettingFamily::B, &MAX_DECALS_PER_FRAME_DISPLAY);
+}
+
+/// `iMaxSkinDecalsPerFrame:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_skin_decals_per_frame_display() {
+    initialize_value_setting(ValueSettingFamily::B, &MAX_SKIN_DECALS_PER_FRAME_DISPLAY);
+}
+
+/// `uMaxDecals:Decals` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_decals_decals() {
+    initialize_value_setting(ValueSettingFamily::B, &MAX_DECALS_DECALS);
+}
+
+/// `uMaxSkinDecals:Decals` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_skin_decals_decals() {
+    initialize_value_setting(ValueSettingFamily::A, &MAX_SKIN_DECALS_DECALS);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、2 番目の 25 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static MAX_SKIN_DECAL_PER_ACTOR_DECALS: GameSetting = GameSetting::new(0x0000_0003, "uMaxSkinDecalPerActor:Decals");
+
+static REF_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_02bc, "uRefCount:BudgetCaps");
+
+static ACTOR_REF_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0014, "uActorRefCount:BudgetCaps");
+
+static ACTIVE_REF_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0064, "uActiveRefCount:BudgetCaps");
+
+static ANIMATED_OBJECTS_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0032, "uAnimatedObjectsCount:BudgetCaps");
+
+static PARTICLES_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_1388, "uParticlesCount:BudgetCaps");
+
+static EMITTERS_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0032, "uEmittersCount:BudgetCaps");
+
+static GEOMETRY_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_03e8, "uGeometryCount:BudgetCaps");
+
+static TRIANGLE_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0001_86a0, "uTriangleCount:BudgetCaps");
+
+static WATER_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_000a, "uWaterCount:BudgetCaps");
+
+static GEOMETRY_MEMORY_BUDGET_CAPS: GameSetting = GameSetting::new(0x0050_0000, "uGeometryMemory:BudgetCaps");
+
+static TEXTURE_MEMORY_BUDGET_CAPS: GameSetting = GameSetting::new(0x0140_0000, "uTextureMemory:BudgetCaps");
+
+static WATER_MEMORY_BUDGET_CAPS: GameSetting = GameSetting::new(0x0050_0000, "uWaterMemory:BudgetCaps");
+
+static LIGHT_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_000a, "uLightCount:BudgetCaps");
+
+static LIGHT_EXCESS_GEOMETRY_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0064, "uLightExcessGeometry:BudgetCaps");
+
+static DECAL_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_01f4, "uDecalCount:BudgetCaps");
+
+static HAVOK_TRI_COUNT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_1388, "uHavokTriCount:BudgetCaps");
+
+static REF_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_03e8, "uRefCountInterior:BudgetCaps");
+
+static ACTOR_REF_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0014, "uActorRefCountInterior:BudgetCaps");
+
+static ACTIVE_REF_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0064, "uActiveRefCountInterior:BudgetCaps");
+
+static ANIMATED_OBJECTS_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0032, "uAnimatedObjectsCountInterior:BudgetCaps");
+
+static PARTICLES_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_1388, "uParticlesCountInterior:BudgetCaps");
+
+static EMITTERS_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_0032, "uEmittersCountInterior:BudgetCaps");
+
+static GEOMETRY_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_03e8, "uGeometryCountInterior:BudgetCaps");
+
+static TRIANGLE_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0001_86a0, "uTriangleCountInterior:BudgetCaps");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、2 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `uMaxSkinDecalPerActor:Decals` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_skin_decal_per_actor_decals() {
+    initialize_value_setting(ValueSettingFamily::A, &MAX_SKIN_DECAL_PER_ACTOR_DECALS);
+}
+
+/// `uRefCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_ref_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &REF_COUNT_BUDGET_CAPS);
+}
+
+/// `uActorRefCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_actor_ref_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &ACTOR_REF_COUNT_BUDGET_CAPS);
+}
+
+/// `uActiveRefCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_active_ref_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &ACTIVE_REF_COUNT_BUDGET_CAPS);
+}
+
+/// `uAnimatedObjectsCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_animated_objects_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &ANIMATED_OBJECTS_COUNT_BUDGET_CAPS);
+}
+
+/// `uParticlesCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_particles_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &PARTICLES_COUNT_BUDGET_CAPS);
+}
+
+/// `uEmittersCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_emitters_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &EMITTERS_COUNT_BUDGET_CAPS);
+}
+
+/// `uGeometryCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_geometry_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &GEOMETRY_COUNT_BUDGET_CAPS);
+}
+
+/// `uTriangleCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_triangle_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &TRIANGLE_COUNT_BUDGET_CAPS);
+}
+
+/// `uWaterCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_water_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &WATER_COUNT_BUDGET_CAPS);
+}
+
+/// `uGeometryMemory:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_geometry_memory_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &GEOMETRY_MEMORY_BUDGET_CAPS);
+}
+
+/// `uTextureMemory:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_texture_memory_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &TEXTURE_MEMORY_BUDGET_CAPS);
+}
+
+/// `uWaterMemory:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_water_memory_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &WATER_MEMORY_BUDGET_CAPS);
+}
+
+/// `uLightCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_light_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &LIGHT_COUNT_BUDGET_CAPS);
+}
+
+/// `uLightExcessGeometry:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_light_excess_geometry_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &LIGHT_EXCESS_GEOMETRY_BUDGET_CAPS);
+}
+
+/// `uDecalCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_decal_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &DECAL_COUNT_BUDGET_CAPS);
+}
+
+/// `uHavokTriCount:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_havok_tri_count_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &HAVOK_TRI_COUNT_BUDGET_CAPS);
+}
+
+/// `uRefCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_ref_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &REF_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uActorRefCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_actor_ref_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &ACTOR_REF_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uActiveRefCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_active_ref_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &ACTIVE_REF_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uAnimatedObjectsCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_animated_objects_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &ANIMATED_OBJECTS_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uParticlesCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_particles_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &PARTICLES_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uEmittersCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_emitters_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &EMITTERS_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uGeometryCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_geometry_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &GEOMETRY_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uTriangleCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_triangle_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &TRIANGLE_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、3 番目の 25 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static WATER_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_000a, "uWaterCountInterior:BudgetCaps");
+
+static GEOMETRY_MEMORY_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x00a0_0000, "uGeometryMemoryInterior:BudgetCaps");
+
+static TEXTURE_MEMORY_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0640_0000, "uTextureMemoryInterior:BudgetCaps");
+
+static WATER_MEMORY_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x00a0_0000, "uWaterMemoryInterior:BudgetCaps");
+
+static LIGHT_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_000a, "uLightCountInterior:BudgetCaps");
+
+static DECAL_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_01f4, "uDecalCountInterior:BudgetCaps");
+
+static HAVOK_TRI_COUNT_INTERIOR_BUDGET_CAPS: GameSetting = GameSetting::new(0x0000_1388, "uHavokTriCountInterior:BudgetCaps");
+
+static LOADED_AREA_NON_ACTOR_MEMORY_BUDGET_CAP_BUDGET_CAPS: GameSetting = GameSetting::new(0x0b10_0000, "uLoadedAreaNonActorMemoryBudgetCap:BudgetCaps");
+
+static WASTELAND_LOD_BUDGET_ADJUSTMENT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0140_0000, "uWastelandLODBudgetAdjustment:BudgetCaps");
+
+static CITY_LOD_BUDGET_ADJUSTMENT_BUDGET_CAPS: GameSetting = GameSetting::new(0x0050_0000, "uCityLODBudgetAdjustment:BudgetCaps");
+
+static ACTOR_MEMORY_BUDGET_CAP_BUDGET_CAPS: GameSetting = GameSetting::new(0x00a0_0000, "uActorMemoryBudgetCap:BudgetCaps");
+
+static SIZE_W_DISPLAY: GameSetting = GameSetting::new(0x0000_0280, "iSize W:Display");
+
+static SIZE_H_DISPLAY: GameSetting = GameSetting::new(0x0000_01e0, "iSize H:Display");
+
+static SHADOW_MODE_DISPLAY: GameSetting = GameSetting::new(0x0000_0003, "iShadowMode:Display");
+
+static WATER_REFLECT_WIDTH_WATER: GameSetting = GameSetting::new(0x0000_0200, "iWaterReflectWidth:Water");
+
+static WATER_REFLECT_HEIGHT_WATER: GameSetting = GameSetting::new(0x0000_0200, "iWaterReflectHeight:Water");
+
+static BLEND_TYPE_BLUR_SHADER: GameSetting = GameSetting::new(0x0000_0002, "iBlendType:BlurShader");
+
+static BLUR_TEX_SIZE_BLUR_SHADER: GameSetting = GameSetting::new(0x0000_0100, "iBlurTexSize:BlurShader");
+
+static BLEND_TYPE_BLUR_SHADER_HDR: GameSetting = GameSetting::new(0x0000_0002, "iBlendType:BlurShaderHDR");
+
+static NUM_BLURPASSES_BLUR_SHADER_HDR: GameSetting = GameSetting::new(0x0000_0002, "iNumBlurpasses:BlurShaderHDR");
+
+static ACTOR_SHADOW_COUNT_EXT_DISPLAY: GameSetting = GameSetting::new(0x0000_0002, "iActorShadowCountExt:Display");
+
+static SHADOW_MAP_RESOLUTION_DISPLAY: GameSetting = GameSetting::new(0x0000_0100, "iShadowMapResolution:Display");
+
+static LAST_HDR_SETTING: GameSetting = GameSetting::new(0xffff_ffff, "iLastHDRSetting");
+
+static D3_D_DEVICE_DISPLAY: GameSetting =
+    GameSetting::new_string("", "sD3DDevice:Display");
+
+static MAX_EXTERIOR_WATER_REFLECTIONS_WATER: GameSetting = GameSetting::new(0x0000_0002, "uMaxExteriorWaterReflections:Water");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、3 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `uWaterCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_water_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &WATER_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uGeometryMemoryInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_geometry_memory_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &GEOMETRY_MEMORY_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uTextureMemoryInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_texture_memory_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &TEXTURE_MEMORY_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uWaterMemoryInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_water_memory_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &WATER_MEMORY_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uLightCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_light_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &LIGHT_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uDecalCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_decal_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &DECAL_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uHavokTriCountInterior:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_havok_tri_count_interior_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &HAVOK_TRI_COUNT_INTERIOR_BUDGET_CAPS);
+}
+
+/// `uLoadedAreaNonActorMemoryBudgetCap:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_loaded_area_non_actor_memory_budget_cap_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &LOADED_AREA_NON_ACTOR_MEMORY_BUDGET_CAP_BUDGET_CAPS);
+}
+
+/// `uWastelandLODBudgetAdjustment:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_wasteland_lod_budget_adjustment_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &WASTELAND_LOD_BUDGET_ADJUSTMENT_BUDGET_CAPS);
+}
+
+/// `uCityLODBudgetAdjustment:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_city_lod_budget_adjustment_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &CITY_LOD_BUDGET_ADJUSTMENT_BUDGET_CAPS);
+}
+
+/// `uActorMemoryBudgetCap:BudgetCaps` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_actor_memory_budget_cap_budget_caps() {
+    initialize_value_setting(ValueSettingFamily::A, &ACTOR_MEMORY_BUDGET_CAP_BUDGET_CAPS);
+}
+
+/// `iSize W:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_size_w_display() {
+    initialize_value_setting(ValueSettingFamily::B, &SIZE_W_DISPLAY);
+}
+
+/// `iSize H:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_size_h_display() {
+    initialize_value_setting(ValueSettingFamily::B, &SIZE_H_DISPLAY);
+}
+
+/// `iShadowMode:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_shadow_mode_display() {
+    initialize_value_setting(ValueSettingFamily::B, &SHADOW_MODE_DISPLAY);
+}
+
+/// `iWaterReflectWidth:Water` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_water_reflect_width_water() {
+    initialize_value_setting(ValueSettingFamily::B, &WATER_REFLECT_WIDTH_WATER);
+}
+
+/// `iWaterReflectHeight:Water` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_water_reflect_height_water() {
+    initialize_value_setting(ValueSettingFamily::B, &WATER_REFLECT_HEIGHT_WATER);
+}
+
+/// `iBlendType:BlurShader` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_blend_type_blur_shader() {
+    initialize_value_setting(ValueSettingFamily::A, &BLEND_TYPE_BLUR_SHADER);
+}
+
+/// `iBlurTexSize:BlurShader` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_blur_tex_size_blur_shader() {
+    initialize_value_setting(ValueSettingFamily::A, &BLUR_TEX_SIZE_BLUR_SHADER);
+}
+
+/// `iBlendType:BlurShaderHDR` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_blend_type_blur_shader_hdr() {
+    initialize_value_setting(ValueSettingFamily::A, &BLEND_TYPE_BLUR_SHADER_HDR);
+}
+
+/// `iNumBlurpasses:BlurShaderHDR` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_num_blurpasses_blur_shader_hdr() {
+    initialize_value_setting(ValueSettingFamily::A, &NUM_BLURPASSES_BLUR_SHADER_HDR);
+}
+
+/// `iActorShadowCountExt:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_actor_shadow_count_ext_display() {
+    initialize_value_setting(ValueSettingFamily::B, &ACTOR_SHADOW_COUNT_EXT_DISPLAY);
+}
+
+/// `iShadowMapResolution:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_shadow_map_resolution_display() {
+    initialize_value_setting(ValueSettingFamily::B, &SHADOW_MAP_RESOLUTION_DISPLAY);
+}
+
+/// `iLastHDRSetting` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_last_hdr_setting() {
+    initialize_value_setting(ValueSettingFamily::A, &LAST_HDR_SETTING);
+}
+
+/// `sD3DDevice:Display` の初期化関数: 系統 B のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_d3_d_device_display() {
+    initialize_value_setting(ValueSettingFamily::B, &D3_D_DEVICE_DISPLAY);
+}
+
+/// `uMaxExteriorWaterReflections:Water` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_exterior_water_reflections_water() {
+    initialize_value_setting(ValueSettingFamily::A, &MAX_EXTERIOR_WATER_REFLECTIONS_WATER);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、4 番目の 25 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static SURFACE_FPS_WATER: GameSetting = GameSetting::new(0x0000_000c, "uSurfaceFPS:Water");
+
+static NEAR_WATER_RADIUS_WATER: GameSetting = GameSetting::new(0x0000_03e8, "uNearWaterRadius:Water");
+
+static SURFACE_TEXTURE_WATER: GameSetting =
+    GameSetting::new_string("water", "sSurfaceTexture:Water");
+
+static QUADRATIC_METHOD_B_LIGHT_ATTENUATION: GameSetting = GameSetting::new(0x0000_0002, "uQuadraticMethod:bLightAttenuation");
+
+static MAX_GRASS_TYPES_PER_TEXURE_GRASS: GameSetting = GameSetting::new(0x0000_0002, "iMaxGrassTypesPerTexure:Grass");
+
+static GRASS_DENSITY_EVAL_SIZE_GRASS: GameSetting = GameSetting::new(0x0000_0002, "iGrassDensityEvalSize:Grass");
+
+static LAND_BORDER1_R_LANDSCAPE: GameSetting = GameSetting::new(0x0000_00ff, "iLandBorder1R:Landscape");
+
+static LAND_BORDER1_G_LANDSCAPE: GameSetting = GameSetting::new(0x0000_00ff, "iLandBorder1G:Landscape");
+
+static DEFAULT_LAND_DIFFUSE_TEXTURE_LANDSCAPE: GameSetting =
+    GameSetting::new_string("DirtWasteland01.dds", "sDefaultLandDiffuseTexture:Landscape");
+
+static DEFAULT_LAND_NORMAL_TEXTURE_LANDSCAPE: GameSetting =
+    GameSetting::new_string("DirtWasteland01_N.dds", "sDefaultLandNormalTexture:Landscape");
+
+static MIN_GRASS_SIZE_GRASS: GameSetting = GameSetting::new(0x0000_0050, "iMinGrassSize:Grass");
+
+static WATER_NOISE_RESOLUTION_WATER: GameSetting = GameSetting::new(0x0000_0100, "iWaterNoiseResolution:Water");
+
+static FILE_TYPE_GAME_VOICE: GameSetting =
+    GameSetting::new_string("mp3", "sFileTypeGame:Voice");
+
+static FILE_TYPE_SOURCE_VOICE: GameSetting =
+    GameSetting::new_string("wav", "sFileTypeSource:Voice");
+
+static FILE_TYPE_LIP_VOICE: GameSetting =
+    GameSetting::new_string("lip", "sFileTypeLip:Voice");
+
+static FILE_TYPE_LTF_VOICE: GameSetting =
+    GameSetting::new_string("ltf", "sFileTypeLTF:Voice");
+
+static MAX_VIEW_CASTER_PICKS_HAVOK_INTERFACE: GameSetting = GameSetting::new(0x0000_000a, "iMaxViewCasterPicksHavok:Interface");
+
+static MAX_VIEW_CASTER_PICKS_GAMEBRYO_INTERFACE: GameSetting = GameSetting::new(0x0000_000a, "iMaxViewCasterPicksGamebryo:Interface");
+
+static HIT_SPOT_HIT: GameSetting =
+    GameSetting::new_string("Bip01 Spine2", "sHitSpot:HIT");
+
+static HIT_START_HIT: GameSetting =
+    GameSetting::new_string("Bip01 Spine1", "sHitStart:HIT");
+
+static R_HAND_HIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRHand:HIT");
+
+static R_FORE_ARM_HIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRForeArm:HIT");
+
+static R_UPPER_ARM_HIT: GameSetting =
+    GameSetting::new_string("0.2, 0.5", "sRUpperArm:HIT");
+
+static L_HAND_HIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLHand:HIT");
+
+static L_FORE_ARM_HIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLForeArm:HIT");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、4 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `uSurfaceFPS:Water` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_surface_fps_water() {
+    initialize_value_setting(ValueSettingFamily::A, &SURFACE_FPS_WATER);
+}
+
+/// `uNearWaterRadius:Water` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_near_water_radius_water() {
+    initialize_value_setting(ValueSettingFamily::A, &NEAR_WATER_RADIUS_WATER);
+}
+
+/// `sSurfaceTexture:Water` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_surface_texture_water() {
+    initialize_value_setting(ValueSettingFamily::A, &SURFACE_TEXTURE_WATER);
+}
+
+/// `uQuadraticMethod:bLightAttenuation` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_quadratic_method_b_light_attenuation() {
+    initialize_value_setting(ValueSettingFamily::A, &QUADRATIC_METHOD_B_LIGHT_ATTENUATION);
+}
+
+/// `iMaxGrassTypesPerTexure:Grass` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_grass_types_per_texure_grass() {
+    initialize_value_setting(ValueSettingFamily::A, &MAX_GRASS_TYPES_PER_TEXURE_GRASS);
+}
+
+/// `iGrassDensityEvalSize:Grass` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_grass_density_eval_size_grass() {
+    initialize_value_setting(ValueSettingFamily::A, &GRASS_DENSITY_EVAL_SIZE_GRASS);
+}
+
+/// `iLandBorder1R:Landscape` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_land_border1_r_landscape() {
+    initialize_value_setting(ValueSettingFamily::A, &LAND_BORDER1_R_LANDSCAPE);
+}
+
+/// `iLandBorder1G:Landscape` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_land_border1_g_landscape() {
+    initialize_value_setting(ValueSettingFamily::A, &LAND_BORDER1_G_LANDSCAPE);
+}
+
+/// `sDefaultLandDiffuseTexture:Landscape` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_default_land_diffuse_texture_landscape() {
+    initialize_value_setting(ValueSettingFamily::A, &DEFAULT_LAND_DIFFUSE_TEXTURE_LANDSCAPE);
+}
+
+/// `sDefaultLandNormalTexture:Landscape` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_default_land_normal_texture_landscape() {
+    initialize_value_setting(ValueSettingFamily::A, &DEFAULT_LAND_NORMAL_TEXTURE_LANDSCAPE);
+}
+
+/// `iMinGrassSize:Grass` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_min_grass_size_grass() {
+    initialize_value_setting(ValueSettingFamily::A, &MIN_GRASS_SIZE_GRASS);
+}
+
+/// `iWaterNoiseResolution:Water` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_water_noise_resolution_water() {
+    initialize_value_setting(ValueSettingFamily::A, &WATER_NOISE_RESOLUTION_WATER);
+}
+
+/// `sFileTypeGame:Voice` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_file_type_game_voice() {
+    initialize_value_setting(ValueSettingFamily::A, &FILE_TYPE_GAME_VOICE);
+}
+
+/// `sFileTypeSource:Voice` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_file_type_source_voice() {
+    initialize_value_setting(ValueSettingFamily::A, &FILE_TYPE_SOURCE_VOICE);
+}
+
+/// `sFileTypeLip:Voice` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_file_type_lip_voice() {
+    initialize_value_setting(ValueSettingFamily::A, &FILE_TYPE_LIP_VOICE);
+}
+
+/// `sFileTypeLTF:Voice` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_file_type_ltf_voice() {
+    initialize_value_setting(ValueSettingFamily::A, &FILE_TYPE_LTF_VOICE);
+}
+
+/// `iMaxViewCasterPicksHavok:Interface` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_view_caster_picks_havok_interface() {
+    initialize_value_setting(ValueSettingFamily::A, &MAX_VIEW_CASTER_PICKS_HAVOK_INTERFACE);
+}
+
+/// `iMaxViewCasterPicksGamebryo:Interface` の初期化関数: 系統 A のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_max_view_caster_picks_gamebryo_interface() {
+    initialize_value_setting(ValueSettingFamily::A, &MAX_VIEW_CASTER_PICKS_GAMEBRYO_INTERFACE);
+}
+
+/// `sHitSpot:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_hit_spot_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &HIT_SPOT_HIT);
+}
+
+/// `sHitStart:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_hit_start_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &HIT_START_HIT);
+}
+
+/// `sRHand:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_hand_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_HAND_HIT);
+}
+
+/// `sRForeArm:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_fore_arm_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_FORE_ARM_HIT);
+}
+
+/// `sRUpperArm:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_upper_arm_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_UPPER_ARM_HIT);
+}
+
+/// `sLHand:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_hand_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_HAND_HIT);
+}
+
+/// `sLForeArm:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_fore_arm_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_FORE_ARM_HIT);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の一覧 (登録順、100 件)。系統と設定の組。
+// ---------------------------------------------------------------------------
+
+pub static VALUE_SETTINGS_SLICE7: &[(ValueSettingFamily, &'static GameSetting)] = &[
+    (ValueSettingFamily::A, &INTERIOR_CELL_BUFFER_GENERAL),
+    (ValueSettingFamily::A, &ENV_REDUCE_COLOR_WEATHER),
+    (ValueSettingFamily::A, &LERP_CLOSE_COLOR_WEATHER),
+    (ValueSettingFamily::A, &BUMP_FADE_COLOR_WEATHER),
+    (ValueSettingFamily::A, &ENTITY_BATCH_REMOVE_RATE_HAVOK),
+    (ValueSettingFamily::A, &LANGUAGE_GENERAL),
+    (ValueSettingFamily::A, &FAILURE_MESSAGE_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_RETRY_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_AUTO_SAVE_WARNING_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_GAME_DATA_INSUFFICIENT_SPACE_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_GAME_DATA_CORRUPT_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_SAVE_DATA_CREATE_NEW_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_SAVE_DATA_INSUFFICIENT_SPACE_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_DISC_EJECT_LANGUAGE),
+    (ValueSettingFamily::A, &SYS_UTIL_DIRTY_DISC_LANGUAGE),
+    (ValueSettingFamily::A, &THUMBSTICK_LANGUAGE),
+    (ValueSettingFamily::A, &D_PAD_LANGUAGE),
+    (ValueSettingFamily::A, &LOCAL_MASTER_PATH_GENERAL),
+    (ValueSettingFamily::A, &LOCAL_SAVE_PATH_GENERAL),
+    (ValueSettingFamily::A, &MASTER_MISMATCH_WARNING_GENERAL_WARNINGS),
+    (ValueSettingFamily::A, &GENERAL_MASTER_MISMATCH_WARNING_GENERAL_WARNINGS),
+    (ValueSettingFamily::B, &MAX_DECALS_PER_FRAME_DISPLAY),
+    (ValueSettingFamily::B, &MAX_SKIN_DECALS_PER_FRAME_DISPLAY),
+    (ValueSettingFamily::B, &MAX_DECALS_DECALS),
+    (ValueSettingFamily::A, &MAX_SKIN_DECALS_DECALS),
+    (ValueSettingFamily::A, &MAX_SKIN_DECAL_PER_ACTOR_DECALS),
+    (ValueSettingFamily::A, &REF_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &ACTOR_REF_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &ACTIVE_REF_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &ANIMATED_OBJECTS_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &PARTICLES_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &EMITTERS_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &GEOMETRY_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &TRIANGLE_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &WATER_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &GEOMETRY_MEMORY_BUDGET_CAPS),
+    (ValueSettingFamily::A, &TEXTURE_MEMORY_BUDGET_CAPS),
+    (ValueSettingFamily::A, &WATER_MEMORY_BUDGET_CAPS),
+    (ValueSettingFamily::A, &LIGHT_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &LIGHT_EXCESS_GEOMETRY_BUDGET_CAPS),
+    (ValueSettingFamily::A, &DECAL_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &HAVOK_TRI_COUNT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &REF_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &ACTOR_REF_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &ACTIVE_REF_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &ANIMATED_OBJECTS_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &PARTICLES_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &EMITTERS_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &GEOMETRY_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &TRIANGLE_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &WATER_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &GEOMETRY_MEMORY_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &TEXTURE_MEMORY_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &WATER_MEMORY_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &LIGHT_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &DECAL_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &HAVOK_TRI_COUNT_INTERIOR_BUDGET_CAPS),
+    (ValueSettingFamily::A, &LOADED_AREA_NON_ACTOR_MEMORY_BUDGET_CAP_BUDGET_CAPS),
+    (ValueSettingFamily::A, &WASTELAND_LOD_BUDGET_ADJUSTMENT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &CITY_LOD_BUDGET_ADJUSTMENT_BUDGET_CAPS),
+    (ValueSettingFamily::A, &ACTOR_MEMORY_BUDGET_CAP_BUDGET_CAPS),
+    (ValueSettingFamily::B, &SIZE_W_DISPLAY),
+    (ValueSettingFamily::B, &SIZE_H_DISPLAY),
+    (ValueSettingFamily::B, &SHADOW_MODE_DISPLAY),
+    (ValueSettingFamily::B, &WATER_REFLECT_WIDTH_WATER),
+    (ValueSettingFamily::B, &WATER_REFLECT_HEIGHT_WATER),
+    (ValueSettingFamily::A, &BLEND_TYPE_BLUR_SHADER),
+    (ValueSettingFamily::A, &BLUR_TEX_SIZE_BLUR_SHADER),
+    (ValueSettingFamily::A, &BLEND_TYPE_BLUR_SHADER_HDR),
+    (ValueSettingFamily::A, &NUM_BLURPASSES_BLUR_SHADER_HDR),
+    (ValueSettingFamily::B, &ACTOR_SHADOW_COUNT_EXT_DISPLAY),
+    (ValueSettingFamily::B, &SHADOW_MAP_RESOLUTION_DISPLAY),
+    (ValueSettingFamily::A, &LAST_HDR_SETTING),
+    (ValueSettingFamily::B, &D3_D_DEVICE_DISPLAY),
+    (ValueSettingFamily::A, &MAX_EXTERIOR_WATER_REFLECTIONS_WATER),
+    (ValueSettingFamily::A, &SURFACE_FPS_WATER),
+    (ValueSettingFamily::A, &NEAR_WATER_RADIUS_WATER),
+    (ValueSettingFamily::A, &SURFACE_TEXTURE_WATER),
+    (ValueSettingFamily::A, &QUADRATIC_METHOD_B_LIGHT_ATTENUATION),
+    (ValueSettingFamily::A, &MAX_GRASS_TYPES_PER_TEXURE_GRASS),
+    (ValueSettingFamily::A, &GRASS_DENSITY_EVAL_SIZE_GRASS),
+    (ValueSettingFamily::A, &LAND_BORDER1_R_LANDSCAPE),
+    (ValueSettingFamily::A, &LAND_BORDER1_G_LANDSCAPE),
+    (ValueSettingFamily::A, &DEFAULT_LAND_DIFFUSE_TEXTURE_LANDSCAPE),
+    (ValueSettingFamily::A, &DEFAULT_LAND_NORMAL_TEXTURE_LANDSCAPE),
+    (ValueSettingFamily::A, &MIN_GRASS_SIZE_GRASS),
+    (ValueSettingFamily::A, &WATER_NOISE_RESOLUTION_WATER),
+    (ValueSettingFamily::A, &FILE_TYPE_GAME_VOICE),
+    (ValueSettingFamily::A, &FILE_TYPE_SOURCE_VOICE),
+    (ValueSettingFamily::A, &FILE_TYPE_LIP_VOICE),
+    (ValueSettingFamily::A, &FILE_TYPE_LTF_VOICE),
+    (ValueSettingFamily::A, &MAX_VIEW_CASTER_PICKS_HAVOK_INTERFACE),
+    (ValueSettingFamily::A, &MAX_VIEW_CASTER_PICKS_GAMEBRYO_INTERFACE),
+    (ValueSettingFamily::C, &HIT_SPOT_HIT),
+    (ValueSettingFamily::C, &HIT_START_HIT),
+    (ValueSettingFamily::C, &R_HAND_HIT),
+    (ValueSettingFamily::C, &R_FORE_ARM_HIT),
+    (ValueSettingFamily::C, &R_UPPER_ARM_HIT),
+    (ValueSettingFamily::C, &L_HAND_HIT),
+    (ValueSettingFamily::C, &L_FORE_ARM_HIT),
+];
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、5 番目の 25 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static L_UPPER_ARM_HIT: GameSetting =
+    GameSetting::new_string("0.2, 0.5", "sLUpperArm:HIT");
+
+static SPINE2_HIT: GameSetting =
+    GameSetting::new_string("0.5, 0.7", "sSpine2:HIT");
+
+static SPINE1_HIT: GameSetting =
+    GameSetting::new_string("0.6, 0.8", "sSpine1:HIT");
+
+static BODY_HIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sBody:HIT");
+
+static HEAD_HIT: GameSetting =
+    GameSetting::new_string("0.4, 0.6", "sHead:HIT");
+
+static HIT_SPOT_QUADHIT: GameSetting =
+    GameSetting::new_string("Bip01 Head", "sHitSpot:QUADHIT");
+
+static HIT_START_QUADHIT: GameSetting =
+    GameSetting::new_string("Bip01 Head", "sHitStart:QUADHIT");
+
+static R_CALF_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRCalf:QUADHIT");
+
+static R_THIGH_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRThigh:QUADHIT");
+
+static R_FORE_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRForeArm:QUADHIT");
+
+static R_UPPER_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRUpperArm:QUADHIT");
+
+static L_CALF_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLCalf:QUADHIT");
+
+static L_THIGH_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLThigh:QUADHIT");
+
+static L_FORE_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLForeArm:QUADHIT");
+
+static L_UPPER_ARM_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLUpperArm:QUADHIT");
+
+static SPINE2_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine2:QUADHIT");
+
+static SPINE1_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine1:QUADHIT");
+
+static BODY_QUADHIT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sBody:QUADHIT");
+
+static HEAD_QUADHIT: GameSetting =
+    GameSetting::new_string("0.3, 0.9", "sHead:QUADHIT");
+
+static HEAD_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sHead:DEFAULT");
+
+static BODY_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sBody:DEFAULT");
+
+static SPINE1_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine1:DEFAULT");
+
+static SPINE2_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sSpine2:DEFAULT");
+
+static L_UPPER_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLUpperArm:DEFAULT");
+
+static L_FORE_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLForeArm:DEFAULT");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、5 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sLUpperArm:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_upper_arm_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_UPPER_ARM_HIT);
+}
+
+/// `sSpine2:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine2_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE2_HIT);
+}
+
+/// `sSpine1:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine1_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE1_HIT);
+}
+
+/// `sBody:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_body_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &BODY_HIT);
+}
+
+/// `sHead:HIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_head_hit() {
+    initialize_value_setting(ValueSettingFamily::C, &HEAD_HIT);
+}
+
+/// `sHitSpot:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_hit_spot_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &HIT_SPOT_QUADHIT);
+}
+
+/// `sHitStart:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_hit_start_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &HIT_START_QUADHIT);
+}
+
+/// `sRCalf:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_calf_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_CALF_QUADHIT);
+}
+
+/// `sRThigh:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_thigh_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_THIGH_QUADHIT);
+}
+
+/// `sRForeArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_fore_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_FORE_ARM_QUADHIT);
+}
+
+/// `sRUpperArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_upper_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &R_UPPER_ARM_QUADHIT);
+}
+
+/// `sLCalf:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_calf_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_CALF_QUADHIT);
+}
+
+/// `sLThigh:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_thigh_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_THIGH_QUADHIT);
+}
+
+/// `sLForeArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_fore_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_FORE_ARM_QUADHIT);
+}
+
+/// `sLUpperArm:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_upper_arm_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &L_UPPER_ARM_QUADHIT);
+}
+
+/// `sSpine2:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine2_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE2_QUADHIT);
+}
+
+/// `sSpine1:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine1_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE1_QUADHIT);
+}
+
+/// `sBody:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_body_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &BODY_QUADHIT);
+}
+
+/// `sHead:QUADHIT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_head_quadhit() {
+    initialize_value_setting(ValueSettingFamily::C, &HEAD_QUADHIT);
+}
+
+/// `sHead:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_head_default() {
+    initialize_value_setting(ValueSettingFamily::C, &HEAD_DEFAULT);
+}
+
+/// `sBody:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_body_default() {
+    initialize_value_setting(ValueSettingFamily::C, &BODY_DEFAULT);
+}
+
+/// `sSpine1:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine1_default() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE1_DEFAULT);
+}
+
+/// `sSpine2:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_spine2_default() {
+    initialize_value_setting(ValueSettingFamily::C, &SPINE2_DEFAULT);
+}
+
+/// `sLUpperArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_upper_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_UPPER_ARM_DEFAULT);
+}
+
+/// `sLForeArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_fore_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_FORE_ARM_DEFAULT);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定オブジェクト (登録順、最終 14 件)。
+// 名前と値は Fallout3.exe の初期化関数の実測値。
+// ---------------------------------------------------------------------------
+
+static L_HAND_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLHand:DEFAULT");
+
+static L_THIGH_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLThigh:DEFAULT");
+
+static L_CALF_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLCalf:DEFAULT");
+
+static L_FOOT_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sLFoot:DEFAULT");
+
+static R_UPPER_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRUpperArm:DEFAULT");
+
+static R_FORE_ARM_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRForeArm:DEFAULT");
+
+static R_HAND_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0f, 1.0", "sRHand:DEFAULT");
+
+static R_THIGH_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRThigh:DEFAULT");
+
+static R_CALF_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRCalf:DEFAULT");
+
+static R_FOOT_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sRFoot:DEFAULT");
+
+static TAIL_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sTail:DEFAULT");
+
+static SHIELD_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sShield:DEFAULT");
+
+static QUIVER_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sQuiver:DEFAULT");
+
+static PONY_TAIL_DEFAULT: GameSetting =
+    GameSetting::new_string("1.0, 1.0", "sPonyTail:DEFAULT");
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の初期化関数 (登録順、最終 14 件)。
+// ---------------------------------------------------------------------------
+
+/// `sLHand:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_hand_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_HAND_DEFAULT);
+}
+
+/// `sLThigh:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_thigh_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_THIGH_DEFAULT);
+}
+
+/// `sLCalf:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_calf_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_CALF_DEFAULT);
+}
+
+/// `sLFoot:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_l_foot_default() {
+    initialize_value_setting(ValueSettingFamily::C, &L_FOOT_DEFAULT);
+}
+
+/// `sRUpperArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_upper_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_UPPER_ARM_DEFAULT);
+}
+
+/// `sRForeArm:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_fore_arm_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_FORE_ARM_DEFAULT);
+}
+
+/// `sRHand:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_hand_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_HAND_DEFAULT);
+}
+
+/// `sRThigh:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_thigh_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_THIGH_DEFAULT);
+}
+
+/// `sRCalf:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_calf_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_CALF_DEFAULT);
+}
+
+/// `sRFoot:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_r_foot_default() {
+    initialize_value_setting(ValueSettingFamily::C, &R_FOOT_DEFAULT);
+}
+
+/// `sTail:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_tail_default() {
+    initialize_value_setting(ValueSettingFamily::C, &TAIL_DEFAULT);
+}
+
+/// `sShield:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_shield_default() {
+    initialize_value_setting(ValueSettingFamily::C, &SHIELD_DEFAULT);
+}
+
+/// `sQuiver:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_quiver_default() {
+    initialize_value_setting(ValueSettingFamily::C, &QUIVER_DEFAULT);
+}
+
+/// `sPonyTail:DEFAULT` の初期化関数: 系統 C のコレクションへ登録 →
+/// 終了時クリーンアップ登録。
+pub fn initialize_value_setting_pony_tail_default() {
+    initialize_value_setting(ValueSettingFamily::C, &PONY_TAIL_DEFAULT);
+}
+
+// ---------------------------------------------------------------------------
+// 値コンストラクタ設定の一覧 (登録順、最終 39 件)。系統と設定の組。
+// ---------------------------------------------------------------------------
+
+pub static VALUE_SETTINGS_SLICE8: &[(ValueSettingFamily, &'static GameSetting)] = &[
+    (ValueSettingFamily::C, &L_UPPER_ARM_HIT),
+    (ValueSettingFamily::C, &SPINE2_HIT),
+    (ValueSettingFamily::C, &SPINE1_HIT),
+    (ValueSettingFamily::C, &BODY_HIT),
+    (ValueSettingFamily::C, &HEAD_HIT),
+    (ValueSettingFamily::C, &HIT_SPOT_QUADHIT),
+    (ValueSettingFamily::C, &HIT_START_QUADHIT),
+    (ValueSettingFamily::C, &R_CALF_QUADHIT),
+    (ValueSettingFamily::C, &R_THIGH_QUADHIT),
+    (ValueSettingFamily::C, &R_FORE_ARM_QUADHIT),
+    (ValueSettingFamily::C, &R_UPPER_ARM_QUADHIT),
+    (ValueSettingFamily::C, &L_CALF_QUADHIT),
+    (ValueSettingFamily::C, &L_THIGH_QUADHIT),
+    (ValueSettingFamily::C, &L_FORE_ARM_QUADHIT),
+    (ValueSettingFamily::C, &L_UPPER_ARM_QUADHIT),
+    (ValueSettingFamily::C, &SPINE2_QUADHIT),
+    (ValueSettingFamily::C, &SPINE1_QUADHIT),
+    (ValueSettingFamily::C, &BODY_QUADHIT),
+    (ValueSettingFamily::C, &HEAD_QUADHIT),
+    (ValueSettingFamily::C, &HEAD_DEFAULT),
+    (ValueSettingFamily::C, &BODY_DEFAULT),
+    (ValueSettingFamily::C, &SPINE1_DEFAULT),
+    (ValueSettingFamily::C, &SPINE2_DEFAULT),
+    (ValueSettingFamily::C, &L_UPPER_ARM_DEFAULT),
+    (ValueSettingFamily::C, &L_FORE_ARM_DEFAULT),
+    (ValueSettingFamily::C, &L_HAND_DEFAULT),
+    (ValueSettingFamily::C, &L_THIGH_DEFAULT),
+    (ValueSettingFamily::C, &L_CALF_DEFAULT),
+    (ValueSettingFamily::C, &L_FOOT_DEFAULT),
+    (ValueSettingFamily::C, &R_UPPER_ARM_DEFAULT),
+    (ValueSettingFamily::C, &R_FORE_ARM_DEFAULT),
+    (ValueSettingFamily::C, &R_HAND_DEFAULT),
+    (ValueSettingFamily::C, &R_THIGH_DEFAULT),
+    (ValueSettingFamily::C, &R_CALF_DEFAULT),
+    (ValueSettingFamily::C, &R_FOOT_DEFAULT),
+    (ValueSettingFamily::C, &TAIL_DEFAULT),
+    (ValueSettingFamily::C, &SHIELD_DEFAULT),
+    (ValueSettingFamily::C, &QUIVER_DEFAULT),
+    (ValueSettingFamily::C, &PONY_TAIL_DEFAULT),
+];
+
+// ---------------------------------------------------------------------------
+// メッセージハンドラ単一オブジェクト。
+//
+// 原典では、名前を持たない単一オブジェクトが専用コンストラクタで構築
+// される。コンストラクタは基底構築の後、オブジェクト先頭の vtable を
+// 派生型のものへ差し替え、+0x04 のバイトへ引数 (1) を書き込み、
+// オブジェクトへのポインタを専用のグローバル変数へ格納する。設定
+// コレクションへの登録は行われない。終了時はグローバル変数がこの
+// オブジェクトを指していればクリアされる (SEAM-GBPRIME1 参照:
+// 原典デストラクタのディスパッチャ表に対する照会・除去は、対応する
+// 表が移植側に無いため再現しない。vtable の差し戻しも再現しない)。
+// ---------------------------------------------------------------------------
+
+/// メッセージハンドラオブジェクト (原典レイアウト +0x04 にバイト 1 つ)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MessageHandlerObject {
+    flag: u8,
+}
+
+impl MessageHandlerObject {
+    /// フラグバイトを指定して構築する。
+    pub const fn new(flag: u8) -> Self {
+        Self { flag }
+    }
+
+    /// +0x04 のフラグバイト。
+    pub fn flag(&self) -> u8 {
+        self.flag
+    }
+}
+
+/// メッセージハンドラ単一オブジェクト (フラグバイトは実測値 1)。
+static MESSAGE_HANDLER_OBJECT: MessageHandlerObject = MessageHandlerObject::new(1);
+
+/// 現在のメッセージハンドラへのポインタ (原典の専用グローバル変数)。
+static CURRENT_MESSAGE_HANDLER: Mutex<Option<&'static MessageHandlerObject>> =
+    Mutex::new(None);
+
+/// メッセージハンドラの終了時クリーンアップ登録表。
+static MESSAGE_HANDLER_EXIT_CLEANUPS: Mutex<Vec<&'static MessageHandlerObject>> =
+    Mutex::new(Vec::new());
+
+/// 現在のメッセージハンドラ。未初期化なら None。
+pub fn current_message_handler() -> Option<&'static MessageHandlerObject> {
+    *CURRENT_MESSAGE_HANDLER.lock().unwrap()
+}
+
+/// メッセージハンドラ単一オブジェクトの初期化関数: 現在ポインタへ
+/// 格納 → 終了時クリーンアップ登録。
+pub fn initialize_message_handler_object() {
+    *CURRENT_MESSAGE_HANDLER.lock().unwrap() = Some(&MESSAGE_HANDLER_OBJECT);
+    MESSAGE_HANDLER_EXIT_CLEANUPS
+        .lock()
+        .unwrap()
+        .push(&MESSAGE_HANDLER_OBJECT);
+}
+
+/// 登録済みの終了時クリーンアップを、登録と逆順に実行する。各
+/// クリーンアップは、現在ポインタがそのオブジェクトを指していれば
+/// クリアする。
+pub fn run_message_handler_exit_cleanups() {
+    let cleanups = std::mem::take(&mut *MESSAGE_HANDLER_EXIT_CLEANUPS.lock().unwrap());
+    for object in cleanups.iter().rev() {
+        let mut guard = CURRENT_MESSAGE_HANDLER.lock().unwrap();
+        if guard.map_or(false, |current| std::ptr::eq(current, *object)) {
+            *guard = None;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -20499,5 +22064,136 @@ mod tests {
     fn slice6_name_is_byte_exact() {
         assert_eq!(DETECTION_VIEW_CONE.name(), Some("fDetectionViewCone"));
         assert_eq!(SOUND_LEVEL_SILENT.name(), Some("iSoundLevelSilent"));
+    }
+
+    #[test]
+    fn slice7_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&INTERIOR_CELL_BUFFER_GENERAL));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(INTERIOR_CELL_BUFFER_GENERAL.name().unwrap());
+        assert_eq!(found.map(|s| s.value_as_i32()), Some(3));
+    }
+
+    #[test]
+    fn slice7_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&ENV_REDUCE_COLOR_WEATHER));
+        collection.register(Some(&ENV_REDUCE_COLOR_WEATHER));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice7_numeric_value_readings() {
+        assert_eq!(INTERIOR_CELL_BUFFER_GENERAL.value_as_i32(), 3);
+        assert_eq!(ENTITY_BATCH_REMOVE_RATE_HAVOK.value_as_i32(), 100);
+        assert_eq!(SIZE_W_DISPLAY.value_as_i32(), 640);
+        assert_eq!(SIZE_H_DISPLAY.value_as_i32(), 480);
+        assert_eq!(LAST_HDR_SETTING.value_as_i32(), -1);
+        assert_eq!(MAX_DECALS_PER_FRAME_DISPLAY.value_as_i32(), 10);
+    }
+
+    #[test]
+    fn slice7_string_default_is_byte_exact() {
+        // 共有既定文字列は "string." の後に空白が 2 つ入る (実測)。
+        assert_eq!(
+            FAILURE_MESSAGE_LANGUAGE.default_string(),
+            Some("No Default string.  Must be loaded from INIFile")
+        );
+        assert_eq!(
+            SYS_UTIL_RETRY_LANGUAGE.default_string(),
+            Some("No Default string.  Must be loaded from INIFile")
+        );
+        assert_eq!(LOCAL_MASTER_PATH_GENERAL.default_string(), Some("Data\\"));
+        assert_eq!(D3_D_DEVICE_DISPLAY.default_string(), Some(""));
+        assert_eq!(LANGUAGE_GENERAL.default_string(), Some("ENGLISH"));
+        assert_eq!(LANGUAGE_GENERAL.name(), Some("sLanguage:General"));
+    }
+
+    #[test]
+    fn slice7_family_census_and_registration_counts() {
+        assert_eq!(VALUE_SETTINGS_SLICE7.len(), 100);
+        let mut counts = [0usize; 3];
+        for (family, _) in VALUE_SETTINGS_SLICE7 {
+            counts[family.index()] += 1;
+        }
+        assert_eq!(counts, [82, 11, 7]);
+        // 系統ごとに登録すると、系統別の登録数と一致する (名前は全体で一意)。
+        let mut collections = [
+            SettingCollection::new(),
+            SettingCollection::new(),
+            SettingCollection::new(),
+        ];
+        for (family, setting) in VALUE_SETTINGS_SLICE7 {
+            collections[family.index()].register(Some(setting));
+        }
+        assert_eq!(collections[0].registered_count(), 82);
+        assert_eq!(collections[1].registered_count(), 11);
+        assert_eq!(collections[2].registered_count(), 7);
+        let found = collections[2].lookup(HIT_SPOT_HIT.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("Bip01 Spine2")));
+    }
+
+    #[test]
+    fn slice8_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&L_UPPER_ARM_HIT));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(L_UPPER_ARM_HIT.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("0.2, 0.5")));
+    }
+
+    #[test]
+    fn slice8_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&HEAD_QUADHIT));
+        collection.register(Some(&HEAD_QUADHIT));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice8_string_defaults_are_byte_exact() {
+        assert_eq!(L_UPPER_ARM_HIT.default_string(), Some("0.2, 0.5"));
+        assert_eq!(SPINE2_HIT.default_string(), Some("0.5, 0.7"));
+        assert_eq!(HEAD_HIT.default_string(), Some("0.4, 0.6"));
+        assert_eq!(HIT_SPOT_QUADHIT.default_string(), Some("Bip01 Head"));
+        assert_eq!(HEAD_QUADHIT.default_string(), Some("0.3, 0.9"));
+        // 実測どおり "1.0f" と f 付きで入っている既定値がある。
+        assert_eq!(R_HAND_DEFAULT.default_string(), Some("1.0f, 1.0"));
+        assert_eq!(PONY_TAIL_DEFAULT.default_string(), Some("1.0, 1.0"));
+        assert_eq!(PONY_TAIL_DEFAULT.name(), Some("sPonyTail:DEFAULT"));
+    }
+
+    #[test]
+    fn slice8_family_census_completes_value_settings() {
+        assert_eq!(VALUE_SETTINGS_SLICE8.len(), 39);
+        assert!(VALUE_SETTINGS_SLICE8
+            .iter()
+            .all(|(family, _)| *family == ValueSettingFamily::C));
+        let mut collection = SettingCollection::new();
+        for (_, setting) in VALUE_SETTINGS_SLICE8 {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 39);
+        // スライス 7 と合わせて値コンストラクタ設定は 139 件全件、
+        // 系統別は A 82 / B 11 / C 46。
+        let mut counts = [0usize; 3];
+        for (family, _) in VALUE_SETTINGS_SLICE7.iter().chain(VALUE_SETTINGS_SLICE8) {
+            counts[family.index()] += 1;
+        }
+        assert_eq!(counts, [82, 11, 46]);
+    }
+
+    #[test]
+    fn gbprime_message_handler_lifecycle() {
+        assert_eq!(MESSAGE_HANDLER_OBJECT.flag(), 1);
+        initialize_message_handler_object();
+        let current = current_message_handler().expect("handler must be current");
+        assert!(std::ptr::eq(current, &MESSAGE_HANDLER_OBJECT));
+        assert_eq!(current.flag(), 1);
+        run_message_handler_exit_cleanups();
+        assert!(current_message_handler().is_none());
     }
 }
