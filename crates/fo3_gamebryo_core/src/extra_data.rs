@@ -2348,6 +2348,7 @@ impl ExtraData {
             ExtraData::ExtraSavedAnimation(v) if byte_offset == 0xC => { v.data = value; true }
             ExtraData::ExtraSavedHavokData(v) if byte_offset == 0xC => { v.data = value; true }
             ExtraData::ExtraValue(v) if byte_offset == 0xC => { v.value = value as i32; true }
+            ExtraData::ExtraIntValue0E(v) if byte_offset == 0x10 => { v.field_10 = value; true }
             _ => false,
         }
     }
@@ -2496,6 +2497,7 @@ impl ExtraData {
         match self {
             ExtraData::ExtraByteValue26(v) if byte_offset == 0xC => { v.value = value; true }
             ExtraData::ExtraByteData(v) if byte_offset == 0xC => { v.value = value; true }
+            ExtraData::ExtraIntValue0E(v) if byte_offset == 0xC => { v.value = (v.value & !0xFF) | value as u32; true }
             ExtraData::ExtraIntValue2F(v) if byte_offset == 0x10 => { v.flag = value; true }
             ExtraData::ExtraEnableParentRef(v) if byte_offset == 0x10 => { v.flags = value; true }
             _ => false,
@@ -7164,6 +7166,145 @@ impl ExtraDataList {
             self.remove_by_type(18);
         }
     }
+
+    /// Write the state float and state code of the type 30
+    /// entry into two outputs. The float output first receives
+    /// 1.0 and the code output 0, in that order; when an entry
+    /// is present, its payload dword 0 is read as the state and
+    /// both outputs are overwritten, float first, with the
+    /// state value conversion and the state code conversion of
+    /// that state, in that order.
+    pub fn state_outputs_for_type_30(&self, out_float: &mut f32, out_code: &mut i32) {
+        *out_float = 1.0;
+        *out_code = 0;
+        if let Some(entry) = self.get_by_type(30) {
+            let state = entry.payload_dword_at(0xC).unwrap_or(0);
+            *out_float = crate::flag_predicates::StateValueAtC::new(state).value();
+            *out_code = crate::flag_predicates::StateCode::new(state as i32).code();
+        }
+    }
+
+    /// Store a byte into payload byte 0 (byte offset 0xC) of
+    /// the type 14 entry. When an entry is present and the
+    /// value is 1 while the entry's payload dword 1 (byte
+    /// offset 0x10) is 0, the entry is removed instead of
+    /// storing, through the gated remove-if-present body.
+    /// When the entry is absent, a value of 1 does nothing;
+    /// any other value constructs the entry through the
+    /// get-or-create body and then stores into it.
+    pub fn set_byte_for_type_14(&mut self, value: u32) {
+        if self.get_by_type(14).is_some() {
+            let vanish = value == 1
+                && self.get_by_type(14).unwrap().payload_dword_at(0x10).unwrap_or(0) == 0;
+            if vanish {
+                self.remove_by_type_if_present(14);
+                return;
+            }
+            self.get_by_type_mut(14)
+                .unwrap()
+                .set_payload_byte_at(0xC, value as u8);
+            return;
+        }
+        if value == 1 {
+            return;
+        }
+        if let Some(entry) = self.get_or_create_for_type_14() {
+            entry.set_payload_byte_at(0xC, value as u8);
+        }
+    }
+
+    /// Set bits in payload byte 0 (byte offset 0xC) of the
+    /// type 14 entry. The new value is the current byte (1
+    /// when the entry is absent) with the argument bits set.
+    /// The store, remove and create handling is then exactly
+    /// the byte store's, with the new value in place of the
+    /// argument. The entry is looked up a second time for
+    /// that handling, after the read, in the same order.
+    pub fn add_bits_to_byte_for_type_14(&mut self, bits: u32) {
+        let current = match self.get_by_type(14) {
+            Some(entry) => entry.payload_byte_at(0xC).unwrap_or(0) as u32,
+            None => 1,
+        };
+        let new_value = current | bits;
+        if self.get_by_type(14).is_some() {
+            let vanish = new_value == 1
+                && self.get_by_type(14).unwrap().payload_dword_at(0x10).unwrap_or(0) == 0;
+            if vanish {
+                self.remove_by_type_if_present(14);
+                return;
+            }
+            self.get_by_type_mut(14)
+                .unwrap()
+                .set_payload_byte_at(0xC, new_value as u8);
+            return;
+        }
+        if new_value == 1 {
+            return;
+        }
+        if let Some(entry) = self.get_or_create_for_type_14() {
+            entry.set_payload_byte_at(0xC, new_value as u8);
+        }
+    }
+
+    /// Clear bits from payload byte 0 (byte offset 0xC) of
+    /// the type 14 entry. The new value is the current byte
+    /// (1 when the entry is absent) with the argument mask's
+    /// bits cleared. The store, remove and create handling
+    /// is then exactly the bit-setting row's.
+    pub fn clear_bits_from_byte_for_type_14(&mut self, mask: u32) {
+        let current = match self.get_by_type(14) {
+            Some(entry) => entry.payload_byte_at(0xC).unwrap_or(0) as u32,
+            None => 1,
+        };
+        let new_value = current & !mask;
+        if self.get_by_type(14).is_some() {
+            let vanish = new_value == 1
+                && self.get_by_type(14).unwrap().payload_dword_at(0x10).unwrap_or(0) == 0;
+            if vanish {
+                self.remove_by_type_if_present(14);
+                return;
+            }
+            self.get_by_type_mut(14)
+                .unwrap()
+                .set_payload_byte_at(0xC, new_value as u8);
+            return;
+        }
+        if new_value == 1 {
+            return;
+        }
+        if let Some(entry) = self.get_or_create_for_type_14() {
+            entry.set_payload_byte_at(0xC, new_value as u8);
+        }
+    }
+
+    /// Store a value into payload dword 1 (byte offset 0x10)
+    /// of the type 14 entry. When an entry is present and its
+    /// payload byte 0 is 1 while the value is 0, the entry is
+    /// removed instead of storing, through the gated
+    /// remove-if-present body. When the entry is absent, a
+    /// value of 0 does nothing; any other value constructs
+    /// the entry through the get-or-create body and then
+    /// stores into it.
+    pub fn set_dword_at_1_for_type_14(&mut self, value: u32) {
+        if self.get_by_type(14).is_some() {
+            let vanish = value == 0
+                && self.get_by_type(14).unwrap().payload_byte_at(0xC).unwrap_or(0) == 1;
+            if vanish {
+                self.remove_by_type_if_present(14);
+                return;
+            }
+            self.get_by_type_mut(14)
+                .unwrap()
+                .set_payload_dword_at(0x10, value);
+            return;
+        }
+        if value == 0 {
+            return;
+        }
+        if let Some(entry) = self.get_or_create_for_type_14() {
+            entry.set_payload_dword_at(0x10, value);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -11263,5 +11404,138 @@ mod rehome_bespoke_xd_tests {
         assert!(list.field_address_for_type_58_at_dword_0().is_none());
         list.add(ExtraData::ExtraDataValue3A(ExtraDataValue3A::new(0xCAFE)));
         assert_eq!(list.field_address_for_type_58_at_dword_0(), Some(&0xCAFE));
+    }
+}
+
+#[cfg(test)]
+mod rehome_bespoke4_xd_tests {
+    use super::*;
+
+    /// Plant a type 14 entry holding the two payload dwords.
+    fn type_14_entry(value: u32, field_10: u32) -> ExtraData {
+        ExtraData::ExtraIntValue0E(ExtraIntValue0E { value, field_10 })
+    }
+
+    #[test]
+    fn state_outputs_for_type_30_default_then_follow_entry_state() {
+        let mut list = ExtraDataList::new();
+        let (mut out_float, mut out_code) = (0.0, -99);
+        list.state_outputs_for_type_30(&mut out_float, &mut out_code);
+        assert_eq!(out_float, 1.0);
+        assert_eq!(out_code, 0);
+        list.add(ExtraData::ExtraDataValue1E(ExtraDataValue1E::new(1)));
+        list.state_outputs_for_type_30(&mut out_float, &mut out_code);
+        assert_eq!(out_float, 0.5);
+        assert_eq!(out_code, -1);
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue1E(ExtraDataValue1E::new(4)));
+        list.state_outputs_for_type_30(&mut out_float, &mut out_code);
+        assert_eq!(out_float, 1.0);
+        assert_eq!(out_code, 0);
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue1E(ExtraDataValue1E::new(0)));
+        list.state_outputs_for_type_30(&mut out_float, &mut out_code);
+        assert_eq!(out_float, 0.25);
+        assert_eq!(out_code, 1);
+    }
+
+    #[test]
+    fn set_byte_for_type_14_stores_creates_and_removes() {
+        // Absent with value 1: nothing happens.
+        let mut list = ExtraDataList::new();
+        list.set_byte_for_type_14(1);
+        assert!(list.get_by_type(14).is_none());
+        // Absent with any other value: construct and store.
+        list.set_byte_for_type_14(0x42);
+        assert_eq!(list.get_by_type(14).unwrap().payload_byte_at(0xC), Some(0x42));
+        // Present: store in place (dword 1 is 0, but the value
+        // is not 1, so no removal).
+        list.set_byte_for_type_14(0x07);
+        assert_eq!(list.get_by_type(14).unwrap().payload_byte_at(0xC), Some(0x07));
+        // Value 1 with dword 1 equal to 0: remove.
+        list.set_byte_for_type_14(1);
+        assert!(list.get_by_type(14).is_none());
+        // Value 1 with dword 1 nonzero: store, and the store
+        // touches only the low byte of the first payload word.
+        let mut list = ExtraDataList::new();
+        list.add(type_14_entry(0x1234_5609, 0x55));
+        list.set_byte_for_type_14(1);
+        let entry = list.get_by_type(14).unwrap();
+        assert_eq!(entry.payload_dword_at(0xC), Some(0x1234_5601));
+        assert_eq!(entry.payload_dword_at(0x10), Some(0x55));
+    }
+
+    #[test]
+    fn add_bits_to_byte_for_type_14_ors_with_default_one() {
+        // Absent: the current byte is 1, so setting an even
+        // bit constructs an entry holding 1 | bits.
+        let mut list = ExtraDataList::new();
+        list.add_bits_to_byte_for_type_14(0x40);
+        assert_eq!(list.get_by_type(14).unwrap().payload_byte_at(0xC), Some(0x41));
+        // Absent and the result stays 1: nothing happens.
+        let mut list = ExtraDataList::new();
+        list.add_bits_to_byte_for_type_14(0x01);
+        assert!(list.get_by_type(14).is_none());
+        // Present, result 1 and dword 1 equal to 0: remove.
+        let mut list = ExtraDataList::new();
+        list.add(type_14_entry(0x00, 0x00));
+        list.add_bits_to_byte_for_type_14(0x01);
+        assert!(list.get_by_type(14).is_none());
+        // Dword 1 nonzero: store.
+        let mut list = ExtraDataList::new();
+        list.add(type_14_entry(0x00, 0x77));
+        list.add_bits_to_byte_for_type_14(0x01);
+        assert_eq!(list.get_by_type(14).unwrap().payload_byte_at(0xC), Some(0x01));
+    }
+
+    #[test]
+    fn clear_bits_from_byte_for_type_14_ands_with_default_one() {
+        // Absent: the current byte is 1, so clearing bit 0
+        // constructs an entry holding 0.
+        let mut list = ExtraDataList::new();
+        list.clear_bits_from_byte_for_type_14(0x01);
+        assert_eq!(list.get_by_type(14).unwrap().payload_byte_at(0xC), Some(0x00));
+        // Absent and the result stays 1: nothing happens.
+        let mut list = ExtraDataList::new();
+        list.clear_bits_from_byte_for_type_14(0xFE);
+        assert!(list.get_by_type(14).is_none());
+        // Present, result 1 and dword 1 equal to 0: remove.
+        let mut list = ExtraDataList::new();
+        list.add(type_14_entry(0x03, 0x00));
+        list.clear_bits_from_byte_for_type_14(0x02);
+        assert!(list.get_by_type(14).is_none());
+        // Otherwise store.
+        let mut list = ExtraDataList::new();
+        list.add(type_14_entry(0xFF, 0x00));
+        list.clear_bits_from_byte_for_type_14(0x0F);
+        assert_eq!(list.get_by_type(14).unwrap().payload_byte_at(0xC), Some(0xF0));
+    }
+
+    #[test]
+    fn set_dword_at_1_for_type_14_stores_creates_and_removes() {
+        // Absent with value 0: nothing happens.
+        let mut list = ExtraDataList::new();
+        list.set_dword_at_1_for_type_14(0);
+        assert!(list.get_by_type(14).is_none());
+        // Absent with a nonzero value: construct and store,
+        // leaving the first payload word at its created value.
+        list.set_dword_at_1_for_type_14(0x1234);
+        let entry = list.get_by_type(14).unwrap();
+        assert_eq!(entry.payload_dword_at(0x10), Some(0x1234));
+        assert_eq!(entry.payload_dword_at(0xC), Some(1));
+        // Byte 0 equal to 1 and value 0: remove.
+        list.set_byte_for_type_14(0x05);
+        list.set_dword_at_1_for_type_14(9);
+        list.set_byte_for_type_14(1);
+        list.set_dword_at_1_for_type_14(0);
+        assert!(list.get_by_type(14).is_none());
+        // Byte 0 not equal to 1: store 0, touching only the
+        // second payload word.
+        let mut list = ExtraDataList::new();
+        list.add(type_14_entry(0x02, 0x99));
+        list.set_dword_at_1_for_type_14(0);
+        let entry = list.get_by_type(14).unwrap();
+        assert_eq!(entry.payload_dword_at(0x10), Some(0));
+        assert_eq!(entry.payload_dword_at(0xC), Some(0x02));
     }
 }
