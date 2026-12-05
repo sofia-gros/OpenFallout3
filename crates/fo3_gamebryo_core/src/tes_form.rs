@@ -124,6 +124,83 @@ impl Default for TesFormBase {
     }
 }
 
+/// フォーム基底の破棄における外部効果。いずれも、この基底部分の
+/// 外側にある対象へ作用するため呼び出し側が供給する。各フックは、
+/// 原典の破棄処理が対応する効果を起こす正確な位置で呼ばれる
+/// (`TesFormBase::destroy` の手順を参照)。
+pub struct TesFormTeardownHooks {
+    /// 形式固有の事前破棄処理。リスト先頭の排出より前に呼ばれる。
+    pub pre_teardown: fn(*mut TesFormBase),
+    /// +0x10 のリスト先頭を排出する。引数は先頭のアドレス
+    /// (基底先頭 + 0x10)。破棄の中で 2 回、同じアドレスで呼ばれる。
+    pub drain_list_head: fn(*mut u8),
+    /// 第 1 のグローバルが存在する場合の、フォームマップからの
+    /// 除去。第 2 引数は原典どおり常に 0。
+    pub remove_from_form_map: fn(*mut TesFormBase, u32),
+    /// フォームマップ除去に続く第 2 の除去呼び出し。
+    pub remove_from_form_map_followup: fn(*mut TesFormBase),
+    /// 第 2 のグローバルが存在する場合の除去呼び出し。
+    pub remove_secondary: fn(*mut TesFormBase),
+    /// グローバルカウンタを 1 つ減らす。減らした結果カウンタが
+    /// 0 になった場合は true を返す。
+    pub decrement_global_counter: fn() -> bool,
+    /// グローバルカウンタが 0 になったときに呼ばれる。
+    pub counter_reached_zero: fn(),
+}
+
+impl TesFormBase {
+    /// フォーム基底部分の破棄。原典の手順どおりに次を行う:
+    ///
+    /// 1. テーブルワード (+0x00) に呼び出し側が渡した値を書き戻す。
+    /// 2. 事前破棄フックを呼ぶ。
+    /// 3. +0x10 のリスト先頭を排出する (1 回目)。
+    /// 4. フラグ (+0x08) のビット 14 が立っていない場合のみ:
+    ///    第 1 のグローバルが存在すればフォームマップ除去フック
+    ///    (引数 0) とそれに続く除去フックを呼び、第 2 のグローバル
+    ///    が存在すれば第 2 の除去フックを呼ぶ。ビット 14 が
+    ///    立っている場合はこの 2 群をどちらも行わない。
+    /// 5. グローバルカウンタを減らすフックを呼び、それが 0 への
+    ///    到達を報告した場合は到達フックを呼ぶ。
+    /// 6. +0x10 のリスト先頭を排出する (2 回目、最後)。
+    ///
+    /// +0x10 / +0x14 の 2 ワードは、構築側では DWORD として保持
+    /// されるが、破棄では原典どおり侵入型リストの先頭
+    /// {データ @+0x10, 次 @+0x14} として解釈し、生オフセットで
+    /// 先頭アドレスを排出フックへ渡す。テーブルワードとフラグも
+    /// 原典のレイアウト (+0x00 / +0x08) で生オフセット読み書き
+    /// する。呼び出し側は、この基底部分が原典レイアウトの
+    /// オブジェクト先頭に置かれていることを保証する。
+    pub fn destroy(
+        &mut self,
+        own_vtable: u32,
+        first_global_present: bool,
+        second_global_present: bool,
+        hooks: &TesFormTeardownHooks,
+    ) {
+        let state = self as *mut TesFormBase;
+        unsafe {
+            let base = state as *mut u8;
+            (base as *mut u32).write(own_vtable);
+            (hooks.pre_teardown)(state);
+            (hooks.drain_list_head)(base.add(0x10));
+            let flags = (base.add(0x08) as *const u32).read();
+            if (flags >> 14) & 1 == 0 {
+                if first_global_present {
+                    (hooks.remove_from_form_map)(state, 0);
+                    (hooks.remove_from_form_map_followup)(state);
+                }
+                if second_global_present {
+                    (hooks.remove_secondary)(state);
+                }
+            }
+            if (hooks.decrement_global_counter)() {
+                (hooks.counter_reached_zero)();
+            }
+            (hooks.drain_list_head)(base.add(0x10));
+        }
+    }
+}
+
 /// カレントファイル (フォーム ID の割り当て元となるファイル) の、
 /// 基底構築に関わる部分のモデル。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -689,5 +766,168 @@ mod tests {
         assert_eq!(object.component().name(), 0);
         assert_eq!(object.component().flags(), 0);
         assert_eq!(object.component().effects().first_item(), 0);
+    }
+}
+
+#[cfg(test)]
+mod tes_form_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static EVENTS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    static DRAIN_HEADS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    static MAP_ARGS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static COUNTER_REACHES_ZERO: Mutex<bool> = Mutex::new(false);
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn record(event: &'static str) {
+        EVENTS.lock().unwrap().push(event);
+    }
+
+    fn hook_pre_teardown(_state: *mut TesFormBase) {
+        record("pre_teardown");
+    }
+    fn hook_drain_list_head(head: *mut u8) {
+        record("drain");
+        DRAIN_HEADS.lock().unwrap().push(head as usize);
+    }
+    fn hook_remove_from_form_map(_state: *mut TesFormBase, arg: u32) {
+        record("remove_map");
+        MAP_ARGS.lock().unwrap().push(arg);
+    }
+    fn hook_remove_followup(_state: *mut TesFormBase) {
+        record("remove_followup");
+    }
+    fn hook_remove_secondary(_state: *mut TesFormBase) {
+        record("remove_secondary");
+    }
+    fn hook_decrement_counter() -> bool {
+        record("counter_dec");
+        *COUNTER_REACHES_ZERO.lock().unwrap()
+    }
+    fn hook_counter_zero() {
+        record("counter_zero");
+    }
+
+    fn hooks() -> TesFormTeardownHooks {
+        TesFormTeardownHooks {
+            pre_teardown: hook_pre_teardown,
+            drain_list_head: hook_drain_list_head,
+            remove_from_form_map: hook_remove_from_form_map,
+            remove_from_form_map_followup: hook_remove_followup,
+            remove_secondary: hook_remove_secondary,
+            decrement_global_counter: hook_decrement_counter,
+            counter_reached_zero: hook_counter_zero,
+        }
+    }
+
+    fn reset(counter_reaches_zero: bool) {
+        EVENTS.lock().unwrap().clear();
+        DRAIN_HEADS.lock().unwrap().clear();
+        MAP_ARGS.lock().unwrap().clear();
+        *COUNTER_REACHES_ZERO.lock().unwrap() = counter_reaches_zero;
+    }
+
+    fn events() -> Vec<&'static str> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    /// 原典レイアウトのブロック (0x18 バイト) を用意し、フラグを
+    /// +0x08 に、リスト先頭の 2 ワードを +0x10 / +0x14 に書く。
+    fn make_block(flags: u32) -> (Vec<u8>, *mut TesFormBase) {
+        let mut block = vec![0_u8; 0x18];
+        let base = block.as_mut_ptr();
+        unsafe {
+            (base.add(0x08) as *mut u32).write(flags);
+            (base.add(0x10) as *mut u32).write(0x1111);
+            (base.add(0x14) as *mut u32).write(0x2222);
+        }
+        let state = base as *mut TesFormBase;
+        (block, state)
+    }
+
+    #[test]
+    fn destroy_full_order_both_drains_on_the_same_head() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset(true);
+        let (_block, state) = make_block(0);
+        let base_addr = state as usize;
+        unsafe {
+            (*state).destroy(0xdbd194, true, true, &hooks());
+        }
+        // 事前破棄が最初の排出より前に来て、カウンタ到達フックが
+        // 2 回目の排出より前に来る、全手順の順序。
+        assert_eq!(
+            events(),
+            vec![
+                "pre_teardown",
+                "drain",
+                "remove_map",
+                "remove_followup",
+                "remove_secondary",
+                "counter_dec",
+                "counter_zero",
+                "drain",
+            ]
+        );
+        // 2 回の排出はどちらも同じ先頭アドレス (+0x10) を受ける。
+        assert_eq!(
+            *DRAIN_HEADS.lock().unwrap(),
+            vec![base_addr + 0x10, base_addr + 0x10]
+        );
+        // マップ除去の引数は原典どおり 0。
+        assert_eq!(*MAP_ARGS.lock().unwrap(), vec![0]);
+        unsafe {
+            // テーブルワードが +0x00 に書き戻されている。
+            assert_eq!((base_addr as *const u32).read(), 0xdbd194);
+        }
+    }
+
+    #[test]
+    fn destroy_bit14_set_suppresses_map_groups_but_not_drains_or_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset(false);
+        let (_block, state) = make_block(1 << 14);
+        unsafe {
+            (*state).destroy(0xdbd194, true, true, &hooks());
+        }
+        // ビット 14 で 2 つの除去群だけが抑えられ、排出とカウンタ
+        // は通常どおり走る。
+        assert_eq!(
+            events(),
+            vec!["pre_teardown", "drain", "counter_dec", "drain"]
+        );
+        assert_eq!(DRAIN_HEADS.lock().unwrap().len(), 2);
+        assert!(MAP_ARGS.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn destroy_counter_reaching_nonzero_skips_the_zero_hook() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset(false);
+        let (_block, state) = make_block(0);
+        unsafe {
+            (*state).destroy(0xdbd194, false, false, &hooks());
+        }
+        // グローバルがどちらも無ければ除去は無く、カウンタが 0 に
+        // 届かなければ到達フックも無い。
+        assert_eq!(
+            events(),
+            vec!["pre_teardown", "drain", "counter_dec", "drain"]
+        );
+    }
+
+    #[test]
+    fn destroy_counter_reaching_zero_fires_the_zero_hook() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset(true);
+        let (_block, state) = make_block(0);
+        unsafe {
+            (*state).destroy(0xdbd194, false, false, &hooks());
+        }
+        assert_eq!(
+            events(),
+            vec!["pre_teardown", "drain", "counter_dec", "counter_zero", "drain"]
+        );
     }
 }
