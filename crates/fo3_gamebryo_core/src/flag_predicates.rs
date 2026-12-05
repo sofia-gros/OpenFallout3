@@ -2872,6 +2872,77 @@ impl FormListFields {
     }
 }
 
+/// 効果アイテムの連鎖 (手書き残余群・第 5 弾)。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EffectChain {
+    /// 走査順のアイテム列。
+    items: Vec<EffectItemFields>,
+}
+
+impl EffectChain {
+    /// アイテム列をそのまま格納して構築する。
+    pub fn new(items: Vec<EffectItemFields>) -> Self {
+        Self { items }
+    }
+
+    /// 条件に合うアイテムの寄与を合計した単精度値を返す。
+    /// アイテムは保持者の種別添字が原形引数と一致する
+    /// ものだけが対象で、結び付き引数が 0x49 でなければ
+    /// 種別表のビット 1 が立っている場合に保持者の範囲
+    /// DWORD が結び付き引数と一致すること、範囲引数が
+    /// 3 でなければアイテムの存在 DWORD が範囲引数と
+    /// 一致することがさらに必要である (門の評価順は
+    /// 結び付き側が先、範囲側が後)。寄与は、個数
+    /// (保持者ビット 7 が立っていれば 0、そうでなければ
+    /// +0x8 の値。0 以下なら 1 に読み替える) と基礎値
+    /// (保持者ビット 8 が立っていれば 0、そうでなければ
+    /// +0x0 の値) の 32 ビット符号付き積を単精度へ
+    /// 丸めたもので、保持者ビット 2 が立っていれば
+    /// 合計から引き、そうでなければ合計へ足す。合計は
+    /// アイテムごとに単精度で格納し直される。
+    pub fn total_for(
+        &self,
+        table: &RecordTypeTable,
+        archetype: i32,
+        range: i32,
+        associated: i32,
+    ) -> f32 {
+        let mut total = 0.0f32;
+        for item in &self.items {
+            if item.holder.table_index != archetype as u32 {
+                continue;
+            }
+            if associated != 0x49 {
+                let first = table.entry(item.holder.table_index as usize)[0];
+                if (first >> 1) & 1 == 1 && item.holder.range_value != associated {
+                    continue;
+                }
+            }
+            if range != 3 && item.presence != range {
+                continue;
+            }
+            let raw_count = if (item.holder.flags >> 7) & 1 == 1 {
+                0
+            } else {
+                item.value_at_8
+            };
+            let count = if raw_count <= 0 { 1 } else { raw_count };
+            let base = if (item.holder.flags >> 8) & 1 == 1 {
+                0
+            } else {
+                item.value_at_0
+            };
+            let amount = base.wrapping_mul(count) as f32;
+            if (item.holder.flags >> 2) & 1 == 1 {
+                total -= amount;
+            } else {
+                total += amount;
+            }
+        }
+        total
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4160,6 +4231,106 @@ mod tests {
         // 両方とも空なら異ならない。
         let empty = FormListFields::new(7, vec![]);
         assert!(!empty.differs_from(Some(&FormListFields::new(9, vec![]))));
+    }
+
+    #[test]
+    fn effect_chain_total_adds_and_subtracts_gated_items() {
+        // エントリ 2 のビット 1 が立っている (範囲の門が効く)。
+        let table = RecordTypeTable::new(vec![[0, 0, 0, 0], [0, 0, 0, 0], [0b10, 0, 0, 0]]);
+        let add = EffectItemFields::new(
+            10,
+            0,
+            3,
+            1,
+            0,
+            EffectHolder::new(0, 2, 7),
+            0.0,
+            String::new(),
+        );
+        let subtract = EffectItemFields::new(
+            4,
+            0,
+            2,
+            1,
+            0,
+            EffectHolder::new(1 << 2, 2, 7),
+            0.0,
+            String::new(),
+        );
+        // 種別添字が違うため対象外。
+        let other_type = EffectItemFields::new(
+            100,
+            0,
+            1,
+            1,
+            0,
+            EffectHolder::new(0, 1, 7),
+            0.0,
+            String::new(),
+        );
+        // 範囲 DWORD が違うため対象外。
+        let wrong_range = EffectItemFields::new(
+            100,
+            0,
+            1,
+            1,
+            0,
+            EffectHolder::new(0, 2, 8),
+            0.0,
+            String::new(),
+        );
+        // 個数が 0 以下なら 1 に読み替える。
+        let unit_count = EffectItemFields::new(
+            6,
+            0,
+            0,
+            1,
+            0,
+            EffectHolder::new(0, 2, 7),
+            0.0,
+            String::new(),
+        );
+        // ビット 7 で個数が 0 になり 1 に読み替えられ、
+        // ビット 8 で基礎値が 0 になるため寄与は 0。
+        let suppressed = EffectItemFields::new(
+            50,
+            0,
+            9,
+            1,
+            0,
+            EffectHolder::new((1 << 7) | (1 << 8), 2, 7),
+            0.0,
+            String::new(),
+        );
+        let chain = EffectChain::new(vec![add, subtract, other_type, wrong_range, unit_count, suppressed]);
+        // 位置対応の判別ケース: 第 2 引数 7 は存在 DWORD の門
+        // (回避値 3) であり、全アイテムの存在 DWORD は 1
+        // なので全て対象外になる。第 3 引数 1 も範囲 DWORD
+        // の門 (回避値 0x49) で範囲値 7/8 と合わない。
+        // 門を取り違えた実装では 28 になる呼び出しである。
+        assert_eq!(chain.total_for(&table, 2, 7, 1), 0.0);
+        // 両方の門を回避値で外すと、範囲が違うアイテムも
+        // 対象になる: 10*3 - 4*2 + 100*1 + 6*1 + 0 = 128。
+        assert_eq!(chain.total_for(&table, 2, 3, 0x49), 128.0);
+        // 存在 DWORD の門が値 1 で通り、範囲の門が値 7 で
+        // 範囲値 8 のアイテムだけを落とす:
+        // 10*3 - 4*2 + 6*1 + 0 = 28。
+        assert_eq!(chain.total_for(&table, 2, 1, 7), 28.0);
+        // 存在側だけを回避値 3 で外し、範囲の門を値 7 で
+        // 通しても同じ対象集合になる。
+        assert_eq!(chain.total_for(&table, 2, 3, 7), 28.0);
+        // 範囲側だけを回避値 0x49 で外し、存在の門を値 1 で
+        // 通すと範囲が違うアイテムも対象になる。
+        assert_eq!(chain.total_for(&table, 2, 1, 0x49), 128.0);
+        // 存在 DWORD が合わなければ、範囲側を外しても
+        // 全て対象外。
+        assert_eq!(chain.total_for(&table, 2, 2, 0x49), 0.0);
+        // 種別表のビット 1 が立っていなければ範囲の門は
+        // 効かず、範囲値が合わなくても全て対象になる。
+        let unflagged = RecordTypeTable::new(vec![[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+        assert_eq!(chain.total_for(&unflagged, 2, 1, 999), 128.0);
+        // 空の連鎖は 0。
+        assert_eq!(EffectChain::new(vec![]).total_for(&table, 2, 3, 0x49), 0.0);
     }
 
     #[test]
