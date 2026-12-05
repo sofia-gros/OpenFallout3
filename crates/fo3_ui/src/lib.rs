@@ -61,6 +61,7 @@ pub mod ini;
 pub mod ini_registry;
 pub mod lockpick;
 pub mod rng;
+pub mod setting_collection;
 pub mod settings;
 
 pub use barter::{
@@ -84,4 +85,8 @@ pub use lockpick::{
     required_skill, xp_reward, LockGate, LockpickEvent, LockpickSession, LockpickState,
 };
 pub use rng::{ScriptedRng, UiRng, XorShiftRng};
+pub use setting_collection::{
+    ensure_setting_collection, lookup_registered_setting, run_setting_exit_cleanups, GameSetting,
+    SettingCollection,
+};
 pub use settings::UiSettings;
