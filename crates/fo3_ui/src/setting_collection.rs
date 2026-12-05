@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 850 件の
-//! 初期化関数 (25 件ずつ 34 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 875 件の
+//! 初期化関数 (25 件ずつ 35 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1386,6 +1386,37 @@ static BLOOD_SPLATTER_DURATION: GameSetting = GameSetting::new(0x40a0_0000, "fBl
 static BLOOD_SPLATTER_FADE_START: GameSetting = GameSetting::new(0x3f4c_cccd, "fBloodSplatterFadeStart");
 static BLOOD_SPLATTER_MIN_SIZE: GameSetting = GameSetting::new(0x3ccc_cccd, "fBloodSplatterMinSize");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、35 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BLOOD_SPLATTER_MAX_SIZE: GameSetting = GameSetting::new(0x3e00_0000, "fBloodSplatterMaxSize");
+static BLOOD_SPLATTER_MIN_OPACITY: GameSetting = GameSetting::new(0x3dcc_cccd, "fBloodSplatterMinOpacity");
+static BLOOD_SPLATTER_MAX_OPACITY: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterMaxOpacity");
+static BLOOD_SPLATTER_MIN_OPACITY2: GameSetting = GameSetting::new(0x3dcc_cccd, "fBloodSplatterMinOpacity2");
+static BLOOD_SPLATTER_MAX_OPACITY2: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterMaxOpacity2");
+static BLOOD_SPLATTER_OPACITY_CHANCE: GameSetting = GameSetting::new(0x3f4c_cccd, "fBloodSplatterOpacityChance");
+static BLOOD_SPLATTER_FLARE_OFFSET_SCALE: GameSetting = GameSetting::new(0x3edc_28f6, "fBloodSplatterFlareOffsetScale");
+static BLOOD_SPLATTER_FLARE_SIZE: GameSetting = GameSetting::new(0x3d85_1eb8, "fBloodSplatterFlareSize");
+static BLOOD_SPLATTER_FLARE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterFlareMult");
+static BLOOD_SPLATTER_MAX_COUNT: GameSetting = GameSetting::new(0x0000_000a, "iBloodSplatterMaxCount");
+static BLOOD_SPLATTER_ALPHA01_OPT_FILENAME: GameSetting = GameSetting::new(0x00de_e058, "sBloodSplatterAlpha01OPTFilename");
+static BLOOD_SPLATTER_COLOR01_OPT_FILENAME: GameSetting = GameSetting::new(0x00de_e0a4, "sBloodSplatterColor01OPTFilename");
+static BLOOD_SPLATTER_FLARE01_FILENAME: GameSetting = GameSetting::new(0x00de_e0f0, "sBloodSplatterFlare01Filename");
+static BLOOD_SPLATTER_COUNT_BASE: GameSetting = GameSetting::new(0x4000_0000, "fBloodSplatterCountBase");
+static BLOOD_SPLATTER_COUNT_DAMAGE_BASE: GameSetting = GameSetting::new(0x0000_0000, "fBloodSplatterCountDamageBase");
+static BLOOD_SPLATTER_COUNT_DAMAGE_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fBloodSplatterCountDamageMult");
+static BLOOD_SPLATTER_COUNT_RANDOM_MARGIN: GameSetting = GameSetting::new(0x3f80_0000, "fBloodSplatterCountRandomMargin");
+static COMBAT_ENVIRONMENT_BLOOD_CHANCE: GameSetting = GameSetting::new(0x3f40_0000, "fCombatEnvironmentBloodChance");
+static COMBAT_SNEAK_ATTACK_BONUS_MULT: GameSetting = GameSetting::new(0x4040_0000, "fCombatSneakAttackBonusMult");
+static COMBAT_DAMAGE_BONUS_SNEAKING_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fCombatDamageBonusSneakingMult");
+static COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fCombatDamageBonusMeleeSneakingMult");
+static MINIMUM_FATIGUE: GameSetting = GameSetting::new(0xc1c8_0000, "fMinimumFatigue");
+static WEAPON_CRITICAL_HIT_DROP_CHANCE: GameSetting = GameSetting::new(0x0000_0064, "iWeaponCriticalHitDropChance");
+static COMBAT_PLAYER_LIMB_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fCombatPlayerLimbDamageMult");
+static COMBAT_DISMEMBERED_LIMB_VELOCITY: GameSetting = GameSetting::new(0x4120_0000, "fCombatDismemberedLimbVelocity");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2370,6 +2401,35 @@ pub static THIRTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &BLOOD_SPLATTER_DURATION,
     &BLOOD_SPLATTER_FADE_START,
     &BLOOD_SPLATTER_MIN_SIZE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、35 番目の 25 件)。
+pub static THIRTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BLOOD_SPLATTER_MAX_SIZE,
+    &BLOOD_SPLATTER_MIN_OPACITY,
+    &BLOOD_SPLATTER_MAX_OPACITY,
+    &BLOOD_SPLATTER_MIN_OPACITY2,
+    &BLOOD_SPLATTER_MAX_OPACITY2,
+    &BLOOD_SPLATTER_OPACITY_CHANCE,
+    &BLOOD_SPLATTER_FLARE_OFFSET_SCALE,
+    &BLOOD_SPLATTER_FLARE_SIZE,
+    &BLOOD_SPLATTER_FLARE_MULT,
+    &BLOOD_SPLATTER_MAX_COUNT,
+    &BLOOD_SPLATTER_ALPHA01_OPT_FILENAME,
+    &BLOOD_SPLATTER_COLOR01_OPT_FILENAME,
+    &BLOOD_SPLATTER_FLARE01_FILENAME,
+    &BLOOD_SPLATTER_COUNT_BASE,
+    &BLOOD_SPLATTER_COUNT_DAMAGE_BASE,
+    &BLOOD_SPLATTER_COUNT_DAMAGE_MULT,
+    &BLOOD_SPLATTER_COUNT_RANDOM_MARGIN,
+    &COMBAT_ENVIRONMENT_BLOOD_CHANCE,
+    &COMBAT_SNEAK_ATTACK_BONUS_MULT,
+    &COMBAT_DAMAGE_BONUS_SNEAKING_MULT,
+    &COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT,
+    &MINIMUM_FATIGUE,
+    &WEAPON_CRITICAL_HIT_DROP_CHANCE,
+    &COMBAT_PLAYER_LIMB_DAMAGE_MULT,
+    &COMBAT_DISMEMBERED_LIMB_VELOCITY,
 ];
 
 // ---------------------------------------------------------------------------
@@ -6761,6 +6821,135 @@ pub fn initialize_setting_blood_splatter_min_size() {
     initialize_setting(&BLOOD_SPLATTER_MIN_SIZE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、35 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fBloodSplatterMaxSize)。
+pub fn initialize_setting_blood_splatter_max_size() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_SIZE);
+}
+
+/// 初期化関数 (fBloodSplatterMinOpacity)。
+pub fn initialize_setting_blood_splatter_min_opacity() {
+    initialize_setting(&BLOOD_SPLATTER_MIN_OPACITY);
+}
+
+/// 初期化関数 (fBloodSplatterMaxOpacity)。
+pub fn initialize_setting_blood_splatter_max_opacity() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_OPACITY);
+}
+
+/// 初期化関数 (fBloodSplatterMinOpacity2)。
+pub fn initialize_setting_blood_splatter_min_opacity2() {
+    initialize_setting(&BLOOD_SPLATTER_MIN_OPACITY2);
+}
+
+/// 初期化関数 (fBloodSplatterMaxOpacity2)。
+pub fn initialize_setting_blood_splatter_max_opacity2() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_OPACITY2);
+}
+
+/// 初期化関数 (fBloodSplatterOpacityChance)。
+pub fn initialize_setting_blood_splatter_opacity_chance() {
+    initialize_setting(&BLOOD_SPLATTER_OPACITY_CHANCE);
+}
+
+/// 初期化関数 (fBloodSplatterFlareOffsetScale)。
+pub fn initialize_setting_blood_splatter_flare_offset_scale() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE_OFFSET_SCALE);
+}
+
+/// 初期化関数 (fBloodSplatterFlareSize)。
+pub fn initialize_setting_blood_splatter_flare_size() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE_SIZE);
+}
+
+/// 初期化関数 (fBloodSplatterFlareMult)。
+pub fn initialize_setting_blood_splatter_flare_mult() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE_MULT);
+}
+
+/// 初期化関数 (iBloodSplatterMaxCount)。
+pub fn initialize_setting_blood_splatter_max_count() {
+    initialize_setting(&BLOOD_SPLATTER_MAX_COUNT);
+}
+
+/// 初期化関数 (sBloodSplatterAlpha01OPTFilename)。
+pub fn initialize_setting_blood_splatter_alpha01_opt_filename() {
+    initialize_setting(&BLOOD_SPLATTER_ALPHA01_OPT_FILENAME);
+}
+
+/// 初期化関数 (sBloodSplatterColor01OPTFilename)。
+pub fn initialize_setting_blood_splatter_color01_opt_filename() {
+    initialize_setting(&BLOOD_SPLATTER_COLOR01_OPT_FILENAME);
+}
+
+/// 初期化関数 (sBloodSplatterFlare01Filename)。
+pub fn initialize_setting_blood_splatter_flare01_filename() {
+    initialize_setting(&BLOOD_SPLATTER_FLARE01_FILENAME);
+}
+
+/// 初期化関数 (fBloodSplatterCountBase)。
+pub fn initialize_setting_blood_splatter_count_base() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_BASE);
+}
+
+/// 初期化関数 (fBloodSplatterCountDamageBase)。
+pub fn initialize_setting_blood_splatter_count_damage_base() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_DAMAGE_BASE);
+}
+
+/// 初期化関数 (fBloodSplatterCountDamageMult)。
+pub fn initialize_setting_blood_splatter_count_damage_mult() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fBloodSplatterCountRandomMargin)。
+pub fn initialize_setting_blood_splatter_count_random_margin() {
+    initialize_setting(&BLOOD_SPLATTER_COUNT_RANDOM_MARGIN);
+}
+
+/// 初期化関数 (fCombatEnvironmentBloodChance)。
+pub fn initialize_setting_combat_environment_blood_chance() {
+    initialize_setting(&COMBAT_ENVIRONMENT_BLOOD_CHANCE);
+}
+
+/// 初期化関数 (fCombatSneakAttackBonusMult)。
+pub fn initialize_setting_combat_sneak_attack_bonus_mult() {
+    initialize_setting(&COMBAT_SNEAK_ATTACK_BONUS_MULT);
+}
+
+/// 初期化関数 (fCombatDamageBonusSneakingMult)。
+pub fn initialize_setting_combat_damage_bonus_sneaking_mult() {
+    initialize_setting(&COMBAT_DAMAGE_BONUS_SNEAKING_MULT);
+}
+
+/// 初期化関数 (fCombatDamageBonusMeleeSneakingMult)。
+pub fn initialize_setting_combat_damage_bonus_melee_sneaking_mult() {
+    initialize_setting(&COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT);
+}
+
+/// 初期化関数 (fMinimumFatigue)。
+pub fn initialize_setting_minimum_fatigue() {
+    initialize_setting(&MINIMUM_FATIGUE);
+}
+
+/// 初期化関数 (iWeaponCriticalHitDropChance)。
+pub fn initialize_setting_weapon_critical_hit_drop_chance() {
+    initialize_setting(&WEAPON_CRITICAL_HIT_DROP_CHANCE);
+}
+
+/// 初期化関数 (fCombatPlayerLimbDamageMult)。
+pub fn initialize_setting_combat_player_limb_damage_mult() {
+    initialize_setting(&COMBAT_PLAYER_LIMB_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fCombatDismemberedLimbVelocity)。
+pub fn initialize_setting_combat_dismembered_limb_velocity() {
+    initialize_setting(&COMBAT_DISMEMBERED_LIMB_VELOCITY);
+}
+
 
 
 
@@ -9173,6 +9362,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fBloodSplatterMaxSize", 0x3e00_0000),
+            ("fBloodSplatterMinOpacity", 0x3dcc_cccd),
+            ("fBloodSplatterMaxOpacity", 0x3f80_0000),
+            ("fBloodSplatterMinOpacity2", 0x3dcc_cccd),
+            ("fBloodSplatterMaxOpacity2", 0x3f80_0000),
+            ("fBloodSplatterOpacityChance", 0x3f4c_cccd),
+            ("fBloodSplatterFlareOffsetScale", 0x3edc_28f6),
+            ("fBloodSplatterFlareSize", 0x3d85_1eb8),
+            ("fBloodSplatterFlareMult", 0x3f80_0000),
+            ("iBloodSplatterMaxCount", 0x0000_000a),
+            ("sBloodSplatterAlpha01OPTFilename", 0x00de_e058),
+            ("sBloodSplatterColor01OPTFilename", 0x00de_e0a4),
+            ("sBloodSplatterFlare01Filename", 0x00de_e0f0),
+            ("fBloodSplatterCountBase", 0x4000_0000),
+            ("fBloodSplatterCountDamageBase", 0x0000_0000),
+            ("fBloodSplatterCountDamageMult", 0x3dcc_cccd),
+            ("fBloodSplatterCountRandomMargin", 0x3f80_0000),
+            ("fCombatEnvironmentBloodChance", 0x3f40_0000),
+            ("fCombatSneakAttackBonusMult", 0x4040_0000),
+            ("fCombatDamageBonusSneakingMult", 0x3f80_0000),
+            ("fCombatDamageBonusMeleeSneakingMult", 0x40a0_0000),
+            ("fMinimumFatigue", 0xc1c8_0000),
+            ("iWeaponCriticalHitDropChance", 0x0000_0064),
+            ("fCombatPlayerLimbDamageMult", 0x3f00_0000),
+            ("fCombatDismemberedLimbVelocity", 0x4120_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BLOOD_SPLATTER_MAX_SIZE.value_as_f32(), 0.125);
+        assert_eq!(BLOOD_SPLATTER_MIN_OPACITY.value_as_f32(), 0.1);
+        assert_eq!(BLOOD_SPLATTER_MAX_OPACITY.value_as_f32(), 1.0);
+        assert_eq!(BLOOD_SPLATTER_MIN_OPACITY2.value_as_f32(), 0.1);
+        assert_eq!(BLOOD_SPLATTER_MAX_OPACITY2.value_as_f32(), 1.0);
+        assert_eq!(BLOOD_SPLATTER_OPACITY_CHANCE.value_as_f32(), 0.8);
+        assert_eq!(BLOOD_SPLATTER_FLARE_OFFSET_SCALE.value_as_f32(), 0.43);
+        assert_eq!(BLOOD_SPLATTER_FLARE_SIZE.value_as_f32(), 0.065);
+        assert_eq!(BLOOD_SPLATTER_FLARE_MULT.value_as_f32(), 1.0);
+        assert_eq!(BLOOD_SPLATTER_MAX_COUNT.value_as_i32(), 10);
+        assert_eq!(BLOOD_SPLATTER_ALPHA01_OPT_FILENAME.value_bits(), 0x00de_e058);
+        assert_eq!(BLOOD_SPLATTER_COLOR01_OPT_FILENAME.value_bits(), 0x00de_e0a4);
+        assert_eq!(BLOOD_SPLATTER_FLARE01_FILENAME.value_bits(), 0x00de_e0f0);
+        assert_eq!(BLOOD_SPLATTER_COUNT_BASE.value_as_f32(), 2.0);
+        assert_eq!(BLOOD_SPLATTER_COUNT_DAMAGE_BASE.value_as_f32(), 0.0);
+        assert_eq!(BLOOD_SPLATTER_COUNT_DAMAGE_MULT.value_as_f32(), 0.1);
+        assert_eq!(BLOOD_SPLATTER_COUNT_RANDOM_MARGIN.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_ENVIRONMENT_BLOOD_CHANCE.value_as_f32(), 0.75);
+        assert_eq!(COMBAT_SNEAK_ATTACK_BONUS_MULT.value_as_f32(), 3.0);
+        assert_eq!(COMBAT_DAMAGE_BONUS_SNEAKING_MULT.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_DAMAGE_BONUS_MELEE_SNEAKING_MULT.value_as_f32(), 5.0);
+        assert_eq!(MINIMUM_FATIGUE.value_as_f32(), -25.0);
+        assert_eq!(WEAPON_CRITICAL_HIT_DROP_CHANCE.value_as_i32(), 100);
+        assert_eq!(COMBAT_PLAYER_LIMB_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_DISMEMBERED_LIMB_VELOCITY.value_as_f32(), 10.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -9239,7 +9507,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 850] = [
+        let initializers: [fn(); 875] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -10090,6 +10358,31 @@ mod tests {
             initialize_setting_blood_splatter_duration,
             initialize_setting_blood_splatter_fade_start,
             initialize_setting_blood_splatter_min_size,
+            initialize_setting_blood_splatter_max_size,
+            initialize_setting_blood_splatter_min_opacity,
+            initialize_setting_blood_splatter_max_opacity,
+            initialize_setting_blood_splatter_min_opacity2,
+            initialize_setting_blood_splatter_max_opacity2,
+            initialize_setting_blood_splatter_opacity_chance,
+            initialize_setting_blood_splatter_flare_offset_scale,
+            initialize_setting_blood_splatter_flare_size,
+            initialize_setting_blood_splatter_flare_mult,
+            initialize_setting_blood_splatter_max_count,
+            initialize_setting_blood_splatter_alpha01_opt_filename,
+            initialize_setting_blood_splatter_color01_opt_filename,
+            initialize_setting_blood_splatter_flare01_filename,
+            initialize_setting_blood_splatter_count_base,
+            initialize_setting_blood_splatter_count_damage_base,
+            initialize_setting_blood_splatter_count_damage_mult,
+            initialize_setting_blood_splatter_count_random_margin,
+            initialize_setting_combat_environment_blood_chance,
+            initialize_setting_combat_sneak_attack_bonus_mult,
+            initialize_setting_combat_damage_bonus_sneaking_mult,
+            initialize_setting_combat_damage_bonus_melee_sneaking_mult,
+            initialize_setting_minimum_fatigue,
+            initialize_setting_weapon_critical_hit_drop_chance,
+            initialize_setting_combat_player_limb_damage_mult,
+            initialize_setting_combat_dismembered_limb_velocity,
         ];
         for initialize in initializers {
             initialize();
@@ -10162,8 +10455,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_THIRD_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_FIFTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_FIFTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 850);
+            assert_eq!(collection.registered_count(), 875);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
