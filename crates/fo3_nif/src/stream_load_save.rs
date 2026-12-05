@@ -47,6 +47,18 @@
 //! pair: geometry, then instance). The transform blend load adds,
 //! only on stream versions below 0x0a01006e, one full
 //! quaternion-transform load whose value this build discards.
+//!
+//! A fifth group is the remaining core and particle-system bodies:
+//! the property chain (the property base, the alpha property, the
+//! dynamic effect), the skin instance and its dismember subclass
+//! pair, the integers extra data, the default AV-object palette
+//! pair, the camera load, the particle modifier chain (the modifier
+//! base, the emitter, the grow/fade and spawn modifiers), the
+//! segmented tri shape, the tri-based geometry data, and the
+//! additional-geometry-data family, whose data-block bodies take
+//! their block index, descriptor table and vertex count as
+//! parameters and dispatch the per-component data transfers to
+//! caller callbacks.
 
 use crate::stream::BinaryStream;
 
@@ -675,6 +687,232 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
             StreamOp::ConditionalField("skin_groups"),
             StreamOp::Field("default_node_count"),
             StreamOp::ConditionalField("default_nodes"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiIntegersExtraData",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("size"),
+            StreamOp::ConditionalField("values"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiProperty",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("property_flags"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiAlphaProperty",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("flags"),
+            StreamOp::Field("alpha_threshold"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiDynamicEffect",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("effect_enabled"),
+            StreamOp::ConditionalField("legacy_link_ids"),
+            StreamOp::StreamCall,
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiDefaultAVObjectPalette",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Link("scene"),
+            StreamOp::Field("entry_count"),
+            StreamOp::ConditionalField("entries"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiDefaultAVObjectPalette",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Link("scene"),
+            StreamOp::Field("entry_count"),
+            StreamOp::ConditionalField("entries"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiSkinInstance",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::StreamCall,
+            StreamOp::ConditionalField("stream_reset"),
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "BSDismemberSkinInstance",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("partition_count"),
+            StreamOp::ConditionalField("partitions"),
+            StreamOp::Field("combined_flags"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "BSDismemberSkinInstance",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("partition_count"),
+            StreamOp::ConditionalField("partitions"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiCamera",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("flags"),
+            StreamOp::Field("frustum_left"),
+            StreamOp::Field("frustum_right"),
+            StreamOp::Field("frustum_top"),
+            StreamOp::Field("frustum_bottom"),
+            StreamOp::Field("frustum_near"),
+            StreamOp::Field("frustum_far"),
+            StreamOp::ConditionalField("orthographic"),
+            StreamOp::Field("port_minimum_u"),
+            StreamOp::Field("port_maximum_u"),
+            StreamOp::Field("port_minimum_v"),
+            StreamOp::Field("port_maximum_v"),
+            StreamOp::Field("trailing_value"),
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysModifier",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("name"),
+            StreamOp::Field("update_order"),
+            StreamOp::StreamCall,
+            StreamOp::Field("active"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysEmitter",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("emission_speed"),
+            StreamOp::Field("speed_variation"),
+            StreamOp::Field("emission_declination"),
+            StreamOp::Field("declination_variation"),
+            StreamOp::Field("emission_planar_angle"),
+            StreamOp::Field("planar_angle_variation"),
+            StreamOp::SubObject("particle_color"),
+            StreamOp::Field("emission_radius"),
+            StreamOp::ConditionalField("radius_variation"),
+            StreamOp::Field("y_value"),
+            StreamOp::Field("life_span_variation"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysGrowFadeModifier",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("growth_time"),
+            StreamOp::Field("grow_generation_limit"),
+            StreamOp::Field("fade_duration"),
+            StreamOp::Field("fade_generation_limit"),
+            StreamOp::ConditionalField("initial_scale"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPSysSpawnModifier",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("spawn_generation_count"),
+            StreamOp::Field("spawn_percentage"),
+            StreamOp::Field("minimum_particles_to_spawn"),
+            StreamOp::Field("maximum_particles_to_spawn"),
+            StreamOp::Field("spawned_speed_chaos"),
+            StreamOp::Field("spawn_direction_chaos"),
+            StreamOp::Field("y_value"),
+            StreamOp::Field("life_span_variation"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "BSSegmentedTriShape",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("segment_count"),
+            StreamOp::ConditionalField("segments"),
+            StreamOp::ConstAssign("active"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiTriBasedGeomData",
+        is_load: true,
+        ops: &[StreamOp::BaseCall, StreamOp::Field("triangle_count")],
+    },
+    LoadSaveSpec {
+        class_name: "NiAGDDataBlock",
+        is_load: true,
+        ops: &[
+            StreamOp::Field("size"),
+            StreamOp::Field("block_count"),
+            StreamOp::Field("block_offsets"),
+            StreamOp::ConditionalField("blocks"),
+            StreamOp::StreamCall,
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiAGDDataBlock",
+        is_load: false,
+        ops: &[
+            StreamOp::Field("size"),
+            StreamOp::Field("group_count"),
+            StreamOp::Field("group_offsets"),
+            StreamOp::ConditionalField("groups"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiAdditionalGeometryData",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("key_type"),
+            StreamOp::Field("key_count"),
+            StreamOp::ConditionalField("keys"),
+            StreamOp::Field("block_count"),
+            StreamOp::ConditionalField("blocks"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiAdditionalGeometryData",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("key_type"),
+            StreamOp::Field("descriptor_count"),
+            StreamOp::ConditionalField("descriptors"),
+            StreamOp::Field("block_count"),
+            StreamOp::ConditionalField("blocks"),
         ],
     },
 ];
@@ -2451,6 +2689,819 @@ pub fn save_bone_lod_controller(
     }
 }
 
+/// NiIntegersExtraData's own fields, read after the extra-data base
+/// portion: the element count, then that many signed integers. A
+/// zero count stores no array at all in the original.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct IntegersExtraDataFields {
+    pub values: Vec<i32>,
+}
+
+pub fn load_integers_extra_data(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> IntegersExtraDataFields {
+    base_load(stream);
+    let size = stream.read_u32();
+    let mut values = Vec::new();
+    for _ in 0..size {
+        values.push(stream.read_i32());
+    }
+    IntegersExtraDataFields { values }
+}
+
+/// NiProperty's LoadBinary: after the object-net base portion, on
+/// stream versions below 0x0a000102 a u16 property-flags value is
+/// read and stored on the stream itself (the port returns it); from
+/// that version on nothing is read.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PropertyFields {
+    pub property_flags: Option<u16>,
+}
+
+pub fn load_property(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> PropertyFields {
+    base_load(stream);
+    let property_flags = if stream_version < 0x0a00_0102 {
+        Some(stream.read_u16())
+    } else {
+        None
+    };
+    PropertyFields { property_flags }
+}
+
+/// NiAlphaProperty's own fields, read after the property base
+/// portion: the flags, then the alpha threshold byte. On stream
+/// versions below 0x0a000102 the flags are not read; they are the
+/// stream's current property flags (supplied by the caller) masked
+/// to the low 14 bits. From that version on the flags are read as
+/// a u16.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct AlphaPropertyFields {
+    pub flags: u16,
+    pub alpha_threshold: u8,
+}
+
+pub fn load_alpha_property(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_property_flags: u16,
+) -> AlphaPropertyFields {
+    base_load(stream);
+    let flags = if stream_version < 0x0a00_0102 {
+        stream_property_flags & 0x3fff
+    } else {
+        stream.read_u16()
+    };
+    let alpha_threshold = stream.read_u8();
+    AlphaPropertyFields {
+        flags,
+        alpha_threshold,
+    }
+}
+
+/// NiDynamicEffect's own fields, read after the AV-object base
+/// portion. From stream version 0x0a010066 on, an effect-enabled
+/// byte is read. On versions below 0x04010000 a legacy link list
+/// follows: a signed count, then that many u32 link values, which
+/// this body reads and discards (the port returns them). From
+/// version 0x0a00010e on, the stream's object-size-table load runs
+/// (supplied by the caller): it reads a size count, then calls the
+/// stream's link step that many times, each reading one link value.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DynamicEffectFields {
+    pub effect_enabled: Option<bool>,
+    pub legacy_link_ids: Vec<u32>,
+}
+
+pub fn load_dynamic_effect(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    load_object_size_table: &mut dyn FnMut(&mut BinaryStream),
+) -> DynamicEffectFields {
+    base_load(stream);
+    let effect_enabled = if stream_version >= 0x0a01_0066 {
+        Some(stream.read_u8() != 0)
+    } else {
+        None
+    };
+    let mut legacy_link_ids = Vec::new();
+    if stream_version < 0x0401_0000 {
+        let count = stream.read_i32();
+        let mut i = 0;
+        while i < count {
+            legacy_link_ids.push(stream.read_u32());
+            i += 1;
+        }
+    }
+    if stream_version >= 0x0a00_010e {
+        load_object_size_table(stream);
+    }
+    DynamicEffectFields {
+        effect_enabled,
+        legacy_link_ids,
+    }
+}
+
+/// NiSkinInstance's LoadBinary has no fields of its own: after the
+/// object base portion it resets the stream state (supplied by the
+/// caller), resets it once more only on stream versions from
+/// 0x0a010065 on, resets it a third time, and finally the stream's
+/// object-size-table load runs (supplied by the caller): it reads a
+/// size count, then calls the stream's link step that many times,
+/// each reading one link value. The link resolution for
+/// the skin data, root and bones happens in the separate link
+/// phase, not in this body.
+pub fn load_skin_instance(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    reset_stream_state: &mut dyn FnMut(&mut BinaryStream),
+    load_object_size_table: &mut dyn FnMut(&mut BinaryStream),
+) {
+    base_load(stream);
+    reset_stream_state(stream);
+    if stream_version >= 0x0a01_0065 {
+        reset_stream_state(stream);
+    }
+    reset_stream_state(stream);
+    load_object_size_table(stream);
+}
+
+/// One partition of a dismember skin instance: a flags byte, a
+/// bone-count byte and a u16 vertex count, in stream order.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DismemberPartition {
+    pub flags: u8,
+    pub bones: u8,
+    pub vertices: u16,
+}
+
+/// BSDismemberSkinInstance's own fields, read after the skin
+/// instance base portion: the partition count, then that many
+/// partitions, then the combined flags byte, which starts at zero
+/// and accumulates the bitwise OR of every partition's flags byte.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DismemberSkinInstanceFields {
+    pub partitions: Vec<DismemberPartition>,
+    pub combined_flags: u8,
+}
+
+pub fn load_dismember_skin_instance(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> DismemberSkinInstanceFields {
+    base_load(stream);
+    let partition_count = stream.read_u32();
+    let mut partitions = Vec::new();
+    let mut combined_flags = 0u8;
+    for _ in 0..partition_count {
+        let partition = DismemberPartition {
+            flags: stream.read_u8(),
+            bones: stream.read_u8(),
+            vertices: stream.read_u16(),
+        };
+        combined_flags |= partition.flags;
+        partitions.push(partition);
+    }
+    DismemberSkinInstanceFields {
+        partitions,
+        combined_flags,
+    }
+}
+
+/// BSDismemberSkinInstance's SaveBinary: after the skin instance
+/// base portion, the partition count, then the partition records
+/// (four bytes each). On a big-endian stream the original swaps
+/// each record in place before writing (the u16 at offset 2 is
+/// byte-swapped, then the whole record is byte-swapped) and swaps
+/// it back after the write; the port applies the same composed
+/// swap to the value it writes and never mutates the caller's
+/// records.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DismemberSkinInstanceSaveFields {
+    pub partitions: Vec<DismemberPartition>,
+}
+
+pub fn save_dismember_skin_instance(
+    stream: &mut BinaryStream,
+    little_endian: bool,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    fields: &DismemberSkinInstanceSaveFields,
+) {
+    base_save(stream);
+    stream.write_u32(fields.partitions.len() as u32);
+    for partition in &fields.partitions {
+        let packed = partition.flags as u32
+            | (partition.bones as u32) << 8
+            | (partition.vertices as u32) << 16;
+        let written = if little_endian {
+            packed
+        } else {
+            let byte0 = packed & 0xff;
+            let byte1 = (packed >> 8) & 0xff;
+            let byte2 = (packed >> 16) & 0xff;
+            let byte3 = (packed >> 24) & 0xff;
+            byte2 | (byte3 << 8) | (byte1 << 16) | (byte0 << 24)
+        };
+        stream.write_u32(written);
+    }
+}
+
+/// NiDefaultAVObjectPalette's loaded entries: the scene object,
+/// resolved from the stream, then the named objects. Each entry
+/// reads a stream string and resolves one object; the entry is
+/// added only when both the string and the object are present.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DefaultAVObjectPaletteLoadFields {
+    pub scene: Option<u32>,
+    pub entries: Vec<(String, u32)>,
+}
+
+pub fn load_default_av_object_palette(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> Option<u32>,
+    read_stream_string: &mut dyn FnMut(&mut BinaryStream) -> Option<String>,
+) -> DefaultAVObjectPaletteLoadFields {
+    base_load(stream);
+    let scene = resolve_object(stream);
+    let entry_count = stream.read_u32();
+    let mut entries = Vec::new();
+    for _ in 0..entry_count {
+        let name = read_stream_string(stream);
+        let object = resolve_object(stream);
+        if let (Some(name), Some(object)) = (name, object) {
+            entries.push((name, object));
+        }
+    }
+    DefaultAVObjectPaletteLoadFields { scene, entries }
+}
+
+/// NiDefaultAVObjectPalette's SaveBinary fields: the scene link is
+/// written first (through the caller-supplied link step), then the
+/// entry count, then per entry its name string (through the
+/// caller-supplied string writer) and its object link step.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DefaultAVObjectPaletteSaveFields {
+    pub entries: Vec<String>,
+}
+
+pub fn save_default_av_object_palette(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_link: &mut dyn FnMut(&mut BinaryStream),
+    write_stream_string: &mut dyn FnMut(&mut BinaryStream, &str),
+    fields: &DefaultAVObjectPaletteSaveFields,
+) {
+    base_save(stream);
+    save_link(stream);
+    stream.write_u32(fields.entries.len() as u32);
+    for name in &fields.entries {
+        write_stream_string(stream, name);
+        save_link(stream);
+    }
+}
+
+/// NiCamera's own fields on load, read after the AV-object base
+/// portion: the flags, the six view-frustum bounds, the
+/// orthographic byte, the four viewport bounds and one trailing
+/// float. On stream versions below 0x0a000102 the flags are not
+/// read; they are the stream's current AV-object flags (supplied
+/// by the caller). On versions below 0x0a000105 the orthographic
+/// flag is set to false without reading. After the fields, the
+/// stream state is reset (supplied by the caller) and the stream's
+/// object-size-table load runs (supplied by the caller): it reads a
+/// size count, then calls the stream's link step that many times,
+/// each reading one link value. On versions from 0x04010004 on a
+/// second object-size-table load follows, and on versions in
+/// [0x0a000107, 0x0a00010f) a third.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CameraLoadFields {
+    pub flags: u16,
+    pub frustum_left: f32,
+    pub frustum_right: f32,
+    pub frustum_top: f32,
+    pub frustum_bottom: f32,
+    pub frustum_near: f32,
+    pub frustum_far: f32,
+    pub orthographic: bool,
+    pub port_minimum_u: f32,
+    pub port_maximum_u: f32,
+    pub port_minimum_v: f32,
+    pub port_maximum_v: f32,
+    pub trailing_value: f32,
+}
+
+pub fn load_camera(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    stream_av_object_flags: u16,
+    reset_stream_state: &mut dyn FnMut(&mut BinaryStream),
+    load_object_size_table: &mut dyn FnMut(&mut BinaryStream),
+) -> CameraLoadFields {
+    base_load(stream);
+    let flags = if stream_version < 0x0a00_0102 {
+        stream_av_object_flags
+    } else {
+        stream.read_u16()
+    };
+    let frustum_left = read_float(stream);
+    let frustum_right = read_float(stream);
+    let frustum_top = read_float(stream);
+    let frustum_bottom = read_float(stream);
+    let frustum_near = read_float(stream);
+    let frustum_far = read_float(stream);
+    let orthographic = if stream_version < 0x0a00_0105 {
+        false
+    } else {
+        stream.read_u8() != 0
+    };
+    let port_minimum_u = read_float(stream);
+    let port_maximum_u = read_float(stream);
+    let port_minimum_v = read_float(stream);
+    let port_maximum_v = read_float(stream);
+    let trailing_value = read_float(stream);
+    reset_stream_state(stream);
+    load_object_size_table(stream);
+    if stream_version >= 0x0401_0004 {
+        load_object_size_table(stream);
+        if (0x0a00_0107..0x0a00_010f).contains(&stream_version) {
+            load_object_size_table(stream);
+        }
+    }
+    CameraLoadFields {
+        flags,
+        frustum_left,
+        frustum_right,
+        frustum_top,
+        frustum_bottom,
+        frustum_near,
+        frustum_far,
+        orthographic,
+        port_minimum_u,
+        port_maximum_u,
+        port_minimum_v,
+        port_maximum_v,
+        trailing_value,
+    }
+}
+
+/// NiPSysModifier's own fields, read after the object base portion:
+/// the name, read with the fixed-string reader on stream versions
+/// below 0x14010001 and with the string-table reader from that
+/// version on (both supplied by the caller); the update order; a
+/// stream-state reset (supplied by the caller); then the active
+/// byte, stored as a boolean.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysModifierFields {
+    pub update_order: u32,
+    pub active: bool,
+}
+
+pub fn load_psys_modifier(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    read_fixed_string: &mut dyn FnMut(&mut BinaryStream),
+    read_string_table_entry: &mut dyn FnMut(&mut BinaryStream),
+    reset_stream_state: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysModifierFields {
+    base_load(stream);
+    if stream_version < 0x1401_0001 {
+        read_fixed_string(stream);
+    } else {
+        read_string_table_entry(stream);
+    }
+    let update_order = stream.read_u32();
+    reset_stream_state(stream);
+    let active = stream.read_u8() != 0;
+    PSysModifierFields {
+        update_order,
+        active,
+    }
+}
+
+/// NiPSysEmitter's own fields, read after the particle-modifier
+/// base portion: six emission floats, the particle colour (four
+/// floats, in red, green, blue, alpha order), the emission radius,
+/// then — only on stream versions from 0x0a030002 on — the radius
+/// variation, and finally the two remaining floats.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysEmitterFields {
+    pub emission_speed: f32,
+    pub speed_variation: f32,
+    pub emission_declination: f32,
+    pub declination_variation: f32,
+    pub emission_planar_angle: f32,
+    pub planar_angle_variation: f32,
+    pub particle_color: [f32; 4],
+    pub emission_radius: f32,
+    pub radius_variation: Option<f32>,
+    pub y_value: f32,
+    pub life_span_variation: f32,
+}
+
+pub fn load_psys_emitter(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysEmitterFields {
+    base_load(stream);
+    let emission_speed = read_float(stream);
+    let speed_variation = read_float(stream);
+    let emission_declination = read_float(stream);
+    let declination_variation = read_float(stream);
+    let emission_planar_angle = read_float(stream);
+    let planar_angle_variation = read_float(stream);
+    let particle_color = read_float_array(stream);
+    let emission_radius = read_float(stream);
+    let radius_variation = if stream_version >= 0x0a03_0002 {
+        Some(read_float(stream))
+    } else {
+        None
+    };
+    let y_value = read_float(stream);
+    let life_span_variation = read_float(stream);
+    PSysEmitterFields {
+        emission_speed,
+        speed_variation,
+        emission_declination,
+        declination_variation,
+        emission_planar_angle,
+        planar_angle_variation,
+        particle_color,
+        emission_radius,
+        radius_variation,
+        y_value,
+        life_span_variation,
+    }
+}
+
+/// NiPSysGrowFadeModifier's own fields, read after the
+/// particle-modifier base portion: the growth time, the grow
+/// generation limit, the fade duration and the fade generation
+/// limit; then, only when the stream's version field (supplied by
+/// the caller, a different field from the NIF version) is above
+/// 16, the initial scale.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysGrowFadeModifierFields {
+    pub growth_time: f32,
+    pub grow_generation_limit: u16,
+    pub fade_duration: f32,
+    pub fade_generation_limit: u16,
+    pub initial_scale: Option<f32>,
+}
+
+pub fn load_psys_grow_fade_modifier(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysGrowFadeModifierFields {
+    base_load(stream);
+    let growth_time = read_float(stream);
+    let grow_generation_limit = stream.read_u16();
+    let fade_duration = read_float(stream);
+    let fade_generation_limit = stream.read_u16();
+    let initial_scale = if stream_version > 16 {
+        Some(read_float(stream))
+    } else {
+        None
+    };
+    PSysGrowFadeModifierFields {
+        growth_time,
+        grow_generation_limit,
+        fade_duration,
+        fade_generation_limit,
+        initial_scale,
+    }
+}
+
+/// NiPSysSpawnModifier's own fields, read after the
+/// particle-modifier base portion, in order: the spawn generation
+/// count, the spawn percentage, the minimum and maximum particle
+/// counts, the spawned-speed chaos, the spawn-direction chaos, and
+/// the two remaining floats.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PSysSpawnModifierFields {
+    pub spawn_generation_count: u16,
+    pub spawn_percentage: f32,
+    pub minimum_particles_to_spawn: u16,
+    pub maximum_particles_to_spawn: u16,
+    pub spawned_speed_chaos: f32,
+    pub spawn_direction_chaos: f32,
+    pub y_value: f32,
+    pub life_span_variation: f32,
+}
+
+pub fn load_psys_spawn_modifier(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> PSysSpawnModifierFields {
+    base_load(stream);
+    PSysSpawnModifierFields {
+        spawn_generation_count: stream.read_u16(),
+        spawn_percentage: read_float(stream),
+        minimum_particles_to_spawn: stream.read_u16(),
+        maximum_particles_to_spawn: stream.read_u16(),
+        spawned_speed_chaos: read_float(stream),
+        spawn_direction_chaos: read_float(stream),
+        y_value: read_float(stream),
+        life_span_variation: read_float(stream),
+    }
+}
+
+/// One segment of a segmented tri shape as loaded: the first
+/// value, the second value, the enabled byte (always loaded as
+/// false) and the derived value, which always copies the second
+/// value; when the second value is zero the first value is also
+/// replaced by zero.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SegmentedTriShapeSegment {
+    pub first_value: u32,
+    pub second_value: u32,
+    pub enabled: bool,
+    pub derived_value: u32,
+}
+
+/// BSSegmentedTriShape's own fields, read after the tri-shape base
+/// portion: the segment count, then per segment a discarded byte,
+/// the first value and the second value; the shape's active flag
+/// is set once the loop finishes (also when the count is zero).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SegmentedTriShapeFields {
+    pub segments: Vec<SegmentedTriShapeSegment>,
+    pub active: bool,
+}
+
+pub fn load_segmented_tri_shape(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> SegmentedTriShapeFields {
+    base_load(stream);
+    let segment_count = stream.read_u32();
+    let mut segments = Vec::new();
+    for _ in 0..segment_count {
+        let _discarded_byte = stream.read_u8();
+        let mut first_value = stream.read_u32();
+        let second_value = stream.read_u32();
+        if second_value == 0 {
+            first_value = 0;
+        }
+        segments.push(SegmentedTriShapeSegment {
+            first_value,
+            second_value,
+            enabled: false,
+            derived_value: second_value,
+        });
+    }
+    SegmentedTriShapeFields {
+        segments,
+        active: true,
+    }
+}
+
+/// NiTriBasedGeomData's own field, read after the geometry-data
+/// base portion: the u16 triangle count.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TriBasedGeomDataFields {
+    pub triangle_count: u16,
+}
+
+pub fn load_tri_based_geom_data(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+) -> TriBasedGeomDataFields {
+    base_load(stream);
+    TriBasedGeomDataFields {
+        triangle_count: stream.read_u16(),
+    }
+}
+
+/// One component-size set of an additional-geometry data block, as
+/// read by the packed data-block load: the component sizes of one
+/// block, whose sum is the block's stride.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AgdBlockComponentSet {
+    pub component_sizes: Vec<u32>,
+}
+
+/// The packed additional-geometry data block's loaded header: the
+/// data size, the old-format flag (set when the caller's pass
+/// count is below 0x40), the load-complete flag (always set by
+/// this body), the per-block data offsets and the per-block
+/// component-size sets. The allocation of the data buffer (with
+/// the read size), each block's component data read (of stride
+/// times the pass count bytes, through the component-size table)
+/// and the final finish call are supplied by the caller.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AgdDataBlockLoadFields {
+    pub size: u32,
+    pub old_format: bool,
+    pub load_complete: bool,
+    pub block_offsets: Vec<u32>,
+    pub blocks: Vec<AgdBlockComponentSet>,
+}
+
+pub fn load_agd_data_block(
+    stream: &mut BinaryStream,
+    pass_count: u16,
+    allocate: &mut dyn FnMut(&mut BinaryStream, u32),
+    read_component_data: &mut dyn FnMut(&mut BinaryStream, u32),
+    finish: &mut dyn FnMut(&mut BinaryStream),
+) -> AgdDataBlockLoadFields {
+    let size = stream.read_u32();
+    let old_format = pass_count < 0x40;
+    allocate(stream, size);
+    let load_complete = true;
+    let block_count = stream.read_u32();
+    let mut block_offsets = Vec::new();
+    for _ in 0..block_count {
+        block_offsets.push(stream.read_u32());
+    }
+    let mut blocks = Vec::new();
+    for _ in 0..block_count {
+        let component_count = stream.read_u32();
+        let mut component_sizes = Vec::new();
+        for _ in 0..component_count {
+            component_sizes.push(stream.read_u32());
+        }
+        let stride: u32 = component_sizes.iter().sum();
+        read_component_data(stream, stride * pass_count as u32);
+        blocks.push(AgdBlockComponentSet { component_sizes });
+    }
+    finish(stream);
+    AgdDataBlockLoadFields {
+        size,
+        old_format,
+        load_complete,
+        block_offsets,
+        blocks,
+    }
+}
+
+/// One additional-geometry descriptor as the data-block save sees
+/// it: the block index it belongs to, its data offset, its stride,
+/// and the component sizes its component-list builder produces.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AgdDescriptor {
+    pub block_index: u32,
+    pub offset: u32,
+    pub stride: u32,
+    pub component_sizes: Vec<u32>,
+}
+
+/// The parameterised additional-geometry data block's SaveBinary:
+/// writes the data size, then the descriptors belonging to the
+/// given block index, sorted by offset with a stable insertion
+/// order, grouped where a descriptor's offset passes the previous
+/// descriptor's offset plus its stride times the vertex count.
+/// The group count is written, then the group offsets (the first
+/// group's offset is written as zero), then per group: the
+/// combined component-size count, the component sizes, and the
+/// component data itself, which the caller writes from the data
+/// buffer at the group's first descriptor offset.
+pub fn save_agd_data_block(
+    stream: &mut BinaryStream,
+    size: u32,
+    block_index: u32,
+    descriptors: &[AgdDescriptor],
+    vertex_count: u16,
+    write_component_data: &mut dyn FnMut(&mut BinaryStream, u32, &[u32]),
+) {
+    stream.write_u32(size);
+    let mut sorted: Vec<&AgdDescriptor> = descriptors
+        .iter()
+        .filter(|d| d.block_index == block_index)
+        .collect();
+    sorted.sort_by_key(|d| d.offset);
+    let mut group_starts: Vec<usize> = vec![0];
+    let mut group_offsets: Vec<u32> = vec![0];
+    if !sorted.is_empty() {
+        let mut previous = sorted[0];
+        for (i, descriptor) in sorted.iter().enumerate().skip(1) {
+            if descriptor.offset
+                > previous.offset + previous.stride * vertex_count as u32
+            {
+                group_starts.push(i);
+                group_offsets.push(descriptor.offset);
+                previous = descriptor;
+            }
+        }
+    }
+    group_starts.push(sorted.len());
+    stream.write_u32(group_offsets.len() as u32);
+    for offset in &group_offsets {
+        stream.write_u32(*offset);
+    }
+    for group in 0..group_offsets.len() {
+        let begin = group_starts[group];
+        let end = group_starts[group + 1];
+        let mut components: Vec<u32> = Vec::new();
+        for descriptor in &sorted[begin..end] {
+            components.extend_from_slice(&descriptor.component_sizes);
+        }
+        stream.write_u32(components.len() as u32);
+        for component in &components {
+            stream.write_u32(*component);
+        }
+        let first_offset = if begin < sorted.len() {
+            sorted[begin].offset
+        } else {
+            0
+        };
+        write_component_data(stream, first_offset, &components);
+    }
+}
+
+/// NiAdditionalGeometryData's LoadBinary: after the object base
+/// portion, the key type and the key count; each key is loaded
+/// through the caller-supplied key loader. Then the block count,
+/// and per block a has-block byte; a present block is created and
+/// loaded through the caller-supplied block loader, which receives
+/// the block index (the packed data-block load, driven by the key
+/// array, the key count and the key-type field).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AdditionalGeometryDataLoadFields {
+    pub key_type: u16,
+    pub key_count: u32,
+    pub block_present: Vec<bool>,
+}
+
+pub fn load_additional_geometry_data(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    load_key: &mut dyn FnMut(&mut BinaryStream),
+    load_block: &mut dyn FnMut(&mut BinaryStream, u32),
+) -> AdditionalGeometryDataLoadFields {
+    base_load(stream);
+    let key_type = stream.read_u16();
+    let key_count = stream.read_u32();
+    for _ in 0..key_count {
+        load_key(stream);
+    }
+    let block_count = stream.read_u32();
+    let mut block_present = Vec::new();
+    for block_index in 0..block_count {
+        let present = stream.read_u8() != 0;
+        if present {
+            load_block(stream, block_index);
+        }
+        block_present.push(present);
+    }
+    AdditionalGeometryDataLoadFields {
+        key_type,
+        key_count,
+        block_present,
+    }
+}
+
+/// NiAdditionalGeometryData's SaveBinary fields: the key-type
+/// field, the descriptor count, and which blocks are present.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AdditionalGeometryDataSaveFields {
+    pub key_type: u16,
+    pub descriptor_count: u32,
+    pub block_present: Vec<bool>,
+}
+
+/// NiAdditionalGeometryData's SaveBinary: after the object-net
+/// base portion, the key-type field and the descriptor count;
+/// each descriptor is written through the caller-supplied
+/// descriptor writer. Then the block count, and per block a
+/// present byte (1 for a present block, 0 otherwise); a present
+/// block is written through the caller-supplied block writer,
+/// which receives the block index (the parameterised data-block
+/// save, driven by the descriptor array, the descriptor count and
+/// the key-type field).
+pub fn save_additional_geometry_data(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_descriptor: &mut dyn FnMut(&mut BinaryStream),
+    save_block: &mut dyn FnMut(&mut BinaryStream, u32),
+    fields: &AdditionalGeometryDataSaveFields,
+) {
+    base_save(stream);
+    stream.write_u16(fields.key_type);
+    stream.write_u32(fields.descriptor_count);
+    for _ in 0..fields.descriptor_count {
+        save_descriptor(stream);
+    }
+    stream.write_u32(fields.block_present.len() as u32);
+    for (block_index, present) in fields.block_present.iter().enumerate() {
+        stream.write_u8(if *present { 1 } else { 0 });
+        if *present {
+            save_block(stream, block_index as u32);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2466,20 +3517,21 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_seventy_rows_with_unique_entries() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 70);
+    fn spec_table_covers_ninety_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 90);
         let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
             .iter()
             .map(|s| (s.class_name, s.is_load))
             .collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 70);
+        assert_eq!(keys.len(), 90);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
         // Every row except NiColor SaveBinary, NiPoint2 LoadBinary,
         // NiTransform LoadBinary, BooleanKey LoadBinary, the blend
         // interpolator's array item SaveBinary, NiQuatTransform
-        // LoadBinary and TimedTextEntry LoadBinary (none of which have
+        // LoadBinary, TimedTextEntry LoadBinary and the two
+        // parameterised NiAGDDataBlock bodies (none of which have
         // a base call) starts with the base call.
         assert!(LOAD_SAVE_SPECS
             .iter()
@@ -2491,6 +3543,7 @@ mod tests {
                     && s.class_name != "NiBlendInterpolator::InterpArrayItem"
                     && s.class_name != "NiQuatTransform"
                     && s.class_name != "TimedTextEntry"
+                    && s.class_name != "NiAGDDataBlock"
             })
             .all(|s| s.ops[0] == StreamOp::BaseCall));
     }
@@ -4205,4 +5258,768 @@ mod tests {
         // reads its third group as the extra links.
         assert_eq!(loaded.extra_links, vec![70, 80]);
     }
+
+    #[test]
+    fn integers_extra_data_load_reads_count_then_values() {
+        let mut data = vec![0xAAu8];
+        data.extend(3u32.to_le_bytes());
+        data.extend((-5i32).to_le_bytes());
+        data.extend(7i32.to_le_bytes());
+        data.extend(0i32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let fields = load_integers_extra_data(&mut stream, &mut base);
+        assert_eq!(fields.values, vec![-5, 7, 0]);
+        assert_eq!(stream.position(), 17);
+    }
+
+    #[test]
+    fn integers_extra_data_load_zero_count_reads_no_values() {
+        let mut stream = BinaryStream::from_buffer(0u32.to_le_bytes().to_vec());
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_integers_extra_data(&mut stream, &mut base);
+        assert!(fields.values.is_empty());
+        assert_eq!(stream.position(), 4);
+    }
+
+    #[test]
+    fn property_load_reads_flags_only_below_the_version_gate() {
+        let mut stream = BinaryStream::from_buffer(0x1234u16.to_le_bytes().to_vec());
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_property(&mut stream, 0x0a00_0101, &mut base);
+        assert_eq!(fields.property_flags, Some(0x1234));
+        assert_eq!(stream.position(), 2);
+
+        let mut stream = BinaryStream::from_buffer(0x1234u16.to_le_bytes().to_vec());
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_property(&mut stream, 0x0a00_0102, &mut base);
+        assert_eq!(fields.property_flags, None);
+        assert_eq!(stream.position(), 0);
+    }
+
+    #[test]
+    fn alpha_property_load_masks_stream_flags_on_old_versions() {
+        let mut stream = BinaryStream::from_buffer(vec![0x7Fu8]);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_alpha_property(&mut stream, 0x0a00_0101, &mut base, 0xFFFF);
+        assert_eq!(fields.flags, 0x3FFF);
+        assert_eq!(fields.alpha_threshold, 0x7F);
+        assert_eq!(stream.position(), 1);
+    }
+
+    #[test]
+    fn alpha_property_load_reads_flags_on_new_versions() {
+        let mut data = 0xBEEFu16.to_le_bytes().to_vec();
+        data.push(0x10);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_alpha_property(&mut stream, 0x0a00_0102, &mut base, 0x1111);
+        assert_eq!(fields.flags, 0xBEEF);
+        assert_eq!(fields.alpha_threshold, 0x10);
+        assert_eq!(stream.position(), 3);
+    }
+
+    #[test]
+    fn dynamic_effect_load_modern_reads_enabled_and_size_table() {
+        // At this version the legacy link loop's gate (below
+        // 0x04010000) cannot run: only the enabled byte and the
+        // object-size-table load follow. The size-table stub
+        // reproduces the canon helper's consumption: one u32 count,
+        // then that many u32 link reads.
+        // Count 0: 1 enabled byte + 4 count bytes = 5.
+        let mut data = vec![1u8];
+        data.extend(0u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0a01_0066, &mut base, &mut size_table);
+        assert_eq!(fields.effect_enabled, Some(true));
+        assert!(fields.legacy_link_ids.is_empty());
+        assert_eq!(table_calls, 1);
+        assert_eq!(stream.position(), 5);
+
+        // Count 2: 1 enabled byte + 4 count bytes + 2 link reads
+        // of 4 bytes each = 13.
+        let mut data = vec![1u8];
+        data.extend(2u32.to_le_bytes());
+        data.extend(0x1111_2222u32.to_le_bytes());
+        data.extend(0x3333_4444u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0a01_0066, &mut base, &mut size_table);
+        assert_eq!(fields.effect_enabled, Some(true));
+        assert!(fields.legacy_link_ids.is_empty());
+        assert_eq!(table_calls, 1);
+        assert_eq!(stream.position(), 13);
+    }
+
+    #[test]
+    fn dynamic_effect_load_legacy_reads_link_list() {
+        let mut data = Vec::new();
+        data.extend(2i32.to_le_bytes());
+        data.extend(0x1111_2222u32.to_le_bytes());
+        data.extend(0x3333_4444u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut size_table = |_: &mut BinaryStream| {
+            panic!("size table must not run below the version gate")
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0001_0000, &mut base, &mut size_table);
+        assert_eq!(fields.effect_enabled, None);
+        assert_eq!(fields.legacy_link_ids, vec![0x1111_2222, 0x3333_4444]);
+        assert_eq!(stream.position(), 12);
+    }
+
+    #[test]
+    fn dynamic_effect_load_legacy_skips_enabled_and_size_table() {
+        let mut data = Vec::new();
+        data.extend((-1i32).to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut size_table = |_: &mut BinaryStream| {
+            panic!("size table must not run below the version gate")
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0001_0000, &mut base, &mut size_table);
+        assert_eq!(fields.effect_enabled, None);
+        assert!(fields.legacy_link_ids.is_empty());
+        assert_eq!(stream.position(), 4);
+    }
+
+    #[test]
+    fn skin_instance_load_resets_twice_and_empty_size_table_on_old_versions() {
+        // The size-table stub reproduces the canon helper's
+        // consumption: one u32 count, then that many u32 link
+        // reads. Count 0 here, so the tail consumes 4 bytes.
+        let mut resets = 0u32;
+        let mut stream = BinaryStream::from_buffer(0u32.to_le_bytes().to_vec());
+        let mut base = |_: &mut BinaryStream| {};
+        let mut reset = |_: &mut BinaryStream| {
+            resets += 1;
+        };
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        load_skin_instance(&mut stream, 0x0a01_0064, &mut base, &mut reset, &mut size_table);
+        assert_eq!(resets, 2);
+        assert_eq!(table_calls, 1);
+        assert_eq!(stream.position(), 4);
+    }
+
+    #[test]
+    fn skin_instance_load_resets_three_times_from_the_gate_version() {
+        // Count 2 in the size table: 4 count bytes + 2 link reads
+        // of 4 bytes each = 12 bytes consumed by the tail.
+        let mut resets = 0u32;
+        let mut data = 2u32.to_le_bytes().to_vec();
+        data.extend(0x1111_2222u32.to_le_bytes());
+        data.extend(0x3333_4444u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut reset = |_: &mut BinaryStream| {
+            resets += 1;
+        };
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        load_skin_instance(&mut stream, 0x0a01_0065, &mut base, &mut reset, &mut size_table);
+        assert_eq!(resets, 3);
+        assert_eq!(table_calls, 1);
+        assert_eq!(stream.position(), 12);
+    }
+
+    #[test]
+    fn dismember_load_reads_partitions_and_ors_their_flags() {
+        let mut data = 2u32.to_le_bytes().to_vec();
+        data.extend([0x05u8, 0x03, 0x0A, 0x00]);
+        data.extend([0x02u8, 0x01, 0x14, 0x00]);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_dismember_skin_instance(&mut stream, &mut base);
+        assert_eq!(
+            fields.partitions,
+            vec![
+                DismemberPartition {
+                    flags: 0x05,
+                    bones: 0x03,
+                    vertices: 10,
+                },
+                DismemberPartition {
+                    flags: 0x02,
+                    bones: 0x01,
+                    vertices: 20,
+                },
+            ]
+        );
+        assert_eq!(fields.combined_flags, 0x07);
+        assert_eq!(stream.position(), 12);
+    }
+
+    #[test]
+    fn dismember_save_little_endian_writes_packed_records() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let fields = DismemberSkinInstanceSaveFields {
+            partitions: vec![DismemberPartition {
+                flags: 0x01,
+                bones: 0x02,
+                vertices: 0x0403,
+            }],
+        };
+        save_dismember_skin_instance(&mut stream, true, &mut base, &fields);
+        let mut expected = vec![0xAAu8];
+        expected.extend(1u32.to_le_bytes());
+        expected.extend([0x01, 0x02, 0x03, 0x04]);
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn dismember_save_big_endian_writes_the_composed_swap() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = DismemberSkinInstanceSaveFields {
+            partitions: vec![DismemberPartition {
+                flags: 0x01,
+                bones: 0x02,
+                vertices: 0x0403,
+            }],
+        };
+        save_dismember_skin_instance(&mut stream, false, &mut base, &fields);
+        let mut expected = 1u32.to_le_bytes().to_vec();
+        expected.extend([0x03, 0x04, 0x02, 0x01]);
+        assert_eq!(stream.buffer(), expected.as_slice());
+        // The caller's records are not mutated by the swap.
+        assert_eq!(fields.partitions[0].vertices, 0x0403);
+    }
+
+    #[test]
+    fn palette_load_keeps_only_entries_with_string_and_object() {
+        let data = 3u32.to_le_bytes().to_vec();
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut resolves: Vec<Option<u32>> =
+            vec![Some(9), Some(5), Some(6), None].into_iter().collect();
+        resolves.reverse();
+        let mut resolve = move |_: &mut BinaryStream| resolves.pop().flatten();
+        let mut strings: Vec<Option<String>> = vec![
+            Some("Head".to_string()),
+            None,
+            Some("Torso".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        strings.reverse();
+        let mut read_string = move |_: &mut BinaryStream| strings.pop().flatten();
+        let fields =
+            load_default_av_object_palette(&mut stream, &mut base, &mut resolve, &mut read_string);
+        assert_eq!(fields.scene, Some(9));
+        assert_eq!(fields.entries, vec![("Head".to_string(), 5)]);
+        assert_eq!(stream.position(), 4);
+    }
+
+    #[test]
+    fn palette_save_writes_scene_link_count_then_entry_pairs() {
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut links = 0u32;
+        let mut save_link = |s: &mut BinaryStream| {
+            links += 1;
+            s.write_u8(0xBB);
+        };
+        let mut write_string = |s: &mut BinaryStream, text: &str| {
+            s.write_u8(text.len() as u8);
+        };
+        let fields = DefaultAVObjectPaletteSaveFields {
+            entries: vec!["Head".to_string(), "Arm".to_string()],
+        };
+        save_default_av_object_palette(
+            &mut stream,
+            &mut base,
+            &mut save_link,
+            &mut write_string,
+            &fields,
+        );
+        assert_eq!(links, 3);
+        let mut expected = vec![0xAAu8, 0xBB];
+        expected.extend(2u32.to_le_bytes());
+        expected.extend([4u8, 0xBB, 3, 0xBB]);
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn camera_load_modern_reads_flags_ortho_and_three_size_tables() {
+        // Fields: 2 flags bytes + 24 frustum bytes + 1 ortho byte
+        // + 20 port/trailing bytes = 47. The size-table stub
+        // reproduces the canon helper's consumption (one u32 count,
+        // then that many u32 link reads); all three gated tails run
+        // at this version, with counts 1, 0 and 2: (4 + 4) + 4 +
+        // (4 + 8) = 24 tail bytes, for a total of 71.
+        let mut data = 0x1234u16.to_le_bytes().to_vec();
+        data.extend(floats_bytes(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
+        data.push(1);
+        data.extend(floats_bytes(&[7.0, 8.0, 9.0, 10.0, 11.0]));
+        data.extend(1u32.to_le_bytes());
+        data.extend(0xA1u32.to_le_bytes());
+        data.extend(0u32.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
+        data.extend(0xA2u32.to_le_bytes());
+        data.extend(0xA3u32.to_le_bytes());
+        let mut resets = 0u32;
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut reset = |_: &mut BinaryStream| {
+            resets += 1;
+        };
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_camera(
+            &mut stream,
+            0x0a00_0107,
+            &mut base,
+            0x9999,
+            &mut reset,
+            &mut size_table,
+        );
+        assert_eq!(fields.flags, 0x1234);
+        assert_eq!(fields.frustum_left, 1.0);
+        assert_eq!(fields.frustum_far, 6.0);
+        assert!(fields.orthographic);
+        assert_eq!(fields.port_minimum_u, 7.0);
+        assert_eq!(fields.trailing_value, 11.0);
+        assert_eq!(resets, 1);
+        assert_eq!(table_calls, 3);
+        assert_eq!(stream.position(), 71);
+    }
+
+    #[test]
+    fn camera_load_legacy_uses_supplied_flags_and_no_ortho_read() {
+        // Fields: 24 frustum bytes + 20 port/trailing bytes = 44
+        // (no flags or ortho read at this version). Two size-table
+        // tails run (the version is from 0x04010004 on but below
+        // the [0x0a000107, 0x0a00010f) window), with counts 0 and
+        // 1: 4 + (4 + 4) = 12 tail bytes, for a total of 56.
+        let mut data = Vec::new();
+        data.extend(floats_bytes(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
+        data.extend(floats_bytes(&[7.0, 8.0, 9.0, 10.0, 11.0]));
+        data.extend(0u32.to_le_bytes());
+        data.extend(1u32.to_le_bytes());
+        data.extend(0xA1u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut reset = |_: &mut BinaryStream| {};
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_camera(
+            &mut stream,
+            0x0a00_0101,
+            &mut base,
+            0x0ABC,
+            &mut reset,
+            &mut size_table,
+        );
+        assert_eq!(fields.flags, 0x0ABC);
+        assert!(!fields.orthographic);
+        assert_eq!(table_calls, 2);
+        assert_eq!(stream.position(), 56);
+    }
+
+    #[test]
+    fn psys_modifier_load_fixed_string_branch_reads_order_reset_active() {
+        let mut data = 6500u32.to_le_bytes().to_vec();
+        data.push(1);
+        let mut fixed_calls = 0u32;
+        let mut table_calls = 0u32;
+        let mut resets = 0u32;
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut fixed = |_: &mut BinaryStream| {
+            fixed_calls += 1;
+        };
+        let mut table = |_: &mut BinaryStream| {
+            table_calls += 1;
+        };
+        let mut reset = |_: &mut BinaryStream| {
+            resets += 1;
+        };
+        let fields = load_psys_modifier(
+            &mut stream,
+            0x1401_0000,
+            &mut base,
+            &mut fixed,
+            &mut table,
+            &mut reset,
+        );
+        assert_eq!(fixed_calls, 1);
+        assert_eq!(table_calls, 0);
+        assert_eq!(resets, 1);
+        assert_eq!(fields.update_order, 6500);
+        assert!(fields.active);
+        assert_eq!(stream.position(), 5);
+    }
+
+    #[test]
+    fn psys_modifier_load_string_table_branch_from_the_gate_version() {
+        let mut data = 1u32.to_le_bytes().to_vec();
+        data.push(0);
+        let mut fixed_calls = 0u32;
+        let mut table_calls = 0u32;
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut fixed = |_: &mut BinaryStream| {
+            fixed_calls += 1;
+        };
+        let mut table = |_: &mut BinaryStream| {
+            table_calls += 1;
+        };
+        let mut reset = |_: &mut BinaryStream| {};
+        let fields = load_psys_modifier(
+            &mut stream,
+            0x1401_0001,
+            &mut base,
+            &mut fixed,
+            &mut table,
+            &mut reset,
+        );
+        assert_eq!(fixed_calls, 0);
+        assert_eq!(table_calls, 1);
+        assert!(!fields.active);
+    }
+
+    #[test]
+    fn psys_emitter_load_reads_all_fields_with_radius_variation() {
+        let mut data = Vec::new();
+        data.extend(floats_bytes(&[
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0,
+        ]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_psys_emitter(&mut stream, 0x0a03_0002, &mut base);
+        assert_eq!(fields.emission_speed, 1.0);
+        assert_eq!(fields.particle_color, [7.0, 8.0, 9.0, 10.0]);
+        assert_eq!(fields.emission_radius, 11.0);
+        assert_eq!(fields.radius_variation, Some(12.0));
+        assert_eq!(fields.y_value, 13.0);
+        assert_eq!(fields.life_span_variation, 14.0);
+        assert_eq!(stream.position(), 56);
+    }
+
+    #[test]
+    fn psys_emitter_load_below_the_gate_skips_radius_variation() {
+        let mut data = Vec::new();
+        data.extend(floats_bytes(&[
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0,
+        ]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_psys_emitter(&mut stream, 0x0a03_0001, &mut base);
+        assert_eq!(fields.radius_variation, None);
+        assert_eq!(fields.y_value, 12.0);
+        assert_eq!(fields.life_span_variation, 13.0);
+        assert_eq!(stream.position(), 52);
+    }
+
+    #[test]
+    fn psys_grow_fade_load_reads_initial_scale_only_above_sixteen() {
+        let mut data = Vec::new();
+        data.extend(floats_bytes(&[1.5]));
+        data.extend(3u16.to_le_bytes());
+        data.extend(floats_bytes(&[2.5]));
+        data.extend(4u16.to_le_bytes());
+        data.extend(floats_bytes(&[9.5]));
+        let mut stream = BinaryStream::from_buffer(data.clone());
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_psys_grow_fade_modifier(&mut stream, 17, &mut base);
+        assert_eq!(fields.growth_time, 1.5);
+        assert_eq!(fields.grow_generation_limit, 3);
+        assert_eq!(fields.fade_duration, 2.5);
+        assert_eq!(fields.fade_generation_limit, 4);
+        assert_eq!(fields.initial_scale, Some(9.5));
+
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_psys_grow_fade_modifier(&mut stream, 16, &mut base);
+        assert_eq!(fields.initial_scale, None);
+        assert_eq!(stream.position(), 12);
+    }
+
+    #[test]
+    fn psys_spawn_load_reads_fields_in_order() {
+        let mut data = Vec::new();
+        data.extend(7u16.to_le_bytes());
+        data.extend(floats_bytes(&[0.5]));
+        data.extend(1u16.to_le_bytes());
+        data.extend(9u16.to_le_bytes());
+        data.extend(floats_bytes(&[1.5, 2.5, 3.5, 4.5]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_psys_spawn_modifier(&mut stream, &mut base);
+        assert_eq!(fields.spawn_generation_count, 7);
+        assert_eq!(fields.spawn_percentage, 0.5);
+        assert_eq!(fields.minimum_particles_to_spawn, 1);
+        assert_eq!(fields.maximum_particles_to_spawn, 9);
+        assert_eq!(fields.spawned_speed_chaos, 1.5);
+        assert_eq!(fields.spawn_direction_chaos, 2.5);
+        assert_eq!(fields.y_value, 3.5);
+        assert_eq!(fields.life_span_variation, 4.5);
+        assert_eq!(stream.position(), 26);
+    }
+
+    #[test]
+    fn segmented_tri_shape_load_derives_values_and_sets_active() {
+        let mut data = 2u32.to_le_bytes().to_vec();
+        data.push(0xEE);
+        data.extend(11u32.to_le_bytes());
+        data.extend(22u32.to_le_bytes());
+        data.push(0xDD);
+        data.extend(33u32.to_le_bytes());
+        data.extend(0u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_segmented_tri_shape(&mut stream, &mut base);
+        assert_eq!(
+            fields.segments,
+            vec![
+                SegmentedTriShapeSegment {
+                    first_value: 11,
+                    second_value: 22,
+                    enabled: false,
+                    derived_value: 22,
+                },
+                SegmentedTriShapeSegment {
+                    first_value: 0,
+                    second_value: 0,
+                    enabled: false,
+                    derived_value: 0,
+                },
+            ]
+        );
+        assert!(fields.active);
+        assert_eq!(stream.position(), 22);
+    }
+
+    #[test]
+    fn segmented_tri_shape_load_zero_count_still_sets_active() {
+        let mut stream = BinaryStream::from_buffer(0u32.to_le_bytes().to_vec());
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_segmented_tri_shape(&mut stream, &mut base);
+        assert!(fields.segments.is_empty());
+        assert!(fields.active);
+    }
+
+    #[test]
+    fn tri_based_geom_data_load_reads_triangle_count() {
+        let mut stream = BinaryStream::from_buffer(0x1234u16.to_le_bytes().to_vec());
+        let mut base = |_: &mut BinaryStream| {};
+        let fields = load_tri_based_geom_data(&mut stream, &mut base);
+        assert_eq!(fields.triangle_count, 0x1234);
+        assert_eq!(stream.position(), 2);
+    }
+
+    #[test]
+    fn agd_data_block_load_reads_header_offsets_and_component_sets() {
+        let mut data = Vec::new();
+        data.extend(0x100u32.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
+        data.extend(0u32.to_le_bytes());
+        data.extend(64u32.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
+        data.extend(4u32.to_le_bytes());
+        data.extend(8u32.to_le_bytes());
+        data.extend(1u32.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
+        let mut allocated: Vec<u32> = Vec::new();
+        let mut component_reads: Vec<u32> = Vec::new();
+        let mut finishes = 0u32;
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut allocate = |_: &mut BinaryStream, size: u32| {
+            allocated.push(size);
+        };
+        let mut read_components = |_: &mut BinaryStream, total: u32| {
+            component_reads.push(total);
+        };
+        let mut finish = |_: &mut BinaryStream| {
+            finishes += 1;
+        };
+        let fields = load_agd_data_block(
+            &mut stream,
+            3,
+            &mut allocate,
+            &mut read_components,
+            &mut finish,
+        );
+        assert_eq!(fields.size, 0x100);
+        assert!(fields.old_format);
+        assert!(fields.load_complete);
+        assert_eq!(fields.block_offsets, vec![0, 64]);
+        assert_eq!(fields.blocks[0].component_sizes, vec![4, 8]);
+        assert_eq!(fields.blocks[1].component_sizes, vec![2]);
+        assert_eq!(allocated, vec![0x100]);
+        assert_eq!(component_reads, vec![36, 6]);
+        assert_eq!(finishes, 1);
+        assert_eq!(stream.position(), 36);
+    }
+
+    #[test]
+    fn agd_data_block_save_groups_descriptors_by_offset_gap() {
+        let descriptors = vec![
+            AgdDescriptor {
+                block_index: 7,
+                offset: 100,
+                stride: 4,
+                component_sizes: vec![2],
+            },
+            AgdDescriptor {
+                block_index: 9,
+                offset: 0,
+                stride: 4,
+                component_sizes: vec![8],
+            },
+            AgdDescriptor {
+                block_index: 7,
+                offset: 0,
+                stride: 4,
+                component_sizes: vec![4],
+            },
+            AgdDescriptor {
+                block_index: 7,
+                offset: 16,
+                stride: 4,
+                component_sizes: vec![1, 1],
+            },
+        ];
+        let mut data_writes: Vec<(u32, Vec<u32>)> = Vec::new();
+        let mut stream = BinaryStream::new_empty();
+        let mut write_data = |_: &mut BinaryStream, offset: u32, components: &[u32]| {
+            data_writes.push((offset, components.to_vec()));
+        };
+        save_agd_data_block(&mut stream, 0x200, 7, &descriptors, 2, &mut write_data);
+        let mut expected = Vec::new();
+        expected.extend(0x200u32.to_le_bytes());
+        expected.extend(3u32.to_le_bytes());
+        expected.extend(0u32.to_le_bytes());
+        expected.extend(16u32.to_le_bytes());
+        expected.extend(100u32.to_le_bytes());
+        expected.extend(1u32.to_le_bytes());
+        expected.extend(4u32.to_le_bytes());
+        expected.extend(2u32.to_le_bytes());
+        expected.extend(1u32.to_le_bytes());
+        expected.extend(1u32.to_le_bytes());
+        expected.extend(1u32.to_le_bytes());
+        expected.extend(2u32.to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
+        assert_eq!(
+            data_writes,
+            vec![(0, vec![4]), (16, vec![1, 1]), (100, vec![2])]
+        );
+    }
+
+    #[test]
+    fn additional_geometry_data_load_reads_keys_and_present_blocks() {
+        let mut data = Vec::new();
+        data.extend(5u16.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
+        data.extend(3u32.to_le_bytes());
+        data.extend([1u8, 0, 1]);
+        let mut keys = 0u32;
+        let mut block_indices: Vec<u32> = Vec::new();
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut load_key = |_: &mut BinaryStream| {
+            keys += 1;
+        };
+        let mut load_block = |_: &mut BinaryStream, index: u32| {
+            block_indices.push(index);
+        };
+        let fields = load_additional_geometry_data(
+            &mut stream,
+            &mut base,
+            &mut load_key,
+            &mut load_block,
+        );
+        assert_eq!(fields.key_type, 5);
+        assert_eq!(fields.key_count, 2);
+        assert_eq!(fields.block_present, vec![true, false, true]);
+        assert_eq!(keys, 2);
+        assert_eq!(block_indices, vec![0, 2]);
+        assert_eq!(stream.position(), 13);
+    }
+
+    #[test]
+    fn additional_geometry_data_save_writes_keys_count_and_block_bytes() {
+        let mut descriptors = 0u32;
+        let mut block_indices: Vec<u32> = Vec::new();
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut save_descriptor = |_: &mut BinaryStream| {
+            descriptors += 1;
+        };
+        let mut save_block = |_: &mut BinaryStream, index: u32| {
+            block_indices.push(index);
+        };
+        let fields = AdditionalGeometryDataSaveFields {
+            key_type: 5,
+            descriptor_count: 2,
+            block_present: vec![true, false, true],
+        };
+        save_additional_geometry_data(
+            &mut stream,
+            &mut base,
+            &mut save_descriptor,
+            &mut save_block,
+            &fields,
+        );
+        assert_eq!(descriptors, 2);
+        assert_eq!(block_indices, vec![0, 2]);
+        let mut expected = vec![0xAAu8];
+        expected.extend(5u16.to_le_bytes());
+        expected.extend(2u32.to_le_bytes());
+        expected.extend(3u32.to_le_bytes());
+        expected.extend([1u8, 0, 1]);
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
 }
