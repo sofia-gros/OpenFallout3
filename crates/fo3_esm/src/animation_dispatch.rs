@@ -87,7 +87,7 @@ impl NodeMatch {
             return false;
         }
         if self.node == first_node
-            || Some(self.node) == (env.player_node)(1)
+            || self.node == (env.player_node)(1).unwrap_or(0)
             || self.node == env.selected_node
         {
             return (env.input_query)(0x40c, 0);
@@ -1016,6 +1016,42 @@ mod tests {
             selected_node: 3,
             flag_bit: false,
             current_reference: 0,
+            special_view: false,
+            manager_active: false,
+            input_query: &mut query,
+        };
+        assert!(!owner.matches(&mut env));
+        assert_eq!(*seen.borrow(), vec![(0x40c, 0)]);
+    }
+
+    #[test]
+    fn match_zero_node_equals_missing_second_node() {
+        // The second-node comparison is on the raw token: a
+        // zero own token equals a missing (null) second node,
+        // so the match defers to the input query instead of
+        // falling through. The fall-through would return the
+        // negated manager query (true here), while the query
+        // returns false, so the branch taken is observable.
+        let owner = NodeMatch {
+            reference: 1,
+            node: 0,
+        };
+        let seen = RefCell::new(Vec::new());
+        let mut query = |a: u32, b: u32| {
+            seen.borrow_mut().push((a, b));
+            false
+        };
+        let nodes = |i: u32| match i {
+            0 => Some(7),
+            _ => None,
+        };
+        let mut env = MatchEnvironment {
+            player_present: true,
+            player_node: &nodes,
+            extra_present: true,
+            selected_node: 3,
+            flag_bit: false,
+            current_reference: 9,
             special_view: false,
             manager_active: false,
             input_query: &mut query,
