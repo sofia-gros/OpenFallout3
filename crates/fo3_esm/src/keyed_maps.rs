@@ -278,7 +278,7 @@ pub struct TimedTarget {
 /// and the flag set, and nothing else happens. From state
 /// zero the target's flag word gains the eight bit, the
 /// begin call runs, and the clock time — the supplied
-/// millisecond count divided by one thousand in double
+/// unsigned millisecond count divided by one thousand in double
 /// precision, plus the start — goes to the clock-time
 /// call. Finally, with the state re-read (the begin call
 /// may have changed it), a playing sequence receives the
@@ -289,7 +289,7 @@ pub fn update_sequence_timing<S: SequenceTiming>(
     time: f32,
     target: Option<&mut TimedTarget>,
     sequence: Option<&mut S>,
-    clock_ms: i32,
+    clock_ms: u32,
 ) {
     let (target, sequence) = match (target, sequence) {
         (Some(target), Some(sequence)) => (target, sequence),
@@ -310,7 +310,7 @@ pub fn update_sequence_timing<S: SequenceTiming>(
     }
     if sequence.state() == 1 {
         let range = sequence.end() - sequence.start();
-        let value = range * time + sequence.start();
+        let value = (range as f64 * time as f64 + sequence.start() as f64) as f32;
         let elapsed = (value as f64 - (clock_ms as f64) / 1000.0) as f32;
         sequence.apply_elapsed_time(elapsed, true);
     }
@@ -785,6 +785,83 @@ mod tests {
         let mut seq = FakeSequence::default();
         update_sequence_timing(0.5, None, Some(&mut seq), 0);
         assert!(seq.calls.is_empty());
+    }
+
+    #[test]
+    fn sequence_timing_precision() {
+        // A sequence with settable start and end, recording
+        // the raw values it receives.
+        #[derive(Default)]
+        struct SetSequence {
+            state: i32,
+            start: f32,
+            end: f32,
+            clock_values: Vec<f32>,
+            elapsed_values: Vec<f32>,
+        }
+        impl SequenceTiming for SetSequence {
+            fn state(&self) -> i32 {
+                self.state
+            }
+            fn start(&self) -> f32 {
+                self.start
+            }
+            fn end(&self) -> f32 {
+                self.end
+            }
+            fn apply_elapsed_time(&mut self, value: f32, _flag: bool) {
+                self.elapsed_values.push(value);
+            }
+            fn apply_clock_time(&mut self, value: f32, _flag: bool) {
+                self.clock_values.push(value);
+            }
+            fn begin(&mut self, _a: i32, _b: bool, _c: f32, _d: f32, _e: i32, _f: bool) {
+                self.state = 1;
+            }
+        }
+
+        // The millisecond count is unsigned: a count with
+        // the top bit set is a large positive count, so the
+        // clock time is three million seconds plus the start
+        // and the elapsed time is the interpolated value
+        // minus those three million seconds.
+        let mut seq = SetSequence {
+            start: 2.0,
+            end: 6.0,
+            ..SetSequence::default()
+        };
+        let mut target = TimedTarget::default();
+        update_sequence_timing(0.5, Some(&mut target), Some(&mut seq), 3_000_000_000);
+        assert_eq!(seq.clock_values, [3_000_002.0]);
+        assert_eq!(seq.elapsed_values, [-2_999_996.0]);
+
+        // The same unsigned conversion on the playing path:
+        // the largest count is 4294967.295 seconds, and the
+        // interpolated value here is four.
+        let mut seq = SetSequence {
+            state: 1,
+            start: 2.0,
+            end: 6.0,
+            ..SetSequence::default()
+        };
+        let mut target = TimedTarget::default();
+        update_sequence_timing(0.5, Some(&mut target), Some(&mut seq), u32::MAX);
+        assert_eq!(seq.elapsed_values, [-4_294_963.5]);
+
+        // The interpolation rounds once at the end: with
+        // these start, end and time values, rounding the
+        // product to single precision first would give
+        // 1.4106764793395996 instead of the single-rounded
+        // 1.41067636013031.
+        let mut seq = SetSequence {
+            state: 1,
+            start: -5.53578519821167,
+            end: 4.729424476623535,
+            ..SetSequence::default()
+        };
+        let mut target = TimedTarget::default();
+        update_sequence_timing(0.6766994595527649, Some(&mut target), Some(&mut seq), 0);
+        assert_eq!(seq.elapsed_values, [1.41067636013031]);
     }
 
     #[test]
