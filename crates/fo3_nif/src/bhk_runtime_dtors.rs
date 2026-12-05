@@ -603,3 +603,619 @@ mod s2_r4a_bhk_dtor_tests {
         assert_eq!(BHK_BV_TREE_SHAPE_TABLE_WORD, 0xde6ebc);
     }
 }
+
+// ----------------------------------------------------------------
+// The derived shape destructors.
+//
+// Six further destructor bodies of the same family follow the
+// identical shape as the three above: restore the object's own
+// class table word at offset 0; run the shared member teardown;
+// decrement the class's own global instance counter by one (a
+// plain decrement of a 32-bit counter word, not an interlocked
+// operation); then call the base class teardown. None of the six
+// bodies touches a member field directly, and all six call the
+// shared member teardown directly, so the same runtime state and
+// the same parameterised destroy serve them, with a thin named
+// entry per class.
+//
+// The transform shape body restores table word 0xdfcfd4,
+// decrements the counter word at 0x10f3210 and calls the shape
+// base teardown. The sphere shape body restores 0xdce474,
+// decrements the counter word at 0x10f32ac and calls the convex
+// shape base teardown. The cylinder shape body restores
+// 0xe7b6ec, decrements the counter word at 0x116923c and calls
+// the convex shape base teardown. The convex vertices shape body
+// restores 0xe7b7d4, decrements the counter word at 0x1169248
+// and calls the convex shape base teardown. The convex transform
+// shape body restores 0xe7b8b4, decrements the counter word at
+// 0x1169254 and calls the convex shape base teardown. The shape
+// collection body restores 0xe3348c, decrements the counter word
+// at 0x11692b0 and calls the shape base teardown. Each class's
+// extent is 0x14 bytes, the size its scalar deleting wrapper
+// releases when the deleting flag's bit zero is set; that release
+// rides on the wrapper, not on these bodies.
+
+/// Own class table word of the transform shape class.
+pub const BHK_TRANSFORM_SHAPE_TABLE_WORD: usize = 0xdfcfd4;
+/// Own class table word of the sphere shape class.
+pub const BHK_SPHERE_SHAPE_TABLE_WORD: usize = 0xdce474;
+/// Own class table word of the cylinder shape class.
+pub const BHK_CYLINDER_SHAPE_TABLE_WORD: usize = 0xe7b6ec;
+/// Own class table word of the convex vertices shape class.
+pub const BHK_CONVEX_VERTICES_SHAPE_TABLE_WORD: usize = 0xe7b7d4;
+/// Own class table word of the convex transform shape class.
+pub const BHK_CONVEX_TRANSFORM_SHAPE_TABLE_WORD: usize = 0xe7b8b4;
+/// Own class table word of the shape collection class.
+pub const BHK_SHAPE_COLLECTION_TABLE_WORD: usize = 0xe3348c;
+
+/// Extent of the transform shape class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BHK_TRANSFORM_SHAPE_EXTENT: u32 = 0x14;
+/// Extent of the sphere shape class.
+pub const BHK_SPHERE_SHAPE_EXTENT: u32 = 0x14;
+/// Extent of the cylinder shape class.
+pub const BHK_CYLINDER_SHAPE_EXTENT: u32 = 0x14;
+/// Extent of the convex vertices shape class.
+pub const BHK_CONVEX_VERTICES_SHAPE_EXTENT: u32 = 0x14;
+/// Extent of the convex transform shape class.
+pub const BHK_CONVEX_TRANSFORM_SHAPE_EXTENT: u32 = 0x14;
+/// Extent of the shape collection class.
+pub const BHK_SHAPE_COLLECTION_EXTENT: u32 = 0x14;
+
+/// Teardown of the transform shape class: restores its own table
+/// word, runs the shared member teardown, decrements the
+/// transform shape instance counter through the hook and runs
+/// the shape base teardown hook.
+pub fn destroy_bhk_transform_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_TRANSFORM_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the sphere shape class: restores its own table
+/// word, runs the shared member teardown, decrements the sphere
+/// shape instance counter through the hook and runs the convex
+/// shape base teardown hook.
+pub fn destroy_bhk_sphere_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_SPHERE_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the cylinder shape class: restores its own table
+/// word, runs the shared member teardown, decrements the
+/// cylinder shape instance counter through the hook and runs the
+/// convex shape base teardown hook.
+pub fn destroy_bhk_cylinder_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_CYLINDER_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the convex vertices shape class: restores its
+/// own table word, runs the shared member teardown, decrements
+/// the convex vertices shape instance counter through the hook
+/// and runs the convex shape base teardown hook.
+pub fn destroy_bhk_convex_vertices_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_CONVEX_VERTICES_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the convex transform shape class: restores its
+/// own table word, runs the shared member teardown, decrements
+/// the convex transform shape instance counter through the hook
+/// and runs the convex shape base teardown hook.
+pub fn destroy_bhk_convex_transform_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_CONVEX_TRANSFORM_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the shape collection class: restores its own
+/// table word, runs the shared member teardown, decrements the
+/// shape collection instance counter through the hook and runs
+/// the shape base teardown hook.
+pub fn destroy_bhk_shape_collection(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_SHAPE_COLLECTION_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+#[cfg(test)]
+mod s2_r4b_bhk_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    /// Each entry names the effect, the flag word it carried and
+    /// the table word the object held at that moment, so the
+    /// table-word restoration is pinned to its position at the
+    /// head of the order.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn table_word_of(owner: *mut BhkShapeRuntimeState) -> usize {
+        // The recording entries only ever receive the live state
+        // object the test built.
+        unsafe { (*owner).vtable }
+    }
+
+    fn recording_gated_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "gated_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_final_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "final_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_counter_decrement(counter: &mut u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push("counter_decrement".to_string());
+        decrement_bhk_instance_counter(counter);
+    }
+
+    fn recording_base_shape(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_shape:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_convex_shape(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_convex_shape:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn slots() -> BhkShapeMemberTeardownSlots {
+        BhkShapeMemberTeardownSlots {
+            gated_release: recording_gated_release,
+            final_release: recording_final_release,
+        }
+    }
+
+    fn shape_base_hooks() -> BhkShapeTeardownHooks {
+        BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: recording_base_shape,
+        }
+    }
+
+    fn convex_shape_base_hooks() -> BhkShapeTeardownHooks {
+        BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: recording_base_convex_shape,
+        }
+    }
+
+    /// A state carrying a live member word and patterned
+    /// unmodelled regions, under a stale table word.
+    fn live_state(member: *mut u8) -> BhkShapeRuntimeState {
+        let mut state = BhkShapeRuntimeState::new();
+        state.vtable = 0xdead;
+        state.reserved_0x04 = [0x11, 0x22, 0x33, 0x44];
+        state.member_ptr_0x08 = member;
+        state.reserved_0x0c = [0x55; 8];
+        state
+    }
+
+    fn assert_unmodelled_regions_untouched(state: &BhkShapeRuntimeState) {
+        assert_eq!(state.reserved_0x04, [0x11, 0x22, 0x33, 0x44]);
+        assert_eq!(state.reserved_0x0c, [0x55; 8]);
+    }
+
+    /// Signature shared by all six named teardown entries.
+    type DestroyFn = fn(
+        &mut BhkShapeRuntimeState,
+        &BhkShapeMemberTeardownSlots,
+        &mut u32,
+        &BhkShapeTeardownHooks,
+    );
+
+    /// Runs one class's full-order case: a live member word, a
+    /// counter at 5, and the complete event order with the own
+    /// table word visible inside every hook event.
+    fn run_full_order(
+        destroy: DestroyFn,
+        hooks: &BhkShapeTeardownHooks,
+        table_word: usize,
+        table_hex: &str,
+        base_label: &str,
+    ) {
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        destroy(&mut state, &slots(), &mut counter, hooks);
+        assert_eq!(
+            events(),
+            vec![
+                format!("gated_release:flag=0:table={}", table_hex),
+                format!("final_release:flag=1:table={}", table_hex),
+                "counter_decrement".to_string(),
+                format!("{}:table={}", base_label, table_hex),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, table_word);
+        assert_eq!(state.member_ptr_0x08, member);
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    /// Runs one class's gate-off case: a null member word skips
+    /// only the gated release; every other step is identical.
+    fn run_gate_off(
+        destroy: DestroyFn,
+        hooks: &BhkShapeTeardownHooks,
+        table_word: usize,
+        table_hex: &str,
+        base_label: &str,
+    ) {
+        reset_events();
+        let mut state = live_state(ptr::null_mut());
+        let mut counter: u32 = 5;
+        destroy(&mut state, &slots(), &mut counter, hooks);
+        assert_eq!(
+            events(),
+            vec![
+                format!("final_release:flag=1:table={}", table_hex),
+                "counter_decrement".to_string(),
+                format!("{}:table={}", base_label, table_hex),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, table_word);
+        assert!(state.member_ptr_0x08.is_null());
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    /// Runs one class's empty-state case: a null member word and
+    /// a counter at zero, which the plain decrement wraps.
+    fn run_empty_state(
+        destroy: DestroyFn,
+        hooks: &BhkShapeTeardownHooks,
+        table_word: usize,
+        table_hex: &str,
+        base_label: &str,
+    ) {
+        reset_events();
+        let mut state = BhkShapeRuntimeState::new();
+        let mut counter: u32 = 0;
+        destroy(&mut state, &slots(), &mut counter, hooks);
+        assert_eq!(
+            events(),
+            vec![
+                format!("final_release:flag=1:table={}", table_hex),
+                "counter_decrement".to_string(),
+                format!("{}:table={}", base_label, table_hex),
+            ]
+        );
+        // The plain decrement wraps at zero.
+        assert_eq!(counter, u32::MAX);
+        assert_eq!(state.vtable, table_word);
+    }
+
+    #[test]
+    fn bhk_transform_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_transform_shape,
+            &shape_base_hooks(),
+            BHK_TRANSFORM_SHAPE_TABLE_WORD,
+            "dfcfd4",
+            "base_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_transform_shape_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_gate_off(
+            destroy_bhk_transform_shape,
+            &shape_base_hooks(),
+            BHK_TRANSFORM_SHAPE_TABLE_WORD,
+            "dfcfd4",
+            "base_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_transform_shape_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_transform_shape,
+            &shape_base_hooks(),
+            BHK_TRANSFORM_SHAPE_TABLE_WORD,
+            "dfcfd4",
+            "base_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_sphere_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_sphere_shape,
+            &convex_shape_base_hooks(),
+            BHK_SPHERE_SHAPE_TABLE_WORD,
+            "dce474",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_sphere_shape_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_gate_off(
+            destroy_bhk_sphere_shape,
+            &convex_shape_base_hooks(),
+            BHK_SPHERE_SHAPE_TABLE_WORD,
+            "dce474",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_sphere_shape_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_sphere_shape,
+            &convex_shape_base_hooks(),
+            BHK_SPHERE_SHAPE_TABLE_WORD,
+            "dce474",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_cylinder_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_cylinder_shape,
+            &convex_shape_base_hooks(),
+            BHK_CYLINDER_SHAPE_TABLE_WORD,
+            "e7b6ec",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_cylinder_shape_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_gate_off(
+            destroy_bhk_cylinder_shape,
+            &convex_shape_base_hooks(),
+            BHK_CYLINDER_SHAPE_TABLE_WORD,
+            "e7b6ec",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_cylinder_shape_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_cylinder_shape,
+            &convex_shape_base_hooks(),
+            BHK_CYLINDER_SHAPE_TABLE_WORD,
+            "e7b6ec",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_convex_vertices_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_convex_vertices_shape,
+            &convex_shape_base_hooks(),
+            BHK_CONVEX_VERTICES_SHAPE_TABLE_WORD,
+            "e7b7d4",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_convex_vertices_shape_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_gate_off(
+            destroy_bhk_convex_vertices_shape,
+            &convex_shape_base_hooks(),
+            BHK_CONVEX_VERTICES_SHAPE_TABLE_WORD,
+            "e7b7d4",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_convex_vertices_shape_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_convex_vertices_shape,
+            &convex_shape_base_hooks(),
+            BHK_CONVEX_VERTICES_SHAPE_TABLE_WORD,
+            "e7b7d4",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_convex_transform_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_convex_transform_shape,
+            &convex_shape_base_hooks(),
+            BHK_CONVEX_TRANSFORM_SHAPE_TABLE_WORD,
+            "e7b8b4",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_convex_transform_shape_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_gate_off(
+            destroy_bhk_convex_transform_shape,
+            &convex_shape_base_hooks(),
+            BHK_CONVEX_TRANSFORM_SHAPE_TABLE_WORD,
+            "e7b8b4",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_convex_transform_shape_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_convex_transform_shape,
+            &convex_shape_base_hooks(),
+            BHK_CONVEX_TRANSFORM_SHAPE_TABLE_WORD,
+            "e7b8b4",
+            "base_convex_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_shape_collection_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_full_order(
+            destroy_bhk_shape_collection,
+            &shape_base_hooks(),
+            BHK_SHAPE_COLLECTION_TABLE_WORD,
+            "e3348c",
+            "base_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_shape_collection_destroy_with_null_member_skips_only_the_gated_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_gate_off(
+            destroy_bhk_shape_collection,
+            &shape_base_hooks(),
+            BHK_SHAPE_COLLECTION_TABLE_WORD,
+            "e3348c",
+            "base_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_shape_collection_destroy_of_empty_state_wraps_counter_and_still_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        run_empty_state(
+            destroy_bhk_shape_collection,
+            &shape_base_hooks(),
+            BHK_SHAPE_COLLECTION_TABLE_WORD,
+            "e3348c",
+            "base_shape",
+        );
+    }
+
+    #[test]
+    fn bhk_derived_shape_extents_match_the_deleting_wrappers() {
+        // Each class's scalar deleting wrapper releases exactly
+        // this many bytes under the deleting flag.
+        assert_eq!(BHK_TRANSFORM_SHAPE_EXTENT, 0x14);
+        assert_eq!(BHK_SPHERE_SHAPE_EXTENT, 0x14);
+        assert_eq!(BHK_CYLINDER_SHAPE_EXTENT, 0x14);
+        assert_eq!(BHK_CONVEX_VERTICES_SHAPE_EXTENT, 0x14);
+        assert_eq!(BHK_CONVEX_TRANSFORM_SHAPE_EXTENT, 0x14);
+        assert_eq!(BHK_SHAPE_COLLECTION_EXTENT, 0x14);
+        // The six own table words are the distinct class words
+        // the bodies restore.
+        assert_eq!(BHK_TRANSFORM_SHAPE_TABLE_WORD, 0xdfcfd4);
+        assert_eq!(BHK_SPHERE_SHAPE_TABLE_WORD, 0xdce474);
+        assert_eq!(BHK_CYLINDER_SHAPE_TABLE_WORD, 0xe7b6ec);
+        assert_eq!(BHK_CONVEX_VERTICES_SHAPE_TABLE_WORD, 0xe7b7d4);
+        assert_eq!(BHK_CONVEX_TRANSFORM_SHAPE_TABLE_WORD, 0xe7b8b4);
+        assert_eq!(BHK_SHAPE_COLLECTION_TABLE_WORD, 0xe3348c);
+    }
+}
