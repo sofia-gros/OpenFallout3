@@ -902,3 +902,579 @@ mod fam4_1b_dtor_tests {
         assert_eq!(array.capacity, 9);
     }
 }
+
+/// Signature of the release entry stored in a simple-array table's
+/// third word (byte offset 8 of the table). Unlike the memory
+/// manager entry, which receives only the block, a table release
+/// entry receives the header itself together with the buffer being
+/// released.
+pub type TableReleaseEntryFn = fn(*mut BsSimpleArrayHeader, *mut u8);
+
+/// Signature of the item-release pass some array owners run over
+/// their stored elements before the buffer itself is released. The
+/// pass receives the header, its buffer and the stored element
+/// count.
+pub type ItemReleasePassFn = fn(*mut BsSimpleArrayHeader, *mut u8, u32);
+
+/// Reads the release entry from a table word: the entry lives in
+/// the table's third word, at byte offset 8. The caller guarantees
+/// the table word points at a live table whose third word holds an
+/// entry of this shape.
+fn release_entry_from_table(table_word: usize) -> TableReleaseEntryFn {
+    // The table word addresses the table's first word; the release
+    // entry is the word at byte offset 8 within the table.
+    unsafe {
+        let slot = (table_word as *const u8).add(8) as *const usize;
+        std::mem::transmute::<usize, TableReleaseEntryFn>(*slot)
+    }
+}
+
+/// Simple-array teardown with an item-release pass. The object is
+/// the array header itself. The table word is restored first,
+/// unconditionally. When the buffer is non-null, the item-release
+/// pass runs over the stored elements first, and only then is the
+/// buffer released through the entry read from the NEW table word's
+/// third word; the header fields are cleared afterwards in the
+/// order buffer, capacity, size. On the null-buffer path nothing
+/// beyond the table word is written: no pass runs, no entry is
+/// called and the size and capacity keep their values.
+pub fn destroy_simple_array_with_item_release_pass(
+    array: &mut BsSimpleArrayHeader,
+    own_vtable: usize,
+    release_items: ItemReleasePassFn,
+) {
+    array.vtable = own_vtable;
+    if !array.buffer.is_null() {
+        release_items(
+            array as *mut BsSimpleArrayHeader,
+            array.buffer,
+            array.size,
+        );
+        // The buffer pointer is read again after the pass, matching
+        // the original trace, and the release entry comes from the
+        // table word stored above, not from the previous table.
+        let buffer = array.buffer;
+        let release = release_entry_from_table(array.vtable);
+        release(array as *mut BsSimpleArrayHeader, buffer);
+        array.buffer = ptr::null_mut();
+        array.capacity = 0;
+        array.size = 0;
+    }
+}
+
+/// State of an object carrying two embedded simple-array headers,
+/// at byte offsets 0x18 and 0x28, with no table word of its own:
+/// the bytes before the first header belong to other members the
+/// destructor does not touch. Both headers share one table word.
+#[repr(C)]
+pub struct TwoArrayObjectState {
+    /// Bytes before the first embedded header (offsets 0..0x18);
+    /// the destructor never touches them.
+    pub reserved_0x00: [u8; 0x18],
+    /// Embedded array header at offset 0x18.
+    pub header_0x18: BsSimpleArrayHeader,
+    /// Embedded array header at offset 0x28.
+    pub header_0x28: BsSimpleArrayHeader,
+}
+
+impl TwoArrayObjectState {
+    /// An empty object: no reserved bytes set, both headers empty.
+    pub const fn new() -> Self {
+        Self {
+            reserved_0x00: [0; 0x18],
+            header_0x18: BsSimpleArrayHeader::new(),
+            header_0x28: BsSimpleArrayHeader::new(),
+        }
+    }
+}
+
+/// Teardown for the two-array object: the header at offset 0x28 is
+/// destroyed first and the header at offset 0x18 second, each with
+/// the shared destructor body and the same table word. There is no
+/// table word of the object's own to restore.
+pub fn destroy_two_array_object(
+    state: &mut TwoArrayObjectState,
+    array_vtable: usize,
+    free: MemoryManagerFreeFn,
+) {
+    state.header_0x28.destroy_buffer(array_vtable, free);
+    state.header_0x18.destroy_buffer(array_vtable, free);
+}
+
+/// State of a compound frustum object: a leading word the
+/// destructor never touches, followed by two embedded simple-array
+/// headers, the first at byte offset 0x04 and the second at byte
+/// offset 0x14, each with its own table word.
+#[repr(C)]
+pub struct CompoundFrustumState {
+    /// Leading word (offset 0); the destructor never touches it.
+    pub field_0x00: u32,
+    /// First embedded array header (offset 0x04).
+    pub header_a: BsSimpleArrayHeader,
+    /// Second embedded array header (offset 0x14).
+    pub header_b: BsSimpleArrayHeader,
+}
+
+impl CompoundFrustumState {
+    /// An empty object: leading word zero, both headers empty.
+    pub const fn new() -> Self {
+        Self {
+            field_0x00: 0,
+            header_a: BsSimpleArrayHeader::new(),
+            header_b: BsSimpleArrayHeader::new(),
+        }
+    }
+}
+
+/// Releases one embedded header's buffer through the entry read
+/// from the header's CURRENT table word, then clears the header
+/// fields in the order buffer, capacity, size. A null buffer writes
+/// nothing at all.
+fn release_header_buffer_through_table(header: &mut BsSimpleArrayHeader) {
+    if !header.buffer.is_null() {
+        let buffer = header.buffer;
+        let release = release_entry_from_table(header.vtable);
+        release(header as *mut BsSimpleArrayHeader, buffer);
+        header.buffer = ptr::null_mut();
+        header.capacity = 0;
+        header.size = 0;
+    }
+}
+
+/// Teardown for the compound frustum object. The two headers are
+/// NOT destroyed one after the other; the steps interleave exactly:
+/// first the first header's buffer is released through its current
+/// table entry and its fields are cleared, then the second
+/// header's buffer is released the same way, then the second
+/// header's table word is restored (its conditional re-release is
+/// a no-op, the buffer already being cleared), and only then is
+/// the first header's table word restored, again with a no-op
+/// conditional re-release. The leading word is never touched.
+pub fn destroy_compound_frustum(
+    state: &mut CompoundFrustumState,
+    header_a_vtable: usize,
+    header_b_vtable: usize,
+) {
+    release_header_buffer_through_table(&mut state.header_a);
+    release_header_buffer_through_table(&mut state.header_b);
+    state.header_b.vtable = header_b_vtable;
+    release_header_buffer_through_table(&mut state.header_b);
+    state.header_a.vtable = header_a_vtable;
+    release_header_buffer_through_table(&mut state.header_a);
+}
+
+#[cfg(test)]
+mod fam4_m4a_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    static EVENTS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    /// Arguments observed by the recording item-release pass:
+    /// (header, buffer, count).
+    static PASS_ARGS: Mutex<Vec<(usize, usize, u32)>> = Mutex::new(Vec::new());
+    /// Arguments observed by the recording table release entries:
+    /// (header, buffer).
+    static ENTRY_ARGS: Mutex<Vec<(usize, usize)>> = Mutex::new(Vec::new());
+    /// Header (size, capacity) snapshots taken inside the recording
+    /// entries, proving the zero stores happen after the release.
+    static ENTRY_SNAPSHOTS: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
+    /// Blocks handed to the recording memory-manager entry, in call
+    /// order.
+    static RELEASED_BLOCKS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+        PASS_ARGS.lock().unwrap().clear();
+        ENTRY_ARGS.lock().unwrap().clear();
+        ENTRY_SNAPSHOTS.lock().unwrap().clear();
+        RELEASED_BLOCKS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<&'static str> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn recording_free(block: *mut u8) {
+        RELEASED_BLOCKS.lock().unwrap().push(block as usize);
+    }
+
+    fn recording_release_items(header: *mut BsSimpleArrayHeader, buffer: *mut u8, count: u32) {
+        EVENTS.lock().unwrap().push("release_items");
+        PASS_ARGS
+            .lock()
+            .unwrap()
+            .push((header as usize, buffer as usize, count));
+    }
+
+    fn snapshot(header: *mut BsSimpleArrayHeader) -> (u32, u32) {
+        // The recording entries only observe the header; they never
+        // mutate it.
+        let header = unsafe { &*header };
+        (header.size, header.capacity)
+    }
+
+    fn recording_entry_new(header: *mut BsSimpleArrayHeader, buffer: *mut u8) {
+        EVENTS.lock().unwrap().push("release_new_table");
+        ENTRY_ARGS
+            .lock()
+            .unwrap()
+            .push((header as usize, buffer as usize));
+        ENTRY_SNAPSHOTS.lock().unwrap().push(snapshot(header));
+    }
+
+    fn recording_entry_old(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+        EVENTS.lock().unwrap().push("release_old_table");
+        ENTRY_ARGS
+            .lock()
+            .unwrap()
+            .push((header as usize, _buffer as usize));
+    }
+
+    fn recording_entry_a(header: *mut BsSimpleArrayHeader, buffer: *mut u8) {
+        EVENTS.lock().unwrap().push("release_a");
+        ENTRY_ARGS
+            .lock()
+            .unwrap()
+            .push((header as usize, buffer as usize));
+        ENTRY_SNAPSHOTS.lock().unwrap().push(snapshot(header));
+    }
+
+    fn recording_entry_b(header: *mut BsSimpleArrayHeader, buffer: *mut u8) {
+        EVENTS.lock().unwrap().push("release_b");
+        ENTRY_ARGS
+            .lock()
+            .unwrap()
+            .push((header as usize, buffer as usize));
+        ENTRY_SNAPSHOTS.lock().unwrap().push(snapshot(header));
+    }
+
+    fn recording_entry_a_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+        EVENTS.lock().unwrap().push("release_a_new_table");
+    }
+
+    fn recording_entry_b_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+        EVENTS.lock().unwrap().push("release_b_new_table");
+    }
+
+    /// Builds a two-word table whose release entry (the word at
+    /// byte offset 8) is `entry`.
+    fn table_with_entry(entry: TableReleaseEntryFn) -> [usize; 2] {
+        [0, entry as usize]
+    }
+
+    #[test]
+    fn item_release_pass_runs_before_new_table_release() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let old_table = table_with_entry(recording_entry_old);
+        let new_table = table_with_entry(recording_entry_new);
+        let mut buffer_word = 0_u32;
+        let mut header = BsSimpleArrayHeader {
+            vtable: old_table.as_ptr() as usize,
+            buffer: &mut buffer_word as *mut u32 as *mut u8,
+            size: 3,
+            capacity: 7,
+        };
+        let header_addr = &mut header as *mut BsSimpleArrayHeader as usize;
+        let buffer = header.buffer;
+        destroy_simple_array_with_item_release_pass(
+            &mut header,
+            new_table.as_ptr() as usize,
+            recording_release_items,
+        );
+        // The pass runs first, with the header, the buffer and the
+        // stored count; the release that follows is the NEW table's
+        // entry (the old table's entry never runs), called with the
+        // header and the buffer while size and capacity still hold
+        // their original values.
+        assert_eq!(events(), vec!["release_items", "release_new_table"]);
+        assert_eq!(
+            PASS_ARGS.lock().unwrap().clone(),
+            vec![(header_addr, buffer as usize, 3)]
+        );
+        assert_eq!(
+            ENTRY_ARGS.lock().unwrap().clone(),
+            vec![(header_addr, buffer as usize)]
+        );
+        assert_eq!(ENTRY_SNAPSHOTS.lock().unwrap().clone(), vec![(3, 7)]);
+        // Final state: table restored, then buffer, capacity and
+        // size cleared.
+        assert_eq!(header.vtable, new_table.as_ptr() as usize);
+        assert!(header.buffer.is_null());
+        assert_eq!(header.capacity, 0);
+        assert_eq!(header.size, 0);
+    }
+
+    #[test]
+    fn item_release_pass_with_empty_buffer_still_releases_through_table() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let old_table = table_with_entry(recording_entry_old);
+        let new_table = table_with_entry(recording_entry_new);
+        let mut buffer_word = 0_u32;
+        let mut header = BsSimpleArrayHeader {
+            vtable: old_table.as_ptr() as usize,
+            buffer: &mut buffer_word as *mut u32 as *mut u8,
+            size: 0,
+            capacity: 4,
+        };
+        let header_addr = &mut header as *mut BsSimpleArrayHeader as usize;
+        let buffer = header.buffer;
+        destroy_simple_array_with_item_release_pass(
+            &mut header,
+            new_table.as_ptr() as usize,
+            recording_release_items,
+        );
+        // The branch is on the buffer pointer alone: a live buffer
+        // with a zero count still runs the pass (with count zero)
+        // and the table release.
+        assert_eq!(events(), vec!["release_items", "release_new_table"]);
+        assert_eq!(
+            PASS_ARGS.lock().unwrap().clone(),
+            vec![(header_addr, buffer as usize, 0)]
+        );
+        assert_eq!(header.vtable, new_table.as_ptr() as usize);
+        assert!(header.buffer.is_null());
+        assert_eq!(header.capacity, 0);
+        assert_eq!(header.size, 0);
+    }
+
+    #[test]
+    fn item_release_pass_with_null_buffer_writes_table_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let old_table = table_with_entry(recording_entry_old);
+        let new_table = table_with_entry(recording_entry_new);
+        let mut header = BsSimpleArrayHeader {
+            vtable: old_table.as_ptr() as usize,
+            buffer: ptr::null_mut(),
+            size: 5,
+            capacity: 9,
+        };
+        destroy_simple_array_with_item_release_pass(
+            &mut header,
+            new_table.as_ptr() as usize,
+            recording_release_items,
+        );
+        // No pass and no release run, and the zero stores do not
+        // happen either: size and capacity keep their values.
+        assert!(events().is_empty());
+        assert_eq!(header.vtable, new_table.as_ptr() as usize);
+        assert!(header.buffer.is_null());
+        assert_eq!(header.size, 5);
+        assert_eq!(header.capacity, 9);
+    }
+
+    #[test]
+    fn two_array_object_destroys_second_header_first() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut word_0x18 = 0_u32;
+        let mut word_0x28 = 0_u32;
+        let mut state = TwoArrayObjectState::new();
+        state.header_0x18.buffer = &mut word_0x18 as *mut u32 as *mut u8;
+        state.header_0x18.size = 2;
+        state.header_0x18.capacity = 6;
+        state.header_0x28.buffer = &mut word_0x28 as *mut u32 as *mut u8;
+        state.header_0x28.size = 4;
+        state.header_0x28.capacity = 11;
+        let buffer_0x18 = state.header_0x18.buffer;
+        let buffer_0x28 = state.header_0x28.buffer;
+        destroy_two_array_object(&mut state, 0xAAAA, recording_free);
+        // The 0x28 header's buffer is released before the 0x18
+        // header's; both headers end with the shared table word and
+        // cleared fields.
+        assert_eq!(
+            RELEASED_BLOCKS.lock().unwrap().clone(),
+            vec![buffer_0x28 as usize, buffer_0x18 as usize]
+        );
+        assert_eq!(state.header_0x28.vtable, 0xAAAA);
+        assert!(state.header_0x28.buffer.is_null());
+        assert_eq!(state.header_0x28.capacity, 0);
+        assert_eq!(state.header_0x28.size, 0);
+        assert_eq!(state.header_0x18.vtable, 0xAAAA);
+        assert!(state.header_0x18.buffer.is_null());
+        assert_eq!(state.header_0x18.capacity, 0);
+        assert_eq!(state.header_0x18.size, 0);
+    }
+
+    #[test]
+    fn two_array_object_with_null_second_header_buffer() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut word_0x18 = 0_u32;
+        let mut state = TwoArrayObjectState::new();
+        state.header_0x18.buffer = &mut word_0x18 as *mut u32 as *mut u8;
+        state.header_0x18.size = 1;
+        state.header_0x18.capacity = 3;
+        state.header_0x28.size = 8;
+        state.header_0x28.capacity = 13;
+        let buffer_0x18 = state.header_0x18.buffer;
+        destroy_two_array_object(&mut state, 0xBBBB, recording_free);
+        // Only the live buffer is released. The null-buffer header
+        // still gets its table word restored, and its size and
+        // capacity keep their values.
+        assert_eq!(
+            RELEASED_BLOCKS.lock().unwrap().clone(),
+            vec![buffer_0x18 as usize]
+        );
+        assert_eq!(state.header_0x28.vtable, 0xBBBB);
+        assert_eq!(state.header_0x28.size, 8);
+        assert_eq!(state.header_0x28.capacity, 13);
+        assert_eq!(state.header_0x18.vtable, 0xBBBB);
+        assert!(state.header_0x18.buffer.is_null());
+        assert_eq!(state.header_0x18.capacity, 0);
+        assert_eq!(state.header_0x18.size, 0);
+    }
+
+    #[test]
+    fn two_array_object_with_both_buffers_null_resets_tables_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = TwoArrayObjectState::new();
+        state.header_0x18.size = 6;
+        state.header_0x18.capacity = 10;
+        state.header_0x28.size = 7;
+        state.header_0x28.capacity = 12;
+        destroy_two_array_object(&mut state, 0xCCCC, recording_free);
+        assert!(RELEASED_BLOCKS.lock().unwrap().is_empty());
+        assert_eq!(state.header_0x28.vtable, 0xCCCC);
+        assert_eq!(state.header_0x28.size, 7);
+        assert_eq!(state.header_0x28.capacity, 12);
+        assert_eq!(state.header_0x18.vtable, 0xCCCC);
+        assert_eq!(state.header_0x18.size, 6);
+        assert_eq!(state.header_0x18.capacity, 10);
+    }
+
+    #[test]
+    fn compound_frustum_interleaves_release_and_table_reset() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let table_a = table_with_entry(recording_entry_a);
+        let table_b = table_with_entry(recording_entry_b);
+        let table_a_new = table_with_entry(recording_entry_a_new);
+        let table_b_new = table_with_entry(recording_entry_b_new);
+        let mut word_a = 0_u32;
+        let mut word_b = 0_u32;
+        let mut state = CompoundFrustumState::new();
+        state.field_0x00 = 0xDEAD_BEEF;
+        state.header_a.vtable = table_a.as_ptr() as usize;
+        state.header_a.buffer = &mut word_a as *mut u32 as *mut u8;
+        state.header_a.size = 2;
+        state.header_a.capacity = 5;
+        state.header_b.vtable = table_b.as_ptr() as usize;
+        state.header_b.buffer = &mut word_b as *mut u32 as *mut u8;
+        state.header_b.size = 3;
+        state.header_b.capacity = 8;
+        let header_a_addr = &mut state.header_a as *mut BsSimpleArrayHeader as usize;
+        let header_b_addr = &mut state.header_b as *mut BsSimpleArrayHeader as usize;
+        let buffer_a = state.header_a.buffer;
+        let buffer_b = state.header_b.buffer;
+        destroy_compound_frustum(
+            &mut state,
+            table_a_new.as_ptr() as usize,
+            table_b_new.as_ptr() as usize,
+        );
+        // Release of the first header, then release of the second,
+        // each through its own current table entry and before its
+        // zero stores; the table resets that follow call nothing
+        // (the new tables' entries never run), because both buffers
+        // are already cleared.
+        assert_eq!(events(), vec!["release_a", "release_b"]);
+        assert_eq!(
+            ENTRY_ARGS.lock().unwrap().clone(),
+            vec![
+                (header_a_addr, buffer_a as usize),
+                (header_b_addr, buffer_b as usize)
+            ]
+        );
+        assert_eq!(
+            ENTRY_SNAPSHOTS.lock().unwrap().clone(),
+            vec![(2, 5), (3, 8)]
+        );
+        // Both table words end restored, both headers cleared, and
+        // the leading word is untouched.
+        assert_eq!(state.header_a.vtable, table_a_new.as_ptr() as usize);
+        assert!(state.header_a.buffer.is_null());
+        assert_eq!(state.header_a.capacity, 0);
+        assert_eq!(state.header_a.size, 0);
+        assert_eq!(state.header_b.vtable, table_b_new.as_ptr() as usize);
+        assert!(state.header_b.buffer.is_null());
+        assert_eq!(state.header_b.capacity, 0);
+        assert_eq!(state.header_b.size, 0);
+        assert_eq!(state.field_0x00, 0xDEAD_BEEF);
+    }
+
+    #[test]
+    fn compound_frustum_with_null_first_buffer() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let table_a = table_with_entry(recording_entry_a);
+        let table_b = table_with_entry(recording_entry_b);
+        let table_a_new = table_with_entry(recording_entry_a_new);
+        let table_b_new = table_with_entry(recording_entry_b_new);
+        let mut word_b = 0_u32;
+        let mut state = CompoundFrustumState::new();
+        state.field_0x00 = 0x1234_5678;
+        state.header_a.vtable = table_a.as_ptr() as usize;
+        state.header_a.size = 6;
+        state.header_a.capacity = 9;
+        state.header_b.vtable = table_b.as_ptr() as usize;
+        state.header_b.buffer = &mut word_b as *mut u32 as *mut u8;
+        state.header_b.size = 1;
+        state.header_b.capacity = 4;
+        destroy_compound_frustum(
+            &mut state,
+            table_a_new.as_ptr() as usize,
+            table_b_new.as_ptr() as usize,
+        );
+        // Only the second header releases. The first header's table
+        // word is still restored by the final step, and its size
+        // and capacity keep their values.
+        assert_eq!(events(), vec!["release_b"]);
+        assert_eq!(state.header_a.vtable, table_a_new.as_ptr() as usize);
+        assert_eq!(state.header_a.size, 6);
+        assert_eq!(state.header_a.capacity, 9);
+        assert_eq!(state.header_b.vtable, table_b_new.as_ptr() as usize);
+        assert!(state.header_b.buffer.is_null());
+        assert_eq!(state.header_b.capacity, 0);
+        assert_eq!(state.header_b.size, 0);
+        assert_eq!(state.field_0x00, 0x1234_5678);
+    }
+
+    #[test]
+    fn compound_frustum_with_both_buffers_null_resets_tables_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let table_a = table_with_entry(recording_entry_a);
+        let table_b = table_with_entry(recording_entry_b);
+        let table_a_new = table_with_entry(recording_entry_a_new);
+        let table_b_new = table_with_entry(recording_entry_b_new);
+        let mut state = CompoundFrustumState::new();
+        state.field_0x00 = 0x0BAD_F00D;
+        state.header_a.vtable = table_a.as_ptr() as usize;
+        state.header_a.size = 4;
+        state.header_a.capacity = 7;
+        state.header_b.vtable = table_b.as_ptr() as usize;
+        state.header_b.size = 5;
+        state.header_b.capacity = 10;
+        destroy_compound_frustum(
+            &mut state,
+            table_a_new.as_ptr() as usize,
+            table_b_new.as_ptr() as usize,
+        );
+        // Nothing is released, yet both table words are restored
+        // and every other field keeps its value.
+        assert!(events().is_empty());
+        assert_eq!(state.header_a.vtable, table_a_new.as_ptr() as usize);
+        assert_eq!(state.header_a.size, 4);
+        assert_eq!(state.header_a.capacity, 7);
+        assert_eq!(state.header_b.vtable, table_b_new.as_ptr() as usize);
+        assert_eq!(state.header_b.size, 5);
+        assert_eq!(state.header_b.capacity, 10);
+        assert_eq!(state.field_0x00, 0x0BAD_F00D);
+    }
+}
