@@ -310,3 +310,5 @@ pub mod stdcall_noops;
 pub mod bs_scrap_array_dtors;
 pub mod ni_runtime_dtors;
 pub mod ni_map_dtors;
+pub mod setting_dtors;
+pub mod bst_queue_dtors;
