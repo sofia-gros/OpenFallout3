@@ -18,6 +18,7 @@ pub mod entry_lists;
 pub mod keyed_maps;
 pub mod biped_model;
 pub mod cast_components;
+pub mod tagged_holders;
 pub mod component_forms;
 pub mod component_state;
 pub mod container;
