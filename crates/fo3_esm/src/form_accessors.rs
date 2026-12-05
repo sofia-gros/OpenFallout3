@@ -372,13 +372,54 @@ impl BgsEntryPointPerkEntryState {
     }
 }
 
-/// Non-player character form state (RTTI class TESNPC). Its proven field is the unsigned dword at 0x1b4.
+/// Non-player character form state (RTTI class TESNPC). Its proven
+/// field is the unsigned dword at 0x1b4. The destructor proves the
+/// further members named below; every one of them is a 32-bit dword
+/// in the original layout, adjacent to other live dwords, so all of
+/// them keep that width here.
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct TesNpcState {
-    _pad_0x0: [u8; 436],
+    _pad_0x0: [u8; 0x34],
+    /// Flags dword at byte offset 0x34. Bit 2 gates the removal
+    /// from the global list during teardown.
+    pub flags: u32,
+    _pad_0x38: [u8; 0xfc],
+    /// Opaque element block at byte offset 0x134: four elements of
+    /// 0x18 bytes each. Teardown passes the element addresses to a
+    /// hook and never reads the contents.
+    pub element_array: [u8; 0x60],
+    _pad_0x194: [u8; 0x10],
+    /// Reference-counted pointer word at byte offset 0x1a4,
+    /// released last of the three during teardown.
+    pub refcount_ptr_0x1a4: u32,
+    /// Reference-counted pointer word at byte offset 0x1a8,
+    /// released second during teardown.
+    pub refcount_ptr_0x1a8: u32,
+    /// Reference-counted pointer word at byte offset 0x1ac,
+    /// released first of the three during teardown.
+    pub refcount_ptr_0x1ac: u32,
+    _pad_0x1b0: [u8; 4],
     /// Field at byte offset 0x1b4.
     pub field_0x1b4: u32,
+    _pad_0x1b8: [u8; 4],
+    /// Intrusive list head at byte offset 0x1bc: the head's data
+    /// word followed by its next word.
+    pub list_head: [u32; 2],
+    _pad_0x1c4: [u8; 0x18],
+    /// Table word of the embedded array header at byte offset
+    /// 0x1dc. Teardown stores the header's own table word here.
+    pub array_header_table: u32,
+    /// Buffer word of the embedded array header at byte offset
+    /// 0x1e0. Teardown passes this word to the header's release
+    /// hook unconditionally.
+    pub array_header_buffer: u32,
+    /// Remaining word of the embedded array header at byte offset
+    /// 0x1e4. Teardown does not touch it.
+    pub array_header_word_0x1e4: u32,
+    /// Remaining word of the embedded array header at byte offset
+    /// 0x1e8. Teardown does not touch it.
+    pub array_header_word_0x1e8: u32,
 }
 
 impl Default for TesNpcState {
@@ -393,6 +434,113 @@ impl TesNpcState {
     /// Unsigned dword field at byte offset 0x1b4.
     pub fn field_0x1b4(&self) -> u32 {
         self.field_0x1b4
+    }
+}
+
+/// External effects of the non-player character teardown, supplied
+/// by the caller because they act on objects outside this state:
+/// the helper routine that runs right after the table words are
+/// restored, the global list this object removes itself from, the
+/// embedded array header's own release entry (a distinct entry,
+/// not the general memory-manager free), the intrusive list head
+/// drain, the reference-count releases, the per-element teardown
+/// of the embedded element block, and the base teardown. Each entry
+/// is invoked at exactly the point the original invokes the
+/// corresponding effect, in the order documented on
+/// `TesNpcState::destroy`.
+pub struct TesNpcTeardownHooks {
+    /// Runs the helper teardown on this object, immediately after
+    /// the fifteen table words are restored.
+    pub helper: fn(*mut TesNpcState),
+    /// Removes this object from the global list. Receives the
+    /// caller-supplied global list value and this object. Invoked
+    /// only when bit 2 of the flags dword at offset 0x34 is set.
+    pub remove_from_global_list: fn(u32, *mut TesNpcState),
+    /// Releases the embedded array header's buffer. Receives the
+    /// buffer word stored at offset 0x1e0, passed unconditionally:
+    /// a zero buffer word is passed too. This is the header's own
+    /// release entry, distinct from any memory-manager free hook.
+    pub ni_free: fn(u32),
+    /// Drains the intrusive list head at offset 0x1bc. Receives
+    /// the address of the head inside this object.
+    pub drain_list_head: fn(*mut u8),
+    /// Runs the reference-count release pattern on one referenced
+    /// object. Receives the stored pointer word of one of the
+    /// slots at offsets 0x1ac, 0x1a8 and 0x1a4, in that order, and
+    /// is invoked only for slots whose word is non-zero.
+    pub decref: fn(u32),
+    /// Tears down one element of the block at offset 0x134.
+    /// Receives the element's address; invoked once per element,
+    /// in reverse element order.
+    pub element_dtor: fn(*mut u8),
+    /// Runs the base teardown on this object, last.
+    pub base_teardown: fn(*mut TesNpcState),
+}
+
+impl TesNpcState {
+    /// Byte offsets of the fifteen table words the destructor
+    /// restores, in the order it restores them.
+    const TABLE_WORD_OFFSETS: [usize; 15] = [
+        0x00, 0x30, 0x64, 0x70, 0x7c, 0x90, 0xb0, 0xb8, 0xc4, 0xd0, 0xdc, 0xf4, 0x100, 0x104,
+        0x10c,
+    ];
+
+    /// The non-player character destructor body, in trace order:
+    ///
+    /// 1. Restore the fifteen table words from `table_words`, in
+    ///    the order of `TABLE_WORD_OFFSETS`, each a 32-bit store.
+    /// 2. Run the helper hook.
+    /// 3. Only when bit 2 of the flags dword at offset 0x34 is
+    ///    set: run the remove-from-global-list hook with the
+    ///    caller-supplied `global_list` value.
+    /// 4. Release the embedded array header at offset 0x1dc: read
+    ///    the buffer word at offset 0x1e0, store
+    ///    `header_table_word` at offset 0x1dc, then invoke the
+    ///    header release hook with the buffer word. The hook runs
+    ///    unconditionally, even when the buffer word is zero, and
+    ///    no zero store to any header word follows.
+    /// 5. Drain the intrusive list head at offset 0x1bc.
+    /// 6. Release the reference-counted pointer words at offsets
+    ///    0x1ac, 0x1a8 and 0x1a4, in that order, skipping any slot
+    ///    whose word is zero. No slot is zeroed.
+    /// 7. Tear down the four elements of the block at offset 0x134
+    ///    in reverse element order: index 3 first, then 2, 1, 0.
+    /// 8. Run the base teardown hook, last.
+    pub fn destroy(
+        &mut self,
+        table_words: &[u32; 15],
+        header_table_word: u32,
+        global_list: u32,
+        hooks: &TesNpcTeardownHooks,
+    ) {
+        let state = self as *mut TesNpcState;
+        unsafe {
+            let base = state as *mut u8;
+            for (index, offset) in Self::TABLE_WORD_OFFSETS.iter().enumerate() {
+                (base.add(*offset) as *mut u32).write(table_words[index]);
+            }
+            (hooks.helper)(state);
+            if (self.flags >> 2) & 1 == 1 {
+                (hooks.remove_from_global_list)(global_list, state);
+            }
+            let buffer = self.array_header_buffer;
+            self.array_header_table = header_table_word;
+            (hooks.ni_free)(buffer);
+            (hooks.drain_list_head)(base.add(0x1bc));
+            for value in [
+                self.refcount_ptr_0x1ac,
+                self.refcount_ptr_0x1a8,
+                self.refcount_ptr_0x1a4,
+            ] {
+                if value != 0 {
+                    (hooks.decref)(value);
+                }
+            }
+            for index in (0..4).rev() {
+                (hooks.element_dtor)(base.add(0x134 + index * 0x18));
+            }
+            (hooks.base_teardown)(state);
+        }
     }
 }
 
@@ -452,7 +600,7 @@ mod acc4_tests {
         s.field_0x1b4 = 3_735_928_559;
         assert_eq!(s.field_0x1b4(), 3_735_928_559);
         assert_eq!(std::mem::offset_of!(TesNpcState, field_0x1b4), 0x1b4);
-        assert_eq!(std::mem::size_of::<TesNpcState>(), 0x1b8);
+        assert_eq!(std::mem::size_of::<TesNpcState>(), 0x1ec);
     }
 
     #[test]
@@ -888,5 +1036,284 @@ mod gen_setters_tests {
         s.set_field_0x88(-5.25);
         assert_eq!(s.field_0x88.to_bits(), 0xc0a8_0000);
         assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x88), 0x88);
+    }
+}
+
+#[cfg(test)]
+mod fam4_m3_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static EVENTS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    static TABLE_WORDS_AT_HELPER: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static REMOVE_LIST_VALUES: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static NI_FREE_VALUES: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static HEADER_TABLE_AT_NI_FREE: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static DRAIN_ADDRESSES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    static DECREF_VALUES: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static ELEMENT_ADDRESSES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    const TABLE_OFFSETS: [usize; 15] = [
+        0x00, 0x30, 0x64, 0x70, 0x7c, 0x90, 0xb0, 0xb8, 0xc4, 0xd0, 0xdc, 0xf4, 0x100, 0x104,
+        0x10c,
+    ];
+    const HEADER_TABLE_WORD: u32 = 0x5eed_1dc0;
+    const GLOBAL_LIST: u32 = 0x5eed_1157;
+
+    fn record(event: &'static str) {
+        EVENTS.lock().unwrap().push(event);
+    }
+
+    fn table_words() -> [u32; 15] {
+        let mut words = [0_u32; 15];
+        for (index, word) in words.iter_mut().enumerate() {
+            *word = 0x7ab1_e000 + index as u32;
+        }
+        words
+    }
+
+    unsafe fn read_dword(state: &TesNpcState, offset: usize) -> u32 {
+        let base = state as *const TesNpcState as *const u8;
+        (base.add(offset) as *const u32).read()
+    }
+
+    fn hook_helper(state: *mut TesNpcState) {
+        record("helper");
+        // All fifteen table words must already be restored when
+        // the helper runs.
+        let state_ref = unsafe { &*state };
+        let mut seen = Vec::new();
+        for offset in TABLE_OFFSETS {
+            seen.push(unsafe { read_dword(state_ref, offset) });
+        }
+        *TABLE_WORDS_AT_HELPER.lock().unwrap() = seen;
+    }
+
+    fn hook_remove_from_global_list(list: u32, _state: *mut TesNpcState) {
+        record("remove");
+        REMOVE_LIST_VALUES.lock().unwrap().push(list);
+    }
+
+    fn hook_ni_free(buffer: u32) {
+        record("ni_free");
+        NI_FREE_VALUES.lock().unwrap().push(buffer);
+    }
+
+    fn hook_drain_list_head(head: *mut u8) {
+        record("drain");
+        DRAIN_ADDRESSES.lock().unwrap().push(head as usize);
+    }
+
+    fn hook_decref(value: u32) {
+        record("decref");
+        DECREF_VALUES.lock().unwrap().push(value);
+    }
+
+    fn hook_element_dtor(element: *mut u8) {
+        record("element");
+        ELEMENT_ADDRESSES.lock().unwrap().push(element as usize);
+    }
+
+    fn hook_base_teardown(_state: *mut TesNpcState) {
+        record("base");
+    }
+
+    fn hooks() -> TesNpcTeardownHooks {
+        TesNpcTeardownHooks {
+            helper: hook_helper,
+            remove_from_global_list: hook_remove_from_global_list,
+            ni_free: hook_ni_free,
+            drain_list_head: hook_drain_list_head,
+            decref: hook_decref,
+            element_dtor: hook_element_dtor,
+            base_teardown: hook_base_teardown,
+        }
+    }
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+        TABLE_WORDS_AT_HELPER.lock().unwrap().clear();
+        REMOVE_LIST_VALUES.lock().unwrap().clear();
+        NI_FREE_VALUES.lock().unwrap().clear();
+        HEADER_TABLE_AT_NI_FREE.lock().unwrap().clear();
+        DRAIN_ADDRESSES.lock().unwrap().clear();
+        DECREF_VALUES.lock().unwrap().clear();
+        ELEMENT_ADDRESSES.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<&'static str> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    /// A state with every teardown-relevant slot planted: flags
+    /// bit 2 set, a header buffer word, three non-zero refcount
+    /// words and distinct header tail words.
+    fn planted_state() -> TesNpcState {
+        let mut s = TesNpcState::default();
+        s.flags = 1 << 2;
+        s.array_header_buffer = 0xb0ff_e700;
+        s.array_header_word_0x1e4 = 0xe4e4_e4e4;
+        s.array_header_word_0x1e8 = 0xe8e8_e8e8;
+        s.refcount_ptr_0x1a4 = 0xa400_0004;
+        s.refcount_ptr_0x1a8 = 0xa800_0008;
+        s.refcount_ptr_0x1ac = 0xac00_000c;
+        s.list_head = [0x11bc_0001, 0x11bc_0002];
+        s.field_0x1b4 = 0x1b41_b41b;
+        s
+    }
+
+    #[test]
+    fn npc_state_layout_growth() {
+        assert_eq!(std::mem::size_of::<TesNpcState>(), 0x1ec);
+        assert_eq!(std::mem::offset_of!(TesNpcState, flags), 0x34);
+        assert_eq!(std::mem::offset_of!(TesNpcState, element_array), 0x134);
+        assert_eq!(std::mem::offset_of!(TesNpcState, refcount_ptr_0x1a4), 0x1a4);
+        assert_eq!(std::mem::offset_of!(TesNpcState, refcount_ptr_0x1a8), 0x1a8);
+        assert_eq!(std::mem::offset_of!(TesNpcState, refcount_ptr_0x1ac), 0x1ac);
+        // The proven field keeps its offset and type.
+        assert_eq!(std::mem::offset_of!(TesNpcState, field_0x1b4), 0x1b4);
+        assert_eq!(std::mem::offset_of!(TesNpcState, list_head), 0x1bc);
+        assert_eq!(std::mem::offset_of!(TesNpcState, array_header_table), 0x1dc);
+        assert_eq!(std::mem::offset_of!(TesNpcState, array_header_buffer), 0x1e0);
+        assert_eq!(std::mem::offset_of!(TesNpcState, array_header_word_0x1e4), 0x1e4);
+        assert_eq!(std::mem::offset_of!(TesNpcState, array_header_word_0x1e8), 0x1e8);
+    }
+
+    #[test]
+    fn destroy_full_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut s = planted_state();
+        let base = &s as *const TesNpcState as usize;
+        s.destroy(&table_words(), HEADER_TABLE_WORD, GLOBAL_LIST, &hooks());
+        assert_eq!(
+            events(),
+            vec![
+                "helper", "remove", "ni_free", "drain", "decref", "decref", "decref",
+                "element", "element", "element", "element", "base",
+            ]
+        );
+        // The fifteen table words were restored before the helper
+        // hook ran, and are still in place afterwards.
+        assert_eq!(*TABLE_WORDS_AT_HELPER.lock().unwrap(), table_words());
+        for (index, offset) in TABLE_OFFSETS.iter().enumerate() {
+            assert_eq!(unsafe { read_dword(&s, *offset) }, table_words()[index]);
+        }
+        assert_eq!(*REMOVE_LIST_VALUES.lock().unwrap(), vec![GLOBAL_LIST]);
+        assert_eq!(*NI_FREE_VALUES.lock().unwrap(), vec![0xb0ff_e700]);
+        assert_eq!(*DRAIN_ADDRESSES.lock().unwrap(), vec![base + 0x1bc]);
+        assert_eq!(
+            *DECREF_VALUES.lock().unwrap(),
+            vec![0xac00_000c, 0xa800_0008, 0xa400_0004]
+        );
+        // No zero stores: the header words and the refcount slots
+        // keep their planted values apart from the header table
+        // word the teardown itself stores.
+        assert_eq!(s.array_header_table, HEADER_TABLE_WORD);
+        assert_eq!(s.array_header_buffer, 0xb0ff_e700);
+        assert_eq!(s.array_header_word_0x1e4, 0xe4e4_e4e4);
+        assert_eq!(s.array_header_word_0x1e8, 0xe8e8_e8e8);
+        assert_eq!(s.refcount_ptr_0x1a4, 0xa400_0004);
+        assert_eq!(s.refcount_ptr_0x1a8, 0xa800_0008);
+        assert_eq!(s.refcount_ptr_0x1ac, 0xac00_000c);
+        assert_eq!(s.list_head, [0x11bc_0001, 0x11bc_0002]);
+        assert_eq!(s.field_0x1b4, 0x1b41_b41b);
+    }
+
+    #[test]
+    fn destroy_flags_gate_clear_skips_remove() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut s = planted_state();
+        // Every flag bit except bit 2: the gate stays closed.
+        s.flags = !4_u32;
+        s.destroy(&table_words(), HEADER_TABLE_WORD, GLOBAL_LIST, &hooks());
+        assert_eq!(
+            events(),
+            vec![
+                "helper", "ni_free", "drain", "decref", "decref", "decref", "element",
+                "element", "element", "element", "base",
+            ]
+        );
+        assert!(REMOVE_LIST_VALUES.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn destroy_ni_free_unconditional_zero_buffer_after_table_store() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        // A dedicated hook pair: the release hook reads the header
+        // table word out of the state through a saved pointer, so
+        // the store-before-call order is observed, not assumed.
+        static STATE_PTR: Mutex<usize> = Mutex::new(0);
+        fn ni_free_observing(buffer: u32) {
+            record("ni_free");
+            NI_FREE_VALUES.lock().unwrap().push(buffer);
+            let ptr = *STATE_PTR.lock().unwrap() as *const TesNpcState;
+            let word = unsafe { read_dword(&*ptr, 0x1dc) };
+            HEADER_TABLE_AT_NI_FREE.lock().unwrap().push(word);
+        }
+        let mut observing_hooks = hooks();
+        observing_hooks.ni_free = ni_free_observing;
+        let mut s = planted_state();
+        s.array_header_buffer = 0;
+        *STATE_PTR.lock().unwrap() = &s as *const TesNpcState as usize;
+        s.destroy(&table_words(), HEADER_TABLE_WORD, GLOBAL_LIST, &observing_hooks);
+        // The release hook ran even though the buffer word is zero,
+        // it received the zero, and the header table word was
+        // already stored when it ran.
+        assert_eq!(*NI_FREE_VALUES.lock().unwrap(), vec![0]);
+        assert_eq!(
+            *HEADER_TABLE_AT_NI_FREE.lock().unwrap(),
+            vec![HEADER_TABLE_WORD]
+        );
+        assert_eq!(s.array_header_table, HEADER_TABLE_WORD);
+        assert_eq!(s.array_header_buffer, 0);
+    }
+
+    #[test]
+    fn destroy_refcount_null_slots_skipped_without_zero_stores() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut s = planted_state();
+        s.refcount_ptr_0x1a8 = 0;
+        s.destroy(&table_words(), HEADER_TABLE_WORD, GLOBAL_LIST, &hooks());
+        // Only the two non-zero slots are released, in canon order.
+        assert_eq!(
+            *DECREF_VALUES.lock().unwrap(),
+            vec![0xac00_000c, 0xa400_0004]
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "helper", "remove", "ni_free", "drain", "decref", "decref", "element",
+                "element", "element", "element", "base",
+            ]
+        );
+        // The slots themselves are never written.
+        assert_eq!(s.refcount_ptr_0x1ac, 0xac00_000c);
+        assert_eq!(s.refcount_ptr_0x1a8, 0);
+        assert_eq!(s.refcount_ptr_0x1a4, 0xa400_0004);
+    }
+
+    #[test]
+    fn destroy_element_dtor_reverse_order_exact_addresses() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut s = planted_state();
+        let base = &s as *const TesNpcState as usize;
+        s.destroy(&table_words(), HEADER_TABLE_WORD, GLOBAL_LIST, &hooks());
+        assert_eq!(
+            *ELEMENT_ADDRESSES.lock().unwrap(),
+            vec![
+                base + 0x134 + 0x48,
+                base + 0x134 + 0x30,
+                base + 0x134 + 0x18,
+                base + 0x134,
+            ]
+        );
+        // The base teardown hook is the last effect of all.
+        assert_eq!(events().last(), Some(&"base"));
     }
 }
