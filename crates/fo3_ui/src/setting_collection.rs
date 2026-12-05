@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 700 件の
-//! 初期化関数 (25 件ずつ 28 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 725 件の
+//! 初期化関数 (25 件ずつ 29 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1200,6 +1200,37 @@ static GUN_SHELL_DIRECTION_RANDOMIZE: GameSetting = GameSetting::new(0x3dcc_cccd
 static GUN_SHELL_ROTATE_RANDOMIZE: GameSetting = GameSetting::new(0x3dcc_cccd, "fGunShellRotateRandomize");
 static GUN_SHELL_CAMERA_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fGunShellCameraDistance");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、29 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static GUN_DECAL_CAMERA_DISTANCE: GameSetting = GameSetting::new(0x4500_0000, "fGunDecalCameraDistance");
+static GUN_PARTICLE_CAMERA_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fGunParticleCameraDistance");
+static GUN_REFERENCE_SKILL: GameSetting = GameSetting::new(0x0000_0000, "fGunReferenceSkill");
+static DEBRIS_FADE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fDebrisFadeTime");
+static DEBRIS_MAX_COUNT: GameSetting = GameSetting::new(0x0000_0019, "iDebrisMaxCount");
+static NON_ATTACK_GUN_WOBBLE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fNonAttackGunWobbleMult");
+static GUN_WOBBLE_MULT_SCOPE: GameSetting = GameSetting::new(0x3e4c_cccd, "fGunWobbleMultScope");
+static GUN_WOBBLE_CHASE_DRIFT_TIME: GameSetting = GameSetting::new(0x3f40_0000, "fGunWobbleChaseDriftTime");
+static GRENADE_AGE_MAX: GameSetting = GameSetting::new(0x42b4_0000, "fGrenadeAgeMax");
+static MINE_AGE_MAX: GameSetting = GameSetting::new(0x0000_0000, "fMineAgeMax");
+static ARROW_SPEED_MULT: GameSetting = GameSetting::new(0x44bb_8000, "fArrowSpeedMult");
+static ARROW_AGE_MAX: GameSetting = GameSetting::new(0x42b4_0000, "fArrowAgeMax");
+static ARROW_BOUNCE_ROTATE_SPEED: GameSetting = GameSetting::new(0x40f0_0000, "fArrowBounceRotateSpeed");
+static ARROW_BOUNCE_LINEAR_SPEED: GameSetting = GameSetting::new(0x3dcc_cccd, "fArrowBounceLinearSpeed");
+static ARROW_BOUNCE_BLOCK_PERCENTAGE: GameSetting = GameSetting::new(0x3f73_3333, "fArrowBounceBlockPercentage");
+static ARROW_GRAVITY_BASE: GameSetting = GameSetting::new(0x3e99_999a, "fArrowGravityBase");
+static ARROW_GRAVITY_MULT: GameSetting = GameSetting::new(0x3b03_126f, "fArrowGravityMult");
+static ARROW_GRAVITY_MIN: GameSetting = GameSetting::new(0x3d4c_cccd, "fArrowGravityMin");
+static ARROW_BOW_TIMER_BASE: GameSetting = GameSetting::new(0x3e80_0000, "fArrowBowTimerBase");
+static ARROW_BOW_TIMER_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fArrowBowTimerMult");
+static ARROW_WEAK_SPEED: GameSetting = GameSetting::new(0x3c23_d70a, "fArrowWeakSpeed");
+static ARROW_WEAK_GRAVITY: GameSetting = GameSetting::new(0x3fe0_0000, "fArrowWeakGravity");
+static IRON_SIGHTS_FOV_TIME_CHANGE: GameSetting = GameSetting::new(0x3e80_0000, "fIronSightsFOVTimeChange");
+static VATS_TARGET_FOV_MULT_NEAR: GameSetting = GameSetting::new(0x4238_0000, "fVATSTargetFOVMultNear");
+static VATS_TARGET_FOV_MULT_FAR: GameSetting = GameSetting::new(0x41f0_0000, "fVATSTargetFOVMultFar");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2010,6 +2041,35 @@ pub static TWENTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &GUN_SHELL_DIRECTION_RANDOMIZE,
     &GUN_SHELL_ROTATE_RANDOMIZE,
     &GUN_SHELL_CAMERA_DISTANCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、29 番目の 25 件)。
+pub static TWENTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &GUN_DECAL_CAMERA_DISTANCE,
+    &GUN_PARTICLE_CAMERA_DISTANCE,
+    &GUN_REFERENCE_SKILL,
+    &DEBRIS_FADE_TIME,
+    &DEBRIS_MAX_COUNT,
+    &NON_ATTACK_GUN_WOBBLE_MULT,
+    &GUN_WOBBLE_MULT_SCOPE,
+    &GUN_WOBBLE_CHASE_DRIFT_TIME,
+    &GRENADE_AGE_MAX,
+    &MINE_AGE_MAX,
+    &ARROW_SPEED_MULT,
+    &ARROW_AGE_MAX,
+    &ARROW_BOUNCE_ROTATE_SPEED,
+    &ARROW_BOUNCE_LINEAR_SPEED,
+    &ARROW_BOUNCE_BLOCK_PERCENTAGE,
+    &ARROW_GRAVITY_BASE,
+    &ARROW_GRAVITY_MULT,
+    &ARROW_GRAVITY_MIN,
+    &ARROW_BOW_TIMER_BASE,
+    &ARROW_BOW_TIMER_MULT,
+    &ARROW_WEAK_SPEED,
+    &ARROW_WEAK_GRAVITY,
+    &IRON_SIGHTS_FOV_TIME_CHANGE,
+    &VATS_TARGET_FOV_MULT_NEAR,
+    &VATS_TARGET_FOV_MULT_FAR,
 ];
 
 // ---------------------------------------------------------------------------
@@ -5627,6 +5687,135 @@ pub fn initialize_setting_gun_shell_camera_distance() {
     initialize_setting(&GUN_SHELL_CAMERA_DISTANCE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、29 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fGunDecalCameraDistance)。
+pub fn initialize_setting_gun_decal_camera_distance() {
+    initialize_setting(&GUN_DECAL_CAMERA_DISTANCE);
+}
+
+/// 初期化関数 (fGunParticleCameraDistance)。
+pub fn initialize_setting_gun_particle_camera_distance() {
+    initialize_setting(&GUN_PARTICLE_CAMERA_DISTANCE);
+}
+
+/// 初期化関数 (fGunReferenceSkill)。
+pub fn initialize_setting_gun_reference_skill() {
+    initialize_setting(&GUN_REFERENCE_SKILL);
+}
+
+/// 初期化関数 (fDebrisFadeTime)。
+pub fn initialize_setting_debris_fade_time() {
+    initialize_setting(&DEBRIS_FADE_TIME);
+}
+
+/// 初期化関数 (iDebrisMaxCount)。
+pub fn initialize_setting_debris_max_count() {
+    initialize_setting(&DEBRIS_MAX_COUNT);
+}
+
+/// 初期化関数 (fNonAttackGunWobbleMult)。
+pub fn initialize_setting_non_attack_gun_wobble_mult() {
+    initialize_setting(&NON_ATTACK_GUN_WOBBLE_MULT);
+}
+
+/// 初期化関数 (fGunWobbleMultScope)。
+pub fn initialize_setting_gun_wobble_mult_scope() {
+    initialize_setting(&GUN_WOBBLE_MULT_SCOPE);
+}
+
+/// 初期化関数 (fGunWobbleChaseDriftTime)。
+pub fn initialize_setting_gun_wobble_chase_drift_time() {
+    initialize_setting(&GUN_WOBBLE_CHASE_DRIFT_TIME);
+}
+
+/// 初期化関数 (fGrenadeAgeMax)。
+pub fn initialize_setting_grenade_age_max() {
+    initialize_setting(&GRENADE_AGE_MAX);
+}
+
+/// 初期化関数 (fMineAgeMax)。
+pub fn initialize_setting_mine_age_max() {
+    initialize_setting(&MINE_AGE_MAX);
+}
+
+/// 初期化関数 (fArrowSpeedMult)。
+pub fn initialize_setting_arrow_speed_mult() {
+    initialize_setting(&ARROW_SPEED_MULT);
+}
+
+/// 初期化関数 (fArrowAgeMax)。
+pub fn initialize_setting_arrow_age_max() {
+    initialize_setting(&ARROW_AGE_MAX);
+}
+
+/// 初期化関数 (fArrowBounceRotateSpeed)。
+pub fn initialize_setting_arrow_bounce_rotate_speed() {
+    initialize_setting(&ARROW_BOUNCE_ROTATE_SPEED);
+}
+
+/// 初期化関数 (fArrowBounceLinearSpeed)。
+pub fn initialize_setting_arrow_bounce_linear_speed() {
+    initialize_setting(&ARROW_BOUNCE_LINEAR_SPEED);
+}
+
+/// 初期化関数 (fArrowBounceBlockPercentage)。
+pub fn initialize_setting_arrow_bounce_block_percentage() {
+    initialize_setting(&ARROW_BOUNCE_BLOCK_PERCENTAGE);
+}
+
+/// 初期化関数 (fArrowGravityBase)。
+pub fn initialize_setting_arrow_gravity_base() {
+    initialize_setting(&ARROW_GRAVITY_BASE);
+}
+
+/// 初期化関数 (fArrowGravityMult)。
+pub fn initialize_setting_arrow_gravity_mult() {
+    initialize_setting(&ARROW_GRAVITY_MULT);
+}
+
+/// 初期化関数 (fArrowGravityMin)。
+pub fn initialize_setting_arrow_gravity_min() {
+    initialize_setting(&ARROW_GRAVITY_MIN);
+}
+
+/// 初期化関数 (fArrowBowTimerBase)。
+pub fn initialize_setting_arrow_bow_timer_base() {
+    initialize_setting(&ARROW_BOW_TIMER_BASE);
+}
+
+/// 初期化関数 (fArrowBowTimerMult)。
+pub fn initialize_setting_arrow_bow_timer_mult() {
+    initialize_setting(&ARROW_BOW_TIMER_MULT);
+}
+
+/// 初期化関数 (fArrowWeakSpeed)。
+pub fn initialize_setting_arrow_weak_speed() {
+    initialize_setting(&ARROW_WEAK_SPEED);
+}
+
+/// 初期化関数 (fArrowWeakGravity)。
+pub fn initialize_setting_arrow_weak_gravity() {
+    initialize_setting(&ARROW_WEAK_GRAVITY);
+}
+
+/// 初期化関数 (fIronSightsFOVTimeChange)。
+pub fn initialize_setting_iron_sights_fov_time_change() {
+    initialize_setting(&IRON_SIGHTS_FOV_TIME_CHANGE);
+}
+
+/// 初期化関数 (fVATSTargetFOVMultNear)。
+pub fn initialize_setting_vats_target_fov_mult_near() {
+    initialize_setting(&VATS_TARGET_FOV_MULT_NEAR);
+}
+
+/// 初期化関数 (fVATSTargetFOVMultFar)。
+pub fn initialize_setting_vats_target_fov_mult_far() {
+    initialize_setting(&VATS_TARGET_FOV_MULT_FAR);
+}
+
 
 
 
@@ -7565,6 +7754,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn twenty_ninth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fGunDecalCameraDistance", 0x4500_0000),
+            ("fGunParticleCameraDistance", 0x4480_0000),
+            ("fGunReferenceSkill", 0x0000_0000),
+            ("fDebrisFadeTime", 0x3f80_0000),
+            ("iDebrisMaxCount", 0x0000_0019),
+            ("fNonAttackGunWobbleMult", 0x3e80_0000),
+            ("fGunWobbleMultScope", 0x3e4c_cccd),
+            ("fGunWobbleChaseDriftTime", 0x3f40_0000),
+            ("fGrenadeAgeMax", 0x42b4_0000),
+            ("fMineAgeMax", 0x0000_0000),
+            ("fArrowSpeedMult", 0x44bb_8000),
+            ("fArrowAgeMax", 0x42b4_0000),
+            ("fArrowBounceRotateSpeed", 0x40f0_0000),
+            ("fArrowBounceLinearSpeed", 0x3dcc_cccd),
+            ("fArrowBounceBlockPercentage", 0x3f73_3333),
+            ("fArrowGravityBase", 0x3e99_999a),
+            ("fArrowGravityMult", 0x3b03_126f),
+            ("fArrowGravityMin", 0x3d4c_cccd),
+            ("fArrowBowTimerBase", 0x3e80_0000),
+            ("fArrowBowTimerMult", 0x3ecc_cccd),
+            ("fArrowWeakSpeed", 0x3c23_d70a),
+            ("fArrowWeakGravity", 0x3fe0_0000),
+            ("fIronSightsFOVTimeChange", 0x3e80_0000),
+            ("fVATSTargetFOVMultNear", 0x4238_0000),
+            ("fVATSTargetFOVMultFar", 0x41f0_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_NINTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(GUN_DECAL_CAMERA_DISTANCE.value_as_f32(), 2048.0);
+        assert_eq!(GUN_PARTICLE_CAMERA_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(GUN_REFERENCE_SKILL.value_as_f32(), 0.0);
+        assert_eq!(DEBRIS_FADE_TIME.value_as_f32(), 1.0);
+        assert_eq!(DEBRIS_MAX_COUNT.value_as_i32(), 25);
+        assert_eq!(NON_ATTACK_GUN_WOBBLE_MULT.value_as_f32(), 0.25);
+        assert_eq!(GUN_WOBBLE_MULT_SCOPE.value_as_f32(), 0.2);
+        assert_eq!(GUN_WOBBLE_CHASE_DRIFT_TIME.value_as_f32(), 0.75);
+        assert_eq!(GRENADE_AGE_MAX.value_as_f32(), 90.0);
+        assert_eq!(MINE_AGE_MAX.value_as_f32(), 0.0);
+        assert_eq!(ARROW_SPEED_MULT.value_as_f32(), 1500.0);
+        assert_eq!(ARROW_AGE_MAX.value_as_f32(), 90.0);
+        assert_eq!(ARROW_BOUNCE_ROTATE_SPEED.value_as_f32(), 7.5);
+        assert_eq!(ARROW_BOUNCE_LINEAR_SPEED.value_as_f32(), 0.1);
+        assert_eq!(ARROW_BOUNCE_BLOCK_PERCENTAGE.value_as_f32(), 0.95);
+        assert_eq!(ARROW_GRAVITY_BASE.value_as_f32(), 0.3);
+        assert_eq!(ARROW_GRAVITY_MULT.value_as_f32(), 0.002);
+        assert_eq!(ARROW_GRAVITY_MIN.value_as_f32(), 0.05);
+        assert_eq!(ARROW_BOW_TIMER_BASE.value_as_f32(), 0.25);
+        assert_eq!(ARROW_BOW_TIMER_MULT.value_as_f32(), 0.4);
+        assert_eq!(ARROW_WEAK_SPEED.value_as_f32(), 0.01);
+        assert_eq!(ARROW_WEAK_GRAVITY.value_as_f32(), 1.75);
+        assert_eq!(IRON_SIGHTS_FOV_TIME_CHANGE.value_as_f32(), 0.25);
+        assert_eq!(VATS_TARGET_FOV_MULT_NEAR.value_as_f32(), 46.0);
+        assert_eq!(VATS_TARGET_FOV_MULT_FAR.value_as_f32(), 30.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_ninth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_NINTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_NINTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_NINTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -7631,7 +7899,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 700] = [
+        let initializers: [fn(); 725] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -8332,6 +8600,31 @@ mod tests {
             initialize_setting_gun_shell_direction_randomize,
             initialize_setting_gun_shell_rotate_randomize,
             initialize_setting_gun_shell_camera_distance,
+            initialize_setting_gun_decal_camera_distance,
+            initialize_setting_gun_particle_camera_distance,
+            initialize_setting_gun_reference_skill,
+            initialize_setting_debris_fade_time,
+            initialize_setting_debris_max_count,
+            initialize_setting_non_attack_gun_wobble_mult,
+            initialize_setting_gun_wobble_mult_scope,
+            initialize_setting_gun_wobble_chase_drift_time,
+            initialize_setting_grenade_age_max,
+            initialize_setting_mine_age_max,
+            initialize_setting_arrow_speed_mult,
+            initialize_setting_arrow_age_max,
+            initialize_setting_arrow_bounce_rotate_speed,
+            initialize_setting_arrow_bounce_linear_speed,
+            initialize_setting_arrow_bounce_block_percentage,
+            initialize_setting_arrow_gravity_base,
+            initialize_setting_arrow_gravity_mult,
+            initialize_setting_arrow_gravity_min,
+            initialize_setting_arrow_bow_timer_base,
+            initialize_setting_arrow_bow_timer_mult,
+            initialize_setting_arrow_weak_speed,
+            initialize_setting_arrow_weak_gravity,
+            initialize_setting_iron_sights_fov_time_change,
+            initialize_setting_vats_target_fov_mult_near,
+            initialize_setting_vats_target_fov_mult_far,
         ];
         for initialize in initializers {
             initialize();
@@ -8392,8 +8685,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_SEVENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_EIGHTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_NINTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 700);
+            assert_eq!(collection.registered_count(), 725);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
