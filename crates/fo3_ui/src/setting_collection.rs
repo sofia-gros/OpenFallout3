@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 425 件の
-//! 初期化関数 (25 件ずつ 17 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 450 件の
+//! 初期化関数 (25 件ずつ 18 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -859,6 +859,37 @@ static COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS: GameSetting = GameSetting::ne
 static COMBAT_FLEE_TARGET_AVOID_RADIUS: GameSetting = GameSetting::new(0x4500_0000, "fCombatFleeTargetAvoidRadius");
 static COMBAT_FLEE_TARGET_GATHER_RADIUS: GameSetting = GameSetting::new(0x4540_0000, "fCombatFleeTargetGatherRadius");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、18 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_FLEE_TARGET_AVOID_COST: GameSetting = GameSetting::new(0x40a0_0000, "fCombatFleeTargetAvoidCost");
+static COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME: GameSetting = GameSetting::new(0x41f0_0000, "fCombatFleeLastDoorRestrictTime");
+static COMBAT_FLEE_USE_DOOR_RESTRICT_TIME: GameSetting = GameSetting::new(0x4170_0000, "fCombatFleeUseDoorRestrictTime");
+static COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE: GameSetting = GameSetting::new(0x3f40_0000, "fCombatFleeInitialDoorRestrictChance");
+static COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE: GameSetting = GameSetting::new(0x4300_0000, "fCombatFleeDoorTargetCheckDistance");
+static COMBAT_SEARCH_UPDATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchUpdateTime");
+static COMBAT_SEARCH_AREA_UPDATE_TIME: GameSetting = GameSetting::new(0x40a0_0000, "fCombatSearchAreaUpdateTime");
+static COMBAT_SEARCH_SIGHT_RADIUS: GameSetting = GameSetting::new(0x44c0_0000, "fCombatSearchSightRadius");
+static COMBAT_SEARCH_EXTERIOR_MIN_RADIUS: GameSetting = GameSetting::new(0x4480_0000, "fCombatSearchExteriorMinRadius");
+static COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS: GameSetting = GameSetting::new(0x4500_0000, "fCombatSearchExteriorMediumRadius");
+static COMBAT_SEARCH_EXTERIOR_MAX_RADIUS: GameSetting = GameSetting::new(0x4580_0000, "fCombatSearchExteriorMaxRadius");
+static COMBAT_SEARCH_INTERIOR_MIN_RADIUS: GameSetting = GameSetting::new(0x4400_0000, "fCombatSearchInteriorMinRadius");
+static COMBAT_SEARCH_INTERIOR_MEDIUM_RADIUS: GameSetting = GameSetting::new(0x4480_0000, "fCombatSearchInteriorMediumRadius");
+static COMBAT_SEARCH_INTERIOR_MAX_RADIUS: GameSetting = GameSetting::new(0x4500_0000, "fCombatSearchInteriorMaxRadius");
+static COMBAT_SEARCH_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x4380_0000, "fCombatSearchBufferDistance");
+static COMBAT_SEARCH_LOCATION_REMOVE_DISTANCE: GameSetting = GameSetting::new(0x4380_0000, "fCombatSearchLocationRemoveDistance");
+static COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE: GameSetting = GameSetting::new(0x0000_0005, "iCombatSearchMaxSearchDoorFailure");
+static COMBAT_SEARCH_LOOK_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchLookTime");
+static COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fCombatSearchCheckDestinationMaxDistance");
+static COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE: GameSetting = GameSetting::new(0x43c0_0000, "fCombatSearchCheckDestinationMidDistance");
+static COMBAT_SEARCH_CHECK_DESTINATION_MIN_DISTANCE: GameSetting = GameSetting::new(0x4380_0000, "fCombatSearchCheckDestinationMinDistance");
+static COMBAT_SEARCH_CHECK_DESTINATION_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchCheckDestinationTime");
+static COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fCombatSearchCheckInvestigateMaxDistance");
+static COMBAT_SEARCH_CHECK_INVESTIGATE_TIME: GameSetting = GameSetting::new(0x3f80_0000, "fCombatSearchCheckInvestigateTime");
+static COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME: GameSetting = GameSetting::new(0x4000_0000, "fCombatSearchCheckInvestigateInitialTime");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1350,6 +1381,35 @@ pub static SEVENTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &COMBAT_FLEE_BOOST_CONFIDENCE_TARGET_RADIUS,
     &COMBAT_FLEE_TARGET_AVOID_RADIUS,
     &COMBAT_FLEE_TARGET_GATHER_RADIUS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、18 番目の 25 件)。
+pub static EIGHTEENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_FLEE_TARGET_AVOID_COST,
+    &COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME,
+    &COMBAT_FLEE_USE_DOOR_RESTRICT_TIME,
+    &COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE,
+    &COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE,
+    &COMBAT_SEARCH_UPDATE_TIME,
+    &COMBAT_SEARCH_AREA_UPDATE_TIME,
+    &COMBAT_SEARCH_SIGHT_RADIUS,
+    &COMBAT_SEARCH_EXTERIOR_MIN_RADIUS,
+    &COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS,
+    &COMBAT_SEARCH_EXTERIOR_MAX_RADIUS,
+    &COMBAT_SEARCH_INTERIOR_MIN_RADIUS,
+    &COMBAT_SEARCH_INTERIOR_MEDIUM_RADIUS,
+    &COMBAT_SEARCH_INTERIOR_MAX_RADIUS,
+    &COMBAT_SEARCH_BUFFER_DISTANCE,
+    &COMBAT_SEARCH_LOCATION_REMOVE_DISTANCE,
+    &COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE,
+    &COMBAT_SEARCH_LOOK_TIME,
+    &COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DESTINATION_MIN_DISTANCE,
+    &COMBAT_SEARCH_CHECK_DESTINATION_TIME,
+    &COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE,
+    &COMBAT_SEARCH_CHECK_INVESTIGATE_TIME,
+    &COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME,
 ];
 
 // ---------------------------------------------------------------------------
@@ -3548,6 +3608,136 @@ pub fn initialize_setting_combat_flee_target_gather_radius() {
     initialize_setting(&COMBAT_FLEE_TARGET_GATHER_RADIUS);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、18 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00caa140 の初期化関数 (fCombatFleeTargetAvoidCost)。
+pub fn initialize_setting_combat_flee_target_avoid_cost() {
+    initialize_setting(&COMBAT_FLEE_TARGET_AVOID_COST);
+}
+
+/// 原典アドレス 0x00caa1a0 の初期化関数 (fCombatFleeLastDoorRestrictTime)。
+pub fn initialize_setting_combat_flee_last_door_restrict_time() {
+    initialize_setting(&COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME);
+}
+
+/// 原典アドレス 0x00caa200 の初期化関数 (fCombatFleeUseDoorRestrictTime)。
+pub fn initialize_setting_combat_flee_use_door_restrict_time() {
+    initialize_setting(&COMBAT_FLEE_USE_DOOR_RESTRICT_TIME);
+}
+
+/// 原典アドレス 0x00caa260 の初期化関数 (fCombatFleeInitialDoorRestrictChance)。
+pub fn initialize_setting_combat_flee_initial_door_restrict_chance() {
+    initialize_setting(&COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE);
+}
+
+/// 原典アドレス 0x00caa2c0 の初期化関数 (fCombatFleeDoorTargetCheckDistance)。
+pub fn initialize_setting_combat_flee_door_target_check_distance() {
+    initialize_setting(&COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa320 の初期化関数 (fCombatSearchUpdateTime)。
+pub fn initialize_setting_combat_search_update_time() {
+    initialize_setting(&COMBAT_SEARCH_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00caa380 の初期化関数 (fCombatSearchAreaUpdateTime)。
+pub fn initialize_setting_combat_search_area_update_time() {
+    initialize_setting(&COMBAT_SEARCH_AREA_UPDATE_TIME);
+}
+
+/// 原典アドレス 0x00caa3e0 の初期化関数 (fCombatSearchSightRadius)。
+pub fn initialize_setting_combat_search_sight_radius() {
+    initialize_setting(&COMBAT_SEARCH_SIGHT_RADIUS);
+}
+
+/// 原典アドレス 0x00caa440 の初期化関数 (fCombatSearchExteriorMinRadius)。
+pub fn initialize_setting_combat_search_exterior_min_radius() {
+    initialize_setting(&COMBAT_SEARCH_EXTERIOR_MIN_RADIUS);
+}
+
+/// 原典アドレス 0x00caa4a0 の初期化関数 (fCombatSearchExteriorMediumRadius)。
+pub fn initialize_setting_combat_search_exterior_medium_radius() {
+    initialize_setting(&COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS);
+}
+
+/// 原典アドレス 0x00caa500 の初期化関数 (fCombatSearchExteriorMaxRadius)。
+pub fn initialize_setting_combat_search_exterior_max_radius() {
+    initialize_setting(&COMBAT_SEARCH_EXTERIOR_MAX_RADIUS);
+}
+
+/// 原典アドレス 0x00caa560 の初期化関数 (fCombatSearchInteriorMinRadius)。
+pub fn initialize_setting_combat_search_interior_min_radius() {
+    initialize_setting(&COMBAT_SEARCH_INTERIOR_MIN_RADIUS);
+}
+
+/// 原典アドレス 0x00caa5c0 の初期化関数 (fCombatSearchInteriorMediumRadius)。
+pub fn initialize_setting_combat_search_interior_medium_radius() {
+    initialize_setting(&COMBAT_SEARCH_INTERIOR_MEDIUM_RADIUS);
+}
+
+/// 原典アドレス 0x00caa620 の初期化関数 (fCombatSearchInteriorMaxRadius)。
+pub fn initialize_setting_combat_search_interior_max_radius() {
+    initialize_setting(&COMBAT_SEARCH_INTERIOR_MAX_RADIUS);
+}
+
+/// 原典アドレス 0x00caa680 の初期化関数 (fCombatSearchBufferDistance)。
+pub fn initialize_setting_combat_search_buffer_distance() {
+    initialize_setting(&COMBAT_SEARCH_BUFFER_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa6e0 の初期化関数 (fCombatSearchLocationRemoveDistance)。
+pub fn initialize_setting_combat_search_location_remove_distance() {
+    initialize_setting(&COMBAT_SEARCH_LOCATION_REMOVE_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa740 の初期化関数 (iCombatSearchMaxSearchDoorFailure)。
+pub fn initialize_setting_combat_search_max_search_door_failure() {
+    initialize_setting(&COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE);
+}
+
+/// 原典アドレス 0x00caa7a0 の初期化関数 (fCombatSearchLookTime)。
+pub fn initialize_setting_combat_search_look_time() {
+    initialize_setting(&COMBAT_SEARCH_LOOK_TIME);
+}
+
+/// 原典アドレス 0x00caa800 の初期化関数 (fCombatSearchCheckDestinationMaxDistance)。
+pub fn initialize_setting_combat_search_check_destination_max_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa860 の初期化関数 (fCombatSearchCheckDestinationMidDistance)。
+pub fn initialize_setting_combat_search_check_destination_mid_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa8c0 の初期化関数 (fCombatSearchCheckDestinationMinDistance)。
+pub fn initialize_setting_combat_search_check_destination_min_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_MIN_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa920 の初期化関数 (fCombatSearchCheckDestinationTime)。
+pub fn initialize_setting_combat_search_check_destination_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_DESTINATION_TIME);
+}
+
+/// 原典アドレス 0x00caa980 の初期化関数 (fCombatSearchCheckInvestigateMaxDistance)。
+pub fn initialize_setting_combat_search_check_investigate_max_distance() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_INVESTIGATE_MAX_DISTANCE);
+}
+
+/// 原典アドレス 0x00caa9e0 の初期化関数 (fCombatSearchCheckInvestigateTime)。
+pub fn initialize_setting_combat_search_check_investigate_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_INVESTIGATE_TIME);
+}
+
+/// 原典アドレス 0x00caaa40 の初期化関数 (fCombatSearchCheckInvestigateInitialTime)。
+pub fn initialize_setting_combat_search_check_investigate_initial_time() {
+    initialize_setting(&COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME);
+}
+
+
 
 
 
@@ -4669,6 +4859,78 @@ mod tests {
     }
 
     #[test]
+    fn eighteenth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatFleeTargetAvoidCost", 0x40a0_0000),
+            ("fCombatFleeLastDoorRestrictTime", 0x41f0_0000),
+            ("fCombatFleeUseDoorRestrictTime", 0x4170_0000),
+            ("fCombatFleeInitialDoorRestrictChance", 0x3f40_0000),
+            ("fCombatFleeDoorTargetCheckDistance", 0x4300_0000),
+            ("fCombatSearchUpdateTime", 0x3f80_0000),
+            ("fCombatSearchAreaUpdateTime", 0x40a0_0000),
+            ("fCombatSearchSightRadius", 0x44c0_0000),
+            ("fCombatSearchExteriorMinRadius", 0x4480_0000),
+            ("fCombatSearchExteriorMediumRadius", 0x4500_0000),
+            ("fCombatSearchExteriorMaxRadius", 0x4580_0000),
+            ("fCombatSearchInteriorMinRadius", 0x4400_0000),
+            ("fCombatSearchInteriorMediumRadius", 0x4480_0000),
+            ("fCombatSearchInteriorMaxRadius", 0x4500_0000),
+            ("fCombatSearchBufferDistance", 0x4380_0000),
+            ("fCombatSearchLocationRemoveDistance", 0x4380_0000),
+            ("iCombatSearchMaxSearchDoorFailure", 0x0000_0005),
+            ("fCombatSearchLookTime", 0x3f80_0000),
+            ("fCombatSearchCheckDestinationMaxDistance", 0x4400_0000),
+            ("fCombatSearchCheckDestinationMidDistance", 0x43c0_0000),
+            ("fCombatSearchCheckDestinationMinDistance", 0x4380_0000),
+            ("fCombatSearchCheckDestinationTime", 0x3f80_0000),
+            ("fCombatSearchCheckInvestigateMaxDistance", 0x4400_0000),
+            ("fCombatSearchCheckInvestigateTime", 0x3f80_0000),
+            ("fCombatSearchCheckInvestigateInitialTime", 0x4000_0000),
+        ];
+        for (setting, (name, bits)) in EIGHTEENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_FLEE_TARGET_AVOID_COST.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_FLEE_LAST_DOOR_RESTRICT_TIME.value_as_f32(), 30.0);
+        assert_eq!(COMBAT_FLEE_USE_DOOR_RESTRICT_TIME.value_as_f32(), 15.0);
+        assert_eq!(COMBAT_FLEE_INITIAL_DOOR_RESTRICT_CHANCE.value_as_f32(), 0.75);
+        assert_eq!(COMBAT_FLEE_DOOR_TARGET_CHECK_DISTANCE.value_as_f32(), 128.0);
+        assert_eq!(COMBAT_SEARCH_UPDATE_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_SEARCH_AREA_UPDATE_TIME.value_as_f32(), 5.0);
+        assert_eq!(COMBAT_SEARCH_SIGHT_RADIUS.value_as_f32(), 1536.0);
+        assert_eq!(COMBAT_SEARCH_EXTERIOR_MIN_RADIUS.value_as_f32(), 1024.0);
+        assert_eq!(COMBAT_SEARCH_EXTERIOR_MEDIUM_RADIUS.value_as_f32(), 2048.0);
+        assert_eq!(COMBAT_SEARCH_EXTERIOR_MAX_RADIUS.value_as_f32(), 4096.0);
+        assert_eq!(COMBAT_SEARCH_INTERIOR_MIN_RADIUS.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_SEARCH_BUFFER_DISTANCE.value_as_f32(), 256.0);
+        assert_eq!(COMBAT_SEARCH_MAX_SEARCH_DOOR_FAILURE.value_as_i32(), 5);
+        assert_eq!(COMBAT_SEARCH_LOOK_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DESTINATION_MAX_DISTANCE.value_as_f32(), 512.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DESTINATION_MID_DISTANCE.value_as_f32(), 384.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_DESTINATION_TIME.value_as_f32(), 1.0);
+        assert_eq!(COMBAT_SEARCH_CHECK_INVESTIGATE_INITIAL_TIME.value_as_f32(), 2.0);
+    }
+
+    #[test]
+    fn register_inserts_each_eighteenth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in EIGHTEENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in EIGHTEENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in EIGHTEENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -4734,7 +4996,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 425] = [
+        let initializers: [fn(); 450] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -5160,6 +5422,31 @@ mod tests {
             initialize_setting_combat_flee_boost_confidence_target_radius,
             initialize_setting_combat_flee_target_avoid_radius,
             initialize_setting_combat_flee_target_gather_radius,
+            initialize_setting_combat_flee_target_avoid_cost,
+            initialize_setting_combat_flee_last_door_restrict_time,
+            initialize_setting_combat_flee_use_door_restrict_time,
+            initialize_setting_combat_flee_initial_door_restrict_chance,
+            initialize_setting_combat_flee_door_target_check_distance,
+            initialize_setting_combat_search_update_time,
+            initialize_setting_combat_search_area_update_time,
+            initialize_setting_combat_search_sight_radius,
+            initialize_setting_combat_search_exterior_min_radius,
+            initialize_setting_combat_search_exterior_medium_radius,
+            initialize_setting_combat_search_exterior_max_radius,
+            initialize_setting_combat_search_interior_min_radius,
+            initialize_setting_combat_search_interior_medium_radius,
+            initialize_setting_combat_search_interior_max_radius,
+            initialize_setting_combat_search_buffer_distance,
+            initialize_setting_combat_search_location_remove_distance,
+            initialize_setting_combat_search_max_search_door_failure,
+            initialize_setting_combat_search_look_time,
+            initialize_setting_combat_search_check_destination_max_distance,
+            initialize_setting_combat_search_check_destination_mid_distance,
+            initialize_setting_combat_search_check_destination_min_distance,
+            initialize_setting_combat_search_check_destination_time,
+            initialize_setting_combat_search_check_investigate_max_distance,
+            initialize_setting_combat_search_check_investigate_time,
+            initialize_setting_combat_search_check_investigate_initial_time,
         ];
         for initialize in initializers {
             initialize();
@@ -5198,8 +5485,10 @@ mod tests {
         assert_eq!(found, Some(SIXTEENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(SEVENTEENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(SEVENTEENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(EIGHTEENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(EIGHTEENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 425);
+            assert_eq!(collection.registered_count(), 450);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
