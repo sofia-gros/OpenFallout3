@@ -8,6 +8,7 @@
 //! 頂点重みとボーンインデックスは頂点ごとの固定長配列ではなく、
 //! `頂点あたり重み数 * 頂点数` 要素のフラット配列として保持する。
 
+use crate::RuntimeTypeRecord;
 use std::io::{self, Read, Write};
 
 // ---------------------------------------------------------------------------
@@ -1009,6 +1010,8 @@ pub struct WeightedPairArray {
     pub buffer: Vec<BoneWeightEntry>,
     /// 有効要素数
     pub item_count: usize,
+    /// バッファ容量（要素数）。要素数変更では書き換えられない。
+    pub capacity: usize,
 }
 
 impl WeightedPairArray {
@@ -1016,16 +1019,18 @@ impl WeightedPairArray {
         WeightedPairArray {
             buffer: Vec::new(),
             item_count: 0,
+            capacity: 0,
         }
     }
 
     /// バッファ容量（要素数）
     pub fn buffer_capacity(&self) -> usize {
-        self.buffer.len()
+        self.capacity
     }
 
     /// 要素数を変更する。同数なら何もしない。
-    /// 新容量分のバッファを確保し、旧容量分の要素をコピーして差し替える。
+    /// 新要素数分のバッファを確保し、旧容量分の要素をそのままコピーして
+    /// 差し替える。容量フィールド自体はこの処理では書き換えられない。
     pub fn set_size(&mut self, new_count: usize) {
         if new_count == self.item_count {
             return;
@@ -1034,8 +1039,10 @@ impl WeightedPairArray {
         if new_count > 0 {
             fresh = vec![BoneWeightEntry::default(); new_count];
             let old_capacity = self.buffer_capacity();
-            for i in 0..old_capacity.min(new_count) {
-                fresh[i] = self.buffer[i];
+            for i in 0..old_capacity {
+                if i < fresh.len() && i < self.buffer.len() {
+                    fresh[i] = self.buffer[i];
+                }
             }
         }
         self.buffer = fresh;
@@ -1987,17 +1994,68 @@ impl PartitionKeyTriple {
     }
 }
 
-/// パーティション関連の共有静的データ（アドレスのみが意味を持つ）。
-pub struct SkinPartitionSharedData {
-    _private: [u8; 0],
-}
-
-/// 共有静的データ本体。
-pub static SKIN_PARTITION_SHARED_DATA: SkinPartitionSharedData = SkinPartitionSharedData {
-    _private: [],
-};
+/// パーティション関連の共有静的データ。実体は方向性ライトの
+/// 実行時型情報レコードで、名前と親レコードへの参照を持つ。
+pub type SkinPartitionSharedData = RuntimeTypeRecord;
 
 /// 共有静的データへの参照を返す。
 pub fn skin_partition_shared_data() -> &'static SkinPartitionSharedData {
-    &SKIN_PARTITION_SHARED_DATA
+    &crate::DIRECTIONAL_LIGHT_RUNTIME_TYPE
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shared_data_record_carries_directional_light_name_and_parent_chain() {
+        let record = skin_partition_shared_data();
+        assert_eq!(record.name, "NiDirectionalLight");
+        let light = record.parent.expect("parent record");
+        assert_eq!(light.name, "NiLight");
+        let effect = light.parent.expect("parent record");
+        assert_eq!(effect.name, "NiDynamicEffect");
+        let av_object = effect.parent.expect("parent record");
+        assert_eq!(av_object.name, "NiAVObject");
+        let object_net = av_object.parent.expect("parent record");
+        assert_eq!(object_net.name, "NiObjectNET");
+        let object = object_net.parent.expect("parent record");
+        assert_eq!(object.name, "NiObject");
+        assert!(object.parent.is_none());
+    }
+
+    #[test]
+    fn set_size_copies_old_capacity_pairs_and_keeps_capacity() {
+        let mut array = WeightedPairArray::new();
+        array.buffer = vec![
+            BoneWeightEntry { bone: 1, weight: 0.5 },
+            BoneWeightEntry { bone: 2, weight: 0.25 },
+            BoneWeightEntry { bone: 3, weight: 0.125 },
+        ];
+        array.item_count = 1;
+        array.capacity = 3;
+        array.set_size(2);
+        assert_eq!(array.item_count, 2);
+        assert_eq!(array.buffer_capacity(), 3);
+        assert_eq!(array.buffer.len(), 2);
+        assert_eq!(array.buffer[0], BoneWeightEntry { bone: 1, weight: 0.5 });
+        assert_eq!(array.buffer[1], BoneWeightEntry { bone: 2, weight: 0.25 });
+        // 2 回目も容量は据え置きで、コピー範囲は容量で決まる。
+        array.set_size(1);
+        assert_eq!(array.item_count, 1);
+        assert_eq!(array.buffer_capacity(), 3);
+        assert_eq!(array.buffer[0], BoneWeightEntry { bone: 1, weight: 0.5 });
+    }
+
+    #[test]
+    fn set_size_with_same_count_does_nothing() {
+        let mut array = WeightedPairArray::new();
+        array.buffer = vec![BoneWeightEntry { bone: 7, weight: 1.0 }];
+        array.item_count = 1;
+        array.capacity = 1;
+        array.set_size(1);
+        assert_eq!(array.buffer.len(), 1);
+        assert_eq!(array.buffer[0].bone, 7);
+        assert_eq!(array.buffer_capacity(), 1);
+    }
 }
