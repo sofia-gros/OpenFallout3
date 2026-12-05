@@ -987,6 +987,45 @@ impl ExtraTriple4F {
     pub fn new(value: i32, flag: u8, extra: i32) -> Self { Self { value, flag, extra } }
 }
 
+/// Per-type extra data class for type byte 0x7D (creature awake sound).
+/// ctor installs (value, flag, extra); the out-param getter defaults to (-1, 0, 0).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraTriple7D {
+    pub value: i32,
+    pub flag: u8,
+    pub extra: i32,
+}
+impl ExtraTriple7D {
+    pub fn new(value: i32, flag: u8, extra: i32) -> Self { Self { value, flag, extra } }
+}
+
+/// Per-type extra data class for type byte 0x8A (creature movement sound).
+/// ctor installs (value, flag, extra); the out-param getter defaults to (-1, 0, 0).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraTriple8A {
+    pub value: i32,
+    pub flag: u8,
+    pub extra: i32,
+}
+impl ExtraTriple8A {
+    pub fn new(value: i32, flag: u8, extra: i32) -> Self { Self { value, flag, extra } }
+}
+
+/// The three-element payload (dword, byte, dword) held by the sound
+/// entry classes at +0xC, +0x10 and +0x14, shared by the read, set
+/// and construct families for those types. The first element is the
+/// sentinel-bearing word: -1 means removal (when an entry is present)
+/// or no action (when absent) in the set family.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExtraDataTriple {
+    /// First element (the dword at +0xC), signed; -1 is the sentinel.
+    pub id: i32,
+    /// Byte element (the single byte at +0x10).
+    pub flag: u8,
+    /// Last element (the dword at +0x14).
+    pub value: u32,
+}
+
 /// Per-type extra data class for type byte 0x50.
 /// getter reads the byte at +0x0D and defaults to 0xFF.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1860,6 +1899,7 @@ pub enum ExtraData {
     ExtraInfoGeneralTopic(ExtraInfoGeneralTopic),
     ExtraByteData(ExtraByteData),
     ExtraTriple4F(ExtraTriple4F),
+    ExtraTriple7D(ExtraTriple7D),
     ExtraDataValue50(ExtraDataValue50),
     ExtraDataValue52(ExtraDataValue52),
     ExtraDataValue51(ExtraDataValue51),
@@ -1892,6 +1932,7 @@ pub enum ExtraData {
     ExtraDataValue84(ExtraDataValue84),
     ExtraTriple86(ExtraTriple86),
     ExtraTriple87(ExtraTriple87),
+    ExtraTriple8A(ExtraTriple8A),
     ExtraDataValue88(ExtraDataValue88),
     ExtraDataValue89(ExtraDataValue89),
     ExtraObject8B(ExtraObject8B),
@@ -1985,6 +2026,7 @@ impl ExtraData {
             ExtraData::ExtraInfoGeneralTopic(_) => 0x4D,
             ExtraData::ExtraByteData(_) => 0x4E,
             ExtraData::ExtraTriple4F(_) => 0x4F,
+            ExtraData::ExtraTriple7D(_) => 0x7D,
             ExtraData::ExtraDataValue50(_) => 0x50,
             ExtraData::ExtraDataValue52(_) => 0x52,
             ExtraData::ExtraDataValue51(_) => 0x51,
@@ -2017,6 +2059,7 @@ impl ExtraData {
             ExtraData::ExtraDataValue84(_) => 0x84,
             ExtraData::ExtraTriple86(_) => 0x86,
             ExtraData::ExtraTriple87(_) => 0x87,
+            ExtraData::ExtraTriple8A(_) => 0x8A,
             ExtraData::ExtraDataValue88(_) => 0x88,
             ExtraData::ExtraDataValue89(_) => 0x89,
             ExtraData::ExtraObject8B(_) => 0x8B,
@@ -2088,6 +2131,7 @@ impl ExtraData {
             }),
             ExtraData::ExtraValue(v) if byte_offset == 0xC => Some(v.value as u32),
             ExtraData::ExtraDataValue1C(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraDataValue1E(v) if byte_offset == 0xC => Some(v.data as u32),
             ExtraData::ExtraDataValue20(v) if byte_offset == 0xC => Some(v.value as u32),
             ExtraData::ExtraOwnership(v) if byte_offset == 0xC => Some(v.owner),
             ExtraData::ExtraGlobal(v) if byte_offset == 0xC => Some(v.global),
@@ -2225,6 +2269,37 @@ impl ExtraData {
         }
     }
 
+    /// The three-element payload of a sound entry, read as a unit:
+    /// the dword at +0xC, the single byte at +0x10 (the low byte of
+    /// the second payload word only) and the dword at +0x14, in that
+    /// order. Entries of any other class hold no such triple and
+    /// return None.
+    pub fn triple(&self) -> Option<ExtraDataTriple> {
+        match self {
+            ExtraData::ExtraTriple4F(v) => Some(ExtraDataTriple { id: v.value, flag: v.flag, value: v.extra as u32 }),
+            ExtraData::ExtraTriple7D(v) => Some(ExtraDataTriple { id: v.value, flag: v.flag, value: v.extra as u32 }),
+            ExtraData::ExtraTriple86(v) => Some(ExtraDataTriple { id: v.value, flag: v.flag, value: v.extra as u32 }),
+            ExtraData::ExtraTriple87(v) => Some(ExtraDataTriple { id: v.value, flag: v.flag, value: v.extra as u32 }),
+            ExtraData::ExtraTriple8A(v) => Some(ExtraDataTriple { id: v.value, flag: v.flag, value: v.extra as u32 }),
+            _ => None,
+        }
+    }
+
+    /// Write a three-element payload into a sound entry in place:
+    /// the first element into the dword at +0xC, the byte element as
+    /// the single byte at +0x10, and the last element into the dword
+    /// at +0x14. Returns whether the entry held a triple slot.
+    pub fn set_triple(&mut self, triple: ExtraDataTriple) -> bool {
+        match self {
+            ExtraData::ExtraTriple4F(v) => { v.value = triple.id; v.flag = triple.flag; v.extra = triple.value as i32; true }
+            ExtraData::ExtraTriple7D(v) => { v.value = triple.id; v.flag = triple.flag; v.extra = triple.value as i32; true }
+            ExtraData::ExtraTriple86(v) => { v.value = triple.id; v.flag = triple.flag; v.extra = triple.value as i32; true }
+            ExtraData::ExtraTriple87(v) => { v.value = triple.id; v.flag = triple.flag; v.extra = triple.value as i32; true }
+            ExtraData::ExtraTriple8A(v) => { v.value = triple.id; v.flag = triple.flag; v.extra = triple.value as i32; true }
+            _ => false,
+        }
+    }
+
     /// Base comparison: a missing other entry differs, and entries of
     /// different type bytes differ; otherwise the per-type comparator runs.
     pub fn is_not_equal(&self, other: Option<&ExtraData>) -> bool {
@@ -2280,6 +2355,7 @@ impl ExtraData {
             (ExtraData::ExtraInfoGeneralTopic(a), ExtraData::ExtraInfoGeneralTopic(b)) => a != b,
             (ExtraData::ExtraByteData(a), ExtraData::ExtraByteData(b)) => a != b,
             (ExtraData::ExtraTriple4F(a), ExtraData::ExtraTriple4F(b)) => a != b,
+            (ExtraData::ExtraTriple7D(a), ExtraData::ExtraTriple7D(b)) => a != b,
             (ExtraData::ExtraDataValue50(a), ExtraData::ExtraDataValue50(b)) => a != b,
             (ExtraData::ExtraDataValue51(a), ExtraData::ExtraDataValue51(b)) => a != b,
             (ExtraData::ExtraObject53(_), ExtraData::ExtraObject53(_)) => false,
@@ -2311,6 +2387,7 @@ impl ExtraData {
             (ExtraData::ExtraDataValue84(a), ExtraData::ExtraDataValue84(b)) => a != b,
             (ExtraData::ExtraTriple86(a), ExtraData::ExtraTriple86(b)) => a != b,
             (ExtraData::ExtraTriple87(a), ExtraData::ExtraTriple87(b)) => a != b,
+            (ExtraData::ExtraTriple8A(a), ExtraData::ExtraTriple8A(b)) => a != b,
             (ExtraData::ExtraDataValue88(a), ExtraData::ExtraDataValue88(b)) => a != b,
             (ExtraData::ExtraDataValue89(a), ExtraData::ExtraDataValue89(b)) => a != b,
             (ExtraData::ExtraObject8B(_), ExtraData::ExtraObject8B(_)) => false,
@@ -2446,6 +2523,61 @@ impl ExtraData {
             return true;
         }
         self.payload_float_at(0xC) != cast.payload_float_at(0xC)
+    }
+
+    /// The direct cast-compare sequence: cast the other entry to
+    /// the kind (a failed cast differs), then compare only the
+    /// payload dword at +0xC in full, all 32 bits. There is NO base
+    /// comparison step, so this entry's own type byte has no effect
+    /// on the result.
+    fn differs_from_kind_dword_direct(&self, other: Option<&ExtraData>, kind_type: u8) -> bool {
+        let cast = match Self::cast_to_kind(other, kind_type) {
+            Some(e) => e,
+            None => return true,
+        };
+        self.payload_dword_at(0xC) != cast.payload_dword_at(0xC)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// random-teleport-marker comparison (kind type byte 59, direct
+    /// cast-compare: payload dword only, no base comparison).
+    pub fn differs_from_random_teleport_marker(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 59)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// linked-reference comparison (kind type byte 81, direct
+    /// cast-compare: payload dword only, no base comparison).
+    pub fn differs_from_linked_ref(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 81)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// merchant-container comparison (kind type byte 60, direct
+    /// cast-compare: payload dword only, no base comparison).
+    pub fn differs_from_merchant_container(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 60)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// levelled-creature-modifier comparison (kind type byte 30,
+    /// direct cast-compare: payload dword only, no base comparison).
+    pub fn differs_from_levelled_creature_modifier(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 30)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// poison comparison (kind type byte 63, direct cast-compare:
+    /// payload dword only, no base comparison).
+    pub fn differs_from_poison(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 63)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// primitive comparison (kind type byte 107, direct cast-compare:
+    /// payload dword only, no base comparison).
+    pub fn differs_from_primitive(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword_direct(other, 107)
     }
 
     /// Whether this entry differs from the other entry under the
@@ -2645,6 +2777,60 @@ impl ExtraData {
     /// Build a type 85 entry with a zeroed payload dword.
     pub fn new_for_type_85() -> Self {
         ExtraData::ExtraObject55(ExtraObject55)
+    }
+    /// Build a type 22 entry: type byte only, no payload store.
+    pub fn new_for_type_22() -> Self {
+        ExtraData::ExtraWorn(ExtraWorn)
+    }
+    /// Build a type 23 entry: type byte only, no payload store.
+    pub fn new_for_type_23() -> Self {
+        ExtraData::ExtraWornLeft(ExtraWornLeft)
+    }
+    /// Build a type 31 entry: type byte only, no payload store.
+    /// (This model's variant for type byte 0x1F is the unit marker
+    /// named in the variant list; entries are keyed by type byte.)
+    pub fn new_for_type_31() -> Self {
+        ExtraData::ExtraEnableParent(ExtraEnableParent)
+    }
+    /// Build a type 62 entry: type byte only; the payload word is
+    /// left unwritten, represented here as zero.
+    pub fn new_for_type_62() -> Self {
+        ExtraData::ExtraDataValue3E(ExtraDataValue3E::new(0))
+    }
+    /// Build a type 128 entry: type byte only, no payload store.
+    pub fn new_for_type_128() -> Self {
+        ExtraData::ExtraIgnoredBySandbox(ExtraIgnoredBySandbox)
+    }
+    /// Build a type 24 entry: type byte only; every payload field
+    /// is left unwritten, represented here as zero.
+    pub fn new_for_type_24() -> Self {
+        ExtraData::ExtraPackageStartLocation(ExtraPackageStartLocation::new(0, [0.0; 3], 0.0))
+    }
+    /// Build a type 79 entry from its three elements: the first
+    /// into the dword at +0xC, the second as the byte at +0x10 and
+    /// the third into the dword at +0x14.
+    pub fn new_for_type_79(id: i32, flag: u8, value: u32) -> Self {
+        ExtraData::ExtraTriple4F(ExtraTriple4F::new(id, flag, value as i32))
+    }
+    /// Build a type 125 entry from its three elements, laid out
+    /// exactly as for type 79.
+    pub fn new_for_type_125(id: i32, flag: u8, value: u32) -> Self {
+        ExtraData::ExtraTriple7D(ExtraTriple7D::new(id, flag, value as i32))
+    }
+    /// Build a type 138 entry from its three elements, laid out
+    /// exactly as for type 79.
+    pub fn new_for_type_138(id: i32, flag: u8, value: u32) -> Self {
+        ExtraData::ExtraTriple8A(ExtraTriple8A::new(id, flag, value as i32))
+    }
+    /// Build a type 134 entry from its three elements, laid out
+    /// exactly as for type 79.
+    pub fn new_for_type_134(id: i32, flag: u8, value: u32) -> Self {
+        ExtraData::ExtraTriple86(ExtraTriple86::new(id, flag, value as i32))
+    }
+    /// Build a type 135 entry from its three elements, laid out
+    /// exactly as for type 79.
+    pub fn new_for_type_135(id: i32, flag: u8, value: u32) -> Self {
+        ExtraData::ExtraTriple87(ExtraTriple87::new(id, flag, value as i32))
     }
     /// Build a type 4 entry holding `payload` in its payload dword.
     pub fn new_for_type_4(payload: u32) -> Self {
@@ -3026,6 +3212,13 @@ impl ExtraDataList {
     pub fn get_extra_triple4_f_mut(&mut self) -> Option<&mut ExtraTriple4F> {
         match self.get_by_type_mut(0x4F) { Some(ExtraData::ExtraTriple4F(v)) => Some(v), _ => None }
     }
+    /// Typed getter for type byte 0x7D.
+    pub fn get_extra_triple7_d(&self) -> Option<&ExtraTriple7D> {
+        match self.get_by_type(0x7D) { Some(ExtraData::ExtraTriple7D(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_triple7_d_mut(&mut self) -> Option<&mut ExtraTriple7D> {
+        match self.get_by_type_mut(0x7D) { Some(ExtraData::ExtraTriple7D(v)) => Some(v), _ => None }
+    }
     /// Typed getter for type byte 0x50.
     pub fn get_extra_data_value50(&self) -> Option<&ExtraDataValue50> {
         match self.get_by_type(0x50) { Some(ExtraData::ExtraDataValue50(v)) => Some(v), _ => None }
@@ -3242,6 +3435,13 @@ impl ExtraDataList {
     }
     pub fn get_extra_triple87_mut(&mut self) -> Option<&mut ExtraTriple87> {
         match self.get_by_type_mut(0x87) { Some(ExtraData::ExtraTriple87(v)) => Some(v), _ => None }
+    }
+    /// Typed getter for type byte 0x8A.
+    pub fn get_extra_triple8_a(&self) -> Option<&ExtraTriple8A> {
+        match self.get_by_type(0x8A) { Some(ExtraData::ExtraTriple8A(v)) => Some(v), _ => None }
+    }
+    pub fn get_extra_triple8_a_mut(&mut self) -> Option<&mut ExtraTriple8A> {
+        match self.get_by_type_mut(0x8A) { Some(ExtraData::ExtraTriple8A(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x88.
     pub fn get_extra_data_value88(&self) -> Option<&ExtraDataValue88> {
@@ -5382,6 +5582,70 @@ impl ExtraDataList {
     }
 }
 
+impl ExtraDataList {
+    /// Shared element of the triple read family: the found entry's
+    /// three elements, or the absent default (-1, 0, 0).
+    fn triple_or_default(&self, data_type: u8) -> ExtraDataTriple {
+        match self.get_by_type(data_type) {
+            Some(entry) => entry.triple().unwrap_or(ExtraDataTriple { id: -1, flag: 0, value: 0 }),
+            None => ExtraDataTriple { id: -1, flag: 0, value: 0 },
+        }
+    }
+
+    /// The three elements of the type 79 entry; (-1, 0, 0) when absent.
+    pub fn triple_for_type_79(&self) -> ExtraDataTriple { self.triple_or_default(79) }
+    /// The three elements of the type 125 entry; (-1, 0, 0) when absent.
+    pub fn triple_for_type_125(&self) -> ExtraDataTriple { self.triple_or_default(125) }
+    /// The three elements of the type 138 entry; (-1, 0, 0) when absent.
+    pub fn triple_for_type_138(&self) -> ExtraDataTriple { self.triple_or_default(138) }
+    /// The three elements of the type 134 entry; (-1, 0, 0) when absent.
+    pub fn triple_for_type_134(&self) -> ExtraDataTriple { self.triple_or_default(134) }
+    /// The three elements of the type 135 entry; (-1, 0, 0) when absent.
+    pub fn triple_for_type_135(&self) -> ExtraDataTriple { self.triple_or_default(135) }
+
+    /// Shared element of the triple set family: when an entry of
+    /// the type is present, a first element of -1 removes that
+    /// entry and any other value writes the three elements into it
+    /// in place; when absent, a first element other than -1
+    /// constructs a new entry (appended at the tail for these
+    /// types) and -1 does nothing.
+    fn set_or_remove_triple(&mut self, data_type: u8, triple: ExtraDataTriple, construct: fn(i32, u8, u32) -> ExtraData) {
+        if self.get_by_type(data_type).is_some() {
+            if triple.id == -1 {
+                self.remove_found_entry(data_type);
+                return;
+            }
+            let entry = self.get_by_type_mut(data_type).unwrap();
+            entry.set_triple(triple);
+            return;
+        }
+        if triple.id != -1 {
+            self.add(construct(triple.id, triple.flag, triple.value));
+        }
+    }
+
+    /// Set-or-remove the type 79 entry from a three-element value.
+    pub fn set_or_remove_triple_for_type_79(&mut self, triple: ExtraDataTriple) {
+        self.set_or_remove_triple(79, triple, ExtraData::new_for_type_79)
+    }
+    /// Set-or-remove the type 125 entry from a three-element value.
+    pub fn set_or_remove_triple_for_type_125(&mut self, triple: ExtraDataTriple) {
+        self.set_or_remove_triple(125, triple, ExtraData::new_for_type_125)
+    }
+    /// Set-or-remove the type 138 entry from a three-element value.
+    pub fn set_or_remove_triple_for_type_138(&mut self, triple: ExtraDataTriple) {
+        self.set_or_remove_triple(138, triple, ExtraData::new_for_type_138)
+    }
+    /// Set-or-remove the type 134 entry from a three-element value.
+    pub fn set_or_remove_triple_for_type_134(&mut self, triple: ExtraDataTriple) {
+        self.set_or_remove_triple(134, triple, ExtraData::new_for_type_134)
+    }
+    /// Set-or-remove the type 135 entry from a three-element value.
+    pub fn set_or_remove_triple_for_type_135(&mut self, triple: ExtraDataTriple) {
+        self.set_or_remove_triple(135, triple, ExtraData::new_for_type_135)
+    }
+}
+
 #[cfg(test)]
 mod ga_accessor_tests {
     use super::*;
@@ -6750,5 +7014,397 @@ mod gh_rehome_tests {
             let entry = float_entry(*data_type, 0x3FC0_0000);
             assert_eq!(entry.payload_dword_at(0xC), None, "type {data_type}");
         }
+    }
+}
+
+#[cfg(test)]
+mod gi_gj_gk1_gl_gm_rehome_tests {
+    use super::*;
+
+    fn chain_types(list: &ExtraDataList) -> Vec<u8> {
+        list.entries().iter().map(|e| e.type_id()).collect()
+    }
+
+    // ---------- type-only constructors (6 rows) ----------
+    const TYPE_ONLY_CTOR_TABLE: &[(u8, fn() -> ExtraData)] = &[
+        (31, ExtraData::new_for_type_31),
+        (22, ExtraData::new_for_type_22),
+        (23, ExtraData::new_for_type_23),
+        (62, ExtraData::new_for_type_62),
+        (128, ExtraData::new_for_type_128),
+        (24, ExtraData::new_for_type_24),
+    ];
+
+    #[test]
+    fn type_only_ctor_table_covers_every_row() {
+        assert_eq!(TYPE_ONLY_CTOR_TABLE.len(), 6);
+        let mut types: Vec<u8> = TYPE_ONLY_CTOR_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable(); types.dedup();
+        assert_eq!(types.len(), 6);
+        assert_eq!(types, vec![22, 23, 24, 31, 62, 128]);
+    }
+
+    #[test]
+    fn every_type_only_ctor_sets_only_type_and_empty_link() {
+        // Only the type byte is installed; the payload is never
+        // written, represented here as zero for every field.
+        for (data_type, ctor) in TYPE_ONLY_CTOR_TABLE {
+            let entry = ctor();
+            assert_eq!(entry.type_id(), *data_type, "type {data_type}");
+            match &entry {
+                ExtraData::ExtraWorn(_) | ExtraData::ExtraWornLeft(_)
+                | ExtraData::ExtraEnableParent(_) | ExtraData::ExtraIgnoredBySandbox(_) => {}
+                ExtraData::ExtraDataValue3E(v) => assert_eq!(v.value, 0),
+                ExtraData::ExtraPackageStartLocation(v) => {
+                    assert_eq!(v.location, 0);
+                    assert_eq!(v.position, [0.0; 3]);
+                    assert_eq!(v.z_angle, 0.0);
+                }
+                other => panic!("unexpected variant for type {data_type}: {other:?}"),
+            }
+        }
+    }
+
+    // ---------- triple constructors (5 rows) ----------
+    const TRIPLE_CTOR_TABLE: &[(u8, fn(i32, u8, u32) -> ExtraData)] = &[
+        (79, ExtraData::new_for_type_79),
+        (125, ExtraData::new_for_type_125),
+        (138, ExtraData::new_for_type_138),
+        (134, ExtraData::new_for_type_134),
+        (135, ExtraData::new_for_type_135),
+    ];
+
+    #[test]
+    fn triple_ctor_table_covers_every_row() {
+        assert_eq!(TRIPLE_CTOR_TABLE.len(), 5);
+        let mut types: Vec<u8> = TRIPLE_CTOR_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable(); types.dedup();
+        assert_eq!(types, vec![79, 125, 134, 135, 138]);
+    }
+
+    #[test]
+    fn every_triple_ctor_stores_all_three_elements() {
+        for (data_type, ctor) in TRIPLE_CTOR_TABLE {
+            let entry = ctor(0x1122_3344, 0xAB, 0x5566_7788);
+            assert_eq!(entry.type_id(), *data_type, "type {data_type}");
+            assert_eq!(
+                entry.triple(),
+                Some(ExtraDataTriple { id: 0x1122_3344, flag: 0xAB, value: 0x5566_7788 }),
+                "type {data_type}"
+            );
+        }
+    }
+
+    #[test]
+    fn triple_ctor_preserves_negative_id_bit_pattern() {
+        for (data_type, ctor) in TRIPLE_CTOR_TABLE {
+            let entry = ctor(-2, 0, 0);
+            assert_eq!(entry.triple().map(|t| t.id), Some(-2), "type {data_type}");
+            assert_eq!(entry.triple().map(|t| t.id as u32), Some(0xFFFF_FFFE), "type {data_type}");
+        }
+    }
+
+    // ---------- triple reads (5 rows) ----------
+    const TRIPLE_READ_TABLE: &[(u8, fn(&ExtraDataList) -> ExtraDataTriple)] = &[
+        (79, ExtraDataList::triple_for_type_79),
+        (125, ExtraDataList::triple_for_type_125),
+        (138, ExtraDataList::triple_for_type_138),
+        (134, ExtraDataList::triple_for_type_134),
+        (135, ExtraDataList::triple_for_type_135),
+    ];
+
+    fn triple_entry(data_type: u8, id: i32, flag: u8, value: u32) -> ExtraData {
+        match data_type {
+            79 => ExtraData::ExtraTriple4F(ExtraTriple4F::new(id, flag, value as i32)),
+            125 => ExtraData::ExtraTriple7D(ExtraTriple7D::new(id, flag, value as i32)),
+            138 => ExtraData::ExtraTriple8A(ExtraTriple8A::new(id, flag, value as i32)),
+            134 => ExtraData::ExtraTriple86(ExtraTriple86::new(id, flag, value as i32)),
+            135 => ExtraData::ExtraTriple87(ExtraTriple87::new(id, flag, value as i32)),
+            _ => panic!("not a triple type: {data_type}"),
+        }
+    }
+
+    #[test]
+    fn triple_read_table_covers_every_row() {
+        assert_eq!(TRIPLE_READ_TABLE.len(), 5);
+        let mut types: Vec<u8> = TRIPLE_READ_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable(); types.dedup();
+        assert_eq!(types, vec![79, 125, 134, 135, 138]);
+    }
+
+    #[test]
+    fn every_triple_read_copies_planted_elements() {
+        // The byte element is a single byte: planting flag 0xDD
+        // reads back exactly 0xDD as the middle element.
+        for (data_type, read) in TRIPLE_READ_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(triple_entry(*data_type, 0x0102_0304, 0xDD, 0x0506_0708));
+            assert_eq!(
+                read(&list),
+                ExtraDataTriple { id: 0x0102_0304, flag: 0xDD, value: 0x0506_0708 },
+                "type {data_type}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_triple_read_returns_default_when_absent() {
+        let empty = ExtraDataList::new();
+        for (data_type, read) in TRIPLE_READ_TABLE {
+            assert_eq!(
+                read(&empty),
+                ExtraDataTriple { id: -1, flag: 0, value: 0 },
+                "type {data_type}"
+            );
+        }
+        // An entry of another type does not count as present.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraCellMusicType(ExtraCellMusicType::new(-1)));
+        for (data_type, read) in TRIPLE_READ_TABLE {
+            assert_eq!(read(&list).id, -1, "type {data_type}");
+        }
+    }
+
+    // ---------- triple sets (5 rows) ----------
+    const TRIPLE_SET_TABLE: &[(u8, fn(&mut ExtraDataList, ExtraDataTriple))] = &[
+        (79, ExtraDataList::set_or_remove_triple_for_type_79),
+        (125, ExtraDataList::set_or_remove_triple_for_type_125),
+        (138, ExtraDataList::set_or_remove_triple_for_type_138),
+        (134, ExtraDataList::set_or_remove_triple_for_type_134),
+        (135, ExtraDataList::set_or_remove_triple_for_type_135),
+    ];
+
+    #[test]
+    fn triple_set_table_covers_every_row() {
+        assert_eq!(TRIPLE_SET_TABLE.len(), 5);
+        let mut types: Vec<u8> = TRIPLE_SET_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable(); types.dedup();
+        assert_eq!(types, vec![79, 125, 134, 135, 138]);
+    }
+
+    #[test]
+    fn every_triple_set_creates_at_tail_when_absent() {
+        for (data_type, setter) in TRIPLE_SET_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(ExtraData::ExtraCellMusicType(ExtraCellMusicType::new(0)));
+            setter(&mut list, ExtraDataTriple { id: 0x0BAD_F00D, flag: 0x5A, value: 0x1234_5678 });
+            assert_eq!(chain_types(&list), vec![7, *data_type], "type {data_type}");
+            let entry = list.get_by_type(*data_type).unwrap();
+            assert_eq!(
+                entry.triple(),
+                Some(ExtraDataTriple { id: 0x0BAD_F00D, flag: 0x5A, value: 0x1234_5678 }),
+                "type {data_type}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_triple_set_with_sentinel_creates_nothing_when_absent() {
+        for (data_type, setter) in TRIPLE_SET_TABLE {
+            let mut list = ExtraDataList::new();
+            setter(&mut list, ExtraDataTriple { id: -1, flag: 0xFF, value: 0xFFFF_FFFF });
+            assert_eq!(chain_types(&list), Vec::<u8>::new(), "type {data_type}");
+            assert!(list.get_by_type(*data_type).is_none(), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_triple_set_updates_present_entry_in_place() {
+        // A present entry is written in place: chain position and
+        // count are unchanged and all three elements take the new
+        // values. A second set that changes only the flag leaves
+        // the other two elements untouched.
+        for (data_type, setter) in TRIPLE_SET_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(triple_entry(*data_type, 0x1111_1111, 0x00, 0x2222_2222));
+            setter(&mut list, ExtraDataTriple { id: 0x3333_3333, flag: 0xAB, value: 0x4444_4444 });
+            assert_eq!(chain_types(&list), vec![*data_type], "type {data_type}");
+            assert_eq!(
+                list.get_by_type(*data_type).unwrap().triple(),
+                Some(ExtraDataTriple { id: 0x3333_3333, flag: 0xAB, value: 0x4444_4444 }),
+                "type {data_type}"
+            );
+            setter(&mut list, ExtraDataTriple { id: 0x3333_3333, flag: 0xCD, value: 0x4444_4444 });
+            assert_eq!(
+                list.get_by_type(*data_type).unwrap().triple(),
+                Some(ExtraDataTriple { id: 0x3333_3333, flag: 0xCD, value: 0x4444_4444 }),
+                "type {data_type}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_triple_set_with_sentinel_removes_present_entry() {
+        for (data_type, setter) in TRIPLE_SET_TABLE {
+            let mut list = ExtraDataList::new();
+            list.add(ExtraData::ExtraCellMusicType(ExtraCellMusicType::new(0)));
+            list.add(triple_entry(*data_type, 1, 2, 3));
+            setter(&mut list, ExtraDataTriple { id: -1, flag: 0, value: 0 });
+            assert_eq!(chain_types(&list), vec![7], "type {data_type}");
+            assert!(list.get_by_type(*data_type).is_none(), "type {data_type}");
+            assert!(!list.has_type(*data_type), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn triple_set_then_read_round_trips_through_the_list() {
+        for (i, (data_type, setter)) in TRIPLE_SET_TABLE.iter().enumerate() {
+            let (_, read) = TRIPLE_READ_TABLE[i];
+            assert_eq!(TRIPLE_READ_TABLE[i].0, *data_type);
+            let mut list = ExtraDataList::new();
+            let triple = ExtraDataTriple { id: 0x2468_ACE0, flag: 0xC3, value: 0x1357_9BDF };
+            setter(&mut list, triple);
+            assert_eq!(read(&list), triple, "type {data_type}");
+        }
+    }
+
+    // ---------- direct cast-compares (6 rows) ----------
+    type DirectCompareFn = fn(&ExtraData, Option<&ExtraData>) -> bool;
+    const DIRECT_COMPARE_TABLE: &[(u8, DirectCompareFn)] = &[
+        (59, ExtraData::differs_from_random_teleport_marker),
+        (81, ExtraData::differs_from_linked_ref),
+        (60, ExtraData::differs_from_merchant_container),
+        (30, ExtraData::differs_from_levelled_creature_modifier),
+        (63, ExtraData::differs_from_poison),
+        (107, ExtraData::differs_from_primitive),
+    ];
+
+    fn direct_entry(data_type: u8, bits: u32) -> ExtraData {
+        match data_type {
+            59 => ExtraData::ExtraDataValue3B(ExtraDataValue3B::new(bits)),
+            81 => ExtraData::ExtraDataValue51(ExtraDataValue51::new(bits)),
+            60 => ExtraData::ExtraDataValue3C(ExtraDataValue3C::new(bits as i32)),
+            30 => ExtraData::ExtraDataValue1E(ExtraDataValue1E::new(bits as i32)),
+            63 => ExtraData::ExtraPoison(ExtraPoison::new(bits)),
+            107 => ExtraData::ExtraPrimitive(ExtraPrimitive::new(bits)),
+            _ => panic!("not a direct-compare kind: {data_type}"),
+        }
+    }
+
+    #[test]
+    fn direct_compare_table_covers_every_row() {
+        assert_eq!(DIRECT_COMPARE_TABLE.len(), 6);
+        let mut types: Vec<u8> = DIRECT_COMPARE_TABLE.iter().map(|e| e.0).collect();
+        types.sort_unstable(); types.dedup();
+        assert_eq!(types, vec![30, 59, 60, 63, 81, 107]);
+        for (data_type, _) in DIRECT_COMPARE_TABLE {
+            assert_eq!(direct_entry(*data_type, 0).type_id(), *data_type);
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_matches_on_equal_payload() {
+        for (data_type, compare) in DIRECT_COMPARE_TABLE {
+            let entry = direct_entry(*data_type, 0xCAFE_BABE);
+            let other = direct_entry(*data_type, 0xCAFE_BABE);
+            assert!(!compare(&entry, Some(&other)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_differs_on_unequal_payload() {
+        for (data_type, compare) in DIRECT_COMPARE_TABLE {
+            let entry = direct_entry(*data_type, 0xCAFE_BABE);
+            let other = direct_entry(*data_type, 0xCAFE_BABF);
+            assert!(compare(&entry, Some(&other)), "type {data_type}");
+            let high_bit = direct_entry(*data_type, 0x4AFE_BABE);
+            assert!(compare(&entry, Some(&high_bit)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_differs_when_cast_fails() {
+        for (data_type, compare) in DIRECT_COMPARE_TABLE {
+            let entry = direct_entry(*data_type, 0xCAFE_BABE);
+            assert!(compare(&entry, None), "type {data_type}");
+            let wrong = ExtraData::ExtraDataValue20(ExtraDataValue20::new(0xCAFE_BABE_u32 as i32));
+            assert!(compare(&entry, Some(&wrong)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_direct_compare_ignores_receiver_type() {
+        // The direct family has NO base comparison: a receiver of a
+        // different type whose payload dword equals the kind
+        // entry's does NOT differ. An implementation with a base
+        // step (or delegating to the generic comparison) reports a
+        // difference here and fails. The receiver is planted as a
+        // non-kind entry that carries a payload dword (type 32).
+        for (data_type, compare) in DIRECT_COMPARE_TABLE {
+            let receiver = ExtraData::ExtraDataValue20(ExtraDataValue20::new(0xCAFE_BABE_u32 as i32));
+            let other = direct_entry(*data_type, 0xCAFE_BABE);
+            assert!(!compare(&receiver, Some(&other)), "type {data_type}");
+            let other2 = direct_entry(*data_type, 0xCAFE_BABF);
+            assert!(compare(&receiver, Some(&other2)), "type {data_type}");
+        }
+    }
+
+    // ---------- new pins for this re-home ----------
+    #[test]
+    fn new_triple_variants_round_trip_through_list_paths() {
+        for (data_type, ctor) in [(125u8, ExtraData::new_for_type_125 as fn(i32, u8, u32) -> ExtraData),
+                                  (138u8, ExtraData::new_for_type_138 as fn(i32, u8, u32) -> ExtraData)] {
+            let mut list = ExtraDataList::new();
+            list.add(ctor(0x1020_3040, 0x7E, 0x5060_7080));
+            assert!(list.has_type(data_type), "type {data_type}");
+            let found = list.get_by_type(data_type).unwrap();
+            assert_eq!(found.type_id(), data_type);
+            assert_eq!(
+                found.triple(),
+                Some(ExtraDataTriple { id: 0x1020_3040, flag: 0x7E, value: 0x5060_7080 }),
+                "type {data_type}"
+            );
+            let setter: fn(&mut ExtraDataList, ExtraDataTriple) = if data_type == 125 {
+                ExtraDataList::set_or_remove_triple_for_type_125
+            } else {
+                ExtraDataList::set_or_remove_triple_for_type_138
+            };
+            setter(&mut list, ExtraDataTriple { id: -1, flag: 0, value: 0 });
+            assert!(list.get_by_type(data_type).is_none(), "type {data_type}");
+            assert!(!list.has_type(data_type), "type {data_type}");
+        }
+        // The typed getters resolve the new variants too.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_125(3, 4, 5));
+        list.add(ExtraData::new_for_type_138(6, 7, 8));
+        assert_eq!(list.get_extra_triple7_d().map(|v| (v.value, v.flag, v.extra)), Some((3, 4, 5)));
+        assert_eq!(list.get_extra_triple8_a().map(|v| (v.value, v.flag, v.extra)), Some((6, 7, 8)));
+    }
+
+    #[test]
+    fn lev_crea_payload_dword_projects_through_new_arm() {
+        let negative = ExtraData::ExtraDataValue1E(ExtraDataValue1E::new(-1));
+        assert_eq!(negative.payload_dword_at(0xC), Some(0xFFFF_FFFF));
+        let high_bit = ExtraData::ExtraDataValue1E(ExtraDataValue1E::new(0x89AB_CDEF_u32 as i32));
+        assert_eq!(high_bit.payload_dword_at(0xC), Some(0x89AB_CDEF));
+    }
+
+    #[test]
+    fn excluded_triple_type_131_is_not_claimed() {
+        // Type 131 is excluded from this re-home: it appears in no
+        // triple read, set or construct table, and the three tables
+        // between them cover exactly the five re-homed types.
+        const EXCLUDED_TRIPLE_TYPES: &[u8] = &[131];
+        for excluded in EXCLUDED_TRIPLE_TYPES {
+            assert!(TRIPLE_READ_TABLE.iter().all(|(t, _)| t != excluded));
+            assert!(TRIPLE_SET_TABLE.iter().all(|(t, _)| t != excluded));
+            assert!(TRIPLE_CTOR_TABLE.iter().all(|(t, _)| t != excluded));
+        }
+        let mut covered: Vec<u8> = TRIPLE_READ_TABLE.iter().map(|e| e.0).collect();
+        covered.sort_unstable(); covered.dedup();
+        assert_eq!(covered, vec![79, 125, 134, 135, 138]);
+    }
+
+    #[test]
+    fn triple_projection_is_none_for_non_triple_variants() {
+        let count = ExtraData::ExtraCount(ExtraCount::new(9));
+        assert_eq!(count.triple(), None);
+        let mut count2 = count.clone();
+        assert!(!count2.set_triple(ExtraDataTriple { id: 1, flag: 2, value: 3 }));
+        // The excluded type 131 variant is not armed either.
+        let idle = ExtraData::ExtraWeaponIdleSound(ExtraWeaponIdleSound::new(0xCAFE_BABE));
+        assert_eq!(idle.triple(), None);
+        let mut idle2 = idle.clone();
+        assert!(!idle2.set_triple(ExtraDataTriple { id: 1, flag: 2, value: 3 }));
     }
 }
