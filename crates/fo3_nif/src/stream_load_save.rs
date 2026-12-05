@@ -26,6 +26,17 @@
 //! The quaternion-transform sub-object value is represented by its own
 //! field sequence (translation, rotation, scale), which is the sequence
 //! its LoadBinary/SaveBinary performs for the modern stream layout.
+//!
+//! A third group is the blend-interpolator family and the key-data
+//! classes. The blend interpolator's LoadBinary has three stream
+//! version regimes with different field encodings (byte, u16 and i32
+//! forms of the same fields, with a sentinel conversion on the i32
+//! forms); its accumulated-transform subclass loops over a second,
+//! wider item array. The key-data classes dispatch through per-type
+//! create/fill function tables and a per-type key-size table, all of
+//! which the caller supplies as a single key-group loader callback;
+//! the stream-visible sequence (key count, the version-gated key type,
+//! then the key bytes the callback consumes) is in the port body.
 
 use crate::stream::BinaryStream;
 
@@ -522,6 +533,103 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
         ops: &[
             StreamOp::Field("time"),
             StreamOp::ConditionalField("text"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "BSOrderedNode",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::SubObject("bound"),
+            StreamOp::ConditionalField("static_bound"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendInterpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("flags"),
+            StreamOp::ConditionalField("array_size"),
+            StreamOp::ConditionalField("weight_threshold"),
+            StreamOp::ConditionalField("interp_count"),
+            StreamOp::ConditionalField("single_index"),
+            StreamOp::ConditionalField("high_priority"),
+            StreamOp::ConditionalField("next_high_priority"),
+            StreamOp::ConditionalField("single_time"),
+            StreamOp::ConditionalField("high_sum_of_weights"),
+            StreamOp::ConditionalField("next_high_sum_of_weights"),
+            StreamOp::ConditionalField("high_ease_spinner"),
+            StreamOp::ConditionalField("items"),
+            StreamOp::ConditionalLink("single_interpolator"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendInterpolator",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("flags"),
+            StreamOp::Field("entry_count"),
+            StreamOp::Field("weight_threshold"),
+            StreamOp::ConditionalField("interp_count"),
+            StreamOp::ConditionalField("single_index"),
+            StreamOp::ConditionalField("high_priority"),
+            StreamOp::ConditionalField("next_high_priority"),
+            StreamOp::ConditionalField("single_time"),
+            StreamOp::ConditionalField("high_sum_of_weights"),
+            StreamOp::ConditionalField("next_high_sum_of_weights"),
+            StreamOp::ConditionalField("high_ease_spinner"),
+            StreamOp::ConditionalField("items"),
+            StreamOp::ConditionalLink("single_interpolator"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendAccumTransformInterpolator",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("transform_items"),
+            StreamOp::SubObject("accumulated_transform"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBlendAccumTransformInterpolator",
+        is_load: false,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::ConditionalField("transform_items"),
+            StreamOp::SubObject("accumulated_transform"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiColorData",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("num_keys"),
+            StreamOp::ConditionalField("key_type"),
+            StreamOp::ConditionalField("keys"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiBoolData",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("num_keys"),
+            StreamOp::ConditionalField("key_type"),
+            StreamOp::ConditionalField("keys"),
+        ],
+    },
+    LoadSaveSpec {
+        class_name: "NiPosData",
+        is_load: true,
+        ops: &[
+            StreamOp::BaseCall,
+            StreamOp::Field("num_keys"),
+            StreamOp::ConditionalField("key_type"),
+            StreamOp::ConditionalField("keys"),
         ],
     },
 ];
@@ -1734,6 +1842,402 @@ pub fn load_timed_text_entry(
     TimedTextEntryFields { time }
 }
 
+
+/// BSOrderedNode's own fields: the bound sub-object (supplied by the
+/// caller as its own load callback), then the static-bound byte. The
+/// byte is read from the stream only when the stream version is above
+/// 23; on older streams it is set to 1 without reading.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct OrderedNodeFields {
+    pub static_bound: u8,
+}
+
+pub fn load_bs_ordered_node(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    bound_load: &mut dyn FnMut(&mut BinaryStream),
+) -> OrderedNodeFields {
+    base_load(stream);
+    bound_load(stream);
+    let static_bound = if stream_version > 23 {
+        stream.read_u8()
+    } else {
+        1
+    };
+    OrderedNodeFields { static_bound }
+}
+
+/// One loaded item of the blend interpolator's array: the controller
+/// interpolator resolved from the stream, then the weight, the
+/// normalized weight, the priority and the ease spinner. On load the
+/// priority is stored in the stream as a 32-bit value and converted
+/// with the sentinel rule below, although SaveBinary writes it back
+/// as a single byte.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BlendInterpItemLoadFields {
+    pub controller_interpolator: u32,
+    pub weight: f32,
+    pub normalized_weight: f32,
+    pub priority: u8,
+    pub ease_spinner: f32,
+}
+
+/// The sentinel conversion the original applies to the 32-bit forms
+/// of the priority fields: the most negative 32-bit value becomes
+/// -128 (byte 0x80); any other value is truncated to its low byte.
+fn priority_from_u32(raw: u32) -> u8 {
+    if raw == 0x8000_0000 {
+        0x80
+    } else {
+        raw as u8
+    }
+}
+
+fn priority_from_i32(raw: i32) -> i8 {
+    if raw == i32::MIN {
+        -128
+    } else {
+        raw as i8
+    }
+}
+
+fn load_blend_interp_item(
+    stream: &mut BinaryStream,
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+) -> BlendInterpItemLoadFields {
+    let controller_interpolator = resolve_object(stream);
+    let weight = read_float(stream);
+    let normalized_weight = read_float(stream);
+    let priority = priority_from_u32(stream.read_u32());
+    let ease_spinner = read_float(stream);
+    BlendInterpItemLoadFields {
+        controller_interpolator,
+        weight,
+        normalized_weight,
+        priority,
+        ease_spinner,
+    }
+}
+
+/// NiBlendInterpolator's own fields. Its LoadBinary has three stream
+/// version regimes, so the loader takes the object's current field
+/// state and returns the updated state: fields a regime does not read
+/// keep their current values, exactly as the original leaves the
+/// corresponding members untouched.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BlendInterpolatorFields {
+    pub flags: u8,
+    pub array_size: u8,
+    pub interp_count: u8,
+    pub single_index: u8,
+    pub high_priority: i8,
+    pub next_high_priority: i8,
+    pub weight_threshold: f32,
+    pub single_time: f32,
+    pub high_sum_of_weights: f32,
+    pub next_high_sum_of_weights: f32,
+    pub high_ease_spinner: f32,
+    pub items: Vec<BlendInterpItemLoadFields>,
+    pub single_interpolator: u32,
+}
+
+pub fn load_blend_interpolator(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+    mut fields: BlendInterpolatorFields,
+) -> BlendInterpolatorFields {
+    base_load(stream);
+    if stream_version >= 0x0a01_0070 {
+        fields.flags = stream.read_u8() & !4;
+        fields.array_size = stream.read_u8();
+        fields.weight_threshold = read_float(stream);
+        if fields.flags & 1 == 0 {
+            fields.interp_count = stream.read_u8();
+            fields.single_index = stream.read_u8();
+            fields.high_priority = stream.read_u8() as i8;
+            fields.next_high_priority = stream.read_u8() as i8;
+            fields.single_time = read_float(stream);
+            fields.high_sum_of_weights = read_float(stream);
+            fields.next_high_sum_of_weights = read_float(stream);
+            fields.high_ease_spinner = read_float(stream);
+            fields.items = (0..fields.array_size)
+                .map(|_| load_blend_interp_item(stream, resolve_object))
+                .collect();
+            fields.single_interpolator = resolve_object(stream);
+        } else {
+            // The array is allocated but not read in this branch; the
+            // port default-fills it to the allocated size.
+            fields.items = vec![BlendInterpItemLoadFields::default(); fields.array_size as usize];
+        }
+        return fields;
+    }
+    if stream_version < 0x0a01_006e {
+        fields.array_size = stream.read_u16() as u8;
+        // The legacy count stored beside the size is read and
+        // discarded; the live count is read again further down.
+        let _discarded_count = stream.read_u16();
+    } else {
+        fields.array_size = stream.read_u8();
+    }
+    fields.items = (0..fields.array_size)
+        .map(|_| load_blend_interp_item(stream, resolve_object))
+        .collect();
+    if stream.read_u8() != 0 {
+        fields.flags |= 1;
+    } else {
+        fields.flags &= !1;
+    }
+    fields.weight_threshold = read_float(stream);
+    if stream.read_u8() != 0 {
+        fields.flags |= 2;
+    } else {
+        fields.flags &= !2;
+    }
+    if stream_version < 0x0a01_006e {
+        fields.interp_count = stream.read_u16() as u8;
+        fields.single_index = stream.read_u16() as u8;
+    } else {
+        fields.interp_count = stream.read_u8();
+        fields.single_index = stream.read_u8();
+    }
+    if stream_version >= 0x0a01_006c {
+        fields.single_interpolator = resolve_object(stream);
+        fields.single_time = read_float(stream);
+    }
+    if stream_version < 0x0a01_006e {
+        fields.high_priority = priority_from_i32(stream.read_i32());
+        fields.next_high_priority = priority_from_i32(stream.read_i32());
+    } else {
+        fields.high_priority = stream.read_u8() as i8;
+        fields.next_high_priority = stream.read_u8() as i8;
+    }
+    fields
+}
+
+/// NiBlendInterpolator's fields as written by its SaveBinary: the
+/// flags byte, the entry-count byte and the weight threshold first;
+/// when the single-interpolator flag (bit 0) is set the body ends
+/// there, otherwise the four priority bytes, the four floats, every
+/// array item (through the item SaveBinary already in this module)
+/// and finally the single interpolator's link ID follow.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BlendInterpolatorSaveFields {
+    pub flags: u8,
+    pub entry_count: u8,
+    pub weight_threshold: f32,
+    pub interp_count: u8,
+    pub single_index: u8,
+    pub high_priority: i8,
+    pub next_high_priority: i8,
+    pub single_time: f32,
+    pub high_sum_of_weights: f32,
+    pub next_high_sum_of_weights: f32,
+    pub high_ease_spinner: f32,
+    pub items: Vec<BlendInterpItemFields>,
+}
+
+pub fn save_blend_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_item_link: &mut dyn FnMut(&mut BinaryStream),
+    save_single_link: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BlendInterpolatorSaveFields,
+) {
+    base_save(stream);
+    stream.write_u8(fields.flags);
+    stream.write_u8(fields.entry_count);
+    write_float(stream, fields.weight_threshold);
+    if fields.flags & 1 != 0 {
+        return;
+    }
+    stream.write_u8(fields.interp_count);
+    stream.write_u8(fields.single_index);
+    stream.write_u8(fields.high_priority as u8);
+    stream.write_u8(fields.next_high_priority as u8);
+    write_float(stream, fields.single_time);
+    write_float(stream, fields.high_sum_of_weights);
+    write_float(stream, fields.next_high_sum_of_weights);
+    write_float(stream, fields.high_ease_spinner);
+    for item in &fields.items {
+        save_blend_interp_item(stream, save_item_link, item);
+    }
+    save_single_link(stream);
+}
+
+/// One item of the accumulated-transform interpolator's second array:
+/// two quaternion transforms, then the 3x3 matrix (nine floats, row
+/// by row), at a stride of 0x68 bytes in the original.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct AccumTransformItemFields {
+    pub first_transform: QuatTransformValue,
+    pub second_transform: QuatTransformValue,
+    pub matrix: [f32; 9],
+}
+
+/// NiBlendAccumTransformInterpolator's own fields, read after the
+/// blend-interpolator portion: one transform item per array entry
+/// (the entry count is the blend portion's array size), then the
+/// accumulated transform itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BlendAccumTransformFields {
+    pub blend: BlendInterpolatorFields,
+    pub items: Vec<AccumTransformItemFields>,
+    pub accumulated_transform: QuatTransformValue,
+}
+
+pub fn load_blend_accum_transform_interpolator(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
+    current_blend: BlendInterpolatorFields,
+) -> BlendAccumTransformFields {
+    let blend = load_blend_interpolator(
+        stream,
+        stream_version,
+        base_load,
+        resolve_object,
+        current_blend,
+    );
+    let items = (0..blend.array_size)
+        .map(|_| AccumTransformItemFields {
+            first_transform: load_quat_transform_binary(stream, stream_version),
+            second_transform: load_quat_transform_binary(stream, stream_version),
+            matrix: read_float_array(stream),
+        })
+        .collect();
+    let accumulated_transform = load_quat_transform_binary(stream, stream_version);
+    BlendAccumTransformFields {
+        blend,
+        items,
+        accumulated_transform,
+    }
+}
+
+/// NiBlendAccumTransformInterpolator's SaveBinary: the
+/// blend-interpolator SaveBinary first, then each transform item,
+/// then the accumulated transform.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BlendAccumTransformSaveFields {
+    pub blend: BlendInterpolatorSaveFields,
+    pub items: Vec<AccumTransformItemFields>,
+    pub accumulated_transform: QuatTransformValue,
+}
+
+pub fn save_blend_accum_transform_interpolator(
+    stream: &mut BinaryStream,
+    base_save: &mut dyn FnMut(&mut BinaryStream),
+    save_item_link: &mut dyn FnMut(&mut BinaryStream),
+    save_single_link: &mut dyn FnMut(&mut BinaryStream),
+    fields: &BlendAccumTransformSaveFields,
+) {
+    save_blend_interpolator(
+        stream,
+        base_save,
+        save_item_link,
+        save_single_link,
+        &fields.blend,
+    );
+    for item in &fields.items {
+        save_quat_transform(stream, &item.first_transform);
+        save_quat_transform(stream, &item.second_transform);
+        write_float_array(stream, &item.matrix);
+    }
+    save_quat_transform(stream, &fields.accumulated_transform);
+}
+
+/// The loaded state of one key-data class (NiColorData, NiBoolData,
+/// NiPosData): the key count, the key type, the per-type key data
+/// size and the raw key bytes. The original dispatches through
+/// per-type create/fill function tables (and, for the colour class,
+/// a setter-internal size table); the caller supplies that whole
+/// dispatch as one key-group loader callback, which consumes the key
+/// bytes from the stream and returns them with the key data size.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct KeyDataFields {
+    pub num_keys: u32,
+    pub key_type: u32,
+    pub key_data_size: u8,
+    pub keys: Vec<u8>,
+}
+
+/// NiColorData's LoadBinary: the object base call, the key count,
+/// and — only when the count is positive — the key type (read
+/// unconditionally) and the key group itself.
+pub fn load_color_data(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    load_key_group: &mut dyn FnMut(&mut BinaryStream, u32, u32) -> (Vec<u8>, u8),
+) -> KeyDataFields {
+    base_load(stream);
+    let num_keys = stream.read_u32();
+    let mut fields = KeyDataFields {
+        num_keys,
+        ..Default::default()
+    };
+    if num_keys > 0 {
+        fields.key_type = stream.read_u32();
+        let (keys, key_data_size) = load_key_group(stream, fields.key_type, num_keys);
+        fields.keys = keys;
+        fields.key_data_size = key_data_size;
+    }
+    fields
+}
+
+/// NiBoolData's LoadBinary: the object base call, the key count, and
+/// — only when the count is positive — the key type and the key
+/// group. The key type defaults to the step-key type (5) and is read
+/// from the stream only on versions from 0x0a010068 on.
+pub fn load_bool_data(
+    stream: &mut BinaryStream,
+    stream_version: u32,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    load_key_group: &mut dyn FnMut(&mut BinaryStream, u32, u32) -> (Vec<u8>, u8),
+) -> KeyDataFields {
+    base_load(stream);
+    let num_keys = stream.read_u32();
+    let mut fields = KeyDataFields {
+        num_keys,
+        key_type: 5,
+        ..Default::default()
+    };
+    if num_keys > 0 {
+        if stream_version >= 0x0a01_0068 {
+            fields.key_type = stream.read_u32();
+        }
+        let (keys, key_data_size) = load_key_group(stream, fields.key_type, num_keys);
+        fields.keys = keys;
+        fields.key_data_size = key_data_size;
+    }
+    fields
+}
+
+/// NiPosData's LoadBinary: the object base call, the key count, and
+/// — only when the count is positive — the key type (read
+/// unconditionally, with no version gate) and the key group itself.
+pub fn load_pos_data(
+    stream: &mut BinaryStream,
+    base_load: &mut dyn FnMut(&mut BinaryStream),
+    load_key_group: &mut dyn FnMut(&mut BinaryStream, u32, u32) -> (Vec<u8>, u8),
+) -> KeyDataFields {
+    base_load(stream);
+    let num_keys = stream.read_u32();
+    let mut fields = KeyDataFields {
+        num_keys,
+        ..Default::default()
+    };
+    if num_keys > 0 {
+        fields.key_type = stream.read_u32();
+        let (keys, key_data_size) = load_key_group(stream, fields.key_type, num_keys);
+        fields.keys = keys;
+        fields.key_data_size = key_data_size;
+    }
+    fields
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1749,15 +2253,15 @@ mod tests {
     }
 
     #[test]
-    fn spec_table_covers_fifty_nine_rows_with_unique_entries() {
-        assert_eq!(LOAD_SAVE_SPECS.len(), 59);
+    fn spec_table_covers_sixty_seven_rows_with_unique_entries() {
+        assert_eq!(LOAD_SAVE_SPECS.len(), 67);
         let mut keys: Vec<(&str, bool)> = LOAD_SAVE_SPECS
             .iter()
             .map(|s| (s.class_name, s.is_load))
             .collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 59);
+        assert_eq!(keys.len(), 67);
         assert!(LOAD_SAVE_SPECS.iter().all(|s| !s.ops.is_empty()));
         // Every row except NiColor SaveBinary, NiPoint2 LoadBinary,
         // NiTransform LoadBinary, BooleanKey LoadBinary, the blend
@@ -2860,5 +3364,443 @@ mod tests {
         let fields = load_timed_text_entry(&mut stream, 0x1401_0001, &mut fixed, &mut table);
         assert_eq!(fields.time, 4.5);
         assert_eq!(stream.position(), 5);
+    }
+
+    #[test]
+    fn bs_ordered_node_load_reads_static_bound_only_above_version_23() {
+        let mut stream = BinaryStream::from_buffer(vec![0xAA, 0xBB, 0x7F]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut bound = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xBB);
+        };
+        let fields = load_bs_ordered_node(&mut stream, 24, &mut base, &mut bound);
+        assert_eq!(fields.static_bound, 0x7F);
+        assert_eq!(stream.position(), 3);
+
+        let mut stream = BinaryStream::from_buffer(vec![0xAA, 0xBB, 0x7F]);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut bound = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xBB);
+        };
+        let fields = load_bs_ordered_node(&mut stream, 23, &mut base, &mut bound);
+        assert_eq!(fields.static_bound, 1);
+        assert_eq!(stream.position(), 2);
+    }
+
+    #[test]
+    fn blend_interpolator_load_modern_regime_reads_full_sequence() {
+        let mut data = vec![0xAAu8, 0x06, 1];
+        data.extend(floats_bytes(&[0.5]));
+        data.extend([3u8, 1, 0xFE, 5]);
+        data.extend(floats_bytes(&[1.5, 2.5, 3.5, 4.5]));
+        data.extend(10u32.to_le_bytes());
+        data.extend(floats_bytes(&[0.25, 0.75]));
+        data.extend(0x8000_0000u32.to_le_bytes());
+        data.extend(floats_bytes(&[9.0]));
+        data.extend(20u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32() + 1000;
+        let fields = load_blend_interpolator(
+            &mut stream,
+            0x0a01_0070,
+            &mut base,
+            &mut resolve,
+            BlendInterpolatorFields::default(),
+        );
+        assert_eq!(fields.flags, 0x02);
+        assert_eq!(fields.array_size, 1);
+        assert_eq!(fields.weight_threshold, 0.5);
+        assert_eq!(fields.interp_count, 3);
+        assert_eq!(fields.single_index, 1);
+        assert_eq!(fields.high_priority, -2);
+        assert_eq!(fields.next_high_priority, 5);
+        assert_eq!(fields.single_time, 1.5);
+        assert_eq!(fields.high_sum_of_weights, 2.5);
+        assert_eq!(fields.next_high_sum_of_weights, 3.5);
+        assert_eq!(fields.high_ease_spinner, 4.5);
+        assert_eq!(fields.items.len(), 1);
+        assert_eq!(fields.items[0].controller_interpolator, 1010);
+        assert_eq!(fields.items[0].weight, 0.25);
+        assert_eq!(fields.items[0].normalized_weight, 0.75);
+        assert_eq!(fields.items[0].priority, 0x80);
+        assert_eq!(fields.items[0].ease_spinner, 9.0);
+        assert_eq!(fields.single_interpolator, 1020);
+        assert_eq!(stream.position(), 51);
+    }
+
+    #[test]
+    fn blend_interpolator_load_modern_single_flag_stops_after_threshold() {
+        let mut data = vec![0xAAu8, 0x01, 2];
+        data.extend(floats_bytes(&[0.5]));
+        data.extend([0xEEu8; 8]);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |_: &mut BinaryStream| -> u32 {
+            panic!("no resolution runs when the single flag is set")
+        };
+        let current = BlendInterpolatorFields {
+            single_interpolator: 77,
+            single_time: 6.25,
+            ..Default::default()
+        };
+        let fields = load_blend_interpolator(&mut stream, 0x0a01_0070, &mut base, &mut resolve, current);
+        assert_eq!(fields.flags, 1);
+        assert_eq!(fields.array_size, 2);
+        assert_eq!(fields.weight_threshold, 0.5);
+        assert_eq!(fields.items.len(), 2);
+        assert_eq!(fields.items[0], BlendInterpItemLoadFields::default());
+        assert_eq!(fields.single_interpolator, 77);
+        assert_eq!(fields.single_time, 6.25);
+        assert_eq!(stream.position(), 7);
+    }
+
+    #[test]
+    fn blend_interpolator_load_legacy_regime_uses_wide_encodings() {
+        // Version 0x0a01006d: below 0x0a01006e and 0x0a010070, at or
+        // above 0x0a01006c.
+        let mut data = vec![0xAAu8];
+        data.extend(0x0201u16.to_le_bytes());
+        data.extend(0xBEEFu16.to_le_bytes());
+        data.extend(7u32.to_le_bytes());
+        data.extend(floats_bytes(&[1.0, 2.0]));
+        data.extend(0x1234_5678u32.to_le_bytes());
+        data.extend(floats_bytes(&[3.0]));
+        data.push(1u8);
+        data.extend(floats_bytes(&[0.25]));
+        data.push(0u8);
+        data.extend(0x0309u16.to_le_bytes());
+        data.extend(0x0402u16.to_le_bytes());
+        data.extend(8u32.to_le_bytes());
+        data.extend(floats_bytes(&[7.5]));
+        data.extend(i32::MIN.to_le_bytes());
+        data.extend(300i32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32() + 1000;
+        let current = BlendInterpolatorFields {
+            flags: 0x04,
+            ..Default::default()
+        };
+        let fields = load_blend_interpolator(&mut stream, 0x0a01_006d, &mut base, &mut resolve, current);
+        assert_eq!(fields.flags, 0x05);
+        assert_eq!(fields.array_size, 1);
+        assert_eq!(fields.items.len(), 1);
+        assert_eq!(fields.items[0].controller_interpolator, 1007);
+        assert_eq!(fields.items[0].priority, 0x78);
+        assert_eq!(fields.weight_threshold, 0.25);
+        assert_eq!(fields.interp_count, 9);
+        assert_eq!(fields.single_index, 2);
+        assert_eq!(fields.single_interpolator, 1008);
+        assert_eq!(fields.single_time, 7.5);
+        assert_eq!(fields.high_priority, -128);
+        assert_eq!(fields.next_high_priority, 44);
+        assert_eq!(stream.position(), 51);
+    }
+
+    #[test]
+    fn blend_interpolator_load_mid_regime_uses_byte_encodings() {
+        // Version 0x0a01006f: at or above 0x0a01006e, below 0x0a010070.
+        let mut data = vec![0xAAu8, 0];
+        data.push(0u8);
+        data.extend(floats_bytes(&[1.25]));
+        data.push(1u8);
+        data.extend([4u8, 2]);
+        data.extend(3u32.to_le_bytes());
+        data.extend(floats_bytes(&[8.5]));
+        data.extend([0xFBu8, 6]);
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32() + 1000;
+        let fields = load_blend_interpolator(
+            &mut stream,
+            0x0a01_006f,
+            &mut base,
+            &mut resolve,
+            BlendInterpolatorFields::default(),
+        );
+        assert_eq!(fields.flags, 2);
+        assert_eq!(fields.array_size, 0);
+        assert!(fields.items.is_empty());
+        assert_eq!(fields.weight_threshold, 1.25);
+        assert_eq!(fields.interp_count, 4);
+        assert_eq!(fields.single_index, 2);
+        assert_eq!(fields.high_priority, -5);
+        assert_eq!(fields.next_high_priority, 6);
+        assert_eq!(fields.single_interpolator, 1003);
+        assert_eq!(fields.single_time, 8.5);
+        assert_eq!(stream.position(), 20);
+    }
+
+    #[test]
+    fn blend_interpolator_save_writes_full_sequence_and_single_short_form() {
+        let fields = BlendInterpolatorSaveFields {
+            flags: 0,
+            entry_count: 1,
+            weight_threshold: 0.5,
+            interp_count: 3,
+            single_index: 1,
+            high_priority: -2,
+            next_high_priority: 5,
+            single_time: 1.5,
+            high_sum_of_weights: 2.5,
+            next_high_sum_of_weights: 3.5,
+            high_ease_spinner: 4.5,
+            items: vec![BlendInterpItemFields {
+                weight: 0.25,
+                normalized_weight: 0.75,
+                priority: 3,
+                ease_spinner: 1.5,
+            }],
+        };
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut item_link = |s: &mut BinaryStream| {
+            s.write_u32(0x1111_1111);
+        };
+        let mut single_link = |s: &mut BinaryStream| {
+            s.write_u32(0x2222_2222);
+        };
+        save_blend_interpolator(&mut stream, &mut base, &mut item_link, &mut single_link, &fields);
+        let mut expected = vec![0xAAu8, 0, 1];
+        expected.extend(floats_bytes(&[0.5]));
+        expected.extend([3u8, 1, 0xFE, 5]);
+        expected.extend(floats_bytes(&[1.5, 2.5, 3.5, 4.5]));
+        expected.extend(0x1111_1111u32.to_le_bytes());
+        expected.extend(floats_bytes(&[0.25, 0.75]));
+        expected.push(3u8);
+        expected.extend(floats_bytes(&[1.5]));
+        expected.extend(0x2222_2222u32.to_le_bytes());
+        assert_eq!(stream.buffer(), expected.as_slice());
+
+        let single = BlendInterpolatorSaveFields {
+            flags: 1,
+            entry_count: 2,
+            weight_threshold: 0.5,
+            ..Default::default()
+        };
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |s: &mut BinaryStream| {
+            s.write_u8(0xAA);
+        };
+        let mut item_link = |_: &mut BinaryStream| {
+            panic!("no item link is written when the single flag is set")
+        };
+        let mut single_link = |_: &mut BinaryStream| {
+            panic!("no single link is written when the single flag is set")
+        };
+        save_blend_interpolator(&mut stream, &mut base, &mut item_link, &mut single_link, &single);
+        let mut expected = vec![0xAAu8, 1, 2];
+        expected.extend(floats_bytes(&[0.5]));
+        assert_eq!(stream.buffer(), expected.as_slice());
+    }
+
+    #[test]
+    fn blend_accum_transform_load_reads_items_then_accumulated() {
+        let mut data = vec![0xAAu8, 0x00, 1];
+        data.extend(floats_bytes(&[0.5]));
+        data.extend([0u8, 0, 0, 0]);
+        data.extend(floats_bytes(&[0.0, 0.0, 0.0, 0.0]));
+        data.extend(5u32.to_le_bytes());
+        data.extend(floats_bytes(&[0.0, 0.0]));
+        data.extend(0x8000_0000u32.to_le_bytes());
+        data.extend(floats_bytes(&[0.0]));
+        data.extend(6u32.to_le_bytes());
+        // Transform item: first transform, second transform, matrix.
+        data.extend(floats_bytes(&[1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0, 2.0]));
+        data.extend(floats_bytes(&[4.0, 5.0, 6.0, 0.0, 0.0, 1.0, 0.0, 3.0]));
+        data.extend(floats_bytes(&[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]));
+        // Accumulated transform.
+        data.extend(floats_bytes(&[7.0, 8.0, 9.0, 0.0, 1.0, 0.0, 0.0, 4.0]));
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut resolve = |s: &mut BinaryStream| s.read_u32();
+        let fields = load_blend_accum_transform_interpolator(
+            &mut stream,
+            0x0a01_0070,
+            &mut base,
+            &mut resolve,
+            BlendInterpolatorFields::default(),
+        );
+        assert_eq!(fields.items.len(), 1);
+        assert_eq!(fields.items[0].first_transform.translation, [1.0, 2.0, 3.0]);
+        assert_eq!(fields.items[0].first_transform.scale, 2.0);
+        assert_eq!(fields.items[0].second_transform.translation, [4.0, 5.0, 6.0]);
+        assert_eq!(fields.items[0].second_transform.scale, 3.0);
+        assert_eq!(
+            fields.items[0].matrix,
+            [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        );
+        assert_eq!(fields.accumulated_transform.translation, [7.0, 8.0, 9.0]);
+        assert_eq!(fields.accumulated_transform.scale, 4.0);
+        assert_eq!(stream.position(), 183);
+    }
+
+    #[test]
+    fn blend_accum_transform_save_round_trips_through_load() {
+        let fields = BlendAccumTransformSaveFields {
+            blend: BlendInterpolatorSaveFields {
+                flags: 1,
+                entry_count: 1,
+                weight_threshold: 0.5,
+                ..Default::default()
+            },
+            items: vec![AccumTransformItemFields {
+                first_transform: QuatTransformValue {
+                    translation: [1.0, 2.0, 3.0],
+                    rotation: [0.0, 0.0, 0.0, 1.0],
+                    scale: 2.0,
+                },
+                second_transform: QuatTransformValue {
+                    translation: [4.0, 5.0, 6.0],
+                    rotation: [0.0, 0.0, 1.0, 0.0],
+                    scale: 3.0,
+                },
+                matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+            }],
+            accumulated_transform: QuatTransformValue {
+                translation: [7.0, 8.0, 9.0],
+                rotation: [0.0, 1.0, 0.0, 0.0],
+                scale: 4.0,
+            },
+        };
+        let mut stream = BinaryStream::new_empty();
+        let mut base = |_: &mut BinaryStream| {};
+        let mut item_link = |_: &mut BinaryStream| {};
+        let mut single_link = |_: &mut BinaryStream| {};
+        save_blend_accum_transform_interpolator(
+            &mut stream,
+            &mut base,
+            &mut item_link,
+            &mut single_link,
+            &fields,
+        );
+        // Blend short form (6 bytes) + one item (32 + 32 + 36) +
+        // accumulated transform (32).
+        assert_eq!(stream.buffer().len(), 6 + 100 + 32);
+
+        let mut read_stream = BinaryStream::from_buffer(stream.into_buffer());
+        let mut base = |_: &mut BinaryStream| {};
+        let mut resolve = |_: &mut BinaryStream| 0;
+        let loaded = load_blend_accum_transform_interpolator(
+            &mut read_stream,
+            0x0a01_0070,
+            &mut base,
+            &mut resolve,
+            BlendInterpolatorFields::default(),
+        );
+        assert_eq!(loaded.items, fields.items);
+        assert_eq!(loaded.accumulated_transform, fields.accumulated_transform);
+    }
+
+    #[test]
+    fn color_data_load_reads_type_and_group_only_when_keys_exist() {
+        let mut data = vec![0xAAu8];
+        data.extend(3u32.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut group = |_: &mut BinaryStream, key_type: u32, count: u32| {
+            assert_eq!(key_type, 2);
+            assert_eq!(count, 3);
+            (vec![9u8; 6], 20u8)
+        };
+        let fields = load_color_data(&mut stream, &mut base, &mut group);
+        assert_eq!(fields.num_keys, 3);
+        assert_eq!(fields.key_type, 2);
+        assert_eq!(fields.key_data_size, 20);
+        assert_eq!(fields.keys, vec![9u8; 6]);
+        assert_eq!(stream.position(), 9);
+
+        let mut data = vec![0xAAu8];
+        data.extend(0u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut group = |_: &mut BinaryStream, _: u32, _: u32| -> (Vec<u8>, u8) {
+            panic!("no key group is loaded when the count is zero")
+        };
+        let fields = load_color_data(&mut stream, &mut base, &mut group);
+        assert_eq!(fields.num_keys, 0);
+        assert!(fields.keys.is_empty());
+        assert_eq!(stream.position(), 5);
+    }
+
+    #[test]
+    fn bool_data_load_gates_type_read_and_defaults_to_step_keys() {
+        // Below the gate the type is not read and stays at the
+        // step-key default (5).
+        let mut data = vec![0xAAu8];
+        data.extend(2u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut group = |_: &mut BinaryStream, key_type: u32, count: u32| {
+            assert_eq!(key_type, 5);
+            assert_eq!(count, 2);
+            (vec![1u8; 4], 8u8)
+        };
+        let fields = load_bool_data(&mut stream, 0x0a01_0067, &mut base, &mut group);
+        assert_eq!(fields.key_type, 5);
+        assert_eq!(fields.key_data_size, 8);
+        assert_eq!(stream.position(), 5);
+
+        // At the gate the type comes from the stream.
+        let mut data = vec![0xAAu8];
+        data.extend(2u32.to_le_bytes());
+        data.extend(1u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut group = |_: &mut BinaryStream, key_type: u32, _: u32| {
+            assert_eq!(key_type, 1);
+            (vec![2u8; 4], 8u8)
+        };
+        let fields = load_bool_data(&mut stream, 0x0a01_0068, &mut base, &mut group);
+        assert_eq!(fields.key_type, 1);
+        assert_eq!(stream.position(), 9);
+    }
+
+    #[test]
+    fn pos_data_load_reads_type_without_a_version_gate() {
+        let mut data = vec![0xAAu8];
+        data.extend(4u32.to_le_bytes());
+        data.extend(3u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |s: &mut BinaryStream| {
+            assert_eq!(s.read_u8(), 0xAA);
+        };
+        let mut group = |_: &mut BinaryStream, key_type: u32, count: u32| {
+            assert_eq!(key_type, 3);
+            assert_eq!(count, 4);
+            (vec![5u8; 8], 28u8)
+        };
+        let fields = load_pos_data(&mut stream, &mut base, &mut group);
+        assert_eq!(fields.num_keys, 4);
+        assert_eq!(fields.key_type, 3);
+        assert_eq!(fields.key_data_size, 28);
+        assert_eq!(fields.keys, vec![5u8; 8]);
+        assert_eq!(stream.position(), 9);
     }
 }
