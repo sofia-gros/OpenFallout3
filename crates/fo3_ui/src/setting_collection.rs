@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! 並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ登録する。
-//! 本モジュールはその登録機構と、アドレス順で最初の 100 件の初期化関数
-//! (25 件ずつ 4 ブロック) を再現する。
+//! 本モジュールはその登録機構と、アドレス順で最初の 200 件の初期化関数
+//! (25 件ずつ 8 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1096,6 +1096,832 @@ pub fn initialize_setting_align_evil_max_karma() {
     initialize_setting(&ALIGN_EVIL_MAX_KARMA);
 }
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、5 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static ALIGN_GOOD_MIN_KARMA: GameSetting = GameSetting::new(0x437a_0000, "fAlignGoodMinKarma");
+
+static ALIGN_VERY_EVIL_MAX_KARMA: GameSetting = GameSetting::new(0xc43b_8000, "fAlignVeryEvilMaxKarma");
+
+static ALIGN_VERY_GOOD_MIN_KARMA: GameSetting = GameSetting::new(0x443b_8000, "fAlignVeryGoodMinKarma");
+
+static ALIGN_MIN_KARMA: GameSetting = GameSetting::new(0xc47a_0000, "fAlignMinKarma");
+
+static ALIGN_MAX_KARMA: GameSetting = GameSetting::new(0x447a_0000, "fAlignMaxKarma");
+
+static KARMIC_TITLE_GOOD01: GameSetting =
+    GameSetting::new_string("Vault Guardian", "sKarmicTitleGood01");
+
+static KARMIC_TITLE_GOOD02: GameSetting =
+    GameSetting::new_string("Vault Martyr", "sKarmicTitleGood02");
+
+static KARMIC_TITLE_GOOD03: GameSetting =
+    GameSetting::new_string("Sentinel", "sKarmicTitleGood03");
+
+static KARMIC_TITLE_GOOD04: GameSetting =
+    GameSetting::new_string("Defender", "sKarmicTitleGood04");
+
+static KARMIC_TITLE_GOOD05: GameSetting =
+    GameSetting::new_string("Dignitary", "sKarmicTitleGood05");
+
+static KARMIC_TITLE_GOOD06: GameSetting =
+    GameSetting::new_string("Peacekeeper", "sKarmicTitleGood06");
+
+static KARMIC_TITLE_GOOD07: GameSetting =
+    GameSetting::new_string("Ranger of the Wastes", "sKarmicTitleGood07");
+
+static KARMIC_TITLE_GOOD08: GameSetting =
+    GameSetting::new_string("Protector", "sKarmicTitleGood08");
+
+static KARMIC_TITLE_GOOD09: GameSetting =
+    GameSetting::new_string("Urban Avenger", "sKarmicTitleGood09");
+
+static KARMIC_TITLE_GOOD10: GameSetting =
+    GameSetting::new_string("Exemplar", "sKarmicTitleGood10");
+
+static KARMIC_TITLE_GOOD11: GameSetting =
+    GameSetting::new_string("Capitol Crusader", "sKarmicTitleGood11");
+
+static KARMIC_TITLE_GOOD12: GameSetting =
+    GameSetting::new_string("Paladin", "sKarmicTitleGood12");
+
+static KARMIC_TITLE_GOOD13: GameSetting =
+    GameSetting::new_string("Vault Legend", "sKarmicTitleGood13");
+
+static KARMIC_TITLE_GOOD14: GameSetting =
+    GameSetting::new_string("Ambassador of Peace", "sKarmicTitleGood14");
+
+static KARMIC_TITLE_GOOD15: GameSetting =
+    GameSetting::new_string("Urban Legend", "sKarmicTitleGood15");
+
+static KARMIC_TITLE_GOOD16: GameSetting =
+    GameSetting::new_string("Hero of the Wastes", "sKarmicTitleGood16");
+
+static KARMIC_TITLE_GOOD17: GameSetting =
+    GameSetting::new_string("Paragon", "sKarmicTitleGood17");
+
+static KARMIC_TITLE_GOOD18: GameSetting =
+    GameSetting::new_string("Wasteland Savior", "sKarmicTitleGood18");
+
+static KARMIC_TITLE_GOOD19: GameSetting =
+    GameSetting::new_string("Saint", "sKarmicTitleGood19");
+
+static KARMIC_TITLE_GOOD20: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood20");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、6 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMIC_TITLE_GOOD21: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood21");
+
+static KARMIC_TITLE_GOOD22: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood22");
+
+static KARMIC_TITLE_GOOD23: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood23");
+
+static KARMIC_TITLE_GOOD24: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood24");
+
+static KARMIC_TITLE_GOOD25: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood25");
+
+static KARMIC_TITLE_GOOD26: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood26");
+
+static KARMIC_TITLE_GOOD27: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood27");
+
+static KARMIC_TITLE_GOOD28: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood28");
+
+static KARMIC_TITLE_GOOD29: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood29");
+
+static KARMIC_TITLE_GOOD30: GameSetting =
+    GameSetting::new_string("Last, Best Hope of Humanity", "sKarmicTitleGood30");
+
+static KARMIC_TITLE_NEUTRAL01: GameSetting =
+    GameSetting::new_string("Vault Dweller", "sKarmicTitleNeutral01");
+
+static KARMIC_TITLE_NEUTRAL02: GameSetting =
+    GameSetting::new_string("Vault Renegade", "sKarmicTitleNeutral02");
+
+static KARMIC_TITLE_NEUTRAL03: GameSetting =
+    GameSetting::new_string("Seeker", "sKarmicTitleNeutral03");
+
+static KARMIC_TITLE_NEUTRAL04: GameSetting =
+    GameSetting::new_string("Wanderer", "sKarmicTitleNeutral04");
+
+static KARMIC_TITLE_NEUTRAL05: GameSetting =
+    GameSetting::new_string("Citizen", "sKarmicTitleNeutral05");
+
+static KARMIC_TITLE_NEUTRAL06: GameSetting =
+    GameSetting::new_string("Adventurer", "sKarmicTitleNeutral06");
+
+static KARMIC_TITLE_NEUTRAL07: GameSetting =
+    GameSetting::new_string("Vagabond of the Wastes", "sKarmicTitleNeutral07");
+
+static KARMIC_TITLE_NEUTRAL08: GameSetting =
+    GameSetting::new_string("Mercenary", "sKarmicTitleNeutral08");
+
+static KARMIC_TITLE_NEUTRAL09: GameSetting =
+    GameSetting::new_string("Urban Ranger", "sKarmicTitleNeutral09");
+
+static KARMIC_TITLE_NEUTRAL10: GameSetting =
+    GameSetting::new_string("Observer", "sKarmicTitleNeutral10");
+
+static KARMIC_TITLE_NEUTRAL11: GameSetting =
+    GameSetting::new_string("Capitol Councilor", "sKarmicTitleNeutral11");
+
+static KARMIC_TITLE_NEUTRAL12: GameSetting =
+    GameSetting::new_string("Keeper", "sKarmicTitleNeutral12");
+
+static KARMIC_TITLE_NEUTRAL13: GameSetting =
+    GameSetting::new_string("Vault Descendant", "sKarmicTitleNeutral13");
+
+static KARMIC_TITLE_NEUTRAL14: GameSetting =
+    GameSetting::new_string("Pinnacle of Survival", "sKarmicTitleNeutral14");
+
+static KARMIC_TITLE_NEUTRAL15: GameSetting =
+    GameSetting::new_string("Urban Myth", "sKarmicTitleNeutral15");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、7 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMIC_TITLE_NEUTRAL16: GameSetting =
+    GameSetting::new_string("Strider of the Wastes", "sKarmicTitleNeutral16");
+
+static KARMIC_TITLE_NEUTRAL17: GameSetting =
+    GameSetting::new_string("Beholder", "sKarmicTitleNeutral17");
+
+static KARMIC_TITLE_NEUTRAL18: GameSetting =
+    GameSetting::new_string("Wasteland Watcher", "sKarmicTitleNeutral18");
+
+static KARMIC_TITLE_NEUTRAL19: GameSetting =
+    GameSetting::new_string("Super-Human", "sKarmicTitleNeutral19");
+
+static KARMIC_TITLE_NEUTRAL20: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral20");
+
+static KARMIC_TITLE_NEUTRAL21: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral21");
+
+static KARMIC_TITLE_NEUTRAL22: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral22");
+
+static KARMIC_TITLE_NEUTRAL23: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral23");
+
+static KARMIC_TITLE_NEUTRAL24: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral24");
+
+static KARMIC_TITLE_NEUTRAL25: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral25");
+
+static KARMIC_TITLE_NEUTRAL26: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral26");
+
+static KARMIC_TITLE_NEUTRAL27: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral27");
+
+static KARMIC_TITLE_NEUTRAL28: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral28");
+
+static KARMIC_TITLE_NEUTRAL29: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral29");
+
+static KARMIC_TITLE_NEUTRAL30: GameSetting =
+    GameSetting::new_string("Paradigm of Humanity", "sKarmicTitleNeutral30");
+
+static KARMIC_TITLE_EVIL01: GameSetting =
+    GameSetting::new_string("Vault Delinquent", "sKarmicTitleEvil01");
+
+static KARMIC_TITLE_EVIL02: GameSetting =
+    GameSetting::new_string("Vault Outlaw", "sKarmicTitleEvil02");
+
+static KARMIC_TITLE_EVIL03: GameSetting =
+    GameSetting::new_string("Opportunist", "sKarmicTitleEvil03");
+
+static KARMIC_TITLE_EVIL04: GameSetting =
+    GameSetting::new_string("Plunderer", "sKarmicTitleEvil04");
+
+static KARMIC_TITLE_EVIL05: GameSetting =
+    GameSetting::new_string("Fat Cat", "sKarmicTitleEvil05");
+
+static KARMIC_TITLE_EVIL06: GameSetting =
+    GameSetting::new_string("Marauder", "sKarmicTitleEvil06");
+
+static KARMIC_TITLE_EVIL07: GameSetting =
+    GameSetting::new_string("Pirate of the Wastes", "sKarmicTitleEvil07");
+
+static KARMIC_TITLE_EVIL08: GameSetting =
+    GameSetting::new_string("Reaver", "sKarmicTitleEvil08");
+
+static KARMIC_TITLE_EVIL09: GameSetting =
+    GameSetting::new_string("Urban Invader", "sKarmicTitleEvil09");
+
+static KARMIC_TITLE_EVIL10: GameSetting =
+    GameSetting::new_string("Ne'er-do-well", "sKarmicTitleEvil10");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、8 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static KARMIC_TITLE_EVIL11: GameSetting =
+    GameSetting::new_string("Capitol Crimelord", "sKarmicTitleEvil11");
+
+static KARMIC_TITLE_EVIL12: GameSetting =
+    GameSetting::new_string("Defiler", "sKarmicTitleEvil12");
+
+static KARMIC_TITLE_EVIL13: GameSetting =
+    GameSetting::new_string("Vault Boogeyman", "sKarmicTitleEvil13");
+
+static KARMIC_TITLE_EVIL14: GameSetting =
+    GameSetting::new_string("Harbinger of War", "sKarmicTitleEvil14");
+
+static KARMIC_TITLE_EVIL15: GameSetting =
+    GameSetting::new_string("Urban Superstition", "sKarmicTitleEvil15");
+
+static KARMIC_TITLE_EVIL16: GameSetting =
+    GameSetting::new_string("Villain of the Wastes", "sKarmicTitleEvil16");
+
+static KARMIC_TITLE_EVIL17: GameSetting =
+    GameSetting::new_string("Fiend", "sKarmicTitleEvil17");
+
+static KARMIC_TITLE_EVIL18: GameSetting =
+    GameSetting::new_string("Wasteland Destroyer", "sKarmicTitleEvil18");
+
+static KARMIC_TITLE_EVIL19: GameSetting =
+    GameSetting::new_string("Evil Incarnate", "sKarmicTitleEvil19");
+
+static KARMIC_TITLE_EVIL20: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil20");
+
+static KARMIC_TITLE_EVIL21: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil21");
+
+static KARMIC_TITLE_EVIL22: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil22");
+
+static KARMIC_TITLE_EVIL23: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil23");
+
+static KARMIC_TITLE_EVIL24: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil24");
+
+static KARMIC_TITLE_EVIL25: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil25");
+
+static KARMIC_TITLE_EVIL26: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil26");
+
+static KARMIC_TITLE_EVIL27: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil27");
+
+static KARMIC_TITLE_EVIL28: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil28");
+
+static KARMIC_TITLE_EVIL29: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil29");
+
+static KARMIC_TITLE_EVIL30: GameSetting =
+    GameSetting::new_string("Scourge of Humanity", "sKarmicTitleEvil30");
+
+static CONFIDENCE_FOOLHARDY: GameSetting = GameSetting::new(0x0000_0000, "fConfidenceFoolhardy");
+
+static CONFIDENCE_BRAVE: GameSetting = GameSetting::new(0x3f00_0000, "fConfidenceBrave");
+
+static CONFIDENCE_AVERAGE: GameSetting = GameSetting::new(0x3f80_0000, "fConfidenceAverage");
+
+static CONFIDENCE_CAUTIOUS: GameSetting = GameSetting::new(0x4000_0000, "fConfidenceCautious");
+
+static CONFIDENCE_COWARDLY: GameSetting = GameSetting::new(0x447a_0000, "fConfidenceCowardly");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、5 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fAlignGoodMinKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_good_min_karma() {
+    initialize_setting(&ALIGN_GOOD_MIN_KARMA);
+}
+
+/// `fAlignVeryEvilMaxKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_very_evil_max_karma() {
+    initialize_setting(&ALIGN_VERY_EVIL_MAX_KARMA);
+}
+
+/// `fAlignVeryGoodMinKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_very_good_min_karma() {
+    initialize_setting(&ALIGN_VERY_GOOD_MIN_KARMA);
+}
+
+/// `fAlignMinKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_min_karma() {
+    initialize_setting(&ALIGN_MIN_KARMA);
+}
+
+/// `fAlignMaxKarma` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_align_max_karma() {
+    initialize_setting(&ALIGN_MAX_KARMA);
+}
+
+/// `sKarmicTitleGood01` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good01() {
+    initialize_setting(&KARMIC_TITLE_GOOD01);
+}
+
+/// `sKarmicTitleGood02` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good02() {
+    initialize_setting(&KARMIC_TITLE_GOOD02);
+}
+
+/// `sKarmicTitleGood03` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good03() {
+    initialize_setting(&KARMIC_TITLE_GOOD03);
+}
+
+/// `sKarmicTitleGood04` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good04() {
+    initialize_setting(&KARMIC_TITLE_GOOD04);
+}
+
+/// `sKarmicTitleGood05` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good05() {
+    initialize_setting(&KARMIC_TITLE_GOOD05);
+}
+
+/// `sKarmicTitleGood06` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good06() {
+    initialize_setting(&KARMIC_TITLE_GOOD06);
+}
+
+/// `sKarmicTitleGood07` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good07() {
+    initialize_setting(&KARMIC_TITLE_GOOD07);
+}
+
+/// `sKarmicTitleGood08` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good08() {
+    initialize_setting(&KARMIC_TITLE_GOOD08);
+}
+
+/// `sKarmicTitleGood09` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good09() {
+    initialize_setting(&KARMIC_TITLE_GOOD09);
+}
+
+/// `sKarmicTitleGood10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good10() {
+    initialize_setting(&KARMIC_TITLE_GOOD10);
+}
+
+/// `sKarmicTitleGood11` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good11() {
+    initialize_setting(&KARMIC_TITLE_GOOD11);
+}
+
+/// `sKarmicTitleGood12` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good12() {
+    initialize_setting(&KARMIC_TITLE_GOOD12);
+}
+
+/// `sKarmicTitleGood13` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good13() {
+    initialize_setting(&KARMIC_TITLE_GOOD13);
+}
+
+/// `sKarmicTitleGood14` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good14() {
+    initialize_setting(&KARMIC_TITLE_GOOD14);
+}
+
+/// `sKarmicTitleGood15` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good15() {
+    initialize_setting(&KARMIC_TITLE_GOOD15);
+}
+
+/// `sKarmicTitleGood16` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good16() {
+    initialize_setting(&KARMIC_TITLE_GOOD16);
+}
+
+/// `sKarmicTitleGood17` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good17() {
+    initialize_setting(&KARMIC_TITLE_GOOD17);
+}
+
+/// `sKarmicTitleGood18` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good18() {
+    initialize_setting(&KARMIC_TITLE_GOOD18);
+}
+
+/// `sKarmicTitleGood19` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good19() {
+    initialize_setting(&KARMIC_TITLE_GOOD19);
+}
+
+/// `sKarmicTitleGood20` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good20() {
+    initialize_setting(&KARMIC_TITLE_GOOD20);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、6 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sKarmicTitleGood21` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good21() {
+    initialize_setting(&KARMIC_TITLE_GOOD21);
+}
+
+/// `sKarmicTitleGood22` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good22() {
+    initialize_setting(&KARMIC_TITLE_GOOD22);
+}
+
+/// `sKarmicTitleGood23` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good23() {
+    initialize_setting(&KARMIC_TITLE_GOOD23);
+}
+
+/// `sKarmicTitleGood24` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good24() {
+    initialize_setting(&KARMIC_TITLE_GOOD24);
+}
+
+/// `sKarmicTitleGood25` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good25() {
+    initialize_setting(&KARMIC_TITLE_GOOD25);
+}
+
+/// `sKarmicTitleGood26` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good26() {
+    initialize_setting(&KARMIC_TITLE_GOOD26);
+}
+
+/// `sKarmicTitleGood27` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good27() {
+    initialize_setting(&KARMIC_TITLE_GOOD27);
+}
+
+/// `sKarmicTitleGood28` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good28() {
+    initialize_setting(&KARMIC_TITLE_GOOD28);
+}
+
+/// `sKarmicTitleGood29` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good29() {
+    initialize_setting(&KARMIC_TITLE_GOOD29);
+}
+
+/// `sKarmicTitleGood30` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_good30() {
+    initialize_setting(&KARMIC_TITLE_GOOD30);
+}
+
+/// `sKarmicTitleNeutral01` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral01() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL01);
+}
+
+/// `sKarmicTitleNeutral02` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral02() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL02);
+}
+
+/// `sKarmicTitleNeutral03` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral03() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL03);
+}
+
+/// `sKarmicTitleNeutral04` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral04() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL04);
+}
+
+/// `sKarmicTitleNeutral05` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral05() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL05);
+}
+
+/// `sKarmicTitleNeutral06` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral06() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL06);
+}
+
+/// `sKarmicTitleNeutral07` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral07() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL07);
+}
+
+/// `sKarmicTitleNeutral08` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral08() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL08);
+}
+
+/// `sKarmicTitleNeutral09` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral09() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL09);
+}
+
+/// `sKarmicTitleNeutral10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral10() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL10);
+}
+
+/// `sKarmicTitleNeutral11` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral11() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL11);
+}
+
+/// `sKarmicTitleNeutral12` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral12() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL12);
+}
+
+/// `sKarmicTitleNeutral13` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral13() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL13);
+}
+
+/// `sKarmicTitleNeutral14` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral14() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL14);
+}
+
+/// `sKarmicTitleNeutral15` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral15() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL15);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、7 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sKarmicTitleNeutral16` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral16() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL16);
+}
+
+/// `sKarmicTitleNeutral17` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral17() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL17);
+}
+
+/// `sKarmicTitleNeutral18` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral18() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL18);
+}
+
+/// `sKarmicTitleNeutral19` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral19() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL19);
+}
+
+/// `sKarmicTitleNeutral20` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral20() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL20);
+}
+
+/// `sKarmicTitleNeutral21` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral21() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL21);
+}
+
+/// `sKarmicTitleNeutral22` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral22() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL22);
+}
+
+/// `sKarmicTitleNeutral23` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral23() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL23);
+}
+
+/// `sKarmicTitleNeutral24` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral24() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL24);
+}
+
+/// `sKarmicTitleNeutral25` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral25() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL25);
+}
+
+/// `sKarmicTitleNeutral26` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral26() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL26);
+}
+
+/// `sKarmicTitleNeutral27` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral27() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL27);
+}
+
+/// `sKarmicTitleNeutral28` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral28() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL28);
+}
+
+/// `sKarmicTitleNeutral29` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral29() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL29);
+}
+
+/// `sKarmicTitleNeutral30` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_neutral30() {
+    initialize_setting(&KARMIC_TITLE_NEUTRAL30);
+}
+
+/// `sKarmicTitleEvil01` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil01() {
+    initialize_setting(&KARMIC_TITLE_EVIL01);
+}
+
+/// `sKarmicTitleEvil02` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil02() {
+    initialize_setting(&KARMIC_TITLE_EVIL02);
+}
+
+/// `sKarmicTitleEvil03` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil03() {
+    initialize_setting(&KARMIC_TITLE_EVIL03);
+}
+
+/// `sKarmicTitleEvil04` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil04() {
+    initialize_setting(&KARMIC_TITLE_EVIL04);
+}
+
+/// `sKarmicTitleEvil05` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil05() {
+    initialize_setting(&KARMIC_TITLE_EVIL05);
+}
+
+/// `sKarmicTitleEvil06` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil06() {
+    initialize_setting(&KARMIC_TITLE_EVIL06);
+}
+
+/// `sKarmicTitleEvil07` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil07() {
+    initialize_setting(&KARMIC_TITLE_EVIL07);
+}
+
+/// `sKarmicTitleEvil08` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil08() {
+    initialize_setting(&KARMIC_TITLE_EVIL08);
+}
+
+/// `sKarmicTitleEvil09` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil09() {
+    initialize_setting(&KARMIC_TITLE_EVIL09);
+}
+
+/// `sKarmicTitleEvil10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil10() {
+    initialize_setting(&KARMIC_TITLE_EVIL10);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、8 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sKarmicTitleEvil11` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil11() {
+    initialize_setting(&KARMIC_TITLE_EVIL11);
+}
+
+/// `sKarmicTitleEvil12` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil12() {
+    initialize_setting(&KARMIC_TITLE_EVIL12);
+}
+
+/// `sKarmicTitleEvil13` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil13() {
+    initialize_setting(&KARMIC_TITLE_EVIL13);
+}
+
+/// `sKarmicTitleEvil14` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil14() {
+    initialize_setting(&KARMIC_TITLE_EVIL14);
+}
+
+/// `sKarmicTitleEvil15` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil15() {
+    initialize_setting(&KARMIC_TITLE_EVIL15);
+}
+
+/// `sKarmicTitleEvil16` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil16() {
+    initialize_setting(&KARMIC_TITLE_EVIL16);
+}
+
+/// `sKarmicTitleEvil17` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil17() {
+    initialize_setting(&KARMIC_TITLE_EVIL17);
+}
+
+/// `sKarmicTitleEvil18` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil18() {
+    initialize_setting(&KARMIC_TITLE_EVIL18);
+}
+
+/// `sKarmicTitleEvil19` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil19() {
+    initialize_setting(&KARMIC_TITLE_EVIL19);
+}
+
+/// `sKarmicTitleEvil20` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil20() {
+    initialize_setting(&KARMIC_TITLE_EVIL20);
+}
+
+/// `sKarmicTitleEvil21` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil21() {
+    initialize_setting(&KARMIC_TITLE_EVIL21);
+}
+
+/// `sKarmicTitleEvil22` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil22() {
+    initialize_setting(&KARMIC_TITLE_EVIL22);
+}
+
+/// `sKarmicTitleEvil23` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil23() {
+    initialize_setting(&KARMIC_TITLE_EVIL23);
+}
+
+/// `sKarmicTitleEvil24` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil24() {
+    initialize_setting(&KARMIC_TITLE_EVIL24);
+}
+
+/// `sKarmicTitleEvil25` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil25() {
+    initialize_setting(&KARMIC_TITLE_EVIL25);
+}
+
+/// `sKarmicTitleEvil26` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil26() {
+    initialize_setting(&KARMIC_TITLE_EVIL26);
+}
+
+/// `sKarmicTitleEvil27` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil27() {
+    initialize_setting(&KARMIC_TITLE_EVIL27);
+}
+
+/// `sKarmicTitleEvil28` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil28() {
+    initialize_setting(&KARMIC_TITLE_EVIL28);
+}
+
+/// `sKarmicTitleEvil29` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil29() {
+    initialize_setting(&KARMIC_TITLE_EVIL29);
+}
+
+/// `sKarmicTitleEvil30` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_karmic_title_evil30() {
+    initialize_setting(&KARMIC_TITLE_EVIL30);
+}
+
+/// `fConfidenceFoolhardy` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_foolhardy() {
+    initialize_setting(&CONFIDENCE_FOOLHARDY);
+}
+
+/// `fConfidenceBrave` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_brave() {
+    initialize_setting(&CONFIDENCE_BRAVE);
+}
+
+/// `fConfidenceAverage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_average() {
+    initialize_setting(&CONFIDENCE_AVERAGE);
+}
+
+/// `fConfidenceCautious` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_cautious() {
+    initialize_setting(&CONFIDENCE_CAUTIOUS);
+}
+
+/// `fConfidenceCowardly` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_confidence_cowardly() {
+    initialize_setting(&CONFIDENCE_COWARDLY);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1138,5 +1964,43 @@ mod tests {
         // 2 件の設定が同じ既定文字列を共有する (原典でも同一ポインタ)。
         assert_eq!(MAGIC_CAST_ONCE.default_string(), Some("(unused)"));
         assert_eq!(MAGIC_CAST_WHEN_USED.default_string(), Some("(unused)"));
+    }
+
+    #[test]
+    fn slice2_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&KARMIC_TITLE_GOOD01));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(KARMIC_TITLE_GOOD01.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("Vault Guardian")));
+    }
+
+    #[test]
+    fn slice2_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&KARMIC_TITLE_GOOD02));
+        collection.register(Some(&KARMIC_TITLE_GOOD02));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice2_numeric_value_readings() {
+        assert_eq!(ALIGN_GOOD_MIN_KARMA.value_as_f32(), 250.0);
+        assert_eq!(ALIGN_VERY_EVIL_MAX_KARMA.value_as_f32(), -750.0);
+        assert_eq!(CONFIDENCE_AVERAGE.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn slice2_shared_default_string_settings() {
+        // 2 件の設定が同じ既定文字列を共有する (原典でも同一ポインタ)。
+        assert_eq!(KARMIC_TITLE_GOOD20.default_string(), Some("Last, Best Hope of Humanity"));
+        assert_eq!(KARMIC_TITLE_GOOD21.default_string(), Some("Last, Best Hope of Humanity"));
+    }
+
+    #[test]
+    fn slice2_string_default_is_byte_exact() {
+        assert_eq!(KARMIC_TITLE_GOOD07.default_string(), Some("Ranger of the Wastes"));
+        assert_eq!(KARMIC_TITLE_GOOD07.name(), Some("sKarmicTitleGood07"));
     }
 }
