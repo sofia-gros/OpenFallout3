@@ -1,11 +1,10 @@
-//! File chunk state, record list handling, and small cast
-//! holders: a plugin file's chunk-position reset with its
-//! gated seek, a copy of the file state into a destination
-//! object, an intrusive record list that accepts copied
-//! records at its head and pops its head item, a draining
-//! entry list, a byte holder fixed at twelve, word and byte
-//! loads through runtime casts, a stored-text length, and a
-//! reference-counted object swap.
+//! File chunk state and record list handling: a plugin
+//! file's chunk-position reset with its gated seek, a copy
+//! of the file state into a destination object, an
+//! intrusive record list that accepts copied records at
+//! its head and pops its head item, a dword store that
+//! announces itself through a runtime cast, a stored-text
+//! length, and a reference-counted object swap.
 //!
 //! Runtime casts, virtual slots, and already-ported
 //! collaborator rows appear as supplied values, traits, or
@@ -156,103 +155,6 @@ impl RecordListOwner {
     pub fn pop_current(&mut self) {
         if !self.records.is_empty() {
             self.records.remove(0);
-        }
-    }
-}
-
-/// An owner of an entry list embedded at the owner itself:
-/// the head carries the first item and the following link.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct EntryDrainOwner {
-    /// The entry tokens in list order.
-    pub entries: Vec<u32>,
-}
-
-impl EntryDrainOwner {
-    /// Drain the list: entries are popped and released one
-    /// by one, in list order, until neither a following
-    /// link nor a head item remains. Returns the released
-    /// tokens in release order.
-    pub fn drain_entries(&mut self) -> Vec<u32> {
-        std::mem::take(&mut self.entries)
-    }
-}
-
-/// A cast target carrying a byte field at offset +4.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ByteFieldTarget {
-    /// The byte field read through the cast.
-    pub byte: u8,
-}
-
-/// A holder carrying a byte field at offset +4 whose
-/// default value is twelve.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ClipByteHolder {
-    /// The byte field at +4.
-    pub byte: u8,
-}
-
-impl ClipByteHolder {
-    /// A new holder: the byte starts at twelve. (The
-    /// original constructor also installs its type
-    /// identity, which the port's own type system carries.)
-    pub fn new() -> Self {
-        ClipByteHolder { byte: 12 }
-    }
-
-    /// Set the byte to twelve.
-    pub fn set_default(&mut self) {
-        self.byte = 12;
-    }
-
-    /// Copy the byte field of a runtime-cast target into
-    /// this holder's byte. A failed cast (no target) leaves
-    /// the byte untouched.
-    pub fn copy_byte_from(&mut self, target: Option<&ByteFieldTarget>) {
-        if let Some(target) = target {
-            self.byte = target.byte;
-        }
-    }
-}
-
-/// A holder carrying a word field at offset +4, loaded
-/// through a runtime cast.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct CastWordHolder {
-    /// The word field at +4.
-    pub word: u16,
-}
-
-impl CastWordHolder {
-    /// Load the word from a runtime-cast target: the cast
-    /// and the target's value slot are modelled together as
-    /// the optional call; on success its unsigned-short
-    /// result is stored, on failure nothing changes.
-    pub fn load_from_cast(&mut self, value_call: Option<&mut dyn FnMut() -> u16>) {
-        if let Some(value_call) = value_call {
-            self.word = value_call();
-        }
-    }
-}
-
-/// Store a byte into a block at the one-based index (the
-/// byte at block start + index - 1), then, only when the
-/// notify flag is set, run the runtime cast of the block's
-/// owner and, on success, its notify slot with argument
-/// four. The cast and the slot are modelled together as
-/// the optional call, which receives the argument.
-pub fn set_byte_at_index(
-    bytes: &mut [u8],
-    index: i32,
-    value: u8,
-    notify: bool,
-    cast_notify: Option<&mut dyn FnMut(u32)>,
-) {
-    bytes[(index - 1) as usize] = value;
-    if notify {
-        if let Some(cast_notify) = cast_notify {
-            cast_notify(4);
         }
     }
 }
@@ -480,55 +382,6 @@ mod tests {
         owner.pop_current();
         owner.pop_current();
         assert!(owner.records.is_empty());
-    }
-
-    #[test]
-    fn drain_releases_every_entry_in_order() {
-        let mut owner = EntryDrainOwner {
-            entries: vec![10, 20, 30],
-        };
-        assert_eq!(owner.drain_entries(), [10, 20, 30]);
-        assert!(owner.entries.is_empty());
-        assert_eq!(owner.drain_entries(), Vec::<u32>::new());
-    }
-
-    #[test]
-    fn clip_byte_defaults_to_twelve_and_copies_through_a_cast() {
-        let mut holder = ClipByteHolder::new();
-        assert_eq!(holder.byte, 12);
-        holder.byte = 3;
-        holder.set_default();
-        assert_eq!(holder.byte, 12);
-        holder.copy_byte_from(None);
-        assert_eq!(holder.byte, 12);
-        holder.copy_byte_from(Some(&ByteFieldTarget { byte: 8 }));
-        assert_eq!(holder.byte, 8);
-    }
-
-    #[test]
-    fn cast_word_loads_only_on_success() {
-        let mut holder = CastWordHolder { word: 5 };
-        holder.load_from_cast(None);
-        assert_eq!(holder.word, 5);
-        holder.load_from_cast(Some(&mut || 0xbeef));
-        assert_eq!(holder.word, 0xbeef);
-    }
-
-    #[test]
-    fn indexed_byte_store_precedes_the_optional_notify() {
-        let mut bytes = [0u8; 4];
-        let calls = Cell::new(0);
-        set_byte_at_index(&mut bytes, 3, 9, false, Some(&mut |_| calls.set(1)));
-        assert_eq!(bytes, [0, 0, 9, 0]);
-        assert_eq!(calls.get(), 0);
-        set_byte_at_index(&mut bytes, 1, 7, true, None);
-        assert_eq!(bytes[0], 7);
-        set_byte_at_index(&mut bytes, 2, 6, true, Some(&mut |arg| {
-            assert_eq!(arg, 4);
-            calls.set(2);
-        }));
-        assert_eq!(bytes[1], 6);
-        assert_eq!(calls.get(), 2);
     }
 
     #[test]
