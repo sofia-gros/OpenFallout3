@@ -4,6 +4,7 @@
 //!
 //! すべての実装は `references/nifxml/nif.xml` および `references/nifskope` の仕様に厳密に準拠しています。
 
+pub mod bhk_runtime_dtors;
 pub mod blocks;
 pub mod collision;
 pub mod file;
