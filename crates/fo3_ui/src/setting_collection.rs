@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 875 件の
-//! 初期化関数 (25 件ずつ 35 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 900 件の
+//! 初期化関数 (25 件ずつ 36 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1417,6 +1417,37 @@ static WEAPON_CRITICAL_HIT_DROP_CHANCE: GameSetting = GameSetting::new(0x0000_00
 static COMBAT_PLAYER_LIMB_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fCombatPlayerLimbDamageMult");
 static COMBAT_DISMEMBERED_LIMB_VELOCITY: GameSetting = GameSetting::new(0x4120_0000, "fCombatDismemberedLimbVelocity");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、36 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static COMBAT_UNARMED_CRIT_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fCombatUnarmedCritDamageMult");
+static AI_EXPLOSIVE_WEAPON_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIExplosiveWeaponDamageMult");
+static AI_EXPLOSIVE_WEAPON_RANGE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAIExplosiveWeaponRangeMult");
+static DAMAGE_ARM_CONDITION_MULT: GameSetting = GameSetting::new(0x3f4c_cccd, "fDamageArmConditionMult");
+static DAMAGE_ARM_CONDITION_BASE: GameSetting = GameSetting::new(0x3e4c_cccd, "fDamageArmConditionBase");
+static MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY: GameSetting = GameSetting::new(0x0000_0002, "iMinClipSizeToAddReloadDelay");
+static UNARMED_NPCDPS_MULT: GameSetting = GameSetting::new(0x3fc8_f5c3, "fUnarmedNPCDPSMult");
+static UNARMED_CREATURE_DPS_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fUnarmedCreatureDPSMult");
+static UNARMED_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fUnarmedDamageMult");
+static VATS_DAMAGE_TO_WEAPON_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSDamageToWeaponMult");
+static DAMAGE_TO_WEAPON_GUN_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponGunMult");
+static DAMAGE_TO_WEAPON_ENERGY_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponEnergyMult");
+static DAMAGE_TO_WEAPON_LAUNCHER_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponLauncherMult");
+static DAMAGE_TO_WEAPON_MELEE_MULT: GameSetting = GameSetting::new(0x3c23_d70a, "fDamageToWeaponMeleeMult");
+static ARMOR_RATING_MAX: GameSetting = GameSetting::new(0x3f80_0000, "fArmorRatingMax");
+static ARMOR_RATING_BASE: GameSetting = GameSetting::new(0x3eb3_3333, "fArmorRatingBase");
+static ARMOR_RATING_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fArmorRatingMult");
+static ARMOR_RATING_CONDITION_BASE: GameSetting = GameSetting::new(0x0000_0000, "fArmorRatingConditionBase");
+static ARMOR_RATING_CONDITION_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fArmorRatingConditionMult");
+static KNOCKDOWN_BASE_HEALTH_THRESHOLD: GameSetting = GameSetting::new(0x4296_0000, "fKnockdownBaseHealthThreshold");
+static KNOCKDOWN_CURRENT_HEALTH_THRESHOLD: GameSetting = GameSetting::new(0x41c8_0000, "fKnockdownCurrentHealthThreshold");
+static PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT: GameSetting = GameSetting::new(0x4080_0000, "fPerkSneakAttackMeleeNoviceMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMarksmanNoviceMult");
+static PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeApprenticeMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanApprenticeMult");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2430,6 +2461,35 @@ pub static THIRTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &WEAPON_CRITICAL_HIT_DROP_CHANCE,
     &COMBAT_PLAYER_LIMB_DAMAGE_MULT,
     &COMBAT_DISMEMBERED_LIMB_VELOCITY,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、36 番目の 25 件)。
+pub static THIRTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &COMBAT_UNARMED_CRIT_DAMAGE_MULT,
+    &AI_EXPLOSIVE_WEAPON_DAMAGE_MULT,
+    &AI_EXPLOSIVE_WEAPON_RANGE_MULT,
+    &DAMAGE_ARM_CONDITION_MULT,
+    &DAMAGE_ARM_CONDITION_BASE,
+    &MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY,
+    &UNARMED_NPCDPS_MULT,
+    &UNARMED_CREATURE_DPS_MULT,
+    &UNARMED_DAMAGE_MULT,
+    &VATS_DAMAGE_TO_WEAPON_MULT,
+    &DAMAGE_TO_WEAPON_GUN_MULT,
+    &DAMAGE_TO_WEAPON_ENERGY_MULT,
+    &DAMAGE_TO_WEAPON_LAUNCHER_MULT,
+    &DAMAGE_TO_WEAPON_MELEE_MULT,
+    &ARMOR_RATING_MAX,
+    &ARMOR_RATING_BASE,
+    &ARMOR_RATING_MULT,
+    &ARMOR_RATING_CONDITION_BASE,
+    &ARMOR_RATING_CONDITION_MULT,
+    &KNOCKDOWN_BASE_HEALTH_THRESHOLD,
+    &KNOCKDOWN_CURRENT_HEALTH_THRESHOLD,
+    &PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT,
+    &PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -6950,6 +7010,135 @@ pub fn initialize_setting_combat_dismembered_limb_velocity() {
     initialize_setting(&COMBAT_DISMEMBERED_LIMB_VELOCITY);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、36 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCombatUnarmedCritDamageMult)。
+pub fn initialize_setting_combat_unarmed_crit_damage_mult() {
+    initialize_setting(&COMBAT_UNARMED_CRIT_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fAIExplosiveWeaponDamageMult)。
+pub fn initialize_setting_ai_explosive_weapon_damage_mult() {
+    initialize_setting(&AI_EXPLOSIVE_WEAPON_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fAIExplosiveWeaponRangeMult)。
+pub fn initialize_setting_ai_explosive_weapon_range_mult() {
+    initialize_setting(&AI_EXPLOSIVE_WEAPON_RANGE_MULT);
+}
+
+/// 初期化関数 (fDamageArmConditionMult)。
+pub fn initialize_setting_damage_arm_condition_mult() {
+    initialize_setting(&DAMAGE_ARM_CONDITION_MULT);
+}
+
+/// 初期化関数 (fDamageArmConditionBase)。
+pub fn initialize_setting_damage_arm_condition_base() {
+    initialize_setting(&DAMAGE_ARM_CONDITION_BASE);
+}
+
+/// 初期化関数 (iMinClipSizeToAddReloadDelay)。
+pub fn initialize_setting_min_clip_size_to_add_reload_delay() {
+    initialize_setting(&MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY);
+}
+
+/// 初期化関数 (fUnarmedNPCDPSMult)。
+pub fn initialize_setting_unarmed_npcdps_mult() {
+    initialize_setting(&UNARMED_NPCDPS_MULT);
+}
+
+/// 初期化関数 (fUnarmedCreatureDPSMult)。
+pub fn initialize_setting_unarmed_creature_dps_mult() {
+    initialize_setting(&UNARMED_CREATURE_DPS_MULT);
+}
+
+/// 初期化関数 (fUnarmedDamageMult)。
+pub fn initialize_setting_unarmed_damage_mult() {
+    initialize_setting(&UNARMED_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fVATSDamageToWeaponMult)。
+pub fn initialize_setting_vats_damage_to_weapon_mult() {
+    initialize_setting(&VATS_DAMAGE_TO_WEAPON_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponGunMult)。
+pub fn initialize_setting_damage_to_weapon_gun_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_GUN_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponEnergyMult)。
+pub fn initialize_setting_damage_to_weapon_energy_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_ENERGY_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponLauncherMult)。
+pub fn initialize_setting_damage_to_weapon_launcher_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_LAUNCHER_MULT);
+}
+
+/// 初期化関数 (fDamageToWeaponMeleeMult)。
+pub fn initialize_setting_damage_to_weapon_melee_mult() {
+    initialize_setting(&DAMAGE_TO_WEAPON_MELEE_MULT);
+}
+
+/// 初期化関数 (fArmorRatingMax)。
+pub fn initialize_setting_armor_rating_max() {
+    initialize_setting(&ARMOR_RATING_MAX);
+}
+
+/// 初期化関数 (fArmorRatingBase)。
+pub fn initialize_setting_armor_rating_base() {
+    initialize_setting(&ARMOR_RATING_BASE);
+}
+
+/// 初期化関数 (fArmorRatingMult)。
+pub fn initialize_setting_armor_rating_mult() {
+    initialize_setting(&ARMOR_RATING_MULT);
+}
+
+/// 初期化関数 (fArmorRatingConditionBase)。
+pub fn initialize_setting_armor_rating_condition_base() {
+    initialize_setting(&ARMOR_RATING_CONDITION_BASE);
+}
+
+/// 初期化関数 (fArmorRatingConditionMult)。
+pub fn initialize_setting_armor_rating_condition_mult() {
+    initialize_setting(&ARMOR_RATING_CONDITION_MULT);
+}
+
+/// 初期化関数 (fKnockdownBaseHealthThreshold)。
+pub fn initialize_setting_knockdown_base_health_threshold() {
+    initialize_setting(&KNOCKDOWN_BASE_HEALTH_THRESHOLD);
+}
+
+/// 初期化関数 (fKnockdownCurrentHealthThreshold)。
+pub fn initialize_setting_knockdown_current_health_threshold() {
+    initialize_setting(&KNOCKDOWN_CURRENT_HEALTH_THRESHOLD);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeNoviceMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_novice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanNoviceMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_novice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeApprenticeMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_apprentice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanApprenticeMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_apprentice_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT);
+}
+
 
 
 
@@ -9441,6 +9630,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_sixth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCombatUnarmedCritDamageMult", 0x3f00_0000),
+            ("fAIExplosiveWeaponDamageMult", 0x3f80_0000),
+            ("fAIExplosiveWeaponRangeMult", 0x3f80_0000),
+            ("fDamageArmConditionMult", 0x3f4c_cccd),
+            ("fDamageArmConditionBase", 0x3e4c_cccd),
+            ("iMinClipSizeToAddReloadDelay", 0x0000_0002),
+            ("fUnarmedNPCDPSMult", 0x3fc8_f5c3),
+            ("fUnarmedCreatureDPSMult", 0x3f80_0000),
+            ("fUnarmedDamageMult", 0x3f00_0000),
+            ("fVATSDamageToWeaponMult", 0x4000_0000),
+            ("fDamageToWeaponGunMult", 0x3c23_d70a),
+            ("fDamageToWeaponEnergyMult", 0x3c23_d70a),
+            ("fDamageToWeaponLauncherMult", 0x3c23_d70a),
+            ("fDamageToWeaponMeleeMult", 0x3c23_d70a),
+            ("fArmorRatingMax", 0x3f80_0000),
+            ("fArmorRatingBase", 0x3eb3_3333),
+            ("fArmorRatingMult", 0x3f80_0000),
+            ("fArmorRatingConditionBase", 0x0000_0000),
+            ("fArmorRatingConditionMult", 0x3f80_0000),
+            ("fKnockdownBaseHealthThreshold", 0x4296_0000),
+            ("fKnockdownCurrentHealthThreshold", 0x41c8_0000),
+            ("fPerkSneakAttackMeleeNoviceMult", 0x4080_0000),
+            ("fPerkSneakAttackMarksmanNoviceMult", 0x40c0_0000),
+            ("fPerkSneakAttackMeleeApprenticeMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanApprenticeMult", 0x4100_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_SIXTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(COMBAT_UNARMED_CRIT_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(AI_EXPLOSIVE_WEAPON_DAMAGE_MULT.value_as_f32(), 1.0);
+        assert_eq!(AI_EXPLOSIVE_WEAPON_RANGE_MULT.value_as_f32(), 1.0);
+        assert_eq!(DAMAGE_ARM_CONDITION_MULT.value_as_f32(), 0.8);
+        assert_eq!(DAMAGE_ARM_CONDITION_BASE.value_as_f32(), 0.2);
+        assert_eq!(MIN_CLIP_SIZE_TO_ADD_RELOAD_DELAY.value_as_i32(), 2);
+        assert_eq!(UNARMED_NPCDPS_MULT.value_as_f32(), 1.57);
+        assert_eq!(UNARMED_CREATURE_DPS_MULT.value_as_f32(), 1.0);
+        assert_eq!(UNARMED_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(VATS_DAMAGE_TO_WEAPON_MULT.value_as_f32(), 2.0);
+        assert_eq!(DAMAGE_TO_WEAPON_GUN_MULT.value_as_f32(), 0.01);
+        assert_eq!(DAMAGE_TO_WEAPON_ENERGY_MULT.value_as_f32(), 0.01);
+        assert_eq!(DAMAGE_TO_WEAPON_LAUNCHER_MULT.value_as_f32(), 0.01);
+        assert_eq!(DAMAGE_TO_WEAPON_MELEE_MULT.value_as_f32(), 0.01);
+        assert_eq!(ARMOR_RATING_MAX.value_as_f32(), 1.0);
+        assert_eq!(ARMOR_RATING_BASE.value_as_f32(), 0.35);
+        assert_eq!(ARMOR_RATING_MULT.value_as_f32(), 1.0);
+        assert_eq!(ARMOR_RATING_CONDITION_BASE.value_as_f32(), 0.0);
+        assert_eq!(ARMOR_RATING_CONDITION_MULT.value_as_f32(), 1.0);
+        assert_eq!(KNOCKDOWN_BASE_HEALTH_THRESHOLD.value_as_f32(), 75.0);
+        assert_eq!(KNOCKDOWN_CURRENT_HEALTH_THRESHOLD.value_as_f32(), 25.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_NOVICE_MULT.value_as_f32(), 4.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT.value_as_f32(), 8.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_sixth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_SIXTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_SIXTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_SIXTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -9507,7 +9775,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 875] = [
+        let initializers: [fn(); 900] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -10383,6 +10651,31 @@ mod tests {
             initialize_setting_weapon_critical_hit_drop_chance,
             initialize_setting_combat_player_limb_damage_mult,
             initialize_setting_combat_dismembered_limb_velocity,
+            initialize_setting_combat_unarmed_crit_damage_mult,
+            initialize_setting_ai_explosive_weapon_damage_mult,
+            initialize_setting_ai_explosive_weapon_range_mult,
+            initialize_setting_damage_arm_condition_mult,
+            initialize_setting_damage_arm_condition_base,
+            initialize_setting_min_clip_size_to_add_reload_delay,
+            initialize_setting_unarmed_npcdps_mult,
+            initialize_setting_unarmed_creature_dps_mult,
+            initialize_setting_unarmed_damage_mult,
+            initialize_setting_vats_damage_to_weapon_mult,
+            initialize_setting_damage_to_weapon_gun_mult,
+            initialize_setting_damage_to_weapon_energy_mult,
+            initialize_setting_damage_to_weapon_launcher_mult,
+            initialize_setting_damage_to_weapon_melee_mult,
+            initialize_setting_armor_rating_max,
+            initialize_setting_armor_rating_base,
+            initialize_setting_armor_rating_mult,
+            initialize_setting_armor_rating_condition_base,
+            initialize_setting_armor_rating_condition_mult,
+            initialize_setting_knockdown_base_health_threshold,
+            initialize_setting_knockdown_current_health_threshold,
+            initialize_setting_perk_sneak_attack_melee_novice_mult,
+            initialize_setting_perk_sneak_attack_marksman_novice_mult,
+            initialize_setting_perk_sneak_attack_melee_apprentice_mult,
+            initialize_setting_perk_sneak_attack_marksman_apprentice_mult,
         ];
         for initialize in initializers {
             initialize();
@@ -10457,8 +10750,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_FOURTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_FIFTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_FIFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_SIXTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 875);
+            assert_eq!(collection.registered_count(), 900);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
