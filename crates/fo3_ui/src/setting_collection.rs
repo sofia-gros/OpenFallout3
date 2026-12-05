@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 525 件の
-//! 初期化関数 (25 件ずつ 21 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 550 件の
+//! 初期化関数 (25 件ずつ 22 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -983,6 +983,37 @@ static AUTO_AIM_MAX_DEGREES_VATS: GameSetting = GameSetting::new(0x4170_0000, "f
 static AUTO_AIM_MAX_DEGREES_MELEE: GameSetting = GameSetting::new(0x42b4_0000, "fAutoAimMaxDegreesMelee");
 static AUTO_AIM_MAX_DEGREES_MISS: GameSetting = GameSetting::new(0x4040_0000, "fAutoAimMaxDegreesMiss");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、22 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AUTO_AIM_MELEE_CHASE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fAutoAimMeleeChaseMult");
+static AUTO_AIM_MISS_RATIO_LOW: GameSetting = GameSetting::new(0x3f5c_28f6, "fAutoAimMissRatioLow");
+static AUTO_AIM_MISS_RATIO_HIGH: GameSetting = GameSetting::new(0x3f93_3333, "fAutoAimMissRatioHigh");
+static DOF_DISTANCE_MULT: GameSetting = GameSetting::new(0x40a0_0000, "fDOFDistanceMult");
+static IRON_SIGHTS_DOF_SWITCH_SECONDS: GameSetting = GameSetting::new(0x3e19_999a, "fIronSightsDOFSwitchSeconds");
+static IRON_SIGHTS_DOF_STRENGTH_CAP: GameSetting = GameSetting::new(0x3fd9_999a, "fIronSightsDOFStrengthCap");
+static IRON_SIGHTS_DOF_DISTANCE: GameSetting = GameSetting::new(0x439b_0000, "fIronSightsDOFDistance");
+static IRON_SIGHTS_DOF_RANGE: GameSetting = GameSetting::new(0x4416_0000, "fIronSightsDOFRange");
+static VATS_DOF_SWITCH_SECONDS: GameSetting = GameSetting::new(0x3e19_999a, "fVATSDOFSwitchSeconds");
+static VATS_DOF_STRENGTH_CAP: GameSetting = GameSetting::new(0x3f80_0000, "fVATSDOFStrengthCap");
+static VATS_DOF_RANGE: GameSetting = GameSetting::new(0x4396_0000, "fVATSDOFRange");
+static VATS_RADIAL_STRENGTH: GameSetting = GameSetting::new(0x3e80_0000, "fVATSRadialStrength");
+static VATS_RADIAL_RAMPUP: GameSetting = GameSetting::new(0x40a0_0000, "fVATSRadialRampup");
+static VATS_RADIAL_START: GameSetting = GameSetting::new(0x3e99_999a, "fVATSRadialStart");
+static IRON_SIGHTS_MOTION_BLUR: GameSetting = GameSetting::new(0x3e19_999a, "fIronSightsMotionBlur");
+static IRON_SIGHTS_GUN_MOTION_BLUR: GameSetting = GameSetting::new(0x3dcc_cccd, "fIronSightsGunMotionBlur");
+static MOTION_BLUR: GameSetting = GameSetting::new(0x0000_0000, "fMotionBlur");
+static OBJECT_MOTION_BLUR: GameSetting = GameSetting::new(0x42c8_0000, "fObjectMotionBlur");
+static VATS_PLAYER_TIME_UPDATE_MULT: GameSetting = GameSetting::new(0x4040_0000, "fVATSPlayerTimeUpdateMult");
+static VATS_TARGET_TIME_UPDATE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSTargetTimeUpdateMult");
+static VATS_SHOT_BURST_TIME: GameSetting = GameSetting::new(0x3edc_28f6, "fVATSShotBurstTime");
+static VATS_SHOT_LONG_BURST_TIME: GameSetting = GameSetting::new(0x3f40_0000, "fVATSShotLongBurstTime");
+static VATS_CAMERA_HIT_DIST: GameSetting = GameSetting::new(0x0000_0064, "iVATSCameraHitDist");
+static VATS_CAMERA_MAX_TIME: GameSetting = GameSetting::new(0x41a0_0000, "fVATSCameraMaxTime");
+static VATS_CAMERA_MIN_TIME: GameSetting = GameSetting::new(0x0000_0000, "fVATSCameraMinTime");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1590,6 +1621,35 @@ pub static TWENTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &AUTO_AIM_MAX_DEGREES_VATS,
     &AUTO_AIM_MAX_DEGREES_MELEE,
     &AUTO_AIM_MAX_DEGREES_MISS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、22 番目の 25 件)。
+pub static TWENTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AUTO_AIM_MELEE_CHASE_MULT,
+    &AUTO_AIM_MISS_RATIO_LOW,
+    &AUTO_AIM_MISS_RATIO_HIGH,
+    &DOF_DISTANCE_MULT,
+    &IRON_SIGHTS_DOF_SWITCH_SECONDS,
+    &IRON_SIGHTS_DOF_STRENGTH_CAP,
+    &IRON_SIGHTS_DOF_DISTANCE,
+    &IRON_SIGHTS_DOF_RANGE,
+    &VATS_DOF_SWITCH_SECONDS,
+    &VATS_DOF_STRENGTH_CAP,
+    &VATS_DOF_RANGE,
+    &VATS_RADIAL_STRENGTH,
+    &VATS_RADIAL_RAMPUP,
+    &VATS_RADIAL_START,
+    &IRON_SIGHTS_MOTION_BLUR,
+    &IRON_SIGHTS_GUN_MOTION_BLUR,
+    &MOTION_BLUR,
+    &OBJECT_MOTION_BLUR,
+    &VATS_PLAYER_TIME_UPDATE_MULT,
+    &VATS_TARGET_TIME_UPDATE_MULT,
+    &VATS_SHOT_BURST_TIME,
+    &VATS_SHOT_LONG_BURST_TIME,
+    &VATS_CAMERA_HIT_DIST,
+    &VATS_CAMERA_MAX_TIME,
+    &VATS_CAMERA_MIN_TIME,
 ];
 
 // ---------------------------------------------------------------------------
@@ -4304,6 +4364,136 @@ pub fn initialize_setting_auto_aim_max_degrees_miss() {
     initialize_setting(&AUTO_AIM_MAX_DEGREES_MISS);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、22 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00cac6c0 の初期化関数 (fAutoAimMeleeChaseMult)。
+pub fn initialize_setting_auto_aim_melee_chase_mult() {
+    initialize_setting(&AUTO_AIM_MELEE_CHASE_MULT);
+}
+
+/// 原典アドレス 0x00cac720 の初期化関数 (fAutoAimMissRatioLow)。
+pub fn initialize_setting_auto_aim_miss_ratio_low() {
+    initialize_setting(&AUTO_AIM_MISS_RATIO_LOW);
+}
+
+/// 原典アドレス 0x00cac780 の初期化関数 (fAutoAimMissRatioHigh)。
+pub fn initialize_setting_auto_aim_miss_ratio_high() {
+    initialize_setting(&AUTO_AIM_MISS_RATIO_HIGH);
+}
+
+/// 原典アドレス 0x00cac7e0 の初期化関数 (fDOFDistanceMult)。
+pub fn initialize_setting_dof_distance_mult() {
+    initialize_setting(&DOF_DISTANCE_MULT);
+}
+
+/// 原典アドレス 0x00cac840 の初期化関数 (fIronSightsDOFSwitchSeconds)。
+pub fn initialize_setting_iron_sights_dof_switch_seconds() {
+    initialize_setting(&IRON_SIGHTS_DOF_SWITCH_SECONDS);
+}
+
+/// 原典アドレス 0x00cac8a0 の初期化関数 (fIronSightsDOFStrengthCap)。
+pub fn initialize_setting_iron_sights_dof_strength_cap() {
+    initialize_setting(&IRON_SIGHTS_DOF_STRENGTH_CAP);
+}
+
+/// 原典アドレス 0x00cac900 の初期化関数 (fIronSightsDOFDistance)。
+pub fn initialize_setting_iron_sights_dof_distance() {
+    initialize_setting(&IRON_SIGHTS_DOF_DISTANCE);
+}
+
+/// 原典アドレス 0x00cac960 の初期化関数 (fIronSightsDOFRange)。
+pub fn initialize_setting_iron_sights_dof_range() {
+    initialize_setting(&IRON_SIGHTS_DOF_RANGE);
+}
+
+/// 原典アドレス 0x00cac9c0 の初期化関数 (fVATSDOFSwitchSeconds)。
+pub fn initialize_setting_vats_dof_switch_seconds() {
+    initialize_setting(&VATS_DOF_SWITCH_SECONDS);
+}
+
+/// 原典アドレス 0x00caca20 の初期化関数 (fVATSDOFStrengthCap)。
+pub fn initialize_setting_vats_dof_strength_cap() {
+    initialize_setting(&VATS_DOF_STRENGTH_CAP);
+}
+
+/// 原典アドレス 0x00caca80 の初期化関数 (fVATSDOFRange)。
+pub fn initialize_setting_vats_dof_range() {
+    initialize_setting(&VATS_DOF_RANGE);
+}
+
+/// 原典アドレス 0x00cacae0 の初期化関数 (fVATSRadialStrength)。
+pub fn initialize_setting_vats_radial_strength() {
+    initialize_setting(&VATS_RADIAL_STRENGTH);
+}
+
+/// 原典アドレス 0x00cacb40 の初期化関数 (fVATSRadialRampup)。
+pub fn initialize_setting_vats_radial_rampup() {
+    initialize_setting(&VATS_RADIAL_RAMPUP);
+}
+
+/// 原典アドレス 0x00cacba0 の初期化関数 (fVATSRadialStart)。
+pub fn initialize_setting_vats_radial_start() {
+    initialize_setting(&VATS_RADIAL_START);
+}
+
+/// 原典アドレス 0x00cacc00 の初期化関数 (fIronSightsMotionBlur)。
+pub fn initialize_setting_iron_sights_motion_blur() {
+    initialize_setting(&IRON_SIGHTS_MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00cacc60 の初期化関数 (fIronSightsGunMotionBlur)。
+pub fn initialize_setting_iron_sights_gun_motion_blur() {
+    initialize_setting(&IRON_SIGHTS_GUN_MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00caccc0 の初期化関数 (fMotionBlur)。
+pub fn initialize_setting_motion_blur() {
+    initialize_setting(&MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00cacd20 の初期化関数 (fObjectMotionBlur)。
+pub fn initialize_setting_object_motion_blur() {
+    initialize_setting(&OBJECT_MOTION_BLUR);
+}
+
+/// 原典アドレス 0x00cacd80 の初期化関数 (fVATSPlayerTimeUpdateMult)。
+pub fn initialize_setting_vats_player_time_update_mult() {
+    initialize_setting(&VATS_PLAYER_TIME_UPDATE_MULT);
+}
+
+/// 原典アドレス 0x00cacde0 の初期化関数 (fVATSTargetTimeUpdateMult)。
+pub fn initialize_setting_vats_target_time_update_mult() {
+    initialize_setting(&VATS_TARGET_TIME_UPDATE_MULT);
+}
+
+/// 原典アドレス 0x00cace40 の初期化関数 (fVATSShotBurstTime)。
+pub fn initialize_setting_vats_shot_burst_time() {
+    initialize_setting(&VATS_SHOT_BURST_TIME);
+}
+
+/// 原典アドレス 0x00cacea0 の初期化関数 (fVATSShotLongBurstTime)。
+pub fn initialize_setting_vats_shot_long_burst_time() {
+    initialize_setting(&VATS_SHOT_LONG_BURST_TIME);
+}
+
+/// 原典アドレス 0x00cacf00 の初期化関数 (iVATSCameraHitDist)。
+pub fn initialize_setting_vats_camera_hit_dist() {
+    initialize_setting(&VATS_CAMERA_HIT_DIST);
+}
+
+/// 原典アドレス 0x00cacf60 の初期化関数 (fVATSCameraMaxTime)。
+pub fn initialize_setting_vats_camera_max_time() {
+    initialize_setting(&VATS_CAMERA_MAX_TIME);
+}
+
+/// 原典アドレス 0x00cacfc0 の初期化関数 (fVATSCameraMinTime)。
+pub fn initialize_setting_vats_camera_min_time() {
+    initialize_setting(&VATS_CAMERA_MIN_TIME);
+}
+
+
 
 
 
@@ -5704,6 +5894,79 @@ mod tests {
     }
 
     #[test]
+    fn twenty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAutoAimMeleeChaseMult", 0x3f80_0000),
+            ("fAutoAimMissRatioLow", 0x3f5c_28f6),
+            ("fAutoAimMissRatioHigh", 0x3f93_3333),
+            ("fDOFDistanceMult", 0x40a0_0000),
+            ("fIronSightsDOFSwitchSeconds", 0x3e19_999a),
+            ("fIronSightsDOFStrengthCap", 0x3fd9_999a),
+            ("fIronSightsDOFDistance", 0x439b_0000),
+            ("fIronSightsDOFRange", 0x4416_0000),
+            ("fVATSDOFSwitchSeconds", 0x3e19_999a),
+            ("fVATSDOFStrengthCap", 0x3f80_0000),
+            ("fVATSDOFRange", 0x4396_0000),
+            ("fVATSRadialStrength", 0x3e80_0000),
+            ("fVATSRadialRampup", 0x40a0_0000),
+            ("fVATSRadialStart", 0x3e99_999a),
+            ("fIronSightsMotionBlur", 0x3e19_999a),
+            ("fIronSightsGunMotionBlur", 0x3dcc_cccd),
+            ("fMotionBlur", 0x0000_0000),
+            ("fObjectMotionBlur", 0x42c8_0000),
+            ("fVATSPlayerTimeUpdateMult", 0x4040_0000),
+            ("fVATSTargetTimeUpdateMult", 0x3f80_0000),
+            ("fVATSShotBurstTime", 0x3edc_28f6),
+            ("fVATSShotLongBurstTime", 0x3f40_0000),
+            ("iVATSCameraHitDist", 0x0000_0064),
+            ("fVATSCameraMaxTime", 0x41a0_0000),
+            ("fVATSCameraMinTime", 0x0000_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(AUTO_AIM_MELEE_CHASE_MULT.value_as_f32(), 1.0);
+        assert_eq!(AUTO_AIM_MISS_RATIO_LOW.value_as_f32(), 0.86);
+        assert_eq!(AUTO_AIM_MISS_RATIO_HIGH.value_as_f32(), 1.15);
+        assert_eq!(DOF_DISTANCE_MULT.value_as_f32(), 5.0);
+        assert_eq!(IRON_SIGHTS_DOF_SWITCH_SECONDS.value_as_f32(), 0.15);
+        assert_eq!(IRON_SIGHTS_DOF_STRENGTH_CAP.value_as_f32(), 1.7);
+        assert_eq!(IRON_SIGHTS_DOF_DISTANCE.value_as_f32(), 310.0);
+        assert_eq!(IRON_SIGHTS_DOF_RANGE.value_as_f32(), 600.0);
+        assert_eq!(VATS_DOF_RANGE.value_as_f32(), 300.0);
+        assert_eq!(VATS_RADIAL_STRENGTH.value_as_f32(), 0.25);
+        assert_eq!(VATS_RADIAL_START.value_as_f32(), 0.3);
+        assert_eq!(IRON_SIGHTS_GUN_MOTION_BLUR.value_as_f32(), 0.1);
+        assert_eq!(MOTION_BLUR.value_as_f32(), 0.0);
+        assert_eq!(OBJECT_MOTION_BLUR.value_as_f32(), 100.0);
+        assert_eq!(VATS_PLAYER_TIME_UPDATE_MULT.value_as_f32(), 3.0);
+        assert_eq!(VATS_SHOT_BURST_TIME.value_as_f32(), 0.43);
+        assert_eq!(VATS_SHOT_LONG_BURST_TIME.value_as_f32(), 0.75);
+        assert_eq!(VATS_CAMERA_HIT_DIST.value_as_i32(), 100);
+        assert_eq!(VATS_CAMERA_MAX_TIME.value_as_f32(), 20.0);
+        assert_eq!(VATS_CAMERA_MIN_TIME.value_as_f32(), 0.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -5769,7 +6032,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 525] = [
+        let initializers: [fn(); 550] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -6295,6 +6558,31 @@ mod tests {
             initialize_setting_auto_aim_max_degrees_vats,
             initialize_setting_auto_aim_max_degrees_melee,
             initialize_setting_auto_aim_max_degrees_miss,
+            initialize_setting_auto_aim_melee_chase_mult,
+            initialize_setting_auto_aim_miss_ratio_low,
+            initialize_setting_auto_aim_miss_ratio_high,
+            initialize_setting_dof_distance_mult,
+            initialize_setting_iron_sights_dof_switch_seconds,
+            initialize_setting_iron_sights_dof_strength_cap,
+            initialize_setting_iron_sights_dof_distance,
+            initialize_setting_iron_sights_dof_range,
+            initialize_setting_vats_dof_switch_seconds,
+            initialize_setting_vats_dof_strength_cap,
+            initialize_setting_vats_dof_range,
+            initialize_setting_vats_radial_strength,
+            initialize_setting_vats_radial_rampup,
+            initialize_setting_vats_radial_start,
+            initialize_setting_iron_sights_motion_blur,
+            initialize_setting_iron_sights_gun_motion_blur,
+            initialize_setting_motion_blur,
+            initialize_setting_object_motion_blur,
+            initialize_setting_vats_player_time_update_mult,
+            initialize_setting_vats_target_time_update_mult,
+            initialize_setting_vats_shot_burst_time,
+            initialize_setting_vats_shot_long_burst_time,
+            initialize_setting_vats_camera_hit_dist,
+            initialize_setting_vats_camera_max_time,
+            initialize_setting_vats_camera_min_time,
         ];
         for initialize in initializers {
             initialize();
@@ -6341,8 +6629,10 @@ mod tests {
         assert_eq!(found, Some(TWENTIETH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_SECOND_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 525);
+            assert_eq!(collection.registered_count(), 550);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
