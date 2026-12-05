@@ -5,7 +5,7 @@
 //! 基底オブジェクト部分（名前・追加データ、プロパティ列、衝突オブジェクト、
 //! コントローラ列、ローカル／ワールド変換）もここで保持する。
 
-use crate::{NiBound, NiTransform};
+use crate::{NiBound, NiTransform, RuntimeTypeRecord};
 use glam::{Mat3, Vec3};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -552,6 +552,8 @@ impl ObjectNetState {
 pub struct AvObjectState {
     /// オブジェクト ID
     pub object_id: usize,
+    /// 参照カウント
+    pub ref_count: u32,
     /// オブジェクトネット部分
     pub net: ObjectNetState,
     /// フラグワード（bit 19 = 境界更新抑制条件、bit 13 / bit 22 など）
@@ -566,12 +568,15 @@ pub struct AvObjectState {
     pub controllers: Vec<Box<dyn TimeControllerLike>>,
     /// 衝突オブジェクト
     pub collision_object: Option<Rc<RefCell<CollisionObjectState>>>,
+    /// ワールド境界球
+    pub world_bound: NiBound,
 }
 
 impl Default for AvObjectState {
     fn default() -> Self {
         AvObjectState {
             object_id: 0,
+            ref_count: 0,
             net: ObjectNetState::default(),
             flags: 0,
             local_transform: NiTransform::default(),
@@ -579,6 +584,7 @@ impl Default for AvObjectState {
             properties: Vec::new(),
             controllers: Vec::new(),
             collision_object: None,
+            world_bound: NiBound::default(),
         }
     }
 }
@@ -647,10 +653,169 @@ impl AvObjectState {
     /// メンバデータコピー（基底処理）。
     pub fn copy_member_data(&mut self) {}
 
-    /// ビューア文字列（基底処理）: オブジェクト名を追加する。
+    /// ビューア文字列（基底処理）: 基底クラス群の見出しと各メンバの
+    /// 書式化文字列を、基底側から順に追加する。
     pub fn append_viewer_strings(&self, strings: &mut Vec<String>) {
-        strings.push(self.net.name.clone());
+        strings.push(format!("--- {} ---", crate::OBJECT_RUNTIME_TYPE.name));
+        strings.push(format!(
+            "this = {}",
+            format_pointer(self as *const Self as usize)
+        ));
+        strings.push(format!("m_uiRefCount = {}", self.ref_count));
+        strings.push(format!("--- {} ---", crate::OBJECT_NET_RUNTIME_TYPE.name));
+        if self.net.name.is_empty() {
+            strings.push("m_kName = NULL".to_string());
+        } else {
+            strings.push(format!("m_kName = {}", self.net.name));
+        }
+        strings.push(format!("--- {} ---", crate::AV_OBJECT_RUNTIME_TYPE.name));
+        strings.push(format!(
+            "m_bAppCulled = {}",
+            format_bool(self.flags & 1 != 0)
+        ));
+        if self.flags >> 11 & 1 != 0 {
+            strings.push("AlwaysDraw = true".to_string());
+        }
+        strings.push(format_vector_entry(
+            "m_localTranslate",
+            self.local_transform.translation,
+        ));
+        strings.push(format_rotation_entry(
+            "m_localRotate",
+            self.local_transform.rotation,
+        ));
+        strings.push(format!(
+            "m_fLocalScale = {}",
+            format_float_g(self.local_transform.scale)
+        ));
+        strings.push(format_vector_entry(
+            "m_worldTranslate",
+            self.world_transform.translation,
+        ));
+        strings.push(format_rotation_entry(
+            "m_worldRotate",
+            self.world_transform.rotation,
+        ));
+        strings.push(format!(
+            "m_worldScale = {}",
+            format_float_g(self.world_transform.scale)
+        ));
+        strings.push(format!(
+            "WorldBound = ({}, {}, {}) , {}",
+            format_float_g(self.world_bound.center.x),
+            format_float_g(self.world_bound.center.y),
+            format_float_g(self.world_bound.center.z),
+            format_float_g(self.world_bound.radius)
+        ));
+        strings.push(format!(
+            "SelUpdate = {}",
+            format_bool(self.flags >> 1 & 1 != 0)
+        ));
+        strings.push(format!(
+            "SelUpdateTransforms = {}",
+            format_bool(self.flags >> 2 & 1 != 0)
+        ));
+        strings.push(format!(
+            "SelUpdateRigid = {}",
+            format_bool(self.flags >> 4 & 1 != 0)
+        ));
+        strings.push(format!(
+            "SelUpdatePropControllers = {}",
+            format_bool(self.flags >> 3 & 1 != 0)
+        ));
+        if let Some(collision) = &self.collision_object {
+            strings.push(format!(
+                "m_spCollisionObject = {}",
+                format_pointer(Rc::as_ptr(collision) as *const () as usize)
+            ));
+        }
+        if self.flags >> 10 & 1 != 0 {
+            strings.push("No Decals = true".to_string());
+        }
+        if self.flags >> 13 & 1 != 0 {
+            strings.push("Fixed Bound = true".to_string());
+        }
     }
+}
+
+/// 真理値をビューア書式（true / false）へ変換する。
+fn format_bool(value: bool) -> &'static str {
+    if value {
+        "true"
+    } else {
+        "false"
+    }
+}
+
+/// ポインタをビューア書式（大文字 16 進、最小 8 桁ゼロ詰め）へ変換する。
+fn format_pointer(address: usize) -> String {
+    format!("{:08X}", address)
+}
+
+/// 浮動小数点数を C の %g 書式（有効数字 6 桁、末尾ゼロ除去、
+/// 指数は符号付き 3 桁最小）へ変換する。
+fn format_float_g(value: f32) -> String {
+    let value = value as f64;
+    if value == 0.0 {
+        return if value.is_sign_negative() {
+            "-0".to_string()
+        } else {
+            "0".to_string()
+        };
+    }
+    if !value.is_finite() {
+        return format!("{}", value);
+    }
+    let scientific = format!("{:.5e}", value);
+    let (mantissa_text, exponent_text) = scientific
+        .split_once('e')
+        .expect("scientific notation contains exponent");
+    let exponent: i32 = exponent_text.parse().expect("exponent is numeric");
+    if (-4..6).contains(&exponent) {
+        let decimals = (5 - exponent) as usize;
+        let fixed = format!("{:.*}", decimals, value);
+        trim_trailing_zeros(fixed)
+    } else {
+        let mantissa = trim_trailing_zeros(mantissa_text.to_string());
+        let sign = if exponent < 0 { "-" } else { "+" };
+        format!("{}e{}{:03}", mantissa, sign, exponent.abs())
+    }
+}
+
+/// 固定小数文字列の末尾ゼロと小数点を除去する。
+fn trim_trailing_zeros(text: String) -> String {
+    if text.contains('.') {
+        let trimmed = text.trim_end_matches('0').trim_end_matches('.');
+        trimmed.to_string()
+    } else {
+        text
+    }
+}
+
+/// 3 成分ベクトルのビューア書式エントリを作る。
+fn format_vector_entry(label: &str, vector: Vec3) -> String {
+    format!(
+        "{} = ({},{},{})",
+        label,
+        format_float_g(vector.x),
+        format_float_g(vector.y),
+        format_float_g(vector.z)
+    )
+}
+
+/// 3x3 回転行列のビューア書式エントリを行優先で作る。
+fn format_rotation_entry(label: &str, rotation: Mat3) -> String {
+    let matrix = RotationMatrix3::from_glam(rotation);
+    let mut parts = Vec::new();
+    for row in matrix.entries {
+        parts.push(format!(
+            "({},{},{})",
+            format_float_g(row[0]),
+            format_float_g(row[1]),
+            format_float_g(row[2])
+        ));
+    }
+    format!("{} = ({})", label, parts.join(","))
 }
 
 /// プロパティ列を複製先へコピーする。
@@ -737,9 +902,9 @@ impl NiGeometry {
         }
     }
 
-    /// 実行時型情報の名前。
-    pub fn rtti_name() -> &'static str {
-        "NiGeometry"
+    /// このクラスに対応する実行時型情報レコード（カメラクラス分）。
+    pub fn rtti_name() -> &'static RuntimeTypeRecord {
+        &crate::CAMERA_RUNTIME_TYPE
     }
 
     /// メンバデータコピー: 自身の先頭ワード列をゼロ化してから
@@ -1119,20 +1284,142 @@ impl NiGeometry {
     /// シェーダ（あれば型名）→ スキンパーティション数（あれば）。
     pub fn get_viewer_strings(&self, strings: &mut Vec<String>) {
         self.av.append_viewer_strings(strings);
-        strings.push(Self::rtti_name().to_string());
-        let data_id = self
+        strings.push(format!("--- {} ---", crate::GEOMETRY_RUNTIME_TYPE.name));
+        let data_address = self
             .geometry_data
             .as_ref()
-            .map(|data| data.borrow().object_id);
-        strings.push(format!("GeomData: {:?}", data_id));
+            .map(|data| Rc::as_ptr(data) as *const () as usize)
+            .unwrap_or(0);
+        strings.push(format!("GeomData = {}", format_pointer(data_address)));
         if let Some(shader) = &self.shader {
-            strings.push(format!("shader: {}", shader.borrow().rtti_name));
+            let shader = shader.borrow();
+            if shader.rtti_name.is_empty() {
+                strings.push("shader = NULL".to_string());
+            } else {
+                strings.push(format!("shader = {}", shader.rtti_name));
+            }
         }
         if let Some(skin) = &self.skin_instance {
             let skin = skin.borrow();
             if let Some(count) = skin.partition_count {
-                strings.push(format!("skin partitions: {}", count));
+                strings.push(format!("skin partitions = {}", count));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn runtime_type_record_is_the_camera_record_with_parent_chain() {
+        let record = NiGeometry::rtti_name();
+        assert_eq!(record.name, "NiCamera");
+        let av_object = record.parent.expect("parent record");
+        assert_eq!(av_object.name, "NiAVObject");
+        let object_net = av_object.parent.expect("parent record");
+        assert_eq!(object_net.name, "NiObjectNET");
+        let object = object_net.parent.expect("parent record");
+        assert_eq!(object.name, "NiObject");
+        assert!(object.parent.is_none());
+        // ジオメトリ自身のレコードとは別のレコードである。
+        assert!(!std::ptr::eq(record, &crate::GEOMETRY_RUNTIME_TYPE));
+        assert_eq!(crate::GEOMETRY_RUNTIME_TYPE.name, "NiGeometry");
+    }
+
+    #[test]
+    fn float_g_format_matches_c_style() {
+        assert_eq!(format_float_g(0.0), "0");
+        assert_eq!(format_float_g(1.0), "1");
+        assert_eq!(format_float_g(2.5), "2.5");
+        assert_eq!(format_float_g(-0.5), "-0.5");
+        assert_eq!(format_float_g(0.0001), "0.0001");
+        assert_eq!(format_float_g(0.00001), "1e-005");
+        assert_eq!(format_float_g(100000.0), "100000");
+        assert_eq!(format_float_g(1000000.0), "1e+006");
+        assert_eq!(format_float_g(1234567.0), "1.23457e+006");
+    }
+
+    #[test]
+    fn viewer_strings_match_expected_sequence() {
+        let mut geometry = NiGeometry::default();
+        geometry.av.net.name = "TestGeom".to_string();
+        geometry.av.flags = 0b1011;
+        geometry.av.local_transform = NiTransform {
+            rotation: Mat3::IDENTITY,
+            translation: Vec3::new(1.0, 2.0, 3.0),
+            scale: 2.0,
+        };
+        geometry.av.world_transform = NiTransform {
+            rotation: Mat3::IDENTITY,
+            translation: Vec3::new(4.0, 5.0, 6.0),
+            scale: 3.0,
+        };
+        geometry.av.world_bound = NiBound {
+            center: Vec3::new(7.0, 8.0, 9.0),
+            radius: 10.0,
+        };
+        let data = Rc::new(RefCell::new(GeometryDataState::default()));
+        let data_address = Rc::as_ptr(&data) as *const () as usize;
+        geometry.geometry_data = Some(data);
+        let shader = Rc::new(RefCell::new(ShaderState {
+            rtti_name: "SomeShader".to_string(),
+            ..ShaderState::default()
+        }));
+        geometry.shader = Some(shader);
+        geometry.skin_instance = Some(Rc::new(RefCell::new(SkinInstanceState {
+            object_id: 0,
+            partition_count: Some(4),
+            screen_bound: NiBound::default(),
+        })));
+        let self_address = &geometry.av as *const AvObjectState as usize;
+        let mut strings = Vec::new();
+        geometry.get_viewer_strings(&mut strings);
+        let expected = vec![
+            "--- NiObject ---".to_string(),
+            format!("this = {:08X}", self_address),
+            "m_uiRefCount = 0".to_string(),
+            "--- NiObjectNET ---".to_string(),
+            "m_kName = TestGeom".to_string(),
+            "--- NiAVObject ---".to_string(),
+            "m_bAppCulled = true".to_string(),
+            "m_localTranslate = (1,2,3)".to_string(),
+            "m_localRotate = ((1,0,0),(0,1,0),(0,0,1))".to_string(),
+            "m_fLocalScale = 2".to_string(),
+            "m_worldTranslate = (4,5,6)".to_string(),
+            "m_worldRotate = ((1,0,0),(0,1,0),(0,0,1))".to_string(),
+            "m_worldScale = 3".to_string(),
+            "WorldBound = (7, 8, 9) , 10".to_string(),
+            "SelUpdate = true".to_string(),
+            "SelUpdateTransforms = false".to_string(),
+            "SelUpdateRigid = false".to_string(),
+            "SelUpdatePropControllers = true".to_string(),
+            "--- NiGeometry ---".to_string(),
+            format!("GeomData = {:08X}", data_address),
+            "shader = SomeShader".to_string(),
+            "skin partitions = 4".to_string(),
+        ];
+        assert_eq!(strings, expected);
+    }
+
+    #[test]
+    fn viewer_strings_conditional_entries_and_null_fallbacks() {
+        let mut geometry = NiGeometry::default();
+        geometry.av.flags = (1 << 11) | (1 << 10);
+        let shader = Rc::new(RefCell::new(ShaderState::default()));
+        geometry.shader = Some(shader);
+        let mut strings = Vec::new();
+        geometry.get_viewer_strings(&mut strings);
+        assert!(strings.contains(&"m_kName = NULL".to_string()));
+        let culled_index = strings
+            .iter()
+            .position(|entry| entry == "m_bAppCulled = false")
+            .expect("culled entry");
+        assert_eq!(strings[culled_index + 1], "AlwaysDraw = true");
+        assert!(strings.contains(&"No Decals = true".to_string()));
+        assert!(strings.contains(&"GeomData = 00000000".to_string()));
+        assert!(strings.contains(&"shader = NULL".to_string()));
+        assert!(!strings.iter().any(|entry| entry.starts_with("skin partitions")));
     }
 }

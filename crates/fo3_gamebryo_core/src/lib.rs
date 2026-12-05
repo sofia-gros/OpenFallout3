@@ -160,6 +160,64 @@ impl NiBound {
     }
 }
 
+/// 実行時型情報レコード。名前文字列と親レコードへの参照の 2 要素で構成され、
+/// 親をたどることで基底クラスまでの型階層を表す。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RuntimeTypeRecord {
+    /// クラス名
+    pub name: &'static str,
+    /// 親クラスのレコード（基底クラスでは無し）
+    pub parent: Option<&'static RuntimeTypeRecord>,
+}
+
+/// 基底オブジェクトの実行時型情報レコード。
+pub static OBJECT_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiObject",
+    parent: None,
+};
+
+/// 名前付き基底オブジェクトの実行時型情報レコード。
+pub static OBJECT_NET_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiObjectNET",
+    parent: Some(&OBJECT_RUNTIME_TYPE),
+};
+
+/// 可視オブジェクト基底の実行時型情報レコード。
+pub static AV_OBJECT_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiAVObject",
+    parent: Some(&OBJECT_NET_RUNTIME_TYPE),
+};
+
+/// 動的エフェクト基底の実行時型情報レコード。
+pub static DYNAMIC_EFFECT_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiDynamicEffect",
+    parent: Some(&AV_OBJECT_RUNTIME_TYPE),
+};
+
+/// ライト基底の実行時型情報レコード。
+pub static LIGHT_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiLight",
+    parent: Some(&DYNAMIC_EFFECT_RUNTIME_TYPE),
+};
+
+/// 方向性ライトの実行時型情報レコード。
+pub static DIRECTIONAL_LIGHT_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiDirectionalLight",
+    parent: Some(&LIGHT_RUNTIME_TYPE),
+};
+
+/// カメラの実行時型情報レコード。
+pub static CAMERA_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiCamera",
+    parent: Some(&AV_OBJECT_RUNTIME_TYPE),
+};
+
+/// ジオメトリの実行時型情報レコード。
+pub static GEOMETRY_RUNTIME_TYPE: RuntimeTypeRecord = RuntimeTypeRecord {
+    name: "NiGeometry",
+    parent: Some(&AV_OBJECT_RUNTIME_TYPE),
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;
