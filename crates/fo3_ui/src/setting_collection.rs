@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 950 件の
-//! 初期化関数 (25 件ずつ 38 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 975 件の
+//! 初期化関数 (25 件ずつ 39 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1510,6 +1510,37 @@ static MOVE_BASE_SPEED: GameSetting = GameSetting::new(0x42aa_0000, "fMoveBaseSp
 static MOVE_LEG_CONDITION_MULT: GameSetting = GameSetting::new(0x3f66_6666, "fMoveLegConditionMult");
 static MOVE_SWIM_WALK_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fMoveSwimWalkBase");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、39 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static MOVE_SWIM_WALK_ATHLETICS_MULT: GameSetting = GameSetting::new(0x3ca3_d70a, "fMoveSwimWalkAthleticsMult");
+static MOVE_SWIM_RUN_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fMoveSwimRunBase");
+static MOVE_SWIM_RUN_ATHLETICS_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fMoveSwimRunAthleticsMult");
+static MOVE_MIN_FLY_SPEED: GameSetting = GameSetting::new(0x40a0_0000, "fMoveMinFlySpeed");
+static MOVE_MAX_FLY_SPEED: GameSetting = GameSetting::new(0x4396_0000, "fMoveMaxFlySpeed");
+static JUMP_FALL_HEIGHT_MIN: GameSetting = GameSetting::new(0x4380_0000, "fJumpFallHeightMin");
+static JUMP_FALL_HEIGHT_EXPONENT: GameSetting = GameSetting::new(0x4000_0000, "fJumpFallHeightExponent");
+static JUMP_FALL_HEIGHT_MULT: GameSetting = GameSetting::new(0x3ccc_cccd, "fJumpFallHeightMult");
+static JUMP_FALL_VELOCITY_MIN: GameSetting = GameSetting::new(0x4416_0000, "fJumpFallVelocityMin");
+static JUMP_FALL_SKILL_BASE: GameSetting = GameSetting::new(0x3fa0_0000, "fJumpFallSkillBase");
+static JUMP_FALL_SKILL_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fJumpFallSkillMult");
+static JUMP_FALL_RIDER_MULT: GameSetting = GameSetting::new(0x0000_0000, "fJumpFallRiderMult");
+static JUMP_HEIGHT_MIN: GameSetting = GameSetting::new(0x4280_0000, "fJumpHeightMin");
+static JUMP_SWIMMING_MULT: GameSetting = GameSetting::new(0x4000_0000, "fJumpSwimmingMult");
+static JUMP_DOUBLE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fJumpDoubleMult");
+static JUMP_MOVE_BASE: GameSetting = GameSetting::new(0x0000_0000, "fJumpMoveBase");
+static JUMP_MOVE_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fJumpMoveMult");
+static PERK_HEAVY_ARMOR_JUMP_SUM: GameSetting = GameSetting::new(0x0000_0023, "iPerkHeavyArmorJumpSum");
+static PERK_HEAVY_ARMOR_SINK_SUM: GameSetting = GameSetting::new(0x0000_0023, "iPerkHeavyArmorSinkSum");
+static PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT: GameSetting = GameSetting::new(0x4170_0000, "fPerkHeavyArmorSinkGravityMult");
+static PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkHeavyArmorExpertSpeedMult");
+static PERK_HEAVY_ARMOR_MASTER_SPEED_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPerkHeavyArmorMasterSpeedMult");
+static PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPerkLightArmorExpertSpeedMult");
+static PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkLightArmorNoviceDamageMult");
+static PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fPerkHeavyArmorNoviceDamageMult");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2610,6 +2641,35 @@ pub static THIRTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &MOVE_BASE_SPEED,
     &MOVE_LEG_CONDITION_MULT,
     &MOVE_SWIM_WALK_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、39 番目の 25 件)。
+pub static THIRTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &MOVE_SWIM_WALK_ATHLETICS_MULT,
+    &MOVE_SWIM_RUN_BASE,
+    &MOVE_SWIM_RUN_ATHLETICS_MULT,
+    &MOVE_MIN_FLY_SPEED,
+    &MOVE_MAX_FLY_SPEED,
+    &JUMP_FALL_HEIGHT_MIN,
+    &JUMP_FALL_HEIGHT_EXPONENT,
+    &JUMP_FALL_HEIGHT_MULT,
+    &JUMP_FALL_VELOCITY_MIN,
+    &JUMP_FALL_SKILL_BASE,
+    &JUMP_FALL_SKILL_MULT,
+    &JUMP_FALL_RIDER_MULT,
+    &JUMP_HEIGHT_MIN,
+    &JUMP_SWIMMING_MULT,
+    &JUMP_DOUBLE_MULT,
+    &JUMP_MOVE_BASE,
+    &JUMP_MOVE_MULT,
+    &PERK_HEAVY_ARMOR_JUMP_SUM,
+    &PERK_HEAVY_ARMOR_SINK_SUM,
+    &PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT,
+    &PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT,
+    &PERK_HEAVY_ARMOR_MASTER_SPEED_MULT,
+    &PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT,
+    &PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT,
+    &PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -7517,6 +7577,135 @@ pub fn initialize_setting_move_swim_walk_base() {
     initialize_setting(&MOVE_SWIM_WALK_BASE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、39 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fMoveSwimWalkAthleticsMult)。
+pub fn initialize_setting_move_swim_walk_athletics_mult() {
+    initialize_setting(&MOVE_SWIM_WALK_ATHLETICS_MULT);
+}
+
+/// 初期化関数 (fMoveSwimRunBase)。
+pub fn initialize_setting_move_swim_run_base() {
+    initialize_setting(&MOVE_SWIM_RUN_BASE);
+}
+
+/// 初期化関数 (fMoveSwimRunAthleticsMult)。
+pub fn initialize_setting_move_swim_run_athletics_mult() {
+    initialize_setting(&MOVE_SWIM_RUN_ATHLETICS_MULT);
+}
+
+/// 初期化関数 (fMoveMinFlySpeed)。
+pub fn initialize_setting_move_min_fly_speed() {
+    initialize_setting(&MOVE_MIN_FLY_SPEED);
+}
+
+/// 初期化関数 (fMoveMaxFlySpeed)。
+pub fn initialize_setting_move_max_fly_speed() {
+    initialize_setting(&MOVE_MAX_FLY_SPEED);
+}
+
+/// 初期化関数 (fJumpFallHeightMin)。
+pub fn initialize_setting_jump_fall_height_min() {
+    initialize_setting(&JUMP_FALL_HEIGHT_MIN);
+}
+
+/// 初期化関数 (fJumpFallHeightExponent)。
+pub fn initialize_setting_jump_fall_height_exponent() {
+    initialize_setting(&JUMP_FALL_HEIGHT_EXPONENT);
+}
+
+/// 初期化関数 (fJumpFallHeightMult)。
+pub fn initialize_setting_jump_fall_height_mult() {
+    initialize_setting(&JUMP_FALL_HEIGHT_MULT);
+}
+
+/// 初期化関数 (fJumpFallVelocityMin)。
+pub fn initialize_setting_jump_fall_velocity_min() {
+    initialize_setting(&JUMP_FALL_VELOCITY_MIN);
+}
+
+/// 初期化関数 (fJumpFallSkillBase)。
+pub fn initialize_setting_jump_fall_skill_base() {
+    initialize_setting(&JUMP_FALL_SKILL_BASE);
+}
+
+/// 初期化関数 (fJumpFallSkillMult)。
+pub fn initialize_setting_jump_fall_skill_mult() {
+    initialize_setting(&JUMP_FALL_SKILL_MULT);
+}
+
+/// 初期化関数 (fJumpFallRiderMult)。
+pub fn initialize_setting_jump_fall_rider_mult() {
+    initialize_setting(&JUMP_FALL_RIDER_MULT);
+}
+
+/// 初期化関数 (fJumpHeightMin)。
+pub fn initialize_setting_jump_height_min() {
+    initialize_setting(&JUMP_HEIGHT_MIN);
+}
+
+/// 初期化関数 (fJumpSwimmingMult)。
+pub fn initialize_setting_jump_swimming_mult() {
+    initialize_setting(&JUMP_SWIMMING_MULT);
+}
+
+/// 初期化関数 (fJumpDoubleMult)。
+pub fn initialize_setting_jump_double_mult() {
+    initialize_setting(&JUMP_DOUBLE_MULT);
+}
+
+/// 初期化関数 (fJumpMoveBase)。
+pub fn initialize_setting_jump_move_base() {
+    initialize_setting(&JUMP_MOVE_BASE);
+}
+
+/// 初期化関数 (fJumpMoveMult)。
+pub fn initialize_setting_jump_move_mult() {
+    initialize_setting(&JUMP_MOVE_MULT);
+}
+
+/// 初期化関数 (iPerkHeavyArmorJumpSum)。
+pub fn initialize_setting_perk_heavy_armor_jump_sum() {
+    initialize_setting(&PERK_HEAVY_ARMOR_JUMP_SUM);
+}
+
+/// 初期化関数 (iPerkHeavyArmorSinkSum)。
+pub fn initialize_setting_perk_heavy_armor_sink_sum() {
+    initialize_setting(&PERK_HEAVY_ARMOR_SINK_SUM);
+}
+
+/// 初期化関数 (fPerkHeavyArmorSinkGravityMult)。
+pub fn initialize_setting_perk_heavy_armor_sink_gravity_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT);
+}
+
+/// 初期化関数 (fPerkHeavyArmorExpertSpeedMult)。
+pub fn initialize_setting_perk_heavy_armor_expert_speed_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT);
+}
+
+/// 初期化関数 (fPerkHeavyArmorMasterSpeedMult)。
+pub fn initialize_setting_perk_heavy_armor_master_speed_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_MASTER_SPEED_MULT);
+}
+
+/// 初期化関数 (fPerkLightArmorExpertSpeedMult)。
+pub fn initialize_setting_perk_light_armor_expert_speed_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT);
+}
+
+/// 初期化関数 (fPerkLightArmorNoviceDamageMult)。
+pub fn initialize_setting_perk_light_armor_novice_damage_mult() {
+    initialize_setting(&PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fPerkHeavyArmorNoviceDamageMult)。
+pub fn initialize_setting_perk_heavy_armor_novice_damage_mult() {
+    initialize_setting(&PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT);
+}
+
 
 
 
@@ -10245,6 +10434,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_ninth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fMoveSwimWalkAthleticsMult", 0x3ca3_d70a),
+            ("fMoveSwimRunBase", 0x3f00_0000),
+            ("fMoveSwimRunAthleticsMult", 0x3dcc_cccd),
+            ("fMoveMinFlySpeed", 0x40a0_0000),
+            ("fMoveMaxFlySpeed", 0x4396_0000),
+            ("fJumpFallHeightMin", 0x4380_0000),
+            ("fJumpFallHeightExponent", 0x4000_0000),
+            ("fJumpFallHeightMult", 0x3ccc_cccd),
+            ("fJumpFallVelocityMin", 0x4416_0000),
+            ("fJumpFallSkillBase", 0x3fa0_0000),
+            ("fJumpFallSkillMult", 0xbc23_d70a),
+            ("fJumpFallRiderMult", 0x0000_0000),
+            ("fJumpHeightMin", 0x4280_0000),
+            ("fJumpSwimmingMult", 0x4000_0000),
+            ("fJumpDoubleMult", 0x3f00_0000),
+            ("fJumpMoveBase", 0x0000_0000),
+            ("fJumpMoveMult", 0x3e99_999a),
+            ("iPerkHeavyArmorJumpSum", 0x0000_0023),
+            ("iPerkHeavyArmorSinkSum", 0x0000_0023),
+            ("fPerkHeavyArmorSinkGravityMult", 0x4170_0000),
+            ("fPerkHeavyArmorExpertSpeedMult", 0x3f00_0000),
+            ("fPerkHeavyArmorMasterSpeedMult", 0x0000_0000),
+            ("fPerkLightArmorExpertSpeedMult", 0x0000_0000),
+            ("fPerkLightArmorNoviceDamageMult", 0x3fc0_0000),
+            ("fPerkHeavyArmorNoviceDamageMult", 0x3fc0_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_NINTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(MOVE_SWIM_WALK_ATHLETICS_MULT.value_as_f32(), 0.02);
+        assert_eq!(MOVE_SWIM_RUN_BASE.value_as_f32(), 0.5);
+        assert_eq!(MOVE_SWIM_RUN_ATHLETICS_MULT.value_as_f32(), 0.1);
+        assert_eq!(MOVE_MIN_FLY_SPEED.value_as_f32(), 5.0);
+        assert_eq!(MOVE_MAX_FLY_SPEED.value_as_f32(), 300.0);
+        assert_eq!(JUMP_FALL_HEIGHT_MIN.value_as_f32(), 256.0);
+        assert_eq!(JUMP_FALL_HEIGHT_EXPONENT.value_as_f32(), 2.0);
+        assert_eq!(JUMP_FALL_HEIGHT_MULT.value_as_f32(), 0.025);
+        assert_eq!(JUMP_FALL_VELOCITY_MIN.value_as_f32(), 600.0);
+        assert_eq!(JUMP_FALL_SKILL_BASE.value_as_f32(), 1.25);
+        assert_eq!(JUMP_FALL_SKILL_MULT.value_as_f32(), -0.01);
+        assert_eq!(JUMP_FALL_RIDER_MULT.value_as_f32(), 0.0);
+        assert_eq!(JUMP_HEIGHT_MIN.value_as_f32(), 64.0);
+        assert_eq!(JUMP_SWIMMING_MULT.value_as_f32(), 2.0);
+        assert_eq!(JUMP_DOUBLE_MULT.value_as_f32(), 0.5);
+        assert_eq!(JUMP_MOVE_BASE.value_as_f32(), 0.0);
+        assert_eq!(JUMP_MOVE_MULT.value_as_f32(), 0.3);
+        assert_eq!(PERK_HEAVY_ARMOR_JUMP_SUM.value_as_i32(), 35);
+        assert_eq!(PERK_HEAVY_ARMOR_SINK_SUM.value_as_i32(), 35);
+        assert_eq!(PERK_HEAVY_ARMOR_SINK_GRAVITY_MULT.value_as_f32(), 15.0);
+        assert_eq!(PERK_HEAVY_ARMOR_EXPERT_SPEED_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_HEAVY_ARMOR_MASTER_SPEED_MULT.value_as_f32(), 0.0);
+        assert_eq!(PERK_LIGHT_ARMOR_EXPERT_SPEED_MULT.value_as_f32(), 0.0);
+        assert_eq!(PERK_LIGHT_ARMOR_NOVICE_DAMAGE_MULT.value_as_f32(), 1.5);
+        assert_eq!(PERK_HEAVY_ARMOR_NOVICE_DAMAGE_MULT.value_as_f32(), 1.5);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_ninth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_NINTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_NINTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_NINTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -10311,7 +10579,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 950] = [
+        let initializers: [fn(); 975] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -11262,6 +11530,31 @@ mod tests {
             initialize_setting_move_base_speed,
             initialize_setting_move_leg_condition_mult,
             initialize_setting_move_swim_walk_base,
+            initialize_setting_move_swim_walk_athletics_mult,
+            initialize_setting_move_swim_run_base,
+            initialize_setting_move_swim_run_athletics_mult,
+            initialize_setting_move_min_fly_speed,
+            initialize_setting_move_max_fly_speed,
+            initialize_setting_jump_fall_height_min,
+            initialize_setting_jump_fall_height_exponent,
+            initialize_setting_jump_fall_height_mult,
+            initialize_setting_jump_fall_velocity_min,
+            initialize_setting_jump_fall_skill_base,
+            initialize_setting_jump_fall_skill_mult,
+            initialize_setting_jump_fall_rider_mult,
+            initialize_setting_jump_height_min,
+            initialize_setting_jump_swimming_mult,
+            initialize_setting_jump_double_mult,
+            initialize_setting_jump_move_base,
+            initialize_setting_jump_move_mult,
+            initialize_setting_perk_heavy_armor_jump_sum,
+            initialize_setting_perk_heavy_armor_sink_sum,
+            initialize_setting_perk_heavy_armor_sink_gravity_mult,
+            initialize_setting_perk_heavy_armor_expert_speed_mult,
+            initialize_setting_perk_heavy_armor_master_speed_mult,
+            initialize_setting_perk_light_armor_expert_speed_mult,
+            initialize_setting_perk_light_armor_novice_damage_mult,
+            initialize_setting_perk_heavy_armor_novice_damage_mult,
         ];
         for initialize in initializers {
             initialize();
@@ -11342,8 +11635,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_SEVENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_EIGHTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_NINTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 950);
+            assert_eq!(collection.registered_count(), 975);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
