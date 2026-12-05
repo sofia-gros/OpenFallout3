@@ -2118,3 +2118,472 @@ mod s2_r4d_bhk_dtor_tests {
         assert_eq!(BHK_RIGID_BODY_T_MEMBER_OFFSET, 0x14);
     }
 }
+
+// ----------------------------------------------------------------
+// The list and mopp tree shape destructors.
+//
+// Two further destructor bodies of the same family follow the
+// identical shape as the bodies above: restore the object's own
+// class table word at offset 0; run the shared member teardown;
+// decrement the class's own global instance counter by one (a
+// plain decrement of a 32-bit counter word, not an interlocked
+// operation); then call the base class teardown. The bodies
+// touch no member field directly: every member-side effect lives
+// inside the shared teardown.
+//
+// The two classes differ only in the values they carry: the
+// convex list shape body restores table word 0xe7ba74,
+// decrements the counter word at 0x1169268 and calls the convex
+// shape teardown (modelled above as `destroy_bhk_convex_shape`);
+// the mopp bounding-volume tree shape body restores table
+// word 0xe7b11c, decrements the counter word at 0x1169204 and
+// calls the bounding-volume tree shape teardown (modelled above
+// as `destroy_bhk_bv_tree_shape`). Both bases are therefore
+// existing destroys of this module, called here, not remodelled.
+// Each class's extent is 0x14 bytes, the size its scalar
+// deleting wrapper releases when the deleting flag's bit zero
+// is set; that release rides on the wrapper, not on these
+// bodies.
+
+/// Own class table word of the convex list shape class.
+pub const BHK_CONVEX_LIST_SHAPE_TABLE_WORD: usize = 0xe7ba74;
+/// Own class table word of the mopp bounding-volume tree
+/// shape class.
+pub const BHK_MOPP_BV_TREE_SHAPE_TABLE_WORD: usize = 0xe7b11c;
+
+/// Extent of the convex list shape class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const BHK_CONVEX_LIST_SHAPE_EXTENT: u32 = 0x14;
+/// Extent of the mopp bounding-volume tree shape class.
+pub const BHK_MOPP_BV_TREE_SHAPE_EXTENT: u32 = 0x14;
+
+/// Teardown of the convex list shape class: restores its own
+/// table word, runs the shared member teardown, decrements the
+/// convex list shape instance counter through the hook and runs
+/// the convex shape base teardown hook.
+pub fn destroy_bhk_convex_list_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_CONVEX_LIST_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+/// Teardown of the mopp bounding-volume tree shape class:
+/// restores its own table word, runs the shared member
+/// teardown, decrements the mopp tree shape instance
+/// counter through the hook and runs the bounding-volume tree
+/// shape base teardown hook.
+pub fn destroy_bhk_mopp_bv_tree_shape(
+    state: &mut BhkShapeRuntimeState,
+    slots: &BhkShapeMemberTeardownSlots,
+    instance_counter: &mut u32,
+    hooks: &BhkShapeTeardownHooks,
+) {
+    destroy_havok_shape(
+        state,
+        &BhkShapeTableWords {
+            own_vtable: BHK_MOPP_BV_TREE_SHAPE_TABLE_WORD,
+        },
+        slots,
+        instance_counter,
+        hooks,
+    );
+}
+
+#[cfg(test)]
+mod s2_m7_bhk_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    /// Each entry names the effect, the flag word it carried
+    /// and the table word the object held at that moment, so
+    /// the table-word restoration is pinned to its position at
+    /// the head of the order.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording
+    /// entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    /// The base class's own instance counter, for the tests
+    /// whose base hook runs an existing destroy of this module.
+    static BASE_COUNTER: Mutex<u32> = Mutex::new(0);
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn table_word_of(owner: *mut BhkShapeRuntimeState) -> usize {
+        // The recording entries only ever receive the live
+        // state object the test built.
+        unsafe { (*owner).vtable }
+    }
+
+    fn recording_gated_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "gated_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_final_release(owner: *mut BhkShapeRuntimeState, flag: u32) {
+        EVENTS.lock().unwrap().push(format!(
+            "final_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_counter_decrement(counter: &mut u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push("counter_decrement".to_string());
+        decrement_bhk_instance_counter(counter);
+    }
+
+    fn recording_base_counter_decrement(counter: &mut u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push("base_counter_decrement".to_string());
+        decrement_bhk_instance_counter(counter);
+    }
+
+    fn recording_base_convex_shape(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_convex_shape:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_bv_tree_shape(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_bv_tree_shape:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_gated_release(
+        owner: *mut BhkShapeRuntimeState,
+        flag: u32,
+    ) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_gated_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_final_release(
+        owner: *mut BhkShapeRuntimeState,
+        flag: u32,
+    ) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_final_release:flag={}:table={:x}",
+            flag,
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_sphere_rep_shape(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_sphere_rep_shape:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    fn recording_base_shape(owner: *mut BhkShapeRuntimeState) {
+        EVENTS.lock().unwrap().push(format!(
+            "base_shape:table={:x}",
+            table_word_of(owner)
+        ));
+    }
+
+    /// The base hook of the convex list shape, wired to the
+    /// existing convex shape destroy of this module, exactly
+    /// as the original body calls its base body.
+    fn base_via_convex_shape_destroy(owner: *mut BhkShapeRuntimeState) {
+        let mut counter = BASE_COUNTER.lock().unwrap();
+        // The hook only ever receives the live state object
+        // the test built.
+        let state = unsafe { &mut *owner };
+        destroy_bhk_convex_shape(
+            state,
+            &BhkShapeMemberTeardownSlots {
+                gated_release: recording_base_gated_release,
+                final_release: recording_base_final_release,
+            },
+            &mut counter,
+            &BhkShapeTeardownHooks {
+                decrement_instance_counter: recording_base_counter_decrement,
+                base_destroy: recording_base_sphere_rep_shape,
+            },
+        );
+    }
+
+    /// The base hook of the mopp tree shape, wired to the
+    /// existing bounding-volume tree shape destroy of this
+    /// module, exactly as the original body calls its base
+    /// body.
+    fn base_via_bv_tree_shape_destroy(owner: *mut BhkShapeRuntimeState) {
+        let mut counter = BASE_COUNTER.lock().unwrap();
+        // The hook only ever receives the live state object
+        // the test built.
+        let state = unsafe { &mut *owner };
+        destroy_bhk_bv_tree_shape(
+            state,
+            &BhkShapeMemberTeardownSlots {
+                gated_release: recording_base_gated_release,
+                final_release: recording_base_final_release,
+            },
+            &mut counter,
+            &BhkShapeTeardownHooks {
+                decrement_instance_counter: recording_base_counter_decrement,
+                base_destroy: recording_base_shape,
+            },
+        );
+    }
+
+    fn slots() -> BhkShapeMemberTeardownSlots {
+        BhkShapeMemberTeardownSlots {
+            gated_release: recording_gated_release,
+            final_release: recording_final_release,
+        }
+    }
+
+    fn convex_list_shape_hooks() -> BhkShapeTeardownHooks {
+        BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: recording_base_convex_shape,
+        }
+    }
+
+    fn mopp_bv_tree_shape_hooks() -> BhkShapeTeardownHooks {
+        BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: recording_base_bv_tree_shape,
+        }
+    }
+
+    /// A state carrying a live member word and patterned
+    /// unmodelled regions, under a stale table word.
+    fn live_state(member: *mut u8) -> BhkShapeRuntimeState {
+        let mut state = BhkShapeRuntimeState::new();
+        state.vtable = 0xdead;
+        state.reserved_0x04 = [0x11, 0x22, 0x33, 0x44];
+        state.member_ptr_0x08 = member;
+        state.reserved_0x0c = [0x55; 8];
+        state
+    }
+
+    fn assert_unmodelled_regions_untouched(state: &BhkShapeRuntimeState) {
+        assert_eq!(state.reserved_0x04, [0x11, 0x22, 0x33, 0x44]);
+        assert_eq!(state.reserved_0x0c, [0x55; 8]);
+    }
+
+    #[test]
+    fn bhk_convex_list_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        destroy_bhk_convex_list_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &convex_list_shape_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7ba74".to_string(),
+                "final_release:flag=1:table=e7ba74".to_string(),
+                "counter_decrement".to_string(),
+                "base_convex_shape:table=e7ba74".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, BHK_CONVEX_LIST_SHAPE_TABLE_WORD);
+        assert_eq!(state.member_ptr_0x08, member);
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    #[test]
+    fn bhk_convex_list_shape_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkShapeRuntimeState::new();
+        let mut counter: u32 = 0;
+        destroy_bhk_convex_list_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &convex_list_shape_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "final_release:flag=1:table=e7ba74".to_string(),
+                "counter_decrement".to_string(),
+                "base_convex_shape:table=e7ba74".to_string(),
+            ]
+        );
+        // The plain decrement wraps at zero.
+        assert_eq!(counter, u32::MAX);
+        assert_eq!(state.vtable, BHK_CONVEX_LIST_SHAPE_TABLE_WORD);
+        assert_eq!(BHK_CONVEX_LIST_SHAPE_EXTENT, 0x14);
+    }
+
+    #[test]
+    fn bhk_convex_list_shape_base_call_is_the_convex_shape_destroy() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        *BASE_COUNTER.lock().unwrap() = 7;
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        let hooks = BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: base_via_convex_shape_destroy,
+        };
+        destroy_bhk_convex_list_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &hooks,
+        );
+        // After the list body's own steps, the base call runs
+        // the whole convex shape body on the same object: its
+        // table word, its member teardown, its own counter and
+        // its own base, in that order.
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7ba74".to_string(),
+                "final_release:flag=1:table=e7ba74".to_string(),
+                "counter_decrement".to_string(),
+                "base_gated_release:flag=0:table=dcdfec".to_string(),
+                "base_final_release:flag=1:table=dcdfec".to_string(),
+                "base_counter_decrement".to_string(),
+                "base_sphere_rep_shape:table=dcdfec".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(*BASE_COUNTER.lock().unwrap(), 6);
+        assert_eq!(state.vtable, BHK_CONVEX_SHAPE_TABLE_WORD);
+    }
+
+    #[test]
+    fn bhk_mopp_bv_tree_shape_destroy_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        destroy_bhk_mopp_bv_tree_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &mopp_bv_tree_shape_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7b11c".to_string(),
+                "final_release:flag=1:table=e7b11c".to_string(),
+                "counter_decrement".to_string(),
+                "base_bv_tree_shape:table=e7b11c".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(state.vtable, BHK_MOPP_BV_TREE_SHAPE_TABLE_WORD);
+        assert_eq!(state.member_ptr_0x08, member);
+        assert_unmodelled_regions_untouched(&state);
+    }
+
+    #[test]
+    fn bhk_mopp_bv_tree_shape_destroy_of_empty_state_wraps_counter() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = BhkShapeRuntimeState::new();
+        let mut counter: u32 = 0;
+        destroy_bhk_mopp_bv_tree_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &mopp_bv_tree_shape_hooks(),
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "final_release:flag=1:table=e7b11c".to_string(),
+                "counter_decrement".to_string(),
+                "base_bv_tree_shape:table=e7b11c".to_string(),
+            ]
+        );
+        // The plain decrement wraps at zero.
+        assert_eq!(counter, u32::MAX);
+        assert_eq!(state.vtable, BHK_MOPP_BV_TREE_SHAPE_TABLE_WORD);
+        assert_eq!(BHK_MOPP_BV_TREE_SHAPE_EXTENT, 0x14);
+    }
+
+    #[test]
+    fn bhk_mopp_bv_tree_shape_base_call_is_the_bv_tree_shape_destroy() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        *BASE_COUNTER.lock().unwrap() = 7;
+        let mut member_block = 0_u32;
+        let member = &mut member_block as *mut u32 as *mut u8;
+        let mut state = live_state(member);
+        let mut counter: u32 = 5;
+        let hooks = BhkShapeTeardownHooks {
+            decrement_instance_counter: recording_counter_decrement,
+            base_destroy: base_via_bv_tree_shape_destroy,
+        };
+        destroy_bhk_mopp_bv_tree_shape(
+            &mut state,
+            &slots(),
+            &mut counter,
+            &hooks,
+        );
+        // After the mopp tree body's own steps, the base
+        // call runs the whole bounding-volume tree shape body
+        // on the same object: its table word, its member
+        // teardown, its own counter and its own base, in that
+        // order.
+        assert_eq!(
+            events(),
+            vec![
+                "gated_release:flag=0:table=e7b11c".to_string(),
+                "final_release:flag=1:table=e7b11c".to_string(),
+                "counter_decrement".to_string(),
+                "base_gated_release:flag=0:table=de6ebc".to_string(),
+                "base_final_release:flag=1:table=de6ebc".to_string(),
+                "base_counter_decrement".to_string(),
+                "base_shape:table=de6ebc".to_string(),
+            ]
+        );
+        assert_eq!(counter, 4);
+        assert_eq!(*BASE_COUNTER.lock().unwrap(), 6);
+        assert_eq!(state.vtable, BHK_BV_TREE_SHAPE_TABLE_WORD);
+    }
+}
