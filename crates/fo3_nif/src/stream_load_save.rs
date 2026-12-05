@@ -1871,9 +1871,10 @@ pub fn load_bs_ordered_node(
 /// One loaded item of the blend interpolator's array: the controller
 /// interpolator resolved from the stream, then the weight, the
 /// normalized weight, the priority and the ease spinner. On load the
-/// priority is stored in the stream as a 32-bit value and converted
-/// with the sentinel rule below, although SaveBinary writes it back
-/// as a single byte.
+/// priority encoding depends on the stream version: below the
+/// version gate it is a 32-bit value converted with the sentinel rule
+/// below, and at or above the gate it is a single byte, which is also
+/// the form SaveBinary writes.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BlendInterpItemLoadFields {
     pub controller_interpolator: u32,
@@ -1904,12 +1905,17 @@ fn priority_from_i32(raw: i32) -> i8 {
 
 fn load_blend_interp_item(
     stream: &mut BinaryStream,
+    stream_version: u32,
     resolve_object: &mut dyn FnMut(&mut BinaryStream) -> u32,
 ) -> BlendInterpItemLoadFields {
     let controller_interpolator = resolve_object(stream);
     let weight = read_float(stream);
     let normalized_weight = read_float(stream);
-    let priority = priority_from_u32(stream.read_u32());
+    let priority = if stream_version >= 0x0a01_006e {
+        stream.read_u8()
+    } else {
+        priority_from_u32(stream.read_u32())
+    };
     let ease_spinner = read_float(stream);
     BlendInterpItemLoadFields {
         controller_interpolator,
@@ -1964,7 +1970,7 @@ pub fn load_blend_interpolator(
             fields.next_high_sum_of_weights = read_float(stream);
             fields.high_ease_spinner = read_float(stream);
             fields.items = (0..fields.array_size)
-                .map(|_| load_blend_interp_item(stream, resolve_object))
+                .map(|_| load_blend_interp_item(stream, stream_version, resolve_object))
                 .collect();
             fields.single_interpolator = resolve_object(stream);
         } else {
@@ -1983,7 +1989,7 @@ pub fn load_blend_interpolator(
         fields.array_size = stream.read_u8();
     }
     fields.items = (0..fields.array_size)
-        .map(|_| load_blend_interp_item(stream, resolve_object))
+        .map(|_| load_blend_interp_item(stream, stream_version, resolve_object))
         .collect();
     if stream.read_u8() != 0 {
         fields.flags |= 1;
@@ -3399,7 +3405,7 @@ mod tests {
         data.extend(floats_bytes(&[1.5, 2.5, 3.5, 4.5]));
         data.extend(10u32.to_le_bytes());
         data.extend(floats_bytes(&[0.25, 0.75]));
-        data.extend(0x8000_0000u32.to_le_bytes());
+        data.push(0x80u8);
         data.extend(floats_bytes(&[9.0]));
         data.extend(20u32.to_le_bytes());
         let mut stream = BinaryStream::from_buffer(data);
@@ -3432,7 +3438,7 @@ mod tests {
         assert_eq!(fields.items[0].priority, 0x80);
         assert_eq!(fields.items[0].ease_spinner, 9.0);
         assert_eq!(fields.single_interpolator, 1020);
-        assert_eq!(stream.position(), 51);
+        assert_eq!(stream.position(), 48);
     }
 
     #[test]
@@ -3511,7 +3517,13 @@ mod tests {
     #[test]
     fn blend_interpolator_load_mid_regime_uses_byte_encodings() {
         // Version 0x0a01006f: at or above 0x0a01006e, below 0x0a010070.
-        let mut data = vec![0xAAu8, 0];
+        // One item is loaded so the item priority's single-byte form
+        // in this regime is exercised.
+        let mut data = vec![0xAAu8, 1];
+        data.extend(7u32.to_le_bytes());
+        data.extend(floats_bytes(&[1.0, 2.0]));
+        data.push(0x80u8);
+        data.extend(floats_bytes(&[3.0]));
         data.push(0u8);
         data.extend(floats_bytes(&[1.25]));
         data.push(1u8);
@@ -3532,8 +3544,13 @@ mod tests {
             BlendInterpolatorFields::default(),
         );
         assert_eq!(fields.flags, 2);
-        assert_eq!(fields.array_size, 0);
-        assert!(fields.items.is_empty());
+        assert_eq!(fields.array_size, 1);
+        assert_eq!(fields.items.len(), 1);
+        assert_eq!(fields.items[0].controller_interpolator, 1007);
+        assert_eq!(fields.items[0].weight, 1.0);
+        assert_eq!(fields.items[0].normalized_weight, 2.0);
+        assert_eq!(fields.items[0].priority, 0x80);
+        assert_eq!(fields.items[0].ease_spinner, 3.0);
         assert_eq!(fields.weight_threshold, 1.25);
         assert_eq!(fields.interp_count, 4);
         assert_eq!(fields.single_index, 2);
@@ -3541,7 +3558,7 @@ mod tests {
         assert_eq!(fields.next_high_priority, 6);
         assert_eq!(fields.single_interpolator, 1003);
         assert_eq!(fields.single_time, 8.5);
-        assert_eq!(stream.position(), 20);
+        assert_eq!(stream.position(), 37);
     }
 
     #[test]
@@ -3617,7 +3634,7 @@ mod tests {
         data.extend(floats_bytes(&[0.0, 0.0, 0.0, 0.0]));
         data.extend(5u32.to_le_bytes());
         data.extend(floats_bytes(&[0.0, 0.0]));
-        data.extend(0x8000_0000u32.to_le_bytes());
+        data.push(0x80u8);
         data.extend(floats_bytes(&[0.0]));
         data.extend(6u32.to_le_bytes());
         // Transform item: first transform, second transform, matrix.
@@ -3649,7 +3666,7 @@ mod tests {
         );
         assert_eq!(fields.accumulated_transform.translation, [7.0, 8.0, 9.0]);
         assert_eq!(fields.accumulated_transform.scale, 4.0);
-        assert_eq!(stream.position(), 183);
+        assert_eq!(stream.position(), 180);
     }
 
     #[test]
