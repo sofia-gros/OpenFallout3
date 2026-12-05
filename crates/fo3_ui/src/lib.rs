@@ -57,6 +57,7 @@ pub mod container;
 pub mod conv;
 pub mod gamepad;
 pub mod hacking;
+pub mod hk_string_ptr;
 pub mod ini;
 pub mod ini_registry;
 pub mod lockpick;
@@ -78,6 +79,7 @@ pub use hacking::{
     parse_dictionary, select_words, word_count, word_length, HackState, HackingSession,
     HackingSkillGate, GuessOutcome, TrickOutcome,
 };
+pub use hk_string_ptr::HkStringPtr;
 pub use ini::{
     controls_bindings, count_referenced, decode_binding, default_value, hacking_skill_gate,
     pad_preferences, referenced_by_binary, ControlBinding, IniDocument, PadPreferences,
