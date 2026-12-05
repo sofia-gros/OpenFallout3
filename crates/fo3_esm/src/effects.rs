@@ -5,20 +5,22 @@
 //!
 //! - 作用先 AV: EFIT の actor value が優先され、-1 のとき MGEF DATA +68
 //!   の actor value を使う (実例: RestoreHealth 系は EFIT -1 → MGEF
-//!   側の 16 (Health))。なおバニラ薬物 8 件の中毒タイマー項目が指す
+//!   側の 16 (Health))。さらに原典は、アーキタイプ表で有効な効果に
+//!   ついて、ロード時に定義側の actor value で項目側を上書きする
+//!   (定義側が -1 の場合はしない)。この上書きは resolve_effects が
+//!   解決時に再現する。なおバニラ薬物 8 件の中毒タイマー項目が指す
 //!   EFID 0x0000014F は出荷データに存在しない宙吊り参照であり、
 //!   解決時に unresolved として数える (中毒自体は ENIT の addiction
 //!   spell + chance で駆動される)。
-//! - 符号: 値修正アーキタイプ (archetype 0) では Detrimental フラグが
-//!   符号を反転させる (ChemInc* flags 0x72 → 正、AddictRed* 0x76 → 負。
-//!   両者は同じ archetype 0 で、違いはこのビットだけ)。
-//! - 作用層: Hostile な値はダメージ層 (火・毒などの蓄積) へ、
-//!   Recover ビットの無い非敵対の値は回復としてダメージ層を減らし、
-//!   それ以外は一時修正層へ入る (AttackHealth は Hostile のため
-//!   ダメージ層、RestoreHealth / RestoreLimb* は回復、ChemInc* は
-//!   一時修正、AddictRed* は負の一時修正、という実例群と一致する)。
-//!   この層規則はデータ相関によるモデルであり、原典 exe の
-//!   ActiveEffect 実装そのものの逆解析ではない (未証明事項として明示)。
+//! - 作用層: 原典の値修正効果の適用経路は Recover ビットだけで
+//!   決まる (ビットあり → 一時修正チャンネル、なし → ダメージ
+//!   チャンネル) ことが、原典 exe の経路決定部の逆解析で確定した。
+//!   Hostile ビットは攻撃者の帰属にだけ使われ、Detrimental は
+//!   経路決定部では読まれない (どちらも層を決めない)。
+//! - 符号: 経路決定部は効果量をそのまま渡すため、符号は前段で
+//!   決まっている。本モデルでは従来の実データ相関 (Hostile は正、
+//!   Detrimental は負、Recover の無い非敵対は負 = 回復) を維持
+//!   する。符号を決める原典の前段は本モデルの証拠範囲外。
 //! - 持続: duration 0 = 即時。duration > 0 の一時修正は期間中だけ残り、
 //!   ダメージ/回復は毎秒 magnitude 分ずつ作用する (薬物の 240 秒など)。
 //! - スペルのコスト (SPIT) とエンチャントのチャージ (ENIT) は実データ
@@ -34,33 +36,70 @@
 use crate::actor_values::ActorValueSet;
 use crate::master::EsmMasterContext;
 use crate::records::{
-    AlchRecord, EffectItem, EnchantmentRecord, MagicEffectRecord, ARCHETYPE_SCRIPT,
-    ARCHETYPE_VALUE_MODIFIER, MGEF_FLAG_DETRIMENTAL, MGEF_FLAG_HOSTILE, MGEF_FLAG_RECOVER,
+    archetype_overrides_actor_value, AlchRecord, EffectItem, EnchantmentRecord,
+    MagicEffectRecord, ARCHETYPE_SCRIPT, ARCHETYPE_VALUE_MODIFIER, MGEF_FLAG_DETRIMENTAL,
+    MGEF_FLAG_HOSTILE, MGEF_FLAG_RECOVER,
 };
 use crate::types::FormId;
 
-/// MGEF 定義へ解決済みの効果項目。
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// MGEF 定義へ解決済みの効果項目。item は解決時にロード時の
+/// アクター値上書きを適用した写し。
+#[derive(Clone, Debug, PartialEq)]
 pub struct ResolvedEffect<'a> {
-    pub item: &'a EffectItem,
+    pub item: EffectItem,
     pub definition: &'a MagicEffectRecord,
 }
 
 /// 効果項目列を MGEF 定義へ解決する。解決できなかった件数も返す
 /// (無言で落とさない)。
+///
+/// 解決した項目には、原典が EFIT ロード時に行うアクター値の上書き
+/// を適用する: 定義のアーキタイプがアーキタイプ表で有効で、定義側
+/// のアクター値が -1 でなければ、項目側のアクター値を定義側で
+/// 置き換える。本ポートでは解決がロードと分離されているため、
+/// 上書きはこの解決の時点で行う。
 pub fn resolve_effects<'a>(
     ctx: &'a EsmMasterContext,
-    items: &'a [EffectItem],
+    items: &[EffectItem],
 ) -> (Vec<ResolvedEffect<'a>>, usize) {
     let mut resolved = Vec::new();
     let mut unresolved = 0;
     for item in items {
         match ctx.magic_effect_map.get(&item.effect_id) {
-            Some(definition) => resolved.push(ResolvedEffect { item, definition }),
+            Some(definition) => {
+                let mut item = item.clone();
+                if let Some(data) = &definition.data {
+                    if archetype_overrides_actor_value(data.archetype)
+                        && data.actor_value != -1
+                    {
+                        item.actor_value = data.actor_value;
+                    }
+                }
+                resolved.push(ResolvedEffect { item, definition });
+            }
             None => unresolved += 1,
         }
     }
     (resolved, unresolved)
+}
+
+/// 敵対効果に付いた条件 (CTDA) の総数。原典の効果リストローダは
+/// CTDA を読むたび、その時点の最新項目の定義が敵対的ならカウンタ
+/// を増やす。本ポートでは解決が文脈構築後になるため、ここで同じ
+/// 数え方を再現する (数えるのは項目へ実際に付いた条件の数。
+/// 解決できない項目は定義が無いため数えない)。
+pub fn hostile_condition_count(ctx: &EsmMasterContext, items: &[EffectItem]) -> usize {
+    let mut count = 0;
+    for item in items {
+        if let Some(definition) = ctx.magic_effect_map.get(&item.effect_id) {
+            if let Some(data) = &definition.data {
+                if data.is_hostile() {
+                    count += item.conditions.len();
+                }
+            }
+        }
+    }
+    count
 }
 
 /// 効果が作用する層。
@@ -107,15 +146,25 @@ pub fn classify(effect: &ResolvedEffect) -> Option<EffectApplication> {
     }
     let actor_value = av as u32;
     let magnitude = effect.item.magnitude;
-    let (signed_magnitude, layer) = if data.flags & MGEF_FLAG_HOSTILE != 0 {
-        (magnitude, EffectLayer::DamagePool)
-    } else if data.flags & MGEF_FLAG_DETRIMENTAL != 0 {
-        (-magnitude, EffectLayer::ModifierPool)
-    } else if data.flags & MGEF_FLAG_RECOVER == 0 {
-        // 回復系: ダメージ層を減らす
-        (-magnitude, EffectLayer::DamagePool)
+    // 経路 (作用層) の決定は Recover ビットだけで行う: ビットありは
+    // 一時修正層、なしはダメージ層。原典の経路決定部は Hostile /
+    // Detrimental を経路決定に使わない (Hostile は攻撃者の帰属に
+    // だけ使われる)。
+    let layer = if data.flags & MGEF_FLAG_RECOVER != 0 {
+        EffectLayer::ModifierPool
     } else {
-        (magnitude, EffectLayer::ModifierPool)
+        EffectLayer::DamagePool
+    };
+    // 符号は従来の実データ相関モデルのまま層とは独立に決める:
+    // Hostile な効果と、Detrimental でない Recover 効果は正、
+    // それ以外は負。原典の経路決定部は値をそのまま渡すため、
+    // 符号はその前段で決まっている (前段は本行の証拠範囲外)。
+    let signed_magnitude = if data.flags & MGEF_FLAG_HOSTILE != 0
+        || (data.flags & MGEF_FLAG_RECOVER != 0 && data.flags & MGEF_FLAG_DETRIMENTAL == 0)
+    {
+        magnitude
+    } else {
+        -magnitude
     };
     Some(EffectApplication {
         actor_value,
@@ -200,7 +249,7 @@ pub fn apply_effects(
 ) -> AppliedEffects {
     let mut out = AppliedEffects::default();
     for effect in effects {
-        if !gate(effect.item) {
+        if !gate(&effect.item) {
             continue;
         }
         let Some(app) = classify(effect) else {
@@ -329,6 +378,9 @@ mod tests {
             full_name: None,
             description: None,
             model: None,
+            bounds: None,
+            icon: None,
+            counter_effect_ids: Vec::new(),
             data: Some(MagicEffectData {
                 flags,
                 base_cost: 0.0,
@@ -372,7 +424,7 @@ mod tests {
         let def = mgef(0x72, 0, 5);
         let it = item(2, 240, -1);
         let eff = ResolvedEffect {
-            item: &it,
+            item: it.clone(),
             definition: &def,
         };
         let mut set = ActorValueSet::new();
@@ -387,11 +439,12 @@ mod tests {
 
     #[test]
     fn detrimental_subtracts_and_restore_heals() {
-        // AddictRed 型: Detrimental → 負の一時修正
+        // AddictRed 型: Recover あり → 一時修正層 (経路は Recover で
+        // 決まる)。符号モデルにより Detrimental は負になる。
         let def = mgef(0x76, 0, 8);
         let it = item(2, 0, -1);
         let eff = ResolvedEffect {
-            item: &it,
+            item: it.clone(),
             definition: &def,
         };
         let mut set = ActorValueSet::new();
@@ -401,11 +454,12 @@ mod tests {
         applied.remove_all(&mut set);
         assert_eq!(set.get(8), 5.0);
 
-        // RestoreHealth 型: flags 0x70 → ダメージ層を減らす
+        // RestoreHealth 型: flags 0x70 (Recover なし) → ダメージ層。
+        // 符号モデルにより非敵対は回復としてダメージ層を減らす。
         let def = mgef(0x70, 0, 16);
         let it = item(30, 0, -1);
         let eff = ResolvedEffect {
-            item: &it,
+            item: it.clone(),
             definition: &def,
         };
         set.damage.insert(16, 50.0);
@@ -414,12 +468,37 @@ mod tests {
     }
 
     #[test]
+    fn layer_ignores_hostile_and_detrimental_bits() {
+        // Hostile + Recover (0x73): 経路は Recover で決まるため
+        // 一時修正層 (旧モデルは Hostile を見てダメージ層にしていた)。
+        let def = mgef(0x73, 0, 16);
+        let it = item(4, 0, -1);
+        let eff = ResolvedEffect {
+            item: it.clone(),
+            definition: &def,
+        };
+        let app = classify(&eff).expect("classified");
+        assert_eq!(app.layer, EffectLayer::ModifierPool);
+        // Detrimental のみ (0x74, Recover なし): 経路はダメージ層
+        // (旧モデルは Detrimental を見て一時修正層にしていた)。
+        let def = mgef(0x74, 0, 16);
+        let it = item(4, 0, -1);
+        let eff = ResolvedEffect {
+            item: it.clone(),
+            definition: &def,
+        };
+        let app = classify(&eff).expect("classified");
+        assert_eq!(app.layer, EffectLayer::DamagePool);
+    }
+
+    #[test]
     fn hostile_damage_over_time() {
-        // FireDamage 型: Hostile → 毎秒ダメージ
+        // FireDamage 型: Recover なし → ダメージ層で毎秒作用
+        // (Hostile ビットは経路を決めない)
         let def = mgef(0x475, 0, 16);
         let it = item(5, 10, -1);
         let eff = ResolvedEffect {
-            item: &it,
+            item: it.clone(),
             definition: &def,
         };
         let mut set = ActorValueSet::new();
@@ -431,11 +510,58 @@ mod tests {
     }
 
     #[test]
+    fn load_time_actor_value_override_applies() {
+        // アーキタイプ 0 は表で有効: 定義側 AV (16) が項目側 (5) を上書き
+        let def = mgef(0x70, 0, 16);
+        let mut ctx = EsmMasterContext::new();
+        ctx.magic_effect_map.insert(FormId(0x100), def);
+        let it = item(10, 0, 5);
+        let (resolved, unresolved) = resolve_effects(&ctx, &[it]);
+        assert_eq!(unresolved, 0);
+        assert_eq!(resolved[0].item.actor_value, 16);
+
+        // アーキタイプ 1 は表で無効: 項目側のまま
+        let def = mgef(0x70, 1, 16);
+        let mut ctx = EsmMasterContext::new();
+        ctx.magic_effect_map.insert(FormId(0x100), def);
+        let it = item(10, 0, 5);
+        let (resolved, _) = resolve_effects(&ctx, &[it]);
+        assert_eq!(resolved[0].item.actor_value, 5);
+
+        // 定義側 AV が -1 なら、有効なアーキタイプでも上書きしない
+        let def = mgef(0x70, 0, -1);
+        let mut ctx = EsmMasterContext::new();
+        ctx.magic_effect_map.insert(FormId(0x100), def);
+        let it = item(10, 0, 5);
+        let (resolved, _) = resolve_effects(&ctx, &[it]);
+        assert_eq!(resolved[0].item.actor_value, 5);
+    }
+
+    #[test]
+    fn hostile_condition_count_counts_conditions_of_hostile_items() {
+        let mut ctx = EsmMasterContext::new();
+        ctx.magic_effect_map.insert(FormId(0x100), mgef(0x1, 0, 16));
+        ctx.magic_effect_map.insert(FormId(0x101), mgef(0x2, 0, 16));
+        let cond = || crate::records::dial::TargetCondition::parse(&[0u8; 28]).unwrap();
+        let mut it1 = item(10, 0, -1);
+        it1.conditions.push(cond());
+        it1.conditions.push(cond());
+        let mut it2 = item(10, 0, -1);
+        it2.effect_id = FormId(0x101);
+        it2.conditions.push(cond());
+        let mut it3 = item(10, 0, -1);
+        it3.effect_id = FormId(0x999);
+        it3.conditions.push(cond());
+        // 敵対 (0x100) の条件 2 件だけ数える。非敵対と未解決は数えない。
+        assert_eq!(hostile_condition_count(&ctx, &[it1, it2, it3]), 2);
+    }
+
+    #[test]
     fn script_archetype_is_a_seam() {
         let def = mgef(0x170, 1, -1);
         let it = item(0, 0, -1);
         let eff = ResolvedEffect {
-            item: &it,
+            item: it.clone(),
             definition: &def,
         };
         assert!(classify(&eff).is_none());

@@ -30,6 +30,17 @@ pub const RANGE_SELF: u32 = 0;
 pub const RANGE_TOUCH: u32 = 1;
 pub const RANGE_TARGET: u32 = 2;
 
+/// ロード時診断の継ぎ目。原典の効果リストローダはこれらの事象を
+/// ログへ報告するが、報告の送り先 (診断シンク) は未確定のため、
+/// 構築器は事象を集めて保持し、呼び出し側が取り出せるようにする。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EffectLoadReport {
+    /// EFIT が読めず効果項目を破棄した (原典は項目を削除して報告する)
+    EffectItemLoadFailed,
+    /// 付ける項目が無いのに CTDA が来た (原典は報告して読み飛ばす)
+    ConditionWithoutItem,
+}
+
 /// 効果項目 1 件 (EFID + EFIT + 後続 CTDA 群)。
 #[derive(Clone, Debug, PartialEq)]
 pub struct EffectItem {
@@ -79,6 +90,8 @@ impl EffectItem {
 #[derive(Default)]
 pub struct EffectListBuilder {
     pub items: Vec<EffectItem>,
+    /// ロード時に発生した診断事象 (継ぎ目; 送り先は未確定)
+    pub reports: Vec<EffectLoadReport>,
     /// EFIT 未着の EFID (実データでは存在しないが、欠落時に項目自体は残す)
     pending: Option<FormId>,
 }
@@ -100,14 +113,20 @@ impl EffectListBuilder {
             }
             SUB_EFIT => {
                 if let Some(id) = self.pending.take() {
-                    if let Ok(item) = EffectItem::parse_efit(id, &sub.data) {
-                        self.items.push(item);
+                    match EffectItem::parse_efit(id, &sub.data) {
+                        Ok(item) => self.items.push(item),
+                        // 原典は EFIT を読めなかった項目を破棄し、
+                        // その旨を報告する。
+                        Err(_) => self.reports.push(EffectLoadReport::EffectItemLoadFailed),
                     }
                 }
                 true
             }
             SUB_CTDA => {
-                if let Some(cond) = TargetCondition::parse(&sub.data) {
+                if self.items.is_empty() {
+                    // 原典は付ける項目が無い CTDA を報告して読み飛ばす。
+                    self.reports.push(EffectLoadReport::ConditionWithoutItem);
+                } else if let Some(cond) = TargetCondition::parse(&sub.data) {
                     if let Some(item) = self.items.last_mut() {
                         item.conditions.push(cond);
                     }
@@ -182,6 +201,25 @@ mod tests {
         let items = b.finish();
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].effect_id, FormId(0x999));
+    }
+
+    #[test]
+    fn reports_failed_efit_and_orphan_condition() {
+        let mut b = EffectListBuilder::new();
+        // 項目が無い CTDA は報告される
+        assert!(b.push(&sub(SUB_CTDA, vec![0u8; 28])));
+        assert_eq!(b.reports, vec![EffectLoadReport::ConditionWithoutItem]);
+        // 短すぎる EFIT は項目を残さず報告される
+        assert!(b.push(&sub(SUB_EFID, 0x14Eu32.to_le_bytes().to_vec())));
+        assert!(b.push(&sub(SUB_EFIT, vec![0u8; 8])));
+        assert_eq!(
+            b.reports,
+            vec![
+                EffectLoadReport::ConditionWithoutItem,
+                EffectLoadReport::EffectItemLoadFailed
+            ]
+        );
+        assert!(b.finish().is_empty());
     }
 
     #[test]

@@ -17,21 +17,82 @@
 //! - actor value (+68): その効果が作用する AV の定義側インデックス
 //!   (例: ChemIncHealth* = 16 (Health)、ChemIncAP* = 12 (ActionPoints)、
 //!   RestoreLimbHead = 25)。EFIT 側の actor value が項目側の上書き。
-//! - flags の相関: 0x1 Hostile (攻撃効果)、0x4 Detrimental (値修正の
-//!   符号を反転させる: ChemInc* = 0x72 に対し AddictRed* = 0x76)。
+//! - flags の相関: 0x1 Hostile (攻撃効果)、0x2 Recover (一時修正
+//!   チャンネルへ送る: 経路決定はこのビットだけで行う)、0x4
+//!   Detrimental (ChemInc* = 0x72 に対し AddictRed* = 0x76 が持つが、
+//!   原典の経路決定部では読まれない)。
 
 use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
-use crate::types::{FormId, FourCC, SUB_DATA, SUB_EDID, SUB_FULL, SUB_MODL};
+use crate::types::{
+    FormId, FourCC, ObjectBounds, REC_MGEF, SUB_DATA, SUB_EDID, SUB_FULL, SUB_ICON, SUB_MODL,
+    SUB_OBND,
+};
 use std::io;
 
 pub const SUB_DESC: FourCC = FourCC(*b"DESC");
+pub const SUB_ESCE: FourCC = FourCC(*b"ESCE");
+
+/// DATA フラグのうち、ロード時に必ず落とされるビット。
+/// 原典の MGEF ローダは DATA を読み込んだ直後にこのビットをクリアする。
+pub const MGEF_FLAG_LOAD_CLEARED: u32 = 0x0020_0000;
+
+/// アーキタイプごとに「定義側のアクター値を項目側へ上書きするか」。
+/// 原典のアーキタイプ表 (全 35 件) の有効ビットを実測したもの。
+/// 表の範囲外のアーキタイプは原典では表の外を読む (結果は未定義)
+/// ため、ここでは無効として扱う。
+const ARCHETYPE_OVERRIDES_ACTOR_VALUE: [bool; 35] = [
+    true,  // 0
+    false, // 1
+    false, // 2
+    false, // 3
+    true,  // 4
+    false, // 5
+    true,  // 6
+    true,  // 7
+    true,  // 8
+    false, // 9
+    false, // 10
+    true,  // 11
+    true,  // 12
+    false, // 13
+    false, // 14
+    true,  // 15
+    false, // 16
+    false, // 17
+    false, // 18
+    false, // 19
+    true,  // 20
+    false, // 21
+    false, // 22
+    false, // 23
+    true,  // 24
+    false, // 25
+    false, // 26
+    false, // 27
+    false, // 28
+    false, // 29
+    false, // 30
+    false, // 31
+    false, // 32
+    false, // 33
+    true,  // 34
+];
+
+/// そのアーキタイプの効果は、ロード時に定義側のアクター値で項目側を
+/// 上書きするか (原典のアーキタイプ表の有効ビット)。
+pub fn archetype_overrides_actor_value(archetype: i32) -> bool {
+    usize::try_from(archetype)
+        .ok()
+        .and_then(|i| ARCHETYPE_OVERRIDES_ACTOR_VALUE.get(i).copied())
+        .unwrap_or(false)
+}
 
 /// MGEF flags: 敵対的 (攻撃) 効果
 pub const MGEF_FLAG_HOSTILE: u32 = 0x0000_0001;
 /// MGEF flags: 回復系プールに作用する (ChemInc* 等が持つ)
 pub const MGEF_FLAG_RECOVER: u32 = 0x0000_0002;
-/// MGEF flags: 有害 (値修正の符号反転)
+/// MGEF flags: 有害 (原典の経路決定部では読まれない)
 pub const MGEF_FLAG_DETRIMENTAL: u32 = 0x0000_0004;
 
 /// archetype: 値修正 (AV への加減算)
@@ -81,29 +142,33 @@ pub struct MagicEffectData {
     pub archetype: i32,
     /// 作用先アクター値インデックス (+68)。-1 = なし。
     pub actor_value: i32,
-    /// DATA の生バイト (72 バイト)
+    /// DATA の実効バイト列 (72 バイト)。短い入力はゼロ + 先置き値で
+    /// 埋めたロード後の像であり、フラグのロード時クリアは含まない。
     pub raw: Vec<u8>,
 }
 
 impl MagicEffectData {
     pub fn parse(data: &[u8]) -> io::Result<Self> {
-        if data.len() < 72 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "MGEF DATA too small (need 72 bytes)",
-            ));
-        }
-        let u32_at = |o: usize| u32::from_le_bytes(data[o..o + 4].try_into().unwrap());
-        let i32_at = |o: usize| i32::from_le_bytes(data[o..o + 4].try_into().unwrap());
-        let f32_at = |o: usize| f32::from_le_bytes(data[o..o + 4].try_into().unwrap());
+        // 原典の DATA ロード: 72 バイトの領域をゼロ初期化し、+28 の
+        // フィールド (projectile speed) だけ 1.0 を先置きしてから、
+        // チャンクのバイト列を上書きコピーする。短い DATA では残りが
+        // 初期値のまま残り、長い DATA は 72 バイトで切れる。読み込み
+        // 後、フラグの MGEF_FLAG_LOAD_CLEARED ビットは必ず落とされる。
+        let mut buf = [0u8; 72];
+        buf[28..32].copy_from_slice(&1.0f32.to_le_bytes());
+        let copied = data.len().min(buf.len());
+        buf[..copied].copy_from_slice(&data[..copied]);
+        let u32_at = |o: usize| u32::from_le_bytes(buf[o..o + 4].try_into().unwrap());
+        let i32_at = |o: usize| i32::from_le_bytes(buf[o..o + 4].try_into().unwrap());
+        let f32_at = |o: usize| f32::from_le_bytes(buf[o..o + 4].try_into().unwrap());
         Ok(MagicEffectData {
-            flags: u32_at(0),
+            flags: u32_at(0) & !MGEF_FLAG_LOAD_CLEARED,
             base_cost: f32_at(4),
             associated_item: FormId(u32_at(8)),
             school: i32_at(12),
             resist_actor_value: i32_at(16),
-            counter_effect_count: u16::from_le_bytes(data[20..22].try_into().unwrap()),
-            unused_u16: u16::from_le_bytes(data[22..24].try_into().unwrap()),
+            counter_effect_count: u16::from_le_bytes(buf[20..22].try_into().unwrap()),
+            unused_u16: u16::from_le_bytes(buf[22..24].try_into().unwrap()),
             light: FormId(u32_at(24)),
             projectile_speed: f32_at(28),
             effect_shader: FormId(u32_at(32)),
@@ -116,11 +181,14 @@ impl MagicEffectData {
             area_sound: FormId(u32_at(60)),
             archetype: i32_at(64),
             actor_value: i32_at(68),
-            raw: data.to_vec(),
+            raw: buf.to_vec(),
         })
     }
 
-    /// 敵対的効果か (flags の Hostile ビット)
+    /// 敵対的効果か (flags の Hostile ビット)。
+    /// 原典でこのビットを読むのは、効果の攻撃者を帰属させる処理と
+    /// 効果リストの敵対条件カウンタであり、適用チャンネルの決定には
+    /// 使われない (チャンネルは Recover ビットだけで決まる)。
     pub fn is_hostile(&self) -> bool {
         self.flags & MGEF_FLAG_HOSTILE != 0
     }
@@ -143,29 +211,73 @@ pub struct MagicEffectRecord {
     pub description: Option<String>,
     /// モデル (MODL; 実データでは 2 件のみ)
     pub model: Option<String>,
+    /// 境界ボックス (OBND)
+    pub bounds: Option<ObjectBounds>,
+    /// アイコンパス (ICON)
+    pub icon: Option<String>,
     /// 効果データ (DATA, 72 バイト)
     pub data: Option<MagicEffectData>,
+    /// カウンター効果 (ESCE) への参照列。出現順に保持する。
+    /// 原典はロード時に実体へ解決し、成功した分だけを数える。本ポート
+    /// の解決は文脈構築時に分離されているため、ここでは生の参照を
+    /// 保持し、数 (data.counter_effect_count) は DATA と ESCE の出現順
+    /// に従うロード時点の数え方で入れる (後から来た方が上書きする)。
+    pub counter_effect_ids: Vec<FormId>,
 }
 
 impl MagicEffectRecord {
     pub fn from_record(header: &RecordHeader, subrecords: &[Subrecord]) -> io::Result<Self> {
+        // 原典の MGEF ローダは、読み込み中のレコード種別が種別表の
+        // MGEF でなければ何も読み込まずに失敗する (種別の自己照合)。
+        if header.type_id != REC_MGEF {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "record is not MGEF",
+            ));
+        }
         let mut rec = MagicEffectRecord {
             form_id: header.form_id,
             edid: String::new(),
             full_name: None,
             description: None,
             model: None,
+            bounds: None,
+            icon: None,
             data: None,
+            counter_effect_ids: Vec::new(),
         };
+        // カウンター効果数フィールドの現在値。原典では DATA の読み
+        // 込み (生の u16) と ESCE の追加 (その時点の件数) が出現順に
+        // 上書きし合うため、最後に処理した方で確定する。
+        let mut counter_count: u16 = 0;
         for sub in subrecords {
             match sub.type_id {
                 SUB_EDID => rec.edid = sub.as_string(),
                 SUB_FULL => rec.full_name = Some(sub.as_string()),
                 SUB_DESC => rec.description = Some(sub.as_string()),
                 SUB_MODL => rec.model = Some(sub.as_string()),
-                SUB_DATA => rec.data = Some(MagicEffectData::parse(&sub.data)?),
+                SUB_ICON => rec.icon = Some(sub.as_string()),
+                SUB_OBND => {
+                    if let Ok(b) = sub.as_bounds() {
+                        rec.bounds = Some(b);
+                    }
+                }
+                SUB_DATA => {
+                    let parsed = MagicEffectData::parse(&sub.data)?;
+                    counter_count = parsed.counter_effect_count;
+                    rec.data = Some(parsed);
+                }
+                SUB_ESCE => {
+                    if let Ok(id) = sub.as_form_id() {
+                        rec.counter_effect_ids.push(id);
+                        counter_count = rec.counter_effect_ids.len() as u16;
+                    }
+                }
                 _ => {}
             }
+        }
+        if let Some(data) = &mut rec.data {
+            data.counter_effect_count = counter_count;
         }
         Ok(rec)
     }
@@ -217,5 +329,73 @@ mod tests {
         assert_eq!(d.archetype, ARCHETYPE_VALUE_MODIFIER);
         assert_eq!(d.actor_value, 16);
         assert_eq!(d.unused_u16, 0xCDCD);
+    }
+
+    #[test]
+    fn short_data_keeps_load_preset() {
+        // 28 バイトで切れた DATA: +28 以降は初期値のまま残り、
+        // 先置きされた projectile speed 1.0 が生きる。
+        let d = MagicEffectData::parse(&[0u8; 28]).unwrap();
+        assert_eq!(d.projectile_speed, 1.0);
+        assert_eq!(d.archetype, 0);
+        assert_eq!(d.actor_value, 0);
+        assert_eq!(d.light, FormId(0));
+        // 完全な DATA では先置き値は読み込んだ値で上書きされる。
+        let mut full = vec![0u8; 72];
+        full[28..32].copy_from_slice(&2.5f32.to_le_bytes());
+        let d = MagicEffectData::parse(&full).unwrap();
+        assert_eq!(d.projectile_speed, 2.5);
+    }
+
+    #[test]
+    fn load_clears_the_load_cleared_flag_bit() {
+        let mut data = vec![0u8; 72];
+        data[0..4].copy_from_slice(&(0x0020_0070u32).to_le_bytes());
+        let d = MagicEffectData::parse(&data).unwrap();
+        assert_eq!(d.flags, 0x70);
+    }
+
+    #[test]
+    fn from_record_rejects_non_mgef_header() {
+        let mut h = header();
+        h.type_id = FourCC(*b"SPEL");
+        assert!(MagicEffectRecord::from_record(&h, &[]).is_err());
+    }
+
+    #[test]
+    fn counter_effect_count_follows_subrecord_order() {
+        let mut data = vec![0u8; 72];
+        data[20..22].copy_from_slice(&7u16.to_le_bytes());
+        let data_sub = Subrecord {
+            type_id: SUB_DATA,
+            data,
+        };
+        let esce = |id: u32| Subrecord {
+            type_id: SUB_ESCE,
+            data: id.to_le_bytes().to_vec(),
+        };
+        // DATA の後に ESCE が 2 件: 数は ESCE の件数になる。
+        let rec = MagicEffectRecord::from_record(
+            &header(),
+            &[data_sub.clone(), esce(0x111), esce(0x222)],
+        )
+        .unwrap();
+        assert_eq!(rec.counter_effect_ids, vec![FormId(0x111), FormId(0x222)]);
+        assert_eq!(rec.data.as_ref().unwrap().counter_effect_count, 2);
+        // ESCE の後に DATA: 数は DATA の生値に戻る。
+        let rec =
+            MagicEffectRecord::from_record(&header(), &[esce(0x111), data_sub]).unwrap();
+        assert_eq!(rec.counter_effect_ids, vec![FormId(0x111)]);
+        assert_eq!(rec.data.as_ref().unwrap().counter_effect_count, 7);
+    }
+
+    #[test]
+    fn archetype_override_table_matches_measured_bits() {
+        assert!(archetype_overrides_actor_value(0));
+        assert!(!archetype_overrides_actor_value(1));
+        assert!(archetype_overrides_actor_value(24));
+        assert!(archetype_overrides_actor_value(34));
+        assert!(!archetype_overrides_actor_value(35));
+        assert!(!archetype_overrides_actor_value(-1));
     }
 }

@@ -134,14 +134,15 @@ pub use pack_schedule::{PackSchedule, ScheduleInstant};
 pub use perk::{PerkData, PerkEntry, PerkRecord, PerkScriptBlock};
 
 pub use effect_list::{
-    EffectItem, EffectListBuilder, RANGE_SELF, RANGE_TARGET, RANGE_TOUCH,
+    EffectItem, EffectListBuilder, EffectLoadReport, RANGE_SELF, RANGE_TARGET, RANGE_TOUCH,
 };
 pub use efsh::{EffectShaderRecord, EfshData, EfshMembraneBlock, EfshParticleBlock};
 pub use ench::{EnchData, EnchantmentRecord, ENCH_TYPE_APPAREL, ENCH_TYPE_WEAPON};
 pub use ingr::{IngredientRecord, IngrEnit};
 pub use mgef::{
-    MagicEffectData, MagicEffectRecord, ARCHETYPE_SCRIPT, ARCHETYPE_VALUE_MODIFIER,
-    MGEF_FLAG_DETRIMENTAL, MGEF_FLAG_HOSTILE, MGEF_FLAG_RECOVER,
+    archetype_overrides_actor_value, MagicEffectData, MagicEffectRecord, ARCHETYPE_SCRIPT,
+    ARCHETYPE_VALUE_MODIFIER, MGEF_FLAG_DETRIMENTAL, MGEF_FLAG_HOSTILE, MGEF_FLAG_RECOVER,
+    SUB_ESCE,
 };
 pub use proj::{ExplosionData, ExplosionRecord, ProjectileData, ProjectileRecord};
 pub use spel::{
