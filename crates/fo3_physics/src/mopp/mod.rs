@@ -161,6 +161,11 @@ pub struct MoppNode {
     pub size_field: i32,
     /// Direction of the splitting plane that produced this node.
     pub split_direction: [f32; 3],
+    /// Distances of the node's minimum and maximum corners along its
+    /// splitting-plane direction: the two scalar distances the edge
+    /// quantization starts from when emitting a branch opcode.
+    pub min_corner_distance: f32,
+    pub max_corner_distance: f32,
     /// Per-axis state bytes: 0 = unset, 1 = byte cut, 2 = full cut.
     pub state: [u8; 3],
     /// Whether this node's scale still needs solving (state flag b2).

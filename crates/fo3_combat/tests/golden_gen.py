@@ -9,6 +9,7 @@ defining plugin, resolved to the load-order index of that master).
 
 Usage: python3 golden_gen.py <Data dir> <out_dir>
 """
+import math
 import os
 import struct
 import sys
@@ -91,6 +92,11 @@ class ScriptedRng:
         return v
 
 
+def f32(x):
+    """Round a Python float to the nearest f32 value."""
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
 def main():
     data_dir, out_dir = sys.argv[1], sys.argv[2]
     index_of = {name.lower(): i for i, name in enumerate(LOAD_ORDER)}
@@ -163,7 +169,8 @@ def main():
         "fVATSSkillFactor": 1.0, "fVATSHitChanceMult": 1.0,
         "fVATSDistanceFactor": 2.0, "fVATSScreenPercentFactor": 1.0,
         "fVATSRangeSpreadMax": 2.0, "fVATSGrenadeTargetArea": 25.0,
-        "fVATSStealthMult": 0.5,
+        "fVATSStealthMult": 0.5, "fVATSSpreadMult": 1.0,
+        "fVATSRangeSpreadUncertainty": 0.2,
     }
 
     def G(name):
@@ -239,36 +246,46 @@ def main():
             12: G("fActionPointsAttackMine"),
         }.get(t, G("fActionPointsAttackHandle"))
 
-    def vats_chance(w, dist, radius):
+    def vats_chance(w, dist, spread):
         t = w["anim"]
         if t < 3:
             c = 100.0 if dist <= G("fVATSMeleeMaxDistance") else 0.0
             return min(c, G("fVATSMaxChance")) / 100.0
-        if t in (10, 11):
+        if t in (10, 11, 12):
             rb = w["range_base"]
-            if rb * G("fVATSThrownWeaponRangeMult") < dist:
+            if dist > rb * G("fVATSThrownWeaponRangeMult"):
                 return 0.0
-            mod_max = rb * G("fVATSGrenadeRangeMult")
+            mod_range = rb * G("fVATSGrenadeRangeMult")
             rmin = G("fVATSGrenadeRangeMin")
-            gap = mod_max - rmin
-            odds = 1.0 - max(0.0, min(1.0, (dist - rmin) / gap)) if gap != 0 else 0.0
-            arm = G("fVATSMeleeArmConditionBase") + G("fVATSMeleeArmConditionMult") * 1.0
-            skill_calc = arm * ((1.0 - G("fVATSSkillFactor")) + 50.0 * G("fVATSGrenadeSkillFactor") / 100.0)
-            c = G("fVATSGrenadeChanceMult") * (odds + skill_calc) * 100.0
+            gap = mod_range - rmin
+            falloff = 1.0 - max(dist - rmin, 0.0) / gap
+            arm = G("fVATSMeleeArmConditionBase") \
+                + G("fVATSMeleeArmConditionMult") * 1.0
+            skill_calc = (50.0 * G("fVATSGrenadeSkillFactor") / 100.0
+                          + (1.0 - G("fVATSSkillFactor"))) * arm
+            c = G("fVATSGrenadeChanceMult") * (falloff + skill_calc) * 100.0
             return min(c, G("fVATSMaxChance")) / 100.0
-        m = min(G("fVATSScreenPercentFactor"), 1.0)
-        blend = m * 0.8 + (1.0 - m)
-        scaled = dist * G("fVATSDistanceFactor")
+        # Gun path: the chance is built from the spread geometry itself.
+        # angle -> tan(angle) * distance -> pow(radius, exponent) * pi,
+        # target area shrinks when the cone diameter is below the bound,
+        # and the area ratio is capped. All steps in f32, with the angle,
+        # tangent and power evaluated in f64 and rounded at the same
+        # points as the reference composition.
+        weight = min(G("fVATSScreenPercentFactor"), 1.0)
+        condition = weight * 1.0 + (1.0 - weight)
+        angle = f32(f32(spread * G("fVATSSpreadMult")
+                        + G("fVATSRangeSpreadUncertainty"))
+                    * 0.01745329238474369)
+        radius = f32(f32(math.tan(angle)) * dist)
+        area = f32(f32(math.pow(radius, G("fVATSDistanceFactor")))
+                   * 3.1415927410125732)
         bound = 120.0
-        area = (bound / 3.0) * bound
-        if scaled * 2.0 < bound:
-            area *= (scaled * 2.0) / bound
-        if radius > 0.0:
-            rs = min(area / (radius * 3.141592653589793), G("fVATSRangeSpreadMax"))
-        else:
-            rs = G("fVATSRangeSpreadMax")
-        c = 75.0 * G("fVATSHitChanceMult") * blend * rs
-        return min(c, G("fVATSMaxChance")) / 100.0
+        target_area = f32(f32(bound / 3.0) * bound)
+        if radius * 2.0 < bound:
+            target_area = f32(f32(radius * 2.0 / bound) * target_area)
+        ratio = min(f32(target_area / area), G("fVATSRangeSpreadMax"))
+        odds = G("fVATSHitChanceMult") * condition * ratio * 1.0
+        return min(odds, G("fVATSMaxChance")) / 100.0
 
     ordered = sorted(weapons.items())
     with open(out_dir + "/golden_paper_damage.tsv", "w", encoding="utf-8") as f:
@@ -282,13 +299,13 @@ def main():
 
     with open(out_dir + "/golden_vats.tsv", "w", encoding="utf-8") as f:
         f.write("# Phase 7 golden: VATS AP cost + hit chance (FUN_005830a0 spec)\n")
-        f.write("# scenario: part to-hit 75, bound 120, spread prob 0.8, skill 50, arm usability 1.0\n")
-        f.write("# formid(global)\tedid\tap_cost\tdistance\tspread_radius\tchance\n")
+        f.write("# scenario: bound 120, skill 50, arm usability 1.0, weapon condition 1.0, ammo chance 1.0\n")
+        f.write("# formid(global)\tedid\tap_cost\tdistance\tspread\tchance\n")
         for gfid, w in ordered:
             ap = w["ap"] if w["ap"] > 0 else class_ap(w["anim"])
             for dist in (500.0, 2000.0):
-                for radius in (10.0, 60.0):
-                    f.write(f"{gfid:08x}\t{w['edid']}\t{ap:.4f}\t{dist}\t{radius}\t{vats_chance(w, dist, radius):.6f}\n")
+                for spread in (10.0, 60.0):
+                    f.write(f"{gfid:08x}\t{w['edid']}\t{ap:.4f}\t{dist}\t{spread}\t{vats_chance(w, dist, spread):.6f}\n")
     print(f"weapons: {len(weapons)}")
 
 

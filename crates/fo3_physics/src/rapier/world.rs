@@ -11,6 +11,14 @@ use glam::{Quat, Vec3};
 use rapier3d::na::{Point3, Vector3};
 use rapier3d::prelude::*;
 
+/// ワールド重力の Z 成分 (ゲーム単位/s^2)。
+///
+/// 原典のワールド生成情報コンストラクタが設定する既定値は Y-up で
+/// (0, -9.8, 0) m/s^2。本移植は Z-up・ゲーム単位系のため、単位換算
+/// (1 unit ≒ 0.014 m) を適用した -700 units/s^2 を Z 成分として使う。
+/// 物理ワールドとキャラクタコントローラーは必ずこの値を共有する。
+pub const WORLD_GRAVITY_Z: f32 = -700.0;
+
 /// Rapier3D 物理ワールド。
 pub struct RapierPhysicsWorld {
     pub gravity: Vector3<Real>,

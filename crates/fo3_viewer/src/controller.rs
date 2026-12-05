@@ -5,7 +5,11 @@
 use crate::camera::PlayerCamera;
 use crate::player::PlayerActor;
 use crate::types::CameraMode;
-use fo3_physics::{RapierCharacterController, RapierPhysicsWorld};
+use fo3_physics::{
+    calculate_character_movement, CharacterMovementInput, RapierCharacterController,
+    RapierPhysicsWorld, CHARACTER_MAX_VELOCITY_DELTA, CHARACTER_MOVEMENT_GAIN,
+    WORLD_GRAVITY_Z,
+};
 use fo3_render::OrbitCamera;
 use std::time::Instant;
 
@@ -30,6 +34,8 @@ pub struct Controller {
     pub character_controller: RapierCharacterController,
     pub initial_spawn_point: glam::Vec3,
     pub vertical_velocity: f32,
+    /// 移動計算が最後に出力した水平速度 (次フレームの現在速度として使う)
+    pub character_velocity: glam::Vec3,
     pub last_frame_time: Instant,
     // キー入力状態
     pub key_forward: bool,
@@ -81,6 +87,7 @@ impl Controller {
             character_controller,
             initial_spawn_point: spawn_pos,
             vertical_velocity: 0.0,
+            character_velocity: glam::Vec3::ZERO,
             last_frame_time: Instant::now(),
             key_forward: false,
             key_backward: false,
@@ -151,21 +158,51 @@ impl Controller {
                 glam::Vec3::ZERO
             };
 
-            // 重力とジャンプ
-            let gravity = -980.0;
+            // 重力とジャンプ。重力は原典の既定値から換算した共有定数を使う。
             if self.character_controller.is_grounded {
                 if self.key_jump {
                     self.vertical_velocity = 350.0; // ジャンプ初速
                 } else {
-                    self.vertical_velocity = -10.0; // 地面スナップ維持のための微小押し下げ
+                    // 原典の地上状態に定数の押し下げバイアスは無い。
+                    self.vertical_velocity = 0.0;
                 }
             } else {
-                self.vertical_velocity += gravity * dt;
+                self.vertical_velocity += WORLD_GRAVITY_Z * dt;
                 self.vertical_velocity = self.vertical_velocity.clamp(-1200.0, 500.0);
             }
 
-            let desired_translation =
-                (horiz_velocity + glam::Vec3::new(0.0, 0.0, self.vertical_velocity)) * dt;
+            // 原典の地上移動: 希望速度 (Z はゼロ) を接地面のサーフェス
+            // フレームで現在速度へ寄せ、斜面沿いに全速を保つ。鉛直成分は
+            // 移動計算の前後で独立に保持される (計算前の現在速度の Z を
+            // 計算後に復元する) ため、重力・ジャンプの経路はフレーム
+            // 回転の影響を受けない。
+            let velocity = if self.character_controller.is_grounded {
+                let current_velocity = glam::Vec3::new(
+                    self.character_velocity.x,
+                    self.character_velocity.y,
+                    self.vertical_velocity,
+                );
+                let input = CharacterMovementInput {
+                    gain: CHARACTER_MOVEMENT_GAIN,
+                    forward,
+                    up: glam::Vec3::Z,
+                    surface_normal: self.character_controller.surface_normal,
+                    current_velocity,
+                    desired_velocity: horiz_velocity,
+                    max_velocity_delta: CHARACTER_MAX_VELOCITY_DELTA,
+                    surface_velocity: glam::Vec3::ZERO,
+                };
+                let mut new_velocity = current_velocity;
+                calculate_character_movement(&input, &mut new_velocity);
+                new_velocity.z = current_velocity.z;
+                self.character_velocity = new_velocity;
+                new_velocity
+            } else {
+                self.character_velocity = horiz_velocity;
+                horiz_velocity + glam::Vec3::new(0.0, 0.0, self.vertical_velocity)
+            };
+
+            let desired_translation = velocity * dt;
 
             // 物理エンジンによる移動計算 (階段自動昇降・衝突スライド・接地判定)
             self.character_controller.step_move(

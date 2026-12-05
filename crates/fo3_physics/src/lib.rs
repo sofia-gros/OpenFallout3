@@ -18,8 +18,8 @@ pub mod world_core;
 
 pub use collision_layers::layer_to_interaction_groups;
 pub use rapier::{
-    collision_shape_to_rapier, rigid_body_data_to_rapier, RapierCharacterController,
-    RapierPhysicsWorld,
+    calculate_character_movement, collision_shape_to_rapier, rigid_body_data_to_rapier, CharacterMovementInput, RapierCharacterController,
+    RapierPhysicsWorld, CHARACTER_MAX_VELOCITY_DELTA, CHARACTER_MOVEMENT_GAIN, WORLD_GRAVITY_Z,
 };
 pub use rapier3d::prelude::RigidBodyHandle;
 pub use traits::{CharacterState, InteractionRayHit, PhysicsBackend, RayIntersection};
@@ -245,3 +245,4 @@ mod tests {
 }
 pub mod character_controller;
 pub mod havok_accessors; 
+pub mod stdcall_noops;
