@@ -722,7 +722,7 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
             StreamOp::BaseCall,
             StreamOp::ConditionalField("effect_enabled"),
             StreamOp::ConditionalField("legacy_link_ids"),
-            StreamOp::ConditionalField("discarded_value"),
+            StreamOp::StreamCall,
         ],
     },
     LoadSaveSpec {
@@ -753,7 +753,7 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
             StreamOp::StreamCall,
             StreamOp::ConditionalField("stream_reset"),
             StreamOp::StreamCall,
-            StreamOp::Field("discarded_value"),
+            StreamOp::StreamCall,
         ],
     },
     LoadSaveSpec {
@@ -794,9 +794,9 @@ pub static LOAD_SAVE_SPECS: &[LoadSaveSpec] = &[
             StreamOp::Field("port_maximum_v"),
             StreamOp::Field("trailing_value"),
             StreamOp::StreamCall,
-            StreamOp::Field("first_discarded_value"),
-            StreamOp::ConditionalField("second_discarded_value"),
-            StreamOp::ConditionalField("third_discarded_value"),
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
+            StreamOp::StreamCall,
         ],
     },
     LoadSaveSpec {
@@ -2769,8 +2769,9 @@ pub fn load_alpha_property(
 /// byte is read. On versions below 0x04010000 a legacy link list
 /// follows: a signed count, then that many u32 link values, which
 /// this body reads and discards (the port returns them). From
-/// version 0x0a00010e on, one further unsigned stream value is read
-/// and discarded.
+/// version 0x0a00010e on, the stream's object-size-table load runs
+/// (supplied by the caller): it reads a size count, then calls the
+/// stream's link step that many times, each reading one link value.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DynamicEffectFields {
     pub effect_enabled: Option<bool>,
@@ -2781,6 +2782,7 @@ pub fn load_dynamic_effect(
     stream: &mut BinaryStream,
     stream_version: u32,
     base_load: &mut dyn FnMut(&mut BinaryStream),
+    load_object_size_table: &mut dyn FnMut(&mut BinaryStream),
 ) -> DynamicEffectFields {
     base_load(stream);
     let effect_enabled = if stream_version >= 0x0a01_0066 {
@@ -2798,7 +2800,7 @@ pub fn load_dynamic_effect(
         }
     }
     if stream_version >= 0x0a00_010e {
-        let _discarded = stream.read_u32();
+        load_object_size_table(stream);
     }
     DynamicEffectFields {
         effect_enabled,
@@ -2809,8 +2811,10 @@ pub fn load_dynamic_effect(
 /// NiSkinInstance's LoadBinary has no fields of its own: after the
 /// object base portion it resets the stream state (supplied by the
 /// caller), resets it once more only on stream versions from
-/// 0x0a010065 on, resets it a third time, and finally reads one
-/// unsigned stream value that it discards. The link resolution for
+/// 0x0a010065 on, resets it a third time, and finally the stream's
+/// object-size-table load runs (supplied by the caller): it reads a
+/// size count, then calls the stream's link step that many times,
+/// each reading one link value. The link resolution for
 /// the skin data, root and bones happens in the separate link
 /// phase, not in this body.
 pub fn load_skin_instance(
@@ -2818,6 +2822,7 @@ pub fn load_skin_instance(
     stream_version: u32,
     base_load: &mut dyn FnMut(&mut BinaryStream),
     reset_stream_state: &mut dyn FnMut(&mut BinaryStream),
+    load_object_size_table: &mut dyn FnMut(&mut BinaryStream),
 ) {
     base_load(stream);
     reset_stream_state(stream);
@@ -2825,7 +2830,7 @@ pub fn load_skin_instance(
         reset_stream_state(stream);
     }
     reset_stream_state(stream);
-    let _discarded = stream.read_u32();
+    load_object_size_table(stream);
 }
 
 /// One partition of a dismember skin instance: a flags byte, a
@@ -2970,10 +2975,12 @@ pub fn save_default_av_object_palette(
 /// read; they are the stream's current AV-object flags (supplied
 /// by the caller). On versions below 0x0a000105 the orthographic
 /// flag is set to false without reading. After the fields, the
-/// stream state is reset (supplied by the caller) and one unsigned
-/// stream value is read and discarded; on versions from
-/// 0x04010004 on a second discarded value follows, and on versions
-/// in [0x0a000107, 0x0a00010f) a third.
+/// stream state is reset (supplied by the caller) and the stream's
+/// object-size-table load runs (supplied by the caller): it reads a
+/// size count, then calls the stream's link step that many times,
+/// each reading one link value. On versions from 0x04010004 on a
+/// second object-size-table load follows, and on versions in
+/// [0x0a000107, 0x0a00010f) a third.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CameraLoadFields {
     pub flags: u16,
@@ -2997,6 +3004,7 @@ pub fn load_camera(
     base_load: &mut dyn FnMut(&mut BinaryStream),
     stream_av_object_flags: u16,
     reset_stream_state: &mut dyn FnMut(&mut BinaryStream),
+    load_object_size_table: &mut dyn FnMut(&mut BinaryStream),
 ) -> CameraLoadFields {
     base_load(stream);
     let flags = if stream_version < 0x0a00_0102 {
@@ -3021,11 +3029,11 @@ pub fn load_camera(
     let port_maximum_v = read_float(stream);
     let trailing_value = read_float(stream);
     reset_stream_state(stream);
-    let _first_discarded = stream.read_u32();
+    load_object_size_table(stream);
     if stream_version >= 0x0401_0004 {
-        let _second_discarded = stream.read_u32();
+        load_object_size_table(stream);
         if (0x0a00_0107..0x0a00_010f).contains(&stream_version) {
-            let _third_discarded = stream.read_u32();
+            load_object_size_table(stream);
         }
     }
     CameraLoadFields {
@@ -5314,18 +5322,52 @@ mod tests {
     }
 
     #[test]
-    fn dynamic_effect_load_modern_reads_enabled_and_discard_only() {
+    fn dynamic_effect_load_modern_reads_enabled_and_size_table() {
         // At this version the legacy link loop's gate (below
         // 0x04010000) cannot run: only the enabled byte and the
-        // discarded value are read.
+        // object-size-table load follow. The size-table stub
+        // reproduces the canon helper's consumption: one u32 count,
+        // then that many u32 link reads.
+        // Count 0: 1 enabled byte + 4 count bytes = 5.
         let mut data = vec![1u8];
-        data.extend(0x5555_6666u32.to_le_bytes());
+        data.extend(0u32.to_le_bytes());
         let mut stream = BinaryStream::from_buffer(data);
         let mut base = |_: &mut BinaryStream| {};
-        let fields = load_dynamic_effect(&mut stream, 0x0a01_0066, &mut base);
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0a01_0066, &mut base, &mut size_table);
         assert_eq!(fields.effect_enabled, Some(true));
         assert!(fields.legacy_link_ids.is_empty());
+        assert_eq!(table_calls, 1);
         assert_eq!(stream.position(), 5);
+
+        // Count 2: 1 enabled byte + 4 count bytes + 2 link reads
+        // of 4 bytes each = 13.
+        let mut data = vec![1u8];
+        data.extend(2u32.to_le_bytes());
+        data.extend(0x1111_2222u32.to_le_bytes());
+        data.extend(0x3333_4444u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
+        let mut base = |_: &mut BinaryStream| {};
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0a01_0066, &mut base, &mut size_table);
+        assert_eq!(fields.effect_enabled, Some(true));
+        assert!(fields.legacy_link_ids.is_empty());
+        assert_eq!(table_calls, 1);
+        assert_eq!(stream.position(), 13);
     }
 
     #[test]
@@ -5336,48 +5378,80 @@ mod tests {
         data.extend(0x3333_4444u32.to_le_bytes());
         let mut stream = BinaryStream::from_buffer(data);
         let mut base = |_: &mut BinaryStream| {};
-        let fields = load_dynamic_effect(&mut stream, 0x0001_0000, &mut base);
+        let mut size_table = |_: &mut BinaryStream| {
+            panic!("size table must not run below the version gate")
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0001_0000, &mut base, &mut size_table);
         assert_eq!(fields.effect_enabled, None);
         assert_eq!(fields.legacy_link_ids, vec![0x1111_2222, 0x3333_4444]);
         assert_eq!(stream.position(), 12);
     }
 
     #[test]
-    fn dynamic_effect_load_legacy_skips_enabled_and_discard() {
+    fn dynamic_effect_load_legacy_skips_enabled_and_size_table() {
         let mut data = Vec::new();
         data.extend((-1i32).to_le_bytes());
         let mut stream = BinaryStream::from_buffer(data);
         let mut base = |_: &mut BinaryStream| {};
-        let fields = load_dynamic_effect(&mut stream, 0x0001_0000, &mut base);
+        let mut size_table = |_: &mut BinaryStream| {
+            panic!("size table must not run below the version gate")
+        };
+        let fields = load_dynamic_effect(&mut stream, 0x0001_0000, &mut base, &mut size_table);
         assert_eq!(fields.effect_enabled, None);
         assert!(fields.legacy_link_ids.is_empty());
         assert_eq!(stream.position(), 4);
     }
 
     #[test]
-    fn skin_instance_load_resets_twice_and_reads_one_value_on_old_versions() {
+    fn skin_instance_load_resets_twice_and_empty_size_table_on_old_versions() {
+        // The size-table stub reproduces the canon helper's
+        // consumption: one u32 count, then that many u32 link
+        // reads. Count 0 here, so the tail consumes 4 bytes.
         let mut resets = 0u32;
-        let mut stream = BinaryStream::from_buffer(0xCAFEu32.to_le_bytes().to_vec());
+        let mut stream = BinaryStream::from_buffer(0u32.to_le_bytes().to_vec());
         let mut base = |_: &mut BinaryStream| {};
         let mut reset = |_: &mut BinaryStream| {
             resets += 1;
         };
-        load_skin_instance(&mut stream, 0x0a01_0064, &mut base, &mut reset);
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        load_skin_instance(&mut stream, 0x0a01_0064, &mut base, &mut reset, &mut size_table);
         assert_eq!(resets, 2);
+        assert_eq!(table_calls, 1);
         assert_eq!(stream.position(), 4);
     }
 
     #[test]
     fn skin_instance_load_resets_three_times_from_the_gate_version() {
+        // Count 2 in the size table: 4 count bytes + 2 link reads
+        // of 4 bytes each = 12 bytes consumed by the tail.
         let mut resets = 0u32;
-        let mut stream = BinaryStream::from_buffer(0xCAFEu32.to_le_bytes().to_vec());
+        let mut data = 2u32.to_le_bytes().to_vec();
+        data.extend(0x1111_2222u32.to_le_bytes());
+        data.extend(0x3333_4444u32.to_le_bytes());
+        let mut stream = BinaryStream::from_buffer(data);
         let mut base = |_: &mut BinaryStream| {};
         let mut reset = |_: &mut BinaryStream| {
             resets += 1;
         };
-        load_skin_instance(&mut stream, 0x0a01_0065, &mut base, &mut reset);
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        load_skin_instance(&mut stream, 0x0a01_0065, &mut base, &mut reset, &mut size_table);
         assert_eq!(resets, 3);
-        assert_eq!(stream.position(), 4);
+        assert_eq!(table_calls, 1);
+        assert_eq!(stream.position(), 12);
     }
 
     #[test]
@@ -5503,12 +5577,21 @@ mod tests {
     }
 
     #[test]
-    fn camera_load_modern_reads_flags_ortho_and_three_discards() {
+    fn camera_load_modern_reads_flags_ortho_and_three_size_tables() {
+        // Fields: 2 flags bytes + 24 frustum bytes + 1 ortho byte
+        // + 20 port/trailing bytes = 47. The size-table stub
+        // reproduces the canon helper's consumption (one u32 count,
+        // then that many u32 link reads); all three gated tails run
+        // at this version, with counts 1, 0 and 2: (4 + 4) + 4 +
+        // (4 + 8) = 24 tail bytes, for a total of 71.
         let mut data = 0x1234u16.to_le_bytes().to_vec();
         data.extend(floats_bytes(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
         data.push(1);
         data.extend(floats_bytes(&[7.0, 8.0, 9.0, 10.0, 11.0]));
+        data.extend(1u32.to_le_bytes());
         data.extend(0xA1u32.to_le_bytes());
+        data.extend(0u32.to_le_bytes());
+        data.extend(2u32.to_le_bytes());
         data.extend(0xA2u32.to_le_bytes());
         data.extend(0xA3u32.to_le_bytes());
         let mut resets = 0u32;
@@ -5517,7 +5600,22 @@ mod tests {
         let mut reset = |_: &mut BinaryStream| {
             resets += 1;
         };
-        let fields = load_camera(&mut stream, 0x0a00_0107, &mut base, 0x9999, &mut reset);
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_camera(
+            &mut stream,
+            0x0a00_0107,
+            &mut base,
+            0x9999,
+            &mut reset,
+            &mut size_table,
+        );
         assert_eq!(fields.flags, 0x1234);
         assert_eq!(fields.frustum_left, 1.0);
         assert_eq!(fields.frustum_far, 6.0);
@@ -5525,23 +5623,46 @@ mod tests {
         assert_eq!(fields.port_minimum_u, 7.0);
         assert_eq!(fields.trailing_value, 11.0);
         assert_eq!(resets, 1);
-        assert_eq!(stream.position(), 59);
+        assert_eq!(table_calls, 3);
+        assert_eq!(stream.position(), 71);
     }
 
     #[test]
     fn camera_load_legacy_uses_supplied_flags_and_no_ortho_read() {
+        // Fields: 24 frustum bytes + 20 port/trailing bytes = 44
+        // (no flags or ortho read at this version). Two size-table
+        // tails run (the version is from 0x04010004 on but below
+        // the [0x0a000107, 0x0a00010f) window), with counts 0 and
+        // 1: 4 + (4 + 4) = 12 tail bytes, for a total of 56.
         let mut data = Vec::new();
         data.extend(floats_bytes(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
         data.extend(floats_bytes(&[7.0, 8.0, 9.0, 10.0, 11.0]));
+        data.extend(0u32.to_le_bytes());
+        data.extend(1u32.to_le_bytes());
         data.extend(0xA1u32.to_le_bytes());
-        data.extend(0xA2u32.to_le_bytes());
         let mut stream = BinaryStream::from_buffer(data);
         let mut base = |_: &mut BinaryStream| {};
         let mut reset = |_: &mut BinaryStream| {};
-        let fields = load_camera(&mut stream, 0x0a00_0101, &mut base, 0x0ABC, &mut reset);
+        let mut table_calls = 0u32;
+        let mut size_table = |s: &mut BinaryStream| {
+            table_calls += 1;
+            let count = s.read_u32();
+            for _ in 0..count {
+                s.read_u32();
+            }
+        };
+        let fields = load_camera(
+            &mut stream,
+            0x0a00_0101,
+            &mut base,
+            0x0ABC,
+            &mut reset,
+            &mut size_table,
+        );
         assert_eq!(fields.flags, 0x0ABC);
         assert!(!fields.orthographic);
-        assert_eq!(stream.position(), 52);
+        assert_eq!(table_calls, 2);
+        assert_eq!(stream.position(), 56);
     }
 
     #[test]
