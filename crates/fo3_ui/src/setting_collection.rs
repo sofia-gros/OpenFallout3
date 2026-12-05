@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,300 件の
-//! 初期化関数 (25 件ずつ 52 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,325 件の
+//! 初期化関数 (25 件ずつ 53 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1944,6 +1944,37 @@ static Z_KEY_SPRING_ELASTICITY: GameSetting = GameSetting::new(0x3e4c_cccd, "fZK
 static Z_KEY_OBJECT_DAMPING: GameSetting = GameSetting::new(0x3f40_0000, "fZKeyObjectDamping");
 static Z_KEY_MAX_FORCE: GameSetting = GameSetting::new(0x443b_8000, "fZKeyMaxForce");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、53 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static Z_KEY_MAX_FORCE_SCALE_HIGH: GameSetting = GameSetting::new(0x3f80_0000, "fZKeyMaxForceScaleHigh");
+static Z_KEY_MAX_FORCE_SCALE_LOW: GameSetting = GameSetting::new(0x3e4c_cccd, "fZKeyMaxForceScaleLow");
+static Z_KEY_MAX_FORCE_WEIGHT_HIGH: GameSetting = GameSetting::new(0x443b_8000, "fZKeyMaxForceWeightHigh");
+static Z_KEY_MAX_FORCE_WEIGHT_LOW: GameSetting = GameSetting::new(0x0000_0000, "fZKeyMaxForceWeightLow");
+static Z_KEY_MAX_CONTACT_MASS_RATIO: GameSetting = GameSetting::new(0x4080_0000, "fZKeyMaxContactMassRatio");
+static Z_KEY_MAX_CONTACT_DISTANCE: GameSetting = GameSetting::new(0x4120_0000, "fZKeyMaxContactDistance");
+static Z_KEY_COMPLEX_HELPER_MIN_DISTANCE: GameSetting = GameSetting::new(0x40c0_0000, "fZKeyComplexHelperMinDistance");
+static Z_KEY_COMPLEX_HELPER_SCALE: GameSetting = GameSetting::new(0x4000_0000, "fZKeyComplexHelperScale");
+static Z_KEY_COMPLEX_HELPER_WEIGHT_MAX: GameSetting = GameSetting::new(0x42c8_0000, "fZKeyComplexHelperWeightMax");
+static Z_KEY_COMPLEX_HELPER_WEIGHT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fZKeyComplexHelperWeightMin");
+static COMMENT_ON_PLAYER_ACTIONS_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fCommentOnPlayerActionsTimer");
+static SAY_ONCE_PER_DAY_INFO_TIMER: GameSetting = GameSetting::new(0x4140_0000, "fSayOncePerDayInfoTimer");
+static COMMENT_ON_PLAYER_KNOCKING_THINGS: GameSetting = GameSetting::new(0x41a0_0000, "fCommentOnPlayerKnockingThings");
+static RAGDOLL_DATA_DEFAULT: GameSetting = GameSetting::new(0x00df_0a00, "sRagdollDataDefault");
+static CAMERA_SHAKE_TIME: GameSetting = GameSetting::new(0x3fa0_0000, "fCameraShakeTime");
+static CAMERA_SHAKE_FADE_TIME: GameSetting = GameSetting::new(0x3e80_0000, "fCameraShakeFadeTime");
+static CAMERA_SHAKE_MULT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fCameraShakeMultMin");
+static CAMERA_SHAKE_DIST_MIN: GameSetting = GameSetting::new(0x4396_0000, "fCameraShakeDistMin");
+static CAMERA_SHAKE_DIST_FADE_START: GameSetting = GameSetting::new(0x44fa_0000, "fCameraShakeDistFadeStart");
+static CAMERA_SHAKE_DIST_FADE_DELTA: GameSetting = GameSetting::new(0x451c_4000, "fCameraShakeDistFadeDelta");
+static CAMERA_SHAKE_EXPLOSION_DIST_MULT: GameSetting = GameSetting::new(0x3a83_126f, "fCameraShakeExplosionDistMult");
+static LOCK_SKILL_BASE: GameSetting = GameSetting::new(0x4120_0000, "fLockSkillBase");
+static VATS_SMART_CAMERA_CHECK_STEP_DISTANCE: GameSetting = GameSetting::new(0x4300_0000, "fVATSSmartCameraCheckStepDistance");
+static VATS_SMART_CAMERA_CHECK_STEP_COUNT: GameSetting = GameSetting::new(0x40a0_0000, "fVATSSmartCameraCheckStepCount");
+static VATS_SMART_CAMERA_CHECK_HEIGHT: GameSetting = GameSetting::new(0x42c0_0000, "fVATSSmartCameraCheckHeight");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3450,6 +3481,35 @@ pub static FIFTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &Z_KEY_SPRING_ELASTICITY,
     &Z_KEY_OBJECT_DAMPING,
     &Z_KEY_MAX_FORCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、53 番目の 25 件)。
+pub static FIFTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &Z_KEY_MAX_FORCE_SCALE_HIGH,
+    &Z_KEY_MAX_FORCE_SCALE_LOW,
+    &Z_KEY_MAX_FORCE_WEIGHT_HIGH,
+    &Z_KEY_MAX_FORCE_WEIGHT_LOW,
+    &Z_KEY_MAX_CONTACT_MASS_RATIO,
+    &Z_KEY_MAX_CONTACT_DISTANCE,
+    &Z_KEY_COMPLEX_HELPER_MIN_DISTANCE,
+    &Z_KEY_COMPLEX_HELPER_SCALE,
+    &Z_KEY_COMPLEX_HELPER_WEIGHT_MAX,
+    &Z_KEY_COMPLEX_HELPER_WEIGHT_MIN,
+    &COMMENT_ON_PLAYER_ACTIONS_TIMER,
+    &SAY_ONCE_PER_DAY_INFO_TIMER,
+    &COMMENT_ON_PLAYER_KNOCKING_THINGS,
+    &RAGDOLL_DATA_DEFAULT,
+    &CAMERA_SHAKE_TIME,
+    &CAMERA_SHAKE_FADE_TIME,
+    &CAMERA_SHAKE_MULT_MIN,
+    &CAMERA_SHAKE_DIST_MIN,
+    &CAMERA_SHAKE_DIST_FADE_START,
+    &CAMERA_SHAKE_DIST_FADE_DELTA,
+    &CAMERA_SHAKE_EXPLOSION_DIST_MULT,
+    &LOCK_SKILL_BASE,
+    &VATS_SMART_CAMERA_CHECK_STEP_DISTANCE,
+    &VATS_SMART_CAMERA_CHECK_STEP_COUNT,
+    &VATS_SMART_CAMERA_CHECK_HEIGHT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -10163,6 +10223,135 @@ pub fn initialize_setting_z_key_max_force() {
     initialize_setting(&Z_KEY_MAX_FORCE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、53 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fZKeyMaxForceScaleHigh)。
+pub fn initialize_setting_z_key_max_force_scale_high() {
+    initialize_setting(&Z_KEY_MAX_FORCE_SCALE_HIGH);
+}
+
+/// 初期化関数 (fZKeyMaxForceScaleLow)。
+pub fn initialize_setting_z_key_max_force_scale_low() {
+    initialize_setting(&Z_KEY_MAX_FORCE_SCALE_LOW);
+}
+
+/// 初期化関数 (fZKeyMaxForceWeightHigh)。
+pub fn initialize_setting_z_key_max_force_weight_high() {
+    initialize_setting(&Z_KEY_MAX_FORCE_WEIGHT_HIGH);
+}
+
+/// 初期化関数 (fZKeyMaxForceWeightLow)。
+pub fn initialize_setting_z_key_max_force_weight_low() {
+    initialize_setting(&Z_KEY_MAX_FORCE_WEIGHT_LOW);
+}
+
+/// 初期化関数 (fZKeyMaxContactMassRatio)。
+pub fn initialize_setting_z_key_max_contact_mass_ratio() {
+    initialize_setting(&Z_KEY_MAX_CONTACT_MASS_RATIO);
+}
+
+/// 初期化関数 (fZKeyMaxContactDistance)。
+pub fn initialize_setting_z_key_max_contact_distance() {
+    initialize_setting(&Z_KEY_MAX_CONTACT_DISTANCE);
+}
+
+/// 初期化関数 (fZKeyComplexHelperMinDistance)。
+pub fn initialize_setting_z_key_complex_helper_min_distance() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_MIN_DISTANCE);
+}
+
+/// 初期化関数 (fZKeyComplexHelperScale)。
+pub fn initialize_setting_z_key_complex_helper_scale() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_SCALE);
+}
+
+/// 初期化関数 (fZKeyComplexHelperWeightMax)。
+pub fn initialize_setting_z_key_complex_helper_weight_max() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_WEIGHT_MAX);
+}
+
+/// 初期化関数 (fZKeyComplexHelperWeightMin)。
+pub fn initialize_setting_z_key_complex_helper_weight_min() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_WEIGHT_MIN);
+}
+
+/// 初期化関数 (fCommentOnPlayerActionsTimer)。
+pub fn initialize_setting_comment_on_player_actions_timer() {
+    initialize_setting(&COMMENT_ON_PLAYER_ACTIONS_TIMER);
+}
+
+/// 初期化関数 (fSayOncePerDayInfoTimer)。
+pub fn initialize_setting_say_once_per_day_info_timer() {
+    initialize_setting(&SAY_ONCE_PER_DAY_INFO_TIMER);
+}
+
+/// 初期化関数 (fCommentOnPlayerKnockingThings)。
+pub fn initialize_setting_comment_on_player_knocking_things() {
+    initialize_setting(&COMMENT_ON_PLAYER_KNOCKING_THINGS);
+}
+
+/// 初期化関数 (sRagdollDataDefault)。
+pub fn initialize_setting_ragdoll_data_default() {
+    initialize_setting(&RAGDOLL_DATA_DEFAULT);
+}
+
+/// 初期化関数 (fCameraShakeTime)。
+pub fn initialize_setting_camera_shake_time() {
+    initialize_setting(&CAMERA_SHAKE_TIME);
+}
+
+/// 初期化関数 (fCameraShakeFadeTime)。
+pub fn initialize_setting_camera_shake_fade_time() {
+    initialize_setting(&CAMERA_SHAKE_FADE_TIME);
+}
+
+/// 初期化関数 (fCameraShakeMultMin)。
+pub fn initialize_setting_camera_shake_mult_min() {
+    initialize_setting(&CAMERA_SHAKE_MULT_MIN);
+}
+
+/// 初期化関数 (fCameraShakeDistMin)。
+pub fn initialize_setting_camera_shake_dist_min() {
+    initialize_setting(&CAMERA_SHAKE_DIST_MIN);
+}
+
+/// 初期化関数 (fCameraShakeDistFadeStart)。
+pub fn initialize_setting_camera_shake_dist_fade_start() {
+    initialize_setting(&CAMERA_SHAKE_DIST_FADE_START);
+}
+
+/// 初期化関数 (fCameraShakeDistFadeDelta)。
+pub fn initialize_setting_camera_shake_dist_fade_delta() {
+    initialize_setting(&CAMERA_SHAKE_DIST_FADE_DELTA);
+}
+
+/// 初期化関数 (fCameraShakeExplosionDistMult)。
+pub fn initialize_setting_camera_shake_explosion_dist_mult() {
+    initialize_setting(&CAMERA_SHAKE_EXPLOSION_DIST_MULT);
+}
+
+/// 初期化関数 (fLockSkillBase)。
+pub fn initialize_setting_lock_skill_base() {
+    initialize_setting(&LOCK_SKILL_BASE);
+}
+
+/// 初期化関数 (fVATSSmartCameraCheckStepDistance)。
+pub fn initialize_setting_vats_smart_camera_check_step_distance() {
+    initialize_setting(&VATS_SMART_CAMERA_CHECK_STEP_DISTANCE);
+}
+
+/// 初期化関数 (fVATSSmartCameraCheckStepCount)。
+pub fn initialize_setting_vats_smart_camera_check_step_count() {
+    initialize_setting(&VATS_SMART_CAMERA_CHECK_STEP_COUNT);
+}
+
+/// 初期化関数 (fVATSSmartCameraCheckHeight)。
+pub fn initialize_setting_vats_smart_camera_check_height() {
+    initialize_setting(&VATS_SMART_CAMERA_CHECK_HEIGHT);
+}
+
 
 
 
@@ -13997,6 +14186,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fifty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fZKeyMaxForceScaleHigh", 0x3f80_0000),
+            ("fZKeyMaxForceScaleLow", 0x3e4c_cccd),
+            ("fZKeyMaxForceWeightHigh", 0x443b_8000),
+            ("fZKeyMaxForceWeightLow", 0x0000_0000),
+            ("fZKeyMaxContactMassRatio", 0x4080_0000),
+            ("fZKeyMaxContactDistance", 0x4120_0000),
+            ("fZKeyComplexHelperMinDistance", 0x40c0_0000),
+            ("fZKeyComplexHelperScale", 0x4000_0000),
+            ("fZKeyComplexHelperWeightMax", 0x42c8_0000),
+            ("fZKeyComplexHelperWeightMin", 0x0000_0000),
+            ("fCommentOnPlayerActionsTimer", 0x4120_0000),
+            ("fSayOncePerDayInfoTimer", 0x4140_0000),
+            ("fCommentOnPlayerKnockingThings", 0x41a0_0000),
+            ("sRagdollDataDefault", 0x00df_0a00),
+            ("fCameraShakeTime", 0x3fa0_0000),
+            ("fCameraShakeFadeTime", 0x3e80_0000),
+            ("fCameraShakeMultMin", 0x0000_0000),
+            ("fCameraShakeDistMin", 0x4396_0000),
+            ("fCameraShakeDistFadeStart", 0x44fa_0000),
+            ("fCameraShakeDistFadeDelta", 0x451c_4000),
+            ("fCameraShakeExplosionDistMult", 0x3a83_126f),
+            ("fLockSkillBase", 0x4120_0000),
+            ("fVATSSmartCameraCheckStepDistance", 0x4300_0000),
+            ("fVATSSmartCameraCheckStepCount", 0x40a0_0000),
+            ("fVATSSmartCameraCheckHeight", 0x42c0_0000),
+        ];
+        for (setting, (name, bits)) in FIFTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(Z_KEY_MAX_FORCE_SCALE_HIGH.value_as_f32(), 1.0);
+        assert_eq!(Z_KEY_MAX_FORCE_SCALE_LOW.value_as_f32(), 0.2);
+        assert_eq!(Z_KEY_MAX_FORCE_WEIGHT_HIGH.value_as_f32(), 750.0);
+        assert_eq!(Z_KEY_MAX_FORCE_WEIGHT_LOW.value_as_f32(), 0.0);
+        assert_eq!(Z_KEY_MAX_CONTACT_MASS_RATIO.value_as_f32(), 4.0);
+        assert_eq!(Z_KEY_MAX_CONTACT_DISTANCE.value_as_f32(), 10.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_MIN_DISTANCE.value_as_f32(), 6.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_SCALE.value_as_f32(), 2.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_WEIGHT_MAX.value_as_f32(), 100.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_WEIGHT_MIN.value_as_f32(), 0.0);
+        assert_eq!(COMMENT_ON_PLAYER_ACTIONS_TIMER.value_as_f32(), 10.0);
+        assert_eq!(SAY_ONCE_PER_DAY_INFO_TIMER.value_as_f32(), 12.0);
+        assert_eq!(COMMENT_ON_PLAYER_KNOCKING_THINGS.value_as_f32(), 20.0);
+        assert_eq!(RAGDOLL_DATA_DEFAULT.value_bits(), 0x00df_0a00);
+        assert_eq!(CAMERA_SHAKE_TIME.value_as_f32(), 1.25);
+        assert_eq!(CAMERA_SHAKE_FADE_TIME.value_as_f32(), 0.25);
+        assert_eq!(CAMERA_SHAKE_MULT_MIN.value_as_f32(), 0.0);
+        assert_eq!(CAMERA_SHAKE_DIST_MIN.value_as_f32(), 300.0);
+        assert_eq!(CAMERA_SHAKE_DIST_FADE_START.value_as_f32(), 2000.0);
+        assert_eq!(CAMERA_SHAKE_DIST_FADE_DELTA.value_as_f32(), 2500.0);
+        assert_eq!(CAMERA_SHAKE_EXPLOSION_DIST_MULT.value_as_f32(), 0.001);
+        assert_eq!(LOCK_SKILL_BASE.value_as_f32(), 10.0);
+        assert_eq!(VATS_SMART_CAMERA_CHECK_STEP_DISTANCE.value_as_f32(), 128.0);
+        assert_eq!(VATS_SMART_CAMERA_CHECK_STEP_COUNT.value_as_f32(), 5.0);
+        assert_eq!(VATS_SMART_CAMERA_CHECK_HEIGHT.value_as_f32(), 96.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -14063,7 +14331,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1300] = [
+        let initializers: [fn(); 1325] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -15364,6 +15632,31 @@ mod tests {
             initialize_setting_z_key_spring_elasticity,
             initialize_setting_z_key_object_damping,
             initialize_setting_z_key_max_force,
+            initialize_setting_z_key_max_force_scale_high,
+            initialize_setting_z_key_max_force_scale_low,
+            initialize_setting_z_key_max_force_weight_high,
+            initialize_setting_z_key_max_force_weight_low,
+            initialize_setting_z_key_max_contact_mass_ratio,
+            initialize_setting_z_key_max_contact_distance,
+            initialize_setting_z_key_complex_helper_min_distance,
+            initialize_setting_z_key_complex_helper_scale,
+            initialize_setting_z_key_complex_helper_weight_max,
+            initialize_setting_z_key_complex_helper_weight_min,
+            initialize_setting_comment_on_player_actions_timer,
+            initialize_setting_say_once_per_day_info_timer,
+            initialize_setting_comment_on_player_knocking_things,
+            initialize_setting_ragdoll_data_default,
+            initialize_setting_camera_shake_time,
+            initialize_setting_camera_shake_fade_time,
+            initialize_setting_camera_shake_mult_min,
+            initialize_setting_camera_shake_dist_min,
+            initialize_setting_camera_shake_dist_fade_start,
+            initialize_setting_camera_shake_dist_fade_delta,
+            initialize_setting_camera_shake_explosion_dist_mult,
+            initialize_setting_lock_skill_base,
+            initialize_setting_vats_smart_camera_check_step_distance,
+            initialize_setting_vats_smart_camera_check_step_count,
+            initialize_setting_vats_smart_camera_check_height,
         ];
         for initialize in initializers {
             initialize();
@@ -15472,8 +15765,10 @@ mod tests {
         assert_eq!(found, Some(FIFTY_FIRST_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FIFTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FIFTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_THIRD_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1300);
+            assert_eq!(collection.registered_count(), 1325);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
