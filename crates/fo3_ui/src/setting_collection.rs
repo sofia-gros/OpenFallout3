@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,175 件の
-//! 初期化関数 (25 件ずつ 47 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,200 件の
+//! 初期化関数 (25 件ずつ 48 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1789,6 +1789,37 @@ static SPLASH_SOUND_VELOCITY_MULT: GameSetting = GameSetting::new(0x3d4c_cccd, "
 static SPLASH_SOUND_OUT_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fSplashSoundOutMult");
 static SPLASH_PARTICLES: GameSetting = GameSetting::new(0x00de_fd04, "sSplashParticles");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、48 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SPLASH_SCALE1: GameSetting = GameSetting::new(0x3f80_0000, "fSplashScale1");
+static SPLASH_SCALE2: GameSetting = GameSetting::new(0x3f40_0000, "fSplashScale2");
+static SPLASH_SCALE3: GameSetting = GameSetting::new(0x3ecc_cccd, "fSplashScale3");
+static GRAB_MAX_WEIGHT_WALKING: GameSetting = GameSetting::new(0x42c8_0000, "fGrabMaxWeightWalking");
+static GRAB_MAX_WEIGHT_RUNNING: GameSetting = GameSetting::new(0x4248_0000, "fGrabMaxWeightRunning");
+static HOSTILE_ACTOR_INTERIOR_DISTANCE: GameSetting = GameSetting::new(0x44fa_0000, "fHostileActorInteriorDistance");
+static HOSTILE_ACTOR_EXTERIOR_DISTANCE: GameSetting = GameSetting::new(0x453b_8000, "fHostileActorExteriorDistance");
+static DIFFICULTY_MIN_VALUE: GameSetting = GameSetting::new(0xc000_0000, "fDifficultyMinValue");
+static DIFFICULTY_MAX_VALUE: GameSetting = GameSetting::new(0x4000_0000, "fDifficultyMaxValue");
+static DIFFICULTY_DEFAULT_VALUE: GameSetting = GameSetting::new(0x0000_0000, "fDifficultyDefaultValue");
+static DIFFICULTY_DAMAGE_MULTIPLIER: GameSetting = GameSetting::new(0x4120_0000, "fDifficultyDamageMultiplier");
+static CLOTHING_JEWELRY_BASE: GameSetting = GameSetting::new(0x40a0_0000, "fClothingJewelryBase");
+static CLOTHING_JEWELRY_SCALE: GameSetting = GameSetting::new(0x3d4c_cccd, "fClothingJewelryScale");
+static CLOTHING_BASE: GameSetting = GameSetting::new(0x0000_0000, "fClothingBase");
+static CLOTHING_CLASS_SCALE: GameSetting = GameSetting::new(0x4000_0000, "fClothingClassScale");
+static CLOTHING_ARMOR_SCALE: GameSetting = GameSetting::new(0x3e80_0000, "fClothingArmorScale");
+static CLOTHING_ARMOR_BASE: GameSetting = GameSetting::new(0x0000_0000, "fClothingArmorBase");
+static MAP_MARKER_REVEAL_DISTANCE: GameSetting = GameSetting::new(0x0000_03e8, "iMapMarkerRevealDistance");
+static MAP_MARKER_VISIBLE_DISTANCE: GameSetting = GameSetting::new(0x0000_4e20, "iMapMarkerVisibleDistance");
+static LOW_LEVEL_NPC_BASE_HEALTH_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fLowLevelNPCBaseHealthMult");
+static LOW_LEVEL_NPC_MAX_LEVEL: GameSetting = GameSetting::new(0x0000_0003, "iLowLevelNPCMaxLevel");
+static NPC_BASE_PER_LEVEL_HEALTH_MULT: GameSetting = GameSetting::new(0x0000_0004, "iNPCBasePerLevelHealthMult");
+static NPC_ATTRIBUTE_HEALTH_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fNPCAttributeHealthMult");
+static PLAYER_HEALTH_HEARTBEAT_SLOW: GameSetting = GameSetting::new(0x3e4c_cccd, "fPlayerHealthHeartbeatSlow");
+static PLAYER_HEALTH_HEARTBEAT_FAST: GameSetting = GameSetting::new(0x3dcc_cccd, "fPlayerHealthHeartbeatFast");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3150,6 +3181,35 @@ pub static FORTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SPLASH_SOUND_VELOCITY_MULT,
     &SPLASH_SOUND_OUT_MULT,
     &SPLASH_PARTICLES,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、48 番目の 25 件)。
+pub static FORTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &SPLASH_SCALE1,
+    &SPLASH_SCALE2,
+    &SPLASH_SCALE3,
+    &GRAB_MAX_WEIGHT_WALKING,
+    &GRAB_MAX_WEIGHT_RUNNING,
+    &HOSTILE_ACTOR_INTERIOR_DISTANCE,
+    &HOSTILE_ACTOR_EXTERIOR_DISTANCE,
+    &DIFFICULTY_MIN_VALUE,
+    &DIFFICULTY_MAX_VALUE,
+    &DIFFICULTY_DEFAULT_VALUE,
+    &DIFFICULTY_DAMAGE_MULTIPLIER,
+    &CLOTHING_JEWELRY_BASE,
+    &CLOTHING_JEWELRY_SCALE,
+    &CLOTHING_BASE,
+    &CLOTHING_CLASS_SCALE,
+    &CLOTHING_ARMOR_SCALE,
+    &CLOTHING_ARMOR_BASE,
+    &MAP_MARKER_REVEAL_DISTANCE,
+    &MAP_MARKER_VISIBLE_DISTANCE,
+    &LOW_LEVEL_NPC_BASE_HEALTH_MULT,
+    &LOW_LEVEL_NPC_MAX_LEVEL,
+    &NPC_BASE_PER_LEVEL_HEALTH_MULT,
+    &NPC_ATTRIBUTE_HEALTH_MULT,
+    &PLAYER_HEALTH_HEARTBEAT_SLOW,
+    &PLAYER_HEALTH_HEARTBEAT_FAST,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9218,6 +9278,135 @@ pub fn initialize_setting_splash_particles() {
     initialize_setting(&SPLASH_PARTICLES);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、48 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fSplashScale1)。
+pub fn initialize_setting_splash_scale1() {
+    initialize_setting(&SPLASH_SCALE1);
+}
+
+/// 初期化関数 (fSplashScale2)。
+pub fn initialize_setting_splash_scale2() {
+    initialize_setting(&SPLASH_SCALE2);
+}
+
+/// 初期化関数 (fSplashScale3)。
+pub fn initialize_setting_splash_scale3() {
+    initialize_setting(&SPLASH_SCALE3);
+}
+
+/// 初期化関数 (fGrabMaxWeightWalking)。
+pub fn initialize_setting_grab_max_weight_walking() {
+    initialize_setting(&GRAB_MAX_WEIGHT_WALKING);
+}
+
+/// 初期化関数 (fGrabMaxWeightRunning)。
+pub fn initialize_setting_grab_max_weight_running() {
+    initialize_setting(&GRAB_MAX_WEIGHT_RUNNING);
+}
+
+/// 初期化関数 (fHostileActorInteriorDistance)。
+pub fn initialize_setting_hostile_actor_interior_distance() {
+    initialize_setting(&HOSTILE_ACTOR_INTERIOR_DISTANCE);
+}
+
+/// 初期化関数 (fHostileActorExteriorDistance)。
+pub fn initialize_setting_hostile_actor_exterior_distance() {
+    initialize_setting(&HOSTILE_ACTOR_EXTERIOR_DISTANCE);
+}
+
+/// 初期化関数 (fDifficultyMinValue)。
+pub fn initialize_setting_difficulty_min_value() {
+    initialize_setting(&DIFFICULTY_MIN_VALUE);
+}
+
+/// 初期化関数 (fDifficultyMaxValue)。
+pub fn initialize_setting_difficulty_max_value() {
+    initialize_setting(&DIFFICULTY_MAX_VALUE);
+}
+
+/// 初期化関数 (fDifficultyDefaultValue)。
+pub fn initialize_setting_difficulty_default_value() {
+    initialize_setting(&DIFFICULTY_DEFAULT_VALUE);
+}
+
+/// 初期化関数 (fDifficultyDamageMultiplier)。
+pub fn initialize_setting_difficulty_damage_multiplier() {
+    initialize_setting(&DIFFICULTY_DAMAGE_MULTIPLIER);
+}
+
+/// 初期化関数 (fClothingJewelryBase)。
+pub fn initialize_setting_clothing_jewelry_base() {
+    initialize_setting(&CLOTHING_JEWELRY_BASE);
+}
+
+/// 初期化関数 (fClothingJewelryScale)。
+pub fn initialize_setting_clothing_jewelry_scale() {
+    initialize_setting(&CLOTHING_JEWELRY_SCALE);
+}
+
+/// 初期化関数 (fClothingBase)。
+pub fn initialize_setting_clothing_base() {
+    initialize_setting(&CLOTHING_BASE);
+}
+
+/// 初期化関数 (fClothingClassScale)。
+pub fn initialize_setting_clothing_class_scale() {
+    initialize_setting(&CLOTHING_CLASS_SCALE);
+}
+
+/// 初期化関数 (fClothingArmorScale)。
+pub fn initialize_setting_clothing_armor_scale() {
+    initialize_setting(&CLOTHING_ARMOR_SCALE);
+}
+
+/// 初期化関数 (fClothingArmorBase)。
+pub fn initialize_setting_clothing_armor_base() {
+    initialize_setting(&CLOTHING_ARMOR_BASE);
+}
+
+/// 初期化関数 (iMapMarkerRevealDistance)。
+pub fn initialize_setting_map_marker_reveal_distance() {
+    initialize_setting(&MAP_MARKER_REVEAL_DISTANCE);
+}
+
+/// 初期化関数 (iMapMarkerVisibleDistance)。
+pub fn initialize_setting_map_marker_visible_distance() {
+    initialize_setting(&MAP_MARKER_VISIBLE_DISTANCE);
+}
+
+/// 初期化関数 (fLowLevelNPCBaseHealthMult)。
+pub fn initialize_setting_low_level_npc_base_health_mult() {
+    initialize_setting(&LOW_LEVEL_NPC_BASE_HEALTH_MULT);
+}
+
+/// 初期化関数 (iLowLevelNPCMaxLevel)。
+pub fn initialize_setting_low_level_npc_max_level() {
+    initialize_setting(&LOW_LEVEL_NPC_MAX_LEVEL);
+}
+
+/// 初期化関数 (iNPCBasePerLevelHealthMult)。
+pub fn initialize_setting_npc_base_per_level_health_mult() {
+    initialize_setting(&NPC_BASE_PER_LEVEL_HEALTH_MULT);
+}
+
+/// 初期化関数 (fNPCAttributeHealthMult)。
+pub fn initialize_setting_npc_attribute_health_mult() {
+    initialize_setting(&NPC_ATTRIBUTE_HEALTH_MULT);
+}
+
+/// 初期化関数 (fPlayerHealthHeartbeatSlow)。
+pub fn initialize_setting_player_health_heartbeat_slow() {
+    initialize_setting(&PLAYER_HEALTH_HEARTBEAT_SLOW);
+}
+
+/// 初期化関数 (fPlayerHealthHeartbeatFast)。
+pub fn initialize_setting_player_health_heartbeat_fast() {
+    initialize_setting(&PLAYER_HEALTH_HEARTBEAT_FAST);
+}
+
 
 
 
@@ -12657,6 +12846,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fSplashScale1", 0x3f80_0000),
+            ("fSplashScale2", 0x3f40_0000),
+            ("fSplashScale3", 0x3ecc_cccd),
+            ("fGrabMaxWeightWalking", 0x42c8_0000),
+            ("fGrabMaxWeightRunning", 0x4248_0000),
+            ("fHostileActorInteriorDistance", 0x44fa_0000),
+            ("fHostileActorExteriorDistance", 0x453b_8000),
+            ("fDifficultyMinValue", 0xc000_0000),
+            ("fDifficultyMaxValue", 0x4000_0000),
+            ("fDifficultyDefaultValue", 0x0000_0000),
+            ("fDifficultyDamageMultiplier", 0x4120_0000),
+            ("fClothingJewelryBase", 0x40a0_0000),
+            ("fClothingJewelryScale", 0x3d4c_cccd),
+            ("fClothingBase", 0x0000_0000),
+            ("fClothingClassScale", 0x4000_0000),
+            ("fClothingArmorScale", 0x3e80_0000),
+            ("fClothingArmorBase", 0x0000_0000),
+            ("iMapMarkerRevealDistance", 0x0000_03e8),
+            ("iMapMarkerVisibleDistance", 0x0000_4e20),
+            ("fLowLevelNPCBaseHealthMult", 0x3e80_0000),
+            ("iLowLevelNPCMaxLevel", 0x0000_0003),
+            ("iNPCBasePerLevelHealthMult", 0x0000_0004),
+            ("fNPCAttributeHealthMult", 0x3f00_0000),
+            ("fPlayerHealthHeartbeatSlow", 0x3e4c_cccd),
+            ("fPlayerHealthHeartbeatFast", 0x3dcc_cccd),
+        ];
+        for (setting, (name, bits)) in FORTY_EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(SPLASH_SCALE1.value_as_f32(), 1.0);
+        assert_eq!(SPLASH_SCALE2.value_as_f32(), 0.75);
+        assert_eq!(SPLASH_SCALE3.value_as_f32(), 0.4);
+        assert_eq!(GRAB_MAX_WEIGHT_WALKING.value_as_f32(), 100.0);
+        assert_eq!(GRAB_MAX_WEIGHT_RUNNING.value_as_f32(), 50.0);
+        assert_eq!(HOSTILE_ACTOR_INTERIOR_DISTANCE.value_as_f32(), 2000.0);
+        assert_eq!(HOSTILE_ACTOR_EXTERIOR_DISTANCE.value_as_f32(), 3000.0);
+        assert_eq!(DIFFICULTY_MIN_VALUE.value_as_f32(), -2.0);
+        assert_eq!(DIFFICULTY_MAX_VALUE.value_as_f32(), 2.0);
+        assert_eq!(DIFFICULTY_DEFAULT_VALUE.value_as_f32(), 0.0);
+        assert_eq!(DIFFICULTY_DAMAGE_MULTIPLIER.value_as_f32(), 10.0);
+        assert_eq!(CLOTHING_JEWELRY_BASE.value_as_f32(), 5.0);
+        assert_eq!(CLOTHING_JEWELRY_SCALE.value_as_f32(), 0.05);
+        assert_eq!(CLOTHING_BASE.value_as_f32(), 0.0);
+        assert_eq!(CLOTHING_CLASS_SCALE.value_as_f32(), 2.0);
+        assert_eq!(CLOTHING_ARMOR_SCALE.value_as_f32(), 0.25);
+        assert_eq!(CLOTHING_ARMOR_BASE.value_as_f32(), 0.0);
+        assert_eq!(MAP_MARKER_REVEAL_DISTANCE.value_as_i32(), 1000);
+        assert_eq!(MAP_MARKER_VISIBLE_DISTANCE.value_as_i32(), 20000);
+        assert_eq!(LOW_LEVEL_NPC_BASE_HEALTH_MULT.value_as_f32(), 0.25);
+        assert_eq!(LOW_LEVEL_NPC_MAX_LEVEL.value_as_i32(), 3);
+        assert_eq!(NPC_BASE_PER_LEVEL_HEALTH_MULT.value_as_i32(), 4);
+        assert_eq!(NPC_ATTRIBUTE_HEALTH_MULT.value_as_f32(), 0.5);
+        assert_eq!(PLAYER_HEALTH_HEARTBEAT_SLOW.value_as_f32(), 0.2);
+        assert_eq!(PLAYER_HEALTH_HEARTBEAT_FAST.value_as_f32(), 0.1);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -12723,7 +12991,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1175] = [
+        let initializers: [fn(); 1200] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -13899,6 +14167,31 @@ mod tests {
             initialize_setting_splash_sound_velocity_mult,
             initialize_setting_splash_sound_out_mult,
             initialize_setting_splash_particles,
+            initialize_setting_splash_scale1,
+            initialize_setting_splash_scale2,
+            initialize_setting_splash_scale3,
+            initialize_setting_grab_max_weight_walking,
+            initialize_setting_grab_max_weight_running,
+            initialize_setting_hostile_actor_interior_distance,
+            initialize_setting_hostile_actor_exterior_distance,
+            initialize_setting_difficulty_min_value,
+            initialize_setting_difficulty_max_value,
+            initialize_setting_difficulty_default_value,
+            initialize_setting_difficulty_damage_multiplier,
+            initialize_setting_clothing_jewelry_base,
+            initialize_setting_clothing_jewelry_scale,
+            initialize_setting_clothing_base,
+            initialize_setting_clothing_class_scale,
+            initialize_setting_clothing_armor_scale,
+            initialize_setting_clothing_armor_base,
+            initialize_setting_map_marker_reveal_distance,
+            initialize_setting_map_marker_visible_distance,
+            initialize_setting_low_level_npc_base_health_mult,
+            initialize_setting_low_level_npc_max_level,
+            initialize_setting_npc_base_per_level_health_mult,
+            initialize_setting_npc_attribute_health_mult,
+            initialize_setting_player_health_heartbeat_slow,
+            initialize_setting_player_health_heartbeat_fast,
         ];
         for initialize in initializers {
             initialize();
@@ -13997,8 +14290,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_SIXTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_EIGHTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1175);
+            assert_eq!(collection.registered_count(), 1200);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
