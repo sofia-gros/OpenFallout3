@@ -677,3 +677,228 @@ mod tests {
         reset_recording(ptr::null_mut());
     }
 }
+
+/// Teardown for an object that carries two simple-array headers: a
+/// member array header at byte offset 0x10 from the object base,
+/// destroyed first, and the object's own base array header at offset
+/// 0, destroyed second. Each header follows the shared destructor
+/// body with its own table word: the table word is restored
+/// unconditionally, and a non-null buffer is released and then
+/// cleared in the order buffer, capacity, size. The member header
+/// is fully destroyed before the base header's table word is
+/// restored.
+pub fn destroy_member_then_base_simple_array(
+    member: &mut BsSimpleArrayHeader,
+    member_vtable: usize,
+    base: &mut BsSimpleArrayHeader,
+    base_vtable: usize,
+    free: MemoryManagerFreeFn,
+) {
+    member.destroy_buffer(member_vtable, free);
+    base.destroy_buffer(base_vtable, free);
+}
+
+/// Element-destroying simple-array teardown. The table word is
+/// restored first, unconditionally. When the buffer is non-null,
+/// every stored element is destroyed in forward order (first element
+/// first), the buffer is then released through the memory manager,
+/// and the header fields are cleared in the order buffer, capacity,
+/// size. On the null-buffer path nothing beyond the table word is
+/// written.
+pub fn destroy_simple_array_with_element_destructor<T>(
+    array: &mut BSSimpleArray<T>,
+    own_vtable: usize,
+    destroy_element: fn(&mut T),
+    free: MemoryManagerFreeFn,
+) {
+    array.vtable = own_vtable;
+    if !array.buffer.is_null() {
+        let count = array.size as usize;
+        for index in 0..count {
+            // The caller guarantees the buffer holds `size` live
+            // elements in a contiguous block.
+            unsafe {
+                destroy_element(&mut *array.buffer.add(index));
+            }
+        }
+        free(array.buffer as *mut u8);
+        array.buffer = ptr::null_mut();
+        array.capacity = 0;
+        array.size = 0;
+    }
+}
+
+#[cfg(test)]
+mod fam4_1b_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Blocks handed to the recording memory-manager entry, in call
+    /// order.
+    static RELEASED_BLOCKS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entry.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn recording_free(block: *mut u8) {
+        RELEASED_BLOCKS.lock().unwrap().push(block as usize);
+    }
+
+    fn released_blocks() -> Vec<usize> {
+        RELEASED_BLOCKS.lock().unwrap().clone()
+    }
+
+    #[test]
+    fn member_then_base_headers_destroy_in_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        RELEASED_BLOCKS.lock().unwrap().clear();
+        let mut base_word = 0_u32;
+        let mut member_word = 0_u32;
+        let mut base = BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: &mut base_word as *mut u32 as *mut u8,
+            size: 3,
+            capacity: 9,
+        };
+        let mut member = BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: &mut member_word as *mut u32 as *mut u8,
+            size: 5,
+            capacity: 12,
+        };
+        let base_buffer = base.buffer;
+        let member_buffer = member.buffer;
+        destroy_member_then_base_simple_array(
+            &mut member,
+            0xBBBB,
+            &mut base,
+            0xAAAA,
+            recording_free,
+        );
+        // The member buffer is released before the base buffer.
+        assert_eq!(
+            released_blocks(),
+            vec![member_buffer as usize, base_buffer as usize]
+        );
+        assert_eq!(member.vtable, 0xBBBB);
+        assert!(member.buffer.is_null());
+        assert_eq!(member.capacity, 0);
+        assert_eq!(member.size, 0);
+        assert_eq!(base.vtable, 0xAAAA);
+        assert!(base.buffer.is_null());
+        assert_eq!(base.capacity, 0);
+        assert_eq!(base.size, 0);
+    }
+
+    #[test]
+    fn member_then_base_with_null_buffers_resets_tables_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        RELEASED_BLOCKS.lock().unwrap().clear();
+        let mut base = BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: ptr::null_mut(),
+            size: 4,
+            capacity: 6,
+        };
+        let mut member = BsSimpleArrayHeader {
+            vtable: 0,
+            buffer: ptr::null_mut(),
+            size: 7,
+            capacity: 8,
+        };
+        destroy_member_then_base_simple_array(
+            &mut member,
+            0xBBBB,
+            &mut base,
+            0xAAAA,
+            recording_free,
+        );
+        // No release happens; sizes and capacities keep their values.
+        assert!(released_blocks().is_empty());
+        assert_eq!(member.vtable, 0xBBBB);
+        assert_eq!(member.size, 7);
+        assert_eq!(member.capacity, 8);
+        assert_eq!(base.vtable, 0xAAAA);
+        assert_eq!(base.size, 4);
+        assert_eq!(base.capacity, 6);
+    }
+
+    /// Test element carrying the order index the destructor records.
+    #[repr(C)]
+    struct RecordedElement {
+        index: u32,
+        _pad: [u8; 0x30],
+    }
+
+    static DESTROYED_ELEMENTS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static ELEMENT_EVENTS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+
+    fn recording_destroy_element(element: &mut RecordedElement) {
+        DESTROYED_ELEMENTS.lock().unwrap().push(element.index);
+        ELEMENT_EVENTS.lock().unwrap().push("element");
+    }
+
+    fn recording_free_after_elements(block: *mut u8) {
+        ELEMENT_EVENTS.lock().unwrap().push("free");
+        recording_free(block);
+    }
+
+    #[test]
+    fn element_destroying_teardown_destroys_forward_then_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        RELEASED_BLOCKS.lock().unwrap().clear();
+        DESTROYED_ELEMENTS.lock().unwrap().clear();
+        ELEMENT_EVENTS.lock().unwrap().clear();
+        // The canon element type is 0x34 bytes; the test element
+        // matches that size so the walk covers the same strides.
+        assert_eq!(std::mem::size_of::<RecordedElement>(), 0x34);
+        let mut elements: Vec<RecordedElement> = (0..3)
+            .map(|index| RecordedElement { index, _pad: [0; 0x30] })
+            .collect();
+        let buffer = elements.as_mut_ptr();
+        let mut array = BSSimpleArray::<RecordedElement>::new();
+        array.buffer = buffer;
+        array.size = 3;
+        array.capacity = 16;
+        destroy_simple_array_with_element_destructor(
+            &mut array,
+            0xCCCC,
+            recording_destroy_element,
+            recording_free_after_elements,
+        );
+        // Elements are destroyed in forward order, and the buffer
+        // release happens only after every element destruction.
+        assert_eq!(*DESTROYED_ELEMENTS.lock().unwrap(), vec![0, 1, 2]);
+        assert_eq!(
+            *ELEMENT_EVENTS.lock().unwrap(),
+            vec!["element", "element", "element", "free"]
+        );
+        assert_eq!(released_blocks(), vec![buffer as usize]);
+        assert_eq!(array.vtable, 0xCCCC);
+        assert!(array.buffer.is_null());
+        assert_eq!(array.capacity, 0);
+        assert_eq!(array.size, 0);
+        // Keep the backing store alive until after the assertions.
+        drop(elements);
+    }
+
+    #[test]
+    fn element_destroying_teardown_with_null_buffer_writes_table_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        RELEASED_BLOCKS.lock().unwrap().clear();
+        DESTROYED_ELEMENTS.lock().unwrap().clear();
+        let mut array = BSSimpleArray::<RecordedElement>::new();
+        array.size = 5;
+        array.capacity = 9;
+        destroy_simple_array_with_element_destructor(
+            &mut array,
+            0xDDDD,
+            recording_destroy_element,
+            recording_free,
+        );
+        assert!(DESTROYED_ELEMENTS.lock().unwrap().is_empty());
+        assert!(released_blocks().is_empty());
+        assert_eq!(array.vtable, 0xDDDD);
+        assert_eq!(array.size, 5);
+        assert_eq!(array.capacity, 9);
+    }
+}
