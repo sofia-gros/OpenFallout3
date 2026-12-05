@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 550 件の
-//! 初期化関数 (25 件ずつ 22 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 575 件の
+//! 初期化関数 (25 件ずつ 23 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1014,6 +1014,37 @@ static VATS_CAMERA_HIT_DIST: GameSetting = GameSetting::new(0x0000_0064, "iVATSC
 static VATS_CAMERA_MAX_TIME: GameSetting = GameSetting::new(0x41a0_0000, "fVATSCameraMaxTime");
 static VATS_CAMERA_MIN_TIME: GameSetting = GameSetting::new(0x0000_0000, "fVATSCameraMinTime");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、23 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static VATS_GRENADE_DIST_AIM_Z_MULT: GameSetting = GameSetting::new(0x3ecc_cccd, "fVATSGrenadeDistAimZMult");
+static VATS_IMAGE_SPACE_TRANSITION_TIME: GameSetting = GameSetting::new(0x3e19_999a, "fVATSImageSpaceTransitionTime");
+static VATS_PLAYBACK_DELAY: GameSetting = GameSetting::new(0x4040_0000, "fVATSPlaybackDelay");
+static VATS_CAM_TRANS_RB_STRENGTH_CAP: GameSetting = GameSetting::new(0x3f00_0000, "fVATSCamTransRBStrengthCap");
+static VATS_CAM_TRANS_RB_RAMPUP: GameSetting = GameSetting::new(0x4000_0000, "fVATSCamTransRBRampup");
+static VATS_CAM_TRANS_RB_START: GameSetting = GameSetting::new(0x0000_0000, "fVATSCamTransRBStart");
+static VATS_CAM_TRANS_RB_RAMP_DOWN: GameSetting = GameSetting::new(0x0000_0000, "fVATSCamTransRBRampDown");
+static VATS_CAM_TRANS_RB_DOWN_START: GameSetting = GameSetting::new(0x0000_0000, "fVATSCamTransRBDownStart");
+static VATS_PLAYER_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSPlayerDamageMult");
+static VATS_MELEE_MAX_DISTANCE: GameSetting = GameSetting::new(0x4396_0000, "fVATSMeleeMaxDistance");
+static VATS_MELEE_REACH_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSMeleeReachMult");
+static VATS_STRANGER_DISTANCE: GameSetting = GameSetting::new(0x4340_0000, "fVATSStrangerDistance");
+static VATS_STRANGER_ODDS: GameSetting = GameSetting::new(0x3dcc_cccd, "fVATSStrangerOdds");
+static VATS_STRANGER_MAX_HP: GameSetting = GameSetting::new(0x0000_0032, "iVATSStrangerMaxHP");
+static VATS_SHOTGUN_SPREAD_RATIO: GameSetting = GameSetting::new(0x3f80_0000, "fVatsShotgunSpreadRatio");
+static VATS_PARALYZE_PALM_CHANCE: GameSetting = GameSetting::new(0x3dcc_cccd, "fVATSParalyzePalmChance");
+static VATS_GRENADE_SUCCESS_EXPLODE_TIMER: GameSetting = GameSetting::new(0x0000_0000, "fVATSGrenadeSuccessExplodeTimer");
+static VATS_GRENADE_SUCCESS_MAX_DISTANCE: GameSetting = GameSetting::new(0x4296_0000, "fVATSGrenadeSuccessMaxDistance");
+static VATS_CRITICAL_CHANCE_BONUS: GameSetting = GameSetting::new(0x4170_0000, "fVATSCriticalChanceBonus");
+static VATS_H2H_WARP_DISTANCE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fVATSH2HWarpDistanceMult");
+static VATS_MELEE_WARP_DISTANCE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fVATSMeleeWarpDistanceMult");
+static VATS_AUTOMATIC_MELEE_DAMAGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSAutomaticMeleeDamageMult");
+static WEAPON_CONDITION_JAM1: GameSetting = GameSetting::new(0x3ecc_cccd, "fWeaponConditionJam1");
+static WEAPON_CONDITION_JAM2: GameSetting = GameSetting::new(0x3e4c_cccd, "fWeaponConditionJam2");
+static WEAPON_CONDITION_JAM3: GameSetting = GameSetting::new(0x3dcc_cccd, "fWeaponConditionJam3");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1650,6 +1681,35 @@ pub static TWENTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &VATS_CAMERA_HIT_DIST,
     &VATS_CAMERA_MAX_TIME,
     &VATS_CAMERA_MIN_TIME,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、23 番目の 25 件)。
+pub static TWENTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &VATS_GRENADE_DIST_AIM_Z_MULT,
+    &VATS_IMAGE_SPACE_TRANSITION_TIME,
+    &VATS_PLAYBACK_DELAY,
+    &VATS_CAM_TRANS_RB_STRENGTH_CAP,
+    &VATS_CAM_TRANS_RB_RAMPUP,
+    &VATS_CAM_TRANS_RB_START,
+    &VATS_CAM_TRANS_RB_RAMP_DOWN,
+    &VATS_CAM_TRANS_RB_DOWN_START,
+    &VATS_PLAYER_DAMAGE_MULT,
+    &VATS_MELEE_MAX_DISTANCE,
+    &VATS_MELEE_REACH_MULT,
+    &VATS_STRANGER_DISTANCE,
+    &VATS_STRANGER_ODDS,
+    &VATS_STRANGER_MAX_HP,
+    &VATS_SHOTGUN_SPREAD_RATIO,
+    &VATS_PARALYZE_PALM_CHANCE,
+    &VATS_GRENADE_SUCCESS_EXPLODE_TIMER,
+    &VATS_GRENADE_SUCCESS_MAX_DISTANCE,
+    &VATS_CRITICAL_CHANCE_BONUS,
+    &VATS_H2H_WARP_DISTANCE_MULT,
+    &VATS_MELEE_WARP_DISTANCE_MULT,
+    &VATS_AUTOMATIC_MELEE_DAMAGE_MULT,
+    &WEAPON_CONDITION_JAM1,
+    &WEAPON_CONDITION_JAM2,
+    &WEAPON_CONDITION_JAM3,
 ];
 
 // ---------------------------------------------------------------------------
@@ -4493,6 +4553,136 @@ pub fn initialize_setting_vats_camera_min_time() {
     initialize_setting(&VATS_CAMERA_MIN_TIME);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、23 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fVATSGrenadeDistAimZMult)。
+pub fn initialize_setting_vats_grenade_dist_aim_z_mult() {
+    initialize_setting(&VATS_GRENADE_DIST_AIM_Z_MULT);
+}
+
+/// 初期化関数 (fVATSImageSpaceTransitionTime)。
+pub fn initialize_setting_vats_image_space_transition_time() {
+    initialize_setting(&VATS_IMAGE_SPACE_TRANSITION_TIME);
+}
+
+/// 初期化関数 (fVATSPlaybackDelay)。
+pub fn initialize_setting_vats_playback_delay() {
+    initialize_setting(&VATS_PLAYBACK_DELAY);
+}
+
+/// 初期化関数 (fVATSCamTransRBStrengthCap)。
+pub fn initialize_setting_vats_cam_trans_rb_strength_cap() {
+    initialize_setting(&VATS_CAM_TRANS_RB_STRENGTH_CAP);
+}
+
+/// 初期化関数 (fVATSCamTransRBRampup)。
+pub fn initialize_setting_vats_cam_trans_rb_rampup() {
+    initialize_setting(&VATS_CAM_TRANS_RB_RAMPUP);
+}
+
+/// 初期化関数 (fVATSCamTransRBStart)。
+pub fn initialize_setting_vats_cam_trans_rb_start() {
+    initialize_setting(&VATS_CAM_TRANS_RB_START);
+}
+
+/// 初期化関数 (fVATSCamTransRBRampDown)。
+pub fn initialize_setting_vats_cam_trans_rb_ramp_down() {
+    initialize_setting(&VATS_CAM_TRANS_RB_RAMP_DOWN);
+}
+
+/// 初期化関数 (fVATSCamTransRBDownStart)。
+pub fn initialize_setting_vats_cam_trans_rb_down_start() {
+    initialize_setting(&VATS_CAM_TRANS_RB_DOWN_START);
+}
+
+/// 初期化関数 (fVATSPlayerDamageMult)。
+pub fn initialize_setting_vats_player_damage_mult() {
+    initialize_setting(&VATS_PLAYER_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fVATSMeleeMaxDistance)。
+pub fn initialize_setting_vats_melee_max_distance() {
+    initialize_setting(&VATS_MELEE_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fVATSMeleeReachMult)。
+pub fn initialize_setting_vats_melee_reach_mult() {
+    initialize_setting(&VATS_MELEE_REACH_MULT);
+}
+
+/// 初期化関数 (fVATSStrangerDistance)。
+pub fn initialize_setting_vats_stranger_distance() {
+    initialize_setting(&VATS_STRANGER_DISTANCE);
+}
+
+/// 初期化関数 (fVATSStrangerOdds)。
+pub fn initialize_setting_vats_stranger_odds() {
+    initialize_setting(&VATS_STRANGER_ODDS);
+}
+
+/// 初期化関数 (iVATSStrangerMaxHP)。
+pub fn initialize_setting_vats_stranger_max_hp() {
+    initialize_setting(&VATS_STRANGER_MAX_HP);
+}
+
+/// 初期化関数 (fVatsShotgunSpreadRatio)。
+pub fn initialize_setting_vats_shotgun_spread_ratio() {
+    initialize_setting(&VATS_SHOTGUN_SPREAD_RATIO);
+}
+
+/// 初期化関数 (fVATSParalyzePalmChance)。
+pub fn initialize_setting_vats_paralyze_palm_chance() {
+    initialize_setting(&VATS_PARALYZE_PALM_CHANCE);
+}
+
+/// 初期化関数 (fVATSGrenadeSuccessExplodeTimer)。
+pub fn initialize_setting_vats_grenade_success_explode_timer() {
+    initialize_setting(&VATS_GRENADE_SUCCESS_EXPLODE_TIMER);
+}
+
+/// 初期化関数 (fVATSGrenadeSuccessMaxDistance)。
+pub fn initialize_setting_vats_grenade_success_max_distance() {
+    initialize_setting(&VATS_GRENADE_SUCCESS_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fVATSCriticalChanceBonus)。
+pub fn initialize_setting_vats_critical_chance_bonus() {
+    initialize_setting(&VATS_CRITICAL_CHANCE_BONUS);
+}
+
+/// 初期化関数 (fVATSH2HWarpDistanceMult)。
+pub fn initialize_setting_vats_h2h_warp_distance_mult() {
+    initialize_setting(&VATS_H2H_WARP_DISTANCE_MULT);
+}
+
+/// 初期化関数 (fVATSMeleeWarpDistanceMult)。
+pub fn initialize_setting_vats_melee_warp_distance_mult() {
+    initialize_setting(&VATS_MELEE_WARP_DISTANCE_MULT);
+}
+
+/// 初期化関数 (fVATSAutomaticMeleeDamageMult)。
+pub fn initialize_setting_vats_automatic_melee_damage_mult() {
+    initialize_setting(&VATS_AUTOMATIC_MELEE_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fWeaponConditionJam1)。
+pub fn initialize_setting_weapon_condition_jam1() {
+    initialize_setting(&WEAPON_CONDITION_JAM1);
+}
+
+/// 初期化関数 (fWeaponConditionJam2)。
+pub fn initialize_setting_weapon_condition_jam2() {
+    initialize_setting(&WEAPON_CONDITION_JAM2);
+}
+
+/// 初期化関数 (fWeaponConditionJam3)。
+pub fn initialize_setting_weapon_condition_jam3() {
+    initialize_setting(&WEAPON_CONDITION_JAM3);
+}
+
+
 
 
 
@@ -5967,6 +6157,76 @@ mod tests {
     }
 
     #[test]
+    fn twenty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fVATSGrenadeDistAimZMult", 0x3ecc_cccd),
+            ("fVATSImageSpaceTransitionTime", 0x3e19_999a),
+            ("fVATSPlaybackDelay", 0x4040_0000),
+            ("fVATSCamTransRBStrengthCap", 0x3f00_0000),
+            ("fVATSCamTransRBRampup", 0x4000_0000),
+            ("fVATSCamTransRBStart", 0x0000_0000),
+            ("fVATSCamTransRBRampDown", 0x0000_0000),
+            ("fVATSCamTransRBDownStart", 0x0000_0000),
+            ("fVATSPlayerDamageMult", 0x3f80_0000),
+            ("fVATSMeleeMaxDistance", 0x4396_0000),
+            ("fVATSMeleeReachMult", 0x4000_0000),
+            ("fVATSStrangerDistance", 0x4340_0000),
+            ("fVATSStrangerOdds", 0x3dcc_cccd),
+            ("iVATSStrangerMaxHP", 0x0000_0032),
+            ("fVatsShotgunSpreadRatio", 0x3f80_0000),
+            ("fVATSParalyzePalmChance", 0x3dcc_cccd),
+            ("fVATSGrenadeSuccessExplodeTimer", 0x0000_0000),
+            ("fVATSGrenadeSuccessMaxDistance", 0x4296_0000),
+            ("fVATSCriticalChanceBonus", 0x4170_0000),
+            ("fVATSH2HWarpDistanceMult", 0x3f00_0000),
+            ("fVATSMeleeWarpDistanceMult", 0x3f00_0000),
+            ("fVATSAutomaticMeleeDamageMult", 0x4000_0000),
+            ("fWeaponConditionJam1", 0x3ecc_cccd),
+            ("fWeaponConditionJam2", 0x3e4c_cccd),
+            ("fWeaponConditionJam3", 0x3dcc_cccd),
+        ];
+        for (setting, (name, bits)) in TWENTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(VATS_GRENADE_DIST_AIM_Z_MULT.value_as_f32(), 0.4);
+        assert_eq!(VATS_IMAGE_SPACE_TRANSITION_TIME.value_as_f32(), 0.15);
+        assert_eq!(VATS_PLAYBACK_DELAY.value_as_f32(), 3.0);
+        assert_eq!(VATS_CAM_TRANS_RB_STRENGTH_CAP.value_as_f32(), 0.5);
+        assert_eq!(VATS_CAM_TRANS_RB_RAMPUP.value_as_f32(), 2.0);
+        assert_eq!(VATS_CAM_TRANS_RB_START.value_as_f32(), 0.0);
+        assert_eq!(VATS_PLAYER_DAMAGE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_MELEE_MAX_DISTANCE.value_as_f32(), 300.0);
+        assert_eq!(VATS_STRANGER_DISTANCE.value_as_f32(), 192.0);
+        assert_eq!(VATS_STRANGER_ODDS.value_as_f32(), 0.1);
+        assert_eq!(VATS_STRANGER_MAX_HP.value_as_i32(), 50);
+        assert_eq!(VATS_GRENADE_SUCCESS_MAX_DISTANCE.value_as_f32(), 75.0);
+        assert_eq!(VATS_CRITICAL_CHANCE_BONUS.value_as_f32(), 15.0);
+        assert_eq!(VATS_H2H_WARP_DISTANCE_MULT.value_as_f32(), 0.5);
+        assert_eq!(WEAPON_CONDITION_JAM1.value_as_f32(), 0.4);
+        assert_eq!(WEAPON_CONDITION_JAM2.value_as_f32(), 0.2);
+        assert_eq!(WEAPON_CONDITION_JAM3.value_as_f32(), 0.1);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -6032,7 +6292,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 550] = [
+        let initializers: [fn(); 575] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -6583,6 +6843,31 @@ mod tests {
             initialize_setting_vats_camera_hit_dist,
             initialize_setting_vats_camera_max_time,
             initialize_setting_vats_camera_min_time,
+            initialize_setting_vats_grenade_dist_aim_z_mult,
+            initialize_setting_vats_image_space_transition_time,
+            initialize_setting_vats_playback_delay,
+            initialize_setting_vats_cam_trans_rb_strength_cap,
+            initialize_setting_vats_cam_trans_rb_rampup,
+            initialize_setting_vats_cam_trans_rb_start,
+            initialize_setting_vats_cam_trans_rb_ramp_down,
+            initialize_setting_vats_cam_trans_rb_down_start,
+            initialize_setting_vats_player_damage_mult,
+            initialize_setting_vats_melee_max_distance,
+            initialize_setting_vats_melee_reach_mult,
+            initialize_setting_vats_stranger_distance,
+            initialize_setting_vats_stranger_odds,
+            initialize_setting_vats_stranger_max_hp,
+            initialize_setting_vats_shotgun_spread_ratio,
+            initialize_setting_vats_paralyze_palm_chance,
+            initialize_setting_vats_grenade_success_explode_timer,
+            initialize_setting_vats_grenade_success_max_distance,
+            initialize_setting_vats_critical_chance_bonus,
+            initialize_setting_vats_h2h_warp_distance_mult,
+            initialize_setting_vats_melee_warp_distance_mult,
+            initialize_setting_vats_automatic_melee_damage_mult,
+            initialize_setting_weapon_condition_jam1,
+            initialize_setting_weapon_condition_jam2,
+            initialize_setting_weapon_condition_jam3,
         ];
         for initialize in initializers {
             initialize();
@@ -6631,8 +6916,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_FIRST_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_THIRD_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 550);
+            assert_eq!(collection.registered_count(), 575);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
