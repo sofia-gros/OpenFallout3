@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,000 件の
-//! 初期化関数 (25 件ずつ 40 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,025 件の
+//! 初期化関数 (25 件ずつ 41 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1572,6 +1572,37 @@ static BARTER_HAGGLE_DISP_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fBa
 static BARTER_HAGGLE_BASE: GameSetting = GameSetting::new(0x3f0c_cccd, "fBarterHaggleBase");
 static BARTER_HAGGLE_MAX: GameSetting = GameSetting::new(0x4220_0000, "fBarterHaggleMax");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、41 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static BARTER_HAGGLE_CURVE: GameSetting = GameSetting::new(0x3f80_0000, "fBarterHaggleCurve");
+static BARTER_DISPOSITION_MOD: GameSetting = GameSetting::new(0x3c23_d70a, "fBarterDispositionMod");
+static BARTER_DISPOSITION_PENALTY: GameSetting = GameSetting::new(0xffff_ffff, "iBarterDispositionPenalty");
+static PERK_EXTRA_BARTER_GOLD_MASTER: GameSetting = GameSetting::new(0x0000_00c8, "iPerkExtraBarterGoldMaster");
+static PERK_ATHLETICS_NOVICE_FATIGUE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fPerkAthleticsNoviceFatigueMult");
+static PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fPerkAthleticsApprenticeFatigueMult");
+static PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fPerkAthleticsJourneymanFatigueMult");
+static PERK_ATHLETICS_EXPERT_FATIGUE_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fPerkAthleticsExpertFatigueMult");
+static PERK_ATHLETICS_MASTER_FATIGUE_MULT: GameSetting = GameSetting::new(0x0000_0000, "fPerkAthleticsMasterFatigueMult");
+static LEVEL_UP_SKILL_COUNT: GameSetting = GameSetting::new(0x0000_000a, "iLevelUpSkillCount");
+static LEVEL_UP01_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp01Mult");
+static LEVEL_UP02_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp02Mult");
+static LEVEL_UP03_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp03Mult");
+static LEVEL_UP04_MULT: GameSetting = GameSetting::new(0x0000_0002, "iLevelUp04Mult");
+static LEVEL_UP05_MULT: GameSetting = GameSetting::new(0x0000_0003, "iLevelUp05Mult");
+static LEVEL_UP06_MULT: GameSetting = GameSetting::new(0x0000_0003, "iLevelUp06Mult");
+static LEVEL_UP07_MULT: GameSetting = GameSetting::new(0x0000_0003, "iLevelUp07Mult");
+static LEVEL_UP08_MULT: GameSetting = GameSetting::new(0x0000_0004, "iLevelUp08Mult");
+static LEVEL_UP09_MULT: GameSetting = GameSetting::new(0x0000_0004, "iLevelUp09Mult");
+static LEVEL_UP10_MULT: GameSetting = GameSetting::new(0x0000_0005, "iLevelUp10Mult");
+static SKILL_USE_SPEC_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fSkillUseSpecMult");
+static SKILL_USE_MAJOR_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fSkillUseMajorMult");
+static SKILL_USE_MINOR_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fSkillUseMinorMult");
+static CRIME_GOLD_ATTACK: GameSetting = GameSetting::new(0x0000_0028, "iCrimeGoldAttack");
+static CRIME_GOLD_MURDER: GameSetting = GameSetting::new(0x0000_03e8, "iCrimeGoldMurder");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2730,6 +2761,35 @@ pub static FORTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &BARTER_HAGGLE_DISP_MULT,
     &BARTER_HAGGLE_BASE,
     &BARTER_HAGGLE_MAX,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、41 番目の 25 件)。
+pub static FORTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &BARTER_HAGGLE_CURVE,
+    &BARTER_DISPOSITION_MOD,
+    &BARTER_DISPOSITION_PENALTY,
+    &PERK_EXTRA_BARTER_GOLD_MASTER,
+    &PERK_ATHLETICS_NOVICE_FATIGUE_MULT,
+    &PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT,
+    &PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT,
+    &PERK_ATHLETICS_EXPERT_FATIGUE_MULT,
+    &PERK_ATHLETICS_MASTER_FATIGUE_MULT,
+    &LEVEL_UP_SKILL_COUNT,
+    &LEVEL_UP01_MULT,
+    &LEVEL_UP02_MULT,
+    &LEVEL_UP03_MULT,
+    &LEVEL_UP04_MULT,
+    &LEVEL_UP05_MULT,
+    &LEVEL_UP06_MULT,
+    &LEVEL_UP07_MULT,
+    &LEVEL_UP08_MULT,
+    &LEVEL_UP09_MULT,
+    &LEVEL_UP10_MULT,
+    &SKILL_USE_SPEC_MULT,
+    &SKILL_USE_MAJOR_MULT,
+    &SKILL_USE_MINOR_MULT,
+    &CRIME_GOLD_ATTACK,
+    &CRIME_GOLD_MURDER,
 ];
 
 // ---------------------------------------------------------------------------
@@ -7895,6 +7955,135 @@ pub fn initialize_setting_barter_haggle_max() {
     initialize_setting(&BARTER_HAGGLE_MAX);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、41 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fBarterHaggleCurve)。
+pub fn initialize_setting_barter_haggle_curve() {
+    initialize_setting(&BARTER_HAGGLE_CURVE);
+}
+
+/// 初期化関数 (fBarterDispositionMod)。
+pub fn initialize_setting_barter_disposition_mod() {
+    initialize_setting(&BARTER_DISPOSITION_MOD);
+}
+
+/// 初期化関数 (iBarterDispositionPenalty)。
+pub fn initialize_setting_barter_disposition_penalty() {
+    initialize_setting(&BARTER_DISPOSITION_PENALTY);
+}
+
+/// 初期化関数 (iPerkExtraBarterGoldMaster)。
+pub fn initialize_setting_perk_extra_barter_gold_master() {
+    initialize_setting(&PERK_EXTRA_BARTER_GOLD_MASTER);
+}
+
+/// 初期化関数 (fPerkAthleticsNoviceFatigueMult)。
+pub fn initialize_setting_perk_athletics_novice_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_NOVICE_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsApprenticeFatigueMult)。
+pub fn initialize_setting_perk_athletics_apprentice_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsJourneymanFatigueMult)。
+pub fn initialize_setting_perk_athletics_journeyman_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsExpertFatigueMult)。
+pub fn initialize_setting_perk_athletics_expert_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_EXPERT_FATIGUE_MULT);
+}
+
+/// 初期化関数 (fPerkAthleticsMasterFatigueMult)。
+pub fn initialize_setting_perk_athletics_master_fatigue_mult() {
+    initialize_setting(&PERK_ATHLETICS_MASTER_FATIGUE_MULT);
+}
+
+/// 初期化関数 (iLevelUpSkillCount)。
+pub fn initialize_setting_level_up_skill_count() {
+    initialize_setting(&LEVEL_UP_SKILL_COUNT);
+}
+
+/// 初期化関数 (iLevelUp01Mult)。
+pub fn initialize_setting_level_up01_mult() {
+    initialize_setting(&LEVEL_UP01_MULT);
+}
+
+/// 初期化関数 (iLevelUp02Mult)。
+pub fn initialize_setting_level_up02_mult() {
+    initialize_setting(&LEVEL_UP02_MULT);
+}
+
+/// 初期化関数 (iLevelUp03Mult)。
+pub fn initialize_setting_level_up03_mult() {
+    initialize_setting(&LEVEL_UP03_MULT);
+}
+
+/// 初期化関数 (iLevelUp04Mult)。
+pub fn initialize_setting_level_up04_mult() {
+    initialize_setting(&LEVEL_UP04_MULT);
+}
+
+/// 初期化関数 (iLevelUp05Mult)。
+pub fn initialize_setting_level_up05_mult() {
+    initialize_setting(&LEVEL_UP05_MULT);
+}
+
+/// 初期化関数 (iLevelUp06Mult)。
+pub fn initialize_setting_level_up06_mult() {
+    initialize_setting(&LEVEL_UP06_MULT);
+}
+
+/// 初期化関数 (iLevelUp07Mult)。
+pub fn initialize_setting_level_up07_mult() {
+    initialize_setting(&LEVEL_UP07_MULT);
+}
+
+/// 初期化関数 (iLevelUp08Mult)。
+pub fn initialize_setting_level_up08_mult() {
+    initialize_setting(&LEVEL_UP08_MULT);
+}
+
+/// 初期化関数 (iLevelUp09Mult)。
+pub fn initialize_setting_level_up09_mult() {
+    initialize_setting(&LEVEL_UP09_MULT);
+}
+
+/// 初期化関数 (iLevelUp10Mult)。
+pub fn initialize_setting_level_up10_mult() {
+    initialize_setting(&LEVEL_UP10_MULT);
+}
+
+/// 初期化関数 (fSkillUseSpecMult)。
+pub fn initialize_setting_skill_use_spec_mult() {
+    initialize_setting(&SKILL_USE_SPEC_MULT);
+}
+
+/// 初期化関数 (fSkillUseMajorMult)。
+pub fn initialize_setting_skill_use_major_mult() {
+    initialize_setting(&SKILL_USE_MAJOR_MULT);
+}
+
+/// 初期化関数 (fSkillUseMinorMult)。
+pub fn initialize_setting_skill_use_minor_mult() {
+    initialize_setting(&SKILL_USE_MINOR_MULT);
+}
+
+/// 初期化関数 (iCrimeGoldAttack)。
+pub fn initialize_setting_crime_gold_attack() {
+    initialize_setting(&CRIME_GOLD_ATTACK);
+}
+
+/// 初期化関数 (iCrimeGoldMurder)。
+pub fn initialize_setting_crime_gold_murder() {
+    initialize_setting(&CRIME_GOLD_MURDER);
+}
+
 
 
 
@@ -10781,6 +10970,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fBarterHaggleCurve", 0x3f80_0000),
+            ("fBarterDispositionMod", 0x3c23_d70a),
+            ("iBarterDispositionPenalty", 0xffff_ffff),
+            ("iPerkExtraBarterGoldMaster", 0x0000_00c8),
+            ("fPerkAthleticsNoviceFatigueMult", 0x3f80_0000),
+            ("fPerkAthleticsApprenticeFatigueMult", 0x3f40_0000),
+            ("fPerkAthleticsJourneymanFatigueMult", 0x3f00_0000),
+            ("fPerkAthleticsExpertFatigueMult", 0x3e80_0000),
+            ("fPerkAthleticsMasterFatigueMult", 0x0000_0000),
+            ("iLevelUpSkillCount", 0x0000_000a),
+            ("iLevelUp01Mult", 0x0000_0002),
+            ("iLevelUp02Mult", 0x0000_0002),
+            ("iLevelUp03Mult", 0x0000_0002),
+            ("iLevelUp04Mult", 0x0000_0002),
+            ("iLevelUp05Mult", 0x0000_0003),
+            ("iLevelUp06Mult", 0x0000_0003),
+            ("iLevelUp07Mult", 0x0000_0003),
+            ("iLevelUp08Mult", 0x0000_0004),
+            ("iLevelUp09Mult", 0x0000_0004),
+            ("iLevelUp10Mult", 0x0000_0005),
+            ("fSkillUseSpecMult", 0x3f40_0000),
+            ("fSkillUseMajorMult", 0x3f40_0000),
+            ("fSkillUseMinorMult", 0x3fa0_0000),
+            ("iCrimeGoldAttack", 0x0000_0028),
+            ("iCrimeGoldMurder", 0x0000_03e8),
+        ];
+        for (setting, (name, bits)) in FORTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(BARTER_HAGGLE_CURVE.value_as_f32(), 1.0);
+        assert_eq!(BARTER_DISPOSITION_MOD.value_as_f32(), 0.01);
+        assert_eq!(BARTER_DISPOSITION_PENALTY.value_as_i32(), -1);
+        assert_eq!(PERK_EXTRA_BARTER_GOLD_MASTER.value_as_i32(), 200);
+        assert_eq!(PERK_ATHLETICS_NOVICE_FATIGUE_MULT.value_as_f32(), 1.0);
+        assert_eq!(PERK_ATHLETICS_APPRENTICE_FATIGUE_MULT.value_as_f32(), 0.75);
+        assert_eq!(PERK_ATHLETICS_JOURNEYMAN_FATIGUE_MULT.value_as_f32(), 0.5);
+        assert_eq!(PERK_ATHLETICS_EXPERT_FATIGUE_MULT.value_as_f32(), 0.25);
+        assert_eq!(PERK_ATHLETICS_MASTER_FATIGUE_MULT.value_as_f32(), 0.0);
+        assert_eq!(LEVEL_UP_SKILL_COUNT.value_as_i32(), 10);
+        assert_eq!(LEVEL_UP01_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP02_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP03_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP04_MULT.value_as_i32(), 2);
+        assert_eq!(LEVEL_UP05_MULT.value_as_i32(), 3);
+        assert_eq!(LEVEL_UP06_MULT.value_as_i32(), 3);
+        assert_eq!(LEVEL_UP07_MULT.value_as_i32(), 3);
+        assert_eq!(LEVEL_UP08_MULT.value_as_i32(), 4);
+        assert_eq!(LEVEL_UP09_MULT.value_as_i32(), 4);
+        assert_eq!(LEVEL_UP10_MULT.value_as_i32(), 5);
+        assert_eq!(SKILL_USE_SPEC_MULT.value_as_f32(), 0.75);
+        assert_eq!(SKILL_USE_MAJOR_MULT.value_as_f32(), 0.75);
+        assert_eq!(SKILL_USE_MINOR_MULT.value_as_f32(), 1.25);
+        assert_eq!(CRIME_GOLD_ATTACK.value_as_i32(), 40);
+        assert_eq!(CRIME_GOLD_MURDER.value_as_i32(), 1000);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -10847,7 +11115,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1000] = [
+        let initializers: [fn(); 1025] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -11848,6 +12116,31 @@ mod tests {
             initialize_setting_barter_haggle_disp_mult,
             initialize_setting_barter_haggle_base,
             initialize_setting_barter_haggle_max,
+            initialize_setting_barter_haggle_curve,
+            initialize_setting_barter_disposition_mod,
+            initialize_setting_barter_disposition_penalty,
+            initialize_setting_perk_extra_barter_gold_master,
+            initialize_setting_perk_athletics_novice_fatigue_mult,
+            initialize_setting_perk_athletics_apprentice_fatigue_mult,
+            initialize_setting_perk_athletics_journeyman_fatigue_mult,
+            initialize_setting_perk_athletics_expert_fatigue_mult,
+            initialize_setting_perk_athletics_master_fatigue_mult,
+            initialize_setting_level_up_skill_count,
+            initialize_setting_level_up01_mult,
+            initialize_setting_level_up02_mult,
+            initialize_setting_level_up03_mult,
+            initialize_setting_level_up04_mult,
+            initialize_setting_level_up05_mult,
+            initialize_setting_level_up06_mult,
+            initialize_setting_level_up07_mult,
+            initialize_setting_level_up08_mult,
+            initialize_setting_level_up09_mult,
+            initialize_setting_level_up10_mult,
+            initialize_setting_skill_use_spec_mult,
+            initialize_setting_skill_use_major_mult,
+            initialize_setting_skill_use_minor_mult,
+            initialize_setting_crime_gold_attack,
+            initialize_setting_crime_gold_murder,
         ];
         for initialize in initializers {
             initialize();
@@ -11932,8 +12225,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_NINTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTIETH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_FIRST_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1000);
+            assert_eq!(collection.registered_count(), 1025);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
