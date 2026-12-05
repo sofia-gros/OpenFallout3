@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 625 件の
-//! 初期化関数 (25 件ずつ 25 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 650 件の
+//! 初期化関数 (25 件ずつ 26 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1107,6 +1107,37 @@ static ARMOR_DAMAGE_CUIRASS_CHANCE: GameSetting = GameSetting::new(0x0000_0019, 
 static ARMOR_DAMAGE_GREAVES_CHANCE: GameSetting = GameSetting::new(0x0000_000f, "iArmorDamageGreavesChance");
 static ARMOR_DAMAGE_HELM_CHANCE: GameSetting = GameSetting::new(0x0000_000a, "iArmorDamageHelmChance");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、26 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static ARMOR_DAMAGE_GAUNTLETS_CHANCE: GameSetting = GameSetting::new(0x0000_000a, "iArmorDamageGauntletsChance");
+static ARMOR_DAMAGE_BOOTS_CHANCE: GameSetting = GameSetting::new(0x0000_000a, "iArmorDamageBootsChance");
+static ARMOR_DAMAGE_SHIELD_CHANCE: GameSetting = GameSetting::new(0x0000_001e, "iArmorDamageShieldChance");
+static BLOCK_SKILL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fBlockSkillBase");
+static BLOCK_SKILL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fBlockSkillMult");
+static BLOCK_MAX: GameSetting = GameSetting::new(0x3f40_0000, "fBlockMax");
+static BLOCK_AMOUNT_WEAPON_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fBlockAmountWeaponMult");
+static BLOCK_AMOUNT_HAND_TO_HAND_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fBlockAmountHandToHandMult");
+static BLOCK_SCORE_NO_SHIELD_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fBlockScoreNoShieldMult");
+static COMBAT_MIN_ENGAGE_DISTANCE: GameSetting = GameSetting::new(0x4280_0000, "fCombatMinEngageDistance");
+static COMBAT_DISTANCE: GameSetting = GameSetting::new(0x4300_0000, "fCombatDistance");
+static COMBAT_HIT_CONE_ANGLE: GameSetting = GameSetting::new(0x420c_0000, "fCombatHitConeAngle");
+static COMBAT_DEAD_ACTOR_HIT_CONE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fCombatDeadActorHitConeMult");
+static COMBAT_STEP_ADVANCE_DISTANCE: GameSetting = GameSetting::new(0x4300_0000, "fCombatStepAdvanceDistance");
+static COMBAT_SPEAK_ATTACK_CHANCE: GameSetting = GameSetting::new(0x3dcc_cccd, "fCombatSpeakAttackChance");
+static COMBAT_SPEAK_POWER_ATTACK_CHANCE: GameSetting = GameSetting::new(0x3f00_0000, "fCombatSpeakPowerAttackChance");
+static COMBAT_SPEAK_TAUNT_CHANCE: GameSetting = GameSetting::new(0x3c23_d70a, "fCombatSpeakTauntChance");
+static COMBAT_SPEAK_HIT_CHANCE: GameSetting = GameSetting::new(0x3eb3_3333, "fCombatSpeakHitChance");
+static COMBAT_SPEAK_HIT_THRESHOLD: GameSetting = GameSetting::new(0x3dcc_cccd, "fCombatSpeakHitThreshold");
+static COMBAT_FORWARD_ATTACK_CHANCE: GameSetting = GameSetting::new(0x3e80_0000, "fCombatForwardAttackChance");
+static COMBAT_ADVANCE_NORMAL_ATTACK_CHANCE: GameSetting = GameSetting::new(0x0000_0000, "fCombatAdvanceNormalAttackChance");
+static COMBAT_BETWEEN_ADVANCE_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fCombatBetweenAdvanceTimer");
+static COMBAT_STAFF_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fCombatStaffTimer");
+static KNOCKDOWN_AGIL_BASE: GameSetting = GameSetting::new(0x0000_0000, "fKnockdownAgilBase");
+static KNOCKDOWN_AGIL_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fKnockdownAgilMult");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1830,6 +1861,35 @@ pub static TWENTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &ARMOR_DAMAGE_CUIRASS_CHANCE,
     &ARMOR_DAMAGE_GREAVES_CHANCE,
     &ARMOR_DAMAGE_HELM_CHANCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、26 番目の 25 件)。
+pub static TWENTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &ARMOR_DAMAGE_GAUNTLETS_CHANCE,
+    &ARMOR_DAMAGE_BOOTS_CHANCE,
+    &ARMOR_DAMAGE_SHIELD_CHANCE,
+    &BLOCK_SKILL_BASE,
+    &BLOCK_SKILL_MULT,
+    &BLOCK_MAX,
+    &BLOCK_AMOUNT_WEAPON_MULT,
+    &BLOCK_AMOUNT_HAND_TO_HAND_MULT,
+    &BLOCK_SCORE_NO_SHIELD_MULT,
+    &COMBAT_MIN_ENGAGE_DISTANCE,
+    &COMBAT_DISTANCE,
+    &COMBAT_HIT_CONE_ANGLE,
+    &COMBAT_DEAD_ACTOR_HIT_CONE_MULT,
+    &COMBAT_STEP_ADVANCE_DISTANCE,
+    &COMBAT_SPEAK_ATTACK_CHANCE,
+    &COMBAT_SPEAK_POWER_ATTACK_CHANCE,
+    &COMBAT_SPEAK_TAUNT_CHANCE,
+    &COMBAT_SPEAK_HIT_CHANCE,
+    &COMBAT_SPEAK_HIT_THRESHOLD,
+    &COMBAT_FORWARD_ATTACK_CHANCE,
+    &COMBAT_ADVANCE_NORMAL_ATTACK_CHANCE,
+    &COMBAT_BETWEEN_ADVANCE_TIMER,
+    &COMBAT_STAFF_TIMER,
+    &KNOCKDOWN_AGIL_BASE,
+    &KNOCKDOWN_AGIL_MULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -5060,6 +5120,135 @@ pub fn initialize_setting_armor_damage_helm_chance() {
     initialize_setting(&ARMOR_DAMAGE_HELM_CHANCE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、26 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (iArmorDamageGauntletsChance)。
+pub fn initialize_setting_armor_damage_gauntlets_chance() {
+    initialize_setting(&ARMOR_DAMAGE_GAUNTLETS_CHANCE);
+}
+
+/// 初期化関数 (iArmorDamageBootsChance)。
+pub fn initialize_setting_armor_damage_boots_chance() {
+    initialize_setting(&ARMOR_DAMAGE_BOOTS_CHANCE);
+}
+
+/// 初期化関数 (iArmorDamageShieldChance)。
+pub fn initialize_setting_armor_damage_shield_chance() {
+    initialize_setting(&ARMOR_DAMAGE_SHIELD_CHANCE);
+}
+
+/// 初期化関数 (fBlockSkillBase)。
+pub fn initialize_setting_block_skill_base() {
+    initialize_setting(&BLOCK_SKILL_BASE);
+}
+
+/// 初期化関数 (fBlockSkillMult)。
+pub fn initialize_setting_block_skill_mult() {
+    initialize_setting(&BLOCK_SKILL_MULT);
+}
+
+/// 初期化関数 (fBlockMax)。
+pub fn initialize_setting_block_max() {
+    initialize_setting(&BLOCK_MAX);
+}
+
+/// 初期化関数 (fBlockAmountWeaponMult)。
+pub fn initialize_setting_block_amount_weapon_mult() {
+    initialize_setting(&BLOCK_AMOUNT_WEAPON_MULT);
+}
+
+/// 初期化関数 (fBlockAmountHandToHandMult)。
+pub fn initialize_setting_block_amount_hand_to_hand_mult() {
+    initialize_setting(&BLOCK_AMOUNT_HAND_TO_HAND_MULT);
+}
+
+/// 初期化関数 (fBlockScoreNoShieldMult)。
+pub fn initialize_setting_block_score_no_shield_mult() {
+    initialize_setting(&BLOCK_SCORE_NO_SHIELD_MULT);
+}
+
+/// 初期化関数 (fCombatMinEngageDistance)。
+pub fn initialize_setting_combat_min_engage_distance() {
+    initialize_setting(&COMBAT_MIN_ENGAGE_DISTANCE);
+}
+
+/// 初期化関数 (fCombatDistance)。
+pub fn initialize_setting_combat_distance() {
+    initialize_setting(&COMBAT_DISTANCE);
+}
+
+/// 初期化関数 (fCombatHitConeAngle)。
+pub fn initialize_setting_combat_hit_cone_angle() {
+    initialize_setting(&COMBAT_HIT_CONE_ANGLE);
+}
+
+/// 初期化関数 (fCombatDeadActorHitConeMult)。
+pub fn initialize_setting_combat_dead_actor_hit_cone_mult() {
+    initialize_setting(&COMBAT_DEAD_ACTOR_HIT_CONE_MULT);
+}
+
+/// 初期化関数 (fCombatStepAdvanceDistance)。
+pub fn initialize_setting_combat_step_advance_distance() {
+    initialize_setting(&COMBAT_STEP_ADVANCE_DISTANCE);
+}
+
+/// 初期化関数 (fCombatSpeakAttackChance)。
+pub fn initialize_setting_combat_speak_attack_chance() {
+    initialize_setting(&COMBAT_SPEAK_ATTACK_CHANCE);
+}
+
+/// 初期化関数 (fCombatSpeakPowerAttackChance)。
+pub fn initialize_setting_combat_speak_power_attack_chance() {
+    initialize_setting(&COMBAT_SPEAK_POWER_ATTACK_CHANCE);
+}
+
+/// 初期化関数 (fCombatSpeakTauntChance)。
+pub fn initialize_setting_combat_speak_taunt_chance() {
+    initialize_setting(&COMBAT_SPEAK_TAUNT_CHANCE);
+}
+
+/// 初期化関数 (fCombatSpeakHitChance)。
+pub fn initialize_setting_combat_speak_hit_chance() {
+    initialize_setting(&COMBAT_SPEAK_HIT_CHANCE);
+}
+
+/// 初期化関数 (fCombatSpeakHitThreshold)。
+pub fn initialize_setting_combat_speak_hit_threshold() {
+    initialize_setting(&COMBAT_SPEAK_HIT_THRESHOLD);
+}
+
+/// 初期化関数 (fCombatForwardAttackChance)。
+pub fn initialize_setting_combat_forward_attack_chance() {
+    initialize_setting(&COMBAT_FORWARD_ATTACK_CHANCE);
+}
+
+/// 初期化関数 (fCombatAdvanceNormalAttackChance)。
+pub fn initialize_setting_combat_advance_normal_attack_chance() {
+    initialize_setting(&COMBAT_ADVANCE_NORMAL_ATTACK_CHANCE);
+}
+
+/// 初期化関数 (fCombatBetweenAdvanceTimer)。
+pub fn initialize_setting_combat_between_advance_timer() {
+    initialize_setting(&COMBAT_BETWEEN_ADVANCE_TIMER);
+}
+
+/// 初期化関数 (fCombatStaffTimer)。
+pub fn initialize_setting_combat_staff_timer() {
+    initialize_setting(&COMBAT_STAFF_TIMER);
+}
+
+/// 初期化関数 (fKnockdownAgilBase)。
+pub fn initialize_setting_knockdown_agil_base() {
+    initialize_setting(&KNOCKDOWN_AGIL_BASE);
+}
+
+/// 初期化関数 (fKnockdownAgilMult)。
+pub fn initialize_setting_knockdown_agil_mult() {
+    initialize_setting(&KNOCKDOWN_AGIL_MULT);
+}
+
 
 
 
@@ -6763,6 +6952,84 @@ mod tests {
     }
 
     #[test]
+    fn twenty_sixth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iArmorDamageGauntletsChance", 0x0000_000a),
+            ("iArmorDamageBootsChance", 0x0000_000a),
+            ("iArmorDamageShieldChance", 0x0000_001e),
+            ("fBlockSkillBase", 0x0000_0000),
+            ("fBlockSkillMult", 0x3f80_0000),
+            ("fBlockMax", 0x3f40_0000),
+            ("fBlockAmountWeaponMult", 0x3f00_0000),
+            ("fBlockAmountHandToHandMult", 0x3e80_0000),
+            ("fBlockScoreNoShieldMult", 0x3f00_0000),
+            ("fCombatMinEngageDistance", 0x4280_0000),
+            ("fCombatDistance", 0x4300_0000),
+            ("fCombatHitConeAngle", 0x420c_0000),
+            ("fCombatDeadActorHitConeMult", 0x4000_0000),
+            ("fCombatStepAdvanceDistance", 0x4300_0000),
+            ("fCombatSpeakAttackChance", 0x3dcc_cccd),
+            ("fCombatSpeakPowerAttackChance", 0x3f00_0000),
+            ("fCombatSpeakTauntChance", 0x3c23_d70a),
+            ("fCombatSpeakHitChance", 0x3eb3_3333),
+            ("fCombatSpeakHitThreshold", 0x3dcc_cccd),
+            ("fCombatForwardAttackChance", 0x3e80_0000),
+            ("fCombatAdvanceNormalAttackChance", 0x0000_0000),
+            ("fCombatBetweenAdvanceTimer", 0x4000_0000),
+            ("fCombatStaffTimer", 0x4000_0000),
+            ("fKnockdownAgilBase", 0x0000_0000),
+            ("fKnockdownAgilMult", 0x3f80_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_SIXTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(ARMOR_DAMAGE_GAUNTLETS_CHANCE.value_as_i32(), 10);
+        assert_eq!(ARMOR_DAMAGE_BOOTS_CHANCE.value_as_i32(), 10);
+        assert_eq!(ARMOR_DAMAGE_SHIELD_CHANCE.value_as_i32(), 30);
+        assert_eq!(BLOCK_SKILL_BASE.value_as_f32(), 0.0);
+        assert_eq!(BLOCK_SKILL_MULT.value_as_f32(), 1.0);
+        assert_eq!(BLOCK_MAX.value_as_f32(), 0.75);
+        assert_eq!(BLOCK_AMOUNT_WEAPON_MULT.value_as_f32(), 0.5);
+        assert_eq!(BLOCK_AMOUNT_HAND_TO_HAND_MULT.value_as_f32(), 0.25);
+        assert_eq!(BLOCK_SCORE_NO_SHIELD_MULT.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_MIN_ENGAGE_DISTANCE.value_as_f32(), 64.0);
+        assert_eq!(COMBAT_DISTANCE.value_as_f32(), 128.0);
+        assert_eq!(COMBAT_HIT_CONE_ANGLE.value_as_f32(), 35.0);
+        assert_eq!(COMBAT_DEAD_ACTOR_HIT_CONE_MULT.value_as_f32(), 2.0);
+        assert_eq!(COMBAT_STEP_ADVANCE_DISTANCE.value_as_f32(), 128.0);
+        assert_eq!(COMBAT_SPEAK_ATTACK_CHANCE.value_as_f32(), 0.1);
+        assert_eq!(COMBAT_SPEAK_POWER_ATTACK_CHANCE.value_as_f32(), 0.5);
+        assert_eq!(COMBAT_SPEAK_TAUNT_CHANCE.value_as_f32(), 0.01);
+        assert_eq!(COMBAT_SPEAK_HIT_CHANCE.value_as_f32(), 0.35);
+        assert_eq!(COMBAT_SPEAK_HIT_THRESHOLD.value_as_f32(), 0.1);
+        assert_eq!(COMBAT_FORWARD_ATTACK_CHANCE.value_as_f32(), 0.25);
+        assert_eq!(COMBAT_ADVANCE_NORMAL_ATTACK_CHANCE.value_as_f32(), 0.0);
+        assert_eq!(COMBAT_BETWEEN_ADVANCE_TIMER.value_as_f32(), 2.0);
+        assert_eq!(COMBAT_STAFF_TIMER.value_as_f32(), 2.0);
+        assert_eq!(KNOCKDOWN_AGIL_BASE.value_as_f32(), 0.0);
+        assert_eq!(KNOCKDOWN_AGIL_MULT.value_as_f32(), 1.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_sixth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_SIXTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_SIXTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_SIXTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -6828,7 +7095,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 625] = [
+        let initializers: [fn(); 650] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -7454,6 +7721,31 @@ mod tests {
             initialize_setting_armor_damage_cuirass_chance,
             initialize_setting_armor_damage_greaves_chance,
             initialize_setting_armor_damage_helm_chance,
+            initialize_setting_armor_damage_gauntlets_chance,
+            initialize_setting_armor_damage_boots_chance,
+            initialize_setting_armor_damage_shield_chance,
+            initialize_setting_block_skill_base,
+            initialize_setting_block_skill_mult,
+            initialize_setting_block_max,
+            initialize_setting_block_amount_weapon_mult,
+            initialize_setting_block_amount_hand_to_hand_mult,
+            initialize_setting_block_score_no_shield_mult,
+            initialize_setting_combat_min_engage_distance,
+            initialize_setting_combat_distance,
+            initialize_setting_combat_hit_cone_angle,
+            initialize_setting_combat_dead_actor_hit_cone_mult,
+            initialize_setting_combat_step_advance_distance,
+            initialize_setting_combat_speak_attack_chance,
+            initialize_setting_combat_speak_power_attack_chance,
+            initialize_setting_combat_speak_taunt_chance,
+            initialize_setting_combat_speak_hit_chance,
+            initialize_setting_combat_speak_hit_threshold,
+            initialize_setting_combat_forward_attack_chance,
+            initialize_setting_combat_advance_normal_attack_chance,
+            initialize_setting_combat_between_advance_timer,
+            initialize_setting_combat_staff_timer,
+            initialize_setting_knockdown_agil_base,
+            initialize_setting_knockdown_agil_mult,
         ];
         for initialize in initializers {
             initialize();
@@ -7508,8 +7800,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_FOURTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_FIFTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_FIFTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_SIXTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 625);
+            assert_eq!(collection.registered_count(), 650);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
