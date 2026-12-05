@@ -2973,9 +2973,11 @@ pub struct SetupOwner {
 /// yields the value read from the built list's head —
 /// the original reads the head word unconditionally, so
 /// the call yields the value itself. When the world
-/// call (a supplied call) reports the world ready, the
-/// first virtual call (a supplied call) runs when the
-/// first check call (a supplied call) passes and the
+/// gate call (a supplied call) reports the gate open —
+/// the world object absent, or present with its
+/// readiness check failing — the first virtual call (a
+/// supplied call) runs when the first check call (a
+/// supplied call) passes and the
 /// actor's extra field is nonzero, and the second
 /// virtual call (a supplied call) runs with zero and
 /// one. When the singleton field call (a supplied call)
@@ -3003,7 +3005,7 @@ pub fn setup_actor_from_owner(
     member_is_type: &mut dyn FnMut() -> bool,
     actor_flagged: &mut dyn FnMut(u32) -> bool,
     fill_value: &mut dyn FnMut(u32, u8) -> i32,
-    world_ready: &mut dyn FnMut() -> bool,
+    world_gate_open: &mut dyn FnMut() -> bool,
     actor_is_first: &mut dyn FnMut(u32) -> bool,
     call_first: &mut dyn FnMut(u32),
     call_second: &mut dyn FnMut(u32, u32, u32),
@@ -3032,7 +3034,7 @@ pub fn setup_actor_from_owner(
         return;
     }
     let value = fill_value(actor.id, owner.base_form_type);
-    if world_ready() {
+    if world_gate_open() {
         if actor_is_first(actor.id) && actor.extra != 0 {
             call_first(actor.id);
         }
@@ -5778,6 +5780,9 @@ mod tests {
                 log.borrow_mut().push(format!("fill {actor} {kind:x}"));
                 42
             },
+            // The world gate is open — the world object
+            // absent or its readiness check failing — so
+            // the virtual-call block runs.
             &mut || true,
             &mut |_| true,
             &mut |actor: u32| log.borrow_mut().push(format!("first {actor}")),
