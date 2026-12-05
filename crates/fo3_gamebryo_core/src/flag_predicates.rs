@@ -487,6 +487,948 @@ impl ChainedFlagRef {
     }
 }
 
+/// +0xA にフラグバイトを持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FlagByteAtA {
+    /// +0xA のバイトそのもの。
+    byte: u8,
+}
+
+impl FlagByteAtA {
+    /// フラグバイトをそのまま格納して構築する。
+    pub fn new(byte: u8) -> Self {
+        Self { byte }
+    }
+
+    /// バイトのビット 0 を 0 か 1 で返す。他のビットは影響しない。
+    pub fn bit_0(&self) -> u8 {
+        self.byte & 1
+    }
+}
+
+/// +0xD にフラグバイトを持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FlagByteAtD {
+    /// +0xD のバイトそのもの。
+    byte: u8,
+}
+
+impl FlagByteAtD {
+    /// フラグバイトをそのまま格納して構築する。
+    pub fn new(byte: u8) -> Self {
+        Self { byte }
+    }
+
+    /// バイトのビット 7 を 0 か 1 で返す。
+    pub fn bit_7(&self) -> u8 {
+        self.byte >> 7
+    }
+
+    /// バイトのビット 6 を 0 か 1 で返す。
+    pub fn bit_6(&self) -> u8 {
+        (self.byte >> 6) & 1
+    }
+}
+
+/// +0xB にフラグバイトを持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FlagByteAtB {
+    /// +0xB のバイトそのもの。
+    byte: u8,
+}
+
+impl FlagByteAtB {
+    /// フラグバイトをそのまま格納して構築する。
+    pub fn new(byte: u8) -> Self {
+        Self { byte }
+    }
+
+    /// バイトのビット 7 を 0 か 1 で返す。
+    pub fn bit_7(&self) -> u8 {
+        self.byte >> 7
+    }
+}
+
+/// +0xF にフラグバイトを持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FlagByteAtF {
+    /// +0xF のバイトそのもの。
+    byte: u8,
+}
+
+impl FlagByteAtF {
+    /// フラグバイトをそのまま格納して構築する。
+    pub fn new(byte: u8) -> Self {
+        Self { byte }
+    }
+
+    /// バイトのビット 6 を 0 か 1 で返す。
+    pub fn bit_6(&self) -> u8 {
+        (self.byte >> 6) & 1
+    }
+}
+
+/// +0x108 にポインタ相当の DWORD を持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FarFieldPresence {
+    /// +0x108 の DWORD そのもの。
+    field: u32,
+}
+
+impl FarFieldPresence {
+    /// DWORD をそのまま格納して構築する。
+    pub fn new(field: u32) -> Self {
+        Self { field }
+    }
+
+    /// DWORD が 0 でなければ真を返す。
+    pub fn is_present(&self) -> bool {
+        self.field != 0
+    }
+}
+
+/// +0xC に DWORD を持つ所有者の同士比較 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DwordAtC {
+    /// +0xC の DWORD そのもの。
+    dword: u32,
+}
+
+impl DwordAtC {
+    /// DWORD をそのまま格納して構築する。
+    pub fn new(dword: u32) -> Self {
+        Self { dword }
+    }
+
+    /// 相手の +0xC の DWORD と異なれば真を返す。
+    pub fn differs_from(&self, other: &DwordAtC) -> bool {
+        self.dword != other.dword
+    }
+}
+
+/// +0x9C にバイト順変換対象の DWORD を持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ByteSwappedDwordAt9C {
+    /// +0x9C の DWORD そのもの。
+    dword: u32,
+}
+
+impl ByteSwappedDwordAt9C {
+    /// DWORD をそのまま格納して構築する。
+    pub fn new(dword: u32) -> Self {
+        Self { dword }
+    }
+
+    /// 格納されている DWORD を返す。
+    pub fn dword(&self) -> u32 {
+        self.dword
+    }
+
+    /// DWORD のバイト順を反転して格納し直す。
+    pub fn swap_bytes(&mut self) {
+        self.dword = self.dword.swap_bytes();
+    }
+}
+
+/// 先頭から 4 つの DWORD が並ぶダイジェスト所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FourWordDigest {
+    /// +0x0 から並ぶ 4 つの DWORD。
+    words: [u32; 4],
+}
+
+impl FourWordDigest {
+    /// 4 つの DWORD をそのまま格納して構築する。
+    pub fn new(words: [u32; 4]) -> Self {
+        Self { words }
+    }
+
+    /// 格納されている 4 つの DWORD を返す。
+    pub fn words(&self) -> [u32; 4] {
+        self.words
+    }
+
+    /// 4 つの DWORD すべてのバイト順を反転して格納し直す。
+    pub fn swap_all_bytes(&mut self) {
+        for word in &mut self.words {
+            *word = word.swap_bytes();
+        }
+    }
+}
+
+/// +0x58 にフラグ DWORD を持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FlagDwordAt58 {
+    /// +0x58 の DWORD そのもの。
+    dword: u32,
+}
+
+impl FlagDwordAt58 {
+    /// DWORD をそのまま格納して構築する。
+    pub fn new(dword: u32) -> Self {
+        Self { dword }
+    }
+
+    /// ビット 26 を下位、ビット 25 をその次の桁として
+    /// 組み合わせた 0 から 3 の値を返す。
+    pub fn bits_25_and_26(&self) -> u32 {
+        ((self.dword >> 26) & 1) + ((self.dword >> 25) & 1) * 2
+    }
+}
+
+/// +0xC に WORD フラグを持つ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WordFlagsAtC {
+    /// +0xC の WORD そのもの。
+    word: u16,
+}
+
+impl WordFlagsAtC {
+    /// WORD をそのまま格納して構築する。
+    pub fn new(word: u16) -> Self {
+        Self { word }
+    }
+
+    /// 指定ビットが立っていれば真を返す。ビット番号は
+    /// 32 で割った余りで解釈される (シフト量の解釈そのまま)。
+    /// WORD より上のビットは常に落ちている。
+    pub fn bit(&self, index: u32) -> bool {
+        (self.word as u32) & (1u32 << (index & 31)) != 0
+    }
+}
+
+/// +0x34 から 3 つの DWORD と 1 バイトが並ぶ記録 (手書き残余群)。
+/// 2 つの初期化行が同じ配置を共有し、格納値だけが異なる。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TimedRecordFields {
+    /// +0x34 の DWORD。
+    first: i32,
+    /// +0x38 の DWORD。
+    second: i32,
+    /// +0x3C の DWORD。
+    third: i32,
+    /// +0x40 のバイト。
+    flag: u8,
+}
+
+impl TimedRecordFields {
+    /// 4 つの要素をそのまま格納して構築する。
+    pub fn new(first: i32, second: i32, third: i32, flag: u8) -> Self {
+        Self {
+            first,
+            second,
+            third,
+            flag,
+        }
+    }
+
+    /// 格納されている 4 つの要素を返す。
+    pub fn fields(&self) -> (i32, i32, i32, u8) {
+        (self.first, self.second, self.third, self.flag)
+    }
+
+    /// 第 1 の初期化: (2, -1, -1, 0) を格納する。
+    pub fn reset_with_leading_two(&mut self) {
+        self.first = 2;
+        self.second = -1;
+        self.third = -1;
+        self.flag = 0;
+    }
+
+    /// 第 2 の初期化: (0, -1, 0, 0) を格納する。
+    pub fn reset_with_single_pending(&mut self) {
+        self.first = 0;
+        self.second = -1;
+        self.third = 0;
+        self.flag = 0;
+    }
+}
+
+/// 2 つの DWORD と単精度浮動小数点が並ぶ所有者 (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct UnitScaleTriple {
+    /// +0x0 の DWORD。
+    first: u32,
+    /// +0x4 の DWORD。
+    second: u32,
+    /// +0x8 の単精度浮動小数点。
+    third: f32,
+}
+
+impl UnitScaleTriple {
+    /// (0, 0, 1.0) で構築する。
+    pub fn new_unit_scale() -> Self {
+        Self {
+            first: 0,
+            second: 0,
+            third: 1.0,
+        }
+    }
+
+    /// 格納されている 3 つの要素を返す。
+    pub fn fields(&self) -> (u32, u32, f32) {
+        (self.first, self.second, self.third)
+    }
+}
+
+/// +0x4 に文字列への参照を持つ所有者 (手書き残余群)。
+/// 原典では文字列が無ければ共有の空文字列が返る。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TextHolder {
+    /// +0x4 の文字列。無ければ空。
+    text: Option<String>,
+}
+
+impl TextHolder {
+    /// 文字列をそのまま格納して構築する。
+    pub fn new(text: Option<String>) -> Self {
+        Self { text }
+    }
+
+    /// 格納された文字列を返す。無ければ空文字列を返す。
+    pub fn text_or_empty(&self) -> &str {
+        self.text.as_deref().unwrap_or("")
+    }
+}
+
+/// +0x8 にフラグバイト、+0xC に保留 DWORD を持つ所有者
+/// (手書き残余群)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PendingFlag {
+    /// +0x8 のフラグバイト。
+    flags: u8,
+    /// +0xC の DWORD。
+    pending: u32,
+}
+
+impl PendingFlag {
+    /// 2 つの要素をそのまま格納して構築する。
+    pub fn new(flags: u8, pending: u32) -> Self {
+        Self { flags, pending }
+    }
+
+    /// 格納されている 2 つの要素を返す。
+    pub fn fields(&self) -> (u8, u32) {
+        (self.flags, self.pending)
+    }
+
+    /// 有効ならフラグバイトのビット 0 を立てる。
+    /// 無効ならビット 0 を落とし、保留 DWORD も 0 にする。
+    /// フラグバイトの他のビットは保存される。
+    pub fn set_enabled(&mut self, enabled: bool) {
+        if enabled {
+            self.flags |= 1;
+        } else {
+            self.flags &= 0xFE;
+            self.pending = 0;
+        }
+    }
+}
+
+/// +0x14 が指す相手の +0x64 に DWORD を持つ所有者
+/// (手書き残余群・第 2 弾)。相手は無条件に参照される
+/// (相手が不在の場合は原典でも成立しないため、モデルでは
+/// 相手の DWORD そのものを保持する)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LinkedRecordDword {
+    /// 相手の +0x64 の DWORD そのもの。
+    linked_dword: i32,
+}
+
+impl LinkedRecordDword {
+    /// DWORD をそのまま格納して構築する。
+    pub fn new(linked_dword: i32) -> Self {
+        Self { linked_dword }
+    }
+
+    /// 相手の +0x64 の DWORD をそのまま返す。
+    pub fn read_linked_dword(&self) -> i32 {
+        self.linked_dword
+    }
+}
+
+/// 16 バイト間隔で並ぶレコード種別表 (手書き残余群・第 2 弾)。
+/// 各エントリは 4 つの DWORD からなる。原典は添字を無検査で
+/// 使う (範囲外は原典でも結果が定義されないため、モデルでは
+/// 保持するベクタをそのまま添字で引く)。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RecordTypeTable {
+    /// エントリ列。各エントリは 4 つの DWORD。
+    entries: Vec<[u32; 4]>,
+}
+
+impl RecordTypeTable {
+    /// エントリ列をそのまま格納して構築する。
+    pub fn new(entries: Vec<[u32; 4]>) -> Self {
+        Self { entries }
+    }
+
+    /// 指定エントリの 4 つの DWORD を返す。
+    pub fn entry(&self, index: usize) -> [u32; 4] {
+        self.entries[index]
+    }
+
+    /// 指定エントリの DWORD 1 が 0 なら引数の値を書き込んで
+    /// 真を返し、0 でなければ何も書かず偽を返す。
+    pub fn claim_entry_second_dword(&mut self, index: usize, value: u32) -> bool {
+        if self.entries[index][1] != 0 {
+            return false;
+        }
+        self.entries[index][1] = value;
+        true
+    }
+}
+
+/// +0x98 に種別表への添字を持つ所有者 (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TableIndexedRecord {
+    /// +0x98 の添字 DWORD。
+    table_index: u32,
+}
+
+impl TableIndexedRecord {
+    /// 添字をそのまま格納して構築する。
+    pub fn new(table_index: u32) -> Self {
+        Self { table_index }
+    }
+
+    /// 種別表の、自分の添字が指すエントリの DWORD 0 を返す。
+    pub fn table_first_dword(&self, table: &RecordTypeTable) -> u32 {
+        table.entry(self.table_index as usize)[0]
+    }
+}
+
+/// +0x14 が指す相手の +0x98 に種別表への添字を持ち、自身の
+/// +0x10 に値を保持する所有者 (手書き残余群・第 2 弾)。
+/// 相手は無条件に参照されるため、モデルでは相手の添字
+/// そのものを保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LinkedTypeValue {
+    /// 相手の +0x98 の添字 DWORD。
+    linked_table_index: u32,
+    /// 自身の +0x10 の符号付き DWORD。
+    value: i32,
+}
+
+impl LinkedTypeValue {
+    /// 2 つの要素をそのまま格納して構築する。
+    pub fn new(linked_table_index: u32, value: i32) -> Self {
+        Self {
+            linked_table_index,
+            value,
+        }
+    }
+
+    /// 種別表の、相手の添字が指すエントリの DWORD 2 の
+    /// ビット 1 が立っていれば自分の値を返し、
+    /// 落ちていれば -1 を返す。
+    pub fn value_if_type_enabled(&self, table: &RecordTypeTable) -> i32 {
+        let entry = table.entry(self.linked_table_index as usize);
+        if (entry[2] >> 1) & 1 == 1 {
+            self.value
+        } else {
+            -1
+        }
+    }
+}
+
+/// +0xB8 から初期化対象の要素が並ぶ記録 (手書き残余群・第 2 弾)。
+/// +0xBC はバイト単位でしか書かれないため、そのバイトだけを
+/// 独立に保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct InitialRecordFields {
+    /// +0xB8 の符号付き DWORD。
+    dword_at_b8: i32,
+    /// +0xBC のバイト。
+    byte_at_bc: u8,
+    /// +0xC0 の DWORD。
+    dword_at_c0: u32,
+    /// +0xC4 の単精度浮動小数点。
+    float_at_c4: f32,
+    /// +0xC8 の DWORD。
+    dword_at_c8: u32,
+}
+
+impl InitialRecordFields {
+    /// 5 つの要素をそのまま格納して構築する。
+    pub fn new(dword_at_b8: i32, byte_at_bc: u8, dword_at_c0: u32, float_at_c4: f32, dword_at_c8: u32) -> Self {
+        Self {
+            dword_at_b8,
+            byte_at_bc,
+            dword_at_c0,
+            float_at_c4,
+            dword_at_c8,
+        }
+    }
+
+    /// 格納されている 5 つの要素を返す。
+    pub fn fields(&self) -> (i32, u8, u32, f32, u32) {
+        (
+            self.dword_at_b8,
+            self.byte_at_bc,
+            self.dword_at_c0,
+            self.float_at_c4,
+            self.dword_at_c8,
+        )
+    }
+
+    /// 初期値の組 (-1, 0, 0, 0.0, 0) を格納する。
+    /// 原典の末尾の呼び出しは実バイナリでは何もしない
+    /// スタブ (ret のみ) であり、観測できる効果は無い。
+    pub fn reset_to_initial(&mut self) {
+        self.float_at_c4 = 0.0;
+        self.dword_at_b8 = -1;
+        self.byte_at_bc = 0;
+        self.dword_at_c0 = 0;
+        self.dword_at_c8 = 0;
+    }
+}
+
+/// +0x9C に状態 DWORD、+0xA0 に有効バイトを持つ所有者
+/// (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ResettableState {
+    /// +0x9C の符号付き状態 DWORD。
+    state: i32,
+    /// +0xA0 のバイト。
+    active: u8,
+}
+
+impl ResettableState {
+    /// 2 つの要素をそのまま格納して構築する。
+    pub fn new(state: i32, active: u8) -> Self {
+        Self { state, active }
+    }
+
+    /// 格納されている 2 つの要素を返す。
+    pub fn fields(&self) -> (i32, u8) {
+        (self.state, self.active)
+    }
+
+    /// 状態を -1 に、有効バイトを 0 にする。
+    /// 原典の末尾の呼び出しは実バイナリでは何もしない
+    /// スタブ (ret のみ) であり、観測できる効果は無い。
+    pub fn reset_state(&mut self) {
+        self.state = -1;
+        self.active = 0;
+    }
+}
+
+/// +0x4 に単精度浮動小数点を持つ所有者と、所有者が不在の
+/// ときに使われる共有の予備浮動小数点 (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FloatValueHolder {
+    /// +0x4 の単精度浮動小数点。
+    value: f32,
+}
+
+impl FloatValueHolder {
+    /// 値をそのまま格納して構築する。
+    pub fn new(value: f32) -> Self {
+        Self { value }
+    }
+}
+
+/// 共有の予備浮動小数点 (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SharedFloatFallback {
+    /// 共有浮動小数点そのもの。
+    value: f32,
+}
+
+impl SharedFloatFallback {
+    /// 値をそのまま格納して構築する。
+    pub fn new(value: f32) -> Self {
+        Self { value }
+    }
+
+    /// 格納されている値を返す。
+    pub fn value(&self) -> f32 {
+        self.value
+    }
+}
+
+/// 所有者がいればその浮動小数点フィールドへの可変参照を
+/// 返し、いなければ共有の予備へ 0.0 を書き込んでから
+/// そちらへの可変参照を返す。予備への書き込みは呼び出し
+/// のたびに行われる。
+pub fn value_or_shared_fallback<'a>(
+    owner: Option<&'a mut FloatValueHolder>,
+    shared: &'a mut SharedFloatFallback,
+) -> &'a mut f32 {
+    match owner {
+        Some(holder) => &mut holder.value,
+        None => {
+            shared.value = 0.0;
+            &mut shared.value
+        }
+    }
+}
+
+/// 大域フラグワードそのもの (手書き残余群・第 2 弾)。
+/// 原典はスレッド局所領域経由でこのワードへ届くが、それは
+/// アドレス指定であって計算ではないため、モデルでは
+/// ワードそのものを保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GlobalFlagWord {
+    /// フラグワードそのもの。
+    word: u32,
+}
+
+impl GlobalFlagWord {
+    /// ワードをそのまま格納して構築する。
+    pub fn new(word: u32) -> Self {
+        Self { word }
+    }
+
+    /// ワードのビット 2 を 0 か 1 で返す。
+    pub fn bit_2(&self) -> u8 {
+        ((self.word >> 2) & 1) as u8
+    }
+}
+
+/// +0x0 が指す対ノードの値と後続を持つ所有者
+/// (手書き残余群・第 2 弾)。ノードは無条件に参照される
+/// (ノードが不在の場合は原典でも成立しないため、モデルでは
+/// ノードの 2 つの DWORD そのものを保持する)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PairListHead {
+    /// ノードの +0x0 の値 DWORD。
+    node_value: u32,
+    /// ノードの +0x4 の後続 DWORD。
+    node_next: u32,
+}
+
+impl PairListHead {
+    /// 2 つの要素をそのまま格納して構築する。
+    pub fn new(node_value: u32, node_next: u32) -> Self {
+        Self {
+            node_value,
+            node_next,
+        }
+    }
+
+    /// ノードの後続と値がどちらも 0 なら 1 を返し、
+    /// そうでなければ 0 を返す。判定は後続、値の順に行う。
+    pub fn pair_is_empty(&self) -> u32 {
+        if self.node_next == 0 && self.node_value == 0 {
+            1
+        } else {
+            0
+        }
+    }
+}
+
+/// +0x14/+0x18 に DWORD 対、+0xE4/+0xE5 にフラグバイトを
+/// 持つ所有者 (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PairFieldTarget {
+    /// +0x14 の DWORD。
+    first: u32,
+    /// +0x18 の DWORD。
+    second: u32,
+    /// +0xE4 のフラグバイト。
+    flag_at_e4: u8,
+    /// +0xE5 のフラグバイト。
+    flag_at_e5: u8,
+}
+
+impl PairFieldTarget {
+    /// 4 つの要素をそのまま格納して構築する。
+    pub fn new(first: u32, second: u32, flag_at_e4: u8, flag_at_e5: u8) -> Self {
+        Self {
+            first,
+            second,
+            flag_at_e4,
+            flag_at_e5,
+        }
+    }
+
+    /// 格納されている 4 つの要素を返す。
+    pub fn fields(&self) -> (u32, u32, u8, u8) {
+        (self.first, self.second, self.flag_at_e4, self.flag_at_e5)
+    }
+
+    /// 供給された DWORD 対を +0x14/+0x18 へ写し、
+    /// 両フラグバイトを 1 にする。
+    pub fn copy_pair_and_set_flags(&mut self, source: [u32; 2]) {
+        self.first = source[0];
+        self.second = source[1];
+        self.flag_at_e4 = 1;
+        self.flag_at_e5 = 1;
+    }
+}
+
+/// +0xC に状態 DWORD を持つ所有者 (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StateCode {
+    /// +0xC の符号付き状態 DWORD。
+    state: i32,
+}
+
+impl StateCode {
+    /// 状態をそのまま格納して構築する。
+    pub fn new(state: i32) -> Self {
+        Self { state }
+    }
+
+    /// 状態が 0 なら 1、4 なら 0、それ以外なら -1 を返す。
+    pub fn code(&self) -> i32 {
+        if self.state == 0 {
+            1
+        } else if self.state == 4 {
+            0
+        } else {
+            -1
+        }
+    }
+}
+
+/// +0x14 が指す保持者の +0x58 にフラグ DWORD を持ち、
+/// 自身の +0xC に有無 DWORD、+0x4 にペイロード DWORD を
+/// 持つ所有者 (手書き残余群・第 2 弾)。保持者は無条件に
+/// 参照されるため、モデルでは保持者のフラグ DWORD
+/// そのものを保持する。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PayloadReference {
+    /// 保持者の +0x58 のフラグ DWORD。
+    linked_flags: u32,
+    /// 自身の +0xC の有無 DWORD。
+    present: u32,
+    /// 自身の +0x4 のペイロード DWORD。
+    payload: u32,
+}
+
+impl PayloadReference {
+    /// 3 つの要素をそのまま格納して構築する。
+    pub fn new(linked_flags: u32, present: u32, payload: u32) -> Self {
+        Self {
+            linked_flags,
+            present,
+            payload,
+        }
+    }
+
+    /// 保持者フラグのビット 9 が立っている、または有無
+    /// DWORD が 0 なら 0 を返し、そうでなければ
+    /// ペイロード DWORD を返す。判定はビット、有無の順。
+    pub fn payload_or_zero(&self) -> u32 {
+        if (self.linked_flags >> 9) & 1 == 1 {
+            return 0;
+        }
+        if self.present == 0 {
+            return 0;
+        }
+        self.payload
+    }
+}
+
+/// +0x34 から 3 つの DWORD が並ぶバイト順変換対象の記録
+/// (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SwappableTriple {
+    /// +0x34/+0x38/+0x3C の 3 つの DWORD。
+    words: [u32; 3],
+}
+
+impl SwappableTriple {
+    /// 3 つの DWORD をそのまま格納して構築する。
+    pub fn new(words: [u32; 3]) -> Self {
+        Self { words }
+    }
+
+    /// 格納されている 3 つの DWORD を返す。
+    pub fn words(&self) -> [u32; 3] {
+        self.words
+    }
+
+    /// 3 つの DWORD すべてのバイト順を反転して格納し直す。
+    pub fn swap_all_bytes(&mut self) {
+        for word in &mut self.words {
+            *word = word.swap_bytes();
+        }
+    }
+}
+
+/// +0xB8/+0xC0/+0xC4/+0xC8 に DWORD を持つバイト順変換対象
+/// の記録 (手書き残余群・第 2 弾)。+0xBC の DWORD は
+/// 変換対象に含まれないため保持しない。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SwappableHeaderWords {
+    /// +0xB8/+0xC0/+0xC4/+0xC8 の 4 つの DWORD。
+    words: [u32; 4],
+}
+
+impl SwappableHeaderWords {
+    /// 4 つの DWORD をそのまま格納して構築する。
+    pub fn new(words: [u32; 4]) -> Self {
+        Self { words }
+    }
+
+    /// 格納されている 4 つの DWORD を返す。
+    pub fn words(&self) -> [u32; 4] {
+        self.words
+    }
+
+    /// 4 つの DWORD すべてのバイト順を反転して格納し直す。
+    pub fn swap_all_bytes(&mut self) {
+        for word in &mut self.words {
+            *word = word.swap_bytes();
+        }
+    }
+}
+
+/// DWORD、DWORD、単精度浮動小数点が並ぶ 3 要素の組
+/// (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TripleFieldSet {
+    /// +0x0 の DWORD。
+    first: u32,
+    /// +0x4 の DWORD。
+    second: u32,
+    /// +0x8 の単精度浮動小数点。
+    third: f32,
+}
+
+impl TripleFieldSet {
+    /// 3 つの要素をそのまま格納して構築する。
+    pub fn new(first: u32, second: u32, third: f32) -> Self {
+        Self {
+            first,
+            second,
+            third,
+        }
+    }
+
+    /// 格納されている 3 つの要素を返す。
+    pub fn fields(&self) -> (u32, u32, f32) {
+        (self.first, self.second, self.third)
+    }
+
+    /// 供給元があれば、その 3 要素を順に写す。
+    /// 供給元が無ければ何もしない。
+    pub fn copy_from(&mut self, source: Option<&TripleFieldSet>) {
+        if let Some(source) = source {
+            self.first = source.first;
+            self.second = source.second;
+            self.third = source.third;
+        }
+    }
+}
+
+/// 項目 DWORD と後続リンクが交互に並ぶ単方向リスト
+/// (手書き残余群・第 2 弾)。モデルでは項目値だけを
+/// 走査順に保持する。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct IndexedItemList {
+    /// 走査順の項目値列。
+    items: Vec<u32>,
+}
+
+impl IndexedItemList {
+    /// 項目値列をそのまま格納して構築する。
+    pub fn new(items: Vec<u32>) -> Self {
+        Self { items }
+    }
+}
+
+/// リストがあれば先頭から数えて指定番号の項目を返し、
+/// リストが無い、または番号が末尾を越えれば 0 を返す。
+/// 番号との比較は歩進より前に行われる。
+pub fn item_at_index(list: Option<&IndexedItemList>, index: u8) -> u32 {
+    let list = match list {
+        Some(list) => list,
+        None => return 0,
+    };
+    let mut current: u8 = 0;
+    for &item in &list.items {
+        if current == index {
+            return item;
+        }
+        current = current.wrapping_add(1);
+    }
+    0
+}
+
+/// +0x4C から WORD 列が並ぶ所有者 (手書き残余群・第 2 弾)。
+/// 原典は添字を無検査で使う (範囲外は原典でも結果が
+/// 定義されないため、モデルでは保持するベクタを
+/// そのまま添字で引く)。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WordArrayAt4C {
+    /// +0x4C から並ぶ WORD 列。
+    words: Vec<u16>,
+}
+
+impl WordArrayAt4C {
+    /// WORD 列をそのまま格納して構築する。
+    pub fn new(words: Vec<u16>) -> Self {
+        Self { words }
+    }
+
+    /// 引数を添字として WORD を返す。ただし引数が
+    /// 20 なら添字 1、21 なら添字 4 に読み替える。
+    pub fn word_for_param(&self, param: i32) -> u16 {
+        let index = match param {
+            20 => 1,
+            21 => 4,
+            other => other,
+        };
+        self.words[index as usize]
+    }
+}
+
+/// +0x0 にカウンタ DWORD、+0x8 に単精度浮動小数点を
+/// 持つ所有者 (手書き残余群・第 2 弾)。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct IdleCheckFields {
+    /// +0x0 のカウンタ DWORD。
+    counter: u32,
+    /// +0x8 の単精度浮動小数点。
+    scale: f32,
+}
+
+impl IdleCheckFields {
+    /// 2 つの要素をそのまま格納して構築する。
+    pub fn new(counter: u32, scale: f32) -> Self {
+        Self { counter, scale }
+    }
+
+    /// カウンタが 0 で、かつ浮動小数点がちょうど 1.0 と
+    /// 等しければ真を返す。非数は 1.0 と等しくない。
+    pub fn is_idle(&self) -> bool {
+        if self.counter != 0 {
+            return false;
+        }
+        self.scale == 1.0
+    }
+}
+
+/// 切り捨て変換ヘルパーの結果: 単精度浮動小数点を符号付き
+/// 32 ビット整数へ切り捨て変換する。非数、および変換結果が
+/// 範囲に収まらない入力では不定値 -2147483648 になる
+/// (Rust の `as` 変換は飽和するため、ここで明示する)。
+fn truncating_float_to_int(value: f32) -> i32 {
+    if value.is_nan() || value >= 2147483648.0 || value < -2147483648.0 {
+        i32::MIN
+    } else {
+        value as i32
+    }
+}
+
+/// 単精度浮動小数点の床を単精度浮動小数点で返す
+/// (手書き残余群・第 2 弾)。まず切り捨て変換で整数化し、
+/// 浮動小数点へ戻した値と元の値との差が 0 以上でなければ
+/// そこから 1 を引く。
+pub fn floor_to_float(value: f32) -> f32 {
+    let rounded = truncating_float_to_int(value) as f32;
+    if !(value - rounded >= 0.0) {
+        rounded - 1.0
+    } else {
+        rounded
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -842,5 +1784,327 @@ mod tests {
         // ノード自体が無い連鎖も偽。
         let no_nodes = NodeChain::new(vec![]);
         assert!(!no_nodes.has_kind_2_with_holder_bit_22_clear());
+    }
+
+    #[test]
+    fn flag_byte_at_a_reads_only_bit_0() {
+        assert_eq!(FlagByteAtA::new(0xFE).bit_0(), 0);
+        assert_eq!(FlagByteAtA::new(0xFF).bit_0(), 1);
+        assert_eq!(FlagByteAtA::new(0x01).bit_0(), 1);
+    }
+
+    #[test]
+    fn flag_byte_at_d_reads_bits_7_and_6() {
+        assert_eq!(FlagByteAtD::new(0x80).bit_7(), 1);
+        assert_eq!(FlagByteAtD::new(0x7F).bit_7(), 0);
+        assert_eq!(FlagByteAtD::new(0x40).bit_6(), 1);
+        assert_eq!(FlagByteAtD::new(0x80).bit_6(), 0);
+        assert_eq!(FlagByteAtD::new(0xBF).bit_6(), 0);
+        assert_eq!(FlagByteAtD::new(0xC0).bit_6(), 1);
+    }
+
+    #[test]
+    fn flag_byte_at_b_reads_bit_7() {
+        assert_eq!(FlagByteAtB::new(0x80).bit_7(), 1);
+        assert_eq!(FlagByteAtB::new(0x01).bit_7(), 0);
+    }
+
+    #[test]
+    fn flag_byte_at_f_reads_bit_6() {
+        assert_eq!(FlagByteAtF::new(0x40).bit_6(), 1);
+        assert_eq!(FlagByteAtF::new(0x80).bit_6(), 0);
+        assert_eq!(FlagByteAtF::new(0x7F).bit_6(), 1);
+    }
+
+    #[test]
+    fn far_field_presence_is_nonzero_test() {
+        assert!(!FarFieldPresence::new(0).is_present());
+        assert!(FarFieldPresence::new(1).is_present());
+        assert!(FarFieldPresence::new(u32::MAX).is_present());
+    }
+
+    #[test]
+    fn dword_at_c_differs_compares_the_dword() {
+        assert!(!DwordAtC::new(5).differs_from(&DwordAtC::new(5)));
+        assert!(DwordAtC::new(5).differs_from(&DwordAtC::new(6)));
+    }
+
+    #[test]
+    fn byte_swapped_dword_swaps_in_place() {
+        let mut value = ByteSwappedDwordAt9C::new(0x0123_4567);
+        value.swap_bytes();
+        assert_eq!(value.dword(), 0x6745_2301);
+        value.swap_bytes();
+        assert_eq!(value.dword(), 0x0123_4567);
+    }
+
+    #[test]
+    fn four_word_digest_swaps_every_word() {
+        let mut digest = FourWordDigest::new([0x0123_4567, 0, 0xFFFF_FFFF, 0x89AB_CDEF]);
+        digest.swap_all_bytes();
+        assert_eq!(
+            digest.words(),
+            [0x6745_2301, 0, 0xFFFF_FFFF, 0xEFCD_AB89]
+        );
+    }
+
+    #[test]
+    fn flag_dword_at_58_combines_bits_25_and_26() {
+        assert_eq!(FlagDwordAt58::new(0).bits_25_and_26(), 0);
+        assert_eq!(FlagDwordAt58::new(1 << 26).bits_25_and_26(), 1);
+        assert_eq!(FlagDwordAt58::new(1 << 25).bits_25_and_26(), 2);
+        assert_eq!(FlagDwordAt58::new((1 << 26) | (1 << 25)).bits_25_and_26(), 3);
+        // 隣のビットは影響しない。
+        assert_eq!(FlagDwordAt58::new((1 << 24) | (1 << 27)).bits_25_and_26(), 0);
+    }
+
+    #[test]
+    fn word_flags_at_c_tests_bits_with_wrapped_index() {
+        let flags = WordFlagsAtC::new(0b1010);
+        assert!(flags.bit(1));
+        assert!(flags.bit(3));
+        assert!(!flags.bit(0));
+        assert!(!flags.bit(15));
+        // WORD より上のビットは常に落ちている。
+        assert!(!flags.bit(16));
+        assert!(!flags.bit(31));
+        // ビット番号は 32 で割った余りで解釈される。
+        assert!(flags.bit(33));
+        assert!(!flags.bit(32));
+    }
+
+    #[test]
+    fn timed_record_fields_resets_store_the_two_value_sets() {
+        let mut record = TimedRecordFields::new(9, 9, 9, 9);
+        record.reset_with_leading_two();
+        assert_eq!(record.fields(), (2, -1, -1, 0));
+        record.reset_with_single_pending();
+        assert_eq!(record.fields(), (0, -1, 0, 0));
+    }
+
+    #[test]
+    fn unit_scale_triple_starts_at_zero_zero_one() {
+        assert_eq!(UnitScaleTriple::new_unit_scale().fields(), (0, 0, 1.0));
+    }
+
+    #[test]
+    fn text_holder_falls_back_to_empty_string() {
+        assert_eq!(TextHolder::new(None).text_or_empty(), "");
+        assert_eq!(
+            TextHolder::new(Some("abc".to_string())).text_or_empty(),
+            "abc"
+        );
+        // 空でないが空文字列そのものもそのまま返る。
+        assert_eq!(TextHolder::new(Some(String::new())).text_or_empty(), "");
+    }
+
+    #[test]
+    fn pending_flag_set_and_clear() {
+        let mut flag = PendingFlag::new(0b1010, 77);
+        flag.set_enabled(true);
+        assert_eq!(flag.fields(), (0b1011, 77));
+        flag.set_enabled(false);
+        assert_eq!(flag.fields(), (0b1010, 0));
+    }
+
+    #[test]
+    fn linked_record_dword_returns_the_stored_value() {
+        assert_eq!(LinkedRecordDword::new(-12345).read_linked_dword(), -12345);
+        assert_eq!(LinkedRecordDword::new(0).read_linked_dword(), 0);
+    }
+
+    #[test]
+    fn table_first_dword_uses_the_owner_index() {
+        let table = RecordTypeTable::new(vec![[10, 11, 12, 13], [20, 21, 22, 23], [30, 31, 32, 33]]);
+        assert_eq!(TableIndexedRecord::new(0).table_first_dword(&table), 10);
+        assert_eq!(TableIndexedRecord::new(2).table_first_dword(&table), 30);
+        // 隣のエントリや隣の DWORD と取り違えていないこと。
+        assert_eq!(TableIndexedRecord::new(1).table_first_dword(&table), 20);
+    }
+
+    #[test]
+    fn claim_entry_second_dword_only_writes_into_an_empty_slot() {
+        let mut table = RecordTypeTable::new(vec![[1, 0, 3, 4], [5, 9, 7, 8]]);
+        assert!(table.claim_entry_second_dword(0, 42));
+        assert_eq!(table.entry(0), [1, 42, 3, 4]);
+        // 埋まったスロットへの再書き込みは拒否され、値は保たれる。
+        assert!(!table.claim_entry_second_dword(0, 100));
+        assert_eq!(table.entry(0), [1, 42, 3, 4]);
+        // 最初から埋まっているスロットも拒否される。
+        assert!(!table.claim_entry_second_dword(1, 100));
+        assert_eq!(table.entry(1), [5, 9, 7, 8]);
+    }
+
+    #[test]
+    fn linked_type_value_is_gated_by_entry_bit_1() {
+        let owner = LinkedTypeValue::new(1, -77);
+        // ビット 1 が立っているエントリでは値が返る。
+        let enabled = RecordTypeTable::new(vec![[0, 0, 0, 0], [0, 0, 0b10, 0]]);
+        assert_eq!(owner.value_if_type_enabled(&enabled), -77);
+        // ビット 1 だけが条件であり、他のビットでは開かない。
+        for flags in [0u32, 0b01, 0b100, 0b1111_1101] {
+            let table = RecordTypeTable::new(vec![[0, 0, 0, 0], [0, 0, flags, 0]]);
+            assert_eq!(owner.value_if_type_enabled(&table), -1, "flags {flags:#b}");
+        }
+        // ビット 1 が他のビットと一緒に立っていれば開く。
+        let mixed = RecordTypeTable::new(vec![[0, 0, 0, 0], [0, 0, 0b1111_1111, 0]]);
+        assert_eq!(owner.value_if_type_enabled(&mixed), -77);
+    }
+
+    #[test]
+    fn initial_record_fields_reset_stores_the_initial_set() {
+        let mut record = InitialRecordFields::new(5, 0xAB, 6, 2.5, 7);
+        record.reset_to_initial();
+        assert_eq!(record.fields(), (-1, 0, 0, 0.0, 0));
+    }
+
+    #[test]
+    fn resettable_state_reset_stores_minus_one_and_zero() {
+        let mut state = ResettableState::new(123, 1);
+        state.reset_state();
+        assert_eq!(state.fields(), (-1, 0));
+    }
+
+    #[test]
+    fn value_or_shared_fallback_prefers_the_owner_and_resets_the_shared() {
+        let mut owner = FloatValueHolder::new(3.25);
+        let mut shared = SharedFloatFallback::new(9.5);
+        {
+            let value = value_or_shared_fallback(Some(&mut owner), &mut shared);
+            assert_eq!(*value, 3.25);
+            *value = 4.5;
+        }
+        // 所有者経由では共有側に触れない。
+        assert_eq!(shared.value(), 9.5);
+        {
+            let value = value_or_shared_fallback(None, &mut shared);
+            // 予備はまず 0.0 に戻されてから返る。
+            assert_eq!(*value, 0.0);
+            *value = 7.75;
+        }
+        assert_eq!(shared.value(), 7.75);
+        // 所有者がいない呼び出しのたびに 0.0 へ戻る。
+        let value = value_or_shared_fallback(None, &mut shared);
+        assert_eq!(*value, 0.0);
+    }
+
+    #[test]
+    fn global_flag_word_reads_only_bit_2() {
+        assert_eq!(GlobalFlagWord::new(0b100).bit_2(), 1);
+        assert_eq!(GlobalFlagWord::new(0).bit_2(), 0);
+        // 隣接ビットだけでは 0 でなければならない。
+        assert_eq!(GlobalFlagWord::new(0b1011).bit_2(), 0);
+        assert_eq!(GlobalFlagWord::new(u32::MAX).bit_2(), 1);
+    }
+
+    #[test]
+    fn pair_is_empty_requires_both_node_dwords_to_be_zero() {
+        assert_eq!(PairListHead::new(0, 0).pair_is_empty(), 1);
+        assert_eq!(PairListHead::new(5, 0).pair_is_empty(), 0);
+        assert_eq!(PairListHead::new(0, 5).pair_is_empty(), 0);
+        assert_eq!(PairListHead::new(5, 5).pair_is_empty(), 0);
+    }
+
+    #[test]
+    fn pair_field_target_copies_the_pair_and_sets_both_flags() {
+        let mut target = PairFieldTarget::new(1, 2, 0, 0);
+        target.copy_pair_and_set_flags([0xAAAA, 0xBBBB]);
+        assert_eq!(target.fields(), (0xAAAA, 0xBBBB, 1, 1));
+    }
+
+    #[test]
+    fn state_code_maps_zero_four_and_everything_else() {
+        assert_eq!(StateCode::new(0).code(), 1);
+        assert_eq!(StateCode::new(4).code(), 0);
+        assert_eq!(StateCode::new(1).code(), -1);
+        assert_eq!(StateCode::new(3).code(), -1);
+        assert_eq!(StateCode::new(5).code(), -1);
+        assert_eq!(StateCode::new(-4).code(), -1);
+    }
+
+    #[test]
+    fn payload_or_zero_checks_the_linked_bit_before_presence() {
+        // ビット 9 が立っていれば、有無があっても 0。
+        assert_eq!(PayloadReference::new(1 << 9, 1, 77).payload_or_zero(), 0);
+        // ビット 9 が落ちていても、有無が 0 なら 0。
+        assert_eq!(PayloadReference::new(0, 0, 77).payload_or_zero(), 0);
+        // 両方の門を抜ければペイロードが返る。
+        assert_eq!(PayloadReference::new(0, 3, 77).payload_or_zero(), 77);
+        // 隣接ビットは門に影響しない。
+        assert_eq!(PayloadReference::new((1 << 8) | (1 << 10), 1, 77).payload_or_zero(), 77);
+    }
+
+    #[test]
+    fn swappable_triple_swaps_every_word() {
+        let mut record = SwappableTriple::new([0x0102_0304, 0xA0B0_C0D0, 0]);
+        record.swap_all_bytes();
+        assert_eq!(record.words(), [0x0403_0201, 0xD0C0_B0A0, 0]);
+    }
+
+    #[test]
+    fn swappable_header_words_swaps_all_four_words() {
+        let mut record = SwappableHeaderWords::new([0x0102_0304, 0x0506_0708, 0x090A_0B0C, 0x0D0E_0F10]);
+        record.swap_all_bytes();
+        assert_eq!(
+            record.words(),
+            [0x0403_0201, 0x0807_0605, 0x0C0B_0A09, 0x100F_0E0D]
+        );
+    }
+
+    #[test]
+    fn triple_field_set_copy_only_runs_with_a_source() {
+        let mut target = TripleFieldSet::new(1, 2, 3.5);
+        target.copy_from(None);
+        assert_eq!(target.fields(), (1, 2, 3.5));
+        target.copy_from(Some(&TripleFieldSet::new(9, 8, 7.25)));
+        assert_eq!(target.fields(), (9, 8, 7.25));
+    }
+
+    #[test]
+    fn item_at_index_walks_from_the_head() {
+        let list = IndexedItemList::new(vec![10, 20, 30]);
+        assert_eq!(item_at_index(Some(&list), 0), 10);
+        assert_eq!(item_at_index(Some(&list), 1), 20);
+        assert_eq!(item_at_index(Some(&list), 2), 30);
+        // 末尾を越えた番号と、リスト自体が無い場合は 0。
+        assert_eq!(item_at_index(Some(&list), 3), 0);
+        assert_eq!(item_at_index(None, 0), 0);
+        assert_eq!(item_at_index(Some(&IndexedItemList::new(vec![])), 0), 0);
+    }
+
+    #[test]
+    fn word_for_param_remaps_twenty_and_twenty_one() {
+        let array = WordArrayAt4C::new(vec![100, 101, 102, 103, 104, 105]);
+        assert_eq!(array.word_for_param(20), 101);
+        assert_eq!(array.word_for_param(21), 104);
+        // それ以外の引数はそのまま添字になる。
+        assert_eq!(array.word_for_param(0), 100);
+        assert_eq!(array.word_for_param(3), 103);
+        assert_eq!(array.word_for_param(5), 105);
+    }
+
+    #[test]
+    fn idle_check_requires_zero_counter_and_exact_unit_scale() {
+        assert!(IdleCheckFields::new(0, 1.0).is_idle());
+        assert!(!IdleCheckFields::new(1, 1.0).is_idle());
+        assert!(!IdleCheckFields::new(0, 0.999).is_idle());
+        assert!(!IdleCheckFields::new(0, 1.5).is_idle());
+        assert!(!IdleCheckFields::new(0, f32::NAN).is_idle());
+    }
+
+    #[test]
+    fn floor_to_float_rounds_toward_negative_infinity() {
+        assert_eq!(floor_to_float(2.5), 2.0);
+        assert_eq!(floor_to_float(2.0), 2.0);
+        assert_eq!(floor_to_float(0.25), 0.0);
+        assert_eq!(floor_to_float(-0.25), -1.0);
+        assert_eq!(floor_to_float(-2.0), -2.0);
+        assert_eq!(floor_to_float(-2.5), -3.0);
+        // 切り捨て変換の不定値域: 非数と範囲外は -2147483648.0 を
+        // 経由し、差が負になるためさらに 1 を引いた結果が
+        // 単精度へ丸められて -2147483648.0 に戻る。
+        assert_eq!(floor_to_float(f32::NAN), -2147483648.0);
+        assert_eq!(floor_to_float(1.0e30), -2147483648.0);
+        assert_eq!(floor_to_float(-1.0e30), -2147483648.0);
     }
 }
