@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 900 件の
-//! 初期化関数 (25 件ずつ 36 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 925 件の
+//! 初期化関数 (25 件ずつ 37 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1448,6 +1448,37 @@ static PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT: GameSetting = GameSetting::new(0x
 static PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeApprenticeMult");
 static PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanApprenticeMult");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、37 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeJourneymanMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanJourneymanMult");
+static PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeExpertMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanExpertMult");
+static PERK_SNEAK_ATTACK_MELEE_MASTER_MULT: GameSetting = GameSetting::new(0x40c0_0000, "fPerkSneakAttackMeleeMasterMult");
+static PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT: GameSetting = GameSetting::new(0x4100_0000, "fPerkSneakAttackMarksmanMasterMult");
+static COMBAT_DISMEMBER_PART_CHANCE: GameSetting = GameSetting::new(0x0000_0019, "iCombatDismemberPartChance");
+static COMBAT_EXPLODE_PART_CHANCE: GameSetting = GameSetting::new(0x0000_0005, "iCombatExplodePartChance");
+static VATS_THROWN_WEAPON_RANGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSThrownWeaponRangeMult");
+static VATS_MAX_CHANCE: GameSetting = GameSetting::new(0x42be_0000, "fVATSMaxChance");
+static VATS_RANGE_SPREAD_MAX: GameSetting = GameSetting::new(0x4000_0000, "fVATSRangeSpreadMax");
+static VATS_HIT_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSHitChanceMult");
+static VATS_DISTANCE_FACTOR: GameSetting = GameSetting::new(0x4000_0000, "fVATSDistanceFactor");
+static VATS_SPREAD_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSSpreadMult");
+static VATS_SCREEN_PERCENT_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fVATSScreenPercentFactor");
+static VATS_MELEE_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSMeleeChanceMult");
+static VATS_SKILL_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fVATSSkillFactor");
+static VATS_MELEE_ARM_CONDITION_MULT: GameSetting = GameSetting::new(0x3f4c_cccd, "fVATSMeleeArmConditionMult");
+static VATS_MELEE_ARM_CONDITION_BASE: GameSetting = GameSetting::new(0x3e4c_cccd, "fVATSMeleeArmConditionBase");
+static VATS_STEALTH_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fVATSStealthMult");
+static VATS_GRENADE_TARGET_AREA: GameSetting = GameSetting::new(0x41c8_0000, "fVATSGrenadeTargetArea");
+static VATS_GRENADE_TARGET_MELEE: GameSetting = GameSetting::new(0x3f40_0000, "fVATSGrenadeTargetMelee");
+static VATS_DESTRUCTIBLE_MULT: GameSetting = GameSetting::new(0x3fa0_0000, "fVATSDestructibleMult");
+static VATS_GRENADE_CHANCE_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fVATSGrenadeChanceMult");
+static VATS_GRENADE_RANGE_MULT: GameSetting = GameSetting::new(0x4000_0000, "fVATSGrenadeRangeMult");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2490,6 +2521,35 @@ pub static THIRTY_SIXTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PERK_SNEAK_ATTACK_MARKSMAN_NOVICE_MULT,
     &PERK_SNEAK_ATTACK_MELEE_APPRENTICE_MULT,
     &PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、37 番目の 25 件)。
+pub static THIRTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT,
+    &PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT,
+    &PERK_SNEAK_ATTACK_MELEE_MASTER_MULT,
+    &PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT,
+    &COMBAT_DISMEMBER_PART_CHANCE,
+    &COMBAT_EXPLODE_PART_CHANCE,
+    &VATS_THROWN_WEAPON_RANGE_MULT,
+    &VATS_MAX_CHANCE,
+    &VATS_RANGE_SPREAD_MAX,
+    &VATS_HIT_CHANCE_MULT,
+    &VATS_DISTANCE_FACTOR,
+    &VATS_SPREAD_MULT,
+    &VATS_SCREEN_PERCENT_FACTOR,
+    &VATS_MELEE_CHANCE_MULT,
+    &VATS_SKILL_FACTOR,
+    &VATS_MELEE_ARM_CONDITION_MULT,
+    &VATS_MELEE_ARM_CONDITION_BASE,
+    &VATS_STEALTH_MULT,
+    &VATS_GRENADE_TARGET_AREA,
+    &VATS_GRENADE_TARGET_MELEE,
+    &VATS_DESTRUCTIBLE_MULT,
+    &VATS_GRENADE_CHANCE_MULT,
+    &VATS_GRENADE_RANGE_MULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -7139,6 +7199,135 @@ pub fn initialize_setting_perk_sneak_attack_marksman_apprentice_mult() {
     initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_APPRENTICE_MULT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、37 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPerkSneakAttackMeleeJourneymanMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_journeyman_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanJourneymanMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_journeyman_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeExpertMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_expert_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanExpertMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_expert_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMeleeMasterMult)。
+pub fn initialize_setting_perk_sneak_attack_melee_master_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MELEE_MASTER_MULT);
+}
+
+/// 初期化関数 (fPerkSneakAttackMarksmanMasterMult)。
+pub fn initialize_setting_perk_sneak_attack_marksman_master_mult() {
+    initialize_setting(&PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT);
+}
+
+/// 初期化関数 (iCombatDismemberPartChance)。
+pub fn initialize_setting_combat_dismember_part_chance() {
+    initialize_setting(&COMBAT_DISMEMBER_PART_CHANCE);
+}
+
+/// 初期化関数 (iCombatExplodePartChance)。
+pub fn initialize_setting_combat_explode_part_chance() {
+    initialize_setting(&COMBAT_EXPLODE_PART_CHANCE);
+}
+
+/// 初期化関数 (fVATSThrownWeaponRangeMult)。
+pub fn initialize_setting_vats_thrown_weapon_range_mult() {
+    initialize_setting(&VATS_THROWN_WEAPON_RANGE_MULT);
+}
+
+/// 初期化関数 (fVATSMaxChance)。
+pub fn initialize_setting_vats_max_chance() {
+    initialize_setting(&VATS_MAX_CHANCE);
+}
+
+/// 初期化関数 (fVATSRangeSpreadMax)。
+pub fn initialize_setting_vats_range_spread_max() {
+    initialize_setting(&VATS_RANGE_SPREAD_MAX);
+}
+
+/// 初期化関数 (fVATSHitChanceMult)。
+pub fn initialize_setting_vats_hit_chance_mult() {
+    initialize_setting(&VATS_HIT_CHANCE_MULT);
+}
+
+/// 初期化関数 (fVATSDistanceFactor)。
+pub fn initialize_setting_vats_distance_factor() {
+    initialize_setting(&VATS_DISTANCE_FACTOR);
+}
+
+/// 初期化関数 (fVATSSpreadMult)。
+pub fn initialize_setting_vats_spread_mult() {
+    initialize_setting(&VATS_SPREAD_MULT);
+}
+
+/// 初期化関数 (fVATSScreenPercentFactor)。
+pub fn initialize_setting_vats_screen_percent_factor() {
+    initialize_setting(&VATS_SCREEN_PERCENT_FACTOR);
+}
+
+/// 初期化関数 (fVATSMeleeChanceMult)。
+pub fn initialize_setting_vats_melee_chance_mult() {
+    initialize_setting(&VATS_MELEE_CHANCE_MULT);
+}
+
+/// 初期化関数 (fVATSSkillFactor)。
+pub fn initialize_setting_vats_skill_factor() {
+    initialize_setting(&VATS_SKILL_FACTOR);
+}
+
+/// 初期化関数 (fVATSMeleeArmConditionMult)。
+pub fn initialize_setting_vats_melee_arm_condition_mult() {
+    initialize_setting(&VATS_MELEE_ARM_CONDITION_MULT);
+}
+
+/// 初期化関数 (fVATSMeleeArmConditionBase)。
+pub fn initialize_setting_vats_melee_arm_condition_base() {
+    initialize_setting(&VATS_MELEE_ARM_CONDITION_BASE);
+}
+
+/// 初期化関数 (fVATSStealthMult)。
+pub fn initialize_setting_vats_stealth_mult() {
+    initialize_setting(&VATS_STEALTH_MULT);
+}
+
+/// 初期化関数 (fVATSGrenadeTargetArea)。
+pub fn initialize_setting_vats_grenade_target_area() {
+    initialize_setting(&VATS_GRENADE_TARGET_AREA);
+}
+
+/// 初期化関数 (fVATSGrenadeTargetMelee)。
+pub fn initialize_setting_vats_grenade_target_melee() {
+    initialize_setting(&VATS_GRENADE_TARGET_MELEE);
+}
+
+/// 初期化関数 (fVATSDestructibleMult)。
+pub fn initialize_setting_vats_destructible_mult() {
+    initialize_setting(&VATS_DESTRUCTIBLE_MULT);
+}
+
+/// 初期化関数 (fVATSGrenadeChanceMult)。
+pub fn initialize_setting_vats_grenade_chance_mult() {
+    initialize_setting(&VATS_GRENADE_CHANCE_MULT);
+}
+
+/// 初期化関数 (fVATSGrenadeRangeMult)。
+pub fn initialize_setting_vats_grenade_range_mult() {
+    initialize_setting(&VATS_GRENADE_RANGE_MULT);
+}
+
 
 
 
@@ -9709,6 +9898,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_seventh_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPerkSneakAttackMeleeJourneymanMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanJourneymanMult", 0x4100_0000),
+            ("fPerkSneakAttackMeleeExpertMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanExpertMult", 0x4100_0000),
+            ("fPerkSneakAttackMeleeMasterMult", 0x40c0_0000),
+            ("fPerkSneakAttackMarksmanMasterMult", 0x4100_0000),
+            ("iCombatDismemberPartChance", 0x0000_0019),
+            ("iCombatExplodePartChance", 0x0000_0005),
+            ("fVATSThrownWeaponRangeMult", 0x4000_0000),
+            ("fVATSMaxChance", 0x42be_0000),
+            ("fVATSRangeSpreadMax", 0x4000_0000),
+            ("fVATSHitChanceMult", 0x3f80_0000),
+            ("fVATSDistanceFactor", 0x4000_0000),
+            ("fVATSSpreadMult", 0x3f80_0000),
+            ("fVATSScreenPercentFactor", 0x3f80_0000),
+            ("fVATSMeleeChanceMult", 0x3f80_0000),
+            ("fVATSSkillFactor", 0x3f80_0000),
+            ("fVATSMeleeArmConditionMult", 0x3f4c_cccd),
+            ("fVATSMeleeArmConditionBase", 0x3e4c_cccd),
+            ("fVATSStealthMult", 0x3f00_0000),
+            ("fVATSGrenadeTargetArea", 0x41c8_0000),
+            ("fVATSGrenadeTargetMelee", 0x3f40_0000),
+            ("fVATSDestructibleMult", 0x3fa0_0000),
+            ("fVATSGrenadeChanceMult", 0x3f80_0000),
+            ("fVATSGrenadeRangeMult", 0x4000_0000),
+        ];
+        for (setting, (name, bits)) in THIRTY_SEVENTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_JOURNEYMAN_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_JOURNEYMAN_MULT.value_as_f32(), 8.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_EXPERT_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_EXPERT_MULT.value_as_f32(), 8.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MELEE_MASTER_MULT.value_as_f32(), 6.0);
+        assert_eq!(PERK_SNEAK_ATTACK_MARKSMAN_MASTER_MULT.value_as_f32(), 8.0);
+        assert_eq!(COMBAT_DISMEMBER_PART_CHANCE.value_as_i32(), 25);
+        assert_eq!(COMBAT_EXPLODE_PART_CHANCE.value_as_i32(), 5);
+        assert_eq!(VATS_THROWN_WEAPON_RANGE_MULT.value_as_f32(), 2.0);
+        assert_eq!(VATS_MAX_CHANCE.value_as_f32(), 95.0);
+        assert_eq!(VATS_RANGE_SPREAD_MAX.value_as_f32(), 2.0);
+        assert_eq!(VATS_HIT_CHANCE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_DISTANCE_FACTOR.value_as_f32(), 2.0);
+        assert_eq!(VATS_SPREAD_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_SCREEN_PERCENT_FACTOR.value_as_f32(), 1.0);
+        assert_eq!(VATS_MELEE_CHANCE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_SKILL_FACTOR.value_as_f32(), 1.0);
+        assert_eq!(VATS_MELEE_ARM_CONDITION_MULT.value_as_f32(), 0.8);
+        assert_eq!(VATS_MELEE_ARM_CONDITION_BASE.value_as_f32(), 0.2);
+        assert_eq!(VATS_STEALTH_MULT.value_as_f32(), 0.5);
+        assert_eq!(VATS_GRENADE_TARGET_AREA.value_as_f32(), 25.0);
+        assert_eq!(VATS_GRENADE_TARGET_MELEE.value_as_f32(), 0.75);
+        assert_eq!(VATS_DESTRUCTIBLE_MULT.value_as_f32(), 1.25);
+        assert_eq!(VATS_GRENADE_CHANCE_MULT.value_as_f32(), 1.0);
+        assert_eq!(VATS_GRENADE_RANGE_MULT.value_as_f32(), 2.0);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_seventh_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_SEVENTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_SEVENTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_SEVENTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -9775,7 +10043,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 900] = [
+        let initializers: [fn(); 925] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -10676,6 +10944,31 @@ mod tests {
             initialize_setting_perk_sneak_attack_marksman_novice_mult,
             initialize_setting_perk_sneak_attack_melee_apprentice_mult,
             initialize_setting_perk_sneak_attack_marksman_apprentice_mult,
+            initialize_setting_perk_sneak_attack_melee_journeyman_mult,
+            initialize_setting_perk_sneak_attack_marksman_journeyman_mult,
+            initialize_setting_perk_sneak_attack_melee_expert_mult,
+            initialize_setting_perk_sneak_attack_marksman_expert_mult,
+            initialize_setting_perk_sneak_attack_melee_master_mult,
+            initialize_setting_perk_sneak_attack_marksman_master_mult,
+            initialize_setting_combat_dismember_part_chance,
+            initialize_setting_combat_explode_part_chance,
+            initialize_setting_vats_thrown_weapon_range_mult,
+            initialize_setting_vats_max_chance,
+            initialize_setting_vats_range_spread_max,
+            initialize_setting_vats_hit_chance_mult,
+            initialize_setting_vats_distance_factor,
+            initialize_setting_vats_spread_mult,
+            initialize_setting_vats_screen_percent_factor,
+            initialize_setting_vats_melee_chance_mult,
+            initialize_setting_vats_skill_factor,
+            initialize_setting_vats_melee_arm_condition_mult,
+            initialize_setting_vats_melee_arm_condition_base,
+            initialize_setting_vats_stealth_mult,
+            initialize_setting_vats_grenade_target_area,
+            initialize_setting_vats_grenade_target_melee,
+            initialize_setting_vats_destructible_mult,
+            initialize_setting_vats_grenade_chance_mult,
+            initialize_setting_vats_grenade_range_mult,
         ];
         for initialize in initializers {
             initialize();
@@ -10752,8 +11045,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_FIFTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_SIXTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_SIXTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_SEVENTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 900);
+            assert_eq!(collection.registered_count(), 925);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
