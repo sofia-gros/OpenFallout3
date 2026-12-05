@@ -3752,3 +3752,1968 @@ mod fam4_n2_dtor_tests {
         assert_eq!(state.vtable, 0xe01e28);
     }
 }
+
+/// Signature of the interlocked increment entry. It receives
+/// the counter word and returns its value after the increment.
+pub type InterlockedIncrementFn = fn(&mut u32) -> u32;
+
+/// Runs the fixed-string retain on one loaded value: when the
+/// value differs from the shared empty-string sentinel, the
+/// count word of the header eight bytes before the string data
+/// is incremented and the result discarded. The slot the value
+/// came from is never written.
+fn fixed_string_retain(
+    value: *mut u8,
+    empty_string_sentinel: usize,
+    increment: InterlockedIncrementFn,
+) {
+    if value as usize == empty_string_sentinel {
+        return;
+    }
+    // The caller guarantees the value points into a live
+    // fixed-string block whose header count word sits eight
+    // bytes before the data pointer.
+    let count_word = unsafe { &mut *(value.sub(8) as *mut u32) };
+    let _ = increment(count_word);
+}
+
+/// Signature of the base teardown the path interpolator body
+/// tail-calls. The entry receives the owner object.
+pub type PathInterpolatorBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the path interpolator teardown.
+pub struct NiPathInterpolatorTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the path interpolator
+/// teardown.
+pub struct NiPathInterpolatorTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on a released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The base teardown, tail-run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: PathInterpolatorBaseDestroyFn,
+}
+
+/// State of the path interpolator object. The object's extent
+/// is 0x5c bytes. The destructor reads and writes only the two
+/// reference-counted pointers at offsets 0x18 and 0x1c and reads
+/// the owned buffer pointer at offset 0x20, besides the vtable
+/// word.
+#[repr(C)]
+pub struct NiPathInterpolatorState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x18); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x14],
+    /// First reference-counted object pointer (offset 0x18). It
+    /// is released by the checked release, then — only when it
+    /// was non-null — the slot is stored back as zero.
+    pub refcount_ptr_0x18: *mut u8,
+    /// Second reference-counted object pointer (offset 0x1c),
+    /// with the same release and conditional zero store.
+    pub refcount_ptr_0x1c: *mut u8,
+    /// Owned buffer pointer (offset 0x20), released through the
+    /// plain free entry unconditionally. The slot is never
+    /// written.
+    pub buffer_0x20: *mut u8,
+    /// Trailing region (offsets 0x24..0x5c); the destructor
+    /// never touches it.
+    pub reserved_0x24: [u8; 0x38],
+}
+
+impl NiPathInterpolatorState {
+    /// An empty object: no table word and null member pointers.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x14],
+            refcount_ptr_0x18: ptr::null_mut(),
+            refcount_ptr_0x1c: ptr::null_mut(),
+            buffer_0x20: ptr::null_mut(),
+            reserved_0x24: [0; 0x38],
+        }
+    }
+}
+
+/// Own class table word of the path interpolator class.
+pub const NI_PATH_INTERPOLATOR_TABLE_WORD: usize = 0xe2dc84;
+
+/// Extent of the path interpolator class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const NI_PATH_INTERPOLATOR_EXTENT: u32 = 0x5c;
+
+/// Teardown for the path interpolator object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The pointer at offset 0x18 receives the checked reference
+///    release; only when it was non-null, zero is stored back
+///    to offset 0x18.
+/// 3. The pointer at offset 0x1c receives the checked reference
+///    release; only when it was non-null, zero is stored back
+///    to offset 0x1c.
+/// 4. The buffer at offset 0x20 is released through the plain
+///    free entry, unconditionally.
+/// 5. The reloaded pointer at offset 0x1c receives the checked
+///    reference release a second time (the member-destroy
+///    position; after step 3 it is always null, so this release
+///    never runs its body unless an earlier hook rewrote the
+///    slot).
+/// 6. The reloaded pointer at offset 0x18 receives the checked
+///    reference release a second time, under the same rule.
+/// 7. The base teardown tail-runs.
+pub fn destroy_ni_path_interpolator(
+    state: &mut NiPathInterpolatorState,
+    tables: &NiPathInterpolatorTableWords,
+    hooks: &NiPathInterpolatorTeardownHooks,
+    ni_free: NiFreeFn,
+) {
+    state.vtable = tables.own_vtable;
+    let first = state.refcount_ptr_0x18;
+    checked_ref_release(first, hooks.decrement, hooks.deleting_call);
+    if !first.is_null() {
+        state.refcount_ptr_0x18 = ptr::null_mut();
+    }
+    let second = state.refcount_ptr_0x1c;
+    checked_ref_release(second, hooks.decrement, hooks.deleting_call);
+    if !second.is_null() {
+        state.refcount_ptr_0x1c = ptr::null_mut();
+    }
+    ni_free(state.buffer_0x20);
+    let second_again = state.refcount_ptr_0x1c;
+    checked_ref_release(second_again, hooks.decrement, hooks.deleting_call);
+    let first_again = state.refcount_ptr_0x18;
+    checked_ref_release(first_again, hooks.decrement, hooks.deleting_call);
+    (hooks.base_destroy)(state as *mut NiPathInterpolatorState as *mut u8);
+}
+
+/// The table words restored by the path controller teardown.
+pub struct NiPathControllerTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the path controller teardown.
+pub struct NiPathControllerTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on a released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The time controller base teardown, tail-run as the
+    /// body's last step. It receives the owner object.
+    pub base_destroy: ControllerBaseDestroyFn,
+}
+
+/// State of the path controller object. The object's extent is
+/// 0x64 bytes. The destructor reads and writes only the two
+/// reference-counted pointers at offsets 0x40 and 0x44 and
+/// reads the owned buffer pointer at offset 0x48, besides the
+/// vtable word.
+#[repr(C)]
+pub struct NiPathControllerState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x40); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x3c],
+    /// First reference-counted object pointer (offset 0x40). It
+    /// is released by the checked release, then — only when it
+    /// was non-null — the slot is stored back as zero.
+    pub refcount_ptr_0x40: *mut u8,
+    /// Second reference-counted object pointer (offset 0x44),
+    /// with the same release and conditional zero store.
+    pub refcount_ptr_0x44: *mut u8,
+    /// Owned buffer pointer (offset 0x48), released through the
+    /// plain free entry unconditionally. The slot is never
+    /// written.
+    pub buffer_0x48: *mut u8,
+    /// Trailing region (offsets 0x4c..0x64); the destructor
+    /// never touches it.
+    pub reserved_0x4c: [u8; 0x18],
+}
+
+impl NiPathControllerState {
+    /// An empty object: no table word and null member pointers.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x3c],
+            refcount_ptr_0x40: ptr::null_mut(),
+            refcount_ptr_0x44: ptr::null_mut(),
+            buffer_0x48: ptr::null_mut(),
+            reserved_0x4c: [0; 0x18],
+        }
+    }
+}
+
+/// Own class table word of the path controller class.
+pub const NI_PATH_CONTROLLER_TABLE_WORD: usize = 0xe2f3a4;
+
+/// Extent of the path controller class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const NI_PATH_CONTROLLER_EXTENT: u32 = 0x64;
+
+/// Teardown for the path controller object. The steps run in
+/// exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The pointer at offset 0x40 receives the checked reference
+///    release; only when it was non-null, zero is stored back
+///    to offset 0x40.
+/// 3. The pointer at offset 0x44 receives the checked reference
+///    release; only when it was non-null, zero is stored back
+///    to offset 0x44.
+/// 4. The buffer at offset 0x48 is released through the plain
+///    free entry, unconditionally.
+/// 5. The reloaded pointer at offset 0x44 receives the checked
+///    reference release a second time (the member-destroy
+///    position; after step 3 it is always null, so this release
+///    never runs its body unless an earlier hook rewrote the
+///    slot).
+/// 6. The reloaded pointer at offset 0x40 receives the checked
+///    reference release a second time, under the same rule.
+/// 7. The time controller base teardown tail-runs.
+pub fn destroy_ni_path_controller(
+    state: &mut NiPathControllerState,
+    tables: &NiPathControllerTableWords,
+    hooks: &NiPathControllerTeardownHooks,
+    ni_free: NiFreeFn,
+) {
+    state.vtable = tables.own_vtable;
+    let first = state.refcount_ptr_0x40;
+    checked_ref_release(first, hooks.decrement, hooks.deleting_call);
+    if !first.is_null() {
+        state.refcount_ptr_0x40 = ptr::null_mut();
+    }
+    let second = state.refcount_ptr_0x44;
+    checked_ref_release(second, hooks.decrement, hooks.deleting_call);
+    if !second.is_null() {
+        state.refcount_ptr_0x44 = ptr::null_mut();
+    }
+    ni_free(state.buffer_0x48);
+    let second_again = state.refcount_ptr_0x44;
+    checked_ref_release(second_again, hooks.decrement, hooks.deleting_call);
+    let first_again = state.refcount_ptr_0x40;
+    checked_ref_release(first_again, hooks.decrement, hooks.deleting_call);
+    (hooks.base_destroy)(state as *mut NiPathControllerState as *mut u8);
+}
+
+/// Signature of the base teardown the look-at interpolator
+/// body tail-calls. The entry receives the owner object.
+pub type LookAtInterpolatorBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the look-at interpolator
+/// teardown.
+pub struct NiLookAtInterpolatorTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+}
+
+/// The caller-supplied hooks for the look-at interpolator
+/// teardown.
+pub struct NiLookAtInterpolatorTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference release and the fixed-string release.
+    pub decrement: InterlockedDecrementFn,
+    /// The interlocked increment entry used by the fixed-string
+    /// retain in the assignment step.
+    pub increment: InterlockedIncrementFn,
+    /// The deleting entry run on a released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The base teardown, tail-run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: LookAtInterpolatorBaseDestroyFn,
+}
+
+/// State of the look-at interpolator object. The object's
+/// extent is 0x44 bytes. The destructor reads and writes only
+/// the fixed-string member at offset 0x14 and reads the three
+/// reference-counted pointers at offsets 0x38, 0x3c and 0x40,
+/// besides the vtable word.
+#[repr(C)]
+pub struct NiLookAtInterpolatorState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x14); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x10],
+    /// Fixed-string data pointer (offset 0x14). The assignment
+    /// step stores the shared global string value here when it
+    /// differs; the final step releases the stored value.
+    pub name_value_0x14: *mut u8,
+    /// Member region (offsets 0x18..0x38); the destructor never
+    /// touches it.
+    pub reserved_0x18: [u8; 0x20],
+    /// Reference-counted object pointer at offset 0x38,
+    /// released last of the three. The slot is never written.
+    pub refcount_ptr_0x38: *mut u8,
+    /// Reference-counted object pointer at offset 0x3c,
+    /// released second of the three. The slot is never written.
+    pub refcount_ptr_0x3c: *mut u8,
+    /// Reference-counted object pointer at offset 0x40,
+    /// released first of the three. The slot is never written.
+    pub refcount_ptr_0x40: *mut u8,
+}
+
+impl NiLookAtInterpolatorState {
+    /// An empty object: no table word and null member pointers.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x10],
+            name_value_0x14: ptr::null_mut(),
+            reserved_0x18: [0; 0x20],
+            refcount_ptr_0x38: ptr::null_mut(),
+            refcount_ptr_0x3c: ptr::null_mut(),
+            refcount_ptr_0x40: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the look-at interpolator class.
+pub const NI_LOOK_AT_INTERPOLATOR_TABLE_WORD: usize = 0xe2f574;
+
+/// Extent of the look-at interpolator class: the size its
+/// scalar deleting wrapper releases under the deleting flag.
+pub const NI_LOOK_AT_INTERPOLATOR_EXTENT: u32 = 0x44;
+
+/// Teardown for the look-at interpolator object. The steps run
+/// in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The fixed-string member at offset 0x14 is assigned the
+///    shared global string value: when the current value
+///    differs from the global value, the global value is
+///    retained (unless it is the empty-string sentinel), the
+///    current value is released (unless it is the sentinel),
+///    and the global value is stored at offset 0x14. When the
+///    two values are already equal, nothing in this step runs.
+/// 3. The three reference-counted pointers receive the checked
+///    reference release in descending offset order: 0x40, then
+///    0x3c, then 0x38. No slot is written.
+/// 4. The fixed-string member at offset 0x14 is released: when
+///    its value differs from the empty-string sentinel, the
+///    header count word is decremented and the result
+///    discarded. The slot is never written.
+/// 5. The base teardown tail-runs.
+pub fn destroy_ni_look_at_interpolator(
+    state: &mut NiLookAtInterpolatorState,
+    tables: &NiLookAtInterpolatorTableWords,
+    hooks: &NiLookAtInterpolatorTeardownHooks,
+    global_string_value: *mut u8,
+    empty_string_sentinel: usize,
+) {
+    state.vtable = tables.own_vtable;
+    let current = state.name_value_0x14;
+    if current != global_string_value {
+        fixed_string_retain(global_string_value, empty_string_sentinel, hooks.increment);
+        fixed_string_release(current, empty_string_sentinel, hooks.decrement);
+        state.name_value_0x14 = global_string_value;
+    }
+    checked_ref_release(state.refcount_ptr_0x40, hooks.decrement, hooks.deleting_call);
+    checked_ref_release(state.refcount_ptr_0x3c, hooks.decrement, hooks.deleting_call);
+    checked_ref_release(state.refcount_ptr_0x38, hooks.decrement, hooks.deleting_call);
+    fixed_string_release(state.name_value_0x14, empty_string_sentinel, hooks.decrement);
+    (hooks.base_destroy)(state as *mut NiLookAtInterpolatorState as *mut u8);
+}
+
+/// Signature of the base teardown the mesh particle data body
+/// tail-calls. The entry receives the owner object.
+pub type MeshPSysDataBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the mesh particle data
+/// teardown.
+pub struct NiMeshPSysDataTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+    /// The sub-object table word stored at offset 0x88 after
+    /// the element walk, before the array free runs.
+    pub sub_vtable_0x88: usize,
+}
+
+/// The caller-supplied hooks for the mesh particle data
+/// teardown.
+pub struct NiMeshPSysDataTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on a released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The deleting entry run on each walked element; the
+    /// body's deleting flag is fixed at one, so the entry
+    /// receives only the element pointer.
+    pub element_deleting_call: ChildDeletingCallFn,
+    /// The base teardown, tail-run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: MeshPSysDataBaseDestroyFn,
+}
+
+/// State of the mesh particle data object. The object's extent
+/// is 0x98 bytes. The destructor reads and writes only the
+/// element array pointer at offset 0x8c, the element count word
+/// at offset 0x92, the live count word at offset 0x94, the
+/// sub-object table word at offset 0x88 and the
+/// reference-counted pointer at offset 0x7c, besides the vtable
+/// word.
+#[repr(C)]
+pub struct NiMeshPSysDataState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x7c); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x78],
+    /// Reference-counted object pointer at offset 0x7c,
+    /// released by the checked release after the array free.
+    /// The slot is never written.
+    pub refcount_ptr_0x7c: *mut u8,
+    /// Member region (offsets 0x80..0x88); the destructor never
+    /// touches it.
+    pub reserved_0x80: [u8; 0x08],
+    /// Sub-object table word (offset 0x88), restored after the
+    /// element walk, before the array free runs.
+    pub sub_table_0x88: usize,
+    /// Element array pointer (offset 0x8c): an array of element
+    /// pointers, walked from the last slot down. Released
+    /// through the plain free entry after the walk,
+    /// unconditionally; the slot is never written.
+    pub elements_0x8c: *mut *mut u8,
+    /// Bytes before the count word (offsets 0x90..0x92); the
+    /// destructor never touches them.
+    pub reserved_0x90: [u8; 2],
+    /// Element count word (offset 0x92). The walk counts it
+    /// down to zero, one per element taken.
+    pub element_count_0x92: u16,
+    /// Live element count word (offset 0x94). Decremented by
+    /// one for each non-null element taken by the walk.
+    pub live_count_0x94: u16,
+    /// Trailing bytes (offsets 0x96..0x98); the destructor
+    /// never touches them.
+    pub reserved_0x96: [u8; 2],
+}
+
+impl NiMeshPSysDataState {
+    /// An empty object: no table words, null member pointers
+    /// and zero count words.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x78],
+            refcount_ptr_0x7c: ptr::null_mut(),
+            reserved_0x80: [0; 0x08],
+            sub_table_0x88: 0,
+            elements_0x8c: ptr::null_mut(),
+            reserved_0x90: [0; 2],
+            element_count_0x92: 0,
+            live_count_0x94: 0,
+            reserved_0x96: [0; 2],
+        }
+    }
+}
+
+/// Own class table word of the mesh particle data class.
+pub const NI_MESH_PSYS_DATA_TABLE_WORD: usize = 0xe8f714;
+
+/// Sub-object table word of the mesh particle data class,
+/// stored at offset 0x88 during its teardown.
+pub const NI_MESH_PSYS_DATA_SUB_TABLE_WORD: usize = 0xe8f700;
+
+/// Extent of the mesh particle data class: the size its scalar
+/// deleting wrapper releases under the deleting flag.
+pub const NI_MESH_PSYS_DATA_EXTENT: u32 = 0x98;
+
+/// Teardown for the mesh particle data object. The steps run
+/// in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The remove-from-the-end walk runs while the element
+///    count word at offset 0x92 is non-zero: the count is
+///    decremented and stored back, the element at that index
+///    is loaded from the array (whose pointer is re-read from
+///    offset 0x8c on every pass) and its slot is stored back
+///    as zero before anything else happens to the element;
+///    then, only when the element was non-null, the live count
+///    word at offset 0x94 is decremented by one and the
+///    element's deleting entry runs.
+/// 3. The sub-object table word is stored at offset 0x88.
+/// 4. The array at offset 0x8c is released through the plain
+///    free entry, unconditionally. Its slot is never written.
+/// 5. The pointer at offset 0x7c receives the checked
+///    reference release. Its slot is never written.
+/// 6. The base teardown tail-runs.
+pub fn destroy_ni_mesh_psys_data(
+    state: &mut NiMeshPSysDataState,
+    tables: &NiMeshPSysDataTableWords,
+    hooks: &NiMeshPSysDataTeardownHooks,
+    ni_free: NiFreeFn,
+) {
+    state.vtable = tables.own_vtable;
+    while state.element_count_0x92 != 0 {
+        let index = state.element_count_0x92 - 1;
+        state.element_count_0x92 = index;
+        // The caller guarantees the array holds at least the
+        // counted number of element pointers. The array pointer
+        // is re-read from its slot on every pass, exactly as
+        // the original re-reads it.
+        let array = state.elements_0x8c;
+        let slot = unsafe { &mut *array.add(index as usize) };
+        let element = *slot;
+        *slot = ptr::null_mut();
+        if !element.is_null() {
+            state.live_count_0x94 = state.live_count_0x94.wrapping_sub(1);
+            (hooks.element_deleting_call)(element);
+        }
+    }
+    let array = state.elements_0x8c;
+    state.sub_table_0x88 = tables.sub_vtable_0x88;
+    ni_free(array as *mut u8);
+    checked_ref_release(state.refcount_ptr_0x7c, hooks.decrement, hooks.deleting_call);
+    (hooks.base_destroy)(state as *mut NiMeshPSysDataState as *mut u8);
+}
+
+/// Signature of the sequence map step entry. It receives the
+/// map sub-object (at owner offset 0x1c) and a caller local it
+/// fills with a second object pointer, and returns a pointer
+/// to the map node's value slot.
+pub type SequenceMapStepFn = fn(*mut u8, &mut *mut u8) -> *mut u8;
+
+/// Signature of the sequence map teardown entry. It receives
+/// the map sub-object (at owner offset 0x1c) and the value
+/// stored at owner offset 0x20.
+pub type SequenceMapTeardownFn = fn(*mut u8, *mut u8);
+
+/// Signature of the base teardown the sequence body
+/// tail-calls (the reference object teardown). The entry
+/// receives the owner object.
+pub type SequenceBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the sequence teardown.
+pub struct NiSequenceTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect beyond the first buffer load.
+    pub own_vtable: usize,
+    /// The map sub-object table word stored at offset 0x1c
+    /// before the map teardown runs.
+    pub map_table_0x1c: usize,
+    /// The base sub-object table word stored at offset 0x0c
+    /// before the final array free runs.
+    pub base_sub_table_0x0c: usize,
+}
+
+/// The caller-supplied hooks for the sequence teardown.
+pub struct NiSequenceTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference release.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on a released object when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+    /// The map step entry, run once per loop pass.
+    pub map_step: SequenceMapStepFn,
+    /// The map teardown entry, run after the loop and the final
+    /// checked release.
+    pub map_teardown: SequenceMapTeardownFn,
+    /// The reference object base teardown, tail-run as the
+    /// body's last step. It receives the owner object.
+    pub base_destroy: SequenceBaseDestroyFn,
+}
+
+/// State of the sequence object. The object's extent is 0x34
+/// bytes. The destructor touches only the fields named here,
+/// besides the vtable word.
+#[repr(C)]
+pub struct NiSequenceState {
+    /// Vtable word (offset 0).
+    pub vtable: usize,
+    /// Bytes before the raw buffer member (offsets 0x04..0x08);
+    /// the destructor never touches them.
+    pub reserved_0x04: [u8; 4],
+    /// Raw buffer pointer (offset 0x08). It is loaded before
+    /// the table word is restored and released through the
+    /// plain free entry right after. The slot is never written.
+    pub raw_buffer_0x08: *mut u8,
+    /// Base sub-object table word (offset 0x0c), restored
+    /// before the final array free runs.
+    pub base_sub_table_0x0c: usize,
+    /// Element array pointer (offset 0x10): an array of element
+    /// pointers. Released through the plain free entry as the
+    /// body's last member effect; the slot is never written.
+    pub elements_0x10: *mut *mut u8,
+    /// Bytes before the element count (offsets 0x14..0x16); the
+    /// destructor never touches them.
+    pub reserved_0x14: [u8; 2],
+    /// Element count word (offset 0x16). Decremented by one on
+    /// a loop pass whose index is the last counted index.
+    pub element_count_0x16: u16,
+    /// Live element count word (offset 0x18). Decremented by
+    /// one for each non-null element the loop takes.
+    pub live_count_0x18: u16,
+    /// Bytes before the map sub-object (offsets 0x1a..0x1c);
+    /// the destructor never touches them.
+    pub reserved_0x1a: [u8; 2],
+    /// Map sub-object table word (offset 0x1c). The map step
+    /// and map teardown entries receive the address of this
+    /// sub-object; the word is restored before the teardown
+    /// runs.
+    pub map_table_0x1c: usize,
+    /// Map argument pointer (offset 0x20), passed to the map
+    /// teardown entry. The slot is never written.
+    pub map_arg_0x20: *mut u8,
+    /// Bytes before the node count (offsets 0x24..0x26); the
+    /// destructor never touches them.
+    pub reserved_0x24: [u8; 2],
+    /// Node count word (offset 0x26). The loop bound; re-read
+    /// on every pass.
+    pub node_count_0x26: u16,
+    /// Bytes before the final member (offsets 0x28..0x2c); the
+    /// destructor never touches them.
+    pub reserved_0x28: [u8; 4],
+    /// Reference-counted object pointer at offset 0x2c,
+    /// released by the checked release after the loop. The slot
+    /// is never written.
+    pub refcount_ptr_0x2c: *mut u8,
+}
+
+impl NiSequenceState {
+    /// An empty object: no table words, null member pointers
+    /// and zero count words.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 4],
+            raw_buffer_0x08: ptr::null_mut(),
+            base_sub_table_0x0c: 0,
+            elements_0x10: ptr::null_mut(),
+            reserved_0x14: [0; 2],
+            element_count_0x16: 0,
+            live_count_0x18: 0,
+            reserved_0x1a: [0; 2],
+            map_table_0x1c: 0,
+            map_arg_0x20: ptr::null_mut(),
+            reserved_0x24: [0; 2],
+            node_count_0x26: 0,
+            reserved_0x28: [0; 4],
+            refcount_ptr_0x2c: ptr::null_mut(),
+        }
+    }
+}
+
+/// Own class table word of the sequence class.
+pub const NI_SEQUENCE_TABLE_WORD: usize = 0xe2eebc;
+
+/// Map sub-object table word of the sequence class, stored at
+/// offset 0x1c during its teardown.
+pub const NI_SEQUENCE_MAP_TABLE_WORD: usize = 0xe2eeb4;
+
+/// Base sub-object table word of the sequence class, stored at
+/// offset 0x0c during its teardown.
+pub const NI_SEQUENCE_BASE_SUB_TABLE_WORD: usize = 0xdc1014;
+
+/// Extent of the sequence class: the size its scalar deleting
+/// wrapper releases under the deleting flag.
+pub const NI_SEQUENCE_EXTENT: u32 = 0x34;
+
+/// Teardown for the sequence object. The steps run in exactly
+/// this order:
+///
+/// 1. The raw buffer pointer at offset 0x08 is loaded, the own
+///    table word is restored at offset 0, and the loaded buffer
+///    is released through the plain free entry.
+/// 2. The main loop runs with an index starting at zero, while
+///    the index is below the node count word at offset 0x26,
+///    which is re-read on every pass. Each pass:
+///    a. The map step entry runs on the map sub-object at
+///       offset 0x1c with a fresh null local; it returns the
+///       node value slot.
+///    b. When the value in that slot is non-null, it receives
+///       the checked reference release and the slot is then
+///       stored back as zero.
+///    c. When the local the map step filled is non-null, it
+///       receives the checked reference release. Nothing is
+///       stored to the local.
+///    d. The remove-at step: when the index is below the
+///       element count word at offset 0x16, the element at that
+///       index is loaded from the array at offset 0x10 and its
+///       slot is stored back as zero before the null test;
+///       when the element was non-null the live count word at
+///       offset 0x18 is decremented by one; and when the index
+///       equals the element count minus one (re-read at that
+///       point), the element count is decremented by one. The
+///       element — or zero, when the index was not below the
+///       element count — is released through the plain free
+///       entry. The free entry runs on every pass.
+/// 3. The pointer at offset 0x2c receives the checked reference
+///    release. Its slot is never written.
+/// 4. The map sub-object table word is stored at offset 0x1c
+///    and the map teardown entry runs on the sub-object with
+///    the value stored at offset 0x20.
+/// 5. The element array pointer at offset 0x10 is loaded, the
+///    base sub-object table word is stored at offset 0x0c, and
+///    the loaded array is released through the plain free
+///    entry.
+/// 6. The reference object base teardown tail-runs.
+pub fn destroy_ni_sequence(
+    state: &mut NiSequenceState,
+    tables: &NiSequenceTableWords,
+    hooks: &NiSequenceTeardownHooks,
+    ni_free: NiFreeFn,
+) {
+    let raw_buffer = state.raw_buffer_0x08;
+    state.vtable = tables.own_vtable;
+    ni_free(raw_buffer);
+    let owner = state as *mut NiSequenceState as *mut u8;
+    let mut index: u32 = 0;
+    while index < state.node_count_0x26 as u32 {
+        let mut local: *mut u8 = ptr::null_mut();
+        let node_slot = (hooks.map_step)(unsafe { owner.add(0x1c) }, &mut local);
+        // The caller guarantees the map step returns a live
+        // node value slot on every pass.
+        let node_value = unsafe { *(node_slot as *const *mut u8) };
+        if !node_value.is_null() {
+            checked_ref_release(node_value, hooks.decrement, hooks.deleting_call);
+            unsafe {
+                *(node_slot as *mut *mut u8) = ptr::null_mut();
+            }
+        }
+        if !local.is_null() {
+            checked_ref_release(local, hooks.decrement, hooks.deleting_call);
+        }
+        let element = if index < state.element_count_0x16 as u32 {
+            // The caller guarantees the array holds at least
+            // the counted number of element pointers.
+            let slot = unsafe { &mut *state.elements_0x10.add(index as usize) };
+            let element = *slot;
+            *slot = ptr::null_mut();
+            if !element.is_null() {
+                state.live_count_0x18 = state.live_count_0x18.wrapping_sub(1);
+            }
+            if index == state.element_count_0x16 as u32 - 1 {
+                state.element_count_0x16 = state.element_count_0x16.wrapping_sub(1);
+            }
+            element
+        } else {
+            ptr::null_mut()
+        };
+        ni_free(element);
+        index += 1;
+    }
+    checked_ref_release(state.refcount_ptr_0x2c, hooks.decrement, hooks.deleting_call);
+    let map_arg = state.map_arg_0x20;
+    state.map_table_0x1c = tables.map_table_0x1c;
+    (hooks.map_teardown)(unsafe { owner.add(0x1c) }, map_arg);
+    let array = state.elements_0x10;
+    state.base_sub_table_0x0c = tables.base_sub_table_0x0c;
+    ni_free(array as *mut u8);
+    (hooks.base_destroy)(owner);
+}
+
+#[cfg(test)]
+mod fam4_n3c_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    /// Each entry names the effect and the value it carried.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    /// Address of the path interpolator state under destroy,
+    /// for the mutating free entry below.
+    static PATH_INTERP_OWNER: Mutex<usize> = Mutex::new(0);
+    /// Address of the path controller state under destroy, for
+    /// the mutating free entry below.
+    static PATH_CTRL_OWNER: Mutex<usize> = Mutex::new(0);
+    /// Address of the mesh particle data state under destroy,
+    /// for the recording and mutating entries below.
+    static MESH_OWNER: Mutex<usize> = Mutex::new(0);
+    /// Address of the sequence state under destroy, for the
+    /// recording entries below.
+    static SEQ_OWNER: Mutex<usize> = Mutex::new(0);
+    /// Replacement pointers the mutating free entries install
+    /// into the owner's two released slots.
+    static REINSTALL_FIRST: Mutex<usize> = Mutex::new(0);
+    static REINSTALL_SECOND: Mutex<usize> = Mutex::new(0);
+    /// Replacement element array the mutating element entry
+    /// installs into the mesh data owner's array slot.
+    static SWAP_ARRAY: Mutex<usize> = Mutex::new(0);
+    /// Script for the map step entry: one (node slot address,
+    /// local value) pair per loop pass, consumed in order.
+    static MAP_SCRIPT: Mutex<Vec<(usize, usize)>> = Mutex::new(Vec::new());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    /// The recording interlocked decrement: logs the counter
+    /// word's address, then performs the decrement and returns
+    /// the new value, exactly as the entry does.
+    fn recording_decrement(counter: &mut u32) -> u32 {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("dec:{}", counter as *mut u32 as usize));
+        *counter = counter.wrapping_sub(1);
+        *counter
+    }
+
+    /// The recording interlocked increment: logs the counter
+    /// word's address, then performs the increment and returns
+    /// the new value.
+    fn recording_increment(counter: &mut u32) -> u32 {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("inc:{}", counter as *mut u32 as usize));
+        *counter = counter.wrapping_add(1);
+        *counter
+    }
+
+    fn recording_deleting_call(object: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("deleting:{}", object as usize));
+    }
+
+    fn recording_child_deleting(object: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("child_delete:{}", object as usize));
+    }
+
+    fn recording_base(owner: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("base:{}", owner as usize));
+    }
+
+    fn recording_ni_free(block: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("ni_free:{}", block as usize));
+    }
+
+    /// A free entry for the path interpolator dead-release pin:
+    /// it records the call, then installs the registered
+    /// replacement objects into the owner's two released slots,
+    /// so the body's second, reloading releases have something
+    /// to act on.
+    fn interp_reinstalling_ni_free(block: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("ni_free:{}", block as usize));
+        let owner = *PATH_INTERP_OWNER.lock().unwrap() as *mut NiPathInterpolatorState;
+        let first = *REINSTALL_FIRST.lock().unwrap() as *mut u8;
+        let second = *REINSTALL_SECOND.lock().unwrap() as *mut u8;
+        unsafe {
+            (*owner).refcount_ptr_0x18 = first;
+            (*owner).refcount_ptr_0x1c = second;
+        }
+    }
+
+    /// The same reinstalling free entry for the path
+    /// controller.
+    fn ctrl_reinstalling_ni_free(block: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("ni_free:{}", block as usize));
+        let owner = *PATH_CTRL_OWNER.lock().unwrap() as *mut NiPathControllerState;
+        let first = *REINSTALL_FIRST.lock().unwrap() as *mut u8;
+        let second = *REINSTALL_SECOND.lock().unwrap() as *mut u8;
+        unsafe {
+            (*owner).refcount_ptr_0x40 = first;
+            (*owner).refcount_ptr_0x44 = second;
+        }
+    }
+
+    /// A free entry for the mesh particle data body: it
+    /// records the sub-object table word the owner holds at
+    /// call time, proving the word was stored before the array
+    /// free ran.
+    fn mesh_recording_ni_free(block: *mut u8) {
+        let owner = *MESH_OWNER.lock().unwrap() as *mut NiMeshPSysDataState;
+        let sub = unsafe { (*owner).sub_table_0x88 };
+        EVENTS.lock().unwrap().push(format!(
+            "ni_free:{}:sub={:x}",
+            block as usize, sub
+        ));
+    }
+
+    /// An element deleting entry for the mesh particle data
+    /// body that also swaps the owner's array pointer to the
+    /// registered replacement array, proving the walk re-reads
+    /// the array slot on every pass.
+    fn mesh_swapping_child_deleting(object: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("child_delete:{}", object as usize));
+        let owner = *MESH_OWNER.lock().unwrap() as *mut NiMeshPSysDataState;
+        let swap = *SWAP_ARRAY.lock().unwrap() as *mut *mut u8;
+        if !swap.is_null() {
+            unsafe {
+                (*owner).elements_0x8c = swap;
+            }
+            *SWAP_ARRAY.lock().unwrap() = 0;
+        }
+    }
+
+    /// A free entry for the sequence body: it records the base
+    /// sub-object table word the owner holds at call time, so
+    /// the final array free shows the word already stored while
+    /// the earlier frees show the entry value.
+    fn seq_recording_ni_free(block: *mut u8) {
+        let owner = *SEQ_OWNER.lock().unwrap() as *mut NiSequenceState;
+        let sub = unsafe { (*owner).base_sub_table_0x0c };
+        EVENTS.lock().unwrap().push(format!(
+            "ni_free:{}:sub0c={:x}",
+            block as usize, sub
+        ));
+    }
+
+    /// The scripted map step entry: consumes one script pair,
+    /// stores its local value through the caller local and
+    /// returns its node slot.
+    fn recording_map_step(map: *mut u8, local: &mut *mut u8) -> *mut u8 {
+        let (slot, value) = MAP_SCRIPT.lock().unwrap().remove(0);
+        *local = value as *mut u8;
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("map_step:{}", map as usize));
+        slot as *mut u8
+    }
+
+    /// A map step entry that additionally shrinks the owner's
+    /// node count to one during the first pass, proving the
+    /// loop re-reads the count word on every pass.
+    fn shrinking_map_step(map: *mut u8, local: &mut *mut u8) -> *mut u8 {
+        let node = recording_map_step(map, local);
+        let owner = *SEQ_OWNER.lock().unwrap() as *mut NiSequenceState;
+        unsafe {
+            (*owner).node_count_0x26 = 1;
+        }
+        node
+    }
+
+    /// The recording map teardown entry: it also records the
+    /// map sub-object table word at call time, proving the word
+    /// was stored before the teardown ran.
+    fn recording_map_teardown(map: *mut u8, arg: *mut u8) {
+        let owner = *SEQ_OWNER.lock().unwrap() as *mut NiSequenceState;
+        let table = unsafe { (*owner).map_table_0x1c };
+        EVENTS.lock().unwrap().push(format!(
+            "map_teardown:{}:{}:table={:x}",
+            map as usize, arg as usize, table
+        ));
+    }
+
+    /// A fake reference-counted object: a table word followed
+    /// by the count word at byte offset 4, the layout the
+    /// checked release works on.
+    #[repr(C)]
+    struct FakeCounted {
+        table_word: u32,
+        ref_count: u32,
+    }
+
+    fn counted(count: u32) -> Box<FakeCounted> {
+        Box::new(FakeCounted {
+            table_word: 0,
+            ref_count: count,
+        })
+    }
+
+    fn counted_ptr(object: &FakeCounted) -> *mut u8 {
+        object as *const FakeCounted as *mut u8
+    }
+
+    fn count_addr(object: &FakeCounted) -> usize {
+        counted_ptr(object) as usize + 4
+    }
+
+    /// A fake fixed-string block: the count word sits eight
+    /// bytes before the data pointer the members carry.
+    #[repr(C)]
+    struct FakeStringBlock {
+        ref_count: u32,
+        reserved: u32,
+    }
+
+    fn string_block(count: u32) -> Box<FakeStringBlock> {
+        Box::new(FakeStringBlock {
+            ref_count: count,
+            reserved: 0,
+        })
+    }
+
+    fn string_value(block: &FakeStringBlock) -> *mut u8 {
+        (block as *const FakeStringBlock as *mut u8).wrapping_add(8)
+    }
+
+    fn block_addr(block: &FakeStringBlock) -> usize {
+        block as *const FakeStringBlock as usize
+    }
+
+    fn path_interp_tables() -> NiPathInterpolatorTableWords {
+        NiPathInterpolatorTableWords {
+            own_vtable: NI_PATH_INTERPOLATOR_TABLE_WORD,
+        }
+    }
+
+    fn path_interp_hooks() -> NiPathInterpolatorTeardownHooks {
+        NiPathInterpolatorTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    fn path_ctrl_tables() -> NiPathControllerTableWords {
+        NiPathControllerTableWords {
+            own_vtable: NI_PATH_CONTROLLER_TABLE_WORD,
+        }
+    }
+
+    fn path_ctrl_hooks() -> NiPathControllerTeardownHooks {
+        NiPathControllerTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn path_interp_releases_in_order_and_zeroes_live_slots() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let first = counted(2);
+        let second = counted(2);
+        let mut state = NiPathInterpolatorState::new();
+        state.refcount_ptr_0x18 = counted_ptr(&first);
+        state.refcount_ptr_0x1c = counted_ptr(&second);
+        let buffer = 0x5000_usize as *mut u8;
+        state.buffer_0x20 = buffer;
+        let owner = &state as *const NiPathInterpolatorState as usize;
+        destroy_ni_path_interpolator(
+            &mut state,
+            &path_interp_tables(),
+            &path_interp_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", count_addr(&first)),
+                format!("dec:{}", count_addr(&second)),
+                format!("ni_free:{}", buffer as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(state.refcount_ptr_0x18.is_null());
+        assert!(state.refcount_ptr_0x1c.is_null());
+        assert_eq!(state.buffer_0x20, buffer);
+        assert_eq!(state.vtable, NI_PATH_INTERPOLATOR_TABLE_WORD);
+        assert_eq!(first.ref_count, 1);
+        assert_eq!(second.ref_count, 1);
+    }
+
+    #[test]
+    fn path_interp_deleting_calls_run_when_counts_reach_zero() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let first = counted(1);
+        let second = counted(1);
+        let mut state = NiPathInterpolatorState::new();
+        state.refcount_ptr_0x18 = counted_ptr(&first);
+        state.refcount_ptr_0x1c = counted_ptr(&second);
+        destroy_ni_path_interpolator(
+            &mut state,
+            &path_interp_tables(),
+            &path_interp_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", count_addr(&first)),
+                format!("deleting:{}", counted_ptr(&first) as usize),
+                format!("dec:{}", count_addr(&second)),
+                format!("deleting:{}", counted_ptr(&second) as usize),
+                "ni_free:0".to_string(),
+                format!(
+                    "base:{}",
+                    &state as *const NiPathInterpolatorState as usize
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn path_interp_null_first_member_skips_its_release() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let second = counted(2);
+        let mut state = NiPathInterpolatorState::new();
+        state.refcount_ptr_0x1c = counted_ptr(&second);
+        destroy_ni_path_interpolator(
+            &mut state,
+            &path_interp_tables(),
+            &path_interp_hooks(),
+            recording_ni_free,
+        );
+        // No decrement names the first member, the second is
+        // released once and zeroed, and the dead releases add
+        // nothing.
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", count_addr(&second)),
+                "ni_free:0".to_string(),
+                format!(
+                    "base:{}",
+                    &state as *const NiPathInterpolatorState as usize
+                ),
+            ]
+        );
+        assert!(state.refcount_ptr_0x1c.is_null());
+        assert_eq!(second.ref_count, 1);
+    }
+
+    #[test]
+    fn path_interp_all_null_still_frees_buffer_and_runs_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = NiPathInterpolatorState::new();
+        let buffer = 0x5100_usize as *mut u8;
+        state.buffer_0x20 = buffer;
+        destroy_ni_path_interpolator(
+            &mut state,
+            &path_interp_tables(),
+            &path_interp_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:{}", buffer as usize),
+                format!(
+                    "base:{}",
+                    &state as *const NiPathInterpolatorState as usize
+                ),
+            ]
+        );
+        assert_eq!(state.vtable, NI_PATH_INTERPOLATOR_TABLE_WORD);
+    }
+
+    #[test]
+    fn path_interp_dead_releases_act_on_slots_reinstalled_by_the_free() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let fresh_first = counted(1);
+        let fresh_second = counted(1);
+        *REINSTALL_FIRST.lock().unwrap() = counted_ptr(&fresh_first) as usize;
+        *REINSTALL_SECOND.lock().unwrap() = counted_ptr(&fresh_second) as usize;
+        let mut state = NiPathInterpolatorState::new();
+        *PATH_INTERP_OWNER.lock().unwrap() =
+            &mut state as *mut NiPathInterpolatorState as usize;
+        destroy_ni_path_interpolator(
+            &mut state,
+            &path_interp_tables(),
+            &path_interp_hooks(),
+            interp_reinstalling_ni_free,
+        );
+        // The dead releases reload the slots: the second slot's
+        // replacement is released first, then the first slot's,
+        // each deleting at count zero. Neither slot is zeroed
+        // by the dead releases.
+        assert_eq!(
+            events(),
+            vec![
+                "ni_free:0".to_string(),
+                format!("dec:{}", count_addr(&fresh_second)),
+                format!("deleting:{}", counted_ptr(&fresh_second) as usize),
+                format!("dec:{}", count_addr(&fresh_first)),
+                format!("deleting:{}", counted_ptr(&fresh_first) as usize),
+                format!(
+                    "base:{}",
+                    &state as *const NiPathInterpolatorState as usize
+                ),
+            ]
+        );
+        assert_eq!(state.refcount_ptr_0x18, counted_ptr(&fresh_first));
+        assert_eq!(state.refcount_ptr_0x1c, counted_ptr(&fresh_second));
+    }
+
+    #[test]
+    fn path_ctrl_releases_in_order_and_zeroes_live_slots() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let first = counted(2);
+        let second = counted(2);
+        let mut state = NiPathControllerState::new();
+        state.refcount_ptr_0x40 = counted_ptr(&first);
+        state.refcount_ptr_0x44 = counted_ptr(&second);
+        let buffer = 0x5200_usize as *mut u8;
+        state.buffer_0x48 = buffer;
+        let owner = &state as *const NiPathControllerState as usize;
+        destroy_ni_path_controller(
+            &mut state,
+            &path_ctrl_tables(),
+            &path_ctrl_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", count_addr(&first)),
+                format!("dec:{}", count_addr(&second)),
+                format!("ni_free:{}", buffer as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(state.refcount_ptr_0x40.is_null());
+        assert!(state.refcount_ptr_0x44.is_null());
+        assert_eq!(state.vtable, NI_PATH_CONTROLLER_TABLE_WORD);
+    }
+
+    #[test]
+    fn path_ctrl_deleting_calls_run_when_counts_reach_zero() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let first = counted(1);
+        let second = counted(1);
+        let mut state = NiPathControllerState::new();
+        state.refcount_ptr_0x40 = counted_ptr(&first);
+        state.refcount_ptr_0x44 = counted_ptr(&second);
+        destroy_ni_path_controller(
+            &mut state,
+            &path_ctrl_tables(),
+            &path_ctrl_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", count_addr(&first)),
+                format!("deleting:{}", counted_ptr(&first) as usize),
+                format!("dec:{}", count_addr(&second)),
+                format!("deleting:{}", counted_ptr(&second) as usize),
+                "ni_free:0".to_string(),
+                format!("base:{}", &state as *const NiPathControllerState as usize),
+            ]
+        );
+    }
+
+    #[test]
+    fn path_ctrl_null_second_member_skips_its_release() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let first = counted(2);
+        let mut state = NiPathControllerState::new();
+        state.refcount_ptr_0x40 = counted_ptr(&first);
+        destroy_ni_path_controller(
+            &mut state,
+            &path_ctrl_tables(),
+            &path_ctrl_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", count_addr(&first)),
+                "ni_free:0".to_string(),
+                format!("base:{}", &state as *const NiPathControllerState as usize),
+            ]
+        );
+        assert!(state.refcount_ptr_0x40.is_null());
+        assert_eq!(first.ref_count, 1);
+    }
+
+    #[test]
+    fn path_ctrl_all_null_still_frees_buffer_and_runs_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = NiPathControllerState::new();
+        let buffer = 0x5300_usize as *mut u8;
+        state.buffer_0x48 = buffer;
+        destroy_ni_path_controller(
+            &mut state,
+            &path_ctrl_tables(),
+            &path_ctrl_hooks(),
+            recording_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:{}", buffer as usize),
+                format!("base:{}", &state as *const NiPathControllerState as usize),
+            ]
+        );
+        assert_eq!(state.vtable, NI_PATH_CONTROLLER_TABLE_WORD);
+    }
+
+    #[test]
+    fn path_ctrl_dead_releases_act_on_slots_reinstalled_by_the_free() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let fresh_first = counted(1);
+        let fresh_second = counted(1);
+        *REINSTALL_FIRST.lock().unwrap() = counted_ptr(&fresh_first) as usize;
+        *REINSTALL_SECOND.lock().unwrap() = counted_ptr(&fresh_second) as usize;
+        let mut state = NiPathControllerState::new();
+        *PATH_CTRL_OWNER.lock().unwrap() = &mut state as *mut NiPathControllerState as usize;
+        destroy_ni_path_controller(
+            &mut state,
+            &path_ctrl_tables(),
+            &path_ctrl_hooks(),
+            ctrl_reinstalling_ni_free,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                "ni_free:0".to_string(),
+                format!("dec:{}", count_addr(&fresh_second)),
+                format!("deleting:{}", counted_ptr(&fresh_second) as usize),
+                format!("dec:{}", count_addr(&fresh_first)),
+                format!("deleting:{}", counted_ptr(&fresh_first) as usize),
+                format!("base:{}", &state as *const NiPathControllerState as usize),
+            ]
+        );
+        assert_eq!(state.refcount_ptr_0x40, counted_ptr(&fresh_first));
+        assert_eq!(state.refcount_ptr_0x44, counted_ptr(&fresh_second));
+    }
+
+    fn look_at_tables() -> NiLookAtInterpolatorTableWords {
+        NiLookAtInterpolatorTableWords {
+            own_vtable: NI_LOOK_AT_INTERPOLATOR_TABLE_WORD,
+        }
+    }
+
+    fn look_at_hooks() -> NiLookAtInterpolatorTeardownHooks {
+        NiLookAtInterpolatorTeardownHooks {
+            decrement: recording_decrement,
+            increment: recording_increment,
+            deleting_call: recording_deleting_call,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn look_at_assign_retains_global_and_releases_current_first() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let current = string_block(5);
+        let global = string_block(7);
+        let sentinel = string_block(9);
+        let high = counted(2);
+        let mid = counted(2);
+        let low = counted(2);
+        let mut state = NiLookAtInterpolatorState::new();
+        state.name_value_0x14 = string_value(&current);
+        state.refcount_ptr_0x40 = counted_ptr(&high);
+        state.refcount_ptr_0x3c = counted_ptr(&mid);
+        state.refcount_ptr_0x38 = counted_ptr(&low);
+        let owner = &state as *const NiLookAtInterpolatorState as usize;
+        destroy_ni_look_at_interpolator(
+            &mut state,
+            &look_at_tables(),
+            &look_at_hooks(),
+            string_value(&global),
+            block_addr(&sentinel),
+        );
+        // Assign first (retain global, release current), then
+        // the three checked releases in descending offset order,
+        // then the final release of the now-global value.
+        assert_eq!(
+            events(),
+            vec![
+                format!("inc:{}", block_addr(&global)),
+                format!("dec:{}", block_addr(&current)),
+                format!("dec:{}", count_addr(&high)),
+                format!("dec:{}", count_addr(&mid)),
+                format!("dec:{}", count_addr(&low)),
+                format!("dec:{}", block_addr(&global)),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.name_value_0x14, string_value(&global));
+        assert_eq!(global.ref_count, 7);
+        assert_eq!(current.ref_count, 4);
+        assert_eq!(sentinel.ref_count, 9);
+        assert_eq!(state.vtable, NI_LOOK_AT_INTERPOLATOR_TABLE_WORD);
+    }
+
+    #[test]
+    fn look_at_assign_skipped_when_value_already_global() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let global = string_block(7);
+        let sentinel = string_block(9);
+        let mut state = NiLookAtInterpolatorState::new();
+        state.name_value_0x14 = string_value(&global);
+        destroy_ni_look_at_interpolator(
+            &mut state,
+            &look_at_tables(),
+            &look_at_hooks(),
+            string_value(&global),
+            block_addr(&sentinel),
+        );
+        // No retain and no assign release; the only string
+        // effect is the final release.
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", block_addr(&global)),
+                format!(
+                    "base:{}",
+                    &state as *const NiLookAtInterpolatorState as usize
+                ),
+            ]
+        );
+        assert_eq!(global.ref_count, 6);
+    }
+
+    #[test]
+    fn look_at_assign_to_sentinel_skips_retain_and_final_release() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let current = string_block(5);
+        let sentinel = string_block(9);
+        let mut state = NiLookAtInterpolatorState::new();
+        state.name_value_0x14 = string_value(&current);
+        destroy_ni_look_at_interpolator(
+            &mut state,
+            &look_at_tables(),
+            &look_at_hooks(),
+            string_value(&sentinel),
+            string_value(&sentinel) as usize,
+        );
+        // The global value is the sentinel value itself: the
+        // retain is skipped, the current value is released and
+        // replaced, and the final release is skipped because
+        // the stored value is the sentinel.
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", block_addr(&current)),
+                format!(
+                    "base:{}",
+                    &state as *const NiLookAtInterpolatorState as usize
+                ),
+            ]
+        );
+        assert_eq!(state.name_value_0x14, string_value(&sentinel));
+        assert_eq!(current.ref_count, 4);
+        assert_eq!(sentinel.ref_count, 9);
+    }
+
+    #[test]
+    fn look_at_assign_from_sentinel_skips_current_release() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let global = string_block(7);
+        let sentinel = string_block(9);
+        let mut state = NiLookAtInterpolatorState::new();
+        // The current value is the sentinel data pointer; the
+        // sentinel argument is that same pointer value.
+        state.name_value_0x14 = string_value(&sentinel);
+        destroy_ni_look_at_interpolator(
+            &mut state,
+            &look_at_tables(),
+            &look_at_hooks(),
+            string_value(&global),
+            string_value(&sentinel) as usize,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("inc:{}", block_addr(&global)),
+                format!("dec:{}", block_addr(&global)),
+                format!(
+                    "base:{}",
+                    &state as *const NiLookAtInterpolatorState as usize
+                ),
+            ]
+        );
+        assert_eq!(sentinel.ref_count, 9);
+        assert_eq!(global.ref_count, 7);
+        assert_eq!(state.name_value_0x14, string_value(&global));
+    }
+
+    #[test]
+    fn look_at_checked_releases_delete_in_descending_offset_order() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let sentinel = string_block(9);
+        let high = counted(1);
+        let mid = counted(1);
+        let low = counted(1);
+        let mut state = NiLookAtInterpolatorState::new();
+        state.name_value_0x14 = string_value(&sentinel);
+        state.refcount_ptr_0x40 = counted_ptr(&high);
+        state.refcount_ptr_0x3c = counted_ptr(&mid);
+        state.refcount_ptr_0x38 = counted_ptr(&low);
+        destroy_ni_look_at_interpolator(
+            &mut state,
+            &look_at_tables(),
+            &look_at_hooks(),
+            string_value(&sentinel),
+            string_value(&sentinel) as usize,
+        );
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", count_addr(&high)),
+                format!("deleting:{}", counted_ptr(&high) as usize),
+                format!("dec:{}", count_addr(&mid)),
+                format!("deleting:{}", counted_ptr(&mid) as usize),
+                format!("dec:{}", count_addr(&low)),
+                format!("deleting:{}", counted_ptr(&low) as usize),
+                format!(
+                    "base:{}",
+                    &state as *const NiLookAtInterpolatorState as usize
+                ),
+            ]
+        );
+        // No member slot is ever written by this body.
+        assert_eq!(state.refcount_ptr_0x40, counted_ptr(&high));
+        assert_eq!(state.refcount_ptr_0x3c, counted_ptr(&mid));
+        assert_eq!(state.refcount_ptr_0x38, counted_ptr(&low));
+        assert_eq!(sentinel.ref_count, 9);
+    }
+
+    fn mesh_tables() -> NiMeshPSysDataTableWords {
+        NiMeshPSysDataTableWords {
+            own_vtable: NI_MESH_PSYS_DATA_TABLE_WORD,
+            sub_vtable_0x88: NI_MESH_PSYS_DATA_SUB_TABLE_WORD,
+        }
+    }
+
+    fn mesh_hooks() -> NiMeshPSysDataTeardownHooks {
+        NiMeshPSysDataTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            element_deleting_call: recording_child_deleting,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn mesh_walk_deletes_from_the_end_and_counts_down() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let elems: Vec<*mut u8> = (0..3)
+            .map(|i| (0x6000 + i * 0x10) as *mut u8)
+            .collect();
+        let mut array: Vec<*mut u8> = elems.clone();
+        let array_ptr = array.as_mut_ptr();
+        let tail = counted(2);
+        let mut state = NiMeshPSysDataState::new();
+        state.elements_0x8c = array_ptr;
+        state.element_count_0x92 = 3;
+        state.live_count_0x94 = 3;
+        state.refcount_ptr_0x7c = counted_ptr(&tail);
+        *MESH_OWNER.lock().unwrap() = &mut state as *mut NiMeshPSysDataState as usize;
+        let owner = &state as *const NiMeshPSysDataState as usize;
+        destroy_ni_mesh_psys_data(&mut state, &mesh_tables(), &mesh_hooks(), mesh_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("child_delete:{}", elems[2] as usize),
+                format!("child_delete:{}", elems[1] as usize),
+                format!("child_delete:{}", elems[0] as usize),
+                format!("ni_free:{}:sub={:x}", array_ptr as usize, NI_MESH_PSYS_DATA_SUB_TABLE_WORD),
+                format!("dec:{}", count_addr(&tail)),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(array.iter().all(|slot| slot.is_null()));
+        assert_eq!(state.element_count_0x92, 0);
+        assert_eq!(state.live_count_0x94, 0);
+        assert_eq!(state.sub_table_0x88, NI_MESH_PSYS_DATA_SUB_TABLE_WORD);
+        assert_eq!(state.vtable, NI_MESH_PSYS_DATA_TABLE_WORD);
+        assert_eq!(tail.ref_count, 1);
+    }
+
+    #[test]
+    fn mesh_zero_count_skips_walk_but_still_frees_array() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = NiMeshPSysDataState::new();
+        let array_ptr = 0x6100_usize as *mut *mut u8;
+        state.elements_0x8c = array_ptr;
+        *MESH_OWNER.lock().unwrap() = &mut state as *mut NiMeshPSysDataState as usize;
+        destroy_ni_mesh_psys_data(&mut state, &mesh_tables(), &mesh_hooks(), mesh_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:{}:sub={:x}", array_ptr as usize, NI_MESH_PSYS_DATA_SUB_TABLE_WORD),
+                format!("base:{}", &state as *const NiMeshPSysDataState as usize),
+            ]
+        );
+        assert_eq!(state.sub_table_0x88, NI_MESH_PSYS_DATA_SUB_TABLE_WORD);
+    }
+
+    #[test]
+    fn mesh_null_element_zeroes_slot_without_live_decrement() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let first = 0x6200_usize as *mut u8;
+        let last = 0x6210_usize as *mut u8;
+        let mut array: Vec<*mut u8> = vec![first, ptr::null_mut(), last];
+        let array_ptr = array.as_mut_ptr();
+        let mut state = NiMeshPSysDataState::new();
+        state.elements_0x8c = array_ptr;
+        state.element_count_0x92 = 3;
+        state.live_count_0x94 = 2;
+        *MESH_OWNER.lock().unwrap() = &mut state as *mut NiMeshPSysDataState as usize;
+        destroy_ni_mesh_psys_data(&mut state, &mesh_tables(), &mesh_hooks(), mesh_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("child_delete:{}", last as usize),
+                format!("child_delete:{}", first as usize),
+                format!("ni_free:{}:sub={:x}", array_ptr as usize, NI_MESH_PSYS_DATA_SUB_TABLE_WORD),
+                format!("base:{}", &state as *const NiMeshPSysDataState as usize),
+            ]
+        );
+        assert!(array.iter().all(|slot| slot.is_null()));
+        assert_eq!(state.live_count_0x94, 0);
+        assert_eq!(state.element_count_0x92, 0);
+    }
+
+    #[test]
+    fn mesh_checked_member_deletes_at_zero_after_array_free() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let tail = counted(1);
+        let mut state = NiMeshPSysDataState::new();
+        state.refcount_ptr_0x7c = counted_ptr(&tail);
+        *MESH_OWNER.lock().unwrap() = &mut state as *mut NiMeshPSysDataState as usize;
+        destroy_ni_mesh_psys_data(&mut state, &mesh_tables(), &mesh_hooks(), mesh_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:0:sub={:x}", NI_MESH_PSYS_DATA_SUB_TABLE_WORD),
+                format!("dec:{}", count_addr(&tail)),
+                format!("deleting:{}", counted_ptr(&tail) as usize),
+                format!("base:{}", &state as *const NiMeshPSysDataState as usize),
+            ]
+        );
+        // The checked member's slot is never written.
+        assert_eq!(state.refcount_ptr_0x7c, counted_ptr(&tail));
+    }
+
+    #[test]
+    fn mesh_walk_rereads_array_pointer_on_every_pass() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let a_first = 0x6300_usize as *mut u8;
+        let a_last = 0x6310_usize as *mut u8;
+        let b_first = 0x6320_usize as *mut u8;
+        let b_last = 0x6330_usize as *mut u8;
+        let mut array_a: Vec<*mut u8> = vec![a_first, a_last];
+        let mut array_b: Vec<*mut u8> = vec![b_first, b_last];
+        let array_a_ptr = array_a.as_mut_ptr();
+        let array_b_ptr = array_b.as_mut_ptr();
+        *SWAP_ARRAY.lock().unwrap() = array_b_ptr as usize;
+        let mut state = NiMeshPSysDataState::new();
+        state.elements_0x8c = array_a_ptr;
+        state.element_count_0x92 = 2;
+        state.live_count_0x94 = 2;
+        *MESH_OWNER.lock().unwrap() = &mut state as *mut NiMeshPSysDataState as usize;
+        let mut hooks = mesh_hooks();
+        hooks.element_deleting_call = mesh_swapping_child_deleting;
+        destroy_ni_mesh_psys_data(&mut state, &mesh_tables(), &hooks, mesh_recording_ni_free);
+        // The first pass takes A's last slot and the deleting
+        // entry swaps the array pointer; the second pass takes
+        // B's first slot, leaving A's first slot untouched.
+        assert_eq!(
+            events(),
+            vec![
+                format!("child_delete:{}", a_last as usize),
+                format!("child_delete:{}", b_first as usize),
+                format!("ni_free:{}:sub={:x}", array_b_ptr as usize, NI_MESH_PSYS_DATA_SUB_TABLE_WORD),
+                format!("base:{}", &state as *const NiMeshPSysDataState as usize),
+            ]
+        );
+        assert_eq!(array_a[0], a_first);
+        assert!(array_a[1].is_null());
+        assert!(array_b[0].is_null());
+        assert_eq!(array_b[1], b_last);
+        assert_eq!(state.live_count_0x94, 0);
+    }
+
+    fn seq_tables() -> NiSequenceTableWords {
+        NiSequenceTableWords {
+            own_vtable: NI_SEQUENCE_TABLE_WORD,
+            map_table_0x1c: NI_SEQUENCE_MAP_TABLE_WORD,
+            base_sub_table_0x0c: NI_SEQUENCE_BASE_SUB_TABLE_WORD,
+        }
+    }
+
+    fn seq_hooks() -> NiSequenceTeardownHooks {
+        NiSequenceTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+            map_step: recording_map_step,
+            map_teardown: recording_map_teardown,
+            base_destroy: recording_base,
+        }
+    }
+
+    fn script_passes(passes: &[(usize, usize)]) {
+        *MAP_SCRIPT.lock().unwrap() = passes.to_vec();
+    }
+
+    #[test]
+    fn sequence_full_pass_orders_every_step() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let node_a = counted(2);
+        let node_b = counted(1);
+        let local_a = counted(2);
+        let tail = counted(2);
+        let mut cell_a: *mut u8 = counted_ptr(&node_a);
+        let mut cell_b: *mut u8 = counted_ptr(&node_b);
+        script_passes(&[
+            (
+                &mut cell_a as *mut *mut u8 as usize,
+                counted_ptr(&local_a) as usize,
+            ),
+            (&mut cell_b as *mut *mut u8 as usize, 0),
+        ]);
+        let elem0 = 0x7000_usize as *mut u8;
+        let elem1 = 0x7010_usize as *mut u8;
+        let mut elements: Vec<*mut u8> = vec![elem0, elem1];
+        let elements_ptr = elements.as_mut_ptr();
+        let raw = 0x7020_usize as *mut u8;
+        let map_arg = 0x7030_usize as *mut u8;
+        let mut state = NiSequenceState::new();
+        state.raw_buffer_0x08 = raw;
+        state.base_sub_table_0x0c = 0x1111;
+        state.elements_0x10 = elements_ptr;
+        state.element_count_0x16 = 2;
+        state.live_count_0x18 = 2;
+        state.map_arg_0x20 = map_arg;
+        state.node_count_0x26 = 2;
+        state.refcount_ptr_0x2c = counted_ptr(&tail);
+        *SEQ_OWNER.lock().unwrap() = &mut state as *mut NiSequenceState as usize;
+        let owner = &state as *const NiSequenceState as usize;
+        let map_addr = owner + 0x1c;
+        destroy_ni_sequence(&mut state, &seq_tables(), &seq_hooks(), seq_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                format!("ni_free:{}:sub0c={:x}", raw as usize, 0x1111),
+                format!("map_step:{}", map_addr),
+                format!("dec:{}", count_addr(&node_a)),
+                format!("dec:{}", count_addr(&local_a)),
+                format!("ni_free:{}:sub0c={:x}", elem0 as usize, 0x1111),
+                format!("map_step:{}", map_addr),
+                format!("dec:{}", count_addr(&node_b)),
+                format!("deleting:{}", counted_ptr(&node_b) as usize),
+                format!("ni_free:{}:sub0c={:x}", elem1 as usize, 0x1111),
+                format!("dec:{}", count_addr(&tail)),
+                format!(
+                    "map_teardown:{}:{}:table={:x}",
+                    map_addr, map_arg as usize, NI_SEQUENCE_MAP_TABLE_WORD
+                ),
+                format!(
+                    "ni_free:{}:sub0c={:x}",
+                    elements_ptr as usize, NI_SEQUENCE_BASE_SUB_TABLE_WORD
+                ),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(cell_a.is_null());
+        assert!(cell_b.is_null());
+        assert!(elements.iter().all(|slot| slot.is_null()));
+        assert_eq!(state.element_count_0x16, 1);
+        assert_eq!(state.live_count_0x18, 0);
+        assert_eq!(state.map_table_0x1c, NI_SEQUENCE_MAP_TABLE_WORD);
+        assert_eq!(state.base_sub_table_0x0c, NI_SEQUENCE_BASE_SUB_TABLE_WORD);
+        assert_eq!(state.vtable, NI_SEQUENCE_TABLE_WORD);
+        assert_eq!(node_a.ref_count, 1);
+        assert_eq!(local_a.ref_count, 1);
+        assert_eq!(tail.ref_count, 1);
+    }
+
+    #[test]
+    fn sequence_zero_node_count_still_runs_tail_steps() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        script_passes(&[]);
+        let mut state = NiSequenceState::new();
+        let array_ptr = 0x7100_usize as *mut *mut u8;
+        state.elements_0x10 = array_ptr;
+        *SEQ_OWNER.lock().unwrap() = &mut state as *mut NiSequenceState as usize;
+        let owner = &state as *const NiSequenceState as usize;
+        destroy_ni_sequence(&mut state, &seq_tables(), &seq_hooks(), seq_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                "ni_free:0:sub0c=0".to_string(),
+                format!(
+                    "map_teardown:{}:0:table={:x}",
+                    owner + 0x1c,
+                    NI_SEQUENCE_MAP_TABLE_WORD
+                ),
+                format!(
+                    "ni_free:{}:sub0c={:x}",
+                    array_ptr as usize, NI_SEQUENCE_BASE_SUB_TABLE_WORD
+                ),
+                format!("base:{}", owner),
+            ]
+        );
+    }
+
+    #[test]
+    fn sequence_remove_at_out_of_range_frees_zero() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut cell: *mut u8 = ptr::null_mut();
+        script_passes(&[(&mut cell as *mut *mut u8 as usize, 0)]);
+        let mut state = NiSequenceState::new();
+        state.node_count_0x26 = 1;
+        state.element_count_0x16 = 0;
+        *SEQ_OWNER.lock().unwrap() = &mut state as *mut NiSequenceState as usize;
+        let owner = &state as *const NiSequenceState as usize;
+        destroy_ni_sequence(&mut state, &seq_tables(), &seq_hooks(), seq_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                "ni_free:0:sub0c=0".to_string(),
+                format!("map_step:{}", owner + 0x1c),
+                "ni_free:0:sub0c=0".to_string(),
+                format!(
+                    "map_teardown:{}:0:table={:x}",
+                    owner + 0x1c,
+                    NI_SEQUENCE_MAP_TABLE_WORD
+                ),
+                "ni_free:0:sub0c=dc1014".to_string(),
+                format!("base:{}", owner),
+            ]
+        );
+    }
+
+    #[test]
+    fn sequence_node_value_and_local_both_delete_at_zero() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let node = counted(1);
+        let local = counted(1);
+        let mut cell: *mut u8 = counted_ptr(&node);
+        script_passes(&[(
+            &mut cell as *mut *mut u8 as usize,
+            counted_ptr(&local) as usize,
+        )]);
+        let mut state = NiSequenceState::new();
+        state.node_count_0x26 = 1;
+        *SEQ_OWNER.lock().unwrap() = &mut state as *mut NiSequenceState as usize;
+        let owner = &state as *const NiSequenceState as usize;
+        destroy_ni_sequence(&mut state, &seq_tables(), &seq_hooks(), seq_recording_ni_free);
+        assert_eq!(
+            events(),
+            vec![
+                "ni_free:0:sub0c=0".to_string(),
+                format!("map_step:{}", owner + 0x1c),
+                format!("dec:{}", count_addr(&node)),
+                format!("deleting:{}", counted_ptr(&node) as usize),
+                format!("dec:{}", count_addr(&local)),
+                format!("deleting:{}", counted_ptr(&local) as usize),
+                "ni_free:0:sub0c=0".to_string(),
+                format!(
+                    "map_teardown:{}:0:table={:x}",
+                    owner + 0x1c,
+                    NI_SEQUENCE_MAP_TABLE_WORD
+                ),
+                "ni_free:0:sub0c=dc1014".to_string(),
+                format!("base:{}", owner),
+            ]
+        );
+        assert!(cell.is_null());
+    }
+
+    #[test]
+    fn sequence_remove_at_null_element_and_last_index_rule() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut cell: *mut u8 = ptr::null_mut();
+        script_passes(&[(&mut cell as *mut *mut u8 as usize, 0)]);
+        let other0 = 0x7200_usize as *mut u8;
+        let other1 = 0x7210_usize as *mut u8;
+        let mut elements: Vec<*mut u8> = vec![ptr::null_mut(), other0, other1];
+        let elements_ptr = elements.as_mut_ptr();
+        let mut state = NiSequenceState::new();
+        state.node_count_0x26 = 1;
+        state.elements_0x10 = elements_ptr;
+        state.element_count_0x16 = 3;
+        state.live_count_0x18 = 5;
+        *SEQ_OWNER.lock().unwrap() = &mut state as *mut NiSequenceState as usize;
+        destroy_ni_sequence(&mut state, &seq_tables(), &seq_hooks(), seq_recording_ni_free);
+        // Index 0 takes the null element: the slot is zeroed
+        // (already null), the live count is untouched, the free
+        // receives zero, and the element count is not the last
+        // index, so it stays at three.
+        assert!(events().contains(&"ni_free:0:sub0c=0".to_string()));
+        assert_eq!(state.live_count_0x18, 5);
+        assert_eq!(state.element_count_0x16, 3);
+        assert_eq!(elements[1], other0);
+        assert_eq!(elements[2], other1);
+    }
+
+    #[test]
+    fn sequence_loop_rereads_node_count_on_every_pass() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut cell_a: *mut u8 = ptr::null_mut();
+        let mut cell_b: *mut u8 = ptr::null_mut();
+        script_passes(&[
+            (&mut cell_a as *mut *mut u8 as usize, 0),
+            (&mut cell_b as *mut *mut u8 as usize, 0),
+        ]);
+        let mut state = NiSequenceState::new();
+        state.node_count_0x26 = 2;
+        *SEQ_OWNER.lock().unwrap() = &mut state as *mut NiSequenceState as usize;
+        let mut hooks = seq_hooks();
+        hooks.map_step = shrinking_map_step;
+        destroy_ni_sequence(&mut state, &seq_tables(), &hooks, seq_recording_ni_free);
+        // The first pass shrinks the count to one, so the
+        // second scripted pass never runs.
+        assert_eq!(
+            events()
+                .iter()
+                .filter(|event| event.starts_with("map_step"))
+                .count(),
+            1
+        );
+        assert_eq!(MAP_SCRIPT.lock().unwrap().len(), 1);
+        assert_eq!(state.node_count_0x26, 1);
+    }
+}
