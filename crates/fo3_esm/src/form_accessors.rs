@@ -456,3 +456,25 @@ mod acc4_tests {
         assert_eq!(base, &s as *const TesActorBaseState);
     }
 }
+
+/// Temporary effect state (RTTI class BSTempEffect). Its proven
+/// member is a constant return, so no field is proven yet.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BsTempEffectState;
+
+impl BsTempEffectState {
+    /// Constant short member: returns 12.
+    pub fn constant_short_12(&self) -> i16 {
+        12
+    }
+}
+
+#[cfg(test)]
+mod acc5_tests {
+    use super::*;
+
+    #[test]
+    fn acc5_temp_effect_constant() {
+        assert_eq!(BsTempEffectState.constant_short_12(), 12i16);
+    }
+}

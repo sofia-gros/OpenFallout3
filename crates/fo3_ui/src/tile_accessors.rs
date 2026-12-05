@@ -65,3 +65,44 @@ mod tests {
         assert_eq!(TileMenuState.constant_int_905(), 905);
     }
 }
+
+/// Float action state (RTTI class FloatAction in the tile
+/// system). Its proven field is the float at 0xc.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TileFloatActionState {
+    _pad_0x0: [u8; 12],
+    /// Field at byte offset 0xc.
+    pub field_0xc: f32,
+}
+
+impl Default for TileFloatActionState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TileFloatActionState {
+    /// Float field at byte offset 0xc.
+    pub fn field_0xc(&self) -> f32 {
+        self.field_0xc
+    }
+}
+
+#[cfg(test)]
+mod acc5_tests {
+    use super::*;
+
+    #[test]
+    fn acc5_float_action_field() {
+        let mut s = TileFloatActionState::default();
+        s.field_0xc = -2.5;
+        assert_eq!(s.field_0xc().to_bits(), 0xc020_0000);
+        s.field_0xc = 1.5;
+        assert_eq!(s.field_0xc(), 1.5);
+        assert_eq!(std::mem::offset_of!(TileFloatActionState, field_0xc), 0xc);
+        assert_eq!(std::mem::size_of::<TileFloatActionState>(), 0x10);
+    }
+}

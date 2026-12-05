@@ -243,4 +243,5 @@ mod tests {
         );
     }
 }
-pub mod character_controller; 
+pub mod character_controller;
+pub mod havok_accessors; 
