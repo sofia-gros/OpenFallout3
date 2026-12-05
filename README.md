@@ -18,7 +18,7 @@
   <a href="https://wgpu.rs/"><img src="https://img.shields.io/badge/Graphics-wgpu%20(Vulkan%2FDX12%2FMetal)-blue.svg?logo=webgpu" alt="wgpu"></a>
   <a href="https://rapier.rs/"><img src="https://img.shields.io/badge/Physics-Rapier3D-red.svg" alt="Rapier3D"></a>
   <a href="AGENTS.md"><img src="https://img.shields.io/badge/Architecture-Gamebryo%202.6-success.svg" alt="Gamebryo 2.6"></a>
-  <img src="https://img.shields.io/badge/Tests-67%2F67%20Passing-brightgreen.svg" alt="Tests: 67/67 Passing">
+  <img src="https://img.shields.io/badge/Tests-2144%20Passing-brightgreen.svg" alt="Tests: 2144 Passing">
 </p>
 
 ---
@@ -27,7 +27,7 @@
 
 **OpenFallout3** は、Bethesda Softworks の金字塔 RPG『Fallout 3』を最新の PC 環境で快適・堅牢・高フレームレートでプレイできるようにすることを目指し、ゲーム基盤エンジン（Gamebryo 2.6）を Rust 言語によってゼロから愚直に再実装するオープンソースプロジェクトです。
 
-Morrowind の再実装プロジェクトである OpenMW などの先例に学びつつ、オリジナルのバイナリ形式（マスターファイル `Fallout3.esm`、アーカイブ `*.bsa`、メッシュ `*.nif`、キーフレームアニメーション `*.kf`）を直接読み込み、レンダリング、骨格スキニング、剛体アタッチメント、レベルドアイテム解決、Havok 物理演算、リアルタイムキャラクターコントローラーを最新の低レベルグラフィックス API（wgpu）上に構築しています。
+Morrowind の再実装プロジェクトである OpenMW などの先例に学びつつ、オリジナルのバイナリ形式（マスターファイル `Fallout3.esm`、アーカイブ `*.bsa`、メッシュ `*.nif`、キーフレームアニメーション `*.kf`）を直接読み込み、レンダリング、骨格スキニング、剛体アタッチメント、レベルドアイテム解決、Havok 物理演算、リアルタイムキャラクターコントローラーを最新の低レベルグラフィックス API（wgpu）上に構築しています。本体と全 DLC を含む完全なロードオーダー読み込み、スクリプト VM、戦闘・VATS、AI、セーブ/ロードまで、ゲーム全体を構成するサブシステムの実装が一通り揃い、現在はエンジン全体の挙動の精度向上と検証を継続しています。
 
 ---
 
@@ -35,6 +35,7 @@ Morrowind の再実装プロジェクトである OpenMW などの先例に学�
 
 ### 1. アセット・バイナリパーサー (`crates/fo3_*`)
 - **fo3_esm**: `Fallout3.esm` の直接ストリーミング走査。`CELL`, `REFR`, `LAND`, `STAT`, `DOOR`, `LIGHT`, `NPC_`, `ARMO`, `HAIR`, `LVLI` レコードの完全デシリアライズ。
+- **完全なロードオーダー対応**: 本体 `Fallout3.esm` と全 DLC（Operation: Anchorage / The Pitt / Broken Steel / Point Lookout / Mothership Zeta）を含むプラグイン読み込み順の解決と、全レコード種別のパース。
 - **レベルドアイテム (LVLI) 再帰展開エンジン**: 多重にネストされた配給リスト（武器・防具・弾薬）を幅優先探索 (BFS) で末端の具象アイテムまで完全自動解決。
 - **fo3_bsa**: Bethesda Archive 形式 (BSA v104) のハッシュインデックス検索、zlib リアルタイムストリーミング解凍。
 - **fo3_vfs**: 複数の BSA アーカイブとルーズファイルを統合し、Windows/POSIX 間の大文字小文字・パスセパレータ差分を透過的に吸収する仮想ファイルシステム。
@@ -50,6 +51,7 @@ Morrowind の再実装プロジェクトである OpenMW などの先例に学�
 - **ランドスケープ（地形）マルチテクスチャリング**: セル単位のベーステクスチャ（BTXT）および標高・傾斜に基づくブレンドレイヤー（ATXT）のアルファ合成スプラット。
 - **Gamebryo レンダリングシーケンス準拠**: 不透明パス（深度書き込みあり）と、カメラ距離ソートを伴う半透明（アルファブレンド / アルファテスト）パスの厳格な分離。
 - **ライティング・環境再現**: ディレクショナルライト（太陽光）、セルアンビエントライト、環境フォグ、配置点光源（LIGHT レコード）を再現。
+- **シャドウマッピング & 天候・イメージスペース効果**: 2048 テクセルの PCF シャドウマップ、気象（`WTHR`）とイメージスペース調整（`IMGS` / `IMAD`）による空・霧・色調の再現。
 
 <p align="center">
   <img src="docs/2.png" alt="Megaton Interior Cell Walkthrough" width="750">
@@ -86,6 +88,10 @@ Morrowind の再実装プロジェクトである OpenMW などの先例に学�
 
 | 日付 | マイルストーン・実装内容 | 主な更新コンポーネント |
 | :--- | :--- | :--- |
+| **2026-12-05** | **ゲームシステム統合: 戦闘・VATS・AI・キャラクター (Game Systems: Combat, VATS, AI, Character)**<br>・**戦闘 & VATS**: 武器・弾薬データに基づくダメージ計算、命中・クリティカル判定、VATS のターゲティングと確率計算<br>・**AI パッケージ**: `PACK` パッケージの実行系（移動・待機・追従・戦闘行動）と経路探索（`NAVM` ナビメッシュ）<br>・**キャラクター & Pip-Boy**: キャラクター生成、ステータス・Perk・インベントリ管理、Pip-Boy 画面の各ページ | `fo3_esm`<br>`fo3_script`<br>`fo3_render`<br>`fo3_viewer` |
+| **2026-12-04** | **セーブ / ロード & メディア再生 (Save/Load & Media)**<br>・**セーブデータ読み書き**: 実際のセーブデータを読み込み、書き戻して再度読み込める往復処理を実装。プレイヤー状態・クエスト進行・所持品を保持<br>・**会話音声 & リップシンク**: `INFO` 会話音声の再生と `.lip` リップシンクデータの同期<br>・**ムービー再生**: Bink 形式ムービー（タイトルムービー等）のデコード・再生 | `fo3_esm`<br>`fo3_render`<br>`fo3_viewer` |
+| **2026-12-04** | **環境・天候・レンダリング強化 (Environment, Weather & Rendering)**<br>・**天候システム**: `WTHR` 天候定義に基づく空・雲・霧・降水の遷移<br>・**イメージスペース効果**: `IMGS` / `IMAD` による被写界深度・色調補正等の画面効果<br>・**シャドウマッピング**: 2048 テクセル PCF シャドウによる動的影 | `fo3_render`<br>`fo3_viewer` |
+| **2026-12-03** | **データ基盤の完成: 完全ロードオーダー & スクリプト実行 (Data Foundation: Load Order & Scripting)**<br>・**完全なロードオーダー**: 本体 + 全 DLC のプラグイン解決と全レコード種別のパース完了<br>・**スクリプト VM の本格実行**: ゲーム内スクリプトバイトコードの解釈実行、条件式（`CTDA`）の全関数対応<br>・**効果システム**: マジックエフェクト（`MGEF`）のアーキタイプに基づく効果適用・バランス計算 | `fo3_esm`<br>`fo3_bsa`<br>`fo3_script` |
 | **2026-09-13** | **Phase 10: イベント駆動スクリプトシステム & クエスト進行 (Event-Driven Scripting & Quest Engine)**<br>・**オブジェクトスクリプト & イベントブロック結合**: `REFR` / `DOOR` / `CONT` / `ACTI` の `SCRI` サブレコード解決、`Begin OnActivate` / `OnAdd` / `OnEquip` / `GameMode` ブロック別ディスパッチ<br>・**イベントディスパッチャー & アクティベート抑制**: Eキー操作と連動した `OnActivate` 優先実行、スクリプト内 `Activate()` による遅延開閉<br>・**VM 命令セット & 制御構造拡張**: `If` / `ElseIf` / `Else` / `EndIf` 構文解析、変数代入、オブジェクト参照修飾命令 (`Ref.Command`)、`SetStage` / `GetStage`<br>・**実機クエスト垂直スライス**: メガトン「Moriarty's Saloon」におけるクエスト進行（コリン・モリアティとの会話・ターミナル・キャビネット解錠と連動したステージ進行） | `fo3_esm`<br>`fo3_script`<br>`fo3_viewer` |
 | **2026-09-13** | **Phase 9: スクリプト VM & 会話・2D UI レンダラー (Script VM & Dialogue UI)**<br>・**フォント & 2D UI レンダラー (`crates/fo3_render/ui`)**: 実機 `.fnt` (OpenMW `fontloader.cpp` 準拠) パース、フォールバックビットマップフォント、最前面 2D オーバーレイ描画パイプライン<br>・**ESM スクリプト・会話・ターミナル解析 (`crates/fo3_esm`)**: `SCPT` (バイトコード/ソース/ローカル変数)、`GLOB`、`DIAL` / `INFO` (24バイト `CTDA` 条件式 / Result Script)、`TERM` (メニュー項目・本文・Result Script)<br>・**スクリプト VM エンジン (`crates/fo3_script`)**: 条件式評価エンジン、ローカル/グローバル変数ストレージ、クエストステージ進行、所持品判定・付与、解錠状態管理、Result Script 実行<br>・**会話ダイアログ & ターミナル実機 UI (`crates/fo3_viewer/ui`)**: `dialog_menu.xml` / `terminal_menu.xml` 準拠レイアウト、リアルタイムフォントレンダリング、キーボード選択と Result Script 即時連動 | `fo3_esm`<br>`fo3_script`<br>`fo3_render`<br>`fo3_viewer` |
 | **2026-09-12** | **Phase 6-D: GPU ハードウェアスキニング (GPU Skinning Engine)**<br>・**ボーンパレット Uniform バッファ (`GpuBonePalette`)**: 毎フレームの CPU 頂点スキニングおよび頂点バッファ再転送 (`write_buffer`) を撤廃し、シェーダー内での 4 ボーン LBS (Linear Blend Skinning) へ完全移行<br>・**Gamebryo 2.6 `NiSkinPartition` パイプライン**: NIF パーティションのボーンパレットインデックス・ウェイトを GPU 頂点属性 (`location 6, 7`) として転送し、80 ボーンの合成行列 $P_k = M_{\text{bone}} \cdot B_{\text{bone}} \cdot S_{\text{root}}$ を GPU 上で並列評価<br>・**アクターアニメーション描画の大幅な高速化**: 複数 NPC の同時描画時の CPU 負荷を最小化 | `fo3_render`<br>`fo3_viewer` |
@@ -134,7 +140,7 @@ cd OpenFallout3
 cargo build --release
 ```
 
-### 全単体テストの実行 (44/44 件合格)
+### 全単体テストの実行 (2,144 件合格)
 ```bash
 cargo test --workspace
 ```
@@ -224,7 +230,10 @@ cargo run --release -p fo3_viewer -- "A:\SteamLibrary\steamapps\common\Fallout 3
 | **Phase 7: インタラクション** | クロスヘア物理レイキャスト（壁遮蔽判定）、NIF シーケンスドア開閉（Vault101扉/スライド扉/通常扉）、コンテナ蓋分離、アイテム拾得 & インベントリ | **完了** |
 | **Phase 8: キャラクター & カメラ** | プレイヤーアクター組み立て、一人称腕/三人称全身シームレス切替、GMST実機カメラ（目線124/右肩越しX30/レイキャスト壁抜け防止）、KF駆動ロコモーションステートマシン（Walk/Run/Jump） | **完了** |
 | **Phase 9: スクリプト VM & 会話・UI** | DIAL/INFO 会話トピック、TERM ターミナル画面、フォント & 2D UI レンダラー、CTDA 条件式、Result Script VM 実行 | **完了** |
-| **Phase 10: イベント駆動スクリプト & クエスト進行** | オブジェクトスクリプト結合、イベントブロック別ディスパッチ (`OnActivate`)、制御構造 (`If/Else`)、QUST クエストステージ進行、メガトン実機垂直スライス | **進行中 (計画策定完了)** |
+| **Phase 10: イベント駆動スクリプト & クエスト進行** | オブジェクトスクリプト結合、イベントブロック別ディスパッチ (`OnActivate`)、制御構造 (`If/Else`)、QUST クエストステージ進行、メガトン実機垂直スライス | **完了** |
+| **Phase 11: ゲームシステム** | 戦闘・VATS、AI パッケージ & ナビメッシュ経路探索、キャラクター生成 & Pip-Boy、効果（MGEF）システム | **完了** |
+| **Phase 12: セーブ/ロード & メディア** | セーブデータ読み書き、会話音声 & リップシンク、Bink ムービー再生、天候・イメージスペース効果 | **完了** |
+| **Phase 13: 挙動検証 & 移植性** | エンジン全体の挙動の精度向上と検証、Vulkan でのマルチプラットフォーム対応（Android 含む） | **進行中** |
 
 ---
 
@@ -235,7 +244,7 @@ cargo run --release -p fo3_viewer -- "A:\SteamLibrary\steamapps\common\Fallout 3
    - NPC の目（Eye）メッシュの再消失問題の調査・復旧。
    - インベントリ内に複数装備を所持する NPC の装備選定ルール（Fallout 3 実機システム準拠）。
    - NPC アクターに対する物理当たり判定（コリジョン）の付与。
-3. **会話・ターミナル画面のテキスト描画**: フォスファーグリーン枠のオーバーレイに加え、Fallout 3 実機 UI 準拠のフォントレンダリング・文字描画の実装。
+3. **キャラクター生成の再現精度**: 顔生成（FaceGen）パラメータに基づく NPC の顔立ちの再現精度の向上。
 4. **Zファイティング干渉**: 同一座標・同一位置に重なる壁・床などのメッシュ同士が明滅する問題の解消。
 
 ---
