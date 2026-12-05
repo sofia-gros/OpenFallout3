@@ -1478,3 +1478,677 @@ mod fam4_m4a_dtor_tests {
         assert_eq!(state.field_0x00, 0x0BAD_F00D);
     }
 }
+
+/// Teardown for the cell-owner object. The object is itself a
+/// simple-array header whose stored elements are pointers to owned
+/// cells. Each cell embeds its own simple-array header at byte
+/// offset 4 of the cell block.
+///
+/// The trace runs in two phases. First the stored cells are visited
+/// in forward order (first element first): a null cell is skipped
+/// entirely, and for a live cell the embedded header is destroyed
+/// with the shared destructor body (its own table word restored,
+/// its buffer released if non-null, its fields cleared in the order
+/// buffer, capacity, size) and only then is the cell block itself
+/// released through the memory manager. Only after every cell does
+/// the owner's own header follow the shared destructor body: table
+/// word restored, buffer released if non-null, fields cleared in
+/// the order buffer, capacity, size. The owner's table word is NOT
+/// restored before the element phase; the restore is part of the
+/// final phase.
+pub fn destroy_cell_owner(
+    owner: &mut BSSimpleArray<*mut u8>,
+    own_vtable: usize,
+    element_vtable: usize,
+    free: MemoryManagerFreeFn,
+) {
+    if !owner.buffer.is_null() {
+        let count = owner.size as usize;
+        for index in 0..count {
+            // The caller guarantees the buffer holds `size` live
+            // element slots in a contiguous block.
+            let cell = unsafe { *owner.buffer.add(index) };
+            if !cell.is_null() {
+                // The embedded header sits at byte offset 4 of the
+                // cell block, which is not a natural alignment for
+                // the header on every target, so it is moved out,
+                // destroyed, and written back.
+                let mut header = unsafe {
+                    ptr::read_unaligned(cell.add(4) as *const BsSimpleArrayHeader)
+                };
+                header.destroy_buffer(element_vtable, free);
+                unsafe {
+                    ptr::write_unaligned(
+                        cell.add(4) as *mut BsSimpleArrayHeader,
+                        header,
+                    );
+                }
+                free(cell);
+            }
+        }
+    }
+    owner.destroy_buffer(own_vtable, free);
+}
+
+/// Signature of the manager callback the combat group object runs
+/// over the stored elements of one of its arrays. The callback
+/// receives the owner object and the first word of the element
+/// block being visited.
+pub type CombatGroupElementHookFn = fn(*mut CombatGroupState, usize);
+
+/// Signature of the helper the combat group object invokes in the
+/// middle of its teardown. The helper receives the owner object
+/// and a single argument word whose value is fixed by the trace.
+pub type CombatGroupHelperHookFn = fn(*mut CombatGroupState, u32);
+
+/// Signature of the reference-count release entry. It is invoked
+/// with a live reference-counted object: the object's count (the
+/// word at byte offset 4 of the object) is decremented as an
+/// interlocked operation, and when the decrement reaches zero the
+/// object's own deleting teardown runs. Releasing a slot never
+/// writes back to the slot itself.
+pub type RefCountReleaseFn = fn(*mut u8);
+
+/// The caller-supplied hooks for the combat group teardown, one
+/// per distinct external effect in the trace. The two element
+/// callbacks are distinct effects and are never merged: elements
+/// of the first array only ever reach `on_cluster_element`, and
+/// elements of the second array only ever reach
+/// `on_member_element`.
+pub struct CombatGroupTeardownHooks {
+    /// Runs over each element of the array at offset 0x08.
+    pub on_cluster_element: CombatGroupElementHookFn,
+    /// Runs over each element of the array at offset 0x18.
+    pub on_member_element: CombatGroupElementHookFn,
+    /// The mid-teardown helper, invoked with the fixed argument 1.
+    pub run_helper: CombatGroupHelperHookFn,
+    /// Releases one reference-counted object (see
+    /// `RefCountReleaseFn`).
+    pub release_refcount: RefCountReleaseFn,
+}
+
+/// The table words restored into the combat group object's five
+/// array headers during its teardown, one per header.
+pub struct CombatGroupTableWords {
+    /// Table word for the header at offset 0x08.
+    pub header_0x08: usize,
+    /// Table word for the header at offset 0x18.
+    pub header_0x18: usize,
+    /// Table word for the member header at offset 0x110.
+    pub member_0x110: usize,
+    /// Table word for the member header at offset 0x120.
+    pub member_0x120: usize,
+    /// Table word for the header at offset 0x138.
+    pub header_0x138: usize,
+}
+
+/// State of the combat group object. The object carries three
+/// simple-array headers (at byte offsets 0x08, 0x18 and 0x138),
+/// two further member array headers (at offsets 0x110 and 0x120),
+/// and three reference-counted object pointers (at offsets 0xd4,
+/// 0x130 and 0x158). The remaining bytes belong to members the
+/// destructor does not touch. The object's extent is 0x15c bytes.
+#[repr(C)]
+pub struct CombatGroupState {
+    /// Bytes before the first header (offsets 0..0x08); the
+    /// destructor never touches them.
+    pub reserved_0x00: [u8; 0x08],
+    /// Array header at offset 0x08. Its elements are inline blocks
+    /// of 0x68 bytes; teardown runs the cluster element hook over
+    /// the first word of each block.
+    pub header_0x08: BsSimpleArrayHeader,
+    /// Array header at offset 0x18. Its elements are inline blocks
+    /// of 0x14 bytes; teardown runs the member element hook over
+    /// the first word of each block.
+    pub header_0x18: BsSimpleArrayHeader,
+    /// Bytes between the second header and the first
+    /// reference-counted pointer (offsets 0x28..0xd4).
+    pub reserved_0x28: [u8; 0xac],
+    /// Reference-counted object pointer at offset 0xd4, released
+    /// late in the teardown.
+    pub refcount_ptr_0xd4: *mut u8,
+    /// Bytes between that pointer and the member header at offset
+    /// 0x110 (offsets 0xd8..0x110).
+    pub reserved_0xd8: [u8; 0x38],
+    /// Member array header at offset 0x110.
+    pub member_0x110: BsSimpleArrayHeader,
+    /// Member array header at offset 0x120.
+    pub member_0x120: BsSimpleArrayHeader,
+    /// Reference-counted object pointer at offset 0x130.
+    pub refcount_ptr_0x130: *mut u8,
+    /// Bytes between that pointer and the header at offset 0x138
+    /// (offsets 0x134..0x138).
+    pub reserved_0x134: [u8; 0x04],
+    /// Array header at offset 0x138. Its elements are owned blocks
+    /// released through the memory manager one by one.
+    pub header_0x138: BsSimpleArrayHeader,
+    /// Bytes between that header and the last reference-counted
+    /// pointer (offsets 0x148..0x158).
+    pub reserved_0x148: [u8; 0x10],
+    /// Reference-counted object pointer at offset 0x158, released
+    /// first among the three.
+    pub refcount_ptr_0x158: *mut u8,
+}
+
+impl CombatGroupState {
+    /// An empty object: every header empty, every pointer null.
+    pub const fn new() -> Self {
+        Self {
+            reserved_0x00: [0; 0x08],
+            header_0x08: BsSimpleArrayHeader::new(),
+            header_0x18: BsSimpleArrayHeader::new(),
+            reserved_0x28: [0; 0xac],
+            refcount_ptr_0xd4: ptr::null_mut(),
+            reserved_0xd8: [0; 0x38],
+            member_0x110: BsSimpleArrayHeader::new(),
+            member_0x120: BsSimpleArrayHeader::new(),
+            refcount_ptr_0x130: ptr::null_mut(),
+            reserved_0x134: [0; 0x04],
+            header_0x138: BsSimpleArrayHeader::new(),
+            reserved_0x148: [0; 0x10],
+            refcount_ptr_0x158: ptr::null_mut(),
+        }
+    }
+}
+
+/// Releases one reference-counted slot of the combat group object:
+/// a null slot is skipped entirely, and a live slot is handed to
+/// the release entry. The slot itself is never written.
+fn release_combat_group_refcount_slot(
+    slot: *mut u8,
+    hooks: &CombatGroupTeardownHooks,
+) {
+    if !slot.is_null() {
+        (hooks.release_refcount)(slot);
+    }
+}
+
+/// Teardown for the combat group object. The steps run in exactly
+/// this order:
+///
+/// 1. The cluster element hook runs over the elements of the array
+///    at offset 0x08, in forward order, one call per element block
+///    of 0x68 bytes, receiving the block's first word.
+/// 2. The member element hook runs over the elements of the array
+///    at offset 0x18, in forward order, one call per element block
+///    of 0x14 bytes, receiving the block's first word.
+/// 3. Every element block stored in the array at offset 0x138 is
+///    released through the memory manager, in forward order; the
+///    release is unconditional, with no null test per element.
+/// 4. The helper hook is invoked with the argument 1.
+/// 5. The reference-counted pointer at offset 0x158 is released.
+/// 6. The header at offset 0x138 is destroyed (shared body).
+/// 7. The reference-counted pointer at offset 0x130 is released.
+/// 8. The member header at offset 0x120 is destroyed (shared body).
+/// 9. The member header at offset 0x110 is destroyed (shared body).
+/// 10. The reference-counted pointer at offset 0xd4 is released.
+/// 11. The header at offset 0x18 is destroyed (shared body).
+/// 12. The header at offset 0x08 is destroyed (shared body).
+///
+/// The interleaving of the releases and the header destructions is
+/// part of the trace: the steps are not grouped by kind.
+pub fn destroy_combat_group(
+    state: &mut CombatGroupState,
+    tables: &CombatGroupTableWords,
+    hooks: &CombatGroupTeardownHooks,
+    free: MemoryManagerFreeFn,
+) {
+    let owner = state as *mut CombatGroupState;
+    if !state.header_0x08.buffer.is_null() {
+        let count = state.header_0x08.size as usize;
+        for index in 0..count {
+            // The caller guarantees the buffer holds `size` element
+            // blocks of 0x68 bytes in a contiguous block. The first
+            // word of each block is read unaligned: the block stride
+            // keeps it aligned, but the read does not rely on it.
+            let first_word = unsafe {
+                ptr::read_unaligned(
+                    state.header_0x08.buffer.add(index * 0x68) as *const usize,
+                )
+            };
+            (hooks.on_cluster_element)(owner, first_word);
+        }
+    }
+    if !state.header_0x18.buffer.is_null() {
+        let count = state.header_0x18.size as usize;
+        for index in 0..count {
+            // Element blocks here are 0x14 bytes, so later blocks
+            // are not naturally aligned; the first word is read
+            // unaligned.
+            let first_word = unsafe {
+                ptr::read_unaligned(
+                    state.header_0x18.buffer.add(index * 0x14) as *const usize,
+                )
+            };
+            (hooks.on_member_element)(owner, first_word);
+        }
+    }
+    if !state.header_0x138.buffer.is_null() {
+        let count = state.header_0x138.size as usize;
+        for index in 0..count {
+            // The caller guarantees the buffer holds `size` owned
+            // block pointers in a contiguous block.
+            let block = unsafe {
+                *(state.header_0x138.buffer as *const *mut u8).add(index)
+            };
+            free(block);
+        }
+    }
+    (hooks.run_helper)(owner, 1);
+    release_combat_group_refcount_slot(state.refcount_ptr_0x158, hooks);
+    state
+        .header_0x138
+        .destroy_buffer(tables.header_0x138, free);
+    release_combat_group_refcount_slot(state.refcount_ptr_0x130, hooks);
+    state
+        .member_0x120
+        .destroy_buffer(tables.member_0x120, free);
+    state
+        .member_0x110
+        .destroy_buffer(tables.member_0x110, free);
+    release_combat_group_refcount_slot(state.refcount_ptr_0xd4, hooks);
+    state.header_0x18.destroy_buffer(tables.header_0x18, free);
+    state.header_0x08.destroy_buffer(tables.header_0x08, free);
+}
+
+#[cfg(test)]
+mod fam4_m4b_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    /// Each entry names the effect and the value it carried.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// First words observed by the cluster element hook.
+    static CLUSTER_VALUES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    /// First words observed by the member element hook.
+    static MEMBER_VALUES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+        CLUSTER_VALUES.lock().unwrap().clear();
+        MEMBER_VALUES.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn recording_free(block: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("free:{}", block as usize));
+    }
+
+    fn recording_cluster(_owner: *mut CombatGroupState, first_word: usize) {
+        CLUSTER_VALUES.lock().unwrap().push(first_word);
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("cluster:{}", first_word));
+    }
+
+    fn recording_member(_owner: *mut CombatGroupState, first_word: usize) {
+        MEMBER_VALUES.lock().unwrap().push(first_word);
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("member:{}", first_word));
+    }
+
+    fn recording_helper(_owner: *mut CombatGroupState, argument: u32) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("helper:{}", argument));
+    }
+
+    fn recording_decref(object: *mut u8) {
+        EVENTS
+            .lock()
+            .unwrap()
+            .push(format!("decref:{}", object as usize));
+    }
+
+    fn test_hooks() -> CombatGroupTeardownHooks {
+        CombatGroupTeardownHooks {
+            on_cluster_element: recording_cluster,
+            on_member_element: recording_member,
+            run_helper: recording_helper,
+            release_refcount: recording_decref,
+        }
+    }
+
+    fn test_tables() -> CombatGroupTableWords {
+        CombatGroupTableWords {
+            header_0x08: 0x1008,
+            header_0x18: 0x1018,
+            member_0x110: 0x1110,
+            member_0x120: 0x1120,
+            header_0x138: 0x1138,
+        }
+    }
+
+    /// Writes a header into a cell block at byte offset 4, the
+    /// position the cell-owner teardown reads it from.
+    fn write_cell_header(cell: *mut u8, header: BsSimpleArrayHeader) {
+        unsafe {
+            ptr::write_unaligned(cell.add(4) as *mut BsSimpleArrayHeader, header);
+        }
+    }
+
+    fn read_cell_header(cell: *mut u8) -> BsSimpleArrayHeader {
+        unsafe { ptr::read_unaligned(cell.add(4) as *const BsSimpleArrayHeader) }
+    }
+
+    #[test]
+    fn cell_owner_destroys_cells_forward_then_own_header() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        // Two live cells with a null cell between them. The first
+        // cell's embedded header owns a buffer; the second cell's
+        // embedded header has none.
+        let mut cell_a_block = vec![0_u8; 0x40];
+        let mut cell_b_block = vec![0_u8; 0x40];
+        let mut word_a = 0_u32;
+        let cell_a = cell_a_block.as_mut_ptr();
+        let cell_b = cell_b_block.as_mut_ptr();
+        write_cell_header(
+            cell_a,
+            BsSimpleArrayHeader {
+                vtable: 0,
+                buffer: &mut word_a as *mut u32 as *mut u8,
+                size: 2,
+                capacity: 3,
+            },
+        );
+        write_cell_header(
+            cell_b,
+            BsSimpleArrayHeader {
+                vtable: 0,
+                buffer: ptr::null_mut(),
+                size: 5,
+                capacity: 6,
+            },
+        );
+        let cell_a_buffer = read_cell_header(cell_a).buffer;
+        let mut cells: Vec<*mut u8> = vec![cell_a, ptr::null_mut(), cell_b];
+        let mut owner = BSSimpleArray::<*mut u8>::new();
+        owner.buffer = cells.as_mut_ptr();
+        owner.size = 3;
+        owner.capacity = 4;
+        let own_buffer = owner.buffer;
+        destroy_cell_owner(&mut owner, 0x1111, 0x2222, recording_free);
+        // Forward order with exact addresses: the first cell's
+        // embedded buffer, then the first cell itself, then the
+        // second cell (its embedded header owns no buffer, so no
+        // release precedes it), and the owner's own buffer last.
+        // The null cell produces no event at all.
+        assert_eq!(
+            events(),
+            vec![
+                format!("free:{}", cell_a_buffer as usize),
+                format!("free:{}", cell_a as usize),
+                format!("free:{}", cell_b as usize),
+                format!("free:{}", own_buffer as usize),
+            ]
+        );
+        // Each embedded header was destroyed before its cell was
+        // released: the first is fully cleared with its table word
+        // restored; the second kept its size and capacity because
+        // its buffer was null, with only the table word restored.
+        let header_a = read_cell_header(cell_a);
+        assert_eq!(header_a.vtable, 0x2222);
+        assert!(header_a.buffer.is_null());
+        assert_eq!(header_a.capacity, 0);
+        assert_eq!(header_a.size, 0);
+        let header_b = read_cell_header(cell_b);
+        assert_eq!(header_b.vtable, 0x2222);
+        assert_eq!(header_b.size, 5);
+        assert_eq!(header_b.capacity, 6);
+        // The owner's own header followed the shared body last,
+        // with its own table word.
+        assert_eq!(owner.vtable, 0x1111);
+        assert!(owner.buffer.is_null());
+        assert_eq!(owner.capacity, 0);
+        assert_eq!(owner.size, 0);
+    }
+
+    #[test]
+    fn cell_owner_with_empty_array_releases_own_buffer_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut cells: Vec<*mut u8> = Vec::new();
+        let mut owner = BSSimpleArray::<*mut u8>::new();
+        owner.buffer = cells.as_mut_ptr();
+        owner.size = 0;
+        owner.capacity = 8;
+        let own_buffer = owner.buffer;
+        destroy_cell_owner(&mut owner, 0x3333, 0x4444, recording_free);
+        // No cell is visited; the only effect is the owner's own
+        // buffer release and header clearing.
+        assert_eq!(events(), vec![format!("free:{}", own_buffer as usize)]);
+        assert_eq!(owner.vtable, 0x3333);
+        assert!(owner.buffer.is_null());
+        assert_eq!(owner.capacity, 0);
+        assert_eq!(owner.size, 0);
+    }
+
+    #[test]
+    fn cell_owner_with_null_buffer_writes_table_only() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut owner = BSSimpleArray::<*mut u8>::new();
+        owner.size = 0;
+        owner.capacity = 9;
+        destroy_cell_owner(&mut owner, 0x5555, 0x6666, recording_free);
+        // Nothing is released and nothing is cleared; only the
+        // owner's table word is restored.
+        assert!(events().is_empty());
+        assert_eq!(owner.vtable, 0x5555);
+        assert!(owner.buffer.is_null());
+        assert_eq!(owner.size, 0);
+        assert_eq!(owner.capacity, 9);
+    }
+
+    /// Builds an inline element block buffer with the given stride,
+    /// writing each value as the first word of its block.
+    fn element_block_buffer(stride: usize, values: &[usize]) -> Vec<u8> {
+        let mut buffer = vec![0_u8; stride * values.len()];
+        for (index, value) in values.iter().enumerate() {
+            unsafe {
+                ptr::write_unaligned(
+                    buffer.as_mut_ptr().add(index * stride) as *mut usize,
+                    *value,
+                );
+            }
+        }
+        buffer
+    }
+
+    #[test]
+    fn combat_group_runs_full_teardown_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut clusters = element_block_buffer(0x68, &[0xC001, 0xC002]);
+        let mut members = element_block_buffer(0x14, &[0xD001, 0xD002]);
+        let mut block_x = 0_u32;
+        let mut block_y = 0_u32;
+        let mut blocks: Vec<*mut u8> = vec![
+            &mut block_x as *mut u32 as *mut u8,
+            ptr::null_mut(),
+            &mut block_y as *mut u32 as *mut u8,
+        ];
+        let mut word_0x110 = 0_u32;
+        let mut word_0x120 = 0_u32;
+        let mut counted_0xd4 = 0_u32;
+        let mut counted_0x130 = 0_u32;
+        let mut counted_0x158 = 0_u32;
+        let mut state = CombatGroupState::new();
+        state.header_0x08.buffer = clusters.as_mut_ptr();
+        state.header_0x08.size = 2;
+        state.header_0x08.capacity = 2;
+        state.header_0x18.buffer = members.as_mut_ptr();
+        state.header_0x18.size = 2;
+        state.header_0x18.capacity = 2;
+        state.header_0x138.buffer = blocks.as_mut_ptr() as *mut u8;
+        state.header_0x138.size = 3;
+        state.header_0x138.capacity = 3;
+        state.member_0x110.buffer = &mut word_0x110 as *mut u32 as *mut u8;
+        state.member_0x110.size = 1;
+        state.member_0x110.capacity = 1;
+        state.member_0x120.buffer = &mut word_0x120 as *mut u32 as *mut u8;
+        state.member_0x120.size = 1;
+        state.member_0x120.capacity = 1;
+        state.refcount_ptr_0xd4 = &mut counted_0xd4 as *mut u32 as *mut u8;
+        state.refcount_ptr_0x130 = &mut counted_0x130 as *mut u32 as *mut u8;
+        state.refcount_ptr_0x158 = &mut counted_0x158 as *mut u32 as *mut u8;
+        let buffer_0x08 = state.header_0x08.buffer;
+        let buffer_0x18 = state.header_0x18.buffer;
+        let buffer_0x138 = state.header_0x138.buffer;
+        let buffer_0x110 = state.member_0x110.buffer;
+        let buffer_0x120 = state.member_0x120.buffer;
+        let ptr_0xd4 = state.refcount_ptr_0xd4;
+        let ptr_0x130 = state.refcount_ptr_0x130;
+        let ptr_0x158 = state.refcount_ptr_0x158;
+        destroy_combat_group(&mut state, &test_tables(), &test_hooks(), recording_free);
+        // The whole teardown as one event log: element hooks first
+        // (clusters, then members, each forward), the stored blocks
+        // of the third array freed unconditionally (the null block
+        // included), the helper with argument 1, then the releases
+        // and header destructions interleaved exactly as traced,
+        // ending with the header at offset 0x08.
+        assert_eq!(
+            events(),
+            vec![
+                "cluster:49153".to_string(),
+                "cluster:49154".to_string(),
+                "member:53249".to_string(),
+                "member:53250".to_string(),
+                format!("free:{}", blocks[0] as usize),
+                "free:0".to_string(),
+                format!("free:{}", blocks[2] as usize),
+                "helper:1".to_string(),
+                format!("decref:{}", ptr_0x158 as usize),
+                format!("free:{}", buffer_0x138 as usize),
+                format!("decref:{}", ptr_0x130 as usize),
+                format!("free:{}", buffer_0x120 as usize),
+                format!("free:{}", buffer_0x110 as usize),
+                format!("decref:{}", ptr_0xd4 as usize),
+                format!("free:{}", buffer_0x18 as usize),
+                format!("free:{}", buffer_0x08 as usize),
+            ]
+        );
+        // All five headers end destroyed with their own table words.
+        assert_eq!(state.header_0x08.vtable, 0x1008);
+        assert!(state.header_0x08.buffer.is_null());
+        assert_eq!(state.header_0x08.size, 0);
+        assert_eq!(state.header_0x18.vtable, 0x1018);
+        assert!(state.header_0x18.buffer.is_null());
+        assert_eq!(state.header_0x18.size, 0);
+        assert_eq!(state.member_0x110.vtable, 0x1110);
+        assert!(state.member_0x110.buffer.is_null());
+        assert_eq!(state.member_0x120.vtable, 0x1120);
+        assert!(state.member_0x120.buffer.is_null());
+        assert_eq!(state.header_0x138.vtable, 0x1138);
+        assert!(state.header_0x138.buffer.is_null());
+        assert_eq!(state.header_0x138.size, 0);
+        // The release of a reference-counted slot never writes back
+        // to the slot: all three pointers keep their values.
+        assert_eq!(state.refcount_ptr_0xd4, ptr_0xd4);
+        assert_eq!(state.refcount_ptr_0x130, ptr_0x130);
+        assert_eq!(state.refcount_ptr_0x158, ptr_0x158);
+    }
+
+    #[test]
+    fn combat_group_element_hooks_are_distinct() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut clusters = element_block_buffer(0x68, &[0xE001]);
+        let mut members = element_block_buffer(0x14, &[0xE002]);
+        let mut state = CombatGroupState::new();
+        state.header_0x08.buffer = clusters.as_mut_ptr();
+        state.header_0x08.size = 1;
+        state.header_0x08.capacity = 1;
+        state.header_0x18.buffer = members.as_mut_ptr();
+        state.header_0x18.size = 1;
+        state.header_0x18.capacity = 1;
+        destroy_combat_group(&mut state, &test_tables(), &test_hooks(), recording_free);
+        // The first array's element reached only the cluster hook
+        // and the second array's element only the member hook.
+        assert_eq!(*CLUSTER_VALUES.lock().unwrap(), vec![0xE001]);
+        assert_eq!(*MEMBER_VALUES.lock().unwrap(), vec![0xE002]);
+    }
+
+    #[test]
+    fn combat_group_with_zero_refcount_slots_skips_releases() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut state = CombatGroupState::new();
+        state.header_0x08.size = 4;
+        state.header_0x08.capacity = 7;
+        state.header_0x138.size = 2;
+        state.header_0x138.capacity = 3;
+        destroy_combat_group(&mut state, &test_tables(), &test_hooks(), recording_free);
+        // Every array is empty of a buffer and every
+        // reference-counted slot is null: the helper is the only
+        // effect, and the null-buffer headers keep their sizes and
+        // capacities while their table words are restored.
+        assert_eq!(events(), vec!["helper:1".to_string()]);
+        assert_eq!(state.header_0x08.vtable, 0x1008);
+        assert_eq!(state.header_0x08.size, 4);
+        assert_eq!(state.header_0x08.capacity, 7);
+        assert_eq!(state.header_0x138.vtable, 0x1138);
+        assert_eq!(state.header_0x138.size, 2);
+        assert_eq!(state.header_0x138.capacity, 3);
+        assert_eq!(state.member_0x110.vtable, 0x1110);
+        assert_eq!(state.member_0x120.vtable, 0x1120);
+        assert_eq!(state.header_0x18.vtable, 0x1018);
+    }
+
+    #[test]
+    fn combat_group_with_empty_arrays_destroys_headers_in_trace_order() {
+        let _serial = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        reset_events();
+        let mut word_0x08 = 0_u32;
+        let mut word_0x18 = 0_u32;
+        let mut word_0x110 = 0_u32;
+        let mut word_0x120 = 0_u32;
+        let mut word_0x138 = 0_u32;
+        let mut state = CombatGroupState::new();
+        state.header_0x08.buffer = &mut word_0x08 as *mut u32 as *mut u8;
+        state.header_0x08.capacity = 5;
+        state.header_0x18.buffer = &mut word_0x18 as *mut u32 as *mut u8;
+        state.header_0x18.capacity = 5;
+        state.member_0x110.buffer = &mut word_0x110 as *mut u32 as *mut u8;
+        state.member_0x110.capacity = 5;
+        state.member_0x120.buffer = &mut word_0x120 as *mut u32 as *mut u8;
+        state.member_0x120.capacity = 5;
+        state.header_0x138.buffer = &mut word_0x138 as *mut u32 as *mut u8;
+        state.header_0x138.capacity = 5;
+        let buffer_0x08 = state.header_0x08.buffer;
+        let buffer_0x18 = state.header_0x18.buffer;
+        let buffer_0x110 = state.member_0x110.buffer;
+        let buffer_0x120 = state.member_0x120.buffer;
+        let buffer_0x138 = state.header_0x138.buffer;
+        destroy_combat_group(&mut state, &test_tables(), &test_hooks(), recording_free);
+        // Sizes are all zero, so no element effect runs; the
+        // helper still runs, and the five buffers are released in
+        // the traced interleaved order (the null reference-counted
+        // slots between them stay silent).
+        assert_eq!(
+            events(),
+            vec![
+                "helper:1".to_string(),
+                format!("free:{}", buffer_0x138 as usize),
+                format!("free:{}", buffer_0x120 as usize),
+                format!("free:{}", buffer_0x110 as usize),
+                format!("free:{}", buffer_0x18 as usize),
+                format!("free:{}", buffer_0x08 as usize),
+            ]
+        );
+    }
+}
