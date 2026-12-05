@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,250 件の
-//! 初期化関数 (25 件ずつ 50 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,275 件の
+//! 初期化関数 (25 件ずつ 51 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1882,6 +1882,37 @@ static OBJECT_HIT_TWO_HAND_REACH: GameSetting = GameSetting::new(0x42e0_0000, "f
 static REMOVE_EXCESS_DEAD_TIME: GameSetting = GameSetting::new(0x4120_0000, "fRemoveExcessDeadTime");
 static REMOVE_EXCESS_DEAD_COUNT: GameSetting = GameSetting::new(0x0000_000f, "iRemoveExcessDeadCount");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、51 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT: GameSetting = GameSetting::new(0x0000_0014, "iRemoveExcessDeadTotalActorCount");
+static REMOVE_EXCESS_COMPLEX_DEAD_TIME: GameSetting = GameSetting::new(0x4020_0000, "fRemoveExcessComplexDeadTime");
+static REMOVE_EXCESS_DEAD_COMPLEX_COUNT: GameSetting = GameSetting::new(0x0000_0003, "iRemoveExcessDeadComplexCount");
+static REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT: GameSetting = GameSetting::new(0x0000_0014, "iRemoveExcessDeadComplexTotalActorCount");
+static ACTOR_ANIM_Z_ADJUST: GameSetting = GameSetting::new(0x3fe6_6666, "fActorAnimZAdjust");
+static DEATH_SOUND_MAX_DISTANCE: GameSetting = GameSetting::new(0x447a_0000, "fDeathSoundMaxDistance");
+static MERCHANT_RESPAWN_DAY1: GameSetting = GameSetting::new(0x0000_0000, "iMerchantRespawnDay1");
+static MERCHANT_RESPAWN_DAY2: GameSetting = GameSetting::new(0x0000_0003, "iMerchantRespawnDay2");
+static EXPLOSION_FORCE_KNOCKDOWN_MINIMUM: GameSetting = GameSetting::new(0x3e19_999a, "fExplosionForceKnockdownMinimum");
+static EXPLOSION_FORCE_CLUTTER_UP_BIAS: GameSetting = GameSetting::new(0x3f00_0000, "fExplosionForceClutterUpBias");
+static EXPLOSION_FORCE_MULT_LINEAR: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionForceMultLinear");
+static EXPLOSION_FORCE_MULT_ANGULAR: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionForceMultAngular");
+static EXPLOSION_LOS_BUFFER: GameSetting = GameSetting::new(0x4040_0000, "fExplosionLOSBuffer");
+static EXPLOSION_IMAGE_SPACE_SWAP_POWER: GameSetting = GameSetting::new(0x3f19_999a, "fExplosionImageSpaceSwapPower");
+static EXPLOSION_SPLASH_PARTICLES: GameSetting = GameSetting::new(0x00df_04dc, "sExplosionSplashParticles");
+static EXPLOSION_SPLASH_RADIUS: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionSplashRadius");
+static EXPLOSION_MAX_IMPULSE: GameSetting = GameSetting::new(0x45fa_0000, "fExplosionMaxImpulse");
+static EXPLOSION_LOS_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x41c0_0000, "fExplosionLOSBufferDistance");
+static EXPLOSION_WATER_RADIUS_RATIO: GameSetting = GameSetting::new(0x3f40_0000, "fExplosionWaterRadiusRatio");
+static EXPLOSION_SOURCE_REF_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionSourceRefMult");
+static NUM_EXPLOSION_DECAL_CD_POINT: GameSetting = GameSetting::new(0x0000_00fa, "iNumExplosionDecalCDPoint");
+static GAMEPLAY_IMPULSE_SCALE: GameSetting = GameSetting::new(0x4316_0000, "fGameplayImpulseScale");
+static GAMEPLAY_IMPULSE_MULT_TRAP: GameSetting = GameSetting::new(0x3e19_999a, "fGameplayImpulseMultTrap");
+static GAMEPLAY_IMPULSE_MULT_BIPED: GameSetting = GameSetting::new(0x3e4c_cccd, "fGameplayImpulseMultBiped");
+static GAMEPLAY_IMPULSE_MULT_PROP: GameSetting = GameSetting::new(0x3dcc_cccd, "fGameplayImpulseMultProp");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3330,6 +3361,35 @@ pub static FIFTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &OBJECT_HIT_TWO_HAND_REACH,
     &REMOVE_EXCESS_DEAD_TIME,
     &REMOVE_EXCESS_DEAD_COUNT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、51 番目の 25 件)。
+pub static FIFTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT,
+    &REMOVE_EXCESS_COMPLEX_DEAD_TIME,
+    &REMOVE_EXCESS_DEAD_COMPLEX_COUNT,
+    &REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT,
+    &ACTOR_ANIM_Z_ADJUST,
+    &DEATH_SOUND_MAX_DISTANCE,
+    &MERCHANT_RESPAWN_DAY1,
+    &MERCHANT_RESPAWN_DAY2,
+    &EXPLOSION_FORCE_KNOCKDOWN_MINIMUM,
+    &EXPLOSION_FORCE_CLUTTER_UP_BIAS,
+    &EXPLOSION_FORCE_MULT_LINEAR,
+    &EXPLOSION_FORCE_MULT_ANGULAR,
+    &EXPLOSION_LOS_BUFFER,
+    &EXPLOSION_IMAGE_SPACE_SWAP_POWER,
+    &EXPLOSION_SPLASH_PARTICLES,
+    &EXPLOSION_SPLASH_RADIUS,
+    &EXPLOSION_MAX_IMPULSE,
+    &EXPLOSION_LOS_BUFFER_DISTANCE,
+    &EXPLOSION_WATER_RADIUS_RATIO,
+    &EXPLOSION_SOURCE_REF_MULT,
+    &NUM_EXPLOSION_DECAL_CD_POINT,
+    &GAMEPLAY_IMPULSE_SCALE,
+    &GAMEPLAY_IMPULSE_MULT_TRAP,
+    &GAMEPLAY_IMPULSE_MULT_BIPED,
+    &GAMEPLAY_IMPULSE_MULT_PROP,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9785,6 +9845,135 @@ pub fn initialize_setting_remove_excess_dead_count() {
     initialize_setting(&REMOVE_EXCESS_DEAD_COUNT);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、51 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (iRemoveExcessDeadTotalActorCount)。
+pub fn initialize_setting_remove_excess_dead_total_actor_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT);
+}
+
+/// 初期化関数 (fRemoveExcessComplexDeadTime)。
+pub fn initialize_setting_remove_excess_complex_dead_time() {
+    initialize_setting(&REMOVE_EXCESS_COMPLEX_DEAD_TIME);
+}
+
+/// 初期化関数 (iRemoveExcessDeadComplexCount)。
+pub fn initialize_setting_remove_excess_dead_complex_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_COMPLEX_COUNT);
+}
+
+/// 初期化関数 (iRemoveExcessDeadComplexTotalActorCount)。
+pub fn initialize_setting_remove_excess_dead_complex_total_actor_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT);
+}
+
+/// 初期化関数 (fActorAnimZAdjust)。
+pub fn initialize_setting_actor_anim_z_adjust() {
+    initialize_setting(&ACTOR_ANIM_Z_ADJUST);
+}
+
+/// 初期化関数 (fDeathSoundMaxDistance)。
+pub fn initialize_setting_death_sound_max_distance() {
+    initialize_setting(&DEATH_SOUND_MAX_DISTANCE);
+}
+
+/// 初期化関数 (iMerchantRespawnDay1)。
+pub fn initialize_setting_merchant_respawn_day1() {
+    initialize_setting(&MERCHANT_RESPAWN_DAY1);
+}
+
+/// 初期化関数 (iMerchantRespawnDay2)。
+pub fn initialize_setting_merchant_respawn_day2() {
+    initialize_setting(&MERCHANT_RESPAWN_DAY2);
+}
+
+/// 初期化関数 (fExplosionForceKnockdownMinimum)。
+pub fn initialize_setting_explosion_force_knockdown_minimum() {
+    initialize_setting(&EXPLOSION_FORCE_KNOCKDOWN_MINIMUM);
+}
+
+/// 初期化関数 (fExplosionForceClutterUpBias)。
+pub fn initialize_setting_explosion_force_clutter_up_bias() {
+    initialize_setting(&EXPLOSION_FORCE_CLUTTER_UP_BIAS);
+}
+
+/// 初期化関数 (fExplosionForceMultLinear)。
+pub fn initialize_setting_explosion_force_mult_linear() {
+    initialize_setting(&EXPLOSION_FORCE_MULT_LINEAR);
+}
+
+/// 初期化関数 (fExplosionForceMultAngular)。
+pub fn initialize_setting_explosion_force_mult_angular() {
+    initialize_setting(&EXPLOSION_FORCE_MULT_ANGULAR);
+}
+
+/// 初期化関数 (fExplosionLOSBuffer)。
+pub fn initialize_setting_explosion_los_buffer() {
+    initialize_setting(&EXPLOSION_LOS_BUFFER);
+}
+
+/// 初期化関数 (fExplosionImageSpaceSwapPower)。
+pub fn initialize_setting_explosion_image_space_swap_power() {
+    initialize_setting(&EXPLOSION_IMAGE_SPACE_SWAP_POWER);
+}
+
+/// 初期化関数 (sExplosionSplashParticles)。
+pub fn initialize_setting_explosion_splash_particles() {
+    initialize_setting(&EXPLOSION_SPLASH_PARTICLES);
+}
+
+/// 初期化関数 (fExplosionSplashRadius)。
+pub fn initialize_setting_explosion_splash_radius() {
+    initialize_setting(&EXPLOSION_SPLASH_RADIUS);
+}
+
+/// 初期化関数 (fExplosionMaxImpulse)。
+pub fn initialize_setting_explosion_max_impulse() {
+    initialize_setting(&EXPLOSION_MAX_IMPULSE);
+}
+
+/// 初期化関数 (fExplosionLOSBufferDistance)。
+pub fn initialize_setting_explosion_los_buffer_distance() {
+    initialize_setting(&EXPLOSION_LOS_BUFFER_DISTANCE);
+}
+
+/// 初期化関数 (fExplosionWaterRadiusRatio)。
+pub fn initialize_setting_explosion_water_radius_ratio() {
+    initialize_setting(&EXPLOSION_WATER_RADIUS_RATIO);
+}
+
+/// 初期化関数 (fExplosionSourceRefMult)。
+pub fn initialize_setting_explosion_source_ref_mult() {
+    initialize_setting(&EXPLOSION_SOURCE_REF_MULT);
+}
+
+/// 初期化関数 (iNumExplosionDecalCDPoint)。
+pub fn initialize_setting_num_explosion_decal_cd_point() {
+    initialize_setting(&NUM_EXPLOSION_DECAL_CD_POINT);
+}
+
+/// 初期化関数 (fGameplayImpulseScale)。
+pub fn initialize_setting_gameplay_impulse_scale() {
+    initialize_setting(&GAMEPLAY_IMPULSE_SCALE);
+}
+
+/// 初期化関数 (fGameplayImpulseMultTrap)。
+pub fn initialize_setting_gameplay_impulse_mult_trap() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_TRAP);
+}
+
+/// 初期化関数 (fGameplayImpulseMultBiped)。
+pub fn initialize_setting_gameplay_impulse_mult_biped() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_BIPED);
+}
+
+/// 初期化関数 (fGameplayImpulseMultProp)。
+pub fn initialize_setting_gameplay_impulse_mult_prop() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_PROP);
+}
+
 
 
 
@@ -13461,6 +13650,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fifty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iRemoveExcessDeadTotalActorCount", 0x0000_0014),
+            ("fRemoveExcessComplexDeadTime", 0x4020_0000),
+            ("iRemoveExcessDeadComplexCount", 0x0000_0003),
+            ("iRemoveExcessDeadComplexTotalActorCount", 0x0000_0014),
+            ("fActorAnimZAdjust", 0x3fe6_6666),
+            ("fDeathSoundMaxDistance", 0x447a_0000),
+            ("iMerchantRespawnDay1", 0x0000_0000),
+            ("iMerchantRespawnDay2", 0x0000_0003),
+            ("fExplosionForceKnockdownMinimum", 0x3e19_999a),
+            ("fExplosionForceClutterUpBias", 0x3f00_0000),
+            ("fExplosionForceMultLinear", 0x3f80_0000),
+            ("fExplosionForceMultAngular", 0x3f80_0000),
+            ("fExplosionLOSBuffer", 0x4040_0000),
+            ("fExplosionImageSpaceSwapPower", 0x3f19_999a),
+            ("sExplosionSplashParticles", 0x00df_04dc),
+            ("fExplosionSplashRadius", 0x3f80_0000),
+            ("fExplosionMaxImpulse", 0x45fa_0000),
+            ("fExplosionLOSBufferDistance", 0x41c0_0000),
+            ("fExplosionWaterRadiusRatio", 0x3f40_0000),
+            ("fExplosionSourceRefMult", 0x3f80_0000),
+            ("iNumExplosionDecalCDPoint", 0x0000_00fa),
+            ("fGameplayImpulseScale", 0x4316_0000),
+            ("fGameplayImpulseMultTrap", 0x3e19_999a),
+            ("fGameplayImpulseMultBiped", 0x3e4c_cccd),
+            ("fGameplayImpulseMultProp", 0x3dcc_cccd),
+        ];
+        for (setting, (name, bits)) in FIFTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT.value_as_i32(), 20);
+        assert_eq!(REMOVE_EXCESS_COMPLEX_DEAD_TIME.value_as_f32(), 2.5);
+        assert_eq!(REMOVE_EXCESS_DEAD_COMPLEX_COUNT.value_as_i32(), 3);
+        assert_eq!(REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT.value_as_i32(), 20);
+        assert_eq!(ACTOR_ANIM_Z_ADJUST.value_as_f32(), 1.8);
+        assert_eq!(DEATH_SOUND_MAX_DISTANCE.value_as_f32(), 1000.0);
+        assert_eq!(MERCHANT_RESPAWN_DAY1.value_as_i32(), 0);
+        assert_eq!(MERCHANT_RESPAWN_DAY2.value_as_i32(), 3);
+        assert_eq!(EXPLOSION_FORCE_KNOCKDOWN_MINIMUM.value_as_f32(), 0.15);
+        assert_eq!(EXPLOSION_FORCE_CLUTTER_UP_BIAS.value_as_f32(), 0.5);
+        assert_eq!(EXPLOSION_FORCE_MULT_LINEAR.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_FORCE_MULT_ANGULAR.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_LOS_BUFFER.value_as_f32(), 3.0);
+        assert_eq!(EXPLOSION_IMAGE_SPACE_SWAP_POWER.value_as_f32(), 0.6);
+        assert_eq!(EXPLOSION_SPLASH_PARTICLES.value_bits(), 0x00df_04dc);
+        assert_eq!(EXPLOSION_SPLASH_RADIUS.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_MAX_IMPULSE.value_as_f32(), 8000.0);
+        assert_eq!(EXPLOSION_LOS_BUFFER_DISTANCE.value_as_f32(), 24.0);
+        assert_eq!(EXPLOSION_WATER_RADIUS_RATIO.value_as_f32(), 0.75);
+        assert_eq!(EXPLOSION_SOURCE_REF_MULT.value_as_f32(), 1.0);
+        assert_eq!(NUM_EXPLOSION_DECAL_CD_POINT.value_as_i32(), 250);
+        assert_eq!(GAMEPLAY_IMPULSE_SCALE.value_as_f32(), 150.0);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_TRAP.value_as_f32(), 0.15);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_BIPED.value_as_f32(), 0.2);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_PROP.value_as_f32(), 0.1);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -13527,7 +13795,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1250] = [
+        let initializers: [fn(); 1275] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -14778,6 +15046,31 @@ mod tests {
             initialize_setting_object_hit_two_hand_reach,
             initialize_setting_remove_excess_dead_time,
             initialize_setting_remove_excess_dead_count,
+            initialize_setting_remove_excess_dead_total_actor_count,
+            initialize_setting_remove_excess_complex_dead_time,
+            initialize_setting_remove_excess_dead_complex_count,
+            initialize_setting_remove_excess_dead_complex_total_actor_count,
+            initialize_setting_actor_anim_z_adjust,
+            initialize_setting_death_sound_max_distance,
+            initialize_setting_merchant_respawn_day1,
+            initialize_setting_merchant_respawn_day2,
+            initialize_setting_explosion_force_knockdown_minimum,
+            initialize_setting_explosion_force_clutter_up_bias,
+            initialize_setting_explosion_force_mult_linear,
+            initialize_setting_explosion_force_mult_angular,
+            initialize_setting_explosion_los_buffer,
+            initialize_setting_explosion_image_space_swap_power,
+            initialize_setting_explosion_splash_particles,
+            initialize_setting_explosion_splash_radius,
+            initialize_setting_explosion_max_impulse,
+            initialize_setting_explosion_los_buffer_distance,
+            initialize_setting_explosion_water_radius_ratio,
+            initialize_setting_explosion_source_ref_mult,
+            initialize_setting_num_explosion_decal_cd_point,
+            initialize_setting_gameplay_impulse_scale,
+            initialize_setting_gameplay_impulse_mult_trap,
+            initialize_setting_gameplay_impulse_mult_biped,
+            initialize_setting_gameplay_impulse_mult_prop,
         ];
         for initialize in initializers {
             initialize();
@@ -14882,8 +15175,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_NINTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FIFTIETH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FIFTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_FIRST_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1250);
+            assert_eq!(collection.registered_count(), 1275);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
