@@ -8,8 +8,8 @@
 //! the interpreter descends.
 
 use super::{
-    float_to_int_floor_carry_defect, float_to_int_trunc, CodeInfo, Extent, IntRange, MoppNode,
-    PropertySlot, ReverseCodeStream,
+    float_to_int_floor, float_to_int_floor_carry_defect, float_to_int_trunc, CodeInfo, Extent,
+    IntRange, MoppNode, PropertySlot, ReverseCodeStream,
 };
 
 /// Direction-classification thresholds: a direction component above
@@ -373,6 +373,20 @@ impl ReverseCodeStream {
         }
     }
 
+    /// Writes a size value with the tiered encoding selected by its
+    /// magnitude: below 0x100 the byte form with opcode 9, below
+    /// 0x10000 the short form with opcode 0xa, otherwise the int form
+    /// with opcode 0xb.
+    pub fn write_size_value(&mut self, value: u32) {
+        if value < 0x100 {
+            self.write_byte_value_op(9, value as i32);
+        } else if value < 0x10000 {
+            self.write_short_value_op(0xa, value as i32);
+        } else {
+            self.write_int_value_op(0xb, value);
+        }
+    }
+
     /// Writes a back-reference to `target`: the distance from the
     /// current position, encoded with width codes 5..8 chosen by its
     /// magnitude. Nothing is written when the distance is not positive.
@@ -581,6 +595,36 @@ pub fn solve_child_scale(
         child.origin = parent.origin;
     }
     out
+}
+
+/// Clamps a quantized edge value into the byte range: values at or
+/// below zero become zero, values at or above 0xff become 0xff.
+pub fn clamp_edge_value(value: i32) -> i32 {
+    if value <= 0 {
+        0
+    } else if value >= 0xff {
+        0xff
+    } else {
+        value
+    }
+}
+
+/// Builds the four-byte packet carried into an internal node's code
+/// from a solved child scale: the count in the first byte and the
+/// three quantized axis values in the remaining bytes. Returns `None`
+/// when the solve did not succeed, in which case no packet is
+/// emitted.
+pub fn packet_from_solution(solution: &ScaleSolution) -> Option<BytePacket> {
+    if solution.ok {
+        Some(BytePacket {
+            byte04: solution.count as u8,
+            byte08: solution.quantized[0] as u8,
+            byte0c: solution.quantized[1] as u8,
+            byte10: solution.quantized[2] as u8,
+        })
+    } else {
+        None
+    }
 }
 
 /// Read side of `solve_child_scale` (the parent scale source).
@@ -1066,7 +1110,7 @@ impl DefaultAssembler {
         let previous = self.code.pos;
         let direction = nodes[first].split_direction;
         let value = classify_direction(&direction);
-        let (mut lo, mut hi) = (first, third);
+        let (mut lo, mut hi) = (0i32, 0i32);
         self.edge_range(nodes, first, third, &mut lo, &mut hi);
         let child_min = nodes[first]
             .child_min
@@ -1076,16 +1120,10 @@ impl DefaultAssembler {
             .child_max
             .map(|child| nodes[child].code_offset)
             .unwrap_or(0);
-        self.write_branch_opcode(
-            nodes[hi].code_offset,
-            nodes[lo].code_offset,
-            value,
-            child_min,
-            child_max,
-        );
+        self.write_branch_opcode(lo, hi, value, child_min, child_max);
         let difference = nodes[third].size_field - nodes[second].size_field;
         if difference != 0 {
-            self.code.write_offset_value(difference as u32);
+            self.code.write_size_value(difference as u32);
         }
         let second_snapshot = nodes[second].clone();
         let third_snapshot = nodes[third].clone();
@@ -1103,19 +1141,87 @@ impl DefaultAssembler {
         self.code.pos - previous
     }
 
-    /// Computes the edge range for a node against a region: the
-    /// original walks the node's split edges and reports the low and
-    /// high child indices through the out parameters.
+    /// Computes the quantized edge range of a node's split against a
+    /// region node: two integers clamped to [0, 0xff] derived from the
+    /// node's split direction and its minimum/maximum corner
+    /// distances, this assembler's offset/scale values, and the region
+    /// node's shift and per-axis bases.
+    ///
+    /// The direction is classified by how many of its components are
+    /// nonzero (and how many of those are negative). When exactly one
+    /// component is nonzero, each corner distance is quantized along
+    /// that axis: the distance relative to the axis origin is scaled
+    /// and floored, the region's axis base is subtracted, the result
+    /// is shifted down by the region's shift, and the high value gets
+    /// one extra step. Otherwise the corner distances are projected
+    /// through the direction against a translated origin (the region
+    /// bases scaled by the inverse scale, added to the assembler's
+    /// origin), divided by the shift's cell size, stretched by the
+    /// root factor for the nonzero count (sqrt(2) for two, sqrt(3)
+    /// for three), raised by 255 per negative component, and finally
+    /// scaled by the matching norm (one half or one third) and
+    /// converted with the scaled-range conversion; the high value
+    /// again gets one extra step.
     pub fn edge_range(
         &self,
-        _nodes: &[MoppNode],
+        nodes: &[MoppNode],
         node: usize,
-        _region_node: usize,
-        lo: &mut usize,
-        hi: &mut usize,
+        region_node: usize,
+        lo: &mut i32,
+        hi: &mut i32,
     ) {
-        *lo = node;
-        *hi = node;
+        let direction = nodes[node].split_direction;
+        let mut axis = 0usize;
+        let mut num_nonzero = 0i32;
+        let mut num_negative = 0i32;
+        for i in 0..3 {
+            let component = direction[i];
+            if component != 0.0 {
+                axis = i;
+                num_nonzero += 1;
+                if component < 0.0 {
+                    num_negative += 1;
+                }
+            }
+        }
+        let origin = self.code_info.offset;
+        let scale = origin[3];
+        let shift = nodes[region_node].bits_shift;
+        let bases = nodes[region_node].range_bases;
+        let min_distance = nodes[node].min_corner_distance;
+        let max_distance = nodes[node].max_corner_distance;
+        if num_nonzero == 1 {
+            let raw_lo = float_to_int_floor((min_distance - origin[axis]) * scale);
+            let raw_hi = float_to_int_floor((max_distance - origin[axis]) * scale);
+            *lo = clamp_edge_value((raw_lo - bases[axis]) >> shift);
+            *hi = clamp_edge_value(((raw_hi - bases[axis]) >> shift) + 1);
+            return;
+        }
+        let inverse_scale = 1.0f32 / scale;
+        let mut translated_origin = [0.0f32; 3];
+        for i in 0..3 {
+            translated_origin[i] = (bases[i] as f32) * inverse_scale + origin[i];
+        }
+        let projection = ((direction[1] as f64 * translated_origin[1] as f64
+            + direction[0] as f64 * translated_origin[0] as f64)
+            + direction[2] as f64 * translated_origin[2] as f64) as f32;
+        let cell_size = (1i32.wrapping_shl(shift as u32)) as f64;
+        let lo_projected = (min_distance as f64 - projection as f64) * scale as f64 / cell_size;
+        let hi_projected = (max_distance as f64 - projection as f64) * scale as f64 / cell_size;
+        let (stretch, norm) = match num_nonzero {
+            2 => (1.4142135381698608f64, 0.5f64),
+            3 => (1.7320507764816284f64, 0.3333333432674408f64),
+            _ => (1.0f64, 1.0f64),
+        };
+        let mut lo_scaled = lo_projected * stretch;
+        let mut hi_scaled = hi_projected * stretch;
+        if num_negative != 0 {
+            let raise = (num_negative * 255) as f64;
+            lo_scaled += raise;
+            hi_scaled += raise;
+        }
+        *lo = clamp_edge_value(float_to_int_floor_carry_defect((lo_scaled * norm) as f32));
+        *hi = clamp_edge_value(float_to_int_floor_carry_defect((hi_scaled * norm) as f32) + 1);
     }
 
     /// Writes a branch opcode: when the span is small and the jump
@@ -1168,18 +1274,22 @@ impl DefaultAssembler {
 
     /// The pre-step run before descending into an internal node: when
     /// the node's kind is 1, the child scale is solved first; the
-    /// limits adjustment always runs.
+    /// limits adjustment always runs. Returns the child-scale
+    /// solution (not solved, and so not `ok`, for other node kinds),
+    /// which the caller turns into the internal node's packet.
     pub fn assemble_pre_step(
         &mut self,
         node: &MoppNode,
         parent: &ScaleSource,
         child: &mut ScaleTarget,
         limits: (&NodeLimits, &NodeLimits, &mut NodeLimits),
-    ) {
+    ) -> ScaleSolution {
+        let mut solution = ScaleSolution::default();
         if node.node_kind == 1 {
-            solve_child_scale(parent, child);
+            solution = solve_child_scale(parent, child);
         }
         adjust_limits(limits.0, limits.1, limits.2);
+        solution
     }
 
     /// Assembles a subtree: terminals directly, internal nodes by
@@ -1210,7 +1320,8 @@ impl DefaultAssembler {
         let mut limits_c = NodeLimits::default();
         let limits = (&limits_a, &limits_b, &mut limits_c);
         let node_snapshot = nodes[node_index].clone();
-        self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
+        let solution =
+            self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
         current_info.apply_scale_target(&child_target);
         if let Some(right) = nodes[node_index].child_max {
             let mut child_info =
@@ -1225,7 +1336,8 @@ impl DefaultAssembler {
             self.release_subtree(nodes, left);
         }
         let second = nodes[node_index].child_min.unwrap_or(node_index);
-        self.assemble_internal_node(nodes, node_index, second, node_index, None);
+        let packet = packet_from_solution(&solution);
+        self.assemble_internal_node(nodes, node_index, second, node_index, packet.as_ref());
         self.code.pos - start
     }
 
@@ -1487,7 +1599,8 @@ impl DefaultAssembler {
         let limits_b = NodeLimits::default();
         let mut limits_c = NodeLimits::default();
         let limits = (&limits_a, &limits_b, &mut limits_c);
-        self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
+        let solution =
+            self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
         region.context_value = parent_info.context_value;
 
         let low = nodes[node_index].child_min;
@@ -1530,7 +1643,8 @@ impl DefaultAssembler {
 
         let split_start = self.code.pos;
         let second = nodes[node_index].child_min.unwrap_or(node_index);
-        self.assemble_internal_node(nodes, node_index, second, node_index, None);
+        let packet = packet_from_solution(&solution);
+        self.assemble_internal_node(nodes, node_index, second, node_index, packet.as_ref());
         let split_size = self.code.pos - split_start;
 
         let mut merged: Vec<i32> = Vec::new();
@@ -2219,7 +2333,8 @@ impl DefaultAssembler {
         let limits_b = NodeLimits::default();
         let mut limits_c = NodeLimits::default();
         let limits = (&limits_a, &limits_b, &mut limits_c);
-        self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
+        let solution =
+            self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
         if let Some(right) = nodes[node_index].child_max {
             let mut child_info = AssemblerNodeInfo::new_child(info, &nodes[right], &self.code_info);
             self.assemble_sub_node_into_chunks(
@@ -2245,7 +2360,8 @@ impl DefaultAssembler {
             );
         }
         let second = nodes[node_index].child_min.unwrap_or(node_index);
-        self.assemble_internal_node(nodes, node_index, second, node_index, None);
+        let packet = packet_from_solution(&solution);
+        self.assemble_internal_node(nodes, node_index, second, node_index, packet.as_ref());
     }
 
     /// Counts the chunk points under a node: a terminal assembles
@@ -2304,7 +2420,8 @@ impl DefaultAssembler {
         let limits_b = NodeLimits::default();
         let mut limits_c = NodeLimits::default();
         let limits = (&limits_a, &limits_b, &mut limits_c);
-        self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
+        let solution =
+            self.assemble_pre_step(&node_snapshot, &parent_source, &mut child_target, limits);
 
         let mut max_prims: Vec<u32> = Vec::new();
         let (max_size, mut max_cost) = if let Some(high) = nodes[node_index].child_max {
@@ -2331,7 +2448,8 @@ impl DefaultAssembler {
 
         let split_start = self.code.pos;
         let second = nodes[node_index].child_min.unwrap_or(node_index);
-        self.assemble_internal_node(nodes, node_index, second, node_index, None);
+        let packet = packet_from_solution(&solution);
+        self.assemble_internal_node(nodes, node_index, second, node_index, packet.as_ref());
         let split_size = self.code.pos - split_start;
 
         let mut merged: Vec<i32> = Vec::new();
@@ -2741,4 +2859,277 @@ pub fn pre_calc_scale(
         }
     }
     min_level
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AssemblerNodeInfo, DefaultAssembler, ReverseCodeStream};
+    use super::super::{CodeInfo, Extent, MoppNode};
+
+    /// An assembler whose offset/scale values are the given four.
+    fn assembler_with_offset(offset: [f32; 4]) -> DefaultAssembler {
+        let mut assembler = DefaultAssembler::default();
+        assembler.code_info = CodeInfo { offset };
+        assembler
+    }
+
+    /// A two-node arena: node 0 carries the split direction and corner
+    /// distances, node 1 is the region node carrying the shift and
+    /// bases the edge quantization reads.
+    fn edge_nodes(
+        direction: [f32; 3],
+        min_distance: f32,
+        max_distance: f32,
+        shift: i32,
+        bases: [i32; 3],
+    ) -> Vec<MoppNode> {
+        vec![
+            MoppNode {
+                split_direction: direction,
+                min_corner_distance: min_distance,
+                max_corner_distance: max_distance,
+                ..Default::default()
+            },
+            MoppNode {
+                bits_shift: shift,
+                range_bases: bases,
+                ..Default::default()
+            },
+        ]
+    }
+
+    fn run_edge_range(
+        assembler: &DefaultAssembler,
+        direction: [f32; 3],
+        min_distance: f32,
+        max_distance: f32,
+        shift: i32,
+        bases: [i32; 3],
+    ) -> (i32, i32) {
+        let nodes = edge_nodes(direction, min_distance, max_distance, shift, bases);
+        let (mut lo, mut hi) = (0i32, 0i32);
+        assembler.edge_range(&nodes, 0, 1, &mut lo, &mut hi);
+        (lo, hi)
+    }
+
+    #[test]
+    fn edge_range_single_axis_along_positive_x() {
+        // One nonzero component: (15.5 - 10) * 2 = 11 -> (11 - 4) >> 1
+        // = 3; (18.25 - 10) * 2 = 16.5 -> 16 -> ((16 - 4) >> 1) + 1 = 7.
+        let assembler = assembler_with_offset([10.0, 20.0, 30.0, 2.0]);
+        let (lo, hi) = run_edge_range(&assembler, [1.0, 0.0, 0.0], 15.5, 18.25, 1, [4, 0, 0]);
+        assert_eq!((lo, hi), (3, 7));
+    }
+
+    #[test]
+    fn edge_range_single_axis_along_negative_y() {
+        // The axis is the nonzero component's index (1), and its sign
+        // does not change the single-axis quantization: (25 - 20) * 2
+        // = 10 -> (10 - 2) >> 2 = 2; (29 - 20) * 2 = 18 -> ((18 - 2)
+        // >> 2) + 1 = 5.
+        let assembler = assembler_with_offset([10.0, 20.0, 30.0, 2.0]);
+        let (lo, hi) = run_edge_range(&assembler, [0.0, -1.0, 0.0], 25.0, 29.0, 2, [0, 2, 0]);
+        assert_eq!((lo, hi), (2, 5));
+    }
+
+    #[test]
+    fn edge_range_two_component_projection() {
+        // Two nonzero components, zero origin and bases: the
+        // projection is 0, so the distances 10 and 20 are stretched
+        // by sqrt(2) and halved: 7.07 -> 7 and 14.14 -> 14, + 1 = 15.
+        let assembler = assembler_with_offset([0.0, 0.0, 0.0, 1.0]);
+        let (lo, hi) = run_edge_range(&assembler, [1.0, 1.0, 0.0], 10.0, 20.0, 0, [0, 0, 0]);
+        assert_eq!((lo, hi), (7, 15));
+    }
+
+    #[test]
+    fn edge_range_negative_component_raises_by_255() {
+        // One negative component raises both projected values by 255
+        // before the norm: (14.14 + 255) / 2 = 134.57 -> 134 and
+        // (28.28 + 255) / 2 = 141.64 -> 141, + 1 = 142.
+        let assembler = assembler_with_offset([0.0, 0.0, 0.0, 1.0]);
+        let (lo, hi) = run_edge_range(&assembler, [-1.0, 1.0, 0.0], 10.0, 20.0, 0, [0, 0, 0]);
+        assert_eq!((lo, hi), (134, 142));
+    }
+
+    #[test]
+    fn edge_range_projection_against_translated_origin() {
+        // Bases [8, 16, 24] with inverse scale 0.5 translate the
+        // origin to [5, 10, 15]; the projection of [1, 1, 0] is 15.
+        // Cell size 2: (25 - 15) * 2 / 2 = 10 and (45 - 15) * 2 / 2 =
+        // 30, stretched by sqrt(2) and halved: 7.07 -> 7 and
+        // 21.21 -> 21, + 1 = 22.
+        let assembler = assembler_with_offset([1.0, 2.0, 3.0, 2.0]);
+        let (lo, hi) = run_edge_range(&assembler, [1.0, 1.0, 0.0], 25.0, 45.0, 1, [8, 16, 24]);
+        assert_eq!((lo, hi), (7, 22));
+    }
+
+    /// An internal node (index 0) with two children (indices 1 and 2)
+    /// whose code offsets are the given pair, plus the region fields
+    /// the edge quantization reads on the internal node itself.
+    fn branch_nodes(
+        min_distance: f32,
+        max_distance: f32,
+        shift: i32,
+        bases: [i32; 3],
+        child_offsets: (i32, i32),
+    ) -> Vec<MoppNode> {
+        vec![
+            MoppNode {
+                split_direction: [1.0, 0.0, 0.0],
+                min_corner_distance: min_distance,
+                max_corner_distance: max_distance,
+                bits_shift: shift,
+                range_bases: bases,
+                child_min: Some(1),
+                child_max: Some(2),
+                ..Default::default()
+            },
+            MoppNode {
+                code_offset: child_offsets.0,
+                ..Default::default()
+            },
+            MoppNode {
+                code_offset: child_offsets.1,
+                ..Default::default()
+            },
+        ]
+    }
+
+    #[test]
+    fn branch_compact_form_carries_quantized_edge_pair() {
+        // Edge pair (3, 7) as in the single-axis test; child offsets
+        // -5 and -3 make the compact form's spans 5 and 3. Emission
+        // order is [3, 0, 5, 0, 3, 7, 0x23]; the written region is in
+        // memory order (reversed).
+        let mut assembler = assembler_with_offset([10.0, 20.0, 30.0, 2.0]);
+        let mut nodes = branch_nodes(15.5, 18.25, 1, [4, 0, 0], (-5, -3));
+        let written = assembler.assemble_internal_node(&mut nodes, 0, 1, 0, None);
+        assert_eq!(written, 7);
+        assert_eq!(
+            assembler.code.written_region(),
+            &[0x23, 7, 3, 0, 5, 0, 3]
+        );
+    }
+
+    #[test]
+    fn branch_single_step_form_when_edge_span_is_one() {
+        // Distances 13.75 and 13.75 quantize to the pair (3, 4): a
+        // span of exactly one selects the single-step form, emitting
+        // the delta 0, the low edge value and the direction opcode
+        // 0x20 (memory order reversed).
+        let mut assembler = assembler_with_offset([10.0, 20.0, 30.0, 2.0]);
+        let mut nodes = branch_nodes(13.75, 13.75, 0, [4, 0, 0], (0, 0));
+        let written = assembler.assemble_internal_node(&mut nodes, 0, 1, 0, None);
+        assert_eq!(written, 3);
+        assert_eq!(assembler.code.written_region(), &[0x20, 3, 0]);
+    }
+
+    /// A three-node tree for the packet wiring tests: an internal
+    /// node (index 0) of the given kind with two terminal children
+    /// whose extents span 20 units per axis, plus the parent/current
+    /// infos the scale solve reads (parent resolution 4, child
+    /// extents [[32, 100], [48, 100], [16, 100]] with 8 significant
+    /// bits, which solves to count 4 and quantized [2, 3, 1] when the
+    /// solve runs).
+    fn packet_tree(node_kind: u8) -> (Vec<MoppNode>, AssemblerNodeInfo, AssemblerNodeInfo) {
+        let extent = Extent {
+            min: 0.0,
+            max: 20.0,
+        };
+        let nodes = vec![
+            MoppNode {
+                split_direction: [1.0, 0.0, 0.0],
+                node_kind,
+                child_min: Some(1),
+                child_max: Some(2),
+                ..Default::default()
+            },
+            MoppNode {
+                is_terminal: true,
+                extents: [extent, extent, extent],
+                ..Default::default()
+            },
+            MoppNode {
+                is_terminal: true,
+                extents: [extent, extent, extent],
+                ..Default::default()
+            },
+        ];
+        let parent_info = AssemblerNodeInfo {
+            current_bits_resolution: 4,
+            ..Default::default()
+        };
+        let current_info = AssemblerNodeInfo {
+            max_extents_significant_bits: 8,
+            extents: [[32, 100], [48, 100], [16, 100]],
+            ..Default::default()
+        };
+        (nodes, parent_info, current_info)
+    }
+
+    #[test]
+    fn packet_bytes_follow_branch_when_child_scale_solves() {
+        // Kind 1: the pre-step solve succeeds (count 4, quantized
+        // [2, 3, 1]), so after the two terminal bytes (0x30 each) and
+        // the compact branch form for the edge pair (0, 1), the packet
+        // bytes are emitted in the order 1, 3, 2, 4 — first in memory
+        // order.
+        let mut assembler = assembler_with_offset([0.0, 0.0, 0.0, 1.0]);
+        let (mut nodes, parent_info, mut current_info) = packet_tree(1);
+        let written = assembler.assemble_sub_node(&mut nodes, 0, &parent_info, &mut current_info);
+        assert_eq!(written, 13);
+        assert_eq!(
+            assembler.code.written_region(),
+            &[4, 2, 3, 1, 0x23, 1, 0, 0, 2, 0, 2, 0x30, 0x30]
+        );
+    }
+
+    #[test]
+    fn packet_bytes_absent_when_child_scale_not_solved() {
+        // Kind 0: the pre-step never solves, so the internal node is
+        // assembled with no packet — only the terminal bytes and the
+        // branch form remain.
+        let mut assembler = assembler_with_offset([0.0, 0.0, 0.0, 1.0]);
+        let (mut nodes, parent_info, mut current_info) = packet_tree(0);
+        let written = assembler.assemble_sub_node(&mut nodes, 0, &parent_info, &mut current_info);
+        assert_eq!(written, 9);
+        assert_eq!(
+            assembler.code.written_region(),
+            &[0x23, 1, 0, 0, 2, 0, 2, 0x30, 0x30]
+        );
+    }
+
+    /// Writes one size value into a fresh stream and returns the
+    /// written region in memory order. The stream is filled backwards,
+    /// so the opcode byte (written last) appears first in the region.
+    fn size_bytes(value: u32) -> Vec<u8> {
+        let mut stream = ReverseCodeStream::new(0);
+        stream.write_size_value(value);
+        stream.written_region().to_vec()
+    }
+
+    #[test]
+    fn size_value_byte_tier_below_0x100() {
+        // Byte form: the value byte, then opcode 9.
+        assert_eq!(size_bytes(0), vec![9, 0]);
+        assert_eq!(size_bytes(0x40), vec![9, 0x40]);
+        assert_eq!(size_bytes(0xff), vec![9, 0xff]);
+    }
+
+    #[test]
+    fn size_value_short_tier_from_0x100_to_0xffff() {
+        // Short form: value low byte, value high byte, then opcode 0xa.
+        assert_eq!(size_bytes(0x100), vec![0xa, 0x01, 0x00]);
+        assert_eq!(size_bytes(0x1234), vec![0xa, 0x12, 0x34]);
+        assert_eq!(size_bytes(0xffff), vec![0xa, 0xff, 0xff]);
+    }
+
+    #[test]
+    fn size_value_int_tier_from_0x10000() {
+        // Int form: the value's four bytes low to high, then opcode 0xb.
+        assert_eq!(size_bytes(0x10000), vec![0xb, 0x00, 0x01, 0x00, 0x00]);
+        assert_eq!(size_bytes(0x12345678), vec![0xb, 0x12, 0x34, 0x56, 0x78]);
+        assert_eq!(size_bytes(0xffffffff), vec![0xb, 0xff, 0xff, 0xff, 0xff]);
+    }
 }
