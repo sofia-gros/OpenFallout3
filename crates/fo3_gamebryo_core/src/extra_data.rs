@@ -4604,6 +4604,64 @@ impl ExtraDataList {
         entry.position = position;
     }
 
+    /// Package setter: with a null package, an existing entry is
+    /// removed and an absent one is a no-op. With a non-null package
+    /// the call first passes a gate made of checks on the package
+    /// object itself, in this order: when the first check holds and
+    /// the package's type byte is not 1 the call returns; when the
+    /// second check holds the call returns; and when the type byte
+    /// is 0x18 or 0x17 the call returns. Those checks and the type
+    /// byte are the package object's own state, not list state, so
+    /// the caller supplies them (`first_package_check`,
+    /// `second_package_check`, `package_type`); the gate is skipped
+    /// entirely for a null package. Past the gate, the six values
+    /// are written to the entry, creating it when absent. The
+    /// entry's serialized-length field has no counterpart in the
+    /// canon object, so the create path constructs it as zero and
+    /// the update path leaves it untouched.
+    pub fn set_package(
+        &mut self,
+        package: FormRef,
+        value: i32,
+        options: i32,
+        flag_18: bool,
+        flag_19: bool,
+        flag_1a: bool,
+        first_package_check: bool,
+        second_package_check: bool,
+        package_type: u8,
+    ) {
+        if package != 0 {
+            if first_package_check && package_type != 1 {
+                return;
+            }
+            if second_package_check {
+                return;
+            }
+            if package_type == 0x18 || package_type == 0x17 {
+                return;
+            }
+        }
+        if package == 0 {
+            if self.get_extra_package().is_some() {
+                self.remove_entry_of_type(0x19);
+            }
+            return;
+        }
+        if let Some(v) = self.get_extra_package_mut() {
+            v.package_data = package;
+            v.field_10 = value;
+            v.field_14 = options;
+            v.flag_18 = flag_18;
+            v.flag_19 = flag_19;
+            v.flag_1a = flag_1a;
+            return;
+        }
+        self.add(ExtraData::ExtraPackage(ExtraPackage::new(
+            package, 0, value, options, flag_18, flag_19, flag_1a,
+        )));
+    }
+
     /// Starting-position setter: returns the existing entry unchanged
     /// when present; otherwise creates it from the supplied rotation
     /// and position triples (copied from the source reference by the
@@ -13142,5 +13200,109 @@ mod bespoke7_get_or_create_tests {
         list.update_lit_water_ref(303, false);
         list.update_lit_water_ref(301, false);
         assert!(!list.has_type(0x85));
+    }
+}
+
+#[cfg(test)]
+mod bespoke8a_get_or_create_tests {
+    use super::*;
+
+    fn count_of_type(list: &ExtraDataList, type_id: u8) -> usize {
+        list.entries().iter().filter(|e| e.type_id() == type_id).count()
+    }
+
+    #[test]
+    fn package_gate_first_check_with_non_one_type_leaves_list_untouched() {
+        let mut list = ExtraDataList::new();
+        list.set_package(0x1111, 10, 20, true, false, true, false, false, 0);
+        assert_eq!(count_of_type(&list, 0x19), 1);
+        // First check holds and the type byte is not 1: the call
+        // returns before the lookup, so the entry keeps its values
+        // and no new entry appears.
+        list.set_package(0x2222, 30, 40, false, true, false, true, false, 2);
+        assert_eq!(count_of_type(&list, 0x19), 1);
+        let v = list.get_extra_package().unwrap();
+        assert_eq!(v.package_data, 0x1111);
+        assert_eq!(v.field_10, 10);
+        assert_eq!(v.field_14, 20);
+        assert!(v.flag_18 && !v.flag_19 && v.flag_1a);
+    }
+
+    #[test]
+    fn package_gate_first_check_with_type_one_proceeds() {
+        let mut list = ExtraDataList::new();
+        list.set_package(0x1111, 10, 20, true, false, true, true, false, 1);
+        assert_eq!(count_of_type(&list, 0x19), 1);
+        assert_eq!(list.get_extra_package().map(|v| v.package_data), Some(0x1111));
+    }
+
+    #[test]
+    fn package_gate_second_check_returns_without_creating() {
+        let mut list = ExtraDataList::new();
+        list.set_package(0x1111, 10, 20, true, false, true, false, true, 0);
+        assert_eq!(list.count(), 0);
+        assert!(!list.has_type(0x19));
+    }
+
+    #[test]
+    fn package_gate_type_0x18_returns_without_creating() {
+        let mut list = ExtraDataList::new();
+        list.set_package(0x1111, 10, 20, true, false, true, false, false, 0x18);
+        assert_eq!(list.count(), 0);
+        assert!(!list.has_type(0x19));
+    }
+
+    #[test]
+    fn package_gate_type_0x17_returns_without_creating() {
+        let mut list = ExtraDataList::new();
+        list.set_package(0x1111, 10, 20, true, false, true, false, false, 0x17);
+        assert_eq!(list.count(), 0);
+        assert!(!list.has_type(0x19));
+    }
+
+    #[test]
+    fn package_absent_creates_entry_holding_all_six_fields() {
+        let mut list = ExtraDataList::new();
+        list.set_package(0xABCD, -7, 42, true, true, false, false, false, 0);
+        assert_eq!(count_of_type(&list, 0x19), 1);
+        let v = list.get_extra_package().unwrap();
+        assert_eq!(v.package_data, 0xABCD);
+        assert_eq!(v.field_10, -7);
+        assert_eq!(v.field_14, 42);
+        assert!(v.flag_18 && v.flag_19 && !v.flag_1a);
+        assert_eq!(v.package_data_serialized_len, 0);
+    }
+
+    #[test]
+    fn package_present_stores_all_six_fields() {
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraPackage(ExtraPackage::new(
+            0x1111, 7, 1, 2, false, false, false,
+        )));
+        list.set_package(0x2222, -3, 99, true, false, true, false, false, 0);
+        assert_eq!(count_of_type(&list, 0x19), 1);
+        let v = list.get_extra_package().unwrap();
+        assert_eq!(v.package_data, 0x2222);
+        assert_eq!(v.field_10, -3);
+        assert_eq!(v.field_14, 99);
+        assert!(v.flag_18 && !v.flag_19 && v.flag_1a);
+        // The serialized-length field is not one of the six stored
+        // values, so the update path leaves it as it was.
+        assert_eq!(v.package_data_serialized_len, 7);
+    }
+
+    #[test]
+    fn package_null_removes_present_entry_and_ignores_gate_inputs() {
+        let mut list = ExtraDataList::new();
+        // Null package with no entry: a no-op.
+        list.set_package(0, 10, 20, true, false, true, true, true, 0x18);
+        assert_eq!(list.count(), 0);
+        list.set_package(0x1111, 10, 20, true, false, true, false, false, 0);
+        assert_eq!(count_of_type(&list, 0x19), 1);
+        // The gate is skipped for a null package, so even inputs
+        // that would block a non-null call still remove the entry.
+        list.set_package(0, 30, 40, false, true, false, true, true, 0x17);
+        assert!(!list.has_type(0x19));
+        assert_eq!(list.count(), 0);
     }
 }
