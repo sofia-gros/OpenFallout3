@@ -2088,6 +2088,7 @@ impl ExtraData {
             ExtraData::ExtraDataValue20(v) if byte_offset == 0xC => Some(v.value as u32),
             ExtraData::ExtraOwnership(v) if byte_offset == 0xC => Some(v.owner),
             ExtraData::ExtraGlobal(v) if byte_offset == 0xC => Some(v.global),
+            ExtraData::ExtraIntValue23(v) if byte_offset == 0xC => Some(v.value as u32),
             ExtraData::ExtraPoison(v) if byte_offset == 0xC => Some(v.poison),
             ExtraData::ExtraHeadingTarget(v) if byte_offset == 0xC => Some(v.target),
             ExtraData::ExtraRagDollData(v) if byte_offset == 0xC => Some(v.data),
@@ -2153,6 +2154,28 @@ impl ExtraData {
             ExtraData::ExtraPair57(v) if byte_offset == 0xC => Some(v.data),
             ExtraData::ExtraDataValue65(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue66(v) if byte_offset == 0xC => Some(v.value),
+            _ => None,
+        }
+    }
+
+    /// The payload float at the given entry-relative byte offset,
+    /// when this entry's class holds a float field at that offset.
+    /// Offsets are entry-relative: the payload starts at 0x0C, so
+    /// 0x0C is the first payload float. Classes whose payload word
+    /// at the offset is not a single float field return None, as do
+    /// offsets past the class's float fields. This projection is
+    /// separate from `payload_dword_at` on purpose: these classes'
+    /// payload words are floats, not dwords, and the dword
+    /// projection keeps returning None for them.
+    pub fn payload_float_at(&self, byte_offset: usize) -> Option<f32> {
+        match self {
+            ExtraData::ExtraHealthPercentage(v) if byte_offset == 0xC => Some(v.health),
+            ExtraData::ExtraHealthPerc(v) if byte_offset == 0xC => Some(v.health_perc),
+            ExtraData::ExtraFloatValue27(v) if byte_offset == 0xC => Some(v.value),
+            ExtraData::ExtraCharge(v) if byte_offset == 0xC => Some(v.charge),
+            ExtraData::ExtraHealth(v) if byte_offset == 0xC => Some(v.health),
+            ExtraData::ExtraRadius(v) if byte_offset == 0xC => Some(v.radius),
+            ExtraData::ExtraRadiation(v) if byte_offset == 0xC => Some(v.radiation),
             _ => None,
         }
     }
@@ -2358,6 +2381,166 @@ impl ExtraData {
             (ExtraData::ExtraDataValue52(a), ExtraData::ExtraDataValue52(b)) => a != b,
             _ => true,
         }
+    }
+
+    /// The cast step of the cast-compare family: it succeeds only
+    /// when the other entry is present and its type byte is exactly
+    /// the kind's type byte, and yields the entry itself. A missing
+    /// entry, or an entry of any other kind, fails the cast.
+    fn cast_to_kind<'a>(other: Option<&'a ExtraData>, kind_type: u8) -> Option<&'a ExtraData> {
+        match other {
+            Some(e) if e.type_id() == kind_type => Some(e),
+            _ => None,
+        }
+    }
+
+    /// The base comparison of the cast-compare family, always run
+    /// on the original (uncast) argument: a missing entry differs,
+    /// otherwise the two entries' type bytes are compared for
+    /// inequality. Nothing else is compared at this step.
+    fn base_differs(&self, other: Option<&ExtraData>) -> bool {
+        match other {
+            None => true,
+            Some(e) => self.type_id() != e.type_id(),
+        }
+    }
+
+    /// The cast-compare sequence for the kinds whose payload word
+    /// is a dword: cast the other entry to the kind (a failed cast
+    /// differs), run the base comparison on the original argument
+    /// (a difference differs), then compare the payload dword at
+    /// +0x0C in full, all 32 bits. The steps run in exactly this
+    /// order; the sequence is deliberately not collapsed into the
+    /// generic per-type comparison, which has no cast step and so
+    /// would report equality for two entries that share a type
+    /// other than the kind's.
+    fn differs_from_kind_dword(&self, other: Option<&ExtraData>, kind_type: u8) -> bool {
+        let cast = match Self::cast_to_kind(other, kind_type) {
+            Some(e) => e,
+            None => return true,
+        };
+        if self.base_differs(other) {
+            return true;
+        }
+        self.payload_dword_at(0xC) != cast.payload_dword_at(0xC)
+    }
+
+    /// The cast-compare sequence for the kinds whose payload word
+    /// is a float: cast, then the base comparison on the original
+    /// argument, then the payload float at +0x0C under the
+    /// unordered float comparison. The entries differ unless the
+    /// floats are ordered-equal: a NaN on either side differs (even
+    /// when both NaN bit patterns are identical), while +0.0 and
+    /// -0.0 compare equal. This is exactly the behaviour of the
+    /// Rust `f32` inequality operator, and deliberately not a
+    /// bit-pattern comparison.
+    fn differs_from_kind_float(&self, other: Option<&ExtraData>, kind_type: u8) -> bool {
+        let cast = match Self::cast_to_kind(other, kind_type) {
+            Some(e) => e,
+            None => return true,
+        };
+        if self.base_differs(other) {
+            return true;
+        }
+        self.payload_float_at(0xC) != cast.payload_float_at(0xC)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// original-reference comparison (kind type byte 32, payload
+    /// dword compared in full).
+    pub fn differs_from_original_reference(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 32)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// ownership comparison (kind type byte 33, payload dword
+    /// compared in full).
+    pub fn differs_from_ownership(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 33)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// global comparison (kind type byte 34, payload dword
+    /// compared in full).
+    pub fn differs_from_global(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 34)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// rank comparison (kind type byte 35, payload dword compared
+    /// in full).
+    pub fn differs_from_rank(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 35)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// script comparison (kind type byte 13, payload dword
+    /// compared in full).
+    pub fn differs_from_script(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 13)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// encounter-zone comparison (kind type byte 116, payload
+    /// dword compared in full).
+    pub fn differs_from_encounter_zone(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 116)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// combat-style comparison (kind type byte 105, payload dword
+    /// compared in full).
+    pub fn differs_from_combat_style(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_dword(other, 105)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// health comparison (kind type byte 37, payload float under
+    /// the unordered float comparison).
+    pub fn differs_from_health(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_float(other, 37)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// health-percentage comparison (kind type byte 122, payload
+    /// float under the unordered float comparison).
+    pub fn differs_from_health_percentage(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_float(other, 122)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// time-left comparison (kind type byte 39, payload float
+    /// under the unordered float comparison).
+    pub fn differs_from_time_left(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_float(other, 39)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// charge comparison (kind type byte 40, payload float under
+    /// the unordered float comparison).
+    pub fn differs_from_charge(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_float(other, 40)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// scale comparison (kind type byte 48, payload float under
+    /// the unordered float comparison).
+    pub fn differs_from_scale(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_float(other, 48)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// radius comparison (kind type byte 92, payload float under
+    /// the unordered float comparison).
+    pub fn differs_from_radius(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_float(other, 92)
+    }
+
+    /// Whether this entry differs from the other entry under the
+    /// radiation comparison (kind type byte 93, payload float
+    /// under the unordered float comparison).
+    pub fn differs_from_radiation(&self, other: Option<&ExtraData>) -> bool {
+        self.differs_from_kind_float(other, 93)
     }
 }
 
@@ -6294,5 +6477,268 @@ mod gd_ge_gf_gg_rehome_tests {
             assert!(FIELD_REF_TABLE.iter().all(|row| row.1 != *excluded));
         }
         assert_eq!(FIELD_REF_TABLE.len(), 6);
+    }
+}
+
+#[cfg(test)]
+mod gh_rehome_tests {
+    use super::*;
+
+    /// One cast-compare wrapper under test: the row's kind type
+    /// byte paired with the wrapper as a function pointer.
+    type CompareFn = fn(&ExtraData, Option<&ExtraData>) -> bool;
+
+    /// The seven dword-payload cast-compares, keyed by kind type
+    /// byte.
+    const COMPARE_DWORD_TABLE: &[(u8, CompareFn)] = &[
+        (32, ExtraData::differs_from_original_reference),
+        (33, ExtraData::differs_from_ownership),
+        (34, ExtraData::differs_from_global),
+        (35, ExtraData::differs_from_rank),
+        (13, ExtraData::differs_from_script),
+        (116, ExtraData::differs_from_encounter_zone),
+        (105, ExtraData::differs_from_combat_style),
+    ];
+
+    /// The seven float-payload cast-compares, keyed by kind type
+    /// byte. Note the type bytes are the identity of each row: the
+    /// entry class holding type byte 37's float is not the class
+    /// holding type byte 48's, whatever their names suggest.
+    const COMPARE_FLOAT_TABLE: &[(u8, CompareFn)] = &[
+        (37, ExtraData::differs_from_health),
+        (122, ExtraData::differs_from_health_percentage),
+        (39, ExtraData::differs_from_time_left),
+        (40, ExtraData::differs_from_charge),
+        (48, ExtraData::differs_from_scale),
+        (92, ExtraData::differs_from_radius),
+        (93, ExtraData::differs_from_radiation),
+    ];
+
+    /// Build the dword-kind entry for a type byte, storing `bits`
+    /// in the payload dword at +0x0C (bit-reinterpreted into the
+    /// signed fields of the two signed kinds).
+    fn dword_entry(data_type: u8, bits: u32) -> ExtraData {
+        match data_type {
+            32 => ExtraData::ExtraDataValue20(ExtraDataValue20::new(bits as i32)),
+            33 => ExtraData::ExtraOwnership(ExtraOwnership::new(bits)),
+            34 => ExtraData::ExtraGlobal(ExtraGlobal::new(bits)),
+            35 => ExtraData::ExtraIntValue23(ExtraIntValue23::new(bits as i32)),
+            13 => ExtraData::ExtraScript(ExtraScript::new(bits, 0)),
+            116 => ExtraData::ExtraDataValue74(ExtraDataValue74::new(bits)),
+            105 => ExtraData::ExtraDataValue69(ExtraDataValue69::new(bits)),
+            _ => panic!("not a dword cast-compare kind: {data_type}"),
+        }
+    }
+
+    /// Build the float-kind entry for a type byte, storing the
+    /// float whose bit pattern is `bits` in the payload float at
+    /// +0x0C, so NaN and signed-zero patterns are planted exactly.
+    fn float_entry(data_type: u8, bits: u32) -> ExtraData {
+        let value = f32::from_bits(bits);
+        match data_type {
+            37 => ExtraData::ExtraHealthPercentage(ExtraHealthPercentage::new(value)),
+            122 => ExtraData::ExtraHealthPerc(ExtraHealthPerc::new(value)),
+            39 => ExtraData::ExtraFloatValue27(ExtraFloatValue27::new(value)),
+            40 => ExtraData::ExtraCharge(ExtraCharge::new(value)),
+            48 => ExtraData::ExtraHealth(ExtraHealth::new(value)),
+            92 => ExtraData::ExtraRadius(ExtraRadius::new(value)),
+            93 => ExtraData::ExtraRadiation(ExtraRadiation::new(value)),
+            _ => panic!("not a float cast-compare kind: {data_type}"),
+        }
+    }
+
+    /// An entry of a kind that is none of the fourteen cast-compare
+    /// kinds (type byte 36), planted holding the low word of
+    /// `bits` in its count field. The cast rejects it on its type
+    /// byte alone, before either payload is read.
+    fn wrong_kind_entry(bits: u32) -> ExtraData {
+        ExtraData::ExtraCount(ExtraCount::new(bits as u16 as i16))
+    }
+
+    #[test]
+    fn compare_tables_cover_every_row() {
+        assert_eq!(COMPARE_DWORD_TABLE.len(), 7);
+        assert_eq!(COMPARE_FLOAT_TABLE.len(), 7);
+        let mut types: Vec<u8> = COMPARE_DWORD_TABLE
+            .iter()
+            .chain(COMPARE_FLOAT_TABLE.iter())
+            .map(|(data_type, _)| *data_type)
+            .collect();
+        types.sort_unstable();
+        types.dedup();
+        assert_eq!(types.len(), 14);
+        // Each builder plants an entry of exactly its table type
+        // byte, so the tables and builders cannot drift apart.
+        for (data_type, _) in COMPARE_DWORD_TABLE {
+            assert_eq!(dword_entry(*data_type, 0).type_id(), *data_type);
+        }
+        for (data_type, _) in COMPARE_FLOAT_TABLE {
+            assert_eq!(float_entry(*data_type, 0).type_id(), *data_type);
+        }
+    }
+
+    #[test]
+    fn every_dword_compare_matches_on_equal_payload() {
+        let payload = 0x89AB_CDEF;
+        for (data_type, compare) in COMPARE_DWORD_TABLE {
+            let receiver = dword_entry(*data_type, payload);
+            let argument = dword_entry(*data_type, payload);
+            assert!(!compare(&receiver, Some(&argument)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_dword_compare_differs_on_unequal_payload() {
+        // A difference in the lowest bit and a difference in the
+        // highest bit only: the payload comparison is a full
+        // 32-bit equality, so both must report a difference.
+        for (data_type, compare) in COMPARE_DWORD_TABLE {
+            let receiver = dword_entry(*data_type, 0x89AB_CDEF);
+            let low_bit = dword_entry(*data_type, 0x89AB_CDEE);
+            assert!(compare(&receiver, Some(&low_bit)), "type {data_type}");
+            let high_bit = dword_entry(*data_type, 0x09AB_CDEF);
+            assert!(compare(&receiver, Some(&high_bit)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_compare_differs_when_other_absent_or_wrong_kind() {
+        // A missing other entry fails the cast, and so does an
+        // entry of a wrong kind: both differ outright, whatever
+        // payload the wrong-kind entry was planted with.
+        for (data_type, compare) in COMPARE_DWORD_TABLE {
+            let receiver = dword_entry(*data_type, 0x89AB_CDEF);
+            assert!(compare(&receiver, None), "type {data_type}");
+            let wrong = wrong_kind_entry(0x89AB_CDEF);
+            assert!(compare(&receiver, Some(&wrong)), "type {data_type}");
+        }
+        for (data_type, compare) in COMPARE_FLOAT_TABLE {
+            let receiver = float_entry(*data_type, 0x3FC0_0000);
+            assert!(compare(&receiver, None), "type {data_type}");
+            let wrong = wrong_kind_entry(0x3FC0_0000);
+            assert!(compare(&receiver, Some(&wrong)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_compare_differs_when_receiver_type_differs() {
+        // The receiver is of a wrong kind and the argument is of
+        // the row's kind: the cast inspects only the argument and
+        // passes, so the base comparison on the original argument
+        // is what reports the difference.
+        for (data_type, compare) in COMPARE_DWORD_TABLE {
+            let receiver = wrong_kind_entry(0x89AB_CDEF);
+            let argument = dword_entry(*data_type, 0x89AB_CDEF);
+            assert!(compare(&receiver, Some(&argument)), "type {data_type}");
+        }
+        for (data_type, compare) in COMPARE_FLOAT_TABLE {
+            let receiver = wrong_kind_entry(0x3FC0_0000);
+            let argument = float_entry(*data_type, 0x3FC0_0000);
+            assert!(compare(&receiver, Some(&argument)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_float_compare_matches_on_equal_value() {
+        for (data_type, compare) in COMPARE_FLOAT_TABLE {
+            let receiver = float_entry(*data_type, 0x3FC0_0000); // 1.5
+            let argument = float_entry(*data_type, 0x3FC0_0000);
+            assert!(!compare(&receiver, Some(&argument)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_float_compare_differs_on_unequal_value() {
+        for (data_type, compare) in COMPARE_FLOAT_TABLE {
+            let receiver = float_entry(*data_type, 0x3FC0_0000); // 1.5
+            let argument = float_entry(*data_type, 0x3FA0_0000); // 1.25
+            assert!(compare(&receiver, Some(&argument)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_float_compare_treats_signed_zeroes_as_equal() {
+        // +0.0 and -0.0 are ordered-equal under the float
+        // comparison even though their bit patterns differ; a
+        // bit-pattern comparison would wrongly report a difference.
+        for (data_type, compare) in COMPARE_FLOAT_TABLE {
+            let receiver = float_entry(*data_type, 0x0000_0000);
+            let argument = float_entry(*data_type, 0x8000_0000);
+            assert!(!compare(&receiver, Some(&argument)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn every_float_compare_differs_on_nan() {
+        // A NaN is unordered against everything, including a NaN
+        // with the identical bit pattern; a bit-pattern comparison
+        // would wrongly report equality for the identical pair.
+        let nan = 0x7FC0_0000;
+        for (data_type, compare) in COMPARE_FLOAT_TABLE {
+            let receiver = float_entry(*data_type, nan);
+            let same_nan = float_entry(*data_type, nan);
+            assert!(compare(&receiver, Some(&same_nan)), "type {data_type}");
+            let one_half = float_entry(*data_type, 0x3FC0_0000);
+            assert!(compare(&receiver, Some(&one_half)), "type {data_type}");
+            assert!(compare(&one_half, Some(&receiver)), "type {data_type}");
+        }
+    }
+
+    #[test]
+    fn float_projection_exposes_typed_field_for_every_float_kind() {
+        for (data_type, _) in COMPARE_FLOAT_TABLE {
+            let entry = float_entry(*data_type, 0x3FC0_0000); // 1.5
+            assert_eq!(entry.payload_float_at(0xC), Some(1.5), "type {data_type}");
+            // The projection reads the typed field itself, so a
+            // NaN bit pattern round-trips through it unchanged.
+            let nan_entry = float_entry(*data_type, 0x7FC0_0000);
+            assert_eq!(
+                nan_entry.payload_float_at(0xC).map(f32::to_bits),
+                Some(0x7FC0_0000),
+                "type {data_type}"
+            );
+            // No float is exposed at any other offset.
+            assert_eq!(entry.payload_float_at(0x10), None, "type {data_type}");
+        }
+        // The float projection does not leak onto non-float kinds.
+        let dword_entry = dword_entry(32, 0x3FC0_0000);
+        assert_eq!(dword_entry.payload_float_at(0xC), None);
+        let lock_entry = ExtraData::ExtraLock(ExtraLock::default());
+        assert_eq!(lock_entry.payload_float_at(0xC), None);
+    }
+
+    #[test]
+    fn compare_differs_when_both_entries_share_a_non_kind_type() {
+        // Receiver and argument share a type that is not the row's
+        // kind, with equal planted payloads: the cast still fails,
+        // so every wrapper reports a difference. A comparison that
+        // skipped the cast and compared the two entries directly
+        // would report equality here and fail this test.
+        for (_, compare) in COMPARE_DWORD_TABLE.iter().chain(COMPARE_FLOAT_TABLE.iter()) {
+            let receiver = wrong_kind_entry(0x89AB_CDEF);
+            let argument = wrong_kind_entry(0x89AB_CDEF);
+            assert!(compare(&receiver, Some(&argument)));
+        }
+    }
+
+    #[test]
+    fn rank_payload_dword_projects_through_new_arm() {
+        // The rank kind's signed field is read back as the full
+        // 32-bit pattern, most significant bit included.
+        let negative = ExtraData::ExtraIntValue23(ExtraIntValue23::new(-1));
+        assert_eq!(negative.payload_dword_at(0xC), Some(0xFFFF_FFFF));
+        let high_bit = ExtraData::ExtraIntValue23(ExtraIntValue23::new(0x89AB_CDEFu32 as i32));
+        assert_eq!(high_bit.payload_dword_at(0xC), Some(0x89AB_CDEF));
+    }
+
+    #[test]
+    fn dword_projection_unchanged_for_float_kinds() {
+        // The float kinds' payload words stay invisible to the
+        // dword projection: they are floats, exposed only through
+        // the float projection.
+        for (data_type, _) in COMPARE_FLOAT_TABLE {
+            let entry = float_entry(*data_type, 0x3FC0_0000);
+            assert_eq!(entry.payload_dword_at(0xC), None, "type {data_type}");
+        }
     }
 }
