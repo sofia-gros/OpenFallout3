@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! 並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ登録する。
-//! 本モジュールはその登録機構と、アドレス順で最初の 200 件の初期化関数
-//! (25 件ずつ 8 ブロック) を再現する。
+//! 本モジュールはその登録機構と、アドレス順で最初の 300 件の初期化関数
+//! (25 件ずつ 12 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1922,6 +1922,795 @@ pub fn initialize_setting_confidence_cowardly() {
     initialize_setting(&CONFIDENCE_COWARDLY);
 }
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、9 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static SPRAY_DECALS_DISTANCE: GameSetting = GameSetting::new(0x4280_0000, "fSprayDecalsDistance");
+
+static SPRAY_DECALS_GRAVITY: GameSetting = GameSetting::new(0x4300_0000, "fSprayDecalsGravity");
+
+static SPRAY_DECALS_DEBUG: GameSetting = GameSetting::new(0x0000_0000, "iSprayDecalsDebug");
+
+static HAND_TO_HAND_ICON: GameSetting =
+    GameSetting::new_string("Icons\\Weapons\\HandToHand.dds", "sHandToHandIcon");
+
+static MONTH_JANUARY: GameSetting =
+    GameSetting::new_string("January", "sMonthJanuary");
+
+static MONTH_FEBRUARY: GameSetting =
+    GameSetting::new_string("February", "sMonthFebruary");
+
+static MONTH_MARCH: GameSetting =
+    GameSetting::new_string("March", "sMonthMarch");
+
+static MONTH_APRIL: GameSetting =
+    GameSetting::new_string("April", "sMonthApril");
+
+static MONTH_MAY: GameSetting =
+    GameSetting::new_string("May", "sMonthMay");
+
+static MONTH_JUNE: GameSetting =
+    GameSetting::new_string("June", "sMonthJune");
+
+static MONTH_JULY: GameSetting =
+    GameSetting::new_string("July", "sMonthJuly");
+
+static MONTH_AUGUST: GameSetting =
+    GameSetting::new_string("August", "sMonthAugust");
+
+static MONTH_SEPTEMBER: GameSetting =
+    GameSetting::new_string("September", "sMonthSeptember");
+
+static MONTH_OCTOBER: GameSetting =
+    GameSetting::new_string("October", "sMonthOctober");
+
+static MONTH_NOVEMBER: GameSetting =
+    GameSetting::new_string("November", "sMonthNovember");
+
+static MONTH_DECEMBER: GameSetting =
+    GameSetting::new_string("December", "sMonthDecember");
+
+static DAY_SUNDAY: GameSetting =
+    GameSetting::new_string("Sunday", "sDaySunday");
+
+static DAY_MONDAY: GameSetting =
+    GameSetting::new_string("Monday", "sDayMonday");
+
+static DAY_TUESDAY: GameSetting =
+    GameSetting::new_string("Tuesday", "sDayTuesday");
+
+static DAY_WEDNESDAY: GameSetting =
+    GameSetting::new_string("Wednesday", "sDayWednesday");
+
+static DAY_THURSDAY: GameSetting =
+    GameSetting::new_string("Thursday", "sDayThursday");
+
+static DAY_FRIDAY: GameSetting =
+    GameSetting::new_string("Friday", "sDayFriday");
+
+static DAY_SATURDAY: GameSetting =
+    GameSetting::new_string("Saturday", "sDaySaturday");
+
+static HOLIDAY_NEW_LIFE_FESTIVAL: GameSetting =
+    GameSetting::new_string("New Life Festival", "sHolidayNewLifeFestival");
+
+static HOLIDAY_SOUTH_WINDS_PRAYER: GameSetting =
+    GameSetting::new_string("South Wind's Prayer", "sHolidaySouthWindsPrayer");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、10 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static HOLIDAY_FIRST_PLANTING: GameSetting =
+    GameSetting::new_string("First Planting", "sHolidayFirstPlanting");
+
+static HOLIDAY_JESTERS_DAY: GameSetting =
+    GameSetting::new_string("Jester's Day", "sHolidayJestersDay");
+
+static HOLIDAY_SECOND_PLANTING: GameSetting =
+    GameSetting::new_string("Second Planting", "sHolidaySecondPlanting");
+
+static HOLIDAY_MID_YEAR_CELEBRATION: GameSetting =
+    GameSetting::new_string("Mid Year Celebration", "sHolidayMidYearCelebration");
+
+static HOLIDAY_MERCHANTS_FESTIVAL: GameSetting =
+    GameSetting::new_string("Merchant's Festival", "sHolidayMerchantsFestival");
+
+static HOLIDAY_SUNS_REST: GameSetting =
+    GameSetting::new_string("Sun's Rest", "sHolidaySunsRest");
+
+static HOLIDAY_HARVESTS_END: GameSetting =
+    GameSetting::new_string("Harvest's End", "sHolidayHarvestsEnd");
+
+static HOLIDAY_TALES_AND_TALLOWS: GameSetting =
+    GameSetting::new_string("Tales and Tallows", "sHolidayTalesAndTallows");
+
+static HOLIDAY_WITCHES_FESTIVAL: GameSetting =
+    GameSetting::new_string("Witches' Festival", "sHolidayWitchesFestival");
+
+static HOLIDAY_EMPERORS_BIRTHDAY: GameSetting =
+    GameSetting::new_string("Emperor's Birthday", "sHolidayEmperorsBirthday");
+
+static HOLIDAY_WARRIORS_FESTIVAL: GameSetting =
+    GameSetting::new_string("Warrior's Festival", "sHolidayWarriorsFestival");
+
+static HOLIDAY_NORTH_WINDS_PRAYER: GameSetting =
+    GameSetting::new_string("North Wind's Prayer", "sHolidayNorthWindsPrayer");
+
+static HOLIDAY_OLD_LIFE_FESTIVAL: GameSetting =
+    GameSetting::new_string("Old Life Festival", "sHolidayOldLifeFestival");
+
+static SEASON_SPRING: GameSetting =
+    GameSetting::new_string("Spring", "sSeasonSpring");
+
+static SEASON_SUMMER: GameSetting =
+    GameSetting::new_string("Summer", "sSeasonSummer");
+
+static SEASON_FALL: GameSetting =
+    GameSetting::new_string("Fall", "sSeasonFall");
+
+static SEASON_WINTER: GameSetting =
+    GameSetting::new_string("Winter", "sSeasonWinter");
+
+static HACK_LEVEL_MULT: GameSetting = GameSetting::new(0x3e80_0000, "fHackLevelMult");
+
+static TERMINAL_LOCKED: GameSetting =
+    GameSetting::new_string("You cannot hack this computer.", "sTerminalLocked");
+
+static TERMINAL_SERVER_TEXT1: GameSetting =
+    GameSetting::new_string("-Server 1-", "sTerminalServerText1");
+
+static TERMINAL_SERVER_TEXT2: GameSetting =
+    GameSetting::new_string("-Server 2-", "sTerminalServerText2");
+
+static TERMINAL_SERVER_TEXT3: GameSetting =
+    GameSetting::new_string("-Server 3-", "sTerminalServerText3");
+
+static TERMINAL_SERVER_TEXT4: GameSetting =
+    GameSetting::new_string("-Server 4-", "sTerminalServerText4");
+
+static TERMINAL_SERVER_TEXT5: GameSetting =
+    GameSetting::new_string("-Server 5-", "sTerminalServerText5");
+
+static TERMINAL_SERVER_TEXT6: GameSetting =
+    GameSetting::new_string("-Server 6-", "sTerminalServerText6");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、11 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static TERMINAL_SERVER_TEXT7: GameSetting =
+    GameSetting::new_string("-Server 7-", "sTerminalServerText7");
+
+static TERMINAL_SERVER_TEXT8: GameSetting =
+    GameSetting::new_string("-Server 8-", "sTerminalServerText8");
+
+static TERMINAL_SERVER_TEXT9: GameSetting =
+    GameSetting::new_string("-Server 9-", "sTerminalServerText9");
+
+static TERMINAL_SERVER_TEXT10: GameSetting =
+    GameSetting::new_string("-Server 10-.", "sTerminalServerText10");
+
+static HACK_INELIGIBLE: GameSetting =
+    GameSetting::new_string("A %s skill of %d is required to hack this terminal.", "sHackIneligible");
+
+static MAX_ARROWS_IN_QUIVER: GameSetting = GameSetting::new(0x0000_0014, "iMaxArrowsInQuiver");
+
+static FLORA_SUCCESS_MESSAGE: GameSetting =
+    GameSetting::new_string("You successfully harvest %s.", "sFloraSuccessMessage");
+
+static FLORA_FAILURE_MESSAGE: GameSetting =
+    GameSetting::new_string("You find nothing of use.", "sFloraFailureMessage");
+
+static FURNITURE_MARKER01_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker01DeltaX");
+
+static FURNITURE_MARKER01_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker01DeltaY");
+
+static FURNITURE_MARKER01_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker01DeltaZ");
+
+static FURNITURE_MARKER02_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker02DeltaX");
+
+static FURNITURE_MARKER02_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker02DeltaY");
+
+static FURNITURE_MARKER02_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker02DeltaZ");
+
+static FURNITURE_MARKER03_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker03DeltaX");
+
+static FURNITURE_MARKER03_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker03DeltaY");
+
+static FURNITURE_MARKER03_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker03DeltaZ");
+
+static FURNITURE_MARKER04_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker04DeltaX");
+
+static FURNITURE_MARKER04_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker04DeltaY");
+
+static FURNITURE_MARKER04_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker04DeltaZ");
+
+static FURNITURE_MARKER05_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker05DeltaX");
+
+static FURNITURE_MARKER05_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker05DeltaY");
+
+static FURNITURE_MARKER05_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker05DeltaZ");
+
+static FURNITURE_MARKER06_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker06DeltaX");
+
+static FURNITURE_MARKER06_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker06DeltaY");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、12 番目の 25 件)。
+// 値と名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static FURNITURE_MARKER06_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker06DeltaZ");
+
+static FURNITURE_MARKER07_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker07DeltaX");
+
+static FURNITURE_MARKER07_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker07DeltaY");
+
+static FURNITURE_MARKER07_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker07DeltaZ");
+
+static FURNITURE_MARKER08_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker08DeltaX");
+
+static FURNITURE_MARKER08_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker08DeltaY");
+
+static FURNITURE_MARKER08_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker08DeltaZ");
+
+static FURNITURE_MARKER09_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker09DeltaX");
+
+static FURNITURE_MARKER09_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker09DeltaY");
+
+static FURNITURE_MARKER09_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker09DeltaZ");
+
+static FURNITURE_MARKER10_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker10DeltaX");
+
+static FURNITURE_MARKER10_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker10DeltaY");
+
+static FURNITURE_MARKER10_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker10DeltaZ");
+
+static FURNITURE_MARKER11_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker11DeltaX");
+
+static FURNITURE_MARKER11_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker11DeltaY");
+
+static FURNITURE_MARKER11_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker11DeltaZ");
+
+static FURNITURE_MARKER12_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker12DeltaX");
+
+static FURNITURE_MARKER12_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker12DeltaY");
+
+static FURNITURE_MARKER12_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker12DeltaZ");
+
+static FURNITURE_MARKER13_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker13DeltaX");
+
+static FURNITURE_MARKER13_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker13DeltaY");
+
+static FURNITURE_MARKER13_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker13DeltaZ");
+
+static FURNITURE_MARKER14_DELTA_X: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker14DeltaX");
+
+static FURNITURE_MARKER14_DELTA_Y: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker14DeltaY");
+
+static FURNITURE_MARKER14_DELTA_Z: GameSetting = GameSetting::new(0x0000_0000, "fFurnitureMarker14DeltaZ");
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、9 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fSprayDecalsDistance` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spray_decals_distance() {
+    initialize_setting(&SPRAY_DECALS_DISTANCE);
+}
+
+/// `fSprayDecalsGravity` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spray_decals_gravity() {
+    initialize_setting(&SPRAY_DECALS_GRAVITY);
+}
+
+/// `iSprayDecalsDebug` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_spray_decals_debug() {
+    initialize_setting(&SPRAY_DECALS_DEBUG);
+}
+
+/// `sHandToHandIcon` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hand_to_hand_icon() {
+    initialize_setting(&HAND_TO_HAND_ICON);
+}
+
+/// `sMonthJanuary` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_january() {
+    initialize_setting(&MONTH_JANUARY);
+}
+
+/// `sMonthFebruary` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_february() {
+    initialize_setting(&MONTH_FEBRUARY);
+}
+
+/// `sMonthMarch` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_march() {
+    initialize_setting(&MONTH_MARCH);
+}
+
+/// `sMonthApril` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_april() {
+    initialize_setting(&MONTH_APRIL);
+}
+
+/// `sMonthMay` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_may() {
+    initialize_setting(&MONTH_MAY);
+}
+
+/// `sMonthJune` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_june() {
+    initialize_setting(&MONTH_JUNE);
+}
+
+/// `sMonthJuly` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_july() {
+    initialize_setting(&MONTH_JULY);
+}
+
+/// `sMonthAugust` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_august() {
+    initialize_setting(&MONTH_AUGUST);
+}
+
+/// `sMonthSeptember` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_september() {
+    initialize_setting(&MONTH_SEPTEMBER);
+}
+
+/// `sMonthOctober` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_october() {
+    initialize_setting(&MONTH_OCTOBER);
+}
+
+/// `sMonthNovember` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_november() {
+    initialize_setting(&MONTH_NOVEMBER);
+}
+
+/// `sMonthDecember` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_month_december() {
+    initialize_setting(&MONTH_DECEMBER);
+}
+
+/// `sDaySunday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_sunday() {
+    initialize_setting(&DAY_SUNDAY);
+}
+
+/// `sDayMonday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_monday() {
+    initialize_setting(&DAY_MONDAY);
+}
+
+/// `sDayTuesday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_tuesday() {
+    initialize_setting(&DAY_TUESDAY);
+}
+
+/// `sDayWednesday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_wednesday() {
+    initialize_setting(&DAY_WEDNESDAY);
+}
+
+/// `sDayThursday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_thursday() {
+    initialize_setting(&DAY_THURSDAY);
+}
+
+/// `sDayFriday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_friday() {
+    initialize_setting(&DAY_FRIDAY);
+}
+
+/// `sDaySaturday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_day_saturday() {
+    initialize_setting(&DAY_SATURDAY);
+}
+
+/// `sHolidayNewLifeFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_new_life_festival() {
+    initialize_setting(&HOLIDAY_NEW_LIFE_FESTIVAL);
+}
+
+/// `sHolidaySouthWindsPrayer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_south_winds_prayer() {
+    initialize_setting(&HOLIDAY_SOUTH_WINDS_PRAYER);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、10 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sHolidayFirstPlanting` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_first_planting() {
+    initialize_setting(&HOLIDAY_FIRST_PLANTING);
+}
+
+/// `sHolidayJestersDay` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_jesters_day() {
+    initialize_setting(&HOLIDAY_JESTERS_DAY);
+}
+
+/// `sHolidaySecondPlanting` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_second_planting() {
+    initialize_setting(&HOLIDAY_SECOND_PLANTING);
+}
+
+/// `sHolidayMidYearCelebration` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_mid_year_celebration() {
+    initialize_setting(&HOLIDAY_MID_YEAR_CELEBRATION);
+}
+
+/// `sHolidayMerchantsFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_merchants_festival() {
+    initialize_setting(&HOLIDAY_MERCHANTS_FESTIVAL);
+}
+
+/// `sHolidaySunsRest` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_suns_rest() {
+    initialize_setting(&HOLIDAY_SUNS_REST);
+}
+
+/// `sHolidayHarvestsEnd` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_harvests_end() {
+    initialize_setting(&HOLIDAY_HARVESTS_END);
+}
+
+/// `sHolidayTalesAndTallows` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_tales_and_tallows() {
+    initialize_setting(&HOLIDAY_TALES_AND_TALLOWS);
+}
+
+/// `sHolidayWitchesFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_witches_festival() {
+    initialize_setting(&HOLIDAY_WITCHES_FESTIVAL);
+}
+
+/// `sHolidayEmperorsBirthday` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_emperors_birthday() {
+    initialize_setting(&HOLIDAY_EMPERORS_BIRTHDAY);
+}
+
+/// `sHolidayWarriorsFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_warriors_festival() {
+    initialize_setting(&HOLIDAY_WARRIORS_FESTIVAL);
+}
+
+/// `sHolidayNorthWindsPrayer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_north_winds_prayer() {
+    initialize_setting(&HOLIDAY_NORTH_WINDS_PRAYER);
+}
+
+/// `sHolidayOldLifeFestival` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_holiday_old_life_festival() {
+    initialize_setting(&HOLIDAY_OLD_LIFE_FESTIVAL);
+}
+
+/// `sSeasonSpring` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_spring() {
+    initialize_setting(&SEASON_SPRING);
+}
+
+/// `sSeasonSummer` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_summer() {
+    initialize_setting(&SEASON_SUMMER);
+}
+
+/// `sSeasonFall` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_fall() {
+    initialize_setting(&SEASON_FALL);
+}
+
+/// `sSeasonWinter` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_season_winter() {
+    initialize_setting(&SEASON_WINTER);
+}
+
+/// `fHackLevelMult` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hack_level_mult() {
+    initialize_setting(&HACK_LEVEL_MULT);
+}
+
+/// `sTerminalLocked` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_locked() {
+    initialize_setting(&TERMINAL_LOCKED);
+}
+
+/// `sTerminalServerText1` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text1() {
+    initialize_setting(&TERMINAL_SERVER_TEXT1);
+}
+
+/// `sTerminalServerText2` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text2() {
+    initialize_setting(&TERMINAL_SERVER_TEXT2);
+}
+
+/// `sTerminalServerText3` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text3() {
+    initialize_setting(&TERMINAL_SERVER_TEXT3);
+}
+
+/// `sTerminalServerText4` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text4() {
+    initialize_setting(&TERMINAL_SERVER_TEXT4);
+}
+
+/// `sTerminalServerText5` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text5() {
+    initialize_setting(&TERMINAL_SERVER_TEXT5);
+}
+
+/// `sTerminalServerText6` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text6() {
+    initialize_setting(&TERMINAL_SERVER_TEXT6);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、11 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `sTerminalServerText7` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text7() {
+    initialize_setting(&TERMINAL_SERVER_TEXT7);
+}
+
+/// `sTerminalServerText8` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text8() {
+    initialize_setting(&TERMINAL_SERVER_TEXT8);
+}
+
+/// `sTerminalServerText9` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text9() {
+    initialize_setting(&TERMINAL_SERVER_TEXT9);
+}
+
+/// `sTerminalServerText10` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_terminal_server_text10() {
+    initialize_setting(&TERMINAL_SERVER_TEXT10);
+}
+
+/// `sHackIneligible` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_hack_ineligible() {
+    initialize_setting(&HACK_INELIGIBLE);
+}
+
+/// `iMaxArrowsInQuiver` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_max_arrows_in_quiver() {
+    initialize_setting(&MAX_ARROWS_IN_QUIVER);
+}
+
+/// `sFloraSuccessMessage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_flora_success_message() {
+    initialize_setting(&FLORA_SUCCESS_MESSAGE);
+}
+
+/// `sFloraFailureMessage` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_flora_failure_message() {
+    initialize_setting(&FLORA_FAILURE_MESSAGE);
+}
+
+/// `fFurnitureMarker01DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker01_delta_x() {
+    initialize_setting(&FURNITURE_MARKER01_DELTA_X);
+}
+
+/// `fFurnitureMarker01DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker01_delta_y() {
+    initialize_setting(&FURNITURE_MARKER01_DELTA_Y);
+}
+
+/// `fFurnitureMarker01DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker01_delta_z() {
+    initialize_setting(&FURNITURE_MARKER01_DELTA_Z);
+}
+
+/// `fFurnitureMarker02DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker02_delta_x() {
+    initialize_setting(&FURNITURE_MARKER02_DELTA_X);
+}
+
+/// `fFurnitureMarker02DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker02_delta_y() {
+    initialize_setting(&FURNITURE_MARKER02_DELTA_Y);
+}
+
+/// `fFurnitureMarker02DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker02_delta_z() {
+    initialize_setting(&FURNITURE_MARKER02_DELTA_Z);
+}
+
+/// `fFurnitureMarker03DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker03_delta_x() {
+    initialize_setting(&FURNITURE_MARKER03_DELTA_X);
+}
+
+/// `fFurnitureMarker03DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker03_delta_y() {
+    initialize_setting(&FURNITURE_MARKER03_DELTA_Y);
+}
+
+/// `fFurnitureMarker03DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker03_delta_z() {
+    initialize_setting(&FURNITURE_MARKER03_DELTA_Z);
+}
+
+/// `fFurnitureMarker04DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker04_delta_x() {
+    initialize_setting(&FURNITURE_MARKER04_DELTA_X);
+}
+
+/// `fFurnitureMarker04DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker04_delta_y() {
+    initialize_setting(&FURNITURE_MARKER04_DELTA_Y);
+}
+
+/// `fFurnitureMarker04DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker04_delta_z() {
+    initialize_setting(&FURNITURE_MARKER04_DELTA_Z);
+}
+
+/// `fFurnitureMarker05DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker05_delta_x() {
+    initialize_setting(&FURNITURE_MARKER05_DELTA_X);
+}
+
+/// `fFurnitureMarker05DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker05_delta_y() {
+    initialize_setting(&FURNITURE_MARKER05_DELTA_Y);
+}
+
+/// `fFurnitureMarker05DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker05_delta_z() {
+    initialize_setting(&FURNITURE_MARKER05_DELTA_Z);
+}
+
+/// `fFurnitureMarker06DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker06_delta_x() {
+    initialize_setting(&FURNITURE_MARKER06_DELTA_X);
+}
+
+/// `fFurnitureMarker06DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker06_delta_y() {
+    initialize_setting(&FURNITURE_MARKER06_DELTA_Y);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、12 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// `fFurnitureMarker06DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker06_delta_z() {
+    initialize_setting(&FURNITURE_MARKER06_DELTA_Z);
+}
+
+/// `fFurnitureMarker07DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker07_delta_x() {
+    initialize_setting(&FURNITURE_MARKER07_DELTA_X);
+}
+
+/// `fFurnitureMarker07DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker07_delta_y() {
+    initialize_setting(&FURNITURE_MARKER07_DELTA_Y);
+}
+
+/// `fFurnitureMarker07DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker07_delta_z() {
+    initialize_setting(&FURNITURE_MARKER07_DELTA_Z);
+}
+
+/// `fFurnitureMarker08DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker08_delta_x() {
+    initialize_setting(&FURNITURE_MARKER08_DELTA_X);
+}
+
+/// `fFurnitureMarker08DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker08_delta_y() {
+    initialize_setting(&FURNITURE_MARKER08_DELTA_Y);
+}
+
+/// `fFurnitureMarker08DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker08_delta_z() {
+    initialize_setting(&FURNITURE_MARKER08_DELTA_Z);
+}
+
+/// `fFurnitureMarker09DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker09_delta_x() {
+    initialize_setting(&FURNITURE_MARKER09_DELTA_X);
+}
+
+/// `fFurnitureMarker09DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker09_delta_y() {
+    initialize_setting(&FURNITURE_MARKER09_DELTA_Y);
+}
+
+/// `fFurnitureMarker09DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker09_delta_z() {
+    initialize_setting(&FURNITURE_MARKER09_DELTA_Z);
+}
+
+/// `fFurnitureMarker10DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker10_delta_x() {
+    initialize_setting(&FURNITURE_MARKER10_DELTA_X);
+}
+
+/// `fFurnitureMarker10DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker10_delta_y() {
+    initialize_setting(&FURNITURE_MARKER10_DELTA_Y);
+}
+
+/// `fFurnitureMarker10DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker10_delta_z() {
+    initialize_setting(&FURNITURE_MARKER10_DELTA_Z);
+}
+
+/// `fFurnitureMarker11DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker11_delta_x() {
+    initialize_setting(&FURNITURE_MARKER11_DELTA_X);
+}
+
+/// `fFurnitureMarker11DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker11_delta_y() {
+    initialize_setting(&FURNITURE_MARKER11_DELTA_Y);
+}
+
+/// `fFurnitureMarker11DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker11_delta_z() {
+    initialize_setting(&FURNITURE_MARKER11_DELTA_Z);
+}
+
+/// `fFurnitureMarker12DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker12_delta_x() {
+    initialize_setting(&FURNITURE_MARKER12_DELTA_X);
+}
+
+/// `fFurnitureMarker12DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker12_delta_y() {
+    initialize_setting(&FURNITURE_MARKER12_DELTA_Y);
+}
+
+/// `fFurnitureMarker12DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker12_delta_z() {
+    initialize_setting(&FURNITURE_MARKER12_DELTA_Z);
+}
+
+/// `fFurnitureMarker13DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker13_delta_x() {
+    initialize_setting(&FURNITURE_MARKER13_DELTA_X);
+}
+
+/// `fFurnitureMarker13DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker13_delta_y() {
+    initialize_setting(&FURNITURE_MARKER13_DELTA_Y);
+}
+
+/// `fFurnitureMarker13DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker13_delta_z() {
+    initialize_setting(&FURNITURE_MARKER13_DELTA_Z);
+}
+
+/// `fFurnitureMarker14DeltaX` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker14_delta_x() {
+    initialize_setting(&FURNITURE_MARKER14_DELTA_X);
+}
+
+/// `fFurnitureMarker14DeltaY` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker14_delta_y() {
+    initialize_setting(&FURNITURE_MARKER14_DELTA_Y);
+}
+
+/// `fFurnitureMarker14DeltaZ` の初期化関数: ensure → 登録 → 終了時クリーンアップ登録。
+pub fn initialize_setting_furniture_marker14_delta_z() {
+    initialize_setting(&FURNITURE_MARKER14_DELTA_Z);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2002,5 +2791,42 @@ mod tests {
     fn slice2_string_default_is_byte_exact() {
         assert_eq!(KARMIC_TITLE_GOOD07.default_string(), Some("Ranger of the Wastes"));
         assert_eq!(KARMIC_TITLE_GOOD07.name(), Some("sKarmicTitleGood07"));
+    }
+
+    #[test]
+    fn slice3_register_and_lookup_round_trip() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&MONTH_JANUARY));
+        assert_eq!(collection.registered_count(), 1);
+        let found = collection.lookup(MONTH_JANUARY.name().unwrap());
+        assert_eq!(found.map(|s| s.default_string()), Some(Some("January")));
+    }
+
+    #[test]
+    fn slice3_duplicate_registration_records_diagnostic() {
+        let mut collection = SettingCollection::new();
+        collection.register(Some(&MONTH_FEBRUARY));
+        collection.register(Some(&MONTH_FEBRUARY));
+        assert_eq!(collection.registered_count(), 1);
+        assert_eq!(collection.diagnostics().len(), 1);
+    }
+
+    #[test]
+    fn slice3_numeric_value_readings() {
+        assert_eq!(SPRAY_DECALS_DISTANCE.value_as_f32(), 64.0);
+        assert_eq!(SPRAY_DECALS_GRAVITY.value_as_f32(), 128.0);
+        assert_eq!(HACK_LEVEL_MULT.value_as_f32(), 0.25);
+    }
+
+    #[test]
+    fn slice3_backslash_path_default_is_byte_exact() {
+        assert_eq!(HAND_TO_HAND_ICON.default_string(), Some("Icons\\Weapons\\HandToHand.dds"));
+        assert_eq!(HAND_TO_HAND_ICON.name(), Some("sHandToHandIcon"));
+    }
+
+    #[test]
+    fn slice3_string_default_is_byte_exact() {
+        assert_eq!(HOLIDAY_SOUTH_WINDS_PRAYER.default_string(), Some("South Wind's Prayer"));
+        assert_eq!(TERMINAL_SERVER_TEXT10.default_string(), Some("-Server 10-."));
     }
 }
