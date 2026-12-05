@@ -3507,6 +3507,7 @@ mod fam4_n2_dtor_tests {
         let mut blends_block = [0_u32; 4];
         let header = blends_block.as_mut_ptr() as *mut u8;
         blends_block[0] = 3;
+        assert_eq!(blends_block[0], 3);
         let blends = unsafe { header.add(4) };
         let mut targets_block = 0_u32;
         let mut state = NiMultiTargetTransformControllerState::new();
@@ -3546,6 +3547,7 @@ mod fam4_n2_dtor_tests {
         let mut blends_block = [0_u32; 4];
         let header = blends_block.as_mut_ptr() as *mut u8;
         blends_block[0] = 0;
+        assert_eq!(blends_block[0], 0);
         let blends = unsafe { header.add(4) };
         let mut targets_block = 0_u32;
         let mut state = NiMultiTargetTransformControllerState::new();
