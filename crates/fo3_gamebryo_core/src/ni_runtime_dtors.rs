@@ -5717,3 +5717,672 @@ mod fam4_n3c_dtor_tests {
         assert_eq!(state.node_count_0x26, 1);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Slice N3-D (Ni side): screen geometry data + the distant LOD
+// resource record.
+//
+// The screen geometry data body walks its entry array with a
+// word-sized count that it re-reads on every pass, applying a
+// bounds step that can grow the count, zeroing each slot before
+// releasing the entry's three owned blocks and its string.
+// The distant LOD resource record is a reference-object-derived
+// record of extent 0x34 with no RTTI registration of its own:
+// its two-word table (at 0xe8feec) holds only its scalar
+// deleting wrapper and the shared second slot of the reference
+// object table. Its body stores no own table word; it releases
+// five reference-counted members in reverse declaration order
+// and ends with the inlined reference-object base teardown.
+// ---------------------------------------------------------------------------
+
+/// Signature of the memory-manager free entry used by the
+/// screen geometry data body. The entry receives the block to
+/// release; the manager itself is implicit in the entry.
+pub type NiManagerFreeFn = fn(*mut u8);
+
+/// Signature of the entry string release entry of the screen
+/// geometry data body. The entry receives the entry pointer;
+/// the string manager it runs against is implicit in the
+/// entry (in the original it is the manager word at 0x1090848,
+/// called with a pointer to the entry value).
+pub type NiEntryStringReleaseFn = fn(*mut u8);
+
+/// Signature of the entries-array teardown entry. The entry
+/// receives the entries member sub-object and the body's fixed
+/// flag word 0.
+pub type NiEntriesArrayTeardownFn = fn(*mut u8, u32);
+
+/// Signature of the base teardown the screen geometry data
+/// body tail-calls. The entry receives the owner object.
+pub type NiScreenGeometryBaseDestroyFn = fn(*mut u8);
+
+/// The table words restored by the screen geometry data
+/// teardown.
+pub struct NiScreenGeometryDataTableWords {
+    /// The object's own table word, restored at offset 0 before
+    /// any other effect.
+    pub own_vtable: usize,
+    /// The entries member's base table word, stored at offset
+    /// 0x60 after the entries-array teardown entry runs.
+    pub member_vtable: usize,
+}
+
+/// The caller-supplied hooks for the screen geometry data
+/// teardown.
+pub struct NiScreenGeometryDataTeardownHooks {
+    /// The memory-manager free entry, run on each live entry's
+    /// blocks at offsets 8, 0x0c and 0x10, in that order.
+    pub manager_free: NiManagerFreeFn,
+    /// The entry string release entry, run on each live entry
+    /// after its three blocks are freed.
+    pub entry_string_release: NiEntryStringReleaseFn,
+    /// The entries-array teardown entry, run on the member at
+    /// offset 0x60 with the flag word 0 after the entry walk.
+    pub entries_teardown: NiEntriesArrayTeardownFn,
+    /// The plain free entry, run on the entries array pointer
+    /// after the member table word is stored.
+    pub ni_free: NiFreeFn,
+    /// The base teardown, tail-run as the body's last step. It
+    /// receives the owner object.
+    pub base_destroy: NiScreenGeometryBaseDestroyFn,
+}
+
+/// State of the screen geometry data object. The object's
+/// extent is 0x70 bytes. The destructor touches only the
+/// entries member at offset 0x60: its table word, the array
+/// pointer at offset 0x64, the entry count word at offset 0x6a
+/// and the live count word at offset 0x6c.
+#[repr(C)]
+pub struct NiScreenGeometryDataState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Base and member region (offsets 0x04..0x60); the
+    /// destructor never touches it.
+    pub reserved_0x04: [u8; 0x5c],
+    /// Entries member table word (offset 0x60).
+    pub member_vtable_0x60: usize,
+    /// Entries array pointer (offset 0x64); walked by the
+    /// entry count and released through the plain free entry
+    /// at the end. The slot is never written by the walk.
+    pub entries_0x64: *mut *mut u8,
+    /// Unmodelled word (offset 0x68); the destructor never
+    /// touches it.
+    pub reserved_0x68: u16,
+    /// Entry count word (offset 0x6a); re-read on every walk
+    /// pass and grown by the bounds step when the index runs
+    /// past it.
+    pub entry_count_0x6a: u16,
+    /// Live entry count word (offset 0x6c); decremented once
+    /// per in-bounds non-null entry.
+    pub live_count_0x6c: u16,
+    /// Trailing word (offset 0x6e); the destructor never
+    /// touches it.
+    pub reserved_0x6e: u16,
+}
+
+impl NiScreenGeometryDataState {
+    /// An empty object: no table words, a null entries array
+    /// and zero count words.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            reserved_0x04: [0; 0x5c],
+            member_vtable_0x60: 0,
+            entries_0x64: ptr::null_mut(),
+            reserved_0x68: 0,
+            entry_count_0x6a: 0,
+            live_count_0x6c: 0,
+            reserved_0x6e: 0,
+        }
+    }
+}
+
+/// Own class table word of the screen geometry data class.
+pub const NI_SCREEN_GEOMETRY_DATA_TABLE_WORD: usize = 0xe2539c;
+/// Base table word of its entries member.
+pub const NI_SCREEN_GEOMETRY_DATA_MEMBER_TABLE_WORD: usize = 0xe2537c;
+
+/// Extent of the screen geometry data class: the size its
+/// scalar deleting wrapper releases under the deleting flag.
+pub const NI_SCREEN_GEOMETRY_DATA_EXTENT: u32 = 0x70;
+
+/// Teardown for the screen geometry data object. The steps run
+/// in exactly this order:
+///
+/// 1. The own table word is restored at offset 0.
+/// 2. The entry walk: the index starts at zero and the count
+///    word at offset 0x6a is re-read on every pass. Each pass
+///    loads the entry at the index first, then applies the
+///    bounds step: when the index has run to or past the
+///    count, the count is grown to index + 1; otherwise, when
+///    the loaded slot is non-null, the live count word at
+///    offset 0x6c is decremented by one. The slot is then
+///    stored back as zero unconditionally. When the entry is
+///    non-null, its blocks at offsets 8, 0x0c and 0x10 are
+///    released through the memory-manager free entry in that
+///    order, and the entry string release entry runs on it.
+/// 3. The entries-array teardown entry runs on the member at
+///    offset 0x60 with the flag word 0.
+/// 4. The member's base table word is stored at offset 0x60,
+///    then the plain free entry releases the entries array
+///    pointer loaded at offset 0x64.
+/// 5. The base teardown tail-runs.
+pub fn destroy_ni_screen_geometry_data(
+    state: &mut NiScreenGeometryDataState,
+    tables: &NiScreenGeometryDataTableWords,
+    hooks: &NiScreenGeometryDataTeardownHooks,
+) {
+    state.vtable = tables.own_vtable;
+    let mut index: u32 = 0;
+    while index < state.entry_count_0x6a as u32 {
+        let entries = state.entries_0x64;
+        let entry = unsafe { *entries.add(index as usize) };
+        if index >= state.entry_count_0x6a as u32 {
+            state.entry_count_0x6a = (index + 1) as u16;
+        } else if !entry.is_null() {
+            state.live_count_0x6c = state.live_count_0x6c.wrapping_sub(1);
+        }
+        unsafe {
+            *entries.add(index as usize) = ptr::null_mut();
+        }
+        if !entry.is_null() {
+            // The caller guarantees the entry carries its three
+            // owned blocks at byte offsets 8, 0x0c and 0x10.
+            let block_0x08 = unsafe { ptr::read_unaligned(entry.add(8) as *const *mut u8) };
+            let block_0x0c = unsafe { ptr::read_unaligned(entry.add(0x0c) as *const *mut u8) };
+            let block_0x10 = unsafe { ptr::read_unaligned(entry.add(0x10) as *const *mut u8) };
+            (hooks.manager_free)(block_0x08);
+            (hooks.manager_free)(block_0x0c);
+            (hooks.manager_free)(block_0x10);
+            (hooks.entry_string_release)(entry);
+        }
+        index += 1;
+    }
+    let member = state as *mut NiScreenGeometryDataState as *mut u8;
+    let member = unsafe { member.add(0x60) };
+    (hooks.entries_teardown)(member, 0);
+    let entries = state.entries_0x64;
+    state.member_vtable_0x60 = tables.member_vtable;
+    (hooks.ni_free)(entries as *mut u8);
+    (hooks.base_destroy)(state as *mut NiScreenGeometryDataState as *mut u8);
+}
+
+/// The caller-supplied hooks for the distant LOD resource
+/// record teardown.
+pub struct DistantLodResourceTeardownHooks {
+    /// The interlocked decrement entry used by the checked
+    /// reference releases and by the inlined base teardown.
+    pub decrement: InterlockedDecrementFn,
+    /// The deleting entry run on a released member when its
+    /// count reaches zero.
+    pub deleting_call: RefObjectDeletingCallFn,
+}
+
+/// State of the distant LOD resource record. The record's
+/// extent is 0x34 bytes. It derives directly from the
+/// reference object base (table word and count word at offsets
+/// 0 and 4) and carries five reference-counted members at
+/// offsets 0x08, 0x18, 0x1c, 0x20 and 0x24; the remaining
+/// fields (a strips flag byte, a raw identifier pointer, a
+/// vertex count, a radius, an instance count, a node flag byte
+/// and a step word) are never touched by the destructor.
+#[repr(C)]
+pub struct DistantLodResourceState {
+    /// Table word (offset 0).
+    pub vtable: usize,
+    /// Reference count word (offset 4).
+    pub ref_count_0x04: u32,
+    /// Combined geometry data reference (offset 0x08); the
+    /// last of the five members released.
+    pub ref_ptr_0x08: *mut u8,
+    /// Unmodelled region (offsets 0x0c..0x18): the strips flag
+    /// byte, padding, the raw identifier pointer and the
+    /// vertex count; the destructor never touches it.
+    pub reserved_0x0c: [u8; 0x0c],
+    /// Texture property reference (offset 0x18).
+    pub ref_ptr_0x18: *mut u8,
+    /// Alpha property reference (offset 0x1c).
+    pub ref_ptr_0x1c: *mut u8,
+    /// Opaque property reference (offset 0x20).
+    pub ref_ptr_0x20: *mut u8,
+    /// Extra property reference (offset 0x24); the first of
+    /// the five members released.
+    pub ref_ptr_0x24: *mut u8,
+    /// Trailing region (offsets 0x28..0x34): the radius, the
+    /// instance count, the node flag byte, padding and the
+    /// step word; the destructor never touches it.
+    pub reserved_0x28: [u8; 0x0c],
+}
+
+impl DistantLodResourceState {
+    /// An empty record: no table word, a zero count word and
+    /// null member references.
+    pub const fn new() -> Self {
+        Self {
+            vtable: 0,
+            ref_count_0x04: 0,
+            ref_ptr_0x08: ptr::null_mut(),
+            reserved_0x0c: [0; 0x0c],
+            ref_ptr_0x18: ptr::null_mut(),
+            ref_ptr_0x1c: ptr::null_mut(),
+            ref_ptr_0x20: ptr::null_mut(),
+            ref_ptr_0x24: ptr::null_mut(),
+            reserved_0x28: [0; 0x0c],
+        }
+    }
+}
+
+/// Table word of the distant LOD resource record: its two-word
+/// table holds its scalar deleting wrapper in the first slot
+/// and the shared second slot of the reference object table in
+/// the second. The body itself stores no table word of its
+/// own.
+pub const DISTANT_LOD_RESOURCE_TABLE_WORD: usize = 0xe8feec;
+
+/// Extent of the distant LOD resource record: the size its
+/// scalar deleting wrapper releases under the deleting flag.
+pub const DISTANT_LOD_RESOURCE_EXTENT: u32 = 0x34;
+
+/// Teardown for the distant LOD resource record. The steps run
+/// in exactly this order:
+///
+/// 1. The five reference-counted members receive the checked
+///    reference release in reverse declaration order: offset
+///    0x24, offset 0x20, offset 0x1c, offset 0x18, then offset
+///    0x08. No member slot is ever written.
+/// 2. The inlined reference-object base teardown: the base
+///    table word is stored at offset 0 and the global
+///    live-object counter (caller-supplied) is decremented,
+///    its result discarded.
+pub fn destroy_distant_lod_resource_record(
+    state: &mut DistantLodResourceState,
+    global_counter: &mut u32,
+    hooks: &DistantLodResourceTeardownHooks,
+) {
+    let extra = state.ref_ptr_0x24;
+    checked_ref_release(extra, hooks.decrement, hooks.deleting_call);
+    let opaque = state.ref_ptr_0x20;
+    checked_ref_release(opaque, hooks.decrement, hooks.deleting_call);
+    let alpha = state.ref_ptr_0x1c;
+    checked_ref_release(alpha, hooks.decrement, hooks.deleting_call);
+    let texture = state.ref_ptr_0x18;
+    checked_ref_release(texture, hooks.decrement, hooks.deleting_call);
+    let data = state.ref_ptr_0x08;
+    checked_ref_release(data, hooks.decrement, hooks.deleting_call);
+    ref_object_base_teardown(&mut state.vtable, global_counter, hooks.decrement);
+}
+
+#[cfg(test)]
+mod s2_n3d_ni_dtor_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Ordered event log shared by the recording entries below.
+    static EVENTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    /// Serialises these tests, which share the recording entries.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    /// Address of the screen geometry state under destroy, for
+    /// the observing free entry below.
+    static SCREEN_OWNER: Mutex<usize> = Mutex::new(0);
+
+    fn reset_events() {
+        EVENTS.lock().unwrap().clear();
+    }
+
+    fn events() -> Vec<String> {
+        EVENTS.lock().unwrap().clone()
+    }
+
+    fn log(text: String) {
+        EVENTS.lock().unwrap().push(text);
+    }
+
+    fn recording_decrement(counter: &mut u32) -> u32 {
+        log(format!("dec:{}", counter as *mut u32 as usize));
+        *counter = counter.wrapping_sub(1);
+        *counter
+    }
+
+    fn recording_deleting_call(object: *mut u8) {
+        log(format!("deleting:{}", object as usize));
+    }
+
+    fn recording_manager_free(block: *mut u8) {
+        log(format!("manager_free:{}", block as usize));
+    }
+
+    fn recording_string_release(entry: *mut u8) {
+        log(format!("string_release:{}", entry as usize));
+    }
+
+    fn recording_entries_teardown(member: *mut u8, flag: u32) {
+        log(format!("entries_teardown:{}:{}", member as usize, flag));
+    }
+
+    fn recording_ni_free(block: *mut u8) {
+        log(format!("ni_free:{}", block as usize));
+    }
+
+    fn recording_base(owner: *mut u8) {
+        log(format!("base:{}", owner as usize));
+    }
+
+    fn fake_block(tag: u8) -> *mut u8 {
+        let words = vec![tag as u64; 16];
+        Box::leak(words.into_boxed_slice()).as_mut_ptr() as *mut u8
+    }
+
+    /// Builds one entry block carrying the three owned blocks
+    /// at offsets 8, 0x0c and 0x10.
+    fn fake_entry(b8: *mut u8, bc: *mut u8, b10: *mut u8) -> *mut u8 {
+        let entry = fake_block(0xee);
+        unsafe {
+            ptr::write_unaligned(entry.add(8) as *mut *mut u8, b8);
+            ptr::write_unaligned(entry.add(0x0c) as *mut *mut u8, bc);
+            ptr::write_unaligned(entry.add(0x10) as *mut *mut u8, b10);
+        }
+        entry
+    }
+
+    /// Builds one entry block from raw 32-bit block words at
+    /// offsets 8, 0x0c and 0x10, on a zeroed block. The body's
+    /// pointer-sized reads at those offsets then compose as
+    /// word pairs: the read at offset 8 is w8 | w12 << 32, the
+    /// read at offset 0x0c is w12 | w16 << 32 and the read at
+    /// offset 0x10 is w16 alone (the following bytes are zero).
+    fn fake_entry_words(w8: u32, w12: u32, w16: u32) -> *mut u8 {
+        let entry = fake_block(0);
+        unsafe {
+            ptr::write_unaligned(entry.add(8) as *mut u32, w8);
+            ptr::write_unaligned(entry.add(0x0c) as *mut u32, w12);
+            ptr::write_unaligned(entry.add(0x10) as *mut u32, w16);
+        }
+        entry
+    }
+
+    /// The composed pointer-sized read of the block word pair
+    /// starting at the first of two adjacent entry words.
+    fn composed(low: u32, high: u32) -> usize {
+        (low as usize) | ((high as usize) << 32)
+    }
+
+    // --- Screen geometry data ---
+
+    fn screen_tables() -> NiScreenGeometryDataTableWords {
+        NiScreenGeometryDataTableWords {
+            own_vtable: NI_SCREEN_GEOMETRY_DATA_TABLE_WORD,
+            member_vtable: NI_SCREEN_GEOMETRY_DATA_MEMBER_TABLE_WORD,
+        }
+    }
+
+    fn screen_hooks() -> NiScreenGeometryDataTeardownHooks {
+        NiScreenGeometryDataTeardownHooks {
+            manager_free: recording_manager_free,
+            entry_string_release: recording_string_release,
+            entries_teardown: recording_entries_teardown,
+            ni_free: recording_ni_free,
+            base_destroy: recording_base,
+        }
+    }
+
+    #[test]
+    fn screen_walk_frees_entry_blocks_in_order_and_zeroes_slots() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let entry_a = fake_entry_words(0xa8, 0xac, 0xa10);
+        let entry_b = fake_entry_words(0xb8, 0xbc, 0xb10);
+        let (a8, ac, a10) = (
+            composed(0xa8, 0xac),
+            composed(0xac, 0xa10),
+            0xa10usize,
+        );
+        let (b8, bc, b10) = (
+            composed(0xb8, 0xbc),
+            composed(0xbc, 0xb10),
+            0xb10usize,
+        );
+        let slots: Vec<*mut u8> = vec![entry_a, entry_b];
+        let array = Box::leak(slots.into_boxed_slice()).as_mut_ptr();
+        let mut state = NiScreenGeometryDataState::new();
+        state.entries_0x64 = array;
+        state.entry_count_0x6a = 2;
+        state.live_count_0x6c = 2;
+        let owner = &state as *const NiScreenGeometryDataState as usize;
+        destroy_ni_screen_geometry_data(&mut state, &screen_tables(), &screen_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("manager_free:{}", a8 as usize),
+                format!("manager_free:{}", ac as usize),
+                format!("manager_free:{}", a10 as usize),
+                format!("string_release:{}", entry_a as usize),
+                format!("manager_free:{}", b8 as usize),
+                format!("manager_free:{}", bc as usize),
+                format!("manager_free:{}", b10 as usize),
+                format!("string_release:{}", entry_b as usize),
+                format!("entries_teardown:{}:0", owner + 0x60),
+                format!("ni_free:{}", array as usize),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.live_count_0x6c, 0);
+        assert_eq!(state.entry_count_0x6a, 2);
+        let after = unsafe { std::slice::from_raw_parts(array, 2) };
+        assert!(after.iter().all(|slot| slot.is_null()));
+        assert_eq!(state.member_vtable_0x60, NI_SCREEN_GEOMETRY_DATA_MEMBER_TABLE_WORD);
+        assert_eq!(state.vtable, NI_SCREEN_GEOMETRY_DATA_TABLE_WORD);
+    }
+
+    #[test]
+    fn screen_null_entry_is_zeroed_without_frees_or_live_decrement() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let entry_a = fake_entry_words(0xa8, 0xac, 0xa10);
+        let a8 = composed(0xa8, 0xac);
+        let slots: Vec<*mut u8> = vec![ptr::null_mut(), entry_a];
+        let array = Box::leak(slots.into_boxed_slice()).as_mut_ptr();
+        let mut state = NiScreenGeometryDataState::new();
+        state.entries_0x64 = array;
+        state.entry_count_0x6a = 2;
+        state.live_count_0x6c = 1;
+        destroy_ni_screen_geometry_data(&mut state, &screen_tables(), &screen_hooks());
+        let ev = events();
+        // Only the live entry's frees appear, in position after
+        // the (silent) null pass.
+        assert_eq!(ev[0], format!("manager_free:{}", a8 as usize));
+        assert_eq!(ev.len(), 7);
+        assert_eq!(state.live_count_0x6c, 0);
+        let after = unsafe { std::slice::from_raw_parts(array, 2) };
+        assert!(after.iter().all(|slot| slot.is_null()));
+    }
+
+    #[test]
+    fn screen_zero_count_skips_walk_but_runs_teardown_chain() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = NiScreenGeometryDataState::new();
+        let owner = &state as *const NiScreenGeometryDataState as usize;
+        destroy_ni_screen_geometry_data(&mut state, &screen_tables(), &screen_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("entries_teardown:{}:0", owner + 0x60),
+                format!("ni_free:{}", 0),
+                format!("base:{}", owner),
+            ]
+        );
+        assert_eq!(state.member_vtable_0x60, NI_SCREEN_GEOMETRY_DATA_MEMBER_TABLE_WORD);
+    }
+
+    #[test]
+    fn screen_entry_with_null_blocks_still_frees_all_three_and_releases_string() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let entry = fake_entry(ptr::null_mut(), ptr::null_mut(), ptr::null_mut());
+        let slots: Vec<*mut u8> = vec![entry];
+        let array = Box::leak(slots.into_boxed_slice()).as_mut_ptr();
+        let mut state = NiScreenGeometryDataState::new();
+        state.entries_0x64 = array;
+        state.entry_count_0x6a = 1;
+        state.live_count_0x6c = 1;
+        destroy_ni_screen_geometry_data(&mut state, &screen_tables(), &screen_hooks());
+        let ev = events();
+        assert_eq!(
+            ev[..4],
+            [
+                format!("manager_free:{}", 0),
+                format!("manager_free:{}", 0),
+                format!("manager_free:{}", 0),
+                format!("string_release:{}", entry as usize),
+            ]
+        );
+        assert_eq!(state.live_count_0x6c, 0);
+    }
+
+    #[test]
+    fn screen_member_table_store_precedes_array_free() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        fn observing_ni_free(block: *mut u8) {
+            let owner = *SCREEN_OWNER.lock().unwrap() as *const NiScreenGeometryDataState;
+            let word = unsafe { (*owner).member_vtable_0x60 };
+            log(format!("ni_free:{}:member_table:{:x}", block as usize, word));
+        }
+        let mut hooks = screen_hooks();
+        hooks.ni_free = observing_ni_free;
+        let slots: Vec<*mut u8> = vec![];
+        let array = Box::leak(slots.into_boxed_slice()).as_mut_ptr();
+        let mut state = NiScreenGeometryDataState::new();
+        state.entries_0x64 = array;
+        *SCREEN_OWNER.lock().unwrap() =
+            &state as *const NiScreenGeometryDataState as usize;
+        destroy_ni_screen_geometry_data(&mut state, &screen_tables(), &hooks);
+        assert!(events().contains(&format!(
+            "ni_free:{}:member_table:{:x}",
+            array as usize, NI_SCREEN_GEOMETRY_DATA_MEMBER_TABLE_WORD
+        )));
+    }
+
+    // --- Distant LOD resource record ---
+
+    fn lod_hooks() -> DistantLodResourceTeardownHooks {
+        DistantLodResourceTeardownHooks {
+            decrement: recording_decrement,
+            deleting_call: recording_deleting_call,
+        }
+    }
+
+    /// Builds one reference-counted member object: a table word
+    /// at offset 0 and the count word at offset 4.
+    fn fake_ref_object(count: u32) -> *mut u8 {
+        let object = fake_block(0xdd);
+        unsafe {
+            *(object.add(4) as *mut u32) = count;
+        }
+        object
+    }
+
+    fn ref_count_of(object: *mut u8) -> u32 {
+        unsafe { *(object.add(4) as *const u32) }
+    }
+
+    #[test]
+    fn lod_releases_five_members_in_reverse_order_then_base() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let m08 = fake_ref_object(3);
+        let m18 = fake_ref_object(3);
+        let m1c = fake_ref_object(3);
+        let m20 = fake_ref_object(3);
+        let m24 = fake_ref_object(3);
+        let mut state = DistantLodResourceState::new();
+        state.ref_ptr_0x08 = m08;
+        state.ref_ptr_0x18 = m18;
+        state.ref_ptr_0x1c = m1c;
+        state.ref_ptr_0x20 = m20;
+        state.ref_ptr_0x24 = m24;
+        let mut global: u32 = 7;
+        let global_addr = &mut global as *mut u32 as usize;
+        destroy_distant_lod_resource_record(&mut state, &mut global, &lod_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", m24 as usize + 4),
+                format!("dec:{}", m20 as usize + 4),
+                format!("dec:{}", m1c as usize + 4),
+                format!("dec:{}", m18 as usize + 4),
+                format!("dec:{}", m08 as usize + 4),
+                format!("dec:{}", global_addr),
+            ]
+        );
+        // No count reached zero, so no deleting call ran.
+        assert_eq!(ref_count_of(m24), 2);
+        assert_eq!(global, 6);
+        assert_eq!(state.vtable, NI_REF_OBJECT_TABLE_WORD);
+    }
+
+    #[test]
+    fn lod_member_reaching_zero_receives_deleting_call_in_position() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let m08 = fake_ref_object(2);
+        let m18 = fake_ref_object(2);
+        let m1c = fake_ref_object(1);
+        let m20 = fake_ref_object(2);
+        let m24 = fake_ref_object(2);
+        let mut state = DistantLodResourceState::new();
+        state.ref_ptr_0x08 = m08;
+        state.ref_ptr_0x18 = m18;
+        state.ref_ptr_0x1c = m1c;
+        state.ref_ptr_0x20 = m20;
+        state.ref_ptr_0x24 = m24;
+        let mut global: u32 = 1;
+        destroy_distant_lod_resource_record(&mut state, &mut global, &lod_hooks());
+        let ev = events();
+        // The deleting call for the +0x1c member sits between
+        // its decrement and the +0x18 decrement.
+        let dec_1c = ev.iter().position(|e| *e == format!("dec:{}", m1c as usize + 4)).unwrap();
+        assert_eq!(ev[dec_1c + 1], format!("deleting:{}", m1c as usize));
+        assert_eq!(ev.iter().filter(|e| e.starts_with("deleting:")).count(), 1);
+        assert_eq!(global, 0);
+    }
+
+    #[test]
+    fn lod_null_members_are_skipped_and_slots_never_written() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let m20 = fake_ref_object(5);
+        let mut state = DistantLodResourceState::new();
+        state.ref_ptr_0x20 = m20;
+        let mut global: u32 = 2;
+        let global_addr = &mut global as *mut u32 as usize;
+        destroy_distant_lod_resource_record(&mut state, &mut global, &lod_hooks());
+        assert_eq!(
+            events(),
+            vec![
+                format!("dec:{}", m20 as usize + 4),
+                format!("dec:{}", global_addr),
+            ]
+        );
+        // No zero stores anywhere: the live slot keeps its
+        // pointer and the null slots stay null.
+        assert_eq!(state.ref_ptr_0x20, m20);
+        assert!(state.ref_ptr_0x24.is_null());
+        assert!(state.ref_ptr_0x08.is_null());
+        assert_eq!(state.vtable, NI_REF_OBJECT_TABLE_WORD);
+    }
+
+    #[test]
+    fn lod_all_null_still_runs_inlined_base_teardown() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        reset_events();
+        let mut state = DistantLodResourceState::new();
+        state.vtable = DISTANT_LOD_RESOURCE_TABLE_WORD;
+        let mut global: u32 = 9;
+        let global_addr = &mut global as *mut u32 as usize;
+        destroy_distant_lod_resource_record(&mut state, &mut global, &lod_hooks());
+        assert_eq!(events(), vec![format!("dec:{}", global_addr)]);
+        assert_eq!(global, 8);
+        assert_eq!(state.vtable, NI_REF_OBJECT_TABLE_WORD);
+    }
+}
