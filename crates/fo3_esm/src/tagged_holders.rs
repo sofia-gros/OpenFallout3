@@ -1410,13 +1410,30 @@ pub fn form_path(
     }
 }
 
+/// Convert a double to an integer the way the original's
+/// float-to-int conversion does: truncate toward zero, and
+/// when the truncated value falls outside the integer
+/// range — as NaN and the infinities do — yield the
+/// integer minimum instead of saturating.
+fn truncate_value_to_i32(value: f64) -> i32 {
+    let truncated = value.trunc();
+    if truncated.is_nan() || truncated < i32::MIN as f64 || truncated > i32::MAX as f64 {
+        i32::MIN
+    } else {
+        truncated as i32
+    }
+}
+
 /// The value of a form: a value form (reached through a
 /// supplied cast call) yields its stored value. Else a
 /// magic item (a supplied cast call performing the cast
 /// and the item's virtual value call, whose result is a
-/// double) yields that double truncated to an integer —
-/// the original converts through its float-to-int helper,
-/// which truncates. Else an alchemy item (the same shape
+/// double) yields that double converted to an integer by
+/// `truncate_value_to_i32` — the original converts through
+/// its float-to-int helper, which truncates toward zero and
+/// yields the integer minimum when the truncated value
+/// falls outside the integer range, NaN included. Else an
+/// alchemy item (the same shape
 /// of supplied call) yields the same conversion. When no
 /// cast matches, the result is -1.
 pub fn form_value(
@@ -1429,10 +1446,10 @@ pub fn form_value(
         return value;
     }
     if let Some(result) = magic_cast(form) {
-        return result as i32;
+        return truncate_value_to_i32(result);
     }
     if let Some(result) = alchemy_cast(form) {
-        return result as i32;
+        return truncate_value_to_i32(result);
     }
     -1
 }
@@ -2847,6 +2864,41 @@ mod tests {
         assert_eq!(
             form_value(1, &mut value_miss, &mut magic_miss, &mut magic_miss_b),
             -1
+        );
+    }
+
+    #[test]
+    fn form_value_conversion_matches_the_original_edges() {
+        let mut value_miss = |_: u32| -> Option<i32> { None };
+        let mut unused = |_: u32| -> Option<f64> { panic!("later casts must not run") };
+        let cases: [(f64, i32); 12] = [
+            (0.0, 0),
+            (-0.9, 0),
+            (2147483647.0, i32::MAX),
+            (2147483647.5, i32::MAX),
+            (2147483648.0, i32::MIN),
+            (3.0e9, i32::MIN),
+            (-2147483648.0, i32::MIN),
+            (-2147483648.5, i32::MIN),
+            (-2147483649.0, i32::MIN),
+            (f64::NAN, i32::MIN),
+            (f64::INFINITY, i32::MIN),
+            (f64::NEG_INFINITY, i32::MIN),
+        ];
+        for (input, expected) in cases {
+            let mut magic_hit = |_: u32| Some(input);
+            assert_eq!(
+                form_value(1, &mut value_miss, &mut magic_hit, &mut unused),
+                expected,
+                "magic path for {input}"
+            );
+        }
+        // The alchemy path shares the same conversion.
+        let mut magic_miss = |_: u32| -> Option<f64> { None };
+        let mut alchemy_hit = |_: u32| Some(f64::NAN);
+        assert_eq!(
+            form_value(1, &mut value_miss, &mut magic_miss, &mut alchemy_hit),
+            i32::MIN
         );
     }
 
