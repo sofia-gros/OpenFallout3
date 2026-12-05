@@ -334,7 +334,8 @@ pub fn save_single_object(
 /// Appends world-object debug strings: base info first, then the
 /// header line, then the body debug helper output, then, when a body
 /// with a collision shape carrying user data exists, a formatted
-/// "Shape" line naming the shape type and its address value.
+/// "Shape = <name>: 0x<address>" line: the name/address buffer
+/// composed under the "Shape" label (MakeDebugLine).
 pub fn collect_world_object_debug_strings(
     strings: &mut Vec<String>,
     base_debug_info: impl FnOnce(&mut Vec<String>),
@@ -347,7 +348,8 @@ pub fn collect_world_object_debug_strings(
     strings.push(header_line);
     fill_body_debug(strings, body_debug_value);
     if let Some((type_name, shape_id)) = shape_type_name_and_id {
-        strings.push(format!("{}: 0x{:8X}", type_name, shape_id));
+        let buf = format!("{}: 0x{:8X}", type_name, shape_id);
+        strings.push(format!("Shape = {buf}"));
     }
 }
 
