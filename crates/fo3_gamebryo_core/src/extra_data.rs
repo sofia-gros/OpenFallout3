@@ -1083,10 +1083,30 @@ impl ExtraDataValue51 {
     pub fn new(data: u32) -> Self { Self { data } }
 }
 
-/// Per-type extra data class for type byte 0x53.
-/// keyed-map object; its map operations live in another unit.
+/// One recorded activation reference of the type 0x53 entry: the
+/// reference handle plus its recorded time, which the timed
+/// registration row overwrites on every call.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraObject53;
+pub struct ActivateRefEntry {
+    pub form: FormRef,
+    pub time: f32,
+}
+impl ActivateRefEntry {
+    pub fn new(form: FormRef, time: f32) -> Self { Self { form, time } }
+}
+
+/// Per-type extra data class for type byte 0x53.
+/// The payload is the list of recorded activation references plus
+/// a flag byte; the constructor starts with an empty list and a
+/// clear flag.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraActivateRef {
+    pub entries: Vec<ActivateRefEntry>,
+    pub flag_14: bool,
+}
+impl ExtraActivateRef {
+    pub fn new() -> Self { Self { entries: Vec::new(), flag_14: false } }
+}
 
 /// Per-type extra data class for type byte 0x54.
 /// The float at +0x14 is the held value the getter reads (falling
@@ -1117,15 +1137,30 @@ impl ExtraFloatValue56 {
     pub fn new(value: f32) -> Self { Self { value } }
 }
 
-/// Per-type extra data class for type byte 0x57.
-/// ctor zeroes both fields; the list setter forwards to the entry's own method.
+/// One decal reference record of the type 0x57 entry: a key plus
+/// the two three-dword value arrays the registration row stores
+/// for that key.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraPair57 {
-    pub data: u32,
-    pub extra: u32,
+pub struct DecalRefRecord {
+    pub key: u32,
+    pub first: [u32; 3],
+    pub second: [u32; 3],
 }
-impl ExtraPair57 {
-    pub fn new(data: u32, extra: u32) -> Self { Self { data, extra } }
+impl DecalRefRecord {
+    pub fn new(key: u32, first: [u32; 3], second: [u32; 3]) -> Self {
+        Self { key, first, second }
+    }
+}
+
+/// Per-type extra data class for type byte 0x57.
+/// The payload is the record list the registration row upserts
+/// into by key; the constructor starts with an empty list.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExtraDecalRefs {
+    pub records: Vec<DecalRefRecord>,
+}
+impl ExtraDecalRefs {
+    pub fn new() -> Self { Self { records: Vec::new() } }
 }
 
 /// Per-type extra data class for type byte 0x5A.
@@ -1607,11 +1642,17 @@ impl ExtraDataValue72 {
 }
 
 /// Room data object held by the type 0x7B entry: a flags byte plus
-/// the list of member reference handles, in list order.
+/// two lists of member reference handles, in list order. `refs`
+/// is the list at the head of the room block; `refs_at_8` is the
+/// second list, stored after it. `field_10` is the block's
+/// trailing dword, held as storage only: no row implemented so
+/// far reads or writes it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RoomData {
     pub flags: u8,
     pub refs: Vec<FormRef>,
+    pub refs_at_8: Vec<FormRef>,
+    pub field_10: u32,
 }
 
 /// Per-type extra data class for type byte 0x7B (room data).
@@ -1626,25 +1667,31 @@ impl ExtraRoomData {
 }
 
 /// Per-type extra data class for type byte 0x76.
-/// the setter removes any existing entry, then appends a new one
-/// when the supplied value handle is non-null.
+/// The payload word is the handle of a separately held dword
+/// array, held inline here as the array itself; an empty array
+/// is the null handle. The install setter removes any existing
+/// entry, then appends a new one when the supplied array is
+/// non-empty.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraDataValue76 {
-    pub value: u32,
+    pub slots: Vec<u32>,
 }
 impl ExtraDataValue76 {
-    pub fn new(value: u32) -> Self { Self { value } }
+    pub fn new(slots: Vec<u32>) -> Self { Self { slots } }
 }
 
 /// Per-type extra data class for type byte 0x77 (portal reference data).
-/// the setter removes any existing entry, then appends a new one
-/// when the supplied portal reference handle is non-null.
+/// The payload word is the handle of a separately held dword
+/// array, held inline here as the array itself; an empty array
+/// is the null handle. The install setter removes any existing
+/// entry, then appends a new one when the supplied array is
+/// non-empty.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraPortalRefData {
-    pub portal_ref: u32,
+    pub slots: Vec<u32>,
 }
 impl ExtraPortalRefData {
-    pub fn new(portal_ref: u32) -> Self { Self { portal_ref } }
+    pub fn new(slots: Vec<u32>) -> Self { Self { slots } }
 }
 
 /// Per-type extra data class for type byte 0x7A (health percentage,
@@ -1731,16 +1778,17 @@ impl ExtraDataValue29 {
     pub fn new(value: u32) -> Self { Self { value } }
 }
 
-/// Per-type extra data class for type byte 0x35.
-/// Partial model: only the payload dword at +0x0C is held, which is
-/// the one word the by-type field accessors read for this type; the
-/// class's full payload belongs to separate rows of the same system.
+/// Per-type extra data class for type byte 0x35 (player crime list).
+/// The payload word points to a separately held list-head block;
+/// the list itself is held inline here, in list order. The
+/// registration row's constructor seeds the list with its first
+/// item; the plain entry constructor builds it empty.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraDataValue35 {
-    pub value: u32,
+pub struct ExtraPlayerCrimeList {
+    pub items: Vec<u32>,
 }
-impl ExtraDataValue35 {
-    pub fn new(value: u32) -> Self { Self { value } }
+impl ExtraPlayerCrimeList {
+    pub fn new(items: Vec<u32>) -> Self { Self { items } }
 }
 
 /// Per-type extra data class for type byte 0x40.
@@ -1792,15 +1840,15 @@ impl ExtraDataValue6C {
 }
 
 /// Per-type extra data class for type byte 0x78.
-/// Partial model: only the payload dword at +0x0C is held, which is
-/// the one word the by-type field accessors read for this type; the
-/// class's full payload belongs to separate rows of the same system.
+/// The payload word is the handle of a separately held dword
+/// array, held inline here as the array itself; an empty array
+/// is the null handle.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExtraDataValue78 {
-    pub value: u32,
+    pub slots: Vec<u32>,
 }
 impl ExtraDataValue78 {
-    pub fn new(value: u32) -> Self { Self { value } }
+    pub fn new(slots: Vec<u32>) -> Self { Self { slots } }
 }
 
 /// Per-type extra data class for type byte 0x09.
@@ -1913,16 +1961,19 @@ impl ExtraDataValue43 {
     pub fn new(value: u32) -> Self { Self { value } }
 }
 
-/// Per-type extra data class for type byte 0x7E.
-/// Partial model: only the payload dword at +0x0C is held, whose
-/// address the by-type payload-address getter returns; the class's
-/// full payload belongs to separate rows of the same system.
+/// Per-type extra data class for type byte 0x7E (water zone map).
+/// The payload is a key-to-count map plus the current-item
+/// handle the update row maintains (zero when there is none).
+/// The original storage is a fixed-bucket hash map; the bucket
+/// layout is an internal storage detail, so the map is held
+/// here as insertion-ordered key/count pairs.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExtraDataValue7E {
-    pub value: u32,
+pub struct ExtraWaterZoneMap {
+    pub entries: Vec<(u32, u32)>,
+    pub current: u32,
 }
-impl ExtraDataValue7E {
-    pub fn new(value: u32) -> Self { Self { value } }
+impl ExtraWaterZoneMap {
+    pub fn new() -> Self { Self { entries: Vec::new(), current: 0 } }
 }
 
 /// One extra-data entry: a type byte plus its per-type payload.
@@ -1977,11 +2028,11 @@ pub enum ExtraData {
     ExtraDataValue50(ExtraDataValue50),
     ExtraDataValue52(ExtraDataValue52),
     ExtraDataValue51(ExtraDataValue51),
-    ExtraObject53(ExtraObject53),
+    ExtraActivateRef(ExtraActivateRef),
     ExtraFloatValue54(ExtraFloatValue54),
     ExtraObject55(ExtraObject55),
     ExtraFloatValue56(ExtraFloatValue56),
-    ExtraPair57(ExtraPair57),
+    ExtraDecalRefs(ExtraDecalRefs),
     ExtraNavMeshPortal(ExtraNavMeshPortal),
     ExtraPair5B(ExtraPair5B),
     ExtraRadius(ExtraRadius),
@@ -2037,7 +2088,7 @@ pub enum ExtraData {
     ExtraDataValue0B(ExtraDataValue0B),
     ExtraDataValue10(ExtraDataValue10),
     ExtraDataValue29(ExtraDataValue29),
-    ExtraDataValue35(ExtraDataValue35),
+    ExtraPlayerCrimeList(ExtraPlayerCrimeList),
     ExtraDataValue40(ExtraDataValue40),
     ExtraDataValue49(ExtraDataValue49),
     ExtraDataValue61(ExtraDataValue61),
@@ -2052,7 +2103,7 @@ pub enum ExtraData {
     ExtraDataValue82(ExtraDataValue82),
     ExtraDataValue3A(ExtraDataValue3A),
     ExtraDataValue43(ExtraDataValue43),
-    ExtraDataValue7E(ExtraDataValue7E),
+    ExtraWaterZoneMap(ExtraWaterZoneMap),
 }
 
 impl ExtraData {
@@ -2108,11 +2159,11 @@ impl ExtraData {
             ExtraData::ExtraDataValue50(_) => 0x50,
             ExtraData::ExtraDataValue52(_) => 0x52,
             ExtraData::ExtraDataValue51(_) => 0x51,
-            ExtraData::ExtraObject53(_) => 0x53,
+            ExtraData::ExtraActivateRef(_) => 0x53,
             ExtraData::ExtraFloatValue54(_) => 0x54,
             ExtraData::ExtraObject55(_) => 0x55,
             ExtraData::ExtraFloatValue56(_) => 0x56,
-            ExtraData::ExtraPair57(_) => 0x57,
+            ExtraData::ExtraDecalRefs(_) => 0x57,
             ExtraData::ExtraNavMeshPortal(_) => 0x5A,
             ExtraData::ExtraPair5B(_) => 0x5B,
             ExtraData::ExtraRadius(_) => 0x5C,
@@ -2168,7 +2219,7 @@ impl ExtraData {
             ExtraData::ExtraDataValue0B(_) => 0x0B,
             ExtraData::ExtraDataValue10(_) => 0x10,
             ExtraData::ExtraDataValue29(_) => 0x29,
-            ExtraData::ExtraDataValue35(_) => 0x35,
+            ExtraData::ExtraPlayerCrimeList(_) => 0x35,
             ExtraData::ExtraDataValue40(_) => 0x40,
             ExtraData::ExtraDataValue49(_) => 0x49,
             ExtraData::ExtraDataValue61(_) => 0x61,
@@ -2183,7 +2234,7 @@ impl ExtraData {
             ExtraData::ExtraDataValue82(_) => 0x82,
             ExtraData::ExtraDataValue3A(_) => 0x3A,
             ExtraData::ExtraDataValue43(_) => 0x43,
-            ExtraData::ExtraDataValue7E(_) => 0x7E,
+            ExtraData::ExtraWaterZoneMap(_) => 0x7E,
         }
     }
 
@@ -2239,25 +2290,21 @@ impl ExtraData {
             ExtraData::ExtraDataValue70(v) if byte_offset == 0xC => Some(v.data as u32),
             ExtraData::ExtraDataValue72(v) if byte_offset == 0xC => Some(v.data),
             ExtraData::ExtraDataValue74(v) if byte_offset == 0xC => Some(v.data),
-            ExtraData::ExtraDataValue76(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue89(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraSavedHavokData(v) if byte_offset == 0xC => Some(v.data),
             ExtraData::ExtraSavedAnimation(v) if byte_offset == 0xC => Some(v.data),
             ExtraData::ExtraPrimitive(v) if byte_offset == 0xC => Some(v.primitive),
             ExtraData::ExtraPatrolRefData(v) if byte_offset == 0xC => Some(v.data),
-            ExtraData::ExtraPortalRefData(v) if byte_offset == 0xC => Some(v.portal_ref),
             ExtraData::ExtraPair5B(v) if byte_offset == 0xC => Some(v.first as u32),
             ExtraData::ExtraRoom(v) if byte_offset == 0xC => Some(v.room),
             ExtraData::ExtraDataValue05(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue0B(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue10(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue29(v) if byte_offset == 0xC => Some(v.value),
-            ExtraData::ExtraDataValue35(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue40(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue49(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue61(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue6C(v) if byte_offset == 0xC => Some(v.value),
-            ExtraData::ExtraDataValue78(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue09(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue12(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue2D(v) if byte_offset == 0xC => Some(v.value),
@@ -2277,7 +2324,6 @@ impl ExtraData {
             ExtraData::ExtraCellClimate(v) if byte_offset == 0xC => Some(v.climate),
             ExtraData::ExtraCellImageSpace(v) if byte_offset == 0xC => Some(v.image_space),
             ExtraData::ExtraDataValue8C(v) if byte_offset == 0xC => Some(v.value),
-            ExtraData::ExtraPair57(v) if byte_offset == 0xC => Some(v.data),
             ExtraData::ExtraDataValue65(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue66(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraIntValue2F(v) if byte_offset == 0xC => Some(v.value as u32),
@@ -2285,7 +2331,6 @@ impl ExtraData {
             ExtraData::ExtraDataValue75(v) if byte_offset == 0xC => Some(v.value as u32),
             ExtraData::ExtraDataValue3A(v) if byte_offset == 0xC => Some(v.value),
             ExtraData::ExtraDataValue43(v) if byte_offset == 0xC => Some(v.value),
-            ExtraData::ExtraDataValue7E(v) if byte_offset == 0xC => Some(v.value),
             _ => None,
         }
     }
@@ -2327,7 +2372,6 @@ impl ExtraData {
     pub fn payload_dword_mut(&mut self, byte_offset: usize) -> Option<&mut u32> {
         match self {
             ExtraData::ExtraTimedValue(v) if byte_offset == 0xC => Some(&mut v.timed.words[0]),
-            ExtraData::ExtraPair57(v) if byte_offset == 0xC => Some(&mut v.data),
             ExtraData::ExtraDataValue65(v) if byte_offset == 0xC => Some(&mut v.value),
             ExtraData::ExtraDataValue66(v) if byte_offset == 0xC => Some(&mut v.value),
             ExtraData::ExtraDataValue38(v) if byte_offset == 0xC => Some(&mut v.value),
@@ -2366,7 +2410,6 @@ impl ExtraData {
             ExtraData::ExtraOwnership(v) if byte_offset == 0xC => { v.owner = value; true }
             ExtraData::ExtraGlobal(v) if byte_offset == 0xC => { v.global = value; true }
             ExtraData::ExtraIntValue0C(v) if byte_offset == 0xC => { v.value = value as i32; true }
-            ExtraData::ExtraDataValue78(v) if byte_offset == 0xC => { v.value = value; true }
             ExtraData::ExtraRoom(v) if byte_offset == 0xC => { v.room = value; true }
             ExtraData::ExtraDataValue61(v) if byte_offset == 0xC => { v.value = value; true }
             ExtraData::ExtraSavedAnimation(v) if byte_offset == 0xC => { v.data = value; true }
@@ -2502,11 +2545,16 @@ impl ExtraData {
     /// address the by-type address getters return (all at offset
     /// 0x0C). Classes whose entry word at the offset is a pointer
     /// to a separately held object expose no such reference: the
-    /// pointer itself is not a payload dword of this model.
+    /// pointer itself is not a payload dword of this model. The
+    /// water-zone map is the one exception: its payload is the
+    /// map object itself, and the reference lends the entry's
+    /// stored current-item word, the only scalar word the
+    /// modelled map holds, so the address getter still reports
+    /// Some exactly when the entry is present.
     pub fn payload_dword_ref(&self, byte_offset: usize) -> Option<&u32> {
         match self {
             ExtraData::ExtraPackageStartLocation(v) if byte_offset == 0xC => Some(&v.location),
-            ExtraData::ExtraDataValue7E(v) if byte_offset == 0xC => Some(&v.value),
+            ExtraData::ExtraWaterZoneMap(v) if byte_offset == 0xC => Some(&v.current),
             ExtraData::ExtraDataValue3A(v) if byte_offset == 0xC => Some(&v.value),
             _ => None,
         }
@@ -2599,11 +2647,11 @@ impl ExtraData {
             (ExtraData::ExtraTriple7D(a), ExtraData::ExtraTriple7D(b)) => a != b,
             (ExtraData::ExtraDataValue50(a), ExtraData::ExtraDataValue50(b)) => a != b,
             (ExtraData::ExtraDataValue51(a), ExtraData::ExtraDataValue51(b)) => a != b,
-            (ExtraData::ExtraObject53(_), ExtraData::ExtraObject53(_)) => false,
+            (ExtraData::ExtraActivateRef(_), ExtraData::ExtraActivateRef(_)) => false,
             (ExtraData::ExtraFloatValue54(a), ExtraData::ExtraFloatValue54(b)) => a != b,
             (ExtraData::ExtraObject55(_), ExtraData::ExtraObject55(_)) => false,
             (ExtraData::ExtraFloatValue56(a), ExtraData::ExtraFloatValue56(b)) => a != b,
-            (ExtraData::ExtraPair57(a), ExtraData::ExtraPair57(b)) => a != b,
+            (ExtraData::ExtraDecalRefs(a), ExtraData::ExtraDecalRefs(b)) => a != b,
             (ExtraData::ExtraNavMeshPortal(a), ExtraData::ExtraNavMeshPortal(b)) => a != b,
             (ExtraData::ExtraPair5B(a), ExtraData::ExtraPair5B(b)) => a != b,
             (ExtraData::ExtraRadius(a), ExtraData::ExtraRadius(b)) => a.radius != b.radius,
@@ -2684,7 +2732,7 @@ impl ExtraData {
             (ExtraData::ExtraDataValue0B(a), ExtraData::ExtraDataValue0B(b)) => a != b,
             (ExtraData::ExtraDataValue10(a), ExtraData::ExtraDataValue10(b)) => a != b,
             (ExtraData::ExtraDataValue29(a), ExtraData::ExtraDataValue29(b)) => a != b,
-            (ExtraData::ExtraDataValue35(a), ExtraData::ExtraDataValue35(b)) => a != b,
+            (ExtraData::ExtraPlayerCrimeList(a), ExtraData::ExtraPlayerCrimeList(b)) => a != b,
             (ExtraData::ExtraDataValue40(a), ExtraData::ExtraDataValue40(b)) => a != b,
             (ExtraData::ExtraDataValue49(a), ExtraData::ExtraDataValue49(b)) => a != b,
             (ExtraData::ExtraDataValue61(a), ExtraData::ExtraDataValue61(b)) => a != b,
@@ -2699,7 +2747,7 @@ impl ExtraData {
             (ExtraData::ExtraDataValue82(a), ExtraData::ExtraDataValue82(b)) => a != b,
             (ExtraData::ExtraDataValue3A(a), ExtraData::ExtraDataValue3A(b)) => a != b,
             (ExtraData::ExtraDataValue43(a), ExtraData::ExtraDataValue43(b)) => a != b,
-            (ExtraData::ExtraDataValue7E(a), ExtraData::ExtraDataValue7E(b)) => a != b,
+            (ExtraData::ExtraWaterZoneMap(a), ExtraData::ExtraWaterZoneMap(b)) => a != b,
             (ExtraData::ExtraEditorID(a), ExtraData::ExtraEditorID(b)) => a != b,
             (ExtraData::ExtraDataValue38(a), ExtraData::ExtraDataValue38(b)) => a != b,
             (ExtraData::ExtraDataValue52(a), ExtraData::ExtraDataValue52(b)) => a != b,
@@ -3444,14 +3492,16 @@ impl ExtraData {
     pub fn new_for_type_84() -> Self {
         ExtraData::ExtraFloatValue54(ExtraFloatValue54::new(0.0))
     }
-    /// Build a type 83 entry; every payload store of this type is
-    /// a zero store, and the class holds no payload field.
+    /// Build a type 83 entry; the constructor zeroes the record
+    /// list head and the flag byte, so the entry starts with an
+    /// empty list and a clear flag.
     pub fn new_for_type_83() -> Self {
-        ExtraData::ExtraObject53(ExtraObject53)
+        ExtraData::ExtraActivateRef(ExtraActivateRef::new())
     }
-    /// Build a type 87 entry with both payload fields zero.
+    /// Build a type 87 entry; the constructor zeroes the record
+    /// list head, so the entry starts with an empty record list.
     pub fn new_for_type_87() -> Self {
-        ExtraData::ExtraPair57(ExtraPair57::new(0, 0))
+        ExtraData::ExtraDecalRefs(ExtraDecalRefs::new())
     }
     // ---- member-allocating entry constructors ----
     // Each constructor in this group, besides setting the type
@@ -3468,10 +3518,10 @@ impl ExtraData {
     pub fn new_for_type_29() -> Self {
         ExtraData::ExtraFollower(ExtraFollower::new(vec![]))
     }
-    /// Build a type 53 entry; the payload dword at +0x0C holds
-    /// the allocated member's pointer, represented here as 0.
+    /// Build a type 53 entry; the allocated member is the item
+    /// list, held inline here and built empty.
     pub fn new_for_type_53() -> Self {
-        ExtraData::ExtraDataValue35(ExtraDataValue35::new(0))
+        ExtraData::ExtraPlayerCrimeList(ExtraPlayerCrimeList::new(Vec::new()))
     }
     /// Build a type 27 entry; the allocated member is the pack
     /// list, held inline here and built empty.
@@ -3496,9 +3546,9 @@ impl ExtraData {
     // 0 and the comparison always skips it, so the zero store is
     // the only observable element.
     /// Build a type 120 entry; payload dword 0 (the container
-    /// head) is 0.
+    /// head) is the null handle, held here as an empty array.
     pub fn new_for_type_120() -> Self {
-        ExtraData::ExtraDataValue78(ExtraDataValue78::new(0))
+        ExtraData::ExtraDataValue78(ExtraDataValue78::new(Vec::new()))
     }
     /// Build a type 121 entry; payload dword 0 (the container
     /// head) is 0.
@@ -3915,11 +3965,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x51) { Some(ExtraData::ExtraDataValue51(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x53.
-    pub fn get_extra_object53(&self) -> Option<&ExtraObject53> {
-        match self.get_by_type(0x53) { Some(ExtraData::ExtraObject53(v)) => Some(v), _ => None }
+    pub fn get_extra_activate_ref(&self) -> Option<&ExtraActivateRef> {
+        match self.get_by_type(0x53) { Some(ExtraData::ExtraActivateRef(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_object53_mut(&mut self) -> Option<&mut ExtraObject53> {
-        match self.get_by_type_mut(0x53) { Some(ExtraData::ExtraObject53(v)) => Some(v), _ => None }
+    pub fn get_extra_activate_ref_mut(&mut self) -> Option<&mut ExtraActivateRef> {
+        match self.get_by_type_mut(0x53) { Some(ExtraData::ExtraActivateRef(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x54.
     pub fn get_extra_float_value54(&self) -> Option<&ExtraFloatValue54> {
@@ -3943,11 +3993,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x56) { Some(ExtraData::ExtraFloatValue56(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x57.
-    pub fn get_extra_pair57(&self) -> Option<&ExtraPair57> {
-        match self.get_by_type(0x57) { Some(ExtraData::ExtraPair57(v)) => Some(v), _ => None }
+    pub fn get_extra_decal_refs(&self) -> Option<&ExtraDecalRefs> {
+        match self.get_by_type(0x57) { Some(ExtraData::ExtraDecalRefs(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_pair57_mut(&mut self) -> Option<&mut ExtraPair57> {
-        match self.get_by_type_mut(0x57) { Some(ExtraData::ExtraPair57(v)) => Some(v), _ => None }
+    pub fn get_extra_decal_refs_mut(&mut self) -> Option<&mut ExtraDecalRefs> {
+        match self.get_by_type_mut(0x57) { Some(ExtraData::ExtraDecalRefs(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x5A.
     pub fn get_extra_nav_mesh_portal(&self) -> Option<&ExtraNavMeshPortal> {
@@ -4349,11 +4399,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x29) { Some(ExtraData::ExtraDataValue29(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x35.
-    pub fn get_extra_data_value35(&self) -> Option<&ExtraDataValue35> {
-        match self.get_by_type(0x35) { Some(ExtraData::ExtraDataValue35(v)) => Some(v), _ => None }
+    pub fn get_extra_player_crime_list(&self) -> Option<&ExtraPlayerCrimeList> {
+        match self.get_by_type(0x35) { Some(ExtraData::ExtraPlayerCrimeList(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_data_value35_mut(&mut self) -> Option<&mut ExtraDataValue35> {
-        match self.get_by_type_mut(0x35) { Some(ExtraData::ExtraDataValue35(v)) => Some(v), _ => None }
+    pub fn get_extra_player_crime_list_mut(&mut self) -> Option<&mut ExtraPlayerCrimeList> {
+        match self.get_by_type_mut(0x35) { Some(ExtraData::ExtraPlayerCrimeList(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x40.
     pub fn get_extra_data_value40(&self) -> Option<&ExtraDataValue40> {
@@ -5544,25 +5594,30 @@ impl ExtraDataList {
         }
     }
 
-    /// Type 0x76 setter: removes any existing entry, then appends a
-    /// new one when the value handle is non-null.
-    pub fn set_data_value_76(&mut self, value: u32) {
+    /// Type 0x76 install setter: removes any existing entry, then
+    /// appends a new one holding the supplied array when it is
+    /// non-empty (an empty array is the null handle, which only
+    /// removes). The argument is the array the entry's handle
+    /// points to, held inline in this model.
+    pub fn set_data_value_76(&mut self, slots: Vec<u32>) {
         if self.get_extra_data_value76().is_some() {
             self.remove_entry_of_type(0x76);
         }
-        if value != 0 {
-            self.add(ExtraData::ExtraDataValue76(ExtraDataValue76 { value }));
+        if !slots.is_empty() {
+            self.add(ExtraData::ExtraDataValue76(ExtraDataValue76 { slots }));
         }
     }
 
-    /// Portal reference data setter: removes any existing entry,
-    /// then appends a new one when the handle is non-null.
-    pub fn set_portal_ref_data(&mut self, portal_ref: u32) {
+    /// Portal reference data install setter: removes any existing
+    /// entry, then appends a new one holding the supplied array
+    /// when it is non-empty (an empty array is the null handle,
+    /// which only removes).
+    pub fn set_portal_ref_data(&mut self, slots: Vec<u32>) {
         if self.get_extra_portal_ref_data().is_some() {
             self.remove_entry_of_type(0x77);
         }
-        if portal_ref != 0 {
-            self.add(ExtraData::ExtraPortalRefData(ExtraPortalRefData { portal_ref }));
+        if !slots.is_empty() {
+            self.add(ExtraData::ExtraPortalRefData(ExtraPortalRefData { slots }));
         }
     }
 
@@ -5575,6 +5630,314 @@ impl ExtraDataList {
         if let Some(d) = data {
             self.add(ExtraData::ExtraRoomData(ExtraRoomData { data: d }));
         }
+    }
+
+    // ---- BESPOKE-8 D1 slice B rows ----
+
+    /// Decal reference registration (type 0x57): a zero key does
+    /// nothing. Otherwise the entry is found or created (creation
+    /// starts with an empty record list) and the record for the
+    /// key is upserted: an existing record's two value arrays are
+    /// overwritten in place, a missing key appends a new record
+    /// holding the key and both arrays.
+    pub fn add_decal_ref(&mut self, key: u32, first: [u32; 3], second: [u32; 3]) {
+        if key == 0 {
+            return;
+        }
+        if self.get_extra_decal_refs().is_none() {
+            self.add(ExtraData::ExtraDecalRefs(ExtraDecalRefs::new()));
+        }
+        let v = self.get_extra_decal_refs_mut().expect("entry present");
+        match v.records.iter_mut().find(|r| r.key == key) {
+            Some(record) => {
+                record.first = first;
+                record.second = second;
+            }
+            None => v.records.push(DecalRefRecord::new(key, first, second)),
+        }
+    }
+
+    /// Room member registration (type 0x7B, first list): the item
+    /// is appended to the room block's first reference list when
+    /// it is not already recorded. When there is no entry, a
+    /// non-zero item first creates the entry holding a zeroed
+    /// room block; a zero item with no entry does nothing. With
+    /// an entry present, the contains check runs for every item,
+    /// zero included.
+    pub fn add_room_ref(&mut self, item: FormRef) {
+        if self.get_extra_room_data().is_none() {
+            if item == 0 {
+                return;
+            }
+            self.add(ExtraData::ExtraRoomData(ExtraRoomData::new(RoomData::default())));
+        }
+        let v = self.get_extra_room_data_mut().expect("entry present");
+        if !v.data.refs.contains(&item) {
+            v.data.refs.push(item);
+        }
+    }
+
+    /// Room member registration (type 0x7B, second list): the
+    /// same registration as `add_room_ref`, against the room
+    /// block's second reference list.
+    pub fn add_room_ref_at_8(&mut self, item: FormRef) {
+        if self.get_extra_room_data().is_none() {
+            if item == 0 {
+                return;
+            }
+            self.add(ExtraData::ExtraRoomData(ExtraRoomData::new(RoomData::default())));
+        }
+        let v = self.get_extra_room_data_mut().expect("entry present");
+        if !v.data.refs_at_8.contains(&item) {
+            v.data.refs_at_8.push(item);
+        }
+    }
+
+    /// Activation-reference flag (type 0x53): with an entry, the
+    /// flag is set or cleared to match the argument. Without an
+    /// entry, a set request creates the entry (with an empty
+    /// record list and the flag set); a clear request does
+    /// nothing.
+    pub fn set_activate_ref_flag(&mut self, set: bool) {
+        if let Some(v) = self.get_extra_activate_ref_mut() {
+            v.flag_14 = set;
+            return;
+        }
+        if set {
+            let mut entry = ExtraActivateRef::new();
+            entry.flag_14 = true;
+            self.add(ExtraData::ExtraActivateRef(entry));
+        }
+    }
+
+    /// Activation-reference registration (type 0x53): a zero
+    /// reference does nothing. Otherwise the entry is found or
+    /// created and the reference is appended with a zero time
+    /// when it is not already recorded; a recorded reference is
+    /// left untouched.
+    pub fn add_activate_ref(&mut self, form: FormRef) {
+        if form == 0 {
+            return;
+        }
+        if self.get_extra_activate_ref().is_none() {
+            self.add(ExtraData::ExtraActivateRef(ExtraActivateRef::new()));
+        }
+        let v = self.get_extra_activate_ref_mut().expect("entry present");
+        if !v.entries.iter().any(|e| e.form == form) {
+            v.entries.push(ActivateRefEntry::new(form, 0.0));
+        }
+    }
+
+    /// Timed activation-reference registration (type 0x53): a
+    /// zero reference does nothing. Otherwise the entry is found
+    /// or created, the reference is appended when missing, and
+    /// its recorded time is overwritten with the argument on both
+    /// paths.
+    pub fn add_activate_ref_timed(&mut self, form: FormRef, time: f32) {
+        if form == 0 {
+            return;
+        }
+        if self.get_extra_activate_ref().is_none() {
+            self.add(ExtraData::ExtraActivateRef(ExtraActivateRef::new()));
+        }
+        let v = self.get_extra_activate_ref_mut().expect("entry present");
+        match v.entries.iter_mut().find(|e| e.form == form) {
+            Some(entry) => entry.time = time,
+            None => v.entries.push(ActivateRefEntry::new(form, time)),
+        }
+    }
+
+    /// Player crime list registration (type 0x35): the item is
+    /// appended to the entry's list; when there is no entry, one
+    /// is created whose list holds the item as its first element
+    /// (the constructor itself appends it). There is no value
+    /// test and no duplicate check: every call appends.
+    pub fn add_player_crime(&mut self, item: u32) {
+        if let Some(v) = self.get_extra_player_crime_list_mut() {
+            v.items.push(item);
+            return;
+        }
+        self.add(ExtraData::ExtraPlayerCrimeList(ExtraPlayerCrimeList::new(vec![item])));
+    }
+
+    /// Water zone map update (type 0x7E): the entry is found or
+    /// created (creation starts with an empty map and no current
+    /// item), then the map update runs. `readings` carries, for
+    /// the key and for every recorded item, the fields the update
+    /// reads from the item objects themselves — their float field
+    /// and the dword this row returns — since those objects live
+    /// outside this list and reading them is the caller's part.
+    ///
+    /// With `add` set, the key's count is stored as one (created
+    /// or overwritten), and the key becomes the current item
+    /// unless its float field is at or below the smallest finite
+    /// float value. With `add` clear, a key whose count is above
+    /// one is decremented and nothing else changes; otherwise the
+    /// key is erased and the remaining items are scanned in
+    /// order: an item becomes the current item when its float
+    /// field strictly exceeds every value seen before it in the
+    /// scan (which starts from the smallest finite float), and
+    /// when no item qualifies the current item is unchanged.
+    ///
+    /// After the update, an empty map removes the entry and the
+    /// row returns zero; a zero current item also returns zero.
+    /// Otherwise the row returns the recorded dword field of the
+    /// current item.
+    pub fn update_water_zone_map(
+        &mut self,
+        key: u32,
+        add: bool,
+        readings: &[(u32, f32, u32)],
+    ) -> u32 {
+        if self.get_extra_water_zone_map().is_none() {
+            self.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
+        }
+        let reading = |item: u32| readings.iter().find(|r| r.0 == item);
+        {
+            let v = self.get_extra_water_zone_map_mut().expect("entry present");
+            if add {
+                match v.entries.iter_mut().find(|e| e.0 == key) {
+                    Some(pair) => pair.1 = 1,
+                    None => v.entries.push((key, 1)),
+                }
+                let key_value = reading(key).map(|r| r.1).unwrap_or(0.0);
+                if key_value > f32::MIN {
+                    v.current = key;
+                }
+            } else {
+                let stored = v
+                    .entries
+                    .iter()
+                    .find(|e| e.0 == key)
+                    .map(|e| e.1)
+                    .unwrap_or(0);
+                if stored > 1 {
+                    let pair = v
+                        .entries
+                        .iter_mut()
+                        .find(|e| e.0 == key)
+                        .expect("counted entry");
+                    pair.1 = stored - 1;
+                } else {
+                    v.entries.retain(|e| e.0 != key);
+                    let mut best = f32::MIN;
+                    let mut scanned = None;
+                    for &(item, _) in &v.entries {
+                        if let Some(r) = reading(item) {
+                            if best < r.1 {
+                                best = r.1;
+                                scanned = Some(item);
+                            }
+                        }
+                    }
+                    if let Some(item) = scanned {
+                        v.current = item;
+                    }
+                }
+            }
+        }
+        let (is_empty, current) = {
+            let v = self.get_extra_water_zone_map().expect("entry present");
+            (v.entries.is_empty(), v.current)
+        };
+        if is_empty {
+            self.remove_entry_of_type(0x7E);
+            return 0;
+        }
+        if current == 0 {
+            return 0;
+        }
+        reading(current).map(|r| r.2).unwrap_or(0)
+    }
+
+    /// Indexed array write (type 0x76): when there is no entry,
+    /// or the entry's array handle is null (an empty array), and
+    /// the value is non-zero, a fresh zeroed array of four slots
+    /// is installed through the install setter first. The value
+    /// is then stored at the given index of the entry's array.
+    /// The original store is unchecked: an index past the end of
+    /// the array has no defined result there, so this port leaves
+    /// the array unchanged for such an index instead.
+    pub fn write_data_value_76_slot(&mut self, value: u32, index: usize) {
+        let needs_array = match self.get_extra_data_value76() {
+            None => true,
+            Some(v) => v.slots.is_empty(),
+        };
+        if needs_array && value != 0 {
+            self.set_data_value_76(vec![0; 4]);
+        }
+        if let Some(v) = self.get_extra_data_value76_mut() {
+            if index < v.slots.len() {
+                v.slots[index] = value;
+            }
+        }
+    }
+
+    /// Portal reference row (types 0x77, 0x78, 0x79): first, the
+    /// value is stored into this list's type 0x77 array at the
+    /// given index — creating the entry with a fresh zeroed
+    /// two-slot array through the install setter when there is
+    /// no entry or its handle is null, and only when the value
+    /// is non-zero. That store is unchecked in the original: an
+    /// index past the end of the array has no defined result
+    /// there, so this port leaves the array unchanged for such
+    /// an index instead.
+    ///
+    /// The row then reads the scalar held by the type 0x79 entry
+    /// of the value object's own list (zero when the value is
+    /// zero or that entry is absent) and returns it. Which
+    /// object's list that is can depend on the value object's
+    /// room data — a check that lives outside this list — so the
+    /// caller supplies the resolved list as `value_list`.
+    /// Finally, when this list's type 0x78 entry holds an array,
+    /// the read scalar is stored at slot 63 for index 0 or slot
+    /// 64 for index 1 (other indices store nothing); an installed
+    /// array shorter than the slot is first grown with zeros,
+    /// since no row implemented so far fixes that array's
+    /// creation size.
+    pub fn update_portal_ref_data(
+        &mut self,
+        index: u32,
+        value: u32,
+        value_list: Option<&ExtraDataList>,
+    ) -> u32 {
+        let needs_array = match self.get_extra_portal_ref_data() {
+            None => true,
+            Some(v) => v.slots.is_empty(),
+        };
+        if needs_array && value != 0 {
+            self.set_portal_ref_data(vec![0; 2]);
+        }
+        if let Some(v) = self.get_extra_portal_ref_data_mut() {
+            let slot = index as usize;
+            if slot < v.slots.len() {
+                v.slots[slot] = value;
+            }
+        }
+        let mut result = 0;
+        if value != 0 {
+            if let Some(list) = value_list {
+                if let Some(entry) = list.get_by_type(0x79) {
+                    result = entry.payload_dword_at(0xC).unwrap_or(0);
+                }
+            }
+        }
+        let slot = match index {
+            0 => Some(63usize),
+            1 => Some(64usize),
+            _ => None,
+        };
+        if let Some(slot) = slot {
+            if let Some(v) = self.get_extra_data_value78_mut() {
+                if !v.slots.is_empty() {
+                    if v.slots.len() <= slot {
+                        v.slots.resize(slot + 1, 0);
+                    }
+                    v.slots[slot] = result;
+                }
+            }
+        }
+        result
     }
 
     /// Type 0x72 setter: removes any existing entry, then appends a
@@ -6609,7 +6972,10 @@ impl ExtraDataList {
         self.field_ref_or_none(82, 0xc)
     }
     /// Mutable reference to the payload dword 0 (byte offset 0xc) of
-    /// the type 87 entry; None when the entry is absent.
+    /// the type 87 entry; None when the entry is absent. The word
+    /// at that offset is the record list's head pointer, not a
+    /// mutable dword field of this model, so a present entry also
+    /// yields None.
     pub fn field_ref_for_type_87_at_dword_0(&mut self) -> Option<&mut u32> {
         self.field_ref_or_none(87, 0xc)
     }
@@ -6927,7 +7293,9 @@ impl ExtraDataList {
         self.field_dword_or_zero(26, 0xc)
     }
     /// The payload dword 0 (byte offset 0xc) of the type 53
-    /// entry; 0 when the entry is absent.
+    /// entry; 0 when the entry is absent. The word at that offset
+    /// is the item list's head pointer, which this model holds
+    /// inline as the list itself, so a present entry also reads 0.
     pub fn field_for_type_53_at_dword_0(&self) -> u32 {
         self.field_dword_or_zero(53, 0xc)
     }
@@ -6982,12 +7350,16 @@ impl ExtraDataList {
         self.field_dword_or_zero(111, 0xc)
     }
     /// The payload dword 0 (byte offset 0xc) of the type 118
-    /// entry; 0 when the entry is absent.
+    /// entry; 0 when the entry is absent. The word at that offset
+    /// is the held array's handle, which this model holds inline
+    /// as the array itself, so a present entry also reads 0.
     pub fn field_for_type_118_at_dword_0(&self) -> u32 {
         self.field_dword_or_zero(118, 0xc)
     }
     /// The payload dword 0 (byte offset 0xc) of the type 119
-    /// entry; 0 when the entry is absent.
+    /// entry; 0 when the entry is absent. The word at that offset
+    /// is the held array's handle, which this model holds inline
+    /// as the array itself, so a present entry also reads 0.
     pub fn field_for_type_119_at_dword_0(&self) -> u32 {
         self.field_dword_or_zero(119, 0xc)
     }
@@ -7080,7 +7452,9 @@ impl ExtraDataList {
         self.field_dword_or_zero(105, 0xc)
     }
     /// The payload dword 0 (byte offset 0xc) of the type 120
-    /// entry; 0 when the entry is absent.
+    /// entry; 0 when the entry is absent. The word at that offset
+    /// is the held array's handle, which this model holds inline
+    /// as the array itself, so a present entry also reads 0.
     pub fn field_for_type_120_at_dword_0(&self) -> u32 {
         self.field_dword_or_zero(120, 0xc)
     }
@@ -7177,11 +7551,11 @@ impl ExtraDataList {
         match self.get_by_type_mut(0x43) { Some(ExtraData::ExtraDataValue43(v)) => Some(v), _ => None }
     }
     /// Typed getter for type byte 0x7E.
-    pub fn get_extra_data_value7_e(&self) -> Option<&ExtraDataValue7E> {
-        match self.get_by_type(0x7E) { Some(ExtraData::ExtraDataValue7E(v)) => Some(v), _ => None }
+    pub fn get_extra_water_zone_map(&self) -> Option<&ExtraWaterZoneMap> {
+        match self.get_by_type(0x7E) { Some(ExtraData::ExtraWaterZoneMap(v)) => Some(v), _ => None }
     }
-    pub fn get_extra_data_value7_e_mut(&mut self) -> Option<&mut ExtraDataValue7E> {
-        match self.get_by_type_mut(0x7E) { Some(ExtraData::ExtraDataValue7E(v)) => Some(v), _ => None }
+    pub fn get_extra_water_zone_map_mut(&mut self) -> Option<&mut ExtraWaterZoneMap> {
+        match self.get_by_type_mut(0x7E) { Some(ExtraData::ExtraWaterZoneMap(v)) => Some(v), _ => None }
     }
 
     /// Shared element of the by-type float getters below: look the
@@ -7573,18 +7947,23 @@ impl ExtraDataList {
         })
     }
     /// Replace the type 118 entry with a new entry holding the
-    /// value; a value of 0 only removes the old entry.
-    pub fn replace_pointer_for_type_118(&mut self, value: u32) {
-        self.replace_pointer(118, value, |value| {
-            ExtraData::ExtraDataValue76(ExtraDataValue76::new(value))
-        })
+    /// supplied array; an empty array (the null handle) only
+    /// removes the old entry. The argument is the array the
+    /// entry's handle points to, held inline in this model.
+    pub fn replace_pointer_for_type_118(&mut self, slots: Vec<u32>) {
+        self.remove_found_entry(118);
+        if !slots.is_empty() {
+            self.add(ExtraData::ExtraDataValue76(ExtraDataValue76::new(slots)));
+        }
     }
     /// Replace the type 119 entry with a new entry holding the
-    /// value; a value of 0 only removes the old entry.
-    pub fn replace_pointer_for_type_119(&mut self, value: u32) {
-        self.replace_pointer(119, value, |value| {
-            ExtraData::ExtraPortalRefData(ExtraPortalRefData::new(value))
-        })
+    /// supplied array; an empty array (the null handle) only
+    /// removes the old entry.
+    pub fn replace_pointer_for_type_119(&mut self, slots: Vec<u32>) {
+        self.remove_found_entry(119);
+        if !slots.is_empty() {
+            self.add(ExtraData::ExtraPortalRefData(ExtraPortalRefData::new(slots)));
+        }
     }
     /// Replace the type 114 entry with a new entry holding the
     /// value; a value of 0 only removes the old entry.
@@ -7756,13 +8135,24 @@ impl ExtraDataList {
         self.add(entry);
     }
 
-    /// Set the container pointer in the payload dword 0 of the
-    /// type 120 entry, constructing and adding the entry when it
-    /// is absent. A value of zero removes the entry.
-    pub fn set_or_remove_container_pointer_for_type_120(&mut self, value: u32) {
-        self.set_or_remove_container_pointer(120, value, || {
-            ExtraData::ExtraDataValue78(ExtraDataValue78::new(0))
-        })
+    /// Install the array in the type 120 entry, constructing and
+    /// adding the entry when it is absent. The payload dword 0 of
+    /// this type is the handle of a separately held dword array,
+    /// so the value installed here is the array itself, held
+    /// inline in this model; an empty array is the null handle
+    /// and removes the entry. (This row therefore does not share
+    /// the scalar container-pointer element above: there is no
+    /// scalar to store.)
+    pub fn set_or_remove_container_pointer_for_type_120(&mut self, slots: Vec<u32>) {
+        if slots.is_empty() {
+            self.remove_by_type(120);
+            return;
+        }
+        if let Some(v) = self.get_extra_data_value78_mut() {
+            v.slots = slots;
+            return;
+        }
+        self.add(ExtraData::ExtraDataValue78(ExtraDataValue78::new(slots)));
     }
     /// Set the container pointer in the payload dword 0 of the
     /// type 121 entry, constructing and adding the entry when it
@@ -8244,9 +8634,7 @@ mod sl12_rehome_tests {
         }
         // An unrelated type present does not satisfy the getter.
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(
-            7.5f32.to_bits(),
-        )));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
         for &(data_type, _, default, getter) in FLOAT_GETTER_TABLE {
             assert_eq!(getter(&list), default, "type {data_type}");
         }
@@ -8319,9 +8707,10 @@ mod sl12_rehome_tests {
         list.add(ExtraData::ExtraPackageStartLocation(
             ExtraPackageStartLocation::new(0xDEAD_BEEF, [0.0; 3], 0.0),
         ));
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(
-            0x0BAD_F00D,
-        )));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap {
+            entries: Vec::new(),
+            current: 0x0BAD_F00D,
+        }));
         assert_eq!(
             list.field_ref_shared_for_type_24_at_dword_0(),
             Some(&0xDEAD_BEEF)
@@ -8390,8 +8779,6 @@ mod sl12_rehome_tests {
     /// row is not part of this re-home.
     const REPLACE_POINTER_TABLE: &[(u8, fn(&mut ExtraDataList, u32))] = &[
         (111, ExtraDataList::replace_pointer_for_type_111),
-        (118, ExtraDataList::replace_pointer_for_type_118),
-        (119, ExtraDataList::replace_pointer_for_type_119),
         (114, ExtraDataList::replace_pointer_for_type_114),
     ];
 
@@ -8399,7 +8786,7 @@ mod sl12_rehome_tests {
     fn setter_tables_cover_every_row() {
         assert_eq!(DWORD_SETTER_TABLE.len(), 3);
         assert_eq!(BYTE_SETTER_TABLE.len(), 2);
-        assert_eq!(REPLACE_POINTER_TABLE.len(), 4);
+        assert_eq!(REPLACE_POINTER_TABLE.len(), 2);
         for (i, a) in DWORD_SETTER_TABLE.iter().enumerate() {
             for b in DWORD_SETTER_TABLE.iter().skip(i + 1) {
                 assert!((a.0, a.1) != (b.0, b.1));
@@ -8551,13 +8938,13 @@ mod sl12_rehome_tests {
             // Found: removed, the other entry stays.
             let mut list = ExtraDataList::new();
             list.add(removable_entry(data_type));
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(2)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             remover(&mut list);
             assert_eq!(list.get_by_type(data_type), None);
             assert_eq!(entry_types(&list), vec![126]);
             // Absent: nothing happens.
             let mut list = ExtraDataList::new();
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(2)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             remover(&mut list);
             assert_eq!(entry_types(&list), vec![126]);
             // In the list but with the presence bit clear, the
@@ -8584,7 +8971,7 @@ mod sl12_rehome_tests {
     fn set_or_create_byte_stores_or_creates_at_tail() {
         // Type 38: absent creates at the tail.
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(9)));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
         list.set_or_create_byte_for_type_38(0x42);
         assert_eq!(entry_types(&list), vec![126, 38]);
         assert_eq!(list.byte_for_type_38_at_byte_0(), 0x42);
@@ -8612,7 +8999,7 @@ mod sl12_rehome_tests {
     fn set_or_create_dword_stores_or_creates_with_type_link_position() {
         // Type 63 links at the tail.
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(9)));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
         list.set_or_create_value_for_type_63(0xCAFE_F00D);
         assert_eq!(entry_types(&list), vec![126, 63]);
         assert_eq!(list.field_for_type_63_at_dword_0(), 0xCAFE_F00D);
@@ -8622,7 +9009,7 @@ mod sl12_rehome_tests {
         // Type 13 links at the head (the list add body decides),
         // and a created entry's payload is [value, 0].
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(9)));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
         list.set_or_create_value_for_type_13(0xCAFE_F00D);
         assert_eq!(entry_types(&list), vec![13, 126]);
         let entry = list.get_by_type(13).unwrap();
@@ -8653,7 +9040,7 @@ mod sl12_rehome_tests {
         for &(data_type, setter) in FLOAT_SETTER_TABLE {
             // Absent + non-zero: created at the tail.
             let mut list = ExtraDataList::new();
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(9)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             setter(&mut list, 2.5);
             assert_eq!(entry_types(&list), vec![126, data_type]);
             assert_eq!(
@@ -8701,8 +9088,6 @@ mod sl12_rehome_tests {
     fn pointer_entry(data_type: u8, value: u32) -> ExtraData {
         match data_type {
             111 => ExtraData::ExtraPatrolRefData(ExtraPatrolRefData::new(value)),
-            118 => ExtraData::ExtraDataValue76(ExtraDataValue76::new(value)),
-            119 => ExtraData::ExtraPortalRefData(ExtraPortalRefData::new(value)),
             114 => ExtraData::ExtraDataValue72(ExtraDataValue72::new(value)),
             _ => panic!("not a replace-pointer kind: {data_type}"),
         }
@@ -8715,7 +9100,7 @@ mod sl12_rehome_tests {
             // holding the argument sits at the tail.
             let mut list = ExtraDataList::new();
             list.add(pointer_entry(data_type, 0x1111_1111));
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(9)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             replacer(&mut list, 0xDEAD_BEEF);
             assert_eq!(entry_types(&list), vec![126, data_type]);
             assert_eq!(
@@ -8745,7 +9130,7 @@ mod sl12_rehome_tests {
         // the same entry and creates no duplicate. (The type 95
         // row is not part of this re-home.)
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(9)));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
         {
             let entry = list.get_or_create_for_type_14().unwrap();
             match entry {
@@ -8769,7 +9154,7 @@ mod sl12_rehome_tests {
         // Type 139: created at the tail; the entry is the
         // payload-less class, identified by its type byte.
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(9)));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
         {
             let entry = list.get_or_create_for_type_139().unwrap();
             assert_eq!(entry.type_id(), 139);
@@ -8821,11 +9206,12 @@ mod sl12_rehome_tests {
         // Type 0x7E: the shared-reference getter reads the held
         // dword through the reference.
         let mut list = ExtraDataList::new();
-        list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(
-            0x0BAD_F00D,
-        )));
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap {
+            entries: Vec::new(),
+            current: 0x0BAD_F00D,
+        }));
         assert_eq!(
-            list.get_extra_data_value7_e().map(|v| v.value),
+            list.get_extra_water_zone_map().map(|v| v.current),
             Some(0x0BAD_F00D)
         );
         assert_eq!(
@@ -8880,7 +9266,6 @@ mod ga_accessor_tests {
             41 => ExtraData::ExtraDataValue29(ExtraDataValue29::new(d[0])),
             44 => ExtraData::ExtraMapMarkerData(ExtraMapMarkerData::new(d[0])),
             46 => ExtraData::ExtraPair2E(ExtraPair2E::new(d[0] as i32, d[1] as i32)),
-            53 => ExtraData::ExtraDataValue35(ExtraDataValue35::new(d[0])),
             55 => ExtraData::ExtraEnableParentRef(ExtraEnableParentRef::new(d[0])),
             59 => ExtraData::ExtraDataValue3B(ExtraDataValue3B::new(d[0])),
             60 => ExtraData::ExtraDataValue3C(ExtraDataValue3C::new(d[0] as i32)),
@@ -8904,9 +9289,6 @@ mod ga_accessor_tests {
             112 => ExtraData::ExtraDataValue70(ExtraDataValue70::new(d[0] as i32)),
             114 => ExtraData::ExtraDataValue72(ExtraDataValue72::new(d[0])),
             116 => ExtraData::ExtraDataValue74(ExtraDataValue74::new(d[0])),
-            118 => ExtraData::ExtraDataValue76(ExtraDataValue76::new(d[0])),
-            119 => ExtraData::ExtraPortalRefData(ExtraPortalRefData::new(d[0])),
-            120 => ExtraData::ExtraDataValue78(ExtraDataValue78::new(d[0])),
             121 => ExtraData::ExtraRoom(ExtraRoom::new(d[0])),
             137 => ExtraData::ExtraDataValue89(ExtraDataValue89::new(d[0])),
             _ => panic!("no planted constructor for type {data_type}"),
@@ -8936,7 +9318,6 @@ mod ga_accessor_tests {
         (25, 0x10, ExtraDataList::field_for_type_25_at_dword_1),
         (25, 0x14, ExtraDataList::field_for_type_25_at_dword_2),
         (26, 0xc, ExtraDataList::field_for_type_26_at_dword_0),
-        (53, 0xc, ExtraDataList::field_for_type_53_at_dword_0),
         (12, 0xc, ExtraDataList::field_for_type_12_at_dword_0),
         (20, 0xc, ExtraDataList::field_for_type_20_at_dword_0),
         (55, 0xc, ExtraDataList::field_for_type_55_at_dword_0),
@@ -8947,8 +9328,6 @@ mod ga_accessor_tests {
         (108, 0xc, ExtraDataList::field_for_type_108_at_dword_0),
         (107, 0xc, ExtraDataList::field_for_type_107_at_dword_0),
         (111, 0xc, ExtraDataList::field_for_type_111_at_dword_0),
-        (118, 0xc, ExtraDataList::field_for_type_118_at_dword_0),
-        (119, 0xc, ExtraDataList::field_for_type_119_at_dword_0),
         (114, 0xc, ExtraDataList::field_for_type_114_at_dword_0),
         (112, 0xc, ExtraDataList::field_for_type_112_at_dword_0),
         (60, 0xc, ExtraDataList::field_for_type_60_at_dword_0),
@@ -8965,14 +9344,13 @@ mod ga_accessor_tests {
         (61, 0xc, ExtraDataList::field_for_type_61_at_dword_0),
         (91, 0xc, ExtraDataList::field_for_type_91_at_dword_0),
         (105, 0xc, ExtraDataList::field_for_type_105_at_dword_0),
-        (120, 0xc, ExtraDataList::field_for_type_120_at_dword_0),
         (121, 0xc, ExtraDataList::field_for_type_121_at_dword_0),
         (97, 0xc, ExtraDataList::field_for_type_97_at_dword_0),
     ];
 
     #[test]
     fn accessor_table_covers_every_row() {
-        assert_eq!(ACCESSOR_TABLE.len(), 50);
+        assert_eq!(ACCESSOR_TABLE.len(), 46);
         for (i, a) in ACCESSOR_TABLE.iter().enumerate() {
             for b in ACCESSOR_TABLE.iter().skip(i + 1) {
                 assert!((a.0, a.1) != (b.0, b.1));
@@ -9070,6 +9448,8 @@ mod ga_accessor_tests {
         let room = ExtraData::ExtraRoomData(ExtraRoomData::new(RoomData {
             flags: 0,
             refs: Vec::new(),
+            refs_at_8: Vec::new(),
+            field_10: 0,
         }));
         assert_eq!(room.payload_dword_at(0xC), None);
         let sequence = ExtraData::ExtraLastFinishedSequence(ExtraLastFinishedSequence::new(
@@ -9495,8 +9875,8 @@ mod gd_ge_gf_gg_rehome_tests {
     /// entry's 0x0C header, so entry offset 0x0C is payload word 0,
     /// not the payload-relative word at offset 0x0C) and `d1` in the
     /// class's second field where it has one (type 14's field at
-    /// 0x10, type 87's second word, type 25's field at 0x10; type
-    /// 104's remaining timed words).
+    /// 0x10, type 25's field at 0x10; type 104's remaining timed
+    /// words).
     fn planted_entry(data_type: u8, d0: u32, d1: u32) -> ExtraData {
         match data_type {
             3 => ExtraData::ExtraDataValue03(ExtraDataValue03::new(d0)),
@@ -9517,7 +9897,6 @@ mod gd_ge_gf_gg_rehome_tests {
             68 => ExtraData::ExtraDataValue44(ExtraDataValue44::new(d0)),
             81 => ExtraData::ExtraDataValue51(ExtraDataValue51::new(d0)),
             82 => ExtraData::ExtraDataValue52(ExtraDataValue52::new(d0)),
-            87 => ExtraData::ExtraPair57(ExtraPair57::new(d0, d1)),
             89 => ExtraData::ExtraCellImageSpace(ExtraCellImageSpace::new(d0)),
             90 => ExtraData::ExtraNavMeshPortal(ExtraNavMeshPortal::new(d0)),
             95 => ExtraData::ExtraObject5F(ExtraObject5F),
@@ -9566,7 +9945,6 @@ mod gd_ge_gf_gg_rehome_tests {
         (277, 104, ExtraDataList::field_ref_for_type_104_at_dword_0),
         (390, 56, ExtraDataList::field_ref_for_type_56_at_dword_0),
         (402, 82, ExtraDataList::field_ref_for_type_82_at_dword_0),
-        (413, 87, ExtraDataList::field_ref_for_type_87_at_dword_0),
         (415, 101, ExtraDataList::field_ref_for_type_101_at_dword_0),
         (416, 102, ExtraDataList::field_ref_for_type_102_at_dword_0),
     ];
@@ -9617,7 +9995,7 @@ mod gd_ge_gf_gg_rehome_tests {
 
     #[test]
     fn field_ref_table_covers_every_row() {
-        assert_eq!(FIELD_REF_TABLE.len(), 6);
+        assert_eq!(FIELD_REF_TABLE.len(), 5);
         for (i, a) in FIELD_REF_TABLE.iter().enumerate() {
             for b in FIELD_REF_TABLE.iter().skip(i + 1) {
                 assert_ne!(a.1, b.1);
@@ -9649,12 +10027,6 @@ mod gd_ge_gf_gg_rehome_tests {
                 assert_eq!(timed.timed.words[1], 0x3333_4444);
                 assert_eq!(timed.timed.words[2], 0x3333_4444);
                 assert_eq!(timed.timed.words[3], 0x3333_4444);
-            }
-            if data_type == 87 {
-                match list.get_by_type(87) {
-                    Some(ExtraData::ExtraPair57(v)) => assert_eq!(v.extra, 0x3333_4444),
-                    _ => panic!("pair entry missing"),
-                }
             }
         }
     }
@@ -9951,6 +10323,8 @@ mod gd_ge_gf_gg_rehome_tests {
         let mut room = ExtraData::ExtraRoomData(ExtraRoomData::new(RoomData {
             flags: 0,
             refs: Vec::new(),
+            refs_at_8: Vec::new(),
+            field_10: 0,
         }));
         assert!(room.payload_dword_mut(0xC).is_none());
         let mut sequence = ExtraData::ExtraLastFinishedSequence(ExtraLastFinishedSequence::new(
@@ -9965,7 +10339,7 @@ mod gd_ge_gf_gg_rehome_tests {
         for excluded in EXCLUDED_FIELD_REF_TYPES {
             assert!(FIELD_REF_TABLE.iter().all(|row| row.1 != *excluded));
         }
-        assert_eq!(FIELD_REF_TABLE.len(), 6);
+        assert_eq!(FIELD_REF_TABLE.len(), 5);
     }
 }
 
@@ -10786,20 +11160,22 @@ mod strict_ctor_rehome_tests {
             ExtraData::ExtraFloatValue54(v) => assert_eq!(v.value.to_bits(), 0),
             _ => panic!("type 84 entry holds another class"),
         }
-        // Type 83: the class holds no payload field; the type byte
-        // is the whole constructed state.
+        // Type 83: the constructor zeroes the record list head
+        // and the flag byte, so the entry starts empty and clear.
         let entry = ExtraData::new_for_type_83();
         assert_eq!(entry.type_id(), 83);
-        assert!(matches!(entry, ExtraData::ExtraObject53(_)));
-        // Type 87: both payload fields are zero.
+        match &entry {
+            ExtraData::ExtraActivateRef(v) => {
+                assert!(v.entries.is_empty());
+                assert!(!v.flag_14);
+            }
+            _ => panic!("type 83 entry holds another class"),
+        }
+        // Type 87: the record list starts empty.
         let entry = ExtraData::new_for_type_87();
         assert_eq!(entry.type_id(), 87);
-        assert_eq!(entry.payload_dword_at(0xC), Some(0));
         match &entry {
-            ExtraData::ExtraPair57(v) => {
-                assert_eq!(v.data, 0);
-                assert_eq!(v.extra, 0);
-            }
+            ExtraData::ExtraDecalRefs(v) => assert!(v.records.is_empty()),
             _ => panic!("type 87 entry holds another class"),
         }
     }
@@ -11004,7 +11380,6 @@ mod sl3_rehome_tests {
             33 => ExtraData::ExtraOwnership(ExtraOwnership::new(value)),
             34 => ExtraData::ExtraGlobal(ExtraGlobal::new(value)),
             12 => ExtraData::ExtraIntValue0C(ExtraIntValue0C::new(value as i32)),
-            120 => ExtraData::ExtraDataValue78(ExtraDataValue78::new(value)),
             121 => ExtraData::ExtraRoom(ExtraRoom::new(value)),
             97 => ExtraData::ExtraDataValue61(ExtraDataValue61::new(value)),
             66 => ExtraData::ExtraSavedAnimation(ExtraSavedAnimation::new(value)),
@@ -11062,7 +11437,7 @@ mod sl3_rehome_tests {
             .chain(LOOKUP_FIRST_TABLE.iter())
         {
             let mut list = ExtraDataList::new();
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             setter(&mut list, 0xABCD_1234);
             let expected_chain = if data_type == 12 {
                 vec![12, 126]
@@ -11109,19 +11484,18 @@ mod sl3_rehome_tests {
 
     /// The container-pointer rows.
     const CONTAINER_TABLE: &[(u8, fn(&mut ExtraDataList, u32))] = &[
-        (120, ExtraDataList::set_or_remove_container_pointer_for_type_120),
         (121, ExtraDataList::set_or_remove_container_pointer_for_type_121),
         (97, ExtraDataList::set_or_remove_container_pointer_for_type_97),
     ];
 
     #[test]
     fn container_pointer_set_or_remove() {
-        assert_eq!(CONTAINER_TABLE.len(), 3);
+        assert_eq!(CONTAINER_TABLE.len(), 2);
         for &(data_type, setter) in CONTAINER_TABLE {
             // Absent + non-zero: created at the tail holding the
             // value as its single payload dword.
             let mut list = ExtraDataList::new();
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             setter(&mut list, 0xCAFE_0001);
             assert_eq!(entry_types(&list), vec![126, data_type], "type {data_type}");
             assert_eq!(payload_of(&list, data_type), Some(0xCAFE_0001), "type {data_type}");
@@ -11168,7 +11542,7 @@ mod sl3_rehome_tests {
         assert_eq!(SAVED_TABLE.len(), 2);
         for &(data_type, setter, take) in SAVED_TABLE {
             let mut list = ExtraDataList::new();
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             // Absent + non-zero: created at the tail with the value.
             setter(&mut list, 0xD00D_0001);
             assert_eq!(entry_types(&list), vec![126, data_type], "type {data_type}");
@@ -11208,7 +11582,7 @@ mod sl3_rehome_tests {
         assert_eq!(PAIRED_TABLE.len(), 2);
         for &setter in PAIRED_TABLE {
             let mut list = ExtraDataList::new();
-            list.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0x1111_1111)));
+            list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
             // Absent + zero: nothing. Absent + non-zero: created
             // at the tail with a zero payload dword (the modelled
             // sub-object pointer).
@@ -11260,7 +11634,7 @@ mod sl3_rehome_tests {
         // including the paired type's neighbours: type 20 itself
         // has no store arm in this re-home (its wrapper never
         // stores into the entry).
-        for &data_type in &[7u8, 129, 8, 89, 33, 34, 12, 120, 121, 97, 66, 61] {
+        for &data_type in &[7u8, 129, 8, 89, 33, 34, 12, 121, 97, 66, 61] {
             let mut entry = planted_entry(data_type, 0);
             assert!(entry.set_payload_dword_at(0xC, PATTERN), "type {data_type}");
             assert_eq!(entry.payload_dword_at(0xC), Some(PATTERN), "type {data_type}");
@@ -11791,17 +12165,21 @@ mod sl5_rehome_tests {
     #[test]
     fn every_member_ctor_builds_single_dword_entry() {
         // The member-allocating constructors are split by
-        // representation. The dword rows (53, 94) hold the member
+        // representation. The dword row (94) holds the member
         // pointer represented as 0 in the payload dword. The
-        // list rows (29, 27, 115) hold the allocated member list
-        // inline, built empty.
+        // list rows (29, 53, 27, 115) hold the allocated member
+        // list inline, built empty.
         for &(data_type, ctor) in MEMBER_CTOR_TABLE {
             let entry = ctor();
             assert_eq!(entry.type_id(), data_type, "type {data_type}");
             match data_type {
-                53 | 94 => {
+                94 => {
                     assert_eq!(entry.payload_dword_at(0xC), Some(0), "type {data_type}");
                 }
+                53 => match &entry {
+                    ExtraData::ExtraPlayerCrimeList(v) => assert!(v.items.is_empty()),
+                    _ => panic!("type 53 must build the crime-list variant"),
+                },
                 29 => match &entry {
                     ExtraData::ExtraFollower(v) => assert!(v.followers.is_empty()),
                     _ => panic!("type 29 must build the follower variant"),
@@ -11822,12 +12200,19 @@ mod sl5_rehome_tests {
     #[test]
     fn every_container_ctor_builds_empty_head_entry() {
         // The container constructors hold the container head,
-        // payload dword 0, as 0. Swapping types 120 and 121
-        // fails the type-byte check.
+        // payload dword 0, as the null handle: type 121 as the
+        // represented 0, type 120 as an empty held array.
+        // Swapping types 120 and 121 fails the type-byte check.
         for &(data_type, ctor) in CONTAINER_CTOR_TABLE {
             let entry = ctor();
             assert_eq!(entry.type_id(), data_type, "type {data_type}");
-            assert_eq!(entry.payload_dword_at(0xC), Some(0), "type {data_type}");
+            match data_type {
+                120 => match &entry {
+                    ExtraData::ExtraDataValue78(v) => assert!(v.slots.is_empty()),
+                    _ => panic!("type 120 must build the array variant"),
+                },
+                _ => assert_eq!(entry.payload_dword_at(0xC), Some(0), "type {data_type}"),
+            }
         }
         assert_ne!(
             ExtraData::new_for_type_120().type_id(),
@@ -11847,7 +12232,7 @@ mod sl5_rehome_tests {
         assert!(!matches!(e29, ExtraData::ExtraDataValue29(_)));
         assert_eq!(e29.type_id(), 29);
         let e53 = ExtraData::new_for_type_53();
-        assert!(matches!(e53, ExtraData::ExtraDataValue35(_)));
+        assert!(matches!(e53, ExtraData::ExtraPlayerCrimeList(_)));
         assert!(!matches!(e53, ExtraData::ExtraIntValue23(_)));
         assert_eq!(e53.type_id(), 53);
         let e27 = ExtraData::new_for_type_27();
@@ -11877,10 +12262,10 @@ mod sl5_rehome_tests {
         for &(data_type, ctor) in MEMBER_CTOR_TABLE {
             let entry = ctor();
             match data_type {
-                29 | 27 | 115 => {
+                29 | 53 | 27 | 115 => {
                     assert_eq!(entry.payload_dword_at(0xC), None, "type {data_type}");
                 }
-                53 | 94 => {
+                94 => {
                     assert_eq!(entry.payload_dword_at(0xC), Some(0), "type {data_type}");
                 }
                 _ => panic!("unexpected member type {data_type}"),
@@ -11898,6 +12283,13 @@ mod sl5_rehome_tests {
             .get_extra_say_topic_info_once_a_day()
             .expect("pairs")
             .pairs
+            .is_empty());
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::new_for_type_53());
+        assert!(list
+            .get_extra_player_crime_list()
+            .expect("items")
+            .items
             .is_empty());
     }
 }
@@ -12032,7 +12424,7 @@ mod rehome_bespoke_xd_tests {
         assert!(list.has_entry_for_type_128());
         // Another type alone does not make it true.
         let mut other = ExtraDataList::new();
-        other.add(ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0)));
+        other.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()));
         assert!(!other.has_entry_for_type_128());
     }
 
@@ -12498,7 +12890,7 @@ mod add_link_position_tests {
             0x2B => ExtraData::ExtraTeleport(ExtraTeleport::new(TeleportData::default())),
             0x2C => ExtraData::ExtraMapMarkerData(ExtraMapMarkerData::new(0)),
             0x89 => ExtraData::ExtraDataValue89(ExtraDataValue89::new(0)),
-            0x7E => ExtraData::ExtraDataValue7E(ExtraDataValue7E::new(0)),
+            0x7E => ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap::new()),
             _ => panic!("no constructor for type {type_id:#04x} in this test module"),
         }
     }
@@ -13781,5 +14173,474 @@ mod bespoke8d1a_tests {
         list.set_editor_id(None);
         assert!(list.get_extra_editor_id().is_none());
         assert!(!list.has_type(0x06));
+    }
+}
+
+#[cfg(test)]
+mod bespoke8d1b_tests {
+    use super::*;
+
+    /// Entry type bytes in list order (head first).
+    fn entry_types(list: &ExtraDataList) -> Vec<u8> {
+        list.entries().iter().map(|e| e.type_id()).collect()
+    }
+
+    #[test]
+    fn decal_ref_upsert_creates_and_updates_records() {
+        let mut list = ExtraDataList::new();
+        // A zero key does nothing, not even creating the entry.
+        list.add_decal_ref(0, [1, 2, 3], [4, 5, 6]);
+        assert_eq!(list.count(), 0);
+        // The first registration creates the entry and the record.
+        list.add_decal_ref(0x111, [1, 2, 3], [4, 5, 6]);
+        assert_eq!(entry_types(&list), vec![0x57]);
+        let v = list.get_extra_decal_refs().expect("decal entry");
+        assert_eq!(v.records.len(), 1);
+        assert_eq!(v.records[0].key, 0x111);
+        assert_eq!(v.records[0].first, [1, 2, 3]);
+        assert_eq!(v.records[0].second, [4, 5, 6]);
+        // The same key overwrites both arrays in place.
+        list.add_decal_ref(0x111, [7, 8, 9], [10, 11, 12]);
+        let v = list.get_extra_decal_refs().expect("decal entry");
+        assert_eq!(v.records.len(), 1);
+        assert_eq!(v.records[0].first, [7, 8, 9]);
+        assert_eq!(v.records[0].second, [10, 11, 12]);
+        // A new key appends a second record.
+        list.add_decal_ref(0x222, [13, 14, 15], [16, 17, 18]);
+        let v = list.get_extra_decal_refs().expect("decal entry");
+        assert_eq!(v.records.len(), 2);
+        assert_eq!(v.records[1].key, 0x222);
+        assert_eq!(v.records[1].first, [13, 14, 15]);
+        assert_eq!(v.records[1].second, [16, 17, 18]);
+    }
+
+    #[test]
+    fn room_refs_append_to_their_own_lists() {
+        let mut list = ExtraDataList::new();
+        // No entry and a zero item: nothing is created.
+        list.add_room_ref(0);
+        list.add_room_ref_at_8(0);
+        assert_eq!(list.count(), 0);
+        // The first-list registration creates the entry and lands
+        // only in the first list.
+        list.add_room_ref(0xAAAA);
+        let v = list.get_extra_room_data().expect("room entry");
+        assert_eq!(v.data.refs, vec![0xAAAA]);
+        assert!(v.data.refs_at_8.is_empty());
+        assert_eq!(v.data.field_10, 0);
+        // The second-list registration lands only in its own list.
+        list.add_room_ref_at_8(0xBBBB);
+        let v = list.get_extra_room_data().expect("room entry");
+        assert_eq!(v.data.refs, vec![0xAAAA]);
+        assert_eq!(v.data.refs_at_8, vec![0xBBBB]);
+        // Duplicates are not appended again, in either list.
+        list.add_room_ref(0xAAAA);
+        list.add_room_ref_at_8(0xBBBB);
+        let v = list.get_extra_room_data().expect("room entry");
+        assert_eq!(v.data.refs.len(), 1);
+        assert_eq!(v.data.refs_at_8.len(), 1);
+        // With an entry present, the contains check runs for zero
+        // too: zero is appended when not already recorded.
+        list.add_room_ref(0);
+        let v = list.get_extra_room_data().expect("room entry");
+        assert_eq!(v.data.refs, vec![0xAAAA, 0]);
+    }
+
+    #[test]
+    fn room_data_whole_struct_setter_carries_the_new_fields() {
+        let mut list = ExtraDataList::new();
+        let data = RoomData {
+            flags: 3,
+            refs: vec![1, 2],
+            refs_at_8: vec![4],
+            field_10: 0xCAFE_F00D,
+        };
+        list.set_room_data(Some(data.clone()));
+        assert_eq!(entry_types(&list), vec![0x7B]);
+        let v = list.get_extra_room_data().expect("room entry");
+        assert_eq!(v.data, data);
+        // The comparator is whole-struct: a difference in any of
+        // the fields, the new ones included, reports a difference.
+        let mut other = data.clone();
+        assert!(!list.get_by_type(0x7B).unwrap().is_not_equal(
+            Some(&ExtraData::ExtraRoomData(ExtraRoomData::new(other.clone())))
+        ));
+        other.refs_at_8.push(9);
+        assert!(list.get_by_type(0x7B).unwrap().is_not_equal(
+            Some(&ExtraData::ExtraRoomData(ExtraRoomData::new(other)))
+        ));
+        // Clearing removes the entry.
+        list.set_room_data(None);
+        assert_eq!(list.count(), 0);
+    }
+
+    #[test]
+    fn activate_ref_flag_set_and_clear() {
+        let mut list = ExtraDataList::new();
+        // Absent + clear: nothing is created.
+        list.set_activate_ref_flag(false);
+        assert_eq!(list.count(), 0);
+        // Absent + set: the entry is created with the flag set.
+        list.set_activate_ref_flag(true);
+        let v = list.get_extra_activate_ref().expect("activate entry");
+        assert!(v.flag_14);
+        assert!(v.entries.is_empty());
+        // Present + clear: the flag clears, records survive.
+        list.add_activate_ref(0x777);
+        list.set_activate_ref_flag(false);
+        let v = list.get_extra_activate_ref().expect("activate entry");
+        assert!(!v.flag_14);
+        assert_eq!(v.entries.len(), 1);
+        // Present + set: the flag sets again.
+        list.set_activate_ref_flag(true);
+        assert!(list.get_extra_activate_ref().expect("activate entry").flag_14);
+    }
+
+    #[test]
+    fn activate_ref_add_appends_zero_time_once() {
+        let mut list = ExtraDataList::new();
+        // A zero reference does nothing.
+        list.add_activate_ref(0);
+        assert_eq!(list.count(), 0);
+        // The first registration creates the entry and the record
+        // with a zero time.
+        list.add_activate_ref(0x777);
+        let v = list.get_extra_activate_ref().expect("activate entry");
+        assert_eq!(v.entries.len(), 1);
+        assert_eq!(v.entries[0].form, 0x777);
+        assert_eq!(v.entries[0].time, 0.0);
+        assert!(!v.flag_14);
+        // A duplicate registration leaves the record untouched,
+        // even after its time was set by the timed row.
+        list.add_activate_ref_timed(0x777, 2.5);
+        list.add_activate_ref(0x777);
+        let v = list.get_extra_activate_ref().expect("activate entry");
+        assert_eq!(v.entries.len(), 1);
+        assert_eq!(v.entries[0].time, 2.5);
+    }
+
+    #[test]
+    fn activate_ref_timed_upserts_and_overwrites_time() {
+        let mut list = ExtraDataList::new();
+        // A zero reference does nothing.
+        list.add_activate_ref_timed(0, 1.0);
+        assert_eq!(list.count(), 0);
+        // Creation path: the record is appended with its time.
+        list.add_activate_ref_timed(0x888, 1.5);
+        let v = list.get_extra_activate_ref().expect("activate entry");
+        assert_eq!(v.entries.len(), 1);
+        assert_eq!(v.entries[0].form, 0x888);
+        assert_eq!(v.entries[0].time, 1.5);
+        // Found path: the time is overwritten, no new record.
+        list.add_activate_ref_timed(0x888, 4.25);
+        let v = list.get_extra_activate_ref().expect("activate entry");
+        assert_eq!(v.entries.len(), 1);
+        assert_eq!(v.entries[0].time, 4.25);
+        // A second reference appends after the first.
+        list.add_activate_ref_timed(0x999, 0.5);
+        let v = list.get_extra_activate_ref().expect("activate entry");
+        assert_eq!(v.entries.len(), 2);
+        assert_eq!(v.entries[1].form, 0x999);
+    }
+
+    #[test]
+    fn water_zone_map_add_sets_count_one_and_current() {
+        let mut list = ExtraDataList::new();
+        // Add on an absent entry: created, count stored as one,
+        // the key becomes current, and its dword field returns.
+        let returned = list.update_water_zone_map(0xA1, true, &[(0xA1, 2.0, 0xD00D)]);
+        assert_eq!(returned, 0xD00D);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xA1, 1)]);
+        assert_eq!(v.current, 0xA1);
+        // Adding a second key moves the current item to it.
+        let returned = list.update_water_zone_map(
+            0xB2,
+            true,
+            &[(0xA1, 2.0, 0xD00D), (0xB2, 3.0, 0xBEEF)],
+        );
+        assert_eq!(returned, 0xBEEF);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xA1, 1), (0xB2, 1)]);
+        assert_eq!(v.current, 0xB2);
+        // A key whose float field is the smallest finite value
+        // does not become current; the previous current stands
+        // and its field is what returns.
+        let returned = list.update_water_zone_map(
+            0xC3,
+            true,
+            &[(0xA1, 2.0, 0xD00D), (0xB2, 3.0, 0xBEEF), (0xC3, f32::MIN, 0x1234)],
+        );
+        assert_eq!(returned, 0xBEEF);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xA1, 1), (0xB2, 1), (0xC3, 1)]);
+        assert_eq!(v.current, 0xB2);
+        // Re-adding an existing key stores its count as one again
+        // (it does not accumulate).
+        list.update_water_zone_map(
+            0xC3,
+            true,
+            &[(0xA1, 2.0, 0xD00D), (0xB2, 3.0, 0xBEEF), (0xC3, 9.0, 0x1234)],
+        );
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xA1, 1), (0xB2, 1), (0xC3, 1)]);
+        assert_eq!(v.current, 0xC3);
+    }
+
+    #[test]
+    fn water_zone_map_add_nan_reading_never_becomes_current() {
+        let mut list = ExtraDataList::new();
+        // A key whose float field is NaN is recorded with count
+        // one but never becomes the current item: the canon
+        // comparison is unordered for NaN, so the current-set is
+        // skipped and the row returns zero while current is unset.
+        let returned = list.update_water_zone_map(0xD4, true, &[(0xD4, f32::NAN, 0xFEED)]);
+        assert_eq!(returned, 0);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xD4, 1)]);
+        assert_eq!(v.current, 0);
+        // A normal key becomes current.
+        let returned = list.update_water_zone_map(
+            0xA1,
+            true,
+            &[(0xD4, f32::NAN, 0xFEED), (0xA1, 2.0, 0xD00D)],
+        );
+        assert_eq!(returned, 0xD00D);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.current, 0xA1);
+        // Adding another NaN key leaves the current item standing
+        // and its field is what returns.
+        let returned = list.update_water_zone_map(
+            0xE5,
+            true,
+            &[(0xD4, f32::NAN, 0xFEED), (0xA1, 2.0, 0xD00D), (0xE5, f32::NAN, 0x1234)],
+        );
+        assert_eq!(returned, 0xD00D);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xD4, 1), (0xA1, 1), (0xE5, 1)]);
+        assert_eq!(v.current, 0xA1);
+    }
+
+    #[test]
+    fn water_zone_map_remove_decrements_erases_and_rescans() {
+        // A count above one decrements and nothing else changes.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap {
+            entries: vec![(0xA1, 2), (0xB2, 1)],
+            current: 0xB2,
+        }));
+        let returned = list.update_water_zone_map(
+            0xA1,
+            false,
+            &[(0xA1, 5.0, 0xAAAA), (0xB2, 1.0, 0xBBBB)],
+        );
+        assert_eq!(returned, 0xBBBB);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xA1, 1), (0xB2, 1)]);
+        assert_eq!(v.current, 0xB2);
+        // A count of one erases the key and rescans: the remaining
+        // item with the strictly greatest float field becomes
+        // current (the first such item wins a tie).
+        let returned = list.update_water_zone_map(
+            0xB2,
+            false,
+            &[(0xA1, 5.0, 0xAAAA), (0xB2, 1.0, 0xBBBB)],
+        );
+        assert_eq!(returned, 0xAAAA);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xA1, 1)]);
+        assert_eq!(v.current, 0xA1);
+        // Erasing the last item removes the entry and returns 0.
+        let returned = list.update_water_zone_map(0xA1, false, &[(0xA1, 5.0, 0xAAAA)]);
+        assert_eq!(returned, 0);
+        assert!(list.get_extra_water_zone_map().is_none());
+        assert_eq!(list.count(), 0);
+        // A rescan where no remaining item exceeds the smallest
+        // finite float leaves the current item unchanged — here
+        // the just-erased key — and its field still returns.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap {
+            entries: vec![(0xA1, 1), (0xB2, 1)],
+            current: 0xA1,
+        }));
+        let returned = list.update_water_zone_map(
+            0xA1,
+            false,
+            &[(0xA1, 7.0, 0xAAAA), (0xB2, f32::MIN, 0xBBBB)],
+        );
+        assert_eq!(returned, 0xAAAA);
+        let v = list.get_extra_water_zone_map().expect("water entry");
+        assert_eq!(v.entries, vec![(0xB2, 1)]);
+        assert_eq!(v.current, 0xA1);
+    }
+
+    #[test]
+    fn player_crime_list_seeds_then_appends_unconditionally() {
+        let mut list = ExtraDataList::new();
+        // The first call creates the entry with the item seeded
+        // by the constructor.
+        list.add_player_crime(0x51);
+        let v = list.get_extra_player_crime_list().expect("crime entry");
+        assert_eq!(v.items, vec![0x51]);
+        // Later calls append, duplicates included.
+        list.add_player_crime(0x52);
+        list.add_player_crime(0x51);
+        let v = list.get_extra_player_crime_list().expect("crime entry");
+        assert_eq!(v.items, vec![0x51, 0x52, 0x51]);
+    }
+
+    #[test]
+    fn data_value_76_slot_write_and_install_pairing() {
+        let mut list = ExtraDataList::new();
+        // Absent + zero value: nothing is created.
+        list.write_data_value_76_slot(0, 1);
+        assert_eq!(list.count(), 0);
+        // Absent + non-zero: a fresh four-slot zeroed array is
+        // installed, then the indexed store lands.
+        list.write_data_value_76_slot(0xFEED, 2);
+        let v = list.get_extra_data_value76().expect("76 entry");
+        assert_eq!(v.slots, vec![0, 0, 0xFEED, 0]);
+        // Present: an in-bounds store lands, zero included.
+        list.write_data_value_76_slot(0, 2);
+        list.write_data_value_76_slot(0xBEEF, 0);
+        let v = list.get_extra_data_value76().expect("76 entry");
+        assert_eq!(v.slots, vec![0xBEEF, 0, 0, 0]);
+        // An out-of-range index leaves the array unchanged.
+        list.write_data_value_76_slot(0x1234, 4);
+        let v = list.get_extra_data_value76().expect("76 entry");
+        assert_eq!(v.slots, vec![0xBEEF, 0, 0, 0]);
+        // The install setter: a non-empty array replaces any
+        // existing entry; an empty array only removes.
+        list.set_data_value_76(vec![9, 8]);
+        let v = list.get_extra_data_value76().expect("76 entry");
+        assert_eq!(v.slots, vec![9, 8]);
+        list.set_data_value_76(Vec::new());
+        assert!(list.get_extra_data_value76().is_none());
+        // The replace-pointer form of the same install behaves
+        // the same way.
+        list.replace_pointer_for_type_118(vec![5, 6, 7]);
+        let v = list.get_extra_data_value76().expect("76 entry");
+        assert_eq!(v.slots, vec![5, 6, 7]);
+        list.replace_pointer_for_type_118(Vec::new());
+        assert!(list.get_extra_data_value76().is_none());
+        assert_eq!(list.count(), 0);
+    }
+
+    #[test]
+    fn portal_ref_row_full_trace() {
+        // The value object's list, holding its type 0x79 scalar.
+        let mut value_list = ExtraDataList::new();
+        value_list.add(ExtraData::ExtraRoom(ExtraRoom::new(0x5CA1)));
+        let mut list = ExtraDataList::new();
+        // Index 0 with a value: the 0x77 entry is created with a
+        // two-slot array and the value stored at slot 0; the 0x79
+        // scalar is returned.
+        let returned = list.update_portal_ref_data(0, 0xAAAA, Some(&value_list));
+        assert_eq!(returned, 0x5CA1);
+        let v = list.get_extra_portal_ref_data().expect("77 entry");
+        assert_eq!(v.slots, vec![0xAAAA, 0]);
+        // Index 1 stores at slot 1.
+        let returned = list.update_portal_ref_data(1, 0xBBBB, Some(&value_list));
+        assert_eq!(returned, 0x5CA1);
+        let v = list.get_extra_portal_ref_data().expect("77 entry");
+        assert_eq!(v.slots, vec![0xAAAA, 0xBBBB]);
+        // A zero value creates nothing and returns zero, but the
+        // zero result is still written into a present 0x78 array.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue78(ExtraDataValue78::new(vec![1])));
+        let returned = list.update_portal_ref_data(0, 0, None);
+        assert_eq!(returned, 0);
+        assert!(list.get_extra_portal_ref_data().is_none());
+        let v = list.get_extra_data_value78().expect("78 entry");
+        assert_eq!(v.slots.len(), 64);
+        assert_eq!(v.slots[63], 0);
+        // With a 0x78 array present, index 0 writes the returned
+        // scalar at slot 63 and index 1 at slot 64 (grown).
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDataValue78(ExtraDataValue78::new(vec![7, 7, 7])));
+        let returned = list.update_portal_ref_data(1, 0xCCCC, Some(&value_list));
+        assert_eq!(returned, 0x5CA1);
+        let v = list.get_extra_data_value78().expect("78 entry");
+        assert_eq!(v.slots.len(), 65);
+        assert_eq!(v.slots[64], 0x5CA1);
+        assert_eq!(v.slots[63], 0);
+        // An index past the created array's end stores nothing in
+        // the 0x77 array and nothing in the 0x78 array.
+        let returned = list.update_portal_ref_data(5, 0xDDDD, Some(&value_list));
+        assert_eq!(returned, 0x5CA1);
+        let v = list.get_extra_portal_ref_data().expect("77 entry");
+        assert_eq!(v.slots, vec![0, 0xCCCC]);
+        // The install setters pair with the row: non-empty
+        // installs, empty only removes.
+        list.set_portal_ref_data(vec![3, 4]);
+        assert_eq!(list.get_extra_portal_ref_data().expect("77 entry").slots, vec![3, 4]);
+        list.replace_pointer_for_type_119(vec![8]);
+        assert_eq!(list.get_extra_portal_ref_data().expect("77 entry").slots, vec![8]);
+        list.set_portal_ref_data(Vec::new());
+        assert!(list.get_extra_portal_ref_data().is_none());
+    }
+
+    #[test]
+    fn data_value_78_container_install_replaces_slots() {
+        let mut list = ExtraDataList::new();
+        // Absent + non-empty: the entry is created holding the
+        // array.
+        list.set_or_remove_container_pointer_for_type_120(vec![1, 2, 3]);
+        assert_eq!(entry_types(&list), vec![0x78]);
+        let v = list.get_extra_data_value78().expect("78 entry");
+        assert_eq!(v.slots, vec![1, 2, 3]);
+        // Present + non-empty: the array is replaced in place.
+        list.set_or_remove_container_pointer_for_type_120(vec![4, 5]);
+        assert_eq!(entry_types(&list), vec![0x78]);
+        let v = list.get_extra_data_value78().expect("78 entry");
+        assert_eq!(v.slots, vec![4, 5]);
+        // Empty: the entry is removed; empty again does nothing.
+        list.set_or_remove_container_pointer_for_type_120(Vec::new());
+        assert!(list.get_extra_data_value78().is_none());
+        list.set_or_remove_container_pointer_for_type_120(Vec::new());
+        assert_eq!(list.count(), 0);
+    }
+
+    #[test]
+    fn pointer_word_payloads_have_no_dword_projection() {
+        // The payload word of each of these types is a pointer
+        // (a list head or an array handle) in the original layout;
+        // held inline in this model, none of them projects as a
+        // dword, and the by-type dword getters read the absent
+        // value, 0, for present entries.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraDecalRefs(ExtraDecalRefs {
+            records: vec![DecalRefRecord::new(1, [2; 3], [3; 3])],
+        }));
+        list.add(ExtraData::ExtraPlayerCrimeList(ExtraPlayerCrimeList::new(vec![4])));
+        list.add(ExtraData::ExtraDataValue76(ExtraDataValue76::new(vec![5])));
+        list.add(ExtraData::ExtraPortalRefData(ExtraPortalRefData::new(vec![6])));
+        list.add(ExtraData::ExtraDataValue78(ExtraDataValue78::new(vec![7])));
+        for entry in list.entries() {
+            assert_eq!(entry.payload_dword_at(0xC), None, "type {:#x}", entry.type_id());
+        }
+        assert_eq!(list.field_for_type_53_at_dword_0(), 0);
+        assert_eq!(list.field_for_type_118_at_dword_0(), 0);
+        assert_eq!(list.field_for_type_119_at_dword_0(), 0);
+        assert_eq!(list.field_for_type_120_at_dword_0(), 0);
+        // The mutable projection and the scalar store arm are
+        // likewise absent for the record-list entry.
+        let mut entry = ExtraData::ExtraDecalRefs(ExtraDecalRefs::new());
+        assert!(entry.payload_dword_mut(0xC).is_none());
+        assert!(list.field_ref_for_type_87_at_dword_0().is_none());
+        let mut entry78 = ExtraData::ExtraDataValue78(ExtraDataValue78::new(vec![7]));
+        assert!(!entry78.set_payload_dword_at(0xC, 0xFFFF));
+        assert_eq!(
+            list.get_extra_data_value78().map(|v| v.slots.clone()),
+            Some(vec![7])
+        );
+        // The water-zone map's address getter still reports the
+        // entry through its stored current word.
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraWaterZoneMap(ExtraWaterZoneMap {
+            entries: vec![(9, 1)],
+            current: 9,
+        }));
+        assert_eq!(list.field_ref_shared_for_type_126_at_dword_0(), Some(&9));
     }
 }
