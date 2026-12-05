@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 675 件の
-//! 初期化関数 (25 件ずつ 27 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 700 件の
+//! 初期化関数 (25 件ずつ 28 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1169,6 +1169,37 @@ static FLEE_DONE_DISTANCE_INTERIOR: GameSetting = GameSetting::new(0x4416_0000, 
 static AI_COMBAT_FLEE_SCORE_THRESHOLD: GameSetting = GameSetting::new(0x4120_0000, "fAICombatFleeScoreThreshold");
 static GUN_SPREAD_COND_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadCondBase");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、28 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static GUN_SPREAD_COND_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fGunSpreadCondMult");
+static GUN_SPREAD_SKILL_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadSkillBase");
+static GUN_SPREAD_SKILL_MULT: GameSetting = GameSetting::new(0xbc23_d70a, "fGunSpreadSkillMult");
+static GUN_SPREAD_ARM_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadArmBase");
+static GUN_SPREAD_ARM_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fGunSpreadArmMult");
+static GUN_SPREAD_NPC_ARM_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fGunSpreadNPCArmBase");
+static GUN_SPREAD_NPC_ARM_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadNPCArmMult");
+static GUN_SPREAD_HEAD_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadHeadBase");
+static GUN_SPREAD_HEAD_MULT: GameSetting = GameSetting::new(0xbf80_0000, "fGunSpreadHeadMult");
+static GUN_SPREAD_DRIFT_BASE: GameSetting = GameSetting::new(0x0000_0000, "fGunSpreadDriftBase");
+static GUN_SPREAD_DRIFT_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fGunSpreadDriftMult");
+static GUN_SPREAD_IRON_SIGHTS_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadIronSightsBase");
+static GUN_SPREAD_IRON_SIGHTS_MULT: GameSetting = GameSetting::new(0xbf26_6666, "fGunSpreadIronSightsMult");
+static GUN_SPREAD_CROUCH_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadCrouchBase");
+static GUN_SPREAD_CROUCH_MULT: GameSetting = GameSetting::new(0xbecc_cccd, "fGunSpreadCrouchMult");
+static GUN_SPREAD_WALK_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadWalkBase");
+static GUN_SPREAD_WALK_MULT: GameSetting = GameSetting::new(0x0000_0000, "fGunSpreadWalkMult");
+static GUN_SPREAD_RUN_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadRunBase");
+static GUN_SPREAD_RUN_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fGunSpreadRunMult");
+static GUN_SHELL_ROTATE_SPEED: GameSetting = GameSetting::new(0x4396_0000, "fGunShellRotateSpeed");
+static GUN_SHELL_EJECT_SPEED: GameSetting = GameSetting::new(0x42c8_0000, "fGunShellEjectSpeed");
+static GUN_SHELL_LIFETIME: GameSetting = GameSetting::new(0x40a0_0000, "fGunShellLifetime");
+static GUN_SHELL_DIRECTION_RANDOMIZE: GameSetting = GameSetting::new(0x3dcc_cccd, "fGunShellDirectionRandomize");
+static GUN_SHELL_ROTATE_RANDOMIZE: GameSetting = GameSetting::new(0x3dcc_cccd, "fGunShellRotateRandomize");
+static GUN_SHELL_CAMERA_DISTANCE: GameSetting = GameSetting::new(0x4400_0000, "fGunShellCameraDistance");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1950,6 +1981,35 @@ pub static TWENTY_SEVENTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &FLEE_DONE_DISTANCE_INTERIOR,
     &AI_COMBAT_FLEE_SCORE_THRESHOLD,
     &GUN_SPREAD_COND_BASE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、28 番目の 25 件)。
+pub static TWENTY_EIGHTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &GUN_SPREAD_COND_MULT,
+    &GUN_SPREAD_SKILL_BASE,
+    &GUN_SPREAD_SKILL_MULT,
+    &GUN_SPREAD_ARM_BASE,
+    &GUN_SPREAD_ARM_MULT,
+    &GUN_SPREAD_NPC_ARM_BASE,
+    &GUN_SPREAD_NPC_ARM_MULT,
+    &GUN_SPREAD_HEAD_BASE,
+    &GUN_SPREAD_HEAD_MULT,
+    &GUN_SPREAD_DRIFT_BASE,
+    &GUN_SPREAD_DRIFT_MULT,
+    &GUN_SPREAD_IRON_SIGHTS_BASE,
+    &GUN_SPREAD_IRON_SIGHTS_MULT,
+    &GUN_SPREAD_CROUCH_BASE,
+    &GUN_SPREAD_CROUCH_MULT,
+    &GUN_SPREAD_WALK_BASE,
+    &GUN_SPREAD_WALK_MULT,
+    &GUN_SPREAD_RUN_BASE,
+    &GUN_SPREAD_RUN_MULT,
+    &GUN_SHELL_ROTATE_SPEED,
+    &GUN_SHELL_EJECT_SPEED,
+    &GUN_SHELL_LIFETIME,
+    &GUN_SHELL_DIRECTION_RANDOMIZE,
+    &GUN_SHELL_ROTATE_RANDOMIZE,
+    &GUN_SHELL_CAMERA_DISTANCE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -5438,6 +5498,135 @@ pub fn initialize_setting_gun_spread_cond_base() {
     initialize_setting(&GUN_SPREAD_COND_BASE);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、28 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fGunSpreadCondMult)。
+pub fn initialize_setting_gun_spread_cond_mult() {
+    initialize_setting(&GUN_SPREAD_COND_MULT);
+}
+
+/// 初期化関数 (fGunSpreadSkillBase)。
+pub fn initialize_setting_gun_spread_skill_base() {
+    initialize_setting(&GUN_SPREAD_SKILL_BASE);
+}
+
+/// 初期化関数 (fGunSpreadSkillMult)。
+pub fn initialize_setting_gun_spread_skill_mult() {
+    initialize_setting(&GUN_SPREAD_SKILL_MULT);
+}
+
+/// 初期化関数 (fGunSpreadArmBase)。
+pub fn initialize_setting_gun_spread_arm_base() {
+    initialize_setting(&GUN_SPREAD_ARM_BASE);
+}
+
+/// 初期化関数 (fGunSpreadArmMult)。
+pub fn initialize_setting_gun_spread_arm_mult() {
+    initialize_setting(&GUN_SPREAD_ARM_MULT);
+}
+
+/// 初期化関数 (fGunSpreadNPCArmBase)。
+pub fn initialize_setting_gun_spread_npc_arm_base() {
+    initialize_setting(&GUN_SPREAD_NPC_ARM_BASE);
+}
+
+/// 初期化関数 (fGunSpreadNPCArmMult)。
+pub fn initialize_setting_gun_spread_npc_arm_mult() {
+    initialize_setting(&GUN_SPREAD_NPC_ARM_MULT);
+}
+
+/// 初期化関数 (fGunSpreadHeadBase)。
+pub fn initialize_setting_gun_spread_head_base() {
+    initialize_setting(&GUN_SPREAD_HEAD_BASE);
+}
+
+/// 初期化関数 (fGunSpreadHeadMult)。
+pub fn initialize_setting_gun_spread_head_mult() {
+    initialize_setting(&GUN_SPREAD_HEAD_MULT);
+}
+
+/// 初期化関数 (fGunSpreadDriftBase)。
+pub fn initialize_setting_gun_spread_drift_base() {
+    initialize_setting(&GUN_SPREAD_DRIFT_BASE);
+}
+
+/// 初期化関数 (fGunSpreadDriftMult)。
+pub fn initialize_setting_gun_spread_drift_mult() {
+    initialize_setting(&GUN_SPREAD_DRIFT_MULT);
+}
+
+/// 初期化関数 (fGunSpreadIronSightsBase)。
+pub fn initialize_setting_gun_spread_iron_sights_base() {
+    initialize_setting(&GUN_SPREAD_IRON_SIGHTS_BASE);
+}
+
+/// 初期化関数 (fGunSpreadIronSightsMult)。
+pub fn initialize_setting_gun_spread_iron_sights_mult() {
+    initialize_setting(&GUN_SPREAD_IRON_SIGHTS_MULT);
+}
+
+/// 初期化関数 (fGunSpreadCrouchBase)。
+pub fn initialize_setting_gun_spread_crouch_base() {
+    initialize_setting(&GUN_SPREAD_CROUCH_BASE);
+}
+
+/// 初期化関数 (fGunSpreadCrouchMult)。
+pub fn initialize_setting_gun_spread_crouch_mult() {
+    initialize_setting(&GUN_SPREAD_CROUCH_MULT);
+}
+
+/// 初期化関数 (fGunSpreadWalkBase)。
+pub fn initialize_setting_gun_spread_walk_base() {
+    initialize_setting(&GUN_SPREAD_WALK_BASE);
+}
+
+/// 初期化関数 (fGunSpreadWalkMult)。
+pub fn initialize_setting_gun_spread_walk_mult() {
+    initialize_setting(&GUN_SPREAD_WALK_MULT);
+}
+
+/// 初期化関数 (fGunSpreadRunBase)。
+pub fn initialize_setting_gun_spread_run_base() {
+    initialize_setting(&GUN_SPREAD_RUN_BASE);
+}
+
+/// 初期化関数 (fGunSpreadRunMult)。
+pub fn initialize_setting_gun_spread_run_mult() {
+    initialize_setting(&GUN_SPREAD_RUN_MULT);
+}
+
+/// 初期化関数 (fGunShellRotateSpeed)。
+pub fn initialize_setting_gun_shell_rotate_speed() {
+    initialize_setting(&GUN_SHELL_ROTATE_SPEED);
+}
+
+/// 初期化関数 (fGunShellEjectSpeed)。
+pub fn initialize_setting_gun_shell_eject_speed() {
+    initialize_setting(&GUN_SHELL_EJECT_SPEED);
+}
+
+/// 初期化関数 (fGunShellLifetime)。
+pub fn initialize_setting_gun_shell_lifetime() {
+    initialize_setting(&GUN_SHELL_LIFETIME);
+}
+
+/// 初期化関数 (fGunShellDirectionRandomize)。
+pub fn initialize_setting_gun_shell_direction_randomize() {
+    initialize_setting(&GUN_SHELL_DIRECTION_RANDOMIZE);
+}
+
+/// 初期化関数 (fGunShellRotateRandomize)。
+pub fn initialize_setting_gun_shell_rotate_randomize() {
+    initialize_setting(&GUN_SHELL_ROTATE_RANDOMIZE);
+}
+
+/// 初期化関数 (fGunShellCameraDistance)。
+pub fn initialize_setting_gun_shell_camera_distance() {
+    initialize_setting(&GUN_SHELL_CAMERA_DISTANCE);
+}
+
 
 
 
@@ -7297,6 +7486,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn twenty_eighth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fGunSpreadCondMult", 0xbf80_0000),
+            ("fGunSpreadSkillBase", 0x3f80_0000),
+            ("fGunSpreadSkillMult", 0xbc23_d70a),
+            ("fGunSpreadArmBase", 0x3f80_0000),
+            ("fGunSpreadArmMult", 0xbf80_0000),
+            ("fGunSpreadNPCArmBase", 0x3f00_0000),
+            ("fGunSpreadNPCArmMult", 0x3f80_0000),
+            ("fGunSpreadHeadBase", 0x3f80_0000),
+            ("fGunSpreadHeadMult", 0xbf80_0000),
+            ("fGunSpreadDriftBase", 0x0000_0000),
+            ("fGunSpreadDriftMult", 0x3dcc_cccd),
+            ("fGunSpreadIronSightsBase", 0x3f80_0000),
+            ("fGunSpreadIronSightsMult", 0xbf26_6666),
+            ("fGunSpreadCrouchBase", 0x3f80_0000),
+            ("fGunSpreadCrouchMult", 0xbecc_cccd),
+            ("fGunSpreadWalkBase", 0x3f80_0000),
+            ("fGunSpreadWalkMult", 0x0000_0000),
+            ("fGunSpreadRunBase", 0x3f80_0000),
+            ("fGunSpreadRunMult", 0x3f80_0000),
+            ("fGunShellRotateSpeed", 0x4396_0000),
+            ("fGunShellEjectSpeed", 0x42c8_0000),
+            ("fGunShellLifetime", 0x40a0_0000),
+            ("fGunShellDirectionRandomize", 0x3dcc_cccd),
+            ("fGunShellRotateRandomize", 0x3dcc_cccd),
+            ("fGunShellCameraDistance", 0x4400_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_EIGHTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(GUN_SPREAD_COND_MULT.value_as_f32(), -1.0);
+        assert_eq!(GUN_SPREAD_SKILL_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_SKILL_MULT.value_as_f32(), -0.01);
+        assert_eq!(GUN_SPREAD_ARM_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_ARM_MULT.value_as_f32(), -1.0);
+        assert_eq!(GUN_SPREAD_NPC_ARM_BASE.value_as_f32(), 0.5);
+        assert_eq!(GUN_SPREAD_NPC_ARM_MULT.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_HEAD_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_HEAD_MULT.value_as_f32(), -1.0);
+        assert_eq!(GUN_SPREAD_DRIFT_BASE.value_as_f32(), 0.0);
+        assert_eq!(GUN_SPREAD_DRIFT_MULT.value_as_f32(), 0.1);
+        assert_eq!(GUN_SPREAD_IRON_SIGHTS_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_IRON_SIGHTS_MULT.value_as_f32(), -0.65);
+        assert_eq!(GUN_SPREAD_CROUCH_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_CROUCH_MULT.value_as_f32(), -0.4);
+        assert_eq!(GUN_SPREAD_WALK_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_WALK_MULT.value_as_f32(), 0.0);
+        assert_eq!(GUN_SPREAD_RUN_BASE.value_as_f32(), 1.0);
+        assert_eq!(GUN_SPREAD_RUN_MULT.value_as_f32(), 1.0);
+        assert_eq!(GUN_SHELL_ROTATE_SPEED.value_as_f32(), 300.0);
+        assert_eq!(GUN_SHELL_EJECT_SPEED.value_as_f32(), 100.0);
+        assert_eq!(GUN_SHELL_LIFETIME.value_as_f32(), 5.0);
+        assert_eq!(GUN_SHELL_DIRECTION_RANDOMIZE.value_as_f32(), 0.1);
+        assert_eq!(GUN_SHELL_ROTATE_RANDOMIZE.value_as_f32(), 0.1);
+        assert_eq!(GUN_SHELL_CAMERA_DISTANCE.value_as_f32(), 512.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_eighth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_EIGHTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_EIGHTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_EIGHTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -7363,7 +7631,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 675] = [
+        let initializers: [fn(); 700] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -8039,6 +8307,31 @@ mod tests {
             initialize_setting_flee_done_distance_interior,
             initialize_setting_ai_combat_flee_score_threshold,
             initialize_setting_gun_spread_cond_base,
+            initialize_setting_gun_spread_cond_mult,
+            initialize_setting_gun_spread_skill_base,
+            initialize_setting_gun_spread_skill_mult,
+            initialize_setting_gun_spread_arm_base,
+            initialize_setting_gun_spread_arm_mult,
+            initialize_setting_gun_spread_npc_arm_base,
+            initialize_setting_gun_spread_npc_arm_mult,
+            initialize_setting_gun_spread_head_base,
+            initialize_setting_gun_spread_head_mult,
+            initialize_setting_gun_spread_drift_base,
+            initialize_setting_gun_spread_drift_mult,
+            initialize_setting_gun_spread_iron_sights_base,
+            initialize_setting_gun_spread_iron_sights_mult,
+            initialize_setting_gun_spread_crouch_base,
+            initialize_setting_gun_spread_crouch_mult,
+            initialize_setting_gun_spread_walk_base,
+            initialize_setting_gun_spread_walk_mult,
+            initialize_setting_gun_spread_run_base,
+            initialize_setting_gun_spread_run_mult,
+            initialize_setting_gun_shell_rotate_speed,
+            initialize_setting_gun_shell_eject_speed,
+            initialize_setting_gun_shell_lifetime,
+            initialize_setting_gun_shell_direction_randomize,
+            initialize_setting_gun_shell_rotate_randomize,
+            initialize_setting_gun_shell_camera_distance,
         ];
         for initialize in initializers {
             initialize();
@@ -8097,8 +8390,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_SIXTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTY_SEVENTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTY_SEVENTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_EIGHTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_EIGHTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 675);
+            assert_eq!(collection.registered_count(), 700);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
