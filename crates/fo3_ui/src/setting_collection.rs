@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,525 件の
-//! 初期化関数を再現する (S026 系統の 1,225 件と G-A 系統の 300 件の統合)。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,660 件の
+//! 初期化関数を再現する (S026 系統の 1,360 件と G-A 系統の 300 件の統合)。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1872,6 +1872,177 @@ static CLASS_PRIEST: GameSetting = GameSetting::new(0x0002_3785, "iClassPriest")
 static CLASS_WARRIOR: GameSetting = GameSetting::new(0x0002_3787, "iClassWarrior");
 static CLASS_BARBARIAN: GameSetting = GameSetting::new(0x0002_3788, "iClassBarbarian");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、50 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CLASS_CRUSADER: GameSetting = GameSetting::new(0x0002_3789, "iClassCrusader");
+static CLASS_SCOUT: GameSetting = GameSetting::new(0x0002_378a, "iClassScout");
+static CLASS_ARCHER: GameSetting = GameSetting::new(0x0002_378b, "iClassArcher");
+static CLASS_ROGUE: GameSetting = GameSetting::new(0x0002_378c, "iClassRogue");
+static CLASS_THIEF: GameSetting = GameSetting::new(0x0002_378f, "iClassThief");
+static CLASS_MONK: GameSetting = GameSetting::new(0x0002_37a9, "iClassMonk");
+static CLASS_SORCERER: GameSetting = GameSetting::new(0x0002_37ac, "iClassSorcerer");
+static CLASS_BATTLEMAGE: GameSetting = GameSetting::new(0x0002_3997, "iClassBattlemage");
+static CLASS_WITCHHUNTER: GameSetting = GameSetting::new(0x0002_3998, "iClassWitchhunter");
+static CLASS_SPELLSWORD: GameSetting = GameSetting::new(0x0002_3c07, "iClassSpellsword");
+static CLASS_NIGHTBLADE: GameSetting = GameSetting::new(0x0002_3c08, "iClassNightblade");
+static CLASS_CHARACTERGEN_CLASS: GameSetting = GameSetting::new(0x0002_30e6, "iClassCharactergenClass");
+static ESSENTIAL_DEATH_TIME: GameSetting = GameSetting::new(0x4120_0000, "fEssentialDeathTime");
+static ESSENTIAL_HEALTH_PERCENT_RE_GAIN: GameSetting = GameSetting::new(0x3e99_999a, "fEssentialHealthPercentReGain");
+static NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT: GameSetting = GameSetting::new(0x0000_0002, "iNumberActorsGoThroughLoadDoorInCombat");
+static MAX_ARMOR_RATING: GameSetting = GameSetting::new(0x42b4_0000, "fMaxArmorRating");
+static PLAYER_MAX_RESISTANCE: GameSetting = GameSetting::new(0x42aa_0000, "fPlayerMaxResistance");
+static PLAYER_DROP_DISTANCE: GameSetting = GameSetting::new(0x42c8_0000, "fPlayerDropDistance");
+static ACTIVATE_PICK_LENGTH: GameSetting = GameSetting::new(0x0000_0096, "iActivatePickLength");
+static OBJECT_HIT_WEAPON_REACH: GameSetting = GameSetting::new(0x4316_0000, "fObjectHitWeaponReach");
+static OBJECT_HIT_H2_H_REACH: GameSetting = GameSetting::new(0x4280_0000, "fObjectHitH2HReach");
+static OBJECT_HIT_ONE_HAND_REACH: GameSetting = GameSetting::new(0x42a0_0000, "fObjectHitOneHandReach");
+static OBJECT_HIT_TWO_HAND_REACH: GameSetting = GameSetting::new(0x42e0_0000, "fObjectHitTwoHandReach");
+static REMOVE_EXCESS_DEAD_TIME: GameSetting = GameSetting::new(0x4120_0000, "fRemoveExcessDeadTime");
+static REMOVE_EXCESS_DEAD_COUNT: GameSetting = GameSetting::new(0x0000_000f, "iRemoveExcessDeadCount");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、51 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT: GameSetting = GameSetting::new(0x0000_0014, "iRemoveExcessDeadTotalActorCount");
+static REMOVE_EXCESS_COMPLEX_DEAD_TIME: GameSetting = GameSetting::new(0x4020_0000, "fRemoveExcessComplexDeadTime");
+static REMOVE_EXCESS_DEAD_COMPLEX_COUNT: GameSetting = GameSetting::new(0x0000_0003, "iRemoveExcessDeadComplexCount");
+static REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT: GameSetting = GameSetting::new(0x0000_0014, "iRemoveExcessDeadComplexTotalActorCount");
+static ACTOR_ANIM_Z_ADJUST: GameSetting = GameSetting::new(0x3fe6_6666, "fActorAnimZAdjust");
+static DEATH_SOUND_MAX_DISTANCE: GameSetting = GameSetting::new(0x447a_0000, "fDeathSoundMaxDistance");
+static MERCHANT_RESPAWN_DAY1: GameSetting = GameSetting::new(0x0000_0000, "iMerchantRespawnDay1");
+static MERCHANT_RESPAWN_DAY2: GameSetting = GameSetting::new(0x0000_0003, "iMerchantRespawnDay2");
+static EXPLOSION_FORCE_KNOCKDOWN_MINIMUM: GameSetting = GameSetting::new(0x3e19_999a, "fExplosionForceKnockdownMinimum");
+static EXPLOSION_FORCE_CLUTTER_UP_BIAS: GameSetting = GameSetting::new(0x3f00_0000, "fExplosionForceClutterUpBias");
+static EXPLOSION_FORCE_MULT_LINEAR: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionForceMultLinear");
+static EXPLOSION_FORCE_MULT_ANGULAR: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionForceMultAngular");
+static EXPLOSION_LOS_BUFFER: GameSetting = GameSetting::new(0x4040_0000, "fExplosionLOSBuffer");
+static EXPLOSION_IMAGE_SPACE_SWAP_POWER: GameSetting = GameSetting::new(0x3f19_999a, "fExplosionImageSpaceSwapPower");
+static EXPLOSION_SPLASH_PARTICLES: GameSetting = GameSetting::new(0x00df_04dc, "sExplosionSplashParticles");
+static EXPLOSION_SPLASH_RADIUS: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionSplashRadius");
+static EXPLOSION_MAX_IMPULSE: GameSetting = GameSetting::new(0x45fa_0000, "fExplosionMaxImpulse");
+static EXPLOSION_LOS_BUFFER_DISTANCE: GameSetting = GameSetting::new(0x41c0_0000, "fExplosionLOSBufferDistance");
+static EXPLOSION_WATER_RADIUS_RATIO: GameSetting = GameSetting::new(0x3f40_0000, "fExplosionWaterRadiusRatio");
+static EXPLOSION_SOURCE_REF_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionSourceRefMult");
+static NUM_EXPLOSION_DECAL_CD_POINT: GameSetting = GameSetting::new(0x0000_00fa, "iNumExplosionDecalCDPoint");
+static GAMEPLAY_IMPULSE_SCALE: GameSetting = GameSetting::new(0x4316_0000, "fGameplayImpulseScale");
+static GAMEPLAY_IMPULSE_MULT_TRAP: GameSetting = GameSetting::new(0x3e19_999a, "fGameplayImpulseMultTrap");
+static GAMEPLAY_IMPULSE_MULT_BIPED: GameSetting = GameSetting::new(0x3e4c_cccd, "fGameplayImpulseMultBiped");
+static GAMEPLAY_IMPULSE_MULT_PROP: GameSetting = GameSetting::new(0x3dcc_cccd, "fGameplayImpulseMultProp");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、52 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static GAMEPLAY_IMPULSE_MULT_CLUTTER: GameSetting = GameSetting::new(0x3f80_0000, "fGameplayImpulseMultClutter");
+static GAMEPLAY_IMPULSE_MIN_MASS: GameSetting = GameSetting::new(0x40a0_0000, "fGameplayImpulseMinMass");
+static GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE: GameSetting = GameSetting::new(0x3f80_0000, "fGameplayImpulseMultDebrisLarge");
+static EXPLOSION_SHUDDER_POWER_MIN: GameSetting = GameSetting::new(0x3f00_0000, "fExplosionShudderPowerMin");
+static EXPLOSION_SHUDDER_DURATION_X: GameSetting = GameSetting::new(0x43fa_0000, "fExplosionShudderDurationX");
+static EXPLOSION_SHUDDER_DURATION_Y: GameSetting = GameSetting::new(0x443b_8000, "fExplosionShudderDurationY");
+static EXPLOSION_SHUDDER_INTENSITY_X: GameSetting = GameSetting::new(0x3d4c_cccd, "fExplosionShudderIntensityX");
+static EXPLOSION_SHUDDER_INTENSITY_Y: GameSetting = GameSetting::new(0x3dcc_cccd, "fExplosionShudderIntensityY");
+static EXPLOSION_SHUDDER_FREQUENCY_X: GameSetting = GameSetting::new(0x3e99_999a, "fExplosionShudderFrequencyX");
+static EXPLOSION_SHUDDER_FREQUENCY_Y: GameSetting = GameSetting::new(0x3f80_0000, "fExplosionShudderFrequencyY");
+static RADIATION_REEVALUATION_RATE: GameSetting = GameSetting::new(0x4000_0000, "fRadiationReevaluationRate");
+static RADIATION_ACCUMULATION_RATE: GameSetting = GameSetting::new(0x3c23_d70a, "fRadiationAccumulationRate");
+static RADIATION_DECAY_RATE: GameSetting = GameSetting::new(0x3f80_0000, "fRadiationDecayRate");
+static SWIM_RADIATION_DAMAGE_MULT: GameSetting = GameSetting::new(0x3f00_0000, "fSwimRadiationDamageMult");
+static WADE_RADIATION_DAMAGE_MULT: GameSetting = GameSetting::new(0x3dcc_cccd, "fWadeRadiationDamageMult");
+static XP_REWARD_KILL_OPPONENT: GameSetting = GameSetting::new(0x0000_0014, "iXPRewardKillOpponent");
+static XP_REWARD_PICK_LOCK: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardPickLock");
+static XP_REWARD_HACK_COMPUTER: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardHackComputer");
+static XP_REWARD_DISCOVER_MAP_MARKER: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardDiscoverMapMarker");
+static XP_REWARD_DISCOVER_SECRET_AREA: GameSetting = GameSetting::new(0x0000_000a, "iXPRewardDiscoverSecretArea");
+static DIALOGUE_DISPOSITION_FRIEND_VALUE: GameSetting = GameSetting::new(0x0000_0032, "iDialogueDispositionFriendValue");
+static Z_KEY_SPRING_DAMPING: GameSetting = GameSetting::new(0x3f00_0000, "fZKeySpringDamping");
+static Z_KEY_SPRING_ELASTICITY: GameSetting = GameSetting::new(0x3e4c_cccd, "fZKeySpringElasticity");
+static Z_KEY_OBJECT_DAMPING: GameSetting = GameSetting::new(0x3f40_0000, "fZKeyObjectDamping");
+static Z_KEY_MAX_FORCE: GameSetting = GameSetting::new(0x443b_8000, "fZKeyMaxForce");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、53 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static Z_KEY_MAX_FORCE_SCALE_HIGH: GameSetting = GameSetting::new(0x3f80_0000, "fZKeyMaxForceScaleHigh");
+static Z_KEY_MAX_FORCE_SCALE_LOW: GameSetting = GameSetting::new(0x3e4c_cccd, "fZKeyMaxForceScaleLow");
+static Z_KEY_MAX_FORCE_WEIGHT_HIGH: GameSetting = GameSetting::new(0x443b_8000, "fZKeyMaxForceWeightHigh");
+static Z_KEY_MAX_FORCE_WEIGHT_LOW: GameSetting = GameSetting::new(0x0000_0000, "fZKeyMaxForceWeightLow");
+static Z_KEY_MAX_CONTACT_MASS_RATIO: GameSetting = GameSetting::new(0x4080_0000, "fZKeyMaxContactMassRatio");
+static Z_KEY_MAX_CONTACT_DISTANCE: GameSetting = GameSetting::new(0x4120_0000, "fZKeyMaxContactDistance");
+static Z_KEY_COMPLEX_HELPER_MIN_DISTANCE: GameSetting = GameSetting::new(0x40c0_0000, "fZKeyComplexHelperMinDistance");
+static Z_KEY_COMPLEX_HELPER_SCALE: GameSetting = GameSetting::new(0x4000_0000, "fZKeyComplexHelperScale");
+static Z_KEY_COMPLEX_HELPER_WEIGHT_MAX: GameSetting = GameSetting::new(0x42c8_0000, "fZKeyComplexHelperWeightMax");
+static Z_KEY_COMPLEX_HELPER_WEIGHT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fZKeyComplexHelperWeightMin");
+static COMMENT_ON_PLAYER_ACTIONS_TIMER: GameSetting = GameSetting::new(0x4120_0000, "fCommentOnPlayerActionsTimer");
+static SAY_ONCE_PER_DAY_INFO_TIMER: GameSetting = GameSetting::new(0x4140_0000, "fSayOncePerDayInfoTimer");
+static COMMENT_ON_PLAYER_KNOCKING_THINGS: GameSetting = GameSetting::new(0x41a0_0000, "fCommentOnPlayerKnockingThings");
+static RAGDOLL_DATA_DEFAULT: GameSetting = GameSetting::new(0x00df_0a00, "sRagdollDataDefault");
+static CAMERA_SHAKE_TIME: GameSetting = GameSetting::new(0x3fa0_0000, "fCameraShakeTime");
+static CAMERA_SHAKE_FADE_TIME: GameSetting = GameSetting::new(0x3e80_0000, "fCameraShakeFadeTime");
+static CAMERA_SHAKE_MULT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fCameraShakeMultMin");
+static CAMERA_SHAKE_DIST_MIN: GameSetting = GameSetting::new(0x4396_0000, "fCameraShakeDistMin");
+static CAMERA_SHAKE_DIST_FADE_START: GameSetting = GameSetting::new(0x44fa_0000, "fCameraShakeDistFadeStart");
+static CAMERA_SHAKE_DIST_FADE_DELTA: GameSetting = GameSetting::new(0x451c_4000, "fCameraShakeDistFadeDelta");
+static CAMERA_SHAKE_EXPLOSION_DIST_MULT: GameSetting = GameSetting::new(0x3a83_126f, "fCameraShakeExplosionDistMult");
+static LOCK_SKILL_BASE: GameSetting = GameSetting::new(0x4120_0000, "fLockSkillBase");
+static VATS_SMART_CAMERA_CHECK_STEP_DISTANCE: GameSetting = GameSetting::new(0x4300_0000, "fVATSSmartCameraCheckStepDistance");
+static VATS_SMART_CAMERA_CHECK_STEP_COUNT: GameSetting = GameSetting::new(0x40a0_0000, "fVATSSmartCameraCheckStepCount");
+static VATS_SMART_CAMERA_CHECK_HEIGHT: GameSetting = GameSetting::new(0x42c0_0000, "fVATSSmartCameraCheckHeight");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、54 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PLAYER_DETECT_ACTOR_VALUE: GameSetting = GameSetting::new(0xc20c_0000, "fPlayerDetectActorValue");
+static MOVE_ONE_CRIPPLED_LEG_SPEED_MULT: GameSetting = GameSetting::new(0x3f59_999a, "fMoveOneCrippledLegSpeedMult");
+static MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT: GameSetting = GameSetting::new(0x3f40_0000, "fMoveTwoCrippledLegsSpeedMult");
+static SKILL_USE_EXP: GameSetting = GameSetting::new(0x3f80_0000, "fSkillUseExp");
+static SKILL_USE_FACTOR: GameSetting = GameSetting::new(0x3f80_0000, "fSkillUseFactor");
+static IMPACT_SHADER_MAX_DISTANCE: GameSetting = GameSetting::new(0x459c_4000, "fImpactShaderMaxDistance");
+static IMPACT_SHADER_MIN_MAGNITUDE: GameSetting = GameSetting::new(0x3dcc_cccd, "fImpactShaderMinMagnitude");
+static IMPACT_SHADER_MAX_MAGNITUDE: GameSetting = GameSetting::new(0x40a0_0000, "fImpactShaderMaxMagnitude");
+static HEALING_RATE_SLEEPING_BASE: GameSetting = GameSetting::new(0x4000_0000, "fHealingRateSleepingBase");
+static HEALING_RATE_SLEEPING_MULT: GameSetting = GameSetting::new(0x4000_0000, "fHealingRateSleepingMult");
+static MAX_CHARACTER_LEVEL: GameSetting = GameSetting::new(0x0000_0014, "iMaxCharacterLevel");
+static XP_BASE: GameSetting = GameSetting::new(0x0000_00c8, "iXPBase");
+static XP_BUMP_BASE: GameSetting = GameSetting::new(0x0000_0064, "iXPBumpBase");
+static LEVEL_UP_SKILL_POINTS_BASE: GameSetting = GameSetting::new(0x0000_0007, "iLevelUpSkillPointsBase");
+static LEVEL_UP_SKILL_POINTS_INTERVAL: GameSetting = GameSetting::new(0x0000_0002, "iLevelUpSkillPointsInterval");
+static DIFF_MULT_HP_TO_PCVE: GameSetting = GameSetting::new(0x3f00_0000, "fDiffMultHPToPCVE");
+static DIFF_MULT_HP_TO_PCE: GameSetting = GameSetting::new(0x3f40_0000, "fDiffMultHPToPCE");
+static DIFF_MULT_HP_TO_PCN: GameSetting = GameSetting::new(0x3f80_0000, "fDiffMultHPToPCN");
+static DIFF_MULT_HP_TO_PCH: GameSetting = GameSetting::new(0x3fc0_0000, "fDiffMultHPToPCH");
+static DIFF_MULT_HP_TO_PCVH: GameSetting = GameSetting::new(0x4000_0000, "fDiffMultHPToPCVH");
+static DIFF_MULT_HP_BY_PCVE: GameSetting = GameSetting::new(0x4000_0000, "fDiffMultHPByPCVE");
+static DIFF_MULT_HP_BY_PCE: GameSetting = GameSetting::new(0x3fc0_0000, "fDiffMultHPByPCE");
+static DIFF_MULT_HP_BY_PCN: GameSetting = GameSetting::new(0x3f80_0000, "fDiffMultHPByPCN");
+static DIFF_MULT_HP_BY_PCH: GameSetting = GameSetting::new(0x3f40_0000, "fDiffMultHPByPCH");
+static DIFF_MULT_HP_BY_PCVH: GameSetting = GameSetting::new(0x3f00_0000, "fDiffMultHPByPCVH");
+
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、55 番目の最終 10 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static DIFF_MULT_XPVE: GameSetting = GameSetting::new(0x3f00_0000, "fDiffMultXPVE");
+static DIFF_MULT_XPE: GameSetting = GameSetting::new(0x3f40_0000, "fDiffMultXPE");
+static DIFF_MULT_XPN: GameSetting = GameSetting::new(0x3f80_0000, "fDiffMultXPN");
+static DIFF_MULT_XPH: GameSetting = GameSetting::new(0x3fc0_0000, "fDiffMultXPH");
+static DIFF_MULT_XPVH: GameSetting = GameSetting::new(0x4000_0000, "fDiffMultXPVH");
+static SPEECH_AUTO_SUCCESS_THRESHOLD: GameSetting = GameSetting::new(0x3f4c_cccd, "fSpeechAutoSuccessThreshold");
+static SPEECH_CHALLENGE_MULTIPLIER: GameSetting = GameSetting::new(0x3f80_0000, "fSpeechChallengeMultiplier");
+static SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER: GameSetting = GameSetting::new(0x4000_0000, "fSpeechChallengeDispositionMultiplier");
+static SPEECH_CHALLENGE_SPEECH_BASE: GameSetting = GameSetting::new(0x4248_0000, "fSpeechChallengeSpeechBase");
+static SPEECH_CHALLENGE_DISPOSITION_BASE: GameSetting = GameSetting::new(0x4248_0000, "fSpeechChallengeDispositionBase");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -3291,6 +3462,165 @@ pub static FORTY_NINTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &CLASS_PRIEST,
     &CLASS_WARRIOR,
     &CLASS_BARBARIAN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、50 番目の 25 件)。
+pub static FIFTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CLASS_CRUSADER,
+    &CLASS_SCOUT,
+    &CLASS_ARCHER,
+    &CLASS_ROGUE,
+    &CLASS_THIEF,
+    &CLASS_MONK,
+    &CLASS_SORCERER,
+    &CLASS_BATTLEMAGE,
+    &CLASS_WITCHHUNTER,
+    &CLASS_SPELLSWORD,
+    &CLASS_NIGHTBLADE,
+    &CLASS_CHARACTERGEN_CLASS,
+    &ESSENTIAL_DEATH_TIME,
+    &ESSENTIAL_HEALTH_PERCENT_RE_GAIN,
+    &NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT,
+    &MAX_ARMOR_RATING,
+    &PLAYER_MAX_RESISTANCE,
+    &PLAYER_DROP_DISTANCE,
+    &ACTIVATE_PICK_LENGTH,
+    &OBJECT_HIT_WEAPON_REACH,
+    &OBJECT_HIT_H2_H_REACH,
+    &OBJECT_HIT_ONE_HAND_REACH,
+    &OBJECT_HIT_TWO_HAND_REACH,
+    &REMOVE_EXCESS_DEAD_TIME,
+    &REMOVE_EXCESS_DEAD_COUNT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、51 番目の 25 件)。
+pub static FIFTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT,
+    &REMOVE_EXCESS_COMPLEX_DEAD_TIME,
+    &REMOVE_EXCESS_DEAD_COMPLEX_COUNT,
+    &REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT,
+    &ACTOR_ANIM_Z_ADJUST,
+    &DEATH_SOUND_MAX_DISTANCE,
+    &MERCHANT_RESPAWN_DAY1,
+    &MERCHANT_RESPAWN_DAY2,
+    &EXPLOSION_FORCE_KNOCKDOWN_MINIMUM,
+    &EXPLOSION_FORCE_CLUTTER_UP_BIAS,
+    &EXPLOSION_FORCE_MULT_LINEAR,
+    &EXPLOSION_FORCE_MULT_ANGULAR,
+    &EXPLOSION_LOS_BUFFER,
+    &EXPLOSION_IMAGE_SPACE_SWAP_POWER,
+    &EXPLOSION_SPLASH_PARTICLES,
+    &EXPLOSION_SPLASH_RADIUS,
+    &EXPLOSION_MAX_IMPULSE,
+    &EXPLOSION_LOS_BUFFER_DISTANCE,
+    &EXPLOSION_WATER_RADIUS_RATIO,
+    &EXPLOSION_SOURCE_REF_MULT,
+    &NUM_EXPLOSION_DECAL_CD_POINT,
+    &GAMEPLAY_IMPULSE_SCALE,
+    &GAMEPLAY_IMPULSE_MULT_TRAP,
+    &GAMEPLAY_IMPULSE_MULT_BIPED,
+    &GAMEPLAY_IMPULSE_MULT_PROP,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、52 番目の 25 件)。
+pub static FIFTY_SECOND_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &GAMEPLAY_IMPULSE_MULT_CLUTTER,
+    &GAMEPLAY_IMPULSE_MIN_MASS,
+    &GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE,
+    &EXPLOSION_SHUDDER_POWER_MIN,
+    &EXPLOSION_SHUDDER_DURATION_X,
+    &EXPLOSION_SHUDDER_DURATION_Y,
+    &EXPLOSION_SHUDDER_INTENSITY_X,
+    &EXPLOSION_SHUDDER_INTENSITY_Y,
+    &EXPLOSION_SHUDDER_FREQUENCY_X,
+    &EXPLOSION_SHUDDER_FREQUENCY_Y,
+    &RADIATION_REEVALUATION_RATE,
+    &RADIATION_ACCUMULATION_RATE,
+    &RADIATION_DECAY_RATE,
+    &SWIM_RADIATION_DAMAGE_MULT,
+    &WADE_RADIATION_DAMAGE_MULT,
+    &XP_REWARD_KILL_OPPONENT,
+    &XP_REWARD_PICK_LOCK,
+    &XP_REWARD_HACK_COMPUTER,
+    &XP_REWARD_DISCOVER_MAP_MARKER,
+    &XP_REWARD_DISCOVER_SECRET_AREA,
+    &DIALOGUE_DISPOSITION_FRIEND_VALUE,
+    &Z_KEY_SPRING_DAMPING,
+    &Z_KEY_SPRING_ELASTICITY,
+    &Z_KEY_OBJECT_DAMPING,
+    &Z_KEY_MAX_FORCE,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、53 番目の 25 件)。
+pub static FIFTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &Z_KEY_MAX_FORCE_SCALE_HIGH,
+    &Z_KEY_MAX_FORCE_SCALE_LOW,
+    &Z_KEY_MAX_FORCE_WEIGHT_HIGH,
+    &Z_KEY_MAX_FORCE_WEIGHT_LOW,
+    &Z_KEY_MAX_CONTACT_MASS_RATIO,
+    &Z_KEY_MAX_CONTACT_DISTANCE,
+    &Z_KEY_COMPLEX_HELPER_MIN_DISTANCE,
+    &Z_KEY_COMPLEX_HELPER_SCALE,
+    &Z_KEY_COMPLEX_HELPER_WEIGHT_MAX,
+    &Z_KEY_COMPLEX_HELPER_WEIGHT_MIN,
+    &COMMENT_ON_PLAYER_ACTIONS_TIMER,
+    &SAY_ONCE_PER_DAY_INFO_TIMER,
+    &COMMENT_ON_PLAYER_KNOCKING_THINGS,
+    &RAGDOLL_DATA_DEFAULT,
+    &CAMERA_SHAKE_TIME,
+    &CAMERA_SHAKE_FADE_TIME,
+    &CAMERA_SHAKE_MULT_MIN,
+    &CAMERA_SHAKE_DIST_MIN,
+    &CAMERA_SHAKE_DIST_FADE_START,
+    &CAMERA_SHAKE_DIST_FADE_DELTA,
+    &CAMERA_SHAKE_EXPLOSION_DIST_MULT,
+    &LOCK_SKILL_BASE,
+    &VATS_SMART_CAMERA_CHECK_STEP_DISTANCE,
+    &VATS_SMART_CAMERA_CHECK_STEP_COUNT,
+    &VATS_SMART_CAMERA_CHECK_HEIGHT,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、54 番目の 25 件)。
+pub static FIFTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PLAYER_DETECT_ACTOR_VALUE,
+    &MOVE_ONE_CRIPPLED_LEG_SPEED_MULT,
+    &MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT,
+    &SKILL_USE_EXP,
+    &SKILL_USE_FACTOR,
+    &IMPACT_SHADER_MAX_DISTANCE,
+    &IMPACT_SHADER_MIN_MAGNITUDE,
+    &IMPACT_SHADER_MAX_MAGNITUDE,
+    &HEALING_RATE_SLEEPING_BASE,
+    &HEALING_RATE_SLEEPING_MULT,
+    &MAX_CHARACTER_LEVEL,
+    &XP_BASE,
+    &XP_BUMP_BASE,
+    &LEVEL_UP_SKILL_POINTS_BASE,
+    &LEVEL_UP_SKILL_POINTS_INTERVAL,
+    &DIFF_MULT_HP_TO_PCVE,
+    &DIFF_MULT_HP_TO_PCE,
+    &DIFF_MULT_HP_TO_PCN,
+    &DIFF_MULT_HP_TO_PCH,
+    &DIFF_MULT_HP_TO_PCVH,
+    &DIFF_MULT_HP_BY_PCVE,
+    &DIFF_MULT_HP_BY_PCE,
+    &DIFF_MULT_HP_BY_PCN,
+    &DIFF_MULT_HP_BY_PCH,
+    &DIFF_MULT_HP_BY_PCVH,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、55 番目の最終 10 件)。
+pub static FIFTY_FIFTH_BLOCK_SETTINGS: [&'static GameSetting; 10] = [
+    &DIFF_MULT_XPVE,
+    &DIFF_MULT_XPE,
+    &DIFF_MULT_XPN,
+    &DIFF_MULT_XPH,
+    &DIFF_MULT_XPVH,
+    &SPEECH_AUTO_SUCCESS_THRESHOLD,
+    &SPEECH_CHALLENGE_MULTIPLIER,
+    &SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER,
+    &SPEECH_CHALLENGE_SPEECH_BASE,
+    &SPEECH_CHALLENGE_DISPOSITION_BASE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -9618,6 +9948,704 @@ pub fn initialize_setting_class_barbarian() {
 }
 
 // ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、50 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (iClassCrusader)。
+pub fn initialize_setting_class_crusader() {
+    initialize_setting(&CLASS_CRUSADER);
+}
+
+/// 初期化関数 (iClassScout)。
+pub fn initialize_setting_class_scout() {
+    initialize_setting(&CLASS_SCOUT);
+}
+
+/// 初期化関数 (iClassArcher)。
+pub fn initialize_setting_class_archer() {
+    initialize_setting(&CLASS_ARCHER);
+}
+
+/// 初期化関数 (iClassRogue)。
+pub fn initialize_setting_class_rogue() {
+    initialize_setting(&CLASS_ROGUE);
+}
+
+/// 初期化関数 (iClassThief)。
+pub fn initialize_setting_class_thief() {
+    initialize_setting(&CLASS_THIEF);
+}
+
+/// 初期化関数 (iClassMonk)。
+pub fn initialize_setting_class_monk() {
+    initialize_setting(&CLASS_MONK);
+}
+
+/// 初期化関数 (iClassSorcerer)。
+pub fn initialize_setting_class_sorcerer() {
+    initialize_setting(&CLASS_SORCERER);
+}
+
+/// 初期化関数 (iClassBattlemage)。
+pub fn initialize_setting_class_battlemage() {
+    initialize_setting(&CLASS_BATTLEMAGE);
+}
+
+/// 初期化関数 (iClassWitchhunter)。
+pub fn initialize_setting_class_witchhunter() {
+    initialize_setting(&CLASS_WITCHHUNTER);
+}
+
+/// 初期化関数 (iClassSpellsword)。
+pub fn initialize_setting_class_spellsword() {
+    initialize_setting(&CLASS_SPELLSWORD);
+}
+
+/// 初期化関数 (iClassNightblade)。
+pub fn initialize_setting_class_nightblade() {
+    initialize_setting(&CLASS_NIGHTBLADE);
+}
+
+/// 初期化関数 (iClassCharactergenClass)。
+pub fn initialize_setting_class_charactergen_class() {
+    initialize_setting(&CLASS_CHARACTERGEN_CLASS);
+}
+
+/// 初期化関数 (fEssentialDeathTime)。
+pub fn initialize_setting_essential_death_time() {
+    initialize_setting(&ESSENTIAL_DEATH_TIME);
+}
+
+/// 初期化関数 (fEssentialHealthPercentReGain)。
+pub fn initialize_setting_essential_health_percent_re_gain() {
+    initialize_setting(&ESSENTIAL_HEALTH_PERCENT_RE_GAIN);
+}
+
+/// 初期化関数 (iNumberActorsGoThroughLoadDoorInCombat)。
+pub fn initialize_setting_number_actors_go_through_load_door_in_combat() {
+    initialize_setting(&NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT);
+}
+
+/// 初期化関数 (fMaxArmorRating)。
+pub fn initialize_setting_max_armor_rating() {
+    initialize_setting(&MAX_ARMOR_RATING);
+}
+
+/// 初期化関数 (fPlayerMaxResistance)。
+pub fn initialize_setting_player_max_resistance() {
+    initialize_setting(&PLAYER_MAX_RESISTANCE);
+}
+
+/// 初期化関数 (fPlayerDropDistance)。
+pub fn initialize_setting_player_drop_distance() {
+    initialize_setting(&PLAYER_DROP_DISTANCE);
+}
+
+/// 初期化関数 (iActivatePickLength)。
+pub fn initialize_setting_activate_pick_length() {
+    initialize_setting(&ACTIVATE_PICK_LENGTH);
+}
+
+/// 初期化関数 (fObjectHitWeaponReach)。
+pub fn initialize_setting_object_hit_weapon_reach() {
+    initialize_setting(&OBJECT_HIT_WEAPON_REACH);
+}
+
+/// 初期化関数 (fObjectHitH2HReach)。
+pub fn initialize_setting_object_hit_h2_h_reach() {
+    initialize_setting(&OBJECT_HIT_H2_H_REACH);
+}
+
+/// 初期化関数 (fObjectHitOneHandReach)。
+pub fn initialize_setting_object_hit_one_hand_reach() {
+    initialize_setting(&OBJECT_HIT_ONE_HAND_REACH);
+}
+
+/// 初期化関数 (fObjectHitTwoHandReach)。
+pub fn initialize_setting_object_hit_two_hand_reach() {
+    initialize_setting(&OBJECT_HIT_TWO_HAND_REACH);
+}
+
+/// 初期化関数 (fRemoveExcessDeadTime)。
+pub fn initialize_setting_remove_excess_dead_time() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_TIME);
+}
+
+/// 初期化関数 (iRemoveExcessDeadCount)。
+pub fn initialize_setting_remove_excess_dead_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_COUNT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、51 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (iRemoveExcessDeadTotalActorCount)。
+pub fn initialize_setting_remove_excess_dead_total_actor_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT);
+}
+
+/// 初期化関数 (fRemoveExcessComplexDeadTime)。
+pub fn initialize_setting_remove_excess_complex_dead_time() {
+    initialize_setting(&REMOVE_EXCESS_COMPLEX_DEAD_TIME);
+}
+
+/// 初期化関数 (iRemoveExcessDeadComplexCount)。
+pub fn initialize_setting_remove_excess_dead_complex_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_COMPLEX_COUNT);
+}
+
+/// 初期化関数 (iRemoveExcessDeadComplexTotalActorCount)。
+pub fn initialize_setting_remove_excess_dead_complex_total_actor_count() {
+    initialize_setting(&REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT);
+}
+
+/// 初期化関数 (fActorAnimZAdjust)。
+pub fn initialize_setting_actor_anim_z_adjust() {
+    initialize_setting(&ACTOR_ANIM_Z_ADJUST);
+}
+
+/// 初期化関数 (fDeathSoundMaxDistance)。
+pub fn initialize_setting_death_sound_max_distance() {
+    initialize_setting(&DEATH_SOUND_MAX_DISTANCE);
+}
+
+/// 初期化関数 (iMerchantRespawnDay1)。
+pub fn initialize_setting_merchant_respawn_day1() {
+    initialize_setting(&MERCHANT_RESPAWN_DAY1);
+}
+
+/// 初期化関数 (iMerchantRespawnDay2)。
+pub fn initialize_setting_merchant_respawn_day2() {
+    initialize_setting(&MERCHANT_RESPAWN_DAY2);
+}
+
+/// 初期化関数 (fExplosionForceKnockdownMinimum)。
+pub fn initialize_setting_explosion_force_knockdown_minimum() {
+    initialize_setting(&EXPLOSION_FORCE_KNOCKDOWN_MINIMUM);
+}
+
+/// 初期化関数 (fExplosionForceClutterUpBias)。
+pub fn initialize_setting_explosion_force_clutter_up_bias() {
+    initialize_setting(&EXPLOSION_FORCE_CLUTTER_UP_BIAS);
+}
+
+/// 初期化関数 (fExplosionForceMultLinear)。
+pub fn initialize_setting_explosion_force_mult_linear() {
+    initialize_setting(&EXPLOSION_FORCE_MULT_LINEAR);
+}
+
+/// 初期化関数 (fExplosionForceMultAngular)。
+pub fn initialize_setting_explosion_force_mult_angular() {
+    initialize_setting(&EXPLOSION_FORCE_MULT_ANGULAR);
+}
+
+/// 初期化関数 (fExplosionLOSBuffer)。
+pub fn initialize_setting_explosion_los_buffer() {
+    initialize_setting(&EXPLOSION_LOS_BUFFER);
+}
+
+/// 初期化関数 (fExplosionImageSpaceSwapPower)。
+pub fn initialize_setting_explosion_image_space_swap_power() {
+    initialize_setting(&EXPLOSION_IMAGE_SPACE_SWAP_POWER);
+}
+
+/// 初期化関数 (sExplosionSplashParticles)。
+pub fn initialize_setting_explosion_splash_particles() {
+    initialize_setting(&EXPLOSION_SPLASH_PARTICLES);
+}
+
+/// 初期化関数 (fExplosionSplashRadius)。
+pub fn initialize_setting_explosion_splash_radius() {
+    initialize_setting(&EXPLOSION_SPLASH_RADIUS);
+}
+
+/// 初期化関数 (fExplosionMaxImpulse)。
+pub fn initialize_setting_explosion_max_impulse() {
+    initialize_setting(&EXPLOSION_MAX_IMPULSE);
+}
+
+/// 初期化関数 (fExplosionLOSBufferDistance)。
+pub fn initialize_setting_explosion_los_buffer_distance() {
+    initialize_setting(&EXPLOSION_LOS_BUFFER_DISTANCE);
+}
+
+/// 初期化関数 (fExplosionWaterRadiusRatio)。
+pub fn initialize_setting_explosion_water_radius_ratio() {
+    initialize_setting(&EXPLOSION_WATER_RADIUS_RATIO);
+}
+
+/// 初期化関数 (fExplosionSourceRefMult)。
+pub fn initialize_setting_explosion_source_ref_mult() {
+    initialize_setting(&EXPLOSION_SOURCE_REF_MULT);
+}
+
+/// 初期化関数 (iNumExplosionDecalCDPoint)。
+pub fn initialize_setting_num_explosion_decal_cd_point() {
+    initialize_setting(&NUM_EXPLOSION_DECAL_CD_POINT);
+}
+
+/// 初期化関数 (fGameplayImpulseScale)。
+pub fn initialize_setting_gameplay_impulse_scale() {
+    initialize_setting(&GAMEPLAY_IMPULSE_SCALE);
+}
+
+/// 初期化関数 (fGameplayImpulseMultTrap)。
+pub fn initialize_setting_gameplay_impulse_mult_trap() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_TRAP);
+}
+
+/// 初期化関数 (fGameplayImpulseMultBiped)。
+pub fn initialize_setting_gameplay_impulse_mult_biped() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_BIPED);
+}
+
+/// 初期化関数 (fGameplayImpulseMultProp)。
+pub fn initialize_setting_gameplay_impulse_mult_prop() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_PROP);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、52 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fGameplayImpulseMultClutter)。
+pub fn initialize_setting_gameplay_impulse_mult_clutter() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_CLUTTER);
+}
+
+/// 初期化関数 (fGameplayImpulseMinMass)。
+pub fn initialize_setting_gameplay_impulse_min_mass() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MIN_MASS);
+}
+
+/// 初期化関数 (fGameplayImpulseMultDebrisLarge)。
+pub fn initialize_setting_gameplay_impulse_mult_debris_large() {
+    initialize_setting(&GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE);
+}
+
+/// 初期化関数 (fExplosionShudderPowerMin)。
+pub fn initialize_setting_explosion_shudder_power_min() {
+    initialize_setting(&EXPLOSION_SHUDDER_POWER_MIN);
+}
+
+/// 初期化関数 (fExplosionShudderDurationX)。
+pub fn initialize_setting_explosion_shudder_duration_x() {
+    initialize_setting(&EXPLOSION_SHUDDER_DURATION_X);
+}
+
+/// 初期化関数 (fExplosionShudderDurationY)。
+pub fn initialize_setting_explosion_shudder_duration_y() {
+    initialize_setting(&EXPLOSION_SHUDDER_DURATION_Y);
+}
+
+/// 初期化関数 (fExplosionShudderIntensityX)。
+pub fn initialize_setting_explosion_shudder_intensity_x() {
+    initialize_setting(&EXPLOSION_SHUDDER_INTENSITY_X);
+}
+
+/// 初期化関数 (fExplosionShudderIntensityY)。
+pub fn initialize_setting_explosion_shudder_intensity_y() {
+    initialize_setting(&EXPLOSION_SHUDDER_INTENSITY_Y);
+}
+
+/// 初期化関数 (fExplosionShudderFrequencyX)。
+pub fn initialize_setting_explosion_shudder_frequency_x() {
+    initialize_setting(&EXPLOSION_SHUDDER_FREQUENCY_X);
+}
+
+/// 初期化関数 (fExplosionShudderFrequencyY)。
+pub fn initialize_setting_explosion_shudder_frequency_y() {
+    initialize_setting(&EXPLOSION_SHUDDER_FREQUENCY_Y);
+}
+
+/// 初期化関数 (fRadiationReevaluationRate)。
+pub fn initialize_setting_radiation_reevaluation_rate() {
+    initialize_setting(&RADIATION_REEVALUATION_RATE);
+}
+
+/// 初期化関数 (fRadiationAccumulationRate)。
+pub fn initialize_setting_radiation_accumulation_rate() {
+    initialize_setting(&RADIATION_ACCUMULATION_RATE);
+}
+
+/// 初期化関数 (fRadiationDecayRate)。
+pub fn initialize_setting_radiation_decay_rate() {
+    initialize_setting(&RADIATION_DECAY_RATE);
+}
+
+/// 初期化関数 (fSwimRadiationDamageMult)。
+pub fn initialize_setting_swim_radiation_damage_mult() {
+    initialize_setting(&SWIM_RADIATION_DAMAGE_MULT);
+}
+
+/// 初期化関数 (fWadeRadiationDamageMult)。
+pub fn initialize_setting_wade_radiation_damage_mult() {
+    initialize_setting(&WADE_RADIATION_DAMAGE_MULT);
+}
+
+/// 初期化関数 (iXPRewardKillOpponent)。
+pub fn initialize_setting_xp_reward_kill_opponent() {
+    initialize_setting(&XP_REWARD_KILL_OPPONENT);
+}
+
+/// 初期化関数 (iXPRewardPickLock)。
+pub fn initialize_setting_xp_reward_pick_lock() {
+    initialize_setting(&XP_REWARD_PICK_LOCK);
+}
+
+/// 初期化関数 (iXPRewardHackComputer)。
+pub fn initialize_setting_xp_reward_hack_computer() {
+    initialize_setting(&XP_REWARD_HACK_COMPUTER);
+}
+
+/// 初期化関数 (iXPRewardDiscoverMapMarker)。
+pub fn initialize_setting_xp_reward_discover_map_marker() {
+    initialize_setting(&XP_REWARD_DISCOVER_MAP_MARKER);
+}
+
+/// 初期化関数 (iXPRewardDiscoverSecretArea)。
+pub fn initialize_setting_xp_reward_discover_secret_area() {
+    initialize_setting(&XP_REWARD_DISCOVER_SECRET_AREA);
+}
+
+/// 初期化関数 (iDialogueDispositionFriendValue)。
+pub fn initialize_setting_dialogue_disposition_friend_value() {
+    initialize_setting(&DIALOGUE_DISPOSITION_FRIEND_VALUE);
+}
+
+/// 初期化関数 (fZKeySpringDamping)。
+pub fn initialize_setting_z_key_spring_damping() {
+    initialize_setting(&Z_KEY_SPRING_DAMPING);
+}
+
+/// 初期化関数 (fZKeySpringElasticity)。
+pub fn initialize_setting_z_key_spring_elasticity() {
+    initialize_setting(&Z_KEY_SPRING_ELASTICITY);
+}
+
+/// 初期化関数 (fZKeyObjectDamping)。
+pub fn initialize_setting_z_key_object_damping() {
+    initialize_setting(&Z_KEY_OBJECT_DAMPING);
+}
+
+/// 初期化関数 (fZKeyMaxForce)。
+pub fn initialize_setting_z_key_max_force() {
+    initialize_setting(&Z_KEY_MAX_FORCE);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、53 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fZKeyMaxForceScaleHigh)。
+pub fn initialize_setting_z_key_max_force_scale_high() {
+    initialize_setting(&Z_KEY_MAX_FORCE_SCALE_HIGH);
+}
+
+/// 初期化関数 (fZKeyMaxForceScaleLow)。
+pub fn initialize_setting_z_key_max_force_scale_low() {
+    initialize_setting(&Z_KEY_MAX_FORCE_SCALE_LOW);
+}
+
+/// 初期化関数 (fZKeyMaxForceWeightHigh)。
+pub fn initialize_setting_z_key_max_force_weight_high() {
+    initialize_setting(&Z_KEY_MAX_FORCE_WEIGHT_HIGH);
+}
+
+/// 初期化関数 (fZKeyMaxForceWeightLow)。
+pub fn initialize_setting_z_key_max_force_weight_low() {
+    initialize_setting(&Z_KEY_MAX_FORCE_WEIGHT_LOW);
+}
+
+/// 初期化関数 (fZKeyMaxContactMassRatio)。
+pub fn initialize_setting_z_key_max_contact_mass_ratio() {
+    initialize_setting(&Z_KEY_MAX_CONTACT_MASS_RATIO);
+}
+
+/// 初期化関数 (fZKeyMaxContactDistance)。
+pub fn initialize_setting_z_key_max_contact_distance() {
+    initialize_setting(&Z_KEY_MAX_CONTACT_DISTANCE);
+}
+
+/// 初期化関数 (fZKeyComplexHelperMinDistance)。
+pub fn initialize_setting_z_key_complex_helper_min_distance() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_MIN_DISTANCE);
+}
+
+/// 初期化関数 (fZKeyComplexHelperScale)。
+pub fn initialize_setting_z_key_complex_helper_scale() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_SCALE);
+}
+
+/// 初期化関数 (fZKeyComplexHelperWeightMax)。
+pub fn initialize_setting_z_key_complex_helper_weight_max() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_WEIGHT_MAX);
+}
+
+/// 初期化関数 (fZKeyComplexHelperWeightMin)。
+pub fn initialize_setting_z_key_complex_helper_weight_min() {
+    initialize_setting(&Z_KEY_COMPLEX_HELPER_WEIGHT_MIN);
+}
+
+/// 初期化関数 (fCommentOnPlayerActionsTimer)。
+pub fn initialize_setting_comment_on_player_actions_timer() {
+    initialize_setting(&COMMENT_ON_PLAYER_ACTIONS_TIMER);
+}
+
+/// 初期化関数 (fSayOncePerDayInfoTimer)。
+pub fn initialize_setting_say_once_per_day_info_timer() {
+    initialize_setting(&SAY_ONCE_PER_DAY_INFO_TIMER);
+}
+
+/// 初期化関数 (fCommentOnPlayerKnockingThings)。
+pub fn initialize_setting_comment_on_player_knocking_things() {
+    initialize_setting(&COMMENT_ON_PLAYER_KNOCKING_THINGS);
+}
+
+/// 初期化関数 (sRagdollDataDefault)。
+pub fn initialize_setting_ragdoll_data_default() {
+    initialize_setting(&RAGDOLL_DATA_DEFAULT);
+}
+
+/// 初期化関数 (fCameraShakeTime)。
+pub fn initialize_setting_camera_shake_time() {
+    initialize_setting(&CAMERA_SHAKE_TIME);
+}
+
+/// 初期化関数 (fCameraShakeFadeTime)。
+pub fn initialize_setting_camera_shake_fade_time() {
+    initialize_setting(&CAMERA_SHAKE_FADE_TIME);
+}
+
+/// 初期化関数 (fCameraShakeMultMin)。
+pub fn initialize_setting_camera_shake_mult_min() {
+    initialize_setting(&CAMERA_SHAKE_MULT_MIN);
+}
+
+/// 初期化関数 (fCameraShakeDistMin)。
+pub fn initialize_setting_camera_shake_dist_min() {
+    initialize_setting(&CAMERA_SHAKE_DIST_MIN);
+}
+
+/// 初期化関数 (fCameraShakeDistFadeStart)。
+pub fn initialize_setting_camera_shake_dist_fade_start() {
+    initialize_setting(&CAMERA_SHAKE_DIST_FADE_START);
+}
+
+/// 初期化関数 (fCameraShakeDistFadeDelta)。
+pub fn initialize_setting_camera_shake_dist_fade_delta() {
+    initialize_setting(&CAMERA_SHAKE_DIST_FADE_DELTA);
+}
+
+/// 初期化関数 (fCameraShakeExplosionDistMult)。
+pub fn initialize_setting_camera_shake_explosion_dist_mult() {
+    initialize_setting(&CAMERA_SHAKE_EXPLOSION_DIST_MULT);
+}
+
+/// 初期化関数 (fLockSkillBase)。
+pub fn initialize_setting_lock_skill_base() {
+    initialize_setting(&LOCK_SKILL_BASE);
+}
+
+/// 初期化関数 (fVATSSmartCameraCheckStepDistance)。
+pub fn initialize_setting_vats_smart_camera_check_step_distance() {
+    initialize_setting(&VATS_SMART_CAMERA_CHECK_STEP_DISTANCE);
+}
+
+/// 初期化関数 (fVATSSmartCameraCheckStepCount)。
+pub fn initialize_setting_vats_smart_camera_check_step_count() {
+    initialize_setting(&VATS_SMART_CAMERA_CHECK_STEP_COUNT);
+}
+
+/// 初期化関数 (fVATSSmartCameraCheckHeight)。
+pub fn initialize_setting_vats_smart_camera_check_height() {
+    initialize_setting(&VATS_SMART_CAMERA_CHECK_HEIGHT);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、54 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPlayerDetectActorValue)。
+pub fn initialize_setting_player_detect_actor_value() {
+    initialize_setting(&PLAYER_DETECT_ACTOR_VALUE);
+}
+
+/// 初期化関数 (fMoveOneCrippledLegSpeedMult)。
+pub fn initialize_setting_move_one_crippled_leg_speed_mult() {
+    initialize_setting(&MOVE_ONE_CRIPPLED_LEG_SPEED_MULT);
+}
+
+/// 初期化関数 (fMoveTwoCrippledLegsSpeedMult)。
+pub fn initialize_setting_move_two_crippled_legs_speed_mult() {
+    initialize_setting(&MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT);
+}
+
+/// 初期化関数 (fSkillUseExp)。
+pub fn initialize_setting_skill_use_exp() {
+    initialize_setting(&SKILL_USE_EXP);
+}
+
+/// 初期化関数 (fSkillUseFactor)。
+pub fn initialize_setting_skill_use_factor() {
+    initialize_setting(&SKILL_USE_FACTOR);
+}
+
+/// 初期化関数 (fImpactShaderMaxDistance)。
+pub fn initialize_setting_impact_shader_max_distance() {
+    initialize_setting(&IMPACT_SHADER_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fImpactShaderMinMagnitude)。
+pub fn initialize_setting_impact_shader_min_magnitude() {
+    initialize_setting(&IMPACT_SHADER_MIN_MAGNITUDE);
+}
+
+/// 初期化関数 (fImpactShaderMaxMagnitude)。
+pub fn initialize_setting_impact_shader_max_magnitude() {
+    initialize_setting(&IMPACT_SHADER_MAX_MAGNITUDE);
+}
+
+/// 初期化関数 (fHealingRateSleepingBase)。
+pub fn initialize_setting_healing_rate_sleeping_base() {
+    initialize_setting(&HEALING_RATE_SLEEPING_BASE);
+}
+
+/// 初期化関数 (fHealingRateSleepingMult)。
+pub fn initialize_setting_healing_rate_sleeping_mult() {
+    initialize_setting(&HEALING_RATE_SLEEPING_MULT);
+}
+
+/// 初期化関数 (iMaxCharacterLevel)。
+pub fn initialize_setting_max_character_level() {
+    initialize_setting(&MAX_CHARACTER_LEVEL);
+}
+
+/// 初期化関数 (iXPBase)。
+pub fn initialize_setting_xp_base() {
+    initialize_setting(&XP_BASE);
+}
+
+/// 初期化関数 (iXPBumpBase)。
+pub fn initialize_setting_xp_bump_base() {
+    initialize_setting(&XP_BUMP_BASE);
+}
+
+/// 初期化関数 (iLevelUpSkillPointsBase)。
+pub fn initialize_setting_level_up_skill_points_base() {
+    initialize_setting(&LEVEL_UP_SKILL_POINTS_BASE);
+}
+
+/// 初期化関数 (iLevelUpSkillPointsInterval)。
+pub fn initialize_setting_level_up_skill_points_interval() {
+    initialize_setting(&LEVEL_UP_SKILL_POINTS_INTERVAL);
+}
+
+/// 初期化関数 (fDiffMultHPToPCVE)。
+pub fn initialize_setting_diff_mult_hp_to_pcve() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCVE);
+}
+
+/// 初期化関数 (fDiffMultHPToPCE)。
+pub fn initialize_setting_diff_mult_hp_to_pce() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCE);
+}
+
+/// 初期化関数 (fDiffMultHPToPCN)。
+pub fn initialize_setting_diff_mult_hp_to_pcn() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCN);
+}
+
+/// 初期化関数 (fDiffMultHPToPCH)。
+pub fn initialize_setting_diff_mult_hp_to_pch() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCH);
+}
+
+/// 初期化関数 (fDiffMultHPToPCVH)。
+pub fn initialize_setting_diff_mult_hp_to_pcvh() {
+    initialize_setting(&DIFF_MULT_HP_TO_PCVH);
+}
+
+/// 初期化関数 (fDiffMultHPByPCVE)。
+pub fn initialize_setting_diff_mult_hp_by_pcve() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCVE);
+}
+
+/// 初期化関数 (fDiffMultHPByPCE)。
+pub fn initialize_setting_diff_mult_hp_by_pce() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCE);
+}
+
+/// 初期化関数 (fDiffMultHPByPCN)。
+pub fn initialize_setting_diff_mult_hp_by_pcn() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCN);
+}
+
+/// 初期化関数 (fDiffMultHPByPCH)。
+pub fn initialize_setting_diff_mult_hp_by_pch() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCH);
+}
+
+/// 初期化関数 (fDiffMultHPByPCVH)。
+pub fn initialize_setting_diff_mult_hp_by_pcvh() {
+    initialize_setting(&DIFF_MULT_HP_BY_PCVH);
+}
+
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、55 番目の最終 10 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fDiffMultXPVE)。
+pub fn initialize_setting_diff_mult_xpve() {
+    initialize_setting(&DIFF_MULT_XPVE);
+}
+
+/// 初期化関数 (fDiffMultXPE)。
+pub fn initialize_setting_diff_mult_xpe() {
+    initialize_setting(&DIFF_MULT_XPE);
+}
+
+/// 初期化関数 (fDiffMultXPN)。
+pub fn initialize_setting_diff_mult_xpn() {
+    initialize_setting(&DIFF_MULT_XPN);
+}
+
+/// 初期化関数 (fDiffMultXPH)。
+pub fn initialize_setting_diff_mult_xph() {
+    initialize_setting(&DIFF_MULT_XPH);
+}
+
+/// 初期化関数 (fDiffMultXPVH)。
+pub fn initialize_setting_diff_mult_xpvh() {
+    initialize_setting(&DIFF_MULT_XPVH);
+}
+
+/// 初期化関数 (fSpeechAutoSuccessThreshold)。
+pub fn initialize_setting_speech_auto_success_threshold() {
+    initialize_setting(&SPEECH_AUTO_SUCCESS_THRESHOLD);
+}
+
+/// 初期化関数 (fSpeechChallengeMultiplier)。
+pub fn initialize_setting_speech_challenge_multiplier() {
+    initialize_setting(&SPEECH_CHALLENGE_MULTIPLIER);
+}
+
+/// 初期化関数 (fSpeechChallengeDispositionMultiplier)。
+pub fn initialize_setting_speech_challenge_disposition_multiplier() {
+    initialize_setting(&SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER);
+}
+
+/// 初期化関数 (fSpeechChallengeSpeechBase)。
+pub fn initialize_setting_speech_challenge_speech_base() {
+    initialize_setting(&SPEECH_CHALLENGE_SPEECH_BASE);
+}
+
+/// 初期化関数 (fSpeechChallengeDispositionBase)。
+pub fn initialize_setting_speech_challenge_disposition_base() {
+    initialize_setting(&SPEECH_CHALLENGE_DISPOSITION_BASE);
+}
+
 // G-A 系統の静的設定オブジェクトと初期化関数 (300 件)。
 // ---------------------------------------------------------------------------
 static MAGIC_EFFECT_ITEM_FOR: GameSetting =
@@ -15606,6 +16634,450 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn fiftieth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iClassCrusader", 0x0002_3789),
+            ("iClassScout", 0x0002_378a),
+            ("iClassArcher", 0x0002_378b),
+            ("iClassRogue", 0x0002_378c),
+            ("iClassThief", 0x0002_378f),
+            ("iClassMonk", 0x0002_37a9),
+            ("iClassSorcerer", 0x0002_37ac),
+            ("iClassBattlemage", 0x0002_3997),
+            ("iClassWitchhunter", 0x0002_3998),
+            ("iClassSpellsword", 0x0002_3c07),
+            ("iClassNightblade", 0x0002_3c08),
+            ("iClassCharactergenClass", 0x0002_30e6),
+            ("fEssentialDeathTime", 0x4120_0000),
+            ("fEssentialHealthPercentReGain", 0x3e99_999a),
+            ("iNumberActorsGoThroughLoadDoorInCombat", 0x0000_0002),
+            ("fMaxArmorRating", 0x42b4_0000),
+            ("fPlayerMaxResistance", 0x42aa_0000),
+            ("fPlayerDropDistance", 0x42c8_0000),
+            ("iActivatePickLength", 0x0000_0096),
+            ("fObjectHitWeaponReach", 0x4316_0000),
+            ("fObjectHitH2HReach", 0x4280_0000),
+            ("fObjectHitOneHandReach", 0x42a0_0000),
+            ("fObjectHitTwoHandReach", 0x42e0_0000),
+            ("fRemoveExcessDeadTime", 0x4120_0000),
+            ("iRemoveExcessDeadCount", 0x0000_000f),
+        ];
+        for (setting, (name, bits)) in FIFTIETH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(CLASS_CRUSADER.value_as_i32(), 145289);
+        assert_eq!(CLASS_SCOUT.value_as_i32(), 145290);
+        assert_eq!(CLASS_ARCHER.value_as_i32(), 145291);
+        assert_eq!(CLASS_ROGUE.value_as_i32(), 145292);
+        assert_eq!(CLASS_THIEF.value_as_i32(), 145295);
+        assert_eq!(CLASS_MONK.value_as_i32(), 145321);
+        assert_eq!(CLASS_SORCERER.value_as_i32(), 145324);
+        assert_eq!(CLASS_BATTLEMAGE.value_as_i32(), 145815);
+        assert_eq!(CLASS_WITCHHUNTER.value_as_i32(), 145816);
+        assert_eq!(CLASS_SPELLSWORD.value_as_i32(), 146439);
+        assert_eq!(CLASS_NIGHTBLADE.value_as_i32(), 146440);
+        assert_eq!(CLASS_CHARACTERGEN_CLASS.value_as_i32(), 143590);
+        assert_eq!(ESSENTIAL_DEATH_TIME.value_as_f32(), 10.0);
+        assert_eq!(ESSENTIAL_HEALTH_PERCENT_RE_GAIN.value_as_f32(), 0.3);
+        assert_eq!(NUMBER_ACTORS_GO_THROUGH_LOAD_DOOR_IN_COMBAT.value_as_i32(), 2);
+        assert_eq!(MAX_ARMOR_RATING.value_as_f32(), 90.0);
+        assert_eq!(PLAYER_MAX_RESISTANCE.value_as_f32(), 85.0);
+        assert_eq!(PLAYER_DROP_DISTANCE.value_as_f32(), 100.0);
+        assert_eq!(ACTIVATE_PICK_LENGTH.value_as_i32(), 150);
+        assert_eq!(OBJECT_HIT_WEAPON_REACH.value_as_f32(), 150.0);
+        assert_eq!(OBJECT_HIT_H2_H_REACH.value_as_f32(), 64.0);
+        assert_eq!(OBJECT_HIT_ONE_HAND_REACH.value_as_f32(), 80.0);
+        assert_eq!(OBJECT_HIT_TWO_HAND_REACH.value_as_f32(), 112.0);
+        assert_eq!(REMOVE_EXCESS_DEAD_TIME.value_as_f32(), 10.0);
+        assert_eq!(REMOVE_EXCESS_DEAD_COUNT.value_as_i32(), 15);
+    }
+
+    #[test]
+    fn register_inserts_each_fiftieth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTIETH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTIETH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTIETH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn fifty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("iRemoveExcessDeadTotalActorCount", 0x0000_0014),
+            ("fRemoveExcessComplexDeadTime", 0x4020_0000),
+            ("iRemoveExcessDeadComplexCount", 0x0000_0003),
+            ("iRemoveExcessDeadComplexTotalActorCount", 0x0000_0014),
+            ("fActorAnimZAdjust", 0x3fe6_6666),
+            ("fDeathSoundMaxDistance", 0x447a_0000),
+            ("iMerchantRespawnDay1", 0x0000_0000),
+            ("iMerchantRespawnDay2", 0x0000_0003),
+            ("fExplosionForceKnockdownMinimum", 0x3e19_999a),
+            ("fExplosionForceClutterUpBias", 0x3f00_0000),
+            ("fExplosionForceMultLinear", 0x3f80_0000),
+            ("fExplosionForceMultAngular", 0x3f80_0000),
+            ("fExplosionLOSBuffer", 0x4040_0000),
+            ("fExplosionImageSpaceSwapPower", 0x3f19_999a),
+            ("sExplosionSplashParticles", 0x00df_04dc),
+            ("fExplosionSplashRadius", 0x3f80_0000),
+            ("fExplosionMaxImpulse", 0x45fa_0000),
+            ("fExplosionLOSBufferDistance", 0x41c0_0000),
+            ("fExplosionWaterRadiusRatio", 0x3f40_0000),
+            ("fExplosionSourceRefMult", 0x3f80_0000),
+            ("iNumExplosionDecalCDPoint", 0x0000_00fa),
+            ("fGameplayImpulseScale", 0x4316_0000),
+            ("fGameplayImpulseMultTrap", 0x3e19_999a),
+            ("fGameplayImpulseMultBiped", 0x3e4c_cccd),
+            ("fGameplayImpulseMultProp", 0x3dcc_cccd),
+        ];
+        for (setting, (name, bits)) in FIFTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(REMOVE_EXCESS_DEAD_TOTAL_ACTOR_COUNT.value_as_i32(), 20);
+        assert_eq!(REMOVE_EXCESS_COMPLEX_DEAD_TIME.value_as_f32(), 2.5);
+        assert_eq!(REMOVE_EXCESS_DEAD_COMPLEX_COUNT.value_as_i32(), 3);
+        assert_eq!(REMOVE_EXCESS_DEAD_COMPLEX_TOTAL_ACTOR_COUNT.value_as_i32(), 20);
+        assert_eq!(ACTOR_ANIM_Z_ADJUST.value_as_f32(), 1.8);
+        assert_eq!(DEATH_SOUND_MAX_DISTANCE.value_as_f32(), 1000.0);
+        assert_eq!(MERCHANT_RESPAWN_DAY1.value_as_i32(), 0);
+        assert_eq!(MERCHANT_RESPAWN_DAY2.value_as_i32(), 3);
+        assert_eq!(EXPLOSION_FORCE_KNOCKDOWN_MINIMUM.value_as_f32(), 0.15);
+        assert_eq!(EXPLOSION_FORCE_CLUTTER_UP_BIAS.value_as_f32(), 0.5);
+        assert_eq!(EXPLOSION_FORCE_MULT_LINEAR.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_FORCE_MULT_ANGULAR.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_LOS_BUFFER.value_as_f32(), 3.0);
+        assert_eq!(EXPLOSION_IMAGE_SPACE_SWAP_POWER.value_as_f32(), 0.6);
+        assert_eq!(EXPLOSION_SPLASH_PARTICLES.value_bits(), 0x00df_04dc);
+        assert_eq!(EXPLOSION_SPLASH_RADIUS.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_MAX_IMPULSE.value_as_f32(), 8000.0);
+        assert_eq!(EXPLOSION_LOS_BUFFER_DISTANCE.value_as_f32(), 24.0);
+        assert_eq!(EXPLOSION_WATER_RADIUS_RATIO.value_as_f32(), 0.75);
+        assert_eq!(EXPLOSION_SOURCE_REF_MULT.value_as_f32(), 1.0);
+        assert_eq!(NUM_EXPLOSION_DECAL_CD_POINT.value_as_i32(), 250);
+        assert_eq!(GAMEPLAY_IMPULSE_SCALE.value_as_f32(), 150.0);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_TRAP.value_as_f32(), 0.15);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_BIPED.value_as_f32(), 0.2);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_PROP.value_as_f32(), 0.1);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn fifty_second_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fGameplayImpulseMultClutter", 0x3f80_0000),
+            ("fGameplayImpulseMinMass", 0x40a0_0000),
+            ("fGameplayImpulseMultDebrisLarge", 0x3f80_0000),
+            ("fExplosionShudderPowerMin", 0x3f00_0000),
+            ("fExplosionShudderDurationX", 0x43fa_0000),
+            ("fExplosionShudderDurationY", 0x443b_8000),
+            ("fExplosionShudderIntensityX", 0x3d4c_cccd),
+            ("fExplosionShudderIntensityY", 0x3dcc_cccd),
+            ("fExplosionShudderFrequencyX", 0x3e99_999a),
+            ("fExplosionShudderFrequencyY", 0x3f80_0000),
+            ("fRadiationReevaluationRate", 0x4000_0000),
+            ("fRadiationAccumulationRate", 0x3c23_d70a),
+            ("fRadiationDecayRate", 0x3f80_0000),
+            ("fSwimRadiationDamageMult", 0x3f00_0000),
+            ("fWadeRadiationDamageMult", 0x3dcc_cccd),
+            ("iXPRewardKillOpponent", 0x0000_0014),
+            ("iXPRewardPickLock", 0x0000_000a),
+            ("iXPRewardHackComputer", 0x0000_000a),
+            ("iXPRewardDiscoverMapMarker", 0x0000_000a),
+            ("iXPRewardDiscoverSecretArea", 0x0000_000a),
+            ("iDialogueDispositionFriendValue", 0x0000_0032),
+            ("fZKeySpringDamping", 0x3f00_0000),
+            ("fZKeySpringElasticity", 0x3e4c_cccd),
+            ("fZKeyObjectDamping", 0x3f40_0000),
+            ("fZKeyMaxForce", 0x443b_8000),
+        ];
+        for (setting, (name, bits)) in FIFTY_SECOND_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_CLUTTER.value_as_f32(), 1.0);
+        assert_eq!(GAMEPLAY_IMPULSE_MIN_MASS.value_as_f32(), 5.0);
+        assert_eq!(GAMEPLAY_IMPULSE_MULT_DEBRIS_LARGE.value_as_f32(), 1.0);
+        assert_eq!(EXPLOSION_SHUDDER_POWER_MIN.value_as_f32(), 0.5);
+        assert_eq!(EXPLOSION_SHUDDER_DURATION_X.value_as_f32(), 500.0);
+        assert_eq!(EXPLOSION_SHUDDER_DURATION_Y.value_as_f32(), 750.0);
+        assert_eq!(EXPLOSION_SHUDDER_INTENSITY_X.value_as_f32(), 0.05);
+        assert_eq!(EXPLOSION_SHUDDER_INTENSITY_Y.value_as_f32(), 0.1);
+        assert_eq!(EXPLOSION_SHUDDER_FREQUENCY_X.value_as_f32(), 0.3);
+        assert_eq!(EXPLOSION_SHUDDER_FREQUENCY_Y.value_as_f32(), 1.0);
+        assert_eq!(RADIATION_REEVALUATION_RATE.value_as_f32(), 2.0);
+        assert_eq!(RADIATION_ACCUMULATION_RATE.value_as_f32(), 0.01);
+        assert_eq!(RADIATION_DECAY_RATE.value_as_f32(), 1.0);
+        assert_eq!(SWIM_RADIATION_DAMAGE_MULT.value_as_f32(), 0.5);
+        assert_eq!(WADE_RADIATION_DAMAGE_MULT.value_as_f32(), 0.1);
+        assert_eq!(XP_REWARD_KILL_OPPONENT.value_as_i32(), 20);
+        assert_eq!(XP_REWARD_PICK_LOCK.value_as_i32(), 10);
+        assert_eq!(XP_REWARD_HACK_COMPUTER.value_as_i32(), 10);
+        assert_eq!(XP_REWARD_DISCOVER_MAP_MARKER.value_as_i32(), 10);
+        assert_eq!(XP_REWARD_DISCOVER_SECRET_AREA.value_as_i32(), 10);
+        assert_eq!(DIALOGUE_DISPOSITION_FRIEND_VALUE.value_as_i32(), 50);
+        assert_eq!(Z_KEY_SPRING_DAMPING.value_as_f32(), 0.5);
+        assert_eq!(Z_KEY_SPRING_ELASTICITY.value_as_f32(), 0.2);
+        assert_eq!(Z_KEY_OBJECT_DAMPING.value_as_f32(), 0.75);
+        assert_eq!(Z_KEY_MAX_FORCE.value_as_f32(), 750.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_second_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_SECOND_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_SECOND_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_SECOND_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn fifty_third_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fZKeyMaxForceScaleHigh", 0x3f80_0000),
+            ("fZKeyMaxForceScaleLow", 0x3e4c_cccd),
+            ("fZKeyMaxForceWeightHigh", 0x443b_8000),
+            ("fZKeyMaxForceWeightLow", 0x0000_0000),
+            ("fZKeyMaxContactMassRatio", 0x4080_0000),
+            ("fZKeyMaxContactDistance", 0x4120_0000),
+            ("fZKeyComplexHelperMinDistance", 0x40c0_0000),
+            ("fZKeyComplexHelperScale", 0x4000_0000),
+            ("fZKeyComplexHelperWeightMax", 0x42c8_0000),
+            ("fZKeyComplexHelperWeightMin", 0x0000_0000),
+            ("fCommentOnPlayerActionsTimer", 0x4120_0000),
+            ("fSayOncePerDayInfoTimer", 0x4140_0000),
+            ("fCommentOnPlayerKnockingThings", 0x41a0_0000),
+            ("sRagdollDataDefault", 0x00df_0a00),
+            ("fCameraShakeTime", 0x3fa0_0000),
+            ("fCameraShakeFadeTime", 0x3e80_0000),
+            ("fCameraShakeMultMin", 0x0000_0000),
+            ("fCameraShakeDistMin", 0x4396_0000),
+            ("fCameraShakeDistFadeStart", 0x44fa_0000),
+            ("fCameraShakeDistFadeDelta", 0x451c_4000),
+            ("fCameraShakeExplosionDistMult", 0x3a83_126f),
+            ("fLockSkillBase", 0x4120_0000),
+            ("fVATSSmartCameraCheckStepDistance", 0x4300_0000),
+            ("fVATSSmartCameraCheckStepCount", 0x40a0_0000),
+            ("fVATSSmartCameraCheckHeight", 0x42c0_0000),
+        ];
+        for (setting, (name, bits)) in FIFTY_THIRD_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(Z_KEY_MAX_FORCE_SCALE_HIGH.value_as_f32(), 1.0);
+        assert_eq!(Z_KEY_MAX_FORCE_SCALE_LOW.value_as_f32(), 0.2);
+        assert_eq!(Z_KEY_MAX_FORCE_WEIGHT_HIGH.value_as_f32(), 750.0);
+        assert_eq!(Z_KEY_MAX_FORCE_WEIGHT_LOW.value_as_f32(), 0.0);
+        assert_eq!(Z_KEY_MAX_CONTACT_MASS_RATIO.value_as_f32(), 4.0);
+        assert_eq!(Z_KEY_MAX_CONTACT_DISTANCE.value_as_f32(), 10.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_MIN_DISTANCE.value_as_f32(), 6.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_SCALE.value_as_f32(), 2.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_WEIGHT_MAX.value_as_f32(), 100.0);
+        assert_eq!(Z_KEY_COMPLEX_HELPER_WEIGHT_MIN.value_as_f32(), 0.0);
+        assert_eq!(COMMENT_ON_PLAYER_ACTIONS_TIMER.value_as_f32(), 10.0);
+        assert_eq!(SAY_ONCE_PER_DAY_INFO_TIMER.value_as_f32(), 12.0);
+        assert_eq!(COMMENT_ON_PLAYER_KNOCKING_THINGS.value_as_f32(), 20.0);
+        assert_eq!(RAGDOLL_DATA_DEFAULT.value_bits(), 0x00df_0a00);
+        assert_eq!(CAMERA_SHAKE_TIME.value_as_f32(), 1.25);
+        assert_eq!(CAMERA_SHAKE_FADE_TIME.value_as_f32(), 0.25);
+        assert_eq!(CAMERA_SHAKE_MULT_MIN.value_as_f32(), 0.0);
+        assert_eq!(CAMERA_SHAKE_DIST_MIN.value_as_f32(), 300.0);
+        assert_eq!(CAMERA_SHAKE_DIST_FADE_START.value_as_f32(), 2000.0);
+        assert_eq!(CAMERA_SHAKE_DIST_FADE_DELTA.value_as_f32(), 2500.0);
+        assert_eq!(CAMERA_SHAKE_EXPLOSION_DIST_MULT.value_as_f32(), 0.001);
+        assert_eq!(LOCK_SKILL_BASE.value_as_f32(), 10.0);
+        assert_eq!(VATS_SMART_CAMERA_CHECK_STEP_DISTANCE.value_as_f32(), 128.0);
+        assert_eq!(VATS_SMART_CAMERA_CHECK_STEP_COUNT.value_as_f32(), 5.0);
+        assert_eq!(VATS_SMART_CAMERA_CHECK_HEIGHT.value_as_f32(), 96.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_third_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_THIRD_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_THIRD_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_THIRD_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn fifty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPlayerDetectActorValue", 0xc20c_0000),
+            ("fMoveOneCrippledLegSpeedMult", 0x3f59_999a),
+            ("fMoveTwoCrippledLegsSpeedMult", 0x3f40_0000),
+            ("fSkillUseExp", 0x3f80_0000),
+            ("fSkillUseFactor", 0x3f80_0000),
+            ("fImpactShaderMaxDistance", 0x459c_4000),
+            ("fImpactShaderMinMagnitude", 0x3dcc_cccd),
+            ("fImpactShaderMaxMagnitude", 0x40a0_0000),
+            ("fHealingRateSleepingBase", 0x4000_0000),
+            ("fHealingRateSleepingMult", 0x4000_0000),
+            ("iMaxCharacterLevel", 0x0000_0014),
+            ("iXPBase", 0x0000_00c8),
+            ("iXPBumpBase", 0x0000_0064),
+            ("iLevelUpSkillPointsBase", 0x0000_0007),
+            ("iLevelUpSkillPointsInterval", 0x0000_0002),
+            ("fDiffMultHPToPCVE", 0x3f00_0000),
+            ("fDiffMultHPToPCE", 0x3f40_0000),
+            ("fDiffMultHPToPCN", 0x3f80_0000),
+            ("fDiffMultHPToPCH", 0x3fc0_0000),
+            ("fDiffMultHPToPCVH", 0x4000_0000),
+            ("fDiffMultHPByPCVE", 0x4000_0000),
+            ("fDiffMultHPByPCE", 0x3fc0_0000),
+            ("fDiffMultHPByPCN", 0x3f80_0000),
+            ("fDiffMultHPByPCH", 0x3f40_0000),
+            ("fDiffMultHPByPCVH", 0x3f00_0000),
+        ];
+        for (setting, (name, bits)) in FIFTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PLAYER_DETECT_ACTOR_VALUE.value_as_f32(), -35.0);
+        assert_eq!(MOVE_ONE_CRIPPLED_LEG_SPEED_MULT.value_as_f32(), 0.85);
+        assert_eq!(MOVE_TWO_CRIPPLED_LEGS_SPEED_MULT.value_as_f32(), 0.75);
+        assert_eq!(SKILL_USE_EXP.value_as_f32(), 1.0);
+        assert_eq!(SKILL_USE_FACTOR.value_as_f32(), 1.0);
+        assert_eq!(IMPACT_SHADER_MAX_DISTANCE.value_as_f32(), 5000.0);
+        assert_eq!(IMPACT_SHADER_MIN_MAGNITUDE.value_as_f32(), 0.1);
+        assert_eq!(IMPACT_SHADER_MAX_MAGNITUDE.value_as_f32(), 5.0);
+        assert_eq!(HEALING_RATE_SLEEPING_BASE.value_as_f32(), 2.0);
+        assert_eq!(HEALING_RATE_SLEEPING_MULT.value_as_f32(), 2.0);
+        assert_eq!(MAX_CHARACTER_LEVEL.value_as_i32(), 20);
+        assert_eq!(XP_BASE.value_as_i32(), 200);
+        assert_eq!(XP_BUMP_BASE.value_as_i32(), 100);
+        assert_eq!(LEVEL_UP_SKILL_POINTS_BASE.value_as_i32(), 7);
+        assert_eq!(LEVEL_UP_SKILL_POINTS_INTERVAL.value_as_i32(), 2);
+        assert_eq!(DIFF_MULT_HP_TO_PCVE.value_as_f32(), 0.5);
+        assert_eq!(DIFF_MULT_HP_TO_PCE.value_as_f32(), 0.75);
+        assert_eq!(DIFF_MULT_HP_TO_PCN.value_as_f32(), 1.0);
+        assert_eq!(DIFF_MULT_HP_TO_PCH.value_as_f32(), 1.5);
+        assert_eq!(DIFF_MULT_HP_TO_PCVH.value_as_f32(), 2.0);
+        assert_eq!(DIFF_MULT_HP_BY_PCVE.value_as_f32(), 2.0);
+        assert_eq!(DIFF_MULT_HP_BY_PCE.value_as_f32(), 1.5);
+        assert_eq!(DIFF_MULT_HP_BY_PCN.value_as_f32(), 1.0);
+        assert_eq!(DIFF_MULT_HP_BY_PCH.value_as_f32(), 0.75);
+        assert_eq!(DIFF_MULT_HP_BY_PCVH.value_as_f32(), 0.5);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+
+    #[test]
+    fn fifty_fifth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 10] = [
+            ("fDiffMultXPVE", 0x3f00_0000),
+            ("fDiffMultXPE", 0x3f40_0000),
+            ("fDiffMultXPN", 0x3f80_0000),
+            ("fDiffMultXPH", 0x3fc0_0000),
+            ("fDiffMultXPVH", 0x4000_0000),
+            ("fSpeechAutoSuccessThreshold", 0x3f4c_cccd),
+            ("fSpeechChallengeMultiplier", 0x3f80_0000),
+            ("fSpeechChallengeDispositionMultiplier", 0x4000_0000),
+            ("fSpeechChallengeSpeechBase", 0x4248_0000),
+            ("fSpeechChallengeDispositionBase", 0x4248_0000),
+        ];
+        for (setting, (name, bits)) in FIFTY_FIFTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(DIFF_MULT_XPVE.value_as_f32(), 0.5);
+        assert_eq!(DIFF_MULT_XPE.value_as_f32(), 0.75);
+        assert_eq!(DIFF_MULT_XPN.value_as_f32(), 1.0);
+        assert_eq!(DIFF_MULT_XPH.value_as_f32(), 1.5);
+        assert_eq!(DIFF_MULT_XPVH.value_as_f32(), 2.0);
+        assert_eq!(SPEECH_AUTO_SUCCESS_THRESHOLD.value_as_f32(), 0.8);
+        assert_eq!(SPEECH_CHALLENGE_MULTIPLIER.value_as_f32(), 1.0);
+        assert_eq!(SPEECH_CHALLENGE_DISPOSITION_MULTIPLIER.value_as_f32(), 2.0);
+        assert_eq!(SPEECH_CHALLENGE_SPEECH_BASE.value_as_f32(), 50.0);
+        assert_eq!(SPEECH_CHALLENGE_DISPOSITION_BASE.value_as_f32(), 50.0);
+    }
+
+    #[test]
+    fn register_inserts_each_fifty_fifth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FIFTY_FIFTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 10);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FIFTY_FIFTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FIFTY_FIFTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -15672,7 +17144,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1225] = [
+        let initializers: [fn(); 1360] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -16898,6 +18370,141 @@ mod tests {
             initialize_setting_class_priest,
             initialize_setting_class_warrior,
             initialize_setting_class_barbarian,
+            initialize_setting_class_crusader,
+            initialize_setting_class_scout,
+            initialize_setting_class_archer,
+            initialize_setting_class_rogue,
+            initialize_setting_class_thief,
+            initialize_setting_class_monk,
+            initialize_setting_class_sorcerer,
+            initialize_setting_class_battlemage,
+            initialize_setting_class_witchhunter,
+            initialize_setting_class_spellsword,
+            initialize_setting_class_nightblade,
+            initialize_setting_class_charactergen_class,
+            initialize_setting_essential_death_time,
+            initialize_setting_essential_health_percent_re_gain,
+            initialize_setting_number_actors_go_through_load_door_in_combat,
+            initialize_setting_max_armor_rating,
+            initialize_setting_player_max_resistance,
+            initialize_setting_player_drop_distance,
+            initialize_setting_activate_pick_length,
+            initialize_setting_object_hit_weapon_reach,
+            initialize_setting_object_hit_h2_h_reach,
+            initialize_setting_object_hit_one_hand_reach,
+            initialize_setting_object_hit_two_hand_reach,
+            initialize_setting_remove_excess_dead_time,
+            initialize_setting_remove_excess_dead_count,
+            initialize_setting_remove_excess_dead_total_actor_count,
+            initialize_setting_remove_excess_complex_dead_time,
+            initialize_setting_remove_excess_dead_complex_count,
+            initialize_setting_remove_excess_dead_complex_total_actor_count,
+            initialize_setting_actor_anim_z_adjust,
+            initialize_setting_death_sound_max_distance,
+            initialize_setting_merchant_respawn_day1,
+            initialize_setting_merchant_respawn_day2,
+            initialize_setting_explosion_force_knockdown_minimum,
+            initialize_setting_explosion_force_clutter_up_bias,
+            initialize_setting_explosion_force_mult_linear,
+            initialize_setting_explosion_force_mult_angular,
+            initialize_setting_explosion_los_buffer,
+            initialize_setting_explosion_image_space_swap_power,
+            initialize_setting_explosion_splash_particles,
+            initialize_setting_explosion_splash_radius,
+            initialize_setting_explosion_max_impulse,
+            initialize_setting_explosion_los_buffer_distance,
+            initialize_setting_explosion_water_radius_ratio,
+            initialize_setting_explosion_source_ref_mult,
+            initialize_setting_num_explosion_decal_cd_point,
+            initialize_setting_gameplay_impulse_scale,
+            initialize_setting_gameplay_impulse_mult_trap,
+            initialize_setting_gameplay_impulse_mult_biped,
+            initialize_setting_gameplay_impulse_mult_prop,
+            initialize_setting_gameplay_impulse_mult_clutter,
+            initialize_setting_gameplay_impulse_min_mass,
+            initialize_setting_gameplay_impulse_mult_debris_large,
+            initialize_setting_explosion_shudder_power_min,
+            initialize_setting_explosion_shudder_duration_x,
+            initialize_setting_explosion_shudder_duration_y,
+            initialize_setting_explosion_shudder_intensity_x,
+            initialize_setting_explosion_shudder_intensity_y,
+            initialize_setting_explosion_shudder_frequency_x,
+            initialize_setting_explosion_shudder_frequency_y,
+            initialize_setting_radiation_reevaluation_rate,
+            initialize_setting_radiation_accumulation_rate,
+            initialize_setting_radiation_decay_rate,
+            initialize_setting_swim_radiation_damage_mult,
+            initialize_setting_wade_radiation_damage_mult,
+            initialize_setting_xp_reward_kill_opponent,
+            initialize_setting_xp_reward_pick_lock,
+            initialize_setting_xp_reward_hack_computer,
+            initialize_setting_xp_reward_discover_map_marker,
+            initialize_setting_xp_reward_discover_secret_area,
+            initialize_setting_dialogue_disposition_friend_value,
+            initialize_setting_z_key_spring_damping,
+            initialize_setting_z_key_spring_elasticity,
+            initialize_setting_z_key_object_damping,
+            initialize_setting_z_key_max_force,
+            initialize_setting_z_key_max_force_scale_high,
+            initialize_setting_z_key_max_force_scale_low,
+            initialize_setting_z_key_max_force_weight_high,
+            initialize_setting_z_key_max_force_weight_low,
+            initialize_setting_z_key_max_contact_mass_ratio,
+            initialize_setting_z_key_max_contact_distance,
+            initialize_setting_z_key_complex_helper_min_distance,
+            initialize_setting_z_key_complex_helper_scale,
+            initialize_setting_z_key_complex_helper_weight_max,
+            initialize_setting_z_key_complex_helper_weight_min,
+            initialize_setting_comment_on_player_actions_timer,
+            initialize_setting_say_once_per_day_info_timer,
+            initialize_setting_comment_on_player_knocking_things,
+            initialize_setting_ragdoll_data_default,
+            initialize_setting_camera_shake_time,
+            initialize_setting_camera_shake_fade_time,
+            initialize_setting_camera_shake_mult_min,
+            initialize_setting_camera_shake_dist_min,
+            initialize_setting_camera_shake_dist_fade_start,
+            initialize_setting_camera_shake_dist_fade_delta,
+            initialize_setting_camera_shake_explosion_dist_mult,
+            initialize_setting_lock_skill_base,
+            initialize_setting_vats_smart_camera_check_step_distance,
+            initialize_setting_vats_smart_camera_check_step_count,
+            initialize_setting_vats_smart_camera_check_height,
+            initialize_setting_player_detect_actor_value,
+            initialize_setting_move_one_crippled_leg_speed_mult,
+            initialize_setting_move_two_crippled_legs_speed_mult,
+            initialize_setting_skill_use_exp,
+            initialize_setting_skill_use_factor,
+            initialize_setting_impact_shader_max_distance,
+            initialize_setting_impact_shader_min_magnitude,
+            initialize_setting_impact_shader_max_magnitude,
+            initialize_setting_healing_rate_sleeping_base,
+            initialize_setting_healing_rate_sleeping_mult,
+            initialize_setting_max_character_level,
+            initialize_setting_xp_base,
+            initialize_setting_xp_bump_base,
+            initialize_setting_level_up_skill_points_base,
+            initialize_setting_level_up_skill_points_interval,
+            initialize_setting_diff_mult_hp_to_pcve,
+            initialize_setting_diff_mult_hp_to_pce,
+            initialize_setting_diff_mult_hp_to_pcn,
+            initialize_setting_diff_mult_hp_to_pch,
+            initialize_setting_diff_mult_hp_to_pcvh,
+            initialize_setting_diff_mult_hp_by_pcve,
+            initialize_setting_diff_mult_hp_by_pce,
+            initialize_setting_diff_mult_hp_by_pcn,
+            initialize_setting_diff_mult_hp_by_pch,
+            initialize_setting_diff_mult_hp_by_pcvh,
+            initialize_setting_diff_mult_xpve,
+            initialize_setting_diff_mult_xpe,
+            initialize_setting_diff_mult_xpn,
+            initialize_setting_diff_mult_xph,
+            initialize_setting_diff_mult_xpvh,
+            initialize_setting_speech_auto_success_threshold,
+            initialize_setting_speech_challenge_multiplier,
+            initialize_setting_speech_challenge_disposition_multiplier,
+            initialize_setting_speech_challenge_speech_base,
+            initialize_setting_speech_challenge_disposition_base,
         ];
         for initialize in initializers {
             initialize();
@@ -17000,8 +18607,20 @@ mod tests {
         assert_eq!(found, Some(FORTY_EIGHTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_NINTH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_NINTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTIETH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_FIRST_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_SECOND_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_SECOND_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FIFTY_FOURTH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FIFTY_FIFTH_BLOCK_SETTINGS[9].name().unwrap());
+        assert_eq!(found, Some(FIFTY_FIFTH_BLOCK_SETTINGS[9]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1225);
+            assert_eq!(collection.registered_count(), 1360);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
