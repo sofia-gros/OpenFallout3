@@ -49,7 +49,9 @@ pub struct TesGrassState {
     _pad_0x4b: [u8; 1],
     /// Field at byte offset 0x4c.
     pub field_0x4c: i16,
-    _pad_0x4e: [u8; 6],
+    _pad_0x4e: [u8; 2],
+    /// Field at byte offset 0x50.
+    pub field_0x50: i32,
     /// Field at byte offset 0x54.
     pub field_0x54: f32,
     /// Field at byte offset 0x58.
@@ -58,6 +60,8 @@ pub struct TesGrassState {
     pub field_0x5c: f32,
     /// Field at byte offset 0x60.
     pub field_0x60: f32,
+    /// Field at byte offset 0x64.
+    pub field_0x64: u8,
 }
 
 impl Default for TesGrassState {
@@ -156,6 +160,10 @@ pub struct TesObjectTreeState {
     pub field_0x7c: f32,
     /// Field at byte offset 0x80.
     pub field_0x80: i32,
+    /// Field at byte offset 0x84.
+    pub field_0x84: f32,
+    /// Field at byte offset 0x88.
+    pub field_0x88: f32,
 }
 
 impl Default for TesObjectTreeState {
@@ -282,7 +290,7 @@ mod tests {
         assert_eq!(s.field_0x58().to_bits(), 0xc020_0000);
         assert_eq!(s.field_0x5c(), 3.25);
         assert_eq!(s.field_0x60(), -4.75);
-        assert_eq!(std::mem::size_of::<TesGrassState>(), 0x64);
+        assert_eq!(std::mem::size_of::<TesGrassState>(), 0x68);
     }
 
     #[test]
@@ -320,7 +328,7 @@ mod tests {
         let base = &s as *const TesObjectTreeState as usize;
         let addr = s.field_0x6c_ref() as *const f32 as usize;
         assert_eq!(addr - base, 0x6c);
-        assert_eq!(std::mem::size_of::<TesObjectTreeState>(), 0x84);
+        assert_eq!(std::mem::size_of::<TesObjectTreeState>(), 0x8c);
     }
 
     #[test]
@@ -459,8 +467,21 @@ mod acc4_tests {
 
 /// Temporary effect state (RTTI class BSTempEffect). Its proven
 /// member is a constant return, so no field is proven yet.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct BsTempEffectState;
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct BsTempEffectState {
+    _pad_0x0: [u8; 20],
+    /// Field at byte offset 0x14.
+    pub field_0x14: u8,
+}
+
+impl Default for BsTempEffectState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
 
 impl BsTempEffectState {
     /// Constant short member: returns 12.
@@ -475,6 +496,397 @@ mod acc5_tests {
 
     #[test]
     fn acc5_temp_effect_constant() {
-        assert_eq!(BsTempEffectState.constant_short_12(), 12i16);
+        assert_eq!(BsTempEffectState::default().constant_short_12(), 12i16);
+    }
+}
+
+/// Head part form state (RTTI class BGSHeadPart). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct BgsHeadPartState {
+    _pad_0x0: [u8; 68],
+    /// Field at byte offset 0x44.
+    pub field_0x44: u8,
+}
+
+impl Default for BgsHeadPartState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl BgsHeadPartState {
+    /// Stores the constant 0 into the field at byte offset 0x44.
+    pub fn set_field_0x44_to_zero(&mut self) {
+        self.field_0x44 = 0;
+    }
+}
+
+/// Movable static form state (RTTI class BGSMovableStatic). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct BgsMovableStaticState {
+    _pad_0x0: [u8; 80],
+    /// Field at byte offset 0x50.
+    pub field_0x50: i32,
+}
+
+impl Default for BgsMovableStaticState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl BgsMovableStaticState {
+    /// Stores the constant 0 into the field at byte offset 0x50.
+    pub fn set_field_0x50_to_zero(&mut self) {
+        self.field_0x50 = 0;
+    }
+}
+
+impl BsTempEffectState {
+    /// Stores the constant 1 into the field at byte offset 0x14.
+    pub fn set_field_0x14_to_one(&mut self) {
+        self.field_0x14 = 1;
+    }
+}
+
+/// Magic hit effect state (RTTI class MagicHitEffect). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct MagicHitEffectState {
+    _pad_0x0: [u8; 28],
+    /// Field at byte offset 0x1c.
+    pub field_0x1c: i32,
+}
+
+impl Default for MagicHitEffectState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl MagicHitEffectState {
+    /// Stores the constant 0 into the field at byte offset 0x1c.
+    pub fn set_field_0x1c_to_zero(&mut self) {
+        self.field_0x1c = 0;
+    }
+}
+
+/// Creature form state (RTTI class TESCreature). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesCreatureState {
+    _pad_0x0: [u8; 280],
+    /// Field at byte offset 0x118.
+    pub field_0x118: i32,
+    _pad_0x11c: [u8; 36],
+    /// Field at byte offset 0x140.
+    pub field_0x140: i32,
+    /// Field at byte offset 0x144.
+    pub field_0x144: i32,
+}
+
+impl Default for TesCreatureState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesCreatureState {
+    /// Stores the dword argument into the field at byte offset 0x118.
+    pub fn set_field_0x118(&mut self, value: i32) {
+        self.field_0x118 = value;
+    }
+    /// Stores the dword argument into the field at byte offset 0x140.
+    pub fn set_field_0x140(&mut self, value: i32) {
+        self.field_0x140 = value;
+    }
+    /// Stores the dword argument into the field at byte offset 0x144.
+    pub fn set_field_0x144(&mut self, value: i32) {
+        self.field_0x144 = value;
+    }
+}
+
+/// Eyes form state (RTTI class TESEyes). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesEyesState {
+    _pad_0x0: [u8; 48],
+    /// Field at byte offset 0x30.
+    pub field_0x30: u8,
+}
+
+impl Default for TesEyesState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesEyesState {
+    /// Stores the constant 0 into the field at byte offset 0x30.
+    pub fn set_field_0x30_to_zero(&mut self) {
+        self.field_0x30 = 0;
+    }
+}
+
+impl TesGrassState {
+    /// Stores the dword argument into the field at byte offset 0x50.
+    pub fn set_field_0x50(&mut self, value: i32) {
+        self.field_0x50 = value;
+    }
+    /// Sets or clears bit 0 of the flag field at byte offset 0x64, as the argument selects.
+    pub fn set_field_0x64_bit_0(&mut self, on: bool) {
+        if on {
+            self.field_0x64 |= 0x01;
+        } else {
+            self.field_0x64 &= !0x01;
+        }
+    }
+    /// Sets or clears bit 1 of the flag field at byte offset 0x64, as the argument selects.
+    pub fn set_field_0x64_bit_1(&mut self, on: bool) {
+        if on {
+            self.field_0x64 |= 0x02;
+        } else {
+            self.field_0x64 &= !0x02;
+        }
+    }
+    /// Sets or clears bit 2 of the flag field at byte offset 0x64, as the argument selects.
+    pub fn set_field_0x64_bit_2(&mut self, on: bool) {
+        if on {
+            self.field_0x64 |= 0x04;
+        } else {
+            self.field_0x64 &= !0x04;
+        }
+    }
+}
+
+/// Hair form state (RTTI class TESHair). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesHairState {
+    _pad_0x0: [u8; 72],
+    /// Field at byte offset 0x48.
+    pub field_0x48: u8,
+}
+
+impl Default for TesHairState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesHairState {
+    /// Stores the constant 0 into the field at byte offset 0x48.
+    pub fn set_field_0x48_to_zero(&mut self) {
+        self.field_0x48 = 0;
+    }
+}
+
+impl TesNpcState {
+    /// Stores the dword argument into the field at byte offset 0x1b4.
+    pub fn set_field_0x1b4(&mut self, value: i32) {
+        self.field_0x1b4 = value as u32;
+    }
+}
+
+/// Clothing form state (RTTI class TESObjectCLOT). Its proven fields are the setter targets below.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct TesObjectClotState {
+    _pad_0x0: [u8; 84],
+    /// Field at byte offset 0x54.
+    pub field_0x54: i32,
+}
+
+impl Default for TesObjectClotState {
+    fn default() -> Self {
+        // Every field is a plain number or byte block, so the
+        // all-zero value is a valid default.
+        unsafe { std::mem::zeroed() }
+    }
+}
+
+impl TesObjectClotState {
+    /// Stores the constant 3 into the field at byte offset 0x54.
+    pub fn set_field_0x54_to_3(&mut self) {
+        self.field_0x54 = 3;
+    }
+}
+
+impl TesObjectTreeState {
+    /// Stores the float argument into the field at byte offset 0x6c.
+    pub fn set_field_0x6c(&mut self, value: f32) {
+        self.field_0x6c = value;
+    }
+    /// Stores the float argument into the field at byte offset 0x70.
+    pub fn set_field_0x70(&mut self, value: f32) {
+        self.field_0x70 = value;
+    }
+    /// Stores the float argument into the field at byte offset 0x74.
+    pub fn set_field_0x74(&mut self, value: f32) {
+        self.field_0x74 = value;
+    }
+    /// Stores the float argument into the field at byte offset 0x78.
+    pub fn set_field_0x78(&mut self, value: f32) {
+        self.field_0x78 = value;
+    }
+    /// Stores the float argument into the field at byte offset 0x7c.
+    pub fn set_field_0x7c(&mut self, value: f32) {
+        self.field_0x7c = value;
+    }
+    /// Stores the float argument into the field at byte offset 0x84.
+    pub fn set_field_0x84(&mut self, value: f32) {
+        self.field_0x84 = value;
+    }
+    /// Stores the float argument into the field at byte offset 0x88.
+    pub fn set_field_0x88(&mut self, value: f32) {
+        self.field_0x88 = value;
+    }
+}
+
+#[cfg(test)]
+mod gen_setters_tests {
+    use super::*;
+    #[test]
+    fn bgsheadpartstate_setters() {
+        let mut s = BgsHeadPartState::default();
+        s.set_field_0x44_to_zero();
+        assert_eq!(s.field_0x44, 0);
+        assert_eq!(std::mem::offset_of!(BgsHeadPartState, field_0x44), 0x44);
+    }
+
+    #[test]
+    fn bgsmovablestaticstate_setters() {
+        let mut s = BgsMovableStaticState::default();
+        s.set_field_0x50_to_zero();
+        assert_eq!(s.field_0x50, 0);
+        assert_eq!(std::mem::offset_of!(BgsMovableStaticState, field_0x50), 0x50);
+    }
+
+    #[test]
+    fn bstempeffectstate_setters() {
+        let mut s = BsTempEffectState::default();
+        s.set_field_0x14_to_one();
+        assert_eq!(s.field_0x14, 1);
+        assert_eq!(std::mem::offset_of!(BsTempEffectState, field_0x14), 0x14);
+    }
+
+    #[test]
+    fn magichiteffectstate_setters() {
+        let mut s = MagicHitEffectState::default();
+        s.set_field_0x1c_to_zero();
+        assert_eq!(s.field_0x1c, 0);
+        assert_eq!(std::mem::offset_of!(MagicHitEffectState, field_0x1c), 0x1c);
+    }
+
+    #[test]
+    fn tescreaturestate_setters() {
+        let mut s = TesCreatureState::default();
+        s.set_field_0x118(-987_654_321);
+        assert_eq!(s.field_0x118, -987_654_321);
+        assert_eq!(std::mem::offset_of!(TesCreatureState, field_0x118), 0x118);
+        s.set_field_0x140(-987_654_321);
+        assert_eq!(s.field_0x140, -987_654_321);
+        assert_eq!(std::mem::offset_of!(TesCreatureState, field_0x140), 0x140);
+        s.set_field_0x144(-987_654_321);
+        assert_eq!(s.field_0x144, -987_654_321);
+        assert_eq!(std::mem::offset_of!(TesCreatureState, field_0x144), 0x144);
+    }
+
+    #[test]
+    fn teseyesstate_setters() {
+        let mut s = TesEyesState::default();
+        s.set_field_0x30_to_zero();
+        assert_eq!(s.field_0x30, 0);
+        assert_eq!(std::mem::offset_of!(TesEyesState, field_0x30), 0x30);
+    }
+
+    #[test]
+    fn tesgrassstate_setters() {
+        let mut s = TesGrassState::default();
+        s.set_field_0x50(-987_654_321);
+        assert_eq!(s.field_0x50, -987_654_321);
+        assert_eq!(std::mem::offset_of!(TesGrassState, field_0x50), 0x50);
+        s.field_0x64 = 0;
+        s.set_field_0x64_bit_0(true);
+        assert_eq!(s.field_0x64, 0x01);
+        s.set_field_0x64_bit_0(false);
+        assert_eq!(s.field_0x64, 0);
+        assert_eq!(std::mem::offset_of!(TesGrassState, field_0x64), 0x64);
+        s.field_0x64 = 0;
+        s.set_field_0x64_bit_1(true);
+        assert_eq!(s.field_0x64, 0x02);
+        s.set_field_0x64_bit_1(false);
+        assert_eq!(s.field_0x64, 0);
+        assert_eq!(std::mem::offset_of!(TesGrassState, field_0x64), 0x64);
+        s.field_0x64 = 0;
+        s.set_field_0x64_bit_2(true);
+        assert_eq!(s.field_0x64, 0x04);
+        s.set_field_0x64_bit_2(false);
+        assert_eq!(s.field_0x64, 0);
+        assert_eq!(std::mem::offset_of!(TesGrassState, field_0x64), 0x64);
+    }
+
+    #[test]
+    fn teshairstate_setters() {
+        let mut s = TesHairState::default();
+        s.set_field_0x48_to_zero();
+        assert_eq!(s.field_0x48, 0);
+        assert_eq!(std::mem::offset_of!(TesHairState, field_0x48), 0x48);
+    }
+
+    #[test]
+    fn tesnpcstate_setters() {
+        let mut s = TesNpcState::default();
+        s.set_field_0x1b4(-987_654_321);
+        assert_eq!(s.field_0x1b4, (-987_654_321i32) as u32);
+        assert_eq!(std::mem::offset_of!(TesNpcState, field_0x1b4), 0x1b4);
+    }
+
+    #[test]
+    fn tesobjectclotstate_setters() {
+        let mut s = TesObjectClotState::default();
+        s.set_field_0x54_to_3();
+        assert_eq!(s.field_0x54, 3);
+        assert_eq!(std::mem::offset_of!(TesObjectClotState, field_0x54), 0x54);
+    }
+
+    #[test]
+    fn tesobjecttreestate_setters() {
+        let mut s = TesObjectTreeState::default();
+        s.set_field_0x6c(-5.25);
+        assert_eq!(s.field_0x6c.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x6c), 0x6c);
+        s.set_field_0x70(-5.25);
+        assert_eq!(s.field_0x70.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x70), 0x70);
+        s.set_field_0x74(-5.25);
+        assert_eq!(s.field_0x74.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x74), 0x74);
+        s.set_field_0x78(-5.25);
+        assert_eq!(s.field_0x78.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x78), 0x78);
+        s.set_field_0x7c(-5.25);
+        assert_eq!(s.field_0x7c.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x7c), 0x7c);
+        s.set_field_0x84(-5.25);
+        assert_eq!(s.field_0x84.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x84), 0x84);
+        s.set_field_0x88(-5.25);
+        assert_eq!(s.field_0x88.to_bits(), 0xc0a8_0000);
+        assert_eq!(std::mem::offset_of!(TesObjectTreeState, field_0x88), 0x88);
     }
 }
