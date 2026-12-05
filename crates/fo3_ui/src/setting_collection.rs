@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 500 件の
-//! 初期化関数 (25 件ずつ 20 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 525 件の
+//! 初期化関数 (25 件ずつ 21 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -952,6 +952,37 @@ static AI_POWER_ATTACK_NPC_CHANCE: GameSetting = GameSetting::new(0x41a0_0000, "
 static AI_POWER_ATTACK_RECOIL_BONUS: GameSetting = GameSetting::new(0x4120_0000, "fAIPowerAttackRecoilBonus");
 static AI_POWER_ATTACK_KNOCKDOWN_BONUS: GameSetting = GameSetting::new(0x4170_0000, "fAIPowerAttackKnockdownBonus");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、21 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static AI_POWER_ATTACK_FATIGUE_BASE: GameSetting = GameSetting::new(0x4170_0000, "fAIPowerAttackFatigueBase");
+static AI_POWER_ATTACK_FATIGUE_MULT: GameSetting = GameSetting::new(0xc170_0000, "fAIPowerAttackFatigueMult");
+static DAMAGE_WEAPON_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageWeaponMult");
+static DAMAGE_SKILL_BASE: GameSetting = GameSetting::new(0x3e4c_cccd, "fDamageSkillBase");
+static DAMAGE_SKILL_MULT: GameSetting = GameSetting::new(0x3fe6_6666, "fDamageSkillMult");
+static DAMAGE_GUN_WEAP_COND_BASE: GameSetting = GameSetting::new(0x0000_0000, "fDamageGunWeapCondBase");
+static DAMAGE_GUN_WEAP_COND_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageGunWeapCondMult");
+static DAMAGE_MELEE_WEAP_COND_BASE: GameSetting = GameSetting::new(0x0000_0000, "fDamageMeleeWeapCondBase");
+static DAMAGE_MELEE_WEAP_COND_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageMeleeWeapCondMult");
+static DAMAGE_STRENGTH_BASE: GameSetting = GameSetting::new(0x3f00_0000, "fDamageStrengthBase");
+static DAMAGE_STRENGTH_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fDamageStrengthMult");
+static DAMAGE_TO_ARMOR_PERCENTAGE: GameSetting = GameSetting::new(0x3f00_0000, "fDamageToArmorPercentage");
+static DAMAGE_POWER_ATTACK_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackBonus");
+static DAMAGE_POWER_ATTACK_STAND_BONUS: GameSetting = GameSetting::new(0x4080_0000, "fDamagePowerAttackStandBonus");
+static DAMAGE_POWER_ATTACK_SIDE_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackSideBonus");
+static DAMAGE_POWER_ATTACK_BACK_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackBackBonus");
+static DAMAGE_POWER_ATTACK_FORWARD_BONUS: GameSetting = GameSetting::new(0x4040_0000, "fDamagePowerAttackForwardBonus");
+static DAMAGE_SNEAK_ATTACK_MULT: GameSetting = GameSetting::new(0x4080_0000, "fDamageSneakAttackMult");
+static AUTO_AIM_MAX_DISTANCE: GameSetting = GameSetting::new(0x4480_0000, "fAutoAimMaxDistance");
+static AUTO_AIM_SCREEN_PERCENTAGE: GameSetting = GameSetting::new(0x4040_0000, "fAutoAimScreenPercentage");
+static AUTO_AIM_MAX_DEGREES: GameSetting = GameSetting::new(0x4120_0000, "fAutoAimMaxDegrees");
+static AUTO_AIM_MAX_DEGREES_3RD_PERSON: GameSetting = GameSetting::new(0x4120_0000, "fAutoAimMaxDegrees3rdPerson");
+static AUTO_AIM_MAX_DEGREES_VATS: GameSetting = GameSetting::new(0x4170_0000, "fAutoAimMaxDegreesVATS");
+static AUTO_AIM_MAX_DEGREES_MELEE: GameSetting = GameSetting::new(0x42b4_0000, "fAutoAimMaxDegreesMelee");
+static AUTO_AIM_MAX_DEGREES_MISS: GameSetting = GameSetting::new(0x4040_0000, "fAutoAimMaxDegreesMiss");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -1530,6 +1561,35 @@ pub static TWENTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &AI_POWER_ATTACK_NPC_CHANCE,
     &AI_POWER_ATTACK_RECOIL_BONUS,
     &AI_POWER_ATTACK_KNOCKDOWN_BONUS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、21 番目の 25 件)。
+pub static TWENTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &AI_POWER_ATTACK_FATIGUE_BASE,
+    &AI_POWER_ATTACK_FATIGUE_MULT,
+    &DAMAGE_WEAPON_MULT,
+    &DAMAGE_SKILL_BASE,
+    &DAMAGE_SKILL_MULT,
+    &DAMAGE_GUN_WEAP_COND_BASE,
+    &DAMAGE_GUN_WEAP_COND_MULT,
+    &DAMAGE_MELEE_WEAP_COND_BASE,
+    &DAMAGE_MELEE_WEAP_COND_MULT,
+    &DAMAGE_STRENGTH_BASE,
+    &DAMAGE_STRENGTH_MULT,
+    &DAMAGE_TO_ARMOR_PERCENTAGE,
+    &DAMAGE_POWER_ATTACK_BONUS,
+    &DAMAGE_POWER_ATTACK_STAND_BONUS,
+    &DAMAGE_POWER_ATTACK_SIDE_BONUS,
+    &DAMAGE_POWER_ATTACK_BACK_BONUS,
+    &DAMAGE_POWER_ATTACK_FORWARD_BONUS,
+    &DAMAGE_SNEAK_ATTACK_MULT,
+    &AUTO_AIM_MAX_DISTANCE,
+    &AUTO_AIM_SCREEN_PERCENTAGE,
+    &AUTO_AIM_MAX_DEGREES,
+    &AUTO_AIM_MAX_DEGREES_3RD_PERSON,
+    &AUTO_AIM_MAX_DEGREES_VATS,
+    &AUTO_AIM_MAX_DEGREES_MELEE,
+    &AUTO_AIM_MAX_DEGREES_MISS,
 ];
 
 // ---------------------------------------------------------------------------
@@ -4115,6 +4175,136 @@ pub fn initialize_setting_ai_power_attack_knockdown_bonus() {
     initialize_setting(&AI_POWER_ATTACK_KNOCKDOWN_BONUS);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、21 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 原典アドレス 0x00cabd60 の初期化関数 (fAIPowerAttackFatigueBase)。
+pub fn initialize_setting_ai_power_attack_fatigue_base() {
+    initialize_setting(&AI_POWER_ATTACK_FATIGUE_BASE);
+}
+
+/// 原典アドレス 0x00cabdc0 の初期化関数 (fAIPowerAttackFatigueMult)。
+pub fn initialize_setting_ai_power_attack_fatigue_mult() {
+    initialize_setting(&AI_POWER_ATTACK_FATIGUE_MULT);
+}
+
+/// 原典アドレス 0x00cabe20 の初期化関数 (fDamageWeaponMult)。
+pub fn initialize_setting_damage_weapon_mult() {
+    initialize_setting(&DAMAGE_WEAPON_MULT);
+}
+
+/// 原典アドレス 0x00cabe80 の初期化関数 (fDamageSkillBase)。
+pub fn initialize_setting_damage_skill_base() {
+    initialize_setting(&DAMAGE_SKILL_BASE);
+}
+
+/// 原典アドレス 0x00cabee0 の初期化関数 (fDamageSkillMult)。
+pub fn initialize_setting_damage_skill_mult() {
+    initialize_setting(&DAMAGE_SKILL_MULT);
+}
+
+/// 原典アドレス 0x00cabf40 の初期化関数 (fDamageGunWeapCondBase)。
+pub fn initialize_setting_damage_gun_weap_cond_base() {
+    initialize_setting(&DAMAGE_GUN_WEAP_COND_BASE);
+}
+
+/// 原典アドレス 0x00cabfa0 の初期化関数 (fDamageGunWeapCondMult)。
+pub fn initialize_setting_damage_gun_weap_cond_mult() {
+    initialize_setting(&DAMAGE_GUN_WEAP_COND_MULT);
+}
+
+/// 原典アドレス 0x00cac000 の初期化関数 (fDamageMeleeWeapCondBase)。
+pub fn initialize_setting_damage_melee_weap_cond_base() {
+    initialize_setting(&DAMAGE_MELEE_WEAP_COND_BASE);
+}
+
+/// 原典アドレス 0x00cac060 の初期化関数 (fDamageMeleeWeapCondMult)。
+pub fn initialize_setting_damage_melee_weap_cond_mult() {
+    initialize_setting(&DAMAGE_MELEE_WEAP_COND_MULT);
+}
+
+/// 原典アドレス 0x00cac0c0 の初期化関数 (fDamageStrengthBase)。
+pub fn initialize_setting_damage_strength_base() {
+    initialize_setting(&DAMAGE_STRENGTH_BASE);
+}
+
+/// 原典アドレス 0x00cac120 の初期化関数 (fDamageStrengthMult)。
+pub fn initialize_setting_damage_strength_mult() {
+    initialize_setting(&DAMAGE_STRENGTH_MULT);
+}
+
+/// 原典アドレス 0x00cac180 の初期化関数 (fDamageToArmorPercentage)。
+pub fn initialize_setting_damage_to_armor_percentage() {
+    initialize_setting(&DAMAGE_TO_ARMOR_PERCENTAGE);
+}
+
+/// 原典アドレス 0x00cac1e0 の初期化関数 (fDamagePowerAttackBonus)。
+pub fn initialize_setting_damage_power_attack_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_BONUS);
+}
+
+/// 原典アドレス 0x00cac240 の初期化関数 (fDamagePowerAttackStandBonus)。
+pub fn initialize_setting_damage_power_attack_stand_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_STAND_BONUS);
+}
+
+/// 原典アドレス 0x00cac2a0 の初期化関数 (fDamagePowerAttackSideBonus)。
+pub fn initialize_setting_damage_power_attack_side_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_SIDE_BONUS);
+}
+
+/// 原典アドレス 0x00cac300 の初期化関数 (fDamagePowerAttackBackBonus)。
+pub fn initialize_setting_damage_power_attack_back_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_BACK_BONUS);
+}
+
+/// 原典アドレス 0x00cac360 の初期化関数 (fDamagePowerAttackForwardBonus)。
+pub fn initialize_setting_damage_power_attack_forward_bonus() {
+    initialize_setting(&DAMAGE_POWER_ATTACK_FORWARD_BONUS);
+}
+
+/// 原典アドレス 0x00cac3c0 の初期化関数 (fDamageSneakAttackMult)。
+pub fn initialize_setting_damage_sneak_attack_mult() {
+    initialize_setting(&DAMAGE_SNEAK_ATTACK_MULT);
+}
+
+/// 原典アドレス 0x00cac420 の初期化関数 (fAutoAimMaxDistance)。
+pub fn initialize_setting_auto_aim_max_distance() {
+    initialize_setting(&AUTO_AIM_MAX_DISTANCE);
+}
+
+/// 原典アドレス 0x00cac480 の初期化関数 (fAutoAimScreenPercentage)。
+pub fn initialize_setting_auto_aim_screen_percentage() {
+    initialize_setting(&AUTO_AIM_SCREEN_PERCENTAGE);
+}
+
+/// 原典アドレス 0x00cac4e0 の初期化関数 (fAutoAimMaxDegrees)。
+pub fn initialize_setting_auto_aim_max_degrees() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES);
+}
+
+/// 原典アドレス 0x00cac540 の初期化関数 (fAutoAimMaxDegrees3rdPerson)。
+pub fn initialize_setting_auto_aim_max_degrees_3rd_person() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_3RD_PERSON);
+}
+
+/// 原典アドレス 0x00cac5a0 の初期化関数 (fAutoAimMaxDegreesVATS)。
+pub fn initialize_setting_auto_aim_max_degrees_vats() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_VATS);
+}
+
+/// 原典アドレス 0x00cac600 の初期化関数 (fAutoAimMaxDegreesMelee)。
+pub fn initialize_setting_auto_aim_max_degrees_melee() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_MELEE);
+}
+
+/// 原典アドレス 0x00cac660 の初期化関数 (fAutoAimMaxDegreesMiss)。
+pub fn initialize_setting_auto_aim_max_degrees_miss() {
+    initialize_setting(&AUTO_AIM_MAX_DEGREES_MISS);
+}
+
+
 
 
 
@@ -5446,6 +5636,74 @@ mod tests {
     }
 
     #[test]
+    fn twenty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fAIPowerAttackFatigueBase", 0x4170_0000),
+            ("fAIPowerAttackFatigueMult", 0xc170_0000),
+            ("fDamageWeaponMult", 0x3f80_0000),
+            ("fDamageSkillBase", 0x3e4c_cccd),
+            ("fDamageSkillMult", 0x3fe6_6666),
+            ("fDamageGunWeapCondBase", 0x0000_0000),
+            ("fDamageGunWeapCondMult", 0x3f80_0000),
+            ("fDamageMeleeWeapCondBase", 0x0000_0000),
+            ("fDamageMeleeWeapCondMult", 0x3f80_0000),
+            ("fDamageStrengthBase", 0x3f00_0000),
+            ("fDamageStrengthMult", 0x3f80_0000),
+            ("fDamageToArmorPercentage", 0x3f00_0000),
+            ("fDamagePowerAttackBonus", 0x4040_0000),
+            ("fDamagePowerAttackStandBonus", 0x4080_0000),
+            ("fDamagePowerAttackSideBonus", 0x4040_0000),
+            ("fDamagePowerAttackBackBonus", 0x4040_0000),
+            ("fDamagePowerAttackForwardBonus", 0x4040_0000),
+            ("fDamageSneakAttackMult", 0x4080_0000),
+            ("fAutoAimMaxDistance", 0x4480_0000),
+            ("fAutoAimScreenPercentage", 0x4040_0000),
+            ("fAutoAimMaxDegrees", 0x4120_0000),
+            ("fAutoAimMaxDegrees3rdPerson", 0x4120_0000),
+            ("fAutoAimMaxDegreesVATS", 0x4170_0000),
+            ("fAutoAimMaxDegreesMelee", 0x42b4_0000),
+            ("fAutoAimMaxDegreesMiss", 0x4040_0000),
+        ];
+        for (setting, (name, bits)) in TWENTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(AI_POWER_ATTACK_FATIGUE_BASE.value_as_f32(), 15.0);
+        assert_eq!(AI_POWER_ATTACK_FATIGUE_MULT.value_as_f32(), -15.0);
+        assert_eq!(DAMAGE_WEAPON_MULT.value_as_f32(), 1.0);
+        assert_eq!(DAMAGE_SKILL_BASE.value_as_f32(), 0.2);
+        assert_eq!(DAMAGE_SKILL_MULT.value_as_f32(), 1.8);
+        assert_eq!(DAMAGE_GUN_WEAP_COND_BASE.value_as_f32(), 0.0);
+        assert_eq!(DAMAGE_STRENGTH_BASE.value_as_f32(), 0.5);
+        assert_eq!(DAMAGE_POWER_ATTACK_BONUS.value_as_f32(), 3.0);
+        assert_eq!(DAMAGE_POWER_ATTACK_STAND_BONUS.value_as_f32(), 4.0);
+        assert_eq!(DAMAGE_SNEAK_ATTACK_MULT.value_as_f32(), 4.0);
+        assert_eq!(AUTO_AIM_MAX_DISTANCE.value_as_f32(), 1024.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES.value_as_f32(), 10.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES_VATS.value_as_f32(), 15.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES_MELEE.value_as_f32(), 90.0);
+        assert_eq!(AUTO_AIM_MAX_DEGREES_MISS.value_as_f32(), 3.0);
+    }
+
+    #[test]
+    fn register_inserts_each_twenty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in TWENTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in TWENTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in TWENTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
+    #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
         for setting in FIRST_BLOCK_SETTINGS {
@@ -5511,7 +5769,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 500] = [
+        let initializers: [fn(); 525] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -6012,6 +6270,31 @@ mod tests {
             initialize_setting_ai_power_attack_npc_chance,
             initialize_setting_ai_power_attack_recoil_bonus,
             initialize_setting_ai_power_attack_knockdown_bonus,
+            initialize_setting_ai_power_attack_fatigue_base,
+            initialize_setting_ai_power_attack_fatigue_mult,
+            initialize_setting_damage_weapon_mult,
+            initialize_setting_damage_skill_base,
+            initialize_setting_damage_skill_mult,
+            initialize_setting_damage_gun_weap_cond_base,
+            initialize_setting_damage_gun_weap_cond_mult,
+            initialize_setting_damage_melee_weap_cond_base,
+            initialize_setting_damage_melee_weap_cond_mult,
+            initialize_setting_damage_strength_base,
+            initialize_setting_damage_strength_mult,
+            initialize_setting_damage_to_armor_percentage,
+            initialize_setting_damage_power_attack_bonus,
+            initialize_setting_damage_power_attack_stand_bonus,
+            initialize_setting_damage_power_attack_side_bonus,
+            initialize_setting_damage_power_attack_back_bonus,
+            initialize_setting_damage_power_attack_forward_bonus,
+            initialize_setting_damage_sneak_attack_mult,
+            initialize_setting_auto_aim_max_distance,
+            initialize_setting_auto_aim_screen_percentage,
+            initialize_setting_auto_aim_max_degrees,
+            initialize_setting_auto_aim_max_degrees_3rd_person,
+            initialize_setting_auto_aim_max_degrees_vats,
+            initialize_setting_auto_aim_max_degrees_melee,
+            initialize_setting_auto_aim_max_degrees_miss,
         ];
         for initialize in initializers {
             initialize();
@@ -6056,8 +6339,10 @@ mod tests {
         assert_eq!(found, Some(NINETEENTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(TWENTIETH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(TWENTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(TWENTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(TWENTY_FIRST_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 500);
+            assert_eq!(collection.registered_count(), 525);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
