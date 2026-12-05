@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 825 件の
-//! 初期化関数 (25 件ずつ 33 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 850 件の
+//! 初期化関数 (25 件ずつ 34 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1355,6 +1355,37 @@ static COMBAT_RELATIVE_DAMAGE_MOD: GameSetting = GameSetting::new(0x42c8_0000, "
 static COMBAT_DAMAGE_SCALE: GameSetting = GameSetting::new(0x3f00_0000, "fCombatDamageScale");
 static COMBAT_DISTANCE_MIN: GameSetting = GameSetting::new(0x43c8_0000, "fCombatDistanceMin");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、34 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static CHECK_POSITION_FALL_DISTANCE: GameSetting = GameSetting::new(0x4290_0000, "fCheckPositionFallDistance");
+static AI_COMBAT_SLOPE_DIFFERENCE: GameSetting = GameSetting::new(0x4240_0000, "fAICombatSlopeDifference");
+static PHYSICS_DAMAGE1_MASS: GameSetting = GameSetting::new(0x4120_0000, "fPhysicsDamage1Mass");
+static PHYSICS_DAMAGE2_MASS: GameSetting = GameSetting::new(0x4248_0000, "fPhysicsDamage2Mass");
+static PHYSICS_DAMAGE3_MASS: GameSetting = GameSetting::new(0x42c8_0000, "fPhysicsDamage3Mass");
+static PHYSICS_DAMAGE1_DAMAGE: GameSetting = GameSetting::new(0x3f80_0000, "fPhysicsDamage1Damage");
+static PHYSICS_DAMAGE2_DAMAGE: GameSetting = GameSetting::new(0x40a0_0000, "fPhysicsDamage2Damage");
+static PHYSICS_DAMAGE3_DAMAGE: GameSetting = GameSetting::new(0x4120_0000, "fPhysicsDamage3Damage");
+static PHYSICS_DAMAGE_SPEED_BASE: GameSetting = GameSetting::new(0x3f80_0000, "fPhysicsDamageSpeedBase");
+static PHYSICS_DAMAGE_SPEED_MULT: GameSetting = GameSetting::new(0x38d1_b717, "fPhysicsDamageSpeedMult");
+static PHYSICS_DAMAGE_SPEED_MIN: GameSetting = GameSetting::new(0x43fa_0000, "fPhysicsDamageSpeedMin");
+static GET_HIT_PAIN_MULT: GameSetting = GameSetting::new(0x3fc0_0000, "fGetHitPainMult");
+static BEAM_WIDTH_DEFAULT: GameSetting = GameSetting::new(0x40a0_0000, "fBeamWidthDefault");
+static MESS_INTACT_LIMB_DISMEMBER_CHANCE: GameSetting = GameSetting::new(0x0000_004b, "iMessIntactLimbDismemberChance");
+static MESS_INTACT_LIMB_EXPLODE_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iMessIntactLimbExplodeBonus");
+static MESS_CRIPPLED_LIMB_EXPLODE_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iMessCrippledLimbExplodeBonus");
+static MESS_TARGETED_LIMB_EXPLODE_BONUS: GameSetting = GameSetting::new(0x0000_0032, "iMessTargetedLimbExplodeBonus");
+static MESS_TORSO_EXPLODE_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iMessTorsoExplodeChance");
+static COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE: GameSetting = GameSetting::new(0x0000_0032, "iCombatCrippledTorsoHitStaggerChance");
+static DISMEMBER_BLOOD_DECAL_COUNT: GameSetting = GameSetting::new(0x0000_000a, "iDismemberBloodDecalCount");
+static EXPLODE_LIMB_REMOVAL_DELAY: GameSetting = GameSetting::new(0x3e80_0000, "fExplodeLimbRemovalDelay");
+static EXPLODE_LIMB_REMOVAL_DELAY_VATS: GameSetting = GameSetting::new(0x3e80_0000, "fExplodeLimbRemovalDelayVATS");
+static BLOOD_SPLATTER_DURATION: GameSetting = GameSetting::new(0x40a0_0000, "fBloodSplatterDuration");
+static BLOOD_SPLATTER_FADE_START: GameSetting = GameSetting::new(0x3f4c_cccd, "fBloodSplatterFadeStart");
+static BLOOD_SPLATTER_MIN_SIZE: GameSetting = GameSetting::new(0x3ccc_cccd, "fBloodSplatterMinSize");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2310,6 +2341,35 @@ pub static THIRTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &COMBAT_RELATIVE_DAMAGE_MOD,
     &COMBAT_DAMAGE_SCALE,
     &COMBAT_DISTANCE_MIN,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、34 番目の 25 件)。
+pub static THIRTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &CHECK_POSITION_FALL_DISTANCE,
+    &AI_COMBAT_SLOPE_DIFFERENCE,
+    &PHYSICS_DAMAGE1_MASS,
+    &PHYSICS_DAMAGE2_MASS,
+    &PHYSICS_DAMAGE3_MASS,
+    &PHYSICS_DAMAGE1_DAMAGE,
+    &PHYSICS_DAMAGE2_DAMAGE,
+    &PHYSICS_DAMAGE3_DAMAGE,
+    &PHYSICS_DAMAGE_SPEED_BASE,
+    &PHYSICS_DAMAGE_SPEED_MULT,
+    &PHYSICS_DAMAGE_SPEED_MIN,
+    &GET_HIT_PAIN_MULT,
+    &BEAM_WIDTH_DEFAULT,
+    &MESS_INTACT_LIMB_DISMEMBER_CHANCE,
+    &MESS_INTACT_LIMB_EXPLODE_BONUS,
+    &MESS_CRIPPLED_LIMB_EXPLODE_BONUS,
+    &MESS_TARGETED_LIMB_EXPLODE_BONUS,
+    &MESS_TORSO_EXPLODE_CHANCE,
+    &COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE,
+    &DISMEMBER_BLOOD_DECAL_COUNT,
+    &EXPLODE_LIMB_REMOVAL_DELAY,
+    &EXPLODE_LIMB_REMOVAL_DELAY_VATS,
+    &BLOOD_SPLATTER_DURATION,
+    &BLOOD_SPLATTER_FADE_START,
+    &BLOOD_SPLATTER_MIN_SIZE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -6572,6 +6632,135 @@ pub fn initialize_setting_combat_distance_min() {
     initialize_setting(&COMBAT_DISTANCE_MIN);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、34 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fCheckPositionFallDistance)。
+pub fn initialize_setting_check_position_fall_distance() {
+    initialize_setting(&CHECK_POSITION_FALL_DISTANCE);
+}
+
+/// 初期化関数 (fAICombatSlopeDifference)。
+pub fn initialize_setting_ai_combat_slope_difference() {
+    initialize_setting(&AI_COMBAT_SLOPE_DIFFERENCE);
+}
+
+/// 初期化関数 (fPhysicsDamage1Mass)。
+pub fn initialize_setting_physics_damage1_mass() {
+    initialize_setting(&PHYSICS_DAMAGE1_MASS);
+}
+
+/// 初期化関数 (fPhysicsDamage2Mass)。
+pub fn initialize_setting_physics_damage2_mass() {
+    initialize_setting(&PHYSICS_DAMAGE2_MASS);
+}
+
+/// 初期化関数 (fPhysicsDamage3Mass)。
+pub fn initialize_setting_physics_damage3_mass() {
+    initialize_setting(&PHYSICS_DAMAGE3_MASS);
+}
+
+/// 初期化関数 (fPhysicsDamage1Damage)。
+pub fn initialize_setting_physics_damage1_damage() {
+    initialize_setting(&PHYSICS_DAMAGE1_DAMAGE);
+}
+
+/// 初期化関数 (fPhysicsDamage2Damage)。
+pub fn initialize_setting_physics_damage2_damage() {
+    initialize_setting(&PHYSICS_DAMAGE2_DAMAGE);
+}
+
+/// 初期化関数 (fPhysicsDamage3Damage)。
+pub fn initialize_setting_physics_damage3_damage() {
+    initialize_setting(&PHYSICS_DAMAGE3_DAMAGE);
+}
+
+/// 初期化関数 (fPhysicsDamageSpeedBase)。
+pub fn initialize_setting_physics_damage_speed_base() {
+    initialize_setting(&PHYSICS_DAMAGE_SPEED_BASE);
+}
+
+/// 初期化関数 (fPhysicsDamageSpeedMult)。
+pub fn initialize_setting_physics_damage_speed_mult() {
+    initialize_setting(&PHYSICS_DAMAGE_SPEED_MULT);
+}
+
+/// 初期化関数 (fPhysicsDamageSpeedMin)。
+pub fn initialize_setting_physics_damage_speed_min() {
+    initialize_setting(&PHYSICS_DAMAGE_SPEED_MIN);
+}
+
+/// 初期化関数 (fGetHitPainMult)。
+pub fn initialize_setting_get_hit_pain_mult() {
+    initialize_setting(&GET_HIT_PAIN_MULT);
+}
+
+/// 初期化関数 (fBeamWidthDefault)。
+pub fn initialize_setting_beam_width_default() {
+    initialize_setting(&BEAM_WIDTH_DEFAULT);
+}
+
+/// 初期化関数 (iMessIntactLimbDismemberChance)。
+pub fn initialize_setting_mess_intact_limb_dismember_chance() {
+    initialize_setting(&MESS_INTACT_LIMB_DISMEMBER_CHANCE);
+}
+
+/// 初期化関数 (iMessIntactLimbExplodeBonus)。
+pub fn initialize_setting_mess_intact_limb_explode_bonus() {
+    initialize_setting(&MESS_INTACT_LIMB_EXPLODE_BONUS);
+}
+
+/// 初期化関数 (iMessCrippledLimbExplodeBonus)。
+pub fn initialize_setting_mess_crippled_limb_explode_bonus() {
+    initialize_setting(&MESS_CRIPPLED_LIMB_EXPLODE_BONUS);
+}
+
+/// 初期化関数 (iMessTargetedLimbExplodeBonus)。
+pub fn initialize_setting_mess_targeted_limb_explode_bonus() {
+    initialize_setting(&MESS_TARGETED_LIMB_EXPLODE_BONUS);
+}
+
+/// 初期化関数 (iMessTorsoExplodeChance)。
+pub fn initialize_setting_mess_torso_explode_chance() {
+    initialize_setting(&MESS_TORSO_EXPLODE_CHANCE);
+}
+
+/// 初期化関数 (iCombatCrippledTorsoHitStaggerChance)。
+pub fn initialize_setting_combat_crippled_torso_hit_stagger_chance() {
+    initialize_setting(&COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE);
+}
+
+/// 初期化関数 (iDismemberBloodDecalCount)。
+pub fn initialize_setting_dismember_blood_decal_count() {
+    initialize_setting(&DISMEMBER_BLOOD_DECAL_COUNT);
+}
+
+/// 初期化関数 (fExplodeLimbRemovalDelay)。
+pub fn initialize_setting_explode_limb_removal_delay() {
+    initialize_setting(&EXPLODE_LIMB_REMOVAL_DELAY);
+}
+
+/// 初期化関数 (fExplodeLimbRemovalDelayVATS)。
+pub fn initialize_setting_explode_limb_removal_delay_vats() {
+    initialize_setting(&EXPLODE_LIMB_REMOVAL_DELAY_VATS);
+}
+
+/// 初期化関数 (fBloodSplatterDuration)。
+pub fn initialize_setting_blood_splatter_duration() {
+    initialize_setting(&BLOOD_SPLATTER_DURATION);
+}
+
+/// 初期化関数 (fBloodSplatterFadeStart)。
+pub fn initialize_setting_blood_splatter_fade_start() {
+    initialize_setting(&BLOOD_SPLATTER_FADE_START);
+}
+
+/// 初期化関数 (fBloodSplatterMinSize)。
+pub fn initialize_setting_blood_splatter_min_size() {
+    initialize_setting(&BLOOD_SPLATTER_MIN_SIZE);
+}
+
 
 
 
@@ -8905,6 +9094,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fCheckPositionFallDistance", 0x4290_0000),
+            ("fAICombatSlopeDifference", 0x4240_0000),
+            ("fPhysicsDamage1Mass", 0x4120_0000),
+            ("fPhysicsDamage2Mass", 0x4248_0000),
+            ("fPhysicsDamage3Mass", 0x42c8_0000),
+            ("fPhysicsDamage1Damage", 0x3f80_0000),
+            ("fPhysicsDamage2Damage", 0x40a0_0000),
+            ("fPhysicsDamage3Damage", 0x4120_0000),
+            ("fPhysicsDamageSpeedBase", 0x3f80_0000),
+            ("fPhysicsDamageSpeedMult", 0x38d1_b717),
+            ("fPhysicsDamageSpeedMin", 0x43fa_0000),
+            ("fGetHitPainMult", 0x3fc0_0000),
+            ("fBeamWidthDefault", 0x40a0_0000),
+            ("iMessIntactLimbDismemberChance", 0x0000_004b),
+            ("iMessIntactLimbExplodeBonus", 0x0000_0032),
+            ("iMessCrippledLimbExplodeBonus", 0x0000_0032),
+            ("iMessTargetedLimbExplodeBonus", 0x0000_0032),
+            ("iMessTorsoExplodeChance", 0x0000_0032),
+            ("iCombatCrippledTorsoHitStaggerChance", 0x0000_0032),
+            ("iDismemberBloodDecalCount", 0x0000_000a),
+            ("fExplodeLimbRemovalDelay", 0x3e80_0000),
+            ("fExplodeLimbRemovalDelayVATS", 0x3e80_0000),
+            ("fBloodSplatterDuration", 0x40a0_0000),
+            ("fBloodSplatterFadeStart", 0x3f4c_cccd),
+            ("fBloodSplatterMinSize", 0x3ccc_cccd),
+        ];
+        for (setting, (name, bits)) in THIRTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(CHECK_POSITION_FALL_DISTANCE.value_as_f32(), 72.0);
+        assert_eq!(AI_COMBAT_SLOPE_DIFFERENCE.value_as_f32(), 48.0);
+        assert_eq!(PHYSICS_DAMAGE1_MASS.value_as_f32(), 10.0);
+        assert_eq!(PHYSICS_DAMAGE2_MASS.value_as_f32(), 50.0);
+        assert_eq!(PHYSICS_DAMAGE3_MASS.value_as_f32(), 100.0);
+        assert_eq!(PHYSICS_DAMAGE1_DAMAGE.value_as_f32(), 1.0);
+        assert_eq!(PHYSICS_DAMAGE2_DAMAGE.value_as_f32(), 5.0);
+        assert_eq!(PHYSICS_DAMAGE3_DAMAGE.value_as_f32(), 10.0);
+        assert_eq!(PHYSICS_DAMAGE_SPEED_BASE.value_as_f32(), 1.0);
+        assert_eq!(PHYSICS_DAMAGE_SPEED_MULT.value_as_f32(), 0.0001);
+        assert_eq!(PHYSICS_DAMAGE_SPEED_MIN.value_as_f32(), 500.0);
+        assert_eq!(GET_HIT_PAIN_MULT.value_as_f32(), 1.5);
+        assert_eq!(BEAM_WIDTH_DEFAULT.value_as_f32(), 5.0);
+        assert_eq!(MESS_INTACT_LIMB_DISMEMBER_CHANCE.value_as_i32(), 75);
+        assert_eq!(MESS_INTACT_LIMB_EXPLODE_BONUS.value_as_i32(), 50);
+        assert_eq!(MESS_CRIPPLED_LIMB_EXPLODE_BONUS.value_as_i32(), 50);
+        assert_eq!(MESS_TARGETED_LIMB_EXPLODE_BONUS.value_as_i32(), 50);
+        assert_eq!(MESS_TORSO_EXPLODE_CHANCE.value_as_i32(), 50);
+        assert_eq!(COMBAT_CRIPPLED_TORSO_HIT_STAGGER_CHANCE.value_as_i32(), 50);
+        assert_eq!(DISMEMBER_BLOOD_DECAL_COUNT.value_as_i32(), 10);
+        assert_eq!(EXPLODE_LIMB_REMOVAL_DELAY.value_as_f32(), 0.25);
+        assert_eq!(EXPLODE_LIMB_REMOVAL_DELAY_VATS.value_as_f32(), 0.25);
+        assert_eq!(BLOOD_SPLATTER_DURATION.value_as_f32(), 5.0);
+        assert_eq!(BLOOD_SPLATTER_FADE_START.value_as_f32(), 0.8);
+        assert_eq!(BLOOD_SPLATTER_MIN_SIZE.value_as_f32(), 0.025);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -8971,7 +9239,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 825] = [
+        let initializers: [fn(); 850] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -9797,6 +10065,31 @@ mod tests {
             initialize_setting_combat_relative_damage_mod,
             initialize_setting_combat_damage_scale,
             initialize_setting_combat_distance_min,
+            initialize_setting_check_position_fall_distance,
+            initialize_setting_ai_combat_slope_difference,
+            initialize_setting_physics_damage1_mass,
+            initialize_setting_physics_damage2_mass,
+            initialize_setting_physics_damage3_mass,
+            initialize_setting_physics_damage1_damage,
+            initialize_setting_physics_damage2_damage,
+            initialize_setting_physics_damage3_damage,
+            initialize_setting_physics_damage_speed_base,
+            initialize_setting_physics_damage_speed_mult,
+            initialize_setting_physics_damage_speed_min,
+            initialize_setting_get_hit_pain_mult,
+            initialize_setting_beam_width_default,
+            initialize_setting_mess_intact_limb_dismember_chance,
+            initialize_setting_mess_intact_limb_explode_bonus,
+            initialize_setting_mess_crippled_limb_explode_bonus,
+            initialize_setting_mess_targeted_limb_explode_bonus,
+            initialize_setting_mess_torso_explode_chance,
+            initialize_setting_combat_crippled_torso_hit_stagger_chance,
+            initialize_setting_dismember_blood_decal_count,
+            initialize_setting_explode_limb_removal_delay,
+            initialize_setting_explode_limb_removal_delay_vats,
+            initialize_setting_blood_splatter_duration,
+            initialize_setting_blood_splatter_fade_start,
+            initialize_setting_blood_splatter_min_size,
         ];
         for initialize in initializers {
             initialize();
@@ -9867,8 +10160,10 @@ mod tests {
         assert_eq!(found, Some(THIRTY_SECOND_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_FOURTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 825);
+            assert_eq!(collection.registered_count(), 850);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
