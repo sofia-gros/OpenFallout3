@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,075 件の
-//! 初期化関数 (25 件ずつ 43 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 1,100 件の
+//! 初期化関数 (25 件ずつ 44 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1665,6 +1665,37 @@ static PERS_BOAST_AGGR: GameSetting = GameSetting::new(0x4120_0000, "fPersBoastA
 static PERS_BOAST_CONF: GameSetting = GameSetting::new(0xc000_0000, "fPersBoastConf");
 static PERS_BOAST_ENER: GameSetting = GameSetting::new(0xbf80_0000, "fPersBoastEner");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、44 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static PERS_BOAST_RESP: GameSetting = GameSetting::new(0x3f80_0000, "fPersBoastResp");
+static PERS_BOAST_STRE: GameSetting = GameSetting::new(0x3f80_0000, "fPersBoastStre");
+static PERS_BOAST_INTEL: GameSetting = GameSetting::new(0x4000_0000, "fPersBoastIntel");
+static PERS_BOAST_WILLP: GameSetting = GameSetting::new(0xbf80_0000, "fPersBoastWillp");
+static PERS_BOAST_PERS: GameSetting = GameSetting::new(0xc000_0000, "fPersBoastPers");
+static PERSUASION_POWER1: GameSetting = GameSetting::new(0x0000_0005, "iPersuasionPower1");
+static PERSUASION_POWER2: GameSetting = GameSetting::new(0x0000_0014, "iPersuasionPower2");
+static PERSUASION_POWER3: GameSetting = GameSetting::new(0x0000_0028, "iPersuasionPower3");
+static PERSUASION_ANGLE_MIN: GameSetting = GameSetting::new(0x0000_000a, "iPersuasionAngleMin");
+static PERSUASION_ANGLE_MAX: GameSetting = GameSetting::new(0x0000_005a, "iPersuasionAngleMax");
+static PERSUASION_BRIBE_GOLD: GameSetting = GameSetting::new(0x0000_000a, "iPersuasionBribeGold");
+static PERSUASION_DEMAND_GOLD: GameSetting = GameSetting::new(0x0000_000a, "iPersuasionDemandGold");
+static PERSUASION_OUTER: GameSetting = GameSetting::new(0x0000_0032, "iPersuasionOuter");
+static PERSUASION_MIDDLE: GameSetting = GameSetting::new(0x0000_0019, "iPersuasionMiddle");
+static PERSUASION_INNER: GameSetting = GameSetting::new(0x0000_000f, "iPersuasionInner");
+static PERSUASION_DEMAND_DISPOSITION: GameSetting = GameSetting::new(0xffff_fffe, "iPersuasionDemandDisposition");
+static DETECTION_TIMER_SETTING: GameSetting = GameSetting::new(0x3e99_999a, "fDetectionTimerSetting");
+static DEATH_DROP_WEAPON_CHANCE: GameSetting = GameSetting::new(0x0000_0000, "iDeathDropWeaponChance");
+static SPEECH_CRAFT_BASE: GameSetting = GameSetting::new(0x42c8_0000, "fSpeechCraftBase");
+static SPEECH_CRAFT_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fSpeechCraftMult");
+static BRIBE_BASE: GameSetting = GameSetting::new(0x4120_0000, "fBribeBase");
+static BRIBE_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fBribeMult");
+static DEMAND_BASE: GameSetting = GameSetting::new(0x4120_0000, "fDemandBase");
+static DEMAND_MULT: GameSetting = GameSetting::new(0x3e99_999a, "fDemandMult");
+static PERSUASION_SHAPE: GameSetting = GameSetting::new(0x4120_0000, "fPersuasionShape");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2910,6 +2941,35 @@ pub static FORTY_THIRD_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PERS_BOAST_AGGR,
     &PERS_BOAST_CONF,
     &PERS_BOAST_ENER,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、44 番目の 25 件)。
+pub static FORTY_FOURTH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &PERS_BOAST_RESP,
+    &PERS_BOAST_STRE,
+    &PERS_BOAST_INTEL,
+    &PERS_BOAST_WILLP,
+    &PERS_BOAST_PERS,
+    &PERSUASION_POWER1,
+    &PERSUASION_POWER2,
+    &PERSUASION_POWER3,
+    &PERSUASION_ANGLE_MIN,
+    &PERSUASION_ANGLE_MAX,
+    &PERSUASION_BRIBE_GOLD,
+    &PERSUASION_DEMAND_GOLD,
+    &PERSUASION_OUTER,
+    &PERSUASION_MIDDLE,
+    &PERSUASION_INNER,
+    &PERSUASION_DEMAND_DISPOSITION,
+    &DETECTION_TIMER_SETTING,
+    &DEATH_DROP_WEAPON_CHANCE,
+    &SPEECH_CRAFT_BASE,
+    &SPEECH_CRAFT_MULT,
+    &BRIBE_BASE,
+    &BRIBE_MULT,
+    &DEMAND_BASE,
+    &DEMAND_MULT,
+    &PERSUASION_SHAPE,
 ];
 
 // ---------------------------------------------------------------------------
@@ -8462,6 +8522,135 @@ pub fn initialize_setting_pers_boast_ener() {
     initialize_setting(&PERS_BOAST_ENER);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、44 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fPersBoastResp)。
+pub fn initialize_setting_pers_boast_resp() {
+    initialize_setting(&PERS_BOAST_RESP);
+}
+
+/// 初期化関数 (fPersBoastStre)。
+pub fn initialize_setting_pers_boast_stre() {
+    initialize_setting(&PERS_BOAST_STRE);
+}
+
+/// 初期化関数 (fPersBoastIntel)。
+pub fn initialize_setting_pers_boast_intel() {
+    initialize_setting(&PERS_BOAST_INTEL);
+}
+
+/// 初期化関数 (fPersBoastWillp)。
+pub fn initialize_setting_pers_boast_willp() {
+    initialize_setting(&PERS_BOAST_WILLP);
+}
+
+/// 初期化関数 (fPersBoastPers)。
+pub fn initialize_setting_pers_boast_pers() {
+    initialize_setting(&PERS_BOAST_PERS);
+}
+
+/// 初期化関数 (iPersuasionPower1)。
+pub fn initialize_setting_persuasion_power1() {
+    initialize_setting(&PERSUASION_POWER1);
+}
+
+/// 初期化関数 (iPersuasionPower2)。
+pub fn initialize_setting_persuasion_power2() {
+    initialize_setting(&PERSUASION_POWER2);
+}
+
+/// 初期化関数 (iPersuasionPower3)。
+pub fn initialize_setting_persuasion_power3() {
+    initialize_setting(&PERSUASION_POWER3);
+}
+
+/// 初期化関数 (iPersuasionAngleMin)。
+pub fn initialize_setting_persuasion_angle_min() {
+    initialize_setting(&PERSUASION_ANGLE_MIN);
+}
+
+/// 初期化関数 (iPersuasionAngleMax)。
+pub fn initialize_setting_persuasion_angle_max() {
+    initialize_setting(&PERSUASION_ANGLE_MAX);
+}
+
+/// 初期化関数 (iPersuasionBribeGold)。
+pub fn initialize_setting_persuasion_bribe_gold() {
+    initialize_setting(&PERSUASION_BRIBE_GOLD);
+}
+
+/// 初期化関数 (iPersuasionDemandGold)。
+pub fn initialize_setting_persuasion_demand_gold() {
+    initialize_setting(&PERSUASION_DEMAND_GOLD);
+}
+
+/// 初期化関数 (iPersuasionOuter)。
+pub fn initialize_setting_persuasion_outer() {
+    initialize_setting(&PERSUASION_OUTER);
+}
+
+/// 初期化関数 (iPersuasionMiddle)。
+pub fn initialize_setting_persuasion_middle() {
+    initialize_setting(&PERSUASION_MIDDLE);
+}
+
+/// 初期化関数 (iPersuasionInner)。
+pub fn initialize_setting_persuasion_inner() {
+    initialize_setting(&PERSUASION_INNER);
+}
+
+/// 初期化関数 (iPersuasionDemandDisposition)。
+pub fn initialize_setting_persuasion_demand_disposition() {
+    initialize_setting(&PERSUASION_DEMAND_DISPOSITION);
+}
+
+/// 初期化関数 (fDetectionTimerSetting)。
+pub fn initialize_setting_detection_timer_setting() {
+    initialize_setting(&DETECTION_TIMER_SETTING);
+}
+
+/// 初期化関数 (iDeathDropWeaponChance)。
+pub fn initialize_setting_death_drop_weapon_chance() {
+    initialize_setting(&DEATH_DROP_WEAPON_CHANCE);
+}
+
+/// 初期化関数 (fSpeechCraftBase)。
+pub fn initialize_setting_speech_craft_base() {
+    initialize_setting(&SPEECH_CRAFT_BASE);
+}
+
+/// 初期化関数 (fSpeechCraftMult)。
+pub fn initialize_setting_speech_craft_mult() {
+    initialize_setting(&SPEECH_CRAFT_MULT);
+}
+
+/// 初期化関数 (fBribeBase)。
+pub fn initialize_setting_bribe_base() {
+    initialize_setting(&BRIBE_BASE);
+}
+
+/// 初期化関数 (fBribeMult)。
+pub fn initialize_setting_bribe_mult() {
+    initialize_setting(&BRIBE_MULT);
+}
+
+/// 初期化関数 (fDemandBase)。
+pub fn initialize_setting_demand_base() {
+    initialize_setting(&DEMAND_BASE);
+}
+
+/// 初期化関数 (fDemandMult)。
+pub fn initialize_setting_demand_mult() {
+    initialize_setting(&DEMAND_MULT);
+}
+
+/// 初期化関数 (fPersuasionShape)。
+pub fn initialize_setting_persuasion_shape() {
+    initialize_setting(&PERSUASION_SHAPE);
+}
+
 
 
 
@@ -11585,6 +11774,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn forty_fourth_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fPersBoastResp", 0x3f80_0000),
+            ("fPersBoastStre", 0x3f80_0000),
+            ("fPersBoastIntel", 0x4000_0000),
+            ("fPersBoastWillp", 0xbf80_0000),
+            ("fPersBoastPers", 0xc000_0000),
+            ("iPersuasionPower1", 0x0000_0005),
+            ("iPersuasionPower2", 0x0000_0014),
+            ("iPersuasionPower3", 0x0000_0028),
+            ("iPersuasionAngleMin", 0x0000_000a),
+            ("iPersuasionAngleMax", 0x0000_005a),
+            ("iPersuasionBribeGold", 0x0000_000a),
+            ("iPersuasionDemandGold", 0x0000_000a),
+            ("iPersuasionOuter", 0x0000_0032),
+            ("iPersuasionMiddle", 0x0000_0019),
+            ("iPersuasionInner", 0x0000_000f),
+            ("iPersuasionDemandDisposition", 0xffff_fffe),
+            ("fDetectionTimerSetting", 0x3e99_999a),
+            ("iDeathDropWeaponChance", 0x0000_0000),
+            ("fSpeechCraftBase", 0x42c8_0000),
+            ("fSpeechCraftMult", 0x3f80_0000),
+            ("fBribeBase", 0x4120_0000),
+            ("fBribeMult", 0x3e99_999a),
+            ("fDemandBase", 0x4120_0000),
+            ("fDemandMult", 0x3e99_999a),
+            ("fPersuasionShape", 0x4120_0000),
+        ];
+        for (setting, (name, bits)) in FORTY_FOURTH_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(PERS_BOAST_RESP.value_as_f32(), 1.0);
+        assert_eq!(PERS_BOAST_STRE.value_as_f32(), 1.0);
+        assert_eq!(PERS_BOAST_INTEL.value_as_f32(), 2.0);
+        assert_eq!(PERS_BOAST_WILLP.value_as_f32(), -1.0);
+        assert_eq!(PERS_BOAST_PERS.value_as_f32(), -2.0);
+        assert_eq!(PERSUASION_POWER1.value_as_i32(), 5);
+        assert_eq!(PERSUASION_POWER2.value_as_i32(), 20);
+        assert_eq!(PERSUASION_POWER3.value_as_i32(), 40);
+        assert_eq!(PERSUASION_ANGLE_MIN.value_as_i32(), 10);
+        assert_eq!(PERSUASION_ANGLE_MAX.value_as_i32(), 90);
+        assert_eq!(PERSUASION_BRIBE_GOLD.value_as_i32(), 10);
+        assert_eq!(PERSUASION_DEMAND_GOLD.value_as_i32(), 10);
+        assert_eq!(PERSUASION_OUTER.value_as_i32(), 50);
+        assert_eq!(PERSUASION_MIDDLE.value_as_i32(), 25);
+        assert_eq!(PERSUASION_INNER.value_as_i32(), 15);
+        assert_eq!(PERSUASION_DEMAND_DISPOSITION.value_as_i32(), -2);
+        assert_eq!(DETECTION_TIMER_SETTING.value_as_f32(), 0.3);
+        assert_eq!(DEATH_DROP_WEAPON_CHANCE.value_as_i32(), 0);
+        assert_eq!(SPEECH_CRAFT_BASE.value_as_f32(), 100.0);
+        assert_eq!(SPEECH_CRAFT_MULT.value_as_f32(), 1.0);
+        assert_eq!(BRIBE_BASE.value_as_f32(), 10.0);
+        assert_eq!(BRIBE_MULT.value_as_f32(), 0.3);
+        assert_eq!(DEMAND_BASE.value_as_f32(), 10.0);
+        assert_eq!(DEMAND_MULT.value_as_f32(), 0.3);
+        assert_eq!(PERSUASION_SHAPE.value_as_f32(), 10.0);
+    }
+
+    #[test]
+    fn register_inserts_each_forty_fourth_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in FORTY_FOURTH_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in FORTY_FOURTH_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in FORTY_FOURTH_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -11651,7 +11919,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 1075] = [
+        let initializers: [fn(); 1100] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -12727,6 +12995,31 @@ mod tests {
             initialize_setting_pers_boast_aggr,
             initialize_setting_pers_boast_conf,
             initialize_setting_pers_boast_ener,
+            initialize_setting_pers_boast_resp,
+            initialize_setting_pers_boast_stre,
+            initialize_setting_pers_boast_intel,
+            initialize_setting_pers_boast_willp,
+            initialize_setting_pers_boast_pers,
+            initialize_setting_persuasion_power1,
+            initialize_setting_persuasion_power2,
+            initialize_setting_persuasion_power3,
+            initialize_setting_persuasion_angle_min,
+            initialize_setting_persuasion_angle_max,
+            initialize_setting_persuasion_bribe_gold,
+            initialize_setting_persuasion_demand_gold,
+            initialize_setting_persuasion_outer,
+            initialize_setting_persuasion_middle,
+            initialize_setting_persuasion_inner,
+            initialize_setting_persuasion_demand_disposition,
+            initialize_setting_detection_timer_setting,
+            initialize_setting_death_drop_weapon_chance,
+            initialize_setting_speech_craft_base,
+            initialize_setting_speech_craft_mult,
+            initialize_setting_bribe_base,
+            initialize_setting_bribe_mult,
+            initialize_setting_demand_base,
+            initialize_setting_demand_mult,
+            initialize_setting_persuasion_shape,
         ];
         for initialize in initializers {
             initialize();
@@ -12817,8 +13110,10 @@ mod tests {
         assert_eq!(found, Some(FORTY_SECOND_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(FORTY_THIRD_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(FORTY_THIRD_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(FORTY_FOURTH_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(FORTY_FOURTH_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 1075);
+            assert_eq!(collection.registered_count(), 1100);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
