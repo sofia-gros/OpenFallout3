@@ -7122,6 +7122,48 @@ impl ExtraDataList {
     pub fn byte_for_type_74_at_byte_0_or_ff(&self) -> u8 {
         self.byte_field_or(74, 0xc, 0xFF)
     }
+
+    /// Whether the argument mask shares a bit with the payload
+    /// byte 0 (byte offset 0xc) of the type 14 entry. When the
+    /// entry is absent, the mask is tested against the constant 1
+    /// instead, so an odd mask is true and an even mask is false.
+    /// The found entry is necessarily the type 14 class, whose
+    /// payload byte at that offset is its value's low byte.
+    pub fn mask_matches_type_14_payload_byte(&self, mask: u32) -> bool {
+        match self.get_by_type(14) {
+            Some(entry) => mask & entry.payload_byte_at(0xC).unwrap_or(0) as u32 != 0,
+            None => mask & 1 != 0,
+        }
+    }
+
+    /// Whether the given key appears in the follower list held by
+    /// the type 29 entry, searched from the head. The entry holds
+    /// that list inline in order, and the result only reports
+    /// existence, so scanning the held list in order gives the
+    /// same result as walking the linked nodes key by key. False
+    /// when the entry is absent or its list is empty.
+    pub fn key_present_in_type_29_linked_list(&self, key: u32) -> bool {
+        match self.get_extra_follower() {
+            Some(entry) => entry.followers.iter().any(|&stored| stored == key),
+            None => false,
+        }
+    }
+
+    /// Remove the effect entries for a flag source: first the
+    /// type 66, 61 and 65 entries, then the type 18 entry only
+    /// when the source dword has its sign bit set. Each removal
+    /// is the ungated remove-by-type body itself, which unlinks
+    /// the first matching entry and clears the type's presence
+    /// bit whether or not the entry was present. The source is
+    /// modelled as that dword's value.
+    pub fn remove_effect_types_for_flag_source(&mut self, source_dword: u32) {
+        self.remove_by_type(66);
+        self.remove_by_type(61);
+        self.remove_by_type(65);
+        if source_dword & 0x8000_0000 != 0 {
+            self.remove_by_type(18);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -11023,6 +11065,56 @@ mod rehome_bespoke_xd_tests {
         let mut low = ExtraDataList::new();
         low.add(ExtraData::ExtraIntValue0E(ExtraIntValue0E::new(0x1234_5678)));
         assert_eq!(low.byte_for_type_14_at_byte_0_or_one(), 0x78);
+    }
+
+    #[test]
+    fn mask_matches_type_14_payload_byte_tests_the_stored_byte() {
+        let mut list = ExtraDataList::new();
+        // With no entry, the mask is tested against the constant 1,
+        // so odd masks are true and even masks are false.
+        assert!(list.mask_matches_type_14_payload_byte(0xFF));
+        assert!(list.mask_matches_type_14_payload_byte(1));
+        assert!(!list.mask_matches_type_14_payload_byte(0xFE));
+        assert!(!list.mask_matches_type_14_payload_byte(0));
+        list.add(ExtraData::ExtraIntValue0E(ExtraIntValue0E::new(0x12)));
+        assert!(list.mask_matches_type_14_payload_byte(0x02));
+        assert!(!list.mask_matches_type_14_payload_byte(0xED));
+        assert!(!list.mask_matches_type_14_payload_byte(0));
+    }
+
+    #[test]
+    fn key_present_in_type_29_linked_list_walks_the_keys() {
+        let mut list = ExtraDataList::new();
+        assert!(!list.key_present_in_type_29_linked_list(3));
+        list.add(ExtraData::ExtraFollower(ExtraFollower::new(vec![])));
+        assert!(!list.key_present_in_type_29_linked_list(3));
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraFollower(ExtraFollower::new(vec![3, 0, 7])));
+        assert!(list.key_present_in_type_29_linked_list(3));
+        assert!(list.key_present_in_type_29_linked_list(0));
+        assert!(list.key_present_in_type_29_linked_list(7));
+        assert!(!list.key_present_in_type_29_linked_list(4));
+    }
+
+    #[test]
+    fn remove_effect_types_for_flag_source_removes_in_order_and_gates_type_18() {
+        let mut list = ExtraDataList::new();
+        list.add(ExtraData::ExtraSavedAnimation(ExtraSavedAnimation::new(0)));
+        list.add(ExtraData::ExtraSavedHavokData(ExtraSavedHavokData::new(0)));
+        list.add(ExtraData::ExtraLastFinishedSequence(ExtraLastFinishedSequence::new(
+            String::new(),
+        )));
+        list.add(ExtraData::ExtraDataValue12(ExtraDataValue12::new(0)));
+        list.add(ExtraData::ExtraRagDollData(ExtraRagDollData::new(0)));
+        list.remove_effect_types_for_flag_source(0x0000_0001);
+        assert!(list.get_by_type(66).is_none());
+        assert!(list.get_by_type(61).is_none());
+        assert!(list.get_by_type(65).is_none());
+        assert!(list.get_by_type(18).is_some());
+        assert!(list.get_by_type(20).is_some());
+        list.remove_effect_types_for_flag_source(0x8000_0000);
+        assert!(list.get_by_type(18).is_none());
+        assert!(list.get_by_type(20).is_some());
     }
 
     #[test]
