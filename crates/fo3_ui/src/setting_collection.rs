@@ -2,8 +2,8 @@
 //!
 //! 原典では、名前と既定値を持つ設定オブジェクトが静的オブジェクトとして
 //! `.data` に並び、起動時の初期化関数がそれぞれを単一の設定コレクションへ
-//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 750 件の
-//! 初期化関数 (25 件ずつ 30 ブロック) を再現する。
+//! 登録する。本モジュールはその登録機構と、アドレス順で最初の 775 件の
+//! 初期化関数 (25 件ずつ 31 ブロック) を再現する。
 //!
 //! 設定オブジェクトのレイアウト (12 バイト、実測):
 //! - +0x00 vtable
@@ -1262,6 +1262,37 @@ static PROJECTILE_KNOCK_MULT_BIPED: GameSetting = GameSetting::new(0x3fe0_0000, 
 static PROJECTILE_KNOCK_MULT_TRAP: GameSetting = GameSetting::new(0x3d4c_cccd, "fProjectileKnockMultTrap");
 static PROJECTILE_KNOCK_MIN_MASS: GameSetting = GameSetting::new(0x40a0_0000, "fProjectileKnockMinMass");
 
+// ---------------------------------------------------------------------------
+// 静的設定オブジェクト (アドレス順、31 番目の 25 件)。
+// 値ビットと名前は Fallout3.exe の静的データ実測値。
+// ---------------------------------------------------------------------------
+
+static MINE_EXTERIOR_RADIUS_MULT: GameSetting = GameSetting::new(0x3f80_0000, "fMineExteriorRadiusMult");
+static MINE_DISARM_EXPERIENCE: GameSetting = GameSetting::new(0x0000_0000, "iMineDisarmExperience");
+static ARROW_OPTIMAL_DISTANCE: GameSetting = GameSetting::new(0x447a_0000, "fArrowOptimalDistance");
+static ARROW_MAX_DISTANCE: GameSetting = GameSetting::new(0x44fa_0000, "fArrowMaxDistance");
+static GRENADE_RESTITUTION: GameSetting = GameSetting::new(0x0000_0000, "fGrenadeRestitution");
+static GRENADE_FRICTION: GameSetting = GameSetting::new(0x0000_0000, "fGrenadeFriction");
+static PROJECTILE_INVENTORY_GRENADE_TIMER: GameSetting = GameSetting::new(0x4000_0000, "fProjectileInventoryGrenadeTimer");
+static PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME: GameSetting = GameSetting::new(0x3f00_0000, "fProjectileInventoryGrenadeFreakoutTime");
+static PROJECTILE_MINE_SHOOTER_CAN_TRIGGER: GameSetting = GameSetting::new(0x0000_0000, "iProjectileMineShooterCanTrigger");
+static ROCKIT_DAMAGE_BONUS_WEIGHT_MULT: GameSetting = GameSetting::new(0x0000_0000, "fRockitDamageBonusWeightMult");
+static ROCKIT_DAMAGE_BONUS_WEIGHT_MIN: GameSetting = GameSetting::new(0x0000_0000, "fRockitDamageBonusWeightMin");
+static MINES_DELAY_MIN: GameSetting = GameSetting::new(0x3dcc_cccd, "fMinesDelayMin");
+static MINES_BLINK_MAX: GameSetting = GameSetting::new(0x4000_0000, "fMinesBlinkMax");
+static MINES_BLINK_SLOW: GameSetting = GameSetting::new(0x3e80_0000, "fMinesBlinkSlow");
+static MINES_BLINK_FAST: GameSetting = GameSetting::new(0x3dcc_cccd, "fMinesBlinkFast");
+static ENEMY_HEALTH_BAR_TIMER: GameSetting = GameSetting::new(0x40b0_0000, "fEnemyHealthBarTimer");
+static COMBAT_MAX_HOLD_SCORE: GameSetting = GameSetting::new(0x41f0_0000, "fCombatMaxHoldScore");
+static WEAPON_CLUTTER_KNOCK_MULT: GameSetting = GameSetting::new(0x443b_8000, "fWeaponClutterKnockMult");
+static WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS: GameSetting = GameSetting::new(0x40a0_0000, "fWeaponClutterKnockMaxWeaponMass");
+static WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS: GameSetting = GameSetting::new(0x4170_0000, "fWeaponClutterKnockMinClutterMass");
+static WEAPON_CLUTTER_KNOCK_BIPED_SCALE: GameSetting = GameSetting::new(0x40a0_0000, "fWeaponClutterKnockBipedScale");
+static BLOOD_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d580, "sBloodParticleDefault");
+static DISMEMBER_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d5b0, "sDismemberParticleDefault");
+static DISMEMBER_ROBOT_PARTICLE_DEFAULT: GameSetting = GameSetting::new(0x00de_d5e8, "sDismemberRobotParticleDefault");
+static BLOOD_TEXTURE_DEFAULT: GameSetting = GameSetting::new(0x00de_d624, "sBloodTextureDefault");
+
 /// 静的設定オブジェクトへの参照 (アドレス順、最初の 25 件)。
 pub static FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &SOUND_LEVEL_NORMAL,
@@ -2130,6 +2161,35 @@ pub static THIRTIETH_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
     &PROJECTILE_KNOCK_MULT_BIPED,
     &PROJECTILE_KNOCK_MULT_TRAP,
     &PROJECTILE_KNOCK_MIN_MASS,
+];
+
+/// 静的設定オブジェクトへの参照 (アドレス順、31 番目の 25 件)。
+pub static THIRTY_FIRST_BLOCK_SETTINGS: [&'static GameSetting; 25] = [
+    &MINE_EXTERIOR_RADIUS_MULT,
+    &MINE_DISARM_EXPERIENCE,
+    &ARROW_OPTIMAL_DISTANCE,
+    &ARROW_MAX_DISTANCE,
+    &GRENADE_RESTITUTION,
+    &GRENADE_FRICTION,
+    &PROJECTILE_INVENTORY_GRENADE_TIMER,
+    &PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME,
+    &PROJECTILE_MINE_SHOOTER_CAN_TRIGGER,
+    &ROCKIT_DAMAGE_BONUS_WEIGHT_MULT,
+    &ROCKIT_DAMAGE_BONUS_WEIGHT_MIN,
+    &MINES_DELAY_MIN,
+    &MINES_BLINK_MAX,
+    &MINES_BLINK_SLOW,
+    &MINES_BLINK_FAST,
+    &ENEMY_HEALTH_BAR_TIMER,
+    &COMBAT_MAX_HOLD_SCORE,
+    &WEAPON_CLUTTER_KNOCK_MULT,
+    &WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS,
+    &WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS,
+    &WEAPON_CLUTTER_KNOCK_BIPED_SCALE,
+    &BLOOD_PARTICLE_DEFAULT,
+    &DISMEMBER_PARTICLE_DEFAULT,
+    &DISMEMBER_ROBOT_PARTICLE_DEFAULT,
+    &BLOOD_TEXTURE_DEFAULT,
 ];
 
 // ---------------------------------------------------------------------------
@@ -6005,6 +6065,135 @@ pub fn initialize_setting_projectile_knock_min_mass() {
     initialize_setting(&PROJECTILE_KNOCK_MIN_MASS);
 }
 
+// ---------------------------------------------------------------------------
+// 初期化関数 (アドレス順、31 番目の 25 件)。
+// ---------------------------------------------------------------------------
+
+/// 初期化関数 (fMineExteriorRadiusMult)。
+pub fn initialize_setting_mine_exterior_radius_mult() {
+    initialize_setting(&MINE_EXTERIOR_RADIUS_MULT);
+}
+
+/// 初期化関数 (iMineDisarmExperience)。
+pub fn initialize_setting_mine_disarm_experience() {
+    initialize_setting(&MINE_DISARM_EXPERIENCE);
+}
+
+/// 初期化関数 (fArrowOptimalDistance)。
+pub fn initialize_setting_arrow_optimal_distance() {
+    initialize_setting(&ARROW_OPTIMAL_DISTANCE);
+}
+
+/// 初期化関数 (fArrowMaxDistance)。
+pub fn initialize_setting_arrow_max_distance() {
+    initialize_setting(&ARROW_MAX_DISTANCE);
+}
+
+/// 初期化関数 (fGrenadeRestitution)。
+pub fn initialize_setting_grenade_restitution() {
+    initialize_setting(&GRENADE_RESTITUTION);
+}
+
+/// 初期化関数 (fGrenadeFriction)。
+pub fn initialize_setting_grenade_friction() {
+    initialize_setting(&GRENADE_FRICTION);
+}
+
+/// 初期化関数 (fProjectileInventoryGrenadeTimer)。
+pub fn initialize_setting_projectile_inventory_grenade_timer() {
+    initialize_setting(&PROJECTILE_INVENTORY_GRENADE_TIMER);
+}
+
+/// 初期化関数 (fProjectileInventoryGrenadeFreakoutTime)。
+pub fn initialize_setting_projectile_inventory_grenade_freakout_time() {
+    initialize_setting(&PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME);
+}
+
+/// 初期化関数 (iProjectileMineShooterCanTrigger)。
+pub fn initialize_setting_projectile_mine_shooter_can_trigger() {
+    initialize_setting(&PROJECTILE_MINE_SHOOTER_CAN_TRIGGER);
+}
+
+/// 初期化関数 (fRockitDamageBonusWeightMult)。
+pub fn initialize_setting_rockit_damage_bonus_weight_mult() {
+    initialize_setting(&ROCKIT_DAMAGE_BONUS_WEIGHT_MULT);
+}
+
+/// 初期化関数 (fRockitDamageBonusWeightMin)。
+pub fn initialize_setting_rockit_damage_bonus_weight_min() {
+    initialize_setting(&ROCKIT_DAMAGE_BONUS_WEIGHT_MIN);
+}
+
+/// 初期化関数 (fMinesDelayMin)。
+pub fn initialize_setting_mines_delay_min() {
+    initialize_setting(&MINES_DELAY_MIN);
+}
+
+/// 初期化関数 (fMinesBlinkMax)。
+pub fn initialize_setting_mines_blink_max() {
+    initialize_setting(&MINES_BLINK_MAX);
+}
+
+/// 初期化関数 (fMinesBlinkSlow)。
+pub fn initialize_setting_mines_blink_slow() {
+    initialize_setting(&MINES_BLINK_SLOW);
+}
+
+/// 初期化関数 (fMinesBlinkFast)。
+pub fn initialize_setting_mines_blink_fast() {
+    initialize_setting(&MINES_BLINK_FAST);
+}
+
+/// 初期化関数 (fEnemyHealthBarTimer)。
+pub fn initialize_setting_enemy_health_bar_timer() {
+    initialize_setting(&ENEMY_HEALTH_BAR_TIMER);
+}
+
+/// 初期化関数 (fCombatMaxHoldScore)。
+pub fn initialize_setting_combat_max_hold_score() {
+    initialize_setting(&COMBAT_MAX_HOLD_SCORE);
+}
+
+/// 初期化関数 (fWeaponClutterKnockMult)。
+pub fn initialize_setting_weapon_clutter_knock_mult() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_MULT);
+}
+
+/// 初期化関数 (fWeaponClutterKnockMaxWeaponMass)。
+pub fn initialize_setting_weapon_clutter_knock_max_weapon_mass() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS);
+}
+
+/// 初期化関数 (fWeaponClutterKnockMinClutterMass)。
+pub fn initialize_setting_weapon_clutter_knock_min_clutter_mass() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS);
+}
+
+/// 初期化関数 (fWeaponClutterKnockBipedScale)。
+pub fn initialize_setting_weapon_clutter_knock_biped_scale() {
+    initialize_setting(&WEAPON_CLUTTER_KNOCK_BIPED_SCALE);
+}
+
+/// 初期化関数 (sBloodParticleDefault)。
+pub fn initialize_setting_blood_particle_default() {
+    initialize_setting(&BLOOD_PARTICLE_DEFAULT);
+}
+
+/// 初期化関数 (sDismemberParticleDefault)。
+pub fn initialize_setting_dismember_particle_default() {
+    initialize_setting(&DISMEMBER_PARTICLE_DEFAULT);
+}
+
+/// 初期化関数 (sDismemberRobotParticleDefault)。
+pub fn initialize_setting_dismember_robot_particle_default() {
+    initialize_setting(&DISMEMBER_ROBOT_PARTICLE_DEFAULT);
+}
+
+/// 初期化関数 (sBloodTextureDefault)。
+pub fn initialize_setting_blood_texture_default() {
+    initialize_setting(&BLOOD_TEXTURE_DEFAULT);
+}
+
 
 
 
@@ -8101,6 +8290,85 @@ mod tests {
         assert_eq!(collection.registered_count(), 0);
     }
 
+
+    #[test]
+    fn thirty_first_block_settings_carry_measured_names_and_value_bits() {
+        let expected: [(&str, u32); 25] = [
+            ("fMineExteriorRadiusMult", 0x3f80_0000),
+            ("iMineDisarmExperience", 0x0000_0000),
+            ("fArrowOptimalDistance", 0x447a_0000),
+            ("fArrowMaxDistance", 0x44fa_0000),
+            ("fGrenadeRestitution", 0x0000_0000),
+            ("fGrenadeFriction", 0x0000_0000),
+            ("fProjectileInventoryGrenadeTimer", 0x4000_0000),
+            ("fProjectileInventoryGrenadeFreakoutTime", 0x3f00_0000),
+            ("iProjectileMineShooterCanTrigger", 0x0000_0000),
+            ("fRockitDamageBonusWeightMult", 0x0000_0000),
+            ("fRockitDamageBonusWeightMin", 0x0000_0000),
+            ("fMinesDelayMin", 0x3dcc_cccd),
+            ("fMinesBlinkMax", 0x4000_0000),
+            ("fMinesBlinkSlow", 0x3e80_0000),
+            ("fMinesBlinkFast", 0x3dcc_cccd),
+            ("fEnemyHealthBarTimer", 0x40b0_0000),
+            ("fCombatMaxHoldScore", 0x41f0_0000),
+            ("fWeaponClutterKnockMult", 0x443b_8000),
+            ("fWeaponClutterKnockMaxWeaponMass", 0x40a0_0000),
+            ("fWeaponClutterKnockMinClutterMass", 0x4170_0000),
+            ("fWeaponClutterKnockBipedScale", 0x40a0_0000),
+            ("sBloodParticleDefault", 0x00de_d580),
+            ("sDismemberParticleDefault", 0x00de_d5b0),
+            ("sDismemberRobotParticleDefault", 0x00de_d5e8),
+            ("sBloodTextureDefault", 0x00de_d624),
+        ];
+        for (setting, (name, bits)) in THIRTY_FIRST_BLOCK_SETTINGS.iter().zip(expected.iter()) {
+            assert_eq!(setting.name(), Some(*name));
+            assert_eq!(setting.value_bits(), *bits);
+        }
+        assert_eq!(MINE_EXTERIOR_RADIUS_MULT.value_as_f32(), 1.0);
+        assert_eq!(MINE_DISARM_EXPERIENCE.value_as_i32(), 0);
+        assert_eq!(ARROW_OPTIMAL_DISTANCE.value_as_f32(), 1000.0);
+        assert_eq!(ARROW_MAX_DISTANCE.value_as_f32(), 2000.0);
+        assert_eq!(GRENADE_RESTITUTION.value_as_f32(), 0.0);
+        assert_eq!(GRENADE_FRICTION.value_as_f32(), 0.0);
+        assert_eq!(PROJECTILE_INVENTORY_GRENADE_TIMER.value_as_f32(), 2.0);
+        assert_eq!(PROJECTILE_INVENTORY_GRENADE_FREAKOUT_TIME.value_as_f32(), 0.5);
+        assert_eq!(PROJECTILE_MINE_SHOOTER_CAN_TRIGGER.value_as_i32(), 0);
+        assert_eq!(ROCKIT_DAMAGE_BONUS_WEIGHT_MULT.value_as_f32(), 0.0);
+        assert_eq!(ROCKIT_DAMAGE_BONUS_WEIGHT_MIN.value_as_f32(), 0.0);
+        assert_eq!(MINES_DELAY_MIN.value_as_f32(), 0.1);
+        assert_eq!(MINES_BLINK_MAX.value_as_f32(), 2.0);
+        assert_eq!(MINES_BLINK_SLOW.value_as_f32(), 0.25);
+        assert_eq!(MINES_BLINK_FAST.value_as_f32(), 0.1);
+        assert_eq!(ENEMY_HEALTH_BAR_TIMER.value_as_f32(), 5.5);
+        assert_eq!(COMBAT_MAX_HOLD_SCORE.value_as_f32(), 30.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_MULT.value_as_f32(), 750.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_MAX_WEAPON_MASS.value_as_f32(), 5.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_MIN_CLUTTER_MASS.value_as_f32(), 15.0);
+        assert_eq!(WEAPON_CLUTTER_KNOCK_BIPED_SCALE.value_as_f32(), 5.0);
+        assert_eq!(BLOOD_PARTICLE_DEFAULT.value_bits(), 0x00de_d580);
+        assert_eq!(DISMEMBER_PARTICLE_DEFAULT.value_bits(), 0x00de_d5b0);
+        assert_eq!(DISMEMBER_ROBOT_PARTICLE_DEFAULT.value_bits(), 0x00de_d5e8);
+        assert_eq!(BLOOD_TEXTURE_DEFAULT.value_bits(), 0x00de_d624);
+    }
+
+    #[test]
+    fn register_inserts_each_thirty_first_block_setting_once_and_lookup_finds_it() {
+        let mut collection = SettingCollection::new();
+        for setting in THIRTY_FIRST_BLOCK_SETTINGS {
+            collection.register(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 25);
+        assert!(collection.diagnostics().is_empty());
+        for setting in THIRTY_FIRST_BLOCK_SETTINGS {
+            let found = collection.lookup(setting.name().unwrap());
+            assert_eq!(found, Some(setting));
+        }
+        for setting in THIRTY_FIRST_BLOCK_SETTINGS {
+            collection.remove(Some(setting));
+        }
+        assert_eq!(collection.registered_count(), 0);
+    }
+
     #[test]
     fn register_inserts_each_setting_once_and_lookup_finds_it() {
         let mut collection = SettingCollection::new();
@@ -8167,7 +8435,7 @@ mod tests {
 
     #[test]
     fn global_initializers_populate_the_singleton_and_cleanups_empty_it() {
-        let initializers: [fn(); 750] = [
+        let initializers: [fn(); 775] = [
             initialize_setting_sound_level_normal,
             initialize_setting_sound_level_loud,
             initialize_setting_pick_up_weapon_delay,
@@ -8918,6 +9186,31 @@ mod tests {
             initialize_setting_projectile_knock_mult_biped,
             initialize_setting_projectile_knock_mult_trap,
             initialize_setting_projectile_knock_min_mass,
+            initialize_setting_mine_exterior_radius_mult,
+            initialize_setting_mine_disarm_experience,
+            initialize_setting_arrow_optimal_distance,
+            initialize_setting_arrow_max_distance,
+            initialize_setting_grenade_restitution,
+            initialize_setting_grenade_friction,
+            initialize_setting_projectile_inventory_grenade_timer,
+            initialize_setting_projectile_inventory_grenade_freakout_time,
+            initialize_setting_projectile_mine_shooter_can_trigger,
+            initialize_setting_rockit_damage_bonus_weight_mult,
+            initialize_setting_rockit_damage_bonus_weight_min,
+            initialize_setting_mines_delay_min,
+            initialize_setting_mines_blink_max,
+            initialize_setting_mines_blink_slow,
+            initialize_setting_mines_blink_fast,
+            initialize_setting_enemy_health_bar_timer,
+            initialize_setting_combat_max_hold_score,
+            initialize_setting_weapon_clutter_knock_mult,
+            initialize_setting_weapon_clutter_knock_max_weapon_mass,
+            initialize_setting_weapon_clutter_knock_min_clutter_mass,
+            initialize_setting_weapon_clutter_knock_biped_scale,
+            initialize_setting_blood_particle_default,
+            initialize_setting_dismember_particle_default,
+            initialize_setting_dismember_robot_particle_default,
+            initialize_setting_blood_texture_default,
         ];
         for initialize in initializers {
             initialize();
@@ -8982,8 +9275,10 @@ mod tests {
         assert_eq!(found, Some(TWENTY_NINTH_BLOCK_SETTINGS[24]));
         let found = lookup_registered_setting(THIRTIETH_BLOCK_SETTINGS[24].name().unwrap());
         assert_eq!(found, Some(THIRTIETH_BLOCK_SETTINGS[24]));
+        let found = lookup_registered_setting(THIRTY_FIRST_BLOCK_SETTINGS[24].name().unwrap());
+        assert_eq!(found, Some(THIRTY_FIRST_BLOCK_SETTINGS[24]));
         with_setting_collection(|collection| {
-            assert_eq!(collection.registered_count(), 750);
+            assert_eq!(collection.registered_count(), 775);
         });
         run_setting_exit_cleanups();
         with_setting_collection(|collection| {
