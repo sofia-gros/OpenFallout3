@@ -1,13 +1,13 @@
-use reatk_b1_5c0000c_draft::m06::*;
-use reatk_b1_5c0000c_draft::m07::*;
-use reatk_b1_5c0000c_draft::m07b::*;
-use reatk_b1_5c0000c_draft::m08::*;
-use reatk_b1_5c0000c_draft::m09::*;
-use reatk_b1_5c0000c_draft::m09b::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m06::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m07::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m07b::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m08::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m09::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m09b::*;
 use std::cell::RefCell;
 
-fn p6(x: f32, y: f32, z: f32) -> reatk_b1_5c0000c_draft::m06::Pt {
-    reatk_b1_5c0000c_draft::m06::Pt::new(x, y, z)
+fn p6(x: f32, y: f32, z: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m06::Pt {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m06::Pt::new(x, y, z)
 }
 
 #[test]
@@ -144,8 +144,8 @@ fn t_cd600() {
     assert_eq!(held, vec![None, Some(2), None]);
 }
 
-fn p7(x: f32, y: f32, z: f32) -> reatk_b1_5c0000c_draft::m07::Pt {
-    reatk_b1_5c0000c_draft::m07::Pt::new(x, y, z)
+fn p7(x: f32, y: f32, z: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m07::Pt {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m07::Pt::new(x, y, z)
 }
 
 #[test]
@@ -291,7 +291,7 @@ fn t_d81b0() {
 
 #[test]
 fn t_c7ee0() {
-    let groups: Vec<Vec<(f32, reatk_b1_5c0000c_draft::m07::Pt)>> =
+    let groups: Vec<Vec<(f32, fo3_gamebryo_core::reatk_b1_5c0000c::m07::Pt)>> =
         vec![vec![(1.0, p7(0.0, 0.0, 0.0))], vec![], vec![]];
     let (success, events, out, first, last) = v005c7ee0(
         false,
@@ -320,8 +320,8 @@ fn t_c7ee0() {
     assert_eq!(first.id, 0xffff);
 }
 
-fn p8(x: f32, y: f32, z: f32) -> reatk_b1_5c0000c_draft::m08::Pt {
-    reatk_b1_5c0000c_draft::m08::Pt::new(x, y, z)
+fn p8(x: f32, y: f32, z: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m08::Pt {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m08::Pt::new(x, y, z)
 }
 
 #[test]
@@ -435,8 +435,8 @@ fn t_c1a20() {
     assert_eq!(closest[0], 0xffff);
 }
 
-fn p9(x: f32, y: f32, z: f32) -> reatk_b1_5c0000c_draft::m09::Pt {
-    reatk_b1_5c0000c_draft::m09::Pt::new(x, y, z)
+fn p9(x: f32, y: f32, z: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m09::Pt {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m09::Pt::new(x, y, z)
 }
 
 #[test]

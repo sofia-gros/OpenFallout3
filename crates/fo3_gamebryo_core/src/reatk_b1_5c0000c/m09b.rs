@@ -1,6 +1,6 @@
 //! Validation sweep (005da8c0) and obstacle overlap query (005c08a0). Types come from m09.
 
-use crate::m09::Pt;
+use crate::reatk_b1_5c0000c::m09::Pt;
 
 /// One info record for the 005da8c0 sweep.
 #[derive(Debug, Clone, PartialEq)]

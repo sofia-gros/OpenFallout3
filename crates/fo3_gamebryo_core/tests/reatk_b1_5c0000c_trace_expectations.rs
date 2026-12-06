@@ -1,8 +1,8 @@
-use reatk_b1_5c0000c_draft::m01::*;
-use reatk_b1_5c0000c_draft::m02::*;
-use reatk_b1_5c0000c_draft::m03::*;
-use reatk_b1_5c0000c_draft::m04::*;
-use reatk_b1_5c0000c_draft::m05::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m01::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m02::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m03::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m04::*;
+use fo3_gamebryo_core::reatk_b1_5c0000c::m05::*;
 use std::cell::RefCell;
 
 #[test]
@@ -62,8 +62,8 @@ fn t_d5490() {
     assert_eq!(path[0].kind, 4);
 }
 
-fn pt(x: f32, y: f32, z: f32) -> reatk_b1_5c0000c_draft::m02::Pt {
-    reatk_b1_5c0000c_draft::m02::Pt::new(x, y, z)
+fn pt(x: f32, y: f32, z: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m02::Pt {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m02::Pt::new(x, y, z)
 }
 
 #[test]
@@ -104,13 +104,13 @@ fn t_c46e0() {
     assert_eq!(v005c46e0(&source, (1.0, 0.0), 99, &vec![vec![linked]], |_, _, _, _| false), 1.0);
 }
 
-fn node3(mesh: usize, tri: u16, cost: f32) -> reatk_b1_5c0000c_draft::m03::ExpNode {
-    reatk_b1_5c0000c_draft::m03::ExpNode {
+fn node3(mesh: usize, tri: u16, cost: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m03::ExpNode {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m03::ExpNode {
         key: 0,
         cost,
         mesh,
         tri,
-        pos: reatk_b1_5c0000c_draft::m03::Pt::new(0.0, 0.0, 0.0),
+        pos: fo3_gamebryo_core::reatk_b1_5c0000c::m03::Pt::new(0.0, 0.0, 0.0),
         pred_mesh: 0,
         pred_tri: 0,
         pred_edge: 0,
@@ -191,7 +191,7 @@ fn t_d05b0() {
         |_, _, e| Some((1, 30 + e as u16, 7)),
         |_, _| 0,
         |_, _, _| None,
-        |_, _| reatk_b1_5c0000c_draft::m03::Pt::new(3.0, 4.0, 99.0),
+        |_, _| fo3_gamebryo_core::reatk_b1_5c0000c::m03::Pt::new(3.0, 4.0, 99.0),
         |_, _| 0,
         |_| None,
         |_| true,
@@ -217,7 +217,7 @@ fn t_d05b0() {
         |_, _, e| Some((1, 30 + e as u16, 7)),
         |_, _| 0,
         |_, _, _| None,
-        |_, _| reatk_b1_5c0000c_draft::m03::Pt::new(3.0, 4.0, 99.0),
+        |_, _| fo3_gamebryo_core::reatk_b1_5c0000c::m03::Pt::new(3.0, 4.0, 99.0),
         |_, _| 0,
         |_| None,
         |_| true,
@@ -231,12 +231,12 @@ fn t_d05b0() {
     assert!(out2.is_empty());
 }
 
-fn pt4(x: f32, y: f32, z: f32) -> reatk_b1_5c0000c_draft::m04::Pt {
-    reatk_b1_5c0000c_draft::m04::Pt::new(x, y, z)
+fn pt4(x: f32, y: f32, z: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m04::Pt {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m04::Pt::new(x, y, z)
 }
 
-fn node4(mesh: usize, tri: u16, cost: f32, pos: reatk_b1_5c0000c_draft::m04::Pt) -> reatk_b1_5c0000c_draft::m04::ExpNode {
-    reatk_b1_5c0000c_draft::m04::ExpNode {
+fn node4(mesh: usize, tri: u16, cost: f32, pos: fo3_gamebryo_core::reatk_b1_5c0000c::m04::Pt) -> fo3_gamebryo_core::reatk_b1_5c0000c::m04::ExpNode {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m04::ExpNode {
         key: 0,
         cost,
         dist: 0.0,
@@ -319,13 +319,13 @@ fn t_cee70() {
     assert_eq!(nodes[out[0]].dist, 5.0);
 }
 
-fn pt5(x: f32, y: f32, z: f32) -> reatk_b1_5c0000c_draft::m05::Pt {
-    reatk_b1_5c0000c_draft::m05::Pt::new(x, y, z)
+fn pt5(x: f32, y: f32, z: f32) -> fo3_gamebryo_core::reatk_b1_5c0000c::m05::Pt {
+    fo3_gamebryo_core::reatk_b1_5c0000c::m05::Pt::new(x, y, z)
 }
 
 #[test]
 fn t_ce550() {
-    let mut nodes = vec![reatk_b1_5c0000c_draft::m05::ExpNode {
+    let mut nodes = vec![fo3_gamebryo_core::reatk_b1_5c0000c::m05::ExpNode {
         key: 0,
         cost: f32::INFINITY,
         dist: 0.0,
@@ -368,7 +368,7 @@ fn t_ce550() {
 
 #[test]
 fn t_dc1c0() {
-    use reatk_b1_5c0000c_draft::m05::*;
+    use fo3_gamebryo_core::reatk_b1_5c0000c::m05::*;
     let infos = vec![
         Info { stored: 0.0, position: pt5(0.0, 0.0, 0.0), connected: vec![Some(1)], preferred: vec![Some(1)], doors: vec![] },
         Info { stored: 0.0, position: pt5(3.0, 4.0, 0.0), connected: vec![], preferred: vec![], doors: vec![] },

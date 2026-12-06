@@ -1,6 +1,6 @@
 //! Path offsetting (005d5ef0) and the smoother driver (005d81b0). Types come from m07.
 
-use crate::m07::Pt;
+use crate::reatk_b1_5c0000c::m07::Pt;
 
 /// A 2D direction pair of 005d5ef0.
 #[derive(Debug, Clone, Copy, PartialEq)]
