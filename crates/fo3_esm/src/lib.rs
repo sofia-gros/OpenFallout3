@@ -120,4 +120,17 @@ pub use types::{
 #[cfg(test)]
 mod reader_tests;
 
+pub mod common;
+pub mod g1a;
+pub mod g1b;
+pub mod g1c;
+pub mod g1d;
+pub mod g1e;
+pub mod g1f;
+pub mod g1g;
+#[cfg(test)]
+mod reatk_b1_4a0000_tests;
+#[cfg(test)]
+mod reatk_b1_4a0000_tests2;
+
 pub mod form_accessors; 
