@@ -136,6 +136,10 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
+    fn seam_log() -> (RefCell<Vec<(u32, Vec<i64>)>>, Obj) {
+        (RefCell::new(Vec::new()), Obj::new(None))
+    }
+
     #[test]
     fn lazy_creates_once_then_reuses() {
         let (log, mut o) = seam_log();
