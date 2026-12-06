@@ -8,6 +8,18 @@
 //! - `records`: 各種レコード実装 (`Tes4Header`, `StatRecord`, `CellRecord`, `RefrRecord`)
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
+pub mod wv_f4a_g1;
+pub mod wv_f4a_g2;
+pub mod wv_f4a_g2b;
+pub mod wv_f4a_g3;
+pub mod wv_f4a_g4;
+pub mod wv_f4a_g5;
+pub mod wv_f4a_g6;
+pub mod wv_f4a_g7;
+pub mod wv_f4a_g8;
+pub mod wv_f4a_g9;
+pub mod wv_f4a_g10;
+pub mod wv_f4a_g11;
 pub mod animation_state;
 pub mod animation_dispatch;
 pub mod chunk_ids;
