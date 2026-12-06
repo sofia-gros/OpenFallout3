@@ -325,3 +325,11 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b112_seams;
+pub mod b112_rows_a;
+pub mod b112_rows_b;
+pub mod b112_rows_c;
+pub mod b112_rows_d;
+pub mod b112_rows_e;
+pub mod b112_rows_f;
