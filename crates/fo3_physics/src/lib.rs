@@ -7,6 +7,16 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b075_agent;
+pub mod b075_chain;
+pub mod b075_constraint;
+pub mod b075_constraint_b;
+pub mod b075_geom;
+pub mod b075_gsk;
+pub mod b075_hull;
+pub mod b075_hull_b;
+pub mod b075_mopp;
+pub mod b075_mopp_b;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
