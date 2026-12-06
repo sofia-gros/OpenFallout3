@@ -64,24 +64,24 @@ fn t56a3f0_child_before_counted_release() {
 }
 #[test]
 fn t56ad60_and_ada0_call_order() {
-    let log = RefCell::new(Vec::new());
+    let log: RefCell<Vec<String>> = RefCell::new(Vec::new());
     let owner = PartOwner { unk00: 7, part: 42 };
     {
-        let mut a = |_o: &PartOwner| log.borrow_mut().push("b60");
+        let mut a = |_o: &PartOwner| log.borrow_mut().push("b60".to_string());
         let mut b = |p: Option<&u32>| log.borrow_mut().push(format!("ae0:{:?}", p));
         notify_ad60(&owner, true, &mut a, &mut b);
     }
     assert_eq!(*log.borrow(), vec!["b60", "ae0:Some(42)"]);
     log.borrow_mut().clear();
     {
-        let mut a = |_o: &PartOwner| log.borrow_mut().push("b00");
+        let mut a = |_o: &PartOwner| log.borrow_mut().push("b00".to_string());
         let mut b = |p: Option<&u32>| log.borrow_mut().push(format!("a60:{:?}", p));
         notify_ada0(&owner, true, &mut a, &mut b);
     }
     assert_eq!(*log.borrow(), vec!["b00", "a60:Some(42)"]);
     log.borrow_mut().clear();
-    let mut a = |_o: &PartOwner| log.borrow_mut().push("x");
-    let mut b = |_p: Option<&u32>| log.borrow_mut().push("y");
+    let mut a = |_o: &PartOwner| log.borrow_mut().push("x".to_string());
+    let mut b = |_p: Option<&u32>| log.borrow_mut().push("y".to_string());
     notify_ad60(&owner, false, &mut a, &mut b);
     assert!(log.borrow().is_empty());
 }
@@ -155,7 +155,8 @@ fn t602ef0_sets_then_calls() {
     let mut o = FieldB0 { field_b0: 0 };
     let seen = RefCell::new(0);
     {
-        let mut next = || *seen.borrow_mut() = o.field_b0;
+        let ptr = &o as *const FieldB0;
+        let mut next = || *seen.borrow_mut() = unsafe { (*ptr).field_b0 };
         reset_field_b0(&mut o, &mut next);
     }
     assert_eq!(o.field_b0, 0xdc4dc0);
