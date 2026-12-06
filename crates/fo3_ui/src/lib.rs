@@ -104,3 +104,8 @@ pub mod tile_accessors;
 pub mod menu_accessors;
 pub mod display_accessors; 
 pub mod exit_cleanup_thunks;
+pub mod g2a;
+pub mod g2b;
+
+#[cfg(test)]
+mod tests_reatk_b1_be0000b;
