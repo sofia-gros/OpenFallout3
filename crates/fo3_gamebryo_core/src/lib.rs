@@ -325,3 +325,11 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b011_anim_keys;
+pub mod b011_anim_controllers;
+pub mod b011_anim_blend;
+pub mod b011_collision_bound;
+pub mod b011_shared;
+pub mod b011_twins_a;
+pub mod b011_twins_b;
