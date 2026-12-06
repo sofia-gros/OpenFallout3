@@ -325,3 +325,9 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b034_twins_a;
+pub mod b034_twins_b;
+pub mod b034_twins_c;
+pub mod b034_pos_data;
+pub mod b034_floats_controller;

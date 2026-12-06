@@ -246,3 +246,9 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod b034_mopp_aabb_vm;
+pub mod b034_mopp_box_vm;
+pub mod b034_mopp_find_all;
+pub mod b034_havok_misc;
+pub mod b034_mopp_aabb_vm_tests;

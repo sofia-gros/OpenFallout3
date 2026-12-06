@@ -33,3 +33,8 @@ pub use vm::{ScriptError, ScriptVm};
 
 pub mod ast_vm;
 pub mod functions;
+
+pub mod b034_script_handlers;
+pub mod b034_water_setting;
+pub mod b034_place_ref;
+pub mod b034_water_setting_tests;
