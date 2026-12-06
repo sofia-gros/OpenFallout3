@@ -1,5 +1,5 @@
 //! measured_c のテスト (期待値は MAPPING 導出表からのみ)。
-use fo3_navigation::measured_c::*;
+use crate::measured_c::*;
 #[test]
 fn lod_task_cases() {
     let mut seen: Vec<(i32, i16, i16)> = vec![];

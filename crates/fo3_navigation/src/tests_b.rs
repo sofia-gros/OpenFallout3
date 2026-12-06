@@ -1,5 +1,5 @@
 //! measured_b のテスト (期待値は MAPPING 導出表からのみ)。
-use fo3_navigation::measured_b::*;
+use crate::measured_b::*;
 #[test]
 fn total_cases() {
     let mut o = CountOwner { count: 3, item_field04: vec![0, 5, 0], enter_log: vec![], leave_count: 0 };
