@@ -320,6 +320,7 @@ pub mod menu_dtors;
 pub mod small_single_dtors;
 pub mod menu_dtors_extra;
 
+pub mod heap_manager;
 pub mod tes_small_form_dtors;
 pub mod misc_single_dtors;
 pub mod magic_dtors;
