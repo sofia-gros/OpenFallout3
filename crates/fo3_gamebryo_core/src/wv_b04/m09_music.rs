@@ -7,7 +7,7 @@
 //! left on every path that acquired it, and on no path that did not.
 //! The volume step constant is a double holding the value of 0.09f.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 const VOLUME_STEP: f64 = 0.09f32 as f64;
 

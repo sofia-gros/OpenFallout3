@@ -8,7 +8,7 @@
 //! happen only when the debug global is set, with "{NULL}" for a
 //! missing target reference.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 #[derive(Clone)]
 pub struct EffectItemView {

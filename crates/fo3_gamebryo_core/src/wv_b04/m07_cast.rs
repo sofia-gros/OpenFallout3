@@ -1,7 +1,7 @@
 //! Module m07: view and input types for the cast body at 0x006aee30
 //! (the function itself lives in m08_cast_fn).
 
-use crate::Point3;
+use super::Point3;
 
 #[derive(Clone, Copy, Default)]
 pub struct SettingView {

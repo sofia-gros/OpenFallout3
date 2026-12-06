@@ -2,7 +2,7 @@
 //! forward to an already-drafted callee, and a hit-effect constructor
 //! drafted in this lane because both of its callers live in this wave.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 /// Identity tag for the two part/effect kinds the load functions in
 /// m02/m03 construct: kind 5 (constructed by the function drafted below

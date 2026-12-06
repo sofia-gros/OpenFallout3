@@ -10,8 +10,8 @@
 //! behaviour in the original and is not reproduced; the call is recorded
 //! with a null marker so the sequence stays visible.
 
-use crate::m01_small::{construct_hit_effect, PartKind};
-use crate::{ev, Events};
+use super::m01_small::{construct_hit_effect, PartKind};
+use super::{ev, Events};
 
 /// One node of the owner's part list. The head node itself holds the
 /// first part; adding shifts the current head value into a fresh node.

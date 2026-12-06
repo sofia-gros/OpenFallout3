@@ -7,7 +7,7 @@
 //! (the original re-reads it; the input supplies the successive values
 //! in call order).
 
-use crate::{ev, Events, Point3};
+use super::{ev, Events, Point3};
 
 #[derive(Default)]
 pub struct UpdateSelf {

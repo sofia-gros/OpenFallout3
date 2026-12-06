@@ -10,8 +10,8 @@
 //! m02 list, this list's add has no null guard: a null effect is stored
 //! like any other value.
 
-use crate::m01_small::{construct_hit_effect, PartKind};
-use crate::{ev, Events};
+use super::m01_small::{construct_hit_effect, PartKind};
+use super::{ev, Events};
 
 /// One node of the owner's effect list (head node holds the first
 /// effect, exactly as in m02 but without the null guard on add).

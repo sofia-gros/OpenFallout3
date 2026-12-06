@@ -2,7 +2,7 @@
 //! projectile construction at 0x006b3610 and the impulse application
 //! at 0x006b3c60.
 
-use crate::{ev, Events, Point3};
+use super::{ev, Events, Point3};
 
 // ---------------------------------------------------------------------
 // 0x006b3610: construct one projectile of the kind the source projectile

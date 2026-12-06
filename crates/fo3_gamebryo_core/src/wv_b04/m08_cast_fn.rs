@@ -8,8 +8,8 @@
 //! order. The trailing state reset (spell, target, state) always runs
 //! once a spell was present.
 
-use crate::m07_cast::*;
-use crate::{ev, Events, Point3};
+use super::m07_cast::*;
+use super::{ev, Events, Point3};
 
 #[allow(clippy::too_many_arguments)]
 pub fn cast_spell(
