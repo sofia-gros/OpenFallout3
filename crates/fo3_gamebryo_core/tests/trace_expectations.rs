@@ -1,8 +1,8 @@
 //! Trace-derived expectations for m01..m04 (written from the canon traces).
-use reatk_b1_6e0000d2::m01::*;
-use reatk_b1_6e0000d2::m02::*;
-use reatk_b1_6e0000d2::m03::*;
-use reatk_b1_6e0000d2::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m03::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m04::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 

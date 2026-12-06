@@ -1,9 +1,9 @@
 //! Trace-derived expectations for m05..m09.
-use reatk_b1_6e0000d2::m05::*;
-use reatk_b1_6e0000d2::m06::*;
-use reatk_b1_6e0000d2::m07::*;
-use reatk_b1_6e0000d2::m08::*;
-use reatk_b1_6e0000d2::m09::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m05::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m06::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m07::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m08::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m09::*;
 use std::collections::VecDeque;
 
 // ---------- m05 camera ----------

@@ -1,6 +1,6 @@
 //! m11: パックタスクのディスパッチ（0x006f1300）。
 
-use crate::m10::{PackedTask, TaskFx};
+use super::m10::{PackedTask, TaskFx};
 
 /// 0x006f1300: タスク種別で分岐する巨大なディスパッチャ。
 /// 種別 0/1/43 は即帰る。12 は break を持たず 13 へ落ちる（原典どおり）。

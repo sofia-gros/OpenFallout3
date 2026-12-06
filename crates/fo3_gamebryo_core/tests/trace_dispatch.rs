@@ -1,6 +1,6 @@
 //! Trace-derived expectations for m10/m11 (task dispatch, 0x006f1300).
-use reatk_b1_6e0000d2::m10::*;
-use reatk_b1_6e0000d2::m11::dispatch_task;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m10::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d2::m11::dispatch_task;
 
 #[derive(Default)]
 struct Rec {
