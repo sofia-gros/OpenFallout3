@@ -8,6 +8,19 @@
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
 pub mod bhk_rigid;
+pub mod b097_basis;
+pub mod b097_constraint;
+pub mod b097_constraint2;
+pub mod b097_convex;
+pub mod b097_cyl;
+pub mod b097_misc;
+pub mod b097_misc2;
+pub mod b097_query;
+pub mod b097_raycyl;
+pub mod b097_shape1;
+pub mod b097_stream;
+pub mod b097_transform;
+pub mod b097_vec4;
 pub mod collision_layers;
 pub mod geometry_mesh;
 pub mod mopp;
