@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b057_screen_space;
+pub mod b057_screen_load;
+pub mod b057_time_controller;
+pub mod b057_time_extra;
+pub mod b057_mesh_particle;
+pub mod b057_strip_data;
+pub mod b057_tests;
