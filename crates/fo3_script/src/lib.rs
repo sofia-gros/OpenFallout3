@@ -33,3 +33,4 @@ pub use vm::{ScriptError, ScriptVm};
 
 pub mod ast_vm;
 pub mod functions;
+pub mod reatk_b1_5a0000a;

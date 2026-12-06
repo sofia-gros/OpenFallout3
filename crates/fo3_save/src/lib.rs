@@ -36,3 +36,4 @@ pub use payload::{QuestBlock, ScriptBlock, ScriptVar, ScriptVarValue};
 pub use record::{ChangeRecord, QUEST_TYPE_INDEX};
 pub use state::{EngineSaveState, QuestSaveState, SaveMeta};
 pub mod load_save_accessors; 
+pub mod reatk_b1_5a0000a;
