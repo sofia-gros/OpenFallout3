@@ -31,6 +31,22 @@ Total: 138 rows (DX3 80 / DX4 31 / DX5 14 / DX6 11 / DX7 2).
 - Adjustment: 7b71051 — `pub mod` wiring in
   crates/fo3_gamebryo_core/src/lib.rs (10 lines) and rewriting
   `crate::model::` to `crate::wvd_model::` (14 lines). No other changes.
+- Adjustment 2: ac540ff — split the four files over the repo's
+  400-line limit (wvd_havok_lazy, wvd_havok_misc, wvd_act_dx4,
+  wvd_sys_dx5) into 18 wvd_* modules total, all ≤ 400 lines; the
+  same splits were applied to the scratch crate first.
+- Adjustment 3: 0cff3a4 — split fallout: three dangling/missing
+  `#[test]` attributes and the FORMAT re-export for wvd_act_dx4_b.
+- Adjustment 4: 066c4b7 — split test-module name resolution:
+  HEAP_ALLOC re-export in wvd_act_dx4_b and a local seam_log helper
+  in wvd_havok_lazy_b's tests.
+
+Module list after splits: wvd_model, wvd_havok_factory,
+wvd_havok_lazy, wvd_havok_lazy_b, wvd_havok_copy, wvd_havok_stream,
+wvd_havok_misc, wvd_havok_misc_b, wvd_base_dx6, wvd_ext_dx7,
+wvd_sys_dx5, wvd_sys_dx5_b, wvd_sys_dx5_planner,
+wvd_sys_dx5_projectile, wvd_act_dx4, wvd_act_dx4_b, wvd_act_dx4_dtor,
+wvd_act_dx4_scene.
 
 ## Named holds
 
@@ -48,8 +64,16 @@ it in the same wave (misc_94d910). See scratch named_holds.tsv.
   WV-D2's own test expectation for the aligned-block arithmetic
   (expected 0x1000, canon pad formula yields 0x1010); the expectation
   was corrected in the scratch and placed copies.
-- Placed crate scoped test: see S2-WV-D-STATUS.md for the recorded
-  result of `cargo test -p fo3_gamebryo_core` (single run under the
-  shared flock, private target dir, deleted afterwards).
+- Placed crate scoped test (`cargo test -p fo3_gamebryo_core`,
+  flock-serialized, private target dir under the lane scratch,
+  deleted afterwards): run 1 failed to compile the lib with 4
+  errors (the adjustment-3 defects); the single allowed re-run
+  compiled the lib and failed only in the lib-test target with 4
+  name-resolution errors in split test modules (the adjustment-4
+  defects). Those were fixed statically (adjustment 4) without a
+  third run, per the one-rerun rule; a confirming test run remains
+  for the coordinator's verification queue. The wvd_* tests
+  themselves passed in the scratch crate run (24/25, see above;
+  the corrected expectation is included in the placed copies).
 
 No FULLTEST was run (owner stop in effect). No rows were flipped.
