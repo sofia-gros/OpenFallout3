@@ -1,9 +1,9 @@
 //! Trace expectations written from the canon bodies before the draft.
-use reatk_b1_580000b_draft::m01::*;
-use reatk_b1_580000b_draft::m02::*;
-use reatk_b1_580000b_draft::m03::*;
-use reatk_b1_580000b_draft::m04::*;
-use reatk_b1_580000b_draft::m05::*;
+use fo3_combat::reatk_b1_580000b::m01::*;
+use fo3_combat::reatk_b1_580000b::m02::*;
+use fo3_combat::reatk_b1_580000b::m03::*;
+use fo3_combat::reatk_b1_580000b::m04::*;
+use fo3_combat::reatk_b1_580000b::m05::*;
 
 // ---------- m01 ----------
 #[test] fn t_actor_value_scaled() {
