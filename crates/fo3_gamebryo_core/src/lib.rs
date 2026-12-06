@@ -325,3 +325,32 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod band_a;
+pub mod band_b;
+pub mod band_c;
+pub mod band_c2;
+pub mod band_d;
+pub mod band_e;
+pub mod band_e2;
+pub mod band_f;
+pub mod band_f2;
+pub mod band_g;
+pub mod band_h;
+
+#[cfg(test)]
+mod tests_a;
+#[cfg(test)]
+mod tests_b;
+#[cfg(test)]
+mod tests_c;
+#[cfg(test)]
+mod tests_d;
+#[cfg(test)]
+mod tests_e;
+#[cfg(test)]
+mod tests_f;
+#[cfg(test)]
+mod tests_g;
+#[cfg(test)]
+mod tests_h;
