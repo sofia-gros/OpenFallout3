@@ -1,10 +1,10 @@
 //! Trace expectations written from the canon bodies before the draft.
-use reatk_b1_580000a_draft::m01::*;
-use reatk_b1_580000a_draft::m02::*;
-use reatk_b1_580000a_draft::m03::*;
-use reatk_b1_580000a_draft::m04::*;
-use reatk_b1_580000a_draft::m05::*;
-use reatk_b1_580000a_draft::m06::*;
+use fo3_combat::reatk_b1_580000a::m01::*;
+use fo3_combat::reatk_b1_580000a::m02::*;
+use fo3_combat::reatk_b1_580000a::m03::*;
+use fo3_combat::reatk_b1_580000a::m04::*;
+use fo3_combat::reatk_b1_580000a::m05::*;
+use fo3_combat::reatk_b1_580000a::m06::*;
 use std::cell::RefCell;
 
 // ---------- m01 ----------
