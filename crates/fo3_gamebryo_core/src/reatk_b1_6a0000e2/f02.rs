@@ -2,7 +2,7 @@
 //! player 位置（目線高さ加算）から自位置へレイを飛ばし、全ヒットを順に走査して
 //! 「player でも自分でもなく、死んでおらず、form を持つ」最初の actor に命中処理。
 
-use crate::common::v3;
+use crate::reatk_b1_6a0000e2::common::v3;
 
 #[derive(Clone, Copy, Debug)]
 pub struct RayHit {

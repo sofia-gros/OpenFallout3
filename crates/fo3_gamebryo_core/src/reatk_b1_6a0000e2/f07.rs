@@ -4,7 +4,7 @@
 //! 制御へ距離を渡し、silent でなければ追跡発火とサウンドを行う。
 //! 範囲値があれば範囲効果を生成する（silent でも行う）。
 
-use crate::common::{f, v3};
+use crate::reatk_b1_6a0000e2::common::{f, v3};
 
 #[derive(Clone, Copy, Debug)]
 pub struct ImpactTarget {

@@ -1,13 +1,13 @@
 //! テスト期待値: 実装を書く前に、各原典本体の計算トレースだけから作成した。
-use reatk_b1_6a0000e2_draft::f01::*;
-use reatk_b1_6a0000e2_draft::f02::*;
-use reatk_b1_6a0000e2_draft::f03::*;
-use reatk_b1_6a0000e2_draft::f04::*;
-use reatk_b1_6a0000e2_draft::f05::*;
-use reatk_b1_6a0000e2_draft::f06::*;
-use reatk_b1_6a0000e2_draft::f07::*;
-use reatk_b1_6a0000e2_draft::f08::*;
-use reatk_b1_6a0000e2_draft::f09::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f01::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f02::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f03::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f04::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f05::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f06::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f07::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f08::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e2::f09::*;
 
 fn collect() -> (std::rc::Rc<std::cell::RefCell<Vec<String>>>, impl FnMut(String)) {
     let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));

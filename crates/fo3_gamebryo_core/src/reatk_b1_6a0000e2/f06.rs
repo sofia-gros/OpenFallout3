@@ -4,7 +4,7 @@
 //! 最後に所持 node から記録を取り出して自フィールドへ保持する。
 //! actor が無い／検査不合格なら解除(0)。
 
-use crate::common::f;
+use crate::reatk_b1_6a0000e2::common::f;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ApplyActor {

@@ -5,7 +5,7 @@
 //! player 本人ヒットと状態アクティブも return。デバッグ大域が有効なら
 //! 線とマーカーを描き、最後に命中処理を呼ぶ。
 
-use crate::common::v3;
+use crate::reatk_b1_6a0000e2::common::v3;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ListenerHit {

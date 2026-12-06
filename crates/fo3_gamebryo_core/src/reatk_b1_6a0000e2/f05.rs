@@ -4,7 +4,7 @@
 //! 追跡発火・サウンドを行う。actor 段は skip で丸ごと落ちる。
 //! 制御シーケンス段は skip に影響されない。
 
-use crate::common::{f, v3};
+use crate::reatk_b1_6a0000e2::common::{f, v3};
 
 #[derive(Clone, Copy, Debug)]
 pub struct LaunchInput {

@@ -6,7 +6,7 @@
 //! node 更新 seam（update / update_flags）、detach seam（detach / detach_flags）、
 //! 位置設定 seam（set_pos_raw / set_pos）。
 
-use crate::common::v3;
+use crate::reatk_b1_6a0000e2::common::v3;
 
 /// node の衝突 filter: holder と collision があればその system group、
 /// 無ければ新規 group（seam 値）を使う。いずれも下位は 7。
@@ -117,9 +117,9 @@ fn attach(inp: &AttachInput, variant_b: bool, ev: &mut impl FnMut(String)) {
     }
     match (&inp.cell, world) {
         (Some(c), Some(_)) => {
-            ev(format!("ctrl:gravity:{}", crate::common::f(c.gravity * inp.unit_scale)))
+            ev(format!("ctrl:gravity:{}", crate::reatk_b1_6a0000e2::common::f(c.gravity * inp.unit_scale)))
         }
-        _ => ev(format!("ctrl:gravity:{}", crate::common::f(inp.default_gravity))),
+        _ => ev(format!("ctrl:gravity:{}", crate::reatk_b1_6a0000e2::common::f(inp.default_gravity))),
     }
     ev(format!(
         "ctrl:set_world:{}",

@@ -3,7 +3,7 @@
 //! 0 は 10 に置換）。packet があれば node へ位置／回転を移し、対象の有無で
 //! 照準回転か状態固定かを行い、最後にリスト通知と packet 解放を行う。
 
-use crate::common::f;
+use crate::reatk_b1_6a0000e2::common::f;
 
 #[derive(Clone, Copy, Debug)]
 pub struct LookupRes {
