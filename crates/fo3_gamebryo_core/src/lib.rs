@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b127_pure;
+pub mod b127_flagged;
+pub mod b127_state;
+pub mod b127_wrappers;
