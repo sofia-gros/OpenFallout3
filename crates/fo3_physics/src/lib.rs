@@ -246,3 +246,12 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b095_common;
+pub mod b095_math1;
+pub mod b095_phys_small;
+pub mod b095_timestep;
+pub mod b095_queues;
+pub mod b095_dispatch;
+pub mod b095_world;
+pub mod b095_rest;
+pub mod b095_anim;
