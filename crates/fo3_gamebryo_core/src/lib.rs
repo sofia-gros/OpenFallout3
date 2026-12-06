@@ -3,6 +3,18 @@
 //! Gamebryo 2.6 の基本データ型、トランスフォーム計算、バウンディングボリュームの定義。
 //! 参照元: Gamebryo 2.6 SDK NiTransform, NiBound, NiAVObject
 
+pub mod b015_actor_skeleton;
+pub mod b015_alloc_layout;
+pub mod b015_animation_interp;
+pub mod b015_controller_update;
+pub mod b015_emitter;
+pub mod b015_field_copy;
+pub mod b015_forwarders;
+pub mod b015_global_cells;
+pub mod b015_globals_init;
+pub mod b015_load_object;
+pub mod b015_main_misc;
+pub mod b015_pass_list;
 pub mod scene_graph;
 pub mod geometry;
 pub mod skin_partition;
