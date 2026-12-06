@@ -6,8 +6,8 @@
 // 53=GetPackage 54=GetAnim 55=GetStateFlag 56=SetStateFlag 57=BoundRadius
 // 58=GetAction 59=IsBusy2 60=Play 61=SetTimer.
 
-use crate::model::{seam_call, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 /// Global reads for 0x0072e6e0 supplied by the caller.
 pub struct TaskInputs {

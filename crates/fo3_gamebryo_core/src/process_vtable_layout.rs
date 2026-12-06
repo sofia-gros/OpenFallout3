@@ -1,6 +1,6 @@
 // Vtable layouts proven from binary bytes: RTTI TypeDescriptor -> COL -> vtable (scan of Fallout3.exe, md5 cca1519163124089e768cfe336c416a5).
 // Slot arrays are the exact .text pointer words read from the binary (vtables_all.json, D-SCOPE scan).
-use crate::model::VtableLayout;
+use crate::process_model::VtableLayout;
 
 pub const BASE_PROCESS_VTABLE: usize = 0xe13a34;
 pub const BASE_PROCESS_COL: usize = 0xed5214;

@@ -5,8 +5,8 @@
 // 44=Get 45=Update 46=Blocked 47=Clear 62=SetOwner 63=Is450 64=Set44C
 // 65=Is100 66=Is11C 67=Attach 68=Set118 69=Set284.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 /// Global float reads for 0x00730ef0 supplied by the caller.
 pub struct AccumInputs {
@@ -227,7 +227,7 @@ pub fn attach_to(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout;
+    use crate::process_vtable_layout as layout;
     use std::cell::RefCell;
 
     fn accum_run(f42c: f32, f430: f32, z: f32) -> (Vec<i64>, Obj) {

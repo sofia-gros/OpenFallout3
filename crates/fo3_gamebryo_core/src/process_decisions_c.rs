@@ -1,7 +1,7 @@
 // Group H2: decision bodies 0x007304f0, 0x00731cd0, 0x00730a80, 0x00731250.
 // Derivations: MAPPING.md sections 2.3, 2.4, 2.7, 2.8.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 /// 0x007304f0: forward (a, b, c) first; then, when bit 0 of the table
 /// entry's shifted flags word is clear, ensure the sub-object at 0x418
@@ -212,7 +212,7 @@ pub fn apply_to_target(seam: Seam, obj: &mut Obj, mut hub: Option<&mut Obj>, tar
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout;
+    use crate::process_vtable_layout as layout;
     use std::cell::RefCell;
 
     #[test]

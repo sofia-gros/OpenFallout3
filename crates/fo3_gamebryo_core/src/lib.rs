@@ -325,3 +325,16 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod process_model;
+pub mod process_vtable_layout;
+pub mod process_named_seams;
+pub mod process_serialize_high;
+pub mod process_decisions_c;
+pub mod process_task;
+pub mod process_anim;
+pub mod process_interact;
+pub mod process_cleanup;
+
+#[cfg(test)]
+mod process_layout_tests;

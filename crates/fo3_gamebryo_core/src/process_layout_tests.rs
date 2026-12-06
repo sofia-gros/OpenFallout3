@@ -2,7 +2,7 @@
 // binary scan (RTTI -> COL -> vtable). Byte offset of slot i is i * 4
 // (element size 4 bytes).
 
-use crate::layout::*;
+use crate::process_vtable_layout::*;
 
 #[test]
 fn slot_counts_match_binary_scan() {

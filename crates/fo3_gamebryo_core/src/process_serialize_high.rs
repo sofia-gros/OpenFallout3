@@ -5,8 +5,8 @@
 // Reference-id seam 0x006defa0 takes (id, 4, 1). Direct u16 back-patching
 // into the stream buffer is the named seam tag 9 (position, value).
 
-use crate::model::{seam_call, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub const WRITE: u32 = 0x006db460;
 pub const WRITE_ID: u32 = 0x006defa0;

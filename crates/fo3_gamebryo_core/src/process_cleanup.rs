@@ -2,8 +2,8 @@
 // Derivation: MAPPING.md section 2.6.
 // Named-seam tags (MAPPING section 3): 10=GlobalFlagWrite 11=SetStateAnim.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 /// Inputs for 0x00736e00 supplied by the caller.
 pub struct CleanupInputs {

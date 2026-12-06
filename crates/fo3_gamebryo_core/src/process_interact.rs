@@ -8,8 +8,8 @@
 // 34=Terminal 35=FormValid 36=UpdateEntry 37=Invoke 38=Notify
 // 39=OwnerPredicate 40=Activate 41=Use 42=Select 43=Interact.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 /// Inputs for 0x0072bcb0 supplied by the caller (manager presence, the
 /// related form token and the base flags word are field/global reads).
