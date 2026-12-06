@@ -54,6 +54,14 @@ pub mod reader;
 pub mod records;
 pub mod subrecord;
 pub mod types;
+pub mod nw_b136_geom;
+pub mod nw_b136_init;
+pub mod nw_b136_resets;
+pub mod nw_b136_access;
+pub mod nw_b136_setters;
+pub mod nw_b136_lists;
+pub mod nw_b136_compare;
+pub mod nw_b136_random;
 
 pub use form_components::{
     AiForm, AttackDamageForm, ClipRoundsForm, ComponentPresence, Container, ContainerEntry,
