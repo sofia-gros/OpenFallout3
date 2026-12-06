@@ -325,3 +325,13 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b027_anim_common;
+pub mod b027_blend_float;
+pub mod b027_blend_bool_point3;
+pub mod b027_color_uv_data;
+pub mod b027_lookik_bspline;
+pub mod b027_floatkey;
+pub mod b027_quat_transform;
+pub mod b027_lookat;
+pub mod b027_point3_ctlr;
