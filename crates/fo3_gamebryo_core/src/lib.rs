@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b051_key_insert;
+pub mod b051_staging_misc;
+pub mod b051_twins_small;
+pub mod b051_staging_misc2;
