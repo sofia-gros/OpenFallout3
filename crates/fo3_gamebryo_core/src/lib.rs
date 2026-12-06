@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod wv_m48_anim_values;
+pub mod wv_m48_anim_interp;
+pub mod wv_m48_anim_misc;
