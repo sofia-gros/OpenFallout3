@@ -325,3 +325,6 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b045_particles_data;
+pub mod b045_age_death;
+pub mod b045_mesh_psys;

@@ -246,3 +246,6 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b045_curve;
+pub mod b045_rigid_body;
+pub mod b045_simulation;
