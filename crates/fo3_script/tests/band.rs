@@ -1,10 +1,10 @@
-use reatk_b1_500000b::compiler::*;
-use reatk_b1_500000b::eval_a::*;
-use reatk_b1_500000b::eval_b::*;
-use reatk_b1_500000b::eval_c::*;
-use reatk_b1_500000b::eval_d::*;
-use reatk_b1_500000b::save_load::*;
-use reatk_b1_500000b::world_a::*;
+use fo3_script::compiler::*;
+use fo3_script::eval_a::*;
+use fo3_script::eval_b::*;
+use fo3_script::eval_c::*;
+use fo3_script::eval_d::*;
+use fo3_script::save_load::*;
+use fo3_script::world_a::*;
 use std::cell::Cell;
 
 // ---------- 0050f840 ----------
@@ -258,7 +258,7 @@ fn t_00516580() {
 }
 #[test]
 fn t_00517510() {
-    use reatk_b1_500000b::world_b::*;
+    use fo3_script::world_b::*;
     let mut owner = Owner517510 {
         token: 1,
         count: 3,

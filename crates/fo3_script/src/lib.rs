@@ -33,3 +33,15 @@ pub use vm::{ScriptError, ScriptVm};
 
 pub mod ast_vm;
 pub mod functions;
+
+// B1-12b 帯 (f3blk_00500000 の 151–250 行帯・58 行) の下書きモジュール群。
+pub mod compiler;
+pub mod eval_a;
+pub mod eval_b;
+pub mod eval_c;
+pub mod eval_d;
+pub mod loaders;
+pub mod save_load;
+pub mod world_a;
+pub mod world_b;
+pub mod world_c;
