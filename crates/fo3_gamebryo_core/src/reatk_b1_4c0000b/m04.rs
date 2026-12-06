@@ -22,7 +22,7 @@ pub fn any_flag_clear(flags: u32) -> i32 {
 pub fn update_item_b<FC, FS>(ptr: &mut Option<i32>, dirty: &mut i32, a1: i32, a2: u32, a3: i32,
     create: FC, configure: FS)
 where FC: FnMut() -> i32, FS: FnMut(i32, i32, u32, i32) {
-    crate::m03::update_item(ptr, dirty, a1, a2, a3, create, configure);
+    crate::reatk_b1_4c0000b::m03::update_item(ptr, dirty, a1, a2, a3, create, configure);
 }
 
 pub struct PtrArray { pub data: Vec<Option<i32>>, pub count: usize, pub cap: u32 }

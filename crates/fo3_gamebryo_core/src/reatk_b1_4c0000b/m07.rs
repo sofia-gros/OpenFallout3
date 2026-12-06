@@ -28,7 +28,7 @@ where FT: FnMut(i32) -> bool, FH: FnMut(i32) -> i32 {
 /// 0x004d9230: with a live self, the node seam receives the child
 /// first; the child array push follows (grow seam at the masked
 /// capacity boundary, as in the shared array model).
-pub fn add_child<FG, FA>(self_present: bool, arr: &mut crate::m04::PtrArray,
+pub fn add_child<FG, FA>(self_present: bool, arr: &mut crate::reatk_b1_4c0000b::m04::PtrArray,
     child: Option<i32>, events: &mut Vec<String>, mut get_node: FG, mut node_add: FA)
 where FG: FnMut() -> Option<i32>, FA: FnMut(i32, Option<i32>) {
     if self_present {

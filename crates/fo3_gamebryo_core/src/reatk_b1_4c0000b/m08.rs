@@ -121,7 +121,7 @@ pub fn create_obj_registered(a: [f32; 6], pair: (u32, u32), global_const: f32,
     id: i32, list: &mut Vec<Option<i32>>, events: &mut Vec<String>) -> CreatedObj {
     let obj = CreatedObj { f0c: a[0], f14: global_const, i10: 0, f1c: a[5],
         f20: a[1], f24: a[2], f28: a[3], f2c: a[4], p30: pair.0, p34: pair.1 };
-    crate::m01::list_append(list, id, events);
+    crate::reatk_b1_4c0000b::m01::list_append(list, id, events);
     obj
 }
 

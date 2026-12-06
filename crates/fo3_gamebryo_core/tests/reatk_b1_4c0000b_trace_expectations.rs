@@ -1,4 +1,4 @@
-use reatk_b1_4c0000b_draft::m01::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m01::*;
 use std::cell::RefCell;
 
 #[test]
@@ -137,7 +137,7 @@ fn scan_stream_paths() {
 }
 
 // ---- m02 ----
-use reatk_b1_4c0000b_draft::m02::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m02::*;
 use std::cell::Cell;
 
 #[test]
@@ -258,7 +258,7 @@ fn grid_point_math() {
 }
 
 // ---- m03 ----
-use reatk_b1_4c0000b_draft::m03::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m03::*;
 
 #[test]
 fn recompute_normals_gate_and_accumulate() {
@@ -396,7 +396,7 @@ fn locked_publish_match() {
 }
 
 // ---- m04 ----
-use reatk_b1_4c0000b_draft::m04::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m04::*;
 
 #[test]
 fn call_current_and_flags() {
@@ -503,7 +503,7 @@ fn update_fade_paths() {
 }
 
 // ---- m05 ----
-use reatk_b1_4c0000b_draft::m05::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m05::*;
 
 fn cell(interior: bool) -> CellFields {
     CellFields { flags: 1, fdc: 2, fd8: 3, f4c: 4.0, interior,
@@ -634,7 +634,7 @@ fn create_scratch_texture_flow() {
 }
 
 // ---- m06 ----
-use reatk_b1_4c0000b_draft::m06::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m06::*;
 
 #[test]
 fn locked_collect_filters() {
@@ -734,8 +734,8 @@ fn gated_runtime_value_shifts() {
 }
 
 // ---- m07 ----
-use reatk_b1_4c0000b_draft::m07::*;
-use reatk_b1_4c0000b_draft::m04::PtrArray;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m07::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m04::PtrArray;
 
 #[test]
 fn locked_dispatch_items_calls() {
@@ -856,7 +856,7 @@ fn geom_data_construct_defaults() {
 }
 
 // ---- m08 ----
-use reatk_b1_4c0000b_draft::m08::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m08::*;
 
 #[test]
 fn forwards_and_locked_process() {
@@ -975,7 +975,7 @@ fn normalize_weights_picks() {
 }
 
 // ---- m09 ----
-use reatk_b1_4c0000b_draft::m09::*;
+use fo3_gamebryo_core::reatk_b1_4c0000b::m09::*;
 
 #[test]
 fn color_out_b_shift1() {
