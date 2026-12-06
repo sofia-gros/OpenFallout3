@@ -17,6 +17,7 @@ pub mod scda;
 pub mod scda_table;
 pub mod opcodes;
 pub mod parser;
+pub mod query;
 pub mod quest;
 pub mod vm;
 
