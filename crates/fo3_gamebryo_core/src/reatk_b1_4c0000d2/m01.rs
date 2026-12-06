@@ -1,5 +1,5 @@
 //! 0x004d70f0 (422 lines) and 0x004d5390 (451 lines).
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d2::{push, Ev};
 
 // ---- 0x004d70f0: walk the inner list, acting on items that fail the check
 // and whose data byte at offset 4 is not '%' (0x25).

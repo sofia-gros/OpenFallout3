@@ -1,7 +1,7 @@
 //! 0x004c7dd0 (429 lines): blend two effect data sets by t and push the
 //! results to the effect manager. Null data pointers fall back to the
 //! shared default data set (modelled by the caller passing it in).
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d2::{push, Ev};
 
 #[derive(Clone)]
 pub struct EffectData {

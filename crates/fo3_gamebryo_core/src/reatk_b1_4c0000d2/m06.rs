@@ -1,6 +1,6 @@
 //! Chunk payload handlers for 0x004d0b80 (normals / colors / heights).
-use crate::m05::{HeightRecord, LandSeams, LandState};
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d2::m05::{HeightRecord, LandSeams, LandState};
+use crate::reatk_b1_4c0000d2::{push, Ev};
 
 pub fn apply_normals(
     land: &mut LandState,
@@ -65,7 +65,7 @@ pub fn apply_heights(
     push(ev, "read_heights".into());
     let mut base_offset = rec.base_offset;
     if endian_swap {
-        base_offset = f32::from_bits(crate::m05::swap32(base_offset.to_bits()));
+        base_offset = f32::from_bits(crate::reatk_b1_4c0000d2::m05::swap32(base_offset.to_bits()));
     }
     let data = land.data.as_mut().unwrap();
     data.extents = (3.4028234663852886e38f32, -3.4028234663852886e38f32);

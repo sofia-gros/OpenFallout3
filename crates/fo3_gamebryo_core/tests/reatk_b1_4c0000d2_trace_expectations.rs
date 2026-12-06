@@ -1,12 +1,12 @@
 // Trace-derived expectations, written from the canon bodies before the
 // implementation. Seams are scripted closures; expected event order and
 // values come only from reading the bodies.
-use reatk_b1_4c0000d2_draft::m01::*;
-use reatk_b1_4c0000d2_draft::m02::*;
-use reatk_b1_4c0000d2_draft::m03::*;
-use reatk_b1_4c0000d2_draft::m04::*;
-use reatk_b1_4c0000d2_draft::m05::*;
-use reatk_b1_4c0000d2_draft::Ev;
+use fo3_gamebryo_core::reatk_b1_4c0000d2::m01::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d2::m02::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d2::m03::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d2::m04::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d2::m05::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d2::Ev;
 
 #[test]
 fn walk_gate() {

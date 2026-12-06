@@ -1,6 +1,6 @@
 //! 0x004d0b80 (487 lines): load a land record from a subrecord file,
 //! dispatching on chunk tags. Chunk payload handlers live in m06.
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d2::{push, Ev};
 use std::collections::VecDeque;
 
 pub const TAG_DATA: u32 = 0x4154_4144;
@@ -188,21 +188,21 @@ fn load_inner(
             TAG_VNML => {
                 if loaded && (land.land_flags & 1) != 0 {
                     if let Some(normals) = &chunk.normals {
-                        crate::m06::apply_normals(land, normals, seams, ev);
+                        crate::reatk_b1_4c0000d2::m06::apply_normals(land, normals, seams, ev);
                     }
                 }
             }
             TAG_VCLR => {
                 if loaded && (land.land_flags & 2) != 0 {
                     if let Some(colors) = &chunk.colors {
-                        crate::m06::apply_colors(land, colors, ev);
+                        crate::reatk_b1_4c0000d2::m06::apply_colors(land, colors, ev);
                     }
                 }
             }
             TAG_VHGT => {
                 if loaded && (land.land_flags & 1) != 0 {
                     if let Some(rec) = &chunk.heights {
-                        crate::m06::apply_heights(land, rec, file.endian_swap, seams, &mut heights, ev);
+                        crate::reatk_b1_4c0000d2::m06::apply_heights(land, rec, file.endian_swap, seams, &mut heights, ev);
                     }
                 }
             }

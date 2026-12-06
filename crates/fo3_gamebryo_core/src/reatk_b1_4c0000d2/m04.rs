@@ -1,7 +1,7 @@
 //! 0x004d9bd0 (485 lines): load a cell: warning-state bookkeeping, name
 //! release, length report, lighting template resolution, then initialise
 //! every contained reference and mesh.
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d2::{push, Ev};
 
 pub struct WorldInfo {
     pub form_id: u32,
