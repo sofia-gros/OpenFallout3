@@ -56,6 +56,14 @@ pub mod barter;
 pub mod container;
 pub mod conv;
 pub mod gamepad;
+pub mod g1a;
+pub mod g1b;
+pub mod g1c;
+pub mod g1d;
+pub mod g1e;
+pub mod g1f;
+pub mod g1g;
+pub mod g1h;
 pub mod hacking;
 pub mod hk_string_ptr;
 pub mod ini;
@@ -104,3 +112,6 @@ pub mod tile_accessors;
 pub mod menu_accessors;
 pub mod display_accessors; 
 pub mod exit_cleanup_thunks;
+
+#[cfg(test)]
+mod tests_reatk_b1_620000;
