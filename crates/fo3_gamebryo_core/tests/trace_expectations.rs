@@ -1,9 +1,9 @@
 //! トレース先行テスト: 期待値は各正典本体の計算トレースから実装より先に確定した。
-use reatk_b1_680000d::m01::*;
-use reatk_b1_680000d::m02::*;
-use reatk_b1_680000d::m03::*;
-use reatk_b1_680000d::m04::*;
-use reatk_b1_680000d::m05::*;
+use fo3_gamebryo_core::reatk_b1_680000d::m01::*;
+use fo3_gamebryo_core::reatk_b1_680000d::m02::*;
+use fo3_gamebryo_core::reatk_b1_680000d::m03::*;
+use fo3_gamebryo_core::reatk_b1_680000d::m04::*;
+use fo3_gamebryo_core::reatk_b1_680000d::m05::*;
 
 // ---- 0068f0d0: 同部位マージは meter=最小・hit=最大、表示は95上限 ----
 #[test]
