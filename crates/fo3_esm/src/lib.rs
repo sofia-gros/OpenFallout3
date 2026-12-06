@@ -121,3 +121,18 @@ pub use types::{
 mod reader_tests;
 
 pub mod form_accessors; 
+
+pub mod nw_b107_01_init;
+pub mod nw_b107_02_value;
+pub mod nw_b107_03_compare;
+pub mod nw_b107_04_listwalk;
+pub mod nw_b107_05_serial;
+pub mod nw_b107_06_effect;
+pub mod nw_b107_07_extra_core;
+pub mod nw_b107_08_extra_get;
+pub mod nw_b107_09_extra_big;
+pub mod nw_b107_10_misc;
+
+/// 呼び出し順序を記録するイベント (シーム呼び出しの観測用)。
+pub type Event = &'static str;
+pub fn push(events: &mut Vec<Event>, e: Event) { events.push(e); }
