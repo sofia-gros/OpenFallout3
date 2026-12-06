@@ -127,19 +127,29 @@ fn array_remove_shrink_halves_small_capacity() {
 
 #[test]
 fn scroll_count_branches() {
-    // remaining が elapsed の内側: progress = rand*(elapsed-remaining)/elapsed、n=round+1、n>2 のみ採用。
+    // remaining が elapsed の内側: progress = 件数*(elapsed-remaining)/elapsed、n=round+1、n>2 なら n。
     let mut primary = tile_with(&[(0xfb0, 2.0)]);
     let mut secondary = FloatTile::default();
-    let c = scroll_step_count(Some(&mut primary), Some(&mut secondary), 4.0, 100, 200, || 5.0, |p| p as i32);
+    let c = scroll_step_count(Some(&mut primary), Some(&mut secondary), 4.0, 100, 200, || 5, |p| p as i32);
     assert_eq!(c, Some(3));
     assert_eq!(primary.get_float(100), (4.0 - 2.0) / 2.0);
     assert_eq!(secondary.get_float(200), 3.0);
-    // 条件外は count=2。
-    let mut primary = tile_with(&[(0xfb0, 9.0)]);
-    let c = scroll_step_count(Some(&mut primary), None, 4.0, 100, 200, || 0.0, |p| p as i32);
+    // 内側で n<=2 なら count=2 で刻み幅は (elapsed-remaining)/1。
+    let mut primary = tile_with(&[(0xfb0, 2.0)]);
+    let mut secondary = FloatTile::default();
+    let c = scroll_step_count(Some(&mut primary), Some(&mut secondary), 4.0, 100, 200, || 1, |p| p as i32);
     assert_eq!(c, Some(2));
+    assert_eq!(primary.get_float(100), 4.0 - 2.0);
+    assert_eq!(secondary.get_float(200), 2.0);
+    // 条件外は count=1 のまま: 主タイルへは書かず、副タイルへは 1 を書く。
+    let mut primary = tile_with(&[(0xfb0, 9.0)]);
+    let mut secondary = FloatTile::default();
+    let c = scroll_step_count(Some(&mut primary), Some(&mut secondary), 4.0, 100, 200, || 0, |p| p as i32);
+    assert_eq!(c, Some(1));
+    assert_eq!(primary.get_float(100), 0.0);
+    assert_eq!(secondary.get_float(200), 1.0);
     // primary なしは何もしない。
-    assert_eq!(scroll_step_count(None, None, 4.0, 100, 200, || 0.0, |p| p as i32), None);
+    assert_eq!(scroll_step_count(None, None, 4.0, 100, 200, || 0, |p| p as i32), None);
 }
 
 #[test]
