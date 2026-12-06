@@ -25,17 +25,13 @@ pub(crate) fn evaluate(
     context: &mut ExtractContext,
     outputs: &mut Vec<ExtractedValue>,
 ) -> bool {
-    let (ok, next) = extract_arguments(
+    extract_arguments(
         frame.parameters,
         frame.data,
-        *frame.offset,
-        frame.subject,
-        frame.container,
+        &mut *frame.offset,
         context,
         outputs,
-    );
-    *frame.offset = next;
-    ok
+    )
 }
 
 pub(crate) fn out_int(outputs: &[ExtractedValue], index: usize, initial: i32) -> i32 {
@@ -56,7 +52,7 @@ pub(crate) fn out_uint(outputs: &[ExtractedValue], index: usize, initial: u32) -
 
 pub(crate) fn out_byte_signed(outputs: &[ExtractedValue], index: usize, initial: i8) -> i8 {
     match outputs.get(index) {
-        Some(ExtractedValue::Byte(value)) => *value,
+        Some(ExtractedValue::Byte(value)) => *value as i8,
         Some(ExtractedValue::Integer(value)) => *value as i8,
         _ => initial,
     }
@@ -1417,17 +1413,17 @@ mod tests {
     use crate::extract_args::{ParameterDescriptor, ResolvedReference};
 
     fn int_params() -> Vec<ParameterDescriptor> {
-        vec![ParameterDescriptor {
-            parameter_type: 1,
-            reference_type: 0,
-        }]
+        vec![ParameterDescriptor { parameter_type: 1 }]
     }
 
     fn form_params() -> Vec<ParameterDescriptor> {
-        vec![ParameterDescriptor {
-            parameter_type: 3,
-            reference_type: 3,
-        }]
+        vec![ParameterDescriptor { parameter_type: 3 }]
+    }
+
+    fn make_type_table() -> Vec<crate::extract_args::ParameterTypeInfo> {
+        let mut table = vec![crate::extract_args::ParameterTypeInfo::default(); 4];
+        table[3].is_reference = true;
+        table
     }
 
     fn int_data(value: i32) -> Vec<u8> {
@@ -1442,18 +1438,23 @@ mod tests {
 
     fn make_context(compiled: bool) -> ExtractContext<'static> {
         ExtractContext {
-            type_table: Box::leak(Box::new([])),
+            type_table: Box::leak(Box::new(make_type_table())),
             script_compiled: compiled,
             resolve_reference: Box::leak(Box::new(|_| {
                 Some(ResolvedReference {
-                    reference: 0xAAAA,
                     form: 0xBBBB,
+                    form_type: 0,
+                    is_reference: true,
                 })
             })),
-            is_reference_form_type: Box::leak(Box::new(|_| false)),
+            is_reference_form_type: Box::leak(Box::new(|_| true)),
             cast_form: Box::leak(Box::new(|pointer, _| pointer)),
             book_enchantment: Box::leak(Box::new(|_| 0)),
-            parse_number: Box::leak(Box::new(|_, _| None)),
+            parse_number: Box::leak(Box::new(|data: &[u8], offset: &mut usize| {
+                let bytes: [u8; 4] = data[*offset..*offset + 4].try_into().ok()?;
+                *offset += 4;
+                Some(f64::from(i32::from_le_bytes(bytes)))
+            })),
             report_bad_type: Box::leak(Box::new(|_| {})),
         }
     }
@@ -1544,14 +1545,15 @@ mod tests {
     }
 
     #[test]
-    fn guarded_form_worker_skips_null_form() {
+    fn guarded_form_worker_skips_null_subject() {
         let params = form_params();
         let data = form_data();
         let mut offset = 0;
         let mut result = 0.0;
-        let mut context = make_context(false);
+        let mut context = make_context(true);
         let mut called = false;
         let mut frame = frame(Some(&params), &data, &mut offset, &mut result);
+        frame.subject = 0;
         let ok = cmd_00527b10(&mut frame, &mut context, &mut |_, _, _, _| {
             called = true;
             true
@@ -1619,17 +1621,14 @@ mod tests {
 
     #[test]
     fn abs_result_written() {
-        let params = vec![ParameterDescriptor {
-            parameter_type: 2,
-            reference_type: 0,
-        }];
+        let params = vec![ParameterDescriptor { parameter_type: 2 }];
         let mut data = vec![1u8, 0];
-        data.extend_from_slice(&(-2.5f32).to_le_bytes());
+        data.extend_from_slice(&(-2i32).to_le_bytes());
         let mut offset = 0;
         let mut result = 0.0;
         let mut context = make_context(true);
         let mut frame = frame(Some(&params), &data, &mut offset, &mut result);
         assert!(cmd_005302a0(&mut frame, &mut context));
-        assert_eq!(result, 2.5);
+        assert_eq!(result, 2.0);
     }
 }

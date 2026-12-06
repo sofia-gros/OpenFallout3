@@ -814,20 +814,31 @@ mod tests {
 
     fn context(compiled: bool) -> ExtractContext<'static> {
         ExtractContext {
-            type_table: Box::leak(Box::new([])),
+            type_table: Box::leak(Box::new(make_type_table())),
             script_compiled: compiled,
             resolve_reference: Box::leak(Box::new(|_| {
                 Some(ResolvedReference {
-                    reference: 0xAAAA,
                     form: 0xBBBB,
+                    form_type: 0,
+                    is_reference: true,
                 })
             })),
-            is_reference_form_type: Box::leak(Box::new(|_| false)),
+            is_reference_form_type: Box::leak(Box::new(|_| true)),
             cast_form: Box::leak(Box::new(|pointer, _| pointer)),
             book_enchantment: Box::leak(Box::new(|_| 0)),
-            parse_number: Box::leak(Box::new(|_, _| None)),
+            parse_number: Box::leak(Box::new(|data: &[u8], offset: &mut usize| {
+                let bytes: [u8; 4] = data[*offset..*offset + 4].try_into().ok()?;
+                *offset += 4;
+                Some(f64::from(i32::from_le_bytes(bytes)))
+            })),
             report_bad_type: Box::leak(Box::new(|_| {})),
         }
+    }
+
+    fn make_type_table() -> Vec<crate::extract_args::ParameterTypeInfo> {
+        let mut table = vec![crate::extract_args::ParameterTypeInfo::default(); 4];
+        table[3].is_reference = true;
+        table
     }
 
     fn frame<'a>(
@@ -849,10 +860,7 @@ mod tests {
 
     #[test]
     fn gate_uint_sets_result() {
-        let params = [ParameterDescriptor {
-            parameter_type: 1,
-            reference_type: 0,
-        }];
+        let params = [ParameterDescriptor { parameter_type: 1 }];
         let mut data = vec![1u8, 0];
         data.extend_from_slice(&3i32.to_le_bytes());
         let mut offset = 0;
@@ -870,18 +878,9 @@ mod tests {
     #[test]
     fn three_int_branch_prefers_first() {
         let params = [
-            ParameterDescriptor {
-                parameter_type: 1,
-                reference_type: 0,
-            },
-            ParameterDescriptor {
-                parameter_type: 1,
-                reference_type: 0,
-            },
-            ParameterDescriptor {
-                parameter_type: 1,
-                reference_type: 0,
-            },
+            ParameterDescriptor { parameter_type: 1 },
+            ParameterDescriptor { parameter_type: 1 },
+            ParameterDescriptor { parameter_type: 1 },
         ];
         let mut data = vec![3u8, 0];
         for v in [0i32, 99, 5] {
@@ -901,12 +900,9 @@ mod tests {
 
     #[test]
     fn bucket_selection_stores_sixteen() {
-        let params = [ParameterDescriptor {
-            parameter_type: 2,
-            reference_type: 0,
-        }];
+        let params = [ParameterDescriptor { parameter_type: 2 }];
         let mut data = vec![1u8, 0];
-        data.extend_from_slice(&20.0f32.to_le_bytes());
+        data.extend_from_slice(&20i32.to_le_bytes());
         let mut offset = 0;
         let mut result = 0.0;
         let mut ctx = context(true);
@@ -928,17 +924,11 @@ mod tests {
     #[test]
     fn asin_family_inverse_degrees() {
         let params = [
-            ParameterDescriptor {
-                parameter_type: 2,
-                reference_type: 0,
-            },
-            ParameterDescriptor {
-                parameter_type: 1,
-                reference_type: 0,
-            },
+            ParameterDescriptor { parameter_type: 2 },
+            ParameterDescriptor { parameter_type: 1 },
         ];
         let mut data = vec![2u8, 0];
-        data.extend_from_slice(&1.0f32.to_le_bytes());
+        data.extend_from_slice(&1i32.to_le_bytes());
         data.extend_from_slice(&1i32.to_le_bytes());
         let mut offset = 0;
         let mut result = 0.0;
