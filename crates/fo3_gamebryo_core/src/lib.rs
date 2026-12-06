@@ -325,3 +325,22 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod g1a;
+pub mod g1b;
+pub mod g1c;
+pub mod g1d;
+pub mod g1d2;
+pub mod g1e;
+pub mod g1e2;
+pub mod g1f;
+pub mod g1g;
+pub mod g1g2;
+pub mod g1h;
+pub mod g1i;
+pub mod g1i2;
+pub mod g1i3;
+pub mod g1i_tables;
+pub mod g1i_tables2;
+pub mod g1j;
+pub mod g1j2;
