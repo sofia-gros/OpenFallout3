@@ -325,3 +325,12 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b123_av;
+pub mod b123_lists;
+pub mod b123_small;
+pub mod b123_state;
+pub mod b123_state2;
+pub mod b123_proc2;
+pub mod b123_proc3;
+pub mod b123_proc4;
