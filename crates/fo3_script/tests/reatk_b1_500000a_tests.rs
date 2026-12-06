@@ -1,7 +1,7 @@
-use reatk_b1_500000a::batch_a::*;
-use reatk_b1_500000a::batch_b::*;
-use reatk_b1_500000a::batch_c::*;
-use reatk_b1_500000a::batch_d::*;
+use fo3_script::batch_a::*;
+use fo3_script::batch_b::*;
+use fo3_script::batch_c::*;
+use fo3_script::batch_d::*;
 
 #[test]
 fn d_weather_count() {
