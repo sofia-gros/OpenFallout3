@@ -1,8 +1,8 @@
 // Tests for 0x00737460. Expectations written from MAPPING.md 2.1/4 only.
-use crate::layout::HIGH_PROCESS;
-use crate::m1_pick::{pick_attack, total_weight};
-use crate::m1_weapon::{use_weapon_package, DetectNode, WeaponInputs, WeaponState};
-use crate::model::Obj;
+use crate::process_vtable_layout::HIGH_PROCESS;
+use crate::process_use_weapon_pick::{pick_attack, total_weight};
+use crate::process_use_weapon::{use_weapon_package, DetectNode, WeaponInputs, WeaponState};
+use crate::process_model::Obj;
 use std::cell::RefCell;
 
 fn base() -> (WeaponInputs, WeaponState) {

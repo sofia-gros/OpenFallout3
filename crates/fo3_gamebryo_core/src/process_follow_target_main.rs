@@ -5,9 +5,9 @@
 // Object tokens are i64 state values (0 = none); comparisons against the
 // player token are supplied booleans.
 
-use crate::m2_branches::{flag_b_branch, no_flag_b_branch};
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_follow_target_branches::{flag_b_branch, no_flag_b_branch};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct FollowTargetInputs {
     pub time_pred: f32, // global clock predicate result

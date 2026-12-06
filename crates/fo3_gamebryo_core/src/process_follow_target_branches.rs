@@ -2,8 +2,8 @@
 // 13/14). Split from m2_follow_target.rs only for the module size rule;
 // the call order is exactly the canon order.
 
-use crate::m2_follow_target::{FollowTargetInputs, FollowTargetState};
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_follow_target_main::{FollowTargetInputs, FollowTargetState};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 fn setup_sequence(seam: Seam, obj: &mut Obj, _actor: &mut Obj, _inp: &FollowTargetInputs, st: &mut FollowTargetState) {
     st.flag375 = true;
@@ -125,7 +125,7 @@ pub fn flag_b_branch(seam: Seam, obj: &mut Obj, actor: &mut Obj, inp: &FollowTar
                     vdispatch(seam, obj, 0x284, &[-1]);
                 } else if st.data != 0 {
                     vdispatch(seam, obj, 0x12c, &[0]);
-                    crate::tagged::tagged(seam, obj, 10, &[st.data]);
+                    crate::process_named_seams::tagged(seam, obj, 10, &[st.data]);
                     st.data = 0;
                 }
                 if st.target != 0 {
@@ -164,7 +164,7 @@ pub fn no_flag_b_branch(seam: Seam, obj: &mut Obj, actor: &mut Obj, inp: &Follow
                     if st.count58 <= inp.data_unkc {
                         vdispatch(seam, obj, 0x288, &[1]);
                     }
-                    crate::tagged::tagged(seam, obj, 10, &[st.data]);
+                    crate::process_named_seams::tagged(seam, obj, 10, &[st.data]);
                     st.data = 0;
                     vdispatch(seam, obj, 0x12c, &[0]);
                 }

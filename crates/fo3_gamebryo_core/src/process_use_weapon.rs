@@ -3,9 +3,9 @@
 // 5=FaceTarget 6=FindEntry 7=ShootWeapon 8=PowerCheck. Self virtual calls
 // use vdispatch (canon byte offsets); addressed calls use seam_call.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::m1_pick::{pick_attack, total_weight};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_use_weapon_pick::{pick_attack, total_weight};
+use crate::process_named_seams::tagged;
 
 #[derive(Clone, Copy)]
 pub struct DetectNode {

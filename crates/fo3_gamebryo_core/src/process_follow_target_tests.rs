@@ -1,7 +1,7 @@
 // Tests for 0x00734b00. Expectations written from MAPPING.md 2.2/4 only.
-use crate::layout::HIGH_PROCESS;
-use crate::m2_follow_target::{follow_target, FollowTargetInputs, FollowTargetState};
-use crate::model::Obj;
+use crate::process_vtable_layout::HIGH_PROCESS;
+use crate::process_follow_target_main::{follow_target, FollowTargetInputs, FollowTargetState};
+use crate::process_model::Obj;
 use std::cell::RefCell;
 
 fn base() -> (FollowTargetInputs, FollowTargetState) {
