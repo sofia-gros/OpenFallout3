@@ -1,10 +1,10 @@
 //! トレースだけから書いた期待値（実装前に原典本体の計算トレースから導出）。
-use reatk_b1_6e0000b::m01::*;
-use reatk_b1_6e0000b::m06::*;
-use reatk_b1_6e0000b::m07::*;
-use reatk_b1_6e0000b::m08::*;
-use reatk_b1_6e0000b::m09::*;
-use reatk_b1_6e0000b::m10::*;
+use fo3_gamebryo_core::reatk_b1_6e0000b::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000b::m06::*;
+use fo3_gamebryo_core::reatk_b1_6e0000b::m07::*;
+use fo3_gamebryo_core::reatk_b1_6e0000b::m08::*;
+use fo3_gamebryo_core::reatk_b1_6e0000b::m09::*;
+use fo3_gamebryo_core::reatk_b1_6e0000b::m10::*;
 
 #[test]
 fn typed_child_requires_type39_and_flag() {
