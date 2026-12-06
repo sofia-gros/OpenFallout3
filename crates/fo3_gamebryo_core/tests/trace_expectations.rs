@@ -1,14 +1,14 @@
 // Trace-expectation tests for lane S2-REATK-B1-11B.
 // Every expected value is derived in MAPPING.md's derivation table before
 // any test run.
-use reatk_b1_7e0000b_draft::b01::*;
-use reatk_b1_7e0000b_draft::b02::*;
-use reatk_b1_7e0000b_draft::b03::*;
-use reatk_b1_7e0000b_draft::b04::*;
-use reatk_b1_7e0000b_draft::b05::*;
-use reatk_b1_7e0000b_draft::b06::*;
-use reatk_b1_7e0000b_draft::b07::*;
-use reatk_b1_7e0000b_draft::b08::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b01::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b02::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b03::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b04::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b05::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b06::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b07::*;
+use fo3_gamebryo_core::reatk_b1_7e0000b::b08::*;
 
 // ---------- b01 ----------
 #[test]
