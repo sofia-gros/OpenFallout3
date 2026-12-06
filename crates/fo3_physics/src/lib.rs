@@ -246,3 +246,7 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b061_physics_g028;
+pub mod b061_vec_inertia;
+#[cfg(test)]
+mod b061_tests;

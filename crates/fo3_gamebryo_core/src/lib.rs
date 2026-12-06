@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b061_hull_g352;
+pub mod b061_index_g352;
+pub mod b061_staging2_g351;
+pub mod b061_staging_g351;
+pub mod b061_vec_inertia;
+#[cfg(test)]
+mod b061_tests;
