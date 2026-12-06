@@ -325,3 +325,20 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b039_blend;
+pub mod b039_blend_weights;
+pub mod b039_blend_io;
+pub mod b039_float_data;
+pub mod b039_key_window;
+pub mod b039_rot_data;
+pub mod b039_obb;
+pub mod b039_obb_collide;
+pub mod b039_obb_tree;
+pub mod b039_obb_build;
+pub mod b039_obb_intersect;
+pub mod b039_alpha;
+pub mod b039_fog;
+pub mod b039_agd;
+pub mod b039_image;
+pub mod b039_image_convert;
