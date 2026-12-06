@@ -246,3 +246,6 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b052_matrix4;
+#[cfg(test)]
+mod b052_matrix4_tests;

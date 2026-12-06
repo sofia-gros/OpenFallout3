@@ -325,3 +325,9 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b052_globalfunc;
+pub mod b052_pathcontroller;
+pub mod b052_texture_effect;
+pub mod b052_psysdata;
+#[cfg(test)]
+mod b052_tests;
