@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod g4_terrain;
+pub mod g5_tree;
+#[cfg(test)]
+mod tests_b1_13c;

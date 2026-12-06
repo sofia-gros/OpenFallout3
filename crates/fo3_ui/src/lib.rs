@@ -104,3 +104,9 @@ pub mod tile_accessors;
 pub mod menu_accessors;
 pub mod display_accessors; 
 pub mod exit_cleanup_thunks;
+
+pub mod g1_ui;
+pub mod g2_fade;
+pub mod g5_card;
+#[cfg(test)]
+mod tests_b1_13c;
