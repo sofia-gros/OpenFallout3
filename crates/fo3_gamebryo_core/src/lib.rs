@@ -325,3 +325,12 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b042_obb_leaf;
+pub mod b042_obb_contact;
+pub mod b042_billboard;
+pub mod b042_billboard_rot;
+pub mod b042_lod;
+pub mod b042_cube;
+pub mod b042_strips;
+pub mod b042_shape;
+pub mod b042_collider;
