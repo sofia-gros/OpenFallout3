@@ -7,6 +7,11 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b063_transform_agent;
+pub mod b063_wavelet;
+pub mod b063_wavelet_decode;
+pub mod b063_world;
+pub mod b063_world_stream;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
