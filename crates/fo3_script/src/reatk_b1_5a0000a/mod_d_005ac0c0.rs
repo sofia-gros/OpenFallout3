@@ -1,5 +1,4 @@
 //! Group D drafts: 0x005ac0c0, 0x005a0330, 0x005bf8e0.
-use crate::mod_a::Point3;
 
 // ---------- 0x005ac0c0 ----------
 pub const TAG_SCDA: u32 = 0x4144_4353;

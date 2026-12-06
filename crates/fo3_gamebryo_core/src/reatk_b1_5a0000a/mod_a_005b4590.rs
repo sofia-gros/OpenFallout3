@@ -1,4 +1,15 @@
 // ---------- 0x005b4590 ----------
+// FIN adjustment (disclosed in STATUS): Point3 is defined in the
+// 005bd410 segment (fo3_navigation); fo3_gamebryo_core cannot depend
+// on fo3_navigation (dependency runs the other way), so this segment
+// carries a local definition with identical fields/derives.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Point3 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+}
+
 pub struct SoundSettings {
     pub first: Option<u32>,
     pub second: Option<u32>,

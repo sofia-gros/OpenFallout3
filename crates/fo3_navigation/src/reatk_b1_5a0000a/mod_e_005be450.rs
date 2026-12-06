@@ -1,5 +1,5 @@
 //! Group E drafts: 0x005be450, 0x005b5ea0, 0x005bf670, 0x005a85f0.
-use crate::mod_a::Point3;
+use crate::reatk_b1_5a0000a::mod_a_005bd410::Point3;
 
 // ---------- 0x005be450 ----------
 #[derive(Clone)]

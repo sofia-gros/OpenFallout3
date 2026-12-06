@@ -1,4 +1,5 @@
 // ---------- 0x005bf8e0 ----------
+use crate::reatk_b1_5a0000a::mod_a_005bd410::Point3;
 pub struct GridSeams {
     pub dim: u32,
     pub cell_w: f32,
