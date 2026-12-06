@@ -36,3 +36,6 @@ pub use payload::{QuestBlock, ScriptBlock, ScriptVar, ScriptVarValue};
 pub use record::{ChangeRecord, QUEST_TYPE_INDEX};
 pub use state::{EngineSaveState, QuestSaveState, SaveMeta};
 pub mod load_save_accessors; 
+
+pub mod wv_b18_blk6c_a;
+pub mod wv_b18_blk6c_b;
