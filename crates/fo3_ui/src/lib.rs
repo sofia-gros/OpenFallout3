@@ -104,3 +104,16 @@ pub mod tile_accessors;
 pub mod menu_accessors;
 pub mod display_accessors; 
 pub mod exit_cleanup_thunks;
+pub mod nw_b111_cmp;
+pub mod nw_b111_core;
+pub mod nw_b111_extra;
+pub mod nw_b111_partial_01;
+pub mod nw_b111_partial_02;
+pub mod nw_b111_partial_03;
+pub mod nw_b111_partial_04;
+pub mod nw_b111_partial_05;
+pub mod nw_b111_partial_06;
+pub mod nw_b111_partial_07;
+pub mod nw_b111_partial_08;
+#[cfg(test)]
+mod nw_b111_tests;
