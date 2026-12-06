@@ -3,6 +3,7 @@
 //! Gamebryo 2.6 の基本データ型、トランスフォーム計算、バウンディングボリュームの定義。
 //! 参照元: Gamebryo 2.6 SDK NiTransform, NiBound, NiAVObject
 
+pub mod reatk_b1_5c0000;
 pub mod scene_graph;
 pub mod geometry;
 pub mod skin_partition;
