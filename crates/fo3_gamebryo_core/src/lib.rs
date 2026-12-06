@@ -325,3 +325,13 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b032_alpha;
+pub mod b032_palette;
+pub mod b032_particle_meshes;
+pub mod b032_particle_meshes_data;
+pub mod b032_pixel_data;
+pub mod b032_screen_texture;
+pub mod b032_spotlight;
+pub mod b032_psys_modifier;
+pub mod b032_airfield;
