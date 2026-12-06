@@ -246,3 +246,7 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b046_vec4;
+pub use b046_vec4::Vec4;
+pub mod b046_havok_agents;
+pub mod b046_hull;

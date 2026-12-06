@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b046_vec4;
+pub use b046_vec4::Vec4;
+pub mod b046_rotation;
+pub mod b046_twins;
+pub mod b046_blk;
