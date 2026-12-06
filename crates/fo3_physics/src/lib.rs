@@ -246,3 +246,11 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod b014_havok_math;
+pub mod b014_havok_constraint;
+pub mod b014_havok_motion;
+pub mod b014_havok_gjk;
+pub mod b014_havok_gjk_b;
+pub mod b014_havok_chain;
+pub mod b014_havok_gjk_c;

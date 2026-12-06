@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b014_game_a;
+pub mod b014_game_b;
+pub mod b014_game_c;
+pub mod b014_game_a2;
+pub mod b014_game_bmp;
+pub mod b014_game_d;
