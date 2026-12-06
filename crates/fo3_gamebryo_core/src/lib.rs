@@ -325,3 +325,17 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod process_model;
+pub mod process_vtable_layout;
+pub mod process_named_seams;
+pub mod process_gate_use;
+pub mod process_detect;
+pub mod process_procedure;
+pub mod process_dialogue;
+pub mod process_travel;
+pub mod process_eat;
+pub mod process_dispatch_loop;
+
+#[cfg(test)]
+mod process_layout_tests;
