@@ -246,3 +246,18 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod hk_contact_setup;
+pub mod hk_world_build;
+pub mod hk_world_ops;
+pub mod hk_filter_cinfo;
+pub mod hk_query_dispatch;
+pub mod hk_lazy_create;
+pub mod hk_shape_bounds;
+pub mod hk_describe_build;
+pub mod hk_clone_raycast;
+pub mod hk_character_step;
+pub mod hk_capsule_surface;
+pub mod hk_proxy_elements;
+pub mod hk_describe_extra;
+pub mod hk_large_elements;

@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod gb_light_blend;
+pub mod gb_small_b105;
+pub mod env_snapshot;
