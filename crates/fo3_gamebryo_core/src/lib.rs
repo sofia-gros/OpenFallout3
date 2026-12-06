@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod blk78_values;
+pub mod blk78_goals;
+pub mod blk78_loops;
+pub mod blk78_calls;
