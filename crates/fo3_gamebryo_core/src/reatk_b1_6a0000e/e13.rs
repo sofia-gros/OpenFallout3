@@ -1,5 +1,5 @@
 //! 0x006a5010: 装備復元。リスト除去ヘルパを含む。
-use crate::e08::FormKind;
+use crate::reatk_b1_6a0000e::e08::FormKind;
 
 /// 復元リストのノード。
 #[derive(Clone, Copy, Debug, PartialEq)]
