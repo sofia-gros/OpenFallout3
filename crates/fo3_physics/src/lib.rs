@@ -9,7 +9,10 @@
 
 pub mod bhk_rigid;
 pub mod collision_layers;
+pub mod frustum;
 pub mod geometry_mesh;
+pub mod gjk;
+pub mod vec4;
 pub mod mopp;
 pub mod refr_runtime;
 pub mod rapier;

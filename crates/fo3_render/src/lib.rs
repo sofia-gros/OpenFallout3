@@ -21,6 +21,7 @@ pub mod image_convert;
 pub mod lighting;
 pub mod image_space_manager;
 pub mod lip;
+pub mod localmap;
 pub mod lod;
 pub mod particle_gpu;
 pub mod particle_mesh_emitter;
