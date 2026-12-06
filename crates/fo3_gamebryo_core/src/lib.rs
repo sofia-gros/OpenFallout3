@@ -325,3 +325,9 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b089_simple;
+pub mod b089_factories;
+pub mod b089_refinit;
+pub mod b089_arrays;
+pub mod b089_stream_a;
+pub mod b089_stream_b;
