@@ -244,5 +244,12 @@ mod tests {
     }
 }
 pub mod character_controller;
-pub mod havok_accessors; 
+pub mod havok_accessors;
+pub mod havok_b009_collide_a;
+pub mod havok_b009_collide_b;
+pub mod havok_b009_mopp;
+pub mod havok_b009_phantom;
+pub mod havok_b009_solver;
+pub mod havok_b009_staging;
+pub mod havok_b009_sweep;
 pub mod stdcall_noops;
