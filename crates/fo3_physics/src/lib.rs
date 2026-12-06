@@ -246,3 +246,6 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b072_math;
+pub mod b072_compat;
+pub mod b072_constraint;
