@@ -325,3 +325,11 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b055_shadow_list;
+pub mod b055_shadow_light;
+pub mod b055_staging_a;
+pub mod b055_staging_b;
+pub mod b055_staging_c;
+#[cfg(test)]
+mod b055_tests;
