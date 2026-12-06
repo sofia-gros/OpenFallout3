@@ -322,6 +322,9 @@ pub mod menu_dtors_extra;
 
 pub mod tes_small_form_dtors;
 pub mod misc_single_dtors;
+pub mod staging_m46_a;
+pub mod staging_m46_b;
+pub mod staging_m46_c;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
