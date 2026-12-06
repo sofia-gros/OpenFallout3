@@ -3,6 +3,7 @@
 
 use fo3_gamebryo_core::b134_geo::*;
 use fo3_gamebryo_core::b134_misc::*;
+use fo3_gamebryo_core::b134_misc2::*;
 use fo3_gamebryo_core::b134_wrap::*;
 
 fn p(x: f32, y: f32, z: f32) -> Point3 {
