@@ -323,5 +323,21 @@ pub mod menu_dtors_extra;
 pub mod tes_small_form_dtors;
 pub mod misc_single_dtors;
 pub mod magic_dtors;
+pub mod clamp_setters;
+pub mod equality_predicates;
+pub mod indirect_float_setters;
+pub mod init_store_ctors;
+pub mod init_store_ctors_more;
+pub mod global_triple_copy;
+pub mod global_subtract_notify;
+pub mod registration_init_stores;
+pub mod guarded_dispatch;
+pub mod guarded_dispatch_more;
+pub mod scalar_deleting_dtors;
+pub mod heap_block_guards;
+pub mod forwarding_calls;
+pub mod forwarding_calls_more;
+pub mod two_call_wrappers;
+
 
 pub mod combat_package_dtors;
