@@ -44,6 +44,17 @@
 
 pub mod ai_process;
 pub mod damage;
+pub mod g1a;
+pub mod g1b;
+pub mod g1c;
+pub mod g1d;
+pub mod g1e;
+pub mod g1f;
+pub mod g1g;
+pub mod g1h;
+pub mod g1i;
+pub mod g1j;
+pub mod g1k;
 pub mod explosion;
 pub mod hit;
 pub mod projectile;
@@ -52,6 +63,9 @@ pub mod settings;
 pub mod state;
 pub mod style;
 pub mod vats;
+
+/// B1-19 下書きモジュール群 (g1a..g1k) が参照する不透明 id 型 (原典ポインタ相当、0 = null)。
+pub type Id = u32;
 
 pub use damage::{
     apply_damage_resistance, arm_usability, condition_factor, condition_jam_factor,
