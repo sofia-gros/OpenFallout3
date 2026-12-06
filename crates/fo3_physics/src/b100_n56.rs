@@ -8,15 +8,15 @@ use crate::b100_world::HkArray;
 
 /// VA 009356e0 の段階シーム束。各段階は書き込んだバイト数を返す。
 pub struct N56Steps {
-    /// offset / scale の float 列書き込み（FUN_00935c10）。
+    /// offset / scale の float 列書き込み段階。
     pub write_floats: Box<dyn FnMut(&ReflObj, i32, i32) -> i32>,
-    /// 汎用書き込み（FUN_00935d90）。
+    /// 汎用書き込み段階。
     pub write_generic: Box<dyn FnMut(&ReflObj, i32) -> i32>,
-    /// 静的マスク書き込み（FUN_00935c90）。
+    /// 静的マスク書き込み段階。
     pub write_mask: Box<dyn FnMut(&ReflObj, i32) -> i32>,
-    /// ビット幅書き込み（FUN_00935e10）。最大値スロットを伴う。
+    /// ビット幅書き込み段階。最大値スロットを伴う。
     pub write_bitwidth: Box<dyn FnMut(&ReflObj, i32, i32) -> i32>,
-    /// 量子化データ書き込み（FUN_00935d10）。
+    /// 量子化データ書き込み段階。
     pub write_quantized: Box<dyn FnMut(&ReflObj, i32) -> i32>,
 }
 

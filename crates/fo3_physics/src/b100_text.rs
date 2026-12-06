@@ -174,7 +174,7 @@ pub struct HkStr {
 }
 
 /// VA 0093e980: 型情報から表示名を組み立てる。
-/// 型名引き（FUN_0093d880）と容量確保（FUN_00901e90）はシーム。
+/// 型名引き処理と容量確保処理はシーム。
 pub fn build_type_display_name(
     self_: &mut HkStr,
     type_: i32,

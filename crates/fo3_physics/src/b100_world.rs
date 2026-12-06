@@ -22,7 +22,7 @@ impl<T> HkArray<T> {
         self.capacity_and_flags & 0x3fff_ffff
     }
 
-    /// 満杯なら grow シームを呼び、要素を追加する（FUN_00901f10 相当はシーム）。
+    /// 満杯なら grow シームを呼び、要素を追加する（配列拡張処理相当はシーム）。
     pub fn push_grow(&mut self, v: T, grow: &mut dyn FnMut(&mut Self)) {
         if self.size() == self.capacity() {
             grow(self);

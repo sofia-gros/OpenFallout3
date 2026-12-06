@@ -78,7 +78,7 @@ pub fn copy_reach_bone(src_owner: &ReflObj, dst_owner: &mut ReflObj) {
 }
 
 /// VA 009349f0: keyframedBones の i32 配列の各値をビット集合へ立てる。
-/// ビット集合の容量拡張はシーム（grow）が担う（元実装の FUN_009b2130 相当）。
+/// ビット集合の容量拡張はシーム（grow）が担う（元実装の容量拡張処理相当）。
 pub fn keyframed_bones_to_bits(
     from: &ReflObj,
     to: &mut ReflObj,
@@ -285,7 +285,7 @@ pub fn reorder_mapping(obj: &mut ReflObj, other: &ReflObj) {
             }
         }
     }
-    // FUN_009234e0(span->data, order.data, order.size * 2) 相当のコピーの後、
+    // バイトコピー処理（order 全体を span へ写す）相当の後、
     // span->size = order.size となる
     obj.set_i16s("mapping", order);
 }
