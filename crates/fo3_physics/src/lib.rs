@@ -15,6 +15,8 @@ pub mod refr_runtime;
 pub mod rapier;
 pub mod traits;
 pub mod world_core;
+pub mod b049_simple_constraint_contact;
+pub mod b049_staging_simd;
 
 pub use collision_layers::layer_to_interaction_groups;
 pub use rapier::{

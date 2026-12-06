@@ -325,3 +325,6 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b049_twins_small;
+pub mod b049_flip_controller;
+pub mod b049_uv_controller;
