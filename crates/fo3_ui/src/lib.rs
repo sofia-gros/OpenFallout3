@@ -104,3 +104,6 @@ pub mod tile_accessors;
 pub mod menu_accessors;
 pub mod display_accessors; 
 pub mod exit_cleanup_thunks;
+pub mod b16_list_counts;
+pub mod b16_add_refresh;
+pub mod b16_misc62;
