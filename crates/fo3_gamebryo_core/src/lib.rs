@@ -325,3 +325,12 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b090_anim_convert;
+pub mod b090_controller;
+pub mod b090_factory;
+pub mod b090_hash_table;
+pub mod b090_interp;
+pub mod b090_refcount;
+pub mod b090_string_table;
+pub mod b090_texture;
