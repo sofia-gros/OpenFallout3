@@ -10,6 +10,11 @@ pub mod skin_partition;
 pub use glam::{Mat3, Mat4, Vec3};
 
 pub mod extra_data;
+pub mod b132_values;
+pub mod b132_calls;
+pub mod b132_list;
+pub mod b132_more;
+pub mod b132_more2;
 pub mod extra_data_net;
 pub mod geometry_data;
 pub mod texturing_property;
