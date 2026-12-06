@@ -325,3 +325,6 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b041_bone_lod;
+pub mod b041_collision;
+pub mod b041_small_twins;

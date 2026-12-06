@@ -246,3 +246,6 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b041_havok_staging;
+pub mod b041_mopp_mediator;
+pub mod b041_blk_e;
