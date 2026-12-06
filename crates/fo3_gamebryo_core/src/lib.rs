@@ -325,3 +325,18 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b018_havok_body;
+pub mod b018_shader;
+pub mod b018_extra_data;
+pub mod b018_form_load_a;
+pub mod b018_form_load_b;
+pub mod b018_weapon_load;
+pub mod b018_types_a;
+pub mod b018_anim;
+pub mod b018_havok_solver;
+pub mod b018_havok_solver2;
+pub mod b018_misc_ui;
+pub mod b018_small;
+pub mod b018_gpu;
+pub mod b018_form_load_c;
