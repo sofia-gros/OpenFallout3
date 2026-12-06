@@ -15,6 +15,11 @@ pub mod refr_runtime;
 pub mod rapier;
 pub mod traits;
 pub mod world_core;
+pub mod foot_placement;
+pub mod ik_common;
+pub mod two_joints;
+#[cfg(test)]
+mod tests_b16b;
 
 pub use collision_layers::layer_to_interaction_groups;
 pub use rapier::{
