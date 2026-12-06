@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod nw_b008_animation;
+pub mod nw_b008_collision;
+pub mod nw_b008_main;
+pub mod nw_b008_particle;
