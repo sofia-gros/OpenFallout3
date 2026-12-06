@@ -1,5 +1,5 @@
 //! Expectations written from the canon traces before/alongside the drafts.
-use reatk_b1_580000c_draft::{m01::*, m02::*, m03::*, m04::*};
+use fo3_combat::reatk_b1_580000c::{m01::*, m02::*, m03::*, m04::*};
 
 #[test]
 fn singleton_kept_when_flag_false() {
