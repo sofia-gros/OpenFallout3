@@ -325,3 +325,24 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod audio_scope;
+pub mod batch2;
+pub mod batch3;
+pub mod batch4;
+pub mod batch5;
+pub mod batch6;
+pub mod batch7;
+pub mod batch8;
+pub mod batch9;
+pub mod batch10;
+pub mod batch11;
+pub mod batch12;
+pub mod batch13;
+pub mod batch14;
+pub mod events;
+pub mod handles;
+pub mod paths;
+pub mod rng;
+pub mod small_a;
+pub mod small_b;
