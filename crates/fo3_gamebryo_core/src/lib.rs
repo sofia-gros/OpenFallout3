@@ -11,6 +11,22 @@ pub use glam::{Mat3, Mat4, Vec3};
 
 pub mod extra_data;
 pub mod extra_data_net;
+pub mod b138_seams;
+pub mod b138_rows_a;
+pub mod b138_rows_b;
+pub mod b138_rows_c;
+pub mod b138_rows_d;
+pub mod b138_rows_e;
+pub mod b138_rows_f;
+pub mod b138_rows_g;
+#[cfg(test)]
+mod b138_rows_c_tests;
+#[cfg(test)]
+mod b138_rows_d_tests;
+#[cfg(test)]
+mod b138_rows_e_tests;
+#[cfg(test)]
+mod b138_rows_f_tests;
 pub mod geometry_data;
 pub mod texturing_property;
 
