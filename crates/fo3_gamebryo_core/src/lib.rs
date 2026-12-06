@@ -325,3 +325,13 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b035_text_key_extra_data;
+pub mod b035_single_interp_controller;
+pub mod b035_transform_controller;
+pub mod b035_quaternion_interpolator;
+pub mod b035_default_palette;
+pub mod b035_drag_field_modifier;
+pub mod b035_bound_update_modifier;
+pub mod b035_bound_update_paths;
+pub mod b035_psys_collider;
