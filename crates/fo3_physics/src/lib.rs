@@ -15,6 +15,15 @@ pub mod refr_runtime;
 pub mod rapier;
 pub mod traits;
 pub mod world_core;
+pub mod nw_b094_vec;
+pub mod nw_b094_charctl;
+pub mod nw_b094_capsule;
+pub mod nw_b094_graph;
+pub mod nw_b094_ragdoll;
+pub mod nw_b094_shapebuild;
+pub mod nw_b094_controller;
+pub mod nw_b094_misc;
+pub mod nw_b094_seams;
 
 pub use collision_layers::layer_to_interaction_groups;
 pub use rapier::{
