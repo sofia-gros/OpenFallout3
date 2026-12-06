@@ -7,6 +7,13 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b037_agentnn;
+pub mod b037_chain;
+pub mod b037_dispatcher;
+pub mod b037_mopp_query;
+pub mod b037_mopp_vm;
+pub mod b037_motion;
+pub mod b037_staging_geom;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
