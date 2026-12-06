@@ -44,6 +44,20 @@
 
 pub mod ai_process;
 pub mod damage;
+pub mod nw_b106_actor_a;
+pub mod nw_b106_actor_b;
+pub mod nw_b106_actor_c;
+pub mod nw_b106_actor_d;
+pub mod nw_b106_anim;
+pub mod nw_b106_faction;
+pub mod nw_b106_init;
+pub mod nw_b106_lists;
+pub mod nw_b106_misc;
+pub mod nw_b106_perception;
+pub mod nw_b106_ray;
+pub mod nw_b106_relation;
+pub mod nw_b106_save_a;
+pub mod nw_b106_save_b;
 pub mod explosion;
 pub mod hit;
 pub mod projectile;
