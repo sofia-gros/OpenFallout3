@@ -7,6 +7,23 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod nw_b092_capsule;
+pub mod nw_b092_collide_a;
+pub mod nw_b092_collide_b;
+pub mod nw_b092_collide_c;
+pub mod nw_b092_mass_a;
+pub mod nw_b092_mass_b;
+pub mod nw_b092_mass_c;
+pub mod nw_b092_mass_d;
+pub mod nw_b092_motion;
+pub mod nw_b092_phantom;
+pub mod nw_b092_phantom_b;
+pub mod nw_b092_phantom_c;
+pub mod nw_b092_pose;
+pub mod nw_b092_ragdoll;
+pub mod nw_b092_skeleton;
+pub mod nw_b092_triangle;
+pub mod nw_b092_types;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
