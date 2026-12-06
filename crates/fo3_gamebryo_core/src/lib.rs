@@ -325,3 +325,15 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b016r_path;
+pub mod b016r_string_palette;
+pub mod b016r_poskey_dimmer;
+pub mod b016r_keyframe_manager;
+pub mod b016r_extra_data;
+pub mod b016r_lights_effects;
+pub mod b016r_culling_dismember;
+pub mod b016r_lines_node;
+pub mod b016r_trishape_render;
+pub mod b016r_vector_extra_data;
+pub mod b016r_particle_field;
