@@ -25,3 +25,17 @@ pub mod band_g_0056c580;
 pub mod band_g_0056f9b0;
 pub mod band_g_00572eb0;
 pub mod band_g_00576bf0;
+#[cfg(test)]
+mod tests_a;
+#[cfg(test)]
+mod tests_b;
+#[cfg(test)]
+mod tests_c;
+#[cfg(test)]
+mod tests_d;
+#[cfg(test)]
+mod tests_e;
+#[cfg(test)]
+mod tests_f;
+#[cfg(test)]
+mod tests_g;
