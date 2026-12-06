@@ -329,13 +329,13 @@ pub fn build_multi_control(value: i32, controls: &[i32]) -> (i32, Vec<i32>) {
 /// タイルのフェード（0067a5f0）。
 pub fn fade_tile(
     show: bool,
-    trait: i32,
+    trait_id: i32,
     alpha: f32,
     duration: f32,
     default_duration: f32,
     events: &mut dyn FnMut(&str, f32),
 ) {
-    let _trait = if trait == i32::MIN { -2 } else { trait };
+    let _trait = if trait_id == i32::MIN { -2 } else { trait_id };
     let duration = if duration < 0.0 { default_duration } else { duration };
     if show && alpha < 255.0 {
         events("fade", 255.0);
@@ -478,7 +478,7 @@ pub fn update_target_display(
     quest_shown: bool,
     events: &mut dyn FnMut(&str, String),
 ) {
-    if (flags >> 18) & 1 != 0 {
+    if (*flags >> 18) & 1 != 0 {
         *flags &= !0x40000;
         return;
     }

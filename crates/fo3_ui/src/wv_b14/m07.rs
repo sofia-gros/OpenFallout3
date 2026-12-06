@@ -305,7 +305,7 @@ pub fn close_menu(
     menu_present: bool,
     flags: u32,
     arg: u8,
-    check_a: &mut dyn FnMut() -> bool,
+    check_a: &mut dyn FnMut() -> i32,
     state_id: &mut dyn FnMut() -> i32,
     refresh_check: &mut dyn FnMut() -> bool,
     check_b: &mut dyn FnMut() -> bool,
@@ -316,7 +316,7 @@ pub fn close_menu(
     if !menu_present {
         return;
     }
-    if flags & 1 != 0 && check_a() && check_a() == state_id() {
+    if flags & 1 != 0 && check_a() != 0 && check_a() == state_id() {
         events("state_refresh", 0);
     }
     if !menu_present || refresh_check() {
