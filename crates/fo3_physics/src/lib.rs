@@ -7,6 +7,10 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b059_bv_agent;
+pub mod b059_save_contact;
+pub mod b059_staging;
+pub mod b059_welding;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
@@ -26,6 +30,9 @@ pub use traits::{CharacterState, InteractionRayHit, PhysicsBackend, RayIntersect
 pub use world_core::{
     GamebryoPendingAdds, PendingOperation, PhysicsSystemContents, WorldCore, WorldSettings,
 };
+
+#[cfg(test)]
+mod b059_tests;
 
 #[cfg(test)]
 mod tests {
