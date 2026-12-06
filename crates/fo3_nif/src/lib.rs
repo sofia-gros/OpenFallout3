@@ -8,6 +8,7 @@ pub mod bhk_runtime_dtors;
 pub mod blocks;
 pub mod collision;
 pub mod file;
+pub mod main_sdm;
 pub mod header;
 pub mod stream;
 pub mod stream_load_save;
