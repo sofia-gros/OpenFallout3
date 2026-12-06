@@ -7,6 +7,13 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b103_factories;
+pub mod b103_flip;
+pub mod b103_medium;
+pub mod b103_registry;
+pub mod b103_small;
+pub mod b103_vec4;
+pub mod b103_wrappers;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
