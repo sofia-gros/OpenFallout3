@@ -121,3 +121,5 @@ pub use types::{
 mod reader_tests;
 
 pub mod form_accessors; 
+
+pub mod bindata_unlock;
