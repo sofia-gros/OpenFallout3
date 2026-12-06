@@ -1,5 +1,5 @@
 //! 70-77行帯の後半: 適用・完了通知・選択・複写・対応づけ。
-use crate::{ev, Log};
+use super::{ev, Log};
 
 /// 適用側（0x00aad4e0）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

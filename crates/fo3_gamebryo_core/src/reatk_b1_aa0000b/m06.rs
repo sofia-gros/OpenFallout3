@@ -1,5 +1,5 @@
 //! 88-98行帯: 状態遷移・反復探索・収集・大きさ変更・放出・優先実行など。
-use crate::{ev, Log};
+use super::{ev, Log};
 
 /// 状態遷移対象（0x00aa5a60）。
 #[derive(Clone, Debug, Default, PartialEq)]

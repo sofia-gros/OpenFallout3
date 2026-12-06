@@ -1,5 +1,5 @@
 //! 70-77行帯: 投入・包み込み・深い等価・完了通知・選択など。
-use crate::{ev, Log};
+use super::{ev, Log};
 
 /// 投入側（0x00aa2a00）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

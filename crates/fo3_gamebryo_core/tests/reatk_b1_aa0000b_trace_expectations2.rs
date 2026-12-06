@@ -1,9 +1,9 @@
 //! トレース先行の期待値テスト（波B1-6b 後半 m04-m06）。
-use reatk_b1_aa0000b_draft::m04::*;
-use reatk_b1_aa0000b_draft::m08::*;
-use reatk_b1_aa0000b_draft::m05::*;
-use reatk_b1_aa0000b_draft::m06::*;
-use reatk_b1_aa0000b_draft::Log;
+use fo3_gamebryo_core::reatk_b1_aa0000b::m04::*;
+use fo3_gamebryo_core::reatk_b1_aa0000b::m08::*;
+use fo3_gamebryo_core::reatk_b1_aa0000b::m05::*;
+use fo3_gamebryo_core::reatk_b1_aa0000b::m06::*;
+use fo3_gamebryo_core::reatk_b1_aa0000b::Log;
 
 // ---- m04 ----
 #[test]

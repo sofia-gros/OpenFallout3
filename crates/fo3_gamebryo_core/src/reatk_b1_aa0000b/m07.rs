@@ -1,5 +1,5 @@
 //! 62-68行帯の後半: 破棄・フラグ木・親追加・表示・構築など。
-use crate::{ev, Log};
+use super::{ev, Log};
 
 /// スカラ削除対象（0x00aa51a0）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

@@ -1,5 +1,5 @@
 //! 50-56行帯: 複製・読み込み・ナビ複写・親追加・プール解放など。
-use crate::{ev, Log};
+use super::{ev, Log};
 
 /// 整数6つと小数1つを持つ複製対象（0x00ab6c60）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
