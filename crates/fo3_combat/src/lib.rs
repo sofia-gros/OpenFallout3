@@ -44,6 +44,7 @@
 
 pub mod ai_process;
 pub mod damage;
+pub mod high_process_ctor;
 pub mod explosion;
 pub mod hit;
 pub mod projectile;
@@ -51,6 +52,7 @@ pub mod rng;
 pub mod settings;
 pub mod state;
 pub mod style;
+pub mod target_predicate;
 pub mod vats;
 
 pub use damage::{
