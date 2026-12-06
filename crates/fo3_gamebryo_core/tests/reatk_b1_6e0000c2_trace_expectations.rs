@@ -1,11 +1,11 @@
-use reatk_b1_6e0000c2::m01::*;
-use reatk_b1_6e0000c2::m02::*;
-use reatk_b1_6e0000c2::m03::*;
-use reatk_b1_6e0000c2::m04::*;
-use reatk_b1_6e0000c2::m05::*;
-use reatk_b1_6e0000c2::m06::*;
-use reatk_b1_6e0000c2::m07::*;
-use reatk_b1_6e0000c2::m08::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m03::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m05::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m06::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m07::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c2::m08::*;
 
 #[test]
 fn geometry_fallback_order() {
