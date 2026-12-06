@@ -1,8 +1,8 @@
-use reatk_b1_460000e::reatk_b1_460000e::m02::*;
-use reatk_b1_460000e::reatk_b1_460000e::m06::*;
-use reatk_b1_460000e::reatk_b1_460000e::m08::*;
-use reatk_b1_460000e::reatk_b1_460000e::m10::*;
-use reatk_b1_460000e::reatk_b1_460000e::m11::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m02::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m06::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m08::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m10::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m11::*;
 
 #[test]
 fn anim_no_group_and_bad_type() {

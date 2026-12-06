@@ -1,9 +1,9 @@
-use reatk_b1_460000e::reatk_b1_460000e::m01::*;
-use reatk_b1_460000e::reatk_b1_460000e::m03::*;
-use reatk_b1_460000e::reatk_b1_460000e::m04::*;
-use reatk_b1_460000e::reatk_b1_460000e::m05::*;
-use reatk_b1_460000e::reatk_b1_460000e::m07::*;
-use reatk_b1_460000e::reatk_b1_460000e::m09::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m01::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m03::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m04::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m05::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m07::*;
+use fo3_gamebryo_core::reatk_b1_460000e::m09::*;
 
 #[test]
 fn unitize_threshold_and_scale() {
