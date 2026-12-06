@@ -1,5 +1,5 @@
 //! View caster ray query. Address (evidence): 0x00574540.
-use crate::measured_d::Vec3;
+use fo3_gamebryo_core::measured_d::Vec3;
 
 pub const FLT_MAX: f32 = 3.402_823_5e38;
 pub const HK2NI: f32 = 6.999_040_126_800_537;

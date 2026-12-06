@@ -14,6 +14,8 @@ pub mod extra_data_net;
 pub mod measured_d;
 pub mod measured_e;
 pub mod measured_f;
+#[cfg(test)]
+mod tests_c;
 pub mod geometry_data;
 pub mod texturing_property;
 
