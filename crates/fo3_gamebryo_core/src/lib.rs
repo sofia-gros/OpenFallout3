@@ -11,6 +11,9 @@ pub use glam::{Mat3, Mat4, Vec3};
 
 pub mod extra_data;
 pub mod extra_data_net;
+pub mod measured_d;
+pub mod measured_e;
+pub mod measured_f;
 pub mod geometry_data;
 pub mod texturing_property;
 
