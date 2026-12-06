@@ -246,3 +246,10 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod b048_collision_filter;
+pub mod b048_gjk;
+pub mod b048_gjk_simplex;
+pub mod b048_obb_geometry;
+pub mod b048_staging_display;
+pub mod b048_staging_shapes;
