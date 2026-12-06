@@ -1,0 +1,21 @@
+//! Wave B1-7c: category B holds, body size 101..=200 (43 bodies).
+pub mod m01;
+pub mod m02;
+pub mod m03;
+pub mod m04;
+pub mod m05;
+pub mod m06;
+pub mod m07;
+pub mod m08;
+pub mod m09;
+pub mod p02;
+pub mod p03;
+pub mod p04;
+pub mod p05;
+pub mod p06;
+pub mod p07;
+pub mod p08;
+pub mod p09;
+pub mod q03;
+pub mod q04;
+pub mod q08;
