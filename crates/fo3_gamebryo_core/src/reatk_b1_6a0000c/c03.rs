@@ -1,7 +1,7 @@
 //! Rows 0x006a8660, 0x006a8de0, 0x006aad90, 0x006ad840.
 //! Unidentified callees and globals are received as seams.
 
-use crate::Vec3f;
+use crate::reatk_b1_6a0000c::Vec3f;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ActorInfo {

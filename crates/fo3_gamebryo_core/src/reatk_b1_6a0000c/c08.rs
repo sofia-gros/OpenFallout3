@@ -1,7 +1,7 @@
 //! Rows 0x006bb970, 0x006bc360, 0x006bd420.
 //! Unidentified callees and globals are received as seams.
 
-use crate::Vec3f;
+use crate::reatk_b1_6a0000c::Vec3f;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NodeB {

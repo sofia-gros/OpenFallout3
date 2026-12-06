@@ -1,7 +1,7 @@
 //! Rows 0x006a2b50, 0x006a3990, 0x006a3a80, 0x006a4010.
 //! Unidentified callees and globals are received as seams.
 
-use crate::ListEntry;
+use crate::reatk_b1_6a0000c::ListEntry;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordInfo {
