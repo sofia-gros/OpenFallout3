@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b077_small;
+pub mod b077_effects;
+pub mod b077_effects_b;
+pub mod b077_clump;
+pub mod b077_render;
+pub mod b077_shader;
