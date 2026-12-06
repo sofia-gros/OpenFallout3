@@ -51,6 +51,9 @@ pub mod merged;
 pub mod plugin_file;
 pub mod query;
 pub mod reader;
+pub mod wv_b22_misc_stats;
+#[cfg(test)]
+mod wv_b22_misc_tests;
 pub mod records;
 pub mod subrecord;
 pub mod types;

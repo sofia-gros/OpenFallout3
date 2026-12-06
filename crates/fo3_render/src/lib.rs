@@ -21,6 +21,9 @@ pub mod image_convert;
 pub mod lighting;
 pub mod image_space_manager;
 pub mod lip;
+pub mod wv_b22_lip_weights;
+#[cfg(test)]
+mod wv_b22_lip_tests;
 pub mod lod;
 pub mod particle_gpu;
 pub mod particle_mesh_emitter;
