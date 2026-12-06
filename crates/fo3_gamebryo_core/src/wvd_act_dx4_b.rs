@@ -3,7 +3,9 @@
 
 use crate::wvd_model::{seam_call, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
 
-pub use crate::wvd_act_dx4::{alloc_construct, alloc_construct_unstated, INSTALL_A, INSTALL_B, INSTALL_HELPER};
+pub use crate::wvd_act_dx4::{
+    alloc_construct, alloc_construct_unstated, FORMAT, INSTALL_A, INSTALL_B, INSTALL_HELPER,
+};
 
 /// 0x00797ac0 - when the data entry for the index exists (data at
 /// owner +0x9c, entries from data +0x158), construct the entry object

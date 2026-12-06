@@ -208,6 +208,7 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
+    #[test]
     fn act_7979b0_sets_state_before_install() {
         let mut seam = |_c: u32, _o: &mut Obj, _a: &[i64]| -> i64 { 0x800 };
         let mut actor = Obj::new(None);

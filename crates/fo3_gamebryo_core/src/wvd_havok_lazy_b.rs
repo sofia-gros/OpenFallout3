@@ -156,5 +156,4 @@ mod tests {
         assert_eq!(log.borrow().len(), n, "no seam calls on the cached path");
     }
 
-    #[test]
 }

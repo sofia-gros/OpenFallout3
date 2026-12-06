@@ -327,6 +327,7 @@ mod tests {
         (RefCell::new(Vec::new()), Obj::new(None))
     }
 
+    #[test]
     fn lazy_attach_only_when_parent_present() {
         let (log, mut o) = seam_log();
         let mut seam = |c: u32, _o: &mut Obj, a: &[i64]| -> i64 {

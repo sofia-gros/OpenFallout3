@@ -345,6 +345,7 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
+    #[test]
     fn misc_943e20_only_when_unowned_and_inner_present() {
         let log = RefCell::new(Vec::new());
         let mut seam = |c: u32, _o: &mut Obj, a: &[i64]| -> i64 {

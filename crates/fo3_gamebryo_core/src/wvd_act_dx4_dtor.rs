@@ -125,5 +125,4 @@ mod tests {
         assert_eq!(log.borrow()[2], HEAP_FREE);
     }
 
-    #[test]
 }

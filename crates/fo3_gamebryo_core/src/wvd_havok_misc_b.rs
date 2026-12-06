@@ -376,5 +376,4 @@ mod tests {
         assert_eq!(result.word(0x08), 0, "version < 2 clears the result word");
     }
 
-    #[test]
 }
