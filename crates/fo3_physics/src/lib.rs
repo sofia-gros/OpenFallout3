@@ -246,3 +246,6 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod b054_havok_contact;
+pub mod b054_havok_gsk;

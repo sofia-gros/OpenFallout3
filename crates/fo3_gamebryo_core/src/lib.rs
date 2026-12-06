@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b054_sphere_bv;
+pub mod b054_camera;
+pub mod b054_switch_node;
