@@ -6,6 +6,10 @@
 pub mod scene_graph;
 pub mod geometry;
 pub mod skin_partition;
+pub mod b134_geo;
+pub mod b134_misc;
+pub mod b134_wrap;
+pub mod b134_wrap2;
 
 pub use glam::{Mat3, Mat4, Vec3};
 
