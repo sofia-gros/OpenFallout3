@@ -7,6 +7,13 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b080_constraints;
+pub mod b080_core;
+pub mod b080_curves;
+pub mod b080_display;
+pub mod b080_drawers;
+pub mod b080_render_cmd;
+pub mod b080_solver;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
