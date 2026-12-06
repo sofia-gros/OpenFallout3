@@ -13,6 +13,7 @@ pub mod extra_data;
 pub mod extra_data_net;
 pub mod geometry_data;
 pub mod texturing_property;
+pub mod wv_b04;
 
 /// Gamebryo 2.6 におけるローカルおよびワールドトランスフォーム。
 ///
