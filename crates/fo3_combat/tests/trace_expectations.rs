@@ -1,5 +1,5 @@
 //! Expectations written from the canon traces before/alongside the drafts.
-use reatk_b1_580000d_draft::m01::*;
+use fo3_combat::reatk_b1_580000d::m01::*;
 
 // ---------- 0059e5a0 ----------
 fn water(mode: i32, info: Option<(i32, i32)>) -> WaterGeomIn {
@@ -144,7 +144,7 @@ fn eyes_cache_hit_and_load_failure() {
 }
 
 // ---------- m02 ----------
-use reatk_b1_580000d_draft::m02::*;
+use fo3_combat::reatk_b1_580000d::m02::*;
 fn face_child(name: &str) -> FaceChild {
     FaceChild { name: name.to_string(), sample_file: Some("face.nif".into()), present: true, translate: [0.0; 3], rotate: [[0.0; 3]; 3], scale: -2.0, skin: 7 }
 }
@@ -265,7 +265,7 @@ fn tree_scale1_reuses_collision_and_lod2_skips_second_pass() {
 }
 
 // ---------- m03 ----------
-use reatk_b1_580000d_draft::m03::*;
+use fo3_combat::reatk_b1_580000d::m03::*;
 fn grad_in(mode: u32) -> GradientIn {
     GradientIn { cached: None, colors: vec![[0.5, 1.5, -0.5, 0.25]], width: 1, height: 1, lower: 0.0, upper: 1.0, scale: 255.0, mode, pixel_offset: 0, convert_flag: false, post_flag: false, image_texture: 42, alt_texture: Some(99) }
 }
@@ -316,7 +316,7 @@ fn scoped_delegates_tags_and_guards() {
 }
 
 // ---------- m04 ----------
-use reatk_b1_580000d_draft::m04::*;
+use fo3_combat::reatk_b1_580000d::m04::*;
 #[test]
 fn ensure_manager_creates_only_when_missing() {
     assert_eq!(ensure_manager(false), (true, 55));
