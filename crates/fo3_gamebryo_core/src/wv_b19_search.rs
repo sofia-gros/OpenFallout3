@@ -127,14 +127,14 @@ impl CachedHash {
         self.cached_at_0xe0 = 2_166_136_261;
         for i in 0..4 {
             for j in 0..5 {
-                self.cached_at_0xe0 = (self.cached_at_0xe0 * 16_777_619) ^ (self.keys[i][j] as u32);
+                self.cached_at_0xe0 = (self.cached_at_0xe0.wrapping_mul(16_777_619)) ^ (self.keys[i][j] as u32);
             }
         }
-        self.cached_at_0xe0 = (self.cached_at_0xe0 * 16_777_619) ^ self.count_at_0xdc;
+        self.cached_at_0xe0 = (self.cached_at_0xe0.wrapping_mul(16_777_619)) ^ self.count_at_0xdc;
         for i in 0..self.count_at_0xdc {
             let reference = self.slot_references[i as usize].unwrap();
-            self.cached_at_0xe0 = (self.cached_at_0xe0 * 16_777_619) ^ (reference.value_at_0x00 as u32);
-            self.cached_at_0xe0 = (self.cached_at_0xe0 * 16_777_619) ^ (reference.value_at_0x04 as u32);
+            self.cached_at_0xe0 = (self.cached_at_0xe0.wrapping_mul(16_777_619)) ^ (reference.value_at_0x00 as u32);
+            self.cached_at_0xe0 = (self.cached_at_0xe0.wrapping_mul(16_777_619)) ^ (reference.value_at_0x04 as u32);
         }
         self.cached_at_0xe0
     }
@@ -238,9 +238,9 @@ mod tests {
         let first = hash.hash_value();
         let mut expected: u32 = 2_166_136_261;
         for _ in 0..20 {
-            expected = (expected * 16_777_619) ^ 0;
+            expected = (expected.wrapping_mul(16_777_619)) ^ 0;
         }
-        expected = (expected * 16_777_619) ^ 0;
+        expected = (expected.wrapping_mul(16_777_619)) ^ 0;
         assert_eq!(first, expected);
         hash.keys[0][0] = 12345;
         assert_eq!(hash.hash_value(), first);

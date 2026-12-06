@@ -63,6 +63,8 @@ impl KeyedPairRecord {
     }
 }
 
+/// ハンドルの状態（中身は継ぎ目の操作側が持つ）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct HandleState {
     /// 状態語 3 つ。
     pub words: [u32; 3],

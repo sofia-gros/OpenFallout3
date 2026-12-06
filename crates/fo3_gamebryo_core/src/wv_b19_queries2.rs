@@ -221,7 +221,7 @@ pub fn check_angle_within(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::queries3::*;
+    use crate::wv_b19_queries3::*;
 
     #[test]
     fn sub_reference_and_identity() {
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn lookup_and_described_bits() {
-        let mut lookup = |key: u32, out: &mut Option<usize>| { assert_eq!(key, 0x1_0000_0005u32 as u32); *out = Some(42); true };
+        let mut lookup = |key: u32, out: &mut Option<usize>| { assert_eq!(key, 5u32); *out = Some(42); true };
         assert_eq!(lookup_target_array(0x1_0000_0005usize, &mut lookup), Some(42));
         let mut miss = |_: u32, _: &mut Option<usize>| false;
         assert_eq!(lookup_target_array(7, &mut miss), None);
@@ -351,15 +351,15 @@ mod tests {
         assert!(!check_angle_within(true, 1.0, &[5.0, 6.0, 7.0], &mut out, 5.0, 2.0));
         assert!(!check_angle_within(false, 1.0, &[5.0, 6.0, 7.0], &mut out, 2.0, 2.0));
         let mut owner = CallbackOwner { entries: vec![CallbackEntry { value: 1 }, CallbackEntry { value: 2 }], count: 2, ..Default::default() };
-        let mut events = Vec::new();
+        let events = std::cell::RefCell::new(Vec::new());
         {
-            let mut enter = || events.push("enter");
-            let mut leave = || events.push("leave");
-            let mut apply = |id: usize, _: &mut CallbackOwner| events.push(if id == 9 { "apply" } else { "?" });
+            let mut enter = || events.borrow_mut().push("enter");
+            let mut leave = || events.borrow_mut().push("leave");
+            let mut apply = |id: usize, _: &mut CallbackOwner| events.borrow_mut().push(if id == 9 { "apply" } else { "?" });
             let mut value_of = |_: usize| 33;
             set_owner_callback(&mut owner, 9, &mut enter, &mut leave, &mut apply, &mut value_of, 4.5);
         }
-        assert_eq!(events, vec!["enter", "apply", "leave"]);
+        assert_eq!(*events.borrow(), vec!["enter", "apply", "leave"]);
         assert_eq!(owner.entries.iter().map(|e| e.value).collect::<Vec<_>>(), vec![0, 0]);
         assert_eq!((owner.value, owner.time, owner.active), (33, 4.5, true));
         let mut noop_enter = || panic!("no guard for empty");

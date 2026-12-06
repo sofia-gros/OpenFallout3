@@ -192,7 +192,7 @@ pub fn release_global_pointers(pointers: &[usize; 4], release: &mut dyn FnMut(us
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::forwards2::*;
+    use crate::wv_b19_forwards2::*;
 
     #[test]
     fn callback_and_sub_forwards() {
@@ -323,20 +323,20 @@ mod tests {
 
     #[test]
     fn apply_items_and_pending_entries() {
-        let mut order = Vec::new();
+        let order = std::cell::RefCell::new(Vec::new());
         {
-            let mut apply = |item: usize, _: usize| order.push(item);
-            let mut finish = |other: usize, _: usize| order.push(other);
+            let mut apply = |item: usize, _: usize| order.borrow_mut().push(item);
+            let mut finish = |other: usize, _: usize| order.borrow_mut().push(other);
             apply_value_to_items(&[Some(1), None, Some(3)], 3, 9, 0, &mut apply, &mut finish);
         }
-        assert_eq!(order, vec![1, 3, 9]);
-        let mut runs = Vec::new();
+        assert_eq!(*order.borrow(), vec![1, 3, 9]);
+        let runs = std::cell::RefCell::new(Vec::new());
         {
-            let mut run_first = |value: i32| runs.push(("a", value));
-            let mut run_second = |value: i32| runs.push(("b", value));
+            let mut run_first = |value: i32| runs.borrow_mut().push(("a", value));
+            let mut run_second = |value: i32| runs.borrow_mut().push(("b", value));
             run_pending_entries(Some(&CompletionEntry { done: false }), Some(&CompletionEntry { done: true }), &mut run_first, &mut run_second);
         }
-        assert_eq!(runs, vec![("a", 0)]);
+        assert_eq!(*runs.borrow(), vec![("a", 0)]);
     }
 
     #[test]
@@ -362,14 +362,14 @@ mod tests {
         store_stamped_record(&mut records, &[1, 2, 3, 4], 9.0, &mut index_of);
         assert_eq!(records[1], StampedRecord { bits: [1, 2, 3, 4], tail: 9.0 });
         let mut pair = SettingPair { value_at_0x50: 5.0, value_at_0x5c: 3.0 };
-        let mut events = Vec::new();
+        let events = std::cell::RefCell::new(Vec::new());
         {
-            let mut set_pair = |a: f32, b: f32| events.push((a, b));
-            let mut follow = || events.push((0.0, 0.0));
+            let mut set_pair = |a: f32, b: f32| events.borrow_mut().push((a, b));
+            let mut follow = || events.borrow_mut().push((0.0, 0.0));
             pair.update_pair(1.0, 2.0, &mut set_pair, &mut follow);
         }
         assert_eq!(pair.value_at_0x5c, 5.0);
-        assert_eq!(events, vec![(1.0, 2.0), (0.0, 0.0)]);
+        assert_eq!(*events.borrow(), vec![(1.0, 2.0), (0.0, 0.0)]);
         let mut pair2 = SettingPair { value_at_0x50: 5.0, value_at_0x5c: 9.0 };
         let mut follow_calls = 0;
         {

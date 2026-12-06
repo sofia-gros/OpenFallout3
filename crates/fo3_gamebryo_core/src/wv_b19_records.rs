@@ -175,12 +175,18 @@ impl OwnerResetRecord {
 }
 
 /// 本体 0x50 バイトと末尾 3 語が、部分ごとのゼロ初期化で作られるレコード。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ZeroedBody {
     /// 先頭 0x50 バイト。
     pub head: [u8; 0x50],
     /// 末尾の 3 語。
     pub tail: [i32; 3],
+}
+
+impl Default for ZeroedBody {
+    fn default() -> Self {
+        Self { head: [0; 0x50], tail: [0; 3] }
+    }
 }
 
 impl ZeroedBody {
@@ -190,8 +196,6 @@ impl ZeroedBody {
     }
 }
 
-/// 時刻ビットと小数フィールドを持つタイマ。
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
 /// 構築時に引数と大域値から組み立てられる値レコード。
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct ConstructedValues {
@@ -245,7 +249,7 @@ impl ConstructedValues {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::records2::*;
+    use crate::wv_b19_records2::*;
 
     #[test]
     fn vector_and_block_copies() {
@@ -328,18 +332,18 @@ mod tests {
     #[test]
     fn dual_handle_clear_sequence() {
         let mut owner = DualHandleOwner::default();
-        let mut log: Vec<&str> = Vec::new();
+        let log = std::cell::RefCell::new(Vec::new());
         {
             let mut valid1 = |_: &HandleState| true;
-            let mut first1 = |_: &mut HandleState| log.push("f1");
-            let mut second1 = |_: &mut HandleState| log.push("s1");
+            let mut first1 = |_: &mut HandleState| log.borrow_mut().push("f1");
+            let mut second1 = |_: &mut HandleState| log.borrow_mut().push("s1");
             let mut ops1 = HandleClearOps { is_valid: &mut valid1, release_first: &mut first1, release_second: &mut second1 };
             let mut valid2 = |_: &HandleState| false;
-            let mut first2 = |_: &mut HandleState| log.push("f2");
-            let mut second2 = |_: &mut HandleState| log.push("s2");
+            let mut first2 = |_: &mut HandleState| log.borrow_mut().push("f2");
+            let mut second2 = |_: &mut HandleState| log.borrow_mut().push("s2");
             let mut ops2 = HandleClearOps { is_valid: &mut valid2, release_first: &mut first2, release_second: &mut second2 };
             owner.clear_both(&mut ops1, &mut ops2);
         }
-        assert_eq!(log, vec!["f1", "s1"]);
+        assert_eq!(*log.borrow(), vec!["f1", "s1"]);
     }
 }
