@@ -8,6 +8,15 @@
 //! - `records`: 各種レコード実装 (`Tes4Header`, `StatRecord`, `CellRecord`, `RefrRecord`)
 //! - `reader`: ESM ファイル走査・zlib 解凍リーダー (`EsmReader`)
 
+pub mod b084_desc;
+pub mod b084_file_core;
+pub mod b084_handler;
+pub mod b084_load;
+pub mod b084_open;
+pub mod b084_refs;
+pub mod b084_spells;
+pub mod b084_state;
+pub mod b084_texture;
 pub mod animation_state;
 pub mod animation_dispatch;
 pub mod chunk_ids;
