@@ -1,5 +1,5 @@
 //! Land normal blending, global table init, grass sampling, land save.
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d::{push, Ev};
 
 pub type V3 = [f32; 3];
 pub fn vadd(a: V3, b: V3) -> V3 { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }

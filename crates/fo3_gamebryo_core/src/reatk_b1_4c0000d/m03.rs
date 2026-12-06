@@ -1,5 +1,5 @@
 //! Owner/record transfer and locked list walks.
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d::{push, Ev};
 
 /// 0x004d48c0: copy from a looked-up source (seam: lookup with the two
 /// type tokens 0xF46078 / 0xF47A3C). When found: base-copy seam, embedded

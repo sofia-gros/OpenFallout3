@@ -1,13 +1,13 @@
 //! Trace-first expectations: derived from the recovered bodies only.
-use reatk_b1_4c0000d_draft::m01::*;
-use reatk_b1_4c0000d_draft::m02::*;
-use reatk_b1_4c0000d_draft::m03::*;
-use reatk_b1_4c0000d_draft::m04::*;
-use reatk_b1_4c0000d_draft::m05::*;
-use reatk_b1_4c0000d_draft::m06::*;
-use reatk_b1_4c0000d_draft::m07::*;
-use reatk_b1_4c0000d_draft::m08::*;
-use reatk_b1_4c0000d_draft::Ev;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m01::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m02::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m03::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m04::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m05::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m06::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m07::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::m08::*;
+use fo3_gamebryo_core::reatk_b1_4c0000d::Ev;
 
 fn ev() -> Ev { Vec::new() }
 

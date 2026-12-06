@@ -1,5 +1,5 @@
 //! Iterator search, land save, seen-data update (interior/exterior core).
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d::{push, Ev};
 
 /// One map entry for the 0x004c0600 search model.
 #[derive(Clone, Copy)]

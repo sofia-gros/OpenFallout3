@@ -1,5 +1,5 @@
 //! Seen-data sections, picking, border mesh, grid painting, cell gates.
-use crate::{push, Ev};
+use crate::reatk_b1_4c0000d::{push, Ev};
 
 /// Section index from a coordinate: (float_to_int(x) - 0x800) >> 12.
 pub fn section_of(x: f32) -> i32 { ((x as i32) - 0x800) >> 12 }
