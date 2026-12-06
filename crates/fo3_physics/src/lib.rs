@@ -16,6 +16,21 @@ pub mod rapier;
 pub mod traits;
 pub mod world_core;
 
+pub mod band_a;
+pub mod band_b;
+pub mod band_c;
+pub mod band_d;
+pub mod common;
+
+#[cfg(test)]
+mod tests_a;
+#[cfg(test)]
+mod tests_b;
+#[cfg(test)]
+mod tests_c;
+#[cfg(test)]
+mod tests_d;
+
 pub use collision_layers::layer_to_interaction_groups;
 pub use rapier::{
     calculate_character_movement, collision_shape_to_rapier, rigid_body_data_to_rapier, CharacterMovementInput, RapierCharacterController,
