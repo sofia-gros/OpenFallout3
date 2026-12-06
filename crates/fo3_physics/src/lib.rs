@@ -7,6 +7,12 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b017r_agents;
+pub mod b017r_rest;
+pub mod b017r_shapes;
+pub mod b017r_solver;
+#[cfg(test)]
+mod b017r_tests;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
