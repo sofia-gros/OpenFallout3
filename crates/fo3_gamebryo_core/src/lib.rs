@@ -14,6 +14,19 @@ pub mod extra_data_net;
 pub mod geometry_data;
 pub mod texturing_property;
 
+pub mod b091_decoders;
+pub mod b091_factories;
+pub mod b091_factories2;
+pub mod b091_global_queue;
+pub mod b091_image;
+pub mod b091_math;
+pub mod b091_refcore;
+pub mod b091_refcount;
+pub mod b091_skinning;
+pub mod b091_small;
+pub mod b091_small2;
+pub mod b091_teardown_clone;
+
 /// Gamebryo 2.6 におけるローカルおよびワールドトランスフォーム。
 ///
 /// 参照元: `references/nifxml/nif.xml:L178` (`NiTransform`), Gamebryo 2.6 `NiTransform.h`
