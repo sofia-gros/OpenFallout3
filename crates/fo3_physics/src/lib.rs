@@ -246,3 +246,8 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b050_group_filter;
+pub mod b050_bvtree_agent;
+pub mod b050_convex_list_agent;
+pub mod b050_end_of_step;
+pub mod b050_end_of_step_sort;
