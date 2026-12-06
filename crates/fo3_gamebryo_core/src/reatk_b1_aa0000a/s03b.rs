@@ -1,5 +1,5 @@
 //! s03b: 0x00ab5bd0〜0x00aa53e0 帯（6件）。
-use crate::s03a::StringList;
+use crate::reatk_b1_aa0000a::s03a::StringList;
 /// 0x00ab5bd0: "RegSettings" を追加→基底記述で total→"Total RegSettings" を追加し total を返す。
 pub fn describe_reg_settings(
     strings: &mut StringList,

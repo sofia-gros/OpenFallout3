@@ -9,12 +9,12 @@ pub mod s04;
 
 /// s02a + s02b の再エクスポート。
 pub mod s02 {
-    pub use crate::s02a::*;
-    pub use crate::s02b::*;
+    pub use crate::reatk_b1_aa0000a::s02a::*;
+    pub use crate::reatk_b1_aa0000a::s02b::*;
 }
 
 /// s03a + s03b の再エクスポート。
 pub mod s03 {
-    pub use crate::s03a::*;
-    pub use crate::s03b::*;
+    pub use crate::reatk_b1_aa0000a::s03a::*;
+    pub use crate::reatk_b1_aa0000a::s03b::*;
 }

@@ -1,6 +1,6 @@
 // トレース期待値テスト B（s03 / s04）— 実装前に原典トレースだけから記述。
-use reatk_b1_aa0000a::s03::*;
-use reatk_b1_aa0000a::s04::*;
+use fo3_gamebryo_core::reatk_b1_aa0000a::s03::*;
+use fo3_gamebryo_core::reatk_b1_aa0000a::s04::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 

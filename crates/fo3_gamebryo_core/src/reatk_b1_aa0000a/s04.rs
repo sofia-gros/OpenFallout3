@@ -1,5 +1,5 @@
 //! s04: 0x00ab7d50〜0x00ab0f60 帯（16件）。
-use crate::s03a::StringList;
+use crate::reatk_b1_aa0000a::s03a::StringList;
 
 /// 0x00ab7d50: 基底記述→大域ラベル→"m_uiSize" 値ラベルの順に追加。
 pub fn describe_size(
