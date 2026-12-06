@@ -246,3 +246,7 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b081_tables;
+pub mod b081_core;
+pub mod b081_core_b;
+pub mod b081_stats_ragdoll;
