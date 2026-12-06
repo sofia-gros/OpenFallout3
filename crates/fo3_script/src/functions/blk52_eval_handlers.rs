@@ -20,7 +20,7 @@ pub struct EvalFrame<'a> {
     pub result_addr: usize,
 }
 
-fn evaluate(
+pub(crate) fn evaluate(
     frame: &mut EvalFrame,
     context: &mut ExtractContext,
     outputs: &mut Vec<ExtractedValue>,
@@ -38,7 +38,7 @@ fn evaluate(
     ok
 }
 
-fn out_int(outputs: &[ExtractedValue], index: usize, initial: i32) -> i32 {
+pub(crate) fn out_int(outputs: &[ExtractedValue], index: usize, initial: i32) -> i32 {
     match outputs.get(index) {
         Some(ExtractedValue::Integer(value)) => *value,
         Some(ExtractedValue::Byte(value)) => i32::from(*value),
@@ -46,7 +46,7 @@ fn out_int(outputs: &[ExtractedValue], index: usize, initial: i32) -> i32 {
     }
 }
 
-fn out_uint(outputs: &[ExtractedValue], index: usize, initial: u32) -> u32 {
+pub(crate) fn out_uint(outputs: &[ExtractedValue], index: usize, initial: u32) -> u32 {
     match outputs.get(index) {
         Some(ExtractedValue::Integer(value)) => *value as u32,
         Some(ExtractedValue::Byte(value)) => u32::from(*value as u8),
@@ -54,7 +54,7 @@ fn out_uint(outputs: &[ExtractedValue], index: usize, initial: u32) -> u32 {
     }
 }
 
-fn out_byte_signed(outputs: &[ExtractedValue], index: usize, initial: i8) -> i8 {
+pub(crate) fn out_byte_signed(outputs: &[ExtractedValue], index: usize, initial: i8) -> i8 {
     match outputs.get(index) {
         Some(ExtractedValue::Byte(value)) => *value,
         Some(ExtractedValue::Integer(value)) => *value as i8,
@@ -62,7 +62,7 @@ fn out_byte_signed(outputs: &[ExtractedValue], index: usize, initial: i8) -> i8 
     }
 }
 
-fn out_byte_unsigned(outputs: &[ExtractedValue], index: usize, initial: u8) -> u8 {
+pub(crate) fn out_byte_unsigned(outputs: &[ExtractedValue], index: usize, initial: u8) -> u8 {
     match outputs.get(index) {
         Some(ExtractedValue::Byte(value)) => *value as u8,
         Some(ExtractedValue::Integer(value)) => *value as u8,
@@ -70,21 +70,21 @@ fn out_byte_unsigned(outputs: &[ExtractedValue], index: usize, initial: u8) -> u
     }
 }
 
-fn out_float(outputs: &[ExtractedValue], index: usize, initial: f32) -> f32 {
+pub(crate) fn out_float(outputs: &[ExtractedValue], index: usize, initial: f32) -> f32 {
     match outputs.get(index) {
         Some(ExtractedValue::Float(value)) => *value,
         _ => initial,
     }
 }
 
-fn out_form(outputs: &[ExtractedValue], index: usize, initial: usize) -> usize {
+pub(crate) fn out_form(outputs: &[ExtractedValue], index: usize, initial: usize) -> usize {
     match outputs.get(index) {
         Some(ExtractedValue::Form(value)) => *value,
         _ => initial,
     }
 }
 
-fn out_text(outputs: &[ExtractedValue], index: usize) -> Vec<u8> {
+pub(crate) fn out_text(outputs: &[ExtractedValue], index: usize) -> Vec<u8> {
     match outputs.get(index) {
         Some(ExtractedValue::Text(value)) => value.clone(),
         _ => Vec::new(),
