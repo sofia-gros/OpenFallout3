@@ -325,3 +325,20 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod common;
+pub mod g1a;
+pub mod g1b;
+pub mod g1c;
+pub mod g1d;
+pub mod g1e;
+pub mod g1f;
+pub mod g1g;
+pub mod g1h;
+pub mod g1i;
+pub mod g1j;
+pub mod g1k;
+#[cfg(test)]
+mod tests_reatk_b1_540000;
+#[cfg(test)]
+mod tests2_reatk_b1_540000;
