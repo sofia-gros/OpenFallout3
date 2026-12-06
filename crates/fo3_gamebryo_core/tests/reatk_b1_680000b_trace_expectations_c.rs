@@ -1,9 +1,9 @@
 //! トレース期待値 C（m08–m11）。
-use reatk_b1_680000b::m08::*;
-use reatk_b1_680000b::m09::*;
-use reatk_b1_680000b::m10::*;
-use reatk_b1_680000b::m11::*;
-use reatk_b1_680000b::Log;
+use fo3_gamebryo_core::reatk_b1_680000b::m08::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m09::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m10::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m11::*;
+use fo3_gamebryo_core::reatk_b1_680000b::Log;
 
 #[test]
 fn rendered_menu_ctor_6999e0() {

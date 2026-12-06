@@ -1,5 +1,5 @@
 //! m09: メニューピック・デストラクタ・分離・所有者ピック群。
-use crate::Log;
+use crate::reatk_b1_680000b::Log;
 
 /// 0x0069b810 の入力。
 #[derive(Default)]

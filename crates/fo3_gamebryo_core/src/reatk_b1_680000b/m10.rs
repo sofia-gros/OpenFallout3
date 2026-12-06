@@ -1,5 +1,5 @@
 //! m10: 画面効果の小規模状態群（開始・減衰・波形・進行・比率・蓄積・展開）。
-use crate::Log;
+use crate::reatk_b1_680000b::Log;
 
 /// 0x0069e0f0: 状態開始。active=true、start=現在 tick、value=0。
 pub fn state_start_69e0f0(now: u32) -> (bool, f32, f32) {

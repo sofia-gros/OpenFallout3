@@ -1,5 +1,5 @@
 //! m08: 描画メニュー生成・画面ピック・エフェクト適用・ライト生成群。
-use crate::Log;
+use crate::reatk_b1_680000b::Log;
 
 /// 0x006999e0: 描画メニューのコンストラクタ。参照は全て空に戻し、
 /// randomValue = (rand() % mod) + base、startValue = 定数で初期化する。

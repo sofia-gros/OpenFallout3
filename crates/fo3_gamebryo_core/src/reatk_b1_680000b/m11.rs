@@ -1,5 +1,5 @@
 //! m11: 身体部位の非表示化と描画制御。
-use crate::Log;
+use crate::reatk_b1_680000b::Log;
 
 /// 子要素の種別（0069f160）。
 pub enum ChildB {

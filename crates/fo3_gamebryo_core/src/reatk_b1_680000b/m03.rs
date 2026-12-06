@@ -1,5 +1,5 @@
 //! m03: ステータス画面・リスト項目追加・所有者チック群。
-use crate::Log;
+use crate::reatk_b1_680000b::Log;
 
 /// 0x00684ff0: Bobble／TotalEarsSold のスクリプト変数を統計へ登録し、リストを全域再構築する。
 /// 各引数は (script・vars 揃い, 検索成功時の値)。
@@ -53,7 +53,7 @@ pub fn select_tile_6860c0(st: &mut StatsMenuState, inp: &SelectTileIn, log: &mut
     match inp.mode {
         0 => {
             if inp.tile_fac > 0.0 {
-                crate::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[0], log);
+                crate::reatk_b1_680000b::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[0], log);
             }
             if (!inp.g28 || inp.gcac) && inp.unk30 {
                 let next = inp.next_cat;
@@ -70,25 +70,25 @@ pub fn select_tile_6860c0(st: &mut StatsMenuState, inp: &SelectTileIn, log: &mut
         }
         1 => {
             if inp.list_hit {
-                crate::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[1], log);
+                crate::reatk_b1_680000b::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[1], log);
                 log.push("show_item");
             }
         }
         2 => {
             if inp.list_hit {
-                crate::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[2], log);
+                crate::reatk_b1_680000b::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[2], log);
                 log.push("show_item");
             }
         }
         3 => {
             if inp.list_hit {
-                crate::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[3], log);
+                crate::reatk_b1_680000b::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[3], log);
                 log.push("show_detail");
             }
         }
         4 => {
             if inp.list_hit {
-                crate::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[4], log);
+                crate::reatk_b1_680000b::m02::slider_sync_6847f0(inp.tile_value, &mut st.cur[4], log);
             }
         }
         _ => {}

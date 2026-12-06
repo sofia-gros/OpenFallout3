@@ -1,9 +1,9 @@
 //! トレース期待値 B（m04–m07）。
-use reatk_b1_680000b::m04::*;
-use reatk_b1_680000b::m05::*;
-use reatk_b1_680000b::m06::*;
-use reatk_b1_680000b::m07::*;
-use reatk_b1_680000b::Log;
+use fo3_gamebryo_core::reatk_b1_680000b::m04::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m05::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m06::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m07::*;
+use fo3_gamebryo_core::reatk_b1_680000b::Log;
 
 #[test]
 fn node_value_scales_by_100() {

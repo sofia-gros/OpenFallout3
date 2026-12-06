@@ -1,5 +1,5 @@
 //! m06: 距離比較・鎖探索・リスト追加・値接近・ピック群。
-use crate::Log;
+use crate::reatk_b1_680000b::Log;
 
 /// 0x0068d860: プレイヤー位置からの距離で比較する qsort 比較関数。
 pub fn cmp_distance_68d860(

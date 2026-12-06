@@ -1,8 +1,8 @@
 //! トレース期待値 A（m01–m03、正典本体トレースから先に確定）。
-use reatk_b1_680000b::m01::*;
-use reatk_b1_680000b::m02::*;
-use reatk_b1_680000b::m03::*;
-use reatk_b1_680000b::Log;
+use fo3_gamebryo_core::reatk_b1_680000b::m01::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m02::*;
+use fo3_gamebryo_core::reatk_b1_680000b::m03::*;
+use fo3_gamebryo_core::reatk_b1_680000b::Log;
 
 #[test]
 fn exit_writes_both_settings_then_restart_msg() {
