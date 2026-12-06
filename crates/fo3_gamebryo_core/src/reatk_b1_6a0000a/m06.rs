@@ -2,7 +2,7 @@
 //! draining, typed notification, door/container test and reanimate
 //! construction.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006b7330: find the first entry matching kind, target and form
 // rules, zero its value and report success. The target rule treats 0

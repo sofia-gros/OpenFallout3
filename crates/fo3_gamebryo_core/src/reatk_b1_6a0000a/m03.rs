@@ -1,7 +1,7 @@
 //! Module m03: form size, selected apply, cast setup, hit construction,
 //! field load, light teardown, object load and model-hit construction.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006aa6f0: serialized size of a form: base size + 8, plus 0x20 at
 // version >= 0x30, plus 6, plus 4 per list node, plus 4 at >= 0x71.

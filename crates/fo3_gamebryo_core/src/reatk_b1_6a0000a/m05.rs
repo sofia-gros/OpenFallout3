@@ -1,7 +1,7 @@
 //! Module m05: shader-effect construction and the list search /
 //! notification family.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006b5c50: shader-effect construction. The base is built from the
 // actor; the duration clamps a negative time to the default seam

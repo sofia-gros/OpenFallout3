@@ -2,7 +2,7 @@
 //! value apply, small tick, process trigger, saved-form resolution and
 //! field load.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006ba030: save animation state. The base save runs first. At
 // reader version >= 0x2a the state (the animation's state when an

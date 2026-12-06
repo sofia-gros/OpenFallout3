@@ -1,7 +1,7 @@
 //! Module m04: hit ticking, extra size, field save/load, reference
 //! refresh, base forwarding, array append and array destruction.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006b2e30: hit-effect tick. Fails fast when the target is missing,
 // the target does not resolve, or the sub-update fails. With a retained

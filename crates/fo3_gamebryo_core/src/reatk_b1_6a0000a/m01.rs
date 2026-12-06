@@ -1,7 +1,7 @@
 //! Module m01: page reporting, entry saving, effect construction,
 //! duplicate scan, boundary update and record sizing.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006a0170: build comma-separated batches of up to five page names and
 // hand each batch to the report callback. The buffer is reset per batch;

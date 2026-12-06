@@ -1,7 +1,7 @@
 //! Module m08: value adjustment, owner update, target apply, effect
 //! refresh, sound range, music start and the audio globals family.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006bc860: adjust a value against the parent's member query. Flag
 // bit 7 returns the value unchanged. When the object type (queried

@@ -1,6 +1,6 @@
 //! Module m09: the audio globals family (poll, volume, playback tick).
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // Shared audio globals for 0x006be910 / 0x006be9e0 / 0x006bebf0.
 #[derive(Default)]

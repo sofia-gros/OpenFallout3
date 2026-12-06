@@ -2,7 +2,7 @@
 //! tick, effect factories, candidate check, active load, effect clone,
 //! registration and sound playback.
 
-use crate::{ev, Events};
+use super::{ev, Events};
 
 // 0x006a2690: take a marker, save each present item in order, then patch
 // the marker with the number of saved items.
