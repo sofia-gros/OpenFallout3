@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b065_common;
+pub mod b065_halfspace_a;
+pub mod b065_halfspace_b;
+pub mod b065_interp_a;
+pub mod b065_interp_b;
+pub mod b065_staging_a;
+pub mod b065_staging_b;
