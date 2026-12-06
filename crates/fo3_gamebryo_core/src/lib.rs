@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod reatk_bc_part1_cleanup;
+pub mod reatk_bc_part2_iter;
+pub mod reatk_bc_part3_misc;
+pub mod reatk_bc_part4_copy;
+pub mod reatk_bc_part5_bits;
+pub mod reatk_bc_part6_audio;
