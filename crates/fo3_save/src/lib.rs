@@ -35,4 +35,28 @@ pub use header::{SaveHeader, BODY_VERSION, SAVE_MAGIC, SAVE_VERSION};
 pub use payload::{QuestBlock, ScriptBlock, ScriptVar, ScriptVarValue};
 pub use record::{ChangeRecord, QUEST_TYPE_INDEX};
 pub use state::{EngineSaveState, QuestSaveState, SaveMeta};
-pub mod load_save_accessors; 
+pub mod load_save_accessors;
+pub mod holds_a;
+pub mod holds_b;
+pub mod holds_c;
+pub mod holds_d;
+pub mod holds_e;
+pub mod holds_f;
+pub mod holds_g;
+
+#[cfg(test)]
+mod tests_1;
+#[cfg(test)]
+mod tests_2;
+#[cfg(test)]
+mod tests_3;
+
+/// Ordered seam-call recorder shared by all modules.
+#[derive(Default, Debug)]
+pub struct Rec {
+    pub log: Vec<String>,
+}
+impl Rec {
+    pub fn new() -> Self { Self::default() }
+    pub fn push(&mut self, s: String) { self.log.push(s); }
+}
