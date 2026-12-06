@@ -325,3 +325,14 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod nw_b129_a;
+pub mod nw_b129_a2;
+pub mod nw_b129_b;
+pub mod nw_b129_b2;
+pub mod nw_b129_c;
+pub mod nw_b129_c2;
+pub mod nw_b129_d;
+pub mod nw_b129_d2;
+pub mod nw_b129_e;
+pub mod nw_b129_f;
