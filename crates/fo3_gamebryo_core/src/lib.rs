@@ -325,3 +325,11 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b031_fade;
+pub mod b031_staging_a;
+pub mod b031_staging_b;
+pub mod b031_staging_c;
+pub mod b031_twins;
+pub mod b031_anim_a;
+pub mod b031_anim_b;
+pub mod b031_segmented;
