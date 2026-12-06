@@ -325,3 +325,11 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b033_particle_emitter;
+pub mod b033_particle_update;
+pub mod b033_particle_pick;
+pub mod b033_staging_0042;
+pub mod b033_batch_test;
+pub mod b033_staging_0046;
+pub mod b033_staging_0046_small;
+pub mod b033_staging_0047;

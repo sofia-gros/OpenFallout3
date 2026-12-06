@@ -246,3 +246,11 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b033_sphere_triangle_agent;
+pub mod b033_predgsk_agent3;
+pub mod b033_convex_list_shape;
+pub mod b033_transform_collapse;
+pub mod b033_staging_ca;
+pub mod b033_shape_updater;
+pub mod b033_staging_e2;
+pub mod b033_staging_e2_jobs;
