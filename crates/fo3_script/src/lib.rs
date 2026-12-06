@@ -33,3 +33,8 @@ pub use vm::{ScriptError, ScriptVm};
 
 pub mod ast_vm;
 pub mod functions;
+
+pub mod batch_a;
+pub mod batch_b;
+pub mod batch_c;
+pub mod batch_d;
