@@ -237,7 +237,7 @@ pub fn timed_contains(items: &mut Vec<TimedItem>, key: i32, clock: f32) -> bool 
 
 pub struct TimedPoint {
     pub time: f32,
-    pub point: crate::mathrows::Pt,
+    pub point: crate::b128_mathrows::Pt,
 }
 
 // Row 007ad810: if (radius == -1.0) radius = default seam; else radius = radius * radius;
@@ -245,11 +245,11 @@ pub struct TimedPoint {
 // if (age > 10.0) { remove_fast(i); i-- } else if (dist(item->point, pos) < radius) return true } return false
 pub fn timed_contains_near(
     items: &mut Vec<TimedPoint>,
-    pos: &crate::mathrows::Pt,
+    pos: &crate::b128_mathrows::Pt,
     mut radius: f32,
     default_radius: f32,
     clock: f32,
-    dist: impl Fn(&crate::mathrows::Pt, &crate::mathrows::Pt) -> f32,
+    dist: impl Fn(&crate::b128_mathrows::Pt, &crate::b128_mathrows::Pt) -> f32,
 ) -> bool {
     if radius == -1.0 {
         radius = default_radius;
