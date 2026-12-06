@@ -185,7 +185,7 @@ pub fn destroy_item_list(
 }
 
 /// VA 0076b280 のコピー先状態（0076b030 と同じ形）。
-pub use crate::batch3::StreamLoadState as ListCopyState;
+pub use crate::wv_b12_batch3::StreamLoadState as ListCopyState;
 
 /// VA 0076b280: 自身を片付けてから元リストを複写する。元が無ければ戻る。
 /// 内部があれば複写し、各要素を複製して種別で振り分ける（0076b030 と同じ振り分け）。

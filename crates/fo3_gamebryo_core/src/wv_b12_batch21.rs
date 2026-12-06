@@ -1,6 +1,6 @@
 //! バッチ21: 後処理（参照解決とエントリ処理）、装備キューの処理。
 
-use crate::batch20::fixup_ref_list;
+use crate::wv_b12_batch20::fixup_ref_list;
 
 /// VA 00762750 の参照フィールド群。
 #[derive(Default)]
