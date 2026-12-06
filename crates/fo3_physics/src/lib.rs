@@ -244,5 +244,7 @@ mod tests {
     }
 }
 pub mod character_controller;
-pub mod havok_accessors; 
+pub mod constraint_motor_clones;
+pub mod havok_accessors;
+pub mod world_memory_util;
 pub mod stdcall_noops;
