@@ -282,16 +282,15 @@ pub struct SaveEntry {
 
 impl SaveEntry {
     pub fn save(&self, stream: &mut SaveStream) {
-        let owner = stream.owner.as_ref();
-        stream.write_form(self.form, 0);
         let mut id: i32 = -1;
         if self.reference != 0 {
-            if let Some(owner) = owner {
+            if let Some(owner) = stream.owner.as_ref() {
                 if let Some(resolver) = &owner.resolver {
                     id = resolver.id_for(self.form, self.reference);
                 }
             }
         }
+        stream.write_form(self.form, 0);
         stream.write_value(id, 4, 0);
         stream.write_value(self.word, 4, 0);
         for &byte in &self.bytes {
@@ -300,13 +299,10 @@ impl SaveEntry {
     }
 
     pub fn load(&mut self, stream: &mut LoadStream) {
-        let owner = stream.owner.as_ref();
         self.form = stream.read_form();
-        let mut id: i32 = -1;
-        let read_id = stream.read_value();
-        id = read_id;
+        let id: i32 = stream.read_value();
         if id != -1 {
-            if let Some(owner) = owner {
+            if let Some(owner) = stream.owner.as_ref() {
                 if let Some(resolver) = &owner.resolver {
                     self.reference = resolver.ref_for(self.form, id);
                 }
