@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b058_point3_interp;
+pub mod b058_point3_extra;
+pub mod b058_mesh_update;
+pub mod b058_mesh_update2;
+pub mod b058_crt_callbacks;
+pub mod b058_crt_callbacks2;
