@@ -246,3 +246,10 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b088_arrays;
+pub mod b088_classwalk;
+pub mod b088_geom;
+pub mod b088_havok_misc;
+pub mod b088_kwalk;
+pub mod b088_mopp;
+pub mod b088_xml;
