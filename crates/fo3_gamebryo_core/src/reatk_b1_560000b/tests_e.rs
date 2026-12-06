@@ -1,3 +1,4 @@
+use crate::reatk_b1_560000b::band_e::*;
 #[test]
 fn pack_and_switch() {
     assert_eq!(pack_be(0xff, 0x10, 0x10, 0x19), 0xff10_1019);

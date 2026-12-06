@@ -1,3 +1,4 @@
+use crate::reatk_b1_560000b::band_d_rest::*;
 #[test]
 fn contact_gate_and_combined() {
     let table = [0.9f32; 4];

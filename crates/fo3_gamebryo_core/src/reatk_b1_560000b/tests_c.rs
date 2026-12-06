@@ -1,3 +1,4 @@
+use crate::reatk_b1_560000b::band_c::*;
 #[test]
 fn fog_phases() {
     assert_eq!(fog_phase_0057d5c0(15.0, 10.0, 30.0, 50.0, 70.0), (0, 3, 0.5, true));

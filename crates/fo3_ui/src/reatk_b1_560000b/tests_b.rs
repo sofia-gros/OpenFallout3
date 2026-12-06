@@ -1,3 +1,4 @@
+use crate::reatk_b1_560000b::band_b::*;
 #[test]
 fn topic_warn_and_array() {
     let mut infos = vec![QuestInfo { initialized: false, has_quest: false, has_alt: false,
