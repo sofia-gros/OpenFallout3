@@ -246,3 +246,15 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b104_masks;
+pub mod b104_masks_init;
+pub mod b104_masks_init2;
+pub mod b104_masks_init3;
+pub mod b104_nodes;
+pub mod b104_nodes2;
+pub mod b104_objects_a;
+pub mod b104_objects_b;
+pub mod b104_objects_c;
+pub mod b104_objects_d;
+pub mod b104_objects_e;
+pub mod b104_objects_f;
