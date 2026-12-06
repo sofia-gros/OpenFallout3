@@ -325,3 +325,6 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b060_path;
+pub mod b060_path2;
+pub mod b060_path3;
