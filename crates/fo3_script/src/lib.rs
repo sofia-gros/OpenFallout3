@@ -12,6 +12,7 @@
 //!   ランタイム経路ではない (デバッグ補助として隔離)。
 
 pub mod conditions;
+pub mod extract_args;
 pub mod event;
 pub mod scda;
 pub mod scda_table;
