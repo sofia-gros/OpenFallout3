@@ -325,3 +325,6 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b140_field_ops;
+pub mod b140_forward_ops;
