@@ -7,6 +7,14 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+#[cfg(test)]
+mod b053_tests;
+pub mod b053_axis_sweep;
+pub mod b053_axis_sweep2;
+pub mod b053_convex_list;
+pub mod b053_dispatch;
+pub mod b053_geometry;
+pub mod b053_geometry2;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
