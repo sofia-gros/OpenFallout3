@@ -55,6 +55,7 @@
 pub mod barter;
 pub mod container;
 pub mod conv;
+pub mod console_print;
 pub mod gamepad;
 pub mod hacking;
 pub mod hk_string_ptr;
