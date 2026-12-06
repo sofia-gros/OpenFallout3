@@ -7,6 +7,16 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b030_blend;
+pub mod b030_chain_util;
+pub mod b030_collision;
+pub mod b030_integrator;
+pub mod b030_mediator;
+pub mod b030_mesh_mopp;
+pub mod b030_proxy_chain;
+pub mod b030_sim_events;
+pub mod b030_sim_pairs;
+pub mod b030_vehicle;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
