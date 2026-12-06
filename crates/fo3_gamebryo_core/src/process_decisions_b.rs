@@ -1,7 +1,7 @@
 // Group 9: sweep and follow bodies split from group 8 for the
 // 400-line module limit.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 /// 0x0073ce10: radial sweep over a manager list (arena form).
 /// Preamble: two dispatch queries on `a`, one manager call; then the list
@@ -12,7 +12,7 @@ use crate::model::{seam_call, vdispatch, Obj, Seam};
 pub fn radial_sweep(
     seam: Seam,
     obj: &mut Obj,
-    arena: &crate::g7_lists::Arena,
+    arena: &crate::process_lists::Arena,
     list_head: i64,
     now: f32,
 ) {
@@ -52,7 +52,7 @@ pub fn radial_sweep(
 pub fn detection_sweep(
     seam: Seam,
     obj: &mut Obj,
-    arena: &crate::g7_lists::Arena,
+    arena: &crate::process_lists::Arena,
     list_head: i64,
     subject_type_is_form: bool,
     near: bool,
@@ -191,7 +191,7 @@ mod tests {
     fn detection_empty_list() {
         let mut seam = |_: u32, _: &mut Obj, _: &[i64]| -> i64 { 0 };
         let mut obj = Obj::new(None);
-        let arena = crate::g7_lists::Arena::new(vec![0], vec![0]);
+        let arena = crate::process_lists::Arena::new(vec![0], vec![0]);
         detection_sweep(&mut seam, &mut obj, &arena, 0, false, true, false, false, false);
     }
 

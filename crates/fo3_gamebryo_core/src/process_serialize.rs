@@ -1,7 +1,7 @@
 // Group 6: size computation, the big serialiser, the copy matrix and
 // assorted decision bodies.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 /// 0x007382e0: saved-size computation (derivation in MAPPING 2.1).
 /// `version` and `stream_active` are seam/global reads supplied by the

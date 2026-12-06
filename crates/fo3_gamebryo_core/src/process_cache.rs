@@ -5,7 +5,7 @@
 // The per-index skip flag is bit 8 of the entry flags word, read as an
 // unsigned byte: ((flags >> 8) & 1).
 
-use crate::model::{seam_call, Obj, Seam};
+use crate::process_model::{seam_call, Obj, Seam};
 
 fn entry_skip_flag(seam: Seam, obj: &mut Obj, index: i64) -> bool {
     let flags = seam_call(seam, 0x007305a0, obj, &[index]) as u32;

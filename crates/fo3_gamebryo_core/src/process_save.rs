@@ -3,7 +3,7 @@
 // canon trace. Stream write seam: 0x006e1830 (read-style) / 0x006e0750
 // (write-style), arguments (byte offset of field, size, flag).
 
-use crate::model::{seam_call, Obj, Seam};
+use crate::process_model::{seam_call, Obj, Seam};
 
 /// 0x00727410: the entry-add receives (object, id) where the id is computed
 /// first by the object's own seam call with the context.

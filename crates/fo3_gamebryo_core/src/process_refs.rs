@@ -3,7 +3,7 @@
 // order (sequential 4-byte words, 1-byte flags). The shared refresh member is
 // the canon function at 0x007307b0; the add-ref member is 0x004e6a90.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 const REFRESH: u32 = 0x007307b0;
 const ADDREF: u32 = 0x004e6a90;

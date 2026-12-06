@@ -1,7 +1,7 @@
 // Group 1: small dispatch thunks and one-call bodies.
 // Canon addresses are given in each function's comment as evidence.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 /// 0x007279b0: if object is non-null, call its ref-count decrement (seam).
 pub fn release_if_present(seam: Seam, object_is_null: bool, object: &mut Obj) {
@@ -71,7 +71,7 @@ pub fn forward_to_member_list(seam: Seam, obj: &mut Obj, value: i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout;
+    use crate::process_vtable_layout as layout;
     use std::cell::RefCell;
 
     #[test]

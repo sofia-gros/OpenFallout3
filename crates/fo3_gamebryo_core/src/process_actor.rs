@@ -1,6 +1,6 @@
 // Group 3: actor/controller logic bodies.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 /// 0x0072e650: controller busy-flag protocol. `ctrl` is the controller object;
 /// its busy byte is modelled at byte offset 0. The flag query seam is called

@@ -2,7 +2,7 @@
 // reads are seams or caller-supplied values; the branch structure, call
 // order and constants are the canon trace.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 /// Globals/inputs for 0x00731760 supplied by the caller.
 pub struct AttachInputs {

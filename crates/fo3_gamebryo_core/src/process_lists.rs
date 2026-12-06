@@ -2,7 +2,7 @@
 // Linked lists are modelled as an arena: node id 0 is null; for node n,
 // items[n] is the item id (0 = empty) and nexts[n] is the next node id.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 pub struct Arena {
     pub items: Vec<i64>,
