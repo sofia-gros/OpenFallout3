@@ -43,6 +43,12 @@
 //! - S12 `S-csty-semantics`: CSTY バイト列の行動名対応はレイアウト水準。
 
 pub mod ai_process;
+pub mod b118_formulas_a;
+pub mod b118_formulas_c;
+pub mod b118_state_b;
+pub mod b118_state_d;
+#[cfg(test)]
+mod b118_tests;
 pub mod damage;
 pub mod explosion;
 pub mod hit;
