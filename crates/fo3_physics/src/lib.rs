@@ -7,6 +7,10 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b029_bvtree;
+pub mod b029_capsule_triangle;
+pub mod b029_hkvector;
+pub mod b029_multisphere;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;

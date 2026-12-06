@@ -9,6 +9,13 @@ pub mod skin_partition;
 
 pub use glam::{Mat3, Mat4, Vec3};
 
+pub mod b029_particle_a;
+pub mod b029_particle_b;
+pub mod b029_particle_c;
+pub mod b029_particle_d;
+pub mod b029_particle_e;
+pub mod b029_particle_f;
+pub mod b029_particle_g;
 pub mod extra_data;
 pub mod extra_data_net;
 pub mod geometry_data;
