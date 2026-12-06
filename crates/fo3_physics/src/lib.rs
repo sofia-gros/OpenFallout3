@@ -7,6 +7,22 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b079_agents;
+pub mod b079_agents3;
+pub mod b079_agents2;
+pub mod b079_convexlist;
+pub mod b079_core;
+pub mod b079_flip;
+pub mod b079_flip2;
+pub mod b079_heightfield;
+pub mod b079_heightfield2;
+pub mod b079_shapes;
+pub mod b079_shapes2;
+pub mod b079_solver;
+pub mod b079_solver2;
+pub mod b079_solver3;
+pub mod b079_world;
+pub mod b079_world2;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
