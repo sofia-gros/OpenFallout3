@@ -1,6 +1,6 @@
 //! m08: 0x006fae90, 0x006fb050, 0x006fb6c0, 0x006fbd90, 0x006fd990,
 //! 0x006ff9e0, 0x006ffb90.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006fae90: can-act predicate with early-out checks ----
 pub struct CanAct {

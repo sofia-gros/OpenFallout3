@@ -1,9 +1,9 @@
-use reatk_b1_6e0000a::m01::*;
-use reatk_b1_6e0000a::m02::*;
-use reatk_b1_6e0000a::m03::*;
-use reatk_b1_6e0000a::m04::*;
-use reatk_b1_6e0000a::m09::*;
-use reatk_b1_6e0000a::Log;
+use fo3_gamebryo_core::reatk_b1_6e0000a::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000a::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000a::m03::*;
+use fo3_gamebryo_core::reatk_b1_6e0000a::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000a::m09::*;
+use fo3_gamebryo_core::reatk_b1_6e0000a::Log;
 
 fn strings(v: &[&str]) -> Vec<String> {
     v.iter().map(|s| s.to_string()).collect()

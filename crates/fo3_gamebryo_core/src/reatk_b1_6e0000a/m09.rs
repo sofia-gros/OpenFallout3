@@ -1,5 +1,5 @@
 //! m09: 0x006e5520, 0x006e5910, 0x006e7be0, 0x006e8870 (split from m02).
-use crate::{e, Log};
+use super::{e, Log};
 
 
 // ---- 0x006e5520: error message dispatch ----

@@ -1,6 +1,6 @@
 //! m01: 0x006e02f0, 0x006e0570, 0x006e0bf0, 0x006e1120, 0x006e1400,
 //! 0x006e1430, 0x006e1b60, 0x006e2080.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006e02f0: periodic all-cells test/save ----
 pub struct TestCells {

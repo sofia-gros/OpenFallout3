@@ -1,6 +1,6 @@
 //! m06: 0x006f7bd0, 0x006f7c80, 0x006f8530, 0x006f8fb0, 0x006f91f0,
 //! 0x006f9440, 0x006f9630, 0x006f9e20.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006f7bd0: set a bool member, mirror a flag bit, then notify ----
 #[derive(Default)]

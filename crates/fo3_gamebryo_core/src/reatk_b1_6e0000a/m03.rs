@@ -1,6 +1,6 @@
 //! m03: 0x006e9530, 0x006ead80, 0x006ec4e0, 0x006ecba0, 0x006ed270,
 //! 0x006ef0a0, 0x006ef430, 0x006f00a0.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006e9530: main startup sequence ----
 pub struct StartupRun {

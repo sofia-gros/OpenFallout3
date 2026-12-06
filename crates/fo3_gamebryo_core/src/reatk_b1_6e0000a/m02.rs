@@ -1,5 +1,5 @@
 //! m02: 0x006e24d0, 0x006e3ce0, 0x006e3e60, 0x006e4c30.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006e24d0: movie player tick / skip check ----
 pub fn movie_tick(

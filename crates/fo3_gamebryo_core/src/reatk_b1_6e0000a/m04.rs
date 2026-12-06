@@ -1,6 +1,6 @@
 //! m04: 0x006f0450, 0x006f0dc0, 0x006f1080, 0x006f3a40, 0x006f4840,
 //! 0x006f48f0, 0x006f4a60, 0x006f4b90.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006f0450: fill a node with grid objects where bits are set ----
 pub fn grid_point(index: u32, count: u32, spacing: f32, fallback: f32) -> [f32; 3] {

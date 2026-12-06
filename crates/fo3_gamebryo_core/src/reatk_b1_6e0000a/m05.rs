@@ -1,6 +1,6 @@
 //! m05: 0x006f4f30, 0x006f4f80, 0x006f59a0, 0x006f5b30, 0x006f5b90,
 //! 0x006f6590, 0x006f7690, 0x006f7aa0.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006f4f30: value through the manager, or the virtual fallback ----
 pub fn manager_value(

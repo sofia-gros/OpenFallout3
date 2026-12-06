@@ -1,6 +1,6 @@
 //! m07: 0x006f9ef0, 0x006f9f20, 0x006f9fd0, 0x006fa000, 0x006fa030,
 //! 0x006fa060, 0x006fa0e0, 0x006faa60.
-use crate::{e, Log};
+use super::{e, Log};
 
 // ---- 0x006f9ef0: child dispatch if active, else the embedded table ----
 pub fn dispatch_child_or_table(
