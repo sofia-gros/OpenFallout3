@@ -325,3 +325,16 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b047_quaternion;
+pub mod b047_quat_transform;
+pub mod b047_blend_accum;
+pub mod b047_blend_accum_ops;
+pub mod b047_bool_interp;
+pub mod b047_range_lod;
+pub mod b047_screen_lod;
+pub mod b047_spherical_collider;
+#[cfg(test)]
+mod b047_bool_interp_tests;
+#[cfg(test)]
+mod b047_spherical_collider_tests;
