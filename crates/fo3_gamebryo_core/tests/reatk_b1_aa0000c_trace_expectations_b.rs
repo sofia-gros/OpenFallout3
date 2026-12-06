@@ -1,9 +1,9 @@
 //! トレースだけから書いた期待値 (後半)。
-use reatk_b1_aa0000c::m04::*;
-use reatk_b1_aa0000c::m06::*;
-use reatk_b1_aa0000c::m07::*;
-use reatk_b1_aa0000c::m08::*;
-use reatk_b1_aa0000c::m09::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m04::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m06::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m07::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m08::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m09::*;
 use std::collections::HashMap;
 
 #[test]

@@ -1,8 +1,8 @@
 //! トレースだけから書いた期待値 (実装前に原典本体の計算手順から導出)。
-use reatk_b1_aa0000c::m01::*;
-use reatk_b1_aa0000c::m02::*;
-use reatk_b1_aa0000c::m03::*;
-use reatk_b1_aa0000c::m05::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m01::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m02::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m03::*;
+use fo3_gamebryo_core::reatk_b1_aa0000c::m05::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
