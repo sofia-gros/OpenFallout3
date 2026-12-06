@@ -4,8 +4,8 @@
 // a null actor is recorded in MAPPING section 6 and not reproduced: an
 // actor token of 0 returns early after the prologue calls.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct DispatchInputs {
     pub has_ref: bool,
@@ -295,7 +295,7 @@ pub fn package_dispatch(seam: Seam, obj: &mut Obj, actor: &mut Obj, package: &mu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Obj;
+    use crate::process_model::Obj;
 
     fn base() -> DispatchInputs {
         DispatchInputs { has_ref: true, ref_is_actor: true, actor_token: 5, has_package: true, package_kind: 0, table_value: 33, has_target: false, target_height_z: 0.0, actor_height_z: 0.0, goal_form_special: false, pkg_target_code3: false, start_time: 10.0, now: 12.5, abs_result: 2.5, changed: false, f40_token: 0, f40_pred_a: false, f40_pred_b: false, f40_v22c: false, player_below: false, radius_raw: 0, v144_ok: false, v74_result: false, loop_results: [false; 6], tail_table_value: 0, tail_kind: 0, tail_kind_code: 0, f374: false, list_items: 0, v20c: false, v4e0: false, v22c_pred: false, v22c_sub: false, v22c_flags: [false; 3] }

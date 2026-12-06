@@ -2,7 +2,7 @@
 // Addressed seams are called by address; virtual calls go through the
 // proven layout via vdispatch (byte offsets are the canon v prefixes).
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 pub struct ProcInputs {
     pub has_package: bool,
@@ -179,8 +179,8 @@ pub fn procedure_select(seam: Seam, obj: &mut Obj, actor: &mut Obj, target: &mut
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::HIGH_PROCESS;
-    use crate::model::Obj;
+    use crate::process_vtable_layout::HIGH_PROCESS;
+    use crate::process_model::Obj;
 
     fn obj() -> Obj { Obj::new(Some(&HIGH_PROCESS)) }
 

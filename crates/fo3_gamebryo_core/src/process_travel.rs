@@ -3,8 +3,8 @@
 // 52=TravelFinish 53=ActorState 54=SetFlag 55=PackageTarget 56=Target
 // 57=Override 58=Apply 59=ActorCell 60=TravelClear 61=CellInterior 62=PathQuery.
 
-use crate::model::{seam_call, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct TravelInputs {
     pub disabled: bool,
@@ -236,7 +236,7 @@ pub fn travel(seam: Seam, obj: &mut Obj, actor: &mut Obj, package: &mut Obj, inp
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Obj;
+    use crate::process_model::Obj;
 
     fn base() -> TravelInputs {
         TravelInputs { disabled: false, distance_override: 100.0, has_item: false, item_form: 0, has_ptarget: false, ptarget_token: 0, ptarget_code: 0, self_target_token: 0, target_override_token: 0, has_override_pos: false, dest_token: 0, target_form: 0, special_form: 1, target_rot_z: 0.0, controller_ok: false, initial_distance: 0.0, horiz_distance: 0.0, cell_token: 0, interior: false, height_a: 100.0, height_b: 0.0, height_c: 100.0, move_ok: true, timer_from_seam: 3.0, message_self: false, has_furniture: false, furniture_ok: false }

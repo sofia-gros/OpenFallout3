@@ -3,8 +3,8 @@
 // 4=TargetFlag800 5=PackageType 6=TargetCell 7=PackageFlag4 8=ReleaseItem
 // 9=PackageKind 10=PackageCount 11=PlayerSetControl.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 /// Truncating float to int conversion matching the canon C cast through
 /// i32 (MAPPING section 5). Out-of-range inputs are canon UB and are not
@@ -210,7 +210,7 @@ pub fn approach_use(seam: Seam, obj: &mut Obj, actor: &mut Obj, target: &mut Obj
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Obj;
+    use crate::process_model::Obj;
 
     fn run_gate(inp: &GateInputs, cached: i64, timer: f32) -> (bool, GateState, Vec<(u32, Vec<i64>)>) {
         let mut log: Vec<(u32, Vec<i64>)> = Vec::new();

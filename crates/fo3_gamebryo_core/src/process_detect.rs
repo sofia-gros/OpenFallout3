@@ -3,9 +3,9 @@
 // 16=Clear 17=GetCrime 18=RoundedValue 19=CreateRecord 20=RecordStamp
 // 21=CandidateState 22=FindRecord.
 
-use crate::j1_core::trunc_i64;
-use crate::model::{seam_call, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_gate_use::trunc_i64;
+use crate::process_model::{seam_call, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct Candidate {
     pub token: i64,
@@ -206,7 +206,7 @@ pub fn detection_scan(seam: Seam, obj: &mut Obj, source: &mut Obj, player: &mut 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Obj;
+    use crate::process_model::Obj;
 
     fn base() -> DetectInputs {
         DetectInputs {

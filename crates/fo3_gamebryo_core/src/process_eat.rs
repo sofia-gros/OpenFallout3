@@ -4,8 +4,8 @@
 // 72=SetReady 73=Update 74=EatClear 75=HandleTarget 76=FinishLocation
 // 77=Acquire. Virtual calls use the canon byte offsets via vdispatch.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct EatInputs {
     pub actor_state: i64,      // actor byte 0x214 result
@@ -244,7 +244,7 @@ pub fn eat_process(seam: Seam, obj: &mut Obj, actor: &mut Obj, inp: &EatInputs, 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Obj;
+    use crate::process_model::Obj;
 
     fn base() -> EatInputs {
         EatInputs { actor_state: 9, gate_11c: false, actor_ready: true, current_token: 0, current_form_type: 0, allowed_kind: 0, allowed_global: 0, global_form: 0, global_type: 0, list_pick: 0, impact_token: 0, impact_pred: false, anim_timer: 0.0, record_token: 0, record_weapon: 0, package_kind: 0, preferred_token: 0, secondary_count: 0, secondary_head: 0, furniture_usable_seq: vec![], furniture_base_ok: true, rand_value: 0, record_extra: 0, has_target: false, ref_list_head: 0, ref_data_type: 0, ref_token: 0, ref_is_ref: false, ref_base_type: 0, ref_base_token: 0, found_furniture: 0, has_location: false, own_list_count: 0, region_flags: 0, region_token: 0, global_threshold: 42.0, frame_delta: 0.5 }

@@ -6,8 +6,8 @@
 // 38=GetCurrentPackage 39=GetSecondaryPackage 40=ByteC0 41=ByteBD
 // 42=SetByteC2 43=Dispatch 44=PerformAction 45=UpdatePackage 46=PointLengthSq.
 
-use crate::model::{seam_call, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct DialogInputs {
     pub has_target: bool,
@@ -272,7 +272,7 @@ pub fn dialogue_package(seam: Seam, obj: &mut Obj, actor: &mut Obj, target: &mut
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Obj;
+    use crate::process_model::Obj;
 
     fn base() -> DialogInputs {
         DialogInputs {
