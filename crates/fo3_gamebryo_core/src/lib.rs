@@ -325,3 +325,39 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod wv_b07;
+#[doc(hidden)]
+pub use wv_b07::common;
+#[doc(hidden)]
+pub use wv_b07::m01;
+#[doc(hidden)]
+pub use wv_b07::m02;
+#[doc(hidden)]
+pub use wv_b07::m03;
+#[doc(hidden)]
+pub use wv_b07::m04;
+#[doc(hidden)]
+pub use wv_b07::m05;
+#[doc(hidden)]
+pub use wv_b07::m06;
+#[doc(hidden)]
+pub use wv_b07::m07;
+#[doc(hidden)]
+pub use wv_b07::m09;
+#[doc(hidden)]
+pub use wv_b07::m10;
+#[doc(hidden)]
+pub use wv_b07::m12;
+#[doc(hidden)]
+pub use wv_b07::m13;
+#[doc(hidden)]
+pub use wv_b07::m14;
+#[doc(hidden)]
+pub use wv_b07::m18;
+#[doc(hidden)]
+pub use wv_b07::m23;
+#[doc(hidden)]
+pub use wv_b07::m30;
+#[doc(hidden)]
+pub use wv_b07::m39;
