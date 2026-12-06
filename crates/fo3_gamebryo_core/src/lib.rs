@@ -325,3 +325,21 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b024_vis_controller;
+pub mod b024_intersector;
+pub mod b024_particle_quads;
+pub mod b024_particle_renderer;
+pub mod b024_skin_matrix;
+pub mod b024_mesh_generator;
+pub mod b024_bool_extra_data;
+pub mod b024_floats_extra_data;
+pub mod b024_av_object;
+pub mod b024_material_property;
+pub mod b024_point_light;
+pub mod b024_shade_property;
+pub mod b024_skin_instance;
+pub mod b024_shader_material;
+pub mod b024_shader_entry;
+pub mod b024_cylinder_emitter;
+pub mod b024_box_emitter;
