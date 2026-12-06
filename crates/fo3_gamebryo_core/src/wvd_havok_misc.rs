@@ -4,7 +4,7 @@
 // without a recorded reason; WV-D2 identified its dispatch (see
 // misc_94d910) and drafted it in the same wave.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
+use crate::wvd_model::{seam_call, vdispatch, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
 
 /// Heap allocation / free entries on the global heap object.
 pub const HEAP_ALLOC: u32 = 0x0086_b930;

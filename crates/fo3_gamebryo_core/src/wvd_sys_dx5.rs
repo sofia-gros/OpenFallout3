@@ -3,7 +3,7 @@
 // planner/projectile bodies. Caller-bound blocks and premises are
 // recorded in MAPPING.md.
 
-use crate::model::{aligned_block, seam_call, vdispatch, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
+use crate::wvd_model::{aligned_block, seam_call, vdispatch, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
 
 /// Global heap allocation entry on the global heap object.
 pub const HEAP_ALLOC: u32 = 0x0086_b930;

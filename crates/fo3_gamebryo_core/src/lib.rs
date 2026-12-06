@@ -325,3 +325,13 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod wvd_model;
+pub mod wvd_havok_factory;
+pub mod wvd_havok_lazy;
+pub mod wvd_havok_copy;
+pub mod wvd_havok_stream;
+pub mod wvd_havok_misc;
+pub mod wvd_base_dx6;
+pub mod wvd_ext_dx7;
+pub mod wvd_sys_dx5;
+pub mod wvd_act_dx4;

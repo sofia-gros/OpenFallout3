@@ -9,7 +9,7 @@
 // (model::aligned_block); the pad-byte store lands in the raw block
 // header, outside the object model (MAPPING.md premise).
 
-use crate::model::{aligned_block, seam_call, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
+use crate::wvd_model::{aligned_block, seam_call, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
 
 /// Global heap allocation entry used by the child `operator new` bodies.
 pub const HEAP_ALLOC: u32 = 0x0086_b930;

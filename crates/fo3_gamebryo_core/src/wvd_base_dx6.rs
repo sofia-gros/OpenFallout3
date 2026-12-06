@@ -3,7 +3,7 @@
 // caller-bound Obj blocks; global objects (renderer, list heads, the
 // TLS heap) are premises recorded in MAPPING.md.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam, SEAM_UNRESOLVED};
+use crate::wvd_model::{seam_call, vdispatch, Obj, Seam, SEAM_UNRESOLVED};
 
 /// Global heap allocation entry on the global heap object.
 pub const HEAP_ALLOC: u32 = 0x0086_b930;

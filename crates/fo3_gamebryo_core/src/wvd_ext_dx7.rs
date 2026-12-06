@@ -1,6 +1,6 @@
 // Remaining bundle rows (DX7, 2 rows).
 
-use crate::model::{seam_call, vdispatch, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
+use crate::wvd_model::{seam_call, vdispatch, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
 
 /// Free-function entry that counts entries for the node test.
 pub const COUNT_ENTRIES: u32 = 0x0045_5100;

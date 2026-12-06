@@ -5,7 +5,7 @@
 // the base stream call, in the order the canon bodies write. Stream and
 // data blocks are their own Obj blocks bound by the caller.
 
-use crate::model::{seam_call, Obj, Seam, SEAM_UNRESOLVED};
+use crate::wvd_model::{seam_call, Obj, Seam, SEAM_UNRESOLVED};
 
 fn swap_words(obj: &mut Obj, off: usize, count: usize) {
     for i in 0..count {

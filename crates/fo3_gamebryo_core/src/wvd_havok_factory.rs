@@ -8,7 +8,7 @@
 // bodies show the constructor inline with no separate address. The class
 // size passed to the allocator is a caller premise (MAPPING.md).
 
-use crate::model::{
+use crate::wvd_model::{
     seam_call, Obj, Seam, SEAM_CONSTRUCT, SEAM_ENTER_CRITICAL_SECTION,
     SEAM_LEAVE_CRITICAL_SECTION, SEAM_UNRESOLVED,
 };
@@ -163,7 +163,7 @@ pub fn factory_946dd0(seam: Seam, obj: &mut Obj, class_size: i64, arg: i64) -> i
     seam_call(seam, LOCK_ENTER_INDIRECT, obj, &[GLOBAL_LOCK]);
     let id = seam_call(seam, HEAP_ALLOC, obj, &[class_size]);
     seam_call(seam, SEAM_CONSTRUCT, obj, &[id]);
-    crate::model::vdispatch(seam, obj, 0xcc, &[id, arg]);
+    crate::wvd_model::vdispatch(seam, obj, 0xcc, &[id, arg]);
     seam_call(seam, LOCK_LEAVE_INDIRECT, obj, &[GLOBAL_LOCK]);
     id
 }
@@ -174,7 +174,7 @@ pub fn factory_950a60(seam: Seam, obj: &mut Obj, class_size: i64, arg: i64) -> i
     seam_call(seam, LOCK_ENTER_INDIRECT, obj, &[GLOBAL_LOCK]);
     let id = seam_call(seam, HEAP_ALLOC, obj, &[class_size]);
     seam_call(seam, SEAM_CONSTRUCT, obj, &[id]);
-    crate::model::vdispatch(seam, obj, 0xc0, &[id, arg]);
+    crate::wvd_model::vdispatch(seam, obj, 0xc0, &[id, arg]);
     seam_call(seam, LOCK_LEAVE_INDIRECT, obj, &[GLOBAL_LOCK]);
     id
 }

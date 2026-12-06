@@ -7,7 +7,7 @@
 // first. Source objects are fields of `this` or parameters, modelled as
 // their own Obj blocks bound by the caller (MAPPING.md premises).
 
-use crate::model::{seam_call, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
+use crate::wvd_model::{seam_call, Obj, Seam, SEAM_CONSTRUCT, SEAM_UNRESOLVED};
 
 /// Sized context allocation entry (used by one create-on-null path).
 pub const CONTEXT_ALLOC: u32 = 0x008f_6d30;
@@ -37,7 +37,7 @@ pub fn copy_946080(
     arg1: i64,
     arg2: i64,
 ) {
-    let result_id = crate::model::vdispatch(seam, obj, 0xb4, &[0]);
+    let result_id = crate::wvd_model::vdispatch(seam, obj, 0xb4, &[0]);
     if result_id != 0 {
         let scale = arg_obj.f32_at(0x10);
         if scale != 1.0 {
@@ -57,7 +57,7 @@ pub fn copy_950390(
     arg1: i64,
     arg2: i64,
 ) {
-    let result_id = crate::model::vdispatch(seam, obj, 0xb4, &[0]);
+    let result_id = crate::wvd_model::vdispatch(seam, obj, 0xb4, &[0]);
     if result_id != 0 {
         let scale = arg_obj.f32_at(0x10);
         if scale != 1.0 {
@@ -212,7 +212,7 @@ pub fn copy_947c10(
 /// exists and the input scale is not 1.0, scale both block vectors
 /// (+0x20, +0x30); then the continuation 0x008f7580.
 pub fn copy_94e800(seam: Seam, obj: &mut Obj, block: &mut Obj, scale: f32, x: i64, input: i64) {
-    let block_id = crate::model::vdispatch(seam, obj, 0xb0, &[0]);
+    let block_id = crate::wvd_model::vdispatch(seam, obj, 0xb0, &[0]);
     if block_id != 0 && scale != 1.0 {
         scale_vec4(block, 0x20, scale);
         scale_vec4(block, 0x30, scale);
