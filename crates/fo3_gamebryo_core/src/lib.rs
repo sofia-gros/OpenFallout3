@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod nw_b126_pure_fns;
+pub mod nw_b126_getters;
+pub mod nw_b126_lists;
+pub mod nw_b126_wrappers;
