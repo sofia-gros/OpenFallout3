@@ -94,3 +94,5 @@ pub use ui_xml::{
     TextureAtlas, TraitSource, TraitValue,
 };
 pub use vertex::{BonePaletteUniform, SkinnedVertex, Vertex, MAX_BONES_PER_PALETTE};
+
+pub mod reatk_b1_5a0000;
