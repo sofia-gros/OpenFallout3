@@ -246,3 +246,8 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod b040_filter_list;
+pub mod b040_convex_piece;
+pub mod b040_mesh_shape;
+pub mod b040_point_to_path;
