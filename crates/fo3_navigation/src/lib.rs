@@ -7,3 +7,4 @@ pub use graph::NavGraph;
 pub use path::NavPath;
 pub mod path_handler; 
 pub mod path_accessors;
+pub mod nav_m46_a;
