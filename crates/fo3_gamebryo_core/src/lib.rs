@@ -325,3 +325,14 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b023_twins_a;
+pub mod b023_twins_b;
+pub mod b023_twins_c;
+pub mod b023_spline_interp;
+pub mod b023_spline_transform;
+pub mod b023_bool_anim;
+pub mod b023_bool_timeline;
+pub mod b023_blend_controllers;
+pub mod b023_extra_data_ctrl;
+pub mod b023_float_controller;
+pub mod b023_float_material;
