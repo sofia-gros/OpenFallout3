@@ -325,3 +325,18 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod sel_a;
+pub mod sel_b;
+pub mod load_a;
+pub mod load_b;
+pub mod validate;
+pub mod decal_a;
+pub mod decal_b;
+pub mod decal_c;
+#[cfg(test)]
+mod tests_a;
+#[cfg(test)]
+mod tests_b;
+#[cfg(test)]
+mod tests_c;
