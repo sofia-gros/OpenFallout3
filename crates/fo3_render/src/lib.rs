@@ -33,6 +33,7 @@ pub mod resource;
 pub mod scene;
 pub mod sequence;
 pub mod shadow_scene;
+pub mod b087_shadow_scene_light_global;
 pub mod skinning;
 pub mod texture;
 pub mod ui;

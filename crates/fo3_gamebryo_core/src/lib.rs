@@ -298,6 +298,7 @@ mod tests {
 }
 
 pub mod rtti_objects;
+pub mod b087_rtti_initializers;
 pub mod reserved_noops;
 pub mod mobile_object;
 pub mod bound_accessors;

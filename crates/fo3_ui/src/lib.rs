@@ -64,6 +64,7 @@ pub mod lockpick;
 pub mod registered_float_settings;
 pub mod rng;
 pub mod setting_collection;
+pub mod b087_setting_initializers;
 pub mod settings;
 pub mod token_reader;
 
