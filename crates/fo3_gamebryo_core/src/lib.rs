@@ -325,3 +325,12 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+// STEP2 wave WV-B21 drafted modules (blk_00c40000).
+pub mod b21a;
+pub mod b21b;
+pub mod b21c;
+pub mod b21d;
+pub mod b21e;
+pub mod b21f;
+pub mod b21g;
