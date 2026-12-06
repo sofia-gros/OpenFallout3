@@ -1,6 +1,9 @@
-//! First group of the 005e0000 block: locked getters, the refcount
-//! assignment, the guarded clear, the input processing body, the
-//! entry-range init, the array reserve, and the resource init.
+//! First group of the 005e0000 block: the refcount assignment, the
+//! input processing body, and the array reserve. (Five further rows of
+//! this group — the two locked getters, the guarded clear, the
+//! entry-range init, and the resource init — were already landed by
+//! the B115 bundle and are not duplicated here; the shared lock type
+//! they use is defined in this module.)
 
 /// A recursive lock: owner token plus recursion count.
 #[derive(Clone, Copy, Default)]
@@ -20,25 +23,6 @@ impl Lock {
             events.push("release_owner");
         }
     }
-}
-
-/// Shared shape of 0x005e3120 / 0x005e3160: lock through the lock seam
-/// (event), read the value field, unlock, return the value.
-pub fn locked_get(lock: &mut Lock, value: u64, events: &mut Vec<&'static str>) -> u64 {
-    events.push("lock");
-    let result = value;
-    lock.unlock(events);
-    result
-}
-
-/// 0x005e3120: locked getter for the value at offset 0xf0.
-pub fn locked_get_a(lock: &mut Lock, value: u64, events: &mut Vec<&'static str>) -> u64 {
-    locked_get(lock, value, events)
-}
-
-/// 0x005e3160: locked getter for the value at offset 0xe0.
-pub fn locked_get_b(lock: &mut Lock, value: u64, events: &mut Vec<&'static str>) -> u64 {
-    locked_get(lock, value, events)
 }
 
 /// A reference cell for the assignment body.
@@ -102,40 +86,6 @@ pub fn assign_ref_value(
     }
 }
 
-/// An owning buffer for the guarded clear.
-#[derive(Default)]
-pub struct GuardedBuffer {
-    pub vtable: &'static str,
-    pub data: Option<u64>,
-    pub size: u32,
-    pub capacity: u32,
-}
-
-/// 0x005ebb20: installs the guard vtable (event); the guard's scope
-/// exit restores the base vtable and clears through the member seam.
-/// Inside the scope, a present buffer is freed through the global
-/// seam and the fields are zeroed — so the scope-exit clear finds no
-/// data. Event order reflects the full trace.
-pub fn guarded_clear(buf: &mut GuardedBuffer, events: &mut Vec<&'static str>) {
-    buf.vtable = "guard_table";
-    events.push("install_guard_vtable");
-    if buf.data.is_some() {
-        events.push("free_global");
-        buf.data = None;
-        buf.capacity = 0;
-        buf.size = 0;
-    }
-    // guard destruction: ClearBase
-    buf.vtable = "base_table";
-    events.push("install_base_vtable");
-    if buf.data.is_some() {
-        events.push("free_member");
-        buf.data = None;
-        buf.capacity = 0;
-        buf.size = 0;
-    }
-}
-
 /// Three token lists for the input-processing body.
 #[derive(Default)]
 pub struct TokenLists {
@@ -178,23 +128,6 @@ pub fn process_input(
     }
 }
 
-/// 0x005eb010: runs the entry-init seam on each of `count` consecutive
-/// entries, in order. With count zero nothing runs.
-pub fn init_entry_range(count: u32, events: &mut Vec<u32>) {
-    let mut i = 0;
-    let mut remaining = count;
-    if remaining > 0 {
-        loop {
-            events.push(i);
-            i += 1;
-            remaining -= 1;
-            if remaining == 0 {
-                break;
-            }
-        }
-    }
-}
-
 /// A growable array header for the reserve body.
 #[derive(Default)]
 pub struct ArrayHeader {
@@ -234,24 +167,4 @@ pub fn array_reserve(
         array.capacity = next_capacity;
         array.data = Some(next);
     }
-}
-
-/// 0x005e31d0: resource init: the manager seam's first check must
-/// pass, then its second check (the manager is fetched again, as in
-/// the original); then the two sub-objects are created through the
-/// allocation seams in order.
-pub fn init_resource(
-    check_a: &dyn Fn() -> bool,
-    check_b: &dyn Fn() -> bool,
-    events: &mut Vec<&'static str>,
-) -> bool {
-    if !check_a() {
-        return false;
-    }
-    if !check_b() {
-        return false;
-    }
-    events.push("create_a");
-    events.push("create_b");
-    true
 }

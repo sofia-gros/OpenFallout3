@@ -1,5 +1,5 @@
-use crate::m1::TokenLists;
-use crate::m6::*;
+use crate::wv_b15_m1::TokenLists;
+use crate::wv_b15_m6::*;
 use std::cell::Cell;
 
 #[test]

@@ -1,4 +1,4 @@
-use crate::m39::*;
+use crate::wv_b15_m39::*;
 
 #[test]
 fn walk() {

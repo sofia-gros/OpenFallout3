@@ -2,9 +2,9 @@
 //! element insert, the pointer assign variant, the map serialize,
 //! and the form toggle.
 
-use crate::m1::ArrayHeader;
-use crate::m2::grow_slot_a;
-use crate::m3::assign_smart_pointer;
+use crate::wv_b15_m1::ArrayHeader;
+use crate::wv_b15_m2::grow_slot_a;
+use crate::wv_b15_m3::assign_smart_pointer;
 
 /// State for the control body.
 #[derive(Default)]

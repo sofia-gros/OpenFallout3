@@ -1,4 +1,4 @@
-use crate::m32::*;
+use crate::wv_b15_m32::*;
 
 #[test]
 fn scene_dispatch() {

@@ -2,9 +2,9 @@
 //! collection, the entry clear, the request dispatch, the lock-free
 //! enqueue, the dual clear, and the map-probe input variant.
 
-use crate::m1::TokenLists;
-use crate::m2::grow_slot_b;
-use crate::m3::boxes_overlap;
+use crate::wv_b15_m1::TokenLists;
+use crate::wv_b15_m2::grow_slot_b;
+use crate::wv_b15_m3::boxes_overlap;
 
 /// 0x005e7750: drains every entry node: while a node's count is
 /// nonzero its process seam runs (the seam reduces the count); the

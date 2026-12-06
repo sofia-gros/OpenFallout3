@@ -1,4 +1,4 @@
-use crate::m37::*;
+use crate::wv_b15_m37::*;
 
 #[test]
 fn keyed() {

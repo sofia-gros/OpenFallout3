@@ -1,5 +1,5 @@
-use crate::m4::PathingLocation;
-use crate::m5::*;
+use crate::wv_b15_m4::PathingLocation;
+use crate::wv_b15_m5::*;
 use std::cell::RefCell;
 
 #[test]

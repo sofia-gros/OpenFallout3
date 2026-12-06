@@ -1,4 +1,4 @@
-use crate::m28::*;
+use crate::wv_b15_m28::*;
 
 fn state(location: [f32; 3], info: Option<usize>, array: bool) -> PrepareState {
     PrepareState { location, triangle: 0xffff, info_index: info, has_array: array }

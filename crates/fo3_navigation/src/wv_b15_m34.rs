@@ -181,7 +181,7 @@ pub struct UndoBounds {
 pub fn apply_undo(
     swaps: &[(u32, u32)],
     portal: &mut PortalSwap,
-    triangles: &mut [crate::m32::TriState],
+    triangles: &mut [crate::wv_b15_m32::TriState],
     overlapped: &[u16],
     bounds: &[UndoBounds],
     added_range: (usize, usize),

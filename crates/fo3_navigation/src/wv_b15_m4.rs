@@ -3,8 +3,8 @@
 //! load, the pair-set body, the grow wrapper, the location copy, and
 //! the slot counter.
 
-use crate::m1::{array_reserve, ArrayHeader};
-use crate::m2::{grow_slot, ReadCursor};
+use crate::wv_b15_m1::{array_reserve, ArrayHeader};
+use crate::wv_b15_m2::{grow_slot, ReadCursor};
 
 /// A cover sort item: score and angle decide the order.
 #[derive(Clone, Copy)]

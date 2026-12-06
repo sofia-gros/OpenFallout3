@@ -1,5 +1,5 @@
-use crate::m1::ArrayHeader;
-use crate::m2::*;
+use crate::wv_b15_m1::ArrayHeader;
+use crate::wv_b15_m2::*;
 
 #[test]
 fn grow_slots() {

@@ -2,8 +2,8 @@
 //! clear, the rebuild-from-node, the owner reset, the height query,
 //! and the acquire body.
 
-use crate::m1::Lock;
-use crate::m2::grow_slot_b;
+use crate::wv_b15_m1::Lock;
+use crate::wv_b15_m2::grow_slot_b;
 
 /// 0x005e6bb0: adds a value with submission retry: the job is
 /// created (event); under the lock the grow body yields a slot and

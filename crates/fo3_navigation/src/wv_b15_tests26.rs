@@ -1,4 +1,4 @@
-use crate::m26::*;
+use crate::wv_b15_m26::*;
 
 #[test]
 fn snap() {

@@ -1,5 +1,5 @@
-use crate::m2::ReadCursor;
-use crate::m4::*;
+use crate::wv_b15_m2::ReadCursor;
+use crate::wv_b15_m4::*;
 use std::collections::BTreeMap;
 
 #[test]

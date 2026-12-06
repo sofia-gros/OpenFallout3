@@ -2,8 +2,8 @@
 //! collection, point-in-box, remove-with-shrink, the spawn position,
 //! the queue push, and the dual-map input processing.
 
-use crate::m1::TokenLists;
-use crate::m2::grow_slot;
+use crate::wv_b15_m1::TokenLists;
+use crate::wv_b15_m2::grow_slot;
 
 /// A float array with explicit capacity.
 #[derive(Default)]

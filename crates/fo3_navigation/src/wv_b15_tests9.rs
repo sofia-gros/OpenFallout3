@@ -1,5 +1,5 @@
-use crate::m1::TokenLists;
-use crate::m9::*;
+use crate::wv_b15_m1::TokenLists;
+use crate::wv_b15_m9::*;
 
 #[test]
 fn drain() {

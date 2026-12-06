@@ -1,7 +1,7 @@
 //! Second group of the 005e0000 block: grow-slot family, the bounds
 //! flag, the find-run body, stream write/read bodies, and dispatch.
 
-use crate::m1::{array_reserve, ArrayHeader};
+use crate::wv_b15_m1::{array_reserve, ArrayHeader};
 
 /// 0x005eb1c0: the array reserve trace of 0x005eb040 (see m1) on this
 /// array type; its reallocate branch returns early with no further

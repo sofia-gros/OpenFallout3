@@ -2,9 +2,9 @@
 //! slot store, the queue push variant, the location set, the track
 //! lookup, the map load, and the list clear.
 
-use crate::m1::Lock;
-use crate::m2::{grow_slot_b, ReadCursor};
-use crate::m6::queue_push;
+use crate::wv_b15_m1::Lock;
+use crate::wv_b15_m2::{grow_slot_b, ReadCursor};
+use crate::wv_b15_m6::queue_push;
 
 /// 0x005ff490: binds the entry to a source: the source is cached;
 /// when bit 4 of the flags (after shifting) is clear, the resolve

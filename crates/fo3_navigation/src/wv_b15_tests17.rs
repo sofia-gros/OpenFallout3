@@ -1,4 +1,4 @@
-use crate::m17::*;
+use crate::wv_b15_m17::*;
 
 #[test]
 fn check_paths() {

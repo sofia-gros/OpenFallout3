@@ -1,5 +1,5 @@
-use crate::m32::TriState;
-use crate::m34::*;
+use crate::wv_b15_m32::TriState;
+use crate::wv_b15_m34::*;
 
 #[test]
 fn grow_c() {

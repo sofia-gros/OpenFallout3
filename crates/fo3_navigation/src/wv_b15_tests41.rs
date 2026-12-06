@@ -1,4 +1,4 @@
-use crate::m41::*;
+use crate::wv_b15_m41::*;
 
 fn req() -> RouteRequest {
     RouteRequest { max_attempts: 3, target_radius: 10.0, allow_partial: true, unk94: false, unk99: false, unk_a2: false, unk_a3: false }

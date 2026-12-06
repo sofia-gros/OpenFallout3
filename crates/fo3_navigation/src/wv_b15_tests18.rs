@@ -1,4 +1,4 @@
-use crate::m18::*;
+use crate::wv_b15_m18::*;
 
 #[test]
 fn construct_loc() {

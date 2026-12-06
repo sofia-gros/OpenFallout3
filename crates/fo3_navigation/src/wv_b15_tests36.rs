@@ -1,4 +1,4 @@
-use crate::m36::*;
+use crate::wv_b15_m36::*;
 
 fn se(kind: i32, start: u64, end: u64) -> SplitEdge {
     SplitEdge { kind, start, end, flags: 0, start_flag: false, end_flag: false, split: false, has_ref: false, tag: 0, data: 0 }

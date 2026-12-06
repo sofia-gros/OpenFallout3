@@ -1,4 +1,4 @@
-use crate::m11::*;
+use crate::wv_b15_m11::*;
 
 #[test]
 fn prune() {

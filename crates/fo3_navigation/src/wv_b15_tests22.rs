@@ -1,4 +1,4 @@
-use crate::m22::*;
+use crate::wv_b15_m22::*;
 
 #[test]
 fn spawn_query() {

@@ -1,4 +1,4 @@
-use crate::m30::*;
+use crate::wv_b15_m30::*;
 
 #[test]
 fn construct_from_object() {

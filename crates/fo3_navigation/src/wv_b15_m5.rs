@@ -3,8 +3,8 @@
 //! the owner process, the collect body, capacity-ensure dispatch,
 //! and the copy construction.
 
-use crate::m2::grow_slot;
-use crate::m4::PathingLocation;
+use crate::wv_b15_m2::grow_slot;
+use crate::wv_b15_m4::PathingLocation;
 
 /// 0x005f3c10: appends an element: a local is constructed from the
 /// three arguments (seam), its check seam runs with 0, a slot index

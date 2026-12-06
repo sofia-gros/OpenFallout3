@@ -1,4 +1,4 @@
-use crate::m25::*;
+use crate::wv_b15_m25::*;
 
 fn entry(flags: u8, has_flag: bool, ready: bool) -> ClassifyEntry {
     ClassifyEntry { flags, point: [0.0; 3], has_flag, ready }

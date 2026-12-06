@@ -1,5 +1,5 @@
-use crate::m1::Lock;
-use crate::m10::*;
+use crate::wv_b15_m1::Lock;
+use crate::wv_b15_m10::*;
 use std::cell::Cell;
 
 #[test]

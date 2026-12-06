@@ -1,4 +1,4 @@
-use crate::m31::*;
+use crate::wv_b15_m31::*;
 
 #[test]
 fn waypoint() {

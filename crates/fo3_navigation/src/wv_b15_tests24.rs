@@ -1,4 +1,4 @@
-use crate::m24::*;
+use crate::wv_b15_m24::*;
 use std::cell::Cell;
 
 #[test]

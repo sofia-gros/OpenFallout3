@@ -1,6 +1,6 @@
-use crate::m1::Lock;
-use crate::m2::ReadCursor;
-use crate::m8::*;
+use crate::wv_b15_m1::Lock;
+use crate::wv_b15_m2::ReadCursor;
+use crate::wv_b15_m8::*;
 
 #[test]
 fn bind() {

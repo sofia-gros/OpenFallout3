@@ -1,4 +1,4 @@
-use crate::m21::*;
+use crate::wv_b15_m21::*;
 
 #[test]
 fn typed_add() {

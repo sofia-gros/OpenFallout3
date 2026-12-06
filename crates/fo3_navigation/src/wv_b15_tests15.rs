@@ -1,4 +1,4 @@
-use crate::m15::*;
+use crate::wv_b15_m15::*;
 
 #[test]
 fn edge_build() {

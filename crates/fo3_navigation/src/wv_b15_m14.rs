@@ -1,7 +1,7 @@
 //! Fourteenth group of the 005e0000 block: the handler query, the
 //! gather, the out-location build, and the avoid spawn.
 
-use crate::m3::boxes_overlap;
+use crate::wv_b15_m3::boxes_overlap;
 
 /// 0x005fe560: the handler query: an enabled owner returns true.
 /// The source loads (busy bit or a null resolution fails); the
