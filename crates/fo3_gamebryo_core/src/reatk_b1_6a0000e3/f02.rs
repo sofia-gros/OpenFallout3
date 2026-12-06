@@ -3,9 +3,9 @@
 //! 特定シェーダのサウンド → 粒子プロパティ生成／適用（または除去）→
 //! テクスチャ効果（f03）→ アドオンモデル（f03）→ 成否を返す。
 
-use crate::common::*;
-use crate::f01::scene_graph_data;
-use crate::f03::{addon_phase, tex_effect_phase};
+use crate::reatk_b1_6a0000e3::common::*;
+use crate::reatk_b1_6a0000e3::f01::scene_graph_data;
+use crate::reatk_b1_6a0000e3::f03::{addon_phase, tex_effect_phase};
 
 pub fn start_hit_effect(inp: &HitInput, st: &mut HitState, mut ev: impl FnMut(String)) -> bool {
     if let Some(eff) = &inp.effect {

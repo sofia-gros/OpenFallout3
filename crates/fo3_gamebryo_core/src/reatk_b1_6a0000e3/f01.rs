@@ -2,7 +2,7 @@
 //! actor 解決時の biped アニメーション取得、対象ノード取得、
 //! actor／武器判定と武器時の extent 計算、アクター粒子経路のプロセス通知を行う。
 
-use crate::common::*;
+use crate::reatk_b1_6a0000e3::common::*;
 
 /// シーングラフ取得の出力（is_actor / is_weapon / extent / shader・particle 共通 object）。
 #[derive(Clone, Copy, Debug, Default)]

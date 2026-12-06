@@ -1,8 +1,8 @@
 //! テスト期待値: 実装を書く前に、原典本体（0x006b61b0、1,535行）の
 //! 計算トレースだけから作成した。イベント列は seam 呼び出しの順序を表す。
-use reatk_b1_6a0000e3_draft::common::*;
-use reatk_b1_6a0000e3_draft::f01::*;
-use reatk_b1_6a0000e3_draft::f02::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e3::common::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e3::f01::*;
+use fo3_gamebryo_core::reatk_b1_6a0000e3::f02::*;
 
 fn collect() -> (std::rc::Rc<std::cell::RefCell<Vec<String>>>, impl FnMut(String)) {
     let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));

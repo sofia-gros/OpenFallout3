@@ -1,7 +1,7 @@
 //! テクスチャ効果データの生成・適用と、アドオンモデルの生成。
 //! メイン処理（f02）から順序どおりに呼ばれる後段2節。
 
-use crate::common::*;
+use crate::reatk_b1_6a0000e3::common::*;
 
 /// 節: フラグ1が立っていないとき、テクスチャ効果データを作って木へ適用する。
 pub fn tex_effect_phase(inp: &HitInput, st: &mut HitState, shaders: i32, mut ev: impl FnMut(String)) {
