@@ -1,9 +1,9 @@
 // トレース期待値（実装より先に原典トレースから記述）: m01〜m05
-use reatk_b1_680000c::m01::*;
-use reatk_b1_680000c::m02::*;
-use reatk_b1_680000c::m03::*;
-use reatk_b1_680000c::m04::*;
-use reatk_b1_680000c::m05::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m01::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m02::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m03::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m04::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m05::*;
 
 fn id(x: f32) -> f32 { x }
 

@@ -1,9 +1,9 @@
 // トレース期待値（実装より先に原典トレースから記述）: m06〜m10
-use reatk_b1_680000c::m06::*;
-use reatk_b1_680000c::m07::*;
-use reatk_b1_680000c::m08::*;
-use reatk_b1_680000c::m09::*;
-use reatk_b1_680000c::m10::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m06::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m07::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m08::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m09::*;
+use fo3_gamebryo_core::reatk_b1_680000c::m10::*;
 
 // 0069f540: コンストラクタの初期値。乱数項は (rand % mod) + time。
 #[test]
