@@ -325,3 +325,6 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod deldtor_unlock_cores;
+pub mod deldtor_unlock_shells;
+pub mod deldtor_unlock_tests;
