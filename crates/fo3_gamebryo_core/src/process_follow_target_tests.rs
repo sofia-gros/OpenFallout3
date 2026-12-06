@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
-    use crate::k6_follow_target::*;
-    use crate::layout::HIGH_PROCESS;
-    use crate::model::Obj;
+    use crate::process_follow_target::*;
+    use crate::process_vtable_layout::HIGH_PROCESS;
+    use crate::process_model::Obj;
     use std::cell::RefCell;
 
     fn base() -> (FollowTargetInputs, FollowTargetState) {

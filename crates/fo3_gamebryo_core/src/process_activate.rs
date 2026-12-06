@@ -1,7 +1,7 @@
 // Group K4: 0x0072c520. Derivations: MAPPING.md 2.4.
 // Tags: none beyond addressed seams and virtual dispatches in this group.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
 
 pub struct ActivateInputs {
     pub has_reference: bool,
@@ -106,7 +106,7 @@ pub fn activate_reference(seam: Seam, obj: &mut Obj, actor: &mut Obj, reference:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::HIGH_PROCESS;
+    use crate::process_vtable_layout::HIGH_PROCESS;
     use std::cell::RefCell;
 
     fn base() -> (ActivateInputs, ActivateState) {

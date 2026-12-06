@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
-    use crate::k2_use::*;
-    use crate::layout::HIGH_PROCESS;
-    use crate::model::Obj;
+    use crate::process_use_package::*;
+    use crate::process_vtable_layout::HIGH_PROCESS;
+    use crate::process_model::Obj;
     use std::cell::RefCell;
 
     fn base() -> (UseInputs, UseState) {

@@ -1,8 +1,8 @@
 // Group K1: 0x00732110. Derivations: MAPPING.md 2.1.
 // Tag table (MAPPING section 3): 1=GlobalFlag628 2=EventSend 3=EventDone 4=ClearTarget.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct SayInputs {
     pub mode: bool,
@@ -265,7 +265,7 @@ pub fn say_package(seam: Seam, obj: &mut Obj, actor: &mut Obj, target: &mut Obj,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::HIGH_PROCESS;
+    use crate::process_vtable_layout::HIGH_PROCESS;
     use std::cell::RefCell;
 
     fn base() -> (SayInputs, SayState) {

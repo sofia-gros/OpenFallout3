@@ -3,8 +3,8 @@
 // 11=SetFurnitureHeading 12=Reset 13=SetTarget 14=CanUse 15=Activate 16=SetTimer
 // 17=ResetAction 18=IsBusy 19=SetForm 20=Use.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct UseInputs {
     pub distance_to_player: f32,

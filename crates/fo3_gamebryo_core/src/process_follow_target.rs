@@ -2,8 +2,8 @@
 // Tags: 49=TargetDisabled 50=SetMove. Addressed seams and virtual dispatches
 // carry the remaining calls.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 #[derive(PartialEq, Debug, Clone, Copy)]
 pub enum FollowOutcome { Returned, FellThrough }

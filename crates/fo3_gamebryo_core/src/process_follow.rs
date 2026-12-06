@@ -5,8 +5,8 @@
 // Package-null behaviour in canon is UB (MAPPING section 6); the draft passes
 // token 0 to the seams in that case instead of dereferencing anything.
 
-use crate::model::{seam_call, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 pub struct FollowInputs {
     pub has_base: bool,
@@ -269,7 +269,7 @@ pub fn follow_package(seam: Seam, obj: &mut Obj, actor: &mut Obj, inp: &FollowIn
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::HIGH_PROCESS;
+    use crate::process_vtable_layout::HIGH_PROCESS;
     use std::cell::RefCell;
 
     fn base() -> (FollowInputs, FollowState) {

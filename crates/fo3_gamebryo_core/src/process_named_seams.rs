@@ -2,7 +2,7 @@
 // canon trace is issued with callee address 0 and the tag as args[0].
 // Tag numbers are defined in MAPPING.md section 3; they are not addresses.
 
-use crate::model::{seam_call, Obj, Seam};
+use crate::process_model::{seam_call, Obj, Seam};
 
 pub fn tagged(seam: Seam, obj: &mut Obj, tag: i64, args: &[i64]) -> i64 {
     let mut full: Vec<i64> = Vec::with_capacity(args.len() + 1);

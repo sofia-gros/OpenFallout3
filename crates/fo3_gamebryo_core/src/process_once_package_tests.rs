@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
-    use crate::k3_once::*;
-    use crate::layout::HIGH_PROCESS;
-    use crate::model::Obj;
+    use crate::process_once_package::*;
+    use crate::process_vtable_layout::HIGH_PROCESS;
+    use crate::process_model::Obj;
     use std::cell::RefCell;
 
     fn base() -> (OnceInputs, OnceState) {

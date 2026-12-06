@@ -4,8 +4,8 @@
 // 30=IsCombatTargetValid 31=AnimStateActive 32=SetAnimationState 33=GetActiveCombatTarget
 // 34=GetAttackChance 35=SetActorDetectionState.
 
-use crate::model::{seam_call, vdispatch, Obj, Seam};
-use crate::tagged::tagged;
+use crate::process_model::{seam_call, vdispatch, Obj, Seam};
+use crate::process_named_seams::tagged;
 
 #[derive(PartialEq, Debug, Clone, Copy)]
 pub enum OnceOutcome { Returned, FellThrough }
