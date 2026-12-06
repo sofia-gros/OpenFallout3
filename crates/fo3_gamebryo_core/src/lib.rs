@@ -325,3 +325,18 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod process_model;
+pub mod process_vtable_layout;
+pub mod process_named_seams;
+pub mod process_use_weapon;
+pub mod process_use_weapon_pick;
+pub mod process_follow_target_main;
+pub mod process_follow_target_branches;
+
+#[cfg(test)]
+mod process_layout_tests;
+#[cfg(test)]
+mod process_use_weapon_tests;
+#[cfg(test)]
+mod process_follow_target_tests;
