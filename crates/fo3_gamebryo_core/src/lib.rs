@@ -9,6 +9,10 @@ pub mod skin_partition;
 
 pub use glam::{Mat3, Mat4, Vec3};
 
+pub mod b074_mopp;
+pub mod b074_staging_a;
+pub mod b074_staging_b;
+pub mod b074_staging_c;
 pub mod extra_data;
 pub mod extra_data_net;
 pub mod geometry_data;
