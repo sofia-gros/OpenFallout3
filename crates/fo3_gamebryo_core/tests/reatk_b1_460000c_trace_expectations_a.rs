@@ -2,9 +2,9 @@
 // Covers m01 (0x0046c490, 0x00478ce0, 0x0046c9b0, 0x0047ed10, 0x0046e750)
 // and m02 (0x0047ee00, 0x004788d0, 0x00469ae0, 0x0047acf0, 0x00460660)
 // and m03 (0x00460ba0, 0x00473ab0, 0x004617a0, 0x0047f4b0, 0x0047d400).
-use reatk_b1_460000c::reatk_b1_460000c::m01::*;
-use reatk_b1_460000c::reatk_b1_460000c::m02::*;
-use reatk_b1_460000c::reatk_b1_460000c::m03::*;
+use fo3_gamebryo_core::reatk_b1_460000c::m01::*;
+use fo3_gamebryo_core::reatk_b1_460000c::m02::*;
+use fo3_gamebryo_core::reatk_b1_460000c::m03::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
