@@ -1,8 +1,8 @@
 //! トレース期待値（正典本体のトレースだけから先に確定）。
-use reatk_b1_680000::m01::*;
-use reatk_b1_680000::m02::*;
-use reatk_b1_680000::m03::*;
-use reatk_b1_680000::m04::*;
+use fo3_gamebryo_core::reatk_b1_680000::m01::*;
+use fo3_gamebryo_core::reatk_b1_680000::m02::*;
+use fo3_gamebryo_core::reatk_b1_680000::m03::*;
+use fo3_gamebryo_core::reatk_b1_680000::m04::*;
 use std::cell::RefCell;
 
 #[test]

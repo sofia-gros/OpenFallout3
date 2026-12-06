@@ -1,7 +1,7 @@
 //! トレース期待値その2（m05〜m07）。
-use reatk_b1_680000::m05::*;
-use reatk_b1_680000::m06::*;
-use reatk_b1_680000::m07::*;
+use fo3_gamebryo_core::reatk_b1_680000::m05::*;
+use fo3_gamebryo_core::reatk_b1_680000::m06::*;
+use fo3_gamebryo_core::reatk_b1_680000::m07::*;
 use std::cell::RefCell;
 
 #[test]
