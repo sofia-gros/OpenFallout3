@@ -305,6 +305,7 @@ pub mod facegen_accessors;
 pub mod setter_accessors; 
 pub mod flag_predicates;
 pub mod tes_form;
+pub mod wv_f6e;
 pub mod bs_simple_array_dtors;
 pub mod stdcall_noops;
 pub mod bs_scrap_array_dtors;
