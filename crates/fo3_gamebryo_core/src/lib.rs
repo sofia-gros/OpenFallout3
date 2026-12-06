@@ -325,3 +325,11 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod wv_b19_search;
+pub mod wv_b19_records;
+pub mod wv_b19_records2;
+pub mod wv_b19_forwards;
+pub mod wv_b19_forwards2;
+pub mod wv_b19_queries2;
+pub mod wv_b19_queries3;
