@@ -333,3 +333,5 @@ pub mod b011_collision_bound;
 pub mod b011_shared;
 pub mod b011_twins_a;
 pub mod b011_twins_b;
+pub mod b011_anim_sequence;
+pub mod b011_twins_c;
