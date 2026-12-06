@@ -7,6 +7,20 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+#[cfg(test)]
+mod b101_tests;
+pub mod b101_coll;
+pub mod b101_coll2;
+pub mod b101_coll3;
+pub mod b101_coll4;
+pub mod b101_model;
+pub mod b101_pack;
+pub mod b101_reader;
+pub mod b101_reader2;
+pub mod b101_sweep;
+pub mod b101_xml;
+pub mod b101_xml2;
+pub mod b101_xml3;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
