@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b09_menu_gates;
+pub mod b09_counters_aspect;
+pub mod b09_entries_alloc;
+pub mod b09_misc_small;
