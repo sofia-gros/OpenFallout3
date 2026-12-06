@@ -252,22 +252,25 @@ mod tests {
         let mut released = Vec::new();
         destroy_transform_data(0, &mut || {}, &mut |size| released.push(size));
         assert!(released.is_empty());
-        let mut order = Vec::new();
+        let order = std::cell::RefCell::new(Vec::new());
         destroy_point_interpolator(
             true,
             1,
-            &mut || order.push("data"),
-            &mut || order.push("destroy"),
-            &mut |_| order.push("release"),
+            &mut || order.borrow_mut().push("data"),
+            &mut || order.borrow_mut().push("destroy"),
+            &mut |_| order.borrow_mut().push("release"),
         );
-        assert_eq!(order, vec!["data", "destroy", "release"]);
+        assert_eq!(*order.borrow(), vec!["data", "destroy", "release"]);
     }
 
     #[test]
     fn save_and_load_sequences_match() {
-        let mut order = Vec::new();
-        save_blend_quaternion(&mut || order.push(1), &mut || order.push(2));
-        assert_eq!(order, vec![1, 2]);
+        let order = std::cell::RefCell::new(Vec::new());
+        save_blend_quaternion(
+            &mut || order.borrow_mut().push(1),
+            &mut || order.borrow_mut().push(2),
+        );
+        assert_eq!(*order.borrow(), vec![1, 2]);
         let mut resets = 0;
         load_transform_controller(0x0a01_0067, &mut || {}, &mut || resets += 1);
         assert_eq!(resets, 1);
