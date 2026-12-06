@@ -9,6 +9,23 @@ pub mod skin_partition;
 
 pub use glam::{Mat3, Mat4, Vec3};
 
+pub mod b020_shared;
+pub mod b020_main;
+pub mod b020_particle_a;
+pub mod b020_particle_b;
+pub mod b020_particle_c;
+pub mod b020_system;
+#[cfg(test)]
+mod b020_main_tests;
+#[cfg(test)]
+mod b020_particle_a_tests;
+#[cfg(test)]
+mod b020_particle_b_tests;
+#[cfg(test)]
+mod b020_particle_c_tests;
+#[cfg(test)]
+mod b020_system_tests;
+
 pub mod extra_data;
 pub mod extra_data_net;
 pub mod geometry_data;
