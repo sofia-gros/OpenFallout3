@@ -244,5 +244,10 @@ mod tests {
     }
 }
 pub mod character_controller;
-pub mod havok_accessors; 
+pub mod havok_accessors;
 pub mod stdcall_noops;
+pub mod b086_bits;
+pub mod b086_dispatch;
+pub mod b086_gsk;
+pub mod b086_jobs;
+pub mod b086_vec;
