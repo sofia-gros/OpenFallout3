@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b067_actor;
+pub mod b067_actor_nodes;
+pub mod b067_collision_data;
