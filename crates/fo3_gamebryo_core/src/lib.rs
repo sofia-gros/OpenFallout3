@@ -325,3 +325,9 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b062_twins;
+pub mod b062_capsule_a;
+pub mod b062_capsule_b;
+pub mod b062_capsule_c;
+pub mod vec4;
