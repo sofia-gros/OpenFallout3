@@ -1,6 +1,6 @@
 // Group 4: item / attachment rows (7 rows).
 
-use crate::model::{Obj, Seam, seam_call};
+use crate::process_model::{Obj, Seam, seam_call};
 
 /// 0x00721280 - apply item spell.
 /// if item && (item.flags & 1) && item.spell:
@@ -123,7 +123,7 @@ pub fn f_00728ef0(seam: Seam, obj: &mut Obj, previous: i64, replacement: i64, is
 /// Modelled with per-pair get results and seam calls in canon order.
 pub fn f_00729960(seam: Seam, obj: &mut Obj, root: i64, object_nonnull: bool, gets: [bool; 3]) {
     seam_call(seam, 0x006fa560, obj, &[]);
-    crate::model::vdispatch(seam, obj, 0x430, &[]);
+    crate::process_model::vdispatch(seam, obj, 0x430, &[]);
     if root != 0 && object_nonnull {
         for (i, name) in [0x0106e860i64, 0x0106e864, 0x0106e868].iter().enumerate() {
             if !gets[i] {

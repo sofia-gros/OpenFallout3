@@ -1,6 +1,6 @@
 // Group 5: serialize / action rows (3 rows).
 
-use crate::model::{Obj, Seam, seam_call};
+use crate::process_model::{Obj, Seam, seam_call};
 
 /// 0x00728a70 - record load.
 /// seam 0x00709a40(stream) first.

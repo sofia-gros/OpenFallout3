@@ -5,7 +5,7 @@
 // is invoked with the remaining arguments unchanged, in order.
 // The flags word is supplied by the caller (global read premise, MAPPING).
 
-use crate::model::{Obj, Seam, seam_call};
+use crate::process_model::{Obj, Seam, seam_call};
 
 pub fn remap_index(entry_flags: u32, index: i64) -> i64 {
     if (entry_flags >> 10) & 1 != 0 { 45 } else { index }
@@ -60,7 +60,7 @@ pub fn f_0072a080(seam: Seam, obj: &mut Obj, entry_flags: u32, id: i32, value: f
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Obj;
+    use crate::process_model::Obj;
     use std::cell::RefCell;
 
     fn run(f: impl Fn(Seam, &mut Obj) -> i64, flags: u32) -> (u32, Vec<i64>) {

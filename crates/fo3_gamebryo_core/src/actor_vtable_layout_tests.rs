@@ -1,5 +1,5 @@
-use crate::layout::*;
-use crate::model::VtableLayout;
+use crate::actor_vtable_layout::*;
+use crate::process_model::VtableLayout;
 
 fn check(l: &VtableLayout, n: usize, slot: usize, target: usize) {
     assert_eq!(l.slots.len(), n);

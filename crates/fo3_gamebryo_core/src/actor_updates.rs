@@ -1,6 +1,6 @@
 // Group 6: larger rows (6 rows).
 
-use crate::model::{Obj, Seam, seam_call};
+use crate::process_model::{Obj, Seam, seam_call};
 
 /// 0x00720f20 - per-frame actor update (slot 154 of the main vtables).
 /// Premises encode sub-object virtual results (MAPPING). Canon order:

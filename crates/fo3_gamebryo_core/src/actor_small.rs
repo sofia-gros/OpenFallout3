@@ -1,6 +1,6 @@
 // Group 2: small dispatch / task / reset rows (9 rows).
 
-use crate::model::{Obj, Seam, seam_call, vdispatch};
+use crate::process_model::{Obj, Seam, seam_call, vdispatch};
 
 /// 0x00721690 - MagicCaster subobject (this-0x80 is the owning actor):
 /// read the actor's object pointer at +0x60; when non-null, forward
@@ -151,7 +151,7 @@ mod tests {
         // records: type0 value 77; type2 -> uses word at 0x34 then returns
         let recs = RefCell::new(vec![77i64 << 8, 2i64]);
         let calls = RefCell::new(Vec::new());
-        let mut o = Obj::new(Some(&crate::layout::DETECTION_TASK));
+        let mut o = Obj::new(Some(&crate::actor_vtable_layout::DETECTION_TASK));
         o.set_word(0x34, 55);
         let mut seam = |c: u32, _o: &mut Obj, a: &[i64]| -> i64 {
             if c == 0x00724d00 {

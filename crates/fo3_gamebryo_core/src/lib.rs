@@ -325,3 +325,15 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod process_model;
+pub mod actor_vtable_layout;
+pub mod actor_value_remap;
+pub mod actor_small;
+pub mod actor_cast;
+pub mod actor_items;
+pub mod actor_actions;
+pub mod actor_updates;
+
+#[cfg(test)]
+mod actor_vtable_layout_tests;

@@ -1,7 +1,7 @@
 // Group 3: magic / cast rows (6 rows). External object states are seam
 // premises (MAPPING); call order and constants follow the canon bodies.
 
-use crate::model::{Obj, Seam, seam_call};
+use crate::process_model::{Obj, Seam, seam_call};
 
 /// 0x00721720 - magic resistance value.
 /// Premises: item_effects_empty (callee 0x00403250 result, negated in
