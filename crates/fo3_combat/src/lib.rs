@@ -42,6 +42,16 @@
 //! - S11 `S-expl-falloff`: 爆発の減衰形状は未抽出のため線形モデル。
 //! - S12 `S-csty-semantics`: CSTY バイト列の行動名対応はレイアウト水準。
 
+pub mod a1;
+pub mod a10;
+pub mod a2;
+pub mod a3;
+pub mod a4;
+pub mod a5;
+pub mod a6;
+pub mod a7;
+pub mod a8;
+pub mod a9;
 pub mod ai_process;
 pub mod damage;
 pub mod explosion;
@@ -52,6 +62,52 @@ pub mod settings;
 pub mod state;
 pub mod style;
 pub mod vats;
+
+/// a1〜a10 (B1-19a 下書き) が `crate::` で参照する共有シーム型。
+/// 原典ポインタの不透明 ID (0 = null)。
+pub type Id = u32;
+
+/// 3 成分ベクトル (原典のベクトル値の受け渡し用シーム型)。
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct V3 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+}
+impl V3 {
+    pub fn sub(self, o: V3) -> V3 {
+        V3 { x: self.x - o.x, y: self.y - o.y, z: self.z - o.z }
+    }
+    pub fn add(self, o: V3) -> V3 {
+        V3 { x: self.x + o.x, y: self.y + o.y, z: self.z + o.z }
+    }
+    pub fn scale(self, s: f32) -> V3 {
+        V3 { x: self.x * s, y: self.y * s, z: self.z * s }
+    }
+    pub fn len(self) -> f32 {
+        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
+    }
+    pub fn sq_len(self) -> f32 {
+        self.x * self.x + self.y * self.y + self.z * self.z
+    }
+}
+
+/// 4 成分ベクトル (原典のベクトル値の受け渡し用シーム型)。
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct V4 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub w: f32,
+}
+impl V4 {
+    pub fn sub(self, o: V4) -> V4 {
+        V4 { x: self.x - o.x, y: self.y - o.y, z: self.z - o.z, w: self.w - o.w }
+    }
+    pub fn add(self, o: V4) -> V4 {
+        V4 { x: self.x + o.x, y: self.y + o.y, z: self.z + o.z, w: self.w + o.w }
+    }
+}
 
 pub use damage::{
     apply_damage_resistance, arm_usability, condition_factor, condition_jam_factor,
