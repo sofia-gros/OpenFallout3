@@ -246,3 +246,8 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod b025_collide_agents;
+pub mod b025_convex_contact;
+pub mod b025_solver_island;
+pub mod b025_toi_filter;
