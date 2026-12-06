@@ -19,6 +19,10 @@ pub mod opcodes;
 pub mod parser;
 pub mod quest;
 pub mod vm;
+pub mod containers;
+pub mod form_queries;
+pub mod saveload;
+pub mod script_queries;
 
 pub use conditions::{
     condition_error_count, condition_function_value, evaluate_conditions,
