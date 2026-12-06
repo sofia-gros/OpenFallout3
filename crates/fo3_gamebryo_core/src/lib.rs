@@ -325,3 +325,6 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b137_inits;
+pub mod b137_loops;
+pub mod b137_values;
