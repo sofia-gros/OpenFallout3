@@ -1,5 +1,5 @@
-use reatk_b1_5c0000a_draft::m01::*;
-use reatk_b1_5c0000a_draft::m02::*;
+use fo3_gamebryo_core::reatk_b1_5c0000a::m01::*;
+use fo3_gamebryo_core::reatk_b1_5c0000a::m02::*;
 
 #[test]
 fn t9080_copy_with_bounds_alloc_and_unk20_untouched() {
@@ -141,8 +141,8 @@ fn tf640_blocked_cell_and_nearest_update() {
     assert!(!r3); assert_eq!(st3.nearest, Some(8)); assert_eq!(st3.nearest_dist, 1.0);
 }
 
-use reatk_b1_5c0000a_draft::m03::*;
-use reatk_b1_5c0000a_draft::m04::*;
+use fo3_gamebryo_core::reatk_b1_5c0000a::m03::*;
+use fo3_gamebryo_core::reatk_b1_5c0000a::m04::*;
 
 #[test]
 fn t7000_empty_segments_fail() {
