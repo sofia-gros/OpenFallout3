@@ -1,9 +1,9 @@
 //! Trace expectations written from the canon traces BEFORE the
 //! implementations. Seams record into a shared log so call order is
 //! asserted, not just outcomes.
-use reatk_b1_4c0000e_draft::m01::*;
-use reatk_b1_4c0000e_draft::m02::*;
-use reatk_b1_4c0000e_draft::m03::*;
+use fo3_gamebryo_core::reatk_b1_4c0000e::m01::*;
+use fo3_gamebryo_core::reatk_b1_4c0000e::m02::*;
+use fo3_gamebryo_core::reatk_b1_4c0000e::m03::*;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
