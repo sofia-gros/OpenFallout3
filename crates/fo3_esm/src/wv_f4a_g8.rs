@@ -1,7 +1,7 @@
 //! Seventh group of the 004a0000 block: heap-release bodies, stream
 //! flag bodies, the create-and-attach body, and the releasing drain.
 
-use crate::g2::ListNode;
+use crate::wv_f4a_g2::ListNode;
 
 /// 0x004b9d20: when the cast resolves, the original value is
 /// registered through the register seam.

@@ -1,7 +1,7 @@
 //! Fifth group of the 004a0000 block: string bodies, the chunk-name
 //! load, the value-assign body, and the blend variant.
 
-use crate::g2::{blend_value_kind, BlendSource, BlendValue};
+use crate::wv_f4a_g2::{blend_value_kind, BlendSource, BlendValue};
 
 /// A game string: optional text plus stored length fields. A stored
 /// length of 0xffff means the length is taken from the text itself.

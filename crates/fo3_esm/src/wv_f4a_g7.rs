@@ -2,7 +2,7 @@
 //! copy construction, the warning-watched load, and the second blend
 //! variant with member copy.
 
-use crate::g2::ListNode;
+use crate::wv_f4a_g2::ListNode;
 
 /// Owner for the unconditional drain.
 pub struct DrainOwner {
