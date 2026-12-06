@@ -1,9 +1,9 @@
 //! トレース先行の期待値テスト。本体トレースだけから導いた期待値を検証する。
-use reatk_b1_6e0000::m01::*;
-use reatk_b1_6e0000::m02::*;
-use reatk_b1_6e0000::m03::*;
-use reatk_b1_6e0000::m04::*;
-use reatk_b1_6e0000::m05::*;
+use fo3_gamebryo_core::reatk_b1_6e0000::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000::m03::*;
+use fo3_gamebryo_core::reatk_b1_6e0000::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000::m05::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
