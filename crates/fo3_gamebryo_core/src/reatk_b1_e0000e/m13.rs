@@ -1,5 +1,5 @@
 // m13: copy_from (0x004f6b40) -- split from m07 for the 400-line module cap.
-use crate::m07::Ev7;
+use crate::reatk_b1_e0000e::m07::Ev7;
 
 // ================= copy_from =================
 
