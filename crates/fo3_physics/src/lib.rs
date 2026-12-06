@@ -246,3 +246,11 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b070_havok_chain;
+pub mod b070_havok_copies;
+pub mod b070_havok_decomp;
+pub mod b070_havok_motor;
+pub mod b070_havok_records;
+pub mod b070_havok_serialize;
+pub mod b070_havok_solver;
+pub mod b070_havok_metadata;

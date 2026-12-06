@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b070_boxdist;
+pub mod b070_geometry;
+pub mod b070_geometry_init;
+pub mod b070_segbox;
+pub mod b070_tritri;
