@@ -13,6 +13,8 @@ pub mod extra_data;
 pub mod extra_data_net;
 pub mod geometry_data;
 pub mod texturing_property;
+pub mod task_data_slots;
+pub mod vtable_layout;
 
 /// Gamebryo 2.6 におけるローカルおよびワールドトランスフォーム。
 ///
