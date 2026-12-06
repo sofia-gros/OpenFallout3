@@ -33,3 +33,12 @@ pub use vm::{ScriptError, ScriptVm};
 
 pub mod ast_vm;
 pub mod functions;
+
+// B1-12d 下書き配置 (f3blk_00500000 >500行帯 8行): スクラッチ正本とバイト同一。
+pub mod camera;
+pub mod compile_a;
+pub mod compile_b;
+pub mod eval;
+pub mod exact_a;
+pub mod extract;
+pub mod world;
