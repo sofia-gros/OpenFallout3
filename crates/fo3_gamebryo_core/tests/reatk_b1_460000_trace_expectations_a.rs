@@ -1,6 +1,6 @@
 //! 波B1-7 第一群 m01 のトレース期待値テスト。
 //! 期待値は原典本体のトレースだけから書いた（実装前確定）。
-use reatk_b1_460000::reatk_b1_460000::m01::*;
+use fo3_gamebryo_core::reatk_b1_460000::m01::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 

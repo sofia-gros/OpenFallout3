@@ -1,5 +1,5 @@
 //! 波B1-7 第一群 m06 のトレース期待値テスト。
-use reatk_b1_460000::reatk_b1_460000::m06::*;
+use fo3_gamebryo_core::reatk_b1_460000::m06::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
