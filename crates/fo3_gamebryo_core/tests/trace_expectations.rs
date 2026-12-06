@@ -1,11 +1,11 @@
-use reatk_b1_5c0000d_draft::m01::*;
-use reatk_b1_5c0000d_draft::m02::*;
-use reatk_b1_5c0000d_draft::m03::*;
-use reatk_b1_5c0000d_draft::m04::{Loc, PovInput, SineCos, Tangent, Pt, DIR_CCW, DIR_CW};
-use reatk_b1_5c0000d_draft::m04::v005d66a0;
-use reatk_b1_5c0000d_draft::m05::{build_mesh, CoverStyle, MeshIn, TriIn};
-use reatk_b1_5c0000d_draft::m05::Pt as Pt5;
-use reatk_b1_5c0000d_draft::m06::v005c9bf0;
+use fo3_gamebryo_core::reatk_b1_5c0000d::m01::*;
+use fo3_gamebryo_core::reatk_b1_5c0000d::m02::*;
+use fo3_gamebryo_core::reatk_b1_5c0000d::m03::*;
+use fo3_gamebryo_core::reatk_b1_5c0000d::m04::{Loc, PovInput, SineCos, Tangent, Pt, DIR_CCW, DIR_CW};
+use fo3_gamebryo_core::reatk_b1_5c0000d::m04::v005d66a0;
+use fo3_gamebryo_core::reatk_b1_5c0000d::m05::{build_mesh, CoverStyle, MeshIn, TriIn};
+use fo3_gamebryo_core::reatk_b1_5c0000d::m05::Pt as Pt5;
+use fo3_gamebryo_core::reatk_b1_5c0000d::m06::v005c9bf0;
 
 #[test]
 fn cc4f0_event_order() {

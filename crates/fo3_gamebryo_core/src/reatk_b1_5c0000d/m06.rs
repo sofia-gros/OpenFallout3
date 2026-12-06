@@ -1,7 +1,7 @@
 //! Scene assembly for the navmesh debug renderer (address in MAPPING.md).
 //! Scene-graph objects are recorded as events in original call order.
 
-use crate::m05::{build_mesh, CoverStyle, MeshIn, Pt};
+use crate::reatk_b1_5c0000d::m05::{build_mesh, CoverStyle, MeshIn, Pt};
 
 /// 005c9bf0: render one cell's navmeshes into the debug scene graph.
 /// A null cell or a null mesh list returns at once. The cell node is
