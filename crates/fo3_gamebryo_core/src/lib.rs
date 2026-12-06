@@ -325,3 +325,7 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b022_stage_a;
+pub mod b022_stage_b;
+pub mod b022_stage_c;
+pub mod b022_stage_d;

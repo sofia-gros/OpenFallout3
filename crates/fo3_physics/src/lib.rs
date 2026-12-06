@@ -246,3 +246,12 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b022_havok_a;
+pub mod b022_havok_b;
+pub mod b022_chain;
+pub mod b022_gun;
+pub mod b022_convex;
+pub mod b022_pack;
+pub mod b022_chain_b;
+pub mod b022_havok_c;
+pub mod b022_havok_d;

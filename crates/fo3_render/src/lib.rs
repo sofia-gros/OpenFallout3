@@ -94,3 +94,10 @@ pub use ui_xml::{
     TextureAtlas, TraitSource, TraitValue,
 };
 pub use vertex::{BonePaletteUniform, SkinnedVertex, Vertex, MAX_BONES_PER_PALETTE};
+pub mod b022_shader_a;
+pub mod b022_shader_b;
+pub mod b022_shader_c;
+pub mod b022_shader_d;
+pub mod b022_grass;
+pub mod b022_shader_e;
+pub mod b022_grass_b;
