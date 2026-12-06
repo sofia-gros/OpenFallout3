@@ -1,4 +1,5 @@
 // ---- tests (scratch) ----
+mod section_0 {
 use fo3_esm::wv_f4a_g1::*;
 use fo3_esm::wv_f4a_g2::*;
 use fo3_esm::wv_f4a_g2b::*;
@@ -298,7 +299,10 @@ fn validate_fallback_and_misc() {
     assert_eq!(ev, vec!["base_init", "member_init"]);
 }
 
+}
+
 // ---- tests2 (scratch) ----
+mod section_1 {
 use fo3_esm::wv_f4a_g3::*;
 
 #[test]
@@ -405,7 +409,10 @@ fn name_percent_format() {
     assert_eq!(s, "Last100");
 }
 
+}
+
 // ---- tests3 (scratch) ----
+mod section_2 {
 use fo3_esm::wv_f4a_g4::*;
 
 #[test]
@@ -527,7 +534,10 @@ fn serialize_buffer_traces() {
     );
 }
 
+}
+
 // ---- tests4 (scratch) ----
+mod section_3 {
 use fo3_esm::wv_f4a_g5::*;
 use std::cell::Cell;
 
@@ -673,7 +683,10 @@ fn unique_key_and_region_clear() {
     assert_eq!(nodes[0].region, None);
 }
 
+}
+
 // ---- tests5 (scratch) ----
+mod section_4 {
 use fo3_esm::wv_f4a_g2::{BlendSource, BlendValue};
 use fo3_esm::wv_f4a_g6::*;
 
@@ -765,7 +778,10 @@ fn product_and_blend7() {
     assert_eq!(this.set_values, vec![1]);
 }
 
+}
+
 // ---- tests6 (scratch) ----
+mod section_5 {
 use fo3_esm::wv_f4a_g2::ListNode;
 use fo3_esm::wv_f4a_g7::*;
 
@@ -857,7 +873,10 @@ fn blend_member_variant() {
     assert_eq!(this.applied_bytes, vec![38]);
 }
 
+}
+
 // ---- tests7 (scratch) ----
+mod section_6 {
 use fo3_esm::wv_f4a_g2::ListNode;
 use fo3_esm::wv_f4a_g8::*;
 
@@ -944,7 +963,10 @@ fn drain_release() {
     assert_eq!(nodes[0].next, None);
 }
 
+}
+
 // ---- tests8 (scratch) ----
+mod section_7 {
 use fo3_esm::wv_f4a_g9::*;
 
 #[test]
@@ -1095,7 +1117,10 @@ fn init_quiet() {
     assert_eq!(ev, vec![("init_sub", 0), ("set_flag", 1)]);
 }
 
+}
+
 // ---- tests9 (scratch) ----
+mod section_8 {
 use fo3_esm::wv_f4a_g10::*;
 
 #[test]
@@ -1184,7 +1209,10 @@ fn name_set() {
     assert_eq!(ev, vec![("heap_free_name", 0)]);
 }
 
+}
+
 // ---- tests10 (scratch) ----
+mod section_9 {
 use fo3_esm::wv_f4a_g11::*;
 
 #[test]
@@ -1258,4 +1286,6 @@ fn door_compare() {
     assert!(!compare_door(true, &|| false, [false; 4], 2, 2, &nodes));
     // field difference
     assert!(compare_door(true, &|| false, [false, true, false, false], 0, 0, &[]));
+}
+
 }
