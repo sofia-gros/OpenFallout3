@@ -7,6 +7,20 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b013r_aabb_query;
+pub mod b013r_chain_action;
+pub mod b013r_constraint_tail;
+pub mod b013r_convex_translate;
+pub mod b013r_extended_mesh;
+pub mod b013r_heightfield_class;
+pub mod b013r_kdtree_jobs;
+pub mod b013r_list_agent;
+pub mod b013r_machine_util;
+pub mod b013r_mopp;
+pub mod b013r_multiray_tail;
+pub mod b013r_phantom_agent;
+pub mod b013r_predgsk;
+pub mod b013r_symmetric_tail;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
