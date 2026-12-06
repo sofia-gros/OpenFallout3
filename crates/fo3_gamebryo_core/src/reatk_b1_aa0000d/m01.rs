@@ -1,6 +1,6 @@
 // Module m01: graph link builder (0x00aa91e0), timed child sweep (0x00aa9660),
 // versioned stream load (0x00ab7230), box collision shape builder (0x00ab1490).
-use crate::Pt;
+use super::Pt;
 
 // ---- 0x00aa91e0: build yes/no links for a control graph record array ----
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

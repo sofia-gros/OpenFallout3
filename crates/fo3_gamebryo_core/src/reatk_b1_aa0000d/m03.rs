@@ -1,7 +1,7 @@
 // Module m03: geometry command emission (0x00aa8910), bound box geometry
 // (0x00aa04a0 and 0x00aa1800, identical traces apart from the corner
 // helper's name), cylinder mesh generation (0x00ab27e0).
-use crate::Pt;
+use super::Pt;
 
 // ---- 0x00aa8910: geometry command emission ----
 #[derive(Clone, Copy, Debug)]

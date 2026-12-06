@@ -1,7 +1,7 @@
 // Module m05: linked-object stream load (0x00ab9cb0), type-gated forwarding
 // (0x00ab9ec0), sphere mesh generation (0x00ab1a80), key registration
 // (0x00aa6dc0).
-use crate::Pt;
+use super::Pt;
 
 // ---- 0x00ab9cb0: load a linked object from a stream ----
 /// Trace: the base load runs first; the link id is read from the stream

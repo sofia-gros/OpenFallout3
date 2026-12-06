@@ -1,7 +1,7 @@
 // Module m04: polygon ear-clipping triangulation (0x00aac8e0), callback
 // state construction (0x00aad2a0), arrow mesh assembly (0x00ab3850),
 // scissor property application (0x00ab5570).
-use crate::Pt;
+use super::Pt;
 
 // ---- 0x00aac8e0: ear-clipping triangulation ----
 pub struct PolygonWork {
