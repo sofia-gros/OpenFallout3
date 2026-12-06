@@ -325,3 +325,10 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b109_prelude;
+pub mod b109_m01;
+pub mod b109_m02;
+pub mod b109_m03;
+pub mod b109_m04;
+pub mod b109_m05;
