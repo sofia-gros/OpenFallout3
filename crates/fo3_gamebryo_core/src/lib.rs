@@ -325,3 +325,15 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b096_arrays;
+pub mod b096_arrays_b;
+pub mod b096_arrays_c;
+pub mod b096_cells;
+pub mod b096_cells_b;
+pub mod b096_serial;
+pub mod b096_serial_b;
+pub mod b096_serial_c;
+pub mod b096_entries;
+pub mod b096_entries_b;
+pub mod b096_holders;
+pub mod b096_misc;
