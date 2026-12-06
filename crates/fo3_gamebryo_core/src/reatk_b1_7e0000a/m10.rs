@@ -1,5 +1,5 @@
 //! Module m10: relocate check (007e4e10), tether spline update (007e4690).
-use crate::Pt;
+use super::Pt;
 
 pub fn xy_dist(a: Pt, b: Pt) -> f32 {
     let dx = a.x - b.x;

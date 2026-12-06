@@ -1,5 +1,5 @@
 //! Module m05: weighted ambient-sound pick (007f0610).
-use crate::Pt;
+use super::Pt;
 
 #[derive(Default)]
 pub struct F0610 {

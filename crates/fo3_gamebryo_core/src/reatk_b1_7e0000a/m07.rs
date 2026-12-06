@@ -1,5 +1,5 @@
 //! Module m07: path action start (007e5a50).
-use crate::Pt;
+use super::Pt;
 
 #[derive(Default)]
 pub struct A5a50 {

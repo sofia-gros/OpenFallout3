@@ -1,5 +1,5 @@
 //! Module m11: turn heading (007e1510), mover flags (007e25c0).
-use crate::Pt;
+use super::Pt;
 
 // ---- v007e1510: turn toward the target heading. When the turn gate seam
 // fails: flags = other_flags & 0xff00 and the current heading returns.

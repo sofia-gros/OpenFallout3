@@ -1,5 +1,5 @@
 //! Module m02: delta rotation (007e2bb0).
-use crate::Pt;
+use super::Pt;
 
 /// Row product as defined in the canon file: out = (x*m0+y*m3+z*m6,
 /// x*m1+y*m4+z*m7, x*m2+y*m5+z*m8) for row-major m[0..9].

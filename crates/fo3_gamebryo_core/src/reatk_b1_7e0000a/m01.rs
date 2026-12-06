@@ -1,6 +1,6 @@
 //! Module m01: package save (007eb1b0), avoid-node build (007edf30),
 //! cached path point (007f0c70).
-use crate::{Pt, Stream};
+use super::{Pt, Stream};
 
 // ---- v007eb1b0: package save. Prep seam first; when the save-flag seam is
 // set, write block tag 0x424c4f4b (4) and a u16 length placeholder, patched

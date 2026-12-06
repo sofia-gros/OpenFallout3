@@ -1,5 +1,5 @@
 //! Module m03: blocked / stuck update (007e6340).
-use crate::Pt;
+use super::Pt;
 
 pub struct E6340 {
     pub avoid_state: i32,

@@ -1,5 +1,5 @@
 //! Module m04: area scan (007e6bd0).
-use crate::Pt;
+use super::Pt;
 
 pub struct ScanConsts {
     pub scale: f32, pub range_scale: f32, pub far2: f64, pub gate_mul: f64,

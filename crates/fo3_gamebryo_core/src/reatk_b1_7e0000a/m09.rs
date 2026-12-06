@@ -1,5 +1,5 @@
 //! Module m09: act start (007e5680).
-use crate::Pt;
+use super::Pt;
 
 #[derive(Default)]
 pub struct A5680 {
