@@ -1,9 +1,9 @@
 // Trace-derived expectations, written before the implementations.
-use reatk_b1_6e0000c::m01::*;
-use reatk_b1_6e0000c::m02::*;
-use reatk_b1_6e0000c::m04::*;
-use reatk_b1_6e0000c::m07::*;
-use reatk_b1_6e0000c::m10::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c::m07::*;
+use fo3_gamebryo_core::reatk_b1_6e0000c::m10::*;
 
 #[test]
 fn facing_within_half_threshold() {
