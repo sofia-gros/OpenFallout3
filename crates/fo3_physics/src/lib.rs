@@ -246,3 +246,10 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+pub mod b036_skeleton;
+pub mod b036_matrix3;
+pub mod b036_shapecollection;
+pub mod b036_gskbase;
+pub mod b036_gskf;
+pub mod b036_agent1n;
