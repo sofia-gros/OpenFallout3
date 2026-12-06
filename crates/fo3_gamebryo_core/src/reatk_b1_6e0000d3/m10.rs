@@ -296,4 +296,4 @@ fn add_visible_room(
     add_visible(fx, obj, visible_count, left, right);
 }
 
-pub use crate::m11::{render_main_view, MainViewFx, MainViewSeam, MainViewState, PartitionFx};
+pub use super::m11::{render_main_view, MainViewFx, MainViewSeam, MainViewState, PartitionFx};

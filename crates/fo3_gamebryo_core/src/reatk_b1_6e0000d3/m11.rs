@@ -1,5 +1,5 @@
 //! 0x006eb5e0 (render finish half; the partition half lives in m10).
-use crate::m10::{partition, PartitionInput, PartitionSeam, RoomObj};
+use super::m10::{partition, PartitionInput, PartitionSeam, RoomObj};
 
 #[derive(Clone, Default)]
 pub struct MainViewState {

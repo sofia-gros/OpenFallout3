@@ -1,10 +1,10 @@
 // Trace expectations written from the canon traces BEFORE the implementations.
 // Each expectation states the call order / return value the trace dictates.
-use reatk_b1_6e0000d3::m01::*;
-use reatk_b1_6e0000d3::m02::*;
-use reatk_b1_6e0000d3::m03::*;
-use reatk_b1_6e0000d3::m04::*;
-use reatk_b1_6e0000d3::m09::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m03::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m09::*;
 
 // ---- m01: 0x006fb820 animation start ----
 // Trace: if this==player or v74() is none -> nothing happens.

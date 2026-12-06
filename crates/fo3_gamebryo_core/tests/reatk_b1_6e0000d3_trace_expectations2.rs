@@ -1,9 +1,9 @@
 // Trace expectations (part 2), written from the canon traces before implementation.
-use reatk_b1_6e0000d3::m05::*;
-use reatk_b1_6e0000d3::m06::*;
-use reatk_b1_6e0000d3::m07::*;
-use reatk_b1_6e0000d3::m08::*;
-use reatk_b1_6e0000d3::m10::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m05::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m06::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m07::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m08::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d3::m10::*;
 
 // ---- m05: 0x006f8060 combat-end cleanup ----
 // Trace: no process or global check true -> nothing.
