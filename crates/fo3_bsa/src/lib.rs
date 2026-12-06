@@ -7,6 +7,11 @@
 //! - `references/openmw/components/bsa/compressedbsafile.cpp`
 //! - `knowledge/bsa_v104_format.md`
 
+pub mod b069_zlib_blocks;
+pub mod b069_zlib_core;
+pub mod b069_zlib_deflate;
+pub mod b069_zlib_inflate;
+pub mod b069_zlib_state;
 pub mod crc32;
 pub mod hash;
 pub mod header;
