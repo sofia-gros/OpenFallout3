@@ -1,5 +1,5 @@
 //! Module m03: batch 4 (writers, resize, watch check, token loop).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007ee3a0: save: v04,v08,v34 (4B), flag0c,flag2c (1B), v30 (4B),
 // object ref, count seam, then one ref per array element in order.

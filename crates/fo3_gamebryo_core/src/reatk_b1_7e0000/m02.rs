@@ -1,5 +1,5 @@
 //! Module m02: batch 3 (search, path step, sizes, ctor, release, save fields).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007ecf20: gated search: flag off or no target -> false without side
 // effects; else publish target seam, maybe run finder seam (when the actor

@@ -1,5 +1,5 @@
 //! Module m01: smallest bodies, batches 1-2 (list copy, serializers, misc).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007ea980: base init, clear head list, deep-copy source, then splice
 // the copy's values into this list head-first. Insert seam = event log.

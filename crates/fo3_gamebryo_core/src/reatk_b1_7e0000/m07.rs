@@ -1,5 +1,5 @@
 //! Module m07: batch 8 (dialogue resolve, candidate check, tiles, patrol).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007eb7f0: dialogue post-load: base seam; resolve target (from its
 // stored id), speaker, listener in that order (note the body's crossed

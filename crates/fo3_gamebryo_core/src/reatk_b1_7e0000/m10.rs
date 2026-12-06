@@ -1,5 +1,5 @@
 //! Module m10: batch 11 (path walk, dialogue ctor, open, cycler, events).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007e9750: path following step: dialogue -> 0. Delta selection:
 // global-check or self-check seam -> const A / timescale seam; else when

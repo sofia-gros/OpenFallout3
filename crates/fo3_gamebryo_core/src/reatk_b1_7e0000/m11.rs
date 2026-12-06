@@ -1,5 +1,5 @@
 //! Module m11: batch 12 (alarm save, choice callback, debug print, doors).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007ea020: alarm block save: chunked tag + length placeholder; five
 // 4-byte values; four form ids (0 when the reference is absent) via the id

@@ -1,6 +1,6 @@
-use reatk_b1_7e0000_draft::m01::*;
-use reatk_b1_7e0000_draft::m02::*;
-use reatk_b1_7e0000_draft::Stream;
+use fo3_gamebryo_core::reatk_b1_7e0000::m01::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m02::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::Stream;
 
 #[test]
 fn t_e23e0() {

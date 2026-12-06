@@ -1,5 +1,5 @@
 //! Module m09: batch 10 (registry erase, handler load, target pick, tiles).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007e6990: erase a ref: when it equals the second slot, clear both
 // slots. Actors only: remove every occurrence from the global array seam

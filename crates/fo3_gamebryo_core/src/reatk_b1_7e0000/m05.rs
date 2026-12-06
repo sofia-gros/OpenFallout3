@@ -1,5 +1,5 @@
 //! Module m05: batch 6 (load lists, element copy, player swap, bounds).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007ecb30: load: resolve package seam from the id-read seam; owner =
 // package's owner seam (null when no package); count seam; per id read:

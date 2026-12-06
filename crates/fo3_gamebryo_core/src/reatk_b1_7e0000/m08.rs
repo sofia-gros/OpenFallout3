@@ -1,5 +1,5 @@
 //! Module m08: batch 9 (block save, spline tether, door step, diagnostics).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007ed0d0: counted block save: base seam; chunked mode writes the
 // 0x424c4f4b tag + length placeholder; count placeholder, then one form-id

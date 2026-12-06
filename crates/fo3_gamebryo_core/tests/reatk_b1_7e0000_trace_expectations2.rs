@@ -1,13 +1,13 @@
-use reatk_b1_7e0000_draft::m03::*;
-use reatk_b1_7e0000_draft::m04::*;
-use reatk_b1_7e0000_draft::m05::*;
-use reatk_b1_7e0000_draft::m06::*;
-use reatk_b1_7e0000_draft::m07::*;
-use reatk_b1_7e0000_draft::m08::*;
-use reatk_b1_7e0000_draft::m09::*;
-use reatk_b1_7e0000_draft::m10::*;
-use reatk_b1_7e0000_draft::m11::*;
-use reatk_b1_7e0000_draft::Stream;
+use fo3_gamebryo_core::reatk_b1_7e0000::m03::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m04::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m05::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m06::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m07::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m08::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m09::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m10::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::m11::*;
+use fo3_gamebryo_core::reatk_b1_7e0000::Stream;
 
 #[test]
 fn t_ee3a0() {

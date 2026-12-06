@@ -1,5 +1,5 @@
 //! Module m06: batch 7 (frame copy, best-actor scan, stepping, loads).
-use crate::Stream;
+use super::Stream;
 
 // ---- v007f9be0: video frame pump: do-frame seam; when the tile query seam
 // first succeeds, loop: copy seam with flags (copyAll ? 0x80000000 : 0)|3,
@@ -74,16 +74,16 @@ pub fn v007ed2d0(s: &mut Stream, vals: [u32; 2], bytes: [u8; 5], items: &[u32], 
 // eccc0: prune list, then store the target's slot result seam in field 04.
 pub fn v007edd50(side: [Option<u32>; 2], items: Vec<Option<u32>>, resolve: &dyn Fn(u32) -> Option<u32>, log: &mut Vec<String>) -> ([Option<u32>; 2], Vec<Option<u32>>) {
     let side = [side[0].and_then(resolve), side[1].and_then(resolve)];
-    let (_, list) = crate::m04::prune_resolve(None, items, resolve, log);
+    let (_, list) = super::m04::prune_resolve(None, items, resolve, log);
     (side, list)
 }
 pub fn v007edc30(side: [Option<u32>; 2], items: Vec<Option<u32>>, resolve: &dyn Fn(u32) -> Option<u32>, log: &mut Vec<String>) -> ([Option<u32>; 2], Vec<Option<u32>>) {
-    let (_, list) = crate::m04::prune_resolve(None, items, resolve, log);
+    let (_, list) = super::m04::prune_resolve(None, items, resolve, log);
     let side = [side[0].and_then(resolve), side[1].and_then(resolve)];
     (side, list)
 }
 pub fn v007eccc0(items: Vec<Option<u32>>, resolve: &dyn Fn(u32) -> Option<u32>, slot_result: i32, log: &mut Vec<String>) -> (Vec<Option<u32>>, i32) {
-    let (_, list) = crate::m04::prune_resolve(None, items, resolve, log);
+    let (_, list) = super::m04::prune_resolve(None, items, resolve, log);
     (list, slot_result)
 }
 

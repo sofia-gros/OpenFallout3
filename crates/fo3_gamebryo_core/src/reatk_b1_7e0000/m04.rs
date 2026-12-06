@@ -136,7 +136,7 @@ pub fn v007f2960(state: &mut (u32, u32), new_count: u32, shrink: bool, events: &
 // body order, tree-exists byte; when a tree exists: save tree seam and two
 // 2-byte indices (-1 fallbacks per body conditions).
 pub fn v007eb9c0(
-    s: &mut crate::Stream,
+    s: &mut super::Stream,
     value90: u32,
     flags9: [u8; 10],
     floats: [u32; 2],
@@ -171,7 +171,7 @@ pub fn v007eb9c0(
 // three field reads (4,4,1,1,4 in body order incl. kind), form resolve seam
 // from the id-read seam, count seam, inline resize (same trace as the
 // pooled u32 array), then count ref reads into the elements.
-pub fn v007ee9f0(s: &mut crate::Stream, form_id: u32, count: u32, resolved: &mut Vec<u32>) -> i32 {
+pub fn v007ee9f0(s: &mut super::Stream, form_id: u32, count: u32, resolved: &mut Vec<u32>) -> i32 {
     let kind_raw = s.read(4) as i32;
     let kind = if kind_raw < 0 || kind_raw > 2 { 0 } else { kind_raw };
     s.read(4); s.read(4); s.read(1); s.read(1); s.read(4);
