@@ -21,7 +21,7 @@ pub fn float_to_int_variant_a(value: f32) -> i32 {
     let mut nexp = signed & 0x7fff_ffff;
     nexp = (nexp - 1) >> 0x1f;
     signed &= !nexp;
-    frac_mask >>= (0x17 & sign_mask) - rshift;
+    frac_mask >>= ((0x17 & sign_mask) - rshift) & 31;
     frac_mask |= !sign_mask;
     let sign = ((bits & 0x8000_0000) as i32) >> 0x1f;
     let exp_sign = (exp as i32) >> 0x1f;
@@ -56,7 +56,7 @@ pub fn float_to_int_variant_b(value: f32) -> i32 {
     let mut nexp = signed & 0x7fff_ffff;
     nexp = (nexp - 1) >> 31;
     signed &= !nexp;
-    frac_mask >>= (23 & sign_mask) - rshift;
+    frac_mask >>= ((23 & sign_mask) - rshift) & 31;
     frac_mask |= !sign_mask;
     let sign = signed >> 31;
     signed &= 0x7f_ffff;

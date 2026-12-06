@@ -242,18 +242,18 @@ mod tests {
             (2.0f32, QuaternionValue { x: 1.0, y: 0.0, z: 0.0, w: 0.0 }),
         ];
         let mut last = 0usize;
-        let mut seen_factor = 0.0f32;
+        let seen_factor = std::cell::Cell::new(0.0f32);
         let result = timed_rotation_key_interpolate_position(
             1.0, &keys, 0, false, 0.0, &mut last,
             |factor, a, b, _| {
-                seen_factor = factor;
+                seen_factor.set(factor);
                 QuaternionValue {
                     x: a.1.x + (b.1.x - a.1.x) * factor,
                     y: 0.0, z: 0.0, w: 1.0,
                 }
             },
         );
-        assert_eq!(seen_factor, 0.5);
+        assert_eq!(seen_factor.get(), 0.5);
         assert_eq!(result.x, 0.5);
         assert_eq!(last, 0);
     }
