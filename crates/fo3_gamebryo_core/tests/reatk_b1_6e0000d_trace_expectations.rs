@@ -1,9 +1,9 @@
 // テスト期待値: 実装前に原典トレースだけから記述した。
-use reatk_b1_6e0000d::m01::*;
-use reatk_b1_6e0000d::m02::*;
-use reatk_b1_6e0000d::m03::*;
-use reatk_b1_6e0000d::m04::*;
-use reatk_b1_6e0000d::m05::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d::m03::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d::m05::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
