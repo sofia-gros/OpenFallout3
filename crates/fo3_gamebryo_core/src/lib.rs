@@ -325,3 +325,9 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b044_tread;
+pub mod b044_color_interp;
+pub mod b044_bspline;
+pub mod b044_morph;
+pub mod b044_transform_data;
+pub mod b044_pick;
