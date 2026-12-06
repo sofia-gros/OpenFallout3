@@ -246,3 +246,21 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod measured_a;
+pub mod measured_b;
+pub mod measured_c;
+pub mod measured_d;
+pub mod measured_e;
+pub mod measured_f;
+#[cfg(test)]
+mod tests_a;
+#[cfg(test)]
+mod tests_b;
+#[cfg(test)]
+mod tests_c;
+#[cfg(test)]
+mod tests_d;
+#[cfg(test)]
+mod tests_e;
+#[cfg(test)]
+mod tests_f;
