@@ -1,5 +1,5 @@
 //! measured_a のテスト (期待値は MAPPING 導出表からのみ)。
-use crate::measured_a::*;
+use fo3_ui::measured_a::*;
 #[test]
 fn byte_setter() {
     let s = GateState { enabled: true };
