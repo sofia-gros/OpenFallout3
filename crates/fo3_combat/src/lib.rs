@@ -43,8 +43,15 @@
 //! - S12 `S-csty-semantics`: CSTY バイト列の行動名対応はレイアウト水準。
 
 pub mod ai_process;
+pub mod common;
 pub mod damage;
 pub mod explosion;
+pub mod g1a;
+pub mod g1b;
+pub mod g1c;
+pub mod g1d;
+pub mod g1e;
+pub mod g1f;
 pub mod hit;
 pub mod projectile;
 pub mod rng;
@@ -64,3 +71,6 @@ pub use rng::{CombatRng, GlobalRng, ScriptedRng};
 pub use settings::CombatSettings;
 pub use state::{av, ActorValues, AvSet, BodyPartTarget, WeaponAttack};
 pub use vats::{attack_ap_cost, max_action_points};
+
+#[cfg(test)]
+mod tests_reatk_b1_7a0000;
