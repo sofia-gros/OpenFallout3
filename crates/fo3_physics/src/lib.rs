@@ -7,6 +7,14 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b085_defaults;
+pub mod b085_geom;
+pub mod b085_mesh;
+pub mod b085_packet;
+pub mod b085_pairs;
+pub mod b085_phys;
+pub mod b085_serial;
+pub mod b085_stream;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
@@ -15,6 +23,12 @@ pub mod refr_runtime;
 pub mod rapier;
 pub mod traits;
 pub mod world_core;
+
+/// 4成分ベクトル（x, y, z, w）。B085 モジュール群が使用する。
+pub type Vec4 = [f32; 4];
+
+/// ゼロベクトル。B085 モジュール群が使用する。
+pub const ZERO4: Vec4 = [0.0, 0.0, 0.0, 0.0];
 
 pub use collision_layers::layer_to_interaction_groups;
 pub use rapier::{
