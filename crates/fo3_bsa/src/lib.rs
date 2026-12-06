@@ -17,3 +17,9 @@ pub use hash::{generate_hash, hash_directory_and_file, hash_filename, hash_folde
 pub use header::{archive_flags, BsaError, BsaHeader};
 pub use reader::{BsaArchive, BsaFileEntry};
 pub mod archive_accessors; 
+pub mod b119_core;
+pub mod b119_misc;
+pub mod b119_slice_ops;
+pub mod b119_vec_ops;
+#[cfg(test)]
+mod b119_tests;
