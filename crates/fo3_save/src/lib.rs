@@ -35,4 +35,43 @@ pub use header::{SaveHeader, BODY_VERSION, SAVE_MAGIC, SAVE_VERSION};
 pub use payload::{QuestBlock, ScriptBlock, ScriptVar, ScriptVarValue};
 pub use record::{ChangeRecord, QUEST_TYPE_INDEX};
 pub use state::{EngineSaveState, QuestSaveState, SaveMeta};
-pub mod load_save_accessors; 
+pub mod load_save_accessors;
+
+// B1-18 group-1 drafts (f3blk_006c0000_o2.cpp, 53 VAs), placed byte-identical
+// from the B1-18 scratch crate. PLACEMENT split these across fo3_save/fo3_ui,
+// but all modules share `crate::Rec`, which neither crate defined; they are
+// consolidated here (re-split is a verification-phase task).
+pub mod measured_a;
+pub mod measured_b;
+pub mod measured_c;
+pub mod measured_c2;
+pub mod measured_d;
+pub mod measured_d2;
+pub mod measured_e;
+pub mod measured_e2;
+pub mod measured_f;
+pub mod measured_f2;
+pub mod measured_f3;
+
+#[cfg(test)]
+mod tests_a;
+#[cfg(test)]
+mod tests_b;
+#[cfg(test)]
+mod tests_c;
+#[cfg(test)]
+mod tests_d;
+#[cfg(test)]
+mod tests_e;
+#[cfg(test)]
+mod tests_f;
+
+/// Ordered seam-call recorder shared by all B1-18 measured_* modules.
+#[derive(Default, Debug)]
+pub struct Rec {
+    pub log: Vec<String>,
+}
+impl Rec {
+    pub fn new() -> Self { Self::default() }
+    pub fn push(&mut self, s: String) { self.log.push(s); }
+}
