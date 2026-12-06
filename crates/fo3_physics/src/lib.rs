@@ -10,6 +10,7 @@
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
+pub mod lift;
 pub mod mopp;
 pub mod refr_runtime;
 pub mod rapier;
@@ -246,3 +247,6 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+
+#[cfg(test)]
+mod tests_lift;
