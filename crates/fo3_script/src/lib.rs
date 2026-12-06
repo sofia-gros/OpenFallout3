@@ -16,6 +16,7 @@ pub mod event;
 pub mod scda;
 pub mod scda_table;
 pub mod opcodes;
+pub mod parse_parameters;
 pub mod parser;
 pub mod quest;
 pub mod vm;
