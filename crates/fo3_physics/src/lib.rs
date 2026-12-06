@@ -7,6 +7,11 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b099_accessors;
+pub mod b099_complex;
+pub mod b099_dispatch;
+pub mod b099_numeric;
+pub mod b099_partial;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
