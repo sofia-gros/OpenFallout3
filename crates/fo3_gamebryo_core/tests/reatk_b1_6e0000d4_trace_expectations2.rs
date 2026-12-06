@@ -1,8 +1,8 @@
 //! Trace expectations for 006edbe0 / 006e6a40 / 006ee300, written before impl.
-use reatk_b1_6e0000d4::m04::*;
-use reatk_b1_6e0000d4::m05::*;
-use reatk_b1_6e0000d4::m07::*;
-use reatk_b1_6e0000d4::m08::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d4::m04::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d4::m05::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d4::m07::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d4::m08::*;
 
 fn frame_default() -> FrameIn {
     FrameIn { tab_down: false, alt_down: false, sky_mode: 0, different_menu: false,

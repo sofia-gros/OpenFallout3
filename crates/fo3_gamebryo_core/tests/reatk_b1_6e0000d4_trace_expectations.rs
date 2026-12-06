@@ -1,8 +1,8 @@
 //! Trace expectations written from the canon bodies BEFORE the implementations.
 //! 006fcb20 / 006fc210 / 006ff2a0.
-use reatk_b1_6e0000d4::m01::*;
-use reatk_b1_6e0000d4::m02::*;
-use reatk_b1_6e0000d4::m03::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d4::m01::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d4::m02::*;
+use fo3_gamebryo_core::reatk_b1_6e0000d4::m03::*;
 
 #[test]
 fn fcb20_no_obj_returns_ff() {
