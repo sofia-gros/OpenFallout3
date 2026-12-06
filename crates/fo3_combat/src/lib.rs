@@ -47,6 +47,7 @@ pub mod damage;
 pub mod explosion;
 pub mod hit;
 pub mod projectile;
+pub mod reatk_b1_580000a;
 pub mod rng;
 pub mod settings;
 pub mod state;
