@@ -246,3 +246,14 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b100_refl;
+pub mod b100_atoms;
+pub mod b100_math;
+pub mod b100_convert;
+pub mod b100_world;
+pub mod b100_text;
+pub mod b100_misc;
+pub mod b100_update;
+pub mod b100_gather;
+pub mod b100_n56;
+pub mod b100_link;
