@@ -1,4 +1,4 @@
-use reatk_b1_5c0000b_draft::{m01::*, m02::*, m03::*, m04::*, m05::*, m06::*};
+use fo3_gamebryo_core::reatk_b1_5c0000b::{m01::*, m02::*, m03::*, m04::*, m05::*, m06::*};
 use std::cell::RefCell;
 
 #[test] fn t9b60_all_flagged_passes() { assert!(v005d9b60(&[vec![true, true, false]])); }

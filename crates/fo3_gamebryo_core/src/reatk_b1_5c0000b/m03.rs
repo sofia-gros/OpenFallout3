@@ -1,5 +1,5 @@
 //! Band group 3: planner entry, record reader, map validation, arc walk, entry removal, flag sweep.
-use crate::{plen, sqr, sub, swap16, swap32, P3};
+use crate::reatk_b1_5c0000b::{plen, sqr, sub, swap16, swap32, P3};
 
 #[derive(Debug, PartialEq)]
 pub struct OutE9e0 { pub result: bool, pub has_dest: bool, pub target: P3 }

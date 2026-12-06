@@ -1,12 +1,12 @@
 //! Band group 6: POV pair creation (x2), record read, location distance.
-use crate::{cross, mul, sqr, sub, swap32, P3};
+use crate::reatk_b1_5c0000b::{cross, mul, sqr, sub, swap32, P3};
 
 #[derive(Debug, PartialEq)]
 pub struct Pov5810 { pub kind: i32, pub center: P3, pub weight: f32, pub radius: f32, pub ref_index: u32 }
 fn pov_pair(base: P3, edge_loc: P3, radius: f32, axis: P3, out: &mut Vec<Pov5810>) {
     let perp = cross(axis, sub(base, edge_loc));
     for s in [1.0f32, -1.0] {
-        out.push(Pov5810 { kind: 4, center: crate::add(base, mul(perp, radius * 1.01 * s)), weight: 1.0, radius, ref_index: 0xffffffff });
+        out.push(Pov5810 { kind: 4, center: crate::reatk_b1_5c0000b::add(base, mul(perp, radius * 1.01 * s)), weight: 1.0, radius, ref_index: 0xffffffff });
     }
 }
 /// 005d5810: when the locate seam succeeds for the start, two type-4 POV points are added to both

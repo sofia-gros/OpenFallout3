@@ -1,5 +1,5 @@
 //! Band group 4: planner target, path setup, cell filing, grid gather, grid load, id serialise.
-use crate::{sqr, sub, swap16, swap32, P3};
+use crate::reatk_b1_5c0000b::{sqr, sub, swap16, swap32, P3};
 
 #[derive(Debug, PartialEq)]
 pub struct OutCf370 { pub d: f32, pub key: u32, pub dispatched: bool, pub result: bool }

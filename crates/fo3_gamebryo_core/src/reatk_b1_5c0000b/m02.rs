@@ -1,5 +1,5 @@
 //! Band group 2: target setup, three search loops, scored hash insert, arc drawing.
-use crate::P3;
+use crate::reatk_b1_5c0000b::P3;
 
 #[derive(Debug, PartialEq)]
 pub struct OutFe10 { pub distance: f32, pub has_previous: bool, pub prev_center: P3, pub prev_triangle: u16, pub depth: i8, pub registered_key: u32, pub dispatched: bool }

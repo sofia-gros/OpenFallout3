@@ -1,5 +1,5 @@
 //! Band group 5: enable toggle, edge walk, arc walk, debug events, portal build.
-use crate::{add, cross, mul, plen, sqr, sub, P3};
+use crate::reatk_b1_5c0000b::{add, cross, mul, plen, sqr, sub, P3};
 
 /// 005c8720: state true -> enable seam, then options seam. State false -> member disable seam,
 /// enable seam, options seam, member reactivate seam. enabled = state at the end.

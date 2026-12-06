@@ -1,5 +1,5 @@
 //! Band group 1: nested-map check, neighbour sweep, request setup, route walk, map removal, volume query.
-use crate::{add, cross, dot, mul, plen, sqr, sub, P3};
+use crate::reatk_b1_5c0000b::{add, cross, dot, mul, plen, sqr, sub, P3};
 
 /// 005d9b60: result starts true; iterate outer entries in order, inner lists in order;
 /// for a list with count>1 count flagged elements in order; if count < len-1 result=false. Iteration continues.
