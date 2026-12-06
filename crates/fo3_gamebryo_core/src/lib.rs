@@ -325,3 +325,11 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod b028_collision;
+pub mod b028_prop_a;
+pub mod b028_prop_b;
+pub mod b028_texture;
+pub mod b028_screen;
+pub mod b028_stream;
+pub mod b028_strips;
+pub mod b028_bomb;
