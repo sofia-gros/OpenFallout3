@@ -7,6 +7,10 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b082_mesh_containers;
+pub mod b082_mesh_geom;
+pub mod b082_mesh_geom2;
+pub mod b082_mesh_ops;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
