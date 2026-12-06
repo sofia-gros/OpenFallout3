@@ -9,6 +9,20 @@
 
 pub mod bhk_rigid;
 pub mod collision_layers;
+pub mod measured_a;
+pub mod measured_b;
+pub mod measured_c;
+pub mod measured_d;
+pub mod measured_e;
+pub mod measured_f;
+#[cfg(test)]
+mod tests_a;
+#[cfg(test)]
+mod tests_b;
+#[cfg(test)]
+mod tests_c;
+#[cfg(test)]
+mod tests_d;
 pub mod geometry_mesh;
 pub mod mopp;
 pub mod refr_runtime;
