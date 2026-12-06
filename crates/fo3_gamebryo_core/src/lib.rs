@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod reatk_r5_blk0066;
+pub mod reatk_r5_blk0066b;
+pub mod reatk_r5_blk006e;
+pub mod reatk_r5_blk007a;
+pub mod reatk_r5_blk00bc;
