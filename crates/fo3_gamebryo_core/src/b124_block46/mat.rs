@@ -1,5 +1,5 @@
 //! 行列・球・角度まわりの下書き群。
-use crate::geom::Point3;
+use crate::b124_block46::geom::Point3;
 
 /// 3x3 行列（行優先）。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,9 +125,9 @@ pub fn vec4_store(v: &Vec4, dst: &mut [f32; 4]) {
 /// ソース配列を物理換算して取り込み、w = 0。
 pub fn vec4_from_src_scaled(src: &[f32; 4]) -> Vec4 {
     Vec4 {
-        x: (src[0] as f64 * crate::geom::HAVOK_SCALE) as f32,
-        y: (src[1] as f64 * crate::geom::HAVOK_SCALE) as f32,
-        z: (src[2] as f64 * crate::geom::HAVOK_SCALE) as f32,
+        x: (src[0] as f64 * crate::b124_block46::geom::HAVOK_SCALE) as f32,
+        y: (src[1] as f64 * crate::b124_block46::geom::HAVOK_SCALE) as f32,
+        z: (src[2] as f64 * crate::b124_block46::geom::HAVOK_SCALE) as f32,
         w: 0.0,
     }
 }

@@ -187,12 +187,12 @@ pub fn visit_list_match(node_value: Option<i32>, state: &mut ListMatch) {
 /// 位置とカウンタの組（位置コピー＋カウント加算の形）。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PositionCounter {
-    pub position: crate::geom::Point3,
+    pub position: crate::b124_block46::geom::Point3,
     pub count: i32,
 }
 
 /// 位置を写し、カウンタを 1 増やす。
-pub fn set_position_and_count(state: &mut PositionCounter, value: &crate::geom::Point3) {
+pub fn set_position_and_count(state: &mut PositionCounter, value: &crate::b124_block46::geom::Point3) {
     state.position = *value;
     state.count += 1;
 }
