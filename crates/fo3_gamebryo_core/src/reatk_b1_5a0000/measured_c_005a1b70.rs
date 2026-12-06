@@ -1,7 +1,7 @@
 //! Module group C: nine drafted functions from the 0x005a0000 staging file.
 //! Hex addresses in comments are evidence pointers to the canon bodies.
 
-use crate::measured_a::{scaled_value, ScaleSeams};
+use crate::reatk_b1_5a0000::measured_a_005a1a10::{scaled_value, ScaleSeams};
 
 // ---- 0x005a1b70: item value wrapper around the scale routine --------------
 // Trace: index from the item kind (0 when no item); value is the override

@@ -27,3 +27,24 @@ pub mod measured_e_005ad900;
 pub mod measured_e_005b3740;
 pub mod measured_f_005b4a00;
 pub mod measured_g_005b60e0;
+
+#[cfg(test)]
+mod tests_a;
+
+#[cfg(test)]
+mod tests_b;
+
+#[cfg(test)]
+mod tests_c;
+
+#[cfg(test)]
+mod tests_d;
+
+#[cfg(test)]
+mod tests_e;
+
+#[cfg(test)]
+mod tests_f;
+
+#[cfg(test)]
+mod tests_g;

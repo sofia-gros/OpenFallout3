@@ -1,8 +1,6 @@
 //! Module group D: seven drafted functions from the 0x005a0000 staging file.
 //! Hex addresses in comments are evidence pointers to the canon bodies.
 
-use crate::av_table::AV_REGISTRATIONS;
-use crate::measured_b::{register_actor_value, ActorValueInfo};
 
 // ---- 0x005b05f0: decal effect constructor ------------------------------------
 // Trace: base constructed with (a0, a1) first (seam), then assignments in
