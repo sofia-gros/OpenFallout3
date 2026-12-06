@@ -1,7 +1,7 @@
 //! B112 行グループ E（台帳 G019、残りの短い行）。
 //! トレースの文順どおり。未モデル化 callee はクロージャ／Events シーム。
 
-use crate::b112_seams::{global_free, Events, InterlockedCounter};
+use crate::b112_seams::{global_free, Events};
 
 // ---- G019:149 — リセット系スロット群、バッファ解放、リスト要素の解放と
 // 全要素ドレイン、最後に list6c クリア。

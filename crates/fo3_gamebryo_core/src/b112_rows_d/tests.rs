@@ -1,3 +1,4 @@
+use crate::b112_seams::Events;
     use super::*;
 
     #[test]

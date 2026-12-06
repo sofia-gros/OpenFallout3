@@ -1,7 +1,7 @@
 //! B112 行グループ D（台帳 G019、アドレス 0x0074axxx–0x0075cxxx 帯の残り）。
 //! トレースの文順どおり。未モデル化 callee はクロージャ／Events シーム。
 
-use crate::b112_seams::{global_free, Events};
+use crate::b112_seams::Events;
 
 // ---- G019:148 — 初期化シーム 2 つの後、フィールド群をゼロ初期化し、
 // data のフラグが真なら sub オブジェクトのシームを呼ぶ。
