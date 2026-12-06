@@ -325,3 +325,9 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b128_records;
+pub mod b128_bits;
+pub mod b128_search;
+pub mod b128_mathrows;
+pub mod b128_loops;
