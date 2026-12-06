@@ -10,6 +10,8 @@
 //! - `scene`: NIF シーングラフトラバース & 描画ノード構築 (`RenderScene`)
 
 pub mod animation;
+pub mod b038_lighting30;
+pub mod b038_lighting30_effect;
 pub mod camera;
 pub mod collision;
 pub mod controller_manager;

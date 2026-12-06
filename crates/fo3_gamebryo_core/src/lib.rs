@@ -4,6 +4,12 @@
 //! 参照元: Gamebryo 2.6 SDK NiTransform, NiBound, NiAVObject
 
 pub mod scene_graph;
+pub mod b038_actor_anim;
+pub mod b038_anim_note;
+pub mod b038_ragdoll;
+pub mod b038_small_twins;
+pub mod b038_time_scale;
+pub mod b038_vertex_streams;
 pub mod geometry;
 pub mod skin_partition;
 
