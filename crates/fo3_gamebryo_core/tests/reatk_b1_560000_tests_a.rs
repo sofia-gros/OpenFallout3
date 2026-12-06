@@ -1,4 +1,4 @@
-use crate::measured_a::*;
+use fo3_gamebryo_core::reatk_b1_560000::measured_a::*;
 #[test] fn reset_choice() { let mut h = ResetHolder{value:0,state:9,first:9,second:9,initial:2.0,current:9.0,scale:9.0,elapsed:9.0,flags:0b1011,has_a:true,has_b:false};
  let mut ps=7; let mut c=Vec::new(); reset_0057dd70(&mut h,5,true,&mut ps,&mut c);
  assert_eq!((h.value,h.second,h.first,h.state),(5,5,0,0)); assert_eq!(h.flags,0b0010); assert_eq!(ps,0);
