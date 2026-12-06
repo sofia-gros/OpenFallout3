@@ -52,6 +52,7 @@
 //!   fPickSpring* / fPickNum* / fBarterHaggle* は原典内に消費者が
 //!   見つからない。設定表に実測値を載せるに留め、挙動は発明しない。
 
+pub mod b114;
 pub mod barter;
 pub mod container;
 pub mod conv;
