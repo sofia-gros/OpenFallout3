@@ -1,9 +1,9 @@
-use reatk_b1_5c0000_draft::m01::*;
-use reatk_b1_5c0000_draft::m02::*;
-use reatk_b1_5c0000_draft::m03::*;
-use reatk_b1_5c0000_draft::m04::*;
-use reatk_b1_5c0000_draft::m05::*;
-use reatk_b1_5c0000_draft::m06::*;
+use fo3_gamebryo_core::reatk_b1_5c0000::m01::*;
+use fo3_gamebryo_core::reatk_b1_5c0000::m02::*;
+use fo3_gamebryo_core::reatk_b1_5c0000::m03::*;
+use fo3_gamebryo_core::reatk_b1_5c0000::m04::*;
+use fo3_gamebryo_core::reatk_b1_5c0000::m05::*;
+use fo3_gamebryo_core::reatk_b1_5c0000::m06::*;
 use std::cell::RefCell;
 
 #[test] fn t_ce4f0() { let (a,b,c)=v005ce4f0(7); assert_eq!((a,b,c),(7,0,0)); }
