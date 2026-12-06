@@ -325,3 +325,18 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+
+pub mod b019_f3twins;
+pub mod b019_blend_interp;
+pub mod b019_blend_quat;
+pub mod b019_frustum_fov;
+pub mod b019_spline_comp;
+pub mod b019_spline_data;
+pub mod b019_spline_interp;
+pub mod b019_obb;
+pub mod b019_obb_sweep;
+pub mod b019_main_sort;
+pub mod b019_texture_palette;
+pub mod b019_trishape;
+pub mod b019_light_extra;
+pub mod b019_shader_const;
