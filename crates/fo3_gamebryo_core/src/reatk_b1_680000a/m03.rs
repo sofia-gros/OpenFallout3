@@ -1,5 +1,5 @@
 //! ≤100行帯その3: HUD鎖処理・書式ID指令・効果記録・メニューtick等。
-use crate::m01::{bit, Record};
+use crate::reatk_b1_680000a::m01::{bit, Record};
 
 /// HUD鎖ノード（0x0068b720）。
 #[derive(Clone, Copy, Debug, PartialEq)]

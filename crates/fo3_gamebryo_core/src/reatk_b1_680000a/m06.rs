@@ -1,5 +1,5 @@
 //! ≤100行帯その6: プロパティ同期・タイル挿入B・キー探索・能力値差分等。
-use crate::m05::{tile_insert, InsertState};
+use crate::reatk_b1_680000a::m05::{tile_insert, InsertState};
 
 /// プロパティ同期の状態（0x0069b090）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

@@ -1,6 +1,6 @@
 //! トレース期待値その1（m01〜m02）。正典本体のトレースだけから先に確定。
-use reatk_b1_680000a::m01::*;
-use reatk_b1_680000a::m02::*;
+use fo3_gamebryo_core::reatk_b1_680000a::m01::*;
+use fo3_gamebryo_core::reatk_b1_680000a::m02::*;
 use std::cell::RefCell;
 
 #[test]
