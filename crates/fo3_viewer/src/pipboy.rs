@@ -190,6 +190,36 @@ pub struct PipBoyState {
     pub radio_active: Option<usize>,
     /// 所持ノート (NOTE) の FormID
     pub notes: Vec<FormId>,
+    /// メニュー実体が存在するか (開閉の副作用の前提条件)
+    pub menu_present: bool,
+    /// 両ノードが存在するか (ノードフラグ操作の前提条件)
+    pub nodes_present: bool,
+    /// プレイヤーが Pip-Boy を掲げているか (開側の分岐入力)
+    pub player_raised: bool,
+    /// アニメーション実体が存在するか (開側の分岐入力)
+    pub anim_present: bool,
+    /// アニメーションが再生中か (開側の分岐入力)
+    pub anim_playing: bool,
+    /// 三人称視点か (開側の分岐入力)
+    pub third_person: bool,
+    /// イメージ空間モディファイアが有効か (閉側の分岐入力)
+    pub image_space_flag: bool,
+    /// 保持済みモディファイアがあるか (閉側の分岐入力)
+    pub image_space_held: bool,
+    /// 開閉で発生した副作用の記録 (順序どおり)
+    pub fx_events: Vec<String>,
+    /// ノードAのフラグ値
+    pub node_a_flags: u32,
+    /// ノードBのフラグ値
+    pub node_b_flags: u32,
+    /// 追加ノード3件のフラグ値 (開側で立てる)
+    pub extra_node_flags: [u32; 3],
+    /// 開閉に伴う大域フラグ1 (開で1、閉で0)
+    pub access_flag: bool,
+    /// 開閉に伴う大域フラグ2 (閉で1)
+    pub closed_flag: bool,
+    /// イメージ空間係数 (閉で 0.0 に戻す)
+    pub image_space_factor: f32,
 }
 
 impl Default for PipBoyState {
@@ -207,6 +237,21 @@ impl Default for PipBoyState {
             radio_stations: Vec::new(),
             radio_active: None,
             notes: Vec::new(),
+            menu_present: false,
+            nodes_present: false,
+            player_raised: false,
+            anim_present: false,
+            anim_playing: false,
+            third_person: false,
+            image_space_flag: false,
+            image_space_held: false,
+            fx_events: Vec::new(),
+            node_a_flags: 0,
+            node_b_flags: 0,
+            extra_node_flags: [0; 3],
+            access_flag: false,
+            closed_flag: false,
+            image_space_factor: 0.0,
         }
     }
 }
@@ -217,8 +262,98 @@ impl PipBoyState {
     }
 
     /// Pip-Boy を開く/閉じる。開くときは前回のページを保持する (原典挙動)。
+    /// 開閉の副作用は正典の開側/閉側の要素列どおりに実行し、順序を記録する。
     pub fn toggle(&mut self) {
+        if self.open {
+            self.close_side_effects();
+        } else {
+            self.open_side_effects();
+        }
         self.open = !self.open;
+    }
+
+    /// 閉側の要素列: メニューが無ければ何もしない。両ノードがあれば
+    /// 両フラグの bit0 を落とし、後片付け、2つの大域フラグ立て、入力受付の
+    /// 通知、効果音の停止と差し替え・再生、ランダム効果の開始、タイル有効化、
+    /// イメージ空間モディファイアの解決と適用、係数の初期化、係数フラグの解除。
+    fn close_side_effects(&mut self) {
+        if !self.menu_present {
+            return;
+        }
+        if self.nodes_present {
+            self.node_a_flags &= !1;
+            self.node_b_flags &= !1;
+            self.fx_events.push("clear_node_flags".into());
+        }
+        self.fx_events.push("cleanup".into());
+        self.closed_flag = true;
+        self.fx_events.push("set_closed_flag".into());
+        self.access_flag = true;
+        self.fx_events.push("set_access_flag".into());
+        self.fx_events.push("notify_input(1,1)".into());
+        self.fx_events.push("sound_stop".into());
+        self.fx_events.push("sound_reset".into());
+        self.fx_events.push("sound_load_close".into());
+        self.fx_events.push("sound_play".into());
+        self.fx_events.push("start_random_effect".into());
+        self.fx_events.push("activate_tile".into());
+        let modifier = if !self.image_space_flag {
+            self.fx_events.push("modifier_none".into());
+            false
+        } else if self.image_space_held {
+            self.fx_events.push("modifier_held".into());
+            true
+        } else {
+            self.fx_events.push("modifier_create".into());
+            true
+        };
+        self.fx_events
+            .push(if modifier { "apply_modifier_some".into() } else { "apply_modifier_none".into() });
+        self.image_space_factor = 0.0;
+        self.image_space_flag = false;
+    }
+
+    /// 開側の要素列: プレイヤーの掲げ状態で両ノードの bit0 を立て/落とし、
+    /// アニメーションがあれば再生状態に応じた準備とグループ再生 (第1・第2)、
+    /// 三人称なら追加再生。メニューがある場合は効果音の取得・再生と保持音の
+    /// 停止・リセット、追加ノード3件の bit0 立て、後処理2件、大域フラグの
+    /// 解除と係数フラグ立てを行う。
+    fn open_side_effects(&mut self) {
+        let on = self.player_raised;
+        if self.nodes_present {
+            if on {
+                self.node_a_flags |= 1;
+                self.node_b_flags |= 1;
+            } else {
+                self.node_a_flags &= !1;
+                self.node_b_flags &= !1;
+            }
+            self.fx_events.push("set_node_flags".into());
+        }
+        if self.anim_present {
+            if !self.anim_playing {
+                self.fx_events.push("anim_prepare".into());
+            }
+            self.fx_events.push("anim_play_first".into());
+            self.fx_events.push("anim_play_second".into());
+            if self.third_person {
+                self.fx_events.push("anim_play_third_person".into());
+            }
+        }
+        if self.menu_present {
+            self.fx_events.push("sound_load_access_down".into());
+            self.fx_events.push("sound_play".into());
+            self.fx_events.push("sound_stop".into());
+            self.fx_events.push("sound_reset".into());
+            for f in self.extra_node_flags.iter_mut() {
+                *f |= 1;
+            }
+            self.fx_events.push("set_extra_node_flags".into());
+            self.fx_events.push("post_access_a".into());
+            self.fx_events.push("post_access_b".into());
+            self.access_flag = false;
+            self.image_space_flag = true;
+        }
     }
 
     /// ページを切り替える。選択行はリセットされる。
@@ -403,6 +538,70 @@ mod tests {
         s.items_tab = ItemCategory::Ammo;
         assert_eq!(s.row_count(), 1);
         assert_eq!(s.item_rows[0].total_value(), 100); // 10mm Pistol x2 (名前順で先頭)
+    }
+
+    #[test]
+    fn toggle_close_side_effects_order() {
+        let mut s = PipBoyState::new();
+        s.open = true;
+        s.menu_present = true;
+        s.nodes_present = true;
+        s.node_a_flags = 1;
+        s.node_b_flags = 1;
+        s.image_space_flag = true;
+        s.image_space_factor = 2.5;
+        s.toggle();
+        assert!(!s.open);
+        assert_eq!(s.node_a_flags, 0);
+        assert_eq!(s.node_b_flags, 0);
+        assert!(s.closed_flag && s.access_flag);
+        assert_eq!(s.image_space_factor, 0.0);
+        assert!(!s.image_space_flag);
+        assert_eq!(
+            s.fx_events,
+            vec![
+                "clear_node_flags", "cleanup", "set_closed_flag", "set_access_flag",
+                "notify_input(1,1)", "sound_stop", "sound_reset", "sound_load_close",
+                "sound_play", "start_random_effect", "activate_tile", "modifier_create",
+                "apply_modifier_some",
+            ]
+        );
+    }
+
+    #[test]
+    fn toggle_without_menu_has_no_side_effects() {
+        let mut s = PipBoyState::new();
+        s.open = true;
+        s.toggle();
+        assert!(!s.open);
+        assert!(s.fx_events.is_empty());
+    }
+
+    #[test]
+    fn toggle_open_side_effects_order() {
+        let mut s = PipBoyState::new();
+        s.menu_present = true;
+        s.nodes_present = true;
+        s.player_raised = true;
+        s.anim_present = true;
+        s.third_person = true;
+        s.access_flag = true;
+        s.toggle();
+        assert!(s.open);
+        assert_eq!(s.node_a_flags, 1);
+        assert_eq!(s.node_b_flags, 1);
+        assert_eq!(s.extra_node_flags, [1, 1, 1]);
+        assert!(!s.access_flag);
+        assert!(s.image_space_flag);
+        assert_eq!(
+            s.fx_events,
+            vec![
+                "set_node_flags", "anim_prepare", "anim_play_first", "anim_play_second",
+                "anim_play_third_person", "sound_load_access_down", "sound_play",
+                "sound_stop", "sound_reset", "set_extra_node_flags", "post_access_a",
+                "post_access_b",
+            ]
+        );
     }
 
     #[test]
