@@ -272,3 +272,7 @@ pub mod b034_havok_misc_tests;
 pub mod b052_matrix4;
 #[cfg(test)]
 mod b052_matrix4_tests;
+
+pub mod b063_wavelet;
+pub mod b063_wavelet_decode;
+pub mod b063_wavelet_sample;
