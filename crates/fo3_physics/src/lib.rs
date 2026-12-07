@@ -317,3 +317,17 @@ pub mod b062_havok_a;
 pub mod b062_havok_b;
 pub mod b062_havok_c;
 pub mod vec4;
+ 
+pub mod b053_axis_sweep; 
+pub mod b053_axis_sweep2; 
+pub mod nb5_e; 
+pub mod physics_agents5; 
+pub mod physics_small; 
+pub mod wb1_e; 
+pub mod wb2_d; 
+pub mod wb2_e; 
+pub mod wb3_e; 
+pub mod wb4_d; 
+pub mod wb4_f; 
+pub mod wb4_n; 
+pub mod wb4_p; 
