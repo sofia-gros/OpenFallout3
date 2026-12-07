@@ -97,8 +97,6 @@ pub struct MemberRecord {
     pub class_token: Option<u32>,
     /// クラス列挙の識別トークン（無ければ空）。
     pub class_enum_token: Option<u32>,
-    /// 基底クラスチェーン（書き出し順）。
-    pub parent_chain: Vec<u32>,
 }
 
 /// クラス書き出しのアーカイブシーム。
@@ -113,8 +111,6 @@ pub trait ClassArchive {
     fn write_name(&mut self, name: &str);
     /// 列挙またはクラス列挙をトークンで書く。
     fn write_enum(&mut self, token: u32);
-    /// 基底クラス記録を再帰的に書く。
-    fn write_parent_class(&mut self, token: u32);
     /// 書き出しを終える。
     fn finish(&mut self);
 }
@@ -126,13 +122,17 @@ pub trait ClassArchive {
 /// 処理は: 型が 0x18 か 0x1f なら副型の要素数（1 度引く）×8 を
 /// フラグへ xor し副型を 0 へ戻す。フラグ 0x400 があれば落とし、
 /// 副型を代替型として退避して型を 0x13 へ替える。所属クラスが
-/// あり型・副型とも 0x14 でなければ基底チェーンを順に書き出す。
-/// クラス列挙があれば書く。最後に名前、型、副型、代替型
-/// （あれば）、配列サイズ、フラグを書く。
+/// あり型・副型とも 0x14 でなければ、メンバのクラス取得を 1 度
+/// 呼び、得たクラスへこの書き出し全体を再帰適用し、その基底
+/// クラス取得（各回 1 度）で次のクラスへ進むことを、基底が
+/// 無くなるまで繰り返す。クラス列挙があれば書く。最後に名前、
+/// 型、副型、代替型（あれば）、配列サイズ、フラグを書く。
 pub fn write_class_to_stream(
     record: &ClassRecord,
     archive: &mut dyn ClassArchive,
     lookup_type: &dyn Fn(u16) -> MemberDescriptor,
+    member_class: &dyn Fn(&MemberRecord) -> Option<ClassRecord>,
+    parent_class: &dyn Fn(&ClassRecord) -> Option<ClassRecord>,
 ) {
     archive.init(false);
     archive.write_int(record.num_interfaces);
@@ -157,8 +157,10 @@ pub fn write_class_to_stream(
             info.member_type = 0x13;
         }
         if member.class_token.is_some() && member.member_type != 0x14 && member.subtype != 0x14 {
-            for parent in &member.parent_chain {
-                archive.write_parent_class(*parent);
+            let mut current = member_class(member);
+            while let Some(class) = current {
+                write_class_to_stream(&class, archive, lookup_type, member_class, parent_class);
+                current = parent_class(&class);
             }
         }
         if let Some(token) = member.class_enum_token {

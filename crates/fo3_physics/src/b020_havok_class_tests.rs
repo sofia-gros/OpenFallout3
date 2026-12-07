@@ -60,9 +60,6 @@ impl ClassArchive for RecordingArchive {
     fn write_enum(&mut self, token: u32) {
         self.log.push(format!("enum:{}", token));
     }
-    fn write_parent_class(&mut self, token: u32) {
-        self.log.push(format!("parent:{}", token));
-    }
     fn finish(&mut self) {
         self.log.push("finish".to_string());
     }
@@ -83,16 +80,125 @@ fn write_class_alt_type() {
             flags: 0x400,
             class_token: None,
             class_enum_token: None,
-            parent_chain: vec![],
         }],
         parent_token: None,
     };
     let mut archive = RecordingArchive { log: Vec::new() };
-    write_class_to_stream(&record, &mut archive, &|_| MemberDescriptor::default());
+    write_class_to_stream(&record, &mut archive, &|_| MemberDescriptor::default(), &|_| None, &|_| None);
     assert_eq!(archive.log.first().unwrap(), "init:false");
     assert!(archive.log.contains(&"u16:19".to_string()));
     assert!(archive.log.contains(&"u16:7".to_string()));
     assert_eq!(archive.log.last().unwrap(), "finish");
+}
+
+/// クラス書き出しの再帰: メンバのクラスへ書き出し全体を再帰
+/// 適用し、基底取得で親へ進む。2 段チェーン（子のクラス→その
+/// 親→終端）の出力順と取得回数（クラス取得 1 度、基底取得は
+/// 終端の空取得を含む 2 度）を固定する。
+#[test]
+fn write_class_recurses_member_class_then_parents() {
+    let leaf_member = MemberRecord {
+        name: "leafmember".to_string(),
+        member_type: 5,
+        subtype: 0,
+        array_size: 1,
+        flags: 0,
+        class_token: None,
+        class_enum_token: None,
+    };
+    let child_class = ClassRecord {
+        num_interfaces: 3,
+        enums: vec![31],
+        members: vec![leaf_member],
+        parent_token: Some(202),
+    };
+    let root_class = ClassRecord { num_interfaces: 4, enums: vec![], members: vec![], parent_token: None };
+    let outer = ClassRecord {
+        num_interfaces: 1,
+        enums: vec![11],
+        members: vec![MemberRecord {
+            name: "outer".to_string(),
+            member_type: 5,
+            subtype: 0,
+            array_size: 1,
+            flags: 0,
+            class_token: Some(101),
+            class_enum_token: None,
+        }],
+        parent_token: None,
+    };
+    let class_calls = RefCell::new(0usize);
+    let parent_calls = RefCell::new(0usize);
+    let member_class = |m: &MemberRecord| {
+        *class_calls.borrow_mut() += 1;
+        if m.class_token == Some(101) { Some(child_class.clone()) } else { None }
+    };
+    let parent_class = |c: &ClassRecord| {
+        *parent_calls.borrow_mut() += 1;
+        if c.parent_token == Some(202) { Some(root_class.clone()) } else { None }
+    };
+    let mut archive = RecordingArchive { log: Vec::new() };
+    write_class_to_stream(
+        &outer,
+        &mut archive,
+        &|_| MemberDescriptor::default(),
+        &member_class,
+        &parent_class,
+    );
+    let expected: Vec<String> = [
+        "init:false", "int:1", "enum:11", "int:1",
+        "init:false", "int:3", "enum:31", "int:1",
+        "name:leafmember", "u16:5", "u16:0", "u16:1", "u16:0", "int:1", "finish",
+        "init:false", "int:4", "int:0", "int:0", "finish",
+        "name:outer", "u16:5", "u16:0", "u16:1", "u16:0", "int:1", "finish",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    assert_eq!(archive.log, expected);
+    assert_eq!(*class_calls.borrow(), 1);
+    assert_eq!(*parent_calls.borrow(), 2);
+}
+
+/// クラス書き出しの再帰ガード: 型 0x14 のメンバと所属クラスを
+/// 持たないメンバでは、クラス取得も基底取得も呼ばれない。
+#[test]
+fn write_class_recursion_guard_skips_getters() {
+    let calls = RefCell::new(0usize);
+    let getter = |_: &MemberRecord| {
+        *calls.borrow_mut() += 1;
+        None
+    };
+    let parent_getter = |_: &ClassRecord| {
+        *calls.borrow_mut() += 10;
+        None
+    };
+    for member_type in [0x14u16, 5u16] {
+        let record = ClassRecord {
+            num_interfaces: 0,
+            enums: vec![],
+            members: vec![MemberRecord {
+                name: "m".to_string(),
+                member_type,
+                subtype: 0,
+                array_size: 0,
+                flags: 0,
+                class_token: if member_type == 0x14 { Some(101) } else { None },
+                class_enum_token: None,
+            }],
+            parent_token: None,
+        };
+        let mut archive = RecordingArchive { log: Vec::new() };
+        write_class_to_stream(
+            &record,
+            &mut archive,
+            &|_| MemberDescriptor::default(),
+            &getter,
+            &parent_getter,
+        );
+        assert_eq!(archive.log.iter().filter(|e| *e == "init:false").count(), 1);
+    }
+    assert_eq!(*calls.borrow(), 0);
 }
 
 /// 署名計算: ローカル限定が無ければ基底までたどり、基底取得と
