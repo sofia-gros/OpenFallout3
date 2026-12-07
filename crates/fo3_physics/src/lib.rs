@@ -269,3 +269,6 @@ pub mod b034_mopp_find_all;
 pub mod b034_havok_misc;
 pub mod b034_mopp_aabb_vm_tests;
 pub mod b034_havok_misc_tests;
+pub mod b052_matrix4;
+#[cfg(test)]
+mod b052_matrix4_tests;
