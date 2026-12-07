@@ -230,18 +230,59 @@ pub struct WordSelection {
     pub capacity: u32,
 }
 
-/// リストのシャッフル (原典のリストシャッフル手続きのモデル側実装。
-/// 手続き内部の並べ替えアルゴリズム自体は未分解のため、Fisher-Yates を
-/// seam として使う。呼び出し回数と対象は原典どおりに合わせる)。
+/// リストのシャッフル (原典のリスト並べ替え手続きそのもの)。
+///
+/// 原典の手続きは、リストを走査順に配列へ集め、シェルソートで
+/// 並べ替えてからリストを再構築する。再構築後の走査順はソート後の
+/// 配列順と一致するため、モデル側では走査順に保持したスライスを
+/// そのまま並べ替えることで等価になる。
+///
+/// シェルソートの gap 列: gap = 1 から始め、gap <= (count - 1) / 9 の
+/// 間 gap = 3 * gap + 1 と拡大し (拡大を抜けた gap が最初の挿入
+/// パスの gap)、以後 gap /= 3 ずつ縮小して挿入パスを繰り返す。
+/// 比較はランダム比較子: 引数を無視して同じ RNG から below(2) を
+/// 比較 1 回につき 1 回だけ引き、2 * draw - 1 を返す (< 0 になるのは
+/// draw == 0 のときだけ)。j < gap では短絡で比較子を呼ばない。
+/// 抽選回数はデータ依存に変動し、count が 0/1 では抽選 0 回。
+/// 呼び出し回数と対象は原典どおり (呼び出し側で合わせる)。
 fn shuffle_list<T>(list: &mut [T], rng: &mut impl UiRng) {
-    for i in (1..list.len()).rev() {
-        let j = rng.below((i + 1) as u32) as usize;
-        list.swap(i, j);
+    let count = list.len() as i32;
+    let last = count - 1;
+    // 符号付き除算 (切り捨て) は原典の int 除算と同じ向き。
+    let limit = last / 9;
+    let mut gap: i32 = 1;
+    while gap <= limit {
+        gap = 3 * gap + 1;
+    }
+    while gap > 0 {
+        let g = gap as usize;
+        let mut i = g;
+        while (i as i32) <= last {
+            // 挿入: value = list[i] を gap ずつ手前へずらす。原典は
+            // シフト代入で要素を後ろへ送るが、swap の連鎖でも最終
+            // 配置は同一で、比較 (抽選) の回数と順序も変わらない。
+            let mut j = i;
+            while j >= g {
+                if rng.below(2) != 0 {
+                    break;
+                }
+                list.swap(j, j - g);
+                j -= g;
+            }
+            i += 1;
+        }
+        gap /= 3;
     }
 }
 
 /// 単語選択。原典の選択手続きを要素単位で再現する:
 ///
+/// - リストは原典ではヘッド挿入で作られるため、走査順は挿入の逆順
+///   になる。不変条件: 本関数内の Vec は常に「リストの走査順」で
+///   保持する。候補リストの走査順は候補の逆順 (ファイル逆順)、
+///   選択済みリストの走査順は受入の逆順であり、内側の受入走査・
+///   最終シャッフルの入力・likeness 行列・パスワード抽選の対象順は
+///   全てこの走査順で決まる。
 /// - 候補リストを 3 回シャッフルしてから試行に入る。
 /// - `qty = (requestedCount - 2) / wordLength + 1` が初期上限。
 /// - 試行は 100ms の時間窓つきループ。各試行で選択を空にし、候補を
@@ -266,7 +307,8 @@ pub fn select_words(
     rng: &mut impl UiRng,
     tick_ms: &mut impl FnMut() -> u32,
 ) -> WordSelection {
-    let mut available: Vec<String> = candidates.iter().map(|s| s.to_string()).collect();
+    // ヘッド挿入で作られる候補リストの走査順 = 候補の逆順。
+    let mut available: Vec<String> = candidates.iter().rev().map(|s| s.to_string()).collect();
     for _ in 0..3 {
         shuffle_list(&mut available, rng);
     }
@@ -311,7 +353,9 @@ pub fn select_words(
                         }
                     }
                     if accepted {
-                        selected.push(cand.clone());
+                        // ヘッド挿入: 選択済みリストの走査順は受入の
+                        // 逆順になる (Vec 先頭への挿入で保持する)。
+                        selected.insert(0, cand.clone());
                     }
                 }
                 if selected.len() == count {
@@ -949,6 +993,68 @@ mod tests {
         };
         let sel2 = select_words(&["AAAA"], 3, 4, &mut rng, &mut tick2);
         assert!(sel2.words.len() < 3);
+    }
+
+    #[test]
+    fn shuffle_list_matches_canon_shell_sort() {
+        use crate::rng::ScriptedRng;
+        // golden は正典アルゴリズム (シェルソート + 引数を無視して
+        // below(2) を引くランダム比較子) の独立シミュレーションから
+        // 作った値で、実装の出力から逆算したものではない。
+        // 固定流 v_k = (37k + 11) % 100、below(2) = v_k % 2。
+        let stream: Vec<u32> = (0..128).map(|k| (37 * k + 11) % 100).collect();
+        // 8 要素 (gap は 1 のみ): 正典形は 13 回抽選してこの置換になる。
+        // 旧 Fisher-Yates 形では同じ流で [E,F,A,H,C,B,G,D] (7 回抽選)
+        // となり、置換も抽選回数も一致しない。
+        let mut items: Vec<&str> = vec!["A", "B", "C", "D", "E", "F", "G", "H"];
+        let mut rng = ScriptedRng::new(&stream);
+        shuffle_list(&mut items, &mut rng);
+        assert_eq!(items, vec!["A", "C", "D", "E", "F", "G", "H", "B"]);
+        // 12 要素 (limit = 1 で gap 列 4 -> 1): 正典形は 31 回抽選。
+        // 旧形では [I,B,C,G,A,H,J,D,K,F,E,L] (11 回抽選) になる。
+        let mut items12: Vec<&str> = (0..12)
+            .map(|i| ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"][i])
+            .collect();
+        let mut rng = ScriptedRng::new(&stream);
+        shuffle_list(&mut items12, &mut rng);
+        assert_eq!(
+            items12,
+            vec!["F", "A", "H", "E", "J", "K", "L", "I", "B", "G", "D", "C"]
+        );
+        // 要素 0/1 では抽選 0 回 (RNG 流を消費しない)。
+        let mut one: Vec<&str> = vec!["X"];
+        let mut rng = ScriptedRng::new(&stream);
+        shuffle_list(&mut one, &mut rng);
+        assert_eq!(one, vec!["X"]);
+        assert_eq!(rng.next_u32(), stream[0]);
+        let mut none: Vec<&str> = Vec::new();
+        let mut rng = ScriptedRng::new(&stream);
+        shuffle_list(&mut none, &mut rng);
+        assert!(none.is_empty());
+        assert_eq!(rng.next_u32(), stream[0]);
+    }
+
+    #[test]
+    fn select_words_canon_order_and_shuffle() {
+        use crate::rng::ScriptedRng;
+        // golden は正典形 (ヘッド挿入の逆順リスト + ランダム比較子つき
+        // シェルソート) の独立シミュレーション由来。固定流
+        // v_k = (53k + 7) % 251、tick は呼出ごとに +1。
+        // 旧形 (正順リスト + Fisher-Yates) では同じ流・同じ tick で
+        // words = [BAAA, AAAB, AAAA]、password_index = 1 となり、
+        // 選択集合・順序・パスワード位置の全てが食い違う。
+        let stream: Vec<u32> = (0..512).map(|k| (53 * k + 7) % 251).collect();
+        let cands = ["AAAA", "AAAB", "AABA", "ABAA", "BAAA", "CCCC"];
+        let mut rng = ScriptedRng::new(&stream);
+        let mut t0 = 0u32;
+        let mut tick = move || {
+            t0 += 1;
+            t0
+        };
+        let sel = select_words(&cands, 3, 4, &mut rng, &mut tick);
+        assert_eq!(sel.words, vec!["AAAA", "ABAA", "BAAA"]);
+        assert_eq!(sel.password_index, 0);
+        assert_eq!(sel.words[sel.password_index], "AAAA");
     }
 
     #[test]
