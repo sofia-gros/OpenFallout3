@@ -327,3 +327,8 @@ pub mod staging_m46_d;
 
 pub mod b031_staging_b;
 pub mod b031_staging_d;
+
+pub mod b058_mesh_update;
+pub mod b058_mesh_update2;
+pub mod b058_point3_extra;
+pub mod b058_point3_interp;
