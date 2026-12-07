@@ -307,3 +307,5 @@ pub mod nb5_e;
 pub mod nb5_g;
 pub mod nb5_i;
 pub mod nb5_k;
+pub mod nb6_b;
+pub mod nb6_d;
