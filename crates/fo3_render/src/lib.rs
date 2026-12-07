@@ -48,8 +48,9 @@ pub use controller_sequence::{
     ControllerSequence, InterpArrayItem, SequenceIdTag, SequenceRef, TextKey, TextKeyData,
 };
 pub use facegen::{
-    apply_geometry_morph, decode_dds_to_rgba8, parse_geometry_morph, parse_texture_morph,
-    sample_texture_delta, synthesize_head_diffuse, GeometryMorph, TextureMorph,
+    apply_geometry_morph, decode_dds_to_rgba8, parse_geometry_morph, parse_geometry_regions,
+    parse_texture_morph, parse_texture_records, sample_texture_delta, synthesize_head_diffuse,
+    EgtRecord, FaceRegionEntry, GeometryMorph, GeometryRegions, TextureMorph, TextureRecords,
 };
 pub use gpu_skin::{create_gpu_skin_mesh_from_partition, GpuBonePalette};
 pub use image_convert::{

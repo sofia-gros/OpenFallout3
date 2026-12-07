@@ -24,3 +24,4 @@ pub mod b069_zlib_inflate;
 #[cfg(test)]
 mod b069_zlib_inflate_refill_tests;
 pub mod b069_zlib_state;
+pub mod canon_archive;

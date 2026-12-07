@@ -457,3 +457,8 @@ pub mod held_dtors;
 pub mod wave2_dependents;
 #[cfg(test)]
 mod tests3_reatk_b1_540000;
+pub mod b137_inits;
+pub mod b137_loops;
+pub mod b137_values;
+pub mod reatk_b1_bc0000;
+pub mod wv_b03;

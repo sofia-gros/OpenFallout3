@@ -61,6 +61,10 @@ impl<'a> Reader<'a> {
         Some(i16::from_le_bytes(self.take(2)?.try_into().ok()?))
     }
 
+    fn u16(&mut self) -> Option<u16> {
+        Some(u16::from_le_bytes(self.take(2)?.try_into().ok()?))
+    }
+
     fn f32(&mut self) -> Option<f32> {
         Some(f32::from_le_bytes(self.take(4)?.try_into().ok()?))
     }
@@ -246,6 +250,138 @@ pub fn parse_texture_morph(bytes: &[u8]) -> Result<TextureMorph, Box<dyn std::er
         height,
         symmetric_count,
         modes,
+    })
+}
+
+/// EGT レコード（正典レイアウト）: 識別子、行バイト数、行数、
+/// 行ステップ（8 バイト境界までの詰め）、3 チャンネル分の平面データ。
+#[derive(Debug, Clone, PartialEq)]
+pub struct EgtRecord {
+    pub identifier: u32,
+    pub row_bytes: u32,
+    pub rows: u32,
+    pub row_step: u32,
+    pub channels: [Vec<i8>; 3],
+}
+
+/// EGT テクスチャレコード集合（正典レイアウト）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextureRecords {
+    pub output_value: u32,
+    pub primary: Vec<EgtRecord>,
+    pub secondary: Vec<EgtRecord>,
+}
+
+/// EGT バイト列を正典レイアウトでパースする。
+///
+/// 先頭の 0x38 バイトヘッダは (行数, 行バイト数, 主レコード数,
+/// 副レコード数, 出力値, 予約 9 語) の順。続く各レコードは
+/// 4 バイトの識別子を持ち、行バイト数・行数はヘッダから引き継ぎ、
+/// 行ステップは ((行バイト数 + 7) & ~7) - 行バイト数。
+/// 3 チャンネル分の平面は各行が行バイト数ぶん読み込まれ、
+/// 最終行のスロットから逆向きに埋められる（読み取り順は
+/// 下段から上段）。入力はマジック確認済みの位置から渡すこと。
+pub fn parse_texture_records(bytes: &[u8]) -> Option<TextureRecords> {
+    let mut reader = Reader::new(bytes);
+    let rows = reader.u32()?;
+    let row_bytes = reader.u32()?;
+    let primary_count = reader.u32()? as usize;
+    let secondary_count = reader.u32()? as usize;
+    let output_value = reader.u32()?;
+    reader.take(36)?;
+
+    let row_step = ((row_bytes + 7) & !7u32) - row_bytes;
+    let aligned_row_bytes = row_bytes + row_step;
+    let data_bytes = (rows * aligned_row_bytes) as usize;
+
+    let mut read_records = |reader: &mut Reader, count: usize| -> Option<Vec<EgtRecord>> {
+        let mut records = Vec::with_capacity(count);
+        for _ in 0..count {
+            let identifier = reader.u32()?;
+            let mut channels: [Vec<i8>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+            for channel in channels.iter_mut() {
+                *channel = vec![0i8; data_bytes];
+                // 最終行のスロットから逆向きに1行ずつ読む。
+                for row_index in 0..rows as usize {
+                    let dest = data_bytes - (row_index + 1) * aligned_row_bytes as usize;
+                    let row = reader.take(row_bytes as usize)?;
+                    for (i, b) in row.iter().enumerate() {
+                        channel[dest + i] = *b as i8;
+                    }
+                }
+            }
+            records.push(EgtRecord {
+                identifier,
+                row_bytes,
+                rows,
+                row_step,
+                channels,
+            });
+        }
+        Some(records)
+    };
+
+    let primary = read_records(&mut reader, primary_count)?;
+    let secondary = read_records(&mut reader, secondary_count)?;
+    Some(TextureRecords {
+        output_value,
+        primary,
+        secondary,
+    })
+}
+
+/// 顔領域エントリ（正典レイアウト）: 単精度の値と、16 ビット
+/// 3 つ組の点列。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FaceRegionEntry {
+    pub value: f32,
+    pub points: Vec<[u16; 3]>,
+}
+
+/// 顔領域データ集合（正典レイアウト）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct GeometryRegions {
+    pub metadata: u32,
+    pub first: Vec<FaceRegionEntry>,
+    pub second: Vec<FaceRegionEntry>,
+}
+
+/// 顔領域バイト列を正典レイアウトでパースする。
+///
+/// 先頭の 0x38 バイトヘッダは (点の数, 第1配列の数, 第2配列の数,
+/// メタデータ, 予約 10 語) の順。各エントリは 4 バイトの単精度
+/// 値を読み、続けて点の数だけ 16 ビット 3 つ組 (x, y, z) を読む。
+/// 入力はマジック確認済みの位置から渡すこと。
+pub fn parse_geometry_regions(bytes: &[u8]) -> Option<GeometryRegions> {
+    let mut reader = Reader::new(bytes);
+    let point_count = reader.u32()? as usize;
+    let first_count = reader.u32()? as usize;
+    let second_count = reader.u32()? as usize;
+    let metadata = reader.u32()?;
+    reader.take(40)?;
+
+    let mut read_entries = |reader: &mut Reader, count: usize| -> Option<Vec<FaceRegionEntry>> {
+        let mut entries = Vec::with_capacity(count);
+        for _ in 0..count {
+            let value = reader.f32()?;
+            let mut points = Vec::with_capacity(point_count);
+            for _ in 0..point_count {
+                let x = reader.u16()?;
+                let y = reader.u16()?;
+                let z = reader.u16()?;
+                points.push([x, y, z]);
+            }
+            entries.push(FaceRegionEntry { value, points });
+        }
+        Some(entries)
+    };
+
+    let first = read_entries(&mut reader, first_count)?;
+    let second = read_entries(&mut reader, second_count)?;
+    Some(GeometryRegions {
+        metadata,
+        first,
+        second,
     })
 }
 
@@ -595,6 +731,70 @@ pub fn sample_texture_delta(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_parse_texture_records_canon_layout() {
+        // 0x38 バイトヘッダ: rows=2, row_bytes=5, primary=1,
+        // secondary=0, output=42, 予約9語。
+        let mut bytes = Vec::new();
+        for v in [2u32, 5, 1, 0, 42] {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        bytes.extend_from_slice(&[0u8; 36]);
+        // レコード: 識別子 + 3チャンネル × 2行 × 5バイト。
+        bytes.extend_from_slice(&0x1122_3344u32.to_le_bytes());
+        for ch in 0..3u8 {
+            for row in 0..2u8 {
+                for i in 0..5u8 {
+                    bytes.push(ch * 20 + row * 5 + i + 1);
+                }
+            }
+        }
+        let parsed = parse_texture_records(&bytes).expect("canon EGT parse");
+        assert_eq!(parsed.output_value, 42);
+        assert_eq!(parsed.primary.len(), 1);
+        assert!(parsed.secondary.is_empty());
+        let record = &parsed.primary[0];
+        assert_eq!(record.identifier, 0x1122_3344);
+        assert_eq!(record.row_bytes, 5);
+        assert_eq!(record.rows, 2);
+        // 行ステップ = ((5 + 7) & ~7) - 5 = 3、整列後は 8 バイト。
+        assert_eq!(record.row_step, 3);
+        // 読み取り順は下段から: 最初に読んだ行が最終行スロットへ。
+        assert_eq!(&record.channels[0][0..5], [6, 7, 8, 9, 10]);
+        assert_eq!(&record.channels[0][8..13], [1, 2, 3, 4, 5]);
+        assert_eq!(&record.channels[2][0..5], [46, 47, 48, 49, 50]);
+        // 旧来の 64 バイトヘッダ解釈ではこの入力は成立しない
+        // (マジックなし・ヘッダ 0x38) ため、レイアウト判別になる。
+        assert!(parse_texture_morph(&bytes).is_err());
+    }
+
+    #[test]
+    fn test_parse_geometry_regions_canon_layout() {
+        // 0x38 バイトヘッダ: points=2, first=1, second=1,
+        // metadata=77, 予約10語。
+        let mut bytes = Vec::new();
+        for v in [2u32, 1, 1, 77] {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        bytes.extend_from_slice(&[0u8; 40]);
+        bytes.extend_from_slice(&1.5f32.to_le_bytes());
+        for v in [1u16, 2, 3, 4, 5, 6] {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        bytes.extend_from_slice(&(-0.5f32).to_le_bytes());
+        for v in [7u16, 8, 9, 10, 11, 12] {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        let parsed = parse_geometry_regions(&bytes).expect("canon regions parse");
+        assert_eq!(parsed.metadata, 77);
+        assert_eq!(parsed.first.len(), 1);
+        assert_eq!(parsed.second.len(), 1);
+        assert_eq!(parsed.first[0].value, 1.5);
+        assert_eq!(parsed.first[0].points, vec![[1, 2, 3], [4, 5, 6]]);
+        assert_eq!(parsed.second[0].value, -0.5);
+        assert_eq!(parsed.second[0].points, vec![[7, 8, 9], [10, 11, 12]]);
+    }
 
     #[test]
     fn test_parse_geometry_morph_and_apply() {
