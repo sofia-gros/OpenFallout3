@@ -369,3 +369,6 @@ pub mod b014_game_c2;
 pub mod bolt_shader; 
 pub mod b014_game_b;
 pub mod b016r_path;
+
+pub mod b010_shader_a;
+pub mod b010_shader_b;
