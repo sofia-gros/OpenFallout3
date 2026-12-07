@@ -313,11 +313,79 @@ pub fn clear_flag_bit1(flags: &mut u32) {
     *flags &= !2u32;
 }
 
-/// 形状ディスパッチ: フラグ 0x20 があれば広い経路、無ければ通常経路。
-pub fn dispatch_shape(flags: u32, events: &mut Vec<&'static str>) {
-    if flags & 0x20 != 0 {
-        events.push("wide_path");
+/// 形状ディスパッチのオペランドとなる形状モデル: フラグと
+/// データフィールドを持つ (原典の形状レイアウトではフラグは
+/// オフセット 0x0B のバイト、データは後続の int フィールド)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DispatchShape {
+    /// フラグ (ビット 0x20 が広い経路のゲート)
+    pub flags: u32,
+    /// データフィールド (狭い経路ではこの値が先頭オペランドになる)
+    pub data: i32,
+}
+
+/// 形状ディスパッチ: 形状のフラグ 0x20 が立っていれば広いシームを
+/// (agent, shape, input, output, collector) の順で 1 回だけ呼んで
+/// 即復帰する。立っていなければ狭いシームを
+/// (shape.data, collector, input, output) の順で 1 回だけ呼ぶ
+/// (データは形状から導出し、残りのオペランドは並べ替える)。
+pub fn dispatch_shape<Wide, Narrow>(
+    agent: u32,
+    shape: DispatchShape,
+    input: u32,
+    output: u32,
+    collector: u32,
+    wide: &mut Wide,
+    narrow: &mut Narrow,
+) where
+    Wide: FnMut(u32, DispatchShape, u32, u32, u32),
+    Narrow: FnMut(i32, u32, u32, u32),
+{
+    if shape.flags & 0x20 != 0 {
+        wide(agent, shape, input, output, collector);
         return;
     }
-    events.push("narrow_path");
+    narrow(shape.data, collector, input, output);
+}
+
+#[cfg(test)]
+mod dispatch_tests {
+    use super::*;
+
+    #[test]
+    fn wide_path_carries_all_five_operands_in_order() {
+        let shape = DispatchShape { flags: 0x20, data: 77 };
+        let mut wide_calls: Vec<(u32, DispatchShape, u32, u32, u32)> = Vec::new();
+        let mut narrow_calls: Vec<(i32, u32, u32, u32)> = Vec::new();
+        dispatch_shape(
+            11,
+            shape,
+            22,
+            33,
+            44,
+            &mut |a, s, i, o, c| wide_calls.push((a, s, i, o, c)),
+            &mut |d, c, i, o| narrow_calls.push((d, c, i, o)),
+        );
+        assert_eq!(wide_calls, vec![(11, shape, 22, 33, 44)]);
+        assert!(narrow_calls.is_empty());
+    }
+
+    #[test]
+    fn narrow_path_carries_data_then_permuted_operands() {
+        // 0x20 以外のビットが立っていてもゲートは開かない。
+        let shape = DispatchShape { flags: 0xdf, data: 77 };
+        let mut wide_calls: Vec<(u32, DispatchShape, u32, u32, u32)> = Vec::new();
+        let mut narrow_calls: Vec<(i32, u32, u32, u32)> = Vec::new();
+        dispatch_shape(
+            11,
+            shape,
+            22,
+            33,
+            44,
+            &mut |a, s, i, o, c| wide_calls.push((a, s, i, o, c)),
+            &mut |d, c, i, o| narrow_calls.push((d, c, i, o)),
+        );
+        assert!(wide_calls.is_empty());
+        assert_eq!(narrow_calls, vec![(77, 44, 22, 33)]);
+    }
 }

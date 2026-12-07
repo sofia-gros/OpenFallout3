@@ -57,24 +57,35 @@ pub fn remove_all_default_extra(
     events.push("unlock");
 }
 
-/// 種別による破棄振り分けイベント。
+/// 破棄対象のオーナー (モデル): 種別バイトとオフセット 0x18 のメンバハンドルを持つ。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DestroyEvent {
-    /// 何もせず復帰 (対象種別群)
-    ReturnImmediately,
-    /// メンバの破棄シームを呼んだ
-    DestroyMember,
-    /// 一時オブジェクト経由の破棄シームを呼んだ
-    DestroyViaTemporary,
+pub struct DestroyOwner {
+    /// 種別バイト (オフセット 4)
+    pub form_type: u8,
+    /// オフセット 0x18 のメンバハンドル
+    pub member: u32,
 }
 
-/// 破棄振り分け: 種別 0x11, 0x3a..0x40, 0x42, 0x43, 0x49 は即時復帰、
-/// 0x39 はメンバ破棄、それ以外は一時オブジェクト経由。
-pub fn destroy_by_type(form_type: u8) -> DestroyEvent {
-    match form_type {
-        0x11 | 0x3a | 0x3b | 0x3c | 0x3d | 0x3e | 0x3f | 0x40 | 0x42 | 0x43 | 0x49 => DestroyEvent::ReturnImmediately,
-        0x39 => DestroyEvent::DestroyMember,
-        _ => DestroyEvent::DestroyViaTemporary,
+/// 破棄振り分け: 種別 0x11, 0x3a..0x40, 0x42, 0x43, 0x49 は何もせず即時復帰。
+/// 0x39 はメンバ破棄シームをオーナー付きで 1 回呼ぶ。それ以外は一時オブジェクト
+/// 経由で、オーナーを渡す第 1 シームと引数なしの第 2 シームをこの順に呼ぶ。
+pub fn destroy_by_type<MemberDestroy, TemporaryFirst, TemporarySecond>(
+    owner: DestroyOwner,
+    destroy_member: &mut MemberDestroy,
+    temporary_first: &mut TemporaryFirst,
+    temporary_second: &mut TemporarySecond,
+) where
+    MemberDestroy: FnMut(DestroyOwner),
+    TemporaryFirst: FnMut(DestroyOwner),
+    TemporarySecond: FnMut(),
+{
+    match owner.form_type {
+        0x11 | 0x3a | 0x3b | 0x3c | 0x3d | 0x3e | 0x3f | 0x40 | 0x42 | 0x43 | 0x49 => {}
+        0x39 => destroy_member(owner),
+        _ => {
+            temporary_first(owner);
+            temporary_second();
+        }
     }
 }
 
@@ -306,9 +317,35 @@ mod tests {
 
     #[test]
     fn destroy_dispatch() {
-        assert_eq!(destroy_by_type(0x39), DestroyEvent::DestroyMember);
-        assert_eq!(destroy_by_type(0x42), DestroyEvent::ReturnImmediately);
-        assert_eq!(destroy_by_type(0x00), DestroyEvent::DestroyViaTemporary);
+        // シーム呼び出しの順序とオペランドを記録して検証する。
+        #[derive(Debug, PartialEq)]
+        enum Call {
+            Member(DestroyOwner),
+            First(DestroyOwner),
+            Second,
+        }
+        let run = |form_type: u8| {
+            let owner = DestroyOwner { form_type, member: 9 };
+            let calls = std::cell::RefCell::new(Vec::new());
+            destroy_by_type(
+                owner,
+                &mut |o| calls.borrow_mut().push(Call::Member(o)),
+                &mut |o| calls.borrow_mut().push(Call::First(o)),
+                &mut || calls.borrow_mut().push(Call::Second),
+            );
+            calls.into_inner()
+        };
+        // 0x39: メンバ破棄のみ (オーナー付き)、一時経由は呼ばない。
+        assert_eq!(run(0x39), vec![Call::Member(DestroyOwner { form_type: 0x39, member: 9 })]);
+        // 即時復帰の種別群: どのシームも呼ばない。
+        assert!(run(0x42).is_empty());
+        assert!(run(0x11).is_empty());
+        assert!(run(0x49).is_empty());
+        // 既定: オーナーを渡す第 1 呼び出し → 引数なしの第 2 呼び出しの順。
+        assert_eq!(
+            run(0x00),
+            vec![Call::First(DestroyOwner { form_type: 0x00, member: 9 }), Call::Second]
+        );
     }
 
     #[test]
