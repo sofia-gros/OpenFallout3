@@ -379,3 +379,8 @@ pub mod particle_info;
 
 pub mod wb3_b;
 pub mod nb5_c;
+
+pub mod core_small2;
+pub mod wb2_a;
+pub mod nb6_c;
+pub mod dynamic_effect_load;

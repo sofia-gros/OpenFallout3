@@ -122,6 +122,7 @@ pub fn filter_list_destroy(
 pub fn closest_ray_hit_collect(
     src: &[f32; 8],
     dst: &mut [f32; 9],
+    hit_fraction: &mut f32,
     node: usize,
     collect_reversed: &mut dyn FnMut(usize),
     last_of: &mut dyn FnMut(usize) -> usize,
@@ -137,6 +138,7 @@ pub fn closest_ray_hit_collect(
         dst[7] = src[7];
         collect_reversed(node);
         dst[8] = last_of(node) as f32;
+        *hit_fraction = src[4];
     }
 }
 

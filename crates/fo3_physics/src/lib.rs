@@ -354,3 +354,14 @@ pub mod wb2_b;
 pub mod b020_havok_class;
 #[cfg(test)]
 mod b020_havok_class_tests;
+
+pub mod wb2_c;
+pub mod wb3_i;
+pub mod nb5_i;
+pub mod wb3_f;
+pub mod wb3_g;
+pub mod wb2_f;
+pub mod physics_agents6;
+pub mod nb6_d;
+pub mod havok_geometry_utils;
+pub mod havok_vector_math;

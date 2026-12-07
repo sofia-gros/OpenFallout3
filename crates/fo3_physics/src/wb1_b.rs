@@ -257,6 +257,21 @@ pub fn allocator_destroy(object: usize, size: i32, flags: u32, cleanup: &mut dyn
     object
 }
 
+/// ブロードフェーズのアロケータ値ペア取得。仮想テーブルポインタが
+/// ある場合だけ、キー 0x1006 と 0x1007 で引いた2つの値を引数側の
+/// 出力先へ順に書き込む。ポインタが無ければ何もしない。
+pub fn broadphase_allocator_pair(
+    table: usize,
+    first_out: &mut i32,
+    second_out: &mut i32,
+    lookup: &mut dyn FnMut(usize, i32) -> i32,
+) {
+    if table != 0 {
+        *first_out = lookup(table, 0x1006);
+        *second_out = lookup(table, 0x1007);
+    }
+}
+
 /// Zeroes the byte at offset 4 of every entry pointer.
 pub fn skeleton_clear_entry_bytes(entries: &[usize], write_byte: &mut dyn FnMut(usize, u8)) {
     for entry in entries {
