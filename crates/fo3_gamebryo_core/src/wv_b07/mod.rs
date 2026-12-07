@@ -1,0 +1,58 @@
+//! WV-B07 draft placement: canon block 00540000 trace-model drafts (427 functions).
+//! Files in this module are byte-identical copies of the lane scratch crate.
+
+pub mod common;
+pub mod m01;
+pub mod m02;
+pub mod m03;
+pub mod m04;
+pub mod m05;
+pub mod m06;
+pub mod m07;
+pub mod m08;
+pub mod m09;
+pub mod m10;
+pub mod m11;
+pub mod m12;
+pub mod m13;
+pub mod m14;
+pub mod m15;
+pub mod m16;
+pub mod m17;
+pub mod m18;
+pub mod m19;
+pub mod m20;
+pub mod m21;
+pub mod m22;
+pub mod m23;
+pub mod m24;
+pub mod m25;
+pub mod m26;
+pub mod m27;
+pub mod m28;
+pub mod m29;
+pub mod m30;
+pub mod m31;
+pub mod m32;
+pub mod m33;
+pub mod m34;
+pub mod m35;
+pub mod m36;
+pub mod m37;
+pub mod m38;
+pub mod m39;
+pub mod m40;
+pub mod m41;
+pub mod m42;
+pub mod m43;
+pub mod m44;
+pub mod m45;
+pub mod m46;
+pub mod m47;
+pub mod m48;
+pub mod m49;
+pub mod m50;
+pub mod m51;
+pub mod m52;
+#[cfg(test)]
+mod tests;

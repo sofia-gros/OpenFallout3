@@ -129,3 +129,7 @@ pub mod nw_b108_mid1;
 pub mod nw_b108_mid2;
 pub mod nw_b108_mid3;
 pub mod nw_b108_mid3b;
+pub mod adep_chunk_loaders_a;
+pub mod adep_chunk_loaders_b;
+pub mod adep_predicate_users;
+pub mod explicit_callees;
