@@ -14,7 +14,26 @@
 
 use fo3_esm::FormId;
 use fo3_script::ScriptVm;
-use fo3_ui::{LockpickEvent, LockpickSession, UiRng, XorShiftRng};
+use fo3_ui::{LockpickEvent, LockpickSession, TickFrame, UiRng, XorShiftRng};
+
+/// 1 キー入力を 1 フレームとしてモデルへ渡すためのフレーム構築。
+/// 時間源は tick 差分なので、呼び出しごとに単調な tick を供給する。
+fn tick_frame(tick_ms: u32, torque: bool) -> TickFrame {
+    TickFrame {
+        tick_ms,
+        pad_active: false,
+        axis_raw: 0,
+        key_held: torque,
+        force_torque: false,
+        intro_seq_done: true,
+        has_ref: true,
+        picks_remaining: true,
+        class_allowed: true,
+        intro_skip_key: false,
+        intro_binding: None,
+        exit_sequence_done: false,
+    }
+}
 
 /// ボビーピンの FormID (エンジン組み込みフォーム 0x0000000A)。
 /// 原典のドアアクセス判定とロックピック画面はこのフォームの所持数を
@@ -48,6 +67,8 @@ pub struct LockpickUiState {
     pub is_closed: bool,
     /// 解錠に成功したか
     pub unlocked: bool,
+    /// フレーム供給用の単調 tick (ms)
+    frame_tick: u32,
 }
 
 impl LockpickUiState {
@@ -73,6 +94,7 @@ impl LockpickUiState {
             pins_remaining,
             is_closed: false,
             unlocked: false,
+            frame_tick: 0,
         }
     }
 
@@ -116,22 +138,26 @@ impl LockpickUiState {
         if self.is_closed {
             return;
         }
+        // 1 入力 = 1/30 秒分の tick 進行として扱う
+        self.frame_tick = self.frame_tick.wrapping_add(33);
+        let tick = self.frame_tick;
         match key {
             KeyCode::KeyA | KeyCode::ArrowLeft => {
-                let _ = self.session.update(0.0, false);
+                let _ = self.session.update(&tick_frame(tick, false));
                 let pos = self.session.pick_position;
                 self.session.set_pick_position(pos - 0.02);
             }
             KeyCode::KeyD | KeyCode::ArrowRight => {
-                let _ = self.session.update(0.0, false);
+                let _ = self.session.update(&tick_frame(tick, false));
                 let pos = self.session.pick_position;
                 self.session.set_pick_position(pos + 0.02);
             }
             KeyCode::KeyE | KeyCode::Space => {
-                match self.session.update(1.0 / 30.0, true) {
-                    Some(LockpickEvent::Opened) => self.on_unlocked(vm),
-                    Some(LockpickEvent::PickBroke) => self.on_pick_broken(vm),
-                    _ => {}
+                let out = self.session.update(&tick_frame(tick, true));
+                if out.events.contains(&LockpickEvent::Opened) {
+                    self.on_unlocked(vm);
+                } else if out.events.contains(&LockpickEvent::PickBroke) {
+                    self.on_pick_broken(vm);
                 }
             }
             KeyCode::KeyF => {

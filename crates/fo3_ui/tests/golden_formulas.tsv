@@ -302,7 +302,7 @@ word_count	75	25.0	10
 word_count	75	50.0	13
 word_count	75	75.0	20
 word_count	75	100.0	13
-word_count	90	0.0	6
+word_count	90	0.0	7
 word_count	90	25.0	7
 word_count	90	50.0	8
 word_count	90	75.0	11
@@ -312,10 +312,10 @@ word_count	100	25.0	5
 word_count	100	50.0	5
 word_count	100	75.0	5
 word_count	100	100.0	13
-word_count	120	0.0	3
-word_count	120	25.0	2
-word_count	120	50.0	0
-word_count	120	75.0	0
+word_count	120	0.0	2
+word_count	120	25.0	1
+word_count	120	50.0	20
+word_count	120	75.0	20
 word_count	120	100.0	13
 likeness	ABC	ABC	3
 likeness	ABC	ABD	2

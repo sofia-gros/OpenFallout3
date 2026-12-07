@@ -75,9 +75,11 @@ pub use barter::{
 pub use container::{Container, ItemStack, LockState, TakeOutcome, TransferError};
 pub use gamepad::{PadSource, Rumble, XInputStateRaw};
 pub use hacking::{
-    attempts_for, candidates_of_length, difficulty_tier, input_char_ms, likeness,
-    parse_dictionary, select_words, word_count, word_length, HackState, HackingSession,
-    HackingSkillGate, GuessOutcome, TrickOutcome,
+    attempts_for, attempts_for_matrix, build_hacking_menu, candidates_of_length, difficulty_tier,
+    input_char_ms, input_char_ms_with_seams, likeness, likeness_matrix, parse_dictionary,
+    select_words, word_count, word_count_with_seams, word_length, HackState, HackingMenuBuild,
+    HackingMenuHost, HackingSession, HackingSkillGate, GuessOutcome, TrickOutcome, WordCountSeams,
+    WordSelection,
 };
 pub use hk_string_ptr::HkStringPtr;
 pub use ini::{
@@ -85,8 +87,11 @@ pub use ini::{
     pad_preferences, referenced_by_binary, ControlBinding, IniDocument, PadPreferences,
 };
 pub use lockpick::{
-    band_max_level, force_lock_chance, force_lock_roll, gate, lock_band, menu_band,
-    required_skill, xp_reward, LockGate, LockpickEvent, LockpickSession, LockpickState,
+    band_max_level, force_lock_chance, force_lock_roll, gate, lock_band, menu_band, open_lock_menu,
+    pad_analog, pick_move, required_skill, setup_sweet_spot, xp_reward, BandSetup, LockGate,
+    LockMenuHost, LockMenuLoad, LockMenuTables, LockpickEvent, LockpickSession, LockpickState,
+    OpenOutcome, PickMoveInput, PickMoveResult, PickMoveSeams, SegmentSpan, SegmentTile, SweetSpot,
+    ThresholdSound, TickFrame, TickOutcome,
 };
 pub use rng::{GlobalRng, ScriptedRng, UiRng, XorShiftRng};
 pub use settings::UiSettings;
@@ -108,6 +113,7 @@ pub mod nw_b111_core;
 pub mod nw_b111_extra;
 pub mod nw_b111_traits;
 pub mod wv_b20_rangeset;
+pub mod vv112_640000;
 #[cfg(test)]
 mod nw_b111_tests;
 pub mod b116_a;

@@ -39,12 +39,12 @@ G = {
 
 
 def ftol_trunc(x):
-    """FUN_00c00690 fast path: float -> int truncation toward zero."""
+    """原典アドレス 0x00c00690 の関数 fast path: float -> int truncation toward zero."""
     return math.trunc(x)
 
 
 def round_half_up(x):
-    """FUN_0047ca30(x, 1.0): i = trunc(x); if x - i < 0.5 -> i else i + 1."""
+    """原典アドレス 0x0047ca30 の関数(x, 1.0): i = trunc(x); if x - i < 0.5 -> i else i + 1."""
     i = math.trunc(x)
     return i if (x - i) < 0.5 else i + 1
 
@@ -56,7 +56,7 @@ def round_fpu(x):
 
 # ---- lockpicking ----
 def lock_band(level):
-    """FUN_0041cda0."""
+    """原典アドレス 0x0041cda0 の関数."""
     m = G["iLockLevelMax"]
     if level <= m[0]:
         return 0
@@ -70,14 +70,14 @@ def lock_band(level):
 
 
 def band_max_level(band):
-    """FUN_0041cdf0."""
+    """原典アドレス 0x0041cdf0 の関数."""
     if 0 <= band <= 5:
         return G["iLockLevelMax"][band]
     return 0
 
 
 def menu_band(band):
-    """FUN_0065be50 clamp."""
+    """原典アドレス 0x0065be50 の関数 clamp."""
     if band < 1:
         return 0
     if band > 3:
@@ -86,7 +86,7 @@ def menu_band(band):
 
 
 def force_lock_chance(skill, required):
-    """FUN_005851e0 listing: clamp(trunc(fLockSkillBase) + skill - required, 0, 100)."""
+    """原典アドレス 0x005851e0 の関数 listing: clamp(trunc(fLockSkillBase) + skill - required, 0, 100)."""
     v = ftol_trunc(G["fLockSkillBase"]) + skill - required
     if v >= 100:
         return 100
@@ -107,45 +107,66 @@ def difficulty_tier(base_tier, leveled, rand16):
 
 
 def word_length(tier, flag_bit0):
-    """FUN_004a8c50."""
+    """原典アドレス 0x004a8c50 の関数."""
     n = tier * 2 + 4 + (1 if flag_bit0 else 0)
     return 12 if n > 12 else n
 
 
+def f32(x):
+    """Round a Python float to the nearest f32 value."""
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
 def word_count(science, tier_min_skill):
-    """FUN_00642440 word-count block."""
+    """Word-count block of the hacking menu creation.
+
+    Canon form (VV-115, settled by disassembly of the binary):
+    every named intermediate (skill / current / remaining / divisor /
+    ratio / product) is stored as f32; the only wider steps are the
+    100.0 comparison (double constant) and the ratio, whose division
+    and subtraction run in extended precision and are rounded to f32
+    once at the store. Then round-half-up (the callee's own rule),
+    the (unsigned) conversion with wrapping addition and only the
+    >20 clamp. Discriminators: science=90, A=0 -> 7; 120,0 -> 2;
+    120,50 -> 20 (the extended-precision ratio makes the product
+    land on -6.0); 150,0 -> 20.
+    The divisor-zero ratio is the binary's double constant 0.5
+    (measured in the binary, same constant as the callee threshold).
+    """
     max_w = min(G["iHackingMaxWords"], 20)
     min_w = min(G["iHackingMinWords"], max_w)
-    a = tier_min_skill
-    if a < 0.0:
-        a = 0.0
-    if a > 100.0:
-        a = 100.0
-    excess = science - a
-    if excess < 0.0:
-        excess = 0.0
-    span = 100.0 - a
-    if span == 0.0:
-        t = 0.5
+    high, low = max_w, min_w
+    current = f32(tier_min_skill)
+    if current < 0.0:
+        current = 0.0
+    if current > 100.0:
+        current = 100.0
+    remaining = f32(f32(science) - current)
+    if remaining < 0.0:
+        remaining = 0.0
+    divisor = f32(100.0 - current)
+    if divisor == 0.0:
+        ratio = 0.5
     else:
-        t = 1.0 - excess / span
-    count = round_half_up((max_w - min_w) * t) + min_w
-    # the original leaves t unclamped; for science > 100 it goes negative
-    # and the selection loops degenerate to zero words -> clamp at 0
+        # Division and subtraction in extended precision (Python float
+        # is wider than f32), rounded to f32 once at the store.
+        ratio = f32(1.0 - remaining / divisor)
+    rounded = round_half_up(f32((high - low) * ratio))
+    count = (low + (rounded & 0xFFFFFFFF)) & 0xFFFFFFFF
     if count > 20:
         return 20
-    return max(0, count)
+    return count
 
 
 def likeness(a, b):
-    """FUN_0063f7b0."""
+    """原典アドレス 0x0063f7b0 の関数."""
     n = min(len(a), len(b))
     return sum(1 for i in range(n) if a[i] == b[i])
 
 
 # ---- barter ----
 def skill_factors(skill):
-    """FUN_005854e0."""
+    """原典アドレス 0x005854e0 の関数."""
     buy = G["fBarterBuyBase"] + (skill * G["fBarterBuyMult"]) / 100.0
     sell = (G["fBarterSellMult"] * skill) / 100.0 + G["fBarterSellBase"]
     return buy, sell
@@ -190,7 +211,7 @@ def merchant_sell_factor(skill, disp):
 
 
 def condition_adjusted_value(value, cond_raw):
-    """FUN_005844d0 listing: cond_raw is FUN_0047cf30's return (percent scale)."""
+    """原典アドレス 0x005844d0 の関数 listing: cond_raw is 原典アドレス 0x0047cf30 の関数's return (percent scale)."""
     result = value
     if value > 0.0:
         cond = cond_raw / 10.0
@@ -207,7 +228,7 @@ def condition_adjusted_value(value, cond_raw):
 
 
 def enchanted_value(base, points, effect_points):
-    """FUN_00585020."""
+    """原典アドレス 0x00585020 の関数."""
     if base == 0.0:
         return 0.0
     return (G["fEnchantmentEffectPointsMult"] * effect_points
@@ -215,7 +236,7 @@ def enchanted_value(base, points, effect_points):
 
 
 def round_price(x):
-    """FUN_0044a250: i = trunc(x); if i - x < 0 -> i + 1 (as float)."""
+    """原典アドレス 0x0044a250 の関数: i = trunc(x); if i - x < 0 -> i + 1 (as float)."""
     i = ftol_trunc(x)
     if (i - x) < 0.0:
         i += 1
@@ -223,8 +244,8 @@ def round_price(x):
 
 
 def barter_price(value, cond_raw, mode, factor_skill, disp, merchant_gold):
-    """FUN_0047d610 composition. mode: 0 = value only, 1 = branch A (006f7710),
-    2 = branch B (006f76d0). The script-event hook (FUN_00543420) is a seam and
+    """原典アドレス 0x0047d610 の関数 composition. mode: 0 = value only, 1 = branch A (006f7710),
+    2 = branch B (006f76d0). The script-event hook (原典アドレス 0x00543420 の関数) is a seam and
     is not applied here or in the Rust model."""
     if mode == 0:
         return condition_adjusted_value(value, cond_raw)
