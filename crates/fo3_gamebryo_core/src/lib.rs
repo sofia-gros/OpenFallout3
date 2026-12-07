@@ -325,3 +325,8 @@ pub mod misc_single_dtors;
 pub mod magic_dtors;
 
 pub mod combat_package_dtors;
+pub mod batch1;
+pub mod batch2;
+pub mod batch3;
+pub mod batch4;
+pub mod data_layouts;
