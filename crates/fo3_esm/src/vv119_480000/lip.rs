@@ -59,8 +59,13 @@ impl LipTable {
     /// idx = index - base、範囲外は 0.0。bestIdx は j = 0..16 の
     /// At(idx, j) * 重み[j] の argmax (厳密 > でのみ更新)。
     /// value は中央部で 5 フレーム平均、端で 2 フレーム平均、それ以外は単一値。
-    /// 戻り値は 重み[bestIdx] * value。/5.0 と *0.5 は正典どおり倍精度で
-    /// 評価してから f32 へ戻す。
+    /// 戻り値は 重み[bestIdx] * value。
+    /// 丸め位置 (バイナリで確認): 5 フレーム和・2 フレーム和は x87 拡張精度
+    /// のまま累積され (中間の f32 格納なし)、倍精度定数 5.0 での除算 /
+    /// 0.5 の乗算まで拡張精度で評価され、f32 への格納は最後の 1 回だけ。
+    /// argmax の積も拡張精度のまま、f32 格納済みの best と比較される
+    /// (best への代入時のみ f32 へ丸まる)。本実装は f64 を拡張精度の
+    /// モデルとして使い、部分和・積を f32 へ丸めない。
     pub fn sample_weighted(&self, index: i32) -> f32 {
         let idx = index - self.base;
         if idx < 0 || idx as u32 >= self.count {
@@ -68,31 +73,35 @@ impl LipTable {
         }
         let i = idx as u32;
         let at = |frame: u32, ch: usize| self.phoneme_row(frame)[ch];
-        let mut best = at(i, 0) * CHANNEL_WEIGHTS[0];
+        // best は f32 格納される変数: 初期積は代入時に f32 へ丸まる。
+        let mut best: f32 = ((at(i, 0) as f64) * (CHANNEL_WEIGHTS[0] as f64)) as f32;
         let mut best_idx: usize = 0;
         for j in 1..16usize {
-            let v = at(i, j) * CHANNEL_WEIGHTS[j];
-            if v > best {
-                best = v;
+            // 積は拡張精度 (f64) のまま f32 の best と比較する。
+            let v: f64 = (at(i, j) as f64) * (CHANNEL_WEIGHTS[j] as f64);
+            if v > best as f64 {
+                best = v as f32;
                 best_idx = j;
             }
         }
         let value: f32;
         if idx > 1 && (idx as u32) < self.count.wrapping_sub(2) {
-            let sum = at(i - 1, best_idx)
-                + at(i, best_idx)
-                + at(i + 1, best_idx)
-                + at(i - 2, best_idx)
-                + at(i + 2, best_idx);
-            value = ((sum as f64) / 5.0) as f32;
+            // 加算順は正典どおり: idx-1, idx, idx+1, idx-2, idx+2。
+            // 和は拡張精度で累積し、/ 5.0 (倍精度定数) の後に 1 回だけ f32 化。
+            let sum: f64 = (at(i - 1, best_idx) as f64)
+                + (at(i, best_idx) as f64)
+                + (at(i + 1, best_idx) as f64)
+                + (at(i - 2, best_idx) as f64)
+                + (at(i + 2, best_idx) as f64);
+            value = (sum / 5.0) as f32;
         } else if idx > 0 {
-            value = (((at(i - 1, best_idx) + at(i, best_idx)) as f64) * 0.5) as f32;
+            value = ((((at(i - 1, best_idx) as f64) + (at(i, best_idx) as f64)) * 0.5)) as f32;
         } else if (idx as u32) < self.count.wrapping_sub(1) {
-            value = (((at(i + 1, best_idx) + at(i, best_idx)) as f64) * 0.5) as f32;
+            value = ((((at(i + 1, best_idx) as f64) + (at(i, best_idx) as f64)) * 0.5)) as f32;
         } else {
             value = at(i, best_idx);
         }
-        CHANNEL_WEIGHTS[best_idx] * value
+        ((CHANNEL_WEIGHTS[best_idx] as f64) * (value as f64)) as f32
     }
 }
 
@@ -250,7 +259,13 @@ pub fn load_table_from_stream(
             buf2 = vec![0u8; size_field as usize];
             s.read_block(&mut buf2);
         }
-        let result = build_table_from_buffer(&buf2, settings);
+        // 正典は解析関数へ常に hdr.size (size_field) を解析サイズとして渡す
+        // (復号後の実バイト数ではない)。モデルでは解析対象バッファを
+        // size_field バイトに切り詰め、不足分は確保バッファの残りとして
+        // 0 で埋めたものとして扱い、その長さを bound にする。
+        let mut parse_buf = buf2;
+        parse_buf.resize(size_field as usize, 0);
+        let result = build_table_from_buffer(&parse_buf, settings);
         s.close();
         return result;
     }
@@ -448,6 +463,67 @@ mod tests {
         assert_eq!(t.count, 1);
         assert_eq!(t.phoneme_row(0)[0], 0.5);
         assert!(s.closed);
+    }
+
+    #[test]
+    fn sample_extended_precision_accumulation() {
+        // 5 フレーム和が f32 累積では落ちる桁を含むケース:
+        // 順序どおり 16777216 + 1 + 1 + 1 + 1。f32 では各 +1 が丸めで消え
+        // 和は 16777216 になるが、拡張精度では 16777220 になり /5 = 3355444。
+        let mut t = LipTable::new(5, 0);
+        t.phoneme_row_mut(1)[1] = 16777216.0;
+        t.phoneme_row_mut(2)[1] = 1.0;
+        t.phoneme_row_mut(3)[1] = 1.0;
+        t.phoneme_row_mut(0)[1] = 1.0;
+        t.phoneme_row_mut(4)[1] = 1.0;
+        let expected = ((0.95f64) * (3355444.0f64)) as f32;
+        assert_eq!(t.sample_weighted(2), expected);
+    }
+
+    #[test]
+    fn load_rle_parse_bound_is_header_size() {
+        // magic=1, flag=1 の RLE 経路。ペイロードは 1 フレーム表 (140 バイト)。
+        let mut payload = Vec::new();
+        payload.extend_from_slice(&1u32.to_le_bytes());
+        payload.extend_from_slice(&0i32.to_le_bytes());
+        for _ in 0..33 {
+            payload.extend_from_slice(&0.5f32.to_le_bytes());
+        }
+        // ゼロラン符号化: 非 0 はリテラル、0 の連続は 0 + u16 回数。
+        let mut encoded = Vec::new();
+        let mut i = 0usize;
+        while i < payload.len() {
+            if payload[i] != 0 {
+                encoded.push(payload[i]);
+                i += 1;
+            } else {
+                let mut run = 0usize;
+                while i < payload.len() && payload[i] == 0 {
+                    run += 1;
+                    i += 1;
+                }
+                encoded.push(0);
+                encoded.extend_from_slice(&(run as u16).to_le_bytes());
+            }
+        }
+        let make_stream = |hdr_size: u32| {
+            let mut data = Vec::new();
+            data.extend_from_slice(&1u32.to_le_bytes());
+            data.extend_from_slice(&hdr_size.to_le_bytes());
+            data.extend_from_slice(&1u32.to_le_bytes());
+            data.extend_from_slice(&encoded);
+            SliceStream { data, pos: 0, closed: false }
+        };
+        // hdr.size が復号長より小さい場合、正典は hdr.size で切り詰めて
+        // 解析するため表は作れない (復号長で解析すれば成功してしまう)。
+        let mut s = make_stream(10);
+        assert!(load_table_from_stream(Some(&mut s), [1.0; 3]).is_none());
+        assert!(s.closed);
+        // hdr.size が復号長と一致すれば成功する。
+        let mut s2 = make_stream(payload.len() as u32);
+        let t = load_table_from_stream(Some(&mut s2), [1.0; 3]).unwrap();
+        assert_eq!(t.count, 1);
+        assert_eq!(t.phoneme_row(0)[0], 0.5);
     }
 
     #[test]

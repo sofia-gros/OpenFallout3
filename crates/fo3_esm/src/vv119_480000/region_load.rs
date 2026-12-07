@@ -283,7 +283,8 @@ pub struct DispatchState {
 /// false。所有者参照を設定し、チャンクで振り分ける: RDMD/RDSD は
 /// 共有でサウンドローダ、RDLN/ICON は共有で土地ローダ、RDMP は
 /// マップローダ、RDWT は天候ローダ (所有者付き)、RDGS は草ローダ。
-/// RDAT は 8 バイトペアを読み (スワップファイルならペアをスワップ)、
+/// RDAT は 8 バイトペアを読み (スワップファイルならペアの第 1 ワード
+/// のみをスワップする。第 2 ワードはそのまま)、
 /// ペア先頭の型で生成し、生成できればペアを適用して所有者リストへ
 /// 先頭追加する。戻り値は true。
 pub fn region_data_dispatch(
@@ -329,7 +330,9 @@ pub fn region_data_dispatch(
                 i32::from_le_bytes(bytes[4..8].try_into().unwrap()),
             ];
             if file.swapped() {
-                pair = [pair[0].swap_bytes(), pair[1].swap_bytes()];
+                // 正典のペア用スワップヘルパーは第 1 ワードのみを
+                // バイトスワップする (草データ用の両ワード版とは別物)。
+                pair = [pair[0].swap_bytes(), pair[1]];
             }
             state.current = factory.create(pair[0]);
             if let Some(cur) = state.current {
@@ -561,5 +564,26 @@ mod tests {
         // owner 無しは false
         let mut f3 = FakeChunk { id: 0x444d4452, size: 0, swapped: false, data: vec![], pos: 0 };
         assert!(!region_data_dispatch(&mut st, Some(&mut f3), false, &mut DataFac));
+    }
+
+    #[test]
+    fn dispatch_rdat_swapped_swaps_first_word_only() {
+        let mut st = DispatchState {
+            current: None,
+            owner_ref_set: false,
+            loaders: LoaderSet::default(),
+            events: vec![],
+            applied_pairs: vec![],
+            owner_list: vec![],
+        };
+        // スワップ済みファイル: ペア (0x01000000, 0x06000000) を LE で置く。
+        // 第 1 ワードだけが bswap され 1 になり、第 2 ワードは 0x06000000
+        // のまま適用される (両ワード版なら第 2 ワードも 6 になる)。
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(&0x01000000i32.to_le_bytes());
+        bytes.extend_from_slice(&0x06000000i32.to_le_bytes());
+        let mut f = FakeChunk { id: 0x54414452, size: 8, swapped: true, data: bytes, pos: 0 };
+        assert!(region_data_dispatch(&mut st, Some(&mut f), true, &mut DataFac));
+        assert_eq!(st.applied_pairs, vec![[1, 0x06000000]]);
     }
 }

@@ -50,9 +50,11 @@ pub struct QuadAllocator {
 /// (0,0,1) を入れ、色指定があれば 'fAlpha:Water' 設定 (既定 1.0、
 /// 範囲外は 0..1 へ丸める) のアルファで白の色を作る。UV の scale は
 /// tiles != 1 のとき (float)tiles、そうでなければ 1.0 で、
-/// uv = [(s,0),(0,0),(0,s),(s,s)]。確保に失敗した段階に応じて
-/// それまでのバッファを解放して失敗を返す。alpha_setting は設定の
-/// 現在値 (呼び出し毎に丸めが書き戻されるため可変参照)。
+/// uv = [(s,0),(0,0),(0,s),(s,s)]。頂点/UV/インデックス/メッシュの
+/// 確保に失敗した段階に応じてそれまでのバッファを解放して失敗を返すが、
+/// 法線/色の確保失敗ではそれぞれ無し (0) のまま続行してメッシュを返す。
+/// alpha_setting は設定の現在値 (色の確保成功時に限り、呼び出し毎に
+/// 丸めが書き戻されるため可変参照)。
 pub fn build_quad_mesh(
     width: f32,
     height: f32,
@@ -96,12 +98,16 @@ fn build_quad_inner(
         return None;
     }
     let indices = [0u16, 1, 2, 0, 2, 3];
-    let normals = if with_normals {
+    // 正典: 法線の確保に失敗しても normals = 0 のまま続行する
+    // (メッシュは法線なしで構築され返る)。
+    let normals = if with_normals && alloc.fail_at != Some(AllocStage::Normals) {
         Some([[0.0, 0.0, 1.0]; 4])
     } else {
         None
     };
-    let colors = if with_colors {
+    // 正典: 色の確保に失敗しても colors = 0 のまま続行する。その場合
+    // アルファの丸め書き戻しも色の生成も行われない (確保成功時のみ)。
+    let colors = if with_colors && alloc.fail_at != Some(AllocStage::Colors) {
         if *alpha_setting > 1.0 {
             *alpha_setting = 1.0;
         } else if *alpha_setting < 0.0 {
@@ -129,7 +135,8 @@ fn build_quad_inner(
         colors,
         uv,
         indices,
-        ctor_args: (4, with_normals, with_colors, 1, 0, 2),
+        // 構築引数の法線/色は実際に渡るポインタの有無 (確保失敗時は無し)。
+        ctor_args: (4, normals.is_some(), colors.is_some(), 1, 0, 2),
     })
 }
 
@@ -156,9 +163,10 @@ pub struct QueueNode {
 
 /// 正典 0049c490: デストラクタ。まず自分をグローバルリストから
 /// 除去する。次にノード列を先頭から処理する: 先頭ノードに次が
-/// 無く要素も無い場合は、そのノードを片付けて (cleanup 記録) 列を
-/// 空にする。そうでなければ先頭の要素を処理 (processed へ記録)
-/// して先頭ノードを取り除く、を繰り返す。
+/// 無く要素も無い場合 (末尾番兵) は、そのノードを片付けて
+/// (cleanup 記録) 列を空にする。そうでなければ先頭の要素で処理を
+/// 呼んで (要素が無い場合は 0 で呼ぶ。processed へはその値で記録)
+/// 先頭ノードを取り除く、を繰り返す。
 pub fn queue_owner_destroy(
     global_list: &mut GlobalList,
     self_id: u32,
@@ -178,9 +186,9 @@ pub fn queue_owner_destroy(
             cleaned.push(true);
             break;
         }
-        if let Some(it) = item {
-            processed.push(it);
-        }
+        // 正典は次があるか要素があるノードでは、要素が 0 でも
+        // 処理呼び出しを行う。
+        processed.push(item.unwrap_or(0));
         nodes.remove(0);
     }
 }
@@ -275,6 +283,50 @@ mod tests {
         queue_owner_destroy(&mut gl, 42, &mut nodes, &mut processed, &mut cleaned);
         assert_eq!(gl.items, vec![1, 3]);
         assert_eq!(processed, vec![10, 20]);
+        assert_eq!(cleaned, vec![true]);
+        assert!(nodes.is_empty());
+    }
+
+    #[test]
+    fn quad_normals_colors_alloc_failure_continues_without_them() {
+        // 法線の確保失敗: 法線なしでメッシュが返る (色は付く)
+        let mut alpha = 0.5f32;
+        let mut alloc = QuadAllocator {
+            fail_at: Some(AllocStage::Normals),
+            freed: vec![],
+            context_log: vec![],
+        };
+        let m = build_quad_mesh(1.0, 1.0, 1, true, true, &mut alpha, &mut alloc).unwrap();
+        assert!(m.normals.is_none());
+        assert!(m.colors.is_some());
+        assert_eq!(m.ctor_args, (4, false, true, 1, 0, 2));
+        // 色の確保失敗: 色なしで返り、アルファの丸め書き戻しも起きない
+        let mut alpha2 = 2.0f32;
+        let mut alloc2 = QuadAllocator {
+            fail_at: Some(AllocStage::Colors),
+            freed: vec![],
+            context_log: vec![],
+        };
+        let m2 = build_quad_mesh(1.0, 1.0, 1, true, true, &mut alpha2, &mut alloc2).unwrap();
+        assert!(m2.colors.is_none());
+        assert!(m2.normals.is_some());
+        assert_eq!(m2.ctor_args, (4, true, false, 1, 0, 2));
+        assert_eq!(alpha2, 2.0);
+    }
+
+    #[test]
+    fn destroy_processes_empty_non_tail_nodes_with_zero() {
+        let mut gl = GlobalList { items: vec![42] };
+        let mut nodes = vec![
+            QueueNode { item: None },
+            QueueNode { item: Some(20) },
+            QueueNode { item: None },
+        ];
+        let mut processed = vec![];
+        let mut cleaned = vec![];
+        queue_owner_destroy(&mut gl, 42, &mut nodes, &mut processed, &mut cleaned);
+        // 先頭の要素なし・次ありノードでも処理が 0 で呼ばれ、末尾番兵だけが片付け
+        assert_eq!(processed, vec![0, 20]);
         assert_eq!(cleaned, vec![true]);
         assert!(nodes.is_empty());
     }

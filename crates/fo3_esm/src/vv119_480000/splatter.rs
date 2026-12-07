@@ -68,8 +68,8 @@ pub struct SplatOwner {
     pub third: f32,
     /// 第 4 要素 (個数)。
     pub fourth: u32,
-    /// 登録に使うフィールド (所有者の第 2 要素 = スケール、正典では
-    /// そのアドレスが登録処理へ渡る)。
+    /// 登録に使うフィールド (所有者のオフセット 0x14 の要素 = 第 3 要素
+    /// 側で、値 1.0 を受ける側。正典ではそのアドレスが登録処理へ渡る)。
     pub register_field: f32,
 }
 
@@ -103,7 +103,8 @@ pub struct SplatWorld {
     pub progress_cap: f64,
     /// ルートへ適用されたプロパティの記録。
     pub root_applied: Vec<SplatProperty>,
-    /// 登録呼び出しの記録 (ノード添字, 登録フィールド = 所有者の第 2 要素)。
+    /// 登録呼び出しの記録 (ノード添字, 登録フィールド = 所有者の
+    /// オフセット 0x14 の要素の値 = 1.0)。
     pub registered: Vec<(usize, f32)>,
 }
 
@@ -211,7 +212,9 @@ pub fn splatter_spawn(
                 second,
                 third: 1.0,
                 fourth: count,
-                register_field: second,
+                // 正典はオフセット 0x14 の要素 (値 1.0 の側) のアドレスを
+                // 登録処理へ渡す。スケール (第 2 要素) ではない。
+                register_field: 1.0,
             };
             let register_field = owner.register_field;
             node.owner = Some(owner);
@@ -304,6 +307,9 @@ mod tests {
         assert_eq!(n.name.as_deref(), Some("ScreenSplatterRoot"));
         assert_eq!(n.owner.unwrap().second, 5.0);
         assert_eq!(n.owner.unwrap().fourth, 10);
+        // 登録フィールドはオフセット 0x14 の要素 (1.0) で、スケールではない
+        assert_eq!(n.owner.unwrap().register_field, 1.0);
+        assert_eq!(w.registered, vec![(0, 1.0)]);
         assert_eq!(w.root_applied.len(), 1);
         // 無効時は無反応
         let mut w2 = world();

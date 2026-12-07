@@ -114,8 +114,9 @@ pub struct TreeNode {
 /// その添字がグローバル添字と異なる場合に限り 0 にする (走査は
 /// 最初の一致で打ち切る)。次にノードの子 (ノード型の場合) を
 /// 全て再帰処理する。
-/// 注: 正典はノードが null の場合でも vfn0C を呼ぶ (null 参照で
-/// 落ちる)。本実装でも None の場合は panic する (メモに記録)。
+/// 注: 正典はノードが null の場合でも子取得の呼び出しを無条件に
+/// 行うため null で全体が落ちる (バグ種別3の正典クラッシュ)。
+/// 本実装でも None のノード (先頭・子を問わない) は panic する。
 pub fn detach_recursive(
     slots: &mut [Option<usize>],
     count: u16,
@@ -135,12 +136,10 @@ pub fn detach_recursive(
     if nodes[idx].is_node {
         let children = nodes[idx].children.clone();
         for child in children {
-            // 正典は子の有無によらず再帰呼び出しを行う (null の子は
-            // 再帰先で落ちる)。モデルでは None の子は正典のクラッシュ
-            // に当たるため、Some の子だけを処理する (メモに記録)。
-            if child.is_some() {
-                detach_recursive(slots, count, nodes, child, global_index);
-            }
+            // 正典は全ての子へ無条件に再帰する。null の子は再帰先の
+            // 無条件呼び出しで全体が落ちるため、None の子もそのまま
+            // 渡して panic させる (飛ばして継続はしない)。
+            detach_recursive(slots, count, nodes, child, global_index);
         }
     }
 }
@@ -155,7 +154,8 @@ pub trait IdResolver {
 
 /// 正典 0049df50: ノードの無効化 (再帰)。ノードがあれば ID を取得し、
 /// グローバル添字と異なれば (id, 0) でフラグ設定する。次にノードの
-/// 子を全て再帰処理する (null ノードの扱いは 0049dec0 と同じ)。
+/// 子を全て再帰処理する (null ノードの扱いは 0049dec0 と同じ:
+/// 先頭・子を問わず None は panic し、全体が止まる)。
 pub fn invalidate_recursive(
     nodes: &[TreeNode],
     node: Option<usize>,
@@ -170,9 +170,9 @@ pub fn invalidate_recursive(
     if nodes[idx].is_node {
         let children = nodes[idx].children.clone();
         for child in children {
-            if child.is_some() {
-                invalidate_recursive(nodes, child, global_index, resolver);
-            }
+            // 正典は全ての子へ無条件に再帰する。null の子で全体が
+            // 落ちるため、None の子もそのまま渡して panic させる。
+            invalidate_recursive(nodes, child, global_index, resolver);
         }
     }
 }
@@ -278,6 +278,36 @@ mod tests {
         detach_recursive(&mut slots, 2, &nodes, Some(0), 1);
         // 親 (0) は添字 1 = グローバル添字なので残る。子 (1) は添字 0 で消える
         assert_eq!(slots, vec![None, Some(0)]);
+    }
+
+    #[test]
+    #[should_panic]
+    fn detach_null_child_panics() {
+        // 正典は null の子でも無条件に再帰先の呼び出しを行い全体が落ちる
+        let nodes = vec![
+            TreeNode { is_node: true, children: vec![None] },
+            TreeNode { is_node: false, children: vec![] },
+        ];
+        let mut slots = vec![Some(0)];
+        detach_recursive(&mut slots, 1, &nodes, Some(0), 9);
+    }
+
+    struct NullResolver;
+    impl IdResolver for NullResolver {
+        fn get_id(&mut self, _node: usize) -> u16 {
+            7
+        }
+        fn set_flag(&mut self, _id: u16, _flag: i32) {}
+    }
+
+    #[test]
+    #[should_panic]
+    fn invalidate_null_child_panics() {
+        let nodes = vec![
+            TreeNode { is_node: true, children: vec![None] },
+            TreeNode { is_node: false, children: vec![] },
+        ];
+        invalidate_recursive(&nodes, Some(0), 9, &mut NullResolver);
     }
 
     #[test]
