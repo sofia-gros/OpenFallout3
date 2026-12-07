@@ -372,3 +372,5 @@ pub mod b016r_path;
 
 pub mod b010_shader_a;
 pub mod b010_shader_b;
+pub mod b010_geometry_a;
+pub mod b010_geometry_d;
