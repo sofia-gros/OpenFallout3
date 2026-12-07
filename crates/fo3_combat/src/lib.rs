@@ -52,6 +52,7 @@ pub mod settings;
 pub mod state;
 pub mod style;
 pub mod vats;
+pub mod wv_b13;
 
 pub use damage::{
     apply_damage_resistance, arm_usability, condition_factor, condition_jam_factor,
