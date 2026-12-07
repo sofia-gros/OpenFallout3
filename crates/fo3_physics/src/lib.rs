@@ -270,3 +270,10 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod wb1_b;
+pub mod wb1_c;
+pub mod wb1_d;
+pub mod wb1_e;
+pub mod wb1_f;
+pub mod wb1_g;
+pub mod wb1_h;
