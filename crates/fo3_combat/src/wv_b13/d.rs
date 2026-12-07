@@ -1,5 +1,5 @@
 //! Batch D drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007cf180: process item: if the item is present and the form-type check
 // on its field00 passes: if its byte04 is set: p = item.field0c; if p is

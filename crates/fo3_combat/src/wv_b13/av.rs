@@ -1,5 +1,5 @@
 //! Batch AS drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007ca9f0: add hit record (object, point, normal, buffer, index,
 // material) -> always true: hit = new record. If the flag helper

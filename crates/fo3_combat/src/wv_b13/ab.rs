@@ -1,5 +1,5 @@
 //! Batch AB drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c74a0: create process (free function): result = null. If form
 // present and (form flags60 & 0xf0000) == 0x20000: allocate and

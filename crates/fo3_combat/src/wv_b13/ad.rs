@@ -1,5 +1,5 @@
 //! Batch AD drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007cf5f0: place the target light: if actor virtual (0x100) and
 // actor rec present and the light pointer present and actor process

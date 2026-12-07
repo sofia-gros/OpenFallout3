@@ -1,5 +1,5 @@
 //! Batch Y drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c2d10: critical-chance computation: if field04 present and its
 // sub-object (at +0x8c) virtual (0x10) true, return. If blocked check

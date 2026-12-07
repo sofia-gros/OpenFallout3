@@ -1,5 +1,5 @@
 //! Batch AQ drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d68f0: ranged attack update (the big one): attack = 255. If
 // !weapon or !anim or !weapon projectile: Fail("Missing either

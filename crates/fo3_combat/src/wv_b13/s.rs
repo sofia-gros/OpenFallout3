@@ -1,5 +1,5 @@
 //! Batch S drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007c8790: reset node transform: call set-flag (0) virtual; node =
 // get node; null returns. node scale = |1.0|. node again (second call):

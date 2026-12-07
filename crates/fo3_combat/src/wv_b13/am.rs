@@ -1,5 +1,5 @@
 //! Batch AM drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007ddee0: movement input resolve: velocity = zero point; moved =
 // false; flags = 0. If field71: flags = field38; info = actor anim; if

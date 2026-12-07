@@ -1,5 +1,5 @@
 //! Batch X drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c1210: attached projectile update (dt): if bit5 of flags08 (via
 // unsigned-char truncation in canon), return. parent = source ? source

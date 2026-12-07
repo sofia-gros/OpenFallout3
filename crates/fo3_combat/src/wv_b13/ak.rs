@@ -1,5 +1,5 @@
 //! Batch AK drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d9f60: evade procedure update: actor = getter A; controller =
 // context controller. State 0: actor position copy; build flee

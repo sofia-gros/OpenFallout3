@@ -1,5 +1,5 @@
 //! Batch AF drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d1ae0: targeted procedure update: if ref null: message =
 // "Targeted reference is NULL for some reason" (canon text); state =

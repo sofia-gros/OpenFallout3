@@ -1,5 +1,5 @@
 //! Batch AJ drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d7bf0: cover procedure update: if the combat location check
 // fails: fail ("Cover Location no longer exists"); return. actor =

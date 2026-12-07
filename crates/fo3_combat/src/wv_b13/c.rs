@@ -1,5 +1,5 @@
 //! Batch C drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007c7990: for i in 0..count: t = i/count * sweep + phase;
 // u = sin(t)*a8 + a7; v = cos(t)*a8 + a6; c = cos(u);

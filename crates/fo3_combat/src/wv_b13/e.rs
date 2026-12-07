@@ -1,5 +1,5 @@
 //! Batch E drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007d1a20: load: base load; read field10 (id-sized); resolve the form id
 // read from the buffer through the form lookup and store as the bound

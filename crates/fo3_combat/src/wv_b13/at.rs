@@ -1,5 +1,5 @@
 //! Batch AT drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007cce80: impact effects (target, pos, normal, a4, material):
 // splatter = true; delta = pos - camera position; if global flag or

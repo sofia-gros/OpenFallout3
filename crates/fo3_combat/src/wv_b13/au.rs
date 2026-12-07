@@ -1,5 +1,5 @@
 //! Batch AU drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c5260: projectile stick-to-actor processing: static offset =
 // *setting (first call). no-move = global check. If impacts not

@@ -1,5 +1,5 @@
 //! Batch AN drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d3ca0: avoidance step probe (actor, step): if not initialized:
 // left = actor process query flag (5); right = (6); forward = (3);

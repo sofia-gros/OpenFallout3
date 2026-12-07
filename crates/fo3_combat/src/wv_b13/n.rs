@@ -1,5 +1,5 @@
 //! Batch N drafts (medium bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007daf90: save: base save; write field10 (4,0); save strings at 0x14
 // and 0x24; write field34 (4,0); write the form at 0x38 (class 0); write

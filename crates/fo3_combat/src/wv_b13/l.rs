@@ -1,5 +1,5 @@
 //! Batch L drafts (medium bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d0570: remove entries by id from a sentinel list: if id equals the
 // shared current-id global, clear that global first. Walk with prev/cur:

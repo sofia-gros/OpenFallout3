@@ -1,5 +1,5 @@
 //! Batch J drafts (medium bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c45b0: predicate: if state != 4 and the registry contains the key,
 // return 0; else return 1.

@@ -1,5 +1,5 @@
 //! Batch T drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007cb510: clear matching impacts: if field f8 == arg: flag =
 // bit10 of flags_c0; field f8 = 0; if flag: call the debug sibling.

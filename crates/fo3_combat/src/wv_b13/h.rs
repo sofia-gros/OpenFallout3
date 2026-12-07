@@ -1,5 +1,5 @@
 //! Batch H drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007da8e0: if field38 == x: field38 = 0; pointer field = the shared
 // empty-string address (modelled as a tag); field8 = 1.

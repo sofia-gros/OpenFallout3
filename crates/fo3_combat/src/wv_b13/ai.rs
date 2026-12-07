@@ -1,5 +1,5 @@
 //! Batch AI drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d53c0: grenade state-0 update: state != 0 returns. ctx = getter
 // A; getter B called (discarded). If the group check (ctx anim group

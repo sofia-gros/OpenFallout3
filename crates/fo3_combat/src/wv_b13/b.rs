@@ -1,5 +1,5 @@
 //! Batch B drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007c3730: total += size; append size to the sizes array; append item to
 // the items array (append = grow-slot then store), in that order.

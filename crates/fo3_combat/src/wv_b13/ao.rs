@@ -1,5 +1,5 @@
 //! Batch AO drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007dc8b0: search procedure update (the full state machine; each
 // branch's seam conditions are parameters, side effects logged in

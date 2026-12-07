@@ -1,5 +1,5 @@
 //! Batch W drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007ddbc0: set actor position: if the global pathing check true:
 // manager set position (actor, p); manager update (actor). Else actor

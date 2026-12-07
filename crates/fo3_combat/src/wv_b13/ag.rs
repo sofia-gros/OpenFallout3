@@ -1,5 +1,5 @@
 //! Batch AG drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d3200: melee finish check: if the actor's anim object (getter
 // chain, called three times) exists and its sub-field exists and that

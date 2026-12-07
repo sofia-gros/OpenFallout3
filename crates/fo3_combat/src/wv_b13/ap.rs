@@ -1,5 +1,5 @@
 //! Batch AP drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d4c00: counterattack decision (distance, reach): state != 3
 // returns. attacker = getter A; target = getter B; !target returns.

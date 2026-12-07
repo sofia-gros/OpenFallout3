@@ -1,5 +1,5 @@
 //! Batch G drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007d78b0 / 0x007d7970 (same trace, different field offsets and RNG entry
 // names): a = lo; b = hi; g = rng global getter; r = g.next(-1) as unsigned;

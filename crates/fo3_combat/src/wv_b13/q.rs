@@ -1,5 +1,5 @@
 //! Batch Q drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007c4280: menu set-info (free function): if menu, info and info.ref
 // all present: menu.info = info; flag = id_registered(info.id) &&

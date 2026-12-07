@@ -1,5 +1,5 @@
 //! Batch F drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007d2d10: cached float: if field5c < 0.0: field5c = compute(owner_id(),
 // global_id(), 0) with the two id queries evaluated in that order; return

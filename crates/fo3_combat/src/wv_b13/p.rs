@@ -1,5 +1,5 @@
 //! Batch P drafts (up-to-250-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c13d0: add entry check: if the eligibility gate (ref, effect, this,
 // target) fails, return false. If the entries list does not contain ref:

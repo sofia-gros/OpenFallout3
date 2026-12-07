@@ -1,5 +1,5 @@
 //! Batch K drafts (medium bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c7f40: fill update record: dst = the record at 0x12c; if its empty
 // query fails: src = middle.field98; if src present: id = src.field0c;

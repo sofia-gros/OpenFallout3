@@ -1,5 +1,5 @@
 //! Batch AA drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c6980: init owner update (free function): owner null returns;
 // ref null returns. If owner virtual (0x100) true: proc = owner

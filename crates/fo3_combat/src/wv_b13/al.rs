@@ -1,5 +1,5 @@
 //! Batch AL drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007db110: build and submit flee request (output): a = getter A;
 // getter B (discarded). request float local; g = 0; point h = zero

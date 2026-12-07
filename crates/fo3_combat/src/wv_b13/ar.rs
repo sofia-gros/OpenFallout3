@@ -1,5 +1,5 @@
 //! Batch AR drafts (600+ line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d91b0: engage procedure update (full machine; seam conditions
 // as parameters, side effects logged in canon order):

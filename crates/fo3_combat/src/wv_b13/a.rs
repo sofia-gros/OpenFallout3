@@ -1,5 +1,5 @@
 //! Batch A drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007c1090: constructor: run base constructor with the argument, then
 // field140 = 0.0, field144 = 0.0, flags byte = 0x40, in that order.

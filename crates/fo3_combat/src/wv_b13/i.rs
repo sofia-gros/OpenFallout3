@@ -1,5 +1,5 @@
 //! Batch I drafts (medium bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c11a0: load: call the base load, then read value140 (4), then
 // value144 (4).

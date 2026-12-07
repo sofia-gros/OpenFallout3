@@ -1,5 +1,5 @@
 //! Batch U drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007d2e90: planar offset length: if the target getter returns
 // non-null and (target flags query & 15) != 0: vector = zero point;

@@ -1,5 +1,5 @@
 //! Batch M drafts (medium bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d6710: camera check: if the stored position equals the shared
 // default point, return false. ctx = owner query; fov = camera fov;

@@ -1,5 +1,5 @@
 //! Batch V drafts.
-use crate::Log;
+use super::Log;
 
 // 0x007d8b20: request firing position: if elapsed (combat time - start
 // at 0x60) < 5 return false. If the global pathing flag set: busy flag

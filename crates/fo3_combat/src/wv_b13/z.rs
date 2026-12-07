@@ -1,5 +1,5 @@
 //! Batch Z drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c4820: un-cull update: object = get 3d; if object and it is the
 // node kind: node set app-culled false. If base radius > 0: child 0 =

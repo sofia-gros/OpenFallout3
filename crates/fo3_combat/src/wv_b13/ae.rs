@@ -1,5 +1,5 @@
 //! Batch AE drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007d00e0: melee command setup (cmd): if cmd is melee: if the
 // camera actor equals the alt actor or the command is valid: if cmd

@@ -1,5 +1,5 @@
 //! Batch AC drafts (250-600-line bodies).
-use crate::Log;
+use super::Log;
 
 // 0x007c9290: init sound-and-notify (reason, skip): result = false. If
 // base form bit5 of flags60 and bit9 of flags_c0 clear: if the action

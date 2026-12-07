@@ -1,5 +1,5 @@
 //! Batch O drafts (medium bodies): the movement/state predicate family.
-use crate::Log;
+use super::Log;
 
 // 0x007ddad0: if byte70 != 0 return field34 & 0xff00; else return field3c.
 pub fn masked_or_plain(byte70: u8, field34: i32, field3c: i32) -> i32 {
