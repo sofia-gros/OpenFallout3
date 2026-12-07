@@ -1,0 +1,20 @@
+//! wave-B-14（canon ファイル f3blk_00660000）の下書きモジュール群。
+//! メニュー／リスト／修理／マップ／種族性別／ホロテープ等の挙動を、
+//! 計算トレース一致を基準に記述名のみで移植した下書き。
+
+pub mod m01;
+pub mod m02;
+pub mod m03;
+pub mod m04;
+pub mod m05;
+pub mod m06;
+pub mod m07;
+pub mod m08;
+pub mod m09;
+pub mod m10;
+pub mod m11;
+pub mod m12;
+pub mod m13;
+pub mod m14;
+pub mod m15;
+pub mod m16;

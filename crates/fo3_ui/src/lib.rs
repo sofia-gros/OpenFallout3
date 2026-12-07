@@ -66,6 +66,21 @@ pub mod rng;
 pub mod setting_collection;
 pub mod settings;
 pub mod token_reader;
+pub mod array_ops;
+pub mod delegation;
+pub mod filter_list;
+pub mod list_destroy;
+pub mod navigation;
+pub mod registration;
+pub mod reindex;
+pub mod scroll;
+pub mod select_scroll;
+pub mod selection;
+pub mod small_ops;
+pub mod sort_array;
+pub mod tile_state;
+pub mod wv_b14;
+pub mod vv123_660000;
 
 pub use barter::{
     appraised_value, barter_price, condition_adjusted_value, enchanted_value,
