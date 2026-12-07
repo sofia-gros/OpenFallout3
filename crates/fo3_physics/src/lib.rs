@@ -7,6 +7,22 @@
 //!
 //! 参照元: `knowledge/physics_engine_evaluation_and_architecture.md`, `references/nifxml/nif.xml:L2287-3207`
 
+pub mod b082_mesh_build;
+pub mod b082_mesh_build_check;
+pub mod b082_mesh_clip;
+pub mod b082_mesh_composite;
+pub mod b082_mesh_containers;
+pub mod b082_mesh_destructors;
+pub mod b082_mesh_fill;
+pub mod b082_mesh_geom;
+pub mod b082_mesh_geom2;
+pub mod b082_mesh_merge;
+pub mod b082_mesh_ops;
+pub mod b082_mesh_part;
+pub mod b082_mesh_rebuild;
+pub mod b082_mesh_report;
+pub mod b082_mesh_root;
+pub mod b082_mesh_solver;
 pub mod bhk_rigid;
 pub mod collision_layers;
 pub mod geometry_mesh;
