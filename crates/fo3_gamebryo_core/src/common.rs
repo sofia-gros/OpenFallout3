@@ -92,6 +92,8 @@ pub struct Chunk {
     /// value read by the u32 read seam for this chunk
     pub value: u32,
     pub value2: u32,
+    /// third payload word (12-byte container-extra payloads)
+    pub value3: u32,
     /// AIDT payload fields (0054ecd0 / 0055bc40)
     pub aggr: u32,
     pub mood: u32,

@@ -96,10 +96,22 @@ pub struct ModelIn {
 
 #[derive(Default, Clone)]
 pub struct ChildIn {
+    /// false models a null child slot (skipped by the child loops)
+    pub present: bool,
     pub is_geometry: bool,
+    /// skin-clone holder result is non-null (set-skin / set-partition run)
+    pub skin_clone_ok: bool,
+    /// bone block, first gate word: the child's bone node pointer is set
     pub has_bone_data: bool,
+    /// bone block, second gate word: the bone node's count word is non-zero
+    pub bone_gate_word: bool,
     pub bone_target_ok: bool,
+    pub target_geometry_ok: bool,
+    pub target_skin_data_ok: bool,
+    /// bone count and bone values taken from the TARGET's skin data
     pub bone_count: u32,
+    pub bone_values: Vec<u32>,
+    pub partition_clone_ok: bool,
 }
 
 #[derive(Default, Clone)]
@@ -115,9 +127,17 @@ pub struct HeadAttachIn {
     pub check_b: bool,
     pub model_a: Option<ModelIn>,
     pub model_b: Option<ModelIn>,
+    /// the owner's race pointer is set (generation gate, third conjunct)
+    pub race_present: bool,
+    /// generation results: each generated root may independently be null
+    pub gen_first: bool,
+    pub gen_second: bool,
     pub owner_scale: f32,
     pub has_controller_first: bool,
     pub has_controller_second: bool,
+    /// controller-clone results are null (clone call still happens)
+    pub first_controller_clone_null: bool,
+    pub second_controller_clone_null: bool,
 }
 
 pub fn head_attach(inp: &HeadAttachIn) -> (Trace, bool) {
@@ -137,48 +157,97 @@ pub fn head_attach(inp: &HeadAttachIn) -> (Trace, bool) {
         let mut second = false;
         let mut cloned_controller = false;
         if let Some(m) = &inp.model_a {
-            if m.refcount <= 1 {
-                ev(&mut t, "use:first".into());
-            } else {
+            // The first model's use/clone decision is made from the
+            // SECOND model's refcount (and its presence), not its own:
+            // use as-is only when model B exists with refcount <= 1.
+            let cloned = !matches!(&inp.model_b, Some(b) if b.refcount <= 1);
+            if cloned {
                 ev(&mut t, "clone:first".into());
+            } else {
+                ev(&mut t, "use:first".into());
             }
-            let cloned = m.refcount > 1;
             for (i, ch) in m.children.iter().enumerate() {
-                if ch.is_geometry && cloned {
+                if !ch.present || !ch.is_geometry || !cloned {
+                    continue;
+                }
+                // Skin instance is cloned into the shared first-skin
+                // holder; set-skin runs only when the holder is non-null.
+                ev(&mut t, format!("skin:clone:first:{}", i));
+                if ch.skin_clone_ok {
                     ev(&mut t, format!("skin:rebind:first:{}", i));
                 }
             }
             if cloned {
                 ev(&mut t, "clone:controller".into());
-                cloned_controller = true;
+                cloned_controller = !inp.first_controller_clone_null;
+                if cloned_controller {
+                    ev(&mut t, "controller:set:first".into());
+                }
             }
             first = true;
         }
         if let Some(m) = &inp.model_b {
-            if m.refcount <= 1 {
-                ev(&mut t, "use:second".into());
-            } else {
+            // The second model's decision uses its OWN refcount.
+            let cloned = m.refcount > 1;
+            if cloned {
                 ev(&mut t, "clone:second".into());
+            } else {
+                ev(&mut t, "use:second".into());
             }
             for (i, ch) in m.children.iter().enumerate() {
-                if ch.is_geometry && ch.has_bone_data {
-                    if ch.bone_target_ok {
-                        ev(&mut t, format!("bones:copy:{}:{}", i, ch.bone_count));
-                    } else {
-                        ev(&mut t, "warn:bone-target".into());
+                if !ch.present || !ch.is_geometry {
+                    continue;
+                }
+                // (a) Skin rebind, only when cloned. It reuses the FIRST
+                // skin holder (the same smart pointer as the first loop),
+                // not the second one.
+                if cloned {
+                    ev(&mut t, format!("skin:clone:second:{}:first-holder", i));
+                    if ch.skin_clone_ok {
+                        ev(&mut t, format!("skin:rebind:second:{}", i));
                     }
-                    ev(&mut t, format!("skin:partition:{}", i));
+                }
+                // (b) Bone-copy block: two-stage gate (bone node present
+                // AND its count word non-zero).
+                if ch.has_bone_data && ch.bone_gate_word {
+                    if ch.bone_target_ok && ch.target_geometry_ok && ch.target_skin_data_ok {
+                        // Count and bone values come from the TARGET's
+                        // skin data; bones are set in ascending order.
+                        for b in 0..ch.bone_count {
+                            let v = ch.bone_values.get(b as usize).copied().unwrap_or(b);
+                            ev(&mut t, format!("bones:set:{}:{}", b, v));
+                        }
+                    } else {
+                        ev(&mut t, "warn:bone-skinning".into());
+                    }
+                    // Partition rebind runs inside the same gate whether
+                    // the bone copy succeeded or failed, through the
+                    // SECOND skin holder, onto the bone node.
+                    ev(&mut t, format!("skin:partition-clone:{}", i));
+                    if ch.partition_clone_ok {
+                        ev(&mut t, format!("skin:partition:{}", i));
+                    }
                 }
             }
-            if m.refcount > 1 {
-                ev(&mut t, format!("controller:second:{}", if cloned_controller { "shared" } else { "own" }));
+            if cloned {
+                if cloned_controller {
+                    // Shared with the first model, unconditionally set.
+                    ev(&mut t, "controller:second:shared".into());
+                } else if !inp.second_controller_clone_null {
+                    ev(&mut t, "controller:second:own".into());
+                }
             }
             second = true;
         }
-        if inp.model_a.is_none() && inp.model_b.is_none() {
+        if inp.model_a.is_none() && inp.model_b.is_none() && inp.race_present {
             ev(&mut t, "generate:models".into());
-            first = true;
-            second = true;
+            // The race partition value is stored, and the generated
+            // roots are written back as the cached models. Each
+            // generated root may independently be null.
+            ev(&mut t, "generate:race-partition".into());
+            ev(&mut t, "generate:cache".into());
+            first = inp.gen_first;
+            second = inp.gen_second;
         }
         if !first && !second {
             ev(&mut t, "warn:no-roots".into());

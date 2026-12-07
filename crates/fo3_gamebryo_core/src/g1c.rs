@@ -7,6 +7,10 @@ pub struct CreatureLoadIn {
     pub version: u32,
     pub endian: bool,
     pub speed_byte: u8,
+    /// Process-global container stash carried into this record: the stash
+    /// is not reset at record boundaries, so a trailing container-entry
+    /// chunk of one record can pair with the next record's extra chunk.
+    pub stash_present: bool,
     pub stream: ChunkStream,
 }
 
@@ -19,7 +23,7 @@ pub fn creature_load(mut inp: CreatureLoadIn) -> (bool, Trace, HashMap<u32, u32>
     ev(&mut t, "load:header".into());
     ev(&mut t, "mark:0".into());
     let mut script_index: u32 = u32::MAX;
-    let mut last_entry = false;
+    let mut stash = inp.stash_present;
     let s = &mut inp.stream;
     loop {
         let c = match s.cur() {
@@ -76,12 +80,10 @@ pub fn creature_load(mut inp: CreatureLoadIn) -> (bool, Trace, HashMap<u32, u32>
                 f.insert(0x144, c.value);
             }
             0x4d414e53 => {
-                let (a, b) = if inp.endian {
-                    (bswap32(c.value), bswap32(c.value2))
-                } else {
-                    (c.value, c.value2)
-                };
-                ev(&mut t, format!("bounds:{}:{}", a, b));
+                // The bounds pair's swap helper exchanges only the first
+                // word; the second word keeps its raw file value.
+                let a = if inp.endian { bswap32(c.value) } else { c.value };
+                ev(&mut t, format!("bounds:{}:{}", a, c.value2));
             }
             0x4d414e57 => {
                 f.insert(0x138, c.value);
@@ -102,24 +104,49 @@ pub fn creature_load(mut inp: CreatureLoadIn) -> (bool, Trace, HashMap<u32, u32>
                 f.insert(0x074, c.value);
             }
             0x4f4c5053 => ev(&mut t, format!("spell:add:{}", c.value)),
-            0x44454f43 | 0x4f544e43 => {
-                // nested switch on the NEXT chunk id
-                let nested = s.chunks.get(s.pos + 1).map(|n| n.id).unwrap_or(0);
-                match nested {
-                    0x4f544e43 => {
-                        last_entry = true;
-                        ev(&mut t, "container:entry".into());
-                        s.consume(); // the nested chunk is consumed by the peeked dispatch
-                    }
-                    0x44454f43 => {
-                        if last_entry {
-                            ev(&mut t, "container:extra".into());
-                            last_entry = false;
-                        }
-                        s.consume();
-                    }
-                    _ => {}
+            // Container entry / extra chunks are independent sequential
+            // chunks: the handler re-peeks the current chunk id (peeking
+            // never advances the stream), so the inner dispatch always
+            // matches the outer tag. No lookahead, no extra consumption;
+            // the loop tail advances past this chunk itself.
+            0x4f544e43 => {
+                let (w0, w1) = if inp.endian {
+                    (bswap32(c.value), bswap32(c.value2))
+                } else {
+                    (c.value, c.value2)
+                };
+                // Entry node layout: node+4 = first word, node+0 = second
+                // word, node+8 = 0. The returned pointer overwrites the
+                // process-global stash unconditionally.
+                ev(&mut t, format!("container:entry:node0={}:node4={}:node8=0", w1, w0));
+                stash = true;
+                ev(&mut t, "stash:set".into());
+            }
+            0x44454f43 => {
+                if stash {
+                    // Extra record starts as {0, 0, 1.0f}; the 12-byte
+                    // payload then overwrites all three words (all three
+                    // byte-swapped when the endian flag is set), stored as
+                    // {int, int, float}.
+                    let (w0, w1, w2) = if inp.endian {
+                        (bswap32(c.value), bswap32(c.value2), bswap32(c.value3))
+                    } else {
+                        (c.value, c.value2, c.value3)
+                    };
+                    ev(
+                        &mut t,
+                        format!(
+                            "container:extra:init=0,0,1:store={}:{}:{}",
+                            w0 as i32,
+                            w1 as i32,
+                            f32::from_bits(w2)
+                        ),
+                    );
+                    stash = false;
+                    ev(&mut t, "stash:clear".into());
                 }
+                // No stash: the payload is not read at all; the loop tail
+                // skips the whole chunk.
             }
             0x52435343 => ev(&mut t, format!("script-ref:{}", c.value)),
             0x53424341 => {
@@ -164,5 +191,9 @@ pub fn creature_load(mut inp: CreatureLoadIn) -> (bool, Trace, HashMap<u32, u32>
     if inp.speed_byte == 0 {
         ev(&mut t, "warn:speed-zero".into());
     }
+    // The stash is process-global: report its state at record end so a
+    // following record (modelled by the next call's stash_present) can
+    // pair with it.
+    ev(&mut t, format!("stash:out:{}", stash as u8));
     (true, t, f)
 }

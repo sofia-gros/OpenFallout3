@@ -453,3 +453,7 @@ pub use wv_b07::m23;
 pub use wv_b07::m30;
 #[doc(hidden)]
 pub use wv_b07::m39;
+pub mod held_dtors;
+pub mod wave2_dependents;
+#[cfg(test)]
+mod tests3_reatk_b1_540000;

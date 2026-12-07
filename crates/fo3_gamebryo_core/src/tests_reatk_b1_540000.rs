@@ -288,14 +288,14 @@ fn creature_record_fields() {
     aidt.aggr = 2;
     aidt.mood = 0;
     aidt.conf = 1;
-    let inp = CreatureLoadIn { form_type: 0x2b, version: 5, endian: false, speed_byte: 1, stream: ChunkStream::new(vec![nam5, rnam, aidt]) };
+    let inp = CreatureLoadIn { form_type: 0x2b, version: 5, endian: false, speed_byte: 1, stash_present: false, stream: ChunkStream::new(vec![nam5, rnam, aidt]) };
     let (_, _, f) = creature_load(inp);
     assert_eq!(f[&0x154], 1);
     assert_eq!(f[&0x130], 0xff);
     assert_eq!(f[&0x90], (1 << 16) | (1 << 8) | 3); // aggr 1, mood 1... packed by model: check ai field encoding
-    let inp2 = CreatureLoadIn { form_type: 0x2b, version: 5, endian: false, speed_byte: 1, stream: ChunkStream::new(vec![nam5b]) };
+    let inp2 = CreatureLoadIn { form_type: 0x2b, version: 5, endian: false, speed_byte: 1, stash_present: false, stream: ChunkStream::new(vec![nam5b]) };
     assert_eq!(creature_load(inp2).2[&0x154], 3);
-    let bad = CreatureLoadIn { form_type: 0x2a, version: 5, endian: false, speed_byte: 1, stream: ChunkStream::new(vec![]) };
+    let bad = CreatureLoadIn { form_type: 0x2a, version: 5, endian: false, speed_byte: 1, stash_present: false, stream: ChunkStream::new(vec![]) };
     assert!(!creature_load(bad).0);
 }
 
@@ -310,7 +310,7 @@ fn npc_record_fields() {
     let inp = NpcLoadIn {
         form_type: 0x2a, version: 10, endian: false, header_size: 8, speed_byte: 1,
         form_id: 9, player_present: false, player_textures_queued: false,
-        face_floats: vec![1.0, 2.0],
+        face_floats: vec![1.0, 2.0], stash_present: false,
         stream: ChunkStream::new(vec![lnam, data, fggs]),
     };
     let (ok, trace, out) = npc_load(inp);

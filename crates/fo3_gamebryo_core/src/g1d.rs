@@ -12,6 +12,10 @@ pub struct NpcLoadIn {
     pub player_present: bool,
     pub player_textures_queued: bool,
     pub face_floats: Vec<f32>,
+    /// Process-global container stash for this record family. It is a
+    /// different global from the creature loader's stash and is not reset
+    /// at record boundaries.
+    pub stash_present: bool,
     pub stream: ChunkStream,
 }
 
@@ -30,7 +34,7 @@ pub fn npc_load(mut inp: NpcLoadIn) -> (bool, Trace, NpcLoadOut) {
     ev(&mut t, "load:header".into());
     ev(&mut t, "mark:0".into());
     let mut found = false;
-    let mut last_entry = false;
+    let mut stash = inp.stash_present;
     let mut face_cursor = 0usize;
     let s = &mut inp.stream;
     loop {
@@ -50,22 +54,38 @@ pub fn npc_load(mut inp: NpcLoadIn) -> (bool, Trace, NpcLoadOut) {
                 out.fields.insert(0x0f8, c.value);
                 ev(&mut t, "scriptable:init".into());
             }
-            0x44454f43 | 0x4f544e43 => {
-                let nested = s.chunks.get(s.pos + 1).map(|n| n.id).unwrap_or(0);
-                match nested {
-                    0x4f544e43 => {
-                        last_entry = true;
-                        ev(&mut t, "container:entry".into());
-                        s.consume();
-                    }
-                    0x44454f43 => {
-                        if last_entry {
-                            ev(&mut t, "container:extra".into());
-                            last_entry = false;
-                        }
-                        s.consume();
-                    }
-                    _ => {}
+            // Independent sequential chunks, as in the creature loader:
+            // the re-peek returns the current chunk id, so the inner
+            // dispatch always matches the outer tag. No lookahead and no
+            // extra consumption.
+            0x4f544e43 => {
+                let (w0, w1) = if inp.endian {
+                    (bswap32(c.value), bswap32(c.value2))
+                } else {
+                    (c.value, c.value2)
+                };
+                ev(&mut t, format!("container:entry:node0={}:node4={}:node8=0", w1, w0));
+                stash = true;
+                ev(&mut t, "stash:set".into());
+            }
+            0x44454f43 => {
+                if stash {
+                    let (w0, w1, w2) = if inp.endian {
+                        (bswap32(c.value), bswap32(c.value2), bswap32(c.value3))
+                    } else {
+                        (c.value, c.value2, c.value3)
+                    };
+                    ev(
+                        &mut t,
+                        format!(
+                            "container:extra:init=0,0,1:store={}:{}:{}",
+                            w0 as i32,
+                            w1 as i32,
+                            f32::from_bits(w2)
+                        ),
+                    );
+                    stash = false;
+                    ev(&mut t, "stash:clear".into());
                 }
             }
             0x4f4c5053 => ev(&mut t, format!("spell:add:{}", c.value)),
@@ -82,7 +102,11 @@ pub fn npc_load(mut inp: NpcLoadIn) -> (bool, Trace, NpcLoadOut) {
             }
             0x44494b50 => ev(&mut t, format!("ai:package:{}", c.value)),
             0x4d414e53 => {
-                ev(&mut t, format!("bounds:{}:{}", c.value, c.value2));
+                // The bounds pair's swap helper exchanges only the first
+                // word when the endian flag is set; the second word keeps
+                // its raw file value.
+                let a = if inp.endian { bswap32(c.value) } else { c.value };
+                ev(&mut t, format!("bounds:{}:{}", a, c.value2));
             }
             0x4d414e49 => {
                 out.fields.insert(0x04c, c.value);
@@ -210,5 +234,6 @@ pub fn npc_load(mut inp: NpcLoadIn) -> (bool, Trace, NpcLoadOut) {
     if inp.speed_byte == 0 {
         ev(&mut t, "warn:speed-zero".into());
     }
+    ev(&mut t, format!("stash:out:{}", stash as u8));
     (true, t, out)
 }
