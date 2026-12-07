@@ -339,3 +339,6 @@ pub mod b058_crt_callbacks2;
 
 pub mod b050_matrix3;
 pub mod b050_matrix3_eigen;
+
+pub mod b057_strip_data;
+pub mod b057_strip_tests;
