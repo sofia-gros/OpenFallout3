@@ -167,20 +167,45 @@ pub fn likeness(a: &str, b: &str) -> u32 {
     (0..n).filter(|&i| a[i] == b[i]).count() as u32
 }
 
-/// 辞書テキストを行単位で読む。原典は 32 バイトの行バッファで
-/// 1 行ずつ読み、先頭バイトが 0 でない行だけを保持する。
-/// (行の長さによる候補の絞り込みは `candidates_of_length` の層。)
+/// 辞書テキストを原典の読込手続きどおりにトークン化する。
+/// 原典の読込は 32 バイトのバッファへ、区切り文字 (空白 0x20) までを
+/// 1 バイトずつ読む方式で、行という概念は無い (改行やタブは通常の
+/// バイトとして数えられる)。区切り文字自体は消費されるが格納され
+/// ず、1 回の読込で格納できるのは最大 31 バイトまでで、それを超える
+/// トークンは 31 バイト単位に分割されて次回の読込が続きから再開する。
+/// 空の読込結果 (連続する区切りなど) と、先頭バイトが 0 の結果は
+/// 保持しない。文字列は最初の NUL バイトで打ち切られる (strlen 相当)。
+/// (長さによる候補の絞り込みは `candidates_of_length` の層。)
 pub fn parse_dictionary(bytes: &[u8]) -> Vec<String> {
     let mut out = Vec::new();
-    for raw in bytes.split(|&b| b == b'\n') {
-        let line = match raw.last() {
-            Some(b'\r') => &raw[..raw.len() - 1],
-            _ => raw,
-        };
-        if line.is_empty() || line[0] == 0 {
+    let mut pos = 0usize;
+    loop {
+        // 1 回の読込: 区切り (空白) を消費して止まるか、格納上限
+        // 31 バイトに達するか、入力末尾に達するまでバイトを格納する。
+        let start = pos;
+        let mut stored = 0usize;
+        let mut consumed = 0usize;
+        while stored < 31 {
+            let Some(&b) = bytes.get(pos) else { break };
+            pos += 1;
+            consumed += 1;
+            if b == b' ' {
+                break;
+            }
+            stored += 1;
+        }
+        // 入力末尾で 1 バイトも読めなかったら終了。
+        if consumed == 0 {
+            break;
+        }
+        // 格納バイトは区切りを含まない連続区間 [start, start+stored)。
+        let token = &bytes[start..start + stored];
+        // strlen 相当: 最初の NUL で打ち切り、先頭 0 (空) は保持しない。
+        let end = token.iter().position(|&b| b == 0).unwrap_or(token.len());
+        if end == 0 {
             continue;
         }
-        out.push(String::from_utf8_lossy(line).into_owned());
+        out.push(String::from_utf8_lossy(&token[..end]).into_owned());
     }
     out
 }
@@ -1136,14 +1161,27 @@ mod tests {
 
     #[test]
     fn dictionary_parse() {
-        // 行単位読み: 空白区切りトークンには分解しない
-        let words = parse_dictionary(b"ABLE\nBAKE\r\nCAKE\nDALE\n");
+        // 空白区切りトークン単位で読む (行という概念は無い)
+        let words = parse_dictionary(b"ABLE BAKE CAKE DALE");
         assert_eq!(words, vec!["ABLE", "BAKE", "CAKE", "DALE"]);
         assert_eq!(candidates_of_length(&words, 4).len(), 4);
         assert_eq!(candidates_of_length(&words, 5).len(), 0);
-        // 1 行に空白で並んだ語は 1 行として扱われ、長さで落ちる
-        let words2 = parse_dictionary(b"ABLE BAKE\nCAKE\n");
-        assert_eq!(words2.len(), 2);
-        assert_eq!(candidates_of_length(&words2, 4), vec!["CAKE"]);
+        // 末尾の空白でもトークンは確定し、連続する空白の空トークンは捨てる
+        let words2 = parse_dictionary(b"ABLE  BAKE ");
+        assert_eq!(words2, vec!["ABLE", "BAKE"]);
+        // 改行は区切りではなく通常バイトとしてトークンに含まれる
+        let words3 = parse_dictionary(b"ABLE\nBAKE CAKE");
+        assert_eq!(words3.len(), 2);
+        assert_eq!(candidates_of_length(&words3, 4), vec!["CAKE"]);
+        // 31 バイトを超えるトークンは 31 バイト単位に分割される
+        let long = format!("{} {}", "A".repeat(35), "BAKE");
+        let words4 = parse_dictionary(long.as_bytes());
+        assert_eq!(words4.len(), 3);
+        assert_eq!(words4[0].len(), 31);
+        assert_eq!(words4[1], "AAAA");
+        assert_eq!(words4[2], "BAKE");
+        // 空入力・区切りのみの入力は 0 件
+        assert!(parse_dictionary(b"").is_empty());
+        assert!(parse_dictionary(b" ").is_empty());
     }
 }

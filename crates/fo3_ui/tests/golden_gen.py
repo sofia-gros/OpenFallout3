@@ -408,10 +408,36 @@ def extract_dict(bsa_path):
                     usize = struct.unpack_from("<I", raw, 0)[0]
                     raw = zlib.decompress(raw[4:])
                     assert len(raw) == usize
-                text = raw.decode("cp1252")
-                # the file is a whitespace-separated token stream
-                # (a story synopsis text used as word fodder)
-                return text.split()
+                # Canon tokenization (verified against the original
+                # reader): the dictionary is read in 32-byte buffer
+                # chunks delimited by the space byte 0x20 only -- there
+                # is no line concept. The delimiter is consumed but not
+                # stored, at most 31 bytes are stored per read (longer
+                # tokens are split into 31-byte chunks), empty reads are
+                # dropped, and each token ends at its first NUL byte.
+                tokens = []
+                pos = 0
+                while True:
+                    stored = bytearray()
+                    consumed = 0
+                    while len(stored) < 31:
+                        if pos >= len(raw):
+                            break
+                        c = raw[pos]
+                        pos += 1
+                        consumed += 1
+                        if c == 0x20:
+                            break
+                        stored.append(c)
+                    if consumed == 0:
+                        break
+                    tok = bytes(stored)
+                    z = tok.find(b"\x00")
+                    if z >= 0:
+                        tok = tok[:z]
+                    if tok:
+                        tokens.append(tok.decode("cp1252"))
+                return tokens
     raise SystemExit("falloutdict.txt not found in " + bsa_path)
 
 
