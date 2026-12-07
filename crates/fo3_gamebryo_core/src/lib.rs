@@ -374,3 +374,5 @@ pub mod b010_shader_a;
 pub mod b010_shader_b;
 pub mod b010_geometry_a;
 pub mod b010_geometry_d;
+
+pub mod particle_info;
