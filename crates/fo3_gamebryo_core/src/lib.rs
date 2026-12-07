@@ -319,6 +319,10 @@ pub mod listbox_dtors;
 pub mod menu_dtors;
 pub mod small_single_dtors;
 pub mod menu_dtors_extra;
+pub mod wv_b38_a;
+pub mod wv_b38_b;
+pub mod wv_b38_c;
+pub mod wv_b38_d;
 
 pub mod tes_small_form_dtors;
 pub mod misc_single_dtors;
