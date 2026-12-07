@@ -75,7 +75,12 @@ pub fn reset_constants(state: &mut ConstantReset) {
 /// Same allocation protocol as the ability clone; copies the data
 /// pointer and the flag byte before the base copy. Allocation failure
 /// leaves canon storing through null (undefined behaviour, recorded).
-pub fn clone_quest_entry(alloc_ok: bool, trace: &mut Trace) -> Option<(u32, u8)> {
+pub fn clone_quest_entry(
+    alloc_ok: bool,
+    data: u32,
+    flag0c: u8,
+    trace: &mut Trace,
+) -> Option<(u32, u8)> {
     ev(trace, "heap-alloc".into());
     if !alloc_ok {
         ev(trace, "alloc-failed:null-store-not-reproduced".into());
@@ -83,7 +88,7 @@ pub fn clone_quest_entry(alloc_ok: bool, trace: &mut Trace) -> Option<(u32, u8)>
     }
     ev(trace, "copy-data-and-flag".into());
     ev(trace, "base-copy-from".into());
-    Some((0, 0))
+    Some((data, flag0c))
 }
 
 // ---- 00547d50: lighting data equality ----
@@ -220,10 +225,15 @@ pub fn lookup_entry_fallback(
 pub fn broadcast_item_flags(
     index: i32,
     items: &[Option<Option<bool>>],
+    fallback: Option<Option<bool>>,
     trace: &mut Trace,
 ) {
     for item in items {
-        let is_target = match item {
+        let resolved = match item {
+            None => &fallback,
+            Some(_) => item,
+        };
+        let is_target = match resolved {
             None => continue,
             Some(t) => match t {
                 None => continue,

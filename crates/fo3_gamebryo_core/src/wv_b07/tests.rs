@@ -320,7 +320,237 @@ fn m10_m14_checks() {
     let mut words = vec![0x1ci16, 5, 3, 9];
     let mut offset = 0u32;
     let mut t4 = Vec::new();
-    let read = read_script_token(&words, &mut offset, false, Some((true, false)), None, &mut t4);
+    let read = read_script_token(&words, &mut offset, false, Some((true, None)), None, None, &mut t4);
     assert!(read.is_some());
     assert_eq!(offset, 8);
+}
+
+// ---- VV-75 discriminating tests (RA-82 counterexamples) ----
+// Discrimination: C = fails to compile against pre-fix code (missing seam);
+// R = fails at runtime against pre-fix code (same signature).
+
+#[test]
+fn vv75_00544390_part_gate() {
+    use crate::wv_b07::m01::*;
+    let mut t = Vec::new();
+    gated_attach(true, true, Some(1), 7, false, &mut t);
+    assert!(!t.iter().any(|e| e.starts_with("part-update")));
+    let mut t2 = Vec::new();
+    gated_attach(true, true, Some(1), 7, true, &mut t2);
+    assert!(t2.iter().any(|e| e == "part-update:7"));
+}
+
+#[test]
+fn vv75_00554c90_forward_result() {
+    use crate::wv_b07::m02::*;
+    let mut t = Vec::new();
+    assert_eq!(forward_or_null(true, None, &mut t), None);
+    assert_eq!(forward_or_null(true, Some(7), &mut t), Some(7));
+    assert_eq!(forward_or_null(false, Some(7), &mut t), None);
+}
+
+#[test]
+fn vv75_005422c0_fallback_broadcast() {
+    use crate::wv_b07::m08::*;
+    let mut t = Vec::new();
+    broadcast_item_flags(0, &[None], Some(Some(true)), &mut t);
+    // 15 steps for index 0: k==0 emits 2 events, other 14 steps emit 3 each
+    assert_eq!(t.len(), 44);
+    assert!(t.iter().any(|e| e == "flag-call:100:1"));
+}
+
+#[test]
+fn vv75_00546070_clone_quest_values() {
+    use crate::wv_b07::m08::*;
+    let mut t = Vec::new();
+    assert_eq!(clone_quest_entry(true, 0x1234, 9, &mut t), Some((0x1234, 9)));
+}
+
+#[test]
+fn vv75_00559c90_vector_insert_inplace() {
+    use crate::wv_b07::m12::*;
+    let mut t = Vec::new();
+    let mut v = vec![0.0, 1.0, 2.0, 3.0];
+    let mut cap = 16usize;
+    vector_insert(&mut v, &mut cap, 2, 3, 9.0, &mut t);
+    assert_eq!(v, vec![0.0, 1.0, 9.0, 9.0, 9.0, 2.0, 3.0]);
+    let mut v2 = vec![0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
+    let mut cap2 = 16usize;
+    vector_insert(&mut v2, &mut cap2, 1, 2, 9.0, &mut t);
+    assert_eq!(v2, vec![0.0, 9.0, 9.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
+}
+
+#[test]
+fn vv75_005400f0_ref_out_param() {
+    use crate::wv_b07::m14::*;
+    let words = vec![0x1ci16, 5, 3, 9];
+    let mut off = 0u32;
+    let mut t = Vec::new();
+    let r = read_script_token(&words, &mut off, false, Some((false, Some(Some(42)))), None, None, &mut t).unwrap();
+    assert_eq!(r.ref_value, Some(42));
+    // non-0x1C kind zeroes the ref
+    let words2 = vec![3i16, 9];
+    let mut off2 = 0u32;
+    let mut t2 = Vec::new();
+    let r2 = read_script_token(&words2, &mut off2, false, None, Some(9), None, &mut t2).unwrap();
+    assert_eq!(r2.ref_value, None);
+    // entry without form: incoming ref kept, no error
+    let mut off3 = 0u32;
+    let mut t3 = Vec::new();
+    let r3 = read_script_token(&words, &mut off3, false, Some((false, None)), Some(9), None, &mut t3);
+    assert!(r3.is_some());
+    assert_eq!(r3.unwrap().ref_value, Some(9));
+    assert!(!t3.iter().any(|e| e.starts_with("script-error")));
+}
+
+#[test]
+fn vv75_00541a00_search_counter() {
+    use crate::wv_b07::m15::*;
+    let mut t = Vec::new();
+    let (ok, chosen) = search_file(true, None, vec![None, Some("a".to_string()), Some("b".to_string())], 0, &mut t);
+    assert!(ok);
+    assert_eq!(chosen, None);
+    let mut t2 = Vec::new();
+    let (ok2, chosen2) = search_file(true, None, vec![Some("a".to_string()), Some("b".to_string())], 0, &mut t2);
+    assert!(ok2);
+    assert_eq!(chosen2, Some("a".to_string()));
+}
+
+#[test]
+fn vv75_0055e560_guarded_apply_order_clamp() {
+    use crate::wv_b07::m17::*;
+    let mut t = Vec::new();
+    let mut counter = -5i32;
+    guarded_apply(1, 0, None, false, &mut counter, &mut t);
+    let ri = t.iter().position(|e| e == "restore-tls-error").unwrap();
+    let li = t.iter().position(|e| e.starts_with("log-apply-error")).unwrap();
+    assert!(ri < li);
+    assert_eq!(counter, 0);
+    assert_eq!(t.iter().filter(|e| *e == "clamp-counter").count(), 2);
+}
+
+#[test]
+fn vv75_00543df0_guarded_init_order_clamp() {
+    use crate::wv_b07::m44::*;
+    let mut t = Vec::new();
+    let mut counter = -3i32;
+    guarded_script_init(1, &mut counter, &mut t);
+    let ri = t.iter().position(|e| e == "restore-tls-error").unwrap();
+    let li = t.iter().position(|e| e == "log:inititem-errors").unwrap();
+    assert!(ri < li);
+    assert_eq!(counter, 0);
+}
+
+#[test]
+fn vv75_00552d40_unlink_successor_gate() {
+    use crate::wv_b07::m20::*;
+    let base = IdleUnlink { flags38: 0, has_parent: true, list_found: true, index: 0, next_has_flag: false, next_exists: false, own_prev: Some(5), prev_form_id: 11 };
+    let mut flags = 0u8;
+    let mut t = Vec::new();
+    unlink_idle(&base, &mut flags, &mut t);
+    assert!(t.iter().any(|e| e == "clear-parent"));
+    assert!(!t.iter().any(|e| e.starts_with("fix-successor-prev")));
+    assert!(!t.iter().any(|e| e == "clear-own-prev"));
+    let base2 = IdleUnlink { next_exists: true, ..base };
+    let mut t2 = Vec::new();
+    unlink_idle(&base2, &mut flags, &mut t2);
+    assert!(t2.iter().any(|e| e.starts_with("fix-successor-prev")));
+    assert!(t2.iter().any(|e| e == "clear-own-prev"));
+}
+
+#[test]
+fn vv75_005535e0_clone_idle_fallback() {
+    use crate::wv_b07::m20::*;
+    let mut t = Vec::new();
+    let (p, _) = clone_idle_form(None, None, Some(77), None, None, &mut t);
+    assert_eq!(p, Some(77));
+    let (p2, _) = clone_idle_form(Some(None), None, Some(77), None, None, &mut t);
+    assert_eq!(p2, Some(77));
+    let (p3, _) = clone_idle_form(Some(Some(5)), None, Some(77), None, None, &mut t);
+    assert_eq!(p3, Some(5));
+}
+
+#[test]
+fn vv75_00541e80_resolve_writeback() {
+    use crate::wv_b07::m23::*;
+    let mut t = Vec::new();
+    let mut fields: [Option<u32>; 6] = [Some(5), Some(7), None, None, None, None];
+    let resolved: [Option<u32>; 6] = [None, Some(99), None, None, None, None];
+    resolve_body_part(Some(false), &mut fields, &resolved, &mut t);
+    assert_eq!(fields[0], None);
+    assert_eq!(fields[1], Some(99));
+}
+
+#[test]
+fn vv75_00547010_perk_count_equality() {
+    use crate::wv_b07::m28::*;
+    let own = PerkView { playable: 1, trait_: 0, min_level: 1, num_ranks: 1, hidden: 0 };
+    let other = PerkView { playable: 1, trait_: 0, min_level: 1, num_ranks: 1, hidden: 0 };
+    assert_eq!(perk_differs(&own, Some((&other, false, false, vec![(true, true, false), (true, true, false)], 2, 3))), 1);
+    assert_eq!(perk_differs(&own, Some((&other, false, false, vec![(true, true, false)], 1, 1))), 0);
+}
+
+#[test]
+fn vv75_00545380_save_note_payload_level() {
+    use crate::wv_b07::m32::*;
+    let mut t = Vec::new();
+    save_note(1, &[], &[None], 0, &mut t);
+    assert!(!t.iter().any(|e| e == "write-text:TNAM"));
+    let mut t2 = Vec::new();
+    save_note(2, &[], &[None], 3, &mut t2);
+    assert!(!t2.iter().any(|e| e.starts_with("write-xnam")));
+    let mut t3 = Vec::new();
+    save_note(1, &[], &[Some(3)], 0, &mut t3);
+    assert!(t3.iter().any(|e| e == "write-text:TNAM"));
+    let mut t4 = Vec::new();
+    save_note(2, &[], &[Some(3)], 3, &mut t4);
+    assert!(t4.iter().any(|e| e.starts_with("write-xnam")));
+}
+
+#[test]
+fn vv75_0054d590_endian_before_scatter() {
+    use crate::wv_b07::m42::*;
+    let mut t = Vec::new();
+    load_object_record(true, &[ObjChunk::Data(0x18)], 0x100, true, 0, &mut t);
+    let ei = t.iter().position(|e| e == "endian-fix-data").unwrap();
+    let si = t.iter().position(|e| e == "scatter-data24").unwrap();
+    assert!(ei < si);
+    // full-size control: fix after read, no scatter
+    let mut t2 = Vec::new();
+    load_object_record(true, &[ObjChunk::Data(0x100 + 0x1c)], 0x100, true, 0, &mut t2);
+    let ri = t2.iter().position(|e| e == "read-data-typed:0x1c").unwrap();
+    let ei2 = t2.iter().position(|e| e == "endian-fix-data").unwrap();
+    assert!(ri < ei2);
+}
+
+#[test]
+fn vv75_00555360_fetch_actor_node_result() {
+    use crate::wv_b07::m45::*;
+    let mut t = Vec::new();
+    assert_eq!(fetch_actor_node(true, true, false, false, false, None, 55, &mut t), None);
+    assert_eq!(fetch_actor_node(true, true, false, false, false, Some(11), 55, &mut t), Some(11));
+    assert_eq!(fetch_actor_node(false, true, false, false, false, None, 55, &mut t), Some(55));
+    assert_eq!(fetch_actor_node(false, false, false, false, false, None, 55, &mut t), None);
+}
+
+#[test]
+fn vv75_00545660_note_type_mutates() {
+    use crate::wv_b07::m49::*;
+    let mut t = Vec::new();
+    let mut ty = 0i8;
+    load_note_record(true, &[NoteChunk::TypeByte(3), NoteChunk::Sound], &mut ty, false, false, &mut t);
+    assert!(t.iter().any(|e| e == "store-id:70"));
+    assert_eq!(ty, 3);
+    let mut t2 = Vec::new();
+    let mut ty2 = 3i8;
+    load_note_record(true, &[NoteChunk::TypeByte(0), NoteChunk::Text], &mut ty2, false, true, &mut t2);
+    assert!(!t2.iter().any(|e| e == "store-id:6c"));
+}
+
+#[test]
+fn vv75_00556050_get_or_create_returns_true() {
+    use crate::wv_b07::m49::*;
+    let mut t = Vec::new();
+    assert!(get_or_create_anim(false, &mut t));
+    assert!(get_or_create_anim(true, &mut t));
 }

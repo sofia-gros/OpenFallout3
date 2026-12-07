@@ -62,6 +62,7 @@ pub struct IdleUnlink {
     pub list_found: bool,
     pub index: i32,
     pub next_has_flag: bool,
+    pub next_exists: bool,
     pub own_prev: Option<u32>,
     pub prev_form_id: u32,
 }
@@ -91,13 +92,15 @@ pub fn unlink_idle(input: &IdleUnlink, flags38: &mut u8, trace: &mut Trace) {
     ev(trace, format!("erase-at:{}", input.index));
     ev(trace, "compact-list".into());
     ev(trace, "clear-parent".into());
-    let new_prev = if input.next_has_flag {
-        input.own_prev
-    } else {
-        input.own_prev.map(|_| input.prev_form_id)
-    };
-    ev(trace, format!("fix-successor-prev:{:?}", new_prev));
-    ev(trace, "clear-own-prev".into());
+    if input.next_exists {
+        let new_prev = if input.next_has_flag {
+            input.own_prev
+        } else {
+            input.own_prev.map(|_| input.prev_form_id)
+        };
+        ev(trace, format!("fix-successor-prev:{:?}", new_prev));
+        ev(trace, "clear-own-prev".into());
+    }
 }
 
 // ---- 005535e0: idle form clone ----
@@ -110,17 +113,19 @@ pub fn unlink_idle(input: &IdleUnlink, flags38: &mut u8, trace: &mut Trace) {
 pub fn clone_idle_form(
     parent_map: Option<Option<u32>>,
     previous_map: Option<Option<u32>>,
+    orig_parent: Option<u32>,
+    orig_previous: Option<u32>,
     children: Option<usize>,
     trace: &mut Trace,
 ) -> (Option<u32>, Option<u32>) {
     ev(trace, "clone-base".into());
     let parent = match parent_map {
         Some(Some(mapped)) => Some(mapped),
-        _ => None,
+        _ => orig_parent,
     };
     let previous = match previous_map {
         Some(Some(mapped)) => Some(mapped),
-        _ => None,
+        _ => orig_previous,
     };
     if let Some(count) = children {
         ev(trace, "compact-source".into());

@@ -70,9 +70,9 @@ pub struct PerkView {
 /// compare. Returns 1/0.
 pub fn perk_differs(
     own: &PerkView,
-    cast: Option<(&PerkView, bool, bool, Vec<(bool, bool, bool)>)>,
+    cast: Option<(&PerkView, bool, bool, Vec<(bool, bool, bool)>, u32, u32)>,
 ) -> u8 {
-    let (other, base_differs, conditions_differ, pairs) = match cast {
+    let (other, base_differs, conditions_differ, pairs, own_count, other_count) = match cast {
         None => return 1,
         Some(p) => p,
     };
@@ -95,6 +95,9 @@ pub fn perk_differs(
         return 1;
     }
     if conditions_differ {
+        return 1;
+    }
+    if own_count != other_count {
         return 1;
     }
     for (own_present, other_present, compare_differs) in &pairs {

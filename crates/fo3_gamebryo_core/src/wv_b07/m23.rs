@@ -130,7 +130,12 @@ pub fn init_npc(input: &NpcInit, height: &mut f32, style: &mut Option<u32>, trac
 /// resolve in order: 6C explosion, 68 debris, 80 explosion, 7C debris,
 /// A0 and A4 impact-data sets — each only when its stored id is
 /// nonzero.
-pub fn resolve_body_part(owner: Option<bool>, fields: &mut [Option<u32>; 6], trace: &mut Trace) {
+pub fn resolve_body_part(
+    owner: Option<bool>,
+    fields: &mut [Option<u32>; 6],
+    resolved: &[Option<u32>; 6],
+    trace: &mut Trace,
+) {
     let deleted = match owner {
         None => return,
         Some(d) => d,
@@ -142,6 +147,7 @@ pub fn resolve_body_part(owner: Option<bool>, fields: &mut [Option<u32>; 6], tra
     for (i, field) in fields.iter_mut().enumerate() {
         if let Some(id) = *field {
             ev(trace, format!("resolve:{}:{}", kinds[i], id));
+            *field = resolved[i];
         }
     }
 }

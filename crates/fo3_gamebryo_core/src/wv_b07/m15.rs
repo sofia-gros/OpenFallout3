@@ -107,30 +107,36 @@ pub fn search_file(
     matches: Vec<Option<String>>,
     random_draw: u32,
     trace: &mut Trace,
-) -> Option<String> {
+) -> (bool, Option<String>) {
     if !multi {
-        return single_found;
+        let found = single_found.is_some();
+        return (found, single_found);
     }
     let count = matches.iter().filter(|m| m.is_some()).count();
     if count == 0 {
         if !matches.is_empty() {
             ev(trace, "delete-list".into());
         }
-        return None;
+        return (false, None);
     }
     let mut selected = (random_draw % count as u32) as i64;
     let mut chosen = None;
     for m in &matches {
-        if let Some(text) = m {
-            if selected == 0 {
+        // Canon decrements the selection counter for EVERY node in the
+        // loop update; a copy happens only when it reaches 0 on a
+        // data-bearing node.
+        if selected == 0 {
+            if let Some(text) = m {
                 chosen = Some(text.clone());
             }
-            selected -= 1;
+        }
+        selected -= 1;
+        if m.is_some() {
             ev(trace, "heap-free-node-data".into());
         }
     }
     ev(trace, "destroy-list".into());
-    chosen
+    (true, chosen)
 }
 
 // ---- 005446d0: head-part save ----

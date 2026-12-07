@@ -468,10 +468,14 @@ pub fn sweep_array(array: &mut SweepArray, ready: &mut bool, trace: &mut Trace) 
 
 // ---- 00554c90: nullable forwarding call ----
 
-pub fn forward_or_null(has_object: bool, trace: &mut Trace) -> Option<usize> {
+pub fn forward_or_null(
+    has_object: bool,
+    callee_result: Option<usize>,
+    trace: &mut Trace,
+) -> Option<usize> {
     if has_object {
         ev(trace, "forward-call:global-singleton".into());
-        return Some(1);
+        return callee_result;
     }
     None
 }

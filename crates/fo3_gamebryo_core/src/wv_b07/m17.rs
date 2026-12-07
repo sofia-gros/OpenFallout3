@@ -101,18 +101,29 @@ pub fn guarded_apply(
     flag_byte: u8,
     stored_form: Option<u32>,
     resolved_ok: bool,
+    counter: &mut i32,
     trace: &mut Trace,
 ) {
     ev(trace, "part-apply".into());
     ev(trace, "save-tls-error".into());
     ev(trace, "inc-counter".into());
+    *counter += 1;
+    if *counter < 0 {
+        *counter = 0;
+        ev(trace, "clamp-counter".into());
+    }
     ev(trace, "zero-tls-error".into());
     ev(trace, "sub-apply".into());
     ev(trace, "dec-counter".into());
+    *counter -= 1;
+    if *counter < 0 {
+        *counter = 0;
+        ev(trace, "clamp-counter".into());
+    }
+    ev(trace, "restore-tls-error".into());
     if sub_error != 0 {
         ev(trace, format!("log-apply-error:{}", flag_byte));
     }
-    ev(trace, "restore-tls-error".into());
     ev(trace, "cast-context".into());
     if stored_form.is_some() {
         ev(trace, "resolve-form".into());

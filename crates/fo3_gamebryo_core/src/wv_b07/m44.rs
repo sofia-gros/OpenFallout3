@@ -75,16 +75,26 @@ pub fn record_differs(cast: Option<(bool, RecordView)>) -> bool {
 /// The TLS error dance around the member init: save the error, bump
 /// and clamp the counter, zero the error, run the init, decrement and
 /// clamp, read and restore. A captured error logs the perk message.
-pub fn guarded_script_init(sub_error: i32, trace: &mut Trace) {
+pub fn guarded_script_init(sub_error: i32, counter: &mut i32, trace: &mut Trace) {
     ev(trace, "save-tls-error".into());
     ev(trace, "inc-counter".into());
+    *counter += 1;
+    if *counter < 0 {
+        *counter = 0;
+        ev(trace, "clamp-counter".into());
+    }
     ev(trace, "zero-tls-error".into());
     ev(trace, "member-init".into());
     ev(trace, "dec-counter".into());
+    *counter -= 1;
+    if *counter < 0 {
+        *counter = 0;
+        ev(trace, "clamp-counter".into());
+    }
+    ev(trace, "restore-tls-error".into());
     if sub_error != 0 {
         ev(trace, "log:inititem-errors".into());
     }
-    ev(trace, "restore-tls-error".into());
 }
 
 // ---- 0054a0b0: simple record load ----

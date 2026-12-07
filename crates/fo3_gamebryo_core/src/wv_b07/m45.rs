@@ -14,12 +14,14 @@ pub fn fetch_actor_node(
     actor_pred: bool,
     has_anim: bool,
     bip_found: bool,
+    v094_result: Option<u32>,
+    node_id: u32,
     trace: &mut Trace,
-) -> bool {
+) -> Option<u32> {
     if list_pred && has_actor && !actor_pred {
         ev(trace, "insert-actor".into());
         ev(trace, "return-v094".into());
-        return true;
+        return v094_result;
     }
     if has_actor {
         ev(trace, "build-node".into());
@@ -32,9 +34,9 @@ pub fn fetch_actor_node(
             ev(trace, "create-anim".into());
             ev(trace, "node-update".into());
         }
-        return true;
+        return Some(node_id);
     }
-    false
+    None
 }
 
 // ---- 00543fd0: perk container apply ----

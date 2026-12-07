@@ -88,6 +88,7 @@ pub struct TokenRead {
     pub offset: u32,
     pub length: u32,
     pub has_ref: bool,
+    pub ref_value: Option<u32>,
 }
 
 /// *len starts 0. kind is the i16 at the current offset (offset += 2).
@@ -103,7 +104,8 @@ pub fn read_script_token(
     words: &[i16],
     offset: &mut u32,
     skip: bool,
-    entry: Option<(bool, bool)>,
+    entry: Option<(bool, Option<Option<u32>>)>,
+    initial_ref: Option<u32>,
     func_name: Option<&str>,
     trace: &mut Trace,
 ) -> Option<TokenRead> {
@@ -112,29 +114,36 @@ pub fn read_script_token(
     let mut kind = at(*offset);
     *offset += 2;
     let mut has_ref = false;
+    // Canon: for non-0x1C kinds *ref is zeroed unconditionally; for 0x1C
+    // it is written only when the entry exists and its form is non-null,
+    // otherwise it keeps its incoming value.
+    let mut ref_value = initial_ref;
     if kind == 0x1c {
         let _slot = at(*offset);
         *offset += 2;
-        let mut ref_set = false;
         if !skip {
-            if let Some((entry_has_ref, entry_ref_set)) = entry {
+            if let Some((entry_has_ref, form_cast)) = entry {
                 has_ref = entry_has_ref;
-                ref_set = entry_ref_set;
+                if let Some(cast_result) = form_cast {
+                    ref_value = cast_result;
+                }
             }
         }
         kind = at(*offset);
         *offset += 2;
-        if !skip && !ref_set && !has_ref {
+        if !skip && ref_value.is_none() && !has_ref {
             match func_name {
                 Some(name) => ev(trace, format!("script-error:unknown-ref:{}", name)),
                 None => ev(trace, "script-error:unknown-ref".into()),
             }
             return None;
         }
+    } else {
+        ref_value = None;
     }
     length = at(*offset) as u32;
     *offset += 2;
-    Some(TokenRead { kind, offset: *offset, length, has_ref })
+    Some(TokenRead { kind, offset: *offset, length, has_ref, ref_value })
 }
 
 // ---- 0054ae70: form value by type ----

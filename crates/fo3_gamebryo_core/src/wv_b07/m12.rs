@@ -128,28 +128,15 @@ pub fn vector_insert(
         }
         values.extend(tail);
         *capacity = new_capacity;
+    } else if values.len() - at < count {
+        // Short-tail in-place branch: canon memmoves the tail up by count,
+        // fills past the old end, advances the length by count and fills
+        // the gap — net effect is an insertion of count copies at `at`.
+        values.splice(at..at, std::iter::repeat(value).take(count));
     } else {
-        let tail_len = values.len() - at;
-        if tail_len < count {
-            let tail: Vec<f32> = values.drain(at..).collect();
-            for _ in 0..(count - tail_len) {
-                values.push(value);
-            }
-            values.extend(tail);
-            let start = values.len() - count;
-            for i in start..start + tail_len {
-                values[i] = value;
-            }
-        } else {
-            let split = values.len() - count;
-            let moved: Vec<f32> = values.drain(split..).collect();
-            values.extend(moved);
-            let rotated: Vec<f32> = values.drain(at..at + tail_len - count).collect();
-            values.splice(at + count..at + count, rotated);
-            for i in at..at + count {
-                values[i] = value;
-            }
-        }
+        // Long-tail in-place branch: canon rotates the last count elements
+        // to the end and back-fills — net effect is the same insertion.
+        values.splice(at..at, std::iter::repeat(value).take(count));
     }
 }
 

@@ -14,7 +14,7 @@ pub fn get_or_create_anim(has_anim: bool, trace: &mut Trace) -> bool {
     }
     ev(trace, "create-anim".into());
     ev(trace, "set-anim".into());
-    false
+    true
 }
 
 // ---- 00554d10: face data apply ----
@@ -43,7 +43,7 @@ pub enum NoteChunk {
     Icon,
     IdY,
     IdZ,
-    TypeByte,
+    TypeByte(i8),
     OwnerQuest,
     TextureName,
     Sound,
@@ -62,7 +62,7 @@ pub enum NoteChunk {
 pub fn load_note_record(
     type_ok: bool,
     chunks: &[NoteChunk],
-    note_type: i8,
+    note_type: &mut i8,
     has_texture: bool,
     has_description: bool,
     trace: &mut Trace,
@@ -80,19 +80,22 @@ pub fn load_note_record(
             NoteChunk::Icon => ev(trace, "load-icon".into()),
             NoteChunk::IdY => ev(trace, "store-id:64".into()),
             NoteChunk::IdZ => ev(trace, "store-id:68".into()),
-            NoteChunk::TypeByte => ev(trace, "change-note-type".into()),
+            NoteChunk::TypeByte(new_type) => {
+                *note_type = *new_type;
+                ev(trace, "change-note-type".into());
+            }
             NoteChunk::OwnerQuest => ev(trace, "add-owner-quest".into()),
             NoteChunk::TextureName => {
                 if has_texture {
                     ev(trace, "name-texture".into());
                 }
             }
-            NoteChunk::Sound => match note_type {
+            NoteChunk::Sound => match *note_type {
                 0 => ev(trace, "store-id:6c".into()),
                 3 => ev(trace, "store-id:70".into()),
                 _ => {}
             },
-            NoteChunk::Text => match note_type {
+            NoteChunk::Text => match *note_type {
                 1 => {
                     if has_description {
                         ev(trace, "load-description".into());
@@ -102,7 +105,7 @@ pub fn load_note_record(
                 _ => {}
             },
             NoteChunk::TextureChunk => {
-                if note_type == 2 && has_texture {
+                if *note_type == 2 && has_texture {
                     ev(trace, "load-note-texture".into());
                 }
             }

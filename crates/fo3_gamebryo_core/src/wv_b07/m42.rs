@@ -51,18 +51,24 @@ pub fn load_object_record(
             ObjChunk::Data(size) => {
                 if *size == base_size + 0x1c {
                     ev(trace, "read-data-typed:0x1c".into());
+                    if endian_fix {
+                        ev(trace, "endian-fix-data".into());
+                    }
                 } else if *size != 0x18 && *size != base_size + 0x18 {
                     ev(trace, "read-data-plain:0x1c".into());
+                    if endian_fix {
+                        ev(trace, "endian-fix-data".into());
+                    }
                 } else {
                     if *size == base_size + 0x18 {
                         ev(trace, "read-data24-typed:0x18".into());
                     } else {
                         ev(trace, "read-data24-plain:0x18".into());
                     }
+                    if endian_fix {
+                        ev(trace, "endian-fix-data".into());
+                    }
                     ev(trace, "scatter-data24".into());
-                }
-                if endian_fix {
-                    ev(trace, "endian-fix-data".into());
                 }
             }
             ObjChunk::Bounds => ev(trace, "read-bounds".into()),

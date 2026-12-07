@@ -204,6 +204,7 @@ pub fn gated_attach(
     has_list: bool,
     object_flag: Option<u8>,
     descriptor_key: u32,
+    part_present: bool,
     trace: &mut Trace,
 ) {
     ev(trace, "gate-check".into());
@@ -218,7 +219,9 @@ pub fn gated_attach(
         return;
     }
     if flag & 1 != 0 {
-        ev(trace, format!("part-update:{}", descriptor_key));
+        if part_present {
+            ev(trace, format!("part-update:{}", descriptor_key));
+        }
     } else {
         ev(trace, "list-insert".into());
     }

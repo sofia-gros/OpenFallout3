@@ -31,12 +31,12 @@ pub fn save_note(
             }
         }
         1 => {
-            if payload.first().is_some() {
+            if payload.first().copied().flatten().is_some() {
                 ev(trace, "write-text:TNAM".into());
             }
         }
         2 => {
-            if payload.first().is_some() {
+            if payload.first().copied().flatten().is_some() {
                 ev(trace, format!("write-xnam:{}", texture_name_len + 1));
             }
         }
