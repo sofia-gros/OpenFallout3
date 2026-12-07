@@ -358,3 +358,6 @@ pub mod vv19_shadow_walk;
 mod vv19_tests;
 pub mod b051_staging_misc;
 pub mod b051_staging_misc2;
+
+pub mod b057_mesh_particle;
+pub mod b057_mesh_tests;
