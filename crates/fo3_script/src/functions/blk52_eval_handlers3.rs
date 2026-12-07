@@ -687,7 +687,10 @@ mod tests {
 
     #[test]
     fn fov_clamps_to_max() {
-        let params = int_params(2);
+        let params = [
+            ParameterDescriptor { parameter_type: 2 },
+            ParameterDescriptor { parameter_type: 2 },
+        ];
         let data = int_data(&[200, 90]);
         let mut offset = 0;
         let mut result = 0.0;
