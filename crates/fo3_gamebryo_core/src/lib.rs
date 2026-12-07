@@ -424,3 +424,6 @@ pub mod wvd3_bz;
 pub mod wvd3_ca;
 pub mod wvd3_cb;
 pub mod wvd3_cc;
+pub mod wvd3_cd;
+pub mod wvd3_ce;
+pub mod wvd3_cf;
