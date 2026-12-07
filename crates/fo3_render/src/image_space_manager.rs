@@ -1395,6 +1395,204 @@ impl ImageSpaceManager {
         }
     }
 
+    /// Blends two effect data sets by `blend` and pushes the results
+    /// into the manager, in the original order. A missing data set is
+    /// replaced by the shared default data set. The scale is the
+    /// interpolation of the two scale endpoints by `blend`. First the
+    /// 21 parameter bands: each band's two values are interpolated and
+    /// folded into the blended parameter block through the parameter
+    /// operation with the scale as its weight — bands 0..=13 go to the
+    /// first set, bands 14..=16 to the second set, bands 17..=20 to
+    /// the colour set. Then the tint colour and the fade colour are
+    /// interpolated, their alphas multiplied by the scale and clamped
+    /// to [0, 1], and passed to the tint and fade modifiers. The
+    /// interpolated blur radius is multiplied by the scale, clamped
+    /// to [0, 7] and raised into the highest blur radius; the
+    /// interpolated weather double-vision value is multiplied by the
+    /// scale and raised. The radial-blur centre starts at (0.5, 0.5)
+    /// per side: when a data set takes its centre from its source and
+    /// the source is present, the source is prepared and provides the
+    /// centre (for the second data set the original prepares the
+    /// FIRST source again, reproduced as written); when the flag is
+    /// clear the data set's stored centre is used. The interpolated
+    /// centre goes to the radial-blur setter with the interpolated
+    /// strength multiplied by the scale and the other four values
+    /// unscaled. The depth-of-field point starts at (0, 0) per side
+    /// with the same source pattern (here the second branch prepares
+    /// the second source), else it is the data set's origin point; the
+    /// interpolated point goes to the depth-of-field setter as the
+    /// distance and range arguments with the interpolated strength
+    /// multiplied by the scale, a zero mask constant, and the mode
+    /// taken from the first data set's object flag when `blend` is
+    /// below 0.5, else the second's. Finally the interpolated
+    /// menu blur radius is raised unscaled.
+    pub fn blend_effect_data(
+        &mut self,
+        blend: f32,
+        data_a: Option<&ImageSpaceBlendData>,
+        data_b: Option<&ImageSpaceBlendData>,
+        scale_a: f32,
+        scale_b: f32,
+        mut source_a: Option<&mut ImageSpaceEffectSource>,
+        mut source_b: Option<&mut ImageSpaceEffectSource>,
+    ) {
+        let default_data = ImageSpaceBlendData::default();
+        let data_a = data_a.unwrap_or(&default_data);
+        let data_b = data_b.unwrap_or(&default_data);
+        let scale = scale_a + (scale_b - scale_a) * blend;
+        let lerp = |a: f32, b: f32| a + (b - a) * blend;
+
+        for band in 0..21 {
+            let mut values = [0.0f32; 2];
+            for (j, value) in values.iter_mut().enumerate() {
+                *value = lerp(data_a.band_values[band][j], data_b.band_values[band][j]);
+            }
+            if band <= 13 {
+                Self::apply_parameter_operation(
+                    &mut self.blended_parameter_data,
+                    1,
+                    band,
+                    &values,
+                    scale,
+                );
+            }
+            if (14..=16).contains(&band) {
+                Self::apply_parameter_operation(
+                    &mut self.blended_parameter_data,
+                    0,
+                    band - 14,
+                    &values,
+                    scale,
+                );
+            }
+            if band >= 17 {
+                Self::apply_parameter_operation(
+                    &mut self.blended_parameter_data,
+                    3,
+                    band - 17,
+                    &values,
+                    scale,
+                );
+            }
+        }
+
+        let blend_color = |a: RgbaColor, b: RgbaColor| -> RgbaColor {
+            let mut color = RgbaColor {
+                r: lerp(a.r, b.r),
+                g: lerp(a.g, b.g),
+                b: lerp(a.b, b.b),
+                a: lerp(a.a, b.a),
+            };
+            color.a *= scale;
+            if color.a > 1.0 {
+                color.a = 1.0;
+            } else if color.a < 0.0 {
+                color.a = 0.0;
+            }
+            color
+        };
+        let mut tint = blend_color(data_a.tint_color, data_b.tint_color);
+        self.apply_tint_color_param_modifier(&mut tint);
+        let mut fade = blend_color(data_a.fade_color, data_b.fade_color);
+        self.apply_fade_color_param_modifier(&mut fade);
+
+        let radial_strength = lerp(data_a.radial_blur_strength, data_b.radial_blur_strength);
+        let radial_ramp_up = lerp(data_a.radial_blur_ramp_up, data_b.radial_blur_ramp_up);
+        let radial_start = lerp(data_a.radial_blur_start, data_b.radial_blur_start);
+        let radial_ramp_down = lerp(data_a.radial_blur_ramp_down, data_b.radial_blur_ramp_down);
+        let radial_down_start = lerp(data_a.radial_blur_down_start, data_b.radial_blur_down_start);
+        let depth_strength = lerp(
+            data_a.depth_of_field_strength,
+            data_b.depth_of_field_strength,
+        );
+
+        let mut blur_radius = lerp(data_a.blur_radius, data_b.blur_radius);
+        blur_radius *= scale;
+        if blur_radius > 7.0 {
+            blur_radius = 7.0;
+        } else if blur_radius < 0.0 {
+            blur_radius = 0.0;
+        }
+        self.raise_highest_blur_radius(blur_radius);
+        self.raise_weather_double_vision(
+            lerp(data_a.weather_double_vision, data_b.weather_double_vision) * scale,
+        );
+
+        let mut center_a = Point2 { x: 0.5, y: 0.5 };
+        let mut center_b = Point2 { x: 0.5, y: 0.5 };
+        if data_a.use_source_radial_blur_center {
+            if let Some(source) = source_a.as_deref_mut() {
+                source.prepare();
+                center_a = source.radial_blur_center;
+            }
+        }
+        if data_b.use_source_radial_blur_center {
+            if let Some(source) = source_b.as_deref_mut() {
+                if let Some(first) = source_a.as_deref_mut() {
+                    first.prepare();
+                }
+                center_b = source.radial_blur_center;
+            }
+        }
+        if !data_a.use_source_radial_blur_center {
+            center_a = data_a.radial_blur_center;
+        }
+        if !data_b.use_source_radial_blur_center {
+            center_b = data_b.radial_blur_center;
+        }
+        let center = Point2 {
+            x: lerp(center_a.x, center_b.x),
+            y: lerp(center_a.y, center_b.y),
+        };
+        self.set_radial_blur_parameters(
+            radial_strength * scale,
+            radial_ramp_up,
+            radial_start,
+            radial_ramp_down,
+            radial_down_start,
+            center,
+        );
+
+        let mut point_a = Point2::default();
+        let mut point_b = Point2::default();
+        if data_a.use_source_depth_of_field_origin {
+            if let Some(source) = source_a.as_deref_mut() {
+                source.prepare();
+                point_a = source.depth_of_field_origin;
+            }
+        }
+        if data_b.use_source_depth_of_field_origin {
+            if let Some(source) = source_b.as_deref_mut() {
+                source.prepare();
+                point_b = source.depth_of_field_origin;
+            }
+        }
+        if !data_a.use_source_depth_of_field_origin {
+            point_a = data_a.depth_of_field_origin;
+        }
+        if !data_b.use_source_depth_of_field_origin {
+            point_b = data_b.depth_of_field_origin;
+        }
+        let point = Point2 {
+            x: lerp(point_a.x, point_b.x),
+            y: lerp(point_a.y, point_b.y),
+        };
+        let uses_object = if blend < 0.5 {
+            data_a.depth_of_field_uses_object
+        } else {
+            data_b.depth_of_field_uses_object
+        };
+        self.set_depth_of_field_parameters(
+            depth_strength * scale,
+            uses_object as u32,
+            0.0,
+            point.x,
+            point.y,
+        );
+
+        self.raise_blur_radius(lerp(data_a.menu_blur_radius, data_b.menu_blur_radius));
+    }
+
     /// Finalises the accumulated modifiers: normalises the tint and
     /// fade accumulators by their alpha (when positive), restores the
     /// alpha from the tracked maxima, writes both colours into the
@@ -1676,6 +1874,106 @@ pub fn export_pass_values(source: &PassExportSource, flag: bool, globals: &mut I
     globals.exported_value_b = source.value_at_1c;
 }
 
+/// One interpolatable image-space effect data set: the values the
+/// blend step ([`ImageSpaceManager::blend_effect_data`]) interpolates
+/// between two sets and pushes into the manager. Each field stands
+/// for the data set's interpolator for that value, evaluated at the
+/// blend step's fixed evaluation point — the way interpolators are
+/// modelled throughout this module.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ImageSpaceBlendData {
+    /// The 21 parameter bands, two values each.
+    pub band_values: [[f32; 2]; 21],
+    /// The tint colour.
+    pub tint_color: RgbaColor,
+    /// The fade colour.
+    pub fade_color: RgbaColor,
+    /// The fullscreen blur radius value: scaled by the blend scale
+    /// and clamped to [0, 7] before it is raised into the manager.
+    pub blur_radius: f32,
+    /// The weather double-vision strength value: scaled by the blend
+    /// scale before it is raised into the manager.
+    pub weather_double_vision: f32,
+    /// The radial-blur strength value (scaled by the blend scale).
+    pub radial_blur_strength: f32,
+    /// The radial-blur ramp-up value.
+    pub radial_blur_ramp_up: f32,
+    /// The radial-blur start value.
+    pub radial_blur_start: f32,
+    /// The radial-blur ramp-down value.
+    pub radial_blur_ramp_down: f32,
+    /// The radial-blur down-start value.
+    pub radial_blur_down_start: f32,
+    /// The radial-blur centre used when the centre does not come from
+    /// the data set's source.
+    pub radial_blur_center: Point2,
+    /// Whether the radial-blur centre comes from the data set's
+    /// source.
+    pub use_source_radial_blur_center: bool,
+    /// The depth-of-field strength value (scaled by the blend scale).
+    pub depth_of_field_strength: f32,
+    /// The depth-of-field origin point used when the point does not
+    /// come from the data set's source.
+    pub depth_of_field_origin: Point2,
+    /// Whether the depth-of-field origin comes from the data set's
+    /// source.
+    pub use_source_depth_of_field_origin: bool,
+    /// The depth-of-field object-mode flag of this data set.
+    pub depth_of_field_uses_object: bool,
+    /// The menu-background blur radius value: raised into the manager
+    /// unscaled.
+    pub menu_blur_radius: f32,
+}
+
+impl Default for ImageSpaceBlendData {
+    fn default() -> Self {
+        Self {
+            band_values: [[0.0; 2]; 21],
+            tint_color: RgbaColor::ZERO,
+            fade_color: RgbaColor::ZERO,
+            blur_radius: 0.0,
+            weather_double_vision: 0.0,
+            radial_blur_strength: 0.0,
+            radial_blur_ramp_up: 0.0,
+            radial_blur_start: 0.0,
+            radial_blur_ramp_down: 0.0,
+            radial_blur_down_start: 0.0,
+            radial_blur_center: Point2::default(),
+            use_source_radial_blur_center: false,
+            depth_of_field_strength: 0.0,
+            depth_of_field_origin: Point2::default(),
+            use_source_depth_of_field_origin: false,
+            depth_of_field_uses_object: false,
+            menu_blur_radius: 0.0,
+        }
+    }
+}
+
+/// A source an image-space effect data set is attached to. The blend
+/// step prepares a source before reading from it, and the source
+/// provides the radial-blur centre and the depth-of-field origin
+/// point the blend step asks it for. In the original code those
+/// queries run against the context the source selects (its own
+/// context when it has one, else the shared default context); the
+/// queries themselves are modelled here as the points the source
+/// provides.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ImageSpaceEffectSource {
+    /// Set once the source has been prepared.
+    pub prepared: bool,
+    /// The radial-blur centre (screen UV) this source provides.
+    pub radial_blur_center: Point2,
+    /// The depth-of-field origin point this source provides.
+    pub depth_of_field_origin: Point2,
+}
+
+impl ImageSpaceEffectSource {
+    /// Prepares the source for its values to be read.
+    pub fn prepare(&mut self) {
+        self.prepared = true;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1835,5 +2133,103 @@ mod tests {
         project_point_to_screen(&camera, &point, &mut screen, &mut radius);
         assert_eq!(screen, Point2 { x: 0.5, y: 0.5 });
         assert_eq!(radius, 0.0);
+    }
+
+    #[test]
+    fn blend_effect_data_accumulates_highest_blur() {
+        let mut manager = ImageSpaceManager::new();
+        manager.begin_param_modifiers();
+        let mut a = ImageSpaceBlendData::default();
+        a.blur_radius = 2.0;
+        let mut b = ImageSpaceBlendData::default();
+        b.blur_radius = 6.0;
+        manager.blend_effect_data(0.5, Some(&a), Some(&b), 1.0, 1.0, None, None);
+        // Interpolated 4.0, scale 1.0, inside [0, 7]: raised.
+        assert_eq!(manager.double_vision_strength, 4.0);
+        // A later blend with a smaller radius must not lower the
+        // accumulated maximum.
+        let mut small = ImageSpaceBlendData::default();
+        small.blur_radius = 1.0;
+        manager.blend_effect_data(0.0, Some(&small), Some(&small), 1.0, 1.0, None, None);
+        assert_eq!(manager.double_vision_strength, 4.0);
+        // The scaled radius is clamped to 7.
+        let mut big = ImageSpaceBlendData::default();
+        big.blur_radius = 20.0;
+        manager.blend_effect_data(0.0, Some(&big), Some(&big), 1.0, 1.0, None, None);
+        assert_eq!(manager.double_vision_strength, 7.0);
+    }
+
+    #[test]
+    fn blend_effect_data_bands_and_colors() {
+        let mut manager = ImageSpaceManager::new();
+        manager.begin_param_modifiers();
+        manager.blended_parameter_data.first[0] = 2.0;
+        let mut a = ImageSpaceBlendData::default();
+        a.band_values[0] = [2.0, 1.0];
+        a.tint_color = RgbaColor { r: 1.0, g: 0.0, b: 0.0, a: 0.5 };
+        let mut b = ImageSpaceBlendData::default();
+        b.band_values[0] = [2.0, 1.0];
+        b.tint_color = RgbaColor { r: 0.0, g: 0.0, b: 1.0, a: 1.0 };
+        manager.blend_effect_data(0.5, Some(&a), Some(&b), 1.0, 1.0, None, None);
+        // Band 0 folds [2, 1] into word 2.0: folded = 1 + 2 * 2 = 5,
+        // word = 2 - (2 - 5) * 1 = 5.
+        assert_eq!(manager.blended_parameter_data.first[0], 5.0);
+        // Interpolated tint (0.5, 0, 0.5, 0.75), alpha under the clamp;
+        // the tint modifier premultiplies and accumulates.
+        assert_eq!(manager.partial_render_blend, 0.75);
+        assert_eq!(
+            manager.modifier_color,
+            RgbaColor { r: 0.375, g: 0.0, b: 0.375, a: 0.75 }
+        );
+    }
+
+    #[test]
+    fn blend_effect_data_sources_and_menu_blur() {
+        let mut manager = ImageSpaceManager::new();
+        manager.begin_param_modifiers();
+        let mut a = ImageSpaceBlendData::default();
+        a.use_source_radial_blur_center = true;
+        a.radial_blur_strength = 1.0;
+        a.depth_of_field_strength = 2.0;
+        a.use_source_depth_of_field_origin = true;
+        a.depth_of_field_uses_object = true;
+        a.menu_blur_radius = 3.0;
+        let mut source = ImageSpaceEffectSource {
+            prepared: false,
+            radial_blur_center: Point2 { x: 0.25, y: 0.75 },
+            depth_of_field_origin: Point2 { x: 10.0, y: 20.0 },
+        };
+        manager.blend_effect_data(
+            0.25,
+            Some(&a),
+            None,
+            1.0,
+            1.0,
+            Some(&mut source),
+            None,
+        );
+        assert!(source.prepared);
+        // Blend 0.25 of the way from A's centre to the default data
+        // set's stored centre (0, 0).
+        assert_eq!(manager.radial_blur_center, Point2 { x: 0.1875, y: 0.5625 });
+        // Blend below 0.5 takes the first data set's object flag as
+        // the mode (1); the origin defaults to A's stored point
+        // interpolated toward (0, 0), stored crossed by the setter.
+        assert_eq!(manager.depth_of_field_mode, 1);
+        assert_eq!(manager.depth_of_field_mask_constant, 7.5);
+        assert_eq!(manager.depth_of_field_distance, 15.0);
+        assert_eq!(manager.depth_of_field_range, 0.0);
+        // The menu blur radius is raised unscaled: the interpolated
+        // value 3.0 toward the default set's 0.0 at blend 0.25.
+        assert_eq!(manager.menu_background_blend_value, 2.25);
+    }
+
+    #[test]
+    fn blend_effect_data_missing_sets_use_default() {
+        let mut manager = ImageSpaceManager::new();
+        manager.begin_param_modifiers();
+        manager.blend_effect_data(0.5, None, None, 1.0, 1.0, None, None);
+        assert_eq!(manager.double_vision_strength, 0.0);
+        assert_eq!(manager.menu_background_blend_value, 0.0);
     }
 }
