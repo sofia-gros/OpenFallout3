@@ -437,3 +437,6 @@ pub mod wvd3_cm;
 pub mod wvd3_cn;
 pub mod wvd3_co;
 pub mod wvd3_cp;
+pub mod wvd3_cq;
+pub mod wvd3_cr;
+pub mod wvd3_cs;
