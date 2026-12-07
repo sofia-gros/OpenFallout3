@@ -113,22 +113,28 @@ pub fn attach_bolt_property(
 }
 
 /// 遠景樹シェーダのプログラム選択。引数 0x236 では第 1 スロット、
-/// 0x237 では第 2 スロットを現在値として記録し、保持スロットの
-/// 差し替え結果を返す。それ以外では何もしない。
+/// 0x237 では第 2 スロットを現在値として記録する。どちらの場合も
+/// バインド済みプログラムスロットは保持プログラムで差し替えられ、
+/// その差し替え結果 (保持プログラムそのもの) が返る。
+/// それ以外では何もしない (原典の既定分岐は戻り値未定義のため対象外)。
 pub fn distant_tree_select_program(
     code: u32,
     slot_a: i32,
     slot_b: i32,
+    program: i32,
+    bound_program: &mut i32,
     current: &mut i32,
 ) -> Option<i32> {
     match code {
         0x236 => {
             *current = slot_a;
-            Some(slot_a)
+            *bound_program = program;
+            Some(program)
         }
         0x237 => {
             *current = slot_b;
-            Some(slot_b)
+            *bound_program = program;
+            Some(program)
         }
         _ => None,
     }
@@ -178,25 +184,30 @@ pub struct LightInput {
     pub ambient_b: [f32; 3],
 }
 
-/// 遠景樹の照明定数を計算する。既定色は呼び出し側のシーム値を使う。
+/// 遠景樹の照明で使う既定色 (原典バイナリで実測した 4 成分値)。
+/// 霧の零分岐の霧色と、モード 15 の環境色 2・方向色に複写される。
+pub const DISTANT_TREE_DEFAULT_COLOR: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
+
+/// 光源方向の正規化で使う長さの閾値 (原典バイナリで実測した
+/// 単精度値。ビット列で指定し、10 進リテラルの丸めを避ける)。
+pub const DISTANT_TREE_NORMALISE_THRESHOLD: f32 = f32::from_bits(0x358637BD);
+
+/// 遠景樹の照明定数を、既存の状態へ書き込む形で計算する。
+/// 霧が無ければ霧パラメータと霧色には触れず、光源が無ければ
+/// 環境色と方向色には触れない (原典は不在時に既定値で埋めない)。
+/// 光源方向の正規化は原典の形: 長さが閾値を超えれば逆数を掛け、
+/// そうでなければ零ベクトルになる。長さと閾値の比較は単精度で行う。
 pub fn distant_tree_lighting(
+    out: &mut LightingConstants,
     fog: Option<FogInput>,
     mode_is_15: bool,
     mode15_ambient: [f32; 4],
-    default_color: [f32; 4],
     light: Option<LightInput>,
-) -> LightingConstants {
-    let mut out = LightingConstants {
-        fog_params: [0.0; 4],
-        fog_color: default_color,
-        ambient_a: default_color,
-        ambient_b: default_color,
-        direction_color: default_color,
-    };
+) {
     if let Some(fog) = fog {
         if fog.end == 0.0 && fog.start == 0.0 {
             out.fog_params = [500000.0, 0.0, fog.power, 0.0];
-            out.fog_color = default_color;
+            out.fog_color = DISTANT_TREE_DEFAULT_COLOR;
         } else {
             out.fog_params = [fog.end, fog.end - fog.start, fog.power, 0.0];
             out.fog_color = [fog.color[0], fog.color[1], fog.color[2], 1.0];
@@ -204,48 +215,72 @@ pub fn distant_tree_lighting(
     }
     if mode_is_15 {
         out.ambient_a = mode15_ambient;
-        out.ambient_b = default_color;
-        out.direction_color = default_color;
-        return out;
+        out.ambient_b = DISTANT_TREE_DEFAULT_COLOR;
+        out.direction_color = DISTANT_TREE_DEFAULT_COLOR;
+        return;
     }
     if let Some(light) = light {
         let len = (light.direction[0] * light.direction[0]
             + light.direction[1] * light.direction[1]
             + light.direction[2] * light.direction[2])
             .sqrt();
-        let dir = [
-            light.direction[0] / len,
-            light.direction[1] / len,
-            light.direction[2] / len,
-        ];
+        let dir = if len > DISTANT_TREE_NORMALISE_THRESHOLD {
+            let inv = 1.0 / len;
+            [
+                light.direction[0] * inv,
+                light.direction[1] * inv,
+                light.direction[2] * inv,
+            ]
+        } else {
+            [0.0; 3]
+        };
         out.ambient_a = [light.ambient_a[0], light.ambient_a[1], light.ambient_a[2], 1.0];
         out.ambient_b = [light.ambient_b[0], light.ambient_b[1], light.ambient_b[2], 1.0];
         out.direction_color = [-dir[0], -dir[1], -dir[2], 1.0];
     }
-    out
 }
 
-/// 粒子 1 件 (x, y, z, 濃度に相当する 4 成分)。
-pub type Particle = [f32; 4];
+/// 粒子 1 件の記録 (32 バイト)。浮動小数 4 成分 (y, x, 濃度, z の
+/// 順に格納) の後に整数フィールド 4 件が続く。原典の複製は記録全体を
+/// そのまま移すため、整数フィールドも含めて保持する。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ParticleRecord {
+    /// 第 1 成分 (y)。
+    pub y: f32,
+    /// 第 2 成分 (x)。
+    pub x: f32,
+    /// 第 3 成分 (濃度)。
+    pub scalar: f32,
+    /// 第 4 成分 (z)。
+    pub z: f32,
+    /// 残りの整数フィールド 4 件。
+    pub extra: [i32; 4],
+}
 
-/// 粒子データの複製。元の有効数だけをコピーし、残りの枠は
-/// (0, 0, -100000, 0) の順序で成分を埋める (第 2 成分、第 1 成分、
-/// 第 4 成分、第 3 成分の順に代入される原典の順序を値で再現)。
-/// 最大数は描画レベルが 2 以上なら 114、そうでなければ 40。
+/// 粒子データの複製。元の有効数だけ記録全体をコピーし、残りの枠は
+/// 浮動小数成分だけを (0, 0, -100000, 0) で埋める (y, x, 濃度, z の
+/// 順に代入される原典の順序を再現。整数フィールドには触れない)。
+/// 最大数は共有キャッシュで決まる: キャッシュが 0 のときだけ
+/// 描画レベルから決め直し (2 以上なら 114、そうでなければ 40)、
+/// 最初の呼び出しの値が以後も使われる。
 pub fn copy_particles_from_source(
-    dest: &mut [Particle],
-    source: &[Particle],
+    dest: &mut [ParticleRecord],
+    source: &[ParticleRecord],
     renderer_level: u32,
+    max_particles_cache: &mut u32,
 ) {
     let active = source.len().min(dest.len());
     dest[..active].copy_from_slice(&source[..active]);
-    let max = if renderer_level >= 2 { 114 } else { 40 };
+    if *max_particles_cache == 0 {
+        *max_particles_cache = if renderer_level >= 2 { 114 } else { 40 };
+    }
+    let max = *max_particles_cache as usize;
     let mut i = active;
     while i < max && i < dest.len() {
-        dest[i][1] = 0.0;
-        dest[i][0] = 0.0;
-        dest[i][3] = -100000.0;
-        dest[i][2] = 0.0;
+        dest[i].y = 0.0;
+        dest[i].x = 0.0;
+        dest[i].scalar = -100000.0;
+        dest[i].z = 0.0;
         i += 1;
     }
 }

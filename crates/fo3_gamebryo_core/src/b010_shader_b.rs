@@ -177,21 +177,165 @@ mod tests {
     #[test]
     fn distant_tree_program_codes() {
         let mut cur = 0;
-        assert_eq!(distant_tree_select_program(0x236, 11, 22, &mut cur), Some(11));
+        let mut bound = 0;
+        // どちらのコードでも、返るのは保持プログラムで差し替えられた値。
+        assert_eq!(
+            distant_tree_select_program(0x236, 11, 22, 77, &mut bound, &mut cur),
+            Some(77)
+        );
         assert_eq!(cur, 11);
-        assert_eq!(distant_tree_select_program(0x237, 11, 22, &mut cur), Some(22));
-        assert_eq!(distant_tree_select_program(0x100, 11, 22, &mut cur), None);
+        assert_eq!(bound, 77);
+        assert_eq!(
+            distant_tree_select_program(0x237, 11, 22, 88, &mut bound, &mut cur),
+            Some(88)
+        );
+        assert_eq!(cur, 22);
+        assert_eq!(bound, 88);
+        assert_eq!(
+            distant_tree_select_program(0x100, 11, 22, 99, &mut bound, &mut cur),
+            None
+        );
+        assert_eq!(bound, 88);
+    }
+
+    fn blank_particle() -> ParticleRecord {
+        ParticleRecord { y: 9.0, x: 9.0, scalar: 9.0, z: 9.0, extra: [9; 4] }
+    }
+
+    fn filled_particle() -> ParticleRecord {
+        ParticleRecord { y: 0.0, x: 0.0, scalar: -100000.0, z: 0.0, extra: [9; 4] }
     }
 
     #[test]
     fn particle_fill_literals() {
-        let mut dest = vec![[9.0; 4]; 50];
-        let src = vec![[1.0, 2.0, 3.0, 4.0]];
-        copy_particles_from_source(&mut dest, &src, 1);
-        assert_eq!(dest[0], [1.0, 2.0, 3.0, 4.0]);
-        assert_eq!(dest[1], [0.0, 0.0, 0.0, -100000.0]);
-        assert_eq!(dest[39], [0.0, 0.0, 0.0, -100000.0]);
-        assert_eq!(dest[40], [9.0; 4]);
+        let mut dest = vec![blank_particle(); 50];
+        let src = vec![ParticleRecord {
+            y: 1.0,
+            x: 2.0,
+            scalar: 3.0,
+            z: 4.0,
+            extra: [5, 6, 7, 8],
+        }];
+        let mut cache = 0;
+        copy_particles_from_source(&mut dest, &src, 1, &mut cache);
+        // 有効な記録は整数フィールドまで含めて全体が複製される。
+        assert_eq!(dest[0], src[0]);
+        // 残りの枠は浮動小数成分だけが埋まり、整数フィールドは残る。
+        assert_eq!(dest[1], filled_particle());
+        assert_eq!(dest[39], filled_particle());
+        assert_eq!(dest[40], blank_particle());
+        assert_eq!(cache, 40);
+    }
+
+    #[test]
+    fn particle_max_cache_first_call_wins() {
+        let mut dest = vec![blank_particle(); 120];
+        let src: Vec<ParticleRecord> = Vec::new();
+        let mut cache = 0;
+        // 最初の呼び出し (レベル 1) で上限 40 がキャッシュされる。
+        copy_particles_from_source(&mut dest, &src, 1, &mut cache);
+        assert_eq!(dest[39], filled_particle());
+        assert_eq!(dest[40], blank_particle());
+        // 2 回目にレベル 2 で呼んでも、キャッシュ済みの 40 が使われる。
+        let mut dest2 = vec![blank_particle(); 120];
+        copy_particles_from_source(&mut dest2, &src, 2, &mut cache);
+        assert_eq!(dest2[39], filled_particle());
+        assert_eq!(dest2[40], blank_particle());
+        assert_eq!(cache, 40);
+    }
+
+    fn sentinel_lighting() -> LightingConstants {
+        LightingConstants {
+            fog_params: [1.0; 4],
+            fog_color: [2.0; 4],
+            ambient_a: [3.0; 4],
+            ambient_b: [4.0; 4],
+            direction_color: [5.0; 4],
+        }
+    }
+
+    #[test]
+    fn lighting_absent_inputs_leave_state_untouched() {
+        let mut out = sentinel_lighting();
+        distant_tree_lighting(&mut out, None, false, [8.0; 4], None);
+        assert_eq!(out, sentinel_lighting());
+    }
+
+    #[test]
+    fn lighting_fog_and_light_paths() {
+        let mut out = sentinel_lighting();
+        let fog = FogInput { start: 10.0, end: 30.0, color: [0.1, 0.2, 0.3], power: 2.0 };
+        let light = LightInput {
+            direction: [0.0, 3.0, 4.0],
+            ambient_a: [0.4, 0.5, 0.6],
+            ambient_b: [0.7, 0.8, 0.9],
+        };
+        distant_tree_lighting(&mut out, Some(fog), false, [8.0; 4], Some(light));
+        assert_eq!(out.fog_params, [30.0, 20.0, 2.0, 0.0]);
+        assert_eq!(out.fog_color, [0.1, 0.2, 0.3, 1.0]);
+        assert_eq!(out.ambient_a, [0.4, 0.5, 0.6, 1.0]);
+        assert_eq!(out.ambient_b, [0.7, 0.8, 0.9, 1.0]);
+        // 長さ 5 > 閾値: 逆数を掛けて正規化し、反転させる。
+        assert_eq!(out.direction_color, [0.0, -0.6, -0.8, 1.0]);
+    }
+
+    #[test]
+    fn lighting_constants_are_the_proven_values() {
+        // 閾値はビット列で固定し、既定色は (0, 0, 0, 1) に固定する。
+        assert_eq!(DISTANT_TREE_NORMALISE_THRESHOLD.to_bits(), 0x358637BD);
+        assert_eq!(DISTANT_TREE_DEFAULT_COLOR, [0.0, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn lighting_fog_zero_uses_default_color() {
+        let mut out = sentinel_lighting();
+        let fog = FogInput { start: 0.0, end: 0.0, color: [0.1, 0.2, 0.3], power: 2.0 };
+        distant_tree_lighting(&mut out, Some(fog), false, [8.0; 4], None);
+        assert_eq!(out.fog_params, [500000.0, 0.0, 2.0, 0.0]);
+        assert_eq!(out.fog_color, [0.0, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn lighting_normalise_just_above_threshold_takes_reciprocal() {
+        let mut out = sentinel_lighting();
+        let light = LightInput {
+            direction: [0.0, 3.0e-6, 4.0e-6],
+            ambient_a: [0.4, 0.5, 0.6],
+            ambient_b: [0.7, 0.8, 0.9],
+        };
+        distant_tree_lighting(&mut out, None, false, [8.0; 4], Some(light));
+        // 長さ 5e-6 は閾値 (約 1e-6) を超えるため逆数分岐を取り、
+        // 正規化した方向 (0, 0.6, 0.8) の反転になる (近似比較)。
+        assert!(out.direction_color[0].abs() < 1.0e-6);
+        assert!((out.direction_color[1] + 0.6).abs() < 1.0e-5);
+        assert!((out.direction_color[2] + 0.8).abs() < 1.0e-5);
+        assert_eq!(out.direction_color[3], 1.0);
+    }
+
+    #[test]
+    fn lighting_normalise_below_threshold_zeroes_direction() {
+        let mut out = sentinel_lighting();
+        let light = LightInput {
+            direction: [0.0, 3.0e-7, 4.0e-7],
+            ambient_a: [0.4, 0.5, 0.6],
+            ambient_b: [0.7, 0.8, 0.9],
+        };
+        distant_tree_lighting(&mut out, None, false, [8.0; 4], Some(light));
+        // 長さ 5e-7 は閾値 (約 1e-6) を超えないため方向は零になる。
+        assert_eq!(out.direction_color, [0.0, 0.0, 0.0, 1.0]);
+        // 霧が無いので霧側には触れない。
+        assert_eq!(out.fog_params, [1.0; 4]);
+        assert_eq!(out.fog_color, [2.0; 4]);
+    }
+
+    #[test]
+    fn lighting_mode15_uses_default_for_ambient_pair() {
+        let mut out = sentinel_lighting();
+        distant_tree_lighting(&mut out, None, true, [8.0; 4], None);
+        assert_eq!(out.ambient_a, [8.0; 4]);
+        assert_eq!(out.ambient_b, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(out.direction_color, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(out.fog_params, [1.0; 4]);
     }
 
     #[test]
