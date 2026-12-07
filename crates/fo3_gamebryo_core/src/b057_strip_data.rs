@@ -284,16 +284,60 @@ pub fn save_strip(d: &StripData, base_save_calls: &mut usize) -> (Vec<u8>, usize
 }
 
 /// 表示用文字列列を作る。まず基本列（シームで渡される基本クラスの
-/// 文字列列）を入れ、そのあと型名と 4 フィールドを追加する。
-/// 84・88 は浮動小数として整形する（保存形はビット列の u32）。
+/// 文字列列）を入れ、そのあと型名ヘッダと 4 フィールドを追加する。
+/// 各要素は整形ヘルパーがラベル文字列を受けて作る形で、書式は
+/// ヘルパー側の定数どおり: ヘッダは「--- 名前 ---」、+0x80 の u16 は
+/// 「ラベル = 値」、+0x84・+0x88 の浮動小数は C の %g 書式
+/// （保存形はビット列の u32 なので読み戻してから整形する）、
+/// +0x8c のバイトは 0 かどうかで true / false の文字列になる。
 pub fn append_strip_strings(d: &StripData, base_strings: &[String], rtti_name: &str) -> Vec<String> {
     let mut out = base_strings.to_vec();
-    out.push(rtti_name.to_string());
-    out.push(format!("m80 = {}", d.f80));
-    out.push(format!("m84 = {}", f32::from_bits(d.f84)));
-    out.push(format!("m88 = {}", f32::from_bits(d.f88)));
-    out.push(format!("m8c = {}", d.f8c));
+    out.push(format!("--- {} ---", rtti_name));
+    out.push(format!("usMaxPointCount = {}", d.f80));
+    out.push(format!("fStartCapSize = {}", format_viewer_float_g(f32::from_bits(d.f84))));
+    out.push(format!("fEndCapSize = {}", format_viewer_float_g(f32::from_bits(d.f88))));
+    out.push(format!("bDoZPrePass = {}", if d.f8c != 0 { "true" } else { "false" }));
     out
+}
+
+/// 浮動小数点数を C の %g 書式（有効数字 6 桁、末尾ゼロ除去、
+/// 指数は符号付き 3 桁最小）へ変換する。
+fn format_viewer_float_g(value: f32) -> String {
+    let value = value as f64;
+    if value == 0.0 {
+        return if value.is_sign_negative() {
+            "-0".to_string()
+        } else {
+            "0".to_string()
+        };
+    }
+    if !value.is_finite() {
+        return format!("{}", value);
+    }
+    let scientific = format!("{:.5e}", value);
+    let (mantissa_text, exponent_text) = scientific
+        .split_once('e')
+        .expect("scientific notation contains exponent");
+    let exponent: i32 = exponent_text.parse().expect("exponent is numeric");
+    if (-4..6).contains(&exponent) {
+        let decimals = (5 - exponent) as usize;
+        let fixed = format!("{:.*}", decimals, value);
+        trim_format_trailing_zeros(fixed)
+    } else {
+        let mantissa = trim_format_trailing_zeros(mantissa_text.to_string());
+        let sign = if exponent < 0 { "-" } else { "+" };
+        format!("{}e{}{:03}", mantissa, sign, exponent.abs())
+    }
+}
+
+/// 固定小数文字列の末尾ゼロと小数点を除去する。
+fn trim_format_trailing_zeros(text: String) -> String {
+    if text.contains('.') {
+        let trimmed = text.trim_end_matches('0').trim_end_matches('.');
+        trimmed.to_string()
+    } else {
+        text
+    }
 }
 
 /// 型情報オブジェクトへの参照を返す（静的 RTTI オブジェクトそのもの）。

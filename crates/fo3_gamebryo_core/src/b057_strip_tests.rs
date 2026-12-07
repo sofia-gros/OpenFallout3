@@ -1,4 +1,4 @@
-// B057 ストリップデータ分のテスト（b057_tests.rs からストリップ分のみ抽出、本文は e21edfe と同一）。
+// B057 ストリップデータ分のテスト（b057_tests.rs からストリップ分のみ抽出、本文は e21edfe と同一（ただし表示文字列テスト2件は VV-41 修正形 afc7fdb の本文と同一））。
 
 #[cfg(test)]
 mod tests {
@@ -94,13 +94,34 @@ mod tests {
     }
 
     #[test]
-    fn 表示文字列は基本列のあとに浮動小数で続く() {
+    fn 表示文字列は基本列のあとに整形済み要素が続く() {
         let d = StripData { f80: 3, f84: 1.5f32.to_bits(), f88: 0, f8c: 1, ..Default::default() };
         let out = append_strip_strings(&d, &["base".to_string()], "BSStripPSysData");
         assert_eq!(out[0], "base");
-        assert_eq!(out[1], "BSStripPSysData");
-        assert_eq!(out[3], "m84 = 1.5");
+        assert_eq!(out[1], "--- BSStripPSysData ---");
+        assert_eq!(out[2], "usMaxPointCount = 3");
+        assert_eq!(out[3], "fStartCapSize = 1.5");
+        assert_eq!(out[4], "fEndCapSize = 0");
+        assert_eq!(out[5], "bDoZPrePass = true");
         assert_eq!(strip_rtti().name(), "BSStripPSysData");
+    }
+
+    #[test]
+    fn 表示文字列は偽フラグと小数と指数を原典書式で出す() {
+        let d = StripData {
+            f80: 65535,
+            f84: 0.25f32.to_bits(),
+            f88: 1.0e20f32.to_bits(),
+            f8c: 0,
+            ..Default::default()
+        };
+        let out = append_strip_strings(&d, &[], "BSStripPSysData");
+        assert_eq!(out.len(), 5);
+        assert_eq!(out[0], "--- BSStripPSysData ---");
+        assert_eq!(out[1], "usMaxPointCount = 65535");
+        assert_eq!(out[2], "fStartCapSize = 0.25");
+        assert_eq!(out[3], "fEndCapSize = 1e+020");
+        assert_eq!(out[4], "bDoZPrePass = false");
     }
 
     #[test]
