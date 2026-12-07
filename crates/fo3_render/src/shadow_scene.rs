@@ -2121,40 +2121,258 @@ pub struct LightContainerNode {
 }
 
 /// Search object for the eligibility pass.
-#[derive(Debug, Default)]
-pub struct EligibilitySource {
+#[derive(Debug)]
+pub struct EligibilitySource<J: EligibilityJudge> {
     /// Acceptance threshold compared against the target's state.
     pub threshold: u16,
-    pub inner: Option<EligibilityInner>,
+    pub inner: Option<EligibilityInner<J>>,
 }
 
 /// Inner record of an eligibility source, holding the target object.
-#[derive(Debug, Default)]
-pub struct EligibilityInner {
-    pub object: EligibilityObject,
+#[derive(Debug)]
+pub struct EligibilityInner<J: EligibilityJudge> {
+    pub object: EligibilityObject<J>,
 }
 
-/// Object judged by the eligibility pass.
-#[derive(Debug, Default)]
-pub struct EligibilityObject {
+/// Object judged by the eligibility pass. Its two tests are virtual in
+/// the original: the acceptance test sits at vtable offset 0x9c and the
+/// frustum test at vtable offset 0xa0, and the decompiled record models
+/// the class only as an unnamed stand-in with those two slots, so the
+/// port dispatches them through the `EligibilityJudge` trait — the same
+/// form this codebase uses for other virtual dispatch — and the calls
+/// happen at the original call points.
+pub struct EligibilityObject<J: EligibilityJudge> {
     pub state: u32,
-    /// Result of the object's acceptance test callback.
-    pub test_accepts: bool,
+    /// The object's test implementation (its vtable, in the original).
+    pub judge: J,
+}
+
+impl<J: EligibilityJudge> std::fmt::Debug for EligibilityObject<J> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EligibilityObject")
+            .field("state", &self.state)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The judged object's virtual test interface: the acceptance test
+/// (vtable offset 0x9c, called with the target's payload) and the
+/// frustum test (vtable offset 0xa0, called with a clip frustum built
+/// from a check-list entry and the pass point).
+pub trait EligibilityJudge {
+    /// Acceptance test: decides whether the judged object accepts the
+    /// target carrying this payload.
+    fn acceptance_test(&self, payload: &EligibilityPayload) -> bool;
+    /// Frustum test: decides whether the judged object intersects the
+    /// given clip frustum.
+    fn frustum_test(&self, frustum: &ClipFrustum) -> bool;
 }
 
 /// Target judged by the eligibility pass.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct EligibilityTarget {
     pub target_type: u32,
+    /// Payload handed to the judged object's acceptance test (the
+    /// target word the original passes by pointer from target + 0x2c).
+    pub payload: EligibilityPayload,
 }
 
-/// One entry of the eligibility pass's check list.
+/// Payload of a target judged by the eligibility pass.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct EligibilityListItem {
+pub struct EligibilityPayload {
+    pub word: u32,
+}
+
+/// A plane of a clip frustum: a normal and the constant the signed
+/// distance is measured against (distance = normal · point - constant).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ClipPlane {
+    pub normal: Vec3,
+    pub constant: f32,
+}
+
+impl ClipPlane {
+    /// Builds the plane through three points: the normal is the cross
+    /// product of the edge from the first to the second point with the
+    /// edge from the second to the third, and the constant is the
+    /// normal dotted with the first point.
+    pub fn from_points(a: Vec3, b: Vec3, c: Vec3) -> Self {
+        let edge1 = b - a;
+        let edge2 = c - b;
+        let normal = edge1.cross(edge2);
+        ClipPlane {
+            normal,
+            constant: normal.dot(a),
+        }
+    }
+
+    /// Signed distance of a point from the plane.
+    pub fn distance(&self, point: Vec3) -> f32 {
+        self.normal.dot(point) - self.constant
+    }
+
+    /// Which side of the plane a point lies on: 2 when the distance is
+    /// negative, 1 when positive, 0 when exactly zero.
+    pub fn which_side(&self, point: Vec3) -> u32 {
+        let distance = self.distance(point);
+        if distance < 0.0 {
+            2
+        } else if distance > 0.0 {
+            1
+        } else {
+            0
+        }
+    }
+}
+
+/// A clip frustum record: six planes plus the mask of active planes.
+/// A freshly initialised record has all six planes active (mask 0x3f);
+/// the frustum build then writes planes 0, 2, 3, 4 and 5 and clears
+/// the active bits of the planes it does not use.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClipFrustum {
+    pub planes: [ClipPlane; 6],
+    pub active_planes: u32,
+}
+
+impl ClipFrustum {
+    /// The record initialiser: default planes, every plane active.
+    pub fn new() -> Self {
+        ClipFrustum {
+            planes: [ClipPlane::default(); 6],
+            active_planes: 0x3f,
+        }
+    }
+}
+
+impl Default for ClipFrustum {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// One entry of the eligibility pass's check list: a rectangle clip
+/// (centre, half extents and orientation) that can build the clip
+/// frustum of a pass point. The frustum and corner results are cached
+/// against the last point seen while the clip is unchanged.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RectangleClip {
     /// Only entries of item type 1 take part in the plane check.
     pub item_type: u32,
-    /// Whether the state-and-plane check passes for this entry.
-    pub check_passes: bool,
+    pub center: Vec3,
+    pub half_width: f32,
+    pub half_height: f32,
+    /// Orientation as a row-major 3x3 matrix applied to column vectors.
+    pub rotation: [[f32; 3]; 3],
+    /// Edge-open flags: a set flag deactivates the corresponding
+    /// frustum side plane (planes 2..5) in the frustum build.
+    pub edge_open: [bool; 4],
+    cached_corners: [Vec3; 4],
+    cached_frustum: ClipFrustum,
+    cached_position: Vec3,
+    /// Whether the cached corners and frustum are stale.
+    pub dirty: bool,
+}
+
+impl Default for RectangleClip {
+    fn default() -> Self {
+        RectangleClip {
+            item_type: 0,
+            center: Vec3::ZERO,
+            half_width: 0.0,
+            half_height: 0.0,
+            rotation: [[0.0; 3]; 3],
+            edge_open: [false; 4],
+            cached_corners: [Vec3::ZERO; 4],
+            cached_frustum: ClipFrustum::new(),
+            cached_position: Vec3::ZERO,
+            dirty: true,
+        }
+    }
+}
+
+impl RectangleClip {
+    fn rotate(&self, vector: Vec3) -> Vec3 {
+        Vec3::new(
+            self.rotation[0][0] * vector.x
+                + self.rotation[0][1] * vector.y
+                + self.rotation[0][2] * vector.z,
+            self.rotation[1][0] * vector.x
+                + self.rotation[1][1] * vector.y
+                + self.rotation[1][2] * vector.z,
+            self.rotation[2][0] * vector.x
+                + self.rotation[2][1] * vector.y
+                + self.rotation[2][2] * vector.z,
+        )
+    }
+
+    /// The clip's four corners: while the clip is unchanged the cached
+    /// corners are returned; otherwise they are recomputed as the
+    /// centre plus and minus the rotated half-width and half-height
+    /// axes, in the order (+w +h), (+w -h), (-w -h), (-w +h).
+    pub fn corners(&mut self) -> [Vec3; 4] {
+        if !self.dirty {
+            return self.cached_corners;
+        }
+        let horizontal = self.rotate(Vec3::new(self.half_width, 0.0, 0.0));
+        let vertical = self.rotate(Vec3::new(0.0, 0.0, self.half_height));
+        let mut out = [Vec3::ZERO; 4];
+        out[3] = self.center - horizontal + vertical;
+        out[2] = self.center - horizontal - vertical;
+        out[1] = self.center + horizontal - vertical;
+        out[0] = self.center + horizontal + vertical;
+        self.cached_corners = out;
+        self.dirty = false;
+        out
+    }
+
+    /// Builds the clip frustum of a point into the record: the frustum
+    /// through the point and the clip's corners. When the clip is
+    /// unchanged and the point matches the cached one, the cached
+    /// frustum is copied instead. Plane 0 is the clip's own plane
+    /// (wound towards the point), planes 2..5 run from each corner
+    /// pair through the point, plane 1 is never written and its active
+    /// bit is always cleared, and each set edge-open flag clears the
+    /// active bit of its side plane.
+    pub fn build_frustum(&mut self, point: Vec3, frustum: &mut ClipFrustum) {
+        if !self.dirty && point == self.cached_position {
+            *frustum = self.cached_frustum;
+            return;
+        }
+        let corners = self.corners();
+        frustum.active_planes = 0x3f;
+        frustum.planes[0] = ClipPlane::from_points(corners[0], corners[1], corners[2]);
+        if frustum.planes[0].which_side(point) != 1 {
+            frustum.planes[0] = ClipPlane::from_points(corners[0], corners[1], corners[2]);
+            frustum.active_planes &= !2;
+            frustum.planes[2] = ClipPlane::from_points(corners[0], corners[1], point);
+            frustum.planes[3] = ClipPlane::from_points(corners[2], corners[3], point);
+            frustum.planes[4] = ClipPlane::from_points(corners[3], corners[0], point);
+            frustum.planes[5] = ClipPlane::from_points(corners[1], corners[2], point);
+        } else {
+            frustum.planes[0] = ClipPlane::from_points(corners[1], corners[0], corners[2]);
+            frustum.active_planes &= !2;
+            frustum.planes[2] = ClipPlane::from_points(corners[1], corners[0], point);
+            frustum.planes[3] = ClipPlane::from_points(corners[3], corners[2], point);
+            frustum.planes[4] = ClipPlane::from_points(corners[0], corners[3], point);
+            frustum.planes[5] = ClipPlane::from_points(corners[2], corners[1], point);
+        }
+        if self.edge_open[0] {
+            frustum.active_planes &= !4;
+        }
+        if self.edge_open[1] {
+            frustum.active_planes &= !8;
+        }
+        if self.edge_open[2] {
+            frustum.active_planes &= !0x10;
+        }
+        if self.edge_open[3] {
+            frustum.active_planes &= !0x20;
+        }
+        self.cached_position = point;
+        self.cached_frustum = *frustum;
+        self.dirty = false;
+    }
 }
 
 /// Cull process state for the scene cull pass.
@@ -2748,36 +2966,372 @@ pub fn create_shadow_light(
     entry
 }
 
+/// State-and-plane check for one check-list entry: targets of type 3
+/// or 1 pass at once. Otherwise, when an entry is present, a fresh clip
+/// frustum record is initialised, the entry builds the frustum of the
+/// pass point into it, and the judged object (reached through the
+/// source's inner record, as in the eligibility pass) frustum-tests
+/// the record; when the test succeeds the object's state is set to 2
+/// and the check fails. All other paths pass.
+pub fn check_proc_state_and_plane<J: EligibilityJudge>(
+    source: &mut EligibilitySource<J>,
+    point: Vec3,
+    target: &EligibilityTarget,
+    item: Option<&mut RectangleClip>,
+) -> bool {
+    if target.target_type == 3 || target.target_type == 1 {
+        return true;
+    }
+    if let Some(item) = item {
+        let mut record = ClipFrustum::new();
+        item.build_frustum(point, &mut record);
+        // The original dereferences the source's object chain
+        // unconditionally here; the eligibility pass, the only caller,
+        // has already established that the chain exists.
+        if let Some(inner) = &mut source.inner {
+            let object = &mut inner.object;
+            if object.judge.frustum_test(&record) {
+                object.state = 2;
+                return false;
+            }
+        }
+    }
+    true
+}
+
 /// Eligibility pass over a search target: when the target type is not 1
 /// or 3, the judged object's state is zero, and the source threshold
 /// exceeds that state, the object's acceptance test runs with the
 /// target's payload and the state becomes 1 on acceptance or 2 on
-/// rejection. On acceptance, the check list is walked and the walk stops
-/// at the first type-1 entry whose state-and-plane check fails.
-pub fn process_target_if_eligible(
-    source: &mut EligibilitySource,
+/// rejection. On acceptance, the check list is walked in order and the
+/// walk stops at the first type-1 entry whose state-and-plane check
+/// fails.
+pub fn process_target_if_eligible<J: EligibilityJudge>(
+    source: &mut EligibilitySource<J>,
+    point: Vec3,
     target: &EligibilityTarget,
-    check_list: &[EligibilityListItem],
+    check_list: &mut [RectangleClip],
 ) {
-    let inner = match &mut source.inner {
-        Some(inner) => inner,
-        None => return,
+    let accepted = {
+        let inner = match &mut source.inner {
+            Some(inner) => inner,
+            None => return,
+        };
+        let object = &mut inner.object;
+        let state = object.state;
+        if target.target_type != 1
+            && target.target_type != 3
+            && state == 0
+            && source.threshold > state as u16
+        {
+            let accepted = object.judge.acceptance_test(&target.payload);
+            object.state = if accepted { 1 } else { 2 };
+            accepted
+        } else {
+            false
+        }
     };
-    let object = &mut inner.object;
-    let state = object.state;
-    if target.target_type != 1
-        && target.target_type != 3
-        && state == 0
-        && source.threshold > state as u16
-    {
-        let accepted = object.test_accepts;
-        object.state = if accepted { 1 } else { 2 };
-        if accepted {
-            for item in check_list {
-                if item.item_type == 1 && !item.check_passes {
-                    break;
-                }
+    if accepted {
+        for item in check_list.iter_mut() {
+            if item.item_type == 1
+                && !check_proc_state_and_plane(source, point, target, Some(item))
+            {
+                break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+
+    /// Test double for the judged object's virtual tests: records the
+    /// payloads and frustum masks it was called with and answers from
+    /// scripted results.
+    #[derive(Debug, Default)]
+    struct ScriptedJudge {
+        accept: bool,
+        frustum_results: RefCell<VecDeque<bool>>,
+        accept_calls: RefCell<Vec<u32>>,
+        frustum_masks: RefCell<Vec<u32>>,
+    }
+
+    impl ScriptedJudge {
+        fn new(accept: bool, frustum_results: &[bool]) -> Self {
+            ScriptedJudge {
+                accept,
+                frustum_results: RefCell::new(frustum_results.iter().copied().collect()),
+                accept_calls: RefCell::new(Vec::new()),
+                frustum_masks: RefCell::new(Vec::new()),
+            }
+        }
+    }
+
+    impl EligibilityJudge for ScriptedJudge {
+        fn acceptance_test(&self, payload: &EligibilityPayload) -> bool {
+            self.accept_calls.borrow_mut().push(payload.word);
+            self.accept
+        }
+
+        fn frustum_test(&self, frustum: &ClipFrustum) -> bool {
+            self.frustum_masks.borrow_mut().push(frustum.active_planes);
+            self.frustum_results
+                .borrow_mut()
+                .pop_front()
+                .unwrap_or(false)
+        }
+    }
+
+    fn identity_clip(item_type: u32) -> RectangleClip {
+        RectangleClip {
+            item_type,
+            center: Vec3::ZERO,
+            half_width: 2.0,
+            half_height: 1.0,
+            rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            ..RectangleClip::default()
+        }
+    }
+
+    fn eligibility_source(
+        threshold: u16,
+        state: u32,
+        judge: ScriptedJudge,
+    ) -> EligibilitySource<ScriptedJudge> {
+        EligibilitySource {
+            threshold,
+            inner: Some(EligibilityInner {
+                object: EligibilityObject { state, judge },
+            }),
+        }
+    }
+
+    fn target(target_type: u32) -> EligibilityTarget {
+        EligibilityTarget {
+            target_type,
+            payload: EligibilityPayload { word: 7 },
+        }
+    }
+
+    #[test]
+    fn shadow_clip_plane_from_points_and_sides() {
+        let plane = ClipPlane::from_points(
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            Vec3::new(1.0, 1.0, 0.0),
+        );
+        assert_eq!(plane.normal, Vec3::new(0.0, 0.0, 1.0));
+        assert_eq!(plane.constant, 0.0);
+        assert_eq!(plane.which_side(Vec3::new(0.0, 0.0, 1.0)), 1);
+        assert_eq!(plane.which_side(Vec3::new(0.0, 0.0, -1.0)), 2);
+        assert_eq!(plane.which_side(Vec3::new(5.0, 5.0, 0.0)), 0);
+    }
+
+    #[test]
+    fn shadow_rectangle_clip_corners_and_cache() {
+        let mut clip = identity_clip(1);
+        let corners = clip.corners();
+        assert_eq!(corners[0], Vec3::new(2.0, 0.0, 1.0));
+        assert_eq!(corners[1], Vec3::new(2.0, 0.0, -1.0));
+        assert_eq!(corners[2], Vec3::new(-2.0, 0.0, -1.0));
+        assert_eq!(corners[3], Vec3::new(-2.0, 0.0, 1.0));
+        // While the clip is unchanged the cached corners are returned,
+        // even if the clip's fields were moved in the meantime.
+        clip.center = Vec3::new(100.0, 0.0, 0.0);
+        assert_eq!(clip.corners(), corners);
+    }
+
+    #[test]
+    fn shadow_rectangle_clip_frustum_branches_and_masks() {
+        // Point on the zero-distance side of the clip plane: the first
+        // (unswapped) winding is used.
+        let mut clip = identity_clip(1);
+        let mut frustum = ClipFrustum::new();
+        clip.build_frustum(Vec3::new(0.0, 0.0, 5.0), &mut frustum);
+        assert_eq!(frustum.active_planes, 0x3d);
+        assert_eq!(frustum.planes[1], ClipPlane::default());
+        assert_eq!(frustum.planes[0].normal, Vec3::new(0.0, 8.0, 0.0));
+        assert_eq!(frustum.planes[2].normal, Vec3::new(0.0, 4.0, 0.0));
+        let first_branch_plane0 = frustum.planes[0];
+        // Point on the positive side: the swapped winding is used, so
+        // plane 0 runs the other way and the side planes differ.
+        let mut clip = identity_clip(1);
+        let mut frustum = ClipFrustum::new();
+        clip.build_frustum(Vec3::new(0.0, 5.0, 0.0), &mut frustum);
+        assert_eq!(frustum.active_planes, 0x3d);
+        assert_eq!(frustum.planes[0].normal, -first_branch_plane0.normal);
+        assert_eq!(frustum.planes[2].normal, Vec3::new(-10.0, -4.0, 0.0));
+        // Edge-open flags clear their side planes' active bits.
+        let mut clip = identity_clip(1);
+        clip.edge_open = [true, false, true, false];
+        let mut frustum = ClipFrustum::new();
+        clip.build_frustum(Vec3::new(0.0, 0.0, 5.0), &mut frustum);
+        assert_eq!(frustum.active_planes, 0x3d & !4 & !0x10);
+    }
+
+    #[test]
+    fn shadow_rectangle_clip_frustum_cache() {
+        let mut clip = identity_clip(1);
+        let point = Vec3::new(0.0, 0.0, 5.0);
+        let mut first = ClipFrustum::new();
+        clip.build_frustum(point, &mut first);
+        // Same point on an unchanged clip: the cached frustum is
+        // copied even though the clip's extents changed underneath.
+        clip.half_width = 9.0;
+        let mut second = ClipFrustum::new();
+        clip.build_frustum(point, &mut second);
+        assert_eq!(second, first);
+        // A different point rebuilds the frustum.
+        let mut third = ClipFrustum::new();
+        clip.build_frustum(Vec3::new(0.0, 5.0, 0.0), &mut third);
+        assert_ne!(third, first);
+    }
+
+    #[test]
+    fn shadow_check_proc_state_and_plane_branches() {
+        // Types 3 and 1 pass at once, without any frustum test.
+        for target_type in [3, 1] {
+            let mut source = eligibility_source(1, 0, ScriptedJudge::new(true, &[]));
+            let mut clip = identity_clip(1);
+            assert!(check_proc_state_and_plane(
+                &mut source,
+                Vec3::ZERO,
+                &target(target_type),
+                Some(&mut clip)
+            ));
+            let object = &source.inner.as_ref().unwrap().object;
+            assert!(object.judge.frustum_masks.borrow().is_empty());
+            assert_eq!(object.state, 0);
+        }
+        // No entry present: passes, no frustum test.
+        let mut source = eligibility_source(1, 0, ScriptedJudge::new(true, &[]));
+        assert!(check_proc_state_and_plane::<ScriptedJudge>(
+            &mut source,
+            Vec3::ZERO,
+            &target(2),
+            None
+        ));
+        assert!(source
+            .inner
+            .as_ref()
+            .unwrap()
+            .object
+            .judge
+            .frustum_masks
+            .borrow()
+            .is_empty());
+        // Frustum test fails to intersect: passes, state untouched, and
+        // the judge saw the built frustum's mask.
+        let mut source = eligibility_source(1, 0, ScriptedJudge::new(true, &[false]));
+        let mut clip = identity_clip(1);
+        assert!(check_proc_state_and_plane(
+            &mut source,
+            Vec3::new(0.0, 0.0, 5.0),
+            &target(2),
+            Some(&mut clip)
+        ));
+        let object = &source.inner.as_ref().unwrap().object;
+        assert_eq!(object.state, 0);
+        assert_eq!(*object.judge.frustum_masks.borrow(), vec![0x3d]);
+        // Frustum test intersects: the check fails and the object's
+        // state is set to 2.
+        let mut source = eligibility_source(1, 0, ScriptedJudge::new(true, &[true]));
+        let mut clip = identity_clip(1);
+        assert!(!check_proc_state_and_plane(
+            &mut source,
+            Vec3::new(0.0, 0.0, 5.0),
+            &target(2),
+            Some(&mut clip)
+        ));
+        assert_eq!(source.inner.as_ref().unwrap().object.state, 2);
+    }
+
+    #[test]
+    fn shadow_process_target_gate_and_rejection() {
+        // Types 1 and 3 never reach the acceptance test.
+        for target_type in [1, 3] {
+            let mut source = eligibility_source(1, 0, ScriptedJudge::new(true, &[]));
+            process_target_if_eligible(
+                &mut source,
+                Vec3::ZERO,
+                &target(target_type),
+                &mut [],
+            );
+            let object = &source.inner.as_ref().unwrap().object;
+            assert!(object.judge.accept_calls.borrow().is_empty());
+            assert_eq!(object.state, 0);
+        }
+        // A nonzero state, or a threshold that does not exceed it,
+        // keeps the pass out as well.
+        for (threshold, state) in [(1u16, 5u32), (0u16, 0u32)] {
+            let mut source = eligibility_source(threshold, state, ScriptedJudge::new(true, &[]));
+            process_target_if_eligible(&mut source, Vec3::ZERO, &target(2), &mut []);
+            let object = &source.inner.as_ref().unwrap().object;
+            assert!(object.judge.accept_calls.borrow().is_empty());
+            assert_eq!(object.state, state);
+        }
+        // Rejection: state becomes 2 and the check list is not walked.
+        let mut source = eligibility_source(1, 0, ScriptedJudge::new(false, &[]));
+        let mut list = [identity_clip(1)];
+        process_target_if_eligible(
+            &mut source,
+            Vec3::new(0.0, 0.0, 5.0),
+            &target(2),
+            &mut list,
+        );
+        let object = &source.inner.as_ref().unwrap().object;
+        assert_eq!(*object.judge.accept_calls.borrow(), vec![7]);
+        assert_eq!(object.state, 2);
+        assert!(object.judge.frustum_masks.borrow().is_empty());
+        // No inner record: the pass returns without doing anything.
+        let mut source: EligibilitySource<ScriptedJudge> = EligibilitySource {
+            threshold: 1,
+            inner: None,
+        };
+        process_target_if_eligible(&mut source, Vec3::ZERO, &target(2), &mut []);
+        assert!(source.inner.is_none());
+    }
+
+    #[test]
+    fn shadow_process_target_acceptance_walks_check_list_in_order() {
+        // Accepted: state becomes 1, then the walk runs the
+        // state-and-plane check for type-1 entries only, in order, and
+        // stops at the first failure (which sets the state to 2).
+        let judge = ScriptedJudge::new(true, &[false, true, true]);
+        let mut source = eligibility_source(1, 0, judge);
+        let mut list = [
+            identity_clip(2),
+            identity_clip(1),
+            identity_clip(1),
+            identity_clip(1),
+        ];
+        process_target_if_eligible(
+            &mut source,
+            Vec3::new(0.0, 0.0, 5.0),
+            &target(2),
+            &mut list,
+        );
+        let object = &source.inner.as_ref().unwrap().object;
+        assert_eq!(*object.judge.accept_calls.borrow(), vec![7]);
+        // Two checks ran (the type-2 entry was skipped, the fourth
+        // entry was never reached after the second check failed).
+        assert_eq!(object.judge.frustum_masks.borrow().len(), 2);
+        assert_eq!(object.state, 2);
+        // Accepted with every check passing: the state stays 1.
+        let judge = ScriptedJudge::new(true, &[false, false]);
+        let mut source = eligibility_source(1, 0, judge);
+        let mut list = [identity_clip(1), identity_clip(1)];
+        process_target_if_eligible(
+            &mut source,
+            Vec3::new(0.0, 0.0, 5.0),
+            &target(2),
+            &mut list,
+        );
+        let object = &source.inner.as_ref().unwrap().object;
+        assert_eq!(object.judge.frustum_masks.borrow().len(), 2);
+        assert_eq!(object.state, 1);
     }
 }
