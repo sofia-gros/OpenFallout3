@@ -1,4 +1,9 @@
 pub mod actor;
+pub mod blk52_handlers;
+pub mod blk52_eval_handlers;
+pub mod blk52_eval_handlers2;
+pub mod blk52_eval_handlers3;
+pub mod blk52_handlers2;
 pub mod ai_combat;
 pub mod control;
 pub mod dialogue;
