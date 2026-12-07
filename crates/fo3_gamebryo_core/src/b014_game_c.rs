@@ -130,43 +130,70 @@ pub struct BodyInfo {
     pub rotation: [f32; 4],
 }
 
+/// スケーリングに使う倍精度定数（ビットパターンで厳密に指定）。
+pub const BOUND_SCALE: f64 = f64::from_bits(0x3fc2_49c8_e000_0000);
+
+/// 箱形状の第 2 引数に渡す単精度定数（ビットパターンで厳密に指定）。
+pub const BOX_RADIUS: f32 = f32::from_bits(0x3d4c_cccd);
+
 /// 物理ボディ生成のシーム。
 pub trait BodyCreateSeam {
+    /// 境界を取得する（広がりを返す）。セル判定より先に呼ばれる。
+    fn retrieve_bound(&mut self) -> [f32; 3];
     /// セルがあるか。
     fn has_cell(&self) -> bool;
     /// セルのフラグ。
     fn cell_flags(&self) -> u32;
     /// セル経由のワールド。
     fn cell_world(&mut self) -> usize;
-    /// スケール係数（元の大域名定数）。
-    fn scale_factor(&self) -> f32;
-    /// シーンのスケールを絶対値 1.0 へ設定する等の前処理。
-    fn prepare_scene(&mut self);
-    /// 境界の広がり。
-    fn bound_extent(&self) -> [f32; 3];
-    /// 位置。
+    /// 前処理 1: 単位値での準備呼び出し。
+    fn prepare_unit(&mut self, value: f32);
+    /// 前処理 2: シーンのスケールを設定する。
+    fn set_scene_scale(&mut self, scale: f32);
+    /// 前処理 3: シーンの更新呼び出し。
+    fn update_scene(&mut self);
+    /// 前処理 4: 変換の算出呼び出し（結果は使わない）。
+    fn compute_transform(&mut self);
+    /// 位置の取得。
     fn position(&self) -> [f32; 3];
-    /// 回転クォータニオン。
-    fn rotation(&self) -> [f32; 4];
-    /// 箱形状の生成（半分サイズと素材で）。
-    fn create_box_shape(&mut self, half: [f32; 3]) -> usize;
-    /// ボディ生成と世界への追加。
-    fn create_body(&mut self, info: &BodyInfo, world: usize);
+    /// 回転クォータニオンの構築。
+    fn build_rotation(&mut self) -> [f32; 4];
+    /// 箱形状の生成（半分サイズと第 2 引数で）。
+    fn create_box(&mut self, half: [f32; 3], radius: f32) -> usize;
+    /// 補助オブジェクトの生成。
+    fn create_aux(&mut self) -> usize;
+    /// 箱と補助から形状を包む。
+    fn wrap_shape(&mut self, box_id: usize, aux_id: usize) -> usize;
+    /// ボディの構築。
+    fn construct_body(&mut self, info: &BodyInfo) -> usize;
+    /// 衝突オブジェクトの構築。
+    fn construct_collision(&mut self) -> usize;
+    /// 追加オブジェクトの構築。
+    fn construct_extra(&mut self) -> usize;
+    /// 追加オブジェクトへフラグ 2 を立てる。
+    fn set_extra_flag2(&mut self, extra: usize);
+    /// 追加オブジェクトをシーンへ付ける。
+    fn attach_extra_to_scene(&mut self, extra: usize);
+    /// 衝突オブジェクトへボディを付ける。
+    fn attach_collision_to_body(&mut self, collision: usize, body: usize);
+    /// ボディのシーン呼び出し（第 2 引数は 0）。
+    fn body_scene_call(&mut self, body: usize, arg: i32);
+    /// ボディをワールドへ追加する。
+    fn add_world(&mut self, body: usize, world: usize);
 }
 
 /// 物理ボディ生成の本体手順。
 ///
-/// セルが無ければ戻る。ワールドはセルフラグ bit0 で分岐（セル経由か
-/// 大域キャッシュか）。前処理 → 半分サイズ = 広がり × 係数 →
-/// 位置 = 位置 × 係数、フィルタ 0x50015、運動 7 で組み立てて生成する。
+/// 先に境界を取得し、セルが無ければ戻る。ワールドはセルフラグ bit0 で
+/// 分岐（セル経由か大域キャッシュか）。前処理の呼び出し列を順に行い、
+/// 半分サイズと位置は倍精度定数でスケーリングしてから単精度へ落とす。
+/// フィルタ 0x50015、運動 7 で組み立て、末尾の生成列を順に行う。
+/// 箱の第 2 引数には単精度定数 BOX_RADIUS を渡す。
 pub fn create_physics_body<S: BodyCreateSeam>(
     seam: &mut S,
     global_world: usize,
-    bound_present: bool,
 ) -> Option<BodyInfo> {
-    if !bound_present {
-        return None;
-    }
+    let extent = seam.retrieve_bound();
     if !seam.has_cell() {
         return None;
     }
@@ -178,21 +205,43 @@ pub fn create_physics_body<S: BodyCreateSeam>(
     if world == 0 {
         return None;
     }
-    seam.prepare_scene();
-    let factor = seam.scale_factor();
-    let extent = seam.bound_extent();
-    let half = [extent[0] * factor, extent[1] * factor, extent[2] * factor];
-    let shape = seam.create_box_shape(half);
+    seam.prepare_unit(1.0);
+    seam.set_scene_scale(1.0f32.abs());
+    seam.update_scene();
+    seam.compute_transform();
+    let _ = seam.position();
+    let half = [
+        (extent[0] as f64 * BOUND_SCALE) as f32,
+        (extent[1] as f64 * BOUND_SCALE) as f32,
+        (extent[2] as f64 * BOUND_SCALE) as f32,
+    ];
+    let box_id = seam.create_box(half, BOX_RADIUS);
+    let aux_id = seam.create_aux();
+    let shape = seam.wrap_shape(box_id, aux_id);
+    let rotation = seam.build_rotation();
     let pos = seam.position();
-    let position = [pos[0] * factor, pos[1] * factor, pos[2] * factor];
+    let position = [
+        (pos[0] as f64 * BOUND_SCALE) as f32,
+        (pos[1] as f64 * BOUND_SCALE) as f32,
+        (pos[2] as f64 * BOUND_SCALE) as f32,
+    ];
     let info = BodyInfo {
         shape,
         motion: 7,
         filter: 0x50015,
         position,
-        rotation: seam.rotation(),
+        rotation,
     };
-    seam.create_body(&info, world);
+    let body = seam.construct_body(&info);
+    let collision = seam.construct_collision();
+    let extra = seam.construct_extra();
+    seam.set_extra_flag2(extra);
+    seam.attach_extra_to_scene(extra);
+    seam.attach_collision_to_body(collision, body);
+    seam.body_scene_call(body, 0);
+    if body != 0 {
+        seam.add_world(body, world);
+    }
     Some(info)
 }
 
