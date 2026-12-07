@@ -133,3 +133,5 @@ pub mod adep_chunk_loaders_a;
 pub mod adep_chunk_loaders_b;
 pub mod adep_predicate_users;
 pub mod explicit_callees;
+pub mod rest;
+pub mod be_a;
