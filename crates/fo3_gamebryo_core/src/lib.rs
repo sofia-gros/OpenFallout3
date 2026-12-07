@@ -330,3 +330,4 @@ pub mod magic_dtors;
 
 pub mod combat_package_dtors;
 pub mod wb1_a;
+pub mod wb2_a;
