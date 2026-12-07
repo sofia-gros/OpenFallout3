@@ -334,3 +334,7 @@ pub mod wb4_p;
 
 pub mod wb1_b;
 pub mod wb2_b;
+
+pub mod b020_havok_class;
+#[cfg(test)]
+mod b020_havok_class_tests;
