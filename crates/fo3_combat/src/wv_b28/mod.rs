@@ -1,0 +1,9 @@
+pub mod common;
+pub mod m01_save_load;
+pub mod m02_process;
+pub mod m03_anim;
+pub mod m04_move_update;
+pub mod m05_combat_detect;
+pub mod m06_items;
+pub mod m07_hit_damage;
+pub mod m08_misc;

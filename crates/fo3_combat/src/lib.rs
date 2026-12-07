@@ -64,3 +64,5 @@ pub use rng::{CombatRng, GlobalRng, ScriptedRng};
 pub use settings::CombatSettings;
 pub use state::{av, ActorValues, AvSet, BodyPartTarget, WeaponAttack};
 pub use vats::{attack_ap_cost, max_action_points};
+
+pub mod wv_b28;
