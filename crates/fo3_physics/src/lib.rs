@@ -312,3 +312,8 @@ pub mod b075_hull;
 pub mod b075_hull_b;
 pub mod b075_mopp;
 pub mod b075_mopp_b;
+
+pub mod b062_havok_a;
+pub mod b062_havok_b;
+pub mod b062_havok_c;
+pub mod vec4;
