@@ -336,3 +336,6 @@ pub mod psys_field_modifier;
   
 pub mod b058_crt_callbacks;  
 pub mod b058_crt_callbacks2;  
+
+pub mod b050_matrix3;
+pub mod b050_matrix3_eigen;
