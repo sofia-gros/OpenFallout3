@@ -27,7 +27,10 @@ pub fn b111_006440e0_contains_inverted(contains: bool) -> u32 {
 
 /// VA 00644100: 差分 d を作り、d.y != 0 なら atan(d.x/d.y) を取り
 /// d.y < 0 なら π を加え、d.y == 0 かつ d.x < 0 なら π とする。
-/// 最後に角度正規化シームを通し 180/π を掛ける。
+/// 最後に角度正規化シームを通し 180/π を掛ける。因子 180/π は
+/// f32 で割ってから double へ広げた値（正典の精度順序どおり）。
+/// π 加算の定数も正典では float リテラル（末尾 f）であり、double へ
+/// 広げた値 3.1415927410125732421875 を加える（f64 リテラルではない）。
 pub fn b111_00644100_angle_degrees(
     from: (f32, f32),
     to: (f32, f32),
@@ -39,12 +42,12 @@ pub fn b111_00644100_angle_degrees(
     if dy != 0.0 {
         angle = (dx / dy).atan();
         if dy < 0.0 {
-            angle = (angle as f64 + 3.14159265358979323846f64) as f32;
+            angle = (angle as f64 + (3.14159265358979323846f32 as f64)) as f32;
         }
     } else if dx < 0.0 {
         angle = 3.14159265f32;
     }
-    normalize(angle) * (180.0f64 / 3.14159265f64)
+    normalize(angle) * ((180.0f32 / 3.14159265f32) as f64)
 }
 
 /// VA 00645c20: next も item も無ければ 1、あれば 0。

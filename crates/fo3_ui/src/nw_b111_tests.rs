@@ -18,6 +18,49 @@ fn angle_644100() {
     assert!((b111_00644100_angle_degrees((0.0, 0.0), (-5.0, 0.0), &mut id2) - 180.0).abs() < 0.01);
 }
 #[test]
+fn angle_644100_factor_precision_f32() {
+    // VV-71 回帰: 正典の因子は 180.0f / 3.14159265f を f32 で割ってから widen する。
+    // atanf(1) のとき正典値は f64 で割る旧計算と約 2.5e-6 違い、判別可能（数値検証済み）。
+    let mut id = |a: f32| a as f64;
+    let got = b111_00644100_angle_degrees((0.0, 0.0), (1.0, 1.0), &mut id);
+    let canon = (1.0f32.atan() as f64) * ((180.0f32 / 3.14159265f32) as f64);
+    let old_f64 = (1.0f32.atan() as f64) * (180.0f64 / 3.14159265f64);
+    assert!(canon != old_f64);
+    assert_eq!(got, canon);
+}
+#[test]
+fn angle_644100_pi_addend_is_float_pi_widened() {
+    // VV-73 回帰: 正典の π 加算リテラルは末尾 f の float リテラルであり、
+    // 加算される double 値は (double)(float)π = 3.1415927410125732421875。
+    // f64 リテラル 3.14159265358979323846 を加える旧形とは、この witness で
+    // atanf の結果が 1 ulp 違い、最終値も判別可能に異なる（RA-80 実測:
+    // 正典モデル 134.9999929292826 vs 旧形 134.999979268905）。
+    let dx: f32 = 1.0000002384185791015625;
+    let dy: f32 = -1.0;
+    let atan = (dx / dy).atan();
+    let factor = (180.0f32 / 3.14159265f32) as f64;
+    let canon_angle = (atan as f64 + (3.14159265358979323846f32 as f64)) as f32;
+    let canon = canon_angle as f64 * factor;
+    let old_angle = (atan as f64 + 3.14159265358979323846f64) as f32;
+    let old = old_angle as f64 * factor;
+    // 判別可能性を数値で示す: 正典形と旧形は異なる結果を返す。
+    assert_ne!(canon_angle, old_angle);
+    assert_ne!(canon, old);
+    assert!((canon - 134.9999929292826).abs() < 1e-9, "canon={canon}");
+    assert!((old - 134.999979268905).abs() < 1e-9, "old={old}");
+    let mut id = |a: f32| a as f64;
+    let got = b111_00644100_angle_degrees((0.0, 0.0), (dx, dy), &mut id);
+    assert_eq!(got, canon);
+}
+#[test]
+fn compare_distance_645920_f32_rounding() {
+    use crate::nw_b111_extra::*;
+    // VV-71 回帰: f32 では 4096^2+1 の自己内積が 4096^2 へ丸まり同距離 (0) になる。
+    // 全て f64 の旧計算では 16777216 < 16777217 で -1 / 1 になり、判別可能（数値検証済み）。
+    assert_eq!(b111_00645920_compare_distance((0.0, 0.0, 0.0), (4096.0, 0.0, 0.0), (4096.0, 1.0, 0.0)), 0);
+    assert_eq!(b111_00645920_compare_distance((0.0, 0.0, 0.0), (4096.0, 1.0, 0.0), (4096.0, 0.0, 0.0)), 0);
+}
+#[test]
 fn small_predicates() {
     assert_eq!(b111_006440e0_contains_inverted(true), 0);
     assert_eq!(b111_006440e0_contains_inverted(false), 1);

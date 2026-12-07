@@ -60,12 +60,13 @@ pub fn b111_006483d0_set_mode(
 }
 
 /// VA 00645920: 基準点 p から a, b までの差分の自己内積の絶対値を比べ、
-/// d1>d2 で 1、d1<d2 で -1、等しければ 0。
-pub fn b111_00645920_compare_distance(p: (f64, f64, f64), a: (f64, f64, f64), b: (f64, f64, f64)) -> i32 {
+/// d1>d2 で 1、d1<d2 で -1、等しければ 0。座標・内積・比較は全て f32 で、
+/// 絶対値は内積を double へ広げてから取り f32 へ戻す（正典の精度順序どおり）。
+pub fn b111_00645920_compare_distance(p: (f32, f32, f32), a: (f32, f32, f32), b: (f32, f32, f32)) -> i32 {
     let da = (a.0 - p.0, a.1 - p.1, a.2 - p.2);
-    let d1 = (da.0 * da.0 + da.1 * da.1 + da.2 * da.2).abs();
+    let d1 = ((da.0 * da.0 + da.1 * da.1 + da.2 * da.2) as f64).abs() as f32;
     let db = (b.0 - p.0, b.1 - p.1, b.2 - p.2);
-    let d2 = (db.0 * db.0 + db.1 * db.1 + db.2 * db.2).abs();
+    let d2 = ((db.0 * db.0 + db.1 * db.1 + db.2 * db.2) as f64).abs() as f32;
     if d1 > d2 {
         1
     } else if d1 < d2 {
