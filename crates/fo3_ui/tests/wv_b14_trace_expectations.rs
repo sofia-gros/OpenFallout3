@@ -120,15 +120,21 @@ fn apply_repair_merge_paths() {
 
 #[test]
 fn binding_label_modes() {
-    let mut log: Vec<(String, i32)> = Vec::new();
-    let mut ev = |s: &str, v: i32| log.push((s.to_string(), v));
     let table = [true; 256];
     // key=255 は空ラベル。
-    assert_eq!(binding_label(true, 0, 255, &table, &table, &table, 10, &mut ev), Some((0, 0)));
+    {
+        let mut log: Vec<(String, i32)> = Vec::new();
+        let mut ev = |s: &str, v: i32| log.push((s.to_string(), v));
+        assert_eq!(binding_label(true, 0, 255, &table, &table, &table, 10, &mut ev), Some((0, 0)));
+    }
     // mode 3 のボタン 16 はラベル番号0、種別は2に上がる。
-    log.clear();
-    assert_eq!(binding_label(true, 3, 16, &table, &table, &table, 10, &mut ev), Some((5, 0)));
+    let mut log: Vec<(String, i32)> = Vec::new();
+    {
+        let mut ev = |s: &str, v: i32| log.push((s.to_string(), v));
+        assert_eq!(binding_label(true, 3, 16, &table, &table, &table, 10, &mut ev), Some((5, 0)));
+    }
     assert!(log.iter().any(|(s, v)| s == "set_kind" && *v == 2));
+    let mut ev = |s: &str, v: i32| log.push((s.to_string(), v));
     // mode 3 の未対応キーは数値書式。
     assert_eq!(binding_label(true, 3, 99, &table, &table, &table, 10, &mut ev), Some((6, 99)));
     // mode 2 でデバイス数未満はマウス書式（key+1）。
