@@ -332,3 +332,4 @@ pub mod b058_mesh_update;
 pub mod b058_mesh_update2;
 pub mod b058_point3_extra;
 pub mod b058_point3_interp;
+pub mod psys_field_modifier;
