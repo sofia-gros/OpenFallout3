@@ -246,3 +246,8 @@ mod tests {
 pub mod character_controller;
 pub mod havok_accessors; 
 pub mod stdcall_noops;
+pub mod b078_agents;
+pub mod b078_core;
+pub mod b078_shapes;
+#[cfg(test)]
+mod b078_tests;
