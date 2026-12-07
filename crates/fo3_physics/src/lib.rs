@@ -365,3 +365,6 @@ pub mod physics_agents6;
 pub mod nb6_d;
 pub mod havok_geometry_utils;
 pub mod havok_vector_math;
+
+
+pub mod physics_type_codes;
