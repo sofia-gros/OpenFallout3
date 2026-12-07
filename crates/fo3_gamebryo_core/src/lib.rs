@@ -460,3 +460,5 @@ pub mod wvd3_dj;
 pub mod wvd3_dk;
 pub mod wvd3_dl;
 pub mod wvd3_dm;
+pub mod wvd3_dn;
+pub mod wvd3_do;
