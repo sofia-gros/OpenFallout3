@@ -1,13 +1,13 @@
 //! Trace expectations for wave B-28 drafts, derived directly from the
 //! canon bodies (independent literal expectations).
 
-use wv_b28_draft::wv_b28::common::Vec3;
-use wv_b28_draft::wv_b28::m01_save_load::{reset_actor, ResetEv};
-use wv_b28_draft::wv_b28::m04_move_update::{compute_move_target, MoveTarget};
-use wv_b28_draft::wv_b28::m05_combat_detect::{can_see_actor, detection_level, DetectionScore};
-use wv_b28_draft::wv_b28::m06_items::{consume_ammo, damage_item, DamageItemEv};
-use wv_b28_draft::wv_b28::m07_hit_damage::*;
-use wv_b28_draft::wv_b28::m08_misc::{hit_impulse, movement_blocked, sever_part};
+use fo3_combat::wv_b28::common::Vec3;
+use fo3_combat::wv_b28::m01_save_load::{reset_actor, ResetEv};
+use fo3_combat::wv_b28::m04_move_update::{compute_move_target, MoveTarget};
+use fo3_combat::wv_b28::m05_combat_detect::{can_see_actor, detection_level, DetectionScore};
+use fo3_combat::wv_b28::m06_items::{consume_ammo, damage_item, DamageItemEv};
+use fo3_combat::wv_b28::m07_hit_damage::*;
+use fo3_combat::wv_b28::m08_misc::{hit_impulse, movement_blocked, sever_part};
 
 fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3 { x, y, z }
