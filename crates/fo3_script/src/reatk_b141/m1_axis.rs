@@ -204,17 +204,20 @@ pub fn indexed_activate(st: &mut IndexedState, parse: &mut ParseFn) -> bool {
     true
 }
 
-// ---- 行16 (0x005208f0): 抽出結果を大域へ格納する ----
+// ---- 行16 (0x005208f0): 抽出した float を大域 float へ格納する ----
+// 正典は float を抽出して float 大域へ格納する（バイナリでも flds/fstps の
+// float 格納を確認）。格納先の大域そのものは seam として状態に持つ。
 #[derive(Default)]
 pub struct StoreState {
-    pub stored: u32,
+    /// 格納先の大域 float
+    pub stored: f32,
 }
 pub fn store_result_form(st: &mut StoreState, parse: &mut ParseFn) -> bool {
     let mut bag = ParamBag::default();
     if !parse(&mut bag) {
         return false;
     }
-    st.stored = bag.form; // seam: 格納先大域（型未確定のため識別子のまま保持）
+    st.stored = bag.f[0];
     true
 }
 

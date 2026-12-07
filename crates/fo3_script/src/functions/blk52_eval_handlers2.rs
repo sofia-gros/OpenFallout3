@@ -533,9 +533,10 @@ pub fn cmd_00526920(
     true
 }
 
-/// The evaluator writes a form pointer into a float local (a deliberate
-/// type pun in the original): the bits become the compared float value. A
-/// new positive value updates both global floats and raises the flag.
+/// The extracted value is a float (this command's parameter type is the
+/// float type, and the binary reads and stores it with float loads and
+/// stores). A new positive value updates both global floats and raises
+/// the flag.
 pub fn cmd_0052c100(
     frame: &mut EvalFrame,
     context: &mut ExtractContext,
@@ -547,8 +548,7 @@ pub fn cmd_0052c100(
     if !evaluate(frame, context, &mut outputs) {
         return false;
     }
-    let form = out_form(&outputs, 0, 0);
-    let value = f32::from_bits(form as u32);
+    let value = out_float(&outputs, 0, 0.0);
     if *current != value && value > 0.0 {
         *current = value;
         *flag = true;
@@ -936,6 +936,44 @@ mod tests {
         let mut f = frame(Some(&params), &data, &mut offset, &mut result);
         assert!(cmd_0052ff60(&mut f, &mut ctx));
         assert!((result - 90.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn gamma_float_updates_globals() {
+        // Parameter type 2 is the float type: the producer emits a float
+        // value, and a new positive value is stored to both globals.
+        let params = [ParameterDescriptor { parameter_type: 2 }];
+        let mut data = vec![1u8, 0];
+        data.extend_from_slice(&2i32.to_le_bytes());
+        let mut offset = 0;
+        let mut result = 0.0;
+        let mut ctx = context(true);
+        let mut current = 1.0f32;
+        let mut flag = false;
+        let mut mirror = 0.0f32;
+        let mut f = frame(Some(&params), &data, &mut offset, &mut result);
+        assert!(cmd_0052c100(&mut f, &mut ctx, &mut current, &mut flag, &mut mirror));
+        assert_eq!(current, 2.0);
+        assert!(flag);
+        assert_eq!(mirror, 2.0);
+    }
+
+    #[test]
+    fn gamma_zero_value_stores_nothing() {
+        let params = [ParameterDescriptor { parameter_type: 2 }];
+        let mut data = vec![1u8, 0];
+        data.extend_from_slice(&0i32.to_le_bytes());
+        let mut offset = 0;
+        let mut result = 0.0;
+        let mut ctx = context(true);
+        let mut current = 1.0f32;
+        let mut flag = false;
+        let mut mirror = 3.0f32;
+        let mut f = frame(Some(&params), &data, &mut offset, &mut result);
+        assert!(cmd_0052c100(&mut f, &mut ctx, &mut current, &mut flag, &mut mirror));
+        assert_eq!(current, 1.0);
+        assert!(!flag);
+        assert_eq!(mirror, 3.0);
     }
 
     #[test]

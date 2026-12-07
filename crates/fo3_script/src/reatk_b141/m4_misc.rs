@@ -162,15 +162,14 @@ pub fn store_byte_flag(st: &mut ByteStore, parse: &mut ParseFn) -> bool {
     if !parse(&mut bag) {
         return false;
     }
-    st.stored = if bag.i[0] != 0 { 1 } else { 0 };
+    // 正典の抽出値はフォーム／ポインタであり、非ゼロ判定は form スロットに対して行う
+    st.stored = if bag.form != 0 { 1 } else { 0 };
     true
 }
 
 // ---- 行94 (0x00523910): 抽出値を印字する ----
 #[derive(Default)]
 pub struct PrintValueState {
-    /// seam: 書式文字列（未同定のため入力として受ける）
-    pub format: String,
     pub prints: Vec<(String, f32)>,
 }
 pub fn print_extracted_value(st: &mut PrintValueState, parse: &mut ParseFn) -> bool {
@@ -178,8 +177,8 @@ pub fn print_extracted_value(st: &mut PrintValueState, parse: &mut ParseFn) -> b
     if !parse(&mut bag) {
         return false;
     }
-    // seam: 印字 callee (006195d0)
-    st.prints.push((st.format.clone(), bag.f[0]));
+    // seam: 印字 callee (006195d0)。書式は固定文字列 "Value = %0.4f"（バイナリ実測）
+    st.prints.push(("Value = %0.4f".to_string(), bag.f[0]));
     true
 }
 

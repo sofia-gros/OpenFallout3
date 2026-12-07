@@ -35,3 +35,7 @@ pub mod ast_vm;
 pub mod functions;
 pub mod extract_args;
 pub mod reatk_b141;
+pub mod vv132_520000;
+pub mod vv133_520000;
+pub mod vv134_520000;
+pub mod vv135_520000;

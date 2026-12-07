@@ -214,8 +214,6 @@ pub enum IdEvent {
 }
 #[derive(Default)]
 pub struct IdCallState {
-    /// seam: 書式つき走査 callee (00c04515) の結果 id（行35は書式が未同定のため結果を受ける）
-    pub scan_result: u32,
     /// seam: スクリプトの親取得 callee (00455470) の戻り（なし = 0）
     pub script_parent: Option<u32>,
     pub script_present: bool,
@@ -235,7 +233,9 @@ pub fn call_by_scanned_id_a(st: &mut IdCallState, parse: &mut ParseFn) -> bool {
     if !parse(&mut bag) {
         return false;
     }
-    let id = st.scan_result;
+    // 正典は抽出テキストを書式 "%x"（バイナリ実測）で走査する callee (00c04515) に渡す。
+    // 走査そのものは行36と共通の scan_hex が担う
+    let id = scan_hex(&bag.text_string());
     let (go, parent) = scanned_id_common(st, id);
     if go {
         if let Some(p) = parent {

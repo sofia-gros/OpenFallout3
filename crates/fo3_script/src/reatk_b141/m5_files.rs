@@ -66,22 +66,18 @@ pub enum ModeNameEvent {
 #[derive(Default)]
 pub struct ModeByNameState {
     pub manager_present: bool,
-    /// seam: 比較対象文字列（内容未同定のため入力として受ける）
-    pub compare_text: String,
-    /// seam: バッファの初期文字列（内容未同定のため入力として受ける）
-    pub default_buffer: String,
     pub events: Vec<ModeNameEvent>,
 }
 pub fn set_mode_by_name(st: &mut ModeByNameState, parse: &mut ParseFn) -> bool {
-    // バッファは初期文字列で満たされた状態で抽出先になる
+    // バッファは空文字列（バイナリ実測の初期文字列 ""）で初期化され、抽出先になる。
+    // ParamBag の既定は全ゼロ終端であり、これは空文字列と一致する
     let mut bag = ParamBag::default();
-    let init = st.default_buffer.clone();
-    bag.text[..init.len()].copy_from_slice(init.as_bytes());
     if !parse(&mut bag) {
         return false;
     }
     if st.manager_present {
-        let matched = bag.text_string().eq_ignore_ascii_case(&st.compare_text);
+        // 比較文字列は固定の "ms"（バイナリ実測）。大文字小文字を無視する比較
+        let matched = bag.text_string().eq_ignore_ascii_case("ms");
         // seam: モード設定 callee (006d5230)
         st.events.push(ModeNameEvent::SetMode(matched));
     }
@@ -146,42 +142,104 @@ pub fn dump_to_file(st: &mut DumpState, parse: &mut ParseFn) -> bool {
     true
 }
 
-// ---- 行122,123,124,139,175,176,178: 抽出値をそのまま転送して結果を返す ----
+// ---- 行122,123,124,139,175,176,178: 抽出値を束縛した転送先 callee へ渡して結果を返す ----
+// 各行の転送先 callee・対象・値の型・結果スロットは行ごとに固定であり、
+// 呼出はその全要素をイベントとして記録する。戻り値は束縛された callee の戻り。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ForwardCallee {
+    /// 行122 の転送先 (00514490): (対象, フォーム値, 0, 結果アドレス)
+    CallA,
+    /// 行123 の転送先 (0050f630): (対象, 符号なし値, 0, 結果)
+    CallB,
+    /// 行124 の転送先 (0050f6b0): (対象, フォーム値, 0, 結果アドレス)
+    CallC,
+    /// 行139 の転送先 (0050faf0): (対象, フォーム値, 0, 結果アドレス)
+    CallD,
+    /// 行175 の転送先 (00510230): (プレイヤー大域, int 値, 0, 結果)
+    CallPlayerA,
+    /// 行176 の転送先 (005102b0): (プレイヤー大域, フォーム値, 0, 結果アドレス)
+    CallPlayerB,
+    /// 行178 の転送先 (00510520): (プレイヤー大域, フォーム値, 0, 結果)
+    CallPlayerForm,
+}
+/// 転送される値。抽出スロットの型は行ごとに固定である。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ForwardValue {
+    Form(u32),
+    UInt(u32),
+    Int(i32),
+}
+/// 結果スロットの渡し方（行ごとに固定）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ForwardResult {
+    /// 結果ポインタ（double 値スロット）をそのまま渡す
+    Value,
+    /// 第7引数（結果アドレス）を渡す
+    Address,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub enum ForwardEvent {
+    Call { callee: ForwardCallee, target: u32, value: ForwardValue, zero: i32, result: ForwardResult },
+}
 #[derive(Default)]
 pub struct ForwardState {
-    /// seam: 転送先 callee の戻り
-    pub seam_result: bool,
-    pub calls: Vec<(i32, i32)>,
+    /// ハンドラの対象引数（第3引数。行123 では this オブジェクトにあたる）
+    pub subject: u32,
+    /// プレイヤー大域の現在値（行175/176/178 の対象）
+    pub player: u32,
+    /// seam: 束縛された転送先 callee の戻り
+    pub callee_result: bool,
+    pub events: Vec<ForwardEvent>,
 }
-fn forward(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
+fn forward_call(
+    st: &mut ForwardState,
+    parse: &mut ParseFn,
+    callee: ForwardCallee,
+    target: u32,
+    pick: fn(&ParamBag) -> ForwardValue,
+    result: ForwardResult,
+) -> bool {
     let mut bag = ParamBag::default(); // value/form = 0 初期化
     if !parse(&mut bag) {
         return false;
     }
-    // 転送先は行ごとに異なる callee（MAPPING.md 参照）。引数は (対象, value, 0, result)
-    st.calls.push((bag.i[0], 0));
-    st.seam_result
+    st.events.push(ForwardEvent::Call { callee, target, value: pick(&bag), zero: 0, result });
+    st.callee_result
 }
-/// 行122 (0x00524750): 転送先 00514490
-pub fn forward_value_a(st: &mut ForwardState, parse: &mut ParseFn) -> bool { forward(st, parse) }
-/// 行123 (0x005247b0): 転送先 0050f630
-pub fn forward_value_b(st: &mut ForwardState, parse: &mut ParseFn) -> bool { forward(st, parse) }
-/// 行124 (0x00524810): 転送先 0050f6b0
-pub fn forward_value_c(st: &mut ForwardState, parse: &mut ParseFn) -> bool { forward(st, parse) }
-/// 行139 (0x00524cb0): 転送先 0050faf0
-pub fn forward_value_d(st: &mut ForwardState, parse: &mut ParseFn) -> bool { forward(st, parse) }
-/// 行175 (0x005257a0): 転送先 00510230（対象はプレイヤー大域）
-pub fn forward_value_player_a(st: &mut ForwardState, parse: &mut ParseFn) -> bool { forward(st, parse) }
-/// 行176 (0x00525800): 転送先 005102b0（対象はプレイヤー大域）
-pub fn forward_value_player_b(st: &mut ForwardState, parse: &mut ParseFn) -> bool { forward(st, parse) }
-/// 行178 (0x005258c0): 転送先 00510520（対象はプレイヤー大域、値はフォーム）
+/// 行122 (0x00524750): フォーム値を対象へ転送する
+pub fn forward_value_a(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
+    let target = st.subject;
+    forward_call(st, parse, ForwardCallee::CallA, target, |b| ForwardValue::Form(b.form), ForwardResult::Address)
+}
+/// 行123 (0x005247b0): 符号なし値を this オブジェクトへ転送する
+pub fn forward_value_b(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
+    let target = st.subject;
+    forward_call(st, parse, ForwardCallee::CallB, target, |b| ForwardValue::UInt(b.u[0]), ForwardResult::Value)
+}
+/// 行124 (0x00524810): フォーム値を対象へ転送する
+pub fn forward_value_c(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
+    let target = st.subject;
+    forward_call(st, parse, ForwardCallee::CallC, target, |b| ForwardValue::Form(b.form), ForwardResult::Address)
+}
+/// 行139 (0x00524cb0): フォーム値を対象へ転送する
+pub fn forward_value_d(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
+    let target = st.subject;
+    forward_call(st, parse, ForwardCallee::CallD, target, |b| ForwardValue::Form(b.form), ForwardResult::Address)
+}
+/// 行175 (0x005257a0): int 値をプレイヤー大域へ転送する
+pub fn forward_value_player_a(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
+    let target = st.player;
+    forward_call(st, parse, ForwardCallee::CallPlayerA, target, |b| ForwardValue::Int(b.i[0]), ForwardResult::Value)
+}
+/// 行176 (0x00525800): フォーム値をプレイヤー大域へ転送する
+pub fn forward_value_player_b(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
+    let target = st.player;
+    forward_call(st, parse, ForwardCallee::CallPlayerB, target, |b| ForwardValue::Form(b.form), ForwardResult::Address)
+}
+/// 行178 (0x005258c0): フォーム値をプレイヤー大域へ転送する
 pub fn forward_form_player(st: &mut ForwardState, parse: &mut ParseFn) -> bool {
-    let mut bag = ParamBag::default(); // form = 0 初期化
-    if !parse(&mut bag) {
-        return false;
-    }
-    st.calls.push((bag.form as i32, 0));
-    st.seam_result
+    let target = st.player;
+    forward_call(st, parse, ForwardCallee::CallPlayerForm, target, |b| ForwardValue::Form(b.form), ForwardResult::Value)
 }
 
 // ---- 行131 (0x005249b0): プレイヤーの有効フラグを設定する ----
