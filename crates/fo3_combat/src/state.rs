@@ -119,6 +119,16 @@ pub struct WeaponAttack {
     /// 原典の「拳」フォーム (プレイヤーの Fists) か。
     /// 種別 0 の素手武器でコンディション係数が 1.0 固定になる分岐に使う
     pub is_fists_form: bool,
+    /// 武器コンディションオブジェクトの GetRating() 結果 (float 化済み)。
+    /// 紙面ダメージの base はこの値 × fDamageWeaponMult (原典 0x00583a40)
+    pub rating: f32,
+    /// 武器フラグ (bit1 が紙面ダメージの finalScale 適用条件)
+    pub flags: u8,
+    /// グローバルに保持された現在武器と同一のオブジェクトか
+    /// (種別 -1/0 のコンディション係数分岐で使う)
+    pub is_current_weapon: bool,
+    /// 効果リンク先オブジェクトの scale。None は効果リンク/効果なし
+    pub effect_scale: Option<f32>,
 }
 
 impl WeaponAttack {
@@ -151,6 +161,11 @@ impl WeaponAttack {
             range_max: dnam.map(|d| d.range_max).unwrap_or(0.0),
             reach: dnam.map(|d| d.reach).unwrap_or(0.0),
             is_fists_form: false,
+            // GetRating() は WEAP DATA のダメージ値を返す (シーム既定値)。
+            rating: rec.damage as f32,
+            flags: 0,
+            is_current_weapon: false,
+            effect_scale: None,
         }
     }
 }

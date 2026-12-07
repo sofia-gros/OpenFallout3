@@ -1,12 +1,12 @@
 //! 売買 (BarterMenu) と価格計算のモデル。
 //!
 //! 根拠 (Fallout3.exe v1.7.0.3):
-//! - メニューのスキル係数 `FUN_005854e0` (リスティングで確定)
-//! - 商人側係数 `FUN_00585530` / `FUN_005855b0` (リスティングで確定、
-//!   `FUN_006f7710` / `FUN_006f76d0` 経由で呼ばれる)
-//! - アイテム価値と価格合成 `FUN_0047d610`
-//! - コンディション曲線 `FUN_005844d0` (リスティングで確定)
-//! - 付呪価値 `FUN_00585020`、価格丸め `FUN_0044a250`
+//! - メニューのスキル係数 アドレス 0x005854e0 の関数 (リスティングで確定)
+//! - 商人側係数 アドレス 0x00585530 / 0x005855b0 の関数 (リスティングで確定、
+//!   アドレス 0x006f7710 / 0x006f76d0 の関数 経由で呼ばれる)
+//! - アイテム価値と価格合成 アドレス 0x0047d610 の関数
+//! - コンディション曲線 アドレス 0x005844d0 の関数 (リスティングで確定)
+//! - 付呪価値 アドレス 0x00585020 の関数、価格丸め アドレス 0x0044a250 の関数
 //!
 //! 画面描画はビューアのタイル XML 系の領分で、ここでは価格の
 //! データ/ロジック層のみを扱う。
@@ -14,14 +14,14 @@
 use crate::conv;
 use crate::settings::UiSettings;
 
-/// メニュー表示用のスキル係数ペア。`FUN_005854e0`:
+/// メニュー表示用のスキル係数ペア。アドレス 0x005854e0 の関数:
 ///
 /// ```text
 /// buy  = fBarterBuyBase  + skill * fBarterBuyMult  / 100
 /// sell = fBarterSellBase + skill * fBarterSellMult / 100
 /// ```
 ///
-/// 除数 100 は f64 定数 (`_DAT_00dba730`)。実効値 (Fallout3.esm) では
+/// 除数 100 は f64 定数 (アドレス 0x00dba730 の定数)。実効値 (Fallout3.esm) では
 /// スキル 0 で buy 1.55 / sell 0.45、スキル 100 で buy 1.10 / sell 0.90。
 pub fn skill_factors(skill: i32, settings: &UiSettings) -> (f32, f32) {
     let buy = settings.get("fBarterBuyBase") + (skill as f32 * settings.get("fBarterBuyMult")) / 100.0;
@@ -82,17 +82,17 @@ pub fn merchant_sell_factor(skill: i32, disposition: i32, settings: &UiSettings)
     (f as f64 * 0.01) as f32
 }
 
-/// コンディションによる価値調整。`FUN_005844d0` のリスティングそのまま:
+/// コンディションによる価値調整。アドレス 0x005844d0 の関数 のリスティングそのまま:
 ///
 /// ```text
-/// cond = cond_raw / 10.0        (除数は f64 定数 _DAT_00dc2d10)
-/// if cond < 0 { cond = 10.0 }   (f32 定数 _DAT_00db8ea4)
-/// adjusted = value * (fItemConditionValueBase
-///             + fItemConditionValueMult * (1 - Base) * cond ^ fItemConditionValueExp)
-/// if |adjusted| > 1 { adjusted = round_half_up(adjusted) }
+/// cond = (f32)(cond_raw / 10.0)   (除数は f64 定数。double 除算後に f32 化)
+/// if cond < 0 { cond = 10.0 }     (f32 定数)
+/// cond = (f32)pow(cond, Exp)      (pow は double 演算後に f32 化)
+/// adjusted = value * Base + value * (1 - Base) * Mult * cond   (f32 左結合)
+/// if |adjusted| >= 1 { adjusted = round_mul(adjusted, 1.0) }
 /// ```
 ///
-/// `cond_raw` は `FUN_0047cf30` が返すコンディション値 (パーセント尺度)。
+/// `cond_raw` は アドレス 0x0047cf30 の関数 が返すコンディション値 (パーセント尺度)。
 /// 体力を持たないアイテムでは負値が返り、その場合は上限の 10.0
 /// (= 100% 相当) に置き換わって全額評価になる。ちょうど 0 の場合は
 /// cond = 0 のまま (Base 項のみ) になる点も原典通り。
@@ -100,24 +100,26 @@ pub fn merchant_sell_factor(skill: i32, disposition: i32, settings: &UiSettings)
 pub fn condition_adjusted_value(value: f32, cond_raw: f32, settings: &UiSettings) -> f32 {
     let mut result = value;
     if value > 0.0 {
-        let mut cond = cond_raw / 10.0;
+        // 原典: scale = (float)(level / 10.0) — double 除算後に float 化。
+        let mut cond = ((cond_raw as f64) / 10.0) as f32;
         if cond < 0.0 {
             cond = 10.0;
         }
+        // 原典: scale = (float)pow(scale, 1.5f) — double pow 後に float 化。
+        let cond_pow = ((cond as f64).powf(settings.get("fItemConditionValueExp") as f64)) as f32;
         let base = settings.get("fItemConditionValueBase");
-        result = settings.get("fItemConditionValueMult")
-            * value
-            * (1.0 - base)
-            * cond.powf(settings.get("fItemConditionValueExp"))
-            + base * value;
+        // 原典の結合順: value*Base + ((value*(1-Base))*Mult)*scale (全段 f32)。
+        result = value * base
+            + value * (1.0 - base) * settings.get("fItemConditionValueMult") * cond_pow;
     }
-    if result.abs() > 1.0 {
-        result = conv::round_half_up(result) as f32;
+    // 原典: r = fabsf(result); if (r >= 1.0f) r = round_mul(result, 1.0)。
+    if result.abs() >= 1.0 {
+        result = conv::round_mul(result, 1.0);
     }
     result
 }
 
-/// 付呪アイテムの価値。`FUN_00585020`:
+/// 付呪アイテムの価値。アドレス 0x00585020 の関数:
 /// base が 0 なら 0、そうでなければ
 /// `base + fEnchantmentPointsMult * points + fEnchantmentEffectPointsMult * effect_points`。
 pub fn enchanted_value(base: f32, points: f32, effect_points: f32, settings: &UiSettings) -> f32 {
@@ -129,7 +131,7 @@ pub fn enchanted_value(base: f32, points: f32, effect_points: f32, settings: &Ui
         + base
 }
 
-/// 価格の丸め。`FUN_0044a250`:
+/// 価格の丸め。アドレス 0x0044a250 の関数:
 /// `i = trunc(x)` とし、`i - x < 0` なら `i + 1` を float で返す
 /// (正の非整数では切り上げ、整数ではそのまま)。
 pub fn round_price(x: f32) -> f32 {
@@ -140,23 +142,23 @@ pub fn round_price(x: f32) -> f32 {
     i as f32
 }
 
-/// 価格合成の分岐 (`FUN_0047d610` の param_4)。
+/// 価格合成の分岐 (アドレス 0x0047d610 の関数 の param_4)。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PriceBranch {
-    /// param_4 != 0: 係数 `FUN_006f7710` (→ `FUN_00585530`)。
+    /// param_4 != 0: 係数はアドレス 0x006f7710 の関数 (→ 0x00585530 の関数)。
     /// コンディション調整は掛からず、価格は素の価値を下回らない。
     A,
-    /// param_4 == 0: 係数 `FUN_006f76d0` (→ `FUN_005855b0`)。
+    /// param_4 == 0: 係数はアドレス 0x006f76d0 の関数 (→ 0x005855b0 の関数)。
     /// コンディション調整が掛かり、価格は素の価値と商人の所持金を上回らない。
     B,
 }
 
-/// `FUN_0047d610` の価格合成入力。
+/// アドレス 0x0047d610 の関数 の価格合成入力。
 #[derive(Clone, Copy, Debug)]
 pub struct PriceInput {
     /// アイテムの素の価値 (TESValueForm / 付呪込み)。
     pub value: f32,
-    /// コンディション生値 (`FUN_0047cf30` 相当、パーセント尺度)。
+    /// コンディション生値 (アドレス 0x0047cf30 の関数 相当、パーセント尺度)。
     /// 価値のみモードと分岐 B で使われる。
     pub cond_raw: f32,
     /// 係数関数へ渡す Barter スキル (seam S6)。
@@ -172,8 +174,8 @@ pub fn appraised_value(value: f32, cond_raw: f32, settings: &UiSettings) -> f32 
     condition_adjusted_value(value, cond_raw, settings)
 }
 
-/// 取引価格。`FUN_0047d610` の合成を再現する。
-/// スクリプトイベントフック (`FUN_00543420`, 引数 0x11) は seam S7
+/// 取引価格。アドレス 0x0047d610 の関数 の合成を再現する。
+/// スクリプトイベントフック (アドレス 0x00543420 の関数, 引数 0x11) は seam S7
 /// として未適用 (価格はフック前の値)。
 pub fn barter_price(input: &PriceInput, branch: PriceBranch, settings: &UiSettings) -> f32 {
     let value = input.value;
@@ -271,6 +273,18 @@ mod tests {
         assert_eq!(condition_adjusted_value(100.0, 0.0, &s), 0.0);
         // cond_raw 50 -> cond 5 -> 5^1.5 * 0.0316 = 0.3533 -> 35 (丸め)
         assert_eq!(condition_adjusted_value(100.0, 50.0, &s), 35.0);
+    }
+
+    #[test]
+    fn condition_curve_uses_double_div_and_pow() {
+        // 005844d0: cond は double 除算→f32 化、pow は double→f32 化。
+        // cond_raw = 0.097449906 (bits 0x3dc793d1), value=1, Base=0.25,
+        // Mult=0.03162, Exp=1.5 では全段 f32 だと 0x3e8002fe になるが、
+        // 正典の精度チェーンでは 0x3e8002fd になる (結果 < 1 で丸め無し)。
+        let mut s = UiSettings::with_static_defaults();
+        s.set("fItemConditionValueMult", 0.03162);
+        let v = condition_adjusted_value(1.0, f32::from_bits(0x3dc793d1), &s);
+        assert_eq!(v.to_bits(), 0x3e8002fd);
     }
 
     #[test]

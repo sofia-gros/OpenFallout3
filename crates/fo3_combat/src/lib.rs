@@ -65,3 +65,27 @@ pub use rng::{CombatRng, GlobalRng, ScriptedRng};
 pub use settings::CombatSettings;
 pub use state::{av, ActorValues, AvSet, BodyPartTarget, WeaponAttack};
 pub use vats::{attack_ap_cost, max_action_points};
+pub mod b118_formulas_a;
+pub mod b118_formulas_c;
+pub mod b118_state_b;
+pub mod b118_state_d;
+#[cfg(test)]
+mod b118_tests;
+pub mod reatk_b1_580000;
+pub mod reatk_b1_580000a;
+pub mod reatk_b1_580000b;
+pub mod reatk_b1_580000c;
+pub mod reatk_b1_580000d;
+#[cfg(test)]
+mod vv103_tests;
+#[cfg(test)]
+mod vv104_tests;
+pub mod vv103_apply;
+pub mod vv104_apply_mesh;
+pub mod vv103_build;
+pub mod vv103_cache;
+pub mod vv103_combat;
+pub mod vv103_facegen;
+pub mod vv103_lifecycle;
+pub mod vv103_objects;
+pub mod vv103_paths;

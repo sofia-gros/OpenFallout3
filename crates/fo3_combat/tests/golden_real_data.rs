@@ -111,12 +111,19 @@ fn paper_damage_matches_independent_golden() {
         let (w, _rec) = resolve_weapon(&ctx, &order, formid, cond);
         let attacker = golden_attacker(w.skill_av, skill);
         let input = PaperDamageInput {
-            attacker: &attacker,
+            attacker: Some(&attacker),
             weapon: Some(&w),
             external_mult: 1.0,
+            skip_effect: false,
+            unarmed_cond_base: 0.0,
+            unarmed_cond_mult: 0.0,
+            bonus_add: 0.0,
+            skill_scale: 0.01,
+            default_skill: 0.0,
+            final_scale_value: 1.0,
+            final_scale_blocked: false,
         };
-        let mut rng = ScriptedRng::new(vec![0.25, 0.75]);
-        let got = paper_damage(&input, &settings, &mut rng);
+        let got = paper_damage(&input, &settings);
         assert!(
             close(got, expected),
             "paper damage mismatch {} skill={skill} cond={cond}: rust={got} golden={expected}",

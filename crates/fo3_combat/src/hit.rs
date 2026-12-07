@@ -412,6 +412,10 @@ mod tests {
             range_max: 768.0,
             reach: 0.0,
             is_fists_form: false,
+            rating: 0.0,
+            flags: 0,
+            is_current_weapon: false,
+            effect_scale: None,
         }
     }
 
