@@ -774,19 +774,22 @@ mod tests {
         let mut result = 0.0;
         let mut ctx = context(true);
         let mut depth = 4;
-        let mut order = Vec::new();
+        let order = std::cell::RefCell::new(Vec::new());
         let mut f = frame(Some(&params), &data, &mut offset, &mut result);
         let ok = cmd_0052e560(
             &mut f,
             &mut ctx,
             &mut depth,
-            &mut |_| order.push("prepare"),
-            &mut |_, _| order.push("apply"),
-            &mut |_, _| order.push("method"),
-            &mut |_| order.push("recurse"),
+            &mut |_| order.borrow_mut().push("prepare"),
+            &mut |_, _| order.borrow_mut().push("apply"),
+            &mut |_, _| order.borrow_mut().push("method"),
+            &mut |_| order.borrow_mut().push("recurse"),
         );
         assert!(ok);
-        assert_eq!(order, vec!["prepare", "apply", "apply", "method", "recurse"]);
+        assert_eq!(
+            order.into_inner(),
+            vec!["prepare", "apply", "apply", "method", "recurse"]
+        );
         assert_eq!(depth, 4);
     }
 }
