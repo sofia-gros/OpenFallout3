@@ -333,3 +333,7 @@ pub mod a_callees;
 pub mod wave2_callees_a;
 pub mod wave2_callees_b;
 pub mod wave2_dependents;
+
+pub mod wave3_callees;
+pub mod wave3_dependents;
+pub mod wave3_genheld;
