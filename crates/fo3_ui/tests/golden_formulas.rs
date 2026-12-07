@@ -94,10 +94,10 @@ fn golden_formulas_differential() {
                 assert_eq!(word_length(tier, flag), want, "word_len({tier},{flag})");
             }
             "tier" | "tier_nl" => {
-                let tier: u8 = row[1].parse().unwrap();
+                let tier: i8 = row[1].parse().unwrap();
                 let rand: u32 = row[2].parse().unwrap();
-                let want: u8 = row[3].parse().unwrap();
-                let got = difficulty_tier(tier, kind == "tier", rand, &s);
+                let want: u32 = row[3].parse().unwrap();
+                let got = difficulty_tier(Some(tier), 0, kind == "tier", rand, rand);
                 assert_eq!(got, want, "{kind}({tier},{rand})");
             }
             "word_count" => {

@@ -1,5 +1,7 @@
 //! # ESM レコード定義モジュール
 
+pub mod load_body;
+
 pub mod cell;
 pub mod land;
 pub mod light;

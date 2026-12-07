@@ -129,3 +129,94 @@ mod tests {
         assert_eq!(rec.attributes, [5; 7]);
     }
 }
+
+// ---------- 正典ロードボディ (CLAS) ----------
+
+use crate::records::load_body::{tag, LoadFile};
+
+/// クラスレコードのロードボディが書き込む先。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ClassLoadState {
+    /// エディタ ID (EDID)
+    pub edid: String,
+    /// +0x50 の値 (SNAM)
+    pub field_50: u32,
+    /// +0x54 への 1 バイト読み (DATA)
+    pub data_byte: u8,
+}
+
+impl ClassLoadState {
+    /// 正典ロードボディ: 型チェック呼出（戻り値は判定に使われない）→
+    /// 共通ロード → チャンクループ。Clear とフラグ設定呼出は
+    /// 正典ボディに存在しない（一次照合仕様の記述とは正典側が異なる）。
+    pub fn load_body(&mut self, file: &mut LoadFile) -> bool {
+        let _ = file.check_form_type();
+        file.common_load();
+        loop {
+            let chunk = file.next_chunk();
+            if chunk == 0 {
+                break;
+            }
+            match chunk {
+                c if c == tag(b"DATA") => {
+                    let block = file.read_block(1);
+                    self.data_byte = block.first().copied().unwrap_or(0);
+                }
+                c if c == tag(b"OBND") => file.call("bounds"),
+                c if c == tag(b"EDID") => {
+                    let text = file.read_text(0x200);
+                    file.call("set_editor_id");
+                    self.edid = text;
+                }
+                c if c == tag(b"MODL") || c == tag(b"MODD") || c == tag(b"MOSD") || c == tag(b"MODT") => {
+                    file.call("model");
+                }
+                c if c == tag(b"SNAM") => {
+                    let value = file.read_u32();
+                    self.field_50 = value;
+                }
+                c if c == tag(b"FULL") => file.call("full_name"),
+                c if c == tag(b"MODS") => {
+                    let size = file.chunk_size;
+                    let _buf = file.read_bytes(size);
+                    file.call("model_texture_swap");
+                }
+                c if c == tag(b"DSTD") || c == tag(b"DEST") => file.call("destructible"),
+                _ => {}
+            }
+            if !file.advance() {
+                break;
+            }
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod load_body_tests {
+    use super::*;
+
+    #[test]
+    fn clas_load_body_trace() {
+        // 型チェックの戻り値では弾かれない（正典は戻り値を判定しない）
+        let mut st = ClassLoadState::default();
+        let mut f = LoadFile::new(0x00, vec![tag(b"SNAM"), tag(b"DATA"), 0]);
+        f.u32_value = 7;
+        f.bytes_value = vec![0xAB];
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.field_50, 7);
+        assert_eq!(st.data_byte, 0xAB);
+        // Clear / フラグ設定は正典ボディに無い
+        assert_eq!(f.log[..2], ["type_check", "common_load"]);
+        assert!(!f.log.iter().any(|e| e == "clear" || e.starts_with("set_load_flag")));
+    }
+
+    #[test]
+    fn clas_mods_chunk_fires_texture_swap() {
+        // 正典のテクスチャスワップ case は MODS タグ (旧 SMOD では発火しない)
+        let mut st = ClassLoadState::default();
+        let mut f = LoadFile::new(0x00, vec![tag(b"MODS"), 0]);
+        assert!(st.load_body(&mut f));
+        assert!(f.log.iter().any(|e| e == "model_texture_swap"));
+    }
+}

@@ -195,7 +195,7 @@ tier	0	2	0
 tier_nl	0	2	0
 tier	0	4	1
 tier_nl	0	4	0
-tier	0	6	2
+tier	0	6	1
 tier_nl	0	6	0
 tier	0	16	4
 tier_nl	0	16	0
@@ -213,7 +213,7 @@ tier	1	2	1
 tier_nl	1	2	1
 tier	1	4	2
 tier_nl	1	4	1
-tier	1	6	3
+tier	1	6	2
 tier_nl	1	6	1
 tier	1	16	4
 tier_nl	1	16	1
@@ -231,7 +231,7 @@ tier	2	2	2
 tier_nl	2	2	2
 tier	2	4	3
 tier_nl	2	4	2
-tier	2	6	4
+tier	2	6	3
 tier_nl	2	6	2
 tier	2	16	4
 tier_nl	2	16	2

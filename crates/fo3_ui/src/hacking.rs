@@ -1,8 +1,8 @@
 //! ターミナルハッキング (HackingMenu) の挙動モデル。
 //!
 //! 根拠 (Fallout3.exe v1.7.0.3):
-//! - 難易度ティア `FUN_004a8bb0` (TERM のベースティア + leveled 上乗せ)
-//! - 単語長 `FUN_004a8c50`: `min(12, 2*tier + 4 + flag)`
+//! - 難易度ティア (TERM のベースティア + leveled 上乗せ)
+//! - 単語長: `min(12, 2*tier + 4 + flag)`
 //! - 単語数 `FUN_00642440` (スキルとティア最低スキルからの内挿)
 //! - 単語選択 `FUN_00640d70` (辞書 `Data\Menus\FalloutDict.txt`、
 //!   likeness 制約つき選択、パスワードは一様抽選)
@@ -18,23 +18,42 @@ use crate::settings::UiSettings;
 
 /// 端末の難易度ティア (0=Very Easy .. 4=Very Hard)。
 ///
-/// `FUN_004a8bb0`: ベースティアは TERM レコードの値。leveled フラグが
-/// 立っている端末では `round_fpu(rand16 * fHackLevelMult)` が上乗せされ
-/// 4 でクランプされる。`rand_raw` は原典 RNG の生値で、下位 16 ビットが
-/// 使われる (RNG の値域そのものは seam S3)。
-pub fn difficulty_tier(base_tier: u8, leveled: bool, rand_raw: u32, settings: &UiSettings) -> u8 {
-    let mut tier = base_tier as i32;
+/// ベースティアは符号付き char: 対象端末がない場合、または対象の
+/// ティア取得値が負の場合は、自端末の保持値 (フォールバック) を使う。
+/// 合計は符号付き値を符号なしへ変換したものが起点になる。
+/// leveled フラグ (保持フラグ bit0) が立っている場合だけ上乗せがあり、
+/// 上乗せ量は `(unsigned)((float)modifier * 0.25)` の切り捨て変換で、
+/// modifier の出所は対象の有無で切り替わる (対象あり: 対象側の値、
+/// 対象なし: 大域側の値)。上限 4 への丸めも leveled 分岐の中だけにあり、
+/// それ以外のクランプは存在しない。
+pub fn difficulty_tier(
+    target_tier: Option<i8>,
+    fallback_tier: i8,
+    leveled: bool,
+    target_modifier: u32,
+    global_modifier: u32,
+) -> u32 {
+    let val: i8 = match target_tier {
+        Some(v) if v >= 0 => v,
+        _ => fallback_tier,
+    };
+    let mut total: u32 = val as i32 as u32;
     if leveled {
-        let bump = conv::round_fpu((rand_raw & 0xFFFF) as f32 * settings.get("fHackLevelMult"));
-        tier += bump;
-        if tier > 4 {
-            return 4;
+        let modifier = if target_tier.is_some() {
+            target_modifier
+        } else {
+            global_modifier
+        };
+        let bump = ((modifier as f32) * 0.25f32) as u32;
+        total = total.wrapping_add(bump);
+        if total > 4 {
+            total = 4;
         }
     }
-    tier.clamp(0, 4) as u8
+    total
 }
 
-/// パスワードの単語長。`FUN_004a8c50`:
+/// パスワードの単語長:
 /// `min(12, tier*2 + 4 + (端末フラグ bit0))`。
 pub fn word_length(tier: u8, terminal_flag_bit0: bool) -> u32 {
     let n = tier as u32 * 2 + 4 + u32::from(terminal_flag_bit0);
@@ -427,9 +446,20 @@ mod tests {
 
     #[test]
     fn tier_and_length() {
-        let s = settings();
-        assert_eq!(difficulty_tier(2, false, 0, &s), 2);
-        assert_eq!(difficulty_tier(4, true, 65535, &s), 4);
+        // 対象あり・非 leveled: ベースティアそのまま（クランプなし）
+        assert_eq!(difficulty_tier(Some(2), 0, false, 0, 0), 2);
+        assert_eq!(difficulty_tier(Some(7), 0, false, 0, 0), 7);
+        // leveled 上乗せは切り捨て: 65535 * 0.25 = 16383.75 -> 16383 で上限 4
+        assert_eq!(difficulty_tier(Some(4), 0, true, 65535, 0), 4);
+        // 切り捨ての判別: modifier 6 -> 1.5 -> 1（旧 round では 2）
+        assert_eq!(difficulty_tier(Some(0), 0, true, 6, 0), 1);
+        // 対象なしはフォールバックと大域 modifier を使う
+        assert_eq!(difficulty_tier(None, 3, false, 100, 0), 3);
+        assert_eq!(difficulty_tier(None, 0, true, 100, 8), 2);
+        // 対象ティアが負ならフォールバック（modifier は対象側のまま）
+        assert_eq!(difficulty_tier(Some(-1), 2, true, 4, 0), 3);
+        // フォールバックが負で非 leveled: 符号なし変換した合計が返る
+        assert_eq!(difficulty_tier(None, -1, false, 0, 0), u32::MAX);
         assert_eq!(word_length(0, false), 4);
         assert_eq!(word_length(0, true), 5);
         assert_eq!(word_length(4, false), 12);

@@ -185,3 +185,112 @@ mod tests {
         assert_eq!(rec.advanced.unwrap()[0], -20.0);
     }
 }
+
+// ---------- 正典ロードボディ (CSTY) ----------
+
+use crate::records::load_body::{tag, LoadFile};
+
+/// 戦闘スタイルのロードボディが書き込む先。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CombatStyleLoadState {
+    /// エディタ ID (EDID)
+    pub edid: String,
+    /// CSAD ブロック (0x54 バイト読み)
+    pub color_block: Vec<u8>,
+    /// CSTD ブロック (0x5c バイト読み)
+    pub texture_block: Vec<u8>,
+    /// CSSD ブロック (0x40 バイト読み)
+    pub shader_block: Vec<u8>,
+    /// バージョン 12 未満で後から書かれるシェーダ値 +0x20
+    pub shader_field_20: f32,
+    /// バージョン 12 未満で後から書かれるシェーダ値 +0x2c
+    pub shader_field_2c: f32,
+}
+
+impl CombatStyleLoadState {
+    /// 正典ロードボディ: 型チェック (0x4a) → Reset → 共通ロード →
+    /// フラグ設定 (false) → チャンクループ → バージョン 12 未満なら
+    /// シェーダの 2 フィールドへ 1.0 を書く。
+    pub fn load_body(&mut self, file: &mut LoadFile) -> bool {
+        if file.check_form_type() != 0x4a {
+            return false;
+        }
+        file.reset();
+        file.common_load();
+        file.set_load_flag(false);
+        loop {
+            let chunk = file.next_chunk();
+            if chunk == 0 {
+                break;
+            }
+            match chunk {
+                c if c == tag(b"EDID") => {
+                    let text = file.read_text(0x200);
+                    file.call("set_editor_id");
+                    self.edid = text;
+                }
+                c if c == tag(b"CSAD") => {
+                    self.color_block = file.read_block(0x54);
+                    if file.endian {
+                        file.call("color_endian_swap");
+                    }
+                }
+                c if c == tag(b"OBND") => file.call("bounds"),
+                c if c == tag(b"CSTD") => {
+                    self.texture_block = file.read_block(0x5c);
+                    if file.endian {
+                        file.call("texture_endian_swap");
+                    }
+                }
+                c if c == tag(b"CSSD") => {
+                    self.shader_block = file.read_block(0x40);
+                    if file.endian {
+                        if file.chunk_size < 0x40 {
+                            file.call("shader_endian_swap_partial");
+                        } else {
+                            file.call("shader_endian_swap");
+                        }
+                    }
+                }
+                _ => {}
+            }
+            if !file.advance() {
+                break;
+            }
+        }
+        if file.version < 12 {
+            self.shader_field_20 = 1.0;
+            self.shader_field_2c = 1.0;
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod csty_load_body_tests {
+    use super::*;
+
+    #[test]
+    fn csty_load_body_trace() {
+        let mut st = CombatStyleLoadState::default();
+        let mut f = LoadFile::new(0x4b, vec![]);
+        assert!(!st.load_body(&mut f));
+        let mut st = CombatStyleLoadState::default();
+        let mut f = LoadFile::new(0x4a, vec![tag(b"CSAD"), tag(b"CSSD"), 0]);
+        f.version = 15;
+        f.endian = true;
+        f.chunk_size = 0x20;
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.color_block.len(), 0x54);
+        assert_eq!(st.shader_block.len(), 0x40);
+        assert!(f.log.iter().any(|e| e == "shader_endian_swap_partial"));
+        assert_eq!(st.shader_field_20, 0.0);
+        assert_eq!(f.log[..4], ["type_check", "reset", "common_load", "set_load_flag(false)"]);
+        // バージョン 12 未満では後処理で 1.0 が書かれる
+        let mut st = CombatStyleLoadState::default();
+        let mut f = LoadFile::new(0x4a, vec![0]);
+        f.version = 11;
+        assert!(st.load_body(&mut f));
+        assert_eq!((st.shader_field_20, st.shader_field_2c), (1.0, 1.0));
+    }
+}

@@ -17,7 +17,7 @@ pub fn append_param(size: u16, capacity: u16, grow: u16, log: &mut Log) {
 pub fn make_patrol_data() -> [i32; 4] { [0, 0, 0, 0] }
 
 // 0x004aad20: ctor: SetFormType(0x29); Reset: memset 8 bytes at +0x9c to 0; string Clear.
-pub fn make_ammo(log: &mut Log) -> u8 { log.rec("clear_string"); 0x29 }
+pub fn make_ammo(log: &mut Log) -> u8 { log.rec("memset0(0x9c,8)"); log.rec("clear_string"); 0x29 }
 
 // 0x004b8b30: map ctor: hashSize stored; count=0; table = alloc(4*hashSize bytes); memset 0 same size.
 pub fn make_map(hash_size: u32, log: &mut Log) -> u32 {

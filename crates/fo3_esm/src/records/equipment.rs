@@ -330,3 +330,120 @@ impl AmmoRecord {
         Ok(rec)
     }
 }
+
+// ---------- 正典ロードボディ (AMMO) ----------
+
+use crate::records::load_body::{tag, LoadFile};
+
+/// 弾薬レコードのロードボディが書き込む先。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AmmoLoadState {
+    /// エディタ ID (EDID)
+    pub edid: String,
+    /// 説明文 (ONAM)
+    pub description: String,
+    /// 拾い音 (YNAM) の値
+    pub pickup_sound: u32,
+    /// 置き音 (ZNAM) の値
+    pub putdown_sound: u32,
+    /// DATA ブロック (8 バイト読み)
+    pub data_block: Vec<u8>,
+    /// DATA 後にエンディアン変換が行われたか
+    pub data_swapped: bool,
+}
+
+impl AmmoLoadState {
+    /// 正典ロードボディ: 型チェック (41) → 共通ロード →
+    /// フラグ設定 (false) → チャンクループ。Clear は正典ボディに無い。
+    pub fn load_body(&mut self, file: &mut LoadFile) -> bool {
+        if file.check_form_type() != 41 {
+            return false;
+        }
+        file.common_load();
+        file.set_load_flag(false);
+        loop {
+            let chunk = file.next_chunk();
+            if chunk == 0 {
+                break;
+            }
+            match chunk {
+                c if c == tag(b"EDID") => {
+                    let text = file.read_text(512);
+                    file.call("set_editor_id");
+                    self.edid = text;
+                }
+                c if c == tag(b"OBND") => file.call("bounds"),
+                c if c == tag(b"FULL") => file.call("full_name"),
+                c if c == tag(b"MODL") || c == tag(b"MODT") || c == tag(b"MODD") || c == tag(b"MOSD") => {
+                    file.call("model");
+                }
+                c if c == tag(b"MODS") => {
+                    let size = file.chunk_size;
+                    let _buf = file.read_bytes(size);
+                    file.call("model_texture_swap");
+                }
+                c if c == tag(b"ICON") => file.call("texture_load"),
+                c if c == tag(b"MICO") => file.call("message_icon"),
+                c if c == tag(b"DEST") || c == tag(b"DSTD") => file.call("destructible"),
+                c if c == tag(b"YNAM") => {
+                    let value = file.read_u32();
+                    self.pickup_sound = value;
+                }
+                c if c == tag(b"ZNAM") => {
+                    let value = file.read_u32();
+                    self.putdown_sound = value;
+                }
+                c if c == tag(b"DATA") => {
+                    self.data_block = file.read_block(8);
+                }
+                c if c == tag(b"ONAM") => {
+                    let text = file.read_text(0);
+                    file.call("set_description");
+                    self.description = text;
+                }
+                _ => {}
+            }
+            if chunk == tag(b"DATA") && file.endian {
+                file.call("data_endian_swap");
+                self.data_swapped = true;
+            }
+            if !file.advance() {
+                break;
+            }
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod ammo_load_body_tests {
+    use super::*;
+
+    #[test]
+    fn ammo_load_body_trace() {
+        let mut st = AmmoLoadState::default();
+        let mut f = LoadFile::new(40, vec![tag(b"DATA")]);
+        assert!(!st.load_body(&mut f));
+        assert_eq!(f.log, ["type_check"]);
+        let mut st = AmmoLoadState::default();
+        let mut f = LoadFile::new(41, vec![tag(b"YNAM"), tag(b"ZNAM"), tag(b"DATA"), 0]);
+        f.u32_value = 0x77;
+        f.endian = true;
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.pickup_sound, 0x77);
+        assert_eq!(st.putdown_sound, 0x77);
+        assert_eq!(st.data_block.len(), 8);
+        assert!(st.data_swapped);
+        assert_eq!(f.log[..3], ["type_check", "common_load", "set_load_flag(false)"]);
+        assert!(!f.log.iter().any(|e| e == "clear"));
+    }
+
+    #[test]
+    fn ammo_mods_chunk_fires_texture_swap() {
+        // 正典のテクスチャスワップ case は MODS タグ (旧 SMOD では発火しない)
+        let mut st = AmmoLoadState::default();
+        let mut f = LoadFile::new(41, vec![tag(b"MODS"), 0]);
+        assert!(st.load_body(&mut f));
+        assert!(f.log.iter().any(|e| e == "model_texture_swap"));
+    }
+}

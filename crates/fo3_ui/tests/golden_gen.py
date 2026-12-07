@@ -97,10 +97,10 @@ def force_lock_chance(skill, required):
 
 # ---- hacking ----
 def difficulty_tier(base_tier, leveled, rand16):
-    """FUN_004a8bb0."""
+    """Canon form: signed base tier, truncating bump, cap only when leveled."""
     tier = base_tier
     if leveled:
-        tier = tier + round_fpu((rand16 & 0xFFFF) * G["fHackLevelMult"])
+        tier = tier + int((rand16 & 0xFFFF) * 0.25)
         if tier > 4:
             return 4
     return tier

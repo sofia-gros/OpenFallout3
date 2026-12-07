@@ -341,3 +341,124 @@ impl KeymRecord {
     }
 }
 
+
+// ---------- 正典ロードボディ (BOOK) ----------
+
+use crate::records::load_body::{tag, LoadFile};
+
+/// 書籍レコードのロードボディが書き込む先。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BookLoadState {
+    /// エディタ ID (EDID)
+    pub edid: String,
+    /// スクリプト参照 (SCRI)
+    pub script_id: u32,
+    /// YNAM の値
+    pub field_b8: u32,
+    /// ZNAM の値
+    pub field_bc: u32,
+    /// エンチャント参照 (ENAM / EITM)
+    pub enchant_id: u32,
+    /// エンチャント量 (ANAM / EAMT) の下位 16 ビット
+    pub enchant_amount: u16,
+    /// DATA ブロック (2 バイト読み) の先頭 2 バイト
+    pub data_head: [u8; 2],
+}
+
+impl BookLoadState {
+    /// 正典ロードボディ: 型チェック (0x19) → 共通ロード →
+    /// フラグ設定 (0) → チャンクループ（先読みして末尾で次を読む形）。
+    pub fn load_body(&mut self, file: &mut LoadFile) -> bool {
+        if file.check_form_type() != 0x19 {
+            return false;
+        }
+        file.common_load();
+        file.set_load_flag(false);
+        let mut chunk = file.next_chunk();
+        while chunk != 0 {
+            match chunk {
+                c if c == tag(b"DESC") => file.call("description_load"),
+                c if c == tag(b"DATA") => {
+                    let block = file.read_block(2);
+                    self.data_head = [block.first().copied().unwrap_or(0), block.get(1).copied().unwrap_or(0)];
+                }
+                c if c == tag(b"OBND") => file.call("bounds"),
+                c if c == tag(b"EDID") => {
+                    let text = file.read_text(0x200);
+                    file.call("set_editor_id");
+                    self.edid = text;
+                }
+                c if c == tag(b"SCRI") => {
+                    let id = file.read_u32();
+                    self.script_id = id;
+                    file.call("script_link");
+                }
+                c if c == tag(b"FULL") => file.call("full_name"),
+                c if c == tag(b"YNAM") => {
+                    let id = file.read_u32();
+                    self.field_b8 = id;
+                }
+                c if c == tag(b"ZNAM") => {
+                    let id = file.read_u32();
+                    self.field_bc = id;
+                }
+                c if c == tag(b"ICON") => file.call("texture_load"),
+                c if c == tag(b"ENAM") || c == tag(b"EITM") => {
+                    let id = file.read_u32();
+                    self.enchant_id = id;
+                }
+                c if c == tag(b"MICO") => file.call("message_icon"),
+                c if c == tag(b"MODL") || c == tag(b"MODD") || c == tag(b"MOSD") || c == tag(b"MODT") => {
+                    file.call("model");
+                }
+                c if c == tag(b"MODS") => {
+                    let size = file.chunk_size;
+                    let _buf = file.read_bytes(size);
+                    file.call("model_texture_swap");
+                }
+                c if c == tag(b"ANAM") || c == tag(b"EAMT") => {
+                    let value = file.read_u16();
+                    self.enchant_amount = value;
+                }
+                c if c == tag(b"DEST") || c == tag(b"DSTD") => file.call("destructible"),
+                _ => {}
+            }
+            if !file.advance() {
+                break;
+            }
+            chunk = file.next_chunk();
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod book_load_body_tests {
+    use super::*;
+
+    #[test]
+    fn book_load_body_trace() {
+        let mut st = BookLoadState::default();
+        let mut f = LoadFile::new(0x18, vec![]);
+        assert!(!st.load_body(&mut f));
+        let mut st = BookLoadState::default();
+        let mut f = LoadFile::new(0x19, vec![tag(b"DATA"), tag(b"ANAM"), tag(b"SCRI"), 0]);
+        f.bytes_value = vec![0x34, 0x12];
+        f.u16_value = 0x55;
+        f.u32_value = 0x99;
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.data_head, [0x34, 0x12]);
+        assert_eq!(st.enchant_amount, 0x55);
+        assert_eq!(st.script_id, 0x99);
+        assert_eq!(f.log[..3], ["type_check", "common_load", "set_load_flag(false)"]);
+    }
+
+    #[test]
+    fn book_mods_chunk_fires_texture_swap() {
+        // 正典のテクスチャスワップ case は MODS タグ (旧 SMOD では発火しない)
+        let mut st = BookLoadState::default();
+        let mut f = LoadFile::new(0x19, vec![tag(b"MODS"), 0]);
+        assert!(st.load_body(&mut f));
+        assert!(f.log.iter().any(|e| e == "model_texture_swap"));
+    }
+}

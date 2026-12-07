@@ -279,3 +279,148 @@ mod tests {
         assert_eq!(rec.bones, vec![22, 27, 30]);
     }
 }
+
+// ---------- 正典ロードボディ (LVLC) ----------
+
+use crate::records::load_body::{tag, LoadFile};
+
+/// レベルドクリーチャーのロードボディが書き込む先。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LvlcLoadState {
+    /// エディタ ID (EDID)
+    pub edid: String,
+    /// 直近の LVLO エントリ (レベル, 数, フォーム)
+    pub last_entry: Option<(u16, u16, u32)>,
+    /// LVLD でリストへ設定される確率値
+    pub list_chance: u8,
+    /// LVLF で読み込まれる確率なし値フィールド
+    pub chance_none: u8,
+    /// LVLG で設定される大域参照値
+    pub global_ref: u32,
+}
+
+impl LvlcLoadState {
+    /// 正典ロードボディ: 型チェック (44) → 共通ロード →
+    /// do-while チャンクループ → フラグ設定 (false) はループの後。
+    pub fn load_body(&mut self, file: &mut LoadFile) -> bool {
+        if file.check_form_type() != 44 {
+            return false;
+        }
+        file.common_load();
+        loop {
+            let chunk = file.next_chunk();
+            match chunk {
+                c if c == tag(b"EDID") => {
+                    let text = file.read_text(512);
+                    file.call("set_editor_id");
+                    self.edid = text;
+                }
+                c if c == tag(b"OBND") => file.call("bounds"),
+                c if c == tag(b"LVLO") || c == tag(b"COED") => {
+                    let inner = file.next_chunk();
+                    match inner {
+                        i if i == tag(b"LVLO") => {
+                            // エントリ配置: レベル +0, フォーム +4, 数 +8 (各 12 バイト)
+                            let block = file.read_block(12);
+                            let mut level = u16::from_le_bytes([block[0], block[1]]);
+                            let mut form = u32::from_le_bytes([block[4], block[5], block[6], block[7]]);
+                            let mut count = u16::from_le_bytes([block[8], block[9]]);
+                            if file.endian {
+                                // 正典は交換済みの値でエントリを渡す
+                                level = level.swap_bytes();
+                                form = form.swap_bytes();
+                                count = count.swap_bytes();
+                                file.call("entry_endian_swap");
+                            }
+                            file.call("list_add_entry");
+                            self.last_entry = Some((level, count, form));
+                        }
+                        i if i == tag(b"COED") => {
+                            if self.last_entry.is_some() {
+                                file.call("entry_extra_load");
+                                self.last_entry = None;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                c if c == tag(b"LVLD") => {
+                    let _ = file.read_bytes(0);
+                    self.list_chance = file.bytes_value.first().copied().unwrap_or(0);
+                    file.call("list_set_chance");
+                }
+                c if c == tag(b"LVLF") => {
+                    let _ = file.read_bytes(0);
+                    self.chance_none = file.bytes_value.first().copied().unwrap_or(0);
+                }
+                c if c == tag(b"LVLG") => {
+                    let value = file.read_u32();
+                    self.global_ref = value;
+                }
+                c if c == tag(b"MODL") || c == tag(b"MODT") || c == tag(b"MOSD") || c == tag(b"MODD") => {
+                    file.call("model");
+                }
+                c if c == tag(b"MODS") => {
+                    let size = file.chunk_size;
+                    let _buf = file.read_bytes(size);
+                    file.call("model_texture_swap");
+                }
+                _ => {}
+            }
+            if !file.advance() {
+                break;
+            }
+            // シーム表現上の終端: タグ列が尽きた 0 はファイル終端に対応する
+            if chunk == 0 && file.chunks.is_empty() {
+                break;
+            }
+        }
+        file.set_load_flag(false);
+        true
+    }
+}
+
+#[cfg(test)]
+mod lvlc_load_body_tests {
+    use super::*;
+
+    #[test]
+    fn lvlc_load_body_trace() {
+        let mut st = LvlcLoadState::default();
+        let mut f = LoadFile::new(45, vec![]);
+        assert!(!st.load_body(&mut f));
+        let mut st = LvlcLoadState::default();
+        let mut f = LoadFile::new(44, vec![tag(b"LVLF"), tag(b"LVLO"), tag(b"LVLO"), 0]);
+        f.bytes_value = vec![9u8; 12];
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.chance_none, 9);
+        assert_eq!(st.last_entry, Some((0x0909, 0x0909, 0x09090909)));
+        assert_eq!(f.log.last().map(|s| s.as_str()), Some("set_load_flag(false)"));
+    }
+
+    #[test]
+    fn lvlc_lvld_mods_and_endian_swap() {
+        // 確率タグは LVLD (旧 LVLC では発火しない)
+        let mut st = LvlcLoadState::default();
+        let mut f = LoadFile::new(44, vec![tag(b"LVLD"), 0]);
+        f.bytes_value = vec![7u8; 12];
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.list_chance, 7);
+        // テクスチャスワップ case は MODS タグ
+        let mut st = LvlcLoadState::default();
+        let mut f = LoadFile::new(44, vec![tag(b"MODS"), 0]);
+        assert!(st.load_body(&mut f));
+        assert!(f.log.iter().any(|e| e == "model_texture_swap"));
+        // endian 時は交換済みのエントリ値が格納される
+        let mut st = LvlcLoadState::default();
+        let mut f = LoadFile::new(44, vec![tag(b"LVLO"), tag(b"LVLO"), 0]);
+        f.endian = true;
+        let mut block = vec![0u8; 12];
+        block[0..2].copy_from_slice(&0x0102u16.to_le_bytes());
+        block[4..8].copy_from_slice(&0x0a0b0c0du32.to_le_bytes());
+        block[8..10].copy_from_slice(&0x0304u16.to_le_bytes());
+        f.bytes_value = block;
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.last_entry, Some((0x0201, 0x0403, 0x0d0c0b0a)));
+    }
+}

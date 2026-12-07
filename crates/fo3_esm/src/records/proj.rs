@@ -335,3 +335,120 @@ mod tests {
         assert_eq!(rec.image_space_modifier, Some(FormId(0x1512D)));
     }
 }
+
+// ---------- 正典ロードボディ (EXPL) ----------
+
+use crate::records::load_body::{tag, LoadFile};
+
+/// 爆発レコードのロードボディが書き込む先（正典のフィールド配置に対応）。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExplosionLoadState {
+    /// エディタ ID (EDID)
+    pub edid: String,
+    /// +0x58 の値 (ENAM / EITM)
+    pub field_58: u32,
+    /// +0x5c の下位 16 ビット (ANAM / EAMT)
+    pub field_5c: u16,
+    /// +0x6c の値 (MNAM)
+    pub field_6c: u32,
+    /// +0x70 の値 (INAM)
+    pub field_70: u32,
+    /// DATA ブロック (0x34 バイト読み)
+    pub data_block: Vec<u8>,
+    /// DATA 後にエンディアン変換が行われたか
+    pub data_swapped: bool,
+}
+
+impl ExplosionLoadState {
+    /// 正典ロードボディ: 型チェック (0x51) → Clear → 共通ロード →
+    /// フラグ設定 (false) → チャンクループ。
+    pub fn load_body(&mut self, file: &mut LoadFile) -> bool {
+        if file.check_form_type() != 0x51 {
+            return false;
+        }
+        file.clear();
+        file.common_load();
+        file.set_load_flag(false);
+        loop {
+            let chunk = file.next_chunk();
+            if chunk == 0 {
+                break;
+            }
+            match chunk {
+                c if c == tag(b"EDID") => {
+                    let text = file.read_text(0x200);
+                    file.call("set_editor_id");
+                    self.edid = text;
+                }
+                c if c == tag(b"OBND") => file.call("bounds"),
+                c if c == tag(b"FULL") => file.call("full_name"),
+                c if c == tag(b"MODL") || c == tag(b"MODT") => file.call("model"),
+                c if c == tag(b"ENAM") || c == tag(b"EITM") => {
+                    let value = file.read_u32();
+                    self.field_58 = value;
+                }
+                c if c == tag(b"ANAM") || c == tag(b"EAMT") => {
+                    let amount = file.read_u16();
+                    self.field_5c = amount;
+                }
+                c if c == tag(b"DATA") => {
+                    self.data_block = file.read_block(0x34);
+                }
+                c if c == tag(b"MNAM") => {
+                    let value = file.read_u32();
+                    self.field_6c = value;
+                }
+                c if c == tag(b"INAM") => {
+                    let value = file.read_u32();
+                    self.field_70 = value;
+                }
+                _ => {}
+            }
+            if chunk == tag(b"DATA") && file.endian {
+                file.call("data_endian_swap");
+                self.data_swapped = true;
+            }
+            if !file.advance() {
+                break;
+            }
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod load_body_tests {
+    use super::*;
+
+    #[test]
+    fn expl_load_body_trace() {
+        // 型不一致なら即 false で、後続呼出は一切ない
+        let mut st = ExplosionLoadState::default();
+        let mut f = LoadFile::new(0x50, vec![tag(b"EDID")]);
+        assert!(!st.load_body(&mut f));
+        assert_eq!(f.log, ["type_check"]);
+        // 正常系: 呼出列と代入を正典順に確認
+        let mut st = ExplosionLoadState::default();
+        let mut f = LoadFile::new(0x51, vec![tag(b"EDID"), tag(b"ENAM"), tag(b"ANAM"), tag(b"DATA"), tag(b"MNAM"), tag(b"INAM"), 0]);
+        f.bytes_value = b"Boom\0".to_vec();
+        f.u32_value = 0x1111;
+        f.u16_value = 0x2222;
+        assert!(st.load_body(&mut f));
+        assert_eq!(st.edid, "Boom");
+        assert_eq!(st.field_58, 0x1111);
+        assert_eq!(st.field_5c, 0x2222);
+        assert_eq!(st.field_6c, 0x1111);
+        assert_eq!(st.field_70, 0x1111);
+        assert_eq!(st.data_block.len(), 0x34);
+        assert_eq!(
+            f.log[..4],
+            ["type_check", "clear", "common_load", "set_load_flag(false)"]
+        );
+        // DATA + エンディアン変換ありでは後処理が走る
+        let mut st = ExplosionLoadState::default();
+        let mut f = LoadFile::new(0x51, vec![tag(b"DATA"), 0]);
+        f.endian = true;
+        assert!(st.load_body(&mut f));
+        assert!(st.data_swapped);
+    }
+}
