@@ -251,3 +251,14 @@ pub mod b078_core;
 pub mod b078_shapes;
 #[cfg(test)]
 mod b078_tests;
+
+pub mod b054_havok_contact;
+pub mod b054_havok_gsk;
+pub mod b054_havok_boxbox;
+pub mod b054_havok_manifold;
+pub mod b054_havok_agent;
+pub mod b054_havok_agent_1n;
+pub mod b054_havok_agent_core;
+pub mod b054_havok_agent_entry;
+pub mod b054_havok_agent_nm;
+pub mod b054_havok_agent_tim;
