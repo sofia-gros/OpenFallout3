@@ -139,6 +139,9 @@ fn x931c0_state3_handled_at_end_not_entry() {
     let mut logs = Vec::new();
     assert!(vats_main_update(&mut s, Some(&t), false, false, 3000, &mut limbs, false, false, true, false, 0, &mut |e| logs.push(e)));
     assert!(logs.contains(&"fill_chances"));
+    // 判別: タイムアウト補完の前に準備呼び出し (target_prepare_c) がある
+    let pos = |name: &str| logs.iter().position(|e| *e == name).unwrap();
+    assert!(pos("target_prepare_c") < pos("fill_chances"));
     assert!(limbs[1].done); // 補完で完了扱い
     assert_eq!(s.state_since, 3000);
     // 完了済み対象 + 状態3 では末尾で状態2へ戻る
@@ -147,6 +150,18 @@ fn x931c0_state3_handled_at_end_not_entry() {
     let mut logs = Vec::new();
     assert!(vats_main_update(&mut s2, Some(&t2), false, false, 0, &mut [], false, false, true, false, 0, &mut |e| logs.push(e)));
     assert_eq!(s2.state, 2);
+}
+#[test]
+fn x931c0_lit_clear_emits_two_calls_in_order() {
+    // 判別: lit 解除分岐は呼び出し2件を正典順に emit し、その後
+    // enabled を落として末尾呼び出しへ進み false を返す。
+    let mut s = VatsMainState { state: 0, lit: true, enabled: true, state_since: 0, flag44c: false, target_done: false };
+    let t = main_target(false);
+    let mut logs = Vec::new();
+    assert!(!vats_main_update(&mut s, Some(&t), false, false, 0, &mut [], false, false, true, false, 0, &mut |e| logs.push(e)));
+    assert_eq!(logs, vec!["unlight", "highlight_clear_a", "highlight_clear_b", "call_ed00_1"]);
+    assert!(!s.lit);
+    assert!(!s.enabled);
 }
 #[test]
 fn x931c0_entry_gate_and_completion_block_gating() {
@@ -235,7 +250,7 @@ fn x94f20_cancel_refunds_and_clamps() {
 #[test]
 fn x94f20_add_subtracts_ap_and_counts() {
     let mut st = QueueState { current_ap: 50.0, max_ap: 50.0, counter: 0, queue_count: 0, selected: 0 };
-    let text_in = QueueAddText { limb_selected: false, target_v100: false, has_weapon: false, is_melee: false, action_type: 0, limb_name: None, limb_name_default: String::new(), target_kind: 2, combat_target_name: String::new(), combat_target_present: false, weapon_type: 0 };
+    let text_in = QueueAddText { limb_selected: false, target_v100: false, has_weapon: false, is_melee: false, limb_info_present: false, limb_name: None, limb_name_default: String::new(), target_kind: 2, combat_target_name: String::new(), combat_target_present: false, weapon_type: 0 };
     let (texts, _) = queue_add(&mut st, 10.0, true, true, "Target: Head".to_string(), "placeholder".to_string(), &text_in);
     assert_eq!(st.current_ap, 40.0);
     assert_eq!(st.counter, 2); // typed で +1、add_entry でさらに +1
@@ -258,7 +273,7 @@ fn x94f20_cancel_type9_does_not_double_pop() {
 fn x94f20_add_counter_before_limb_early_return() {
     // 判別: 部位情報が引けない即時リターンでもカウンタは増えている。
     let mut st = QueueState { current_ap: 50.0, max_ap: 50.0, counter: 0, queue_count: 0, selected: 0 };
-    let text_in = QueueAddText { limb_selected: true, target_v100: true, has_weapon: true, is_melee: false, action_type: 1, limb_name: None, limb_name_default: String::new(), target_kind: 0, combat_target_name: "C".to_string(), combat_target_present: true, weapon_type: 1 };
+    let text_in = QueueAddText { limb_selected: true, target_v100: true, has_weapon: true, is_melee: false, limb_info_present: false, limb_name: None, limb_name_default: String::new(), target_kind: 0, combat_target_name: "C".to_string(), combat_target_present: true, weapon_type: 1 };
     let (texts, _) = queue_add(&mut st, 10.0, true, true, "T".to_string(), "p".to_string(), &text_in);
     assert!(texts.is_empty());
     assert_eq!(st.counter, 1);
@@ -267,12 +282,39 @@ fn x94f20_add_counter_before_limb_early_return() {
 fn x94f20_add_combat_name_subgate() {
     // 判別: 戦闘名はサブゲート成立時のみ連結される。
     let mut st = QueueState { current_ap: 50.0, max_ap: 50.0, counter: 0, queue_count: 0, selected: 0 };
-    let base = QueueAddText { limb_selected: false, target_v100: false, has_weapon: true, is_melee: false, action_type: 0, limb_name: None, limb_name_default: String::new(), target_kind: 0, combat_target_name: "C".to_string(), combat_target_present: true, weapon_type: 1 };
+    let base = QueueAddText { limb_selected: false, target_v100: false, has_weapon: true, is_melee: false, limb_info_present: false, limb_name: None, limb_name_default: String::new(), target_kind: 0, combat_target_name: "C".to_string(), combat_target_present: true, weapon_type: 1 };
     let (texts, _) = queue_add(&mut st, 0.0, true, false, "T".to_string(), "p".to_string(), &base);
     assert_eq!(texts, vec!["TC".to_string()]);
     let no_gate = QueueAddText { weapon_type: 10, ..base.clone() };
     let (texts, _) = queue_add(&mut st, 0.0, true, false, "T".to_string(), "p".to_string(), &no_gate);
     assert_eq!(texts, vec!["T".to_string()]);
+}
+#[test]
+fn x94f20_limb_path_gated_on_weapon_type() {
+    // 判別: 部位名経路のゲートは武器種別。武器種別 10 では部位名経路に
+    // 入らず、戦闘名側へ落ちる (部位名は連結されない)。
+    let mut st = QueueState { current_ap: 50.0, max_ap: 50.0, counter: 0, queue_count: 0, selected: 0 };
+    let base = QueueAddText { limb_selected: true, target_v100: true, has_weapon: true, is_melee: false, limb_info_present: true, limb_name: Some("Limb".to_string()), limb_name_default: "Def".to_string(), target_kind: 0, combat_target_name: "C".to_string(), combat_target_present: true, weapon_type: 10 };
+    let (texts, _) = queue_add(&mut st, 0.0, true, false, "T".to_string(), "p".to_string(), &base);
+    assert_eq!(texts, vec!["T".to_string()]); // 戦闘名サブゲートも武器種別10で不成立
+    let ranged = QueueAddText { weapon_type: 1, ..base.clone() };
+    let (texts, _) = queue_add(&mut st, 0.0, true, false, "T".to_string(), "p".to_string(), &ranged);
+    assert_eq!(texts, vec!["TLimb".to_string()]);
+}
+#[test]
+fn x94f20_limb_name_three_states() {
+    // 判別: 部位あり・名前なし→既定文字列、部位あり・名前あり→その名前、
+    // 部位情報なし→即時リターン (既存テストでカウンタ側も確認済み)。
+    let mut st = QueueState { current_ap: 50.0, max_ap: 50.0, counter: 0, queue_count: 0, selected: 0 };
+    let base = QueueAddText { limb_selected: true, target_v100: true, has_weapon: true, is_melee: false, limb_info_present: true, limb_name: None, limb_name_default: "Def".to_string(), target_kind: 0, combat_target_name: "C".to_string(), combat_target_present: true, weapon_type: 1 };
+    let (texts, _) = queue_add(&mut st, 0.0, true, false, "T".to_string(), "p".to_string(), &base);
+    assert_eq!(texts, vec!["TDef".to_string()]);
+    let named = QueueAddText { limb_name: Some("Arm".to_string()), ..base.clone() };
+    let (texts, _) = queue_add(&mut st, 0.0, true, false, "T".to_string(), "p".to_string(), &named);
+    assert_eq!(texts, vec!["TArm".to_string()]);
+    let missing = QueueAddText { limb_info_present: false, ..base.clone() };
+    let (texts, _) = queue_add(&mut st, 0.0, true, false, "T".to_string(), "p".to_string(), &missing);
+    assert!(texts.is_empty());
 }
 #[test]
 fn x880d0_status_list_init_before_add_head_and_6863b0_call() {

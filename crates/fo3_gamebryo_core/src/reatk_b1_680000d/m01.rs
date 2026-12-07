@@ -291,7 +291,10 @@ pub fn vats_main_update(
     if s.lit {
         s.lit = false;
         log("unlight");
-        log("highlight_update_1");
+        // 正典: lit 解除では呼び出しが2件 (対象解除 → 追加解除) あり、
+        // その後に enabled を落とす。
+        log("highlight_clear_a");
+        log("highlight_clear_b");
         s.enabled = false;
         log("call_ed00_1");
         return false;
@@ -317,6 +320,8 @@ pub fn vats_main_update(
         s.state_since = now;
         log("to_state3");
     } else if now.wrapping_sub(s.state_since) > 2000 {
+        // 正典: done 走査の後、補完ループの前に準備呼び出しがある。
+        log("target_prepare_c");
         log("fill_chances");
         fill_missing_chances(limbs);
         s.state_since = now;

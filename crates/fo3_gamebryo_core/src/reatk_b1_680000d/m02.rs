@@ -194,17 +194,18 @@ pub struct QueueAddText {
     pub target_v100: bool,
     pub has_weapon: bool,
     pub is_melee: bool,
-    /// アクションの種別 (部位名経路のゲートで使う)
-    pub action_type: i32,
-    /// 部位名。引けない場合は None で、その場合は呼び出しが即終了する
+    /// 部位情報が引けたか。引けない場合は呼び出しが即終了する
+    pub limb_info_present: bool,
+    /// 部位名。部位情報はあるが名前が無い場合は None で、
+    /// その場合は既定文字列が連結される (3状態表現)
     pub limb_name: Option<String>,
-    /// 部位名が無い場合の既定文字列 (本形では未使用)
+    /// 部位名が無い場合の既定文字列
     pub limb_name_default: String,
     pub target_kind: i32,
     pub combat_target_name: String,
     /// 戦闘対象が取得できたか
     pub combat_target_present: bool,
-    /// 武器の種別 (10 でないことが戦闘名経路の条件)
+    /// 武器の種別 (10 でないことが部位名経路と戦闘名経路の条件)
     pub weapon_type: i32,
 }
 
@@ -228,18 +229,23 @@ pub fn queue_add(
         // カウンタは型付き判定の直後に増える (部位名経路の即時リターン
         // より前)。
         st.counter += 1;
-        // テキスト構築: 部位名の経路。ゲートの種別判定はアクション種別。
+        // テキスト構築: 部位名の経路。ゲートの種別判定は武器種別
+        // (戦闘名側のサブゲートと同じ入力) で行う。
         if text_in.limb_selected
             && text_in.target_v100
             && text_in.has_weapon
             && !text_in.is_melee
-            && text_in.action_type != 10
+            && text_in.weapon_type != 10
         {
-            // 部位名が引けない場合は関数から即座に戻る
-            let name = match &text_in.limb_name {
-                Some(n) => n.clone(),
-                None => return (texts, events),
-            };
+            if !text_in.limb_info_present {
+                // 部位情報が引けない場合は関数から即座に戻る
+                return (texts, events);
+            }
+            // 部位情報あり: 名前があればその名前、無ければ既定文字列
+            let name = text_in
+                .limb_name
+                .clone()
+                .unwrap_or_else(|| text_in.limb_name_default.clone());
             text = format!("{}{}", text, name);
         } else if text_in.target_kind != 2 {
             // 戦闘名は (対象あり・武器あり・非近接・武器種別 != 10) の

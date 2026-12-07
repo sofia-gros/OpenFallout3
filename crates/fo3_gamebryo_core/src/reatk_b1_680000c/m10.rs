@@ -52,9 +52,10 @@ pub fn knob_init(s: &mut KnobState, lo: f32, hi: f32, player_value: Option<f32>,
     }
     if s.knob2 {
         log("knob2_rotate");
-        if s.knob3 {
-            log("knob3_rotate");
-        }
+    }
+    // 正典: ノブ3の回転はノブ2とは独立した単文 if (ノブ2の有無に依らない)
+    if s.knob3 {
+        log("knob3_rotate");
     }
 }
 
@@ -143,7 +144,9 @@ pub fn vats_action(
             let cur_idx = targets.iter().position(|t| t.object == s.current);
             let (next_idx, update_value) = if action == 2 {
                 // 前方走査: 次要素が current のものを探し、その要素へ。
-                // 見つからなければ対象だけ末尾へ移し、値は更新しない。
+                // 見つからなければ末尾へ移し、値も末尾エントリの値で
+                // 更新する (正典の末尾腕: 種別1で頭部エントリがあれば
+                // その値、無ければ末尾エントリの先頭部位)。
                 let mut found: Option<usize> = None;
                 for i in 0..targets.len() {
                     if targets[i].object != 0
@@ -157,7 +160,7 @@ pub fn vats_action(
                 }
                 match found {
                     Some(i) => (i, true),
-                    None => (targets.len() - 1, false),
+                    None => (targets.len() - 1, true),
                 }
             } else {
                 // 次対象: 次の要素のオブジェクトがあり有効なときだけ進み、
@@ -217,17 +220,19 @@ mod tests_vv91 {
     use super::*;
 
     #[test]
-    fn knob3_requires_knob2() {
-        // ノブ3の回転はノブ2ブロックの内側: ノブ2が無ければ回転しない。
+    fn knob3_rotates_independently_of_knob2() {
+        // 判別: 正典は独立した単文 if ×2。ノブ2が無くノブ3があれば
+        // ノブ3は回転し、ノブ3が無ければ回転しない。
         let mut s = KnobState { knob2: false, knob3: true, ..Default::default() };
         let mut logs = Vec::new();
         knob_init(&mut s, 0.0, 4.0, None, 1.0, 0.0, 0.0, &mut |t| logs.push(t));
-        assert!(!logs.contains(&"knob3_rotate"));
-        let mut s = KnobState { knob2: true, knob3: true, ..Default::default() };
+        assert!(logs.contains(&"knob3_rotate"));
+        assert!(!logs.contains(&"knob2_rotate"));
+        let mut s = KnobState { knob2: true, knob3: false, ..Default::default() };
         let mut logs = Vec::new();
         knob_init(&mut s, 0.0, 4.0, None, 1.0, 0.0, 0.0, &mut |t| logs.push(t));
         assert!(logs.contains(&"knob2_rotate"));
-        assert!(logs.contains(&"knob3_rotate"));
+        assert!(!logs.contains(&"knob3_rotate"));
     }
 
     #[test]
@@ -270,8 +275,9 @@ mod tests_vv91 {
     }
 
     #[test]
-    fn action2_not_found_moves_without_value_update() {
-        // 見つからない場合は対象だけ末尾へ移し、値は更新しない。
+    fn action2_not_found_moves_to_last_with_value_update() {
+        // 判別: 見つからない場合も末尾エントリへ移し、値は末尾エントリの
+        // 値で更新する (見つかった腕と同規則)。
         let mut s = VatsState { current: 99, value0f8: 7, ..Default::default() };
         let targets = vec![
             VatsTarget { object: 1, kind: 0, alive: true, has_tile: true, first_part: 3, head_value: None },
@@ -279,6 +285,15 @@ mod tests_vv91 {
         ];
         vats_action(&mut s, 2, &targets, false, false, 0, 0, false, false, false, &mut |_| {});
         assert_eq!(s.current, 2);
-        assert_eq!(s.value0f8, 7);
+        assert_eq!(s.value0f8, 4); // 末尾エントリの先頭部位
+        // 種別1で頭部エントリがあれば、その値が優先される
+        let mut s = VatsState { current: 99, value0f8: 7, ..Default::default() };
+        let targets = vec![
+            VatsTarget { object: 1, kind: 0, alive: true, has_tile: true, first_part: 3, head_value: None },
+            VatsTarget { object: 2, kind: 1, alive: true, has_tile: true, first_part: 4, head_value: Some(42) },
+        ];
+        vats_action(&mut s, 2, &targets, false, false, 0, 0, false, false, false, &mut |_| {});
+        assert_eq!(s.current, 2);
+        assert_eq!(s.value0f8, 42);
     }
 }
