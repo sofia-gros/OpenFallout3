@@ -276,3 +276,11 @@ mod b052_matrix4_tests;
 pub mod b063_wavelet;
 pub mod b063_wavelet_decode;
 pub mod b063_wavelet_sample;
+
+pub mod b080_constraints;
+pub mod b080_core;
+pub mod b080_curves;
+pub mod b080_display;
+pub mod b080_drawers;
+pub mod b080_render_cmd;
+pub mod b080_solver;
