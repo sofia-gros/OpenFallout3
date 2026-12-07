@@ -247,7 +247,7 @@ pub fn notify_and_store_ref(
 // source.scale; else result = the shared default. Return
 // shared_a / shared_b * result, with the division evaluated before the
 // multiply in the second sibling and as (a / b) * result in both final
-// forms (canon computes DAT_a / DAT_b * result left to right).
+// forms (canon computes shared_a / shared_b * result left to right).
 pub fn scale_query(
     kind: i32,
     source: Option<(bool, f32)>,
