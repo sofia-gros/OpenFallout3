@@ -330,3 +330,6 @@ pub mod held_setters;
 pub mod held_dtors;
 pub mod held_misc;
 pub mod a_callees;
+pub mod wave2_callees_a;
+pub mod wave2_callees_b;
+pub mod wave2_dependents;
