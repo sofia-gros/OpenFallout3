@@ -478,3 +478,4 @@ pub mod wvd3_dz;
 pub mod wvd3_ea;
 pub mod wvd3_eb;
 pub mod wvd3_ec;
+pub mod wvd3_ed;
