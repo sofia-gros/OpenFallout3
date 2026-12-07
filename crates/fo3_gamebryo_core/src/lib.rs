@@ -342,3 +342,17 @@ pub mod b050_matrix3_eigen;
 
 pub mod b057_strip_data;
 pub mod b057_strip_tests;
+
+pub mod b055_shadow_list;
+pub mod b055_shadow_light;
+#[cfg(test)]
+mod b055_shadow_tests;
+
+pub mod vv19_add_geometry;
+pub mod vv19_render_faces;
+pub mod vv19_shadow_misc;
+pub mod vv19_shadow_pass;
+pub mod vv19_shadow_update;
+pub mod vv19_shadow_walk;
+#[cfg(test)]
+mod vv19_tests;
