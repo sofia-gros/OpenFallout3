@@ -262,3 +262,10 @@ pub mod b054_havok_agent_core;
 pub mod b054_havok_agent_entry;
 pub mod b054_havok_agent_nm;
 pub mod b054_havok_agent_tim;
+
+pub mod b034_mopp_aabb_vm;
+pub mod b034_mopp_box_vm;
+pub mod b034_mopp_find_all;
+pub mod b034_havok_misc;
+pub mod b034_mopp_aabb_vm_tests;
+pub mod b034_havok_misc_tests;
