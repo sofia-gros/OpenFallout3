@@ -15,6 +15,18 @@ use crate::error::{Result, SaveError};
 /// セクション・バッファの spacer バイト。
 pub const SPACER: u8 = 0x7C; // '|'
 
+/// spacer 不一致時に原典がログへ出すメッセージ。
+/// 原典の読み取り関数はこのメッセージを報告するだけで処理を継続し、
+/// エラーとしては返さない。
+pub const INVALID_SPACER_MESSAGE: &str =
+    "SAVELOAD: Invalid spacer hit while loading data from the buffer";
+
+/// 可変長カウントの範囲外の値に対して原典がログへ出すメッセージを
+/// 値入りで組み立てる (原典は書式文字列へ値を渡して報告する)。
+pub fn tagged_count_overflow_message(value: u32) -> String {
+    format!("SAVELOAD: Variable-sized value {value:08X} is too large to be stored.")
+}
+
 /// 可変長カウントの符号化バイト列 (spacer を含まない)。
 /// 値の範囲で幅が決まる: 0x40 未満 → 1 バイト `(value << 2)`,
 /// 0x4000 未満 → 2 バイト `(value << 2) | 1`,
@@ -29,6 +41,16 @@ fn tagged_count_bytes(value: u32) -> Option<Vec<u8>> {
         Some(((value << 2) | 2).to_le_bytes().to_vec())
     } else {
         None
+    }
+}
+
+/// 参照 ID 読み取りの変換信号: 読み取った 3 バイトのいずれかが非零で
+/// 復号値が 0 のとき 1、それ以外は 0。
+pub fn ref_id_signal(bytes: [u8; 3], decoded: u32) -> i32 {
+    if (bytes[0] != 0 || bytes[1] != 0 || bytes[2] != 0) && decoded == 0 {
+        1
+    } else {
+        0
     }
 }
 
@@ -178,6 +200,27 @@ impl SaveBuffer {
         }
     }
 
+    /// 可変長カウントを指定位置へ書き込む (原典の位置付き符号化関数)。
+    /// 値の範囲で 1/2/4 バイトの符号化を位置付き書き込み経路へ送る。
+    /// 範囲外の値では何も書かず、値を入れたメッセージをログへ
+    /// 報告するだけで処理を継続する (エラーは返さない)。
+    pub fn write_tagged_count_logged_at(
+        &mut self,
+        value: u32,
+        offset: usize,
+        log: &mut Vec<String>,
+    ) {
+        if value < 0x40 {
+            self.write_bytes_at(offset, &[(value << 2) as u8]);
+        } else if value < 0x4000 {
+            self.write_bytes_at(offset, &(((value << 2) | 1) as u16).to_le_bytes());
+        } else if value < 0x4000_0000 {
+            self.write_bytes_at(offset, &((value << 2) | 2).to_le_bytes());
+        } else {
+            log.push(tagged_count_overflow_message(value));
+        }
+    }
+
     pub fn write_u8(&mut self, v: u8) {
         self.write_bytes(&[v]);
     }
@@ -284,6 +327,74 @@ impl<'a> LoadBuffer<'a> {
 
     pub fn read_f64(&mut self) -> Result<f64> {
         Ok(LittleEndian::read_f64(self.read_bytes(8)?))
+    }
+
+    /// 原典の読み取り経路が共有する 3 バイト読み取り + spacer 照合。
+    /// 原典は境界検査をせず、spacer が不一致でもログへ報告するだけで
+    /// 位置を 1 つ進めて処理を継続する (エラーを返さない)。
+    /// バッファ末尾を越えた読み取りは原典では未定義の領域読みになるため、
+    /// ここでは 0 で埋める (末尾内の通常経路の挙動には影響しない)。
+    fn read_triplet_logged(&mut self, log: &mut Vec<String>) -> [u8; 3] {
+        let mut value = [0u8; 3];
+        for (i, slot) in value.iter_mut().enumerate() {
+            *slot = self.data.get(self.pos + i).copied().unwrap_or(0);
+        }
+        self.pos += 3;
+        if let Some(&spacer) = self.data.get(self.pos) {
+            if spacer != SPACER {
+                log.push(INVALID_SPACER_MESSAGE.to_string());
+            }
+        }
+        self.pos += 1;
+        value
+    }
+
+    /// 参照 ID の読み取り (原典の spacer 付き 3 バイト読み取り関数)。
+    /// 3 バイトを読み、spacer を照合 (不一致はログのみ) してから
+    /// 復号した参照 ID を返す。失敗として中断することはない。
+    pub fn read_ref_id(
+        &mut self,
+        log: &mut Vec<String>,
+        table: &crate::record::RefIdTable<'_>,
+    ) -> u32 {
+        let bytes = self.read_triplet_logged(log);
+        crate::record::decode_ref_id(bytes, table)
+    }
+
+    /// 参照 ID の読み取り + 変換信号 (原典の出力付き読み取り関数)。
+    /// 復号値を `output` へ書いた後、読み取った 3 バイトのいずれかが
+    /// 非零で復号値が 0 なら 1 を、そうでなければ 0 を返す。
+    /// 復号にはプラグイン表引きを含む原典の復号関数が対応する。
+    /// 表引きで 0 へ写る非零の格納値があり得るため、信号は元の
+    /// 3 バイトと復号値の両方から判定する。
+    pub fn read_ref_id_flag(
+        &mut self,
+        output: &mut u32,
+        log: &mut Vec<String>,
+        table: &crate::record::RefIdTable<'_>,
+    ) -> i32 {
+        let bytes = self.read_triplet_logged(log);
+        let decoded = crate::record::decode_ref_id(bytes, table);
+        *output = decoded;
+        ref_id_signal(bytes, decoded)
+    }
+
+    /// 任意長チャンクの読み取り (原典の spacer 付きブロック読み取り)。
+    /// `out` の長さだけコピーし、spacer を照合 (不一致はログのみ)
+    /// して位置を進める。戻り値は無く、失敗として中断することはない。
+    /// バッファ末尾を越えた分は原典では未定義の領域読みになるため
+    /// 0 で埋める。
+    pub fn read_into(&mut self, out: &mut [u8], log: &mut Vec<String>) {
+        for (i, slot) in out.iter_mut().enumerate() {
+            *slot = self.data.get(self.pos + i).copied().unwrap_or(0);
+        }
+        self.pos += out.len();
+        if let Some(&spacer) = self.data.get(self.pos) {
+            if spacer != SPACER {
+                log.push(INVALID_SPACER_MESSAGE.to_string());
+            }
+        }
+        self.pos += 1;
     }
 
     /// 文字列読み取り。バイト列をそのまま返す (エンコーディングは呼び出し側)。
@@ -510,6 +621,149 @@ mod tests {
         let at = w.begin_count_placeholder();
         w.write_tagged_count_at(0x4000_0000, at);
         assert_eq!(w.as_slice(), &[0x23, SPACER]);
+    }
+
+    #[test]
+    fn ref_id_read_decodes_and_consumes_spacer() {
+        // 3 バイト + spacer を消費し、表引きで復号した参照 ID を返す。
+        // (旧形は表引きなしの恒等写像を期待値にしていたため差し替えた。)
+        let table = |v: u32| (v == 0x0002_0304).then_some(0x0102_0304);
+        let data = [0x02, 0x03, 0x04, SPACER, 0xAA, SPACER];
+        let mut log = Vec::new();
+        let mut r = LoadBuffer::new(&data);
+        assert_eq!(r.read_ref_id(&mut log, &table), 0x0102_0304);
+        assert!(log.is_empty());
+        // 後続の読み取りも通常どおり続く。
+        assert_eq!(r.read_u8().unwrap(), 0xAA);
+    }
+
+    #[test]
+    fn ref_id_read_table_miss_is_zero() {
+        // 非マーカー値が表引きでミスすれば 0 が返る。
+        let data = [0x02, 0x03, 0x04, SPACER];
+        let mut log = Vec::new();
+        let mut r = LoadBuffer::new(&data);
+        assert_eq!(r.read_ref_id(&mut log, &|_| None), 0);
+    }
+
+    #[test]
+    fn ref_id_read_spacer_mismatch_logs_and_continues() {
+        // spacer 不一致はエラーではなくログのみ。値は返り、位置は
+        // spacer の分まで進み、後続処理が継続する (Err 返却の旧形と異なる)。
+        let data = [0x81, 0x23, 0x45, 0x00, 0xAA, SPACER];
+        let mut log = Vec::new();
+        let mut r = LoadBuffer::new(&data);
+        // マーカー値は表を引かないので空表でも復元される。
+        assert_eq!(r.read_ref_id(&mut log, &|_| None), 0xFF01_2345);
+        assert_eq!(log, vec![INVALID_SPACER_MESSAGE.to_string()]);
+        assert_eq!(r.read_u8().unwrap(), 0xAA);
+    }
+
+    #[test]
+    fn ref_id_flag_writes_output_before_signal() {
+        // 復号値が出力へ書かれる。表引きヒットでは信号は 0。
+        // (旧形は表引きなしの恒等写像を期待値にしていたため差し替えた。)
+        let table = |v: u32| (v == 0x0002_0304).then_some(0x0102_0304);
+        let data = [0x02, 0x03, 0x04, SPACER];
+        let mut log = Vec::new();
+        let mut r = LoadBuffer::new(&data);
+        let mut out = 0xDEAD_BEEFu32;
+        assert_eq!(r.read_ref_id_flag(&mut out, &mut log, &table), 0);
+        assert_eq!(out, 0x0102_0304);
+        // 全零バイト列は復号 0 でも信号は立たない。
+        let data = [0x00, 0x00, 0x00, SPACER];
+        let mut r = LoadBuffer::new(&data);
+        let mut out = 0xDEAD_BEEFu32;
+        assert_eq!(r.read_ref_id_flag(&mut out, &mut log, &table), 0);
+        assert_eq!(out, 0);
+    }
+
+    #[test]
+    fn ref_id_flag_table_miss_sets_signal() {
+        // 非零バイト列が表引きミスで 0 へ写ると、出力は 0 で信号 1。
+        let data = [0x00, 0x00, 0x01, SPACER];
+        let mut log = Vec::new();
+        let mut r = LoadBuffer::new(&data);
+        let mut out = 0xDEAD_BEEFu32;
+        assert_eq!(r.read_ref_id_flag(&mut out, &mut log, &|_| None), 1);
+        assert_eq!(out, 0);
+        // マーカー値は表引き対象外: 復号は非零で信号は立たない。
+        let data = [0x81, 0x23, 0x45, SPACER];
+        let mut r = LoadBuffer::new(&data);
+        let mut out = 0xDEAD_BEEFu32;
+        assert_eq!(r.read_ref_id_flag(&mut out, &mut log, &|_| None), 0);
+        assert_eq!(out, 0xFF01_2345);
+    }
+
+    #[test]
+    fn ref_id_signal_truth_table() {
+        // 非零バイト列が復号 0 なら 1、それ以外は 0。
+        assert_eq!(ref_id_signal([0, 0, 1], 0), 1);
+        assert_eq!(ref_id_signal([1, 0, 0], 0), 1);
+        assert_eq!(ref_id_signal([0, 0, 0], 0), 0);
+        assert_eq!(ref_id_signal([0, 0, 1], 5), 0);
+    }
+
+    #[test]
+    fn read_into_copies_and_continues_on_spacer_mismatch() {
+        // ブロック読み取り: コピー後に spacer 不一致をログするだけで、
+        // 位置は spacer の分まで進み後続が読める。
+        let data = [0x10, 0x20, 0x30, 0x00, 0xAA, SPACER];
+        let mut log = Vec::new();
+        let mut r = LoadBuffer::new(&data);
+        let mut out = [0u8; 3];
+        r.read_into(&mut out, &mut log);
+        assert_eq!(out, [0x10, 0x20, 0x30]);
+        assert_eq!(log, vec![INVALID_SPACER_MESSAGE.to_string()]);
+        assert_eq!(r.read_u8().unwrap(), 0xAA);
+        // spacer 一致時はログなし。
+        let data = [0x10, 0x20, SPACER];
+        let mut log = Vec::new();
+        let mut r = LoadBuffer::new(&data);
+        let mut out = [0u8; 2];
+        r.read_into(&mut out, &mut log);
+        assert_eq!(out, [0x10, 0x20]);
+        assert!(log.is_empty());
+    }
+
+    #[test]
+    fn tagged_count_logged_at_writes_positioned_with_spacer() {
+        // 1 バイト形式を指定位置へ (本体 + spacer)。
+        let mut w = SaveBuffer::new();
+        let mut log = Vec::new();
+        w.write_tagged_count_logged_at(5, 0, &mut log);
+        assert_eq!(w.as_slice(), &[(5 << 2) as u8, SPACER]);
+        assert!(log.is_empty());
+        // 2 バイト形式。
+        let mut w = SaveBuffer::new();
+        w.write_tagged_count_logged_at(0x100, 0, &mut log);
+        let enc = ((0x100u32 << 2) | 1) as u16;
+        let mut expect = enc.to_le_bytes().to_vec();
+        expect.push(SPACER);
+        assert_eq!(w.as_slice(), expect.as_slice());
+        // 4 バイト形式。
+        let mut w = SaveBuffer::new();
+        w.write_tagged_count_logged_at(0x4000, 0, &mut log);
+        let enc = (0x4000u32 << 2) | 2;
+        let mut expect = enc.to_le_bytes().to_vec();
+        expect.push(SPACER);
+        assert_eq!(w.as_slice(), expect.as_slice());
+    }
+
+    #[test]
+    fn tagged_count_logged_at_overflow_logs_and_continues() {
+        // 範囲外: 何も書かず、値入りのメッセージをログするだけ。
+        // その後の書き込みは通常どおり行える (Err 返却の旧形と異なる)。
+        let mut w = SaveBuffer::new();
+        let mut log = Vec::new();
+        w.write_tagged_count_logged_at(0x4000_0000, 0, &mut log);
+        assert!(w.is_empty());
+        assert_eq!(
+            log,
+            vec!["SAVELOAD: Variable-sized value 40000000 is too large to be stored.".to_string()]
+        );
+        w.write_tagged_count_logged_at(5, 0, &mut log);
+        assert_eq!(w.as_slice(), &[(5 << 2) as u8, SPACER]);
     }
 
     #[test]

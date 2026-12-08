@@ -55,15 +55,32 @@ pub fn encode_ref_id(id: u32) -> [u8; 3] {
     ]
 }
 
-/// 24 ビット格納値 → formID (FUN_006d6cd0)。最上位ビットが立っていれば
-/// 生成フォームとして 0xFF000000 を復元する。それ以外の ID はセーブ側
-/// プラグイン index のままで、実 formID への再マップは呼び出し側の責務。
-pub fn decode_ref_id(bytes: [u8; 3]) -> u32 {
+/// 参照 ID 表引きの seam。キーはセーブ格納値 (セーブ名前空間の ID)、
+/// 値は実 formID。表の内容はロード済みプラグイン構成から作られる
+/// 実行時データなので、表引きそのものはこの seam 越しに差し込む。
+/// ヒット時は `Some(実 formID)`、ミス時は `None` を返すこと。
+pub type RefIdTable<'a> = dyn Fn(u32) -> Option<u32> + 'a;
+
+/// 格納値 → 実 formID の表引き (原典の表引き関数)。
+/// 値が 0xFF000000 以上なら表を引かず値をそのまま返す。
+/// それ以外は表を引き、ヒット時は写像値、ミス時は 0 を返す。
+pub fn resolve_ref_id(value: u32, table: &RefIdTable<'_>) -> u32 {
+    if value >= 0xFF00_0000 {
+        return value;
+    }
+    table(value).unwrap_or(0)
+}
+
+/// 24 ビット格納値 → formID (原典の復号関数)。最上位ビットが立っていれば
+/// 生成フォームとして 0xFF000000 を復元し、表は引かない。それ以外は
+/// [`resolve_ref_id`] で表引きする (この値域では事前検査は常時偽のため
+/// 常に表引きになる)。
+pub fn decode_ref_id(bytes: [u8; 3], table: &RefIdTable<'_>) -> u32 {
     let v = ((bytes[0] as u32) << 16) | ((bytes[1] as u32) << 8) | bytes[2] as u32;
     if v & 0x0080_0000 != 0 {
         (v & 0x007F_FFFF) | 0xFF00_0000
     } else {
-        v
+        resolve_ref_id(v, table)
     }
 }
 
@@ -114,9 +131,9 @@ impl ChangeRecord {
         out.extend_from_slice(&self.data);
     }
 
-    pub fn read(r: &mut ByteReader) -> Result<Self> {
+    pub fn read(r: &mut ByteReader, table: &RefIdTable<'_>) -> Result<Self> {
         let raw = r.read_bytes(3)?;
-        let ref_id = decode_ref_id([raw[0], raw[1], raw[2]]);
+        let ref_id = decode_ref_id([raw[0], raw[1], raw[2]], table);
         let change_flags = r.read_u32()?;
         let packed = r.read_u8()?;
         let version = r.read_u8()?;
@@ -149,12 +166,38 @@ mod tests {
 
     #[test]
     fn ref_id_coding() {
-        // 通常フォーム: 上位バイトはプラグイン index。
+        // 通常フォーム: 格納値は表引きで実 formID へ写る。表の内容は
+        // 実行時データなので、ここではテスト用の表を差し込む。
+        let table = |v: u32| (v == 0x0002_0304).then_some(0x0102_0304);
         assert_eq!(encode_ref_id(0x0102_0304), [0x02, 0x03, 0x04]);
-        assert_eq!(decode_ref_id([0x02, 0x03, 0x04]), 0x0002_0304);
-        // 生成フォーム: 0xFF...... は 0x800000 マーカー付きで格納される。
+        assert_eq!(decode_ref_id([0x02, 0x03, 0x04], &table), 0x0102_0304);
+        // 生成フォーム: 0xFF...... は 0x800000 マーカー付きで格納され、
+        // 復号では表を引かずに復元される。
         assert_eq!(encode_ref_id(0xFF01_2345), [0x81, 0x23, 0x45]);
-        assert_eq!(decode_ref_id([0x81, 0x23, 0x45]), 0xFF01_2345);
+        assert_eq!(decode_ref_id([0x81, 0x23, 0x45], &table), 0xFF01_2345);
+    }
+
+    #[test]
+    fn ref_id_decode_table_miss_is_zero() {
+        // 表引きミスは 0 を返す (恒等写像ではない)。
+        let empty = |_| None;
+        assert_eq!(decode_ref_id([0x02, 0x03, 0x04], &empty), 0);
+        assert_eq!(decode_ref_id([0x00, 0x00, 0x01], &empty), 0);
+        // マーカー値は表引きミスでも影響を受けない。
+        assert_eq!(decode_ref_id([0x81, 0x23, 0x45], &empty), 0xFF01_2345);
+    }
+
+    #[test]
+    fn ref_id_resolve_passthrough_at_or_above_ff() {
+        // 0xFF000000 以上は表を引かずそのまま返す。表が呼ばれたら失敗する
+        // seam で、事前検査が先に効くことを固定する。
+        let forbidden = |_| -> Option<u32> { panic!("table must not be consulted") };
+        assert_eq!(resolve_ref_id(0xFF00_0000, &forbidden), 0xFF00_0000);
+        assert_eq!(resolve_ref_id(0xFF01_2345, &forbidden), 0xFF01_2345);
+        // 境界未満は表引き: ヒットは写像値、ミスは 0。
+        let table = |v: u32| (v == 0x0002_0304).then_some(0x0102_0304);
+        assert_eq!(resolve_ref_id(0x0002_0304, &table), 0x0102_0304);
+        assert_eq!(resolve_ref_id(0x0002_0305, &table), 0);
     }
 
     #[test]
@@ -196,7 +239,9 @@ mod tests {
             let mut bytes = Vec::new();
             rec.write(&mut bytes);
             let mut r = ByteReader::new(&bytes);
-            assert_eq!(ChangeRecord::read(&mut r).unwrap(), rec);
+            // このテストのレコードは全てマーカー値 (生成フォーム) で、
+            // 復号は表を引かないため空表でよい。
+            assert_eq!(ChangeRecord::read(&mut r, &|_| None).unwrap(), rec);
             assert!(r.is_empty());
         }
     }

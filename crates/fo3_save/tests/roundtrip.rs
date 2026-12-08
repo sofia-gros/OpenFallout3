@@ -110,7 +110,7 @@ fn full_synthetic_save() -> SaveFile {
 fn synthetic_save_byte_roundtrip() {
     let file = full_synthetic_save();
     let bytes = file.write();
-    let parsed = SaveFile::read(&bytes).expect("parse synthetic save");
+    let parsed = SaveFile::read(&bytes, &|v: u32| Some(v)).expect("parse synthetic save");
     assert_eq!(parsed, file);
     // 再書き出しもバイト一致 (構造的等価性)
     assert_eq!(parsed.write(), bytes);
@@ -120,7 +120,7 @@ fn synthetic_save_byte_roundtrip() {
 fn minimal_save_byte_roundtrip() {
     let file = SaveFile::default();
     let bytes = file.write();
-    let parsed = SaveFile::read(&bytes).expect("parse minimal save");
+    let parsed = SaveFile::read(&bytes, &|v: u32| Some(v)).expect("parse minimal save");
     assert_eq!(parsed, file);
     assert_eq!(parsed.write(), bytes);
 }
@@ -131,20 +131,20 @@ fn corrupt_inputs_error_not_panic() {
     // マジック破壊
     let mut bad = bytes.clone();
     bad[0] = b'X';
-    assert!(SaveFile::read(&bad).is_err());
+    assert!(SaveFile::read(&bad, &|v: u32| Some(v)).is_err());
     // 切り詰め (各位置)
     for cut in [0, 5, 11, 20, bytes.len() / 2, bytes.len() - 1] {
-        assert!(SaveFile::read(&bytes[..cut]).is_err(), "cut at {cut}");
+        assert!(SaveFile::read(&bytes[..cut], &|v: u32| Some(v)).is_err(), "cut at {cut}");
     }
     // spacer 破壊: ヘッダセクション内の spacer を潰す
     let mut bad = bytes.clone();
     // [11 magic][4 len][u32 version]['|'] — spacer は offset 19
     bad[19] = 0;
-    assert!(SaveFile::read(&bad).is_err());
+    assert!(SaveFile::read(&bad, &|v: u32| Some(v)).is_err());
     // 末尾ゴミ
     let mut bad = bytes.clone();
     bad.push(0);
-    assert!(SaveFile::read(&bad).is_err());
+    assert!(SaveFile::read(&bad, &|v: u32| Some(v)).is_err());
 }
 
 #[test]
@@ -174,7 +174,7 @@ fn state_roundtrip_mapped_surface() {
 
     let file = state.to_save_file();
     let bytes = file.write();
-    let parsed = SaveFile::read(&bytes).expect("parse state save");
+    let parsed = SaveFile::read(&bytes, &|v: u32| Some(v)).expect("parse state save");
     let restored = EngineSaveState::from_save_file(&parsed);
 
     // マッピング面の等価性

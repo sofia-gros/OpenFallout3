@@ -79,7 +79,7 @@ fn verify(path: &Path) {
         }
     };
     println!("size {}", bytes.len());
-    let file = match SaveFile::read(&bytes) {
+    let file = match SaveFile::read(&bytes, &|v: u32| Some(v)) {
         Ok(f) => f,
         Err(e) => {
             println!("PARSE FAIL: {e}");

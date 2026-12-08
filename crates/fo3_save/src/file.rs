@@ -179,7 +179,9 @@ impl SaveFile {
 
     /// ファイル全体を読む。ディレクトリのオフセット・件数と実測を照合し、
     /// 末尾の余りも許さない (全バイトがモデル化される)。
-    pub fn read(data: &[u8]) -> Result<Self> {
+    /// 変更レコードの参照 ID は `table` で表引きして復号する (表の内容は
+    /// ロード済みプラグイン構成から作られる実行時データ)。
+    pub fn read(data: &[u8], table: &crate::record::RefIdTable<'_>) -> Result<Self> {
         let mut r = ByteReader::new(data);
         let header = SaveHeader::read(&mut r)?;
         let body_version = r.read_u8()?;
@@ -231,7 +233,7 @@ impl SaveFile {
 
         let mut change_records = Vec::with_capacity(record_count as usize);
         for _ in 0..record_count {
-            change_records.push(ChangeRecord::read(&mut r)?);
+            change_records.push(ChangeRecord::read(&mut r, table)?);
         }
         check("records_end", records_end, r.pos())?;
 
