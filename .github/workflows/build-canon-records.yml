@@ -77,7 +77,9 @@ jobs:
           $src = "canon-records/batches/${{ inputs.batch }}"
           if (!(Test-Path $src)) { throw "batch package not found: $src" }
           if (Test-Path canon-records/job) { Remove-Item -Recurse -Force canon-records/job }
-          Copy-Item -Recurse $src canon-records/job
+          if (Test-Path canon-records/tools) { Remove-Item -Recurse -Force canon-records/tools }
+          Copy-Item -Recurse "$src/job" canon-records/job
+          Copy-Item -Recurse "$src/tools" canon-records/tools
           Get-ChildItem -Recurse canon-records/job | Select-Object -First 20 FullName
 
       - name: Fetch f3_decomp (canon sources + get_vs2005.py)
