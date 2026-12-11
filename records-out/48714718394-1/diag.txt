@@ -1,0 +1,65 @@
+++ git rev-parse HEAD
++ echo 'head: 03ce7a7f73b1d62c36462bbb9cef249a588f5c2c'
+head: 03ce7a7f73b1d62c36462bbb9cef249a588f5c2c
++ echo '--- job tree ---'
+--- job tree ---
++ find canon-records/job -type f
++ head -100
+canon-records/job/job/casemeta.json
+canon-records/job/job/cases/src_f3staging_f3blk_006a0000_o2_cpp.cases.txt
+canon-records/job/job/cases/src_f3staging_f3blk_007e0000_o2_2_cpp.cases.txt
+canon-records/job/job/cases/src_f3staging_f3blk_00c60000_o2_cpp.cases.txt
+canon-records/job/job/cases/src_f3staging_f3blk_00d40000_o2_cpp.cases.txt
+canon-records/job/job/cases/src_f3staging_f3blk_00d80000_o2_cpp.cases.txt
+canon-records/job/job/cases/src_f3twins_f000_0_cpp.cases.txt
+canon-records/job/job/cases/src_f3twins_small_11060551_11_cpp.cases.txt
+canon-records/job/job/cases/src_f3twins_small_11060552_38_cpp.cases.txt
+canon-records/job/job/cases/src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp.cases.txt
+canon-records/job/job/cases/src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp.cases.txt
+canon-records/job/job/cases/src_gamebryo2_2_corelibs_niparticle_nipsysinitialrotspeedvarctlr_cpp.cases.txt
+canon-records/job/job/cases/src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp.cases.txt
+canon-records/job/job/cases/src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp.cases.txt
+canon-records/job/job/cases/src_staging_blk_00a60000_o2_cpp.cases.txt
+canon-records/job/job/cases/src_staging_blk_00d40000_o2_cpp.cases.txt
+canon-records/job/job/cases/src_staging_blk_00da0000_o2_cpp.cases.txt
+canon-records/job/job/cases/src_staging_blk_00e60000_o2_cpp.cases.txt
+canon-records/job/job/cases_m/src_f3staging_f3blk_006a0000_o2_cpp.cases.txt
+canon-records/job/job/cases_m/src_f3twins_small_11060552_33_cpp.cases.txt
+canon-records/job/job/drivers/driver2_calib_src_f3staging_f3blk_006a0000_o2_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_f3staging_f3blk_007e0000_o2_2_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_f3staging_f3blk_00c60000_o2_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_f3staging_f3blk_00d40000_o2_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_f3staging_f3blk_00d80000_o2_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_f3twins_f000_0_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_f3twins_small_11060551_11_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_f3twins_small_11060552_38_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_staging_blk_00a60000_o2_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_staging_blk_00d40000_o2_cpp.cpp
+canon-records/job/job/drivers/driver2_calib_src_staging_blk_00da0000_o2_cpp.cpp
+canon-records/job/job/drivers.cmd
+canon-records/job/job/drivers_m/driver_m_src_f3staging_f3blk_006a0000_o2_cpp.cpp
+canon-records/job/job/drivers_m/driver_m_src_f3twins_small_11060552_33_cpp.cpp
+canon-records/job/job/gb_tables.json
+canon-records/job/job/run.cmd
+canon-records/job/job/stubs.cmd
+canon-records/job/job/units.cmd
+canon-records/job/job/units.tsv
+canon-records/job/tools/coffkit2.py
+canon-records/job/tools/demangle2.py
+canon-records/job/tools/demangle_synth.py
+canon-records/job/tools/mirror.py
+canon-records/job/tools/mkstubs2.py
+canon-records/job/tools/resolve_sets_tl.py
+canon-records/job/tools/srcdecl.py
+canon-records/job/tools/undname_resolve.py
+canon-records/job/va_list.txt
++ echo '--- vs2005 ---'
+--- vs2005 ---
++ ls vs2005
++ head
+SDK
+VC
