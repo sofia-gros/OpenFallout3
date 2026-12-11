@@ -1,0 +1,27 @@
+# Canon-record CI batch 1: generated-but-unproven free rows, scalar signatures only.
+# All rows: unit = src/f3staging/f3blk_00460000_o2.cpp (unit compile proven in gen8 calibration),
+# kind = free, stage = ok in the full rerun (gen8/rerun/vmrun), no canon record exists
+# (not in calib-tl casemeta_all.json). Signatures are the generated-Rust adapter
+# signatures (env excluded); canon-side signatures are resolved at prep time
+# via the undname pipeline.
+# VA	args (adapter view)
+00464df0	u32, u32
+00464e20	u32, u32
+00465120	u32, u32
+00468cd0	u32, f32, u32
+00468ef0	u32
+00468f10	u32, u32
+00468fb0	(none)
+00469000	u32
+0046c300	u32
+0046e6b0	u32
+004706c0	(none)
+004750c0	i32
+004750e0	u16, u16
+004756f0	u32
+00475740	f32, f32, f32, f32, f32
+00475970	u32
+004759f0	f32, f32, u32
+00475a70	u8
+00476720	u32
+00477b00	(none)

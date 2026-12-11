@@ -1,0 +1,519 @@
+{
+ "00464df0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "float"
+   },
+   {
+    "kind": "ptr",
+    "pointee": "float"
+   }
+  ],
+  "param_types": [
+   "float*",
+   "float*"
+  ],
+  "out64_args": [
+   0,
+   1
+  ],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 8,
+  "adapter_ok": true
+ },
+ "00464e20": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Entry464e20"
+   },
+   {
+    "kind": "ptr",
+    "pointee": "struct Entry464e20"
+   }
+  ],
+  "param_types": [
+   "struct Entry464e20*",
+   "struct Entry464e20*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 8,
+  "adapter_ok": true
+ },
+ "00465120": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Vec3_465120"
+   },
+   {
+    "kind": "ptr",
+    "pointee": "struct Vec3_465120"
+   }
+  ],
+  "param_types": [
+   "struct Vec3_465120*",
+   "struct Vec3_465120*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 9,
+  "adapter_ok": true
+ },
+ "00468cd0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "struct Vec865*",
+  "ret_class": "ptr",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Vec865"
+   },
+   {
+    "kind": "f32"
+   },
+   {
+    "kind": "ptr",
+    "pointee": "struct Vec865"
+   }
+  ],
+  "param_types": [
+   "struct Vec865*",
+   "float",
+   "struct Vec865*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 31,
+  "adapter_ok": true
+ },
+ "00468ef0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Obj468ef0"
+   }
+  ],
+  "param_types": [
+   "struct Obj468ef0*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 3,
+  "adapter_ok": true
+ },
+ "00468f10": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "struct Vec866*",
+  "ret_class": "ptr",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Vec866"
+   },
+   {
+    "kind": "ptr",
+    "pointee": "struct Vec866"
+   }
+  ],
+  "param_types": [
+   "struct Vec866*",
+   "struct Vec866*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 7,
+  "adapter_ok": true
+ },
+ "00468fb0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [],
+  "param_types": [],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 1,
+  "adapter_ok": true
+ },
+ "00469000": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "bool",
+  "ret_class": "u8",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Obj_469000"
+   }
+  ],
+  "param_types": [
+   "struct Obj_469000*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 3,
+  "adapter_ok": true
+ },
+ "0046c300": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "bool",
+  "ret_class": "u8",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Obj46c300"
+   },
+   {
+    "kind": "i32"
+   },
+   {
+    "kind": "ptr",
+    "pointee": "struct Pt46c300"
+   }
+  ],
+  "param_types": [
+   "struct Obj46c300*",
+   "int",
+   "struct Pt46c300*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 33,
+  "adapter_ok": true
+ },
+ "0046e6b0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct Owner670"
+   }
+  ],
+  "param_types": [
+   "struct Owner670*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 3,
+  "adapter_ok": true
+ },
+ "004706c0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [],
+  "param_types": [],
+  "out64_args": [],
+  "used_globals": [
+   {
+    "name": "DAT_01073a30",
+    "ty": "bool",
+    "kind": "scalar",
+    "size": 1
+   },
+   {
+    "name": "DAT_01073a60",
+    "ty": "bool",
+    "kind": "scalar",
+    "size": 1
+   }
+  ],
+  "constructs": [],
+  "n_cases": 5,
+  "adapter_ok": true
+ },
+ "004750c0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "unsigned short",
+  "ret_class": "u16",
+  "args": [
+   {
+    "kind": "i32"
+   }
+  ],
+  "param_types": [
+   "int"
+  ],
+  "out64_args": [],
+  "used_globals": [
+   {
+    "name": "DAT_00f4c6d4",
+    "ty": "unsigned short[]",
+    "kind": "array",
+    "size": 48
+   }
+  ],
+  "constructs": [],
+  "n_cases": 16,
+  "adapter_ok": true
+ },
+ "004750e0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "unsigned short",
+  "ret_class": "u16",
+  "args": [
+   {
+    "kind": "u16"
+   },
+   {
+    "kind": "u16"
+   }
+  ],
+  "param_types": [
+   "unsigned short",
+   "unsigned short"
+  ],
+  "out64_args": [],
+  "used_globals": [
+   {
+    "name": "g_daysInMonth50e0",
+    "ty": "unsigned short[]",
+    "kind": "array",
+    "size": 48
+   }
+  ],
+  "constructs": [],
+  "n_cases": 35,
+  "adapter_ok": true
+ },
+ "004756f0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "char*",
+  "ret_class": "ptr",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct RelativeValue649"
+   }
+  ],
+  "param_types": [
+   "struct RelativeValue649*"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 3,
+  "adapter_ok": true
+ },
+ "00475740": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "float",
+  "ret_class": "f32",
+  "args": [
+   {
+    "kind": "f32"
+   },
+   {
+    "kind": "f32"
+   },
+   {
+    "kind": "f32"
+   },
+   {
+    "kind": "f32"
+   },
+   {
+    "kind": "f32"
+   }
+  ],
+  "param_types": [
+   "float",
+   "float",
+   "float",
+   "float",
+   "float"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 85,
+  "adapter_ok": true
+ },
+ "00475970": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "float",
+  "ret_class": "f32",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "float"
+   }
+  ],
+  "param_types": [
+   "float*"
+  ],
+  "out64_args": [
+   0
+  ],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 3,
+  "adapter_ok": true
+ },
+ "004759f0": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "float",
+  "ret_class": "f32",
+  "args": [
+   {
+    "kind": "f32"
+   },
+   {
+    "kind": "f32"
+   },
+   {
+    "kind": "ptr",
+    "pointee": "float"
+   }
+  ],
+  "param_types": [
+   "float",
+   "float",
+   "float*"
+  ],
+  "out64_args": [
+   2
+  ],
+  "used_globals": [
+   {
+    "name": "DAT_00dc0778",
+    "ty": "double",
+    "kind": "scalar",
+    "size": 8
+   },
+   {
+    "name": "DAT_00dc0770",
+    "ty": "double",
+    "kind": "scalar",
+    "size": 8
+   },
+   {
+    "name": "DAT_00dc0760",
+    "ty": "double",
+    "kind": "scalar",
+    "size": 8
+   },
+   {
+    "name": "DAT_00db38b8",
+    "ty": "float",
+    "kind": "scalar",
+    "size": 4
+   }
+  ],
+  "constructs": [],
+  "n_cases": 54,
+  "adapter_ok": true
+ },
+ "00475a70": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [
+   {
+    "kind": "i32"
+   }
+  ],
+  "param_types": [
+   "unsigned char"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 16,
+  "adapter_ok": true
+ },
+ "00476720": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [
+   {
+    "kind": "ptr",
+    "pointee": "struct RadiusVector3"
+   },
+   {
+    "kind": "f32"
+   }
+  ],
+  "param_types": [
+   "struct RadiusVector3*",
+   "float"
+  ],
+  "out64_args": [],
+  "used_globals": [],
+  "constructs": [],
+  "n_cases": 23,
+  "adapter_ok": true
+ },
+ "00477b00": {
+  "unit": "src/f3staging/f3blk_00460000_o2.cpp",
+  "gt": "関数がない未実装",
+  "ret": "int",
+  "ret_class": "u32",
+  "args": [],
+  "param_types": [],
+  "out64_args": [],
+  "used_globals": [
+   {
+    "name": "DAT_01075b28",
+    "ty": "bool",
+    "kind": "scalar",
+    "size": 1
+   },
+   {
+    "name": "DAT_01075cac",
+    "ty": "bool",
+    "kind": "scalar",
+    "size": 1
+   }
+  ],
+  "constructs": [],
+  "n_cases": 5,
+  "adapter_ok": true
+ }
+}
