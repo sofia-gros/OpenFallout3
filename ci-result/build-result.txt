@@ -1,89 +1,89 @@
-run_id: 48766483040
+run_id: 48767880922
 run_attempt: 1
-sha: 670dc25cfff653f1b4f8a696e362b778f35ded0d
+sha: abaea9b3122f05f6165c7a10dfd32667f3b5e249
 ref: refs/heads/ci/windows-build
 build_outcome: failure
-timestamp_utc: 2026-12-11T10:46:35Z
+timestamp_utc: 2026-12-11T10:55:19Z
 --- exe files ---
 no exe files
 --- build log tail ---
-[1m[93mwarning[0m[1m[97m: unused imports: `add3`, `cross3`, `len3`, `sqr_len_xy`, and `sub3`[0m
-  [1m[96m--> [0mcrates\fo3_navigation\src\b022_search_c.rs:12:26
-   [1m[96m|[0m
-[1m[96m12[0m [1m[96m|[0m use super::b022_search::{add3, cross3, len3, sqr_len_xy, sub3, Vec3};
-   [1m[96m|[0m                          [1m[93m^^^^[0m  [1m[93m^^^^^^[0m  [1m[93m^^^^[0m  [1m[93m^^^^^^^^^^[0m  [1m[93m^^^^[0m
+     [1m[96m= [0m[1m[97mnote[0m: consider using `_first_non_active` instead
 
-[1m[93mwarning[0m[1m[97m: variable does not need to be mutable[0m
-    [1m[96m--> [0mcrates\fo3_render\src\image_space_manager.rs:1272:13
+[1m[93mwarning[0m[1m[97m: value assigned to `first_non_active` is never read[0m
+    [1m[96m--> [0mcrates\fo3_physics\src\wb4_p.rs:1772:13
      [1m[96m|[0m
-[1m[96m1272[0m [1m[96m|[0m         let mut folded = 0.0f32;
-     [1m[96m|[0m             [1m[96m----[0m[1m[93m^^^^^^[0m
-     [1m[96m|[0m             [1m[96m|[0m
-     [1m[96m|[0m             [1m[96mhelp: remove this `mut`[0m
-
-[1m[91merror[0m: could not compile `fo3_spine` (lib) due to 1 previous error
-[1m[93mwarning[0m: build failed, waiting for other jobs to finish...
-[1m[93mwarning[0m[1m[97m: unused variable: `device`[0m
-   [1m[96m--> [0mcrates\fo3_render\src\scene\actor.rs:117:9
-    [1m[96m|[0m
-[1m[96m117[0m [1m[96m|[0m         device: &wgpu::Device,
-    [1m[96m|[0m         [1m[93m^^^^^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_device`[0m
-    [1m[96m|[0m
-    [1m[96m= [0m[1m[97mnote[0m: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-
-[1m[93mwarning[0m[1m[97m: unused variable: `device`[0m
-   [1m[96m--> [0mcrates\fo3_render\src\scene\actor.rs:434:9
-    [1m[96m|[0m
-[1m[96m434[0m [1m[96m|[0m         device: &wgpu::Device,
-    [1m[96m|[0m         [1m[93m^^^^^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_device`[0m
-
-[1m[93mwarning[0m[1m[97m: unused variable: `device`[0m
-   [1m[96m--> [0mcrates\fo3_render\src\scene\actor.rs:492:9
-    [1m[96m|[0m
-[1m[96m492[0m [1m[96m|[0m         device: &wgpu::Device,
-    [1m[96m|[0m         [1m[93m^^^^^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_device`[0m
-
-[1m[93mwarning[0m[1m[97m: value assigned to `factor` is never read[0m
-   [1m[96m--> [0mcrates\fo3_render\src\shadow_scene.rs:380:26
-    [1m[96m|[0m
-[1m[96m380[0m [1m[96m|[0m         let mut factor = 1.0f32;
-    [1m[96m|[0m                          [1m[93m^^^^^^[0m [1m[93mthis value is reassigned later and never used[0m
-[1m[96m...[0m
-[1m[96m391[0m [1m[96m|[0m             factor = 1.0 - clamped * clamped;
-    [1m[96m|[0m             [1m[96m--------------------------------[0m [1m[96m`factor` is overwritten here before the previous value is read[0m
-
-[1m[93mwarning[0m[1m[97m: unused variable: `link`[0m
-    [1m[96m--> [0mcrates\fo3_render\src\shadow_scene.rs:1325:14
+[1m[96m1772[0m [1m[96m|[0m             first_non_active += more_constraints;
+     [1m[96m|[0m             [1m[93m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
      [1m[96m|[0m
-[1m[96m1325[0m [1m[96m|[0m         Some(link) => (
-     [1m[96m|[0m              [1m[93m^^^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_link`[0m
+     [1m[96m= [0m[1m[97mhelp[0m: maybe it is overwritten before being read?
 
-[1m[93mwarning[0m: `fo3_navigation` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_navigation` to apply 2 suggestions)
-[1m[93mwarning[0m[1m[97m: fields `hdr_texture`, `bloom_a`, and `bloom_b` are never read[0m
-   [1m[96m--> [0mcrates\fo3_render\src\post.rs:283:5
+[1m[93mwarning[0m[1m[97m: unused variable: `a3`[0m
+   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:127:5
     [1m[96m|[0m
-[1m[96m280[0m [1m[96m|[0m pub struct PostChain {
-    [1m[96m|[0m            [1m[96m---------[0m [1m[96mfields in this struct[0m
-[1m[96m...[0m
-[1m[96m283[0m [1m[96m|[0m     hdr_texture: wgpu::Texture,
-    [1m[96m|[0m     [1m[93m^^^^^^^^^^^[0m
-[1m[96m284[0m [1m[96m|[0m     pub hdr_view: wgpu::TextureView,
-[1m[96m285[0m [1m[96m|[0m     bloom_a: wgpu::Texture,
-    [1m[96m|[0m     [1m[93m^^^^^^^[0m
-[1m[96m286[0m [1m[96m|[0m     bloom_a_view: wgpu::TextureView,
-[1m[96m287[0m [1m[96m|[0m     bloom_b: wgpu::Texture,
-    [1m[96m|[0m     [1m[93m^^^^^^^[0m
-    [1m[96m|[0m
-    [1m[96m= [0m[1m[97mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+[1m[96m127[0m [1m[96m|[0m     a3: i32,
+    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a3`[0m
 
-[1m[93mwarning[0m[1m[97m: field `uniform_bind_group_layout` is never read[0m
-  [1m[96m--> [0mcrates\fo3_render\src\ui\pipeline.rs:20:5
+[1m[93mwarning[0m[1m[97m: unused variable: `a5`[0m
+   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:129:5
+    [1m[96m|[0m
+[1m[96m129[0m [1m[96m|[0m     a5: f32,
+    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a5`[0m
+
+[1m[93mwarning[0m[1m[97m: unused variable: `a6`[0m
+   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:130:5
+    [1m[96m|[0m
+[1m[96m130[0m [1m[96m|[0m     a6: i32,
+    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a6`[0m
+
+[1m[93mwarning[0m[1m[97m: unused variable: `a7`[0m
+   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:131:5
+    [1m[96m|[0m
+[1m[96m131[0m [1m[96m|[0m     a7: i32,
+    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a7`[0m
+
+[1m[93mwarning[0m[1m[97m: useless assignment of field of type `i32` to itself[0m
+    [1m[96m--> [0mcrates\fo3_physics\src\wb4_n.rs:1907:13
+     [1m[96m|[0m
+[1m[96m1907[0m [1m[96m|[0m             part.2 = part.2;
+     [1m[96m|[0m             [1m[93m^^^^^^^^^^^^^^^[0m
+     [1m[96m|[0m
+     [1m[96m= [0m[1m[97mnote[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+[1m[93mwarning[0m[1m[97m: useless assignment of field of type `i32` to itself[0m
+    [1m[96m--> [0mcrates\fo3_physics\src\wb4_n.rs:1908:13
+     [1m[96m|[0m
+[1m[96m1908[0m [1m[96m|[0m             part.1 = part.1;
+     [1m[96m|[0m             [1m[93m^^^^^^^^^^^^^^^[0m
+
+[1m[93mwarning[0m[1m[97m: useless assignment of field of type `i32` to itself[0m
+    [1m[96m--> [0mcrates\fo3_physics\src\wb4_n.rs:1909:13
+     [1m[96m|[0m
+[1m[96m1909[0m [1m[96m|[0m             part.6 = part.6;
+     [1m[96m|[0m             [1m[93m^^^^^^^^^^^^^^^[0m
+
+[1m[93mwarning[0m[1m[97m: direct cast of function item into an integer[0m
+  [1m[96m--> [0mcrates\fo3_physics\src\physics_agents5.rs:52:51
    [1m[96m|[0m
-[1m[96m18[0m [1m[96m|[0m pub struct UiRenderer {
-   [1m[96m|[0m            [1m[96m----------[0m [1m[96mfield in this struct[0m
-[1m[96m19[0m [1m[96m|[0m     pipeline: wgpu::RenderPipeline,
-[1m[96m20[0m [1m[96m|[0m     uniform_bind_group_layout: wgpu::BindGroupLayout,
-   [1m[96m|[0m     [1m[93m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[1m[96m52[0m [1m[96m|[0m     worker(b, a, agent_machine_process_entry_pair as usize);
+   [1m[96m|[0m                                                   [1m[93m^^^^^^^^[0m
+   [1m[96m|[0m
+   [1m[96m= [0m[1m[97mnote[0m: `#[warn(function_casts_as_integer)]` on by default
+[1m[96mhelp[0m: first cast to a pointer `as *const ()`
+   [1m[96m|[0m
+[1m[96m52[0m [1m[96m| [0m    worker(b, a, agent_machine_process_entry_pair[92m as *const ()[0m as usize);
+   [1m[96m|[0m                                                   [92m++++++++++++[0m
 
-[1m[93mwarning[0m: `fo3_physics` (lib) generated 29 warnings (run `cargo fix --lib -p fo3_physics` to apply 19 suggestions)
+[1m[93mwarning[0m[1m[97m: direct cast of function item into an integer[0m
+   [1m[96m--> [0mcrates\fo3_physics\src\physics_small.rs:629:42
+    [1m[96m|[0m
+[1m[96m629[0m [1m[96m|[0m         continuous_sim_init_and_dispatch as usize,
+    [1m[96m|[0m                                          [1m[93m^^^^^^^^[0m
+    [1m[96m|[0m
+[1m[96mhelp[0m: first cast to a pointer `as *const ()`
+    [1m[96m|[0m
+[1m[96m629[0m [1m[96m| [0m        continuous_sim_init_and_dispatch[92m as *const ()[0m as usize,
+    [1m[96m|[0m                                          [92m++++++++++++[0m
+
+[1m[93mwarning[0m: `fo3_gamebryo_core` (lib) generated 32 warnings (run `cargo fix --lib -p fo3_gamebryo_core` to apply 13 suggestions)
 [1m[93mwarning[0m: `fo3_render` (lib) generated 21 warnings (run `cargo fix --lib -p fo3_render` to apply 9 suggestions)
+[1m[93mwarning[0m: `fo3_physics` (lib) generated 29 warnings (run `cargo fix --lib -p fo3_physics` to apply 19 suggestions)
