@@ -1,6 +1,9 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/fo3_spine",
+    "crates/fo3_main",
+    "crates/fo3_generated",
     "crates/fo3_gamebryo_core",
     "crates/fo3_nif",
     "crates/fo3_bsa",

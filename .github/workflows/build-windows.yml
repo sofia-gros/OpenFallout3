@@ -1,0 +1,80 @@
+name: build-windows
+
+# Windows x86_64 release build on GitHub-hosted runners.
+# Reproduces the local assembly build (fo3_viewer + fo3_main + fo3_generated)
+# without needing a local Windows machine. Build only: launch/render checks
+# require a GPU/display and are out of scope for CI.
+
+on:
+  push:
+    branches: [ci/windows-build]
+    paths-ignore:
+      - 'ci-result/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore call_edges.bin from base64
+        shell: pwsh
+        run: |
+          $b64 = (Get-Content -Raw 'crates/fo3_spine/src/call_edges.bin.b64') -replace '\s', ''
+          [IO.File]::WriteAllBytes('crates/fo3_spine/src/call_edges.bin', [Convert]::FromBase64String($b64))
+          Write-Host "call_edges.bin bytes: $((Get-Item 'crates/fo3_spine/src/call_edges.bin').Length)"
+
+      - name: Install Rust toolchain (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release x86_64 (viewer + main + generated)
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo build --release -p fo3_viewer -p fo3_main -p fo3_generated 2>&1 | tee build-log.txt
+
+      - name: Upload executables
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openfo3-windows-x86_64
+          path: |
+            target/release/fo3_viewer.exe
+            target/release/fo3_main.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Report result back to branch
+        if: always()
+        shell: bash
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+        run: |
+          mkdir -p ci-result
+          {
+            echo "run_id: ${{ github.run_id }}"
+            echo "run_attempt: ${{ github.run_attempt }}"
+            echo "sha: ${{ github.sha }}"
+            echo "ref: ${{ github.ref }}"
+            echo "build_outcome: $BUILD_OUTCOME"
+            echo "timestamp_utc: $(date -u +%FT%TZ)"
+            echo "--- exe files ---"
+            ls -la target/release/*.exe 2>/dev/null || echo "no exe files"
+            echo "--- build log tail ---"
+            tail -n 80 build-log.txt 2>/dev/null || echo "no build log"
+          } > ci-result/build-result.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci-result/build-result.txt
+          git diff --cached --quiet || git commit -m "ci: build result for run ${{ github.run_id }}"
+          git push origin HEAD:ci/windows-build
