@@ -1,0 +1,90 @@
+run_id: 48704815263
+run_attempt: 1
+sha: 61d039e072c616361049418b4ec980d018a225b5
+ref: refs/heads/ci/windows-build
+build_outcome: success
+timestamp_utc: 2026-12-11T03:24:02Z
+--- exe files ---
+-rwxr-xr-x 2 runneradmin 197121   123904 Dec 11 03:23 target/release/fo3_main.exe
+-rwxr-xr-x 2 runneradmin 197121 10944512 Dec 11 03:24 target/release/fo3_viewer.exe
+--- build log tail ---
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^[0m
+
+[1m[93mwarning[0m[1m[97m: multiple associated items are never used[0m
+   [1m[96m--> [0mcrates\fo3_viewer\src\pipboy.rs:260:12
+    [1m[96m|[0m
+[1m[96m259[0m [1m[96m|[0m impl PipBoyState {
+    [1m[96m|[0m [1m[96m----------------[0m [1m[96massociated items in this implementation[0m
+[1m[96m260[0m [1m[96m|[0m     pub fn new() -> Self {
+    [1m[96m|[0m            [1m[93m^^^[0m
+[1m[96m...[0m
+[1m[96m266[0m [1m[96m|[0m     pub fn toggle(&mut self) {
+    [1m[96m|[0m            [1m[93m^^^^^^[0m
+[1m[96m...[0m
+[1m[96m279[0m [1m[96m|[0m     fn close_side_effects(&mut self) {
+    [1m[96m|[0m        [1m[93m^^^^^^^^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m321[0m [1m[96m|[0m     fn open_side_effects(&mut self) {
+    [1m[96m|[0m        [1m[93m^^^^^^^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m360[0m [1m[96m|[0m     pub fn switch_page(&mut self, page: PipPage) {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m366[0m [1m[96m|[0m     pub fn row_count(&self) -> usize {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m393[0m [1m[96m|[0m     pub fn select_next(&mut self) {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m401[0m [1m[96m|[0m     pub fn select_prev(&mut self) {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m407[0m [1m[96m|[0m     pub fn refresh_items<F: Fn(FormId) -> Option<PipItemInfo>>(
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m434[0m [1m[96m|[0m     pub fn total_carried_weight(&self) -> f32 {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m440[0m [1m[96m|[0m     pub fn refresh_quests(&mut self, quests: &QuestManager, names: &HashMap<FormId, String>) {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m476[0m [1m[96m|[0m     pub fn tune_radio(&mut self, index: usize) -> bool {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^[0m
+[1m[96m...[0m
+[1m[96m491[0m [1m[96m|[0m     pub fn fast_travel_targets(&self) -> Vec<&PipMapMarker> {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^^^^^^^^^[0m
+
+[1m[93mwarning[0m[1m[97m: variants `TurnLeft` and `TurnRight` are never constructed[0m
+  [1m[96m--> [0mcrates\fo3_viewer\src\player\locomotion.rs:33:5
+   [1m[96m|[0m
+[1m[96m13[0m [1m[96m|[0m pub enum LocomotionState {
+   [1m[96m|[0m          [1m[96m---------------[0m [1m[96mvariants in this enum[0m
+[1m[96m...[0m
+[1m[96m33[0m [1m[96m|[0m     TurnLeft,
+   [1m[96m|[0m     [1m[93m^^^^^^^^[0m
+[1m[96m34[0m [1m[96m|[0m     /// 右旋回 (mtturnright.kf)
+[1m[96m35[0m [1m[96m|[0m     TurnRight,
+   [1m[96m|[0m     [1m[93m^^^^^^^^^[0m
+   [1m[96m|[0m
+   [1m[96m= [0m[1m[97mnote[0m: `LocomotionState` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+[1m[93mwarning[0m[1m[97m: method `cell_refcount` is never used[0m
+  [1m[96m--> [0mcrates\fo3_viewer\src\streamer.rs:90:12
+   [1m[96m|[0m
+[1m[96m21[0m [1m[96m|[0m impl WorldStreamer {
+   [1m[96m|[0m [1m[96m------------------[0m [1m[96mmethod in this implementation[0m
+[1m[96m...[0m
+[1m[96m90[0m [1m[96m|[0m     pub fn cell_refcount(&self, cell_id: u32) -> u32 {
+   [1m[96m|[0m            [1m[93m^^^^^^^^^^^^^[0m
+
+[1m[93mwarning[0m[1m[97m: method `pending_count` is never used[0m
+   [1m[96m--> [0mcrates\fo3_viewer\src\stream_loader.rs:163:12
+    [1m[96m|[0m
+[1m[96m 51[0m [1m[96m|[0m impl StreamLoader {
+    [1m[96m|[0m [1m[96m-----------------[0m [1m[96mmethod in this implementation[0m
+[1m[96m...[0m
+[1m[96m163[0m [1m[96m|[0m     pub fn pending_count(&self) -> usize {
+    [1m[96m|[0m            [1m[93m^^^^^^^^^^^^^[0m
+
+[1m[93mwarning[0m: `fo3_viewer` (bin "fo3_viewer") generated 52 warnings (run `cargo fix --bin "fo3_viewer" -p fo3_viewer` to apply 7 suggestions)
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 4m 39s
