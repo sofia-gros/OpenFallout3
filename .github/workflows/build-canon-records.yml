@@ -36,10 +36,11 @@ name: build-canon-records
 #                                      resolve_sets_tl.py)
 #
 # Output: one artifact with results_canon_*.txt, results_canon_m_*.txt
-# and all build/run logs; the same files are also committed to the
-# ci/canon-records-out branch under canon-records-out/<run-id>/ (the
-# API-only management channel cannot download artifacts, so the
-# branch is the retrieval path). Drop the results files into a
+# and all build/run logs; the same files are also committed back to
+# this branch under records-out/<run-id>-<attempt>/ (the API-only
+# management channel cannot download artifacts, so the commit is the
+# retrieval path; records-out/ is outside the push trigger paths, so
+# it cannot retrigger the workflow). Drop the results files into a
 # results_dir on the VM and proofmass/differ/differ_tl.py reads them
 # unchanged (verified against the existing calibration records).
 
@@ -136,13 +137,20 @@ jobs:
             canon-records/logs-*.txt
           if-no-files-found: warn
 
-      - name: Commit results back to ci/canon-records-out
+      - name: Commit results back (records-out/ on this branch)
         if: always()
         shell: bash
         run: |
           set -x
-          OUT="$RUNNER_TEMP/records-out"
-          mkdir -p "$OUT"
+          # Retrieval channel: the API-only management path cannot
+          # download artifacts (redirects), so results and logs are
+          # committed to records-out/<run-id>-<attempt>/ on this same
+          # branch.  That path is outside the push trigger paths
+          # (canon-records/**), so the commit cannot retrigger the
+          # workflow.  Every command is failure-tolerant: this step
+          # must never be the reason a run goes red.
+          OUT="records-out/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$OUT" || true
           cp canon-records/job/results_canon_*.txt "$OUT/" 2>/dev/null || true
           cp canon-records/job/gb_tables.json "$OUT/" 2>/dev/null || true
           cp -r canon-records/job/cases_resolved "$OUT/" 2>/dev/null || true
@@ -150,17 +158,10 @@ jobs:
           cp canon-records/job/stubs/resolution_*.tsv "$OUT/" 2>/dev/null || true
           cp canon-records/job/err_*.txt "$OUT/" 2>/dev/null || true
           cp canon-records/logs-*.txt "$OUT/" 2>/dev/null || true
-          git fetch origin ci/canon-records-out || true
-          WT="$RUNNER_TEMP/wt-out"
-          if git rev-parse --verify origin/ci/canon-records-out >/dev/null 2>&1; then
-            git worktree add "$WT" origin/ci/canon-records-out
-          else
-            git worktree add --detach "$WT" HEAD
-          fi
-          DEST="$WT/canon-records-out/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          mkdir -p "$DEST"
-          cp -r "$OUT"/. "$DEST/"
-          cd "$WT"
-          git add canon-records-out
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "canon records run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}" || echo "nothing to commit"
-          git push origin HEAD:ci/canon-records-out
+          { echo "head: $(git rev-parse HEAD 2>&1)"; \
+            echo "--- job tree ---"; find canon-records/job -type f 2>&1 | head -100; \
+            echo "--- vs2005 ---"; ls vs2005 2>&1 | head; \
+          } > "$OUT/diag.txt" 2>&1 || true
+          git add records-out || true
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "canon records run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT} [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:ci/windows-build || echo "records push failed; artifact still uploaded"
