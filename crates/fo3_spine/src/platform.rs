@@ -363,7 +363,7 @@ pub fn register_game_class(_hinstance: usize) -> bool {
 #[cfg(windows)]
 pub unsafe extern "system" fn game_wnd_proc(hwnd: usize, msg: u32, w: usize, l: isize) -> isize {
     match crate::backends::window_message(hwnd, msg, w, l) {
-        Some(v) => v,
+        Some(v) => v as isize,
         None => def_window_proc(hwnd, msg, w, l),
     }
 }
