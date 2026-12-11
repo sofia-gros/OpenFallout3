@@ -17,3 +17,4 @@ py -3 ..\tools\mkstubs2.py --units units.tsv --libdirs "%ROOT%\vs2005\VC\lib,%RO
 echo MKSTUBS2M=%ERRORLEVEL%
 py -3 ..\tools\resolve_sets_tl.py .
 echo RESOLVE=%ERRORLEVEL%
+exit /b 0

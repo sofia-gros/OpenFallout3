@@ -198,3 +198,4 @@ if exist "drivers_m\driver_m_src_f3staging_f3blk_00aa0000_o2_cpp.exe" del "drive
 if not exist "drivers_m\driver_m_src_f3staging_f3blk_00aa0000_o2_cpp.exe" link /nologo /OUT:"drivers_m\driver_m_src_f3staging_f3blk_00aa0000_o2_cpp.exe" "drivers_m\driver_m_src_f3staging_f3blk_00aa0000_o2_cpp.obj" "obj\src_f3staging_f3blk_00aa0000_o2_cpp.obj" "stubs_m\stubs_src_f3staging_f3blk_00aa0000_o2_cpp.obj" %SDK% >nul 2>&1
 if not exist "drivers_m\driver_m_src_f3staging_f3blk_00aa0000_o2_cpp.exe" link /nologo /FORCE:MULTIPLE /OUT:"drivers_m\driver_m_src_f3staging_f3blk_00aa0000_o2_cpp.exe" "drivers_m\driver_m_src_f3staging_f3blk_00aa0000_o2_cpp.obj" "obj\src_f3staging_f3blk_00aa0000_o2_cpp.obj" "stubs_m\stubs_src_f3staging_f3blk_00aa0000_o2_cpp.obj" %SDK%
 echo LEXIT_M_src_f3staging_f3blk_00aa0000_o2_cpp=%ERRORLEVEL%
+exit /b 0

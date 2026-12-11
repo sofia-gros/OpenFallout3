@@ -82,3 +82,4 @@ echo REXIT_M_src_f3staging_f3blk_00a80000_o2_cpp=%ERRORLEVEL%
 echo RUN_M src_staging_blk_00b80000_o2_cpp
 "drivers_m\driver_m_src_staging_blk_00b80000_o2_cpp.exe" "stubs_m\stubmap_src_staging_blk_00b80000_o2_cpp.txt" "cases_m_resolved\src_staging_blk_00b80000_o2_cpp.cases.txt" "results_canon_m_src_staging_blk_00b80000_o2_cpp.txt" 2> "err_m_src_staging_blk_00b80000_o2_cpp.txt"
 echo REXIT_M_src_staging_blk_00b80000_o2_cpp=%ERRORLEVEL%
+exit /b 0

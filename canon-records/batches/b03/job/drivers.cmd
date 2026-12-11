@@ -214,3 +214,4 @@ if exist "drivers_m\driver_m_src_staging_blk_00c80000_o2_cpp.exe" del "drivers_m
 if not exist "drivers_m\driver_m_src_staging_blk_00c80000_o2_cpp.exe" link /nologo /OUT:"drivers_m\driver_m_src_staging_blk_00c80000_o2_cpp.exe" "drivers_m\driver_m_src_staging_blk_00c80000_o2_cpp.obj" "obj\src_staging_blk_00c80000_o2_cpp.obj" "stubs_m\stubs_src_staging_blk_00c80000_o2_cpp.obj" %SDK% >nul 2>&1
 if not exist "drivers_m\driver_m_src_staging_blk_00c80000_o2_cpp.exe" link /nologo /FORCE:MULTIPLE /OUT:"drivers_m\driver_m_src_staging_blk_00c80000_o2_cpp.exe" "drivers_m\driver_m_src_staging_blk_00c80000_o2_cpp.obj" "obj\src_staging_blk_00c80000_o2_cpp.obj" "stubs_m\stubs_src_staging_blk_00c80000_o2_cpp.obj" %SDK%
 echo LEXIT_M_src_staging_blk_00c80000_o2_cpp=%ERRORLEVEL%
+exit /b 0

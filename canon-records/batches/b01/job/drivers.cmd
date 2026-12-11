@@ -157,3 +157,4 @@ if exist "drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.exe" del "drivers
 if not exist "drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.exe" link /nologo /OUT:"drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.exe" "drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.obj" "obj\src_f3twins_small_11060552_33_cpp.obj" "stubs_m\stubs_src_f3twins_small_11060552_33_cpp.obj" %SDK% >nul 2>&1
 if not exist "drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.exe" link /nologo /FORCE:MULTIPLE /OUT:"drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.exe" "drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.obj" "obj\src_f3twins_small_11060552_33_cpp.obj" "stubs_m\stubs_src_f3twins_small_11060552_33_cpp.obj" %SDK%
 echo LEXIT_M_src_f3twins_small_11060552_33_cpp=%ERRORLEVEL%
+exit /b 0

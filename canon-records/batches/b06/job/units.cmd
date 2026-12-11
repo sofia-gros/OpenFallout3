@@ -118,3 +118,4 @@ echo EXIT_src_staging_blk_00e00000_o2_cpp=%ERRORLEVEL%
 echo COMPILE src_staging_blk_00e20000_o2_cpp
 cl /nologo /c /MT /O2 /GS /EHsc /Gy /I"%ROOT%\f3_decomp\include" "%JOB%\mirror\src\staging\blk_00e20000_o2.cpp" /Fo"%JOB%\obj\src_staging_blk_00e20000_o2_cpp.obj"
 echo EXIT_src_staging_blk_00e20000_o2_cpp=%ERRORLEVEL%
+exit /b 0

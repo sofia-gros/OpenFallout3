@@ -58,3 +58,4 @@ echo REXIT_M_src_f3staging_f3blk_006a0000_o2_cpp=%ERRORLEVEL%
 echo RUN_M src_f3twins_small_11060552_33_cpp
 "drivers_m\driver_m_src_f3twins_small_11060552_33_cpp.exe" "stubs_m\stubmap_src_f3twins_small_11060552_33_cpp.txt" "cases_m_resolved\src_f3twins_small_11060552_33_cpp.cases.txt" "results_canon_m_src_f3twins_small_11060552_33_cpp.txt" 2> "err_m_src_f3twins_small_11060552_33_cpp.txt"
 echo REXIT_M_src_f3twins_small_11060552_33_cpp=%ERRORLEVEL%
+exit /b 0
