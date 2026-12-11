@@ -46,11 +46,11 @@ name: build-canon-records
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ci/windows-build]
-    paths:
-      - 'canon-records/**'
-      - '.github/workflows/build-canon-records.yml'
+    inputs:
+      batch:
+        description: 'batch directory under canon-records/batches/ (e.g. b01)'
+        required: true
+        default: 'b01'
 
 permissions:
   contents: write
@@ -70,6 +70,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Stage batch package as canon-records/job
+        shell: pwsh
+        run: |
+          $src = "canon-records/batches/${{ inputs.batch }}"
+          if (!(Test-Path $src)) { throw "batch package not found: $src" }
+          if (Test-Path canon-records/job) { Remove-Item -Recurse -Force canon-records/job }
+          Copy-Item -Recurse $src canon-records/job
+          Get-ChildItem -Recurse canon-records/job | Select-Object -First 20 FullName
 
       - name: Fetch f3_decomp (canon sources + get_vs2005.py)
         shell: bash
@@ -156,7 +165,10 @@ jobs:
           cp canon-records/job/results_canon_*.txt "$OUT/" 2>/dev/null || true
           cp canon-records/job/gb_tables.json "$OUT/" 2>/dev/null || true
           cp -r canon-records/job/cases_resolved "$OUT/" 2>/dev/null || true
+          cp -r canon-records/job/cases_m_resolved "$OUT/" 2>/dev/null || true
           cp canon-records/job/stubs/stubmap_*.txt "$OUT/" 2>/dev/null || true
+          cp canon-records/job/stubs_m/stubmap_*.txt "$OUT/" 2>/dev/null || true
+          cp canon-records/job/stubs_m/resolution_*.tsv "$OUT/" 2>/dev/null || true
           cp canon-records/job/stubs/resolution_*.tsv "$OUT/" 2>/dev/null || true
           cp canon-records/job/err_*.txt "$OUT/" 2>/dev/null || true
           cp canon-records/logs-*.txt "$OUT/" 2>/dev/null || true
@@ -165,5 +177,12 @@ jobs:
             echo "--- vs2005 ---"; ls vs2005 2>&1 | head; \
           } > "$OUT/diag.txt" 2>&1 || true
           git add records-out || true
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "canon records run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT} [skip ci]" || echo "nothing to commit"
-          git push origin HEAD:ci/windows-build || echo "records push failed; artifact still uploaded"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "canon records run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT} batch ${{ inputs.batch }} [skip ci]" || echo "nothing to commit"
+          ok=0
+          for i in 1 2 3 4; do
+            if git push origin HEAD:ci/windows-build; then ok=1; break; fi
+            echo "push attempt $i rejected; fetching and rebasing"
+            git fetch origin ci/windows-build || true
+            git rebase origin/ci/windows-build || { git rebase --abort || true; }
+          done
+          if [ "$ok" != 1 ]; then echo "records push failed; artifact still uploaded"; fi

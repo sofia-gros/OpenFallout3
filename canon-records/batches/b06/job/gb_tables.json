@@ -1,0 +1,331 @@
+{
+"004242a0": [
+{
+"name": "DAT_0117c24c",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_0117c248",
+"unresolved": "not-in-stubmap"
+}
+],
+"00432f50": [],
+"004333c0": [],
+"0043be40": [],
+"00468fb0": [],
+"004706c0": [
+{
+"name": "DAT_01073a30",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01073a60",
+"unresolved": "not-in-stubmap"
+}
+],
+"004750c0": [
+{
+"name": "DAT_00f4c6d4",
+"unresolved": "not-in-stubmap"
+}
+],
+"004750e0": [
+{
+"name": "g_daysInMonth50e0",
+"unresolved": "not-in-stubmap"
+}
+],
+"00475740": [],
+"00475a70": [],
+"00477b00": [
+{
+"name": "DAT_01075b28",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01075cac",
+"unresolved": "not-in-stubmap"
+}
+],
+"0047ca30": [],
+"004d3ba0": [
+{
+"name": "DAT_0117c245",
+"unresolved": "not-in-stubmap"
+}
+],
+"004d7360": [],
+"008f2280": [],
+"00ce8ad0": [
+{
+"name": "DAT_01076b5c",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01076b60",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01076b64",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01076b68",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01076b6c",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01076b70",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_00f47d24",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_00f47d30",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_00f47d3c",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_00f47d48",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_00f47d54",
+"unresolved": "not-in-stubmap"
+}
+],
+"0076ceb0": [
+{
+"name": "DAT_0107ba65",
+"unresolved": "not-in-stubmap"
+}
+],
+"009b7e50": [
+{
+"name": "DAT_01061950",
+"unresolved": "not-in-stubmap"
+}
+],
+"00ba1460": [
+{
+"name": "DAT_01178274",
+"unresolved": "not-in-stubmap"
+}
+],
+"00ba1930": [
+{
+"name": "DAT_01178275",
+"unresolved": "not-in-stubmap"
+}
+],
+"00bc85d0": [
+{
+"name": "DAT_011786e4",
+"unresolved": "not-in-stubmap"
+}
+],
+"00d84540": [
+{
+"name": "DAT_01176110",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176114",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176118",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_0117611c",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176120",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176124",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176128",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_0117612c",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176130",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176134",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01176138",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_0117613c",
+"unresolved": "not-in-stubmap"
+}
+],
+"00d850d0": [
+{
+"name": "DAT_01177ee8",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01177eec",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01177ef0",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01177ef4",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01177ef8",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01177efc",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01177f00",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_01177f04",
+"unresolved": "not-in-stubmap"
+}
+],
+"008f15a0": [
+{
+"name": "DAT_00f79c90",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_010f2ed4",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_010f2ed8",
+"unresolved": "not-in-stubmap"
+}
+],
+"009479b0": [],
+"0096ae50": [],
+"009e1510": [],
+"00bb6030": [
+{
+"name": "_fnv_particle_shader_renderer_level",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_012007b8",
+"unresolved": "not-in-stubmap"
+}
+],
+"00ee8990": [],
+"00a81590": [],
+"00d5e2f0": [],
+"00d26390": [],
+"00d26440": [],
+"00e3b670": [],
+"00d4c910": [],
+"00b0e4f0": [],
+"00e09620": [],
+"00e2ba90": [],
+"00e30f40": [],
+"00e32e50": [
+{
+"name": "g_x",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "g_010ec960",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "g_010af2f0",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "g_010ec964",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_010ec968",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "DAT_0104da4c",
+"unresolved": "not-in-stubmap"
+}
+],
+"00e32ea0": [],
+"00422820": [],
+"00422850": [],
+"00422870": [],
+"004229d0": [],
+"004229f0": [],
+"00432c90": [],
+"00432e10": [],
+"004c1f10": [
+{
+"name": "DAT_01070bfc",
+"unresolved": "not-in-stubmap"
+}
+],
+"004c46e0": [
+{
+"name": "DAT_01070bfc",
+"unresolved": "not-in-stubmap"
+},
+{
+"name": "FUN_00dcbc90",
+"unresolved": "not-in-stubmap"
+}
+],
+"004d31f0": [],
+"004d3320": [],
+"004d3390": [],
+"004d33a0": [],
+"004d3790": [],
+"004d3bc0": [],
+"004d3ef0": [],
+"0076b630": [],
+"0076cd20": [],
+"0076d220": [],
+"0076d2a0": [],
+"0076db40": [],
+"0076dc50": [],
+"0077b2d0": [],
+"008c80d0": [
+{
+"name": "DAT_01091fa6",
+"unresolved": "not-in-stubmap"
+}
+],
+"008db440": [],
+"008ea1d0": [],
+"00a9dcb0": [],
+"00b0ce10": []
+}
