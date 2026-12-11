@@ -1,4 +1,4 @@
-# batch2 b06 stage 1: 69 rows, 22 units
+# batch2 b06 stage 2: 69 rows, 22 units
 00422820
 00422850
 00422870

@@ -593,7 +593,12 @@ static int calib_call(CaseDef* c, CallRes* r) {
 }
 struct GbEnt { const char* target; const char* base; const char* sym; int tls; int size; };
 static const GbEnt kGb[] = {
-    {"", "", "", 0, 0},
+    {"00ce8ad0", "DAT_01076b5c", "?DAT_01076b5c@@3HA", 0, 4},
+    {"00ce8ad0", "DAT_01076b60", "?DAT_01076b60@@3HA", 0, 4},
+    {"00ce8ad0", "DAT_01076b64", "?DAT_01076b64@@3HA", 0, 4},
+    {"00ce8ad0", "DAT_01076b68", "?DAT_01076b68@@3HA", 0, 4},
+    {"00ce8ad0", "DAT_01076b6c", "?DAT_01076b6c@@3HA", 0, 4},
+    {"00ce8ad0", "DAT_01076b70", "?DAT_01076b70@@3HA", 0, 4},
 };
 static void calib_gb(CaseDef* c) {
     for (size_t i = 0; i < sizeof(kGb) / sizeof(kGb[0]); i++) {

@@ -1,4 +1,4 @@
-# batch2 b01 stage 1: 70 rows, 18 units
+# batch2 b01 stage 2: 70 rows, 18 units
 006a8d80
 006aa8d0
 006b1a80

@@ -1,4 +1,4 @@
-# batch2 b03 stage 1: 69 rows, 20 units
+# batch2 b03 stage 2: 69 rows, 20 units
 0054a8d0
 00568660
 0056a330

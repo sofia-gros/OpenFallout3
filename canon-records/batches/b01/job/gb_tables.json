@@ -4,72 +4,102 @@
 "00c67fa0": [
 {
 "name": "DAT_010773fc",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_010773fc@@3IA",
+"tls": false,
+"size": 4
 }
 ],
 "00c67fae": [
 {
 "name": "DAT_010773fc",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_010773fc@@3IA",
+"tls": false,
+"size": 4
 }
 ],
 "0088d370": [],
 "00d000b0": [
 {
 "name": "DAT_00e207a8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_00e207a8@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3a4",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3a4@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3a8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3a8@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3ac",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3ac@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3b0",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3b0@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3b4",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3b4@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3b8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3b8@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3bc",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3bc@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3c0",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3c0@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3c4",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3c4@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0108f3c8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0108f3c8@@3HA",
+"tls": false,
+"size": 4
 }
 ],
 "00d81a50": [
 {
 "name": "DAT_01064ca8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01064ca8@Init415@@3IA",
+"tls": false,
+"size": 4
 }
 ],
 "00d82540": [
 {
 "name": "DAT_01065c80",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01065c80@f3m_00d82540@@3IA",
+"tls": false,
+"size": 4
 }
 ],
 "00a51a00": [],

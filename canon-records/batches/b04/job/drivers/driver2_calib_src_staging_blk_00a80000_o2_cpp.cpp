@@ -594,7 +594,36 @@ static int calib_call(CaseDef* c, CallRes* r) {
 }
 struct GbEnt { const char* target; const char* base; const char* sym; int tls; int size; };
 static const GbEnt kGb[] = {
-    {"", "", "", 0, 0},
+    {"0085b630", "DAT_011f5d30", "?DAT_011f5d30@@3DA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fb4", "?DAT_011f5fb4@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fb5", "?DAT_011f5fb5@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fb6", "?DAT_011f5fb6@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fb7", "?DAT_011f5fb7@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fb8", "?DAT_011f5fb8@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fb9", "?DAT_011f5fb9@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fba", "?DAT_011f5fba@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fbb", "?DAT_011f5fbb@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fbc", "?DAT_011f5fbc@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fbd", "?DAT_011f5fbd@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fbe", "?DAT_011f5fbe@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fbf", "?DAT_011f5fbf@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fc0", "?DAT_011f5fc0@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fc1", "?DAT_011f5fc1@@3EA", 0, 1},
+    {"00a9b8b0", "DAT_011f5fc4", "?DAT_011f5fc4@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fc8", "?DAT_011f5fc8@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fcc", "?DAT_011f5fcc@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fd0", "?DAT_011f5fd0@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fd4", "?DAT_011f5fd4@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fd8", "?DAT_011f5fd8@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fdc", "?DAT_011f5fdc@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fe0", "?DAT_011f5fe0@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fe4", "?DAT_011f5fe4@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fe8", "?DAT_011f5fe8@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5fec", "?DAT_011f5fec@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5ff0", "?DAT_011f5ff0@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5ff4", "?DAT_011f5ff4@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f5ff8", "?DAT_011f5ff8@@3HA", 0, 4},
+    {"00a9b8b0", "DAT_011f6000", "?DAT_011f6000@@3EA", 0, 1},
 };
 static void calib_gb(CaseDef* c) {
     for (size_t i = 0; i < sizeof(kGb) / sizeof(kGb[0]); i++) {

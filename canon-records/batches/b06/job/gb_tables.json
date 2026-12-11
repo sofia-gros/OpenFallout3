@@ -2,11 +2,15 @@
 "004242a0": [
 {
 "name": "DAT_0117c24c",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0117c24c@@3HA",
+"tls": true,
+"size": 4
 },
 {
 "name": "DAT_0117c248",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0117c248@@3HA",
+"tls": true,
+"size": 4
 }
 ],
 "00432f50": [],
@@ -16,23 +20,49 @@
 "004706c0": [
 {
 "name": "DAT_01073a30",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01073a30@@3_NA",
+"tls": false,
+"size": 1
 },
 {
 "name": "DAT_01073a60",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01073a60@@3_NA",
+"tls": false,
+"size": 1
+},
+{
+"name": "DAT_01073a60",
+"sym": "?DAT_01073a60@f3m_004715f0@@3_NA",
+"tls": false,
+"size": 1
+},
+{
+"name": "DAT_01073a60",
+"sym": "?DAT_01073a60@f3m_00473ea0@@3_NA",
+"tls": false,
+"size": 1
+},
+{
+"name": "DAT_01073a60",
+"sym": "?DAT_01073a60@z473360@@3_NA",
+"tls": false,
+"size": 1
 }
 ],
 "004750c0": [
 {
 "name": "DAT_00f4c6d4",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_00f4c6d4@@3QBGB",
+"tls": false,
+"size": 48
 }
 ],
 "004750e0": [
 {
 "name": "g_daysInMonth50e0",
-"unresolved": "not-in-stubmap"
+"sym": "?g_daysInMonth50e0@@3PAGA",
+"tls": false,
+"size": 48
 }
 ],
 "00475740": [],
@@ -40,18 +70,30 @@
 "00477b00": [
 {
 "name": "DAT_01075b28",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01075b28@@3_NA",
+"tls": false,
+"size": 1
 },
 {
 "name": "DAT_01075cac",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01075cac@@3_NA",
+"tls": false,
+"size": 1
 }
 ],
 "0047ca30": [],
 "004d3ba0": [
 {
 "name": "DAT_0117c245",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0117c245@@3EA",
+"tls": true,
+"size": 1
+},
+{
+"name": "DAT_0117c245",
+"sym": "?DAT_0117c245@f3m_004dc410@@3EA",
+"tls": true,
+"size": 1
 }
 ],
 "004d7360": [],
@@ -59,27 +101,39 @@
 "00ce8ad0": [
 {
 "name": "DAT_01076b5c",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01076b5c@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01076b60",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01076b60@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01076b64",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01076b64@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01076b68",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01076b68@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01076b6c",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01076b6c@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01076b70",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01076b70@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_00f47d24",
@@ -105,129 +159,185 @@
 "0076ceb0": [
 {
 "name": "DAT_0107ba65",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0107ba65@@3DA",
+"tls": false,
+"size": 1
 }
 ],
 "009b7e50": [
 {
 "name": "DAT_01061950",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01061950@@3DA",
+"tls": false,
+"size": 1
 }
 ],
 "00ba1460": [
 {
 "name": "DAT_01178274",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01178274@@3DA",
+"tls": false,
+"size": 1
 }
 ],
 "00ba1930": [
 {
 "name": "DAT_01178275",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01178275@@3DA",
+"tls": false,
+"size": 1
 }
 ],
 "00bc85d0": [
 {
 "name": "DAT_011786e4",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_011786e4@@3DA",
+"tls": false,
+"size": 1
 }
 ],
 "00d84540": [
 {
 "name": "DAT_01176110",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176110@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176114",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176114@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176118",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176118@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0117611c",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0117611c@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176120",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176120@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176124",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176124@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176128",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176128@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0117612c",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0117612c@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176130",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176130@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176134",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176134@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01176138",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01176138@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_0117613c",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_0117613c@@3MA",
+"tls": false,
+"size": 4
 }
 ],
 "00d850d0": [
 {
 "name": "DAT_01177ee8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177ee8@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01177eec",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177eec@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01177ef0",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177ef0@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01177ef4",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177ef4@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01177ef8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177ef8@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01177efc",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177efc@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01177f00",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177f00@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_01177f04",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01177f04@@3MA",
+"tls": false,
+"size": 4
 }
 ],
 "008f15a0": [
 {
 "name": "DAT_00f79c90",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_00f79c90@@3MB",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_010f2ed4",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_010f2ed4@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_010f2ed8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_010f2ed8@@3MA",
+"tls": false,
+"size": 4
 }
 ],
 "009479b0": [],
@@ -236,11 +346,15 @@
 "00bb6030": [
 {
 "name": "_fnv_particle_shader_renderer_level",
-"unresolved": "not-in-stubmap"
+"sym": "?_fnv_particle_shader_renderer_level@@3HA",
+"tls": false,
+"size": 4
 },
 {
 "name": "DAT_012007b8",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_012007b8@@3IA",
+"tls": false,
+"size": 4
 }
 ],
 "00ee8990": [],
@@ -291,17 +405,35 @@
 "004c1f10": [
 {
 "name": "DAT_01070bfc",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01070bfc@@3MA",
+"tls": false,
+"size": 4
+},
+{
+"name": "DAT_01070bfc",
+"sym": "?DAT_01070bfc@f3m_004c2330@@3MA",
+"tls": false,
+"size": 4
 }
 ],
 "004c46e0": [
 {
 "name": "DAT_01070bfc",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01070bfc@@3MA",
+"tls": false,
+"size": 4
+},
+{
+"name": "DAT_01070bfc",
+"sym": "?DAT_01070bfc@f3m_004c2330@@3MA",
+"tls": false,
+"size": 4
 },
 {
 "name": "FUN_00dcbc90",
-"unresolved": "not-in-stubmap"
+"sym": "?FUN_00dcbc90@@3MA",
+"tls": false,
+"size": 4
 }
 ],
 "004d31f0": [],
@@ -321,7 +453,9 @@
 "008c80d0": [
 {
 "name": "DAT_01091fa6",
-"unresolved": "not-in-stubmap"
+"sym": "?DAT_01091fa6@@3PAEA",
+"tls": false,
+"size": 48
 }
 ],
 "008db440": [],

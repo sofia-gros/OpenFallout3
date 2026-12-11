@@ -1,4 +1,4 @@
-# batch2 b02 stage 1: 69 rows, 20 units
+# batch2 b02 stage 2: 69 rows, 20 units
 0044f140
 00452690
 00501240

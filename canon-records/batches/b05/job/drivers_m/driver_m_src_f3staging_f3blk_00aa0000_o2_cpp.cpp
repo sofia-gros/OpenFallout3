@@ -493,7 +493,7 @@ static long long qpc_ns(LARGE_INTEGER t0, LARGE_INTEGER t1, LARGE_INTEGER fr) {
 // ---- calibration GB readback hook (patched table below) ----
 struct GbEntM { const char* target; const char* sym; const char* key; int size; int tls; };
 static const GbEntM GB_TABLE_M[] = {
-    {"", "", "", 0, 0},  // no resolved globals
+    {"M00ab00a0", "?DAT_01066a50@@3MA", "DAT_01066a50", 4, 0},
 };
 static void calib_gb_m(CaseDef* c) {
     for (unsigned i = 0; i < sizeof(GB_TABLE_M)/sizeof(GB_TABLE_M[0]); i++) {

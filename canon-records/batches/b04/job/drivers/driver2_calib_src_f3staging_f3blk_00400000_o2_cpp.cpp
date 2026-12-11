@@ -598,7 +598,19 @@ static int calib_call(CaseDef* c, CallRes* r) {
 }
 struct GbEnt { const char* target; const char* base; const char* sym; int tls; int size; };
 static const GbEnt kGb[] = {
-    {"", "", "", 0, 0},
+    {"0041cdf0", "DAT_00f47d24", "?DAT_00f47d24@@3IA", 0, 4},
+    {"0041cdf0", "DAT_00f47d24", "?DAT_00f47d24@Rank41cda0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d24", "?DAT_00f47d24@f3m_0041ece0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d30", "?DAT_00f47d30@@3IA", 0, 4},
+    {"0041cdf0", "DAT_00f47d30", "?DAT_00f47d30@Rank41cda0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d30", "?DAT_00f47d30@f3m_0041ece0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d3c", "?DAT_00f47d3c@@3IA", 0, 4},
+    {"0041cdf0", "DAT_00f47d3c", "?DAT_00f47d3c@Rank41cda0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d3c", "?DAT_00f47d3c@f3m_0041ece0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d48", "?DAT_00f47d48@@3IA", 0, 4},
+    {"0041cdf0", "DAT_00f47d48", "?DAT_00f47d48@Rank41cda0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d48", "?DAT_00f47d48@f3m_0041ece0@@3HA", 0, 4},
+    {"0041cdf0", "DAT_00f47d54", "?DAT_00f47d54@@3IA", 0, 4},
 };
 static void calib_gb(CaseDef* c) {
     for (size_t i = 0; i < sizeof(kGb) / sizeof(kGb[0]); i++) {
