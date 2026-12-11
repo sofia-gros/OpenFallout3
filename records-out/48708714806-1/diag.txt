@@ -1,0 +1,113 @@
+++ git rev-parse HEAD
++ echo 'head: 57b1abd4a7ed79f0adc5e0458b4cdba9fdbd097f'
+head: 57b1abd4a7ed79f0adc5e0458b4cdba9fdbd097f
++ echo '--- job tree ---'
+--- job tree ---
++ find canon-records/job -type f
++ head -100
+canon-records/job/casemeta.json
+canon-records/job/cases/src_f3staging_f3blk_00460000_o2_cpp.cases.txt
+canon-records/job/cases_resolved/src_f3staging_f3blk_00460000_o2_cpp.cases.txt
+canon-records/job/drivers/driver2_calib_src_f3staging_f3blk_00460000_o2_cpp.cpp
+canon-records/job/drivers/driver2_calib_src_f3staging_f3blk_00460000_o2_cpp.obj
+canon-records/job/drivers.cmd
+canon-records/job/gb_tables.json
+canon-records/job/mirror/src/f3staging/f3blk_00400000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00400000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00400000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00400000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00420000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00420000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00420000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_10.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_5.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_6.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_7.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_8.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_o2_9.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00440000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00460000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00460000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00460000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00480000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00480000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00480000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004a0000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004a0000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004a0000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004c0000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004c0000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004e0000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004e0000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004e0000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004e0000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004e0000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_004e0000_od_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2_5.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2_6.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2_7.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_o2_8.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00500000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00520000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00520000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00520000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00540000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00540000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00540000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00540000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00540000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00540000_od_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00560000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00560000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00560000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00560000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00560000_o2_5.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00560000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00580000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00580000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00580000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00580000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00580000_o2_5.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00580000_o2_6.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00580000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_10.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_11.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_12.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_13.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_14.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_15.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_5.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_6.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_7.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_8.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_o2_9.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005a0000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005c0000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005c0000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005e0000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005e0000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_005e0000_od.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00600000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00600000_o2_2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00600000_o2_3.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00600000_o2_4.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00620000_o2.cpp
+canon-records/job/mirror/src/f3staging/f3blk_00620000_o2_2.cpp
++ echo '--- vs2005 ---'
+--- vs2005 ---
++ ls vs2005
++ head
+SDK
+VC

@@ -1,0 +1,41 @@
+Traceback (most recent call last):
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\mkstubs2.py", line 214, in <module>
+    main()
+    ~~~~^^
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\mkstubs2.py", line 200, in main
+    funcs = process_unit(path, tag, args.outdir, provided, resolver,
+                         watch_base, init_mgr_re, force)
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\mkstubs2.py", line 99, in process_unit
+    defined, undefined = coffkit2.obj_symbols(unit)
+                         ~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\coffkit2.py", line 38, in obj_symbols
+    data = open(path, "rb").read()
+           ~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'obj\\src_f3staging_f3blk_00460000_o2_cpp.obj'
+MKSTUBS1=1
+Traceback (most recent call last):
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\demangle_synth.py", line 358, in <module>
+    main()
+    ~~~~^^
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\demangle_synth.py", line 335, in main
+    for line in open(path, encoding="utf-8", errors="replace"):
+                ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'stubs\\undname_needed.txt'
+DEMANGLE=1
+Traceback (most recent call last):
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\mkstubs2.py", line 214, in <module>
+    main()
+    ~~~~^^
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\mkstubs2.py", line 200, in main
+    funcs = process_unit(path, tag, args.outdir, provided, resolver,
+                         watch_base, init_mgr_re, force)
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\mkstubs2.py", line 99, in process_unit
+    defined, undefined = coffkit2.obj_symbols(unit)
+                         ~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "D:\a\OpenFallout3\OpenFallout3\canon-records\tools\coffkit2.py", line 38, in obj_symbols
+    data = open(path, "rb").read()
+           ~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'obj\\src_f3staging_f3blk_00460000_o2_cpp.obj'
+MKSTUBS2=1
+resolve_sets_tl: {'set_lines_resolved': 0, 'set_lines_unresolved': 287, 'globals_multi': 0, 'globals_none': 10, 'clamped': 0}
+RESOLVE=0

@@ -1,0 +1,6 @@
+mirror: copied=341
+MIRROR=0
+COMPILE src_f3staging_f3blk_00460000_o2_cpp
+f3blk_00460000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00460000_o2.cpp(7) : fatal error C1083: Cannot open include file: '../../include/layout_support.h': No such file or directory
+EXIT_src_f3staging_f3blk_00460000_o2_cpp=2
