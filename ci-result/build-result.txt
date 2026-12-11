@@ -1,12 +1,12 @@
-run_id: 48716957181
+run_id: 48717292363
 run_attempt: 1
-sha: 400b63c4d89dc84a0a4a8cd6b4cea8c1ba9d0896
+sha: 530c3035cca1ba29495682810e0fb73e6c3dd66c
 ref: refs/heads/ci/windows-build
 build_outcome: success
-timestamp_utc: 2026-12-11T04:58:56Z
+timestamp_utc: 2026-12-11T05:01:40Z
 --- exe files ---
--rwxr-xr-x 2 runneradmin 197121   123904 Dec 11 04:57 target/release/fo3_main.exe
--rwxr-xr-x 2 runneradmin 197121 10944512 Dec 11 04:58 target/release/fo3_viewer.exe
+-rwxr-xr-x 2 runneradmin 197121   123904 Dec 11 05:00 target/release/fo3_main.exe
+-rwxr-xr-x 2 runneradmin 197121 10944512 Dec 11 05:01 target/release/fo3_viewer.exe
 --- build log tail ---
     [1m[96m|[0m            [1m[93m^^^^^^^^^^^[0m
 
@@ -87,4 +87,4 @@ timestamp_utc: 2026-12-11T04:58:56Z
     [1m[96m|[0m            [1m[93m^^^^^^^^^^^^^[0m
 
 [1m[93mwarning[0m: `fo3_viewer` (bin "fo3_viewer") generated 52 warnings (run `cargo fix --bin "fo3_viewer" -p fo3_viewer` to apply 7 suggestions)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 1m 51s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 1m 42s
