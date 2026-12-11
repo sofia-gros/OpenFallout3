@@ -118,6 +118,7 @@ jobs:
           call units.cmd > ..\logs-units.txt 2>&1
           call stubs.cmd > ..\logs-stubs.txt 2>&1
           call drivers.cmd > ..\logs-drivers.txt 2>&1
+          echo BUILD-CMDS-DONE
 
       - name: Run drivers (produce canon records)
         shell: cmd
@@ -125,6 +126,7 @@ jobs:
         run: |
           call run.cmd > ..\logs-run.txt 2>&1
           dir results_canon*.txt
+          echo RUN-CMD-DONE
 
       - name: Upload canon records
         if: always()

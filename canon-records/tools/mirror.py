@@ -38,6 +38,20 @@ def main():
         if os.path.isfile(s2) and not os.path.exists(d2):
             mirror_file(s2, d2)
             n += 1
+    # Canon units include headers by paths relative to their own
+    # location (e.g. "../../include/layout_support.h" from
+    # src/f3staging/), which land in <mirror>/include/.  Mirror the
+    # whole include tree so those resolve inside the mirror.
+    inc_src = os.path.join(decomp, "include")
+    if os.path.isdir(inc_src):
+        for root, _dirs, names in os.walk(inc_src):
+            for name in names:
+                s2 = os.path.join(root, name)
+                d2 = os.path.join(mirror_root,
+                                  os.path.relpath(s2, decomp))
+                if not os.path.exists(d2):
+                    mirror_file(s2, d2)
+                    n += 1
     print("mirror: copied=%d" % n)
     return 0
 
