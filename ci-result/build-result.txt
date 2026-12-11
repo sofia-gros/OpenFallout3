@@ -1,48 +1,12 @@
-run_id: 48767880922
+run_id: 48768916666
 run_attempt: 1
-sha: abaea9b3122f05f6165c7a10dfd32667f3b5e249
+sha: bda94eb63f0488d2e6e7b4567b6bbce2abd12378
 ref: refs/heads/ci/windows-build
 build_outcome: failure
-timestamp_utc: 2026-12-11T10:55:19Z
+timestamp_utc: 2026-12-11T11:02:44Z
 --- exe files ---
 no exe files
 --- build log tail ---
-     [1m[96m= [0m[1m[97mnote[0m: consider using `_first_non_active` instead
-
-[1m[93mwarning[0m[1m[97m: value assigned to `first_non_active` is never read[0m
-    [1m[96m--> [0mcrates\fo3_physics\src\wb4_p.rs:1772:13
-     [1m[96m|[0m
-[1m[96m1772[0m [1m[96m|[0m             first_non_active += more_constraints;
-     [1m[96m|[0m             [1m[93m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-     [1m[96m|[0m
-     [1m[96m= [0m[1m[97mhelp[0m: maybe it is overwritten before being read?
-
-[1m[93mwarning[0m[1m[97m: unused variable: `a3`[0m
-   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:127:5
-    [1m[96m|[0m
-[1m[96m127[0m [1m[96m|[0m     a3: i32,
-    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a3`[0m
-
-[1m[93mwarning[0m[1m[97m: unused variable: `a5`[0m
-   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:129:5
-    [1m[96m|[0m
-[1m[96m129[0m [1m[96m|[0m     a5: f32,
-    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a5`[0m
-
-[1m[93mwarning[0m[1m[97m: unused variable: `a6`[0m
-   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:130:5
-    [1m[96m|[0m
-[1m[96m130[0m [1m[96m|[0m     a6: i32,
-    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a6`[0m
-
-[1m[93mwarning[0m[1m[97m: unused variable: `a7`[0m
-   [1m[96m--> [0mcrates\fo3_physics\src\wb2_f.rs:131:5
-    [1m[96m|[0m
-[1m[96m131[0m [1m[96m|[0m     a7: i32,
-    [1m[96m|[0m     [1m[93m^^[0m [1m[93mhelp: if this is intentional, prefix it with an underscore: `_a7`[0m
-
-[1m[93mwarning[0m[1m[97m: useless assignment of field of type `i32` to itself[0m
-    [1m[96m--> [0mcrates\fo3_physics\src\wb4_n.rs:1907:13
      [1m[96m|[0m
 [1m[96m1907[0m [1m[96m|[0m             part.2 = part.2;
      [1m[96m|[0m             [1m[93m^^^^^^^^^^^^^^^[0m
@@ -85,5 +49,41 @@ no exe files
     [1m[96m|[0m                                          [92m++++++++++++[0m
 
 [1m[93mwarning[0m: `fo3_gamebryo_core` (lib) generated 32 warnings (run `cargo fix --lib -p fo3_gamebryo_core` to apply 13 suggestions)
+[1m[92m   Compiling[0m fo3_main v0.0.0 (D:\a\OpenFallout3\OpenFallout3\crates\fo3_main)
+[1m[91merror[0m[1m[97m: linking with `link.exe` failed: exit code: 1120[0m
+  [1m[96m|[0m
+  [1m[96m= [0m[1m[97mnote[0m: "C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_main/9272ba9b885e1217\\out\\rustcQQuIMT\\symbols.o" "<2 object files omitted>" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_spine\\09e3721937662131\\out/libfo3_spine-09e3721937662131.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_generated/7a0aaccaf53d936b\\out/libfo3_generated-7a0aaccaf53d936b.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_combat/47862738b7cfe888\\out/libfo3_combat-47862738b7cfe888.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_gamebryo_core/ee13a760bcce3e5b\\out/libfo3_gamebryo_core-ee13a760bcce3e5b.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_script/261399fe10083b42\\out/libfo3_script-261399fe10083b42.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\glam/43ae4e08a5471edb\\out/libglam-43ae4e08a5471edb.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_esm/2c2aa452c461c1b3\\out/libfo3_esm-2c2aa452c461c1b3.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\encoding_rs/20937a0f64567516\\out/libencoding_rs-20937a0f64567516.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\scopeguard/262227e54e05c475\\out/libscopeguard-262227e54e05c475.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\simdutf8/91ac549ea752bdc7\\out/libsimdutf8-91ac549ea752bdc7.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\core_detect/e9cc86110b530195\\out/libcore_detect-e9cc86110b530195.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\flate2/36fb73cb0d18ac93\\out/libflate2-36fb73cb0d18ac93.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\miniz_oxide/e0400fdb518269e5\\out/libminiz_oxide-e0400fdb518269e5.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\simd-adler32/0ee2a0442de4feec\\out/libsimd_adler32-0ee2a0442de4feec.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\crc32fast/a753dcc66f45db1d\\out/libcrc32fast-a753dcc66f45db1d.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\cfg-if/bf33234985dfb28c\\out/libcfg_if-bf33234985dfb28c.rlib" "D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\byteorder/3f455d70a0913139\\out/libbyteorder-3f455d70a0913139.rlib" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_link-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "synchronization.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:D:\\a\\OpenFallout3\\OpenFallout3\\target\\release\\build\\fo3_main/9272ba9b885e1217\\out\\fo3_main.exe" "/OPT:REF,ICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  [1m[96m= [0m[1m[97mnote[0m: some arguments are omitted. use `--verbose` to show all linker arguments
+  [1m[96m= [0m[1m[97mnote[0m: libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.02.rcgu.o) : error LNK2019: unresolved external symbol GetSystemMetrics referenced in function _RNvNtCs216YOe1RNmz_9fo3_spine5entry5drive
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2001: unresolved external symbol GetSystemMetrics
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.02.rcgu.o) : error LNK2019: unresolved external symbol PeekMessageA referenced in function _RNvNtCs216YOe1RNmz_9fo3_spine5entry5drive
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2001: unresolved external symbol PeekMessageA
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.02.rcgu.o) : error LNK2019: unresolved external symbol TranslateMessage referenced in function _RNvNtCs216YOe1RNmz_9fo3_spine5entry5drive
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2001: unresolved external symbol TranslateMessage
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.02.rcgu.o) : error LNK2019: unresolved external symbol DispatchMessageA referenced in function _RNvNtCs216YOe1RNmz_9fo3_spine5entry5drive
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2001: unresolved external symbol DispatchMessageA
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.02.rcgu.o) : error LNK2019: unresolved external symbol GetAsyncKeyState referenced in function _RNvNtCs216YOe1RNmz_9fo3_spine5entry8frame_in
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2001: unresolved external symbol GetAsyncKeyState
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol FindWindowA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win11find_window
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol MessageBoxA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win11message_box
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol ShowCursor referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win11show_cursor
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.09.rcgu.o) : error LNK2001: unresolved external symbol ShowCursor
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.08.rcgu.o) : error LNK2001: unresolved external symbol ShowCursor
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol SHGetFolderPathA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win12shell_folder
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol CreateWindowExA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win13create_window
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol ShellExecuteA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win13shell_execute
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol RegisterClassExA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win14register_class
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol SetForegroundWindow referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win14set_foreground
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.09.rcgu.o) : error LNK2001: unresolved external symbol SetForegroundWindow
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol DefWindowProcA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win15def_window_proc
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.05.rcgu.o) : error LNK2001: unresolved external symbol DefWindowProcA
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.08.rcgu.o) : error LNK2001: unresolved external symbol DefWindowProcA
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol RegOpenKeyExA referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win24registry_game_key_exists
+          libfo3_spine-09e3721937662131.rlib(fo3_spine-09e3721937662131.fo3_spine.178116cdf2594b65-cgu.06.rcgu.o) : error LNK2019: unresolved external symbol RegCloseKey referenced in function _RNvNtNtCs216YOe1RNmz_9fo3_spine8platform3win24registry_game_key_exists
+          D:\a\OpenFallout3\OpenFallout3\target\release\build\fo3_main\9272ba9b885e1217\out\fo3_main.exe : fatal error LNK1120: 16 unresolved externals
+          
+
+[1m[91merror[0m: could not compile `fo3_main` (bin "fo3_main") due to 1 previous error
+[1m[93mwarning[0m: build failed, waiting for other jobs to finish...
 [1m[93mwarning[0m: `fo3_render` (lib) generated 21 warnings (run `cargo fix --lib -p fo3_render` to apply 9 suggestions)
 [1m[93mwarning[0m: `fo3_physics` (lib) generated 29 warnings (run `cargo fix --lib -p fo3_physics` to apply 19 suggestions)
