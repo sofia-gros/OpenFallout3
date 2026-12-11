@@ -1,0 +1,45 @@
+pub fn g00aa0c00_m_Object_1(env: &mut Env, this_: u32) -> () {
+    let mut __pc: u32 = 3;
+    loop {
+    match __pc {
+    0 => {
+    break;
+    }
+    1 => {
+    let __t1 = (0 as u16);
+    env.set_fix::<u16>(this_ + 96, __t1);
+    __pc = 0;
+    }
+    2 => {
+    let __t2 = (0 as u32);
+    env.set_fix::<u32>(this_ + 92, __t2);
+    __pc = 1;
+    }
+    3 => {
+    let __t3 = (env.g::<i8>(139) as u32);
+    env.set_fix::<u32>(this_ + 0, __t3);
+    __pc = 2;
+    }
+    _ => { break; }
+    }
+    }
+}
+
+pub fn g00aa0c00_fn_0(env: &mut Env) -> u32 {
+    let mut __pc: u32 = 1;
+    loop {
+    match __pc {
+    0 => {
+    break;
+    }
+    1 => {
+    let __t1: u32 = env.alloc(216);
+    g00aa0c00_m_Object_1(env, __t1);
+    return __t1;
+    __pc = 0;
+    }
+    _ => { break; }
+    }
+    }
+    return PTR_NULL;
+}

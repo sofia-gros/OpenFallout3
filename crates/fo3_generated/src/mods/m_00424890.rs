@@ -1,0 +1,23 @@
+pub fn g00424890_fn_0(env: &mut Env, param_1: u32) -> u8 {
+    let mut __pc: u32 = 3;
+    loop {
+    match __pc {
+    0 => {
+    break;
+    }
+    1 => {
+    return (0 as u8);
+    __pc = 0;
+    }
+    2 => {
+    return (1 as u8);
+    __pc = 1;
+    }
+    3 => {
+    __pc = if ((param_1 != 0) && ((env.fix::<i32>(param_1 + 160) as i32) > (0 as i32))) { 2 } else { 1 };
+    }
+    _ => { break; }
+    }
+    }
+    return 0;
+}

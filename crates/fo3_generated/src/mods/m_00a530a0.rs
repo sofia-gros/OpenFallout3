@@ -6,7 +6,7 @@ pub fn g00a530a0_m_FUN_00a530a0_0(env: &mut Env, this_: u32, unused: i32) -> u8 
     break;
     }
     1 => {
-    return ((((env.fix::<u8>(this_ + 12) as u8) != (env.g::<u8>(1) as u8))) as u8);
+    return ((((env.fix::<u8>(this_ + 12) as u8) != (env.g::<u8>(2) as u8))) as u8);
     __pc = 0;
     }
     2 => {

@@ -14,7 +14,7 @@ pub fn g007ace20_fn_1(env: &mut Env, type_: i32) -> f32 {
     __pc = 1;
     }
     3 => {
-    let __t1 = env.g::<f32>(36);
+    let __t1 = env.g::<f32>(38);
     f = __t1;
     __pc = 2;
     }
@@ -22,7 +22,7 @@ pub fn g007ace20_fn_1(env: &mut Env, type_: i32) -> f32 {
     __pc = 1;
     }
     5 => {
-    let __t2 = env.g::<f32>(36);
+    let __t2 = env.g::<f32>(38);
     f = __t2;
     __pc = 4;
     }

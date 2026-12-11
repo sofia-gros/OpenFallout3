@@ -16,7 +16,7 @@ pub fn g007bb0f0_m_FUN_007bb0f0_0(env: &mut Env, this_: u32, idx: i32, bit: i32)
     __pc = 0;
     }
     3 => {
-    __pc = if (env.cell::<i8>(65, ((((idx as i32) * (8 as i32)) as u32) * 1) as usize) != 0) { 1 } else { 2 };
+    __pc = if (env.cell::<i8>(81, ((((idx as i32) * (8 as i32)) as u32) * 1) as usize) != 0) { 1 } else { 2 };
     }
     _ => { break; }
     }

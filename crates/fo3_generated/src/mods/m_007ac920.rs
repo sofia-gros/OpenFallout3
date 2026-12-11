@@ -10,7 +10,7 @@ pub fn g007ac920_m_FUN_007ac920_0(env: &mut Env, this_: u32) -> f32 {
     __pc = 0;
     }
     2 => {
-    return (env.x87_add((env.fix::<f32>(env.fix::<u32>(this_ + 188) + 28) as f64), (env.g::<f32>(104) as f64)) as f32);
+    return (env.x87_add((env.fix::<f32>(env.fix::<u32>(this_ + 188) + 28) as f64), (env.g::<f32>(122) as f64)) as f32);
     __pc = 1;
     }
     3 => {

@@ -20,41 +20,41 @@ pub fn g00be7ee0_m_FUN_00be7ee0_0(env: &mut Env, this_: u32, param_1: i32, param
     __pc = 1;
     }
     4 => {
-    return (env.g::<i16>(364) as i32);
+    return (env.g::<i16>(371) as i32);
     __pc = 3;
     }
     5 => {
-    __pc = if ((env.g::<bool>(276) as i32) != (0 as i32)) { 4 } else { 3 };
+    __pc = if ((env.g::<bool>(280) as i32) != (0 as i32)) { 4 } else { 3 };
     }
     6 => {
     __pc = 1;
     }
     7 => {
-    return (env.g::<i16>(363) as i32);
+    return (env.g::<i16>(370) as i32);
     __pc = 6;
     }
     8 => {
-    __pc = if ((env.g::<bool>(276) as i32) != (0 as i32)) { 7 } else { 6 };
+    __pc = if ((env.g::<bool>(280) as i32) != (0 as i32)) { 7 } else { 6 };
     }
     9 => {
     __pc = 1;
     }
     10 => {
-    return (env.g::<i16>(362) as i32);
+    return (env.g::<i16>(369) as i32);
     __pc = 9;
     }
     11 => {
-    __pc = if ((env.g::<bool>(276) as i32) != (0 as i32)) { 10 } else { 9 };
+    __pc = if ((env.g::<bool>(280) as i32) != (0 as i32)) { 10 } else { 9 };
     }
     12 => {
     __pc = 1;
     }
     13 => {
-    return (env.g::<i16>(361) as i32);
+    return (env.g::<i16>(368) as i32);
     __pc = 12;
     }
     14 => {
-    __pc = if ((env.g::<bool>(276) as i32) != (0 as i32)) { 13 } else { 12 };
+    __pc = if ((env.g::<bool>(280) as i32) != (0 as i32)) { 13 } else { 12 };
     }
     15 => {
     return env.fix::<i32>(base + ((5 as u32) * 4));

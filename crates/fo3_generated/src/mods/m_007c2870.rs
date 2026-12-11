@@ -41,32 +41,32 @@ pub fn g007c2870_m_FUN_007c2870_0(env: &mut Env, this_: u32) -> () {
     __pc = 6;
     }
     8 => {
-    let __t8 = env.g::<i32>(38);
+    let __t8 = env.g::<i32>(39);
     env.set_fix::<i32>(this_ + 76, __t8);
     __pc = 7;
     }
     9 => {
-    let __t9 = env.g::<i32>(37);
+    let __t9 = env.g::<i32>(38);
     env.set_fix::<i32>(this_ + 72, __t9);
     __pc = 8;
     }
     10 => {
-    let __t10 = env.g::<i32>(36);
+    let __t10 = env.g::<i32>(37);
     env.set_fix::<i32>(this_ + 68, __t10);
     __pc = 9;
     }
     11 => {
-    let __t11 = env.g::<i32>(38);
+    let __t11 = env.g::<i32>(39);
     env.set_fix::<i32>(this_ + 64, __t11);
     __pc = 10;
     }
     12 => {
-    let __t12 = env.g::<i32>(37);
+    let __t12 = env.g::<i32>(38);
     env.set_fix::<i32>(this_ + 60, __t12);
     __pc = 11;
     }
     13 => {
-    let __t13 = env.g::<i32>(36);
+    let __t13 = env.g::<i32>(37);
     env.set_fix::<i32>(this_ + 56, __t13);
     __pc = 12;
     }

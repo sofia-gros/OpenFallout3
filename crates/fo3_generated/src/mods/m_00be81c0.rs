@@ -17,14 +17,14 @@ pub fn g00be81c0_m_FUN_00be81c0_0(env: &mut Env, this_: u32, a: i32, b: i32) -> 
     __pc = 1;
     }
     3 => {
-    __pc = if ((env.fix::<i32>(this_ + 6956) as i32) > (result as i32)) { 2 } else { 1 };
+    __pc = if ((env.fix::<u32>(this_ + 6956) as u32) > (result as u32)) { 2 } else { 1 };
     }
     4 => {
     return 1;
     __pc = 1;
     }
     5 => {
-    __pc = if ((env.fix::<i32>(this_ + 6956) as i32) < (result as i32)) { 4 } else { 1 };
+    __pc = if ((env.fix::<u32>(this_ + 6956) as u32) < (result as u32)) { 4 } else { 1 };
     }
     6 => {
     __pc = if ((a as i32) == (8 as i32)) { 3 } else { 5 };
