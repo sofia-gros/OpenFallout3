@@ -1,0 +1,113 @@
+++ git rev-parse HEAD
++ echo 'head: 7bda692de472d3cbca715af20371d723b6cfb6d4'
+head: 7bda692de472d3cbca715af20371d723b6cfb6d4
++ echo '--- job tree ---'
+--- job tree ---
++ find canon-records/job -type f
++ head -100
+canon-records/job/casemeta.json
+canon-records/job/cases/src_f3staging_f3blk_00460000_o2_cpp.cases.txt
+canon-records/job/cases_resolved/src_f3staging_f3blk_00460000_o2_cpp.cases.txt
+canon-records/job/drivers/driver2_calib_src_f3staging_f3blk_00460000_o2_cpp.cpp
+canon-records/job/drivers/driver2_calib_src_f3staging_f3blk_00460000_o2_cpp.exe
+canon-records/job/drivers/driver2_calib_src_f3staging_f3blk_00460000_o2_cpp.map
+canon-records/job/drivers/driver2_calib_src_f3staging_f3blk_00460000_o2_cpp.obj
+canon-records/job/drivers.cmd
+canon-records/job/err_src_f3staging_f3blk_00460000_o2_cpp.txt
+canon-records/job/gb_tables.json
+canon-records/job/mirror/include/Actor.h
+canon-records/job/mirror/include/ActorPackageContext.h
+canon-records/job/mirror/include/ActorValueModifierList.h
+canon-records/job/mirror/include/ActorValueOwner.h
+canon-records/job/mirror/include/AutoMemContext.h
+canon-records/job/mirror/include/BaseExtraList.h
+canon-records/job/mirror/include/BaseFormComponent.h
+canon-records/job/mirror/include/BaseProcess.h
+canon-records/job/mirror/include/BSAudio.h
+canon-records/job/mirror/include/BSAudioSyncTimer.h
+canon-records/job/mirror/include/BSExtraData.h
+canon-records/job/mirror/include/CachedValuesOwner.h
+canon-records/job/mirror/include/Character.h
+canon-records/job/mirror/include/DialogueTopicData.h
+canon-records/job/mirror/include/ExpressionEvaluator.h
+canon-records/job/mirror/include/ExpressionValue.h
+canon-records/job/mirror/include/ExtraContainerChanges.h
+canon-records/job/mirror/include/ExtraDataList.h
+canon-records/job/mirror/include/f3_common.h
+canon-records/job/mirror/include/fnv_asm_helpers.h
+canon-records/job/mirror/include/FormRecordHeader.h
+canon-records/job/mirror/include/game_constants.h
+canon-records/job/mirror/include/havok/hkAabb.h
+canon-records/job/mirror/include/havok/hkaAnimation.h
+canon-records/job/mirror/include/havok/hkAlignSceneToNodeOptions.h
+canon-records/job/mirror/include/havok/hkaRagdollInstance.h
+canon-records/job/mirror/include/havok/hkArrayStreamWriter.h
+canon-records/job/mirror/include/havok/hkaSkeletonMapper.h
+canon-records/job/mirror/include/havok/hkaSkeletonMapperData.h
+canon-records/job/mirror/include/havok/hkaWaveletCompressedAnimation.h
+canon-records/job/mirror/include/havok/hkaWaveletCompressedAnimationQuantizationFormat.h
+canon-records/job/mirror/include/havok/hkBase.h
+canon-records/job/mirror/include/havok/hkBase_decl_hkclassenum.h
+canon-records/job/mirror/include/havok/hkBase_decl_hkpragdollconstraintdata.h
+canon-records/job/mirror/include/havok/hkBufferedStreamWriter.h
+canon-records/job/mirror/include/havok/hkClass.h
+canon-records/job/mirror/include/havok/hkClassEnum.h
+canon-records/job/mirror/include/havok/hkClassEnum_decl_hkclassenum.h
+canon-records/job/mirror/include/havok/hkClassMember.h
+canon-records/job/mirror/include/havok/hkColor.h
+canon-records/job/mirror/include/havok/hkMoppBvTreeShapeBase.h
+canon-records/job/mirror/include/havok/hkMotionState.h
+canon-records/job/mirror/include/havok/hkMultiThreadCheck.h
+canon-records/job/mirror/include/havok/hkOstream.h
+canon-records/job/mirror/include/havok/hkpAabbPhantom.h
+canon-records/job/mirror/include/havok/hkpAction.h
+canon-records/job/mirror/include/havok/hkpAngConstraintAtom.h
+canon-records/job/mirror/include/havok/hkpAngFrictionConstraintAtom.h
+canon-records/job/mirror/include/havok/hkpAngularDashpotAction.h
+canon-records/job/mirror/include/havok/hkpBallSocketChainData.h
+canon-records/job/mirror/include/havok/hkpBallSocketConstraintAtom.h
+canon-records/job/mirror/include/havok/hkpBinaryAction.h
+canon-records/job/mirror/include/havok/hkpBoxMotion.h
+canon-records/job/mirror/include/havok/hkpBoxShape.h
+canon-records/job/mirror/include/havok/hkpBreakableConstraintData.h
+canon-records/job/mirror/include/havok/hkpBridgeAtoms.h
+canon-records/job/mirror/include/havok/hkpBridgeConstraintAtom.h
+canon-records/job/mirror/include/havok/hkpBvShape.h
+canon-records/job/mirror/include/havok/hkpCachingShapePhantom.h
+canon-records/job/mirror/include/havok/hkpCapsuleShape.h
+canon-records/job/mirror/include/havok/hkpCdBody.h
+canon-records/job/mirror/include/havok/hkpCharacterMotion.h
+canon-records/job/mirror/include/havok/hkpCollidable.h
+canon-records/job/mirror/include/havok/hkpCollidableBoundingVolumeData.h
+canon-records/job/mirror/include/havok/hkpCollisionFilter.h
+canon-records/job/mirror/include/havok/hkpCollisionFilterList.h
+canon-records/job/mirror/include/havok/hkpConeLimitConstraintAtom.h
+canon-records/job/mirror/include/havok/hkpConstrainedSystemFilter.h
+canon-records/job/mirror/include/havok/hkpConstraintAtom.h
+canon-records/job/mirror/include/havok/hkpConstraintChainData.h
+canon-records/job/mirror/include/havok/hkpConstraintChainInstance.h
+canon-records/job/mirror/include/havok/hkpConstraintChainInstanceAction.h
+canon-records/job/mirror/include/havok/hkpConstraintData.h
+canon-records/job/mirror/include/havok/hkpConstraintInstance.h
+canon-records/job/mirror/include/havok/hkpConstraintInstanceSmallArraySerializeOverrideType.h
+canon-records/job/mirror/include/havok/hkpConstraintMotor.h
+canon-records/job/mirror/include/havok/hkpConvexListFilter.h
+canon-records/job/mirror/include/havok/hkpConvexListShape.h
+canon-records/job/mirror/include/havok/hkpConvexPieceMeshShape.h
+canon-records/job/mirror/include/havok/hkpConvexShape.h
+canon-records/job/mirror/include/havok/hkpConvexTransformShape.h
+canon-records/job/mirror/include/havok/hkpConvexTransformShapeBase.h
+canon-records/job/mirror/include/havok/hkpConvexTranslateShape.h
+canon-records/job/mirror/include/havok/hkpConvexVerticesConnectivity.h
+canon-records/job/mirror/include/havok/hkpConvexVerticesShape.h
+canon-records/job/mirror/include/havok/hkpCylinderShape.h
+canon-records/job/mirror/include/havok/hkpDashpotAction.h
+canon-records/job/mirror/include/havok/hkpDefaultConvexListFilter.h
+canon-records/job/mirror/include/havok/hkpDefaultToiResourceMgr.h
+canon-records/job/mirror/include/havok/hkpDisableEntityCollisionFilter.h
++ echo '--- vs2005 ---'
+--- vs2005 ---
++ ls vs2005
++ head
+SDK
+VC
