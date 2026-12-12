@@ -1,0 +1,15 @@
+??0FUN_00d4ce10@@QAE@PBVhkpShapeD4D0@@ABUhkTransformD4D0@@I@Z	12	demangle2
+?CopyEntriesFrom@hkpWorldObjectD4D0@@QAEXPBV1@@Z	4	demangle2
+?FUN_00989a20@View557@@QBEXPAUCollector557@@@Z	4	demangle2
+?FUN_00c85750@fnv_00d4d310@@YAPAUFnvCpu_FUN_00d4d310_CpuAllocatorHolder@1@XZ	0	demangle2
+?FUN_00c9e820@hkOwnerD4D0@fnv_00d4d030@@QAEXXZ	0	demangle2
+?FUN_00ca94c0@hkpCachingShapePhantomD4CF@@QAEHPAVhkpCollidable@@@Z	4	demangle2
+?FUN_00cfa7d0@hkpProcessCollisionInputD4CF@@QAEXABU1@@Z	4	demangle2
+?FUN_00d07ec0@hkpCachingShapePhantomLocal@@QAEXABUhkAabb@@@Z	4	demangle2
+?FUN_00d4cab0@FUN_00d4cc50_cls@@QAEXPBXHHH@Z	16	demangle2
+?FUN_00d4ce60@FnvCpu_FUN_00d4d310_CpuObject@fnv_00d4d310@@QAEXXZ	0	demangle2
+?NotifyAll@World_d4cc@@QAEXPAUOwned_d4cc@@UhkBool_d4cc@@@Z	8	srcdecl
+?ResizeAudioStream@@YAXPAX0H@Z	0	demangle2
+?SortEntriesByCollisionKey@@YAXPAXHHH@Z	0	demangle2
+_FUN_00c85750	0	demangle2
+__mm_cvtss_f32	0	demangle2

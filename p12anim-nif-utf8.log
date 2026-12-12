@@ -1,0 +1,226 @@
+﻿== nif strict validation (Phase 10c types) ==
+files walked: 20744
+blocks walked: 767114
+BSBlastNode: total 106 exact 106 short 0 err 0
+BSDebrisNode: total 24 exact 24 short 0 err 0
+BSDecalPlacementVectorExtraData: total 21 exact 21 short 0 err 0
+BSMasterParticleSystem: total 43 exact 43 short 0 err 0
+BSMultiBoundNode: total 3058 exact 3058 short 0 err 0
+BSOrderedNode: total 81 exact 81 short 0 err 0
+BSPSysMultiTargetEmitterCtlr: total 66 exact 66 short 0 err 0
+BSPSysSimpleColorModifier: total 917 exact 917 short 0 err 0
+BSPSysStripUpdateModifier: total 14 exact 14 short 0 err 0
+BSParentVelocityModifier: total 1 exact 1 short 0 err 0
+BSSegmentedTriShape: total 1374 exact 1374 short 0 err 0
+BSStripPSysData: total 14 exact 14 short 0 err 0
+BSStripParticleSystem: total 14 exact 14 short 0 err 0
+BSTreadTransfInterpolator: total 5 exact 5 short 0 err 0
+BSValueNode: total 500 exact 500 short 0 err 0
+BSWindModifier: total 2 exact 2 short 0 err 0
+NiAmbientLight: total 14 exact 14 short 0 err 0
+NiBSplineCompFloatInterpolator: total 61 exact 61 short 0 err 0
+NiBSplineCompPoint3Interpolator: total 78 exact 78 short 0 err 0
+NiBSplineTransformInterpolator: total 107 exact 107 short 0 err 0
+NiBillboardNode: total 569 exact 569 short 0 err 0
+NiBlendBoolInterpolator: total 3500 exact 3500 short 0 err 0
+NiBlendFloatInterpolator: total 2019 exact 2019 short 0 err 0
+NiBlendPoint3Interpolator: total 372 exact 372 short 0 err 0
+NiBoolData: total 5118 exact 5118 short 0 err 0
+NiBoolInterpolator: total 6124 exact 6124 short 0 err 0
+NiBoolTimelineInterpolator: total 1146 exact 1146 short 0 err 0
+NiFloatData: total 4974 exact 4974 short 0 err 0
+NiFloatInterpolator: total 6571 exact 6571 short 0 err 0
+NiFogProperty: total 1 exact 1 short 0 err 0
+NiGeomMorpherController: total 42 exact 42 short 0 err 0
+NiLightColorController: total 18 exact 18 short 0 err 0
+NiLightDimmerController: total 1 exact 1 short 0 err 0
+NiMorphData: total 42 exact 42 short 0 err 0
+NiPSysAgeDeathModifier: total 920 exact 920 short 0 err 0
+NiPSysBombModifier: total 53 exact 53 short 0 err 0
+NiPSysBoundUpdateModifier: total 920 exact 920 short 0 err 0
+NiPSysBoxEmitter: total 402 exact 402 short 0 err 0
+NiPSysColliderManager: total 72 exact 72 short 0 err 0
+NiPSysCylinderEmitter: total 219 exact 219 short 0 err 0
+NiPSysData: total 906 exact 906 short 0 err 0
+NiPSysDragModifier: total 643 exact 643 short 0 err 0
+NiPSysEmitterCtlr: total 854 exact 854 short 0 err 0
+NiPSysEmitterDeclinationVarCtlr: total 3 exact 3 short 0 err 0
+NiPSysEmitterInitialRadiusCtlr: total 36 exact 36 short 0 err 0
+NiPSysEmitterLifeSpanCtlr: total 38 exact 38 short 0 err 0
+NiPSysEmitterPlanarAngleVarCtlr: total 2 exact 2 short 0 err 0
+NiPSysEmitterSpeedCtlr: total 81 exact 81 short 0 err 0
+NiPSysGravityModifier: total 560 exact 560 short 0 err 0
+NiPSysGravityStrengthCtlr: total 86 exact 86 short 0 err 0
+NiPSysGrowFadeModifier: total 655 exact 655 short 0 err 0
+NiPSysMeshEmitter: total 218 exact 218 short 0 err 0
+NiPSysModifierActiveCtlr: total 697 exact 697 short 0 err 0
+NiPSysPlanarCollider: total 124 exact 124 short 0 err 0
+NiPSysPositionModifier: total 920 exact 920 short 0 err 0
+NiPSysRotationModifier: total 884 exact 884 short 0 err 0
+NiPSysSpawnModifier: total 920 exact 920 short 0 err 0
+NiPSysSphereEmitter: total 81 exact 81 short 0 err 0
+NiPSysSphericalCollider: total 3 exact 3 short 0 err 0
+NiPSysUpdateCtlr: total 920 exact 920 short 0 err 0
+NiParticleSystem: total 906 exact 906 short 0 err 0
+NiPathInterpolator: total 42 exact 42 short 0 err 0
+NiPoint3Interpolator: total 899 exact 899 short 0 err 0
+NiPointLight: total 40 exact 40 short 0 err 0
+NiPosData: total 932 exact 932 short 0 err 0
+NiVisController: total 2849 exact 2849 short 0 err 0
+bhkBlendController: total 753 exact 753 short 0 err 0
+phase10c typed blocks exact: 54635, not exact: 0
+== all block types (total, still-unknown) ==
+BSAnimNotes	132	132
+BSBlastNode	106	0
+BSBound	45	45
+BSDamageStage	99	99
+BSDebrisNode	24	0
+BSDecalPlacementVectorExtraData	21	0
+BSDismemberSkinInstance	2878	2878
+BSFadeNode	13093	13093
+BSFrustumFOVController	56	56
+BSFurnitureMarker	182	182
+BSMasterParticleSystem	43	0
+BSMaterialEmittanceMultController	150	150
+BSMultiBound	3058	3058
+BSMultiBoundAABB	3057	3057
+BSMultiBoundNode	3058	0
+BSMultiBoundSphere	1	1
+BSOrderedNode	81	0
+BSPSysMultiTargetEmitterCtlr	66	0
+BSPSysSimpleColorModifier	917	0
+BSPSysStripUpdateModifier	14	0
+BSParentVelocityModifier	1	0
+BSRefractionStrengthController	45	45
+BSRotAccumTransfInterpolator	38	38
+BSSegmentedTriShape	1374	0
+BSShaderNoLightingProperty	7483	7483
+BSShaderPPLightingProperty	49615	49615
+BSShaderTextureSet	47755	47755
+BSStripPSysData	14	0
+BSStripParticleSystem	14	0
+BSTreadTransfInterpolator	5	0
+BSValueNode	500	0
+BSWArray	1	1
+BSWindModifier	2	0
+BSXFlags	10864	10864
+Lighting30ShaderProperty	4	4
+NiAdditionalGeometryData	2231	2231
+NiAlphaController	454	454
+NiAlphaProperty	14793	14793
+NiAmbientLight	14	0
+NiBSBoneLODController	24	24
+NiBSplineBasisData	2973	2973
+NiBSplineCompFloatInterpolator	61	0
+NiBSplineCompPoint3Interpolator	78	0
+NiBSplineCompTransformInterpolator	73930	73930
+NiBSplineData	2990	2990
+NiBSplineTransformInterpolator	107	0
+NiBillboardNode	569	0
+NiBinaryExtraData	8	8
+NiBlendBoolInterpolator	3500	0
+NiBlendFloatInterpolator	2019	0
+NiBlendPoint3Interpolator	372	0
+NiBoolData	5118	0
+NiBoolInterpolator	6124	0
+NiBoolTimelineInterpolator	1146	0
+NiCamera	149	149
+NiControllerManager	782	782
+NiControllerSequence	4995	4995
+NiDefaultAVObjectPalette	782	782
+NiFloatData	4974	0
+NiFloatExtraData	78	78
+NiFloatExtraDataController	17	17
+NiFloatInterpolator	6571	0
+NiFogProperty	1	0
+NiGeomMorpherController	42	0
+NiIntegerExtraData	39	39
+NiLightColorController	18	0
+NiLightDimmerController	1	0
+NiMaterialColorController	516	516
+NiMaterialProperty	26772	26772
+NiMorphData	42	0
+NiMultiTargetTransformController	782	782
+NiNode	34845	34845
+NiPSysAgeDeathModifier	920	0
+NiPSysBombModifier	53	0
+NiPSysBoundUpdateModifier	920	0
+NiPSysBoxEmitter	402	0
+NiPSysColliderManager	72	0
+NiPSysCylinderEmitter	219	0
+NiPSysData	906	0
+NiPSysDragModifier	643	0
+NiPSysEmitterCtlr	854	0
+NiPSysEmitterDeclinationVarCtlr	3	0
+NiPSysEmitterInitialRadiusCtlr	36	0
+NiPSysEmitterLifeSpanCtlr	38	0
+NiPSysEmitterPlanarAngleVarCtlr	2	0
+NiPSysEmitterSpeedCtlr	81	0
+NiPSysGravityModifier	560	0
+NiPSysGravityStrengthCtlr	86	0
+NiPSysGrowFadeModifier	655	0
+NiPSysMeshEmitter	218	0
+NiPSysModifierActiveCtlr	697	0
+NiPSysPlanarCollider	124	0
+NiPSysPositionModifier	920	0
+NiPSysRotationModifier	884	0
+NiPSysSpawnModifier	920	0
+NiPSysSphereEmitter	81	0
+NiPSysSphericalCollider	3	0
+NiPSysUpdateCtlr	920	0
+NiParticleSystem	906	0
+NiPathInterpolator	42	0
+NiPoint3Interpolator	899	0
+NiPointLight	40	0
+NiPosData	932	0
+NiSkinData	3099	3099
+NiSkinInstance	221	221
+NiSkinPartition	3099	3099
+NiSourceTexture	1990	1990
+NiStencilProperty	463	463
+NiStringExtraData	25420	25420
+NiTextKeyExtraData	5096	5096
+NiTextureTransformController	1039	1039
+NiTexturingProperty	2077	2077
+NiTransformController	3584	3584
+NiTransformData	61559	61559
+NiTransformInterpolator	107250	107250
+NiTriShape	5651	5651
+NiTriShapeData	7025	7025
+NiTriStrips	50397	50397
+NiTriStripsData	50448	50448
+NiVisController	2849	0
+SkyShaderProperty	6	6
+TallGrassShaderProperty	14	14
+TileShaderProperty	46	46
+WaterShaderProperty	26	26
+bhkAabbPhantom	8	8
+bhkBlendCollisionObject	753	753
+bhkBlendController	753	0
+bhkBoxShape	922	922
+bhkBreakableConstraint	1	1
+bhkCapsuleShape	1062	1062
+bhkCollisionObject	18475	18475
+bhkConvexListShape	71	71
+bhkConvexTransformShape	128	128
+bhkConvexVerticesShape	2422	2422
+bhkHingeConstraint	6	6
+bhkLimitedHingeConstraint	486	486
+bhkLiquidAction	13	13
+bhkListShape	120	120
+bhkMalleableConstraint	60	60
+bhkMoppBvTreeShape	11629	11629
+bhkNiTriStripsShape	48	48
+bhkOrientHingedBodyAction	2	2
+bhkPCollisionObject	8	8
+bhkPackedNiTriStripsShape	11597	11597
+bhkPrismaticConstraint	9	9
+bhkRagdollConstraint	489	489
+bhkRigidBody	15686	15686
+bhkRigidBodyT	3542	3542
+bhkSPCollisionObject	69	69
+bhkSimpleShapePhantom	69	69
+bhkSphereShape	55	55
+bhkStiffSpringConstraint	1	1
+bhkTransformShape	56	56
+hkPackedNiTriStripsData	10466	10466

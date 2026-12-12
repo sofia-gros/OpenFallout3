@@ -1,0 +1,16 @@
+# S2-RA-171 状態 — f3blk_00620000_o2.cpp 2行 独立再照合 (VV-158 修正形)
+- 対象2行: 0063b0d0 / 00633140 (VV-157 新規実装 → RA-170 MISMATCH → VV-158 修正)
+- バイナリ md5 自分で確認: cca1519163124089e768cfe336c416a5 (一致)
+- 正典本文 自分で読了: vv-157/bodies/0063b0d0.txt (~Node(){FUN_006c8220();} + 明示呼出は guard 内のみ), 00633140.txt (Min(pos,(float)FUN_00629f00()-1.0))
+- バイナリ 自分で objdump 済:
+  - 0063b0d0: guard 検査 0x63b109/119/121 全て je 0x63b16a。真経路 明示 call 0x6c8220 @0x63b165 → 0x63b16a 落下。両経路合流後 0x63b176 call 0x6c8220。→ 偽=1回/真=2回。
+  - 00633140: 0x63319e call 0x629f00 → 0x6331a9 fildl + 0x6331ad jge / 0x6331af fadds 0xdb5744 (符号補正, 実体 off 0x9b4144 = 00 00 80 4f = f32 4294967296.0=2^32) → 0x6331b5 fsubl 0xdb38a8 → 0x6331bb fstps。定数 0xdb38a8: .rdata (RVA 0x99b000/file 0x999a00) より file off 0x9b22a8, LE 00 00 00 00 00 00 f0 3f = f64 1.0 を機械照合。
+  - Min: 0x633195 flds pos(+0x24) を先に格納、limit を後で格納し 0x6331bf-0x6331d4 で Min(pos,limit) 選択。実装の `pos < limit {pos} else {limit}` と一致。
+  - 反例 自分で計算 (python3 IEEE754): count=33554435 → 正典形 (f64減算→f32丸め) limit=33554432.0、旧 f32形 limit=33554436.0。弁別可能を確認。
+- diff 自分で確認: diff -ru vv-157/crate vv-158/crate は wave_a.rs (collect_and_apply+テスト) と wave_b.rs (scroll_select limit+テスト) のみ。lib.rs/wave_c.rs/Cargo.toml/Cargo.lock 不変 → PASS済13行の実装は無変更。
+- テスト 自分で実行 (VM, flock -w 1800 + CARGO_BUILD_JOBS=2 + 専用 CARGO_TARGET_DIR=ra171-target, 実行後削除済): 17 passed / 0 failed (内 collect_cleanup_count_by_guard, scroll_select_limit_uses_double_subtraction 含む)。全緑は判定根拠にせず裏付けのみ。
+- 是正テストの確認: 既存テスト collect_stops_at_null_object_and_cleans_twice の absent-target 期待値は旧 `is_empty()` (cleanup 0回) から `vec!["clean"]` (1回) へ変更。これは実装に合わせた改変ではなく、正典 ~Node の無条件デストラクタ + binary 0x63b16a→0x63b176 の1回呼出に合う是正。guard真の期待値 (clean×2) は不変。
+- 判定完了: PASS 2 / MISMATCH 0
+  - 0063b0d0 PASS — cleanup 回数: guard偽=1回 (デストラクタ分のみ、実装は guard 外の無条件 cleanup()) / guard真=2回 (guard 内明示1回 + 外1回)。binary の分岐 (全 guard 検査 je 0x63b16a) と明示呼出 0x63b165・合流後呼出 0x63b176 の数え上げと一致。正典 ~Node(){FUN_006c8220();} とも一致。
+  - 00633140 PASS — limit = (count as f64 - 1.0) as f32。binary 列 fildl(0x6331a9)+符号補正 fadds 0xdb5744(2^32, off 0x9b4144)→fsubl 0xdb38a8(0x6331b5)→fstps(0x6331bb) と一致。定数 f64 1.0 は VA 0xdb38a8 / file off 0x9b22a8 / LE 00 00 00 00 00 00 f0 3f で機械照合。反例 count=33554435 で修正形は正典値 33554432.0 を出す (旧 f32形は 33554436.0)。Min の相手は pos (this+0x24, 0x633195 flds)、適用は GetTile インデックス計算時で正典 Min(pos, limit) と一致。
+- 台帳フリップなし、PC未接触、鍵素材未接触。

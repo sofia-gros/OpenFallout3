@@ -1,0 +1,119 @@
+=== ROOT A:\Project\openfo3-int6
+CHK crates\fo3_gamebryo_core\src\dynamic_effect_load.rs id=load_dynamic_effect exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\havok_geometry_utils.rs id=weld_triangle_vertices exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_gamebryo_core\src\wb1_a.rs id=hotkey_wheel_present exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_gamebryo_core\src\core_small2.rs id=save_load_name_forward exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_gamebryo_core\src\core_small2.rs id=decal_value_lookup exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_gamebryo_core\src\wb2_a.rs id=worldspace_cell_key exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb1_b.rs id=script_world_move exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_gamebryo_core\src\nb6_c.rs id=effect_item_is_hostile exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_gamebryo_core\src\wb2_a.rs id=sky_entry_store exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb2_c.rs id=align_scene_accumulate exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb1_b.rs id=broadphase_allocator_pair exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\nb5_i.rs id=create_target_agent exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\nb6_d.rs id=match_test exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb2_e.rs id=closest_ray_hit_collect exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb2_e.rs id=hit_fraction exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb3_f.rs id=shape_type_registration exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb3_g.rs id=build_jacobian_contact exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb2_f.rs id=callback_target_dispatch exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\physics_agents6.rs id=ConstraintFilterOwner exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb3_i.rs id=integrate_motion_job exists=False count=-1 len=-1 sha=-
+CHK crates\fo3_physics\src\wb4_f.rs id=edge_map_manifold_check exists=False count=-1 len=-1 sha=-
+LIB crates\fo3_gamebryo_core\src\lib.rs reghits=0
+LIB crates\fo3_physics\src\lib.rs reghits=0
+LIB crates\fo3_render\src\lib.rs reghits=0
+=== ROOT A:\Project\openfo3-integrate
+CHK crates\fo3_gamebryo_core\src\dynamic_effect_load.rs id=load_dynamic_effect exists=True count=0 len=5354 sha=DEA05939CA03
+CHK crates\fo3_physics\src\havok_geometry_utils.rs id=weld_triangle_vertices exists=True count=0 len=15759 sha=A9E1F6D9BDE4
+CHK crates\fo3_gamebryo_core\src\wb1_a.rs id=hotkey_wheel_present exists=True count=0 len=12510 sha=17AC202124EB
+CHK crates\fo3_gamebryo_core\src\core_small2.rs id=save_load_name_forward exists=True count=0 len=10648 sha=26BB3D114557
+CHK crates\fo3_gamebryo_core\src\core_small2.rs id=decal_value_lookup exists=True count=0 len=10648 sha=26BB3D114557
+CHK crates\fo3_gamebryo_core\src\wb2_a.rs id=worldspace_cell_key exists=True count=0 len=22813 sha=E9769BB34421
+CHK crates\fo3_physics\src\wb1_b.rs id=script_world_move exists=True count=0 len=12253 sha=16CB069D1957
+CHK crates\fo3_gamebryo_core\src\nb6_c.rs id=effect_item_is_hostile exists=True count=0 len=790 sha=0991415627E4
+CHK crates\fo3_gamebryo_core\src\wb2_a.rs id=sky_entry_store exists=True count=0 len=22813 sha=E9769BB34421
+CHK crates\fo3_physics\src\wb2_c.rs id=align_scene_accumulate exists=True count=0 len=12926 sha=48B8348F108F
+CHK crates\fo3_physics\src\wb1_b.rs id=broadphase_allocator_pair exists=True count=0 len=12253 sha=16CB069D1957
+CHK crates\fo3_physics\src\nb5_i.rs id=create_target_agent exists=True count=0 len=31453 sha=FA4F00306DC0
+CHK crates\fo3_physics\src\nb6_d.rs id=match_test exists=True count=0 len=20091 sha=0943C5016E72
+CHK crates\fo3_physics\src\wb2_e.rs id=closest_ray_hit_collect exists=True count=0 len=14219 sha=B7CFDEAAA706
+CHK crates\fo3_physics\src\wb2_e.rs id=hit_fraction exists=True count=0 len=14219 sha=B7CFDEAAA706
+CHK crates\fo3_physics\src\wb3_f.rs id=shape_type_registration exists=True count=0 len=22886 sha=3F229A4EFF16
+CHK crates\fo3_physics\src\wb3_g.rs id=build_jacobian_contact exists=True count=0 len=30908 sha=661BDB2A8EA9
+CHK crates\fo3_physics\src\wb2_f.rs id=callback_target_dispatch exists=True count=0 len=12245 sha=AD6DEAF50906
+CHK crates\fo3_physics\src\physics_agents6.rs id=ConstraintFilterOwner exists=True count=0 len=16440 sha=B72981ACA8CC
+CHK crates\fo3_physics\src\wb3_i.rs id=integrate_motion_job exists=True count=0 len=34298 sha=03FEFD619487
+CHK crates\fo3_physics\src\wb4_f.rs id=edge_map_manifold_check exists=True count=0 len=42126 sha=C445A7FF79D4
+LIB crates\fo3_gamebryo_core\src\lib.rs reghits=4
+  LIBLINE pub mod core_small2;
+  LIBLINE pub mod wb2_a;
+  LIBLINE pub mod nb6_c;
+  LIBLINE pub mod dynamic_effect_load;
+LIB crates\fo3_physics\src\lib.rs reghits=9
+  LIBLINE pub mod wb2_c;
+  LIBLINE pub mod wb3_i;
+  LIBLINE pub mod nb5_i;
+  LIBLINE pub mod wb3_f;
+  LIBLINE pub mod wb3_g;
+  LIBLINE pub mod wb2_f;
+  LIBLINE pub mod physics_agents6;
+  LIBLINE pub mod nb6_d;
+  LIBLINE pub mod havok_geometry_utils;
+LIB crates\fo3_render\src\lib.rs reghits=0
+INT6 HEAD 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+INT6 STATUS BEGIN
+?? int31-base-combat-names.txt
+?? int31-base-core-names.txt
+?? int31-m1-core-names.txt
+?? int31-m2-combat-names.txt
+?? int31-m2-core-names.txt
+?? int32-base-core-names.txt
+?? int32-base-list-raw.txt
+?? int32-m1-core-names.txt
+?? int32-m2-core-names.txt
+?? int33-base-core-log.txt
+?? int33-base-core-names.txt
+?? int33-full-log.txt
+?? int33-m1-core-log.txt
+?? int33-m1-core-names.txt
+?? int35-base-fo3_bsa.txt
+?? int35-base-fo3_combat.txt
+?? int35-base-fo3_esm.txt
+?? int35-base-fo3_gamebryo_core.txt
+?? int35-base-fo3_navigation.txt
+?? int35-base-fo3_nif.txt
+?? int35-base-fo3_physics.txt
+?? int35-base-fo3_render.txt
+?? int35-base-fo3_save.txt
+?? int35-base-fo3_script.txt
+?? int35-base-fo3_testbed.txt
+?? int35-base-fo3_ui.txt
+?? int35-base-fo3_vfs.txt
+?? int35-base-fo3_viewer.txt
+?? int35-full-log.txt
+?? int35-post-fo3_bsa.txt
+?? int35-post-fo3_combat.txt
+?? int35-post-fo3_esm.txt
+?? int35-post-fo3_gamebryo_core.txt
+?? int35-post-fo3_navigation.txt
+?? int35-post-fo3_nif.txt
+?? int35-post-fo3_physics.txt
+?? int35-post-fo3_render.txt
+?? int35-post-fo3_save.txt
+?? int35-post-fo3_script.txt
+?? int35-post-fo3_testbed.txt
+?? int35-post-fo3_ui.txt
+?? int35-post-fo3_vfs.txt
+?? int35-post-fo3_viewer.txt
+?? int35-w75-fo3_combat.txt
+?? int35-w75-fo3_ui.txt
+?? target-int31/
+?? target-int32/
+?? target-int33/
+?? target-int40/
+?? target-int40fin/
+?? target-int41/
+INT6 STATUS END
+EXE len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+VIEWER refhits=0

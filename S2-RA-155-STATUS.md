@@ -1,0 +1,11 @@
+# S2-RA-155 STATUS — f3blk_006e0000_o2.cpp 42行 独立再照合（VV-142修正形）
+- 実施 2026-12-08 08:50–08:57 JST。正典: f3_decomp/src/f3staging/f3blk_006e0000_o2.cpp / バイナリ md5 cca1519163124089e768cfe336c416a5（実測一致）
+- 結果: 判定済み 42/42 — **PASS 40 / MISMATCH 2**
+- MISMATCH 2件（いずれも VV-142 修正の残差＝f32 格納点の欠落）:
+- 006e28b0: h はバイナリで初期加算後とループ各減算後に fstp DWORD で f32 格納されるが、修正版は h を f64 のまま保持（分岐 h>24.0 が反転し得る）
+- 006e2b00: 積 value*24.0 はバイナリで fstp DWORD により f32 格納されてから floor されるが、修正版は未丸めの f64 積を直接 floor
+- 最重要裁定 006e40b0: **PASS（VV-142 の無修正が正しい）**。自前逆アセンブル（ra-155/logs/disasm_006e40b0.txt）: 0x6e40cc fild → 0x6e40dc fdiv QWORD [0xdb8c48]=1000.0 → fstp DWORD。除算前の f32 丸めは存在せず、正典テキストの (float) 先行丸めはバイナリが勝つ。RA-147 の当該 MISMATCH は false。
+- 型・精度は全件バイナリで自己確認（命令幅＋定数 LE デコード: 1000.0/24.0/3600.0/2048.0/60.0/2^32）。006e7db0 は内装 fadd（float）／外装 fadd QWORD 2048.0 の書き分けまでバイナリで確認。
+- 差分範囲: 全10クレートの原木との diff を全件実読。変更は対象42行の関数とその seam/テスト（tests/vv142.rs 追加・trace 系テスト更新）のみ。PASS 行の関数は不変（例: 006e40b0 の clock_query は無変更）。
+- テスト（自前実行・実読）: 全10クレート cargo test 全緑、合計 **287 passed / 0 failed**（wv-f6e 23 / b1a 64 / b1b 17 / b1c 17 / b1c2 21 / b1d 21 / b1d3 26 / b1d4 21 / b1 51 / b140 26）。flock -w 1800 直列化、CARGO_BUILD_JOBS=2、専用 CARGO_TARGET_DIR（実行後削除済み）。ログ: ra-155/logs/test-<crate>.log。判定根拠にはしていない。
+- 成果物: ra-155/verdicts.tsv（全42行）、ra-155/logs/disasm_*.txt（自前逆アセンブル5本）

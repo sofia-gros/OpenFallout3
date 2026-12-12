@@ -1,0 +1,594 @@
+va	sets	ground_truth	cal_located	cal_file	cal_fn	tier	sandwich	anchor_file	anchor_fn	n_candidates	n_qualifying	agree	matched_classes	matched_keys
+00403360	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/flag_predicates.rs	total_for	83	0		int:1	i:73
+00408ce0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/flag_predicates.rs	swap_all_bytes	423	0		int:1	i:40
+0040ad40	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/bindata-unlock/crates/fo3_esm/src/bindata_unlock.rs	form_type_names_match_extracted_literals	47	0		int:1	i:79
+0040af10	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-facegen/crates/fo3_viewer/src/facegen_tests.rs	tri_census_and_egm_crosscheck	60	0		int:1	i:49
+0040b960	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b049/crates/fo3_physics/src/b049_simple_constraint_contact.rs	remove_contact_point	410	0		int:1	i:48
+0040b970	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_nif/src/blocks/bhk.rs	from	468	0		int:2	i:22,i:23
+0040be90	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-G043/port-rest/fo3_ui/src/lockpick.rs	band_boundaries	373	0		int:1	i:25
+0040c530	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs	set_bit_0_for_type_55_touches_only_the_lowest_bit	249	0		int:2	i:254,i:55
+0040db80	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs	set_radius	160	0		call:1,int:1	c:removebytype,i:92
+0040dd80	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/dx2/crates/fo3_gamebryo_core/src/actor_updates.rs	f_00726210	WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_nif/src/blocks/bhk.rs	from	194	0		int:1	i:29
+0040e700	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b106/crates/fo3_combat/src/nw_b106_save_b.rs	actor_load2_sequence	31	0		int:1	i:115
+0040edd0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/extra_data.rs	encode	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs	type_id	5080	147	disagree	int:49	i:102,i:103,i:104,i:107,i:110,i:111,i:113,i:114,i:116,i:118,i:119,i:120,i:122,i:123,i:128,i:129,i:133,i:19,i:20,i:24,i:28,i:30,i:33,i:34,i:35,i:36,i:37,i:38,i:39,i:40,i:42,i:43,i:44,i:49,i:55,i:59,i:60,i:63,i:68,i:81,i:83,i:87,i:89,i:90,i:92,i:93,i:97,i:98,i:99
+004117e0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b129/crates/fo3_gamebryo_core/src/nw_b129_d2.rs	version_and_form	491	0		int:1	i:28
+00413180	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs	remove_present_entry_for_type_95	30	0		int:1	i:95
+0041d150	PASS240	PASS	0			NONE	0			0	0			
+0041dec0	PASS240	PASS	0			NONE	0			0	0			
+00437150	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/camera.rs	eye_position	NONE	0			0	0			
+00447550	PASS240	PASS	0			NONE	0			0	0			
+00447d60	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/loaders.rs	read_text	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b093/crates/fo3_gamebryo_core/src/ni_pixel_convert2.rs	repack_uses_third_byte_as_alpha	925	5		int:4	i:16711680,i:24,i:4278190080,i:65280
+0044af40	PASS240	PASS	0			NONE	0			0	0			
+0044d210	PASS240	PASS	0			NONE	0			0	0			
+0044db30	PASS240	PASS	0			NONE	0			0	0			
+0044f130	PASS240	PASS	0			NONE	0			0	0			
+0044f4b0	PASS240	PASS	0			NONE	0			0	0			
+00451aa0	PASS240	PASS	0			NONE	0			0	0			
+00451d50	PASS240	PASS	0			NONE	0			0	0			
+00453a50	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000a/crates/fo3_gamebryo_core/src/reatk_b1_460000a/m04.rs	float_value	1	1		int:1	i:16017996
+004540c0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b33/crates/fo3_gamebryo_core/src/wv_b33/m06.rs	init_object	36	6		int:1	i:4286578687
+004567b0	PASS240	PASS	0			NONE	0			0	0			
+004598c0	PASS240	PASS	0			NONE	0			0	0			
+0045a1e0	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_esm/src/form_components.rs	load	27	1		int:3	i:1112297291,i:1415,i:1433
+0045a6a0	PASS240	PASS	0			NONE	0			0	0			
+0045c230	PASS240	PASS	0			NONE	0			0	0			
+0045cd20	PASS240	PASS	0			NONE	0			0	0			
+0047ca30	MISMATCH	MISMATCH	0			NONE	0			0	0			
+0047d610	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000d/crates/fo3_gamebryo_core/src/reatk_b1_460000d/d03.rs	item_cost	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/flag_predicates.rs	dword_flag_set_reads_each_of_the_four_bits	676	0		int:2	i:17,i:25
+0049dfc0	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/skin_partition.rs	merge_count	1	1		call:1	c:getnext
+0049ead0	PASS240	PASS	0			NONE	0			0	0			
+004a3490	PASS240	PASS	0			NONE	0			0	0			
+004a4bd0	PASS240	PASS	0			NONE	0			0	0			
+004a6440	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_weapon_load.rs	load_weapon	644	53		call:1,int:11	c:advance,i:1096040772,i:1145652293,i:1145979471,i:1146377028,i:1279545165,i:1280070982,i:1296125526,i:1413762893,i:1414743364,i:512,i:827146574
+004a8670	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_nif/src/blocks/bhk.rs	from	228	0		int:1	i:23
+004a8de0	PASS240	PASS	0			NONE	0			0	0			
+004acfd0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/bindata-unlock/crates/fo3_esm/src/bindata_unlock.rs	form_type_names_match_extracted_literals	47	0		int:1	i:79
+004ae610	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/loaders.rs	load_00509150	870	37		call:1,int:6	c:seteditorid,i:1096040772,i:1145652293,i:1145979471,i:1279545165,i:1413762893,i:512
+004ae840	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-f4a/crates/fo3_esm/src/wv_f4a_g4.rs	resolve_and_copy_block	NONE	0			0	0			
+004afb90	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-f4a/crates/fo3_esm/src/wv_f4a_g9.rs	write_component_sequence	NONE	0			0	0			
+004b0360	PASS240	PASS	0			NONE	0			0	0			
+004b9d90	PASS240	PASS	0			NONE	0			0	0			
+004bb210	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_form_load_b.rs	load_tree_record	669	40		int:13	i:1145652293,i:1145979471,i:1146377028,i:1279545165,i:128,i:1296125506,i:1296125507,i:1296125523,i:1313817417,i:1413762893,i:1414743364,i:37,i:512
+004bd470	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/equipment.rs	parse	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_weapon_load.rs	load_weapon	1946	104		call:3,int:48	c:nexttag,c:readform,c:readshort,i:1096040772,i:1145327437,i:1145652293,i:1145979471,i:1146308165,i:1146310477,i:1146377028,i:1230127955,i:1279545165,i:1280070982,i:1280329042,i:1280330050,i:1296125505,i:1296125508,i:1296125509,i:1296125513,i:1296125518,i:1296125523,i:1296125524,i:1296125525,i:1296125526,i:1296125527,i:1296125528,i:1296125529,i:1296125530,i:1297369413,i:1313817417,i:1329809741,i:1348031557,i:1396985677,i:1412583245,i:1412648781,i:1412714317,i:1413762893,i:1413763651,i:1414349125,i:1414743364,i:40,i:512,i:810369358,i:827146574,i:843337549,i:860114765,i:876891981,i:911032654,i:927809870,i:944587086,i:961364302
+004cf050	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/land.rs	parse	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-4c0000d/crates/fo3_gamebryo_core/src/reatk_b1_4c0000d/m08.rs	save_chunks	1200	18		int:7	i:1096040772,i:1280134742,i:1380729686,i:1413957718,i:1415074881,i:1415074882,i:1415074902
+004d36c0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/vv-02i/crates/fo3_physics/src/b054_havok_agent_core.rs	dispatch_simple	14	0		call:1	c:process
+004f18c0	PASS240	PASS	0			NONE	0			0	0			
+004f6b40	SPECIAL	PASS(per-brief)	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000e/crates/fo3_gamebryo_core/src/reatk_b1_e0000e/m13.rs	proc_block	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000e/crates/fo3_gamebryo_core/src/reatk_b1_e0000e/m13.rs	copy_from	1186	12	disagree	float:1,int:3	f32:0x3a83126f,i:30,i:37,i:41
+004fed60	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/water.rs	parse	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_weapon_load.rs	load_weapon	347	44		int:11	i:1096040772,i:1145652293,i:1145979471,i:1280070982,i:1296125505,i:1296125508,i:1296125510,i:1296125518,i:1296125523,i:1296125528,i:512
+004ffdb0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-540000/crates/fo3_gamebryo_core/src/g1d.rs	npc_load	2957	122		int:18	i:1096040772,i:1145652293,i:1145979471,i:116,i:1279545165,i:1296125507,i:1296125508,i:1296125509,i:1296125510,i:1296125512,i:1296125513,i:1296125516,i:1296125520,i:1296125523,i:28,i:304,i:80,i:810369358
+00505020	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/wrld.rs	from_subrecords	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000d/crates/fo3_script/src/world.rs	load_worldspace	829	68		int:30	i:1096040772,i:1145652293,i:1145979471,i:1179667785,i:1280070982,i:1296125507,i:1296125508,i:1296125513,i:1296125517,i:1296125518,i:1296125519,i:1296125520,i:1296125523,i:1296125527,i:1296125528,i:1296125530,i:1313817417,i:1314538840,i:1397771593,i:1414743631,i:512,i:65,i:65535,i:7001,i:701,i:810369358,i:843923790,i:860701006,i:877478222,i:961364302
+0050b300	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/mesg.rs	parse	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/loaders.rs	load_0050b300	266	41		call:2,int:10	c:addbutton,c:seticon,i:1094997059,i:1129530692,i:1145652293,i:1145979471,i:1280070982,i:1296125508,i:1296125513,i:1296125524,i:1415074889,i:512
+0050b9a0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/musc.rs	parse	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b029/crates/fo3_gamebryo_core/src/b029_particle_e.rs	generate_sphere_point	214	0		int:1	i:512
+0050caf0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/txst.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/records.rs	eval_0050caf0	306	22		int:10	i:1145652293,i:1145979471,i:1296125508,i:1413762884,i:808474708,i:825251924,i:842029140,i:858806356,i:875583572,i:892360788
+0050d7f0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/parser/parser.rs	parse_single_expr	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_nif/src/stream.rs	read_nif_header	1638	3		call:1	c:seterror
+0050db30	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/scda.rs	eval_expr	WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-G043/port-rest/fo3_viewer/src/audio.rs	update	249	0		call:1	c:empty
+0050e650	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b049/crates/fo3_physics/src/b049_staging_simd.rs	accumulate_rotated	542	0		int:2	i:17,i:18
+0050eb80	MISMATCH	MISMATCH	0			NONE	0			0	0			
+0050ebe0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+0050ec60	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	eval_ec60	196	3	disagree	int:3	i:88,i:89,i:90
+0050ecf0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_c.rs	eval_0050ecf0	196	3		int:3	i:88,i:89,i:90
+0050ed80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	NONE	0			0	0			
+0050ee00	MISMATCH	MISMATCH	0			NONE	0			0	0			
+0050ee80	MISMATCH	MISMATCH	0			NONE	0			0	0			
+0050ef90	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	11	0		call:1	c:isactor
+0050f020	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	11	0		call:1	c:isactor
+0050f250	MISMATCH	MISMATCH	0			NONE	0			0	0			
+0050f2f0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-420000b/crates/fo3_gamebryo_core/src/reatk_b1_420000b/b01b.rs	form_can_apply	1	1		call:1	c:testbit
+0050f380	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_nif/src/blocks/bhk.rs	from	228	0		int:1	i:23
+0050f530	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	zero_query_a	NONE	0			0	0			
+0050f5e0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b095/crates/fo3_gamebryo_core/src/b095_scene.rs	search_and_update	570	0		int:1	i:42
+0050f930	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_a.rs	eval_00512a20	78	0		call:1	c:check
+0050f9d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_esm/src/keyed_maps.rs	update_sequence_timing	20	9		call:1	c:state
+0050fa70	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_b.rs	eval_0050fa70	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	18	7		int:1	i:592
+0050fce0	MISMATCH	MISMATCH	0			NONE	0			0	0			
+0050fd40	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_b.rs	eval_00513050	1	1		call:1	c:unk100
+005100c0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs	type_id	497	21		int:7	i:57,i:58,i:59,i:60,i:61,i:62,i:63
+005101b0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	155	7		int:1	i:592
+00510230	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b095/crates/fo3_gamebryo_core/src/b095_scene.rs	search_and_update	570	0		int:1	i:42
+005102b0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b095/crates/fo3_gamebryo_core/src/b095_scene.rs	search_and_update	570	0		int:1	i:42
+00510330	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d3/crates/fo3_gamebryo_core/src/reatk_b1_6e0000d3/m01.rs	start_animation	2	2		call:1	c:actorbase
+00510390	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d3/crates/fo3_gamebryo_core/src/reatk_b1_6e0000d3/m01.rs	start_animation	2	2		call:1	c:actorbase
+00510520	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+00510610	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b100/crates/fo3_physics/src/b100_update.rs	transfer_class_name	17	0		call:1	c:valid
+00510710	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00510770	MISMATCH	MISMATCH	0			NONE	0			0	0			
+005107c0	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00510880	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	NONE	0			0	0			
+00510910	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00510960	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00510960	NONE	0			0	0			
+00510a50	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00510b20	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00510b20	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_b.rs	eval_00511ad0	303	2		call:1	c:predicate
+00510b90	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	8	8		global:1	g:0x0107a0d8
+00510bf0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+00510c60	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+00510d00	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_c.rs	eval_00510d00	15	7		call:1	c:ismobileobject
+00510e50	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00510ec0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	50	0		call:1	c:isactor
+00510f70	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00510f70	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_viewer/src/app/init.rs	new_with_preloaded	450	0		call:1	c:getinfo
+00511000	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/flag_predicates.rs	swap_all_bytes	423	0		int:1	i:40
+00511060	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000/crates/fo3_script/src/measured_b.rs	eval_00511060	5560	92		float:28,int:14	f32:0x40400000,f32:0x40800000,f32:0x40a00000,f32:0x40c00000,f32:0x40e00000,f32:0x41000000,f32:0x41100000,f32:0x41200000,f32:0x41300000,f32:0x41400000,f32:0x41500000,f32:0x41600000,f32:0x41700000,f32:0x41800000,f32:0x41880000,f32:0x41900000,f32:0x41980000,f32:0x41a00000,f32:0x41a80000,f32:0x41c00000,f32:0x41e00000,f32:0x41e80000,f32:0x42000000,f32:0x42040000,f32:0x42080000,f32:0x420c0000,f32:0x42100000,f32:0x42140000,i:18,i:19,i:20,i:21,i:22,i:23,i:24,i:25,i:26,i:27,i:28,i:29,i:30,i:31
+00511490	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+005118f0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_esm/src/destructible.rs	stage_component_address	279	0		int:2	i:156,i:23
+00511c30	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00512110	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	destroyed_query	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	235	7		int:1	i:592
+00512160	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_b.rs	eval_00512160	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	11	0		call:1	c:isactor
+005122d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	vats_mode_query	NONE	0			0	0			
+00512350	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00512aa0	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00512b00	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	zero_query_b	NONE	0			0	0			
+00512b40	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00513100	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000/crates/fo3_script/src/measured_a.rs	eval_00513100	1338	0		call:1,float:2	c:valid,f32:0x40400000,f32:0x40800000
+00513170	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_b.rs	eval_00513050	411	1		call:1	c:unk100
+00513310	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_c.rs	eval_00510d00	2	2		call:1	c:ismobileobject
+005135e0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+005139c0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/geometry.rs	format_bool	256	17		string:2	s:false,s:true
+00513ce0	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00513e70	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00513e70	NONE	0			0	0			
+00513ee0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b2/crates/fo3_script/src/eval_e.rs	eval_00513ee0	1	1		call:1	c:isessentialactor
+00513f50	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b100/crates/fo3_physics/src/b100_update.rs	transfer_class_name	17	0		call:1	c:valid
+00513fc0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_b.rs	eval_00513050	1	1		call:1	c:unk100
+00514030	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	18	7		int:1	i:592
+005140a0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b100/crates/fo3_physics/src/b100_update.rs	transfer_class_name	17	0		call:1	c:valid
+00514110	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_b.rs	eval_00511ad0	2	2		call:1	c:predicate
+005141f0	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00514560	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	eval_14560	80	2	disagree	int:1,string:1	i:85,s:Calling Reference is not a Container Object
+00514680	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	85	0		call:1	c:isactor
+005147e0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b034/crates/fo3_ui/src/b034_setting_pairs.rs	register_ui_string_pairs	92	0		int:2	i:58,i:71
+00514880	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00514b70	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	eval_14b70	79	6	disagree	int:1,string:1	i:85,s:UNKNOWN
+00514c10	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+00514ca0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	18	7		int:1	i:592
+00514e80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	11	0		call:1	c:isactor
+00514fc0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_c.rs	eval_00514fc0	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b034/crates/fo3_script/src/b034_place_ref.rs	place_reference_at_surface	13	2		call:1	c:get3d
+00515270	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b2/crates/fo3_script/src/eval_e.rs	eval_00515270	388	1		call:1,int:2	c:valid,i:1024,i:2048
+005154e0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	7	7		int:1	i:592
+005155d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/cparent/crates/fo3_esm/src/rest.rs	is_interior	NONE	0			0	0			
+00515680	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs	get_or_create_for_type_139	19	0		int:1	i:139
+00515850	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	1131	2		call:2,float:2,int:4	c:isactor,c:isnpc,f32:0x3e800000,f32:0x3f400000,i:127,i:37,i:4294901760,i:65535
+00515c10	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/glob.rs	parse	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_form_load_b.rs	load_matrix_record	259	28		int:5	i:1145652293,i:1145979471,i:1296125510,i:1448365126,i:512
+00516810	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	NONE	0			0	0			
+00517660	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/scda.rs	read_var	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-a1/crates/fo3_script/src/parse_parameters.rs	extract_reference_parameter	470	25	disagree	int:5	i:58,i:59,i:60,i:61,i:71
+00517950	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000d/crates/fo3_script/src/extract.rs	read_i16	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-a1/crates/fo3_script/src/parse_parameters.rs	extract_reference_parameter	5795	215		call:1,int:48	c:iscompiled,i:102,i:17,i:19,i:20,i:21,i:24,i:25,i:26,i:27,i:29,i:30,i:31,i:33,i:34,i:35,i:36,i:37,i:38,i:39,i:40,i:42,i:43,i:44,i:45,i:47,i:49,i:50,i:52,i:53,i:54,i:56,i:57,i:58,i:59,i:60,i:61,i:65,i:69,i:71,i:73,i:74,i:79,i:83,i:84,i:85,i:86,i:97,i:98
+0051e2f0	MISMATCH	MISMATCH	0			NONE	0			0	0			
+0051e840	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b11/crates/fo3_gamebryo_core/src/wv_b11/m05.rs	fetch	1	1		call:1	c:disabled
+00521650	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_script/src/reatk_b141/m2_modes.rs	notify_text	UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	1	1	disagree	global:1	g:0x0106cdcc
+00523b20	PASS240	PASS	0			NONE	0			0	0			
+00524f10	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/scda.rs	dispatch	NONE	0			0	0			
+00525d00	MISMATCH	MISMATCH	0			NONE	0			0	0			
+005266a0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/ai_combat.rs	execute	NONE	0			0	0			
+00527130	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000b/crates/fo3_save/src/holds_e.rs	format_change_summary	295	0		int:2	i:2097152,i:2147483648
+00527630	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b041/crates/fo3_physics/src/b041_havok_staging.rs	decode_mesh_key	266	0		int:1	i:2147483648
+005277f0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b045/crates/fo3_physics/src/b045_curve.rs	copy_from	88	0		int:1	i:1073741824
+00528200	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/actor.rs	execute	NONE	0			0	0			
+0052b250	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/state.rs	execute	NONE	0			0	0			
+0052b2e0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_ca.rs	fc10_no_race	7	7		int:1	i:281
+0052b3a0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	NONE	0			0	0			
+0052b9a0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/actor.rs	execute	NONE	0			0	0			
+0052c5c0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/actor.rs	execute	NONE	0			0	0			
+0052efd0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/magic.rs	execute	NONE	0			0	0			
+0052f850	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_d.rs	eval_00515850	350	0		call:1	c:isactor
+0052fb80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	NONE	0			0	0			
+005306c0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b038/crates/fo3_gamebryo_core/src/b038_small_twins.rs	special_ranges	2	2		int:1	i:563
+00530f90	PASS240	PASS	0			NONE	0			0	0			
+0053a480	MISMATCH	MISMATCH	0			UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-a1/crates/fo3_script/src/parse_parameters.rs	extract_reference_parameter	4101	28		int:9	i:24,i:25,i:30,i:31,i:40,i:47,i:50,i:52,i:85
+0053dfe0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b029/crates/fo3_gamebryo_core/src/b029_particle_e.rs	generate_sphere_point	1524	0		int:2	i:511,i:512
+00540270	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b086/crates/fo3_physics/src/b086_dispatch.rs	dispatch_with_locked_data	290	9		call:1	c:getdata
+00541960	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b07/crates/fo3_gamebryo_core/src/wv_b07/m05.rs	map_priority_flag	406	15		int:4	i:1024,i:33554432,i:512,i:67108864
+005442d0	PASS240	PASS	0			NONE	0			0	0			
+005447c0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_weapon_load.rs	load_weapon	1423	46		int:10	i:1096040772,i:1145327437,i:1145652293,i:1145979471,i:1146310477,i:1279545165,i:1280070982,i:1396985677,i:1413762893,i:512
+00549bb0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/lvlc.rs	from_record	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B011/crates/fo3_gamebryo_core/src/b011_twins_c.rs	ragdoll_load	623	41		call:2,int:13	c:loadobnd,c:seteditorid,i:1096040772,i:1111900498,i:1145454930,i:1145652293,i:1145979471,i:1279545165,i:1296125505,i:1296125524,i:1296125528,i:1397768530,i:1413762893,i:512,i:99
+0054b770	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/ident146-unk/crates/fo3_gamebryo_core/src/ident146_unk_game_b.rs	new	NONE	0			0	0			
+0054f4d0	PASS240	PASS	0			NONE	0			0	0			
+00550f10	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000d/crates/fo3_script/src/world.rs	load_worldspace	270	26		int:6	i:1096040772,i:1145652293,i:1145979471,i:1280070982,i:1313817417,i:512
+00552310	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_weapon_load.rs	load_weapon	277	37		int:8	i:1096040772,i:1145652293,i:1145979471,i:1279545165,i:1280070982,i:1313817417,i:1413762893,i:512
+00552b10	PASS240	PASS	0			NONE	0			0	0			
+00554530	PASS240	PASS	0			NONE	0			0	0			
+00559900	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b11/crates/fo3_gamebryo_core/src/wv_b11/m08.rs	update_blend	9	9		call:1	c:getcontroller
+0055f0a0	PASS240	PASS	0			NONE	0			0	0			
+00561fb0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_agd.rs	viewer_strings	635	7		call:1	c:getsize
+00565710	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/dial.rs	parse	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-560000b/crates/fo3_esm/src/reatk_b1_560000b/band_c.rs	load_chunks_00566640	313	32		int:3	i:1096040772,i:1230263121,i:1296125520
+0056d910	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b016r/crates/fo3_gamebryo_core/src/b016r_poskey_dimmer.rs	destroy	142	1		call:1	c:basecleanup
+00581a30	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/b118/crates/fo3_combat/src/b118_formulas_a.rs	va_00581a30_mul	NONE	0			0	0			
+00582720	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/b118/crates/fo3_combat/src/b118_formulas_a.rs	va_00582720_lerp_count	NONE	0			0	0			
+00583920	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b033/crates/fo3_gamebryo_core/src/b033_particle_emitter.rs	init_particles	457	0		float:1	f32:0x42c80000
+00585150	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b033/crates/fo3_gamebryo_core/src/b033_particle_emitter.rs	ctor_defaults_and_destroy_refcount	688	0		int:1	i:24
+00587f30	PASS240	PASS	0			NONE	0			0	0			
+0058ef20	PASS240	PASS	0			NONE	0			0	0			
+00597740	PASS240	PASS	0			NONE	0			0	0			
+0059a280	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/scene_graph.rs	update	7	7		call:1	c:updatedownwardpass
+0059aa00	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-580000a/crates/fo3_combat/src/reatk_b1_580000a/m06.rs	wave_update	257	5		float:2,int:1	f32:0x3f1c28f6,f32:0x41a00000,i:511
+005a1900	PASS240	PASS	0			NONE	0			0	0			
+005a2aa0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-560000a/crates/fo3_esm/src/reatk_b1_560000a/band_f_00563730.rs	load_skill_chunks	263	31		int:5	i:1129530692,i:1145652293,i:1145979471,i:1296125505,i:1313817417
+005b8e30	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/ident146-unk/crates/fo3_gamebryo_core/src/ident146_unk_game_b.rs	new	NONE	0			0	0			
+005c4a10	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d2/crates/fo3_gamebryo_core/src/reatk_b1_6e0000d2/m09.rs	tick_actor	1	1		call:1	c:isblocked
+005c50a0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-4a0000/crates/fo3_esm/src/records/light.rs	load_body	1383	0		call:1,int:1	c:advance,i:24
+005c5f90	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_esm/src/keyed_maps.rs	update_sequence_timing	691	3		call:1	c:state
+005c7020	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_navigation/src/graph.rs	add_navmesh	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/ra-28/crates/fo3_physics/src/wb4_b.rs	plane_intersection_unit	768	9		call:1	c:point
+005c7ee0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-420000b/crates/fo3_gamebryo_core/src/reatk_b1_420000b/b05.rs	load_flagged_items	544	1		call:2	c:attach,c:check
+005ccc70	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d3/crates/fo3_gamebryo_core/src/reatk_b1_6e0000d3/m08.rs	apply_impulse	322	21		float:1	f32:0x3c23d70a
+005cd600	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_nif/src/stream.rs	get_loaded_object	35	0		call:1	c:getat
+005dc1c0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	1711	13		global:1	g:0x0107a0d8
+005dc8d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-runtime/crates/fo3_navigation/src/navmap.rs	path_between	NONE	0			0	0			
+005f69c0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_agd.rs	viewer_strings	1173	3		call:1	c:getsize
+005fc720	PASS240	PASS	0			NONE	0			0	0			
+00607860	PASS240	PASS	0			NONE	0			0	0			
+00634e20	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1/crates/fo3_gamebryo_core/src/process_refs.rs	set_reference_slot_b	8	8		int:1	i:1026
+0063c090	PASS240	PASS	0			NONE	0			0	0			
+0063dfc0	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b069/crates/fo3_gamebryo_core/src/b069_misc_a.rs	hash_remove	422	1		call:1	c:removekey
+006457b0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/cparent/crates/fo3_esm/src/be_b.rs	handle_message	17	0		int:1	i:4036
+00648500	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-hud/crates/fo3_viewer/src/hud/state.rs	push	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-be0000/crates/fo3_ui/src/g1d.rs	run_action_list	115	8		int:2	i:4036,i:4044
+0064bfd0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-be0000/crates/fo3_ui/src/g1c.rs	route_trait_change	991	15		int:4	i:4003,i:4009,i:4044,i:4084
+00652e00	PASS240	PASS	0			NONE	0			0	0			
+00656a30	PASS240	PASS	0			NONE	0			0	0			
+006613f0	PASS240	PASS	0			NONE	0			0	0			
+006731d0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b03/crates/fo3_gamebryo_core/src/wv_b03/vv82_b.rs	parse_branch_data	10	0		int:1	i:6002
+00675f80	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b022/crates/fo3_physics/src/b022_gun.rs	masked_id	10	0		int:1	i:4294967294
+0067ca50	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_render/src/shadow_scene.rs	reorder_shadow_lights	10	0		call:1	c:addhead
+0067d210	PASS240	PASS	0			NONE	0			0	0			
+00680ee0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m02.rs	fx_list_step	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m02.rs	fx_list_step	6	6	exact	int:1	i:4294705151
+006811b0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m01.rs	menu_handler_811b0	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m01.rs	menu_handler_811b0	1703	5	exact	float:1,int:6	f32:0x437f0000,i:1048576,i:16384,i:18,i:20,i:32768,i:500
+00681540	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m02.rs	menu_setup_81540	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m02.rs	menu_setup_81540	873	36	exact	int:15	i:1008,i:1009,i:1012,i:1013,i:1014,i:1016,i:1027,i:1048,i:1051,i:1053,i:1056,i:1059,i:128,i:524288,i:65536
+00683780	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m05.rs	start_menu_open	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m05.rs	start_menu_open	48	18	exact	float:1,int:1	f32:0x42cc0000,i:1013
+00683fc0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs	flag	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs	start_menu_tick	653	7	disagree	int:7	i:1000,i:16384,i:16386,i:32768,i:32770,i:49152,i:524288
+006843b0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m01.rs	menu_pulse	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b111/crates/fo3_ui/src/nw_b111_core.rs	b111_00640cf0_clear_name_and_tile	222	1	disagree	int:2	i:4101,i:4104
+00684530	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m04.rs	update_stat_tile	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m04.rs	update_stat_tile	17	5	exact	int:3	i:4100,i:4101,i:4102
+006845f0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m06.rs	stat_delta	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m04.rs	update_stat_tile	20	8		int:3	i:4100,i:4101,i:4102
+006848a0	PASS240	PASS	0			NONE	0			0	0			
+006849e0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m02.rs	item_title_6849e0	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_s.rs	und_668e80	185	20		int:4	i:4003,i:4016,i:4036,i:4044
+00684cd0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m07.rs	scan_kind_ratio	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b036/crates/fo3_gamebryo_core/src/b036_nifile.rs	seek_and_callbacks	5	5		call:1	c:current
+006855e0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m05.rs	gamepad_tabs	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/cparent/crates/fo3_esm/src/be_b.rs	handle_message	40	0		int:1	i:4036
+00685860	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m01.rs	pick_lowest_tab	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b036/crates/fo3_gamebryo_core/src/b036_nifile.rs	seek_and_callbacks	1529	5		call:1	c:current
+006859c0	RA104	PASS	0			NONE	0			0	0			
+00685c60	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m02.rs	group_message	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000f/crates/fo3_gamebryo_core/src/reatk_b1_e0000f/m06.rs	add_to_cell	4	0		call:1	c:named
+006862f0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m03.rs	tick_owner_6862f0	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-620000/crates/fo3_ui/src/g1b.rs	fill_00635220	139	6		int:1	i:4103
+00686800	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m03.rs	add_entry_686800	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b14/crates/fo3_ui/src/wv_b14/m04.rs	add_list_item_sorted_key	78	11		int:6	i:2000,i:2003,i:4010,i:4012,i:4016,i:4036
+006869d0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m03.rs	pipboy_key	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b03/crates/fo3_gamebryo_core/src/vv82_g.rs	pump_menu_sounds	985	11		string:1	s:UIMenuOK
+00686ee0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m02.rs	status_effect_accepted	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m04.rs	update_stat_tile	1153	17		int:3	i:4100,i:4101,i:4102
+006880d0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m02.rs	accepted_av_indices	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_cl.rs	und_66ffc0	4777	112		float:1,int:17	f32:0x42cc0000,i:19,i:20,i:21,i:22,i:23,i:24,i:25,i:28,i:29,i:31,i:4007,i:4013,i:4036,i:4101,i:4102,i:4105,i:512
+00688e30	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m03.rs	stats_localize_688e30	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m03.rs	stats_localize_688e30	27	10	exact	string:1	s:ENGLISH
+00689a90	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m03.rs	bip_position	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/scene_graph.rs	get_object_by_name	12	12		call:1	c:getobjectbyname
+0068a510	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m05.rs	place_decal_68a510	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000a/crates/fo3_gamebryo_core/src/reatk_b1_460000a/m05.rs	do_pick	1861	5		call:1	c:performpick
+0068afb0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m08.rs	bone_blend	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000d/crates/fo3_gamebryo_core/src/reatk_b1_460000d/d06.rs	add_decal_dispatch	2677	8		call:1	c:getowner
+0068beb0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs	proximity_value	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs	proximity_value	2305	3	exact	float:4,int:1	f32:0x3bc49ba6,f32:0x3c75c28f,f32:0x42040000,f32:0x42c80000,i:500
+0068c840	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m03.rs	brightness_update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-600000c/crates/fo3_ui/src/g1_ui.rs	toggle_visibility_0061c5b0	607	22		call:1	c:setint
+0068cc10	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m05.rs	open_text_edit_68cc10	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-b03/crates/fo3_gamebryo_core/src/vv82_b.rs	parse_leaf_general	248	22	disagree	int:1	i:4007
+0068d080	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m05.rs	open_message_68d080	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-420000d/crates/fo3_gamebryo_core/src/reatk_b1_420000d/d16.rs	create_builtin_forms	68	19		int:2	i:355,i:357
+0068dfe0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m09.rs	fmin	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/ra-28/crates/fo3_gamebryo_core/src/wb3_b.rs	container_menu_update	266	0		int:2	i:4003,i:4036
+0068e980	PASS240/RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	select_chance	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	cycle_target_by_heading	118	2	disagree	float:1,int:2	f32:0x43b40000,i:-360,i:360
+0068ed00	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	highlight_update	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000/crates/fo3_combat/src/g1a.rs	range_insert	1678	1	disagree	call:1	c:appendvalue
+0068f0d0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m01.rs	limb_percent_texts	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m08.rs	pain_update	2319	2		float:1,string:1	f32:0x42c80000,s:%i%%
+0068f570	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m01.rs	compute_hit_chance	SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_viewer/src/streamer.rs	check_update	506	5		call:1	c:difference
+0068f9a0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m03.rs	marker_visibility_fx	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-be0000/crates/fo3_ui/src/g1c.rs	route_trait_change	1562	29		int:5	i:4001,i:4002,i:4009,i:4016,i:4023
+006908e0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m04.rs	vats_limb_cycle	SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_viewer/src/streamer.rs	check_update	1567	9		call:1	c:difference
+00691390	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d2/crates/fo3_gamebryo_core/src/reatk_b1_680000d2/m02.rs	vats_menu_init	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-be0000/crates/fo3_ui/src/g1c.rs	route_trait_change	2087	77		int:13	i:4001,i:4002,i:4003,i:4008,i:4009,i:4013,i:4016,i:4017,i:4025,i:4026,i:4044,i:4084,i:512
+00692c70	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m09.rs	limb_visibility	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-620000/crates/fo3_ui/src/g1f.rs	cursor_init_00625d30	88	0		float:1,int:1	f32:0x437f0000,i:4009
+006931c0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m01.rs	fill_missing_chances	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-be0000/crates/fo3_ui/src/tests_reatk_b1_be0000.rs	interpreter_push_pop	2269	0		call:1,int:1	c:isempty,i:2000
+00693950	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m07.rs	remove_list_node	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-be0000/crates/fo3_ui/src/tests_reatk_b1_be0000.rs	bnd_id_4036_digits	113	4		int:1	i:4035
+00693aa0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d2/crates/fo3_gamebryo_core/src/reatk_b1_680000d2/m01.rs	collect_targets_full	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-420000b/crates/fo3_gamebryo_core/src/reatk_b1_420000b/b03.rs	sweep_cells	368	8		call:1	c:getsub
+00694950	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m08.rs	pick_filter	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m08.rs	pick_filter	168	5	exact	int:2	i:39,i:4294901799
+00694f20	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m02.rs	queue_cancel	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_viewer/src/action/interact.rs	perform_interact	117	8		call:1	c:getcount
+006954a0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m03.rs	health_ratio	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/lockpick.rs	pad_analog_deadzone	5265	71		int:2	i:-8689,i:8689
+006969b0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m10.rs	vats_action	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-620000/crates/fo3_ui/src/g1f.rs	cursor_init_00625d30	632	0		int:1	i:4009
+00697410	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m07.rs	random_effect	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/g.rs	random_range	15	0		float:1	f32:0x2f800000
+00697b20	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m06.rs	pick_697b20	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000a/crates/fo3_gamebryo_core/src/reatk_b1_460000a/m05.rs	do_pick	2	2		call:1	c:performpick
+00697f00	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m10.rs	knob_init	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000a/crates/fo3_gamebryo_core/src/reatk_b1_460000a/m01.rs	assign_ref_slot	48	3		call:1	c:deletethis
+00698310	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m06.rs	anim_update	WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_nif/src/blocks/bhk.rs	from	228	0		int:1	i:23
+006988b0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_viewer/src/pipboy.rs	toggle	SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-G043/port-rest/fo3_script/src/scda.rs	seam_reason	61	2		int:2	i:354,i:49
+006989d0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_viewer/src/pipboy.rs	toggle	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b043/crates/fo3_gamebryo_core/src/b043_land.rs	land_build_points	33	0		int:1	i:289
+00698b40	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m02.rs	pipboy_buttons	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/scene_graph.rs	get_object_by_name	5	5		call:1	c:getobjectbyname
+006995d0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m01.rs	effect_start	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/g.rs	random_range	48	0		float:1	f32:0x2f800000
+00699d80	PASS240/RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m04.rs	activate_tile	NONE	0			0	0			
+00699dc0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m05.rs	clear_activities	NONE	0			0	0			
+0069a230	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m08.rs	effect_apply_69a230	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_dw.rs	und_7b3320	2352	51		int:15	i:112,i:116,i:136,i:144,i:156,i:188,i:192,i:196,i:200,i:204,i:24,i:68,i:72,i:92,i:96
+0069a8a0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m04.rs	interface_render_pass	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-singletons/crates/fo3_render/src/localmap.rs	render_cell_map	443	5		call:2	c:getappculled,c:setappculled
+0069ba80	RA104	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000/crates/fo3_combat/src/g1g.rs	sweep_budgeted	498	0		int:2	i:1000,i:21
+0069bde0	PASS240/RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	char_setup_events	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d3/crates/fo3_gamebryo_core/src/reatk_b1_6e0000d3/m07.rs	place_actor	2690	30		call:1,int:1	c:setangle,i:20
+0069c470	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m09.rs	detach_69c470	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d2/crates/fo3_gamebryo_core/src/reatk_b1_6e0000d2/m11.rs	dispatch_task	24	24		call:2	c:attachchild,c:detachchild
+0069c6f0	PASS240/RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	race_preview_setup	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/scene_graph.rs	get_object_by_name	1464	19		call:1	c:getobjectbyname
+0069d980	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	power_menu_setup	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b038/crates/fo3_gamebryo_core/src/b038_anim_note.rs	link_objects	1288	10		call:1	c:increfcount
+0069e4e0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m04.rs	set_target	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b034/crates/fo3_script/src/b034_place_ref.rs	place_reference_at_surface	2	2		call:1	c:get3d
+0069eab0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m10.rs	screen_fx_69eab0	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b077/crates/fo3_gamebryo_core/src/b077_clump.rs	select_code	37	17		int:7	i:652,i:664,i:680,i:684,i:688,i:704,i:708
+0069ecb0	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m04.rs	controller_gate	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_esm/src/component_forms.rs	indexed_flag_word_tests_bits	192	0		int:1	i:1000
+0069f540	RA104	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	vats_effect_new	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_a.rs	und_46b560	80	2		int:1	i:759
+006b3fa0	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	433	1		global:1	g:0x0106cdcc
+006bc590	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000/crates/fo3_gamebryo_core/src/reatk_b1_6a0000/m06.rs	fanout	WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-G043/port-rest/fo3_ui/src/lockpick.rs	band_boundaries	373	0		int:1	i:25
+006bc930	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000b/crates/fo3_gamebryo_core/src/reatk_b1_6a0000b/m02.rs	construct_value_effect	NONE	0			0	0			
+006bcc80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m08.rs	owner_update	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b030/crates/fo3_physics/src/b030_mediator.rs	init_from_source	307	1	disagree	call:1	c:second
+006bcda0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/effects.rs	tick	NONE	0			0	0			
+006bce80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/effects.rs	remove_all	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/ag.rs	attack_select	45	0		int:1	i:54
+006bd020	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m08.rs	apply_to_target	UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m08.rs	apply_to_target	37	12	exact	int:1	i:4460
+006c1a30	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-hud/crates/fo3_viewer/src/radio_range.rs	update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-580000a/crates/fo3_combat/src/reatk_b1_580000a/m02.rs	skill_value	675	6		float:2	f32:0x3dcccccd,f32:0x42c80000
+006c3dd0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-hud/crates/fo3_viewer/src/radio_range.rs	update	SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-hud/crates/fo3_viewer/src/radio_range.rs	ref_coverage	2144	2		call:1	c:getdisabled
+006c7fc0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_a.rs	save_menu_topic	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b037/crates/fo3_render/src/b037_shader_property.rs	select_render_pass_id	3	3		int:1	i:734
+006caf10	PASS240	PASS	0			NONE	0			0	0			
+006ce8a0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/file.rs	write	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e.rs	save_game_body	311	2		call:1,int:2	c:findchanges,i:1000,i:1001
+006cf4b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/initial_data.rs	decode	UNIQUE	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	139	5	same-name	global:1	g:0x0107a0d8
+006d08a0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/file.rs	read	UNIQUE	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	594	6	disagree	global:1	g:0x0106cdcc
+006d13c0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	encode	UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	1	1	disagree	global:2	g:0x0106cdcc,g:0x0107a0d8
+006d1490	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	677	1	same-name	global:2	g:0x0106cdcc,g:0x0107a0d8
+006d1870	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	NONE	0			0	0			
+006d1a30	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	encode	UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	1	1	disagree	global:1	g:0x0106cdcc
+006d1ae0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	encode	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_nif/src/stream.rs	write_value	39	0		call:1	c:writebytes
+006d1e80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	UNIQUE	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	2	2	same-name	global:1	g:0x0106cdcc
+006d2100	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	193	1	same-name	global:1	g:0x0107a0d8
+006d24d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/header.rs	write	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-be0000/crates/fo3_ui/src/g1a.rs	build_atlas_geometry	296	0		int:2	i:259,i:260
+006d2910	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/header.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/v.rs	use_combat_item	64	0		int:1	i:47
+006d3250	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	1150	1		global:1	g:0x0106cdcc
+006d36e0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/initial_data.rs	encode	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	speech_challenge	781	4		call:2	c:isactor,c:ismobile
+006d6cd0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/saveload.rs	new	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b129/crates/fo3_gamebryo_core/src/nw_b129_c2.rs	unpack_value	41	4		int:3	i:4278190080,i:8388607,i:8388608
+006d6d10	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_y.rs	und_6d6d10	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b129/crates/fo3_gamebryo_core/src/nw_b129_c2.rs	unpack_value	41	0		int:2	i:4278190080,i:8388608
+006e1b00	PASS240	PASS	0			NONE	0			0	0			
+006e2640	PASS240	PASS	0			NONE	0			0	0			
+006ef140	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	98	1		global:1	g:0x0107a0d8
+006f0dc0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000a/crates/fo3_gamebryo_core/src/reatk_b1_6e0000a/m04.rs	grid_fill	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-5a0000b/crates/fo3_gamebryo_core/src/band_e2.rs	debug_decal_build	2	2		call:1	c:updatenode
+006f5330	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/dx2/crates/fo3_gamebryo_core/src/actor_value_remap.rs	f_0072a010	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b076/crates/fo3_gamebryo_core/src/b076_b_maps.rs	packed_zero_flags	620	10		int:1	i:233
+006f5540	PASS240	PASS	0			NONE	0			0	0			
+006f6220	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000c/crates/fo3_gamebryo_core/src/reatk_b1_6e0000c/m01.rs	facing_check	NONE	0			0	0			
+006f64e0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000b/crates/fo3_gamebryo_core/src/reatk_b1_6e0000b/m07.rs	actor_refresh	NONE	0			0	0			
+006f6a80	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-5a0000b/crates/fo3_gamebryo_core/src/band_f2.rs	package_procedure	1952	29		int:8	i:22,i:25,i:26,i:27,i:28,i:29,i:30,i:31
+006f6c70	PASS240	PASS	0			NONE	0			0	0			
+006f8d60	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/ident146-rel/crates/fo3_gamebryo_core/src/ident146_rel_game_b.rs	forward_to_method_va007527c0	NONE	0			0	0			
+006f9630	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000a/crates/fo3_gamebryo_core/src/reatk_b1_6e0000a/m06.rs	set_flag_notify	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000a/crates/fo3_gamebryo_core/src/reatk_b1_6e0000a/m06.rs	flags_predicate	33	2		int:2	i:15616,i:220
+006f9c20	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000b/crates/fo3_gamebryo_core/src/reatk_b1_6e0000b/m09.rs	counter_flag_update	NONE	0			0	0			
+006fa640	PASS240	PASS	0			NONE	0			0	0			
+0070c880	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/flag_predicates.rs	total_for	83	0		int:1	i:73
+0072a3c0	PASS240	PASS	0			NONE	0			0	0			
+0073b800	PASS240	PASS	0			NONE	0			0	0			
+0073b8c0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_bv.rs	und_73bda0	2	2		int:1	i:945
+00743580	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	destroy	1696	18		int:6	i:600,i:608,i:612,i:780,i:844,i:852
+007526d0	PASS240	PASS	0			NONE	0			0	0			
+0076be80	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_viewer/src/flicker2_probe.rs	flicker2_mip_toggle	684	4		float:1	f32:0x42f80000
+0077b2e0	PASS240	PASS	0			NONE	0			0	0			
+0077b3a0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b14/crates/fo3_ui/src/wv_b14/m14.rs	capture_input_poll	18	7		int:1	i:8689
+0077d670	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_bx.rs	und_780c20	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d3/crates/fo3_gamebryo_core/src/reatk_b1_6e0000d3/m06.rs	render_pipboy_frame	822	5		call:3	c:getcamera,c:getlocaltranslate,c:setlocaltranslate
+007c2fa0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000/crates/fo3_combat/src/g1i.rs	player_input_update	562	5		call:1	c:isdead
+007c33c0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/p.rs	build_record	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	base	325	0		float:1	f32:0x3e800000
+007d7bf0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/aj.rs	cover_update	892	8		float:3,string:14	f32:0x40800000,f32:0x44800000,f32:0x48800000,s:Cannot setup path to Cover position,s:Cannot setup path to Fire position,s:Cannot setup path to move back to Cover position,s:Cover Location no longer exists,s:Path Building failed to move in,s:Path Building failed to move in and rotate,s:Path Building failed to move out,s:Pathing failed while moving in,s:Pathing failed while moving in and rotating,s:Pathing failed while moving out,s:Target has LOS on Cover position,s:Waited out of cover and group member has LOS on target,s:Waited out of cover but was blocked,s:Waited out of cover without firing
+007d87e0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/m.rs	timestamped_state_new	NONE	0			0	0			
+007dea70	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_viewer/src/action/interact.rs	perform_interact	55	4		call:1	c:getcount
+007df780	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/o.rs	stop_reset	NONE	0			0	0			
+007e6a90	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b033/crates/fo3_gamebryo_core/src/b033_particle_update.rs	spawn_particle_from_targets	1635	0		call:1	c:isempty
+007e9570	PASS240	PASS	0			NONE	0			0	0			
+007ede60	PASS240	PASS	0			NONE	0			0	0			
+007eedf0	PASS240	PASS	0			NONE	0			0	0			
+007f0140	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b086/crates/fo3_physics/src/b086_dispatch.rs	dispatch_with_locked_data	1276	16		call:1	c:getdata
+007f0ed0	PASS240	PASS	0			NONE	0			0	0			
+007fae00	PASS240	PASS	0			NONE	0			0	0			
+007fb000	PASS240	PASS	0			NONE	0			0	0			
+007fb0d0	PASS240	PASS	0			NONE	0			0	0			
+007fb5a0	PASS240	PASS	0			NONE	0			0	0			
+0082ac60	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_nif/src/stream.rs	save_pipeline	1	1		call:1	c:savelinkids
+0082e4f0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/ni_runtime_dtors.rs	node_tables	103	9		int:2	i:14417068,i:14816204
+00831980	PASS240	PASS	0			NONE	0			0	0			
+008330a0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/lib.rs	compose	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_bool_interp.rs	finalize_bool_value	1	1	disagree	call:1	c:computepositionattime
+008332a0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_nif/src/stream_load_save.rs	load_dynamic_effect	36	9		int:3	i:167772430,i:167837798,i:67174400
+008354e0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	save_load_round_trip	21	0		call:1	c:savebinary
+00837e80	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/ni_runtime_dtors.rs	time_controller_extent_and_table_word_match_the_wrapper	1	1		int:1	i:14819348
+008381d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b057/crates/fo3_gamebryo_core/src/b057_time_controller.rs	load_binary_flags	355	19		int:7	i:167772417,i:167772419,i:167837805,i:31,i:65407,i:65503,i:65520
+008399b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b040/crates/fo3_gamebryo_core/src/b040_stencil.rs	assemble_legacy_mode	30	16		int:5	i:4095,i:62463,i:64639,i:65423,i:65521
+0083e590	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/extra.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data_net.rs	text_load_binary	75	6		call:3,int:1	c:loadbinary,c:readfixedstring,c:readstringtableentry,i:335609857
+0083fd80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs	type_id	1283	0		int:5	i:26,i:28,i:40,i:56,i:60
+00840790	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/geometry.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b042/crates/fo3_gamebryo_core/src/b042_shape.rs	load_tri_shape	15	2		int:1	i:167772433
+008460e0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/geometry.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b042/crates/fo3_gamebryo_core/src/b042_shape.rs	holder_set_array	543	17		call:1	c:setarray
+00848700	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/scene/mod.rs	billboard_world	WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_viewer/src/app/handler.rs	window_event	269	0		call:2	c:rotate,c:update
+00849070	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b042/crates/fo3_gamebryo_core/src/b042_billboard_rot.rs	load_billboard_flags	27	6		int:4	i:167772418,i:57344,i:67239939,i:8191
+00849dd0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/geometry.rs	apply_transform	35	2		call:1	c:computeboundingsphere
+0084a970	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/lib.rs	default	WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_physics/src/rapier/world.rs	remove_rigid_body	113	0		call:1	c:update
+0084f2b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/skin.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	save_load_round_trip	28	0		call:1	c:loadbinary
+0084f370	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/skin_partition.rs	save_binary	4	4		call:1	c:writetostream
+00850f90	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/skin.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b040/crates/fo3_gamebryo_core/src/b040_skin.rs	version_ranges	13	13		int:4	i:167837797,i:67108865,i:67174409,i:67174413
+00851e50	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	middlehighprocessstate_setters	1145	7		int:1	i:592
+00857b00	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b029/crates/fo3_gamebryo_core/src/b029_particle_e.rs	generate_sphere_point	214	0		int:1	i:512
+0085e250	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b022/crates/fo3_render/src/b022_shader_b.rs	build_render_pass_list	258	0		int:3	i:80,i:82,i:84
+00864470	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00864b50	PASS240	PASS	0			NONE	0			0	0			
+00865790	PASS240	PASS	0			NONE	0			0	0			
+0086f030	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-surface/crates/fo3_viewer/src/p12_surface_tests.rs	p12_surface_real_data	999	0		call:1,float:1	c:cross,f32:0x437f0000
+0086fcd0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-parsers/crates/fo3_viewer/src/loader/cell.rs	load_cell_targets	240	0		float:1	f32:0x437f0000
+00874f80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/gpu_skin.rs	update	NONE	0			0	0			
+008a1080	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-7e0000a/crates/fo3_gamebryo_core/src/reatk_b1_7e0000a/m02.rs	v007e2bb0	3	3		float:1	f32:0xff7fffff
+008a12b0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B011/crates/fo3_gamebryo_core/src/b011_anim_blend.rs	blend_transform_update	4	4		call:1	c:gettime
+008a1920	MISMATCH	MISMATCH	0			UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/b015/crates/fo3_gamebryo_core/src/b015_animation_interp.rs	evaluate	2	2		call:1	c:interpolateposition
+008a1b40	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/B011/crates/fo3_gamebryo_core/src/b011_anim_blend.rs	blend_transform_update	1	1		call:1	c:gettime
+008a1c60	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-5c0000d/crates/fo3_gamebryo_core/src/reatk_b1_5c0000d/m04.rs	v005d66a0	17	0		call:1	c:unitize
+008a2be0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b015/crates/fo3_gamebryo_core/src/b015_animation_interp.rs	evaluate	1	1		call:1	c:interpolateposition
+008a36f0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-7e0000a/crates/fo3_gamebryo_core/src/reatk_b1_7e0000a/m02.rs	v007e2bb0	3	3		float:1	f32:0xff7fffff
+008b01b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/vv-28/repo/crates/fo3_gamebryo_core/src/psys_field_modifier.rs	load_binary	99	5		call:2	c:loadbinary,c:resetstreamstate
+008b06b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_render/src/animation.rs	update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b024/crates/fo3_gamebryo_core/src/b024_vis_controller.rs	update_vis_controller	818	5		call:2	c:alwaysupdate,c:update
+008b17d0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b050/crates/fo3_gamebryo_core/src/b050_matrix3_eigen.rs	stream_load_order	322	22		call:1	c:loadfromstream
+008b5140	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b044/crates/fo3_gamebryo_core/src/b044_morph.rs	register_and_load	182	3		int:2	i:167837800,i:335609859
+008b5eb0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_float_data.rs	set_key_data_rejects_empty	4	4		call:1	c:setkeydata
+008b63b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b050/crates/fo3_gamebryo_core/src/b050_matrix3_eigen.rs	stream_load_order	1	1	disagree	call:1	c:loadfromstream
+008b68b0	MISMATCH	MISMATCH	0			UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/b015/crates/fo3_gamebryo_core/src/b015_animation_interp.rs	evaluate	2	2		call:1	c:interpolateposition
+008b7450	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b058/crates/fo3_gamebryo_core/src/b058_point3_interp.rs	load_binary	29	1	disagree	call:1	c:deserializeobject
+008b7f40	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000e/crates/fo3_gamebryo_core/src/reatk_b1_460000e/m01.rs	compute_camera	259	1		call:1	c:setcol
+008b8d90	MISMATCH	MISMATCH	0			NONE	0			0	0			
+008b8fe0	MISMATCH	MISMATCH	0			NONE	0			0	0			
+008b9280	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_bool_interp.rs	finalize_bool_value	1	1		call:1	c:computepositionattime
+008b9a00	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b058/crates/fo3_gamebryo_core/src/b058_point3_interp.rs	load_binary	32	4		call:1	c:deserializeobject
+008b9ff0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b015/crates/fo3_gamebryo_core/src/b015_animation_interp.rs	evaluate	114	1		call:1	c:interpolateposition
+008ba880	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b027/crates/fo3_gamebryo_core/src/b027_blend_float.rs	update	6	6		call:1	c:updateaccumulatedtransform
+008ba900	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b027/crates/fo3_gamebryo_core/src/b027_blend_float.rs	update	6	6		call:1	c:updatesingleinterpolator
+008baa50	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_physics/src/rapier/world.rs	remove_rigid_body	113	0		call:1	c:update
+008bb690	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_nif/src/blocks/animation.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b024/crates/fo3_gamebryo_core/src/b024_vis_controller.rs	register_vis_controller_link	72	5		call:1	c:resetstreamstate
+008bbc90	MISMATCH	MISMATCH	0			UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_d2.rs	load_menu_topic	76	10		call:1	c:setname
+008bda90	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_nif/src/blocks/animation.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b058/crates/fo3_gamebryo_core/src/b058_point3_interp.rs	load_binary	33	6		call:1	c:deserializeobject
+008bef50	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-singletons/crates/fo3_render/src/localmap.rs	render_cell_map	116	5		call:2	c:getappculled,c:setappculled
+008bfcb0	PASS240	PASS	0			NONE	0			0	0			
+008c1250	MISMATCH	MISMATCH	0			NONE	0			0	0			
+008c19c0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_render/src/sequence.rs	add_track	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_agd.rs	viewer_strings	1	1	disagree	call:1	c:getsize
+008c2350	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	save_load_round_trip	28	0		call:1	c:loadbinary
+008c2c00	MISMATCH	MISMATCH	0			NONE	0			0	0			
+008c3480	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b038/crates/fo3_gamebryo_core/src/b038_anim_note.rs	link_objects	720	4		call:1	c:increfcount
+008c37c0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b015/crates/fo3_gamebryo_core/src/b015_animation_interp.rs	evaluate	114	1		call:1	c:interpolateposition
+008c8150	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_render/src/controller_sequence.rs	equals	3	3		call:1	c:issameas
+008c85f0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	save_load_round_trip	460	0		call:1	c:loadbinary
+008ca0e0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b044/crates/fo3_gamebryo_core/src/b044_bspline.rs	evaluate_ratio	450	1		call:1	c:evaluatespline
+008cae10	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_physics/src/rapier/world.rs	remove_rigid_body	545	0		call:1	c:update
+008cb130	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b129/crates/fo3_gamebryo_core/src/nw_b129_d2.rs	flag_mask	432	0		int:1	i:65535
+008cb2f0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_nif/src/blocks/animation.rs	read	NONE	0			0	0			
+008cb3f0	MISMATCH	MISMATCH	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b048/crates/fo3_gamebryo_core/src/b048_float_interpolator.rs	evaluate_cached_invalid_fails	433	1		call:1	c:evaluateattime
+008cc440	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-surface/crates/fo3_render/src/sky.rs	sky_state_day_and_night	4	4		call:1	c:compute
+008cc5b0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-surface/crates/fo3_render/src/sky.rs	sky_state_day_and_night	4	4		call:1	c:compute
+008cc860	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	NONE	0			0	0			
+008ccc40	MISMATCH	MISMATCH	0			NONE	0			0	0			
+008cd270	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b068/crates/fo3_physics/src/b068_projectile.rs	decaying_and_first_unflagged	2	2		call:1	c:updatevalue
+008cd460	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	save_load_round_trip	28	0		call:1	c:loadbinary
+008cf7a0	MISMATCH	MISMATCH	0			UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_blend_accum_ops.rs	update_with_invalid_time_is_false	119	6		call:1	c:updateaccumulatedtransform
+008cf840	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_physics/src/rapier/world.rs	remove_rigid_body	113	0		call:1	c:update
+008cfa10	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_physics/src/rapier/world.rs	remove_rigid_body	113	0		call:1	c:update
+008d02c0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_physics/src/rapier/world.rs	remove_rigid_body	113	0		call:1	c:update
+008d0330	MISMATCH	MISMATCH	0			NONE	0			0	0			
+008d04a0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/audit/port/branch-flicker2/crates/fo3_physics/src/rapier/world.rs	remove_rigid_body	113	0		call:1	c:update
+008ef910	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_physics/src/rapier/character.rs	step_move	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_agd.rs	viewer_strings	1	1	disagree	call:1	c:getsize
+008efe30	MISMATCH	MISMATCH	0			UNIQUE	1	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_physics/src/havok_b009_solver.rs	build_constraint_atom_scheme	2775	10		int:6	i:19,i:192,i:20,i:22,i:25,i:26
+008f1290	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_physics/src/rapier/character.rs	new	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000/crates/fo3_combat/src/g1f.rs	arrive	25	3		call:1	c:controller
+008f3030	PASS240	PASS	0			NONE	0			0	0			
+008fe9f0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_physics/src/rapier/world.rs	add_land_collision	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b018/crates/fo3_gamebryo_core/src/b018_havok_body.rs	set_position_and_rotation_has_single_guard	2	2		call:1	c:setpositionandrotation
+00933990	PASS240	PASS	0			NONE	0			0	0			
+009a7e90	PASS240	PASS	0			NONE	0			0	0			
+009babf0	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b074/crates/fo3_gamebryo_core/src/b074_staging_b.rs	run_vehicle_sync	175	1		call:1	c:timermark
+009bcfd0	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b049/crates/fo3_physics/src/b049_simple_constraint_contact.rs	remove_contact_point	410	0		int:1	i:48
+009cd150	PASS240	PASS	0			NONE	0			0	0			
+00a06f80	PASS240	PASS	0			NONE	0			0	0			
+00a073c0	PASS240	PASS	0			NONE	0			0	0			
+00a23410	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/ra-28/crates/fo3_physics/src/wb3_i.rs	integrate_motion_job	55	2		string:1	s:LtIntegrate
+00a55c80	PASS240	PASS	0			NONE	0			0	0			
+00a60250	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b100/crates/fo3_physics/src/b100_world.rs	capacity	182	0		int:1	i:1073741823
+00a687a0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_physics/src/b103_vec4.rs	add_mul4v_and_set_add4	101	9		call:1	c:setadd4
+00a6f360	PASS240	PASS	0			NONE	0			0	0			
+00a6f420	PASS240	PASS	0			NONE	0			0	0			
+00a6f480	PASS240	PASS	0			NONE	0			0	0			
+00a6f500	PASS240	PASS	0			NONE	0			0	0			
+00a6f580	PASS240	PASS	0			NONE	0			0	0			
+00a6f6c0	PASS240	PASS	0			NONE	0			0	0			
+00aa7740	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/ini.rs	get_string	UNIQUE	1	/home/hatch/workspace/openfallout3/audit/port/branch-G043/port-rest/fo3_ui/src/ini.rs	parse_and_lookup_case_insensitive	878	11	disagree	string:1	s:General
+00aaa910	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	NONE	0			0	0			
+00ab5120	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00ab8600	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b021/crates/fo3_physics/src/b021_shapes_a.rs	translate_vertices_and_raycast	2	2		call:1	c:getvertices
+00ab9060	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00abcc20	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	make_particle	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_render/src/particle_mesh_emitter.rs	pick_random_vertex	6	6		call:1	c:computeemitterparticletransform
+00abf550	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	make_particle	NONE	0			0	0			
+00abf7a0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00abf930	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b029/crates/fo3_gamebryo_core/src/b029_particle_e.rs	generate_sphere_point	51	4		call:1,float:1,int:1	c:multiply,f32:0x44000000,i:511
+00abfb90	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	save_load_round_trip	28	0		call:1	c:loadbinary
+00abfcc0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	make_particle	NONE	0			0	0			
+00abff30	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00ac0bc0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	region:690-698	NONE	0			0	0			
+00ac0cb0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	region:772-791	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b029/crates/fo3_gamebryo_core/src/b029_particle_e.rs	generate_sphere_point	36	4		float:1,int:1	f32:0x44000000,i:511
+00ac0f70	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	region:484-495	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_nif/src/blocks/particles.rs	grow_fade_is_equal_excludes_target	39	0		call:1	c:isequal
+00ac1b20	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	NONE	0			0	0			
+00ac2100	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	equals_detects_proportion_difference	17	0		call:1	c:equals
+00ac25f0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	NONE	0			0	0			
+00ac3120	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b050/crates/fo3_gamebryo_core/src/b050_matrix3_eigen.rs	stream_load_order	1140	4		call:1	c:loadfromstream
+00ac35e0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_rot_data.rs	rot_equality_and_window_copy	1174	0		call:1,int:1	c:isequal,i:20
+00ac3800	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00ac3930	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b029/crates/fo3_gamebryo_core/src/b029_particle_e.rs	generate_sphere_point	214	0		int:1	i:512
+00ac4840	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_screen_lod.rs	equals_detects_proportion_difference	17	0		call:1	c:equals
+00ac4d30	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00ac4d90	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b052/crates/fo3_gamebryo_core/src/b052_psysdata.rs	psys_load_steps	236	7		int:3	i:167968773,i:19,i:335544322
+00ac52d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00ac59c0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00ac5a20	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/ra-19/crates/fo3_gamebryo_core/src/b057_strip_data.rs	clone_strip	74	0		int:1	i:132
+00ac5f20	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b105/crates/fo3_physics/src/hk_capsule_surface.rs	misc_batch10	1138	0		int:1	i:20
+00ac64b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data_net.rs	switch_save_binary	164	5		call:1	c:serializestring
+00ac6610	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00ac7f50	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_nif/src/blocks/particles.rs	grow_fade_is_equal_excludes_target	39	0		call:1	c:isequal
+00ac7fb0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b056/crates/fo3_gamebryo_core/src/b056_look_at.rs	normalize	4	4		call:1	c:squaredlength
+00ac8280	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_spherical_collider.rs	resolve_spherical_collision	2	2		call:1	c:baseresolve
+00ac8530	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_spherical_collider.rs	load_binary	38	11		int:1	i:167772435
+00ac8580	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b016r/crates/fo3_gamebryo_core/src/b016r_keyframe_manager.rs	load_keyframe_manager	599	7		call:1	c:readobject
+00ac90a0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/m.rs	camera_position_check	74	0		float:1	f32:0x41700000
+00ac91f0	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b088/crates/fo3_physics/src/b088_geom.rs	all_points_below_planes	24	0		call:1	c:distance
+00ac97f0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b043/crates/fo3_gamebryo_core/src/b043_particles.rs	response_slides_when_spawn_matches	2	2		call:1	c:applyplanarcollision
+00aca800	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	NONE	0			0	0			
+00acaa80	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00acc980	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	NONE	0			0	0			
+00acca20	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00acd7d0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b042/crates/fo3_gamebryo_core/src/b042_collider.rs	update_items_fallback	48	1	disagree	call:1	c:updateitems
+00acdb70	MISMATCH	MISMATCH	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_rot_data.rs	rot_equality_and_window_copy	1174	0		call:1,int:1	c:isequal,i:20
+00ace810	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000/crates/fo3_gamebryo_core/src/reatk_b1_460000/m02.rs	write_all_with_marker	38	10		call:1	c:setflags
+00acead0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B011/crates/fo3_gamebryo_core/src/b011_anim_controllers.rs	roll_controller_update	116	0		call:1	c:multiply
+00acefe0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b088/crates/fo3_physics/src/b088_xml.rs	read_typed_value	33	5		call:1	c:readfloat
+00acf470	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b045/crates/fo3_gamebryo_core/src/b045_age_death.rs	update_ages	1	1	disagree	call:1	c:setparticlecount
+00acf660	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/vv-28/repo/crates/fo3_gamebryo_core/src/psys_field_modifier.rs	load_binary	32	5		call:2	c:loadbinary,c:resetstreamstate
+00ad1cf0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/b045/crates/fo3_gamebryo_core/src/b045_age_death.rs	update_ages	1	1	disagree	call:1	c:setparticlecount
+00ae5df0	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/skin_partition.rs	merge_count	1	1		call:1	c:getnext
+00aec160	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b050/crates/fo3_gamebryo_core/src/b050_matrix3_eigen.rs	stream_load_order	234	6		call:1	c:loadfromstream
+00aec270	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b037/crates/fo3_render/src/b037_shader_property.rs	load_property_values_linked	7	7		call:1	c:linkid
+00b11050	PASS240	PASS	1	/home/hatch/workspace/openfallout3/audit/port/branch-p12-arb/crates/fo3_render/src/post.rs	evaluate	UNIQUE	0	/home/hatch/workspace/openfallout3/audit/port/branch-p12-arb/crates/fo3_render/src/post.rs	evaluate	1	1	exact	global:1	g:0x011ff940
+00b11b20	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_render/src/image_space_manager.rs	initialize_once	8	8		call:1	c:setupeffects
+00b27590	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	new	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_esm/src/destructible.rs	component_address_matches_type_table	364	0		int:2	i:26,i:52
+00b28f90	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b033/crates/fo3_gamebryo_core/src/b033_particle_emitter.rs	advance_times_skips_dead	7	7		call:1	c:advanceparticletimes
+00b290a0	MISMATCH	MISMATCH	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/b033/crates/fo3_gamebryo_core/src/b033_particle_emitter.rs	init_particles_values	480	5		call:1	c:initparticles
+00b29b00	MISMATCH	MISMATCH	0			NONE	0			0	0			
+00b29e00	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b03/crates/fo3_gamebryo_core/src/vv82_g.rs	volume_tail_paths	20	20		int:1	i:-10000
+00b2aa30	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data_net.rs	text_list_load_binary	33	7		call:2	c:loadbinary,c:readstreamstring
+00b9d300	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/vv-12/crates/fo3_bsa/src/b069_zlib_deflate.rs	deflate_run	1291	4		int:6	i:113,i:139,i:31,i:42,i:65535,i:666
+00bc8960	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b129/crates/fo3_gamebryo_core/src/nw_b129_d.rs	name_has_prefix	59	0		int:1	i:260
+00bcd9b0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_script/src/reatk_b141/m4_misc.rs	close_named_file	6	6		call:1	c:close
+00bce1a0	PASS240	PASS	0			NONE	0			0	0			
+00bce940	PASS240	PASS	0			NONE	0			0	0			
+00bcf820	PASS240	PASS	0			NONE	0			0	0			
+00bd0e40	PASS240	PASS	0			UNIQUE	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-420000b/crates/fo3_gamebryo_core/src/reatk_b1_420000b/b07b.rs	store_last_ref	156	1		call:1	c:releasesemaphore
+00bd3290	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b095/crates/fo3_gamebryo_core/src/b095_scene.rs	search_and_update	570	0		int:1	i:42
+00bd7840	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/wv-b03/crates/fo3_gamebryo_core/src/batch7.rs	set_flag_word	2	2		int:2	i:4294963199,i:4294967039
+00bd7bb0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000a/crates/fo3_combat/src/a3.rs	dispatch_request	2	2		call:1	c:callback
+00bd7c70	PASS240	PASS	0			NONE	0			0	0			
+00c206b0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	NONE	0			0	0			
+00c28bc0	MISMATCH	MISMATCH	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	character_fields	43	0		int:1	i:165
+00c82d80	PASS240	PASS	0			NONE	0			0	0			
+00c852a0	PASS240	PASS	0			NONE	0			0	0			
+00c85300	PASS240	PASS	0			NONE	0			0	0			
+00c85df0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_max_pick_time_havok	NONE	0			0	0			
+00c87910	PASS240	PASS	0			NONE	0			0	0			
+00c87d90	PASS240	PASS	0			NONE	0			0	0			
+00c89710	PASS240	PASS	0			NONE	0			0	0			
+00c8af40	PASS240	PASS	0			NONE	0			0	0			
+00c8c9c0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_alpha_add_interior_blur_shader	NONE	0			0	0			
+00c8efa0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_near_water_indoor_tolerance_water	NONE	0			0	0			
+00c902a0	PASS240	PASS	0			NONE	0			0	0			
+00c94ae0	PASS240	PASS	0			NONE	0			0	0			
+00c98bb0	PASS240	PASS	0			NONE	0			0	0			
+00c9da50	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_low_trans_default	NONE	0			0	0			
+00ca3870	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_vanity_mode_auto_y_speed	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00ca4950	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_player_pip_boy_light_timer	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00ca65d0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_avd_action_points_mult	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00ca7050	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_avd_skill_primary_bonus_mult	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00ca7b60	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_player_target_combat_distance	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00ca8040	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_combat_find_better_weapon_time	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00caa980	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_combat_search_check_investigate_max_distance	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00caab00	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_combat_search_check_door_moving_distance	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cac840	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_iron_sights_dof_switch_seconds	SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb19a0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb2cc0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb36e0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb3980	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb51e0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb5d20	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb7f90	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cb8770	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cbb830	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cbbbf0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00cbf430	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_e2.rs	radio_signal_update	230	2		call:1	c:setting
+00ce0d60	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/setting_dtors.rs	per_collection_table_words	30	3		int:1	i:14366876
+00ce2100	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/setting_dtors.rs	per_collection_table_words	30	3		int:1	i:14366876
+00ce2bb0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/setting_dtors.rs	per_collection_table_words	30	3		int:1	i:14366876
+00ce4fc0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_find_closest_edges_radius_pathing	NONE	0			0	0			
+00ce6a60	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_activate_pick_sphere_radius_interface	NONE	0			0	0			
+00ce6ed0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000/crates/fo3_ui/src/setting_collection.rs	initialize_setting_ini2_i_console_visible_lines_menu	NONE	0			0	0			
+00ceaea0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_default_burst_intensity_interface_fx	NONE	0			0	0			
+00ceaff0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_default_shudder_frequency_interface_fx	NONE	0			0	0			
+00ced930	PASS240	PASS	0			WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/b129/crates/fo3_gamebryo_core/src/nw_b129_d2.rs	version_and_form	304	0		int:1	i:31
+00cf2170	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_metal_large_mass_min_audio	NONE	0			0	0			
+00d00b10	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	detection_scan	312	0		int:1	i:21
+00d00b30	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	detection_scan	312	0		int:1	i:21
+00d01800	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	detection_scan	312	0		int:1	i:21
+00d029a0	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	detection_scan	312	0		int:1	i:21
+00d82b50	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	detection_scan	312	0		int:1	i:21
+00d82d40	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	detection_scan	312	0		int:1	i:21
+00d83790	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	WEAK	0	/home/hatch/workspace/openfallout3/vm-drafts/dx1c/crates/fo3_gamebryo_core/src/process_detect.rs	detection_scan	312	0		int:1	i:21
+00d83a90	PASS240	PASS	1	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_ini2_i_distant_lod_group_width_distant_lod	NONE	0			0	0			
+00e1b820	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/vv-40/crates/fo3_physics/src/b082_mesh_part.rs	partition_into_parts	2033	4		call:2	c:buildhull,c:insert
+00e2fac0	PASS240	PASS	0			SET	0	/home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_combat/src/ai_process.rs	high_destroy_full_order	108	6		int:1	i:908
+00e6b8f0	MISMATCH	MISMATCH	0			NONE	0			0	0			

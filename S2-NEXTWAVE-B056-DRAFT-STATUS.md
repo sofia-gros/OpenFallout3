@@ -1,0 +1,13 @@
+# S2-NEXTWAVE-B056-DRAFT STATUS
+- 完了: 2026-12-06 / VM側のみ (PC接続なし、PCビルド・テスト禁止を遵守)
+- 対象: typefamily.tsv bundle=B056 から直接抽出 72行 (step2-scratch-nextwave-b056/rows.json, traces.txt)
+  - G061 nilookatinterpolator 18 / G061 nimultitargettransformcontroller 18 / G062 nitexturetransformcontroller 18 / G063 niboxbv 18
+  - family: HAND 71 / DTOR-SCALARDEL-B 1 (HELD, G061:29)。HELDは GEN-CLEAR ではないため対象に含めた
+  - GEN-CLEAR除外: 0行 (gen_clear_excluded.json)
+- 作業クローン: vm-drafts/b056 (BASE da77641 から local clone、branch nextwave-b056-draft)
+- コミット: 123942d "B056 draft: multi-target, look-at, texture transform, box BV" (pushなし)
+- 実装: fo3_gamebryo_core に b056_multi_target (213行) / b056_look_at (178行) / b056_texture_transform (164行) / b056_box_bv (158行) / b056_tests (130行)、lib.rs 登録。全て400行以下、原典識別子なし
+- テスト: flock + CARGO_BUILD_JOBS=2 + scratch内プライベート target で cargo test -p fo3_gamebryo_core b056 → 15 passed / 0 failed。触ったファイルの警告 0 (初回は Vec3 名衝突等43エラー→型名分離と手書き Default で修正)。target dir は削除済み
+- 行別内訳: 実装 32 / 部分着地 (中核計算＋名前付きシーム) 40 / 保留 0
+  - 部分の主な理由: ストリーム入出力・複製マップ・交差器ソルバ・割り当て等の外部基盤依存、注視 Update の親変換合成、箱-箱/三角形の分離軸残部、線分-箱の厳密距離
+- 検証 (RA/PASS判定) は後段フェーズ。本レーンは自己認証しない

@@ -1,0 +1,12 @@
+# S2-VV-146 状態 — f3blk_00600000_o2.cpp 未確定544行 一次監査 (完了)
+- 対象実測: ledger-S013 (audit/chunks/ledger-S013.tsv, 668行) = 未実装542 / 現代化層87 / 合格37 / 移植側のみ2。未確定 = 542+2 = 544で課題提示と一致。
+- 正典: f3_decomp/src/f3staging/f3blk_00600000_o2.cpp (全542件本体抽出 vv-146/canon_bodies.json)
+- バイナリ: work/p3/Fallout3.exe md5 cca1519163124089e768cfe336c416a5 (自分で確認済)
+- 成果物: vv-146/audit.tsv (全544行: VA/分類/下書き場所/根拠要点)
+- 分類: match 195 / mismatch 3 / hold 2 / no-draft 344 = 544で閉合
+- 場所別: reatk-b1-600000a 42, b 29, c 24, 本家 22, d 7, wv-b09 66, adep3 3, wv-a 3, wv-d 1, reatk-a5 1, 移植側のみ 2, 下書きなし 344
+- mismatch: 00606fa0 (refcount i64 vs 正典long32 InterlockedDecrement), 0061a9e0 (f64除算 vs 正典float除算), 0061fef0 (Frustum f64保持 vs 正典NiFrustum float格納)
+- hold: 移植側のみ2件 (fo3_navigation graph.rs / fo3_ui settings.rs、正典対応なし・coordinator調整候補)
+- 命名残存: 対象下書きクレート内 FUN_/DAT_ 識別子 0件
+- 方法と限界: 所在は全数機械特定 (drafted.tsv第1列突合+MAPPING+横断grep。adep3 drafted.tsvのblocker列やseam被呼出参照16件は下書きと誤認しないよう除外)。要素比較は正典本文と下書き本体の抽出対比+レーン別実読 (wv-b09全66件、600000d big_a/b/c全件、band_a/b/e・adep3・wv-a/wv-d・a5の抜取) と機械フラグで実施した一次監査であり、全195件の逐行実読ではない。一次監査のmatchは確定ではない (後段RA再照合が前提)。
+- 台帳フリップなし・コード修正なし・PC未接触・ビルド/テスト未実施

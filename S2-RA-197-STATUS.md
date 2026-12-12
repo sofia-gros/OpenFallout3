@@ -1,0 +1,14 @@
+# S2-RA-197 STATUS — RA-197 independent re-audit f3blk_004c0000_o2.cpp 69 rows
+- Start: 2026-12-08 14:47 JST
+- Binary MD5 self-check: cca1519163124089e768cfe336c416a5 ✓ (~/workspace/openfallout3/playercam-work/Fallout3.exe, self-computed)
+- Target: 69 VAs from vv-179 verdicts.tsv mismatch (68 ledger + 004c7dd0 non-target)
+- Method: canon original text + binary disasm self-read, vv-180/crate fixed form element trace. No ledger flip. No PC.
+- Stage 1 (dossier build + full read): done. All 69 sections read (canon original + vv-180 rust), locations verified by existence.
+- Stage 2 (adjudications): done.
+  - ① 004c8ff0: VV-180 reading correct, VV-179 basis wrong (binary 0x4c8ff0–0x4c9090 self-read). Row PASS.
+  - ② 004dc950/004d6d10 locations: reatk-b1-4c0000c confirmed by existence (c08.rs::setup_cell_physics / c06.rs::deliver_to_target). verdicts.tsv path column wrong.
+  - ③ 004d45e0/004ca090: PASS by operation sequence (binary fiaddl / f64 multiply confirmed; RA-181 precedent).
+- Stage 3 (verdicts): done — PASS 61 / MISMATCH 8. Full table: ~/workspace/openfallout3/ra-197/verdicts.md
+  - MISMATCH: 004d1f50 (ftol truncation vs round_ties_even), 004d2320 (same rounding error in normals/colors of save body), 004d9bd0 (invented form_name field; binary re-reads same +0x1c), 004cba00 (layer path), 004dec50 (Blocked gate + type≠0 walk missing), 004dc410 (minor, GRUP-9 skip placement), 004c23d0 (minor, name30 arg missing), 004df550 (minor, FUN_004d8b10 seam + MemoryContext + lock order).
+- Stage 4 (self-run tests): DONE. First attempt failed with `cargo: command not found` (this VM's ~/.cargo/bin is absent; toolchain lives at /home/hatch/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin). Re-ran under flock -w 1800 ~/workspace/.cargo-build.lock, CARGO_BUILD_JOBS=2, dedicated CARGO_TARGET_DIR=~/workspace/openfallout3/ra-197/target (deleted after the run). Real log: ra-197/test-log.txt. All 8 trees exit 0: per tree lib 1013 passed / 0 failed; integration per tree b127 4, 4c0000 65, a 24, b 90, c 23, d 51, d2 18, e 17 = 292 passed / 0 failed — VV-180's claimed counts reproduce exactly. Note: tests are green despite the 8 MISMATCH rows (e.g. the 004d1f50 test encodes the wrong rounding direction), confirming green tests are not evidence of trace agreement.
+- FINAL: PASS 61 / MISMATCH 8. See ra-197/verdicts.md.

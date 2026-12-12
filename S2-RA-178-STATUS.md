@@ -1,0 +1,20 @@
+# S2-RA-178 STATUS (0043ede0 独立再照合) — 完了
+- 対象: 正典 f3blk_00420000_o2.cpp の 0043ede0 の1行のみ。判定者≠実装者として判定のみ実施、コード無編集、台帳フリップなし、PC未接触。
+- 判定: **PASS** (verdict: ~/workspace/openfallout3/ra-178/verdicts.tsv)
+- 正典範囲の自力確認: セグメント行27516–30035 (2,520行)、宣言部1,885行、本体行29401–30035 (635行)。VV-167 の canon_segment.cpp / canon_body.cpp は実ファイル抽出と diff 一致。
+- バイナリ: Fallout3.exe md5 = cca1519163124089e768cfe336c416a5 (自分で確認、課題値と一致)。
+- 独立裏付けの要点:
+  - キャスト29回: 正典から正規表現で機械抽出、引数列 (素引き結果, 0, DAT_00f46078, 型トークン, 0) と型トークン出現順が実装と完全一致。バイナリ objdump 0x43ede0–0x441730 で call 0xc0050a = 29回。
+  - スロット27件: slot/ctor/id/token/editor/name/texture/登録先 (registry/listXXX) を機械比較し全件一致。SetEditorID アドレス50件が実行順まで一致。name 呼出6件・texture SetPath 17件 (+0x0e条件付き1件) も一致。
+  - 末尾: バイナリ 0x4416e8 call 0x508dc0 → 0x4416ed-0x4416f4 vtable+0x14 経由の仮想呼出 → 0x44171d ret を実読。実装の 00508dc0()->v14() 連鎖と一致。
+  - 0x0e: GetPath 評価回数 (null→1回で短絡 SetPath、非null→2回目+strlen空判定) を実装コードと自前テストで確認。
+  - テーブル: ids 100..139 と editorNames (0xdb9d30 から 0x14 刻み降順、終端 0xdb9a24) を全件格納してからループ。laterNames は union 共用ストレージ table_storage[0..32] を上書きし、残り [32..40] に ids 132..139 が残ることまで実装・テストで一致。
+  - 連鎖・順序: 0043c230(0,true)->0057e3b0 の戻り値連鎖、0x13 の list084追加→container初期化(self,100)→00551c00→00454240(true)→SetChanged(false)、0x3c の SetChanged→list00c追加→名前マップ登録 (既存時は item 不一致の場合のみ除去→追加) を全て確認。
+  - 定数の自力再デコード (.rdata, VA→fileoff = VA-0x400000-0x99b000+0x999a00): float 5件 (0x9b8414:0x429a0000=77.0, 0x9b8404:0x40e00000=7.0, 0x9b83f8:0x41880000=17.0, 0x9b83e8:0x41400000=12.0, 0x9b83c8:0x41f00000=30.0)、文字列14アドレス実読一致 ('Default Water Explosion', 'GasTrap Dummy', 'FurnitureMarker01'..'FurnitureMarker40', 'HelpPipBoyItems', 'ScriptEffect'/'Script Effect', 0xdb3438='' 等)。0x39 は正典リテラル 1.0f で定数読みなし (float読み列5件と一致)。
+  - 宣言部 (1,885行): 本体が参照する型・フィールドを確認 — TextureBuiltIn の GetPath/SetPath、FUN_00551cc0 の ContainerBuiltIn::FUN_0045a060(FormBuiltIn*, unsigned int)、FUN_00515da0 の float value、DAT_00f46078 の extern 宣言。実装の前提と矛盾なし。
+  - 素引き動的総数: 正典静的50行 (うちループ1行) → 動的 29 (キャスト内) + 60 (素引き) = 89。実装の呼出回数と一致。
+  - テスト自己実行: flock -w 1800 ~/workspace/.cargo-build.lock、CARGO_BUILD_JOBS=2、専用 target (ra-178/target、使用後削除) で cargo test を実行し 6 passed / 0 failed をログ実読。判定の根拠ではなく裏付けの一つ。
+- 備考 (MISMATCH ではない):
+  - TRACE.md の素引き総計「62」はメモの計算違い (正しくは 60)。実装とテストの総数 89 は正典と整合しており、実装側の差異ではない。
+  - 0x0e で2回目の GetPath が null を返す場合、実装は SetPath するが、正典は strlen(NULL) で未定義動作 (クラッシュ) に当たるため一致対象外として扱った。
+- 作業物: ~/workspace/openfallout3/ra-178/ (verdicts.tsv, real_segment.cpp, real_body.cpp, disasm.txt)

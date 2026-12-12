@@ -1,0 +1,18 @@
+# S2-REATK-B1-10B STATUS
+- Lane: f3blk_005c0000_o2.cpp category B, 100-199 band, 32 rows
+- Pre-approval: owner standing approval noted in brief; do not stop on project-output risk notices. VM only, no PC.
+- Extraction: named_holds.tsv filtered 100<=body_lines<=199 => 32 rows, body_lines sum 4579. VAs listed in drafted.tsv (incremental).
+- Overlap check: parent drafted.tsv 62 rows intersect band = 0 (mechanical, python csv). Other 5c0000* scratch dirs: only parent dir exists at start.
+- 再開点: extraction done; reading bodies in batches, then writing modules m01..
+- 中間チェック点: m01群(6行)完成時点で cargo check --offline --tests を単一flock取得内で1回実行 => green (check_exit=0, check1.log)。同種型エラーなし。再取得回数(型エラー起因)=0。flock待ち: request->acquired 約0.010秒 (flock.log)。
+- 再開点: m02以降を書く。
+- モジュール群 m02-m06 完成 (各 <=400行: 実測は最終報告)。drafted.tsv 32行へ増分更新済み。
+- 再開点: テスト作成 -> 最終 cargo check+test (単一flock)。
+- 最終: 単一flock取得内で cargo check --offline --tests (exit 0) + cargo test --offline (exit 0)。テスト件数は test.log の出力行「52 passed; 0 failed」から採用 (trace_expectations 52件)。
+- flock待ち: 中間 約0.010秒 / 最終 約0.015秒 (flock.log の request->acquired 差)。
+- 型エラー起因の再取得回数: 0 (中間・最終とも初回green)。
+- 命名grep: crate/src + crate/tests に対し FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ => 0件 (GREP_ZERO)。偶然一致の判断対象なし。
+- 戻し行: なし (対象32行全件下書き完了)。
+- 成果物: ~/workspace/openfallout3/step2-scratch-reatk-b1-5c0000b/ (crate/, drafted.tsv 32行・body_lines合計4579, PLACEMENT.md, MAPPING.md, check.log/test.log/flock.log)。target は削除済み。
+- 検証フェーズ申し送り: MAPPING.md 末尾参照 (seam解決、005d1610 EndPoint/ScalePoint、005c3dd0 ToCell、005c7020 end-vector、005d89e0 未初期化スロット、検索3関数の offset-only 差異確認)。
+- 再開点: 完了。次は FIN/検証フェーズが PLACEMENT.md に従い配置。

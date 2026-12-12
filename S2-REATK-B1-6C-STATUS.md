@@ -1,0 +1,15 @@
+# S2-REATK-B1-6C STATUS
+- 開始: 2026-12-06 20:53 JST
+- 対象確定: 42行 (100<=body_lines<=199, named_holds.tsv機械抽出), 本体合計 5664行 (<11000 のため全42件担当)
+- 親第一群 drafted 62行との重なり: 0件 (機械確認済み)
+- 再開点: 対象確定完了 / 本体読解中, 完了済みモジュール: なし
+- clone exec に実行リスク通知が付着 → 指示どおりフォールバック採用: クローン内作業ゼロ、独立 scratch クレート step2-scratch-reatk-b1-aa0000c/crate/ で完成させる。統合は FIN 派遣待ち。
+- 配置先検証: BASE lib.rs / crates/fo3_gamebryo_core 実在を clone 前の読み取りで確認 (fo3_gamebryo_core は実在クレート)
+- 再開点: モジュール m01〜m09 完成 (42件全件下書き済み, drafted.tsv 更新済み) / 残作業: テスト作成・cargo test・PLACEMENT/MAPPING・grep検査
+- 完了: 下書き 42/42件 (m01〜m09, 各400行以下), named-hold戻し 0件
+- テスト実測 (test.log): trace_expectations 12 passed / trace_expectations_b 10 passed / lib 0件, 合計 22 passed, 0 failed (cargo test --offline, exit=0)
+- cargo は flock 単一取得内で実行 (各回とも取得〜完了の合計 0〜3秒。flock待ち時間だけの分離計測はできず開示する)
+- 命名 grep (FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_): 自分の .rs で 0件
+- プライベート CARGO_TARGET_DIR は削除済み
+- 統合: フォールバック経路のため FIN 派遣待ち (PLACEMENT.md / MAPPING.md を scratch に作成済み)
+- 再開点: 全作業完了 / 残作業なし

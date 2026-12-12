@@ -1,0 +1,6 @@
+F 0 4 ?Allocate@P03MM@@QAEPAXI@Z
+F 1 4 ?FUN_00e9ee60@S@@QAEPAU1@PAX@Z
+D 1024 ?g_fnv_00e9ecc0_value_anchor@@3HA
+D 2048 ?g_memoryManager@@3UP03MM@@A
+A bss 3072
+A tls 1024

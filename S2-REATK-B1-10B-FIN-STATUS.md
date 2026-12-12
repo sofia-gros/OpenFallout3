@@ -1,0 +1,24 @@
+# S2-REATK-B1-10B-FIN STATUS
+- Lane: finisher for B1-10b, f3blk_005c0000 cat B 100-199 band, 32 rows
+- Scratch: ~/workspace/openfallout3/step2-scratch-reatk-b1-5c0000b/
+- Clone: ~/workspace/openfallout3/vm-drafts/reatk-b1-5c0000b (HEAD da77641 BASE, branch reatk-b1-5c0000b, clean at start)
+- Target: crates/fo3_gamebryo_core/src/reatk_b1_5c0000b/ (m01-m06 + mod.rs from scratch lib.rs), test -> crates/fo3_gamebryo_core/tests/reatk_b1_5c0000b_trace_expectations.rs (name TBD check collision)
+- Owner pre-approval noted in brief; no stop on project output risk notices.
+- Stage: STARTED 2026-12-06 23:26 JST, PLACEMENT/MAPPING read.
+- PLACEMENT DONE: m01-m06 + mod.rs (from scratch lib.rs, helpers P3/add/sub/mul/dot/sqr/plen/cross/swap32/swap16) + tests/trace_expectations.rs all sha256-identical to scratch (hashes in lane exec log; mod.rs ad55c2df..., m01 2bcde401..., m02 e9bc796e..., m03 fe19b186..., m04 c54d88d7..., m05 075527d2..., m06 1e8f1c47..., tests 67a717da...). cmp OK for m01-m06 and tests.
+- lib.rs: added `pub mod reatk_b1_5c0000b;`
+- Naming grep (FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_) on placed files: 0 matches.
+- COMMIT1 (byte-identical placement + lib.rs registration): 543b6bf
+- COMMIT2 (PLACEMENT rename, disclosed separately): repoint m01-m06 `crate::{...}` / `crate::P3` / m06 `crate::add(` to `crate::reatk_b1_5c0000b::...`; test line1 `reatk_b1_5c0000b_draft::` -> `fo3_gamebryo_core::reatk_b1_5c0000b::`. 7 files, 8 lines.
+daf632e5636be9d1a5214ad72e0e5198cb369371
+- COMMIT2 hash: daf632e (full in git log)
+- Cargo.lock: none in clone; temporarily copied generated lock from sibling reatk-b1-420000 (same BASE da77641), will delete after test and restore clean status.
+- TEST attempt 1: started, flock requested, running cargo check+test in single flock hold, private CARGO_TARGET_DIR=.fin-target inside clone.
+- TEST attempt 1: PASS (no retry needed, attempts=1)
+  - flock: request 2026-12-06T14:28:22Z, acquired 14:28:48Z -> wait 26s; release 14:30:12Z. Single flock hold for check+test.
+  - cargo check --offline --tests -p fo3_gamebryo_core: CHECK_EXIT 0
+  - cargo test --offline -p fo3_gamebryo_core: TEST_EXIT 0; log lines (S2-REATK-B1-10B-FIN-test.log): lib unit "1013 passed; 0 failed", integration tests/trace_expectations.rs "52 passed; 0 failed" (= placed portion, matches scratch 52), doc-tests "0 passed; 0 failed". Crate total 1065 passed / 0 failed.
+- Cleanup: borrowed Cargo.lock deleted, private .fin-target deleted, run script deleted; git status clean.
+- FINAL COMMITS: 543b6bf869204fd0b8cce454014bf11f4df50a02 (placement) + daf632e5636be9d1a5214ad72e0e5198cb369371 (PLACEMENT rename). HEAD=daf632e. No push.
+- DONE 2026-12-06 23:30 JST
+- Verification-phase handoffs (from MAPPING.md): resolve all named seams against pinned sources before PASS; in particular modelled EndPoint/ScalePoint (005d1610), ToCell (005c3dd0), end-vector contents (005c7020), angle/scale/threshold global constants as seam parameters; 005d89e0 groups 1-2 uninitialised-read modelled as None (outside defined-behaviour target); three search loops 005d4880/005c5f90/005dbf60 share one implementation - confirm offset-only difference.

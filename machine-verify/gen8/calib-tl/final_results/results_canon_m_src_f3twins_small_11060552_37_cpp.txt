@@ -1,0 +1,50 @@
+HDR bss=9216 tls=1024 regions=3 snap=4204560
+ROW 00b53ab0 GEN
+CASE m00b53ab0_01 target=M00b53ab0 cw=007f
+RET eax=00000000 edx=00000000
+TIME m00b53ab0_01 call_ns=1000 case_ns=2600400
+ENDCASE
+CASE m00b53ab0_02 target=M00b53ab0 cw=007f
+RET eax=00000000 edx=00000001
+TIME m00b53ab0_02 call_ns=800 case_ns=1358000
+ENDCASE
+CASE m00b53ab0_03 target=M00b53ab0 cw=007f
+RET eax=00000000 edx=ffffffff
+TIME m00b53ab0_03 call_ns=1800 case_ns=1329800
+ENDCASE
+CASE m00b53ab0_04 target=M00b53ab0 cw=007f
+RET exc=c0000005
+TIME m00b53ab0_04 call_ns=75600 case_ns=1231200
+ENDCASE
+CASE m00b53ab0_05 target=M00b53ab0 cw=007f
+RET eax=1c69e700 edx=00000000
+TIME m00b53ab0_05 call_ns=400 case_ns=1200400
+ENDCASE
+CASE m00b53ab0_06 target=M00b53ab0 cw=007f
+RET eax=1c69e700 edx=00000001
+TIME m00b53ab0_06 call_ns=800 case_ns=1356900
+ENDCASE
+CASE m00b53ab0_07 target=M00b53ab0 cw=007f
+RET eax=1c69e700 edx=ffffffff
+TIME m00b53ab0_07 call_ns=1100 case_ns=1562000
+ENDCASE
+CASE m00b53ab0_08 target=M00b53ab0 cw=007f
+RET exc=c0000005
+TIME m00b53ab0_08 call_ns=51800 case_ns=1049100
+ENDCASE
+CASE m00b53ab0_09 target=M00b53ab0 cw=007f
+RET eax=1e1e1e1e edx=00000000
+TIME m00b53ab0_09 call_ns=600 case_ns=1384600
+ENDCASE
+CASE m00b53ab0_10 target=M00b53ab0 cw=007f
+RET eax=1e1e1e1e edx=00000001
+TIME m00b53ab0_10 call_ns=800 case_ns=1279800
+ENDCASE
+CASE m00b53ab0_11 target=M00b53ab0 cw=007f
+RET eax=1e1e1e1e edx=ffffffff
+TIME m00b53ab0_11 call_ns=21700 case_ns=1330100
+ENDCASE
+CASE m00b53ab0_12 target=M00b53ab0 cw=007f
+RET exc=c0000005
+TIME m00b53ab0_12 call_ns=65500 case_ns=1394500
+ENDCASE

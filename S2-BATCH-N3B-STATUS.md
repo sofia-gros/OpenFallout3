@@ -1,0 +1,25 @@
+# S2-BATCH-N3B — snapshot-test + ledger flip
+- Started: 2026-12-06 05:29 JST (dispatch)
+- Commit under test: 4a168615f208e638684d7141c035e9c54dbff711 (PC worktree A:\Project\openfo3-s2-w95, branch port/s2-w95)
+- Expected archive SHA-256: 110b83d1516a6a1f0a24db616a1d39bbacd3ba94e5151a853c6a1fc8f6962727
+- Expected blob crates/fo3_nif/src/bhk_runtime_dtors.rs: 093b01c98235b390be8da121f6876ee875601b3e
+- Expected tests: cargo test -p fo3_nif = 226 passed / 0 failed
+- Flips: G028:298 VA 0098a0e0, G028:351 VA 00997010, G237:2 VA 009d6380, G321:10 VA 0091f0b0
+- FROM (coordinator): total 5861; G028=2, G237=0, G321=0. Expected after: G028=4, G237=1, G321=1, total 5865 (or 5872 if parallel BATCH-N3F +7 in S021/S023 landed first)
+- Pre-checks DONE: FROM total=5868 (= coordinator 5861 + parallel BATCH-N3F +7 in S021/S023 only; S021=10, S023=15 measured), G028=2, G237=0, G321=0 — matches the task's N3F-landed case; expected post-flip total 5872. All 4 rows: field1==VA, field5==関数がない未実装 verified.
+- UNPROVEN-MARKER GATE: PASS — no unproven/modelled/not-element-proven/spot-check markers on the 4 rows in RA-N3B record (0 hits) or STEP2 N3-B entries; only the coordinator-accepted B-5 world-lock scratch-word limit (RA-verified unobservable) — non-blocking.
+- Snapshot: PC git archive of 4a16861 created at A:\tmp\s2-batch-n3b.tar (PC HEAD verified 4a16861), scp transferred (inline quoted options), waited for completion.
+- PC SHA-256: 110b83d1516a6a1f0a24db616a1d39bbacd3ba94e5151a853c6a1fc8f6962727
+- VM SHA-256: 110b83d1516a6a1f0a24db616a1d39bbacd3ba94e5151a853c6a1fc8f6962727 — MATCH expected exactly. Size 16558080 both sides.
+- Extracted; all mtimes reset to now.
+- Blob check: LF-normalized git blob hash of crates/fo3_nif/src/bhk_runtime_dtors.rs = 093b01c98235b390be8da121f6876ee875601b3e — MATCH (archive carries CRLF from Windows git archive, same as prior batches).
+- VM tests: cargo test -p fo3_nif EXIT 0 — 226 passed / 0 failed exactly (doc-tests 0/0). Log: step2-scratch-batch-n3b/test.log
+- Stage: FLIPS
+- Flips DONE (backups <name>.bak-batch-n3b per ledger; field1==VA and field5==関数がない未実装 re-verified at edit time for every row; only field 5 set to 合格):
+  - ledger-G028.tsv:298 VA 0098a0e0, :351 VA 00997010 (G028 2→4)
+  - ledger-G237.tsv:2 VA 009d6380 (G237 0→1)
+  - ledger-G321.tsv:10 VA 0091f0b0 (G321 0→1)
+- Post-flip proof: full census over all 435 ledgers = 5,872 exactly (= coordinator FROM 5,861 + parallel BATCH-N3F +7 in S021/S023, which landed before my FROM measurement, + this batch +4). Diff vs backups: exactly the 4 lines changed, field 5 only (関数がない未実装→合格), all other fields byte-identical, line counts unchanged.
+- Snapshot target dir + extracted src cleaned up; archive + test.log kept in step2-scratch-batch-n3b/.
+- STEP2-STATUS.md not edited (coordinator records landing).
+- Stage: COMPLETE — PASS

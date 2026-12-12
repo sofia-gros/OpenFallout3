@@ -1,0 +1,17 @@
+F 0 12 ??0FUN_00d1f730@fnv_00d1f7e0@@QAE@PBVhkpShapeD1F7@1@ABUhkTransformD1F7@1@I@Z
+F 1 4 ?CopyEntriesFrom@hkpWorldObjectD1F7@fnv_00d1f7e0@@QAEXPBV12@@Z
+F 2 0 ?FUN_00c85750@fnv_00d1f960@@YAPAURouter@1@XZ
+F 3 0 ?FUN_00c9e820@C@fnv_00d1f960@@QAEXXZ
+F 4 0 ?FUN_00d06f80@@YAHPBXH@Z
+F 5 16 ?FUN_00d1f270@FUN_00d1f450_Obj@@QAEXPAHHHH@Z
+F 6 0 ?FUN_00d1f780@FUN_00d1f9c0_StandIn@@QAEXXZ
+F 7 ? ?NotifyAll@FUN_00ca9520_class@@QAEXPAUhkpCollidableD1F5@@UhkBoolD1F5@@@Z
+F 8 0 ?QuickSortShapeDetails@fnv_00d1f6f0@@YAXPAPAXHHUhkLessD1F6@1@@Z
+F 9 0 ?ResizeAudioStream@@YAXPAX0H@Z
+F 10 8 ?WritePhantomLists@hkpShapeD1F6@@QBEXPAVhkStatisticsCollectorD1F6@@PBVhkClassD1F6@@@Z
+F 11 0 ?_D1A0E0GetMemoryRouter@@YAPAUFUN_00d1f9c0_Router@@XZ
+F 12 0 _FUN_00c85750
+F 13 4 _FUN_00ca94c0@4
+D 1024 ?DAT_0126902c@@3VhkClassD1F6@@B
+A bss 2048
+A tls 1024

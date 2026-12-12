@@ -1,0 +1,6 @@
+HDR bss=1024 tls=1024 regions=4 snap=6289424
+ROW 00a72440 関数がない未実装
+CASE 00a72440_0 target=00a72440 cw=007f
+RET eax=0000000e edx=00000000
+TIME 00a72440_0 call_ns=400 case_ns=2378800
+ENDCASE

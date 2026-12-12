@@ -1,0 +1,9 @@
+HDR side=rust
+ROW 00ce6ed0 PASS
+CASE sce1 target=SCE1 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=iConsoleVisibleLines:Menu value=0000000f present=true was=false
+EV 2 ATEXIT name=iConsoleVisibleLines:Menu removed=true
+OBJ vtbl=00db8684 value=0000000f name=iConsoleVisibleLines:Menu
+TIME sce1 call_ns=13300 case_ns=25100
+ENDCASE

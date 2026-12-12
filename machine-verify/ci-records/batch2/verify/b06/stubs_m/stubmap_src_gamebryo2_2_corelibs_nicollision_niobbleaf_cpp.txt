@@ -1,0 +1,20 @@
+F 0 0 ?ComputeContactTime@@YAHPAUFNV_PhysObj@@0PAHPAUFNV_Vec3@@@Z
+F 1 0 ?FUN_004a0c10@S_eb6b90_Point@@QAEXXZ
+F 2 0 ?FUN_004a0c10@Vec3@@QAEXXZ
+F 3 0 ?FUN_00a86bf0@S_eb6b90_Transform@@QAEXXZ
+F 4 24 ?FUN_00eb85d0@S_00eb8790_Node@@QAEHPAU1@HHPAUS_00eb8790_Body@@1H@Z
+F 5 24 ?FUN_00eb9b00@S_00eb8790_Node@@QAEHPAU1@HHPAUS_00eb8790_Body@@1H@Z
+F 6 4 ?FUN_00eba680@S_00eb8680_Sub@@QAEHPAU1@@Z
+F 7 4 ?FUN_00eba680@S_00eb8790_Volume@@QAEHABU1@@Z
+F 8 4 ?GetTexture@Helper@@QAEPAUNode@@PAX@Z
+F 9 0 ?IntersectPlane@@YAHMPAUS_00eb8250_Pt@@MHPAX1PAM020@Z
+F 10 8 ?ProjectOntoAxes@FNV_Body@@QAEXPAUFNV_Vec3@@0@Z
+F 11 4 ?RunSwapTests@FNV_PhysObj@@QAEHPAUFNV_Node@@@Z
+F 12 4 ?UpdateWorldBounds@S_00eb8680_Sub@@QAEXPAX@Z
+F 13 4 ?UpdateWorldBounds@S_00eb8790_Volume@@QAEXABUS_00eb8790_Transform@@@Z
+F 14 4 ?UpdateWorldBounds@S_eb6b90_Box@@QAEXABUS_eb6b90_Transform@@@Z
+F 15 4 ?UpdateWorldBounds@SubA@@QAEXPAX@Z
+F 16 0 _FUN_00eadb90
+F 17 0 _FUN_00eb8250
+A bss 1024
+A tls 1024

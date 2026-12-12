@@ -1,0 +1,618 @@
+flock_acquired_epoch=1796550017
+     Locking 338 packages to highest compatible versions
+      Adding glam v0.29.3 (available: v0.30.10)
+      Adding wasm-bindgen v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro-support v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-shared v0.2.129 (available: v0.2.130)
+      Adding wgpu v24.0.5 (available: v30.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling rustversion v1.0.23
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling crc32fast v1.5.6
+    Checking cfg-if v1.0.5
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+    Checking simd-adler32 v0.3.10
+   Compiling thiserror v2.0.21
+    Checking adler2 v2.0.1
+    Checking miniz_oxide v0.9.1
+    Checking core_detect v1.0.0
+    Checking simdutf8 v0.1.5
+    Checking scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-a2/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+warning: variable does not need to be mutable
+    --> crates/fo3_esm/src/tagged_holders.rs:5413:13
+     |
+5413 |         let mut create = |kind: u8| {
+     |             ----^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `marker_id`
+   --> crates/fo3_esm/tests/real_esm_test.rs:433:9
+    |
+433 |     let marker_id = fo3_esm::types::FormId(0x00039562);
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_marker_id`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (test "real_esm_test") generated 1 warning (run `cargo fix --test "real_esm_test" -p fo3_esm` to apply 1 suggestion)
+warning: variable does not need to be mutable
+    --> crates/fo3_esm/src/form_runtime.rs:1643:13
+     |
+1643 |         let mut globals = FormGlobals::new();
+     |             ----^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: `fo3_esm` (lib test) generated 4 warnings (1 duplicate) (run `cargo fix --lib -p fo3_esm --tests` to apply 3 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.57s
+   Compiling cfg-if v1.0.5
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling miniz_oxide v0.9.1
+   Compiling simdutf8 v0.1.5
+   Compiling scopeguard v1.2.0
+   Compiling core_detect v1.0.0
+   Compiling encoding_rs v0.8.44
+   Compiling flate2 v1.1.11
+   Compiling thiserror v2.0.21
+   Compiling byteorder v1.5.1
+   Compiling fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-a2/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> crates/fo3_esm/src/tagged_holders.rs:5413:13
+     |
+5413 |         let mut create = |kind: u8| {
+     |             ----^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> crates/fo3_esm/src/form_runtime.rs:1643:13
+     |
+1643 |         let mut globals = FormGlobals::new();
+     |             ----^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+warning: unused variable: `marker_id`
+   --> crates/fo3_esm/tests/real_esm_test.rs:433:9
+    |
+433 |     let marker_id = fo3_esm::types::FormId(0x00039562);
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_marker_id`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (test "real_esm_test") generated 1 warning (run `cargo fix --test "real_esm_test" -p fo3_esm` to apply 1 suggestion)
+warning: `fo3_esm` (lib test) generated 4 warnings (1 duplicate) (run `cargo fix --lib -p fo3_esm --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.96s
+     Running unittests src/lib.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/fo3_esm-8e106590f473d182)
+
+running 358 tests
+test actor_base_accessors::tests::byte_at_one_based_reads_from_the_start ... ok
+test actor_base_accessors::tests::flag_byte_setters_store_and_notify_with_8 ... ok
+test actor_base_accessors::tests::data_block_load_skips_gated_byte_and_missing_source ... ok
+test actor_base_accessors::tests::data_block_load_notifies_per_store_and_clamps ... ok
+test actor_base_accessors::tests::level_byte_setter_gates_at_8 ... ok
+test actor_base_accessors::tests::level_dword_setter_stores_little_endian ... ok
+test actor_base_accessors::tests::list_copy_replaces_entries ... ok
+test actor_base_accessors::tests::name_block_load_requires_context_and_tag ... ok
+test actor_base_accessors::tests::name_set_is_case_insensitive_and_dedupes ... ok
+test actor_base_accessors::tests::pair_state_checks_either_dword ... ok
+test actor_base_accessors::tests::seven_byte_block_fill_copy_and_gated_loads ... ok
+test actor_base_accessors::tests::resolved_short_value_defaults_to_zero ... ok
+test actor_base_accessors::tests::twin_dword_block_starts_zeroed ... ok
+test actor_base_accessors::tests::short_value_round_trips_and_clears ... ok
+test actor_flags::tests::actor_effect_without_owner_skips_fixup ... ok
+test actor_flags::tests::actor_effect_incompatible_enchant_is_reported_and_cleared ... ok
+test actor_flags::tests::chunk_save_without_swap_writes_the_block_verbatim ... ok
+test actor_flags::tests::ai_form_bytes_accessors ... ok
+test actor_flags::tests::chunk_save_swaps_writes_and_restores ... ok
+test actor_flags::tests::context_load_only_reads_when_the_flag_is_set ... ok
+test actor_flags::tests::dual_sound_resolve_reports_named_owner ... ok
+test actor_flags::tests::dual_sound_resolve_unknown_owner_and_zero_first ... ok
+test actor_flags::tests::dual_sound_resolve_zero_first_with_owner_uses_owner_source ... ok
+test actor_flags::tests::entry_scan_accumulates_mask_until_first_failure ... ok
+test actor_flags::tests::inner_flag_list_needs_items_and_all_flags ... ok
+test actor_flags::tests::karma_band_boundaries ... ok
+test actor_flags::tests::karma_scale_reads_the_table_and_zero_beyond ... ok
+test actor_flags::tests::key_chain_contains_searches_all_nodes ... ok
+test actor_flags::tests::key_record_search_skips_flagged_and_stops_at_empty_node ... ok
+test actor_flags::tests::flag_bits_read_their_positions ... ok
+test actor_flags::tests::rank_title_uses_band_rows_and_level_columns ... ok
+test actor_flags::tests::referenced_kind_accepts_only_44_and_45 ... ok
+test actor_flags::tests::secondary_value_stores_then_notifies_with_two ... ok
+test actor_flags::tests::top_bit_word_reads_and_writes_only_the_top_bit ... ok
+test actor_values::tests::health_formulas ... ok
+test actor_values::tests::skill_base_formula ... ok
+test actor_values::tests::layered_value_model ... ok
+test animation_dispatch::tests::dispatch_action_blends_and_stores ... ok
+test animation_dispatch::tests::dispatch_minus_one_stores_and_activates ... ok
+test animation_dispatch::tests::match_fallthrough_gates ... ok
+test animation_dispatch::tests::match_node_defers_to_input_query ... ok
+test animation_dispatch::tests::match_requires_player_and_first_node ... ok
+test animation_dispatch::tests::match_zero_node_equals_missing_second_node ... ok
+test animation_dispatch::tests::paired_gate_sets_flag_only ... ok
+test animation_dispatch::tests::paired_refresh_sequence_and_release ... ok
+test animation_dispatch::tests::play_gates_and_result ... ok
+test animation_dispatch::tests::record_save_order_and_target ... ok
+test animation_dispatch::tests::record_save_without_target ... ok
+test animation_dispatch::tests::refresh_fade_above_threshold_sets_flag ... ok
+test animation_dispatch::tests::refresh_sets_flags_and_delta ... ok
+test animation_dispatch::tests::reset_walks_matching_controllers ... ok
+test actor_values::tests::tag_bonus_levels ... ok
+test animation_dispatch::tests::resolve_special_step_restarts ... ok
+test animation_dispatch::tests::resolve_direct_hit_and_kind_stop ... ok
+test animation_dispatch::tests::resolve_variant_lookup ... ok
+test animation_dispatch::tests::save_form_gates_on_exclusion ... ok
+test animation_dispatch::tests::save_size_accumulates ... ok
+test cast_components::tests::byte_field_copy_needs_a_cast_source ... ok
+test cast_components::tests::byte_write_stores_first_and_notifies_only_when_flagged ... ok
+test cast_components::tests::item_table_access_is_byte_count_bounded ... ok
+test cast_components::tests::lazy_child_constructs_once_and_stays_empty_on_failure ... ok
+test cast_components::tests::matrix_columns_land_in_column_order ... ok
+test cast_components::tests::name_chain_drain_empties_every_node ... ok
+test cast_components::tests::name_copy_skips_present_and_missing_texts ... ok
+test cast_components::tests::slot_word_store_needs_a_cast_target ... ok
+test cast_components::tests::type_tag_starts_and_resets_to_twelve ... ok
+test chunk_ids::tests::spit_chunk_id_matches_the_fixed_identifier ... ok
+test chunk_ids::tests::enit_chunk_id_matches_the_fixed_identifier ... ok
+test component_forms::tests::cast_cache_fill_places_results_by_store_order ... ok
+test component_forms::tests::chunk_swap_block_swaps_each_field ... ok
+test component_forms::tests::dual_spell_save_skips_missing_references ... ok
+test component_forms::tests::dual_spell_save_writes_present_spells_in_order ... ok
+test component_forms::tests::flag_bit_holder_adds_and_removes_bits ... ok
+test component_forms::tests::indexed_flag_word_tests_bits ... ok
+test component_forms::tests::item_chain_contains_walks_the_chain ... ok
+test component_forms::tests::mixed_value_copy_and_compare ... ok
+test component_forms::tests::pair_value_copy_and_compare ... ok
+test component_forms::tests::repair_item_save_writes_tag_and_id ... ok
+test component_forms::tests::repair_list_copy_and_compare ... ok
+test component_forms::tests::repair_list_resolve_success_stores_lookup_result ... ok
+test component_forms::tests::repair_list_resolve_failure_reports_by_owner_kind ... ok
+test component_forms::tests::sentinel_word_component_state ... ok
+test component_forms::tests::repair_list_resolve_zero_id_does_nothing ... ok
+test component_forms::tests::single_dword_component_starts_zeroed ... ok
+test component_forms::tests::slot_array_calls_skip_empty_slots_in_order ... ok
+test component_forms::tests::slot_array_copy_requires_both_sides_filled ... ok
+test component_forms::tests::slot_array_differ_rules ... ok
+test component_forms::tests::swappable_dword_swaps_bytes ... ok
+test component_forms::tests::two_dword_component_starts_zeroed ... ok
+test destructible::tests::active_stage_detection ... ok
+test component_forms::tests::form_containment_rules ... ok
+test destructible::tests::cast_copy ... ok
+test destructible::tests::clamp_timer_value_uses_single_rounding ... ok
+test destructible::tests::component_address_matches_type_table ... ok
+test destructible::tests::element_factory_and_copy ... ok
+test destructible::tests::handle_callback_and_lazy_node ... ok
+test destructible::tests::marking_subtree ... ok
+test destructible::tests::named_node_collection ... ok
+test destructible::tests::random_range_uses_exact_fraction ... ok
+test destructible::tests::ranked_selection ... ok
+test destructible::tests::scaled_total_paths ... ok
+test destructible::tests::stage_index_and_value_for_object ... ok
+test destructible::tests::stage_scans_by_key_and_index ... ok
+test destructible::tests::transpose_and_bounds ... ok
+test destructible::tests::walk_and_clamp ... ok
+test destructible::tests::weighted_selection ... ok
+test effects::tests::detrimental_subtracts_and_restore_heals ... ok
+test effects::tests::fortify_then_expire ... ok
+test effects::tests::layer_ignores_hostile_and_detrimental_bits ... ok
+test effects::tests::hostile_condition_count_counts_conditions_of_hostile_items ... ok
+test effects::tests::script_archetype_is_a_seam ... ok
+test effects::tests::load_time_actor_value_override_applies ... ok
+test effects::tests::hostile_damage_over_time ... ok
+test entry_lists::tests::add_entry_and_link_pushes_head_and_notifies ... ok
+test entry_lists::tests::add_entry_inserts_in_priority_order ... ok
+test entry_lists::tests::clear_linked_entries_removes_matching_priority_entries ... ok
+test entry_lists::tests::drain_with_tail_clear_empties_then_clears_tail ... ok
+test entry_lists::tests::load_entries_builds_entries_and_timers ... ok
+test entry_lists::tests::load_entries_does_nothing_when_stream_not_flagged ... ok
+test entry_lists::tests::remove_list_entry_removes_first_match_only ... ok
+test entry_lists::tests::save_entries_does_nothing_when_not_saving ... ok
+test entry_lists::tests::save_entries_writes_in_order_with_default_float ... ok
+test entry_state::tests::cast_field_value_reads_or_zeroes ... ok
+test entry_state::tests::copy_wide_value_needs_both_sides ... ok
+test entry_state::tests::counted_block_new_and_reset ... ok
+test entry_state::tests::entry_save_writes_in_order ... ok
+test entry_state::tests::flagged_entry_activate_or_fallback ... ok
+test entry_state::tests::flagged_entry_owner_check ... ok
+test entry_state::tests::snapshot_merge_and_equality ... ok
+test faction::tests::actor_aggregation_most_hostile_wins ... ok
+test file_state::tests::copy_loads_the_header_first_when_the_key_is_zero ... ok
+test file_state::tests::copy_to_destination_uses_the_destination_flag_bit ... ok
+test file_state::tests::dword_store_precedes_the_optional_notify ... ok
+test file_state::tests::record_list_adds_at_the_head_and_pops_in_order ... ok
+test file_state::tests::reset_seeks_only_when_the_gate_passes ... ok
+test file_state::tests::stored_text_length_uses_the_text_only_for_the_sentinel ... ok
+test form_accessors::acc4_tests::npc_unsigned_dword_field ... ok
+test file_state::tests::ref_object_swap_counts_and_destroys ... ok
+test form_accessors::acc4_tests::actor_base_enclosing_address ... ok
+test form_accessors::acc4_tests::perk_entry_signed_byte_field ... ok
+test form_accessors::acc5_tests::acc5_temp_effect_constant ... ok
+test form_accessors::fam4_m3_dtor_tests::destroy_element_dtor_reverse_order_exact_addresses ... ok
+test form_accessors::fam4_m3_dtor_tests::destroy_flags_gate_clear_skips_remove ... ok
+test form_accessors::fam4_m3_dtor_tests::destroy_full_trace_order ... ok
+test form_accessors::fam4_m3_dtor_tests::destroy_ni_free_unconditional_zero_buffer_after_table_store ... ok
+test form_accessors::fam4_m3_dtor_tests::destroy_refcount_null_slots_skipped_without_zero_stores ... ok
+test form_accessors::fam4_m3_dtor_tests::npc_state_layout_growth ... ok
+test form_accessors::gen_setters_tests::bgsheadpartstate_setters ... ok
+test form_accessors::gen_setters_tests::bstempeffectstate_setters ... ok
+test form_accessors::gen_setters_tests::magichiteffectstate_setters ... ok
+test form_accessors::gen_setters_tests::tescreaturestate_setters ... ok
+test form_accessors::gen_setters_tests::teseyesstate_setters ... ok
+test form_accessors::gen_setters_tests::tesgrassstate_setters ... ok
+test form_accessors::gen_setters_tests::bgsmovablestaticstate_setters ... ok
+test form_accessors::gen_setters_tests::teshairstate_setters ... ok
+test form_accessors::gen_setters_tests::tesnpcstate_setters ... ok
+test form_accessors::gen_setters_tests::tesobjecttreestate_setters ... ok
+test form_accessors::magic_hit_effect_dtor_tests::destroy_full_path_removes_from_owner_list_then_base ... ok
+test form_accessors::gen_setters_tests::tesobjectclotstate_setters ... ok
+test form_accessors::magic_hit_effect_dtor_tests::destroy_with_null_owner_list_skips_removal_but_runs_base ... ok
+test form_accessors::magic_hit_effect_dtor_tests::destroy_with_null_owner_skips_removal_but_runs_base ... ok
+test form_accessors::magic_hit_effect_dtor_tests::destroy_with_owner_and_nonzero_field_0x1c_uses_real_owner ... ok
+test form_accessors::tests::alchemy_item_addressed_field ... ok
+test form_accessors::tests::tes_form_type_byte ... ok
+test form_accessors::tests::magic_target_constant ... ok
+test form_accessors::tests::tes_object_ligh_addressed_field ... ok
+test form_accessors::tests::tes_grass_fields ... ok
+test form_accessors::tests::tes_object_tree_fields ... ok
+test form_accessors::tests::tes_texture_constant ... ok
+test form_accessors::tests::tes_world_space_fields ... ok
+test form_runtime::tests::attributes_default_and_compare ... ok
+test form_runtime::tests::form_add_file_rules ... ok
+test faction::tests::reaction_resolution_order ... ok
+test form_runtime::tests::next_id_skips_in_use_and_wraps ... ok
+test form_runtime::tests::recycle_dynamic_id_rules ... ok
+test idle_collection::tests::cast_compared_value_differs ... ok
+test idle_collection::tests::equip_type_name_reads_table_with_empty_fallbacks ... ok
+test idle_collection::tests::flag_word_query ... ok
+test idle_collection::tests::form_kind_acceptance ... ok
+test idle_collection::tests::idle_collection_any_entry_matches ... ok
+test idle_collection::tests::idle_collection_collect_entries_fills_then_reserves ... ok
+test idle_collection::tests::idle_collection_copy_replaces_entries_and_timer ... ok
+test idle_collection::tests::idle_collection_difference_checks_fields_in_order ... ok
+test idle_collection::tests::idle_collection_first_flag_bit ... ok
+test idle_collection::tests::idle_collection_load_chunk_rejects_unknown_tags ... ok
+test idle_collection::tests::idle_collection_load_count_chunk ... ok
+test idle_collection::tests::idle_collection_load_entries_chunk_and_swap ... ok
+test idle_collection::tests::idle_collection_load_flags_and_timer_chunks ... ok
+test idle_collection::tests::idle_collection_new_is_empty ... ok
+test idle_collection::tests::idle_collection_remove_at ... ok
+test idle_collection::tests::idle_collection_resolve_entries ... ok
+test idle_collection::tests::owned_field_holder_releases_then_clears ... ok
+test idle_collection::tests::plain_value_component_starts_zeroed ... ok
+test form_runtime::tests::altered_list_tracking ... ok
+test idle_collection::tests::resettable_fields_reset_to_zero ... ok
+test idle_collection::tests::save_type_chunk_writes_type_tag_and_held_value ... ok
+test idle_collection::tests::sequence_forwarders_pass_trailing_values ... ok
+test idle_collection::tests::slot_holders_forward_to_their_targets ... ok
+test idle_collection::tests::stored_text_saves_with_length_plus_one ... ok
+test idle_collection::tests::sequence_map_owner_returns_stored_or_zero ... ok
+test idle_collection::tests::text_component_compare_is_case_insensitive ... ok
+test keyed_maps::tests::actor_process_value_paths ... ok
+test keyed_maps::tests::advance_table_steps ... ok
+test keyed_maps::tests::blend_reset_uses_default_or_identity ... ok
+test keyed_maps::tests::group_index_forward_rules ... ok
+test keyed_maps::tests::holder_destroy_decrements_destroys_and_removes ... ok
+test keyed_maps::tests::host_transform_copies_all_fields ... ok
+test keyed_maps::tests::keyed_map_insert_and_lookup ... ok
+test form_runtime::tests::form_type_table_codes ... ok
+test keyed_maps::tests::parent_chain_minimum ... ok
+test keyed_maps::tests::selection_direct_and_random ... ok
+test keyed_maps::tests::sequence_timing_paths ... ok
+test keyed_maps::tests::sequence_timing_precision ... ok
+test keyed_maps::tests::tile_priority_rules ... ok
+test idle_collection::tests::text_component_copy_from_casted ... ok
+test load_order::tests::test_esp_loads_after_its_master ... ok
+test load_order::tests::test_globalize_self_and_master_refs ... ok
+test form_runtime::tests::create_and_set_form_id_registration ... ok
+test plugin_file::tests::round_up_float_neighbouring_cases ... ok
+test plugin_file::tests::round_up_float_zero_result_is_positive_zero ... ok
+test reader_tests::tests::test_cell_and_refr_parsing ... ok
+test master::tests::test_load_order_merge_override_and_global_keys ... ok
+test reader_tests::tests::test_compressed_record_reading ... ok
+test reader_tests::tests::test_land_record_parsing_and_heights ... ok
+test reader_tests::tests::test_record_header_size ... ok
+test reader_tests::tests::test_parse_subrecords_with_xxxx ... ok
+test reader_tests::tests::test_refr_extended_subrecords ... ok
+test merged::tests::test_override_winner_and_counts ... ok
+test reader_tests::tests::test_tes4_roundtrip_reading ... ok
+test records::aspc::tests::vault_room ... ok
+test records::avif::tests::parses_full_avif ... ok
+test records::bptd::tests::parse_bptd_two_parts ... ok
+test records::clas::tests::parses_vendor_class_data ... ok
+test records::crea::tests::parse_full_creature ... ok
+test records::csty::tests::parse_csty ... ok
+test records::destructible::tests::absorb_dest_dstd_dstf ... ok
+test records::effect_list::tests::builds_items_in_order ... ok
+test records::effect_list::tests::ignores_other_subrecords ... ok
+test records::effect_list::tests::keeps_efid_without_efit ... ok
+test records::effect_list::tests::reports_failed_efit_and_orphan_condition ... ok
+test records::efsh::tests::parses_truncated_form ... ok
+test records::efsh::tests::parses_canonical_308_form ... ok
+test records::ench::tests::parses_apparel_enit ... ok
+test records::fact::tests::parses_relations_and_ranks ... ok
+test records::fact::tests::parses_short_data_form ... ok
+test records::glob::tests::test_parse_glob_record ... ok
+test records::ingr::tests::parses_the_single_ingredient ... ok
+test records::ipct::tests::parse_ipct ... ok
+test records::ipct::tests::parse_ipds ... ok
+test records::lvlc::tests::parse_lvlc ... ok
+test records::lvlc::tests::parse_rgdl ... ok
+test records::mgef::tests::from_record_rejects_non_mgef_header ... ok
+test records::mgef::tests::archetype_override_table_matches_measured_bits ... ok
+test records::mgef::tests::counter_effect_count_follows_subrecord_order ... ok
+test records::mgef::tests::load_clears_the_load_cleared_flag_bit ... ok
+test records::mgef::tests::parses_restore_health_layout ... ok
+test records::mgef::tests::short_data_keeps_load_preset ... ok
+test records::misc_items::alch_tests::alch_enit_and_effect_list ... ok
+test records::musc::tests::file_target_and_silent ... ok
+test records::musc::tests::folder_target ... ok
+test records::note::tests::image_note ... ok
+test load_order::tests::test_master_must_precede_dependent ... ok
+test records::note::tests::voice_note ... ok
+test records::note::tests::text_note ... ok
+test records::npc::tests::test_npc_full_character_fields ... ok
+test records::npc::tests::test_npc_record_doft_hnam_parsing ... ok
+test records::npc::tests::test_otft_and_hair_record_parsing ... ok
+test records::pack::tests::dialogue_data_and_markers ... ok
+test records::pack::tests::header_only_package_has_no_sections ... ok
+test records::pack::tests::parses_sections_and_type_data ... ok
+test records::pack_schedule::tests::any_time_with_duration_expires_from_start ... ok
+test records::pack_schedule::tests::dow_specific_and_special_values ... ok
+test records::pack_schedule::tests::month_and_date_gates ... ok
+test records::pack_schedule::tests::night_window_wraps_past_midnight ... ok
+test records::pack::tests::type_numbers_match_fo3_data ... ok
+test records::pack_schedule::tests::any_time_zero_duration_is_always_active ... ok
+test records::pack_schedule::tests::specific_time_zero_duration_runs_to_day_end ... ok
+test records::perk::tests::parses_ability_entry ... ok
+test records::proj::tests::parse_expl ... ok
+test records::proj::tests::parse_proj ... ok
+test records::quest::tests::test_parse_quest_record ... ok
+test records::perk::tests::parses_four_byte_data_form ... ok
+test records::race::tests::parses_caucasian_like_race ... ok
+test records::scpt::tests::test_parse_scpt_record ... ok
+test records::scpt::tests::test_parse_multi_block_script ... ok
+test records::tact::tests::loudspeaker ... ok
+test records::spel::tests::parses_poison_immunity_shape ... ok
+test tagged_holders::tests::absent_data_clears_the_error_and_writes_nothing ... ok
+test tagged_holders::tests::actor_setup_runs_the_full_sequence ... ok
+test tagged_holders::tests::animation_reload_scans_and_attaches ... ok
+test tagged_holders::tests::animation_save_block_writes_and_backpatches ... ok
+test tagged_holders::tests::apply_to_walk_tree_visits_matching_nodes_in_order ... ok
+test tagged_holders::tests::attach_owner_ensure_object_creates_registers_and_counts ... ok
+test tagged_holders::tests::begin_group_record_assembles_notifies_and_writes ... ok
+test tagged_holders::tests::biped_chunk_writes_only_with_a_member ... ok
+test tagged_holders::tests::cast_compare_treats_a_failed_cast_as_differing ... ok
+test tagged_holders::tests::classify_object_walks_its_lookup_chain ... ok
+test tagged_holders::tests::context_block_moves_only_when_the_flag_is_set ... ok
+test tagged_holders::tests::counted_form_list_adds_removes_and_appends ... ok
+test tagged_holders::tests::create_object_from_desc_restores_the_flag_bit ... ok
+test tagged_holders::tests::deep_copy_list_needs_cast_and_drops_failed_node_copies ... ok
+test tagged_holders::tests::destroy_all_files_empties_and_clears_the_map ... ok
+test tagged_holders::tests::dispatch_notify_gates_and_passes_arguments_in_order ... ok
+test tagged_holders::tests::dispatch_query_gates_on_object_base_and_wrap ... ok
+test tagged_holders::tests::door_animation_plays_and_falls_back ... ok
+test tagged_holders::tests::door_event_opens_closes_and_notifies ... ok
+test tagged_holders::tests::drain_attached_items_destroys_then_frees_in_order ... ok
+test tagged_holders::tests::emit_snapshots_notifies_and_writes_the_record ... ok
+test tagged_holders::tests::cast_copy_needs_a_target ... ok
+test tagged_holders::tests::entry_table_destroy_releases_entries_then_the_tail_member ... ok
+test tagged_holders::tests::flush_all_honours_the_flag_per_iteration ... ok
+test tagged_holders::tests::equip_icon_entries_create_missing_and_store_all ... ok
+test tagged_holders::tests::form_data_copy_creates_clears_and_destroys_by_the_source ... ok
+test tagged_holders::tests::form_path_prefers_the_texture_string ... ok
+test tagged_holders::tests::flush_current_sizes_notifies_writes_and_pops ... ok
+test tagged_holders::tests::form_value_conversion_matches_the_original_edges ... ok
+test tagged_holders::tests::form_value_follows_the_cast_chain ... ok
+test tagged_holders::tests::forward_record_passes_the_part_and_context ... ok
+test tagged_holders::tests::full_write_advances_the_stream_position ... ok
+test tagged_holders::tests::group_membership_handles_parent_and_matching_item ... ok
+test tagged_holders::tests::group_movement_scales_the_root_delta ... ok
+test tagged_holders::tests::handler_state_construction_orders_its_creations ... ok
+test tagged_holders::tests::held_pair_teardown_releases_in_order ... ok
+test tagged_holders::tests::held_text_holder_destroy_zeroes_only_after_a_held_release ... ok
+test tagged_holders::tests::keyed_value_list_sets_replaces_and_skips_null_appends ... ok
+test tagged_holders::tests::load_int_fields_reads_five_overlapping_windows_only_with_bit_eight ... ok
+test tagged_holders::tests::load_short_fields_reads_five_windows_only_with_bit_eight ... ok
+test tagged_holders::tests::manager_walk_node_applies_with_the_measured_value ... ok
+test tagged_holders::tests::map_base_destroy_releases_held_then_self_under_flag ... ok
+test tagged_holders::tests::member_forward_runs_only_when_not_suppressed ... ok
+test tagged_holders::tests::mode_owner_apply_mode_matches_cell_states ... ok
+test tagged_holders::tests::name_chunk_writes_only_with_a_member ... ok
+test tagged_holders::tests::open_close_event_matches_names_and_routes_the_node ... ok
+test tagged_holders::tests::open_file_passes_directory_filename_and_args_in_order ... ok
+test tagged_holders::tests::owner_release_matches_entry_and_double_removes ... ok
+test tagged_holders::tests::place_walk_node_sums_matching_children ... ok
+test tagged_holders::tests::priority_for_flags_reads_only_bit_eight ... ok
+test tagged_holders::tests::queue_and_stamp_writes_the_stamped_head_and_counts ... ok
+test tagged_holders::tests::ref_form_list_prunes_only_under_the_form_flag ... ok
+test tagged_holders::tests::register_creates_the_tracker_once_and_marks_once ... ok
+test tagged_holders::tests::registry_remove_calls_the_registry_once ... ok
+test tagged_holders::tests::registry_remove_or_register_branches_on_the_second_argument ... ok
+test tagged_holders::tests::remap_entry_list_walks_only_under_flag_bit_two ... ok
+test tagged_holders::tests::resolve_link_keeps_only_the_two_accepted_kinds ... ok
+test tagged_holders::tests::resolve_link_reports_each_unresolved_shape ... ok
+test tagged_holders::tests::run_selected_object_wraps_the_play_call_when_needed ... ok
+test tagged_holders::tests::scaled_value_scales_truncates_and_clamps_unsigned ... ok
+test tagged_holders::tests::settings_reset_zeroes_and_initializes_the_scale_table_once ... ok
+test tagged_holders::tests::slot_factor_uses_double_precision_byte_divide ... ok
+test tagged_holders::tests::scale_references_routes_by_mode_and_flags ... ok
+test tagged_holders::tests::table_owner_destroy_runs_the_table_destroy_then_releases_it ... ok
+test tagged_holders::tests::version_check_formats_only_above_the_supported_version ... ok
+test tagged_holders::tests::write_pending_block_counts_only_a_present_nonempty_block ... ok
+test tagged_holders::tests::short_write_reports_and_returns_ten ... ok
+test value_components::resolve_tests::resolve_modifier_fixes_up_id_and_stores_result ... ok
+test value_components::resolve_tests::resolve_modifier_without_modifier_does_nothing ... ok
+test value_components::resolve_tests::resolve_modifier_reports_each_failure_shape ... ok
+test tagged_holders::tests::record_receiver_prepends_stream_records_in_order ... ok
+
+test result: ok. 358 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/environment_fixtures_test.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/environment_fixtures_test-47c5313e20cce610)
+
+running 9 tests
+test clmt_urban_dc_mon_top ... ok
+test lgtm_and_effective_lighting ... ok
+test gras_wasteland_07 ... ok
+test region_polygon_membership ... ok
+test regn_audio_ext_dc_world_12 ... ok
+test tree_oasis_elm_01 ... ok
+test wthr_megaton_fallout_decay ... ok
+test watr_long_data_variant ... ok
+test watr_potomac_nr_shallow ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/explicit_callees_trace_tests.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/explicit_callees_trace_tests-b8039c89404afc67)
+
+running 10 tests
+test dynamic_cast_null_input_returns_none_without_delegate ... ok
+test gated_build_other_kind_masks_value ... ok
+test gated_build_blocked_when_gate_bit_set ... ok
+test gated_build_kind_one_keeps_value_unmasked ... ok
+test lazy_getter_cached_skips_ensure ... ok
+test lazy_getter_ensure_false_returns_none ... ok
+test lazy_getter_ensure_true_returns_slot_as_is ... ok
+test predicate_matching_type_returns_flag_bit ... ok
+test state_copy_order_is_load_self_load_other_merge ... ok
+test predicate_other_type_returns_minus_one ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/navm_walk_test.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/navm_walk_test-d60951a600168f57)
+
+running 1 test
+test navmeshes_found_through_cell_group_hierarchy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_character_test.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/real_character_test-f03f2c87e2b8504e)
+
+running 6 tests
+test faction_reactions_over_real_data ... ok
+test character_record_totals_match_harness ... ok
+test npc_skill_derivation_population_rates ... ok
+test avif_registry_and_index_table ... ok
+test perk_and_race_spot_checks ... ok
+test player_record_and_health_formula ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/real_effects_test.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/real_effects_test-db4bed04f39d17a1)
+
+running 8 tests
+test alch_addiction_and_sound_census ... ok
+test all_effect_items_resolve_to_mgef ... ok
+test buffout_ingestion_scenario ... ok
+test classification_exemplars ... ok
+test efsh_data_shapes ... ok
+test mgef_data_invariants_and_refs ... ok
+test effect_record_totals_match_census ... ok
+test stimpak_effect_shape ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_environment_test.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/real_environment_test-f5fd65b1604ab0a1)
+
+running 5 tests
+test environment_record_totals_match_census ... ok
+test environment_reference_census_resolves ... ok
+test climate_weather_selection_matches_weights ... ok
+test weather_water_vegetation_population_facts ... ok
+test region_membership_and_population_facts ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_esm_test.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/real_esm_test-bfefd81c0c625781)
+
+running 6 tests
+test test_real_cg00_cell_and_markers ... ok
+test test_real_lvli_resolution ... ok
+test test_real_megaton_saloon_npcs ... ok
+test test_real_vault101_refr_and_doors ... ok
+test test_real_pack_inspection ... ok
+test test_real_qust_inspection ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_navm_test.rs (/home/hatch/workspace/openfallout3/reatk-a2-fin-target/debug/deps/real_navm_test-9e4fb717ca581732)
+
+running 2 tests
+test real_fallout3_navm_map_matches_census ... ok
+test real_all_masters_navm_map_matches_census ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fo3_esm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

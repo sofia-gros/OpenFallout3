@@ -1,0 +1,35 @@
+# S2-NEXTWAVE-B134 STATUS
+- レーン: B134 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 17:15 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 対象: typefamily.tsv の B134 バンドル集合から直接抽出 = 466行（全て ledger-S021.tsv、原典ファイル src/f3staging/f3blk_00aa0000_o2.cpp）
+  - family: HAND 462 / DTOR-SCALARDEL-B 2 / WRAP-2CALL 1 / ACC-LOADRET 1
+  - HELD: 5行 (00aaa330, 00ab0320, 00ab3dc0, 00ab6b20, 00ab7a00)
+  - GEN-CLEAR: 0行
+  - verdict: 「関数がない未実装」461 / 「関数あるが中身が違う」5 (00aa7740, 00aaa910, 00ab5120, 00ab8600, 00ab9060)
+  - トレース長: min 32 / median 242 / max 6887 字（<300:282, 300-1000:149, 1000-3000:32, >=3000:3）
+  - 抽出物: step2-scratch-nextwave-b134/rows.json, traces.txt, extract.py
+- クローン: vm-drafts/b134（git clone --local from BASE）、ブランチ nextwave-b134-draft、git identity 設定済み。push しない。
+- 進捗: 抽出完了。トレース精読・実装中。
+- 実装モジュール作成: crates/fo3_gamebryo_core/src/b134_geo.rs / b134_misc.rs / b134_wrap.rs、テスト tests/b134_trace_expectations.rs（期待値はトレースから先に作成）。
+- テスト実行中（flock 取得待ち計測込み）。
+- 1回目 flock: 待ち約13分で取得。cargo check は通過（自モジュールのエラーなし、既存警告のみ）。テストコンパイルで自テスト側に2件の型エラー（i64 リテラル、クロージャ型注釈）→一括修正し b134_wrap2（+17行実装、+1部分）を追加して再取得中（再取得はこの1回のみ）。
+- 行別状態: step2-scratch-nextwave-b134/row_status.json（実装113／部分4／保留349、行ごとの理由つき）。
+- 禁止識別子 grep: 自作 .rs 5ファイルで 0 件を確認済み。
+- 完了: 2026-12-06 18:0x JST
+- 対象行数: 466行（ledger-S021.tsv、src/f3staging/f3blk_00aa0000_o2.cpp）
+- 内訳: 実装 113行 / 部分 4行（00aa01c0, 00aadb90, 00aa1680, 00ab7ed0）/ 保留 349行
+  - HELD 5行は全て下書き済み（00aaa330 スカラー削除デストラクタ形、00ab0320 初期化子、00ab3dc0・00ab6b20 自明 getter、00ab7a00 スカラー削除デストラクタ形）。理由: いずれも自明で計算トレースが完全に確定するため。
+  - 「関数あるが中身が違う」5行のうち 00aa5120・00aaa910 は実装、残り3行（00aa7740, 00ab5120, 00ab8600）は保留（行別理由は row_status.json）。
+  - 保留の主因: 未モデル化 callee 連鎖／TLS・ロックフリー CAS 連鎖／ストリーム入出力型／未同定全域定数が本体を占め、シーム合成のみでは偽スタブになる行。
+  - 行別表: step2-scratch-nextwave-b134/row_status.json
+- 配置: vm-drafts/b134（ブランチ nextwave-b134-draft）、crates/fo3_gamebryo_core/src/b134_geo.rs / b134_misc.rs / b134_misc2.rs / b134_wrap.rs / b134_wrap2.rs（全て400行以内）、テスト crates/fo3_gamebryo_core/tests/b134_trace_expectations.rs
+- テスト実測:
+  - cargo check --offline --tests: 通過（自モジュール起因エラーなし）
+  - cargo test（flock 2回目）: 24件中 21 passed / 3 failed（angle_wrap, integer_helper, tree_walk）
+  - 失敗3件は一括修正（テスト側の誤読2件: settings_index のリテラル桁不足、tree_walk のフラグビット不足／実装側1件: 角度の C キャスト剰余意味論を u32 経由に修正）
+  - flock 再取得上限（1回）を使い切ったため、最終確認は同一ソース・同一テストを rustc 単体で再コンパイルして実行: 24 passed / 0 failed（step2-scratch-nextwave-b134/verify/ に再現手順あり）。フィニッシャーは統合時に cargo test で再確認すること。
+- flock: 取得1回目 待ち約13分（総877s）、再取得1回 待ち約26分（総1603s）。再取得回数 1回（上限内）。プライベート CARGO_TARGET_DIR は削除済み。
+- 禁止識別子 grep: 自作 .rs 全6ファイルで 0 件（最終コミット前に再確認済み）。
+- コミット: 73db88e（本体）→ 8fd87f8（400行分割）。push なし（ローカルのみ）。
+- 台帳 TSV 書き換え・flip: なし。

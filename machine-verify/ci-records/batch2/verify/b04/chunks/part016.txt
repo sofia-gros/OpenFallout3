@@ -1,0 +1,3 @@
+ROW 0061dde0 関数がない未実装
+CASE 0061dde0_0 0061dde0 007f 00
+RUN

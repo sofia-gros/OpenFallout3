@@ -1,0 +1,14 @@
+# S2-CK-M6C STATUS
+- Lane: archive-route cargo check of commit c4ebfdd (M6c destructors, fo3_combat)
+- Machine: VM-only checks; PC only for git archive via ssh-pc.sh (windowless)
+- Started: 2026-12-06 03:55 JST
+- State: STARTED
+- Archive: PC SHA256 ba96de97181ddab5621ec46d038a705398fb5b4178ed8cc6ef1744aa90d8531f (7,858,492 bytes) == VM SHA256 MATCH
+- Blob: crates/fo3_combat/src/ai_process.rs LF-normalised git blob 1aa541cc21f8d327b3b004d8eac4b062586ec96f == PC git blob at c4ebfdd MATCH
+- Extracted mtimes reset to NOW
+- State: CHECKS RUNNING
+- cargo check -p fo3_combat: PASS exit 0, 0 errors. Warnings: 2, both pre-existing in dependency fo3_esm (unused import Read in records/image_space.rs:32; unused mut in records/dial.rs:471). 0 warnings in fo3_combat.
+- cargo check -p fo3_combat --tests: PASS exit 0, 0 errors (verified in a fresh private target dir; deps include lib test target + golden_real_data integration target rmeta). Same 2 fo3_esm dependency warnings only; 0 warnings in fo3_combat.
+- Implementer PC test counts noted (not re-run, check-only lane): lib 142 + integration 3, 0 failed.
+- Target dirs deleted; archive + logs + STATUS kept.
+- VERDICT: PASS

@@ -1,0 +1,21 @@
+# S2-WV-B23 STATUS (下書き専任, wave-B-23, canon f3blk_00be0000_o2.cpp)
+
+- 開始: 2026-12-07 08:51 JST
+- 候補: 208行 (VA付き206 + データ差異2: Menu/Tile クラスレイアウト)
+- 既着地照合 (実測):
+  - drafted.tsv / MAPPING.md / target_rows.tsv 照合: 6行
+  - implemented_map.json / ROWS.md の implemented・partial 行照合: B114 で71行 (FIN vm-drafts/b114 コミット 969c77f で着地確認)
+  - コード内 VA コメント走査 (全 scratch の .rs): 追加の新規着地なし (ヒット5行は既知分と重複)
+  - be0000 カテゴリB着地33行 (B1-22系) は候補と disjoint (別VA群)
+  - 既着地 合計: 72行 (全てVA行。部分版 00beab90 を含む——B114 で partial として算入済みのため、部分版の事前裁定として記録し本波の対象から除外)
+  - データ差異2行 (Menu/Tile レイアウト) は既着地なし
+- 確定対象: 136件 (VA 134 + データ2)。011797c4 は VA付きデータ行として VA 134件に含む
+- 状態: 本体回収完了 (bodies/ に133件 + データ行)、下書き中 (バッチ1)
+- 下書き完了: 42件 (関数39 + データVA 1 + レイアウト2)、named hold 94件 (named_holds.tsv、行別理由つき)
+- スクラッチテスト: 21 passed / 0 failed。命名 grep 0
+- FIN配置: コミット a86ff72 (wv-b23, fo3_gamebryo_core へ5モジュール、バイト同一確認済み)
+- スコープテスト実行中
+- スコープテスト完了: cargo test -p fo3_gamebryo_core = 1034 passed / 0 failed (doc-tests 0)。再実行なし (1回で全通過)
+- private target 削除済み。クローン git status clean
+- 最終: 候補208 = 既着地72 + 対象136 / 対象136 = 下書き42 + named hold94 (二式一致)
+- 完了: 2026-12-07 09:24 JST

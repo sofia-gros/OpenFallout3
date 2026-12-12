@@ -1,0 +1,24 @@
+# S2-NEXTWAVE-B140 STATUS
+- レーン: B140 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 17:17 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テストはオーナー事前承認済み（2026-11-26 恒常承認＋2026-12-06 11:48）。実行リスク通知が付いても止まらず完遂する。止まる場合は scratch-fallback で完成させる。
+- 対象: typefamily.tsv の B140 バンドル集合から直接抽出 = 587行（全て ledger-S017.tsv、原典ファイル src/f3staging/f3blk_006e0000_o2.cpp）
+  - family: HAND 577 (うち HELD 2) / VTJUMP-DISPATCH 7 / FWD-CALL1 3
+  - GEN-CLEAR: 0行
+- scratch: step2-scratch-nextwave-b140/
+- 進捗: 抽出中。原典本体は f3_decomp/src/f3staging/f3blk_006e0000_o2.cpp (89,564行) に @f3 マーカー付きで存在を確認。
+- トレース完全性チェック: 台帳トレース 587件中、制御構造バランス完全 487件 / 不均衡（喪失性要約）100件。ただし原典本体は f3_decomp の @f3 マーカーから 587/587件を回収済みのため、喪失行も原典本体から実装する（分岐の発明なし）。回収不能行: 0件。
+- HELD行: 006f58d0, 006f7ba0（named-hold として記録）
+- クローン側 exec に実行リスク通知が付いたため scratch-fallback 適用: クローン (vm-drafts/b140) 内では編集・ビルド・git を行わない。本体は scratch 独立クレートで完成させ PLACEMENT.md を作成する。コミットはフォールバックのため scratch 側成果物として記録（クローンへのコミットなし）。
+- 進捗: テスト期待値（トレース/原典本体からのみ作成）を作成中。
+- 実装: 56行（field_ops.rs 24行分 / forward_ops.rs 32行分、パターン共有関数を含む）。部分実装: 0行。
+- named-hold: 531行（行別理由は step2-scratch-nextwave-b140/holds.tsv、HELD 2行含む）
+- 命名規則チェック: 自分の .rs 全体を FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ で grep = 0件
+- テスト: flock 取得待ち（run_tests.sh 実行中、待ち時間を計測して記録する）
+- テスト実測: 25 passed / 0 failed（統合テスト25件を実際に実行して確認。lib内テスト0件・docテスト0件は別枠表示どおり）
+  - 第1回: flock待ち含め1373秒で取得。テスト側のコンパイルエラー25件（テスト関数名と対象関数の同名衝突＋クロージャの二重可変借用）→ テスト側のみ一括修正（実装側の修正なし）
+  - 第2回（再取得1回・上限内）: flock待ち含め1107秒で取得。cargo check --offline --tests 成功、cargo test --offline 全通過
+  - プライベート CARGO_TARGET_DIR は実行後削除済み
+- コミット: scratch-fallback のためクローンへのコミットなし（コーディネーターの FIN レーンが PLACEMENT.md で統合）。成果物は step2-scratch-nextwave-b140/ に保全。
+- 完了: 2026-12-06 18:0x JST

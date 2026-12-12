@@ -1,0 +1,21 @@
+# S2-CK-MOPP-FIX-2 STATUS
+- Task: Verify commit e64b457d44397f978903674b4050b9bdc1454dc0 (branch port/s2-w26, worktree A:\Project\openfo3-s2-w26 on PC) type-checks cleanly, fresh snapshot, WITHOUT editing anything.
+- Started: 2026-12-05 21:43 JST
+- Result: PASS
+- PC archive: A:\tmp\s2ck-moppfix2.tar, size 10147840, SHA256 PC 1fe9441d7d92e60356d8792bcb5368b53332c8ff5a938da2b0f6bee7a4f618cd
+- VM archive SHA256 after scp: 1fe9441d7d92e60356d8792bcb5368b53332c8ff5a938da2b0f6bee7a4f618cd (MATCH)
+- Extracted: 379 files, member-wise with per-member length checks
+- Changed files (git show): crates/fo3_physics/src/mopp/assembler.rs, crates/fo3_physics/src/mopp/mod.rs
+- Blob identity: MATCH both
+  - assembler.rs: PC ls-tree 2d21ac4727c4ed69f08801667f182db28f36e31c = extracted git hash-object 2d21ac4727c4ed69f08801667f182db28f36e31c
+  - mod.rs: PC ls-tree 6dd37cd7e4a1adbbd3152f19cb0a401a8f23c6df = extracted git hash-object 6dd37cd7e4a1adbbd3152f19cb0a401a8f23c6df
+- Check: flock -w 1800 ~/workspace/.cargo-build.lock env CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=<scratch target> cargo check -p fo3_physics (rust 1.99.1)
+- Exit: 0, Finished dev profile in 43.48s
+- Warnings: 5 warnings, all unused_mut in fo3_physics lib:
+  - assembler.rs:1623 let mut low_size
+  - assembler.rs:1642 let mut high_size
+  - assembler.rs:2584 let mut current_info
+  - splitter.rs:62 mut high param (quick_sort_elements)
+  - splitter.rs:1332 mut high param (quick_sort_quad_elements)
+- Log: ~/workspace/openfallout3/step2-scratch-ck-moppfix2/cargo-check.log
+- No edits made.

@@ -1,0 +1,72 @@
+RUN src_f3staging_f3blk_00440000_o2_5_cpp
+REXIT_src_f3staging_f3blk_00440000_o2_5_cpp=0
+RUN src_f3staging_f3blk_00500000_o2_cpp
+REXIT_src_f3staging_f3blk_00500000_o2_cpp=0
+RUN src_f3staging_f3blk_00620000_o2_cpp
+REXIT_src_f3staging_f3blk_00620000_o2_cpp=0
+RUN src_f3staging_f3blk_00740000_o2_cpp
+REXIT_src_f3staging_f3blk_00740000_o2_cpp=0
+RUN src_f3staging_f3blk_00820000_o2_cpp
+REXIT_src_f3staging_f3blk_00820000_o2_cpp=0
+RUN src_f3staging_f3blk_00d20000_o2_cpp
+REXIT_src_f3staging_f3blk_00d20000_o2_cpp=0
+RUN src_f3twins_f001_0_cpp
+REXIT_src_f3twins_f001_0_cpp=0
+RUN src_f3twins_f004_0_cpp
+REXIT_src_f3twins_f004_0_cpp=0
+RUN src_f3twins_small_11060551_18_cpp
+REXIT_src_f3twins_small_11060551_18_cpp=0
+RUN src_f3twins_small_11060551_31_cpp
+REXIT_src_f3twins_small_11060551_31_cpp=0
+RUN src_f3twins_small_11060552_39_cpp
+REXIT_src_f3twins_small_11060552_39_cpp=0
+RUN src_gamebryo2_2_corelibs_nianimation_niboolinterpolator_cpp
+REXIT_src_gamebryo2_2_corelibs_nianimation_niboolinterpolator_cpp=0
+RUN src_havok_physics_collide_shape_hkpshapecontainer_cpp
+REXIT_src_havok_physics_collide_shape_hkpshapecontainer_cpp=0
+RUN src_havok_physics_dynamics_constraint_bilateral_pointtopath_hkppointtopathconstraintdata_cpp
+REXIT_src_havok_physics_dynamics_constraint_bilateral_pointtopath_hkppointtopathconstraintdata_cpp=0
+RUN src_staging_blk_00c00000_o2_cpp
+REXIT_src_staging_blk_00c00000_o2_cpp=0
+RUN src_staging_blk_00cc0000_o2_cpp
+REXIT_src_staging_blk_00cc0000_o2_cpp=0
+RUN_M src_f3staging_f3blk_00440000_o2_2_cpp
+Start-Process : This command cannot be run due to the error: The system cannot find the file specified.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:2 char:6
++ $p = Start-Process -FilePath $Exe -ArgumentList $Rest -NoNewWindow -P ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [Start-Process], InvalidOperationException
+    + FullyQualifiedErrorId : InvalidOperationException,Microsoft.PowerShell.Commands.StartProcessCommand
+ 
+You cannot call a method on a null-valued expression.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:3 char:5
++ if (-not $p.WaitForExit(120000)) { $p.Kill(); exit 3 }
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+REXIT_M_src_f3staging_f3blk_00440000_o2_2_cpp=0
+RUN_M src_f3staging_f3blk_00500000_o2_cpp
+REXIT_M_src_f3staging_f3blk_00500000_o2_cpp=0
+RUN_M src_f3staging_f3blk_00620000_o2_cpp
+Start-Process : This command cannot be run due to the error: The system cannot find the file specified.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:2 char:6
++ $p = Start-Process -FilePath $Exe -ArgumentList $Rest -NoNewWindow -P ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [Start-Process], InvalidOperationException
+    + FullyQualifiedErrorId : InvalidOperationException,Microsoft.PowerShell.Commands.StartProcessCommand
+ 
+You cannot call a method on a null-valued expression.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:3 char:5
++ if (-not $p.WaitForExit(120000)) { $p.Kill(); exit 3 }
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+REXIT_M_src_f3staging_f3blk_00620000_o2_cpp=0
+RUN_M src_f3staging_f3blk_00740000_o2_cpp
+REXIT_M_src_f3staging_f3blk_00740000_o2_cpp=0
+RUN_M src_f3twins_small_11060551_31_cpp
+REXIT_M_src_f3twins_small_11060551_31_cpp=0
+RUN_M src_staging_blk_00cc0000_o2_cpp
+REXIT_M_src_staging_blk_00cc0000_o2_cpp=0

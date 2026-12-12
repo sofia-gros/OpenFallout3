@@ -1,0 +1,18 @@
+# S2-VV-243 STATUS — FINAL
+- Lane: VV-243 fixer, row 004ed800 refresh_actor (f3blk_004e0000_o2.cpp), single RA-237 MISMATCH element only. Base: VV-229 final form (read-only, unedited). Output: ~/workspace/openfallout3/vv-243/crate (all files hand-written as text; no whole-tree copy).
+- Binary md5 self-verified: cca1519163124089e768cfe336c416a5 ✓
+- Self-verification of the claimed difference (canon + binary, not taken on trust):
+  - Canon body tail reads actor->process60 three times: event0 condition, data-block condition, and the flag-call receiver after the data-fetch call returns and its unk04 field checks non-zero.
+  - Binary (own objdump of Fallout3.exe): 0x4edb25 cmp [esi+0x60],0 (tail read 1); 0x4edb6d cmp [esi+0x60],0 (tail read 2); 0x4edb78 call to data fetch; 0x4edb84 cmp [eax+0x4],0; 0x4edb8a mov ecx,[esi+0x60] (tail read 3, receiver), then vtable slot +0x464 call with arg 1. RA-237 claim CONFIRMED.
+  - None handling decided from binary: after the 0x4edb8a load, the original dereferences the receiver's vtable unconditionally, so a null fresh value is crash/UB domain with no defined behavior. Transcription therefore calls the flag setter only when the fresh re-read is Some; None skips it (consistent with the existing null-actor UB hold handling).
+- Fix applied (lib.rs tail block only):
+  - When the second tail condition read is Some, the data fetch returns Some, and unk04 != 0: call process_of(actor) once more (after the data fetch, immediately before the flag call) and pass that fresh value, when Some, to set_proc_flag. Previously the cached second-read value was passed.
+  - process_of doc comment corrected: tail re-reads 2 -> 3.
+  - Diff vs VV-229 lib.rs contains only: header lane note, the doc-comment correction, and the tail block above. No other element touched (difference groups (1)-(8),(10) and UB handling unchanged).
+- Tests (flock -w 1800 ~/workspace/.cargo-build.lock, CARGO_BUILD_JOBS=2, dedicated CARGO_TARGET_DIR per tree, targets deleted after; logs in ~/workspace/openfallout3/vv-243/logs/):
+  - Fixed crate: 12 passed / 0 failed (existing 10 all still pass + 2 new).
+  - New discrimination test tail_flag_uses_process_reread_after_data_fetch: process reads queued 50,50,50 then 99 across the data fetch; asserts process_of total calls == 4 and the flag lands on 99 (not 50).
+  - New test tail_flag_skipped_when_reread_process_is_none: fresh re-read None -> no flag call, calls == 4.
+  - Discrimination on pre-fix form (scratch-old copy with the tail block reverted, mutant kept in scratch only): 10 passed / 2 failed — both new tests fail with process_of calls left:3 vs right:4, exactly the missing re-read. Logs: logs/scratch-old-test.log, logs/vv243-test.log.
+- Hold: none new. The pre-existing null-actor UB hold recorded in VV-229/RA-237 is unchanged; the fresh-None case above falls in the same UB domain and is documented in a code comment.
+- No ledger flip, no PC use, no key material touched. Re-verification is a separate RA lane's job.

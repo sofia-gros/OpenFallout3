@@ -1,0 +1,22 @@
+# S2-BATCH-N3D STATUS
+- Started: 2026-12-06 (lane)
+- Tip: 017d71f112719e3d24727b529afe70a0895c2018
+- Stage: STARTED - creating scratch, checking records
+- Pre-checks DONE: FROM total=5872, G348=1, G345=9 (match coordinator). All 6 rows field1==VA, field5==関数がない未実装 verified.
+- UNPROVEN-MARKER GATE: PASS - no unproven/modelled/not-element-proven/spot-check markers on the 6 rows in RA-N3D, RA-N3D-2, or STEP2 N3-D entries; only the two coordinator-accepted pin limits (D-5 bounds-growth unreachable single-threaded; D-3 second teardown always dead), both RA-verified - non-blocking.
+- Stage: SNAPSHOT - creating git archive on PC
+- Snapshot: PC git archive of 017d71f at A:\tmp\s2-batch-n3d.tar (PC HEAD verified 017d71f, clean), scp transferred (inline quoted options), waited for completion.
+- PC SHA-256: 8E8F35BE0F29F0136BC01774F366FFBD61EE15E52F84364B68375A0FA483C818
+- VM SHA-256: 8e8f35be0f29f0136bc01774f366ffbd61ee15e52f84364b68375a0fa483c818 - MATCH expected exactly. Size 16578560 both sides.
+- Extracted; all mtimes reset to now.
+- Blob checks: LF-normalized git blob hashes MATCH: bhk b19d05bbb467a211edac3a2113609ccfcbea5790, ni 0f14bd69104ec7c46e2a3f9ce854d2a67fbcd5a5.
+- Stage: VM TESTS running
+- VM tests: cargo test -p fo3_nif = 199 passed / 0 failed AND cargo test -p fo3_gamebryo_core = 564 passed / 0 failed, exactly (doc-tests 0/0 each). Log: step2-scratch-batch-n3d/test.log
+- Stage: FLIPS
+- Flips DONE (backups <name>.bak-batch-n3d per ledger; field1==VA and field5==関数がない未実装 re-verified at edit time; only field 5 set to 合格):
+  - ledger-G348.tsv:276 VA 00919300, :319 VA 0092c980, :328 VA 0092da70, :335 VA 009301d0 (G348 1->5)
+  - ledger-G345.tsv:312 VA 0085d030, :374 VA 00ad3ea0 (G345 9->11)
+- Post-flip proof: full census over all 435 ledgers = 5,878 exactly. Diff vs backups: exactly the 6 lines changed, field 5 only, all other fields byte-identical, line counts unchanged.
+- Snapshot target dir + extracted src cleaned up; archive + test.log kept in step2-scratch-batch-n3d/.
+- STEP2-STATUS.md not edited (coordinator records landing).
+- Stage: COMPLETE - PASS

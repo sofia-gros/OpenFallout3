@@ -1,0 +1,19 @@
+# S2-NEXTWAVE-B111-FIN — STATUS: COMPLETE (着地済み・B111テスト 9/9 通過。クレート全体では既存 hk_string_ptr テスト1件失敗あり・本レーン無関係)
+- Lane: B111 統合フィニッシャー (FIN2 標準形式、VM 側のみ、PC 全面禁止・ゲーム中)
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テストはオーナー事前承認済み (2026-11-26 恒常 + 2026-12-06「すすめてていいよ」)。実行リスク通知でも止まらない。
+- 運用モード: 下書き最大化。flip なし、台帳 TSV 書き換えなし。
+- 対象: B111 全237行 (実装49 + 部分188 / 保留0)。部分188は名前つきシーム委譲の部分着地、検証フェーズで本体トレース確定が必要。
+- scratch: ~/workspace/openfallout3/step2-scratch-nextwave-b111/ (PLACEMENT.md 正典: crates/fo3_ui、core/cmp/extra/partial_01..08/tests)
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b111 (branch nextwave-b111-draft、既存・クリーン、base da77641 を確認)
+- 命名grep (配置前): scratch .rs 全体を FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ で grep → 0件 (grep exit 1)。判定理由記録不要分 (ヒット自体なし)。
+- 配置完了: 12ファイル (nw_b111_core/cmp/extra/partial_01..08/tests) を crates/fo3_ui/src/ へ配置、全件 cmp+sha256 でバイト同一を確認。意味変更調整: なし (use パスは crate::nw_b111_* でそのまま有効)。lib.rs へ PLACEMENT.md どおり登録行を追加 (唯一の lib.rs 編集)。
+- 先行ローカルコミット済み: d850234 "NEXTWAVE B111 draft: land 237 rows (49 impl + 188 partial) into fo3_ui" (13 files, 1671 insertions)。push なし。
+- flock run1: 待ち 824.2秒 (WAIT_START 1796545136.783 → LOCK_ACQUIRED 1796545961.002) で取得したが、内側 bash に cargo の PATH (/home/hatch/.rustup/toolchains/1.99.1-.../bin) が無く "cargo: command not found" CHECK_EXIT 127 / TEST_EXIT 127。コードのエラーではなく実行環境の PATH 欠落。scratch の run_tests.sh と同じ PATH 設定で再取得1回のみ再実行する (再取得上限1回の範囲内)。
+- flock run2: 待ち 1587.1秒 (WAIT_START 1796546019.275 → LOCK_ACQUIRED 1796547606.340)。同一 flock 内で check→test 連続実行。ログ: ~/workspace/openfallout3/b111-fin-test2.log (run1 ログ: b111-fin-test.log)
+- テスト実測 run2: cargo check --offline --tests -p fo3_ui → CHECK_EXIT 0。cargo test --offline -p fo3_ui → 実際に 459件実行: 458 passed / 1 failed, TEST_EXIT 101。
+  - B111 分: nw_b111_tests 9件全て ok (comparators/counts/angle_644100/extra_small_rows/indexed_store_649bf0/grid_permute_640000/level_progress_and_allowed/op_order_and_gates/small_predicates) — scratch 実測 9/0 と一致を確認。
+  - 失敗1件: hk_string_ptr::tests::assign_returns_the_holder_itself (crates/fo3_ui/src/hk_string_ptr.rs:108、ポインタ値が 1 だけ違うアサーション)。本レーンが一切触っていない既存ファイルの既存テストで、B111 追加モジュールとは無関係。再取得上限 (1回) を使い切っているため再実行はしていない。ベース側の既存失敗として親へ報告する。
+- プライベート CARGO_TARGET_DIR (~/workspace/openfallout3/b111-fin-target) は実行後削除済み。
+- 着地行数: 全237行 (実装49 + 部分188 / 保留0)。部分188は名前つきシーム委譲の部分着地で、検証フェーズで本体トレース確定が必要。
+- コミット: d8502341d823a070d143db28a65228433b181fe0 (branch nextwave-b111-draft、ローカルのみ・push なし、作業ツリークリーン)
+- 台帳 TSV 書き換え・flip: なし。

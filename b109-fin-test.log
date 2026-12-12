@@ -1,0 +1,7 @@
+LOCKED
+lock acquired at 1796545841
+bash: line 3: cargo: command not found
+CHECK_EXIT=127
+bash: line 4: cargo: command not found
+TEST_EXIT=127
+FLOCK_RC=0 WALL_START=1796545036 END=1796545841

@@ -1,0 +1,7 @@
+[package]
+name = "fo3_spine"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+fo3_retain = { path = "../fo3_retain" }

@@ -1,0 +1,34 @@
+HDR bss=3072 tls=1024 regions=4 snap=6291472
+ROW 00bb6030 関数がない未実装
+CASE 00bb6030_0 target=00bb6030 cw=007f
+RET eax=c9be1ec6 edx=00000000
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 c61ebec9
+TIME 00bb6030_0 call_ns=500 case_ns=2564600
+ENDCASE
+CASE 00bb6030_1 target=00bb6030 cw=007f
+RET eax=c9be1ec6 edx=00000000
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 c61ebec9
+TIME 00bb6030_1 call_ns=200 case_ns=223000
+ENDCASE
+CASE 00bb6030_2 target=00bb6030 cw=007f
+RET eax=c9be1ec6 edx=00000000
+GB _fnv_particle_shader_renderer_level ef428cac
+GB DAT_012007b8 c61ebec9
+TIME 00bb6030_2 call_ns=200 case_ns=184900
+ENDCASE
+CASE 00bb6030_3 target=00bb6030 cw=007f
+RET eax=00000028 edx=00000000
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 28000000
+WR bss 1024 1 28 
+WRSUM bss 1 1
+TIME 00bb6030_3 call_ns=200 case_ns=188700
+ENDCASE
+CASE 00bb6030_4 target=00bb6030 cw=007f
+RET eax=0a1fa17f edx=00000000
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 7fa11f0a
+TIME 00bb6030_4 call_ns=100 case_ns=180500
+ENDCASE

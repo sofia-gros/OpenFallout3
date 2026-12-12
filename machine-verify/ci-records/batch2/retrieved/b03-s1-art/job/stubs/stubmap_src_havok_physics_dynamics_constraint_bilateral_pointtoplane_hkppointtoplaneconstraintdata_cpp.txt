@@ -1,0 +1,6 @@
+F 0 4 ?IsTransformValid@Transform@@QAE?AUValidationResult@@M@Z
+F 1 8 ?SetTransformedPosition@Pos_d847c0@fnv_00d847c0@@QAEXABUTrans_d847c0@2@ABUVec_d849a0@2@@Z
+F 2 8 ?setRotatedInverseDir@Out_d847c0@fnv_00d847c0@@QAEXABURot_d849a0@2@ABUVec_d849a0@2@@Z
+F 3 0 _FUN_00d21a60
+A bss 1024
+A tls 1024

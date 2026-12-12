@@ -1,0 +1,606 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+    Checking cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+    Checking simd-adler32 v0.3.10
+   Compiling thiserror v2.0.21
+    Checking adler2 v2.0.1
+   Compiling version_check v0.9.5
+   Compiling slotmap v1.1.1
+    Checking miniz_oxide v0.9.1
+    Checking core_detect v1.0.0
+    Checking simdutf8 v0.1.5
+    Checking scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000c/crates/fo3_esm)
+    Checking glam v0.29.3
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Checking fo3_gamebryo_core v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000c/crates/fo3_gamebryo_core)
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m04.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m05.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m05.rs:5:5
+  |
+5 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m08.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m08.rs:5:5
+  |
+5 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m09.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m09.rs:5:5
+  |
+5 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p03.rs:3:5
+  |
+3 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p03.rs:4:5
+  |
+4 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p04.rs:3:5
+  |
+3 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p08.rs:3:5
+  |
+3 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p08.rs:4:5
+  |
+4 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: value assigned to `world` is never read
+    --> crates/fo3_gamebryo_core/src/geometry.rs:1081:29
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (lib) generated 13 warnings (run `cargo fix --lib -p fo3_gamebryo_core` to apply 12 suggestions)
+warning: value captured by `made` is never read
+  --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_c.rs:39:9
+   |
+39 |         made += 1;
+   |         ^^^^
+   |
+   = help: did you mean to capture by reference instead?
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `made` is never read
+  --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_c.rs:39:9
+   |
+39 |         made += 1;
+   |         ^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: unused variable: `made`
+  --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_c.rs:37:9
+   |
+37 |     let mut made = 0;
+   |         ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_made`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (test "reatk_b1_460000c_trace_expectations_c") generated 3 warnings (run `cargo fix --test "reatk_b1_460000c_trace_expectations_c" -p fo3_gamebryo_core` to apply 1 suggestion)
+warning: value captured by `state_calls` is never read
+   --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_b.rs:110:35
+    |
+110 |         state: Box::new(move || { state_calls += 1; 0 }),
+    |                                   ^^^^^^^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `state_calls` is never read
+   --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_b.rs:110:35
+    |
+110 |         state: Box::new(move || { state_calls += 1; 0 }),
+    |                                   ^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `state_calls`
+   --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_b.rs:108:9
+    |
+108 |     let mut state_calls = 0;
+    |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_state_calls`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (test "reatk_b1_460000c_trace_expectations_b") generated 3 warnings (run `cargo fix --test "reatk_b1_460000c_trace_expectations_b" -p fo3_gamebryo_core` to apply 1 suggestion)
+warning: unused variable: `header`
+    --> crates/fo3_gamebryo_core/src/bs_simple_array_dtors.rs:1154:30
+     |
+1154 |     fn recording_entry_a_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+     |                              ^^^^^^ help: if this is intentional, prefix it with an underscore: `_header`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `header`
+    --> crates/fo3_gamebryo_core/src/bs_simple_array_dtors.rs:1158:30
+     |
+1158 |     fn recording_entry_b_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+     |                              ^^^^^^ help: if this is intentional, prefix it with an underscore: `_header`
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+  --> crates/fo3_gamebryo_core/src/reserved_noops.rs:41:51
+   |
+41 |         assert!(RESERVED_NOOPS.iter().all(|&slot| slot == reserved_noop));
+   |                                                   ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the address of the same function can vary between different codegen units
+   = note: furthermore, different functions could have the same address after being merged together
+   = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+   = note: `#[warn(unpredictable_function_pointer_comparisons)]` on by default
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+   |
+41 -         assert!(RESERVED_NOOPS.iter().all(|&slot| slot == reserved_noop));
+41 +         assert!(RESERVED_NOOPS.iter().all(|&slot| std::ptr::fn_addr_eq(slot, reserved_noop as fn())));
+   |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:184:61
+    |
+184 |         assert!(GAMEBRYO_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+    |                                                             ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+184 -         assert!(GAMEBRYO_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+184 +         assert!(GAMEBRYO_STDCALL_NOOPS_2.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_2 as fn(i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:185:61
+    |
+185 |         assert!(GAMEBRYO_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+    |                                                             ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+185 -         assert!(GAMEBRYO_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+185 +         assert!(GAMEBRYO_STDCALL_NOOPS_4.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_4 as fn(i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:186:60
+    |
+186 |         assert!(STAGING_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+186 -         assert!(STAGING_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+186 +         assert!(STAGING_STDCALL_NOOPS_1.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_1 as fn(i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:187:60
+    |
+187 |         assert!(STAGING_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+187 -         assert!(STAGING_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+187 +         assert!(STAGING_STDCALL_NOOPS_4.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_4 as fn(i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:188:60
+    |
+188 |         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+188 -         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+188 +         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_5 as fn(i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:189:60
+    |
+189 |         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+189 -         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+189 +         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_6 as fn(i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:190:60
+    |
+190 |         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+190 -         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+190 +         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_7 as fn(i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:191:60
+    |
+191 |         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+191 -         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+191 +         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_8 as fn(i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:194:26
+    |
+194 |             .all(|&slot| slot == stdcall_noop_11));
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+194 -             .all(|&slot| slot == stdcall_noop_11));
+194 +             .all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_11 as fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_gamebryo_core` (lib test) generated 25 warnings (13 duplicates) (run `cargo fix --lib -p fo3_gamebryo_core --tests` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 40.35s
+CHECK_EXIT=0
+   Compiling cfg-if v1.0.5
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling crc32fast v1.5.6
+   Compiling miniz_oxide v0.9.1
+   Compiling simdutf8 v0.1.5
+   Compiling scopeguard v1.2.0
+   Compiling core_detect v1.0.0
+   Compiling flate2 v1.1.11
+   Compiling encoding_rs v0.8.44
+   Compiling thiserror v2.0.21
+   Compiling byteorder v1.5.1
+   Compiling slotmap v1.1.1
+   Compiling glam v0.29.3
+   Compiling fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000c/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling fo3_gamebryo_core v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000c/crates/fo3_gamebryo_core)
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m04.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m05.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m05.rs:5:5
+  |
+5 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m08.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m08.rs:5:5
+  |
+5 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m09.rs:4:5
+  |
+4 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/m09.rs:5:5
+  |
+5 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p03.rs:3:5
+  |
+3 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p03.rs:4:5
+  |
+4 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p04.rs:3:5
+  |
+3 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p08.rs:3:5
+  |
+3 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_460000c/p08.rs:4:5
+  |
+4 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+
+warning: value assigned to `world` is never read
+    --> crates/fo3_gamebryo_core/src/geometry.rs:1081:29
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+warning: `fo3_gamebryo_core` (lib) generated 13 warnings (run `cargo fix --lib -p fo3_gamebryo_core` to apply 12 suggestions)
+warning: value captured by `made` is never read
+  --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_c.rs:39:9
+   |
+39 |         made += 1;
+   |         ^^^^
+   |
+   = help: did you mean to capture by reference instead?
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `made` is never read
+  --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_c.rs:39:9
+   |
+39 |         made += 1;
+   |         ^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: unused variable: `made`
+  --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_c.rs:37:9
+   |
+37 |     let mut made = 0;
+   |         ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_made`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (test "reatk_b1_460000c_trace_expectations_c") generated 3 warnings (run `cargo fix --test "reatk_b1_460000c_trace_expectations_c" -p fo3_gamebryo_core` to apply 1 suggestion)
+warning: value captured by `state_calls` is never read
+   --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_b.rs:110:35
+    |
+110 |         state: Box::new(move || { state_calls += 1; 0 }),
+    |                                   ^^^^^^^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `state_calls` is never read
+   --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_b.rs:110:35
+    |
+110 |         state: Box::new(move || { state_calls += 1; 0 }),
+    |                                   ^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `state_calls`
+   --> crates/fo3_gamebryo_core/tests/reatk_b1_460000c_trace_expectations_b.rs:108:9
+    |
+108 |     let mut state_calls = 0;
+    |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_state_calls`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (test "reatk_b1_460000c_trace_expectations_b") generated 3 warnings (run `cargo fix --test "reatk_b1_460000c_trace_expectations_b" -p fo3_gamebryo_core` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 38.45s
+     Running tests/reatk_b1_460000c_trace_expectations_a.rs (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000c-target/debug/deps/reatk_b1_460000c_trace_expectations_a-a6058ff6447eb8d7)
+
+running 23 tests
+test a0_update_progress_applies_scaled_time ... ok
+test a0_update_zero_time_stops_anim ... ok
+test ab0_no_root_returns_object_unchanged ... ok
+test acf0_applies_property_only_to_geometry_without_one ... ok
+test ae0_no_pending_no_critical_section ... ok
+test ae0_query_cleanup_releases_inner_and_clears ... ok
+test ba0_model_builds_sequences_and_marks_user ... ok
+test ba0_no_model_not_ready ... ok
+test c490_ctor_order_and_fields ... ok
+test c660_ctor_defaults ... ok
+test c9b0_set_color_fills_eight_slots_notifies_and_culls ... ok
+test ce0_spread_sets_own_chain_and_recurses_only_on_sentinel ... ok
+test d0_property_cleared_only_for_matching_rtti ... ok
+test d400_armor_percentage_rounds_up ... ok
+test e750_kind_counts ... ok
+test ed10_relevant_found_then_cancelled_by_matching_change ... ok
+test ab0_attach_node_children_last_result_wins ... ok
+test ee00_cached_weight_returned_without_recompute ... ok
+test ed10_second_pass_positive_change ... ok
+test ee00_container_entry_combines_delta ... ok
+test f4b0_matching_type_sets_result_and_restarts_on_flag ... ok
+test f4b0_param_guards ... ok
+test ee00_entry_only_armor_worn_reduces_count ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reatk_b1_460000c_trace_expectations_b.rs (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000c-target/debug/deps/reatk_b1_460000c_trace_expectations_b-abbb2301f9e7e2f8)
+
+running 19 tests
+test c0_remove_named_child ... ok
+test c0_prefix_match_recurses ... ok
+test b0_process_graph_activates_matching_and_drains_pending ... ok
+test ce0_equip_first_matching_slot ... ok
+test d230_box_corners_and_sign_vertices ... ok
+test dd50_write_block_counts_items_and_patches ... ok
+test ed0_active_sequence_state_2_or_5_returns_early ... ok
+test ed0_input_moves_to_output_and_new_entry_created ... ok
+test d800_scale_fills_vertices_from_table ... ok
+test f050_value_skips_quest_and_caps ... ok
+test f0_load_parts_queued_and_direct ... ok
+test f350_processes_matching_type_only ... ok
+test m8620_creates_material_with_colors_and_applies ... ok
+test fa70_container_pass_then_entry_pass ... ok
+test p1190_shutdown_sequence ... ok
+test p8350_find_and_hide_clears_cache ... ok
+test p8350_no_extra_no_cache_returns_false ... ok
+test t1020_release_finds_key_and_removes ... ok
+test t1020_release_recurses_children_when_kind_zero ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reatk_b1_460000c_trace_expectations_c.rs (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000c-target/debug/deps/reatk_b1_460000c_trace_expectations_c-7f6a4e8466deeb06)
+
+running 24 tests
+test a850_weld_copies_nearest_normal ... ok
+test a850_same_geometry_rejected ... ok
+test ab0_process_list_removes_flagged ... ok
+test ab0_empty_list_no_critical_section ... ok
+test c70_register_creates_entry_and_clones ... ok
+test c70_register_null_form_does_nothing ... ok
+test c7_mode3_notifies_when_check_a_true ... ok
+test c7_set_idle_increments_and_activates ... ok
+test c7_set_idle_null_clears_state ... ok
+test e210_armor_with_flagged_extra_found ... ok
+test ef0_build_sequence_happy_path ... ok
+test ef0_missing_model_or_actor_returns_none ... ok
+test c70_second_clone_chains_previous_holder ... ok
+test f1_worn_weight_sums_matching ... ok
+test f2_reset_copies_previous_when_actor_present ... ok
+test f70_both_inside_returns_false ... ok
+test f70_diagonal_crossing_picks_near_intersect ... ok
+test f70_segment_outside_returns_false ... ok
+test f70_vertical_segment_enters_at_bottom ... ok
+test fd0_init_zeroes_and_sets_field ... ok
+test n9_octahedron_geometry ... ok
+test s90_active_state_blocks_with_log ... ok
+test s90_free_special_moves_input_to_output ... ok
+test ca0_load_entry_sets_transform_and_mode ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_EXIT=0

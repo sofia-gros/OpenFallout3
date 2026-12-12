@@ -1,0 +1,86 @@
+RUN src_f3staging_f3blk_00400000_o2_cpp
+REXIT_src_f3staging_f3blk_00400000_o2_cpp=0
+RUN src_f3staging_f3blk_00600000_o2_cpp
+REXIT_src_f3staging_f3blk_00600000_o2_cpp=0
+RUN src_f3staging_f3blk_00720000_o2_cpp
+REXIT_src_f3staging_f3blk_00720000_o2_cpp=0
+RUN src_f3staging_f3blk_00780000_o2_cpp
+REXIT_src_f3staging_f3blk_00780000_o2_cpp=0
+RUN src_f3staging_f3blk_00a20000_o2_cpp
+Start-Process : This command cannot be run due to the error: The system cannot find the file specified.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:2 char:6
++ $p = Start-Process -FilePath $Exe -ArgumentList $Rest -NoNewWindow -P ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [Start-Process], InvalidOperationException
+    + FullyQualifiedErrorId : InvalidOperationException,Microsoft.PowerShell.Commands.StartProcessCommand
+ 
+You cannot call a method on a null-valued expression.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:3 char:5
++ if (-not $p.WaitForExit(120000)) { $p.Kill(); exit 3 }
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+REXIT_src_f3staging_f3blk_00a20000_o2_cpp=0
+RUN src_f3staging_f3blk_00ac0000_o2_cpp
+REXIT_src_f3staging_f3blk_00ac0000_o2_cpp=0
+RUN src_f3staging_f3blk_00be0000_o2_cpp
+REXIT_src_f3staging_f3blk_00be0000_o2_cpp=0
+RUN src_f3staging_f3blk_00d00000_o2_cpp
+REXIT_src_f3staging_f3blk_00d00000_o2_cpp=0
+RUN src_f3twins_f002_0_cpp
+REXIT_src_f3twins_f002_0_cpp=0
+RUN src_f3twins_f002_1_cpp
+REXIT_src_f3twins_f002_1_cpp=0
+RUN src_f3twins_small_11060551_30_cpp
+REXIT_src_f3twins_small_11060551_30_cpp=0
+RUN src_f3twins_small_11060552_46_cpp
+REXIT_src_f3twins_small_11060552_46_cpp=0
+RUN src_gamebryo2_2_corelibs_nianimation_nibsplinetransforminterpolator_cpp
+REXIT_src_gamebryo2_2_corelibs_nianimation_nibsplinetransforminterpolator_cpp=0
+RUN src_gamebryo2_2_corelibs_nianimation_nipathinterpolator_cpp
+REXIT_src_gamebryo2_2_corelibs_nianimation_nipathinterpolator_cpp=0
+RUN src_gamebryo2_2_corelibs_nimain_nialphaproperty_cpp
+REXIT_src_gamebryo2_2_corelibs_nimain_nialphaproperty_cpp=0
+RUN src_havok_physics_dynamics_constraint_chain_hingelimits_hkphingelimitsdata_cpp
+REXIT_src_havok_physics_dynamics_constraint_chain_hingelimits_hkphingelimitsdata_cpp=0
+RUN src_staging_blk_00a80000_o2_cpp
+REXIT_src_staging_blk_00a80000_o2_cpp=0
+RUN src_staging_blk_00d20000_o2_cpp
+REXIT_src_staging_blk_00d20000_o2_cpp=0
+RUN_M src_f3staging_f3blk_00600000_o2_cpp
+REXIT_M_src_f3staging_f3blk_00600000_o2_cpp=0
+RUN_M src_f3staging_f3blk_00700000_o2_cpp
+Start-Process : This command cannot be run due to the error: The system cannot find the file specified.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:2 char:6
++ $p = Start-Process -FilePath $Exe -ArgumentList $Rest -NoNewWindow -P ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [Start-Process], InvalidOperationException
+    + FullyQualifiedErrorId : InvalidOperationException,Microsoft.PowerShell.Commands.StartProcessCommand
+ 
+You cannot call a method on a null-valued expression.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:3 char:5
++ if (-not $p.WaitForExit(120000)) { $p.Kill(); exit 3 }
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+REXIT_M_src_f3staging_f3blk_00700000_o2_cpp=0
+RUN_M src_f3staging_f3blk_00720000_o2_cpp
+REXIT_M_src_f3staging_f3blk_00720000_o2_cpp=0
+RUN_M src_f3staging_f3blk_00780000_o2_cpp
+Start-Process : This command cannot be run due to the error: The system cannot find the file specified.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:2 char:6
++ $p = Start-Process -FilePath $Exe -ArgumentList $Rest -NoNewWindow -P ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [Start-Process], InvalidOperationException
+    + FullyQualifiedErrorId : InvalidOperationException,Microsoft.PowerShell.Commands.StartProcessCommand
+ 
+You cannot call a method on a null-valued expression.
+At D:\a\OpenFallout3\OpenFallout3\canon-records\tools\run_guard.ps1:3 char:5
++ if (-not $p.WaitForExit(120000)) { $p.Kill(); exit 3 }
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+REXIT_M_src_f3staging_f3blk_00780000_o2_cpp=0

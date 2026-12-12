@@ -1,0 +1,19 @@
+HDR bss=452608 tls=17408 regions=4 snap=6765520
+ROW 004d3ba0 関数がない未実装
+CASE 004d3ba0_0 target=004d3ba0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 004d3ba0_0 call_ns=900 case_ns=3012200
+ENDCASE
+CASE 004d3ba0_1 target=004d3ba0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 004d3ba0_1 call_ns=300 case_ns=492300
+ENDCASE
+CASE 004d3ba0_2 target=004d3ba0 cw=007f
+RET eax=00000020 edx=00000000
+TIME 004d3ba0_2 call_ns=200 case_ns=416800
+ENDCASE
+ROW 004d7360 関数がない未実装
+CASE 004d7360_0 target=004d7360 cw=007f
+RET eax=00000000 edx=00000000
+TIME 004d7360_0 call_ns=300 case_ns=414700
+ENDCASE

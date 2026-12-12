@@ -1,0 +1,13 @@
+# S2-REATK-B1-12D STATUS (f3blk_00500000, body_lines>500 band) — DONE
+- Window: 2026-12-07 01:37 JST start; VM only.
+- Targets: 8 rows (body_lines>500): 0051d140(539), 00508630(548), 00514740(579), 0050db30(608), 00512c90(609), 00505020(721), 00517950(772), 0051af10(1215); total 5591 body lines.
+- Volume rule: smallest-first cumulative ~11000 -> all 8 taken (5591 total), 0 rows returned as named-hold from this band.
+- Overlap: mechanically verified all 8 absent from drafted.tsv of parent(13)+a(69)+b(58)+b2(5)+c(34)=179 rows. With 12c2's 1 row (per brief) the block totals 188/188.
+- Drafted: all 8 (drafted.tsv in scratch). Fidelity: 00514740/00512c90 exact; 0050db30 full operator logic (tokenizer seam); 00508630 full trace (globals/callees seams); 00505020 all 25 chunk cases; 00517950 reference types 3/50/53 + framework (rest seam-held); 0051d140 dispatch skeleton (rest seam-held); 0051af10 count-write + completion check (per-type encode seam-held). All holds/seams/UB notes in MAPPING.md.
+- Intermediate checkpoint (Window 121): cargo check --offline --tests inside flock: GREEN on first acquisition (0 type errors, 0 re-acquisitions for type errors).
+- Final test: cargo test --offline inside flock: test.log line "test result: ok. 11 passed; 0 failed". Private CARGO_TARGET_DIR under scratch, deleted after use.
+- flock: request and acquisition both logged in flock.log (req 2026-12-06T16:40:20Z, immediate acquisition, wait ~0s; test run same pattern).
+- Test-expectation re-derivation due to expectation error: NONE (expectations derived in MAPPING.md before tests, self-verified, no expectation-driven re-run).
+- Naming grep: FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ identifier patterns in own .rs files: 0 hits (hex addresses in comments only, as evidence).
+- Placement: fo3_script in BASE (verified present); see PLACEMENT.md.
+- Scratch: ~/workspace/openfallout3/step2-scratch-reatk-b1-500000d/ (crate/, MAPPING.md, PLACEMENT.md, drafted.tsv, test.log, flock.log).

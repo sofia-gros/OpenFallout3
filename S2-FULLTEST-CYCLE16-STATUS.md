@@ -1,0 +1,25 @@
+# S2 FULLTEST CYCLE16 — 全体ビルド＋全体テスト（PC・ウィンドウ非表示）
+
+- 状態: 完了（新規失敗0件）
+- 開始: 2026-12-06 21:49 JST
+- 終了: 2026-12-06 22:02:54（PC 側実行区間 21:50:25–22:02:54）
+- 対象コミット: 417d80bcb03b6c9fce3ddf5c778576a362474e5e（CYCLE11–15 と同一 HEAD、実測確認）。作業ツリーに未コミット/未追跡 51件あり（触らず、スナップショットは HEAD から取得）
+- 前サイクル掃除: A:\tmp\fulltest-cycle15 削除済み
+- ディスク開始時: C: 空き 32.74 GB（30GB下限は割っていないため掃除なし）/ A: 空き 36.05 GB
+- メモリ開始時: 使用率 38.3%
+- スナップショット: A:\tmp\fulltest-cycle16（git archive HEAD、489ファイル、mtime リセット済み）
+- 実行: schtasks MuseFulltestC16（/IT なし＝セッション0・ウィンドウ非表示）で実行、終了後にタスク削除済み（Query で不存在を確認）
+- ビルド開始: 2026-12-06 21:50:25（PC 時計）
+- ビルド: 成功（BUILD_EXIT=0、21:51:50 終了、所要 1m25s、コンパイルエラー 0件）
+- テスト: 完走（TEST_EXIT=0、22:02:54 終了、所要 11m04s）— 3,028 passed / 0 failed / 2 ignored（総数 3,030）。CYCLE11–15 と完全同一の結果（同一 HEAD のため想定通り）
+- 失敗全件リスト: 新規失敗0件（失敗なし）
+- 観測項目:
+  - ① `playercam_probe::probe_megaton_runtime_sim`（fo3_viewer）= **ok（passed）**。修正済みコード（417d80b）での連続通過が CYCLE11–15 の5回に続き CYCLE16 も pass で **6サイクル連続**。当該バイナリは 53 passed / 0 failed / 1 ignored（finished in 289.57s）
+  - ② `hk_string_ptr::tests::assign_returns_the_holder_itself` = ok（統合ツリーで16サイクル連続 passed）
+  - ③ fo3_vfs `test_dump_dialog_menu` = ok（PC 実データパスあり、CYCLE1–15 と同じ既知の環境差）
+- メモリ最大値: 51.1%（VM 側から定期観測した最大値。開始時 38.3%、85% に接近せず、JOBS=6 を全程維持）
+- ディスク終了時: C: 空き 32.74 GB / A: 空き 31.95 GB
+- 後片付け: schtasks MuseFulltestC16 削除済み。ログは ~/workspace/openfallout3/fulltest-cycle16/{build.log,test.log,status.txt} に保存（runner16.ps1・setup16.ps1・probe16.ps1・mem16.ps1・mem_samples.txt も同梱）
+- 統合ツリーへの変更・コミット・push・exe ビルド: なし
+- 方式: git archive HEAD → A:\tmp\fulltest-cycle16\ 展開、全ファイル mtime リセット、CARGO_TARGET_DIR=スナップショット内 target、CARGO_BUILD_JOBS=6
+- 実行: schtasks（/IT なし＝セッション0・ウィンドウ非表示）、cargo は cmd.exe 経由（set VAR=6&& 形式）、cargo.exe は C:\Users\metal\.cargo\bin\cargo.exe

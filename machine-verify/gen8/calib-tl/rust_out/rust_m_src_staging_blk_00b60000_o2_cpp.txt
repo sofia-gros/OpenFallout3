@@ -1,0 +1,72 @@
+HDR side=rust
+ROW 00b6fd10 GEN
+CASE m00b6fd10_01 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+TIME m00b6fd10_01 call_ns=5628615 case_ns=20702025
+ENDCASE
+CASE m00b6fd10_02 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 1 01
+WRSUM arena 1 1
+TIME m00b6fd10_02 call_ns=5551648 case_ns=79453353
+ENDCASE
+CASE m00b6fd10_03 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 ff ff ff ff
+WRSUM arena 4 1
+TIME m00b6fd10_03 call_ns=3579406 case_ns=18677995
+ENDCASE
+CASE m00b6fd10_04 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 1 07
+WRSUM arena 1 1
+TIME m00b6fd10_04 call_ns=5600993 case_ns=18976965
+ENDCASE
+CASE m00b6fd10_05 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 109 3 00 00 00
+WRSUM arena 3 1
+TIME m00b6fd10_05 call_ns=7930962 case_ns=80983290
+ENDCASE
+CASE m00b6fd10_06 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 01 00 00 00
+WRSUM arena 4 1
+TIME m00b6fd10_06 call_ns=5484829 case_ns=18550905
+ENDCASE
+CASE m00b6fd10_07 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 ff ff ff ff
+WRSUM arena 4 1
+TIME m00b6fd10_07 call_ns=67385766 case_ns=83472790
+ENDCASE
+CASE m00b6fd10_08 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 07 00 00 00
+WRSUM arena 4 1
+TIME m00b6fd10_08 call_ns=5637117 case_ns=22478063
+ENDCASE
+CASE m00b6fd10_09 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 00 00 00 00
+WRSUM arena 4 1
+TIME m00b6fd10_09 call_ns=67691015 case_ns=82767891
+ENDCASE
+CASE m00b6fd10_10 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 01 00 00 00
+WRSUM arena 4 1
+TIME m00b6fd10_10 call_ns=5595825 case_ns=17266915
+ENDCASE
+CASE m00b6fd10_11 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 ff ff ff ff
+WRSUM arena 4 1
+TIME m00b6fd10_11 call_ns=5911239 case_ns=86231634
+ENDCASE
+CASE m00b6fd10_12 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 07 00 00 00
+WRSUM arena 4 1
+TIME m00b6fd10_12 call_ns=67774991 case_ns=89376307
+ENDCASE

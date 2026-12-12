@@ -1,0 +1,19 @@
+# S2-BATCH-SYNTAX-B4-FIX STATUS
+- Lane: PC batch flip for SYNTAX-B4 fix commit 3308d7c (branch port/s2-w57, parent int6 @ 0865b66)
+- Started: 2026-12-05 20:30 JST
+- Rows: ledger-G072.tsv lines 148 (BoxEmitter), 192 (GravityModifier), 262 (PlanarCollider), 286 (GrowFadeModifier), 358 (ColliderManager), 375 (BombModifier), 380 (AgeDeathModifier), 435 (Collider)
+- Baseline (coordinator): 95 rows at field5=合格; expected post-flip 103.
+- CK precondition: PASS — S2-CK-SYNTAX-B4-FIX records DONE - PASS (cargo check -p fo3_nif exit 0, blob MATCH).
+- UNPROVEN-MARKER GATE: PASS — grep of RA record for all listed markers returned no matches.
+- Pre-edit ledger read: count field5=合格 = 95 (matches coordinator baseline). All 8 rows currently field5=関数あるが中身が違う, NF=8 each.
+- Field-8 convention: bracketed annotation appended to existing field-8 text (cf. [STEP2-COORDINATOR-NOTE 2026-12-05: ...] in this ledger family).
+- Stage: snapshot build/test on PC (A:\tmp\s2snap-w57 / target A:\tmp\s2t-snap-w57).
+- Telemetry before: RAM used 34.8% (free 21,812,328 KB / total 33,475,028 KB); GPU temp ~44 C, util 7%, VRAM 1111/8188 MiB; A: free 69.96 GB, C: free 32.48 GB (both >= 30 GB PASS).
+- Lock A:\tmp\s2snap-w57.lock acquired (lane S2-BATCH-SYNTAX-B4-FIX). Archive of 3308d7c created via git -c core.autocrlf=false archive -o form: 15,298,560 bytes (matches CK archive size).
+- Note: first extract attempt was a no-op (cmd IF-line swallowed the &-chained mkdir/tar when the dir did not pre-exist); a misdirected mtime-reset recursion into an unrelated A:\tmp\play junction target was killed. Redone stepwise: mkdir OK, tar exit 0, snapshot particles.rs SHA256 F5C951FF2396FE8F4483011C4A35D469AE5EBC7C99B35732FB51CD130D36CCAE == CK record. Mtime reset done (scoped, 4s). Target A:\tmp\s2t-snap-w57 absent (fresh).
+- Watchdog: cargo test -p fo3_nif running on PC snapshot.
+- TRIPWIRE PASS: cargo test -p fo3_nif on snapshot = exactly 118 passed / 0 failed. All 8 new *_is_equal_* tests present and ok: age_death_is_equal_resolves_spawn_modifier, bomb_is_equal_resolves_bomb_object_and_excludes_target, box_emitter_is_equal_compares_emitter_object_presence_only, collider_is_equal_uses_presence_for_manager_and_skips_collider_object, collider_manager_is_equal_resolves_first_collider_and_excludes_target, gravity_is_equal_resolves_gravity_object_and_excludes_target, grow_fade_is_equal_excludes_target, planar_collider_is_equal_resolves_collider_object. Log: A:\tmp\b4fix-test.log on PC.
+- Telemetry mid: RAM used 40.1% (free 20,065,228 KB); GPU temp ~44 C, util 0%, VRAM 1111/8188 MiB; A: free 66.78 GB, C: free 32.48 GB (both >= 30 GB PASS). Lock released after test.
+- FLIP DONE (8 rows, ledger-G072.tsv): line 148 BoxEmitter, line 192 GravityModifier, line 262 PlanarCollider, line 286 GrowFadeModifier, line 358 ColliderManager, line 375 BombModifier, line 380 AgeDeathModifier, line 435 Collider. Only field 5 changed (関数あるが中身が違う -> 合格); field 8 appended with [STEP2 FLIP S2-BATCH-SYNTAX-B4-FIX 2026-12-05: ...] record; all other fields preserved (NF=8 verified on all 8 rows post-flip; exactly 8 rows carry the flip note).
+- Counts: my pre-read (20:31 JST) = 95. Post-flip recount = 104, NOT 103. Cause identified and verified: concurrent lane S2-BATCH-GEN-NOOP-STDCALL flipped 1 G072 row in the same window (its status records G072 95 -> 96, PASS, 38/38 flips). So 104 = 95 + 1 (GEN-NOOP-STDCALL) + 8 (this lane). My 8 flips are exactly the assigned rows; no extra row was touched by this lane.
+- VERDICT: PASS (tripwire + flips verified; count delta fully explained by the concurrent lane's recorded flip).

@@ -1,0 +1,2 @@
+rows: {'UNEXECUTED': 262, 'EXC-ONLY': 2, 'PASS': 4}
+diff dimensions (rows): {'CANON-EXC': 2}

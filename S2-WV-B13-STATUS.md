@@ -1,0 +1,18 @@
+# S2-WV-B13 STATUS
+- Started 2026-12-07 07:57 JST lane WV-B13 (draft-only), canon f3blk_007c0000_o2.cpp, candidate wave-B-13.tsv 346 rows (345 VA rows + 1 data-diff row line 365, VA empty)
+- Step1: landed reconciliation running (drafted.tsv all scratch, vm-drafts git logs, STEP2-STATUS)
+- Confirmed totals at dispatch: drafted 24,112 / remaining 5,795 / PASS 7,054 (flip frozen; this lane does not flip)
+- Step1 DONE: candidates 346 rows = 345 VA rows + 1 data row. Landed already: 2 (007c3280 ident146-unk drafted.tsv:44; 007ddb80 wv-a drafted.tsv). vm-drafts git logs: 0 hits. STEP2-STATUS/S2 mentions for other VAs are thunk-target/prep mentions only, not drafts. Targets = 343 VA + 1 data-row hold. targets.tsv saved in step2-scratch-wv-b13/.
+- Step2 drafting started: canon bodies extracted to step2-scratch-wv-b13/bodies/<va>.cpp (352 markers in file).
+- Drafting: batches A-D written (52 VAs: a.rs 14, b.rs 14, c.rs 14, d.rs 12 incl. cf180/cf210/cfb80). Scratch compile pending remaining modules e-h.
+- (2026-12-07 08:20) 中間テスト結果: モジュール不足（q/r/s 未作成時点）の E0583 と m.rs テスト型ミスマッチ1件のみ。m.rs テスト修正済み。
+- (2026-12-07 08:35) バッチ P〜S 完了（007c13d0〜007c9b90 帯、約33件）。残り対象 約135件→約102件（250行超 67件含む）。
+- (2026-12-07 08:50) 250行以下は全対象下書き完了（モジュール a〜w）。250〜600行帯に着手（x/y/z 作成、007c1210〜007c6430 済）。残り約58件。
+- (2026-12-07 09:15) 250〜600行帯 全39件の下書き完了（モジュール x〜am）。残りは600行超の18件のみ。スクラッチテストは flock 待ち継続中。
+- (2026-12-07 09:35) スクラッチテスト(a〜al時点)完了: コンパイルエラー18件(E0308/E0505/E0583/E0597)。E0583は未作成だった an/ao/ap(現在 an/ao 作成済)。残りエラーは大物18件の下書き完了後に一括修正する。
+- (2026-12-07 10:20) 下書き完了: 対象343件すべてをモジュール a〜au に下書き（600行超18件含む）。残作業: スクラッチテスト一括修正→drafted.tsv/holds作成→配置先決定→FIN配置→スコープテスト。
+- (2026-12-07 11:05) FIN配置完了: クローン vm-drafts/wv-b13 の crates/fo3_combat/src/wv_b13/ へ配置（mod.rs + モジュール47ファイル、lib.rs に pub mod wv_b13; 追加）。
+  - コミット1: 1b31dd4（バイト同一コピー）
+  - 調整コミット: a6854f5（use crate::Log → use super::Log のみ。配置先クレートルートに Log が無いため）
+  - スコープテスト: cargo test -p fo3_combat = 295 passed + 3 passed (doc等) / 0 failed。private target (target-wv-b13) は削除済み。スクラッチ側テストは 146 passed / 0 failed、スクラッチ target も削除済み。
+  - 最終集計: 候補346 / 既着地2 (007c3280, 007ddb80) / 対象343 / 下書き343 (drafted.tsv) / named hold 2件 (named_holds.tsv: VA無しデータ差異行、007df970 末尾未読分の検証時確認)。

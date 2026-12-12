@@ -1,0 +1,4 @@
+D 1024 ?DAT_012007b8@@3IA
+D 2048 ?_fnv_particle_shader_renderer_level@@3HA
+A bss 3072
+A tls 1024

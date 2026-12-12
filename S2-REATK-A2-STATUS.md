@@ -1,0 +1,12 @@
+# S2-REATK-A2 STATUS (wave A2 explicit callees)
+- Started 2026-12-06 18:37 JST. VM only, no PC.
+- Targets: 004547d0 (sole 15) / 00454480 (10) / 004487d0 (8) / 0054a930 (7) / 00c0050a (7 sole, 128 edge).
+- Identification: bodies recovered from f3_decomp for 004547d0, 00454480, 004487d0, 0054a930; 00c0050a = CRT __RTDynamicCast (modernisation layer).
+- Placement: crates/fo3_esm (TESForm-family callees; precedent cast_components.rs uses same seam style).
+- FALLBACK TRIGGERED: clone exec result carried an execution-risk notice -> per brief fallback clause, no work inside the clone; completing in independent scratch crate step2-scratch-reatk-a2/scratch_crate with PLACEMENT.md + MAPPING.md. Clone left untouched (no git/build inside it).
+- Tests written trace-first (see scratch_crate tests), then implementation.
+- DONE 2026-12-06: fallback route completed. Scratch crate check+test under single flock (wait+run 3s total): test.log line "10 passed; 0 failed" (grep-verified count 1).
+- Identification: 004547d0/00454480/004487d0/0054a930 bodies recovered from f3_decomp + inventory mangled names -> drafted trace-faithfully (seams named). 00c0050a = MSVC __RTDynamicCast CRT/RTTI, modernisation layer -> null contract + named seam only.
+- Release (sole-named): drafted 15+10+8+7 = 40 rows; seam-only 7 rows (00c0050a, releases on seam binding at integration).
+- Naming grep on own .rs: 0 forbidden identifiers. Module 212 lines (<=400). Private target dir deleted.
+- No commit: fallback clause route (clone untouched after risk notice). Deliverables: step2-scratch-reatk-a2/{PLACEMENT.md,MAPPING.md,scratch_crate/,test.log,body_*.txt}.

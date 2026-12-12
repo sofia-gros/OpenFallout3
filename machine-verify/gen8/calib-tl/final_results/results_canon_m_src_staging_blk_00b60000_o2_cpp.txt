@@ -1,0 +1,72 @@
+HDR bss=199680 tls=6144 regions=3 snap=4400144
+ROW 00b6fd10 GEN
+CASE m00b6fd10_01 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+TIME m00b6fd10_01 call_ns=600 case_ns=3596000
+ENDCASE
+CASE m00b6fd10_02 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 1 01 
+WRSUM arena 1 1
+TIME m00b6fd10_02 call_ns=900 case_ns=1724400
+ENDCASE
+CASE m00b6fd10_03 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 ff ff ff ff 
+WRSUM arena 4 1
+TIME m00b6fd10_03 call_ns=700 case_ns=1478400
+ENDCASE
+CASE m00b6fd10_04 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 1 07 
+WRSUM arena 1 1
+TIME m00b6fd10_04 call_ns=700 case_ns=1054300
+ENDCASE
+CASE m00b6fd10_05 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 109 3 00 00 00 
+WRSUM arena 3 1
+TIME m00b6fd10_05 call_ns=800 case_ns=1539400
+ENDCASE
+CASE m00b6fd10_06 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 01 00 00 00 
+WRSUM arena 4 1
+TIME m00b6fd10_06 call_ns=600 case_ns=1377000
+ENDCASE
+CASE m00b6fd10_07 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 ff ff ff ff 
+WRSUM arena 4 1
+TIME m00b6fd10_07 call_ns=700 case_ns=1298100
+ENDCASE
+CASE m00b6fd10_08 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 07 00 00 00 
+WRSUM arena 4 1
+TIME m00b6fd10_08 call_ns=1300 case_ns=1577400
+ENDCASE
+CASE m00b6fd10_09 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 00 00 00 00 
+WRSUM arena 4 1
+TIME m00b6fd10_09 call_ns=800 case_ns=1699700
+ENDCASE
+CASE m00b6fd10_10 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 01 00 00 00 
+WRSUM arena 4 1
+TIME m00b6fd10_10 call_ns=800 case_ns=1611200
+ENDCASE
+CASE m00b6fd10_11 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 ff ff ff ff 
+WRSUM arena 4 1
+TIME m00b6fd10_11 call_ns=800 case_ns=1718600
+ENDCASE
+CASE m00b6fd10_12 target=M00b6fd10 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 108 4 07 00 00 00 
+WRSUM arena 4 1
+TIME m00b6fd10_12 call_ns=500 case_ns=1164600
+ENDCASE

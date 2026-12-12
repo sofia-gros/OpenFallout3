@@ -1,0 +1,41 @@
+# S2-NEXTWAVE-B140 FIN STATUS
+- レーン: B140 統合フィニッシャー (FIN, VM のみ, PC アクセスなし)
+- 開始: 2026-12-06 18:04 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし）
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テスト/ファイル配置はオーナー事前承認済み（2026-11-26 恒常承認＋2026-12-06 11:48）。実行リスク通知が付いても止まらず完遂する。
+- 対象: B140-DRAFT 本体 56行分（field_ops 24行分 / forward_ops 32行分）
+- scratch: ~/workspace/openfallout3/step2-scratch-nextwave-b140/ (crate/ 配下)
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b140 (base da77641)
+- 進捗: 開始。PLACEMENT.md 確認済み（配置先 crates/fo3_gamebryo_core）。
+- 配置前チェック (2026-12-06): scratch crate .rs 全体を FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ で grep = 0件 (exit 1, ヒットなし)。違反なし、記述的英語名の偶然一致もなし。
+- 配置先確認: crates/fo3_gamebryo_core は実ツリーに実在 (Cargo.toml name=fo3_gamebryo_core)。PLACEMENT.md どおり配置する。
+- 作業クローン現況: branch=main, HEAD=da77641 (base のまま無変更)。指示の branch nextwave-b140-draft は未存在だったためローカルで同名ブランチを作成する。
+- 配置完了: 
+  - src/field_ops.rs -> crates/fo3_gamebryo_core/src/b140_field_ops.rs (バイト同一, sha256 f5d717cfc21290ce9211530f7143d4aa9386272704334047cdd941427fd4ed6f, cmp 一致)
+  - src/forward_ops.rs -> crates/fo3_gamebryo_core/src/b140_forward_ops.rs (バイト同一, sha256 01ee02a66cbd86abe6e74716bd15b95880d18782cc47d52ff1f8d44bc16fefb8, cmp 一致)
+  - tests/trace_expectations.rs -> crates/fo3_gamebryo_core/tests/b140_trace_expectations.rs (調整1件のみ: use 行2行のクレート名/モジュール名差し替え b140_draft::field_ops -> fo3_gamebryo_core::b140_field_ops, b140_draft::forward_ops -> fo3_gamebryo_core::b140_forward_ops。それ以外バイト同一)
+  - lib.rs 末尾に pub mod b140_field_ops; / pub mod b140_forward_ops; を追加 (調整1件)
+  - その他の調整: なし
+- 次段: 配置を先行ローカルコミットする。
+- 先行コミット完了: e680f1d (4 files, 278 insertions) on branch nextwave-b140-draft. push なし。
+- テスト段開始: 単一 flock 取得内で cargo check --offline -p fo3_gamebryo_core --tests + cargo test --offline -p fo3_gamebryo_core を連続実行する。プライベート CARGO_TARGET_DIR=~/workspace/openfallout3/b140-fin-target (実行後削除)。
+- テスト段: flock 取得待ち継続中（他 FIN レーン多数が同一ロックを競合）。配置コミット e680f1d は着地済みのため中断耐性あり。
+- テスト段: flock 取得待ち継続中（開始から約17分経過、他レーンの cargo 実行が先行）。flock -w 1800 の範囲内。
+- テスト完了 (単一 flock 取得内で check+test 連続実行):
+  - flock 待ち時間: 1097秒 (開始 epoch から取得 epoch の差分で計測)。総経過 1155秒。
+  - cargo check --offline -p fo3_gamebryo_core --tests: 成功 (&& 連結で test へ進行したこと＋最終 exit_code=0 で確認)
+  - cargo test --offline -p fo3_gamebryo_core: exit 0
+    - lib ユニットテスト: 1013 passed / 0 failed
+    - 統合テスト tests/b140_trace_expectations.rs: 25 passed / 0 failed ← scratch 実測 25/0 と一致を確認
+    - Doc-tests: 0 passed / 0 failed
+  - プライベート CARGO_TARGET_DIR (~/workspace/openfallout3/b140-fin-target) は実行後削除済み。
+  - テストログ: ~/workspace/openfallout3/b140-fin-test.log
+- 完了サマリ:
+  - 着地行数: 本体 56行分 (field_ops 24行分 / forward_ops 32行分、implemented.json の56 VA)
+  - 配置ファイル: crates/fo3_gamebryo_core/src/b140_field_ops.rs, src/b140_forward_ops.rs, tests/b140_trace_expectations.rs, src/lib.rs (mod 登録2行)
+  - 調整の全件: (1) lib.rs へ pub mod b140_field_ops; / pub mod b140_forward_ops; 追加 (2) テストファイルの use 行2行のみクレート名差し替え。それ以外はバイト同一 (cmp/sha256 検証済み)。
+  - テスト実測: B140 統合テスト 25 passed / 0 failed (クレート全体では 1013+25 passed / 0 failed)
+  - flock 待ち時間: 1097秒
+  - コミットハッシュ: e680f1d (branch nextwave-b140-draft, base da77641, ローカルのみ・push なし)
+  - 台帳 TSV 書き換えなし、flip なし、PC アクセスなし。
+- 完了: 2026-12-06 18:2x JST

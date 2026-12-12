@@ -1,0 +1,25 @@
+# S2-BATCH-N4F — snapshot-test + ledger flip (Tile, 5 bodies)
+- Started: 2026-12-06 06:16 JST (dispatch)
+- Commit: e52c7ab2cab9af3880c1f09ffbb865decfe0ce40 branch port/s2-w104, PC worktree A:\Project\openfo3-s2-w104
+- Expected archive SHA-256: 35c13c1de6556486007436caa83c3783977f8f17f61630da981d5ce69cbc7042 (16,558,080 bytes, uncompressed tar)
+- Expected test: cargo test -p fo3_gamebryo_core = 579 passed / 0 failed
+- Ledger: audit/chunks/ledger-S024.tsv, VAs 00bf1040, 00bf1a20, 00bfe0e0, 00bfc1b0, 00beb270
+- FROM: total 5901, S024=10 ; TO: total 5906, S024=15
+- Status: IN PROGRESS
+- PC HEAD verified: e52c7ab2cab9af3880c1f09ffbb865decfe0ce40, branch port/s2-w104, tracked tree clean.
+- PC archive SHA256: 35C13C1DE6556486007436CAA83C3783977F8F17F61630DA981D5CE69CBC7042 size 16558080 — matches expected.
+- FROM census (self-verified): TOTAL=5901 over 435 ledgers, S024=10 — matches brief exactly.
+- ROW-REFERENCE GATE (pre): lines 236 VA00beb270, 301 VA00bf1040, 307 VA00bf1a20, 401 VA00bfc1b0, 432 VA00bfe0e0 all field5=関数がない未実装. PASS.
+- UNPROVEN-MARKER GATE: grep unproven/not-element-proven/spot-check/modelled in RA+IMPL status = NO hits. PASS. (C4 extra==0 store-skip is the accepted RA-judged unobservable-by-construction item, not an unproven marker.)
+- VM archive SHA256: 35c13c1de6556486007436caa83c3783977f8f17f61630da981d5ce69cbc7042 size 16558080 — matches expected (PC==VM).
+- Extraction note: seek-based `tar -xf` failed with "Unexpected EOF / rmtlseek" on this VM despite a well-formed archive (manual header parse: 528 members, clean zero-block end). Streaming extraction `cat tar | tar -xf -` succeeded: 463 files == git ls-tree count. No data loss.
+- Blob hashes LF-normalized: tile_dtors.rs ba7588607fb35252b85c886bea5cfebd45e69075 MATCH; lib.rs 63944d69e45fb51d5dbdf2063d8a89fca464197a MATCH.
+- Stale-binary guard: all extracted files mtimes reset to NOW via find -exec touch.
+- VM TEST: cargo test -p fo3_gamebryo_core under flock -w 1800, CARGO_BUILD_JOBS=2, private CARGO_TARGET_DIR=step2-scratch-batch-n4f/target, rustup 1.99.1 PATH. EXIT=0, **579 passed / 0 failed** exactly. Log: step2-scratch-batch-n4f/test.log
+- FROM recheck at flip time: TOTAL=5901, S024=10 — matches brief exactly.
+- Backup: audit/chunks/ledger-S024.tsv.bak-batch-n4f
+- FLIP DONE: 5 rows flipped (236 VA00beb270, 301 VA00bf1040, 307 VA00bf1a20, 401 VA00bfc1b0, 432 VA00bfe0e0), field5 関数がない未実装 -> 合格 only.
+- DIFF vs backup: exactly 5 lines changed, differing field index == [4] only, all other fields byte-identical, line count unchanged (448).
+- AFTER CENSUS: TOTAL=5906 over 435 ledgers, S024=15 — exactly as expected.
+- STEP2-STATUS.md NOT edited (coordinator records landing).
+Status: COMPLETE

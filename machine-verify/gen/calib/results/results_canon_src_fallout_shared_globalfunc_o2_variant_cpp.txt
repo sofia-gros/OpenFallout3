@@ -1,0 +1,14 @@
+HDR bss=28672 tls=7168 regions=4 snap=6323216
+ROW 00ead0d0 関数がない未実装
+CASE 00ead0d0_0 target=00ead0d0 cw=007f
+RET exc=c0000005
+TIME 00ead0d0_0 call_ns=102000 case_ns=3381200
+ENDCASE
+CASE 00ead0d0_1 target=00ead0d0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00ead0d0_1 call_ns=1400 case_ns=1260300
+ENDCASE
+CASE 00ead0d0_2 target=00ead0d0 cw=007f
+RET exc=c0000005
+TIME 00ead0d0_2 call_ns=51000 case_ns=658100
+ENDCASE

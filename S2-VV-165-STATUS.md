@@ -1,0 +1,115 @@
+# S2-VV-165-STATUS
+
+- Lane: VV-165 (fix lane, f3blk_00420000_o2.cpp, VA < 00430000, mismatch, excl. 00424020)
+- Binary md5 verified: cca1519163124089e768cfe336c416a5 (matches brief)
+- Target count: 81 rows. Hold by size rule (>700 canon lines): 0042ea50 (871 lines).
+- Started: 2026-12-08 12:53 JST
+
+## Target VAs (81)
+- 004204c0 canon L42875-42981 (107 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m01.rs copy_parent_refs
+- 00420590 canon L34165-34265 (101 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m01.rs purge_unresolved_on_save
+- 00420690 canon L15506-15609 (104 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m01.rs rebuild_checked_refs
+- 00421180 canon L30189-30244 (56 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m02.rs set_flag_by_key
+- 004214b0 canon L2637-2673 (37 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_more2.rs drain_one
+- 00421bb0 canon L42528-42676 (149 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m02b.rs purge_with_extra_saves
+- 00421cf0 canon L35840-35849 (10 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_list.rs copy_record_list
+- 00421e00 canon L41918-41986 (69 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m03.rs copy_unique_list_core
+- 00421ea0 canon L37682-37712 (31 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_more2.rs drain_all
+- 00421ef0 canon L40294-40362 (69 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m03.rs copy_unique_list_core
+- 00422420 canon L42677-42733 (57 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m03.rs copy_entries_core
+- 004224d0 canon L42734-42790 (57 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m03.rs copy_entries_core
+- 00422a30 canon L35366-35567 (202 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m03.rs load_words_from_stream
+- 00422ba0 canon L18861-19097 (237 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m03.rs make_transform_holder
+- 00422d70 canon L32856-32976 (121 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m04.rs make_outer_holder
+- 00422f80 canon L27335-27515 (181 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m04.rs box_intersects_cell
+- 004236f0 canon L15800-15852 (53 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m04.rs add_obj_if_type_below
+- 004238d0 canon L15141-15343 (203 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m04.rs load_teleport_text
+- 00423980 canon L27058-27177 (120 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m04.rs validate_teleport
+- 00423d40 canon L13644-13654 (11 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_list.rs resolve_reference
+- 00424250 canon L1611-1634 (24 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_more.rs inner_field_or_none
+- 00424270 canon L9494-9516 (23 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_more.rs member_value_or_zero
+- 004245e0 canon L5231-5257 (27 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_more2.rs format_value_always_true
+- 004246b0 canon L11297-11380 (84 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m05.rs dispatch_value
+- 00424780 canon L4892-4932 (41 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m05.rs global_target_value
+- 004247f0 canon L18763-18776 (14 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_list.rs sem_pair_signal
+- 004249c0 canon L7017-7043 (27 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_more2.rs signal_zero_count_items
+- 00424eb0 canon L13039-13076 (38 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_more2.rs cached_or_child_value
+- 00425620 canon L36391-36437 (47 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m06.rs new
+- 004256f0 canon L15935-16018 (84 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m06.rs release_owner
+- 004257a0 canon L14338-14346 (9 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_calls.rs queued_texture_init
+- 00425da0 canon L12532-12612 (81 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m06.rs new
+- 00426410 canon L34676-34706 (31 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m07.rs forward_with_byte
+- 004265a0 canon L36438-36715 (278 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m07.rs bind_reference
+- 00426670 canon L13223-13308 (86 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m07.rs format_name
+- 00426780 canon L37624-37681 (58 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m08.rs activate_or_release
+- 00426820 canon L25500-25887 (388 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m08.rs process_actors
+- 00426a00 canon L37385-37623 (239 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m08.rs ensure_loaded
+- 00426af0 canon L8626-8640 (15 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_list.rs format_object_name
+- 00426bf0 canon L46728-46800 (73 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m08.rs actor_task
+- 00426e30 canon L40168-40293 (126 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m08b.rs queued_file_load
+- 004276f0 canon L39958-40062 (105 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m09.rs filter_list
+- 004278c0 canon L7583-7626 (44 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m09.rs write_value
+- 004279c0 canon L21854-21982 (129 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c02.rs rename_node
+- 00427bc0 canon L26002-26058 (57 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a06.rs model_load
+- 00427da0 canon L20193-20326 (134 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m09.rs task_update
+- 00428410 canon L39042-39096 (55 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs run_with_current
+- 004284e0 canon L13443-13482 (40 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs run_binds_when_no_flag
+- 00428630 canon L19965-20075 (111 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs get_or_create_task
+- 00428810 canon L34030-34125 (96 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs get_or_create_entry
+- 00428a30 canon L11853-11961 (109 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs get_or_create_obj
+- 00428d30 canon L19882-19964 (83 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs find_or_create_bool
+- 00429220 canon L42178-42237 (60 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a06.rs manager_create
+- 00429510 canon L27273-27334 (62 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs add_task_to_table
+- 00429750 canon L22341-22375 (35 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m10.rs find_and_dispatch
+- 004297f0 canon L10968-11027 (60 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m11.rs dispatch_two_sources
+- 004298f0 canon L37238-37269 (32 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m11.rs find_in_table
+- 00429980 canon L21983-22036 (54 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a05.rs consume_entries
+- 00429a80 canon L20327-20465 (139 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c05.rs load_list
+- 00429db0 canon L37834-37929 (96 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m11.rs status_report
+- 0042a370 canon L25037-25110 (74 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m11.rs walk_tree
+- 0042a490 canon L35568-35622 (55 lines) draft: vm-drafts/reatk-b1-420000/crates/fo3_gamebryo_core/src/reatk_b1_420000/m11.rs register_handle
+- 0042be50 canon L17407-17559 (153 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c07.rs load_kf
+- 0042c1b0 canon L26388-26445 (58 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a06.rs runner
+- 0042c320 canon L6384-6417 (34 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a02b.rs thread_ctor
+- 0042cac0 canon L17799-17816 (18 lines) draft: vm-drafts/b132/crates/fo3_gamebryo_core/src/b132_list.rs fetch_with_temp_ref
+- 0042cd20 canon L38691-38826 (136 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c04.rs get_or_create_task
+- 0042cee0 canon L26799-26847 (49 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a04b.rs load_files
+- 0042d160 canon L31799-32064 (266 lines) draft: vm-drafts/reatk-b1-420000d/crates/fo3_gamebryo_core/src/reatk_b1_420000d/d01.rs load_kf_files
+- 0042d4e0 canon L39399-39558 (160 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c08.rs load_named
+- 0042d8b0 canon L37158-37237 (80 lines) draft: vm-drafts/reatk-b1-420000b/crates/fo3_gamebryo_core/src/reatk_b1_420000b/b03.rs load_model
+- 0042e210 canon L12173-12242 (70 lines) draft: vm-drafts/reatk-b1-420000b/crates/fo3_gamebryo_core/src/reatk_b1_420000b/b03.rs load_ref_model
+- 0042e2f0 canon L36241-36273 (33 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a02.rs notify_attachments
+- 0042e350 canon L37713-37758 (46 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a04.rs attach_all
+- 0042e640 canon L24353-24398 (46 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a04.rs queued_process
+- 0042e8e0 canon L22078-22229 (152 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c07.rs process_model
+- 0042ea50 canon L40686-41556 (871 lines) draft: vm-drafts/reatk-b1-420000d/crates/fo3_gamebryo_core/src/reatk_b1_420000d/d12.rs load_animation_files
+- 0042f6e0 canon L30245-30386 (142 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c05.rs process_refs
+- 0042fb60 canon L14769-14822 (54 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a05.rs queued_load
+- 0042fc80 canon L25111-25169 (59 lines) draft: vm-drafts/reatk-b1-420000a/crates/fo3_gamebryo_core/src/reatk_b1_420000a/a06.rs queued_check
+- 0042fe30 canon L42038-42177 (140 lines) draft: vm-drafts/reatk-b1-420000c/crates/fo3_gamebryo_core/src/reatk_b1_420000c/c05.rs stat_report
+
+## Progress
+- Extracting canon segments + drafts; per-row verification in progress.
+
+## Progress log
+- 12:5x: targets extracted (81 VAs listed above); canon segments in vv-165/scratch/canon/, per-row ref files in vv-165/ref/.
+- Cast-kind discrimination: FUN_00c0050a call rows = 004204c0, 00420590, 00421bb0, 00421cf0, 00421e00, 00421ef0, 00422420, 004224d0, 00423d40, 004246b0, 0042e8e0 (+ hold 0042ea50). dynamic_cast rows = 00420690, 00423980.
+- 00420690 judgment: canon uses dynamic_cast<TESObjectREFR*>(FUN_00455190(id)) — per VV-163's own ruling the typed-resolve representation of a dynamic_cast is match; the row's real defect is the dropped per-iteration arg->FUN_00455470(-1) evaluation, which IS fixed. Cast aspect recorded as match-by-ruling, not 要裁定 for the whole row.
+- Done so far: 004204c0, 00420590, 00420690, 00421180, 004214b0, 00421ea0, 00421bb0, 00421cf0, 00421e00, 00421ef0, 00422420, 004224d0, 00423d40 (13 rows).
+- Batch B (cast group): 00421cf0, 00421e00, 00421ef0, 00422420, 004224d0, 00423d40 done (19 total).
+- Batch C (getter snapshot): 00422a30, 00422ba0, 00422d70, 00422f80, 004236f0, 004238d0, 00423980 done (26 total). 00423980 judgment: dynamic_cast part = match-by-ruling (typed resolve seam kept); the real defect (GetBase x4 / GetType x2 re-evaluation collapsed into one type_info call) is fixed with literal re-evaluation.
+- Batch D (small b132): 00424250, 00424270, 004245e0, 004246b0, 00424780, 004247f0, 004249c0, 00424eb0, 004257a0, 0042cac0 done (36 total).
+- Batch E: 00425620, 004256f0, 00425da0, 00426af0, 004278c0 done (41 total).
+- .rdata byte verification (file offset = 0x999a00 + VA - 0x400000 - 0x99b000): 0x00db7818="Queued helmet for biped anim %08X"; 0x00db7cdc="Queued ref '%s' (%08X) of type %s"; 0x00db7cc4="Queued head for NPC %s"; 0x00db7a38="LoadedFile %s was loaded and added to the map, but is being thrown away without being used"; teleport fmt strings at 0x00db76f0/7698/7648/7600 verified byte-exact (see f00423980 doc).
+
+## Final results (2026-12-08)
+- Closure: 81 rows = 80 fixed + 1 hold + 0 要裁定.
+- HOLD: 0042ea50 — canon segment 871 lines (>700 rule). Not implemented, not shrunk.
+- 要裁定: none as whole rows. Two rows contain a dynamic_cast aspect judged match under VV-163's own ruling (typed-resolve seam retained, not "fixed"): 00420690 and 00423980; both rows had separate real defects (per-iteration ctx(-1) drop; GetBase/GetType re-evaluation collapse) which ARE fixed.
+- Fixed rows (80): 004204c0, 00420590, 00420690, 00421180, 004214b0, 00421bb0, 00421cf0, 00421e00, 00421ea0, 00421ef0, 00422420, 004224d0, 00422a30, 00422ba0, 00422d70, 00422f80, 004236f0, 004238d0, 00423980, 00423d40, 00424250, 00424270, 004245e0, 004246b0, 00424780, 004247f0, 004249c0, 00424eb0, 00425620, 004256f0, 004257a0, 00425da0, 00426410, 004265a0, 00426670, 00426780, 00426820, 00426a00, 00426af0, 00426bf0, 00426e30, 004276f0, 004278c0, 004279c0, 00427bc0, 00427da0, 00428410, 004284e0, 00428630, 00428810, 00428a30, 00428d30, 00429220, 00429510, 00429750, 004297f0, 004298f0, 00429980, 00429a80, 00429db0, 0042a370, 0042a490, 0042be50, 0042c1b0, 0042c320, 0042cac0, 0042cd20, 0042cee0, 0042d160, 0042d4e0, 0042d8b0, 0042e210, 0042e2f0, 0042e350, 0042e640, 0042e8e0, 0042f6e0, 0042fb60, 0042fc80, 0042fe30.
+- Deliverable: ~/workspace/openfallout3/vv-165/crate/ (lib with one module per VA or family; each module doc cites canon line range, the defect, and the restored trace elements; type tokens are u32 constants equal to the canon's token addresses, which lie in the binary's .data/RTTI region starting at VA 0x00f46000).
+- Notable per-row canon overrides of VV-163 claims (verified in canon text myself): 00427da0 Has/Register sit INSIDE if(inner) but OUTSIDE if(ctrl) (canon L20193-20326 numbered listing); 0042fe30 VV-163 basis was truncated mid-sentence, implemented from canon text directly; 004279c0 draft also conflated the unk04-null and handle-null tests and took IsKindOf as an input bool.
+- Tests: cargo test (rust 1.95.0, flock-serialized, CARGO_BUILD_JOBS=2, dedicated target dir, deleted afterwards): 84 passed / 0 failed (log vv-165/test-final.log).
+- Discrimination: mutant scratch copies with restored elements reverted to draft shape (cast tokens zeroed; dropped args zeroed/changed; per-iteration ctx removed; Notify doubled; summed counts; queue result discarded; ctor a1 zeroed; etc.): 20 failures in mutant run 1 (vv-165/mutant.log) + 5 failures in mutant run 2 for the four cast modules whose tests were first written against the named constants and then rewritten to literal token values (vv-165/mutant2.log). Total 25 discriminating failures; the same tests all pass on the corrected crate.
+- Binary: md5 cca1519163124089e768cfe336c416a5 confirmed at start. .rdata strings byte-verified (offset formula 0x999a00 + VA - 0x400000 - 0x99b000): see batch notes above; also 0x00db7f60 status format, 0x00db85e4/85c8 stat formats, 0x00db84e0 "Meshes\\".
+- No ledger flip, no PC access, existing draft trees unmodified.

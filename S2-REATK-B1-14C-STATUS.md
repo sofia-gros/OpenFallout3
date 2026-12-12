@@ -1,0 +1,15 @@
+# S2-REATK-B1-14C STATUS (f3blk_00560000, body_lines>500 band) — DONE
+- Owner pre-approval: standing (2026-11-26, 2026-12-06). No approval waits.
+- Extraction (measured): named_holds.tsv body_lines>500 = 8 rows: 00575790(509), 00573170(528), 00566170(571), 005669e0(606), 00567c60(636), 00574540(764), 005619e0(834), 00573ea0(918). Total=5366 lines.
+- Capacity rule (Window 113): total 5366 <= ~11000, so ALL 8 taken; returns = none.
+- Overlap check (mechanical, script): parent drafted.tsv = 18 VA; intersection = 0.
+- Bodies reused from parent bodies/ (no re-recovery).
+- Modules (all <=400 lines): measured_d.rs (00575790/00567c60/00573170/00573ea0, 263 lines), measured_e.rs (00566170/005669e0, 267), measured_f.rs (005619e0, 90), measured_g.rs (00574540, 262). Tests tests_c.rs 352 lines.
+- MAPPING.md derivation table written + self-verified BEFORE first test run (incl. +16 byte offset element size 1, HK2NI factor, chunk tags).
+- Midpoint check (Window 121): cargo check --offline --tests PASS (warnings only: canon debug-marker writes). flock wait ~3m20s (queue), exec 0.33s.
+- Tests: first run 8 passed / 1 failed (face_builder_paths — test expectation error: canon sets a non-null default texture so the build branch is not entered; code was faithful). Fixed expectation from trace, added player-npc build case. Re-run: 9 passed / 0 failed (test2.log lines).
+- Re-acquisitions: check 1, test runs 2. Breakdown: type errors 0; test-expectation-derived 1.
+- Naming grep over own .rs for forbidden identifiers: 0 hits (grep exit 1). No partial descriptive-English matches to judge.
+- Private CARGO_TARGET_DIR removed after use.
+- Seams/UB handover: see MAPPING.md (water cast null-deref UB, script cache unbounded index UB, face model array-address check; all callees/globals are named seams; 00574540 Havok calls seam-modelled, debug marker writes preserved as marker field).
+- 再開点: COMPLETE — nothing pending.

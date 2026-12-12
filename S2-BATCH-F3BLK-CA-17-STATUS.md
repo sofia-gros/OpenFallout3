@@ -1,0 +1,10 @@
+# S2-BATCH-F3BLK-CA-17 status — PC snapshot batch build/test + ledger flip, F3BLK-CA-17 (25 rows) — Improvement #20 snapshot protocol + mtime hardening
+
+- Lane: S2-BATCH-F3BLK-CA-17. Target commit a0f49dca787e2cd85b5af95f691ce54897c98104 on port/s2-w05 (A:\Project\openfo3-s2-w05). Rows 0x00ca97e0–0x00caa0e0.
+- Build protocol: git archive snapshot in A:\tmp\s2snap-w05, target A:\tmp\s2t-snap-w05, NEVER live worktree. MTIMES OF ALL EXTRACTED FILES RESET TO NOW before building (CA-15/CA-16 stale-binary trap). Expected fo3_ui = 75/0 with both seventeenth-block tests present+ok.
+- Pre-checks (VM, 2026-12-05 ~09:10 JST): ledger-S026 own pre-edit read = **400 合格** — matches coordinator baseline exactly; flip must take it 400 → 425. All 25 CA-17 rows present, current verdict 関数がない未実装, 8 fields each.
+- UNPROVEN-MARKER GATE: grep of implementation (S2-W3) + CK records → ZERO hits. RA record → ONE hit: "shared disclosed seams settled in slices 1–16" in Flip-ready line; RA re-judges all 6 seams for these 25 rows with reasons (incl. binary proof 0x53-gate unreachable: all 25 names start 'f'=0x66). Judged NON-BLOCKING per protocol (same pattern as CA-14/15/16). GATE PASS.
+- RA-CA-17: 25/25 PASS. CK-CA-17: 75/0 exact. Archive tar SHA-256 recorded by RA/CK: 22a7d692…f5412f, 10,311,680 bytes.
+- Telemetry pre-run: RAM 27.2% used, GPU 38.15°C / 0% / 1079 MiB, A: 110.9 GB free, C: 32.4 GB free. No cargo/rustc running before start (snapshot dir free).
+- Snapshot: PC `git archive a0f49dc` tar SHA-256 = **22A7D6925DC50F67B1E385B3D15C6007374D3755A3ED6AE6709115DF82F5412F** (== RA/CK independent hash; size 10,311,680 == RA). Extracted fresh into A:\tmp\s2snap-w05; **ALL extracted files' LastWriteTime reset to now** (mtime hardening). SEVENTEENTH_BLOCK_SETTINGS refs: 8 in setting_collection.rs + 1 in lib.rs; EIGHTEENTH refs: 0 — snapshot is exactly a0f49dc.
+- Status: cargo check+test RUNNING in snapshot since 2026-12-05 ~09:14 JST (driver A:\tmp\s2-batch-ca17.ps1, hidden window, CARGO_TARGET_DIR=A:\tmp\s2t-snap-w05, CARGO_BUILD_JOBS=3; logs A:\tmp\s2-batch-ca17-check.log / -test.log).

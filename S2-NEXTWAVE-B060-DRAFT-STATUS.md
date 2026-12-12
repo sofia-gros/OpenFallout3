@@ -1,0 +1,19 @@
+# S2-NEXTWAVE-B060-DRAFT STATUS
+- 開始: 2026-12-06 15:03 JST / VMのみ (PC接続なし)
+- 対象: typefamily.tsv bundle=B060 直接抽出 79行 (step2-scratch-nextwave-b060/{extract_rows.py,rows.json,traces.txt})
+  - G061 nipathinterpolator 20行 / G347 blk_00ba0000 20行 / G350 blk_00da0000 19行 / G350 blk_00dc0000 20行
+  - family: HAND 69 / ACC-LOADRET 4 / SET-ARGSTORE 4 / DTOR-SCALARDEL-B 1 / INIT-STORE 1 / GEN-CLEAR除外: 0行
+  - HELD: 9行 — GEN-CLEARではないため対象に含め記録 (B035/B046/B059方式)
+- 進捗: トレース精読完了、クローン作成中
+- **実行リスク通知の記録**: クローン作成の exec 結果に実行リスク通知が付いた。そのためクローン内での作業（編集・ビルド・git操作）は行わず、scratchフォールバック条項に従い scratch内の独立クレートで下書き本体の作成とテスト検証まで完走する。統合（配置・登録・コミット）はコーディネーターのフィニッシャーが行う。
+- 配置先対応表: b060_path.rs -> crates/fo3_gamebryo_core/src/ / b060_staging_ba.rs, b060_staging_da.rs, b060_staging_dc.rs, b060_tests*.rs -> crates/fo3_physics/src/ (テストは各モジュール隣接配置)、各 lib.rs に pub mod 登録
+- 進捗: 独立クレート作成中
+- 進捗: モジュール作成完了 (b060_path.rs, b060_path2.rs, b060_path3.rs, b060_staging_ba.rs, b060_staging_da.rs, b060_staging_da2.rs, b060_staging_dc.rs, b060_tests.rs、全ファイル400行以下)。cargo test を flock 付きで実行中（他レーンとロック競合の可能性あり、結果待ち）。
+- 最終結果: 実装 67 / 部分 12 / 保留 0（全79行）
+  - 実装: G061:16,231,232,233,234,235,236,237,238,240,244,247,249,250,252 / G347:42,47,48,58,63,66,70,84,111,112,158,159,161,162,163,164,178,179,188,207 / G350:148,149,166,177,178,181,182,183,184,185,186,187,191,193,194,197,206,231,232,248,249,250,253,254,255,256,259,260,261,302,303,322
+  - 部分（中核計算着地＋名前つきシーム）: G061:241(フレネー枠シーム),245(曲線評価シーム),246(定速委譲),248(曲率シーム),251(補間/基底シーム) / G350:179(内部初期化シーム),180(tau/dampingシーム),251(1対判定シーム),252(同),257(除外軸/辺シーム),262(補間ベクトルシーム),304(chooseシーム)
+  - 保留: なし。原典未定義動作の記録: G347:48 曲線先頭で添字-1参照となるケースは対象外として doc に明記。G350:253 件数超過分のキー読みは範囲外読みのため MAX 詰めで代替し doc 相当箇所に記録。
+- テスト: 独立クレート cargo test (flock + CARGO_BUILD_JOBS=2 + プライベート target) = 24 passed / 0 failed（初回 20/24 からテスト期待値側の誤り3件と詰めキー1件を修正し全通過）。警告は最終形で解消（初期代入の未読警告6件を宣言分離で除去）。target dir は削除済み。
+- コミット: なし（実行リスク通知のためクローン内作業をせず scratch フォールバック。統合・配置・登録・コミットはコーディネーターのフィニッシャーが実施）
+- 成果物: step2-scratch-nextwave-b060/crate/src/{b060_path.rs,b060_path2.rs,b060_path3.rs,b060_staging_ba.rs,b060_staging_da.rs,b060_staging_da2.rs,b060_staging_dc.rs,b060_tests.rs,lib.rs}
+- 配置先対応: b060_path*.rs -> crates/fo3_gamebryo_core/src/ / b060_staging_*.rs, b060_tests.rs -> crates/fo3_physics/src/、各 lib.rs に pub mod 登録

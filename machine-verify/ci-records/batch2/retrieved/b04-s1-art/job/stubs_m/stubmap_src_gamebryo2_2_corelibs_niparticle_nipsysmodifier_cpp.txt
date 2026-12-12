@@ -1,0 +1,34 @@
+F 0 0 ??1FUN_00a5d3d0@@UAE@XZ
+F 1 8 ?CreateVertexBufferSet@NiObject@@QAEXPAV1@AAVCloningProcess@@@Z
+F 2 4 ?FUN_00555790@Array482@@QAEXI@Z
+F 3 8 ?FUN_005b3880@Array482@@QAEXIAAPAD@Z
+F 4 0 ?FUN_00847b50@@YAPADPBD@Z
+F 5 0 ?FUN_00847ce0@@YAPADPBDI@Z
+F 6 0 ?FUN_00847e20@@YAPADPBD0@Z
+F 7 0 ?FUN_00a5d3a0@ParticleModifier@@QAEXXZ
+F 8 4 ?FUN_00a89af0@BinaryObjectBase@@QAEXAAUOutputStream@@@Z
+F 9 0 ?FUN_00aa1460@@YAXPAXI@Z
+F 10 4 ?FUN_00abcb40@Base482@@QAEXPAUStrArr@@@Z
+F 11 ? ?GetAt@?$NiTStringPointerMap@PAVShaderBufferRecord@@@@QAE_NPBDAAPAVShaderBufferRecord@@@Z
+F 12 0 ?GetLoadedObject@NiStream@@QAEPAVNiObject@@XZ
+F 13 4 ?IsSameAs@@YG_NPAVNiObject@@@Z
+F 14 4 ?LinkObject@NiObject@@UAEXAAVNiStream@@@Z
+F 15 4 ?LoadBinary@NiObject@@UAEXAAVNiStream@@@Z
+F 16 4 ?ProcessClone@NiObject@@UAEXAAVCloningProcess@@@Z
+F 17 4 ?ReadFixedString@NiStream@@QAEXAAVNiFixedString@@@Z
+F 18 4 ?ReadStringTableEntry@NiStream@@QAEXAAVNiFixedString@@@Z
+F 19 4 ?RegisterStreamables@NiObjectBase@@QAE_NAAVNiStream@@@Z
+F 20 0 ?ResetStreamState@NiStream@@QAEXXZ
+F 21 4 ?WriteObjectLink@OutputStream@@QAEXAAVNiFixedString@@@Z
+F 22 0 _DAT_00fdf1c0
+F 23 0 _DAT_00fdf1c4
+F 24 0 _DAT_0109b220
+F 25 0 _DAT_010c09cc
+D 1024 ?DAT_00e8b128@@3QBDB
+D 2048 ?DAT_00e8b13c@@3QBDB
+D 3072 ?DAT_0109b220@c318@@3PADA
+D 4096 ?DAT_0116db0c@@3PBDB
+D 5120 ?EmptyFS@@3VNiFixedString@@A
+D 6144 ?g_01202528_arg1@@3QBDB
+A bss 7168
+A tls 1024

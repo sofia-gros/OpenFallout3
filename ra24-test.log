@@ -1,0 +1,93 @@
+    Updating crates.io index
+     Locking 338 packages to highest compatible versions
+      Adding ddsfile v0.5.2 (available: v0.6.0)
+      Adding glam v0.29.3 (available: v0.34.3)
+      Adding pollster v0.4.0 (available: v1.0.3)
+      Adding rapier3d v0.22.0 (available: v0.36.1)
+      Adding rodio v0.20.1 (available: v0.23.0)
+      Adding wgpu v24.0.5 (available: v31.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.10
+   Compiling adler2 v2.0.1
+   Compiling cfg-if v1.0.5
+   Compiling miniz_oxide v0.9.1
+   Compiling flate2 v1.1.11
+   Compiling byteorder v1.5.1
+   Compiling thiserror-impl v2.0.21
+   Compiling fo3_bsa v0.1.0 (/home/hatch/workspace/openfallout3/ra24-clone/crates/fo3_bsa)
+warning: variable does not need to be mutable
+  --> crates/fo3_bsa/src/hash.rs:64:9
+   |
+64 |     let mut length: u8;
+   |         ----^^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_bsa` (lib) generated 1 warning (run `cargo fix --lib -p fo3_bsa` to apply 1 suggestion)
+warning: `fo3_bsa` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.20s
+     Running unittests src/lib.rs (ra24-target/debug/deps/fo3_bsa-0893e38a65a54e2a)
+
+running 46 tests
+test archive_accessors::fam4_m2_dtor_tests::archive_file_destroy_full_order ... ok
+test archive_accessors::fam4_m2_dtor_tests::archive_file_destroy_refcount_survives ... ok
+test archive_accessors::fam4_m2_dtor_tests::archive_file_destroy_null_members ... ok
+test archive_accessors::fam4_m2_dtor_tests::archive_file_destroy_layout ... ok
+test archive_accessors::tests::archive_file_field ... ok
+test archive_accessors::tests::audio_load_task_constant ... ok
+test archive_accessors::tests::compressed_archive_file_field ... ok
+test b069_zlib_blocks::tests::longest_checked_match ... ok
+test b069_zlib_blocks::tests::longest_checked_mismatch ... ok
+test b069_zlib_blocks::tests::lm_init_resets ... ok
+test b069_zlib_blocks::tests::longest_main_match ... ok
+test b069_zlib_blocks::tests::slow_literal_flow ... ok
+test b069_zlib_blocks::tests::stored_full_empty ... ok
+test b069_zlib_blocks::tests::stored_tail_codes ... ok
+test b069_zlib_core::tests::adler_known ... ok
+test b069_zlib_core::tests::flush_pending_caps ... ok
+test b069_zlib_core::tests::float_bits_known ... ok
+test b069_zlib_core::tests::pqdownheap_sinks ... ok
+test b069_zlib_core::tests::init_block_freqs_end ... ok
+test b069_zlib_core::tests::crc_known ... ok
+test b069_zlib_core::tests::put_short_order ... ok
+test b069_zlib_core::tests::scan_tree_freq_counts ... ok
+test b069_zlib_core::tests::scan_runs_short ... ok
+test b069_zlib_core::tests::send_all_trees_bits ... ok
+test b069_zlib_deflate::tests::header_zlib_known ... ok
+test b069_zlib_deflate::tests::precheck_errors ... ok
+test b069_zlib_deflate::tests::run_errors ... ok
+test b069_zlib_deflate::tests::header_gzip ... ok
+test b069_zlib_deflate::tests::run_header_and_finish ... ok
+test b069_zlib_deflate::tests::trailer_forms ... ok
+test b069_zlib_inflate::tests::fast_literal ... ok
+test b069_zlib_inflate::tests::table_empty ... ok
+test b069_zlib_inflate::tests::table_over_subscribed ... ok
+test b069_zlib_inflate::tests::table_single_code ... ok
+test b069_zlib_state::tests::alloc_hooks ... ok
+test b069_zlib_state::tests::deflate_init_paths ... ok
+test b069_zlib_state::tests::deflate_reset_full_paths ... ok
+test b069_zlib_state::tests::init2_version_and_range ... ok
+test b069_zlib_state::tests::reset_keep_paths ... ok
+test b069_zlib_state::tests::reset_tail_values ... ok
+test b069_zlib_state::tests::update_window_paths ... ok
+test crc32::tests::shift_right_8_vectors ... ok
+test hash::tests::test_directory_and_file_split ... ok
+test hash::tests::test_extension_flag_table ... ok
+test hash::tests::test_hash_calculation ... ok
+test hash::tests::test_no_slash_substitution ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fo3_bsa
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

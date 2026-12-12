@@ -1,0 +1,7 @@
+HDR bss=13312 tls=1024 regions=4 snap=6301712
+ROW 00c24e90 関数がない未実装
+CASE 00c24e90_0 target=00c24e90 cw=007f
+RET eax=e0002800 edx=00000000
+GB g_01202680_arg1 eade7afc47db1f0f9c343c59794af354c969dae982d39367f2cf8c9d959d7d7e2ef9dc60dba2b67be763cedf6a0f6fef
+TIME 00c24e90_0 call_ns=800 case_ns=2792000
+ENDCASE

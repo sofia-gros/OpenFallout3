@@ -1,0 +1,72 @@
+HDR bss=177152 tls=1024 regions=4 snap=6465552
+ROW 00e09620 関数がない未実装
+CASE 00e09620_0 target=00e09620 cw=007f
+RET eax=0000000d edx=00000000
+TIME 00e09620_0 call_ns=900 case_ns=3436800
+ENDCASE
+ROW 00e04a60 関数がない未実装
+CASE 00e04a60_0 target=00e04a60 cw=007f
+RET eax=00000000 edx=00000000 out64=4790a22e1d14221e
+TIME 00e04a60_0 call_ns=1000 case_ns=1071400
+ENDCASE
+CASE 00e04a60_1 target=00e04a60 cw=007f
+RET exc=c0000005
+TIME 00e04a60_1 call_ns=112000 case_ns=1133200
+ENDCASE
+CASE 00e04a60_2 target=00e04a60 cw=007f
+RET eax=00000000 edx=00000000 out64=4790a22e1d14221e
+TIME 00e04a60_2 call_ns=800 case_ns=1223500
+ENDCASE
+ROW 00e0bf50 関数がない未実装
+CASE 00e0bf50_0 target=00e0bf50 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 516 1 ce 
+WR arena 520 8 d1 2f 97 16 b2 b3 e8 f0 
+WR arena 532 10 49 d6 8f fa 4b bb 00 6b 40 b6 
+WR arena 544 16 09 92 1e 30 79 c6 2a 14 49 03 34 de e5 ad 5a e7 
+WRSUM arena 35 4
+TIME 00e0bf50_0 call_ns=1400 case_ns=1136200
+ENDCASE
+CASE 00e0bf50_1 target=00e0bf50 cw=007f
+RET exc=c0000005
+TIME 00e0bf50_1 call_ns=66200 case_ns=1217800
+ENDCASE
+CASE 00e0bf50_2 target=00e0bf50 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 772 1 ce 
+WR arena 776 8 d1 2f 97 16 b2 b3 e8 f0 
+WR arena 788 10 49 d6 8f fa 4b bb 00 6b 40 b6 
+WR arena 800 16 09 92 1e 30 79 c6 2a 14 49 03 34 de e5 ad 5a e7 
+WRSUM arena 35 4
+TIME 00e0bf50_2 call_ns=1300 case_ns=974000
+ENDCASE
+CASE 00e0bf50_3 target=00e0bf50 cw=007f
+RET exc=c0000005
+TIME 00e0bf50_3 call_ns=67400 case_ns=917800
+ENDCASE
+CASE 00e0bf50_4 target=00e0bf50 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 516 1 ce 
+WR arena 520 8 d1 2f 97 16 b2 b3 e8 f0 
+WR arena 532 10 49 d6 8f fa 4b bb 00 6b 40 b6 
+WR arena 544 16 09 92 1e 30 79 c6 2a 14 49 03 34 de e5 ad 5a e7 
+WRSUM arena 35 4
+TIME 00e0bf50_4 call_ns=800 case_ns=830800
+ENDCASE
+CASE 00e0bf50_5 target=00e0bf50 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 772 1 ce 
+WR arena 776 8 d1 2f 97 16 b2 b3 e8 f0 
+WR arena 788 10 49 d6 8f fa 4b bb 00 6b 40 b6 
+WR arena 800 16 09 92 1e 30 79 c6 2a 14 49 03 34 de e5 ad 5a e7 
+WRSUM arena 35 4
+TIME 00e0bf50_5 call_ns=1200 case_ns=1025200
+ENDCASE
+CASE 00e0bf50_6 target=00e0bf50 cw=007f
+RET exc=c0000005
+TIME 00e0bf50_6 call_ns=64900 case_ns=1110800
+ENDCASE
+CASE 00e0bf50_7 target=00e0bf50 cw=007f
+RET exc=c0000005
+TIME 00e0bf50_7 call_ns=78300 case_ns=1251200
+ENDCASE

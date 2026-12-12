@@ -1,0 +1,198 @@
+   Compiling cfg-if v1.0.5
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling crc32fast v1.5.6
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling scopeguard v1.2.0
+   Compiling encoding_rs v0.8.44
+   Compiling flate2 v1.1.11
+   Compiling thiserror v2.0.21
+   Compiling byteorder v1.5.1
+   Compiling glam v0.29.3
+   Compiling fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling fo3_script v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_script)
+warning: value assigned to `ui_mode` is never read
+   --> crates/fo3_script/src/reatk_b141/m2_modes.rs:162:13
+    |
+162 |             ui_mode = st.saved_mode;
+    |             ^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+166 |         ui_mode = 3;
+    |         ----------- `ui_mode` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_script` (lib) generated 1 warning
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+warning: variable does not need to be mutable
+   --> crates/fo3_script/tests/reatk_b141_tests.rs:209:9
+    |
+209 |     let mut p = |_: &mut ParamBag| true; // 既定 uiMode は抽出で上書きされる行: テストでは 0 を入れる
+    |         ----^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_script/tests/reatk_b141_tests.rs:462:9
+    |
+462 |     let mut info = FormInfo { id: 7, field_1c: 55, ..Default::default() };
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: `fo3_script` (test "reatk_b141_tests") generated 2 warnings (run `cargo fix --test "reatk_b141_tests" -p fo3_script` to apply 2 suggestions)
+warning: `fo3_script` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.60s
+     Running unittests src/lib.rs (.fin-target/debug/deps/fo3_script-5a51cb9bff13dc08)
+
+running 42 tests
+test conditions::tests::corrected_function_ids ... ok
+test conditions::tests::faction_family ... ok
+test conditions::tests::get_disabled_is_not_a_distance ... ok
+test conditions::tests::get_distance_uses_positions ... ok
+test conditions::tests::get_level_and_item_count_are_distinct ... ok
+test conditions::tests::invalid_comparison_type_is_error ... ok
+test conditions::tests::run_on_target_bit_override ... ok
+test conditions::tests::quest_variable_zero_does_not_fall_through ... ok
+test conditions::tests::unknown_function_is_explicit_error_never_true ... ok
+test conditions::tests::use_global_comparison_bit ... ok
+test conditions::tests::test_evaluate_conditions_speaker_and_stage ... ok
+test event::tests::test_event_dispatcher_gamemode_runs_scda ... ok
+test event::tests::test_event_dispatcher_on_activate_actor_gate ... ok
+test event::tests::test_event_dispatcher_on_activate_suppression ... ok
+test event::tests::test_suspend_resume_preserves_instance_state ... ok
+test functions::actor::tests::test_actor_opcodes_extended ... ok
+test functions::ai_combat::tests::test_ai_combat_opcodes_extended ... ok
+test functions::control::tests::test_control_opcodes ... ok
+test functions::dialogue::tests::test_dialogue_opcodes_extended ... ok
+test functions::magic::tests::test_magic_opcodes ... ok
+test functions::item::tests::test_item_opcodes ... ok
+test functions::math::tests::test_math_opcodes ... ok
+test functions::state::tests::test_state_opcodes ... ok
+test functions::quest::tests::test_quest_opcodes_extended ... ok
+test functions::movement::tests::test_movement_opcodes_extended ... ok
+test functions::stats::tests::test_stats_opcodes_extended ... ok
+test parser::tests::tests::test_geck_function_with_args_in_if ... ok
+test functions::tests::test_opcode_dispatch_all_11_modules ... ok
+test parser::tests::tests::test_dot_call_in_if ... ok
+test parser::tests::tests::test_hex_parsing2 ... ok
+test parser::tests::tests::test_hex_parsing ... ok
+test parser::tests::tests::test_dot_property_in_if ... ok
+test quest::tests::test_quest_manager_stages_and_objectives ... ok
+test scda::tests::corrupted_begin_size_is_rejected ... ok
+test scda::tests::real_blob_ondeath_setstage_decodes_and_runs ... ok
+test scda::tests::real_blob_if_elseif_chain_decodes_and_runs ... ok
+test scda::tests::real_blob_show_message_uses_special_framing ... ok
+test scda::tests::set_and_if_semantics ... ok
+test scda::tests::real_blob_postfix_negation_decodes ... ok
+test scda::tests::unknown_function_index_is_reported_not_silent ... ok
+test scda::tests::truncated_blob_is_an_error_not_a_silent_ok ... ok
+test vm::tests::test_script_vm_statement_execution ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reatk_b141_tests.rs (.fin-target/debug/deps/reatk_b141_tests-6658c4008491f974)
+
+running 71 tests
+test r102_holder_state9_recomputed ... ok
+test r102_fadein_zero_sets_flag_and_enables ... ok
+test r102_parent_reports_and_skips_enable ... ok
+test r108_result_reset_before_parse ... ok
+test r108_match_sets_result1 ... ok
+test r10_defaults_z1_and_w_ignored ... ok
+test r114_case_insensitive_match ... ok
+test r111_always_true_fourth ... ok
+test r110_mode_nonzero_true ... ok
+test r118_no_params_skips_parse ... ok
+test r11_default_value_15_and_gate ... ok
+test r11_no_self_check_no_events ... ok
+test r122_returns_seam_result ... ok
+test r12_active_set_when_object_present ... ok
+test r131_enabled_value_positive ... ok
+test r133_copies_when_both_cast ... ok
+test r13_active_cleared ... ok
+test r14_defaults_500_01_005 ... ok
+test r15_creates_and_activates ... ok
+test r166_target_flag ... ok
+test r16_stores_form ... ok
+test r175_forward_player ... ok
+test r17_both_negative_toggles_flag ... ok
+test r17_positive_sets_true ... ok
+test r19_failure_after_destroy ... ok
+test r19_success_sets_flag_bits ... ok
+test r23_no_actor_toggles_global_and_resets_when_off ... ok
+test r23_actor_toggles_and_prints ... ok
+test r23_ref_cast_fallback ... ok
+test r25_store_nonzero ... ok
+test r26_store_zero ... ok
+test r27_mode1_sets_when_check_passes ... ok
+test r27_mode4_never_sets ... ok
+test r118_counter_balanced_and_order ... ok
+test r34_mode0_turns_off ... ok
+test r34_exterior_grid_applies_all_cells_in_order ... ok
+test r34_mode5_inactive_becomes_0 ... ok
+test r34_mode_over_6_becomes_4_then_not_active ... ok
+test r35_id_nonzero_calls_5520 ... ok
+test r35_id_zero_no_call ... ok
+test r36_hex_scan_and_call_5500 ... ok
+test r38_calls_in_order ... ok
+test r39_fallback_chain_and_changed_flag ... ok
+test r39_null_object_returns_false ... ok
+test r43_prints_full_sequence ... ok
+test r45_applies_value ... ok
+test r43_gate_blocks_when_value_out_of_range ... ok
+test r45_no_target_no_event ... ok
+test r50_global_path_allocates ... ok
+test r50_player_with_check_resets_v0 ... ok
+test r5_axis_y_sets_only_y_and_calls_with_flag1 ... ok
+test r5_no_self_no_call_but_true ... ok
+test r5_parse_failure_returns_false ... ok
+test r61_both_zero_sets_flag ... ok
+test r61_name_absent_no_writes ... ok
+test r62_order_x_z_y ... ok
+test r64_empty_name_prints_no_filename ... ok
+test r64_found_file_closes ... ok
+test r65_color_scaled_and_alpha1 ... ok
+test r76_argument_order_first_third_second ... ok
+test r85_plays_when_cell_checks_pass ... ok
+test r85_type4_blocked ... ok
+test r89_parse_failure_returns_false ... ok
+test r92_fade_conversion ... ok
+test r50_parse_result_ignored_and_direct_path ... ok
+test r89_success_without_actor_still_true ... ok
+test r91_only_on_parse_success ... ok
+test r93_store_one_or_zero ... ok
+test r94_prints_value ... ok
+test r9_empty_text_uses_print_fn_path ... ok
+test r9_nonempty_text_writes_ini ... ok
+
+test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests fo3_script
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,11 @@
+PREV len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+HEAD 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+163 |     pub fn pending_count(&self) -> usize {
+    |            ^^^^^^^^^^^^^
+warning: `fo3_viewer` (bin "fo3_viewer") generated 52 warnings (run `cargo fix --bin "fo3_viewer" -p fo3_viewer` to app
+ly 7 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.90s
+EXE len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+PREV-AFTER len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+HEAD-AFTER 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+TRACKED-DIFF 

@@ -1,0 +1,11 @@
+# S2-NEXTWAVE-B097-DRAFT STATUS
+- Lane: B097 draft (VM only, no PC, no PC connection). 完了。
+- FALLBACK ACTIVE: クローン作成直後の exec 結果に実行リスク通知が付いたため、条項どおりクローン内作業（編集・ビルド・git）は一切行わず、scratch 内の独立クレートで本体作成＋テストまで完走した。配置対応表は step2-scratch-nextwave-b097/PLACEMENT.md。クローン b097（branch nextwave-b097-draft, base da77641）は作成済みだが本レーンでは未使用。コミットはフィニッシャー管轄（本レーンのコミットハッシュなし）。
+- 抽出根拠: typefamily.tsv bundle=B097 直接抽出 = 109 行（全て ledger-G030.tsv、canon src/f3staging/f3blk_009e0000_o2.cpp）。family: HAND 107 / FWD-CALL1 1 / SET-ARGSTORE 1。GEN-CLEAR: 0。HELD: 1（009f22d0）。rows.json / traces.txt / typefamily_rows.json は step2-scratch-nextwave-b097/ に保存（queue_rows.json 109/109 matched）。
+- 内訳: 実装 83 / 部分着地 25 / HELD 自明実装 1。
+  - HELD 009f22d0: 本体が `unk61 = value` の自明な 1 フィールド代入のみのため、先行レーンの自明 getter 例に倣い下書きに含めた。
+  - 部分着地（引数束・呼び出し順序の骨格のみ、実体はシーム）: 009e0d90, 009e0e20, 009e1260, 009e1ae0, 009e1e30, 009e41f0, 009e4660, 009e5e90, 009ec660, 009ed320, 009edb90, 009ecee0, 009eead0, 009eeb30, 009ef440, 009ef7a0, 009f2720, 009f32b0, 009f80d0, 009f83f0, 009f86b0, 009f8d90, 009f9580, 009f9d90, 009fa300。
+  - 上記以外の 83 行はトレースの計算・制御を本体実装（未特定定数・未モデル化 callee は名前つきシーム引数として分離、値の発明なし）。
+- テスト実測: cargo check --tests クリーン（警告 0 件）。cargo test は同一 flock 取得内で連続実行し、出力で実行を確認: 35 passed / 0 failed（統合テスト 35 件、フィルタなし実行）。初回は 29 passed / 6 failed → 失敗 6 件はいずれもテスト側期待値の誤り（トレース再読で確認）または空スライス再帰端のガード不足で、修正後に全通過。CARGO_TARGET_DIR は scratch 内プライベート、実行後削除済み。
+- 配置先: fo3_physics（PLACEMENT.md にモジュール対応表）。
+- ファイル: scratch crate src 13 モジュール（全て 400 行以下、最大 convex.rs 371 行）＋ tests 363 行。

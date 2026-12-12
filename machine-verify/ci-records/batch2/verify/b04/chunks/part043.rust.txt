@@ -1,0 +1,42 @@
+HDR side=rust
+ROW 00a4fde0 関数がない未実装
+CASE 00a4fde0_0 target=00a4fde0 cw=007f
+RET eax=00000004 edx=00000000
+TIME 00a4fde0_0 call_ns=4382133 case_ns=68279138
+ENDCASE
+CASE 00a4fde0_1 target=00a4fde0 cw=007f
+RET eax=00000003 edx=00000000
+TIME 00a4fde0_1 call_ns=2332108 case_ns=49408172
+ENDCASE
+CASE 00a4fde0_2 target=00a4fde0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00a4fde0_2 call_ns=2661192 case_ns=48572098
+ENDCASE
+CASE 00a4fde0_3 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_3 call_ns=206700 case_ns=42984227
+ENDCASE
+CASE 00a4fde0_4 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_4 call_ns=195374 case_ns=43560861
+ENDCASE
+CASE 00a4fde0_5 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_5 call_ns=211337 case_ns=51525437
+ENDCASE
+CASE 00a4fde0_6 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_6 call_ns=253580 case_ns=108048472
+ENDCASE
+CASE 00a4fde0_7 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_7 call_ns=205618 case_ns=44815352
+ENDCASE
+CASE 00a4fde0_8 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_8 call_ns=184807 case_ns=47135223
+ENDCASE
+CASE 00a4fde0_9 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_9 call_ns=181222 case_ns=44850155
+ENDCASE

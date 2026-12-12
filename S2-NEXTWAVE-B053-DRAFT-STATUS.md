@@ -1,0 +1,18 @@
+# S2-NEXTWAVE-B053-DRAFT STATUS (完了)
+- 完了: 2026-12-06 / VM側のみ (PC接続なし)
+- 対象: typefamily.tsv bundle=B053 の 64行 (G144:16, G179:16, G200:16, G352:16), 全件 関数がない未実装 / HAND
+- GEN-CLEAR除外: なし
+- 抽出: step2-scratch-nextwave-b053/rows.json, traces.txt (typefamily集合から直接抽出)
+- 着地: vm-drafts/b053 branch nextwave-b053-draft, commit 21cb66d
+  - crates/fo3_physics/src/b053_geometry.rs / b053_geometry2.rs (G144)
+  - crates/fo3_physics/src/b053_convex_list.rs (G179)
+  - crates/fo3_physics/src/b053_axis_sweep.rs / b053_axis_sweep2.rs (G200)
+  - crates/fo3_physics/src/b053_dispatch.rs (G352)
+  - 全ファイル400行以下、触ったファイルの警告0
+- テスト: cargo test -p fo3_physics b053 (flock, JOBS=2, scratch内target・終了後削除) = 14 passed / 0 failed
+- 部分/保留の要点:
+  - G144:3 点-線分最近接の法線方向は原典本体が decomp 内に宣言のみで不在のため幾何定義で下書き (RA要確認)
+  - G144:2,16,17 / G179:12,14 / G200:11,13,15 / G352:312,327 は中核制御流れを着地し実処理を名前付きシーム化
+  - G352:92-99 と 352-357 は同一関数の二重行のため同一実装でカバー
+  - 定数 (微小量=FLT_EPSILON, 1/3, 0.25, 0.5, 平行時最大値等) は原典ソース内の定義・意味から確定
+- PASS自己認証なし (検証は後段フェーズ)

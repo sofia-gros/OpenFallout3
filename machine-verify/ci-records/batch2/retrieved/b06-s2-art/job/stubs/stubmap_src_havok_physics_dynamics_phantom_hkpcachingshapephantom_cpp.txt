@@ -1,0 +1,22 @@
+F 0 12 ??0FUN_00d4ce10@@QAE@PBVhkpShapeD4D0@@ABUhkTransformD4D0@@I@Z
+F 1 4 ?CopyEntriesFrom@hkpWorldObjectD4D0@@QAEXPBV1@@Z
+F 2 4 ?FUN_00989a20@View557@@QBEXPAUCollector557@@@Z
+F 3 0 ?FUN_00c85750@fnv_00d4d310@@YAPAUFnvCpu_FUN_00d4d310_CpuAllocatorHolder@1@XZ
+F 4 0 ?FUN_00c9e820@hkOwnerD4D0@fnv_00d4d030@@QAEXXZ
+F 5 4 ?FUN_00ca94c0@hkpCachingShapePhantomD4CF@@QAEHPAVhkpCollidable@@@Z
+F 6 4 ?FUN_00cfa7d0@hkpProcessCollisionInputD4CF@@QAEXABU1@@Z
+F 7 4 ?FUN_00d07ec0@hkpCachingShapePhantomLocal@@QAEXABUhkAabb@@@Z
+F 8 16 ?FUN_00d4cab0@FUN_00d4cc50_cls@@QAEXPBXHHH@Z
+F 9 0 ?FUN_00d4ce60@FnvCpu_FUN_00d4d310_CpuObject@fnv_00d4d310@@QAEXXZ
+F 10 8 ?NotifyAll@World_d4cc@@QAEXPAUOwned_d4cc@@UhkBool_d4cc@@@Z
+F 11 0 ?ResizeAudioStream@@YAXPAX0H@Z
+F 12 0 ?SortEntriesByCollisionKey@@YAXPAXHHH@Z
+F 13 0 _FUN_00c85750
+F 14 0 __mm_cvtss_f32
+D 1024 ?DAT_00e7d9c4@@3HA
+D 2048 ?DAT_00e7eb64@@3DA
+D 3072 ?DAT_00e801bc@@3DA
+D 4096 ?DAT_00e801c8@@3DA
+D 5120 ?DAT_0104da4c@@3MA
+A bss 6144
+A tls 1024

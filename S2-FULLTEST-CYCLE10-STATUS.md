@@ -1,0 +1,25 @@
+# S2 FULLTEST CYCLE10 — 全体ビルド＋全体テスト（PC・ウィンドウ非表示）
+
+- 状態: 完了（新規失敗0件）
+- 開始: 2026-12-06 20:15 JST
+- 終了: 2026-12-06 20:31 JST（PC 側実行区間 20:16:38–20:28:49）
+- 対象コミット: afbe5b27010327178137e31bb8b3329f44219385（branch port/int-20261205、CYCLE5–9 と同一コミット）。**FIX-PLAYERCAM パッチ（crates/fo3_physics/src/rapier/character.rs）はスナップショット取得時点で int6 未統合**（HEAD は afbe5b2 のまま進んでいなかった）ため、本サイクルは修正前コードでの観測。作業ツリーに未コミット/未追跡 52件あり（触らず、スナップショットは HEAD から取得）
+- 前サイクル掃除: A:\tmp\fulltest-cycle9 削除済み
+- ディスク開始時: C: 空き 32.98 GB（30GB下限は割っていないため掃除なし）/ A: 空き 34.30 GB
+- メモリ開始時: 使用率 43.3%
+- スナップショット: A:\tmp\fulltest-cycle10（git archive HEAD、489ファイル、mtime リセット済み）
+- 実行: schtasks MuseFulltestC10（/IT なし＝セッション0・ウィンドウ非表示）で実行、終了後にタスク削除済み（Query で不存在を確認）
+- ビルド開始: 2026-12-06 20:16:38（PC 時計）
+- ビルド: 成功（BUILD_EXIT=0、20:18:08 終了、所要 1m30s、コンパイルエラー 0件）
+- テスト: 完走（TEST_EXIT=0、20:28:49 終了、所要 10m41s）— 3,028 passed / 0 failed / 2 ignored（総数 3,030）。CYCLE9 と完全同一の結果
+- 失敗全件リスト: 新規失敗0件（失敗なし）
+- 観測項目:
+  - ① `playercam_probe::probe_megaton_runtime_sim`（fo3_viewer）= **ok（passed）**。同一コードで CYCLE5=passed／CYCLE6=failed／CYCLE7=passed／CYCLE8=passed／CYCLE9=passed／CYCLE10=passed。FIX-PLAYERCAM 未統合のため修正前コードでの passed であり、flaky 嫌疑は継続。当該バイナリは 53 passed / 0 failed / 1 ignored（finished in 276.01s）
+  - ② `hk_string_ptr::tests::assign_returns_the_holder_itself` = ok（統合ツリーでは10サイクル連続 passed）
+  - ③ fo3_vfs `test_dump_dialog_menu` = ok（PC 実データパスあり、CYCLE1–9 と同じ）
+- メモリ最大値: 47.9%（VM 側から定期観測した最大値。開始時 43.3%、85% に接近せず、JOBS=6 を全程維持）
+- ディスク終了時: C: 空き 32.98 GB / A: 空き 34.30 GB（開始時と同値。A: は cycle9 スナップショット削除の解放分と cycle10 スナップショット target の増分が相殺）
+- 後片付け: schtasks MuseFulltestC10 削除済み。ログは ~/workspace/openfallout3/fulltest-cycle10/{build.log,test.log,status.txt} に保存（runner10.ps1・mem_samples.txt も同梱）
+- 統合ツリーへの変更・コミット・push: なし
+- 方式: git archive HEAD → A:\tmp\fulltest-cycle10\ 展開、全ファイル mtime リセット、CARGO_TARGET_DIR=スナップショット内 target、CARGO_BUILD_JOBS=6
+- 実行: schtasks（/IT なし＝セッション0・ウィンドウ非表示）、cargo は cmd.exe 経由（set VAR=6&& 形式）、cargo.exe は C:\Users\metal\.cargo\bin\cargo.exe

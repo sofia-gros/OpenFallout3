@@ -1,0 +1,25 @@
+F 0 0 ??0A32D0KeyBasedInterpolator@@QAE@XZ
+F 1 0 ??0FUN_00a3ca10@@QAE@XZ
+F 2 0 ??1FUN_00a532d0@@UAE@XZ
+F 3 0 ??1NiBoolInterpA535@@UAE@XZ
+F 4 0 ??2TESObjectDoorController@@SAPAXI@Z
+F 5 8 ?AddBooleanKey@NiBoolData_shell@@QAEXMM@Z
+F 6 8 ?CloneTo@NiBoolInterpA535@@QAEXPAV1@AAVCloningProcessA535@@@Z
+F 7 4 ?FUN_0096ad30@FUN_00a536d0_arr@@QAEXI@Z
+F 8 8 ?FUN_0096ae90@FUN_00a536d0_arr@@QAEXIPAX@Z
+F 9 4 ?FUN_00a3cbf0@FUN_00a536d0_self@@QAEXPAUFUN_00a536d0_arr@@@Z
+F 10 0 ?FUN_00a64620@NiStreamData@A536@@QAEPAVNiBoolData@2@XZ
+F 11 0 ?FUN_00a7d330@@YAPAXH@Z
+F 12 0 ?FUN_00a7d410@@YAPAXPBDI@Z
+F 13 0 ?FUN_00a7d5a0@@YAPAXPBDPAX@Z
+F 14 4 ?FUN_00a95ca0@S_00a53680_Base@@QAEXPAUS_00a53680_Stream@@@Z
+F 15 4 ?FUN_00aa0ad0@HC1Base@@QAE_NPAUNiStream@@@Z
+F 16 0 ?FUN_00aa1000@@YAXXZ
+F 17 4 ?FUN_00c85800@BoolInterpolator@@QAE_NPAU1@@Z
+F 18 0 ?InterpolateBooleanKey@@YAHMIIIPAXE@Z
+F 19 4 ?LoadBinary@NiKeyBasedInterpolator_LoadBinary_Helper@@UAEXAAUNiStream@@@Z
+D 1024 ?DAT_0109a914@@3EA
+D 2048 ?DAT_0109a914@ni535@@3_NA
+D 3072 ?DAT_011f404c@@3HA
+A bss 4096
+A tls 1024

@@ -1,0 +1,170 @@
+mirror: copied=604
+MIRROR_src_f3staging_f3blk_00440000_o2_2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00440000_o2_5_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00500000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00620000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00740000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00820000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00d20000_o2_cpp=0
+mirror: copied=154
+MIRROR_src_f3twins_f001_0_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_f004_0_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060551_18_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060551_31_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060552_39_cpp=0
+mirror: copied=213
+MIRROR_src_gamebryo2_2_corelibs_nianimation_niboolinterpolator_cpp=0
+mirror: copied=30
+MIRROR_src_gamebryo2_2_corelibs_nicollision_niunionbv_cpp=0
+mirror: copied=103
+MIRROR_src_gamebryo2_2_corelibs_niparticle_nipsysemitterctlrdata_cpp=0
+mirror: copied=3
+MIRROR_src_havok_physics_collide_shape_hkpshapecontainer_cpp=0
+mirror: copied=2
+MIRROR_src_havok_physics_dynamics_constraint_bilateral_pointtopath_hkppointtopathconstraintdata_cpp=0
+mirror: copied=93
+MIRROR_src_staging_blk_00aa0000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_staging_blk_00c00000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_staging_blk_00cc0000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00440000_o2_2_cpp
+f3blk_00440000_o2_2.cpp
+EXIT_src_f3staging_f3blk_00440000_o2_2_cpp=0
+COMPILE src_f3staging_f3blk_00440000_o2_5_cpp
+f3blk_00440000_o2_5.cpp
+EXIT_src_f3staging_f3blk_00440000_o2_5_cpp=0
+COMPILE src_f3staging_f3blk_00500000_o2_cpp
+f3blk_00500000_o2.cpp
+EXIT_src_f3staging_f3blk_00500000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00620000_o2_cpp
+f3blk_00620000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00620000_o2.cpp(24752) : warning C4518: 'void ' : storage-class or type specifier(s) unexpected here; ignored
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00620000_o2.cpp(24752) : warning C4502: 'linkage specification' requires use of keyword 'extern' and must precede all other specifiers
+EXIT_src_f3staging_f3blk_00620000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00740000_o2_cpp
+f3blk_00740000_o2.cpp
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\f3staging\f3blk_00740000_o2.cpp(80872) : warning C4700: uninitialized local variable 'scaled' used
+EXIT_src_f3staging_f3blk_00740000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00820000_o2_cpp
+f3blk_00820000_o2.cpp
+EXIT_src_f3staging_f3blk_00820000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00d20000_o2_cpp
+f3blk_00d20000_o2.cpp
+EXIT_src_f3staging_f3blk_00d20000_o2_cpp=0
+COMPILE src_f3twins_f001_0_cpp
+f001_0.cpp
+EXIT_src_f3twins_f001_0_cpp=0
+COMPILE src_f3twins_f004_0_cpp
+f004_0.cpp
+EXIT_src_f3twins_f004_0_cpp=0
+COMPILE src_f3twins_small_11060551_18_cpp
+small_11060551_18.cpp
+EXIT_src_f3twins_small_11060551_18_cpp=0
+COMPILE src_f3twins_small_11060551_31_cpp
+small_11060551_31.cpp
+EXIT_src_f3twins_small_11060551_31_cpp=0
+COMPILE src_f3twins_small_11060552_39_cpp
+small_11060552_39.cpp
+EXIT_src_f3twins_small_11060552_39_cpp=0
+COMPILE src_gamebryo2_2_corelibs_nianimation_niboolinterpolator_cpp
+niboolinterpolator.cpp
+EXIT_src_gamebryo2_2_corelibs_nianimation_niboolinterpolator_cpp=0
+COMPILE src_gamebryo2_2_corelibs_nicollision_niunionbv_cpp
+niunionbv.cpp
+EXIT_src_gamebryo2_2_corelibs_nicollision_niunionbv_cpp=0
+COMPILE src_gamebryo2_2_corelibs_niparticle_nipsysemitterctlrdata_cpp
+nipsysemitterctlrdata.cpp
+EXIT_src_gamebryo2_2_corelibs_niparticle_nipsysemitterctlrdata_cpp=0
+COMPILE src_havok_physics_collide_shape_hkpshapecontainer_cpp
+hkpshapecontainer.cpp
+EXIT_src_havok_physics_collide_shape_hkpshapecontainer_cpp=0
+COMPILE src_havok_physics_dynamics_constraint_bilateral_pointtopath_hkppointtopathconstraintdata_cpp
+hkppointtopathconstraintdata.cpp
+EXIT_src_havok_physics_dynamics_constraint_bilateral_pointtopath_hkppointtopathconstraintdata_cpp=0
+COMPILE src_staging_blk_00aa0000_o2_cpp
+blk_00aa0000_o2.cpp
+EXIT_src_staging_blk_00aa0000_o2_cpp=0
+COMPILE src_staging_blk_00c00000_o2_cpp
+blk_00c00000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00c00000_o2.cpp(12973) : warning C4661: 'NiTObjectArrayC1D<T>::~NiTObjectArrayC1D(void)' : no suitable definition provided for explicit template instantiation request
+        with
+        [
+            T=NiPointerC1D<NiAVObjectC1D>
+        ]
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00c00000_o2.cpp(12930) : see declaration of 'NiTObjectArrayC1D<T>::~NiTObjectArrayC1D'
+        with
+        [
+            T=NiPointerC1D<NiAVObjectC1D>
+        ]
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00c00000_o2.cpp(12943) : warning C4661: 'NiTObjectArrayC1D<T>::~NiTObjectArrayC1D(void)' : no suitable definition provided for explicit template instantiation request
+        with
+        [
+            T=NiPointerC1D<NiAVObjectC1D>
+        ]
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00c00000_o2.cpp(12930) : see declaration of 'NiTObjectArrayC1D<T>::~NiTObjectArrayC1D'
+        with
+        [
+            T=NiPointerC1D<NiAVObjectC1D>
+        ]
+EXIT_src_staging_blk_00c00000_o2_cpp=0
+COMPILE src_staging_blk_00cc0000_o2_cpp
+blk_00cc0000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(3321) : warning C4291: 'void *CC2F90Child::operator new(CC2F90size_t,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(3302) : see declaration of 'CC2F90Child::operator new'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(17251) : warning C4291: 'void *Child_00cc6ab0::operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(17238) : see declaration of 'Child_00cc6ab0::operator new'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(19471) : warning C4291: 'void *CCFFD0Settings::operator new(unsigned int,void *) throw()' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(19440) : see declaration of 'CCFFD0Settings::operator new'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(20876) : warning C4291: 'void *operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(20253) : see declaration of 'operator new'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28033) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_add_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28034) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_add_ss(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28035) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_andnot_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28036) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_cmpeq_ss(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28037) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_cmplt_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28039) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_mul_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28040) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_mul_ss(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28041) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_rsqrt_ps(fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28042) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_rsqrt_ss(fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28043) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_set_ss(float)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28044) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_shuffle_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128,unsigned int)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28045) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_sub_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28046) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_sub_ss(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28047) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_unpackhi_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(28048) : warning C4391: 'fnv_00cd9d10::__m128 fnv_00cd9d10::_mm_xor_ps(fnv_00cd9d10::__m128,fnv_00cd9d10::__m128)' : incorrect return type for intrinsic function, expected 'union'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(20273) : warning C4291: 'void *operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(20253) : see declaration of 'operator new'
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(20273) : while compiling class template member function 'void Array<T>::resize(int)'
+        with
+        [
+            T=Defaults
+        ]
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(20282) : see reference to class template instantiation 'Array<T>' being compiled
+        with
+        [
+            T=Defaults
+        ]
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(27642) : warning C4291: 'void *operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(20253) : see declaration of 'operator new'
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(27642) : while compiling class template member function 'void PointArray<T>::append(const T &)'
+        with
+        [
+            T=Collision
+        ]
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00cc0000_o2.cpp(27654) : see reference to class template instantiation 'PointArray<T>' being compiled
+        with
+        [
+            T=Collision
+        ]
+EXIT_src_staging_blk_00cc0000_o2_cpp=0

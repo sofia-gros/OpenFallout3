@@ -1,0 +1,10 @@
+main-tree annotated VAs (any): 985
+ledger PASS VAs: 12372
+insertable (unique claim + PASS): 821
+ARITY-DIFF: 642
+MATCH: 59
+NO_CANON_DECODE: 70
+RET-DIFF: 25
+TYPE-DIFF: 25
+ambiguous_claims: 147
+claimed_not_pass: 17

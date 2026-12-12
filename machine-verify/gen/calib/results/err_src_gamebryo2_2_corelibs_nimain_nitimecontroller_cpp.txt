@@ -1,0 +1,5 @@
+step: stubmap
+step: tls geometry (nfuncs=29 ndatas=7 ntlss=0 bss=8192)
+step: regions (tls_total=1056 anchor_off=32 block=007FD0F8)
+map filter: 918 noncanon symbols, unit=nitimecontroller.obj
+step: regions done n=4 snap=6300704

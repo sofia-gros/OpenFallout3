@@ -1,0 +1,35 @@
+F 0 20 ??0FUN_00a4fff0@fnv_00a50180@@QAE@HGGGH@Z
+F 1 20 ??0FUN_00a50110_obj@@QAE@HGGGH@Z
+F 2 0 ??2BSFadeNode@@SAPAXI@Z
+F 3 0 ??2BSFadeNode@fnv_00a50180@@SAPAXI@Z
+F 4 0 ?BaseCleanup@FUN_00a50070_cls@@QAEXXZ
+F 5 4 ?Equals@FUN_00a501b0_quat@@QAE_NPBU1@@Z
+F 6 4 ?FUN_0096ad30@BinaryStreamPosition@@QAEXI@Z
+F 7 8 ?FUN_0096ae90@BinaryStreamPosition@@QAEXIPAI@Z
+F 8 4 ?FUN_00a38cb0@QuatLoadCalls@@QAEXAAVNiStream@@@Z
+F 9 20 ?FUN_00a52550@SplineData@@QAEXMPAMIPAXI@Z
+F 10 4 ?FUN_00a57e90@FUN_00a501b0_obj@@QAE_NPAU1@@Z
+F 11 4 ?FUN_00a58200@BSplineBaseCalls@@QAEXAAVNiStream@@@Z
+F 12 4 ?FUN_00a5d3f0@FUN_00a57fd0_ref@@QAEPAU1@AAUFUN_00a50110_proc@@@Z
+F 13 0 ?FUN_00a7d330@@YAII@Z
+F 14 0 ?FUN_00a7d510@@YAIPBEI@Z
+F 15 8 ?FUN_00aa1000@FUN_00a57fd0_fields@@QAEXPAUFUN_00a50110_obj@@AAUFUN_00a50110_proc@@@Z
+F 16 0 ?FUN_00aa1460@@YAXPAXI@Z
+F 17 0 ?Init@FUN_00a57f20_base@@QAEXXZ
+F 18 4 ?LoadBinary@NiBSplineInterpolator@@QAEXAAVNiStream@@@Z
+F 19 4 ?LoadBinary@NiQuatTransform@@QAEXAAVNiStream@@@Z
+F 20 0 ?NormalizeQuaternion@SplineQuaternion@@QAEXXZ
+F 21 4 ?SaveBinary@A503E0Color@@QAEXAAVA503E0Stream@@@Z
+F 22 4 ?SaveToStream@A503E0Base@@QAEXAAVA503E0Stream@@@Z
+F 23 16 ?Set@SplineQuaternion@@QAEXMMMM@Z
+D 1024 ?_DAT_010241b0@@3NA
+D 2048 ?_DAT_01099698@@3EA
+D 3072 ?_DAT_010996ac@@3EA
+D 4096 ?_DAT_010996bc@@3EA
+D 5120 ?_DAT_011f3fe4@@3IA
+D 6144 ?g_fInitA@@3MA
+D 7168 ?g_fInitB@@3MA
+D 8192 ?g_pfnInterlockedIncrement@@3P6GJPCJ@ZA
+D 9216 ?g_vtable_00a57f20@@3HA
+A bss 10240
+A tls 1024

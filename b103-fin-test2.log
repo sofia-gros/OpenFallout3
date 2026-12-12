@@ -1,0 +1,573 @@
+FLOCK_WAIT_SECONDS=1240
+=== cargo check --offline --tests -p fo3_physics ===
+     Locking 338 packages to highest compatible versions
+      Adding glam v0.29.3 (available: v0.30.10)
+      Adding wasm-bindgen v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro-support v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-shared v0.2.129 (available: v0.2.130)
+      Adding wgpu v24.0.5 (available: v30.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling autocfg v1.5.1
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling rustversion v1.0.23
+   Compiling crossbeam-utils v0.8.23
+    Checking byteorder v1.5.1
+   Compiling syn v2.0.119
+    Checking bytemuck v1.25.2
+   Compiling paste v1.0.15
+   Compiling crc32fast v1.5.6
+    Checking cfg-if v1.0.5
+    Checking safe_arch v0.7.4
+   Compiling encoding_rs v0.8.44
+   Compiling syn v3.0.10
+   Compiling matrixmultiply v0.3.11
+   Compiling thiserror v2.0.21
+   Compiling version_check v0.9.5
+   Compiling crossbeam-epoch v0.9.21
+    Checking simd-adler32 v0.3.10
+    Checking adler2 v2.0.1
+   Compiling heapless v0.8.0
+    Checking miniz_oxide v0.9.1
+   Compiling thiserror-impl v2.0.21
+   Compiling slotmap v1.1.1
+    Checking wide v0.7.33
+    Checking num-integer v0.1.47
+    Checking num-complex v0.4.6
+    Checking approx v0.5.1
+    Checking hash32 v0.3.1
+   Compiling crossbeam-deque v0.8.8
+    Checking foldhash v0.2.0
+    Checking smallvec v1.16.6
+    Checking allocator-api2 v0.2.22
+    Checking equivalent v1.0.3
+    Checking stable_deref_trait v1.2.1
+    Checking simdutf8 v0.1.5
+    Checking scopeguard v1.2.0
+    Checking rawpointer v0.2.1
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror v1.0.69
+    Checking core_detect v1.0.0
+    Checking hashbrown v0.16.1
+    Checking simba v0.9.1
+    Checking num-rational v0.4.2
+    Checking flate2 v1.1.11
+   Compiling thiserror-impl v1.0.69
+   Compiling nalgebra-macros v0.2.2
+    Checking typenum v1.20.1
+    Checking robust v1.2.0
+    Checking log v0.4.35
+    Checking ena v0.14.4
+    Checking nalgebra v0.33.3
+    Checking spade v2.15.1
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+    Checking rstar v0.12.2
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+   Compiling num-derive v0.4.2
+    Checking crossbeam-channel v0.5.17
+    Checking crossbeam-queue v0.3.14
+    Checking ordered-float v4.6.0
+    Checking glam v0.29.3
+    Checking downcast-rs v1.2.1
+    Checking either v1.19.0
+    Checking rustc-hash v2.1.4
+    Checking slab v0.4.12
+    Checking arrayvec v0.7.9
+    Checking bitflags v2.13.2
+    Checking parry3d v0.17.6
+    Checking fo3_gamebryo_core v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_gamebryo_core)
+    Checking crossbeam v0.8.5
+    Checking bit-vec v0.7.0
+    Checking rapier3d v0.22.0
+warning: value assigned to `world` is never read
+    --> crates/fo3_gamebryo_core/src/geometry.rs:1081:29
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (lib) generated 1 warning
+    Checking fo3_nif v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_nif)
+    Checking fo3_physics v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_physics)
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/assembler.rs:1623:13
+     |
+1623 |         let mut low_size = low_size;
+     |             ----^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/assembler.rs:1642:13
+     |
+1642 |         let mut high_size = high_size;
+     |             ----^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/assembler.rs:2584:17
+     |
+2584 |             let mut current_info =
+     |                 ----^^^^^^^^^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> crates/fo3_physics/src/mopp/splitter.rs:62:72
+   |
+62 | pub fn quick_sort_elements(elements: &mut [SortElement], mut low: i32, mut high: i32) {
+   |                                                                        ----^^^^
+   |                                                                        |
+   |                                                                        help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/splitter.rs:1332:77
+     |
+1332 | pub fn quick_sort_quad_elements(elements: &mut [QuadElement], mut low: i32, mut high: i32) {
+     |                                                                             ----^^^^
+     |                                                                             |
+     |                                                                             help: remove this `mut`
+
+warning: `fo3_physics` (lib) generated 5 warnings (run `cargo fix --lib -p fo3_physics` to apply 5 suggestions)
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:115:58
+    |
+115 |         assert!(HAVOK_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+    = note: `#[warn(unpredictable_function_pointer_comparisons)]` on by default
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+115 -         assert!(HAVOK_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+115 +         assert!(HAVOK_STDCALL_NOOPS_1.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_1 as fn(i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:116:58
+    |
+116 |         assert!(HAVOK_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+116 -         assert!(HAVOK_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+116 +         assert!(HAVOK_STDCALL_NOOPS_2.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_2 as fn(i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:117:58
+    |
+117 |         assert!(HAVOK_STDCALL_NOOPS_3.iter().all(|&slot| slot == stdcall_noop_3));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+117 -         assert!(HAVOK_STDCALL_NOOPS_3.iter().all(|&slot| slot == stdcall_noop_3));
+117 +         assert!(HAVOK_STDCALL_NOOPS_3.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_3 as fn(i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:118:58
+    |
+118 |         assert!(HAVOK_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+118 -         assert!(HAVOK_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+118 +         assert!(HAVOK_STDCALL_NOOPS_4.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_4 as fn(i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:119:58
+    |
+119 |         assert!(HAVOK_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+119 -         assert!(HAVOK_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+119 +         assert!(HAVOK_STDCALL_NOOPS_5.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_5 as fn(i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:120:58
+    |
+120 |         assert!(HAVOK_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+120 -         assert!(HAVOK_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+120 +         assert!(HAVOK_STDCALL_NOOPS_6.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_6 as fn(i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_physics` (lib test) generated 11 warnings (5 duplicates)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 58.21s
+CHECK_RC=0
+=== cargo test --offline -p fo3_physics ===
+   Compiling libm v0.2.16
+   Compiling byteorder v1.5.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling bytemuck v1.25.2
+   Compiling cfg-if v1.0.5
+   Compiling safe_arch v0.7.4
+   Compiling num-traits v0.2.19
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling approx v0.5.1
+   Compiling crc32fast v1.5.6
+   Compiling wide v0.7.33
+   Compiling hash32 v0.3.1
+   Compiling rawpointer v0.2.1
+   Compiling smallvec v1.16.6
+   Compiling simdutf8 v0.1.5
+   Compiling scopeguard v1.2.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling allocator-api2 v0.2.22
+   Compiling equivalent v1.0.3
+   Compiling core_detect v1.0.0
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.16.1
+   Compiling simba v0.9.1
+   Compiling encoding_rs v0.8.44
+   Compiling heapless v0.8.0
+   Compiling matrixmultiply v0.3.11
+   Compiling flate2 v1.1.11
+   Compiling thiserror v2.0.21
+   Compiling crossbeam-epoch v0.9.21
+   Compiling num-rational v0.4.2
+   Compiling typenum v1.20.1
+   Compiling log v0.4.35
+   Compiling robust v1.2.0
+   Compiling nalgebra v0.33.3
+   Compiling spade v2.15.1
+   Compiling ena v0.14.4
+   Compiling thiserror v1.0.69
+   Compiling fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling crossbeam-deque v0.8.8
+   Compiling slotmap v1.1.1
+   Compiling rstar v0.12.2
+   Compiling ordered-float v4.6.0
+   Compiling crossbeam-queue v0.3.14
+   Compiling crossbeam-channel v0.5.17
+   Compiling glam v0.29.3
+   Compiling arrayvec v0.7.9
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+   Compiling downcast-rs v1.2.1
+   Compiling rustc-hash v2.1.4
+   Compiling bitflags v2.13.2
+   Compiling slab v0.4.12
+   Compiling either v1.19.0
+   Compiling fo3_gamebryo_core v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_gamebryo_core)
+   Compiling parry3d v0.17.6
+warning: value assigned to `world` is never read
+    --> crates/fo3_gamebryo_core/src/geometry.rs:1081:29
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (lib) generated 1 warning
+   Compiling crossbeam v0.8.5
+   Compiling bit-vec v0.7.0
+   Compiling rapier3d v0.22.0
+   Compiling fo3_nif v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_nif)
+   Compiling fo3_physics v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b103/crates/fo3_physics)
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/assembler.rs:1623:13
+     |
+1623 |         let mut low_size = low_size;
+     |             ----^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/assembler.rs:1642:13
+     |
+1642 |         let mut high_size = high_size;
+     |             ----^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/assembler.rs:2584:17
+     |
+2584 |             let mut current_info =
+     |                 ----^^^^^^^^^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> crates/fo3_physics/src/mopp/splitter.rs:62:72
+   |
+62 | pub fn quick_sort_elements(elements: &mut [SortElement], mut low: i32, mut high: i32) {
+   |                                                                        ----^^^^
+   |                                                                        |
+   |                                                                        help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> crates/fo3_physics/src/mopp/splitter.rs:1332:77
+     |
+1332 | pub fn quick_sort_quad_elements(elements: &mut [QuadElement], mut low: i32, mut high: i32) {
+     |                                                                             ----^^^^
+     |                                                                             |
+     |                                                                             help: remove this `mut`
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:115:58
+    |
+115 |         assert!(HAVOK_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+    = note: `#[warn(unpredictable_function_pointer_comparisons)]` on by default
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+115 -         assert!(HAVOK_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+115 +         assert!(HAVOK_STDCALL_NOOPS_1.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_1 as fn(i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:116:58
+    |
+116 |         assert!(HAVOK_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+116 -         assert!(HAVOK_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+116 +         assert!(HAVOK_STDCALL_NOOPS_2.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_2 as fn(i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:117:58
+    |
+117 |         assert!(HAVOK_STDCALL_NOOPS_3.iter().all(|&slot| slot == stdcall_noop_3));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+117 -         assert!(HAVOK_STDCALL_NOOPS_3.iter().all(|&slot| slot == stdcall_noop_3));
+117 +         assert!(HAVOK_STDCALL_NOOPS_3.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_3 as fn(i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:118:58
+    |
+118 |         assert!(HAVOK_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+118 -         assert!(HAVOK_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+118 +         assert!(HAVOK_STDCALL_NOOPS_4.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_4 as fn(i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:119:58
+    |
+119 |         assert!(HAVOK_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+119 -         assert!(HAVOK_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+119 +         assert!(HAVOK_STDCALL_NOOPS_5.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_5 as fn(i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_physics/src/stdcall_noops.rs:120:58
+    |
+120 |         assert!(HAVOK_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+120 -         assert!(HAVOK_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+120 +         assert!(HAVOK_STDCALL_NOOPS_6.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_6 as fn(i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_physics` (lib) generated 5 warnings (run `cargo fix --lib -p fo3_physics` to apply 5 suggestions)
+warning: `fo3_physics` (lib test) generated 11 warnings (5 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 06s
+     Running unittests src/lib.rs (.b103-fin-target/debug/deps/fo3_physics-d942ba95f4511da9)
+
+running 63 tests
+test b103_factories::tests::item_factory ... ok
+test b103_factories::tests::cc850_branches ... ok
+test b103_factories::tests::small_factory ... ok
+test b103_factories::tests::swap_and_forward ... ok
+test b103_flip::tests::flip_new_points_and_tail_on_distance_change ... ok
+test b103_flip::tests::no_tail_change_when_distance_same ... ok
+test b103_medium::tests::cd250_visits ... ok
+test b103_medium::tests::cb0c0_branches ... ok
+test b103_registry::tests::agent_pairs ... ok
+test b103_registry::tests::conv_pairs ... ok
+test b103_small::tests::angle_index ... ok
+test b103_small::tests::dispatch_reverse_and_break ... ok
+test b103_small::tests::matrix_apply ... ok
+test b103_small::tests::scheme_and_copy ... ok
+test b103_small::tests::small_literals ... ok
+test b103_vec4::tests::add_mul4_literals ... ok
+test b103_vec4::tests::add_mul4v_and_set_add4 ... ok
+test b103_vec4::tests::broadcast_and_simd ... ok
+test b103_vec4::tests::dot3_excludes_w ... ok
+test b103_vec4::tests::neg3_and_set_neg3 ... ok
+test b103_wrappers::tests::negate_and_swap_no_optional ... ok
+test b103_wrappers::tests::transform_negates_row5_only ... ok
+test character_controller::tests::character_controller_constant ... ok
+test havok_accessors::acc5_tests::acc5_rigid_body_addresses ... ok
+test havok_accessors::acc5_tests::acc5_shape_phantom_address ... ok
+test havok_accessors::acc6_tests::acc6_hk_class_field ... ok
+test havok_accessors::acc6_tests::acc6_packfile_reader_fields ... ok
+test havok_accessors::gen_setters_tests::hkpmotionstate_setters ... ok
+test mopp::assembler::tests::branch_compact_form_carries_quantized_edge_pair ... ok
+test mopp::assembler::tests::branch_single_step_form_when_edge_span_is_one ... ok
+test b103_wrappers::tests::negate_and_swap_with_optional ... ok
+test havok_accessors::acc6_tests::acc6_bhk_rigid_body_constant ... ok
+test mopp::assembler::tests::edge_range_negative_component_raises_by_255 ... ok
+test mopp::assembler::tests::edge_range_single_axis_along_negative_y ... ok
+test mopp::assembler::tests::edge_range_single_axis_along_positive_x ... ok
+test mopp::assembler::tests::edge_range_two_component_projection ... ok
+test mopp::assembler::tests::packet_bytes_absent_when_child_scale_not_solved ... ok
+test mopp::assembler::tests::packet_bytes_follow_branch_when_child_scale_solves ... ok
+test mopp::assembler::tests::size_value_byte_tier_below_0x100 ... ok
+test mopp::assembler::tests::size_value_short_tier_from_0x100_to_0xffff ... ok
+test mopp::tests::carry_defect_conversion_matches_floor_outside_the_defect_bands ... ok
+test mopp::tests::carry_defect_conversion_reproduces_the_negative_carry_defect ... ok
+test mopp::assembler::tests::edge_range_projection_against_translated_origin ... ok
+test mopp::assembler::tests::size_value_int_tier_from_0x10000 ... ok
+test mopp::tests::carry_defect_conversion_reproduces_the_tiny_negative_band ... ok
+test stdcall_noops::tests::arity_group_membership_matches_the_measured_census ... ok
+test stdcall_noops::tests::calling_any_slot_has_no_observable_effect ... ok
+test mopp::tests::trunc_conversion_rounds_toward_zero ... ok
+test stdcall_noops::tests::every_slot_is_the_shared_empty_function_of_its_group ... ok
+test stdcall_noops::tests::registry_length_matches_the_measured_row_count ... ok
+test world_core::tests::flush_removals_takes_tail_window_and_clears_flag ... ok
+test tests::test_box_collider_conversion_and_raycast ... ok
+test tests::test_interaction_raycast_and_occlusion ... ok
+test world_core::tests::locked_add_entity_queues_and_executes_on_unlock ... ok
+test world_core::tests::pending_adds_wrapper_threshold_and_flags ... ok
+test world_core::tests::quality_flags_match_canon_formula ... ok
+test world_core::tests::phantom_overlap_sync_is_filter_gated_and_mirrored_for_kind2 ... ok
+test world_core::tests::remove_entities_empty_batch_is_noop_and_locked_batch_queues_type7 ... ok
+test world_core::tests::set_entity_position_is_position_only_and_queues_when_locked ... ok
+test world_core::tests::shape_collection_unwraps_and_excludes ... ok
+test world_core::tests::stream_block_round_trip_and_default_float ... ok
+test world_core::tests::gravity_default_converts_to_port_units ... ok
+test tests::test_character_controller_grounding_and_gravity ... ok
+
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/cell_unload_test.rs (.b103-fin-target/debug/deps/cell_unload_test-4e366e1f4ff39c99)
+
+running 1 test
+test cell_unload_removes_bodies_and_colliders_and_cycles_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/world_object_debug_strings_test.rs (.b103-fin-target/debug/deps/world_object_debug_strings_test-ea974eaa97e4e7b8)
+
+running 2 tests
+test debug_strings_without_shape_has_no_shape_line ... ok
+test debug_strings_full_sequence_with_shape ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fo3_physics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_RC=0
+TARGET_DIR_REMOVED

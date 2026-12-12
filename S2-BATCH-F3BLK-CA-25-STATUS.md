@@ -1,0 +1,22 @@
+# S2-BATCH-F3BLK-CA-25 — PC snapshot build/test + ledger flip (CA-25, 25 rows)
+
+- Lane: S2-BATCH-F3BLK-CA-25, PC snapshot batch; audited commit 57ce305c1bd447ae5d260134d4de58bd757fffbb on A:\Project\openfo3-s2-w05 (branch port/s2-w05), crate fo3_ui
+- Stage: STARTED 2026-12-05 ~10:25 JST — status file created early
+- Pre-edit ledger read (own measurement): ledger-S026 field-5 合格 = 600 — matches coordinator baseline 600 (Improvement #18); post-flip must read exactly 625
+- Flip list (25, VA order): 0x00cae2e0, 0x00cae340, 0x00cae3a0, 0x00cae400, 0x00cae460, 0x00cae4c0, 0x00cae520, 0x00cae580, 0x00cae5e0, 0x00cae640, 0x00cae6a0, 0x00cae700, 0x00cae760, 0x00cae7c0, 0x00cae820, 0x00cae880, 0x00cae8e0, 0x00cae940, 0x00cae9a0, 0x00caea00, 0x00caea60, 0x00caeac0, 0x00caeb20, 0x00caeb80, 0x00caebe0 — all 25 present in ledger, 8 fields each, verdict before flip = 関数がない未実装
+- UNPROVEN-MARKER GATE: grep over RA + CK + implementation records for unproven/modelled/modeled/disclosed/not element-proven/spot-check only/recorded-not-claimed/residual risk/could not be isolated/not isolated/risk named — hits ONLY in RA record: its own gate statement ("no row rests on an unproven/modelled element beyond the disclosed settled seams") and the PASS line ("under the disclosed shared seams settled in CA-1..CA-24"). These are the settled seams RA explicitly re-judged NON-BLOCKING with reasons for these 25 rows (6 standing seams, §"Standing seams"). No hits in CK or implementation records; no row-specific unproven element. GATE PASS — no row blocked, all 25 flippable.
+- Evidence on record: RA PASS 25/25; CK PASS cargo check -p fo3_ui (archive SHA-256 a990730740a0b2315b9a34fa0d9265216b60deba88bd506860b4bfead143d43b); implementation VM suite 91/0.
+- Tripwire: expected PC test result fo3_ui 91 passed / 0 failed; 89 = stale-binary signature → STOP/re-extract.
+- Telemetry pre-build: RAM free 22.99 GB / total 31.92 GB (used ~28%, ≤85% OK); A: free 110.17 GB, C: free 32.57 GB (both ≥30 GB OK); GPU temp 37.62 (nvidia-smi); PC HEAD verified = 57ce305c1bd447ae5d260134d4de58bd757fffbb, tree clean (DIRTY=0).
+- Serialization check: one cargo.exe (PID 6748, started 10:19) running `cargo test -p fo3_esm` from another lane — CPU frozen at 0.39 s across a 5 s poll, NO rustc processes running; not building in A:\tmp\s2snap-w05, so snapshot serialization not blocked; noted here.
+- Running: git archive snapshot extraction to A:\tmp\s2snap-w05 + mtime reset, since 2026-12-05 ~10:28 JST.
+- Snapshot: git archive of 57ce305 extracted to A:\tmp\s2snap-w05 — archive SHA-256 a990730740a0b2315b9a34fa0d9265216b60deba88bd506860b4bfead143d43b (matches RA/CK records exactly); 377 files extracted (matches RA/CK counts); ALL extracted files' mtimes RESET TO NOW before building (verified: setting_collection.rs mtime = reset time, not commit time).
+- Running: cargo check -p fo3_ui then cargo test -p fo3_ui in snapshot dir A:\tmp\s2snap-w05, target A:\tmp\s2t-snap-w05, CARGO_BUILD_JOBS=3, logs A:\tmp\s2-batch-ca25-check.log / A:\tmp\s2-batch-ca25-test.log, since 2026-12-05 ~10:29 JST.
+- CHECK PASS: cargo check -p fo3_ui exit 0, Finished dev profile in 4.38 s; only the 2 pre-existing fo3_esm warnings (same as CK record), fo3_ui 0 errors.
+- TEST PASS: cargo test -p fo3_ui exit 0 — **91 passed / 0 failed** total (lib 88 + golden_formulas 1 + golden_real_data 2 + doc 0). TRIPWIRE PASS: NOT 89 (no stale binary). Both new block tests present in the log by name and ok: twenty_fifth_block_settings_carry_measured_names_and_value_bits ... ok; register_inserts_each_twenty_fifth_block_setting_once_and_lookup_finds_it ... ok.
+- HEAD-STABILITY: snapshot commit 57ce305c1bd447ae5d260134d4de58bd757fffbb recorded before the run (archive hash a9907307…43d43b) and PC worktree HEAD re-verified = 57ce305 after the run. Evidence belongs to 57ce305 only.
+- Telemetry post-build: RAM free 22.94 GB / 31.92 GB; A: free 110.17 GB, C: free 32.57 GB (both ≥30 GB OK); GPU temp 37.62.
+- FLIP DONE: changed ONLY field 5 of the 25 flip-list rows in ledger-S026.tsv to 合格 (script asserted each row had 8 fields and pre-flip verdict 関数がない未実装; changed count = exactly 25, in VA order; row order and all other fields preserved; total lines unchanged 1362).
+- Ledger counts (this flip only, Improvement #13): pre-flip 600 合格 → post-flip **625 合格**, re-counted from disk after write (field-5 count); all 25 flipped rows re-read as 合格 with 8 fields (bad rows = 0).
+- No code edits, no pushes, no GitHub writes by this lane.
+- Lane DONE 2026-12-05 ~10:33 JST.

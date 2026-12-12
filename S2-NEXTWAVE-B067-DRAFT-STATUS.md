@@ -1,0 +1,13 @@
+# S2-NEXTWAVE-B067-DRAFT STATUS
+- 完了: 2026-12-06 / VM のみ (PC 使用禁止遵守、PC 接続なし)
+- 対象: B067 全76行 (G043 actor 26 / G063 nicollisiondata 25 / G302 hkpworldoperationutil 25)、GEN-CLEAR 除外なし (typefamily held 列全空)
+- 抽出: step2-scratch-nextwave-b067/rows.json, traces.txt (typefamily 集合から直接抽出)
+- 配置: fo3_gamebryo_core: b067_actor.rs (278行), b067_actor_nodes.rs (156行), b067_collision_data.rs (388行) / fo3_physics: b067_world_op_util.rs (369行)、各 lib.rs 登録済
+- コミット: 69f7752 (branch nextwave-b067-draft、ローカルのみ、push なし)
+- テスト: flock + CARGO_BUILD_JOBS=2 + scratch 内プライベート target で cargo test -p fo3_gamebryo_core -p fo3_physics b067 を実際に実行し確認: 11 passed / 0 failed (gamebryo_core 7, physics 4)。触ったファイルの警告 0。終了後 target 削除済
+- 結果内訳: 実装 44行 / 部分 (中核着地＋名前つきシーム) 32行 / 保留 0行
+  - G043 実装: 10,11,18,21,25,35,36,37,41,61,62,63,66,68,69,70 / 部分: 26,27,28,30,31,32,39,40,60,67
+  - G063 実装: 109,110,112,114,115,119,120,121,124,125,198,199,200,202 / 部分: 111,113,116,117,118,122,123,126,127,201,203
+  - G302 実装: 20,21,22,23,24,25,26,28,31,36,38,39,41,42 / 部分: 27,29,30,32,33,34,35,37,40,48,49
+- 部分行の理由: 実オブジェクト・ワールド本体・ストリーム実体への作用が未接続のため中核計算を着地し残部をシーム化。G043:60 と G302:48,49 は UNBOUND-BODY でトレースが途切れているため部分。
+- RA は呼ばず、PASS 自己認証なし (下書き最大化モード)。

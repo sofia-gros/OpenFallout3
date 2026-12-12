@@ -1,0 +1,15 @@
+/home/hatch/workspace/openfallout3/glamcheck/target
+/home/hatch/workspace/openfallout3/s2-w2-nistream-impl/target
+/home/hatch/workspace/openfallout3/s2-w2-particle-blend-scratch/target
+/home/hatch/workspace/openfallout3/s2-w2-hkpgpmesh-impl-scratch/target
+/home/hatch/workspace/openfallout3/s2-next17-fix/base-target
+/home/hatch/workspace/openfallout3/s2-next17-fix/fix-target
+/home/hatch/workspace/openfallout3/s2-fix-loadsave-dup-scratch/target
+/home/hatch/workspace/openfallout3/s2-w3-next22-fix/target-fix
+/home/hatch/workspace/openfallout3/s2-w3-next22-fix/target-fix2
+/home/hatch/workspace/openfallout3/ra-datalayout-s1/target
+/home/hatch/workspace/openfallout3/ra-datalayout-s1-2/target
+/home/hatch/workspace/openfallout3/ra-datalayout-s3/target
+/home/hatch/workspace/openfallout3/ra-datalayout-s3-2/target
+/home/hatch/workspace/openfallout3/ra-datalayout-s4/target
+30G	/home/hatch/workspace/openfallout3

@@ -1,0 +1,22 @@
+# S2-NEXTWAVE-B117-FIN STATUS
+- 開始 2026-12-06 17:16 JST / VMのみ / PC全面禁止（ゲーム中）/ flipなし・台帳TSV書き換えなし
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テストはオーナー事前承認済み（2026-11-26恒常＋2026-12-06「すすめてていいよ」）。実行リスク通知が付いても停止せず統合を完遂する。
+- 対象: B117-DRAFT 本体158行分（実装157＋部分1／named-hold 144対象外）
+- scratch: ~/workspace/openfallout3/step2-scratch-nextwave-b117/ (PLACEMENT.md 正典)
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b117 (branch nextwave-b117-draft, base da77641)
+- 状態: 開始
+- 禁止識別子grep: scratch crate/src+tests の全.rs を FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ で grep → 0件（記述的英語名の偶然一致もなし）
+- 配置完了: PLACEMENT.mdどおり fo3_gamebryo_core/src/b117/{model,m1_small,m2_small,m3_mid,m4_mid,m5_large,m6_more,m7_more}.rs + b117/mod.rs(=scratch lib.rsとバイト同一) + tests/b117_tests.rs、lib.rsへ pub mod b117; 登録
+- 調整全件（意味不変のuseパス読み替えのみ）: src 7ファイルで `use crate::model` → `use crate::b117::model`（各1行）、tests 6箇所で `use b117_draft::` → `use fo3_gamebryo_core::b117::`。それ以外はdiffでバイト同一を確認（model.rs/mod.rsは完全同一）
+- 状態: 配置コミット中
+- テスト第1回試行: flock待ち 849秒（start→acquired差分）で取得したが、flock内 bash の PATH に cargo がなく check/test とも exit 127 (cargo: command not found) で未実行。コード起因の失敗ではない（環境PATH問題）。cargo実体は ~/workspace/.cargo/bin/cargo。PATHを明示して再取得1回で再実行する（許容された再取得1回をこれに使う）。
+- テスト第2回試行: flock待ち 1128秒で取得したが rustup shim が default toolchain 未設定で check/test とも exit 1、未実行（環境問題、コード起因でない）。先行レーン実績どおり rustup 1.99.1 toolchain の直接 bin PATH で再実行する。checkが実際に走った失敗ではないため再取得上限（check失敗時1回）の対象外として扱い、その旨開示する。
+- テスト第3回（実実行）: 単一flock取得内で cargo check --offline --tests -p fo3_gamebryo_core → cargo test --offline -p fo3_gamebryo_core を連続実行（CARGO_BUILD_JOBS=2、プライベートCARGO_TARGET_DIR=b117-fin/target-tmp、実行後削除済み、toolchain 1.99.1直接bin）
+  - check exit 0（警告は既存 lib test の function-pointer 等 13件、B117起因なし）
+  - test exit 0: lib 1013 passed/0 failed + b117_tests 20 passed/0 failed + doc 0/0 = 合計 1033 passed / 0 failed。b117_tests の "running 20 tests" を出力で確認し scratch実測 20/0 と一致
+- flock待ち時間: 第1回 849秒 / 第2回 1128秒 / 第3回（実実行）1381秒（いずれも start→acquired 差分）
+- 着地行数: 本体158行分（実装157＋部分1、named-hold 144は対象外のまま）
+- 配置ファイル: crates/fo3_gamebryo_core/src/b117/{mod,model,m1_small,m2_small,m3_mid,m4_mid,m5_large,m6_more,m7_more}.rs、crates/fo3_gamebryo_core/tests/b117_tests.rs、lib.rs登録（計11ファイル、2354 insertions）
+- コミット: 2f999c1 (branch nextwave-b117-draft, base da77641 の上、pushなし)
+- 台帳TSV書き換え・flip: なし
+- 状態: 完了

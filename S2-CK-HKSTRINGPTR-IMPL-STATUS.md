@@ -1,0 +1,13 @@
+# S2-CK-HKSTRINGPTR-IMPL STATUS
+- Lane: S2-CK-HKSTRINGPTR-IMPL, VM cargo-check
+- Target commit: fb163ae61267fba0fa4811835be499ac050092e3
+- Branch: port/s2-w08, PC worktree: A:\Project\openfo3-s2-w08
+- Started: 2026-12-05 20:35 JST
+- State: ARCHIVE OK (PC SHA-256 4F517DBAE953D5C2AD9BA38B2458DC7FA96315DC080DE1AA0E6BB37E98309701, 9994240 bytes; VM sha256sum matches), extracted 379 files member-wise with length checks
+- Blob identity: hk_string_ptr.rs a2fd31181af451add73223c97716b390cc216bca MATCH; lib.rs ef975a285f477315965cca719c1fd495e51b4a21 MATCH (vs PC git ls-tree at fb163ae)
+- State: DONE - PASS
+- Result: cargo check -p fo3_ui exit 0 (22.20s compile, flock, CARGO_BUILD_JOBS=2, cargo/rustc 1.99.1)
+- Warnings: 2, both in dependency fo3_esm (unused import `Read` crates/fo3_esm/src/records/image_space.rs:32; unused mut crates/fo3_esm/src/records/dial.rs:471). fo3_ui itself: no warnings, no errors.
+- Log: ~/workspace/openfallout3/step2-scratch-ck-hkstring/cargo-check.log
+- No edits made to the checked tree (verification only).
+- Check: cargo check -p fo3_ui (CARGO_BUILD_JOBS=2, flock)

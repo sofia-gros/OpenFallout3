@@ -1,0 +1,111 @@
+==================== VA 00405170 FILE f3blk_00400000_o2.cpp
+void __cdecl FUN_00405170() {
+    for (List896* node = &DAT_0106c778; node && node->item; node = node->next) node->item->slot10(1);
+    DAT_0106c778.FUN_006c8220();
+}
+==================== VA 00431ba0 FILE NOTFOUND
+
+==================== VA 004340e0 FILE NOTFOUND
+
+==================== VA 0046b710 FILE NOTFOUND
+
+==================== VA 0048f9b0 FILE NOTFOUND
+
+==================== VA 004c0cc0 FILE NOTFOUND
+
+==================== VA 00539fa0 FILE NOTFOUND
+
+==================== VA 0056a290 FILE f3blk_00560000_o2.cpp
+void __cdecl FUN_0056a290() {
+    if (DAT_010727a8) DAT_010727a8->Dispose();
+    DAT_010727a8=0;
+    if (DAT_010727a4) DAT_010727a4->Dispose();
+    DAT_010727a4=0;
+}
+==================== VA 0056ca20 FILE f3blk_00560000_o2.cpp
+void FUN_0056ca20(){if(DAT_01072854)delete DAT_01072854;DAT_01072854=0;if(DAT_01072850)delete DAT_01072850;DAT_01072850=0;}
+==================== VA 005e9a60 FILE f3blk_005e0000_o2.cpp
+void Obj::FUN_005e9a60() {
+    FUN_005e8d50();
+    if (unkBC) { unkBC->Delete(1); unkBC = 0; }
+    if (unkC0) { unkC0->Delete(1); unkC0 = 0; }
+    FUN_00bce1f0()->FUN_00bce350(unkC4);
+    FUN_00bce1f0()->FUN_00bce370(unkC4);
+}
+==================== VA 00609300 FILE f3blk_00600000_o2.cpp
+void ResourceHandleOwner::FUN_00609300()
+{
+    ResourceHandle* current = handle;
+    FUN_00bce1f0()->FUN_00bce350(current);
+    FUN_00bce1f0()->FUN_00bce370(current);
+    current = handle;
+    if (current)
+    {
+        current->FUN_00609190();
+        DAT_01090a78.FUN_0086ba60(current);
+    }
+    handle = 0;
+}
+==================== VA 00619140 FILE NOTFOUND
+
+==================== VA 0061aef0 FILE NOTFOUND
+
+==================== VA 0061cfd0 FILE NOTFOUND
+
+==================== VA 006a0250 FILE NOTFOUND
+
+==================== VA 006bd950 FILE NOTFOUND
+
+==================== VA 006beb00 FILE NOTFOUND
+
+==================== VA 006c3990 FILE f3blk_006c0000_o2.cpp
+void __cdecl FUN_006c3990(){
+ DAT_010791ce=true;FUN_006c1960(true);
+ for(RecordNode* node=&DAT_010792e8;node;node=node->next){
+  if(!node->next&&!node->data)break;
+  Payload* payload=node->data->values.data;
+  if(payload){payload->FUN_006c6e80();DAT_01090a78.FUN_0086ba60(payload);node->data->values.data=0;}
+  Record* record=node->data;
+  if(record){record->values.FUN_006c1760();DAT_01090a78.FUN_0086ba60(record);}
+ }
+ DAT_010792e8.FUN_006c8220();
+ for(DataNode* node=&DAT_0107931c;node;node=node->next){if(!node->next&&!node->data)break;void* data=node->data;if(data)DAT_01090a78.FUN_0086ba60(data);}
+ DAT_0107931c.FUN_006c8220();DAT_01079328.FUN_006c8220();
+}
+==================== VA 006e4fd0 FILE f3blk_006e0000_o2.cpp
+void __cdecl FUN_006e4fd0()
+{
+    DAT_01075880 = 0;
+    DAT_01075870 = 0;
+    DAT_0107585c = 0;
+}
+==================== VA 006ef260 FILE f3blk_006e0000_o2.cpp
+FUN_006ef260::~FUN_006ef260() {}
+==================== VA 006ef370 FILE NOTFOUND
+
+==================== VA 007241b0 FILE f3blk_00720000_o2.cpp
+void Owner_7241b0::FUN_007241b0()
+{
+    for (unsigned int i = 0; i < 2; i++) {
+        if (slots[i]) {
+            slots[i]->Release();
+            slots[i]->wtCounter.WaitAndRelease();
+            delete slots[i];
+            slots[i] = 0;
+        }
+    }
+}
+==================== VA 007a91b0 FILE f3blk_007a0000_o2.cpp
+namespace Shutdown7a91 { extern void __cdecl FUN_00796470(); extern void __cdecl FUN_0079dea0(); extern void __cdecl FUN_007a66b0(); extern void __cdecl FUN_0079cba0(); struct Heap {void FUN_0086ba60(void*);}; extern Heap DAT_01090a78; struct Object {void FUN_007a7c60(); ~Object(){FUN_007a7c60();} static void operator delete(void* p){DAT_01090a78.FUN_0086ba60(p);} }; extern Object* DAT_0108c988; void __cdecl FUN_007a91b0(){FUN_00796470();FUN_0079dea0();FUN_007a66b0();FUN_0079cba0();delete DAT_0108c988;DAT_0108c988=0;}
+==================== VA 00829880 FILE NOTFOUND
+
+==================== VA 0084c0d0 FILE NOTFOUND
+
+==================== VA 0089f910 FILE NOTFOUND
+
+==================== VA 00ab5ca0 FILE NOTFOUND
+
+==================== VA 00af0de0 FILE NOTFOUND
+
+==================== VA 00b458f0 FILE NOTFOUND
+

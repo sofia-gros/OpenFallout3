@@ -1,0 +1,7 @@
+flock request at 2026-12-06T08:19:07+00:00 epoch=1796545147
+flock acquired at 2026-12-06T08:32:41+00:00 epoch=1796545961
+FLOCK_WAIT_SECONDS=814
+=== cargo check --offline --tests ===
+bash: line 9: cargo: command not found
+CHECK_RC=127
+OUTER_RC=127 total_elapsed=814s

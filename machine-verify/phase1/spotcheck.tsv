@@ -1,0 +1,13 @@
+va	verdict	mechanism	note
+00513fc0	wrong	single-call	unk100 の一致で同一バッチ内の別関数 eval_00513050 に誤対応
+0045a1e0	right	-	マーカー定数 0x424C4F4B と change_flags&4 が一致し TESReactionFormLoad の load が正対応
+006ef140	wrong	global-doc	単一グローバル錨で decode に誤対応
+006b3fa0	wrong	global-doc	同上（正典はデストラクタ）
+0063dfc0	wrong	test-fn	候補はテスト関数 hash_remove（remove_key のテスト）
+0050fd40	wrong	single-call	unk100 で eval_00513050 に誤対応（00513fc0 と同じ誤り先）
+008b68b0	unclear	-	補間器 evaluate に対应。族としては妥当だが当該行そのものか確定できず
+0050f2f0	wrong	single-call	testbit の一致で別ブロックの form_can_apply に誤対応
+008a1b40	wrong	single-call	gettime の一致で blend_transform_update に誤対応
+008ca0e0	wrong	test-fn	候補はテスト関数 evaluate_ratio（evaluate_spline のテスト）
+009babf0	wrong	single-call	timermark の seam 名共有で run_vehicle_sync に誤対応
+0049dfc0	wrong	single-call	getnext の一致で merge_count に誤対応

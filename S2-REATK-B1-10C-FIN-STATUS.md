@@ -1,0 +1,14 @@
+# S2-REATK-B1-10C-FIN STATUS
+- 開始: 2026-12-06 23:36 JST / VM側のみ / 対象32行 (f3blk_005c0000 200-499帯)
+- scratch: step2-scratch-reatk-b1-5c0000c / clone: vm-drafts/reatk-b1-5c0000c HEAD da77641 branch reatk-b1-5c0000c clean確認済
+- PLACEMENT確認済: 配置先 crates/fo3_gamebryo_core/src/reatk_b1_5c0000c/ (m01-m09b 11件) + tests 2件, 読み替え m07b/m09bパス + テストのクレート名のみ
+- 段階: 配置中
+- 配置完了: m01-m09b 11モジュール+mod.rs バイト同一 cmp 全件一致、テスト2件配置、命名grep 0件
+- コミット1 (配置): dcf0da8 / コミット2 (PLACEMENT読み替えのみ): d85d8e0
+- テスト開始: Cargo.lock は姉妹クローン B009 (同一BASE da77641) から一時コピー
+- テスト試行1: flock待ち 0秒 (request/acquired 14:37:06 UTC 同一秒)。workspace全体 cargo check --offline --tests は exit101: memchr v2.8.4 がローカルキャッシュに無く offline download不可 (配置分無関係・他クレート依存)。同flock内で cargo test -p fo3_gamebryo_core は exit0。
+- テスト試行2 (再取得1回): flock待ち 0秒 (14:38:31 UTC)。cargo check --offline --tests -p fo3_gamebryo_core = exit0 (スコープ限定)。
+- テスト実測 (ログ行根拠 S2-REATK-B1-10C-FIN-test.log): lib 1013 + 配置テスト1 14 + 配置テスト2 17 + doc 0 = 1044 passed / 0 failed。配置分 = 31 passed / 0 failed (scratch実測31と一致)。
+- 後片付け: Cargo.lock一時コピー削除、.fin-target削除、git status clean。
+- 完了: 32行全件着地。コミット dcf0da8 (配置) + d85d8e0 (読み替え)。f3blk_005c0000 は 147/147 全着地。
+- 検証フェーズ申し送り: MAPPING.md の行ごと申し送り参照 (005c9200未初期化読み seam、005c1a20走査順序依存、005da410リーク記録のみ、型共有化時はトレース再確認 等)。m03/m04/m05 は独立 ExpNode/Pt 型 (PLACEMENT注意)。

@@ -1,0 +1,19 @@
+# S2-REATK-B1-7E-FIN-RET2 STATUS
+- Lane: FIN-RET2 (3rd dispatch, prior FIN/FIN-RET stopped by execution-risk notices on project output; owner standing rule 2026-11-26: do not park, complete here. Pre-approved git/build/test/file placement in project worktree.)
+- Started: 2026-12-06 21:17 JST
+- Clone: ~/workspace/openfallout3/vm-drafts/reatk-b1-460000e verified HEAD da77641cf698fe9289a6333d83c8ab726a6182ca, clean, identity sofia-gros <sofiagros4@gmail.com>, branch main -> will create reatk-b1-460000e
+- Scratch: ~/workspace/openfallout3/step2-scratch-reatk-b1-460000e/ (PLACEMENT.md/MAPPING.md at scratch root, crate/ has mod.rs+m01-m11, tests 2 files)
+- Target: crates/fo3_gamebryo_core, lib.rs tail `pub mod combat_package_dtors;`, tests/ does not exist yet
+- Stage: placement starting
+- Placement done: src mod.rs+m01-m11 all CMP OK / sha256 identical to scratch. Tests placed as reatk_b1_460000e_trace_expectations.rs / _b.rs (tests/ created).
+- lib.rs: `pub mod reatk_b1_460000e;` appended after combat_package_dtors.
+- Naming grep (FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_): 0 hits.
+- Commit1 (placement, pre-test): 09c64be (15 files, 1745 insertions)
+- Commit2 (test prefix rewrite, disclosed): 1b66458 — 11 use lines: reatk_b1_460000e::reatk_b1_460000e::mXX::* -> fo3_gamebryo_core::reatk_b1_460000e::mXX::* (6+5 lines, no other change)
+- Stage: cargo check+test under single flock next (private CARGO_TARGET_DIR, removed after)
+- cargo (single flock, -p fo3_gamebryo_core, --offline, CARGO_BUILD_JOBS=2): check OK, test cargo-exit=0
+- flock: requested 2026-12-06 12:17:41 UTC, acquired 12:19:27 UTC (wait 106s), released 12:20:37 UTC. Timestamps in log: ~/workspace/openfallout3/S2-REATK-B1-7E-FIN-RET2-cargo.log
+- Test results (from log output lines only): lib unit 1013 passed/0 failed; reatk_b1_460000e_trace_expectations 12 passed/0 failed; reatk_b1_460000e_trace_expectations_b 9 passed/0 failed; doc 0. New tests total 21 passed/0 failed (= scratch measurement 21/0).
+- Note: pre-existing warning at m07.rs:92 (comparison, scratch-origin, unchanged per byte-identical rule); not an error.
+- Private CARGO_TARGET_DIR (.target-fin-ret2) deleted. Clone clean on branch reatk-b1-460000e, no push.
+- DONE 2026-12-06 21:20 JST

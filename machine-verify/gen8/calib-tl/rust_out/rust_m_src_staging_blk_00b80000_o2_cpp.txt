@@ -1,0 +1,163 @@
+HDR side=rust
+ROW 00b8cad0 GEN
+CASE m00b8cad0_01 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+TIME m00b8cad0_01 call_ns=7050390 case_ns=22246855
+ENDCASE
+CASE m00b8cad0_02 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 1 01
+WRSUM arena 1 1
+TIME m00b8cad0_02 call_ns=5598629 case_ns=82306598
+ENDCASE
+CASE m00b8cad0_03 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 4 ff ff ff ff
+WRSUM arena 4 1
+TIME m00b8cad0_03 call_ns=5555865 case_ns=18459327
+ENDCASE
+CASE m00b8cad0_04 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 1 07
+WRSUM arena 1 1
+TIME m00b8cad0_04 call_ns=5502354 case_ns=79367153
+ENDCASE
+CASE m00b8cad0_05 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+TIME m00b8cad0_05 call_ns=5556256 case_ns=18359867
+ENDCASE
+CASE m00b8cad0_06 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 1 01
+WRSUM arena 1 1
+TIME m00b8cad0_06 call_ns=69951800 case_ns=81624674
+ENDCASE
+CASE m00b8cad0_07 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 4 ff ff ff ff
+WRSUM arena 4 1
+TIME m00b8cad0_07 call_ns=5543406 case_ns=18388670
+ENDCASE
+CASE m00b8cad0_08 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 1 07
+WRSUM arena 1 1
+TIME m00b8cad0_08 call_ns=5736527 case_ns=82730074
+ENDCASE
+CASE m00b8cad0_09 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+TIME m00b8cad0_09 call_ns=6547265 case_ns=18356673
+ENDCASE
+CASE m00b8cad0_10 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 1 01
+WRSUM arena 1 1
+TIME m00b8cad0_10 call_ns=5693933 case_ns=20373082
+ENDCASE
+CASE m00b8cad0_11 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 4 ff ff ff ff
+WRSUM arena 4 1
+TIME m00b8cad0_11 call_ns=3173327 case_ns=84282696
+ENDCASE
+CASE m00b8cad0_12 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+WR arena 172 1 07
+WRSUM arena 1 1
+TIME m00b8cad0_12 call_ns=12352825 case_ns=91288198
+ENDCASE
+CASE m00b8cad0_13 target=M00b8cad0 cw=007f
+GB g_tls_2b4 00000000
+RET eax=00000000 edx=00000000
+TIME m00b8cad0_13 call_ns=3774720 case_ns=35197318
+ENDCASE
+CASE m00b8cad0_14 target=M00b8cad0 cw=007f
+GB g_tls_2b4 3ea039c8
+RET eax=00000000 edx=00000000
+TIME m00b8cad0_14 call_ns=7154055 case_ns=87553940
+ENDCASE
+ROW 00b9b7f0 GEN
+CASE m00b9b7f0_01 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_01 call_ns=66461638 case_ns=96993178
+ENDCASE
+CASE m00b9b7f0_02 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_02 call_ns=62923233 case_ns=84388244
+ENDCASE
+CASE m00b9b7f0_03 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_03 call_ns=5968215 case_ns=21002176
+ENDCASE
+CASE m00b9b7f0_04 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_04 call_ns=4978669 case_ns=23910214
+ENDCASE
+CASE m00b9b7f0_05 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_05 call_ns=71164492 case_ns=121026847
+ENDCASE
+CASE m00b9b7f0_06 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_06 call_ns=6949248 case_ns=23552137
+ENDCASE
+CASE m00b9b7f0_07 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_07 call_ns=64284128 case_ns=81119014
+ENDCASE
+CASE m00b9b7f0_08 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_08 call_ns=5600141 case_ns=20980364
+ENDCASE
+CASE m00b9b7f0_09 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_09 call_ns=2685805 case_ns=79046130
+ENDCASE
+CASE m00b9b7f0_10 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_10 call_ns=5952351 case_ns=24893471
+ENDCASE
+CASE m00b9b7f0_11 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_11 call_ns=53877937 case_ns=75685833
+ENDCASE
+CASE m00b9b7f0_12 target=M00b9b7f0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 696 1 01
+WRSUM arena 1 1
+TIME m00b9b7f0_12 call_ns=6250668 case_ns=94626963
+ENDCASE

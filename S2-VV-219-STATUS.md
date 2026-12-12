@@ -1,0 +1,15 @@
+# S2-VV-219 STATUS — f3blk_004e0000_o2.cpp 行 004eef20 (dispatch_item)
+- 開始: 2026-12-08 16:44 JST
+- バイナリ md5: cca1519163124089e768cfe336c416a5 (確認済み、期待値一致)
+- 正典: f3_decomp/src/f3staging/f3blk_004e0000_o2.cpp ns_4eef20, 本体 46507-46522 付近, プリアンブル含む
+- VV-189主張: GetTarget と FUN_0040c2e0 が inner_target/list_item 入力に snapshot 化
+- 下書き実在確認: vm-drafts/reatk-b1-e0000c/crates/fo3_gamebryo_core/src/reatk_b1_e0000c/m09b.rs::dispatch_item (218行ファイル)
+- 段階: バイナリ照合中
+- バイナリ照合済: 0x4eef20 実体が正典と一致 (TLS+0x24c比較/+0x248, inner=[this+0x5c]->[+0x14], target有&item無時のみ 0x40c2e0 を ecx=this+0x40 で呼出, 有効itemで 0x48f530, 無target&item有で 0x411a50)
+- 差異確定: (1) GetTarget の snapshot 化 (inner_target入力) (2) FUN_0040c2e0 の snapshot 化 (list_item入力)。他要素は一致
+- 後継: vv-219/crate/src/m09b.rs に seam 化して修正、弁別テスト6件作成
+- 段階: テスト実行中
+- テスト実測 (修正形): cargo test --offline (toolchain 1.99.1, flock, CARGO_BUILD_JOBS=2, 専用target) → 6 passed / 0 failed (実ログ vv-219/test_fixed.log)
+- テスト実測 (mutant): snapshot形 (入口で両seam無条件評価) に戻したスクラッチコピー → 3 passed / 3 failed (失敗: tls_owner_skips_get_target, no_target_queues_item_without_list_call, no_target_and_no_item_does_nothing) — 弁別性確認済 (実ログ vv-219/test_mutant.log)。mutantコピーと両targetは削除済
+- 結論: 差異2件を seam 化で修正。hold なし。下書きツリー無編集、台帳フリップなし、PC未接触
+- 段階: 完了 (再照合は別RAレーン担当)

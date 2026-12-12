@@ -1,0 +1,17 @@
+decls 762408 unmatched 748862
+{
+ "unmatched_total": 748862,
+ "summary": {
+  "cand1": 46229,
+  "undetermined": 32469,
+  "cand0_no_def": 696382,
+  "determined": 20011,
+  "cand2+": 6251
+ },
+ "by_channel": {
+  "nameva+corrob": 18492,
+  "lr": 1258,
+  "owner_cand+corrob": 251,
+  "vtab": 10
+ }
+}

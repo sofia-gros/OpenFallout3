@@ -1,0 +1,133 @@
+=== ROOT A:\Project\openfo3-int6
+HEAD 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+BRANCH port/int-20261205
+LOG1 417d80b FIX-PLAYERCAM: probe ground on zero-translation frames in step_move
+CHK nw_b111_core.rs exists=False
+CHK nw_b111_extra.rs exists=False
+CHK nw_b111_tests.rs exists=False
+LIB sha=86840262773AEB86E1CCA1E4A5CF3737BCE303836ED772210B39479C55FC48A9
+ID nw_b111_core gitgrep_hits=0
+ID nw_b111_extra gitgrep_hits=0
+ID nw_b111_tests gitgrep_hits=0
+ID b111_00644100_angle_degrees gitgrep_hits=0
+ID b111_00645920_compare_distance gitgrep_hits=0
+ID angle_644100_factor_precision_f32 gitgrep_hits=0
+ID angle_644100_pi_addend_is_float_pi_widened gitgrep_hits=0
+ID compare_distance_645920_f32_rounding gitgrep_hits=0
+ALLFILES-BEGIN
+ALLFILES-END
+VIEWER-REF gitgrep_hits=0
+STATUS-BEGIN
+?? int31-base-combat-names.txt
+?? int31-base-core-names.txt
+?? int31-m1-core-names.txt
+?? int31-m2-combat-names.txt
+?? int31-m2-core-names.txt
+?? int32-base-core-names.txt
+?? int32-base-list-raw.txt
+?? int32-m1-core-names.txt
+?? int32-m2-core-names.txt
+?? int33-base-core-log.txt
+?? int33-base-core-names.txt
+?? int33-full-log.txt
+?? int33-m1-core-log.txt
+?? int33-m1-core-names.txt
+?? int35-base-fo3_bsa.txt
+?? int35-base-fo3_combat.txt
+?? int35-base-fo3_esm.txt
+?? int35-base-fo3_gamebryo_core.txt
+?? int35-base-fo3_navigation.txt
+?? int35-base-fo3_nif.txt
+?? int35-base-fo3_physics.txt
+?? int35-base-fo3_render.txt
+?? int35-base-fo3_save.txt
+?? int35-base-fo3_script.txt
+?? int35-base-fo3_testbed.txt
+?? int35-base-fo3_ui.txt
+?? int35-base-fo3_vfs.txt
+?? int35-base-fo3_viewer.txt
+?? int35-full-log.txt
+?? int35-post-fo3_bsa.txt
+?? int35-post-fo3_combat.txt
+?? int35-post-fo3_esm.txt
+?? int35-post-fo3_gamebryo_core.txt
+?? int35-post-fo3_navigation.txt
+?? int35-post-fo3_nif.txt
+?? int35-post-fo3_physics.txt
+?? int35-post-fo3_render.txt
+?? int35-post-fo3_save.txt
+?? int35-post-fo3_script.txt
+?? int35-post-fo3_testbed.txt
+?? int35-post-fo3_ui.txt
+?? int35-post-fo3_vfs.txt
+?? int35-post-fo3_viewer.txt
+?? int35-w75-fo3_combat.txt
+?? int35-w75-fo3_ui.txt
+?? target-int31/
+?? target-int32/
+?? target-int33/
+?? target-int40/
+?? target-int40fin/
+?? target-int41/
+STATUS-END
+=== ROOT A:\Project\openfo3-integrate
+HEAD 8951eac947178a2f452abdc4e549d013484bd363
+BRANCH integrate
+LOG1 8951eac B111 precision fixes: 00644100 factor f32-divide + pi addend float-pi (VV-71/VV-73), 00645920 f32 (VV-71), 3 regression tests (RA-81/RA-80 PASS; flip in ledger reflect-91)
+CHK nw_b111_core.rs exists=True len=9031 sha=021C60EB221A0E84E53EE62FFAB6FE36D0BDF102D25BD23E1CA8633CDAB1D089
+CHK nw_b111_extra.rs exists=True len=5406 sha=EA5FE22264C2BCA2CADD1A53916BFBC402335578D6D6D5960CCAEAC529B295D5
+CHK nw_b111_tests.rs exists=True len=16517 sha=A11855B1B5439F71053350A54D1290A217378D88B09F19DEF88DDB867E73ADD1
+LIB sha=A34F3EA5B723FEC5999D35A68367AE5C38DE2A26D57DD1E0CE4DE78A109265DB
+ID nw_b111_core gitgrep_hits=2
+  IDLINE crates/fo3_ui/src/lib.rs:108:pub mod nw_b111_core;
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:3:use crate::nw_b111_core::*;
+ID nw_b111_extra gitgrep_hits=3
+  IDLINE crates/fo3_ui/src/lib.rs:109:pub mod nw_b111_extra;
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:57:    use crate::nw_b111_extra::*;
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:167:    use crate::nw_b111_extra::*;
+ID nw_b111_tests gitgrep_hits=1
+  IDLINE crates/fo3_ui/src/lib.rs:113:mod nw_b111_tests;
+ID b111_00644100_angle_degrees gitgrep_hits=5
+  IDLINE crates/fo3_ui/src/nw_b111_core.rs:34:pub fn b111_00644100_angle_degrees(
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:16:    assert!((b111_00644100_angle_degrees((0.0, 0.0), (0.0, 5.0), &mut id)).abs() < 1e-4);
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:18:    assert!((b111_00644100_angle_degrees((0.0, 0.0), (-5.0, 0.0), &mut id2) - 180.0).abs() < 0.01);
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:25:    let got = b111_00644100_angle_degrees((0.0, 0.0), (1.0, 1.0), &mut id);
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:52:    let got = b111_00644100_angle_degrees((0.0, 0.0), (dx, dy), &mut id);
+ID b111_00645920_compare_distance gitgrep_hits=6
+  IDLINE crates/fo3_ui/src/nw_b111_extra.rs:65:pub fn b111_00645920_compare_distance(p: (f32, f32, f32), a: (f32, f32, f32), b: (f32, f32, f32)) -> i32 {
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:60:    assert_eq!(b111_00645920_compare_distance((0.0, 0.0, 0.0), (4096.0, 0.0, 0.0), (4096.0, 1.0, 0.0)), 0);
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:61:    assert_eq!(b111_00645920_compare_distance((0.0, 0.0, 0.0), (4096.0, 1.0, 0.0), (4096.0, 0.0, 0.0)), 0);
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:204:    assert_eq!(b111_00645920_compare_distance((0.0,0.0,0.0),(3.0,0.0,0.0),(1.0,0.0,0.0)), 1);
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:205:    assert_eq!(b111_00645920_compare_distance((0.0,0.0,0.0),(1.0,0.0,0.0),(3.0,0.0,0.0)), -1);
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:206:    assert_eq!(b111_00645920_compare_distance((0.0,0.0,0.0),(1.0,0.0,0.0),(-1.0,0.0,0.0)), 0);
+ID angle_644100_factor_precision_f32 gitgrep_hits=1
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:21:fn angle_644100_factor_precision_f32() {
+ID angle_644100_pi_addend_is_float_pi_widened gitgrep_hits=1
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:32:fn angle_644100_pi_addend_is_float_pi_widened() {
+ID compare_distance_645920_f32_rounding gitgrep_hits=1
+  IDLINE crates/fo3_ui/src/nw_b111_tests.rs:56:fn compare_distance_645920_f32_rounding() {
+ALLFILES-BEGIN
+  FILE crates/fo3_ui/src/lib.rs
+  FILE crates/fo3_ui/src/nw_b111_tests.rs
+ALLFILES-END
+VIEWER-REF gitgrep_hits=0
+STATUS-BEGIN
+STATUS-END
+EXE len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+PREV len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+INTEGRATE-LOG 8951eac B111 precision fixes: 00644100 factor f32-divide + pi addend float-pi (VV-71/VV-73), 00645920 f32 (VV-71), 3 regression tests (RA-81/RA-80 PASS; flip in ledger reflect-91)
+71d4615 integrate B111+wv-b20 fo3_ui rows for f3blk_00640000_o2 (RA-78 PASS 47 + RA-79 PASS 3 = 50 rows; flipped in ledger reflect-90)
+deff21b integrate VV-69F operand-carrying wiring for 009bc980 + 00453bd0 (RA-77 PASS both, RA-67 R1 resolved; rows flipped in ledger reflect-89)
+
+* integrate
+  main
+  port/staged-changeset
+  remotes/origin/HEAD -> origin/port/staged-changeset
+  remotes/origin/adep2
+  remotes/origin/adep3
+  remotes/origin/cparent
+  remotes/origin/dx1
+  remotes/origin/dx1b
+  remotes/origin/dx1c
+MAIN-HEAD 1ffb87562ffa0c9ef511fde189b57aa65a0a77f1
+MAIN-LOG1 1ffb875 B111 precision fixes: 00644100 factor f32-divide + pi addend float-pi (VV-71/VV-73), 00645920 f32 (VV-71), 3 regression tests (RA-81/RA-80 PASS; flip in ledger reflect-91)

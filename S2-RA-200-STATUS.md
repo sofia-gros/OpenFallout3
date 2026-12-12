@@ -1,0 +1,12 @@
+# S2-RA-200 STATUS — RA-200 independent re-audit of VV-187 fixes (f3blk_004c0000_o2.cpp, 8 rows)
+- Start: 2026-12-08 15:15 JST
+- Rows: 004d1f50, 004d2320, 004d9bd0, 004cba00, 004dec50, 004dc410, 004c23d0, 004df550
+- Target tree: ~/workspace/openfallout3/vv-187/crate (VV-187 fix of VV-180)
+- Method: all prior records treated as claims; canon text + binary disasm self-read; element trace.
+- Stage 0: done. Binary MD5 self-verified = cca1519163124089e768cfe336c416a5 ✓
+- Stage 1 (binary self-verification): _ftol2 @0xc00690 = cvttsd2si trunc (SSE) + trunc-adjust fallback ✓; 004d2320 height fistpl @0x4d247a no CW change (first fnstcw @0x4d2733) = default RC ✓; normals call _ftol2 x3 @0x4d24bd/d9/f0, fldl 127.0 @0xdcc9f8 (fileoff 0x9cb3f8, LE f64=127.0) ✓; colors fnstcw/or $0xc00/fldcw/fistpl @0x4d275a/278d/27c0, fldl 255.0 @0xdbeb78 (fileoff 0x9bd578) ✓; 004d1f50 calls _ftol2 x3 @0x4d206a/78/86 ✓; 004d9bd0 binary @0x4d9c47-0x4d9c90 matches claim, empty-str byte @0xdb3438 fileoff 0x9b1e38 = 0x00 ✓; 004df550 movl $0x2e @0x4df7cc corroborates MemoryContext tag ✓
+- Stage 2 (canon full read + element trace of all 8 rows): done, see verdicts in ra-200/verdicts.md
+- Stage 3 (diff scope): diff -rq vv-180 vs vv-187 = exactly 10 files (6 src: m03,c08,m05,m07,m08,m04 + 4 test files); hunks localized to the 8 rows only ✓
+- Stage 4 (tests, self-run): fixed form 4 trees all exit 0, 0 failed (lib 1013 each; integ 65/24/56/18). Mutant (own scratch, 3 trunc sites -> round_ties_even): exactly 3 FAILED (vv187_quantise_truncation_boundaries, vv187_save_land_body_rounding_split, vv180_purge_lock_and_respawn_walk), 53 passed. Targets deleted. Logs: ra-200/test-log.txt, ra-200/mutant-log.txt.
+- Claim errors noted (verdicts unaffected): VV-187 Stage 3 integ count for reatk-b1-4c0000 (24 claimed, actual 65); VV-187 Stage 2 "5 source files" (actual 6).
+- FINAL: PASS 8 / MISMATCH 0. Full verdicts: ~/workspace/openfallout3/ra-200/verdicts.md. No ledger flip. No PC.

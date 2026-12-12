@@ -1,0 +1,128 @@
+HDR bss=32768 tls=1024 regions=4 snap=6321168
+ROW 00b2adb0 関数がない未実装
+CASE 00b2adb0_0 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 01
+WR bss 28672 1 01 
+WRSUM bss 1 1
+TIME 00b2adb0_0 call_ns=800 case_ns=2968800
+ENDCASE
+CASE 00b2adb0_1 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 00
+WR bss 28672 1 00 
+WRSUM bss 1 1
+TIME 00b2adb0_1 call_ns=1000 case_ns=850800
+ENDCASE
+CASE 00b2adb0_2 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc ff
+WR bss 28672 1 ff 
+WRSUM bss 1 1
+TIME 00b2adb0_2 call_ns=600 case_ns=713600
+ENDCASE
+CASE 00b2adb0_3 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 02
+WR bss 28672 1 02 
+WRSUM bss 1 1
+TIME 00b2adb0_3 call_ns=400 case_ns=646400
+ENDCASE
+CASE 00b2adb0_4 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc fe
+WR bss 28672 1 fe 
+WRSUM bss 1 1
+TIME 00b2adb0_4 call_ns=700 case_ns=861500
+ENDCASE
+CASE 00b2adb0_5 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 03
+WR bss 28672 1 03 
+WRSUM bss 1 1
+TIME 00b2adb0_5 call_ns=400 case_ns=731800
+ENDCASE
+CASE 00b2adb0_6 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 07
+WR bss 28672 1 07 
+WRSUM bss 1 1
+TIME 00b2adb0_6 call_ns=400 case_ns=559300
+ENDCASE
+CASE 00b2adb0_7 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 0a
+WR bss 28672 1 0a 
+WRSUM bss 1 1
+TIME 00b2adb0_7 call_ns=400 case_ns=588400
+ENDCASE
+CASE 00b2adb0_8 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 64
+WR bss 28672 1 64 
+WRSUM bss 1 1
+TIME 00b2adb0_8 call_ns=500 case_ns=414000
+ENDCASE
+CASE 00b2adb0_9 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 9c
+WR bss 28672 1 9c 
+WRSUM bss 1 1
+TIME 00b2adb0_9 call_ns=600 case_ns=1093700
+ENDCASE
+CASE 00b2adb0_10 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc ff
+WR bss 28672 1 ff 
+WRSUM bss 1 1
+TIME 00b2adb0_10 call_ns=500 case_ns=564500
+ENDCASE
+CASE 00b2adb0_11 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 00
+WR bss 28672 1 00 
+WRSUM bss 1 1
+TIME 00b2adb0_11 call_ns=300 case_ns=634200
+ENDCASE
+CASE 00b2adb0_12 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 00
+WR bss 28672 1 00 
+WRSUM bss 1 1
+TIME 00b2adb0_12 call_ns=500 case_ns=510900
+ENDCASE
+CASE 00b2adb0_13 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc ff
+WR bss 28672 1 ff 
+WRSUM bss 1 1
+TIME 00b2adb0_13 call_ns=300 case_ns=431200
+ENDCASE
+CASE 00b2adb0_14 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc ff
+WR bss 28672 1 ff 
+WRSUM bss 1 1
+TIME 00b2adb0_14 call_ns=400 case_ns=826000
+ENDCASE
+CASE 00b2adb0_15 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 00
+WR bss 28672 1 00 
+WRSUM bss 1 1
+TIME 00b2adb0_15 call_ns=400 case_ns=492700
+ENDCASE
+CASE 00b2adb0_16 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 01
+WR bss 28672 1 01 
+WRSUM bss 1 1
+TIME 00b2adb0_16 call_ns=500 case_ns=589900
+ENDCASE
+CASE 00b2adb0_17 target=00b2adb0 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011761dc 01
+WR bss 28672 1 01 
+WRSUM bss 1 1
+TIME 00b2adb0_17 call_ns=400 case_ns=580100
+ENDCASE

@@ -1,0 +1,23 @@
+# S2-NEXTWAVE-B139 STATUS
+- レーン: B139 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 17:17 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テストはオーナー事前承認済み（2026-11-26 恒常承認＋2026-12-06 11:48）。実行リスク通知が付いても止まらず完遂する。
+- 対象: typefamily.tsv の B139 バンドル集合から直接抽出 = 541行（全て ledger-S013.tsv、原典ファイル src/f3staging/f3blk_00600000_o2.cpp）
+  - family: HAND 532 / SET-SUBSTORE 4 / DTOR-SCALARDEL-B 3 / PRED-EQRET 1 / FWD-CALL1 1
+  - HELD: 3行 (00601de0, 00602d40, 00603740 — いずれも DTOR/Deleter 系) → named-hold 記録
+  - GEN-CLEAR: 0行
+  - verdict: 全て「関数がない未実装」
+  - トレース長: min 50 / median 252 / max 4733 字（<300:309, 300-1000:162, 1000-3000:64, >=3000:6）
+  - 抽出物: step2-scratch-nextwave-b139/{extract.py,extract_bodies.py,rows.json,traces.txt,bodies/*.cpp,body_stats.json}
+- トレース完全性チェック（Window 98）: IF+ELIF vs ENDIF / FOR+DO vs ENDLOOP のバランスで判定 → 完全 418行 / 喪失性 123行。喪失性行はトレース単独で粘らず f3_decomp 原典本体（@f3 マーカー）から回収する。全541行について原典本体マーカーの存在を確認済み（666マーカー中、全対象行に本体あり）。
+- 原典本体行数: min 4 / median 28 / max 1662（<=20:222, 21-40:102, 41-80:96, 81-160:65, >160:56）
+- 進捗: 抽出・完全性チェック完了。クローン作成中。
+- 実装完了: 20行を crates/fo3_gamebryo_core/src/b139_a.rs / b139_b.rs に実装（呼び先・大域値・書式文字列は名前付きシーム=クロージャ引数として分離、モジュール doc に記録）。
+  - 実装 VA: 00602020, 00602d70, 006035b0, 00605c60, 00605c80, 00605ca0, 00605cc0, 00605ce0, 006102c0, 00610450, 00610520, 00611ec0, 00611370, 00611910, 00611940, 006121c0, 006138b0, 006139f0, 006193a0, 0061dd00
+- 保留: 521行 = named-hold（行ごとの理由は step2-scratch-nextwave-b139/holds.tsv: HELD 3行は解放セマンティクス未確定、その他は原典本体行数・未同定呼び先数・大域数つきで次波へ）。偽スタブなし。
+- テスト: 期待値は実装前にトレース/原典本体のみから作成。cargo check --offline --tests 成功。cargo test --offline (b139_tests + b139_tail_tests) = 15 passed / 0 failed（実測、フィルタで対象テストファイルを指定し実行件数を確認済み）。
+- flock: 取得2回（上限どおり）。1回目 907s（他レーンと競合し check 後にテスト側 E0521 で失敗→一括修正）、2回目 1625s で全通過。プライベート CARGO_TARGET_DIR は実行後削除済み。
+- 命名 grep: 自分の .rs 全体で FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ = 0件（最終確認済み）。
+- コミット: f3be0a5 (branch nextwave-b139-draft, ローカルのみ・push なし)
+- 台帳 TSV 書き換えなし / flip なし / PC アクセスなし。

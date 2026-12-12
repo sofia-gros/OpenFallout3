@@ -1,0 +1,11 @@
+# S2-REATK-B1-14B2 STATUS (returned VA 0056dba0, f3blk_00560000) — COMPLETE
+- Start: 2026-12-07 02:05 JST. VM-only lane. Scratch: step2-scratch-reatk-b1-560000b2/. Parent pre-approved git/build/test (standing, 2026-11-26 / 2026-12-06).
+- Target: single VA 0056dba0, body 498 lines, body reused from parent B1-14 bodies/ (no re-extraction). Return record: step2-scratch-reatk-b1-560000b/named_holds_return.tsv (capacity Window 113).
+- Drafted: 1 VA, 498 body lines (drafted.tsv): module lift.rs 290 lines (<400), tests_lift.rs 307 lines.
+- Derivation table in MAPPING.md written and python-recomputed BEFORE first test run, incl. per-case precondition column (Window 125 trial): offsets verified with element sizes (entity handle byte 0x24 = 12+4+5*4; rigid-body motion byte 0xD0 = 52*4; local free = capacity*4 bytes).
+- Intermediate checkpoint (Window 121) + tests in flock session 1: cargo check --offline --tests green first run; cargo test --offline: "9 passed; 0 failed" (test.log line).
+- Re-runs: type-error 0; test-expectation-caused 0 (NONE — derivation table self-verified first). One extra flock session (session 2) was an artifact-loss re-run only: session 1's terminal output reported exit 0/0 and its tail showed the logs, but the log files were not visible in the scratch when checked immediately after, so the run was repeated to have on-disk log evidence; session 2 also green (check.log/test.log on disk, same 9 passed line). No code changed between sessions.
+- flock: session1 requested 1796576765, acquired 1796577106 (wait ~341 s, other lanes), done 1796577107. Session2 requested 1796576943, acquired 1796577282 (wait ~339 s), done 1796577282. Private CARGO_TARGET_DIR under scratch used and deleted.
+- Forbidden-identifier grep over all drafted .rs: 0 hits (hex address suffixes/comments are evidence, not violations).
+- Seams/UB: MAPPING.md (all callees/globals/constants named seams, values never invented; UB recorded: null-body deref in constraint count, uninitialised w in the position vector, null userData virtual call — none reproduced).
+- Resume point: FIN lane integrates crate/ per PLACEMENT.md (lift -> fo3_physics).

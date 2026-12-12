@@ -1,0 +1,20 @@
+# S2-NEXTWAVE-B131 STATUS
+- レーン: B131 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 17:13 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 対象: typefamily.tsv の B131 バンドル集合から直接抽出 = 422行（全て ledger-S006.tsv、原典ファイル src/f3staging/f3blk_004e0000_o2.cpp）
+  - family: HAND 422 / HELD: 0行 / GEN-CLEAR: 0行
+  - verdict: 全て「関数がない未実装」
+  - VA 範囲: 004e0100 – 004ffd20
+- scratch: step2-scratch-nextwave-b131/（rows.json / traces.txt / extract.py / EXPECTATIONS.md / ROWS.md）
+  - トレース長: min 35 / median 426 / max 13232 字（<300:146, 300-1000:181, 1000-3000:64, >=3000:31）
+- クローン: vm-drafts/b131（git clone --local BASE、ブランチ nextwave-b131-draft、git identity 設定済み）。実行リスク通知なし＝通常経路。
+- 実装: 47行を fo3_gamebryo_core の新規モジュール4本に実装（cell_b131_core / cell_b131_predicates / cell_b131_forward / cell_b131_forward2、各400行以内）。残り375行は行ごとの理由つき named-hold（ROWS.md）。
+  - シーム記録: 004fe220 の除数は同定できない大域値のため f32 引数として分離（値の i32 化後に浮動小数除算する読み。整数除算の可能性は未同定として記録）。
+  - 004e1a70 の既定回転・大域フラグも同定できないためシーム分離。
+- テスト期待値は実装前にトレースだけから EXPECTATIONS.md に作成済み。
+- 検証実測: 単一 flock 取得内で `cargo check --offline --tests -p fo3_gamebryo_core` exit 0 の後、`cargo test --offline -p fo3_gamebryo_core cell_b131` = 23 passed / 0 failed（1013 filtered out、フィルタ一致 23 件を出力で確認）。flock 待ち時間 = 751 秒（取得 1 回、再取得 0 回）。プライベート CARGO_TARGET_DIR (target-priv-b131) は実行後削除済み。
+- 命名 grep: 自分の .rs 4 本を `FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_` で grep し全て 0 件を確認（部分文字列の偶然一致なし）。
+- コミット: 748f372（ローカルのみ、push なし）"B131 draft: cell core, predicates and forward seams (47 rows)"
+- 最終内訳: 対象 422 行 ／ 実装 47 行 ／ 部分 0 行 ／ 保留 (named-hold) 375 行（理由は ROWS.md に行ごと記録）
+- 完了: 2026-12-06 17:37 JST

@@ -1,0 +1,35 @@
+canon edges (union graph): 216370
+implemented VAs (strict presence, judged main-tree impls): 821
+
+edge coverage by implementation state:
+  BOTH: 748
+  CALLER_ONLY: 5642
+  CALLEE_ONLY: 2389
+  NEITHER: 207591
+
+by edge origin (via):
+  ghidra: total 32925, BOTH 19, CALLER_ONLY 459, CALLEE_ONLY 186, NEITHER 32261
+  source:fun_token_map: total 13003, BOTH 1, CALLER_ONLY 20, CALLEE_ONLY 26, NEITHER 12956
+  source:fun_token_map+ghidra: total 2567, BOTH 0, CALLER_ONLY 11, CALLEE_ONLY 4, NEITHER 2552
+  source:fun_token_va: total 105952, BOTH 471, CALLER_ONLY 2876, CALLEE_ONLY 1228, NEITHER 101377
+  source:fun_token_va+ghidra: total 51614, BOTH 248, CALLER_ONLY 2074, CALLEE_ONLY 847, NEITHER 48445
+  source:proper_name: total 9405, BOTH 5, CALLER_ONLY 188, CALLEE_ONLY 96, NEITHER 9116
+  source:proper_name+ghidra: total 904, BOTH 4, CALLER_ONLY 14, CALLEE_ONLY 2, NEITHER 884
+
+by edge class (DECLARED = in skeleton declared graph; rest = the
+32,925 previously-'unwired' edges classified by UNWIRED-ANALYSIS):
+  ADDREF: total 5, BOTH 0, CALLER_ONLY 0, CALLEE_ONLY 0, NEITHER 5
+  DECLARED: total 183445, BOTH 729, CALLER_ONLY 5183, CALLEE_ONLY 2203, NEITHER 175330
+  DIRECT: total 32092, BOTH 19, CALLER_ONLY 446, CALLEE_ONLY 186, NEITHER 31441
+  IND: total 47, BOTH 0, CALLER_ONLY 5, CALLEE_ONLY 0, NEITHER 42
+  INSTALL: total 63, BOTH 0, CALLER_ONLY 0, CALLEE_ONLY 0, NEITHER 63
+  NONE: total 4, BOTH 0, CALLER_ONLY 0, CALLEE_ONLY 0, NEITHER 4
+  V-CLASS: total 9, BOTH 0, CALLER_ONLY 1, CALLEE_ONLY 0, NEITHER 8
+  V-NOTARGET: total 3, BOTH 0, CALLER_ONLY 0, CALLEE_ONLY 0, NEITHER 3
+  V-SLOT: total 702, BOTH 0, CALLER_ONLY 7, CALLEE_ONLY 0, NEITHER 695
+
+V-SLOT edges (virtual, slot determined):
+  edges: 702
+  callee_implemented: 0
+  vtable_present_in_main: 551
+  fully_backed: 0

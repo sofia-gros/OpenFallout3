@@ -1,0 +1,49 @@
+# S2-W3-S003-NEXT13-FIX — fix lane for the 2 NOT-PASS rows of S003-NEXT13
+
+- Worktree: PC A:\Project\openfo3-s2-w01, branch port/s2-w01, base HEAD 2172e7bcc90c3250b8fe3ba59ef5f101733506ce. Local commit only, no push.
+- Scope: ONLY rows 00448830 (read_word) and 0044a250 (round_up_float) in crates/fo3_esm/src/plugin_file.rs. The other 23 NEXT13 rows are flipped (BATCH-48) and untouched.
+- Status: COMPLETE. Committed on PC as 0fa2bfa3b8e823965d6e9b92b094c14b1bf80794; VM cargo check of that commit passed (exit 0, only the 2 pre-existing baseline warnings). No PC builds/tests run, no ledger rows flipped, no push.
+
+## Row 00448830 — read helper contract, established from the binary (helper at 0x447d60, caller at 0x448830)
+
+Caller 0x448830 (my objdump): pushes (output_ptr, 2), calls 0x447d60 with this in ecx; afterwards, if byte this+0x299 is non-zero, byte-swaps the word at output_ptr IN PLACE, unconditionally (the helper's result is not tested before the swap).
+
+Helper 0x447d60 = the chunk-data reader (its own failure strings in .rdata, read by me from the exe: 0xdbace8 "MASTERFILE: Second ReadFile() in GetChunkData failed with error:\n%s", 0xdbada0 "MASTERFILE: First ReadFile() in GetChunkData failed with error:\n%s", 0xdbad30 "FORMS: Chunk size %d too big in chunk %s_ID in form %s_ID (%08X).\r\nMax size is %d, data truncated to \"%s\".\r\n"). Signature: (dest_ptr, requested_size N), this in ecx, returns a SUCCESS BOOLEAN in AL only (1 = success, 0 = failure; callers that care test AL, e.g. the refresh path via 0x448030's caller at 0x4487e1). It is NOT a count return.
+
+State it uses: this+0x25c = remaining bytes of the current chunk; this+0x26c = previous read count; this+0x420 = in-memory chunk buffer base; this+0x268/+0x264 = buffer offsets; this+0x10 = stream; source select byte = (header tag at this+0x240 != global 0xf4a768) AND (flags at this+0x248 & 0x40000) != 0 → buffered source, else stream source.
+
+Byte-write contract per outcome (dest = caller's buffer, written IN PLACE):
+1. Entry, remaining (+0x25c) == 0: writes NOTHING, returns 1.
+2. Pending previous count (+0x26c) != 0 first: if stream source, the stream is seeked (vtable slot +0x14) to +0x264 + 0x1e + +0x268 under the global origin, then +0x26c is zeroed. No dest writes.
+3. Truncation case, 0 < N < remaining: dest[N-1] = 0 is written FIRST (0x447e17), then exactly N-1 bytes are written to dest[0..N-1] (memcpy 0xbffa60 from buffer base + (+0x268 + 6) for the buffered source; stream read 0xbcd510 of N-1 bytes for the stream source). +0x26c := N-1. Buffered source: truncation report (0xdbad30) and return 1. Stream source: full N-1 read → same truncation report, return 1; short read → "First ReadFile() failed" report, return 0 (bytes actually read stay in dest; dest[N-1] stays 0).
+4. Fits case, N == 0 or remaining <= N: exactly `remaining` bytes are written to dest[0..remaining] (memcpy from the same buffer address, or stream read of `remaining` bytes). +0x26c := bytes obtained. Buffered source: return 1. Stream source: full count → return 1; short → "Second ReadFile() failed" report, return 0 (partial bytes stay).
+So on every outcome the helper writes only the bytes it actually supplies (plus the truncation case's terminator byte); bytes it does not supply keep the caller's previous contents. For this row (N = 2): full supply = both bytes replaced; 1-byte supply = byte 0 replaced, byte 1 = caller's old byte (fits case) or 0 (truncation case terminator); failed/empty supply = both bytes = caller's old bytes. The caller then swaps the resulting word whenever +0x299 is set, success or not.
+
+Port remodel: read_word now seeds its 2-byte buffer from *output's current bytes and passes that buffer to the reader, so bytes the reader does not supply keep the caller's values instead of being zero-filled; the swap and the returned count are unchanged. The PluginByteReader trait doc now states the canon contract (only the first `count` bytes of the buffer are written). The remaining/buffer-source state (+0x25c/+0x26c/+0x420) lives behind that reader seam in the port's design (the trait is used only by read_word); read_word's own defect — the zero-initialised buffer and unconditional overwrite — is what is fixed here.
+
+## Row 0044a250 — _ftol2 dispatch, established from the binary
+
+Caller 0x44a250 (my objdump): flds the f32 argument, duplicates it, calls 0xc00690, stores EAX, fildl back, fstps to an f32 slot, reloads, computes converted-minus-input on the x87 stack, fcompl against the double 0.0 at 0xdb38b0 (verified 0.0 in .rdata), and faddl the double 1.0 at 0xdb38a8 (verified 1.0) exactly when the difference is not >= 0; result stored via fstps (f32 out).
+
+Conversion helper 0xc00690 (my objdump): `cmpl $0x0, 0x117a76c; je fallback`. Non-zero flag → SSE path at 0xc00699: fstpl the x87 top to a double slot, `cvttsd2si` into EAX (TRUNCATION toward zero; overflow/NaN → the indefinite value -2^31), return. Zero flag → fallback at 0xc006c6: fistpll-based rounding path with fixups. So the dispatch is real and the flag decides.
+
+Flag 0x117a76c: lives in .data beyond the raw data (zero-initialised BSS). Its ONLY writer is the thunk at 0xc1be1e: `call 0xc1bdbe; mov %eax, 0x117a76c`. A pointer to that thunk sits in .rdata at 0xdb38d8 — the CRT initialiser table — so it runs at process startup, before any game code. The detector at 0xc1bdbe: toggles EFLAGS ID, runs CPUID leaf 1, tests EDX bit 26 (0x4000000, the SSE2 feature bit) at 0xc1be02; if set, calls the probe at 0xc1bd6e, which executes an SSE instruction (movapd) under a structured-exception frame: its filter (0xc1bd8b) executes the handler for an access-violation (0xc0000005) or illegal-instruction (0xc000001d) fault, the handler clears the success local, and the probe then returns 0; with no fault it returns 1. Net: on any machine whose CPU reports SSE2, the detector returns 1 and the flag is 1 from startup. Fallout 3's minimum-spec CPUs (Pentium 4 class) all report SSE2. CONCLUSION: the SSE path is the operative one for this call; the conversion is cvttsd2si truncation with indefinite-value overflow/NaN behaviour.
+
+Operand precision at the conversion: canon loads the f32 argument with flds (exact widening to x87 extended precision), and the SSE path's fstpl converts extended → double, which is EXACT for every f32 value; cvttsd2si therefore converts exactly the port's f32 input value. The port's f32 trunc() converts the identical numeric value — no precision difference AT the conversion. The disclosed corner is only in the surrounding steps: canon compares and adds 1.0 in x87 extended/double precision (fcompl/faddl against .rdata doubles) before the final fstps, while the port compares and adds in f32; that seam is unchanged by this fix and is disclosed here and in the code comment.
+
+Port remodel: round_up_float's conversion element changed from round-to-nearest-even to truncation toward zero (value.trunc()), keeping the existing indefinite-value range rule (truncated value outside [-2^31, 2^31) → -2^31; NaN fails the range test → -2^31, matching cvttsd2si). The conditional +1.0 composition is unchanged (per the RA's trace, trunc-then-conditional-+1 and round-then-conditional-+1 yield identical final outputs for all inputs, and overflow/NaN yield -2^31 then +1.0 in both).
+
+## Blast radius
+Only read_word's body, the PluginByteReader trait doc comment (trait used solely by read_word), round_up_float's body and its doc comment change. No other row's function, struct field, or signature is touched.
+
+## Per-row closure notes
+- 00448830 read_word: CLOSED. The buffer is now seeded from *output (`output.to_ne_bytes()`) and the reader writes into it in place, so a full read replaces both bytes, a one-byte read replaces only byte 0 and keeps the caller's byte 1, and a failed read leaves the word untouched — matching the helper's in-place contract outcome for outcome; the unconditional post-read swap (canon swaps whenever +0x299 is set, success or not) and the returned count are unchanged. The PluginByteReader trait doc now carries the established contract (only the first `count` bytes are written).
+- 0044a250 round_up_float: CLOSED. The dispatch is settled statically (startup-initialised SSE2 flag = 1 on any SSE2 machine), so the conversion element is now truncation toward zero (`value.trunc()`) with the indefinite value -2^31 on overflow/NaN — cvttsd2si semantics — instead of round-to-nearest-even. The conditional +1.0 composition, the comparison, and the f32 arithmetic seam are unchanged; the x87-extended-precision corner for the compare/add is disclosed in the code comment and above. At the conversion itself there is no precision difference: canon's flds/fstpl widening of an f32 input to double is exact, so cvttsd2si converts exactly the value the port truncates.
+
+## Verification
+- Naming grep on the edited file: zero matches for the banned decompiler identifier patterns.
+- PC-side diff review before commit: exactly 3 hunks (PluginByteReader trait doc, read_word body+doc, round_up_float body+doc); no other function, struct field, or signature changed.
+- VM cargo check of the commit (git archive of 0fa2bfa3 → tar SHA-256 8d938436f82d5a8cbe2e3ac0c766978f6f8a3f300592c834929dfc7ac8319300 verified after scp; extracted plugin_file.rs LF-normalised blob = committed blob 0c193afa6750100bc4981ed054efd05dbabc8085): `cargo check -p fo3_esm` under flock, CARGO_BUILD_JOBS=2, toolchain 1.99.1 → EXIT 0, exactly the 2 pre-existing warnings (records/image_space.rs unused import `Read`; records/dial.rs unused `mut`). No new warnings.
+
+## Commit
+- 0fa2bfa3b8e823965d6e9b92b094c14b1bf80794 on port/s2-w01, stacked on base 2172e7bcc90c3250b8fe3ba59ef5f101733506ce, local only (no push). One file changed: crates/fo3_esm/src/plugin_file.rs, blob 9833a98835dadaf6835365b5f54d562abdfb609b → 0c193afa6750100bc4981ed054efd05dbabc8085 (matches the VM original byte-for-byte).

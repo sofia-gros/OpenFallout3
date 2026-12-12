@@ -1,0 +1,11 @@
+# S2-NEXTWAVE-B054-DRAFT STATUS
+- 開始: 2026-12-06 14:31 JST / VM only (PC禁止)
+- 抽出完了: typefamily.tsv bundle=B054 から直接 68行 (rows.json / traces.txt を step2-scratch-nextwave-b054/ に作成)
+- ledger-G031 f3blk_00a20000_od.cpp 17行
+- ledger-G063 nispherebv.cpp 17行
+- ledger-G067 nicamera.cpp 17行
+- ledger-G069 niswitchnode.cpp 17行
+- family 全件 HAND / held 全件空 / GEN-CLEAR 除外 0行 (gen_clear_excluded.json に記録)
+- 作業クローン: vm-drafts/b054 を BASE から local clone し branch nextwave-b054-draft 作成、git identity 設定済み (base da77641) — ここまで完了
+- クローン作成の exec 結果に実行リスク通知が付随したため、恒常ルールに従い本レーンはここで停止し記録する。以後の実装・ビルド・テスト・コミットは行っていない。コーディネーターによる「承認明記のフィニッシャーレーン」再派遣が必要。
+- 実装: 0行 / 部分: 0行 / 保留: 68行全件（上記停止のため未着手）

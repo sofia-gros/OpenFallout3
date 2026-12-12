@@ -1,0 +1,317 @@
+=== MGEF rows: edid | flags@0 assoc@8 resist@16 light@24 shader@32 shader2@36 sound@48 c16@64 c17@68 ===
+MS13RemoveCollarEffect                 fl=0x00000170 assoc=0x0005e1d4 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+MS14WithdrawalEffect                   fl=0x00000070 assoc=0x00051def resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+YaoGuaiEffect                          fl=0x00002010 assoc=0x000770c8 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+AddictRedSTAntNectar                   fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+PsychoMagicEffect                      fl=0x00002010 assoc=0x0006824e resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+ChemIncDRMorphine                      fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x12
+ChemIncAPJet                           fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xc
+ChemIncCHAlcohol                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+AddictRedCHJet                         fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+AddictRedCHBuffout                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+AddictRedCHPsycho                      fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+AddictRedCHAlcohol                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+VictoryRifleKnockdownEffect            fl=0x00000170 assoc=0x0001dea6 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+GlowOneBurstMagicEffect                fl=0x01000075 assoc=0x000508c3 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00035e70 c16=0x1 c17=0x36
+GNRBroadcastEffect                     fl=0x09008390 assoc=0x000c0547 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+ShockerEffect                          fl=0x00000070 assoc=0x000792bf resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+LaserDisintegrationEffect              fl=0x10000475 assoc=0x000bda2e resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x0009a493 c16=0x1 c17=0xffffffff
+ChemIncHealthBuffout                   fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+MS13Frenzy                             fl=0x00000170 assoc=0x0001be9e resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+IncreaseConfidence                     fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1
+FlamerSmokeMagicEffect                 fl=0x10001575 assoc=0x00000000 resist=0x34 light=0x00000000 sh=0x0005f9b8 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x47
+FlamerFireDamage                       fl=0x30001475 assoc=0x00000000 resist=0x34 light=0x00000000 sh=0x0005f9b6 sh2=0x00000000 snd=0x000c0c27 c16=0x0 c17=0x10
+ArtilleryStrikeMagicEffect             fl=0x00000170 assoc=0x000ae699 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+GooificationEffectShader               fl=0x10000075 assoc=0x000c7691 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+GlowOneBurstVisuals                    fl=0x01000075 assoc=0x00000000 resist=0x14 light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00035e70 c16=0x0 c17=0x36
+FlamerExplodeMagicEffect               fl=0x10001075 assoc=0x000a73d8 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+RestoreHealthStimpak                   fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x22 c17=0x10
+AttackHealth                           fl=0x00000077 assoc=0x00000000 resist=0x12 light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+FlamerBurnMagicEffect                  fl=0x10000075 assoc=0x00061de0 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+ChemIncENMorphine                      fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x7
+ChemIncSTMorphine                      fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+FlamerNormalMagicEffect                fl=0x10001075 assoc=0x00060c15 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+FireDamage                             fl=0x20000475 assoc=0x00000000 resist=0x34 light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x000c0c27 c16=0x0 c17=0x10
+AlienDisintegrationEffect              fl=0x10000475 assoc=0x0005c6c2 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x0009a493 c16=0x1 c17=0xffffffff
+PulseDisableMagicEffect                fl=0x10000075 assoc=0x0005b147 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+NukeCritMagicEffect                    fl=0x10000075 assoc=0x0005b142 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+FlamerMagicEffect                      fl=0x10001075 assoc=0x00044b10 resist=0x34 light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+ReduceHealth                           fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+LibertyPrimeBloodyMess                 fl=0x00000067 assoc=0x00079ae5 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+AddictRedRadResistQuantum              fl=0x01000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x14
+AddictRedCHQuantum                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+AddictionEFFECT                        fl=0x01000010 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x47
+CureAddiction                          fl=0x010003e2 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1f c17=0xffffffff
+GlowOneDamageRadiationLevel            fl=0x01000075 assoc=0x00000000 resist=0x14 light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x36
+GlowingOneGlowEffect                   fl=0x180003f0 assoc=0x0008af5d resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+BloodyMessEffect                       fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x37
+ReduceDamageResistance                 fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x12
+ReducePoisonResistance                 fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x13
+RestoreLimbRightLeg                    fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1e
+RestoreLimbLeftLeg                     fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1d
+RestoreLimbRightArm                    fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1c
+RestoreLimbLeftArm                     fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1b
+RestoreLimbChest                       fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1a
+RestoreLimbHead                        fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x19
+MS14SuitEffect                         fl=0x00000010 assoc=0x0006cabd resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+Paralysis                              fl=0x00000063 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x18 c17=0x2f
+IncreaseCritChance                     fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xe
+SolarPoweredRegen                      fl=0x00000010 assoc=0x0006a80b resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+AddictRedAGAlcohol                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+ChemRedINAlcohol                       fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+ChemIncSTAlcohol                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+AddictRedAGMorphine                    fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+AddictRedINMorphine                    fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+ChemIncDmgResistPsycho                 fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x12
+ChemRedINPsycho                        fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+ChemIncAGPsycho                        fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+ChemIncCHMentats                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+ChemIncPEMentats                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x6
+ChemIncINMentats                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+ChemIncPEJet                           fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x6
+ChemIncSTJet                           fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+ChemIncENBuffout                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x7
+ChemIncSTBuffout                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+ChemIncAGJet                           fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+AddictRedINPsycho                      fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+AddictRedAGPsycho                      fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+AddictRedCHMentats                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+AddictRedINMentats                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+AddictRedPEMentats                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x6
+AddictRedPEJet                         fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x6
+AddictRedSTJet                         fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+AddictRedENBuffout                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x7
+AddictRedSTBuffout                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+AddictRedAGJet                         fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+Concussion                             fl=0x00000170 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x21 c17=0xffffffff
+WellRestedMessageEffect                fl=0x01002310 assoc=0x00062745 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+GenericDebugEffect                     fl=0x01000010 assoc=0x00062694 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+WellRestedAbilityEffect                fl=0x09002390 assoc=0x00062695 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+WaterBreathing                         fl=0x08002192 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x35
+EnclaveBroadcastEffect                 fl=0x09008390 assoc=0x0003e617 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+MorphineEffect                         fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x48
+StealthField                           fl=0x00000010 assoc=0x0007207c resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x31
+NukaColaAddCap                         fl=0x09000390 assoc=0x0004e6a3 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+GooificationEffect                     fl=0x10000075 assoc=0x000c7691 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x000bce24 c16=0x1 c17=0xffffffff
+MS13MesmetronEffect                    fl=0x00000170 assoc=0x000448de resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+StealthBoyInvis                        fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0xc c17=0x31
+IncreaseMeleeDamage                    fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x11
+MS13CollarEffect                       fl=0x10000070 assoc=0x0001dcb1 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+IncreaseFireResistance                 fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x34
+MS13HeadExplode                        fl=0x00000170 assoc=0x0001dcad resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+MS13Mezzed                             fl=0x00000170 assoc=0x0003d200 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+FollowersCharonShotgunEFFECT           fl=0x00000375 assoc=0x0003713a resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+ReduceActionPoints                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xc
+ReduceCarryWeight                      fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xd
+ShockDamage                            fl=0x20000475 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+ReduceRadiationResistance              fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x14
+DamageHealth                           fl=0x00000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+ReduceLuck                             fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xb
+ReduceEndurance                        fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x7
+ReduceStrength                         fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+ReduceAgility                          fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+ReducePerception                       fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x6
+ReduceIntelligence                     fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+ReduceSkillUnarmed                     fl=0x00000016 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x2d
+ReduceSkillMeleeWeapons                fl=0x00000016 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x26
+ReduceSkillEnergyWeapons               fl=0x00000016 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x22
+ReduceCharisma                         fl=0x00000076 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+ReduceSkillSmallGuns                   fl=0x00000016 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x29
+ReduceSkillBigGuns                     fl=0x00000016 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x21
+IncreaseUnarmedDamage                  fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x38
+IncreaseSpeedMult                      fl=0x00000010 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x15
+IncreasePoisonResistance               fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x13
+IncreaseHealth                         fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+IncreaseActionPoints                   fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xc
+IncreaseSkillUnarmed                   fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x2d
+IncreaseSkillSpeech                    fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x2b
+IncreaseSkillSneak                     fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x2a
+IncreaseSkillSmallGuns                 fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x29
+IncreaseSkillScience                   fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x28
+IncreaseSkillMeleeWeapons              fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x26
+IncreaseSkillMedicine                  fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x25
+IncreaseSkillLockpick                  fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x24
+IncreaseSkillExplosives                fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x23
+IncreaseSkillEnergyWeapons             fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x22
+IncreaseSkillBigGuns                   fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x21
+IncreaseSkillBarter                    fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x20
+IncreaseSkillRepair                    fl=0x00000012 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x27
+Poison                                 fl=0x00000065 assoc=0x00000000 resist=0x13 light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+AntNectarEFFECT                        fl=0x00000070 assoc=0x00031033 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+IncreaseCarryWeight                    fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xd
+MS03MoleRatRepellantEnch               fl=0x00000735 assoc=0x0002ef50 resist=0xffffffff light=0x00000000 sh=0x0005b145 sh2=0x0005b145 snd=0x000bce24 c16=0x1 c17=0xffffffff
+DEMOCrippleBeGoneEffect                fl=0x00000070 assoc=0x0002bfc2 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+MQ01BehemothWeaponEffect               fl=0x00000375 assoc=0x00027058 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+PipLight                               fl=0x08000010 assoc=0x00000000 resist=0xffffffff light=0x0002923e sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0xd c17=0xffffffff
+DamageRadiationLevel                   fl=0x01000075 assoc=0x00000000 resist=0x14 light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x36
+RestoreHealth                          fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+RestoreRadiationLevel                  fl=0x00000070 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x36
+IncreaseRadiationResistance            fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x14
+DamageRadiationResistance              fl=0x01000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x14
+DamageLeftLeg                          fl=0x00000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1d
+DamageChest                            fl=0x00000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1a
+DamageRightLeg                         fl=0x00000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1e
+DamageLeftArm                          fl=0x00000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1b
+DamageHead                             fl=0x00000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x19
+DamageRightArm                         fl=0x00000075 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x1c
+IncreaseDamageResistance               fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x12
+IncreaseLuck                           fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xb
+IncreaseAgility                        fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0xa
+IncreaseIntelligence                   fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x9
+IncreaseCharisma                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x8
+IncreaseEndurance                      fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x7
+IncreasePerception                     fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x6
+IncreaseStrength                       fl=0x00000072 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x5
+DLC02StealthArmorEnchantmentEffect     fl=0x00000010 assoc=0x0100cc27 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x31
+DLC02ShockSwordDamageEffect            fl=0x30001475 assoc=0x00000000 resist=0x3a light=0x00000000 sh=0x0100ccd1 sh2=0x00000000 snd=0x00056d08 c16=0x0 c17=0x10
+testPhilElectricSwordBEffect           fl=0x00000070 assoc=0x0100be3b resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+DLC02GaussKnockdownEffect              fl=0x10000075 assoc=0x0100af67 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x000bce24 c16=0x1 c17=0xffffffff
+DLC02BombFlareEFFECT                   fl=0x00000170 assoc=0x0100a4d8 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+testPhilSmokeGrenadeEffect             fl=0x00000070 assoc=0x01008235 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+testPhilElectricSwordAEffect           fl=0x00000070 assoc=0x01004dac resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+testPhilGaussEffect                    fl=0x00000070 assoc=0x01001617 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+DLC01TrogAttackEffect                  fl=0x00000170 assoc=0x0100ab8a resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03FEVWaterEffect                    fl=0x00000010 assoc=0x0100b829 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03TeslaBombMagicEffect              fl=0x10001075 assoc=0x0100b39a resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03TeslaElecDamage                   fl=0x30001475 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x0100d53f sh2=0x00000000 snd=0x000685b4 c16=0x0 c17=0x10
+DLC03TeslaMagicEffect                  fl=0x10001075 assoc=0x0100b396 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03WQ03WaterHolyEffect               fl=0x10000070 assoc=0x0100b36e resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03ShockDamage                       fl=0x30003475 assoc=0x00000000 resist=0x3a light=0x00000000 sh=0x0005b144 sh2=0x00000000 snd=0x00072708 c16=0x0 c17=0x10
+DLC03ShockHammerBaseEffect             fl=0x10002075 assoc=0x010088ba resist=0x3a light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+DLC03ReaverGlowEffect                  fl=0x180003f0 assoc=0x010075ea resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03WhiteFlagBroadcastEffect          fl=0x09008390 assoc=0x010068bd resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03ShockEffect                       fl=0x10000071 assoc=0x01006224 resist=0x3a light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+DLC03NuclearAnomalyEffect              fl=0x00000010 assoc=0x01004c68 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03APRegen                           fl=0x00000010 assoc=0x010011b6 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC03RadAbsorb                         fl=0x00000010 assoc=0x01003715 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC04ReaverGlowEffect                  fl=0x180003f0 assoc=0x010106b5 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC04DismembererMagicEffect            fl=0x10000075 assoc=0x0100ed0e resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC04BioGasGrenadeEffect               fl=0x30001475 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x0 c17=0x10
+DLC05ParalyzeOnceBaseEffect            fl=0x00000010 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05ParalysisFX                       fl=0x00000063 assoc=0x01002947 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x2f
+DLC05TeleportGlowBaseEffect            fl=0x00000010 assoc=0x0100d2dd resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x41
+DLC05TeleportBaseEffect                fl=0x00000010 assoc=0x0100d2db resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05TeleportInBaseEffect              fl=0x00000010 assoc=0x0100d2da resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05TeleportOutBaseEffect             fl=0x00000010 assoc=0x0100d2d9 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05AlienBiogelRandomEffect           fl=0x00000370 assoc=0x0100a8ce resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05WeapShockBaton                    fl=0x10001475 assoc=0x00000000 resist=0x3a light=0x00000000 sh=0x01007435 sh2=0x00000000 snd=0x00033305 c16=0x0 c17=0x10
+DLC05AlienEpoxyEffect                  fl=0x00000170 assoc=0x01006be5 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05AlienArmorSpellEffect             fl=0x00000010 assoc=0x01006935 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x10
+DLC05AlienArmorSpellFlareEffect        fl=0x00000370 assoc=0x01006936 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0x10
+DLC05FaceSmasherMagicEffect            fl=0x00000170 assoc=0x01003c58 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05CryoKnockout                      fl=0x00000170 assoc=0x01001f4d resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x1 c17=0xffffffff
+DLC05Paralysis                         fl=0x00000063 assoc=0x00000000 resist=0xffffffff light=0x00000000 sh=0x00000000 sh2=0x00000000 snd=0x00000000 c16=0x18 c17=0x2f
+
+=== unusual SPIT (flags dword3 not 0/CDCDCD00) ===
+PoisonImmunity                         type=4 cost=0 level=0 flags=0x00736400
+MS13RemoveCollarSpell                  type=0 cost=0 level=0 flags=0x0000006a
+MQ08FawkesDR                           type=4 cost=0 level=0 flags=0x00ceff00
+MS12GimpGuards                         type=4 cost=0 level=0 flags=0x1903ba5b
+BobbleMedicine                         type=4 cost=0 level=0 flags=0x2bd70400
+BobbleStrength                         type=4 cost=0 level=0 flags=0x1584d800
+VictoryRifleKnockdownSpell             type=0 cost=0 level=0 flags=0x0000007a
+MS15GNRBroadcast                       type=4 cost=0 level=0 flags=0xcdcdcd2a
+LaserDisintegrationFXSpell             type=0 cost=0 level=0 flags=0xcdcdcd6a
+PerkMS03DreamCrusher                   type=4 cost=0 level=0 flags=0x1391b97a
+MS13HeadExplodeSpell                   type=0 cost=0 level=0 flags=0x0000006a
+WaterHeal1Purified                     type=0 cost=0 level=0 flags=0x15260500
+FlamerCritEffect02                     type=0 cost=0 level=0 flags=0xcdcdcd6a
+TrainingMedicineHigh                   type=4 cost=0 level=0 flags=0x1f344600
+TrainingBarterHigh                     type=4 cost=0 level=0 flags=0x00000400
+FlamerBurnEffectSpell                  type=0 cost=0 level=0 flags=0xcdcdcd6a
+FlamerNormalEffect                     type=0 cost=0 level=0 flags=0xcdcdcd6a
+AlienDisintegrationFXSpell             type=0 cost=0 level=0 flags=0xcdcdcd6a
+PulseDisableSpell                      type=0 cost=0 level=0 flags=0xcdcdcd6a
+NukeCritEffect                         type=0 cost=0 level=0 flags=0xcdcdcd6a
+FlamerCritEffect                       type=0 cost=0 level=0 flags=0xcdcdcd6a
+PerkNightPerson                        type=4 cost=0 level=0 flags=0x00460000
+PlasmaEffect                           type=0 cost=0 level=0 flags=0xcdcdcd6a
+EnclaveInfiltratorStealth              type=4 cost=0 level=0 flags=0x07853000
+PerkBloodyMess                         type=4 cost=0 level=0 flags=0xcdcdcd7a
+MS14Morphine                           type=0 cost=0 level=0 flags=0x27e2d000
+PlayerConcussed                        type=0 cost=0 level=0 flags=0xcdcdcd0a
+PlayerWellRested                       type=4 cost=0 level=0 flags=0x0000002e
+GlowingOneAttack                       type=0 cost=0 level=0 flags=0xcdcdcd80
+EyebotEnclaveBroadcast                 type=4 cost=0 level=0 flags=0xcdcdcd2a
+MS13MezzedSpell                        type=0 cost=0 level=0 flags=0xcdcdcd7a
+MS13FrenzySpell                        type=0 cost=0 level=0 flags=0xcdcdcd7a
+DLC02PerkCovertOpsAbility              type=4 cost=0 level=0 flags=0x20303d00
+DLC02KnockdownEffect                   type=0 cost=0 level=0 flags=0x0000006a
+DLC03TidalBasinWaterEffect             type=0 cost=0 level=0 flags=0x037eff00
+DLC03RadScorpion3Poison                type=5 cost=0 level=0 flags=0x64656300
+DLC03PuppiesEffect                     type=4 cost=0 level=0 flags=0x03773300
+DLC03ShockHammerEffect                 type=0 cost=0 level=0 flags=0x00000060
+DLC03WhiteFlagBroadcast                type=4 cost=0 level=0 flags=0x3f72912a
+DLC03TrapFieldShockEffect              type=0 cost=0 level=0 flags=0x00000060
+DLC03PerkNervesOfSteel                 type=4 cost=0 level=0 flags=0x3d6c6f00
+DLC03FeralGhoulPoison                  type=5 cost=0 level=0 flags=0x0000ff00
+DLC04DismembererEffect                 type=0 cost=0 level=0 flags=0x0000006a
+DLC04PerkSuperiorDefender              type=4 cost=0 level=0 flags=0x02327700
+DLC05ParalyzeOnce                      type=0 cost=0 level=0 flags=0x6e450a70
+DLC05TeleportGlowSpell                 type=0 cost=0 level=0 flags=0x00000070
+DLC05TeleportInSpell                   type=0 cost=0 level=0 flags=0x03e30770
+DLC05TeleportOutSpell                  type=0 cost=0 level=0 flags=0x00000070
+DLC05BioGelRandom0                     type=0 cost=0 level=0 flags=0x313d6700
+DLC05BioGelRandom9                     type=0 cost=0 level=0 flags=0x533d6500
+DLC05BioGelRandom7                     type=0 cost=0 level=0 flags=0x313d6700
+DLC05BioGelRandom6                     type=0 cost=0 level=0 flags=0x676e6100
+DLC05BioGelRandom2                     type=0 cost=0 level=0 flags=0x0009fe00
+DLC05AlienArmorSpellBurst              type=0 cost=0 level=0 flags=0x65724170
+DLC05AlienArmorSpell                   type=4 cost=0 level=0 flags=0x313d6700
+DLC05FollowerRegen                     type=4 cost=0 level=0 flags=0x63726570
+DLC05CryoParalyzeLONG                  type=0 cost=0 level=0 flags=0x00000071
+DLC05FaceSmasherSpell                  type=0 cost=0 level=0 flags=0x0000007a
+FaceSmashEffect                        type=0 cost=0 level=0 flags=0x0000006a
+DLC05CryoParalyze                      type=0 cost=0 level=0 flags=0x00000001
+
+=== unusual ENCH ENIT (dword3 not 0/CDCDCD00) ===
+EnchTenpennySuit                       d0=3 d1=0 d2=0 d3=0x00380000
+MSMiniEnchLedouxHockeyMask             d0=3 d1=0 d2=0 d3=0x157e0d00
+MS10EnchLindenPowerArmor               d0=3 d1=0 d2=0 d3=0x25eab700
+EnchAntSting                           d0=2 d1=0 d2=0 d3=0x00000003
+MS15EnchClothingButtonsWig             d0=3 d1=0 d2=0 d3=0x163aef00
+MS04EnchClothingAAttire                d0=3 d1=0 d2=0 d3=0x166caa00
+EnchSilencedMetalArmor                 d0=3 d1=0 d2=0 d3=0x07080100
+EnchTakomaCap                          d0=3 d1=0 d2=0 d3=0x06000000
+EnchShocker                            d0=2 d1=0 d2=0 d3=0x00020003
+MS03ClothingSurgicalMask               d0=3 d1=0 d2=0 d3=0x12cd0000
+EnchDartGun                            d0=2 d1=0 d2=0 d3=0xcdcdcd03
+ForgeEMP                               d0=2 d1=0 d2=0 d3=0x05911f00
+EnchSuitMechanist                      d0=3 d1=0 d2=0 d3=0x34feab00
+EnchSuitAntAgonizer                    d0=3 d1=0 d2=0 d3=0x1dba0500
+EnchFlamerEffect                       d0=2 d1=0 d2=0 d3=0xcdcdcd02
+EnchClothingDuster                     d0=3 d1=0 d2=0 d3=0x03420000
+EnchBehemothWeapon                     d0=2 d1=0 d2=0 d3=0xcdcdcd01
+DLC02EnchClothingChaseCoat             d0=3 d1=0 d2=0 d3=0x303d7400
+enchTestPhilElectricSwordB             d0=2 d1=0 d2=0 d3=0x00000003
+testPhilEnchSmokeGrenade               d0=2 d1=0 d2=0 d3=0x02000003
+DLC02EnchShockSword                    d0=2 d1=0 d2=0 d3=0x00000003
+testPhilEnchGauss                      d0=2 d1=0 d2=0 d3=0x45e84603
+DLC01EnchArmorRaider5                  d0=3 d1=0 d2=0 d3=0x009c0100
+DLC01EnchArmorRaider4                  d0=3 d1=0 d2=0 d3=0x006b0800
+DLC01EnchArmorRaider3                  d0=3 d1=0 d2=0 d3=0x00820800
+DLC01EnchArmorRaider1                  d0=3 d1=0 d2=0 d3=0x000c0800
+DLC01EnchArmorMetal                    d0=3 d1=0 d2=0 d3=0x43206600
+DLC01EnchClothingLeather               d0=3 d1=0 d2=0 d3=0x20646500
+DLC01EnchClothingBombshell             d0=3 d1=0 d2=0 d3=0x6f686300
+DLC01EnchFiltrationHelmet              d0=3 d1=0 d2=0 d3=0x74207400
+DLC01EnchClothingWorkerWear            d0=3 d1=0 d2=0 d3=0x49545300
+DLC03EnchSupersledge                   d0=2 d1=0 d2=0 d3=0x7f7fff04
+DLC03EnchLaserShotgun                  d0=2 d1=0 d2=0 d3=0x00000004
+DLC03EnchTeslaBombEffect               d0=2 d1=0 d2=0 d3=0x02f12602
+DLC03EnchTeslaEffect                   d0=2 d1=0 d2=0 d3=0x00000002
+DLC03EnchShockHammer                   d0=2 d1=0 d2=0 d3=0x15f24803
+DLC03EnchFlamerEffect                  d0=2 d1=0 d2=0 d3=0x00ffff02
+DLC03TeslaCannonEMP                    d0=2 d1=0 d2=0 d3=0x0389e300
+DLC04NonPlayerDamageAdd                d0=2 d1=0 d2=0 d3=0x3d656704
+DLC04EnchArmorTribal                   d0=3 d1=0 d2=0 d3=0x7f7fff00
+DLC04EnchSwamplurkSpit                 d0=2 d1=0 d2=0 d3=0x00000003
+DLC04EnchClothingLabGoggles            d0=3 d1=0 d2=0 d3=0x00044c00
+DLC04EnchClothingDesmondGlasses        d0=3 d1=0 d2=0 d3=0x2e676e00
+DLC04EnchFertilizerShovel              d0=2 d1=0 d2=0 d3=0x02d09503
+DLC04EnchBaseball                      d0=2 d1=0 d2=0 d3=0x3fba2902
+DLC04EnchBioGasCloud                   d0=2 d1=0 d2=0 d3=0x00000002
+DLC05MedicArmorEffect                  d0=3 d1=0 d2=0 d3=0x07932800
+DLC05EnchShockBaton                    d0=2 d1=0 d2=0 d3=0x6f432001
+DLC05EnchFaceSmasher                   d0=2 d1=0 d2=0 d3=0x00000004
+DLC05EnchCryoGrenade                   d0=2 d1=0 d2=0 d3=0x00000004

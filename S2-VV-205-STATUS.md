@@ -1,0 +1,13 @@
+# S2-VV-205 STATUS — 004fb3f0 (f3blk_004e0000_o2.cpp) 専任レーン
+
+- 開始: 2026-12-08 16:07 JST
+- 対象: 正典本文 004fb3f0。下書き: vm-drafts/reatk-b1-e0000f の m10::load_3d (VV-189 で hold・専任推奨、要素照合未実施)
+- バイナリ md5: cca1519163124089e768cfe336c416a5 を work/p3/Fallout3.exe で自分で確認済み (一致)
+- 正典切り出し: f3_decomp/src/f3staging/f3blk_004e0000_o2.cpp の @f3 0x004fb3f0 マーカー (ファイル行 38712) から次マーカー 004eb390 (40366) の直前まで 1654 行を vv-205/canon_004fb3f0.cpp に切り出し、自分で数えた (40366-38712=1654 ✓ 申告値一致、本ファイル最大帯)
+- 下書き実在確認: vm-drafts/reatk-b1-e0000f/crates/fo3_gamebryo_core/src/reatk_b1_e0000f/m10.rs (215 行)、load_3d は 72 行目〜。テストは tests/reatk_b1_e0000f_t10.rs (12 件)
+- 段階: [x] 所在確認・md5・本文計数 [x] 正典精読 (プリアンブル含む 1654 行全読) [x] バイナリ裏付け [x] 要素照合・差異列挙 (D1〜D24) [x] 後継コピー作成 (vv-205/crate、単独クレート) [x] テスト+mutant [x] 最終報告
+- テスト実測 (flock + CARGO_BUILD_JOBS=2 + 専用 CARGO_TARGET_DIR、終了後 target 削除済み): 修正形 27 passed / 0 failed (tests/t10.rs 全27件、実ログで計数)。mutant (scratch コピーのみ、成果物ツリー無適用): reset_guard 26/1 failed、fixup_add 26/1、bounds_guard 26/1、predicate_merge 26/1、dead_anim 25/2 — 全 mutant で弁別テストが失敗し弁別性を確認。
+- 差異総括: 下書き m10::load_3d は骨格 (早期 return・water 前段・生成ゲート・immediate 分岐・collision/havok・tail の大枠) は正典と一致するが、要素単位では 24 件の差異 (うち重大: D9 actor ブロック後半と死体アニメ分岐の全面欠落、D18/D19 両 light-link ブロックの全面 collapse、D5/D21 無条件呼出のガード化、D13 述語の混同、D11 fixup 算術の相違)。後継で全件修正。hold なし (回転方向の sin/cos は fsincos 意味論までバイナリで確定済み)。
+- バイナリ裏付け: units.json で VA 0x004fb3f0 が Reference::FUN_004fb3f0(unsigned char)->Scene*、size 3105 bytes として束縛確認。逆アセンブル (vv-205/disasm.txt) で実証: プロローグの Disabled(>>0xb)・IsLoading(+0x244 >>1) snapshot が Deleted 判定より前 / water の cell-state getter 連鎖が2回評価 (call 0x4371b0 ×2) / Reset は scene null テストなしで or $0x4000,0x30(%edi) (D5) / Random は call 0x456900 → unsigned div 0x3e8 → fild → fdivl double@0xDBA730 (=100.0、.rdata file off 0x9B9D30 で LE 復号確認) → fstps f32 (D8) / bounds 尾部は call 0x4f01b0 の直後に null テストなしで vtable+0xbc UpdateBounds 呼出 (D21)、sprintf_s 書式 @0xDCF3D8 = "WATER: Trying to load water object '%s' (%08X) without multibound data..."、ログ書式 @0xDBAB78 = "%s" / ScenePointer 末尾デストラクタは InterlockedDecrement→0 で DeleteThis (D4)。ヘルパ意味論: FUN_004229a0 = 成分ごと減算 (自セグメントで実証)、FUN_00432b70 = 成分ごと += (バイナリ fadds/fstps で実証) → 修正は position += (position - world) (D11)。FUN_008e9650 = 同値 no-op / 変化時 dec旧→格納→inc新 (複数 twin 本文で実証、D4)。WorldPosition の null フォールバック先 0x108EDC8 は .data の BSS 尾部 (raw 範囲外) ＝ ゼロ初期化 (D11)。回転 0x468d80 は fsincos から [cos,sin,0;-sin,cos,0;0,0,1] を構築、0x4752c0 は行列×ベクトル → 方向 (0,1,0) は (sin z, cos z, 0) (D9)。
+- 台帳フリップなし / PC 不接触 / 鍵素材不接触 / /tmp 不使用 / 下書きツリー無編集 (修正は vv-205/crate 後継コピーのみ)
+- 注記: vv-200/crate の一覧取得時に実行リスク警告が出たため、その内容物には一切触れず (clone/build/git 不実施)、後継クレートは自分で新規作成する。

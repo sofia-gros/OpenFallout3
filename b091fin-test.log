@@ -1,0 +1,40 @@
+FLOCK_REQUEST_EPOCH=1796543209.195658375
+FLOCK_ACQUIRED_EPOCH=1796543715.912804981
+194 +             .all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_11 as fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_gamebryo_core` (lib test) generated 14 warnings (run `cargo fix --lib -p fo3_gamebryo_core --tests` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 38.00s
+CHECK_EXIT=0
+test tile_dtors::tile_dtor_tests::tile_3d_null_upper_buffer_still_clears_and_frees_lower ... ok
+test tile_dtors::tile_dtor_tests::tile_bit10_clear_skips_first_erase_and_zero_result_keeps_counter ... ok
+test tile_dtors::tile_dtor_tests::tile_bit13_set_skips_log_and_unlink ... ok
+test tile_dtors::tile_dtor_tests::tile_bit11_clear_keeps_counter_on_nonzero_erase ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_null_owner_only_clears_and_calls_base ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_releases_previous_extra_to_zero_and_clears_owner_slot ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_resolves_through_own_chain_head_and_stores_result ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_surviving_previous_extra_still_clears_owner_slot ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_bit13_set_skips_unlink_but_base_still_runs ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_boundary_id_1060_clears_and_1061_does_not ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_id_below_range_does_not_clear ... ok
+test tile_dtors::tile_dtor_tests::tile_full_path_order_and_counter ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_null_menu_skips_retirement ... ok
+test tile_dtors::tile_dtor_tests::tile_3d_release_precedes_unlink_and_frees ... ok
+test tile_dtors::tile_dtor_tests::tile_null_parent_detaches_zero_and_null_buffer_still_clears_words ... ok
+test tile_dtors::tile_dtor_tests::tile_null_string_data_keeps_member_fields ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_in_range_id_clears_flag_and_retires_in_order ... ok
+test tile_dtors::tile_dtor_tests::tile_parent_surviving_count_skips_deleting_call ... ok
+test tile_dtors::tile_dtor_tests::tile_text_bit13_set_skips_both_unlinks ... ok
+test tile_dtors::tile_dtor_tests::tile_text_own_table_word_stored_before_chain ... ok
+test tile_dtors::tile_dtor_tests::tile_text_unlinks_then_chains_to_tile_body ... ok
+
+test result: ok. 1063 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests fo3_gamebryo_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_EXIT=0
+FLOCK_DONE_EXIT=0

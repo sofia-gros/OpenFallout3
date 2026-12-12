@@ -1,0 +1,18 @@
+# S2-REPAIR-ROUND7-PREP — STATUS — COMPLETE
+Lane: repair-round-7 SPEC prep (verify ledger-defect items vs binary, spec only — NO ledger edits, NO implementation). VM-only, no PC access.
+Exe: p12-3-scratch/Fallout3.exe MD5 cca1519163124089e768cfe336c416a5 ✓ (re-verified this lane).
+Deliverable: ~/workspace/openfallout3/step2-scratch-repair-round7-prep/SPEC.md (523 lines; scratch probe.py, SPEC-head/tail.md, seh_table.md).
+
+## Results (all 7 items verified with OWN capstone disassembly/byte probes/dword scans)
+1. SEH-00ce 123 rows (S028:3–506): CONFIRMED — traces' "Setting::Setting()" attribution wrong, no ctor call; uniform field-6 replacement template + full 123-row parameter table (name/kind/typed default/object/atexit) in SPEC §1. Verdicts unchanged.
+2. OUT-DUP 00c7e3b0 (G043:56,59): NEITHER row correct — binary body is a 9-byte no-op wrapper (call 0xc24b70=single ret; add esp,8; ret), 0 exe refs; rows are duplicate records of one decomp function under two variant canon files. Spec: annotate both, keep L56 primary; fold of L59 left as coordinator census decision (spec does not assume it).
+3. G060: 008b19a0 CONFIRMED defect — item loop sits AFTER the !(flags&1) read block in the binary (loop @008b1e90, count=array-size byte +0xd, then link read 0x82b5d0→+0x18); exact field-6 edit spec'd. 008b1ee0 NO-ACTION — current trace already correct (+0xd=array size, interp count at +0xe; every write offset verified).
+4. SHORT-1 six: ALL CONFIRMED with own disasm (single `mov [ecx],imm; ret` bodies): G345:102→0xdb3930, G345:313→0xdb7758, G348:187→0xdb7898, G349:242→0xdbb8fc, G312:4→0xdbca38, G352:239→0xdbd3d8. Single-token field-6 replacements spec'd. #162 excluded (disproven).
+5. 00abbc00/00aaa050: NO-ACTION — re-key already applied round 2 (G072:66 keyed 00abbc00 + annotations both ledgers); new BSMultiBoundNode::LoadBinary row exists at G072:548 and its trace is element-correct vs my disasm (call 0x82db60 NiNode Load + 0x82b560, ret 4; RTTI TD 010663f4/vtable 00e8a05c re-checked). Residual cosmetic note: G072:548 key is 0x-prefixed.
+6. Tier-2/carriage/titles: markers 00eb5410 (.rdata float data) / 00c2cf90 (mid-EH-handler) / 00c430d0 (mid-instruction+padding) — VA-DEFECT annotations already in field 8, re-verified, NO-ACTION. 008f7ea0 (G348:85) — body matches trace; 4 vtable slots share it (0xdc0490, 0xdc0558, 0xe326a0, 0xe35088), identity unrecoverable, NO-ACTION. Carriage 008cf0f0/008cf700 — identities/traces already ARB-corrected and binary-confirmed; only field-3 canon file stale → minor EDIT spec'd (filename confirmation gated on f3_decomp tree). 008cab10 (G060:272) — title/trace already SaveBinary, binary-confirmed; only field-8 stale phrase "second load body" → minor EDIT.
+7. N4: K1–K13 all re-probed — every key in .rdata (strings/floats/pointer tables), 0 refs (K8: 8 string/data refs only); true body VA NOT determinable → no re-key specifiable; spec = per-row field-8 KEYING-DEFECT annotation (template + per-row byte evidence). LockFree 004307f0 (S002:362) — key is a REAL .text body (745B SEH dtor, head verified); defect is trace incompleteness → field-6 completion spec'd (second-map two passes + 11 gated member deletes, per N4-PREP §8b).
+
+## Classification flags
+NONE — no item proves a verdict (field 5) wrong. All spec'd edits are trace text / canon-file / annotation only. Expected census delta if applied as spec'd: 合格 0, total rows 0.
+Caveats (in SPEC): §6c canon filenames unprovable from binary (gated); §7b tail elements rest on N4-PREP's full-body read (head/identity re-verified this lane).
+No ledger edited, no implementation, no PC access.

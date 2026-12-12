@@ -1,0 +1,22 @@
+# S2 FULLTEST CYCLE4 — 全体ビルド＋全体テスト（PC・ウィンドウ非表示）
+
+- 状態: 完了
+- 開始: 2026-12-06 18:38 JST
+- 終了: 2026-12-06 18:53 JST（所要約15分。PC 側実行区間 18:38:58–18:51:12）
+- 対象コミット: afbe5b27010327178137e31bb8b3329f44219385（branch port/int-20261205、想定どおり）。作業ツリーに未コミット/未追跡 51件あり（触らず、スナップショットは HEAD から取得）
+- 前サイクル掃除: A:\tmp\fulltest-cycle3 削除済み
+- ディスク開始時: C: 空き 31.07 GB（30GB下限は割っていないため掃除なし）/ A: 空き 39.62 GB
+- メモリ開始時: 使用率 38.4%
+- スナップショット: A:\tmp\fulltest-cycle4（git archive HEAD、489ファイル、mtime リセット済み）
+- 実行: schtasks MuseFulltestC4（セッション0・ウィンドウ非表示）起動済み
+- ビルド開始: 2026-12-06 18:38:58（PC 時計）
+- ビルド: 成功（BUILD_EXIT=0、18:40:23 終了、cargo 実測 1m24s、エラー 0件）
+- テスト: 完走（TEST_EXIT=0、18:51:12 終了）— 3,028 passed / 0 failed / 2 ignored（総数 3,030）。CYCLE1／2／3 と同一結果
+- 失敗全件リスト: なし。新規失敗 0件
+- 既知項目の確認: fo3_vfs dump_dialog_menu（test_dump_dialog_menu）= ok（PC 実データパスあり、CYCLE1–3 と同じ）。hk_string_ptr::tests::assign_returns_the_holder_itself = ok（VM 側 flaky 疑い1件は今回も再現せず、統合ツリーでは4サイクル連続 passed）
+- メモリ最大値: 51.3%（VM 側から約55秒間隔で観測した最大値。開始時 38.4%、85% に接近せず、JOBS=6 を全程維持）
+- ディスク終了時: C: 空き 31.07 GB / A: 空き 39.59 GB（開始時 C: 31.07 / A: 39.62。A: は cycle3 スナップショット削除で増えた分と本サイクルの target 約3.6GB が相殺）
+- 後片付け: schtasks MuseFulltestC4 削除済み。ログは ~/workspace/openfallout3/fulltest-cycle4/{build.log,test.log,status.txt} に保存（runner4.ps1 も同梱）
+- 統合ツリーへの変更・コミット・push: なし
+- 方式: git archive HEAD → A:\tmp\fulltest-cycle4\ 展開、全ファイル mtime リセット、CARGO_TARGET_DIR=スナップショット内 target、CARGO_BUILD_JOBS=6
+- 実行: schtasks（/IT なし＝セッション0・ウィンドウ非表示）、cargo は cmd.exe 経由（set VAR=6&& 形式）、cargo.exe は C:\Users\metal\.cargo\bin\cargo.exe

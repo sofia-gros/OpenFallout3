@@ -1,0 +1,263 @@
+# S2-GEN-F005-IMPL — status
+
+Lane: implement f005_0 empty-body family (ledger-G036), 219 rows.
+Worktree (PC): A:\Project\openfo3-s2-w27, branch port/s2-w27. Local commits only, no push.
+Scratch: ~/workspace/openfallout3/step2-scratch-gen-f005/
+
+## Baseline (measured 2026-12-05, before coding)
+- Exe MD5 re-verified: cca1519163124089e768cfe336c416a5 (matches brief).
+- ledger-G036.tsv: 407 lines total (1 header + 406 rows).
+  - 合格 rows in ledger-G036: **0**
+  - 現代化層 rows: 186 (all src/f3twins/f006_0.cpp — out of scope, excluded)
+  - データ差異 rows: 1 (file-scope row for f006_0.cpp — out of scope, excluded)
+  - 関数がない未実装 rows: **219 — all 219 are src/f3twins/f005_0.cpp** = the full candidate set.
+- Candidate list: all 219 f005_0 rows, ledger lines 2..220 area (exact line+VA list recorded at commit time below). No candidate was already 合格 or 現代化層.
+- Census basis: FAMILY-CENSUS-2 family #1 — 219/219 bodies disassemble to exactly one `ret` (1 byte, no calls); sweep_f005.json re-checked locally: 219 entries, all skeleton `ret`, bytes=1, calls=[].
+
+## Return-type grouping (recorded BEFORE coding)
+Parsed every row's canon_trace SIG + mangled canon_symbol:
+- **Group A — unit-returning: 219 rows.** Every SIG is `__declspec(noinline) void FUN_<va>()` and every symbol is `?FUN_<va>@@YAXXZ` (void __cdecl(void)). Normalized distinct signatures: exactly 1.
+- **Group B — value-returning: 0 rows.** None exist in this family.
+- Excluded on undefined-return grounds: **0** (no bare-ret-with-value rows present).
+- Decomp cross-check: f3_decomp/src/f3twins/f005_0.cpp contains exactly 219 functions, all `void FUN_...() { }` empty bodies. Agrees with ledger + binary sweep.
+
+## Stages
+- [x] Inputs read (RULES.md, STEP2-BRIEF-TEMPLATE.md, FAMILY-CENSUS-2.md, sweep_f005.json, ledger-G036.tsv, decomp f005_0.cpp)
+- [x] Ledger baseline counted; grouping recorded
+- [x] PC worktree verified: branch port/s2-w27, `git status --porcelain` empty (clean), HEAD 0b40305 (RTTI table commit on top of PARTICLE commits), `git merge-base --is-ancestor 2413b32 HEAD` = OK.
+- [x] Tree check: fo3_gamebryo_core/src contains only lib.rs + rtti_objects.rs (PARTICLE work lives in rtti_objects.rs / fo3_nif). `git grep -i 'no_op|noop|empty_body'` over crates = 0 hits; ledger's own port_trace already recorded 0 hits for every f005 VA/name across all 14 port crates. **No f005 function already exists in the tree; nothing re-implemented.**
+- [x] Port shape decided: the 219 canon functions have no distinguishing semantics (names exist only as addresses in canon, which the naming rule bars from port code), and the ledger port_trace itself names the missing piece a "no-op stub registry". Port = one registry module `reserved_noops.rs`: a single `#[inline(never)] pub fn reserved_noop()` (mirrors canon's noinline, empty body) + `RESERVED_NOOPS: [fn(); 219]` registry, one slot per canon function + `RESERVED_NOOP_COUNT`. No canon addresses / decompiler identifiers anywhere in code, comments, or tests. lib.rs gains `pub mod reserved_noops;`.
+- [x] Stub module written + staged + scp to PC (SHA-256 verified on PC: reserved_noops.rs ef11af2d…, lib.rs 4a6733b9…; git diff = new module + exactly 1 added line in lib.rs)
+- [x] Scoped sanity check (permitted): `cargo check -p fo3_gamebryo_core`, CARGO_TARGET_DIR=A:\tmp\s2t-w27, CARGO_BUILD_JOBS=3 — PASSED in 34.14s (telemetry before: GPU 35.23 C, 20.4 GB RAM free; only pre-existing manifest warnings re unused deps slotmap/thiserror, unrelated to this change). Full build/test batch NOT run (verification lane's job).
+- [x] Commit on port/s2-w27; hash + row list recorded below immediately after committing. Note: the pre-commit process query returned a count of 2 cargo/rustc processes (unidentified, possibly another lane starting; this lane's own check had already finished) — git commit is unaffected by cargo and the tree was clean before and after.
+- [ ] Commit on port/s2-w27; hash + row list recorded here immediately after
+
+## Implemented rows — COMMIT 98cc802 (port/s2-w27, local only, no push)
+Commit message: "STEP2 S2-GEN-F005-IMPL: implement the 219 empty-body rows of src/f3twins/f005_0.cpp (ledger-G036) as the reserved-noop registry in fo3_gamebryo_core". Files: crates/fo3_gamebryo_core/src/reserved_noops.rs (new), crates/fo3_gamebryo_core/src/lib.rs (+1 line: `pub mod reserved_noops;`). Parent = 0b40305 (RTTI table). All 219 rows map to one registry slot each in RESERVED_NOOPS (slot order = the single shared empty implementation; canon bodies are indistinguishable). Full row list (ledger line + VA):
+
+- ledger-G036 line 2 — VA 0x00901df0
+- ledger-G036 line 3 — VA 0x00901e00
+- ledger-G036 line 4 — VA 0x009023e0
+- ledger-G036 line 5 — VA 0x00902490
+- ledger-G036 line 6 — VA 0x009025a0
+- ledger-G036 line 7 — VA 0x009025b0
+- ledger-G036 line 8 — VA 0x0090e7a0
+- ledger-G036 line 9 — VA 0x0092e7f0
+- ledger-G036 line 10 — VA 0x0092e8e0
+- ledger-G036 line 11 — VA 0x00931710
+- ledger-G036 line 12 — VA 0x00931720
+- ledger-G036 line 13 — VA 0x00931730
+- ledger-G036 line 14 — VA 0x00932830
+- ledger-G036 line 15 — VA 0x00932fb0
+- ledger-G036 line 16 — VA 0x009330e0
+- ledger-G036 line 17 — VA 0x00933990
+- ledger-G036 line 18 — VA 0x00933a50
+- ledger-G036 line 19 — VA 0x00933a60
+- ledger-G036 line 20 — VA 0x00933d80
+- ledger-G036 line 21 — VA 0x00933fc0
+- ledger-G036 line 22 — VA 0x00934140
+- ledger-G036 line 23 — VA 0x009342d0
+- ledger-G036 line 24 — VA 0x009347b0
+- ledger-G036 line 25 — VA 0x00935150
+- ledger-G036 line 26 — VA 0x0093c230
+- ledger-G036 line 27 — VA 0x009850a0
+- ledger-G036 line 28 — VA 0x0098ad40
+- ledger-G036 line 29 — VA 0x0098adb0
+- ledger-G036 line 30 — VA 0x0098b5e0
+- ledger-G036 line 31 — VA 0x00990550
+- ledger-G036 line 32 — VA 0x00990560
+- ledger-G036 line 33 — VA 0x00990570
+- ledger-G036 line 34 — VA 0x00990e80
+- ledger-G036 line 35 — VA 0x009a0f20
+- ledger-G036 line 36 — VA 0x009b2ea0
+- ledger-G036 line 37 — VA 0x009c2190
+- ledger-G036 line 38 — VA 0x009ca080
+- ledger-G036 line 39 — VA 0x009cd1b0
+- ledger-G036 line 40 — VA 0x009cd1d0
+- ledger-G036 line 41 — VA 0x009d6250
+- ledger-G036 line 42 — VA 0x009d6260
+- ledger-G036 line 43 — VA 0x009d62c0
+- ledger-G036 line 44 — VA 0x009d62d0
+- ledger-G036 line 45 — VA 0x009d62e0
+- ledger-G036 line 46 — VA 0x009d6d70
+- ledger-G036 line 47 — VA 0x009d8ae0
+- ledger-G036 line 48 — VA 0x009d8af0
+- ledger-G036 line 49 — VA 0x009f7b10
+- ledger-G036 line 50 — VA 0x009f7b20
+- ledger-G036 line 51 — VA 0x00a06730
+- ledger-G036 line 52 — VA 0x00a06740
+- ledger-G036 line 53 — VA 0x00a06820
+- ledger-G036 line 54 — VA 0x00a06830
+- ledger-G036 line 55 — VA 0x00a06870
+- ledger-G036 line 56 — VA 0x00a06880
+- ledger-G036 line 57 — VA 0x00a06920
+- ledger-G036 line 58 — VA 0x00a069a0
+- ledger-G036 line 59 — VA 0x00a069b0
+- ledger-G036 line 60 — VA 0x00a069c0
+- ledger-G036 line 61 — VA 0x00a06a90
+- ledger-G036 line 62 — VA 0x00a06aa0
+- ledger-G036 line 63 — VA 0x00a06b20
+- ledger-G036 line 64 — VA 0x00a06c50
+- ledger-G036 line 65 — VA 0x00a06c60
+- ledger-G036 line 66 — VA 0x00a06c80
+- ledger-G036 line 67 — VA 0x00a06cc0
+- ledger-G036 line 68 — VA 0x00a06ce0
+- ledger-G036 line 69 — VA 0x00a06d20
+- ledger-G036 line 70 — VA 0x00a06d80
+- ledger-G036 line 71 — VA 0x00a06dd0
+- ledger-G036 line 72 — VA 0x00a06e90
+- ledger-G036 line 73 — VA 0x00a06eb0
+- ledger-G036 line 74 — VA 0x00a06ef0
+- ledger-G036 line 75 — VA 0x00a06f10
+- ledger-G036 line 76 — VA 0x00a06f60
+- ledger-G036 line 77 — VA 0x00a06f80
+- ledger-G036 line 78 — VA 0x00a06fd0
+- ledger-G036 line 79 — VA 0x00a06ff0
+- ledger-G036 line 80 — VA 0x00a07030
+- ledger-G036 line 81 — VA 0x00a07040
+- ledger-G036 line 82 — VA 0x00a07050
+- ledger-G036 line 83 — VA 0x00a07070
+- ledger-G036 line 84 — VA 0x00a070b0
+- ledger-G036 line 85 — VA 0x00a07110
+- ledger-G036 line 86 — VA 0x00a07130
+- ledger-G036 line 87 — VA 0x00a07170
+- ledger-G036 line 88 — VA 0x00a07180
+- ledger-G036 line 89 — VA 0x00a071a0
+- ledger-G036 line 90 — VA 0x00a071e0
+- ledger-G036 line 91 — VA 0x00a07200
+- ledger-G036 line 92 — VA 0x00a07240
+- ledger-G036 line 93 — VA 0x00a07260
+- ledger-G036 line 94 — VA 0x00a072a0
+- ledger-G036 line 95 — VA 0x00a072e0
+- ledger-G036 line 96 — VA 0x00a07340
+- ledger-G036 line 97 — VA 0x00a07360
+- ledger-G036 line 98 — VA 0x00a073a0
+- ledger-G036 line 99 — VA 0x00a073b0
+- ledger-G036 line 100 — VA 0x00a073c0
+- ledger-G036 line 101 — VA 0x00a07510
+- ledger-G036 line 102 — VA 0x00a07520
+- ledger-G036 line 103 — VA 0x00a075d0
+- ledger-G036 line 104 — VA 0x00a075e0
+- ledger-G036 line 105 — VA 0x00a07640
+- ledger-G036 line 106 — VA 0x00a07690
+- ledger-G036 line 107 — VA 0x00a076a0
+- ledger-G036 line 108 — VA 0x00a076b0
+- ledger-G036 line 109 — VA 0x00a076c0
+- ledger-G036 line 110 — VA 0x00a076d0
+- ledger-G036 line 111 — VA 0x00a076e0
+- ledger-G036 line 112 — VA 0x00a0a5c0
+- ledger-G036 line 113 — VA 0x00a0b770
+- ledger-G036 line 114 — VA 0x00a0b780
+- ledger-G036 line 115 — VA 0x00a25240
+- ledger-G036 line 116 — VA 0x00a28ab0
+- ledger-G036 line 117 — VA 0x00a2a2b0
+- ledger-G036 line 118 — VA 0x00a2a2c0
+- ledger-G036 line 119 — VA 0x00a2e9b0
+- ledger-G036 line 120 — VA 0x00a4c750
+- ledger-G036 line 121 — VA 0x00a4cb70
+- ledger-G036 line 122 — VA 0x00a4e400
+- ledger-G036 line 123 — VA 0x00a545a0
+- ledger-G036 line 124 — VA 0x00a58cd0
+- ledger-G036 line 125 — VA 0x00a64a10
+- ledger-G036 line 126 — VA 0x00a67b00
+- ledger-G036 line 127 — VA 0x00a6f300
+- ledger-G036 line 128 — VA 0x00a6f310
+- ledger-G036 line 129 — VA 0x00a6f320
+- ledger-G036 line 130 — VA 0x00a6f350
+- ledger-G036 line 131 — VA 0x00a6f360
+- ledger-G036 line 132 — VA 0x00a6f370
+- ledger-G036 line 133 — VA 0x00a6f380
+- ledger-G036 line 134 — VA 0x00a6f390
+- ledger-G036 line 135 — VA 0x00a6f3a0
+- ledger-G036 line 136 — VA 0x00a6f3b0
+- ledger-G036 line 137 — VA 0x00a6f3c0
+- ledger-G036 line 138 — VA 0x00a6f3d0
+- ledger-G036 line 139 — VA 0x00a6f3e0
+- ledger-G036 line 140 — VA 0x00a6f3f0
+- ledger-G036 line 141 — VA 0x00a6f400
+- ledger-G036 line 142 — VA 0x00a6f410
+- ledger-G036 line 143 — VA 0x00a6f420
+- ledger-G036 line 144 — VA 0x00a6f430
+- ledger-G036 line 145 — VA 0x00a6f440
+- ledger-G036 line 146 — VA 0x00a6f450
+- ledger-G036 line 147 — VA 0x00a6f460
+- ledger-G036 line 148 — VA 0x00a6f470
+- ledger-G036 line 149 — VA 0x00a6f480
+- ledger-G036 line 150 — VA 0x00a6f490
+- ledger-G036 line 151 — VA 0x00a6f4a0
+- ledger-G036 line 152 — VA 0x00a6f4b0
+- ledger-G036 line 153 — VA 0x00a6f4c0
+- ledger-G036 line 154 — VA 0x00a6f4d0
+- ledger-G036 line 155 — VA 0x00a6f4e0
+- ledger-G036 line 156 — VA 0x00a6f4f0
+- ledger-G036 line 157 — VA 0x00a6f500
+- ledger-G036 line 158 — VA 0x00a6f550
+- ledger-G036 line 159 — VA 0x00a6f560
+- ledger-G036 line 160 — VA 0x00a6f570
+- ledger-G036 line 161 — VA 0x00a6f580
+- ledger-G036 line 162 — VA 0x00a6f590
+- ledger-G036 line 163 — VA 0x00a6f5a0
+- ledger-G036 line 164 — VA 0x00a6f5b0
+- ledger-G036 line 165 — VA 0x00a6f5c0
+- ledger-G036 line 166 — VA 0x00a6f5d0
+- ledger-G036 line 167 — VA 0x00a6f5e0
+- ledger-G036 line 168 — VA 0x00a6f5f0
+- ledger-G036 line 169 — VA 0x00a6f600
+- ledger-G036 line 170 — VA 0x00a6f610
+- ledger-G036 line 171 — VA 0x00a6f620
+- ledger-G036 line 172 — VA 0x00a6f630
+- ledger-G036 line 173 — VA 0x00a6f640
+- ledger-G036 line 174 — VA 0x00a6f650
+- ledger-G036 line 175 — VA 0x00a6f660
+- ledger-G036 line 176 — VA 0x00a6f670
+- ledger-G036 line 177 — VA 0x00a6f680
+- ledger-G036 line 178 — VA 0x00a6f690
+- ledger-G036 line 179 — VA 0x00a6f6a0
+- ledger-G036 line 180 — VA 0x00a6f6b0
+- ledger-G036 line 181 — VA 0x00a6f6c0
+- ledger-G036 line 182 — VA 0x00a6f6d0
+- ledger-G036 line 183 — VA 0x00a6f6e0
+- ledger-G036 line 184 — VA 0x00a6f8b0
+- ledger-G036 line 185 — VA 0x00a6f920
+- ledger-G036 line 186 — VA 0x00a6f930
+- ledger-G036 line 187 — VA 0x00a73230
+- ledger-G036 line 188 — VA 0x00a73240
+- ledger-G036 line 189 — VA 0x00a73250
+- ledger-G036 line 190 — VA 0x00a73260
+- ledger-G036 line 191 — VA 0x00a79680
+- ledger-G036 line 192 — VA 0x00a7e0b0
+- ledger-G036 line 193 — VA 0x00a826a0
+- ledger-G036 line 194 — VA 0x00a8bd30
+- ledger-G036 line 195 — VA 0x00a8bd40
+- ledger-G036 line 196 — VA 0x00a8d050
+- ledger-G036 line 197 — VA 0x00a90630
+- ledger-G036 line 198 — VA 0x00a90640
+- ledger-G036 line 199 — VA 0x00a90650
+- ledger-G036 line 200 — VA 0x00a90660
+- ledger-G036 line 201 — VA 0x00a923e0
+- ledger-G036 line 202 — VA 0x00a98f50
+- ledger-G036 line 203 — VA 0x00a98f60
+- ledger-G036 line 204 — VA 0x00a9a2b0
+- ledger-G036 line 205 — VA 0x00a9a2c0
+- ledger-G036 line 206 — VA 0x00a9a2d0
+- ledger-G036 line 207 — VA 0x00a9a2e0
+- ledger-G036 line 208 — VA 0x00a9a2f0
+- ledger-G036 line 209 — VA 0x00a9d910
+- ledger-G036 line 210 — VA 0x00a9d920
+- ledger-G036 line 211 — VA 0x00c159eb
+- ledger-G036 line 212 — VA 0x00c24b70
+- ledger-G036 line 399 — VA 0x00d89f60
+- ledger-G036 line 400 — VA 0x00d95c30
+- ledger-G036 line 401 — VA 0x00d967e0
+- ledger-G036 line 402 — VA 0x00d967f0
+- ledger-G036 line 403 — VA 0x00d96890
+- ledger-G036 line 404 — VA 0x00d968a0
+- ledger-G036 line 405 — VA 0x00d96bc0
+- ledger-G036 line 406 — VA 0x00d992d0
+
+
+## Excluded rows
+None. All 219 candidates implemented; 0 value-returning rows existed, so no undefined-return exclusions. The 186 現代化層 rows and 1 データ差異 row in ledger-G036 belong to f006_0.cpp and were out of scope from the start (not candidates).
+
+## Ledger defects found
+None in ledger-G036: counts close exactly (219 f005 未実装 + 186 f006 現代化層 + 1 f006 file-scope データ差異 + header = 407 lines), every f005 trace agrees with the decomp signature and the binary sweep. (Pre-existing, non-ledger: fo3_gamebryo_core Cargo.toml declares slotmap/thiserror deps the crate does not use — cargo warns; left untouched, out of scope.)

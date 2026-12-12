@@ -1,0 +1,13 @@
+# S2-NEXTWAVE-B068-FIN2 STATUS
+- 完了 2026-12-06 JST / VMのみ / PC接続なし（オーナーゲーム中、PCビルド・テスト全面禁止を遵守）
+- 役割: 先行レーン S2-NEXTWAVE-B068-DRAFT の scratch 下書きを作業クローンへ統合（配置・登録・コミットのみ。本体書き直し・拡張なし）
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b068（既存、branch nextwave-b068-draft、base da77641）
+- 配置:
+  - step2-scratch-nextwave-b068/work/src/b068_projectile.rs (294行) -> crates/fo3_physics/src/b068_projectile.rs（cmp でバイト同一確認済み）
+  - step2-scratch-nextwave-b068/work/src/b068_vehicle.rs (322行) -> crates/fo3_physics/src/b068_vehicle.rs（cmp でバイト同一確認済み）
+  - crates/fo3_physics/src/lib.rs に `pub mod b068_projectile;` / `pub mod b068_vehicle;` を登録（+2行）
+- テスト: flock -w 1800 ~/workspace/.cargo-build.lock + CARGO_BUILD_JOBS=2 + プライベート CARGO_TARGET_DIR (scratch内 fin2-target、終了後削除済み) で `cargo test -p fo3_physics b068` を実際に実行 = **13 passed / 0 failed**（40 filtered out、scratch側 13/0 と一致しクローン側でも緑を確認）
+  - 警告: 触ったファイル（b068_projectile.rs / b068_vehicle.rs / lib.rs）由来の警告 0。出力中の警告は既存 stdcall_noops.rs 等の未変更ファイル由来のみ
+- コミット: 6b8b89e "STEP2 B068: integrate projectile/vehicle physics drafts into fo3_physics"（3 files changed, 618 insertions、ローカルのみ・pushなし、作業ツリー clean）
+- 行別内訳（DRAFT STATUS より）: 対象 56行 = 実装 40 + 部分 14 + 保留 2。統合完了により着地として数えられるのは 54行（実装40+部分14）
+- 実行リスク通知: 本レーンでは作業を止める通知による駐機なし。オーナー事前承認（2026-11-26恒常ルール、2026-12-04 23:33、2026-12-06 11:48「すすめてていいよ」）に基づき完走

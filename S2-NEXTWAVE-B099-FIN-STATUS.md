@@ -1,0 +1,26 @@
+# S2-NEXTWAVE-B099-FIN STATUS
+- 開始: 2026-12-06 16:43 JST / VM only (PC禁止、PC接続なし) / 統合フィニッシャー
+- 入力確認: DRAFT STATUS 読了 (実装104+部分9=113行、scratch test 20/0)、PLACEMENT.md 読了
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b099 (branch nextwave-b099-draft, base da77641) 存在確認済、git identity 設定済 (sofia-gros <sofiagros4@gmail.com>)、push なし
+- 禁止識別子チェック: scratch crate/src + tests を FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ で grep → 0件
+- 配置 (PLACEMENT.md どおり、全て crates/fo3_physics):
+  - accessors.rs → src/b099_accessors.rs (232行、バイト同一)
+  - complex.rs → src/b099_complex.rs (288行、バイト同一)
+  - dispatch.rs → src/b099_dispatch.rs (219行、バイト同一)
+  - numeric.rs → src/b099_numeric.rs (231行、use 1行のみ調整)
+  - partial.rs → src/b099_partial.rs (135行、use 1行のみ調整)
+  - tests/tests.rs → tests/b099_tests.rs (240行、use 5行のみ調整)
+  - lib.rs へ pub mod b099_accessors/b099_complex/b099_dispatch/b099_numeric/b099_partial 登録 (+5行)
+- 意味を変えない調整の全件開示 (use パス読み替えのみ、これ以外なし):
+  - b099_numeric.rs: `use crate::accessors::Vec4f;` → `use crate::b099_accessors::Vec4f;`
+  - b099_partial.rs: `use crate::accessors::Pair2;` → `use crate::b099_accessors::Pair2;`
+  - b099_tests.rs: `use b099_draft::{accessors,complex,dispatch,numeric,partial}::*;` (5行) → `use fo3_physics::b099_*::*;`
+  - 上記以外は diff 0行でバイト同一を検証済 (sha256 は配置時に記録)
+- テスト実測 (単一 flock 取得内で check→test 連続実行、CARGO_BUILD_JOBS=2、cargo 1.99.1、プライベート CARGO_TARGET_DIR は実行後削除済):
+  - 途中1回、サービス再起動で前台実行が中断されたため、ログファイル方式 (b099-fin-test.log) で再実行し完走
+  - cargo check -p fo3_physics --tests: OK (CHECK_EXIT=0)
+  - cargo test -p fo3_physics: TEST_EXIT=0、全スイート合格 — lib unit 40 passed / b099_tests 20 passed / cell_unload 1 passed / world_object_debug_strings 2 passed / doc 0、合計 63 passed / 0 failed (フィルタなし実行、出力で実測)
+  - b099 ファイル起因の warning: 0件 (ログ内の warning は既存ファイル分のみ)
+- 台帳 TSV の書き換え・flip: なし
+- 最終: コミットハッシュ b5a504c / 着地行数 1,350行 (新規6ファイル 1,345行 + lib.rs 5行、対象113行=実装104+部分9) / テスト実測 63 passed 0 failed (うち b099_tests 20/0) / flock 待ち時間 1,092秒
+- 状態: 完了

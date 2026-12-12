@@ -1,0 +1,145 @@
+HDR bss=1024 tls=1024 regions=4 snap=6289424
+ROW 00deefc0 関数がない未実装
+CASE 00deefc0_0 target=00deefc0 cw=007f
+RET eax=0000000f edx=00000000
+TIME 00deefc0_0 call_ns=1000 case_ns=3610700
+ENDCASE
+ROW 00deef60 関数がない未実装
+CASE 00deef60_0 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_0 call_ns=400 case_ns=849300
+ENDCASE
+CASE 00deef60_1 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 1540 1 00 
+WRSUM arena 1 1
+TIME 00deef60_1 call_ns=800 case_ns=977800
+ENDCASE
+CASE 00deef60_2 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_2 call_ns=600 case_ns=734600
+ENDCASE
+CASE 00deef60_3 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_3 call_ns=700 case_ns=802500
+ENDCASE
+CASE 00deef60_4 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_4 call_ns=900 case_ns=967600
+ENDCASE
+CASE 00deef60_5 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_5 call_ns=400 case_ns=567900
+ENDCASE
+CASE 00deef60_6 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_6 call_ns=700 case_ns=905200
+ENDCASE
+CASE 00deef60_7 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_7 call_ns=700 case_ns=1216100
+ENDCASE
+CASE 00deef60_8 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_8 call_ns=500 case_ns=621400
+ENDCASE
+CASE 00deef60_9 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_9 call_ns=300 case_ns=933900
+ENDCASE
+CASE 00deef60_10 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_10 call_ns=800 case_ns=640500
+ENDCASE
+CASE 00deef60_11 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 1540 1 00 
+WRSUM arena 1 1
+TIME 00deef60_11 call_ns=600 case_ns=595600
+ENDCASE
+CASE 00deef60_12 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 1540 1 00 
+WRSUM arena 1 1
+TIME 00deef60_12 call_ns=900 case_ns=956800
+ENDCASE
+CASE 00deef60_13 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_13 call_ns=1000 case_ns=979700
+ENDCASE
+CASE 00deef60_14 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1536 1 08 
+WRSUM arena 1 1
+TIME 00deef60_14 call_ns=600 case_ns=629900
+ENDCASE
+CASE 00deef60_15 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 1540 1 00 
+WRSUM arena 1 1
+TIME 00deef60_15 call_ns=200 case_ns=560200
+ENDCASE
+CASE 00deef60_16 target=00deef60 cw=007f
+RET exc=c0000005
+TIME 00deef60_16 call_ns=57900 case_ns=579200
+ENDCASE
+CASE 00deef60_17 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1792 1 08 
+WRSUM arena 1 1
+TIME 00deef60_17 call_ns=400 case_ns=517000
+ENDCASE
+CASE 00deef60_18 target=00deef60 cw=007f
+RET exc=c0000005
+TIME 00deef60_18 call_ns=67700 case_ns=727200
+ENDCASE
+CASE 00deef60_19 target=00deef60 cw=007f
+RET exc=c0000005
+TIME 00deef60_19 call_ns=68400 case_ns=989000
+ENDCASE
+CASE 00deef60_20 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 1796 1 00 
+WRSUM arena 1 1
+TIME 00deef60_20 call_ns=400 case_ns=672700
+ENDCASE
+CASE 00deef60_21 target=00deef60 cw=007f
+RET exc=c0000005
+TIME 00deef60_21 call_ns=80100 case_ns=1453200
+ENDCASE
+CASE 00deef60_22 target=00deef60 cw=007f
+RET exc=c0000005
+TIME 00deef60_22 call_ns=53400 case_ns=771300
+ENDCASE
+CASE 00deef60_23 target=00deef60 cw=007f
+RET exc=c0000005
+TIME 00deef60_23 call_ns=51600 case_ns=741000
+ENDCASE
+CASE 00deef60_24 target=00deef60 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000008
+WR arena 1792 1 08 
+WRSUM arena 1 1
+TIME 00deef60_24 call_ns=1200 case_ns=899000
+ENDCASE

@@ -1,0 +1,24 @@
+F 0 0 ??0FUN_00a7b690@@QAE@XZ
+F 1 0 ??0NiProperty@@QAE@XZ
+F 2 0 ??2BSFadeNode@@SAPAXI@Z
+F 3 4 ?BaseGetViewerStrings@BA8F690Property@@QAEXPAVBA8F690StringArray@@@Z
+F 4 8 ?FUN_00a5d7a0@NiCullingProperty@@QAEXPAU1@AAUCloningProcess@@@Z
+F 5 0 ?FUN_00a7d330@@YAPADPBD@Z
+F 6 0 ?FUN_00a7d370@@YAPADPBD_N@Z
+F 7 0 ?FUN_00a8fce0@FUN_00a8fce0_shell@@QAEPAXXZ
+F 8 0 ?FUN_00aa1070@@YAPAXI@Z
+F 9 0 ?FUN_00aa13e0@@YAPAXI@Z
+F 10 4 ?LoadBinary@NiProperty@fnv_00a8f650@@UAEXAAUNiStream@2@@Z
+F 11 8 ?SetAt@BA8F690StringArray@@QAEXIABQAD@Z
+F 12 4 ?SetSize@BA8F690StringArray@@QAEXI@Z
+F 13 0 ?arrayVirtual@FNV_A90A50_Array@@UAEXXZ
+F 14 0 ?arrayVirtual@FNV_A90A50_ArrayBase@@UAEXXZ
+F 15 0 ?baseVirtual@FUN_00a90a50@@UAEXXZ
+F 16 4 @FUN_00a5c200@4
+D 1024 ?DAT_0109f68c@@3HA
+D 2048 ?DAT_011f5d28@@3PAUNiRefCountedObj@@A
+D 3072 ?DAT_011f5e40@@3HA
+D 4096 ?g_011f5d20@@3UGlobalObjectO2_00a7b610@@A
+D 5120 ?g_pcA8F690Name@@3PBDB
+A bss 6144
+A tls 1024

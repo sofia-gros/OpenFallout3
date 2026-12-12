@@ -1,0 +1,16 @@
+# S2-NEXTWAVE-B110-DRAFT STATUS (最終)
+- 期間 2026-12-06 16:40-18:47 JST / VMのみ / PC接続なし
+- 抽出: typefamily.tsv bundle=B110 直接集合 = 225行 (全て ledger-G013, canon src/f3staging/f3blk_005c0000_o2.cpp, family=HAND)。GEN-CLEAR なし / HELD印 なし。内訳: 未実装216 / 中身が違う9
+- 抽出物: step2-scratch-nextwave-b110/rows.json, traces.txt, extract_rows.py
+- 方式: クローン (git clone --local BASE -> vm-drafts/b110, branch nextwave-b110-draft)。クローン直後の結果に実行リスク通知なしのため通常方式 (フォールバック不使用)
+- 配置: fo3_navigation に b110_geom / b110_geom_b / b110_geom2 / b110_geom3 / b110_nav / b110_nav2 / b110_misc / b110_misc2 / b110_misc3 を追加し lib.rs 登録 (テストは b110_nav_tests)。全ファイル400行以下
+- テスト期待値: 実装前にトレースだけから算出し scratch EXPECTATIONS.md に記録
+- 内訳: 実装 76 / 部分着地 2 (G013:14 オフセット中核のみ, G013:328 円弧判定シーム) / 保留 147 (named-hold、行別理由は scratch ROWS.md)
+- 行別表: step2-scratch-nextwave-b110/ROWS.md (全225行)
+- テスト実測: cargo check --tests + cargo test を同一 flock 取得内で連続実行。最終 run6: 33 passed / 0 failed (フィルタ b110、実行は出力の "running 33 tests" と個別 test 行で確認。8件 filtered out は既存の非B110テスト)
+- 初回失敗: run1 コンパイルエラー29件、run2 同18件、run3 同11件、run4 同1件 (いずれもモジュール分割時の参照ずれ・可視性)、run5 実行時 32 passed / 1 failed (自分のテスト期待値の算出ミスで、トレース再確認のうえ期待値を -4.0 に訂正)、run6 全通過
+- flock 待ち時間実測: run1 取得まで 1415秒、run5 871秒、run6 1627秒 (他レーン多数が同一ロックをキュー待ちのため長大)。run3 は 13秒、run4 は 14秒
+- 命名 grep: 自分の .rs ファイルを FUN_/DAT_/Cls_/fun_/dat_ で grep し 0件を確認
+- 警告: 自分のファイル起因は b110_geom2.rs テスト内の未使用ヘルパー由来 1件のみ (他は既存ファイル由来)
+- プライベート CARGO_TARGET_DIR (scratch内) は実行後削除済み
+- コミット: 6296622 (ローカルのみ、push なし)

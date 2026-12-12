@@ -1,0 +1,8 @@
+#< CLIXML
+PREV len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+HEAD 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+EXE len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+PREV-AFTER len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C
+HEAD-AFTER 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+TRACKED-DIFF 
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>モジュールを初めて使用するための準備しています。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="1"><TNRef RefId="0" /><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>モジュールを初めて使用するための準備しています。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><S S="Error">163 |     pub fn pending_count(&amp;self) -&gt; usize {_x000D__x000A_</S><S S="Error">    |            ^^^^^^^^^^^^^_x000D__x000A_</S><S S="Error">warning: `fo3_viewer` (bin "fo3_viewer") generated 52 warnings (run `cargo fix --bin "fo3_viewer" -p fo3_viewer` to app_x000D__x000A_</S><S S="Error">ly 7 suggestions)_x000D__x000A_</S><S S="Error">    Finished `release` profile [optimized] target(s) in 0.83s_x000D__x000A_</S></Objs>

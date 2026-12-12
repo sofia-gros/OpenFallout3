@@ -1,0 +1,22 @@
+# S2-NEXTWAVE-B135 STATUS
+- レーン: B135 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 17:15 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 対象: typefamily.tsv の B135 バンドル集合から直接抽出 = 477行（全て ledger-S009.tsv、原典ファイル src/f3staging/f3blk_00540000_o2.cpp）
+  - family: HAND 475 / DTOR-SCALARDEL-A 2
+  - HELD: 1行 (00545f50, DTOR-SCALARDEL-A) — named-hold として記録
+  - GEN-CLEAR: 0行
+  - verdict: 「関数がない未実装」474 / 「関数あるが中身が違う」3 (005400f0, 00540c50, 00540f60)
+  - トレース長: min 33 / median 363 / max 15495 字（<300:202, 300-1000:181, 1000-3000:72, >=3000:22）
+  - 抽出物: step2-scratch-nextwave-b135/rows.json, traces.txt, extract.py
+- クローン: vm-drafts/b135（git clone --local from BASE）、ブランチ nextwave-b135-draft、git identity 設定済み。push しない。
+- 完了 (2026-12-06 18:0x JST):
+  - 内訳: 実装 67行 / 部分 0行 / 保留 410行（行別表は step2-scratch-nextwave-b135/ROWS.md、保留は行ごとの理由つき named-hold。HELD 00545f50 も含む）
+  - 実装範囲: 呼び出し無し純粋トレース 81 行のうち同定可能だったもの＋005435e0 検証中核とその適用群（00543640/680/c0/700/820/860）。未同定グローバル読みは名前付きシーム引数に分離（00541c40 系の既定文字列、0054bf00 系のテーブル、005435e0 の件数テーブル・状態取得 等）。00543640/00543820/00543860 の「同名ローカルで隠れて書き戻し無し」という原典の形もそのまま再現。
+  - 保留理由の内訳: 未同定の外部呼び先に本体が依存（大半）／トレース 3000 字以上の大規模解釈・状態機械関数／未同定グローバル依存。偽スタブは作っていない。
+  - 配置: fo3_script クレートへ b135_core / b135_entry / b135_forms / b135_forms2 / b135_expect（テスト）5モジュール（全て400行以下）＋ lib.rs 登録。
+  - テスト: 期待値は実装前にトレースだけから b135_expect.rs に作成。cargo check --offline --tests 通過（b135 由来警告 0）。cargo test --offline -p fo3_script b135 = running 12 tests / 12 passed / 0 failed（フィルタ 0 件ではない、42 件 filtered out は他モジュール分）。
+  - flock: 1回目待ち 793s（check で型キャストエラー2件→一括修正）、再取得1回 待ち 1594s で check+test 全通過。再取得は上限どおり1回のみ。プライベート CARGO_TARGET_DIR は実行後削除済み。
+  - 命名 grep: 自分の .rs 全体で FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ = 0 件を確認。
+  - コミット: d806687（ローカルのみ、push なし）
+  - 検証（RA/PASS 判定）は後段フェーズ管轄のため本レーンでは行っていない。

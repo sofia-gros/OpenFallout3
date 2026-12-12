@@ -1,0 +1,26 @@
+# S2-WV-B22 STATUS（下書き専任レーン WV-B22 / canon f3blk_00480000）
+
+- 開始: 2026-12-07 08:41 JST
+- 候補: wave-B-22.tsv 219行（関数行217＋データ行2）
+- 既着地照合: 完了
+  - step2-scratch-*/drafted.tsv: ヒット 0件
+  - vm-drafts 全クローン git log: ヒット 0件
+  - STEP2-STATUS／S2-*-STATUS: S2-NEXTWAVE-B108-DRAFT-STATUS に候補217行全ての着地記録あり
+- **事前裁定記録（重複行）**: NEXTWAVE-B108 レーンが候補の関数行217件を vm-drafts/b108（branch nextwave-b108-draft、コミット 62276b3、テスト15/15、STATUS COMPLETE）へ着地済み——実装 63件／部分着地 154件（部分版は算入済み）。本レーンでは再下書きしない。
+  - 内訳ファイル: step2-scratch-wv-b22/b108-vas.txt（217）、b108-implemented.txt（実装63）
+- 確定対象: **2件**（いずれもデータ差異行、B108 の対象外）
+  - 00f4ca28: LIP チャンネル重み表（16 f32）＋重み付きチャンネル選択計算が移植側に無い
+  - 0106f2f8: MiscStat 名前表（26件）＋名前引き（大文字小文字無視・ミス時 26 返し）が移植側に無い
+  - 対象リスト: step2-scratch-wv-b22/targets.tsv（2件）
+- 下書き: 2 / 2（スクラッチテスト 4/4、命名 grep 0）
+  - 00f4ca28: 重み表16値＋重み付き選択・平滑化計算（lip_weights.rs）
+  - 0106f2f8: 名前表26件＋構築（名前・index・0）＋大文字小文字無視の名前引き・ミス時ログ＋26返し（misc_stats.rs）
+- FIN配置: 完了（コミット b8fd912、branch wv-b22）
+  - fo3_render/src/wv_b22_lip_weights.rs（スクラッチとバイト同一、cmp確認）＋テストグルー
+  - fo3_esm/src/wv_b22_misc_stats.rs（同上）＋テストグルー
+  - git add はファイル名明示列挙のみ使用
+- スコープテスト: 完了 — fo3_esm＋fo3_render 合計 **472 passed / 0 failed**（うち wv_b22 テスト4件全て ok）
+  - 1回目は SIGTERM で結果なしに終了（出力ゼロ）→ ログファイル方式で再実行1回、両クレート完走
+  - private target（step2-scratch-wv-b22/target）は削除済み、クローン clean 確認済み
+- 件数検算: 候補 219 ＝ 既着地 217 ＋ 対象 2 ✓ ／ 対象 2 ＝ 下書き 2 ＋ named hold 0 ✓
+- 完了: 2026-12-07

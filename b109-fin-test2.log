@@ -1,0 +1,33 @@
+WAIT_START=1796545874
+LOCKED_AT=1796546881
+CHECK_EXIT=0
+    |
+194 |             .all(|&slot| slot == stdcall_noop_11));
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+194 -             .all(|&slot| slot == stdcall_noop_11));
+194 +             .all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_11 as fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_gamebryo_core` (lib test) generated 18 warnings (5 duplicates) (run `cargo fix --lib -p fo3_gamebryo_core --tests` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.33s
+TEST_EXIT=0
+     Running unittests src/lib.rs (/home/hatch/workspace/openfallout3/b109-fin-target/debug/deps/fo3_gamebryo_core-bf277e52804ff701)
+test result: ok. 1013 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/m01_tests.rs (/home/hatch/workspace/openfallout3/b109-fin-target/debug/deps/m01_tests-5266babef8d8d2f1)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/m02_tests.rs (/home/hatch/workspace/openfallout3/b109-fin-target/debug/deps/m02_tests-c2c51da94afcd567)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/m03_tests.rs (/home/hatch/workspace/openfallout3/b109-fin-target/debug/deps/m03_tests-a9a10db8b6ecd41d)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/m04_tests.rs (/home/hatch/workspace/openfallout3/b109-fin-target/debug/deps/m04_tests-39bbd4145f16ba6b)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/m05_tests.rs (/home/hatch/workspace/openfallout3/b109-fin-target/debug/deps/m05_tests-26e12926f0bc5a8d)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+FLOCK_RC=0 WALL_START=1796545874 END=1796546947

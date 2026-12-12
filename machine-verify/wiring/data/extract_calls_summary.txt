@@ -1,0 +1,10 @@
+files processed: 1712
+FUN-named bound functions: 59976
+definitions located: 56669 (94.5%)
+unresolved FUN tokens in bodies: 57705
+source-extracted edges: 183445
+ghidra edges (census-restricted): 88010
+in both: 55085
+source only: 128360
+ghidra only: 32925
+callers with >=1 edge: 51629

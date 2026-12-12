@@ -1,0 +1,12 @@
+# S2-RA-F3BLK-CA-37 status — independent re-audit, slice 37 (25 Setting rows)
+- Lane: S2-RA-F3BLK-CA-37, VM READ-ONLY re-audit. Start 2026-12-05 11:59 JST.
+- Impl: commit b990c1dcdd669f57a750fd88da660be5f5894580 on PC A:\Project\openfo3-s2-w05 port/s2-w05, stacked CA-36 9aff7a5.
+- Scope: ledger-S026.tsv lines 903-927, 25 rows. Claimed 23 f32 + 2 i32.
+- Exe MD5 VERIFIED: cca1519163124089e768cfe336c416a5 matches expected.
+- Stages: [x] status+MD5 [ ] exe audit [ ] code diff audit [ ] aggregate/prefix [ ] verdict
+- Exe audit DONE (own audit.py, scratch step2-scratch-ra-ca37/): MD5 verified; all 25 rows + frontier share ONE 28-insn normalized sig; every thunk_ok (mov ecx,obj; jmp 0x00403170); every vtable 0x00db3a94; buckets @0x00f4d614=401; collection vtable 0x00db3a64 slots [0x00403060,0x00402ef0(Register=+4),0x00402ba0]; 0x53-gate never taken (first bytes 0x66 'f' / 0x69 'i').
+- Code audit DONE via PC git show b990c1d: statics 25/25 (name,bits) in exe order; block-37 test expected table 25/25; typed reads 23x value_as_f32 + 2x value_as_i32 (25,5); added-lines (300) naming grep FUN_/DAT_/Cls_/GlobalObjectO2 + canon addr = 0 hits; my added lines == impl lane's saved added files as multiset.
+- Aggregate DONE: 925 entries, first 900 EXACT prefix of CA-36 (9aff7a5) array, 925 distinct, tail = 25 block-37 init fns in exe VA order; header 925 / 37 blocks.
+- Ledger VA offset: CONFIRMED uniform +0x20 (ledger 0x00cb5360..0x00cb5c60 vs exe 0x00cb5380..0x00cb5c80); object VA + atexit thunk in ledger match exe 25/25 in order -> pinning sound, NON-BLOCKING, record for ledger-repair pass.
+- Frontier spot-check: 0x00cb5ce0 fVATSGrenadeRangeMin obj 0x00f60f80 bits 0x43000000 thunk 0x00d8e530 VERIFIED in exe; NOT in committed code (grep absent) — correctly unimplemented.
+- VERDICT: 25 PASS / 0 FAIL.

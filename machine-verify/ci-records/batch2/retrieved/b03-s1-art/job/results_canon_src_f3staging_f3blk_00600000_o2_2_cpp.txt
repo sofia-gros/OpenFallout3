@@ -1,0 +1,66 @@
+HDR bss=2048 tls=1024 regions=4 snap=6290448
+ROW 0061efa0 関数がない未実装
+CASE 0061efa0_0 target=0061efa0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 0061efa0_0 call_ns=600 case_ns=2457400
+ENDCASE
+CASE 0061efa0_1 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_1 call_ns=200 case_ns=200000
+ENDCASE
+CASE 0061efa0_2 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_2 call_ns=100 case_ns=185800
+ENDCASE
+CASE 0061efa0_3 target=0061efa0 cw=007f
+RET eax=00000002 edx=00000000
+TIME 0061efa0_3 call_ns=100 case_ns=180200
+ENDCASE
+CASE 0061efa0_4 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_4 call_ns=100 case_ns=186200
+ENDCASE
+CASE 0061efa0_5 target=0061efa0 cw=007f
+RET eax=00000004 edx=00000000
+TIME 0061efa0_5 call_ns=200 case_ns=185800
+ENDCASE
+CASE 0061efa0_6 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_6 call_ns=100 case_ns=211600
+ENDCASE
+CASE 0061efa0_7 target=0061efa0 cw=007f
+RET eax=0000000b edx=00000000
+TIME 0061efa0_7 call_ns=200 case_ns=179200
+ENDCASE
+CASE 0061efa0_8 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_8 call_ns=100 case_ns=186100
+ENDCASE
+CASE 0061efa0_9 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_9 call_ns=100 case_ns=188500
+ENDCASE
+CASE 0061efa0_10 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_10 call_ns=100 case_ns=182900
+ENDCASE
+CASE 0061efa0_11 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_11 call_ns=100 case_ns=186900
+ENDCASE
+CASE 0061efa0_12 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_12 call_ns=100 case_ns=185200
+ENDCASE
+CASE 0061efa0_13 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_13 call_ns=100 case_ns=200100
+ENDCASE
+CASE 0061efa0_14 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_14 call_ns=200 case_ns=180200
+ENDCASE
+CASE 0061efa0_15 target=0061efa0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0061efa0_15 call_ns=200 case_ns=181000
+ENDCASE

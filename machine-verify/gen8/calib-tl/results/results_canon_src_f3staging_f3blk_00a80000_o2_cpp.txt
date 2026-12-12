@@ -1,0 +1,102 @@
+HDR bss=95232 tls=1024 regions=4 snap=6383632
+ROW 00a97fe0 関数がない未実装
+CASE 00a97fe0_0 target=00a97fe0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 512 14 2a e7 c1 ee 27 04 c8 f0 9b 18 b5 c8 eb 33 
+WR arena 528 4 ec 7e 3e fd 
+WR arena 536 7 75 26 a2 e4 3b 63 c4 
+WR arena 544 4 a3 6b 42 71 
+WR arena 568 3 ce 4a ab 
+WR arena 572 4 9c 22 89 e0 
+WR arena 580 2 de 4f 
+WR arena 588 16 85 6e b5 6d ad 7b 70 7e 00 9c c8 ff 47 01 70 e1 
+WR arena 608 1 b5 
+WR arena 620 4 75 56 17 74 
+WR arena 636 8 88 2b a5 fe 5b 3f 61 d9 
+WR arena 648 4 d6 b5 85 7c 
+WR arena 656 4 3b 64 a5 af 
+WR arena 664 8 10 b8 05 da db ac cd eb 
+WR arena 676 20 d2 f2 e4 f5 e5 2a 6c e1 38 e4 cd 51 40 ac 7b 15 75 39 ed 0d 
+WR arena 700 1 8f 
+WRSUM arena 104 16
+TIME 00a97fe0_0 call_ns=1300 case_ns=2826000
+ENDCASE
+CASE 00a97fe0_1 target=00a97fe0 cw=007f
+RET exc=c0000005
+TIME 00a97fe0_1 call_ns=76600 case_ns=900000
+ENDCASE
+CASE 00a97fe0_2 target=00a97fe0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 768 14 2a e7 c1 ee 27 04 c8 f0 9b 18 b5 c8 eb 33 
+WR arena 784 4 ec 7e 3e fd 
+WR arena 792 7 75 26 a2 e4 3b 63 c4 
+WR arena 800 4 a3 6b 42 71 
+WR arena 824 3 ce 4a ab 
+WR arena 828 4 9c 22 89 e0 
+WR arena 836 2 de 4f 
+WR arena 844 16 85 6e b5 6d ad 7b 70 7e 00 9c c8 ff 47 01 70 e1 
+WR arena 864 1 b5 
+WR arena 876 4 75 56 17 74 
+WR arena 892 8 88 2b a5 fe 5b 3f 61 d9 
+WR arena 904 4 d6 b5 85 7c 
+WR arena 912 4 3b 64 a5 af 
+WR arena 920 8 10 b8 05 da db ac cd eb 
+WR arena 932 20 d2 f2 e4 f5 e5 2a 6c e1 38 e4 cd 51 40 ac 7b 15 75 39 ed 0d 
+WR arena 956 1 8f 
+WRSUM arena 104 16
+TIME 00a97fe0_2 call_ns=700 case_ns=613300
+ENDCASE
+CASE 00a97fe0_3 target=00a97fe0 cw=007f
+RET exc=c0000005
+TIME 00a97fe0_3 call_ns=58100 case_ns=1072700
+ENDCASE
+CASE 00a97fe0_4 target=00a97fe0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 512 14 2a e7 c1 ee 27 04 c8 f0 9b 18 b5 c8 eb 33 
+WR arena 528 4 ec 7e 3e fd 
+WR arena 536 7 75 26 a2 e4 3b 63 c4 
+WR arena 544 4 a3 6b 42 71 
+WR arena 568 3 ce 4a ab 
+WR arena 572 4 9c 22 89 e0 
+WR arena 580 2 de 4f 
+WR arena 588 16 85 6e b5 6d ad 7b 70 7e 00 9c c8 ff 47 01 70 e1 
+WR arena 608 1 b5 
+WR arena 620 4 75 56 17 74 
+WR arena 636 8 88 2b a5 fe 5b 3f 61 d9 
+WR arena 648 4 d6 b5 85 7c 
+WR arena 656 4 3b 64 a5 af 
+WR arena 664 8 10 b8 05 da db ac cd eb 
+WR arena 676 20 d2 f2 e4 f5 e5 2a 6c e1 38 e4 cd 51 40 ac 7b 15 75 39 ed 0d 
+WR arena 700 1 8f 
+WRSUM arena 104 16
+TIME 00a97fe0_4 call_ns=500 case_ns=656100
+ENDCASE
+CASE 00a97fe0_5 target=00a97fe0 cw=007f
+RET exc=c0000005
+TIME 00a97fe0_5 call_ns=52400 case_ns=697500
+ENDCASE
+CASE 00a97fe0_6 target=00a97fe0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 768 14 2a e7 c1 ee 27 04 c8 f0 9b 18 b5 c8 eb 33 
+WR arena 784 4 ec 7e 3e fd 
+WR arena 792 7 75 26 a2 e4 3b 63 c4 
+WR arena 800 4 a3 6b 42 71 
+WR arena 824 3 ce 4a ab 
+WR arena 828 4 9c 22 89 e0 
+WR arena 836 2 de 4f 
+WR arena 844 16 85 6e b5 6d ad 7b 70 7e 00 9c c8 ff 47 01 70 e1 
+WR arena 864 1 b5 
+WR arena 876 4 75 56 17 74 
+WR arena 892 8 88 2b a5 fe 5b 3f 61 d9 
+WR arena 904 4 d6 b5 85 7c 
+WR arena 912 4 3b 64 a5 af 
+WR arena 920 8 10 b8 05 da db ac cd eb 
+WR arena 932 20 d2 f2 e4 f5 e5 2a 6c e1 38 e4 cd 51 40 ac 7b 15 75 39 ed 0d 
+WR arena 956 1 8f 
+WRSUM arena 104 16
+TIME 00a97fe0_6 call_ns=800 case_ns=734800
+ENDCASE
+CASE 00a97fe0_7 target=00a97fe0 cw=007f
+RET exc=c0000005
+TIME 00a97fe0_7 call_ns=48600 case_ns=663200
+ENDCASE

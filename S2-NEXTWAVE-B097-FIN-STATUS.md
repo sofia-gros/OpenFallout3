@@ -1,0 +1,13 @@
+# S2-NEXTWAVE-B097-FIN STATUS
+- Lane: B097 finisher (VM only, PC接続なし)。先行 DRAFT は scratch フォールバック完成（109行: 実装83＋部分25＋HELD自明1、scratch テスト 35/0）。
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b097（branch nextwave-b097-draft, base da77641, clean）確認済み。
+- ① 混入 grep: scratch .rs を FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ で grep → 0件。
+- ② 配置完了: 13モジュール → crates/fo3_physics/src/b097_*.rs、tests → crates/fo3_physics/tests/b097_tests.rs、lib.rs に pub mod 13行登録。
+  - 意味を変えない調整（全件開示）: use パスのみ。vec4・misc2 はバイト同一。他11モジュールは `crate::vec4::`→`crate::b097_vec4::`（raycyl は加えて `crate::convex::`→`crate::b097_convex::`）の use 行のみ差分。テストは `b097draft::X::`→`fo3_physics::b097_X::` の use 行13行のみ差分。本体ロジックへの変更なし。
+  - 初回テスト実行はサービス再起動で中断（cargo プロセス消滅を確認）→ バックグラウンドで再実行し完走。
+- ④ テスト実測（flock 単一取得内で check→test 連続実行、CARGO_BUILD_JOBS=2、プライベート CARGO_TARGET_DIR は実行後削除済み）:
+  - cargo check -p fo3_physics --tests: 成功（既存 lib test の警告のみ、B097 モジュール起因のエラー・警告なし）。
+  - cargo test -p fo3_physics: 全 78 passed / 0 failed（内訳: lib unit 40 / b097 統合テスト 35 / cell_unload 1 / world_object_debug_strings 2 / doc 0）。B097 統合テストは scratch 実測 35/0 と一致。
+  - flock 待ち時間: 63 秒（FLOCK_START→ACQUIRED 実測）。
+- ⑤ ローカルコミット完了（push なし）。台帳 TSV の書き換え・flip はしていない。
+- 最終: コミット 415f253（branch nextwave-b097-draft, base da77641）／着地 2,797 行（15ファイル: b097 src 2,421行＋tests 363行＋lib.rs 登録13行）／テスト 78 passed・0 failed（B097分 35/0）／flock 待ち 63 秒。

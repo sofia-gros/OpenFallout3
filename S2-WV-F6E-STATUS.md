@@ -1,0 +1,23 @@
+# S2-WV-F6E STATUS (draft lane, f3blk_006e0000, wave-B-02)
+- 更新: 本体抽出完了 (230/230, bodies/), 小さい本体から下書き中
+- 候補: 518行 (wave-B-02.tsv, ledger-S017)
+- 既着地除外: 288行
+  - B1 family (完了ファイル#6, 288行中候補と重なる221行): step2-scratch-reatk-b1-6e0000/target_vas.txt + FIN着地記録 (STEP2-STATUS 2026-12-07 15:56, 288/288)
+  - B140 implemented.json: 56行
+  - REATK-R5 MAPPING (006e分): 5行
+  - MECH-SHORT4 implemented (holds 006f58d0/006f7ba0除く): 5行
+  - MECH-ID16: 1行 (006e4030)
+  - TYPEFAMILY-GEN landed list: 10行 (全てB140と重複, 新規0)
+  - GEN-SETTERS 006f7f30 は候補外 (確認済み)
+  - drafted.tsv全件・vm-drafts全クローン git log・STEP2-STATUS の S017言及も照合 (GEN-ACC/TJ/SHORT1等のS017行は合格flip済みで候補外)
+- 確定対象: 230行 (step2-scratch-wv-f6e/targets.tsv)
+- 下書き済み: 0 / 保留: 0 (着手時点)
+- 本体抽出: 230/230 (step2-scratch-wv-f6e/bodies/)
+- 下書き: 147行 (m01-m06, drafted.tsv) / named hold: 83行 (named_holds.tsv、うち006e4130/006e4be0は未定義動作・intrinsic系)
+- scratchテスト: 初回10 passed/0 failed (修正はテスト側借用のみ)。追加関数分の再確認は flock 待ち
+- FIN配置: 準備中 (配置先 fo3_gamebryo_core::wv_f6e)
+- scratchテスト最終: 10 passed / 0 failed
+- FIN配置完了: 配置コミット 0d7ce89 (モジュール m01-m06 + mod.rs を crates/fo3_gamebryo_core/src/wv_f6e/ へバイト同一コピー、lib.rs 登録) + 調整コミット a8cb20c (テスト配置、use/impl パスを fo3_gamebryo_core::wv_f6e:: へ書換え)
+- FINスコープテスト (cargo test -p fo3_gamebryo_core, flock, private target): EXIT 0 — lib 1013 passed / 0 failed、統合テスト (wv_f6e_trace_expectations) 10 passed / 0 failed、doc 0。ログ: step2-scratch-wv-f6e/fin-test-full.log
+- 後片付け: クローン内 private target (target-wv-f6e) と scratch target を削除済み。クローン clean。
+- 結果: 候補518 / 既着地288 / 対象230 / 下書き着地147 / named hold 83

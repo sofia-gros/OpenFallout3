@@ -1,0 +1,102 @@
+mirror: copied=604
+MIRROR_src_f3staging_f3blk_006a0000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_007e0000_o2_2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00c60000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00d40000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00d80000_o2_cpp=0
+mirror: copied=154
+MIRROR_src_f3twins_f000_0_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060551_11_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060552_33_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060552_38_cpp=0
+mirror: copied=213
+MIRROR_src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp=0
+mirror: copied=30
+MIRROR_src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp=0
+mirror: copied=103
+MIRROR_src_gamebryo2_2_corelibs_niparticle_nipsysinitialrotspeedvarctlr_cpp=0
+mirror: copied=1
+MIRROR_src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp=0
+mirror: copied=1
+MIRROR_src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp=0
+mirror: copied=93
+MIRROR_src_staging_blk_00a60000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_staging_blk_00d40000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_staging_blk_00da0000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_staging_blk_00e60000_o2_cpp=0
+COMPILE src_f3staging_f3blk_006a0000_o2_cpp
+f3blk_006a0000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_006a0000_o2.cpp(22505) : warning C4355: 'this' : used in base member initializer list
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_006a0000_o2.cpp(26266) : warning C4355: 'this' : used in base member initializer list
+EXIT_src_f3staging_f3blk_006a0000_o2_cpp=0
+COMPILE src_f3staging_f3blk_007e0000_o2_2_cpp
+f3blk_007e0000_o2_2.cpp
+EXIT_src_f3staging_f3blk_007e0000_o2_2_cpp=0
+COMPILE src_f3staging_f3blk_00c60000_o2_cpp
+f3blk_00c60000_o2.cpp
+EXIT_src_f3staging_f3blk_00c60000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00d40000_o2_cpp
+f3blk_00d40000_o2.cpp
+EXIT_src_f3staging_f3blk_00d40000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00d80000_o2_cpp
+f3blk_00d80000_o2.cpp
+EXIT_src_f3staging_f3blk_00d80000_o2_cpp=0
+COMPILE src_f3twins_f000_0_cpp
+f000_0.cpp
+EXIT_src_f3twins_f000_0_cpp=0
+COMPILE src_f3twins_small_11060551_11_cpp
+small_11060551_11.cpp
+EXIT_src_f3twins_small_11060551_11_cpp=0
+COMPILE src_f3twins_small_11060552_33_cpp
+small_11060552_33.cpp
+EXIT_src_f3twins_small_11060552_33_cpp=0
+COMPILE src_f3twins_small_11060552_38_cpp
+small_11060552_38.cpp
+EXIT_src_f3twins_small_11060552_38_cpp=0
+COMPILE src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp
+nibsplinecolorinterpolator.cpp
+EXIT_src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp=0
+COMPILE src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp
+nicapsulebv.cpp
+EXIT_src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp=0
+COMPILE src_gamebryo2_2_corelibs_niparticle_nipsysinitialrotspeedvarctlr_cpp
+nipsysinitialrotspeedvarctlr.cpp
+EXIT_src_gamebryo2_2_corelibs_niparticle_nipsysinitialrotspeedvarctlr_cpp=0
+COMPILE src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp
+hkpjacobianchainschemas.cpp
+EXIT_src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp=0
+COMPILE src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp
+hkpstiffspringchaindata.cpp
+EXIT_src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp=0
+COMPILE src_staging_blk_00a60000_o2_cpp
+blk_00a60000_o2.cpp
+EXIT_src_staging_blk_00a60000_o2_cpp=0
+COMPILE src_staging_blk_00d40000_o2_cpp
+blk_00d40000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00d40000_o2.cpp(1295) : warning C4291: 'void *D4BF10Object::operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00d40000_o2.cpp(1282) : see declaration of 'D4BF10Object::operator new'
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\staging\blk_00d40000_o2.cpp(3760) : warning C4715: 'FUN_00d47730_cls::SetObject' : not all control paths return a value
+EXIT_src_staging_blk_00d40000_o2_cpp=0
+COMPILE src_staging_blk_00da0000_o2_cpp
+blk_00da0000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00da0000_o2.cpp(512) : warning C4291: 'void *DA0920Base::operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00da0000_o2.cpp(490) : see declaration of 'DA0920Base::operator new'
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\staging\blk_00da0000_o2.cpp(1807) : warning C4739: reference to variable 'DAT_01269b80' exceeds its storage space
+EXIT_src_staging_blk_00da0000_o2_cpp=0
+COMPILE src_staging_blk_00e60000_o2_cpp
+blk_00e60000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00e60000_o2.cpp(10740) : warning C4291: 'void *operator new(unsigned int,void *) throw()' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00e60000_o2.cpp(6722) : see declaration of 'operator new'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00e60000_o2.cpp(10744) : warning C4291: 'void *operator new(unsigned int,void *) throw()' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00e60000_o2.cpp(6722) : see declaration of 'operator new'
+EXIT_src_staging_blk_00e60000_o2_cpp=0

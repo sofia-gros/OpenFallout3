@@ -1,0 +1,38 @@
+HDR bss=269312 tls=5120 regions=4 snap=6561808
+ROW 00ba45d0 関数がない未実装
+CASE 00ba45d0_0 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_0 call_ns=400 case_ns=2482700
+ENDCASE
+CASE 00ba45d0_1 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_1 call_ns=200 case_ns=190800
+ENDCASE
+CASE 00ba45d0_2 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_2 call_ns=200 case_ns=188700
+ENDCASE
+CASE 00ba45d0_3 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_3 call_ns=100 case_ns=190700
+ENDCASE
+CASE 00ba45d0_4 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_4 call_ns=100 case_ns=186800
+ENDCASE
+CASE 00ba45d0_5 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_5 call_ns=100 case_ns=197100
+ENDCASE
+CASE 00ba45d0_6 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_6 call_ns=200 case_ns=187400
+ENDCASE
+CASE 00ba45d0_7 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_7 call_ns=300 case_ns=185400
+ENDCASE
+CASE 00ba45d0_8 target=00ba45d0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00ba45d0_8 call_ns=200 case_ns=186400
+ENDCASE

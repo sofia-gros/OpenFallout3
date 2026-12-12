@@ -1,0 +1,191 @@
+++ date -Is
++ echo 'FLOCK_REQUEST 2026-12-06T14:28:22+00:00'
+FLOCK_REQUEST 2026-12-06T14:28:22+00:00
++ flock -w 1800 /home/hatch/workspace/.cargo-build.lock bash -c '
+echo "FLOCK_ACQUIRED $(date -Is)"
+export PATH=/home/hatch/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin:$PATH
+cd ~/workspace/openfallout3/vm-drafts/reatk-b1-5c0000b
+export CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=~/workspace/openfallout3/vm-drafts/reatk-b1-5c0000b/.fin-target
+cargo check --offline --tests -p fo3_gamebryo_core 2>&1 | tail -n 50
+echo "CHECK_EXIT ${PIPESTATUS[0]}"
+cargo test --offline -p fo3_gamebryo_core 2>&1 | tail -n 120
+echo "TEST_EXIT ${PIPESTATUS[0]}"
+echo "FLOCK_RELEASE $(date -Is)"
+'
+FLOCK_ACQUIRED 2026-12-06T14:28:48+00:00
+189 +         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_6 as fn(i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:190:60
+    |
+190 |         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+190 -         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+190 +         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_7 as fn(i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:191:60
+    |
+191 |         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+191 -         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+191 +         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_8 as fn(i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:194:26
+    |
+194 |             .all(|&slot| slot == stdcall_noop_11));
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+194 -             .all(|&slot| slot == stdcall_noop_11));
+194 +             .all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_11 as fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_gamebryo_core` (lib test) generated 13 warnings (1 duplicate) (run `cargo fix --lib -p fo3_gamebryo_core --tests` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 33.27s
+CHECK_EXIT 0
+test tes_small_form_dtors::fam4_n6b_dtor_tests::land_member_decrement_branches ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::land_destroy_pointers_called_in_order_and_cleared ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::model_tree_counters_copied_from_globals ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::model_tree_final_table_words ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::model_tree_reset_field_values ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::land_refcounted_global_decrement_to_zero_releases ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::package_query_result_clears_only_bit_800 ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::model_tree_hook_order_and_intermediate_table_words ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::package_registration_gate_by_watched_flags_bit ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::quest_full_order_with_all_members ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::package_registration_gate_by_type_bytes_and_no_gate ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::quest_lists_run_4c_before_44_and_base_is_last ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::package_singleton_flag_set_skips_registration_step ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::quest_member_5c_destroy_precedes_its_free ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::region_list_counter_above_zero_skips_pair_teardown ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::quest_null_members_skip_frees_but_stores_still_run ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::region_list_counter_zero_tears_pairs_in_address_order ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::region_all_null_runs_only_base ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::region_list_empty_value_exits_walk_immediately ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::region_list_flag_clear_leaves_counter_and_pairs ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::region_list_walk_splices_node_and_destroys_values_in_order ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::region_member_present_destroyed_then_freed_then_base ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::water_listener_free_is_unconditional_for_null_member ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::water_listener_has_no_form_base_tail ... ok
+test tes_small_form_dtors::fam4_n6b_dtor_tests::water_listener_full_order ... ok
+test tests::test_from_euler_xyz ... ok
+test tests::test_pipe_rotation_exact_alignment ... ok
+test tests::test_to_mat4 ... ok
+test tests::test_transform_composition ... ok
+test tile_dtors::tile_dtor_tests::tile_3d_bit17_clear_skips_release_and_bit13_clear_unlinks_twice ... ok
+test tile_dtors::tile_dtor_tests::tile_3d_both_buffers_null_free_nothing ... ok
+test tile_dtors::tile_dtor_tests::tile_3d_release_precedes_unlink_and_frees ... ok
+test tile_dtors::tile_dtor_tests::tile_bit10_clear_skips_first_erase_and_zero_result_keeps_counter ... ok
+test tile_dtors::tile_dtor_tests::tile_3d_null_upper_buffer_still_clears_and_frees_lower ... ok
+test tile_dtors::tile_dtor_tests::tile_3d_full_path ... ok
+test tile_dtors::tile_dtor_tests::tile_bit11_clear_keeps_counter_on_nonzero_erase ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_null_owner_only_clears_and_calls_base ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_releases_previous_extra_to_zero_and_clears_owner_slot ... ok
+test tile_dtors::tile_dtor_tests::tile_bit13_set_skips_log_and_unlink ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_resolves_through_own_chain_head_and_stores_result ... ok
+test tile_dtors::tile_dtor_tests::tile_extra_surviving_previous_extra_still_clears_owner_slot ... ok
+test tile_dtors::tile_dtor_tests::tile_full_path_order_and_counter ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_boundary_id_1060_clears_and_1061_does_not ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_bit13_set_skips_unlink_but_base_still_runs ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_in_range_id_clears_flag_and_retires_in_order ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_id_below_range_does_not_clear ... ok
+test tile_dtors::tile_dtor_tests::tile_menu_null_menu_skips_retirement ... ok
+test tile_dtors::tile_dtor_tests::tile_null_string_data_keeps_member_fields ... ok
+test tile_dtors::tile_dtor_tests::tile_parent_surviving_count_skips_deleting_call ... ok
+test tile_dtors::tile_dtor_tests::tile_null_parent_detaches_zero_and_null_buffer_still_clears_words ... ok
+test tile_dtors::tile_dtor_tests::tile_text_bit13_set_skips_both_unlinks ... ok
+test tile_dtors::tile_dtor_tests::tile_text_own_table_word_stored_before_chain ... ok
+test tile_dtors::tile_dtor_tests::tile_text_unlinks_then_chains_to_tile_body ... ok
+
+test result: ok. 1013 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/trace_expectations.rs (.fin-target/debug/deps/trace_expectations-708bf78a9390ed37)
+
+running 52 tests
+test t13b0_check_fail_only_a ... ok
+test t1610_point_hit_wins ... ok
+test t13b0_last_index ... ok
+test t1d10_fields ... ok
+test t1610_outside_outer_bound ... ok
+test t2160_blocked_by_link_type ... ok
+test t2e50_final_step_success ... ok
+test t2160_crossed_success ... ok
+test t32b0_plain_read ... ok
+test t32b0_zero_count1_skips_arrays ... ok
+test t3590_swap_and_lookup ... ok
+test t3a70_one_cell ... ok
+test t3a70_zero_dimension ... ok
+test t4250_no_steps_no_route ... ok
+test t4250_pushes_when_all_distances_large ... ok
+test t4880_goal_first ... ok
+test t4880_none_initial ... ok
+test t50a0_final_success ... ok
+test t3dd0_gather_sort_dedup ... ok
+test t5410_cap24_no_final ... ok
+test t5810_no_locate_no_points ... ok
+test t5810_both_pairs ... ok
+test t5410_final_segment_when_contains_fails ... ok
+test t5e80_insert_then_better_then_worse ... ok
+test t5f90_parent_cycle_returns_none ... ok
+test t7020_secondary_pair ... ok
+test t79d0_type0_miss_break ... ok
+test t79d0_type2_starts_at_zero ... ok
+test t7c70_no_debug_no_events ... ok
+test t8720_orders ... ok
+test t9b60_all_flagged_passes ... ok
+test t7c70_debug_events ... ok
+test t9b60_single_element_list_ignored ... ok
+test t89e0_groups ... ok
+test t9b60_too_few_flagged_fails ... ok
+test t9f90_cast_key_zero ... ok
+test t9f90_full_removal_chain ... ok
+test t9f90_index_minus1_stops ... ok
+test tcc190_distance ... ok
+test tcf370_clamp_low ... ok
+test tdb4a0_hash_sizes ... ok
+test tdb660_missing_and_processed ... ok
+test tdb860_activate_condition ... ok
+test tdb860_flag_clear_noop ... ok
+test tdb860_zero_count_clears ... ok
+test tdbf60_best_updates ... ok
+test tdc8d0_flag_and_fallback ... ok
+test te9e0_dest_when_bit_clear ... ok
+test tfe10_distance_and_depth ... ok
+test tfe10_no_data_not_dispatched ... ok
+test te9e0_far_last_flips_result ... ok
+test tfe10_no_component ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests fo3_gamebryo_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_EXIT 0
+FLOCK_RELEASE 2026-12-06T14:30:12+00:00
+++ date -Is
++ echo 'DONE 2026-12-06T14:30:12+00:00'
+DONE 2026-12-06T14:30:12+00:00

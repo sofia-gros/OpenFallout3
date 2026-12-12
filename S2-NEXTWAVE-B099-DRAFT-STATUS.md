@@ -1,0 +1,20 @@
+# S2-NEXTWAVE-B099-DRAFT STATUS
+- 開始: 2026-12-06 16:03 JST / VM only (PC禁止、PC接続なし) / RA呼ばない・PASS自己認証しない
+- 抽出: typefamily.tsv bundle=B099 直接抽出 = 113行 (全て ledger-G351.tsv, canon src/staging/blk_00de0000_o2.cpp, verdict 全て「関数がない未実装」)
+  - family: HAND 101 (うち HELD 1) / ACC-ADDRRET HELD 6 / ACC-LOADRET HELD 5 / SET-CONSTSTORE HELD 1 → HELD 合計13, 非HELD 100, GEN-CLEAR印 0
+- 進行中: クローン作成・トレース抽出
+- フォールバック発動: クローン作成直後の exec 結果に実行リスク通知が付いたため、条項どおりクローン (vm-drafts/b099, branch nextwave-b099-draft, BASE da77641 から作成済) 内作業は一切行わず scratch 独立クレートで完走。配置対応表は scratch/PLACEMENT.md、コミットはフィニッシャー管轄。
+- HELD 13件の判断: 全件が自明な getter/アドレス返し/定数ストア (this+128, +96, +112, +0x70, +0x90, *(this+0x80) load, m_90/m_94/value/m_9c load, m_0c=0, target->m_04=value) でトレースが完全に確定するため、先行レーン先例どおり下書きに含める。
+- traces: scratch/rows.json (typefamily 113行), rows_full.json + traces.txt (台帳トレース全件 44,770字)
+- 対象クレート判断: canon は Havok 系 staging ブロック (hkVector4/Jacobian/当たり判定系が大半) → 配置先は fo3_physics を主とする (PLACEMENT.md 参照)。
+- 実装完了: 実装 104行 / 部分着地 9行 (130, 492, 494, 516, 519, 521, 522, 523, 528) / named-hold 0行
+  - HELD 13行は全て自明な getter/アドレス返し/定数ストアでトレース完全確定のため下書きに含めた (上記判断参照)
+  - 部分着地は未モデル化 callee が支配的な行で、確定した格納順・分岐・後始末のみ実装し残りを名前つきシームへ分離
+- 行別表: scratch/ROWTABLE.md (113行全件、モジュール配置つき)
+- テスト実測: cargo check --tests OK (同一 flock 取得内で check→test 連続実行)、cargo test = 20 passed / 0 failed (test-output.txt に "running 20 tests / test result: ok. 20 passed" を確認して実測。フィルタなし実行)
+- 警告: 0 件 (check-output.txt で grep -c "^warning" = 0)
+- ファイル行数 (最終): accessors 232 / complex 288 / dispatch 219 / numeric 231 / partial 135 / lib 7 / tests 240 (全て400行以下)
+- 禁止識別子チェック: crate/src + tests に FUN_/DAT_/Cls_/GlobalObjectO2 の出現 0 件
+- コミット: フォールバックのため無し (クローン b099 は作成のみ・未使用。統合とコミットはフィニッシャー管轄、配置は scratch/PLACEMENT.md)
+- target ディレクトリは実行後削除済み
+- 状態: 完了 (下書きレーンとして完走。検証/PASS 判定は後段フェーズ管轄、本レーンは RA を呼んでいない)

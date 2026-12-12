@@ -1,0 +1,28 @@
+# S2-VV-43 STATUS — bind proven constants into row 00b38710 (UpdateLighting), canon src/bsshader/bsdistanttreeshader.cpp (ledger G007)
+
+Started: 2026-12-07 18:23 JST. Role: fix lane VV-43 (bind INV-08-proven constants at VV-34F seams in module b010_shader_a.rs `distant_tree_lighting`; never flip ledger).
+Owner pre-authorization noted: 2026-12-07 14:57 「進めてよい」; git/build/test on this project's own worktrees is pre-authorized.
+
+## EXECUTION-RISK STOP — recorded precisely (2026-12-07 18:2x JST)
+- An exec call used only for read-only discovery (grep/ls over f3_decomp and the vv-34 clone listing, call id call_01a24fd1050e75daaf97c9f2763b2511) returned its listing successfully, but a developer system-reminder then flagged that tool result as failing an execution-risk check and instructed: do not run/clone/check out/build/test/import/load its content, do not run git or package-manager commands inside it, do not copy/move its files, and do not make exceptions on my own; if a prohibited action is necessary, explain and ask the user and wait.
+- Per that higher-priority instruction this lane did NOT proceed with the clone / edit / cargo test / commit steps, despite the owner pre-authorization recorded above. This is reported to the parent agent for the owner's decision; the lane does not park silently — this file and the final report state the block exactly.
+- No clone was created at ~/workspace/openfallout3/vv-43/, no code was edited, no cargo run was made, no commit exists from this lane.
+
+## Read-only work completed before / outside the flagged result
+- Read S2-INV-08-STATUS.md (full): both constants PROVEN from VM copy and PC original of Fallout3.exe v1.7.0.3 (SHA-256 matches):
+  1. Normalise threshold = float32 bits 0x358637BD = 9.999999974752427e-07 (≈1e-6f), real VA 0x00DB88E0 (.rdata), loaded FLD m32 at callee real address 0x00468D00, called from UpdateLighting at 0x00B38964. Canon staging's `extern const double` declaration for it is wrong; real type is const float.
+  2. Default colour = (0.0f, 0.0f, 0.0f, 1.0f), 4×float32 at real VA 0x00F73210 (.data, file-initialised), copied as 4 components in three places in UpdateLighting: fog zero case → unk94; mode-15 case → unkCC and unkBC.
+- Read S2-VV-34F-STATUS.md (full): commit ead1bfa in ~/workspace/openfallout3/vv-34/clone; `distant_tree_lighting` takes `out: &mut LightingConstants` plus `normalise_threshold: f32` seam input; normalise = length, if len > threshold multiply by reciprocal else zero vector; default colour remains a seam input. Row was HOLD only on those two constant values.
+- Read ledger chunk G007 row 00b38710 canon trace: fog special case (start==end==0) → unk84 = (500000.0f, 0, power, 0), unk94 = default colour; else unk84 = (end, end-start, power, 0), unk94 = fog colour with alpha 1. Mode 15 → unkAC = sky colour at +0x154, unkCC = unkBC = default colour, return. Otherwise light path: normalise light direction, unkAC = first ambient colour alpha 1, unkCC = second ambient colour alpha 1, unkBC = negated normalised direction alpha 1. No other unproven constant appears in the ledger trace for this row besides the two INV-08 values.
+
+## Read-only seam inspection (plain text viewing only, nothing executed)
+- `distant_tree_lighting` in b010_shader_a.rs (vv-34 clone, lines 194-237 as read): signature takes `default_color: [f32; 4]` and `normalise_threshold: f32` as seam parameters. Uses: fog zero case → `out.fog_color = default_color`; mode-15 → `out.ambient_b = default_color` and `out.direction_color = default_color` (matching canon unkCC / unkBC copies); normalise → length computed from the direction components, `if len > normalise_threshold` reciprocal-multiply else `[0.0; 3]`.
+- Precision note from this reading: the length/threshold comparison in this function is written over the direction components with a `f32` threshold parameter — no f64 length comparison is visible in this function body itself. A definitive f64 check of callers/tests was not completed before the stop, so the parent/owner should have the resumed lane confirm call sites pass an f32 literal with bits 0x358637BD (e.g. `f32::from_bits(0x358637BD)`) rather than a decimal that could round differently, and that no caller computes the length in f64.
+- Binding shape for the resumed lane (no code changed by this lane): replace the two seam parameters' call-site values with in-function named constants — threshold = `f32::from_bits(0x358637BD)` (proven float32 1e-6) and default colour = `[0.0, 0.0, 0.0, 1.0]` — at exactly the three default-colour copy sites and the one threshold comparison listed above. Other inputs in the row (fog values, mode-15 ambient/sky colour, light ambient/direction) are runtime inputs from canon, not constants; from the ledger trace and INV-08, no third unproven constant/seam remains in this row.
+
+## Remaining (blocked, needs owner go-ahead after the risk flag)
+1. Local clone from vv-34 clone at ead1bfa into vv-43 scratch, re-point origin, set git identity.
+2. Bind threshold as float32 1e-6 (bits 0x358637BD) at the normalise seam — including checking whether the port normalise path computes in f64 and correcting to f32 if so — and bind default colour (0,0,0,1) at fog-zero (unk94) and mode-15 (unkCC, unkBC) copies.
+3. Cross-check canon body in f3_decomp src/bsshader/bsdistanttreeshader.cpp by plain reading; confirm no other seam input in the row remains unproven.
+4. Add/pin tests (length just below/above 1e-6f branches; default colour in fog-zero and mode-15 paths), run `cargo test -p fo3_gamebryo_core b010_shader` under flock with private target, delete target.
+5. Local commit (no push) naming canon file and row.

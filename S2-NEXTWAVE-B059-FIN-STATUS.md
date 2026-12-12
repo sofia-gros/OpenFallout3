@@ -1,0 +1,15 @@
+# S2-NEXTWAVE-B059-FIN STATUS
+- 実施: 2026-12-06 JST / VMのみ (PC接続なし)
+- 先行: S2-NEXTWAVE-B059-DRAFT (対象76行: 実装48 + 部分28 + 保留0、scratch側テスト 9/0)
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b059 (branch nextwave-b059-draft、既存クローンを使用)
+- 配置 (scratch からバイト同一コピー、cmp検証済み):
+  - crates/fo3_physics/src/b059_bv_agent.rs
+  - crates/fo3_physics/src/b059_welding.rs
+  - crates/fo3_physics/src/b059_save_contact.rs
+  - crates/fo3_physics/src/b059_staging.rs
+  - crates/fo3_physics/src/b059_tests.rs
+- 登録: crates/fo3_physics/src/lib.rs に pub mod b059_bv_agent / b059_save_contact / b059_staging / b059_welding を追加、#[cfg(test)] mod b059_tests; を追加 (scratch の lib.rs は上書きに使わず参考のみ)
+- テスト: flock -w 1800 ~/workspace/.cargo-build.lock + CARGO_BUILD_JOBS=2 + scratch内プライベート CARGO_TARGET_DIR で cargo test -p fo3_physics b059 を実行 = 9 passed / 0 failed (40 filtered out)。終了後 target dir 削除済み
+- 警告: 触ったファイル (b059_* / lib.rs) の警告 0。fo3_physics の残警告は全て既存ファイル (mopp/assembler.rs, mopp/splitter.rs, stdcall_noops.rs) 由来で本統合とは無関係
+- コミット: aca8d3e "STEP2 B059: integrate Havok draft modules into fo3_physics (76 rows: 48 impl + 28 partial)" (ローカルのみ、pushなし)
+- 結果: 統合完了。76行が着地として数えられる

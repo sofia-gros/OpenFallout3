@@ -1,0 +1,81 @@
+     Locking 338 packages to highest compatible versions
+      Adding glam v0.29.3 (available: v0.30.10)
+      Adding wasm-bindgen v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro-support v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-shared v0.2.129 (available: v0.2.130)
+      Adding wgpu v24.0.5 (available: v30.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling rustversion v1.0.23
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+    Checking cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+    Checking simd-adler32 v0.3.10
+    Checking adler2 v2.0.1
+   Compiling thiserror v2.0.21
+    Checking miniz_oxide v0.9.1
+    Checking core_detect v1.0.0
+    Checking simdutf8 v0.1.5
+    Checking scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking glam v0.29.3
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Checking fo3_script v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_script)
+warning: value assigned to `ui_mode` is never read
+   --> crates/fo3_script/src/reatk_b141/m2_modes.rs:162:13
+    |
+162 |             ui_mode = st.saved_mode;
+    |             ^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+166 |         ui_mode = 3;
+    |         ----------- `ui_mode` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_script` (lib) generated 1 warning
+warning: variable does not need to be mutable
+   --> crates/fo3_script/tests/reatk_b141_tests.rs:209:9
+    |
+209 |     let mut p = |_: &mut ParamBag| true; // 既定 uiMode は抽出で上書きされる行: テストでは 0 を入れる
+    |         ----^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_script` (lib test) generated 1 warning (1 duplicate)
+warning: variable does not need to be mutable
+   --> crates/fo3_script/tests/reatk_b141_tests.rs:462:9
+    |
+462 |     let mut info = FormInfo { id: 7, field_1c: 55, ..Default::default() };
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: `fo3_script` (test "reatk_b141_tests") generated 2 warnings (run `cargo fix --test "reatk_b141_tests" -p fo3_script` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.66s

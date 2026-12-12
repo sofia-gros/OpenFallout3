@@ -1,0 +1,12 @@
+# S2-BATCH-PARTICLE-FIX-SCALEDTIME-2 Status
+- Task: verify repaired scaled-time fix on snapshot (commit 55852b7afc7cced33184e3ac95888d23bbd3ff3c, branch port/s2-w27) and flip exactly 1 ledger row on PASS.
+- Row: ledger-G069.tsv line 165, VA 00837940. Baseline field5=合格 count 160; expected post-flip 161.
+- Started: 2026-12-05 20:37 JST
+- State: CK PASS confirmed (S2-CK-PARTICLE-FIX-SCALEDTIME-2: cargo check -p fo3_render exit 0, blob 1015e2f5…94dc). UNPROVEN-MARKER GATE: only M1 modelled/disclosed hits in both RA records — accepted model per brief, non-blocking; first record's E1/E2/E3 resolved by second record PASS. Pre-edit read: line 165 field5 = 関数がない未実装, ledger 合格 count = 160 ✓ (matches baseline). Proceeding to PC snapshot build/test.
+- Machine: PC snapshot build/test (A:\tmp\s2snap-w27, target A:\tmp\s2t-snap-w27); VM for ledger/status.
+- State: DONE — PASS, row flipped.
+- Snapshot: HEAD verified = 55852b7afc7cced33184e3ac95888d23bbd3ff3c; git -c core.autocrlf=false archive -o A:\tmp\s2snap-w27.tar (exit 0), extracted to A:\tmp\s2snap-w27, all mtimes reset to now (2026-12-05 20:40:20 PC), target A:\tmp\s2t-snap-w27, CARGO_BUILD_JOBS=2, lock A:\tmp\s2batch-particle-scaledtime2.lock. Driver: A:\Project\openfo3-re\staging\s2scaledtime2-run.ps1; log copy: ~/workspace/openfallout3/step2-scratch-batch-scaledtime2/s2snap-w27-test.log.
+- TRIPWIRE: EXACT PASS — cargo test -p fo3_render exit 0: lib 53 passed / 0 failed; integration (shadow_stability.rs) 1 passed / 0 failed; doc-tests 0 passed / 1 ignored. Repair tests present and ok: nan_key_time_still_runs_the_transform, infinite_equal_key_times_yield_nan_not_lo, wrap_remainder_uses_single_precision_dividend.
+- Telemetry: before RAM free 20256 MB / 32690 MB total, A: free 64.8 GB, C: free 32.5 GB, GPU 1111 MiB / 8188 MiB, 0%; mid RAM free 19734 MB, A: 63.6 GB, C: 32.5 GB; after RAM free 19637 MB, A: 63.6 GB, C: 32.5 GB. Disk floors (>=30 GB) held throughout.
+- Flip list (this lane only): ledger-G069.tsv line 165, VA 00837940 — field 5 -> 合格, STEP2-FLIP record appended to field 8 (all other fields preserved).
+- Counts (this ledger only): pre-flip 合格 = 160, post-flip 合格 = 161. Verified by re-read after edit: line 165 f1=00837940, f5=合格.

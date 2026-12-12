@@ -1,0 +1,19 @@
+F 0 0 ??0NiProperty@@QAE@XZ
+F 1 0 ??2BSFadeNode@@SAPAXI@Z
+F 2 4 ?AppendString@FUN_00a81600_cls@@QAEXPAUNiArr@@@Z
+F 3 4 ?FUN_0096ad30@NiArr@@QAEXI@Z
+F 4 8 ?FUN_0096ae90@NiArr@@QAEXIPAPAX@Z
+F 5 0 ?FUN_00a5c200@RefCountedProperty@@QAEXXZ
+F 6 8 ?FUN_00a5d7a0@NiCullingProperty@@QAEXPAU1@AAUCloningProcess@@@Z
+F 7 4 ?FUN_00a5d7b0@BaseSave@fnv_00a815c0@@QAEXAAUNiStream@2@@Z
+F 8 4 ?FUN_00a62140@EqBase@fnv_00a9a5b0@@QAE_NPAUNiObject@2@@Z
+F 9 0 ?FUN_00a7d330@@YAPAXPAX@Z
+F 10 0 ?FUN_00a7d370@@YAPAXPBD_N@Z
+F 11 0 ?FUN_00aa13e0@@YAPAXI@Z
+F 12 4 ?LoadBinary@NiPropertyHelper@fnv_00a95190@@QAEXAAUNiStream@2@@Z
+D 1024 ?DAT_0109e274@@3HA
+D 2048 ?DAT_011f5ae0@@3PAXA
+D 3072 ?DAT_011f5ae8@@3UPropertyHolder@@A
+D 4096 ?DAT_011f5ae8@fnv_00a81590@@3PAUS_00a81590_Obj@1@A
+A bss 5120
+A tls 1024

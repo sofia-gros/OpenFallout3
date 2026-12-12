@@ -1,0 +1,3 @@
+F 0 0 ?FUN_00d21a60@@YAXPAXHH@Z
+A bss 1024
+A tls 1024

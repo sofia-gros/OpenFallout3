@@ -1,0 +1,150 @@
+# S2-NEXTWAVE-B102-DRAFT — STATUS: COMPLETE (draft body finished in scratch, fallback mode, VM-only)
+
+- Lane: S2-NEXTWAVE-B102-DRAFT (STEP2 draft-first, bundle B102 = 124 rows, all ledger-G344.tsv, canon src/staging/blk_00a20000_o2.cpp).
+- Extraction basis: typefamily.tsv bundle=B102 set extracted directly (124 rows); rows.json + traces.txt in ~/workspace/openfallout3/step2-scratch-nextwave-b102/. All 124 are family HAND, held column empty for all rows, no GEN-CLEAR rows — nothing excluded on those grounds, no named holds.
+- FALLBACK APPLIED: the exec result that created the local clone (vm-drafts/b102, branch nextwave-b102-draft created from BASE main da77641, identity set, origin removed) carried an execution-risk notice. Per the brief's scratch fallback clause, NO further work was done inside the clone (no edits/builds/git there). The draft body was completed as an independent crate in scratch and integration is left to the coordinator's finisher lane. Therefore: no commit hash (fallback).
+- Body: ~/workspace/openfallout3/step2-scratch-nextwave-b102/crate/ — src/lib.rs (V3/V4 common types) + a.rs..h.rs (all ≤108 lines) + tests/b102_tests.rs. Placement map: PLACEMENT.md in the same scratch dir (all modules → crates/fo3_gamebryo_core as b102_anim_a..h + lib.rs registration).
+- Unknown constants (the staging traces' global-constant tokens) and unmodelled callees were NOT invented: they are named seams (parameters / function pointers / closures), noted per row below.
+- Trace recovery: all traces came from the ledger canon_trace column; rows 348/349 have fragmentary/mismatched trace text in the staging file (see partial notes).
+- Tests (executed, output confirmed): `cargo check --tests` clean, then `cargo test` in the SAME flock acquisition per run; final run: **30 passed / 0 failed** (integration tests in tests/b102_tests.rs; lib/doc 0). Two initial test-expectation arithmetic errors in my own test literals were fixed (implementation matched the trace; re-ran full suite unfiltered). Warnings in touched files: **0** (cargo check/test output showed no warnings).
+- flock wait measurement: run1 total 483s (check failed on 1 borrow error after lock acquisition; the bulk was lock wait shared with other lanes), run2 total 351s, run3 total 85s. Lock-wait alone could not be separated from build time in the wrapped command; totals are recorded as measured. Private CARGO_TARGET_DIR was inside scratch and was deleted after the run. CARGO_BUILD_JOBS=2.
+- Mode: DRAFT-MAXIMIZATION — no RA call, no PASS self-certification.
+
+## Result totals (124 rows)
+- Implemented: **122**
+- Partial (core landed, remainder as named seam / fragmentary trace): **2** (G344:348, G344:349)
+- Named holds: **0**
+
+## Per-row table (all ledger-G344, module in scratch crate)
+### a.rs
+- 220 implemented — destroy_fixed_string_map (vtable token seam → remove-all seam → free seam → deleting&1 self-free seam)
+- 221 implemented — ptr_array_set_at (one-time sentinel init seam, max/count tracking vs sentinel, dec-ref/delete seam, inc-ref seam)
+- 226 implemented — fixed_string_equals (identity → null reject → byte compare)
+- 229 implemented — alloc_color_key_array (alloc seam, cookie count, construct seam per element)
+- 230 implemented — records_equal (floats-equal gate, then m_04 compare; also covers 257 and the fragment of 348)
+- 231 implemented — copy_float4
+- 232 implemented — interp_from_pairs (seam arg order a, b[1], b[3], c[1], c[2])
+- 234 implemented — insert_bez_float_key (find seam, split copy, interp seam, zero tangents, neighbour retangent seam)
+- 235 implemented — load_float_keys (per key: body → forward tangent → backward tangent)
+- 236 implemented — apply_anim_to_target (callback seam → apply seam order)
+- 237 implemented — register_key_table_linear (7 slots, last = 0)
+- 238 implemented — copy_record_16 (13 words + 3-word tail)
+- 239 implemented — bez_key_equal (base gate; value/in/out/TCB equality)
+- 240 implemented — allocate_elem64_array
+- 249 implemented — default_vec4 ((1,0,0,0) set-then-copy)
+- 253 implemented — copy_blk36 (m_00, m_04, m_14 only)
+- 274 implemented — copy_float2
+- 279 implemented — copy_blk16 (m_00, m_04 only)
+- 280 implemented — zero_point_tokens (3 token words via seam)
+- 282 implemented — key_value_diff (k1 − k0)
+- 319 implemented — copy_small_record (f, c)
+- 321 implemented — clear_quat (w=z=y=x=0 order)
+- 329 implemented — key415_diff (a − b)
+- 331 implemented — copy_f00_tail
+### b.rs
+- 241 implemented — evaluate_cubic_key (Horner: value + (B + (C + coef·t)·t)·t)
+- 242 implemented — tcb_direction_eval (two constant seams)
+- 243 implemented — angle_offset_eval (deg/tcb constant seams, transform[10..16])
+- 244 implemented — compute_tcb_tangents (flat 16-float stride model reproducing the trace offsets; two constant seams)
+- 245 implemented — load_bez_pos_keys (body → in-tan → out-tan order)
+- 246 implemented — save_key_array (apply → color0 → color1 order)
+- 247 implemented — insert_tcb_pos_key (split copy, pos seam, zero-point token for in/out, per-component retangent seam, full recompute seam)
+- 248 implemented — register_curve_table_bez (7 tokens in trace order)
+- 250 implemented — call_target_with_callback (callback → target+4 method order)
+- 251 implemented — sample_keyed_vec4 (empty → default token seam; before-first / after-last clamps; interp seam)
+- 252 implemented — fix_rotation_keys (pairwise Fix pass, then X clamp to [-1,1])
+- 254 implemented — spawn_target_offsets (4, 0x14, 0x14, 4)
+- 255 implemented — build_rotation_tangents (count<2 no-op; first/middle/last via seam)
+- 256 implemented — apply_to_elements (0x24 stride)
+- 258 implemented — store_global_byte (token seam)
+- 259 implemented — register_curve_ops (6 tokens, 7th = 0)
+- 260 implemented — sample_bool_key (empty → token seam; clamps; interp seam)
+- 261 implemented — call_inner_with_callback (callback → inner method order)
+- 262 implemented — sample_color_key (empty → token seam; clamps; interp seam)
+### c.rs
+- 263 implemented — init_object_offsets (Vec4 zero + offset clear list in trace order)
+- 264 implemented — euler_angles (missing channel → 0, else interp seam)
+- 265 implemented — compare_blocks (cnt→idx→pointB per group, compare-table seam)
+- 266 implemented — copy_key_data (counts/types copy, create seam + per-element copy seam)
+- 267 implemented — dispatch_entry_callbacks (non-zero targets only)
+- 268 implemented — update_array_elements (lazy init, per-element update seam, tail zeroing)
+- 269 implemented — load_key_data (version < 0x0A010068 skip; count → type → size-table/create seams)
+- 270 implemented — read_block_entries (count → type → loader seam per group)
+- 271 implemented — read_blocks (0x48 stride repetition)
+- 272 implemented — interpolate_quaternion (right·t + left·(1−t))
+- 273 implemented — apply_to_entries20 (20-byte stride)
+- 275 implemented — interp_point_y (seam (s, a.y, b.y))
+- 276 implemented — create_initialized_elems (create + Init(x) per element)
+- 277 implemented — write_entries (per-entry flag write seam)
+- 278 implemented — insert_float_key (8-byte element insert variant)
+- 281 implemented — lerp_v3 (to·t + from·(1−t))
+- 283 implemented — create_vertex_records (create + init seam per element)
+- 284 implemented — apply_to_entry_list
+- 285 implemented — insert_lin_pos_key (split copy, pos seam)
+- 286 implemented — register_key_table_lin (7 tokens)
+- 287 implemented — forward_offsets (+4, +4 forwarding)
+### d.rs
+- 288 implemented — copy_float_block (18 floats in trace order)
+- 289 implemented — is_light_equal (base gate; dimmer/params/colors/vector)
+- 290 implemented — allocate_bezier_keys
+- 291 implemented — cubic_poly (nested Add/Scale Horner)
+- 292 implemented — interpolated_position (pos + (velA·2 + velB·3t)·t)
+- 293 implemented — compose_from_transform (deg/tcb constant seams)
+- 294 implemented — tcb_tangents_v3 (TCB coefficients, adjustment 2/(before+after), per-side scaling)
+- 295 implemented — build_position_spline (mirrored ends via 294, then outgoing/incoming recompute 3·Δ − (2·bwd + fwd) etc.)
+- 296 implemented — insert_bez_pos_key (split copy, pos seam, in-tangent zeroed only per trace, sort seam)
+- 297 implemented — load_object3 (base → 3 value reads)
+- 298 implemented — save_key (apply → Y → Z → scalar)
+- 299 implemented — allocate_element76 (0x4c stride init)
+- 300 implemented — save_repeated (0x4c stride, count=0 no-op)
+- 301 implemented — copy_record_bbf (all 7 fields)
+- 302 implemented — spawn_target_offsets2 (4, 0x20, 0x30, 4)
+- 303 implemented — bez_rot_key_equal (base gate; 3 values + in/out quat equality)
+- 310 implemented — copy_float7
+- 311 implemented — interp_shape (seam arg order input, left.start, left.extent, right.start, right.end)
+- 312 implemented — allocate_elem28_array
+- 313 implemented — tcb_tangents_scalar (half/adj constant seams)
+- 314 implemented — build_scalar_spline (mirrored ends, time-delta lengths for middle)
+- 315 implemented — load_object_fields3 (base → 3 reads)
+- 316 implemented — save_object_fields3 (base → 3 writes)
+### e.rs
+- 304 implemented — tcb_rot_tangents (quat conj/mul/log/exp seams; both f evaluations and Exp(0.5·…) order preserved)
+- 305 implemented — process_rot_key_array (count<2 exit; pre-process → first → middle → last order)
+- 306 implemented — save_extra_fields (base → 3 fields)
+- 307 implemented — load_obj_fields (apply → 3 fields)
+- 308 implemented — load_entries (64-byte stride repetition)
+- 309 implemented — extended_record_equal (record gate; 5 fields)
+- 317 implemented — allocate_keyframe_elements (create + init seam per element)
+- 318 implemented — write_objects (0x1c stride, count=0 exit)
+- 320 implemented — select_byte_by_threshold (<1.0 → first)
+- 323 implemented — select_float_by_threshold (<1.0 → a)
+- 324 implemented — allocate_arr8_array
+- 325 implemented — insert_key_pair (8-byte insert variant, via insert_float_key)
+- 327 implemented — allocate_temp_array
+- 328 implemented — select_key_vec (<1.0 → A else B, component copy)
+- 330 implemented — insert_position_key (16-byte insert variant, via insert_lin_pos_key)
+- 332 implemented — select_payload_by_threshold (<1.0 → A else B)
+- 333 implemented — apply_to_entries14 (0x14 stride)
+### f.rs
+- 334 implemented — release_holder (release → text−8 decrement when ≠ sentinel → release again, per trace's double processing)
+- 336 implemented — cross_fade_forward (5-arg forwarding)
+- 337 implemented — clear_map_entries (per-entry release + tail zero, then holder clear → remove-all)
+- 338 implemented — scan_entries (non-zero targets only, filter value passed)
+- 339 implemented — release_refs_pair (p1 then p0; dec seam → vtable-delete seam)
+- 340 implemented — release_and_reset (p0 → clear, p1 → clear, p2=0, b3 token seam, b4=0xff)
+- 341 implemented — init_with_same_token (same token ×5 forwarding)
+- 342 implemented — invert_transform (sentinel → default token seam; else reciprocal / conjugate seam / negated pos; pos branch keys on pos.x only per trace)
+- 343 implemented — init_object (base seam + 8 token fields via seam, item array when count>0)
+- 344 implemented — scale_vec4 (all 4 components × scale)
+- 345 implemented — create_controller (alloc seam result)
+- 346 implemented — forward_v40 ((0, a1, a2, 1) forwarding)
+- 347 implemented — create_float_interpolator (alloc seam; None on failure)
+- 350 implemented — accumulate_anim_sink (arg overwritten to 4, fn seam result added to sink accumulator)
+- 351 implemented — call_anim_callback (out=4 convention in seam, result added to array length, returned)
+- 353 implemented — sample_length (codec or (0,0,0); convert seam; sqrt of squared sum)
+- 354 implemented — update_if_flagged (bit0 → write accumulated seam value, clear bit0)
+### g.rs
+- 348 PARTIAL — symbol is a floats-equal function but the staging trace text is fragmentary and duplicates the record-equality body; landed as floats_equal (slice equality) + records_equal (230). Reason: trace does not determine the elementwise comparison body beyond the fragment; not invented.
+- 349 PARTIAL — symbol is the key-index search but the staging trace text is the TCB position insertion body; landed as find_key_index (sorted binary search/insert position) + the insertion body itself at 247 (insert_tcb_pos_key). Reason: the two halves come from mismatched trace text; each half is implemented, their binding is a seam for the verification phase.
+### h.rs
+- (helper only: table_slots_filled — no queue row)

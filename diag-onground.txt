@@ -1,0 +1,106 @@
+===== CLASS .?AVbhkCharacterStateOnGround@@
+string hits: [010605e8]
+type descriptor candidate @ 010605e0
+  ref @00ee5e40 COL@00ee5e34 sig=0 offset=0
+  VTABLE @ 00e7c724 (COL ptr at 00e7c720)
+    slot 0 -> 0x96bc60 FUN_0096bc60
+    slot 1 -> 0x901e20 FUN_00901e20
+    slot 2 -> 0x901e70 FUN_00901e70
+    slot 3 -> 0x887da0 FUN_00887da0
+    slot 4 -> 0x96aaf0 FUN_0096aaf0
+    slot 5 -> 0x96ab00 FUN_0096ab00
+    slot 6 -> 0x8dae70 FUN_008dae70
+    slot 7 -> 0x8dae70 FUN_008dae70
+  --- slot1 getType? @ 00901e20 fn=FUN_00901e20 entry=00901e20
+
+void __thiscall FUN_00901e20(int *param_1,int *param_2)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_0097ee70(param_1,param_2,0);
+  if (iVar1 == 0) {
+    (**(code **)(*param_2 + 4))(0,4,param_1);
+    iVar1 = 0;
+  }
+  (**(code **)(*param_1 + 8))(param_2,iVar1);
+  (**(code **)(*param_2 + 0x18))();
+  return;
+}
+
+
+  --- slot2 update? @ 00901e70 fn=FUN_00901e70 entry=00901e70
+
+void __thiscall FUN_00901e70(undefined4 param_1,undefined4 param_2,int param_3)
+
+{
+  if (param_3 != 0) {
+    FUN_0097edb0(param_1,param_3,param_2,0);
+  }
+  return;
+}
+
+
+  --- slot3 change? @ 00887da0 fn=FUN_00887da0 entry=00887da0
+
+undefined4 FUN_00887da0(void)
+
+{
+  return 0;
+}
+
+
+  ref @00ee5e70 COL@00ee5e64 sig=15488740 offset=15488664
+===== CLASS .?AVbhkCharacterStateInAir@@
+string hits: [01060570]
+type descriptor candidate @ 01060568
+  ref @00ee5d38 COL@00ee5d2c sig=0 offset=0
+  VTABLE @ 00e7c6a4 (COL ptr at 00e7c6a0)
+    slot 0 -> 0x96bc60 FUN_0096bc60
+    slot 1 -> 0x901e20 FUN_00901e20
+    slot 2 -> 0x901e70 FUN_00901e70
+    slot 3 -> 0x802330 FUN_00802330
+    slot 4 -> 0x96aaf0 FUN_0096aaf0
+    slot 5 -> 0x96ab00 FUN_0096ab00
+    slot 6 -> 0x8dae70 FUN_008dae70
+    slot 7 -> 0x8dae70 FUN_008dae70
+  --- slot1 getType? @ 00901e20 fn=FUN_00901e20 entry=00901e20
+
+void __thiscall FUN_00901e20(int *param_1,int *param_2)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_0097ee70(param_1,param_2,0);
+  if (iVar1 == 0) {
+    (**(code **)(*param_2 + 4))(0,4,param_1);
+    iVar1 = 0;
+  }
+  (**(code **)(*param_1 + 8))(param_2,iVar1);
+  (**(code **)(*param_2 + 0x18))();
+  return;
+}
+
+
+  --- slot2 update? @ 00901e70 fn=FUN_00901e70 entry=00901e70
+
+void __thiscall FUN_00901e70(undefined4 param_1,undefined4 param_2,int param_3)
+
+{
+  if (param_3 != 0) {
+    FUN_0097edb0(param_1,param_3,param_2,0);
+  }
+  return;
+}
+
+
+  --- slot3 change? @ 00802330 fn=FUN_00802330 entry=00802330
+
+undefined4 FUN_00802330(void)
+
+{
+  return 2;
+}
+
+
+  ref @00ee5d68 COL@00ee5d5c sig=15488740 offset=15488664

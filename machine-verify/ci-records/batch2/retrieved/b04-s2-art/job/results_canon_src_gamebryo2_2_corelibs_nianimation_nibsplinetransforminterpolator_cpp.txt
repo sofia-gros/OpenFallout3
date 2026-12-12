@@ -1,0 +1,83 @@
+HDR bss=10240 tls=1024 regions=4 snap=6298640
+ROW 00a4fde0 関数がない未実装
+CASE 00a4fde0_0 target=00a4fde0 cw=007f
+RET eax=00000004 edx=00000000
+TIME 00a4fde0_0 call_ns=700 case_ns=2281400
+ENDCASE
+CASE 00a4fde0_1 target=00a4fde0 cw=007f
+RET eax=00000003 edx=00000000
+TIME 00a4fde0_1 call_ns=300 case_ns=331900
+ENDCASE
+CASE 00a4fde0_2 target=00a4fde0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00a4fde0_2 call_ns=300 case_ns=310900
+ENDCASE
+CASE 00a4fde0_3 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_3 call_ns=300 case_ns=309800
+ENDCASE
+CASE 00a4fde0_4 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_4 call_ns=400 case_ns=352200
+ENDCASE
+CASE 00a4fde0_5 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_5 call_ns=300 case_ns=312800
+ENDCASE
+CASE 00a4fde0_6 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_6 call_ns=200 case_ns=320000
+ENDCASE
+CASE 00a4fde0_7 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_7 call_ns=300 case_ns=310600
+ENDCASE
+CASE 00a4fde0_8 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_8 call_ns=200 case_ns=346200
+ENDCASE
+CASE 00a4fde0_9 target=00a4fde0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fde0_9 call_ns=200 case_ns=310200
+ENDCASE
+ROW 00a4fe20 関数がない未実装
+CASE 00a4fe20_0 target=00a4fe20 cw=007f
+RET eax=00000003 edx=00000000
+TIME 00a4fe20_0 call_ns=300 case_ns=316900
+ENDCASE
+CASE 00a4fe20_1 target=00a4fe20 cw=007f
+RET eax=00000003 edx=00000000
+TIME 00a4fe20_1 call_ns=300 case_ns=310100
+ENDCASE
+CASE 00a4fe20_2 target=00a4fe20 cw=007f
+RET eax=00000003 edx=00000000
+TIME 00a4fe20_2 call_ns=300 case_ns=309500
+ENDCASE
+CASE 00a4fe20_3 target=00a4fe20 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fe20_3 call_ns=300 case_ns=310400
+ENDCASE
+CASE 00a4fe20_4 target=00a4fe20 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fe20_4 call_ns=300 case_ns=310400
+ENDCASE
+CASE 00a4fe20_5 target=00a4fe20 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fe20_5 call_ns=200 case_ns=312000
+ENDCASE
+CASE 00a4fe20_6 target=00a4fe20 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fe20_6 call_ns=200 case_ns=310000
+ENDCASE
+CASE 00a4fe20_7 target=00a4fe20 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fe20_7 call_ns=300 case_ns=311300
+ENDCASE
+CASE 00a4fe20_8 target=00a4fe20 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fe20_8 call_ns=300 case_ns=348100
+ENDCASE
+CASE 00a4fe20_9 target=00a4fe20 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4fe20_9 call_ns=200 case_ns=310600
+ENDCASE

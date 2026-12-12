@@ -1,0 +1,14 @@
+# S2-TESOBJREFR-FIX-DEBUGSTR — fix ledger-G051 line 96, VA 008f9fc0 (collect_world_object_debug_strings)
+
+- Done 2026-12-05 JST. PC implementation lane.
+- **Commit: eadebd7** on A:\Project\openfo3-s2-w23 (branch port/s2-w23), parent b835b87. Local only, no push. Row fixed: ledger-G051 line 96, VA 008f9fc0, port `collect_world_object_debug_strings` in crates/fo3_physics/src/refr_runtime.rs. NO ledger edits (flip is the coordinator's, on re-audit).
+- Pre-checks: worktree HEAD verified = b835b87 before editing; the function's body matched the RA-proved shape exactly (FIX2 had not touched it); tree clean before and after.
+- Change (only this function): the guarded shape branch now builds buf exactly as before (`format!("{}: 0x{:8X}", type_name, shape_id)`, canon "%s: 0x%8X" @0x00e34360) and appends the MakeDebugLine composition `format!("Shape = {buf}")` — canon builder 0x847e70, label "Shape" @0x00df4350, format "%s = %s" @0x00e23618 — instead of pushing buf alone. Element order unchanged: BaseDebugInfo first, header line second, helper Fill unconditional third, guarded shape line last. Doc comment updated to state the exact element form. No existing MakeDebugLine-equivalent helper exists in refr_runtime.rs (grepped: no debug_line/make_debug builder), so the composition is inline in the branch, mirroring canon's two steps (buf, then label composition).
+- Test: new integration test crates/fo3_physics/tests/world_object_debug_strings_test.rs (2 tests) pinning the full line sequence for a fixture object — with shape: ["base-info", "--- header ---", "body-debug:42", "Shape = bhkBoxShape: 0x    1A2B"] (exact string incl. %8X width-8 space padding); without shape: first three lines only.
+- Baseline BEFORE edit (PC, CARGO_TARGET_DIR=A:\tmp\s2t-w23, CARGO_BUILD_JOBS=2, cargo test -p fo3_physics): 4 passed / 0 failed (3 lib unit + 1 cell_unload integration). Expected delta stated before the after-run: +2 new tests, nothing else changed.
+- After edit: **6 passed / 0 failed** (3 unit + 1 cell_unload + 2 new debug-strings), EXIT=0 — exactly the expected delta. Logs: A:\Project\openfo3-re\staging\s2dbg-baseline.log / s2dbg-after.log.
+- Process-list check before commit: one cargo.exe on the PC belonged to another lane (`test -p fo3_esm`, started 20:10); this lane's runs had finished (EXIT=0). Commit proceeded (git only, no build contention).
+- Minor canon item knowingly left unexpressed (not a fail basis per RA): sprintf_s 0x80 bound on buf — the port's format! remains unbounded, same as before this fix.
+- Out of scope, untouched, stay pending: 008fb600 (G051:97), 009261e0 (G051:130).
+- Flagged project output: none encountered.
+- Scratch: ~/workspace/openfallout3/step2-scratch-tesobjrefr-fix/ (run_tests.cmd, edit script, file copies). Staged PC scripts: A:\Project\openfo3-re\staging\s2dbg_run_tests.cmd, s2dbg_edit.py.

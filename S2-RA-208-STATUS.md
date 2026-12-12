@@ -1,0 +1,12 @@
+# S2-RA-208 STATUS — 独立再照合 004f9c50 / vv-202 crate m07.rs::set_animation
+- 開始/完了: 2026-12-08 16:24–16:37 JST
+- 判定: **MISMATCH**（差異1件、下記 M1。その他 D1–D6 の実質・数値裏付け・hold 5件は検証合格）
+- バイナリ md5: cca1519163124089e768cfe336c416a5 ✓ 自分で md5sum（playercam-work/Fallout3.exe）
+- 正典: f3blk_004e0000_o2.cpp 行27518–28572 = 1055行を自分で切出し（ra-208/canon_mine.txt）、VV-202コピーと完全一致。プリアンブル inline 群も読了。
+- バイナリ: 自前 objdump 0x004f9c50–0x004fa540（ra-208/disasm_mine.txt, 720行）。数値裏付け全件自前確認: DAT_00db7260（file off 0x9b5c60）= ffff7fff (-FLT_MAX)、FUN_00462020 第3引数 -1.0f（VA 0x00db38b8, off 0x9b22b8, 000080bf; 呼出 0x004f9f08、第2引数 fldz 0.0f）、DAT_00f5aca0→"Idle"(0x00de249c)/DAT_00f5ace8→"SpecialIdle"(0x00de2fac)、Anim 割当 push 0x130=304（0x004f9dc4/0x004f9fa2）、buffer push 0x104=260（0x004f9ec2）、"##LightOff"0x00dce418/"##LightOn"0x00dce40c、"Skeleton"0x00db4ab4、FUN_004e7230 比較相手 0.0f（0x00eaad58）。正典とバイナリの食い違いなし。
+- M1（MISMATCH 理由）: vv-202/crate/src/m07.rs:137、default_block の base_check 節で、正典の唯一の呼出 FUN_0044dc70(this, open, 1)（正典ファイル行28390、バイナリ呼出 0x004fa1cb・結果格納 0x004fa1d3）に対応する "activate_check:{open}" に加え、activated_result が真のとき正典に存在しない追加イベント "activate" を発行する。対応する呼出・ストアは正典にもバイナリにも無い。修正: 当該 if ブロック（3行）を削除し activated = s.activated_result のみ残す。t07 に "activate" を参照するテストは無く、削除してもテスト変更不要（自作 mutant RA-A で削除→t07 31/31 全通過を確認＝テストでは弁別不能、判定根拠は要素トレース）。
+- テスト再実行（自前コピー、flock/CARGO_BUILD_JOBS=2/専用target、終了後削除）: クレート全体 **130 passed / 0 failed**（t07=31/31）— VV-202 の主張と一致（ra-208/test_mine.log）。初回29/31の期待列付け忘れ申告は、最終期待列の find_manager 位置がバイナリ 0x004fa112 の FUN_00424d50 呼出位置と一致することから「正典に合わせた修正」と判断。
+- 自作 mutant: RA-A（activate 削除）→ 31/31（上記）。RA-B（SetDrawn 無条件化）→ 30 passed/1 failed（set_drawn_only_when_drawn_check_true）で弁別 ✓。VV-202 mutant A–D ログも主張どおり確認。
+- UB hold 見解: H1–H4 は正典/バイナリで実際に UB と確認し妥当（H1: 0x004f9d93–97 で actor ローカルを ecx に無条件 call 0x006f6cc0、actor は 0x004f9d1d–25 で null になり得る。H2: 0x004fa4f6–4fd で FUN_00424eb0 結果へ null/IsNode 検査なしに直接 call 0x008264c0。H3: GetModelPathInline が null を返し得て strrchr（0x004f9d54）にそのまま渡る。H4: 0x004fa272–298 で sequences38[0] を無検査で参照し [ebp+0x48] へ書込み。いずれもモデルの代替動作は定義済み経路に影響しない）。H5 は厳密には UB でなく MSVC strcpy_s の制約ハンドラ挙動（環境依存）— 分類語の訂正のみ、hold 結論は妥当。
+- 訂正（判定外）: D1 の「全呼出 seam を発行」は言い過ぎ。FUN_0044dba0（base_check）、FUN_00464330 の呼出自体（失敗ログのみ）、FUN_006f7110（drawn_check）、FUN_006f6c70（equip_flag は proc_equip 値へ畳込み）、FUN_0076cd20、IsNode 変換、SetLights 内 FUN_00aab350 検索（light イベントはノード有無無条件）はフィールド畳込みでイベント化されていない。ただし結果・後段への位置と効果は正典どおりにモデル化されているため差異とは数えない。
+- 台帳フリップなし。PC未接触。鍵素材未接触。/tmp不使用。

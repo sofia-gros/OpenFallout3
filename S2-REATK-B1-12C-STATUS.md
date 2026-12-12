@@ -1,0 +1,17 @@
+# S2-REATK-B1-12C STATUS
+- Start: 2026-12-07 01:30 JST. VM only.
+- Target: named_holds.tsv band body_lines 251-500 = 35 rows.
+- Overlap check (mechanical): band VAs vs drafted.tsv of parent (13), 12a (69), 12b (58), b2 dir (no drafted.tsv) -> overlap 0.
+- Volume rule: smallest-first cumulative: 34 rows = 10,670 body lines (<= ~11,000). Remaining 1 row returned as named hold: 00513570 (476 lines) -> for B1-12c2.
+- Resume point 1: MAPPING derivation table written before tests.
+- Test-expectation-caused re-acquisition: (to fill at end)
+- flock waits: (to fill)
+- Resume point 2: all 7 modules drafted (cond_a/b/c, parse, records, world, misc; each <400 lines, max 124).
+- Intermediate checkpoint (Window 121): cargo check --offline --tests inside single flock -> green on first acquisition (warnings only, trace-faithful assignments). Type-error re-acquisitions: 0.
+- Final: cargo test --offline -> 34 passed / 0 failed (test.log line: "34 passed; 0 failed"). One extra re-run after removing a forbidden identifier from a comment (naming-rule fix, not a type/test failure); final run green.
+- Test-expectation-caused re-acquisition: NONE (no expectation was changed after tests were written; derivation table self-verified beforehand incl. element-size arithmetic: Pair 8B=2xf32, Legacy 32B, Data 40B, grass samples 9xf32, coord shifts).
+- flock waits (scratch flock.log): run1 check 0s, run2 test 0s, run3 final test 38s (16:34:52 -> 16:35:30).
+- Naming grep: FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ over own .rs files = 0 hits (grep exit 1). No coincidental-match judgments needed.
+- Private CARGO_TARGET_DIR under scratch deleted after use.
+- Drafted: 34 rows, 10,670 body lines. Returned hold: 00513570 (476) -> named_holds_return.tsv for B1-12c2.
+- Seams/UB notes: all in MAPPING.md (incl. 0050fa70 null-process deviation, 005190a0 splice modelling, 00503ea0 load-return seam modelled true).

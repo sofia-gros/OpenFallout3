@@ -1,0 +1,45 @@
+# S2-BATCH-F3BLK-CA-45 status — PC batch verification + ledger flip for CA-45
+
+- Lane: S2-BATCH-F3BLK-CA-45, PC batch (snapshot build + scoped test + flip only on exact tripwire).
+- Scope: 25 Setting-initializer rows, ledger-S026 lines 1103–1127.
+- Baseline commit: 382927e32ff9886e49e8fab94f97b3bfabd496f8 on PC worktree A:\Project\openfo3-s2-w05.
+- Evidence chain (on record, not re-run): Implementation S2-F3BLK-CA-45 @ that commit; RA S2-RA-F3BLK-CA-45 PASS 25/25; CK S2-CK-F3BLK-CA-45 PASS (VM cargo check); VM test record fo3_ui 131 passed / 0 failed.
+- Tripwire: fo3_ui 131 passed / 0 failed EXACTLY in snapshot build. 129/0 = stale binary, do not flip. Any other count/failure = do not flip.
+- Ledger baseline (coordinator-measured, verified by this lane pre-edit): ledger-S026 = 1,100 合格. Post-flip target: 1,125 (+25).
+- Stage: started 2026-12-05 13:43 JST — status written, RA gate + baseline check in progress.
+- UNPROVEN-MARKER GATE: PASS — grep of RA record for all listed markers returned NO hits. RA seams (shared collection buckets/vtable, 0x53-gate) are explicitly judged NON-BLOCKING with reasons; do not block per standing rule.
+- Ledger pre-edit count verified by this lane: 1,100 合格 (matches coordinator baseline).
+- Lock: A:\tmp\s2snap-w05.batch-ca45.lock written by this lane (no other lane lock present).
+- Telemetry (windowless, pre-build): RAM 49.6% used, GPU temp 44 C (nvidia-smi), A: free 109 GB, C: free 31.1 GB — both above 30 GB floor.
+- Running: snapshot driver PID 25556 on PC since ~13:47 JST — git archive of 382927e into A:\tmp\s2snap-w05, mtimes reset to now, CARGO_TARGET_DIR=A:\tmp\s2t-snap-w05, CARGO_BUILD_JOBS=3, cargo check -p fo3_ui then cargo test -p fo3_ui; logs A:\tmp\batch-ca45-*.log.
+- SNAPSHOT BUILD RESULT: archive exit=0, extracted, mtimes reset, cargo check -p fo3_ui exit=0, cargo test -p fo3_ui exit=0. Test log shows fresh `Compiling fo3_ui v0.1.0 (A:\tmp\s2snap-w05\crates\fo3_ui)`.
+- TRIPWIRE: PASS EXACT — fo3_ui total 131 passed / 0 failed (128 lib unittests + 1 golden_formulas + 2 golden_real_data + 0 doc/other). Not the 129 stale-binary signature.
+- FLIP DONE: ledger-S026 lines 1103–1127, field 5 only, set to 合格. All 8 fields preserved on all 25 rows; no other rows touched. Pre-edit count 1,100 → post-edit count 1,125 (+25). (This lane's own flip list only; no cumulative totals recorded.)
+- Flip list (ledger line — object VA from RA record):
+  - 1103 — 0x00cb9eb0 (obj 0x00f617fc)
+  - 1104 — 0x00cb9f10 (obj 0x00f61808)
+  - 1105 — 0x00cb9f70 (obj 0x00f61814)
+  - 1106 — 0x00cb9fd0 (obj 0x00f61820)
+  - 1107 — 0x00cba030 (obj 0x00f6182c)
+  - 1108 — 0x00cba090 (obj 0x00f61838)
+  - 1109 — 0x00cba0f0 (obj 0x00f61844)
+  - 1110 — 0x00cba150 (obj 0x00f61850)
+  - 1111 — 0x00cba1b0 (obj 0x00f6185c)
+  - 1112 — 0x00cba210 (obj 0x00f61868)
+  - 1113 — 0x00cba270 (obj 0x00f61874)
+  - 1114 — 0x00cba2d0 (obj 0x00f61880)
+  - 1115 — 0x00cba330 (obj 0x00f6188c)
+  - 1116 — 0x00cba390 (obj 0x00f61898)
+  - 1117 — 0x00cba3f0 (obj 0x00f618a4)
+  - 1118 — 0x00cba450 (obj 0x00f618b0)
+  - 1119 — 0x00cba4b0 (obj 0x00f618bc)
+  - 1120 — 0x00cba510 (obj 0x00f618c8)
+  - 1121 — 0x00cba570 (obj 0x00f618d4)
+  - 1122 — 0x00cba5d0 (obj 0x00f618e0)
+  - 1123 — 0x00cba630 (obj 0x00f618ec)
+  - 1124 — 0x00cba690 (obj 0x00f618f8)
+  - 1125 — 0x00cba6f0 (obj 0x00f61904)
+  - 1126 — 0x00cba750 (obj 0x00f61910)
+  - 1127 — 0x00cba7b0 (obj 0x00f6191c)
+- Lock removed: A:\tmp\s2snap-w05.batch-ca45.lock deleted and verified absent.
+- Stage: COMPLETE 2026-12-05.

@@ -1,0 +1,21 @@
+# S2-REATK-B1-14-FIN STATUS
+開始 2026-12-07 01:55 JST / VM only / B1-14 (f3blk_00560000, 第1群 18 VA, drafted.tsv 18行)
+- オーナー事前承認: ワークツリーでの git/ビルド/テスト承認済み (2026-11-26 恒常, 2026-12-06 11:48)。止まらず完走。
+- [x] 入力確認: scratch step2-scratch-reatk-b1-560000 (measured_a/b/c.rs, tests_a/b.rs, test.log 17 passed/0 failed), PLACEMENT.md 確認
+- [x] clone確認: vm-drafts/reatk-b1-560000, branch reatk-b1-560000, HEAD da77641, clean, identity 設定済み
+- [x] 禁止識別子 grep (統合前): FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ = 0件 (16進アドレスコメントは証拠として除外対象外=違反でない)
+- 配置方針 (PLACEMENT.md が権威): measured_a 全体→fo3_gamebryo_core。measured_b: phantom(00574340/0056c6e0)→fo3_physics、queue(0057f120)/route(005678d0)/list(00565120)→fo3_gamebryo_core。measured_c: compare/group/topic系(00563d20/00565aa0/0056fdc0/00570f30/00565360)→fo3_ui、decal(00569f30)→fo3_physics、height(00571ff0)→fo3_navigation。各クレート src/reatk_b1_560000/ サブディレクトリに配置し lib.rs 登録。分割は原本の連続行範囲のバイト抽出とし、再結合が原本とバイト同一になることを検証する。テストも同様にクレート別へ分割配置 (計17件 = scratch 17件)。
+- 段階: 配置中
+- [x] 配置完了: 14ファイル配置 (mod.rs新規4 + measured_a 全体バイト同一 cmp OK sha256 9064c1d0… + measured_b/c は PLACEMENT 振分で連続行範囲抽出、再結合が原本とバイト同一を assert 検証 + テスト5ファイルも行範囲抽出で再結合バイト同一)。lib.rs 4クレートへ `pub mod reatk_b1_560000;` 登録。配置後も禁止識別子 grep 0件。
+- [x] コミット1 (配置): 18c9eb5
+- [x] コミット2 (調整・パス書き換え別コミット): f0a0ea8 — テスト5ファイルの use 行のみ: crate::measured_*::* → fo3_gamebryo_core/fo3_physics/fo3_ui/fo3_navigation::reatk_b1_560000::measured_*::* (gamebryo tests_b と ui/nav tests_c は未使用の measured_c 参照を除去)。ソース本体には crate:: 参照なし (PLACEMENT.md 記載どおり) のため書き換えなし。新規 mod.rs 4件は配置コミット側 (モジュール宣言のみ、全て開示済み)。
+- [ ] Cargo.lock: クローンに無し → 兄弟 B009 の生成済み Cargo.lock を一時コピー (使用後削除)
+- 段階: テスト実行中
+- [x] テスト (試行1回で全緑、再試行なし): flock REQ 2026-12-06 16:56:50 UTC、取得は .fin-target 生成時刻 16:58:10 UTC から flock 待ち約80秒、全完了 17:00:59 UTC。check は4クレート全て exit 0 (cargo check --offline --tests -p <crate>)、test も全て exit 0。ログ: S2-REATK-B1-14-FIN-test.log (件数はログ出力行からのみ集計)
+  - fo3_gamebryo_core: 1022 passed / 0 failed (1013+6+3+0) — 自レーン分 9 (tests_a 6 + tests_b 3)
+  - fo3_physics: 45 passed / 0 failed (40+1+2+2+0) — 自レーン分 2 (phantom_filters, decal)
+  - fo3_ui: 458 passed / 0 failed (450+1+2+5+0) — 自レーン分 5
+  - fo3_navigation: 9 passed / 0 failed (8+1+0) — 自レーン分 1 (height_q)
+  - 自レーン合計 17 passed = scratch test.log の 17 passed と一致
+- [x] 後片付け: 一時 Cargo.lock (B009からコピー) 削除、.fin-target 削除、git status clean
+- 完了: 配置コミット 18c9eb5 + 調整コミット f0a0ea8。push なし (ローカルコミットのみ)

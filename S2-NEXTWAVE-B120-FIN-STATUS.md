@@ -1,0 +1,18 @@
+# S2-NEXTWAVE-B120-FIN STATUS (FIN3, VMのみ)
+- 開始 2026-12-06 17:30 JST / 事前承認: 恒常承認済み作業。実行リスク通知等で停止しない。
+- 対象: B120-DRAFT 本体179行分 (実装179 / named-hold160は対象外)。scratch=step2-scratch-nextwave-b120/crate、配置先=fo3_ui、作業クローン=vm-drafts/b120 (branch nextwave-b120-draft, base da77641, 無変更を確認)
+- PCアクセスなし / 台帳TSV書換・flipなし / pushなし
+- 進行: 調査中
+- grep検査: scratch crate/src+tests を `FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_` で grep → 0件 (追加で大文字小文字不問 fun_/dat_/cls_/globalobjecto2 も0件)。記述的英語名の偶然一致もなし。
+- 配置: menu_mode/find/counts/renumber/scroll/select/ctors/ctors2/small/small2/small3/small4/seam の13ファイルはバイト同一コピー (cmp全OK, seam sha256=930e7299...)
+- 調整1 (settings衝突): fo3_uiには既存 settings モジュール (UiSettings) があるため、scratch settings.rs を新規ファイルで上書きせず既存 settings.rs 末尾へ追記統合 (360行, 400行上限内)。内容は先頭 //! を // へ変えた1行のみ差分で他はバイト同一 (diff検証済)。モジュールパス fo3_ui::settings:: は PLACEMENT通り維持。名前衝突なし (Setting/SettingList/Owner246 vs UiSettings)。
+- 調整2 (シーム接続): seam.rs をバイト同一で fo3_ui::seam として配置し全配置モジュールが crate::seam 経由で接続。既存 tile_accessors の状態構造体には id指定の可変特性読み書きに対応する蓄積が無く、PLACEMENTに具体的な対応付けも無いため、アダプタimplは発明せずトレイトシームのまま接続 (STATUS開示)。
+- 調整3 (テスト): scratch tests/tests.rs,tests2.rs,tests3.rs → fo3_ui/tests/b120_tests.rs,b120_tests2.rs,b120_tests3.rs。差分はクレート名 b120draft:: → fo3_ui:: のみ (diff検証済)。
+- 調整4 (lib.rs): 末尾に pub mod seam/menu_mode/find/counts/renumber/scroll/select/ctors/ctors2/small/small2/small3/small4 の13行追加。settings は既存登録を再利用。
+- 配置を先にローカルコミットする。
+- テスト実行完了: 単一flock取得内で cargo check --offline -p fo3_ui --tests → cargo test --offline -p fo3_ui を連続実行 (PATHにtoolchain 1.99.1 binを最初から設定, CARGO_BUILD_JOBS=2, プライベートCARGO_TARGET_DIRは実行後削除済み, ログ=b120-fin-test.log)
+- flock待ち時間: 1053s (START 1796545894 → LOCK_ACQUIRED 1796546947), 総壁 1103s
+- check: CHECK_EXIT 0
+- test実測: TEST_EXIT 0 / 合計 504 passed / 0 failed (内訳: lib単体 450 + b120_tests 17 + b120_tests2 27 + b120_tests3 7 + golden_formulas 1 + golden_real_data 2 + doc 0)。B120新規分は 51/0 で scratch実測 51/0 と一致。テストが実際に実行されたことを出力で確認済み。
+- 警告: unused import (既存の Read、テスト側 ctors2::*) のみ。エラーなし。再取得・一括修正は不要だった (初回で通過)。
+- 完了: 着地行数=実装179行分 / 配置ファイル18件 (新規13モジュール+seam含む src 14件 [うちsettingsは既存ファイルへ追記統合] + lib.rs登録 + テスト3件) / コミットハッシュ=0f3e32e (branch nextwave-b120-draft, ローカルのみ・pushなし) / git status clean

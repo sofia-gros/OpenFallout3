@@ -1,0 +1,32 @@
+HDR bss=6144 tls=1024 regions=4 snap=6294544
+ROW 00d011f0 関数がない未実装
+CASE 00d011f0_0 target=00d011f0 cw=007f
+RET eax=00000000 edx=00000000
+WR bss 5120 4 cd cc 4c 3d 
+WRSUM bss 4 1
+TIME 00d011f0_0 call_ns=300 case_ns=3330400
+ENDCASE
+CASE 00d011f0_1 target=00d011f0 cw=007f
+RET eax=00000000 edx=00000000
+WR bss 5120 4 00 00 80 7f 
+WRSUM bss 4 1
+TIME 00d011f0_1 call_ns=300 case_ns=561400
+ENDCASE
+CASE 00d011f0_2 target=00d011f0 cw=007f
+RET eax=00000000 edx=00000000
+WR bss 5120 4 55 66 33 30 
+WRSUM bss 4 1
+TIME 00d011f0_2 call_ns=100 case_ns=437200
+ENDCASE
+CASE 00d011f0_3 target=00d011f0 cw=007f
+RET eax=00000000 edx=00000000
+WR bss 5120 4 cd cc 4c 3d 
+WRSUM bss 4 1
+TIME 00d011f0_3 call_ns=100 case_ns=434900
+ENDCASE
+CASE 00d011f0_4 target=00d011f0 cw=007f
+RET eax=00000000 edx=00000000
+WR bss 5120 4 cd cc 4c 3d 
+WRSUM bss 4 1
+TIME 00d011f0_4 call_ns=200 case_ns=430000
+ENDCASE

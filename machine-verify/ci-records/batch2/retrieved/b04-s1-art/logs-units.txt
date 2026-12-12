@@ -1,0 +1,134 @@
+mirror: copied=604
+MIRROR_src_f3staging_f3blk_00400000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00600000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00700000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00720000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00780000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00a20000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00ac0000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00be0000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_f3staging_f3blk_00d00000_o2_cpp=0
+mirror: copied=154
+MIRROR_src_f3twins_f002_0_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_f002_1_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060551_30_cpp=0
+mirror: copied=1
+MIRROR_src_f3twins_small_11060552_46_cpp=0
+mirror: copied=213
+MIRROR_src_gamebryo2_2_corelibs_nianimation_nibsplinetransforminterpolator_cpp=0
+mirror: copied=1
+MIRROR_src_gamebryo2_2_corelibs_nianimation_nipathinterpolator_cpp=0
+mirror: copied=263
+MIRROR_src_gamebryo2_2_corelibs_nimain_nialphaproperty_cpp=0
+mirror: copied=103
+MIRROR_src_gamebryo2_2_corelibs_niparticle_nipsysmodifier_cpp=0
+mirror: copied=1
+MIRROR_src_havok_physics_dynamics_constraint_chain_hingelimits_hkphingelimitsdata_cpp=0
+mirror: copied=93
+MIRROR_src_staging_blk_00a80000_o2_cpp=0
+mirror: copied=1
+MIRROR_src_staging_blk_00c40000_od_cpp=0
+mirror: copied=1
+MIRROR_src_staging_blk_00d20000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00400000_o2_cpp
+f3blk_00400000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00400000_o2.cpp(9884) : warning C4805: '!=' : unsafe mix of type 'unsigned char' and type 'bool' in operation
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00400000_o2.cpp(18511) : warning C4291: 'void *f3m_0040d220::task1221::Extra::operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00400000_o2.cpp(18505) : see declaration of 'f3m_0040d220::task1221::Extra::operator new'
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\f3staging\f3blk_00400000_o2.cpp(6357) : warning C4715: 'FUN_0040e070_cls::FUN_0040e070' : not all control paths return a value
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\f3staging\f3blk_00400000_o2.cpp(15965) : warning C4715: 'f3m_00414220::F3mExtraList::FUN_00414220' : not all control paths return a value
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\f3staging\f3blk_00400000_o2.cpp(24800) : warning C4715: 'f3m_00414150::F3Reflection66::Owner::FUN_00414150' : not all control paths return a value
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\f3staging\f3blk_00400000_o2.cpp(24860) : warning C4715: 'F3Reflection65::Owner::FUN_004142f0' : not all control paths return a value
+EXIT_src_f3staging_f3blk_00400000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00600000_o2_cpp
+f3blk_00600000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00600000_o2.cpp(10889) : warning C4291: 'void *f3m_00610240::SmallVectorConstruct::Owner::operator new(unsigned int,f3m_00610240::SmallVectorConstruct::Owner *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00600000_o2.cpp(10888) : see declaration of 'f3m_00610240::SmallVectorConstruct::Owner::operator new'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00600000_o2.cpp(21519) : warning C4355: 'this' : used in base member initializer list
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00600000_o2.cpp(37597) : warning C4355: 'this' : used in base member initializer list
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\f3staging\f3blk_00600000_o2.cpp(31592) : warning C4715: 'f3m_00619ab0::f3m_00619ab0::FUN_00619ab0' : not all control paths return a value
+EXIT_src_f3staging_f3blk_00600000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00700000_o2_cpp
+f3blk_00700000_o2.cpp
+EXIT_src_f3staging_f3blk_00700000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00720000_o2_cpp
+f3blk_00720000_o2.cpp
+EXIT_src_f3staging_f3blk_00720000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00780000_o2_cpp
+f3blk_00780000_o2.cpp
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\f3staging\f3blk_00780000_o2.cpp(43938) : warning C4700: uninitialized local variable 'p' used
+EXIT_src_f3staging_f3blk_00780000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00a20000_o2_cpp
+f3blk_00a20000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00a20000_o2.cpp(5504) : warning C4506: no definition for inline function 'f3m_00a35aa0::f3m_00a35aa0::hkThreadMemory &f3m_00a35aa0::f3m_00a35aa0::hkThreadMemory::getInstance(void)'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00a20000_o2.cpp(5504) : warning C4506: no definition for inline function 'f3m_00a35eb0::f3m_00a35eb0::hkThreadMemory &f3m_00a35eb0::f3m_00a35eb0::hkThreadMemory::getInstance(void)'
+EXIT_src_f3staging_f3blk_00a20000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00ac0000_o2_cpp
+f3blk_00ac0000_o2.cpp
+EXIT_src_f3staging_f3blk_00ac0000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00be0000_o2_cpp
+f3blk_00be0000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00be0000_o2.cpp(20014) : warning C4805: '|' : unsafe mix of type 'unsigned char' and type 'bool' in operation
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00be0000_o2.cpp(36492) : warning C4164: '_ReadWriteBarrier' : intrinsic function not declared
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00be0000_o2.cpp(40421) : warning C4804: '/' : unsafe use of type 'bool' in operation
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\f3staging\f3blk_00be0000_o2.cpp(40422) : warning C4804: '/' : unsafe use of type 'bool' in operation
+EXIT_src_f3staging_f3blk_00be0000_o2_cpp=0
+COMPILE src_f3staging_f3blk_00d00000_o2_cpp
+f3blk_00d00000_o2.cpp
+EXIT_src_f3staging_f3blk_00d00000_o2_cpp=0
+COMPILE src_f3twins_f002_0_cpp
+f002_0.cpp
+EXIT_src_f3twins_f002_0_cpp=0
+COMPILE src_f3twins_f002_1_cpp
+f002_1.cpp
+EXIT_src_f3twins_f002_1_cpp=0
+COMPILE src_f3twins_small_11060551_30_cpp
+small_11060551_30.cpp
+EXIT_src_f3twins_small_11060551_30_cpp=0
+COMPILE src_f3twins_small_11060552_46_cpp
+small_11060552_46.cpp
+EXIT_src_f3twins_small_11060552_46_cpp=0
+COMPILE src_gamebryo2_2_corelibs_nianimation_nibsplinetransforminterpolator_cpp
+nibsplinetransforminterpolator.cpp
+EXIT_src_gamebryo2_2_corelibs_nianimation_nibsplinetransforminterpolator_cpp=0
+COMPILE src_gamebryo2_2_corelibs_nianimation_nipathinterpolator_cpp
+nipathinterpolator.cpp
+EXIT_src_gamebryo2_2_corelibs_nianimation_nipathinterpolator_cpp=0
+COMPILE src_gamebryo2_2_corelibs_nimain_nialphaproperty_cpp
+nialphaproperty.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\gamebryo2.2\corelibs\nimain\nialphaproperty.cpp(103) : warning C4291: 'void *SdmBase::operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\gamebryo2.2\corelibs\nimain\nialphaproperty.cpp(82) : see declaration of 'SdmBase::operator new'
+EXIT_src_gamebryo2_2_corelibs_nimain_nialphaproperty_cpp=0
+COMPILE src_gamebryo2_2_corelibs_niparticle_nipsysmodifier_cpp
+nipsysmodifier.cpp
+EXIT_src_gamebryo2_2_corelibs_niparticle_nipsysmodifier_cpp=0
+COMPILE src_havok_physics_dynamics_constraint_chain_hingelimits_hkphingelimitsdata_cpp
+hkphingelimitsdata.cpp
+EXIT_src_havok_physics_dynamics_constraint_chain_hingelimits_hkphingelimitsdata_cpp=0
+COMPILE src_staging_blk_00a80000_o2_cpp
+blk_00a80000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00a80000_o2.cpp(293) : warning C4291: 'void *NiLODData::operator new(size_t,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00a80000_o2.cpp(286) : see declaration of 'NiLODData::operator new'
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00a80000_o2.cpp(3876) : warning C4405: 'out' : identifier is reserved word
+EXIT_src_staging_blk_00a80000_o2_cpp=0
+COMPILE src_staging_blk_00c40000_od_cpp
+blk_00c40000_od.cpp
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\staging\blk_00c40000_od.cpp(3720) : warning C4739: reference to variable 'DAT_01202e40' exceeds its storage space
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\staging\blk_00c40000_od.cpp(3730) : warning C4739: reference to variable 'DAT_01202e40' exceeds its storage space
+d:\a\openfallout3\openfallout3\canon-records\job\mirror\src\staging\blk_00c40000_od.cpp(9357) : warning C4700: uninitialized local variable 'fStack_8' used
+EXIT_src_staging_blk_00c40000_od_cpp=0
+COMPILE src_staging_blk_00d20000_o2_cpp
+blk_00d20000_o2.cpp
+D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00d20000_o2.cpp(4318) : warning C4291: 'void *operator new(unsigned int,void *)' : no matching operator delete found; memory will not be freed if initialization throws an exception
+        D:\a\OpenFallout3\OpenFallout3\canon-records\job\mirror\src\staging\blk_00d20000_o2.cpp(341) : see declaration of 'operator new'
+EXIT_src_staging_blk_00d20000_o2_cpp=0

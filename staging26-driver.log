@@ -1,0 +1,229 @@
+staging26 driver start
+b008 CLEAN changed=True reg=2 notes=
+B009 CLEAN changed=True reg=1 notes=
+B011 CLEAN changed=True reg=2 notes=
+b013r CLEAN changed=True reg=1 notes=
+b014 CLEAN changed=True reg=3 notes=
+b015 CLEAN changed=True reg=2 notes=
+b016r CLEAN changed=True reg=1 notes=
+b017r PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b018 CLEAN changed=True reg=1 notes=
+b019 CLEAN changed=True reg=1 notes=
+b020 PARTIAL changed=True reg=2 notes=REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b021 CLEAN changed=True reg=1 notes=
+b022 CLEAN changed=True reg=4 notes=
+b023 CLEAN changed=True reg=1 notes=
+b024 CLEAN changed=True reg=1 notes=
+b025 CLEAN changed=True reg=2 notes=
+b026 CLEAN changed=True reg=3 notes=
+b027 CLEAN changed=True reg=1 notes=
+b028 CLEAN changed=True reg=1 notes=
+b029 CLEAN changed=True reg=2 notes=
+b030 CLEAN changed=True reg=1 notes=
+b031 CLEAN changed=True reg=1 notes=
+b032 CLEAN changed=True reg=2 notes=
+b033 CLEAN changed=True reg=2 notes=
+b034 CLEAN changed=True reg=4 notes=
+b035 CLEAN changed=True reg=1 notes=
+b036 CLEAN changed=True reg=2 notes=
+b037 CLEAN changed=True reg=2 notes=
+b038 CLEAN changed=True reg=3 notes=
+b039 CLEAN changed=True reg=1 notes=
+b040 CLEAN changed=True reg=2 notes=
+b041 CLEAN changed=True reg=2 notes=
+b042 CLEAN changed=True reg=1 notes=
+b043 CLEAN changed=True reg=2 notes=
+b044 CLEAN changed=True reg=1 notes=
+b045 CLEAN changed=True reg=2 notes=
+b046 CLEAN changed=True reg=2 notes=
+b047 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)]
+b048 CLEAN changed=True reg=2 notes=
+b049 CLEAN changed=True reg=2 notes=
+b050 CLEAN changed=True reg=2 notes=
+b051 CLEAN changed=True reg=2 notes=
+b052 PARTIAL changed=True reg=2 notes=REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b053 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b054 CLEAN changed=True reg=2 notes=
+b055 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)]
+b056 CLEAN changed=True reg=1 notes=
+b057 CLEAN changed=True reg=1 notes=
+b058 CLEAN changed=True reg=2 notes=
+b059 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b060 CLEAN changed=True reg=2 notes=
+b061 PARTIAL changed=True reg=2 notes=REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b062 CLEAN changed=True reg=2 notes=
+b063 CLEAN changed=True reg=1 notes=
+b064 CLEAN changed=True reg=3 notes=
+b065 CLEAN changed=True reg=1 notes=
+b066 CLEAN changed=True reg=2 notes=
+b067 CLEAN changed=True reg=2 notes=
+b068 CLEAN changed=True reg=1 notes=
+b069 CLEAN changed=True reg=2 notes=
+b070 CLEAN changed=True reg=2 notes=
+b071 CLEAN changed=True reg=1 notes=
+b072 CLEAN changed=True reg=1 notes=
+b073 CLEAN changed=True reg=1 notes=
+b074 CLEAN changed=True reg=1 notes=
+b075 CLEAN changed=True reg=1 notes=
+b076 CLEAN changed=True reg=1 notes=
+b077 CLEAN changed=True reg=1 notes=
+b078 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b079 CLEAN changed=True reg=1 notes=
+b080 CLEAN changed=True reg=1 notes=
+b081 CLEAN changed=True reg=2 notes=
+b082 CLEAN changed=True reg=1 notes=
+b083 CLEAN changed=True reg=1 notes=
+b084 CLEAN changed=True reg=1 notes=
+b085 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: /// 4???????????, y, z, w????085 ???????????????????????+pub type Vec4 = [f32; 4]; | REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: /// ????????????085 ???????????????????????+pub const ZERO4: Vec4 = [0.0, 0.0, 0.0, 0.0];
+b086 CLEAN changed=True reg=1 notes=
+b087 CLEAN changed=True reg=3 notes=
+b088 CLEAN changed=True reg=2 notes=
+b089 CLEAN changed=True reg=1 notes=
+b090 CLEAN changed=True reg=1 notes=
+b091 CLEAN changed=True reg=1 notes=
+b092 CLEAN changed=True reg=1 notes=
+b093 CLEAN changed=True reg=1 notes=
+b094 CLEAN changed=True reg=1 notes=
+b095 CLEAN changed=True reg=2 notes=
+b096 CLEAN changed=True reg=1 notes=
+b097 CLEAN changed=True reg=1 notes=
+b098 CLEAN changed=True reg=1 notes=
+b099 CLEAN changed=True reg=1 notes=
+b100 CLEAN changed=True reg=1 notes=
+b101 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_physics/src/lib.rs :: #[cfg(test)]
+b102 CLEAN changed=True reg=1 notes=
+b103 CLEAN changed=True reg=1 notes=
+b104 CLEAN changed=True reg=1 notes=
+b105 CLEAN changed=True reg=2 notes=
+b106 CLEAN changed=True reg=1 notes=
+b107 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_esm/src/lib.rs :: /// ??????????????????????????(?????????????????????)??+pub type Event = &'static str; | REG-LINE-REVIEW crates/fo3_esm/src/lib.rs :: pub fn push(events: &mut Vec<Event>, e: Event) { events.push(e); }
+b108 CLEAN changed=True reg=1 notes=
+b109 CLEAN changed=True reg=1 notes=
+b110 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_navigation/src/lib.rs :: #[cfg(test)]
+b111 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_ui/src/lib.rs :: #[cfg(test)]
+b112 CLEAN changed=True reg=1 notes=
+b113 CLEAN changed=True reg=1 notes=
+b114 CLEAN changed=True reg=1 notes=
+b115 CLEAN changed=True reg=1 notes=
+b116 CLEAN changed=True reg=1 notes=
+b117 CLEAN changed=True reg=1 notes=
+b118 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_combat/src/lib.rs :: #[cfg(test)]
+b119 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_bsa/src/lib.rs :: #[cfg(test)]
+b120 CLEAN changed=True reg=1 notes=
+b121 CLEAN changed=True reg=1 notes=
+b122 PARTIAL changed=True reg=1 notes=ADD-EXISTS-DIFF crates/fo3_ui/src/scroll.rs
+b123 CLEAN changed=True reg=1 notes=
+b124 CLEAN changed=True reg=1 notes=
+b125 CLEAN changed=True reg=1 notes=
+b126 CLEAN changed=True reg=1 notes=
+b127 CLEAN changed=True reg=1 notes=
+b128 CLEAN changed=True reg=1 notes=
+b129 CLEAN changed=True reg=1 notes=
+b130 CLEAN changed=True reg=1 notes=
+b131 CLEAN changed=True reg=1 notes=
+b132 CLEAN changed=True reg=1 notes=
+b133 CLEAN changed=True reg=1 notes=
+b134 CLEAN changed=True reg=1 notes=
+b135 CLEAN changed=True reg=1 notes=
+b136 CLEAN changed=True reg=1 notes=
+b137 CLEAN changed=True reg=1 notes=
+b138 PARTIAL changed=True reg=1 notes=REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)] | REG-LINE-REVIEW crates/fo3_gamebryo_core/src/lib.rs :: #[cfg(test)]
+b139 CLEAN changed=True reg=1 notes=
+b140 CLEAN changed=True reg=1 notes=
+b142 CLEAN changed=True reg=1 notes=
+bindata-unlock CLEAN changed=True reg=3 notes=
+deldtor-unlock CLEAN changed=True reg=1 notes=
+tracerepair-unlock CLEAN changed=True reg=2 notes=
+typefamily-gen CLEAN changed=True reg=2 notes=
+ident-g068-186 CLEAN changed=True reg=1 notes=
+reatk-a1 CLEAN changed=True reg=1 notes=
+reatk-a2 CLEAN changed=True reg=1 notes=
+reatk-a3 CLEAN changed=True reg=2 notes=
+reatk-a5 CLEAN changed=True reg=1 notes=
+reatk-a6 CLEAN changed=True reg=2 notes=
+reatk-d1 CLEAN changed=True reg=1 notes=
+reatk-r1 CLEAN changed=True reg=1 notes=
+reatk-r2 CLEAN changed=True reg=1 notes=
+reatk-r3 CLEAN changed=True reg=1 notes=
+reatk-r4 CLEAN changed=True reg=1 notes=
+reatk-r5 CLEAN changed=True reg=1 notes=
+reatk-b1-e0000 CLEAN changed=True reg=1 notes=
+reatk-b1-e0000a CLEAN changed=True reg=1 notes=
+ident146-rel CLEAN changed=True reg=2 notes=
+ident146-unk CLEAN changed=True reg=2 notes=
+reatk-b1-420000 CLEAN changed=True reg=1 notes=
+reatk-b1-420000a CLEAN changed=True reg=1 notes=
+reatk-b1-420000b CLEAN changed=True reg=1 notes=
+reatk-b1-420000c CLEAN changed=True reg=1 notes=
+reatk-b1-420000d CLEAN changed=True reg=1 notes=
+reatk-b1-460000 CLEAN changed=True reg=1 notes=
+reatk-b1-460000a CLEAN changed=True reg=1 notes=
+reatk-b1-460000b CLEAN changed=True reg=1 notes=
+reatk-b1-460000c CLEAN changed=True reg=1 notes=
+reatk-b1-460000d CLEAN changed=True reg=1 notes=
+reatk-b1-460000e CLEAN changed=True reg=1 notes=
+reatk-b1-4c0000 CLEAN changed=True reg=1 notes=
+reatk-b1-4c0000a CLEAN changed=True reg=1 notes=
+reatk-b1-4c0000b CLEAN changed=True reg=1 notes=
+reatk-b1-4c0000c CLEAN changed=True reg=1 notes=
+reatk-b1-4c0000d CLEAN changed=True reg=1 notes=
+reatk-b1-4c0000d2 CLEAN changed=True reg=1 notes=
+reatk-b1-4c0000e CLEAN changed=True reg=1 notes=
+reatk-b1-580000 CLEAN changed=True reg=1 notes=
+reatk-b1-580000a CLEAN changed=True reg=1 notes=
+reatk-b1-580000b CLEAN changed=True reg=1 notes=
+reatk-b1-580000c CLEAN changed=True reg=1 notes=
+reatk-b1-580000d PARTIAL changed=True reg=1 notes=ADD-EXISTS-DIFF crates/fo3_combat/tests/trace_expectations.rs
+reatk-b1-5c0000 CLEAN changed=True reg=1 notes=
+reatk-b1-5c0000a CLEAN changed=True reg=1 notes=
+reatk-b1-5c0000b CLEAN changed=True reg=1 notes=
+reatk-b1-5c0000c CLEAN changed=True reg=1 notes=
+reatk-b1-5c0000d PARTIAL changed=True reg=1 notes=ADD-EXISTS-DIFF crates/fo3_gamebryo_core/tests/trace_expectations.rs
+reatk-b1-680000 CLEAN changed=True reg=1 notes=
+reatk-b1-680000a CLEAN changed=True reg=1 notes=
+reatk-b1-680000b CLEAN changed=True reg=1 notes=
+reatk-b1-680000c CLEAN changed=True reg=1 notes=
+reatk-b1-680000d PARTIAL changed=True reg=1 notes=ADD-EXISTS-DIFF crates/fo3_gamebryo_core/tests/trace_expectations.rs
+reatk-b1-680000d2 PARTIAL changed=True reg=1 notes=ADD-EXISTS-DIFF crates/fo3_gamebryo_core/tests/trace_expectations.rs
+reatk-b1-6a0000 CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000a CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000b CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000c CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000d CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000d2 CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000e CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000e2 CLEAN changed=True reg=1 notes=
+reatk-b1-6a0000e3 CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000 CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000a CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000b CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000c CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000c2 CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000d CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000d2 PARTIAL changed=True reg=1 notes=ADD-EXISTS-DIFF crates/fo3_gamebryo_core/tests/trace_expectations.rs
+reatk-b1-6e0000d3 CLEAN changed=True reg=1 notes=
+reatk-b1-6e0000d4 CLEAN changed=True reg=1 notes=
+reatk-b1-7e0000 CLEAN changed=True reg=1 notes=
+reatk-b1-7e0000b PARTIAL changed=True reg=1 notes=ADD-EXISTS-DIFF crates/fo3_gamebryo_core/tests/trace_expectations.rs
+reatk-b1-aa0000 CLEAN changed=True reg=1 notes=
+reatk-b1-aa0000a CLEAN changed=True reg=1 notes=
+reatk-b1-aa0000b CLEAN changed=True reg=1 notes=
+reatk-b1-aa0000c CLEAN changed=True reg=1 notes=
+reatk-b1-aa0000d CLEAN changed=True reg=1 notes=
+reatk-b1-e0000b CLEAN changed=True reg=1 notes=
+reatk-b1-e0000c CLEAN changed=True reg=1 notes=
+reatk-b1-e0000d CLEAN changed=True reg=1 notes=
+reatk-b1-e0000e CLEAN changed=True reg=1 notes=
+reatk-b1-e0000f CLEAN changed=True reg=1 notes=
+reatk-b141 CLEAN changed=True reg=1 notes=
+REG crates/fo3_render/src/lib.rs +17
+REG crates/fo3_bsa/src/lib.rs +10
+REG crates/fo3_esm/src/lib.rs +38
+REG crates/fo3_ui/src/lib.rs +46
+REG crates/fo3_combat/src/lib.rs +25
+REG crates/fo3_physics/src/lib.rs +398
+REG crates/fo3_nif/src/lib.rs +1
+REG crates/fo3_navigation/src/lib.rs +16
+REG crates/fo3_gamebryo_core/src/lib.rs +627
+REG crates/fo3_script/src/lib.rs +11
+staging26 driver done

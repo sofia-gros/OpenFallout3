@@ -1,0 +1,4 @@
+F 0 4 ?IsOrthonormal@hkRotationD52F@@QBE?AUhkBoolD52F@@M@Z
+F 1 0 _FUN_00d21a60
+A bss 1024
+A tls 1024

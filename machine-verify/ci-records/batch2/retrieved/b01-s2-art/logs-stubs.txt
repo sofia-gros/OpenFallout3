@@ -1,0 +1,61 @@
+src_f3staging_f3blk_006a0000_o2_cpp: funcs=2161 datas=900 imps=2 tls=0 initmgr=0 stages={'demangle2-tainted': 14, 'demangle2': 2078, 'srcdecl': 62, 'unresolved': 7} unresolved=7
+src_f3staging_f3blk_007e0000_o2_2_cpp: funcs=15 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 15} unresolved=0
+src_f3staging_f3blk_00c60000_o2_cpp: funcs=0 datas=1 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_f3staging_f3blk_00d40000_o2_cpp: funcs=2532 datas=9765 imps=0 tls=0 initmgr=0 stages={'demangle2': 54, 'srcdecl': 2478} unresolved=0
+src_f3staging_f3blk_00d80000_o2_cpp: funcs=4868 datas=5425 imps=0 tls=0 initmgr=0 stages={'demangle2': 4735, 'srcdecl': 133} unresolved=0
+src_f3twins_f000_0_cpp: funcs=0 datas=922 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_f3twins_small_11060551_11_cpp: funcs=22 datas=9 imps=0 tls=0 initmgr=0 stages={'demangle2': 22} unresolved=0
+src_f3twins_small_11060552_33_cpp: funcs=1 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 1} unresolved=0
+src_f3twins_small_11060552_38_cpp: funcs=20 datas=35 imps=0 tls=0 initmgr=0 stages={'demangle2': 20} unresolved=0
+src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp: funcs=19 datas=2 imps=0 tls=0 initmgr=0 stages={'demangle2': 17, 'unresolved': 2} unresolved=2
+src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp: funcs=55 datas=16 imps=0 tls=0 initmgr=0 stages={'demangle2': 54, 'srcdecl': 1} unresolved=0
+src_gamebryo2_2_corelibs_niparticle_nipsysinitialrotspeedvarctlr_cpp: funcs=11 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 11} unresolved=0
+src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp: funcs=0 datas=0 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp: funcs=10 datas=0 imps=0 tls=0 initmgr=0 stages={'demangle2': 10} unresolved=0
+src_staging_blk_00a60000_o2_cpp: funcs=104 datas=73 imps=0 tls=1 initmgr=0 stages={'demangle2': 100, 'srcdecl': 4} unresolved=0
+src_staging_blk_00d40000_o2_cpp: funcs=191 datas=63 imps=0 tls=5 initmgr=0 stages={'demangle2-tainted': 2, 'srcdecl': 5, 'demangle2': 183, 'unresolved': 1} unresolved=1
+src_staging_blk_00da0000_o2_cpp: funcs=64 datas=74 imps=0 tls=0 initmgr=0 stages={'srcdecl': 2, 'demangle2': 60, 'unresolved': 2} unresolved=2
+src_staging_blk_00e60000_o2_cpp: funcs=151 datas=130 imps=0 tls=0 initmgr=0 stages={'demangle2': 144, 'unresolved': 6, 'srcdecl': 1} unresolved=6
+undname list: 2720 names
+MKSTUBS1=0
+DEMANGLE=0
+src_f3staging_f3blk_006a0000_o2_cpp: funcs=2161 datas=900 imps=2 tls=0 initmgr=0 stages={'demangle2-tainted': 14, 'demangle2': 2078, 'srcdecl': 62, 'unresolved': 7} unresolved=7
+src_f3staging_f3blk_007e0000_o2_2_cpp: funcs=15 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 15} unresolved=0
+src_f3staging_f3blk_00c60000_o2_cpp: funcs=0 datas=1 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_f3staging_f3blk_00d40000_o2_cpp: funcs=2532 datas=9765 imps=0 tls=0 initmgr=0 stages={'demangle2': 54, 'srcdecl': 2478} unresolved=0
+src_f3staging_f3blk_00d80000_o2_cpp: funcs=4868 datas=5425 imps=0 tls=0 initmgr=0 stages={'demangle2': 4735, 'srcdecl': 133} unresolved=0
+src_f3twins_f000_0_cpp: funcs=0 datas=922 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_f3twins_small_11060551_11_cpp: funcs=22 datas=9 imps=0 tls=0 initmgr=0 stages={'demangle2': 22} unresolved=0
+src_f3twins_small_11060552_33_cpp: funcs=1 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 1} unresolved=0
+src_f3twins_small_11060552_38_cpp: funcs=20 datas=35 imps=0 tls=0 initmgr=0 stages={'demangle2': 20} unresolved=0
+src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp: funcs=19 datas=2 imps=0 tls=0 initmgr=0 stages={'demangle2': 17, 'unresolved': 2} unresolved=2
+src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp: funcs=55 datas=16 imps=0 tls=0 initmgr=0 stages={'demangle2': 54, 'srcdecl': 1} unresolved=0
+src_gamebryo2_2_corelibs_niparticle_nipsysinitialrotspeedvarctlr_cpp: funcs=11 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 11} unresolved=0
+src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp: funcs=0 datas=0 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp: funcs=10 datas=0 imps=0 tls=0 initmgr=0 stages={'demangle2': 10} unresolved=0
+src_staging_blk_00a60000_o2_cpp: funcs=104 datas=73 imps=0 tls=1 initmgr=0 stages={'demangle2': 100, 'srcdecl': 4} unresolved=0
+src_staging_blk_00d40000_o2_cpp: funcs=191 datas=63 imps=0 tls=5 initmgr=0 stages={'demangle2-tainted': 2, 'srcdecl': 5, 'demangle2': 183, 'unresolved': 1} unresolved=1
+src_staging_blk_00da0000_o2_cpp: funcs=64 datas=74 imps=0 tls=0 initmgr=0 stages={'srcdecl': 2, 'demangle2': 60, 'unresolved': 2} unresolved=2
+src_staging_blk_00e60000_o2_cpp: funcs=151 datas=130 imps=0 tls=0 initmgr=0 stages={'demangle2': 144, 'unresolved': 6, 'srcdecl': 1} unresolved=6
+MKSTUBS2=0
+src_f3staging_f3blk_006a0000_o2_cpp: funcs=2161 datas=900 imps=2 tls=0 initmgr=0 stages={'demangle2-tainted': 14, 'demangle2': 2078, 'srcdecl': 62, 'unresolved': 7} unresolved=7
+src_f3staging_f3blk_007e0000_o2_2_cpp: funcs=15 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 15} unresolved=0
+src_f3staging_f3blk_00c60000_o2_cpp: funcs=0 datas=1 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_f3staging_f3blk_00d40000_o2_cpp: funcs=2532 datas=9765 imps=0 tls=0 initmgr=0 stages={'demangle2': 54, 'srcdecl': 2478} unresolved=0
+src_f3staging_f3blk_00d80000_o2_cpp: funcs=4868 datas=5425 imps=0 tls=0 initmgr=0 stages={'demangle2': 4735, 'srcdecl': 133} unresolved=0
+src_f3twins_f000_0_cpp: funcs=0 datas=922 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_f3twins_small_11060551_11_cpp: funcs=22 datas=9 imps=0 tls=0 initmgr=0 stages={'demangle2': 22} unresolved=0
+src_f3twins_small_11060552_33_cpp: funcs=1 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 1} unresolved=0
+src_f3twins_small_11060552_38_cpp: funcs=20 datas=35 imps=0 tls=0 initmgr=0 stages={'demangle2': 20} unresolved=0
+src_gamebryo2_2_corelibs_nianimation_nibsplinecolorinterpolator_cpp: funcs=19 datas=2 imps=0 tls=0 initmgr=0 stages={'demangle2': 17, 'unresolved': 2} unresolved=2
+src_gamebryo2_2_corelibs_nicollision_nicapsulebv_cpp: funcs=55 datas=16 imps=0 tls=0 initmgr=0 stages={'demangle2': 54, 'srcdecl': 1} unresolved=0
+src_gamebryo2_2_corelibs_niparticle_nipsysinitialrotspeedvarctlr_cpp: funcs=11 datas=1 imps=0 tls=0 initmgr=0 stages={'demangle2': 11} unresolved=0
+src_havok_physics_constraintsolver_jacobian_hkpjacobianchainschemas_cpp: funcs=0 datas=0 imps=0 tls=0 initmgr=0 stages={} unresolved=0
+src_havok_physics_dynamics_constraint_chain_stiffspring_hkpstiffspringchaindata_cpp: funcs=10 datas=0 imps=0 tls=0 initmgr=0 stages={'demangle2': 10} unresolved=0
+src_staging_blk_00a60000_o2_cpp: funcs=104 datas=73 imps=0 tls=1 initmgr=0 stages={'demangle2': 100, 'srcdecl': 4} unresolved=0
+src_staging_blk_00d40000_o2_cpp: funcs=191 datas=63 imps=0 tls=5 initmgr=0 stages={'demangle2-tainted': 2, 'srcdecl': 5, 'demangle2': 183, 'unresolved': 1} unresolved=1
+src_staging_blk_00da0000_o2_cpp: funcs=64 datas=74 imps=0 tls=0 initmgr=0 stages={'srcdecl': 2, 'demangle2': 60, 'unresolved': 2} unresolved=2
+src_staging_blk_00e60000_o2_cpp: funcs=151 datas=130 imps=0 tls=0 initmgr=0 stages={'demangle2': 144, 'unresolved': 6, 'srcdecl': 1} unresolved=6
+MKSTUBS2M=0
+resolve_sets_tl: {'set_lines_resolved': 111, 'set_lines_unresolved': 0, 'globals_multi': 0, 'globals_none': 0, 'clamped': 0}
+RESOLVE=0

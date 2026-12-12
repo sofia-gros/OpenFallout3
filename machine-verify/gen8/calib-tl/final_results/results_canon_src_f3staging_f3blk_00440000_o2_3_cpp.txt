@@ -1,0 +1,14 @@
+HDR bss=1024 tls=1024 regions=4 snap=6289424
+ROW 0044cf60 関数がない未実装
+CASE 0044cf60_0 target=0044cf60 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0044cf60_0 call_ns=800 case_ns=3060200
+ENDCASE
+CASE 0044cf60_1 target=0044cf60 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0044cf60_1 call_ns=1000 case_ns=1251900
+ENDCASE
+CASE 0044cf60_2 target=0044cf60 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0044cf60_2 call_ns=500 case_ns=772800
+ENDCASE

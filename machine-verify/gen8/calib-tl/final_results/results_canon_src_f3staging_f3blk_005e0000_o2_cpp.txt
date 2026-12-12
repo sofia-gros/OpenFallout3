@@ -1,0 +1,34 @@
+HDR bss=349184 tls=11264 regions=4 snap=6653264
+ROW 005f11b0 関数がない未実装
+CASE 005f11b0_0 target=005f11b0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 005f11b0_0 call_ns=1300 case_ns=4081100
+ENDCASE
+CASE 005f11b0_1 target=005f11b0 cw=007f
+RET exc=c0000005
+TIME 005f11b0_1 call_ns=81600 case_ns=942500
+ENDCASE
+CASE 005f11b0_2 target=005f11b0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 005f11b0_2 call_ns=800 case_ns=1031700
+ENDCASE
+CASE 005f11b0_3 target=005f11b0 cw=007f
+RET exc=c0000005
+TIME 005f11b0_3 call_ns=63900 case_ns=961000
+ENDCASE
+CASE 005f11b0_4 target=005f11b0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 005f11b0_4 call_ns=800 case_ns=919100
+ENDCASE
+CASE 005f11b0_5 target=005f11b0 cw=007f
+RET exc=c0000005
+TIME 005f11b0_5 call_ns=115400 case_ns=1447200
+ENDCASE
+CASE 005f11b0_6 target=005f11b0 cw=007f
+RET exc=c0000005
+TIME 005f11b0_6 call_ns=67500 case_ns=896300
+ENDCASE
+CASE 005f11b0_7 target=005f11b0 cw=007f
+RET exc=c0000005
+TIME 005f11b0_7 call_ns=81700 case_ns=1191100
+ENDCASE

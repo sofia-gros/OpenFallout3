@@ -1,0 +1,15 @@
+# S2-CK-ANIMCTL-FIX-MORPH STATUS
+- Task: verify commit 3211843 (branch port/s2-w21, PC worktree A:\Project\openfo3-s2-w21) type-checks cleanly, no edits.
+- Started: 2026-12-05 21:28 JST
+- RESULT: PASS
+- Commit verified: 3211843424c6b57bef740bb0ddb99f44c726b489 (archived by named commit, not HEAD)
+- PC archive: git archive -o A:\tmp\s2ck-animorph.tar 3211843 ; SHA256 PC = 1641d53e2709632c69ed0c50fc7d31c3a140c7671ab1853c6f53bad5776e4aa7
+- Transfer: scp (inline+quoted options) to ~/workspace/openfallout3/step2-scratch-ck-animorph/s2ck-animorph.tar ; SHA256 after transfer matches PC exactly.
+- Extraction: member-wise tarfile.next()+extractfile(), per-member length checks, 378 files.
+- Blob identity: PASS — extracted crates/fo3_render/src/geom_morpher.rs git hash-object = 2907415668d8347ebd218d611d7be0f77ac0c30f == PC git ls-tree 3211843 blob 2907415668d8347ebd218d611d7be0f77ac0c30f
+- Check: flock -w 1800 ~/workspace/.cargo-build.lock env CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=<scratch>/target cargo check -p fo3_render (cargo/rustc 1.99.1, PATH includes rustup toolchain bin)
+- Exit: 0 in 1m07s. Log: ~/workspace/openfallout3/step2-scratch-ck-animorph/cargo-check.log
+- Warnings only, no errors:
+  - fo3_esm: 2 warnings (unused import `Read` in records/image_space.rs:32; unused mut in records/dial.rs:471)
+  - fo3_render: 10 warnings (deprecated std::i16 / i16::MAX x3 in animation.rs; unused_assignments upper/lower in geom_morpher.rs:790-791; unused variable `device` x3 in scene/actor.rs; dead_code fields in post.rs and ui/pipeline.rs)
+- No files edited in the source tree; verification only.

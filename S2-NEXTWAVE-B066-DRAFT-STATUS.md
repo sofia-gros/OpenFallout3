@@ -1,0 +1,12 @@
+# S2-NEXTWAVE-B066-DRAFT STATUS (完了)
+- 完了 2026-12-06 / VMのみ / PC接続なし / pushなし
+- 抽出: typefamily.tsv bundle=B066 直接集合 = 72行 (G140:24 Havok AABB, G347:48 staging) rows.json/traces.txt は scratch step2-scratch-nextwave-b066/
+- GEN-CLEAR行: なし。HELD印: G347:275 (SET-ARGSTORE), G347:323 は記録のみで下書き対象に含めた
+- コミット: 87933ab (branch nextwave-b066-draft, clone vm-drafts/b066)
+- 配置: fo3_physics/src/b066_aabb_tree.rs (252行), fo3_gamebryo_core/src/b066_staging_a.rs (92行) / b066_staging_b.rs (48行), 各 lib.rs 登録
+- テスト (flock + CARGO_BUILD_JOBS=2 + scratch private target, 実行確認済, target削除済):
+  - fo3_physics b066: 6 passed / 0 failed
+  - fo3_gamebryo_core b066: 10 passed / 0 failed
+  - 警告: b066_* ファイル由来 0 (表示された警告は既存 stdcall_noops 由来)
+- 分類: 実装 38 / 部分 34 / 保留 0 (詳細は最終報告の行別表)
+- 部分の理由: 外部アロケータ/グローバル/実クラス vtable・コンストラクタ等は名前つきシーム化し中核計算のみ着地。検証(RA/PASS判定)は後段フェーズ。

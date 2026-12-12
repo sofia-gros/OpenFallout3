@@ -1,0 +1,291 @@
+     Locking 338 packages to highest compatible versions
+      Adding glam v0.29.3 (available: v0.30.10)
+      Adding wasm-bindgen v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro-support v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-shared v0.2.129 (available: v0.2.130)
+      Adding wgpu v24.0.5 (available: v30.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling quote v1.0.47
+    Checking cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+    Checking simd-adler32 v0.3.10
+    Checking adler2 v2.0.1
+   Compiling thiserror v2.0.21
+   Compiling version_check v0.9.5
+   Compiling slotmap v1.1.1
+    Checking miniz_oxide v0.9.1
+    Checking core_detect v1.0.0
+    Checking simdutf8 v0.1.5
+    Checking scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b109/crates/fo3_esm)
+    Checking glam v0.29.3
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Checking fo3_gamebryo_core v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b109/crates/fo3_gamebryo_core)
+warning: value assigned to `world` is never read
+    --> crates/fo3_gamebryo_core/src/geometry.rs:1081:29
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `buf` is never read
+   --> crates/fo3_gamebryo_core/src/b109_m01.rs:419:23
+    |
+419 |         let mut buf = String::new();
+    |                       ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+423 |                 buf = format!("{}", setting.data_i);
+    |                 --- `buf` is overwritten here before the previous value is read
+
+warning: value assigned to `ok` is never read
+   --> crates/fo3_gamebryo_core/src/b109_m02.rs:834:22
+    |
+834 |         let mut ok = true;
+    |                      ^^^^ this value is reassigned later and never used
+...
+839 |                 ok = test_entry(rec);
+    |                 -------------------- `ok` is overwritten here before the previous value is read
+
+warning: value assigned to `value_buf` is never read
+   --> crates/fo3_gamebryo_core/src/b109_m04.rs:543:38
+    |
+543 |         let mut value_buf: Vec<u8> = Vec::new();
+    |                                      ^^^^^^^^^^ this value is reassigned later and never used
+...
+551 |             value_buf = setting.data_i.to_le_bytes().to_vec();
+    |             --------- `value_buf` is overwritten here before the previous value is read
+
+warning: variable `size` is assigned to, but never used
+   --> crates/fo3_gamebryo_core/src/b109_m04.rs:584:13
+    |
+584 |         let mut size = format_size(setting);
+    |             ^^^^^^^^
+    |
+    = note: consider using `_size` instead
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `size` is never read
+   --> crates/fo3_gamebryo_core/src/b109_m04.rs:592:13
+    |
+592 |             size = 0x104;
+    |             ^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: `fo3_gamebryo_core` (lib) generated 6 warnings
+warning: variable does not need to be mutable
+  --> crates/fo3_gamebryo_core/tests/m01_tests.rs:57:9
+   |
+57 |     let mut holder = Mem::new(0x10);
+   |         ----^^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_gamebryo_core` (test "m01_tests") generated 1 warning (run `cargo fix --test "m01_tests" -p fo3_gamebryo_core` to apply 1 suggestion)
+warning: unused variable: `header`
+    --> crates/fo3_gamebryo_core/src/bs_simple_array_dtors.rs:1154:30
+     |
+1154 |     fn recording_entry_a_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+     |                              ^^^^^^ help: if this is intentional, prefix it with an underscore: `_header`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `header`
+    --> crates/fo3_gamebryo_core/src/bs_simple_array_dtors.rs:1158:30
+     |
+1158 |     fn recording_entry_b_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+     |                              ^^^^^^ help: if this is intentional, prefix it with an underscore: `_header`
+
+warning: variable `size` is assigned to, but never used
+   --> crates/fo3_gamebryo_core/src/b109_m04.rs:584:13
+    |
+584 |         let mut size = format_size(setting);
+    |             ^^^^^^^^
+    |
+    = note: consider using `_size` instead
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+  --> crates/fo3_gamebryo_core/src/reserved_noops.rs:41:51
+   |
+41 |         assert!(RESERVED_NOOPS.iter().all(|&slot| slot == reserved_noop));
+   |                                                   ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the address of the same function can vary between different codegen units
+   = note: furthermore, different functions could have the same address after being merged together
+   = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+   = note: `#[warn(unpredictable_function_pointer_comparisons)]` on by default
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+   |
+41 -         assert!(RESERVED_NOOPS.iter().all(|&slot| slot == reserved_noop));
+41 +         assert!(RESERVED_NOOPS.iter().all(|&slot| std::ptr::fn_addr_eq(slot, reserved_noop as fn())));
+   |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:184:61
+    |
+184 |         assert!(GAMEBRYO_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+    |                                                             ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+184 -         assert!(GAMEBRYO_STDCALL_NOOPS_2.iter().all(|&slot| slot == stdcall_noop_2));
+184 +         assert!(GAMEBRYO_STDCALL_NOOPS_2.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_2 as fn(i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:185:61
+    |
+185 |         assert!(GAMEBRYO_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+    |                                                             ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+185 -         assert!(GAMEBRYO_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+185 +         assert!(GAMEBRYO_STDCALL_NOOPS_4.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_4 as fn(i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:186:60
+    |
+186 |         assert!(STAGING_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+186 -         assert!(STAGING_STDCALL_NOOPS_1.iter().all(|&slot| slot == stdcall_noop_1));
+186 +         assert!(STAGING_STDCALL_NOOPS_1.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_1 as fn(i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:187:60
+    |
+187 |         assert!(STAGING_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+187 -         assert!(STAGING_STDCALL_NOOPS_4.iter().all(|&slot| slot == stdcall_noop_4));
+187 +         assert!(STAGING_STDCALL_NOOPS_4.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_4 as fn(i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:188:60
+    |
+188 |         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+188 -         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+188 +         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_5 as fn(i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:189:60
+    |
+189 |         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+189 -         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+189 +         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_6 as fn(i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:190:60
+    |
+190 |         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+190 -         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+190 +         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_7 as fn(i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:191:60
+    |
+191 |         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+191 -         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+191 +         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_8 as fn(i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:194:26
+    |
+194 |             .all(|&slot| slot == stdcall_noop_11));
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+194 -             .all(|&slot| slot == stdcall_noop_11));
+194 +             .all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_11 as fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_gamebryo_core` (lib test) generated 18 warnings (5 duplicates) (run `cargo fix --lib -p fo3_gamebryo_core --tests` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.33s

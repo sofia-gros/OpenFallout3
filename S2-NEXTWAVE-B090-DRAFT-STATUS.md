@@ -1,0 +1,13 @@
+# S2-NEXTWAVE-B090-DRAFT STATUS
+- Lane: VM only (PC banned, gaming). Started 2026-12-06 15:51 JST.
+- Bundle B090: 76 rows, all ledger-G345.tsv, verdict 未実装, GEN-CLEAR: none.
+- Families: HAND 74, FWD-CALL1 1, WRAP-CMPVCALL 1.
+- Extraction done: scratch rows.json/traces.txt (76 rows from typefamily set only).
+- State: setting up clone.
+- 2026-12-06: クローン作成直後の exec 結果に実行リスク通知。恒常ルールに従いクローン内作業を停止し記録。scratch フォールバック条項を適用：scratch 内独立クレートで下書き本体＋テストを完走し、配置対応表を残す。統合（配置・登録・コミット）はコーディネーターのフィニッシャーが実施。
+- 作業クローン b090 は作成済み（branch nextwave-b090-draft）だが本レーンでは一切使用しない。
+- 完了: scratch 独立クレートで 76 行全件下書き（実装46/部分30/保留0）。
+- モジュール8本（全て400行以下）: b090_hash_table/string_table/texture/refcount/controller/interp/factory/anim_convert。
+- テスト: cargo check --tests 通過（警告なしを確認）、cargo test 37 passed / 0 failed（flock+CARGO_BUILD_JOBS=2+scratch内プライベートtarget、終了後削除済み）。
+- 配置対応表: step2-scratch-nextwave-b090/PLACEMENT.md（配置先 fo3_gamebryo_core）。
+- コミット: なし（クローン未使用のため）。統合・配置・コミットはフィニッシャー担当。

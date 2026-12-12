@@ -1,0 +1,11 @@
+# S2-NEXTWAVE-B107-FIN2 — STATUS: COMPLETE (integrated + committed, VM-only)
+- Lane: S2-NEXTWAVE-B107-FIN2 (finisher, integration only; draft body by S2-NEXTWAVE-B107-DRAFT, scratch fallback). Supersedes prior B107-FIN stop record.
+- PC use: none (owner gaming ban 2026-12-06). VM only. No PC connection made.
+- Owner pre-approval: project worktree git/build/test pre-approved (owner 2026-12-06 11:48; standing rule 2026-11-26). Lane completed without stopping.
+- Clone: ~/workspace/openfallout3/vm-drafts/b107, branch nextwave-b107-draft, base da77641. git identity sofia-gros <sofiagros4@gmail.com> confirmed/set. No origin use, no push (local commit only).
+- Step 1: grep of scratch crate .rs for FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ = 0 hits (no renaming needed).
+- Step 2: 10 modules placed byte-identical (cmp verified OK x10) per PLACEMENT.md -> crates/fo3_esm/src/nw_b107_01_init.rs .. nw_b107_10_misc.rs; lib.rs registration lines added (10 pub mod).
+- Adjustments (meaning-preserving, all disclosed): (a) tests/nw_b107_expectations.rs use lines only: crate name b107draft -> fo3_esm, module names mXX_* -> nw_b107_* (9 use lines); (b) target lib.rs gained crate-root `pub type Event = &'static str;` + `pub fn push(...)` copied verbatim from scratch lib.rs (required: nw_b107_01_init uses crate::{push, Event}). No other changes; module bodies untouched.
+- Step 4 tests: single flock acquisition (flock -w 1800 ~/workspace/.cargo-build.lock), CARGO_BUILD_JOBS=2, private CARGO_TARGET_DIR .fin2-target (deleted after run), cargo from toolchain 1.99.1. cargo check -p fo3_esm --tests OK (warnings only, pre-existing style). cargo test -p fo3_esm --test nw_b107_expectations: **16 passed / 0 failed** (16 named tests confirmed in output, unfiltered run).
+- Note: first test attempt was interrupted by a service restart before flock acquisition (empty log, no target dir created); re-run in background completed normally. No ledger TSV changes / flips. No credentials touched. No /tmp used.
+- Final line: commit hash = da85654 (branch nextwave-b107-draft, local only); landed lines = 1604 (new files 1588: modules 1396 + tests 192; lib.rs +16); test measured = 16 passed / 0 failed; flock wait = 596 s.

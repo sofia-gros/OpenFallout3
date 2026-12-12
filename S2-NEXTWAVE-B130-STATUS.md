@@ -1,0 +1,25 @@
+# S2-NEXTWAVE-B130 STATUS
+- 開始: 2026-12-06 17:12 JST / VM側のみ（PC全面禁止・ゲーム中）
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし）
+- 対象: typefamily.tsv の B130 バンドル集合から直接抽出 = 399行（全て ledger-S019、原典ファイル src/f3staging/f3blk_00780000_o2.cpp）
+  - family: HAND 396 / ACC-LOADRET 1 / DTOR-SCALARDEL-A 1 / FWD-CALL1 1
+  - HELD: 6行 / GEN-CLEAR: 0行
+  - verdict: 全て「関数がない未実装」
+  - トレース長: min 42 / median 299 / max 31660 字（<300:200, 300-1000:142, 1000-3000:40, >=3000:17）
+  - 抽出物: step2-scratch-nextwave-b130/b130_rows.tsv, rows.json, traces.txt
+- 進捗: 抽出完了。クローン作成中。
+- 進捗 (17:2x JST): クローン vm-drafts/b130 (branch nextwave-b130-draft, git identity 設定済) 作成完了。
+- 実装: crates/fo3_gamebryo_core/src/blk78_values.rs / blk78_goals.rs / blk78_loops.rs / blk78_calls.rs (各400行以内) + lib.rs 登録。126行を下書き、273行は named-hold (step2-scratch-nextwave-b130/ROWS.md に行ごと理由)。
+- HELD 6行の内訳: 自明な getter/setter/定数 true の5行 (007995a0, 007995b0, 00798580, 00799400, 007961c0) は理由付きで下書き (自明な読み書きのみで副作用・呼び出しなし)。0079c480 (scalar-deleting destructor) は割当シーム依存のため named-hold。
+- 禁止識別子 grep: blk78_*.rs に対して FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ = 0件 (実測)。
+- テスト: flock 待ち中 (並行レーン多数)。取得後に cargo check/test --offline を単一 flock 内で連続実行する。
+- 完了 (2026-12-06 18:2x JST):
+  - 対象行数: 399 (全て ledger-S019 / src/f3staging/f3blk_00780000_o2.cpp)
+  - 内訳: 実装 126行 / named-hold 273行 (行ごとの理由は step2-scratch-nextwave-b130/ROWS.md)
+    - 実装の内訳: blk78_values.rs (値・アクセサ・時刻・条件コンボ), blk78_goals.rs (戦闘目標/行動コンストラクタの登録呼び出し列 29件 + ビーム/id/位置コンストラクタ), blk78_loops.rs (ループ・ハンドラ差替・リスト操作), blk78_calls.rs (転送・条件付き転送)
+    - HELD 6行: 自明な5行は下書き済 (上記)、0079c480 のみ named-hold
+  - テスト実測: cargo check --offline --tests 成功。cargo test --offline -p fo3_gamebryo_core: フィルタ blk78 = 9 passed / 0 failed (実測で実行確認)、フィルタなし全件 = 1022 passed / 0 failed (test3.log)。初回はテスト側の二重借用エラー2件でコンパイル失敗 → 修正して再実行で合格 (test.log / test2.log に記録)。
+  - flock 待ち時間: 純粋な取得待ち 772秒 (並行レーン多数のため)。実測ランは取得込みで run1 1098秒 / run2 1556秒 / run3 600秒。CARGO_TARGET_DIR は scratch 配下のプライベート dir を使用し実行後削除済。
+  - 禁止識別子 grep (最終確認): blk78_*.rs 全体で 0件 (grep exit=1)。
+  - コミット: 136de42 (branch nextwave-b130-draft, ローカルのみ・push なし)
+  - 台帳 TSV 書き換えなし、flip なし、PC アクセスなし。

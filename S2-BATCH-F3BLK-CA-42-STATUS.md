@@ -1,0 +1,18 @@
+# S2-BATCH-F3BLK-CA-42 STATUS
+- Lane: S2-BATCH-F3BLK-CA-42 — PC batch build/test + ledger flip, F3BLK-CA slice 42 (25 rows)
+- Commit: 6e81fb85f3b425a94ac1d37b54fb1d32077b854a on A:\Project\openfo3-s2-w05 (branch port/s2-w05)
+- Started: 2026-12-05 13:27 JST
+- Stage: STARTED — gates
+- UNPROVEN-MARKER GATE: PASS — grep of S2-RA-F3BLK-CA-42-STATUS.md for unproven/modelled/modeled/disclosed/not element-proven/spot-check only/recorded-not-claimed/residual risk/could not be isolated/not isolated/risk named = NO HITS. RA seams judged NON-BLOCKING with reasons (0x53-gate re-verified, destructor shell = S001 modernisation layer per precedent).
+- LEDGER BASELINE: ledger-S026.tsv field-5 合格 count = 1,025 (own pre-edit read, matches required 1,025). Lines 1028-1052: 25 rows, 8 fields each, all field5=関数がない未実装 pre-flip.
+- RA: PASS 25/25 (prose correction noted: true split 19 f32 / 6 i32, no code impact). CK: PASS.
+- Telemetry (before build): RAM_USED_PCT=51 (<=85 PASS), GPU temp returned 46.78, A_FREE_GB=109.06, C_FREE_GB=31.14 (both >=30 PASS)
+- PC pre-check: HEAD=6e81fb85f3b425a94ac1d37b54fb1d32077b854a, branch port/s2-w05, porcelain=0, no live snapshot locks
+- Build: DONE. Script run 2026-12-05T13:28:17–13:28:28+09:00 (PID 26884 via WMI Win32_Process.Create, windowless), script A:\Project\openfo3-re\staging\batch-ca42.ps1, logs A:\tmp\s2snap-ca42.log / -check.log / -test.log, snapshot A:\tmp\s2snap-w05, target A:\tmp\s2t-snap-w05, CARGO_BUILD_JOBS=3, lock A:\tmp\s2snap-w05.batch-ca42.lock created before extraction and REMOVED on completion (verified LOCK_EXISTS=False).
+- Snapshot integrity: HEAD_BEFORE/MID/AFTER all 6e81fb85f3b425a94ac1d37b54fb1d32077b854a, porcelain 0 before/after, ARCHIVE_EXIT=0, EXTRACT_EXIT=0, MTIMES_RESET=done.
+- Telemetry during build: before mem 51% / GPU 45.66 / A 109.06 / C 31.13; mid mem 51.2% / GPU 47.81; end mem 51.4% / GPU 48.73 / A 109.05 / C 31.13 — all within limits.
+- cargo check -p fo3_ui: CHECK_EXIT=0, Checking fo3_ui from A:\tmp\s2snap-w05, Finished dev profile in 3.72s.
+- cargo test -p fo3_ui: TEST_EXIT=0, Compiling fo3_ui observed (fresh binary, not stale); results 122+1+2+0 = 125 passed / 0 failed — TRIPWIRE PASS (not 123).
+- FLIP DONE: ledger-S026.tsv lines 1028–1052 (25 rows) field 5 -> 合格, all rows preserved at 8 fields, all other fields byte-identical (verified by diff of fields 1-4,6-8). Pre-flip count 1,025, post-flip count 1,050, verified by independent awk field-5 recount (=1050).
+- Flip list (VAs, lines 1028-1052 in order): 0x00cb8290, 0x00cb82f0, 0x00cb8350, 0x00cb83b0, 0x00cb8410, 0x00cb8470, 0x00cb84d0, 0x00cb8530, 0x00cb8590, 0x00cb85f0, 0x00cb8650, 0x00cb86b0, 0x00cb8710, 0x00cb8770, 0x00cb87d0, 0x00cb8830, 0x00cb8890, 0x00cb88f0, 0x00cb8950, 0x00cb89b0, 0x00cb8a10, 0x00cb8a70, 0x00cb8ad0, 0x00cb8b30, 0x00cb8b90
+- Verdict: PASS — flip complete. No pushes.

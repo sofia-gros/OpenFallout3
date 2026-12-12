@@ -1,0 +1,52 @@
+HDR side=rust
+ROW 009479b0 関数がない未実装
+CASE 009479b0_0 target=009479b0 cw=007f
+RET eax=00000014 edx=00000000
+TIME 009479b0_0 call_ns=2857346 case_ns=206658516
+ENDCASE
+ROW 0096ae50 関数がない未実装
+CASE 0096ae50_0 target=0096ae50 cw=007f
+RET eax=00000004 edx=00000000
+TIME 0096ae50_0 call_ns=3010706 case_ns=196170304
+ENDCASE
+ROW 009e1510 関数がない未実装
+CASE 009e1510_0 target=009e1510 cw=007f
+RET eax=00000065 edx=00000000
+TIME 009e1510_0 call_ns=2438989 case_ns=106039218
+ENDCASE
+ROW 00bb6030 関数がない未実装
+CASE 00bb6030_0 target=00bb6030 cw=007f
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 c61ebec9
+RET eax=c9be1ec6 edx=00000000
+TIME 00bb6030_0 call_ns=223806 case_ns=97045298
+ENDCASE
+CASE 00bb6030_1 target=00bb6030 cw=007f
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 c61ebec9
+RET eax=c9be1ec6 edx=00000000
+TIME 00bb6030_1 call_ns=192388 case_ns=101651055
+ENDCASE
+CASE 00bb6030_2 target=00bb6030 cw=007f
+GB _fnv_particle_shader_renderer_level ef428cac
+GB DAT_012007b8 c61ebec9
+RET eax=c9be1ec6 edx=00000000
+TIME 00bb6030_2 call_ns=218598 case_ns=187965847
+ENDCASE
+CASE 00bb6030_3 target=00bb6030 cw=007f
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 28000000
+RET eax=00000028 edx=00000000
+TIME 00bb6030_3 call_ns=278538 case_ns=121831086
+ENDCASE
+CASE 00bb6030_4 target=00bb6030 cw=007f
+GB _fnv_particle_shader_renderer_level 00000000
+GB DAT_012007b8 7fa11f0a
+RET eax=0a1fa17f edx=00000000
+TIME 00bb6030_4 call_ns=258909 case_ns=199354771
+ENDCASE
+ROW 00ee8990 関数がない未実装
+CASE 00ee8990_0 target=00ee8990 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00ee8990_0 call_ns=265769 case_ns=197677845
+ENDCASE

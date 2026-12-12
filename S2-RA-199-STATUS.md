@@ -1,0 +1,11 @@
+# S2-RA-199 STATUS (独立再照合: f3blk_004c0000_o2.cpp RA-194 MISMATCH 15行 / VV-185修正形)
+- 開始: 2026-12-08 15:01 JST / 完了: 2026-12-08 15:08 JST / 担当: RA-199 (実装者 VV-184/VV-185・再照合者 RA-194 とも別人)
+- バイナリ md5: cca1519163124089e768cfe336c416a5 — 自分で確認済み (work/p3/Fallout3.exe) ✓
+- 対象15行: 004d3ca0 004d48c0 004d63a0 004d6810 004d6de0 004d7680 004da730 004db930 004dc6d0 004dd130 004dd7d0 004ddb90 004ddf20 004de880 004df340
+- 判定: **PASS 15 / MISMATCH 0** (判定記録: ra-199/verdicts.tsv、正典抜粋: ra-199/canon.txt、逆アセンブル: ra-199/dis_*.txt)
+- 自分で実施した裏付け: 正典原文を全15行＋プリアンブル (inline FUN_00404010=max 24568行、fnv_asm_helpers.h の fnv_FloatToInt=fld+fistp / fnv_SinCos(float)、FUN_004d9180 の3フィールド定義 8858行) を読解 / バイナリ逆アセンブル (0x0090d870=min、0x004d3ca0 のゲート内呼出、0x004d63a0 の連鎖呼出並び、0x004da730 の 0x599910 x2、0x004db930 の fstp DWORD 格納と末尾 NiPointer 条件分岐 0x4dbe6c-0x4dbea3、0x004d7680/0x004dd7d0 の fistp) / 定数デコード (DAT_00dcd600 f64=20000.0 @file 0x9cc000、DAT_00dcd608 f64=32.0 @0x9cc008、DAT_00dc2d10 f64=10.0 @0x9c1710、DAT_00dcd5fc f32=-2176.0 @0x9cbffc、DAT_00dcd5f8 f32=2176.0 @0x9cbff8) / 独立モデルで fistp 境界 (0.5→0, 1.5→2, 2.5→2, -0.5→0, -1.5→-2, -2.5→-2) と round_ties_even の一致、sin/cos 引数 45°: f64 0.7853981573134661 → f32 0.7853981852531433 (0x3f490fdb) を確認
+- diff 自分で実行: vm-drafts との差分は対象関数を含む src 13ファイル (b127_state.rs, 4c0000/m01.rs, 4c0000/m04.rs, b/m01.rs, b/m02.rs, b/m07.rs, b/m09.rs, c/c05.rs, c/c07.rs, d/m02.rs, d/m03.rs, d/m04.rs, d/m06.rs) の対象関数ハンク＋テスト5ファイルのみ。RA-194 PASS 137行のファイルは無変更 ✓
+- テスト自分で実行 (flock + CARGO_BUILD_JOBS=2 + 専用 target、終了後削除済み): b127 1016 / 4c0000 1077 / b 1106 / c 1033 / d 1066 = **合計 5,298 passed, 0 failed** (ログ: ra-199/test-*.log)。全緑は判定根拠ではなく判定は要素トレースに基づく
+- 前任記録の誤り (判定とは別に記録): RA-194 targets.tsv の 004dc6d0 所在列 (reatk-b1-4c0000c/c08.rs) は誤り——実在は reatk-b1-4c0000b/m01.rs scan_stream (c08.rs に scan_stream 無しを grep で確認)。VV-185 の同指摘は正しかった
+- 備考 (MISMATCH としない): 004d7680 の present 述語 seam は正典の「9件先行 fetch 後に apply」と呼出回数が異なるが、イベント列は同一で述語入力の抽象として扱った
+- 台帳フリップなし / PC 未接触 / 鍵素材未接触

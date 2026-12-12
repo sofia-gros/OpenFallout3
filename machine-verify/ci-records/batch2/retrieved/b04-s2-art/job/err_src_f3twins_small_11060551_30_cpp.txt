@@ -1,0 +1,5 @@
+step: stubmap
+step: tls geometry (nfuncs=12 ndatas=4 ntlss=0 bss=5120)
+step: regions (tls_total=1040 anchor_off=16 block=0085A588)
+map filter: 899 noncanon symbols, unit=src_f3twins_small_11060551_30_cpp.obj
+step: regions done n=4 snap=6293520

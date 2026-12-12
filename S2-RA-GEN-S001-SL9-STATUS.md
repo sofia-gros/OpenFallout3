@@ -1,0 +1,60 @@
+# S2-RA-GEN-S001-SL9 — STATUS (independent element re-audit, read-only)
+
+Lane: S2-RA-GEN-S001-SL9. Scope: GEN-S001-SL9-IMPL @ **d63275e** (w27, branch port/s2-w27, stacked on 5781ee3): NEW module `crates/fo3_gamebryo_core/src/tes_form.rs` (+329) + lib.rs registration (+1). 2 implemented rows (L34 0x00401bb0, L152 0x00405930), 6 excluded rows (L181/L186/L182/L187/L184/L189), disclosures D-SL9-1…4.
+Method: own capstone disassembly of the real exe (VM copy, MD5 cca1519163124089e768cfe336c416a5 ✓) + own vtable/RTTI dumps + own caller scan; diff fetched per-file via PC `git show` (SHA-256 below). Scratch: `step2-scratch-ra-gen-s001-sl9/` (ctors.txt, excl.txt, sub.txt, vt.txt, disx.py, tes_form.rs, lib.rs). No code changes, no ledger edits, no flips.
+
+## HEADLINE VERDICT
+- **L34: FAIL** — every modelled element matches except one: the final form-ID state (D-SL9-1, BLOCKING, conditional on global state — see below).
+- **L152: FAIL** — same single element (both rows run the same TESForm base ctor).
+- **All 6 exclusions: PASS (exclusion confirmed correct).**
+- Disclosures: D-SL9-1 **BLOCKING**; D-SL9-2 / D-SL9-3 / D-SL9-4 NON-BLOCKING (D-SL9-3 with a lane-record correction that does not affect the model).
+
+## 1. Diff @ d63275e — CONFIRMED exact
+- PC `git log`/`git status`: HEAD d63275e on port/s2-w27, parent 5781ee3, tree clean. `git show --stat`: exactly 2 files, 330 insertions(+) — lib.rs +1, tes_form.rs +329. No other files.
+- Fetched blobs (CRLF-normalised): tes_form.rs SHA-256 `fd08cb1511259c2475f0a4e204cda0260d9a8c940226729133cbad0a3bd17ab0` (329 lines); lib.rs vs 5781ee3 lib.rs diff = exactly one added line, `pub mod tes_form;` (line 220). PC-side tar SHA-256 (git archive of the two paths) `ff4b13e3ffa4748e07a5d6a8f0c6f941f3356fb55db73c53797b551e7dc03eba`.
+
+## 2. Owner-class identification — CONFIRMED (own vtable dumps, vt.txt)
+- Vtable **0xdb46cc** (stored by L152's ctor at 0x405970): slot **+0x10c = 0x00407590 (L181)**, **+0x108 = 0x00407600 (L182)**, **+0x20 = 0x00407680 (L184)**. RTTI name via COL 0x00ebb1d0: `.?AVMagicItemForm@@`.
+- Vtable **0xdb3514** (stored by L34's ctor at 0x401bf0): slot **+0x10c = 0x00407870 (L186)**, **+0x108 = 0x004078e0 (L187)**, **+0x20 = 0x00407960 (L189)**. RTTI name via COL 0x00ebaac4: `.?AVMagicItemObject@@`.
+- The ctor↔owner pairing in the impl lane's record is right.
+
+## 3. Callee chain — instruction-by-instruction (own listings, ctors.txt)
+- **L152 0x00405930**: SEH prologue; `call 0x456190` (TESForm base) at 0x405959; component ctor `call 0x401b40` on `this+0x18` at 0x40596b; stores vtables [this]=0xdb46cc, [this+0x18]=0xdb4684, [this+0x24]=0xdb466c; ret at 0x405996. Call order and offsets exactly as modelled (base at +0x00, component at +0x18, effect list at +0x24).
+- **L34 0x00401bb0**: SEH prologue; `call 0x4b2ce0` (intermediate base) at 0x401bd9; component ctor on `this+0x30` at 0x401beb; stores [this]=0xdb3514, [this+0x30]=0xdb34cc, **[this+0x3c]=0xdb34b4**; ret at 0x401c16. ⚠ Lane-record correction: the impl STATUS Stage 2 lists L34's third vtable as 0xdb466c — that is L152's value; L34's actual third store is **0xdb34b4**. Vtables are not model state (D-SL9-3), so this is a record inaccuracy only.
+- **TESForm base ctor 0x00456190**: stores [this]=0xdbd194, **[+0x10]=0, [+0x14]=0** (0x4561c5/c8, before any global work); one-time registry init gated on counter 0x106dd10 / guard byte 0x106dd0c (table walk at 0x116d6bc, 0x67 iterations) — global-only, no object effect; then **[+0x04] byte = 0** (0x4562c8), **[+0x08] dword = 8** (0x4562cc), **[+0x0c] = 0** (0x4562d3). The brief's GEN-THUNK-10 latent note (+0x08 flags / +0x0c form ID) is confirmed in this order. **But +0x0c is not final here** — see D-SL9-1.
+- **Intermediate base 0x004b2ce0**: calls 0x456190 first; then [+0x1c]=0, [+0x20]=0, [+0x18]=0 (order 1c/20/18 in bytes, all zero — final state as modelled), [this]=0xdc8934; then TWO separately-guarded copies of the global word triple at 0x1070848/4a/4c into +0x24/+0x26/+0x28 and +0x2a/+0x2c/+0x2e, each guard block (flag byte at 0x1070850) zeroing the triple before reading it if unset. Port's `field_18/1c/20 = 0`, `default_words = [0;6]` match the final state (see D-SL9-2).
+- **Component ctor 0x00401b40**: [this]=0xdb3440, [+0x04]=0 (name), word [+0x08]=0, word [+0x0a]=0; effect-list ctor `call 0x403260` on this+0x0c; then [this]=0xdb346c, [this+0x0c]=0xdb3454. Port's component (name 0, flags u32 0 = the two zero words, effect list) matches.
+- **Effect-list ctor 0x00403260**: [+0x04]=0, [+0x08]=0, [this]=0xdb3cdc, [+0x0c]=0. Port's all-zero effect list matches.
+
+## 4. Disclosure judgements
+- **D-SL9-1 — BLOCKING.** The base ctor's +0x0c store of 0 (0x4562d3) is NOT the final state whenever the global current-file object at **0x106cdcc** is non-null and its byte **[+0x5ac] == 0** (gate at 0x4562dc–0x4562eb): the ctor then (a) calls the current file's next-ID allocator **0x43bd80** (own listing: bumps the file's counter at +0x194, skipping IDs already in use) and stores its return to **[+0x0c]** (0x4562f2); (b) if the file's [+0x198] is non-null, calls the per-file registration helper 0x455d10 (0x456308); (c) in the branch where the resulting ID is ≤ 0x7ff, overwrites **[+0x0c] = 0x800** (0x45635d); (d) finally registers the form in the global form map at **0x106dd14** via 0x880f70 under its ID (0x456364–0x456373) whenever the ID is non-zero. Items (a) and (c) change the **modelled field's final value inside these rows' own callee trace** — this is not merely an out-of-object registry side effect. Own caller scan: the only direct callers of 0x401bb0 are its deleting-destructor wrapper (0x401c6b) and a derived-class ctor at 0x405ef0; of 0x405930, its deleting-destructor wrapper (0x4059c3) and a derived-class ctor at 0x408db0 (which then sets form-type byte +0x04 = 0x14). Construction therefore occurs through derived ctors in ordinary game code, and any construction performed while a current file is set (the plugin-load context these form classes exist for) yields a non-zero allocated form ID that subsequent code reads from +0x0c. The port's `TesFormBase::new()` unconditionally yields form_id 0. **Precisely: the divergence is observable in-trace, gated on global 0x106cdcc ≠ 0 ∧ byte[file+0x5ac] == 0; with no current file, canon and port agree (ID 0, no registration).** Because the 100% rule admits no conditional element mismatch, L34/L152 cannot be unqualified PASS. Remedy is a model decision for the batch/CK chain (model the current-file allocation or scope the rows), not something this RA changes.
+- **D-SL9-2 — NON-BLOCKING.** Own listing confirms the guarded-global behaviour exactly: each of the two guard blocks zeroes the triple at 0x1070848/4a/4c before reading it when the guard is unset, and the second block's guard is already set by the first within the same ctor, so a construction through these ctors alone always reads the triple as left by the first-ever guarded zeroing (= 0) unless code outside these rows' traces wrote the global triple in between. No such writer is in either row's trace. Modelled 0 is the trace-faithful value for these rows.
+- **D-SL9-3 — NON-BLOCKING.** Vtable pointers implied by the Rust type per the landed BsExtraData convention; every final vtable identity was verified above and used only as owner-identification evidence. With the §3 correction (L34's effect-list vtable is 0xdb34b4, not 0xdb466c) noted for the impl record; the model itself stores no vtable, so nothing in the port diverges.
+- **D-SL9-4 — NON-BLOCKING.** The component ctor stores the raw dword 0 at +0x04 (0x401b71); modelling it as a raw u32 0 reproduces the construction state exactly. String interpretation belongs to the excluded loader rows, not to these ctors.
+
+## 5. Exclusions — all CONFIRMED by own disassembly (excl.txt, sub.txt)
+- **L181 0x00407590 / L186 0x00407870 (R37)**: RTTI cast via import 0xc0050a (null → return true), base compare `call 0x454550`, component virtual call through **slot +0x30** (0x4075cd / 0x4078ad), effect-list differs `call 0x4032c0`. No owner field touched directly. ✓
+- **L182 0x00407600 / L187 0x004078e0 (R38)**: RTTI cast (null → return), base assign `call 0x454480`, component virtual call through **slot +0x34** (0x407631 / 0x407911), effect-list copy `call 0x403be0`. ✓
+- **Purecall fact**: in both component vtables the ctors install — **0xdb4684** (MagicItemForm) and **0xdb34cc** (MagicItemObject) — slots **+0x24/+0x28/+0x2c/+0x30/+0x34 (and +0x3c) all hold 0x00c001e0**, the _purecall stub (own dump, vt.txt). The R37/R38 component steps therefore have no concrete implementation for these classes. ✓
+- **Snapshot subsystem**: base compare 0x454550 and base assign 0x454480 each build two snapshots via **0x44ed20** (own count: allocates **0x98 bytes**, 37 __RTDynamicCast calls 0xc0050a plus direct stores = the 0x26-entry table) and compare/assign via **0x44ecb0** / 0x44ec70; own listing of 0x44ecb0's loop: iterates **edi = 0..0x26**, per element calls the element's vtable **slot +0xc**. No model of this subsystem exists in the tree. ✓
+- **L184 0x00407680 / L189 0x00407960 (R40)**: ~156-insn loaders routing through the TESFile object — next-tag `call 0x4487d0`, read `call 0x447d60`, advance `call 0x447020`, tag dispatch (e.g. 0x44494645 'EDID'), numerous indirect virtual calls (`call eax` throughout), and the closing warning string push **0xdb4c78** in both bodies (0x407804 / 0x407ae4). Component load slots +0x24/+0x28/+0x2c are the same _purecall stub in these classes' component vtables. No TESFile model exists in the tree. ✓ Exclusion correct; the only self-contained fragment (final warning) would be a half-row.
+
+## 6. Naming grep — CLEAN
+Grep of the fetched tes_form.rs + lib.rs for `FUN_`, `DAT_`, `Cls_`, `GlobalObjectO2` and any canon VA / vtable hex (0x00401bb0, 0x00405930, 0xdb46…, 0xdb35…): **zero matches**. Identifiers are content names (TesFormBase, MagicItemComponent, MagicItemForm, MagicItemObject, form_type/flags/form_id/field_10/field_14…); doc comments carry layout offsets only (+0x04 etc.), no VAs.
+
+## 7. Tests — exist and discriminate (with one caveat)
+4 new tests in tes_form.rs `mod tests`: `tes_form_base_construction_stores`, `magic_item_component_construction_zeroes`, `magic_item_form_construction`, `magic_item_object_construction`. They pin the modelled stores individually — base form_type 0, **flags == 8** (the discriminating non-zero store), form_id 0, field_10/field_14 0; component name/flags/effect-list fields all 0; MagicItemObject intermediate field_18/1c/20 0 and default_words [0;6]. They do not merely call the ctors. Caveat: the form_id == 0 assertions pin exactly the element that diverges under the D-SL9-1 gate — the tests are faithful to the port, and the port is faithful only in the no-current-file case. (Test execution itself was the impl lane's PC run, 165 passed; this RA is read-only and did not re-run it.)
+
+## Per-row verdicts
+| row | VA | verdict | basis |
+|---|---|---|---|
+| L34 | 0x00401bb0 | **FAIL** | all elements match except final form_id (D-SL9-1 BLOCKING, conditional on global current-file gate) |
+| L152 | 0x00405930 | **FAIL** | same single element via the shared base ctor 0x456190 |
+| L181 | 0x00407590 | PASS (exclusion) | purecall component slot +0x30 in 0xdb4684; unmodelled 0x26-entry snapshot compare |
+| L186 | 0x00407870 | PASS (exclusion) | purecall component slot +0x30 in 0xdb34cc; same snapshot subsystem |
+| L182 | 0x00407600 | PASS (exclusion) | purecall component slot +0x34 in 0xdb4684; snapshot assign via 0x44ec70 |
+| L187 | 0x004078e0 | PASS (exclusion) | purecall component slot +0x34 in 0xdb34cc; same |
+| L184 | 0x00407680 | PASS (exclusion) | TESFile routing (0x4487d0/0x447d60/0x447020), purecall load slots, owner virtuals |
+| L189 | 0x00407960 | PASS (exclusion) | same TESFile routing |
+
+All other elements of L34/L152 (call order, every zero store, flags dword 8, type byte 0, +0x10/+0x14 zeroing, intermediate fields and default words, component and effect-list construction, layouts +0x18/+0x30/+0x24/+0x3c) are element-verified PASS against the binary.

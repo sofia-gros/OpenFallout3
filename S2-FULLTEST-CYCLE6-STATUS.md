@@ -1,0 +1,24 @@
+# S2 FULLTEST CYCLE6 — 全体ビルド＋全体テスト（PC・ウィンドウ非表示）
+
+- 状態: 完了（テストに新規失敗1件あり）
+- 開始: 2026-12-06 19:08 JST
+- 終了: 2026-12-06 19:22 JST（PC 側実行区間 19:09:05–19:21:12）
+- 対象コミット: afbe5b27010327178137e31bb8b3329f44219385（branch port/int-20261205、想定どおり、CYCLE5 と同一コミット）。作業ツリーに未コミット/未追跡 51件あり（触らず、スナップショットは HEAD から取得）
+- 前サイクル掃除: A:\tmp\fulltest-cycle5 削除済み
+- ディスク開始時: C: 空き 31.07 GB（30GB下限は割っていないため掃除なし）/ A: 空き 43.22 GB
+- メモリ開始時: 使用率 29.8%
+- スナップショット: A:\tmp\fulltest-cycle6（git archive HEAD、489ファイル、mtime リセット済み）
+- 実行: schtasks MuseFulltestC6（セッション0・ウィンドウ非表示）で実行、終了後にタスク削除済み
+- ビルド開始: 2026-12-06 19:09:05（PC 時計）
+- ビルド: 成功（BUILD_EXIT=0、19:10:29 終了、cargo 実測 1m23s、エラー 0件）
+- テスト: 完走（TEST_EXIT=101、19:21:12 終了）— 3,027 passed / 1 failed / 2 ignored（総数 3,030）。CYCLE1–5 の 3,028 passed / 0 failed から変化あり
+- 失敗全件リスト（1件）:
+  - `playercam_probe::probe_megaton_runtime_sim`（fo3_viewer）— panicked at crates\fo3_viewer\src\playercam_probe.rs:516:5: "player must end grounded"。ログ上 frame 300–3300 は grounded=true で安定していたが、最終状態が `runtime sim end: feet=Vec3(-1868.9858, -24566.904, 12716.104) grounded=false fell_at=None` となり末尾の grounded 判定で失敗。所要 280.46s（当該バイナリは 52 passed / 1 failed / 1 ignored）
+  - 切り分けメモ: 対象コミットは CYCLE5 と同一（afbe5b27…）で、CYCLE5 では同テストは passed。コード差分なしで結果が変わったため、再現性／flaky の切り分けが別途必要（本サイクルは健全性チェックのみで再実行はしていない）
+- 既知項目の確認: fo3_vfs dump_dialog_menu（test_dump_dialog_menu）= ok（PC 実データパスあり、CYCLE1–5 と同じ）。hk_string_ptr::tests::assign_returns_the_holder_itself = ok（統合ツリーでは6サイクル連続 passed）
+- メモリ最大値: 43.2%（VM 側から約55秒間隔で観測した最大値。開始時 29.8%、85% に接近せず、JOBS=6 を全程維持）
+- ディスク終了時: C: 空き 31.06 GB / A: 空き 39.41 GB（開始時 C: 31.07 / A: 43.22）
+- 後片付け: schtasks MuseFulltestC6 削除済み。ログは ~/workspace/openfallout3/fulltest-cycle6/{build.log,test.log,status.txt} に保存（runner6.ps1 も同梱）
+- 統合ツリーへの変更・コミット・push: なし
+- 方式: git archive HEAD → A:\tmp\fulltest-cycle6\ 展開、全ファイル mtime リセット、CARGO_TARGET_DIR=スナップショット内 target、CARGO_BUILD_JOBS=6
+- 実行: schtasks（/IT なし＝セッション0・ウィンドウ非表示）、cargo は cmd.exe 経由（set VAR=6&& 形式）、cargo.exe は C:\Users\metal\.cargo\bin\cargo.exe

@@ -1,0 +1,16 @@
+# S2-CK-F3BLK-CA-42 STATUS
+- Lane: S2-CK-F3BLK-CA-42 (VM cargo-check, read-only, no ledger/code edits, no flips)
+- Slice: F3BLK-CA slice 42
+- Named commit: 6e81fb85f3b425a94ac1d37b54fb1d32077b854a
+- PC worktree: A:\Project\openfo3-s2-w05 (branch port/s2-w05)
+- Check: cargo check -p fo3_ui (VM, flock, CARGO_BUILD_JOBS=2)
+- Stage: STARTED 2026-12-05 13:25 JST — confirming named commit on PC (live HEAD may have advanced with CA-43)
+- Verdict: PENDING
+- PC confirm: rev-parse 6e81fb8 = 6e81fb85f3b425a94ac1d37b54fb1d32077b854a, HEAD same (CA-43 not yet advanced), branch=port/s2-w05, log: "6e81fb8 port s2 f3blk-ca slice 42: 25 Setting initializers (ledger-S026 lines 1028-1052)"
+- Stage: archive done (PC SHA256 ceb3650b37739266b52e18386870dafcd353ec9288d6f879a0a444d932127d81, 10670080 bytes), scp transfer in progress
+- Transfer: scp complete, 10670080 bytes, VM SHA256 ceb3650b37739266b52e18386870dafcd353ec9288d6f879a0a444d932127d81 == PC SHA256 (MATCH)
+- Extract: tarfile.next()+extractfile() per-member route, 377 files extracted to step2-scratch-ck-ca42/tree
+- Stage: cargo check -p fo3_ui (flock, CARGO_BUILD_JOBS=2, toolchain 1.99.1)
+- cargo check -p fo3_ui: EXIT=0, Finished dev profile in 20.01s (flock, CARGO_BUILD_JOBS=2, CARGO_TARGET_DIR=step2-scratch-ck-ca42/target, rustc/cargo 1.99.1 toolchain dir on PATH)
+- Note: 2 pre-existing warnings in fo3_esm (unused import Read in image_space.rs:32, unused mut in dial.rs:471); fo3_ui itself checked clean. No errors.
+- Verdict: PASS

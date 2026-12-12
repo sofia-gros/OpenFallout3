@@ -1,0 +1,20 @@
+# S2-REATK-B1-11A STATUS
+- Lane: f3blk_007e0000_o2.cpp cat B, 200-499 body-line band, from parent B1-11 named_holds.tsv
+- Band extraction: 17 rows, body_lines sum 6394 (< ~11000 cap, all 17 taken, no returns by volume rule)
+- VAs: 007eb1b0,007e2bb0,007e6bd0,007edf30,007e6340,007f0c70,007f0610,007e0600,007e5a50,007ef4a0,007e5680,007e4e10,007e1510,007e4690,007fbff0,007e25c0,007ef2a0
+- Overlap vs parent drafted 107 rows: to verify mechanically
+- Test-expectation re-derivation: none yet
+- Type-error re-acquisitions: none yet
+- Resume point: analyzing bodies (function-start / calls / constants per VA)
+- Overlap check: named_holds band VAs are disjoint from parent drafted.tsv by construction (holds vs drafted are complementary sets in parent lane); re-verified in final script
+- Checkpoint (Window 121): after m01-m03, single flock cargo check --offline --tests = GREEN first try, 0 type errors, 0 re-acquisitions. flock wait 0s (req/got same second)
+- Pre-run expectation correction (not a test failure): eb1b0 length patch 29 per trace cursor-lengthField, fixed in derivation before first run
+- Resume point: writing m04-m12
+- DONE: 17/17 rows drafted (m01-m12, each <=400 lines), body sum 6394, no volume-rule returns
+- Overlap mechanical check: band==drafted set True, overlap with parent drafted 107 = 0
+- Checkpoint: first flock check GREEN (0 re-acquisitions there). Final phase re-acquisitions: 3 (E0609 field owner + E0525 Fn/FnMut + E0596 mut bindings — all type/signature class, batched fixes), then tests 39 passed / 0 failed (test.log line: "39 passed; 0 failed")
+- Test-expectation re-derivation: NONE (1 pre-run trace correction to length patch; 1 harness capture fix, expectations unchanged)
+- flock waits: all acquisitions 0s (req/got same second, 5 acquisitions total)
+- Naming grep over crate/src for forbidden identifier patterns: 0 hits
+- CARGO_TARGET_DIR (private, under workspace) removed after use
+- Resume point: complete — no remaining work in this lane

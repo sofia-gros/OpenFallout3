@@ -1,0 +1,14 @@
+HDR bss=40960 tls=3072 regions=4 snap=6331408
+ROW 00cfdb50 関数がない未実装
+CASE 00cfdb50_0 target=00cfdb50 cw=007f
+RET exc=c0000005
+TIME 00cfdb50_0 call_ns=65700 case_ns=2753700
+ENDCASE
+CASE 00cfdb50_1 target=00cfdb50 cw=007f
+RET exc=c0000005
+TIME 00cfdb50_1 call_ns=75800 case_ns=1037900
+ENDCASE
+CASE 00cfdb50_2 target=00cfdb50 cw=007f
+RET exc=c0000005
+TIME 00cfdb50_2 call_ns=68500 case_ns=894300
+ENDCASE

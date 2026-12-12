@@ -1,0 +1,50 @@
+HDR bss=35840 tls=1024 regions=3 snap=4231184
+ROW 00afd030 GEN
+CASE m00afd030_01 target=M00afd030 cw=007f
+RET eax=00000000 edx=035e2000
+TIME m00afd030_01 call_ns=800 case_ns=3745000
+ENDCASE
+CASE m00afd030_02 target=M00afd030 cw=007f
+RET eax=00000000 edx=035e2000
+TIME m00afd030_02 call_ns=1000 case_ns=1417500
+ENDCASE
+CASE m00afd030_03 target=M00afd030 cw=007f
+RET eax=00000000 edx=035e2000
+TIME m00afd030_03 call_ns=800 case_ns=1342500
+ENDCASE
+CASE m00afd030_04 target=M00afd030 cw=007f
+RET exc=c0000005
+TIME m00afd030_04 call_ns=94300 case_ns=1626600
+ENDCASE
+CASE m00afd030_05 target=M00afd030 cw=007f
+RET eax=1c69e700 edx=035e2000
+TIME m00afd030_05 call_ns=800 case_ns=1595000
+ENDCASE
+CASE m00afd030_06 target=M00afd030 cw=007f
+RET eax=1c69e700 edx=035e2000
+TIME m00afd030_06 call_ns=1000 case_ns=2146600
+ENDCASE
+CASE m00afd030_07 target=M00afd030 cw=007f
+RET eax=1c69e700 edx=035e2000
+TIME m00afd030_07 call_ns=700 case_ns=1554900
+ENDCASE
+CASE m00afd030_08 target=M00afd030 cw=007f
+RET exc=c0000005
+TIME m00afd030_08 call_ns=79100 case_ns=1579400
+ENDCASE
+CASE m00afd030_09 target=M00afd030 cw=007f
+RET eax=1e1e1e1e edx=035e2000
+TIME m00afd030_09 call_ns=1200 case_ns=1504600
+ENDCASE
+CASE m00afd030_10 target=M00afd030 cw=007f
+RET eax=1e1e1e1e edx=035e2000
+TIME m00afd030_10 call_ns=600 case_ns=1212800
+ENDCASE
+CASE m00afd030_11 target=M00afd030 cw=007f
+RET eax=1e1e1e1e edx=035e2000
+TIME m00afd030_11 call_ns=1100 case_ns=1429700
+ENDCASE
+CASE m00afd030_12 target=M00afd030 cw=007f
+RET exc=c0000005
+TIME m00afd030_12 call_ns=74000 case_ns=1707400
+ENDCASE

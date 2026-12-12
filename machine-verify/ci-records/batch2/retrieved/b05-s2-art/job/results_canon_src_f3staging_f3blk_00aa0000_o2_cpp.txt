@@ -1,0 +1,762 @@
+HDR bss=380928 tls=5120 regions=4 snap=6677520
+ROW 004579e0 関数がない未実装
+CASE 004579e0_0 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_0 call_ns=800 case_ns=2813800
+ENDCASE
+CASE 004579e0_1 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_1 call_ns=200 case_ns=203100
+ENDCASE
+CASE 004579e0_2 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_2 call_ns=200 case_ns=200100
+ENDCASE
+CASE 004579e0_3 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_3 call_ns=300 case_ns=181400
+ENDCASE
+CASE 004579e0_4 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_4 call_ns=200 case_ns=182400
+ENDCASE
+CASE 004579e0_5 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_5 call_ns=200 case_ns=195400
+ENDCASE
+CASE 004579e0_6 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_6 call_ns=100 case_ns=183800
+ENDCASE
+CASE 004579e0_7 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_7 call_ns=200 case_ns=183900
+ENDCASE
+CASE 004579e0_8 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_8 call_ns=200 case_ns=195700
+ENDCASE
+CASE 004579e0_9 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_9 call_ns=100 case_ns=183900
+ENDCASE
+CASE 004579e0_10 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_10 call_ns=100 case_ns=181400
+ENDCASE
+CASE 004579e0_11 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_11 call_ns=100 case_ns=181100
+ENDCASE
+CASE 004579e0_12 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_12 call_ns=200 case_ns=182100
+ENDCASE
+CASE 004579e0_13 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_13 call_ns=200 case_ns=195700
+ENDCASE
+CASE 004579e0_14 target=004579e0 cw=007f
+RETERR unknown-target
+TIME 004579e0_14 call_ns=300 case_ns=182100
+ENDCASE
+ROW 00aa2eb0 関数がない未実装
+CASE 00aa2eb0_0 target=00aa2eb0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00aa2eb0_0 call_ns=200 case_ns=181900
+ENDCASE
+CASE 00aa2eb0_1 target=00aa2eb0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2eb0_1 call_ns=100 case_ns=191800
+ENDCASE
+CASE 00aa2eb0_2 target=00aa2eb0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 00aa2eb0_2 call_ns=100 case_ns=183600
+ENDCASE
+CASE 00aa2eb0_3 target=00aa2eb0 cw=007f
+RET eax=00000002 edx=00000000
+TIME 00aa2eb0_3 call_ns=200 case_ns=188700
+ENDCASE
+CASE 00aa2eb0_4 target=00aa2eb0 cw=007f
+RET eax=fffffffe edx=00000000
+TIME 00aa2eb0_4 call_ns=200 case_ns=183200
+ENDCASE
+CASE 00aa2eb0_5 target=00aa2eb0 cw=007f
+RET eax=00000003 edx=00000000
+TIME 00aa2eb0_5 call_ns=200 case_ns=193200
+ENDCASE
+CASE 00aa2eb0_6 target=00aa2eb0 cw=007f
+RET eax=00000007 edx=00000000
+TIME 00aa2eb0_6 call_ns=200 case_ns=180800
+ENDCASE
+CASE 00aa2eb0_7 target=00aa2eb0 cw=007f
+RET eax=0000000a edx=00000000
+TIME 00aa2eb0_7 call_ns=200 case_ns=180600
+ENDCASE
+CASE 00aa2eb0_8 target=00aa2eb0 cw=007f
+RET eax=00000064 edx=00000000
+TIME 00aa2eb0_8 call_ns=200 case_ns=181900
+ENDCASE
+CASE 00aa2eb0_9 target=00aa2eb0 cw=007f
+RET eax=ffffff9c edx=00000000
+TIME 00aa2eb0_9 call_ns=200 case_ns=179800
+ENDCASE
+CASE 00aa2eb0_10 target=00aa2eb0 cw=007f
+RET eax=000000ff edx=00000000
+TIME 00aa2eb0_10 call_ns=100 case_ns=181600
+ENDCASE
+CASE 00aa2eb0_11 target=00aa2eb0 cw=007f
+RET eax=00000100 edx=00000000
+TIME 00aa2eb0_11 call_ns=200 case_ns=179800
+ENDCASE
+CASE 00aa2eb0_12 target=00aa2eb0 cw=007f
+RET eax=00001000 edx=00000000
+TIME 00aa2eb0_12 call_ns=200 case_ns=200100
+ENDCASE
+CASE 00aa2eb0_13 target=00aa2eb0 cw=007f
+RET eax=0000ffff edx=00000000
+TIME 00aa2eb0_13 call_ns=200 case_ns=183000
+ENDCASE
+CASE 00aa2eb0_14 target=00aa2eb0 cw=007f
+RET eax=7fffffff edx=00000000
+TIME 00aa2eb0_14 call_ns=200 case_ns=182500
+ENDCASE
+CASE 00aa2eb0_15 target=00aa2eb0 cw=007f
+RET eax=80000000 edx=00000000
+TIME 00aa2eb0_15 call_ns=300 case_ns=404000
+ENDCASE
+ROW 00aa2ee0 関数がない未実装
+CASE 00aa2ee0_0 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_0 call_ns=200 case_ns=183000
+ENDCASE
+CASE 00aa2ee0_1 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_1 call_ns=100 case_ns=180100
+ENDCASE
+CASE 00aa2ee0_2 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_2 call_ns=300 case_ns=197900
+ENDCASE
+CASE 00aa2ee0_3 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_3 call_ns=300 case_ns=200300
+ENDCASE
+CASE 00aa2ee0_4 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_4 call_ns=200 case_ns=215500
+ENDCASE
+CASE 00aa2ee0_5 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_5 call_ns=200 case_ns=194700
+ENDCASE
+CASE 00aa2ee0_6 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_6 call_ns=200 case_ns=188700
+ENDCASE
+CASE 00aa2ee0_7 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_7 call_ns=200 case_ns=189500
+ENDCASE
+CASE 00aa2ee0_8 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_8 call_ns=100 case_ns=190900
+ENDCASE
+CASE 00aa2ee0_9 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_9 call_ns=200 case_ns=198400
+ENDCASE
+CASE 00aa2ee0_10 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_10 call_ns=200 case_ns=206100
+ENDCASE
+CASE 00aa2ee0_11 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_11 call_ns=100 case_ns=203700
+ENDCASE
+CASE 00aa2ee0_12 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_12 call_ns=100 case_ns=188500
+ENDCASE
+CASE 00aa2ee0_13 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_13 call_ns=200 case_ns=188800
+ENDCASE
+CASE 00aa2ee0_14 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_14 call_ns=200 case_ns=186900
+ENDCASE
+CASE 00aa2ee0_15 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_15 call_ns=100 case_ns=183800
+ENDCASE
+CASE 00aa2ee0_16 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_16 call_ns=200 case_ns=188100
+ENDCASE
+CASE 00aa2ee0_17 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_17 call_ns=200 case_ns=187100
+ENDCASE
+CASE 00aa2ee0_18 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_18 call_ns=200 case_ns=211300
+ENDCASE
+CASE 00aa2ee0_19 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_19 call_ns=200 case_ns=189900
+ENDCASE
+CASE 00aa2ee0_20 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_20 call_ns=200 case_ns=194500
+ENDCASE
+CASE 00aa2ee0_21 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_21 call_ns=200 case_ns=193700
+ENDCASE
+CASE 00aa2ee0_22 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_22 call_ns=100 case_ns=184100
+ENDCASE
+CASE 00aa2ee0_23 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_23 call_ns=100 case_ns=181700
+ENDCASE
+CASE 00aa2ee0_24 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_24 call_ns=100 case_ns=185100
+ENDCASE
+CASE 00aa2ee0_25 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_25 call_ns=100 case_ns=178800
+ENDCASE
+CASE 00aa2ee0_26 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_26 call_ns=200 case_ns=182600
+ENDCASE
+CASE 00aa2ee0_27 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_27 call_ns=100 case_ns=184300
+ENDCASE
+CASE 00aa2ee0_28 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_28 call_ns=0 case_ns=180700
+ENDCASE
+CASE 00aa2ee0_29 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_29 call_ns=100 case_ns=181600
+ENDCASE
+CASE 00aa2ee0_30 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_30 call_ns=100 case_ns=184100
+ENDCASE
+CASE 00aa2ee0_31 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_31 call_ns=200 case_ns=180200
+ENDCASE
+CASE 00aa2ee0_32 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_32 call_ns=200 case_ns=183500
+ENDCASE
+CASE 00aa2ee0_33 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_33 call_ns=100 case_ns=179200
+ENDCASE
+CASE 00aa2ee0_34 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_34 call_ns=100 case_ns=184600
+ENDCASE
+CASE 00aa2ee0_35 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_35 call_ns=100 case_ns=183900
+ENDCASE
+CASE 00aa2ee0_36 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_36 call_ns=200 case_ns=210600
+ENDCASE
+CASE 00aa2ee0_37 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_37 call_ns=200 case_ns=185200
+ENDCASE
+CASE 00aa2ee0_38 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_38 call_ns=200 case_ns=180400
+ENDCASE
+CASE 00aa2ee0_39 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_39 call_ns=200 case_ns=182100
+ENDCASE
+CASE 00aa2ee0_40 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_40 call_ns=100 case_ns=180000
+ENDCASE
+CASE 00aa2ee0_41 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_41 call_ns=100 case_ns=181900
+ENDCASE
+CASE 00aa2ee0_42 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_42 call_ns=300 case_ns=182400
+ENDCASE
+CASE 00aa2ee0_43 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_43 call_ns=100 case_ns=208300
+ENDCASE
+CASE 00aa2ee0_44 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_44 call_ns=100 case_ns=188000
+ENDCASE
+CASE 00aa2ee0_45 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_45 call_ns=200 case_ns=184100
+ENDCASE
+CASE 00aa2ee0_46 target=00aa2ee0 cw=007f
+RETERR unknown-target
+TIME 00aa2ee0_46 call_ns=200 case_ns=186200
+ENDCASE
+ROW 00aa2f10 関数がない未実装
+CASE 00aa2f10_0 target=00aa2f10 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00aa2f10_0 call_ns=600 case_ns=182800
+ENDCASE
+CASE 00aa2f10_1 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_1 call_ns=200 case_ns=180900
+ENDCASE
+CASE 00aa2f10_2 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_2 call_ns=100 case_ns=181700
+ENDCASE
+CASE 00aa2f10_3 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_3 call_ns=100 case_ns=179600
+ENDCASE
+CASE 00aa2f10_4 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_4 call_ns=200 case_ns=179800
+ENDCASE
+CASE 00aa2f10_5 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_5 call_ns=200 case_ns=185100
+ENDCASE
+CASE 00aa2f10_6 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_6 call_ns=100 case_ns=208500
+ENDCASE
+CASE 00aa2f10_7 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_7 call_ns=100 case_ns=179500
+ENDCASE
+CASE 00aa2f10_8 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_8 call_ns=200 case_ns=180100
+ENDCASE
+CASE 00aa2f10_9 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_9 call_ns=100 case_ns=179900
+ENDCASE
+CASE 00aa2f10_10 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_10 call_ns=100 case_ns=206200
+ENDCASE
+CASE 00aa2f10_11 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_11 call_ns=100 case_ns=187900
+ENDCASE
+CASE 00aa2f10_12 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_12 call_ns=100 case_ns=184900
+ENDCASE
+CASE 00aa2f10_13 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_13 call_ns=200 case_ns=189400
+ENDCASE
+CASE 00aa2f10_14 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_14 call_ns=100 case_ns=186700
+ENDCASE
+CASE 00aa2f10_15 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_15 call_ns=200 case_ns=185500
+ENDCASE
+CASE 00aa2f10_16 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_16 call_ns=200 case_ns=184900
+ENDCASE
+CASE 00aa2f10_17 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_17 call_ns=100 case_ns=180000
+ENDCASE
+CASE 00aa2f10_18 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_18 call_ns=200 case_ns=186600
+ENDCASE
+CASE 00aa2f10_19 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_19 call_ns=200 case_ns=185000
+ENDCASE
+CASE 00aa2f10_20 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_20 call_ns=200 case_ns=182400
+ENDCASE
+CASE 00aa2f10_21 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_21 call_ns=100 case_ns=181500
+ENDCASE
+CASE 00aa2f10_22 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_22 call_ns=200 case_ns=183700
+ENDCASE
+CASE 00aa2f10_23 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_23 call_ns=100 case_ns=190900
+ENDCASE
+CASE 00aa2f10_24 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_24 call_ns=100 case_ns=191500
+ENDCASE
+CASE 00aa2f10_25 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_25 call_ns=300 case_ns=184500
+ENDCASE
+CASE 00aa2f10_26 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_26 call_ns=200 case_ns=192900
+ENDCASE
+CASE 00aa2f10_27 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_27 call_ns=300 case_ns=218500
+ENDCASE
+CASE 00aa2f10_28 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_28 call_ns=100 case_ns=183500
+ENDCASE
+CASE 00aa2f10_29 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_29 call_ns=100 case_ns=185500
+ENDCASE
+CASE 00aa2f10_30 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_30 call_ns=200 case_ns=187700
+ENDCASE
+CASE 00aa2f10_31 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_31 call_ns=100 case_ns=224400
+ENDCASE
+CASE 00aa2f10_32 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_32 call_ns=200 case_ns=191000
+ENDCASE
+CASE 00aa2f10_33 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_33 call_ns=200 case_ns=195800
+ENDCASE
+CASE 00aa2f10_34 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_34 call_ns=200 case_ns=188400
+ENDCASE
+CASE 00aa2f10_35 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_35 call_ns=100 case_ns=190500
+ENDCASE
+CASE 00aa2f10_36 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_36 call_ns=200 case_ns=185800
+ENDCASE
+CASE 00aa2f10_37 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_37 call_ns=200 case_ns=186000
+ENDCASE
+CASE 00aa2f10_38 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_38 call_ns=100 case_ns=180500
+ENDCASE
+CASE 00aa2f10_39 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_39 call_ns=200 case_ns=186200
+ENDCASE
+CASE 00aa2f10_40 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_40 call_ns=200 case_ns=183600
+ENDCASE
+CASE 00aa2f10_41 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_41 call_ns=200 case_ns=189000
+ENDCASE
+CASE 00aa2f10_42 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_42 call_ns=100 case_ns=183000
+ENDCASE
+CASE 00aa2f10_43 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_43 call_ns=300 case_ns=187700
+ENDCASE
+CASE 00aa2f10_44 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_44 call_ns=100 case_ns=188300
+ENDCASE
+CASE 00aa2f10_45 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_45 call_ns=100 case_ns=185200
+ENDCASE
+CASE 00aa2f10_46 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_46 call_ns=100 case_ns=186100
+ENDCASE
+CASE 00aa2f10_47 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_47 call_ns=100 case_ns=187700
+ENDCASE
+CASE 00aa2f10_48 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_48 call_ns=200 case_ns=213400
+ENDCASE
+CASE 00aa2f10_49 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_49 call_ns=200 case_ns=192700
+ENDCASE
+CASE 00aa2f10_50 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_50 call_ns=200 case_ns=194800
+ENDCASE
+CASE 00aa2f10_51 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_51 call_ns=200 case_ns=199300
+ENDCASE
+CASE 00aa2f10_52 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_52 call_ns=100 case_ns=220700
+ENDCASE
+CASE 00aa2f10_53 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_53 call_ns=100 case_ns=188100
+ENDCASE
+CASE 00aa2f10_54 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_54 call_ns=200 case_ns=186700
+ENDCASE
+CASE 00aa2f10_55 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_55 call_ns=200 case_ns=198800
+ENDCASE
+CASE 00aa2f10_56 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_56 call_ns=100 case_ns=184300
+ENDCASE
+CASE 00aa2f10_57 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_57 call_ns=200 case_ns=187000
+ENDCASE
+CASE 00aa2f10_58 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_58 call_ns=300 case_ns=204100
+ENDCASE
+CASE 00aa2f10_59 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_59 call_ns=200 case_ns=192800
+ENDCASE
+CASE 00aa2f10_60 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_60 call_ns=300 case_ns=188700
+ENDCASE
+CASE 00aa2f10_61 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_61 call_ns=200 case_ns=182000
+ENDCASE
+CASE 00aa2f10_62 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_62 call_ns=100 case_ns=190400
+ENDCASE
+CASE 00aa2f10_63 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_63 call_ns=200 case_ns=185100
+ENDCASE
+CASE 00aa2f10_64 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_64 call_ns=200 case_ns=184200
+ENDCASE
+CASE 00aa2f10_65 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_65 call_ns=200 case_ns=188000
+ENDCASE
+CASE 00aa2f10_66 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_66 call_ns=100 case_ns=217400
+ENDCASE
+CASE 00aa2f10_67 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_67 call_ns=200 case_ns=188100
+ENDCASE
+CASE 00aa2f10_68 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_68 call_ns=100 case_ns=187600
+ENDCASE
+CASE 00aa2f10_69 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_69 call_ns=200 case_ns=186800
+ENDCASE
+CASE 00aa2f10_70 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_70 call_ns=200 case_ns=185800
+ENDCASE
+CASE 00aa2f10_71 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_71 call_ns=100 case_ns=197900
+ENDCASE
+CASE 00aa2f10_72 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_72 call_ns=200 case_ns=185500
+ENDCASE
+CASE 00aa2f10_73 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_73 call_ns=200 case_ns=184200
+ENDCASE
+CASE 00aa2f10_74 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_74 call_ns=100 case_ns=188500
+ENDCASE
+CASE 00aa2f10_75 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_75 call_ns=300 case_ns=206200
+ENDCASE
+CASE 00aa2f10_76 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_76 call_ns=200 case_ns=190700
+ENDCASE
+CASE 00aa2f10_77 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_77 call_ns=100 case_ns=187400
+ENDCASE
+CASE 00aa2f10_78 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_78 call_ns=100 case_ns=182100
+ENDCASE
+CASE 00aa2f10_79 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_79 call_ns=200 case_ns=186800
+ENDCASE
+CASE 00aa2f10_80 target=00aa2f10 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00aa2f10_80 call_ns=100 case_ns=187200
+ENDCASE
+ROW 00abb860 関数がない未実装
+CASE 00abb860_0 target=00abb860 cw=007f
+RET eax=202c9439 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_0 call_ns=200 case_ns=214200
+ENDCASE
+CASE 00abb860_1 target=00abb860 cw=007f
+RET eax=07b26b64 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_1 call_ns=200 case_ns=192900
+ENDCASE
+CASE 00abb860_2 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_2 call_ns=100 case_ns=186700
+ENDCASE
+CASE 00abb860_3 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_3 call_ns=100 case_ns=218700
+ENDCASE
+CASE 00abb860_4 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_4 call_ns=100 case_ns=187100
+ENDCASE
+CASE 00abb860_5 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_5 call_ns=300 case_ns=197400
+ENDCASE
+CASE 00abb860_6 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_6 call_ns=200 case_ns=189900
+ENDCASE
+CASE 00abb860_7 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_7 call_ns=100 case_ns=194200
+ENDCASE
+CASE 00abb860_8 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_8 call_ns=100 case_ns=184500
+ENDCASE
+CASE 00abb860_9 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_9 call_ns=100 case_ns=191100
+ENDCASE
+CASE 00abb860_10 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_10 call_ns=200 case_ns=190500
+ENDCASE
+CASE 00abb860_11 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_11 call_ns=100 case_ns=187300
+ENDCASE
+CASE 00abb860_12 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_12 call_ns=100 case_ns=184500
+ENDCASE
+CASE 00abb860_13 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_13 call_ns=0 case_ns=185800
+ENDCASE
+CASE 00abb860_14 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_14 call_ns=100 case_ns=211300
+ENDCASE
+CASE 00abb860_15 target=00abb860 cw=007f
+RET eax=07b26b64 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 39942c20
+TIME 00abb860_15 call_ns=100 case_ns=186000
+ENDCASE
+CASE 00abb860_16 target=00abb860 cw=007f
+RET eax=202c9439 edx=00000000
+GB DAT_011ae754 00000000
+GB DAT_011ae758 39942c20
+TIME 00abb860_16 call_ns=100 case_ns=184000
+ENDCASE
+CASE 00abb860_17 target=00abb860 cw=007f
+RET eax=202c9439 edx=00000000
+GB DAT_011ae754 ea88e9b9
+GB DAT_011ae758 39942c20
+TIME 00abb860_17 call_ns=200 case_ns=214000
+ENDCASE
+CASE 00abb860_18 target=00abb860 cw=007f
+RET eax=00000000 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 00000000
+TIME 00abb860_18 call_ns=200 case_ns=196800
+ENDCASE
+CASE 00abb860_19 target=00abb860 cw=007f
+RET eax=d16df6d6 edx=00000000
+GB DAT_011ae754 646bb207
+GB DAT_011ae758 d6f66dd1
+TIME 00abb860_19 call_ns=100 case_ns=186900
+ENDCASE

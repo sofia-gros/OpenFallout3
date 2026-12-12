@@ -1,0 +1,21 @@
+# S2-CK-REHOME-BESPOKE-4-XD STATUS
+
+- Commit: 9be18615a7103f02d79567ff987f26c068c95611
+- Branch: port/s2-w56
+- Worktree: A:\Project\openfo3-s2-w56 (PC)
+- Lane: VM-side cargo check, package fo3_gamebryo_core
+- Result: PASS
+- Cargo check exit code: 0
+- Warnings: 3 distinct warnings (2 in fo3_esm: unused import `Read` in image_space.rs:32, unused mut in dial.rs:471; 1 in fo3_gamebryo_core: value assigned to `world` never read in geometry.rs:907). grep "^warning" = 5 lines including 2 summary lines.
+- HEAD verified on PC: matches commit, branch port/s2-w56
+- Archive: git -c core.autocrlf=false archive -o A:\tmp\s2snap-rhb4xd.tar (file form)
+- Tar SHA-256 matched both sides:
+  - PC: F2C5D57D261C13F55260A92AC62D8D06E276799EFE3FCDE64948E665EC9ED23A
+  - VM: f2c5d57d261c13f55260a92ac62d8d06e276799efe3fcde64948e665ec9ed23a
+- Extracted: 520 members via Python tarfile per-member chunked reads to ~/workspace/openfallout3/step2-scratch-ck-rhb4xd/src
+- Blob identity: MATCH
+  - Canonical (git ls-tree): 6e665e530f832aa71e8259a5c417df95a411ca8b for crates/fo3_gamebryo_core/src/extra_data.rs
+  - Extracted git hash-object: 6e665e530f832aa71e8259a5c417df95a411ca8b (LF-only, no CRLF normalization needed)
+- Command: flock -w 1800 ~/workspace/.cargo-build.lock env CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=<scratch>/target cargo check -p fo3_gamebryo_core (rustc/cargo 1.99.1 toolchain)
+- Log: ~/workspace/openfallout3/step2-scratch-ck-rhb4xd/cargo-check.log
+- Stage: COMPLETE

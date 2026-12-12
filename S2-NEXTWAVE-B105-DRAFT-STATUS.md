@@ -1,0 +1,16 @@
+# S2-NEXTWAVE-B105-DRAFT — STATUS: IN PROGRESS (VM-only)
+- Lane: S2-NEXTWAVE-B105-DRAFT (STEP2 draft-first, no RA, no self-PASS)
+- Extraction basis: typefamily.tsv bundle=B105 direct set = 165 rows (all ledger-G025, canon src/f3staging/f3blk_00900000_o2.cpp). Families: 160 HAND non-held, 5 HELD (00902500 ACC-LOADRET, 0090b210 HAND, 0090c750/0090c760 SET-ARGSTORE, 0090efc0 ACC-CONSTRET). No GEN-CLEAR rows. Extract saved to step2-scratch-nextwave-b105/rows.tsv, rows.json, traces.txt (all 165 canon bodies recovered from f3_decomp in-file).
+- Clone: git clone --local created vm-drafts/b105 on branch nextwave-b105-draft (branch did not exist in BASE, created locally in clone; origin removed). HOWEVER the clone exec result carried an execution-risk notice → per brief's scratch fallback clause, NO work inside the clone. Draft body is being built as an independent crate in scratch with PLACEMENT.md; integration is left to a coordinator-dispatched finisher.
+- PC use: none (owner gaming ban). VM only.
+- Progress: extraction done; drafting in scratch crate.
+- Progress: 全 165 行分の下書き関数を作成 (scratch クレート crate_b105、16 モジュール)。内訳: 実装 141 / 部分着地 19 / HELD 自明本体の下書き 5 (00902500 読み取り、0090b210 加算、0090c750・0090c760 格納、0090efc0 定数 0x16 — いずれも正典本体が 1 命令で完全に決まるため先行レーン先例に従い下書きに含めた)。named-hold は 0 件。
+- トレース回収: 00915b70 は台帳トレースの ENDLOOP 位置が本体と食い違って見えたため正典本体で確認し、marker=0 と後処理がループ内にある形で下書きした (本体回収の明記)。
+- 初回 cargo check (モジュール batch6 まで): 成功、警告 2 件。flock 待ち約 354 秒 (全体 356 秒、ビルド 1.66 秒)。
+- 全モジュールの check + test を flock 1 回取得で実行中。
+- 最終テスト実測: cargo check --tests + cargo test を同一 flock 取得内で連続実行し、出力で実行を確認。123 tests passed / 0 failed (初回 118 passed / 5 failed → 失敗 5 件はいずれもテスト側の期待値誤り 4 件 + setAll3 の w 成分の取り違え 1 件 (00916c50 の setAll3 は w にも値を入れる。0090f290 の setAll3 とは別物) で、本体 1 件を修正して全通過)。
+- flock 待ち時間の実測 (ロック取得まで): 1 回目 約 354 秒、2 回目 182 秒、3 回目 47 秒、4 回目 121 秒。
+- 警告: 2 件 (unused_assignments: hk_batch2 の np、hk_batch7 の a。どちらも正典トレースの代入形を残したためのもの)。
+- 配置対応表: step2-scratch-nextwave-b105/PLACEMENT.md。行別表: step2-scratch-nextwave-b105/ROWTABLE.md。
+- コミット: フォールバック経路のため無し (クローン内作業は一切行っていない)。統合はコーディネーターのフィニッシャー待ち。
+- STATUS: COMPLETE (fallback path)

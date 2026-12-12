@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/fo3_spine",
+    "crates/fo3_main",
+    "crates/toy_lib",
+]

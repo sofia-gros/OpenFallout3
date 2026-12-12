@@ -1,0 +1,4 @@
+ROW 00c32e00 関数がない未実装
+CASE 00c32e00_0 00c32e00 007f 00
+SET D g_012026d8_arg1 9cbb9aaeb95c6bb9ee7abdb57b66f7e91b9e37ceddf4bd79f116ffd6d59e393dddbdf37a6ff7c5f7f5df16dd7e7227fd
+RUN

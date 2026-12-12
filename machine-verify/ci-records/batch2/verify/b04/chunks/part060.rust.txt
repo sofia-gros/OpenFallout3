@@ -1,0 +1,1114 @@
+HDR side=rust
+ROW 00723f00 GEN
+CASE m00723f00_01 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 53 1 01
+WR arena 101 1 01
+WR arena 149 1 01
+WR arena 197 1 01
+WR arena 245 1 01
+WR arena 293 1 01
+WR arena 341 1 01
+WR arena 389 1 01
+WR arena 437 1 01
+WR arena 485 1 01
+WR arena 533 1 01
+WR arena 581 1 01
+WR arena 629 1 01
+WR arena 677 1 01
+WR arena 725 1 01
+WR arena 773 1 01
+WR arena 821 1 01
+WR arena 869 1 01
+WR arena 917 1 01
+WR arena 965 1 01
+WR arena 1013 1 01
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 73 73
+TIME m00723f00_01 call_ns=2826700 case_ns=50358948
+ENDCASE
+CASE m00723f00_02 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 53 1 01
+WR arena 101 1 01
+WR arena 149 1 01
+WR arena 197 1 01
+WR arena 245 1 01
+WR arena 293 1 01
+WR arena 341 1 01
+WR arena 389 1 01
+WR arena 437 1 01
+WR arena 485 1 01
+WR arena 533 1 01
+WR arena 581 1 01
+WR arena 629 1 01
+WR arena 677 1 01
+WR arena 725 1 01
+WR arena 773 1 01
+WR arena 821 1 01
+WR arena 869 1 01
+WR arena 917 1 01
+WR arena 965 1 01
+WR arena 1013 1 01
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 73 73
+TIME m00723f00_02 call_ns=2568383 case_ns=50028973
+ENDCASE
+CASE m00723f00_03 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 53 1 01
+WR arena 101 1 01
+WR arena 149 1 01
+WR arena 197 1 01
+WR arena 245 1 01
+WR arena 293 1 01
+WR arena 341 1 01
+WR arena 389 1 01
+WR arena 437 1 01
+WR arena 485 1 01
+WR arena 533 1 01
+WR arena 581 1 01
+WR arena 629 1 01
+WR arena 677 1 01
+WR arena 725 1 01
+WR arena 773 1 01
+WR arena 821 1 01
+WR arena 869 1 01
+WR arena 917 1 01
+WR arena 965 1 01
+WR arena 1013 1 01
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 73 73
+TIME m00723f00_03 call_ns=2694121 case_ns=54799308
+ENDCASE
+CASE m00723f00_04 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 53 1 01
+WR arena 101 1 01
+WR arena 149 1 01
+WR arena 197 1 01
+WR arena 245 1 01
+WR arena 293 1 01
+WR arena 341 1 01
+WR arena 389 1 01
+WR arena 437 1 01
+WR arena 485 1 01
+WR arena 533 1 01
+WR arena 581 1 01
+WR arena 629 1 01
+WR arena 677 1 01
+WR arena 725 1 01
+WR arena 773 1 01
+WR arena 821 1 01
+WR arena 869 1 01
+WR arena 917 1 01
+WR arena 965 1 01
+WR arena 1013 1 01
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 73 73
+TIME m00723f00_04 call_ns=5696295 case_ns=57511157
+ENDCASE
+CASE m00723f00_05 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1013 1 01
+WR arena 1016 2 00 00
+WR arena 1019 1 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 96
+TIME m00723f00_05 call_ns=16465118 case_ns=176464385
+ENDCASE
+CASE m00723f00_06 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1013 1 01
+WR arena 1016 2 00 00
+WR arena 1019 1 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 96
+TIME m00723f00_06 call_ns=4945699 case_ns=120262343
+ENDCASE
+CASE m00723f00_07 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1013 1 01
+WR arena 1016 2 00 00
+WR arena 1019 1 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 96
+TIME m00723f00_07 call_ns=3850596 case_ns=64502232
+ENDCASE
+CASE m00723f00_08 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1013 1 01
+WR arena 1016 2 00 00
+WR arena 1019 1 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 96
+TIME m00723f00_08 call_ns=2614952 case_ns=123422213
+ENDCASE
+CASE m00723f00_09 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1016 4 00 00 00 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 94
+TIME m00723f00_09 call_ns=2809674 case_ns=55232077
+ENDCASE
+CASE m00723f00_10 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1016 4 00 00 00 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 94
+TIME m00723f00_10 call_ns=2884587 case_ns=93250265
+ENDCASE
+CASE m00723f00_11 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1016 4 00 00 00 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 94
+TIME m00723f00_11 call_ns=2443786 case_ns=48501211
+ENDCASE
+CASE m00723f00_12 target=M00723f00 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 5 1 01
+WR arena 8 4 00 00 00 00
+WR arena 53 1 01
+WR arena 56 4 00 00 00 00
+WR arena 101 1 01
+WR arena 104 4 00 00 00 00
+WR arena 149 1 01
+WR arena 152 4 00 00 00 00
+WR arena 197 1 01
+WR arena 200 4 00 00 00 00
+WR arena 245 1 01
+WR arena 248 4 00 00 00 00
+WR arena 293 1 01
+WR arena 296 4 00 00 00 00
+WR arena 341 1 01
+WR arena 344 4 00 00 00 00
+WR arena 389 1 01
+WR arena 392 4 00 00 00 00
+WR arena 437 1 01
+WR arena 440 4 00 00 00 00
+WR arena 485 1 01
+WR arena 488 4 00 00 00 00
+WR arena 533 1 01
+WR arena 536 4 00 00 00 00
+WR arena 581 1 01
+WR arena 584 4 00 00 00 00
+WR arena 629 1 01
+WR arena 632 4 00 00 00 00
+WR arena 677 1 01
+WR arena 680 4 00 00 00 00
+WR arena 725 1 01
+WR arena 728 4 00 00 00 00
+WR arena 773 1 01
+WR arena 776 4 00 00 00 00
+WR arena 821 1 01
+WR arena 824 4 00 00 00 00
+WR arena 869 1 01
+WR arena 872 4 00 00 00 00
+WR arena 917 1 01
+WR arena 920 4 00 00 00 00
+WR arena 965 1 01
+WR arena 968 4 00 00 00 00
+WR arena 1016 4 00 00 00 00
+WR arena 1061 1 01
+WR arena 1109 1 01
+WR arena 1157 1 01
+WR arena 1205 1 01
+WR arena 1253 1 01
+WR arena 1301 1 01
+WR arena 1349 1 01
+WR arena 1397 1 01
+WR arena 1445 1 01
+WR arena 1493 1 01
+WR arena 1541 1 01
+WR arena 1589 1 01
+WR arena 1637 1 01
+WR arena 1685 1 01
+WR arena 1733 1 01
+WR arena 1781 1 01
+WR arena 1829 1 01
+WR arena 1877 1 01
+WR arena 1925 1 01
+WR arena 1973 1 01
+WR arena 2021 1 01
+WR arena 2069 1 01
+WR arena 2117 1 01
+WR arena 2165 1 01
+WR arena 2213 1 01
+WR arena 2261 1 01
+WR arena 2309 1 01
+WR arena 2357 1 01
+WR arena 2405 1 01
+WR arena 2453 1 01
+WR arena 2501 1 01
+WR arena 2549 1 01
+WR arena 2597 1 01
+WR arena 2645 1 01
+WR arena 2693 1 01
+WR arena 2741 1 01
+WR arena 2789 1 01
+WR arena 2837 1 01
+WR arena 2885 1 01
+WR arena 2933 1 01
+WR arena 2981 1 01
+WR arena 3029 1 01
+WR arena 3077 1 01
+WR arena 3125 1 01
+WR arena 3173 1 01
+WR arena 3221 1 01
+WR arena 3269 1 01
+WR arena 3317 1 01
+WR arena 3365 1 01
+WR arena 3413 1 01
+WR arena 3461 1 01
+WRSUM arena 160 94
+TIME m00723f00_12 call_ns=2327431 case_ns=48501923
+ENDCASE

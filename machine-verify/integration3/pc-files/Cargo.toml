@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/fo3_retain", "crates/fo3_spine", "crates/fo3_main", "crates/fo3_entry",
+    "crates/fo3_gamebryo_core",
+    "crates/fo3_nif",
+    "crates/fo3_bsa",
+    "crates/fo3_vfs",
+    "crates/fo3_testbed",
+    "crates/fo3_render",
+    "crates/fo3_viewer",
+    "crates/fo3_esm",
+    "crates/fo3_physics",
+    "crates/fo3_script", "crates/fo3_navigation",
+]
+
+[workspace.dependencies]
+glam = "0.29"
+byteorder = "1.5"
+thiserror = "2.0"
+slotmap = "1.0"
+flate2 = "1.0"
+wgpu = "24.0"
+winit = "0.30"
+bytemuck = { version = "1.21", features = ["derive"] }
+ddsfile = "0.5"
+pollster = "0.4"
+rapier3d = "0.22"
+rodio = { version = "0.20", default-features = false, features = ["vorbis", "wav"] }

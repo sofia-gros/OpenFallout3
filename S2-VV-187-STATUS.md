@@ -1,0 +1,32 @@
+# S2-VV-187 STATUS — VV-187 fix lane for RA-197 MISMATCH 8 rows (f3blk_004c0000_o2.cpp)
+- Start: 2026-12-08 15:04 JST
+- Target rows: 004d1f50, 004d2320, 004d9bd0, 004cba00, 004dec50, 004dc410, 004c23d0, 004df550
+- Source tree: ~/workspace/openfallout3/vv-180/crate (read-only); successor copy: ~/workspace/openfallout3/vv-187/crate
+- Method: RA-197 claims treated as claims; each row re-verified against canon text + binary disassembly before editing. No ledger flip. No PC.
+- Stage 0: done. Binary MD5 self-verified = cca1519163124089e768cfe336c416a5 ✓. Successor copy vv-187/crate created from vv-180/crate, diff -rq clean (byte-identical) before edits.
+- Stage 1 (self-verification of all 8 claims — ALL CONFIRMED, none found already-correct):
+  - 004d1f50 ✓: own disasm of 0xc00690 (_ftol2): SSE path fstpl + 0xc006a5 cvttsd2si = truncation toward zero; fallback fistpll + fraction adjust toward zero = truncation. Site 0x4d2060 fldl 0xdcc9f8, fmul, call 0xc00690 x3. Constant 0xdcc9f8 fileoff 0x9cb3f8 LE f64 = 127.0 ✓.
+  - 004d2320 ✓: normals 0x4d24af fldl 127.0 / fmul / 0x4d24bd call 0xc00690 (trunc). Colors: fnstcw, or $0xc00 (RC=truncate), fldcw, fistpl at 0x4d275a/0x4d278d/0x4d27c0, multiplier f64 255.0 @0xdbeb78 fileoff 0x9bd578 ✓. Height a1: 0x4d2476 flds / 0x4d247a fistpl with NO control-word change = default RC (round-nearest-even) → current round_ties_even is correct, DO NOT TOUCH.
+  - 004d9bd0 ✓: binary 0x4d9c4d-0x4d9c90: exterior (cell_flags&1)==0 → +0x1c buffer freed via 0x4d9c5a call 0x86ba60, +0x1c/+0x20/+0x22 zeroed; 0x4d9c73 re-reads SAME +0x1c, null → 0xdb3438 (first byte 0x00 = empty string, verified in .rdata); inline strlen, cmp 0x21 (33), report only when > 33.
+  - 004cba00 ✓: canon body read in full (per-layer weights[quad][v+off][layer] > 0.1f activation, 10-field copy, 9 weights assigned in order 2,1,0,5,4,3,8,7,6 from layer weights vs threshold, sum/9 < threshold zeroing, null-grass skip in layer loop).
+  - 004dec50 ✓: canon body read in full (Blocked() gate first; type-0 walk 0x1b/0x2a/0x2b form; type!=0 second walk under lock with done/V49 path, container V64/V201/sublist purge/position restore, allowed+flag24 path, zone compare, switch 0x1b/0x26/0x1d, trailing two calls per surviving ref, lock leave, SetDetachTime(0,false), return changed).
+  - 004dc410 ✓: canon body read (pre-loop GRUP-9 advance has NO flags condition; loop-end GRUP-9 skip requires flags == cell id, applied after every advance).
+  - 004c23d0 ✓: canon body read (else branch passes +0x30 field as final arg).
+  - 004df550 ✓: canon body read (TLS lock is the FIRST statement; base 0x23 + bit30 seam inside ref walk before print; MemoryContext wraps the nav loop).
+- Stage 2: implementing fixes in vv-187/crate.
+- Stage 2 DONE — all 8 rows fixed (no holds, no already-correct rows; every RA-197 claim confirmed by my own evidence in Stage 1):
+  - 004d1f50 (d/m07.rs quantise_byte): round_ties_even -> plain `as i8` truncation. Ground: _ftol2 body disasm (0xc006a5 cvttsd2si; fallback truncates too).
+  - 004d2320 (d/m08.rs save_land_body): normals `(.. * 127.0) as i8`, colours `(.. * 255.0) as u8` (truncation). Height a1 round_ties_even UNTOUCHED (fistpl default RC verified).
+  - 004d9bd0 (d2/m04.rs load_cell): form_name field deleted; length check now reads cell.name after the exterior free/zero (null -> empty), so exterior never reports, interior reports on its own buffer.
+  - 004cba00 (d/m05.rs grass_samples): layer path implemented — per-layer activation from layer_weights table (> 0.1f over the 9 offsets), weights_exist gate, layer_present gate, 10-field sample copy (props event payload), 9 weights from layer weights in assignment order 2,1,0,5,4,3,8,7,6 vs threshold, sum/9 < threshold zeroing, null-grass skip in the layer loop. Signature: _layer_active replaced by layer_present + layer_weights + weights_exist.
+  - 004dec50 (d/m07.rs respawn_decision): rewritten — Blocked() gate first (no events, (false,false,false)); type-0 walk in canon form (0x1b gate -> set_toggle(!toggled); 0x2a/0x2b gate && state_ok); type!=0 second walk under lock (done+dh_listed mark/skip, container state_ok gate, allowed+persistent forward, zone compare, container reset/detach paths with sub-list purge and position restore, non-container switch 0x1b/0x26/0x1d, trailing post_a/post_b per surviving ref), unlock, set_detach_time:0:false. Old respawn_ref_action removed; new RespawnRef input struct.
+  - 004dc410 (c/c08.rs load_cell_references): pre-loop GRUP-9 skip now unconditional on flags; loop-end GRUP-9 skip (flags == cell id) applied after every processed reference.
+  - 004c23d0 (base m03.rs play_named): NameSound gains name30 (+0x30) field; else-branch play_at event carries it as final argument.
+  - 004df550 (d/m07.rs purge_deleted): lock event moved to the very first statement; refs tuple gains base_space element -> space_seam event inside the walk (after change_seam, before print); nav loop wrapped in memctx_enter/exit:0x2e, gated by new has_nav parameter.
+  - Change scope vs vv-180 (diff -rq): exactly 10 files — the 5 source files above + the 4 corresponding trace-expectation test files (d tree covers m05/m07/m08). All 61 PASS rows untouched.
+- Stage 3 (tests, flock -w 1800 + CARGO_BUILD_JOBS=2 + dedicated CARGO_TARGET_DIR, deleted after; real logs vv-187/test-log.txt and test-log-c.txt):
+  - Fixed form: reatk-b1-4c0000 exit 0 (lib 1013 + integ 24), reatk-b1-4c0000c exit 0 (lib 1013 + integ 24, incl. new vv187_load_refs_grup9_skip_placement), reatk-b1-4c0000d exit 0 (lib 1013 + integ 56 = vv-180's 51 + 5 new vv187 tests), reatk-b1-4c0000d2 exit 0 (lib 1013 + integ 18). 0 failed everywhere. (First c-tree run failed to compile my new test — RefHeader is not Copy; fixed by constructing per use and re-ran green.)
+  - Mutant (scratch copy ONLY, vv-187/mutant-scratch, deleted after; log vv-187/mutant-log.txt): round_ties_even restored at the 3 truncation sites -> exactly the 3 discriminating tests FAILED (vv187_quantise_truncation_boundaries, vv187_save_land_body_rounding_split, vv180_purge_lock_and_respawn_walk's quantise asserts), 53 passed. Discrimination confirmed; the deliverable tree was never mutated (final grep: round_ties_even remains only on the height line of m08.rs, as required).
+- FINAL: fixed 8 / hold 0 / already-correct 0. Successor tree: ~/workspace/openfallout3/vv-187/crate. Re-audit is a separate RA lane's job; no ledger flip made.
+
+

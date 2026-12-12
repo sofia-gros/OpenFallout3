@@ -1,0 +1,21 @@
+# S2-BATCH-F3BLK-CA-41 STATUS
+- Lane: S2-BATCH-F3BLK-CA-41 (PC batch build/test + ledger flip, F3BLK-CA slice 41, 25 rows)
+- Commit: 97c173c4d773ae4e981c7f51c877674dd7969272 on A:\Project\openfo3-s2-w05 (branch port/s2-w05)
+- Started: 2026-12-05 13:21 JST
+- Stage: EARLY STATUS written; gates in progress
+- Unproven-marker gate: grep RA record for unproven/modelled/modeled/disclosed/not element-proven/spot-check only/recorded-not-claimed/residual risk/could not be isolated/not isolated/risk named -> NO_HITS (PASS)
+- Ledger baseline: ledger-S026.tsv field-5 合格 count = 1000 (matches coordinator baseline 1000 and own pre-edit read) PASS
+- Ledger rows: lines 1003-1027, all NF=8, field5 currently 関数がない未実装
+- Evidence: RA PASS 25/25, CK PASS (on record)
+- Telemetry: RAM_USED_PCT=49.6 (<=85 PASS), GPU temp 43C, A: FREE_GB=109.14, C: FREE_GB=31.14 (both >=30 PASS)
+- PC pre-check: HEAD=97c173c4d773ae4e981c7f51c877674dd7969272, branch port/s2-w05, clean tree
+- Snapshot lock: A:\tmp\s2snap-w05.batch-ca41.lock created (no other live lock found)
+- Build: RUNNING since 2026-12-05 ~13:24 JST, PID 30452 via WMI Win32_Process.Create, script A:\Project\openfo3-re\staging\batch-ca41.ps1, main log A:\tmp\s2snap-ca41.log, check log A:\tmp\s2snap-ca41-check.log, test log A:\tmp\s2snap-ca41-test.log, snapshot A:\tmp\s2snap-w05, target A:\tmp\s2t-snap-w05, CARGO_BUILD_JOBS=3
+- Tripwire: expected 123 passed / 0 failed (121 = stale, do not flip)
+- Build result: snapshot log A:\tmp\s2snap-ca41.log START 2026-12-05T13:22:39+09:00 END 13:22:50; HEAD_BEFORE/MID/AFTER all 97c173c4d773ae4e981c7f51c877674dd7969272, porcelain empty before/after; ARCHIVE_EXIT=0 EXTRACT_EXIT=0 MTIMES_RESET=done
+- cargo check -p fo3_ui: CHECK_EXIT=0, Finished dev profile in 4.46s (Compiling/Checking fo3_ui from A:\tmp\s2snap-w05; 2 pre-existing fo3_esm warnings only)
+- cargo test -p fo3_ui: TEST_EXIT=0, Compiling fo3_ui observed (not stale); results 120+1+2+0 = 123 passed / 0 failed — tripwire PASS (not 121)
+- Snapshot lock removed on completion.
+- FLIP DONE: ledger-S026.tsv lines 1003-1027 (25 rows) field 5 -> 合格, all rows preserved at 8 fields. Pre-flip count 1000, post-flip count 1025, verified by independent awk field-5 recount (=1025).
+- Flip list (VAs, lines 1003-1027 in order): 0x00cb7930, 0x00cb7990, 0x00cb79f0, 0x00cb7a50, 0x00cb7ab0, 0x00cb7b10, 0x00cb7b70, 0x00cb7bd0, 0x00cb7c30, 0x00cb7c90, 0x00cb7cf0, 0x00cb7d50, 0x00cb7db0, 0x00cb7e10, 0x00cb7e70, 0x00cb7ed0, 0x00cb7f30, 0x00cb7f90, 0x00cb7ff0, 0x00cb8050, 0x00cb80b0, 0x00cb8110, 0x00cb8170, 0x00cb81d0, 0x00cb8230
+- Verdict: PASS — flip complete. No pushes.

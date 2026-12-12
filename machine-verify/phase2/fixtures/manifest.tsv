@@ -1,0 +1,12 @@
+va	bytes	canon_seq_bytes	port_seq_bytes	status
+0x008381d0	26	20	26	ok
+0x00864470	22	6	22	ok
+0x00ab5120	2	2	0	ok
+0x00abf7a0	12	8	12	ok
+0x00abfb90	8	8	8	ok
+0x00abff30	12	12	8	ok
+0x00ac64b0	4	1	4	ok
+0x00acaa80	16	16	16	ok
+0x00ace810	2	2	2	ok
+0x00acefe0	32	16	32	ok
+0x00acf660	5	1	5	ok

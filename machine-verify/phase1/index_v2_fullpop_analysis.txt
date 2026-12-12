@@ -1,0 +1,43 @@
+gold truth rows in pop: 282, fid-known 267
+
+== headline (267 gold rows, REF theta_s=4.0) ==
+pilot(cal-set): inclusion 70/267 (26.2%), confirmed-among-truth 15, correct 3, wrong 12, known-wrong 0, unverifiable 0, precision 3/15
+fullpop       : inclusion init 69/267 (25.8%) -> final 74/267 (27.7%), confirmed-among-truth 16, correct 3, wrong 13, precision 3/16
+
+== strata (gold 267): nb within cal set vs full pop ==
+A: no nb even in full pop: n=29
+   pilot : incl 2/29 (6.9%), conf 2, cor 1, wr 1
+   full  : incl 2/29 (6.9%) -> 2/29 (6.9%), conf 2, cor 1, wr 1
+B: nb only in full pop: n=117
+   pilot : incl 19/117 (16.2%), conf 6, cor 1, wr 5
+   full  : incl 19/117 (16.2%) -> 20/117 (17.1%), conf 7, cor 1, wr 6
+C: nb in cal set: n=121
+   pilot : incl 49/121 (40.5%), conf 7, cor 1, wr 6
+   full  : incl 48/121 (39.7%) -> 52/121 (43.0%), conf 7, cor 1, wr 6
+
+cal rows with nb inside cal set: 203/593; with nb in full pop: 491/593
+all pop rows with nb in full pop: 22751/29486
+
+== candidate sizes, calibration 593 rows ==
+pilot v2 init : mean 320, median 33, p90 815, max 5821, pairs 189990, buckets {'0': 146, '1': 66, '2-5': 29, '6-20': 34, '21-100': 77, '101-500': 141, '>500': 100}, <=100 352/593 (59.4%)
+fullpop init  : mean 307, median 33, p90 815, max 5641, pairs 182077, buckets {'0': 146, '1': 66, '2-5': 29, '6-20': 35, '21-100': 77, '101-500': 147, '>500': 93}, <=100 353/593 (59.5%)
+fullpop final : mean 346, median 51, p90 927, max 5641, pairs 205244, buckets {'0': 139, '1': 62, '2-5': 26, '6-20': 23, '21-100': 84, '101-500': 142, '>500': 117}, <=100 334/593 (56.3%)
+
+== G2 (port_location resolved): 168 rows, distinct resolved fns: 3, top: [('execute', 134), ('condition_function_value', 30), ('dispatch', 4)]
+G2 verdicts: Counter({'合格': 165, 'バグ修正済み': 3})
+
+== trajectories ==
+fullpop {'run': 'REF', 'iter': '0', 'truth_known': '267', 'inclusion': '69', 'inclusion_rate': '0.25842696629213485', 'confirmed': '0', 'correct': '0', 'wrong': '0', 'known_wrong': '0', 'unverifiable': '0', 'pairs': '4586860'}
+fullpop {'run': 'REF', 'iter': '1', 'truth_known': '267', 'inclusion': '74', 'inclusion_rate': '0.27715355805243447', 'confirmed': '382', 'correct': '3', 'wrong': '12', 'known_wrong': '0', 'unverifiable': '367', 'pairs': '4884004'}
+fullpop {'run': 'REF', 'iter': '2', 'truth_known': '267', 'inclusion': '74', 'inclusion_rate': '0.27715355805243447', 'confirmed': '443', 'correct': '3', 'wrong': '13', 'known_wrong': '0', 'unverifiable': '427', 'pairs': '4936043'}
+fullpop {'run': 'REF', 'iter': '3', 'truth_known': '267', 'inclusion': '74', 'inclusion_rate': '0.27715355805243447', 'confirmed': '463', 'correct': '3', 'wrong': '13', 'known_wrong': '0', 'unverifiable': '447', 'pairs': '4941262'}
+fullpop {'run': 'REF', 'iter': '4', 'truth_known': '267', 'inclusion': '74', 'inclusion_rate': '0.27715355805243447', 'confirmed': '465', 'correct': '3', 'wrong': '13', 'known_wrong': '0', 'unverifiable': '449', 'pairs': '4942040'}
+fullpop {'run': 'REF', 'iter': '5', 'truth_known': '267', 'inclusion': '74', 'inclusion_rate': '0.27715355805243447', 'confirmed': '465', 'correct': '3', 'wrong': '13', 'known_wrong': '0', 'unverifiable': '449', 'pairs': '4942040'}
+fullpop {'run': 'TUNED', 'iter': '0', 'truth_known': '267', 'inclusion': '69', 'inclusion_rate': '0.25842696629213485', 'confirmed': '0', 'correct': '0', 'wrong': '0', 'known_wrong': '0', 'unverifiable': '0', 'pairs': '4586860'}
+fullpop {'run': 'TUNED', 'iter': '1', 'truth_known': '267', 'inclusion': '72', 'inclusion_rate': '0.2696629213483146', 'confirmed': '46', 'correct': '0', 'wrong': '2', 'known_wrong': '0', 'unverifiable': '44', 'pairs': '4682721'}
+fullpop {'run': 'TUNED', 'iter': '2', 'truth_known': '267', 'inclusion': '72', 'inclusion_rate': '0.2696629213483146', 'confirmed': '53', 'correct': '0', 'wrong': '2', 'known_wrong': '0', 'unverifiable': '51', 'pairs': '4701082'}
+fullpop {'run': 'TUNED', 'iter': '3', 'truth_known': '267', 'inclusion': '72', 'inclusion_rate': '0.2696629213483146', 'confirmed': '56', 'correct': '0', 'wrong': '2', 'known_wrong': '0', 'unverifiable': '54', 'pairs': '4721171'}
+fullpop {'run': 'TUNED', 'iter': '4', 'truth_known': '267', 'inclusion': '72', 'inclusion_rate': '0.2696629213483146', 'confirmed': '56', 'correct': '0', 'wrong': '2', 'known_wrong': '0', 'unverifiable': '54', 'pairs': '4721171'}
+pilot   {'run': 'FULL_REF', 'iter': '0', 'rows': '593', 'truth_known': '267', 'inclusion': '69', 'inclusion_rate': '0.25842696629213485', 'confirmed': '0', 'correct': '0', 'wrong': '0', 'known_wrong': '0', 'unverifiable': '0', 'pairs': '189990'}
+pilot   {'run': 'FULL_REF', 'iter': '1', 'rows': '593', 'truth_known': '267', 'inclusion': '70', 'inclusion_rate': '0.26217228464419473', 'confirmed': '25', 'correct': '3', 'wrong': '12', 'known_wrong': '0', 'unverifiable': '10', 'pairs': '190555'}
+pilot   {'run': 'FULL_REF', 'iter': '2', 'rows': '593', 'truth_known': '267', 'inclusion': '70', 'inclusion_rate': '0.26217228464419473', 'confirmed': '25', 'correct': '3', 'wrong': '12', 'known_wrong': '0', 'unverifiable': '10', 'pairs': '190555'}

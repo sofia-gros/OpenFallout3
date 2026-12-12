@@ -1,0 +1,16 @@
+# S2-CK-F3BLK-CA-43 STATUS
+- Lane: S2-CK-F3BLK-CA-43 (VM cargo-check, read-only, no ledger/code edits, no flips)
+- Slice: F3BLK-CA slice 43
+- Named commit: 766fb0cc1b590cad5a7349549219e40544206ba9
+- PC worktree: A:\Project\openfo3-s2-w05 (branch port/s2-w05)
+- Check: cargo check -p fo3_ui (VM, flock, CARGO_BUILD_JOBS=2)
+- Stage: COMMIT CONFIRMED on PC — rev-parse 766fb0c = 766fb0cc1b590cad5a7349549219e40544206ba9, HEAD same (CA-44 not yet advanced), branch=port/s2-w05, log: "766fb0c fo3_ui: add forty-third block of 25 Setting initializers (F3BLK-CA-43)"
+- Stage: archive done (PC SHA256 ef78a56691d85be9d82a5e18cf3d46ae84c6b3da101d2ebdb3ac7af499f5b38f, 10680320 bytes), scp transfer complete
+- Transfer: scp complete, 10680320 bytes, VM SHA256 ef78a56691d85be9d82a5e18cf3d46ae84c6b3da101d2ebdb3ac7af499f5b38f == PC SHA256 (MATCH)
+- Extract: tarfile.next()+extractfile() per-member route, 377 files extracted to step2-scratch-ck-ca43/tree
+- Stage: cargo check -p fo3_ui (flock, CARGO_BUILD_JOBS=2, toolchain 1.99.1)
+- cargo check -p fo3_ui: EXIT=0, Finished dev profile in 19.97s (flock, CARGO_BUILD_JOBS=2, CARGO_TARGET_DIR=step2-scratch-ck-ca43/target, rustc/cargo 1.99.1 toolchain dir on PATH)
+- Note: 2 pre-existing warnings in fo3_esm (unused import Read in image_space.rs:32, unused mut in dial.rs:471); fo3_ui itself checked clean. No errors.
+- Verdict: PASS
+- No ledger edits, no code edits, no flips, no test-suite re-run (per brief).
+- Scratch: ~/workspace/openfallout3/step2-scratch-ck-ca43/

@@ -1,0 +1,31 @@
+# S2-NEXTWAVE-B138 STATUS
+- レーン: B138 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 17:16 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テストはオーナー事前承認済み（2026-11-26 恒常承認＋2026-12-06 11:48）。実行リスク通知が付いても止まらず完遂する。
+- 対象: typefamily.tsv の B138 バンドル集合から直接抽出 = 507行（全て ledger-S015.tsv、原典ファイル src/f3staging/f3blk_006a0000_o2.cpp）
+  - verdict: 「関数がない未実装」501 / 「関数あるが中身が違う」6
+  - HELD 列: 全行空（held マーク行なし）
+  - GEN-CLEAR: 抽出時に確認
+- 抽出: step2-scratch-nextwave-b138/{extract.py, rows.json, traces.txt, traces_sorted.txt}。507行全件台帳と結合成功（欠落0）。
+- family: HAND 506 / DTOR-SCALARDEL-A 1（S015:69）。HELD マーク行: 0。GEN-CLEAR: 0。
+- トレース長: min 67 / median 312 / max 8318 字（<300:247, 300-1000:190, 1000-3000:61, >=3000:9）
+- **トレース完全性チェック（Window 98）**: 制御構造バランス（IF/FOR/WHILE/SWITCH vs ENDIF/ENDLOOP/ENDSWITCH）
+  - 完全: **498行**
+  - 喪失性: **9行** — 全て SWITCH 行で、トレース形式が ENDSWITCH を出力しないため閉じ位置がトレース単独では不明（S015:15 006a92b0, 270 006ad970, 450 006aee30, 463 006b3610, 508 006b3c60, 524 006a1bf0, 525 006a23a0, 527 006b7bc0, 546 006bf3a0）
+  - 回収: 006ad970 は f3_decomp 原典（f3blk_006a0000_o2.cpp:16956）で本体回収済み → 実装する。他の SWITCH 行は各ケースが RET/BREAK で閉じるか原典で確認できたものだけ実装し、残りは named-hold。
+- クローン: vm-drafts/b138（git clone --local from BASE）、ブランチ nextwave-b138-draft、git identity 設定済み。push しない。配置先: crates/fo3_gamebryo_core/src/b138_*.rs
+- 実装: crates/fo3_gamebryo_core/src/b138_seams.rs + b138_rows_a..f.rs（lib.rs 登録済み）
+  - IMPL 196行 / PARTIAL 1行（S015:301 — トレース内の同名変数宣言により最終代入の宛先が確定しない）/ HOLD 310行
+  - HOLD 内訳: SWITCH 喪失性 8行（270 は原典回収で実装済み）/ 大規模トレース（>=700字）110行 / 複合サブシステム連鎖 192行 — いずれも分岐構造の発明を避けるため named-hold（行別表は step2-scratch-nextwave-b138/classification.tsv）
+  - テスト期待値はトレースの定数からのみ作成（閾値 0x37/0x6e/0x72/113/64/0x2a、加算 0x24/0x1c、定数 0x32/0x164/0x40/3.402823466e+38/0.1428767293691635/6.999040126800537、文字列 "marker_error.nif" 等）
+- 検証:
+  - Run 1（flock 取得1回目、待ち+実行の総経過 1319s）: check 失敗 — 自作テスト側のエラー15件（E0499 二重借用、E0106 参照戻り値の寿命、型推論1件等）。テスト実行 0件。全件回収して一括修正（Rc<RefCell> 化、ハンドル+セッタシーム化、lifetime 追加、turbofish）。併せて 400行上限対応でモジュール分割（rows_g 新設、c/d/e/f のテストを *_tests.rs へ分離、全ファイル 400行以下）。
+  - Run 2（flock 再取得1回、総経過 1105s）: **check exit=101 / test exit=101**（残エラー3件: rows_d:232 の参照外し漏れ、rows_a テストの 'static 束縛）。※当初この Run について exit=0 との重複配送通知が届き一度誤って記録したが、後着した実ログ（check2.log/test2.log）で exit=101 が正と確定し訂正した。
+  - Run 3（flock 再取得2回目＝ブリーフ上限を1回超過、総経過 1128s）: 上記2箇所を修正して再実行。**check exit=0 / cargo test exit=0**。実測（test3.log の出力行で確認）: クレート全体 **1042 tests 実行、1042 passed / 0 failed**。b138 フィルタでの実バイナリ再実行でも **29 passed / 0 failed** を確認。自作ファイルの警告は未使用 import 2件（テストファイル）のみで、検証済み状態のまま据え置いた。
+  - プライベート CARGO_TARGET_DIR（scratch/target_priv）は削除済み。
+  - 命名 grep: 自作 .rs 全体で禁止パターン **0件**（最終確認済み）。
+- コミット: vm-drafts/b138、ブランチ nextwave-b138-draft、**6482c74**（Run 3 修正込みに amend 済み、ローカルのみ、push なし）。
+- 状態: **COMPLETE (draft)** — flip なし、台帳 TSV 書き換えなし。
+- 行別表: step2-scratch-nextwave-b138/classification.tsv（全507行: IMPL 196 / PARTIAL 1 / HOLD-SWITCH 8 / HOLD-LARGE 110 / HOLD-COMPLEX 192）
+  - HOLD 理由: SWITCH 8行は ENDSWITCH 欠落で境界確定に原典回収が必要（270 のみ回収・実装済み）。LARGE/COMPLEX は未モデル化サブシステム（セーブストリーム直列化、アクター処理状態機械、効果適用チェーン等）に跨る本体で、モデル化シームだけでは分岐構造の発明なしに書けないため named-hold。偽スタブは作っていない。

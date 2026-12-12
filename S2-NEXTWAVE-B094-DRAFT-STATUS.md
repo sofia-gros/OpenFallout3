@@ -1,0 +1,113 @@
+# S2-NEXTWAVE-B094-DRAFT STATUS (FINAL)
+- Lane: B094 draft (VM only, no PC, no PC connection).
+- FALLBACK ACTIVE: clone-creation exec result carried an execution-risk notice, so per the scratch fallback clause NO work was done inside vm-drafts/b094 (no edit/build/git there after the notice). Draft body completed and tested in the independent scratch crate; integration is by coordinator's finisher lane using PLACEMENT.md. No commit hash (fallback) — clone branch nextwave-b094-draft exists at base da77641 only.
+- Extracted: 101 rows, bundle=B094 from typefamily.tsv (all ledger-G024, canon src/f3staging/f3blk_008e0000_o2.cpp, family HAND, held empty; verdict 未実装 98 / 中身が違う 3). GEN-CLEAR: 0, HELD: 0.
+- Traces: step2-scratch-nextwave-b094/rows.json + traces.txt (queue_rows.json 101/101 matched). All 101 traces read.
+- Placement target: fo3_physics (see step2-scratch-nextwave-b094/PLACEMENT.md). Scratch crate: step2-scratch-nextwave-b094/crate/ (modules vec/charctl/capsule/graph/ragdoll/shapebuild/controller/misc/seams, all <=400 lines, max 373).
+- Breakdown: implemented 76, partial (core + named seams) 25, held 0. Unmodelled callees/globals/unknown constants are named seams (args/closures), never invented.
+- Tests (measured, same flock acquisition, cargo check --tests then cargo test, private CARGO_TARGET_DIR in scratch, deleted after): check passed; cargo test output confirmed executed: 52 passed / 0 failed (unit tests across all modules), doc-tests 0.
+- Warnings: 0 in final check/test run.
+- Row table:
+| ledger_line | VA | status |
+|---|---|---|
+| ledger-G024.tsv:2 | 008e0300 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:3 | 008e1960 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:4 | 008e1dd0 | 実装 |
+| ledger-G024.tsv:5 | 008e2480 | 実装 |
+| ledger-G024.tsv:6 | 008e2af0 | 実装 |
+| ledger-G024.tsv:7 | 008e2bb0 | 実装 |
+| ledger-G024.tsv:16 | 008e34c0 | 実装 |
+| ledger-G024.tsv:18 | 008e3ab0 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:27 | 008e4d50 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:28 | 008e5190 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:29 | 008e5c40 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:32 | 008e7130 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:34 | 008e8880 | 実装 |
+| ledger-G024.tsv:35 | 008e8900 | 実装 |
+| ledger-G024.tsv:37 | 008e8970 | 実装 |
+| ledger-G024.tsv:40 | 008e8b80 | 実装 |
+| ledger-G024.tsv:41 | 008e8c80 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:43 | 008e8d70 | 実装 |
+| ledger-G024.tsv:44 | 008e8f40 | 実装 |
+| ledger-G024.tsv:45 | 008e8f70 | 実装 |
+| ledger-G024.tsv:50 | 008e9260 | 実装 |
+| ledger-G024.tsv:51 | 008e9280 | 実装 |
+| ledger-G024.tsv:52 | 008e9380 | 実装 |
+| ledger-G024.tsv:54 | 008e94c0 | 実装 |
+| ledger-G024.tsv:62 | 008e9780 | 実装 |
+| ledger-G024.tsv:66 | 008e9900 | 実装 |
+| ledger-G024.tsv:68 | 008e9dd0 | 実装 |
+| ledger-G024.tsv:71 | 008e9f00 | 実装 |
+| ledger-G024.tsv:72 | 008e9fc0 | 実装 |
+| ledger-G024.tsv:73 | 008ea020 | 実装 |
+| ledger-G024.tsv:75 | 008ea1d0 | 実装 |
+| ledger-G024.tsv:76 | 008ea1f0 | 実装 |
+| ledger-G024.tsv:77 | 008ea300 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:78 | 008ea4f0 | 実装 |
+| ledger-G024.tsv:79 | 008ea6d0 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:80 | 008ea810 | 実装 |
+| ledger-G024.tsv:81 | 008ea9c0 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:82 | 008eb980 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:83 | 008ebc30 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:84 | 008ec480 | 実装 |
+| ledger-G024.tsv:88 | 008ec700 | 実装 |
+| ledger-G024.tsv:91 | 008ed050 | 実装 |
+| ledger-G024.tsv:92 | 008ed0a0 | 実装 |
+| ledger-G024.tsv:93 | 008ed3e0 | 実装 |
+| ledger-G024.tsv:94 | 008ed680 | 実装 |
+| ledger-G024.tsv:95 | 008eadd0 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:96 | 008ed120 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:97 | 008ed480 | 実装 |
+| ledger-G024.tsv:98 | 008ed6f0 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:99 | 008ee870 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:100 | 008ee9e0 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:101 | 008ef910 | 実装 |
+| ledger-G024.tsv:102 | 008efb10 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:103 | 008efe30 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:104 | 008f1290 | 実装 |
+| ledger-G024.tsv:105 | 008f15c0 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:106 | 008f1880 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:107 | 008f1b30 | 実装 |
+| ledger-G024.tsv:108 | 008f2010 | 実装 |
+| ledger-G024.tsv:109 | 008f2150 | 実装 |
+| ledger-G024.tsv:110 | 008f21f0 | 実装 |
+| ledger-G024.tsv:111 | 008f2280 | 実装 |
+| ledger-G024.tsv:112 | 008f2350 | 実装 |
+| ledger-G024.tsv:115 | 008f2480 | 実装 |
+| ledger-G024.tsv:118 | 008f25c0 | 実装 |
+| ledger-G024.tsv:119 | 008f3130 | 実装 |
+| ledger-G024.tsv:120 | 008f33c0 | 実装 |
+| ledger-G024.tsv:121 | 008f3510 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:122 | 008f3a70 | 実装 |
+| ledger-G024.tsv:136 | 008f76e0 | 実装 |
+| ledger-G024.tsv:137 | 008f7730 | 実装 |
+| ledger-G024.tsv:139 | 008f7b50 | 実装 |
+| ledger-G024.tsv:154 | 008f88e0 | 実装 |
+| ledger-G024.tsv:157 | 008f8b40 | 実装 |
+| ledger-G024.tsv:161 | 008f9110 | 実装 |
+| ledger-G024.tsv:164 | 008f94a0 | 実装 |
+| ledger-G024.tsv:165 | 008f9580 | 実装 |
+| ledger-G024.tsv:166 | 008f96c0 | 実装 |
+| ledger-G024.tsv:170 | 008f9990 | 実装 |
+| ledger-G024.tsv:171 | 008f9b20 | 実装 |
+| ledger-G024.tsv:173 | 008f9be0 | 実装 |
+| ledger-G024.tsv:177 | 008fa550 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:178 | 008fa6c0 | 実装 |
+| ledger-G024.tsv:181 | 008fb0b0 | 実装 |
+| ledger-G024.tsv:182 | 008fb1d0 | 実装 |
+| ledger-G024.tsv:183 | 008fb8f0 | 実装 |
+| ledger-G024.tsv:184 | 008fba10 | 実装 |
+| ledger-G024.tsv:187 | 008fbce0 | 実装 |
+| ledger-G024.tsv:193 | 008fc1b0 | 実装 |
+| ledger-G024.tsv:195 | 008fc4a0 | 実装 |
+| ledger-G024.tsv:196 | 008fc680 | 実装 |
+| ledger-G024.tsv:198 | 008fd2f0 | 実装 |
+| ledger-G024.tsv:205 | 008fdbe0 | 実装 |
+| ledger-G024.tsv:207 | 008fdd50 | 実装 |
+| ledger-G024.tsv:210 | 008fe150 | 部分着地（核＋シーム） |
+| ledger-G024.tsv:220 | 008febc0 | 実装 |
+| ledger-G024.tsv:222 | 008fec50 | 実装 |
+| ledger-G024.tsv:223 | 008fece0 | 実装 |
+| ledger-G024.tsv:225 | 008ff460 | 実装 |
+| ledger-G024.tsv:226 | 008ff4c0 | 実装 |
+| ledger-G024.tsv:227 | 008ff5a0 | 実装 |

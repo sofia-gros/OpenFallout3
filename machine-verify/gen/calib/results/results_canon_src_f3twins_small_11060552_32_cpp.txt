@@ -1,0 +1,18 @@
+HDR bss=4096 tls=1024 regions=4 snap=6292496
+ROW 008d40b0 関数がない未実装
+CASE 008d40b0_0 target=008d40b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 524 1 ee 
+WRSUM arena 1 1
+TIME 008d40b0_0 call_ns=800 case_ns=3982800
+ENDCASE
+CASE 008d40b0_1 target=008d40b0 cw=007f
+RET exc=c0000005
+TIME 008d40b0_1 call_ns=75500 case_ns=763600
+ENDCASE
+CASE 008d40b0_2 target=008d40b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 780 1 ee 
+WRSUM arena 1 1
+TIME 008d40b0_2 call_ns=600 case_ns=763200
+ENDCASE

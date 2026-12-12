@@ -1,0 +1,116 @@
+step: stubmap
+step: tls geometry (nfuncs=216 ndatas=108 ntlss=1 bss=110592)
+step: regions (tls_total=2736 anchor_off=688 block=007B5538)
+step: regions done n=3 snap=4307632
+case m0086c220_01: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_01 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_02: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_02 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_03: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_03 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_04: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_04 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_05: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_05 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_06: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_06 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_07: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_07 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_08: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_08 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_09: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_09 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_10: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_10 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_11: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_11 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_12: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_12 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_13: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_13 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_14: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_14 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_15: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_15 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0
+case m0086c220_16: memset bss 110592 at 00417520
+  bss ok, tls memset 2048 at 007B57E8
+  tls ok, fixture memset
+  memsets ok
+run m0086c220_16 target=M0086c220 nargs=2
+  snapped A
+  called ok=1 exc=0

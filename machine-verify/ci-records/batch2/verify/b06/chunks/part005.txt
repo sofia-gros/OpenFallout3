@@ -1,0 +1,33 @@
+ROW 009479b0 関数がない未実装
+CASE 009479b0_0 009479b0 007f 00
+RUN
+ROW 0096ae50 関数がない未実装
+CASE 0096ae50_0 0096ae50 007f 00
+RUN
+ROW 009e1510 関数がない未実装
+CASE 009e1510_0 009e1510 007f 00
+RUN
+ROW 00bb6030 関数がない未実装
+CASE 00bb6030_0 00bb6030 007f 00
+SET D ?_fnv_particle_shader_renderer_level@@3HA 00000000
+SET D ?DAT_012007b8@@3IA c61ebec9
+RUN
+CASE 00bb6030_1 00bb6030 007f 00
+SET D ?_fnv_particle_shader_renderer_level@@3HA 00000000
+SET D ?DAT_012007b8@@3IA c61ebec9
+RUN
+CASE 00bb6030_2 00bb6030 007f 00
+SET D ?_fnv_particle_shader_renderer_level@@3HA ef428cac
+SET D ?DAT_012007b8@@3IA c61ebec9
+RUN
+CASE 00bb6030_3 00bb6030 007f 00
+SET D ?_fnv_particle_shader_renderer_level@@3HA 00000000
+SET D ?DAT_012007b8@@3IA 00000000
+RUN
+CASE 00bb6030_4 00bb6030 007f 00
+SET D ?_fnv_particle_shader_renderer_level@@3HA 00000000
+SET D ?DAT_012007b8@@3IA 7fa11f0a
+RUN
+ROW 00ee8990 関数がない未実装
+CASE 00ee8990_0 00ee8990 007f 00
+RUN

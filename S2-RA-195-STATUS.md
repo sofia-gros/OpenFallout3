@@ -1,0 +1,14 @@
+# S2-RA-195 STATUS (独立再照合: f3blk_004c0000_o2.cpp 3行)
+- 開始: 2026-12-08 14:07 JST
+- 対象: 004c9430 check_item_event / 004da2c0 check_cell_event / 004d8960 benchmark_frame
+- バイナリ md5 自己確認: cca1519163124089e768cfe336c416a5 (~/workspace/openfallout3/work/p3/Fallout3.exe) — brief と一致
+- 正典: f3_decomp/src/f3staging/f3blk_004c0000_o2.cpp (38505行) を自分で読解中
+- 進捗: 正典3関数+被呼出側 (Check 行7215 / CheckCellEventDA2 行11656 / Stats ctor 行21937付近) 読了。バイナリ逆アセンブル中。
+- 正典読了: Check 行7215-7234 / CheckCellEventDA2 行11656-11692 / Stats ctor 行21937 (a=0x4b0,b=0xc3500,c=0x64,d=0xf,e=0xffffffff,f=8) / FUN_004d8960 行21949-21975
+- バイナリ自己逆アセンブル完了 (ra-195/dis_*.txt): ジャンプテーブル fileoff 0xd97a8 を LE デコード (2/4→0x4da36d, 3/5→0x4da386 共有)、Stats 即値 c fileoff 0xd7e20=0x64 / f 0xd7e38=8 を生バイトで確認
+- 下書き読了: 4c0000c/c03.rs check_item_event, c07.rs check_cell_event, 4c0000b/m01.rs benchmark_frame
+- テスト実行中
+- テスト自己実行: 4c0000c = 17 passed/0 failed、4c0000b = 89 passed/0 failed (flock + CARGO_BUILD_JOBS=2 + 専用 target、終了後削除済み)。判定根拠はテストではなく要素トレース
+- 判定完了: 004c9430 PASS / 004da2c0 PASS / 004d8960 PASS (MISMATCH 0)
+- 記録: ~/workspace/openfallout3/ra-195/verdicts.md、逆アセンブル ra-195/dis_*.txt
+- 台帳フリップなし、PC 未接触、鍵素材未接触

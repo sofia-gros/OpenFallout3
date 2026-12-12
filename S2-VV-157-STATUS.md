@@ -1,0 +1,13 @@
+# S2-VV-157 状態 — f3blk_00620000_o2.cpp no-draft 92行 新規実装 (完了)
+- 対象: VV-156 一次監査 no-draft 92行。正典本文は vv-156/canon_bodies.json から vv-157/bodies/*.txt へ全92件抽出。
+- バイナリ: work/p3/Fallout3.exe md5 cca1519163124089e768cfe336c416a5 (自分で確認済)
+- 成果物: vv-157/crate/ (新規クレート vv157: wave_a.rs / wave_b.rs / wave_c.rs)、vv-157/logs/test-final.log、vv-157/holds.md (hold 77行の行別理由)
+- 結果: 実装 15行 / hold 77行 = 92で閉合
+- 実装行 (波別):
+  - 波A (7): 00629ca0 (RTTIキャスト比較、value評価回数まで再現), 0062b4e0 (va_list転送を引数スライスでモデル化し単一呼出), 0063b0d0 (リスト収集、null objectで停止・cleanup 2回), 006359f0 (f64合算→trunc・モード別clamp・"%d"/"_ValueString" 機械照合済), 00635e90 (manager取得9回の呼出列まで再現), 00635650 (タイトル/カウンタ文字列をポインタ経由で機械照合), 00638f10 (ctor: 0x40クリア・音名3種 49/33/33)
+  - 波B (6): 0062d6c0 (初期best=-1e8 を off 0xa03060 で照合、0xfad再評価あり), 0062d760 (リスト走査+Id判定), 0063fe20 (Current() 3回評価の呼出列・0.75 を off 0x9ffad8 で照合), 00633140 ("_current_value"/"_SetInCode" 照合済、min/trunc 再現), 0063d2d0 (event 9 分岐、selection は else 側でのみ評価), 00635b60 (double 合算 (double)a+b-1.0 の trunc)
+  - 波C (2): 00633d70 (barter ctor: 特性名5種を順序どおり解決), 0063f920 (文字列走査の idx リセット quirk を原典どおり再現)
+- テスト実測: cargo test 15 passed / 0 failed (vv-157/logs/test-final.log)。flock 直列化・CARGO_BUILD_JOBS=2・専用 CARGO_TARGET_DIR 使用、実行後 target 削除済。テスト全緑は一致の根拠ではなく裏付けとしてのみ扱う。
+- hold 77行: vv-157/holds.md に行別理由 (一次監査の named-hold 理由 + 本波で全行トレース構築に至らなかった旨)。大規模本文 (最大1333行: 0063e9a0、1194行: 00624de0、1180行: 00621f00 等) と多オブジェクト状態依存が主体。嘘の実装・スタブ水増しはしていない。
+- 命名: 移植コード・コメントに FUN_/DAT_/Cls_ 識別子 0件 (rg 確認済)。
+- 台帳フリップなし・PC未接触・元ツリー未編集。

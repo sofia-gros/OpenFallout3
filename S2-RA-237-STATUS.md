@@ -1,0 +1,13 @@
+# S2-RA-237 STATUS — FINAL
+- Lane: RA-237 independent re-verification, row 004ed800 refresh_actor (f3blk_004e0000_o2.cpp), target VV-229 final form ~/workspace/openfallout3/vv-229/crate
+- Verdict: **MISMATCH** (1 element: tail process60 receiver re-read missing)
+- Binary md5 self-verified: cca1519163124089e768cfe336c416a5 ✓
+- Canon self-counted: preamble 327 lines, body 117 lines ✓
+- .rdata self-verified: fileoff 0x9be564="Backpack\0" (VA 0xdbfb64), 0x9cd03c="Bow\0" (VA 0xdce63c) ✓
+- Difference groups: (1)-(8),(10) verified PASS in canon+binary; (9) PARTIAL — initial read + 2 tail condition re-reads OK, but binary has a 3rd tail load at 0x4edb8a (SetFlag receiver, after FUN_00449ee0 call at 0x4edb78) which lib.rs does not reproduce (uses cached tail_process2 for set_proc_flag)
+- Correction to VV-229 claim (9): tail process60 loads in binary = 3 sites (0x4edb25, 0x4edb6d, 0x4edb8a), not 2
+- UB record: VALID — binary 0x4ed95a mov ebp,[eax+0x60] with eax=actor possibly null; tail also derefs null actor. Null-actor path is UB/crash domain, out of scope; omission does not affect defined (actor-present) trace apart from the item above
+- Tests re-run (self, flock+CARGO_BUILD_JOBS=2, dedicated target, deleted after): 10 passed / 0 failed — matches claim, not used as pass evidence
+- Own discrimination tests (scratch copy only): canon tail-reread test FAILED on lib (process_of calls 3 vs canon 4, ProcFlag would be stale 50 vs re-read 99); mutant M1 (tail GetNode cached) FAILED existing test; mutant loop2 "Bow"->"BowZ" FAILED existing test; mutant "Bow"->"BowX" survived only because fixture's first item is literally "BowX" (test-design note, not a lib defect)
+- Fix for fixer lane: in lib.rs tail block, after data_of_obj returns Some with unk04!=0, call s.process_of(actor) again and pass that fresh value (if Some) to set_proc_flag; update process_of doc comment (tail re-reads = 3)
+- No ledger flip, no PC access, targets deleted

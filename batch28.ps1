@@ -1,0 +1,23 @@
+$ErrorActionPreference = "Continue"
+function Tele($tag) {
+  $os = Get-CimInstance Win32_OperatingSystem
+  $used = [math]::Round((1 - $os.FreePhysicalMemory/$os.TotalVisibleMemorySize)*100,1)
+  $commit = ($os.TotalVirtualMemorySize - $os.FreeVirtualMemory) * 1024
+  $gpu = & nvidia-smi --query-gpu=temperature.gpu,utilization.gpu,memory.used --format=csv,noheader 2>&1
+  $da = [math]::Round((Get-PSDrive A).Free/1GB,2); $dc = [math]::Round((Get-PSDrive C).Free/1GB,2)
+  Write-Output "TELE $tag mem_used_pct=$used commit_bytes=$commit gpu=$gpu diskA_GB=$da diskC_GB=$dc"
+}
+Tele "before"
+Set-Location A:\Project\openfo3-s2-w01
+Write-Output ("HEAD=" + (& git rev-parse HEAD))
+Write-Output ("BRANCH=" + (& git rev-parse --abbrev-ref HEAD))
+Write-Output ("STATUS_LINES=" + ((& git status --porcelain | Measure-Object).Count))
+$env:CARGO_TARGET_DIR = "A:\tmp\s2t-w01"
+$env:CARGO_BUILD_JOBS = "5"
+$cargo = "C:\Users\metal\.cargo\bin\cargo.exe"
+& $cargo check -p fo3_esm 2>&1 | Tee-Object -FilePath A:\tmp\s2t-w01-check28.log | Select-Object -Last 20
+Write-Output "CHECK_EXIT=$LASTEXITCODE"
+Tele "mid"
+& $cargo test -p fo3_esm 2>&1 | Tee-Object -FilePath A:\tmp\s2t-w01-test28.log | Select-Object -Last 80
+Write-Output "TEST_EXIT=$LASTEXITCODE"
+Tele "end"

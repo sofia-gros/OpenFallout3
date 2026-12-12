@@ -1,0 +1,14 @@
+HDR side=rust
+ROW 0044cf60 関数がない未実装
+CASE 0044cf60_0 target=0044cf60 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0044cf60_0 call_ns=8474479 case_ns=84192141
+ENDCASE
+CASE 0044cf60_1 target=0044cf60 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0044cf60_1 call_ns=8419105 case_ns=85216199
+ENDCASE
+CASE 0044cf60_2 target=0044cf60 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 0044cf60_2 call_ns=2329769 case_ns=27346685
+ENDCASE

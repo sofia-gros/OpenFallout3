@@ -1,0 +1,64 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling rustversion v1.0.23
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+    Checking cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+    Checking simd-adler32 v0.3.10
+    Checking adler2 v2.0.1
+   Compiling thiserror v2.0.21
+    Checking miniz_oxide v0.9.1
+   Compiling multiversion_no_op v1.0.0
+    Checking core_detect v1.0.0
+    Checking simdutf8 v0.1.5
+    Checking scopeguard v1.2.0
+   Compiling thiserror-impl v2.0.21
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking glam v0.29.3
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000b/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Checking fo3_script v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000b/crates/fo3_script)
+    Checking fo3_save v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000b/crates/fo3_save)
+warning: value assigned to `ty` is never read
+   --> crates/fo3_save/src/holds_c.rs:159:27
+    |
+159 |         let mut ty: i32 = -1;
+    |                           ^^ this value is reassigned later and never used
+...
+162 |             ty = d.ty as i32;
+    |             ---------------- `ty` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `old_flags` is never read
+  --> crates/fo3_save/src/holds_b.rs:98:112
+   |
+98 |     struct St { flags: u32, form: Option<FormIn>, form_id: u32, change_flags: u32, ty_x: u32, sub_target: u32, old_flags: u32 }
+   |            -- field in this struct                                                                             ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_save` (lib) generated 2 warnings
+warning: `fo3_save` (lib test) generated 2 warnings (2 duplicates)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.27s

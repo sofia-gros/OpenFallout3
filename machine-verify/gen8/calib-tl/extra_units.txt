@@ -1,0 +1,12 @@
+src/fallout/ai/actor_o2_variant.cpp
+src/gamebryo2.2/corelibs/nianimation/nibsplinecolorinterpolator.cpp
+src/gamebryo2.2/corelibs/nianimation/niinterpolator.cpp
+src/gamebryo2.2/corelibs/nimain/nicolorextradata.cpp
+src/gamebryo2.2/corelibs/nimain/nifloatsextradata.cpp
+src/gamebryo2.2/corelibs/nimain/nispotlight.cpp
+src/gamebryo2.2/corelibs/niparticle/nipsysspawnmodifier.cpp
+src/havok/physics/collide/shape/deprecated/convexpiecemesh/hkpconvexpiecemeshshape.cpp
+src/havok/physics/utilities/weapons/hkpfirstpersongun.cpp
+src/nipsysrotationmodifier.cpp
+src/staging/blk_00c40000_od.cpp
+src/staging/blk_00ec0000_od.cpp

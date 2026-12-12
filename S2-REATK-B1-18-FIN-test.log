@@ -1,0 +1,48 @@
+flock requested: 2026-12-06T17:57:23+00:00
+flock acquired: 2026-12-06T17:57:23+00:00
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_save` (lib test) generated 9 warnings (8 duplicates)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.30s
+test tests_e::t8330_extra_clears_bit20 ... ok
+test tests_e::t8990_roll_equal_is_loss ... ok
+test tests_e::t9f40_mobile_process_delete ... ok
+test tests_e::t9510_table ... ok
+test tests_e::tcfef0_check_hit_path ... ok
+test tests_e::tdb9b0_old_version ... ok
+test tests_e::tdf8d0_quick_save_zero_number ... ok
+test tests_f::t1490_cell_dest_grid_swap ... ok
+test tests_f::t1a30_lost_bit_returns ... ok
+test tests_f::t36e0_created_with_leveled ... ok
+test tests_f::t1a30_static_power ... ok
+test tests_f::t3bf0_player_skip_move ... ok
+test tests_f::t45f0_table ... ok
+test tests_f::t5230_one_file ... ok
+test tests_d::t8440_load ... ok
+test tests_f::tcf4b0_type6_reconstruct ... ok
+test tests_f::t7120_dump ... ok
+test tests_f::tdfdf0_autosave_bypass_and_flow ... ok
+test tests_f::tebf0_clear_flags_returns ... ok
+test tests_e::tce8a0_mixed_entries ... ok
+
+test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/roundtrip.rs (.fin-target/debug/deps/roundtrip-c1d2a9a1591f0165)
+
+running 5 tests
+test state_roundtrip_mapped_surface ... ok
+test corrupt_inputs_error_not_panic ... ok
+test minimal_save_byte_roundtrip ... ok
+test capture_apply_roundtrip_full_snapshot ... ok
+test synthetic_save_byte_roundtrip ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fo3_save
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+flock released: 2026-12-06T17:58:25+00:00

@@ -1,0 +1,13 @@
+# S2-CK-PARTICLE-FIX-SCALEDTIME-2 Status
+- Task: verify commit 55852b7afc7cced33184e3ac95888d23bbd3ff3c (branch port/s2-w27, PC worktree A:\Project\openfo3-s2-w27) type-checks cleanly from fresh snapshot, WITHOUT editing.
+- Started: 2026-12-05 20:35 JST
+- State: DONE — PASS
+- Archive SHA-256 (PC == VM): 4387748b82945c1e807921a4fd8f9092bf9ec5edc9ce56eb41dd18a8e929b079
+- Extracted: 383 files, all per-member length checks OK
+- Blob identity: extracted crates/fo3_render/src/particle_system.rs git hash-object = 1015e2f5b55bb001bdd43f38a98bee1feb5a94dc == canonical ls-tree blob 1015e2f5b55bb001bdd43f38a98bee1feb5a94dc ✓
+- cargo check -p fo3_render (flock, CARGO_BUILD_JOBS=2, rustc 1.99.1): EXIT 0, Finished in 1m30s
+- Errors: 0. Warnings: fo3_render lib 8 warnings, fo3_esm lib 2 warnings (pre-existing style: unused variable `device` ×3, never-read fields in post.rs/ui pipeline, unused import, deprecated std::i16 constants, unneeded mut) — none in particle_system.rs
+- Log: ~/workspace/openfallout3/step2-scratch-ck-particlefix2/cargo-check.log
+- No edits made to the checked tree.
+- Machine: PC for archive, VM for cargo check (flock + CARGO_BUILD_JOBS=2)
+- Scratch: ~/workspace/openfallout3/step2-scratch-ck-particlefix2/

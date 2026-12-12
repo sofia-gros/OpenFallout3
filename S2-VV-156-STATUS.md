@@ -1,0 +1,14 @@
+# S2-VV-156 状態 — f3blk_00620000_o2.cpp 未確定346行 一次監査 (完了)
+- 対象実測: ledger-S014 (406行) = 未実装346 / 現代化層27 / 合格32 / ヘッダ1。未確定=346で課題提示と一致。
+- 正典: f3_decomp/src/f3staging/f3blk_00620000_o2.cpp (39364行)。0062b030/00683a60はマーカーなしで名前から所在特定 (L25400/L22432)。
+- バイナリ: work/p3/Fallout3.exe md5 cca1519163124089e768cfe336c416a5 (自分で確認済)
+- 成果物: vv-156/audit.tsv (全346行: VA/分類/下書き場所/根拠要点)
+- 分類: match 254 / mismatch 0 / hold 0 / no-draft 92 = 346で閉合
+- 場所別: nextwave-b120 180, reatk-b1-620000 47, cparent 11, wv-d (vm-drafts) 7, mech-short4-draft 6, wv-b16 2, reatk-a5 1, 下書きなし 92
+- no-draft 92件は全件 named-hold: nextwave-b120 hold_reasons.json と wv-b16 named_holds.tsv に理由記録あり (未モデル化のグローバル/UIタイルツリー依存等)。00623d70はwv-d内の被呼出シーム言及のみで本体なし (VV-146のseam参照除外手順で判定)。
+- 型・精度の特記 (mismatchには該当せず、正典側もdouble使用を確認): 00620590 (正典もdouble widthScale、DAT_00dc8050=f64 3.0), 006218a0 (doubleグローバル経由w/h→float格納), 00629620 (f64リテラル 1.600000023841858 との厳密比較), 0063ce90 ((double)除算 != 0.75)。
+- wv-d 7件はシームABIがi64通過モデル (正典引数はint/ポインタ32bit幅、格納幅の差異なし) — basis欄に明記しRA再照合へ申し送り。
+- 定数機械照合 (vv-156/pe_consts.json): DAT_00e03448 f32 off 0xa01e48 LE 0000a044=1280.0 / DAT_00e03784 f32 off 0xa02184 LE 00007044=960.0 / DAT_00dc8050 f64 off 0x9c6a50 LE 0000000000000840=3.0 / DAT_00e037e8 f64 off 0xa021e8=-0.00800000037997961 / DAT_00f4cc50 i32 off 0xb4ae50=480, DAT_00f4cc4c=640。文字列リテラルはバイナリ .rdata 内バイト列で照合 (_enabled VA 0x00e04758 off 0xa03158, _num_filtered VA 0x00e03f78, Cursor VA 0x00e03b38, pipboyscreen VA 0x00e038f4, UIPipBoyAccessUp VA 0x00e038e0 — いずれも正典・下書きのリテラルとバイト一致)。
+- 命名残存: 対象下書きファイル群に FUN_/DAT_/Cls_ 識別子 0件 (コメント含め rg 全数確認)。
+- 方法と限界: 所在は全数機械特定 (drafted.tsv第1列突合+b120 classification.json+全レーンrs grep 6990件、seam被呼出参照とblocker列誤検出を除外、誤特定2件 00623d70/0062b620 は実読で訂正)。要素比較は正典本文と下書き本体の抽出対比+レーン別実読抜取 (b120 menu_mode/small4、reatk g1d/g1f/g1g/g1h、cparent f62ヘルパ実本体、wv-d wvd3_o/p/q、wv-b16 misc62) と機械フラグ (定数欠落・f64・wide int・文字列) の精査で実施した一次監査であり、全254件の逐行実読ではない。matchは確定ではない (後段RA再照合が前提)。
+- 台帳フリップなし・コード修正なし・PC未接触・ビルド/テスト未実施

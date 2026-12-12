@@ -1,0 +1,67 @@
+# S2-NEXTWAVE-B082-DRAFT STATUS: COMPLETE (draft, VM-only)
+
+- Lane: S2-NEXTWAVE-B082-DRAFT (bundle B082 = 58 rows, all ledger-G145.tsv, canon src/havok/common/internal/geometryprocessing/mesh/hkgpmesh.cpp). PC not used (owner gaming).
+- Extraction: step2-scratch-nextwave-b082/{extract_rows.py,rows.json,traces.txt} — exactly the typefamily.tsv bundle=B082 ledger:line set (58 rows). GEN-CLEAR exclusion: 0 rows (held column empty for all rows).
+- Clone: vm-drafts/b082, branch nextwave-b082-draft, base da77641. Commit: **708192a** (local only, no push).
+- Modules (all ≤400 lines, Japanese doc comments, no decompiler identifiers): b082_mesh_geom.rs (260), b082_mesh_geom2.rs (268), b082_mesh_containers.rs (398), b082_mesh_ops.rs (361); registered in crates/fo3_physics/src/lib.rs.
+- Tests: cargo check --tests passed first (Window-88 step; 3 type errors fixed before tests). Scoped cargo test under flock + CARGO_BUILD_JOBS=2 + private CARGO_TARGET_DIR in scratch: **24 passed / 0 failed** (first run 23/1 — the one failure was a wrong independent literal in my own test's w component, fixed to the trace-derived value and re-run green). Warnings in touched files: 0. Target dir deleted after the run.
+- Counts: implemented 21 / partial 31 / holds 6.
+
+## Per-row table (ledger-G145.tsv line: result)
+- 36 partial — bounds_center_and_extents: min/max scan, center/extents/setXYZ-min/1-divisor/final-scale landed; initial values, the two scale constants, reciprocal approximation and normalize calls are named seams
+- 37 partial — support_error_accum: projection p = dir*(dot3*coef)+v, sqrt accumulation with break at limit, node loop then triangle-centroid loop landed; coefficient constant and distance function are seams
+- 38 implemented — grid_refine_search: 7 iterations, 4x4 cell centers, best-cell lo update, hi[0]-only update per trace; projection/evaluation are the original's external calls
+- 40 partial — cell_center_radius / cell_depth / cell_corner (8 corners + default center) / apply_invert / should_collect_point landed; builder construction, grid walk and output push are seams
+- 42 implemented — check_error: query, report-only-when-error, returns error==0
+- 47 partial — remove_triangles_by_key: next-snapshot scan, centroid (a+b+c)/3, query-flag match removal, tail flag clear landed; external query/remove internals are seams
+- 48 partial — flip_edges_by_key: vec scale, 3 pair collection, vertex 0/1 swap, both-side link clearing, tail flag clear landed; array heap growth and final relink call are seams
+- 56 partial — filter_contacts: swap-remove recheck loop landed (the contact-pruning core); transform, bounds query and plane clipping are seams
+- 59 partial — warmup_vertices (offset*0.1, sd>0 → w=|sd| and op index, else -1) and tetrahedron_volume6 landed; edge-loop hit testing is a seam
+- 62 partial — three-array sized freeing (elem 4/16/16) via clear_and_free_sized plus sub-object free composition landed; vtable tokens and sub-destructor bodies are seams
+- 68 partial — mesh_state_defaults: active=1, zero fields, 0x80000000 cap bits, computed = sqrt(angle)*scale_a*scale_b*2 landed; remaining field layout and ResetState are seams
+- 69 partial — partition_by_part: part != -1 grouping in appearance order landed; heap allocation, vertex cloning and edge-map relinking are seams
+- 72 partial — two-call composition (builder pair query → init with -1) is seam-only; no computation in trace
+- 73 partial — select_merge_pairs: already-merged skip and six vertex-at-point checks landed; pair enumeration and RemoveTriangle are seams
+- 74 HOLD — 15k-char multi-phase body with goto labels and shared scratch unions; ledger trace alone is not a sufficient specification for a faithful draft
+- 75 partial — factory_decide: status 10→build status, hull-missing → 2, ratio<high || extent<low → 8, output-vs-destroy split landed; builder/hull calls are seams
+- 76 HOLD — 10k-char multi-loop hole-filling body; trace excerpt interleaves several phases and cannot be drafted faithfully without inventing behaviour
+- 77 partial — collect_group_boundaries: per-group tags, boundary edge rule (no link or link group differs) landed; grid projection of boundary points is a seam
+- 78 implemented — report_not_implemented: fixed message to report seam, returns 0
+- 81 partial — deleting_destructor with self size 0x30; vtable assignment is a seam token
+- 82 HOLD — trace contains the signature only (empty virtual destructor body); no body steps to draft
+- 86 partial — support_cast_test: threshold floor/alt selection, positive-support early return, negative-support cast with r<tol hit landed; support/cast are seams, dot uses trace's 4-component form
+- 90 partial — deleting_destructor variant (pointer-token assignment + flags&1 deallocate) via deleting_destructor; token is a seam
+- 91 implemented — forward_value forwards the argument unchanged
+- 94 partial — deleting_destructor (body seam then flags&1 deallocate)
+- 95 HOLD — fixed message text and report identifiers are unresolved pointers in the trace; cannot draft without inventing the message
+- 100 implemented — PodArray::append_items with 0x30-byte items: growth = max(2*cap, needed) per trace (newCap=2*cap, raised to newCount when newCount>=newCap), in-order copy, count update
+- 101 implemented — PodArray::append_items for i32 with the same growth rule
+- 105 partial — deleting_destructor with self size 0x14; vtable assignment is a seam token
+- 107 partial — frame_query_value: counter increment, success → result w component, failure → fallback constant seam; frame object construction is a seam
+- 108 implemented — DataBlock14::copy_from (14 fields in order)
+- 111 implemented — StateBlock::copy_from (10 fields in order)
+- 112 implemented — OwnedItemArray::free_all_items (per-item free seam at 0xa08, length and both counters zeroed)
+- 118 partial — array_scalar_destructor: buffer free (elem 4) when owned, cap reset to 0x80000000, flags&1 self free landed; vtable token is a seam
+- 119 implemented — free_all_blocks: per-block free, count 0, release seam call
+- 120 implemented — free_all_items_of_two: both sub-arrays freed in trace order
+- 123 implemented — release_block_list: per-block release, block count / first node / node count zeroed
+- 124 implemented — PodArray::assign: capacity check, old-buffer free when owned, capacity = bytes/elem, in-order copy
+- 125 implemented — clear_and_free_sized (elem 64, self size 12, flags&1 self free)
+- 126 partial — composition of free_all_items/free_all_blocks over the two sub-arrays landed via container helpers; vtable tokens are seams
+- 128 implemented — PodArray::free_all_items at item size 0x388, length zeroed
+- 129 implemented — PodArray::clear_and_free_items (per-item 0x288, then array buffer free at elem 4, cap reset)
+- 130 implemented — free_all_blocks at block size 0x488 with clear/release seam
+- 132 implemented — push_front_from_pool: pool head take, pool counter++, value copy, prev=0/next=head, head back-link, count++, head update
+- 133 implemented — push_back_from_pool: pool head take, value copy, link to tail, tail back-link, count++, tail update
+- 136 implemented — clear_and_free_buffer (elem 4)
+- 137 implemented — init_inline_header: 0, self-reference, 0, cap bits 0x80000004
+- 139 partial — push-front node insertion landed via push_front_from_pool; block allocation (addBlock seam) when the pool is empty is a seam
+- 141 partial — composition (process-entries seam then block-list release via release_block_list); process body is a seam
+- 144 partial — deleting_destructor with dynamic self size (m_uSize seam value)
+- 145 partial — deleting_destructor after the body seam (row 62 body)
+- 150 partial — deleting_destructor after the array-clear seam
+- 155 partial — grid zeroing concept plus per-item frees (0x388) and sub-object free (0x10) via container helpers landed; root-corner/face construction is a seam
+- 156 partial — transformed_point_bounds: strided point transform, min/max, per-axis eps expansion, equalize padding, work values (range = 1 - flag*2) landed; initial bound constants and matrix-object apply are seams
+- 158 partial — build_2d_transform: flipped flag, scale = (to-from)/f_scale with f_scale = base - flipped*2 (base is a constant seam), sin/cos entries and translation landed; sub-object apply is a seam
+- 159 HOLD — body is entirely external calls (quaternion from axis, global matrix copy, multiply, build) with no computation steps in the trace; seam-only composition would be a fake stub
+- 160 partial — sub-destructor composition, entry-array free (elem 8), cap reset and flags&1 self free landed via container helpers; vtable tokens are seams

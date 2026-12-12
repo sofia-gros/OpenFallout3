@@ -1,0 +1,14 @@
+# S2-VV-194 STATUS
+- Lane VV-194: f3blk_004e0000_o2.cpp no-draft (VV-189) VA昇順 前半24行の新規実装
+- Binary md5 verified: cca1519163124089e768cfe336c416a5 (playercam-work/Fallout3.exe) == 指定値
+- 対象確定 (VA昇順 47件中 1-24): 004e0580,004e1a70,004e21f0,004e5ce0,004e5f40,004e5ff0,004e6010,004e60b0,004e6140,004e61f0,004e6300,004e6390,004e63f0,004e69b0,004e69c0,004e6e00,004e7210,004e77d0,004e78c0,004e7b80,004e7c70,004e7d50,004e7df0,004e7f20
+- 004e9020/004e9050 は VA順で後半 (VV-195 側) のため本レーン対象外
+- 段階: 正典抽出完了 / 下書き不在再検証中
+- バイナリ裏付け: 004e60b0 定数 0xdbe7c0 = f64 0.1428767293691635 (fldl/fmul/fstps = 倍精度乗算→f32格納)。004e21f0: alloc(0x14) が null なら構築せず null 返し。004e63f0: バイナリ順 = 基底呼出→unk0c/unk10=0→counter1++→counter2++→init呼出(source)→counter3++→flag(+0x14)=0。004e0580: set_flag(1) 呼出後に scene スマートポインタ代入 (old!=0 で InterlockedDecrement→0 なら Destroy→格納0)、最後に texture 初期化呼出
+- 下書き不在の再検証: 対象ツリー (reatk-b1-e0000/a, unbucket, wv-b08/crate, dx1c/d/e) を VA 正規表現で検索し、本体下書きなし (004e7210 は dx1 系 MAPPING.md の呼出側言及のみ、004e1a70 は wv-b08 の scan/remain JSON の一覧言及のみ)。「下書きが実在した」行は 0 件
+- 段階: 実装中
+- 段階: 実装完了。新規クレート ~/workspace/openfallout3/vv-194/crate (src/lib.rs) に24行すべて実装、hold 0件
+- テスト実測: cargo test (flock, CARGO_BUILD_JOBS=2, 専用 target, 実行後削除) = 14 passed / 0 failed (実ログ確認)
+- 実装済み24行: 004e0580,004e1a70,004e21f0,004e5ce0,004e5f40,004e5ff0,004e6010,004e60b0,004e6140,004e61f0,004e6300,004e6390,004e63f0,004e69b0,004e69c0,004e6e00,004e7210,004e77d0,004e78c0,004e7b80,004e7c70,004e7d50,004e7df0,004e7f20
+- 注意点: 004e0580 は本体 (body) の格納・呼出トレースのみ実装 (基底/メンバ子オブジェクト構築は本体外)。004e60b0 の第4成分は原典で未初期化のため対象外とし3成分で seam へ渡す。004e21f0 の先頭2ワードは原典で未初期化のため未モデル化
+- 再照合は別 RA レーン担当

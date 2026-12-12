@@ -1,0 +1,66 @@
+HDR bss=1024 tls=1024 regions=4 snap=6289424
+ROW 00dd13b0 関数がない未実装
+CASE 00dd13b0_0 target=00dd13b0 cw=007f
+RET eax=00000011 edx=00000000
+TIME 00dd13b0_0 call_ns=500 case_ns=1726000
+ENDCASE
+CASE 00dd13b0_1 target=00dd13b0 cw=007f
+RET eax=00000010 edx=00000000
+TIME 00dd13b0_1 call_ns=100 case_ns=130800
+ENDCASE
+CASE 00dd13b0_2 target=00dd13b0 cw=007f
+RET eax=0000000f edx=00000000
+TIME 00dd13b0_2 call_ns=100 case_ns=121300
+ENDCASE
+CASE 00dd13b0_3 target=00dd13b0 cw=007f
+RET eax=00000012 edx=00000000
+TIME 00dd13b0_3 call_ns=100 case_ns=121600
+ENDCASE
+CASE 00dd13b0_4 target=00dd13b0 cw=007f
+RET eax=0000000e edx=00000000
+TIME 00dd13b0_4 call_ns=100 case_ns=122500
+ENDCASE
+CASE 00dd13b0_5 target=00dd13b0 cw=007f
+RET eax=00000013 edx=00000000
+TIME 00dd13b0_5 call_ns=300 case_ns=166800
+ENDCASE
+CASE 00dd13b0_6 target=00dd13b0 cw=007f
+RET eax=00000017 edx=00000000
+TIME 00dd13b0_6 call_ns=100 case_ns=145600
+ENDCASE
+CASE 00dd13b0_7 target=00dd13b0 cw=007f
+RET eax=0000001a edx=00000000
+TIME 00dd13b0_7 call_ns=100 case_ns=121800
+ENDCASE
+CASE 00dd13b0_8 target=00dd13b0 cw=007f
+RET eax=00000074 edx=00000000
+TIME 00dd13b0_8 call_ns=0 case_ns=121400
+ENDCASE
+CASE 00dd13b0_9 target=00dd13b0 cw=007f
+RET eax=ffffffac edx=00000000
+TIME 00dd13b0_9 call_ns=0 case_ns=121900
+ENDCASE
+CASE 00dd13b0_10 target=00dd13b0 cw=007f
+RET eax=0000010f edx=00000000
+TIME 00dd13b0_10 call_ns=100 case_ns=163800
+ENDCASE
+CASE 00dd13b0_11 target=00dd13b0 cw=007f
+RET eax=00000110 edx=00000000
+TIME 00dd13b0_11 call_ns=0 case_ns=121900
+ENDCASE
+CASE 00dd13b0_12 target=00dd13b0 cw=007f
+RET eax=00001010 edx=00000000
+TIME 00dd13b0_12 call_ns=100 case_ns=139600
+ENDCASE
+CASE 00dd13b0_13 target=00dd13b0 cw=007f
+RET eax=0001000f edx=00000000
+TIME 00dd13b0_13 call_ns=0 case_ns=121900
+ENDCASE
+CASE 00dd13b0_14 target=00dd13b0 cw=007f
+RET eax=8000000f edx=00000000
+TIME 00dd13b0_14 call_ns=0 case_ns=120900
+ENDCASE
+CASE 00dd13b0_15 target=00dd13b0 cw=007f
+RET eax=80000010 edx=00000000
+TIME 00dd13b0_15 call_ns=100 case_ns=121300
+ENDCASE

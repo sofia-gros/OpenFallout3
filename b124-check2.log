@@ -1,0 +1,125 @@
+START=1796545972
+FLOCK_ACQUIRED_AT=1796547553
+187 +         assert!(STAGING_STDCALL_NOOPS_4.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_4 as fn(i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:188:60
+    |
+188 |         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+188 -         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| slot == stdcall_noop_5));
+188 +         assert!(STAGING_STDCALL_NOOPS_5.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_5 as fn(i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:189:60
+    |
+189 |         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+189 -         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| slot == stdcall_noop_6));
+189 +         assert!(STAGING_STDCALL_NOOPS_6.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_6 as fn(i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:190:60
+    |
+190 |         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+190 -         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| slot == stdcall_noop_7));
+190 +         assert!(STAGING_STDCALL_NOOPS_7.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_7 as fn(i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:191:60
+    |
+191 |         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+191 -         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| slot == stdcall_noop_8));
+191 +         assert!(STAGING_STDCALL_NOOPS_8.iter().all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_8 as fn(i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> crates/fo3_gamebryo_core/src/stdcall_noops.rs:194:26
+    |
+194 |             .all(|&slot| slot == stdcall_noop_11));
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+help: refactor your code, or use `std::ptr::fn_addr_eq` to suppress the lint
+    |
+194 -             .all(|&slot| slot == stdcall_noop_11));
+194 +             .all(|&slot| std::ptr::fn_addr_eq(slot, stdcall_noop_11 as fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32))));
+    |
+
+warning: `fo3_gamebryo_core` (lib test) generated 14 warnings (2 duplicates) (run `cargo fix --lib -p fo3_gamebryo_core --tests` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.06s
+CHECK_EXIT=0
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+warning: `fo3_gamebryo_core` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_gamebryo_core` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.39s
+     Running tests/b124_trace_expectations.rs (/home/hatch/workspace/openfallout3/b124-target-priv/debug/deps/b124_trace_expectations-20729c917452909c)
+
+running 23 tests
+test angle_wrap_and_heading ... ok
+test code_map ... ok
+test day_of_year_clamps ... ok
+test flag_and_type_tests ... ok
+test float_compare ... ok
+test find_text_casefold ... ok
+test find_with_pred ... ok
+test group_search ... ok
+test lengths_and_bounds ... ok
+test matrix_inverse ... ok
+test plane_classify_signs ... ok
+test misc_math ... ok
+test points_within_tolerance ... ok
+test scale_vectors ... ok
+test slot_and_pair_search ... ok
+test matrix_ops ... ok
+test t_any_point_in_area ... ok
+test sphere_plane ... ok
+test t_normalize_vec ... ok
+test t_vec3_equal ... ok
+test walk_totals ... ok
+test text_validators ... ok
+test visit_counters ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_EXIT=0
+TOTAL_ELAPSED=1627

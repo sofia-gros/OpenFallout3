@@ -1,0 +1,10 @@
+flock wait start: 1796545065
+flock acquired: 1796545904
+FLOCK_WAIT_SECONDS=839
+=== cargo check --offline --tests ===
+bash: line 9: cargo: command not found
+CHECK_EXIT=127
+=== cargo test --offline ===
+bash: line 12: cargo: command not found
+TEST_EXIT=127
+OUTER_EXIT=0

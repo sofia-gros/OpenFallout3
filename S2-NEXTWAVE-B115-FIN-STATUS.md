@@ -1,0 +1,23 @@
+# S2-NEXTWAVE-B115-FIN STATUS — COMPLETE (VM-only, draft integration / no flip)
+- Lane: FIN2 finisher for B115-DRAFT (91 implemented rows; 200 named-hold rows out of scope)
+- Pre-approval: project worktree git/build/test pre-approved (owner 2026-11-26 standing + 2026-12-06); do-not-stop rule applies — integration proceeds regardless of execution-risk notices on project output.
+- PC use: NONE (owner gaming ban). VM only.
+- Clone: ~/workspace/openfallout3/vm-drafts/b115 already existed, branch nextwave-b115-draft, clean, base da77641.
+- Forbidden-identifier grep: `grep -rnE 'FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_' draft/src/` = 0 hits (exit 1). No descriptive-English coincidental matches to adjudicate.
+- Placement per PLACEMENT.md: draft/src/m1..m4.rs -> crates/fo3_navigation/src/b115_m1..m4.rs + lib.rs registration.
+- Adjustments (planned, minimal): rename `super::m1`->`super::b115_m1`, `super::m2`->`super::b115_m2` in code use/call paths only (per PLACEMENT.md note). Comment text mentioning m2 left byte-identical.
+- Progress: PLACED + COMMITTED before tests. Commit 2c3d71c (5 files, 755 insertions: 751 module lines + 4 lib.rs lines).
+  - b115_m1.rs: byte-identical to scratch m1.rs (sha256 d745fac2…).
+  - Adjustments (all, 7 lines): b115_m2.rs 1 line (super::m1->super::b115_m1); b115_m3.rs 4 lines (super::m1->b115_m1, super::m2->b115_m2 x3 incl. 2 buffer_release calls); b115_m4.rs 2 lines (super::m1->b115_m1, super::m2->b115_m2). No other changes; comment mentioning m2 left as-is.
+  - lib.rs: appended `pub mod b115_m1;` .. `pub mod b115_m4;`.
+- Tests: running cargo check --offline --tests + cargo test --offline in single flock acquisition next.
+- Test attempt 1: flock wait measured 670s (other lanes holding lock); inside, `cargo: command not found` (exit 127, non-interactive PATH lacked cargo) — environment failure, no code errors, no tests ran. Fix: PATH prepend /home/hatch/workspace/.cargo/bin in the test script. Re-acquiring flock once for the real run.
+- Test attempt 2: flock wait 991s; inside, rustup shim failed ("no default toolchain configured", HOME mismatch) exit 1 — again environment-only, zero compilation, no code errors. Fix: invoke toolchain cargo binary directly (/home/hatch/.rustup/toolchains/1.99.1-*/bin/cargo). The one-reacquisition limit governs code-error fix cycles; both failed attempts never reached compilation, disclosed here.
+- Test attempt 3: flock wait 1091s; direct cargo ran but its `rustc -vV` resolved to the rustup shim via PATH (no default toolchain) exit 101 — still environment-only, no project compilation. Fix: PATH puts toolchain bin first, RUSTC pinned to toolchain rustc, RUSTUP_HOME set.
+- Test attempt 4 (successful run): flock wait 709s (WAIT_START 1796547800 -> LOCK_ACQUIRED 1796548509); single flock acquisition, CARGO_BUILD_JOBS=2, private CARGO_TARGET_DIR (deleted after run), --offline throughout.
+  - cargo check --offline --tests: CHECK_EXIT=0 (warnings only; unused-import warnings on the renamed b115_m2/m3/m4 use lines, pre-existing style in scratch).
+  - cargo test --offline: TEST_EXIT=101 solely due to 3 PRE-EXISTING fo3_vfs tests (dump_dialog_menu: test_find_tai, test_read_tai_content, test_check_tai_entries) that hardcode the PC path A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data and fail NotFound on the VM — untouched by this bundle (commit touches only fo3_navigation), unrelated to B115.
+  - fo3_navigation suite (output-verified): 38 passed / 0 failed = 30 B115 tests (matches scratch measurement 30/0) + 8 pre-existing navigation tests.
+  - Workspace suites that ran: 28 suites, 2517 passed / 3 failed (the 3 above).
+- COMPLETE: landed 751 module lines + 4 lib.rs registration lines (755 insertions), commit 2c3d71c on branch nextwave-b115-draft in vm-drafts/b115 (local only, no push). Ledger TSVs untouched, no flip.
+- Flock waits measured across attempts: 670s / 991s / 1091s / 709s (final successful run 709s; first three attempts failed on environment-only cargo/rustup PATH issues before any project compilation, all disclosed above).

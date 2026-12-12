@@ -1,0 +1,14 @@
+# S2-CK-SYNTAX-B4-FIX STATUS
+- Lane: VM cargo-check for commit 3308d7c (branch port/s2-w57, worktree A:\Project\openfo3-s2-w57)
+- Started: 2026-12-05 20:28 JST
+- State: DONE - PASS
+- Result: PASS - cargo check -p fo3_nif exit 0, zero errors, Finished in 36.82s
+- Warnings: 3 total, none in fo3_nif: fo3_esm 2 (unused import Read in image_space.rs:32, unused mut in dial.rs:471), fo3_gamebryo_core 1 (unused assignment world in geometry.rs:907)
+- Blob identity: MATCH - extracted crates/fo3_nif/src/blocks/particles.rs git blob sha1 70fcf01d4d7858baefce7c5e9d5bfead610a66a9 == canonical 3308d7c:crates/fo3_nif/src/blocks/particles.rs; no CRLF; size 63117; raw sha256 f5c951ff2396fe8f4483011c4a35d469ae5ebc7c99b35732fb51cd130d36ccae
+- Archive: PC SHA256 CA6D9E719F4DE82931068755350E0A5EB0E3FEFA6887007C51B2B49B8649187C == VM ca6d9e719f4de82931068755350e0a5eb0e3fefa6887007c51b2b49b8649187c, 15298560 bytes; extract member-wise OK 520 members
+- Log: ~/workspace/openfallout3/step2-scratch-ck-b4fix/cargo-check.log
+- No edits made to source tree (verification only).
+- Commit full: 3308d7c2d861272f68cf331380a6f629202c5db1
+- Canonical blob particles.rs: 70fcf01d4d7858baefce7c5e9d5bfead610a66a9
+- Check: cargo check -p fo3_nif (flock, CARGO_BUILD_JOBS=2)
+- Blob verify: crates/fo3_nif/src/blocks/particles.rs vs commit blob

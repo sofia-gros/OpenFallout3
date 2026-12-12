@@ -1,0 +1,14 @@
+HDR bss=646144 tls=10240 regions=4 snap=6943760
+ROW 007a9c70 関数がない未実装
+CASE 007a9c70_0 target=007a9c70 cw=007f
+RET exc=c0000005
+TIME 007a9c70_0 call_ns=160000 case_ns=4586700
+ENDCASE
+CASE 007a9c70_1 target=007a9c70 cw=007f
+RET exc=c0000005
+TIME 007a9c70_1 call_ns=62400 case_ns=935900
+ENDCASE
+CASE 007a9c70_2 target=007a9c70 cw=007f
+RET exc=c0000005
+TIME 007a9c70_2 call_ns=53500 case_ns=709000
+ENDCASE

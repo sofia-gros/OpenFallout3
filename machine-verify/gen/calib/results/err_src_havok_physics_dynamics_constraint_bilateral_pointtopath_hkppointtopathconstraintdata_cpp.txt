@@ -1,0 +1,5 @@
+step: stubmap
+step: tls geometry (nfuncs=25 ndatas=3 ntlss=0 bss=4096)
+step: regions (tls_total=1040 anchor_off=16 block=0090D0F8)
+map filter: 911 noncanon symbols, unit=hkppointtopathconstraintdata.obj
+step: regions done n=4 snap=6292496

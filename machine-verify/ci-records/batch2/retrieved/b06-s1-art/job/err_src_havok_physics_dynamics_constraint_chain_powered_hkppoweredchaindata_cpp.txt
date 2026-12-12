@@ -1,0 +1,5 @@
+step: stubmap
+step: tls geometry (nfuncs=12 ndatas=1 ntlss=0 bss=2048)
+step: regions (tls_total=1040 anchor_off=16 block=008E5AD8)
+map filter: 898 noncanon symbols, unit=src_havok_physics_dynamics_constraint_chain_powered_hkppoweredchaindata_cpp.obj
+step: regions done n=4 snap=6290448

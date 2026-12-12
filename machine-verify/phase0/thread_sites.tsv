@@ -1,0 +1,10 @@
+caller_va	call_insn_va	via	candidate_starts
+007f8580	007f85a8	CreateThread	007f8360
+007facb0	007facc8	CreateThread	007f9d00
+0086ce90	0086cebf	CreateThread	00aa48a0
+00984aa0	00984ab7	CreateThread	
+00aa6490	00aa651f	CreateThread	00aa6460
+00bcf290	00bcf35e	CreateThread	00bcf260
+00bcf290	00bcf395	CreateThread	00bcf080
+00942690	009426da	hk_wrapper	00942350
+00942700	0094274d	hk_wrapper	00942350

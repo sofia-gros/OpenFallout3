@@ -1,0 +1,25 @@
+# S2-NEXTWAVE-B128 FIN STATUS
+
+- 開始: 2026-12-06 17:28 JST / VM側のみ（PCアクセスなし）
+- 事前承認: プロジェクトワークツリーでの git／ビルド／テストはオーナー事前承認済み（2026-11-26恒常承認＋2026-12-06「すすめてていいよ」）。実行リスク通知が付いても停止しない（オーナー規則 2026-11-26「止まらないでよ」）。
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし）
+- 対象: B128-DRAFT scratch の実装 67行分（records 19 / bits 6 / search 9 / mathrows 9 / loops 24、HELD getter 3行含む）。named-hold 317行・GEN-CLEAR 1行は対象外。
+- 作業クローン: ~/workspace/openfallout3/vm-drafts/b128（branch nextwave-b128-draft、base da77641 無変更を確認済み）
+- 配置方針: PLACEMENT.md は配置先候補（fo3_gamebryo_core／fo3_esm 等、所有クラスごと）とし最終判断は統合側。行分割による意味変更リスクを避けるため、5モジュール一括で fo3_gamebryo_core へ `b128_records.rs` / `b128_bits.rs` / `b128_search.rs` / `b128_mathrows.rs` / `b128_loops.rs` として配置し lib.rs に登録する。テストは crates/fo3_gamebryo_core/tests/b128_expectations.rs へ移植。
+  - PLACEMENT 引き継ぎ事項の扱い: シームは scratch のモデル（クロージャ/値引数）のまま着地し、実接続先への付け替えは実呼び先が統合ツリーに同定できる場合のみ行う（同定できない定数・呼び先は発明しない）。007a9d50 の読み替え（スロット番号格納）は scratch 実装のまま保持。007a8320/007a8340 はトレースに従いシーム戻り値 i32 のまま保持（呼び先行トレースの void 表記との不整合は未解決事項として記録、flip 時に要確認）。
+- 禁止パターン grep: scratch の src/tests 全体を `FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_` で grep し **0件**（grep exit=1）を確認。判定保留なし。
+- 配置完了: 5モジュールを fo3_gamebryo_core/src/ へ b128_*.rs としてコピーし **cmp＋sha256 でバイト同一を検証**（records 1291cd2d… / bits d973cdd5… / search cbbc3972… / mathrows 288b2f12… / loops e8f5ed1c…）。lib.rs 末尾に pub mod 5件を登録。tests/ ディレクトリは同クレートに無かったため新規作成。
+- 意味を変えない調整（全件開示）: ①ファイル名に b128_ 接頭辞を付与（内容不変）。②テストファイル tests/b128_expectations.rs の use パス5行のみ読み替え: `b128_draft::{bits,loops,mathrows,records,search}` → `fo3_gamebryo_core::b128_{bits,loops,mathrows,records,search}`（逆変換 diff で他差分なしを確認）。それ以外の変更なし。シーム付け替えは実接続先が同定できないため行わず、scratch のモデルを保持（PLACEMENT 引き継ぎ事項として上記に記録）。
+- **配置コミット完了: 5fdd27c**（base da77641 の上、7 files changed, 1589 insertions）。push なし（ローカルのみ）。
+- 進捗: flock 内で check→test を連続実行する。
+- テスト1回目: **flock 待ち 984秒**（WAIT_START 1796545713 → WAIT_END 1796546697、他レーン競合多数）。`cargo check --offline --tests` **失敗（CHECK_RC=101）**: エラーは全件 E0433 の4件のみで、全て b128_loops.rs の `crate::mathrows::Pt`（scratch クレートルート前提のパス）— 他の `crate::` 参照は無いことを grep で確認済み。`cargo test` も同因で TEST_RC=101。
+- 一括修正: b128_loops.rs の `crate::mathrows::` → `crate::b128_mathrows::`（3行・4箇所、意味不変のパス読み替え）を修正コミットとして着地し、flock 再取得（1回目）で再実行する。
+- テスト2回目（flock 再取得1回目）: **flock 待ち 1067秒**（WAIT_START 1796546776 → WAIT_END 1796547843）。`cargo check --offline --tests` **成功（CHECK_RC=0）**。`cargo test --offline` 実行（TEST_RC=101、下記既存失敗のため）。
+  - **B128 期待値テスト: 32 passed / 0 failed**（tests/b128_expectations.rs が実際に走ったことを出力で確認。scratch 実測 32/0 と一致）。
+  - ワークスペース全体: **2519 passed / 3 failed**。失敗3件は全て fo3_vfs の tests/dump_dialog_menu.rs（test_find_tai / test_read_tai_content / test_check_tai_entries）で、Windows PC の実ゲームデータを読むため VM では NotFound になる**既存の環境依存失敗**（B127 統合時と同一）。B128 の変更範囲（fo3_gamebryo_core のみ）とは無関係。
+  - プライベート CARGO_TARGET_DIR は実行後削除済み。
+- **着地行数: 実装 67行分**（records 19＋bits 6＋search 9＋mathrows 9＋loops 24、HELD getter 3行含む）。
+- 配置ファイルと調整の全件: 配置先 fo3_gamebryo_core — src/b128_records.rs（282行）/ src/b128_bits.rs（136行）/ src/b128_search.rs（259行）/ src/b128_mathrows.rs（185行）/ src/b128_loops.rs（347行）/ tests/b128_expectations.rs（374行）＋ lib.rs への pub mod 5件登録。調整は ①ファイル名の b128_ 接頭辞、②テスト use パス5行の読み替え、③b128_loops.rs の `crate::mathrows::` → `crate::b128_mathrows::` 3行4箇所（check エラー E0433 の一括修正、修正コミット f5d303e）のみ。本体モジュールは上記③を除き scratch とバイト同一。
+- コミット: 配置 **5fdd27c** ＋ パス修正 **f5d303e**（いずれも branch nextwave-b128-draft、base da77641 の上、push なし）。
+- 未解決事項（flip 時要確認）: 007a8320/007a8340 の戻り値型のトレース間不整合（シーム戻り値 i32 で保持）、007a9d50 の m14 読み替え（スロット番号格納）は scratch 実装のまま。シームの実接続先への付け替えは同定可能な実呼び先が無いため未実施。
+- 完了: 2026-12-06 18:11 JST。台帳 TSV 書き換えなし、flip なし、PC アクセスなし。

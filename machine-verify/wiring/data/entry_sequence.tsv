@@ -1,0 +1,264 @@
+order	line	depth	phase	callee	callee_va
+0	65972	1	pre_loop	CreateMutexA	
+1	65973	1	pre_loop	GetLastError	
+2	65975	2	pre_loop	MessageBoxA	
+3	65978	1	pre_loop	GetSystemMetrics	
+4	65980	2	pre_loop	MessageBoxA	
+5	65987	3	pre_loop	FUN_00aa5e70	00aa5e70
+6	65987	3	pre_loop	FUN_00408d60	00408d60
+7	65987	3	pre_loop	FUN_00408d60	00408d60
+8	65988	3	pre_loop	FUN_00408d60	00408d60
+9	65989	3	pre_loop	FUN_00aa5d90	00aa5d90
+10	65990	3	pre_loop	FUN_00aa5dc0	00aa5dc0
+11	65991	3	pre_loop	FUN_00aa5df0	00aa5df0
+12	65992	3	pre_loop	FUN_00aa5e20	00aa5e20
+13	65993	3	pre_loop	GetSystemInfo	
+14	65994	3	pre_loop	Int	
+15	65995	3	pre_loop	FUN_006e4c30	006e4c30
+16	65996	3	pre_loop	Int	
+17	65998	4	pre_loop	Int	
+18	66000	3	pre_loop	FindWindowA	
+19	66003	4	pre_loop	SetForegroundWindow	
+20	66021	4	pre_loop	FUN_004766a0	004766a0
+21	66022	4	pre_loop	FUN_007f92a0	007f92a0
+22	66022	4	pre_loop	SetExitCallback	
+23	66023	4	pre_loop	FUN_007f92a0	007f92a0
+24	66023	4	pre_loop	FUN_007f9140	007f9140
+25	66023	4	pre_loop	SetCallback	
+26	66024	4	pre_loop	FUN_0089f850	0089f850
+27	66025	4	pre_loop	FUN_00ab5c60	00ab5c60
+28	66026	4	pre_loop	FUN_00476920	00476920
+29	66027	4	pre_loop	FUN_00bfc3f0	00bfc3f0
+30	66028	4	pre_loop	FUN_00b458d0	00b458d0
+31	66029	4	pre_loop	FUN_004340c0	004340c0
+32	66034	4	pre_loop	FUN_00aa65e0	00aa65e0
+33	66036	4	pre_loop	FUN_00404eb0	00404eb0
+34	66037	4	pre_loop	FUN_00432f70	00432f70
+35	66038	4	pre_loop	FUN_00404f70	00404f70
+36	66039	4	pre_loop	FUN_00404f00	00404f00
+37	66040	4	pre_loop	FUN_00829290	00829290
+38	66041	4	pre_loop	FUN_00404f70	00404f70
+39	66042	4	pre_loop	FUN_006ecb50	006ecb50
+40	66042	4	pre_loop	FUN_00539ff0	00539ff0
+41	66043	4	pre_loop	FUN_004302c0	004302c0
+42	66043	4	pre_loop	FUN_00539ff0	00539ff0
+43	66044	4	pre_loop	FUN_00c007fc	00c007fc
+44	66045	4	pre_loop	FUN_00c00fcc	00c00fcc
+45	66046	4	pre_loop	FUN_00491390	00491390
+46	66046	4	pre_loop	FUN_00539ff0	00539ff0
+47	66047	4	pre_loop	FUN_00c007fc	00c007fc
+48	66048	4	pre_loop	FUN_00c00fcc	00c00fcc
+49	66049	4	pre_loop	FUN_0043b7a0	0043b7a0
+50	66049	4	pre_loop	FUN_00539ff0	00539ff0
+51	66050	4	pre_loop	FUN_00491390	00491390
+52	66050	4	pre_loop	FUN_00539ff0	00539ff0
+53	66051	4	pre_loop	Int	
+54	66053	5	pre_loop	Int	
+55	66055	4	pre_loop	FUN_0048fee0	0048fee0
+56	66057	5	pre_loop	FUN_0048fb40	0048fb40
+57	66058	5	pre_loop	FUN_00bce1f0	00bce1f0
+58	66058	5	pre_loop	Stop	
+59	66059	5	pre_loop	FUN_006e4be0	006e4be0
+60	66060	5	pre_loop	FUN_00c00fcc	00c00fcc
+61	66061	5	pre_loop	ShellExecuteA	
+62	66065	6	pre_loop	FUN_00404ee0	00404ee0
+63	66069	4	pre_loop	FUN_00bccee0	00bccee0
+64	66069	4	pre_loop	FUN_00bce5f0	00bce5f0
+65	66069	4	pre_loop	FUN_00403df0	00403df0
+66	66069	4	pre_loop	FUN_00403df0	00403df0
+67	66070	4	pre_loop	Allocate86	
+68	66072	4	pre_loop	FUN_00bc8140	00bc8140
+69	66072	4	pre_loop	FUN_00403df0	00403df0
+70	66072	4	pre_loop	Int	
+71	66074	4	pre_loop	FUN_00bc7cc0	00bc7cc0
+72	66075	4	pre_loop	FUN_00aa5e70	00aa5e70
+73	66075	4	pre_loop	FUN_00408d60	00408d60
+74	66075	4	pre_loop	FUN_00408d60	00408d60
+75	66076	4	pre_loop	FUN_00408d60	00408d60
+76	66077	4	pre_loop	FUN_00aa5d90	00aa5d90
+77	66078	4	pre_loop	FUN_00aa5dc0	00aa5dc0
+78	66079	4	pre_loop	FUN_00aa5df0	00aa5df0
+79	66080	4	pre_loop	FUN_00aa5e20	00aa5e20
+80	66081	4	pre_loop	FUN_00404f00	00404f00
+81	66082	4	pre_loop	UpdateState86	
+82	66082	4	pre_loop	FUN_00bccee0	00bccee0
+83	66083	4	pre_loop	FUN_00404f70	00404f70
+84	66084	4	pre_loop	FUN_00404f00	00404f00
+85	66085	4	pre_loop	FUN_006e4e40	006e4e40
+86	66086	4	pre_loop	FUN_00404f70	00404f70
+87	66092	4	pre_loop	LoadIconA	
+88	66094	4	pre_loop	GetStockObject	
+89	66097	4	pre_loop	RegisterClassA	
+90	66102	4	pre_loop	AdjustWindowRect	
+91	66103	4	pre_loop	CreateWindowExA	
+92	66106	4	pre_loop	Allocate86	
+93	66107	4	pre_loop	FUN_006e9720	006e9720
+94	66109	4	pre_loop	FUN_00404f00	00404f00
+95	66110	4	pre_loop	Allocate86	
+96	66111	4	pre_loop	FUN_00617ca0	00617ca0
+97	66113	4	pre_loop	FUN_00404f70	00404f70
+98	66115	4	pre_loop	FUN_006e4240	006e4240
+99	66117	4	pre_loop	FUN_004a0370	004a0370
+100	66118	4	pre_loop	FUN_006eb130	006eb130
+101	66119	4	pre_loop	FUN_006eb0c0	006eb0c0
+102	66120	4	pre_loop	FUN_006e4170	006e4170
+103	66121	4	pre_loop	FUN_006e9ba0	006e9ba0
+104	66122	4	pre_loop	FUN_0061ab60	0061ab60
+105	66123	4	pre_loop	FUN_0058ee80	0058ee80
+106	66124	4	pre_loop	FUN_006e49d0	006e49d0
+107	66125	4	pre_loop	FUN_005cc010	005cc010
+108	66126	4	pre_loop	FUN_006e5720	006e5720
+109	66127	4	pre_loop	FUN_004a03c0	004a03c0
+110	66128	4	pre_loop	FUN_006e2570	006e2570
+111	66129	4	pre_loop	FUN_007facb0	007facb0
+112	66129	4	pre_loop	FUN_00403df0	00403df0
+113	66130	4	pre_loop	FUN_00404f70	00404f70
+114	66131	4	pre_loop	FUN_006eb1a0	006eb1a0
+115	66131	4	pre_loop	Player86	
+116	66132	4	pre_loop	Player86	
+117	66132	4	pre_loop	GetFieldac	
+118	66133	4	pre_loop	Player86	
+119	66133	4	pre_loop	GetFieldac	
+120	66134	4	pre_loop	Int	
+121	66136	5	pre_loop	FUN_00724a80	00724a80
+122	66138	4	pre_loop	FUN_005f1140	005f1140
+123	66139	4	pre_loop	FUN_0044f4b0	0044f4b0
+124	66139	4	pre_loop	FUN_00609220	00609220
+125	66140	4	pre_loop	FUN_00408d60	00408d60
+126	66142	5	pre_loop	FUN_005e9ad0	005e9ad0
+127	66142	5	pre_loop	FUN_005e31d0	005e31d0
+128	66144	4	pre_loop	FUN_00491a90	00491a90
+129	66148	4	pre_loop	FUN_00416870	00416870
+130	66149	4	pre_loop	FUN_00435fb0	00435fb0
+131	66149	4	pre_loop	FUN_00460140	00460140
+132	66149	4	pre_loop	FUN_006815c0	006815c0
+133	66150	4	pre_loop	FUN_00772750	00772750
+134	66151	4	pre_loop	SetLoading	
+135	66153	4	pre_loop	FUN_0078cf20	0078cf20
+136	66154	4	pre_loop	FUN_0043bbe0	0043bbe0
+137	66155	4	pre_loop	ClearFlag	
+138	66157	4	pre_loop	FUN_006e7db0	006e7db0
+139	66159	4	pre_loop	FUN_006e80e0	006e80e0
+140	66160	4	pre_loop	FUN_0061abe0	0061abe0
+141	66161	4	pre_loop	FUN_00c24b70	00c24b70
+142	66162	4	pre_loop	SetRunning	
+143	66163	4	pre_loop	FUN_00bc8600	00bc8600
+144	66164	4	pre_loop	FUN_008d6f30	008d6f30
+145	66166	5	pre_loop	FUN_0043cd60	0043cd60
+146	66168	5	pre_loop	FUN_00619c40	00619c40
+147	66169	5	pre_loop	FUN_007f9d50	007f9d50
+148	66170	5	pre_loop	FUN_007fb230	007fb230
+149	66171	5	pre_loop	FUN_00c24b70	00c24b70
+150	66176	5	pre_loop	FUN_007f9d50	007f9d50
+151	66178	4	pre_loop	FUN_00aa4b30	00aa4b30
+152	66180	4	pre_loop	memset	
+153	66181	4	pre_loop	FUN_0044ddc0	0044ddc0
+154	66185	5	pump	PeekMessageA	
+155	66187	6	pump	FUN_007f376a	007f376a
+156	66188	7	pump	TranslateMessage	
+157	66189	7	pump	DispatchMessageA	
+158	66192	5	per_frame	GetForegroundWindow	
+159	66192	5	per_frame	FUN_00451530	00451530
+160	66193	5	per_frame	FUN_00408d60	00408d60
+161	66195	6	per_frame	GetDevice	
+162	66195	6	per_frame	TestCooperativeLevel	
+163	66198	7	per_frame	FUN_0086ba10	0086ba10
+164	66199	7	per_frame	FUN_0086ba90	0086ba90
+165	66200	7	per_frame	Sleep	
+166	66204	7	per_frame	FUN_006edbe0	006edbe0
+167	66209	7	per_frame	FUN_00bcf990	00bcf990
+168	66210	7	per_frame	FUN_006be910	006be910
+169	66211	7	per_frame	FUN_006c41f0	006c41f0
+170	66212	7	per_frame	FUN_00bcfe20	00bcfe20
+171	66220	8	per_frame	GetWindowLongA	
+172	66221	8	per_frame	AdjustWindowRectEx	
+173	66222	8	per_frame	SetWindowPos	
+174	66229	7	per_frame	FUN_00657f40	00657f40
+175	66238	7	per_frame	FUN_006e3e40	006e3e40
+176	66240	8	per_frame	GetCurrentThreadId	
+177	66240	8	per_frame	FUN_0044edb0	0044edb0
+178	66242	9	per_frame	FUN_00657ab0	00657ab0
+179	66246	7	per_frame	FUN_00bcf970	00bcf970
+180	66247	7	per_frame	FUN_006be8e0	006be8e0
+181	66248	7	per_frame	FUN_006c41f0	006c41f0
+182	66249	7	per_frame	FUN_00bcfe20	00bcfe20
+183	66250	7	per_frame	FUN_004e2190	004e2190
+184	66250	7	per_frame	FUN_00ae6ee0	00ae6ee0
+185	66251	7	per_frame	FUN_0046b690	0046b690
+186	66251	7	per_frame	FUN_00469ae0	00469ae0
+187	66252	7	per_frame	FUN_00619e50	00619e50
+188	66252	7	per_frame	FUN_0069e430	0069e430
+189	66260	8	per_frame	GetWindowLongA	
+190	66261	8	per_frame	AdjustWindowRectEx	
+191	66262	8	per_frame	SetWindowPos	
+192	66267	6	per_frame	Sleep	
+193	66269	5	per_frame	FUN_005dc960	005dc960
+194	66271	5	per_frame	FUN_00678ce0	00678ce0
+195	66273	6	per_frame	FUN_006e8340	006e8340
+196	66276	4	post_loop	SetRunning	
+197	66278	4	post_loop	FUN_0061aef0	0061aef0
+198	66279	4	post_loop	FUN_0061cfd0	0061cfd0
+199	66282	5	post_loop	FUN_00af0de0	00af0de0
+200	66283	5	post_loop	ClearTarget	
+201	66287	5	post_loop	FUN_00af0de0	00af0de0
+202	66288	5	post_loop	ClearTarget	
+203	66292	5	post_loop	FUN_00af0de0	00af0de0
+204	66293	5	post_loop	ClearTarget	
+205	66298	5	post_loop	FUN_0084c0d0	0084c0d0
+206	66300	4	post_loop	FUN_00431ba0	00431ba0
+207	66301	4	post_loop	Int	
+208	66303	5	post_loop	FUN_007241b0	007241b0
+209	66305	4	post_loop	FUN_006e2360	006e2360
+210	66306	4	post_loop	FUN_0048f980	0048f980
+211	66307	4	post_loop	FUN_0048f9b0	0048f9b0
+212	66308	4	post_loop	FUN_00619140	00619140
+213	66309	4	post_loop	FUN_008d8520	008d8520
+214	66311	5	post_loop	FUN_008d8520	008d8520
+215	66311	5	post_loop	FUN_006e4010	006e4010
+216	66313	4	post_loop	FUN_00491e00	00491e00
+217	66315	4	post_loop	FUN_0069d7d0	0069d7d0
+218	66316	4	post_loop	FUN_006c3990	006c3990
+219	66317	4	post_loop	FUN_006beb00	006beb00
+220	66319	4	post_loop	Stop	
+221	66321	4	post_loop	FUN_0046b710	0046b710
+222	66322	4	post_loop	FUN_0056a290	0056a290
+223	66323	4	post_loop	FUN_0056ca20	0056ca20
+224	66324	4	post_loop	FUN_00408d60	00408d60
+225	66326	5	post_loop	FUN_005e9ad0	005e9ad0
+226	66326	5	post_loop	FUN_005e9a60	005e9a60
+227	66330	4	post_loop	delete	
+228	66331	4	post_loop	FUN_006e4fd0	006e4fd0
+229	66332	4	post_loop	FUN_0044f4b0	0044f4b0
+230	66332	4	post_loop	FUN_00609300	00609300
+231	66333	4	post_loop	FUN_0058ef20	0058ef20
+232	66335	4	post_loop	FUN_007a91b0	007a91b0
+233	66336	4	post_loop	FUN_00bce1f0	00bce1f0
+234	66336	4	post_loop	Stop	
+235	66337	4	post_loop	FUN_0059b5f0	0059b5f0
+236	66338	4	post_loop	FUN_004c0cc0	004c0cc0
+237	66339	4	post_loop	FUN_00405170	00405170
+238	66340	4	post_loop	FUN_006bd950	006bd950
+239	66343	4	post_loop	delete	
+240	66346	4	post_loop	delete	
+241	66348	4	post_loop	FUN_00bccee0	00bccee0
+242	66348	4	post_loop	Stop	
+243	66349	4	post_loop	FUN_00491390	00491390
+244	66349	4	post_loop	FUN_00539fa0	00539fa0
+245	66349	4	post_loop	FUN_00491390	00491390
+246	66349	4	post_loop	GetString	
+247	66350	4	post_loop	FUN_006e8670	006e8670
+248	66351	4	post_loop	FUN_006e8740	006e8740
+249	66352	4	post_loop	FUN_005cc090	005cc090
+250	66353	4	post_loop	FUN_00829880	00829880
+251	66354	4	post_loop	FUN_00b458f0	00b458f0
+252	66355	4	post_loop	FUN_0048fb40	0048fb40
+253	66356	4	post_loop	delete	
+254	66357	4	post_loop	FUN_004340e0	004340e0
+255	66358	4	post_loop	FUN_00ab5ca0	00ab5ca0
+256	66359	4	post_loop	FUN_004792a0	004792a0
+257	66360	4	post_loop	FUN_00bfc650	00bfc650
+258	66361	4	post_loop	FUN_0089f910	0089f910
+259	66362	4	post_loop	FUN_006ef370	006ef370
+260	66363	4	post_loop	FUN_006a0250	006a0250
+261	66365	4	post_loop	FUN_006ef260	006ef260
+262	66366	4	post_loop	FUN_00404ee0	00404ee0

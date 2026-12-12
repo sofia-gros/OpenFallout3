@@ -1,0 +1,6 @@
+[package]
+name = "fo3-wiring-ffi"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]

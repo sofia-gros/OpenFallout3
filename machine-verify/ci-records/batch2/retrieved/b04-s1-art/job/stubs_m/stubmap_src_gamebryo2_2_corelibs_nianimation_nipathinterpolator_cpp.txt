@@ -1,0 +1,66 @@
+F 0 0 ??0NiKeyBasedInterpolator@@QAE@XZ
+F 1 0 ??0NiObjectA3F@@QAE@PAX0@Z
+F 2 0 ??2A51BF0Base@@SAPAXI@Z
+F 3 0 ??2NiObjectA3F@@SAPAXI@Z
+F 4 ? ??3@YAXPAXI@Z
+F 5 0 ?CalcTotalLength@NiPathInterp@@QAEMXZ
+F 6 0 ?ComputeFrenetFrame@fnv_00a3de50@@YAXMPAUMyPosKey@@0IPAUFV3@1@11PAM@Z
+F 7 8 ?CopyMemberData@NiInterpolatorBase@@QAEXPAV1@AAVCloningProcess@@@Z
+F 8 8 ?CopyMemberData@NiOwnerA3F@@QAEXPAVNiObjectA3F@@AAVNiCloningProcessA3F@@@Z
+F 9 16 ?EvaluateBasis@NiPathInterpQ@@QAEXHHMAAVNiMatrix3Q@@@Z
+F 10 16 ?FUN_004168a0@FM3@fnv_00a3de50@@QAEXMMMM@Z
+F 11 4 ?FUN_00439e90@FV3@fnv_00a3de50@@QBE?AU12@ABU12@@Z
+F 12 4 ?FUN_0043f8d0@FM3@fnv_00a3de50@@QBE?AU12@ABU12@@Z
+F 13 0 ?FUN_004a0c10@FV3@fnv_00a3de50@@QAEXXZ
+F 14 0 ?FUN_004a3760@fnv_00a3de50@@YA?AUFV3@1@MABU21@@Z
+F 15 4 ?FUN_004b3800@FV3@fnv_00a3de50@@QBE?AU12@ABU12@@Z
+F 16 4 ?FUN_00a3ca80@FUN_00a3dba0_Class@@QAEPAMH@Z
+F 17 8 ?FUN_00a3ca80@FUN_00a3dba0_Class@@QAEPAMHH@Z
+F 18 4 ?FUN_00a3cbf0@FUN_00a3cbf0_shell@@QAEXPAUStrArr@@@Z
+F 19 8 ?FUN_00a3cc40@FloatDataHelper@@QAEXMM@Z
+F 20 0 ?FUN_00a3dd40@@YAXXZ
+F 21 12 ?FUN_00a3ddf0@NiPathInterpQ@@QAE?AVNiPoint3@@HHM@Z
+F 22 12 ?FUN_00a3e680@FUN_00a3e680_shell@@QAEMHHM@Z
+F 23 16 ?FUN_00a3ea60@PathInterpExt@@QAEXMAAI0AAM@Z
+F 24 8 ?FUN_00a3f060@FUN_00a3f060_shell@@QAEPAXFF@Z
+F 25 0 ?FUN_00a63430@NiStream@@QAEPAVNiObj2@@XZ
+F 26 0 ?FUN_00a645b0@Source@@QAEXXZ
+F 27 4 ?FUN_00a6df40@NiQuatQ@@QAEXABVNiMatrix3Q@@@Z
+F 28 4 ?FUN_00a95ca0@FNV_Writer@@QAEXPAUFNV_NiStream@@@Z
+F 29 4 ?FUN_00a95ca0@PathInterpLink@@QAEXAAVNiStream@@@Z
+F 30 4 ?FUN_00aa0ac0@@YGXPAUSource@@@Z
+F 31 4 ?FUN_00aa0ad0@HC1Base@@QAE_NPAX@Z
+F 32 16 ?FindKeyPair@NiPathInterpQ@@QAEXMAAH0AAM@Z
+F 33 0 ?GetAccumulatedValue@PathInterpLink@@QAEMXZ
+F 34 12 ?GetPathKeys@NiPathInterpolatorStub@@QAEHAAH0AAD@Z
+F 35 0 ?InterpolateKey@@YAMMPAXHIAAIE@Z
+F 36 4 ?IsEqual@NiKeyBasedInterpolatorStub@@UAE_NPAUNiObjectStub@@@Z
+F 37 0 ?NiMalloc@@YAPAXI@Z
+F 38 4 ?ProcessClone@NiObject@@UAEXAAVCloningProcess@@@Z
+F 39 12 ?SampleLength@FUN_00a3e680_shell@@QAEMHHM@Z
+F 40 8 ?SetAt@StrArr@@QAEXIAAPAD@Z
+F 41 4 ?SetSize@StrArr@@QAEXI@Z
+F 42 0 ?_FUN_00a7d330@@YAPADPBD@Z
+F 43 0 ?v00@NiKeyBasedInterpolator@@UAEXXZ
+F 44 0 _FUN_00a48fb0
+F 45 0 __delete
+F 46 0 _g_011f3e48
+F 47 0 _g_011f3f68
+D 1024 ?DAT_01015f5c@@3MA
+D 2048 ?DAT_01017cf8@fnv_00a3de50@@3NA
+D 3072 ?DAT_010231b0@@3NA
+D 4096 ?DAT_010241b0@@3NA
+D 5120 ?DAT_01032980@@3NA
+D 6144 ?DAT_01097170@@3MA
+D 7168 ?DAT_01097304@fnv_00a3de50@@3MA
+D 8192 ?DAT_011a9424@@3VNiPoint3@@B
+D 9216 ?DAT_011a9448@fnv_00a3de50@@3DA
+D 10240 ?DAT_011a9484@fnv_00a3de50@@3UPathBasis@1@A
+D 11264 ?DAT_011f3ca8@@3PAPAXA
+D 12288 ?DAT_011f3d38@@3PAP6AMPAUMyPosKey@@I@ZA
+D 13312 ?DAT_011f4208@@3VNiQuaternion@@A
+D 14336 ?_g_011f3e48@@3PBDB
+A bss 15360
+A tls 1024
+I 0 __imp_?InterlockedDecrement@@YGJPAJ@Z
+I 4 __imp_?InterlockedIncrement@@YGJPAJ@Z

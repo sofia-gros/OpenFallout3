@@ -1,0 +1,21 @@
+# S2-VV-158 状態 — f3blk_00620000_o2.cpp 2行修正 (0063b0d0 / 00633140)
+- 対象: VV-157 クレート (~/workspace/openfallout3/vv-157/crate/) の collect_and_apply (wave_a.rs) と scroll_select (wave_b.rs)。修正は後継コピー ~/workspace/openfallout3/vv-158/ で実施、元ツリー不変。
+- バイナリ md5 自分で確認: cca1519163124089e768cfe336c416a5 (一致)
+- 正典本文 自分で読了:
+  - 0063b0d0 (vv-157/bodies/0063b0d0.txt): Node のデストラクタはスコープ終了時に無条件に cleanup を呼ぶ形。明示呼出は guard (source&&key&&target) 真のブロック内のみ。→ guard真=2回 / guard偽=1回。
+  - 00633140 (vv-157/bodies/00633140.txt): Min(pos, (float)count - 1.0) の形。演算精度はバイナリが決め手 (次項で確認)。
+- 定数裏付け 自分で確認: file off 0x9b22a8 の 8 バイト = 00 00 00 00 00 00 f0 3f = LE f64 1.0。
+- バイナリ裏付け 自分で逆アセンブル (objdump):
+  - 0063b0d0: guard の null 検査3つ (0x63b109/119/121) は全て je 0x63b16a。guard真は明示 call 0x6c8220 @0x63b165 を経て 0x63b16a へ落ち、両経路とも 0x63b176 で call 0x6c8220 を1回実行。→ 偽=1回 / 真=2回 を確認。
+  - 00633140: 0x63319e で件数関数を呼び eax へ、0x6331a9 fildl + 0x6331ad/0x6331af の符号補正 (fadds 0xdb5744) で unsigned→f64 化、0x6331b5 fsubl 0xdb38a8 (実体 off 0x9b22a8 = f64 1.0)、0x6331bb fstps で f32 格納、その後 pos と Min 比較。→ limit = (f32)((f64)count - 1.0) を確認。
+  - 反例の機械検証 (python3, IEEE754 f32 丸め): count=33554435 で旧形 limit=33554436.0、新形 limit=33554432.0、弁別可能。
+- 修正済み (後継コピー vv-158/crate、元ツリー不変):
+  - wave_a.rs collect_and_apply: cleanup の1回 (デストラクタ分) を guard 外へ移動。guard真=明示1+外1=2回、guard偽=1回。誤った期待値の既存テスト (absent target で何も起きない) を正典側へ是正し、guard 別回数テストを追加。
+  - wave_b.rs scroll_select: limit を (count() as f64 - 1.0) as f32 へ変更。反例テスト (count=33554435 → index 33554432) を追加。
+  - diff 範囲: wave_a.rs と wave_b.rs の当該関数+テストのみ。lib.rs/wave_c.rs/Cargo.* は不変 (PASS 13行の実装は無変更)。
+- テスト実測 (VM, flock -w 1800 + CARGO_BUILD_JOBS=2 + 専用 CARGO_TARGET_DIR、実行後 target 削除済み):
+  - 修正版 (vv-158/crate): 17 passed / 0 failed (従来15 + 新規2)。ログ: vv-158/logs/test-fixed.log
+  - 弁別確認: 修正2箇所だけを旧形に戻し新テスト群を当てたスクラッチでは対象3テストのみ失敗 (collect_cleanup_count_by_guard: 旧0回 vs 期待1回 / 是正した既存テスト: 旧 [] vs ["clean"] / scroll_select_limit_uses_double_subtraction: 旧 index 33554436 vs 期待 33554432)、他14件は合格。ログ: vv-158/logs/test-old-form-discrimination.log (スクラッチ自体は削除済み)
+  - 全緑は一致の根拠ではなく裏付けとしてのみ扱う。一致の根拠は上記の正典本文・バイナリ逆アセンブル・定数実体・反例の機械検証。
+- 最終 diff 確認: vv-157/crate との差分は wave_a.rs / wave_b.rs のみ (対象2関数とそのテスト)。元ツリー無編集、台帳フリップなし、PC未接触。
+- 完了。

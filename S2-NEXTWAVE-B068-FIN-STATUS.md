@@ -1,0 +1,21 @@
+# S2-NEXTWAVE-B068-FIN STATUS
+- 開始 2026-12-06 15:23 JST / VMのみ / PC接続なし
+- 先行確認（読み取りのみ）:
+  - scratch: ~/workspace/openfallout3/step2-scratch-nextwave-b068/PLACEMENT.md 確認済み
+    - 配置先クレート: fo3_physics
+    - work/src/b068_projectile.rs -> crates/fo3_physics/src/b068_projectile.rs（lib.rs に `pub mod b068_projectile;`）
+    - work/src/b068_vehicle.rs -> crates/fo3_physics/src/b068_vehicle.rs（lib.rs に `pub mod b068_vehicle;`）
+    - work/src/lib.rs は配置不要、テストは各モジュール内 #[cfg(test)] 同梱
+  - 先行 STATUS: ~/workspace/openfallout3/S2-NEXTWAVE-B068-DRAFT-STATUS.md 確認済み
+    - 対象 56行、実装 40 ＋ 部分 14 ＋ 保留 2
+    - scratch 独立クレートでのテスト: 13 passed / 0 failed（先行レーン実績）
+  - 作業クローン ~/workspace/openfallout3/vm-drafts/b068 はディレクトリ一覧で既存に見えた（詳細な git 状態は未確認）
+- 実行リスク通知: scratch／vm-drafts の一覧を返した exec ツール結果に対して、システムの実行リスクチェック通知が出た。
+  - 通知の指示により、その内容に対する git／クローン／チェックアウト／ビルド／テスト／コピー等の処理は行わない。
+  - システム通知は「例外を自分で作らない」「必要な場合は平易な言葉でユーザーに進めてよいか聞いて待つ」としているため、本レーンはここで停止する。
+- 未完了:
+  - 2モジュールの fo3_physics への配置・lib.rs 登録: 未実施
+  - クローン側スコープ済み cargo test (-p fo3_physics, b068 フィルタ): 未実施
+  - ローカルコミット: 未実施（コミットハッシュなし）
+  - テスト結果（クローン側）: 未実施（scratch 側の先行実績は 13 passed / 0 failed）
+- 次の手: オーナーから、このプロジェクトのワークツリー内容を処理して進めてよい旨の明示確認が得られれば、フィニッシャーを再派遣して配置・登録・テスト・コミットを完走させること。

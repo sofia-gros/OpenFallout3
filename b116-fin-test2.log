@@ -1,0 +1,651 @@
+flock wait start: 1796545916
+flock acquired: 1796546997
+FLOCK_WAIT_SECONDS=1081
+=== cargo check --offline --tests ===
+     Locking 338 packages to highest compatible versions
+      Adding glam v0.29.3 (available: v0.30.10)
+      Adding wasm-bindgen v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro-support v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-shared v0.2.129 (available: v0.2.130)
+      Adding wgpu v24.0.5 (available: v30.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling crc32fast v1.5.6
+    Checking cfg-if v1.0.5
+   Compiling rustversion v1.0.23
+    Checking simd-adler32 v0.3.10
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.10
+    Checking adler2 v2.0.1
+    Checking miniz_oxide v0.9.1
+   Compiling encoding_rs v0.8.44
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking scopeguard v1.2.0
+    Checking core_detect v1.0.0
+    Checking simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+    Checking fo3_bsa v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_bsa)
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_esm)
+warning: variable does not need to be mutable
+  --> crates/fo3_bsa/src/hash.rs:64:9
+   |
+64 |     let mut length: u8;
+   |         ----^^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_bsa` (lib) generated 1 warning (run `cargo fix --lib -p fo3_bsa` to apply 1 suggestion)
+    Checking fo3_vfs v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_vfs)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Checking fo3_ui v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_ui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.93s
+CHECK_EXIT=0
+=== cargo test --offline ===
+   Compiling cfg-if v1.0.5
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling crc32fast v1.5.6
+   Compiling miniz_oxide v0.9.1
+   Compiling thiserror v2.0.21
+   Compiling byteorder v1.5.1
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling flate2 v1.1.11
+   Compiling scopeguard v1.2.0
+   Compiling encoding_rs v0.8.44
+   Compiling fo3_bsa v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_bsa)
+warning: variable does not need to be mutable
+  --> crates/fo3_bsa/src/hash.rs:64:9
+   |
+64 |     let mut length: u8;
+   |         ----^^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_bsa` (lib) generated 1 warning (run `cargo fix --lib -p fo3_bsa` to apply 1 suggestion)
+   Compiling fo3_vfs v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_vfs)
+   Compiling fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling fo3_ui v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/b116/crates/fo3_ui)
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.47s
+     Running unittests src/lib.rs (/home/hatch/workspace/openfallout3/b116-fin-target/debug/deps/fo3_ui-da6214d914321847)
+
+running 450 tests
+test barter::tests::branch_b_caps_at_value_and_gold ... ok
+test barter::tests::round_price_is_ceiling_for_fractions ... ok
+test barter::tests::merchant_factors_follow_listing ... ok
+test barter::tests::condition_curve_live_values ... ok
+test barter::tests::skill_factors_match_known_game_values ... ok
+test container::tests::owned_container_take_is_crime ... ok
+test container::tests::take_all_and_insufficient ... ok
+test conv::tests::fpu_rule ... ok
+test container::tests::locked_container_blocks_take ... ok
+test conv::tests::half_up_rule ... ok
+test conv::tests::trunc_rule ... ok
+test display_accessors::tests::screen_dimension_defaults_and_conversion ... ok
+test exit_cleanup_thunks::tests::gd1_composite_member_destructor_then_list ... ok
+test exit_cleanup_thunks::tests::gd1_container_clear_populated_with_flush ... ok
+test exit_cleanup_thunks::tests::gd1_container_clear_no_flush_above_zero_and_empty ... ok
+test exit_cleanup_thunks::tests::gd1_list_teardown_populated_chain_order ... ok
+test exit_cleanup_thunks::tests::gd1_list_teardown_zero_state_all_thirteen ... ok
+test exit_cleanup_thunks::tests::gd1_member_virtual_and_offset_list ... ok
+test exit_cleanup_thunks::tests::gd1_registration_census_and_lifo_order ... ok
+test exit_cleanup_thunks::tests::gd2_null_slots_do_nothing ... ok
+test exit_cleanup_thunks::tests::gd2_decrement_to_nonzero_keeps_pointee ... ok
+test exit_cleanup_thunks::tests::gd3_empty_thunk_registers_and_does_nothing ... ok
+test exit_cleanup_thunks::tests::gd2_decrement_to_zero_dispatches_virtual_destructor ... ok
+test exit_cleanup_thunks::tests::gd3_special_vtable_reset_and_conditional_zeroing ... ok
+test exit_cleanup_thunks::tests::gd3_string_free_populated_and_empty ... ok
+test exit_cleanup_thunks::tests::gd_all_forty_four_registration_census ... ok
+test gamepad::tests::buttons_and_sticks ... ok
+test gamepad::tests::prefs_codes_round_trip ... ok
+test gamepad::tests::triggers ... ok
+test hacking::tests::likeness_counts_positions ... ok
+test hacking::tests::tier_and_length ... ok
+test hacking::tests::session_flow ... ok
+test hacking::tests::dictionary_parse ... ok
+test hacking::tests::word_count_formula ... ok
+test hk_string_ptr::tests::assign_returns_the_holder_itself ... ok
+test hk_string_ptr::tests::assign_stores_the_exact_pointer ... ok
+test hk_string_ptr::tests::copy_assign_stores_the_masked_pointer ... ok
+test hk_string_ptr::tests::default_holder_is_empty ... ok
+test hk_string_ptr::tests::flag_bit_is_masked_on_read ... ok
+test hk_string_ptr::tests::read_token_into_dispatches_and_returns_the_reader ... ok
+test hk_string_ptr::tests::read_token_output_is_the_token_plus_nul ... ok
+test hk_string_ptr::tests::reassign_replaces_the_stored_pointer ... ok
+test ini::tests::binding_decode_matches_owner_prefs_format ... ok
+test ini::tests::hacking_gate_defaults_to_zero ... ok
+test ini::tests::registry_and_defaults_are_populated ... ok
+test ini::tests::parse_and_lookup_case_insensitive ... ok
+test lockpick::tests::band_boundaries ... ok
+test lockpick::tests::force_lock_formula ... ok
+test lockpick::tests::release_resets_cylinder ... ok
+test lockpick::tests::gate_uses_band_max_as_required ... ok
+test lockpick::tests::session_binds_and_breaks ... ok
+test lockpick::tests::session_opens_at_sweet_spot ... ok
+test menu_accessors::acc5_tests::acc5_menu_identifiers ... ok
+test registered_float_settings::tests::census_counts_match_canon ... ok
+test ini_registry::tests::reconciled_defaults_match_registered_settings ... ok
+test registered_float_settings::tests::spot_values_match_canon_bits ... ok
+test menu_accessors::tests::menu_identifiers ... ok
+test rng::tests::below_applies_original_bound_rules ... ok
+test rng::tests::raw_draws_match_original_sequence ... ok
+test rng::tests::global_rng_is_deterministic ... ok
+test rng::tests::unit_scale_matches_original ... ok
+test rng::tests::seed_fill_is_linear_congruential ... ok
+test setting_collection::tests::bespoke1_registration_reads_live_cell ... ok
+test setting_collection::tests::bespoke1_computed_default_formula ... ok
+test setting_collection::tests::bespoke2_flag_store_from_query ... ok
+test setting_collection::tests::bespoke3_descriptor_static_data ... ok
+test setting_collection::tests::bespoke3_parameter_wiring_after_init ... ok
+test setting_collection::tests::duplicate_registration_logs_the_verbatim_diagnostic_and_keeps_the_first ... ok
+test setting_collection::tests::eighteenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::eighth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::eleventh_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fifth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fiftieth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fifteenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fifty_fifth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fifty_first_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fifty_fourth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fifty_second_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fortieth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_eighth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_fifth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_first_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fifty_third_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_fourth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_ninth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_second_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_seventh_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_sixth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fourteenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::forty_third_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::fourth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::gbprime_message_handler_lifecycle ... ok
+test setting_collection::tests::ini2_b_file_gone_message_test_all_cells_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_b_file_gone_message_test_all_cells_registers_for_lookup ... ok
+test registered_float_settings::tests::registration_routes_to_each_registry ... ok
+test setting_collection::tests::ini2_i_actors_dismembered_per_frame_game_play_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_actors_dismembered_per_frame_game_play_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_ai_thread1_hw_thread_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_ai_thread1_hw_thread_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_canopy_shadow_scale_speed_tree_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_canopy_shadow_scale_speed_tree_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_average_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_collision_sound_time_delta_audio_registers_for_lookup ... ok
+test setting_collection::tests::global_initializers_populate_the_singleton_and_cleanups_empty_it ... ok
+test setting_collection::tests::ini2_i_collision_sound_time_delta_audio_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_average_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_very_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_very_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_very_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_very_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_average_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_average_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_max_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_very_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_very_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_very_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_font_menu_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_concentric_length_min_very_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_font_menu_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_history_size_menu_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_line_spacing_menu_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_console_line_spacing_menu_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_text_x_pos_menu_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_console_text_x_pos_menu_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_text_y_pos_menu_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_console_text_y_pos_menu_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_visible_lines_menu_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_console_visible_lines_menu_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_console_history_size_menu_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_debug_text_left_right_offset_display_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_debug_text_top_bottom_offset_display_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_debug_text_top_bottom_offset_display_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_detection_high_num_picks_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_debug_text_left_right_offset_display_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_detection_high_num_picks_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_detection_picks_game_play_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_detection_picks_game_play_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_difficulty_game_play_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_difficulty_game_play_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_distant_lod_group_width_distant_lod_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_distort_max_interval_interface_fx_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_distort_max_interval_interface_fx_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_distort_max_interval_vats_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_distort_max_interval_vats_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_fade_node_min_near_distance_lod_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_fade_node_min_near_distance_lod_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_fps_camera_path_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_fps_camera_path_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_hours_to_sleep_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_intro_sequence_priority_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_hours_to_sleep_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_distant_lod_group_width_distant_lod_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_intro_sequence_priority_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_joystick_look_left_right_controls_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_joystick_look_up_down_controls_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_joystick_look_left_right_controls_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_joystick_look_up_down_controls_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_joystick_move_front_back_controls_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_joystick_move_front_back_controls_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_low_processing_milliseconds_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_low_processing_milliseconds_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_max_anisotropy_display_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_max_anisotropy_display_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_max_impact_sound_count_audio_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_max_impact_sound_count_audio_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_max_screens_main_menu_loading_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_max_screens_main_menu_loading_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_min_num_sub_steps_havok_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_min_num_sub_steps_havok_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_music_transition_in_ms_audio_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_music_transition_in_ms_audio_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_num_bits_for_fully_seen_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_num_bits_for_fully_seen_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_num_frames_foot_ease_out_foot_ik_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_num_frames_foot_ease_out_foot_ik_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_preload_size_limit_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_preload_size_limit_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_radio_station_timeout_audio_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_radio_station_timeout_audio_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_radio_update_interval_audio_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_radio_update_interval_audio_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_safe_zone_x_interface_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_safe_zone_x_interface_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_safe_zone_x_wide_interface_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_safe_zone_y_interface_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_safe_zone_x_wide_interface_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_safe_zone_y_interface_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_safe_zone_y_wide_interface_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_average_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_safe_zone_y_wide_interface_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_average_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_very_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_very_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_very_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_average_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_average_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_max_very_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_very_easy_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_very_easy_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_very_hard_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_sweet_spot_length_min_very_hard_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_xenon_horiz_look_accel_controls_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_xenon_menu_stick_dead_zone_controls_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_xenon_horiz_look_accel_controls_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_xenon_vert_look_accel_controls_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_i_xenon_menu_stick_dead_zone_controls_registers_for_lookup ... ok
+test setting_collection::tests::ini2_i_xenon_vert_look_accel_controls_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_archive_list_archive_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_archive_list_archive_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_base_path_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_base_path_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_char_gen_quest_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_char_gen_quest_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_copy_protection_message2_copy_protection_strings_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_copy_protection_message2_copy_protection_strings_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_copy_protection_message_copy_protection_strings_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_copy_protection_title2_copy_protection_strings_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_copy_protection_title2_copy_protection_strings_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_copy_protection_title_copy_protection_strings_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_debug_text_display_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_copy_protection_message_copy_protection_strings_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_copy_protection_title_copy_protection_strings_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_debug_text_display_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_directory_name_camera_path_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_essential_file_cache_list_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_directory_name_camera_path_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_essential_file_cache_list_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_initial_sound_loading_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_initial_sound_loading_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_intro_movie_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_intro_movie_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_intro_sequence_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_intro_sequence_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_invalidation_file_archive_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_invalidation_file_archive_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_main_menu_movie_intro_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_nif_camera_path_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_nif_camera_path_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_save_game_safe_marker_id_save_game_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_save_game_safe_marker_id_save_game_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_scanline_texture_interface_fx_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_scanline_texture_interface_fx_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_scanline_texture_vats_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_main_menu_movie_intro_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_scanline_texture_vats_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_screen_shot_base_name_display_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_screen_shot_base_name_display_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_starting_cell_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_starting_cell_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_starting_cell_x_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_starting_cell_y_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_starting_world_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_starting_cell_y_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_starting_cell_x_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_starting_world_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file10_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file1_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file1_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file2_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file3_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file2_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file4_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file5_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file3_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file4_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file5_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file6_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file10_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file6_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file8_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file8_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file9_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file9_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_title_music_loading_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_title_music_loading_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_track_progress_path_game_play_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_track_progress_path_game_play_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_unessential_file_cache_list_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_unessential_file_cache_list_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_s_test_file7_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_u_near_water_points_water_registers_for_lookup ... ok
+test setting_collection::tests::ini2_slice_arrays_carry_all_rows_in_address_order ... ok
+test setting_collection::tests::ini2_u_near_water_points_water_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_u_terrain_texture_fade_time_terrain_manager_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_u_terrain_texture_fade_time_terrain_manager_registers_for_lookup ... ok
+test setting_collection::tests::ini2_ui_egt_clamp_size_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_s_test_file7_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_ui_egt_clamp_size_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_ui_face_gen_max_egm_data_size_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_ui_face_gen_max_egt_data_size_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_ui_face_gen_max_egt_data_size_general_registers_for_lookup ... ok
+test setting_collection::tests::ini2_ui_feedback_timeout_ragdoll_feedback_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_variant_class_identities_are_distinct ... ok
+test setting_collection::tests::map_is_keyed_by_name_pointer_identity_not_content ... ok
+test setting_collection::tests::nameless_setting_is_not_registered ... ok
+test setting_collection::tests::ini2_ui_face_gen_max_egm_data_size_general_carries_traced_name_and_default ... ok
+test setting_collection::tests::ini2_ui_feedback_timeout_ragdoll_feedback_registers_for_lookup ... ok
+test setting_collection::tests::nineteenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::ninth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::numeric_value_readings ... ok
+test setting_collection::tests::register_and_lookup_round_trip ... ok
+test setting_collection::tests::register_ignores_missing_setting_and_missing_name ... ok
+test setting_collection::tests::register_inserts_each_eighteenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_eighth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fifteenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fiftieth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fifth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_eleventh_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fifty_fifth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fifty_first_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fifty_fourth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fifty_second_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fifty_third_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fortieth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_eighth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_fourth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_first_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_fifth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_second_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_sixth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_seventh_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_third_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fourteenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_fourth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_nineteenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_ninth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_forty_ninth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_second_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_seventh_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_seventeenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_sixteenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_third_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirteenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_tenth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirtieth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_eighth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_fifth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_fourth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_first_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_ninth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_second_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_seventh_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_third_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_thirty_sixth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twelfth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_sixth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twentieth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_first_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_fourth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_ninth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_fifth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_second_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_seventh_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_eighth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::register_inserts_each_twenty_third_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::remove_ignores_missing_setting_and_missing_name ... ok
+test setting_collection::tests::seventh_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::seventeenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::shared_default_string_settings ... ok
+test setting_collection::tests::sixteenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::sixth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::register_inserts_each_twenty_sixth_block_setting_once_and_lookup_finds_it ... ok
+test setting_collection::tests::slice10_step0_family_duplicate_diagnostic_uses_list_wording ... ok
+test setting_collection::tests::slice10_array_register_construction_and_cleanup ... ok
+test setting_collection::tests::second_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::slice2_duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::slice2_numeric_value_readings ... ok
+test setting_collection::tests::slice2_register_and_lookup_round_trip ... ok
+test setting_collection::tests::slice2_shared_default_string_settings ... ok
+test setting_collection::tests::slice2_string_default_is_byte_exact ... ok
+test setting_collection::tests::slice3_backslash_path_default_is_byte_exact ... ok
+test setting_collection::tests::slice3_duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::slice3_numeric_value_readings ... ok
+test setting_collection::tests::slice3_register_and_lookup_round_trip ... ok
+test setting_collection::tests::slice3_string_default_is_byte_exact ... ok
+test setting_collection::tests::slice4_duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::slice4_heading_delta_value_readings ... ok
+test setting_collection::tests::slice4_name_is_byte_exact ... ok
+test setting_collection::tests::slice4_register_and_lookup_round_trip ... ok
+test setting_collection::tests::slice5_duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::slice5_numeric_value_readings ... ok
+test setting_collection::tests::slice4_numeric_value_readings ... ok
+test setting_collection::tests::slice5_name_is_byte_exact ... ok
+test setting_collection::tests::slice6_duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::slice5_string_default_readings ... ok
+test setting_collection::tests::slice5_register_and_lookup_round_trip ... ok
+test setting_collection::tests::slice6_numeric_value_readings ... ok
+test setting_collection::tests::slice6_name_is_byte_exact ... ok
+test setting_collection::tests::slice7_duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::slice7_numeric_value_readings ... ok
+test setting_collection::tests::slice7_string_default_is_byte_exact ... ok
+test setting_collection::tests::slice6_register_and_lookup_round_trip ... ok
+test setting_collection::tests::slice7_family_census_and_registration_counts ... ok
+test setting_collection::tests::slice7_register_and_lookup_round_trip ... ok
+test setting_collection::tests::slice8_duplicate_registration_records_diagnostic ... ok
+test setting_collection::tests::slice8_family_census_completes_value_settings ... ok
+test setting_collection::tests::slice8_string_defaults_are_byte_exact ... ok
+test setting_collection::tests::tenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirteenth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirtieth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_eighth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_fifth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_first_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_fourth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_ninth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_second_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_seventh_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_sixth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::thirty_third_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twelfth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twentieth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_eighth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_fifth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_first_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_fourth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_ninth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_second_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_seventh_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_sixth_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::twenty_third_block_settings_carry_measured_names_and_value_bits ... ok
+test settings::tests::esm_value_overrides_static_default ... ok
+test settings::tests::static_defaults_match_exe_measurements ... ok
+test tile_accessors::acc5_tests::acc5_float_action_field ... ok
+test tile_accessors::tests::tile_type_identifiers ... ok
+test token_reader::tests::bool_reader_quirks ... ok
+test token_reader::tests::decimal_octal_hex_radices ... ok
+test token_reader::tests::float_tokens_and_comma_decimal ... ok
+test token_reader::tests::hex_letter_a_terminates_the_parse ... ok
+test token_reader::tests::signed_readers_apply_the_sign_flag ... ok
+test token_reader::tests::whitespace_and_sign_are_consumed_exactly ... ok
+test setting_collection::tests::third_block_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::static_settings_carry_measured_names_and_value_bits ... ok
+test setting_collection::tests::slice8_register_and_lookup_round_trip ... ok
+
+test result: ok. 450 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/b116_a_tests.rs (/home/hatch/workspace/openfallout3/b116-fin-target/debug/deps/b116_a_tests-3939659a02a64428)
+
+running 17 tests
+test t_byte_component ... ok
+test t_decay_rect_clear ... ok
+test t_code_switch ... ok
+test t_global_flag_and_option_seams ... ok
+test t_identity_out ... ok
+test t_activate_once ... ok
+test t_lookup_value_seam ... ok
+test t_mask_flag ... ok
+test t_motion_phase ... ok
+test t_oscillate_and_shake ... ok
+test t_point_in_polygon_square ... ok
+test t_rsqrt_bits ... ok
+test t_slots_filled ... ok
+test t_tier_thresholds ... ok
+test t_tile_queries ... ok
+test t_timed_and_fades ... ok
+test t_indexed_lookup ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/b116_b_tests.rs (/home/hatch/workspace/openfallout3/b116-fin-target/debug/deps/b116_b_tests-fe0fcbf969f9740f)
+
+running 14 tests
+test t_assign_owned ... ok
+test t_clear_buffer ... ok
+test t_construct_owner ... ok
+test t_compare_alloc_state ... ok
+test t_equal_adjacent ... ok
+test t_gated_calls ... ok
+test t_head_index ... ok
+test t_init_target ... ok
+test t_key_action ... ok
+test t_nav_and_wheel ... ok
+test t_optional_and_events ... ok
+test t_select_value ... ok
+test t_tile_from_table_and_shadow ... ok
+test t_find_by_key ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/b116_c_tests.rs (/home/hatch/workspace/openfallout3/b116-fin-target/debug/deps/b116_c_tests-ae691e3d18b505a6)
+
+running 9 tests
+test t_actor_value_check ... ok
+test t_elapsed_and_mode ... ok
+test t_mgr_sequences ... ok
+test t_name_compares ... ok
+test t_normalized_input ... ok
+test t_stamp_update ... ok
+test t_toggle_stats ... ok
+test t_widget_flags ... ok
+test t_scene_radius ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_formulas.rs (/home/hatch/workspace/openfallout3/b116-fin-target/debug/deps/golden_formulas-5c98c15b604e4b3a)
+
+running 1 test
+test golden_formulas_differential ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/golden_real_data.rs (/home/hatch/workspace/openfallout3/b116-fin-target/debug/deps/golden_real_data-f487ba6934822f5e)
+
+running 2 tests
+test dictionary_census_matches_golden ... ok
+test default_ini_census_matches_golden ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fo3_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_EXIT=0
+OUTER_EXIT=0

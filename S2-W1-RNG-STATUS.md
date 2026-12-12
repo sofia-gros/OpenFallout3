@@ -1,0 +1,8 @@
+# S2-W1-RNG lane status
+- Started 2026-12-04 23:40 JST. Worktree A:\Project\openfo3-s2-w07 (port/s2-w07).
+- Canon spec confirmed from ledger-G023.tsv rows 0086c440/0086c460/0086c4b0 + f3_decomp f3blk_00860000_o2.cpp:1495-1511: ctor fields 1/0, index=625; seed state[i]=state[i-1]*69069u; twist N=624 M=397 table {0,0x9908b0df}, NO tempering; bound: &maximum for 0xffffffff/0x7fff else %maximum; lazy GetTickCount reseed when index==625.
+- Next: read port fo3_ui/src/rng.rs + fo3_combat/src/rng.rs and all consumers.
+- PROCESS UPDATE acknowledged (2026-12-04 23:41): drafting from f3_decomp C++ as primary source — already the case here (canon bodies read verbatim from f3blk_00860000_o2.cpp:1495-1511, ledger traces as check). Naming rule unchanged.
+- Port rng.rs files fetched to step2-scratch-rng/orig/ (fo3_ui: UiRng trait + XorShiftRng u64 + ScriptedRng; fo3_combat: CombatRng trait next_f32 + XorShiftRng + ScriptedRng).
+- Consumers: trait-only everywhere (damage/hit/projectile/style via &mut dyn CombatRng; hacking/lockpick via &mut impl UiRng; tests use ScriptedRng). XorShiftRng constructed only in rng.rs tests; renamed GlobalRng + lib.rs re-exports updated in both crates.
+- DONE 2026-12-04 ~23:59 JST: commit f4b9ca7 on port/s2-w07 (4 files: fo3_ui/src/rng.rs, fo3_combat/src/rng.rs, fo3_ui/src/lib.rs, fo3_combat/src/lib.rs), SHA-256 of all 4 verified against staged copies, tree clean. Golden test vectors embedded (seed 1 raw draws, seed 42 below(100)/below(0x7fff)) computed from an independent Python mirror of the decomp body. Awaiting coordinator verification (no builds run in this lane, per brief).

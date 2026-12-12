@@ -1,0 +1,23 @@
+F 0 8 ??0A51BF0Base@@QAE@HH@Z
+F 1 0 ??1A51BF0Property@@UAE@XZ
+F 2 0 ??2A51BF0Base@@SAPAXI@Z
+F 3 0 ??2BSFadeNode@@SAPAXI@Z
+F 4 8 ?CopyMemberData@A51BF0Base@@QAEXPAU1@AAUA51BF0CloningProcess@@@Z
+F 5 4 ?FUN_004a4c90@FUN_00a51cf0_sub@@QAE_NPAU1@@Z
+F 6 4 ?FUN_00a57e90@FUN_00a51cf0_cls@@QAE_NPAU1@@Z
+F 7 8 ?FUN_00a57f20@BaseHolder@@QAEXHH@Z
+F 8 4 ?FUN_00a58080@A51D30BaseLoader@@QAEXAAUNiStream@@@Z
+F 9 4 ?FUN_00a58200@Base@@QAEXPAU?$NiTPrimitiveArray@PADU?$NiTMallocInterface@PAD@@@@@Z
+F 10 4 ?FUN_00a69800@A51D30ColorLoader@@QAEXPAUNiStream@@@Z
+F 11 0 ?FUN_00a7d330@@YAPADPBD@Z
+F 12 0 ?FUN_00a7d510@@YAPADPBDI@Z
+F 13 20 ?FnvEvalCurve@FnvSplineCurve@@QAEXMPAMHHH@Z
+F 14 4 ?LoadNiBSplineInterpolator@@YGEH@Z
+F 15 4 ?SaveBinary@NiColorA_SaveHelper@@QAEXPAUNiStream@@@Z
+F 16 4 ?SaveToStream@FUN_00a58160_shell@@QAEXPAUNiStream@@@Z
+F 17 ? ?SetAt@?$NiTPrimitiveArray@PADU?$NiTMallocInterface@PAD@@@@QAEXIAAPAD@Z
+F 18 ? ?SetSize@?$NiTPrimitiveArray@PADU?$NiTMallocInterface@PAD@@@@QAEXI@Z
+D 1024 ?DAT_01099d3c@@3HA
+D 2048 ?g_011f4024_arg1@@3QBDB
+A bss 3072
+A tls 1024

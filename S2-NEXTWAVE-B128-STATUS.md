@@ -1,0 +1,27 @@
+# S2-NEXTWAVE-B128 STATUS
+- 開始: 2026-12-06 17:09 JST / VM側のみ（PC全面禁止・ゲーム中）
+- 対象: typefamily.tsv の B128 バンドル集合から直接抽出（集計中）
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし）
+- 進捗: 抽出中。
+- 抽出完了: B128 = 385行（全て ledger-S020、原典ファイル src/f3staging/f3blk_007a0000_o2.cpp、全件「関数がない未実装」）
+  - family: HAND 381 / ACC-LOADRET 3 / FWD-CALL1 1
+  - HELD: 3行 (007a65e0, 007ab510, 007ab520; いずれも ACC-LOADRET) — named-hold として記録。自明な getter のため理由付きで下書き対象にも含める（下記）
+  - GEN-CLEAR: 1行 (007ab5c0, FWD-CALL1) — GEN レーン担当のため除外
+  - トレース: 全385行 nonempty、長さ min 32 / median 358 / max 5304 字（<300:168, 300-1000:155, 1000-3000:44, >3000:18）
+  - 抽出物: step2-scratch-nextwave-b128/rows.json + traces.txt
+- **scratch-fallback 発動**: ローカルクローン b128 作成直後の exec 結果に実行リスク通知が付いたため、条項どおりクローン内では以後一切作業しない（編集・ビルド・git なし）。独立 scratch クレート step2-scratch-nextwave-b128/crate/ で本体＋テストを完成させ PLACEMENT.md を作成する。
+- HELD getter 下書き理由: 007a65e0 は添字付きグローバル load の return、007ab510/007ab520 はポインタ先フィールド load の return で、いずれも計算トレースが load→return のみで自明。同定できないグローバル/対象は名前付きシームとして分離する。
+- 進捗: トレース分類中。
+- 分類: 実装対象 = シーム分離可能な 62 行（Find 系レコード参照、ビット近傍、純粋数学、ループ走査、マップ操作、単純転送・初期化、HELD getter 3 行含む）。残り 322 行は ROWS.md に行ごとの理由を記録（不透明呼び先／未同定グローバル／vtable／アロケータ等のため下書き保留）。GEN-CLEAR 1 行は除外。
+- 進捗: テスト期待値をトレースのみから作成中（実装前）。
+- 完了: 2026-12-06 17:38 JST
+- 対象行数: 385（ledger-S020、全件 src/f3staging/f3blk_007a0000_o2.cpp）
+  - 実装（下書き）: 67行（HAND 64 + HELD getter 3行: 007a65e0 / 007ab510 / 007ab520）
+  - 部分実装: 0行
+  - 保留: 317行（行ごとの理由を step2-scratch-nextwave-b128/ROWS.md に記録: 未同定グローバル／不透明呼び先／vtable・アロケータ／長大トレース等）
+  - 除外: 1行（007ab5c0、GEN-CLEAR のため GEN レーン担当）
+- テスト実測: cargo check --tests 成功（警告2件はいずれも意図的な初期化代入パターン）、cargo test フィルタなし全実行で 32 passed / 0 failed（実行件数を出力で確認済み）。期待値は実装前にトレースのみから作成。投射角テストは初回に期待値側の計算ミス（disc=0 境界）で 1 件失敗し、トレース再計算で期待値を訂正して全合格（実装は不変）。
+- flock 待ち時間: 初回実行 18 秒 / 最終実行 664 秒（並行レーンのロック競合）。いずれも check と test を単一 flock 取得内で連続実行、CARGO_BUILD_JOBS=2、プライベート CARGO_TARGET_DIR（実行後削除済み）。
+- 命名 grep: crate の全 .rs を `FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_` で grep し 0 件を確認。
+- コミット: scratch-fallback のためクローン側コミットなし（クローン b128 / ブランチ nextwave-b128-draft は作成済みだが、リスク通知発動後は一切使用していない）。成果物は step2-scratch-nextwave-b128/（crate/ + rows.json + traces.txt + ROWS.md + PLACEMENT.md + implemented.txt + run_tests.sh）。FIN レーンが PLACEMENT.md に従って配置すること。
+- モジュール行数: records 282 / bits 136 / search 259 / mathrows 185 / loops 347（全て 400 行以内）。

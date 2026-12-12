@@ -1,0 +1,19 @@
+# S2-REATK-B1-13C STATUS (band body_lines 251-500, f3blk_00600000)
+- Owner pre-approval: standing (2026-11-26 / 2026-12-06). No approval waits.
+- Extraction (measured): named_holds.tsv total 102 rows; band 251-500 = 24 VA; total body lines = 7,836 (<= ~11,000 capacity, so ALL 24 taken, 0 returned).
+- Overlap check (mechanical): band VA ∩ parent drafted.tsv (22 VA) = 0. Confirmed.
+- Band VA (ascending body_lines): 00613450(257) 00613a70(258) 00612c00(269) 00604f70(277) 0060c3d0(277) 00616e70(277) 00608e00(305) 006181f0(308) 0061b960(317) 0061aa80(318) 00613d20(320) 00619ef0(321) 0061b900(321) 0061ac60(322) 0061f4f0(326) 006155c0(333) 00618090(335) 0061bd10(336) 0061c800(351) 00611470(363) 0061ca70(387) 006123e0(396) 0061c5b0(426) 00614780(436)
+- bodies/ reused from parent scratch; no re-extraction.
+- Reopen point: read all 24 bodies, write MAPPING.md derivation table, then draft modules in groups.
+- Test-expectation re-derivation: none yet (to be recorded).
+- Modules drafted: g1_ui, g2_fade, g3_path, g4_terrain, g5_card (all <=400 lines target) + tests_all. drafted.tsv written (24 VA).
+- Reopen point: run cargo check (mid-checkpoint, single flock), fix errors in one batch, then cargo test.
+- Mid-checkpoint cargo check --offline --tests (flock #1, wait ~1s): 5 compile errors (type/borrow class) -> fixed in one batch.
+- cargo test run 1 (flock #2): 1 compile error (moved value in test) -> fixed. Run 2: 26 passed / 1 failed (vertex_split_count4).
+- Failure analysis: TEST expectation error, not code: canon inserts the new connection AT connectionIndex, shifting originals 2,3 to slots 3,4; expectation had not accounted for the shift. Fixed from trace.
+- Run 3 (flock #3): test.log line: "test result: ok. 27 passed; 0 failed" (unit) + doc-tests 0.
+- Re-derivation counts: type/compile fixes = 2 batches; test-expectation-origin re-derivation = 1 (0060c3d0 insertion shift); canon body re-extraction = 0 (bodies/ reused).
+- Naming grep on own .rs: forbidden identifiers (FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_) = 0. VA suffixes in function names are hex-address evidence, allowed. No descriptive-English substring false positives to judge.
+- flock waits: all acquisitions ~1s (log: flock.log). Private target dir removed after use.
+- COMPLETE: 24/24 VA drafted, 0 returned. Total body lines 7,836.
+- Reopen point: none (lane complete; integration via PLACEMENT.md by coordinator).

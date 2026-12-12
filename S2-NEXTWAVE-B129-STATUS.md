@@ -1,0 +1,24 @@
+# S2-NEXTWAVE-B129 STATUS
+- 開始: 2026-12-06 17:10 JST / VM側のみ（PC全面禁止・ゲーム中）
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし）
+- 対象: typefamily.tsv の B129 バンドル集合から直接抽出 = 388行（全て ledger-S016、原典ファイル src/f3staging/f3blk_006c0000_o2.cpp）
+  - family: HAND 387 / FWD-CALL1 1（FWD-CALL1 は GEN-CLEAR ではないため対象に含む）
+  - verdict: 関数がない未実装 369 / 関数あるが中身が違う 19
+  - HELD (named-hold): 0行 / GEN-CLEAR: 0行
+  - トレース: 全388行 nonempty、長さ min 57 / median 332 / max 14823 字（<300:183, 300-1000:142, 1000-3000:45, >=3000:18）
+  - 抽出物: step2-scratch-nextwave-b129/rows.tsv, rows.json, traces.txt
+- クローン: vm-drafts/b129 (git clone --local from BASE, branch nextwave-b129-draft, base da77641, git user.name=sofia-gros / user.email=sofiagros4@gmail.com 設定済み、push なし)
+- テスト期待値: 実装前にトレースだけから step2-scratch-nextwave-b129/TEST-EXPECTATIONS.md へ記述
+- 実装: fo3_gamebryo_core に nw_b129_a/a2/b/b2/c/c2/d/d2/e/f の10モジュール（各400行以内、日本語 doc）を追加し lib.rs へ登録
+  - 内容: ファイルシーク/読み取り、ラジオ状態グローバルと音量、連結リスト走査・カーソル、ハッシュ表・登録表、遅延生成ディスパッチ、比較子、型つき読み書き、設定保持者委譲、保存列書き出し等
+  - 未同定の定数・呼び先は発明せず名前付きシーム（引数）として分離
+- 結果内訳: 対象 388行 = 実装 144 / 保留 244（保留は行ごとの理由を step2-scratch-nextwave-b129/ROWS.md に記録: 長大な多分岐トレース、割当/所有権パートナー未モデル、外部/vtable 呼出連鎖未モデル、パートナー/グローバル状態未モデル）
+  - 部分実装として数えた行はなし（実装144行はトレース全体をシーム分離で再現したもの）
+- テスト実測（単一 flock 取得内で cargo check --offline --tests と cargo test --offline を連続実行、CARGO_BUILD_JOBS=2、プライベート CARGO_TARGET_DIR は実行後削除）:
+  - cargo check --offline --tests -p fo3_gamebryo_core: 成功 (Finished)
+  - cargo test --offline -p fo3_gamebryo_core (nw_b129 フィルタ): 30 passed / 0 failed（フィルタで実際に30件実行されたことを出力で確認）
+  - cargo test --offline -p fo3_gamebryo_core (フィルタなし全件): 1043 passed / 0 failed
+  - flock 待ち時間: 修正後ラン 1044秒、全件ラン 1525秒（並行レーン競合のため長い。初回ランは計測なしで総所要720秒、コンパイルエラー2件→修正済み）
+- 命名規則チェック: 自分の .rs 全体を `FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_` で grep し 0件を確認済み（記述的英語名の偶然一致もなし）
+- コミット: 0a23614 (ローカルのみ、push なし)
+- 完了: 2026-12-06 18:14 JST

@@ -1,0 +1,11 @@
+# S2-REATK-B1-4A STATUS
+- 開始: 2026-12-06 20:38 JST
+- 対象確定: named_holds.tsv の body_lines<50 = 24行、親 drafted.tsv(56行)との重なり 0件（機械抽出済み）
+- 対象VA: 004c0a60 004c0cf0 004c0f20 004c1860 004c1b10 004c2110 004c2660 004c2fc0 004c3390 004c9800 004ca450 004cd3e0 004cdae0 004ce320 004d3be0 004d3dc0 004d4cc0 004d50c0 004d60c0 004d6300 004d72b0 004dcb60 004dd550 004dd780
+- clone: 実行リスク通知のためフォールバック発動。クローン内作業なし、独立 scratch クレートで実施、FIN 派遣待ちとする
+- clone: 実行リスク通知によりフォールバック（クローン内作業なし）
+- 下書き: 24/24件完了（named-hold 戻し 0件）
+- テスト実測: cargo check 成功 / cargo test 24 passed, 0 failed（test.log の出力行より）
+- flock: 3回取得（check+test / test / test）。待ち時間は分離計測不可のため開示：3回目は他レーン保持により約87秒で完了
+- プライベート target は削除済み
+- 状態: FIN 派遣待ち（統合待ちへの増分 = 下書き24件）

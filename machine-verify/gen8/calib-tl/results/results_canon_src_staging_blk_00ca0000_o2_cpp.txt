@@ -1,0 +1,1943 @@
+HDR bss=173056 tls=15360 regions=4 snap=6478576
+ROW 0091dd50 関数がない未実装
+CASE 0091dd50_0 target=0091dd50 cw=007f
+RET eax=f0000274 edx=00000000
+TIME 0091dd50_0 call_ns=1200 case_ns=3147000
+ENDCASE
+CASE 0091dd50_1 target=0091dd50 cw=007f
+RET eax=00000074 edx=00000000
+TIME 0091dd50_1 call_ns=2000 case_ns=716100
+ENDCASE
+CASE 0091dd50_2 target=0091dd50 cw=007f
+RET eax=f0000374 edx=00000000
+TIME 0091dd50_2 call_ns=900 case_ns=962000
+ENDCASE
+ROW 00921850 関数がない未実装
+CASE 00921850_0 target=00921850 cw=007f
+RET eax=01010101 edx=00000000
+TIME 00921850_0 call_ns=700 case_ns=752500
+ENDCASE
+CASE 00921850_1 target=00921850 cw=007f
+RET eax=01000101 edx=00000000
+TIME 00921850_1 call_ns=900 case_ns=1654000
+ENDCASE
+CASE 00921850_2 target=00921850 cw=007f
+RET eax=01ff0101 edx=00000000
+TIME 00921850_2 call_ns=800 case_ns=592000
+ENDCASE
+CASE 00921850_3 target=00921850 cw=007f
+RET eax=01020101 edx=00000000
+TIME 00921850_3 call_ns=500 case_ns=563600
+ENDCASE
+CASE 00921850_4 target=00921850 cw=007f
+RET eax=01fe0101 edx=00000000
+TIME 00921850_4 call_ns=800 case_ns=833100
+ENDCASE
+CASE 00921850_5 target=00921850 cw=007f
+RET eax=01030101 edx=00000000
+TIME 00921850_5 call_ns=600 case_ns=740100
+ENDCASE
+CASE 00921850_6 target=00921850 cw=007f
+RET eax=01070101 edx=00000000
+TIME 00921850_6 call_ns=800 case_ns=528500
+ENDCASE
+CASE 00921850_7 target=00921850 cw=007f
+RET eax=010a0101 edx=00000000
+TIME 00921850_7 call_ns=400 case_ns=554100
+ENDCASE
+CASE 00921850_8 target=00921850 cw=007f
+RET eax=01640101 edx=00000000
+TIME 00921850_8 call_ns=700 case_ns=643800
+ENDCASE
+CASE 00921850_9 target=00921850 cw=007f
+RET eax=019c0101 edx=00000000
+TIME 00921850_9 call_ns=700 case_ns=771800
+ENDCASE
+CASE 00921850_10 target=00921850 cw=007f
+RET eax=01ff0101 edx=00000000
+TIME 00921850_10 call_ns=400 case_ns=989800
+ENDCASE
+CASE 00921850_11 target=00921850 cw=007f
+RET eax=01000101 edx=00000000
+TIME 00921850_11 call_ns=900 case_ns=838900
+ENDCASE
+CASE 00921850_12 target=00921850 cw=007f
+RET eax=01000101 edx=00000000
+TIME 00921850_12 call_ns=600 case_ns=653900
+ENDCASE
+CASE 00921850_13 target=00921850 cw=007f
+RET eax=01ff0101 edx=00000000
+TIME 00921850_13 call_ns=400 case_ns=618700
+ENDCASE
+CASE 00921850_14 target=00921850 cw=007f
+RET eax=01ff0101 edx=00000000
+TIME 00921850_14 call_ns=500 case_ns=695900
+ENDCASE
+CASE 00921850_15 target=00921850 cw=007f
+RET eax=01000101 edx=00000000
+TIME 00921850_15 call_ns=1300 case_ns=1285400
+ENDCASE
+CASE 00921850_16 target=00921850 cw=007f
+RET eax=01010001 edx=00000000
+TIME 00921850_16 call_ns=800 case_ns=962200
+ENDCASE
+CASE 00921850_17 target=00921850 cw=007f
+RET eax=0101ff01 edx=00000000
+TIME 00921850_17 call_ns=600 case_ns=727900
+ENDCASE
+CASE 00921850_18 target=00921850 cw=007f
+RET eax=01010201 edx=00000000
+TIME 00921850_18 call_ns=800 case_ns=693600
+ENDCASE
+CASE 00921850_19 target=00921850 cw=007f
+RET eax=0101fe01 edx=00000000
+TIME 00921850_19 call_ns=600 case_ns=654900
+ENDCASE
+CASE 00921850_20 target=00921850 cw=007f
+RET eax=01010301 edx=00000000
+TIME 00921850_20 call_ns=400 case_ns=558600
+ENDCASE
+CASE 00921850_21 target=00921850 cw=007f
+RET eax=01010701 edx=00000000
+TIME 00921850_21 call_ns=500 case_ns=794700
+ENDCASE
+CASE 00921850_22 target=00921850 cw=007f
+RET eax=01010a01 edx=00000000
+TIME 00921850_22 call_ns=600 case_ns=529500
+ENDCASE
+CASE 00921850_23 target=00921850 cw=007f
+RET eax=01016401 edx=00000000
+TIME 00921850_23 call_ns=300 case_ns=605000
+ENDCASE
+CASE 00921850_24 target=00921850 cw=007f
+RET eax=01019c01 edx=00000000
+TIME 00921850_24 call_ns=700 case_ns=895900
+ENDCASE
+CASE 00921850_25 target=00921850 cw=007f
+RET eax=0101ff01 edx=00000000
+TIME 00921850_25 call_ns=600 case_ns=564800
+ENDCASE
+CASE 00921850_26 target=00921850 cw=007f
+RET eax=01010001 edx=00000000
+TIME 00921850_26 call_ns=500 case_ns=649700
+ENDCASE
+CASE 00921850_27 target=00921850 cw=007f
+RET eax=01010001 edx=00000000
+TIME 00921850_27 call_ns=800 case_ns=672900
+ENDCASE
+CASE 00921850_28 target=00921850 cw=007f
+RET eax=0101ff01 edx=00000000
+TIME 00921850_28 call_ns=900 case_ns=906700
+ENDCASE
+CASE 00921850_29 target=00921850 cw=007f
+RET eax=0101ff01 edx=00000000
+TIME 00921850_29 call_ns=500 case_ns=661400
+ENDCASE
+CASE 00921850_30 target=00921850 cw=007f
+RET eax=01010001 edx=00000000
+TIME 00921850_30 call_ns=500 case_ns=547800
+ENDCASE
+CASE 00921850_31 target=00921850 cw=007f
+RET eax=01010100 edx=00000000
+TIME 00921850_31 call_ns=1200 case_ns=706900
+ENDCASE
+CASE 00921850_32 target=00921850 cw=007f
+RET eax=010101ff edx=00000000
+TIME 00921850_32 call_ns=900 case_ns=720100
+ENDCASE
+CASE 00921850_33 target=00921850 cw=007f
+RET eax=01010102 edx=00000000
+TIME 00921850_33 call_ns=700 case_ns=794200
+ENDCASE
+CASE 00921850_34 target=00921850 cw=007f
+RET eax=010101fe edx=00000000
+TIME 00921850_34 call_ns=500 case_ns=571700
+ENDCASE
+CASE 00921850_35 target=00921850 cw=007f
+RET eax=01010103 edx=00000000
+TIME 00921850_35 call_ns=1500 case_ns=1069900
+ENDCASE
+CASE 00921850_36 target=00921850 cw=007f
+RET eax=01010107 edx=00000000
+TIME 00921850_36 call_ns=700 case_ns=635100
+ENDCASE
+CASE 00921850_37 target=00921850 cw=007f
+RET eax=0101010a edx=00000000
+TIME 00921850_37 call_ns=400 case_ns=504900
+ENDCASE
+CASE 00921850_38 target=00921850 cw=007f
+RET eax=01010164 edx=00000000
+TIME 00921850_38 call_ns=400 case_ns=537600
+ENDCASE
+CASE 00921850_39 target=00921850 cw=007f
+RET eax=0101019c edx=00000000
+TIME 00921850_39 call_ns=800 case_ns=527100
+ENDCASE
+CASE 00921850_40 target=00921850 cw=007f
+RET eax=010101ff edx=00000000
+TIME 00921850_40 call_ns=400 case_ns=480800
+ENDCASE
+CASE 00921850_41 target=00921850 cw=007f
+RET eax=01010100 edx=00000000
+TIME 00921850_41 call_ns=1700 case_ns=978900
+ENDCASE
+CASE 00921850_42 target=00921850 cw=007f
+RET eax=01010100 edx=00000000
+TIME 00921850_42 call_ns=600 case_ns=699800
+ENDCASE
+CASE 00921850_43 target=00921850 cw=007f
+RET eax=010101ff edx=00000000
+TIME 00921850_43 call_ns=500 case_ns=692600
+ENDCASE
+CASE 00921850_44 target=00921850 cw=007f
+RET eax=010101ff edx=00000000
+TIME 00921850_44 call_ns=800 case_ns=807200
+ENDCASE
+CASE 00921850_45 target=00921850 cw=007f
+RET eax=01010100 edx=00000000
+TIME 00921850_45 call_ns=400 case_ns=576000
+ENDCASE
+CASE 00921850_46 target=00921850 cw=007f
+RET eax=00010101 edx=00000000
+TIME 00921850_46 call_ns=400 case_ns=545500
+ENDCASE
+CASE 00921850_47 target=00921850 cw=007f
+RET eax=ff010101 edx=00000000
+TIME 00921850_47 call_ns=500 case_ns=751000
+ENDCASE
+CASE 00921850_48 target=00921850 cw=007f
+RET eax=02010101 edx=00000000
+TIME 00921850_48 call_ns=800 case_ns=850400
+ENDCASE
+CASE 00921850_49 target=00921850 cw=007f
+RET eax=fe010101 edx=00000000
+TIME 00921850_49 call_ns=600 case_ns=705000
+ENDCASE
+CASE 00921850_50 target=00921850 cw=007f
+RET eax=03010101 edx=00000000
+TIME 00921850_50 call_ns=600 case_ns=683700
+ENDCASE
+CASE 00921850_51 target=00921850 cw=007f
+RET eax=07010101 edx=00000000
+TIME 00921850_51 call_ns=700 case_ns=855400
+ENDCASE
+CASE 00921850_52 target=00921850 cw=007f
+RET eax=0a010101 edx=00000000
+TIME 00921850_52 call_ns=900 case_ns=790100
+ENDCASE
+CASE 00921850_53 target=00921850 cw=007f
+RET eax=64010101 edx=00000000
+TIME 00921850_53 call_ns=800 case_ns=847300
+ENDCASE
+CASE 00921850_54 target=00921850 cw=007f
+RET eax=9c010101 edx=00000000
+TIME 00921850_54 call_ns=400 case_ns=476500
+ENDCASE
+CASE 00921850_55 target=00921850 cw=007f
+RET eax=ff010101 edx=00000000
+TIME 00921850_55 call_ns=800 case_ns=968700
+ENDCASE
+CASE 00921850_56 target=00921850 cw=007f
+RET eax=00010101 edx=00000000
+TIME 00921850_56 call_ns=600 case_ns=833600
+ENDCASE
+CASE 00921850_57 target=00921850 cw=007f
+RET eax=00010101 edx=00000000
+TIME 00921850_57 call_ns=700 case_ns=856100
+ENDCASE
+CASE 00921850_58 target=00921850 cw=007f
+RET eax=ff010101 edx=00000000
+TIME 00921850_58 call_ns=1000 case_ns=779400
+ENDCASE
+CASE 00921850_59 target=00921850 cw=007f
+RET eax=ff010101 edx=00000000
+TIME 00921850_59 call_ns=500 case_ns=624500
+ENDCASE
+CASE 00921850_60 target=00921850 cw=007f
+RET eax=00010101 edx=00000000
+TIME 00921850_60 call_ns=700 case_ns=973100
+ENDCASE
+CASE 00921850_61 target=00921850 cw=007f
+RET eax=0a009c03 edx=00000000
+TIME 00921850_61 call_ns=1900 case_ns=1094100
+ENDCASE
+CASE 00921850_62 target=00921850 cw=007f
+RET eax=ff07ff07 edx=00000000
+TIME 00921850_62 call_ns=600 case_ns=464600
+ENDCASE
+CASE 00921850_63 target=00921850 cw=007f
+RET eax=64fffe00 edx=00000000
+TIME 00921850_63 call_ns=400 case_ns=549800
+ENDCASE
+CASE 00921850_64 target=00921850 cw=007f
+RET eax=fffe9cff edx=00000000
+TIME 00921850_64 call_ns=400 case_ns=525100
+ENDCASE
+CASE 00921850_65 target=00921850 cw=007f
+RET eax=02fefe64 edx=00000000
+TIME 00921850_65 call_ns=500 case_ns=671100
+ENDCASE
+CASE 00921850_66 target=00921850 cw=007f
+RET eax=0707ff64 edx=00000000
+TIME 00921850_66 call_ns=700 case_ns=871700
+ENDCASE
+CASE 00921850_67 target=00921850 cw=007f
+RET eax=0a07ffff edx=00000000
+TIME 00921850_67 call_ns=500 case_ns=792000
+ENDCASE
+CASE 00921850_68 target=00921850 cw=007f
+RET eax=00ff0000 edx=00000000
+TIME 00921850_68 call_ns=1200 case_ns=928600
+ENDCASE
+CASE 00921850_69 target=00921850 cw=007f
+RET eax=07000000 edx=00000000
+TIME 00921850_69 call_ns=500 case_ns=574000
+ENDCASE
+CASE 00921850_70 target=00921850 cw=007f
+RET eax=01020000 edx=00000000
+TIME 00921850_70 call_ns=400 case_ns=458300
+ENDCASE
+CASE 00921850_71 target=00921850 cw=007f
+RET eax=ff0aff00 edx=00000000
+TIME 00921850_71 call_ns=600 case_ns=724400
+ENDCASE
+CASE 00921850_72 target=00921850 cw=007f
+RET eax=0a9c030a edx=00000000
+TIME 00921850_72 call_ns=600 case_ns=700300
+ENDCASE
+CASE 00921850_73 target=00921850 cw=007f
+RET eax=03fefefe edx=00000000
+TIME 00921850_73 call_ns=400 case_ns=657800
+ENDCASE
+CASE 00921850_74 target=00921850 cw=007f
+RET eax=036403ff edx=00000000
+TIME 00921850_74 call_ns=400 case_ns=822000
+ENDCASE
+CASE 00921850_75 target=00921850 cw=007f
+RET eax=0a00ffff edx=00000000
+TIME 00921850_75 call_ns=400 case_ns=494100
+ENDCASE
+CASE 00921850_76 target=00921850 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 00921850_76 call_ns=300 case_ns=484700
+ENDCASE
+CASE 00921850_77 target=00921850 cw=007f
+RET eax=0a07ff9c edx=00000000
+TIME 00921850_77 call_ns=600 case_ns=836800
+ENDCASE
+CASE 00921850_78 target=00921850 cw=007f
+RET eax=0302ffff edx=00000000
+TIME 00921850_78 call_ns=700 case_ns=606000
+ENDCASE
+CASE 00921850_79 target=00921850 cw=007f
+RET eax=ff019cff edx=00000000
+TIME 00921850_79 call_ns=500 case_ns=510600
+ENDCASE
+CASE 00921850_80 target=00921850 cw=007f
+RET eax=00ff0102 edx=00000000
+TIME 00921850_80 call_ns=300 case_ns=506800
+ENDCASE
+ROW 00cb9d50 関数がない未実装
+CASE 00cb9d50_0 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000000
+TIME 00cb9d50_0 call_ns=600 case_ns=520800
+ENDCASE
+CASE 00cb9d50_1 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+TIME 00cb9d50_1 call_ns=700 case_ns=837500
+ENDCASE
+CASE 00cb9d50_2 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000000
+TIME 00cb9d50_2 call_ns=700 case_ns=509800
+ENDCASE
+CASE 00cb9d50_3 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000000
+TIME 00cb9d50_3 call_ns=800 case_ns=647700
+ENDCASE
+CASE 00cb9d50_4 target=00cb9d50 cw=007f
+RET exc=c0000005
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_4 call_ns=9824200 case_ns=15404200
+ENDCASE
+CASE 00cb9d50_5 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WRSUM arena 1 1
+TIME 00cb9d50_5 call_ns=900 case_ns=672100
+ENDCASE
+CASE 00cb9d50_6 target=00cb9d50 cw=007f
+RET exc=c0000005
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_6 call_ns=4716000 case_ns=6746300
+ENDCASE
+CASE 00cb9d50_7 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 4 00 00 00 00 
+WRSUM arena 5 2
+TIME 00cb9d50_7 call_ns=800 case_ns=652400
+ENDCASE
+CASE 00cb9d50_8 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WRSUM arena 12 4
+TIME 00cb9d50_8 call_ns=600 case_ns=832300
+ENDCASE
+CASE 00cb9d50_9 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 4 00 00 00 00 
+WRSUM arena 18 7
+TIME 00cb9d50_9 call_ns=500 case_ns=558000
+ENDCASE
+CASE 00cb9d50_10 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WRSUM arena 174 74
+TIME 00cb9d50_10 call_ns=700 case_ns=648600
+ENDCASE
+CASE 00cb9d50_11 target=00cb9d50 cw=007f
+RET exc=c0000005
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_11 call_ns=4068900 case_ns=5802700
+ENDCASE
+CASE 00cb9d50_12 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_12 call_ns=800 case_ns=1017000
+ENDCASE
+CASE 00cb9d50_13 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_13 call_ns=700 case_ns=715500
+ENDCASE
+CASE 00cb9d50_14 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_14 call_ns=9800 case_ns=1730400
+ENDCASE
+CASE 00cb9d50_15 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_15 call_ns=105800 case_ns=1024800
+ENDCASE
+CASE 00cb9d50_16 target=00cb9d50 cw=007f
+RET exc=c0000005
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_16 call_ns=4904000 case_ns=7593800
+ENDCASE
+CASE 00cb9d50_17 target=00cb9d50 cw=007f
+RET exc=c0000005
+WR arena 516 1 00 
+WR arena 520 5 00 00 00 00 00 
+WR arena 528 5 00 00 00 00 00 
+WR arena 536 1 00 
+WR arena 540 1 00 
+WR arena 544 1 00 
+WR arena 548 5 00 00 00 00 00 
+WR arena 557 1 00 
+WR arena 561 1 00 
+WR arena 564 2 00 00 
+WR arena 568 4 00 00 00 00 
+WR arena 575 1 00 
+WR arena 580 1 00 
+WR arena 584 5 00 00 00 00 00 
+WR arena 592 5 00 00 00 00 00 
+WR arena 600 1 00 
+WR arena 604 1 00 
+WR arena 608 1 00 
+WR arena 612 5 00 00 00 00 00 
+WR arena 621 1 00 
+WR arena 625 1 00 
+WR arena 628 2 00 00 
+WR arena 632 4 00 00 00 00 
+WR arena 639 1 00 
+WR arena 644 1 00 
+WR arena 648 5 00 00 00 00 00 
+WR arena 656 5 00 00 00 00 00 
+WR arena 664 1 00 
+WR arena 668 1 00 
+WR arena 672 1 00 
+WR arena 676 5 00 00 00 00 00 
+WR arena 685 1 00 
+WR arena 689 1 00 
+WR arena 692 2 00 00 
+WR arena 696 4 00 00 00 00 
+WR arena 703 1 00 
+WR arena 708 1 00 
+WR arena 712 5 00 00 00 00 00 
+WR arena 720 5 00 00 00 00 00 
+WR arena 728 1 00 
+WR arena 732 1 00 
+WR arena 736 1 00 
+WR arena 740 5 00 00 00 00 00 
+WR arena 749 1 00 
+WR arena 753 1 00 
+WR arena 756 2 00 00 
+WR arena 760 4 00 00 00 00 
+WR arena 767 1 00 
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 336 144
+TIME 00cb9d50_17 call_ns=4219400 case_ns=6336300
+ENDCASE
+CASE 00cb9d50_18 target=00cb9d50 cw=007f
+RET exc=c0000005
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 5 00 00 00 00 00 
+WR arena 813 1 00 
+WR arena 817 1 00 
+WR arena 820 2 00 00 
+WR arena 824 4 00 00 00 00 
+WR arena 831 1 00 
+WR arena 836 1 00 
+WR arena 840 5 00 00 00 00 00 
+WR arena 848 5 00 00 00 00 00 
+WR arena 856 1 00 
+WR arena 860 1 00 
+WR arena 864 1 00 
+WR arena 868 5 00 00 00 00 00 
+WR arena 877 1 00 
+WR arena 881 1 00 
+WR arena 884 2 00 00 
+WR arena 888 4 00 00 00 00 
+WR arena 895 1 00 
+WR arena 900 1 00 
+WR arena 904 5 00 00 00 00 00 
+WR arena 912 5 00 00 00 00 00 
+WR arena 920 1 00 
+WR arena 924 1 00 
+WR arena 928 1 00 
+WR arena 932 5 00 00 00 00 00 
+WR arena 941 1 00 
+WR arena 945 1 00 
+WR arena 948 2 00 00 
+WR arena 952 4 00 00 00 00 
+WR arena 959 1 00 
+WR arena 964 1 00 
+WR arena 968 5 00 00 00 00 00 
+WR arena 976 5 00 00 00 00 00 
+WR arena 984 1 00 
+WR arena 988 1 00 
+WR arena 992 1 00 
+WR arena 996 5 00 00 00 00 00 
+WR arena 1005 1 00 
+WR arena 1009 1 00 
+WR arena 1012 2 00 00 
+WR arena 1016 4 00 00 00 00 
+WR arena 1023 1 00 
+WR arena 1028 1 00 
+WR arena 1032 5 00 00 00 00 00 
+WR arena 1040 5 00 00 00 00 00 
+WR arena 1048 1 00 
+WR arena 1052 1 00 
+WR arena 1056 1 00 
+WR arena 1060 5 00 00 00 00 00 
+WR arena 1069 1 00 
+WR arena 1073 1 00 
+WR arena 1076 2 00 00 
+WR arena 1080 4 00 00 00 00 
+WR arena 1087 1 00 
+WR arena 1092 1 00 
+WR arena 1096 5 00 00 00 00 00 
+WR arena 1104 5 00 00 00 00 00 
+WR arena 1112 1 00 
+WR arena 1116 1 00 
+WR arena 1120 1 00 
+WR arena 1124 5 00 00 00 00 00 
+WR arena 1133 1 00 
+WR arena 1137 1 00 
+WR arena 1140 2 00 00 
+WR arena 1144 4 00 00 00 00 
+WR arena 1151 1 00 
+WR arena 1156 1 00 
+WR arena 1160 5 00 00 00 00 00 
+WR arena 1168 5 00 00 00 00 00 
+WR arena 1176 1 00 
+WR arena 1180 1 00 
+WR arena 1184 1 00 
+WR arena 1188 5 00 00 00 00 00 
+WR arena 1197 1 00 
+WR arena 1201 1 00 
+WR arena 1204 2 00 00 
+WR arena 1208 4 00 00 00 00 
+WR arena 1215 1 00 
+WR arena 1220 1 00 
+WR arena 1224 5 00 00 00 00 00 
+WR arena 1232 5 00 00 00 00 00 
+WR arena 1240 1 00 
+WR arena 1244 1 00 
+WR arena 1248 1 00 
+WR arena 1252 5 00 00 00 00 00 
+WR arena 1261 1 00 
+WR arena 1265 1 00 
+WR arena 1268 2 00 00 
+WR arena 1272 4 00 00 00 00 
+WR arena 1279 1 00 
+WRSUM arena 224 96
+TIME 00cb9d50_18 call_ns=4638400 case_ns=7097400
+ENDCASE
+CASE 00cb9d50_19 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+TIME 00cb9d50_19 call_ns=1100 case_ns=856500
+ENDCASE
+CASE 00cb9d50_20 target=00cb9d50 cw=007f
+RET exc=c0000005
+TIME 00cb9d50_20 call_ns=51300 case_ns=737600
+ENDCASE
+CASE 00cb9d50_21 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000100000000
+TIME 00cb9d50_21 call_ns=700 case_ns=606700
+ENDCASE
+CASE 00cb9d50_22 target=00cb9d50 cw=007f
+RET eax=00000000 edx=00000000 out64=0000000000000000
+WR arena 772 1 00 
+WR arena 776 5 00 00 00 00 00 
+WR arena 784 5 00 00 00 00 00 
+WR arena 792 1 00 
+WR arena 796 1 00 
+WR arena 800 1 00 
+WR arena 804 4 00 00 00 00 
+WRSUM arena 18 7
+TIME 00cb9d50_22 call_ns=500 case_ns=657400
+ENDCASE
+CASE 00cb9d50_23 target=00cb9d50 cw=007f
+RET exc=c0000005
+TIME 00cb9d50_23 call_ns=53700 case_ns=910900
+ENDCASE
+CASE 00cb9d50_24 target=00cb9d50 cw=007f
+RET exc=c0000005
+TIME 00cb9d50_24 call_ns=50900 case_ns=869900
+ENDCASE

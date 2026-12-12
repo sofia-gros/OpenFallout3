@@ -1,0 +1,180 @@
+F 0 0 ??0NiObjectA6F@@QAE@XZ
+F 1 20 ??0NiPixelData@@QAE@IIABVNiPixelFormat@@II@Z
+F 2 0 ??0NiTriStrips@@QAE@XZ
+F 3 8 ??0Plane@FrustumPlanes@@QAE@ABUVector@1@0@Z
+F 4 0 ??1NiExtraDataMapA6F@@UAE@XZ
+F 5 0 ??1NiTMapBaseA6F@@UAE@XZ
+F 6 0 ??1NiTPointerMapA6F@@UAE@XZ
+F 7 0 ??1S_00a6d290_Base@@UAE@XZ
+F 8 0 ??2A51BF0Base@@SAPAXI@Z
+F 9 0 ??2BSFadeNode@@SAPAXI@Z
+F 10 0 ??2NiObjectA6F@@SAPAXI@Z
+F 11 4 ??4NiFixedString@@QAEAAU0@PBD@Z
+F 12 0 ?AddString@NiGlobalStringTable@@SAPADPBD@Z
+F 13 0 ?BuildSqrtLut@@YAPAXXZ
+F 14 0 ?ClearAllBuckets@ShaderState@fnv_00a62090@@QAEXXZ
+F 15 0 ?ClearAllSlots@ShaderEntry@fnv_00a62090@@QAEXXZ
+F 16 8 ?CopyMemberData@NiDirectionalLight@@QAEXPAU1@AAUCloningProcess@@@Z
+F 17 4 ?CrossProduct@NiPoint3@@QBE?AU1@ABU1@@Z
+F 18 4 ?Deallocate@MemoryManager@@QAEXPAX@Z
+F 19 4 ?Deallocate@MemoryManager@fnv_00a63b30@@QAEXPAX@Z
+F 20 4 ?Deallocate@MemoryManager@fnv_00a652d0@@QAEXPAX@Z
+F 21 4 ?Deallocate@MemoryManagerA61@@QAEXPAX@Z
+F 22 16 ?FUN_00401020@n829290@fnv_00a61ad0@@YGXPAXIHP6AX0@Z@Z
+F 23 4 ?FUN_00409a80@TexLockF3@@QAEXPBD@Z
+F 24 0 ?FUN_00828d50@n829290@fnv_00a61ad0@@YAXPAX@Z
+F 25 4 ?FUN_0086b930@MemoryHeap@n829290@fnv_00a61ad0@@QAEPAXI@Z
+F 26 4 ?FUN_00a47350@SourceTextureBase@@QAEXAAUTextureLoadStream@@@Z
+F 27 4 ?FUN_00a5c180@@YI_NPAXHPAUNiStream@@@Z
+F 28 0 ?FUN_00a5c200@FUN_00a7fb80_Class@@QAEPAXXZ
+F 29 4 ?FUN_00a5c820@EqBase@@QAE_NPAX@Z
+F 30 8 ?FUN_00a5d7a0@NiCullingProperty@@QAEXPAXAAUCloningProcess@@@Z
+F 31 4 ?FUN_00a5d7b0@ControllerA606@@QAEXAAUNiStream@@@Z
+F 32 0 ?FUN_00a5f7b0@Z2Setup@@QAEPAXXZ
+F 33 0 ?FUN_00a5fc10@A5FC10Stub@@QAEPAU1@XZ
+F 34 0 ?FUN_00a5fca0@FUN_00a5fca0_cls@@QAEXXZ
+F 35 0 ?FUN_00a614d0@@YA_NHH@Z
+F 36 0 ?FUN_00a61f30@@YA_NPBX@Z
+F 37 0 ?FUN_00a62030@fnv_00a62090@@YAXXZ
+F 38 4 ?FUN_00a62230@NiPixelFormat@@QBEEH@Z
+F 39 4 ?FUN_00a62a40@FUN_00a62a40_this@@QAEXPAUStrArr@@@Z
+F 40 4 ?FUN_00a633b0@TextureLoadStream@@QAEXPAX@Z
+F 41 8 ?FUN_00a633d0@TextureLoadStream@@QAEXPBDPAPAVNiObjectA61@@@Z
+F 42 8 ?FUN_00a636b0@TextureLoadStream@@QAE_NPADI@Z
+F 43 4 ?FUN_00a636f0@TextureLoadStream@@QAEXPBD@Z
+F 44 0 ?FUN_00a645b0@TextureLoadStream@@QAEXXZ
+F 45 4 ?FUN_00a64700@TextureLoadStream@@QAEXI@Z
+F 46 4 ?FUN_00a64df0@TextureLoadStream@@QAEXPAUNiFixedString@@@Z
+F 47 4 ?FUN_00a64ea0@TextureLoadStream@@QAEXPAUNiFixedString@@@Z
+F 48 0 ?FUN_00a71f60@@YIXPAX@Z
+F 49 0 ?FUN_00a71f60@FUN_00a7d6e0_Class@@QAEXXZ
+F 50 28 ?FUN_00a72720@BSFaceGenModel@@QAEXHPAX00000@Z
+F 51 28 ?FUN_00a72720@Obj_a674@@QAEXHPAH00000@Z
+F 52 44 ?FUN_00a75dc0@FUN_00a75dc0_cls@@QAEPAXIIIIIIIIIII@Z
+F 53 0 ?FUN_00a76960@@YAXPAX0@Z
+F 54 0 ?FUN_00a7d330@@YAPADPAD@Z
+F 55 0 ?FUN_00a7d5e0@@YAPADPBD0@Z
+F 56 4 ?FUN_00a89720@FUN_00a71c40_cls@@QAEXPAX@Z
+F 57 4 ?FUN_00a89720@FUN_00a71cc0_cls@@QAEXH@Z
+F 58 0 ?FUN_00a8a9a0@@YAXXZ
+F 59 0 ?FUN_00a8a9b0@@YAXXZ
+F 60 0 ?FUN_00aa1070@@YAPAXI@Z
+F 61 0 ?FUN_00aa13e0@@YAPAXI@Z
+F 62 0 ?FUN_00aa1a20@@YAPAVFileA609@@PBDW4OpenMode@NiFile@@I@Z
+F 63 0 ?FUN_00aa1a30@@YA_NPBDH@Z
+F 64 4 ?FUN_00aa3e40@FUN_00a5e3a0_Helper@@QAEPAXI@Z
+F 65 0 ?FUN_00af4170@@YAIPBDH@Z
+F 66 8 ?FUN_00ba3aa0@IndexedObjects@@QAEXIPAI@Z
+F 67 0 ?FUN_00ec65a6@@YAXPADIPBD@Z
+F 68 4 ?Free@NodePool@@QAEXPAUPoolNode@@@Z
+F 69 4 ?GetMask@NiPixelFormat@@QBEIH@Z
+F 70 0 ?GetPrefixLengthA61@@YAIPBDH@Z
+F 71 0 ?HashNameA61@@YAIPBD@Z
+F 72 0 ?Initialize@SceneFactoryObject@@QAEXXZ
+F 73 0 ?InitializeTriBasedGeomData@@YIPAUNiTriBasedGeomData@@PAU1@@Z
+F 74 4 ?Lock@GlobalObject_0096a2d0@@QAEXPBD@Z
+F 75 4 ?Lock@RecursiveSpinLock@@QAEXPBD@Z
+F 76 0 ?NiFree@fnv_00a63b60@@YAXPAX@Z
+F 77 0 ?NiMallocA6F@@YAPAXI@Z
+F 78 0 ?NiStreamGetTexture829350@@YA_NPBDPAVNiPointer@A61F@@@Z
+F 79 0 ?ReleaseObjectArray@fnv_00a652d0@@YAXPAX@Z
+F 80 0 ?RemoveAll@NiTFixedStringMap_NiAVObject___@@QAEXXZ
+F 81 0 ?RemoveAll@NiTMapBaseStub@@QAEXXZ
+F 82 0 ?RemoveAll@NiTMapBaseStub@fnv_00a63a20@@QAEXXZ
+F 83 0 ?RemoveAll@NiTMapBaseStub@fnv_00a63a60@@QAEXXZ
+F 84 0 ?RemoveAll@NiTMapBaseStub@fnv_00a63aa0@@QAEXXZ
+F 85 0 ?RemoveAll@NiTMapBaseStub@fnv_00a63b60@@QAEXXZ
+F 86 0 ?RemoveAll@NiTMapBaseStub@fnv_00a63ba0@@QAEXXZ
+F 87 8 ?SetAt@StrArr@@QAEXIAAPAD@Z
+F 88 8 ?SetFromFrustum@CallTarget_00a74e10@@QAEHHH@Z
+F 89 4 ?SetSize@NiTPrimitiveArray_ImageSpaceTexture___@@QAEXI@Z
+F 90 4 ?SetSize@StrArr@@QAEXI@Z
+F 91 4 ?WriteObjectLink@NiStreamA606@@QAEXPAX@Z
+F 92 0 ?_NiFree@@YAXPAX@Z
+F 93 0 ?_NiFree@fnv_00a63a20@@YAXPAX@Z
+F 94 0 ?_NiFree@fnv_00a63a60@@YAXPAX@Z
+F 95 0 ?_NiFree@fnv_00a63aa0@@YAXPAX@Z
+F 96 0 ?_NiFree@fnv_00a63ba0@@YAXPAX@Z
+F 97 0 ?_fnv_zlib_memset@@YAPAXPAXHI@Z
+F 98 0 _DAT_00ff0000
+F 99 0 _FUN_00c00610
+F 100 0 _MemSetA6F
+F 101 0 _NiFree
+F 102 0 _NiFreeAlias
+F 103 0 __delete
+D 1024 ?DAT_00ff0000@@3HA
+D 2048 ?DAT_0108f061@n829290@fnv_00a61ad0@@3_NA
+D 3072 ?DAT_0108f064@@3PAUMyPool@@A
+D 4096 ?DAT_0108f064@n829290@fnv_00a61ad0@@3PAUEntry@12@A
+D 5120 ?DAT_0108f068@@3PAUFUN_00a615c0_Class@@A
+D 6144 ?DAT_0108f068@n829290@fnv_00a61ad0@@3PAUTable@12@A
+D 7168 ?DAT_0108f080@@3UTexLockF3@@A
+D 8192 ?DAT_01090a78@n829290@fnv_00a61ad0@@3UMemoryHeap@12@A
+D 9216 ?DAT_0109b220@@3PADA
+D 10240 ?DAT_0109b944@@3HA
+D 11264 ?DAT_0109bc3c@fnv_00a63b30@@3HA
+D 12288 ?DAT_0109bc64@fnv_00a63b60@@3HA
+D 13312 ?DAT_0109bc64@fnv_00a63ba0@@3DA
+D 14336 ?DAT_0109bc84@@3HA
+D 15360 ?DAT_0109bc84@fnv_00a63a20@@3HA
+D 16384 ?DAT_0109bca4@@3HA
+D 17408 ?DAT_0109bca4@fnv_00a63a20@@3HA
+D 18432 ?DAT_0109bcc4@@3HA
+D 19456 ?DAT_0109bcec@fnv_00a63a60@@3HA
+D 20480 ?DAT_0109bcec@fnv_00a63aa0@@3HA
+D 21504 ?DAT_0109bd0c@fnv_00a63aa0@@3HA
+D 22528 ?DAT_0109bd54@fnv_00a63ba0@@3DA
+D 23552 ?DAT_0109bd98@fnv_00a652d0@@3HA
+D 24576 ?DAT_0109c28c@@3HA
+D 25600 ?DAT_0109ca08@@3HA
+D 26624 ?DAT_0109cd44@@3HA
+D 27648 ?DAT_0109d55c@@3HA
+D 28672 ?DAT_0109dac4@@3HA
+D 29696 ?DAT_0109dd0c@@3HA
+D 30720 ?DAT_0109df2c@@3HA
+D 31744 ?DAT_0109df8c@@3HA
+D 32768 ?DAT_011aa04c@@3HA
+D 33792 ?DAT_011aa050@@3PAXA
+D 34816 ?DAT_011c5f58@@3PAXA
+D 35840 ?DAT_011c5f84@@3IA
+D 36864 ?DAT_011f4464@@3PAUA616E0Pool@@A
+D 37888 ?DAT_011f4464@fnv_00a62090@@3PAEA
+D 38912 ?DAT_011f4468@@3PAUFUN_00a615c0_Class@@A
+D 39936 ?DAT_011f4468@fnv_00a62090@@3PAUShaderState@1@A
+D 40960 ?DAT_011f4480@@3UFUN_0040fbf0_Class@@A
+D 41984 ?DAT_011f4484@@3HA
+D 43008 ?DAT_011f4780@@3_NA
+D 44032 ?DAT_011f4784@@3PAV?$NiTStringTemplateMap@V?$NiTPointerMap@PBDPAUNiShader@@@@PAUNiShader@@@@A
+D 45056 ?DAT_011f4788@@3PAUNiUnionBV@@A
+D 46080 ?DAT_011f4980@@3IA
+D 47104 ?DAT_011f4984@@3IA
+D 48128 ?DAT_011f49ac@@3PAUNiRefObjectStub@@A
+D 49152 ?DAT_011f49b0@@3UFixedStringStub@@A
+D 50176 ?DAT_011f49b4@@3UFixedStringStub@@A
+D 51200 ?DAT_011f49b8@@3UFixedStringStub@@A
+D 52224 ?DAT_011f49bc@@3UFixedStringStub@@A
+D 53248 ?DAT_011f49c0@@3UFixedStringStub@@A
+D 54272 ?DAT_011f49c4@@3UFixedStringStub@@A
+D 55296 ?DAT_011f49c8@@3UFixedStringStub@@A
+D 56320 ?DAT_011f49cc@@3UFixedStringStub@@A
+D 57344 ?DAT_011f49d0@@3UFixedStringStub@@A
+D 58368 ?DAT_011f49d4@@3UFixedStringStub@@A
+D 59392 ?DAT_011f4aa8@@3PAXA
+D 60416 ?DAT_011f4ab4@@3HA
+D 61440 ?DAT_011f6238@@3VNodePool@@A
+D 62464 ?_g_memoryManager@@3UMemoryManager@@A
+D 63488 ?_g_memoryManager@fnv_00a63a20@@3UMemoryManager@@A
+D 64512 ?_g_memoryManager@fnv_00a63a60@@3UMemoryManager@@A
+D 65536 ?_g_memoryManager@fnv_00a652d0@@3UMemoryManager@1@A
+D 66560 ?g_011c5f80@@3URecursiveSpinLock@@A
+D 67584 ?g_011f444c@@3VGlobalObjectO2_00a7b610@@A
+D 68608 ?g_aspObjects_11f4514@@3PAU?$NiPtr_a62@URefObj_a62@@@@A
+D 69632 ?g_kMemoryManagerA61@@3VMemoryManagerA61@@A
+D 70656 ?g_kSettings_11f4600@@3USettings_a62@@A
+D 71680 ?g_memoryManager@@3UMemoryManager@@A
+D 72704 ?g_memoryManager@fnv_00a62090@@3UMemoryManager@@A
+D 73728 ?g_memoryManager@fnv_00a63b30@@3PAXA
+D 74752 ?g_pendingTable@@3PAPAUSlotObject@@A
+A bss 75776
+T 1024 ?g_tls@n829290@fnv_00a61ad0@@3PADA
+A tls 2048

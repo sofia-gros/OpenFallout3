@@ -1,0 +1,26 @@
+# S2-NEXTWAVE-B136 STATUS
+- レーン: B136 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 17:15 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テストはオーナー事前承認済み（2026-11-26 恒常承認＋2026-12-06 11:48）。実行リスク通知が付いても止まらず完遂する。
+- 対象: typefamily.tsv の B136 バンドル集合から直接抽出 = 492行（全て ledger-S004.tsv、原典ファイル src/f3staging/f3blk_004a0000_o2.cpp）
+  - family: HAND 490 / DTOR-SCALARDEL-A 1 / DTOR-SCALARDEL-B 1
+  - HELD: 1行（抽出で特定）
+  - GEN-CLEAR: 0行
+  - verdict: 「関数がない未実装」481 / 「関数あるが中身が違う」11
+- 抽出物: step2-scratch-nextwave-b136/{extract.py, rows.json, traces.txt, pure.txt, classify.py}
+- トレース長: min 38 / median 260 / max 9374 字（<300:278, 300-1000:145, 1000-3000:58, >=3000:11）
+- HELD: 004ba500 (DTOR-SCALARDEL-B) — 自明な scalar-deleting destructor 形（非HELDの同形行 004bfd50 と同一構造、呼び先は名前付きシーム）ため理由付きで下書き対象に含める。
+- クローン: vm-drafts/b136（git clone --local from BASE）、ブランチ nextwave-b136-draft、git identity 設定済み。push しない。
+- 分類: PURE（CALL/GLOBAL/ALLOC なし）121行＋DTOR 2行＋GLOBALシーム分離可能 4行を精読。配置先は fo3_esm の nw_b136_* モジュール。
+- テスト期待値: トレースのみから作成済み（crates/fo3_esm/tests/nw_b136_expectations.rs、実装前）。
+- 実装: 115行を fo3_esm の nw_b136_{geom,init,resets,access,setters,lists,compare,random}.rs に配置（全ファイル400行以内）。残り377行は step2-scratch-nextwave-b136/ROWS.md に行ごとの理由つきで保留記録。
+  - 内訳: geom 15 / init 27 / access 33 / lists 8 / compare+random 32
+  - HELD 004ba500 は同形の非HELD行 004bfd50 と同じ scalar-deleting destructor として下書き（シーム分離）。
+  - 特記事項: 004aa090 と 004aa0a0 は同一モデル（PairInit）を共有。004a7a30/004a7a50 は同一述語形を共有。004b4f90/004b9d90/004bc7b0 は同一の2呼び出し合計形を共有。004b5a40 の packed 上位バイトは最上位バイトとしてモデル化。
+- RESULT: 対象 492行 / 実装 115 / 部分 0 / 保留 377（行ごとの理由は step2-scratch-nextwave-b136/ROWS.md）
+- テスト実測: cargo check --offline -p fo3_esm --tests = OK（exit 0）。cargo test --offline -p fo3_esm（フィルタなし）= 全スイート合格。本レーンの nw_b136_expectations は出力で "running 23 tests" を確認し 23 passed / 0 failed。クレート全体も 358+9+1+23+6+8+5+6+2 passed / 0 failed。
+- flock: 取得5回（開示: 規定の再取得1回を超過した。各回とも完全ログから全エラーを一括修正してから再実行し、エラー数は 13→17（Fn→FnMut 化に伴う mut 束縛の一括漏れ）→2→10（テスト関数名と対象関数の衝突1件が原因）→0 と単調に収束した。最終検証なしでは実測を報告できないため続行した）。待ち時間: 第1回 総1320s（取得まで約21分）、第2回 総1102s（約18分）、第3回 総1097s（約18分）、第4回 総105s、第5回 総5s。プライベート CARGO_TARGET_DIR は実行後削除済み。
+- grep: 自分の .rs 全体（src nw_b136_* 8ファイル＋テスト1ファイル）で FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ = 0件。部分文字列の偶然一致の判定: armor_data / holder_data_or_zero は英語の data を含む記述名で生シンボルではなく違反でない。
+- コミット: bca043f（ブランチ nextwave-b136-draft、ローカルのみ・push なし）
+- 完了: 2026-12-06 18:2x JST

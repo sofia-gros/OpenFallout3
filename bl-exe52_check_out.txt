@@ -1,0 +1,162 @@
+=== ROOT A:\Project\openfo3-int6
+HEAD 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+CHK crates\fo3_gamebryo_core\src\core_small3.rs id=actor_controller_update exists=False
+CHK crates\fo3_gamebryo_core\src\b001_staging_tables.rs id=form_type_field_value exists=False
+CHK crates\fo3_gamebryo_core\src\staging_m46_d.rs id=staging_m46_d exists=False
+CHK crates\fo3_gamebryo_core\src\staging_m46_a.rs id=small_category_of exists=False
+CHK crates\fo3_gamebryo_core\src\b001_staging_logic.rs id=remove_all_default_extra exists=False
+CHK crates\fo3_gamebryo_core\src\b010_ui_tiles.rs id=init_tile_3d exists=False
+CHK crates\fo3_gamebryo_core\src\b001_staging_logic2.rs id=codex_resolve_selection exists=False
+CHK crates\fo3_gamebryo_core\src\b006_stand_ins.rs id=read_record_353 exists=False
+CHK crates\fo3_gamebryo_core\src\box_distance.rs id=line_box_squared_distance exists=False
+CHK crates\fo3_gamebryo_core\src\vertex_conversion.rs id=convert_vertex_components exists=False
+CHK crates\fo3_gamebryo_core\src\viewer_string_appends.rs id=copy_viewer_string exists=False
+CHK crates\fo3_gamebryo_core\src\b015_forwarders.rs id=forward_byte_copy exists=False
+CHK crates\fo3_gamebryo_core\src\b038_small_twins.rs id=save_with_base4 exists=False
+CHK crates\fo3_gamebryo_core\src\wv_m47\m01_scalar.rs id=compare_float_descending exists=False
+CHK crates\fo3_physics\src\havok_geometry_utils.rs id=weld_triangle_vertices exists=False
+CHK crates\fo3_physics\src\wb1_e.rs id=wb1_e exists=False
+CHK crates\fo3_physics\src\physics_type_codes.rs id=shape_container_code_for exists=False
+LIB crates\fo3_gamebryo_core\src\lib.rs reghits=0
+LIB crates\fo3_physics\src\lib.rs reghits=0
+ID actor_controller_update gitgrep_hits=0
+ID form_type_field_value gitgrep_hits=0
+ID staging_m46_d gitgrep_hits=0
+ID small_category_of gitgrep_hits=0
+ID remove_all_default_extra gitgrep_hits=0
+ID init_tile_3d gitgrep_hits=0
+ID codex_resolve_selection gitgrep_hits=0
+ID read_record_353 gitgrep_hits=0
+ID line_box_squared_distance gitgrep_hits=0
+ID convert_vertex_components gitgrep_hits=0
+ID copy_viewer_string gitgrep_hits=0
+ID forward_byte_copy gitgrep_hits=0
+ID save_with_base4 gitgrep_hits=0
+ID compare_float_descending gitgrep_hits=0
+ID weld_triangle_vertices gitgrep_hits=0
+ID wb1_e gitgrep_hits=0
+ID shape_container_code_for gitgrep_hits=0
+VIEWER-REF gitgrep_hits=0
+=== ROOT A:\Project\openfo3-integrate
+HEAD 439c24da4663f0505f5358402723fcbbcdc640a6
+CHK crates\fo3_gamebryo_core\src\core_small3.rs id=actor_controller_update exists=True len=6350 sha=1F9E8A5BCAE5
+CHK crates\fo3_gamebryo_core\src\b001_staging_tables.rs id=form_type_field_value exists=True len=13525 sha=4247B044D35D
+CHK crates\fo3_gamebryo_core\src\staging_m46_d.rs id=staging_m46_d exists=True len=19758 sha=3AF621724059
+CHK crates\fo3_gamebryo_core\src\staging_m46_a.rs id=small_category_of exists=True len=5612 sha=2FD1932C2547
+CHK crates\fo3_gamebryo_core\src\b001_staging_logic.rs id=remove_all_default_extra exists=True len=14151 sha=C4A24D04F3CA
+CHK crates\fo3_gamebryo_core\src\b010_ui_tiles.rs id=init_tile_3d exists=True len=10816 sha=CC5F78A46445
+CHK crates\fo3_gamebryo_core\src\b001_staging_logic2.rs id=codex_resolve_selection exists=True len=12136 sha=9ECFA2EE04B4
+CHK crates\fo3_gamebryo_core\src\b006_stand_ins.rs id=read_record_353 exists=True len=9362 sha=5D473DB02614
+CHK crates\fo3_gamebryo_core\src\box_distance.rs id=line_box_squared_distance exists=True len=13534 sha=FA11823F8951
+CHK crates\fo3_gamebryo_core\src\vertex_conversion.rs id=convert_vertex_components exists=True len=6933 sha=DC50C08CF6AA
+CHK crates\fo3_gamebryo_core\src\viewer_string_appends.rs id=copy_viewer_string exists=True len=174518 sha=1B2BCF425307
+CHK crates\fo3_gamebryo_core\src\b015_forwarders.rs id=forward_byte_copy exists=True len=4428 sha=4D281F324A55
+CHK crates\fo3_gamebryo_core\src\b038_small_twins.rs id=save_with_base4 exists=True len=12050 sha=86FB6F6F2E83
+CHK crates\fo3_gamebryo_core\src\wv_m47\m01_scalar.rs id=compare_float_descending exists=True len=14858 sha=CC79318B8527
+CHK crates\fo3_physics\src\havok_geometry_utils.rs id=weld_triangle_vertices exists=True len=15759 sha=A9E1F6D9BDE4
+CHK crates\fo3_physics\src\wb1_e.rs id=wb1_e exists=True len=9509 sha=9D8F212A2397
+CHK crates\fo3_physics\src\physics_type_codes.rs id=shape_container_code_for exists=True len=5639 sha=4276A3152A1D
+LIB crates\fo3_gamebryo_core\src\lib.rs reghits=15
+LIB crates\fo3_physics\src\lib.rs reghits=3
+ID actor_controller_update gitgrep_hits=1
+  IDLINE crates/fo3_gamebryo_core/src/core_small3.rs:90:pub fn actor_controller_update(object: usize, dt: f32, update: &mut dyn FnMut(usize, f32)) {
+ID form_type_field_value gitgrep_hits=7
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_tables.rs:10:pub fn form_type_field_value(fields: Option<&[i32]>, form_type: u8) -> i32 {
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_tables.rs:52:/// フォームフィルタ: フォーム種別と冁E��値 (form_type_field_value の結果) と
+ID staging_m46_d gitgrep_hits=1
+  IDLINE crates/fo3_gamebryo_core/src/lib.rs:333:pub mod staging_m46_d;
+ID small_category_of gitgrep_hits=3
+  IDLINE crates/fo3_gamebryo_core/src/staging_m46_a.rs:43:pub fn small_category_of(n: i32) -> i32 {
+  IDLINE crates/fo3_gamebryo_core/src/staging_m46_a.rs:168:        assert_eq!(small_category_of(7), 13);
+ID remove_all_default_extra gitgrep_hits=2
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic.rs:25:pub fn remove_all_default_extra(
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic.rs:298:        remove_all_default_extra(&mut nodes, &mut head, &mut presence, true, &mut events);
+ID init_tile_3d gitgrep_hits=2
+  IDLINE crates/fo3_gamebryo_core/src/b010_ui_tiles.rs:25:pub fn init_tile_3d(tick_count: u32) -> Vec<TileInitEvent> {
+  IDLINE crates/fo3_gamebryo_core/src/b010_ui_tiles.rs:255:        let events = init_tile_3d(42);
+ID codex_resolve_selection gitgrep_hits=6
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic2.rs:7:pub fn codex_resolve_selection(kind: u32, selected: u32, inner: Option<(u32, u32)>) -> Option<u32> {
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic2_tests.rs:5:        assert_eq!(codex_resolve_selection(12, 5, None), Some(5));
+ID read_record_353 gitgrep_hits=5
+  IDLINE crates/fo3_gamebryo_core/src/b006_stand_ins.rs:42:pub fn read_record_353(src: Option<&Record353>) -> Lookup353 {
+  IDLINE crates/fo3_gamebryo_core/src/b006_stand_ins.rs:186:    fn read_record_353_none_gives_zero_outputs() {
+ID line_box_squared_distance gitgrep_hits=3
+  IDLINE crates/fo3_gamebryo_core/src/box_distance.rs:194:pub fn line_box_squared_distance(
+  IDLINE crates/fo3_gamebryo_core/src/box_distance.rs:244:        line_box_squared_distance(&b, &mut point, &[-1.0, 0.0, 0.0], &mut parameter, &mut distance);
+ID convert_vertex_components gitgrep_hits=5
+  IDLINE crates/fo3_gamebryo_core/src/vertex_conversion.rs:32:pub fn convert_vertex_components(info: &VertexConversionInfo, dest: &mut [u8]) -> usize {
+  IDLINE crates/fo3_gamebryo_core/src/vertex_conversion.rs:124:        let total = convert_vertex_components(&info, &mut dest);
+ID copy_viewer_string gitgrep_hits=12
+  IDLINE crates/fo3_gamebryo_core/src/viewer_string_appends.rs:125:pub fn copy_viewer_string(source: &str) -> CopiedViewerString {
+  IDLINE crates/fo3_gamebryo_core/src/viewer_string_appends.rs:255:    let copied = copy_viewer_string(class_name);
+ID forward_byte_copy gitgrep_hits=2
+  IDLINE crates/fo3_gamebryo_core/src/b015_forwarders.rs:16:pub fn forward_byte_copy(dst: usize, src: usize, len: u32, copier: &mut dyn ByteCopy) -> usize {
+  IDLINE crates/fo3_gamebryo_core/src/b015_forwarders.rs:110:        assert_eq!(forward_byte_copy(100, 200, 16, &mut log), 100);
+ID save_with_base4 gitgrep_hits=1
+  IDLINE crates/fo3_gamebryo_core/src/b038_small_twins.rs:13:pub fn save_with_base4(
+ID compare_float_descending gitgrep_hits=2
+  IDLINE crates/fo3_gamebryo_core/src/wv_m47/m01_scalar.rs:30:pub fn compare_float_descending(a: &FloatField, b: &FloatField) -> i32 {
+  IDLINE crates/fo3_gamebryo_core/src/wv_m47/m01_scalar.rs:436:            compare_float_descending(&FloatField { value: 2.0 }, &FloatField { value: 1.0 }),
+ID weld_triangle_vertices gitgrep_hits=2
+  IDLINE crates/fo3_physics/src/havok_geometry_utils.rs:108:pub fn weld_triangle_vertices(
+  IDLINE crates/fo3_physics/src/havok_geometry_utils.rs:319:        let count = weld_triangle_vertices(&triangle, &other, 0, &mut vertices, &mut ordered);
+ID wb1_e gitgrep_hits=1
+  IDLINE crates/fo3_physics/src/lib.rs:342:pub mod wb1_e; 
+ID shape_container_code_for gitgrep_hits=2
+  IDLINE crates/fo3_physics/src/physics_type_codes.rs:41:pub fn shape_container_code_for(_arg: i32) -> i32 {
+  IDLINE crates/fo3_physics/src/physics_type_codes.rs:160:        assert_eq!(shape_container_code_for(1), 0);
+VIEWER-REF gitgrep_hits=0
+INT6 STATUS BEGIN
+?? int31-base-combat-names.txt
+?? int31-base-core-names.txt
+?? int31-m1-core-names.txt
+?? int31-m2-combat-names.txt
+?? int31-m2-core-names.txt
+?? int32-base-core-names.txt
+?? int32-base-list-raw.txt
+?? int32-m1-core-names.txt
+?? int32-m2-core-names.txt
+?? int33-base-core-log.txt
+?? int33-base-core-names.txt
+?? int33-full-log.txt
+?? int33-m1-core-log.txt
+?? int33-m1-core-names.txt
+?? int35-base-fo3_bsa.txt
+?? int35-base-fo3_combat.txt
+?? int35-base-fo3_esm.txt
+?? int35-base-fo3_gamebryo_core.txt
+?? int35-base-fo3_navigation.txt
+?? int35-base-fo3_nif.txt
+?? int35-base-fo3_physics.txt
+?? int35-base-fo3_render.txt
+?? int35-base-fo3_save.txt
+?? int35-base-fo3_script.txt
+?? int35-base-fo3_testbed.txt
+?? int35-base-fo3_ui.txt
+?? int35-base-fo3_vfs.txt
+?? int35-base-fo3_viewer.txt
+?? int35-full-log.txt
+?? int35-post-fo3_bsa.txt
+?? int35-post-fo3_combat.txt
+?? int35-post-fo3_esm.txt
+?? int35-post-fo3_gamebryo_core.txt
+?? int35-post-fo3_navigation.txt
+?? int35-post-fo3_nif.txt
+?? int35-post-fo3_physics.txt
+?? int35-post-fo3_render.txt
+?? int35-post-fo3_save.txt
+?? int35-post-fo3_script.txt
+?? int35-post-fo3_testbed.txt
+?? int35-post-fo3_ui.txt
+?? int35-post-fo3_vfs.txt
+?? int35-post-fo3_viewer.txt
+?? int35-w75-fo3_combat.txt
+?? int35-w75-fo3_ui.txt
+?? target-int31/
+?? target-int32/
+?? target-int33/
+?? target-int40/
+?? target-int40fin/
+?? target-int41/
+INT6 STATUS END
+EXE len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C

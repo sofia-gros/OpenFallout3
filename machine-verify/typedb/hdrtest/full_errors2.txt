@@ -1,0 +1,355 @@
+hdrtest/full_noassert.hpp:87192:7: error: field has incomplete type 'T'
+ 87192 |     T storage;  // offset 0
+       |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:119972:7: error: field has incomplete type 'T'
+ 119972 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:125266:7: error: field has incomplete type 'T'
+ 125266 |     T m_item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:132404:7: error: field has incomplete type 'T'
+ 132404 |     T field;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:138285:7: error: field has incomplete type 'T'
+ 138285 |     T m_kStorage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:165355:7: error: field has incomplete type 'T'
+ 165355 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:192962:7: error: field has incomplete type 'T'
+ 192962 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:209297:7: error: field has incomplete type 'T'
+ 209297 |     T item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:357292:7: error: field has incomplete type 'T'
+ 357292 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:357964:7: error: field has incomplete type 'T'
+ 357964 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:388405:7: error: field has incomplete type 'T'
+ 388405 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:441507:7: error: field has incomplete type 'T'
+ 441507 |     T item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:441517:7: error: field has incomplete type 'T'
+ 441517 |     T item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:441579:7: error: field has incomplete type 'T'
+ 441579 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:466070:7: error: field has incomplete type 'T'
+ 466070 |     T m_storage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:467412:7: error: field has incomplete type 'T'
+ 467412 |     T m_item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:470652:7: error: field has incomplete type 'T'
+ 470652 |     T m_kStorage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:483674:7: error: field has incomplete type 'T'
+ 483674 |     T m_fMinimumU;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:483675:7: error: field has incomplete type 'T'
+ 483675 |     T m_fMaximumU;  // offset 4
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:483676:7: error: field has incomplete type 'T'
+ 483676 |     T m_fMinimumV;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:483677:7: error: field has incomplete type 'T'
+ 483677 |     T m_fMaximumV;  // offset 12
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:488268:7: error: field has incomplete type 'T'
+ 488268 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:488274:7: error: field has incomplete type 'T'
+ 488274 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:488280:7: error: field has incomplete type 'T'
+ 488280 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:488286:7: error: field has incomplete type 'T'
+ 488286 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:488292:7: error: field has incomplete type 'T'
+ 488292 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:488298:7: error: field has incomplete type 'T'
+ 488298 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:488476:7: error: field has incomplete type 'T'
+ 488476 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:492781:7: error: field has incomplete type 'T'
+ 492781 |     T data;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:513849:7: error: field has incomplete type 'T'
+ 513849 |     T stored;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:574170:7: error: field has incomplete type 'T'
+ 574170 |     T storage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:574174:7: error: field has incomplete type 'T'
+ 574174 |     T m_storage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:574178:7: error: field has incomplete type 'T'
+ 574178 |     T m_storage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:574182:7: error: field has incomplete type 'T'
+ 574182 |     T m_storage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:574190:7: error: field has incomplete type 'T'
+ 574190 |     T storage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:574194:7: error: field has incomplete type 'T'
+ 574194 |     T m_storage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:598468:7: error: field has incomplete type 'T'
+ 598468 |     T m_elements[32];  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:619768:10: error: field has incomplete type 'TYPE'
+ 619768 |     TYPE m_kStorage;  // offset 0
+        |          ^
+hdrtest/full_noassert.hpp:72802:8: note: forward declaration of 'TYPE'
+ 72802 | struct TYPE;
+       |        ^
+hdrtest/full_noassert.hpp:621439:7: error: field has incomplete type 'T'
+ 621439 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:632436:7: error: field has incomplete type 'T'
+ 632436 |     T m_item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:650150:7: error: field has incomplete type 'T'
+ 650150 |     T m_item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:659721:7: error: field has incomplete type 'T'
+ 659721 |     T m_kStorage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:661726:7: error: field has incomplete type 'T'
+ 661726 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:671385:7: error: field has incomplete type 'T'
+ 671385 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:679082:7: error: field has incomplete type 'T'
+ 679082 |     T m_kStorage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:680096:7: error: field has incomplete type 'T'
+ 680096 |     T m_kStorage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:681460:7: error: field has incomplete type 'T'
+ 681460 |     T m_element;  // offset 8
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:700729:7: error: field has incomplete type 'T'
+ 700729 |     T m_kStorage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:710289:7: error: field has incomplete type 'T'
+ 710289 |     T m_kStorage;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:712869:7: error: field has incomplete type 'T'
+ 712869 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:715435:7: error: field has incomplete type 'T'
+ 715435 |     T p;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:734808:7: error: field has incomplete type 'T'
+ 734808 |     T m_item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:734813:7: error: field has incomplete type 'T'
+ 734813 |     T item;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:741695:7: error: field has incomplete type 'T'
+ 741695 |     T data;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:747062:7: error: field has incomplete type 'T'
+ 747062 |     T value;  // offset 0
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:776357:10: error: field has incomplete type 'TYPE'
+ 776357 |     TYPE vs8;  // offset 0
+        |          ^
+hdrtest/full_noassert.hpp:72802:8: note: forward declaration of 'TYPE'
+ 72802 | struct TYPE;
+       |        ^
+hdrtest/full_noassert.hpp:805584:7: error: field has incomplete type 'T'
+ 805584 |     T second;  // offset 4
+        |       ^
+hdrtest/full_noassert.hpp:72342:8: note: forward declaration of 'T'
+ 72342 | struct T;
+       |        ^
+hdrtest/full_noassert.hpp:832833:12: error: field has incomplete type '_Alloc'
+ 832833 |     _Alloc _Alaux;  // offset 4
+        |            ^
+hdrtest/full_noassert.hpp:77956:8: note: forward declaration of '_Alloc'
+ 77956 | struct _Alloc;
+       |        ^
+hdrtest/full_noassert.hpp:832983:9: error: field has incomplete type '_Ty'
+ 832983 |     _Ty _Myval;  // offset 12
+        |         ^
+hdrtest/full_noassert.hpp:78014:8: note: forward declaration of '_Ty'
+ 78014 | struct _Ty;
+       |        ^
+59 errors generated.

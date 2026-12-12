@@ -1,0 +1,5 @@
+step: stubmap
+step: tls geometry (nfuncs=191 ndatas=63 ntlss=5 bss=65536)
+step: regions (tls_total=6160 anchor_off=16 block=0083AB50)
+map filter: 1160 noncanon symbols, unit=blk_00d40000_o2.obj
+step: regions done n=4 snap=6359056

@@ -1,0 +1,21 @@
+F 0 0 ??2BSFadeNode@@SAPAXI@Z
+F 1 0 ?BaseTeardown@FUN_00a57f80_cls@@QAEXXZ
+F 2 20 ?FUN_00a52550@NiBSplineEvalTarget@@QAEXMPAMHII@Z
+F 3 4 ?FUN_00a57e90@IsEqX@@QAE_NPAX@Z
+F 4 8 ?FUN_00a57f20@FUN_00a57f20_shell@@QAEXHH@Z
+F 5 0 ?FUN_00a57f80@@YIXPAX@Z
+F 6 8 ?FUN_00a57fd0@FUN_00a50110_obj@@QAEXPAU1@AAUCloningProcess@@@Z
+F 7 4 ?FUN_00a58200@Base@@QAEXPAUStrArr@@@Z
+F 8 0 ?FUN_00a7d510@@YAPADPBD0@Z
+F 9 0 ?FUN_00a7d550@@YAPADPBDM@Z
+F 10 4 ?LoadBinary@NiBSplineInterpolator@@UAEXAAVNiStream@@@Z
+F 11 4 ?LoadStream@NiBSplineInterpolatorStand@@QAEXAAVNiStream@@@Z
+F 12 8 ?SetAt@StrArr@@QAEXIAAPAD@Z
+F 13 4 ?SetSize@StrArr@@QAEXI@Z
+F 14 0 ?_FUN_00a7d330@@YAPADPBD@Z
+F 15 0 ?__Dummy_00b6fef0@@YAXPAXI@Z
+D 1024 ?DAT_010997f4@@3HA
+D 2048 ?DAT_0109ae8c@@3HA
+D 3072 ?g_011f401c_arg1@@3UGlobalObjX@@A
+A bss 4096
+A tls 1024

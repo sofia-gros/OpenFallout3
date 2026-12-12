@@ -1,0 +1,200 @@
+NEWLY LOCATED 36, sample 12
+==========================================================================================
+VA 00513fc0 truth=MISMATCH sandwich=0 keys=c:unk100
+CANON ?FUN_00513fc0@f3m_00513fc0@@YA_NPAUActor513f@1@HHPAN@Z
+TRACE: SIG bool FUN_00513fc0(Actor513f* actor,int value,int unused,double* result) ; ASN *result=0.0; ; IF(actor&&actor->unk00->unk100(actor)) ; ASN *result=actor->FUN_007182b0(value,DAT_00dca144); ; ENDIF ; IF(DAT_0117c250) ; CALL FUN_006195d0(DAT_00dd31a0,*result); ; ENDIF ; RET true
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_b.rs :: eval_00513050
+fn eval_00513050(
+    actor: Option<&dyn T513050>,
+    target: usize,
+    log_enabled: bool,
+    log: &mut Vec<String>,
+    result: &mut f64,
+) -> bool {
+    *result = 0.0;
+    if let Some(a) = actor {
+        if a.unk100() {
+            if a.unk22c(0) && target == a.unk_b8() {
+                *result = 1.0;
+            }
+            if log_enabled {
+==========================================================================================
+VA 0045a1e0 truth=PASS sandwich=0 keys=i:1112297291,i:1415,i:1433
+CANON ?FUN_0045a1e0@TESReactionFormLoad@worker06_2020@f3m_0045a1e0@@QAEXIPAX@Z
+TRACE: SIG void TESReactionFormLoad::FUN_0045a1e0(unsigned int auiChangeFlags, void* apBuffer) ; IF(auiChangeFlags & 4) ; VAR usLength ; ASN usLength = 0 ; VAR dwStart ; ASN dwStart = 0 ; VAR usNum ; VAR uiMarker ; IF(DAT_01079ca4->FUN_006daa00()) ; CALL DAT_01079ca4->FUN_006db490(&uiMarker, 4) ; IF(uiMarker != 0x424C4F4B) ; VAR pInfo ; ASN pInfo = DAT_01079ca4->GetCurrentFormInfo() ; IF(pInfo) ; VAR pFo
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_esm/src/form_components.rs :: load
+fn load(
+        &mut self,
+        change_flags: u32,
+        stream: &mut dyn ReactionLoadStream,
+        editor_id_of: &dyn Fn(u32) -> String,
+        diagnostics: &mut Vec<String>,
+    ) {
+        const SOURCE_FILE: &str =
+            "c:\\_Fallout3\\Platforms\\Common\\Code\\Fallout Shared\\TESReactionForm.cpp";
+        if change_flags & 4 != 0 {
+            let mut length: u16 = 0;
+            let mut start: u32 = 0;
+            if stream.is_chunked() {
+                let marker = stream.read_u32();
+==========================================================================================
+VA 006ef140 truth=PASS sandwich=0 keys=g:0x0107a0d8
+CANON ?FUN_006ef140@update140@f3m_006ef140@@YAXXZ
+TRACE: SIG void __cdecl FUN_006ef140() ; CALL DAT_0116d138->FUN_00aa2820() ; CALL FUN_0058a850() ; CALL DAT_00d9b09c(&DAT_0108f048->lock) ; VAR saved ; ASN saved = DAT_00f726a4 ; ASN DAT_00f726a4 = 0x7fffffff ; CALL FUN_006195b0() ; CALL FUN_006e39c0() ; CALL DAT_0116efb8->FUN_00ae6580() ; CALL FUN_00aaae80() ; CALL FUN_0058c1e0() ; CALL FUN_0058c300() ; CALL DAT_0106ca70->FUN_00430090(1) ; CALL DAT_0107
+ANCHOR /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: decode
+fn decode(data: &[u8]) -> Result<Self> {
+        let mut r = LoadBuffer::new(data);
+        let out = Self {
+            sound_form_id: r.read_u24be()?,
+        };
+        r.finish()?;
+        Ok(out)
+    }
+==========================================================================================
+VA 006b3fa0 truth=PASS sandwich=0 keys=g:0x0106cdcc
+CANON ??1FUN_006b3fa0@f3m_006b3fa0@@UAE@XZ
+TRACE: SIG FUN_006b3fa0::~FUN_006b3fa0() ; IF(unk60) ; VAR handle ; ASN handle = unk60->unk28 ; CALL DAT_0107c0a0.FUN_0078bd00(this, handle) ; ENDIF ; VAR e ; ASN e = unk98 ; IF(e) ; VAR s ; ASN s = &e->str ; VAR len ; ASN len = s->len ; IF((unsigned short)len == 0xffff) ; ASN len = (unsigned int)strlen(s->data) ; ELSE ; ASN len = (unsigned short)len ; ENDIF ; IF(len > 0) ; VAR ref ; ASN ref = s->v14(0, 
+ANCHOR /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: decode
+fn decode(data: &[u8]) -> Result<Self> {
+        let mut r = LoadBuffer::new(data);
+        let out = Self {
+            sound_form_id: r.read_u24be()?,
+        };
+        r.finish()?;
+        Ok(out)
+    }
+==========================================================================================
+VA 0063dfc0 truth=PASS sandwich=0 keys=c:removekey
+CANON ??1LBInt@f3m_0063dfc0@@QAE@XZ
+TRACE: SIG LBInt::~LBInt() ; CALL Clear() ; VAR key ; ASN key = (unsigned int)this ; CALL DAT_01075bd4.RemoveKey(&key)
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/b069/crates/fo3_gamebryo_core/src/b069_misc_a.rs :: hash_remove
+fn hash_remove() {
+        let mut t = HashTableBase { buckets: vec![None, None], nodes: vec![Some(HashNode { key: 4, next: Some(1) }), Some(HashNode { key: 6, next: None })], count: 2 };
+        t.buckets[0] = Some(0);
+        assert!(t.remove_key(&6));
+        assert_eq!(t.count, 1);
+        assert!(!t.remove_key(&99));
+        assert!(t.remove_key(&4));
+    }
+==========================================================================================
+VA 0050fd40 truth=MISMATCH sandwich=0 keys=c:unk100
+CANON ?FUN_0050fd40@f3w_50fd@f3m_0050fd40@@YA_NPAUActor50fd@12@PAUItem50fd@12@0PAN@Z
+TRACE: SIG bool FUN_0050fd40(Actor50fd* first,Item50fd* item,Actor50fd* second,double* result) ; ASN *result=0.0; ; IF(!first||!first->unk00->unk100(first)||!second) ; RET true ; ENDIF ; VAR a ; ASN a = first->unk1C ; VAR b ; ASN b = second->unk1C ; VAR valid ; ASN valid = 0 ; IF(item&&item->unk04==8) ; ASN valid=item; ; ENDIF ; IF(a&&b&&valid) ; VAR x ; ASN x = a->unk30.FUN_0044f6a0(valid,first==DAT_010
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/eval_b.rs :: eval_00513050
+fn eval_00513050(
+    actor: Option<&dyn T513050>,
+    target: usize,
+    log_enabled: bool,
+    log: &mut Vec<String>,
+    result: &mut f64,
+) -> bool {
+    *result = 0.0;
+    if let Some(a) = actor {
+        if a.unk100() {
+            if a.unk22c(0) && target == a.unk_b8() {
+                *result = 1.0;
+            }
+            if log_enabled {
+==========================================================================================
+VA 008b68b0 truth=MISMATCH sandwich=1 keys=c:interpolateposition
+CANON ?EvaluateFloatAtTime@BA3C6D0Interpolator@@QAE_NMPAXAAM@Z
+TRACE: SIG bool BA3C6D0Interpolator::EvaluateFloatAtTime(float fTime, void* pkInterpTarget, float& fValue) ; IF(!TimeHasChanged(fTime)) ; ASN fValue = m_fFloatValue ; IF(m_fFloatValue == INVALID_FLOAT) ; RET false ; RET true ; IF(m_spFloatData) ; VAR uiNumKeys ; VAR eType ; VAR ucSize ; VAR pkKeys ; ASN pkKeys = m_spFloatData->ComputePositionAtTime(uiNumKeys, eType, ucSize) ; IF(uiNumKeys > 0) ; ASN m_fF
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/b015/crates/fo3_gamebryo_core/src/b015_animation_interp.rs :: evaluate
+fn evaluate(
+        &mut self,
+        time: f32,
+        has_object: bool,
+        source: &mut dyn KeySource,
+        mut compose_object_rotation: impl FnMut([f32; 4], [f32; 4]) -> [f32; 4],
+        result: &mut TransformValue,
+    ) -> bool {
+        if self.always_update {
+            self.last_time = time;
+            *result = self.value;
+            return true;
+        }
+        if self.last_time == time {
+==========================================================================================
+VA 0050f2f0 truth=MISMATCH sandwich=0 keys=c:testbit
+CANON ?FUN_0050f2f0@@YA_NPAURef@c50f2f0@@PAUForm@2@HPAN@Z
+TRACE: SIG bool FUN_0050f2f0(c50f2f0::Ref* ref, c50f2f0::Form* form, int unused, double* result) ; IF(ref) ; ASN *result = 0.0; ; IF((ref->TestBit(11) && !c50f2f0::FUN_005170c0(ref)) || c50f2f0::FUN_00517070(ref)) ; ASN *result = 1.0; ; ENDIF ; ENDIF ; ELIF(form) ; ASN *result = form->flags04 & 1; ; ENDIF ; IF(c50f2f0::g_threadState50f2f0.showDebug250) ; CALL c50f2f0::FUN_006195d0(c50f2f0::DAT_00dd2140, 
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-420000b/crates/fo3_gamebryo_core/src/reatk_b1_420000b/b01b.rs :: form_can_apply
+fn form_can_apply(
+    target: u32,
+    form: &mut impl FormSeam,
+    target_seam: &mut impl TargetSeam,
+) -> bool {
+    if target == 0 {
+        return false;
+    }
+    let found = form.find_target(-1);
+    if found != target || target_seam.check() {
+        if !form.test_bit(1) {
+            return false;
+        }
+    }
+==========================================================================================
+VA 008a1b40 truth=MISMATCH sandwich=0 keys=c:gettime
+CANON ?GetKeyPosAtTime@@YA?AUP3@@MPAUPKey@@HIE@Z
+TRACE: SIG P3 __cdecl GetKeyPosAtTime(float time, PKey* keys, int type, unsigned int count, unsigned char size) ; IF(count) ; IF(time < keys->GetTime()) ; RET keys->GetPos() ; IF(time > keys->GetKeyAtIndex(count - 1, size)->GetTime()) ; RET keys->GetKeyAtIndex(count - 1, size)->GetPos() ; VAR lastIndex ; ASN lastIndex = 0 ; RET FUN_00a27490(time, keys, type, count, lastIndex, size) ; RET DAT_011f365c
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/B011/crates/fo3_gamebryo_core/src/b011_anim_blend.rs :: blend_transform_update
+fn blend_transform_update<I: BlendItem>(
+    items: &mut [I],
+    update_time: f32,
+    result: &mut TransformValue,
+) -> bool {
+    let mut translation_weight = 1.0f32;
+    let mut scale_weight = 1.0f32;
+    // 平行移動の初期値は原典の零点定数 (台帳上は定数参照のみ。RA 検証対象として STATUS に明記)。
+    let mut translation = [0.0f32; 3];
+    let mut rotation = QuatValue { x: 0.0, y: 0.0, z: 0.0, w: 0.0 };
+    let mut scale = 0.0f32;
+    let mut has_translation = false;
+    let mut has_rotation = false;
+    let mut has_scale = false;
+==========================================================================================
+VA 008ca0e0 truth=MISMATCH sandwich=0 keys=c:evaluatespline
+CANON ?EvaluateSpline@SplineWork@@QAE_NMPAXAAUSplineTransform@@@Z
+TRACE: SIG: bool SplineWork::EvaluateSpline(float time, void* unused, SplineTransform& output) (NiBSplineTransformInterpolator::Update); IF(lastTime == time) { ASN: output = transform; RET: transform.Valid() } ASN: ratio = (time - startTime) / (endTime - startTime); IF(translationHandle != 0xffff) { CALL: data->FUN_00a52550(ratio, values, 3, basis, translationHandle); ASN: transform.translation = SplineV
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/b044/crates/fo3_gamebryo_core/src/b044_bspline.rs :: evaluate_ratio
+fn evaluate_ratio() {
+        let mut s = BSplineTransformInterpolator { start_time: 0.0, end_time: 10.0, translation_handle: 1, ..Default::default() };
+        let sampler = |ratio: f32, _h: u32, _n: usize| vec![ratio * 10.0, ratio * 20.0, 0.0, 1.0];
+        let (ok, out) = s.evaluate_spline(5.0, &sampler);
+        assert!(ok);
+        assert_eq!(out.0, [5.0, 10.0, 0.0]);
+        assert_eq!(s.last_time, 5.0);
+    }
+==========================================================================================
+VA 009babf0 truth=PASS sandwich=0 keys=c:timermark
+CANON ?FUN_009babf0@f3m_009babf0@@YAPAXABUProcessInput@s9babf0@1@PAX111@Z
+TRACE: "SIG void* __cdecl FUN_009babf0(const s9babf0::ProcessInput& input, void* entry, void* agentData, void* sepNormal, void* output) ; VAR s9babf0 ; CALL timerMark(DAT_00e7ebec) ; VAR lShape ; ASN lShape = static_cast<const ListShape*>(input.m_bodyB->getShape()) ; VAR size ; ASN size = lShape->getNumChildShapes() ; CALL LocalBuffer<unsigned int> hitList(size + 1) ; VAR d ; ASN d = 0 ; FOR(int i = 0; i
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/b074/crates/fo3_gamebryo_core/src/b074_staging_b.rs :: run_vehicle_sync
+fn run_vehicle_sync<S: VehicleSyncSeams>(seams: &mut S, ai_count: i32, job_created: bool) -> Option<i32> {
+    seams.timer_mark("TtDoVehiclesSynchronously");
+    seams.vcall(0x1c, 0);
+    let size = seams.estimate_size(ai_count);
+    let mark = seams.allocator_mark();
+    seams.set_allocator_mark(mark + ((size + 0x7f) & !0x7f));
+    if !job_created {
+        return None;
+    }
+    seams.vcall(0x24, seams.world_flag());
+    seams.vcall(0x91a0, 0);
+    seams.vcall(0x0c, 0xb);
+    seams.vcall(0x51b0, 0);
+    seams.vcall(0x10, 0);
+==========================================================================================
+VA 0049dfc0 truth=PASS sandwich=0 keys=c:getnext
+CANON ?FUN_0049dfc0@Object@V@f3m_0049dfc0@@QAEXH@Z
+TRACE: SIG void Object::FUN_0049dfc0(int value) ; FOR(Ctl* p=GetControllers(); p; p=p->GetNext()) ; VAR a ; ASN a = DC3(&DAT_01091f0c,p) ; VAR b ; ASN b = DC3(&DAT_01091f6c,p) ; IF(a) ; CALL a->FUN_0049dec0(value) ; IF(b) ; CALL b->FUN_0049df50(value) ; ENDIF ; ENDIF ; ENDLOOP
+ANCHOR /home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/skin_partition.rs :: merge_count
+fn merge_count(&self, other: &SortedIndexList) -> u32 {
+        let mut iter = MergeIterator::new(self, other);
+        let mut count: u32 = 0;
+        while !iter.at_end() {
+            iter.get_next();
+            count += 1;
+        }
+        count
+    }

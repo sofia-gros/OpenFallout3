@@ -1,0 +1,24 @@
+# S2-VV-207 STATUS
+- Lane: VV-207, successor to VV-190/VV-206. Scope: f3blk_004e0000_o2.cpp mismatch rows, VA ascending first quarter, 73 rows VA 004e0100-004e7d80.
+- Method: NO whole-tree copy. Read draft module files individually, rewrite only needed functions into own crate ~/workspace/openfallout3/vv-207/crate (file granularity).
+- Binary md5 verified by self: cca1519163124089e768cfe336c416a5 (playercam-work/Fallout3.exe) — matches specified value.
+- Constant 004e5e40 verified by self: LE 000000e0c849c23f -> f64 0.1428767293691635 (python struct decode).
+- Stage: started 2026-12-08 16:09 JST. Reading canon + drafts.
+- Stage: canon/draft reading done. Spot-verified in canon text: 004e0100, 004e5e40, 004e6250, 004e6280, 004e65c0, 004e66f0, 004e6810 (extra-bit call is per-branch, predicate takes 0x400000), 004e7cb0, 004e7d80, 004e21b0. Other rows: my_rows.tsv canon summaries (VV-190 verified) + draft bodies.
+- Writing successor crate now.
+- Stage: successor crate written (~/workspace/openfallout3/vv-207/crate, 23 modules, 73 functions), tests written (69 tests, tests/fixes_a.rs, fixes_b.rs, fixes_c.rs).
+- Test runs (flock -w 1800 ~/workspace/.cargo-build.lock, CARGO_BUILD_JOBS=2, dedicated CARGO_TARGET_DIR=vv-207/target, toolchain 1.99.1 direct bin path because rustup shim has no default):
+  - Run 1: fixes_a 21/22 (own test bug: SCALE bits typo in test expectation, fixed), fixes_b/c not reached.
+  - Run 2: fixes_a 22/22, fixes_b 33/34 (own test bug: canon || short-circuit means self_file(0) is NOT called when 2nd file_check is false; test fixed to return true on 2nd check), fixes_c not reached.
+  - Run 3: fixes_a 22/22, fixes_b 34/34, fixes_c 12/13 (own test bug: first ref has count==0 so no mid pos call; expectation fixed, added 2nd ref).
+  - Final run (test-final.log): exit=0, 69 passed / 0 failed (22+34+13).
+- Mutant verification (small rewrites inside own crate only, restored after each):
+  - M1 dispatch_node: getter call replaced by global value (snapshot form) -> t004e0100 FAILED as required.
+  - M2 node_position: global store removed -> t004e7cb0 FAILED as required.
+  - M3 locked_dispatch: sub event drops arg -> t004e6280 FAILED as required.
+  - M4a convert_scaled constant last-digit change (0.14287672936916351): test passed — ineffective mutant, the decimal rounds to the identical f64 (bits unchanged, verified in python).
+  - M4b convert_scaled constant truncated (0.142876729369163, bits differ, verified in python) -> t004e5e40 FAILED as required.
+  - After all mutants: files restored, final full run green (above).
+- target dir deleted after tests.
+- Fixed: 72 rows. Hold: 1 row (004e4670, partial — see final report).
+- No ledger flip, no PC access, VV-190/VV-206 copied trees untouched (read-only reading of vm-drafts originals and f3_decomp canon only).

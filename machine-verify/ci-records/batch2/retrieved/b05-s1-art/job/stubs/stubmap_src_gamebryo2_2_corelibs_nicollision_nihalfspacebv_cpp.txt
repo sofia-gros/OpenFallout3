@@ -1,0 +1,32 @@
+F 0 0 ??0Plane_e9e@@QAE@XZ
+F 1 8 ??0Sphere72@@QAE@MABUVec72@@@Z
+F 2 0 ??1NiBoundingVolume@@UAE@XZ
+F 3 ? ??D@YA?AVSweepPoint@@MABV0@@Z
+F 4 4 ??HSweepPoint@@QBE?AV0@ABV0@@Z
+F 5 4 ?Allocate@P03MM@@QAEPAXI@Z
+F 6 0 ?CallConditionFunction@@YA_NMPAX000@Z
+F 7 0 ?FUN_00457910@NormalProxy@@QAEMXZ
+F 8 0 ?FUN_00a305b0@@YAHPADIPBDZZ
+F 9 0 ?FUN_00a69940@FUN_00a69940_Member@@QAEXXZ
+F 10 4 ?FUN_00a92660@Q@@QBE_NABU1@@Z
+F 11 0 ?FUN_00e9d2c0@@YA_NMABUHalf72@@ABUVec72@@ABUSphere72@@1AAMAAU2@_N44@Z
+F 12 8 ?FUN_00e9e680@FUN_00e9e700_Helper@@QAEPAUNiBoundingVolume@@ABUNiPoint3@@0@Z
+F 13 4 ?LinkObject@NiObject@fnv_00e9cb50@@UAEXAAUNiStream@2@@Z
+F 14 4 ?LoadBinary@NiPlane@fnv_00e9cb50@@QAEXAAUNiStream@2@@Z
+F 15 4 ?LoadBinary@NiPoint3@fnv_00e9cb50@@QAEXAAUNiStream@2@@Z
+F 16 0 ?NiMalloc@@YAPAXI@Z
+F 17 4 ?SaveBinary@NiBoundingVolume_SaveHelper@@QAEXAAUNiStream@@@Z
+F 18 4 ?SaveBinary@NiColor@@QAEXAAUNiStream@@@Z
+F 19 4 ?SaveBinary@NiSphere@@QAEXAAUNiStream@@@Z
+F 20 8 ?SetAt@E9E7D0StrArray@@QAEXIAAPAD@Z
+F 21 4 ?SetFromPlane@CloneNode@@QAEXPBUFUN_00a69940_Member@@@Z
+F 22 4 ?SetFromPlane@FUN_00e9e680@@QAEXABUPlane_e9e@@@Z
+F 23 4 ?SetSize@E9E7D0StrArray@@QAEXI@Z
+F 24 0 ?v00@FUN_00e9e680@@UAEXXZ
+F 25 0 _SetFromPlane
+D 1024 ?DAT_011a9478@@3UNiPoint3@@A
+D 2048 ?DAT_011f426c@@3UNiPoint3@@A
+D 3072 ?_NiPoint3_ZERO@@3UNiPoint3@@A
+D 4096 ?g_memoryManager@@3UP03MM@@A
+A bss 5120
+A tls 1024

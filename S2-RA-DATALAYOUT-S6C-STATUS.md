@@ -1,0 +1,80 @@
+# S2-RA-DATALAYOUT-S6C — STATUS (independent re-audit, in progress)
+
+Lane: S2-RA-DATALAYOUT-S6C (VM only, NO PC work). Read-only audit of DL-S6c draft commit 63eef6a (branch datalayout-s6c-draft, clone step2-scratch-datalayout-s6c-draft/work). Draft tree NOT modified.
+Authorization: owner go-ahead 2026-12-06 11:48 JST covers git/builds/tests on project worktrees; execution-risk notices on project output recorded and work continues.
+
+## Method (independent — lane's extractor/census NOT reused)
+- Own parser written from scratch in ~/workspace/openfallout3/ra-s6c-scratch/ (canon parse + MSVC-32 layout + globals census + PE section map), compared against the committed port manifest (filescope_staging_data.rs) parsed independently.
+- Coverage definition stated BEFORE counting: see census section below (filled before first count run).
+
+## Early findings (verified, own PE parse of Fallout3.exe, md5 cca1519163124089e768cfe336c416a5 ✓)
+- PE sections (mine): .text 0x401000–0xd9a5fd; .rdata 0xd9b000–0xf4567c; .data 0xf46000–0x117b79c (raw ends VA 0x106c800 → BSS tail above); .rsrc 0x117e000–0x1269b2c.
+- S021 spot proofs CONFIRMED: DAT_00f72598 bytes = float3 (1.0,0.0,0.0); DAT_00f73220 = four 1.0 floats.
+- VALUE-EXTRACTION BLOCKER spot-checks CORRECT: staging VAs 0x011f4380/0x011f4a38/0x011c5f00/0x01268590 land in .rsrc (resource bytes, not these globals); 0x01178278 (S022) and vtable VA 0x0109750c land in .data BSS tail (no raw bytes). Exhaustive per-global check still to run in census script.
+- HOLD SUSPECTS (to adjudicate in full): CSpeedTreeRT blocks (S022) held for `char unk14[0x1c]`-style hex-length arrays — plain constant expressions, determinable; A616E0Bucket (G345:210 m_buckets) IS defined in the same canon file (blk_00a60000_o2.cpp:745, `A616E0Entry* m_entries[0x2c9]; int m_uiItemCount;` → 2856 B) — in-file definition apparently missed by the lane's fixpoint.
+
+## Coverage definition (stated BEFORE counting)
+Per canon file (16 files fixed by the 12 rows in rows286.tsv): (a) STRUCT ELEMENTS = every field declarator of every struct/class/union block in the file that the row's ledger trace names or that a trace-named block needs (bases, template instantiations, nested types) — declarator forms counted: plain and comma-listed; arrays of any dimension with decimal/hex/identifier/scoped/constant-expression lengths (expressions EVALUATED using in-file #define/enum/const-int constants); function pointers; ::-scoped, template and elaborated (`class T*`) types; qualifier-prefixed (mutable/const/volatile stripped, __declspec(align(N)) applied incl. tail rounding); bitfields (same-type consecutive share allocation units); declarators after nested definitions; members of anonymous unions/structs WITH declarator (one slot) and declarator-less (members recursively in enclosing block). Layout = 32-bit MSVC: natural alignment, bases in declaration order at start, vptr first if polymorphic and no polymorphic base, bitfield unit sharing, tail rounding to struct alignment (incl. __declspec(align)). (b) GLOBALS = every extern declaration statement in the file (any nesting depth, incl. extern "C" blocks), each declarator counted once; VA from address-coded name else 0. (c) Landed = the committed manifest in filescope_staging_data.rs, parsed independently. Declared==landed and dropped==0 required; every element compared (offset/size/align/bits/array_len; global VA+declared type; init_bytes vs exe raw bytes where VA maps into .data/.rdata raw).
+
+## Census reconciliation (independent; my parser vs committed manifest vs canon text)
+- Landed totals verified by parsing filescope_staging_data.rs myself: 117 structs, 684 fields, 1,182 globals, 1 enum / 2 values — the lane's recorded counts are accurate as counts OF THE MANIFEST.
+- The lane's completeness claim (declared 684 = landed 684, dropped 0, 1,985 elements 0 differing) does NOT hold at element level:
+  - 1 of the 684 fields is a PHANTOM: hkMatrix3 (hkmatrix3.cpp) field `this` (type `*`, offset 48, size 4) leaked from the member function `transpose()` body (`(*this)(0,1)`) in the lane's own extractor output (extract_out.txt:1296). Canon block has exactly 3 fields. True canon field count for the selected blocks = 683, and hkMatrix3's true size is 48 (lane records 64).
+  - 18 globals named `g_<8hex>`/`g_unk<8hex>` in canon (files 7,8,9,12,13,15) are landed with va=0 and name blanked — the address element carried by the canon name is NOT landed. (Per file: G345:99 ×5, G345:101 ×5, G345:210 ×2, G345:410 ×1, S021:515 ×1, G349:409 ×4.)
+  - A few junk global entries with non-canon types harvested from usage casts: `) const float` / `) float` / `) const __m128` types and a name `f` entry (G083:6 ×4, G091:17 ×2, G345:99 file also has one va=0x11f42a0 type `` entry). These are extractor artifacts, not canon declarations; the same VAs also appear with correct types.
+  - 1 lane global with no declaration anywhere in canon: (VA 0x00ea72a0, type char) in S022:498's file.
+  - No trace-named global of any row is missing as an entry (all verified landed; g_kSettings_11f4600 / g_aspObjects_11f4514 / g_pkB58070Root landed as va=0/name-blanked entries identifiable only by type).
+- Globals init_bytes: EXHAUSTIVELY verified — every landed init_bytes string equals the exe's raw bytes at that VA, and every landed global whose VA maps into .data/.rdata raw carries bytes (0 bad, 0 missing). All other landed globals' VAs fall in .rsrc, .data BSS tail, .text or are va=0 — consistent with the blocker rule.
+- Enum verified: ELightingMethod { LIGHT_DYNAMIC=0, LIGHT_STATIC=1 } at f3blk_00ba0000_o2.cpp:21461 (nested in CSpeedTreeRT) = manifest ✓.
+- Bitfields: the selected canon blocks contain NO bitfield fields (0 landed, 0 in canon selection) — the bitfield coverage form is vacuous for this slice.
+- Systematic conventions (also present, not counted as defects per se, but they are NOT MSVC truth): empty blocks recorded size 0 (MSVC sizeof = 1) — ~20 structs; field/global type strings sometimes drop `const` (NiFixedString m_kHandle canon `const char*` → lane `char*`; BB5F0C0RTTI m_pcName/m_pBaseRTTI same); CD4AF0Matrix3 columns recorded as `float`[4] where canon declares `CD4AF0Vector4` (offsets/sizes identical); stand-in type blanking (by design).
+- One type element flatly wrong: SlotObject m_iObjectReferenceCount (G345:210) — canon `long` (blk_00a60000_o2.cpp:941), lane records `int` (same size, wrong type string).
+- Three mutually inconsistent vptr conventions in single structs: DeviceInterface (2 virtuals, no fields) lane 4/4 ✓MSVC; FUN_00aa09c0_base (virtual dtor only) lane 0/1 ✗ (MSVC 4/4); FUN_00a744a0 (no virtuals, no fields) lane 4/4 ✗ (canon block blk_00a80000_o2.cpp:51 has no data members; MSVC 1/1). Manager (G345:99, virtuals only) lane 4/4 ✓ verified against canon.
+
+## Spot proofs (all independently verified against canon text / exe bytes)
+- RagdollInstance_ce24: 48 B, offsets 0/4/6/8/20/32/44 ✓ (canon block read directly; my engine agrees; manifest agrees).
+- Pose32: 32 B / align 16 ✓ (`struct __declspec(align(16)) Pose32`, variant file:381; 8×4 B fields).
+- PoseCopy: 24 B ✓ (6×4 B fields, zero-diff).
+- Matrix43 (hkMatrix4, hkmatrix4.cpp): 64 B / align 16 ✓ (4× hkVector4 16 B; zero-diff). NOTE: the OTHER 64 B matrix in this slice, hkMatrix3 in hkmatrix3.cpp, is WRONG (see phantom above); hkMatrix3 in hkmatrix6.cpp is correctly 48 B.
+- Settings_a62: 68 B ✓ (canon `int m_ai[17]`, blk_00a60000_o2.cpp:1551-1553; manifest 'Settings' 68).
+- S021 init bytes: DAT_00f72598 = (1.0, 0.0, 0.0) float3 ✓; DAT_00f73220 = four 1.0 floats ✓ (own PE parse + float decode).
+
+## Hold adjudication
+- 56 offset-−1 fields (recount from manifest ✓ = lane's 56): ALL 56 are WRONGFUL holds. Every one is caused by an unevaluated array length in a `char name[...]` padding field of the SAME canon block — hex literals (0x1c/0xd/0x1a/0x3c/0x35/0x30…), a decimal (beforeLeafGeometry[8] landed, but its block-mate beforeComputed[0x45−0x10] failed), and one constant expression (0x45−0x10=53). All lengths are plain constant expressions in canon text; my engine computes every held field's offset/size. Correct values: the five 13-field CSpeedTreeRT blocks → size 160, offsets unk14@20(28), instanceRefCount@48, instanceOf@52, unk38@56(13), computed@69, unk46@70(26), frondGeometry@96, unk64@100(60); the 6-field block → 72; the 5-field block → 72 (beforeComputed@16(53), m_bTreeComputed@69); the 7-field block → 100; the 4-field block → 72; A616E0Pool m_buckets @0 size 19992.
+- 11 size-−1 structs (recount ✓): 10 WRONGFUL (9 CSpeedTreeRT as above; A616E0Pool → 19992: A616E0Bucket is defined in the SAME canon file, blk_00a60000_o2.cpp:745 — `A616E0Entry* m_entries[0x2c9]; int m_uiItemCount;` = 2856 B; pool = 7×2856). 1 DEFENSIBLE: the S022 Alloc with base `std::allocator<Outer>` — an STL type defined nowhere in the 16 canon files; its size is not provable from canon (MSVC's std::allocator is empty, but that is outside knowledge).
+- VALUE-EXTRACTION BLOCKER: CORRECT. Own PE section parse: staging VAs 0x011f4xxx–0x011f9xxx, 0x011c5fxx, 0x012685xx fall in .rsrc (0x0117e000–0x01269b2c; bytes there are resource data, not these globals); 0x0117xxxx (S022) and the vtable VAs 0x0109xxxx fall in the .data BSS tail (.data raw ends at VA 0x0106c800, virtual size extends to 0x0117b79c — no file bytes exist). No init value is extractable from the shipped exe for any of them; VA + declared type is all canon carries. The lane's bytes-landing rule (.data/.rdata raw only) was applied consistently (verified exhaustively, see above).
+- Out-of-scope-base caveat (not a −1 hold, but sizes not provable from the 16 files): G083:5's ReferenceObject (lane size 0) and RagdollInstance#1 (lane size 40) are computed with base hkReferencedObject = 0. hkReferencedObject is NOT defined in the 16 files; the whole-canon definition (f3blk_00560000_o2_2.cpp:1243: vptr + hkUint16 + hkInt16) gives 8 → true sizes 8 and 48 under whole-canon scope. The lane's STATUS does not name this convention.
+
+## Per-row verdicts (flip-eligible = every element landed AND correct)
+| row | verdict | grounds |
+|---|---|---|
+| G083:5 | FLIP-ELIGIBLE with caveat | All elements landed & verified (RagdollInstance_ce24 trace-exact). Caveat: ReferenceObject size 0 and RagdollInstance#1 size 40 rest on the unstated base=0 convention for hkReferencedObject (undefined in the 16 files; whole-canon value 8 → sizes 8/48). No −1 elements. |
+| G083:6 | NOT flip-eligible (minor defects, no holds) | Structs perfect (Pose32/PoseCopy verified). Globals contain 4 junk artifact entries (types `) const float` ×2, `) float`, name `f` type ``) that are not canon declarations. |
+| G091:17 | NOT flip-eligible | hkMatrix3 (hkmatrix3.cpp) contains the phantom field `this` and wrong size 64 (canon 48). Plus 2 junk global entries (`) const __m128`, type ``). Other 15 structs verified zero-diff. |
+| G345:99 | FLIP-ELIGIBLE with defects noted | No −1. Defects: 5 g_-address-coded globals with VA not landed; NiFixedString m_kHandle type drops `const`; empty-block size-0 convention (BSFadeNode, MemoryManager ×2). All trace-named globals landed; Manager 4/4 verified correct. |
+| G345:101 | FLIP-ELIGIBLE with defects noted | No −1. Same g_ VA-loss class ×5; MemoryManager size-0 convention. Landed globals are a strict subset of G345:99's (DRAFT2's "same extern set" wording is imprecise — the variant canon file declares fewer; nothing fabricated). |
+| G345:210 | NOT flip-eligible (partial hold, wrongful) | Held: A616E0Pool.m_buckets offset and A616E0Pool size — both determinable (19992; bucket 2856, in-file definition). Plus SlotObject field type wrong (`int` vs canon `long`), 2 g_ VA-losses. |
+| G345:308 | FLIP-ELIGIBLE with defects noted | No −1. Defects: FUN_00a744a0 size 4/4 vs canon no-data-member block (MSVC 1/1); empty-block size-0 convention (NiBound, FUN_00a87900_class, FUN_00a8a5f0_class). Trace-named globals all landed. |
+| G345:349 | FLIP-ELIGIBLE with defects noted | No −1. Defects: FUN_00aa09c0_base size 0/1 vs MSVC vptr 4/4 (inconsistent with DeviceInterface 4/4 in the same row); MemoryManager size-0 convention. Settings holder globals landed (Settings_a62 68 B verified in G345:210's file). |
+| G345:410 | FLIP-ELIGIBLE with defects noted | No −1. Defects: 1 g_ VA-loss; BB5F0C0RTTI type strings drop `const` ×2; empty-block size-0 convention ×4. Trace-named globals all landed (g_pkB58070Root as va=0/blanked-name entry). |
+| S021:515 | FLIP-ELIGIBLE | No −1; structs zero-diff (ArrowPoint float x/y/z verified — an apparent diff was my parser's artifact); init bytes exhaustively verified incl. the two trace spot proofs; 1 g_ VA-loss noted. |
+| S022:498 | NOT flip-eligible (partial hold, wrongful) | 55 of 56 held fields and 10 of 11 held struct sizes are in this row — all determinable from canon text (values in Hold adjudication). Only the Alloc/`std::allocator<Outer>` size −1 is a defensible hold. Plus 1 undeclared lane global (0x00ea72a0). Enum verified. |
+| G349:409 | FLIP-ELIGIBLE with defects noted | No −1. All 8 trace-named globals landed with VA+type. Defects: 4 g_-address-coded VA-losses; hkReferencedObject size-0 convention. Globals census residuals vs my scan are dominated by name-blanking/keying classes (itemized in scratch report), no trace-named omission found. |
+
+Rows flip-eligible (with caveats/defects as noted): G083:5, G345:99, G345:101, G345:308, G345:349, G345:410, S021:515, G349:409 (8).
+Rows NOT flip-eligible: G083:6 (junk global entries), G091:17 (phantom field + wrong hkMatrix3 size), G345:210 (wrongful hold ×2 elements + wrong type), S022:498 (wrongful holds ×65 elements).
+
+## Progress
+- [x] Draft STATUS (DRAFT2) read; commit 63eef6a verified present, tree clean.
+- [x] Coverage definition stated; canon file list fixed from rows286.tsv (16 files).
+- [x] Independent census run (own parser, ra-s6c-scratch/mycensus.py + report.json): 116/117 landed structs matched to canon blocks by field-name sequence (the 1 unmatched = a duplicate-name CSpeedTreeRT pairing ambiguity, resolved manually — 31-field block, my size 160 = lane 160 ✓).
+- [x] Element verification: all landed init_bytes verified against exe raw bytes (0 bad, 0 missing); trace-named globals for G083:5/G345:99/210/308/349/410/S022:498/G349:409 all landed as entries.
+- [x] Spot proofs: RagdollInstance_ce24 ✓, Pose32 ✓, PoseCopy ✓, hkMatrix4/Matrix43 ✓, Settings_a62 ✓ (all zero-diff in my engine + canon text read directly).
+- [x] Hold adjudication complete (below).
+- [ ] Scoped tests re-run: NOT independently reproduced — environment-blocked. Three attempts to run `cargo test -p fo3_physics` (flock, CARGO_BUILD_JOBS=2, private CARGO_TARGET_DIR): (1) cargo could not execute `rustc` (toolchain bin not on PATH in that invocation); (2)+(3) with PATH fixed, cargo aborted with `Disk quota exceeded (os error 122)` creating its target temp dir — the home filesystem is over quota for new writes (even a 0-byte `touch` in ~ fails with EDQUOT, while `df` shows 44G free: a user/group quota, exhausted by the fleet's accumulated build trees). No test failure was observed; the lane's reported 47/0 (44 lib + 1 + 2) stands as the LANE's claim, unverified by me. NOTE: the lane's manifest test diffs the manifest against the lane's own extractor output, so it cannot catch extractor-level errors (the phantom `this` field and the unevaluated array lengths pass it by construction). Re-run once quota frees: PATH must include ~/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin.
+- [ ] Independent census: declared vs landed, dropped count.
+- [ ] Element verification (offsets/sizes/aligns/bit widths, global VAs + types).
+- [ ] Trace-exact spot proofs (RagdollInstance_ce24, Pose32, PoseCopy, Matrix43, Settings_a62, S021 init bytes).
+- [ ] Hold adjudication: 56 offset-−1 fields, 11 size-−1 structs, VALUE-EXTRACTION BLOCKER.
+- [ ] Per-row flip-eligibility verdicts (12 rows).
+- [ ] Scoped tests re-run (fo3_physics, flock, private target dir) — BLOCKED by filesystem quota (EDQUOT on any new write under ~), see item above; no test failure observed.

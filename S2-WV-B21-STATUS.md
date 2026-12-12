@@ -1,0 +1,21 @@
+# S2-WV-B21-STATUS — WV-B21 下書き専任レーン（canon: src/staging/blk_00c40000_od.cpp）
+
+- 候補: 223 行（ledger-G347 由来。VA 付き 154 行＋VA なし 69 行＝データ差異1＋関数行68）
+- 既着地照合（全 step2-scratch-*/drafted.tsv、vm-drafts 全クローン git log、STEP2-STATUS・S2-*-STATUS）: **実際に下書き着地済みの行は 0 件**。STATUS 言及のみの6行は下記「事前分類」として記録し、対象に含める。
+- 事前分類（他レーンの既存裁定、下書き前の記録）:
+  - 00c430d0: LOADSAVE-T2-3 の RA で coverage-gap MARKER 行（.rdata データ／関数途中）と確認済み → named hold 予定
+  - 00c45380 / 00c5ae70 / 00c5cd20: MECH-SHORT-3 で OUT-BOUNDARY（大きな本文の断片、完全な関数ではない）と分類済み → named hold 予定
+  - 00c5cfd0: MECH-SHORT-3 で EXCL-NAME（正典に grounded な同定なし）と分類済み → named hold 予定
+  - 00c5e830: MECH-SHORT-3 で OUT-CALL（callee 未モデル化の短い thunk）と分類済み。正典本文があれば下書き可否を本文で判断する
+- 確定対象: 223 行（step2-scratch-wv-b21/targets.tsv）
+- 正文回収完了: 223/223（VA行154は @fnv マーカー抽出、0063d470 は CallStoredCallback を名前で抽出。VAなし関数行68はシンボル名で同定・抽出。line392 はファイルスコープデータ行）
+- 下書き開始。
+- 下書き進行: 53 件着地（b21a 35 + b21b 18）、scratch テスト 8 passed。残り 171 件。
+- 下書き進行: 122 件着地（b21c 33 + b21d 36 を追加）、scratch テスト 15 passed。残り 102 件。
+- 下書き進行: 156 件着地（b21e 34 を追加）、scratch テスト 20 passed。残り 68 件（うち事前分類 hold 6 件＋データ行 1 件を含む）。
+- 下書き進行: 175 件着地（b21f 19 を追加）、scratch テスト 24 passed。残り 49 件（うち確定 hold 7 件）。
+- 下書き完了: 181 件（b21a–b21g）。残り 42 件は全て named hold として holds.tsv に理由付きで記録（うち事前裁定 7 件: line392 データ行、00c430d0 マーカー行、OUT-BOUNDARY 3、EXCL-NAME 1、OUT-CALL 1）。検算: 候補 223 ＝ 既着地 0 ＋ 対象 223／対象 223 ＝ 下書き 181 ＋ hold 42 ✓。禁止識別子 grep = 0。
+- FIN配置: コミット 7694e56（b21a–b21g の 7 モジュールを fo3_gamebryo_core へバイト同一コピー、cmp 全件一致、lib.rs 登録、git add はファイル名明示）。
+- スコープテスト（1回）: fo3_gamebryo_core 1040 passed / 0 failed。private target 削除済み、クローン clean 確認済み。
+- 波完了（Window 133）: 対象 223 件全てが下書き 181 か named hold 42 のいずれかに処置済み。
+- 件数検算（Window 134）: 候補 223 ＝ 既着地 0 ＋ 対象 223 ✓／対象 223 ＝ 下書き 181 ＋ named hold 42 ✓（差異なし。drafted.tsv のヘッダ行を件数から除外して実測）。

@@ -1,0 +1,90 @@
+=== ROOT A:\Project\openfo3-int6
+HEAD 417d80bcb03b6c9fce3ddf5c778576a362474e5e
+BRANCH port/int-20261205
+CHK crates\fo3_gamebryo_core\src\nextwave_b007_b.rs id=dispatch_shape exists=False
+CHK crates\fo3_gamebryo_core\src\b001_staging_logic.rs id=destroy_by_type exists=False
+ID dispatch_shape gitgrep_hits=0
+ID destroy_by_type gitgrep_hits=0
+ID nextwave_b007_b gitgrep_hits=0
+ID b001_staging_logic gitgrep_hits=0
+ID wide_path_carries_all_five_operands_in_order gitgrep_hits=0
+ID destroy_dispatch gitgrep_hits=0
+VIEWER-REF gitgrep_hits=0
+=== ROOT A:\Project\openfo3-integrate
+HEAD deff21b2d0eff73e4ac9a127ed972b13bc251a85
+BRANCH integrate
+CHK crates\fo3_gamebryo_core\src\nextwave_b007_b.rs id=dispatch_shape exists=True len=14284 sha=DF0862723B7F220BFB1361D335A31ADBC062EEA27D2896B5CFB122C82FE10B36
+CHK crates\fo3_gamebryo_core\src\b001_staging_logic.rs id=destroy_by_type exists=True len=15740 sha=B48135F9DB5B66E94F9D3076F1936312060FFCBB9958AB1194BC170AB7EE3067
+ID dispatch_shape gitgrep_hits=3
+  IDLINE crates/fo3_gamebryo_core/src/nextwave_b007_b.rs:332:pub fn dispatch_shape<Wide, Narrow>(
+  IDLINE crates/fo3_gamebryo_core/src/nextwave_b007_b.rs:360:        dispatch_shape(
+  IDLINE crates/fo3_gamebryo_core/src/nextwave_b007_b.rs:379:        dispatch_shape(
+ID destroy_by_type gitgrep_hits=2
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic.rs:72:pub fn destroy_by_type<MemberDestroy, TemporaryFirst, TemporarySecond>(
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic.rs:330:            destroy_by_type(
+ID nextwave_b007_b gitgrep_hits=2
+  IDLINE crates/fo3_gamebryo_core/src/lib.rs:400:pub mod nextwave_b007_b;
+  IDLINE crates/fo3_gamebryo_core/src/nextwave_b007_tests.rs:6:    use crate::nextwave_b007_b::*;
+ID b001_staging_logic gitgrep_hits=3
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic2.rs:345:#[path = "b001_staging_logic2_tests.rs"]
+  IDLINE crates/fo3_gamebryo_core/src/lib.rs:407:pub mod b001_staging_logic;
+  IDLINE crates/fo3_gamebryo_core/src/lib.rs:408:pub mod b001_staging_logic2;
+ID wide_path_carries_all_five_operands_in_order gitgrep_hits=1
+  IDLINE crates/fo3_gamebryo_core/src/nextwave_b007_b.rs:356:    fn wide_path_carries_all_five_operands_in_order() {
+ID destroy_dispatch gitgrep_hits=1
+  IDLINE crates/fo3_gamebryo_core/src/b001_staging_logic.rs:319:    fn destroy_dispatch() {
+VIEWER-REF gitgrep_hits=0
+INT6 STATUS BEGIN
+?? int31-base-combat-names.txt
+?? int31-base-core-names.txt
+?? int31-m1-core-names.txt
+?? int31-m2-combat-names.txt
+?? int31-m2-core-names.txt
+?? int32-base-core-names.txt
+?? int32-base-list-raw.txt
+?? int32-m1-core-names.txt
+?? int32-m2-core-names.txt
+?? int33-base-core-log.txt
+?? int33-base-core-names.txt
+?? int33-full-log.txt
+?? int33-m1-core-log.txt
+?? int33-m1-core-names.txt
+?? int35-base-fo3_bsa.txt
+?? int35-base-fo3_combat.txt
+?? int35-base-fo3_esm.txt
+?? int35-base-fo3_gamebryo_core.txt
+?? int35-base-fo3_navigation.txt
+?? int35-base-fo3_nif.txt
+?? int35-base-fo3_physics.txt
+?? int35-base-fo3_render.txt
+?? int35-base-fo3_save.txt
+?? int35-base-fo3_script.txt
+?? int35-base-fo3_testbed.txt
+?? int35-base-fo3_ui.txt
+?? int35-base-fo3_vfs.txt
+?? int35-base-fo3_viewer.txt
+?? int35-full-log.txt
+?? int35-post-fo3_bsa.txt
+?? int35-post-fo3_combat.txt
+?? int35-post-fo3_esm.txt
+?? int35-post-fo3_gamebryo_core.txt
+?? int35-post-fo3_navigation.txt
+?? int35-post-fo3_nif.txt
+?? int35-post-fo3_physics.txt
+?? int35-post-fo3_render.txt
+?? int35-post-fo3_save.txt
+?? int35-post-fo3_script.txt
+?? int35-post-fo3_testbed.txt
+?? int35-post-fo3_ui.txt
+?? int35-post-fo3_vfs.txt
+?? int35-post-fo3_viewer.txt
+?? int35-w75-fo3_combat.txt
+?? int35-w75-fo3_ui.txt
+?? target-int31/
+?? target-int32/
+?? target-int33/
+?? target-int40/
+?? target-int40fin/
+?? target-int41/
+INT6 STATUS END
+EXE len=10957312 sha=3B72F138D7AAC8AD992DD52F64DD2E7E220082A7872E9DDCC84F704B100EC25C

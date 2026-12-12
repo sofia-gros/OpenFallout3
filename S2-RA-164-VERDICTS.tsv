@@ -1,0 +1,31 @@
+VA	part	verdict	reason
+00616010	07	PASS	バイナリ自前確認: 0x616044 fildl+0x616049 符号なし補正 fadds(0xdb5744=4294967296.0f)→0x61604f fmull qword 0xdb8d70=4096.0→float狭化して call 0x615ea0 実呼出。実装 (word as f64*4096.0) as f32 + square_distance 実呼出と一致。falloff式も一致
+00616260	07	PASS	world取得をgrid判定前に分離・resolveは全in-rangeセルで無条件・entry_flag&&accept短絡順・mark/finalise/clear順序が正典と一致
+00616800	07	PASS	preserve分岐(FUN_00613cc0相当)と通常分岐が別seamに分離され、free+消去は通常分岐のみ・第2/第3も別seam・末尾active消去まで正典と一致
+006177d0	07	PASS	`|| true`除去。buffer存在(Option)条件で、空でも分岐する意味論が正典のポインタ非null条件と一致。widget再読・target/text分岐順序も一致(text null時の正典memmoveはクラッシュ域として除外)
+00617900	07	PASS	shown: Option追加で target&&shown&&append(shown) の短絡順が復元。shown null時はdone=true経路・nextChar更新は全経路で実行・tick再取得回数も一致
+00616b30	08	PASS	00616260と同型にworld先行取得・GetGrid分離・resolve無条件化・flag&&accept&&cell_test の3段短絡順が正典と一致
+00617520	08	PASS	dirty時 refresh が FUN_00613450→FUN_00611e70 相当の2 seam 順序呼出に分離。TLS guard 37・level分岐・create/deleteも一致
+00619660	09	PASS	fetch(1)がstate判定用とrefresh受信者用で実際に2回呼ばれる形に復元。fetch(0)・notify(3,0)も一致(fetch(1) null時の正典derefはクラッシュ域として除外)
+006196b0	09	PASS	同上: fetch(1) 2回(count<=0判定+refresh受信者)・notify(3)一致
+0061a350	10	PASS	nameは100バイト零クリア固定バッファ+len読取でNUL終端意味論を復元(len>100は正典側バッファ溢れ=UB/クラッシュ域)。hud_tagがhud tile seam第1引数として実際に渡され、両tile呼出にtrueフラグ追加済み。読取順・クランプ位置も一致
+0061ad30	10	PASS	Update本体がインライン実装され、extra存在時のみ 0xfa3→0x1779 getter短絡評価でflag設定。タグ書込(0x1779,1.0)・子0x6e/0x6f取得順も一致(set_tag seamの第3引数trueは定数として吸収)
+0061b1f0	10	PASS	arg2分岐が no-arg呼出→引数2呼出の2 seamに分離。他の振付(fetch順・open test・anim順・1035.0タグ=f32 0xe03558実測一致)も一致
+00614d00	11	PASS	3ラベルへ別書式で (size,x,y,x+size-1,y+size-1) を書込みcontroller呼出を末尾に追加。書式文字列は自前PE照合で一致(0xe02fa4/0xe02f74/0xe02f3c)。disabled時は3ポインタ消去のみで書式・呼出なし
+0061c4f0	11	PASS	menu getterが存在判定とstate24読取で2回評価される形に分離。flag順序(c6→0x3eb,c5→0x3ea,e6→0x40b,da→0x3ff)とactive gate再評価も一致(2回目null時の正典derefはクラッシュ域として除外)
+0061ccb0	11	PASS	被呼出0x475550を自前逆アセンブルで確認: 両辺strlen+ネストループ+両辺tolower(call 0xc00b52)による大小無視部分文字列検索であり、実装のcontains_case_insensitiveと一致(to_ascii_lowercaseはCロケールtolowerとASCII/非ASCIIとも等価)。表選択・"<NOT BOUND>"(0xf6561c→実測)・"pull "/"push "(0xf65610/0xf65604→実測+"%s %s")も一致。full半分は key_name_full として分離実装されている点のみ注記
+0061ce40	11	PASS	ゲート述語のみ→fetch(0)/fetch(1)評価+fetch(1)再取得してprintへ転送する手続きに復元。fetch回数(0:1回,1:2回)と短絡順が正典と一致(varargsはseam転送)
+0061cef0	11	PASS	dispatch seamへpayloadが渡され message.value格納相当が復元。name 260バイトコピー近似はRA-162時点の評価どおり本行の判定対象外とした(実装は259文字takeで、バイト単位切捨てとの差は非ASCII名でのみ現れる点は注記)
+0061d6a0	11	PASS	冒頭に初期化呼出FUN_00403080相当のinit seamを正典位置(値読取前)に追加。2段走査(28件・+4ワード比較)も一致
+0061d750	11	PASS	初期化呼出追加(バイナリ0x61d7df call 0x403080を自前確認)。'f'分岐quirk: バイナリ0x61d8e3 flds→0x61d8e8 fstpl qword でdouble化を確認し、実装は double bits下位32bitをi32として整形する形で一致。"%i"(0xdc0cdc)・":LANGUAGE"(0xe03650)・"&true;"/"&false;"も自前実測一致
+0061e450	11	PASS	末尾 head=0 代入を追加。free回数(末尾以降ノード+head)も一致
+0061ea70	11	PASS	バイナリ自前確認: 0x61eab3 fdivs(分母はdword格納済みfloat)で int→float変換のfloat除算。実装 numerator as f32 / denominator と一致。denominator側((second/first)をf64で*1280.0=0xe03440実測→float格納)も一致
+0061ed70	11	PASS	payloadをbits8-31へ格納((payload&0xffffff)<<8、下位8bit保存)に修正され 0061ec20 の読取配置(>>8)と整合。control bits2-7・blocked bit1読取・active格納も正典宣言と一致
+0061f420	11	PASS	rをfloat格納してから s=r*0.5 をf64で計算する形に修正され、正典の格納点と一致。960.0(0xe03784)自前実測一致
+0061f8c0	11	MISMATCH	本体全体の構造(ゲート連鎖・TLS guard 13・device 2種読取・speed計算・0xfad tag の y書込・pos/display再計算・node update呼出・呼出順序)は復元されたが、演算精度が不一致: バイナリでは speed が fdivl qword 20.0(0x61fa3a, 0xdce558=20.0f64)、クランプ a が fimull→fdivl qword 1280.0(0x61fac0)→fmuls→fadds→fstps 1回のみ、b が fdivl qword 960.0(0x61fb4d, 0xe033d8=960.0f64)かつ v.z を fstpl でdouble保持する等、式全体を通してから1回だけfloatへ狭めるのに対し、実装は speed・a・b・display の全演算を f32 逐次丸めで計算しており丸め点が異なる(0061ea70/0061f420と同種の精度不一致)。y書込の -0.008 定数(0xe037e8 f64、値はf32と同値)自体は一致
+00619e50	12	PASS	内蔵stateへのポインタをハンドル(Option<usize>)で返却する形に復元し、ポインタ同一性・対象stateの識別が保持される。active gateも一致
+00619e70	12	PASS	(char*)p+0x178 ポインタを base+0x178 として返却する形に復元。enabled gateも一致
+0061b570	12	PASS	(1) open test第2引数が arg2?0xb:0 に復元 (2) create結果がnullならタグ/2 routineブロックを抑止 (3) 末尾sub第2呼出の引数が1に復元。1003.0タグ(f32 0xe03560自前実測)・else側早期return・末尾sub順序も一致
+0061ba60	12	PASS	global byte分岐が alloc→form保存→init(f->unk2c)→登録の4 seamに分離され順序どおり呼出。lookup/zero_call(0)/true返却も一致(f null時の正典derefはクラッシュ域として除外)
+0061bb30	12	PASS	void*ポインタと*direct出力を返却する形に復元(direct=false先行書込→direct分岐でtrue+routine返値、stream分岐でreader差替結果)。分岐構造・引数定数も一致(返値0はSome(0)として値保持される点のみ注記)
+0061dc50	12	PASS	trait引数が内側呼出へ転送される形に復元: set(trait, (float)value, true) が正典 FUN_00bee190(trait,(float)value,true) と一致

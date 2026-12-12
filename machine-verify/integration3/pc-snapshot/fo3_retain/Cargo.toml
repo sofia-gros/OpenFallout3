@@ -1,0 +1,4 @@
+[package]
+name = "fo3_retain"
+version = "0.0.0"
+edition = "2021"

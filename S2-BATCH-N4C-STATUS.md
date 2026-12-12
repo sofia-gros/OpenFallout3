@@ -1,0 +1,23 @@
+# S2-BATCH-N4C — snapshot-test + ledger flip
+- Started: 2026-12-06 05:55 JST (dispatch)
+- Commit under test: ee9a7dc642d7a5924f81fe4e5ecd6fba3424d7b7 (PC worktree A:\Project\openfo3-s2-w101, branch port/s2-w101)
+- Expected archive SHA-256 (zip): 5d8589725dde3987c88e053aff552aa2770d73d7b4acfad6719142856c216248
+- Expected blobs: bs_scrap_array_dtors.rs d06288710a16e00fe9bba92aaec7b7d5ff67e707; lib.rs 521e5b19f0ecb21a4e6d7c20d834fc5bb89ff442
+- Expected tests: cargo test -p fo3_gamebryo_core = 570 passed / 0 failed
+- Stage: INIT — pre-checks (RA gate, FROM counts, rows)
+- Pre-checks DONE: FROM total=5878, S020=31, G014=18 (match coordinator). All 5 rows: field1==VA, field5==関数がない未実装 verified.
+- UNPROVEN-MARKER GATE: PASS — no unproven/not-element-proven/spot-check markers on the 5 rows; only the 3 coordinator-accepted in-principle pin limits (RA-confirmed against binary) plus the standard SEH-prologue-not-modelled note (no element-trace effect, sibling precedent) — non-blocking.
+- Stage: SNAPSHOT — creating git archive on PC
+- Snapshot: PC git archive (zip) of ee9a7dc created, scp transferred (inline quoted options), waited for completion. PC SHA-256 = VM SHA-256 = 5d8589725dde3987c88e053aff552aa2770d73d7b4acfad6719142856c216248 — MATCH expected exactly. Size 7894879.
+- Extracted; all mtimes reset to now.
+- Blob checks: LF-normalized git hash-object bs_scrap_array_dtors.rs = d06288710a16e00fe9bba92aaec7b7d5ff67e707 MATCH; lib.rs = 521e5b19f0ecb21a4e6d7c20d834fc5bb89ff442 MATCH.
+- Stage: VM TESTS running
+- VM tests: cargo test -p fo3_gamebryo_core EXIT 0 — 570 passed / 0 failed exactly (doc-tests 0/0). Log: step2-scratch-batch-n4c/test.log
+- Stage: FLIPS
+- Flips DONE (backups <name>.bak-batch-n4c per ledger; field1==VA and field5==関数がない未実装 re-verified at edit time for every row; only field 5 set to 合格):
+  - ledger-S020.tsv:157 VA 007a9ed0, :159 VA 007a9f90, :167 VA 007aa270 (S020 31→34)
+  - ledger-G014.tsv:5 VA 005e0120, :234 VA 005f38c0 (G014 18→20)
+- Post-flip proof: full census over all 435 ledgers = 5,883 exactly (FROM 5,878; no N4-A/N4-B flips had landed). Programmatic diff vs backups: exactly the 5 lines changed, differing field index == [4] only, all other fields byte-identical, line counts unchanged (S020 431, G014 372).
+- Snapshot target dir + extracted src cleaned up; archive + test.log kept in step2-scratch-batch-n4c/.
+- STEP2-STATUS.md not edited (coordinator records landing).
+- Stage: COMPLETE — PASS

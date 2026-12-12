@@ -1,0 +1,162 @@
+
+/home/hatch/workspace/openfallout3/work/p3/Fallout3.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+0061fef0 <.text+0x21eef0>:
+  61fef0:	6a ff                	push   $0xffffffff
+  61fef2:	68 1e 3c c6 00       	push   $0xc63c1e
+  61fef7:	64 a1 00 00 00 00    	mov    %fs:0x0,%eax
+  61fefd:	50                   	push   %eax
+  61fefe:	83 ec 54             	sub    $0x54,%esp
+  61ff01:	53                   	push   %ebx
+  61ff02:	55                   	push   %ebp
+  61ff03:	56                   	push   %esi
+  61ff04:	57                   	push   %edi
+  61ff05:	a1 70 ab 06 01       	mov    0x106ab70,%eax
+  61ff0a:	33 c4                	xor    %esp,%eax
+  61ff0c:	50                   	push   %eax
+  61ff0d:	8d 44 24 68          	lea    0x68(%esp),%eax
+  61ff11:	64 a3 00 00 00 00    	mov    %eax,%fs:0x0
+  61ff17:	8b e9                	mov    %ecx,%ebp
+  61ff19:	a1 f4 9a 17 01       	mov    0x1179af4,%eax
+  61ff1e:	64 8b 0d 2c 00 00 00 	mov    %fs:0x2c,%ecx
+  61ff25:	8b 04 81             	mov    (%ecx,%eax,4),%eax
+  61ff28:	8b 90 98 02 00 00    	mov    0x298(%eax),%edx
+  61ff2e:	89 44 24 18          	mov    %eax,0x18(%esp)
+  61ff32:	89 54 24 14          	mov    %edx,0x14(%esp)
+  61ff36:	c7 80 98 02 00 00 0d 	movl   $0xd,0x298(%eax)
+  61ff3d:	00 00 00 
+  61ff40:	8b 5c 24 78          	mov    0x78(%esp),%ebx
+  61ff44:	85 db                	test   %ebx,%ebx
+  61ff46:	c7 44 24 70 00 00 00 	movl   $0x0,0x70(%esp)
+  61ff4d:	00 
+  61ff4e:	75 33                	jne    0x61ff83
+  61ff50:	68 c0 00 00 00       	push   $0xc0
+  61ff55:	e8 36 ec 27 00       	call   0x89eb90
+  61ff5a:	83 c4 04             	add    $0x4,%esp
+  61ff5d:	89 44 24 78          	mov    %eax,0x78(%esp)
+  61ff61:	85 c0                	test   %eax,%eax
+  61ff63:	c6 44 24 70 01       	movb   $0x1,0x70(%esp)
+  61ff68:	74 10                	je     0x61ff7a
+  61ff6a:	8b 4c 24 7c          	mov    0x7c(%esp),%ecx
+  61ff6e:	53                   	push   %ebx
+  61ff6f:	53                   	push   %ebx
+  61ff70:	51                   	push   %ecx
+  61ff71:	8b c8                	mov    %eax,%ecx
+  61ff73:	e8 78 f4 0c 00       	call   0x6ef3f0
+  61ff78:	eb 02                	jmp    0x61ff7c
+  61ff7a:	33 c0                	xor    %eax,%eax
+  61ff7c:	c6 44 24 70 00       	movb   $0x0,0x70(%esp)
+  61ff81:	8b d8                	mov    %eax,%ebx
+  61ff83:	d9 ee                	fldz
+  61ff85:	8b 8b ac 00 00 00    	mov    0xac(%ebx),%ecx
+  61ff8b:	a1 48 f0 08 01       	mov    0x108f048,%eax
+  61ff90:	d9 54 24 44          	fsts   0x44(%esp)
+  61ff94:	d9 54 24 48          	fsts   0x48(%esp)
+  61ff98:	8d 79 34             	lea    0x34(%ecx),%edi
+  61ff9b:	d9 e8                	fld1
+  61ff9d:	b9 09 00 00 00       	mov    $0x9,%ecx
+  61ffa2:	d9 54 24 4c          	fsts   0x4c(%esp)
+  61ffa6:	8d 74 24 44          	lea    0x44(%esp),%esi
+  61ffaa:	d9 54 24 50          	fsts   0x50(%esp)
+  61ffae:	89 44 24 78          	mov    %eax,0x78(%esp)
+  61ffb2:	d9 5c 24 60          	fstps  0x60(%esp)
+  61ffb6:	d9 54 24 54          	fsts   0x54(%esp)
+  61ffba:	d9 54 24 58          	fsts   0x58(%esp)
+  61ffbe:	d9 54 24 5c          	fsts   0x5c(%esp)
+  61ffc2:	d9 5c 24 64          	fstps  0x64(%esp)
+  61ffc6:	f3 a5                	rep movsl %ds:(%esi),%es:(%edi)
+  61ffc8:	8b 10                	mov    (%eax),%edx
+  61ffca:	8b c8                	mov    %eax,%ecx
+  61ffcc:	8b 82 c8 00 00 00    	mov    0xc8(%edx),%eax
+  61ffd2:	ff d0                	call   *%eax
+  61ffd4:	85 c0                	test   %eax,%eax
+  61ffd6:	75 04                	jne    0x61ffdc
+  61ffd8:	33 f6                	xor    %esi,%esi
+  61ffda:	eb 19                	jmp    0x61fff5
+  61ffdc:	8b 10                	mov    (%eax),%edx
+  61ffde:	8b c8                	mov    %eax,%ecx
+  61ffe0:	8b 82 b0 00 00 00    	mov    0xb0(%edx),%eax
+  61ffe6:	6a 00                	push   $0x0
+  61ffe8:	ff d0                	call   *%eax
+  61ffea:	85 c0                	test   %eax,%eax
+  61ffec:	75 04                	jne    0x61fff2
+  61ffee:	33 f6                	xor    %esi,%esi
+  61fff0:	eb 03                	jmp    0x61fff5
+  61fff2:	8b 70 08             	mov    0x8(%eax),%esi
+  61fff5:	8b 4c 24 78          	mov    0x78(%esp),%ecx
+  61fff9:	8b 11                	mov    (%ecx),%edx
+  61fffb:	8b 82 c8 00 00 00    	mov    0xc8(%edx),%eax
+  620001:	ff d0                	call   *%eax
+  620003:	85 c0                	test   %eax,%eax
+  620005:	74 15                	je     0x62001c
+  620007:	8b 10                	mov    (%eax),%edx
+  620009:	8b c8                	mov    %eax,%ecx
+  62000b:	8b 82 b0 00 00 00    	mov    0xb0(%edx),%eax
+  620011:	6a 00                	push   $0x0
+  620013:	ff d0                	call   *%eax
+  620015:	85 c0                	test   %eax,%eax
+  620017:	74 03                	je     0x62001c
+  620019:	8b 40 0c             	mov    0xc(%eax),%eax
+  62001c:	85 f6                	test   %esi,%esi
+  62001e:	89 74 24 78          	mov    %esi,0x78(%esp)
+  620022:	db 44 24 78          	fildl  0x78(%esp)
+  620026:	7d 06                	jge    0x62002e
+  620028:	d8 05 44 57 db 00    	fadds  0xdb5744
+  62002e:	85 c0                	test   %eax,%eax
+  620030:	89 44 24 78          	mov    %eax,0x78(%esp)
+  620034:	db 44 24 78          	fildl  0x78(%esp)
+  620038:	7d 06                	jge    0x620040
+  62003a:	d8 05 44 57 db 00    	fadds  0xdb5744
+  620040:	de f9                	fdivrp %st,%st(1)
+  620042:	6a 00                	push   $0x0
+  620044:	8d 4c 24 2c          	lea    0x2c(%esp),%ecx
+  620048:	d9 5c 24 7c          	fstps  0x7c(%esp)
+  62004c:	d9 44 24 7c          	flds   0x7c(%esp)
+  620050:	dc 35 b8 13 dc 00    	fdivl  0xdc13b8
+  620056:	d9 9d d0 04 00 00    	fstps  0x4d0(%ebp)
+  62005c:	e8 ef be 21 00       	call   0x83bf50
+  620061:	d9 ee                	fldz
+  620063:	d9 54 24 28          	fsts   0x28(%esp)
+  620067:	8d 54 24 28          	lea    0x28(%esp),%edx
+  62006b:	d9 85 d0 04 00 00    	flds   0x4d0(%ebp)
+  620071:	c6 44 24 40 01       	movb   $0x1,0x40(%esp)
+  620076:	dc 0d 40 34 e0 00    	fmull  0xe03440
+  62007c:	52                   	push   %edx
+  62007d:	d9 5c 24 30          	fstps  0x30(%esp)
+  620081:	d9 05 84 37 e0 00    	flds   0xe03784
+  620087:	d9 5c 24 34          	fstps  0x34(%esp)
+  62008b:	d9 54 24 38          	fsts   0x38(%esp)
+  62008f:	d9 5c 24 3c          	fstps  0x3c(%esp)
+  620093:	d9 05 f8 27 dc 00    	flds   0xdc27f8
+  620099:	d9 5c 24 40          	fstps  0x40(%esp)
+  62009d:	8b 8b ac 00 00 00    	mov    0xac(%ebx),%ecx
+  6200a3:	e8 e8 9e 21 00       	call   0x839f90
+  6200a8:	d9 44 24 2c          	flds   0x2c(%esp)
+  6200ac:	80 bc 24 80 00 00 00 	cmpb   $0x0,0x80(%esp)
+  6200b3:	00 
+  6200b4:	d9 e0                	fchs
+  6200b6:	dd 05 e8 7d db 00    	fldl   0xdb7de8
+  6200bc:	8b 83 ac 00 00 00    	mov    0xac(%ebx),%eax
+  6200c2:	dc c9                	fmul   %st,%st(1)
+  6200c4:	d9 c9                	fxch   %st(1)
+  6200c6:	d9 5c 24 78          	fstps  0x78(%esp)
+  6200ca:	d9 44 24 30          	flds   0x30(%esp)
+  6200ce:	d9 e0                	fchs
+  6200d0:	de c9                	fmulp  %st,%st(1)
+  6200d2:	d9 5c 24 7c          	fstps  0x7c(%esp)
+  6200d6:	d9 44 24 78          	flds   0x78(%esp)
+  6200da:	d9 5c 24 1c          	fstps  0x1c(%esp)
+  6200de:	8b 4c 24 1c          	mov    0x1c(%esp),%ecx
+  6200e2:	d9 ee                	fldz
+  6200e4:	89 48 58             	mov    %ecx,0x58(%eax)
+  6200e7:	d9 5c 24 20          	fstps  0x20(%esp)
+  6200eb:	d9 44 24 7c          	flds   0x7c(%esp)
+  6200ef:	8b 54 24 20          	mov    0x20(%esp),%edx
+  6200f3:	d9 5c 24 24          	fstps  0x24(%esp)
+  6200f7:	89 50 5c             	mov    %edx,0x5c(%eax)
+  6200fa:	8b 4c 24 24          	mov    0x24(%esp),%ecx
+  6200fe:	89                   	.byte 0x89
+  6200ff:	48                   	dec    %eax

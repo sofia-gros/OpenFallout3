@@ -1,0 +1,6 @@
+HDR side=rust
+ROW 00aab240 関数がない未実装
+CASE 00aab240_0 target=00aab240 cw=007f
+RET eax=002dc6c0 edx=00000000
+TIME 00aab240_0 call_ns=7279694 case_ns=18772838
+ENDCASE

@@ -1,0 +1,287 @@
+flock requested: 2026-12-06T18:17:15Z
+flock acquired: 2026-12-06T18:17:15Z
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling unicode-ident v1.0.27
+    Checking cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+    Checking simd-adler32 v0.3.10
+   Compiling thiserror v2.0.21
+    Checking adler2 v2.0.1
+    Checking miniz_oxide v0.9.1
+    Checking simdutf8 v0.1.5
+    Checking core_detect v1.0.0
+    Checking scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000b/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Checking fo3_combat v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000b/crates/fo3_combat)
+warning: value assigned to `ammo_chance` is never read
+   --> crates/fo3_combat/src/hit.rs:215:27
+    |
+215 |     let mut ammo_chance = 0.0f32;
+    |                           ^^^^^^ this value is reassigned later and never used
+216 |     if let Some(count) = input.ammo_count {
+217 |         ammo_chance = count as f32;
+    |         -------------------------- `ammo_chance` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_combat` (lib) generated 1 warning
+warning: `fo3_combat` (lib test) generated 1 warning (1 duplicate)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.06s
+CHECK_EXIT=0
+   Compiling cfg-if v1.0.5
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling crc32fast v1.5.6
+   Compiling miniz_oxide v0.9.1
+   Compiling core_detect v1.0.0
+   Compiling scopeguard v1.2.0
+   Compiling simdutf8 v0.1.5
+   Compiling encoding_rs v0.8.44
+   Compiling flate2 v1.1.11
+   Compiling thiserror v2.0.21
+   Compiling byteorder v1.5.1
+   Compiling fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000b/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling fo3_combat v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000b/crates/fo3_combat)
+warning: value assigned to `ammo_chance` is never read
+   --> crates/fo3_combat/src/hit.rs:215:27
+    |
+215 |     let mut ammo_chance = 0.0f32;
+    |                           ^^^^^^ this value is reassigned later and never used
+216 |     if let Some(count) = input.ammo_count {
+217 |         ammo_chance = count as f32;
+    |         -------------------------- `ammo_chance` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_combat` (lib) generated 1 warning
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+warning: `fo3_combat` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.64s
+     Running unittests src/lib.rs (.fin-target/debug/deps/fo3_combat-8fe8ff530b173135)
+
+running 160 tests
+test ai_process::acc1r_tests::middle_low_process_fields ... ok
+test ai_process::acc4_tests::player_character_layout ... ok
+test ai_process::acc1r_tests::actor_field ... ok
+test ai_process::acc4_tests::player_character_fields ... ok
+test ai_process::acc5_tests::acc5_actor_fields ... ok
+test ai_process::acc5_tests::acc5_base_process_float_zero_two_args ... ok
+test ai_process::acc5_tests::acc5_middle_high_process_fields ... ok
+test ai_process::fam4_1b_dtor_tests::destroy_restores_table_word_at_offset_zero ... ok
+test ai_process::fam4_1b_dtor_tests::destroy_order_member_then_base ... ok
+test ai_process::fam4_m6a_dtor_tests::high_destroy_detect_list_order_and_plain_free ... ok
+test ai_process::fam4_m6a_dtor_tests::high_destroy_empty_state ... ok
+test ai_process::fam4_m6a_dtor_tests::high_destroy_full_order ... ok
+test ai_process::fam4_m6a_dtor_tests::high_destroy_guard_variants ... ok
+test ai_process::fam4_m6a_dtor_tests::high_destroy_unchecked_decref_pair ... ok
+test ai_process::fam4_m6a_dtor_tests::high_destroy_zero_store_map ... ok
+test ai_process::fam4_m6a_dtor_tests::high_destroy_tail_only_steps ... ok
+test ai_process::fam4_m6a_dtor_tests::middle_high_destroy_embedded_head_gate ... ok
+test ai_process::fam4_m6a_dtor_tests::middle_high_destroy_empty_state ... ok
+test ai_process::fam4_m6a_dtor_tests::middle_high_destroy_full_order ... ok
+test ai_process::fam4_m6a_dtor_tests::middle_high_destroy_no_zero_stores_at_unstored_offsets ... ok
+test ai_process::fam4_m6a_dtor_tests::middle_high_destroy_reference_clear_branch_zero_result ... ok
+test ai_process::fam4_m6a_dtor_tests::middle_high_destroy_list_walk_stops_at_null_item ... ok
+test ai_process::fam4_m6a_dtor_tests::middle_high_destroy_reference_saved_branch ... ok
+test ai_process::fam4_m6b_actor_creature_tests::actor_bit14_gate_skips_the_whole_forward_block ... ok
+test ai_process::fam4_m6b_actor_creature_tests::actor_extra_object_gate_matrix ... ok
+test ai_process::fam4_m6b_actor_creature_tests::actor_full_trace_order ... ok
+test ai_process::fam4_m6b_actor_creature_tests::actor_shutdown_skips_only_the_subblock ... ok
+test ai_process::fam4_m6b_actor_creature_tests::actor_flag_byte_gates_only_the_flagged_clear ... ok
+test ai_process::fam4_m6b_actor_creature_tests::creature_bit14_gate_skips_notification ... ok
+test ai_process::fam4_m6b_actor_creature_tests::creature_full_trace_order ... ok
+test ai_process::fam4_m6c_dtor_tests::character_bit14_gate_skips_notification ... ok
+test ai_process::fam4_m6b_actor_creature_tests::actor_sound_handle_invalid_skips_release ... ok
+test ai_process::fam4_m6b_actor_creature_tests::creature_default_state_runs_only_notification_and_base ... ok
+test ai_process::fam4_m6c_dtor_tests::character_default_state_runs_only_notification_and_base ... ok
+test ai_process::fam4_m6c_dtor_tests::character_full_trace_order ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_array_object_zero_count ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_full_trace_order ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_empty_state_trace ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_first_destroy_member_is_at_0x60_not_0x48 ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_layout_grown_to_0x9b8 ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_handles_invalid_keep_words ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_head_array_count_pin ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_tail_only_members ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_splice_drains_stop_at_empty_nodes ... ok
+test ai_process::gen_setters_tests::actorstate_setters ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_model_block_blocked_skips_block ... ok
+test ai_process::fam4_m6c_dtor_tests::player_character_zero_store_map ... ok
+test ai_process::gen_setters_tests::highprocessstate_setters ... ok
+test ai_process::gen_setters_tests::characterstate_setters ... ok
+test ai_process::gen_setters_tests::lowprocessstate_setters ... ok
+test ai_process::gen_setters_tests::creaturestate_setters ... ok
+test ai_process::gen_setters_tests::middlehighprocessstate_setters ... ok
+test ai_process::gen_setters_tests::middlelowprocessstate_setters ... ok
+test ai_process::gen_setters_tests::playercharacterstate_setters ... ok
+test ai_process::tests::acc3_highprocess_2ec ... ok
+test ai_process::tests::acc3_highprocess_2f8 ... ok
+test ai_process::tests::acc3_highprocess_308 ... ok
+test ai_process::tests::acc3_highprocess_2c0 ... ok
+test ai_process::tests::acc3_highprocess_2f0 ... ok
+test ai_process::tests::acc3_highprocess_304 ... ok
+test ai_process::tests::acc3_highprocess_324 ... ok
+test ai_process::tests::acc3_highprocess_328 ... ok
+test ai_process::tests::acc3_highprocess_32c ... ok
+test ai_process::tests::acc3_highprocess_340 ... ok
+test ai_process::tests::acc3_highprocess_341 ... ok
+test ai_process::tests::acc3_highprocess_348 ... ok
+test ai_process::tests::acc3_highprocess_34c ... ok
+test ai_process::tests::acc3_highprocess_334 ... ok
+test ai_process::tests::acc3_highprocess_354 ... ok
+test ai_process::tests::acc3_highprocess_344 ... ok
+test ai_process::tests::acc3_highprocess_35c ... ok
+test ai_process::tests::acc3_highprocess_364 ... ok
+test ai_process::tests::acc3_highprocess_368 ... ok
+test ai_process::tests::acc3_highprocess_370 ... ok
+test ai_process::tests::acc3_highprocess_384 ... ok
+test ai_process::tests::acc3_highprocess_394 ... ok
+test ai_process::tests::acc3_highprocess_3b1 ... ok
+test ai_process::tests::acc3_highprocess_36c ... ok
+test ai_process::tests::acc3_highprocess_38c ... ok
+test ai_process::tests::acc3_highprocess_398 ... ok
+test ai_process::tests::acc3_highprocess_3b4 ... ok
+test ai_process::tests::acc3_highprocess_3b8 ... ok
+test ai_process::tests::acc3_highprocess_3bc ... ok
+test ai_process::tests::acc3_highprocess_3c4 ... ok
+test ai_process::tests::acc3_highprocess_3c9 ... ok
+test ai_process::tests::acc3_highprocess_3cc ... ok
+test ai_process::tests::acc3_highprocess_3c0 ... ok
+test ai_process::tests::acc3_highprocess_3d8 ... ok
+test ai_process::tests::acc3_highprocess_3c8 ... ok
+test ai_process::tests::acc3_highprocess_3d4 ... ok
+test ai_process::tests::acc3_highprocess_3dc ... ok
+test ai_process::tests::acc3_highprocess_408 ... ok
+test ai_process::tests::acc3_highprocess_40c ... ok
+test ai_process::tests::acc3_highprocess_414 ... ok
+test ai_process::tests::acc3_highprocess_435 ... ok
+test ai_process::tests::acc3_highprocess_410 ... ok
+test ai_process::tests::acc3_highprocess_449 ... ok
+test ai_process::tests::acc3_highprocess_434 ... ok
+test ai_process::tests::acc3_highprocess_444 ... ok
+test ai_process::tests::acc3_middlehighprocess_138 ... ok
+test ai_process::tests::acc3_middlehighprocess_144 ... ok
+test ai_process::tests::acc3_middlehighprocess_218 ... ok
+test ai_process::tests::acc3_middlehighprocess_220 ... ok
+test ai_process::tests::acc3_middlehighprocess_240 ... ok
+test ai_process::tests::acc3_middlehighprocess_248 ... ok
+test ai_process::tests::acc3_middlehighprocess_21c ... ok
+test ai_process::tests::acc3_middlehighprocess_23c ... ok
+test ai_process::tests::acc3_middlehighprocess_244 ... ok
+test ai_process::tests::acc3_middlehighprocess_24c ... ok
+test ai_process::tests::character_fields ... ok
+test ai_process::tests::creature_signed_byte_field ... ok
+test ai_process::tests::acc3_middlehighprocess_250 ... ok
+test ai_process::tests::layout_offsets_match_proven_offsets ... ok
+test ai_process::tests::constant_members ... ok
+test ai_process::tests::high_process_fields ... ok
+test ai_process::tests::low_process_fields ... ok
+test ai_process::tests::middle_high_process_scalar_fields ... ok
+test ai_process::tests::middle_high_process_sign_extended_byte ... ok
+test damage::tests::arm_usability_table ... ok
+test damage::tests::dr_caps_at_max_armor_rating ... ok
+test damage::tests::expected_damage_gun_full_condition ... ok
+test ai_process::tests::middle_high_process_byte_clusters ... ok
+test damage::tests::expected_damage_unarmed_uses_npc_dps_divisor ... ok
+test damage::tests::expected_damage_zero_condition_is_zero ... ok
+test damage::tests::gun_condition_factor_endpoints ... ok
+test damage::tests::paper_damage_pistol_full_condition ... ok
+test damage::tests::paper_damage_pistol_zero_skill_and_condition ... ok
+test damage::tests::skill_factor_endpoints ... ok
+test explosion::acc6_tests::acc6_explosion_field ... ok
+test explosion::tests::frag_grenade_profile ... ok
+test g2a::tests::health_low_plays_b ... ok
+test g2a::tests::health_mid_plays_a_and_old_version_skips_dialogue2 ... ok
+test g2a::tests::sentinel_message ... ok
+test g2a::tests::two_hours_loop ... ok
+test g2b::tests::pkg_type12_not_cleared ... ok
+test g2c::tests::below_threshold_no_report_for_actor ... ok
+test g2c::tests::cleared_tail_zeroes ... ok
+test g2d::tests::early_return_skips_sneak_timers ... ok
+test g2d::tests::grenade_delay_set_and_decay ... ok
+test g2d::tests::idle_entry ... ok
+test g2d::tests::timer_clamp_and_clear ... ok
+test hit::tests::head_penalty_only_when_crippled ... ok
+test hit::tests::melee_in_range_is_certain ... ok
+test hit::tests::spread_npc_override_tail ... ok
+test hit::tests::gun_chance_uses_canon_geometry ... ok
+test hit::tests::spread_additive_composition ... ok
+test hit::tests::grenade_target_area_is_constant_not_random ... ok
+test projectile::tests::bullet_no_drop_and_fast ... ok
+test projectile::tests::fatman_like_arc ... ok
+test projectile::tests::tracer_always_at_chance_one ... ok
+test rng::tests::global_rng_is_deterministic_and_in_range ... ok
+test rng::tests::scripted_cycles ... ok
+test rng::tests::raw_words_match_original_sequence ... ok
+test settings::tests::static_defaults_match_exe_measurements ... ok
+test settings::tests::esm_value_overrides_static_default ... ok
+test style::tests::chance_roll_bounds ... ok
+test style::tests::mult_in_range_midpoint ... ok
+test hit::tests::thrown_chance_falls_with_distance ... ok
+test vats::tests::dnam_ap_cost_wins_over_class ... ok
+test vats::tests::max_ap_formula ... ok
+
+test result: ok. 160 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/golden_real_data.rs (.fin-target/debug/deps/golden_real_data-e54463915ffe3cab)
+
+running 3 tests
+test vats_matches_independent_golden ... ok
+test weapon_parser_reads_real_damage ... ok
+test paper_damage_matches_independent_golden ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fo3_combat
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_EXIT=0
+flock released: 2026-12-06T18:18:01Z

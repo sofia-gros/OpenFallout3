@@ -1,0 +1,23 @@
+# S2-REATK-B1-5D2-FIN STATUS
+
+- 開始: 2026-12-06 21:03 JST
+- 入力 scratch: ~/workspace/openfallout3/step2-scratch-reatk-b1-6e0000d2/crate/ (m01〜m11 + tests 3件, scratch実測 35 passed/0 failed, 対象13行)
+- クローン: ~/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d2 (既存再利用, HEAD=da77641cf698fe9289a6333d83c8ab726a6182ca = BASE, clean を検証済み)
+- 配置先: crates/fo3_gamebryo_core/src/reatk_b1_6e0000d2/ + crates/fo3_gamebryo_core/tests/
+- 段階: [x] 配置完了 [x] コミット完了 [x] テスト完了
+- テスト実測 (ログ ~/workspace/openfallout3/vm-drafts/reatk-b1-6e0000d2-fin-test.log の出力行からのみ):
+  - cargo check --offline --tests -p fo3_gamebryo_core: CHECK_EXIT=0
+  - cargo test --offline -p fo3_gamebryo_core: TEST_EXIT=0
+  - unit: running 1013 tests → 1013 passed / 0 failed
+  - B1-5d2 分 (統合テスト3ファイル): 9 + 14 + 12 = 35 passed / 0 failed (scratch 実測 35 と一致)
+  - doc-tests: 0
+  - 合計: 1048 passed / 0 failed
+- flock 待ち時間 (Window 116): 要求 2026-12-06 12:04:14 UTC → 取得 12:08:09 UTC = 待ち 3分55秒 / 解放 12:09:21 UTC (保持 1分12秒)
+- プライベート CARGO_TARGET_DIR (vm-drafts/reatk-b1-6e0000d2-target) は使用後削除済み
+- クローン最終状態: branch reatk-b1-6e0000d2, HEAD 5f2e009, clean, push なし
+- 配置検証: 配置15ファイル全件 cmp バイト同一 OK / 逆コンパイル識別子 grep (FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_) 0件
+- 配置コミット: a51e115 (16 files, +3042; lib.rs へ `pub mod reatk_b1_6e0000d2;` 登録含む)
+- 調整コミット: 5f2e009 (機械的読み替えのみ, 意味変更なし)
+  - m11.rs: `use crate::m10::{PackedTask, TaskFx};` → `use super::m10::{PackedTask, TaskFx};`
+  - tests 3件: `use reatk_b1_6e0000d2::` → `use fo3_gamebryo_core::reatk_b1_6e0000d2::` (計11行)
+  - 未実施 (開示): PLACEMENT.md の m08 seam→m07 render_end_frame 直接呼び出し差し替えは条件付き記述であり、m07 は EndFrameState/cull_global/EndFrameFx を要し m08 の MainLoopFx 文脈に該当する状態が存在しないため、値を発明せず seam のまま保持した

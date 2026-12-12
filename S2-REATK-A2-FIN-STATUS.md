@@ -1,0 +1,18 @@
+# S2-REATK-A2-FIN STATUS (wave A2 integration finisher, VM only)
+- Started 2026-12-06 18:39 JST. Pre-authorized work (owner standing approval 2026-11-26 + 2026-12-06 11:48); no stop on risk notices per owner rule.
+- PLACEMENT/MAPPING read: placement = crates/fo3_esm/src/explicit_callees.rs, registered `pub mod explicit_callees;` in crates/fo3_esm/src/lib.rs. Target crate fo3_esm confirmed present in clone.
+- Existing clone vm-drafts/reatk-a2: already existed (created by prior lane, untouched), clean working tree, main @ da77641 (same as BASE snapshot). Reusing it after state check.
+- Naming grep (pre-integration, on scratch .rs files): patterns FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ -> 0 matches in explicit_callees.rs and trace_tests.rs. No descriptive-English partial matches to judge.
+- Placement plan for tests: scratch tests/trace_tests.rs (10 tests) -> crates/fo3_esm/tests/explicit_callees_trace_tests.rs (renamed to avoid generic-name collision in the crate tests dir; only adjustment = use-path rewrite reatk_a2_scratch -> fo3_esm, disclosed below).
+- STAGE placement DONE: branch reatk-a2-explicit created in vm-drafts/reatk-a2; git identity set (sofia-gros <sofiagros4@gmail.com>); no push.
+  - crates/fo3_esm/src/explicit_callees.rs: byte-identical to scratch (cmp OK; sha256 4374ae46d618313e46cff7e29668dbdd241cebc76522369efea4603f2e98a093 both sides; 212 lines).
+  - crates/fo3_esm/tests/explicit_callees_trace_tests.rs: copy of scratch trace_tests.rs.
+  - Adjustments (ALL, minimal, no semantic change): (1) lib.rs +1 line `pub mod explicit_callees;` after cast_components; (2) test file use-path `reatk_a2_scratch::explicit_callees` -> `fo3_esm::explicit_callees` (diff-verified as the ONLY difference from scratch test file); (3) test file renamed trace_tests.rs -> explicit_callees_trace_tests.rs. Module file itself: zero adjustments.
+  - Naming grep on placed files: 0 matches.
+- STAGE commit DONE: local commit d4fd99b on branch reatk-a2-explicit (3 files, 353 insertions; parent da77641). Working tree clean. No push.
+- STAGE test DONE: single flock acquisition (wait 0s: request epoch == acquired epoch 1796550017; total wall 52s incl. check+test). Command per brief (PATH export inside flock, --offline, CARGO_BUILD_JOBS=2, private CARGO_TARGET_DIR ~/workspace/openfallout3/reatk-a2-fin-target, deleted after run). Log: ~/workspace/openfallout3/reatk-a2-fin-test.log.
+  - cargo check --offline --tests -p fo3_esm: OK (exit 0 overall).
+  - cargo test --offline -p fo3_esm: 10 suites, total 405 passed / 0 failed (sum of "test result:" lines in log).
+  - A2 portion: suite tests/explicit_callees_trace_tests.rs "running 10 tests" -> "10 passed; 0 failed" — all 10 A2 trace tests included and passing.
+  - Working tree clean after run; HEAD d4fd99b.
+- DONE 2026-12-06: wave A2 landed on local branch reatk-a2-explicit (no push). Sole-named release per MAPPING: 40 drafted rows (004547d0/00454480/004487d0/0054a930) + 7 seam-only rows (00c0050a, release on seam binding by integration layer — the seam `dynamic_cast_seam` is now present in the crate, binding itself is the caller's integration step).

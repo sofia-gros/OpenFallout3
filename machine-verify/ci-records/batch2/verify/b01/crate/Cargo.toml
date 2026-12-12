@@ -1,0 +1,11 @@
+[package]
+name = "genharness"
+version = "0.1.0"
+edition = "2021"
+
+[profile.release]
+overflow-checks = false
+debug-assertions = false
+
+opt-level = 0
+codegen-units = 16

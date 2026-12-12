@@ -1,0 +1,94 @@
+step: stubmap
+step: tls geometry (nfuncs=1311 ndatas=376 ntlss=4 bss=380928)
+step: regions (tls_total=5136 anchor_off=16 block=008D5398)
+step: regions done n=3 snap=4580368
+case m00ab00a0_01: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_01 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_02: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_02 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_03: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_03 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_04: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_04 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_05: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_05 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_06: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_06 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_07: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_07 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_08: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_08 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_09: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_09 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_10: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_10 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_11: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_11 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_12: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_12 target=M00ab00a0 nargs=1
+  snapped A
+  called ok=1 exc=0
+case m00ab00a0_13: memset bss 380928 at 0041F860
+  bss ok, tls memset 5120 at 008D53A8
+  tls ok, fixture memset
+  memsets ok
+run m00ab00a0_13 target=M00ab00a0 nargs=1
+  snapped A

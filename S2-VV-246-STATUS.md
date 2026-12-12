@@ -1,0 +1,11 @@
+# S2-VV-246 STATUS — 一次監査 f3blk_005c0000_o2.cpp (src/fallout_shared 系)
+- 開始: 2026-12-10 08:23 JST
+- 対象特定: 台帳チャンクは ledger-G013.tsv（canon_file = src/f3staging/f3blk_005c0000_o2.cpp の行が全347行入る唯一のチャンク。他に H008/H017/H018/H019 に同ファイル名を含む行があるが、それらは canon_file=ghidra-only で被呼出先として言及するのみ＝対象外）。
+- 再集計（生TSV・field5=verdict を自分で集計）: 全347行 = 合格1 + 現代化層121 + 関数がない未実装216 + 関数あるが中身が違う9。対象225行 = 216+9（合格・現代化層は対象外）✓ 指示の225行と一致。FUNCTION-INVENTORY-BY-FILE.tsv の同ファイル集計（347関数: pass0/divergent9/missing217/modernization121）とは missing が1差（台帳では1行が合格にフリップ済みのため）。
+- バイナリ md5: cca1519163124089e768cfe336c416a5 ✓（playercam-work/Fallout3.exe と p12-3-scratch/Fallout3.exe の両方を自分で md5sum、f3_decomp 側記録の期待値と一致）
+- 正典: ~/workspace/openfallout3/f3_decomp/src/f3staging/f3blk_005c0000_o2.cpp (29,794行)。姉妹ファイル f3blk_005c0000_o2_2.cpp (7関数) は対象外。
+- 本文長先行計測完了: 対象225行全てに @f3 マーカーあり。<=50行 106 / 51-200行 79 / 201-700行 38 / >700行 2。
+- 巨大関数 (>700行、専任レーン候補として切り分け): 005c9bf0 (775行), 005d66a0 (711行)。
+- 作業: ~/workspace/openfallout3/vv-246/（canon/ に対象225行の正典セグメントを抽出済み、target_rows.json）
+- 段階: [x] 対象列挙・再計数 [x] 本文長計測 [ ] 下書き所在探索（vm-drafts + step2-scratch-* 全ツリーを VA で走査中） [ ] 要素単位比較 [ ] verdicts.tsv
+- 台帳フリップなし。PC未接触。鍵素材未接触。/tmp不使用。cargo未実行。

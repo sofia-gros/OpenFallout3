@@ -1,0 +1,276 @@
+va	gt	unit	sym	verdict	basis
+0x00ceaea0	PASS	src/f3twins/f004_0.cpp	?FUN_00ceaea0@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x00caa980	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00caa980@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x00ceaff0	PASS	src/f3twins/f004_0.cpp	?FUN_00ceaff0@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x00ce6ed0	PASS	src/f3staging/f3blk_00ce0000_o2.cpp	?FUN_00ce6ed0@@YAXXZ	未実行	実行済み（canon: FUN_0043b7f0登録 name=iConsoleVisibleLines:Menu value=0x0f + atexit、移植イベントモデルと一致）だが vtbl 次元が未観測（セル読戻し対象外）のため確定判定なし
+0x00686800	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00686800@Owner@f3m_00686800@@QAEPAUTile@2@PAXPBDP6AH00@Z0@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068e980	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068e980@F3VatsTargetSelection@@YGX_N@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00528200	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_00528200@f3m_00528200@@YA_NHHPAXHHHPANH@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0052b9a0	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_0052b9a0@f3m_0052b9a0@@YA_NHHPAXHHHPANH@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d00b30	PASS	src/generated/global_object_initializers_o2.cpp	??__Eg_011f4a38@@YAXXZ	未実行	ユニット global_object_initializers_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006f9630	PASS	src/f3staging/f3blk_006e0000_o2.cpp	?FUN_006f9630@FUN_006f9630_Obj@f3m_006f9630@@QAE_NXZ	未実行	ユニット f3blk_006e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ca8040	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00ca8040@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x00abcc20	PASS	src/gamebryo2.2/corelibs/niparticle/nipsysmeshemitter.cpp	?ComputeEmitterParticleTransform@MeshEmitter_c1cf50@@QAEXPAUNiAVObject@@AAUNiPoint3b@@1@Z	未実行	ユニット nipsysmeshemitter.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d00b10	PASS	src/generated/global_object_initializers_o2.cpp	??__Eg_011f4a30@@YAXXZ	未実行	ユニット global_object_initializers_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006f64e0	PASS	src/f3staging/f3blk_006e0000_o2.cpp	?FUN_006f64e0@@YAXPAVActor6f64e0@@_N@Z	未実行	ユニット f3blk_006e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ca7050	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00ca7050@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x00ce6a60	PASS	src/f3twins/f004_0.cpp	?FUN_00ce6a60@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x0083e590	PASS	src/gamebryo2.2/corelibs/nimain/nistringextradata.cpp	?FUN_00a74260@NiStringExtraDataShell@fnv_00a74260@@QAEXAAVNiStream@@@Z	未実行	ユニット nistringextradata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0052c5c0	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_0052c5c0@match52c5c0@f3m_0052c5c0@@YA_NPAX00000PAN@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0052efd0	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_0052efd0@f3m_0052efd0@@YA_NIIIIIIII@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d01800	PASS	src/generated/global_object_initializers_o2.cpp	??__Eg_011f9f00@@YAXXZ	未実行	ユニット global_object_initializers_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008b7450	PASS	src/gamebryo2.2/corelibs/nianimation/nicolorinterpolator.cpp	?FUN_00a48990@FUN_00a48990_StandIn@fnv_00a48990@@QAEXAAUNiStream@2@@Z	未実行	ユニット nicolorinterpolator.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006f0dc0	PASS	src/f3staging/f3blk_006e0000_o2.cpp	?FUN_006f0dc0@N6F0DC0@f3m_006f0dc0@@YAXPAUArray6f0@12@H@Z	未実行	ユニット f3blk_006e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00caab00	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00caab00@f3m_00caab00@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x00cac840	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00cac840@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x0052b250	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_0052b250@task1349@@YA_NHHHHHHPANH@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006f6220	PASS	src/f3staging/f3blk_006e0000_o2.cpp	?FUN_006f6220@Actor6f6@N6F6220@f3m_006f6220@@QAE_NPAUVec6f6@23@M@Z	未実行	ユニット f3blk_006e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00524f10	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_00524f10@f3m_00524f10@@YA_NPAX0PAVTESObjectREFR@@100PANPAI@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d82d40	PASS	src/generated/global_object_initializers_o2.cpp	??__Eg_01268230@@YAXXZ	未実行	ユニット global_object_initializers_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ca7b60	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00ca7b60@f3m_00ca7b60@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x005266a0	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_005266a0@match5266a0@@YA_NPAX0000000@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00c85df0	PASS	src/f3twins/f004_0.cpp	?FUN_00c85df0@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x00c8c9c0	PASS	src/f3twins/f004_0.cpp	?FUN_00c8c9c0@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x00ca4950	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00ca4950@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x00cf2170	PASS	src/f3twins/f004_0.cpp	?FUN_00cf2170@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x0069bde0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069bde0@FUN_0069bde0_Class@f3m_0069bde0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ce4fc0	PASS	src/f3twins/f004_0.cpp	?FUN_00ce4fc0@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x00ca65d0	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00ca65d0@f3m_00ca65d0@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x00699d80	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00699d80@Owner@N699D80@f3m_00699d80@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d83790	PASS	src/generated/global_object_initializers_o2.cpp	??__Eg_0126f5b4@@YAXXZ	未実行	ユニット global_object_initializers_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d83a90	PASS	src/f3twins/small_11060551_06.cpp	?FUN_00d83a90@@YAXXZ	未実行	ユニット small_11060551_06.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d82b50	PASS	src/generated/global_object_initializers_o2.cpp	??__Eg_01268160@@YAXXZ	未実行	ユニット global_object_initializers_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006f9c20	PASS	src/f3staging/f3blk_006e0000_o2.cpp	?FUN_006f9c20@Q6f9c20@f3m_006f9c20@@QAEXD@Z	未実行	ユニット f3blk_006e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00689a90	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00689a90@w689a90@@YAXMMM@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069c6f0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069c6f0@RaceSexPreview@b1311@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ca3870	PASS	src/f3staging/f3blk_00ca0000_o2.cpp	?FUN_00ca3870@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=False,cleanup=True
+0x008332a0	PASS	src/gamebryo2.2/corelibs/nimain/nidynamiceffect.cpp	?LoadBinary@NiDynamicEffect@@UAEXAAVNiStream@@@Z	未実行	ユニット nidynamiceffect.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00d029a0	PASS	src/generated/global_object_initializers_o2.cpp	??__Eg_012021b8@@YAXXZ	未実行	ユニット global_object_initializers_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00c9da50	PASS	src/f3twins/f004_0.cpp	?FUN_00c9da50@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x00c8efa0	PASS	src/f3twins/f004_0.cpp	?FUN_00c8efa0@@YAXXZ	不一致	Sスイープ: executed=True,shape=True,identity=True,vtbl=None,cleanup=False
+0x00b11050	PASS	src/bsshader/imagespacemanager.cpp	?FUN_00b8ad70@@YAXXZ	未実行	ユニット imagespacemanager.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac0bc0	MISMATCH	src/nipsysrotationmodifier.cpp	?UpdateRotationAngles@@YGXMPAUNiPSysData@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysrotationmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac0cb0	MISMATCH	src/nipsysrotationmodifier.cpp	?UpdateParticleRotation@FUN_00c207a0_shell@@QAEXPAUNiPSysData@@G@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysrotationmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac0f70	MISMATCH	src/nipsysrotationmodifier.cpp	?FUN_00c20a60@FUN_00c20a60_shell@@QAE_NPAVNiObject@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysrotationmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008fe9f0	MISMATCH	src/bshavok/bhkrigidbody_h_unit.cpp	?FUN_00c8d1d0@bhkRigidBody@@QAEXABVNiPoint3@@ABVNiQuaternion@@@Z	未実行	ユニット bhkrigidbody_h_unit.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00aec160	MISMATCH	src/bsshader/bsshaderpplightingproperty.cpp	?LoadFromStream@FUN_00b68dc0_class@@QAEXAAUNiStream@@@Z	未実行	ユニット bsshaderpplightingproperty.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00aec270	MISMATCH	src/bsshader/bsshaderpplightingproperty.cpp	?ReadFromStream@S_00b68ed0_Obj@@QAEXPAUS_00b68ed0_Stream@@@Z	未実行	ユニット bsshaderpplightingproperty.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00b2aa30	MISMATCH	src/bsshader/bsshadertextureset.cpp	?LoadTextureSet@FUN_00ba88d0_shell@@QAEXPAVNiStream@@@Z	未実行	ユニット bsshadertextureset.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00b27590	MISMATCH	src/bsshader/particleshader.cpp	?GetShaderParticleCount@ParticleShader@@SAIXZ	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット particleshader.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00b28f90	MISMATCH	src/bsshader/particleshaderproperty.cpp	?AdvanceParticleTimes@ParticleEmitter@@QAEXM@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット particleshaderproperty.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00b29e00	MISMATCH	src/bsshader/particleshaderproperty.cpp	?FUN_00ba7b60@ParticleUpdater@@QAEXM_N0@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット particleshaderproperty.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0040edd0	MISMATCH	src/f3staging/f3blk_00400000_od.cpp	?FUN_0040edd0@Owner@serializer40edd0@@QAEXXZ	未実行	ユニット f3blk_00400000_od.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0047d610	MISMATCH	src/f3staging/f3blk_00460000_o2.cpp	?FUN_0047d610@CostOwner@f3m_0047d610@@QAEM_NPAVActor@2@0@Z	未実行	ユニット f3blk_00460000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x004bd470	MISMATCH	src/f3staging/f3blk_004a0000_o2_2.cpp	?FUN_004bd470@Weapon@f3m_004bd470@@QAE_NPAUChunkFile@2@@Z	未実行	ユニット f3blk_004a0000_o2_2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x004cf050	MISMATCH	src/f3staging/f3blk_004c0000_o2_2.cpp	?FUN_004cf050@LandForm@f3m_004cf050@2@QAE_NXZ	未実行	ユニット f3blk_004c0000_o2_2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x004fed60	MISMATCH	src/f3staging/f3blk_004e0000_od.cpp	?FUN_004fed60@Obj@f3m_004fed60@@QAE_NPAUInput@2@@Z	未実行	ユニット f3blk_004e0000_od.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050b9a0	MISMATCH	src/f3staging/f3blk_00500000_od.cpp	?FUN_0050b9a0@Owner50b9@f3m_0050b9a0@@QAE_NPAUStream50b9@2@@Z	未実行	ユニット f3blk_00500000_od.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050f930	MISMATCH	src/f3staging/f3blk_00500000_o2_6.cpp	?FUN_0050f930@match50f930@f3m_0050f930@@YA_NPAUObject50f930@12@PAX1PAN@Z	未実行	ユニット f3blk_00500000_o2_6.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050f9d0	MISMATCH	src/f3staging/f3blk_00500000_o2_4.cpp	?FUN_0050f9d0@f3m_0050f9d0@@YA_NPAURef50F9@1@PAX1PAN@Z	未実行	ユニット f3blk_00500000_o2_4.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00510ec0	MISMATCH	src/f3staging/f3blk_00500000_o2_3.cpp	?FUN_00510ec0@Script0EC0@f3m_00510ec0@@YA_NPAURef@12@IIPAN@Z	未実行	ユニット f3blk_00500000_o2_3.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00515c10	MISMATCH	src/f3staging/f3blk_00500000_od.cpp	?FUN_00515c10@Matrix44_shell@f3m_00515c10@@QAEDPAUCB20B0_Class@2@@Z	未実行	ユニット f3blk_00500000_od.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0052b3a0	MISMATCH	src/f3staging/f3blk_00520000_o2_2.cpp	?FUN_0052b3a0@f3m_0052b3a0@@YA_NPAVParamInfo@1@PAXPAVTESObjectREFR@@2PAVScript@@PAVScriptEventList@1@PANPAI@Z	未実行	ユニット f3blk_00520000_o2_2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0052fb80	MISMATCH	src/f3staging/f3blk_00520000_o2_2.cpp	?FUN_0052fb80@f3_0328@f3m_0052fb80@@YA_NPBVScriptParameter@@PBDPAVTESObjectREFR@@2PAVScript@@PAVScriptLocals@@AANAAI@Z	未実行	ユニット f3blk_00520000_o2_2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00565710	MISMATCH	src/f3staging/f3blk_00560000_od.cpp	?FUN_00565710@TESTopic10@f3m_00565710@@QAE_NPAUFile10@2@@Z	未実行	ユニット f3blk_00560000_od.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x005c7020	MISMATCH	src/f3staging/f3blk_005c0000_o2.cpp	?FUN_005c7020@Owner@z5c7020@f3m_005c7020@@QAE_NPAUOut@23@0@Z	未実行	ユニット f3blk_005c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x005dc8d0	MISMATCH	src/f3staging/f3blk_005c0000_o2.cpp	?FUN_005dc8d0@OwnerC8D0@f3m_005dc8d0@@QAE_NPAXPAUItemA@2@PAUItemB@2@12000@Z	未実行	ユニット f3blk_005c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00648500	MISMATCH	src/f3staging/f3blk_00640000_o2.cpp	?FUN_00648500@Menu@n648500@@QAE_NPBDH00M@Z	未実行	ユニット f3blk_00640000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008ef910	MISMATCH	src/f3staging/f3blk_008e0000_o2.cpp	?FUN_008ef910@bhkCharacterController_StandIn@f3m_008ef910@@QAEXM@Z	未実行	ユニット f3blk_008e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008f1290	MISMATCH	src/f3staging/f3blk_008e0000_o2.cpp	??0Controller@Controller2048@f3m_008f1290@@QAE@PBUInfo@12@@Z	未実行	ユニット f3blk_008e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00549bb0	MISMATCH	src/f3twins/small_11060712_07.cpp	?FUN_00549bb0@Ragdoll@n_00549bb0@@QAE_NPAUTESFile@2@@Z	未実行	ユニット small_11060712_07.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008b63b0	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nicolordata.cpp	?LoadFromStream@FUN_00a3d410_cls@@QAEXPAUS_a3d410_Stream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット nicolordata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008bda90	MISMATCH	src/gamebryo2.2/corelibs/nianimation/bstreadtransfinterpolator_noehsc_variant.cpp	?FUN_00a438d0@A438D0Interpolator@@QAEXAAUA438D0Stream@@@Z	未実行	ユニット bstreadtransfinterpolator_noehsc_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008cb2f0	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nibsplinecomppoint3interpolator.cpp	?FUN_00a51440@FUN_00a51440_cls@@QAEXAAVNiStream@@@Z	未実行	ユニット nibsplinecomppoint3interpolator.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008cc860	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nibsplinedata.cpp	?LoadControlPoints@FUN_00a52950_cls@@QAEXAAVNiStream@@@Z	未実行	ユニット nibsplinedata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008cd460	MISMATCH	src/gamebryo2.2/corelibs/nianimation/niboolinterpolator.cpp	?FUN_00a53600@NiBoolInterpolatorA536@@QAEXAAUNiStream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット niboolinterpolator.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008b01b0	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nitransformcontroller_o2_variant.cpp	?FUN_00a36190@FakeTransformController@@QAEXAAVNiStream@@@Z	未実行	ユニット nitransformcontroller_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008b06b0	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nitransformcontroller_o2_variant.cpp	?FUN_00a36680@TransformCtl_t@@QAEXAAUUpdData_00a36680@@@Z	未実行	ユニット nitransformcontroller_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008b9a00	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nitransforminterpolator.cpp	?FUN_00a3f7b0@InterpolatorF7B0@@QAEXAAUNiStreamF7B0@@@Z	未実行	ユニット nitransforminterpolator.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008bb690	MISMATCH	src/gamebryo2.2/corelibs/nianimation/niviscontroller.cpp	?FUN_00a44d20@@YGXPAUNiStream@@@Z	未実行	ユニット niviscontroller.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008c19c0	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nisequence.cpp	?AddSeq@AHSeqOwner@@QAEIPBDPAUS_00a47ae0_Rc@@@Z	未実行	ユニット nisequence.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008c2350	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nirotdata.cpp	?FUN_00a48380@FUN_00a48380_cls@@QAEXAAUNiStream@@@Z	未実行	ユニット nirotdata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008c85f0	MISMATCH	src/gamebryo2.2/corelibs/nianimation/nitransformdata.cpp	?FUN_00a4e5d0@TransformDataLoader@@QAEXAAVNiStream@@@Z	未実行	ユニット nitransformdata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00874f80	MISMATCH	src/gamebryo2.2/corelibs/niconsolerenderer/niconsolerenderer.cpp	?FUN_00e6fe30@BoneHost@@QAEXPAUSkinMatrixBlock@@PAUXf@@_NI2@Z	未実行	ユニット niconsolerenderer.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0084a970	MISMATCH	src/gamebryo2.2/corelibs/nimain/nibound_h_unit.cpp	?Update@NiBound@@QAEXABV1@ABVNiTransform@@@Z	未実行	ユニット nibound_h_unit.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00864470	MISMATCH	src/gamebryo2.2/corelibs/nimain/nifogproperty.cpp	?FUN_00a9a230@SaverA9A2@@QAEXAAVNiStreamA9A2@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nifogproperty.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00848700	MISMATCH	src/gamebryo2.2/corelibs/nimain/nibillboardnode_o2_variant.cpp	?FUN_00a7de40@BoardObject@@QAEXPBU1@@Z	未実行	ユニット nibillboardnode_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00849070	MISMATCH	src/gamebryo2.2/corelibs/nimain/nibillboardnode_o2_variant.cpp	?FUN_00a7e7b0@Prop@@QAEXAAUNiStreamImpl@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット nibillboardnode_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00851e50	MISMATCH	src/gamebryo2.2/corelibs/nimain/bssegmentedtrishape.cpp	?ReadEntries@FUN_00a87520_shell@@QAEXPAX@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット bssegmentedtrishape.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0083fd80	MISMATCH	src/gamebryo2.2/corelibs/nimain/nimaterialproperty.cpp	?FUN_00a75790@FUN_00a75790_shell@@QAEXPAVNiStream@@@Z	未実行	ユニット nimaterialproperty.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008381d0	MISMATCH	src/gamebryo2.2/corelibs/nimain/nitimecontroller.cpp	?FUN_00a6d5e0@NiTimeController_Luna@@QAEXAAVNiStream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nitimecontroller.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008399b0	MISMATCH	src/gamebryo2.2/corelibs/nimain/nistencilproperty_o2_variant.cpp	?FUN_00a6f500@Stencil@@QAEXAAUInput@@@Z	未実行	ユニット nistencilproperty_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00840790	MISMATCH	src/gamebryo2.2/corelibs/nimain/nitristripsdata_o2_variant.cpp	?FUN_00a761c0@StripLoad@fnv_00a761c0@@QAEXAAUNiStream@2@@Z	未実行	ユニット nitristripsdata_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008460e0	MISMATCH	src/gamebryo2.2/corelibs/nimain/nitrishapedata.cpp	?FUN_00a7b940@FUN_00a7b940_shell@fnv_00a7b940@@QAEXPAUNiStream@2@@Z	未実行	ユニット nitrishapedata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0084f2b0	MISMATCH	src/gamebryo2.2/corelibs/nimain/niskinpartition_noehsc_variant.cpp	?FUN_00a83c30@LBSkinPartition@@QAEXAAULBStream@@@Z	未実行	ユニット niskinpartition_noehsc_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00850f90	MISMATCH	src/gamebryo2.2/corelibs/nimain/niskindata.cpp	?FUN_00a84f50@SkinLoadData@@QAEXAAUSkinLoadStream@@@Z	未実行	ユニット niskindata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x008330a0	MISMATCH	src/gamebryo2.2/corelibs/nimain/console/nitransform_h_unit.cpp	?UpdateWorldLoc@NiAVObject@@QAEXXZ	未実行	ユニット nitransform_h_unit.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00abf550	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyscylinderemitter.cpp	?FUN_00c1fa50@NiPSysCylinderEmitterX@fnv_00c1fa50@@QAEXAAUThreeByThreeMatrix@2@AAUNiPoint3@2@1@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyscylinderemitter.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00abf7a0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyscylinderemitter.cpp	?LoadCylinderEmitter@FUN_00c1fca0_cls@@QAEXAAVNiStream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyscylinderemitter.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00abfcc0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysboxemitter.cpp	?FUN_00c201d0@BoxEmitterInit@fnv_00c201d0@@QAEXABUThreeByThreeMatrix@2@AAUNiPoint3@2@1@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysboxemitter.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00abff30	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysboxemitter.cpp	?FUN_00c20440@FUN_00c20440_cls@@QAEXAAVNiStream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysboxemitter.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac1b20	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysemitter.cpp	?FUN_00c220c0@Emitter@@QAEXMGPBM@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysemitter.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac25f0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysgravitymodifier.cpp	?FUN_00c22b70@EffectC22@@QAEXMPAUEmitterC22@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysgravitymodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac3120	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysgravitymodifier.cpp	?LoadFromStream@S_00c236b0_Obj@@QAEXAAUS_00c236b0_Stream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysgravitymodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac4840	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysdata_o2_variant.cpp	?FUN_00c24de0@PSDataEqStand@@QAE_NPAU1@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysdata_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac4d30	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysdata_o2_variant.cpp	?FUN_00c252d0@PSysDataCloneSrc@@QAEPAUPSysDataClone@@PAX@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysdata_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac4d90	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysdata_o2_variant.cpp	?FUN_00c25340@S00c25340_Data@@QAEXAAVNiStream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysdata_o2_variant.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac52d0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/bsstrippsysdata.cpp	?FUN_00c25cd0@FUN_00c25cd0_shell@@QAE_NPAUNiObject@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット bsstrippsysdata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac59c0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/bsstrippsysdata.cpp	?FUN_00c263b0@StripCloneC263@@QAEPAU1@AAUS_00c26000_Proc@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット bsstrippsysdata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac5a20	MISMATCH	src/gamebryo2.2/corelibs/niparticle/bsstrippsysdata.cpp	?FUN_00c26410@FUN_00c26410_cls@@QAEXPAUS_00c26410_Stream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット bsstrippsysdata.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac64b0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysmodifierctlr.cpp	?FUN_00a57130@FUN_00a57130_shell@@QAEXAAUNiStream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysmodifierctlr.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac90a0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyspositionmodifier.cpp	?IntegrateParticlePositions@@YGXMPAUFnvMod@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyspositionmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac97f0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysplanarcollider.cpp	?ApplyPlanarCollision@PlanarColliderResponse@@QAEXMPAUBoundDataBlock@@G@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysplanarcollider.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00aca800	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysgrowfademodifier.cpp	?ComputeParticleScales@FUN_00c2a390_shell@@QAEXIPAUParticleData_00c2a390@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysgrowfademodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00acaa80	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysgrowfademodifier.cpp	?LoadGrowFadeModifier@FUN_00c2a610_cls@@QAEXAAVNiStream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysgrowfademodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00acc980	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysdragmodifier.cpp	?FUN_00c2c4f0@FUN_00c2c4f0_cls@@QAEXAAVNiStream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysdragmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00acd7d0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyscollidermanager.cpp	?UpdateItems@FUN_00c2d300_cls@@QAEXMPAUData@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyscollidermanager.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ace810	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysboundupdatemodifier.cpp	?FUN_00c2e370@BC2E370Emitter@@QAEXAAVBC2E370Stream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysboundupdatemodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00acead0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysbombmodifier.cpp	?FUN_00c2e670@BombModShell@@QAEXMPAUNiPSysData@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysbombmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00acefe0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysbombmodifier.cpp	?FUN_00c2eb80@BombLoader@@QAEXAAUParticleStream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysbombmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00acf470	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysagedeathmodifier.cpp	?UpdateAges@AgeDeath@@QAEXMPAUParticleSystem@@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysagedeathmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00acf660	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsysagedeathmodifier.cpp	?FUN_00c2f200@NiPSysAgeDeathModifier_c2f200@@QAEXAAUNiStream_c2f200@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsysagedeathmodifier.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ad1cf0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyscollider.cpp	?FUN_00c32490@FUN_00c32490_shell@@QAEXMPAVNiPSysData@@I@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyscollider.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00abfb90	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyssphereemitter.cpp	?FUN_00c20080@PSysSphereEmitter@@QAEXAAUGameStream@@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyssphereemitter.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac7fb0	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyssphericalcollider.cpp	?TestSphereCollision@SphereCollision@@QAEPAU1@MAAMPAUCollisionParticles@@G@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyssphericalcollider.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac8280	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyssphericalcollider.cpp	?ResolveSphericalCollision@NiPSysSphericalColliderX@@QAEXMPAUNiPSysData@@G@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyssphericalcollider.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac8530	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyssphericalcollider.cpp	?FUN_00c28070@NiPSysSphericalCollider@@QAEXAAUNiStream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyssphericalcollider.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ac8580	MISMATCH	src/gamebryo2.2/corelibs/niparticle/nipsyssphericalcollider.cpp	?ReadSphericalCollider@SphericalColliderReader@@QAEXAAUNiStream@@@Z	未実行	LoadBinary系（fixture分類=追加の状態構築が必要）: ストリームフィクスチャ用ドライバ未構築; ユニット nipsyssphericalcollider.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00437150	MISMATCH	src/f3staging/f3blk_00420000_o2.cpp	?FUN_00437150@Camera@f3m_00437150@2@QAE?AUVec3@22@XZ	未実行	ユニット f3blk_00420000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00505020	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00505020@TESWorldSpace@f3m_00505020@@QAE_NPAUTESFile@2@@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050b300	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050b300@BGSMessage300@f3m_0050b300@@QAE_NPAUTESFile300@2@@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050caf0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050caf0@TextureSet@Task1239@@QAE_NPAUFile@2@@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050d7f0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050d7f0@Expr50d7f0@f3m_0050d7f0@@QAEPADPBDPAH@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050db30	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050db30@CExpression@f3m_0050db30@2@QAENPBDPAVTESObjectREFR@22@1PAVScript@22@PAVScriptLocals@22@H_N@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050ec60	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050ec60@f3m_0050ec60@@YA_NPAUCodexActorEC6@1@IHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050ed80	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050ed80@@YA_NPAUPosNode0050ed80@@HHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050f020	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050f020@@YA_NPAURef@c50f020@@HHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050fa70	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050fa70@f3m_0050fa70@@YA_NPAUFUN_0050fa70_Ref@1@PAX1PAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00510330	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00510330@f3m_00510330@@YA_NPAUCodexGenderRef@1@HHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00510880	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00510880@f3m_00510880@@YA_NPAVScriptObj@11@PAUForm_510880@11@HPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00510960	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00510960@f3m_00510960@@YA_NPAURef@1@0HPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00510b20	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00510b20@f3m_00510b20@@YA_NPAUObj510b20@1@HHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00510f70	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00510f70@f3m_00510f70@@YA_NPAUCodexRankActor@1@HHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00511490	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00511490@f3m_00511490@@YA_NPAVCondForm@1@HHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00512160	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00512160@MagicEffect0305@f3m_00512160@@YA_NPAVTESObjectREFR@12@PAX1AAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x005135e0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_005135e0@f3m_005135e0@@YA_NPAVRef_005135e0@1@PAX1AAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x005139c0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_005139c0@fnv_005a4dd0@f3m_005139c0@@YA_NPAVActorV@12@PAX1AAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00513e70	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00513e70@f3_00513e70@f3m_00513e70@@YA_NPAVTESObjectREFR@@PAX1AAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00514560	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00514560@ItemCount1829@f3m_00514560@@YA_NPAUReference@12@PAX1PAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00514b70	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00514b70@f3m_00514b70@@YA_NHPAURef514b70@1@HPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00514c10	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00514c10@f3m_00514c10@@YA_NPAVActor514c10@1@PAX1PAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00514ca0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00514ca0@f3m_00514ca0@@YA_NPAVTESObjectREFR@1@PAX1PAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00514e80	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00514e80@f3m_00514e80@@YADPAUTarget_514e80@1@HHPAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00514fc0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00514fc0@Task1823@@YA_NPAX00AAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x005154e0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_005154e0@f3m_005154e0@@YA_NPAVTESFormView_5154e0@1@PAX1AAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00516810	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00516810@EventList516810@@QAENIPAVForm516810@@@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00517660	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00517660@D517@f3m_00517660@@YA_NPANPBDPAIPAUObj@12@PAXPAUResolver@12@PAUScript@12@_N@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00517950	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00517950@N517950@@YA_NPBUExtractParameter@1@PBDPAIPAUTESObjectREFR@1@3PAUExtractScript@1@PAUScriptLocals@1@ZZ	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006bc930	MISMATCH	src/f3staging/f3blk_006a0000_o2.cpp	?FUN_006bc930@Effect6bc@@QAEPAU1@HHPAUItem6bc@@@Z	未実行	ユニット f3blk_006a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006bcda0	MISMATCH	src/f3staging/f3blk_006a0000_o2.cpp	?FUN_006bcda0@Main679@j679@f3m_006bcda0@@QAEXM@Z	未実行	ユニット f3blk_006a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006bcc80	MISMATCH	src/f3staging/f3blk_006a0000_o2.cpp	?FUN_006bcc80@Owner@Update6bcc80@@QAEXXZ	未実行	ユニット f3blk_006a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006bd020	MISMATCH	src/f3staging/f3blk_006a0000_o2.cpp	?FUN_006bd020@Owner@f3m_006bd020@@QAEXPAUActor@2@MH@Z	未実行	ユニット f3blk_006a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006bce80	MISMATCH	src/f3staging/f3blk_006a0000_o2.cpp	?FUN_006bce80@Self@f3m_006bce80@@QAEXXZ	未実行	ユニット f3blk_006a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006bc590	MISMATCH	src/f3staging/f3blk_006a0000_o2.cpp	?FUN_006bc590@Owner@Small547@f3m_006bc590@@QAEXPAXMH@Z	未実行	ユニット f3blk_006a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006c1a30	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006c1a30@@YAX_N@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006c3dd0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006c3dd0@@YAX_N@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006c7fc0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006c7fc0@MenuTopic@n6c7fc0@@QAEXXZ	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006ce8a0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006ce8a0@BGSSaveLoadGame@f3m_006ce8a0@@QAEXPAVNiFile6ce@2@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006cf4b0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006cf4b0@SaveLoadGame@N6cf4b0@@QAEIPAUSaveLoadFile@2@PAULoadFormBuffer@2@PAUFormIDMap@2@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d08a0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d08a0@SaveMgr@@QAE_NPAUObjC@@_N@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d13c0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d13c0@Serialize6d13@f3m_006d13c0@@YAXPAUEngine@12@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d1490	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d1490@Load6d@@YAXPAUStream6d1490@@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d1870	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d1870@N6D1870@f3m_006d1870@@YAXPAUStream6d1@12@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d1a30	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d1a30@Write263@f3m_006d1a30@@YAXPAUStream263@12@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d1ae0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d1ae0@fn_006d1ae0@f3m_006d1ae0@@YAXPAUSaveStream@12@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d1e80	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d1e80@f3m_006d1e80@@YAXPAUBuffer@1@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d2100	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d2100@GlobalData1853@f3m_006d2100@@YA_NIPAX@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d24d0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d24d0@f3m_006d5ee0@@YAXPAUSaveFile68@1@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d2910	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d2910@@YAXPAUFile@n6d2910@@PAUHeader@2@@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d36e0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d36e0@f3m_006d36e0@@YAHPAUSaveFormBuffer@N6d36e0@1@PAUForm@31@I@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00aa7740	MISMATCH	src/f3staging/f3blk_00aa0000_o2.cpp	?FUN_00aa7740@IniFile@f3m_00aa7740@@QAE_NPAUSetting@2@@Z	未実行	ユニット f3blk_00aa0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00aaa910	MISMATCH	src/f3staging/f3blk_00aa0000_o2.cpp	?FUN_00aaa910@Self@AA@@QAEXMPAUNode@2@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット f3blk_00aa0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ab5120	MISMATCH	src/f3staging/f3blk_00aa0000_o2.cpp	?FUN_00ab5120@Controller@f3m_00ab5120@2@QAEXPAUNiStream@22@@Z	未実行	LoadBinary系（fixture分類=順次バイト列フィクスチャで実行可能見込み）: ストリームフィクスチャ用ドライバ未構築; ユニット f3blk_00aa0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00ab9060	MISMATCH	src/f3staging/f3blk_00aa0000_o2.cpp	?FUN_00ab9060@Owner@VelocityAB@@QAEXMPAUData@2@@Z	未実行	LoadBinary系（fixture分類=その他）: ストリームフィクスチャ用ドライバ未構築; ユニット f3blk_00aa0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00680ee0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00680ee0@f3m_00680ee0@@YAXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006811b0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006811b0@Menu@n6811b0@@QAE_NXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00681540	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00681540@Menu@z681540@@QAEX_N0@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00683780	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00683780@n683780@@YA_N_NH@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00683fc0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00683fc0@Menu@f3m_00683fc0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006843b0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006843b0@Menu@f3m_006843b0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00684530	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00684530@stat453@f3m_00684530@@YAXPAUTile@12@H@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006845f0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006845f0@f3m_006845f0@@YAXPAUTile@1@H@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006849e0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006849e0@ScreenX@f3m_006849e0@@QAEXPAX@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00684cd0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00684cd0@Q684@f3m_00684cd0@@YAHXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006855e0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006855e0@StatsMenu@StatsControls@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00685860	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00685860@StatsMenu685860@f3m_00685860@2@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00685c60	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00685c60@Owner685c@f3m_00685c60@@QAEXPAUMessage685c@2@@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006862f0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006862f0@Owner@UpdateTerminal@f3m_006862f0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006869d0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006869d0@MenuSelf@c6869@@QAE_NHM@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00686ee0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00686ee0@StatsMenu@N686ee0@f3m_00686ee0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006880d0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006880d0@@YAPAVTile@N6880d0@@XZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00688e30	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00688e30@StatsMenu@LocalizedStatsF3@f3m_00688e30@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068a510	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068a510@f3m_0068a510@@YGXMM_N@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068afb0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068afb0@f3m_0068afb0@@YAXPAUBoneHost@1@@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068beb0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068beb0@Owner@f3m_0068beb0@@QAEMXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068c840	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068c840@MenuX@Menu1962@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068cc10	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068cc10@@YA_NPBD0P6AX0@Z@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068d080	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068d080@m68d080@@YA_NPAVBGSMessage@@_N@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068dfe0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068dfe0@Menu@Ammo68@@QAE_NXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068e980	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068e980@F3VatsTargetSelection@@YGX_N@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068ed00	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068ed00@f3m_0068ed00@@YAX_N@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068f0d0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068f0d0@VATSMenu@f3m_0068f0d0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068f570	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068f570@Menu@VATS1880@@QAEMPAU?$List@PAUChance@VATS1880@@@2@@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0068f9a0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0068f9a0@MarkerHud@f3m_0068f9a0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006908e0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006908e0@VatsMenu_6969b0@f3m_006969b0@2@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00691390	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00691390@@YA_NXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00692c70	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00692c70@LimbMenu@f3_3081@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006931c0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006931c0@VATSMenu@N6931c0@@QAE_NXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00693950	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00693950@Owner@f3m_00693950@@QAE_NPAUNode@2@0@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00693aa0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00693aa0@f3m_00693aa0@@YA_NXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00694950	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00694950@FUN_00694950_Owner@f3m_00694950@@QAE_NXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00694f20	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00694f20@VATSMenu@N694f20@@QAEXPAUVATSAction@2@_N@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006954a0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006954a0@VATSMenu@N6954a0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006969b0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006969b0@VatsMenu_6969b0@f3m_006969b0@2@QAEXHH@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00697410	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00697410@f3m_00697410@@YAXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00697b20	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00697b20@Owner@f3m_00697b20@@QAE_N_N0PAM1PAH@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00697f00	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00697f00@KnobMenu@f3m_00697f00@2@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00698310	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00698310@@YAXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006988b0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006988b0@Owner@N69B@f3m_006988b0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006989d0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006989d0@Menu698@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00698b40	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00698b40@FOPipboyManager@f3m_00698b40@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006995d0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_006995d0@Effect69@f3m_006995d0@@QAEXMMM@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00699d80	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00699d80@Owner@N699D80@f3m_00699d80@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00699dc0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_00699dc0@Owner@f3m_00699dc0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069a230	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069a230@Effect@EffectDispatch@@QAEXPAUSource@2@II@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069a8a0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069a8a0@RenderPass6a8a0@@QAEXHHPAVBSRenderedTexture@@@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069bde0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069bde0@FUN_0069bde0_Class@f3m_0069bde0@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069c470	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069c470@PipboyScreen@f3m_0069c470@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069c6f0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069c6f0@RaceSexPreview@b1311@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069d980	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069d980@PowerMenuView@f3m_0069d980@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069e4e0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069e4e0@FUN_0069e4e0_cls@w69e4e0@f3m_0069e4e0@@QAEXPAURef@23@H_N@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069eab0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069eab0@ScreenFx69eab0@@QAEXIPAUSource@EffectDispatch@@IE@Z	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069ecb0	PASS	src/f3staging/f3blk_00680000_o2.cpp	?FUN_0069ecb0@ControllerB@@QAEXXZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0069f540	PASS	src/f3staging/f3blk_00680000_o2.cpp	??0FUN_0069f540@f3m_0069f540@@QAE@XZ	未実行	ユニット f3blk_00680000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x004f6b40	PASS(per-brief)	src/f3staging/f3blk_004e0000_o2.cpp	?FUN_004f6b40@Ref6b40@f3m_004f6b40@@QAEXPAVForm6b40@2@@Z	未実行	ユニット f3blk_004e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0040dd80	PASS	src/f3staging/f3blk_00400000_o2.cpp	?FUN_0040dd80@ExtraDataOwner40@f3m_0040dd80@@QBEPAVBSExtraData@2@XZ	未実行	ユニット f3blk_00400000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00447d60	PASS	src/f3staging/f3blk_00440000_o2.cpp	?FUN_00447d60@File@task2039@@QAE_NPADI@Z	未実行	ユニット f3blk_00440000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x004ae840	PASS	src/f3staging/f3blk_004a0000_o2.cpp	?FUN_004ae840@Form1156@f3m_004ae840@@QAEXPAX@Z	未実行	ユニット f3blk_004a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x004afb90	PASS	src/f3staging/f3blk_004a0000_o2.cpp	?FUN_004afb90@Owner244@@QAEXXZ	未実行	ユニット f3blk_004a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0050f530	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_0050f530@Query187@f3m_0050f530@@YA_NHHHPAN@Z	不一致	試作Q: 数値・構造は一致、診断文字列の表現のみ差（裁定②で不一致）
+0x00512110	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00512110@f3m_00512110@@YA_NPAUForm512110@1@0HPAN@Z	不一致	試作Q: 数値・構造は一致、診断文字列の表現のみ差（裁定②で不一致）
+0x005122d0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_005122d0@f3m_005122d0@@YADHHHPAN@Z	不一致	試作Q: 数値・構造は一致、診断文字列の表現のみ差（裁定②で不一致）
+0x00512b00	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_00512b00@f3m_00512b00@@YA_NHHHPAN@Z	不一致	試作Q: 数値・構造は一致、診断文字列の表現のみ差（裁定②で不一致）
+0x005155d0	MISMATCH	src/f3staging/f3blk_00500000_o2.cpp	?FUN_005155d0@f3m_005155d0@@YA_NPAVTESObjectREFR@1@PAX1PAN@Z	未実行	ユニット f3blk_00500000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00521650	PASS	src/f3staging/f3blk_00520000_o2.cpp	?FUN_00521650@Action1650@f3m_00521650@@YA_NPAX0000000@Z	未実行	ユニット f3blk_00520000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0054b770	PASS	src/f3staging/f3blk_00540000_o2.cpp	?FUN_0054b770@S_0054b770@f3m_0054b770@@QAEFXZ	未実行	ユニット f3blk_00540000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x00581a30	PASS	src/f3staging/f3blk_00580000_o2.cpp	?FUN_00581a30@f3m_00581a30@@YAMM@Z	一致	試作F: 102/102ケース完全一致（全CW）
+0x00582720	PASS	src/f3staging/f3blk_00580000_o2.cpp	?FUN_00582720@f3m_00582720@@YAMGM@Z	一致	試作F: ゲーム実CW 007fで全ケース一致（差は非ゲームCWのみ）
+0x005b8e30	PASS	src/f3staging/f3blk_005a0000_o2.cpp	?FUN_005b8e30@FieldOwner005b8e30@f3m_005b8e30@@QBEIXZ	未実行	ユニット f3blk_005a0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d6cd0	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d6cd0@Packed@Resolve6d6cd0@@QAEIXZ	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006d6d10	MISMATCH	src/f3staging/f3blk_006c0000_o2.cpp	?FUN_006d6d10@Packed@Pack6d6d10@@QAEXI@Z	未実行	ユニット f3blk_006c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006f5330	PASS	src/f3staging/f3blk_006e0000_o2.cpp	?FUN_006f5330@Actor@ChangeActorValue@f3m_006f5330@@QAEXIMPAU123@@Z	未実行	ユニット f3blk_006e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x006f8d60	PASS	src/f3staging/f3blk_006e0000_o2.cpp	?FUN_006f8d60@Owner@Query6f8d@f3m_006f8d60@@QAEEXZ	未実行	ユニット f3blk_006e0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x0077d670	MISMATCH	src/f3staging/f3blk_00760000_o2.cpp	?FUN_0077d670@PlayerCharacter@n77d670@@QAEX_N@Z	未実行	ユニット f3blk_00760000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x007c33c0	PASS	src/f3staging/f3blk_007c0000_o2.cpp	?FUN_007c33c0@f3m_007c33c0@@YAXPAUXRec@1@HPAUXObj@1@MPAUXSrc@1@@Z	未実行	ユニット f3blk_007c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x007d87e0	PASS	src/f3staging/f3blk_007c0000_o2.cpp	??0FUN_007d87e0@@QAE@XZ	未実行	ユニット f3blk_007c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）
+0x007df780	PASS	src/f3staging/f3blk_007c0000_o2.cpp	?FUN_007df780@Cls_f780@f3m_007df780@2@QAEX_N@Z	未実行	ユニット f3blk_007c0000_o2.cpp の量産ドライバ未構築（対象ラッパ生成が前提）

@@ -1,0 +1,13 @@
+[package]
+name = "genharness"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+harness_core = { path = "../core" }
+shard0 = { path = "../shard0" }
+shard1 = { path = "../shard1" }
+shard2 = { path = "../shard2" }
+shard3 = { path = "../shard3" }
+shard4 = { path = "../shard4" }
+shard5 = { path = "../shard5" }

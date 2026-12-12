@@ -1,0 +1,66 @@
+HDR bss=210944 tls=1024 regions=4 snap=6499344
+ROW 00a4c6e0 関数がない未実装
+CASE 00a4c6e0_0 target=00a4c6e0 cw=007f
+RET eax=00000001 edx=00000000
+TIME 00a4c6e0_0 call_ns=400 case_ns=2387800
+ENDCASE
+CASE 00a4c6e0_1 target=00a4c6e0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00a4c6e0_1 call_ns=200 case_ns=183800
+ENDCASE
+CASE 00a4c6e0_2 target=00a4c6e0 cw=007f
+RET eax=ffffffff edx=00000000
+TIME 00a4c6e0_2 call_ns=100 case_ns=181800
+ENDCASE
+CASE 00a4c6e0_3 target=00a4c6e0 cw=007f
+RET eax=00000002 edx=00000000
+TIME 00a4c6e0_3 call_ns=100 case_ns=183800
+ENDCASE
+CASE 00a4c6e0_4 target=00a4c6e0 cw=007f
+RET eax=fffffffe edx=00000000
+TIME 00a4c6e0_4 call_ns=100 case_ns=184700
+ENDCASE
+CASE 00a4c6e0_5 target=00a4c6e0 cw=007f
+RET eax=00000003 edx=00000000
+TIME 00a4c6e0_5 call_ns=100 case_ns=190100
+ENDCASE
+CASE 00a4c6e0_6 target=00a4c6e0 cw=007f
+RET eax=00000007 edx=00000000
+TIME 00a4c6e0_6 call_ns=100 case_ns=180400
+ENDCASE
+CASE 00a4c6e0_7 target=00a4c6e0 cw=007f
+RET eax=0000000a edx=00000000
+TIME 00a4c6e0_7 call_ns=100 case_ns=181000
+ENDCASE
+CASE 00a4c6e0_8 target=00a4c6e0 cw=007f
+RET eax=00000064 edx=00000000
+TIME 00a4c6e0_8 call_ns=100 case_ns=180000
+ENDCASE
+CASE 00a4c6e0_9 target=00a4c6e0 cw=007f
+RET eax=ffffff9c edx=00000000
+TIME 00a4c6e0_9 call_ns=100 case_ns=179400
+ENDCASE
+CASE 00a4c6e0_10 target=00a4c6e0 cw=007f
+RET eax=000000ff edx=00000000
+TIME 00a4c6e0_10 call_ns=100 case_ns=202400
+ENDCASE
+CASE 00a4c6e0_11 target=00a4c6e0 cw=007f
+RET eax=00000100 edx=00000000
+TIME 00a4c6e0_11 call_ns=100 case_ns=182100
+ENDCASE
+CASE 00a4c6e0_12 target=00a4c6e0 cw=007f
+RET eax=00001000 edx=00000000
+TIME 00a4c6e0_12 call_ns=100 case_ns=179400
+ENDCASE
+CASE 00a4c6e0_13 target=00a4c6e0 cw=007f
+RET eax=0000ffff edx=00000000
+TIME 00a4c6e0_13 call_ns=100 case_ns=180400
+ENDCASE
+CASE 00a4c6e0_14 target=00a4c6e0 cw=007f
+RET eax=7fffffff edx=00000000
+TIME 00a4c6e0_14 call_ns=100 case_ns=181400
+ENDCASE
+CASE 00a4c6e0_15 target=00a4c6e0 cw=007f
+RET eax=80000000 edx=00000000
+TIME 00a4c6e0_15 call_ns=100 case_ns=179000
+ENDCASE

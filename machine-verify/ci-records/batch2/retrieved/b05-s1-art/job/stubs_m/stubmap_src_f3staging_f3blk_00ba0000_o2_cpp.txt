@@ -1,0 +1,975 @@
+F 0 0 ??0BranchEntry@f3m_00bacd10@@QAE@XZ
+F 1 0 ??0BranchRecord@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 2 0 ??0BufferGroup@Group3094@f3m_00bb36a0@@QAE@XZ
+F 3 0 ??0CRegion@f3m_00ba7860@@QAE@XZ
+F 4 4 ??0CSpeedTreeRT@f3m_00ba88b0@1@QAE@PAU011@@Z
+F 5 0 ??0CTransform@f3m_00ba7860@@QAE@XZ
+F 6 0 ??0Camera@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 7 0 ??0Child@f3m_00ba16a0@@QAE@XZ
+F 8 0 ??0Config@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 9 0 ??0Control@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 10 0 ??0Dimensions@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 11 0 ??0Elem40AL_ba1@@QAE@XZ
+F 12 4 ??0Elem48@vec48_bba9f0@f3m_00bba9f0@@QAE@ABU012@@Z
+F 13 4 ??0Elem56@vec56_bb5d10@f3m_00bb5d10@@QAE@ABU012@@Z
+F 14 4 ??0Elem@f3m_00bb0490@1@QAE@ABU011@@Z
+F 15 4 ??0Elem@f3m_00bb6cd0@1@QAE@ABU011@@Z
+F 16 4 ??0Elem@f3m_00bbbb70@1@QAE@ABU011@@Z
+F 17 0 ??0Elem@f3m_00bbfa10@@QAE@XZ
+F 18 4 ??0Element@f3m_00bb0540@1@QAE@ABU011@@Z
+F 19 4 ??0FUN_00ba3730@Task1406@f3m_00ba3920@@QAE@ABUString@12@@Z
+F 20 ? ??0FUN_00ba37a0@f3m_00bba060@@QAE@V?$basic_string@DU?$char_traits@D@std@@U?$TreeAllocatorReader@D@f3m_00bba060@@@std@@@Z
+F 21 ? ??0FUN_00ba37a0@f3m_00bbfd70@@QAE@V?$basic_string@DU?$char_traits@D@std@@U?$TreeAlloc70@D@f3m_00bbfd70@@@std@@@Z
+F 22 8 ??0FUN_00ba8260@f3m_00ba8c40@1@QAE@PBDH@Z
+F 23 0 ??0FUN_00ba9530@f3w_bac160@@QAE@XZ
+F 24 4 ??0FUN_00babd50@f3m_00bbfa10@@QAE@H@Z
+F 25 4 ??0FUN_00bb5880@Worker2574@f3m_00bb6500@@QAE@ABU012@@Z
+F 26 4 ??0FUN_00bb5880@f3m_00bb6e70@@QAE@ABU01@@Z
+F 27 4 ??0FUN_00bb5880@f3m_00bb9140@1@QAE@ABU011@@Z
+F 28 4 ??0FUN_00bb5880@work_bb9ba0@f3m_00bb9ba0@@QAE@ABU012@@Z
+F 29 4 ??0FUN_00bc4810@batch14_17@f3m_00bbc300@@QAE@ABUString@12@@Z
+F 30 0 ??0FUN_00bc4990@T2107@f3m_00bb3f10@@QAE@XZ
+F 31 16 ??0FUN_00bc6580@f3m_00bbed60@@QAE@PAXMMM@Z
+F 32 4 ??0FUN_00be0df0@NativeInsert650@f3m_00bb19c0@@QAE@ABU012@@Z
+F 33 4 ??0FUN_00be0df0@f3m_00bbed60@@QAE@ABU01@@Z
+F 34 4 ??0FUN_00bff149@locale2731@f3m_00bbd1e0@@QAE@H@Z
+F 35 ? ??0IdvFileError@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@H@Z
+F 36 ? ??0IdvFileError@f3m_00ba3d80@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z
+F 37 ? ??0IdvFileError@f3m_00bbe150@1@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@H@Z
+F 38 ? ??0IdvFileError@f3m_00bbe370@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@H@Z
+F 39 ? ??0IdvFileError@f3m_00bbf5b0@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z
+F 40 ? ??0IdvFileError@f3m_00bbf6f0@@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z
+F 41 4 ??0Object@f3m_00bab1a0@1@QAE@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
+F 42 4 ??0T110@f3m_00ba8300@@QAE@PAUT118@1@@Z
+F 43 8 ??0T118@f3m_00ba8300@@QAE@PAUT44@1@H@Z
+F 44 4 ??0T30@f3m_00ba8300@@QAE@PAUT44@1@@Z
+F 45 0 ??0T34@f3m_00ba8300@@QAE@XZ
+F 46 0 ??0T44@f3m_00ba8300@@QAE@XZ
+F 47 0 ??0T6c@f3m_00ba8300@@QAE@XZ
+F 48 0 ??0Tb0@f3m_00ba8300@@QAE@XZ
+F 49 4 ??0Text@f3m_00ba5b00@@QAE@PBD@Z
+F 50 4 ??0Text@f3m_00ba6650@@QAE@PBD@Z
+F 51 4 ??0Text@f3m_00ba6e00@1@QAE@PBD@Z
+F 52 4 ??0Text@f3m_00ba71d0@1@QAE@PBD@Z
+F 53 4 ??0Text@f3m_00ba7860@@QAE@PBD@Z
+F 54 4 ??0Text@f3m_00ba8c40@1@QAE@PBD@Z
+F 55 4 ??0Text@sol7d10@@QAE@PBD@Z
+F 56 0 ??0Text@sol_bfc6@f3m_00ba50e0@@QAE@XZ
+F 57 4 ??0TreePath1541@@QAE@V?$basic_string@DU?$char_traits@D@std@@U?$TreeAllocator1541@D@@@std@@@Z
+F 58 0 ??0Vec3@f3m_00bb3390@1@QAE@XZ
+F 59 0 ??0W474Text@@QAE@XZ
+F 60 4 ??0bad_alloc@std@task1386@f3m_00ba3c00@@QAE@PBD@Z
+F 61 0 ??1?$Vector@$00@batch14_17@f3m_00bbc300@@QAE@XZ
+F 62 0 ??1?$Vector@$01@batch14_17@f3m_00bbc300@@QAE@XZ
+F 63 ? ??1?$Vector@$0A@@batch14_17@f3m_00bbc300@@QAE@XZ
+F 64 0 ??1BranchNode@f3m_00bacd10@@QAE@XZ
+F 65 0 ??1BranchRecord@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 66 0 ??1BufferGroup@Group3094@f3m_00bb36a0@@QAE@XZ
+F 67 0 ??1CRegionCorner@f3m_00ba7860@@QAE@XZ
+F 68 0 ??1Camera@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 69 0 ??1Config@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 70 0 ??1Control@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 71 0 ??1Elem48@vec48_bba9f0@f3m_00bba9f0@@QAE@XZ
+F 72 0 ??1Elem@f3m_00bbfa10@@QAE@XZ
+F 73 0 ??1FUN_00ba3730@Task1406@f3m_00ba3920@@UAE@XZ
+F 74 0 ??1FUN_00ba3920@Task1406@f3m_00ba3920@@UAE@XZ
+F 75 0 ??1FUN_00ba3f00@@UAE@XZ
+F 76 0 ??1FUN_00ba9550@f3m_00bbec80@@QAE@XZ
+F 77 0 ??1FUN_00bb5880@f3m_00bb9140@1@QAE@XZ
+F 78 0 ??1FUN_00bb5880@work_bb9ba0@f3m_00bb9ba0@@QAE@XZ
+F 79 0 ??1FUN_00bc0ee0@f3m_00bbec80@@QAE@XZ
+F 80 0 ??1FUN_00bc2e20@f3m_00bb45d0@1@QAE@XZ
+F 81 0 ??1FUN_00bff16a@Task2510@f3m_00bbd690@@QAE@XZ
+F 82 0 ??1FUN_00c24b70@T2107@f3m_00bb3f10@@QAE@XZ
+F 83 0 ??1FUN_00c24b70@f3m_00ba1290@@QAE@XZ
+F 84 0 ??1FUN_00c24b70@f3m_00bbec80@@QAE@XZ
+F 85 0 ??1FUN_00c24b70@nbaeee0@f3m_00baeee0@@QAE@XZ
+F 86 0 ??1IdvFileError@f3m_00ba3d80@@UAE@XZ
+F 87 0 ??1Message@Lod532@f3m_00ba3d80@@QAE@XZ
+F 88 0 ??1R@f3m_00bb0700@1@QAE@XZ
+F 89 0 ??1Record@f3_2767@f3m_00baac40@@QAE@XZ
+F 90 0 ??1Res@f3m_00bbdd30@1@QAE@XZ
+F 91 0 ??1Sub@f3m_00bbdd30@1@QAE@XZ
+F 92 0 ??1Vector@Tree2081@f3m_00bbeb20@@QAE@XZ
+F 93 0 ??1W474Text@@QAE@XZ
+F 94 0 ??1bad_alloc@std@task1386@f3m_00ba3c00@@UAE@XZ
+F 95 4 ??4Elem48@vec48_bba9f0@f3m_00bba9f0@@QAEAAU012@ABU012@@Z
+F 96 4 ??4Elem56@vec56_bb5d10@f3m_00bb5d10@@QAEAAU012@ABU012@@Z
+F 97 4 ?Alloc@PoolAlloc@f3m_00ba8300@@QAEPAXI@Z
+F 98 8 ?Assign@StrQ@f3m_00ba6f70@@QAEXPBDI@Z
+F 99 8 ?Assign@StrQ@f3m_00ba8300@@QAEXPBDI@Z
+F 100 0 ?FUN_00401000@@YAPAXI@Z
+F 101 0 ?FUN_00401000@f3m_00bbdbe0@@YAPAXI@Z
+F 102 0 ?FUN_00401010@Slot1VectorBB@f3m_00bb5fe0@@YAXPAX@Z
+F 103 0 ?FUN_00401010@Task2922@f3m_00bb8e80@@YAXPAX@Z
+F 104 0 ?FUN_00401010@Task2952@f3m_00bb9900@@YAXPAX@Z
+F 105 0 ?FUN_00401010@f3m_00baed70@1@YAXPAX@Z
+F 106 0 ?FUN_00401010@f3m_00baf7f0@@YAXPAX@Z
+F 107 0 ?FUN_00401010@f3m_00bb3320@@YAXPAX@Z
+F 108 0 ?FUN_00401010@f3m_00bb45d0@1@YAXPAX@Z
+F 109 0 ?FUN_00401010@f3m_00bb5670@@YAXPAX@Z
+F 110 0 ?FUN_00401010@f3m_00bb5cd0@@YAXPAX@Z
+F 111 0 ?FUN_00401010@f3m_00bbc430@1@YAXPAX@Z
+F 112 0 ?FUN_00401010@f3m_00bbd770@@YAXPAX@Z
+F 113 0 ?FUN_00401010@f3m_00bbdcd0@@YAXPAX@Z
+F 114 0 ?FUN_00401010@f3m_00bbea40@1@YAXPAX@Z
+F 115 0 ?FUN_00401010@sol_bab8@f3m_00bab8d0@@YAXPAX@Z
+F 116 0 ?FUN_00401010@task2950@f3m_00bafed0@@YAXPAX@Z
+F 117 0 ?FUN_00401010@w_bbbf90@f3m_00bbbf90@2@YAXPAX@Z
+F 118 0 ?FUN_00424af0@InsertUInt683@@YAPAIIPBX@Z
+F 119 8 ?FUN_0042a750@BasicText@task2538@f3m_00ba93b0@@QAEXII@Z
+F 120 8 ?FUN_0042a750@Str00ba2e70@Task2499@f3m_00ba2e70@@QAEXII@Z
+F 121 0 ?FUN_0042dba0@StrQ@f3m_00ba6f70@@QAEXXZ
+F 122 0 ?FUN_0042dba0@StrQ@f3m_00ba8300@@QAEXXZ
+F 123 0 ?FUN_0042dba0@Text@f3m_00ba5b00@@QAEXXZ
+F 124 0 ?FUN_0042dba0@Text@f3m_00ba6650@@QAEXXZ
+F 125 0 ?FUN_0042dba0@Text@f3m_00ba6e00@2@QAEXXZ
+F 126 0 ?FUN_0042dba0@Text@f3m_00ba71d0@2@QAEXXZ
+F 127 0 ?FUN_0042dba0@Text@f3m_00ba7860@@QAEXXZ
+F 128 0 ?FUN_0042dba0@Text@f3m_00ba8c40@2@QAEXXZ
+F 129 0 ?FUN_0042dba0@Text@f3m_00ba9460@2@QAEXXZ
+F 130 0 ?FUN_0042dba0@Text@sol7d10@@QAEXXZ
+F 131 0 ?FUN_0042dba0@Text@sol_bfc6@f3m_00ba50e0@@QAEXXZ
+F 132 12 ?FUN_0042eff0@FUN_00bb5f90_Element@f3m_00bb5f90@@QAEXPAU12@HH@Z
+F 133 12 ?FUN_0042eff0@Str@f3m_00bb5670@2@QAEAAU122@ABU122@II@Z
+F 134 12 ?FUN_0042eff0@Str@f3m_00bbea40@2@QAEAAU122@ABU122@II@Z
+F 135 12 ?FUN_0042eff0@String@f3bb5ea0@f3m_00bb5ea0@@QAEAAU123@ABU123@II@Z
+F 136 12 ?FUN_0042eff0@String@task2438@f3m_00ba3640@@QAEAAU123@ABU123@II@Z
+F 137 8 ?FUN_0042f100@Log4820@@QAEXPBDH@Z
+F 138 8 ?FUN_0042f100@Logger@F_BA7530@@QAEXPBDH@Z
+F 139 8 ?FUN_0042f100@Logger@tree_ba4bd0@f3m_00ba4bd0@@QAEXPBDH@Z
+F 140 8 ?FUN_0042f100@Logger_01068a70@f3m_00ba5ae0@@QAEXPBDH@Z
+F 141 8 ?FUN_0042f100@Message@Lod532@f3m_00ba3d80@@QAEXPBDI@Z
+F 142 8 ?FUN_0042f100@QText@f3m_00ba4560@@QAEXPBDI@Z
+F 143 8 ?FUN_0042f100@STText@b1713@@QAEXPBDI@Z
+F 144 8 ?FUN_0042f100@String@Task1406@f3m_00ba3920@@QAEAAU123@PBDI@Z
+F 145 8 ?FUN_0042f100@String@batch14_17@f3m_00bbc300@@QAEXPBDI@Z
+F 146 8 ?FUN_0042f100@Text@f3m_00ba5b00@@QAEXPBDI@Z
+F 147 8 ?FUN_0042f100@Text@f3m_00ba6650@@QAEXPBDI@Z
+F 148 8 ?FUN_0042f100@Text@f3m_00ba7860@@QAEXPBDI@Z
+F 149 8 ?FUN_0042f100@Text@sol7d10@@QAEXPBDI@Z
+F 150 8 ?FUN_0042f100@Text@task2908@f3m_00ba6b90@@QAEXPBDI@Z
+F 151 4 ?FUN_004315d0@UIntVector@fo3_00bb6160@f3m_00bb6160@@QAE_NI@Z
+F 152 8 ?FUN_0048be50@TreeFile@f3m_00ba8fd0@@QAEHPAEH@Z
+F 153 0 ?FUN_004b20a0@ns_bbdc40@f3m_00bbdc40@@YAHPBD0I@Z
+F 154 4 ?FUN_0058da30@FloatList@task2408@f3m_00bb09b0@@QAEXABM@Z
+F 155 4 ?FUN_0058da30@FloatTrack@f3m_00bb0a40@2@QAEXABM@Z
+F 156 4 ?FUN_0058da30@FloatTrack@f3m_00bb0c90@2@QAEXABM@Z
+F 157 4 ?FUN_0058da30@FloatTrack@f3m_00bb0d30@2@QAEXABM@Z
+F 158 4 ?FUN_0058da30@FloatWriter@@QAEXPAM@Z
+F 159 4 ?FUN_0058da30@Floats@task2756@f3m_00bb0c40@@QAEXABM@Z
+F 160 4 ?FUN_0058da30@Radii@T2107@f3m_00bb3f10@@QAEXABM@Z
+F 161 4 ?FUN_0086b930@Heap@Task2449@@QAEPAXI@Z
+F 162 4 ?FUN_0086b930@Heap@f3m_00ba31d0@@QAEPAXI@Z
+F 163 4 ?FUN_0086b930@Heap@f3m_00ba3700@@QAEPAXI@Z
+F 164 4 ?FUN_0086b930@Heap@f3m_00ba37a0@@QAEPAXI@Z
+F 165 4 ?FUN_0086b930@Heap@f3m_00ba3820@@QAEPAXI@Z
+F 166 4 ?FUN_0086b930@Heap@f3m_00ba3850@@QAEPAXI@Z
+F 167 4 ?FUN_0086b930@Heap@f3m_00ba3f00@@QAEPAXI@Z
+F 168 4 ?FUN_0086b930@Heap@f3m_00ba60e0@@QAEPAXI@Z
+F 169 4 ?FUN_0086b930@Heap@f3m_00bb63e0@@QAEPAXI@Z
+F 170 4 ?FUN_0086b930@Heap@worker06_2038@f3m_00ba89c0@@QAEPAXI@Z
+F 171 4 ?FUN_0086b930@HeapAL_ba1@@QAEPAXI@Z
+F 172 4 ?FUN_0086b930@MemoryManager@f3m_00ba16a0@@QAEPAXI@Z
+F 173 4 ?FUN_0086b930@STHeap@b1713@@QAEPAXI@Z
+F 174 4 ?FUN_0086b930@TreeHeap1541@@QAEPAXI@Z
+F 175 4 ?FUN_0086b930@TreeHeap@f3m_00ba8fd0@@QAEPAXI@Z
+F 176 4 ?FUN_0086b930@W474Heap@@QAEPAXI@Z
+F 177 4 ?FUN_0086ba60@Heap@F_BA7530@@QAEXPAX@Z
+F 178 4 ?FUN_0086ba60@Heap@InsertUInt683@@QAEXPAX@Z
+F 179 4 ?FUN_0086ba60@Heap@Task1406@f3m_00ba3920@@QAEXPAX@Z
+F 180 4 ?FUN_0086ba60@Heap@f3m_00ba2fb0@@QAEXPAX@Z
+F 181 4 ?FUN_0086ba60@Heap@f3m_00ba31d0@@QAEXPAX@Z
+F 182 4 ?FUN_0086ba60@Heap@f3m_00ba34c0@@QAEXPAX@Z
+F 183 4 ?FUN_0086ba60@Heap@f3m_00ba3550@@QAEXPAX@Z
+F 184 4 ?FUN_0086ba60@Heap@f3m_00ba3700@@QAEXPAX@Z
+F 185 4 ?FUN_0086ba60@Heap@f3m_00ba37a0@@QAEXPAX@Z
+F 186 4 ?FUN_0086ba60@Heap@f3m_00ba3820@@QAEXPAX@Z
+F 187 4 ?FUN_0086ba60@Heap@f3m_00ba3850@@QAEXPAX@Z
+F 188 4 ?FUN_0086ba60@Heap@f3m_00ba3b70@@QAEXPAX@Z
+F 189 4 ?FUN_0086ba60@Heap@f3m_00ba3bb0@@QAEXPAX@Z
+F 190 4 ?FUN_0086ba60@Heap@f3m_00ba3f00@@QAEXPAX@Z
+F 191 4 ?FUN_0086ba60@Heap@f3m_00ba60e0@@QAEXPAX@Z
+F 192 4 ?FUN_0086ba60@Heap@f3m_00bb63e0@@QAEXPAX@Z
+F 193 4 ?FUN_0086ba60@Heap@sol_ba57@@QAEXPAX@Z
+F 194 4 ?FUN_0086ba60@Heap@task2438@f3m_00ba3640@@QAEXPAX@Z
+F 195 4 ?FUN_0086ba60@Heap@worker06_2038@f3m_00ba89c0@@QAEXPAX@Z
+F 196 4 ?FUN_0086ba60@HeapAL_ba1@@QAEXPAX@Z
+F 197 4 ?FUN_0086ba60@MemoryManager@f3m_00ba16a0@@QAEXPAX@Z
+F 198 4 ?FUN_0086ba60@QHeap@f3m_00ba4560@@QAEXPAX@Z
+F 199 4 ?FUN_0086ba60@STHeap@b1713@@QAEXPAX@Z
+F 200 4 ?FUN_0086ba60@TreeHeap1541@@QAEXPAX@Z
+F 201 4 ?FUN_0086ba60@TreeHeap@f3m_00ba8fd0@@QAEXPAX@Z
+F 202 0 ?FUN_00896c70@BranchManager@f3m_00bacd10@@QAEHXZ
+F 203 0 ?FUN_00896c70@CFrondEngine@f3m_00ba8c40@2@QBEHXZ
+F 204 0 ?FUN_00a29680@Random5@f3m_00bb4860@@QAEXXZ
+F 205 4 ?FUN_00ba10c0@Point3@f3m_00ba1720@2@QBEMABU122@@Z
+F 206 4 ?FUN_00ba1100@Vec3@sol7d10@@QBE_NABU12@@Z
+F 207 0 ?FUN_00ba11c0@f3m_00bb2ba0@@YAXXZ
+F 208 0 ?FUN_00ba1200@BufferOwner2543@f3m_00bb2bc0@@QAEXXZ
+F 209 0 ?FUN_00ba14c0@@YAXMGMMMMPAM0PAF1@Z
+F 210 0 ?FUN_00ba14c0@f3m_00ba26e0@@YAXMGMMMMPAM0PAF1@Z
+F 211 0 ?FUN_00ba14c0@tree1967@@YAXMGMMMMPAM0PAF1@Z
+F 212 0 ?FUN_00ba14c0@tree_ba4bd0@f3m_00ba4bd0@@YAXMGMMMMPAM0PAF0@Z
+F 213 4 ?FUN_00ba16a0@CSpeedTreeRT@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 214 0 ?FUN_00ba1720@CSpeedTreeRT@f3m_00ba7860@@QAEXXZ
+F 215 0 ?FUN_00ba1870@CSpeedTreeRT@f3m_00ba7860@@QAEXXZ
+F 216 0 ?FUN_00ba1920@f3m_00bb0a70@1@YA_NXZ
+F 217 0 ?FUN_00ba1920@f3m_00bb0d80@@YA_NXZ
+F 218 0 ?FUN_00ba1920@f3m_00bb2f30@@YA_NXZ
+F 219 0 ?FUN_00ba1920@task2756@f3m_00bb0c40@@YA_NXZ
+F 220 0 ?FUN_00ba1940@?$Vec@ULeaf@sol_bfc6@f3m_00ba50e0@@@sol_bfc6@f3m_00ba50e0@@QBEIXZ
+F 221 0 ?FUN_00ba1960@Vec@sol_ba57@@QAEIXZ
+F 222 4 ?FUN_00ba1990@QObjectList@f3m_00ba4560@@QAEAAUQCollisionObject@2@I@Z
+F 223 0 ?FUN_00ba19e0@sol_ba57@@YAPAUElem28@1@IPBX@Z
+F 224 0 ?FUN_00ba1a50@Output@f3m_00bb5070@2@QAEGXZ
+F 225 0 ?FUN_00ba1a80@Reader@f3m_00bba060@@QAE_NXZ
+F 226 0 ?FUN_00ba1ab0@Parser@worker06_2038@f3m_00ba89c0@@QAE_NXZ
+F 227 0 ?FUN_00ba1ab0@Reader@Lod532@f3m_00ba3d80@@QAE_NXZ
+F 228 0 ?FUN_00ba1ab0@SpdParser3fa0@f3m_00ba3fa0@@QAE_NXZ
+F 229 0 ?FUN_00ba1ab0@TreeReader1541@@QAE_NXZ
+F 230 4 ?FUN_00ba1ad0@WindMatrices@f3p_00ba67f0@@QAEXH@Z
+F 231 8 ?FUN_00ba1ba0@HelperC780@f3m_00ba26e0@@QAEPAXMM@Z
+F 232 4 ?FUN_00ba1ec0@Obj4820@@QAEGM@Z
+F 233 4 ?FUN_00ba1f20@Owner@tree_ba4bd0@f3m_00ba4bd0@@QAEGM@Z
+F 234 4 ?FUN_00ba1f80@FUN_00ba1f80_shell@Task1957@@QAEGM@Z
+F 235 4 ?FUN_00ba1f80@TreeRuntime@tree1967@@QAEGM@Z
+F 236 8 ?FUN_00ba23d0@CSpeedTreeRT@f3m_00ba71d0@2@QAEXPAUGeometry@22@G@Z
+F 237 4 ?FUN_00ba26e0@CSpeedTreeRT@f3m_00ba71d0@2@QAEXPAUGeometry@22@@Z
+F 238 4 ?FUN_00ba26e0@T0c@Task1945@@QAEXPAUO0c@2@@Z
+F 239 0 ?FUN_00ba2910@f3m_00ba33f0@1@YAPAUElem@11@PAU211@00AAUAlloc@11@UNonscalarTag@11@URangeCheckedTag@11@@Z
+F 240 0 ?FUN_00ba2910@sol_ba57@@YAPAUElem28@1@PAU21@00AAUAlloc@1@UNonscalarTag@1@URangeCheckedTag@1@@Z
+F 241 4 ?FUN_00ba29a0@Data4820@@QAEFG@Z
+F 242 4 ?FUN_00ba29a0@Geometry@tree_ba4bd0@f3m_00ba4bd0@@QAEFG@Z
+F 243 4 ?FUN_00ba2a00@Data4820@@QAEPAXG@Z
+F 244 4 ?FUN_00ba2a00@Geometry@tree_ba4bd0@f3m_00ba4bd0@@QAEPAXG@Z
+F 245 8 ?FUN_00ba2a80@CSpeedTreeRT@f3m_00ba71d0@2@QAEXPAUGeometry@22@K@Z
+F 246 0 ?FUN_00ba2d80@InsertUInt683@@YAPAIPAI00@Z
+F 247 0 ?FUN_00ba2d80@f3m_00baf7f0@@YAPAIPAI00@Z
+F 248 0 ?FUN_00ba2db0@sol_ba57@@YAXPAUElem28@1@0ABU21@@Z
+F 249 0 ?FUN_00ba2de0@f3m_00ba32c0@1@YAXPAUElem28@11@IABU211@AAUAlloc@11@UNonscalarTag@11@URangeCheckedTag@11@@Z
+F 250 20 ?FUN_00ba2e10@FUN_00ba34f0_Range@f3m_00ba34f0@@QAEXPAUFUN_00ba34f0_Result@2@PAU12@H1H@Z
+F 251 16 ?FUN_00ba2e10@FUN_00bab240_Vec@f3m_00bab240@@QAE?AUFUN_00bab240_Pair@2@PAU12@PAI01@Z
+F 252 12 ?FUN_00ba2e70@String@task2438@f3m_00ba3640@@QAEAAU123@ABU123@II@Z
+F 253 0 ?FUN_00ba2f70@sol_ba57@@YAPAUElem28@1@PAU21@00@Z
+F 254 0 ?FUN_00ba2fb0@SubC@F_BA7530@@QAEXXZ
+F 255 4 ?FUN_00ba3010@SCollisionObjects@f3m_00ba7860@@QAEXABUCTransform@2@@Z
+F 256 4 ?FUN_00ba31d0@CSpeedTreeRT@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 257 12 ?FUN_00ba32c0@Vec@sol_ba57@@QAEPAUElem28@2@PAU32@IABU32@@Z
+F 258 12 ?FUN_00ba33f0@Vec@sol_ba57@@QAEPAUElem28@2@PAU32@00@Z
+F 259 0 ?FUN_00ba3420@Inner00ba3420@f3m_00ba3540@@QAEXXZ
+F 260 0 ?FUN_00ba3640@Task1406@f3m_00ba3920@@YA?AUString@12@ABU312@0@Z
+F 261 0 ?FUN_00ba3850@Task1406@f3m_00ba3920@@YA?AUString@12@ABU312@PBD@Z
+F 262 0 ?FUN_00ba3c00@FUN_00ba37a0@f3m_00bba060@@QBE?AU12@XZ
+F 263 0 ?FUN_00ba3c00@FUN_00ba37a0@f3m_00bbfd70@@QBE?AU12@XZ
+F 264 0 ?FUN_00ba3c00@TreePath1541@@QAE?AV?$basic_string@DU?$char_traits@D@std@@U?$TreeAllocator1541@D@@@std@@XZ
+F 265 0 ?FUN_00ba3d50@b1713@@YAXPBD@Z
+F 266 0 ?FUN_00ba3d50@f3m_00ba5b00@@YAXPBD@Z
+F 267 0 ?FUN_00ba3d50@f3m_00ba6650@@YAXPBD@Z
+F 268 0 ?FUN_00ba3d50@f3m_00ba6e00@1@YAXPBD@Z
+F 269 0 ?FUN_00ba3d50@f3m_00ba6f70@@YAXPBD@Z
+F 270 0 ?FUN_00ba3d50@f3m_00ba71d0@1@YAXPBD@Z
+F 271 0 ?FUN_00ba3d50@f3m_00ba7860@@YAXPBD@Z
+F 272 0 ?FUN_00ba3d50@f3m_00ba8300@@YAXPBD@Z
+F 273 0 ?FUN_00ba3d50@f3m_00ba8c40@1@YAXPBD@Z
+F 274 0 ?FUN_00ba3d50@f3p_00ba67f0@@YAXPBD@Z
+F 275 0 ?FUN_00ba3d50@sol7d10@@YAXPBD@Z
+F 276 0 ?FUN_00ba3d50@sol_bfc6@f3m_00ba50e0@@YAXPBD@Z
+F 277 4 ?FUN_00ba3d80@CSpeedTreeRT@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 278 4 ?FUN_00ba3fa0@CSpeedTreeRT@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 279 4 ?FUN_00ba40c0@CSpeedTreeRT@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 280 8 ?FUN_00ba4820@CSpeedTreeRT@f3m_00ba71d0@2@QAEXPAUGeometry@22@G@Z
+F 281 8 ?FUN_00ba4bd0@CSpeedTreeRT@f3m_00ba71d0@2@QAEXPAUGeometry@22@G@Z
+F 282 4 ?FUN_00ba53b0@CSpeedTreeRT@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 283 16 ?FUN_00ba5630@UIntVector@f3m_00ba73e0@@QAEXUIterator@2@IABI@Z
+F 284 16 ?FUN_00ba57f0@VecBA7470@f3m_00ba7470@@QAEXUIter28@2@IABUElem28@2@@Z
+F 285 4 ?FUN_00ba5d50@CSpeedTreeRT@f3m_00ba8c40@2@QAEXH@Z
+F 286 4 ?FUN_00ba5e80@CSpeedTreeRT@f3m_00ba8c40@2@QAEXH@Z
+F 287 4 ?FUN_00ba5fb0@CSpeedTreeRT@f3m_00ba8c40@2@QAEXH@Z
+F 288 0 ?FUN_00ba6e00@CSpeedTreeRT@f3m_00ba7860@@QAEXXZ
+F 289 0 ?FUN_00ba6f70@sol7d10@@YAX_N@Z
+F 290 4 ?FUN_00ba80d0@ByteTrack@f3m_00bb0c90@2@QAEXABE@Z
+F 291 4 ?FUN_00ba8140@RegistryStandIn@f3m_00ba8300@@QAEXABQAUCSpeedTreeRT@2@@Z
+F 292 4 ?FUN_00ba8140@W474Coll@@QAEXPAPAUW474Tree@@@Z
+F 293 4 ?FUN_00ba81b0@CollisionList@worker06_2038@f3m_00ba89c0@@QAEXABUShape@23@@Z
+F 294 4 ?FUN_00ba89c0@CSpeedTreeRT@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 295 8 ?FUN_00ba8c40@Tree@f3m_00ba8fd0@@QAE_NPAEH@Z
+F 296 12 ?FUN_00ba9240@BasicText@task2538@f3m_00ba93b0@@QAEXIID@Z
+F 297 0 ?FUN_00ba92a0@BinaryReader70@f3m_00bbfd70@@QAEMXZ
+F 298 0 ?FUN_00ba92a0@FUN_00ba8260@f3m_00ba8c40@2@QAEMXZ
+F 299 0 ?FUN_00ba92a0@FlareReader1540@f3m_00bbe370@@QAEMXZ
+F 300 0 ?FUN_00ba92a0@Parser@worker06_2038@f3m_00ba89c0@@QAEMXZ
+F 301 0 ?FUN_00ba92a0@Reader@Lod532@f3m_00ba3d80@@QAEMXZ
+F 302 0 ?FUN_00ba92a0@Reader@f3m_00bba060@@QAEMXZ
+F 303 0 ?FUN_00ba92a0@TextureReader150@f3m_00bbe150@2@QAEMXZ
+F 304 0 ?FUN_00ba92a0@TreeReader1541@@QAEMXZ
+F 305 0 ?FUN_00ba92d0@BinaryReader5b0@f3m_00bbf5b0@@QAEHXZ
+F 306 0 ?FUN_00ba92d0@BinaryReader70@f3m_00bbfd70@@QAEHXZ
+F 307 0 ?FUN_00ba92d0@BinaryReader716@f3m_00bbf6f0@@QAEHXZ
+F 308 0 ?FUN_00ba92d0@FUN_00ba8260@f3m_00ba8c40@2@QAEHXZ
+F 309 0 ?FUN_00ba92d0@FlareReader1540@f3m_00bbe370@@QAEIXZ
+F 310 0 ?FUN_00ba92d0@Parser@worker06_2038@f3m_00ba89c0@@QAEHXZ
+F 311 0 ?FUN_00ba92d0@Reader@Lod532@f3m_00ba3d80@@QAEHXZ
+F 312 0 ?FUN_00ba92d0@Reader@f3m_00ba31d0@@QAEHXZ
+F 313 0 ?FUN_00ba92d0@Reader@f3m_00bba060@@QAEHXZ
+F 314 0 ?FUN_00ba92d0@SourceView_ba92d0@f3m_00bbdb60@@QAEIXZ
+F 315 0 ?FUN_00ba92d0@SpdParser3fa0@f3m_00ba3fa0@@QAEHXZ
+F 316 0 ?FUN_00ba92d0@TextureReader150@f3m_00bbe150@2@QAEHXZ
+F 317 0 ?FUN_00ba92d0@TreeReader1541@@QAEHXZ
+F 318 8 ?FUN_00ba93b0@Text@f3m_00ba9460@2@QAEAAU122@ID@Z
+F 319 0 ?FUN_00ba9460@BinaryReader70@f3m_00bbfd70@@QAE?AV?$basic_string@DU?$char_traits@D@std@@U?$TreeAlloc70@D@f3m_00bbfd70@@@std@@XZ
+F 320 0 ?FUN_00ba9460@Reader@f3m_00ba31d0@@QAE?AUString@2@XZ
+F 321 0 ?FUN_00ba9460@Reader@f3m_00bab1a0@2@QAE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ
+F 322 0 ?FUN_00ba9460@Reader@f3m_00bba060@@QAE?AV?$basic_string@DU?$char_traits@D@std@@U?$TreeAllocatorReader@D@f3m_00bba060@@@std@@XZ
+F 323 0 ?FUN_00ba9460@TreeReader1541@@QAE?AV?$basic_string@DU?$char_traits@D@std@@U?$TreeAllocator1541@D@@@std@@XZ
+F 324 4 ?FUN_00ba9610@BranchMatrix@f3m_00bacd10@@QAE?AU12@ABU12@@Z
+F 325 4 ?FUN_00ba9610@Mat33z@work_bae210@f3m_00bae210@@QBE?AU123@ABU123@@Z
+F 326 4 ?FUN_00ba9610@Matrix@task1533@f3m_00ba9700@3@QAE?AU1233@ABU1233@@Z
+F 327 4 ?FUN_00ba9610@Matrix@task1533@f3m_00ba9890@@QAE?AU123@ABU123@@Z
+F 328 4 ?FUN_00ba9610@Matrix@task2961@f3m_00ba97a0@@QAE?AU123@ABU123@@Z
+F 329 4 ?FUN_00ba9700@FloatMatrix3@Task1906@@QAEXM@Z
+F 330 8 ?FUN_00ba97a0@BranchMatrix@f3m_00bacd10@@QAEXMM@Z
+F 331 8 ?FUN_00ba9890@BranchMatrix@f3m_00bacd10@@QAEXMUBranchPoint@2@@Z
+F 332 8 ?FUN_00ba9890@FloatMatrix3@Task1906@@QAEXMUVector3@2@@Z
+F 333 8 ?FUN_00ba99a0@BranchMatrix@f3m_00bacd10@@QAEXMUBranchPoint@2@@Z
+F 334 8 ?FUN_00ba9c60@LeafCluster@leaflod_bbf090@f3m_00bbf090@@QAEXIPAULodTarget@23@@Z
+F 335 8 ?FUN_00ba9e40@Emitter@f3w_bac160@@QAE_NPAUNode@2@M@Z
+F 336 0 ?FUN_00ba9ed0@BranchNode@f3m_00bacd10@@QAEXXZ
+F 337 8 ?FUN_00ba9f60@BranchNode@f3m_00bacd10@@QAEXPAUBranchChild@2@M@Z
+F 338 8 ?FUN_00ba9fe0@BranchNode@f3m_00bacd10@@QAEXPAUBranchMesh@2@G@Z
+F 339 4 ?FUN_00baa280@InfoVec@f3w_bac160@@QAEAAUInfo@2@I@Z
+F 340 4 ?FUN_00baa2e0@IntVec@f3w_bac160@@QAEAAHI@Z
+F 341 0 ?FUN_00baa310@BoxVec@w3_baa550@@QBEIXZ
+F 342 0 ?FUN_00baa3e0@f3m_00baabd0@@YAXPAPAUSortedEntry_aab70@@HHPAU2@UPriorityGreater_aab70@@@Z
+F 343 4 ?FUN_00baa4e0@BranchPoint@f3m_00bacd10@@QAEMABU12@@Z
+F 344 12 ?FUN_00baa550@Emitter@f3w_bac160@@QAE_NABUVec3@2@HPAUParticleList@2@@Z
+F 345 40 ?FUN_00baa6d0@BranchNode@f3m_00bacd10@@QAEXPAUBranchEntry@2@MMGPAUBranchMesh@2@ABUBranchPoint@2@MIMH@Z
+F 346 0 ?FUN_00baab70@Task2542@f3m_00baac90@@YAXPAPAUSortedEntry_aad80@12@00UPriorityGreater_aad80@12@@Z
+F 347 0 ?FUN_00baabd0@f3_2773@f3m_00baad40@@YAXPAPAUNode@12@HHPAU312@UComparator@12@@Z
+F 348 0 ?FUN_00baabd0@f3m_00bab2b0@1@YAXPAPAUSortedEntry_aab70@@HHPAU2@UPriorityGreater_aab70@@@Z
+F 349 0 ?FUN_00baac40@Slot1VectorBB@f3m_00bb5fe0@@YAPAUElement@12@PAU312@00AAUVector@12@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@6@@Z
+F 350 0 ?FUN_00baac40@sol_bab8@f3m_00bab8d0@@YAPAUElement@12@PAU312@00AAUVector@12@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@6@@Z
+F 351 0 ?FUN_00baac90@f3m_00baad80@@YAXPAPAUSortedEntry_aad80@1@00UPriorityGreater_aad80@1@@Z
+F 352 0 ?FUN_00bab1a0@Reader@f3m_00bba060@@QAEPAXXZ
+F 353 0 ?FUN_00bab240@UIntVector@fo3_00bb6160@f3m_00bb6160@@QAEXXZ
+F 354 0 ?FUN_00bab240@UIntVector@fo3_bafd80@f3m_00bafd80@@QAEXXZ
+F 355 12 ?FUN_00bab280@UIntVector@fo3_00bb6160@f3m_00bb6160@@QAEPAIPAI00@Z
+F 356 12 ?FUN_00bab280@WordVector580@f3m_00baf7f0@@QAEPAIPAI00@Z
+F 357 0 ?FUN_00bab300@f3m_00bbfa10@@YAXXZ
+F 358 12 ?FUN_00bab360@WordVector580@f3m_00baf7f0@@QAEPAIPAIIABI@Z
+F 359 12 ?FUN_00bab3c0@Vector@sol_bab8@f3m_00bab8d0@@QAEPAUElement@23@PAU423@00@Z
+F 360 0 ?FUN_00bab3f0@f3m_00babba0@@YAXPAPAULeafClusterBBA0@1@0HH@Z
+F 361 12 ?FUN_00bab620@Vec2941@f3m_00babbf0@@QAEXV?$_Vector_const_iterator@URec2941@f3m_00babbf0@@V?$allocator@URec2941@f3m_00babbf0@@@std@@@std@@IABURec2941@2@@Z
+F 362 12 ?FUN_00bab8d0@Vector@Task2940@f3m_00babca0@@QAEXV?$_Vector_const_iterator@UElement@Task2940@f3m_00babca0@@V?$allocator@UElement@Task2940@f3m_00babca0@@@std@@@std@@IABUElement@23@@Z
+F 363 0 ?FUN_00babba0@leaflod_bbf090@f3m_00bbf090@@YAXPAV?$vector@PAULeafCluster@leaflod_bbf090@f3m_00bbf090@@V?$allocator@PAULeafCluster@leaflod_bbf090@f3m_00bbf090@@@std@@@std@@@Z
+F 364 4 ?FUN_00babe60@CreationValuesVector@f3m_00bac610@@QAEXPAUCreationValues@2@@Z
+F 365 4 ?FUN_00babf00@Context@Walkbabf70@f3m_00babf70@@QAEXPAPAUObject@23@@Z
+F 366 4 ?FUN_00babf00@Fn00bb0980Sub@f3m_00bb0980@@QAEXPAH@Z
+F 367 4 ?FUN_00babf00@ParticleList@f3w_bac160@@QAEXABQAUFUN_00bc5370@2@@Z
+F 368 4 ?FUN_00babf70@LeafSource@leaflod_bbf090@f3m_00bbf090@@QAEXPAV?$vector@PAULeafCluster@leaflod_bbf090@f3m_00bbf090@@V?$allocator@PAULeafCluster@leaflod_bbf090@f3m_00bbf090@@@std@@@std@@@Z
+F 369 0 ?FUN_00bac000@BranchNode@f3m_00bacd10@@QAEXXZ
+F 370 32 ?FUN_00bac160@Effect@Task1906@@QAEXABUVector3@2@MPAU12@00MHH@Z
+F 371 4 ?FUN_00bac610@BranchNode@f3m_00bacd10@@QAEXPAUBranchConfig@2@@Z
+F 372 40 ?FUN_00bac830@BranchNode@f3m_00bacd10@@QAEXPAU12@MHPAUBranchPoint@2@MPBUBranchMatrix@2@PAUBranchEntry@2@PAXMI@Z
+F 373 4 ?FUN_00bae170@RotTransform@frond_bb7280@f3m_00bb7280@@QAEXM@Z
+F 374 12 ?FUN_00bae300@CSpeedWind@f3m_00ba6650@@QAEMMMM@Z
+F 375 4 ?FUN_00bae370@CWindEngine@f3m_00ba7860@@QAEXABUSWindInfo@2@@Z
+F 376 8 ?FUN_00bae3b0@CWindEngine@f3m_00ba68f0@2@QAEXII@Z
+F 377 8 ?FUN_00bae3b0@CWindEngine@f3m_00ba8c40@2@QAEXHG@Z
+F 378 12 ?FUN_00bae4f0@CLightingEngine@f3m_00ba6e00@2@QAEXABUCVec3@22@PAXG@Z
+F 379 4 ?FUN_00baea20@CLightingEngine@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 380 4 ?FUN_00baeba0@Fn00bb0980Owner@f3m_00bb0980@@QAEHH@Z
+F 381 0 ?FUN_00baec30@NativeInsert650@f3m_00bb19c0@@YAPAUFUN_00be0df0@12@IPAU312@@Z
+F 382 0 ?FUN_00baec30@Worker2471@f3m_00baf750@@YAPAUBlock@12@IPAU312@@Z
+F 383 0 ?FUN_00baec30@f3m_00bb15b0@1@YAPAV?$vector@UItem@f3m_00bb03e0@2@V?$allocator@UItem@f3m_00bb03e0@2@@std@@@std@@IPAV23@@Z
+F 384 0 ?FUN_00baec30@f3m_00bb1670@1@YAPAUElement@worker2462@f3m_00bb1060@@IPAU234@@Z
+F 385 0 ?FUN_00baec90@f3m_00baf9b0@@YAHII@Z
+F 386 4 ?FUN_00baecf0@Data4820@@QAEPAXG@Z
+F 387 4 ?FUN_00baecf0@Geometry@tree_ba4bd0@f3m_00ba4bd0@@QAEPAXG@Z
+F 388 4 ?FUN_00baed70@LodTarget@leaflod_bbf090@f3m_00bbf090@@QAEXH@Z
+F 389 4 ?FUN_00baee70@Geometry@frond_bb7280@f3m_00bb7280@@QAEPBMI@Z
+F 390 4 ?FUN_00baee70@MeshBuilder@f3m_00bbad60@@QAEPBMI@Z
+F 391 4 ?FUN_00baee70@Mesh_ba9fe0@f3m_00ba9fe0@@QAEPAMH@Z
+F 392 4 ?FUN_00baeea0@Geometry@frond_bb7280@f3m_00bb7280@@QAEPBMI@Z
+F 393 4 ?FUN_00baeea0@MeshBuilder@f3m_00bbad60@@QAEPBMI@Z
+F 394 4 ?FUN_00baeee0@CIndexedGeometry@f3m_00ba7860@@QAEXAAUCRegion@2@@Z
+F 395 4 ?FUN_00baf000@CIndexedGeometry@f3m_00ba7860@@QAEXABUCTransform@2@@Z
+F 396 4 ?FUN_00baf1d0@FrondGeometry@f3m_00bbca30@2@QAEXG@Z
+F 397 4 ?FUN_00baf1d0@LodTarget@leaflod_bbf090@f3m_00bbf090@@QAEXI@Z
+F 398 4 ?FUN_00baf1d0@System@f3m_00bbfa10@@QAEXH@Z
+F 399 4 ?FUN_00baf220@IndexedGeometry@f3p_00ba63b0@@QAEX_N@Z
+F 400 4 ?FUN_00baf220@IndexedGeometry@f3p_00ba6500@@QAEX_N@Z
+F 401 0 ?FUN_00baf540@fo3_00bb6160@f3m_00bb6160@@YAPAIPAI00@Z
+F 402 0 ?FUN_00baf540@fo3_bafd80@f3m_00bafd80@@YAPAIPAI00@Z
+F 403 0 ?FUN_00baf710@NativeInsert650@f3m_00bb19c0@@YAXPAUFUN_00be0df0@12@0AAV?$allocator@UFUN_00be0df0@NativeInsert650@f3m_00bb19c0@@@std@@U_Nonscalar_ptr_iterator_tag@5@@Z
+F 404 0 ?FUN_00baf710@NativeVecCopyBB1310@f3m_00bb1310@@YAXPAUElement@12@0AAUVector@12@UCategory@12@@Z
+F 405 0 ?FUN_00baf710@f3m_00bb0e80@1@YAXPAUElem@11@0AAUAlloc@11@UNonscalarTag@11@@Z
+F 406 0 ?FUN_00baf710@f3m_00bb0ee0@@YAXIIPAUFUN_00bb0ee0_Obj@1@RAH@Z
+F 407 0 ?FUN_00baf710@task2950@f3m_00bafed0@@YAXPAUElement@12@0AAV?$allocator@UElement@task2950@f3m_00bafed0@@@std@@U_Nonscalar_ptr_iterator_tag@5@@Z
+F 408 0 ?FUN_00baf710@vec16_bb1460@f3m_00bb1460@@YAXPAUElem16@12@0AAUVec16@12@UCategoryTag@12@@Z
+F 409 4 ?FUN_00baf750@Vec16@vec16_bb1460@f3m_00bb1460@@QAE_NI@Z
+F 410 4 ?FUN_00baf750@Vector@NativeVecCopyBB1310@f3m_00bb1310@@QAE_NI@Z
+F 411 4 ?FUN_00baf7a0@UIntVector@fo3_bafd80@f3m_00bafd80@@QAE_NI@Z
+F 412 12 ?FUN_00baf7f0@PtrVec@w36@f3m_00baffd0@@QAEXV?$_Vector_iterator@PAIV?$allocator@PAI@std@@@std@@IABQAI@Z
+F 413 16 ?FUN_00bafa00@Vec@f3m_00bb0110@2@QAEXUIter@22@IABF@Z
+F 414 4 ?FUN_00bafc60@Elem@f3m_00bb0300@2@QAEAAU122@ABU122@@Z
+F 415 4 ?FUN_00bafd80@FUN_00be0df0@f3m_00bbed60@@QAEAAU12@ABU12@@Z
+F 416 8 ?FUN_00bafeb0@Vector@NativeInsert650@f3m_00bb19c0@@QAEXPAUFUN_00be0df0@23@0@Z
+F 417 8 ?FUN_00bafeb0@Vector@NativeVecCopyBB1310@f3m_00bb1310@@QAEXPAUElement@23@0@Z
+F 418 0 ?FUN_00bafed0@VectorE16a@f3m_00bb15b0@2@QAEXXZ
+F 419 0 ?FUN_00bafed0@VectorE16a@f3m_00bb1670@2@QAEXXZ
+F 420 0 ?FUN_00bb0250@vec16_bb1460@f3m_00bb1460@@YAPAUElem16@12@PAU312@00AAUVec16@12@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@6@@Z
+F 421 0 ?FUN_00bb0300@NativeVecCopyBB1310@f3m_00bb1310@@YAPAUElement@12@PAU312@00@Z
+F 422 0 ?FUN_00bb0300@f3m_00bb0e80@1@YAPAUElem@11@PAU211@00@Z
+F 423 0 ?FUN_00bb0340@f3m_00bb0ee0@@YAIIII@Z
+F 424 0 ?FUN_00bb0340@vec16_bb1460@f3m_00bb1460@@YAPAUElem16@12@PAU312@00@Z
+F 425 0 ?FUN_00bb03b0@NativeInsert650@f3m_00bb19c0@@YAXPAUFUN_00be0df0@12@0ABU312@@Z
+F 426 0 ?FUN_00bb03e0@Task2461@f3m_00bb1020@@YAXPAUElement@12@IABU312@AAUAllocator@12@UNonScalarTag@12@UCheckedTag@12@@Z
+F 427 0 ?FUN_00bb0490@worker2462@f3m_00bb1060@@YAXPAUElement@12@IABU312@AAUAllocator@12@UNonscalarTag@12@URangeCheckedTag@12@@Z
+F 428 0 ?FUN_00bb0540@f3m_00bb10a0@1@YAPAUElem@11@PAU211@00AAUAlloc@11@UNonscalarTag@11@URangeCheckedTag@11@@Z
+F 429 0 ?FUN_00bb0620@NativeInsert650@f3m_00bb19c0@@YAPAUFUN_00be0df0@12@PAU312@00AAV?$allocator@UFUN_00be0df0@NativeInsert650@f3m_00bb19c0@@@std@@U_Nonscalar_ptr_iterator_tag@5@U_Range_checked_iterator_tag@5@@Z
+F 430 0 ?FUN_00bb0620@f3m_00bb10d0@@YAPAUElem00bb10d0@1@PAU21@00AAUAlloc00bb10d0@1@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 431 12 ?FUN_00bb0850@BranchMesh@f3m_00bacd10@@QAEXHPAGG@Z
+F 432 12 ?FUN_00bb0850@Geometry@f3m_00bb4bf0@2@QAEXIPAGG@Z
+F 433 12 ?FUN_00bb0850@LodTarget@leaflod_bbf090@f3m_00bbf090@@QAEXHHH@Z
+F 434 12 ?FUN_00bb0850@Resource@f3m_00bb4cb0@@QAEXIPAGI@Z
+F 435 12 ?FUN_00bb0850@Strip@nba9c60@@QAEXPAXPAGH@Z
+F 436 4 ?FUN_00bb0980@BranchMesh@f3m_00baa6d0@@QAEXPBM@Z
+F 437 4 ?FUN_00bb0980@Geometry@frond_bb7280@f3m_00bb7280@@QAEXPBM@Z
+F 438 4 ?FUN_00bb0980@MeshBuilder@f3m_00bbad60@@QAEXPBM@Z
+F 439 4 ?FUN_00bb09b0@BranchMesh@f3m_00baa6d0@@QAEXABUBranchPoint@2@@Z
+F 440 4 ?FUN_00bb09b0@Geometry@frond_bb7280@f3m_00bb7280@@QAEXPBM@Z
+F 441 4 ?FUN_00bb09b0@MeshBuilder@f3m_00bbad60@@QAEXPBM@Z
+F 442 4 ?FUN_00bb0a40@Geometry@frond_bb7280@f3m_00bb7280@@QAEXPBM@Z
+F 443 4 ?FUN_00bb0a40@MeshBuilder@f3m_00bbad60@@QAEXPBM@Z
+F 444 4 ?FUN_00bb0a40@Mesh_ba9fe0@f3m_00ba9fe0@@QAEXABUVec3_ba9fe0@2@@Z
+F 445 8 ?FUN_00bb0a70@BranchMesh@f3m_00baa6d0@@QAEXPBMF@Z
+F 446 8 ?FUN_00bb0a70@Geometry@frond_bb7280@f3m_00bb7280@@QAEXPBMG@Z
+F 447 8 ?FUN_00bb0a70@MeshBuilder@f3m_00bbad60@@QAEXPBMG@Z
+F 448 8 ?FUN_00bb0a70@Object00bb0d80@f3m_00bb0d80@@QAEXPAMH@Z
+F 449 8 ?FUN_00bb0c90@BranchMesh@f3m_00baa6d0@@QAEXME@Z
+F 450 8 ?FUN_00bb0c90@Geometry@frond_bb7280@f3m_00bb7280@@QAEXME@Z
+F 451 8 ?FUN_00bb0c90@MeshBuilder@f3m_00bbad60@@QAEXME@Z
+F 452 4 ?FUN_00bb0ce0@BranchMesh@f3m_00baa6d0@@QAEXPBUBranchPoint@2@@Z
+F 453 4 ?FUN_00bb0ce0@Geometry@frond_bb7280@f3m_00bb7280@@QAEXPBM@Z
+F 454 4 ?FUN_00bb0ce0@MeshBuilder@f3m_00bbad60@@QAEXPBM@Z
+F 455 4 ?FUN_00bb0d30@BranchMesh@f3m_00baa6d0@@QAEXABUBranchPoint@2@@Z
+F 456 4 ?FUN_00bb0d30@Geometry@frond_bb7280@f3m_00bb7280@@QAEXPBM@Z
+F 457 4 ?FUN_00bb0d30@MeshBuilder@f3m_00bbad60@@QAEXPBM@Z
+F 458 8 ?FUN_00bb0d80@Output@f3m_00bb5070@2@QAEXPAXPAUValues@22@@Z
+F 459 8 ?FUN_00bb0e80@Vector@VectorClear2793@f3m_00bb0fa0@@QAE?AUIterator@23@U423@0@Z
+F 460 12 ?FUN_00bb0f40@Vector@NativeVecCopyBB1310@f3m_00bb1310@@QAEPAUElement@23@PAU423@00@Z
+F 461 0 ?FUN_00bb0fa0@Vector@NativeVecCopyBB1310@f3m_00bb1310@@QAEXXZ
+F 462 0 ?FUN_00bb0fe0@Vec16@vec16_bb1460@f3m_00bb1460@@QAEXXZ
+F 463 12 ?FUN_00bb1060@Vector@NativeInsert650@f3m_00bb19c0@@QAEPAUFUN_00be0df0@23@PAU423@IABU423@@Z
+F 464 12 ?FUN_00bb10d0@Vector@NativeInsert650@f3m_00bb19c0@@QAEPAUFUN_00be0df0@23@PAU423@00@Z
+F 465 0 ?FUN_00bb1100@FUN_00bb1c50@leafdata_bb1c50@f3m_00bb1c50@@QAEXXZ
+F 466 8 ?FUN_00bb15b0@Loader@f3m_00bb1ed0@2@QAEXHAAV?$vector@HV?$allocator@H@std@@@std@@@Z
+F 467 8 ?FUN_00bb1670@Loader@f3m_00bb1f50@2@QAEXHAAV?$vector@HV?$allocator@H@std@@@std@@@Z
+F 468 0 ?FUN_00bb1c50@SubA@F_BA7530@@QAEXXZ
+F 469 4 ?FUN_00bb21b0@CIndexedGeometry@f3m_00ba7860@@QAEXH@Z
+F 470 4 ?FUN_00bb2a70@FrondGeometry@f3m_00bbca30@2@QAEXG@Z
+F 471 4 ?FUN_00bb2a70@System@f3m_00bbfa10@@QAEXI@Z
+F 472 0 ?FUN_00bb2bc0@f3m_00bb3320@@YAXPAX@Z
+F 473 0 ?FUN_00bb2cb0@BranchList@f3m_00ba6f70@@QAEXXZ
+F 474 0 ?FUN_00bb2cb0@CLeafGeometry@f3m_00ba6650@@QAEXXZ
+F 475 4 ?FUN_00bb2ce0@LeafGeometry@f3m_00ba6d10@2@QAEPBMPAH@Z
+F 476 4 ?FUN_00bb2d40@CLeafGeometry@f3m_00ba7860@@QAEXABUCTransform@2@@Z
+F 477 8 ?FUN_00bb2f30@CLeafGeometry@f3m_00ba7860@@QAEXHPBM@Z
+F 478 20 ?FUN_00bb3010@Eng28@Task1957@@QAEXPA_NGMMM@Z
+F 479 20 ?FUN_00bb3010@TreeEngine@tree1967@@QAEXPAUTreeGeometry@2@GMMM@Z
+F 480 0 ?FUN_00bb3070@Other@f3m_00ba14b0@2@QAEXXZ
+F 481 4 ?FUN_00bb31b0@S00bb3390_Wind@f3m_00bb3390@2@QAEXG@Z
+F 482 0 ?FUN_00bb3320@SubB@F_BA7530@@QAEXXZ
+F 483 20 ?FUN_00bb3390@TreeEngine@tree1967@@QAEXPAUTreeGeometry@2@GMMM@Z
+F 484 8 ?FUN_00bb36a0@Q3d00Owner@f3m_00bb3d00@@QAEXHH@Z
+F 485 12 ?FUN_00bb3d00@CLeafGeometry@f3m_00ba7860@@QAEXHHPAUCLeafLodArray@2@@Z
+F 486 4 ?FUN_00bb3f10@CLeafGeometry@f3m_00ba7860@@QAEXAAUCRegion@2@@Z
+F 487 0 ?FUN_00bb45c0@BranchManager@f3m_00bacd10@@QAE_NXZ
+F 488 4 ?FUN_00bb45d0@Target@f3m_00bba060@@QAEXPAX@Z
+F 489 0 ?FUN_00bb4600@Grid@f3m_00bb4cb0@@QAEIXZ
+F 490 0 ?FUN_00bb4600@Guide@f3m_00bb4bf0@2@QAEIXZ
+F 491 0 ?FUN_00bb4600@Record48@f3m_00bb4860@@QAEIXZ
+F 492 0 ?FUN_00bb4670@Vector@sol_bab8@f3m_00bab8d0@@QBEIXZ
+F 493 0 ?FUN_00bb4690@sol_bab8@f3m_00bab8d0@@YAPAUElement@12@IPAU312@@Z
+F 494 0 ?FUN_00bb4690@task2733@f3m_00bb5780@@YAPAUElem@12@IPBX@Z
+F 495 0 ?FUN_00bb46f0@f3m_00bb57d0@1@YAPAUElem56@11@IPAU211@@Z
+F 496 0 ?FUN_00bb4760@f3m_00bb5830@@YAHII@Z
+F 497 0 ?FUN_00bb4760@f3m_00bb9a30@1@YAPAUElem48@11@II@Z
+F 498 0 ?FUN_00bb47c0@f3m_00bb9260@1@YAPAUElem@f3m_00bb6350@3@IPAU233@@Z
+F 499 0 ?FUN_00bb4820@Task2700@f3m_00bb5220@@YAPAUElement@12@PAU312@00UForwardTag@12@UNonscalarTag@12@URangeTag@12@@Z
+F 500 4 ?FUN_00bb4860@BranchManager@f3m_00bacd10@@QAEXM@Z
+F 501 12 ?FUN_00bb4bf0@FrondEngine@f3m_00bbca30@2@QAEXIHAAUFrondGuide@22@@Z
+F 502 12 ?FUN_00bb4cb0@FrondEngine@f3m_00bbca30@2@QAEXIHAAUFrondGuide@22@@Z
+F 503 16 ?FUN_00bb5070@CFrondEngine@f3m_00ba7860@@QAEXPAUCIndexedGeometry@2@HPBM_N@Z
+F 504 0 ?FUN_00bb50f0@f3m_00bb5590@@YAPAUEntry5590@1@PAU21@00AAUAlloc5590@1@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 505 0 ?FUN_00bb5220@Erase207@f3m_00bb5520@@YAPAUEntry@12@PAU312@00@Z
+F 506 0 ?FUN_00bb5220@Slot1VectorBB@f3m_00bb5fe0@@YAPAUElement@12@PAU312@00@Z
+F 507 0 ?FUN_00bb52e0@f3m_00bb6ab0@@YAXPAUElem@1@IPBU21@PAUFUN_00bb6ab0_Obj@1@1UTag@1@@Z
+F 508 0 ?FUN_00bb52e0@task2460@f3m_00bb5410@@YAXPAUElement@12@IABU312@AAUAllocator@12@UPointerCategory@12@UCheckedTag@12@@Z
+F 509 0 ?FUN_00bb5310@task2466@f3m_00bb5450@@YAXPAUElement@12@IABU312@AAUAllocator@12@UPointerCategory@12@UCheckedTag@12@@Z
+F 510 8 ?FUN_00bb54f0@Vector@Slot1VectorBB@f3m_00bb5fe0@@QAEXPAUElement@23@0@Z
+F 511 8 ?FUN_00bb5520@Vector@VectorClear2794@f3m_00bb5600@@QAE?AUIterator@23@U423@0@Z
+F 512 0 ?FUN_00bb5600@Vector@Slot1VectorBB@f3m_00bb5fe0@@QAEXXZ
+F 513 4 ?FUN_00bb5640@Alloc@f3m_00bb5ef0@2@QAEXPAUElem@22@@Z
+F 514 0 ?FUN_00bb5670@f3m_00bb5ef0@1@YAXPAUElem@11@ABU211@@Z
+F 515 4 ?FUN_00bb5780@Vector@Slot1VectorBB@f3m_00bb5fe0@@QAE_NI@Z
+F 516 12 ?FUN_00bb5950@Vector@f3_2945@f3m_00bb6290@@QAEXUIterator@23@IABUElement@23@@Z
+F 517 0 ?FUN_00bb5cd0@f3_2951@f3m_00bb8d10@@YAXPAUElement@12@0AAV?$allocator@UElement@f3_2951@f3m_00bb8d10@@@std@@U_Nonscalar_ptr_iterator_tag@5@@Z
+F 518 0 ?FUN_00bb5cd0@f3m_00bb6b60@1@YAXPAUElem@11@0AAUAlloc@11@UNonscalarTag@11@@Z
+F 519 0 ?FUN_00bb5cd0@f3m_00bb9260@1@YAXPAUElem@f3m_00bb6350@3@0AAUVec@11@U_Nonscalar_ptr_iterator_tag@std@@@Z
+F 520 0 ?FUN_00bb5cd0@f3m_00bbc430@1@YAXPAUElemC@11@0AAUAlloc@11@UTag@11@@Z
+F 521 4 ?FUN_00bb5d10@FUN_00bb5880@f3m_00bb6e70@@QAEAAU12@ABU12@@Z
+F 522 4 ?FUN_00bb5d10@Header@f3m_00bb6c70@2@QAEAAU122@ABU122@@Z
+F 523 4 ?FUN_00bb5d10@List@task2656@f3m_00bb6430@@QAEAAU123@ABU123@@Z
+F 524 4 ?FUN_00bb5d10@Vector@task1840@f3m_00bb6720@@QAEAAU123@ABU123@@Z
+F 525 4 ?FUN_00bb5d10@Vector@task2657@f3m_00bb6590@@QAEAAU123@ABU123@@Z
+F 526 0 ?FUN_00bb5ea0@task2702@f3m_00bb6b80@@YAPAUElement@12@PAU312@00UForward@12@UNonscalar@12@UChecked@12@@Z
+F 527 0 ?FUN_00bb5ef0@f3m_00bb8e20@@YAPAUElemBB8@1@PAU21@00AAUVecBB8@1@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 528 0 ?FUN_00bb5ef0@f3m_00bb9260@1@YAPAUElem@f3m_00bb6350@3@PAU233@00AAUVec@11@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@6@@Z
+F 529 0 ?FUN_00bb5f90@f3m_00bb64a0@1@YAXPAUElem44@11@00URandomTag@11@UNonscalarTag@11@URangeCheckedTag@11@@Z
+F 530 4 ?FUN_00bb5fe0@VecTE_00b1d130@task2682@f3m_00bb6a50@@QAEAAU123@ABU123@@Z
+F 531 4 ?FUN_00bb6160@FUN_00bb6160_Obj@f3m_00bb6be0@@QAEXI@Z
+F 532 4 ?FUN_00bb6160@VecPI_00b1d5d0@task2682@f3m_00bb6a50@@QAEAAU123@ABU123@@Z
+F 533 16 ?FUN_00bb6290@FUN_00bb6ab0_Obj@f3m_00bb6ab0@@QAEXPAUIter@2@PAU12@PAUElem@2@PBU42@@Z
+F 534 0 ?FUN_00bb6350@fill2805@f3m_00bb8db0@@YAXPAUElement@12@IABU312@AAV?$allocator@UElement@fill2805@f3m_00bb8db0@@@std@@U_Nonscalar_ptr_iterator_tag@5@U_Range_checked_iterator_tag@5@@Z
+F 535 0 ?FUN_00bb63e0@f3m_00bb9260@1@YAXPAUElem@f3m_00bb6350@3@0ABU233@@Z
+F 536 0 ?FUN_00bb6430@f3m_00bb6c10@1@YAXPAUElem48@11@00URandomTag@11@UNonscalarTag@11@URangeCheckedTag@11@@Z
+F 537 0 ?FUN_00bb6590@f3m_00bb6db0@@YAPAUElement2680@1@PAU21@00Uforward_iterator_tag@std@@U_Nonscalar_ptr_iterator_tag@4@U_Range_checked_iterator_tag@4@@Z
+F 538 0 ?FUN_00bb6600@Sortbb6e10@f3m_00bb6e10@@YAXPAURecord@12@0@Z
+F 539 0 ?FUN_00bb6600@f3m_00bb95b0@@YAXPAUEntry_bb95b0@1@0@Z
+F 540 0 ?FUN_00bb6850@SortBBA@f3m_00bba8a0@@YAXPAUElement@12@00HH@Z
+F 541 4 ?FUN_00bb6ab0@Element48@f3m_00bb71d0@2@QAEXPBUArgs56@22@@Z
+F 542 8 ?FUN_00bb6b60@Vec@f3m_00bb9260@2@QAEXPAUElem@f3m_00bb6350@4@0@Z
+F 543 0 ?FUN_00bb6c10@f3m_00bb9c60@1@YAPAUElem@11@PAU211@00URandomTag@11@UMoveTag@11@UCheckedTag@11@@Z
+F 544 0 ?FUN_00bb6c10@ns_bb9d60@f3m_00bb9d60@@YAPAUElem@12@PAU312@00URandomTag@12@UNonscalarTag@12@URangeCheckedTag@12@@Z
+F 545 0 ?FUN_00bb6cd0@f3m_00bbac30@@YAXPAUElem@1@IABU21@AAUAllocator@1@UNonScalarTag@1@URangeCheckedTag@1@@Z
+F 546 0 ?FUN_00bb6cd0@task2463@f3m_00bb9220@@YAXPAUEntry@12@IABU312@AAUAllocator@12@UNonScalarTag@12@URangeCheckedTag@12@@Z
+F 547 4 ?FUN_00bb6d80@Alloc@f3m_00bb0490@2@QAEXPAUElem@22@@Z
+F 548 4 ?FUN_00bb6d80@Alloc@f3m_00bb0540@2@QAEXPAUElement@22@@Z
+F 549 4 ?FUN_00bb6d80@Alloc@f3m_00bb6cd0@2@QAEXPAUElem@22@@Z
+F 550 0 ?FUN_00bb6e10@f3m_00bb9080@@YAXPAUMedianEntry2923@1@00UMedianPred2923@1@@Z
+F 551 0 ?FUN_00bb6e70@f3m_00bb9140@1@YAXPAUElement@11@HHU211@I@Z
+F 552 0 ?FUN_00bb6e70@task1272@f3m_00bb70c0@@YAXPAUElement@12@HHU312@I@Z
+F 553 0 ?FUN_00bb7020@f3m_00bb98b0@@YAPAUElemBB98@1@PAU21@00AAUVecBB98@1@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 554 0 ?FUN_00bb7020@f3m_00bb9a30@1@YAPAUElem48@11@PAU211@00AAUAlloc9a30@11@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 555 0 ?FUN_00bb70c0@work_bb9ba0@f3m_00bb9ba0@@YAXPAUElement@12@00U312@IPAH@Z
+F 556 16 ?FUN_00bb71d0@BranchManager@f3m_00bacd10@@QAEXUBranchPoint@2@UBranchMatrix@2@MI@Z
+F 557 4 ?FUN_00bb7280@FrondEngine@f3m_00bbca30@2@QAEXAAUFrondGuide@22@@Z
+F 558 12 ?FUN_00bb8740@FrondEngine@f3m_00bbad60@@QAEXAAUFrondSpine@2@AAV?$vector@VVec3@f3m_00bbad60@@V?$allocator@VVec3@f3m_00bbad60@@@std@@@std@@1@Z
+F 559 8 ?FUN_00bb8d50@Vector@VectorClear2795@f3m_00bb91e0@@QAE?AUIterator@23@U423@0@Z
+F 560 12 ?FUN_00bb8db0@Vec@f3m_00bb9260@2@QAEPAUElem@f3m_00bb6350@4@PAU344@IABU344@@Z
+F 561 12 ?FUN_00bb8e20@Vec@f3m_00bb9260@2@QAEPAUElem@f3m_00bb6350@4@PAU344@00@Z
+F 562 0 ?FUN_00bb8e50@f3m_00bb9260@1@YAPAUElem@f3m_00bb6350@3@PAU233@00@Z
+F 563 0 ?FUN_00bb8e80@Task2952@f3m_00bb9900@@YAXPAUElement@12@0AAUAlloc@12@UNonscalar@12@@Z
+F 564 0 ?FUN_00bb8e80@f3m_00bb9c60@1@YAXPAUElem@11@0PAUVec@11@UScalarTag@11@@Z
+F 565 0 ?FUN_00bb8e80@f3m_00bbc430@1@YAXPAUElemA@11@0AAUAlloc@11@UTag@11@@Z
+F 566 0 ?FUN_00bb8e80@ns_bb9d60@f3m_00bb9d60@@YAXPAUElem@12@0AAUAlloc@12@UNonscalarTag@12@@Z
+F 567 0 ?FUN_00bb8ec0@f3m_00bb9940@@YAXPAUElement2801@1@IABU21@AAUAllocator2801@1@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 568 0 ?FUN_00bb8f50@f3m_00bb9b30@@YAPAUEntry9b30@1@PAU21@00AAUAlloc9b30@1@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 569 0 ?FUN_00bb9030@f3m_00bb9b60@@YAXPAURecord2935@1@00UForwardTag2935@1@USwapMoveTag2935@1@UCheckedTag2935@1@@Z
+F 570 0 ?FUN_00bb9080@f3m_00bb95b0@@YAXPAUEntry_bb95b0@1@00H@Z
+F 571 0 ?FUN_00bb9140@SortBBA@f3m_00bba8a0@@YAXPAUElement@12@0UCompare@12@HH@Z
+F 572 0 ?FUN_00bb91e0@Collection@f3m_00bba060@@QAEXXZ
+F 573 0 ?FUN_00bb95b0@SortBBA@f3m_00bba8a0@@YA?AUPair@12@PAUElement@12@0UCompare@12@@Z
+F 574 0 ?FUN_00bb9900@FUN_00bb9a30@f3m_00bb9a30@2@QAEXXZ
+F 575 0 ?FUN_00bb9b60@NativeInsert650@f3m_00bb19c0@@YAPAUFUN_00be0df0@12@PAU312@00@Z
+F 576 0 ?FUN_00bb9ba0@SortBBA@f3m_00bba8a0@@YAXPAUElement@12@0UCompare@12@@Z
+F 577 4 ?FUN_00bb9cc0@Collection@f3m_00bba060@@QAEXABURecord@2@@Z
+F 578 ? ?FUN_00bb9d60@Vector@VectorClear0342@f3m_00bba4a0@@QAE?AUIterator@23@U423@0@Z
+F 579 16 ?FUN_00bb9dd0@VecA@f3m_00bba810@2@QAEXUIterA@22@IABUElem16@22@@Z
+F 580 4 ?FUN_00bba060@CFrondEngine@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 581 ? ?FUN_00bba4e0@Vec@f3m_00bbab80@2@QAEXUIter@22@IABUElem48@22@@Z
+F 582 16 ?FUN_00bba810@Obj_bbac30@f3m_00bbac30@@QAEXPAUIter@2@PAV12@PAUElem@2@ABU42@@Z
+F 583 0 ?FUN_00bba8a0@task2457@f3m_00bbacc0@@YAXPAUEntry@12@0HUCompare@12@@Z
+F 584 4 ?FUN_00bbad10@Alloc@f3m_00bbbb70@2@QAEXPAUElem@22@@Z
+F 585 4 ?FUN_00bbad10@Alloc@f3m_00bbbc90@2@QAEXPAV?$vector@UInner@f3m_00bbbc90@2@V?$allocator@UInner@f3m_00bbbc90@2@@std@@@std@@@Z
+F 586 4 ?FUN_00bbad60@FrondEngine@f3m_00bbca30@2@QAEXAAUFrondGuide@22@@Z
+F 587 4 ?FUN_00bbbaa0@Sub@f3m_00bbbe30@2@QAEXPAUQuery@22@@Z
+F 588 0 ?FUN_00bbbb70@Worker2464@f3m_00bbbec0@@YAXPAUBlock@12@IABU312@AAUAllocator@12@UNonScalar@12@URangeChecked@12@@Z
+F 589 0 ?FUN_00bbbc20@f3m_00bbbf00@1@YAPAXPAXIPAVObject_bf00@11@I@Z
+F 590 0 ?FUN_00bbbc20@f3m_00bbc230@@YAXPAUElement2953@1@0AAUAlloc2953@1@UDestroyTag2953@1@@Z
+F 591 0 ?FUN_00bbbc20@f3m_00bbc430@1@YAXPAUElemB@11@0AAUAlloc@11@UTag@11@@Z
+F 592 0 ?FUN_00bbbc90@f3m_00bbbf20@@YAPAUElem00bbbf20@1@PAU21@00AAUAlloc00bbbf20@1@U_Nonscalar_ptr_iterator_tag@std@@U_Range_checked_iterator_tag@5@@Z
+F 593 0 ?FUN_00bbbdb0@task2936@f3m_00bbbf50@@YAXPAUElement@12@00Uforward_iterator_tag@std@@U_Nonscalar_ptr_iterator_tag@5@U_Range_checked_iterator_tag@5@@Z
+F 594 0 ?FUN_00bbbe30@BranchManager@f3m_00bacd10@@QAEXXZ
+F 595 16 ?FUN_00bbbf90@Vec@f3m_00bbc270@2@QAEXUIter@22@IABUElem16@22@@Z
+F 596 8 ?FUN_00bbc270@Vec16@f3m_00bbc520@2@QAE?AUIter16@22@U322@ABUElem16@22@@Z
+F 597 0 ?FUN_00bbc430@SubD@F_BA7530@@QAEXXZ
+F 598 0 ?FUN_00bbc5b0@FrondEngine@f3m_00bbca30@2@QAEXXZ
+F 599 8 ?FUN_00bbca30@CFrondEngine@f3m_00ba7860@@QAEXPAUCIndexedGeometry@2@PAUCLightingEngine@2@@Z
+F 600 0 ?FUN_00bbd320@VectorData@f3_2785@f3m_00bbd3c0@@QAEMXZ
+F 601 0 ?FUN_00bbda20@Node@f3m_00ba1300@@QAEHXZ
+F 602 8 ?FUN_00bbda40@Engine@f3m_00ba5b00@@QAEXMM@Z
+F 603 0 ?FUN_00bbda60@Engine@f3m_00ba6a30@2@QAEMXZ
+F 604 8 ?FUN_00bbdaf0@Impl@f3m_00ba1470@2@QAEXMM@Z
+F 605 4 ?FUN_00bbdb10@CTreeEngine@f3m_00ba7860@@QAEXI@Z
+F 606 4 ?FUN_00bbdb10@GeneralTreeLoader70@f3m_00bbfd70@@QAEXH@Z
+F 607 4 ?FUN_00bbdb60@CTreeEngine@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 608 0 ?FUN_00bbdb80@f3_2737@f3m_00bbe940@@YAPAURow@12@IPAU312@@Z
+F 609 0 ?FUN_00bbdbe0@f3m_00baf7f0@@YAPAIIPBX@Z
+F 610 0 ?FUN_00bbdcb0@InsertUInt683@@YAXPAI0ABI@Z
+F 611 0 ?FUN_00bbdcb0@f3m_00baf7f0@@YAXPAI0ABI@Z
+F 612 0 ?FUN_00bbdd30@FUN_00ba5ae0_Data@f3m_00ba5ae0@@QAEXXZ
+F 613 0 ?FUN_00bbdd30@Resource@F_BA7530@@QAEXXZ
+F 614 4 ?FUN_00bbdff0@Settings@Lod532@f3m_00ba3d80@@QAEXPAUReader@23@@Z
+F 615 4 ?FUN_00bbe150@CTreeEngine@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 616 4 ?FUN_00bbe370@CTreeEngine@f3m_00ba8c40@2@QAEXPAUFUN_00ba8260@22@@Z
+F 617 4 ?FUN_00bbe9c0@Element@copy2742@f3m_00bbef90@@QAEAAU123@ABU123@@Z
+F 618 0 ?FUN_00bbead0@f3m_00bbf9c0@@YAXPAUElement00bbf9c0@1@0AAUAllocator00bbf9c0@1@UCategory00bbf9c0@1@@Z
+F 619 4 ?FUN_00bbed60@Owner@f3m_00bbfa10@@QAEXM@Z
+F 620 0 ?FUN_00bbf090@Owner@f3m_00bbfa10@@QAEXXZ
+F 621 4 ?FUN_00bbf5b0@GeneralTreeLoader70@f3m_00bbfd70@@QAEXPAUBinaryReader70@2@@Z
+F 622 4 ?FUN_00bbfa10@CTreeEngine@f3m_00ba7860@@QAEXM@Z
+F 623 4 ?FUN_00bc0210@CTreeEngine@f3m_00ba8c40@2@QAE_NPAUFUN_00ba8260@22@@Z
+F 624 ? ?FUN_00bc05e0@Obj@f3m_00ba1720@2@QAEXHUPoint3@22@MPAD@Z
+F 625 4 ?FUN_00bc08b0@Child@f3m_00ba16a0@@QAEXH@Z
+F 626 4 ?FUN_00bc0ab0@CLeafLodArray@f3m_00ba7860@@QAEXI@Z
+F 627 0 ?FUN_00bc19e0@Elem40AL_ba1@@QAEXXZ
+F 628 0 ?FUN_00bc1a70@sol7d10@@YAXPBUVec3@1@@Z
+F 629 0 ?FUN_00bc2130@sol_bab8@f3m_00bab8d0@@YAXPAUElement@12@0ABU312@@Z
+F 630 4 ?FUN_00bc2170@BranchCurve@f3m_00bacd10@@QAEMM@Z
+F 631 4 ?FUN_00bc2170@Curve@Task1906@@QAEMM@Z
+F 632 4 ?FUN_00bc2170@FrondCurve@f3m_00bb8740@2@QAEMM@Z
+F 633 4 ?FUN_00bc22d0@BranchCurve@f3m_00bacd10@@QAEMM@Z
+F 634 0 ?FUN_00bc2900@sol_bab8@f3m_00bab8d0@@YAPAUElement@12@PAU312@00@Z
+F 635 12 ?FUN_00bc29d0@Vector@sol_bab8@f3m_00bab8d0@@QAEPAUElement@23@PAU423@IABU423@@Z
+F 636 0 ?FUN_00bc2e20@Child@f3m_00bbc430@2@QAEXXZ
+F 637 0 ?FUN_00bc3850@F_BA7530@@YAXXZ
+F 638 4 ?FUN_00bc48f0@Bound@nbaeee0@f3m_00baeee0@@QBE?AU123@ABUPoint@23@@Z
+F 639 4 ?FUN_00bc48f0@FUN_00bc4990@T2107@f3m_00bb3f10@@QBE?AU123@ABUVec3@23@@Z
+F 640 4 ?FUN_00bc4a00@FUN_00bc4990@T2107@f3m_00bb3f10@@QBE?AU123@ABU123@@Z
+F 641 8 ?FUN_00bc4b40@BranchRandom@f3m_00bacd10@@QAEMMM@Z
+F 642 8 ?FUN_00bc4b40@FUN_00bbdb10_Helper@f3m_00bbdb10@@QAEXMM@Z
+F 643 8 ?FUN_00bc4b40@Generator@f3m_00bbfa10@@QAEMMM@Z
+F 644 8 ?FUN_00bc4b40@GlobalObject_00b3f100@task2581@@QAEMMM@Z
+F 645 8 ?FUN_00bc4b40@LeafRandom@leaflod_bbf090@f3m_00bbf090@@QAEMMM@Z
+F 646 8 ?FUN_00bc4b40@Random5@f3m_00bb4860@@QAEMMM@Z
+F 647 8 ?FUN_00bc4b40@Random@f3w_bac160@@QAEMMM@Z
+F 648 8 ?FUN_00bc4b40@RandomSource@Task1906@@QAEMMM@Z
+F 649 4 ?FUN_00bc4b70@BranchRandom@f3m_00bacd10@@QAEXI@Z
+F 650 4 ?FUN_00bc4b70@FUN_00bbdb10_Helper@f3m_00bbdb10@@QAEXH@Z
+F 651 4 ?FUN_00bc4b70@Generator@f3m_00bbfa10@@QAEXI@Z
+F 652 0 ?FUN_00bc4c50@LeafRandom@leaflod_bbf090@f3m_00bbf090@@QAEXXZ
+F 653 0 ?FUN_00bc4c50@Random5@f3m_00bb4860@@QAEXXZ
+F 654 0 ?FUN_00bc4f60@f3m_00bbf5b0@@YAPAUBranchRecord5b0@1@PAUBinaryReader5b0@1@@Z
+F 655 4 ?FUN_00bc5520@GameContext@@QAEXPAM@Z
+F 656 8 ?FUN_00bc5570@FUN_00bc5370@f3w_bac160@@QAEXABUVec3@2@_N@Z
+F 657 8 ?FUN_00bc5570@GameContext@@QAEXABUColor@@_N@Z
+F 658 12 ?FUN_00bc5700@GameContext@@QAEXHPAUVec3@@M@Z
+F 659 0 ?FUN_00bc58c0@f3m_00bbf6f0@@YAPAULeafRecord716@1@PAUBinaryReader716@1@@Z
+F 660 0 ?FUN_00bc5f00@InsertUInt683@@YAXXZ
+F 661 0 ?FUN_00bc5f00@NativeInsert650@f3m_00bb19c0@@YAXXZ
+F 662 0 ?FUN_00bc5f00@Worker2471@f3m_00baf750@@YAXXZ
+F 663 0 ?FUN_00bc5f00@f3_2737@f3m_00bbe940@@YAXXZ
+F 664 0 ?FUN_00bc5f00@f3m_00baf7f0@@YAXXZ
+F 665 0 ?FUN_00bc5f00@f3m_00baf9b0@@YAIXZ
+F 666 0 ?FUN_00bc5f00@f3m_00bb57d0@1@YAXXZ
+F 667 0 ?FUN_00bc5f00@f3m_00bb5830@@YAIXZ
+F 668 0 ?FUN_00bc5f00@f3m_00bb9260@1@YAXXZ
+F 669 0 ?FUN_00bc5f00@f3m_00bb9a30@@YAXXZ
+F 670 0 ?FUN_00bc5f00@sol_ba57@@YAXXZ
+F 671 0 ?FUN_00bc5f00@sol_bab8@f3m_00bab8d0@@YAXXZ
+F 672 0 ?FUN_00bc5f00@task2733@f3m_00bb5780@@YAXXZ
+F 673 4 ?FUN_00bc6dc0@FUN_00bc6580@f3m_00bbed60@@QAE?AUFUN_00be0df0@2@U32@@Z
+F 674 0 ?FUN_00bc7fc0@f3m_00ba8fd0@@YAPAUTreeFile@1@PBDHH_N@Z
+F 675 16 ?FUN_00bde000@VecBA7350@f3m_00ba7350@@QAEXUIter1@2@IABUElem1@2@@Z
+F 676 0 ?FUN_00bdfe40@Vec@f3m_00bb9260@2@QBEIXZ
+F 677 0 ?FUN_00bdff70@f3m_00bab390@1@YAPAUElem@11@PAU211@00AAUAlloc@11@UNonscalarTag@11@URangeCheckedTag@11@@Z
+F 678 0 ?FUN_00bff073@BasicText@task2538@f3m_00ba93b0@@SAXXZ
+F 679 0 ?FUN_00bff073@Str00ba2e70@Task2499@f3m_00ba2e70@@SAXXZ
+F 680 0 ?FUN_00bff0b2@Str00ba2e70@Task2499@f3m_00ba2e70@@SAXXZ
+F 681 0 ?FUN_00bff0b2@ns_bbdc40@f3m_00bbdc40@@YAXXZ
+F 682 4 ?FUN_00bff149@CB770Lockit@task2780@f3m_00bbd190@@QAEXH@Z
+F 683 4 ?FUN_00bff149@Guard930@f3m_00bbd160@@QAEXH@Z
+F 684 4 ?FUN_00bff149@Lock@Task2771@f3m_00bbd230@@QAEXH@Z
+F 685 0 ?FUN_00bff16a@CB770Lockit@task2780@f3m_00bbd190@@QAEXXZ
+F 686 0 ?FUN_00bff16a@FUN_00bff149@locale2731@f3m_00bbd1e0@@QAEXXZ
+F 687 0 ?FUN_00bff16a@Guard930@f3m_00bbd160@@QAEXXZ
+F 688 0 ?FUN_00bff16a@Lock@Task2771@f3m_00bbd230@@QAEXXZ
+F 689 0 ?FUN_00bff2de@Task2510@f3m_00bbd690@@YAXPAUFUN_00bbd690@12@@Z
+F 690 0 ?FUN_00bff43d@f3_2993@f3m_00bbd800@@YAXPAUFUN_00bbd800@12@PBD@Z
+F 691 0 ?FUN_00bffa60@f3m_00ba31d0@@YAPAXPAXPBXI@Z
+F 692 0 ?FUN_00c00610@Task2691@f3m_00ba9240@@YAXPADHH@Z
+F 693 0 ?FUN_00c00690@f3m_00bbdb10@@YAIXZ
+F 694 16 ?FUN_00c00799@f3m_00bb3320@@YGXPAXIIP6AX0@Z@Z
+F 695 0 ?FUN_00c01af5@BBD@f3m_00bbd770@@QAEXXZ
+F 696 0 ?FUN_00c01c9b@f3m_00ba2d80@@YAXPAXI0I@Z
+F 697 0 ?FUN_00c01c9b@f3m_00baf540@@YAXPAXI0I@Z
+F 698 0 ?FUN_00c01e8b@Erase207@f3m_00bb5520@@YAXXZ
+F 699 0 ?FUN_00c01e8b@Group3094@f3m_00bb36a0@@YAXXZ
+F 700 0 ?FUN_00c01e8b@T2107@f3m_00bb3f10@@YAXXZ
+F 701 0 ?FUN_00c01e8b@Task1906@@YAXXZ
+F 702 0 ?FUN_00c01e8b@Task2784@f3m_00baa280@@YAXXZ
+F 703 0 ?FUN_00c01e8b@Task2934@f3m_00ba1990@@YAXXZ
+F 704 0 ?FUN_00c01e8b@VectorClear0342@f3m_00bba4a0@@YAXXZ
+F 705 0 ?FUN_00c01e8b@VectorClear2793@f3m_00bb0fa0@@YAXXZ
+F 706 0 ?FUN_00c01e8b@VectorClear2794@f3m_00bb5600@@YAXXZ
+F 707 0 ?FUN_00c01e8b@VectorClear2795@f3m_00bb91e0@@YAXXZ
+F 708 0 ?FUN_00c01e8b@f3_2945@f3m_00bb6290@@YAXXZ
+F 709 0 ?FUN_00c01e8b@f3m_00ba34f0@@YAXXZ
+F 710 0 ?FUN_00c01e8b@f3m_00ba7350@@YAXXZ
+F 711 0 ?FUN_00c01e8b@f3m_00ba73e0@@YAXXZ
+F 712 0 ?FUN_00c01e8b@f3m_00ba7470@@YAXXZ
+F 713 0 ?FUN_00c01e8b@f3m_00ba92a0@1@YAXXZ
+F 714 0 ?FUN_00c01e8b@f3m_00ba9460@1@YAXXZ
+F 715 0 ?FUN_00c01e8b@f3m_00bab240@@YAXXZ
+F 716 0 ?FUN_00c01e8b@f3m_00babba0@@YAXXZ
+F 717 0 ?FUN_00c01e8b@f3m_00baed70@1@YAXXZ
+F 718 0 ?FUN_00c01e8b@f3m_00baeea0@@YAXXZ
+F 719 0 ?FUN_00c01e8b@f3m_00baf1d0@1@YAXXZ
+F 720 0 ?FUN_00c01e8b@f3m_00baf660@@YAXXZ
+F 721 0 ?FUN_00c01e8b@f3m_00bb0110@1@YAXXZ
+F 722 0 ?FUN_00c01e8b@f3m_00bb0ee0@@YAXXZ
+F 723 0 ?FUN_00c01e8b@f3m_00bb5380@1@YAXXZ
+F 724 0 ?FUN_00c01e8b@f3m_00bb6ab0@@YAXXZ
+F 725 0 ?FUN_00c01e8b@f3m_00bb71d0@@YAXXZ
+F 726 0 ?FUN_00c01e8b@f3m_00bb9a30@@YAXXZ
+F 727 0 ?FUN_00c01e8b@f3m_00bba810@@YAXXZ
+F 728 0 ?FUN_00c01e8b@f3m_00bbab80@1@YAXXZ
+F 729 0 ?FUN_00c01e8b@f3m_00bbac30@@YAXXZ
+F 730 0 ?FUN_00c01e8b@f3m_00bbc270@1@YAXXZ
+F 731 0 ?FUN_00c01e8b@f3m_00bbc520@@YAXXZ
+F 732 0 ?FUN_00c01e8b@f3w_bac160@@YAXXZ
+F 733 0 ?FUN_00c01e8b@ns_bb9d60@f3m_00bb9d60@@YAXXZ
+F 734 0 ?FUN_00c01e8b@sol_bfc6@f3m_00ba50e0@@YAXXZ
+F 735 0 ?FUN_00c01e8b@task1386@f3m_00ba3c00@@YAXXZ
+F 736 0 ?FUN_00c01e8b@w3_baa550@@YAXXZ
+F 737 0 ?FUN_00c02a76@Task1406@f3m_00ba3920@@YAPAHXZ
+F 738 0 ?FUN_00c02a76@f3m_00ba8fd0@@YAPAHXZ
+F 739 0 ?FUN_00c04d9a@f3m_00bac610@@YAHXZ
+F 740 0 ?FUN_00c07efc@Task1406@f3m_00ba3920@@YAPADH@Z
+F 741 0 ?FUN_00c07efc@f3m_00ba8fd0@@YAPADH@Z
+F 742 0 ?FUN_00c24b70@Element_bb54f0@f3m_00bb54f0@@QAEXXZ
+F 743 0 ?FUN_00c24b70@Entry@Erase207@f3m_00bb5520@@QAEXXZ
+F 744 0 ?FUN_00c24b70@LeafRandom@leaflod_bbf090@f3m_00bbf090@@QAEXXZ
+F 745 4 ?Free@PoolAlloc@f3m_00ba8300@@QAEXPAX@Z
+F 746 4 ?MulX@Mat33x@f3m_00bae170@@QBE?AU12@ABU12@@Z
+F 747 0 ?_Xlen@StringBase@task1386@f3m_00ba3c00@@SAXXZ
+F 748 0 ?_Xran@StringBase@task1386@f3m_00ba3c00@@SAXXZ
+F 749 4 ?allocate@?$HeapAllocator@D@f3p_00ba5fb0@@QAEPADI@Z
+F 750 4 ?allocate@?$HeapAllocator@D@f3p_00ba6150@@QAEPADI@Z
+F 751 4 ?allocate@?$HeapAllocator@D@f3p_00ba6280@@QAEPADI@Z
+F 752 4 ?allocate@?$HeapAllocator@D@f3p_00ba63b0@@QAEPADI@Z
+F 753 4 ?allocate@?$HeapAllocator@D@f3p_00ba6500@@QAEPADI@Z
+F 754 4 ?allocate@?$HeapAllocator@D@f3p_00ba67f0@@QAEPADI@Z
+F 755 8 ?deallocate@?$HeapAllocator@D@f3p_00ba5fb0@@QAEXPADI@Z
+F 756 8 ?deallocate@?$HeapAllocator@D@f3p_00ba6150@@QAEXPADI@Z
+F 757 8 ?deallocate@?$HeapAllocator@D@f3p_00ba6280@@QAEXPADI@Z
+F 758 8 ?deallocate@?$HeapAllocator@D@f3p_00ba63b0@@QAEXPADI@Z
+F 759 8 ?deallocate@?$HeapAllocator@D@f3p_00ba6500@@QAEXPADI@Z
+F 760 8 ?deallocate@?$HeapAllocator@D@f3p_00ba67f0@@QAEXPADI@Z
+F 761 0 ?v0@Tree@Tree2081@f3m_00bbeb20@@UAEXXZ
+F 762 0 ?w474_copy@@YAPAXPAXPBXI@Z
+F 763 0 ?w474_report@@YAXPBD@Z
+F 764 0 _DAT_01068a60
+F 765 0 _FUN_00401010
+F 766 0 _FUN_00bb5cd0
+F 767 0 _FUN_00bb6b80
+F 768 0 _FUN_00bb8e80
+F 769 0 _FUN_00c01c20
+F 770 0 _FUN_00c01e8b
+D 1024 ?DAT_00db38b8@@3MA
+D 2048 ?DAT_00db38b8@f3m_00bbfa10@@3MA
+D 3072 ?DAT_00dbcbd0@@3MA
+D 4096 ?DAT_00dc0770@@3NA
+D 5120 ?DAT_00dc8dc8@@3NB
+D 6144 ?DAT_00de7c24@Task1906@@3MB
+D 7168 ?DAT_00de7c24@f3m_00bacd10@@3MB
+D 8192 ?DAT_00de7c28@@3NA
+D 9216 ?DAT_00de7c38@@3NB
+D 10240 ?DAT_00e00d60@Task1906@@3MB
+D 11264 ?DAT_00e00d60@f3m_00bacd10@@3MB
+D 12288 ?DAT_00e05de4@Task1906@@3MB
+D 13312 ?DAT_00e19cbc@@3MA
+D 14336 ?DAT_00e31f80@@3NB
+D 15360 ?DAT_00e31f80@Task1957@@3NB
+D 16384 ?DAT_00e31f80@Worker2440@@3NA
+D 17408 ?DAT_00ea6638@@3PAHA
+D 18432 ?DAT_00ea66c0@@3PAHA
+D 19456 ?DAT_00ea6c80@@3PAEA
+D 20480 ?DAT_00ea6d80@@3PAEA
+D 21504 ?DAT_00ea6e80@@3PAEA
+D 22528 ?DAT_00ea6f80@@3PAHA
+D 23552 ?DAT_00ea6ff8@@3PAHA
+D 24576 ?DAT_00ea7078@Task1957@@3NB
+D 25600 ?DAT_00ea709c@@3QBDB
+D 26624 ?DAT_00ea70b0@@3QBDB
+D 27648 ?DAT_00ea71f8@@3QBDB
+D 28672 ?DAT_00ea71f8@f3m_00ba5b00@@3QBDB
+D 29696 ?DAT_00ea71f8@f3m_00ba6650@@3QBDB
+D 30720 ?DAT_00ea71f8@f3m_00ba7860@@3QBDB
+D 31744 ?DAT_00ea71f8@sol7d10@@3QBDB
+D 32768 ?DAT_00ea7220@@3QBDB
+D 33792 ?DAT_00ea7220@f3m_00ba5b00@@3QBDB
+D 34816 ?DAT_00ea7220@f3m_00ba6650@@3QBDB
+D 35840 ?DAT_00ea7220@f3m_00ba7860@@3QBDB
+D 36864 ?DAT_00ea7220@sol7d10@@3QBDB
+D 37888 ?DAT_00ea7258@@3PADA
+D 38912 ?DAT_00ea7310@@3QBDB
+D 39936 ?DAT_00ea732c@@3PADA
+D 40960 ?DAT_00ea732c@F_BA7530@@3QBDB
+D 41984 ?DAT_00ea7368@f3m_00ba5b00@@3QBDB
+D 43008 ?DAT_00ea7388@f3m_00ba5b00@@3QBDB
+D 44032 ?DAT_00ea73d0@f3m_00ba5b00@@3QBDB
+D 45056 ?DAT_00ea773c@f3m_00ba6650@@3QBDB
+D 46080 ?DAT_00ea775c@f3m_00ba6650@@3QBDB
+D 47104 ?DAT_00ea785c@@3QBDB
+D 48128 ?DAT_00ea78b8@@3QBDB
+D 49152 ?DAT_00ea7900@@3QBDB
+D 50176 ?DAT_00ea794c@@3QBDB
+D 51200 ?DAT_00ea7968@f3m_00ba7860@@3QBDB
+D 52224 ?DAT_00ea7980@f3m_00ba7860@@3QBDB
+D 53248 ?DAT_00ea79c0@sol7d10@@3QBDB
+D 54272 ?DAT_00ea79d8@sol7d10@@3QBDB
+D 55296 ?DAT_00ea7a8c@@3QBDB
+D 56320 ?DAT_00ea7b24@@3QBDB
+D 57344 ?DAT_00ea7b3c@@3QBDB
+D 58368 ?DAT_00ea7b78@@3QBDB
+D 59392 ?DAT_00ea7b98@@3QBDB
+D 60416 ?DAT_00ea7bb8@@3QBDB
+D 61440 ?DAT_00ea7bd8@@3QBDB
+D 62464 ?DAT_00ea7c04@@3DA
+D 63488 ?DAT_00ea7cb0@@3QBDB
+D 64512 ?DAT_00ea7cd0@@3QBDB
+D 65536 ?DAT_00ea7d00@@3QBDB
+D 66560 ?DAT_00ea80bc@f3w_bac160@@3HA
+D 67584 ?DAT_0104ed58@@3NA
+D 68608 ?DAT_01068a18@task2649@@3UStaticTree@1@A
+D 69632 ?DAT_01068a2c@task2649@@3UStaticTree@1@A
+D 70656 ?DAT_01068a40@task2649@@3UStaticTree@1@A
+D 71680 ?DAT_01068a58@sol7d10@@3MA
+D 72704 ?DAT_01068a5c@sol7d10@@3MA
+D 73728 ?DAT_01068a60@sol7d10@@3MA
+D 74752 ?DAT_01068a70@@3ULog4820@@A
+D 75776 ?DAT_01068a70@F_BA7530@@3ULogger@1@A
+D 76800 ?DAT_01068a70@f3m_00ba4560@@3UQText@1@A
+D 77824 ?DAT_01068a70@f3m_00ba5b00@@3UText@1@A
+D 78848 ?DAT_01068a70@f3m_00ba60e0@@3V?$basic_string@DU?$char_traits@D@std@@V?$Alloc@D@f3m_00ba60e0@@@std@@A
+D 79872 ?DAT_01068a70@f3m_00ba6650@@3UText@1@A
+D 80896 ?DAT_01068a70@f3m_00ba7860@@3UText@1@A
+D 81920 ?DAT_01068a70@f3p_00ba5fb0@@3V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@f3p_00ba5fb0@@@std@@A
+D 82944 ?DAT_01068a70@f3p_00ba6150@@3V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@f3p_00ba6150@@@std@@A
+D 83968 ?DAT_01068a70@f3p_00ba6280@@3V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@f3p_00ba6280@@@std@@A
+D 84992 ?DAT_01068a70@f3p_00ba63b0@@3V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@f3p_00ba63b0@@@std@@A
+D 86016 ?DAT_01068a70@f3p_00ba6500@@3V?$basic_string@DU?$char_traits@D@std@@V?$HeapAllocator@D@f3p_00ba6500@@@std@@A
+D 87040 ?DAT_01068a70@sol7d10@@3UText@1@A
+D 88064 ?DAT_01068a70@task2908@f3m_00ba6b90@@3UText@12@A
+D 89088 ?DAT_01068a70@tree_ba4bd0@f3m_00ba4bd0@@3ULogger@12@A
+D 90112 ?DAT_01068b04@@3HA
+D 91136 ?DAT_01068b04@Task1957@@3HA
+D 92160 ?DAT_01068b04@f3m_00ba60e0@@3UVec3@1@A
+D 93184 ?DAT_01068b04@sol7d10@@3UVec3@1@A
+D 94208 ?DAT_01068b04@tree1967@@3UVector3D@1@A
+D 95232 ?DAT_01068b30@f3m_00bacd10@@3_NA
+D 96256 ?DAT_01068b30@f3m_00bbfa10@@3_NA
+D 97280 ?DAT_01068b34@f3m_00bacd10@@3HA
+D 98304 ?DAT_01068b34@f3m_00bbfa10@@3HA
+D 99328 ?DAT_01068b38@f3m_00baa6d0@@3MA
+D 100352 ?DAT_01068b40@@3MA
+D 101376 ?DAT_01068b40@f3m_00baa6d0@@3MA
+D 102400 ?DAT_01068b40@f3m_00bacd10@@3MA
+D 103424 ?DAT_01068b44@Task1906@@3UVector3@1@A
+D 104448 ?DAT_01068b44@f3m_00bacd10@@3UBranchTransform@1@A
+D 105472 ?DAT_01068b50@f3m_00bacd10@@3UBranchPoint@1@A
+D 106496 ?DAT_01068bf8@@3PAUDeviceData@@A
+D 107520 ?DAT_01068e28@@3MA
+D 108544 ?DAT_01068f1c@f3m_00ba1ba0@1@3PAURow@11@A
+D 109568 ?DAT_01090a78@@3UTreeHeap1541@@A
+D 110592 ?DAT_01090a78@F_BA7530@@3UHeap@1@A
+D 111616 ?DAT_01090a78@InsertUInt683@@3UHeap@1@A
+D 112640 ?DAT_01090a78@Task1406@f3m_00ba3920@@3UHeap@12@A
+D 113664 ?DAT_01090a78@Task2449@@3UHeap@1@A
+D 114688 ?DAT_01090a78@b1713@@3USTHeap@1@A
+D 115712 ?DAT_01090a78@f3m_00ba16a0@@3UMemoryManager@1@A
+D 116736 ?DAT_01090a78@f3m_00ba2fb0@@3UHeap@1@A
+D 117760 ?DAT_01090a78@f3m_00ba31d0@@3UHeap@1@A
+D 118784 ?DAT_01090a78@f3m_00ba34c0@@3UHeap@1@A
+D 119808 ?DAT_01090a78@f3m_00ba3550@@3UHeap@1@A
+D 120832 ?DAT_01090a78@f3m_00ba3700@@3UHeap@1@A
+D 121856 ?DAT_01090a78@f3m_00ba37a0@@3UHeap@1@A
+D 122880 ?DAT_01090a78@f3m_00ba3820@@3UHeap@1@A
+D 123904 ?DAT_01090a78@f3m_00ba3850@@3UHeap@1@A
+D 124928 ?DAT_01090a78@f3m_00ba3b70@@3UHeap@1@A
+D 125952 ?DAT_01090a78@f3m_00ba3bb0@@3UHeap@1@A
+D 126976 ?DAT_01090a78@f3m_00ba3f00@@3UHeap@1@A
+D 128000 ?DAT_01090a78@f3m_00ba4560@@3UQHeap@1@A
+D 129024 ?DAT_01090a78@f3m_00ba60e0@@3UHeap@1@A
+D 130048 ?DAT_01090a78@f3m_00ba8300@@3UPoolAlloc@1@A
+D 131072 ?DAT_01090a78@f3m_00ba8fd0@@3UTreeHeap@1@A
+D 132096 ?DAT_01090a78@f3m_00bb63e0@@3UHeap@1@A
+D 133120 ?DAT_01090a78@sol_ba57@@3UHeap@1@A
+D 134144 ?DAT_01090a78@task2438@f3m_00ba3640@@3UHeap@12@A
+D 135168 ?DAT_01090a78@worker06_2038@f3m_00ba89c0@@3UHeap@12@A
+D 136192 ?DAT_01178274@@3EA
+D 137216 ?DAT_01178274@Task1957@@3EA
+D 138240 ?DAT_01178274@tree1967@@3EA
+D 139264 ?DAT_01178274@tree_ba4bd0@f3m_00ba4bd0@@3EA
+D 140288 ?DAT_01178275@@3_NA
+D 141312 ?DAT_01178275@f3m_00ba7860@@3_NA
+D 142336 ?DAT_01178278@F_BA7530@@3HA
+D 143360 ?DAT_01178278@f3m_00ba8300@@3HA
+D 144384 ?DAT_0117827c@F_BA7530@@3PAEA
+D 145408 ?DAT_0117827c@f3m_00ba6f70@@3PAEA
+D 146432 ?DAT_0117827c@f3m_00ba8300@@3PAEA
+D 147456 ?DAT_01178294@F_BA7530@@3V?$vector@PAUOwner@F_BA7530@@U?$Allocator@PAUOwner@F_BA7530@@@2@@std@@A
+D 148480 ?DAT_01178294@f3m_00ba6f70@@3V?$vector@PAUOwner@f3m_00ba6f70@@U?$Allocator@PAUOwner@f3m_00ba6f70@@@2@@std@@A
+D 149504 ?DAT_01178294@f3m_00ba8300@@3URegistryStandIn@1@A
+D 150528 ?DAT_011782a4@@3MA
+D 151552 ?DAT_011782a4@f3m_00ba60e0@@3UVec3@1@A
+D 152576 ?DAT_011782a4@sol7d10@@3UVec3@1@A
+D 153600 ?DAT_011782a8@@3MA
+D 154624 ?DAT_011782ac@@3MA
+D 155648 ?DAT_011782b0@@3PAUItemOwner@split_bac000@@A
+D 156672 ?DAT_011782b0@Task1906@@3PAUSettings@1@A
+D 157696 ?DAT_011782b0@f3m_00baa6d0@@3PAUBranchShading@1@A
+D 158720 ?DAT_011782b0@f3m_00bbfa10@@3PAHA
+D 159744 ?DAT_011782b0@f3w_bac160@@3PAUShared@1@A
+D 160768 ?DAT_011782b0@task2581@@3PAUState@1@A
+D 161792 ?DAT_011782b0@w3_baa550@@3PAUTable@1@A
+D 162816 ?DAT_011782b4@f3m_00ba8300@@3PAXA
+D 163840 ?DAT_011782b8@f3m_00bacd10@@3IA
+D 164864 ?DAT_011782b8@f3m_00bbfa10@@3IA
+D 165888 ?DAT_011782bc@f3m_00ba7860@@3PAUCFrondEngine@1@A
+D 166912 ?DAT_011782bc@f3m_00bacd10@@3PAUBranchManager@1@A
+D 167936 ?DAT_011782c0@@3EA
+D 168960 ?DAT_011782c0@f3m_00bacd10@@3_NA
+D 169984 ?DAT_011782c1@Task1906@@3URandomSource@1@A
+D 171008 ?DAT_011782c1@f3m_00bacd10@@3UBranchRandom@1@A
+D 172032 ?DAT_011782c1@f3w_bac160@@3URandom@1@A
+D 173056 ?DAT_011782c1@task2581@@3UGlobalObject_00b3f100@1@A
+D 174080 ?DAT_011782c4@@3V?$vector@HV?$allocator@H@std@@@std@@A
+D 175104 ?DAT_011782c4@f3w_bac160@@3UIntVec@1@A
+D 176128 ?DAT_011782d4@@3V?$vector@PAXV?$allocator@PAX@std@@@std@@A
+D 177152 ?DAT_011782d4@Task1906@@3U?$ConfigVector@PAUConfig@Task1906@@@1@A
+D 178176 ?DAT_011782d4@f3m_00bacd10@@3V?$vector@PAUBranchConfig@f3m_00bacd10@@V?$allocator@PAUBranchConfig@f3m_00bacd10@@@std@@@std@@A
+D 179200 ?DAT_011782d4@f3m_00bbfa10@@3V?$vector@PAXV?$allocator@PAX@std@@@std@@A
+D 180224 ?DAT_011782e4@@3V?$vector@HV?$allocator@H@std@@@std@@A
+D 181248 ?DAT_011782e4@f3w_bac160@@3UIntVec@1@A
+D 182272 ?DAT_011782f4@f3m_00bacd10@@3V?$vector@IV?$allocator@I@std@@@std@@A
+D 183296 ?DAT_011782f4@f3w_bac160@@3UParticleList@1@A
+D 184320 ?DAT_01178304@@3MA
+D 185344 ?DAT_01178308@@3GA
+D 186368 ?DAT_01178308@f3p_00ba67f0@@3UWindMatrices@1@A
+D 187392 ?DAT_0117830c@Task1729@@3PAUMatrix4f@1@A
+D 188416 ?DAT_0117830c@f3m_00baf220@@3PAUS00baf220_Matrix@1@A
+D 189440 ?DAT_01178310@@3PAEA
+D 190464 ?FUN_00bacd10@FUN_00babd50@f3m_00bbfa10@@QAEXIMHPAXMMPAUMatrix@2@PAUVec3@2@PAUSystem@2@2MIM@Z
+D 191488 ?FUN_00db9254@f3m_00ba8300@@3MA
+D 192512 ?FUN_00dbe1e0@f3m_00ba8300@@3MA
+D 193536 ?FUN_00de7b04@f3m_00ba8300@@3MA
+D 194560 ?FUN_00e09708@@3MA
+D 195584 ?FUN_00e31f80@@3NA
+D 196608 ?g_heapAL_ba1@@3VHeapAL_ba1@@A
+D 197632 ?npos@String@task1386@f3m_00ba3c00@@2IB
+D 198656 ?off_00ea7084@f3m_00bbd770@@3DA
+D 199680 ?str_00ea72a0@tree_ba4bd0@f3m_00ba4bd0@@3PADA
+D 200704 ?w474_counter@@3HA
+D 201728 ?w474_heap@@3UW474Heap@@A
+D 202752 ?w474_strA@@3QBDB
+D 203776 ?w474_strB@@3QBDB
+D 204800 ?w474_strC@@3QBDB
+A bss 205824
+A tls 1024
+I 0 __imp__fnv_EnterCriticalSection@4
+I 4 __imp__fnv_LeaveCriticalSection@4

@@ -1,0 +1,23 @@
+HDR bss=86016 tls=2048 regions=4 snap=6379536
+ROW 00ada500 関数がない未実装
+CASE 00ada500_0 target=00ada500 cw=007f
+RET exc=c0000005
+GB DAT_0116ef58 cd3bed3b
+WR bss 64512 1 cd 
+WRSUM bss 1 1
+TIME 00ada500_0 call_ns=32300 case_ns=2354800
+ENDCASE
+CASE 00ada500_1 target=00ada500 cw=007f
+RET exc=c0000005
+GB DAT_0116ef58 01000000
+WR bss 64512 1 01 
+WRSUM bss 1 1
+TIME 00ada500_1 call_ns=30700 case_ns=525900
+ENDCASE
+CASE 00ada500_2 target=00ada500 cw=007f
+RET exc=c0000005
+GB DAT_0116ef58 049e72f2
+WR bss 64512 1 04 
+WRSUM bss 1 1
+TIME 00ada500_2 call_ns=26900 case_ns=428300
+ENDCASE

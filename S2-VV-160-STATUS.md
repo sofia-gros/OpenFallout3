@@ -1,0 +1,12 @@
+# S2-VV-160 状態 — f3blk_00620000_o2.cpp 巨大4行 全転写
+- 開始: 2026-12-08 11:50 JST
+- バイナリ: work/p3/Fallout3.exe md5 cca1519163124089e768cfe336c416a5 (自分で確認済)
+- 対象: 00622520 (正典1457行, canon L20269-21726), 006275f0 (同1934行, L25572-27506), 00626070 (同744行, L38057-38801), 0062b620 (同827行, L24744-25571)
+- 作業場所: ~/workspace/openfallout3/vv-160/crate (新規クレート vv160)。元ツリー編集なし。台帳フリップなし・PC未接触・鍵素材接触なし
+- 正典抽出: ra-169/bodies.json から vv-160/ref/*.canon.txt へ VA 別抽出済 (下書きは信用せず参照のみ)
+- 進捗: 00622520 実装完了 (f22520.rs)。正典本体は L1336-1457 の状態機械 (waiverState@this+0x4bc はバイナリ 0x622548 で裏付け、0x3f0/0x421/0x41f 呼出列・短絡も一致)。文字列定数 "UIPipBoyAccessUp" (file off 0xa022e0) / "pipboyscreen" (off 0xa022f4) を .rdata で機械照合。トレースメモ vv-160/ref/00622520.trace.md。RA-169 指摘 (状態2 ftime・DAT_01071b0c 書込欠落等) は実読で裏付け→全て転写済
+- 00626070 実装完了 (f26070.rs)。本体 L504-744 全転写 (子走査×2・360ゲート・frontmost・方向 successor 歩行 (TileSimpleList も正典 inline 本体どおり実装)・非方向親チェーン探索・-2 書換・console pick wrap)。定数 "UIMenuCancel" を DAT_00e03794 (file off 0xa02194) で機械照合。HandleSelection の float→int 変換も正典シグネチャどおり再現。トレース vv-160/ref/00626070.trace.md
+- 0062b620 実装完了 (f2b620.rs)。準備 (capture→2046 切詰→'|' 除去/付加)・Enter '|' 右送りと '\n' 処理・全コマンドチェーン (dof/usz/clr/cls/tag/reload 群/front/stack/visible/exit menus/emergency/set trait/depth/fonts/iso/restore/workbook/dump/bat/rbat/記録/script)・全編集キー・履歴上下・後段履歴先頭入替を転写。文字列定数 66 件を .rdata オフセット+LE で全件照合 (一覧はトレースメモ)。0062a910 は同ファイル内ヘルパとして転写。トレース vv-160/ref/0062b620.trace.md
+- 006275f0 実装完了 (f275f0.rs)。本体 L1135-1934 全転写 (pad 接続変化通知・mode 変化時処理・mode1 HUD・mode2/5 hover/drag/wheel・キーボード排出とコンソール消費ループ・itype 変換・tab・00622520 呼出まで)。同ファイル inline (0061f480/0061ea70/IsInterfaceMenuActive/HandleCallbackOrStore/007166f0/GetActiveRenderedMenu) も転写。文字列・設定文字列・DAT_00e03b58=0.0f を機械照合。トレース vv-160/ref/006275f0.trace.md
+- テスト最終: 28 passed / 0 failed (vv-160/test-final.log、flock直列化・CARGO_BUILD_JOBS=2・専用 target 使用後削除済)。内訳 00622520:6 / 00626070:7 / 0062b620:8 / 006275f0:7
+- 完了: 4行全て実装完了、hold なし。台帳フリップなし・PC未接触・鍵素材接触なし

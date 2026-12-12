@@ -1,0 +1,8 @@
+src_f3staging_f3blk_00460000_o2_cpp: funcs=1282 datas=559 imps=2 tls=10 initmgr=0 stages={'demangle2': 1232, 'demangle2-tainted': 3, 'srcdecl': 35, 'unresolved': 12} unresolved=12
+undname list: 50 names
+MKSTUBS1=0
+DEMANGLE=0
+src_f3staging_f3blk_00460000_o2_cpp: funcs=1282 datas=559 imps=2 tls=10 initmgr=0 stages={'demangle2': 1232, 'demangle2-tainted': 3, 'srcdecl': 35, 'unresolved': 12} unresolved=12
+MKSTUBS2=0
+resolve_sets_tl: {'set_lines_resolved': 287, 'set_lines_unresolved': 0, 'globals_multi': 2, 'globals_none': 0, 'clamped': 0}
+RESOLVE=0

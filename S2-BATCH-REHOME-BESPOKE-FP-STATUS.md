@@ -1,0 +1,21 @@
+# S2-BATCH-REHOME-BESPOKE-FP — STATUS
+
+Lane: S2-BATCH-REHOME-BESPOKE-FP (PC batch: snapshot build/test + evidence re-point, NO ledger flips)
+Started: 2026-12-05 19:07 JST
+Scratch: ~/workspace/openfallout3/step2-scratch-batch-rehome-bespoke-fp/
+Commit under test: fc4b831e9d18838f01e5c1a90488929834726b3f on port/s2-w47 (A:\Project\openfo3-s2-w47), base int6 b88070e; 1 file flag_predicates.rs +1264/-0; blob 09785e5859dfc944f077f276bb9885efc9b7a2f6 == w27 @003a1bc.
+Rows: 35 flag_predicates BESPOKE (16 B1 + 19 B2) per analysis §3 / impl status row table. All already 合格 in ledger-S001; NO ledger edits.
+Baseline: ledger-S001 合格 count at dispatch = 424 (verified by this lane at start).
+Tripwire: cargo test -p fo3_gamebryo_core = 246 passed / 0 failed (213 + 33) AND all 33 BESPOKE flag test names present+ok. 213 total = stale-binary signature, do NOT record re-point.
+
+## Stages
+- [x] Stage 0: early status (this file)
+- [x] Stage 1: GATE PASS — all grep hits are disclosure sentences explicitly judged NON-BLOCKING with reasons in S2-RA-REHOME-BESPOKE-FP-STATUS.md §7 (and RA-GEN B1/B2 for the w27 records: lookup seam, seam return forms, canon-UB indexing, TLS addressing); no unjudged marker. Ledger: all 35 rows field5=合格, field1 VA matches analysis §3 exactly. 33 test names extracted to scratch/test-names-33.txt (B1 14 + B2 19 from GEN records).
+- [x] Stage 2: telemetry before: FreeRAM 15.97 GB, A: 86.25 GB, C: 32.76 GB (floors OK), GPU 47C. Waited for another lane's `cargo test -p fo3_esm` to clear. w47 HEAD re-verified == fc4b831, clean tree (0). Lock A:\tmp\s2snap-w47.lock-S2-BATCH-REHOME-BESPOKE-FP written (no other lane's lock present). Snapshot via `git archive -o` file form -> A:\tmp\s2snap-w47 (zip 7,715,571 bytes); all extracted mtimes reset to now; snapshot flag_predicates.rs blob == 09785e5859dfc944f077f276bb9885efc9b7a2f6 (exact).
+- [x] Stage 3: cargo check -p fo3_gamebryo_core in snapshot: Finished dev profile in 22.63s (only pre-existing manifest warning: unused_dependencies slotmap — not in the changed file; CK already recorded 0 warnings in the changed file). cargo test: **cargo_exit=0, 246 passed / 0 failed** (log A:\tmp\w47-snap-test.log on PC; copy in scratch). All **33/33 BESPOKE flag test names present and ok** (246 "... ok" lines total). NOT the 213 stale-binary signature. Post-run telemetry: FreeRAM 15.42 GB, A: 85.32 GB, C: 32.76 GB, GPU 47C. Lock removed.
+- [x] Stage 4: TRIPWIRE-EXACT PASS. Final ledger recount = **449 合格** (initial 424). Delta +25 fully attributed by name to concurrent lanes, NOT this re-point: +24 = S2-BATCH-GEN-S001-BESPOKE-3's own 24 PASS-row flips (424→448, per its status file), +1 = S2-BATCH-GEN-S001-BESPOKE-3-FIX's single L345 0x40baf0 flip (448→449, per its status file). Both flip sets are disjoint from the 35 FP rows; the 35 rows were re-verified after the run — all still field 5 = 合格. This lane made NO ledger edits and NO code changes.
+
+## RE-POINT RECORD (tripwire-exact PASS)
+The 35 flag_predicates BESPOKE rows (ledger-S001 lines 6, 14, 18, 27, 36, 41, 43, 44, 50, 54, 57, 101, 124, 128, 143, 154, 161, 193, 199, 206, 210, 211, 243, 252, 257, 290, 303, 305, 438, 517, 671, 673, 678, 755, 798 — BESPOKE-1 flag 16 + BESPOKE-2 flag 19) now stand on commit **fc4b831e9d18838f01e5c1a90488929834726b3f** (branch port/s2-w47, worktree A:\Project\openfo3-s2-w47, based on int6 b88070eb91759a9927490ba3914f0c487952ea3a), superseding w27 @ 1cf82d9 (BESPOKE-1) / 003a1bc (BESPOKE-2) as their evidence basis. Post-edit flag_predicates.rs blob 09785e5859dfc944f077f276bb9885efc9b7a2f6 == w27 @003a1bc blob (identity triple-proven). Evidence chain: S2-REHOME-BESPOKE-ANALYSIS-STATUS.md (§3/§6/§7) + S2-REHOME-BESPOKE-FP-STATUS.md (impl, 246/0 in-clone) + S2-RA-REHOME-BESPOKE-FP-STATUS.md (RA PASS) + S2-CK-REHOME-BESPOKE-FP-STATUS.md (CK PASS) + this batch status (PC snapshot build/test PASS: cargo check Finished, cargo test 246 passed / 0 failed, all 33 BESPOKE flag tests ok). No ledger edits were made by this lane.
+
+## Verdict: PASS — re-point recorded. Flags: none (no tool result flagged; 0 consecutive proxy failures; one direct scp attempt without the proxy failed and was retried via the documented proxy form — no impact).

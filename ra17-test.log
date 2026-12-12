@@ -1,0 +1,74 @@
+    Updating crates.io index
+     Locking 338 packages to highest compatible versions
+      Adding ddsfile v0.5.2 (available: v0.6.0)
+      Adding glam v0.29.3 (available: v0.34.3)
+      Adding pollster v0.4.0 (available: v1.0.3)
+      Adding rapier3d v0.22.0 (available: v0.36.1)
+      Adding rodio v0.20.1 (available: v0.23.0)
+      Adding wgpu v24.0.5 (available: v31.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling rustversion v1.0.23
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling thiserror v2.0.21
+   Compiling version_check v0.9.5
+   Compiling slotmap v1.1.1
+   Compiling miniz_oxide v0.9.1
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+   Compiling flate2 v1.1.11
+   Compiling byteorder v1.5.1
+   Compiling fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/ra-17/crates/fo3_esm)
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling glam v0.29.3
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling fo3_gamebryo_core v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/ra-17/crates/fo3_gamebryo_core)
+warning: value assigned to `world` is never read
+    --> crates/fo3_gamebryo_core/src/geometry.rs:1081:29
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+warning: `fo3_gamebryo_core` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 44.70s
+     Running tests/b058_tests_b.rs (target-ra17/debug/deps/b058_tests_b-871a2a7f72329488)
+
+running 4 tests
+test table_set_key_size ... ok
+test register_calls_recorded ... ok
+test register_once_only ... ok
+test all_registrars_return_one_then_zero ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT=0

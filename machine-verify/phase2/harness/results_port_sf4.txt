@@ -1,0 +1,55 @@
+HDR side=rust
+ROW 00ceaea0 PASS
+CASE sf41 target=SF41 cw=007f
+EV 0 REGISTER name=fDefaultBurstIntensity:InterfaceFX value=40400000 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf41 call_ns=1700 case_ns=12500
+ENDCASE
+ROW 00ceaff0 PASS
+CASE sf42 target=SF42 cw=007f
+EV 0 REGISTER name=fDefaultShudderFrequency:InterfaceFX value=3d4ccccd present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf42 call_ns=100 case_ns=1900
+ENDCASE
+ROW 00ce6a60 PASS
+CASE sf43 target=SF43 cw=007f
+EV 0 REGISTER name=fActivatePickSphereRadius:Interface value=41800000 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf43 call_ns=100 case_ns=1700
+ENDCASE
+ROW 00c85df0 PASS
+CASE sf44 target=SF44 cw=007f
+EV 0 REGISTER name=fMaxPickTime:HAVOK value=3b449ba6 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf44 call_ns=100 case_ns=1200
+ENDCASE
+ROW 00c8c9c0 PASS
+CASE sf45 target=SF45 cw=007f
+EV 0 REGISTER name=fAlphaAddInterior:BlurShader value=3f000000 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf45 call_ns=0 case_ns=1300
+ENDCASE
+ROW 00cf2170 PASS
+CASE sf46 target=SF46 cw=007f
+EV 0 REGISTER name=fMetalLargeMassMin:Audio value=41c80000 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf46 call_ns=100 case_ns=1200
+ENDCASE
+ROW 00ce4fc0 PASS
+CASE sf47 target=SF47 cw=007f
+EV 0 REGISTER name=fFindClosestEdgesRadius:Pathing value=44000000 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf47 call_ns=100 case_ns=1400
+ENDCASE
+ROW 00c8efa0 PASS
+CASE sf48 target=SF48 cw=007f
+EV 0 REGISTER name=fNearWaterIndoorTolerance:Water value=44000000 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf48 call_ns=100 case_ns=1400
+ENDCASE
+ROW 00c9da50 PASS
+CASE sf49 target=SF49 cw=007f
+EV 0 REGISTER name=fLowTrans:DEFAULT value=3f333333 present=true was=None
+EV 1 CLEANUPMODEL batch removed=true
+TIME sf49 call_ns=100 case_ns=1200
+ENDCASE

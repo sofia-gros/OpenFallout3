@@ -1,0 +1,16 @@
+# S2-VV-214 STATUS
+- Start: 2026-12-08 16:44 JST, lane VV-214, target row 004ec140, file f3blk_004e0000_o2.cpp
+- Binary md5 verified: cca1519163124089e768cfe336c416a5 (matches brief)
+- VV-189 claim: mismatch, draft vm-drafts/reatk-b1-e0000c/.../m05.rs::furniture_marker, snapshot-ized calls
+- Stage: locating canon + draft
+- Canon: f3blk_004e0000_o2.cpp lines 4531-4548 (function body 18 lines incl. signature/brace), preamble 4373-4529 declares types/helpers.
+- Binary verified (objdump 0x4ec140-0x4ec239): baseObject+0x1c, type byte+4 cmp 0x27; GetNode vtable+0x1d0 called, test; cmp [this+0x1c],0; GetNode 2nd call -> call 0xab03d0; data test; movzx count word [data+0x18], cmp vs index, jbe (unsigned); markers ptr [data+0x10], stride 16 (shl 4), 16-byte copy; result bl=1 set before transform-arg calls; GetPosition vtable+0x1f4 called BEFORE rotation getter 0x4e7c10 (binary wins over canon arg listing order), then call 0x8225c0 count=1, source=&local copy of output.position, dest=&output.position; heading read from output+0xc AFTER transform, fild, fdiv qword [0xdb8c48], fstp f32, fadd [this+0x28] rotationZ, call 0xab00a0(this=output).
+- Constant: VA 0xdb8c48 -> .rdata file offset 0x9b7648, LE 0000000000408f40 = double 1000.0.
+- Draft located: vm-drafts/reatk-b1-e0000c/crates/fo3_gamebryo_core/src/reatk_b1_e0000c/m05.rs furniture_marker (lines 115-147) + test t05.rs.
+- Differences D1-D7 identified (see final report). Stage: writing successor crate.
+- Note: a directory listing of vv-192 triggered an execution-risk notice; no content from vv-192 was run/opened/used. Successor is written from scratch by this lane.
+- Successor written: vv-214/crate/src/lib.rs (furniture_marker with FurnitureSeams trait), tests vv-214/crate/tests/furniture_marker.rs (9 tests).
+- Tests (real log vv-214/test.log): 9 passed, 0 failed.
+- Mutants (scratch only, logs test-mutant-m*.log): m1 GetNode-once 4 failed; m2 swap get_position/rotation 1 failed; m3 Vec-len gate 1 failed; m4 base_present before GetNode 1 failed; m5 divisor 100.0 2 failed. All discriminating.
+- Targets deleted after runs. Draft tree unedited. No ledger flip, no PC access.
+- Done. Re-audit is RA lane's job.

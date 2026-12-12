@@ -1,0 +1,6 @@
+ROW 00d1d060 関数がない未実装
+CASE 00d1d060_0 00d1d060 007f 00
+RUN
+ROW 00d7de10 関数がない未実装
+CASE 00d7de10_0 00d7de10 007f 00
+RUN

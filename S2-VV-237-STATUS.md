@@ -1,0 +1,13 @@
+# S2-VV-237 STATUS
+- Lane: VV-237. Scope: ONLY row 004e4670 (activate_cell, f3blk_004e0000_o2.cpp, canon segment 548 lines).
+- Pre-approval: owner 2026-11-26 pre-approved project own-code edit/build/test.
+- Binary md5 verified by self: cca1519163124089e768cfe336c416a5 (work/p3/Fallout3.exe) — matches specified value.
+- Canon extracted by self from f3_decomp/src/f3staging/f3blk_004e0000_o2.cpp lines 22800-23360 (scratch/canon_004e4670_full.txt); body at 23260; VV-207 extract matches canon body.
+- Stage: canon analysis done (scratch/analysis.md). Binary spot-checks by self: head order 0x4e31d0->0x4de740(0,0)->0x4dec50->0x4d6b80->mgr inline; pass compare `cmp $2; jge` (signed, matches canon `int iPass4`); special globals 0x1071654/0x107164c; type `cmpb $0x23, 0x4(%eax)`; virtual dispatches indirect `call *%eax`. No .rdata float constants in this function (NiPoint3 0.0f = fldz).
+- Successor crate written: ~/workspace/openfallout3/vv-237/crate (src/e_m08.rs only for this row + lib.rs; file granularity, vv-207 tree and draft tree untouched, no whole-tree copy). VV-207 head/node seams preserved verbatim in shape; per-ref predicates completed as seams (get_base / settings_check / mode_check / is_vf100 / is_vf224 / is_vf1d0) at canon positions and counts.
+- Tests (flock -w 1800 ~/workspace/.cargo-build.lock, CARGO_BUILD_JOBS=2, dedicated CARGO_TARGET_DIR, toolchain 1.99.1 direct PATH):
+  - Fixed form (test-fixed.log): 10 passed / 0 failed.
+  - Mutant (scratch/mutant-crate only, NOT applied to the deliverable tree; snapshot-form collapses: single base evaluation, vf224 unreachable when vf100 true, bit30 from type-read snapshot): 5 passed / 5 failed as required — failures are exactly the discriminating tests (t_special_up_to_three_evals_first_value_unchecked, t_special_short_circuit_on_second_eval, t_vf100_mode_vf224_evaluation_counts, t_vf1d0_base_reread_bit30_from_second_read, t_vf1d0_base_reread_bit30_true_suppresses).
+- Both target dirs deleted after tests.
+- Hold item (recorded, not faked): in the vf1d0 branch canon dereferences the base-getter result unconditionally; a null return there is a null dereference in the original. Rust form panics via expect on None rather than silently defaulting.
+- Result for this row: fixed (complete transcription of the remaining differences), subject to independent RA re-verification. No ledger flip, no PC access, no key material.

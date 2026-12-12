@@ -1,0 +1,24 @@
+slot 0 -> 0x96bc60 FUN_0096bc60 size=49
+slot 1 -> 0x901e20 FUN_00901e20 size=67
+slot 2 -> 0x901e70 FUN_00901e70 size=28
+slot 3 -> 0x802330 FUN_00802330 size=6
+slot 4 -> 0x96aaf0 FUN_0096aaf0 size=3
+slot 5 -> 0x96ab00 FUN_0096ab00 size=3
+slot 6 -> 0x8dae70 FUN_008dae70 size=3
+slot 7 -> 0x8dae70 FUN_008dae70 size=3
+slot 8 -> 0x96b630 FUN_0096b630 size=960
+slot 9 -> 0xee5d84
+slot 10 -> 0x96bc60 FUN_0096bc60 size=49
+slot 11 -> 0x901e20 FUN_00901e20 size=67
+slot 12 -> 0x901e70 FUN_00901e70 size=28
+slot 13 -> 0x7d31b0 FUN_007d31b0 size=6
+slot 14 -> 0x96aaf0 FUN_0096aaf0 size=3
+slot 15 -> 0x96ab00 FUN_0096ab00 size=3
+slot 16 -> 0x8dae70 FUN_008dae70 size=3
+slot 17 -> 0x8dae70 FUN_008dae70 size=3
+slot 18 -> 0x96ba00 FUN_0096ba00 size=569
+slot 19 -> 0xee5ddc
+slot 20 -> 0x96bc60 FUN_0096bc60 size=49
+slot 21 -> 0x901e20 FUN_00901e20 size=67
+slot 22 -> 0x901e70 FUN_00901e70 size=28
+slot 23 -> 0x96bc40 FUN_0096bc40 size=6

@@ -1,0 +1,12 @@
+# S2-F4-M7-IMPL STATUS
+- Started 2026-12-06 04:00 JST. Worktree w90 on PC, branch port/s2-w90.
+- SPEC read in full; RULES.md read.
+- Own disassembly re-derivation: ALL 5 bodies + bases + shared teardown 0x8f7ef0 + wrappers verified against prep dumps — SPEC agrees with binary on every point checked (G072 count-load-before-reset, ungated per-entry NiFree, 0x20 stride, array reload per iter, no +0x7c zero store; G345 reset-first, checked decref @+0x30, no barrier; G059 +0x14 load-before-reset, NiFree, purge via global 0x108f048 vtable+0x104, decref +0x0c then +0x08; bhk pair counters 0x1169268 / 0x1169204, bases 0x90c430 / 0x910d50). No disagreements so far.
+- Next: create w90 (local clone from w89), inspect ni_runtime_dtors.rs + bhk_runtime_dtors.rs patterns.
+- w90 created: local clone from w89 @ c4ebfdd, branch port/s2-w90, origin re-pointed, git identity set. Clean status.
+- Patterns confirmed: Ni module = caller-supplied table words + hook structs + free-entry fn params, event-log tests; checked decref seam = release_refcount hook with null gate in the destroy (combat-group precedent). bhk module = parameterised destroy_havok_shape + thin per-class destroys + counter helper.
+- Now writing the Ni additions.
+- DONE. Commit 31e065d on port/s2-w90 (parent c4ebfdd). Files: crates/fo3_gamebryo_core/src/ni_runtime_dtors.rs (+998) and crates/fo3_nif/src/bhk_runtime_dtors.rs (+469) — pure insertions, parse structs untouched, no other files.
+- Tests (PC, scoped, actual run output): fo3_gamebryo_core 486 → 501 passed (+15 = G072 5, G345 4, G059 6); fo3_nif 166 → 172 passed (+6 = bhk pair 3+3). 0 failed both crates. Total +21, matching the prep estimate exactly.
+- SPEC disagreements: NONE. My own re-disassembly confirmed every SPEC claim, including the corrected bhk counters (0x1169268 / 0x1169204) and the G072/G059 load-before-reset placements. One initial test-authoring bug on my side (test buffer used 0x40 instead of 0x20 stride) was caught by the run and fixed in the test only; the destroy code was correct.
+- Ready for RA: (ledger-G072.tsv, 00ac54f0), (ledger-G345.tsv, 00837e80), (ledger-G059.tsv, 0084c290), (ledger-G349.tsv, 00952240), (ledger-G027.tsv, 0094d410). No ledger edits made.

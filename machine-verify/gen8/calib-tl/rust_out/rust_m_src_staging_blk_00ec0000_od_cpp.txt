@@ -1,0 +1,74 @@
+HDR side=rust
+ROW 00ec29b0 GEN
+CASE m00ec29b0_01 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_01 call_ns=6246643 case_ns=87719208
+ENDCASE
+CASE m00ec29b0_02 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_02 call_ns=6021164 case_ns=88071688
+ENDCASE
+CASE m00ec29b0_03 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_03 call_ns=66994999 case_ns=108894995
+ENDCASE
+CASE m00ec29b0_04 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_04 call_ns=209725 case_ns=12341968
+ENDCASE
+CASE m00ec29b0_05 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_05 call_ns=221923 case_ns=75530149
+ENDCASE
+CASE m00ec29b0_06 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_06 call_ns=259329 case_ns=12439484
+ENDCASE
+CASE m00ec29b0_07 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_07 call_ns=243125 case_ns=12264752
+ENDCASE
+CASE m00ec29b0_08 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_08 call_ns=226179 case_ns=72242001
+ENDCASE
+CASE m00ec29b0_09 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_09 call_ns=242434 case_ns=11247714
+ENDCASE
+CASE m00ec29b0_10 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_10 call_ns=210857 case_ns=13198895
+ENDCASE
+CASE m00ec29b0_11 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_11 call_ns=245679 case_ns=72381841
+ENDCASE
+CASE m00ec29b0_12 target=M00ec29b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 33 1 01
+WRSUM arena 1 1
+TIME m00ec29b0_12 call_ns=238018 case_ns=12332003
+ENDCASE

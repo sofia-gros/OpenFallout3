@@ -1,0 +1,15 @@
+# S2-REATK-B1-10D STATUS
+- Lane: f3blk_005c0000_o2.cpp category B, >=500 band, 6 rows
+- Target extraction: named_holds.tsv body_lines>=500 => 005cc4f0(534),005cc9d0(570),005ccc70(577),005cdad0(592),005d66a0(711),005c9bf0(775); total 3759 <=11000, take all 6, no return rows
+- Overlap: vs parent drafted 62 = 0 (mechanical check pending final), vs other bands distinct by band partition
+- Started: 2026-12-06 23:19 JST, VM only
+- Resume point: reading bodies, drafting modules
+- Checkpoint: first module group (m01+m03, others placeholder) cargo check --offline --tests GREEN in single flock acquisition (check1.log). Total flock call 43.2s incl. wait; cargo itself 0.33s. Type-error reacquisitions so far: 0.
+- All 6 modules + tests written. drafted.tsv updated (6 rows).
+- Resume point: final flock check+test run.
+- Final: cargo check + cargo test GREEN in single flock acquisition (final.log). Tests: 20 passed / 0 failed (from final.log "test result" lines).
+- Flock reacquisitions: checkpoint 1 (green) + final run 1 failed on test-file type ambiguity (Pt glob collision, E0659/E0308 in tests only) + 1 green rerun. Type-error-caused reacquisition: 1 (disclosed; src modules themselves compiled clean at checkpoint).
+- Naming grep: FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ = 0 hits in src+tests.
+- Overlap vs parent drafted 62: 0. Band extraction matches named_holds >=500 exactly (6 rows, 3759 body lines). No return rows.
+- Target dir removed after use.
+- Resume point: DONE — all deliverables in step2-scratch-reatk-b1-5c0000d/ (crate/, drafted.tsv, PLACEMENT.md, MAPPING.md, flock.log, check1.log, final.log).

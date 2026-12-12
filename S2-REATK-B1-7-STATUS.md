@@ -1,0 +1,21 @@
+# S2-REATK-B1-7 STATUS (f3blk_00460000_o2.cpp, category B)
+
+- 開始: 2026-12-06 20:53 JST / VM側のみ・PCアクセスなし
+- 事前承認: オーナー恒常承認済み（冒頭明記どおり）。停止せず完走する。
+- 対象確定: integrated_holds.tsv category=B ∩ 正典 @f3 = **235件**。クラスタ表 230 との差異 +5 = FUNCTION-INVENTORY 自体に無い VA: 0046e700, 00470480, 0047b740, 0047b940, 0047b9c0（not_in_inventory.txt に記録）。
+- 本体回収: 235/235 を bodies/ へ保存、全件 波括弧バランス OK（trace_check.tsv）。本体総行数 25,771、中央値 54、最大 1,084。
+- 第一群: 本体小さい順 61件（累積本体 1,120行、最大30行まで）を下書き。残り174件は named_holds.tsv。
+- 再開点: 本体回収完了 → クローン試行中。
+- クローン試行: `git clone --local` の exec に実行リスク通知が付着 → 恒常ルールによりクローン内では一切作業せず、独立 scratch クレート `step2-scratch-reatk-b1-460000/crate/` のフォールバック経路へ切替（コーディネーターは FIN 派遣で統合）。クローンは未使用のまま放置（削除もしない）。
+- 配置先検証: BASE の Cargo.toml workspace members に `crates/fo3_gamebryo_core` が実在（muse.read で確認）。対象は GameBryo コア層の小規模本体群であり同クレートが配置先。詳細は PLACEMENT.md。
+- 第一群確定: 小さい順61件（0046dd40〜0047f6a0、累積本体1,120行）。残り174件は named_holds.tsv へ。
+- 再開点: 下書き m01〜m06 作成中。
+- 下書き完了: 第一群61件を crate/src/reatk_b1_460000/m01.rs〜m06.rs に配置（各400行以下）。テストは tests/trace_expectations_a.rs / _b.rs（トレースから先に確定）。
+- 再開点: drafted.tsv 作成済み → cargo check/test（flock単一取得）待ち。
+- 検証（flock単一取得内・PATH export は内側）: cargo check --offline --tests = RC 0・警告0。cargo test --offline = 実測 60 passed / 0 failed（ログ test.log の "running N tests": 10+10+10+9+10+11、lib/doc は0）。check 1回目の失敗（テスト側の借用エラー5件＋E0507 1件）は全件収集し一括修正、再取得は規定内。flock 待ち時間は分離計測できなかった（取得コマンド全体で計測・数秒以内に取得できたことのみ確認）。プライベート CARGO_TARGET_DIR は使用後削除済み。
+- 命名grep: 自作 .rs に FUN_/DAT_/Cls_/GlobalObjectO2 系 0件（grep_result.txt）。
+- モジュール行数: m01 268 / m02 301 / m03 252 / m04 203 / m05 285 / m06 289、テスト6ファイル各400行以下。
+- named_holds 帯別分布（174件）: <=50行 53、<=100行 46、<=200行 43、<=400行 19、>400行 13。
+- 未定義動作の記録: MAPPING.md に7件（無ガード解参照・未初期化読み等。一致対象外として記録のみ）。
+- 統合待ちへの増分: フォールバック経路のため「FIN 派遣待ち」。配置先は crates/fo3_gamebryo_core（PLACEMENT.md に読み替え手順記載）。
+- 再開点: 全工程完了。残作業なし（後続帯は named_holds.tsv のサブレーン待ち）。

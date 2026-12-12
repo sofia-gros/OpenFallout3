@@ -1,0 +1,19 @@
+# S2-BATCH-MOPP-FIX2 — Batch verification + ledger flip
+- Lane: S2-BATCH-MOPP-FIX2 (PC batch-verification)
+- Row: 00a87770 ledger-G308
+- Tip: e64b457d44397f978903674b4050b9bdc1454dc0 (fix commits d533961 + e64b457)
+- Worktree: A:\Project\openfo3-s2-w26
+- Status: IN PROGRESS - gate check
+- HEAD gate PASS: e64b457d44397f978903674b4050b9bdc1454dc0, branch port/s2-w26, clean 0
+- Telemetry before: MEM_FREE_GB=22.28, C_FREE_GB=32.48, A_FREE_GB=115.02 (floors ok)
+- Gate: see report; corner-distance assigned to other rows per RA-MOPP-FIX-2 Element 2
+- Pre-flip: ledger-G308 line 34, field5 = (unimplemented), count 44
+- Snapshot: STARTING git archive e64b457
+- Snapshot extracted 379 files, mtimes reset; 9 fix-2 tests present by name in source; cargo test STARTING
+- TRIPWIRE PASS: 19 lib + 1 integration = 20 passed / 0 failed; all 9 fix-2 tests ok by name; deleting snapshot target
+- Telemetry mid: MEM_FREE_GB=21.6, C=32.48, A=114.78; end: MEM=22.11, C=32.48, A=114.61 (floors ok)
+- TRIPWIRE PASS: cargo test -p fo3_physics on snapshot of e64b457 = 19 lib + 1 integration = 20 passed / 0 failed, doc 0; all 9 fix-2 tests ok by name (edge_range_single_axis_along_positive_x, edge_range_single_axis_along_negative_y, edge_range_two_component_projection, edge_range_negative_component_raises_by_255, edge_range_projection_against_translated_origin, branch_compact_form_carries_quantized_edge_pair, branch_single_step_form_when_edge_span_is_one, packet_bytes_follow_branch_when_child_scale_solves, packet_bytes_absent_when_child_scale_not_solved)
+- Snapshot target A:\tmp\s2t-snap-w26-moppfix2 DELETED after run (W50); worktree clean 0 re-verified
+- FLIP DONE: ledger-G308.tsv line 34, VA 00a87770, field5 pre = unimplemented (recorded in report) -> PASS; 8 fields preserved; STEP2-FLIP note appended to field 8 once
+- Counts: pre 44 -> post 45 (+1, matches expected)
+- Result: PASS. No pushes, no GitHub writes. No tool result flagged.

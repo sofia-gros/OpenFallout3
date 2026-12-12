@@ -1,0 +1,180 @@
+{
+ "census": {
+  "names_total": 91716,
+  "defs_total": 146840,
+  "names_cpp_index": 91099,
+  "defs_cpp_index": 143971,
+  "defs_added_from_headers": 2869
+ },
+ "functions": {
+  "total": 63681,
+  "decode_ok": 63550,
+  "decode_fail": 131,
+  "kinds": {
+   "method": 21987,
+   "free": 38289,
+   "ctor": 1630,
+   "dtor": 1076,
+   "operator": 568
+  },
+  "owner_determined": 25261,
+  "owner_split": 0,
+  "cc_determined": 63550,
+  "def_unit_known": 63681,
+  "repro_unit_differs_from_def": 0,
+  "owner_rate": 1.0
+ },
+ "types": {
+  "names": 91716,
+  "status": {
+   "split": 1985,
+   "resolved_unique": 46480,
+   "decl_only": 28916,
+   "unresolved": 12136,
+   "resolved_merged": 2199
+  },
+  "confidence": {
+   "未解決": 43037,
+   "確定": 45167,
+   "推定": 3512
+  },
+  "identities": 84694,
+  "unresolved_reasons": {
+   "decl_only": 28916,
+   "dep_blocked": 10581,
+   "parse_error": 1418,
+   "template_multi": 137
+  },
+  "defs_total": 146840,
+  "defs_laid": 121127,
+  "defs_unexamined": 25713,
+  "parse_timeouts": 0
+ },
+ "methods": {
+  "member_functions": 25261,
+  "link_determined": 14065,
+  "link_unit_scoped": 1529,
+  "link_ambiguous": 5255,
+  "owner_type_unresolved": 3909,
+  "owner_not_in_census": 503,
+  "declared_methods": 762408,
+  "declared_with_def": 13546,
+  "declared_decl_only": 748862,
+  "declared_multi_def": 2,
+  "ambiguous_method_names": 41158,
+  "method_names_total": 101110,
+  "top_ambiguous_names": [
+   {
+    "name": "FUN_009b08a0",
+    "owners": 7400
+   },
+   {
+    "name": "v00",
+    "owners": 2616
+   },
+   {
+    "name": "v10",
+    "owners": 2239
+   },
+   {
+    "name": "v04",
+    "owners": 2112
+   },
+   {
+    "name": "v14",
+    "owners": 2006
+   },
+   {
+    "name": "v08",
+    "owners": 1996
+   },
+   {
+    "name": "v18",
+    "owners": 1862
+   },
+   {
+    "name": "operator new",
+    "owners": 1860
+   },
+   {
+    "name": "v0",
+    "owners": 1748
+   },
+   {
+    "name": "v20",
+    "owners": 1724
+   },
+   {
+    "name": "operator delete",
+    "owners": 1607
+   },
+   {
+    "name": "v24",
+    "owners": 1600
+   },
+   {
+    "name": "v28",
+    "owners": 1539
+   },
+   {
+    "name": "v30",
+    "owners": 1421
+   },
+   {
+    "name": "v34",
+    "owners": 1378
+   }
+  ],
+  "vtables": {
+   "vtables": 2913,
+   "class_matched_unique": 699,
+   "class_split": 314,
+   "class_unmatched": 1900,
+   "slots_total": 52012,
+   "slots_known_function": 50792
+  }
+ },
+ "header": {
+  "forward_declared": 81478,
+  "forward_declared_referenced_only": 1898,
+  "defined": 48679,
+  "defined_merged": 2199,
+  "split_names_not_defined": 1985,
+  "ref_total": 9591,
+  "ref_resolved": 8655,
+  "ref_resolved_rate": 0.9024085079762277,
+  "smoke_test": {
+   "tool": "clang++ -fsyntax-only -x c++-header -std=c++14 (assert-free variant, cstddef include stripped for the check)",
+   "errors_total": 59,
+   "error_kinds": {
+    "field has incomplete type (template parameter types T/TYPE/_Ty/_Alloc)": 59
+   },
+   "definitions_checked": 48679,
+   "note": "down from 948 after adding SSE builtin definitions (__m128/__m128i/__m128d/__m64); remaining 59 are single-parameter template definitions whose parameter type is used by value"
+  }
+ },
+ "type_resolution": {
+  "names_total": 91716,
+  "resolved_unique": 46480,
+  "resolved_merged": 2199,
+  "split": 1985,
+  "decl_only": 28916,
+  "unresolved": 12136,
+  "rate_determined": 0.5067818047014697,
+  "rate_resolved_incl_inferred": 0.5307579920624537,
+  "identities_total": 84694,
+  "defs_total": 146840,
+  "defs_laid_rate": 0.8248910378643421
+ },
+ "population": {
+  "rows": 17396,
+  "va_not_in_functions": 4128,
+  "member_rows": 9496,
+  "member_owner_unresolved": 1240,
+  "cc_determined": 13246,
+  "def_unit_known": 13268,
+  "free_rows": 3772,
+  "member_owner_identity_determined": 5449,
+  "member_owner_split_candidates": 2807
+ }
+}

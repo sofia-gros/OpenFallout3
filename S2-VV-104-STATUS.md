@@ -1,0 +1,26 @@
+# S2-VV-104 状態 (2026-12-08 作業中)
+
+- 対象: RA-111 MISMATCH 8行の修正。編集先 = vv-103/clone (9c078e2)。push しない。
+- 正典自己確認 (ra-111/canon 抽出 + 正典本文): 8行全行を確認済み。仕様と正典の食い違いなし。
+  - 0058ff50: GetLoader(file,name,extraFile,i) は i==0 のまま呼出→その後 i=2 (canon 0058ff50.cpp 本体で確認)。
+  - 0058ae00: slot37 を2回呼出 (1回目は null チェックのみ、2回目の戻りを refine へ)。
+  - 00581aa0/00581bf0: 比較は [2]=size 主キー・[1]=distanceSquared 次キー昇順。生産者 va_00581aa0_compare が b118_formulas_c.rs:124 に実在し内容一致。
+  - 00591330: texturePath はループ外宣言で反復跨ぎ保持。texture は毎反復末尾で 0 クリア (初期値なし)。SetMap(1, loaded ? loaded : FUN_00470bc0())。追加テクスチャは found[0] があれば SetTexture(2,0,extra) を無条件呼出 (extra null 可)。末尾に ref へ FUN_008268a0() と FUN_008264c0(&state) の2呼出。
+  - 005923f0: faceModel はループ外変数、switch 6/7 は case 無し (前回値保持)、リセットは成功経路末尾のみ。形状名は FUN_008245d0(パーツ名)。テクスチャは texRef があれば型付きプロパティへ SetTexture(0,0,texRef)。3/4: prop0 があれば除去→無条件で新規追加。0/1 マテリアル: あれば名前設定、無ければ生成→名前設定→追加。追加パーツ: link->item が null で終了、ef70 末尾引数 true、登録 FUN_00459180 と名前設定 FUN_008245d0(グローバル文字列) の2呼出あり。
+  - 0059a2d0: notify は生成元 this への仮想呼出 (生成物ではない)。
+  - 0059ace0: selective 破棄条件は map->count==0 (全エントリ数)。値無しエントリは削除対象外で残数に残る。
+  - 0059f650: `float radius, height;` (canon 437行目) で height は float。代替形状は (float)(height * 0.5[double])。
+- 進捗: 正典確認 8/8 完了。実装修正 8/8 完了 (下記)。テスト完了・コミット済み。
+- テスト実績: flock 取得後 (初回は他レーン占有で待機、ランタイム再起動で1回中断後に再実行)、`cargo test --offline -p fo3_combat` (CARGO_BUILD_JOBS=2、専用 CARGO_TARGET_DIR=~/workspace/openfallout3/vv-104/target、終了後削除) → **200 passed + 3 passed / 0 failed** (exit 0)。ログ: ~/workspace/openfallout3/vv-104/test-vv104.log。新規判別テスト10件 (mesh_variant_fallback の load 引数=0、follower_sort_uses_size_primary_key、extract_calls_slot37_twice、dispose_selective_keeps_map_with_valueless_entries、create_notify_receiver_is_source、tree_collision_height_is_float、texture_path_carries_over_iterations、face_mesh_branches_and_retention、face_mesh_extra_parts_calls、tree_collision_fallback_shape 更新) は全て ok で、旧形では落ちる形で固定済み。
+- コミット: vv-103/clone に **c4dabe7** (親 9c078e2)。push はしていない。
+- 作業完了 (2026-12-08)。
+- 実装修正の内訳:
+  - 0058ff50: vv103_build.rs — loader_index を i 変更前に捕捉し load_geometry へ渡す。既存テストに load 引数=0 の判別を追加。
+  - 00581bf0: vv103_combat.rs — sort シームを廃し b118 の実生産者比較関数 (size 主キー/distanceSquared 次キー) へ sort_by で結線、doc 誤記を削除。判別テスト追加 (size 主キー)。
+  - 0058ae00: vv103_cache.rs — slot37 を2回呼出 (1回目はチェックのみ)。判別テスト追加。
+  - 0059ace0: vv103_cache.rs — remaining を全エントリ数起点へ。判別テスト追加。
+  - 0059a2d0: vv103_objects.rs — notify を生成元側シーム (対象オブジェクトを渡さない) へ分離。判別テスト追加。
+  - 0059f650: vv103_objects.rs — height を f32 へ、(height as f64 * coeff) as f32。判別テスト追加 (10.5→5.25)。
+  - 00591330: vv103_apply.rs — texturePath をループ外保持、texture 初期値は常に無し (入力フィールド廃止)、末尾2呼出 (RefreshRoot/ApplyRootState) 追加、代替マップ値を default_map シーム化、追加テクスチャ SetTexture を null 時も呼出。判別テスト追加。
+  - 005923f0: vv104_apply_mesh.rs (400行規範のため vv103_apply から分離、再エクスポートで互換) — face_model をループ外へ出しリセットを成功経路末尾のみに、SetName 専用イベント、tex_ref 導入と SetTexture(0, tex_ref) 分離、3/4 の除去→無条件追加、0/1 マテリアルの有無分岐、追加パーツは最初の None で終了し末尾引数 true・登録・名前設定の2呼出を追加。判別テスト追加。
+- ファイル行数: 全ファイル 400行以下を確認 (vv103_apply 269 / vv104_apply_mesh 185 / vv103_objects 378 / vv103_tests 292 / vv104_tests 178 等)。

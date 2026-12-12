@@ -1,0 +1,7 @@
+WAIT_START 1796545136.783361353
+LOCK_ACQUIRED 1796545961.002484732
+bash: line 4: cargo: command not found
+CHECK_EXIT 127
+bash: line 6: cargo: command not found
+TEST_EXIT 127
+FLOCK_EXIT 0

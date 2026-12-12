@@ -1,0 +1,13 @@
+# S2-REATK-B1-12A STATUS — COMPLETE
+- Target: named_holds.tsv body_lines<=150 = 69 rows, cumulative 7844 lines (<11000 volume rule: ALL 69 drafted, NONE returned as named-hold).
+- Overlap check: target ∩ parent drafted.tsv (13 VAs) = 0 (machine-verified at start).
+- Drafted: 69/69 VAs, see drafted.tsv in scratch. Modules batch_a (249 lines), batch_b (210), batch_c (260), batch_d (349), all <400.
+- Scratch: ~/workspace/openfallout3/step2-scratch-reatk-b1-500000a/ (crate/, MAPPING.md, PLACEMENT.md, drafted.tsv, test.log, flock.log, check1.log). Placement candidate: crates/fo3_script in BASE (verified present).
+- Intermediate checkpoint (Window 121): cargo check --offline --tests run once in flock; 3 type errors ([u8;160]/[u8;304] Default) fixed in one batch (manual Default impl).
+- Final: cargo test --offline in flock: **18 passed; 0 failed** (test.log line: "test result: ok. 18 passed; 0 failed").
+- Type-error re-acquisitions: 1 (Default fix + Log ambiguity fix, batched). Test-expectation-caused re-acquisition: YES, 1 — 0051a6b0 character predicate was an invented seam; corrected to seam parameter + exact-name test case, recorded in MAPPING.md Correction section.
+- flock waits: all acquisitions immediate (request == acquired timestamps in flock.log: 16:23:02, 16:24:22, 16:24:31, 16:24:55 UTC; wait 0s each).
+- Private CARGO_TARGET_DIR (scratch/target_priv) used and deleted after final run.
+- Naming grep: FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ in own .rs files = 0 hits (one comment occurrence found and removed before final grep).
+- Resume point: none — lane complete; FIN/integration lane to be dispatched by coordinator.
+- Verification-phase handovers: all in MAPPING.md (seams, unidentified constants/predicates incl. 0051a6b0 predicate and 0050ee00 scale constant, canon UB notes for 00512570/00511490/00512420 null derefs, 00517660 storeID bit-write model, 0050d7f0 operator-table seam).

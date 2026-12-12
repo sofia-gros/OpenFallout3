@@ -1,0 +1,8 @@
+canon edges (union): 216370
+skeleton declared edges: 183445
+unwired (in canon, not declared): 32925
+extra (declared, not in canon): 0
+unwired callers: 13094
+slots generated: 63681 / census functions: 63681
+entry-sequence distinct resolved callees: 149
+entry-sequence callees present in spine tables: 112

@@ -1,0 +1,15 @@
+# S2-NEXTWAVE-B125-STATUS
+- Lane: B125 draft (VM only, PC forbidden - gaming)
+- Started: 2026-12-06 17:02 JST
+- Extraction: bundle=B125 direct from typefamily.tsv = 365 rows, all ledger-S018, canon src/f3staging/f3blk_00720000_o2.cpp, family HAND 365, HELD 0, GEN-CLEAR 0, verdict all "missing/unimplemented" 365
+- Trace lengths: min 32, median 289, max 15070 chars (<300:189, 300-1000:106, 1000-3000:52, >3000:18)
+- scratch: step2-scratch-nextwave-b125/ rows.json + traces.txt + pure.txt saved
+- FALLBACK TRIGGERED: clone vm-drafts/b125 was created, but the exec result for the clone/checkout step received an execution-risk notice (system reminder). Per scratch-fallback clause, no further work inside the clone (no edit/build/git there). Body + tests are completed in the independent scratch crate step2-scratch-nextwave-b125/crate/ and PLACEMENT.md will map placement for the finisher lane.
+- Mode: draft-max, no flip, no ledger TSV edit
+- Progress: implementing 69 seam-separable rows faithfully; remaining rows recorded per-row in ROWS.md
+- RESULT: target 365 rows / implemented 69 (the seam-separable set, faithful trace incl. partner calls as named seams) / partial 0 / hold 296 (per-row reasons in step2-scratch-nextwave-b125/ROWS.md: external/vtable call chains and long multi-branch traces needing partner modelling)
+- Tests: cargo check --tests OK; cargo test (no filter) = 18 passed / 0 failed, verified from output ("running 18 tests" in trace_expectations suite). Two compile fixes during the run (manual Default impl for the 73-entry store; FnMut seam) and one test-side call fix, then full pass.
+- flock: single-lock runs; first run wall 534s (long lock wait by other lanes, ended in the Default compile error), fix runs 10s / 6s / final 17s. Private target dir removed after the run.
+- Grep: forbidden decomp identifiers in crate .rs (src+tests) = 0 hits.
+- Commit: none in the clone (fallback clause: clone untouched after the risk notice; no git/build inside it). Deliverable is the scratch crate + PLACEMENT.md for the finisher lane.
+- Files: step2-scratch-nextwave-b125/{rows.json,traces.txt,pure.txt,ROWS.md,PLACEMENT.md,crate/}

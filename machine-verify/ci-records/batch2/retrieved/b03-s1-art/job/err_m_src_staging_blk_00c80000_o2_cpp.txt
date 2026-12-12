@@ -1,0 +1,88 @@
+step: stubmap
+step: tls geometry (nfuncs=357 ndatas=126 ntlss=17 bss=125952)
+step: regions (tls_total=21936 anchor_off=3504 block=006D54D8)
+step: regions done n=3 snap=4342192
+case m005ad270_01: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_01 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_02: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_02 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_03: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_03 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_04: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_04 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_05: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_05 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_06: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_06 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_07: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_07 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_08: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_08 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_09: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_09 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_10: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_10 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_11: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_11 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0
+case m005ad270_12: memset bss 125952 at 00417500
+  bss ok, tls memset 18432 at 006D6288
+  tls ok, fixture memset
+  memsets ok
+run m005ad270_12 target=M005ad270 nargs=0
+  snapped A
+  called ok=1 exc=0

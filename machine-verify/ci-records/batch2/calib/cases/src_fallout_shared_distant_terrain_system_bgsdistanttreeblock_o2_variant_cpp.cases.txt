@@ -1,0 +1,21 @@
+ROW 00bb6030 関数がない未実装
+CASE 00bb6030_0 00bb6030 007f 00
+SET D _fnv_particle_shader_renderer_level 00000000
+SET D DAT_012007b8 c61ebec9
+RUN
+CASE 00bb6030_1 00bb6030 007f 00
+SET D _fnv_particle_shader_renderer_level 00000000
+SET D DAT_012007b8 c61ebec9
+RUN
+CASE 00bb6030_2 00bb6030 007f 00
+SET D _fnv_particle_shader_renderer_level ef428cac
+SET D DAT_012007b8 c61ebec9
+RUN
+CASE 00bb6030_3 00bb6030 007f 00
+SET D _fnv_particle_shader_renderer_level 00000000
+SET D DAT_012007b8 00000000
+RUN
+CASE 00bb6030_4 00bb6030 007f 00
+SET D _fnv_particle_shader_renderer_level 00000000
+SET D DAT_012007b8 7fa11f0a
+RUN

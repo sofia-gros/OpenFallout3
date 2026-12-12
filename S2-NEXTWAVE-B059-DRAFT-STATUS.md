@@ -1,0 +1,14 @@
+# S2-NEXTWAVE-B059-DRAFT STATUS
+- 開始: 2026-12-06 15:01 JST / VMのみ (PC接続なし)
+- 対象: typefamily.tsv bundle=B059 直接抽出 76行 (step2-scratch-nextwave-b059/{extract_rows.py,rows.json,traces.txt})
+  - G183 hkpbvagent.cpp 19行 / G247 hkpmeshweldingutility.cpp 19行 / G330 hkpsavecontactpointsutil.cpp 19行 / G349 blk_00ce0000_o2.cpp 19行
+  - family: HAND 75 / ACC-LOADRET 1 (G349:210) / GEN-CLEAR除外: 0行
+  - HELD: 2行 (G349:206, G349:210) — GEN-CLEARではないため対象に含め記録
+- 実行リスク通知の記録: 作業クローン作成の exec 結果に実行リスク通知が付いた。そのためクローン内作業(編集・ビルド・git)は行わず、scratchフォールバック条項に従い scratch内の独立クレートで下書き本体+テストまで完走する。統合(配置・登録・コミット)はコーディネーターのフィニッシャーが行う。
+- 配置先対応: 全モジュール -> crates/fo3_physics/src/ (b059_bv_agent.rs, b059_welding.rs, b059_save_contact.rs, b059_staging.rs, b059_tests.rs), lib.rs に pub mod 登録
+- 進捗: 独立クレート作成中
+- 実装着地 (scratch独立クレート): src/{b059_bv_agent.rs 196行, b059_welding.rs 195行, b059_save_contact.rs 183行, b059_staging.rs 94行, b059_tests.rs 122行} 全て400行以下
+- テスト実行中 (flock + CARGO_BUILD_JOBS=2 + scratch内 target)
+- 最終テスト: cargo test (flock + CARGO_BUILD_JOBS=2 + scratch内プライベートtarget、終了後削除) = 9 passed / 0 failed、触ったファイルの警告0
+- 結果: 実装 48行 / 部分(中核+名前付きシーム) 28行 / 保留 0行 (詳細は最終報告の行別表)
+- 統合待ち: scratch/crate/src/{lib.rs,b059_bv_agent.rs,b059_welding.rs,b059_save_contact.rs,b059_staging.rs,b059_tests.rs} を fo3_physics へ配置し lib.rs 登録するフィニッシャー作業が残る (クローンは実行リスク通知のため未使用、コミットなし)

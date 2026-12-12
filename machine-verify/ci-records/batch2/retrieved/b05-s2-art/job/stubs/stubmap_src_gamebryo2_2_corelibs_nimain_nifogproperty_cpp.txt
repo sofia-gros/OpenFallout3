@@ -1,0 +1,24 @@
+F 0 0 ??0NiProperty@@QAE@XZ
+F 1 8 ?CreateVertexBufferSet@@YGXPAXH@Z
+F 2 4 ?FUN_00439090@NiPlane@@QAE_NPBU1@@Z
+F 3 4 ?FUN_00823eb0@F3PropertySub@@QAEXPAULoadStream@@@Z
+F 4 4 ?FUN_00825c70@@YGXPAULoadStream@@@Z
+F 5 8 ?FUN_00a5d7a0@CalleeA5d7a0@@QAEXPAXH@Z
+F 6 4 ?FUN_00a5d7b0@FUN_00a5d7b0_helper@@QAEXAAVNiStreamA9A2@@@Z
+F 7 4 ?FUN_00a62140@EqBase@@QAE_NPAVNiObject@@@Z
+F 8 4 ?FUN_00a69780@NiColorA9A2@@QAEXAAVNiStreamA9A2@@@Z
+F 9 0 ?FUN_00aa13e0@@YAPAXI@Z
+F 10 4 ?FormatToBuffer@ColorStub@@QBEPADPBD@Z
+F 11 4 ?GetViewerStringsBase@PropertyBase@@QAEXPAUViewerStrings@@@Z
+F 12 0 ?MakeViewerString@@YAPADPBD@Z
+F 13 0 ?MakeViewerString@@YAPADPBDM@Z
+F 14 0 ?MakeViewerString@@YAPADPBD_N@Z
+F 15 0 ?NiMalloc@@YAPAXI@Z
+F 16 0 ?NiSprintf@@YAPADPADIPBDZZ
+F 17 8 ?SetAt@ViewerStrings@@QAEXIAAPAD@Z
+F 18 4 ?SetSize@ViewerStrings@@QAEXI@Z
+D 1024 ?DAT_011f4998@@3UNiColor@@A
+D 2048 ?DAT_011f5f3c@@3PAUObj00a9a120@@A
+D 3072 ?g_fogRTTI@@3URTTIStub@@A
+A bss 4096
+A tls 1024

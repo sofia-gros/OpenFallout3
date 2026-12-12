@@ -1,0 +1,598 @@
+va	set	ground_truth	machine	how	file	fn	fn_len	seam	hard	soft	canon_ev	rust_ev	kinds_equal	consts_equal	depth_diffs	loops_c	loops_r	ifs_c	ifs_r	reads_c	reads_r	missing_cond	kind_seq_ratio	const_coverage	ev_ratio	call_overlap	canon_calls_named	note	secs
+00bd3290	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+0044db30	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+006ef140	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.49
+00634e20	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.14
+008f3030	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00cbf430	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00a6f500	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+005442d0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.06
+00451d50	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x0041d150	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+007f0140	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.35
+004b9d90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+00bce1a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.06
+00ceaea0	PASS240	PASS	UNDECIDED	address-doc:0x00ceaea0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_default_burst_intensity_interface_fx	121	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.09
+00a687a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.14
+0x00caa980	PASS240	PASS	UNDECIDED	address-doc:0x00caa980	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_combat_search_check_investigate_max_distance	143	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.55
+0x00cb5d20	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00ceaff0	PASS240	PASS	UNDECIDED	address-doc:0x00ceaff0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_default_shudder_frequency_interface_fx	125	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.03
+0x00ce6ed0	PASS240	PASS	UNDECIDED	address-doc:0x00ce6ed0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000/crates/fo3_ui/src/setting_collection.rs	initialize_setting_ini2_i_console_visible_lines_menu	116	0			4	1	0	0	0	0	0	0	0				0.400	0.000	0.25	0	1		0.53
+0056d910	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00585150	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.17
+00bcf820	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00c89710	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00686800	PASS240	PASS	UNDECIDED	address-doc:0x00686800	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m03.rs	add_entry_686800	1099	1		missing-cond-const	99	31	0	0	0	2	1	11	8			i:4010	0.292	0.150	0.31	0	20		0.09
+006f8d60	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.48
+00bd7840	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+0x00cb2cc0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0068e980	PASS240	PASS	UNDECIDED	address-doc:0x0068e980	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	select_chance	322	0			298	11	0	0	0	2	1	2	3				0.026	0.182	0.04	0	181		0.11
+00865790	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00607860	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.19
+007ede60	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.32
+004a4bd0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+0x00527130	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+006e1b00	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.49
+00b11b20	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00528200	PASS240	PASS	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/actor.rs	execute	17348	0			3	513	0	0	0	0	0	1	38				0.000	1.000	171.00	0	0		0.04
+0x00c852a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x005277f0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+004598c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0054f4d0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.06
+0x0040e700	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00541960	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+0045a6a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00c8af40	PASS240	PASS	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+0x0052f850	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+006613f0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.15
+004ae840	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+0x00523b20	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00c94ae0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00e1b820	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0084f370	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0085e250	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+0063c090	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.06
+0x0040b960	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+004acfd0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.06
+007e9570	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.28
+0x0040ad40	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+00a6f360	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00559900	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+0049ead0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+0x0052b9a0	PASS240	PASS	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/actor.rs	execute	17348	0			5	513	0	0	0	0	0	1	38				0.004	1.000	102.60	0	0		0.02
+006caf10	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.08
+00552b10	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+0x0053dfe0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x0059a280	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.18
+008354e0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00857b00	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00597740	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.18
+00a55c80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00d00b30	PASS240	PASS	UNDECIDED	address-comment:0x00d00b30	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	100	0			5	2	0	0	0	0	0	0	0				0.286	0.000	0.40	0	1		0.06
+00a073c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+006f5540	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.50
+0x0040af10	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+007e6a90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.33
+006f6c70	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.51
+007fae00	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.46
+0045c230	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0067d210	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.21
+0063dfc0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+006848a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.20
+006f9630	PASS240	PASS	UNDECIDED	address-doc:0x006f9630	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000a/crates/fo3_gamebryo_core/src/reatk_b1_6e0000a/m06.rs	set_flag_notify	389	0			6	11	0	0	0	0	0	1	3				0.471	0.000	1.83	0	1		0.07
+007d87e0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00ca8040	PASS240	PASS	UNDECIDED	address-doc:0x00ca8040	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_combat_find_better_weapon_time	115	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.25
+0x00cb19a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00abcc20	PASS240	PASS	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	make_particle	3652	0		loop-presence	31	73	0	0	0	0	2	1	4				0.288	0.125	2.35	0	0		0.04
+004a8670	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+00bd7bb0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+00b9d300	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+00d00b10	PASS240	PASS	UNDECIDED	address-comment:0x00d00b10	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	100	0			5	2	0	0	0	0	0	0	0				0.286	0.000	0.40	0	1		0.02
+0x00583920	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.19
+004f18c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.23
+00837e80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00a6f580	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+009a7e90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+0x00ce2100	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.32
+00933990	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+006f64e0	PASS240	PASS	UNDECIDED	address-doc:0x006f64e0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000b/crates/fo3_gamebryo_core/src/reatk_b1_6e0000b/m07.rs	actor_refresh	336	1			11	13	0	0	0	0	0	2	2				0.750	0.000	1.18	0	2		0.08
+007fb000	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.34
+00a06f80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0073b800	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+0x00ca7050	PASS240	PASS	UNDECIDED	address-doc:0x00ca7050	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_avd_skill_primary_bonus_mult	111	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.24
+0x0058ef20	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.13
+0x00cbbbf0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+00ce6a60	PASS240	PASS	UNDECIDED	address-doc:0x00ce6a60	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_activate_pick_sphere_radius_interface	123	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.03
+0083e590	PASS240	PASS	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/extra.rs	read	123	0	missing-cond-const		5	2	0	0	0	0	0	1	0			i:216	0.571	0.000	0.40	0	0		0.00
+00ae5df0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+009cd150	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00cb3980	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00ce2bb0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.23
+0044d210	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00e2fac0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+004d36c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.96
+005a1900	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.14
+0x0052c5c0	PASS240	PASS	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/actor.rs	execute	17348	0			4	513	0	0	0	0	0	1	38				0.000	1.000	128.25	0	0		0.02
+0x0041dec0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x0052efd0	PASS240	PASS	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/magic.rs	execute	12435	0		loop-presence	5	301	0	0	0	0	2	1	27				0.007	1.000	60.20	0	0		0.02
+00bd0e40	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+0045a1e0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0044f4b0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00656a30	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+004afb90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+00d01800	PASS240	PASS	UNDECIDED	address-comment:0x00d01800	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	100	0			5	2	0	0	0	0	0	0	0				0.286	0.000	0.40	0	1		0.01
+00bcd9b0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+00447550	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+008bfcb0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+007dea70	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+008b7450	PASS240	PASS	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	200	0			0	2	0	1	0	0	0	0	0				0.000	1.000	0.00	0	0		0.03
+006f0dc0	PASS240	PASS	UNDECIDED	address-doc:0x006f0dc0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000a/crates/fo3_gamebryo_core/src/reatk_b1_6e0000a/m04.rs	grid_fill	870	1		loop-presence	5	17	0	0	0	0	1	1	2				0.455	1.000	3.40	0	1		0.04
+0067ca50	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.15
+007eedf0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.34
+00675f80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.19
+0x00caab00	PASS240	PASS	UNDECIDED	address-doc:0x00caab00	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_combat_search_check_door_moving_distance	135	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.23
+0x00cac840	PASS240	PASS	UNDECIDED	address-doc:0x00cac840	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_iron_sights_dof_switch_seconds	115	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.23
+0x0052b250	PASS240	PASS	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/state.rs	execute	11624	0			11	284	0	0	0	0	0	2	40				0.007	1.000	25.82	0	0		0.02
+0x00527630	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+007c2fa0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+004b0360	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+006f6220	PASS240	PASS	UNDECIDED	address-doc:0x006f6220	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000c/crates/fo3_gamebryo_core/src/reatk_b1_6e0000c/m01.rs	facing_check	517	0			16	9	0	0	0	0	0	1	1				0.720	0.800	0.56	0	2		0.13
+0x00c98bb0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+006fa640	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.48
+0x00413180	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+0x00524f10	PASS240	PASS	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/scda.rs	dispatch	13848	0		loop-presence	7	340	0	0	0	0	2	1	40				0.012	1.000	48.57	0	0		0.06
+00453a50	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+004a3490	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0082e4f0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00743580	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+00d82d40	PASS240	PASS	UNDECIDED	address-comment:0x00d82d40	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	100	0			5	2	0	0	0	0	0	0	0				0.286	0.000	0.40	0	1		0.01
+0082ac60	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+007fb0d0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.31
+007fb5a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.31
+00bce940	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+004567b0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00ca7b60	PASS240	PASS	UNDECIDED	address-doc:0x00ca7b60	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_player_target_combat_distance	113	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.25
+0x00530f90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0077b2e0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.15
+0x004117e0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00582720	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.16
+00652e00	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+0x00ced930	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.29
+0x005266a0	PASS240	PASS	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/functions/ai_combat.rs	execute	17490	0		loop-presence	10	432	0	0	0	0	1	3	30				0.005	1.000	43.20	0	0		0.03
+0x00c85300	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00c87910	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00bd7c70	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+0054b770	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.07
+00c85df0	PASS240	PASS	UNDECIDED	address-doc:0x00c85df0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_max_pick_time_havok	88	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.03
+0x00ce0d60	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.21
+007526d0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+006e2640	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.50
+00a6f6c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00c87d90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+0073b8c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+0044af40	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00c8c9c0	PASS240	PASS	UNDECIDED	address-doc:0x00c8c9c0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_alpha_add_interior_blur_shader	109	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.04
+007df780	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+009babf0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+0x00ca4950	PASS240	PASS	UNDECIDED	address-doc:0x00ca4950	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_player_pip_boy_light_timer	107	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.26
+00a6f420	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00831980	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x0040dd80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00cf2170	PASS240	PASS	UNDECIDED	address-doc:0x00cf2170	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_metal_large_mass_min_audio	101	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.04
+0x00581a30	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.16
+0x00c82d80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x0059aa00	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.17
+0069bde0	PASS240	PASS	UNDECIDED	address-doc:0x0069bde0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	char_setup_events	1193	0			931	8	0	0	0	0	0	8	2				0.015	0.000	0.01	0	628		0.17
+0049dfc0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+006457b0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00447d60	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+00ce4fc0	PASS240	PASS	UNDECIDED	address-doc:0x00ce4fc0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_find_closest_edges_radius_pathing	115	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.04
+0072a3c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+006f5330	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.45
+00554530	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+007f0ed0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.31
+005fc720	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.24
+007c33c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+0x00c902a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00a60250	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.16
+0070c880	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00ca65d0	PASS240	PASS	UNDECIDED	address-doc:0x00ca65d0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_avd_action_points_mult	99	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.23
+00699d80	PASS240	PASS	UNDECIDED	address-doc:0x00699d80	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m04.rs	activate_tile	414	1			79	7	0	0	0	0	0	2	2				0.116	1.000	0.09	0	4		0.04
+006731d0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.14
+0x00cbb830	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.05
+00d83790	PASS240	PASS	UNDECIDED	address-comment:0x00d83790	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	100	0			5	2	0	0	0	0	0	0	0				0.286	0.000	0.40	0	1		0.01
+00d83a90	PASS240	PASS	UNDECIDED	address-doc:0x00d83a90	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_ini2_i_distant_lod_group_width_distant_lod	134	0			2	1	0	0	0	0	0	0	0				0.667	0.000	0.50	0	0		0.23
+0x0040be90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+007d7bf0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0045cd20	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00d82b50	PASS240	PASS	UNDECIDED	address-comment:0x00d82b50	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	100	0			5	2	0	0	0	0	0	0	0				0.286	0.000	0.40	0	1		0.01
+0x00cb36e0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.03
+006f9c20	PASS240	PASS	UNDECIDED	address-doc:0x006f9c20	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6e0000b/crates/fo3_gamebryo_core/src/reatk_b1_6e0000b/m09.rs	counter_flag_update	399	0			8	10	0	0	0	0	0	4	4				0.667	0.000	1.25	0	0		0.07
+0x00521650	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00451aa0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+006f6a80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.47
+0x0040db80	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x0040b970	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x0040c530	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0055f0a0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00cb8770	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+00bc8960	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00cb7f90	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00864b50	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00403360	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+006b3fa0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									1.25
+0x00cb51e0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+00689a90	PASS240	PASS	UNDECIDED	address-doc:0x00689a90	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m03.rs	bip_position	391	1			85	8	0	0	0	0	0	2	1				0.108	0.500	0.09	0	45		0.04
+004a8de0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.06
+0069c6f0	PASS240	PASS	MISMATCH	address-doc:0x0069c6f0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	race_preview_setup	1195	0	missing-cond-const	loop-presence	564	24	0	0	0	0	1	7	3			i:3	0.065	0.010	0.04	0	154		0.13
+00a6f480	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+0x00408ce0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+009bcfd0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+004540c0	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.02
+00a23410	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+0x00ca3870	PASS240	PASS	UNDECIDED	address-doc:0x00ca3870	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/setting_collection.rs	initialize_setting_vanity_mode_auto_y_speed	103	0			6	1	0	1	0	0	0	0	0				0.286	1.000	0.17	0	3		0.24
+0x00587f30	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.13
+0044f130	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.04
+008332a0	PASS240	PASS	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	396	0	missing-cond-const	loop-presence	13	8	0	0	0	1	0	3	0		1	i:167837798/i:67174400/i:167772430	0.571	0.000	0.62	0	5		0.02
+00d029a0	PASS240	PASS	UNDECIDED	address-comment:0x00d029a0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/rtti_objects.rs	rtti_object_count_matches_extracted_census	100	0			5	2	0	0	0	0	0	0	0				0.286	0.000	0.40	0	1		0.02
+00c9da50	PASS240	PASS	UNDECIDED	address-doc:0x00c9da50	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_low_trans_default	85	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.03
+00c8efa0	PASS240	PASS	UNDECIDED	address-doc:0x00c8efa0	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/registered_float_settings.rs	initialize_near_water_indoor_tolerance_water	115	0			2	1	0	1	0	0	0	0	0				0.667	1.000	0.50	0	1		0.03
+005b8e30	PASS240	PASS	UNLOCATED	no-path-in-port-location|address-not-found																									0.12
+00b11050	PASS240	PASS	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-arb/crates/fo3_render/src/post.rs	evaluate	2099	0	if-count	loop-presence	36	35	0	0	0	0	1	0	5				0.085	0.167	0.97	0	0		0.02
+00ac0bc0	MISMATCH	MISMATCH	UNDECIDED	port-location-region	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	region:690-698	439	0		loop-presence	19	0	0	0	0	2	0	2	0				0.000	0.000	0.00	0	0		0.00
+00ac0cb0	MISMATCH	MISMATCH	UNDECIDED	port-location-region	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	region:772-791	653	0			31	5	0	0	0	0	0	4	0				0.111	0.000	0.16	0	1		0.00
+00ac0f70	MISMATCH	MISMATCH	UNDECIDED	port-location-region	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	region:484-495	431	0			5	2	0	1	0	0	0	1	0				0.000	1.000	0.40	0	0		0.00
+00c206b0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			20	233	0	0	0	2	15	2	46				0.000	0.400	11.65	0	0		0.04
+008fe9f0	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_physics/src/rapier/world.rs	add_land_collision	2326	0		loop-presence	5	47	0	0	0	0	4	2	1				0.154	1.000	9.40	0	1		0.01
+00aec160	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	1217	0	missing-cond-const		10	14	0	0	0	0	0	1	0			i:23	0.250	0.000	1.40	0	7		0.01
+00aec270	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	1217	0			7	14	0	0	0	0	0	0	0	4/4/4/4/4			0.190	0.000	2.00	0	6		0.00
+00b2aa30	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	337	0			16	7	0	0	0	1	1	1	0				0.522	0.077	0.44	0	4		0.00
+00b27590	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	new	416	0			5	5	0	0	0	0	0	1	0				0.200	0.200	1.00	0	0		0.01
+00b28f90	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0	missing-cond-const		8	233	0	0	0	1	15	1	46			f:3.4028234663852886e+38	0.000	0.500	29.12	0	0		0.03
+00b290a0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00b29b00	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00b29e00	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0	missing-cond-const		61	233	0	0	0	2	15	8	46			f:3.4028234663852886e+38	0.000	0.643	3.82	0	1		0.03
+0040edd0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/extra_data.rs	encode	2789	0			331	42	0	0	0	9	2	45	1				0.118	0.000	0.13	0	18		0.02
+0047ca30	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									1.19
+0047d610	MISMATCH	MISMATCH	MISMATCH	address-doc:0x0047d610	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-460000d/crates/fo3_gamebryo_core/src/reatk_b1_460000d/d03.rs	item_cost	2562	0	if-count		71	72	0	0	0	1	1	10	13				0.490	0.286	1.01	0	0		0.14
+004a6440	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:proj.rs|address-not-found																									0.05
+004ae610	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:grass_tree.rs|address-not-found																									0.06
+004bb210	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:grass_tree.rs|address-not-found																									0.05
+004bd470	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/equipment.rs	parse	4835	0	missing-cond-const		266	100	0	0	0	1	1	21	12	0/0/0/0		i:138/i:56/i:138/i:86/i:138/i:86	0.137	0.133	0.38	0	58		0.02
+004cf050	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/land.rs	parse	5509	0	missing-cond-const		240	119	0	0	0	11	5	33	12		1/1/1/1/1/1/1/1/1/1/1/1	i:2/i:66/i:1089/i:289/i:289/i:289	0.312	0.121	0.50	0	15		0.02
+004fed60	MISMATCH	MISMATCH	MISMATCH	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/water.rs	parse	2177	0	missing-cond-const		79	23	0	0	0	2	1	7	1			i:78	0.294	0.125	0.29	0	7		0.01
+004ffdb0	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:weather.rs|address-not-found																									0.22
+0050b9a0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/musc.rs	parse	837	1			24	20	0	0	0	1	1	1	2				0.545	0.000	0.83	0	3		0.00
+0050f930	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	14316	0		loop-presence	14	311	0	0	0	0	3	2	15				0.043	0.182	22.21	0	0		0.04
+0050f9d0	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	14316	0		loop-presence	14	311	0	0	0	0	3	2	15				0.043	0.182	22.21	0	0		0.03
+00510ec0	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	14316	0		loop-presence	19	311	0	0	0	0	3	3	15				0.042	0.455	16.37	0	0		0.03
+00515c10	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/glob.rs	parse	1186	0	missing-cond-const,if-count		23	22	0	0	0	1	1	2	4	1		i:6	0.444	0.182	0.96	0	5		0.00
+00525d00	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+0052b2e0	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:scda.rs|address-not-found																									0.04
+0052b3a0	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	14316	0		loop-presence	2	311	0	0	0	0	3	0	15				0.013	0.500	155.50	0	0		0.03
+0052fb80	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/conditions.rs	condition_function_value	14316	0		loop-presence	5	311	0	0	0	0	3	1	15				0.013	0.500	62.20	0	0		0.03
+005306c0	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:scda.rs|address-not-found																									0.04
+0053a480	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00540270	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.04
+005447c0	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:hdpt.rs|address-not-found																									0.06
+00550f10	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:eyes.rs|address-not-found																									0.04
+00552310	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:hair.rs|address-not-found																									0.06
+00561fb0	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:race.rs|address-not-found																									0.84
+00565710	MISMATCH	MISMATCH	MISMATCH	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/dial.rs	parse	627	0	missing-cond-const	loop-presence	50	21	0	0	0	3	0	5	2			i:69/i:2047	0.366	0.105	0.42	0	5		0.02
+005a2aa0	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:avif.rs|address-not-found																									0.14
+005c4a10	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+005c50a0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.26
+005c5f90	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.15
+005c7020	MISMATCH	MISMATCH	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_navigation/src/graph.rs	add_navmesh	1658	0			84	26	0	0	0	13	2	7	2				0.327	0.536	0.31	0	8		0.01
+005c7ee0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.16
+005ccc70	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.18
+005cd600	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+005dc1c0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.18
+005dc8d0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-runtime/crates/fo3_navigation/src/navmap.rs	path_between	1002	0		loop-presence	49	31	0	0	0	0	3	5	3				0.300	0.000	0.63	0	0		0.01
+005f69c0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+00648500	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-hud/crates/fo3_viewer/src/hud/state.rs	push	328	0		loop-presence	42	6	0	0	0	0	1	5	1				0.208	0.000	0.14	0	7		0.01
+0064bfd0	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:state.rs|address-not-found																									0.03
+0076be80	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.17
+0077b3a0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.17
+0077d670	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.16
+008ef910	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_physics/src/rapier/character.rs	step_move	1993	0			18	38	0	0	0	1	1	2	3				0.429	0.000	2.11	0	2		0.01
+008efe30	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:character.rs|address-not-found																									0.27
+008f1290	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_physics/src/rapier/character.rs	new	1020	0			36	9	0	0	0	0	0	0	0				0.311	0.000	0.25	0	4		0.00
+00ac91f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00549bb0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/lvlc.rs	from_record	2621	0	missing-cond-const,if-count		61	49	0	0	0	2	3	6	4			i:99	0.291	0.350	0.80	0	2		0.03
+008a36f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008b17d0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008b63b0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	149	0			0	2	0	1	0	0	0	0	0				0.000	1.000	0.00	0	0		0.01
+008ba880	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008ba900	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008baa50	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008bda90	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_nif/src/blocks/animation.rs	read	275	0		loop-presence	8	3	0	0	0	1	0	0	0				0.545	0.000	0.38	0	5		0.01
+008ca0e0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008cae10	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008cb130	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008cb2f0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_nif/src/blocks/animation.rs	read	409	0			0	3	0	1	0	0	0	0	0				0.000	1.000	0.00	0	0		0.01
+008cb3f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008cc440	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008cc5b0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008cc860	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	695	0		loop-presence	0	11	0	0	0	0	2	0	0				0.000	1.000	0.00	0	0		0.02
+008ccc40	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008cd270	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008cd460	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	196	0			4	2	0	1	0	0	0	0	0		1		0.667	1.000	0.50	0	2		0.02
+008cf7a0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008cf840	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008cfa10	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008d02c0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.04
+008d0330	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008d04a0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008a1080	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008a12b0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.04
+008a1920	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008a1b40	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008a1c60	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008b5140	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.04
+008b5eb0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008b68b0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008b7f40	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008b8d90	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008b8fe0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008b9280	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008bbc90	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.04
+008c3480	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008c37c0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008a2be0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.05
+008b01b0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	769	0	missing-cond-const		3	9	0	0	0	0	0	1	0			i:216/i:167837800	0.167	0.000	3.00	0	1		0.01
+008b06b0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_render/src/animation.rs	update	547	0	missing-cond-const		19	11	0	0	0	0	0	6	2			i:40/i:44/f:-3.4028234663852886e+38/f:-3.4028234663852886e+38/f:-3.4028234663852886e+38	0.333	0.000	0.58	0	2		0.04
+008b9a00	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	227	0			7	4	0	1	0	0	0	0	0				0.727	1.000	0.57	0	3		0.00
+008b9ff0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008bb690	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_nif/src/blocks/animation.rs	read	159	0	missing-cond-const		3	2	0	0	0	0	0	1	0			i:216/i:167837800	0.400	0.000	0.67	0	1		0.01
+008bef50	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008c1250	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008c19c0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_render/src/sequence.rs	add_track	144	0			10	3	0	0	0	0	0	0	0				0.462	0.000	0.30	0	2		0.01
+008c2350	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	1235	0		loop-presence	15	25	0	0	0	0	2	1	2				0.350	1.000	1.67	0	2		0.01
+008c2c00	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008c8150	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.03
+008c85f0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/animation.rs	read	1235	0	missing-cond-const	loop-presence	41	25	0	0	0	0	2	6	2	4/4/4		i:65535/i:65535/i:65535	0.394	0.200	0.61	0	6		0.01
+0086f030	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+0086fcd0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00874f80	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/gpu_skin.rs	update	942	0	missing-cond-const		99	22	0	0	0	2	1	13	2			i:4	0.198	0.017	0.22	0	4		0.01
+00e6b8f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+0084a970	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/lib.rs	default	110	0			2	0	0	0	0	0	0	0	0				0.000	1.000	0.00	0	0		0.02
+00864470	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	303	0			4	3	0	1	0	0	0	0	0				0.857	1.000	0.75	0	2		0.02
+00848700	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/scene/mod.rs	billboard_world	1907	0		loop-presence	25	57	0	0	0	1	0	5	4				0.366	0.138	2.28	0	2		0.02
+00849070	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	205	0	missing-cond-const		12	2	0	0	0	0	0	2	0			i:167772418/i:67239939	0.286	0.000	0.17	0	1		0.01
+00851e50	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	563	0		loop-presence	0	14	0	0	0	0	1	0	1				0.000	1.000	0.00	0	0		0.02
+0083fd80	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	579	0	missing-cond-const		17	10	0	0	0	0	0	1	0			i:26	0.296	0.000	0.59	0	12		0.00
+008381d0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	510	0	missing-cond-const		20	1	0	0	0	0	0	3	0			i:167772417/i:167772419/i:167837805	0.095	0.000	0.05	0	8		0.01
+008399b0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/shader.rs	read	417	0	missing-cond-const		29	6	0	0	0	0	0	2	0			i:335609858	0.343	0.000	0.21	1	11		0.00
+00840790	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/geometry.rs	read	1013	0	missing-cond-const,if-count	loop-presence	21	20	0	0	0	0	3	5	1	2/2/1/2	1	i:167772433	0.341	0.091	0.95	1	4		0.01
+008460e0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/geometry.rs	read	1153	0	missing-cond-const,if-count		35	24	0	0	0	2	3	6	1		1	i:216/i:167772433/i:68/i:80/i:80	0.407	0.115	0.69	0	6		0.01
+0084f2b0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/skin.rs	read	349	0			5	7	0	1	0	1	1	0	0				0.500	1.000	1.40	0	3		0.01
+00850f90	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/skin.rs	read	1428	0	missing-cond-const		38	15	0	0	0	2	1	7	1			i:67108865/i:167837797/i:67174413/i:11/i:67174409	0.113	0.083	0.39	0	8		0.01
+00849dd0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+008330a0	MISMATCH	MISMATCH	MISMATCH	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/lib.rs	compose	356	0	missing-cond-const		11	3	0	0	0	0	0	2	0			i:9	0.429	0.000	0.27	0	0		0.00
+00abf550	MISMATCH	MISMATCH	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	make_particle	3652	0		loop-presence	15	73	0	0	0	0	2	0	4				0.159	0.105	4.87	0	1		0.03
+00abf7a0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	334	0			5	2	0	1	0	0	0	0	0				0.571	1.000	0.40	0	3		0.01
+00abfcc0	MISMATCH	MISMATCH	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	make_particle	3652	0		loop-presence	9	73	0	0	0	0	2	0	4				0.146	0.125	8.11	0	0		0.03
+00abff30	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	383	0			6	2	0	1	0	0	0	0	0				0.500	1.000	0.33	0	4		0.01
+00ac1b20	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			49	233	0	0	0	1	15	6	46				0.000	1.000	4.76	0	2		0.03
+00ac2100	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:particles.rs|address-not-found																									0.04
+00ac25f0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			143	233	0	0	0	7	15	5	46				0.011	0.261	1.63	0	11		0.04
+00ac3120	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	619	0	missing-cond-const		13	4	0	0	0	0	0	2	0		1	i:167772430	0.471	0.000	0.31	0	6		0.02
+00ac4840	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	724	0		loop-presence	17	5	0	0	0	1	0	7	0				0.000	0.000	0.29	0	0		0.01
+00ac4d30	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	724	0			4	5	0	1	0	0	0	0	0				0.222	1.000	1.25	0	0		0.01
+00ac4d90	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	2192	0	missing-cond-const		24	45	0	0	0	2	1	6	2		1/1/1/1/1/1/1/1/1/1/1	i:167968773/i:19/i:335544322/i:19/i:19	0.174	0.095	1.88	0	9		0.02
+00ac52d0	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	219	0			5	2	0	1	0	0	0	1	0				0.000	1.000	0.40	0	0		0.02
+00ac59c0	MISMATCH	MISMATCH	UNDECIDED	port-location-line	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	219	0			4	2	0	1	0	0	0	0	0				0.333	1.000	0.50	0	1		0.01
+00ac5a20	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	382	0		loop-presence	17	3	0	0	0	1	0	0	0	2/4/4/1	1		0.300	0.000	0.18	0	4	special:FLT_MAX	0.02
+00ac5f20	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:particles.rs|address-not-found																									0.04
+00ac64b0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	237	0			4	2	0	0	0	0	0	0	0				0.667	0.000	0.50	0	1		0.01
+00ac6610	MISMATCH	MISMATCH	UNLOCATED	fn-not-found-in:particles.rs|address-not-found																									0.04
+00ac90a0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			18	233	0	0	0	1	15	0	46				0.000	0.500	12.94	0	1		0.03
+00ac97f0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0		loop-presence	20	233	0	0	0	0	15	1	46				0.000	1.000	11.65	0	0		0.03
+00aca800	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			22	233	0	0	0	1	15	3	46				0.000	1.000	10.59	0	0		0.03
+00acaa80	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	468	0			8	2	0	1	0	0	0	0	0				0.400	1.000	0.25	0	6		0.02
+00acc980	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	442	0			10	3	0	0	0	0	0	0	0				0.462	0.000	0.30	0	6		0.01
+00acca20	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00acd7d0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			19	233	0	0	0	1	15	3	46				0.000	0.750	12.26	0	2		0.03
+00ace810	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	224	0	missing-cond-const		8	2	0	0	0	0	0	1	0			i:167837796	0.400	0.000	0.25	0	5		0.02
+00acead0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			59	233	0	0	0	1	15	6	46				0.000	1.000	3.95	0	2		0.03
+00acefe0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	499	0			7	3	0	1	0	0	0	0	0				0.600	1.000	0.43	0	5		0.02
+00acf470	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			25	233	0	0	0	2	15	3	46				0.008	1.000	9.32	0	3		0.03
+00acf660	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	272	0			5	3	0	0	0	0	0	0	0		1		0.750	0.000	0.60	0	3		0.02
+00ad1cf0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0		loop-presence	5	233	0	0	0	0	15	2	46				0.000	1.000	46.60	0	2		0.03
+00c28bc0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			19	233	0	0	0	1	15	0	46				0.000	0.333	12.26	0	1		0.03
+00ac35e0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00ac3800	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00ac3930	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00acdb70	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.04
+00abf930	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00abfb90	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	276	0			6	2	0	0	0	0	0	0	0				0.250	0.000	0.33	0	1		0.01
+00ac7f50	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.02
+00ac7fb0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0		loop-presence	40	233	0	0	0	0	15	5	46				0.007	1.000	5.83	0	0		0.03
+00ac8280	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0		loop-presence	13	233	0	0	0	0	15	0	46				0.000	1.000	17.92	0	1		0.03
+00ac8530	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	217	0	missing-cond-const		12	2	0	0	0	0	0	1	0			i:167772435	0.286	0.000	0.17	0	7		0.01
+00ac8580	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	217	0			5	2	0	0	0	0	0	0	0				0.571	0.000	0.40	0	2		0.01
+00437150	MISMATCH	MISMATCH	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/camera.rs	eye_position	369	0			10	14	0	0	0	0	0	1	1				0.500	0.000	1.40	0	0		0.00
+00505020	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/wrld.rs	from_subrecords	1762	0	missing-cond-const		160	41	0	0	0	2	1	18	5			i:65	0.289	0.096	0.26	0	18		0.01
+0050b300	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/mesg.rs	parse	1510	0	if-count		41	35	0	0	0	1	1	1	4				0.368	0.071	0.85	0	3		0.00
+0050caf0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/records/txst.rs	read	735	0	missing-cond-const		44	15	0	0	0	2	1	2	1			i:6	0.237	0.000	0.34	0	1		0.00
+0050d7f0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/parser/parser.rs	parse_single_expr	147	0	missing-cond-const	loop-presence	75	3	0	0	0	2	0	7	0			i:16/i:16	0.077	0.037	0.04	0	9		0.01
+0050db30	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/scda.rs	eval_expr	586	0	missing-cond-const		267	16	0	0	0	1	1	57	1			i:512	0.078	0.000	0.06	0	4		0.03
+0050e650	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+0050eb80	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.26
+0050ebe0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+0050ec60	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x0050ec60	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	76	1			12	2	0	0	0	0	0	2	1				0.286	0.000	0.17	0	0		0.05
+0050ecf0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+0050ed80	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x0050ed80	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	76	1			12	2	0	0	0	0	0	2	1				0.286	0.000	0.17	0	1		0.06
+0050ee00	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+0050ee80	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+0050ef90	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+0050f020	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x0050f020	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	76	1			5	2	0	1	0	0	0	2	1				0.571	1.000	0.40	0	0		0.06
+0050f250	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+0050f2f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+0050f380	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+0050f530	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+0050f5e0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+0050fa70	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x0050fa70	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_b.rs	eval_0050fa70	292	1		missing-cond-const	6	14	0	0	0	0	0	2	4			i:592	0.500	0.333	2.33	0	0		0.14
+0050fce0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+0050fd40	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+005100c0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+005101b0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+00510230	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+005102b0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00510330	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00510330	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	76	1			9	2	0	0	0	0	0	3	1				0.364	0.000	0.22	0	0		0.04
+00510390	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+00510520	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00510610	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00510710	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00510770	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.19
+005107c0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.24
+00510880	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00510880	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	76	1			10	2	0	0	0	0	0	4	1				0.333	0.000	0.20	0	0		0.06
+00510910	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00510960	MISMATCH	MISMATCH	MISMATCH	address-doc:0x00510960	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00510960	679	1	depth-profile	loop-presence,if-count	24	24	0	0	7	0	1	5	3				0.500	0.333	1.00	0	0		0.12
+00510a50	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+00510b20	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00510b20	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00510b20	260	1			6	10	0	0	0	0	0	2	3				0.625	0.333	1.67	0	0		0.12
+00510b90	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.19
+00510bf0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+00510c60	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00510d00	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+00510e50	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.19
+00510f70	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00510f70	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00510f70	498	1			14	26	0	0	0	0	0	4	7				0.650	0.667	1.86	0	0		0.12
+00511000	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00511060	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.19
+00511490	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00511490	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	76	1		missing-cond-const	15	2	0	0	0	0	0	4	1			i:592	0.235	0.000	0.13	0	0		0.05
+005118f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00511c30	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+00512110	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00512160	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00512160	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_b.rs	eval_00512160	329	1		loop-presence	13	12	0	0	0	0	1	4	3				0.720	0.500	0.92	0	0		0.13
+005122d0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00512350	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.24
+00512aa0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00512b00	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00512b40	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00513100	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.23
+00513170	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00513310	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+005135e0	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x005135e0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	76	1		missing-cond-const	7	2	0	0	0	0	0	3	1			i:592	0.444	0.000	0.29	0	0		0.06
+005139c0	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x005139c0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	76	1		missing-cond-const	11	2	0	0	0	0	0	3	1			i:23	0.308	0.000	0.18	0	0		0.09
+00513ce0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00513e70	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00513e70	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_a.rs	eval_00513e70	280	1			9	10	0	0	0	0	0	3	3				0.842	0.500	1.11	0	0		0.11
+00513ee0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00513f50	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00513fc0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.24
+00514030	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+005140a0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00514110	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+005141f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.19
+00514560	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00514560	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	76	1		loop-presence	30	2	0	0	0	1	0	7	1				0.125	0.000	0.07	0	0		0.03
+00514680	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.19
+005147e0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00514880	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+00514b70	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00514b70	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	76	1		loop-presence	14	2	0	0	0	1	0	4	1				0.250	0.000	0.14	0	0		0.04
+00514c10	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00514c10	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	76	1		missing-cond-const	10	2	0	0	0	0	0	4	1			i:592	0.333	0.000	0.20	0	0		0.05
+00514ca0	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00514ca0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_b.rs	log_if	76	1		missing-cond-const	10	2	0	0	0	0	0	4	1			i:592	0.333	0.000	0.20	0	0		0.04
+00514e80	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00514e80	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	76	1			16	2	0	0	0	0	0	4	1				0.222	0.000	0.12	0	0		0.05
+00514fc0	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00514fc0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000c/crates/fo3_script/src/cond_c.rs	eval_00514fc0	621	1		if-count	39	27	0	0	0	0	0	10	8				0.303	0.750	0.69	0	0		0.11
+00515270	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.19
+005154e0	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x005154e0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs	log_if	76	1		missing-cond-const	19	2	0	0	0	0	0	5	1			i:592	0.190	0.000	0.11	0	0		0.03
+005155d0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00515680	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00515850	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.20
+00516810	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x00516810	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs	log_if	76	1		loop-presence	18	2	0	0	0	1	0	4	1				0.200	0.000	0.11	0	0		0.06
+00517660	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/scda.rs	read_var	423	0			98	10	0	0	0	0	0	21	2				0.093	0.000	0.10	0	2		0.03
+00517950	MISMATCH	MISMATCH	MISMATCH	address-doc:0x00517950	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000d/crates/fo3_script/src/extract.rs	read_i16	136	0	missing-cond-const	loop-presence	419	5	0	0	0	1	0	97	0			i:57/i:65/i:25/i:13/i:102/i:69	0.014	0.022	0.01	0	3		0.15
+0051e2f0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.22
+0051e840	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.21
+006bc930	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x006bc930	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000b/crates/fo3_gamebryo_core/src/reatk_b1_6a0000b/m02.rs	construct_value_effect	410	1			13	10	0	0	0	0	0	2	3				0.522	0.667	0.77	0	0		0.06
+006bcda0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/effects.rs	tick	1137	0	missing-cond-const,if-count	loop-presence	27	25	0	0	0	0	1	6	4			i:7	0.385	0.167	0.93	0	1		0.01
+006bcc80	MISMATCH	MISMATCH	MISMATCH	address-doc:0x006bcc80	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m08.rs	owner_update	1003	0	if-count		23	29	0	0	0	0	0	6	9				0.615	0.385	1.26	0	2		0.05
+006bd020	MISMATCH	MISMATCH	UNDECIDED	address-comment:0x006bd020	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m08.rs	apply_to_target	1400	0		loop-presence	20	34	0	0	0	0	1	6	8				0.481	0.500	1.70	0	0		0.04
+006bce80	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_esm/src/effects.rs	remove_all	285	0	missing-cond-const	loop-presence	28	7	0	0	0	0	1	12	1			i:7/i:54	0.229	0.000	0.25	0	4		0.01
+006bc590	MISMATCH	MISMATCH	UNDECIDED	address-doc:0x006bc590	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000/crates/fo3_gamebryo_core/src/reatk_b1_6a0000/m06.rs	fanout	376	1			10	9	0	0	0	1	1	1	1				0.947	0.800	0.90	0	0		0.03
+006c1a30	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-hud/crates/fo3_viewer/src/radio_range.rs	update	1116	1		loop-presence	115	25	0	0	0	0	1	23	4				0.314	0.000	0.22	0	1		0.03
+006c3dd0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-hud/crates/fo3_viewer/src/radio_range.rs	update	1116	1			80	25	0	0	0	3	1	12	4				0.171	0.000	0.31	0	5		0.01
+006c7fc0	MISMATCH	MISMATCH	MISMATCH	address-doc:0x006c7fc0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6c0000/crates/fo3_save/src/measured_a.rs	save_menu_topic	1130	0	if-count		42	47	0	0	0	0	0	8	6				0.539	0.267	1.12	0	0		0.02
+006ce8a0	MISMATCH	MISMATCH	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/file.rs	write	217	0		loop-presence	62	6	0	0	0	1	0	4	0				0.118	0.000	0.10	0	0		0.01
+006cf4b0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/initial_data.rs	decode	1739	0	missing-cond-const		123	30	0	0	0	0	0	26	3			i:5/i:5/i:65	0.222	0.156	0.24	0	18		0.01
+006d08a0	MISMATCH	MISMATCH	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/file.rs	read	174	0		loop-presence	175	6	0	0	0	2	0	16	0		4		0.055	0.000	0.03	0	5		0.01
+006d13c0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	encode	541	0			17	16	0	0	0	0	0	1	0				0.424	0.000	0.94	0	0		0.02
+006d1490	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	595	0	missing-cond-const		70	16	0	0	0	0	0	17	0		4/4/4/4/4/4/1	i:57/i:65	0.163	0.000	0.23	0	1		0.01
+006d1870	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	454	0	if-count		16	13	0	0	0	1	1	3	0		4/4		0.345	0.143	0.81	0	0		0.01
+006d1a30	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	encode	294	0			15	10	0	0	0	1	1	1	0				0.240	0.000	0.67	0	0		0.01
+006d1ae0	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	encode	335	0			18	11	0	0	0	1	1	2	0				0.276	0.000	0.61	0	4		0.01
+006d1e80	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	405	0			23	12	0	0	0	3	1	4	0		4		0.343	0.125	0.52	0	1		0.01
+006d2100	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs	decode	912	0			28	28	0	0	0	0	0	0	1				0.107	0.846	1.00	0	0		0.01
+006d24d0	MISMATCH	MISMATCH	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/header.rs	write	600	0			49	14	0	0	0	0	0	3	0				0.159	0.000	0.29	0	0		0.00
+006d2910	MISMATCH	MISMATCH	MISMATCH	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/header.rs	read	1387	0	missing-cond-const		34	42	0	0	0	0	0	2	2		4/4/4/4/4	i:47	0.579	0.000	1.24	0	0		0.00
+006d3250	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.07
+006d36e0	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/initial_data.rs	encode	1854	0	missing-cond-const		117	33	0	0	0	0	0	10	1			i:18	0.080	0.025	0.28	0	0		0.01
+006d6cd0	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.17
+006d6d10	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.12
+00aa7740	MISMATCH	MISMATCH	MISMATCH	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/ini.rs	get_string	285	0	missing-cond-const	loop-presence	57	7	0	0	0	0	1	8	0			i:256/i:256/i:256	0.219	0.000	0.12	0	5		0.01
+00aaa910	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs	update	15192	0			11	233	0	0	0	1	15	1	46				0.000	1.000	21.18	0	0		0.07
+00ab5120	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	448	0			5	2	0	0	0	0	0	1	0				0.571	0.000	0.40	0	1		0.01
+00ab8600	MISMATCH	MISMATCH	UNLOCATED	path-but-no-hint|address-not-found																									0.78
+00ab9060	MISMATCH	MISMATCH	UNDECIDED	port-location-impl	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs	read	219	0		loop-presence	33	2	0	0	0	1	0	5	0				0.000	0.000	0.06	0	0		0.02
+00680ee0	RA104	PASS	UNDECIDED	address-doc:0x00680ee0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m02.rs	fx_list_step	695	1		missing-cond-const	46	17	0	0	0	0	0	6	5			i:364	0.349	0.556	0.37	0	12	ra104=PASS	0.07
+006811b0	RA104	PASS	UNDECIDED	address-doc:0x006811b0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m01.rs	menu_handler_811b0	1583	1		missing-cond-const	94	36	0	0	0	0	0	12	11			i:2/i:4009	0.354	0.500	0.38	0	30	ra104=MISMATCH	0.10
+00681540	RA104	PASS	UNDECIDED	address-doc:0x00681540	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m02.rs	menu_setup_81540	3880	1			281	92	0	0	0	3	4	21	24				0.257	0.448	0.33	0	50	ra104=PASS	0.06
+00683780	RA104	PASS	UNDECIDED	address-doc:0x00683780	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m05.rs	start_menu_open	1130	1		missing-cond-const	68	33	0	0	0	1	1	11	10			i:4007/i:6008/i:4007/i:6006/i:4007	0.257	0.211	0.49	0	9	ra104=PASS	0.05
+00683fc0	RA104	PASS	MISMATCH	address-doc:0x00683fc0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs	flag	74	0	missing-cond-const		312	0	0	0	0	0	0	18	0			i:19/i:4009/i:4009/i:1047/i:14	0.000	0.077	0.00	0	19	ra104=PASS	0.10
+006843b0	RA104	PASS	UNDECIDED	address-doc:0x006843b0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m01.rs	menu_pulse	967	1			179	15	0	0	0	0	0	0	2				0.093	0.400	0.08	0	9	ra104=PASS	0.04
+00684530	RA104	PASS	UNDECIDED	address-doc:0x00684530	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m04.rs	update_stat_tile	659	1			81	16	0	0	0	0	0	2	3				0.247	0.625	0.20	0	4	ra104=PASS	0.01
+006845f0	RA104	PASS	UNDECIDED	address-doc:0x006845f0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m06.rs	stat_delta	674	1			84	19	0	0	0	0	0	2	3				0.214	0.222	0.23	0	13	ra104=PASS	0.04
+006849e0	RA104	PASS	UNDECIDED	address-doc:0x006849e0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m02.rs	item_title_6849e0	592	1			108	13	0	0	0	0	0	1	1				0.132	0.118	0.12	0	17	ra104=PASS	0.07
+00684cd0	RA104	PASS	UNDECIDED	address-doc:0x00684cd0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m07.rs	scan_kind_ratio	617	0			95	12	0	0	0	1	1	3	4				0.112	0.750	0.13	0	3	ra104=PASS	0.02
+006855e0	RA104	PASS	UNDECIDED	address-doc:0x006855e0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m05.rs	gamepad_tabs	562	1		loop-presence	49	17	0	0	0	0	2	1	3				0.121	0.400	0.35	0	7	ra104=PASS	0.04
+00685860	RA104	PASS	UNDECIDED	address-doc:0x00685860	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m01.rs	pick_lowest_tab	240	0			192	7	0	0	0	1	1	5	1				0.070	0.040	0.04	0	5	ra104=PASS	0.10
+006859c0	RA104	PASS	UNLOCATED	no-path-in-port-location|address-not-found																								ra104=PASS	0.19
+00685c60	RA104	PASS	UNDECIDED	address-doc:0x00685c60	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m02.rs	group_message	1328	0		loop-presence	87	32	0	0	0	1	0	2	3				0.218	0.000	0.37	0	10	ra104=PASS	0.06
+006862f0	RA104	PASS	UNDECIDED	address-doc:0x006862f0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m03.rs	tick_owner_6862f0	642	1		missing-cond-const	168	7	0	0	0	0	0	4	3			i:1003	0.057	0.333	0.04	0	8	ra104=MISMATCH	0.08
+006869d0	RA104	PASS	UNDECIDED	address-doc:0x006869d0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m03.rs	pipboy_key	3273	1		missing-cond-const	185	81	0	0	0	0	0	22	24			i:1003/i:40/i:1003/i:4015/i:4003/i:8689	0.226	0.436	0.44	0	37	ra104=MISMATCH	0.12
+00686ee0	RA104	PASS	UNDECIDED	address-doc:0x00686ee0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m02.rs	status_effect_accepted	564	0		loop-presence	558	6	0	0	0	7	0	32	3				0.021	0.102	0.01	0	145	ra104=MISMATCH	0.12
+006880d0	RA104	PASS	MISMATCH	address-doc:0x006880d0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m02.rs	accepted_av_indices	231	0	missing-cond-const		410	6	0	0	0	4	1	12	0			i:4007/i:6006/i:4007/i:8192/i:8192	0.029	0.005	0.01	0	75	ra104=MISMATCH	0.13
+00688e30	RA104	PASS	UNDECIDED	address-doc:0x00688e30	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m03.rs	stats_localize_688e30	600	1		loop-presence	116	17	0	0	0	0	3	1	1				0.180	0.083	0.15	0	15	ra104=PASS	0.07
+0068a510	RA104	PASS	UNDECIDED	address-doc:0x0068a510	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m05.rs	place_decal_68a510	622	1			195	8	0	0	0	0	0	4	1				0.059	0.077	0.04	0	17	ra104=MISMATCH	0.07
+0068afb0	RA104	PASS	MISMATCH	address-doc:0x0068afb0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m08.rs	bone_blend	323	0	missing-cond-const	loop-presence	368	3	0	0	0	4	0	18	1			i:100/i:75/i:50/i:25/i:6	0.016	0.216	0.01	0	65	ra104=PASS	0.09
+0068beb0	RA104	PASS	UNDECIDED	address-doc:0x0068beb0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs	proximity_value	2356	1		missing-cond-const	308	39	0	0	0	4	1	15	11			i:4/i:100/i:37	0.115	0.287	0.13	0	27	ra104=MISMATCH	0.11
+0068c840	RA104	PASS	UNDECIDED	address-doc:0x0068c840	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m03.rs	brightness_update	1978	1		missing-cond-const	195	43	0	0	0	0	0	12	11			i:1054	0.261	0.152	0.22	0	33	ra104=PASS	0.10
+0068cc10	RA104	PASS	UNDECIDED	address-doc:0x0068cc10	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m05.rs	open_text_edit_68cc10	824	1		loop-presence,missing-cond-const	130	13	0	0	0	0	1	5	5			i:1051/i:4007/i:6006/i:4007	0.140	0.083	0.10	0	39	ra104=PASS	0.06
+0068d080	RA104	PASS	UNDECIDED	address-doc:0x0068d080	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m05.rs	open_message_68d080	1491	1		missing-cond-const	140	48	0	0	0	1	1	13	11			i:1059/i:4007/i:4007	0.277	0.240	0.34	0	33	ra104=PASS	0.09
+0068dfe0	RA104	PASS	UNDECIDED	address-doc:0x0068dfe0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m09.rs	fmin	64	0		loop-presence	377	2	0	0	0	1	0	8	1				0.011	0.000	0.01	0	100	ra104=PASS	0.17
+0068e980	RA104	PASS	UNDECIDED	address-doc:0x0068e980	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	select_chance	322	0			298	11	0	0	0	2	1	2	3				0.026	0.182	0.04	0	181	ra104=PASS	0.09
+0068ed00	RA104	PASS	UNDECIDED	address-doc:0x0068ed00	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	highlight_update	1634	1			274	31	0	0	0	2	1	11	9				0.079	0.294	0.11	0	184	ra104=PASS	0.10
+0068f0d0	RA104	PASS	UNDECIDED	address-doc:0x0068f0d0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m01.rs	limb_percent_texts	1856	1		missing-cond-const	457	36	0	0	0	3	3	16	9			i:14	0.069	0.232	0.08	0	184	ra104=MISMATCH	0.12
+0068f570	RA104	PASS	UNDECIDED	address-doc:0x0068f570	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m01.rs	compute_hit_chance	1176	0			668	27	0	0	0	0	0	10	8				0.060	0.143	0.04	0	322	ra104=MISMATCH	0.12
+0068f9a0	RA104	PASS	UNDECIDED	address-doc:0x0068f9a0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m03.rs	marker_visibility_fx	506	1		loop-presence	854	10	0	0	0	5	0	11	2				0.016	0.020	0.01	0	356	ra104=PASS	0.15
+006908e0	RA104	PASS	UNDECIDED	address-doc:0x006908e0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m04.rs	vats_limb_cycle	577	1		missing-cond-const	221	20	0	0	0	9	1	20	5			i:45/i:17/i:4003/i:4003	0.108	0.117	0.09	0	20	ra104=MISMATCH	0.10
+00691390	RA104	PASS	UNDECIDED	address-doc:0x00691390	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d2/crates/fo3_gamebryo_core/src/reatk_b1_680000d2/m02.rs	vats_menu_init	1655	1		missing-cond-const	1419	62	0	0	0	7	3	50	7			i:1012/i:1056/i:4007/i:4007	0.032	0.016	0.04	0	397	ra104=MISMATCH	0.15
+00692c70	RA104	PASS	UNDECIDED	address-doc:0x00692c70	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m09.rs	limb_visibility	2639	1		missing-cond-const	379	66	0	0	0	3	4	15	15			i:4009/i:4009/i:4009/i:4009/i:4009	0.040	0.255	0.17	0	123	ra104=MISMATCH	0.10
+006931c0	RA104	PASS	MISMATCH	address-doc:0x006931c0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m01.rs	fill_missing_chances	505	0	missing-cond-const		893	12	0	0	0	7	2	26	3			i:300/i:300	0.018	0.077	0.01	0	313	ra104=MISMATCH	0.14
+00693950	RA104	PASS	UNDECIDED	address-doc:0x00693950	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m07.rs	remove_list_node	2053	1		loop-presence	85	72	0	0	0	0	1	12	13				0.357	0.455	0.85	0	9	ra104=PASS	0.04
+00693aa0	RA104	PASS	UNDECIDED	address-doc:0x00693aa0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d2/crates/fo3_gamebryo_core/src/reatk_b1_680000d2/m01.rs	collect_targets_full	1539	1		missing-cond-const	1538	44	0	0	0	6	2	42	7			i:256/i:32	0.030	0.062	0.03	0	214	ra104=MISMATCH	0.17
+00694950	RA104	PASS	UNDECIDED	address-doc:0x00694950	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m08.rs	pick_filter	72	0			446	0	0	0	0	2	1	7	0				0.000	0.200	0.00	0	68	ra104=PASS	0.09
+00694f20	RA104	PASS	UNDECIDED	address-doc:0x00694f20	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m02.rs	queue_cancel	868	1		loop-presence,missing-cond-const	668	18	0	0	0	1	0	15	5			i:4036	0.017	0.143	0.03	0	356	ra104=MISMATCH	0.12
+006954a0	RA104	PASS	MISMATCH	address-doc:0x006954a0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m03.rs	health_ratio	125	0	missing-cond-const	loop-presence	1037	2	0	0	0	4	0	50	1			i:1059/i:1056/i:1056/i:16/i:10/i:11	0.004	0.006	0.00	0	443	ra104=MISMATCH	0.12
+006969b0	RA104	PASS	UNDECIDED	address-doc:0x006969b0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m10.rs	vats_action	3700	1			389	70	0	0	0	8	1	34	21				0.144	0.556	0.18	0	137	ra104=HOLD	0.10
+00697410	RA104	PASS	UNDECIDED	address-doc:0x00697410	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m07.rs	random_effect	349	1			25	6	0	0	0	0	0	2	2				0.387	0.333	0.24	0	5	ra104=PASS	0.01
+00697b20	RA104	PASS	UNDECIDED	address-doc:0x00697b20	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m06.rs	pick_697b20	1113	0			127	29	0	0	0	1	1	10	9				0.231	0.125	0.23	0	13	ra104=PASS	0.07
+00697f00	RA104	PASS	UNDECIDED	address-doc:0x00697f00	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m10.rs	knob_init	992	1			304	19	0	0	0	1	1	11	4				0.087	0.265	0.06	0	56	ra104=MISMATCH	0.10
+00698310	RA104	PASS	UNDECIDED	address-doc:0x00698310	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000/crates/fo3_gamebryo_core/src/reatk_b1_680000/m06.rs	anim_update	398	1			31	9	0	0	0	0	0	3	3				0.200	0.300	0.29	0	8	ra104=MISMATCH	0.05
+006988b0	RA104	PASS	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_viewer/src/pipboy.rs	toggle	187	0			152	5	0	0	0	0	0	4	1				0.025	0.000	0.03	0	12	ra104=PASS	0.02
+006989d0	RA104	PASS	UNDECIDED	port-location-name	/home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_viewer/src/pipboy.rs	toggle	187	0			201	5	0	0	0	0	0	7	1				0.029	0.000	0.02	0	148	ra104=PASS	0.01
+00698b40	RA104	PASS	MISMATCH	address-doc:0x00698b40	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m02.rs	pipboy_buttons	334	0	missing-cond-const		183	6	0	0	0	0	0	8	3			i:4	0.063	0.053	0.03	0	44	ra104=PASS	0.08
+006995d0	RA104	PASS	UNDECIDED	address-doc:0x006995d0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m01.rs	effect_start	595	1			28	6	0	0	0	0	0	2	2				0.294	0.250	0.21	0	4	ra104=PASS	0.04
+00699d80	RA104	PASS	UNDECIDED	address-doc:0x00699d80	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m04.rs	activate_tile	414	1			79	7	0	0	0	0	0	2	2				0.116	1.000	0.09	0	4	ra104=MISMATCH	0.05
+00699dc0	RA104	PASS	UNDECIDED	address-doc:0x00699dc0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m05.rs	clear_activities	404	1			84	10	0	0	0	0	0	2	2				0.128	0.200	0.12	0	3	ra104=MISMATCH	0.04
+0069a230	RA104	PASS	UNDECIDED	address-doc:0x0069a230	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m08.rs	effect_apply_69a230	1307	1		missing-cond-const	72	21	0	0	0	0	0	8	7			i:77/i:96/i:116/i:149/i:42/i:42	0.366	0.062	0.29	0	13	ra104=PASS	0.08
+0069a8a0	RA104	PASS	UNDECIDED	address-doc:0x0069a8a0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m04.rs	interface_render_pass	1747	0			723	48	0	0	0	0	0	14	13				0.078	0.000	0.07	0	98	ra104=PASS	0.13
+0069ba80	RA104	PASS	UNLOCATED	no-path-in-port-location|address-not-found																								ra104=PASS	0.20
+0069bde0	RA104	PASS	UNDECIDED	address-doc:0x0069bde0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	char_setup_events	1193	0			931	8	0	0	0	0	0	8	2				0.015	0.000	0.01	0	628	ra104=PASS	0.12
+0069c470	RA104	PASS	UNDECIDED	address-doc:0x0069c470	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m09.rs	detach_69c470	609	1			217	12	0	0	0	1	2	8	3				0.035	0.167	0.06	0	71	ra104=PASS	0.07
+0069c6f0	RA104	PASS	MISMATCH	address-doc:0x0069c6f0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	race_preview_setup	1195	0	missing-cond-const	loop-presence	564	24	0	0	0	0	1	7	3			i:3	0.065	0.010	0.04	0	154	ra104=MISMATCH	0.12
+0069d980	RA104	PASS	MISMATCH	address-doc:0x0069d980	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m05.rs	power_menu_setup	874	0	missing-cond-const		426	12	0	0	0	0	0	11	2			i:3	0.041	0.000	0.03	0	132	ra104=MISMATCH	0.12
+0069e4e0	RA104	PASS	UNDECIDED	address-doc:0x0069e4e0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m04.rs	set_target	1420	1			58	32	0	0	0	0	0	7	9				0.333	0.857	0.55	0	4	ra104=MISMATCH	0.05
+0069eab0	RA104	PASS	UNDECIDED	address-doc:0x0069eab0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m10.rs	screen_fx_69eab0	971	1			70	13	0	0	0	0	0	2	2				0.169	0.222	0.19	0	9	ra104=PASS	0.08
+0069ecb0	RA104	PASS	UNDECIDED	address-doc:0x0069ecb0	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000d/crates/fo3_gamebryo_core/src/reatk_b1_680000d/m04.rs	controller_gate	100	0		loop-presence	758	0	0	0	0	6	0	40	0				0.000	0.057	0.00	0	267	ra104=MISMATCH	0.12
+0069f540	RA104	PASS	UNDECIDED	address-doc:0x0069f540	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs	vats_effect_new	692	0		loop-presence	288	3	0	0	0	1	0	1	1				0.014	0.633	0.01	0	9	ra104=PASS	0.10
+004f6b40	SPECIAL	PASS(per-brief)	UNDECIDED	address-comment:0x004f6b40	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000e/crates/fo3_gamebryo_core/src/reatk_b1_e0000e/m13.rs	proc_block	527	1		loop-presence,missing-cond-const	282	13	0	0	0	7	0	43	4			i:8	0.081	0.056	0.05	0	39	boundary-threshold	0.16

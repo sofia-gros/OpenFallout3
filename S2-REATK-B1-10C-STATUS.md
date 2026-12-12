@@ -1,0 +1,22 @@
+# S2-REATK-B1-10C STATUS (f3blk_005c0000_o2.cpp, 200–499行帯)
+
+- 開始: 2026-12-06 23:19 JST / VM側のみ / PCアクセスなし
+- 対象確定: 親 B1-10 named_holds.tsv から 200≤body_lines≤499 を機械抽出 = 32行、本体合計 10,503行 (分量ルール上限 ~11,000 内 → 全32行担当、戻しなし見込み)
+- 重なり確認: 親 drafted 62行との交集合 = 0件 (機械確認済)。他帯サブレーン成果物は未存在。
+- 本体は親 bodies/ を再利用 (再復元なし)。
+- 再開点: 対象確定済 → 各 body の実関数部を読み下書き開始。
+- 本体32件全件読了 (logic/ に実関数部を抽出済)。本体の大半は構造体パディングで実ロジックは末尾。
+- モジュール割当: m01=構築系(005d0170,005dba90,005c9200,005d5490) / m02=命中初期化・水位・近傍問い合わせ(005ce140,005cec30,005ced20,005c46e0) / m03=A*展開(005cdc60,005d05b0) / m04=A*展開(005cf920,005cee70) / m05=A*展開+情報層A*(005ce550,005dc1c0) / m06=歩行・位置検索(005c4a10,005d0840,005cdf00,005cd600) / m07=経路平滑化(005d4d10,005d7510,005d5ef0,005d81b0) / m08=参照管理・体積問い合わせ・境界構築(005c8f20,005d0a80,005d0f30,005c1a20) / m09=情報再構築・ファイル読込・検証走査・障害物重なり(005d91a0,005da410,005da8c0,005c08a0)
+- 特記事項: 005c9200 の afAlphaB[5] は原典で未代入 (未初期化読み) → seam 化して値を発明しない。005da410 の早期 return false では原典はバッファを解放しない (記録のみ)。
+- 再開点: crate 骨格 + m01/m02 を書く → 中間チェック点 (flock 内 cargo check 1回)。
+- 中間チェック点 (Window 121): m01+m02 完成時点で flock 取得1回・cargo check --offline --tests = green (エラー0件、E0282等の同種型エラーなし)。再取得回数 0。flock 待ちは flock.log に記録 (要求→取得は同一秒内)。
+- 再開点: m03 以降を書き進める。
+- 全モジュール (m01–m09b) と drafted.tsv 32行分を配置。check2 で m03 の tri_flags seam 署名ミス4件を一括修正済 (再取得1回)。
+- テスト2ファイル (trace_expectations.rs / trace_expectations2.rs) を作成。
+- 再開点: cargo test を flock 1回で実行。
+- 完了: 32行全件の下書き+テスト green。テスト 31件 (trace_expectations 14 + trace_expectations2 17、test.log の "test result" 行根拠)。
+- flock: 取得7回、全て待ち時間 ~0秒 (要求と取得が同一秒、flock.log 記録)。内訳: 中間チェック点 check 1回 green / 全モジュール後 check 1回 (m03 seam 署名ミス4件を一括修正) / cargo test 4回 (テスト側の期待値・引数ミスを一括修正3回、全て本体トレースと照合のうえテスト側を修正) / 最終 test green。
+- 型エラー起因の再取得: check の再取得1回 (E0369/E0057、m03 tri_flags seam の Option<u32> 誤記)。中間チェック点時点では型エラー0件。
+- 命名 grep: 自レーン .rs (src+tests) で FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ = 0件。
+- target/ と中間抽出 logic/ は削除済。成果物: crate/ (src 11モジュール各≤400行 + tests 2ファイル), drafted.tsv (32行), PLACEMENT.md, MAPPING.md, check/test/flock ログ。
+- 再開点: 完了 (後続作業なし)。検証フェーズ向け申し送りは MAPPING.md に集約。

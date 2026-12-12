@@ -1,0 +1,832 @@
+DISAGREEMENTS: 25
+====================================================================================================
+VA 0040edd0 sets=MISMATCH truth=MISMATCH sandwich=1
+CANON src/f3staging/f3blk_00400000_od.cpp :: ?FUN_0040edd0@Owner@serializer40edd0@@QAEXXZ
+TRACE: SIG void Owner::FUN_0040edd0() ; CALL DAT_0106c980.FUN_00409a80(0) ; VAR current ; ASN Extra * current = head ; FOR(;current;current = current->next) ; VAR linkedData ; ASN unsigned int lod[3] ; VAR enableParent ; VAR soundSeed ; VAR activateData ; VAR powerData ; VAR ragdoll ; VAR packageData ; VAR primitive ; VAR occlusion ; VAR occlusionMatrix ; ASN unsigned int ordering[4] ; VAR portal ; VAR portalMatrix ; VAR podData ; SWITCH(current->type) ; CASE 14 ; CALL FUN_00454890(0x54434158, current->byte) ; JMP break ; CASE 42 ; VAR input ; ASN InputDoor * input = current->door ; VAR lockData ; ASN lockData.flags = input->flags ; ASN lockData.level = input->level ; ASN lockData.key = input->key 
+--CAL: /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/extra_data.rs :: encode
+fn encode(&self, w: &mut SaveBuffer) {
+        w.write_u8(self.type_id());
+        match self {
+            Self::PersistentCell { cell_form_id } => w.write_u24be(*cell_form_id),
+            Self::PackageStartLocation {
+                location_ref,
+                raw_10,
+                raw_1c,
+            } => {
+                w.write_u24be(*location_ref);
+                w.write_bytes(raw_10);
+                w.write_bytes(raw_1c);
+            }
+            Self::Package {
+                package_form_id,
+                field_10,
+                form_14,
+                byte_18,
+                byte_19,
+            } => {
+                w.write_u24be(*package_form_id);
+                w.write_u32(*field_10);
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/B009/crates/fo3_gamebryo_core/src/extra_data.rs :: type_id
+fn type_id(&self) -> u8 {
+        match self {
+            ExtraData::ExtraIntValue0C(_) => 0x0C,
+            ExtraData::ExtraScript(_) => 0x0D,
+            ExtraData::ExtraIntValue0E(_) => 0x0E,
+            ExtraData::ExtraStartingPosition(_) => 0x0F,
+            ExtraData::ExtraIntValue15(_) => 0x15,
+            ExtraData::ExtraWorn(_) => 0x16,
+            ExtraData::ExtraWornLeft(_) => 0x17,
+            ExtraData::ExtraPackageStartLocation(_) => 0x18,
+            ExtraData::ExtraPackage(_) => 0x19,
+            ExtraData::ExtraValue(_) => 0x1A,
+            ExtraData::ExtraRunOncePacks(_) => 0x1B,
+            ExtraData::ExtraDataValue1C(_) => 0x1C,
+            ExtraData::ExtraFollower(_) => 0x1D,
+            ExtraData::ExtraDataValue1E(_) => 0x1E,
+            ExtraData::ExtraEnableParent(_) => 0x1F,
+            ExtraData::ExtraDataValue20(_) => 0x20,
+            ExtraData::ExtraOwnership(_) => 0x21,
+            ExtraData::ExtraGlobal(_) => 0x22,
+            ExtraData::ExtraIntValue23(_) => 0x23,
+            ExtraData::ExtraCount(_) => 0x24,
+MATCHED KEYS: i:102,i:103,i:104,i:107,i:110,i:111,i:113,i:114,i:116,i:118,i:119,i:120,i:122,i:123,i:128,i:129,i:133,i:19,i:20,i:24,i:28,i:30,i:33,i:34,i:35,i:36,i:37,i:38,i:39,i:40,i:42,i:43,i:44,i:49,i:55,i:59,i:60,i:63,i:68,i:81,i:83,i:87,i:89,i:90,i:92,i:93,i:97,i:98,i:99
+====================================================================================================
+VA 004f6b40 sets=SPECIAL truth=PASS(per-brief) sandwich=1
+CANON src/f3staging/f3blk_004e0000_o2.cpp :: ?FUN_004f6b40@Ref6b40@f3m_004f6b40@@QAEXPAVForm6b40@2@@Z
+TRACE: SIG void Ref6b40::FUN_004f6b40(Form6b40* src) ; VAR ref ; ASN ref = (Ref6b40*)dynamic_cast< ::TESObjectREFR*>((::TESForm*)src) ; IF(!ref) ; RET ; ENDIF ; VAR changed ; ASN changed = false ; IF(!IsFlag14() && extra.FUN_0040c420()) ; CALL IsFlag14() ; CALL extra.FUN_0040c420() ; VAR parent ; ASN parent = extra.FUN_0040c420() ; CALL extra.FUN_0040c420() ; CALL parent->extra.FUN_00417100(this) ; ENDIF ; CALL FUN_004e6b20(ref->FUN_004eb8f0()) ; CALL ref->FUN_004eb8f0() ; CALL FUN_00454480(src) ; IF(baseForm && baseForm != ref->baseForm) ; ASN changed = true ; ENDIF ; CALL FUN_00bffa60(&baseForm, &ref->baseForm, 0x1c) ; IF((scale == ref->scale || v100()) && (baseForm->typeID != 0x29 || IsSameAc80(
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000e/crates/fo3_gamebryo_core/src/reatk_b1_e0000e/m13.rs :: proc_block
+fn proc_block(c: &mut CopyCtx, item_3d: bool, insert: bool) {
+    if c.e_present && c.e_val != 0 && item_3d && c.mgr_present {
+        if c.proc_c0_present && c.proc_c0_68 == 0xd {
+            if insert {
+                if !c.list_vals.contains(&c.e_val) {
+                    c.log.push(Ev7::ListInsert(c.e_val));
+                    c.anim83 = 1;
+                }
+                c.log.push(Ev7::MgrNotify(c.e_val));
+            } else {
+                c.log.push(Ev7::ListAppend(c.e_val));
+            }
+        }
+    }
+}
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-e0000e/crates/fo3_gamebryo_core/src/reatk_b1_e0000e/m13.rs :: copy_from
+fn copy_from(c: &mut CopyCtx) {
+    if !c.src_is_ref {
+        return;
+    }
+    let mut changed = false;
+    if !c.self_flag14 && c.extra_parent {
+        c.log.push(Ev7::ParentUnlink);
+    }
+    c.log.push(Ev7::SetListed(c.src_listed));
+    c.log.push(Ev7::CopyBase);
+    if c.base_present && c.base_id != c.src_base_id {
+        changed = true;
+    }
+    c.base_id = c.src_base_id;
+    c.base_type = c.src_base_type;
+    if (c.self_scale == c.src_scale || c.self_v100)
+        && (c.base_type != 0x29 || c.same_ac80)
+    {
+        let d = (c.val73_self as f64 - c.val73_src as f64).abs();
+        if !(d < 0.0010000000474974513) || !c.same_d890 {
+            changed = true;
+        }
+MATCHED KEYS: f32:0x3a83126f,i:30,i:37,i:41
+====================================================================================================
+VA 0050ec60 sets=MISMATCH truth=MISMATCH sandwich=1
+CANON src/f3staging/f3blk_00500000_o2.cpp :: ?FUN_0050ec60@f3m_0050ec60@@YA_NPAUCodexActorEC6@1@IHPAN@Z
+TRACE: SIG bool __cdecl FUN_0050ec60(CodexActorEC6* actor,unsigned axis,int,double* output) ; IF(actor) ; VAR value ; ASN value = *actor->table->GetPosition(actor) ; SWITCH(axis) ; FLOW case 0x58: *output=value.x; ; FLOW break; ; FLOW case 0x59: *output=value.y; ; FLOW break; ; FLOW case 0x5a: *output=value.z; ; FLOW break; ; ENDBLOCK ; IF(DAT_0117c250) ; CALL FUN_006195d0(DAT_00dd1fd4,axis,*output); ; ENDIF ; ENDIF ; RET true
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs :: log_if
+fn log_if(on: bool, log: &mut Log, msg: String) { if on { log.push(msg); } }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_d.rs :: eval_ec60
+fn eval_ec60(actor: Option<[f64; 3]>, axis: u32, debug: bool, log: &mut Log, out: &mut f64) -> bool {
+    if let Some(v) = actor {
+        match axis { 0x58 => *out = v[0], 0x59 => *out = v[1], 0x5a => *out = v[2], _ => {} }
+        log_if(debug, log, format!("{axis} >> {out}"));
+    }
+    true
+}
+MATCHED KEYS: i:88,i:89,i:90
+====================================================================================================
+VA 00514560 sets=MISMATCH truth=MISMATCH sandwich=1
+CANON src/f3staging/f3blk_00500000_o2.cpp :: ?FUN_00514560@ItemCount1829@f3m_00514560@@YA_NPAUReference@12@PAX1PAN@Z
+TRACE: SIG bool FUN_00514560(Reference* reference,void* param1,void*,double* output) ; ASN *output=0.0; ; VAR target ; ASN target = reference ; VAR form ; ASN form = (Form*)param1 ; IF(!target->FUN_004e66c0()) ; IF(DAT_0117c250) ; CALL FUN_006195d0("Calling Reference is not a Container Object"); ; ENDIF ; RET true ; ENDIF ; VAR object ; ASN object = 0 ; IF(form && form->IsItem()) ; ASN object=(Form*)param1; ; ENDIF ; VAR changes ; ASN changes = target?FUN_0047e090(target):0 ; IF(changes) ; IF(object) ; ASN *output=abs(changes->FUN_0047e4f0(object)); ; ENDIF ; ELIF(form && form->type==0x55) ; VAR current ; ASN current = ((FormList*)form)->GetList() ; WHILE(current && !current->Empty()) ; VAR entry ;
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs :: log_if
+fn log_if(on: bool, log: &mut Log, msg: String) { if on { log.push(msg); } }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs :: eval_14560
+fn eval_14560(target: Option<(bool, Option<&dyn Fn(u32) -> i32>)>, form: Option<(bool, u32, Vec<u32>)>, debug: bool, log: &mut Log, out: &mut f64) -> bool {
+    *out = 0.0;
+    let (is_container, changes) = match target { Some(t) => t, None => { log_if(debug, log, "Calling Reference is not a Container Object".into()); return true; } };
+    if !is_container { log_if(debug, log, "Calling Reference is not a Container Object".into()); return true; }
+    if let (Some(count), Some((is_item, ty, list))) = (changes, &form) {
+        if *is_item { *out = (count(0) as f64).abs(); }
+        else if *ty == 0x55 { for e in list { *out += (count(*e) as f64).abs(); } }
+    }
+    log_if(debug, log, format!("GetItemCount >> {out:.2}"));
+    true
+}
+MATCHED KEYS: i:85,s:Calling Reference is not a Container Object
+====================================================================================================
+VA 00514b70 sets=MISMATCH truth=MISMATCH sandwich=1
+CANON src/f3staging/f3blk_00500000_o2.cpp :: ?FUN_00514b70@f3m_00514b70@@YA_NHPAURef514b70@1@HPAN@Z
+TRACE: SIG bool __cdecl FUN_00514b70(int a1, Ref514b70* ref, int a3, double* result) ; ASN *result = 0.0; ; IF(ref) ; IF(ref->IsPlayerRef() && FUN_005539a0() == ref) ; ASN *result = 1.0; ; ENDIF ; ELIF(ref->unk04 == 0x55) ; VAR player ; ASN player = FUN_005539a0() ; FOR(Node514b70* n = &ref->unk18; n; n = n->next) ; IF(n->data == player) ; ASN *result = 1.0; ; FLOW break; ; ENDIF ; ENDLOOP ; ENDIF ; ENDIF ; IF(tls_flag_511b40) ; CALL FUN_006195d0("GetIsUsedItem '%s' >> %0.2f", ref ? ref->GetName() : "UNKNOWN", *result); ; ENDIF ; RET true
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs :: log_if
+fn log_if(on: bool, log: &mut Log, msg: String) { if on { log.push(msg); } }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000a/crates/fo3_script/src/batch_c.rs :: eval_14b70
+fn eval_14b70(present: Option<(bool, u32, &[u32])>, player: u32, debug: bool, log: &mut Log, name: Option<&str>, result: &mut f64) -> bool {
+    *result = 0.0;
+    if let Some((is_player_ref, ty, list)) = present {
+        if is_player_ref { *result = 1.0; } // canon also requires player seam == ref; caller folds that into is_player_ref
+        else if ty == 0x55 { for v in list { if *v == player { *result = 1.0; break; } } }
+    }
+    log_if(debug, log, format!("GetIsUsedItem '{}' >> {result:.2}", name.unwrap_or("UNKNOWN")));
+    true
+}
+MATCHED KEYS: i:85,s:UNKNOWN
+====================================================================================================
+VA 00517660 sets=MISMATCH truth=MISMATCH sandwich=1
+CANON src/f3staging/f3blk_00500000_o2.cpp :: ?FUN_00517660@D517@f3m_00517660@@YA_NPANPBDPAIPAUObj@12@PAXPAUResolver@12@PAUScript@12@_N@Z
+TRACE: SIG bool __cdecl FUN_00517660(double* out,const char* data,unsigned* pos,Obj* owner,void* context,Resolver* resolver,Script* script,bool evaluate) ; VAR list ; ASN list = (List*)script ; IF(!script) ; RET false ; ENDIF ; VAR reference ; ASN reference = 0 ; IF(evaluate && ((unsigned char)(((Script*)resolver)->flags >> 3) & 1)) ; ASN evaluate=false; ; ENDIF ; VAR tag ; ASN tag = data[(*pos)++] ; SWITCH(tag) ; BLOCK(case 'G': case 'Z': case 'r':) ; VAR index ; ASN index = *(const short*)(data+*pos) ; ASN *pos+=2; ; ASN reference=resolver->FUN_00517510(index,script); ; IF(!reference) ; RET false ; ENDIF ; IF(!reference->object && !evaluate) ; IF(!reference->value) ; RET false ; ENDIF ; ASN *out=
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_script/src/scda.rs :: read_var
+fn read_var(&mut self, owner: Option<FormId>, var: VarOperand) -> Value {
+        match owner {
+            Some(f) if Some(f) == self.ctx.self_ref => self.instance.get(var.index),
+            Some(f) => self
+                .vm
+                .scda_vars
+                .get(&(f, var.index))
+                .cloned()
+                .unwrap_or_default(),
+            None => self.instance.get(var.index),
+        }
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-a1/crates/fo3_script/src/parse_parameters.rs :: extract_reference_parameter
+fn extract_reference_parameter(
+    type_code: u32,
+    data: &[u8],
+    offset: &mut u32,
+    script: &mut dyn ScriptAccess,
+    locals: &ScriptLocals,
+    outputs: &mut [ParamOutput<'_>],
+    cursor: &mut usize,
+) -> bool {
+    // マーカー 'r' を読んでから比較する (原典は後置インクリメントで読む)
+    let marker = data[*offset as usize];
+    *offset += 1;
+    if marker != b'r' {
+        return false;
+    }
+    let ref_index = read_i16(data, offset);
+    let referenced = script.resolve_reference(ref_index, locals);
+    let form = match (script.is_compiled(), referenced) {
+        (true, Some(r)) => match &r.form {
+            Some(f) => f.clone(),
+            None => return false,
+        },
+MATCHED KEYS: i:58,i:59,i:60,i:61,i:71
+====================================================================================================
+VA 00521650 sets=PASS240 truth=PASS sandwich=0
+CANON src/f3staging/f3blk_00520000_o2.cpp :: ?FUN_00521650@Action1650@f3m_00521650@@YA_NPAX0000000@Z
+TRACE: SIG bool __cdecl FUN_00521650(void* a,void* b,void* c,void* d,void* e,void* f,void* g,void* h) ; VAR object ; ASN object = 0 ; VAR first ; ASN first = 0 ; VAR second ; ASN second = 0 ; IF(!FUN_00517950(a,b,h,c,d,e,f,&object,&first,&second)) ; RET false ; ENDIF ; IF(!object) ; RET false ; ENDIF ; IF(DAT_01070b50) ; CALL DAT_01070b50->FUN_004c1be0() ; ENDIF ; VAR target ; ASN target = object->FUN_00501d20(first,second) ; IF(!target) ; ASN target=object->FUN_00503ea0(first,second) ; ENDIF ; IF(!target) ; ASN target=DAT_0106cdcc->FUN_0043c3c0(0,first,second,object) ; ENDIF ; IF(target) ; CALL FUN_00619660() ; CALL DAT_0107a104->FUN_00783100(0,target) ; ENDIF ; ASN DAT_0107a104->changed=1 ; RET t
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_script/src/reatk_b141/m2_modes.rs :: notify_text
+fn notify_text(st: &mut TextNotifyState, parse: &mut ParseFn) -> bool {
+    let mut bag = ParamBag::default();
+    if !parse(&mut bag) {
+        return false;
+    }
+    // seam: 通知 callee (00619660)、続いてプレイヤー側 callee (00783100) を (text, 0) で
+    st.events.push(TextEvent::Notify);
+    st.events.push(TextEvent::PlayerCall { text: bag.text_string(), arg: 0 });
+    true
+}
+--ANCHOR: /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: decode
+fn decode(data: &[u8]) -> Result<Self> {
+        let mut r = LoadBuffer::new(data);
+        let out = Self {
+            sound_form_id: r.read_u24be()?,
+        };
+        r.finish()?;
+        Ok(out)
+    }
+MATCHED KEYS: g:0x0106cdcc
+====================================================================================================
+VA 00683fc0 sets=RA104 truth=PASS sandwich=1
+CANON src/f3staging/f3blk_00680000_o2.cpp :: FUN_00683fc0
+TRACE: BLOCK #include <windows.h> namespace f3m_00683fc0 ; TYPE struct Settings ; VAR unk000 ; VAR unk004 ; VAR unk008 ; VAR unk00c ; VAR unk010 ; VAR unk014 ; VAR unk018 ; VAR unk01c ; VAR unk020 ; VAR unk024 ; VAR unk028 ; VAR unk02c ; VAR unk030 ; VAR unk034 ; VAR unk038 ; VAR unk03c ; VAR unk040 ; VAR unk044 ; VAR unk048 ; STMT volatile bool enabled ; ENDBLOCK ; TYPE struct Manager ; VAR unk000 ; VAR unk004 ; VAR unk008 ; VAR unk00c ; VAR unk010 ; VAR unk014 ; VAR unk018 ; VAR unk01c ; VAR unk020 ; VAR unk024 ; VAR unk028 ; VAR unk02c ; VAR unk030 ; VAR unk034 ; VAR unk038 ; VAR unk03c ; VAR unk040 ; VAR unk044 ; VAR unk048 ; VAR unk04c ; VAR unk050 ; VAR unk054 ; VAR unk058 ; VAR unk05c ; VAR 
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs :: flag
+fn flag(s: &TickState, bit: u32) -> bool {
+    s.flags & (1 << bit) != 0
+}
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m07.rs :: start_menu_tick
+fn start_menu_tick(s: &mut TickState, log: &mut dyn FnMut(&'static str)) {
+    if !s.enabled {
+        return;
+    }
+    if s.svc_present {
+        log("svc_update");
+        if s.flag19 && s.svc_ready {
+            log("svc_commit");
+            s.flags = (s.flags & !0x80000) | 0x10;
+        }
+    }
+    log("sub_update");
+    if s.state_ok {
+        return;
+    }
+    if flag(s, 16) {
+        if !s.tile_animating {
+            return;
+        }
+        if !s.tile_fa9_zero {
+            return;
+        }
+MATCHED KEYS: i:1000,i:16384,i:16386,i:32768,i:32770,i:49152,i:524288
+====================================================================================================
+VA 006843b0 sets=RA104 truth=PASS sandwich=0
+CANON src/f3staging/f3blk_00680000_o2.cpp :: FUN_006843b0
+TRACE: BLOCK #include <algorithm> namespace f3m_006843b0 ; SIG static __forceinline float Maximum(float a,float b) ; RET b>a?b:a ; ENDBLOCK ; CALL float __cdecl FUN_0047ca30(float,float) ; SIG static __forceinline float Alpha(float time,float low,float high) ; RET low<time&&time<high ? high : FUN_0047ca30(time,high) ; ENDBLOCK ; VAR DAT_00db7de8 ; VAR DAT_00dc0770 ; VAR DAT_00dfb5e8 ; VAR DAT_00e08dc8 ; TYPE struct Rand69 ; CALL unsigned int FUN_0086c4b0(int) ; ENDBLOCK ; CALL Rand69* __cdecl FUN_0044a2d0() ; CALL float __cdecl FUN_0047ca30(float a, float b) ; TYPE struct Tile ; CALL float FUN_00becf40(int trait) ; CALL void FUN_00bee190(int trait, float value, bool notify) ; ENDBLOCK ; VAR Clock ;
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000a/crates/fo3_gamebryo_core/src/reatk_b1_680000a/m01.rs :: menu_pulse
+fn menu_pulse(
+    tile_value: f32,
+    rand_raw: u32,
+    clock: f32,
+    half: f64,
+    angle_factor: f64,
+    angle_base: f64,
+    bounds_hi: f32,
+    clamp_other: &mut dyn FnMut(f32) -> f32,
+    log: &mut dyn FnMut(String),
+) {
+    // 正典: 周期・乱数・オフセット・角度は double で計算し、格納点でのみ float 化する。
+    // 大域定数 (half / angle_factor / angle_base) も double のまま受け取る。
+    let period = ((tile_value as f64) * 1000.0) as f32;
+    let random = (((rand_raw as f32) as f64) * 2.3283064365386963e-10) as f32;
+    let offset = ((random as f64) * (period as f64) - (period as f64) * half) as f32;
+    // 最大値の正典式 (b > a ? b : a): NaN 入力では NaN が返る
+    let time = if 0.0f32 > clock { 0.0 } else { clock };
+    let angle = (angle_base - ((time as f64 + offset as f64) / 1000.0) * angle_factor) as f32;
+    let alpha = if 0.0 < time && time < 1.0 {
+        1.0
+    } else {
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b111/crates/fo3_ui/src/nw_b111_core.rs :: b111_00640cf0_clear_name_and_tile
+fn b111_00640cf0_clear_name_and_tile(
+    name_cleared: &mut bool,
+    init_name: &mut dyn FnMut(),
+    ops: &mut Vec<(u32, f32, bool)>,
+) {
+    *name_cleared = true;
+    init_name();
+    ops.push((0x1005, -1.0, true));
+    ops.push((0x1008, -1.0, true));
+}
+MATCHED KEYS: i:4101,i:4104
+====================================================================================================
+VA 0068cc10 sets=RA104 truth=PASS sandwich=1
+CANON src/f3staging/f3blk_00680000_o2.cpp :: FUN_0068cc10
+TRACE: VAR Menu ; TYPE class Tile ; CALL public: virtual ~Tile() ; CALL float GetFloat(unsigned int id) ; CALL const char* GetString(unsigned int id) ; CALL void SetFloat(unsigned int id, float value, bool propagate) ; CALL void SetString(unsigned int id, const char* value, bool propagate) ; CALL Tile* ReadXML(const char* path) ; CALL Menu* GetMenu() ; ENDBLOCK ; TYPE class TileMenu : public Tile ; ENDBLOCK ; TYPE class Menu ; CALL public: virtual ~Menu() ; CALL virtual void v04() ; CALL virtual void v08() ; CALL virtual void v0c() ; CALL virtual void v10() ; CALL virtual void v14() ; CALL virtual void v18() ; CALL virtual void v1c() ; CALL virtual void v20() ; CALL virtual void v24() ; CALL virtua
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000b/crates/fo3_gamebryo_core/src/reatk_b1_680000b/m05.rs :: open_text_edit_68cc10
+fn open_text_edit_68cc10(
+    prev_present: bool,
+    menu_present: bool,
+    menu_has_tile: bool,
+    id_ok: bool,
+    root_float: f32,
+    _depth: f32,
+    _input_max: f32,
+    log: &mut Log,
+) -> bool {
+    if prev_present {
+        log.push("delete_prev");
+    }
+    log.push("read_xml");
+    if menu_present {
+        if id_ok {
+            log.push("set_tile");
+            if root_float == 6006.0 || root_float == 102.0 {
+                log.push("set_depth");
+            }
+            for name in ["set_title", "set_input", "set_max", "set_both", "set_enabled", "set_accept", "set_callback", "update", "finish"] {
+                log.push(name);
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/wv-b03/crates/fo3_gamebryo_core/src/vv82_b.rs :: parse_leaf_general
+fn parse_leaf_general(
+    general: &mut LeafGeneral,
+    reader: &mut dyn SptReader,
+    clear_records: &mut dyn FnMut(),
+    resize_records: &mut dyn FnMut(usize),
+    clean_name: &mut dyn FnMut(String) -> String,
+    apply_record: &mut dyn FnMut(usize, &LeafRecord),
+) {
+    let mut token = reader.read_int();
+    loop {
+        match token {
+            1009 => {
+                reader.read_int();
+                let count = reader.read_int();
+                clear_records();
+                resize_records(count as usize);
+                for i in 0..count as usize {
+                    let mut record = LeafRecord::default();
+                    reader.read_int();
+                    let mut sub = reader.read_int();
+                    loop {
+                        match sub {
+MATCHED KEYS: i:4007
+====================================================================================================
+VA 0068e980 sets=PASS240/RA104 truth=PASS sandwich=1
+CANON src/f3staging/f3blk_00680000_o2.cpp :: FUN_0068e980
+TRACE: BLOCK namespace F3VatsTargetSelection ; TYPE struct Position ; STMT float x,y,z ; ENDBLOCK ; TYPE struct Actor ; CALL virtual void unkV000() ; CALL virtual void unkV004() ; CALL virtual void unkV008() ; CALL virtual void unkV00c() ; CALL virtual void unkV010() ; CALL virtual void unkV014() ; CALL virtual void unkV018() ; CALL virtual void unkV01c() ; CALL virtual void unkV020() ; CALL virtual void unkV024() ; CALL virtual void unkV028() ; CALL virtual void unkV02c() ; CALL virtual void unkV030() ; CALL virtual void unkV034() ; CALL virtual void unkV038() ; CALL virtual void unkV03c() ; CALL virtual void unkV040() ; CALL virtual void unkV044() ; CALL virtual void unkV048() ; CALL virtual void
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs :: select_chance
+fn select_chance(t: &CycleTarget) -> Option<usize> {
+    if t.chances.is_empty() {
+        return None;
+    }
+    let mut chosen = 0usize;
+    if t.kind == 1 {
+        for (i, c) in t.chances.iter().enumerate() {
+            if c.hit_area == 1 {
+                chosen = i;
+            }
+        }
+    }
+    Some(chosen)
+}
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs :: cycle_target_by_heading
+fn cycle_target_by_heading(
+    targets: &[CycleTarget],
+    heading_deg: f32,
+    reverse: bool,
+    log: &mut dyn FnMut(&'static str),
+) -> Option<usize> {
+    // 正典: 冒頭で効果音を取得して鳴らす
+    log("sound_cycle");
+    let mut best = if reverse { -360.0f32 } else { 360.0f32 };
+    let mut chosen: Option<usize> = None;
+    for (i, t) in targets.iter().enumerate() {
+        let raw = heading_deg - t.bearing;
+        let angle = if raw > 180.0 { raw - 360.0 } else { raw };
+        if (!reverse && angle < best && angle > 0.0) || (reverse && angle > best && angle < 0.0) {
+            best = angle;
+            chosen = Some(i);
+            let _ = select_chance(t);
+        }
+    }
+    chosen
+}
+MATCHED KEYS: f32:0x43b40000,i:-360,i:360
+====================================================================================================
+VA 0068ed00 sets=RA104 truth=PASS sandwich=0
+CANON src/f3staging/f3blk_00680000_o2.cpp :: FUN_0068ed00
+TRACE: BLOCK namespace f3m_0068ed00 ; TYPE struct Process85 ; CALL virtual void v000() ; CALL virtual void v004() ; CALL virtual void v008() ; CALL virtual void v00c() ; CALL virtual void v010() ; CALL virtual void v014() ; CALL virtual void v018() ; CALL virtual void v01c() ; CALL virtual void v020() ; CALL virtual void v024() ; CALL virtual void v028() ; CALL virtual void v02c() ; CALL virtual void v030() ; CALL virtual void v034() ; CALL virtual void v038() ; CALL virtual void v03c() ; CALL virtual void v040() ; CALL virtual void v044() ; CALL virtual void v048() ; CALL virtual void v04c() ; CALL virtual void v050() ; CALL virtual void v054() ; CALL virtual void v058() ; CALL virtual void v05c()
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-680000c/crates/fo3_gamebryo_core/src/reatk_b1_680000c/m06.rs :: highlight_update
+fn highlight_update(
+    s: &mut HlState,
+    menu_present: bool,
+    force: bool,
+    mode: i32,
+    target: u32,
+    target_kind: i32,
+    target_entry_present: bool,
+    target_has_actor: bool,
+    busy: bool,
+    weapon_close: bool,
+    has_weapon: bool,
+    current_part: i32,
+    current_flag: bool,
+    part_value: &dyn Fn(i32) -> i32,
+    damage: f32,
+    limb_parts: &[i32],
+    log: &mut dyn FnMut(&'static str),
+) {
+    if !menu_present {
+        return;
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-780000/crates/fo3_combat/src/g1a.rs :: range_insert
+fn range_insert<H: RangeHost>(h: &mut H, s: &mut RangeInsert, child: u32, index: i32) {
+    if index != -1 {
+        let next_index = index + 1;
+        if index < 3 {
+            let start = s.starts[next_index as usize];
+            let limit = s.ends[index as usize] + 1;
+            if limit > start {
+                let child_index = s.data[start as usize];
+                range_insert(h, s, child_index, next_index);
+                s.starts[next_index as usize] = s.ends[index as usize] + 1;
+            }
+        }
+        h.append_value(s.ends[index as usize], child);
+        s.ends[index as usize] += 1;
+        if s.ends[index as usize] >= s.capacity_short as u32 {
+            h.grow(100);
+        }
+    }
+    for k in 0..4 {
+        let current = s.cursors[k];
+        let begin = s.starts[k];
+        let end = s.ends[k];
+MATCHED KEYS: c:appendvalue
+====================================================================================================
+VA 006bcc80 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/f3staging/f3blk_006a0000_o2.cpp :: ?FUN_006bcc80@Owner@Update6bcc80@@QAEXXZ
+TRACE: SIG void Owner::FUN_006bcc80() ; VAR actor ; ASN actor = source?source->FUN_006b6c70():0 ; IF(context->definition->First() || (!context->FUN_00402330() && !Enabled() && mode!=4 && mode!=1)) ; VAR result ; ASN result = FUN_006bc860(amount) ; ASN amount = result ; CALL Apply(actor,amount,-1) ; IF(kind==7 && amount<0.0f && actor->values.methods[3](&actor->values,16)<=1.0f) ; VAR other ; ASN other = target?target->FUN_006ad230():0 ; CALL actor->FUN_0071ac50(other,0.0f) ; ENDIF ; ENDIF ; IF(kind==54 && context->definition->Second()) ; IF(actor) ; VAR process ; ASN process = actor->process ; IF(process) ; ASN void (__thiscall* update)(Process*,float) = process->methods[0x1d2] ; CALL update(process
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m08.rs :: owner_update
+fn owner_update(state: &mut OwnerUpdate, events: &mut Events) {
+    let gate = state.def_first
+        || (state.context_count == 0 && !state.enabled && state.mode != 4 && state.mode != 1);
+    if gate {
+        ev(events, &format!("adjust:{}", state.amount));
+        ev(events, &format!("apply:{}:-1", state.amount));
+        if state.kind == 7 && state.amount < 0.0 {
+            if let Some(actor) = &state.actor {
+                if actor.values16 <= 1.0 {
+                    if let Some(other) = state.target {
+                        ev(events, &format!("apply_other:{other}:0"));
+                    }
+                }
+            }
+        }
+    }
+    if state.kind == 54 && state.def_second {
+        if let Some(actor) = &state.actor {
+            if actor.process {
+                ev(events, &format!("process_update:{}", state.amount));
+            }
+            if actor.is_player {
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b030/crates/fo3_physics/src/b030_mediator.rs :: init_from_source
+fn init_from_source(&mut self, source_id: u64, source: &dyn SpawnedSourceView, base_dtor: &mut dyn FnMut()) {
+        self.flag = 1;
+        base_dtor();
+        self.source_id = source_id;
+        self.result = source.second();
+    }
+MATCHED KEYS: c:second
+====================================================================================================
+VA 006d08a0 sets=MISMATCH truth=MISMATCH sandwich=1
+CANON src/f3staging/f3blk_006c0000_o2.cpp :: ?FUN_006d08a0@SaveMgr@@QAE_NPAUObjC@@_N@Z
+TRACE: SIG bool SaveMgr::FUN_006d08a0(ObjC* fileObject, bool restoreMode) ; ASN using namespace n6d08a0 ; ASN Session* self = (Session*)this ; ASN File* file = (File*)fileObject ; ASN FormIDMap* oldState5 ; VAR position5 ; ASN State* replacementState_2 = self->state ; VAR position ; ASN self->state = new State ; VAR finalName ; VAR writeName ; CALL n6d08a0::DAT_010799fc->FUN_006d4030(file, finalName) ; CALL n6d08a0::DAT_010799fc->FUN_006d4190(writeName, 260) ; CALL self->state->FUN_006d2fa0(n6d08a0::DAT_00e0eaa0, finalName, writeName) ; CALL n6d08a0::FUN_006cd5b0(file, &self->SaveLoadState(), 1) ; ASN State* oldState9 ; VAR restoring ; ASN restoring = self->FUN_006ce380(file) ; IF(!restoring && !re
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_save/src/file.rs :: read
+fn read(r: &mut ByteReader) -> Result<Self> {
+        let type_id = r.read_u32()?;
+        let data = r.read_section_raw()?.to_vec();
+        Ok(Self { type_id, data })
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: decode
+fn decode(data: &[u8]) -> Result<Self> {
+        let mut r = LoadBuffer::new(data);
+        let out = Self {
+            sound_form_id: r.read_u24be()?,
+        };
+        r.finish()?;
+        Ok(out)
+    }
+MATCHED KEYS: g:0x0106cdcc
+====================================================================================================
+VA 006d13c0 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/f3staging/f3blk_006c0000_o2.cpp :: ?FUN_006d13c0@Serialize6d13@f3m_006d13c0@@YAXPAUEngine@12@@Z
+TRACE: SIG void __cdecl FUN_006d13c0(Engine* engine) ; VAR value ; ASN value = DAT_0106cdcc->value ; CALL engine->FUN_006e1830(&value,4,0) ; CALL engine->FUN_006e17e0(DAT_0107a0d8->FUN_00b35640(),0) ; VAR pair ; ASN pair = DAT_0107a0d8->pair ; CALL engine->FUN_006e1830(&pair.first,4,0) ; CALL engine->FUN_006e1830(&pair.second,4,0) ; VAR result ; ASN result = DAT_0107a104->FUN_004e8880() ; IF(!result) ; ASN result = DAT_0107a104->fallback ; ENDIF ; CALL engine->FUN_006e17e0(result,0) ; VAR vector ; ASN vector = DAT_0107a104->vector ; CALL engine->FUN_006e1830(&vector,12,0) ; CALL FUN_00657ca0(engine)
+--CAL: /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: encode
+fn encode(&self) -> Result<Vec<u8>> {
+        Ok(Vec::new())
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: decode
+fn decode(data: &[u8]) -> Result<Self> {
+        let mut r = LoadBuffer::new(data);
+        let out = Self {
+            sound_form_id: r.read_u24be()?,
+        };
+        r.finish()?;
+        Ok(out)
+    }
+MATCHED KEYS: g:0x0106cdcc,g:0x0107a0d8
+====================================================================================================
+VA 006d1a30 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/f3staging/f3blk_006c0000_o2.cpp :: ?FUN_006d1a30@Write263@f3m_006d1a30@@YAXPAUStream263@12@@Z
+TRACE: SIG void __cdecl FUN_006d1a30(Stream263* stream) ; ASN Node263*head = DAT_0106cdcc->Head() ; VAR count ; ASN count = 0 ; VAR position ; ASN position = stream->FUN_006e16c0() ; FOR(Node263*node=head;node;) ; ASN Item263*item = node->item ; IF(item&&!item->Skip()) ; CALL stream->FUN_006e17e0(item,0) ; VAR value ; ASN value = item->value ; CALL stream->FUN_006e1830(&value,4,0) ; ASN ++count ; ENDIF ; ASN node = node->next ; ENDLOOP ; CALL stream->FUN_006e16e0(count,position)
+--CAL: /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: encode
+fn encode(&self) -> Result<Vec<u8>> {
+        Ok(Vec::new())
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/audit/port/branch-p12-save/crates/fo3_save/src/global_data.rs :: decode
+fn decode(data: &[u8]) -> Result<Self> {
+        let mut r = LoadBuffer::new(data);
+        let out = Self {
+            sound_form_id: r.read_u24be()?,
+        };
+        r.finish()?;
+        Ok(out)
+    }
+MATCHED KEYS: g:0x0106cdcc
+====================================================================================================
+VA 008330a0 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/gamebryo2.2/corelibs/nimain/console/nitransform_h_unit.cpp :: ?UpdateWorldLoc@NiAVObject@@QAEXXZ
+TRACE: SIG void NiAVObject::UpdateWorldLoc() (body from nitransform.inl @0x00a68bf0) ; IF(parent) ; IF((unsigned char)(flags >> 9) & 1) ; ASN world = parent->world ; ELSE ; ASN world = parent->world * local ; ENDIF ; ELSE ; ASN world = local ; ENDIF ; where NiTransform::operator* (nimatrix3.inl @0x0062C250) expands to: VAR result ; ASN result.scale = scale * other.scale ; ASN result.rotation = rotation * other.rotation ; ASN result.translation = translation + NiPosData::ComputePositionAtTime(scale, rotation * other.translation) ; RET result
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_gamebryo_core/src/lib.rs :: compose
+fn compose(&self, local: &NiTransform) -> NiTransform {
+        let rotation = self.rotation * local.rotation;
+        let scale = self.scale * local.scale;
+        let translation = self.rotation * (local.translation * self.scale) + self.translation;
+
+        NiTransform {
+            rotation,
+            translation,
+            scale,
+        }
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b047/crates/fo3_gamebryo_core/src/b047_bool_interp.rs :: finalize_bool_value
+fn finalize_bool_value(&mut self) {
+        if let Some(data) = &self.data {
+            let (keys, num_keys, request_type, _key_size) = data.compute_position_at_time();
+            if num_keys == 0 {
+                self.data = None;
+                self.bool_value = INVALID_BOOL_VALUE;
+            } else {
+                let first_value = keys[0].value;
+                let mut constant = false;
+                if num_keys == 1 {
+                    constant = true;
+                } else if request_type == 1 || request_type == 5 {
+                    constant = true;
+                    let mut i = 1;
+                    while constant && i < num_keys {
+                        if keys[i as usize].value != first_value {
+                            constant = false;
+                        }
+                        i += 1;
+                    }
+                }
+                if constant {
+MATCHED KEYS: c:computepositionattime
+====================================================================================================
+VA 008b63b0 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/gamebryo2.2/corelibs/nianimation/nicolordata.cpp :: ?LoadFromStream@FUN_00a3d410_cls@@QAEXPAUS_a3d410_Stream@@@Z
+TRACE: SIG: void FUN_00a3d410_cls::LoadFromStream(S_a3d410_Stream* pStream); CALL: FUN_00a89af0(pStream) base load; CALL: S_a3d410_Load(pStream, n) (count into unk8); IF(n > 0) { CALL: S_a3d410_Load(pStream, unk10) (type); CALL: DAT_011f3a98[unk10](pStream, unkc, n) (per-type key load dispatch) }
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs :: read
+fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Self::load_binary(reader)
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b050/crates/fo3_gamebryo_core/src/b050_matrix3_eigen.rs :: stream_load_order
+fn stream_load_order() {
+        let mut m = Matrix3Entries::default();
+        let mut values = (1..=9).map(|v| v as f32);
+        m.load_from_stream(&mut || values.next().unwrap());
+        assert_eq!(m.entries[0], [1.0, 2.0, 3.0]);
+        assert_eq!(m.entries[2], [7.0, 8.0, 9.0]);
+    }
+MATCHED KEYS: c:loadfromstream
+====================================================================================================
+VA 008b7450 sets=PASS240 truth=PASS sandwich=0
+CANON src/gamebryo2.2/corelibs/nianimation/nicolorinterpolator.cpp :: ?FUN_00a48990@FUN_00a48990_StandIn@fnv_00a48990@@QAEXAAUNiStream@2@@Z
+TRACE: SIG: void FUN_00a48990_StandIn::FUN_00a48990(NiStream& kStream) (LoadBinary); CALL: NiKeyBasedInterpolator_LoadBinary_Helper::LoadBinary(kStream); CALL: NiColorA_Helper LoadBinary(kStream) on &m_kColorValue (16 bytes); ASN: m_spColorData = (NiColorData*)kStream.DeserializeObject() (resolved refcounted pointer)
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_nif/src/blocks/particles.rs :: read
+fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Self::load_binary(reader)
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b058/crates/fo3_gamebryo_core/src/b058_point3_interp.rs :: load_binary
+fn load_binary(stream: &mut dyn Point3Stream, slot: &mut Option<SharedRef>) {
+    stream.load_base();
+    stream.load_value();
+    let new_obj = stream.deserialize_object();
+    let same = match (&*slot, &new_obj) {
+        (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+        (None, None) => true,
+        _ => false,
+    };
+    if !same {
+        if let Some(old) = slot.take() {
+            old.borrow_mut().dec_ref();
+        }
+        *slot = new_obj;
+        if let Some(n) = &*slot {
+            n.borrow_mut().inc_ref();
+        }
+    }
+}
+MATCHED KEYS: c:deserializeobject
+====================================================================================================
+VA 008c19c0 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/gamebryo2.2/corelibs/nianimation/nisequence.cpp :: ?AddSeq@AHSeqOwner@@QAEIPBDPAUS_00a47ae0_Rc@@@Z
+TRACE: SIG unsigned int AHSeqOwner::AddSeq(const char* pcName, S_00a47ae0_Rc* pkSeq) ; VAR uiIndex ; ASN uiIndex = m_kNames.GetSize() ; VAR uiLen ; ASN uiLen = strlen(pcName) + 1 ; ASN char* pcCopy = (char*)FUN_00aa1070(uiLen) ; CALL FUN_00aa1070(uiLen) ; STMT strcpy_s(pcCopy, uiLen, pcName) ; CALL m_kNames.SetAtGrow(uiIndex, (char*)pcCopy) ; CALL m_kSeqs.SetAtGrow(uiIndex, pkSeq) ; RET uiIndex
+--CAL: /home/hatch/workspace/openfallout3/audit/port/branch-p12-anim/crates/fo3_render/src/sequence.rs :: add_track
+fn add_track(&mut self, track: SequenceTrack) -> usize {
+        let idx = self.tracks.len();
+        self.tracks.push(track);
+        idx
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_agd.rs :: viewer_strings
+fn viewer_strings(&self) -> Vec<String> {
+        vec![
+            format!("        m_uiDataBlockSize = {}", self.size),
+            format!("        m_pucDataBlock = {}", self.block_label),
+        ]
+    }
+MATCHED KEYS: c:getsize
+====================================================================================================
+VA 008ef910 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/f3staging/f3blk_008e0000_o2.cpp :: FUN_008ef910 (bhkCharacterController_StandIn)
+TRACE: SIG void bhkCharacterController_StandIn::FUN_008ef910(float a_fTime) ; IF(QProjectile() && spShapePhantom) ; VAR collector ; VAR lcInput ; VAR kStart ; CALL FUN_008ea1f0(kStart) ; ASN lcInput.m_to.setAddMul4(kStart, OutVelocity, a_fTime) ; CALL spShapePhantom->FUN_00568600(kStart, lcInput, collector, 0) ; IF(collector.hasHit()) ; CALL collector.FUN_00cabad0() ; FOR(int i = 0;i < collector.getHits().getSize();++i) ; CALL listener.contactPointAddedCallback(collector.getHits()[i]) ; ENDLOOP ; ENDIF ; CALL FUN_008ea270(lcInput.m_to) ; ELSE ; VAR kStart ; CALL FUN_008ea1f0(kStart) ; VAR kEnd ; CALL kEnd.setAddMul4(kStart, OutVelocity, a_fTime) ; CALL FUN_008ea270(kEnd) ; ENDIF
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_physics/src/rapier/character.rs :: step_move
+fn step_move(
+        &mut self,
+        dt: f32,
+        desired_translation: Vec3,
+        bodies: &RigidBodySet,
+        colliders: &ColliderSet,
+        queries: &QueryPipeline,
+    ) -> CharacterState {
+        let char_shape = self.shape();
+        let char_pos = self.isometry();
+        let desired_vec = Vector3::new(
+            desired_translation.x,
+            desired_translation.y,
+            desired_translation.z,
+        );
+
+        let filter = QueryFilter::default().groups(InteractionGroups::all());
+
+        let movement = self.kcc.move_shape(
+            dt,
+            bodies,
+            colliders,
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b039/crates/fo3_gamebryo_core/src/b039_agd.rs :: viewer_strings
+fn viewer_strings(&self) -> Vec<String> {
+        vec![
+            format!("        m_uiDataBlockSize = {}", self.size),
+            format!("        m_pucDataBlock = {}", self.block_label),
+        ]
+    }
+MATCHED KEYS: c:getsize
+====================================================================================================
+VA 00aa7740 sets=MISMATCH truth=MISMATCH sandwich=1
+CANON src/f3staging/f3blk_00aa0000_o2.cpp :: FUN_00aa7740
+TRACE: SIG bool IniFile::FUN_00aa7740(Setting* s) ; VAR f ; ASN f.result = false ; IF(s->unk08) ; ASN f.opened = (unk108 == 0) ; IF(f.opened) ; CALL Open(1) ; IF(unk108) ; VAR section[0x40] ; VAR key[0x40] ; VAR buf[0x100] ; VAR v[4] ; VAR type ; ASN type = FUN_00a9d930(s->unk08) ; CALL FUN_00aa73e0(s, section) ; CALL FUN_00aa7420(s, key) ; SWITCH switch (type) { ; CASE case 6: { ; VAR out[0x400] ; IF(strcmp(section, "LANGUAGE") == 0) ; VAR tmp[0x400] ; CALL GetPrivateProfileStringA("General", "sLanguage", DAT_0106cb94, tmp, 0x100, szIniPath) ; CALL FUN_00401e50(section, tmp) ; CALL GetPrivateProfileStringA(section, key, (char*)s->unk04, out, 0x100, szIniPath) ; CALL s->SetString(out) ; BREAK ; CAS
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_ui/src/ini.rs :: get_string
+fn get_string(&self, section: &str, key: &str) -> Option<&str> {
+        let (s, k) = (section.to_ascii_lowercase(), key.to_ascii_lowercase());
+        self.entries
+            .iter()
+            .find(|(es, ek, _)| *es == s && *ek == k)
+            .map(|(_, _, v)| v.as_str())
+    }
+--ANCHOR: /home/hatch/workspace/openfallout3/audit/port/branch-G043/port-rest/fo3_ui/src/ini.rs :: parse_and_lookup_case_insensitive
+fn parse_and_lookup_case_insensitive() {
+        let doc = IniDocument::parse_str(SAMPLE);
+        assert_eq!(doc.get_string("display", "isize w"), Some("1280"));
+        assert_eq!(doc.get_i32("Display", "iSize W", 0), 1280);
+        assert_eq!(doc.get_f32("Display", "fDefaultFOV", 0.0), 75.0);
+        assert!(doc.get_bool("General", "bLoadDebugInformation", false));
+        assert_eq!(doc.key_count(), 8);
+    }
+MATCHED KEYS: s:General
+====================================================================================================
+VA 00acd7d0 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/gamebryo2.2/corelibs/niparticle/nipsyscollidermanager.cpp :: ?UpdateItems@FUN_00c2d300_cls@@QAEXMPAUData@@@Z
+TRACE: SIG void FUN_00c2d300_cls::UpdateItems(float t, Data* d) ; VAR pCtl ; ASN Ctl* pCtl = m_pCtl ; IF(pCtl && d->m_usElementCount > 0) ; CALL pCtl->Begin() ; FOR(unsigned short usIndex = 0; usIndex < d->m_usElementCount; usIndex++) ; VAR a ; ASN float a = m_pSharedOwner->m_fPoint3Value ; VAR fResult ; ASN float fResult = t ; ASN pCtl = m_pCtl ; VAR p ; ASN Res* p = 0 ; IF(pCtl) ; ASN p = pCtl->Get(a, &fResult, d, usIndex) ; IF(p) ; CALL p->Apply(t, d, usIndex) ; ELSE ; ASN fResult = a ; ASN d->m_pItems[usIndex].f[5] = fResult
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs :: update
+fn update(&mut self, dt: f32) {
+        if dt <= 0.0 {
+            return;
+        }
+        // 正典のシステム更新: 空だったかの記録、巻き戻し/蓄積でのリセット、
+        // 初回時刻の確定を修飾子パイプラインの前に行う。
+        let was_empty = self.particles.is_empty();
+        let new_time = self.time + dt;
+        if self.has_accumulation || self.last_time > new_time {
+            self.reset_on_loop();
+            self.has_accumulation = false;
+        }
+        if self.last_time == -f32::MAX {
+            self.last_time = new_time;
+        }
+        self.time = new_time;
+        let t = self.time;
+        let def = &self.def;
+
+        // 1) 加齢と AgeDeath (ORDER_KILLOLDPARTICLES)
+        let mut spawned_children: Vec<Particle> = Vec::new();
+        let mut i = 0;
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b042/crates/fo3_gamebryo_core/src/b042_collider.rs :: update_items_fallback
+fn update_items_fallback() {
+        let manager = ColliderManager {
+            has_controller: true,
+            shared_owner_value: 2.5,
+            ..Default::default()
+        };
+        let mut data = ParticleData {
+            element_count: 1,
+            items: vec![[0.0; 8]],
+        };
+        let mut began = false;
+        manager.update_items(
+            1.0,
+            &mut data,
+            &mut || began = true,
+            &mut |_, _, _| None,
+            &mut |_, _| panic!("apply should not run"),
+        );
+        assert!(began);
+        assert_eq!(data.items[0][5], 2.5);
+    }
+MATCHED KEYS: c:updateitems
+====================================================================================================
+VA 00acf470 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/gamebryo2.2/corelibs/niparticle/nipsysagedeathmodifier.cpp :: ?UpdateAges@AgeDeath@@QAEXMPAUParticleSystem@@@Z
+TRACE: SIG void AgeDeath::UpdateAges(float time, ParticleSystem* particles) ; IF(spawnOnDeath && spawn) ; ASN unsigned short info = particles->count ; WHILE(info > 0) ; ASN unsigned short index = info - 1 ; VAR age ; ASN ParticleInfo* age = &particles->info[index] ; ASN float r ; ASN r = time - age->lastUpdate + age->age ; ASN age->age = r ; IF(age->lifespan < r) ; CALL spawn->SpawnChildParticles(time, age->lifespan + time - r, index, system) ; CALL particles->SetParticleCount(index) ; ASN --info ; ELSE ; ASN unsigned short info = particles->count ; WHILE(info > 0) ; ASN unsigned short index = info - 1 ; VAR age ; ASN ParticleInfo* age = &particles->info[index] ; VAR r ; ASN float r = time - age->l
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs :: update
+fn update(&mut self, dt: f32) {
+        if dt <= 0.0 {
+            return;
+        }
+        // 正典のシステム更新: 空だったかの記録、巻き戻し/蓄積でのリセット、
+        // 初回時刻の確定を修飾子パイプラインの前に行う。
+        let was_empty = self.particles.is_empty();
+        let new_time = self.time + dt;
+        if self.has_accumulation || self.last_time > new_time {
+            self.reset_on_loop();
+            self.has_accumulation = false;
+        }
+        if self.last_time == -f32::MAX {
+            self.last_time = new_time;
+        }
+        self.time = new_time;
+        let t = self.time;
+        let def = &self.def;
+
+        // 1) 加齢と AgeDeath (ORDER_KILLOLDPARTICLES)
+        let mut spawned_children: Vec<Particle> = Vec::new();
+        let mut i = 0;
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b045/crates/fo3_gamebryo_core/src/b045_age_death.rs :: update_ages
+fn update_ages(
+    time: f32,
+    particles: &mut AgeParticleSystem,
+    spawn_on_death: bool,
+    has_spawn: bool,
+) {
+    if spawn_on_death && has_spawn {
+        let mut info = particles.info.len() as u16;
+        while info > 0 {
+            let index = info - 1;
+            let age = &mut particles.info[index as usize];
+            let r = time - age.last_update + age.age;
+            age.age = r;
+            if age.lifespan < r {
+                let child_time = age.lifespan + time - r;
+                particles.spawn_calls.push((time, child_time, index));
+                particles.set_particle_count(index);
+            }
+            info -= 1;
+        }
+    } else {
+        let mut info = particles.info.len() as u16;
+MATCHED KEYS: c:setparticlecount
+====================================================================================================
+VA 00ad1cf0 sets=MISMATCH truth=MISMATCH sandwich=0
+CANON src/gamebryo2.2/corelibs/niparticle/nipsyscollider.cpp :: ?FUN_00c32490@FUN_00c32490_shell@@QAEXMPAVNiPSysData@@I@Z
+TRACE: SIG void FUN_00c32490_shell::FUN_00c32490(float fTime, NiPSysData* pkData, unsigned int uiIndex) ; ASN pkData->m_pkVertex[(unsigned short)uiIndex] = m_kCollisionPosition ; IF(m_bSpawnOnCollision && m_pSpawnModifier) ; CALL m_pSpawnModifier->SpawnChildParticles(fTime, m_fSpawnRate, uiIndex, m_pColliderManager->m_pUserData) ; IF(m_bDieOnCollision) ; CALL pkData->SetParticleCount(uiIndex)
+--CAL: /home/hatch/workspace/openfallout3/vm-drafts/BASE/crates/fo3_render/src/particles.rs :: update
+fn update(&mut self, dt: f32) {
+        if dt <= 0.0 {
+            return;
+        }
+        // 正典のシステム更新: 空だったかの記録、巻き戻し/蓄積でのリセット、
+        // 初回時刻の確定を修飾子パイプラインの前に行う。
+        let was_empty = self.particles.is_empty();
+        let new_time = self.time + dt;
+        if self.has_accumulation || self.last_time > new_time {
+            self.reset_on_loop();
+            self.has_accumulation = false;
+        }
+        if self.last_time == -f32::MAX {
+            self.last_time = new_time;
+        }
+        self.time = new_time;
+        let t = self.time;
+        let def = &self.def;
+
+        // 1) 加齢と AgeDeath (ORDER_KILLOLDPARTICLES)
+        let mut spawned_children: Vec<Particle> = Vec::new();
+        let mut i = 0;
+--ANCHOR: /home/hatch/workspace/openfallout3/vm-drafts/b045/crates/fo3_gamebryo_core/src/b045_age_death.rs :: update_ages
+fn update_ages(
+    time: f32,
+    particles: &mut AgeParticleSystem,
+    spawn_on_death: bool,
+    has_spawn: bool,
+) {
+    if spawn_on_death && has_spawn {
+        let mut info = particles.info.len() as u16;
+        while info > 0 {
+            let index = info - 1;
+            let age = &mut particles.info[index as usize];
+            let r = time - age.last_update + age.age;
+            age.age = r;
+            if age.lifespan < r {
+                let child_time = age.lifespan + time - r;
+                particles.spawn_calls.push((time, child_time, index));
+                particles.set_particle_count(index);
+            }
+            info -= 1;
+        }
+    } else {
+        let mut info = particles.info.len() as u16;
+MATCHED KEYS: c:setparticlecount

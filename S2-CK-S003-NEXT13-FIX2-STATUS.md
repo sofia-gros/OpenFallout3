@@ -1,0 +1,21 @@
+# S2-CK-S003-NEXT13-FIX2 — VM cargo check lane
+
+- Started: 2026-12-05 07:02 JST
+- Target: PC worktree A:\Project\openfo3-s2-w01, branch port/s2-w01
+- Named commit: 86915888fb0fa559f27ba8341582382bfeeaf7e9
+- Crate: fo3_esm
+- Scratch: ~/workspace/openfallout3/step2-scratch-ck-next13-fix2/
+- Commit verification: PC HEAD = 86915888fb0fa559f27ba8341582382bfeeaf7e9 (exact match), branch port/s2-w01, cat-file type commit.
+- PC archive: A:\tmp\ck-next13-fix2.tar, size 10403840 bytes, SHA-256 (PC) 96D51FA6C9D1859EA00EFDD6A0B71F4A04B71CC2F75ABA4331E657F013235767
+- Transfer: scp EXIT=0, VM size 10403840 bytes, SHA-256 (VM) 96d51fa6c9d1859ea00efdd6a0b71f4a04b71cc2f75aba4331e657f013235767 — MATCHES PC hash. Extracted after transfer completion.
+- Toolchain: cargo 1.99.1 / rustc 1.99.1 (rustup toolchain dir on PATH).
+- CHECK: **CHECK-PASS** — `cargo check -p fo3_esm` under flock (CARGO_BUILD_JOBS=2, private CARGO_TARGET_DIR=scratch/target), exit 0, finished in 20.57s. Only 2 warnings, no errors:
+  - unused import `Read` — crates/fo3_esm/src/records/image_space.rs:32
+  - variable does not need to be mutable — crates/fo3_esm/src/records/dial.rs:471
+- TEST: **PASS** — `cargo test -p fo3_esm round_up_float` exit 0: 2 passed / 0 failed (73 filtered out in lib suite; all other test binaries 0 matching):
+  - plugin_file::tests::round_up_float_zero_result_is_positive_zero … ok
+  - plugin_file::tests::round_up_float_neighbouring_cases … ok
+- Logs: step2-scratch-ck-next13-fix2/check.log, step2-scratch-ck-next13-fix2/test.log
+- No ledger row flipped. No pushes / no GitHub writes.
+- Status: DONE
+- Owner pre-authorization noted (git/build/test on project worktrees, local only, no pushes).

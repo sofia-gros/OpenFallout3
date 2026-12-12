@@ -1,0 +1,109 @@
+BUILDDRV src_f3staging_f3blk_00560000_o2_cpp
+driver2_calib_src_f3staging_f3blk_00560000_o2_cpp.cpp
+CEXIT_src_f3staging_f3blk_00560000_o2_cpp=0
+LEXIT_src_f3staging_f3blk_00560000_o2_cpp=0
+BUILDDRV src_f3staging_f3blk_005a0000_o2_cpp
+driver2_calib_src_f3staging_f3blk_005a0000_o2_cpp.cpp
+CEXIT_src_f3staging_f3blk_005a0000_o2_cpp=0
+LEXIT_src_f3staging_f3blk_005a0000_o2_cpp=0
+BUILDDRV src_f3staging_f3blk_00600000_o2_2_cpp
+driver2_calib_src_f3staging_f3blk_00600000_o2_2_cpp.cpp
+CEXIT_src_f3staging_f3blk_00600000_o2_2_cpp=0
+LEXIT_src_f3staging_f3blk_00600000_o2_2_cpp=0
+BUILDDRV src_f3staging_f3blk_006c0000_o2_cpp
+driver2_calib_src_f3staging_f3blk_006c0000_o2_cpp.cpp
+CEXIT_src_f3staging_f3blk_006c0000_o2_cpp=0
+LEXIT_src_f3staging_f3blk_006c0000_o2_cpp=0
+BUILDDRV src_f3staging_f3blk_007a0000_o2_cpp
+driver2_calib_src_f3staging_f3blk_007a0000_o2_cpp.cpp
+CEXIT_src_f3staging_f3blk_007a0000_o2_cpp=0
+LEXIT_src_f3staging_f3blk_007a0000_o2_cpp=0
+BUILDDRV src_f3staging_f3blk_00a40000_o2_cpp
+driver2_calib_src_f3staging_f3blk_00a40000_o2_cpp.cpp
+CEXIT_src_f3staging_f3blk_00a40000_o2_cpp=0
+LEXIT_src_f3staging_f3blk_00a40000_o2_cpp=0
+BUILDDRV src_f3twins_small_11060551_29_cpp
+driver2_calib_src_f3twins_small_11060551_29_cpp.cpp
+CEXIT_src_f3twins_small_11060551_29_cpp=0
+LEXIT_src_f3twins_small_11060551_29_cpp=0
+BUILDDRV src_f3twins_small_11060552_44_cpp
+driver2_calib_src_f3twins_small_11060552_44_cpp.cpp
+CEXIT_src_f3twins_small_11060552_44_cpp=0
+LEXIT_src_f3twins_small_11060552_44_cpp=0
+BUILDDRV src_f3twins_small_11060552_45_cpp
+driver2_calib_src_f3twins_small_11060552_45_cpp.cpp
+CEXIT_src_f3twins_small_11060552_45_cpp=0
+LEXIT_src_f3twins_small_11060552_45_cpp=0
+BUILDDRV src_f3twins_small_11060552_50_cpp
+driver2_calib_src_f3twins_small_11060552_50_cpp.cpp
+CEXIT_src_f3twins_small_11060552_50_cpp=0
+LEXIT_src_f3twins_small_11060552_50_cpp=0
+BUILDDRV src_gamebryo2_2_corelibs_nianimation_nibsplinefloatinterpolator_cpp
+driver2_calib_src_gamebryo2_2_corelibs_nianimation_nibsplinefloatinterpolator_cpp.cpp
+CEXIT_src_gamebryo2_2_corelibs_nianimation_nibsplinefloatinterpolator_cpp=0
+LEXIT_src_gamebryo2_2_corelibs_nianimation_nibsplinefloatinterpolator_cpp=0
+BUILDDRV src_gamebryo2_2_corelibs_nimain_nicullingproperty_cpp
+driver2_calib_src_gamebryo2_2_corelibs_nimain_nicullingproperty_cpp.cpp
+CEXIT_src_gamebryo2_2_corelibs_nimain_nicullingproperty_cpp=0
+LEXIT_src_gamebryo2_2_corelibs_nimain_nicullingproperty_cpp=0
+BUILDDRV src_havok_common_base_memory_system_hkmemorysystem_cpp
+driver2_calib_src_havok_common_base_memory_system_hkmemorysystem_cpp.cpp
+CEXIT_src_havok_common_base_memory_system_hkmemorysystem_cpp=0
+LEXIT_src_havok_common_base_memory_system_hkmemorysystem_cpp=0
+BUILDDRV src_havok_physics_dynamics_constraint_bilateral_pointtoplane_hkppointtoplaneconstraintdata_cpp
+driver2_calib_src_havok_physics_dynamics_constraint_bilateral_pointtoplane_hkppointtoplaneconstraintdata_cpp.cpp
+CEXIT_src_havok_physics_dynamics_constraint_bilateral_pointtoplane_hkppointtoplaneconstraintdata_cpp=0
+LEXIT_src_havok_physics_dynamics_constraint_bilateral_pointtoplane_hkppointtoplaneconstraintdata_cpp=0
+BUILDDRV src_havok_physics_dynamics_constraint_pulley_hkppulleyconstraintdata_cpp
+driver2_calib_src_havok_physics_dynamics_constraint_pulley_hkppulleyconstraintdata_cpp.cpp
+CEXIT_src_havok_physics_dynamics_constraint_pulley_hkppulleyconstraintdata_cpp=0
+LEXIT_src_havok_physics_dynamics_constraint_pulley_hkppulleyconstraintdata_cpp=0
+BUILDDRV src_staging_blk_00a40000_o2_cpp
+driver2_calib_src_staging_blk_00a40000_o2_cpp.cpp
+CEXIT_src_staging_blk_00a40000_o2_cpp=0
+LEXIT_src_staging_blk_00a40000_o2_cpp=0
+BUILDDRV src_staging_blk_00ba0000_o2_cpp
+driver2_calib_src_staging_blk_00ba0000_o2_cpp.cpp
+CEXIT_src_staging_blk_00ba0000_o2_cpp=0
+LEXIT_src_staging_blk_00ba0000_o2_cpp=0
+BUILDDRV src_staging_blk_00c80000_o2_cpp
+driver2_calib_src_staging_blk_00c80000_o2_cpp.cpp
+CEXIT_src_staging_blk_00c80000_o2_cpp=0
+LEXIT_src_staging_blk_00c80000_o2_cpp=0
+BUILDDRV src_staging_blk_00e40000_o2_cpp
+driver2_calib_src_staging_blk_00e40000_o2_cpp.cpp
+CEXIT_src_staging_blk_00e40000_o2_cpp=0
+driver2_calib_src_staging_blk_00e40000_o2_cpp.obj : error LNK2019: unresolved external symbol "unsigned int __cdecl FUN_00e48470(unsigned int)" (?FUN_00e48470@@YAII@Z) referenced in function "int __cdecl wrap_00e48470(struct CaseDef *,struct CallRes *)" (?wrap_00e48470@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+drivers\driver2_calib_src_staging_blk_00e40000_o2_cpp.exe : fatal error LNK1120: 1 unresolved externals
+LEXIT_src_staging_blk_00e40000_o2_cpp=1120
+BUILDDRV_M src_f3staging_f3blk_00540000_o2_cpp
+driver_m_src_f3staging_f3blk_00540000_o2_cpp.cpp
+CEXIT_M_src_f3staging_f3blk_00540000_o2_cpp=0
+driver_m_src_f3staging_f3blk_00540000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: virtual bool __thiscall FUN_0054a8d0_This::FUN_0054a8d0(void)" (?FUN_0054a8d0@FUN_0054a8d0_This@@UAE_NXZ) referenced in function "int __cdecl call_target(struct CaseDef *,struct CallRes *)" (?call_target@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+drivers_m\driver_m_src_f3staging_f3blk_00540000_o2_cpp.exe : fatal error LNK1120: 1 unresolved externals
+LEXIT_M_src_f3staging_f3blk_00540000_o2_cpp=1120
+BUILDDRV_M src_f3staging_f3blk_00560000_o2_cpp
+driver_m_src_f3staging_f3blk_00560000_o2_cpp.cpp
+CEXIT_M_src_f3staging_f3blk_00560000_o2_cpp=0
+driver_m_src_f3staging_f3blk_00560000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: virtual int __thiscall FUN_00568660_Holder::FUN_00568660(void)" (?FUN_00568660@FUN_00568660_Holder@@UAEHXZ) referenced in function "int __cdecl call_target(struct CaseDef *,struct CallRes *)" (?call_target@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+drivers_m\driver_m_src_f3staging_f3blk_00560000_o2_cpp.exe : fatal error LNK1120: 1 unresolved externals
+LEXIT_M_src_f3staging_f3blk_00560000_o2_cpp=1120
+BUILDDRV_M src_f3staging_f3blk_005a0000_o2_cpp
+driver_m_src_f3staging_f3blk_005a0000_o2_cpp.cpp
+CEXIT_M_src_f3staging_f3blk_005a0000_o2_cpp=0
+driver_m_src_f3staging_f3blk_005a0000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: __thiscall XZ::QAE::f3m_005ab260::FUN_005ab260::FUN_005ab260(void)" (??0FUN_005ab260@f3m_005ab260@QAE@XZ@@QAE@XZ) referenced in function "void __cdecl do_m005ab260(struct CaseDef *,struct CallRes *)" (?do_m005ab260@@YAXPAUCaseDef@@PAUCallRes@@@Z)
+driver_m_src_f3staging_f3blk_005a0000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: virtual void __thiscall FUN_005ad730_Owner::FUN_005ad730(int)" (?FUN_005ad730@FUN_005ad730_Owner@@UAEXH@Z) referenced in function "int __cdecl call_target(struct CaseDef *,struct CallRes *)" (?call_target@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+driver_m_src_f3staging_f3blk_005a0000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: virtual int __thiscall FUN_005ad6e0_owner::FUN_005ad6e0(void)" (?FUN_005ad6e0@FUN_005ad6e0_owner@@UAEHXZ) referenced in function "int __cdecl call_target(struct CaseDef *,struct CallRes *)" (?call_target@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+driver_m_src_f3staging_f3blk_005a0000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: virtual int __thiscall FUN_005ad6d0_Owner::FUN_005ad6d0(void)" (?FUN_005ad6d0@FUN_005ad6d0_Owner@@UAEHXZ) referenced in function "int __cdecl call_target(struct CaseDef *,struct CallRes *)" (?call_target@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+driver_m_src_f3staging_f3blk_005a0000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: virtual int __thiscall FUN_005ad6c0_T::FUN_005ad6c0(void)" (?FUN_005ad6c0@FUN_005ad6c0_T@@UAEHXZ) referenced in function "int __cdecl call_target(struct CaseDef *,struct CallRes *)" (?call_target@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+driver_m_src_f3staging_f3blk_005a0000_o2_cpp.obj : error LNK2019: unresolved external symbol "public: virtual int __thiscall FUN_005a50f0_Owner::FUN_005a50f0(void)" (?FUN_005a50f0@FUN_005a50f0_Owner@@UAEHXZ) referenced in function "int __cdecl call_target(struct CaseDef *,struct CallRes *)" (?call_target@@YAHPAUCaseDef@@PAUCallRes@@@Z)
+drivers_m\driver_m_src_f3staging_f3blk_005a0000_o2_cpp.exe : fatal error LNK1120: 6 unresolved externals
+LEXIT_M_src_f3staging_f3blk_005a0000_o2_cpp=1120
+BUILDDRV_M src_f3staging_f3blk_007a0000_o2_cpp
+driver_m_src_f3staging_f3blk_007a0000_o2_cpp.cpp
+CEXIT_M_src_f3staging_f3blk_007a0000_o2_cpp=0
+LEXIT_M_src_f3staging_f3blk_007a0000_o2_cpp=0
+BUILDDRV_M src_staging_blk_00c80000_o2_cpp
+driver_m_src_staging_blk_00c80000_o2_cpp.cpp
+CEXIT_M_src_staging_blk_00c80000_o2_cpp=0
+LEXIT_M_src_staging_blk_00c80000_o2_cpp=0

@@ -1,0 +1,16 @@
+# S2-BATCH-55 STATUS
+- Started: 2026-12-05 07:30 JST
+- Target: PC worktree A:\Project\openfo3-s2-w01, branch port/s2-w01, crate fo3_esm, HEAD gate abf6f5d402b35deb00ba43fdf8f43a8177104fcd
+- Flip list: 24 rows in ledger-S003.tsv (exclude 0044b3b0)
+- HEAD gate: PASS — HEAD=abf6f5d402b35deb00ba43fdf8f43a8177104fcd, branch port/s2-w01, tree clean (git status --porcelain empty)
+- Ledger pre-count: 335 合格; all 24 flip rows currently 関数がない未実装 (none already 合格); excluded 0044b3b0 also unflipped
+- RA gate: grep UNPROVEN over S2-RA-S003-NEXT14-STATUS.md = 0 hits; RA verdict 24 PASS / 1 NOT-PASS (0044b3b0 only, excluded)
+- Telemetry pre-run: GPU 37C, 0% util, 1079/8188 MiB; RAM available 23801 MB, committed 36.7%; C: free 32.4 GB (>=30), A: free 108.9 GB (>=30)
+- cargo check -p fo3_esm: PASS (Finished dev in 1.54s; 2 lib warnings + 1 manifest unused-dep warning, no errors)
+- Telemetry mid-run: GPU 36.7C, 0% util, 1079/8188 MiB; RAM available 23681 MB
+- cargo test -p fo3_esm: FULL PASS — 127 passed / 0 failed total (unit 90 incl. 15 destructible::tests, integration 9+1+6+8+5+6+2=37, doc 0). Baseline 112 + NEXT14's 15 = 127, matches.
+- FLIP DONE: 24 rows set to 合格 in ledger-S003.tsv; post-flip ledger-S003 合格 count = 359 (pre 335, +24 exactly). Excluded 0044b3b0 remains 関数がない未実装 (not flipped).
+- Flip list (24): 0044a290, 0044a330, 0044a380, 0044a490, 0044a4e0, 0044a520, 0044a570, 0044a5e0, 0044a7b0, 0044adf0, 0044ae70, 0044af40, 0044afd0, 0044b000, 0044b010, 0044b290, 0044b6a0, 0044b740, 0044b810, 0044bd90, 0044be10, 0044be90, 0044c090, 0044cef0
+- Ledger pre/post counts (this ledger only): 335 -> 359
+- State: COMPLETE
+- What is running: nothing, finished ~07:47 JST

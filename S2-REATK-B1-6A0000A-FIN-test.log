@@ -1,0 +1,179 @@
+     Locking 338 packages to highest compatible versions
+      Adding glam v0.29.3 (available: v0.30.10)
+      Adding wasm-bindgen v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-macro-support v0.2.129 (available: v0.2.130)
+      Adding wasm-bindgen-shared v0.2.129 (available: v0.2.130)
+      Adding wgpu v24.0.5 (available: v30.0.1)
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling quote v1.0.47
+    Checking cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+    Checking adler2 v2.0.1
+    Checking simd-adler32 v0.3.10
+   Compiling thiserror v2.0.21
+   Compiling version_check v0.9.5
+   Compiling slotmap v1.1.1
+    Checking miniz_oxide v0.9.1
+    Checking core_detect v1.0.0
+    Checking simdutf8 v0.1.5
+    Checking scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling thiserror-impl v2.0.21
+    Checking flate2 v1.1.11
+    Checking byteorder v1.5.1
+    Checking fo3_esm v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_esm)
+    Checking glam v0.29.3
+warning: unused import: `Read`
+  --> crates/fo3_esm/src/records/image_space.rs:32:29
+   |
+32 | use std::io::{self, Cursor, Read};
+   |                             ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/fo3_esm/src/records/dial.rs:471:13
+    |
+471 |         let mut finish_response = |cur: &mut Option<InfoResponse>, list: &mut Vec<InfoResponse>| {
+    |             ----^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fo3_esm` (lib) generated 2 warnings (run `cargo fix --lib -p fo3_esm` to apply 2 suggestions)
+    Checking fo3_gamebryo_core v0.1.0 (/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-6a0000a/crates/fo3_gamebryo_core)
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m01.rs:4:13
+  |
+4 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m02.rs:5:13
+  |
+5 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m03.rs:4:13
+  |
+4 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m04.rs:4:13
+  |
+4 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m05.rs:4:13
+  |
+4 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m06.rs:5:13
+  |
+5 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m07.rs:5:13
+  |
+5 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m08.rs:4:13
+  |
+4 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+error[E0432]: unresolved imports `crate::ev`, `crate::Events`
+ --> crates/fo3_gamebryo_core/src/reatk_b1_6a0000a/m09.rs:3:13
+  |
+3 | use crate::{ev, Events};
+  |             ^^  ^^^^^^ no `Events` in the root
+  |             |
+  |             no `ev` in the root
+  |
+  = help: consider importing this type alias instead:
+          crate::reatk_b1_6a0000a::Events
+
+warning: value assigned to `world` is never read
+    --> crates/fo3_gamebryo_core/src/geometry.rs:1081:29
+     |
+1081 |             let mut world = self.world_bound.unwrap();
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+1082 |             world = data_bound.transform(&world_transform);
+     |             ---------------------------------------------- `world` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+For more information about this error, try `rustc --explain E0432`.
+warning: `fo3_gamebryo_core` (lib) generated 1 warning
+error: could not compile `fo3_gamebryo_core` (lib) due to 9 previous errors; 1 warning emitted
+warning: build failed, waiting for other jobs to finish...
+warning: unused variable: `header`
+    --> crates/fo3_gamebryo_core/src/bs_simple_array_dtors.rs:1154:30
+     |
+1154 |     fn recording_entry_a_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+     |                              ^^^^^^ help: if this is intentional, prefix it with an underscore: `_header`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `header`
+    --> crates/fo3_gamebryo_core/src/bs_simple_array_dtors.rs:1158:30
+     |
+1158 |     fn recording_entry_b_new(header: *mut BsSimpleArrayHeader, _buffer: *mut u8) {
+     |                              ^^^^^^ help: if this is intentional, prefix it with an underscore: `_header`
+
+warning: `fo3_gamebryo_core` (lib test) generated 3 warnings (1 duplicate)
+error: could not compile `fo3_gamebryo_core` (lib test) due to 9 previous errors; 3 warnings emitted

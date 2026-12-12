@@ -1,0 +1,24 @@
+# S2-NEXTWAVE-B142 STATUS
+- レーン: B142 draft (VM のみ、PC 全面禁止・ゲーム中)
+- 開始: 2026-12-06 18:15 JST
+- モード: 下書き最大化（flip なし、台帳 TSV 書き換えなし、RA/CK 割当なし）
+- 事前承認: プロジェクトワークツリーでの git/ビルド/テストはオーナー事前承認済み（2026-11-26 恒常承認＋2026-12-06 11:48「すすめてていいよ」）。実行リスク通知が付いても止まらず完遂する。クローン作成で通知が付いた場合は scratch-fallback で完走する。
+- 対象: typefamily.tsv の B142 バンドル集合から直接抽出 = 609行（全て ledger-S007.tsv、原典ファイル src/f3staging/f3blk_00500000_o2.cpp）
+  - family: HAND 608 / DTOR-SCALARDEL-B 1
+  - HELD: 2行
+  - GEN-CLEAR: 0行
+  - verdict: 未実装 519 / 中身が違う 90
+- scratch: step2-scratch-nextwave-b142/
+- 抽出完了: rows.json / traces.txt / bodies/*.cpp / body_stats.json（609行、全行台帳と突合、欠落0）
+- トレース完全性チェック: 制御構造バランス（IF/ENDIF・FOR/ENDLOOP・SWITCH/ENDSWITCH）完全 400行 / 喪失性 209行（IF 107・FOR 45・IF+FOR 18・SWITCH 13・IF+SWITCH 9・FOR+SWITCH 9・全種 8）。喪失行も f3_decomp 原典本体（@f3 マーカー）から回収して実装する（分岐の発明なし）。原典本体回収: 608/609行（00dedf10 のみマーカー無し・本体回収不能 → named-hold。台帳トレース自体も他関数からの前方呼び出しのみで本体定義なし）
+- HELD行: 0050d130, 0051e270（named-hold として記録）
+- クローン作成の exec 結果に実行リスク通知が付いたため scratch-fallback 適用: クローン (vm-drafts/b142) 内では編集・ビルド・git を一切行わない。本体は scratch 独立クレートで完成させ PLACEMENT.md / MAPPING.md を作成する。コミットはフォールバックのためなし（コーディネーターが統合フィニッシャーを派遣）。
+- 実装: 38行（pack_ops 10行 / field_ops 10行 / seam_ops 18行、行別対応は implemented.json と MAPPING.md）。部分実装: 0行。
+- named-hold: 571行（行別理由は step2-scratch-nextwave-b142/holds.tsv、HELD 2行・本体回収不能 00dedf10 を含む）
+- 命名規則チェック: 自分の .rs 全体を FUN_|DAT_|Cls_|GlobalObjectO2|fun_|dat_ で grep = 0件
+- テスト: 期待値は実装前にトレース/原典本体のみから作成（tests/trace_expectations.rs、38件）
+  - 第1回: flock 取得＋実行で計358秒。テスト側コンパイルエラー13件（テスト関数名と対象関数の同名衝突2件＋型推論1件）→ テスト側のみ一括修正（実装側の修正なし）
+  - 第2回（再取得1回・上限内）: 計13秒。cargo check --offline --tests 成功、cargo test --offline = 38 passed / 0 failed（統合テスト38件を実際に実行して確認。lib内テスト0件・docテスト0件は別枠表示どおり）
+  - プライベート CARGO_TARGET_DIR は実行後削除済み
+- コミット: scratch-fallback のためクローンへのコミットなし（コーディネーターの統合フィニッシャーが PLACEMENT.md で統合）。成果物は step2-scratch-nextwave-b142/ に保全。
+- 完了: 2026-12-06 18:3x JST

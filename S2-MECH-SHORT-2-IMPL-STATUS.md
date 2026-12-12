@@ -1,0 +1,550 @@
+# S2-MECH-SHORT-2-IMPL STATUS
+Lane: S2-MECH-SHORT-2-IMPL — SHORT family rows #251-500 (VA-ascending) of 727, census S2-MECH-CENSUS-2
+Worktree: A:\Project\openfo3-s2-w115, branch port/s2-w115, base 6a0fa42513ca18af7c2cbfd7a2ae78e8d93d177c (= int6 HEAD, verified 2026-12-06; local clone from openfo3-int6, git identity set, origin re-pointed, never push)
+Exe: ~/workspace/openfallout3/p12-3-scratch/Fallout3.exe MD5 cca1519163124089e768cfe336c416a5 verified OK
+Scratch: ~/workspace/openfallout3/step2-scratch-mech-short-2-impl/ (slice.json, rows.json, rows_id.json, extract.py, resolve.py)
+Authorization: git/build/test pre-authorized (owner 2026-11-26 / 2026-12-04); execution-risk flags on own output noted-and-continued per brief.
+
+## Slice extraction (done before implementing)
+Method: census rows_clustered.json, clean set (excl empty), skeleton <=3 instructions, sorted by VA ascending; slice = entries 251-500 (1-based). Total SHORT pool reproduces 727 exactly. All 250 rows: verdict 関数がない未実装 in canonical ledgers (audit/chunks), ledger line resolved for every row, own capstone disasm from binary ends in ret for every row.
+Identification (binary-first, GEN-SETTERS pattern): RTTI vtable scan + CHD base-resolution -> 159 rows with a unique defining owner; 27 ambiguous ICF folds (no single defining owner); 64 no-vtable (owner only a decomp stand-in).
+
+## Stages
+- [x] Slice extraction + ledger line/VA list (below)
+- [x] Own binary disasm of all 250 rows (rows.json)
+- [x] RTTI/CHD owner identification (rows_id.json): 159 identified / 27 ambiguous / 64 no-vtable
+- [x] Worktree created at base commit, branch port/s2-w115
+- [ ] Crate placement + baselines
+- [ ] Implementation + tests per sub-shape
+- [ ] Scoped tests, commits, record hashes
+
+## Slice list (#251-500): ledger:line VA skeleton owner-candidates
+- #251 S018:474 0x0073b170 | mov eax, dword ptr [esp + 4]; add dword ptr [ecx + 0xf0], eax; ret 4 | .?AVMiddleHighProcess@@
+- #252 G349:18 0x0073b180 | mov eax, dword ptr [ecx + 0xe8]; ret | .?AVMiddleHighProcess@@
+- #253 S018:501 0x0073b350 | mov al, byte ptr [esp + 4]; or byte ptr [ecx + 0x18c], al; ret 4 | .?AVMiddleHighProcess@@
+- #254 S018:537 0x0073b5e0 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x22a], ax; ret 4 | .?AVMiddleHighProcess@@
+- #255 S018:539 0x0073b600 | mov eax, dword ptr [esp + 4]; add dword ptr [ecx + 0x394], eax; ret 4 | .?AVHighProcess@@
+- #256 S018:545 0x0073b680 | fldz; fstp dword ptr [ecx + 0x290]; ret | .?AVHighProcess@@
+- #257 S018:588 0x0073b980 | mov ax, word ptr [esp + 4]; add word ptr [ecx + 0x2b8], ax; ret 4 | .?AVHighProcess@@
+- #258 S018:597 0x0073ba10 | fldz; fstp dword ptr [ecx + 0x2d8]; ret | .?AVHighProcess@@
+- #259 S018:605 0x0073ba90 | fld dword ptr [0xf5ec5c]; fstp dword ptr [ecx + 0x3b8]; ret | .?AVHighProcess@@
+- #260 G019:68 0x0074a000 | mov eax, dword ptr [ecx + 0x24]; and eax, 0x1ff; ret | .?AVLowProcess@@
+- #261 G041:46 0x007527c0 | mov ecx, dword ptr [esp + 4]; call 0x6f8d60; ret 4 | NO-VTABLE
+- #262 G019:201 0x00754dc0 | mov ecx, dword ptr [esp + 4]; call 0x706310; ret 4 | .?AVMiddleHighProcess@@
+- #263 G019:227 0x007561e0 | mov eax, dword ptr [esp + 4]; mov eax, dword ptr [ecx + eax*4 + 0x1dc]; ret 4 | .?AVMiddleHighProcess@@
+- #264 G041:47 0x0076b210 | call 0x76ac80; ret 4 | NO-VTABLE
+- #265 G020:148 0x0076b3f0 | mov eax, dword ptr [esp + 4]; mov dword ptr [ecx + 0x154], eax; ret 4 | AMBIG:.?AVBSGameSound@@,.?AVBSWin32GameSound@@,.?AVPlayerCharacter@@
+- #266 G020:171 0x0076be70 | lea eax, [ecx + 0x70c]; ret | NO-VTABLE
+- #267 G020:179 0x0076c8e0 | cmp dword ptr [ecx + 0x5b4], 0; setg al; ret | NO-VTABLE
+- #268 G020:184 0x0076cc00 | mov al, byte ptr [esp + 4]; mov byte ptr [ecx + 0x6b8], al; ret 4 | NO-VTABLE
+- #269 G040:319 0x0076cc10 | mov al, byte ptr [0x107ba5b]; ret | NO-VTABLE
+- #270 G040:366 0x0076ceb0 | mov al, byte ptr [esp + 4]; mov byte ptr [0x107ba65], al; ret | NO-VTABLE
+- #271 G040:320 0x0076cec0 | mov al, byte ptr [0x107ba65]; ret | .?AVPlayerCharacter@@
+- #272 G020:203 0x0076d290 | cmp byte ptr [ecx + 0x634], 0; setne al; ret | NO-VTABLE
+- #273 G020:214 0x0076d7f0 | mov eax, dword ptr [0x107a0d4]; mov byte ptr [eax + 2], 1; ret | NO-VTABLE
+- #274 G020:222 0x0076db40 | mov byte ptr [ecx + 0x7a4], 0; ret | NO-VTABLE
+- #275 G020:230 0x0076de80 | mov eax, dword ptr [0x107a104]; mov byte ptr [eax + 0x58c], 0; ret | NO-VTABLE
+- #276 G020:372 0x0077b2f0 | xor al, al; ret 0x1c | .?AVPlayerCharacter@@
+- #277 G020:375 0x0077b320 | mov eax, dword ptr [ecx + 0x140]; ret | AMBIG:.?AVHighProcess@@,.?AVMiddleHighProcess@@,.?AVPlayerCharacter@@,.?AVTESCreature@@
+- #278 G020:381 0x0077b380 | mov al, byte ptr [ecx + 0x5dc]; and al, 1; ret | .?AVPlayerCharacter@@
+- #279 G041:50 0x0078bd10 | fld dword ptr [0x107c04c]; ret | NO-VTABLE
+- #280 G351:7 0x0078bd80 | lea eax, [ecx + 0x80]; ret | NO-VTABLE
+- #281 S019:185 0x007961c0 | mov al, 1; ret 8 | AMBIG:.?AVActorPathHandler@@,.?AVCombatAction@@,.?AVCombatActionAcquireLineOfSight@@,.?AVCombatActionActivateCombatItem@@,.?AVCombatActionApproachTarget@@,.?AVCombatActionAttackGrenade@@,.?AVCombatActionAttackGrenadeFlushTarget@@,.?AVCombatActionAttackGrenadeFromCover@@,.?AVCombatActionAttackHandToHand@@,.?AVCombatActionAttackMelee@@,.?AVCombatActionAttackRanged@@,.?AVCombatActionAttackRangedExplosive@@,.?AVCombatActionAttackRangedExplosiveFromCover@@,.?AVCombatActionAttackRangedFromCover@@,.?AVCombatActionAvoidThreat@@,.?AVCombatActionDodge@@,.?AVCombatActionDrawWeapon@@,.?AVCombatActionFlee@@,.?AVCombatActionHide@@,.?AVCombatActionIgnoreBlockedTarget@@,.?AVCombatActionInvestigate@@,.?AVCombatActionSearch@@,.?AVCombatActionSwitchWeapon@@,.?AVCombatActionUseCombatItem@@,.?AVMagicBallProjectile@@,.?AVMagicBoltProjectile@@,.?AVMagicProjectile@@,.?AVMagicSprayProjectile@@,.?AVMiddleHighProcess@@,.?AVVirtualActorPathHandler@@
+- #282 S019:257 0x00798580 | mov eax, dword ptr [ecx + 0x9c]; mov al, byte ptr [eax + 0x68]; ret | NO-VTABLE
+- #283 S019:287 0x00799400 | movzx eax, byte ptr [esp + 4]; mov byte ptr [eax + ecx + 0x140], 0; ret 4 | NO-VTABLE
+- #284 S019:291 0x007995a0 | mov eax, dword ptr [ecx + 0x9c]; mov al, byte ptr [eax]; ret | NO-VTABLE
+- #285 S019:292 0x007995b0 | mov eax, dword ptr [ecx + 0x9c]; mov eax, dword ptr [eax + 0x74]; ret | NO-VTABLE
+- #286 S020:80 0x007a65e0 | mov eax, dword ptr [ecx + 4]; mov eax, dword ptr [eax*4 + 0xf6fe2c]; ret | NO-VTABLE
+- #287 S020:179 0x007ab510 | mov eax, dword ptr [ecx + 4]; mov eax, dword ptr [eax + 0xbc]; ret | NO-VTABLE
+- #288 S020:180 0x007ab520 | mov eax, dword ptr [ecx + 4]; mov eax, dword ptr [eax + 0xc0]; ret | NO-VTABLE
+- #289 G021:33 0x007c3280 | call 0x7c2870; mov eax, ecx; ret | NO-VTABLE
+- #290 G070:33 0x007c4450 | mov eax, 0x10f3424; ret | .?AVbhkHingeConstraint@@
+- #291 G021:246 0x007d66f0 | mov dword ptr [ecx + 0xc], 0xe1d570; mov dword ptr [ecx + 8], 1; ret 4 | .?AVCombatProcedureAttackRanged@@
+- #292 G021:328 0x007ddb80 | mov al, byte ptr [esp + 4]; mov byte ptr [ecx + 0x76], al; ret 4 | NO-VTABLE
+- #293 G060:52 0x007e1050 | mov eax, 5; ret 4 | AMBIG:.?AVActorPathHandler@@,.?AVNiBoolInterpolator@@,.?AVNiBoolTimelineInterpolator@@,.?AVVirtualActorPathHandler@@
+- #294 G346:26 0x007e55b0 | mov eax, dword ptr [ecx + 0x60]; ret | .?AVDetailedActorPathHandler@@
+- #295 G022:78 0x007e8f20 | mov eax, dword ptr [esp + 4]; or dword ptr [ecx + 0x94], eax; ret 4 | .?AVPlayerMover@@
+- #296 G264:2 0x007ee170 | mov eax, 0xe; ret | .?AVGuardActorPackageData@@
+- #297 G280:3 0x007ee830 | mov eax, 0xd; ret | AMBIG:.?AVNiFogProperty@@,.?AVPatrolActorPackageData@@,.?AVhkpMoppDefaultAssembler@@
+- #298 G270:2 0x007efe40 | mov eax, 0xc; ret | AMBIG:.?AVCombatProcedureEngageTarget@@,.?AVSandBoxActorPackageData@@
+- #299 G022:221 0x007f1400 | fld dword ptr [ecx + 0x8c]; ret | NO-VTABLE
+- #300 G022:222 0x007f1410 | call 0x5a6960; add ax, 8; ret | .?AVSpectatorPackage@@
+- #301 G022:255 0x007f3270 | mov eax, dword ptr [esp + 4]; add dword ptr [ecx + 0x84], eax; ret 4 | NO-VTABLE
+- #302 G041:53 0x007f3a90 | push ecx; call 0x7f3a50; ret | NO-VTABLE
+- #303 G022:265 0x007f8824 | mov eax, dword ptr [0xf71430]; ret | NO-VTABLE
+- #304 G068:403 0x007f9230 | xor eax, eax; ret 0xc | AMBIG:.?AVAbstractHeap@@,.?AVBSMsgDialogSystemUtility@@,.?AVBSSaveDataSystemUtility@@,.?AVNiGPUProgramCache@@,.?AVNiShaderFactory@@,.?AVTile@@,.?AVTileRect@@
+- #305 G022:271 0x007f9320 | mov dword ptr [ecx], 0xe20034; ret | NO-VTABLE
+- #306 G022:286 0x007f9940 | mov dword ptr [ecx], 0xe200a8; ret | NO-VTABLE
+- #307 G022:314 0x007faff0 | mov byte ptr [ecx + 0x21], 1; ret | NO-VTABLE
+- #308 G063:65 0x00802330 | mov eax, 2; ret | AMBIG:.?AVBGSEntryPointFunctionDataTwoValue@@,.?AVBGSEntryPointPerkEntry@@,.?AVBSMultiBoundCapsule@@,.?AVBSMultiBoundOBB@@,.?AVBSMultiBoundSphere@@,.?AVBSTempEffectDebris@@,.?AVBSTempEffectParticle@@,.?AVCombatProcedureAttackGrenade@@,.?AVEscortActorPackageData@@,.?AVFlameProjectile@@,.?AVNiCapsuleBV@@,.?AVNiMaterialProperty@@,.?AVParallaxMap@NiTexturingProperty@@,.?AVPathingRequestClosePoint@@,.?AVPlayerCharacter@@,.?AVTESObjectWEAP@@,.?AVbhkCharacterStateInAir@@
+- #309 G351:350 0x00811470 | fld dword ptr [ecx + 0x1c]; ret | NO-VTABLE
+- #310 G063:132 0x00811480 | lea eax, [ecx + 0x20]; ret | NO-VTABLE
+- #311 G063:133 0x00811490 | lea eax, [ecx + 0x2c]; ret | AMBIG:.?AVBeamProjectile@@,.?AVExplosion@@,.?AVFlameProjectile@@,.?AVGrenadeProjectile@@,.?AVMagicBallProjectile@@,.?AVMagicBoltProjectile@@,.?AVMagicFogProjectile@@,.?AVMagicProjectile@@,.?AVMagicSprayProjectile@@,.?AVMissileProjectile@@,.?AVMobileObject@@,.?AVProjectile@@,.?AVTESObjectREFR@@,.?AVTESRegion@@
+- #312 G063:178 0x008257f0 | xor al, al; ret | AMBIG:.?AV?$SettingT@VBlendSettingCollection@@@@,.?AV?$SettingT@VGameSettingCollection@@@@,.?AV?$SettingT@VINIPrefSettingCollection@@@@,.?AV?$SettingT@VINISettingCollection@@@@,.?AV?$SettingT@VRegSettingCollection@@@@,.?AV?$SettingT@VRendererSettingCollection@@@@,.?AVActiveEffect@@,.?AVActor@@,.?AVActorPathHandler@@,.?AVActorValueInfo@@,.?AVAlarmPackage@@,.?AVAlchemyItem@@,.?AVAnimSequenceMultiple@@,.?AVAssociatedItemEffect@@,.?AVBGSAbilityPerkEntry@@,.?AVBGSAcousticSpace@@,.?AVBGSAddonNode@@,.?AVBGSAddonNodeSoundHandleExtra@@,.?AVBGSBodyPartData@@,.?AVBGSCameraPath@@,.?AVBGSCameraShot@@,.?AVBGSConstructibleObject@@,.?AVBGSDebris@@,.?AVBGSDecalNode@@,.?AVBGSDefaultObjectManager@@,.?AVBGSEncounterZone@@,.?AVBGSExplosion@@,.?AVBGSHeadPart@@,.?AVBGSIdleMarker@@,.?AVBGSImpactData@@,.?AVBGSImpactDataSet@@,.?AVBGSLightingTemplate@@,.?AVBGSListForm@@,.?AVBGSMenuIcon@@,.?AVBGSMessage@@,.?AVBGSMovableStatic@@,.?AVBGSMusicType@@,.?AVBGSNote@@,.?AVBGSOpenCloseForm@@,.?AVBGSPerk@@,.?AVBGSPerkEntry@@,.?AVBGSPlaceableWater@@,.?AVBGSProjectile@@,.?AVBGSQuestPerkEntry@@,.?AVBGSRadiationStage@@,.?AVBGSRagdoll@@,.?AVBGSStaticCollection@@,.?AVBGSTalkingActivator@@,.?AVBGSTerminal@@,.?AVBGSTextureSet@@,.?AVBGSVoiceType@@,.?AVBSAnimGroupSequence@@,.?AVBSAnimNote@@,.?AVBSAnimNotes@@,.?AVBSBlastNode@@,.?AVBSBlendTreadTransfInterpolator@@,.?AVBSBound@@,.?AVBSDamageStage@@,.?AVBSDebrisNode@@,.?AVBSDecalPlacementVectorExtraData@@,.?AVBSDismemberSkinInstance@@,.?AVBSFaceGenAnimationData@@,.?AVBSFaceGenBaseMorphExtraData@@,.?AVBSFaceGenKeyframe@@,.?AVBSFaceGenKeyframeMultiple@@,.?AVBSFaceGenModelExtraData@@,.?AVBSFaceGenNiNode@@,.?AVBSFrustumFOVController@@,.?AVBSFurnitureMarker@@,.?AVBSGrabIKNote@@,.?AVBSLookIKNote@@,.?AVBSMasterParticleSystem@@,.?AVBSMultiBound@@,.?AVBSMultiBoundAABB@@,.?AVBSMultiBoundCapsule@@,.?AVBSMultiBoundNode@@,.?AVBSMultiBoundOBB@@,.?AVBSMultiBoundRoom@@,.?AVBSMultiBoundShape@@,.?AVBSMultiBoundSphere@@,.?AVBSMultiTargetTreadTransfController@@,.?AVBSNiNode@@,.?AVBSNodeReferences@@,.?AVBSOcclusionPlane@@,.?AVBSPSysArrayEmitter@@,.?AVBSPSysMultiTargetEmitterCtlr@@,.?AVBSPSysSimpleColorModifier@@,.?AVBSPSysStripUpdateModifier@@,.?AVBSPackedAdditionalGeometryData@@,.?AVBSParentVelocityModifier@@,.?AVBSParticleSystemManager@@,.?AVBSPlayerDistanceCheckController@@,.?AVBSPortal@@,.?AVBSPortalSharedNode@@,.?AVBSRangeNode@@,.?AVBSReference@@,.?AVBSResizableTriShape@@,.?AVBSRotAccumTransfInterpolator@@,.?AVBSSceneGraph@@,.?AVBSScissorTriShape@@,.?AVBSSegmentedTriShape@@,.?AVBSShaderTextureSet@@,.?AVBSSplatterExtraData@@,.?AVBSStripPSysData@@,.?AVBSStripParticleSystem@@,.?AVBSTempEffect@@,.?AVBSTempEffectDebris@@,.?AVBSTempEffectGeometryDecal@@,.?AVBSTempEffectParticle@@,.?AVBSTempEffectSimpleDecal@@,.?AVBSTempNode@@,.?AVBSTempNodeManager@@,.?AVBSTextureData@@,.?AVBSTextureSet@@,.?AVBSTreadTransfInterpolator@@,.?AVBSTreeNode@@,.?AVBSValueNode@@,.?AVBSWArray@@,.?AVBSWindModifier@@,.?AVBSXFlags@@,.?AVBaseProcess@@,.?AVBeamProjectile@@,.?AVBoundItemEffect@@,.?AVCachedValuesOwner@@,.?AVCharacter@@,.?AVCombatController@@,.?AVCommandCreatureEffect@@,.?AVCommandEffect@@,.?AVCommandHumanoidEffect@@,.?AVConcussionEffect@@,.?AVCreature@@,.?AVCureEffect@@,.?AVDebugTextExtraData@@,.?AVDemoralizeEffect@@,.?AVDialoguePackage@@,.?AVDisintegrateArmorEffect@@,.?AVDisintegrateWeaponEffect@@,.?AVDispelEffect@@,.?AVEffectItemList@@,.?AVEffectSetting@@,.?AVEnchantmentItem@@,.?AVExplosion@@,.?AVExtra@Tile@@,.?AVFOPipboyManager@@,.?AVFORenderedMenu@@,.?AVFORenderedTerminal@@,.?AVFlameProjectile@@,.?AVFleePackage@@,.?AVGrenadeProjectile@@,.?AVHardSystemColor@SystemColorManager@@,.?AVHighProcess@@,.?AVImageSpaceModifierInstance@@,.?AVImageSpaceModifierInstanceDOF@@,.?AVImageSpaceModifierInstanceDRB@@,.?AVImageSpaceModifierInstanceForm@@,.?AVImageSpaceModifierInstanceRB@@,.?AVIngredientItem@@,.?AVLightEffect@@,.?AVLockEffect@@,.?AVLowProcess@@,.?AVMagicBallProjectile@@,.?AVMagicBoltProjectile@@,.?AVMagicFogProjectile@@,.?AVMagicHitEffect@@,.?AVMagicItem@@,.?AVMagicItemForm@@,.?AVMagicItemObject@@,.?AVMagicModelHitEffect@@,.?AVMagicProjectile@@,.?AVMagicShaderHitEffect@@,.?AVMagicSprayProjectile@@,.?AVMagicTarget@@,.?AVMiddleHighProcess@@,.?AVMiddleLowProcess@@,.?AVMissileProjectile@@,.?AVMobileObject@@,.?AVNavMesh@@,.?AVNavMeshInfoMap@@,.?AVNi2DBuffer@@,.?AVNiAVObject@@,.?AVNiAVObjectPalette@@,.?AVNiAccumulator@@,.?AVNiAdditionalGeometryData@@,.?AVNiAlphaAccumulator@@,.?AVNiAlphaController@@,.?AVNiAlphaProperty@@,.?AVNiAmbientLight@@,.?AVNiBSBoneLODController@@,.?AVNiBSPNode@@,.?AVNiBSplineBasisData@@,.?AVNiBSplineColorInterpolator@@,.?AVNiBSplineCompColorInterpolator@@,.?AVNiBSplineCompFloatInterpolator@@,.?AVNiBSplineCompPoint3Interpolator@@,.?AVNiBSplineCompTransformInterpolator@@,.?AVNiBSplineData@@,.?AVNiBSplineFloatInterpolator@@,.?AVNiBSplineInterpolator@@,.?AVNiBSplinePoint3Interpolator@@,.?AVNiBSplineTransformInterpolator@@,.?AVNiBackToFrontAccumulator@@,.?AVNiBillboardNode@@,.?AVNiBinaryExtraData@@,.?AVNiBlendAccumTransformInterpolator@@,.?AVNiBlendBoolInterpolator@@,.?AVNiBlendColorInterpolator@@,.?AVNiBlendFloatInterpolator@@,.?AVNiBlendInterpolator@@,.?AVNiBlendPoint3Interpolator@@,.?AVNiBlendQuaternionInterpolator@@,.?AVNiBlendTransformInterpolator@@,.?AVNiBoneLODController@@,.?AVNiBoolData@@,.?AVNiBoolInterpController@@,.?AVNiBoolInterpolator@@,.?AVNiBoolTimelineInterpolator@@,.?AVNiBooleanExtraData@@,.?AVNiCamera@@,.?AVNiCollisionData@@,.?AVNiCollisionObject@@,.?AVNiColorData@@,.?AVNiColorExtraData@@,.?AVNiColorExtraDataController@@,.?AVNiColorInterpolator@@,.?AVNiControllerManager@@,.?AVNiControllerSequence@@,.?AVNiCullingProperty@@,.?AVNiD3DDefaultShader@@,.?AVNiD3DRenderState@@,.?AVNiD3DShader@@,.?AVNiD3DShaderDeclaration@@,.?AVNiD3DShaderInterface@@,.?AVNiDX92DBufferData@@,.?AVNiDX9AdditionalDepthStencilBufferData@@,.?AVNiDX9DynamicTextureData@@,.?AVNiDX9ErrorShader@@,.?AVNiDX9ImplicitDepthStencilBufferData@@,.?AVNiDX9PersistentSrcTextureRendererData@@,.?AVNiDX9RenderedCubeMapData@@,.?AVNiDX9RenderedTextureData@@,.?AVNiDX9Renderer@@,.?AVNiDX9ShaderDeclaration@@,.?AVNiDX9SourceCubeMapData@@,.?AVNiDX9SourceTextureData@@,.?AVNiDX9TextureBufferData@@,.?AVNiDX9TextureData@@,.?AVNiDefaultAVObjectPalette@@,.?AVNiDepthStencilBuffer@@,.?AVNiDirectionalLight@@,.?AVNiDitherProperty@@,.?AVNiDynamicEffect@@,.?AVNiExtraData@@,.?AVNiExtraDataController@@,.?AVNiFlipController@@,.?AVNiFloatController@@,.?AVNiFloatData@@,.?AVNiFloatExtraData@@,.?AVNiFloatExtraDataController@@,.?AVNiFloatInterpController@@,.?AVNiFloatInterpolator@@,.?AVNiFloatsExtraData@@,.?AVNiFloatsExtraDataController@@,.?AVNiFloatsExtraDataPoint3Controller@@,.?AVNiFogProperty@@,.?AVNiGeomMorpherController@@,.?AVNiGeomMorpherUpdateTask@@,.?AVNiGeometry@@,.?AVNiGeometryData@@,.?AVNiIntegerExtraData@@,.?AVNiIntegersExtraData@@,.?AVNiInterpController@@,.?AVNiInterpolator@@,.?AVNiKeyBasedInterpolator@@,.?AVNiKeyframeManager@@,.?AVNiLODData@@,.?AVNiLODNode@@,.?AVNiLight@@,.?AVNiLightColorController@@,.?AVNiLightDimmerController@@,.?AVNiLines@@,.?AVNiLinesData@@,.?AVNiLookAtController@@,.?AVNiLookAtInterpolator@@,.?AVNiMaterialColorController@@,.?AVNiMaterialProperty@@,.?AVNiMeshPSysData@@,.?AVNiMeshParticleSystem@@,.?AVNiMorphData@@,.?AVNiMultiTargetTransformController@@,.?AVNiNode@@,.?AVNiOBBNode@@,.?AVNiObject@@,.?AVNiObjectNET@@,.?AVNiPSysAgeDeathModifier@@,.?AVNiPSysAirFieldAirFrictionCtlr@@,.?AVNiPSysAirFieldInheritVelocityCtlr@@,.?AVNiPSysAirFieldModifier@@,.?AVNiPSysAirFieldSpreadCtlr@@,.?AVNiPSysBombModifier@@,.?AVNiPSysBoundUpdateModifier@@,.?AVNiPSysBoxEmitter@@,.?AVNiPSysCollider@@,.?AVNiPSysColliderManager@@,.?AVNiPSysColorModifier@@,.?AVNiPSysCylinderEmitter@@,.?AVNiPSysData@@,.?AVNiPSysDragFieldModifier@@,.?AVNiPSysDragModifier@@,.?AVNiPSysEmitter@@,.?AVNiPSysEmitterCtlr@@,.?AVNiPSysEmitterCtlrData@@,.?AVNiPSysEmitterDeclinationCtlr@@,.?AVNiPSysEmitterDeclinationVarCtlr@@,.?AVNiPSysEmitterInitialRadiusCtlr@@,.?AVNiPSysEmitterLifeSpanCtlr@@,.?AVNiPSysEmitterPlanarAngleCtlr@@,.?AVNiPSysEmitterPlanarAngleVarCtlr@@,.?AVNiPSysEmitterSpeedCtlr@@,.?AVNiPSysFieldAttenuationCtlr@@,.?AVNiPSysFieldMagnitudeCtlr@@,.?AVNiPSysFieldMaxDistanceCtlr@@,.?AVNiPSysFieldModifier@@,.?AVNiPSysGravityFieldModifier@@,.?AVNiPSysGravityModifier@@,.?AVNiPSysGravityStrengthCtlr@@,.?AVNiPSysGrowFadeModifier@@,.?AVNiPSysInitialRotAngleCtlr@@,.?AVNiPSysInitialRotAngleVarCtlr@@,.?AVNiPSysInitialRotSpeedCtlr@@,.?AVNiPSysInitialRotSpeedVarCtlr@@,.?AVNiPSysMeshEmitter@@,.?AVNiPSysMeshUpdateModifier@@,.?AVNiPSysModifier@@,.?AVNiPSysModifierActiveCtlr@@,.?AVNiPSysModifierBoolCtlr@@,.?AVNiPSysModifierCtlr@@,.?AVNiPSysModifierFloatCtlr@@,.?AVNiPSysPlanarCollider@@,.?AVNiPSysPositionModifier@@,.?AVNiPSysRadialFieldModifier@@,.?AVNiPSysResetOnLoopCtlr@@,.?AVNiPSysRotationModifier@@,.?AVNiPSysSpawnModifier@@,.?AVNiPSysSphereEmitter@@,.?AVNiPSysSphericalCollider@@,.?AVNiPSysTurbulenceFieldModifier@@,.?AVNiPSysUpdateCtlr@@,.?AVNiPSysUpdateTask@@,.?AVNiPSysVolumeEmitter@@,.?AVNiPSysVortexFieldModifier@@,.?AVNiPalette@@,.?AVNiParticleMeshes@@,.?AVNiParticleMeshesData@@,.?AVNiParticleSystem@@,.?AVNiParticles@@,.?AVNiParticlesData@@,.?AVNiPathController@@,.?AVNiPathInterpolator@@,.?AVNiPersistentSrcTextureRendererData@@,.?AVNiPixelData@@,.?AVNiPoint3InterpController@@,.?AVNiPoint3Interpolator@@,.?AVNiPointLight@@,.?AVNiPosData@@,.?AVNiQuaternionInterpolator@@,.?AVNiRangeLODData@@,.?AVNiRenderTargetGroup@@,.?AVNiRenderedCubeMap@@,.?AVNiRenderedTexture@@,.?AVNiRenderer@@,.?AVNiRollController@@,.?AVNiRotData@@,.?AVNiSCMExtraData@@,.?AVNiScreenElements@@,.?AVNiScreenElementsData@@,.?AVNiScreenGeometry@@,.?AVNiScreenGeometryData@@,.?AVNiScreenLODData@@,.?AVNiScreenPolygon@@,.?AVNiScreenSpaceCamera@@,.?AVNiScreenTexture@@,.?AVNiSequence@@,.?AVNiSequenceStreamHelper@@,.?AVNiShadeProperty@@,.?AVNiShader@@,.?AVNiShaderDeclaration@@,.?AVNiSingleInterpController@@,.?AVNiSkinData@@,.?AVNiSkinInstance@@,.?AVNiSkinPartition@@,.?AVNiSortAdjustNode@@,.?AVNiSourceCubeMap@@,.?AVNiSourceTexture@@,.?AVNiSpecularProperty@@,.?AVNiSpotLight@@,.?AVNiStaticGeometryGroup@@,.?AVNiStencilProperty@@,.?AVNiStringExtraData@@,.?AVNiStringPalette@@,.?AVNiStringsExtraData@@,.?AVNiSwitchNode@@,.?AVNiSwitchStringExtraData@@,.?AVNiTask@@,.?AVNiTextKeyExtraData@@,.?AVNiTexture@@,.?AVNiTextureEffect@@,.?AVNiTextureTransformController@@,.?AVNiTexturingProperty@@,.?AVNiTimeController@@,.?AVNiTransformController@@,.?AVNiTransformData@@,.?AVNiTransformInterpolator@@,.?AVNiTriBasedGeom@@,.?AVNiTriBasedGeomData@@,.?AVNiTriShape@@,.?AVNiTriShapeData@@,.?AVNiTriShapeDynamicData@@,.?AVNiTriStrips@@,.?AVNiTriStripsData@@,.?AVNiTriStripsDynamicData@@,.?AVNiUVController@@,.?AVNiUVData@@,.?AVNiUnsharedGeometryGroup@@,.?AVNiVectorExtraData@@,.?AVNiVertWeightsExtraData@@,.?AVNiVertexColorProperty@@,.?AVNiVisController@@,.?AVNiZBufferProperty@@,.?AVNonActorMagicTarget@@,.?AVOpenEffect@@,.?AVPlayerCharacter@@,.?AVProjectile@@,.?AVProjectileListener@@,.?AVQueuedTexture@@,.?AVQueuedTreeBillboard@@,.?AVReanimateEffect@@,.?AVRendererData@NiTexture@@,.?AVSceneGraph@@,.?AVScript@@,.?AVScriptEffect@@,.?AVSearchPackage@@,.?AVSetting@@,.?AVSkyTask@@,.?AVSoftSystemColor@SystemColorManager@@,.?AVSpectatorPackage@@,.?AVSpellItem@@,.?AVSummonCreatureEffect@@,.?AVSystemColor@SystemColorManager@@,.?AVTESActorBase@@,.?AVTESActorBaseData@@,.?AVTESAmmo@@,.?AVTESBoundAnimObject@@,.?AVTESBoundObject@@,.?AVTESBoundTreeObject@@,.?AVTESClass@@,.?AVTESClimate@@,.?AVTESCombatStyle@@,.?AVTESCreature@@,.?AVTESEffectShader@@,.?AVTESEyes@@,.?AVTESFaction@@,.?AVTESFlora@@,.?AVTESForm@@,.?AVTESFurniture@@,.?AVTESGlobal@@,.?AVTESGrass@@,.?AVTESHair@@,.?AVTESIdleForm@@,.?AVTESImageSpace@@,.?AVTESImageSpaceModifier@@,.?AVTESKey@@,.?AVTESLandTexture@@,.?AVTESLevCharacter@@,.?AVTESLevCreature@@,.?AVTESLevItem@@,.?AVTESLevSpell@@,.?AVTESLoadScreen@@,.?AVTESNPC@@,.?AVTESObject@@,.?AVTESObjectACTI@@,.?AVTESObjectANIO@@,.?AVTESObjectARMA@@,.?AVTESObjectARMO@@,.?AVTESObjectBOOK@@,.?AVTESObjectCELL@@,.?AVTESObjectCLOT@@,.?AVTESObjectCONT@@,.?AVTESObjectDOOR@@,.?AVTESObjectLAND@@,.?AVTESObjectLIGH@@,.?AVTESObjectMISC@@,.?AVTESObjectREFR@@,.?AVTESObjectSTAT@@,.?AVTESObjectTREE@@,.?AVTESObjectWEAP@@,.?AVTESPackage@@,.?AVTESQuest@@,.?AVTESRace@@,.?AVTESRegion@@,.?AVTESSkill@@,.?AVTESSound@@,.?AVTESTopic@@,.?AVTESTopicInfo@@,.?AVTESWaterForm@@,.?AVTESWeather@@,.?AVTESWorldSpace@@,.?AVTrespassPackage@@,.?AVTurnUndeadEffect@@,.?AVVampirismEffect@@,.?AVVirtualActorPathHandler@@,.?AVWeaponObject@@,.?AVbhkAabbPhantom@@,.?AVbhkAction@@,.?AVbhkAngularDashpotAction@@,.?AVbhkAvoidBox@@,.?AVbhkBallAndSocketConstraint@@,.?AVbhkBallSocketConstraintChain@@,.?AVbhkBinaryAction@@,.?AVbhkBlendCollisionObject@@,.?AVbhkBlendCollisionObjectAddRotation@@,.?AVbhkBlendController@@,.?AVbhkBoxShape@@,.?AVbhkBreakableConstraint@@,.?AVbhkBvTreeShape@@,.?AVbhkCachingShapePhantom@@,.?AVbhkCapsuleShape@@,.?AVbhkCharControllerShape@@,.?AVbhkCharacterController@@,.?AVbhkCharacterListenerSpell@@,.?AVbhkCharacterProxy@@,.?AVbhkCollisionBox@@,.?AVbhkCollisionObject@@,.?AVbhkConstraint@@,.?AVbhkConstraintChain@@,.?AVbhkConvexListShape@@,.?AVbhkConvexShape@@,.?AVbhkConvexSweepShape@@,.?AVbhkConvexTransformShape@@,.?AVbhkConvexVerticesShape@@,.?AVbhkCylinderShape@@,.?AVbhkDashpotAction@@,.?AVbhkEntity@@,.?AVbhkExtendedMeshShape@@,.?AVbhkExtendedMeshShapeData@@,.?AVbhkExtraData@@,.?AVbhkFixedConstraint@@,.?AVbhkForceController@@,.?AVbhkGenericConstraint@@,.?AVbhkHeightFieldShape@@,.?AVbhkHingeConstraint@@,.?AVbhkHingeLimitsConstraint@@,.?AVbhkLimitedHingeConstraint@@,.?AVbhkLiquidAction@@,.?AVbhkListShape@@,.?AVbhkMalleableConstraint@@,.?AVbhkMemory@@,.?AVbhkMoppBvTreeShape@@,.?AVbhkMotorAction@@,.?AVbhkMouseSpringAction@@,.?AVbhkMultiSphereShape@@,.?AVbhkNiCollisionObject@@,.?AVbhkNiTriStripsShape@@,.?AVbhkOrientHingedBodyAction@@,.?AVbhkPCollisionObject@@,.?AVbhkPackedNiTriStripsShape@@,.?AVbhkPhantom@@,.?AVbhkPlaneShape@@,.?AVbhkPoseArray@@,.?AVbhkPrismaticConstraint@@,.?AVbhkRagdollConstraint@@,.?AVbhkRagdollLimitsConstraint@@,.?AVbhkRagdollShareData@@,.?AVbhkRagdollTemplate@@,.?AVbhkRagdollTemplateData@@,.?AVbhkRefObject@@,.?AVbhkRigidBody@@,.?AVbhkRigidBodyT@@,.?AVbhkSPCollisionObject@@,.?AVbhkSerializable@@,.?AVbhkShape@@,.?AVbhkShapeCollection@@,.?AVbhkShapePhantom@@,.?AVbhkSimpleShapePhantom@@,.?AVbhkSphereRepShape@@,.?AVbhkSphereShape@@,.?AVbhkSpringAction@@,.?AVbhkStiffSpringConstraint@@,.?AVbhkTransformShape@@,.?AVbhkTriSampledHeightFieldBvTreeShape@@,.?AVbhkTriangleShape@@,.?AVbhkUnaryAction@@,.?AVbhkWheelConstraint@@,.?AVbhkWorld@@,.?AVbhkWorldM@@,.?AVbhkWorldObject@@,.?AVhkMemory@@,.?AVhkPackedNiTriStripsData@@
+- #313 G067:135 0x00829a80 | mov eax, 0x108f0a0; ret | .?AVNiVertexColorProperty@@
+- #314 G069:50 0x0082a040 | mov eax, dword ptr [esp + 4]; mov dword ptr [ecx + 0x3b8], eax; ret 4 | NO-VTABLE
+- #315 G070:39 0x0082f450 | lea eax, [ecx + 0x30]; ret | .?AVNiSourceTexture@@
+- #316 G345:147 0x00830ca0 | mov eax, dword ptr [ecx + 0x2c]; ret 4 | NO-VTABLE
+- #317 G041:62 0x00830d10 | mov eax, dword ptr [esp + 4]; mov dword ptr [0x108f280], eax; ret 4 | .?AVNiGeometryData@@
+- #318 G069:127 0x00831f20 | mov eax, 0x108f284; ret | .?AVNiGeometryData@@
+- #319 G069:129 0x00833460 | mov eax, 0x108f380; ret | .?AVNiDynamicEffect@@
+- #320 G067:97 0x00833800 | mov eax, 0x108f388; ret | .?AVNiCullingProcess@@
+- #321 G069:131 0x00833c70 | mov eax, 0x108f398; ret | .?AVNiTexturingProperty@@
+- #322 G068:273 0x00838750 | mov eax, 0x109056c; ret | .?AVNiAVObjectPalette@@
+- #323 G067:204 0x0083c100 | mov eax, 0x108f414; ret | .?AVNiTriStrips@@
+- #324 G345:168 0x0083cb50 | movzx eax, word ptr [ecx + 0x26]; ret | NO-VTABLE
+- #325 G022:347 0x0083ec20 | mov eax, dword ptr [esp + 4]; mov dword ptr [0xf73164], eax; ret | NO-VTABLE
+- #326 G022:348 0x0083ec30 | mov eax, dword ptr [esp + 4]; mov dword ptr [0xf73168], eax; ret | NO-VTABLE
+- #327 G069:213 0x008404e0 | mov eax, dword ptr [ecx + 0x4c]; ret | NO-VTABLE
+- #328 G345:177 0x008404f0 | mov ax, word ptr [ecx + 0x40]; ret | .?AVNiTriBasedGeomData@@
+- #329 G040:113 0x00840c30 | mov eax, dword ptr [0x108f47c]; ret | NO-VTABLE
+- #330 G068:364 0x00845fa0 | mov eax, 0x108f488; ret | .?AVNiTriShapeData@@
+- #331 G345:200 0x008491f0 | call 0x823e20; mov dword ptr [0x108f4a8], eax; ret | NO-VTABLE
+- #332 G345:204 0x00849700 | mov dword ptr [ecx], 0xe237f0; mov dword ptr [0x108f4ac], 0; ret | NO-VTABLE
+- #333 G069:233 0x0084a800 | mov eax, 0x108f4cc; ret | .?AVNiCollisionObject@@
+- #334 G070:18 0x0084b0d0 | mov eax, 0x108f4d4; ret | .?AVNiGeometry@@
+- #335 G069:235 0x0084be10 | mov ax, word ptr [ecx + 0x58]; ret | .?AVNiTriShapeDynamicData@@
+- #336 G069:236 0x0084be20 | mov ax, word ptr [ecx + 0x5a]; ret | .?AVNiTriShapeDynamicData@@
+- #337 G068:42 0x0084bef0 | mov eax, 0x10904e8; ret | .?AVNiTriShapeDynamicData@@
+- #338 G069:239 0x0084bf00 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x58], ax; ret 4 | .?AVNiTriShapeDynamicData@@
+- #339 G069:240 0x0084bf10 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x5a], ax; ret 4 | .?AVNiTriShapeDynamicData@@
+- #340 G345:243 0x00850cc0 | mov eax, ecx; mov word ptr [eax], 0; ret | NO-VTABLE
+- #341 G069:285 0x00850d60 | mov eax, 0x1090520; ret | .?AVNiSkinData@@
+- #342 G068:62 0x00853b40 | mov eax, 0x109054c; ret | .?AVNiSwitchNode@@
+- #343 G069:320 0x008555e0 | mov eax, 0x109057c; ret | .?AVNiLinesData@@
+- #344 G069:327 0x0085a040 | mov eax, 0x1090700; ret | .?AVNi2DBuffer@@
+- #345 G068:16 0x0085a260 | mov al, 1; mov byte ptr [ecx + 0x10], al; ret | .?AVNiShader@@
+- #346 G068:17 0x0085a270 | xor eax, eax; ret 0x20 | .?AVNiShader@@
+- #347 G068:18 0x0085a280 | xor eax, eax; ret 0x10 | .?AVNiShader@@
+- #348 G041:67 0x0085a2d0 | mov al, byte ptr [ecx + 0x10]; ret | .?AVNiShader@@
+- #349 G070:41 0x0085b860 | mov eax, 0x1090830; ret | .?AVNiMaterial@@
+- #350 G069:337 0x0085c960 | mov eax, 0x109084c; ret | .?AVNiScreenGeometryData@@
+- #351 G068:367 0x0085d4f0 | mov eax, 0x1090864; ret | .?AVNiScreenSpaceCamera@@
+- #352 G345:285 0x0085e200 | mov ax, word ptr [ecx + 0x50]; ret | AMBIG:.?AVBSStripPSysData@@,.?AVNiMeshPSysData@@,.?AVNiPSysData@@,.?AVNiParticleMeshesData@@,.?AVNiParticlesData@@,.?AVNiTriStripsDynamicData@@
+- #353 G069:341 0x0085e210 | mov ax, word ptr [ecx + 0x52]; ret | .?AVNiTriStripsDynamicData@@
+- #354 G068:205 0x0085e2d0 | mov eax, 0x1090884; ret | .?AVNiTriStripsDynamicData@@
+- #355 G069:344 0x0085e2e0 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x50], ax; ret 4 | .?AVNiTriStripsDynamicData@@
+- #356 G068:292 0x0085e580 | mov eax, 0x109088c; ret | .?AVNiTextureEffect@@
+- #357 G068:224 0x0085fac0 | mov eax, 0x10908ac; ret | .?AVNiStringsExtraData@@
+- #358 G068:48 0x00860370 | mov eax, 0x10908bc; ret | .?AVNiSpecularProperty@@
+- #359 G070:42 0x00860380 | mov eax, 9; ret | AMBIG:.?AVCombatProcedureHideFromTarget@@,.?AVNiSpecularProperty@@
+- #360 G067:26 0x008618e0 | mov eax, 0x10908ec; ret | .?AVNiRangeLODData@@
+- #361 G068:280 0x00862d50 | mov eax, 0x1090900; ret | .?AVNiParticleMeshesData@@
+- #362 G067:113 0x00863130 | mov eax, 0x1090908; ret | .?AVNiParticleMeshes@@
+- #363 G067:260 0x00863650 | mov eax, 0x1090910; ret | .?AVNiLODNode@@
+- #364 G069:401 0x00863b40 | mov eax, 0x1090918; ret | .?AVNiIntegersExtraData@@
+- #365 G068:10 0x00863ed0 | mov eax, 0x1090920; ret | .?AVNiIntegerExtraData@@
+- #366 G068:58 0x00864180 | mov eax, 0x1090928; ret | .?AVNiFogProperty@@
+- #367 G067:2 0x00864760 | mov eax, 0x1090934; ret | .?AVNiFloatsExtraData@@
+- #368 G067:126 0x008649b0 | mov eax, 0x109093c; ret | .?AVNiFloatExtraData@@
+- #369 G067:175 0x00864b50 | mov eax, 0x1090944; ret | .?AVNiDitherProperty@@
+- #370 G345:361 0x00864d20 | mov eax, 0x1090950; ret | .?AVNiColorExtraData@@
+- #371 G346:32 0x00865790 | mov eax, 0x1090960; ret | .?AVNiBooleanExtraData@@
+- #372 G346:33 0x00865dc0 | mov eax, 0x109097c; ret | .?AVNiAlphaAccumulator@@
+- #373 G068:392 0x008665d0 | mov eax, 0x30; ret 0x28 | .?AVNiShaderConstantMap@@
+- #374 G068:393 0x008665e0 | mov eax, 0x30; ret 0x18 | .?AVNiShaderConstantMap@@
+- #375 G068:394 0x008665f0 | mov eax, 0x30; ret 0x14 | .?AVNiShaderConstantMap@@
+- #376 G346:34 0x0086a6e0 | mov eax, 0x1090a44; ret | .?AVNiDepthStencilBuffer@@
+- #377 G040:114 0x0086a880 | mov eax, dword ptr [0x1090a4c]; ret | NO-VTABLE
+- #378 G345:324 0x0086b750 | cmp dword ptr [ecx + 8], 0; setne al; ret | NO-VTABLE
+- #379 G040:115 0x00871c90 | mov eax, dword ptr [0x1091728]; ret | .?AVNiDX9Renderer@@
+- #380 G068:23 0x00882710 | xor al, al; ret 4 | AMBIG:.?AV?$SettingCollection@VSetting@@@@,.?AV?$SettingCollectionList@VSetting@@@@,.?AV?$SettingCollectionMap@VSetting@@@@,.?AVActor@@,.?AVActorPathHandler@@,.?AVActorValueInfo@@,.?AVAlarmPackage@@,.?AVAlchemyItem@@,.?AVBGSAcousticSpace@@,.?AVBGSAddonNode@@,.?AVBGSBodyPartData@@,.?AVBGSCameraPath@@,.?AVBGSCameraShot@@,.?AVBGSConstructibleObject@@,.?AVBGSDebris@@,.?AVBGSDefaultObjectManager@@,.?AVBGSEncounterZone@@,.?AVBGSExplosion@@,.?AVBGSHeadPart@@,.?AVBGSIdleMarker@@,.?AVBGSImpactData@@,.?AVBGSImpactDataSet@@,.?AVBGSLightingTemplate@@,.?AVBGSListForm@@,.?AVBGSMenuIcon@@,.?AVBGSMessage@@,.?AVBGSMovableStatic@@,.?AVBGSMusicType@@,.?AVBGSNote@@,.?AVBGSPerk@@,.?AVBGSPlaceableWater@@,.?AVBGSPreloadable@@,.?AVBGSProjectile@@,.?AVBGSRadiationStage@@,.?AVBGSRagdoll@@,.?AVBGSStaticCollection@@,.?AVBGSTalkingActivator@@,.?AVBGSTerminal@@,.?AVBGSTextureSet@@,.?AVBGSVoiceType@@,.?AVBSFileCache@@,.?AVBSMultiBoundCapsule@@,.?AVBSMultiBoundShape@@,.?AVBSNodeReferences@@,.?AVBSShaderTextureSet@@,.?AVBSSystemUtility@@,.?AVBSWin32FileCache@@,.?AVBSWin32GameSound@@,.?AVBarterMenu@@,.?AVBaseProcess@@,.?AVBeamProjectile@@,.?AVCharGenMenu@@,.?AVCharacter@@,.?AVCombatController@@,.?AVComputersMenu@@,.?AVCreature@@,.?AVCreditsMenu@@,.?AVDialogMenu@@,.?AVDialoguePackage@@,.?AVEffectSetting@@,.?AVEnchantmentItem@@,.?AVExplosion@@,.?AVExtraSayTopicInfoOnceADay@@,.?AVFlameProjectile@@,.?AVFleePackage@@,.?AVGameSettingCollection@@,.?AVGrenadeProjectile@@,.?AVHUDMainMenu@@,.?AVHackingMenu@@,.?AVHighProcess@@,.?AVIngredientItem@@,.?AVInventoryMenu@@,.?AVLevelUpMenu@@,.?AVLoadingMenu@@,.?AVLockPickMenu@@,.?AVLowProcess@@,.?AVMagicBallProjectile@@,.?AVMagicBoltProjectile@@,.?AVMagicFogProjectile@@,.?AVMagicItemForm@@,.?AVMagicItemObject@@,.?AVMagicProjectile@@,.?AVMagicSprayProjectile@@,.?AVMapMenu@@,.?AVMenu@@,.?AVMiddleHighProcess@@,.?AVMiddleLowProcess@@,.?AVMissileProjectile@@,.?AVMobileObject@@,.?AVNavMesh@@,.?AVNavMeshInfoMap@@,.?AVNiAccumulator@@,.?AVNiBackToFrontAccumulator@@,.?AVNiD3DDefaultShader@@,.?AVNiD3DShader@@,.?AVNiD3DShaderInterface@@,.?AVNiDX92DBufferData@@,.?AVNiDX9ErrorShader@@,.?AVNiDX9ImplicitBufferData@@,.?AVNiDX9TextureBufferData@@,.?AVNiGeometryGroupManager@@,.?AVNiPathInterpolator@@,.?AVNiShader@@,.?AVNiShaderFactory@@,.?AVPlayerCharacter@@,.?AVPlayerNameEntryMenu@@,.?AVProjectile@@,.?AVProjectileListener@@,.?AVQuantityMenu@@,.?AVRaceSexMenu@@,.?AVRepairMenu@@,.?AVRepairServicesMenu@@,.?AVScript@@,.?AVSearchPackage@@,.?AVSleepWaitMenu@@,.?AVSpectatorPackage@@,.?AVSpellItem@@,.?AVStatsMenu@@,.?AVTESActorBase@@,.?AVTESAmmo@@,.?AVTESArrowTargetListener@@,.?AVTESBoundAnimObject@@,.?AVTESBoundObject@@,.?AVTESBoundTreeObject@@,.?AVTESClass@@,.?AVTESClimate@@,.?AVTESCombatStyle@@,.?AVTESCreature@@,.?AVTESEffectShader@@,.?AVTESEyes@@,.?AVTESFaction@@,.?AVTESFlora@@,.?AVTESForm@@,.?AVTESFurniture@@,.?AVTESGlobal@@,.?AVTESGrass@@,.?AVTESHair@@,.?AVTESIdleForm@@,.?AVTESImageSpace@@,.?AVTESImageSpaceModifier@@,.?AVTESKey@@,.?AVTESLandTexture@@,.?AVTESLevCharacter@@,.?AVTESLevCreature@@,.?AVTESLevItem@@,.?AVTESLevSpell@@,.?AVTESLoadScreen@@,.?AVTESNPC@@,.?AVTESObject@@,.?AVTESObjectACTI@@,.?AVTESObjectANIO@@,.?AVTESObjectARMA@@,.?AVTESObjectARMO@@,.?AVTESObjectBOOK@@,.?AVTESObjectCLOT@@,.?AVTESObjectCONT@@,.?AVTESObjectDOOR@@,.?AVTESObjectLAND@@,.?AVTESObjectLIGH@@,.?AVTESObjectMISC@@,.?AVTESObjectREFR@@,.?AVTESObjectSTAT@@,.?AVTESObjectTREE@@,.?AVTESObjectWEAP@@,.?AVTESPackage@@,.?AVTESQuest@@,.?AVTESRace@@,.?AVTESRegion@@,.?AVTESSkill@@,.?AVTESSound@@,.?AVTESTopic@@,.?AVTESTopicInfo@@,.?AVTESWaterForm@@,.?AVTESWeather@@,.?AVTESWindListener@@,.?AVTrespassPackage@@,.?AVTutorialMenu@@,.?AVVirtualActorPathHandler@@,.?AVbhkBoxShape@@,.?AVbhkBvTreeShape@@,.?AVbhkCapsuleShape@@,.?AVbhkCharControllerShape@@,.?AVbhkCharacterController@@,.?AVbhkCharacterListenerSpell@@,.?AVbhkCharacterProxy@@,.?AVbhkConvexListShape@@,.?AVbhkConvexShape@@,.?AVbhkConvexSweepShape@@,.?AVbhkConvexTransformShape@@,.?AVbhkConvexVerticesShape@@,.?AVbhkCylinderShape@@,.?AVbhkExtendedMeshShape@@,.?AVbhkHeightFieldShape@@,.?AVbhkListShape@@,.?AVbhkMoppBvTreeShape@@,.?AVbhkMultiSphereShape@@,.?AVbhkNiTriStripsShape@@,.?AVbhkPackedNiTriStripsShape@@,.?AVbhkPlaneShape@@,.?AVbhkSerializable@@,.?AVbhkShape@@,.?AVbhkShapeCollection@@,.?AVbhkSphereRepShape@@,.?AVbhkSphereShape@@,.?AVbhkTransformShape@@,.?AVbhkTrapListener@@,.?AVbhkTriSampledHeightFieldBvTreeShape@@,.?AVbhkTriangleShape@@,.?AVbhkWaterListener@@,.?AVbhkWindListener@@,.?AVbhkWorld@@,.?AVbhkWorldM@@
+- #381 G041:86 0x00886780 | mov al, byte ptr [ecx + 0x20]; ret | .?AVNiD3DShaderInterface@@
+- #382 G348:16 0x00887da0 | xor eax, eax; ret | AMBIG:.?AUFloatAction@Tile@@,.?AUhkConstraintCinfo@@,.?AV?$basic_filebuf@DU?$char_traits@D@std@@@std@@,.?AV?$basic_streambuf@DU?$char_traits@D@std@@@std@@,.?AVActor@@,.?AVActorValueInfo@@,.?AVActorValueOwner@@,.?AVAlarmPackage@@,.?AVAlchemyItem@@,.?AVBGSAbilityPerkEntry@@,.?AVBGSAcousticSpace@@,.?AVBGSAddonNode@@,.?AVBGSAddonNodeSoundHandleExtra@@,.?AVBGSBodyPartData@@,.?AVBGSCameraPath@@,.?AVBGSCameraShot@@,.?AVBGSConstructibleObject@@,.?AVBGSDebris@@,.?AVBGSDecalNode@@,.?AVBGSDefaultObjectManager@@,.?AVBGSEncounterZone@@,.?AVBGSExplosion@@,.?AVBGSHeadPart@@,.?AVBGSIdleMarker@@,.?AVBGSImpactData@@,.?AVBGSImpactDataSet@@,.?AVBGSLightingTemplate@@,.?AVBGSListForm@@,.?AVBGSLoadGameBuffer@@,.?AVBGSMenuIcon@@,.?AVBGSMessage@@,.?AVBGSMovableStatic@@,.?AVBGSMusicType@@,.?AVBGSNote@@,.?AVBGSPerk@@,.?AVBGSPerkEntry@@,.?AVBGSPlaceableWater@@,.?AVBGSProjectile@@,.?AVBGSQuestPerkEntry@@,.?AVBGSRadiationStage@@,.?AVBGSRagdoll@@,.?AVBGSSaveGameBuffer@@,.?AVBGSStaticCollection@@,.?AVBGSTalkingActivator@@,.?AVBGSTerminal@@,.?AVBGSTextureModel@@,.?AVBGSTextureSet@@,.?AVBGSVoiceType@@,.?AVBSAnimGroupSequence@@,.?AVBSAnimNote@@,.?AVBSAnimNotes@@,.?AVBSAudio@@,.?AVBSBlastNode@@,.?AVBSBlendTreadTransfInterpolator@@,.?AVBSBound@@,.?AVBSCoreMessage@@,.?AVBSCullingProcess@@,.?AVBSDamageStage@@,.?AVBSDebrisNode@@,.?AVBSDecalPlacementVectorExtraData@@,.?AVBSDismemberSkinInstance@@,.?AVBSFaceGenAnimationData@@,.?AVBSFaceGenBaseMorphExtraData@@,.?AVBSFaceGenModelExtraData@@,.?AVBSFaceGenMorphDataHair@@,.?AVBSFaceGenMorphDataHead@@,.?AVBSFaceGenNiNode@@,.?AVBSFadeNodeCuller@@,.?AVBSFrustumFOVController@@,.?AVBSFurnitureMarker@@,.?AVBSGrabIKNote@@,.?AVBSLookIKNote@@,.?AVBSMasterParticleSystem@@,.?AVBSMultiBound@@,.?AVBSMultiBoundAABB@@,.?AVBSMultiBoundCapsule@@,.?AVBSMultiBoundNode@@,.?AVBSMultiBoundOBB@@,.?AVBSMultiBoundRoom@@,.?AVBSMultiBoundShape@@,.?AVBSMultiBoundSphere@@,.?AVBSMultiTargetTreadTransfController@@,.?AVBSNiNode@@,.?AVBSNodeReferences@@,.?AVBSOcclusionPlane@@,.?AVBSPSysArrayEmitter@@,.?AVBSPSysMultiTargetEmitterCtlr@@,.?AVBSPSysSimpleColorModifier@@,.?AVBSPSysStripUpdateModifier@@,.?AVBSPackedAdditionalGeometryData@@,.?AVBSParentVelocityModifier@@,.?AVBSParticleSystemManager@@,.?AVBSPlayerDistanceCheckController@@,.?AVBSPortal@@,.?AVBSPortalSharedNode@@,.?AVBSRangeNode@@,.?AVBSReference@@,.?AVBSResizableTriShape@@,.?AVBSRotAccumTransfInterpolator@@,.?AVBSSceneGraph@@,.?AVBSScissorTriShape@@,.?AVBSSegmentedTriShape@@,.?AVBSShaderTextureSet@@,.?AVBSSplatterExtraData@@,.?AVBSStripPSysData@@,.?AVBSStripParticleSystem@@,.?AVBSTempEffect@@,.?AVBSTempEffectDebris@@,.?AVBSTempEffectGeometryDecal@@,.?AVBSTempEffectParticle@@,.?AVBSTempEffectSimpleDecal@@,.?AVBSTempNode@@,.?AVBSTempNodeManager@@,.?AVBSTextureData@@,.?AVBSTextureSet@@,.?AVBSThread@@,.?AVBSTreadTransfInterpolator@@,.?AVBSTreeNode@@,.?AVBSValueNode@@,.?AVBSWArray@@,.?AVBSWin32Audio@@,.?AVBSWindModifier@@,.?AVBSXFlags@@,.?AVBaseProcess@@,.?AVBeamProjectile@@,.?AVCAsyncOutputPin@@,.?AVCAsyncReader@@,.?AVCBSAReader@@,.?AVCachedValuesOwner@@,.?AVCharacter@@,.?AVCombatController@@,.?AVCombatProcedureAttackRanged@@,.?AVCreature@@,.?AVDebugTextExtraData@@,.?AVDialoguePackage@@,.?AVEffectItemList@@,.?AVEffectSetting@@,.?AVEnchantmentItem@@,.?AVExplosion@@,.?AVExtra@Tile@@,.?AVFlameProjectile@@,.?AVFleePackage@@,.?AVGrenadeProjectile@@,.?AVHighProcess@@,.?AVImageSpaceModifierInstance@@,.?AVImageSpaceModifierInstanceDOF@@,.?AVImageSpaceModifierInstanceDRB@@,.?AVImageSpaceModifierInstanceForm@@,.?AVImageSpaceModifierInstanceRB@@,.?AVIngredientItem@@,.?AVLowProcess@@,.?AVMagicBallProjectile@@,.?AVMagicBoltProjectile@@,.?AVMagicCaster@@,.?AVMagicFogProjectile@@,.?AVMagicHitEffect@@,.?AVMagicItem@@,.?AVMagicItemForm@@,.?AVMagicItemObject@@,.?AVMagicModelHitEffect@@,.?AVMagicProjectile@@,.?AVMagicShaderHitEffect@@,.?AVMagicSprayProjectile@@,.?AVMagicTarget@@,.?AVMap@NiTexturingProperty@@,.?AVMenu@@,.?AVMessageHandler@@,.?AVMiddleHighProcess@@,.?AVMiddleLowProcess@@,.?AVMissileProjectile@@,.?AVMobileObject@@,.?AVNavMesh@@,.?AVNavMeshInfoMap@@,.?AVNi2DBuffer@@,.?AVNiAVObject@@,.?AVNiAVObjectPalette@@,.?AVNiAccumulator@@,.?AVNiAdditionalGeometryData@@,.?AVNiAlphaAccumulator@@,.?AVNiAlphaController@@,.?AVNiAlphaProperty@@,.?AVNiAmbientLight@@,.?AVNiBSBoneLODController@@,.?AVNiBSPNode@@,.?AVNiBSplineBasisData@@,.?AVNiBSplineColorInterpolator@@,.?AVNiBSplineCompColorInterpolator@@,.?AVNiBSplineCompFloatInterpolator@@,.?AVNiBSplineCompPoint3Interpolator@@,.?AVNiBSplineCompTransformInterpolator@@,.?AVNiBSplineData@@,.?AVNiBSplineFloatInterpolator@@,.?AVNiBSplineInterpolator@@,.?AVNiBSplinePoint3Interpolator@@,.?AVNiBSplineTransformInterpolator@@,.?AVNiBackToFrontAccumulator@@,.?AVNiBillboardNode@@,.?AVNiBinaryExtraData@@,.?AVNiBlendAccumTransformInterpolator@@,.?AVNiBlendBoolInterpolator@@,.?AVNiBlendColorInterpolator@@,.?AVNiBlendFloatInterpolator@@,.?AVNiBlendInterpolator@@,.?AVNiBlendPoint3Interpolator@@,.?AVNiBlendQuaternionInterpolator@@,.?AVNiBlendTransformInterpolator@@,.?AVNiBoneLODController@@,.?AVNiBoolData@@,.?AVNiBoolInterpController@@,.?AVNiBoolInterpolator@@,.?AVNiBoolTimelineInterpolator@@,.?AVNiBooleanExtraData@@,.?AVNiBoundingVolume@@,.?AVNiBoxBV@@,.?AVNiCamera@@,.?AVNiCapsuleBV@@,.?AVNiCollisionData@@,.?AVNiCollisionObject@@,.?AVNiColorData@@,.?AVNiColorExtraData@@,.?AVNiColorExtraDataController@@,.?AVNiColorInterpolator@@,.?AVNiControllerManager@@,.?AVNiControllerSequence@@,.?AVNiCullingProcess@@,.?AVNiCullingProperty@@,.?AVNiD3DDefaultShader@@,.?AVNiD3DGPUProgramCache@@,.?AVNiD3DHLSLPixelShader@@,.?AVNiD3DHLSLVertexShader@@,.?AVNiD3DPixelShader@@,.?AVNiD3DShader@@,.?AVNiD3DShaderConstantMap@@,.?AVNiD3DShaderDeclaration@@,.?AVNiD3DShaderInterface@@,.?AVNiD3DShaderProgram@@,.?AVNiD3DVertexShader@@,.?AVNiDX92DBufferData@@,.?AVNiDX9AdditionalDepthStencilBufferData@@,.?AVNiDX9DynamicTextureData@@,.?AVNiDX9ErrorShader@@,.?AVNiDX9FragmentShader@@,.?AVNiDX9ImplicitBufferData@@,.?AVNiDX9ImplicitDepthStencilBufferData@@,.?AVNiDX9PersistentSrcTextureRendererData@@,.?AVNiDX9RenderedCubeMapData@@,.?AVNiDX9RenderedTextureData@@,.?AVNiDX9Renderer@@,.?AVNiDX9ShaderDeclaration@@,.?AVNiDX9SourceCubeMapData@@,.?AVNiDX9SourceTextureData@@,.?AVNiDX9TextureBufferData@@,.?AVNiDX9TextureData@@,.?AVNiDefaultAVObjectPalette@@,.?AVNiDepthStencilBuffer@@,.?AVNiDirectionalLight@@,.?AVNiDitherProperty@@,.?AVNiDynamicEffect@@,.?AVNiExtraData@@,.?AVNiExtraDataController@@,.?AVNiFlipController@@,.?AVNiFloatController@@,.?AVNiFloatData@@,.?AVNiFloatExtraData@@,.?AVNiFloatExtraDataController@@,.?AVNiFloatInterpController@@,.?AVNiFloatInterpolator@@,.?AVNiFloatsExtraData@@,.?AVNiFloatsExtraDataController@@,.?AVNiFloatsExtraDataPoint3Controller@@,.?AVNiFogProperty@@,.?AVNiFragmentShaderInstanceDescriptor@@,.?AVNiGPUProgramCache@@,.?AVNiGeomMorpherController@@,.?AVNiGeomMorpherUpdateTask@@,.?AVNiGeometry@@,.?AVNiGeometryData@@,.?AVNiHalfSpaceBV@@,.?AVNiIntegerExtraData@@,.?AVNiIntegersExtraData@@,.?AVNiInterpController@@,.?AVNiInterpolator@@,.?AVNiKeyBasedInterpolator@@,.?AVNiKeyframeManager@@,.?AVNiLODData@@,.?AVNiLODNode@@,.?AVNiLight@@,.?AVNiLightColorController@@,.?AVNiLightDimmerController@@,.?AVNiLines@@,.?AVNiLinesData@@,.?AVNiLookAtController@@,.?AVNiLookAtInterpolator@@,.?AVNiMaterial@@,.?AVNiMaterialColorController@@,.?AVNiMaterialLibrary@@,.?AVNiMaterialProperty@@,.?AVNiMeshPSysData@@,.?AVNiMeshParticleSystem@@,.?AVNiMorphData@@,.?AVNiMultiTargetTransformController@@,.?AVNiNode@@,.?AVNiObject@@,.?AVNiObjectNET@@,.?AVNiPSysAgeDeathModifier@@,.?AVNiPSysAirFieldAirFrictionCtlr@@,.?AVNiPSysAirFieldInheritVelocityCtlr@@,.?AVNiPSysAirFieldModifier@@,.?AVNiPSysAirFieldSpreadCtlr@@,.?AVNiPSysBombModifier@@,.?AVNiPSysBoundUpdateModifier@@,.?AVNiPSysBoxEmitter@@,.?AVNiPSysCollider@@,.?AVNiPSysColliderManager@@,.?AVNiPSysColorModifier@@,.?AVNiPSysCylinderEmitter@@,.?AVNiPSysData@@,.?AVNiPSysDragFieldModifier@@,.?AVNiPSysDragModifier@@,.?AVNiPSysEmitter@@,.?AVNiPSysEmitterCtlr@@,.?AVNiPSysEmitterCtlrData@@,.?AVNiPSysEmitterDeclinationCtlr@@,.?AVNiPSysEmitterDeclinationVarCtlr@@,.?AVNiPSysEmitterInitialRadiusCtlr@@,.?AVNiPSysEmitterLifeSpanCtlr@@,.?AVNiPSysEmitterPlanarAngleCtlr@@,.?AVNiPSysEmitterPlanarAngleVarCtlr@@,.?AVNiPSysEmitterSpeedCtlr@@,.?AVNiPSysFieldAttenuationCtlr@@,.?AVNiPSysFieldMagnitudeCtlr@@,.?AVNiPSysFieldMaxDistanceCtlr@@,.?AVNiPSysFieldModifier@@,.?AVNiPSysGravityFieldModifier@@,.?AVNiPSysGravityModifier@@,.?AVNiPSysGravityStrengthCtlr@@,.?AVNiPSysGrowFadeModifier@@,.?AVNiPSysInitialRotAngleCtlr@@,.?AVNiPSysInitialRotAngleVarCtlr@@,.?AVNiPSysInitialRotSpeedCtlr@@,.?AVNiPSysInitialRotSpeedVarCtlr@@,.?AVNiPSysMeshEmitter@@,.?AVNiPSysMeshUpdateModifier@@,.?AVNiPSysModifier@@,.?AVNiPSysModifierActiveCtlr@@,.?AVNiPSysModifierBoolCtlr@@,.?AVNiPSysModifierCtlr@@,.?AVNiPSysModifierFloatCtlr@@,.?AVNiPSysPlanarCollider@@,.?AVNiPSysPositionModifier@@,.?AVNiPSysRadialFieldModifier@@,.?AVNiPSysResetOnLoopCtlr@@,.?AVNiPSysRotationModifier@@,.?AVNiPSysSpawnModifier@@,.?AVNiPSysSphereEmitter@@,.?AVNiPSysSphericalCollider@@,.?AVNiPSysTurbulenceFieldModifier@@,.?AVNiPSysUpdateCtlr@@,.?AVNiPSysUpdateTask@@,.?AVNiPSysVolumeEmitter@@,.?AVNiPSysVortexFieldModifier@@,.?AVNiPalette@@,.?AVNiParticleMeshes@@,.?AVNiParticleMeshesData@@,.?AVNiParticleSystem@@,.?AVNiParticles@@,.?AVNiParticlesData@@,.?AVNiPathController@@,.?AVNiPathInterpolator@@,.?AVNiPersistentSrcTextureRendererData@@,.?AVNiPixelData@@,.?AVNiPoint3InterpController@@,.?AVNiPoint3Interpolator@@,.?AVNiPointLight@@,.?AVNiPosData@@,.?AVNiQuaternionInterpolator@@,.?AVNiRangeLODData@@,.?AVNiRenderTargetGroup@@,.?AVNiRenderedCubeMap@@,.?AVNiRenderedTexture@@,.?AVNiRenderer@@,.?AVNiRollController@@,.?AVNiRotData@@,.?AVNiSCMExtraData@@,.?AVNiScreenElements@@,.?AVNiScreenElementsData@@,.?AVNiScreenGeometry@@,.?AVNiScreenGeometryData@@,.?AVNiScreenLODData@@,.?AVNiScreenPolygon@@,.?AVNiScreenSpaceCamera@@,.?AVNiScreenTexture@@,.?AVNiSequence@@,.?AVNiSequenceStreamHelper@@,.?AVNiShadeProperty@@,.?AVNiShader@@,.?AVNiShaderDeclaration@@,.?AVNiShaderFactory@@,.?AVNiShaderInstanceDescriptor@NiShader@@,.?AVNiSingleInterpController@@,.?AVNiSingleShaderMaterial@@,.?AVNiSkinData@@,.?AVNiSkinInstance@@,.?AVNiSkinPartition@@,.?AVNiSortAdjustNode@@,.?AVNiSourceCubeMap@@,.?AVNiSourceTexture@@,.?AVNiSpecularProperty@@,.?AVNiSphereBV@@,.?AVNiSpotLight@@,.?AVNiStencilProperty@@,.?AVNiStringExtraData@@,.?AVNiStringPalette@@,.?AVNiStringsExtraData@@,.?AVNiSwitchNode@@,.?AVNiSwitchStringExtraData@@,.?AVNiTask@@,.?AVNiTextKeyExtraData@@,.?AVNiTexture@@,.?AVNiTextureEffect@@,.?AVNiTextureTransformController@@,.?AVNiTexturingProperty@@,.?AVNiTimeController@@,.?AVNiTransformController@@,.?AVNiTransformData@@,.?AVNiTransformInterpolator@@,.?AVNiTriBasedGeom@@,.?AVNiTriBasedGeomData@@,.?AVNiTriShape@@,.?AVNiTriShapeData@@,.?AVNiTriShapeDynamicData@@,.?AVNiTriStrips@@,.?AVNiTriStripsData@@,.?AVNiTriStripsDynamicData@@,.?AVNiUVController@@,.?AVNiUVData@@,.?AVNiVectorExtraData@@,.?AVNiVertWeightsExtraData@@,.?AVNiVertexColorProperty@@,.?AVNiVisController@@,.?AVNiZBufferProperty@@,.?AVNonActorMagicCaster@@,.?AVPathingRequest@@,.?AVPlayerCharacter@@,.?AVPlayerNameEntryMenu@@,.?AVProjectile@@,.?AVProjectileListener@@,.?AVRendererData@NiTexture@@,.?AVSceneGraph@@,.?AVScript@@,.?AVSearchPackage@@,.?AVSpectatorPackage@@,.?AVSpellItem@@,.?AVTESActorBase@@,.?AVTESAmmo@@,.?AVTESBoundAnimObject@@,.?AVTESBoundObject@@,.?AVTESBoundTreeObject@@,.?AVTESClass@@,.?AVTESClimate@@,.?AVTESCombatStyle@@,.?AVTESCreature@@,.?AVTESEffectShader@@,.?AVTESEyes@@,.?AVTESFaction@@,.?AVTESFlora@@,.?AVTESForm@@,.?AVTESFurniture@@,.?AVTESGlobal@@,.?AVTESGrass@@,.?AVTESHair@@,.?AVTESIcon@@,.?AVTESIdleForm@@,.?AVTESImageSpace@@,.?AVTESImageSpaceModifier@@,.?AVTESKey@@,.?AVTESLandTexture@@,.?AVTESLevCharacter@@,.?AVTESLevCreature@@,.?AVTESLevItem@@,.?AVTESLevSpell@@,.?AVTESLeveledList@@,.?AVTESLoadScreen@@,.?AVTESModel@@,.?AVTESModelAnim@@,.?AVTESModelPSA@@,.?AVTESModelRDT@@,.?AVTESModelTree@@,.?AVTESNPC@@,.?AVTESObject@@,.?AVTESObjectACTI@@,.?AVTESObjectANIO@@,.?AVTESObjectARMA@@,.?AVTESObjectARMO@@,.?AVTESObjectBOOK@@,.?AVTESObjectCELL@@,.?AVTESObjectCLOT@@,.?AVTESObjectCONT@@,.?AVTESObjectDOOR@@,.?AVTESObjectLAND@@,.?AVTESObjectLIGH@@,.?AVTESObjectMISC@@,.?AVTESObjectREFR@@,.?AVTESObjectSTAT@@,.?AVTESObjectTREE@@,.?AVTESObjectWEAP@@,.?AVTESPackage@@,.?AVTESQuest@@,.?AVTESRace@@,.?AVTESRegion@@,.?AVTESSkill@@,.?AVTESSound@@,.?AVTESTexture@@,.?AVTESTopic@@,.?AVTESTopicInfo@@,.?AVTESWaterForm@@,.?AVTESWeather@@,.?AVTESWorldSpace@@,.?AVTile@@,.?AVTrespassPackage@@,.?AVVirtualActorPathHandler@@,.?AVWeaponObject@@,.?AVbhkAabbPhantom@@,.?AVbhkAcousticSpacePhantomCallbackShape@@,.?AVbhkAction@@,.?AVbhkAngularDashpotAction@@,.?AVbhkAvoidBox@@,.?AVbhkBallAndSocketConstraint@@,.?AVbhkBallSocketConstraintChain@@,.?AVbhkBinaryAction@@,.?AVbhkBlendCollisionObject@@,.?AVbhkBlendCollisionObjectAddRotation@@,.?AVbhkBlendController@@,.?AVbhkBoxShape@@,.?AVbhkBreakableConstraint@@,.?AVbhkBvTreeShape@@,.?AVbhkCachingShapePhantom@@,.?AVbhkCapsuleShape@@,.?AVbhkCharControllerShape@@,.?AVbhkCharacterController@@,.?AVbhkCharacterListenerSpell@@,.?AVbhkCharacterProxy@@,.?AVbhkCharacterStateOnGround@@,.?AVbhkCollisionBox@@,.?AVbhkCollisionObject@@,.?AVbhkConstraint@@,.?AVbhkConstraintChain@@,.?AVbhkConvexListShape@@,.?AVbhkConvexShape@@,.?AVbhkConvexSweepShape@@,.?AVbhkConvexTransformShape@@,.?AVbhkConvexVerticesShape@@,.?AVbhkCylinderShape@@,.?AVbhkDashpotAction@@,.?AVbhkEntity@@,.?AVbhkExtendedMeshShape@@,.?AVbhkExtendedMeshShapeData@@,.?AVbhkExtraData@@,.?AVbhkFixedConstraint@@,.?AVbhkForceController@@,.?AVbhkGenericConstraint@@,.?AVbhkHeightFieldShape@@,.?AVbhkHingeConstraint@@,.?AVbhkHingeLimitsConstraint@@,.?AVbhkLimitedHingeConstraint@@,.?AVbhkLiquidAction@@,.?AVbhkListShape@@,.?AVbhkMalleableConstraint@@,.?AVbhkMemory@@,.?AVbhkMoppBvTreeShape@@,.?AVbhkMotorAction@@,.?AVbhkMouseSpringAction@@,.?AVbhkMultiSphereShape@@,.?AVbhkNiCollisionObject@@,.?AVbhkNiTriStripsShape@@,.?AVbhkOrientHingedBodyAction@@,.?AVbhkPCollisionObject@@,.?AVbhkPackedNiTriStripsShape@@,.?AVbhkPhantom@@,.?AVbhkPlaneShape@@,.?AVbhkPoseArray@@,.?AVbhkPositionConstraintMotor@@,.?AVbhkPrismaticConstraint@@,.?AVbhkRagdollConstraint@@,.?AVbhkRagdollLimitsConstraint@@,.?AVbhkRagdollShareData@@,.?AVbhkRagdollTemplate@@,.?AVbhkRagdollTemplateData@@,.?AVbhkRefObject@@,.?AVbhkRigidBody@@,.?AVbhkRigidBodyT@@,.?AVbhkSPCollisionObject@@,.?AVbhkSerializable@@,.?AVbhkShape@@,.?AVbhkShapeCollection@@,.?AVbhkShapePhantom@@,.?AVbhkSimpleShapePhantom@@,.?AVbhkSphereRepShape@@,.?AVbhkSphereShape@@,.?AVbhkSpringAction@@,.?AVbhkSpringDamperConstraintMotor@@,.?AVbhkStiffSpringConstraint@@,.?AVbhkTransformShape@@,.?AVbhkTriSampledHeightFieldBvTreeShape@@,.?AVbhkTriangleShape@@,.?AVbhkUnaryAction@@,.?AVbhkVelocityConstraintMotor@@,.?AVbhkWaterPhantomCallbackShape@@,.?AVbhkWheelConstraint@@,.?AVbhkWorld@@,.?AVbhkWorldM@@,.?AVbhkWorldObject@@,.?AVhkAvoidBox@@,.?AVhkBSHeightFieldShape@@,.?AVhkCharControllerShape@@,.?AVhkMemory@@,.?AVhkNiTriStripsShape@@,.?AVhkPackedNiTriStripsData@@,.?AVhkPackedNiTriStripsShape@@,.?AVhkpAabbPhantom@@,.?AVhkpBoxShape@@,.?AVhkpCapsuleShape@@,.?AVhkpConstraintInstance@@,.?AVhkpConvexVerticesShape@@,.?AVhkpCylinderShape@@,.?AVhkpEntity@@,.?AVhkpGroupFilter@@,.?AVhkpListShape@@,.?AVhkpMultiRayShape@@,.?AVhkpMultiSphereShape@@,.?AVhkpPlaneShape@@,.?AVhkpReportContactMgr@@,.?AVhkpSampledHeightFieldShape@@,.?AVhkpSimpleConstraintContactMgr@@,.?AVhkpSingleShapeContainer@@,.?AVhkpSphereShape@@,.?AVhkpStorageSampledHeightFieldShape@@,.?AVhkpTriangleShape@@
+- #383 G347:33 0x0088b860 | xor eax, eax; ret 0x18 | .?AVNiDX9TextureManager@@
+- #384 G232:2 0x00896c00 | mov eax, dword ptr [ecx + 0x34]; ret | AMBIG:.?AVActorMover@@,.?AVHighProcess@@,.?AVLowProcess@@,.?AVMiddleHighProcess@@,.?AVMiddleLowProcess@@,.?AVNiD3DHLSLPixelShader@@,.?AVNiD3DHLSLVertexShader@@,.?AVNiD3DVertexShader@@
+- #385 G040:321 0x0089f4f0 | mov al, byte ptr [0x1091cec]; ret | NO-VTABLE
+- #386 G345:344 0x0089ffa0 | mov eax, dword ptr [ecx + 0x10]; mov byte ptr [ecx + 0x21], 1; ret | NO-VTABLE
+- #387 G061:72 0x008a84b0 | mov eax, 0x1091ef4; ret | .?AVNiInterpController@@
+- #388 G061:97 0x008a9b00 | mov ax, word ptr [ecx + 0x3c]; ret | .?AVNiMultiTargetTransformController@@
+- #389 G068:69 0x008b0590 | mov eax, 0x1091f44; ret | .?AVNiTransformController@@
+- #390 G347:254 0x008b25b0 | mov eax, 0x1091f5c; ret | .?AVNiSingleInterpController@@
+- #391 G062:61 0x008b25c0 | mov eax, dword ptr [ecx + 0x34]; ret 4 | .?AVNiSingleInterpController@@
+- #392 G062:74 0x008b3ec0 | mov ax, word ptr [ecx + 0x38]; ret | .?AVBSMultiTargetTreadTransfController@@
+- #393 G347:255 0x008b3f80 | mov eax, 0x1091f6c; ret | .?AVBSMultiTargetTreadTransfController@@
+- #394 G072:46 0x008b7ed0 | mov eax, 0x1092698; ret | .?AVNiPathInterpolator@@
+- #395 G061:257 0x008bb8b0 | mov eax, 0x10926c4; ret | .?AVNiMorphData@@
+- #396 G072:47 0x008bd040 | mov eax, 0x1092708; ret | .?AVBSFrustumFOVController@@
+- #397 G067:120 0x008bd520 | mov eax, 0x1092718; ret | .?AVBSTreadTransfInterpolator@@
+- #398 G345:83 0x008bea60 | mov eax, ecx; ret 4 | .?AVNiObject@@
+- #399 G062:151 0x008c0cc0 | mov eax, 0x1092768; ret | .?AVNiTextKeyExtraData@@
+- #400 G062:161 0x008c1320 | mov eax, 0x1092770; ret | .?AVNiStringPalette@@
+- #401 G069:424 0x008c14f0 | mov eax, 0x1092778; ret | .?AVNiSequenceStreamHelper@@
+- #402 G072:48 0x008c19b0 | mov eax, 0x1092788; ret | .?AVNiSequence@@
+- #403 G062:177 0x008c27b0 | mov eax, 2; ret 4 | .?AVNiQuaternionInterpolator@@
+- #404 G072:50 0x008c5510 | mov eax, 0x10927c8; ret | .?AVNiMaterialColorController@@
+- #405 G072:53 0x008cca00 | mov eax, 0x109287c; ret | .?AVNiBSplineBasisData@@
+- #406 G072:54 0x008cd640 | mov eax, 0x1092894; ret | .?AVNiBoolData@@
+- #407 G072:56 0x008ce0d0 | mov eax, 0x109289c; ret | .?AVNiBoneLODController@@
+- #408 G072:58 0x008d06b0 | mov eax, 0x10928c4; ret | .?AVNiAlphaController@@
+- #409 G072:60 0x008d0ef0 | mov eax, 0x1092a18; ret | .?AVNiExtraDataController@@
+- #410 G072:62 0x008d1340 | mov eax, 0x1092a28; ret | .?AVNiBoolInterpController@@
+- #411 G349:32 0x008d3560 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 1; ret 8 | .?AVhkMemory@@
+- #412 G041:117 0x008d40b0 | mov eax, dword ptr [esp + 4]; or word ptr [eax + 0xc], 0x40; ret | NO-VTABLE
+- #413 G348:29 0x008d66f0 | mov eax, 0x10f2ad4; ret | .?AVbhkWorld@@
+- #414 G348:30 0x008d9fc0 | mov eax, 0x10f2c30; ret | .?AVbhkNiCollisionObject@@
+- #415 G348:31 0x008e8af0 | mov eax, 0x1169154; ret | .?AVbhkCachingShapePhantom@@
+- #416 G041:130 0x008e8b00 | mov eax, 0x60; ret | AMBIG:.?AVbhkCachingShapePhantom@@,.?AVbhkCollisionBox@@,.?AVbhkSimpleShapePhantom@@
+- #417 G041:131 0x008e8c70 | mov eax, 0x80; ret | .?AVbhkCharacterProxy@@
+- #418 G348:32 0x008e8e00 | mov eax, 0x10f332c; ret | .?AVbhkAvoidBox@@
+- #419 G348:33 0x008e8f00 | mov eax, 0x10f3430; ret | .?AVbhkCollisionBox@@
+- #420 G348:34 0x008e8ff0 | mov eax, 0x11692b4; ret | .?AVbhkShapeCollection@@
+- #421 G349:33 0x008e90c0 | mov eax, 0x1c; ret | AMBIG:.?AVbhkConvexListShape@@,.?AVbhkFixedConstraint@@,.?AVbhkListShape@@
+- #422 G348:36 0x008f1850 | mov eax, 0x11691a8; ret | .?AVbhkStiffSpringConstraint@@
+- #423 G348:45 0x008f3030 | mov eax, 0x10f2ee0; ret | .?AVbhkBlendCollisionObject@@
+- #424 G348:224 0x008f7c60 | mov eax, 0x10f3184; ret | .?AVbhkRefObject@@
+- #425 G289:8 0x008f8400 | mov al, byte ptr [esp + 4]; mov byte ptr [ecx + 0xbe], al; ret 4 | NO-VTABLE
+- #426 G348:226 0x008fa310 | mov eax, 0x10f3344; ret | .?AVbhkLimitedHingeConstraint@@
+- #427 G348:227 0x008fa340 | mov eax, 0x10f31e4; ret | .?AVWeaponObject@@
+- #428 G051:97 0x008fb600 | mov eax, 0x10f31f0; ret | .?AVbhkBinaryAction@@
+- #429 G348:228 0x00901b00 | mov eax, 0x10f3228; ret | .?AVbhkBlendCollisionObjectAddRotation@@
+- #430 G348:229 0x00901e10 | mov eax, 0xdcc494; ret | NO-VTABLE
+- #431 G348:151 0x009020c0 | xor eax, eax; ret 0x24 | .?AVhkpNullContactMgr@@
+- #432 G294:12 0x009021e0 | mov eax, ecx; mov dword ptr [eax], 0x46; ret | NO-VTABLE
+- #433 G025:27 0x00902500 | mov eax, dword ptr [ecx + 0x18c]; ret | NO-VTABLE
+- #434 G294:50 0x00908890 | lea eax, [ecx + 8]; ret 0xc | .?AVhkpNullContactMgrFactory@@
+- #435 G327:2 0x00908910 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 1; ret 0x14 | .?AVhkpNullCollisionFilter@@
+- #436 G348:230 0x00908b70 | mov eax, 0x10f3234; ret | .?AVbhkWorldM@@
+- #437 G025:127 0x0090b210 | movzx eax, word ptr [ecx + 0x9c]; add eax, dword ptr [ecx + 0xa4]; ret | NO-VTABLE
+- #438 G025:148 0x0090c750 | fld dword ptr [esp + 4]; fstp dword ptr [ecx + 0x84]; ret 4 | NO-VTABLE
+- #439 G025:149 0x0090c760 | fld dword ptr [esp + 4]; fstp dword ptr [ecx + 0x88]; ret 4 | NO-VTABLE
+- #440 G241:2 0x0090e7b0 | or eax, 0xffffffff; ret 8 | AMBIG:.?AVbhkAcousticSpacePhantomCallbackShape@@,.?AVbhkWaterPhantomCallbackShape@@,.?AVhkMoppBvTreeShapeBase@@,.?AVhkNiTriStripsShape@@,.?AVhkPackedNiTriStripsShape@@,.?AVhkpBvShape@@,.?AVhkpConvexListShape@@,.?AVhkpConvexPieceMeshShape@@,.?AVhkpConvexPieceShape@@,.?AVhkpFastMeshShape@@,.?AVhkpMeshShape@@,.?AVhkpMultiRayShape@@,.?AVhkpMultiSphereShape@@,.?AVhkpPlaneShape@@,.?AVhkpShapeCollection@@,.?AVhkpSimpleMeshShape@@,.?AVhkpStorageMeshShape@@,.?AVhkpTransformShape@@
+- #441 G244:3 0x0090e9a0 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 0; ret 0xc | AMBIG:.?AVbhkAcousticSpacePhantomCallbackShape@@,.?AVbhkWaterPhantomCallbackShape@@
+- #442 G025:192 0x0090efc0 | mov eax, 0x16; ret | AMBIG:.?AVhkNiTriStripsShape@@,.?AVhkPackedNiTriStripsShape@@
+- #443 G348:232 0x0090f030 | mov eax, 0x10f32b8; ret | .?AVhkPackedNiTriStripsData@@
+- #444 G348:248 0x00911190 | mov eax, 0x10f32d0; ret | .?AVbhkPackedNiTriStripsShape@@
+- #445 G348:258 0x009123d0 | mov eax, 0x10f32dc; ret | .?AVbhkNiTriStripsShape@@
+- #446 G268:2 0x009161c0 | mov eax, 8; ret | .?AVhkpBoxShape@@
+- #447 G236:2 0x00919ef0 | mov eax, dword ptr [ecx + 0x10]; ret | NO-VTABLE
+- #448 G348:288 0x0091dd50 | lea eax, [ecx + 0x74]; ret | NO-VTABLE
+- #449 G348:289 0x0091dda0 | lea eax, [ecx + 0x10]; ret | NO-VTABLE
+- #450 G348:290 0x0091ddd0 | mov eax, dword ptr [ecx + 0x30]; ret | NO-VTABLE
+- #451 G348:291 0x0091dde0 | mov eax, dword ptr [ecx + 0x30]; ret | NO-VTABLE
+- #452 G294:69 0x00921b90 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 0; ret 4 | AMBIG:.?AVahkpMalleableConstraintData@@,.?AVhkBSHeightFieldShape@@,.?AVhkpBallAndSocketConstraintData@@,.?AVhkpBallSocketChainData@@,.?AVhkpGenericConstraintData@@,.?AVhkpHingeConstraintData@@,.?AVhkpHingeLimitsData@@,.?AVhkpLimitedHingeConstraintData@@,.?AVhkpMalleableConstraintData@@,.?AVhkpPhysicsSystem@@,.?AVhkpPointToPathConstraintData@@,.?AVhkpPointToPlaneConstraintData@@,.?AVhkpPoweredChainData@@,.?AVhkpPrismaticConstraintData@@,.?AVhkpPulleyConstraintData@@,.?AVhkpRagdollConstraintData@@,.?AVhkpRagdollLimitsData@@,.?AVhkpRotationalConstraintData@@,.?AVhkpSimpleContactConstraintData@@,.?AVhkpStiffSpringChainData@@,.?AVhkpStiffSpringConstraintData@@,.?AVhkpWheelConstraintData@@
+- #453 G261:4 0x00923020 | mov eax, 1; ret | AMBIG:.?AVHavokFileStreambufReader@@,.?AVReaderAdapter@hkSocket@@
+- #454 G105:5 0x00923030 | mov eax, 1; ret 8 | AMBIG:.?AVHavokFileStreambufReader@@,.?AVReaderAdapter@hkSocket@@,.?AVhkLineNumberStreamReader@@
+- #455 G063:182 0x00923040 | or eax, 0xffffffff; ret | AMBIG:.?AVHavokFileStreambufReader@@,.?AVReaderAdapter@hkSocket@@,.?AVhkLineNumberStreamReader@@
+- #456 G262:6 0x0092b3e0 | mov eax, 2; ret | .?AVhkpLimitedHingeConstraintData@@
+- #457 G349:39 0x0092b910 | mov eax, 0x10f33dc; ret | .?AVbhkForceController@@
+- #458 G349:40 0x0092c030 | mov eax, 0x10f33e8; ret | .?AVbhkOrientHingedBodyAction@@
+- #459 G349:42 0x0092c670 | mov eax, 0x11691fc; ret | .?AVbhkBallAndSocketConstraint@@
+- #460 G349:44 0x0092c840 | mov eax, 0x11691c0; ret | .?AVbhkRagdollConstraint@@
+- #461 G349:45 0x0092c970 | mov eax, 0x10f33f0; ret | .?AVbhkRagdollTemplateData@@
+- #462 G349:46 0x0092da60 | mov eax, 0x10f33f8; ret | .?AVbhkRagdollTemplate@@
+- #463 G061:440 0x009316a0 | mov eax, 1; ret 4 | .?AVhkpWorldObject@@
+- #464 G040:116 0x00932740 | mov eax, dword ptr [0x11693a0]; ret | .?AVhkDefaultBuiltinTypeRegistry@@
+- #465 G069:436 0x0093e450 | lea eax, [ecx + 8]; ret | NO-VTABLE
+- #466 G349:48 0x0093e470 | mov eax, 0xe79fb4; ret | NO-VTABLE
+- #467 G207:2 0x00943400 | mov eax, dword ptr [esp + 0x1c]; ret 0x1c | .?AVhkpCollisionFilter@@
+- #468 G349:57 0x00944a60 | mov eax, 0x1169140; ret | .?AVbhkPoseArray@@
+- #469 G349:63 0x009454a0 | mov eax, 0x1169148; ret | .?AVbhkExtraData@@
+- #470 G349:69 0x00945e70 | mov eax, 0x1169160; ret | .?AVbhkSpringAction@@
+- #471 G349:73 0x009465a0 | mov eax, 0x116916c; ret | .?AVbhkMotorAction@@
+- #472 G349:77 0x00946c00 | mov eax, 0x1169178; ret | .?AVbhkDashpotAction@@
+- #473 G349:81 0x00947360 | mov eax, 0x1169184; ret | .?AVbhkAngularDashpotAction@@
+- #474 G349:86 0x009479a0 | mov eax, 0x1169190; ret | .?AVbhkBreakableConstraint@@
+- #475 G041:152 0x009479b0 | mov eax, 0x14; ret | AMBIG:.?AVAlchemyItem@@,.?AVbhkBallAndSocketConstraint@@,.?AVbhkBreakableConstraint@@,.?AVbhkConvexSweepShape@@,.?AVbhkGenericConstraint@@,.?AVbhkHingeConstraint@@,.?AVbhkHingeLimitsConstraint@@,.?AVbhkLimitedHingeConstraint@@,.?AVbhkMalleableConstraint@@,.?AVbhkPrismaticConstraint@@,.?AVbhkRagdollConstraint@@,.?AVbhkRagdollLimitsConstraint@@,.?AVbhkStiffSpringConstraint@@,.?AVbhkWheelConstraint@@
+- #476 G349:91 0x00948210 | mov eax, 0x116919c; ret | .?AVbhkWheelConstraint@@
+- #477 G349:96 0x00949250 | mov eax, 0x11691b4; ret | .?AVbhkRagdollLimitsConstraint@@
+- #478 G349:102 0x0094afd0 | mov eax, 0x11691cc; ret | .?AVbhkPrismaticConstraint@@
+- #479 G349:106 0x0094b7d0 | mov eax, 0x11697b8; ret | .?AVbhkGenericConstraint@@
+- #480 G349:107 0x0094b800 | mov eax, 0x11691d8; ret | .?AVbhkFixedConstraint@@
+- #481 G349:109 0x0094be60 | mov eax, 0x11691e4; ret | .?AVbhkHingeLimitsConstraint@@
+- #482 G349:111 0x0094c600 | mov eax, 0x11697c4; ret | .?AVbhkConstraintChain@@
+- #483 G349:112 0x0094c630 | mov eax, 0x11691f0; ret | .?AVbhkBallSocketConstraintChain@@
+- #484 G349:113 0x0094c640 | mov eax, 0x2c; ret | .?AVbhkBallSocketConstraintChain@@
+- #485 G349:117 0x0094d4b0 | mov eax, 0x1169208; ret | .?AVbhkMoppBvTreeShape@@
+- #486 G349:119 0x0094dea0 | mov eax, 0x1169214; ret | .?AVbhkTriangleShape@@
+- #487 G349:121 0x0094df00 | mov eax, 0x40; ret | AMBIG:.?AVbhkAabbPhantom@@,.?AVbhkAvoidBox@@,.?AVbhkCylinderShape@@,.?AVbhkDashpotAction@@,.?AVbhkMouseSpringAction@@,.?AVbhkOrientHingedBodyAction@@,.?AVbhkPlaneShape@@,.?AVbhkSpringAction@@,.?AVbhkTriangleShape@@
+- #488 G349:123 0x0094e5a0 | mov eax, 0x11697d0; ret | .?AVbhkHeightFieldShape@@
+- #489 G349:124 0x0094e5d0 | mov eax, 0x1169220; ret | .?AVbhkPlaneShape@@
+- #490 G349:128 0x0094ef50 | mov eax, 0x116922c; ret | .?AVbhkExtendedMeshShape@@
+- #491 G349:186 0x00950170 | mov eax, 0x1169240; ret | .?AVbhkCylinderShape@@
+- #492 G349:187 0x00950980 | mov eax, 0x116924c; ret | .?AVbhkConvexVerticesShape@@
+- #493 G349:137 0x009509e0 | mov eax, 0x20; ret | AMBIG:.?AVbhkBoxShape@@,.?AVbhkCharControllerShape@@,.?AVbhkConstraintChain@@,.?AVbhkConvexVerticesShape@@,.?AVbhkExtendedMeshShape@@,.?AVbhkPackedNiTriStripsShape@@
+- #494 G349:188 0x00951680 | mov eax, 0x1169258; ret | .?AVbhkConvexTransformShape@@
+- #495 G349:189 0x009522c0 | mov eax, 0x116926c; ret | .?AVbhkConvexListShape@@
+- #496 G349:150 0x00959c80 | fld dword ptr [esp + 4]; fstp dword ptr [ecx + 0xf8]; ret 4 | NO-VTABLE
+- #497 G349:153 0x00959f80 | mov eax, dword ptr [ecx + 0xe0]; ret | NO-VTABLE
+- #498 G349:155 0x0095a000 | mov eax, dword ptr [ecx + 0xe8]; ret | NO-VTABLE
+- #499 G266:4 0x0095a050 | mov eax, 7; ret | .?AVhkpRagdollConstraintData@@
+- #500 G063:183 0x0095b0b0 | fld dword ptr [ecx + 0x1c]; ret | NO-VTABLE
+
+## RESULTS (final)
+- Implemented: **151 rows** (103 RTTI-address getters + 48 field/const/flag accessors), each verified element-by-element against the binary (own capstone disasm; RTTI rows additionally verified against the class registration initializer: name string + base object chain match the port's modelled statics in rtti_objects.rs — 87 direct, 14 with base = the NiObject object proven at its own push-0 initializer, 2 with push-0/None base proven manually: NiCullingProcess, NiMaterial).
+- Rejected: **99 rows** (list below). No ledger rows flipped by this lane.
+
+## Commits (port/s2-w115, local only, no push; recorded immediately)
+- 16c6a64e5cc19c5ccb2260d9fdece96f7ca03d81 — fo3_gamebryo_core: RTTI address getters (103 rows) + Gamebryo short accessors (21 rows). Files: new src/rtti_getters.rs, new src/short_accessors.rs, src/ni_runtime_dtors.rs (NiShaderState gains field_0x10), src/lib.rs (+2 mod lines).
+- 535985819b2eba5939213a6bf8d731fe5345c58e — fo3_combat: process-family accessors in src/ai_process.rs (12 rows; pad-split field insertions with layout verifier: all pre-existing offsets and struct sizes unchanged) + new src/short_accessors.rs (3 rows) + src/lib.rs (+1 mod line).
+- 485e9490565a2f58f7c8a8388667ac48c149b3fd — fo3_physics: Havok short accessors appended to src/havok_accessors.rs (11 rows).
+- 96b2ccd716f242bfd6e65071a017e639ad0d6348 — fo3_navigation: DetailedActorPathHandler field_0x60 getter in src/path_handler.rs (1 row; field already modelled by the setters lane).
+Tree clean after commits (git status --porcelain empty).
+
+## Scoped tests (PC, CARGO_TARGET_DIR=A:\tmp\s2t-w115, CARGO_BUILD_JOBS=2, windowless SSH)
+Baselines at base 6a0fa42 -> after (full-crate runs, 0 failed everywhere):
+- fo3_gamebryo_core: 843 -> **850** (+7 new mechshort2 test fns; the rtti_getters test pins all 103 getters by identity + name + base)
+- fo3_combat: 152 -> **159** (+7)
+- fo3_physics: 43 -> **47** (+4)
+- fo3_navigation: 8 -> **9** (+1)
+Test-fix note: two of MY test expectations were wrong and were fixed in tests only (0x12345678 & 0x1ff = 0x78, not 0x178; a ptr::eq type error in the getters table test). Generated code was correct in both cases.
+Warnings: none from this lane's files (remaining warnings are pre-existing in fo3_esm/geometry/mopp).
+
+## Implemented rows (151)
+- S018:474 0x0073b170 | mov eax, dword ptr [esp + 4]; add dword ptr [ecx + 0xf0], eax; ret 4 | .?AVMiddleHighProcess@@ | field/const accessor
+- G349:18 0x0073b180 | mov eax, dword ptr [ecx + 0xe8]; ret | .?AVMiddleHighProcess@@ | field/const accessor
+- S018:501 0x0073b350 | mov al, byte ptr [esp + 4]; or byte ptr [ecx + 0x18c], al; ret 4 | .?AVMiddleHighProcess@@ | field/const accessor
+- S018:537 0x0073b5e0 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x22a], ax; ret 4 | .?AVMiddleHighProcess@@ | field/const accessor
+- S018:539 0x0073b600 | mov eax, dword ptr [esp + 4]; add dword ptr [ecx + 0x394], eax; ret 4 | .?AVHighProcess@@ | field/const accessor
+- S018:545 0x0073b680 | fldz; fstp dword ptr [ecx + 0x290]; ret | .?AVHighProcess@@ | field/const accessor
+- S018:588 0x0073b980 | mov ax, word ptr [esp + 4]; add word ptr [ecx + 0x2b8], ax; ret 4 | .?AVHighProcess@@ | field/const accessor
+- S018:597 0x0073ba10 | fldz; fstp dword ptr [ecx + 0x2d8]; ret | .?AVHighProcess@@ | field/const accessor
+- S018:605 0x0073ba90 | fld dword ptr [0xf5ec5c]; fstp dword ptr [ecx + 0x3b8]; ret | .?AVHighProcess@@ | field/const accessor
+- G019:68 0x0074a000 | mov eax, dword ptr [ecx + 0x24]; and eax, 0x1ff; ret | .?AVLowProcess@@ | field/const accessor
+- G020:372 0x0077b2f0 | xor al, al; ret 0x1c | .?AVPlayerCharacter@@ | field/const accessor
+- G020:381 0x0077b380 | mov al, byte ptr [ecx + 0x5dc]; and al, 1; ret | .?AVPlayerCharacter@@ | field/const accessor
+- G070:33 0x007c4450 | mov eax, 0x10f3424; ret | .?AVbhkHingeConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G021:246 0x007d66f0 | mov dword ptr [ecx + 0xc], 0xe1d570; mov dword ptr [ecx + 8], 1; ret 4 | .?AVCombatProcedureAttackRanged@@ | field/const accessor
+- G346:26 0x007e55b0 | mov eax, dword ptr [ecx + 0x60]; ret | .?AVDetailedActorPathHandler@@ | field/const accessor
+- G022:78 0x007e8f20 | mov eax, dword ptr [esp + 4]; or dword ptr [ecx + 0x94], eax; ret 4 | .?AVPlayerMover@@ | field/const accessor
+- G264:2 0x007ee170 | mov eax, 0xe; ret | .?AVGuardActorPackageData@@ | field/const accessor
+- G067:135 0x00829a80 | mov eax, 0x108f0a0; ret | .?AVNiVertexColorProperty@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G070:39 0x0082f450 | lea eax, [ecx + 0x30]; ret | .?AVNiSourceTexture@@ | field/const accessor
+- G069:127 0x00831f20 | mov eax, 0x108f284; ret | .?AVNiGeometryData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:129 0x00833460 | mov eax, 0x108f380; ret | .?AVNiDynamicEffect@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:97 0x00833800 | mov eax, 0x108f388; ret | .?AVNiCullingProcess@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:131 0x00833c70 | mov eax, 0x108f398; ret | .?AVNiTexturingProperty@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:273 0x00838750 | mov eax, 0x109056c; ret | .?AVNiAVObjectPalette@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:204 0x0083c100 | mov eax, 0x108f414; ret | .?AVNiTriStrips@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:364 0x00845fa0 | mov eax, 0x108f488; ret | .?AVNiTriShapeData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:233 0x0084a800 | mov eax, 0x108f4cc; ret | .?AVNiCollisionObject@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G070:18 0x0084b0d0 | mov eax, 0x108f4d4; ret | .?AVNiGeometry@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:235 0x0084be10 | mov ax, word ptr [ecx + 0x58]; ret | .?AVNiTriShapeDynamicData@@ | field/const accessor
+- G069:236 0x0084be20 | mov ax, word ptr [ecx + 0x5a]; ret | .?AVNiTriShapeDynamicData@@ | field/const accessor
+- G068:42 0x0084bef0 | mov eax, 0x10904e8; ret | .?AVNiTriShapeDynamicData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:239 0x0084bf00 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x58], ax; ret 4 | .?AVNiTriShapeDynamicData@@ | field/const accessor
+- G069:240 0x0084bf10 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x5a], ax; ret 4 | .?AVNiTriShapeDynamicData@@ | field/const accessor
+- G069:285 0x00850d60 | mov eax, 0x1090520; ret | .?AVNiSkinData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:62 0x00853b40 | mov eax, 0x109054c; ret | .?AVNiSwitchNode@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:320 0x008555e0 | mov eax, 0x109057c; ret | .?AVNiLinesData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:327 0x0085a040 | mov eax, 0x1090700; ret | .?AVNi2DBuffer@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:16 0x0085a260 | mov al, 1; mov byte ptr [ecx + 0x10], al; ret | .?AVNiShader@@ | field/const accessor
+- G068:17 0x0085a270 | xor eax, eax; ret 0x20 | .?AVNiShader@@ | field/const accessor
+- G068:18 0x0085a280 | xor eax, eax; ret 0x10 | .?AVNiShader@@ | field/const accessor
+- G041:67 0x0085a2d0 | mov al, byte ptr [ecx + 0x10]; ret | .?AVNiShader@@ | field/const accessor
+- G070:41 0x0085b860 | mov eax, 0x1090830; ret | .?AVNiMaterial@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:337 0x0085c960 | mov eax, 0x109084c; ret | .?AVNiScreenGeometryData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:367 0x0085d4f0 | mov eax, 0x1090864; ret | .?AVNiScreenSpaceCamera@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:341 0x0085e210 | mov ax, word ptr [ecx + 0x52]; ret | .?AVNiTriStripsDynamicData@@ | field/const accessor
+- G068:205 0x0085e2d0 | mov eax, 0x1090884; ret | .?AVNiTriStripsDynamicData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:344 0x0085e2e0 | mov ax, word ptr [esp + 4]; mov word ptr [ecx + 0x50], ax; ret 4 | .?AVNiTriStripsDynamicData@@ | field/const accessor
+- G068:292 0x0085e580 | mov eax, 0x109088c; ret | .?AVNiTextureEffect@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:224 0x0085fac0 | mov eax, 0x10908ac; ret | .?AVNiStringsExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:48 0x00860370 | mov eax, 0x10908bc; ret | .?AVNiSpecularProperty@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:26 0x008618e0 | mov eax, 0x10908ec; ret | .?AVNiRangeLODData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:280 0x00862d50 | mov eax, 0x1090900; ret | .?AVNiParticleMeshesData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:113 0x00863130 | mov eax, 0x1090908; ret | .?AVNiParticleMeshes@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:260 0x00863650 | mov eax, 0x1090910; ret | .?AVNiLODNode@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:401 0x00863b40 | mov eax, 0x1090918; ret | .?AVNiIntegersExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:10 0x00863ed0 | mov eax, 0x1090920; ret | .?AVNiIntegerExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:58 0x00864180 | mov eax, 0x1090928; ret | .?AVNiFogProperty@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:2 0x00864760 | mov eax, 0x1090934; ret | .?AVNiFloatsExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:126 0x008649b0 | mov eax, 0x109093c; ret | .?AVNiFloatExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:175 0x00864b50 | mov eax, 0x1090944; ret | .?AVNiDitherProperty@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G345:361 0x00864d20 | mov eax, 0x1090950; ret | .?AVNiColorExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G346:32 0x00865790 | mov eax, 0x1090960; ret | .?AVNiBooleanExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G346:33 0x00865dc0 | mov eax, 0x109097c; ret | .?AVNiAlphaAccumulator@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G068:392 0x008665d0 | mov eax, 0x30; ret 0x28 | .?AVNiShaderConstantMap@@ | field/const accessor
+- G068:393 0x008665e0 | mov eax, 0x30; ret 0x18 | .?AVNiShaderConstantMap@@ | field/const accessor
+- G068:394 0x008665f0 | mov eax, 0x30; ret 0x14 | .?AVNiShaderConstantMap@@ | field/const accessor
+- G346:34 0x0086a6e0 | mov eax, 0x1090a44; ret | .?AVNiDepthStencilBuffer@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G041:86 0x00886780 | mov al, byte ptr [ecx + 0x20]; ret | .?AVNiD3DShaderInterface@@ | field/const accessor
+- G347:33 0x0088b860 | xor eax, eax; ret 0x18 | .?AVNiDX9TextureManager@@ | field/const accessor
+- G061:72 0x008a84b0 | mov eax, 0x1091ef4; ret | .?AVNiInterpController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G061:97 0x008a9b00 | mov ax, word ptr [ecx + 0x3c]; ret | .?AVNiMultiTargetTransformController@@ | field/const accessor
+- G068:69 0x008b0590 | mov eax, 0x1091f44; ret | .?AVNiTransformController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G347:254 0x008b25b0 | mov eax, 0x1091f5c; ret | .?AVNiSingleInterpController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G062:61 0x008b25c0 | mov eax, dword ptr [ecx + 0x34]; ret 4 | .?AVNiSingleInterpController@@ | field/const accessor
+- G062:74 0x008b3ec0 | mov ax, word ptr [ecx + 0x38]; ret | .?AVBSMultiTargetTreadTransfController@@ | field/const accessor
+- G347:255 0x008b3f80 | mov eax, 0x1091f6c; ret | .?AVBSMultiTargetTreadTransfController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:46 0x008b7ed0 | mov eax, 0x1092698; ret | .?AVNiPathInterpolator@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G061:257 0x008bb8b0 | mov eax, 0x10926c4; ret | .?AVNiMorphData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:47 0x008bd040 | mov eax, 0x1092708; ret | .?AVBSFrustumFOVController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G067:120 0x008bd520 | mov eax, 0x1092718; ret | .?AVBSTreadTransfInterpolator@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G345:83 0x008bea60 | mov eax, ecx; ret 4 | .?AVNiObject@@ | field/const accessor
+- G062:151 0x008c0cc0 | mov eax, 0x1092768; ret | .?AVNiTextKeyExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G062:161 0x008c1320 | mov eax, 0x1092770; ret | .?AVNiStringPalette@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G069:424 0x008c14f0 | mov eax, 0x1092778; ret | .?AVNiSequenceStreamHelper@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:48 0x008c19b0 | mov eax, 0x1092788; ret | .?AVNiSequence@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G062:177 0x008c27b0 | mov eax, 2; ret 4 | .?AVNiQuaternionInterpolator@@ | field/const accessor
+- G072:50 0x008c5510 | mov eax, 0x10927c8; ret | .?AVNiMaterialColorController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:53 0x008cca00 | mov eax, 0x109287c; ret | .?AVNiBSplineBasisData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:54 0x008cd640 | mov eax, 0x1092894; ret | .?AVNiBoolData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:56 0x008ce0d0 | mov eax, 0x109289c; ret | .?AVNiBoneLODController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:58 0x008d06b0 | mov eax, 0x10928c4; ret | .?AVNiAlphaController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:60 0x008d0ef0 | mov eax, 0x1092a18; ret | .?AVNiExtraDataController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G072:62 0x008d1340 | mov eax, 0x1092a28; ret | .?AVNiBoolInterpController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:32 0x008d3560 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 1; ret 8 | .?AVhkMemory@@ | field/const accessor
+- G348:29 0x008d66f0 | mov eax, 0x10f2ad4; ret | .?AVbhkWorld@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:30 0x008d9fc0 | mov eax, 0x10f2c30; ret | .?AVbhkNiCollisionObject@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:31 0x008e8af0 | mov eax, 0x1169154; ret | .?AVbhkCachingShapePhantom@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G041:131 0x008e8c70 | mov eax, 0x80; ret | .?AVbhkCharacterProxy@@ | field/const accessor
+- G348:32 0x008e8e00 | mov eax, 0x10f332c; ret | .?AVbhkAvoidBox@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:33 0x008e8f00 | mov eax, 0x10f3430; ret | .?AVbhkCollisionBox@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:34 0x008e8ff0 | mov eax, 0x11692b4; ret | .?AVbhkShapeCollection@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:36 0x008f1850 | mov eax, 0x11691a8; ret | .?AVbhkStiffSpringConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:45 0x008f3030 | mov eax, 0x10f2ee0; ret | .?AVbhkBlendCollisionObject@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:224 0x008f7c60 | mov eax, 0x10f3184; ret | .?AVbhkRefObject@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:226 0x008fa310 | mov eax, 0x10f3344; ret | .?AVbhkLimitedHingeConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:227 0x008fa340 | mov eax, 0x10f31e4; ret | .?AVWeaponObject@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G051:97 0x008fb600 | mov eax, 0x10f31f0; ret | .?AVbhkBinaryAction@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:228 0x00901b00 | mov eax, 0x10f3228; ret | .?AVbhkBlendCollisionObjectAddRotation@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:151 0x009020c0 | xor eax, eax; ret 0x24 | .?AVhkpNullContactMgr@@ | field/const accessor
+- G294:50 0x00908890 | lea eax, [ecx + 8]; ret 0xc | .?AVhkpNullContactMgrFactory@@ | field/const accessor
+- G327:2 0x00908910 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 1; ret 0x14 | .?AVhkpNullCollisionFilter@@ | field/const accessor
+- G348:230 0x00908b70 | mov eax, 0x10f3234; ret | .?AVbhkWorldM@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:232 0x0090f030 | mov eax, 0x10f32b8; ret | .?AVhkPackedNiTriStripsData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:248 0x00911190 | mov eax, 0x10f32d0; ret | .?AVbhkPackedNiTriStripsShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G348:258 0x009123d0 | mov eax, 0x10f32dc; ret | .?AVbhkNiTriStripsShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G268:2 0x009161c0 | mov eax, 8; ret | .?AVhkpBoxShape@@ | field/const accessor
+- G262:6 0x0092b3e0 | mov eax, 2; ret | .?AVhkpLimitedHingeConstraintData@@ | field/const accessor
+- G349:39 0x0092b910 | mov eax, 0x10f33dc; ret | .?AVbhkForceController@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:40 0x0092c030 | mov eax, 0x10f33e8; ret | .?AVbhkOrientHingedBodyAction@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:42 0x0092c670 | mov eax, 0x11691fc; ret | .?AVbhkBallAndSocketConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:44 0x0092c840 | mov eax, 0x11691c0; ret | .?AVbhkRagdollConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:45 0x0092c970 | mov eax, 0x10f33f0; ret | .?AVbhkRagdollTemplateData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:46 0x0092da60 | mov eax, 0x10f33f8; ret | .?AVbhkRagdollTemplate@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G061:440 0x009316a0 | mov eax, 1; ret 4 | .?AVhkpWorldObject@@ | field/const accessor
+- G207:2 0x00943400 | mov eax, dword ptr [esp + 0x1c]; ret 0x1c | .?AVhkpCollisionFilter@@ | field/const accessor
+- G349:57 0x00944a60 | mov eax, 0x1169140; ret | .?AVbhkPoseArray@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:63 0x009454a0 | mov eax, 0x1169148; ret | .?AVbhkExtraData@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:69 0x00945e70 | mov eax, 0x1169160; ret | .?AVbhkSpringAction@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:73 0x009465a0 | mov eax, 0x116916c; ret | .?AVbhkMotorAction@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:77 0x00946c00 | mov eax, 0x1169178; ret | .?AVbhkDashpotAction@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:81 0x00947360 | mov eax, 0x1169184; ret | .?AVbhkAngularDashpotAction@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:86 0x009479a0 | mov eax, 0x1169190; ret | .?AVbhkBreakableConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:91 0x00948210 | mov eax, 0x116919c; ret | .?AVbhkWheelConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:96 0x00949250 | mov eax, 0x11691b4; ret | .?AVbhkRagdollLimitsConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:102 0x0094afd0 | mov eax, 0x11691cc; ret | .?AVbhkPrismaticConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:106 0x0094b7d0 | mov eax, 0x11697b8; ret | .?AVbhkGenericConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:107 0x0094b800 | mov eax, 0x11691d8; ret | .?AVbhkFixedConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:109 0x0094be60 | mov eax, 0x11691e4; ret | .?AVbhkHingeLimitsConstraint@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:111 0x0094c600 | mov eax, 0x11697c4; ret | .?AVbhkConstraintChain@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:112 0x0094c630 | mov eax, 0x11691f0; ret | .?AVbhkBallSocketConstraintChain@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:113 0x0094c640 | mov eax, 0x2c; ret | .?AVbhkBallSocketConstraintChain@@ | field/const accessor
+- G349:117 0x0094d4b0 | mov eax, 0x1169208; ret | .?AVbhkMoppBvTreeShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:119 0x0094dea0 | mov eax, 0x1169214; ret | .?AVbhkTriangleShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:123 0x0094e5a0 | mov eax, 0x11697d0; ret | .?AVbhkHeightFieldShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:124 0x0094e5d0 | mov eax, 0x1169220; ret | .?AVbhkPlaneShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:128 0x0094ef50 | mov eax, 0x116922c; ret | .?AVbhkExtendedMeshShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:186 0x00950170 | mov eax, 0x1169240; ret | .?AVbhkCylinderShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:187 0x00950980 | mov eax, 0x116924c; ret | .?AVbhkConvexVerticesShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:188 0x00951680 | mov eax, 0x1169258; ret | .?AVbhkConvexTransformShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G349:189 0x009522c0 | mov eax, 0x116926c; ret | .?AVbhkConvexListShape@@ | RTTI address getter -> fo3_gamebryo_core::rtti_getters
+- G266:4 0x0095a050 | mov eax, 7; ret | .?AVhkpRagdollConstraintData@@ | field/const accessor
+
+## Reject list (99)
+- G041:46 0x007527c0 | mov ecx, dword ptr [esp + 4]; call 0x6f8d60; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G019:201 0x00754dc0 | mov ecx, dword ptr [esp + 4]; call 0x706310; ret 4 | call-forward body (mov ecx,[esp+4]; call 0x706310): callee is a method of the argument object whose identity is not proven in this lane — out of template scope
+- G019:227 0x007561e0 | mov eax, dword ptr [esp + 4]; mov eax, dword ptr [ecx + eax*4 + 0x1dc]; ret 4 | indexed array load ([ecx+eax*4+0x1dc]): array member extent unproven; a typed model would invent the array length
+- G041:47 0x0076b210 | call 0x76ac80; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G020:148 0x0076b3f0 | mov eax, dword ptr [esp + 4]; mov dword ptr [ecx + 0x154], eax; ret 4 | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G020:171 0x0076be70 | lea eax, [ecx + 0x70c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G020:179 0x0076c8e0 | cmp dword ptr [ecx + 0x5b4], 0; setg al; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G020:184 0x0076cc00 | mov al, byte ptr [esp + 4]; mov byte ptr [ecx + 0x6b8], al; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G040:319 0x0076cc10 | mov al, byte ptr [0x107ba5b]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G040:366 0x0076ceb0 | mov al, byte ptr [esp + 4]; mov byte ptr [0x107ba65], al; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G040:320 0x0076cec0 | mov al, byte ptr [0x107ba65]; ret | absolute-global byte load ([0x107ba65]): not a this-field body (GEN-SETTERS global-deviation exclusion)
+- G020:203 0x0076d290 | cmp byte ptr [ecx + 0x634], 0; setne al; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G020:214 0x0076d7f0 | mov eax, dword ptr [0x107a0d4]; mov byte ptr [eax + 2], 1; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G020:222 0x0076db40 | mov byte ptr [ecx + 0x7a4], 0; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G020:230 0x0076de80 | mov eax, dword ptr [0x107a104]; mov byte ptr [eax + 0x58c], 0; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G020:375 0x0077b320 | mov eax, dword ptr [ecx + 0x140]; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G041:50 0x0078bd10 | fld dword ptr [0x107c04c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G351:7 0x0078bd80 | lea eax, [ecx + 0x80]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- S019:185 0x007961c0 | mov al, 1; ret 8 | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- S019:257 0x00798580 | mov eax, dword ptr [ecx + 0x9c]; mov al, byte ptr [eax + 0x68]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- S019:287 0x00799400 | movzx eax, byte ptr [esp + 4]; mov byte ptr [eax + ecx + 0x140], 0; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- S019:291 0x007995a0 | mov eax, dword ptr [ecx + 0x9c]; mov al, byte ptr [eax]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- S019:292 0x007995b0 | mov eax, dword ptr [ecx + 0x9c]; mov eax, dword ptr [eax + 0x74]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- S020:80 0x007a65e0 | mov eax, dword ptr [ecx + 4]; mov eax, dword ptr [eax*4 + 0xf6fe2c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- S020:179 0x007ab510 | mov eax, dword ptr [ecx + 4]; mov eax, dword ptr [eax + 0xbc]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- S020:180 0x007ab520 | mov eax, dword ptr [ecx + 4]; mov eax, dword ptr [eax + 0xc0]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G021:33 0x007c3280 | call 0x7c2870; mov eax, ecx; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G021:328 0x007ddb80 | mov al, byte ptr [esp + 4]; mov byte ptr [ecx + 0x76], al; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G060:52 0x007e1050 | mov eax, 5; ret 4 | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G280:3 0x007ee830 | mov eax, 0xd; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G270:2 0x007efe40 | mov eax, 0xc; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G022:221 0x007f1400 | fld dword ptr [ecx + 0x8c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G022:222 0x007f1410 | call 0x5a6960; add ax, 8; ret | call body (call 0x5a6960; add ax,8): callee identity not proven in this lane — out of template scope
+- G022:255 0x007f3270 | mov eax, dword ptr [esp + 4]; add dword ptr [ecx + 0x84], eax; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G041:53 0x007f3a90 | push ecx; call 0x7f3a50; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G022:265 0x007f8824 | mov eax, dword ptr [0xf71430]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G068:403 0x007f9230 | xor eax, eax; ret 0xc | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G022:271 0x007f9320 | mov dword ptr [ecx], 0xe20034; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G022:286 0x007f9940 | mov dword ptr [ecx], 0xe200a8; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G022:314 0x007faff0 | mov byte ptr [ecx + 0x21], 1; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G063:65 0x00802330 | mov eax, 2; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G351:350 0x00811470 | fld dword ptr [ecx + 0x1c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G063:132 0x00811480 | lea eax, [ecx + 0x20]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G063:133 0x00811490 | lea eax, [ecx + 0x2c]; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G063:178 0x008257f0 | xor al, al; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G069:50 0x0082a040 | mov eax, dword ptr [esp + 4]; mov dword ptr [ecx + 0x3b8], eax; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:147 0x00830ca0 | mov eax, dword ptr [ecx + 0x2c]; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G041:62 0x00830d10 | mov eax, dword ptr [esp + 4]; mov dword ptr [0x108f280], eax; ret 4 | absolute-global store ([0x108f280]): not a this-field body (global-deviation exclusion)
+- G345:168 0x0083cb50 | movzx eax, word ptr [ecx + 0x26]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G022:347 0x0083ec20 | mov eax, dword ptr [esp + 4]; mov dword ptr [0xf73164], eax; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G022:348 0x0083ec30 | mov eax, dword ptr [esp + 4]; mov dword ptr [0xf73168], eax; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G069:213 0x008404e0 | mov eax, dword ptr [ecx + 0x4c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:177 0x008404f0 | mov ax, word ptr [ecx + 0x40]; ret | fastcall buffer word read ([ecx+0x40] with ecx a char* argument, not the owner object): not a this-field body
+- G040:113 0x00840c30 | mov eax, dword ptr [0x108f47c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:200 0x008491f0 | call 0x823e20; mov dword ptr [0x108f4a8], eax; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:204 0x00849700 | mov dword ptr [ecx], 0xe237f0; mov dword ptr [0x108f4ac], 0; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:243 0x00850cc0 | mov eax, ecx; mov word ptr [eax], 0; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:285 0x0085e200 | mov ax, word ptr [ecx + 0x50]; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G070:42 0x00860380 | mov eax, 9; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G040:114 0x0086a880 | mov eax, dword ptr [0x1090a4c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:324 0x0086b750 | cmp dword ptr [ecx + 8], 0; setne al; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G040:115 0x00871c90 | mov eax, dword ptr [0x1091728]; ret | absolute-global dword load ([0x1091728]): global-deviation exclusion
+- G068:23 0x00882710 | xor al, al; ret 4 | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G348:16 0x00887da0 | xor eax, eax; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G232:2 0x00896c00 | mov eax, dword ptr [ecx + 0x34]; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G040:321 0x0089f4f0 | mov al, byte ptr [0x1091cec]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G345:344 0x0089ffa0 | mov eax, dword ptr [ecx + 0x10]; mov byte ptr [ecx + 0x21], 1; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G041:117 0x008d40b0 | mov eax, dword ptr [esp + 4]; or word ptr [eax + 0xc], 0x40; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G041:130 0x008e8b00 | mov eax, 0x60; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G349:33 0x008e90c0 | mov eax, 0x1c; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G289:8 0x008f8400 | mov al, byte ptr [esp + 4]; mov byte ptr [ecx + 0xbe], al; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G348:229 0x00901e10 | mov eax, 0xdcc494; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G294:12 0x009021e0 | mov eax, ecx; mov dword ptr [eax], 0x46; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G025:27 0x00902500 | mov eax, dword ptr [ecx + 0x18c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G025:127 0x0090b210 | movzx eax, word ptr [ecx + 0x9c]; add eax, dword ptr [ecx + 0xa4]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G025:148 0x0090c750 | fld dword ptr [esp + 4]; fstp dword ptr [ecx + 0x84]; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G025:149 0x0090c760 | fld dword ptr [esp + 4]; fstp dword ptr [ecx + 0x88]; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G241:2 0x0090e7b0 | or eax, 0xffffffff; ret 8 | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G244:3 0x0090e9a0 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 0; ret 0xc | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G025:192 0x0090efc0 | mov eax, 0x16; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G236:2 0x00919ef0 | mov eax, dword ptr [ecx + 0x10]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G348:288 0x0091dd50 | lea eax, [ecx + 0x74]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G348:289 0x0091dda0 | lea eax, [ecx + 0x10]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G348:290 0x0091ddd0 | mov eax, dword ptr [ecx + 0x30]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G348:291 0x0091dde0 | mov eax, dword ptr [ecx + 0x30]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G294:69 0x00921b90 | mov eax, dword ptr [esp + 4]; mov byte ptr [eax], 0; ret 4 | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G261:4 0x00923020 | mov eax, 1; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G105:5 0x00923030 | mov eax, 1; ret 8 | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G063:182 0x00923040 | or eax, 0xffffffff; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G040:116 0x00932740 | mov eax, dword ptr [0x11693a0]; ret | absolute-global dword load ([0x11693a0]): global-deviation exclusion
+- G069:436 0x0093e450 | lea eax, [ecx + 8]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G349:48 0x0093e470 | mov eax, 0xe79fb4; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G041:152 0x009479b0 | mov eax, 0x14; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G349:121 0x0094df00 | mov eax, 0x40; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G349:137 0x009509e0 | mov eax, 0x20; ret | ambiguous ICF fold: VA present in vtables of unrelated hierarchies; no single defining owner (CHD resolution empty)
+- G349:150 0x00959c80 | fld dword ptr [esp + 4]; fstp dword ptr [ecx + 0xf8]; ret 4 | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G349:153 0x00959f80 | mov eax, dword ptr [ecx + 0xe0]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G349:155 0x0095a000 | mov eax, dword ptr [ecx + 0xe8]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+- G063:183 0x0095b0b0 | fld dword ptr [ecx + 0x1c]; ret | no-vtable: owner is only a decomp stand-in name; identity unprovable (GEN-SETTERS/ACC exclusion)
+
+## Stages (final)
+- [x] Crate placement + baselines
+- [x] Implementation + tests per sub-shape
+- [x] Scoped tests green, commits recorded

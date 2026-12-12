@@ -1,0 +1,7 @@
+FLOCK_ACQUIRED_EPOCH=1796545960
+bash: line 6: cargo: command not found
+CHECK_RC=127
+bash: line 7: cargo: command not found
+TEST_RC=127
+FLOCK_REQ_EPOCH=1796545121
+RUN_DONE

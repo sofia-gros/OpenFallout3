@@ -1,0 +1,86 @@
+HDR side=rust
+ROW 00a893b0 GEN
+CASE m00a893b0_01 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+TIME m00a893b0_01 call_ns=5523186 case_ns=78629946
+ENDCASE
+CASE m00a893b0_02 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 1 01
+WR arena 16 1 01
+WR arena 20 1 01
+WR arena 24 1 01
+WRSUM arena 4 4
+TIME m00a893b0_02 call_ns=5580212 case_ns=24622924
+ENDCASE
+CASE m00a893b0_03 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 16 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+WRSUM arena 16 1
+TIME m00a893b0_03 call_ns=59961685 case_ns=83728454
+ENDCASE
+CASE m00a893b0_04 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 1 07
+WR arena 16 1 07
+WR arena 20 1 07
+WR arena 24 1 07
+WRSUM arena 4 4
+TIME m00a893b0_04 call_ns=211748 case_ns=6825331
+ENDCASE
+CASE m00a893b0_05 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+TIME m00a893b0_05 call_ns=194852 case_ns=9626390
+ENDCASE
+CASE m00a893b0_06 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 1 01
+WR arena 16 1 01
+WR arena 20 1 01
+WR arena 24 1 01
+WRSUM arena 4 4
+TIME m00a893b0_06 call_ns=210606 case_ns=6661656
+ENDCASE
+CASE m00a893b0_07 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 16 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+WRSUM arena 16 1
+TIME m00a893b0_07 call_ns=181383 case_ns=6481886
+ENDCASE
+CASE m00a893b0_08 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 1 07
+WR arena 16 1 07
+WR arena 20 1 07
+WR arena 24 1 07
+WRSUM arena 4 4
+TIME m00a893b0_08 call_ns=210096 case_ns=68696965
+ENDCASE
+CASE m00a893b0_09 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+TIME m00a893b0_09 call_ns=175254 case_ns=6531371
+ENDCASE
+CASE m00a893b0_10 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 1 01
+WR arena 16 1 01
+WR arena 20 1 01
+WR arena 24 1 01
+WRSUM arena 4 4
+TIME m00a893b0_10 call_ns=157076 case_ns=5753943
+ENDCASE
+CASE m00a893b0_11 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 16 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+WRSUM arena 16 1
+TIME m00a893b0_11 call_ns=182384 case_ns=5642205
+ENDCASE
+CASE m00a893b0_12 target=M00a893b0 cw=007f
+RET eax=00000000 edx=00000000
+WR arena 12 1 07
+WR arena 16 1 07
+WR arena 20 1 07
+WR arena 24 1 07
+WRSUM arena 4 4
+TIME m00a893b0_12 call_ns=151127 case_ns=6492432
+ENDCASE

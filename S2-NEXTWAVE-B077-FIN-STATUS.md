@@ -1,0 +1,15 @@
+# S2-NEXTWAVE-B077-FIN STATUS (完了)
+- 完了 2026-12-06 JST / VM only (PC禁止遵守、PC接続なし)
+- 役割: 先行レーン S2-NEXTWAVE-B077-DRAFT の scratch 下書きを作業クローンへ統合 (配置・登録・コミットのみ、本体書き直し・拡張なし)
+- 作業クローン: vm-drafts/b077 (branch nextwave-b077-draft, base da77641)
+- コミット: 7b85eb0 "STEP2 B077: integrate 47-row Gamebryo draft (6 modules, fo3_gamebryo_core)" (ローカルのみ、pushなし)
+- 配置 (PLACEMENT.md どおり、md5 でバイト同一を検証):
+  - crates/fo3_gamebryo_core/src/b077_small.rs (381行, md5 cecd3d215312d514365eab8cddd9ef98)
+  - crates/fo3_gamebryo_core/src/b077_effects.rs (190行, md5 9700a5d4ce5dbd67937cfa649b27de67)
+  - crates/fo3_gamebryo_core/src/b077_effects_b.rs (302行, md5 47bb6af4673c61ad02a160b0ac08f59e)
+  - crates/fo3_gamebryo_core/src/b077_clump.rs (309行, md5 be94637eadc08d7365f670f66e398355)
+  - crates/fo3_gamebryo_core/src/b077_render.rs (319行, md5 e724f8d4b2a72047baff39426785f1d6)
+  - crates/fo3_gamebryo_core/src/b077_shader.rs (293行, md5 7a058ccbbd93988de273c2ff40a700a0)
+- lib.rs 登録: crates/fo3_gamebryo_core/src/lib.rs 末尾へ pub mod b077_small/effects/effects_b/clump/render/shader を追加 (render を shader より先に登録、PLACEMENT.md 指示どおり)。scratch の lib.rs は上書きに使わず参考のみ。
+- テスト: flock -w 1800 ~/workspace/.cargo-build.lock + CARGO_BUILD_JOBS=2 + scratch内プライベート CARGO_TARGET_DIR (fin-target、使用後削除済み) で `cargo test -p fo3_gamebryo_core b077` を実行 → 30 passed / 0 failed (1013 filtered out)。b077 ファイル由来の警告 0 (lib test 全体の 13 警告は既存 stdcall_noops.rs 等、触っていないファイル由来)。
+- 着地: 対象49行 − GEN-CLEAR除外2行 (G346:42, G346:115) = 実対象47行 (実装43＋部分4) が着地として数えられる。

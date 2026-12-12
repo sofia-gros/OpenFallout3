@@ -1,0 +1,25 @@
+# S2 FULLTEST CYCLE22 — 全体ビルド＋全体テスト（PC・ウィンドウ非表示）
+
+- 状態: 完了（新規失敗0件）
+- 開始: 2026-12-06 23:22 JST（指示受領）／ PC 側実行区間 23:23:21–23:35:24
+- 終了: 2026-12-06 23:35:24（PC 側）
+- 対象コミット: 417d80bcb03b6c9fce3ddf5c778576a362474e5e（想定 HEAD と一致、実測確認。CYCLE11–21 と同一 HEAD）。作業ツリーに未コミット/未追跡 51件あり（触らず、スナップショットは HEAD から取得）
+- 前サイクル掃除: A:\tmp\fulltest-cycle21 削除済み（exists=False 確認）
+- ディスク開始時: C: 空き 32.75 GB（30GB下限は割っていないため掃除なし）/ A: 空き 35.60 GB
+- メモリ開始時: 使用率 29.4%
+- スナップショット: A:\tmp\fulltest-cycle22（git archive HEAD、489ファイル、mtime リセット済み）
+- 実行: schtasks MuseFulltestC22（/IT なし＝セッション0・ウィンドウ非表示）で実行、終了後にタスク削除済み
+- ビルド開始: 2026-12-06 23:23:21（PC 時計）
+- ビルド: 成功（BUILD_EXIT=0、23:24:45 終了、所要 1m24s、コンパイルエラー 0件）
+- テスト: 完走（TEST_EXIT=0、23:35:24 終了、所要 10m39s）— 3,028 passed / 0 failed / 2 ignored（総数 3,030）。CYCLE11–21 と完全同一の結果（同一 HEAD のため想定通り）
+- 失敗全件リスト: 新規失敗0件（失敗なし）
+- 観測項目:
+  - ① `playercam_probe::probe_megaton_runtime_sim`（fo3_viewer）= **ok（passed）**。修正済みコード（417d80b）での連続通過が CYCLE11–21 の11回に続き CYCLE22 も pass で **12サイクル連続**。当該バイナリは 53 passed / 0 failed / 1 ignored（finished in 281.40s）
+  - ② `hk_string_ptr::tests::assign_returns_the_holder_itself` = ok（統合ツリーで22サイクル連続 passed）
+  - ③ fo3_vfs `test_dump_dialog_menu` = ok（PC 実データパスあり、CYCLE1–21 と同じ既知の環境差。新規失敗ではない）
+- メモリ最大値: 43.4%（VM 側から定期観測した最大値。開始時 29.4%、85% に接近せず、JOBS=6 を全程維持）
+- ディスク終了時: C: 空き 32.75 GB / A: 空き 31.95 GB
+- 後片付け: schtasks MuseFulltestC22 削除済み。ログは ~/workspace/openfallout3/fulltest-cycle22/{build.log,test.log,status.txt} に保存（runner22.ps1・setup22.ps1・probe22.ps1・mem22.ps1・mem_samples.txt も同梱）
+- 統合ツリーへの変更・コミット・push・exe ビルド: なし
+- 方式: git archive HEAD → A:\tmp\fulltest-cycle22\ 展開、全ファイル mtime リセット、CARGO_TARGET_DIR=スナップショット内 target、CARGO_BUILD_JOBS=6
+- 実行: schtasks（/IT なし＝セッション0・ウィンドウ非表示）、cargo は cmd.exe 経由（set VAR=6&& 形式）、cargo.exe は C:\Users\metal\.cargo\bin\cargo.exe

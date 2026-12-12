@@ -1,0 +1,8 @@
+# S2-BATCH-CA-15 status — PC batch build/test + ledger flip, F3BLK-CA-15 (25 rows) — Improvement #20 snapshot protocol
+
+- Lane: S2-BATCH-CA-15. Target commit 302cfb84e3370a5972de31bc84341bac273ddb55 on port/s2-w05 (A:\Project\openfo3-s2-w05).
+- Build protocol: Improvement #20 — build from a `git archive` snapshot in A:\tmp\s2snap-w05 with target dir A:\tmp\s2t-snap-w05, NOT the live worktree. Expected fo3_ui = 71/0 exactly at 302cfb8.
+- Pre-checks (VM, 2026-12-05 ~08:57 JST): ledger-S026 baseline read by this lane = **325 合格** (field-5 count). Per brief, 325 means BATCH-CA-14's flip (325 → 350) has NOT landed yet — CA-14's own status shows it was itself waiting on CA-13. **WAITING for BATCH-CA-14 flip before proceeding.** Expected pre-flip for this lane = 350, post-flip = 375. Any other pre-count → STOP.
+- UNPROVEN-MARKER GATE: grep of S2-RA-F3BLK-CA-15-STATUS.md → ONE hit: "shared disclosed seams settled in slices 1–14" in the Flip-ready line. RA explicitly re-judges each seam for these 25 rows with reasons (Standing seams section, all ✓, incl. binary proof that the 0x53-gate cleanup is unreachable for all 25 names: first bytes 'f'=0x66 ×24, 'i'=0x69 ×1, none 0x53) and verdicts 25/25 PASS. Judged NON-BLOCKING per protocol (same pattern as CA-14). No other hits ("models the game-visible result" does not match modelled/modeled). GATE PASS.
+- All 25 flip VAs present in ledger-S026.tsv (verified: 25 rows found), current verdict = 関数がない未実装 (not yet flipped).
+- **WAIT ENDED ~09:00 JST**: ledger watcher detected BATCH-CA-14 flip landed (325 → **350**, exactly this lane's expected pre-flip baseline; CA-14 status confirms its flip of its 25 rows). Proceeding to PC snapshot build.

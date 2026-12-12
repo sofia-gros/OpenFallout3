@@ -1,0 +1,25 @@
+# S2-BATCH-N3E STATUS
+- Lane: snapshot-test + ledger flip for slice N3-E (5 BS portal/room dtor bodies)
+- Commit: 056a8c4d1f97059f5eb8b14ec01d9d8e3bec4f97, PC worktree A:\Project\openfo3-s2-w97, branch port/s2-w97
+- Expected archive SHA-256: 92448500c4596071ed4585bd3c2ddd42a439c85818bea075be42a06bee20e565
+- Expected blob ni_runtime_dtors.rs: 83b8c1a5fdc400c03c3e2767fb7acf935f51c449
+- Expected VM test: cargo test -p fo3_gamebryo_core = 574 passed / 0 failed
+- FROM counts (coordinator): total 合格 5856, S021 2. Expected after: S021 7, total 5861.
+- Stage: STARTED 2026-12-06 05:25 JST
+- Pre-checks DONE: FROM total=5856, S021=2 (match coordinator). All 5 rows field1==VA, field5==関数がない未実装 verified.
+- UNPROVEN-MARKER GATE: PASS — no unproven/modelled/not-element-proven/spot-check markers in RA-N3E record or STEP2 N3-E entries; only coordinator-accepted in-principle pin limit (BSPortalSharedNode 2nd array-teardown live branch unpinnable, RA-verified against binary, deadness test-pinned) — non-blocking.
+- Stage: SNAPSHOT — creating git archive on PC
+- Snapshot: PC git archive of 056a8c4 at A:\tmp\s2-batch-n3e.tar (PC HEAD verified 056a8c4), scp transferred (inline quoted options), waited for completion.
+- PC SHA-256: 92448500c4596071ed4585bd3c2ddd42a439c85818bea075be42a06bee20e565
+- VM SHA-256: 92448500c4596071ed4585bd3c2ddd42a439c85818bea075be42a06bee20e565 — MATCH expected exactly. Size 16547840 both sides.
+- Extracted; all mtimes reset to now.
+- Blob check: LF-normalized git blob hash of crates/fo3_gamebryo_core/src/ni_runtime_dtors.rs = 83b8c1a5fdc400c03c3e2767fb7acf935f51c449 — MATCH.
+- Stage: VM TESTS running
+- VM tests: cargo test -p fo3_gamebryo_core EXIT 0 — 574 passed / 0 failed exactly (doc-tests 0/0). Log: step2-scratch-batch-n3e/test.log
+- Stage: FLIPS
+- Flips DONE (backup ledger-S021.tsv.bak-batch-n3e; field1==VA and field5==関数がない未実装 re-verified at edit time for every row; only field 5 set to 合格):
+  - ledger-S021.tsv:29 VA 00aa2220, :129 VA 00aa6820, :134 VA 00aa6c20, :284 VA 00aade20, :286 VA 00aadf30 (S021 2→7)
+- Post-flip proof: full census over all 435 ledgers = 5,861 exactly. Diff vs backup: exactly the 5 lines changed (29,129,134,284,286), field 5 only (関数がない未実装→合格), all other fields byte-identical, line counts unchanged (518 both).
+- Snapshot target dir + extracted src cleaned up; archive + test.log kept in step2-scratch-batch-n3e/.
+- STEP2-STATUS.md not edited (coordinator records landing).
+- Stage: COMPLETE — PASS

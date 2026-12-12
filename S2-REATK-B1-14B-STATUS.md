@@ -1,0 +1,14 @@
+# S2-REATK-B1-14B STATUS (f3blk_00560000 band 251-500) — COMPLETE
+- Start: 2026-12-07 01:55 JST. VM-only. Scratch: step2-scratch-reatk-b1-560000b/. Parent pre-approved git/build/test (standing).
+- Extraction (measured): named_holds.tsv rows with 251<=body_lines<=500 = 32 VAs exactly as briefed. Overlap with parent drafted.tsv (18 VAs): 0 (mechanical set check). Other bands disjoint by range.
+- Capacity (Window 113): band total 11,308 > ~11,000. Smallest-first 31 VAs = 10,810 lines taken; returned as named-hold: 0056dba0 (498) — named_holds_return.tsv.
+- Bodies reused from parent bodies/ (no re-extraction).
+- Drafted: 31 VAs, 10,810 body lines (drafted.tsv): band_a 6, band_b 6, band_c 6, band_d 6, band_e 7. Modules 144/190/210/203/161 lines, all <400.
+- Derivation table in MAPPING.md written and self-verified (python recompute) BEFORE first test run; pointer/offset arithmetic with element sizes noted (vtable slot 64, pack shifts, quad indices 6x u16=12 bytes, link offsets -4/-0x10).
+- Intermediate checkpoint (Window 121): single flock cargo check after band_a/band_b — FAILED with 6 type errors (move errors on RefInfo/Option), all fixed in one batch (Copy derive). Re-runs: type-error 1 session (check green in it), test-expectation 1 (stars_load_flags: canon |=0x20 and |=2 are two different objects' flag words; test corrected, code unchanged in behaviour).
+- Test-expectation-caused re-fetch: YES, 1 (above). Type-error re-runs: 1.
+- Final: cargo check --offline --tests green (check2.log); cargo test --offline: "31 passed; 0 failed" (test2.log line). Private CARGO_TARGET_DIR deleted after use.
+- flock: session1 requested 1796576236 done 1796576460 (~224 s incl. lock wait by other lanes + compile); session2 requested 1796576471 done 1796576559; session3 requested 1796576568 done 1796576569 (~1 s).
+- Forbidden-identifier grep over all drafted .rs: 0 hits (hex address suffixes/comments are evidence, not violations).
+- Seams/UB: MAPPING.md (all callees/globals named seams, values never invented; UB recorded: 00568260 null-child deref, 00564cd0 possible null-current deref, 005672e0/005633f0 guards).
+- Resume point: FIN lane integrates crate/ per PLACEMENT.md; successor sub-lane drafts returned 0056dba0 from parent bodies/.

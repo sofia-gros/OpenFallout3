@@ -1,0 +1,6 @@
+FLOCK_ACQUIRED_AT=1796545960
+bash: line 3: cargo: command not found
+CHECK_EXIT=127
+bash: line 4: cargo: command not found
+TEST_EXIT=127
+TOTAL_ELAPSED=848

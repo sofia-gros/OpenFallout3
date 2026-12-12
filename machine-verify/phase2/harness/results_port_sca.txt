@@ -1,0 +1,73 @@
+HDR side=rust
+ROW 00caa980 PASS
+CASE sca1 target=SCA1 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fCombatSearchCheckInvestigateMaxDistance value=44000000 present=true was=false
+EV 2 ATEXIT name=fCombatSearchCheckInvestigateMaxDistance removed=true
+OBJ vtbl=00db8684 value=44000000 name=fCombatSearchCheckInvestigateMaxDistance
+TIME sca1 call_ns=12700 case_ns=24100
+ENDCASE
+ROW 00ca8040 PASS
+CASE sca2 target=SCA2 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fCombatFindBetterWeaponTime value=40a00000 present=true was=false
+EV 2 ATEXIT name=fCombatFindBetterWeaponTime removed=true
+OBJ vtbl=00db8684 value=40a00000 name=fCombatFindBetterWeaponTime
+TIME sca2 call_ns=300 case_ns=3800
+ENDCASE
+ROW 00ca7050 PASS
+CASE sca3 target=SCA3 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fAVDSkillPrimaryBonusMult value=40000000 present=true was=false
+EV 2 ATEXIT name=fAVDSkillPrimaryBonusMult removed=true
+OBJ vtbl=00db8684 value=40000000 name=fAVDSkillPrimaryBonusMult
+TIME sca3 call_ns=400 case_ns=3100
+ENDCASE
+ROW 00caab00 PASS
+CASE sca4 target=SCA4 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fCombatSearchCheckDoorMovingDistance value=44800000 present=true was=false
+EV 2 ATEXIT name=fCombatSearchCheckDoorMovingDistance removed=true
+OBJ vtbl=00db8684 value=44800000 name=fCombatSearchCheckDoorMovingDistance
+TIME sca4 call_ns=400 case_ns=2800
+ENDCASE
+ROW 00cac840 PASS
+CASE sca5 target=SCA5 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fIronSightsDOFSwitchSeconds value=3e19999a present=true was=false
+EV 2 ATEXIT name=fIronSightsDOFSwitchSeconds removed=true
+OBJ vtbl=00db8684 value=3e19999a name=fIronSightsDOFSwitchSeconds
+TIME sca5 call_ns=200 case_ns=5700
+ENDCASE
+ROW 00ca7b60 PASS
+CASE sca6 target=SCA6 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fPlayerTargetCombatDistance value=453b8000 present=true was=false
+EV 2 ATEXIT name=fPlayerTargetCombatDistance removed=true
+OBJ vtbl=00db8684 value=453b8000 name=fPlayerTargetCombatDistance
+TIME sca6 call_ns=300 case_ns=2500
+ENDCASE
+ROW 00ca4950 PASS
+CASE sca7 target=SCA7 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fPlayerPipBoyLightTimer value=3f4ccccd present=true was=false
+EV 2 ATEXIT name=fPlayerPipBoyLightTimer removed=true
+OBJ vtbl=00db8684 value=3f4ccccd name=fPlayerPipBoyLightTimer
+TIME sca7 call_ns=400 case_ns=10000
+ENDCASE
+ROW 00ca65d0 PASS
+CASE sca8 target=SCA8 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fAVDActionPointsMult value=40000000 present=true was=false
+EV 2 ATEXIT name=fAVDActionPointsMult removed=true
+OBJ vtbl=00db8684 value=40000000 name=fAVDActionPointsMult
+TIME sca8 call_ns=500 case_ns=1900
+ENDCASE
+ROW 00ca3870 PASS
+CASE sca9 target=SCA9 cw=007f
+EV 0 ENSURE
+EV 1 REGISTER name=fVanityModeAutoYSpeed value=40000000 present=true was=false
+EV 2 ATEXIT name=fVanityModeAutoYSpeed removed=true
+OBJ vtbl=00db8684 value=40000000 name=fVanityModeAutoYSpeed
+TIME sca9 call_ns=300 case_ns=1800
+ENDCASE

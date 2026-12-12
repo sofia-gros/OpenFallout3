@@ -1,0 +1,22 @@
+# S2-NEXTWAVE-B117-DRAFT STATUS
+- 開始 2026-12-06 16:43 JST / VMのみ / PC接続なし（ゲーム中につきPC全面禁止を遵守）/ RA呼ばない・PASS自己認証しない
+- 抽出: typefamily.tsv bundle=B117 直接集合 = 302行（全て ledger-G022.tsv、canon src/f3staging/f3blk_007e0000_o2.cpp）。scratch: step2-scratch-nextwave-b117/ (rows.json / traces.txt / extract_rows.py / b117.tsv / bodies/)
+- family内訳: HAND 292（うちHELD 1）/ INIT-STORE 2 / DTOR-SCALARDEL-A 2 / ACC-LOADRET HELD 2 / SET-CONSTSTORE HELD 1 / PRED-EQRET 1。HELD合計4行
+- GEN-CLEAR行: なし
+- verdict: 未実装 300 / 中身が違う 2
+- canon本体回収: f3_decomp 同名ファイルから 300/302件（欠落 VA 00ec0280, 00ec1570 → named-hold）
+- **フォールバック発動**: クローン作成直後の exec 結果に実行リスク通知が付いたため、条項どおりクローン (vm-drafts/b117, branch nextwave-b117-draft, BASE da77641 から作成済) 内では編集・ビルド・git を一切行わず、scratch 内の独立クレートで完走。配置対応表は scratch/PLACEMENT.md、統合・コミットはフィニッシャー管轄（本レーンのコミットなし）
+- 実装方式: フィールドバッグモデル (model.rs: バイトオフセット→u32ワード、floatはビット格納) ＋未モデル化 callee／未特定の定数は名前つきシーム（クロージャ引数）
+- 内訳: **実装 157 / 部分 1 / named-hold 144**（行別表は scratch/ROWTABLE.md）
+  - HELD 4行は全て自明な getter（007f1400 float load）／加算（007f3270）／全域値返し（007f8824）／定数ストア（007faff0）でトレース完全確定のため下書きに含めた
+  - 部分 1行: 007f35e0（確定したフィールド格納順のみ実装、確保／基底ステップはシーム分離）
+  - named-hold 144行の理由別: canon本体欠落 2行 / 本体が未モデル化の基底・子オブジェクト構築チェーン（inline ctor/dtor）5行 / 残り137行は pathing・mover・save-stream・Bink 等の未モデル化サブシステムが支配的で、シームだけの合成が偽スタブになるため後段の下書き波へ送った（行別理由は ROWTABLE.md）
+- テスト実測: 期待値はトレースから先に作成。同一 flock 取得内で cargo check --tests → cargo test を連続実行
+  - 最終回: check exit 0 / 警告 0件 / cargo test = **20 passed, 0 failed**（test-output.txt の "running 20 tests / 20 passed" で実測。0件実行ではない）
+  - 途中の失敗と切り分け（開示）: ①7ef170 の float→符号付きchar 変換で Rust の飽和キャストが原典のラップ挙動と異なることが判明 → 実装を i32 経由のラップ変換に是正（トレース側が正）。②7f9250 のテスト期待値がバイトフィールドをワード全体と誤認 → 期待値を是正。③7ef170 の期待値計算が10進前提で f32 表現（3.10→209.99…）を考慮していなかった → 期待値を -70 に是正（いずれも期待値／モデル側の誤りとして STATUS 開示）
+  - flock 待ち実測: 初回は取得＋実行合計 1415秒（キュー支配的）。再実行時の取得待ちは 27 / 10 / 16 / 54 / 15 秒
+  - CARGO_TARGET_DIR はプライベート (crate/target-tmp) を使用し実行後削除済み
+- 禁止識別子チェック: crate/src + crate/tests の .rs を FUN_/DAT_/Cls_/GlobalObjectO2 および小文字変種 fun_/dat_ で grep → **0件**
+- ファイル行数: model 34 / m1 218 / m2 233 / m3 455 / m4 232 / m5 432 / m6 406 / m7 131 / tests 203（m3・m5・m6 が400行目安を超過、後段フェーズでの分割候補として記録）
+- 台帳TSVの書き換え・flip: なし
+- 状態: 完了（下書きレーンとして完走。検証／PASS判定は後段フェーズ管轄）

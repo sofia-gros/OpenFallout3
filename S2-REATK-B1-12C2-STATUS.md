@@ -1,0 +1,15 @@
+# S2-REATK-B1-12C2 STATUS
+- Start: 2026-12-07 01:37 JST (VM only, PC untouched).
+- Target: single row 00513570 (body_lines 476) from B1-12c named_holds_return.tsv.
+- Overlap check (mechanical, start): searched 00513570 in drafted.tsv of parent B1-12 (13 rows), 12a (69), 12b (58), 12b2 (5), 12c (34) = 179 rows total, all unique -> overlap 0 confirmed.
+- Canon body reused from parent bodies/00513570.cpp (476 lines, read-only; no re-capture).
+- Resume point 1: derivation table written in scratch MAPPING.md BEFORE tests, incl. element-size offset arithmetic self-verification.
+- Resume point 2: module drafted (query.rs, single module <400 lines; drafted.tsv updated: 00513570 -> query).
+- Intermediate checkpoint (Window 121): cargo check --offline --tests inside single flock -> green on first acquisition, no errors/warnings. Type-error re-acquisitions: 0.
+- Final: cargo test --offline -> 6 passed / 0 failed (test.log line: "6 passed; 0 failed"). Green on first run; no re-acquisitions of any kind.
+- Test-expectation-caused re-acquisition: NONE (no expectation changed after tests were written; derivation table self-verified beforehand incl. element-size offset arithmetic: Valid 64x4=0x100, child 24x4=0x60, Get 226x4=0x388, logging 148x4=0x250).
+- flock waits: check request 16:38:40 UTC -> acquired 16:38:40 UTC (wait 0s); test request 16:38:46 UTC -> acquired 16:38:46 UTC (wait 0s). See scratch flock.log.
+- Naming grep: FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ over own .rs files = 0 hits (grep exit 1). No coincidental-match judgments needed.
+- Private CARGO_TARGET_DIR under scratch deleted after use.
+- Drafted: 1 row, 00513570 (476 body lines) -> module query. With this row, f3blk_00500000 band 251-500 is fully drafted across parent/12a/12b/12b2/12c/12c2 (only the >500 band 12d remains, per brief).
+- Seams/UB notes: all in MAPPING.md (Valid/Get/logging/log-callee seams; null-child-after-Valid UB deviation recorded).

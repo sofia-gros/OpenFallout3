@@ -1,0 +1,27 @@
+# S2-BATCH-N3A — snapshot-test + ledger flip
+- Started: 2026-12-06 05:12 JST (dispatch)
+- Commit under test: 36905dfb1f9c90d0d4381869347e4d5f590c6bce (PC worktree A:\Project\openfo3-s2-w94, branch port/s2-w94)
+- Expected archive SHA-256: 62134033ef71aeb5b95bef2c55adc3c09790a9b840dcd00b8f095e6caf3b96a5
+- Expected blob crates/fo3_nif/src/bhk_runtime_dtors.rs: 5507b65972122d80dfa81b21104eaf09da781180
+- Expected tests: cargo test -p fo3_nif = 217 passed / 0 failed
+- Stage: INIT — pre-checks (RA gate, FROM counts, prior batch pattern)
+- Pre-checks DONE: FROM total=5847, G027=7, G028=0, G258=0, G273=1 (match coordinator). All 9 rows: field1==VA, field5==関数がない未実装 verified.
+- UNPROVEN-MARKER GATE: PASS — no unproven/modelled/not-element-proven/spot-check markers on the 9 rows in RA-N3A record or STEP2 N3-A entries; only the two coordinator-accepted in-principle limits (point-collector 2nd free group dead by construction; chain-instance missing outer null gate untestable), both RA-verified against binary — non-blocking.
+- Stage: SNAPSHOT — creating git archive on PC
+- Snapshot: PC git archive of 36905df created at A:\tmp\s2-batch-n3a.tar (PC HEAD verified 36905df), scp transferred (inline quoted options), waited for completion.
+- PC SHA-256: 62134033ef71aeb5b95bef2c55adc3c09790a9b840dcd00b8f095e6caf3b96a5
+- VM SHA-256: 62134033ef71aeb5b95bef2c55adc3c09790a9b840dcd00b8f095e6caf3b96a5 — MATCH expected exactly. Size 16517120 both sides.
+- Extracted; all mtimes reset to now.
+- Blob check: LF-normalized git blob hash of crates/fo3_nif/src/bhk_runtime_dtors.rs = 5507b65972122d80dfa81b21104eaf09da781180 — MATCH (archive carries CRLF from Windows git archive, same as prior batches).
+- Stage: VM TESTS running
+- VM tests: cargo test -p fo3_nif EXIT 0 — 217 passed / 0 failed exactly (doc-tests 0/0). Log: step2-scratch-batch-n3a/test.log
+- Stage: FLIPS
+- Flips DONE (backups <name>.bak-batch-n3a per ledger; field1==VA and field5==関数がない未実装 re-verified at edit time for every row; only field 5 set to 合格):
+  - ledger-G027.tsv:70 VA 00944de0, :72 VA 009454b0, :224 VA 0094f0b0, :305 VA 00954940, :306 VA 00954a30 (G027 7→12)
+  - ledger-G028.tsv:36 VA 0096a860, :120 VA 0097a090 (G028 0→2)
+  - ledger-G258.tsv:16 VA 009878e0 (G258 0→1)
+  - ledger-G273.tsv:4 VA 00a50c50 (G273 1→2)
+- Post-flip proof: full census over all 435 ledgers = 5,856 exactly. Diff vs backups: exactly the 9 lines changed, field 5 only (関数がない未実装→合格), all other fields byte-identical, line counts unchanged.
+- Snapshot target dir + extracted src cleaned up; archive + test.log kept in step2-scratch-batch-n3a/.
+- STEP2-STATUS.md not edited (coordinator records landing).
+- Stage: COMPLETE — PASS

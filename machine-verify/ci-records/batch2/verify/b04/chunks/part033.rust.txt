@@ -1,0 +1,6 @@
+HDR side=rust
+ROW 00d0d8b0 関数がない未実装
+CASE 00d0d8b0_0 target=00d0d8b0 cw=007f
+RET eax=00000000 edx=00000000
+TIME 00d0d8b0_0 call_ns=4035563 case_ns=51126509
+ENDCASE

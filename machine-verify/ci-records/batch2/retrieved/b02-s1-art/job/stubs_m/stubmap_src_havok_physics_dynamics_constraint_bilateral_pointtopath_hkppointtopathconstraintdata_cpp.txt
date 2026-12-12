@@ -1,0 +1,30 @@
+F 0 0 ??1FUN_00dee750@@UAE@XZ
+F 1 0 ??1hkBaseObjectDEE7@@UAE@XZ
+F 2 0 ??1hkReferencedObjectDEE7@@UAE@XZ
+F 3 0 ??1hkpConstraintDataDEE7@@UAE@XZ
+F 4 0 ?AppendEventRecord@@YAXABUQueryIn@@AAUQueryOut@@PAUPathRuntime@@H@Z
+F 5 0 ?Destroy@PathDeleteData@@QAEXXZ
+F 6 8 ?FUN_00c7f640@FUN_00c7f640_Class@@QAEXIPAX@Z
+F 7 8 ?FUN_00c7f640@VectorQ@@QAEXABUTransformQ@@ABU1@@Z
+F 8 8 ?FUN_00c7f690@Vec_00dee870@fnv_00dee870@@QAEXPBX0@Z
+F 9 8 ?FUN_00c7f690@VectorQ@@QAEXABUTransformQ@@ABU1@@Z
+F 10 8 ?FUN_00c7f700@VectorQ@@QAEXABUTransformQ@@ABU1@@Z
+F 11 0 ?FUN_00c85750@@YAPAUPathDeleteRouter@@XZ
+F 12 0 ?FUN_00c90510@fnv_00dee870@@YIXPAX@Z
+F 13 0 ?FUN_00c90510@hkReferencedObject@hkDEEA@fnv_00deea00@@QAEXXZ
+F 14 0 ?FUN_00c905b0@fnv_00dee870@@YIXPAX@Z
+F 15 0 ?FUN_00c905b0@hkReferencedObject@hkDEEA@fnv_00deea00@@QAEXXZ
+F 16 8 ?FUN_00cb2240@Mat_00dee870@fnv_00dee870@@QAEXPBX0@Z
+F 17 8 ?FUN_00cb2240@TransformQ@@QAEXABUhkTransform@@0@Z
+F 18 8 ?FUN_00cb22f0@Mat_00dee870@fnv_00dee870@@QAEXPBX0@Z
+F 19 4 ?FUN_00d21ce0@hkpBridgeConstraintAtomDEE7@@QAEXPAX@Z
+F 20 0 ?FUN_00dcee80@@YAXPAUAngularRow@@ABUQueryIn@@AAUQueryOut@@@Z
+F 21 0 ?FUN_00dcf100@@YAXPAUFrictionRow@@ABUQueryIn@@AAUQueryOut@@@Z
+F 22 0 ?FUN_00dcf280@@YAXPAULinearRow@@ABUQueryIn@@AAUQueryOut@@@Z
+F 23 0 ?FUN_00dcfa30@@YAXPAULimitRow@@ABUQueryIn@@AAUQueryOut@@@Z
+F 24 0 ?removeReference@DDCC60World@@QAEXXZ
+D 1024 ?DAT_010c44d0@@3T__m128@@A
+D 2048 ?DAT_010da004@@3HA
+D 3072 ?_DAT_0102e388@@3HA
+A bss 4096
+A tls 1024

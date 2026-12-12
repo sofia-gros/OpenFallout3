@@ -1,0 +1,34 @@
+va	set	ground_truth	machine	file	fn	hard	soft	seam
+0040dd80	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/dx2/crates/fo3_gamebryo_core/src/actor_updates.rs	f_00726210		loop-presence	0
+00447d60	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b1-500000b/crates/fo3_script/src/loaders.rs	read_text			0
+0047ca30	MISMATCH	MISMATCH	UNLOCATED-HIT-NOFN					
+004ae840	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/wv-f4a/crates/fo3_esm/src/wv_f4a_g4.rs	resolve_and_copy_block			1
+004afb90	PASS240	PASS	PASS	/home/hatch/workspace/openfallout3/vm-drafts/wv-f4a/crates/fo3_esm/src/wv_f4a_g9.rs	write_component_sequence			1
+004f18c0	PASS240	PASS	UNLOCATED-HIT-NOFN					
+0050f530	MISMATCH	MISMATCH	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	zero_query_a			0
+00512110	MISMATCH	MISMATCH	MISMATCH	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	destroyed_query	missing-cond-const		0
+005122d0	MISMATCH	MISMATCH	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	vats_mode_query			0
+00512b00	MISMATCH	MISMATCH	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/script_queries.rs	zero_query_b			0
+005155d0	MISMATCH	MISMATCH	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/cparent/crates/fo3_esm/src/rest.rs	is_interior			0
+00521650	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/reatk-b141/crates/fo3_script/src/reatk_b141/m2_modes.rs	notify_text			1
+0054b770	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/ident146-unk/crates/fo3_gamebryo_core/src/ident146_unk_game_b.rs	new			0
+00581a30	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/b118/crates/fo3_combat/src/b118_formulas_a.rs	va_00581a30_mul			0
+00582720	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/b118/crates/fo3_combat/src/b118_formulas_a.rs	va_00582720_lerp_count			0
+005b8e30	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/ident146-unk/crates/fo3_gamebryo_core/src/ident146_unk_game_b.rs	new			0
+006d6cd0	MISMATCH	MISMATCH	MISMATCH	/home/hatch/workspace/openfallout3/vm-drafts/adep3/crates/fo3_script/src/saveload.rs	new	missing-cond-const		0
+006d6d10	MISMATCH	MISMATCH	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_y.rs	und_6d6d10			0
+006f5330	PASS240	PASS	MISMATCH	/home/hatch/workspace/openfallout3/vm-drafts/dx2/crates/fo3_gamebryo_core/src/actor_value_remap.rs	f_0072a010	missing-cond-const		0
+006f6c70	PASS240	PASS	UNLOCATED-HIT-NOFN					
+006f8d60	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/ident146-rel/crates/fo3_gamebryo_core/src/ident146_rel_game_b.rs	forward_to_method_va007527c0			0
+0070c880	PASS240	PASS	UNLOCATED-HIT-NOFN					
+0073b800	PASS240	PASS	UNLOCATED-HIT-NOFN					
+0073b8c0	PASS240	PASS	UNLOCATED-HIT-NOFN					
+007526d0	PASS240	PASS	UNLOCATED-HIT-NOFN					
+0077b2e0	PASS240	PASS	UNLOCATED-HIT-NOFN					
+0077d670	MISMATCH	MISMATCH	MISMATCH	/home/hatch/workspace/openfallout3/vm-drafts/wv-d/crates/fo3_gamebryo_core/src/wvd3_bx.rs	und_780c20	missing-cond-const		0
+007c2fa0	PASS240	PASS	UNLOCATED-HIT-NOFN					
+007c33c0	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/p.rs	build_record			0
+007d7bf0	PASS240	PASS	UNLOCATED-HIT-NOFN					
+007d87e0	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/m.rs	timestamped_state_new			0
+007dea70	PASS240	PASS	UNLOCATED-HIT-NOFN					
+007df780	PASS240	PASS	UNDECIDED	/home/hatch/workspace/openfallout3/vm-drafts/wv-b13/crates/fo3_combat/src/wv_b13/o.rs	stop_reset			0

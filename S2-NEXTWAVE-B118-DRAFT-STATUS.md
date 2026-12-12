@@ -1,0 +1,15 @@
+# S2-NEXTWAVE-B118-DRAFT STATUS (最終)
+- 開始 2026-12-06 16:43 JST / VMのみ / PC接続なし（ゲーム中につきPC全面禁止を遵守）
+- 抽出: typefamily.tsv bundle=B118 直接集合 = 334行 (全て ledger-S011, canon src/f3staging/f3blk_00580000_o2.cpp)
+- family内訳: HAND 334 / GEN-CLEAR行: なし / HELD印: なし (held列は全334行空)
+- verdict: 未実装329 / 中身が違う5
+- scratch: step2-scratch-nextwave-b118/ (rows.json=台帳fields付 / traces.txt / canon_bodies.txt / bodies.json / sizes.json / small_bodies.txt / EXPECTATIONS.md / ROWS.md=行別内訳全334行)
+- クローン: git clone --local BASE -> vm-drafts/b118, branch nextwave-b118-draft, identity (sofia-gros <sofiagros4@gmail.com>) 設定済, origin除去・push なし。クローン直後の結果に実行リスク通知なし -> クローン内で通常作業 (フォールバック条項は不発動)
+- 配置先: fo3_combat — b118_formulas_a.rs (172行) / b118_formulas_c.rs (371行) / b118_state_b.rs (328行) / b118_state_d.rs (276行) / b118_tests.rs (294行), lib.rs 登録済。全ファイル400行以下
+- 行別内訳: 実装 89 / 部分 1 (0058dd90: 結果側要素数が構築子依存のため同数複製として部分実装) / 保留 244 (理由は scratch ROWS.md に行別記録: 本体大・RTTI・確保/破棄・文字列 callee・仮想テーブル中心・シームのみ合成が偽スタブ化するもの)
+- 実装方針: 未特定の定数・未モデル化 callee は発明せず名前つきシーム (引数/クロージャ/Option) として分離。計算順序・条件・double→f32 丸め位置はトレースどおり
+- テスト: 期待値は実装前に scratch EXPECTATIONS.md へトレースからのみ算出して固定。cargo check -p fo3_combat --tests 成功 (警告は既存分のみ)。cargo test -p fo3_combat b118 -> b118_tests 7件全て passed (0 failed, 149 filtered out は既存テスト)。失敗なし (期待値/実装の修正なし)
+- flock 待ち時間: 1374秒 (他レーン競合)。CARGO_BUILD_JOBS=2、プライベート CARGO_TARGET_DIR は実行後削除済。cargo は 1.99.1 toolchain を使用
+- 命名規則チェック: 自作 .rs 5ファイルを FUN_/DAT_/Cls_/GlobalObjectO2/fun_/dat_ パターンで grep -> 0件
+- コミット: 91ece43 (branch nextwave-b118-draft, base da77641)
+- 台帳 TSV の書き換え・flip: なし。RA は呼んでいない (検証は後段フェーズ)

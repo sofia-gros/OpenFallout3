@@ -1,0 +1,14 @@
+# S2-REATK-B1-E0000A STATUS (波B1-1a: f3blk_004e0000_o2.cpp, body_lines<=60)
+- 対象確定: named_holds.tsv の body_lines<=60 = 114行, 本体合計 4191行
+- 親レーン着地34行との重複: 0件 (確認済み)
+- 本体: bodies/ に114行全件存在 (再回収不要)
+- 進捗: 本体精読中
+- フォールバック発動: git clone --local の exec 結果に実行リスク通知 → クローン内作業禁止条項により scratch クレート方式へ切替 (2026-12-06)
+- 配置先 (実在確認済み): crates/fo3_gamebryo_core (BASE/crates 一覧で確認)
+- 下書き完了: 114/114行着地 (本体合計4191行), named-hold 0行
+- モジュール: math/flags/extra/extra2/refops/refops2 (各<=400行)
+- テスト: test.log の "running 12 tests" / "test result: ok. 12 passed" が実測
+- 禁止識別子 grep: 0件
+- flock: 各回とも待ち実質0秒 (単独取得で即実行、全体1秒未満〜数秒)
+- target dir は使用後削除済み
+- コミット: なし (フォールバックのため FIN が配置・コミット)

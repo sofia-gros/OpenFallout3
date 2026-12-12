@@ -1,0 +1,11 @@
+# S2-RA-214 STATUS — 独立再照合 004e8c70 (f3blk_004e0000_o2.cpp, container_weight)
+- 開始: 2026-12-08 16:34 JST / 判定者≠実装者 (VV-196 の記録は主張として扱う)
+- バイナリ md5: cca1519163124089e768cfe336c416a5 ✓ 自分で md5sum 一致
+- 正典: f3_decomp/src/f3staging/f3blk_004e0000_o2.cpp 行5525–6235 = 711行を自分で切り出し、VV-196 scratch と diff 一致を確認。本文は行6216–6235 の20行。
+- バイナリ逆アセンブル 0x4e8c70–0x4e8d3d (file offset 0xe8070) を自分で実施し全要素を裏付け済 (詳細は最終報告)。
+- 段階: [x] md5 [x] 正典切り出し [x] バイナリ確認 [x] 要素比較 [x] テスト再実行 [x] 自作 mutant
+- テスト再実行 (自分で実行, flock+JOBS=2+専用target, 終了後削除): 13 passed / 0 failed ✓ VV-196 の主張と一致
+- 自作 mutant (ra-214 スクラッチのみ, 全て弁別失敗): RA-M1 dispatch 0x30→0x64: 1 failed / RA-M2 cap 1回化(キャッシュ再利用): 2 failed / RA-M3 f32比較化: 1 failed / RA-M4 player判定反転: 6 failed
+- 判定: **PASS** — 全要素 (初期値0.0f32 / lookup 2回インライン評価・type dispatch 0x1B→+0x30, 0x2A/0x2B→+0x64 / extras 0x40ab00@this+0x40 / changes 0x47ee00 優先 / container 0x452860 は2回目lookup結果 (null時 token 0) で無条件呼出 / IsActor vtable+0x100 無条件1回 / player判定は [0x107a104] とのポインタ比較 / 非player時 cap 0x6f6bc0 を f64 比較・超過時のみ2回目呼出して f32 格納 / player時 [player+0x9B8] を f32 加算) が正典本文 (ファイル行6216–6235) とバイナリ (0x4e8c70–0x4e8d3d) の両方と一致。VV-196 の D1–D5 修正主張は全て裏付けられた。訂正なし。hold なし。
+- 備考: バイナリでは2回目 lookup が null を返せば 0x452860 を ecx=0 で呼ぶ。実装は owner が不変参照のため2回目は必ず Some になるが、これは seam モデル内での等価表現 (extras seam は owner を変更できない) であり差異ではない。
+- 台帳フリップなし、PC未接触、鍵素材未接触。完了: 2026-12-08

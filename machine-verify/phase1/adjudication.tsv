@@ -1,0 +1,26 @@
+va	verdict	mechanism	note
+0040edd0	anchor-wrong	shared-const-table	type_id は型ID表を列挙するヘルパーで serializer 本体ではない（CAL の encode が正）
+004f6b40	anchor-right	-	CAL の proc_block は校正レポート自身が誤認と認めたもの。ANCHOR の copy_from が本体
+0050ec60	anchor-right	-	CAL の log_if は近接ヘルパーの誤認。ANCHOR の eval_ec60 が実装
+00514560	anchor-right	-	CAL の log_if は誤認。ANCHOR の eval_14560 が GetItemCount の実装（文字列一致）
+00514b70	anchor-right	-	CAL の log_if は誤認。ANCHOR の eval_14b70 が GetIsUsedItem の実装
+00517660	anchor-right	-	CAL の read_var は実行時VM側。ANCHOR の extract_reference_parameter が式評価器の参照分岐
+00521650	anchor-wrong	global-doc	単一の DAT_ グローバル錨（docコメント）で save decode に誤対応。CAL の notify_text が正（コメントに被呼 00619660/00783100 の明記）
+00683fc0	anchor-right	-	CAL の flag は3行ヘルパーで本体たり得ない。ANCHOR の start_menu_tick が本体級
+006843b0	anchor-wrong	shared-const-table	タイルID定数（0x1005等）は UI ブロック全体で共有。CAL の menu_pulse が正
+0068cc10	anchor-wrong	shared-const-table	タイルID 4007 の偶然一致（SpeedTree 側）。CAL の open_text_edit_68cc10 が正
+0068e980	unclear	-	同一ファイル内の select_chance（CAL）と cycle_target_by_heading（ANCHOR）。角度定数は後者に固有だがトレース頭部が宣言のみで確定できず
+0068ed00	anchor-wrong	single-call	appendvalue 1件のみで別サブシステムに誤対応。CAL の highlight_update が妥当
+006bcc80	anchor-wrong	single-call	被呼名 second 1件のみ。CAL の owner_update が逐行対応の実装
+006d08a0	both-wrong	global-doc	CAL の read も ANCHOR の decode もセーブ書込本体ではない
+006d13c0	both-wrong	global-doc	CAL の encode は空スタブ、ANCHOR の decode は読込側で方向が逆
+006d1a30	both-wrong	global-doc	同上（Write 本体はどちらの候補でもない）
+008330a0	anchor-wrong	single-call	computepositionattime はトレース内の展開先メソッド名。CAL の compose は被呼側で本体ではないが ANCHOR は無関係な関数
+008b63b0	anchor-wrong	test-fn	候補は assert を含むテスト関数 stream_load_order（行列側）。CAL は stand-in の read
+008b7450	anchor-wrong	sibling	Point3 補間器の load_binary を Color 補間器の行に誤対応（兄弟関数）
+008c19c0	anchor-wrong	single-call	getsize 1件のみ。候補はデバッグ文字列関数。CAL の add_track が妥当
+008ef910	anchor-wrong	single-call	getsize 1件のみ（viewer_strings）。CAL の step_move が移植先
+00aa7740	anchor-wrong	test-fn	候補はテスト関数 parse_and_lookup_case_insensitive（文字列 General の一致）。CAL の get_string が妥当
+00acd7d0	anchor-wrong	test-fn	候補はテスト関数 update_items_fallback。本体 update_items 自身ではない
+00acf470	anchor-right	-	ANCHOR の update_ages が AgeDeath::UpdateAges の逐行対応ポート。CAL の update は統合側の折り畳み先
+00ad1cf0	anchor-wrong	sibling	setparticlecount の共有で AgeDeath 側の update_ages に誤対応（正典は衝突器側）
