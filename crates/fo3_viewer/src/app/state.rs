@@ -70,7 +70,7 @@ impl ViewerState {
         }
 
         // 2. セル内の配置オブジェクト (interactables / actors) のスクリプトをアタッチ
-        for obj in &self.interactables {
+        for obj in &self.game.interactables {
             let obj_id = FormId(obj.form_id);
             let base_id = FormId(obj.base_id);
             self.game.vm.refr_base_map.insert(obj_id, base_id);
@@ -112,8 +112,19 @@ impl ViewerState {
 
     /// フォーカス中アクターに対する攻撃アクション (`Use` / 左クリック)。
     /// ダメージ解決は `fo3_combat` のモデル経由で行う。
+    /// 攻撃本体は `fo3_engine::action` へ移送済みで、コントローラが持つ
+    /// 物理ワールド・カメラ視点・スニーク状態を明示引数で渡す (S8-3)。
     pub fn player_attack(&mut self) {
-        crate::action::perform_attack(self);
+        let eye = self.controller.camera.eye_position();
+        let aim = self.controller.camera.forward_vector();
+        let crouched = self.controller.key_sneak;
+        fo3_engine::action::perform_attack(
+            &mut self.game,
+            &self.controller.physics_world,
+            eye,
+            aim,
+            crouched,
+        );
     }
 
     /// セーブヘッダ用のメタ情報をランタイム状態から組み立てる。
@@ -262,7 +273,7 @@ impl ViewerState {
 
     pub fn bind_ui_to_refr(&mut self, form_id: u32) {
         self.unbind_ui();
-        if let Some(binding) = self.refr_bindings.get(&form_id) {
+        if let Some(binding) = self.game.refr_bindings.get(&form_id) {
             for &mesh_idx in &binding.static_mesh_indices {
                 if let Some(mesh) = self.scene.meshes.get_mut(mesh_idx) {
                     let name = mesh.name.to_lowercase();

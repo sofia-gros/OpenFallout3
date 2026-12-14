@@ -2,17 +2,20 @@
 //!
 //! 参照元: Gamebryo 2.6 アニメーションコントローラー, GECK PlayGroup スクリプトコマンド
 
-use crate::app::ViewerState;
+use fo3_render::RenderScene;
+
+use crate::GameState;
 
 /// `PlayGroup` や `PlayAnim` によるアニメーション再生要求を処理する。
 /// Actorだけでなく、ActivatorやStatic(例: gene_projector.nif)にも適用する。
-pub fn process_playgroup_requests(app: &mut ViewerState) {
+/// 描画シーンは所有せず、呼び出し側から `&mut RenderScene` で受け取る
+/// (Step 10 の描画バックエンド化の継ぎ目)。
+pub fn process_playgroup_requests(game: &mut GameState, scene: &mut RenderScene) {
     let mut requests = Vec::new();
-    std::mem::swap(&mut requests, &mut app.game.vm.playgroup_queue);
+    std::mem::swap(&mut requests, &mut game.vm.playgroup_queue);
 
     for (target_fid, anim_name) in requests {
-        if let Some(actor) = app
-            .scene
+        if let Some(actor) = scene
             .actors
             .iter_mut()
             .find(|a| a.form_id == target_fid.0)
@@ -33,7 +36,7 @@ pub fn process_playgroup_requests(app: &mut ViewerState) {
 
             let mut kf_loaded = false;
             for kf_path in kf_paths {
-                if let Ok(buf) = app.game.vfs.read(&kf_path) {
+                if let Ok(buf) = game.vfs.read(&kf_path) {
                     if let Ok(kf) = fo3_nif::NifFile::read(&mut std::io::Cursor::new(&buf)) {
                         let kf_arc = std::sync::Arc::new(kf);
                         if let Some(clip) = fo3_render::animation::AnimationClip::from_kf(&kf_arc) {

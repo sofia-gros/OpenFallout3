@@ -3,8 +3,6 @@
 //! Fallout 3 メッシュ & セルシーンビューアー (winit + wgpu)。
 
 mod action;
-#[cfg(test)]
-mod ai_tests;
 mod anim;
 mod app;
 pub mod audio;
@@ -15,15 +13,11 @@ mod save;
 mod camera;
 mod chargen;
 mod chargen_menu;
-mod combat;
 mod controller;
 mod gamepad;
 mod hud;
 pub mod init;
 pub mod input;
-mod interact;
-mod interactive_anim;
-mod inventory;
 mod loader;
 mod pipboy;
 mod player;

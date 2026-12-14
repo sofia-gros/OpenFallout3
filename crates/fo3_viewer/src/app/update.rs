@@ -4,10 +4,10 @@
 
 use fo3_esm::FormId;
 use fo3_render::{LightingUniform, PlacedPointLight};
-use crate::interact::{
+use fo3_engine::interact::{
     find_focused_by_raycast, find_focused_interactable, F_ACTIVATE_PICK_LENGTH,
 };
-use crate::interactive_anim::{InteractiveAnimator, RefrBinding};
+use fo3_engine::interactive_anim::{InteractiveAnimator, RefrBinding};
 use super::ViewerState;
 
 /// メッシュインデックス一覧を削除集合に対して再マップする
@@ -206,7 +206,7 @@ impl ViewerState {
                 offset_binding_indices(binding, mesh_offset);
             }
         }
-        self.refr_bindings.extend(loaded.refr_bindings);
+        self.game.refr_bindings.extend(loaded.refr_bindings);
         for (cell_id, keys) in loaded.markers_by_cell {
             self.game.markers_by_cell
                 .entry(cell_id)
@@ -231,7 +231,7 @@ impl ViewerState {
             }
         }
         self.placed_lights.extend(loaded.placed_lights);
-        self.interactables.extend(loaded.interactables);
+        self.game.interactables.extend(loaded.interactables);
     }
     pub fn update(&mut self) {
         self.input_manager.update_frame();
@@ -303,11 +303,55 @@ impl ViewerState {
         }
 
         // 0.1 スクリプトからのテレポート移動要求 (MoveTo) の消化
-        crate::action::process_teleport_requests(self);
+        // 本体は fo3_engine 側。プレイヤー分は配置要求として戻り、
+        // コントローラへの適用はここで行う (S8-3 の継ぎ目)。
+        {
+            let mut player_teleports = Vec::new();
+            fo3_engine::action::process_teleport_requests(
+                &mut self.game,
+                &mut self.scene,
+                &mut player_teleports,
+            );
+            for tp in player_teleports {
+                let pos = tp.position;
+                // マーカー座標は足元 (床面) の位置。カプセル中心は +64。
+                self.controller.character_controller.position =
+                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
+                self.controller.initial_spawn_point =
+                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
+                self.controller.player_camera.current_eye =
+                    pos + glam::Vec3::new(0.0, 0.0, 60.0);
+                // The original sets the heading directly from the marker
+                // Rot.z; the port camera yaw is psi = PI/2 - theta.
+                let dest_yaw = std::f32::consts::FRAC_PI_2 - tp.rotation.z;
+                self.controller.player_camera.yaw = dest_yaw;
+                self.controller.camera.yaw = dest_yaw;
+                if let Some(ref mut player) = self.controller.player_actor {
+                    player.position = pos;
+                }
+                println!(
+                    "[MoveTo] プレイヤーをマーカー \"{}\" (pos={:?}) へテレポート完了",
+                    tp.marker, pos
+                );
+            }
+        }
 
         // 0.2 スクリプトからの AI パッケージ操作要求 (AddScriptPackage / evp) を処理
-        crate::action::process_package_requests(self);
-        crate::action::process_playgroup_requests(self);
+        // 本体は fo3_engine 側。シーンとプレイヤーの三人称アクター
+        // インデックスを明示引数で渡す (S8-3 の継ぎ目)。
+        {
+            let player_actor_index = self
+                .controller
+                .player_actor
+                .as_ref()
+                .map(|p| p.third_person_actor_idx);
+            fo3_engine::action::process_package_requests(
+                &mut self.game,
+                &mut self.scene,
+                player_actor_index,
+            );
+        }
+        fo3_engine::action::process_playgroup_requests(&mut self.game, &mut self.scene);
 
         // 0.2.5 差分ロード (WorldStreaming) の処理
         // プレイヤーの現在位置からグリッドを再計算し、ロード／アンロード対象を検出する。
@@ -355,15 +399,16 @@ impl ViewerState {
                     self.game.dispatcher.suspend_script(FormId(fid));
                 }
                 for obj in self
+                    .game
                     .interactables
                     .iter()
                     .filter(|o| o.cell_id == Some(cell_id))
                 {
                     self.game.dispatcher.suspend_script(FormId(obj.form_id));
                 }
-                if let Some(focused) = &self.focused_interactable {
+                if let Some(focused) = &self.game.focused_interactable {
                     if focused.cell_id == Some(cell_id) {
-                        self.focused_interactable = None;
+                        self.game.focused_interactable = None;
                     }
                 }
                 let removed_actors: Vec<usize> = self
@@ -380,7 +425,7 @@ impl ViewerState {
                 if let Some(player) = &mut self.controller.player_actor {
                     player.remap_after_unload(&removed, &removed_actors);
                 }
-                self.interactables.retain(|o| o.cell_id != Some(cell_id));
+                self.game.interactables.retain(|o| o.cell_id != Some(cell_id));
                 self.placed_lights.retain(|l| l.cell_id != Some(cell_id));
                 if let Some(keys) = self.game.markers_by_cell.remove(&cell_id) {
                     for key in keys {
@@ -392,14 +437,14 @@ impl ViewerState {
                 if let Some(ids) = self.game.refrs_by_cell.remove(&cell_id) {
                     let id_set: std::collections::HashSet<u32> =
                         ids.iter().copied().collect();
-                    self.refr_bindings.retain(|fid, _| !id_set.contains(fid));
+                    self.game.refr_bindings.retain(|fid, _| !id_set.contains(fid));
                 }
                 // 残存セルのバインディング／アニメーターのメッシュ参照を再マップし、
                 // アンロードセルに属していたものは破棄する。
                 if !removed.is_empty() {
-                    self.refr_bindings
+                    self.game.refr_bindings
                         .retain(|_, b| remap_binding_indices(b, &removed));
-                    self.animators
+                    self.game.animators
                         .retain(|_, a| remap_animator_indices(a, &removed));
                 }
             }
@@ -483,7 +528,7 @@ impl ViewerState {
         // アクティブパッケージの Idle をアクターへ適用する
         // (パッケージ評価だけではアニメーションが割り当てられず、
         //  NPC がバインドポーズのままになるため)
-        crate::action::apply_active_package_idles(self);
+        fo3_engine::action::apply_active_package_idles(&mut self.game, &mut self.scene);
 
         // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
         self.game.vm.chargen_menu_active = self.chargen_menu.is_active();
@@ -528,7 +573,7 @@ impl ViewerState {
 
         // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
         // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従
-        for (_form_id, animator) in self.animators.iter_mut() {
+        for (_form_id, animator) in self.game.animators.iter_mut() {
             if animator.is_animating() {
                 animator.update(dt);
                 let part_transforms = animator.compute_part_transforms();
@@ -776,7 +821,7 @@ impl ViewerState {
         // 参照元: Gamebryo 2.6 NiPick, FO3 実機インタラクト判定 (GMST fActivatePickLength = 180.0)
         let eye = self.controller.camera.eye_position();
         let forward = self.controller.camera.forward_vector();
-        let prev_focus = self.focused_interactable.as_ref().map(|o| o.form_id);
+        let prev_focus = self.game.focused_interactable.as_ref().map(|o| o.form_id);
 
         // 1. 画面中央（クロスヘア）からの物理レイキャストによる精密判定
         let ray_hit = self.controller.physics_world.cast_ray_interaction(
@@ -784,14 +829,14 @@ impl ViewerState {
             forward,
             F_ACTIVATE_PICK_LENGTH,
         );
-        let mut new_focus = find_focused_by_raycast(ray_hit, &self.interactables).cloned();
+        let mut new_focus = find_focused_by_raycast(ray_hit, &self.game.interactables).cloned();
 
         // 2. コライダーを持たない一部アイテム/NPCに対する幾何フォールバック (手前に遮蔽壁がない場合のみ)
         if new_focus.is_none() && ray_hit.is_none() {
             new_focus = find_focused_interactable(
                 eye,
                 forward,
-                &self.interactables,
+                &self.game.interactables,
                 F_ACTIVATE_PICK_LENGTH,
             )
             .cloned();
@@ -802,6 +847,6 @@ impl ViewerState {
                 println!("[インタラクト検知] {}", focused.prompt_text());
             }
         }
-        self.focused_interactable = new_focus;
+        self.game.focused_interactable = new_focus;
     }
 }

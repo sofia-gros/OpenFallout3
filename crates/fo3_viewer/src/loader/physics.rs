@@ -11,7 +11,7 @@ use fo3_nif::NifFile;
 use fo3_physics::RapierPhysicsWorld;
 use fo3_render::RenderScene;
 
-use crate::interactive_anim::{MovingPartBinding, RefrBinding};
+use fo3_engine::interactive_anim::{MovingPartBinding, RefrBinding};
 
 /// 地形 (LAND) コライダーおよび配置オブジェクト (REFR) の物理剛体を登録し、
 /// 可動パーツ（ドア・蓋など）の `RefrBinding` を構築する。

@@ -73,10 +73,10 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     app.current_cell = loaded.primary_cell;
     app.placed_lights = loaded.placed_lights;
     app.clear_color = loaded.clear_color;
-    app.interactables = loaded.interactables;
-    app.refr_bindings = loaded.refr_bindings;
-    app.animators.clear();
-    app.focused_interactable = None;
+    app.game.interactables = loaded.interactables;
+    app.game.refr_bindings = loaded.refr_bindings;
+    app.game.animators.clear();
+    app.game.focused_interactable = None;
     // マーカーは前セルのものが残らないよう丸ごと置換する
     app.game.markers = loaded.markers;
     app.game.markers_by_cell = loaded.markers_by_cell;

@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use fo3_esm::FormId;
 use fo3_script::QuestManager;
 
-use crate::inventory::PlayerInventory;
+use fo3_engine::inventory::PlayerInventory;
 
 /// Pip-Boy のトップレベルページ。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

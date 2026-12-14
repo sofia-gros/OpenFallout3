@@ -20,17 +20,23 @@
 //!   銃命中でも部位は供給しない (part=None)。
 //! - 拡散の姿勢入力は、しゃがみのみ実状態 (コントローラのスニーク
 //!   キー) から供給し、アイアンサイト・歩行/走行・ドリフトは
-//!   ビューアに対応状態が無いため不動の入力とする (シーム)。
+//!   対応状態が無いため不動の入力とする (シーム)。
+//!
+//! 呼び出し側 (殻) から受け取る継ぎ目 (Step 9/10 の trait 化対象):
+//! 物理ワールド (レイキャスト用、`&RapierPhysicsWorld`)、カメラの
+//! 視点位置と照準方向、スニーク状態。コントローラ自体は S8-4 まで
+//! 殻側に残るため、必要な値だけを引数で受け取る。
 
 use glam::Vec3;
 
-use crate::app::ViewerState;
 use crate::combat::gunshot::nearest_actor_hit;
 use crate::combat::{equipment, VmActorValues};
 use crate::interact::InteractableKind;
+use crate::GameState;
 use fo3_combat::{ActorValues, AvSet, Posture, WeaponAttack};
 use fo3_esm::records::ProjectileData;
 use fo3_esm::FormId;
+use fo3_physics::RapierPhysicsWorld;
 
 /// プレイヤー参照の FormID (PlayerRef)。VM の AV ストアのキーで、
 /// 会話側の `player_actor_value` と同じ実機定数。
@@ -38,21 +44,21 @@ const PLAYER_FORM_ID: FormId = FormId(0x0000_0014);
 
 /// 装備武器が銃器 (DNAM 種別 3..=9) で発射体が解決できる場合に、
 /// 解決入力と発射体データを返す。
-fn equipped_gun(app: &ViewerState) -> Option<(WeaponAttack, ProjectileData)> {
-    let weapon = app
+fn equipped_gun(game: &GameState) -> Option<(WeaponAttack, ProjectileData)> {
+    let weapon = game
         .combat
-        .player_weapon_attack(&app.inventory, &app.game.master_context)?;
+        .player_weapon_attack(&game.inventory, &game.master_context)?;
     if !(3..=9).contains(&weapon.weapon_type) {
         return None;
     }
-    let form_id = app.combat.equipped_player_weapon()?;
-    let proj = equipment::weapon_projectile_by_id(&app.game.master_context, form_id)?;
+    let form_id = game.combat.equipped_player_weapon()?;
+    let proj = equipment::weapon_projectile_by_id(&game.master_context, form_id)?;
     Some((weapon, proj))
 }
 
 /// 死亡した対象の配置側フラグ (一覧とフォーカス中オブジェクト) へ反映する。
-fn reflect_death(app: &mut ViewerState, ref_id: u32) {
-    if let Some(obj) = app
+fn reflect_death(game: &mut GameState, ref_id: u32) {
+    if let Some(obj) = game
         .interactables
         .iter_mut()
         .find(|o| o.form_id == ref_id)
@@ -61,7 +67,7 @@ fn reflect_death(app: &mut ViewerState, ref_id: u32) {
             *is_dead = true;
         }
     }
-    if let Some(obj) = &mut app.focused_interactable {
+    if let Some(obj) = &mut game.focused_interactable {
         if let InteractableKind::Actor { is_dead, .. } = &mut obj.kind {
             *is_dead = true;
         }
@@ -69,21 +75,30 @@ fn reflect_death(app: &mut ViewerState, ref_id: u32) {
 }
 
 /// 銃器の 1 射撃: 拡散ロール → レイキャスト → 命中解決。
-fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileData) {
-    let eye = app.controller.camera.eye_position();
-    let aim = app.controller.camera.forward_vector();
+/// `eye` はカメラ視点位置、`aim` は照準方向、`crouched` はスニーク状態
+/// (いずれも呼び出し側のコントローラから供給される)。
+#[allow(clippy::too_many_arguments)]
+fn fire_gunshot(
+    game: &mut GameState,
+    physics: &RapierPhysicsWorld,
+    eye: Vec3,
+    aim: Vec3,
+    crouched: bool,
+    weapon: &WeaponAttack,
+    proj: &ProjectileData,
+) {
     // シーム: 姿勢はしゃがみのみ実状態から供給 (モジュール冒頭参照)。
     let posture = Posture {
         iron_sights: false,
-        crouched: app.controller.key_sneak,
+        crouched,
         walking: false,
         running: false,
         drift: 0.0,
     };
     let empty = AvSet::new();
     let spread = {
-        let vm = app
-            .game.vm
+        let vm = game
+            .vm
             .actor_values_by_index
             .get(&PLAYER_FORM_ID)
             .map(VmActorValues);
@@ -91,20 +106,17 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
             Some(v) => v,
             None => &empty,
         };
-        app.combat.spread_deg(weapon, attacker, &posture)
+        game.combat.spread_deg(weapon, attacker, &posture)
     };
-    let dir = app.combat.roll_shot_direction(aim, spread);
+    let dir = game.combat.roll_shot_direction(aim, spread);
 
     // 遮蔽と物理コライダー命中 (フォーカス判定と同じ物理レイ)。
-    let wall = app
-        .controller
-        .physics_world
-        .cast_ray_interaction(eye, dir, proj.range);
+    let wall = physics.cast_ray_interaction(eye, dir, proj.range);
     let mut wall_distance: Option<f32> = None;
     let mut direct_hit: Option<(u32, u32, f32, Vec3)> = None;
     if let Some(hit) = &wall {
         if hit.user_data != 0 {
-            if let Some(obj) = app
+            if let Some(obj) = game
                 .interactables
                 .iter()
                 .find(|o| o.form_id as u128 == hit.user_data)
@@ -125,7 +137,7 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
     }
 
     let target = direct_hit.or_else(|| {
-        nearest_actor_hit(eye, dir, proj.range, wall_distance, &app.interactables).map(
+        nearest_actor_hit(eye, dir, proj.range, wall_distance, &game.interactables).map(
             |(obj, hit)| match &obj.kind {
                 InteractableKind::Actor {
                     form_id,
@@ -153,11 +165,11 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
         }
     };
 
-    let mut subject = fo3_engine::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
+    let mut subject = crate::actor_state::subject_for_base(&game.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
     let resolution = {
-        let vm = app
-            .game.vm
+        let vm = game
+            .vm
             .actor_values_by_index
             .get(&PLAYER_FORM_ID)
             .map(VmActorValues);
@@ -165,7 +177,7 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
             Some(v) => v,
             None => &empty,
         };
-        app.combat.attack_actor(
+        game.combat.attack_actor(
             ref_id,
             Some(attacker),
             Some(weapon),
@@ -196,19 +208,28 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
     );
     if subject.is_dead {
         println!("[Use] 対象は死亡した");
-        reflect_death(app, ref_id);
+        reflect_death(game, ref_id);
     }
 }
 
 /// 攻撃を 1 回行い、結果を表示する。
-pub fn perform_attack(app: &mut ViewerState) {
+/// `physics` は遮蔽レイキャスト用、`eye` / `aim` はカメラの視点位置と
+/// 照準方向、`crouched` はスニーク状態 (いずれも呼び出し側から供給)。
+#[allow(clippy::too_many_arguments)]
+pub fn perform_attack(
+    game: &mut GameState,
+    physics: &RapierPhysicsWorld,
+    eye: Vec3,
+    aim: Vec3,
+    crouched: bool,
+) {
     // 銃器はレイ判定経路を優先する (フォーカス不問)。
-    if let Some((weapon, proj)) = equipped_gun(app) {
-        fire_gunshot(app, &weapon, &proj);
+    if let Some((weapon, proj)) = equipped_gun(game) {
+        fire_gunshot(game, physics, eye, aim, crouched, &weapon, &proj);
         return;
     }
 
-    let (ref_id, base_id) = match &app.focused_interactable {
+    let (ref_id, base_id) = match &game.focused_interactable {
         Some(obj) => match &obj.kind {
             InteractableKind::Actor {
                 form_id,
@@ -219,19 +240,19 @@ pub fn perform_attack(app: &mut ViewerState) {
         },
         None => return,
     };
-    let mut subject = fo3_engine::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
+    let mut subject = crate::actor_state::subject_for_base(&game.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
     // 装備武器の解決入力 (未装備・喪失時は None = 素手)。
-    let weapon = app
+    let weapon = game
         .combat
-        .player_weapon_attack(&app.inventory, &app.game.master_context);
+        .player_weapon_attack(&game.inventory, &game.master_context);
     let resolution = {
-        let attacker = app
-            .game.vm
+        let attacker = game
+            .vm
             .actor_values_by_index
             .get(&PLAYER_FORM_ID)
             .map(VmActorValues);
-        app.combat.attack_actor(
+        game.combat.attack_actor(
             ref_id,
             attacker.as_ref().map(|a| a as &dyn ActorValues),
             weapon.as_ref(),
@@ -256,6 +277,6 @@ pub fn perform_attack(app: &mut ViewerState) {
     );
     if subject.is_dead {
         println!("[Use] 対象は死亡した");
-        reflect_death(app, ref_id);
+        reflect_death(game, ref_id);
     }
 }

@@ -4,7 +4,7 @@
 
 use fo3_esm::{BaseObjectInfo, RefrRecord};
 
-use crate::interact::{InteractableKind, InteractableObject};
+use fo3_engine::interact::{InteractableKind, InteractableObject};
 
 /// 配置参照とベースオブジェクト情報から、インタラクト可能な 3D オブジェクトを解決する。
 pub fn try_resolve_interactable(

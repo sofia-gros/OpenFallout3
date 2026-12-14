@@ -17,7 +17,7 @@
 //! - 武器と発射体: `equipment` の NPC 装備規則 (所持順で最初に解決
 //!   できる武器) と同じ経路で WEAP / PROJ を解決する。
 //! - 発射原点と照準点の高さ: アクターの目線高さとして
-//!   `camera::F_1ST_PERSON_CAMERA_HEIGHT` (Camera1st ノード高さ 118.0、
+//!   `fo3_engine::F_1ST_PERSON_CAMERA_HEIGHT` (Camera1st ノード高さ 118.0、
 //!   camera.rs の実定数) を使う。
 //! - 射程: PROJ レコードの `range` (プレイヤー側と同じ規則。
 //!   射程を超えた発射体は消滅する)。
@@ -51,7 +51,7 @@ use fo3_esm::records::ProjectileData;
 use fo3_esm::{EsmMasterContext, FormId};
 use fo3_script::conditions::ConditionSubject;
 
-use crate::camera::F_1ST_PERSON_CAMERA_HEIGHT;
+use crate::F_1ST_PERSON_CAMERA_HEIGHT;
 use crate::interact::InteractableObject;
 
 use super::equipment;
@@ -100,7 +100,7 @@ pub fn is_hostile_to_player(master: &EsmMasterContext, base_id: FormId) -> bool 
     if player_factions.is_empty() {
         return false;
     }
-    let subject = fo3_engine::actor_state::subject_for_base(master, base_id);
+    let subject = crate::actor_state::subject_for_base(master, base_id);
     if subject.factions.is_empty() {
         return false;
     }
@@ -218,7 +218,7 @@ impl CombatResolver {
             return NpcAttackOutcome::OutOfRange;
         }
 
-        let npc_subject = fo3_engine::actor_state::subject_for_base(master, npc_base_id);
+        let npc_subject = crate::actor_state::subject_for_base(master, npc_base_id);
         let attacker = SubjectActorValues(&npc_subject);
         // シーム S-npc-posture: 姿勢は既定 (立位・静止)。
         let spread = self.spread_deg(&weapon, &attacker, &Posture::default());

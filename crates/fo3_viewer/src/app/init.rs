@@ -13,7 +13,7 @@ use winit::window::Window;
 use crate::anim::AnimState;
 use crate::controller::Controller;
 use crate::hud::HudRenderer;
-use crate::inventory::PlayerInventory;
+use fo3_engine::inventory::PlayerInventory;
 use crate::loader::load_scene;
 use crate::types::{print_controls_guide, update_window_title, ViewerTarget};
 use crate::ui::ViewerMode;
@@ -322,7 +322,7 @@ impl ViewerState {
             .image_space
             .and_then(|fid| master_context.imgs_map.get(&fid).cloned());
         let radio_manager = crate::radio::RadioManager::new(&master_context);
-        let combat = crate::combat::CombatResolver::from_master(&master_context);
+        let combat = fo3_engine::combat::CombatResolver::from_master(&master_context);
         let mut state = Self {
             window,
             surface,
@@ -358,6 +358,12 @@ impl ViewerState {
                 },
                 frame_count: 0,
                 ai: fo3_engine::ai::AiManager::new(),
+                combat,
+                inventory: PlayerInventory::new(),
+                interactables: loaded.interactables,
+                focused_interactable: None,
+                refr_bindings: loaded.refr_bindings,
+                animators: HashMap::new(),
             },
             streamer: None,
             stream_loader: None,
@@ -367,17 +373,11 @@ impl ViewerState {
             controller,
             anim,
             hud,
-            interactables: loaded.interactables,
-            focused_interactable: None,
-            refr_bindings: loaded.refr_bindings,
-            animators: HashMap::new(),
-            inventory: PlayerInventory::new(),
             start_time: Instant::now(),
             ui_rtt,
             active_rtt_bindings: Vec::new(),
             nif_cache,
             texture_cache,
-            combat,
             ui_renderer,
             input_manager: crate::input::InputManager::new(),
             post_chain: None,
@@ -429,9 +429,9 @@ impl ViewerState {
         };
         state.setup_scripts_for_cell(cell_edid);
 
-        let interactables = state.interactables.clone();
+        let interactables = state.game.interactables.clone();
         for obj in interactables {
-            if let crate::interact::InteractableKind::Actor {
+            if let fo3_engine::interact::InteractableKind::Actor {
                 form_id,
                 base_form_id,
                 ..

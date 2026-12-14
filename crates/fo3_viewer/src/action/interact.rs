@@ -7,8 +7,8 @@
 //! - `menus/dialog/dialog_menu.xml`, `menus/terminal/terminal_menu.xml`
 
 use crate::app::ViewerState;
-use crate::interact::{InteractableKind, InteractableObject};
-use crate::interactive_anim::InteractiveAnimator;
+use fo3_engine::interact::{InteractableKind, InteractableObject};
+use fo3_engine::interactive_anim::InteractiveAnimator;
 use crate::ui::{DialogChoice, DialogState, HackingUiState, LockpickUiState, TerminalState, ViewerMode};
 use fo3_esm::records::refr::LockData;
 use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord, TermRecord};
@@ -93,7 +93,7 @@ fn player_lock_access(
 
 /// フォーカス中オブジェクトに対するインタラクトアクション (`E` キー) を実行する。
 pub fn perform_interact(app: &mut ViewerState) {
-    let focused = match &app.focused_interactable {
+    let focused = match &app.game.focused_interactable {
         Some(f) => f.clone(),
         None => {
             println!("[インタラクト] 正面に操作可能なオブジェクトがありません。");
@@ -142,15 +142,15 @@ pub fn perform_interact(app: &mut ViewerState) {
                     if currently_open { "開" } else { "閉" }
                 );
                 let form_id = focused.form_id;
-                if let Some(binding) = app.refr_bindings.get(&form_id) {
-                    let anim = app.animators.entry(form_id).or_insert_with(|| {
+                if let Some(binding) = app.game.refr_bindings.get(&form_id) {
+                    let anim = app.game.animators.entry(form_id).or_insert_with(|| {
                         InteractiveAnimator::from_binding(binding, currently_open)
                     });
                     anim.toggle();
                 }
 
                 // インタラクティブ対象の状態を更新
-                if let Some(obj) = app.interactables.iter_mut().find(|o| o.form_id == form_id) {
+                if let Some(obj) = app.game.interactables.iter_mut().find(|o| o.form_id == form_id) {
                     if let InteractableKind::Door {
                         ref mut is_open, ..
                     } = obj.kind
@@ -158,7 +158,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                         *is_open = target_open;
                     }
                 }
-                if let Some(ref mut obj) = app.focused_interactable {
+                if let Some(ref mut obj) = app.game.focused_interactable {
                     if obj.form_id == form_id {
                         if let InteractableKind::Door {
                             ref mut is_open, ..
@@ -190,8 +190,9 @@ pub fn perform_interact(app: &mut ViewerState) {
                 if target_open { "開く" } else { "閉じる" }
             );
             let form_id = focused.form_id;
-            if let Some(binding) = app.refr_bindings.get(&form_id) {
+            if let Some(binding) = app.game.refr_bindings.get(&form_id) {
                 let anim = app
+                    .game
                     .animators
                     .entry(form_id)
                     .or_insert_with(|| InteractiveAnimator::from_binding(binding, currently_open));
@@ -199,7 +200,7 @@ pub fn perform_interact(app: &mut ViewerState) {
             }
 
             // インタラクティブ対象の状態を更新
-            if let Some(obj) = app.interactables.iter_mut().find(|o| o.form_id == form_id) {
+            if let Some(obj) = app.game.interactables.iter_mut().find(|o| o.form_id == form_id) {
                 if let InteractableKind::Container {
                     ref mut is_open, ..
                 } = obj.kind
@@ -207,7 +208,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                     *is_open = target_open;
                 }
             }
-            if let Some(ref mut obj) = app.focused_interactable {
+            if let Some(ref mut obj) = app.game.focused_interactable {
                 if obj.form_id == form_id {
                     if let InteractableKind::Container {
                         ref mut is_open, ..
@@ -222,17 +223,17 @@ pub fn perform_interact(app: &mut ViewerState) {
             form_id: base_form_id,
         } => {
             // アイテムをプレイヤーインベントリおよび VM 所持品へ追加
-            app.inventory
+            app.game.inventory
                 .add_item(FormId(*base_form_id), 1, &focused.name);
             app.game.vm.add_item(FormId(*base_form_id), 1);
-            let total = app.inventory.get_count(FormId(*base_form_id));
+            let total = app.game.inventory.get_count(FormId(*base_form_id));
             println!(
                 "  - アイテム取得: \"{}\" (FormID: 0x{:08X}) をインベントリに追加 (所持数: {})",
                 focused.name, base_form_id, total
             );
 
             // 物理ワールドから剛体を削除
-            if let Some(binding) = app.refr_bindings.get(&focused.form_id) {
+            if let Some(binding) = app.game.refr_bindings.get(&focused.form_id) {
                 for rb in &binding.static_rigid_bodies {
                     app.controller.physics_world.remove_rigid_body(*rb);
                 }
@@ -258,9 +259,9 @@ pub fn perform_interact(app: &mut ViewerState) {
             }
 
             // インタラクト候補から削除
-            app.interactables
+            app.game.interactables
                 .retain(|obj| obj.form_id != focused.form_id);
-            app.focused_interactable = None;
+            app.game.focused_interactable = None;
         }
         InteractableKind::Actor {
             form_id: actor_form_id,

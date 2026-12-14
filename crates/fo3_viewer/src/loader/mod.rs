@@ -24,8 +24,8 @@ use fo3_physics::RapierPhysicsWorld;
 use fo3_render::{GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderScene};
 use fo3_vfs::VfsManager;
 
-use crate::interact::InteractableObject;
-use crate::interactive_anim::RefrBinding;
+use fo3_engine::interact::InteractableObject;
+use fo3_engine::interactive_anim::RefrBinding;
 use crate::types::{get_actor_part_paths, ViewerTarget};
 
 /// ロード結果をまとめた構造体。

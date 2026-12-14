@@ -5,16 +5,17 @@
 //!         `references/openmw/components/esm4/loadnpc.cpp` (PKID)
 
 use fo3_esm::{EsmMasterContext, FormId, PackRecord, ScheduleInstant};
+use fo3_render::RenderScene;
 use fo3_script::{evaluate_conditions, ConditionContext};
 
-use crate::app::ViewerState;
 use crate::interact::InteractableKind;
+use crate::GameState;
 
 /// PACK レコードの Idle Collection (IDLA->IDLE->MODL) からロード可能な KF ファイルパス一覧を解決する。
 ///
 /// チェーン: PACK `IDLA` (IDLE FormID リスト) -> IDLE レコード -> `MODL` (KF 相対パス C-String)。
 /// 戻り値は VFS 読み取り用に小文字化 + `meshes\` プレフィックス正規化済み。
-pub(crate) fn resolve_idle_kf_from_pack(ctx: &EsmMasterContext, pkg: &PackRecord) -> Vec<String> {
+pub fn resolve_idle_kf_from_pack(ctx: &EsmMasterContext, pkg: &PackRecord) -> Vec<String> {
     let mut paths = Vec::new();
     if let Some(col) = &pkg.idle_collection {
         for fid in &col.animation_form_ids {
@@ -37,7 +38,7 @@ pub(crate) fn resolve_idle_kf_from_pack(ctx: &EsmMasterContext, pkg: &PackRecord
 
 /// NPC レコードの AI パッケージリスト (PKID) から、スケジュールと CTDA 条件を
 /// 満たす最初の PACK を選択する (AiManager の選択規則と同一)。
-pub(crate) fn resolve_pack_for_actor<'a>(
+pub fn resolve_pack_for_actor<'a>(
     ctx: &'a EsmMasterContext,
     base_npc: FormId,
     cond_ctx: &ConditionContext,
@@ -58,7 +59,7 @@ pub(crate) fn resolve_pack_for_actor<'a>(
 /// PACK の Idle Collection からロード済み (nif, clip) を組み立てる共通適用処理。
 /// 複数 KF 候補を先頭から順に試し、初めて正常に NIF+クリップ化できた候補を返す。
 fn load_first_clip(
-    app: &mut ViewerState,
+    game: &mut GameState,
     kf_paths: &[String],
 ) -> Option<(
     String,
@@ -66,7 +67,7 @@ fn load_first_clip(
     std::sync::Arc<fo3_render::AnimationClip>,
 )> {
     for path in kf_paths {
-        if let Ok(bytes) = app.game.vfs.read(path) {
+        if let Ok(bytes) = game.vfs.read(path) {
             let mut cursor = std::io::Cursor::new(bytes);
             if let Ok(kf) = fo3_nif::NifFile::read(&mut cursor) {
                 if let Some(clip) = fo3_render::AnimationClip::from_kf(&kf) {
@@ -87,8 +88,8 @@ fn load_first_clip(
 /// 戻り値: (アクター REFR FormID, アクティブパッケージ, 解決済み KF パス候補)。
 /// アクティブパッケージが `applied_idle_pack` と一致するアクターは含まない。
 /// 純粋なデータ解決のみを行い、VFS 読み込みや描画適用は行わない。
-pub(crate) fn collect_package_idle_work(
-    ai: &fo3_engine::ai::AiManager,
+pub fn collect_package_idle_work(
+    ai: &crate::ai::AiManager,
     master: &EsmMasterContext,
 ) -> Vec<(FormId, Option<FormId>, Vec<String>)> {
     let mut work = Vec::new();
@@ -119,14 +120,13 @@ pub(crate) fn collect_package_idle_work(
 /// 候補の選択は既存の EvaluatePackage 経路と同一規則 (先頭から順に試し、
 /// 最初に読み込めた KF を採用)。IDLE 自身の CTDA 条件や IDLT 切替タイマーに
 /// よるランダム/周期切替は未実装 (シーム: 解決規則が同定され次第ここへ足す)。
-pub fn apply_active_package_idles(app: &mut ViewerState) {
-    let work = collect_package_idle_work(&app.game.ai, &app.game.master_context);
+pub fn apply_active_package_idles(game: &mut GameState, scene: &mut RenderScene) {
+    let work = collect_package_idle_work(&game.ai, &game.master_context);
     for (fid, pack_id, paths) in work {
         if let Some(pack_id) = pack_id {
-            match load_first_clip(app, &paths) {
+            match load_first_clip(game, &paths) {
                 Some((path, kf, clip)) => {
-                    if let Some(actor) = app
-                        .scene
+                    if let Some(actor) = scene
                         .actors
                         .iter_mut()
                         .find(|a| a.form_id == fid.0)
@@ -150,19 +150,28 @@ pub fn apply_active_package_idles(app: &mut ViewerState) {
         }
         // 適用成否によらず記録する (失敗時に毎フレーム再試行して
         // VFS 読み込みを繰り返さないため。パッケージが変われば再適用される)
-        if let Some(state) = app.game.ai.actors.get_mut(&fid) {
+        if let Some(state) = game.ai.actors.get_mut(&fid) {
             state.applied_idle_pack = pack_id;
         }
     }
 }
 
 /// EvaluatePackage 要求の消化 & AddScriptPackage 要求の消化 (パッケージアニメーション適用)。
-pub fn process_package_requests(app: &mut ViewerState) {
+///
+/// `player_actor_index` はプレイヤーの三人称アクターのシーン内
+/// インデックス (殻側コントローラの `player_actor` から供給される。
+/// プレイヤー未構築時は None)。コントローラ自体は S8-4 まで殻側に
+/// 残るための継ぎ目。
+pub fn process_package_requests(
+    game: &mut GameState,
+    scene: &mut RenderScene,
+    player_actor_index: Option<usize>,
+) {
     let mut add_pkgs = Vec::new();
-    std::mem::swap(&mut add_pkgs, &mut app.game.vm.script_package_requests);
+    std::mem::swap(&mut add_pkgs, &mut game.vm.script_package_requests);
 
     let mut evp_requests = Vec::new();
-    std::mem::swap(&mut evp_requests, &mut app.game.vm.evaluate_package_requests);
+    std::mem::swap(&mut evp_requests, &mut game.vm.evaluate_package_requests);
 
     // 1. AddScriptPackage 要求の消化
     for (subject_opt, pkg_name) in add_pkgs {
@@ -171,31 +180,30 @@ pub fn process_package_requests(app: &mut ViewerState) {
         let mut kf_paths = Vec::new();
 
         // 1a. PACK レコードを EDID 一致で解決し、Idle Collection (IDLA->IDLE->MODL) から KF を取得
-        if let Some(pkg) = app.game.master_context.pack_map.values().find(|p| {
+        if let Some(pkg) = game.master_context.pack_map.values().find(|p| {
             p.editor_id
                 .as_deref()
                 .map(|e| e.eq_ignore_ascii_case(&pkg_name))
                 .unwrap_or(false)
         }) {
-            if let Some(actor_state) = app.game.ai.actors.get_mut(&target_fid) {
+            if let Some(actor_state) = game.ai.actors.get_mut(&target_fid) {
                 if !actor_state.script_packages.contains(&pkg.form_id) {
                     actor_state.script_packages.insert(0, pkg.form_id); // 高優先度
                 }
             }
 
-            kf_paths.extend(resolve_idle_kf_from_pack(&app.game.master_context, pkg));
+            kf_paths.extend(resolve_idle_kf_from_pack(&game.master_context, pkg));
         }
 
-        if let Some((path, kf, clip)) = load_first_clip(app, &kf_paths) {
+        if let Some((path, kf, clip)) = load_first_clip(game, &kf_paths) {
             if target_fid == FormId(0x00000014) {
-                if let Some(ref player) = app.controller.player_actor {
-                    if player.third_person_actor_idx < app.scene.actors.len() {
-                        app.scene.actors[player.third_person_actor_idx].set_animation(kf, clip);
+                if let Some(idx) = player_actor_index {
+                    if idx < scene.actors.len() {
+                        scene.actors[idx].set_animation(kf, clip);
                         println!("[Package] プレイヤーにアニメーション \"{}\" を適用", path);
                     }
                 }
-            } else if let Some(actor) = app
-                .scene
+            } else if let Some(actor) = scene
                 .actors
                 .iter_mut()
                 .find(|a| a.form_id == target_fid.0)
@@ -219,7 +227,7 @@ pub fn process_package_requests(app: &mut ViewerState) {
         let target_fid = subject_opt.unwrap_or(FormId(0x00000014));
 
         // REFR FormID -> NPC ベース FormID への解決
-        let base_npc = app.interactables.iter().find_map(|it| match it.kind {
+        let base_npc = game.interactables.iter().find_map(|it| match it.kind {
             InteractableKind::Actor {
                 form_id,
                 base_form_id,
@@ -233,21 +241,20 @@ pub fn process_package_requests(app: &mut ViewerState) {
             let mut cond_ctx = ConditionContext::default();
             cond_ctx.speaker = Some(base_npc);
             cond_ctx.target = Some(target_fid);
-            cond_ctx.quest_stages = app.game.vm.quest_stages.clone();
-            cond_ctx.quest_stage_history = app.game.vm.quest_manager.get_stage_history_u32();
-            let now = fo3_engine::ai::schedule_instant_from_vm(&app.game.vm);
-            match resolve_pack_for_actor(&app.game.master_context, base_npc, &cond_ctx, &app.game.vm, &now) {
+            cond_ctx.quest_stages = game.vm.quest_stages.clone();
+            cond_ctx.quest_stage_history = game.vm.quest_manager.get_stage_history_u32();
+            let now = crate::ai::schedule_instant_from_vm(&game.vm);
+            match resolve_pack_for_actor(&game.master_context, base_npc, &cond_ctx, &game.vm, &now) {
                 Some(p) => (
                     p.editor_id.clone().unwrap_or_default(),
-                    resolve_idle_kf_from_pack(&app.game.master_context, p),
+                    resolve_idle_kf_from_pack(&game.master_context, p),
                 ),
                 None => (String::new(), Vec::new()),
             }
         };
 
-        if let Some((path, kf, clip)) = load_first_clip(app, &kf_paths) {
-            if let Some(actor) = app
-                .scene
+        if let Some((path, kf, clip)) = load_first_clip(game, &kf_paths) {
+            if let Some(actor) = scene
                 .actors
                 .iter_mut()
                 .find(|a| a.form_id == target_fid.0)

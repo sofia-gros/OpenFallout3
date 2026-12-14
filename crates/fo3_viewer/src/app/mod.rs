@@ -28,9 +28,6 @@ use winit::window::Window;
 use crate::anim::AnimState;
 use crate::controller::Controller;
 use crate::hud::HudRenderer;
-use crate::interact::InteractableObject;
-use crate::interactive_anim::{InteractiveAnimator, RefrBinding};
-use crate::inventory::PlayerInventory;
 use crate::types::ViewerTarget;
 
 /// GPU を必要としない起動データのバックグラウンド読込結果。
@@ -57,7 +54,8 @@ pub struct App {
 /// ゲーム実行状態の中核は `fo3_engine::GameState` (`game` フィールド) へ
 /// 分離した (Phase 3 Step 8)。本構造体に残るのはウィンドウ・GPU・描画
 /// 提示の状態と、型定義の移送段 (S8-2 以降) で順次 `GameState` へ編入
-/// される予定のビューアー内定義型のフィールドである。
+/// される予定のビューアー内定義型のフィールドである。戦闘・所持品・
+/// インタラクト登録簿は S8-3 で `GameState` へ編入済み。
 pub struct ViewerState {
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
@@ -87,18 +85,11 @@ pub struct ViewerState {
     pub controller: Controller,
     pub anim: AnimState,
     pub hud: HudRenderer,
-    pub interactables: Vec<InteractableObject>,
-    pub focused_interactable: Option<InteractableObject>,
-    pub refr_bindings: HashMap<u32, RefrBinding>,
-    pub animators: HashMap<u32, InteractiveAnimator>,
-    pub inventory: PlayerInventory,
     pub start_time: Instant,
     pub ui_rtt: fo3_render::GpuTexture,
     pub active_rtt_bindings: Vec<(usize, wgpu::BindGroup)>,
     pub nif_cache: NifCache,
     pub texture_cache: HashMap<String, GpuTexture>,
-    /// 戦闘解決器 (fo3_combat 接続。GMST 設定・RNG・部位蓄積を保持)
-    pub combat: crate::combat::CombatResolver,
     pub ui_renderer: fo3_render::UiRenderer,
     /// キーバインド・入力管理マネージャー (Fallout 3 実機標準 + F1-F12 デバッグ)
     pub input_manager: crate::input::InputManager,

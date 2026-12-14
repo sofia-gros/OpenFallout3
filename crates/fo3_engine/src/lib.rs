@@ -11,8 +11,13 @@
 //! 本クレートは winit に依存しない。wgpu 型は `fo3_render` 経由の
 //! 列挙された継ぎ目に限る (Step 8 の完了条件)。
 
+pub mod action;
 pub mod actor_state;
 pub mod ai;
+pub mod combat;
+pub mod interact;
+pub mod interactive_anim;
+pub mod inventory;
 #[cfg(test)]
 mod ai_tests;
 
@@ -21,15 +26,24 @@ use fo3_vfs::VfsManager;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+/// 一人称時のプレイヤー目線高さ (Camera1st ノード実測)。
+/// 元は `fo3_viewer::camera` の定義で、S8-3 の combat 移送
+/// (`combat::npc_attack` が発射原点・照準点の高さに使う) に合わせて
+/// 本クレートへ移設した。S8-4 の camera 移送時に配置を見直す。
+pub const F_1ST_PERSON_CAMERA_HEIGHT: f32 = 118.0;
+
 /// ゲーム実行状態の中核。スクリプト VM・マスターデータ・ワールド登録簿
 /// など、描画やウィンドウに依存しない実行時状態を保持する。
 ///
 /// Step 8 の S8-1 では、型が本クレートから参照できるフィールドのみを
 /// `ViewerState` から移した。S8-2 で `AiManager` (とその依存である
 /// `actor_state`) の型定義を本クレートへ移送し、`ai` フィールドとして
-/// 編入した。`CombatResolver` など残りの `fo3_viewer` 内定義型の
-/// フィールドは、型定義そのものの移送段 (S8-3 以降) で順次ここへ
-/// 編入する (循環依存を避けるため)。
+/// 編入した。S8-3 で `combat` / `inventory` / `interact` /
+/// `interactive_anim` の型定義を移送し、対応するフィールド群
+/// (`combat` / `inventory` / `interactables` / `focused_interactable` /
+/// `refr_bindings` / `animators`) を編入した。残りの `fo3_viewer`
+/// 内定義型のフィールドは、型定義そのものの移送段 (S8-4 以降) で
+/// 順次ここへ編入する (循環依存を避けるため)。
 pub struct GameState {
     /// スクリプト仮想マシン (クエスト・オブジェクトスクリプトの実行状態)。
     pub vm: fo3_script::ScriptVm,
@@ -59,4 +73,18 @@ pub struct GameState {
     pub frame_count: u64,
     /// AI パッケージ評価の管理状態 (S8-2 で `ViewerState` から編入)。
     pub ai: ai::AiManager,
+    /// 戦闘解決器 (fo3_combat 接続。GMST 設定・RNG・部位蓄積を保持。
+    /// S8-3 で `ViewerState` から編入)。
+    pub combat: combat::CombatResolver,
+    /// プレイヤーの所持品 (S8-3 で `ViewerState` から編入)。
+    pub inventory: inventory::PlayerInventory,
+    /// 現在セル内のインタラクト可能オブジェクト一覧 (S8-3 で編入)。
+    pub interactables: Vec<interact::InteractableObject>,
+    /// クロスヘアが捉えているインタラクト対象 (S8-3 で編入)。
+    pub focused_interactable: Option<interact::InteractableObject>,
+    /// REFR FormID → 配置バインディング (物理・メッシュの対応表。
+    /// S8-3 で編入)。
+    pub refr_bindings: HashMap<u32, interactive_anim::RefrBinding>,
+    /// REFR FormID → 開閉アニメーション状態 (S8-3 で編入)。
+    pub animators: HashMap<u32, interactive_anim::InteractiveAnimator>,
 }

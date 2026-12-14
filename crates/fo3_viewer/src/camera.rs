@@ -21,8 +21,10 @@ use fo3_render::CameraUniform;
 use glam::{Mat4, Vec3};
 use std::f32::consts::{FRAC_PI_2, PI};
 
-/// 一人称時のプレイヤー目線高さ (Camera1st ノード実測)
-pub const F_1ST_PERSON_CAMERA_HEIGHT: f32 = 118.0;
+/// 一人称時のプレイヤー目線高さ (Camera1st ノード実測)。
+/// 定義は `fo3_engine` 側 (S8-3 で combat の移送に合わせて移設。
+/// S8-4 の camera 移送時に本モジュールへ寄せ直す)。
+pub use fo3_engine::F_1ST_PERSON_CAMERA_HEIGHT;
 
 /// 三人称時の注視点高さ (Camera3rd ノード実測)
 pub const F_3RD_PERSON_CAMERA_HEIGHT: f32 = 118.4;

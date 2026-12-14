@@ -20,8 +20,8 @@ use fo3_render::{GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderSc
 use fo3_vfs::VfsManager;
 
 use crate::init::{initialize_master_context, initialize_vfs};
-use crate::interact::InteractableObject;
-use crate::interactive_anim::RefrBinding;
+use fo3_engine::interact::InteractableObject;
+use fo3_engine::interactive_anim::RefrBinding;
 use crate::loader::load_scene;
 use crate::streamer::WorldStreamer;
 use crate::types::ViewerTarget;
