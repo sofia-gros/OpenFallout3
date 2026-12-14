@@ -7,11 +7,11 @@
 //! - `menus/dialog/dialog_menu.xml`, `menus/terminal/terminal_menu.xml`
 
 use crate::app::ViewerState;
-use crate::interact::InteractableKind;
+use crate::interact::{InteractableKind, InteractableObject};
 use crate::interactive_anim::InteractiveAnimator;
-use crate::ui::{DialogChoice, DialogState, LockpickUiState, TerminalState, ViewerMode};
+use crate::ui::{DialogChoice, DialogState, HackingUiState, LockpickUiState, TerminalState, ViewerMode};
 use fo3_esm::records::refr::LockData;
-use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord};
+use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord, TermRecord};
 use fo3_script::{evaluate_conditions, ConditionContext, ScriptVm};
 use std::collections::HashMap;
 
@@ -406,8 +406,26 @@ pub fn perform_interact(app: &mut ViewerState) {
         } => {
             if let Some(l) = lock {
                 if !app.vm.is_unlocked(FormId(focused.form_id)) {
-                    println!("  - このターミナルは施錠されています (難易度: {})。ハッキングまたは開錠が必要です。", l.lock_level);
-                    return;
+                    // 施錠ターミナル: 鍵/パスワードノートで解錠するか、
+                    // ハッキング画面へ遷移する。どちらでもなければ作動できない。
+                    let esm_path = std::path::Path::new(&app.data_dir).join("Fallout3.esm");
+                    let term_rec = fo3_esm::EsmReader::open(&esm_path)
+                        .ok()
+                        .and_then(|mut reader| {
+                            reader.find_terminal(FormId(*term_form_id)).ok()
+                        })
+                        .and_then(|rec| rec);
+                    match term_rec {
+                        Some(rec) => {
+                            if !try_terminal_access(app, &focused, l, &rec) {
+                                return;
+                            }
+                        }
+                        None => {
+                            println!("  - このターミナルは施錠されています (難易度: {})。ハッキングまたは開錠が必要です。", l.lock_level);
+                            return;
+                        }
+                    }
                 }
             }
             println!(
@@ -440,6 +458,92 @@ pub fn perform_interact(app: &mut ViewerState) {
         }
     }
 }
+/// 施錠ターミナルへのアクセスを試みる。戻り値が true のとき呼び出し側は
+/// そのままターミナルを開いてよい (鍵またはパスワードノートで解錠済み)。
+/// false のときは作動を中止する (ハッキング画面へ遷移した場合を含む)。
+///
+/// 手順は原典のターミナル作動の構造に従う: 錠前の鍵を所持していれば
+/// その場で解錠し、TERM レコードのパスワードノート (PNAM) を所持して
+/// いればそれでログインする。どちらも無ければハッキングへ進むが、
+/// 鍵でしか開かない錠前 (Impossible バンド) はハッキングできない。
+/// ハッキングの難易度ティアは `fo3_ui::difficulty_tier` (配置側バンドを
+/// 対象ティア、TERM の DNAM をフォールバックとする) で決め、スキル
+/// ゲートは exe 内蔵 INI 既定値から構築する。
+fn try_terminal_access(
+    app: &mut ViewerState,
+    focused: &InteractableObject,
+    lock: &LockData,
+    term_rec: &TermRecord,
+) -> bool {
+    let target = FormId(focused.form_id);
+    if let Some(key) = lock.key {
+        if app.vm.get_item_count(key) > 0 {
+            app.vm.unlock(target);
+            println!("  - 鍵を使ってログインしました。");
+            return true;
+        }
+    }
+    if let Some(note) = term_rec.password_note {
+        if app.vm.get_item_count(note) > 0 {
+            app.vm.unlock(target);
+            println!("  - パスワードノートを使ってログインしました。");
+            return true;
+        }
+    }
+    let settings = fo3_ui::UiSettings::from_gmst_map(&app.master_context.gmst_map);
+    let band = fo3_ui::lock_band(lock.lock_level as i32, &settings);
+    if band >= 5 {
+        println!(
+            "  - このターミナルはパスワードでしか開きません (難易度: {})。",
+            lock.lock_level
+        );
+        return false;
+    }
+    let tier = fo3_ui::difficulty_tier(
+        Some(band as i8),
+        term_rec.difficulty as i8,
+        false,
+        0,
+        0,
+    ) as u8;
+    let gate = crate::ui::hacking::hacking_gate_from_exe_defaults();
+    let science = player_actor_value(&app.vm, "Science");
+    if !gate.allows(science, tier) {
+        // ロックピック側のスキル不足メッセージと同じ書式 (原典の表示は英語原文)
+        println!(
+            "  - You need a science skill of {} to hack this terminal.",
+            gate.min_skill[tier as usize] as i32
+        );
+        return false;
+    }
+    let dict_bytes = match app.vfs.read("menus/falloutdict.txt") {
+        Ok(bytes) => bytes,
+        Err(_) => {
+            println!("  - ハッキング用辞書 (Menus/FalloutDict.txt) が見つかりません。");
+            return false;
+        }
+    };
+    let mut rng = fo3_ui::XorShiftRng::new(seed_rng());
+    let session = match crate::ui::hacking::build_session(
+        &dict_bytes,
+        tier,
+        science,
+        gate.min_skill[tier as usize],
+        &settings,
+        &mut rng,
+    ) {
+        Some(session) => session,
+        None => {
+            println!("  - ハッキングの単語候補を構築できませんでした。");
+            return false;
+        }
+    };
+    let state = HackingUiState::new(focused.form_id, focused.name.clone(), tier, session);
+    println!("  - ハッキング画面へ遷移します。");
+    app.set_viewer_mode(ViewerMode::Hacking(state), Some(focused.form_id));
+    false
+}
+
 /// 対話用の軽量 RNG シード (xorshift64 用)。
 fn seed_rng() -> u64 {
     std::time::SystemTime::now()

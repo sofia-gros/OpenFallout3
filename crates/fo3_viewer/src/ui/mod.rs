@@ -5,12 +5,15 @@
 //! - 通常探索 (`Exploring`): カメラ操作、一人称/三人称移動、HUD表示
 //! - 会話モード (`Dialog`): NPC 対話画面、トピック選択肢一覧、セリフ応答
 //! - ターミナル画面 (`Terminal`): レトロ CRT ディスプレイ、階層メニュー、ログ表示
+//! - ハッキング画面 (`Hacking`): 施錠ターミナルのパスワード推測画面
 
 pub mod dialog;
+pub mod hacking;
 pub mod lockpick;
 pub mod terminal;
 
 pub use dialog::{DialogChoice, DialogState};
+pub use hacking::HackingUiState;
 pub use lockpick::LockpickUiState;
 pub use terminal::{TerminalScreen, TerminalState};
 
@@ -25,6 +28,8 @@ pub enum ViewerMode {
     Terminal(TerminalState),
     /// ロックピック画面モード（施錠されたドア・コンテナの開錠）
     Lockpick(LockpickUiState),
+    /// ハッキング画面モード（施錠されたターミナルのパスワード推測）
+    Hacking(HackingUiState),
 }
 
 impl Default for ViewerMode {
@@ -118,6 +123,13 @@ impl ViewerMode {
                 }
                 true
             }
+            ViewerMode::Hacking(ref mut state) => {
+                state.handle_key(key, vm);
+                if state.is_closed {
+                    *self = ViewerMode::Exploring;
+                }
+                true
+            }
         }
     }
 
@@ -138,6 +150,9 @@ impl ViewerMode {
                 state.render_to_batch(batch, font, width, height);
             }
             ViewerMode::Lockpick(ref state) => {
+                state.render_to_batch(batch, font, width, height);
+            }
+            ViewerMode::Hacking(ref state) => {
                 state.render_to_batch(batch, font, width, height);
             }
         }

@@ -95,6 +95,7 @@
 - `src/ui/dialog/mod.rs`: NPC ダイアログ UI 再エクスポート
 - `src/ui/dialog/state.rs`: ダイアログ選択肢・フェーズ状態管理
 - `src/ui/dialog/render.rs`: ダイアログウィンドウ・トピック描画
+- `src/ui/hacking.rs`: 施錠ターミナルのハッキング画面（fo3_ui モデル接続、辞書は実データから構築）
 - `src/chargen_menu.rs`: キャラメイク・名前入力・性別選択ダイアログ UI
 - `src/window_input.rs`: winit キーボード・マウス入力ディスパッチ
 
