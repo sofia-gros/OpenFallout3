@@ -219,12 +219,12 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             crate::input::InputCommand::Game(
                                 crate::input::GameAction::QuickSave,
                             ) => {
-                                println!("[QuickSave] F5 (ビューア側のクイックセーブは未接続)");
+                                state.quick_save();
                             }
                             crate::input::InputCommand::Game(
                                 crate::input::GameAction::QuickLoad,
                             ) => {
-                                println!("[QuickLoad] F9 (ビューア側のクイックロードは未接続)");
+                                state.quick_load();
                             }
                             crate::input::InputCommand::Game(
                                 a @ (crate::input::GameAction::Hotkey1

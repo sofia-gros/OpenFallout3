@@ -116,6 +116,69 @@ impl ViewerState {
         crate::action::perform_attack(self);
     }
 
+    /// セーブヘッダ用のメタ情報をランタイム状態から組み立てる。
+    /// プラグイン列は初期化時と同じ `LoadOrder::discover` の結果
+    /// (ファイル名列) を使う。探索に失敗した場合は空列で続行する。
+    fn save_meta(&self) -> fo3_save::SaveMeta {
+        let plugins = fo3_esm::LoadOrder::discover(Path::new(&self.data_dir))
+            .map(|order| {
+                order
+                    .plugins()
+                    .iter()
+                    .map(|p| p.file_name.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let cell = self
+            .current_cell
+            .as_ref()
+            .map(|c| (c.full_name.as_deref(), c.edid.as_str()));
+        crate::save::build_meta(
+            &self.chargen_menu.player_name,
+            cell,
+            self.start_time.elapsed(),
+            plugins,
+        )
+    }
+
+    /// クイックセーブ (`F5`): 現在の `ScriptVm` 状態を `.fos` へ
+    /// 書き出す。往復する面と未接続の面は `crate::save` の冒頭参照。
+    pub fn quick_save(&mut self) {
+        let bytes = crate::save::save_game(&self.vm, self.save_meta());
+        let path = crate::save::quicksave_path();
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        match std::fs::write(&path, &bytes) {
+            Ok(()) => println!(
+                "[QuickSave] F5: {} バイトを {} へ保存しました",
+                bytes.len(),
+                path.display()
+            ),
+            Err(e) => eprintln!("[QuickSave] F5: 保存に失敗しました: {:?}", e),
+        }
+    }
+
+    /// クイックロード (`F9`): クイックセーブファイルを読み、
+    /// `ScriptVm` 状態を保存時点へ復元する。
+    pub fn quick_load(&mut self) {
+        let path = crate::save::quicksave_path();
+        let bytes = match std::fs::read(&path) {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("[QuickLoad] F9: {} を読めません: {:?}", path.display(), e);
+                return;
+            }
+        };
+        match crate::save::load_game(&bytes, &mut self.vm) {
+            Ok(meta) => println!(
+                "[QuickLoad] F9: 復元しました (プレイヤー名: {}, 現在地: {}, プレイ時間: {})",
+                meta.player_name, meta.location_name, meta.play_time
+            ),
+            Err(e) => eprintln!("[QuickLoad] F9: 読込に失敗しました: {:?}", e),
+        }
+    }
+
     pub fn resize(&mut self, new_size: PhysicalSize<u32>) {
         if new_size.width > 0 && new_size.height > 0 {
             self.size = new_size;

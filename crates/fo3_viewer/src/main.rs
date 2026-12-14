@@ -13,6 +13,7 @@ pub mod audio;
 mod bink_player;
 mod music;
 mod radio;
+mod save;
 mod camera;
 mod chargen;
 mod chargen_menu;

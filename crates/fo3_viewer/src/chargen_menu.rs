@@ -29,6 +29,9 @@ pub enum ChargenMode {
 pub struct ChargenMenu {
     pub mode: ChargenMode,
     pub selected_button: usize,
+    /// 確定済みプレイヤー名 (名前入力で Enter 確定した時点で保持する)。
+    /// セーブヘッダのプレイヤー名の供給元。未確定の間は空文字列。
+    pub player_name: String,
 }
 
 impl Default for ChargenMenu {
@@ -36,6 +39,7 @@ impl Default for ChargenMenu {
         Self {
             mode: ChargenMode::None,
             selected_button: 0,
+            player_name: String::new(),
         }
     }
 }
@@ -94,6 +98,7 @@ impl ChargenMenu {
                         true
                     }
                     KeyCode::Enter | KeyCode::NumpadEnter => {
+                        self.player_name = name.clone();
                         println!("[ChargenMenu] プレイヤー名決定: \"{}\"", name);
                         self.mode = ChargenMode::None;
                         true

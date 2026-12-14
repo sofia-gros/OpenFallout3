@@ -18,10 +18,10 @@
 | **`fo3_physics`** | Havok コリジョン変換 (`bhk*`)、Rapier 3D 物理、キャラクタコントローラ | `fo3_nif`, `rapier3d` |
 | **`fo3_render`** | wgpu レンダリングパイプライン (PBR, スキニング, アニメーションKF, UI XML) | `wgpu`, `fo3_nif` |
 | **`fo3_script`** | GECK スクリプト構文解析 (AST), VM, イベントディスパッチ, 条件式 (`CTDA`) 評価 | `fo3_esm` |
-| **`fo3_save`** | FO3SAVEGAME (`.fos`) セーブ/ロード (原典 `BGSSaveLoadGame` 再構成。`fo3_viewer` 未接続) | `fo3_esm`, `fo3_script` |
+| **`fo3_save`** | FO3SAVEGAME (`.fos`) セーブ/ロード (原典 `BGSSaveLoadGame` 再構成。ヘッダ/クエスト/スクリプト変数の往復は `fo3_viewer` 接続済み、ACHR/REFR 系変更レコードは未接続) | `fo3_esm`, `fo3_script` |
 | **`fo3_combat`** | 原典 `Fallout3.exe` 準拠の戦闘・ダメージ計算・V.A.T.S. モデル (命中ダメージ解決は `fo3_viewer` 接続済み、V.A.T.S. は未接続) | `fo3_esm` |
 | **`fo3_ui`** | ロックピック/ハッキング/売買/INI/XInput 挙動モデル (一部 `fo3_viewer` 接続済み) | `fo3_esm`, `fo3_bsa`, `fo3_vfs` |
-| **`fo3_viewer`** | 実機 Fallout 3 ゲーム実行エンジン (メインループ, 統合ロード, UI, 音声, カメラ) | 全クレート統合 (`fo3_save` 除く) |
+| **`fo3_viewer`** | 実機 Fallout 3 ゲーム実行エンジン (メインループ, 統合ロード, UI, 音声, カメラ) | 全クレート統合 |
 | **`fo3_testbed`** | メッシュ単体検証・スタンドアロン表示用テストバイナリ | `fo3_render`, `fo3_vfs` |
 
 ---
@@ -74,6 +74,7 @@
 - `src/action/interact.rs`: フォーカス中オブジェクトに対するインタラクトアクション (`E` キー)
 - `src/action/attack.rs`: フォーカス中アクターに対する攻撃アクション (`Use` / 左クリック)
 - `src/combat.rs`: `fo3_combat` 接続 (GMST 設定・AV 適応・部位蓄積・解決結果の subject 反映)
+- `src/save.rs`: `fo3_save` 接続 (ヘッダメタ組み立て・`.fos` 書き出し/復元・F5/F9 クイックセーブ経路)
 - `src/action/door.rs`: ワールド・セル遷移ドア (XTEL) によるシーン切り替え
 - `src/action/teleport.rs`: スクリプト要求によるテレポート移動 (MovetoMarker 等)
 - `src/action/package.rs`: アクターの AI パッケージ評価・アイドリングアニメーション解決
