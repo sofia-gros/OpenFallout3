@@ -235,11 +235,11 @@ pub fn perform_interact(app: &mut ViewerState) {
             // 物理ワールドから剛体を削除
             if let Some(binding) = app.game.refr_bindings.get(&focused.form_id) {
                 for rb in &binding.static_rigid_bodies {
-                    app.controller.physics_world.remove_rigid_body(*rb);
+                    app.game.player.physics_world.remove_rigid_body(*rb);
                 }
                 for part in &binding.moving_parts {
                     for rb in &part.rigid_bodies {
-                        app.controller.physics_world.remove_rigid_body(*rb);
+                        app.game.player.physics_world.remove_rigid_body(*rb);
                     }
                 }
                 // GPU メッシュをスケール 0 にして不可視化
@@ -281,7 +281,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                 speaker: Some(FormId(*base_form_id)),
                 target: Some(FormId(0x00000014)), // Player FormID
                 speaker_pos: focused.position,
-                player_pos: app.controller.camera.target,
+                player_pos: app.camera.target,
                 quest_stages: app.game.vm.quest_stages.clone(),
                 quest_stage_history: app.game.vm.quest_manager.get_stage_history_u32(),
                 inventory: app.game.vm.inventory.clone(),

@@ -102,22 +102,22 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
         marker_pos + glam::Vec3::new(0.0, 0.0, 64.0)
     };
 
-    app.controller.character_controller.position = spawn_pos;
-    app.controller.initial_spawn_point = spawn_pos;
-    app.controller.player_camera.current_eye =
+    app.game.player.character_controller.position = spawn_pos;
+    app.game.player.initial_spawn_point = spawn_pos;
+    app.game.player.player_camera.current_eye =
         spawn_pos + glam::Vec3::new(0.0, 0.0, 60.0);
     // The original sets the heading directly from the destination
     // marker Rot.z; the port camera yaw is psi = PI/2 - theta.
     let dest_yaw = std::f32::consts::FRAC_PI_2 - tp.dest_rot[2];
-    app.controller.player_camera.yaw = dest_yaw;
-    app.controller.player_camera.pitch = 0.0;
-    app.controller.camera.yaw = dest_yaw;
-    app.controller.camera.pitch = 0.0;
+    app.game.player.player_camera.yaw = dest_yaw;
+    app.game.player.player_camera.pitch = 0.0;
+    app.camera.yaw = dest_yaw;
+    app.camera.pitch = 0.0;
 
     // シーンを丸ごと置換したため、旧シーンの生インデックスを持つプレイヤー
     // アクターは無効 (別アクターを指す) になる。新シーンへ組み立て直す。
     let feet_pos = spawn_pos - glam::Vec3::new(0.0, 0.0, 64.0);
-    let rebuilt = crate::player::build_player_actor(
+    let rebuilt = crate::player_build::build_player_actor(
         &app.device,
         &app.queue,
         &app.context,
@@ -130,16 +130,16 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     );
     match rebuilt {
         Some(mut p) => {
-            p.set_view_mode(app.controller.player_camera.mode, &mut app.scene.meshes);
-            app.controller.player_actor = Some(p);
+            p.set_view_mode(app.game.player.player_camera.mode, &mut app.scene.meshes);
+            app.game.player.player_actor = Some(p);
         }
         None => {
-            app.controller.player_actor = None;
+            app.game.player.player_actor = None;
         }
     }
 
     // 物理ワールドの再初期化
-    app.controller.physics_world = loaded.physics_world;
+    app.game.player.physics_world = loaded.physics_world;
 
     // バックグラウンドロードの保留状態は遷移前のワールドのものなので破棄する
     // (在飛行の結果は wanted 照合で捨てられる。Phase 12-H)。

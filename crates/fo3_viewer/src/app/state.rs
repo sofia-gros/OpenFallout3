@@ -112,19 +112,15 @@ impl ViewerState {
 
     /// フォーカス中アクターに対する攻撃アクション (`Use` / 左クリック)。
     /// ダメージ解決は `fo3_combat` のモデル経由で行う。
-    /// 攻撃本体は `fo3_engine::action` へ移送済みで、コントローラが持つ
-    /// 物理ワールド・カメラ視点・スニーク状態を明示引数で渡す (S8-3)。
+    /// 攻撃本体は `fo3_engine::action` へ移送済み (S8-3)。物理ワールドは
+    /// S8-4 で `game.player` へ編入されたため、借用分離は engine 側の
+    /// `perform_player_attack` が担う。ここではカメラ視点 (eye/aim) と
+    /// スニーク状態だけを殻側から供給する。
     pub fn player_attack(&mut self) {
-        let eye = self.controller.camera.eye_position();
-        let aim = self.controller.camera.forward_vector();
-        let crouched = self.controller.key_sneak;
-        fo3_engine::action::perform_attack(
-            &mut self.game,
-            &self.controller.physics_world,
-            eye,
-            aim,
-            crouched,
-        );
+        let eye = self.camera.eye_position();
+        let aim = self.camera.forward_vector();
+        let crouched = self.input.key_sneak;
+        fo3_engine::action::perform_player_attack(&mut self.game, eye, aim, crouched);
     }
 
     /// セーブヘッダ用のメタ情報をランタイム状態から組み立てる。
@@ -160,7 +156,7 @@ impl ViewerState {
     /// どこにも保持されていないため 0 (シーム: 屋内セルでは原典でも
     /// 0 になるが、屋外でも現在は追跡の接続が無く 0 固定)。
     fn player_placement(&self) -> crate::save::PlayerPlacement {
-        let feet = self.controller.character_controller.feet_position();
+        let feet = self.game.player.character_controller.feet_position();
         let (parent_cell, grid_x, grid_y) = match &self.current_cell {
             Some(cell) => {
                 // XCLC は i32 (負のグリッド座標あり)。u32 へはビット
@@ -241,12 +237,12 @@ impl ViewerState {
             + glam::Vec3::new(
                 0.0,
                 0.0,
-                self.controller.character_controller.feet_offset(),
+                self.game.player.character_controller.feet_offset(),
             );
-        self.controller.character_controller.position = center;
-        self.controller.initial_spawn_point = center;
-        self.controller.player_camera.current_eye = feet + glam::Vec3::new(0.0, 0.0, 60.0);
-        if let Some(ref mut player) = self.controller.player_actor {
+        self.game.player.character_controller.position = center;
+        self.game.player.initial_spawn_point = center;
+        self.game.player.player_camera.current_eye = feet + glam::Vec3::new(0.0, 0.0, 60.0);
+        if let Some(ref mut player) = self.game.player.player_actor {
             player.position = feet;
         }
         let current_cell_id = self.current_cell.as_ref().map(|c| c.form_id.0).unwrap_or(0);
@@ -267,7 +263,7 @@ impl ViewerState {
             self.surface.configure(&self.device, &self.config);
             self.depth_view =
                 RenderContext::create_depth_texture(&self.device, new_size.width, new_size.height);
-            self.controller.camera.aspect = new_size.width as f32 / new_size.height as f32;
+            self.camera.aspect = new_size.width as f32 / new_size.height as f32;
         }
     }
 

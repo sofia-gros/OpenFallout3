@@ -167,7 +167,7 @@ fn app_spawn(loaded: &crate::loader::LoadedSceneResult) -> glam::Vec3 {
     }
 }
 
-/// Gravity-only fall simulation replicating controller.rs integration.
+/// Gravity-only fall simulation replicating the PlayerController integration.
 fn simulate_fall(
     loaded: &crate::loader::LoadedSceneResult,
     spawn: glam::Vec3,
@@ -345,7 +345,7 @@ fn probe_megaton_streamer_cycle() {
 }
 
 /// Full runtime simulation of ViewerState::update's movement + streaming
-/// parts for the Megaton spawn (real Controller, real load/unload cycle),
+/// parts for the Megaton spawn (real PlayerController, real load/unload cycle),
 /// 60 simulated seconds at fixed 1/60 dt. Also audits whether the player
 /// actor's stored scene indices still point at the player after streaming.
 #[test]
@@ -365,15 +365,22 @@ fn probe_megaton_runtime_sim() {
         None,
     );
     let spawn = app_spawn(&loaded);
-    let mut controller = crate::controller::Controller::new(
+    // S8-4 で旧 Controller は解体されたため、プローブも殻の役割
+    // (オービットカメラ生成と視点同期) と中核の PlayerController を
+    // 分けて組み立てる。旧 Controller::new はオービットカメラの
+    // ヨー／ピッチをプレイヤーカメラへ引き継いでいたため、同じ同期を
+    // ここでも行う。
+    let mut camera = fo3_render::OrbitCamera::new(16.0 / 9.0);
+    camera.focus(loaded.scene.bounds_center, loaded.scene.bounds_radius);
+    let mut pc = fo3_engine::player::PlayerController::new(
         16.0 / 9.0,
-        loaded.scene.bounds_center,
-        loaded.scene.bounds_radius,
         spawn,
         loaded.physics_world,
     );
+    pc.player_camera.yaw = camera.yaw;
+    pc.player_camera.pitch = camera.pitch;
     // Player actor indices audit (build the real player actor like the app).
-    let player = crate::player::build_player_actor(
+    let player = crate::player_build::build_player_actor(
         &rig.device,
         &rig.queue,
         &rig.context,
@@ -395,7 +402,7 @@ fn probe_megaton_runtime_sim() {
         loaded.scene.actors.len(),
         loaded.scene.meshes.len()
     );
-    controller.player_actor = player;
+    pc.player_actor = player;
 
     let mut streamer = crate::streamer::WorldStreamer::new("MegatonWorld".to_string(), 1);
     for (grid, cells) in &loaded.cells_by_grid {
@@ -405,10 +412,28 @@ fn probe_megaton_runtime_sim() {
     let dt = std::time::Duration::from_secs_f32(1.0 / 60.0);
     let mut fell_at: Option<usize> = None;
     for frame in 0..3600usize {
-        controller.last_frame_time = std::time::Instant::now() - dt;
-        controller.update();
+        pc.last_frame_time = std::time::Instant::now() - dt;
+        // 旧 Controller の初期入力 (キー無し、常時 Run 既定) を
+        // スナップショットで再現する。
+        let probe_input = fo3_engine::player::PlayerInput {
+            run: true,
+            ..Default::default()
+        };
+        pc.update(&probe_input);
+        // 殻側の視点同期 (app/update.rs の sync_orbit_camera_from_player
+        // と同じ面): ストリーミング判定はオービットカメラの注視点を使う。
+        {
+            let feet_pos = pc.character_controller.feet_position();
+            camera.override_eye = Some(pc.player_camera.current_eye);
+            camera.target = pc.player_camera.focal_point(feet_pos);
+            camera.yaw = pc.player_camera.yaw;
+            camera.pitch = pc.player_camera.pitch;
+            camera.fov_y = pc.player_camera.fov_y;
+            camera.z_near = pc.player_camera.z_near;
+            camera.z_far = pc.player_camera.z_far;
+        }
         // streaming (mirrors app/update.rs)
-        let player_pos = controller.camera.target;
+        let player_pos = camera.target;
         if let Some((to_load, to_unload)) = streamer.check_update(player_pos) {
             let mut unload_cells: Vec<u32> = Vec::new();
             for g in &to_unload {
@@ -423,13 +448,13 @@ fn probe_megaton_runtime_sim() {
                     .map(|(i, _)| i)
                     .collect();
                 let removed = scene.unload_cell(*cell_id);
-                controller.physics_world.unload_cell_physics(*cell_id);
-                if let Some(player) = &mut controller.player_actor {
+                pc.physics_world.unload_cell_physics(*cell_id);
+                if let Some(player) = &mut pc.player_actor {
                     player.remap_after_unload(&removed, &removed_actors);
                 }
             }
             for grid in to_load {
-                let registry_before = controller.physics_world.cell_registry_lengths();
+                let registry_before = pc.physics_world.cell_registry_lengths();
                 let mut sub = load_scene(
                     &rig.device,
                     &rig.queue,
@@ -440,7 +465,7 @@ fn probe_megaton_runtime_sim() {
                     &rig.master_context,
                     &mut rig.nif_cache,
                     &mut rig.texture_cache,
-                    Some(&mut controller.physics_world),
+                    Some(&mut pc.physics_world),
                 );
                 let grid_cells: Vec<u32> = sub
                     .cells_by_grid
@@ -458,19 +483,19 @@ fn probe_megaton_runtime_sim() {
                 {
                     let _ = sub.scene.unload_cell(*cell_id);
                     let (kb, kc) = registry_before.get(cell_id).copied().unwrap_or((0, 0));
-                    controller.physics_world.rollback_cell_objects(*cell_id, kb, kc);
+                    pc.physics_world.rollback_cell_objects(*cell_id, kb, kc);
                 }
                 scene.append(sub.scene);
             }
         }
-        let feet = controller.character_controller.feet_position();
+        let feet = pc.character_controller.feet_position();
         if frame % 300 == 0 || (feet.z < 12000.0 && fell_at.is_none()) {
             println!(
                 "  frame {} feet={:?} grounded={} colliders={} meshes={} actors={}",
                 frame,
                 feet,
-                controller.character_controller.is_grounded,
-                controller.physics_world.collider_set.len(),
+                pc.character_controller.is_grounded,
+                pc.physics_world.collider_set.len(),
                 scene.meshes.len(),
                 scene.actors.len()
             );
@@ -480,14 +505,14 @@ fn probe_megaton_runtime_sim() {
             println!("  !! feet dropped below 12000 at frame {}", frame);
         }
     }
-    let feet = controller.character_controller.feet_position();
+    let feet = pc.character_controller.feet_position();
     println!(
         "runtime sim end: feet={:?} grounded={} fell_at={:?}",
-        feet, controller.character_controller.is_grounded, fell_at
+        feet, pc.character_controller.is_grounded, fell_at
     );
     // Player index audit after streaming: the remapped indices must still
     // point at the player actors, and first-person visibility must hold.
-    let p = controller.player_actor.as_ref().expect("player actor built");
+    let p = pc.player_actor.as_ref().expect("player actor built");
     let tp_ok = scene
         .actors
         .get(p.third_person_actor_idx)
@@ -514,13 +539,13 @@ fn probe_megaton_runtime_sim() {
     // Regression assertions (streaming physics strip + stale player indices):
     assert!(fell_at.is_none(), "player must not fall through the world");
     assert!(
-        controller.character_controller.is_grounded,
+        pc.character_controller.is_grounded,
         "player must end grounded"
     );
     assert!(
-        controller.physics_world.collider_set.len() >= 600,
+        pc.physics_world.collider_set.len() >= 600,
         "streaming must not strip colliders (got {})",
-        controller.physics_world.collider_set.len()
+        pc.physics_world.collider_set.len()
     );
     assert!(tp_ok, "stored TP actor index must still point at the player");
     assert!(fp_ok, "stored FP arms index must still point at the arms");

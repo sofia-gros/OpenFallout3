@@ -23,9 +23,10 @@
 //!   対応状態が無いため不動の入力とする (シーム)。
 //!
 //! 呼び出し側 (殻) から受け取る継ぎ目 (Step 9/10 の trait 化対象):
-//! 物理ワールド (レイキャスト用、`&RapierPhysicsWorld`)、カメラの
-//! 視点位置と照準方向、スニーク状態。コントローラ自体は S8-4 まで
-//! 殻側に残るため、必要な値だけを引数で受け取る。
+//! カメラの視点位置と照準方向、スニーク状態。物理ワールドは S8-4 で
+//! `GameState.player` へ編入されたため、通常は
+//! [`perform_player_attack`] 経由で実行する (`perform_attack` の
+//! 物理引数は NPC 攻撃など物理を外から渡す経路用に残る)。
 
 use glam::Vec3;
 
@@ -210,6 +211,21 @@ fn fire_gunshot(
         println!("[Use] 対象は死亡した");
         reflect_death(game, ref_id);
     }
+}
+
+/// プレイヤー攻撃を、`GameState` 内の物理ワールドを使って実行する。
+/// 物理ワールドは S8-4 で `GameState.player` へ編入されたため、
+/// [`perform_attack`] が要求する (&mut GameState, &RapierPhysicsWorld)
+/// の借用分離をここで行う: 物理ワールドを一時的に取り出して引数で
+/// 渡し、実行後に戻す。`perform_attack` の実行中、取り出し中の空の
+/// ワールドが読まれることはない (物理参照は引数の実物だけを使う)。
+pub fn perform_player_attack(game: &mut GameState, eye: Vec3, aim: Vec3, crouched: bool) {
+    let mut physics = std::mem::replace(
+        &mut game.player.physics_world,
+        RapierPhysicsWorld::new(),
+    );
+    perform_attack(game, &physics, eye, aim, crouched);
+    std::mem::swap(&mut game.player.physics_world, &mut physics);
 }
 
 /// 攻撃を 1 回行い、結果を表示する。

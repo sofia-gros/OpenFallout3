@@ -11,7 +11,6 @@ use wgpu::util::DeviceExt;
 use winit::window::Window;
 
 use crate::anim::AnimState;
-use crate::controller::Controller;
 use crate::hud::HudRenderer;
 use fo3_engine::inventory::PlayerInventory;
 use crate::loader::load_scene;
@@ -213,21 +212,29 @@ impl ViewerState {
             (pos, 0.0)
         };
 
-        let mut controller = Controller::new(
+        // オービットカメラ (提示側) の初期化: シーン全体へフォーカスする
+        // (旧 Controller::new の提示側処理。S8-4 で分離)。
+        let mut camera = fo3_render::OrbitCamera::new(aspect);
+        camera.focus(loaded.scene.bounds_center, loaded.scene.bounds_radius);
+        println!(
+            "カメラ自動フォーカス: 注視点 {:?}, 距離 {:.1}",
+            camera.target, camera.distance
+        );
+
+        // プレイヤーの移動シミュレーション (中核) の初期化
+        let mut player = fo3_engine::player::PlayerController::new(
             aspect,
-            loaded.scene.bounds_center,
-            loaded.scene.bounds_radius,
             spawn_pos,
             loaded.physics_world,
         );
 
-        controller.camera.yaw = initial_yaw;
-        controller.camera.pitch = 0.0;
-        controller.player_camera.yaw = initial_yaw;
-        controller.player_camera.pitch = 0.0;
+        camera.yaw = initial_yaw;
+        camera.pitch = 0.0;
+        player.player_camera.yaw = initial_yaw;
+        player.player_camera.pitch = 0.0;
 
         // プレイヤーアクター (三人称全身モデル + 一人称腕モデル) の生成・配置
-        let player_actor = crate::player::build_player_actor(
+        let player_actor = crate::player_build::build_player_actor(
             &device,
             &queue,
             &context,
@@ -236,17 +243,17 @@ impl ViewerState {
             &mut texture_cache,
             &mut loaded.scene,
             spawn_pos,
-            controller.player_camera.yaw,
+            player.player_camera.yaw,
         );
-        controller.player_actor = player_actor;
+        player.player_actor = player_actor;
 
         let enable_fog = if let Some(ref cl) = loaded.cell_lighting {
-            !(cl.fog_far > 0.0 && controller.camera.distance > cl.fog_far)
+            !(cl.fog_far > 0.0 && camera.distance > cl.fog_far)
         } else {
             false
         };
 
-        let camera_uniform = controller.camera.build_uniform();
+        let camera_uniform = camera.build_uniform();
         let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Camera Buffer"),
             contents: bytemuck::cast_slice(&[camera_uniform]),
@@ -262,8 +269,8 @@ impl ViewerState {
         let initial_lighting = LightingUniform::from_cell_lighting_with_focus(
             initial_cell_lighting.as_ref(),
             &loaded.placed_lights,
-            controller.camera.eye_position(),
-            Some(controller.camera.target),
+            camera.eye_position(),
+            Some(camera.target),
         );
         let lighting_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Lighting Buffer"),
@@ -364,13 +371,16 @@ impl ViewerState {
                 focused_interactable: None,
                 refr_bindings: loaded.refr_bindings,
                 animators: HashMap::new(),
+                player,
             },
             streamer: None,
             stream_loader: None,
             show_collision: false,
             enable_fog,
             headlight: false,
-            controller,
+            camera_mode: crate::types::CameraMode::Standard,
+            camera,
+            input: crate::input_state::InputState::new(),
             anim,
             hud,
             start_time: Instant::now(),

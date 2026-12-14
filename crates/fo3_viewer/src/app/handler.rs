@@ -89,7 +89,7 @@ impl ApplicationHandler for App {
                 // 左 = Use (使用/攻撃)、右 = Block、中 = TogglePOV。
                 if pressed
                     && !state.mode.is_ui_active()
-                    && state.controller.camera_mode == CameraMode::Standard
+                    && state.camera_mode == CameraMode::Standard
                 {
                     match button {
                         MouseButton::Left => {
@@ -113,8 +113,8 @@ impl ApplicationHandler for App {
                     }
                 }
                 match button {
-                    MouseButton::Left => state.controller.left_mouse_down = pressed,
-                    MouseButton::Right => state.controller.right_mouse_down = pressed,
+                    MouseButton::Left => state.input.left_mouse_down = pressed,
+                    MouseButton::Right => state.input.right_mouse_down = pressed,
                     _ => {}
                 }
             }
@@ -123,23 +123,23 @@ impl ApplicationHandler for App {
                 // device_event (MouseMotion) で処理する (実機準拠)。
                 // ここはフリーオービット (F12 デバッグ) のドラッグ操作専用。
                 if state.mode.is_ui_active() {
-                    state.controller.last_mouse_pos = Some((position.x, position.y));
+                    state.input.last_mouse_pos = Some((position.x, position.y));
                     return;
                 }
-                if state.controller.camera_mode == CameraMode::FreeOrbit {
-                    if let Some((last_x, last_y)) = state.controller.last_mouse_pos {
+                if state.camera_mode == CameraMode::FreeOrbit {
+                    if let Some((last_x, last_y)) = state.input.last_mouse_pos {
                         let dx = (position.x - last_x) as f32;
                         let dy = (position.y - last_y) as f32;
-                        if state.controller.left_mouse_down {
-                            state.controller.camera.rotate(dx, dy);
+                        if state.input.left_mouse_down {
+                            state.camera.rotate(dx, dy);
                             state.window.request_redraw();
-                        } else if state.controller.right_mouse_down {
-                            state.controller.camera.pan(dx, dy);
+                        } else if state.input.right_mouse_down {
+                            state.camera.pan(dx, dy);
                             state.window.request_redraw();
                         }
                     }
                 }
-                state.controller.last_mouse_pos = Some((position.x, position.y));
+                state.input.last_mouse_pos = Some((position.x, position.y));
             }
             WindowEvent::MouseWheel { .. } | WindowEvent::KeyboardInput { .. } => {
                 crate::window_input::handle_input_event(state, event, event_loop);
@@ -159,7 +159,7 @@ impl ApplicationHandler for App {
     ) {
         if let DeviceEvent::MouseMotion { delta: (dx, dy) } = event {
             if let Some(state) = self.state.as_mut() {
-                if state.controller.camera_mode == CameraMode::Standard
+                if state.camera_mode == CameraMode::Standard
                     && !state.mode.is_ui_active()
                     && state.bink_player.is_none()
                     && state.game.vm.player_controls.looking
@@ -169,7 +169,7 @@ impl ApplicationHandler for App {
                     // motion (turn right). The port camera yaw obeys
                     // psi = PI/2 - theta, so the yaw delta is passed negated.
                     // Pitch keeps the original sign (mouse down looks down).
-                    state.controller.player_camera.rotate(
+                    state.game.player.player_camera.rotate(
                         -(dx as f32) * MOUSE_SENSITIVITY,
                         dy as f32 * MOUSE_SENSITIVITY,
                     );
@@ -202,7 +202,7 @@ impl ApplicationHandler for App {
         if let Some(ref state) = self.state {
             // ポインタキャプチャの同期: 探索中 (Standard・UI 非表示・動画なし)
             // のみキャプチャし、それ以外では解放してカーソルを出す。
-            let want_capture = state.controller.camera_mode == CameraMode::Standard
+            let want_capture = state.camera_mode == CameraMode::Standard
                 && !state.mode.is_ui_active()
                 && state.bink_player.is_none();
             if want_capture != self.cursor_captured {

@@ -8,6 +8,7 @@ use fo3_engine::interact::{
     find_focused_by_raycast, find_focused_interactable, F_ACTIVATE_PICK_LENGTH,
 };
 use fo3_engine::interactive_anim::{InteractiveAnimator, RefrBinding};
+use crate::types::CameraMode;
 use super::ViewerState;
 
 /// メッシュインデックス一覧を削除集合に対して再マップする
@@ -93,7 +94,7 @@ impl ViewerState {
         if loaded.physics_input.is_some() {
             crate::loader::finish_cell_physics(
                 &mut loaded,
-                Some(&mut self.controller.physics_world),
+                Some(&mut self.game.player.physics_world),
             );
         }
         // このグリッドのセルを登録し、新規セルだけをマージ対象にする。
@@ -128,7 +129,7 @@ impl ViewerState {
                 .get(cell_id)
                 .copied()
                 .unwrap_or((0, 0));
-            self.controller.physics_world.rollback_cell_objects(
+            self.game.player.physics_world.rollback_cell_objects(
                 *cell_id,
                 keep_bodies,
                 keep_colliders,
@@ -233,6 +234,30 @@ impl ViewerState {
         self.placed_lights.extend(loaded.placed_lights);
         self.game.interactables.extend(loaded.interactables);
     }
+    /// 中核のプレイヤーカメラからオービットカメラ (レンダリング
+    /// Uniform 生成用) へ視点を同期する。射影パラメータ (FOV・
+    /// ニアクリップ) も PlayerCamera 側の実機値に合わせる — 同期
+    /// しないと描画は OrbitCamera 既定の FOV 60° のままになる。
+    /// 旧 `Controller::update` の提示側処理 (S8-4 で殻側へ分離)。
+    fn sync_orbit_camera_from_player(&mut self) {
+        let player_camera = &self.game.player.player_camera;
+        let feet_pos = self.game.player.character_controller.feet_position();
+        let eye = player_camera.current_eye;
+        let target = player_camera.focal_point(feet_pos);
+        let yaw = player_camera.yaw;
+        let pitch = player_camera.pitch;
+        let fov_y = player_camera.fov_y;
+        let z_near = player_camera.z_near;
+        let z_far = player_camera.z_far;
+        self.camera.override_eye = Some(eye);
+        self.camera.target = target;
+        self.camera.yaw = yaw;
+        self.camera.pitch = pitch;
+        self.camera.fov_y = fov_y;
+        self.camera.z_near = z_near;
+        self.camera.z_far = z_far;
+    }
+
     pub fn update(&mut self) {
         self.input_manager.update_frame();
         // Phase 11c: XInput ゲームパッドをポーリングして統合する
@@ -242,11 +267,23 @@ impl ViewerState {
         }
         // 移動操作が無効化されている間は自動移動を維持しない
         // (スクリプトによる無効化はキーイベントを経由しないため毎フレーム落とす。
-        // Controller::update は auto_move をキー状態と独立に消費する)。
+        // PlayerController::update は auto_move をキー状態と独立に消費する)。
         if !self.game.vm.player_controls.movement {
-            self.controller.auto_move = false;
+            self.input.auto_move = false;
         }
-        let dt = self.controller.update();
+        // 入力は殻側の保持状態からスナップショットで中核へ渡す (S8-4)。
+        // Standard モードでは移動シミュレーションを進め、描画用
+        // オービットカメラへ視点を同期する。フリーオービット中は
+        // シミュレーションを止め、フレーム時刻だけを進める。
+        let input_snapshot = self.input.snapshot();
+        let dt = if self.camera_mode == CameraMode::Standard {
+            let dt = self.game.player.update(&input_snapshot);
+            self.sync_orbit_camera_from_player();
+            dt
+        } else {
+            self.camera.override_eye = None;
+            self.game.player.advance_clock()
+        };
 
         self.game.frame_count += 1;
         if self.game.frame_count <= 5 || self.game.frame_count % 30 == 0 {
@@ -304,7 +341,8 @@ impl ViewerState {
 
         // 0.1 スクリプトからのテレポート移動要求 (MoveTo) の消化
         // 本体は fo3_engine 側。プレイヤー分は配置要求として戻り、
-        // コントローラへの適用はここで行う (S8-3 の継ぎ目)。
+        // 中核の PlayerController (game.player) への適用はここで行う
+        // (S8-3 の継ぎ目、適用先は S8-4 で移設)。
         {
             let mut player_teleports = Vec::new();
             fo3_engine::action::process_teleport_requests(
@@ -315,18 +353,18 @@ impl ViewerState {
             for tp in player_teleports {
                 let pos = tp.position;
                 // マーカー座標は足元 (床面) の位置。カプセル中心は +64。
-                self.controller.character_controller.position =
+                self.game.player.character_controller.position =
                     pos + glam::Vec3::new(0.0, 0.0, 64.0);
-                self.controller.initial_spawn_point =
+                self.game.player.initial_spawn_point =
                     pos + glam::Vec3::new(0.0, 0.0, 64.0);
-                self.controller.player_camera.current_eye =
+                self.game.player.player_camera.current_eye =
                     pos + glam::Vec3::new(0.0, 0.0, 60.0);
                 // The original sets the heading directly from the marker
                 // Rot.z; the port camera yaw is psi = PI/2 - theta.
                 let dest_yaw = std::f32::consts::FRAC_PI_2 - tp.rotation.z;
-                self.controller.player_camera.yaw = dest_yaw;
-                self.controller.camera.yaw = dest_yaw;
-                if let Some(ref mut player) = self.controller.player_actor {
+                self.game.player.player_camera.yaw = dest_yaw;
+                self.camera.yaw = dest_yaw;
+                if let Some(ref mut player) = self.game.player.player_actor {
                     player.position = pos;
                 }
                 println!(
@@ -341,7 +379,8 @@ impl ViewerState {
         // インデックスを明示引数で渡す (S8-3 の継ぎ目)。
         {
             let player_actor_index = self
-                .controller
+                .game
+                .player
                 .player_actor
                 .as_ref()
                 .map(|p| p.third_person_actor_idx);
@@ -361,7 +400,7 @@ impl ViewerState {
         let mut load_grids: Vec<(i32, i32)> = Vec::new();
         let mut unload_cells: Vec<u32> = Vec::new();
         if let Some(streamer) = &mut self.streamer {
-            let player_pos = self.controller.camera.target;
+            let player_pos = self.camera.target;
             if let Some((to_load, to_unload)) = streamer.check_update(player_pos) {
                 println!(
                     "[WorldStreamer] ストリーミング更新 (ロード: {} グリッド, アンロード: {} グリッド)",
@@ -420,9 +459,9 @@ impl ViewerState {
                     .map(|(i, _)| i)
                     .collect();
                 let removed = self.scene.unload_cell(cell_id);
-                self.controller.physics_world.unload_cell_physics(cell_id);
+                self.game.player.physics_world.unload_cell_physics(cell_id);
                 // プレイヤーアクターの保持インデックスも同じ圧縮に追随させる
-                if let Some(player) = &mut self.controller.player_actor {
+                if let Some(player) = &mut self.game.player.player_actor {
                     player.remap_after_unload(&removed, &removed_actors);
                 }
                 self.game.interactables.retain(|o| o.cell_id != Some(cell_id));
@@ -478,7 +517,7 @@ impl ViewerState {
                 };
                 // 差分ロードは既ロードセル分も共有物理ワールドへ再登録する。
                 // ロード前のレジストリ長を控え、マージ時に追加分だけを巻き戻す。
-                let registry_before = self.controller.physics_world.cell_registry_lengths();
+                let registry_before = self.game.player.physics_world.cell_registry_lengths();
                 let loaded = crate::loader::load_scene(
                     &self.device,
                     &self.queue,
@@ -489,7 +528,7 @@ impl ViewerState {
                     &self.game.master_context,
                     &mut self.nif_cache,
                     &mut self.texture_cache,
-                    Some(&mut self.controller.physics_world),
+                    Some(&mut self.game.player.physics_world),
                 );
                 self.merge_streamed_grid(grid, loaded, &registry_before);
             }
@@ -507,7 +546,7 @@ impl ViewerState {
                 };
                 if still_wanted {
                     let registry_before =
-                        self.controller.physics_world.cell_registry_lengths();
+                        self.game.player.physics_world.cell_registry_lengths();
                     self.merge_streamed_grid(item.grid, item.result, &registry_before);
                 }
             }
@@ -580,7 +619,8 @@ impl ViewerState {
                 for (mesh_indices, rigid_bodies, world_mat, pos, rot) in part_transforms {
                     // 1. 可動パーツの物理剛体の位置・回転を同期
                     for rb in rigid_bodies {
-                        self.controller
+                        self.game
+                            .player
                             .physics_world
                             .set_rigid_body_transform(*rb, pos, rot);
                     }
@@ -599,7 +639,7 @@ impl ViewerState {
             }
         }
 
-        let uniform = self.controller.camera.build_uniform();
+        let uniform = self.camera.build_uniform();
         self.queue
             .write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
 
@@ -615,8 +655,8 @@ impl ViewerState {
         lights.extend(self.scene.nif_lights.iter().copied());
         if self.headlight {
             lights.push(PlacedPointLight {
-                position: self.controller.camera.eye_position(),
-                radius: self.controller.camera.distance * 2.0 + 2000.0,
+                position: self.camera.eye_position(),
+                radius: self.camera.distance * 2.0 + 2000.0,
                 color: [1.0, 0.98, 0.95],
                 falloff: 1.0,
                 cell_id: None,
@@ -626,8 +666,8 @@ impl ViewerState {
         let light_uniform = LightingUniform::from_cell_lighting_with_focus(
             current_lighting.as_ref(),
             &lights,
-            self.controller.camera.eye_position(),
-            Some(self.controller.camera.target),
+            self.camera.eye_position(),
+            Some(self.camera.target),
         );
         self.queue.write_buffer(
             &self.lighting_buffer,
@@ -642,26 +682,26 @@ impl ViewerState {
         );
 
         // プレイヤーアクター (三人称・一人称) の姿勢・位置・ロコモーション・GPUスキニング更新
-        if let Some(ref mut player) = self.controller.player_actor {
-            let feet_pos = self.controller.character_controller.feet_position();
-            let cam_yaw = self.controller.player_camera.yaw;
-            let is_moving = self.controller.key_forward
-                || self.controller.key_backward
-                || self.controller.key_left
-                || self.controller.key_right;
+        if let Some(ref mut player) = self.game.player.player_actor {
+            let feet_pos = self.game.player.character_controller.feet_position();
+            let cam_yaw = self.game.player.player_camera.yaw;
+            let is_moving = self.input.key_forward
+                || self.input.key_backward
+                || self.input.key_left
+                || self.input.key_right;
             let fwd = glam::Vec3::new(cam_yaw.cos(), cam_yaw.sin(), 0.0).normalize();
             let rgt = glam::Vec3::new(cam_yaw.sin(), -cam_yaw.cos(), 0.0).normalize();
             let mut m_dir = glam::Vec3::ZERO;
-            if self.controller.key_forward {
+            if self.input.key_forward {
                 m_dir += fwd;
             }
-            if self.controller.key_backward {
+            if self.input.key_backward {
                 m_dir -= fwd;
             }
-            if self.controller.key_right {
+            if self.input.key_right {
                 m_dir += rgt;
             }
-            if self.controller.key_left {
+            if self.input.key_left {
                 m_dir -= rgt;
             }
             let move_opt = if is_moving {
@@ -670,8 +710,8 @@ impl ViewerState {
                 None
             };
 
-            let cam_pitch = self.controller.player_camera.pitch;
-            let cam_eye = self.controller.player_camera.current_eye;
+            let cam_pitch = self.game.player.player_camera.pitch;
+            let cam_eye = self.game.player.player_camera.current_eye;
             player.update(
                 dt,
                 feet_pos,
@@ -748,14 +788,14 @@ impl ViewerState {
         // 区間でも毎フレーム固定値へ上書きされてしまうため、カテゴリ別
         // フラグ player_controls.looking を参照する。
         if self.game.vm.in_chargen && !self.game.vm.player_controls.looking {
-            let feet = self.controller.character_controller.feet_position();
+            let feet = self.game.player.character_controller.feet_position();
             let eye = feet + glam::Vec3::new(0.0, 0.0, 22.0);
-            self.controller.player_camera.current_eye = eye;
-            self.controller.player_camera.yaw = -2.15;
-            self.controller.player_camera.pitch = 0.52;
-            self.controller.camera.override_eye = Some(eye);
-            self.controller.camera.yaw = -2.15;
-            self.controller.camera.pitch = 0.52;
+            self.game.player.player_camera.current_eye = eye;
+            self.game.player.player_camera.yaw = -2.15;
+            self.game.player.player_camera.pitch = 0.52;
+            self.camera.override_eye = Some(eye);
+            self.camera.yaw = -2.15;
+            self.camera.pitch = 0.52;
         }
 
         // 毎フレームごとのスクリプト評価 (GameMode 駆動)
@@ -819,12 +859,12 @@ impl ViewerState {
 
         // プレイヤー正面の視線レイキャスト & オブジェクト検知
         // 参照元: Gamebryo 2.6 NiPick, FO3 実機インタラクト判定 (GMST fActivatePickLength = 180.0)
-        let eye = self.controller.camera.eye_position();
-        let forward = self.controller.camera.forward_vector();
+        let eye = self.camera.eye_position();
+        let forward = self.camera.forward_vector();
         let prev_focus = self.game.focused_interactable.as_ref().map(|o| o.form_id);
 
         // 1. 画面中央（クロスヘア）からの物理レイキャストによる精密判定
-        let ray_hit = self.controller.physics_world.cast_ray_interaction(
+        let ray_hit = self.game.player.physics_world.cast_ray_interaction(
             eye,
             forward,
             F_ACTIVATE_PICK_LENGTH,

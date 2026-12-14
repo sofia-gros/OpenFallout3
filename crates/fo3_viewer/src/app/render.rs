@@ -17,7 +17,7 @@ impl ViewerState {
         let frame_dt = self.last_frame.elapsed().as_secs_f32().min(0.1);
         self.last_frame = std::time::Instant::now();
         self.scene.update_particles(frame_dt);
-        let eye_pos = self.controller.camera.eye_position();
+        let eye_pos = self.camera.eye_position();
         self.scene.update_dynamic_uniforms(&self.queue, eye_pos);
 
         // Phase 10c: HDR ポストチェーンの遅延初期化 / リサイズ
@@ -47,7 +47,7 @@ impl ViewerState {
 
         // Phase 10c: 指向性光シャドウマップパス (メインパスの前に深度を記録)
         {
-            let center = self.controller.camera.target;
+            let center = self.camera.target;
             self.scene.render_shadow(
                 &mut encoder,
                 &self.context,
@@ -85,7 +85,7 @@ impl ViewerState {
             self.scene.render_with_camera_pos(
                 &mut render_pass,
                 &self.context,
-                Some(self.controller.camera.eye_position()),
+                Some(self.camera.eye_position()),
             );
 
             if self.show_collision {
@@ -95,7 +95,7 @@ impl ViewerState {
             // Phase 10c: パーティクル描画 (半透明の後段)
             {
                 let vp = glam::Mat4::from_cols_array(
-                    &self.controller.camera.build_uniform().view_proj,
+                    &self.camera.build_uniform().view_proj,
                 );
                 self.scene
                     .draw_particles(&mut render_pass, &self.queue, vp, eye_pos);

@@ -20,7 +20,7 @@ mod package;
 mod playgroup;
 mod teleport;
 
-pub use attack::perform_attack;
+pub use attack::{perform_attack, perform_player_attack};
 pub use package::{apply_active_package_idles, process_package_requests};
 pub use playgroup::process_playgroup_requests;
 pub use teleport::{process_teleport_requests, PlayerTeleport};

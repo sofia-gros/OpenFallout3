@@ -12,4 +12,8 @@ fo3_combat = { path = "../fo3_combat" }
 fo3_nif = { path = "../fo3_nif" }
 fo3_physics = { path = "../fo3_physics" }
 fo3_render = { path = "../fo3_render" }
+fo3_gamebryo_core = { path = "../fo3_gamebryo_core" }
 glam = { workspace = true }
+# wgpu は S8-4 で移送した PlayerActor::update のデバイス／キュー
+# 引数 (fo3_render のアクター更新へ素通しする列挙済み継ぎ目) でのみ使う。
+wgpu = { workspace = true }

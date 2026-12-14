@@ -14,10 +14,12 @@
 pub mod action;
 pub mod actor_state;
 pub mod ai;
+pub mod camera;
 pub mod combat;
 pub mod interact;
 pub mod interactive_anim;
 pub mod inventory;
+pub mod player;
 #[cfg(test)]
 mod ai_tests;
 
@@ -27,10 +29,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 /// 一人称時のプレイヤー目線高さ (Camera1st ノード実測)。
-/// 元は `fo3_viewer::camera` の定義で、S8-3 の combat 移送
-/// (`combat::npc_attack` が発射原点・照準点の高さに使う) に合わせて
-/// 本クレートへ移設した。S8-4 の camera 移送時に配置を見直す。
-pub const F_1ST_PERSON_CAMERA_HEIGHT: f32 = 118.0;
+/// 定義の正本は S8-4 で `camera` モジュールへ寄せ直した
+/// (`combat::npc_attack` が発射原点・照準点の高さに使うため、
+/// ここでは従来パス互換の再公開として残す)。
+pub use camera::F_1ST_PERSON_CAMERA_HEIGHT;
 
 /// ゲーム実行状態の中核。スクリプト VM・マスターデータ・ワールド登録簿
 /// など、描画やウィンドウに依存しない実行時状態を保持する。
@@ -41,9 +43,13 @@ pub const F_1ST_PERSON_CAMERA_HEIGHT: f32 = 118.0;
 /// 編入した。S8-3 で `combat` / `inventory` / `interact` /
 /// `interactive_anim` の型定義を移送し、対応するフィールド群
 /// (`combat` / `inventory` / `interactables` / `focused_interactable` /
-/// `refr_bindings` / `animators`) を編入した。残りの `fo3_viewer`
-/// 内定義型のフィールドは、型定義そのものの移送段 (S8-4 以降) で
-/// 順次ここへ編入する (循環依存を避けるため)。
+/// `refr_bindings` / `animators`) を編入した。S8-4 で `camera` /
+/// `player` の型定義を移送し、旧 `Controller` を解体して
+/// プレイヤー・プレイヤーカメラ・物理ワールドを `player` フィールド
+/// (`PlayerController`) へ編入した (入力状態とオービットカメラは
+/// 殻側に残る)。残りの `fo3_viewer` 内定義型のフィールドは、
+/// 型定義そのものの移送段 (S8-5 以降) で順次ここへ編入する
+/// (循環依存を避けるため)。
 pub struct GameState {
     /// スクリプト仮想マシン (クエスト・オブジェクトスクリプトの実行状態)。
     pub vm: fo3_script::ScriptVm,
@@ -87,4 +93,8 @@ pub struct GameState {
     pub refr_bindings: HashMap<u32, interactive_anim::RefrBinding>,
     /// REFR FormID → 開閉アニメーション状態 (S8-3 で編入)。
     pub animators: HashMap<u32, interactive_anim::InteractiveAnimator>,
+    /// プレイヤーの移動シミュレーション (プレイヤー／プレイヤー
+    /// カメラ／物理ワールド／キャラクタコントローラ。S8-4 で旧
+    /// `Controller` を解体して編入)。
+    pub player: player::PlayerController,
 }

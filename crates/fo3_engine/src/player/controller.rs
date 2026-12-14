@@ -1,0 +1,255 @@
+//! プレイヤーの移動シミュレーション (物理・キャラクタコントローラ)。
+//!
+//! S8-4 で `fo3_viewer::controller::Controller` を解体して移送した。
+//! 旧 `Controller` は入力状態・オービットカメラ (提示) ・プレイヤー・
+//! 物理ワールドが同居する混在バンドルだったため、次の形に分けた:
+//! - 入力状態は殻側 (`fo3_viewer::input_state::InputState`) が保持し、
+//!   毎フレーム [`PlayerInput`] スナップショットとして本構造体へ渡す。
+//! - オービットカメラとカメラモードは殻側の提示状態に残る。本構造体の
+//!   更新後に殻が `player_camera` から視点同期を行う。
+//! - プレイヤー／プレイヤーカメラ／物理ワールド／キャラクタ
+//!   コントローラは本構造体が保持し、`GameState` へ編入される。
+//!
+//! 参照元: Gamebryo 2.6 カメラ制御 & Havok キャラクタ移動
+
+use crate::camera::PlayerCamera;
+use crate::player::PlayerActor;
+use fo3_physics::{
+    calculate_character_movement, CharacterMovementInput, RapierCharacterController,
+    RapierPhysicsWorld, CHARACTER_MAX_VELOCITY_DELTA, CHARACTER_MOVEMENT_GAIN, WORLD_GRAVITY_Z,
+};
+use std::time::Instant;
+
+/// 1フレームにシミュレーションへ渡せる最大時間（秒）。
+///
+/// デバッガ停止などの復帰時に過大な移動を防ぐための上限であり、通常の
+/// 低 FPS 時間を 1/60 秒へ切り詰める用途には使わない。
+const MAX_FRAME_DT: f32 = 0.5;
+
+/// 実測フレーム時間をゲーム更新へ渡す値へ正規化する。
+fn simulation_delta(raw_dt: f32) -> f32 {
+    raw_dt.clamp(0.001, MAX_FRAME_DT)
+}
+
+/// 殻側の入力状態から毎フレーム切り取られる入力スナップショット。
+///
+/// 中核は入力デバイスやキー割当を知らず、本構造体の値だけで移動を
+/// 計算する (Step 11 のプラットフォーム trait 化の原型)。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PlayerInput {
+    /// 前進キー押下。
+    pub forward: bool,
+    /// 後退キー押下。
+    pub backward: bool,
+    /// 左移動キー押下。
+    pub left: bool,
+    /// 右移動キー押下。
+    pub right: bool,
+    /// ジャンプキー押下。
+    pub jump: bool,
+    /// 走行状態 (実効値。常時走行と Shift の XOR は殻側で解決済み)。
+    pub run: bool,
+    /// しゃがみキー押下。
+    pub sneak: bool,
+    /// 自動移動 (Auto Move) 状態。
+    pub auto_move: bool,
+}
+
+/// プレイヤーの移動シミュレーション状態。
+///
+/// プレイヤーカメラ・プレイヤーアクター・物理ワールド・キャラクタ
+/// コントローラを保持する。入力は [`PlayerInput`] で受け取り、
+/// オービットカメラ (提示) は持たない。
+pub struct PlayerController {
+    /// 実機標準プレイヤーカメラ (一人称／三人称)。
+    pub player_camera: PlayerCamera,
+    /// プレイヤーアクター (三人称全身＋一人称腕)。
+    pub player_actor: Option<PlayerActor>,
+    /// 物理ワールド (Rapier 具体型のまま保持)。
+    pub physics_world: RapierPhysicsWorld,
+    /// キャラクタコントローラ (KCC)。
+    pub character_controller: RapierCharacterController,
+    /// 初期出現点 (リスポーン／モード復帰用)。
+    pub initial_spawn_point: glam::Vec3,
+    /// 鉛直速度 (重力・ジャンプ)。
+    pub vertical_velocity: f32,
+    /// 移動計算が最後に出力した水平速度 (次フレームの現在速度として使う)
+    pub character_velocity: glam::Vec3,
+    /// 前フレームの時刻 (dt 算出用)。
+    pub last_frame_time: Instant,
+}
+
+impl PlayerController {
+    /// 出現位置と物理ワールドからシミュレーション状態を構築する。
+    /// プレイヤーカメラの初期ヨー／ピッチは呼び出し側 (殻) が
+    /// オービットカメラやマーカー回転に合わせて設定する。
+    pub fn new(aspect: f32, spawn_pos: glam::Vec3, physics_world: RapierPhysicsWorld) -> Self {
+        let player_camera = PlayerCamera::new(aspect);
+        let character_controller = RapierCharacterController::new(spawn_pos);
+
+        Self {
+            player_camera,
+            player_actor: None,
+            physics_world,
+            character_controller,
+            initial_spawn_point: spawn_pos,
+            vertical_velocity: 0.0,
+            character_velocity: glam::Vec3::ZERO,
+            last_frame_time: Instant::now(),
+        }
+    }
+
+    /// フレーム時刻だけを進め、dt (秒) を返す。
+    /// フリーオービット表示など、移動シミュレーションを行わない
+    /// フレーム用 (旧 `Controller::update` の非 Standard 経路)。
+    pub fn advance_clock(&mut self) -> f32 {
+        let now = Instant::now();
+        let raw_dt = (now - self.last_frame_time).as_secs_f32();
+        let dt = simulation_delta(raw_dt);
+        self.last_frame_time = now;
+        dt
+    }
+
+    /// フレームごとの物理・キャラクタ位置更新を行い、dt (秒) を返す。
+    /// 旧 `Controller::update` の Standard モード経路から、オービット
+    /// カメラへの視点同期 (提示) を除いたもの。同期は殻側が行う。
+    pub fn update(&mut self, input: &PlayerInput) -> f32 {
+        let dt = self.advance_clock();
+
+        // Fallout 3 実機標準プレイヤーカメラ（物理シミュレーション & KCC）
+        // 水平面上の移動方向（PlayerCamera のヨー角から計算: Z-up 右手系）
+        let cam_yaw = self.player_camera.yaw;
+        let forward = glam::Vec3::new(cam_yaw.cos(), cam_yaw.sin(), 0.0).normalize();
+        let right = glam::Vec3::new(cam_yaw.sin(), -cam_yaw.cos(), 0.0).normalize();
+
+        let mut move_dir = glam::Vec3::ZERO;
+        if input.forward || input.auto_move {
+            move_dir += forward;
+        }
+        if input.backward {
+            move_dir -= forward;
+        }
+        if input.right {
+            move_dir += right;
+        }
+        if input.left {
+            move_dir -= right;
+        }
+
+        let is_moving = move_dir.length_squared() > 0.001;
+        let normalized_dir = if is_moving {
+            Some(move_dir.normalize())
+        } else {
+            None
+        };
+
+        // Fallout 3 実機 GMST 移動速度準拠 (マージ済みロードオーダー実測):
+        // 歩行 = fMoveBaseSpeed 77.0、走行 = 77.0 × fMoveRunMult 4.0 = 308.0、
+        // スニーク = 77.0 × fMoveSneakMult 0.57 = 43.89。
+        let move_speed = if input.sneak {
+            43.89
+        } else if input.run {
+            308.0
+        } else {
+            77.0
+        };
+        let horiz_velocity = if let Some(dir) = normalized_dir {
+            dir * move_speed
+        } else {
+            glam::Vec3::ZERO
+        };
+
+        // 重力とジャンプ。重力は原典の既定値から換算した共有定数を使う。
+        if self.character_controller.is_grounded {
+            if input.jump {
+                self.vertical_velocity = 350.0; // ジャンプ初速
+            } else {
+                // 原典の地上状態に定数の押し下げバイアスは無い。
+                self.vertical_velocity = 0.0;
+            }
+        } else {
+            self.vertical_velocity += WORLD_GRAVITY_Z * dt;
+            self.vertical_velocity = self.vertical_velocity.clamp(-1200.0, 500.0);
+        }
+
+        // 原典の地上移動: 希望速度 (Z はゼロ) を接地面のサーフェス
+        // フレームで現在速度へ寄せ、斜面沿いに全速を保つ。鉛直成分は
+        // 移動計算の前後で独立に保持される (計算前の現在速度の Z を
+        // 計算後に復元する) ため、重力・ジャンプの経路はフレーム
+        // 回転の影響を受けない。
+        let velocity = if self.character_controller.is_grounded {
+            let current_velocity = glam::Vec3::new(
+                self.character_velocity.x,
+                self.character_velocity.y,
+                self.vertical_velocity,
+            );
+            let input_calc = CharacterMovementInput {
+                gain: CHARACTER_MOVEMENT_GAIN,
+                forward,
+                up: glam::Vec3::Z,
+                surface_normal: self.character_controller.surface_normal,
+                current_velocity,
+                desired_velocity: horiz_velocity,
+                max_velocity_delta: CHARACTER_MAX_VELOCITY_DELTA,
+                surface_velocity: glam::Vec3::ZERO,
+            };
+            let mut new_velocity = current_velocity;
+            calculate_character_movement(&input_calc, &mut new_velocity);
+            new_velocity.z = current_velocity.z;
+            self.character_velocity = new_velocity;
+            new_velocity
+        } else {
+            self.character_velocity = horiz_velocity;
+            horiz_velocity + glam::Vec3::new(0.0, 0.0, self.vertical_velocity)
+        };
+
+        let desired_translation = velocity * dt;
+
+        // 物理エンジンによる移動計算 (階段自動昇降・衝突スライド・接地判定)
+        self.character_controller.step_move(
+            dt,
+            desired_translation,
+            &self.physics_world.rigid_body_set,
+            &self.physics_world.collider_set,
+            &self.physics_world.query_pipeline,
+        );
+
+        let feet_pos = self.character_controller.feet_position();
+
+        // ロコモーションステートマシンの入力更新
+        if let Some(ref mut actor) = self.player_actor {
+            actor.state_machine.update_state(
+                input.forward,
+                input.backward,
+                input.left,
+                input.right,
+                input.run,
+                input.jump,
+                input.sneak,
+                self.character_controller.is_grounded,
+            );
+        }
+
+        // プレイヤーカメラの更新 (しゃがみアイレベル補間 & 足元接地面基準 & 壁クリッピング回避適用)
+        self.player_camera.update_crouch(input.sneak, dt);
+        self.player_camera
+            .update(feet_pos, Some(&self.physics_world));
+
+        dt
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::simulation_delta;
+
+    #[test]
+    fn 低フレームレートでも経過時間を一六〇秒へ切り捨てない() {
+        assert!((simulation_delta(0.1) - 0.1).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn 異常に長い停止だけを安全な上限へ制限する() {
+        assert!((simulation_delta(3.0) - 0.5).abs() < f32::EPSILON);
+    }
+}

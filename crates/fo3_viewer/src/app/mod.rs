@@ -15,7 +15,7 @@ pub type AppState = ViewerState;
 
 use fo3_esm::{CellLighting, EsmMasterContext};
 use fo3_render::{
-    GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderScene,
+    GpuTexture, NifCache, OrbitCamera, PlacedPointLight, RenderContext, RenderScene,
 };
 use fo3_vfs::VfsManager;
 use std::collections::HashMap;
@@ -26,9 +26,9 @@ use winit::dpi::PhysicalSize;
 use winit::window::Window;
 
 use crate::anim::AnimState;
-use crate::controller::Controller;
 use crate::hud::HudRenderer;
-use crate::types::ViewerTarget;
+use crate::input_state::InputState;
+use crate::types::{CameraMode, ViewerTarget};
 
 /// GPU を必要としない起動データのバックグラウンド読込結果。
 pub struct PreloadedGameData {
@@ -55,7 +55,10 @@ pub struct App {
 /// 分離した (Phase 3 Step 8)。本構造体に残るのはウィンドウ・GPU・描画
 /// 提示の状態と、型定義の移送段 (S8-2 以降) で順次 `GameState` へ編入
 /// される予定のビューアー内定義型のフィールドである。戦闘・所持品・
-/// インタラクト登録簿は S8-3 で `GameState` へ編入済み。
+/// インタラクト登録簿は S8-3 で `GameState` へ編入済み。S8-4 で旧
+/// `Controller` を解体し、プレイヤー・物理は `game.player` へ、入力
+/// 状態は `input` へ、オービットカメラとカメラモードは提示側の
+/// 本構造体へ分けた。
 pub struct ViewerState {
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
@@ -82,7 +85,16 @@ pub struct ViewerState {
     pub show_collision: bool,
     pub enable_fog: bool,
     pub headlight: bool,
-    pub controller: Controller,
+    /// カメラの動作モード (実機標準／デバッグ用フリーオービット)。
+    /// S8-4 で旧 `Controller` から提示側へ分離。
+    pub camera_mode: CameraMode,
+    /// デバッグ用フリーオービットカメラ (描画 Uniform の生成元)。
+    /// Standard モードでは毎フレーム中核のプレイヤーカメラから
+    /// 視点同期を受ける。S8-4 で旧 `Controller` から提示側へ分離。
+    pub camera: OrbitCamera,
+    /// キー・マウス入力の保持状態 (殻側)。中核へは毎フレーム
+    /// スナップショットで渡す。S8-4 で旧 `Controller` から分離。
+    pub input: InputState,
     pub anim: AnimState,
     pub hud: HudRenderer,
     pub start_time: Instant,

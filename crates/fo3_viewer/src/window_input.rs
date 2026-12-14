@@ -14,13 +14,13 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 /// 一人称 ⇄ 三人称の視点切替 (F キー / マウス中ボタン共通)。
 pub fn toggle_pov(state: &mut AppState) {
     if state.game.vm.player_controls.pov {
-        state.controller.player_camera.toggle_view_mode();
-        if let Some(ref mut player) = state.controller.player_actor {
-            player.set_view_mode(state.controller.player_camera.mode, &mut state.scene.meshes);
+        state.game.player.player_camera.toggle_view_mode();
+        if let Some(ref mut player) = state.game.player.player_actor {
+            player.set_view_mode(state.game.player.player_camera.mode, &mut state.scene.meshes);
         }
         println!(
             "[視点切替] 現在の視点モード: {:?}",
-            state.controller.player_camera.mode
+            state.game.player.player_camera.mode
         );
     }
 }
@@ -33,18 +33,18 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                 MouseScrollDelta::LineDelta(_, y) => y,
                 MouseScrollDelta::PixelDelta(pos) => pos.y as f32 * 0.05,
             };
-            if state.controller.camera_mode == CameraMode::Standard {
+            if state.camera_mode == CameraMode::Standard {
                 if state.game.vm.player_controls.pov {
-                    state.controller.player_camera.zoom(zoom_amount);
-                    if let Some(ref mut player) = state.controller.player_actor {
+                    state.game.player.player_camera.zoom(zoom_amount);
+                    if let Some(ref mut player) = state.game.player.player_actor {
                         player.set_view_mode(
-                            state.controller.player_camera.mode,
+                            state.game.player.player_camera.mode,
                             &mut state.scene.meshes,
                         );
                     }
                 }
             } else {
-                state.controller.camera.zoom(zoom_amount);
+                state.camera.zoom(zoom_amount);
             }
             state.window.request_redraw();
         }
@@ -116,37 +116,37 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
 
                 // キャラクタ移動・姿勢入力の同期 (実機 DisablePlayerControls 反映)
                 let can_move = state.game.vm.player_controls.movement;
-                state.controller.key_forward = can_move
+                state.input.key_forward = can_move
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Forward);
-                state.controller.key_backward = can_move
+                state.input.key_backward = can_move
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Backward);
-                state.controller.key_left = can_move
+                state.input.key_left = can_move
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::StrafeLeft);
-                state.controller.key_right = can_move
+                state.input.key_right = can_move
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::StrafeRight);
-                state.controller.key_jump = can_move
+                state.input.key_jump = can_move
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Jump);
                 // しゃがみは移動カテゴリに加えて Sneaking カテゴリ
                 // (DisablePlayerControls 第6引数) でも遮断される。
-                state.controller.key_sneak = can_move
+                state.input.key_sneak = can_move
                     && state.game.vm.player_controls.sneaking
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Sneak);
                 // 移動が無効化されたら自動移動は即座に解除する
-                // (Controller::update は auto_move をキー状態と独立に消費するため)。
-                if !can_move && state.controller.auto_move {
-                    state.controller.auto_move = false;
+                // (PlayerController::update は auto_move をキー状態と独立に消費するため)。
+                if !can_move && state.input.auto_move {
+                    state.input.auto_move = false;
                     println!("[AutoMove] 解除 (移動操作の無効化)");
                 }
                 // 実機の走行規則: 実効走行 = 常時走行 (CapsLock, 既定 ON) XOR Shift。
@@ -154,14 +154,14 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                 let shift_down = state
                     .input_manager
                     .is_action_down(crate::input::GameAction::Run);
-                state.controller.key_run = state.controller.always_run ^ shift_down;
+                state.input.key_run = state.input.always_run ^ shift_down;
                 // 自動移動は後退入力で解除する (実機準拠)
-                if state.controller.auto_move
+                if state.input.auto_move
                     && state
                         .input_manager
                         .is_action_just_pressed(crate::input::GameAction::Backward)
                 {
-                    state.controller.auto_move = false;
+                    state.input.auto_move = false;
                     println!("[AutoMove] 解除 (後退入力)");
                 }
 
@@ -201,10 +201,10 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             crate::input::InputCommand::Game(
                                 crate::input::GameAction::AlwaysRun,
                             ) => {
-                                state.controller.always_run = !state.controller.always_run;
+                                state.input.always_run = !state.input.always_run;
                                 println!(
                                     "[AlwaysRun] 常時走行: {}",
-                                    if state.controller.always_run { "ON" } else { "OFF" }
+                                    if state.input.always_run { "ON" } else { "OFF" }
                                 );
                             }
                             crate::input::InputCommand::Game(
@@ -213,10 +213,10 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                                 // 自動移動は移動操作の一部: DisablePlayerControls で
                                 // 移動が無効化されている間はトグル自体を受け付けない。
                                 if state.game.vm.player_controls.movement {
-                                    state.controller.auto_move = !state.controller.auto_move;
+                                    state.input.auto_move = !state.input.auto_move;
                                     println!(
                                         "[AutoMove] 自動移動: {}",
-                                        if state.controller.auto_move { "ON" } else { "OFF" }
+                                        if state.input.auto_move { "ON" } else { "OFF" }
                                     );
                                 }
                             }
@@ -294,31 +294,30 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                                 crate::input::DebugAction::ResetCamera,
                             ) => {
                                 state
-                                    .controller
                                     .camera
                                     .focus(state.scene.bounds_center, state.scene.bounds_radius);
-                                state.controller.character_controller.position =
+                                state.game.player.character_controller.position =
                                     state.scene.bounds_center + glam::Vec3::new(0.0, 0.0, 64.0);
-                                state.controller.vertical_velocity = 0.0;
+                                state.game.player.vertical_velocity = 0.0;
                                 println!("カメラ・スポーン位置再フォーカス [F7]");
                             }
                             crate::input::InputCommand::Debug(
                                 crate::input::DebugAction::ToggleFreeOrbit,
                             ) => {
-                                state.controller.camera_mode = match state.controller.camera_mode {
+                                state.camera_mode = match state.camera_mode {
                                     CameraMode::Standard => {
                                         println!("\n[カメラモード] F12: フリーオービットカメラ (全体俯瞰・回転周回) に切り替えました。");
                                         println!("  左ドラッグ: 回転, 右ドラッグ: 平行移動, ホイール: ズーム, F12: 実機カメラへ復帰");
-                                        state.controller.camera.target =
-                                            state.controller.character_controller.position;
+                                        state.camera.target =
+                                            state.game.player.character_controller.position;
                                         CameraMode::FreeOrbit
                                     }
                                     CameraMode::FreeOrbit => {
                                         println!("\n[カメラモード] F12: Fallout 3 実機標準プレイヤーカメラに復帰しました。");
                                         println!("  WASD: 移動, Space: ジャンプ, Ctrl: しゃがみ, E: 調べる, F / 中クリック: 視点切替, V: V.A.T.S.");
-                                        state.controller.character_controller.position =
-                                            state.controller.initial_spawn_point;
-                                        state.controller.vertical_velocity = 0.0;
+                                        state.game.player.character_controller.position =
+                                            state.game.player.initial_spawn_point;
+                                        state.game.player.vertical_velocity = 0.0;
                                         CameraMode::Standard
                                     }
                                 };
