@@ -552,43 +552,48 @@ pub fn setup_sweet_spot(rand_u32: u32, setup: &BandSetup) -> SweetSpot {
     }
 }
 
-/// ピック移動の未確定定数の供給口 (seam)。原典は double 定数群を
-/// 読むが、その格納値は未確定のため供給側が渡す。既定値は
-/// **未証明の仮置き**であり、バイナリ値の裏付けはない。
+/// ピック移動の定数の供給口 (seam)。原典 `FUN_0065aef0` は
+/// .rdata の double 定数群を読むため、本モデルも供給側から渡す形を
+/// 保つ。既定値は Fallout3.exe v1.7.0.3 の .rdata 実測値 (2026-12-14
+/// に PE パースで読み出し、`FUN_0065aef0` の機械語が各アドレスを
+/// QWORD 演算で参照することも確認済み)。以前の既定値は未証明の
+/// 仮置きだったが、全 9 定数が実値で確定した。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PickMoveSeams {
-    /// パッドのデッドゾーン閾値 (double)。
+    /// パッドのデッドゾーン閾値 (double、`DAT_00e06648` = 7849.0。
+    /// 機械語は `fcomp` でカウント絶対値と比較する)。
     pub pad_deadzone: f64,
-    /// パッド正規化の除数 (double)。
+    /// パッド正規化の除数 (double、`DAT_00dc8dc8` = 32767.0)。
     pub pad_divisor: f64,
-    /// パッドの冪指数 (double)。
+    /// パッドの冪指数 (double、`DAT_00dc8050` = 3.0)。
     pub pad_power: f64,
-    /// パッド delta の倍率 (double)。
+    /// パッド delta の倍率 (double、`DAT_00dbeb40` = 80.0)。
     pub pad_scale: f64,
-    /// 区間の幅係数 (double、子タイル幅に掛かる)。
+    /// 区間の幅係数 (double、子タイル幅に掛かる。`DAT_00db7de8` = 0.5)。
     pub range_factor: f64,
-    /// 区間中心の基準値 (double)。
+    /// 区間中心の基準値 (double、`DAT_00dd2760` = 17.0)。
     pub seg_base: f64,
-    /// 区間中心の幅 (double)。
+    /// 区間中心の幅 (double、`DAT_00dd27a0` = 6.0)。
     pub seg_span: f64,
-    /// 区間内の停止角倍率 (double)。
+    /// 区間内の停止角倍率 (double、`DAT_00dfd2e0` = 90.0)。
     pub seg_scale: f64,
-    /// 区間外の停止角倍率 (double)。
+    /// 区間外の停止角倍率 (double、`DAT_00dd2770` = 15.0)。
     pub outer_scale: f64,
 }
 
 impl Default for PickMoveSeams {
+    /// 既定値は原典 .rdata の実測値 (各フィールドの DOC 参照)。
     fn default() -> Self {
         Self {
-            pad_deadzone: 0.0,
-            pad_divisor: 1.0,
-            pad_power: 1.0,
-            pad_scale: 1.0,
+            pad_deadzone: 7849.0,
+            pad_divisor: 32767.0,
+            pad_power: 3.0,
+            pad_scale: 80.0,
             range_factor: 0.5,
-            seg_base: 0.0,
-            seg_span: 1.0,
+            seg_base: 17.0,
+            seg_span: 6.0,
             seg_scale: 90.0,
-            outer_scale: 90.0,
+            outer_scale: 15.0,
         }
     }
 }
@@ -1194,20 +1199,29 @@ mod tests {
     }
 
     /// 停止角をピック移動で供給する (正典では停止角はピック移動の
-    /// 手続きだけが書く)。sweet_width = 0 で区間外式に落とし、
-    /// ratio から目的の停止角を作る。
-    fn supply_stop_angle(sess: &mut LockpickSession, current: f32, sweet: f32, max: f32) {
+    /// 手続きだけが書く)。区間内の式で目的の停止角を作る:
+    /// 停止角 = (1 - (中心 - seg_base) / seg_span) x seg_scale を
+    /// 逆算して中心特性を置き、距離 0 で区間内分岐へ入れる。
+    fn supply_stop_angle(sess: &mut LockpickSession, target_angle: f32) {
+        let centre = 17.0 + 6.0 * (1.0 - target_angle / 90.0);
         let input = PickMoveInput {
             pad_active: false,
             pad_count: 0,
             mouse_count: 0.0,
             frame_scale: 1.0,
             mouse_divisor: 1,
-            current_value: current,
-            max_value: max,
-            sweet_value: sweet,
-            sweet_width: 0,
-            segments: Vec::new(),
+            current_value: sess.pick_tile_value,
+            max_value: sess.tile_width,
+            sweet_value: sess.pick_tile_value,
+            sweet_width: 1,
+            segments: vec![SegmentSpan {
+                // range = 幅 x range_factor(0.5) = 0.5 が初期値の
+                // best_range (= max_value = タイル幅 1.0) 未満で、
+                // 距離 0 より大きいことが選択の条件。
+                width_trait: 1.0,
+                centre_trait: centre,
+                color: [0.0; 3],
+            }],
             base_color: [0.0; 3],
             prev_delta: 0.0,
             wrap_roll_zero: false,
@@ -1223,9 +1237,9 @@ mod tests {
         let mut sess = LockpickSession::new(&mut rng, 0.0, 0.05, &s);
         assert!((sess.sweet_spot - 0.5).abs() < 1e-6);
         sess.set_pick_position(0.5);
-        // 停止角 90 はピック移動で供給する (distance 0 / width 0 で
-        // 区間外 ratio = 1 -> 90)
-        supply_stop_angle(&mut sess, 0.5, 0.5, 1.0);
+        // 停止角 90 はピック移動で供給する (区間内の式で
+        // 中心 = 基準値 17 のとき最大角 90 になる)
+        supply_stop_angle(&mut sess, 90.0);
         assert_eq!(sess.stop_angle, 90.0);
         // 状態 2 でトルク開始 -> 状態 3 へ (このフレームは回転しない)
         let out = sess.update(&frame(0, true));
@@ -1246,8 +1260,9 @@ mod tests {
         let mut sess = LockpickSession::new(&mut rng, 0.0, 0.05, &s);
         sess.set_pick_position(0.0); // 甘い位置から遠い
         sess.set_break_divisor(Some(1.0));
-        // 停止角 45 をピック移動で供給 (ratio = 0.5 -> 45)
-        supply_stop_angle(&mut sess, 0.0, 0.5, 1.0);
+        // 停止角 45 をピック移動で供給 (区間内の式で
+        // 中心 20 のとき (1 - 3/6) x 90 = 45 になる)
+        supply_stop_angle(&mut sess, 45.0);
         assert_eq!(sess.stop_angle, 45.0);
         let _ = sess.update(&frame(0, true));
         let out = sess.update(&frame(1000, true));
@@ -1314,7 +1329,7 @@ mod tests {
         let mut rng = ScriptedRng::new(&[0x8000_0000]);
         let mut sess = LockpickSession::new(&mut rng, 0.0, 0.05, &s);
         sess.set_pick_position(0.0);
-        supply_stop_angle(&mut sess, 0.0, 0.5, 1.0);
+        supply_stop_angle(&mut sess, 45.0);
         let _ = sess.update(&frame(0, true));
         let _ = sess.update(&frame(100, true));
         assert!(sess.cylinder_deg > 0.0);
@@ -1367,6 +1382,22 @@ mod tests {
     }
 
     #[test]
+    fn pick_move_seams_defaults_are_binary_values() {
+        // 既定値は Fallout3.exe v1.7.0.3 の .rdata 実測値
+        // (FUN_0065aef0 が読む double 定数群)。
+        let s = PickMoveSeams::default();
+        assert_eq!(s.pad_deadzone, 7849.0); // DAT_00e06648
+        assert_eq!(s.pad_divisor, 32767.0); // DAT_00dc8dc8
+        assert_eq!(s.pad_power, 3.0); // DAT_00dc8050
+        assert_eq!(s.pad_scale, 80.0); // DAT_00dbeb40
+        assert_eq!(s.range_factor, 0.5); // DAT_00db7de8
+        assert_eq!(s.seg_base, 17.0); // DAT_00dd2760
+        assert_eq!(s.seg_span, 6.0); // DAT_00dd27a0
+        assert_eq!(s.seg_scale, 90.0); // DAT_00dfd2e0
+        assert_eq!(s.outer_scale, 15.0); // DAT_00dd2770
+    }
+
+    #[test]
     fn pick_move_branches() {
         let seams = PickMoveSeams::default();
         let base = PickMoveInput {
@@ -1381,7 +1412,7 @@ mod tests {
             sweet_width: 20,
             segments: vec![SegmentSpan {
                 width_trait: 40.0,
-                centre_trait: 0.5,
+                centre_trait: 20.0,
                 color: [1.0, 2.0, 3.0],
             }],
             base_color: [9.0, 9.0, 9.0],
@@ -1392,7 +1423,8 @@ mod tests {
         let r = pick_move(&base, &seams);
         assert_eq!(r.value, 60.0);
         assert_eq!(r.color, Some([1.0, 2.0, 3.0]));
-        // 停止角 = (1 - (0.5-0)/1) x 90 = 45
+        // 停止角 = (1 - (20-17)/6) x 90 = 45 (正典定数 seg_base=17,
+        // seg_span=6, seg_scale=90 による)
         assert_eq!(r.stop_angle, Some(45.0));
         // delta != 0 かつ prev_delta == 0 でクリック音
         assert!(r.click_sound);
