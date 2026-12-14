@@ -21,6 +21,21 @@ use fo3_esm::FormId;
 
 /// スクリプト組み込み関数およびコマンドの総合ディスパッチャ。
 /// 参照元: eferences/openmw/components/esm4/script.hpp
+///
+/// ディスパッチ完全性メモ (2026-12-14 再調査):
+/// - 正典 (Fallout3.exe) のコマンド/条件関数は登録テーブル経由で一意に
+///   引かれ、1 関数に複数の本体は存在しない。本ディスパッチャはモジュール
+///   順の先勝ち方式のため、同名コマンドの重複登録があると後続モジュールの
+///   実装が到達不能になる。quest.rs / state.rs については重複を棚卸しし、
+///   state.rs 側の定数スタブ重複 12 件を削除して movement.rs /
+///   ai_combat.rs / item.rs の正規実装へ到達可能にした (state.rs 冒頭参照)。
+///   残る重複は HasLoaded3D のみで、state.rs / magic.rs とも同一の
+///   定数 1.0 スタブ (未同定・シーム) のため挙動差は無い。
+/// - blk52_* モジュール群はアドレス単位の移植ユニットで execute() を
+///   持たず、名前ディスパッチには参加しない (宣言のみ)。
+/// - 未登録コマンドは Ok(None) を返し、呼び出し側 (ast_vm.rs) の
+///   フォールバックに委ねる。正典では未登録コマンドは存在しないため、
+///   None は「このモジュール群に未実装」の印である。
 pub fn dispatch(
     cmd: &str,
     args: &[Expr],
@@ -82,9 +97,14 @@ mod tests {
         // 1. Math
         assert_eq!(dispatch("iswin32", &[], None, &mut vm).unwrap(), Some(1.0));
         assert_eq!(dispatch("isps3", &[], None, &mut vm).unwrap(), Some(0.0));
+        // GetSecondsPassed は固定値ではなく VM の delta_time を返す
+        // (本体 FUN_0050ef00 はフレーム経過秒数の大域値を返す。固定 1/60 は
+        // 旧実装の発明で、2026-12-14 再調査で math.rs 側を正典準拠へ修正済み)。
+        // 既定値 (0.016) とも 1/60 とも違う値を入れて追従を確認する。
+        vm.delta_time = 0.025;
         assert_eq!(
             dispatch("getsecondspassed", &[], None, &mut vm).unwrap(),
-            Some(1.0 / 60.0)
+            Some(0.025)
         );
         dispatch(
             "setglobalvalue",
@@ -173,6 +193,12 @@ mod tests {
             dispatch("getissex", &[Expr::Number(0.0)], Some(player), &mut vm).unwrap(),
             Some(1.0)
         );
+        // GetDistance は locals の実座標から実距離を計算する
+        // (正典 FUN_0050eb80 が 2 参照間の実距離を返す。固定値 500.0 の
+        // スタブは正典に無く、再調査で actor.rs 側を実座標化済み)。
+        // 対象を (300, 400, 0) に置き、実距離が 500.0 になることを確認する。
+        vm.locals.insert("00002000.pos.x".into(), 300.0);
+        vm.locals.insert("00002000.pos.y".into(), 400.0);
         assert_eq!(
             dispatch(
                 "getdistance",

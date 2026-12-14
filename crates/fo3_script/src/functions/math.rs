@@ -5,6 +5,52 @@ use crate::parser::Expr;
 use crate::vm::{ScriptError, ScriptVm};
 use fo3_esm::FormId;
 
+/// 正典の共有乱数生成器 (0x0044a2d0 の Generator, FUN_0086c460 / FUN_0086c4b0) の再現。
+/// 初期 index は 625 で、初回生成時に種まきしてから捻る (正典どおり)。
+struct CanonRng {
+    state: [u32; 624],
+    index: usize,
+}
+
+static CANON_RNG: std::sync::Mutex<CanonRng> = std::sync::Mutex::new(CanonRng {
+    state: [0; 624],
+    index: 625,
+});
+
+fn canon_random_percent() -> u32 {
+    let mut rng = CANON_RNG.lock().unwrap();
+    if rng.index >= 624 {
+        if rng.index == 625 {
+            // 正典は GetTickCount() で種まきする。ここではシステム時刻ミリ秒で代替 (シーム)。
+            let seed = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as u32)
+                .unwrap_or(42);
+            rng.state[0] = seed;
+            for i in 1..624 {
+                rng.state[i] = rng.state[i - 1].wrapping_mul(69069);
+            }
+        }
+        // MT19937 twist (正典 FUN_0086c4b0 のループそのまま、行列は {0, 0x9908b0df})
+        for k in 0..227 {
+            let v = (rng.state[k] & 0x8000_0000) | (rng.state[k + 1] & 0x7fff_ffff);
+            rng.state[k] = rng.state[k + 397] ^ (v >> 1) ^ if v & 1 != 0 { 0x9908_b0df } else { 0 };
+        }
+        for k in 227..623 {
+            let v = (rng.state[k] & 0x8000_0000) | (rng.state[k + 1] & 0x7fff_ffff);
+            rng.state[k] =
+                rng.state[k - 227] ^ (v >> 1) ^ if v & 1 != 0 { 0x9908_b0df } else { 0 };
+        }
+        let v = (rng.state[623] & 0x8000_0000) | (rng.state[0] & 0x7fff_ffff);
+        rng.state[623] =
+            rng.state[396] ^ (v >> 1) ^ if v & 1 != 0 { 0x9908_b0df } else { 0 };
+        rng.index = 0;
+    }
+    let result = rng.state[rng.index];
+    rng.index += 1;
+    result % 100
+}
+
 pub fn execute(
     cmd: &str,
     args: &[Expr],
@@ -12,26 +58,31 @@ pub fn execute(
     vm: &mut ScriptVm,
 ) -> Result<Option<f32>, ScriptError> {
     match cmd {
-        // FUN_GetSecondsPassed = 12
-        "getsecondspassed" => {
-            // スクリプトフレーム間の経過秒数 (標準 1/60 秒)
-            Ok(Some(1.0 / 60.0))
-        }
-        // FUN_GetCurrentTime = 18
+        // GetSecondsPassed (ScriptFunction テーブル idx 12, 実行ハンドラ 0x00522eb0 →
+        // 本体 0x0050ef00): 戻り値はフレーム経過秒数の大域値 DAT_01090bac。
+        // 固定値 1/60 は原典に無い (旧実装の発明)。VM の delta_time がその対応物
+        // (vm.rs の resolve_value も getsecondspassed に delta_time を返す)。
+        "getsecondspassed" => Ok(Some(vm.delta_time)),
+        // GetCurrentTime (idx 18, 実行ハンドラ 0x00522e90 → 本体 FUN_0050f250):
+        // 本体は時刻保持オブジェクト DAT_01079f68 の FUN_006e2a90() (ゲーム内時刻) を返す。
+        // シーム: 未設定時の既定 12.0 は原典で裏付けが取れていない (GameHour GLOB の
+        // 初期値は ESM 側データであり本レーンでは未照合)。
         "getcurrenttime" => {
             let hour = vm.globals.get("gamehour").copied().unwrap_or(12.0);
             Ok(Some(hour))
         }
-        // FUN_GetRandomPercent = 77
-        "getrandompercent" => {
-            // 0〜99 の疑似乱数
-            let sec = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_millis() as u32)
-                .unwrap_or(42);
-            let percent = (sec % 100) as f32;
-            Ok(Some(percent))
-        }
+        // GetRandomPercent (idx 77, 実行ハンドラ 0x005260e0 → 本体 0x00510a50):
+        // 本体は共有生成器 (0x0044a2d0 が返す単一 Generator) の
+        // FUN_0086c4b0(100) を返す = 生成値 % 100 で 0〜99。
+        // 生成器の正典仕様 (f3blk_00860000_o2.cpp):
+        //   種まき FUN_0086c460(seed): state[0]=seed, state[i]=state[i-1]*69069
+        //   生成 FUN_0086c4b0: index>=624 で捻り (MT19937 の twist, 行列 {0, 0x9908b0df}),
+        //   テンパリング無しで state[index++] を返し、maximum で剰余。
+        //   初回 (index==625) は GetTickCount() で種まきする。
+        // 旧実装の「現在時刻ミリ秒 % 100」は原典に無い発明 (同一ミリ秒内の連続呼出が
+        // 同値になる等、生成器の挙動と異なる) のため、正典生成器へ置き換えた。
+        // シーム: 種の出所のみ GetTickCount の代替としてシステム時刻ミリ秒を使う。
+        "getrandompercent" => Ok(Some(canon_random_percent() as f32)),
         // FUN_GetGlobalValue = 74
         "getglobalvalue" => {
             if !args.is_empty() {
@@ -43,6 +94,8 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // SetGlobalValue
+        // 非正典・シーム: ScriptFunction テーブルに SetGlobalValue は存在しない
+        // (GetGlobalValue idx 74 のみ)。移植側の便宜コマンドとして残す未同定シーム。
         "setglobalvalue" => {
             if args.len() >= 2 {
                 if let Expr::Variable(ref name) = args[0] {
@@ -52,7 +105,9 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // FUN_GetDayofWeek = 170
+        // GetDayOfWeek (idx 170, 実行ハンドラ 0x00528d00 → 本体 FUN_00511ce0 →
+        // FUN_006e2b60): (unsigned)GameDaysPassed % 7。日数ソースが無い場合の
+        // 既定は 1.0 (FUN_006e2b60 のフォールバック) で、現行の unwrap_or(1.0) と一致。
         "getdayofweek" => {
             let days = vm.globals.get("gamedayspassed").copied().unwrap_or(1.0) as u32;
             let dow = (days % 7) as f32;
@@ -74,39 +129,51 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // sin [degrees]
-        // 参照元: GECK Wiki `sin`
-        // 正弦関数 (引数は度数法)
+        // Sin (idx 540, 実行ハンドラ FUN_0052ff60): 引数 = (Float, Int 任意)。
+        // 第2引数 (inverse) が 0 でない場合は逆関数: 入力を [-1,1] にクランプし
+        // asin して度数法 (×57.2957763671875) で返す。通常時は度数法→ラジアン
+        // (×0.01745329238474369) して sin。旧実装は第2引数を無視していた。
         "sin" => {
             if !args.is_empty() {
-                let deg = vm.eval_ast_expr(&args[0], subject)?;
-                return Ok(Some(deg.to_radians().sin()));
+                let val = vm.eval_ast_expr(&args[0], subject)?;
+                let inverse = args.len() >= 2 && vm.eval_ast_expr(&args[1], subject)? != 0.0;
+                if inverse {
+                    return Ok(Some(val.clamp(-1.0, 1.0).asin().to_degrees()));
+                }
+                return Ok(Some(val.to_radians().sin()));
             }
             Ok(Some(0.0))
         }
-        // cos [degrees]
-        // 参照元: GECK Wiki `cos`
-        // 余弦関数 (引数は度数法)
+        // Cos (idx 541, 実行ハンドラ FUN_00530030): Sin と同じ第2引数仕様。
+        // 逆時は acos して度数法で返す (入力は [-1,1] にクランプ)。
         "cos" => {
             if !args.is_empty() {
-                let deg = vm.eval_ast_expr(&args[0], subject)?;
-                return Ok(Some(deg.to_radians().cos()));
+                let val = vm.eval_ast_expr(&args[0], subject)?;
+                let inverse = args.len() >= 2 && vm.eval_ast_expr(&args[1], subject)? != 0.0;
+                if inverse {
+                    return Ok(Some(val.clamp(-1.0, 1.0).acos().to_degrees()));
+                }
+                return Ok(Some(val.to_radians().cos()));
             }
             Ok(Some(1.0))
         }
-        // tan [degrees]
-        // 参照元: GECK Wiki `tan`
-        // 正接関数 (引数は度数法)
+        // Tan (idx 542, 実行ハンドラ FUN_00530100): Sin と同じ第2引数仕様。
+        // 逆時は atan して度数法で返す (クランプ無し)。
         "tan" => {
             if !args.is_empty() {
-                let deg = vm.eval_ast_expr(&args[0], subject)?;
-                return Ok(Some(deg.to_radians().tan()));
+                let val = vm.eval_ast_expr(&args[0], subject)?;
+                let inverse = args.len() >= 2 && vm.eval_ast_expr(&args[1], subject)? != 0.0;
+                if inverse {
+                    return Ok(Some(val.atan().to_degrees()));
+                }
+                return Ok(Some(val.to_radians().tan()));
             }
             Ok(Some(0.0))
         }
         // asin [x]
-        // 参照元: GECK Wiki `asin`
-        // 逆正弦関数 (結果は度数法 -90〜90)
+        // 非正典・シーム: ScriptFunction テーブル (exe 0xF54B78, 568 件) に asin という
+        // 独立コマンドは存在しない。逆三角関数は Sin/Cos/Tan の第2引数で表すのが正典
+        // (FUN_0052ff60 等)。本分岐は移植側の便宜エイリアスとして残す未同定シーム。
         "asin" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
@@ -116,8 +183,8 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // acos [x]
-        // 参照元: GECK Wiki `acos`
-        // 逆余弦関数 (結果は度数法 0〜180)
+        // 非正典・シーム: asin と同じく独立コマンドとしては正典テーブルに無い。
+        // 正典の逆余弦は Cos の第2引数 (FUN_00530030)。
         "acos" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
@@ -127,8 +194,8 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // atan [x]
-        // 参照元: GECK Wiki `atan`
-        // 逆正接関数 (結果は度数法 -90〜90)
+        // 非正典・シーム: asin と同じく独立コマンドとしては正典テーブルに無い。
+        // 正典の逆正接は Tan の第2引数 (FUN_00530100)。
         "atan" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
@@ -136,19 +203,18 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // sqrt [x]
-        // 参照元: GECK Wiki `sqrt`
-        // 平方根を算出する
+        // Sqrt (idx 543, 実行ハンドラ FUN_005301a0): *result = sqrtf(value) のみ。
+        // 負数ガードは原典に無い (sqrtf(負数) = NaN が正典の結果)。
+        // 旧実装の「負数なら 0」は発明のため削除した。
         "sqrt" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
-                return Ok(Some(if val < 0.0 { 0.0 } else { val.sqrt() }));
+                return Ok(Some(val.sqrt()));
             }
             Ok(Some(0.0))
         }
         // floor [x]
-        // 参照元: GECK Wiki `floor`
-        // 指定数値以下の最大の整数を算出する
+        // 非正典・シーム: ScriptFunction テーブルに floor は存在しない (未同定シーム)。
         "floor" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
@@ -157,8 +223,7 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // ceil [x]
-        // 参照元: GECK Wiki `ceil`
-        // 指定数値以上の最小の整数を算出する
+        // 非正典・シーム: ScriptFunction テーブルに ceil は存在しない (未同定シーム)。
         "ceil" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
@@ -167,8 +232,7 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // round [x]
-        // 参照元: GECK Wiki `round`
-        // 最も近い整数に四捨五入する
+        // 非正典・シーム: ScriptFunction テーブルに round は存在しない (未同定シーム)。
         "round" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
@@ -176,19 +240,30 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // log / ln [x]
-        // 参照元: GECK Wiki `log`
-        // 自然対数を算出する
+        // Log (idx 544, 実行ハンドラ FUN_00530200): 引数 = (Float, Float 任意=底)。
+        // 底の既定値は exe データ DAT_00dd75b0 = e (2.7182817…)。
+        // 計算は logf(value)/logf(base)、底が 1 の場合のみ結果 0。定義域ガードは
+        // 原典に無い (logf(0) = -inf, logf(負数) = NaN が正典の結果)。
+        // 旧実装は底引数を無視し、val<=0 で 0 を返す発明ガードがあったため修正した。
+        // "ln" は正典テーブルに無いエイリアス (シーム): 底既定の Log と同一結果。
         "log" | "ln" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
-                return Ok(Some(if val <= 0.0 { 0.0 } else { val.ln() }));
+                let base = if args.len() >= 2 {
+                    vm.eval_ast_expr(&args[1], subject)?
+                } else {
+                    std::f32::consts::E
+                };
+                if base == 1.0 {
+                    return Ok(Some(0.0));
+                }
+                return Ok(Some(val.ln() / base.ln()));
             }
             Ok(Some(0.0))
         }
         // exp [x]
-        // 参照元: GECK Wiki `exp`
-        // ネイピア数の累乗 (e^x) を算出する
+        // 非正典・シーム: ScriptFunction テーブルに exp は存在しない (未同定シーム)。
+        // 指数は Log の逆演算としても正典には用意されていない。
         "exp" => {
             if !args.is_empty() {
                 let val = vm.eval_ast_expr(&args[0], subject)?;
@@ -196,20 +271,21 @@ pub fn execute(
             }
             Ok(Some(1.0))
         }
-        // FUN_GetDaysPassed / GetDaysPassed
-        // 参照元: GECK Wiki `GetDaysPassed`, references/openmw/components/esm4/script.hpp
-        // ゲーム開始からの経過日数を取得する
+        // GetDaysPassed
+        // 非正典・シーム: ScriptFunction テーブルに GetDaysPassed は存在しない
+        // (未同定シーム)。経過日数は GameDaysPassed GLOB を GetGlobalValue で読むのが正典経路。
         "getdayspassed" => {
             let days = vm.globals.get("gamedayspassed").copied().unwrap_or(1.0);
             Ok(Some(days))
         }
-        // FUN_IsTimePassing = 265
-        // 参照元: references/openmw/components/esm4/script.hpp:162
-        // 睡眠・待機・ファストトラベル等の時間経過処理中か判定する
+        // IsTimePassing (idx 265, 実行ハンドラ 0x0052ae70 → 本体 FUN_00512690):
+        // 本体はプレイヤー状態 DAT_0107a104 の FUN_0076c8e0() が真なら 1.0 を返す。
+        // 未同定・シーム: VM に対応する時間経過状態が無いため現状は常時 0.0 の
+        // プレースホルダ (睡眠・待機中でも 0 を返す点で正典と相違)。
         "istimepassing" => Ok(Some(0.0)),
         // GetTimeSinceActivated
-        // 参照元: GECK Wiki `GetTimeSinceActivated`
-        // 直近のアクティベートからの経過秒数を取得する
+        // 非正典・シーム: ScriptFunction テーブルに GetTimeSinceActivated は
+        // 存在しない (未同定シーム)。
         "gettimesinceactivated" => Ok(Some(0.0)),
         _ => Ok(None),
     }
@@ -288,6 +364,45 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!((log_val - 1.0).abs() < 1e-4);
+
+        // 正典照合の回帰 (2026-12-14 再調査): Sin の第2引数 = 逆関数 (FUN_0052ff60)
+        let asin_val = execute(
+            "sin",
+            &[Expr::Number(1.0), Expr::Number(1.0)],
+            None,
+            &mut vm,
+        )
+        .unwrap()
+        .unwrap();
+        assert!((asin_val - 90.0).abs() < 1e-4);
+        // Log の第2引数 = 底 (FUN_00530200): log_10(100) = 2
+        let log10_val = execute(
+            "log",
+            &[Expr::Number(100.0), Expr::Number(10.0)],
+            None,
+            &mut vm,
+        )
+        .unwrap()
+        .unwrap();
+        assert!((log10_val - 2.0).abs() < 1e-4);
+        // Sqrt は負数ガード無し (FUN_005301a0): sqrtf(負数) = NaN
+        let sqrt_neg = execute("sqrt", &[Expr::Number(-4.0)], None, &mut vm)
+            .unwrap()
+            .unwrap();
+        assert!(sqrt_neg.is_nan());
+        // GetSecondsPassed は固定値ではなく VM の delta_time (本体 FUN_0050ef00)
+        vm.delta_time = 0.05;
+        assert_eq!(
+            execute("getsecondspassed", &[], None, &mut vm).unwrap(),
+            Some(0.05)
+        );
+        // GetRandomPercent は 0〜99 (本体 FUN_00510a50)
+        for _ in 0..16 {
+            let p = execute("getrandompercent", &[], None, &mut vm)
+                .unwrap()
+                .unwrap();
+            assert!((0.0..=99.0).contains(&p) && p.fract() == 0.0);
+        }
 
         // days passed / time passing
         vm.globals.insert("gamedayspassed".into(), 5.0);

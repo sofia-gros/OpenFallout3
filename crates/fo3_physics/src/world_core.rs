@@ -1020,13 +1020,22 @@ impl WorldCore {
     }
 
     /// 重力をポートの Z-up ゲーム単位系へ変換する。
-    /// 1ゲーム単位 = 0.014 メートルとして、-9.8 m/s^2 は -700 units/s^2 になる。
+    ///
+    /// 変換係数は原典 exe の Havok→Gamebryo ベクトル変換
+    /// (FUN_00432ce0 / FUN_00434400、いずれも community match で検証済み)
+    /// が使う 6.999040126800537 (Havok 単位→ゲーム単位)。
+    /// 生成情報の重力 (0, -9.8, 0) は Havok 単位系の値であるため
+    /// (hkpWorldCinfo コンストラクタ、f3_decomp/src/f3staging/
+    /// f3blk_00900000_o2.cpp の `gravity.Set(0.0f, (-9.8f), 0.0f, 0.0f)`)、
+    /// ゲーム単位では -9.8 × 6.999040126800537 = -68.5906 units/s^2 になる。
+    /// 旧実装の「1ゲーム単位 = 0.014 メートルで割り -700」は exe 内に
+    /// 根拠のない換算だったため、この係数へ修正した (2026-12-14 再調査)。
     pub fn gravity_in_game_units(&self) -> Vec3 {
-        const METRES_PER_GAME_UNIT: f32 = 0.014;
+        const HAVOK_TO_GAME_SCALE: f32 = 6.999040126800537;
         Vec3::new(
-            self.gravity[0] / METRES_PER_GAME_UNIT,
-            self.gravity[2] / METRES_PER_GAME_UNIT,
-            self.gravity[1] / METRES_PER_GAME_UNIT,
+            self.gravity[0] * HAVOK_TO_GAME_SCALE,
+            self.gravity[2] * HAVOK_TO_GAME_SCALE,
+            self.gravity[1] * HAVOK_TO_GAME_SCALE,
         )
     }
 
@@ -2844,7 +2853,7 @@ mod tests {
         let gravity = core.gravity_in_game_units();
         assert!((gravity.x - 0.0).abs() < 1e-3);
         assert!((gravity.y - 0.0).abs() < 1e-3);
-        assert!((gravity.z - (-700.0)).abs() < 1e-3, "{}", gravity.z);
+        assert!((gravity.z - (-68.5906)).abs() < 1e-3, "{}", gravity.z);
     }
 
     #[test]

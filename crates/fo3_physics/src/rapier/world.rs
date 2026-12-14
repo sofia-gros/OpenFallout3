@@ -13,11 +13,16 @@ use rapier3d::prelude::*;
 
 /// ワールド重力の Z 成分 (ゲーム単位/s^2)。
 ///
-/// 原典のワールド生成情報コンストラクタが設定する既定値は Y-up で
-/// (0, -9.8, 0) m/s^2。本移植は Z-up・ゲーム単位系のため、単位換算
-/// (1 unit ≒ 0.014 m) を適用した -700 units/s^2 を Z 成分として使う。
+/// 原典のワールド生成情報コンストラクタが設定する既定値は Havok 単位系
+/// Y-up で (0, -9.8, 0) (hkpWorldCinfo コンストラクタ、f3_decomp/src/
+/// f3staging/f3blk_00900000_o2.cpp)。本移植は Z-up・ゲーム単位系のため、
+/// 原典 exe の Havok→Gamebryo 変換係数 6.999040126800537
+/// (FUN_00432ce0 / FUN_00434400) を適用した
+/// -9.8 × 6.999040126800537 = -68.5906 units/s^2 を Z 成分として使う。
+/// 旧値 -700.0 は「1 unit ≒ 0.014 m」での割り算による根拠のない換算
+/// だったため修正した (2026-12-14 再調査)。
 /// 物理ワールドとキャラクタコントローラーは必ずこの値を共有する。
-pub const WORLD_GRAVITY_Z: f32 = -700.0;
+pub const WORLD_GRAVITY_Z: f32 = -68.5906;
 
 /// Rapier3D 物理ワールド。
 pub struct RapierPhysicsWorld {
@@ -66,10 +71,12 @@ impl Default for RapierPhysicsWorld {
 impl RapierPhysicsWorld {
     /// 新しい物理ワールドを初期化する。
     ///
-    /// Fallout 3 の重力 (Gamebryo 単位: 1 unit $\approx 1.4$cm、重力 $g \approx -9.81$ m/s$^2 \approx -700$ units/s$^2$)
+    /// Fallout 3 の重力 (生成情報の既定 (0, -9.8, 0) Havok 単位を
+    /// 原典の変換係数 6.999040126800537 でゲーム単位へ変換した
+    /// (0, 0, -68.5906) units/s^2、`WORLD_GRAVITY_Z` 参照)
     pub fn new() -> Self {
         // 重力はワールド意味論レイヤーが保持する (生成情報の既定 (0, -9.8, 0)
-        // Y-up m/s^2 を Z-up ゲーム単位へ変換した (0, 0, -700) units/s^2)
+        // Y-up Havok 単位を Z-up ゲーム単位へ変換した (0, 0, -68.5906) units/s^2)
         let core = crate::world_core::WorldCore::new();
         let g = core.gravity_in_game_units();
         let gravity = Vector3::new(g.x, g.y, g.z);
@@ -242,7 +249,8 @@ impl RapierPhysicsWorld {
                 let entity = self.next_entity_id;
                 self.next_entity_id += 1;
                 // 質量 0 (adapter の fixed 判定と同じ基準) は固定アイランドへ
-                let is_fixed = body_data.mass <= 0.0001;
+                // (根拠は adapter 側コメント参照: 質量ちょうど 0.0 = FIXED)
+                let is_fixed = body_data.mass <= 0.0;
                 if is_fixed {
                     self.core.mark_entity_fixed(entity);
                 }
