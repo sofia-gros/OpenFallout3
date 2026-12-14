@@ -1,4 +1,4 @@
-//! ビューアーのメインアプリケーションループおよび GPU レンダリング状態。
+//! ゲームのメインアプリケーションループおよび GPU レンダリング状態。
 //!
 //! 参照元: Gamebryo 2.6 レンダリングパイプライン & winit イベントループ
 
@@ -8,10 +8,7 @@ mod render;
 mod state;
 mod update;
 
-pub use crate::ui::ViewerMode;
-
-/// `window_input.rs` などが `crate::app::AppState` としてインポートするための型エイリアス。
-pub type AppState = ViewerState;
+pub use crate::ui::PlayMode;
 
 use fo3_esm::{CellLighting, EsmMasterContext};
 use fo3_render::{
@@ -28,7 +25,7 @@ use winit::window::Window;
 use crate::hud::HudRenderer;
 use crate::input_state::InputState;
 use crate::types::CameraMode;
-use fo3_engine::types::ViewerTarget;
+use fo3_engine::types::GameTarget;
 
 /// GPU を必要としない起動データのバックグラウンド読込結果。
 pub struct PreloadedGameData {
@@ -39,31 +36,26 @@ pub struct PreloadedGameData {
 }
 
 /// 起動前のウィンドウとバックグラウンド読込を保持するアプリケーション状態。
-pub struct App {
+pub struct GameApp {
     pub data_dir: String,
-    pub target: ViewerTarget,
-    pub state: Option<ViewerState>,
+    pub target: GameTarget,
+    pub state: Option<GameSession>,
     pub loading_window: Option<Arc<Window>>,
     pub preload_receiver: Option<Receiver<PreloadedGameData>>,
     /// マウスルック用ポインタキャプチャの現在状態 (変化時のみ OS へ反映する)。
     pub cursor_captured: bool,
 }
 
-/// ビューアーのメイン実行状態および GPU リソース保持構造体。
+/// ゲームのメイン実行状態のうち提示側が保持する部分と GPU リソース。
 ///
-/// ゲーム実行状態の中核は `fo3_engine::GameState` (`game` フィールド) へ
-/// 分離した (Phase 3 Step 8)。本構造体に残るのはウィンドウ・GPU・描画
-/// 提示の状態と、型定義の移送段 (S8-2 以降) で順次 `GameState` へ編入
-/// される予定のビューアー内定義型のフィールドである。戦闘・所持品・
-/// インタラクト登録簿は S8-3 で `GameState` へ編入済み。S8-4 で旧
-/// `Controller` を解体し、プレイヤー・物理は `game.player` へ、入力
-/// 状態は `input` へ、オービットカメラとカメラモードは提示側の
-/// 本構造体へ分けた。S8-5 で loader 群とストリーミング・アニメーション
-/// 状態 (`game.streamer` / `game.stream_loader` / `game.anim`) も
-/// `GameState` へ編入した。S8-7 で UI 状態モデル・音声進行管理・
-/// キャラメイク状態遷移・現在セルも `GameState` へ編入し、本構造体に
-/// 残るビューアー内定義型は提示専用のものだけになった。
-pub struct ViewerState {
+/// ゲーム実行状態の中核は `fo3_engine::GameState` (`game` フィールド) が
+/// 担う (Phase 3 Step 8 で分離)。本構造体に残るのはウィンドウ・GPU・
+/// 入力取得・描画提示の状態だけである。旧 `Controller` の解体 (S8-4) で
+/// プレイヤー・物理は `game.player` へ、入力状態は `input` へ、
+/// オービットカメラとカメラモードは提示側の本構造体へ分けた。
+/// フレーム更新は中核の `GameState::update` が担い、本構造体は
+/// 入力スナップショットと [`fo3_engine::frame::FrameSeams`] を渡す。
+pub struct GameSession {
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
     pub device: wgpu::Device,
@@ -72,7 +64,7 @@ pub struct ViewerState {
     pub size: PhysicalSize<u32>,
     pub context: Arc<RenderContext>,
     pub camera_buffer: wgpu::Buffer,
-    pub mode: ViewerMode,
+    pub mode: PlayMode,
     pub camera_bind_group: wgpu::BindGroup,
     pub lighting_buffer: wgpu::Buffer,
     pub cell_lighting: Option<CellLighting>,

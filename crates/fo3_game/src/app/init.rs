@@ -1,4 +1,4 @@
-//! ビューアーの初期化処理 (`ViewerState::new`)。
+//! ゲームの初期化処理 (`GameSession::new`)。
 //!
 //! 参照元: Gamebryo 2.6 レンダリングパイプライン & winit イベントループ
 
@@ -15,13 +15,13 @@ use crate::hud::HudRenderer;
 use fo3_engine::inventory::PlayerInventory;
 use fo3_engine::loader::load_scene;
 use crate::types::{print_controls_guide, update_window_title};
-use fo3_engine::types::ViewerTarget;
-use crate::ui::ViewerMode;
-use super::{PreloadedGameData, ViewerState};
+use fo3_engine::types::GameTarget;
+use crate::ui::PlayMode;
+use super::{PreloadedGameData, GameSession};
 
-impl ViewerState {
+impl GameSession {
     /// 同期起動用に、起動データを読み込んでから状態を構築する。
-    pub async fn new(window: Arc<Window>, data_dir: &str, target: &ViewerTarget) -> Self {
+    pub async fn new(window: Arc<Window>, data_dir: &str, target: &GameTarget) -> Self {
         let preloaded = PreloadedGameData {
             vfs: fo3_engine::init::initialize_vfs(data_dir),
             master_context: Arc::new(fo3_engine::init::initialize_master_context(data_dir)),
@@ -33,7 +33,7 @@ impl ViewerState {
     pub async fn new_with_preloaded(
         window: Arc<Window>,
         data_dir: &str,
-        target: &ViewerTarget,
+        target: &GameTarget,
         preloaded: PreloadedGameData,
     ) -> Self {
         let size = window.inner_size();
@@ -136,7 +136,7 @@ impl ViewerState {
         let context = Arc::new(RenderContext::new(&device, wgpu::TextureFormat::Rgba16Float));
         let depth_view = RenderContext::create_depth_texture(&device, width, height);
 
-        // BSA 索引と ESM 解析は App のバックグラウンド読込で完了済みである。
+        // BSA 索引と ESM 解析は GameApp のバックグラウンド読込で完了済みである。
         let mut vfs = preloaded.vfs;
         let master_context = preloaded.master_context;
 
@@ -166,7 +166,7 @@ impl ViewerState {
         // カメラ・物理コントローラーの初期化
         let aspect = width as f32 / height as f32;
 
-        let (spawn_pos, initial_yaw) = if matches!(target, ViewerTarget::NewGame { .. }) {
+        let (spawn_pos, initial_yaw) = if matches!(target, GameTarget::NewGame { .. }) {
             // 実機 CG00PlayerStartMarker (0x00039562): Pos=[-5275.8867, -7148.175, 7542.536], Rot=[0.0, 0.0, PI]
             // マーカー座標は足元 (床面) の位置。スポーンはカプセル中心で渡すため +64。
             let marker_pos = glam::Vec3::new(-5275.8867, -7148.175, 7542.536);
@@ -340,7 +340,7 @@ impl ViewerState {
             size,
             context,
             camera_buffer,
-            mode: ViewerMode::Exploring,
+            mode: PlayMode::Exploring,
             camera_bind_group,
             lighting_buffer,
             cell_lighting: loaded.cell_lighting,
@@ -359,7 +359,7 @@ impl ViewerState {
                 markers_by_cell: loaded.markers_by_cell,
                 refrs_by_cell: loaded.refrs_by_cell,
                 screen_fade_color: [0.0, 0.0, 0.0, 1.0],
-                screen_fade_alpha: if matches!(target, ViewerTarget::NewGame { .. }) {
+                screen_fade_alpha: if matches!(target, GameTarget::NewGame { .. }) {
                     1.0
                 } else {
                     0.0
@@ -409,7 +409,7 @@ impl ViewerState {
             bink_video_bind_group: None,
         };
 
-        if let ViewerTarget::World(world_edid, _) = target {
+        if let GameTarget::World(world_edid, _) = target {
             // 初期ロード済みセルをストリーマーへ登録する。登録しないと
             // 最初のグリッド判定で全セルが二重ロードされてしまう。
             let mut streamer = fo3_engine::streamer::WorldStreamer::new(world_edid.clone(), 1);
@@ -435,8 +435,8 @@ impl ViewerState {
 
         // セル EDID の解決: ターゲット種別に応じてスクリプト登録対象のセルを決定
         let cell_edid = match target {
-            ViewerTarget::NewGame { .. } => "Vault101d",
-            ViewerTarget::Cell(edid) => edid.as_str(),
+            GameTarget::NewGame { .. } => "Vault101d",
+            GameTarget::Cell(edid) => edid.as_str(),
             _ => "",
         };
         state
@@ -459,7 +459,7 @@ impl ViewerState {
             }
         }
 
-        if let ViewerTarget::NewGame {
+        if let GameTarget::NewGame {
             intro_movie,
             start_quest,
             start_stage,

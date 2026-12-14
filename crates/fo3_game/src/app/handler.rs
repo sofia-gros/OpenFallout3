@@ -1,4 +1,4 @@
-//! winit イベントハンドラおよびアプリケーションループ (`App`)。
+//! winit イベントハンドラおよびアプリケーションループ (`GameApp`)。
 //!
 //! 参照元: Gamebryo 2.6 レンダリングパイプライン & winit イベントループ
 
@@ -11,13 +11,13 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::{CursorGrabMode, Window, WindowId};
 
 use crate::types::CameraMode;
-use super::{App, PreloadedGameData, ViewerState};
+use super::{GameApp, PreloadedGameData, GameSession};
 
-impl ApplicationHandler for App {
+impl ApplicationHandler for GameApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.state.is_none() && self.loading_window.is_none() {
             let window_attributes = Window::default_attributes()
-                .with_title("OpenFallout3 Viewer - Loading game data")
+                .with_title("OpenFallout3 - Loading game data")
                 .with_inner_size(PhysicalSize::new(1280, 720));
             let window = Arc::new(event_loop.create_window(window_attributes).unwrap());
             let (sender, receiver) = mpsc::sync_channel(1);
@@ -188,7 +188,7 @@ impl ApplicationHandler for App {
             if let Some(preloaded) = preloaded {
                 self.preload_receiver = None;
                 if let Some(window) = self.loading_window.as_ref() {
-                    let state = ViewerState::new_with_preloaded(
+                    let state = GameSession::new_with_preloaded(
                         window.clone(),
                         &self.data_dir,
                         &self.target,

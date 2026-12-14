@@ -7,7 +7,7 @@ members = [
     "crates/fo3_vfs",
     "crates/fo3_testbed",
     "crates/fo3_render",
-    "crates/fo3_viewer",
+    "crates/fo3_game",
     "crates/fo3_esm",
     "crates/fo3_physics",
     "crates/fo3_script", "crates/fo3_navigation",

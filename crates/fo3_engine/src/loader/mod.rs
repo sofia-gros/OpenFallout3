@@ -26,7 +26,7 @@ use fo3_vfs::VfsManager;
 
 use crate::interact::InteractableObject;
 use crate::interactive_anim::RefrBinding;
-use crate::types::{get_actor_part_paths, ViewerTarget};
+use crate::types::{get_actor_part_paths, GameTarget};
 
 /// ロード結果をまとめた構造体。
 ///
@@ -126,7 +126,7 @@ pub fn load_scene(
     queue: &wgpu::Queue,
     context: &RenderContext,
     data_dir: &str,
-    target: &ViewerTarget,
+    target: &GameTarget,
     vfs: &mut VfsManager,
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,
@@ -134,11 +134,11 @@ pub fn load_scene(
     physics_target: Option<&mut RapierPhysicsWorld>,
 ) -> LoadedSceneResult {
     match target {
-        ViewerTarget::Mesh(nif_path) => load_mesh_target(device, queue, context, nif_path, vfs),
-        ViewerTarget::Anim { nif_path, .. } => {
+        GameTarget::Mesh(nif_path) => load_mesh_target(device, queue, context, nif_path, vfs),
+        GameTarget::Anim { nif_path, .. } => {
             load_anim_target(device, queue, context, nif_path, vfs)
         }
-        ViewerTarget::Actor {
+        GameTarget::Actor {
             outfit_or_naked,
             kf_path,
         } => load_actor_target(
@@ -149,10 +149,10 @@ pub fn load_scene(
             kf_path,
             vfs,
         ),
-        ViewerTarget::Cell(..)
-        | ViewerTarget::World(..)
-        | ViewerTarget::WorldGrids(..)
-        | ViewerTarget::NewGame { .. } => load_cell_targets(
+        GameTarget::Cell(..)
+        | GameTarget::World(..)
+        | GameTarget::WorldGrids(..)
+        | GameTarget::NewGame { .. } => load_cell_targets(
             device,
             queue,
             context,

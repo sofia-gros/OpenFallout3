@@ -5,13 +5,13 @@
 use fo3_esm::TeleportDoor;
 
 use fo3_engine::anim::AnimState;
-use crate::app::ViewerState;
+use crate::app::GameSession;
 use fo3_engine::loader::load_scene;
 use crate::types::update_window_title;
-use fo3_engine::types::ViewerTarget;
+use fo3_engine::types::GameTarget;
 
 /// テレポートドアを通過し、接続先のセルまたはワールドスペースをロードしてシーンを置換する。
-pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
+pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
     println!(
         "  - テレポートドア起動: 遷移先ドア FormID 0x{:08X}, 出現座標: {:?}, 出現回転: {:?}",
         tp.dest_door.0, tp.dest_pos, tp.dest_rot
@@ -34,14 +34,14 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
             c.edid, c.form_id.0
         );
         if c.is_interior() || parent_world.is_none() {
-            ViewerTarget::Cell(c.edid.clone())
+            GameTarget::Cell(c.edid.clone())
         } else {
             let world = parent_world.as_ref().unwrap();
             println!(
                 "  - 所属ワールドスペースを解決: \"{}\" (FormID: 0x{:08X}, 親: {:?})",
                 world.edid, world.form_id.0, world.parent_world
             );
-            ViewerTarget::World(world.edid.clone(), c.grid)
+            GameTarget::World(world.edid.clone(), c.grid)
         }
     } else {
         // 遷移先はリンク先ドアの親セルのみで決まる (原典のテレポート
@@ -151,7 +151,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     // ストリーマー状態の再構築: ワールドへ出た場合はロード済みセルを登録し直し、
     // インテリアへ入った場合は無効化する (室内ではグリッド判定を行わない)。
     match &next_target {
-        ViewerTarget::World(world_edid, _) => {
+        GameTarget::World(world_edid, _) => {
             let mut streamer = fo3_engine::streamer::WorldStreamer::new(world_edid.clone(), 1);
             for (grid, cells) in &loaded.cells_by_grid {
                 streamer.register_grid_cells(*grid, cells);

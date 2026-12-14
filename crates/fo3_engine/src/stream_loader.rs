@@ -22,7 +22,7 @@ use fo3_esm::EsmMasterContext;
 use fo3_render::{GpuTexture, NifCache, RenderContext};
 
 use crate::loader::{prepare_cell_targets, LoadedSceneResult};
-use crate::types::ViewerTarget;
+use crate::types::GameTarget;
 
 /// ワーカーへのジョブ (1 グリッド分)。
 struct StreamJob {
@@ -65,7 +65,7 @@ impl StreamLoader {
             let mut nif_cache = NifCache::new();
             let mut texture_cache: HashMap<String, GpuTexture> = HashMap::new();
             while let Ok(job) = job_rx.recv() {
-                let target = ViewerTarget::WorldGrids(job.world_edid.clone(), vec![job.grid]);
+                let target = GameTarget::WorldGrids(job.world_edid.clone(), vec![job.grid]);
                 let prepared = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     prepare_cell_targets(
                         &device,
@@ -88,7 +88,7 @@ impl StreamLoader {
                             "[StreamLoader] 準備フェーズでパニック (world={}, grid={:?}) — 空結果で継続",
                             job.world_edid, job.grid
                         );
-                        let empty = ViewerTarget::WorldGrids(job.world_edid.clone(), vec![]);
+                        let empty = GameTarget::WorldGrids(job.world_edid.clone(), vec![]);
                         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                             prepare_cell_targets(
                                 &device,

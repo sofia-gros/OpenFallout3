@@ -1,18 +1,19 @@
 //! ゲームデータ側の共有データ構造およびユーティリティ関数。
 //!
-//! 従来は `fo3_viewer::types` に、ウィンドウタイトル設定などの提示系と
+//! 従来はビューアー側の `types` に、ウィンドウタイトル設定などの提示系と
 //! 一緒に置かれていた。Step 8 S8-5 で loader 群を本クレートへ移送するに
-//! あたり、ロード対象の指定 (`ViewerTarget`) とデータ解決用の純粋関数を
+//! あたり、ロード対象の指定 (`GameTarget`) とデータ解決用の純粋関数を
 //! 本モジュールへ分離した。提示系 (CameraMode・ウィンドウタイトル・
-//! 操作ガイド) は殻側 `fo3_viewer::types` に残る。
+//! 操作ガイド) はゲーム exe 側 (`fo3_game::types`) にある。
+//! `GameTarget` は S8-8 で旧称 `ViewerTarget` から改めた。
 //!
 //! 参照元: Gamebryo 2.6 キャラクタパーツ合成, `references/openmw/components/esm4/loadlvli.cpp`
 
 use std::collections::HashMap;
 
-/// ビューアーの表示対象。
+/// ゲームの起動・ロード対象の指定。
 #[derive(Clone, Debug)]
-pub enum ViewerTarget {
+pub enum GameTarget {
     Mesh(String),
     Cell(String),
     World(String, Option<(i32, i32)>),

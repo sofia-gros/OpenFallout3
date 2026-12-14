@@ -2,11 +2,14 @@
 //!
 //! 従来はビューアー (`fo3_viewer`) の `ViewerState` に、ウィンドウや GPU
 //! 資源などの提示状態とゲーム実行状態が混在していた。本クレートはその
-//! うちゲーム実行状態を [`GameState`] として切り出す。分離の目的は
+//! うちゲーム実行状態を [`GameState`] として切り出した。分離の目的は
 //! ビューアーを残すことではなく、ゲームに必要なものを全部エンジン側へ
-//! 取り出し、最終段で新しいゲーム exe を入り口にして `fo3_viewer` を
-//! 削除することである (2026-12-14 オーナー決定)。
+//! 取り出し、新しいゲーム exe (`fo3_game`) を入り口にすることで、
+//! S8-8 で `fo3_viewer` は削除した (2026-12-14 オーナー決定)。
 //! 分離の段取りは `~/workspace/openfallout3/STEP8-PLAN.md` を参照。
+//!
+//! 毎フレームの更新は [`GameState::update`] が担い、提示側の資源は
+//! [`frame::FrameSeams`] の列挙された継ぎ目で渡る。
 //!
 //! 本クレートは winit に依存しない。wgpu 型は `fo3_render` 経由の
 //! 列挙された継ぎ目に限る (Step 8 の完了条件)。
@@ -19,6 +22,7 @@ pub mod camera;
 pub mod chargen;
 pub mod chargen_menu;
 pub mod combat;
+pub mod frame;
 pub mod init;
 pub mod interact;
 pub mod interactive_anim;
@@ -34,8 +38,11 @@ pub mod script_setup;
 pub mod sound;
 pub mod stream_loader;
 pub mod streamer;
+pub mod streaming;
 pub mod types;
 pub mod ui;
+pub mod update;
+mod update_actors;
 #[cfg(test)]
 mod ai_tests;
 
@@ -63,8 +70,8 @@ pub use camera::F_1ST_PERSON_CAMERA_HEIGHT;
 /// `player` の型定義を移送し、旧 `Controller` を解体して
 /// プレイヤー・プレイヤーカメラ・物理ワールドを `player` フィールド
 /// (`PlayerController`) へ編入した (入力状態とオービットカメラは
-/// 殻側に残る)。残りの `fo3_viewer` 内定義型のフィールドは、
-/// 型定義そのものの移送段 (S8-5 以降) で順次ここへ編入する
+/// 殻側に残る)。残りの旧 `fo3_viewer` 内定義型のフィールドは、
+/// 型定義そのものの移送段 (S8-5 以降) で順次ここへ編入した
 /// (循環依存を避けるため)。
 ///
 /// S8-5 では `loader` 群と `streamer` / `stream_loader` / `init` /
@@ -86,7 +93,14 @@ pub use camera::F_1ST_PERSON_CAMERA_HEIGHT;
 /// 正本とするようになったため、S8-6 で殻から引数で受けていた
 /// プレイヤー名・現在セルの供給は廃止した (セッション経過だけが
 /// 殻側の引数として残る)。音声の出力 (デバイス・デコード) は
-/// 殻側に残り、`sound::SoundOutput` が継ぎ目になる。
+/// 提示側に残り、`sound::SoundOutput` が継ぎ目になる。
+///
+/// S8-8 (最終段) ではフレーム更新を [`GameState::update`] へ集約し
+/// (署名は [`frame::FrameInput`] と [`frame::FrameSeams`] のみ)、
+/// ストリーミングのマージ／アンロード手順も中核のメソッド
+/// (`merge_streamed_grid` / `unload_streamed_cells`) にした。
+/// ゲーム実行状態は全て本構造体に揃い、提示側 (`fo3_game`) に残るのは
+/// ウィンドウ・GPU・提示の状態だけである。
 pub struct GameState {
     /// スクリプト仮想マシン (クエスト・オブジェクトスクリプトの実行状態)。
     pub vm: fo3_script::ScriptVm,

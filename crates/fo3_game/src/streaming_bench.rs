@@ -1,11 +1,11 @@
 //! Threading lane (12-H) measurement bench — NOT part of the normal suite.
 //!
-//! Reproduces `ViewerState::update`'s synchronous streaming procedure
+//! Reproduces `GameSession::update`'s synchronous streaming procedure
 //! headlessly and times it: per-grid `load_scene` durations during a
 //! multi-cell walk (= how long the frame thread is blocked today), plus
 //! the initial world loads. Run with:
 //!   set FO3_LOAD_PERF=1
-//!   cargo test -p fo3_viewer --release streaming_bench -- --ignored --nocapture
+//!   cargo test -p fo3_game --release streaming_bench -- --ignored --nocapture
 //! Phase splits inside `load_scene` come from the [LOADPERF] lines that
 //! `loader::cell` prints when FO3_LOAD_PERF is set.
 //!
@@ -25,7 +25,7 @@ use fo3_vfs::VfsManager;
 use fo3_engine::init::{initialize_master_context, initialize_vfs};
 use fo3_engine::loader::load_scene;
 use fo3_engine::streamer::WorldStreamer;
-use fo3_engine::types::ViewerTarget;
+use fo3_engine::types::GameTarget;
 
 const DATA_DIR: &str = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
 const CELL: f32 = fo3_esm::LAND_REAL_SIZE;
@@ -120,7 +120,7 @@ impl BenchWorld {
             &rig.queue,
             &rig.context,
             DATA_DIR,
-            &ViewerTarget::WorldGrids(self.streamer.world_edid.clone(), vec![grid]),
+            &GameTarget::WorldGrids(self.streamer.world_edid.clone(), vec![grid]),
             &mut rig.vfs,
             &rig.master_context,
             &mut rig.nif_cache,
@@ -382,7 +382,7 @@ fn bench_threading_measurements() {
             &rig.queue,
             &rig.context,
             DATA_DIR,
-            &ViewerTarget::World("DCWorld08".to_string(), Some((17, -8))),
+            &GameTarget::World("DCWorld08".to_string(), Some((17, -8))),
             &mut rig.vfs,
             &rig.master_context,
             &mut rig.nif_cache,
@@ -405,7 +405,7 @@ fn bench_threading_measurements() {
             &rig.queue,
             &rig.context,
             DATA_DIR,
-            &ViewerTarget::World("MegatonWorld".to_string(), None),
+            &GameTarget::World("MegatonWorld".to_string(), None),
             &mut rig.vfs,
             &rig.master_context,
             &mut rig.nif_cache,

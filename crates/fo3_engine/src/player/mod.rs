@@ -5,8 +5,8 @@
 //! 視点モードに応じたカリングを制御する。
 //!
 //! S8-4 で `fo3_viewer` から移送した。アクターの組み立て
-//! (`build_player_actor`) は GPU シーン構築のため殻側
-//! (`fo3_viewer::player_build`) に残る。
+//! (`build_player_actor`) は GPU シーン構築のため本クレートの
+//! `player_build` モジュールに置く。
 //!
 //! 参照元:
 //! - `Fallout3.esm`: `0x00000007` (`PlayerRef`), `0x00000014` (`Player`)

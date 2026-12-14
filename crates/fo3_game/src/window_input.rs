@@ -5,14 +5,14 @@
 //!
 //! 参照元: `Gamebryo 2.6 NiInputSystem`, `app.rs:WindowEvent`
 
-use crate::app::{AppState, ViewerMode};
+use crate::app::{GameSession, PlayMode};
 use crate::types::CameraMode;
 use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{KeyCode, PhysicalKey};
 
 /// 一人称 ⇄ 三人称の視点切替 (F キー / マウス中ボタン共通)。
-pub fn toggle_pov(state: &mut AppState) {
+pub fn toggle_pov(state: &mut GameSession) {
     if state.game.vm.player_controls.pov {
         state.game.player.player_camera.toggle_view_mode();
         if let Some(ref mut player) = state.game.player.player_actor {
@@ -26,7 +26,7 @@ pub fn toggle_pov(state: &mut AppState) {
 }
 
 /// ウィンドウの入力イベント (マウスホイール、キーボード) をディスパッチ処理する。
-pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: &ActiveEventLoop) {
+pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, event_loop: &ActiveEventLoop) {
     match event {
         WindowEvent::MouseWheel { delta, .. } => {
             let zoom_amount = match delta {
@@ -261,7 +261,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             crate::input::InputCommand::Game(crate::input::GameAction::PipBoy) => {
                                 if state.game.vm.player_controls.pipboy {
                                     if state.mode.is_ui_active() {
-                                        state.set_viewer_mode(ViewerMode::Exploring, None);
+                                        state.set_play_mode(PlayMode::Exploring, None);
                                     } else {
                                         println!("[Pip-Boy] メニュー (Tab)");
                                     }

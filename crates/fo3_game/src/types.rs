@@ -1,13 +1,13 @@
-//! ビューアー (殻) 側の共有データ構造およびユーティリティ関数。
+//! ゲーム exe (提示側) の共有データ構造およびユーティリティ関数。
 //!
-//! ロード対象の指定 (`ViewerTarget`) とデータ解決用の純粋関数は、
+//! ロード対象の指定 (`GameTarget`) とデータ解決用の純粋関数は、
 //! Step 8 S8-5 で loader 群と一緒に `fo3_engine::types` へ移送した。
 //! 本モジュールには提示系 (カメラモード・ウィンドウタイトル・操作
 //! ガイド) のみが残る。
 //!
 //! 参照元: Gamebryo 2.6 キャラクタパーツ合成, `references/openmw/components/esm4/loadlvli.cpp`
 
-use fo3_engine::types::ViewerTarget;
+use fo3_engine::types::GameTarget;
 use winit::window::Window;
 
 /// カメラの動作モード。
@@ -20,22 +20,22 @@ pub enum CameraMode {
 }
 
 /// ウィンドウタイトルを設定する。
-pub fn update_window_title(window: &Window, target: &ViewerTarget) {
+pub fn update_window_title(window: &Window, target: &GameTarget) {
     let title = match target {
-        ViewerTarget::Mesh(path) => format!("OpenFallout3 - Mesh: {}", path),
-        ViewerTarget::Cell(edid) => format!("OpenFallout3 - Cell: {}", edid),
-        ViewerTarget::World(edid, _) => format!("OpenFallout3 - World: {}", edid),
-        ViewerTarget::WorldGrids(edid, _) => format!("OpenFallout3 - World Streaming: {}", edid),
-        ViewerTarget::Anim { nif_path, kf_path } => {
+        GameTarget::Mesh(path) => format!("OpenFallout3 - Mesh: {}", path),
+        GameTarget::Cell(edid) => format!("OpenFallout3 - Cell: {}", edid),
+        GameTarget::World(edid, _) => format!("OpenFallout3 - World: {}", edid),
+        GameTarget::WorldGrids(edid, _) => format!("OpenFallout3 - World Streaming: {}", edid),
+        GameTarget::Anim { nif_path, kf_path } => {
             format!("OpenFallout3 - Anim: {} + {}", nif_path, kf_path)
         }
-        ViewerTarget::Actor {
+        GameTarget::Actor {
             outfit_or_naked,
             kf_path,
         } => {
             format!("OpenFallout3 - Actor: {} + {}", outfit_or_naked, kf_path)
         }
-        ViewerTarget::NewGame { .. } => "OpenFallout3 - New Game (CG00: Vault 101)".to_string(),
+        GameTarget::NewGame { .. } => "OpenFallout3 - New Game (CG00: Vault 101)".to_string(),
     };
     window.set_title(&title);
 }

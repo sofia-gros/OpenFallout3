@@ -13,7 +13,7 @@ use fo3_vfs::VfsManager;
 
 use fo3_engine::init::{initialize_master_context, initialize_vfs};
 use fo3_engine::loader::load_scene;
-use fo3_engine::types::ViewerTarget;
+use fo3_engine::types::GameTarget;
 
 const DATA_DIR: &str = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
 
@@ -203,7 +203,7 @@ fn simulate_fall(
     (kcc.feet_position(), kcc.is_grounded, min_feet)
 }
 
-fn grounding_report(label: &str, target: ViewerTarget) {
+fn grounding_report(label: &str, target: GameTarget) {
     let Some(mut rig) = build_rig() else { return };
     let mut loaded = load_scene(
         &rig.device,
@@ -279,7 +279,7 @@ fn grounding_report(label: &str, target: ViewerTarget) {
 fn probe_megaton_grounding() {
     grounding_report(
         "MegatonWorld",
-        ViewerTarget::World("MegatonWorld".to_string(), None),
+        GameTarget::World("MegatonWorld".to_string(), None),
     );
 }
 
@@ -289,7 +289,7 @@ fn probe_megaton_grounding() {
 #[test]
 fn probe_megaton_streamer_cycle() {
     let Some(mut rig) = build_rig() else { return };
-    let target = ViewerTarget::World("MegatonWorld".to_string(), None);
+    let target = GameTarget::World("MegatonWorld".to_string(), None);
     let mut loaded = load_scene(
         &rig.device,
         &rig.queue,
@@ -344,14 +344,14 @@ fn probe_megaton_streamer_cycle() {
     );
 }
 
-/// Full runtime simulation of ViewerState::update's movement + streaming
+/// Full runtime simulation of GameSession::update's movement + streaming
 /// parts for the Megaton spawn (real PlayerController, real load/unload cycle),
 /// 60 simulated seconds at fixed 1/60 dt. Also audits whether the player
 /// actor's stored scene indices still point at the player after streaming.
 #[test]
 fn probe_megaton_runtime_sim() {
     let Some(mut rig) = build_rig() else { return };
-    let target = ViewerTarget::World("MegatonWorld".to_string(), None);
+    let target = GameTarget::World("MegatonWorld".to_string(), None);
     let mut loaded = load_scene(
         &rig.device,
         &rig.queue,
@@ -460,7 +460,7 @@ fn probe_megaton_runtime_sim() {
                     &rig.queue,
                     &rig.context,
                     DATA_DIR,
-                    &ViewerTarget::WorldGrids("MegatonWorld".to_string(), vec![grid]),
+                    &GameTarget::WorldGrids("MegatonWorld".to_string(), vec![grid]),
                     &mut rig.vfs,
                     &rig.master_context,
                     &mut rig.nif_cache,
@@ -557,7 +557,7 @@ fn probe_megaton_runtime_sim() {
 fn probe_dc_grounding() {
     grounding_report(
         "DCWorld08 (17,-8)",
-        ViewerTarget::World("DCWorld08".to_string(), Some((17, -8))),
+        GameTarget::World("DCWorld08".to_string(), Some((17, -8))),
     );
 }
 
@@ -571,7 +571,7 @@ fn probe_megaton_refr_census() {
     let mc = initialize_master_context(DATA_DIR);
     let mut vfs = initialize_vfs(DATA_DIR);
     let mut cache = NifCache::new();
-    let target = ViewerTarget::World("MegatonWorld".to_string(), None);
+    let target = GameTarget::World("MegatonWorld".to_string(), None);
     let (_reader, cells, _grids) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
     println!("MegatonWorld cells: {}", cells.len());
 
@@ -781,7 +781,7 @@ fn probe_texture_census_megaton() {
     let Some(mut rig) = build_rig() else { return };
     // Load the real scene first so the loader's own eprintln warnings fire
     // (visible with --nocapture) and the texture cache shows what resolved.
-    let target = ViewerTarget::World("MegatonWorld".to_string(), None);
+    let target = GameTarget::World("MegatonWorld".to_string(), None);
     let loaded = load_scene(
         &rig.device,
         &rig.queue,
@@ -859,7 +859,7 @@ fn probe_megaton_shader_classes() {
     let mc = initialize_master_context(DATA_DIR);
     let mut vfs = initialize_vfs(DATA_DIR);
     let mut cache = NifCache::new();
-    let target = ViewerTarget::World("MegatonWorld".to_string(), None);
+    let target = GameTarget::World("MegatonWorld".to_string(), None);
     let (_reader, cells, _grids) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
     let mut refrs_by_model: HashMap<String, (String, usize, bool)> = HashMap::new();
     for (_cell, refrs, _land) in &cells {
@@ -1249,7 +1249,7 @@ fn probe_megaton_volume_classes() {
     let mc = initialize_master_context(DATA_DIR);
     let mut vfs = initialize_vfs(DATA_DIR);
     let mut cache = NifCache::new();
-    let target = ViewerTarget::World("MegatonWorld".to_string(), None);
+    let target = GameTarget::World("MegatonWorld".to_string(), None);
     let (_reader, cells, _grids) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
 
     // Per-NIF walk: (source_class, layer_id) per collision object, in the same
@@ -1474,7 +1474,7 @@ fn probe_ramp_nif_dump() {
     // REFR scale of the offender instance
     let mc = initialize_master_context(DATA_DIR);
     let _ = &mc;
-    let target = ViewerTarget::World("MegatonWorld".to_string(), None);
+    let target = GameTarget::World("MegatonWorld".to_string(), None);
     let (_r, cells, _g) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
     for (_cell, refrs, _land) in &cells {
         for refr in refrs {

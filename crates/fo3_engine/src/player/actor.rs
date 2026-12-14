@@ -1,6 +1,6 @@
 //! プレイヤーアクター制御モジュール (S8-4 で `fo3_viewer` から移送)。
 //! メッシュ・スケルトンの組み立て (`build_player_actor`) は GPU シーン
-//! 構築のため殻側 (`fo3_viewer::player_build`) に残る。
+//! 構築のため本クレートの `player_build` モジュールに置く。
 //!
 //! 参照元: Gamebryo 2.6 シーングラフ & `references/openmw/components/esm4/loadnpc.cpp`
 

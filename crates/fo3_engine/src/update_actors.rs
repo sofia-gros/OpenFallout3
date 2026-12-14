@@ -1,0 +1,171 @@
+//! フレーム更新のアクター群パート (`GameState::update_actors`)
+//! (Phase 3 Step 8 S8-8 で旧ビューアーの `app/update.rs` から移送)。
+//!
+//! 開閉アニメーションの物理／描画追従、プレイヤーアクターの姿勢更新、
+//! 全 NPC アクターのアニメーションと経路移動、キャラメイク中の固定
+//! 視点カメラを担う。GPU バッファ書き込みは [`FrameSeams`] の
+//! デバイス／キュー継ぎ目経由で行う。
+//!
+//! 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従、
+//! `NiActorManager` 相当のアクター更新
+
+use fo3_esm::FormId;
+
+use crate::frame::{FrameInput, FrameSeams};
+use crate::GameState;
+
+impl GameState {
+    /// アクター群の毎フレーム更新。[`GameState::update`] から
+    /// 音声更新の後に呼ばれる (移送前の処理順序を維持)。
+    pub(crate) fn update_actors(
+        &mut self,
+        dt: f32,
+        input: &FrameInput,
+        seams: &mut FrameSeams<'_>,
+    ) {
+        // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
+        // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従
+        for (_form_id, animator) in self.animators.iter_mut() {
+            if animator.is_animating() {
+                animator.update(dt);
+                let part_transforms = animator.compute_part_transforms();
+                for (mesh_indices, rigid_bodies, world_mat, pos, rot) in part_transforms {
+                    // 1. 可動パーツの物理剛体の位置・回転を同期
+                    for rb in rigid_bodies {
+                        self.player
+                            .physics_world
+                            .set_rigid_body_transform(*rb, pos, rot);
+                    }
+                    // 2. 可動パーツの GPU 描画メッシュのワールド行列を同期
+                    let model_mat = world_mat.to_cols_array_2d();
+                    for &mesh_idx in mesh_indices {
+                        if let Some(mesh) = seams.scene.meshes.get(mesh_idx) {
+                            seams.queue.write_buffer(
+                                &mesh.model_uniform_buffer,
+                                0,
+                                bytemuck::cast_slice(&[model_mat]),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        // プレイヤーアクター (三人称・一人称) の姿勢・位置・ロコモーション・GPUスキニング更新
+        if let Some(ref mut player) = self.player.player_actor {
+            let feet_pos = self.player.character_controller.feet_position();
+            let cam_yaw = self.player.player_camera.yaw;
+            let is_moving = input.player.forward
+                || input.player.backward
+                || input.player.left
+                || input.player.right;
+            let fwd = glam::Vec3::new(cam_yaw.cos(), cam_yaw.sin(), 0.0).normalize();
+            let rgt = glam::Vec3::new(cam_yaw.sin(), -cam_yaw.cos(), 0.0).normalize();
+            let mut m_dir = glam::Vec3::ZERO;
+            if input.player.forward {
+                m_dir += fwd;
+            }
+            if input.player.backward {
+                m_dir -= fwd;
+            }
+            if input.player.right {
+                m_dir += rgt;
+            }
+            if input.player.left {
+                m_dir -= rgt;
+            }
+            let move_opt = if is_moving {
+                Some(m_dir.normalize())
+            } else {
+                None
+            };
+
+            let cam_pitch = self.player.player_camera.pitch;
+            let cam_eye = self.player.player_camera.current_eye;
+            player.update(
+                dt,
+                feet_pos,
+                cam_yaw,
+                cam_pitch,
+                cam_eye,
+                is_moving,
+                move_opt,
+                seams.device,
+                seams.queue,
+                &mut seams.scene.actors,
+                &mut seams.scene.meshes,
+            );
+        }
+
+        // 単体 Anim / Actor モード時のスキニング・アニメーション更新
+        self.anim
+            .update(dt, seams.device, seams.queue, seams.scene);
+
+        // 全 NPC アクターのアニメーション・ボーン姿勢・メッシュ更新と NavPath に沿った移動。
+        // このループが全アクターの唯一の更新箇所である。前段で同じ actor.update を
+        // 呼ぶと CPU スキニングと GPU バッファ書き込みを一フレームに二重実行する。
+        let walk_speed = 60.0; // 簡易的な歩行速度 (units/sec)
+
+        for actor in &mut seams.scene.actors {
+            if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
+                if let Some(path) = &ai_state.current_path {
+                    if ai_state.path_target_index < path.points.len() {
+                        let target_pos = path.points[ai_state.path_target_index];
+                        let current_pos = actor.world_transform.translation;
+                        let dir = target_pos - current_pos;
+                        let dist = dir.length();
+
+                        if dist < 10.0 {
+                            ai_state.path_target_index += 1;
+                        } else {
+                            let move_dist = (walk_speed * dt).min(dist);
+                            let move_dir = dir / dist;
+                            actor.world_transform.translation += move_dir * move_dist;
+                            // Yaw (Z軸回転) を進行方向に向ける
+                            // The original heading for travel direction d is
+                            // theta = atan2(d.x, d.y), facing (sin, cos). A
+                            // +Y-forward model under rotation_z(a) faces
+                            // (-sin a, cos a), so a = atan2(d.y, d.x) - PI/2.
+                            let yaw = move_dir.y.atan2(move_dir.x)
+                                - std::f32::consts::FRAC_PI_2;
+                            actor.world_transform.rotation = glam::Mat3::from_rotation_z(yaw);
+                        }
+                    } else {
+                        ai_state.current_path = None;
+                    }
+                }
+            }
+
+            actor.update(dt, seams.device, seams.queue, &mut seams.scene.meshes);
+            // KF アニメーション完了時、OnAnimationEnd を 1 回だけ発行する
+            // 参照元: `references/openmw/apps/openmw/mwlua/engineevents.hpp:63` (OnAnimationEnded)
+            if let Some(ref mut player) = actor.anim_player {
+                if player.is_finished() && !player.end_dispatched {
+                    player.end_dispatched = true;
+                    self.dispatcher
+                        .push_event(fo3_script::GameEvent::OnAnimationEnd {
+                            actor: fo3_esm::types::FormId(actor.form_id),
+                        });
+                }
+            }
+        }
+
+        // キャラクター作成・拘束中の固定視点カメラ (SetInCharGen 1 かつ Looking 無効時)
+        // 固定するのは視点回転 (Looking) が無効な間だけ。CG01 のように
+        // Looking のみ有効化された区間では視点移動が可能でなければならない
+        // (実スクリプト: `EnablePlayerControls 0 0 0 0 1 ; enable looking`)。
+        // 全体可否 (player_controls_enabled) で判定すると Looking 単独有効の
+        // 区間でも毎フレーム固定値へ上書きされてしまうため、カテゴリ別
+        // フラグ player_controls.looking を参照する。
+        if self.vm.in_chargen && !self.vm.player_controls.looking {
+            let feet = self.player.character_controller.feet_position();
+            let eye = feet + glam::Vec3::new(0.0, 0.0, 22.0);
+            self.player.player_camera.current_eye = eye;
+            self.player.player_camera.yaw = -2.15;
+            self.player.player_camera.pitch = 0.52;
+            seams.camera.override_eye = Some(eye);
+            seams.camera.yaw = -2.15;
+            seams.camera.pitch = 0.52;
+        }
+    }
+}

@@ -3,7 +3,7 @@
 //! 参照元: Gamebryo 2.6 `NiControllerSequence::Update` → `NiSkinInstance::Update`
 //! 参照元: `knowledge/actor_and_skin_mesh.md` (セクション 4.4: スケルトン分離とボーン名マッピング)
 
-use crate::types::{get_actor_part_paths, ViewerTarget};
+use crate::types::{get_actor_part_paths, GameTarget};
 use fo3_esm::FormId;
 use fo3_nif::NifFile;
 use fo3_render::{AnimationClip, AnimationPlayer, SkeletonPose};
@@ -31,8 +31,8 @@ pub struct AnimState {
 
 impl AnimState {
     /// ターゲットに応じたアニメーション初期状態を構築する。
-    pub fn new(target: &ViewerTarget, vfs: &mut VfsManager) -> Self {
-        if let ViewerTarget::Actor {
+    pub fn new(target: &GameTarget, vfs: &mut VfsManager) -> Self {
+        if let GameTarget::Actor {
             outfit_or_naked,
             kf_path,
         } = target
@@ -113,7 +113,7 @@ impl AnimState {
                 anim_bone_world_map: bone_world_map,
                 anim_bone_name_world_map: bone_name_world_map,
             }
-        } else if let ViewerTarget::Anim { nif_path, kf_path } = target {
+        } else if let GameTarget::Anim { nif_path, kf_path } = target {
             use fo3_render::recompute_bone_world_maps_with_pose;
 
             // 1. KF ファイル読み込み
@@ -344,7 +344,7 @@ mod tests {
             "skeleton.nif 自体は外部スケルトン不要"
         );
 
-        let target = ViewerTarget::Anim {
+        let target = GameTarget::Anim {
             nif_path: r"meshes\characters\_male\upperbody.nif".to_string(),
             kf_path: r"meshes\characters\_male\idleanims\ttnpchappysubtlelistena.kf".to_string(),
         };

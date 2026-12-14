@@ -3,7 +3,7 @@
 //! S8-4 で `fo3_viewer::controller::Controller` を解体して移送した。
 //! 旧 `Controller` は入力状態・オービットカメラ (提示) ・プレイヤー・
 //! 物理ワールドが同居する混在バンドルだったため、次の形に分けた:
-//! - 入力状態は殻側 (`fo3_viewer::input_state::InputState`) が保持し、
+//! - 入力状態は提示側 (`fo3_game::input_state::InputState`) が保持し、
 //!   毎フレーム [`PlayerInput`] スナップショットとして本構造体へ渡す。
 //! - オービットカメラとカメラモードは殻側の提示状態に残る。本構造体の
 //!   更新後に殻が `player_camera` から視点同期を行う。

@@ -21,7 +21,7 @@ use fo3_render::{GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderSc
 use fo3_vfs::VfsManager;
 
 use crate::interact::{InteractableKind, InteractableObject};
-use crate::types::{is_editor_marker_or_effect, ViewerTarget};
+use crate::types::{is_editor_marker_or_effect, GameTarget};
 use super::actor::{
     build_scene_actors, try_resolve_actor, try_resolve_creature, CellCreatureSpawn, CellNpcSpawn,
 };
@@ -48,7 +48,7 @@ pub fn prepare_cell_targets(
     queue: &wgpu::Queue,
     context: &RenderContext,
     data_dir: &str,
-    target: &ViewerTarget,
+    target: &GameTarget,
     vfs: &mut VfsManager,
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,
@@ -684,7 +684,7 @@ pub fn load_cell_targets(
     queue: &wgpu::Queue,
     context: &RenderContext,
     data_dir: &str,
-    target: &ViewerTarget,
+    target: &GameTarget,
     vfs: &mut VfsManager,
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,

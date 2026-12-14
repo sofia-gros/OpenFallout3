@@ -18,10 +18,11 @@
 | **`fo3_physics`** | Havok コリジョン変換 (`bhk*`)、Rapier 3D 物理、キャラクタコントローラ | `fo3_nif`, `rapier3d` |
 | **`fo3_render`** | wgpu レンダリングパイプライン (PBR, スキニング, アニメーションKF, UI XML) | `wgpu`, `fo3_nif` |
 | **`fo3_script`** | GECK スクリプト構文解析 (AST), VM, イベントディスパッチ, 条件式 (`CTDA`) 評価 | `fo3_esm` |
-| **`fo3_save`** | FO3SAVEGAME (`.fos`) セーブ/ロード (原典 `BGSSaveLoadGame` 再構成。ヘッダ/クエスト/スクリプト変数/プレイヤー配置 (グローバルデータ タイプ 1) の往復は `fo3_viewer` 接続済み、ACHR/REFR 系変更レコードは未接続) | `fo3_esm`, `fo3_script` |
-| **`fo3_combat`** | 原典 `Fallout3.exe` 準拠の戦闘・ダメージ計算・V.A.T.S. モデル (命中ダメージ解決は `fo3_viewer` 接続済み、V.A.T.S. は未接続) | `fo3_esm` |
-| **`fo3_ui`** | ロックピック/ハッキング/売買/INI/XInput 挙動モデル (一部 `fo3_viewer` 接続済み) | `fo3_esm`, `fo3_bsa`, `fo3_vfs` |
-| **`fo3_viewer`** | 実機 Fallout 3 ゲーム実行エンジン (メインループ, 統合ロード, UI, 音声, カメラ) | 全クレート統合 |
+| **`fo3_save`** | FO3SAVEGAME (`.fos`) セーブ/ロード (原典 `BGSSaveLoadGame` 再構成。ヘッダ/クエスト/スクリプト変数/プレイヤー配置 (グローバルデータ タイプ 1) の往復は `fo3_game` 接続済み、ACHR/REFR 系変更レコードは未接続) | `fo3_esm`, `fo3_script` |
+| **`fo3_combat`** | 原典 `Fallout3.exe` 準拠の戦闘・ダメージ計算・V.A.T.S. モデル (命中ダメージ解決は `fo3_game` 接続済み、V.A.T.S. は未接続) | `fo3_esm` |
+| **`fo3_ui`** | ロックピック/ハッキング/売買/INI/XInput 挙動モデル (一部 `fo3_game` 接続済み) | `fo3_esm`, `fo3_bsa`, `fo3_vfs` |
+| **`fo3_engine`** | ゲーム実行状態の中核ライブラリ (`GameState` とフレーム更新 `GameState::update`、統合ロード、AI、戦闘接続、UI 状態モデル、音声進行。winit 依存なし) | `fo3_esm`, `fo3_script`, `fo3_render`, `fo3_physics` 他 |
+| **`fo3_game`** | ゲーム exe 本体 (入り口・ウィンドウ・入力取得・描画・HUD・Bink・音声出力の提示部)。旧 `fo3_viewer` は S8-8 で削除し、本クレートが後継 | `fo3_engine` 経由で全クレート統合 |
 | **`fo3_testbed`** | メッシュ単体検証・スタンドアロン表示用テストバイナリ | `fo3_render`, `fo3_vfs` |
 
 ---
@@ -55,36 +56,50 @@
 - `src/quest.rs`: `QuestManager`（クエストステージ遷移、目的ログ管理）
 - `src/functions/*.rs`: 組み込み命令の実装 (`actor.rs`, `dialogue.rs`, `movement.rs`, `state.rs` 等)
 
-### `crates/fo3_viewer` (ゲーム実行ランタイム)
-- `src/main.rs`: コマンドライン引数解析・実行モード分岐
-- `src/app/mod.rs`: `ViewerState` 定義およびサブモジュール再エクスポート
-- `src/app/init.rs`: GPU デバイス・サーフェス・シーン初期化 (`ViewerState::new`)
-- `src/app/state.rs`: セルスクリプト登録、ウィンドウリサイズ、RTT/UI バインド
-- `src/app/update.rs`: 毎フレームの物理・スクリプト・アニメーション・カメラ更新ループ
-- `src/app/render.rs`: 3D シーン、HUD、全画面フェード、2D UI 描画パス
-- `src/app/handler.rs`: winit `ApplicationHandler` イベントループディスパッチ
+### `crates/fo3_engine` (ゲーム実行状態の中核)
+- `src/lib.rs`: `GameState` 定義 (スクリプト VM・マスターデータ・AI・戦闘・所持品・プレイヤー・ストリーミング・音声進行など実行状態の全て)
+- `src/frame.rs`: フレーム更新の継ぎ目定義 (`FrameInput` 入力スナップショット、`FrameSeams` 提示側リソース群、`MovieOutput` トレイト、`sync_orbit_camera_from_player`)
+- `src/update.rs`: `GameState::update` — フレーム更新本体 (プレイヤー模擬→Bink→テレポート→パッケージ→ストリーミング→AI→音声→アクター→スクリプト評価→通知)。署名に winit/wgpu 型を含めない
+- `src/update_actors.rs`: アクター群のフレーム更新 (アニメーター追随・プレイヤー/ NPC アクター更新・キャラメイク固定カメラ)
+- `src/streaming.rs`: `GameState::merge_streamed_grid` / `unload_streamed_cells` (ストリーミングのマージ／アンロード手順本体)
+- `src/types.rs`: `GameTarget` (起動・ロード対象の指定。旧称 `ViewerTarget`)
+- `src/init.rs`: マスターコンテキスト・VFS の初期化
 - `src/loader/mod.rs`: `load_scene` エントリポイントおよび `LoadedSceneResult` 定義
 - `src/loader/finder.rs`: ESM からのターゲットセル・近傍セル・ワールドスペースのセル探索
 - `src/loader/cell.rs`: セル内配置メッシュ (REFR)・光源収集および GPU シーン初期化
 - `src/loader/actor.rs`: セル内配置アクター (ACHR/NPC_) の解決、装備・髪型・FaceGen・スケルトン生成
 - `src/loader/interactable.rs`: ドア・コンテナ・アイテム等の `InteractableObject` 判定
 - `src/loader/physics.rs`: セル内地形 (LAND) コライダーおよび REFR 物理剛体・可動部バインディング構築
-- `src/streamer.rs`: ワールドセル (WRLD) のグリッド差分ストリーミング
+- `src/streamer.rs` / `src/stream_loader.rs`: ワールドセル (WRLD) のグリッド差分ストリーミングと背景ロード
+- `src/ai.rs` / `src/actor_state.rs`: アクターの AI パッケージ評価・移動ターゲット計算とアクター状態
 - `src/action/mod.rs`: アクションディスパッチエントリポイントおよび再エクスポート
-- `src/action/interact.rs`: フォーカス中オブジェクトに対するインタラクトアクション (`E` キー)
-- `src/action/attack.rs`: フォーカス中アクターに対する攻撃アクション (`Use` / 左クリック)
-- `src/combat.rs`: `fo3_combat` 接続 (GMST 設定・AV 適応・部位蓄積・解決結果の subject 反映)
-- `src/save.rs`: `fo3_save` 接続 (ヘッダメタ組み立て・`.fos` 書き出し/復元・F5/F9 クイックセーブ経路・プレイヤー配置 (`PlayerPlacement`) の往復。配置のランタイム適用は `src/app/state.rs` 側で位置のみ、セル切替は未接続)
-- `src/action/door.rs`: ワールド・セル遷移ドア (XTEL) によるシーン切り替え
+- `src/action/interact.rs`: フォーカス中オブジェクトに対するインタラクトアクション
+- `src/action/attack.rs`: フォーカス中アクターに対する攻撃アクション
 - `src/action/teleport.rs`: スクリプト要求によるテレポート移動 (MovetoMarker 等)
 - `src/action/package.rs`: アクターの AI パッケージ評価・アイドリングアニメーション解決
 - `src/action/playgroup.rs`: スクリプト要求による PlayGroup アニメーション再生ディスパッチ
-- `src/ai.rs`: アクターの AI パッケージ評価・移動ターゲット計算
+- `src/combat.rs`: `fo3_combat` 接続 (GMST 設定・AV 適応・部位蓄積・解決結果の subject 反映)
+- `src/save.rs` / `src/save_state.rs` / `src/script_setup.rs`: `fo3_save` 接続 (ヘッダメタ組み立て・`.fos` 書き出し/復元・クイックセーブ経路・プレイヤー配置の往復) とセーブ／ロードのランタイム適用、セルスクリプト登録
 - `src/player/mod.rs`: プレイヤーアクター制御およびロコモーション状態マシンの再エクスポート
 - `src/player/locomotion.rs`: ロコモーション状態マシン (`LocomotionStateMachine`, `LocomotionState`)
-- `src/player/actor.rs`: プレイヤーアクター実体 (`PlayerActor`, `build_player_actor`)、1人称/3人称メッシュ管理
-- `src/camera.rs`: 1人称/3人称カメラ、壁めり込み防止コリジョン
-- `src/audio.rs`: `SoundEngine` (BGM, 効果音, 実機ダイアログ `DIAL/INFO` 音声・字幕同期)
+- `src/player/actor.rs` / `src/player_build.rs`: プレイヤーアクター実体 (`PlayerActor`) と組み立て (`build_player_actor`)、1人称/3人称メッシュ管理
+- `src/player/controller.rs`: プレイヤー移動シミュレーション (`PlayerController`、物理ワールド所有)
+- `src/camera.rs`: 1人称/3人称カメラモデル、壁めり込み防止コリジョン
+- `src/anim.rs`: アニメーション再生・スキニング更新の状態 (`AnimState`)
+- `src/ui/mod.rs`: 会話・ターミナル・ロックピック・ハッキングの UI 状態モデル (描画は `fo3_game` 側)
+- `src/chargen.rs` / `src/chargen_menu.rs`: キャラメイクの状態遷移モデル
+- `src/sound.rs` / `src/music.rs` / `src/radio.rs`: 音声の進行管理 (字幕・台詞キュー・音楽・ラジオ)。出力は `SoundOutput` トレイトが継ぎ目で、実装は `fo3_game::audio`
+
+### `crates/fo3_game` (ゲーム exe 本体・提示部)
+- `src/main.rs`: ゲーム exe の入り口 (コマンドライン引数解析・実行モード分岐: newgame/cell/world/anim/actor/mesh)
+- `src/app/mod.rs`: `GameSession` 定義 (ウィンドウ・GPU・入力・提示の状態と `GameState` の所有) およびサブモジュール再エクスポート
+- `src/app/init.rs`: GPU デバイス・サーフェス・シーン初期化 (`GameSession::new_with_preloaded`)
+- `src/app/state.rs`: ウィンドウリサイズ、RTT/UI バインド (`unbind_ui_bindings`)
+- `src/app/update.rs`: 薄い殻 — 入力取得 (キーボード/ゲームパッド) を `FrameInput` にまとめ、`FrameSeams` を組んで `GameState::update` を呼ぶ。Bink 出力は `MovieOutput` 実装 (`BinkMovieOutput`) で接続
+- `src/app/render.rs`: 3D シーン、HUD、全画面フェード、2D UI 描画パス (カメラ／ライティング Uniform 書き込みを含む)
+- `src/app/handler.rs`: winit `ApplicationHandler` イベントループディスパッチ (`GameApp`)
+- `src/action/door.rs`: ワールド・セル遷移ドア (XTEL) によるシーン切り替え
+- `src/audio.rs`: `SoundOutput` の実装 (rodio によるデバイス出力・デコード)
 - `src/bink_player.rs`: Bink 動画 (`.bik`) の ffmpeg パイプ再生 (30fps 固定タイマー制御)
 - `src/hud/mod.rs`: `HudRenderer` 定義およびサブモジュール再エクスポート
 - `src/hud/types.rs`: HUD 定数 (`HUD_PHOSPHOR_COLOR`, 呼吸パルス) および頂点・Uniform 定義
@@ -92,12 +107,14 @@
 - `src/hud/crosshair.rs`: 実機クロスヘア・呼吸パルスグローおよび基本矩形スプライト描画
 - `src/hud/video.rs`: Bink 動画フレームのテクスチャ全画面描画
 - `src/hud/overlay.rs`: 会話ダイアログ・レトロ CRT ターミナル画面オーバーレイ描画
-- `src/ui/dialog/mod.rs`: NPC ダイアログ UI 再エクスポート
-- `src/ui/dialog/state.rs`: ダイアログ選択肢・フェーズ状態管理
-- `src/ui/dialog/render.rs`: ダイアログウィンドウ・トピック描画
-- `src/ui/hacking.rs`: 施錠ターミナルのハッキング画面（fo3_ui モデル接続、辞書は実データから構築）
-- `src/chargen_menu.rs`: キャラメイク・名前入力・性別選択ダイアログ UI
-- `src/window_input.rs`: winit キーボード・マウス入力ディスパッチ
+- `src/ui/mod.rs`: `PlayMode` (画面状態) と UI 描画の再エクスポート
+- `src/ui/dialog/`: NPC ダイアログ UI の描画 (状態モデルは `fo3_engine::ui`)
+- `src/ui/hacking.rs` / `src/ui/terminal.rs` / `src/ui/lockpick.rs`: ハッキング・ターミナル・ロックピック画面の描画
+- `src/chargen_menu.rs`: キャラメイク・名前入力・性別選択ダイアログの描画
+- `src/pipboy.rs`: Pip-Boy 画面の描画
+- `src/input.rs` / `src/input_state.rs` / `src/gamepad.rs` / `src/window_input.rs`: 入力取得 (キーボード・マウス・XInput ゲームパッド) と `PlayerInput` スナップショット化
+- `src/types.rs`: 提示系の共有データ構造 (カメラモード・ウィンドウタイトル・操作ガイド)
+- `src/streaming_tests.rs` / `src/streaming_bench.rs` / `src/playercam_probe.rs`: 実データ検証用テストモジュール (ストリーミング所有権・ベンチ・プレイヤーカメラ検証)
 
 ### `crates/fo3_combat` / `crates/fo3_ui` / `crates/fo3_save` (原典挙動モデル群)
 - `fo3_combat/src/lib.rs`: 紙面ダメージ・期待ダメージ・V.A.T.S. 命中率・AI 戦闘処理 (`reatk_*` / `wv_b13`)

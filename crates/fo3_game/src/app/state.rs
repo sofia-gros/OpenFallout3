@@ -1,4 +1,4 @@
-//! ビューアーの状態管理・UIバインド (`ViewerState`)。
+//! ゲームの状態管理・UIバインド (`GameSession`)。
 //!
 //! セルスクリプト登録とセーブ／ロードのランタイム適用は Step 8
 //! S8-6 で `fo3_engine` へ移送した (`fo3_engine::script_setup` /
@@ -10,13 +10,33 @@
 //!
 //! 参照元: Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp`
 
-use fo3_render::RenderContext;
+use fo3_render::{RenderContext, RenderScene};
 use winit::dpi::PhysicalSize;
 
-use crate::ui::ViewerMode;
-use super::ViewerState;
+use crate::ui::PlayMode;
+use super::GameSession;
 
-impl ViewerState {
+/// RTT バインドを全て解除し、各メッシュの元のテクスチャバインドを復元する。
+///
+/// 中核のストリーミングアンロードからも `FrameSeams::unbind_ui`
+/// コールバック経由で呼ばれる (バインドは生のメッシュインデックスを
+/// 持つため、シーン除去前に解除する必要がある)。
+pub fn unbind_ui_bindings(
+    scene: &mut RenderScene,
+    bindings: &mut Vec<(usize, wgpu::BindGroup)>,
+) {
+    for (mesh_idx, old_bind_group) in bindings.drain(..) {
+        if let Some(mesh) = scene.meshes.get_mut(mesh_idx) {
+            mesh.texture_bind_group = old_bind_group;
+            println!(
+                "メッシュ (Index: {}) の元のテクスチャを復元しました",
+                mesh_idx
+            );
+        }
+    }
+}
+
+impl GameSession {
     /// フォーカス中オブジェクトに対するインタラクトアクション (`E` キー) を実行。
     /// ドア (`XTEL`) の場合は遷移先セルを解決してロードしテレポートを行う。
     /// 作動本体は中核 (`fo3_engine::action::perform_interact`) が担い、
@@ -35,7 +55,7 @@ impl ViewerState {
 
     /// 中核のフォーカス作動から戻った遷移要求を適用する。
     /// 適用方法は移送前の直接操作と同一に保つ: 会話はモードへの
-    /// 直接代入、それ以外は `set_viewer_mode` (RTT バインド連動)。
+    /// 直接代入、それ以外は `set_play_mode` (RTT バインド連動)。
     fn apply_interact_request(&mut self, request: fo3_engine::action::InteractRequest) {
         use fo3_engine::action::InteractRequest;
         match request {
@@ -44,16 +64,16 @@ impl ViewerState {
                 crate::action::handle_door_transition(self, &tp);
             }
             InteractRequest::OpenDialog(state) => {
-                self.mode = ViewerMode::Dialog(state);
+                self.mode = PlayMode::Dialog(state);
             }
             InteractRequest::OpenTerminal { state, form_id } => {
-                self.set_viewer_mode(ViewerMode::Terminal(state), Some(form_id));
+                self.set_play_mode(PlayMode::Terminal(state), Some(form_id));
             }
             InteractRequest::OpenLockpick(state) => {
-                self.set_viewer_mode(ViewerMode::Lockpick(state), None);
+                self.set_play_mode(PlayMode::Lockpick(state), None);
             }
             InteractRequest::OpenHacking { state, form_id } => {
-                self.set_viewer_mode(ViewerMode::Hacking(state), Some(form_id));
+                self.set_play_mode(PlayMode::Hacking(state), Some(form_id));
             }
         }
     }
@@ -168,18 +188,10 @@ impl ViewerState {
     }
 
     pub fn unbind_ui(&mut self) {
-        for (mesh_idx, old_bind_group) in self.active_rtt_bindings.drain(..) {
-            if let Some(mesh) = self.scene.meshes.get_mut(mesh_idx) {
-                mesh.texture_bind_group = old_bind_group;
-                println!(
-                    "メッシュ (Index: {}) の元のテクスチャを復元しました",
-                    mesh_idx
-                );
-            }
-        }
+        unbind_ui_bindings(&mut self.scene, &mut self.active_rtt_bindings);
     }
 
-    pub fn set_viewer_mode(&mut self, mode: ViewerMode, form_id: Option<u32>) {
+    pub fn set_play_mode(&mut self, mode: PlayMode, form_id: Option<u32>) {
         self.mode = mode;
         if self.mode.is_ui_active() {
             if let Some(fid) = form_id {

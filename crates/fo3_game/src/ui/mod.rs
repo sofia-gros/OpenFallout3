@@ -1,4 +1,4 @@
-//! # UI (ユーザーインターフェース) サブシステム (殻側)
+//! # UI (ユーザーインターフェース) サブシステム (提示側)
 //!
 //! Fallout 3 実機アセットおよび Gamebryo 2.6 アーキテクチャに準拠した UI 状態マシン。
 //!
@@ -21,9 +21,9 @@ pub use fo3_engine::ui::hacking::HackingUiState;
 pub use fo3_engine::ui::lockpick::LockpickUiState;
 pub use fo3_engine::ui::terminal::{TerminalScreen, TerminalState};
 
-/// ビューアの実行モード。
+/// ゲームの実行モード (画面状態)。
 #[derive(Clone, Debug)]
-pub enum ViewerMode {
+pub enum PlayMode {
     /// 通常探索モード（一人称・三人称歩行、物理コリジョン、自由視点移動）
     Exploring,
     /// NPC 会話ダイアログモード（カメラ固定、UI 表示、トピック選択）
@@ -36,16 +36,16 @@ pub enum ViewerMode {
     Hacking(HackingUiState),
 }
 
-impl Default for ViewerMode {
+impl Default for PlayMode {
     fn default() -> Self {
         Self::Exploring
     }
 }
 
-impl ViewerMode {
+impl PlayMode {
     /// 現在のモードが通常探索モード以外（UI表示中）か判定。
     pub fn is_ui_active(&self) -> bool {
-        !matches!(self, ViewerMode::Exploring)
+        !matches!(self, PlayMode::Exploring)
     }
 
     /// UI 表示中のキー入力を処理する。UI によって消費された場合は true を返す。
@@ -64,8 +64,8 @@ impl ViewerMode {
         vm: &mut fo3_script::ScriptVm,
     ) -> bool {
         match self {
-            ViewerMode::Exploring => false,
-            ViewerMode::Dialog(ref mut state) => {
+            PlayMode::Exploring => false,
+            PlayMode::Dialog(ref mut state) => {
                 use winit::keyboard::KeyCode;
                 match key {
                     KeyCode::KeyW | KeyCode::ArrowUp => {
@@ -78,20 +78,20 @@ impl ViewerMode {
                     }
                     KeyCode::KeyE | KeyCode::Enter | KeyCode::Space => {
                         if state.advance_with_vm(vm) {
-                            *self = ViewerMode::Exploring;
+                            *self = PlayMode::Exploring;
                             println!("[会話UI] 会話を終了しました。");
                         }
                         true
                     }
                     KeyCode::KeyT | KeyCode::Escape => {
-                        *self = ViewerMode::Exploring;
+                        *self = PlayMode::Exploring;
                         println!("[会話UI] 会話を終了しました。");
                         true
                     }
                     _ => true, // UI 開いている間は他の操作を吸収
                 }
             }
-            ViewerMode::Terminal(ref mut state) => {
+            PlayMode::Terminal(ref mut state) => {
                 use winit::keyboard::KeyCode;
                 match key {
                     KeyCode::KeyW | KeyCode::ArrowUp => {
@@ -105,7 +105,7 @@ impl ViewerMode {
                     KeyCode::KeyE | KeyCode::Enter => {
                         state.confirm_selection_with_vm(vm);
                         if state.is_closed {
-                            *self = ViewerMode::Exploring;
+                            *self = PlayMode::Exploring;
                             println!("[ターミナルUI] ログアウトしました。");
                         }
                         true
@@ -113,7 +113,7 @@ impl ViewerMode {
                     KeyCode::KeyT | KeyCode::Escape => {
                         state.back();
                         if state.is_closed {
-                            *self = ViewerMode::Exploring;
+                            *self = PlayMode::Exploring;
                             println!("[ターミナルUI] ログアウトしました。");
                         }
                         true
@@ -121,7 +121,7 @@ impl ViewerMode {
                     _ => true, // UI 開いている間は他の操作を吸収
                 }
             }
-            ViewerMode::Lockpick(ref mut state) => {
+            PlayMode::Lockpick(ref mut state) => {
                 use winit::keyboard::KeyCode;
                 // 全キー入力でフレーム tick を進める (従来の handle_key の挙動)
                 state.note_key_frame();
@@ -134,11 +134,11 @@ impl ViewerMode {
                     _ => {}
                 }
                 if state.is_closed {
-                    *self = ViewerMode::Exploring;
+                    *self = PlayMode::Exploring;
                 }
                 true
             }
-            ViewerMode::Hacking(ref mut state) => {
+            PlayMode::Hacking(ref mut state) => {
                 use winit::keyboard::KeyCode;
                 match key {
                     KeyCode::KeyW | KeyCode::ArrowUp => state.select_up(),
@@ -149,7 +149,7 @@ impl ViewerMode {
                     _ => {}
                 }
                 if state.is_closed {
-                    *self = ViewerMode::Exploring;
+                    *self = PlayMode::Exploring;
                 }
                 true
             }
@@ -165,17 +165,17 @@ impl ViewerMode {
         height: f32,
     ) {
         match self {
-            ViewerMode::Exploring => {}
-            ViewerMode::Dialog(ref state) => {
+            PlayMode::Exploring => {}
+            PlayMode::Dialog(ref state) => {
                 dialog::render_to_batch(state, batch, font, width, height);
             }
-            ViewerMode::Terminal(ref state) => {
+            PlayMode::Terminal(ref state) => {
                 terminal::render_to_batch(state, batch, font, width, height);
             }
-            ViewerMode::Lockpick(ref state) => {
+            PlayMode::Lockpick(ref state) => {
                 lockpick::render_to_batch(state, batch, font, width, height);
             }
-            ViewerMode::Hacking(ref state) => {
+            PlayMode::Hacking(ref state) => {
                 hacking::render_to_batch(state, batch, font, width, height);
             }
         }

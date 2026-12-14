@@ -10,7 +10,7 @@
 //! (Step 8 S8-7) に合わせて本クレートへ移送した。殻への遷移要求は
 //! [`InteractRequest`] で返す。ドア遷移の実処理
 //! (`handle_door_transition`) はシーン再構築への結合が残るため、
-//! `fo3_viewer` 側の `action` モジュールに残置する。
+//! `fo3_game` 側の `action` モジュールに残置する。
 //!
 //! 参照元:
 //! - Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp:103-127`

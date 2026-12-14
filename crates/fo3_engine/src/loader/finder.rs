@@ -8,7 +8,7 @@ use std::path::Path;
 
 use fo3_esm::{CellRecord, EsmReader, LandRecord, RefrRecord};
 
-use crate::types::ViewerTarget;
+use crate::types::GameTarget;
 
 /// ターゲット指定に基づき ESM から対象セル群および近傍セル・LAND を探索・抽出する。
 ///
@@ -17,7 +17,7 @@ use crate::types::ViewerTarget;
 /// 範囲内の全グリッドへ帰属させる (WorldStreamer の参照数管理と対)。
 pub fn find_cells_for_target(
     data_dir: &str,
-    target: &ViewerTarget,
+    target: &GameTarget,
 ) -> (
     EsmReader<BufReader<File>>,
     Vec<(CellRecord, Vec<RefrRecord>, Option<LandRecord>)>,
@@ -29,21 +29,21 @@ pub fn find_cells_for_target(
     let mut cells_by_grid: Vec<((i32, i32), Vec<u32>)> = Vec::new();
 
     let cells: Vec<(CellRecord, Vec<RefrRecord>, Option<LandRecord>)> = match target {
-        ViewerTarget::NewGame { .. } => {
+        GameTarget::NewGame { .. } => {
             println!("ESM からニューゲーム初期セル \"Vault101d\" を検索中...");
             esm_reader
                 .find_cell_and_neighbors("Vault101d", 0)
                 .expect("find Vault101d")
                 .unwrap_or_default()
         }
-        ViewerTarget::Cell(cell_edid) => {
+        GameTarget::Cell(cell_edid) => {
             println!("ESM からセル \"{}\" および近傍セルを検索中...", cell_edid);
             esm_reader
                 .find_cell_and_neighbors(cell_edid, 1)
                 .expect("Failed to find cell and neighbors")
                 .unwrap_or_else(|| panic!("セル \"{}\" が見つかりませんでした", cell_edid))
         }
-        ViewerTarget::World(world_edid, grid_opt) => {
+        GameTarget::World(world_edid, grid_opt) => {
             println!("ESM からワールド \"{}\" を検索中...", world_edid);
             let (world_rec, group_start, group_end) = esm_reader
                 .find_world_by_edid(world_edid)
@@ -95,7 +95,7 @@ pub fn find_cells_for_target(
             }
             cells
         }
-        ViewerTarget::WorldGrids(world_edid, grids) => {
+        GameTarget::WorldGrids(world_edid, grids) => {
             let (_, group_start, group_end) = esm_reader
                 .find_world_by_edid(world_edid)
                 .expect("Failed to search world")

@@ -56,10 +56,10 @@ To run the viewer:
 
 ```bash
 # Open the Megaton world space
-cargo run --release -p fo3_viewer -- world "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonWorld"
+cargo run --release -p fo3_game -- world "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonWorld"
 
 # Open Moriarty's Saloon (an interior cell)
-cargo run --release -p fo3_viewer -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
+cargo run --release -p fo3_game -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
 ```
 
 The workspace has a full test suite (3,028 tests).

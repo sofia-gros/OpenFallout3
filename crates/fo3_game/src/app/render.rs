@@ -1,17 +1,64 @@
-//! ビューアーのフレーム描画パイプライン (`ViewerState::render`)。
+//! ゲームのフレーム描画パイプライン (`GameSession::render`)。
 //!
 //! 参照元: Gamebryo 2.6 レンダリングパイプライン & wgpu パス
 
-use crate::ui::ViewerMode;
-use super::ViewerState;
+use fo3_render::{LightingUniform, PlacedPointLight};
 
-impl ViewerState {
+use crate::ui::PlayMode;
+use super::GameSession;
+
+impl GameSession {
     /// 3D シーン、コリジョン、HUD、全画面フェード、2D UI、字幕、メッセージボックスの描画を行う。
     pub fn render(&mut self) -> Result<(), wgpu::SurfaceError> {
         let output = self.surface.get_current_texture()?;
         let view = output
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
+
+        // カメラ／ライティング Uniform の書き込み (S8-8 で更新本体から
+        // 描画側へ移した。消費するのは本メソッドのシャドウ／メインパス
+        // のみで、フレーム内の値は更新後の提示状態から決まる)。
+        let uniform = self.camera.build_uniform();
+        self.queue
+            .write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
+
+        let mut current_lighting = self.cell_lighting.clone();
+        if !self.enable_fog {
+            if let Some(ref mut cl) = current_lighting {
+                cl.fog_far = 0.0;
+            }
+        }
+
+        let mut lights = self.placed_lights.clone();
+        // Phase 10c: NIF 内蔵ライトも合成する (セル単位で出し入れ済み)
+        lights.extend(self.scene.nif_lights.iter().copied());
+        if self.headlight {
+            lights.push(PlacedPointLight {
+                position: self.camera.eye_position(),
+                radius: self.camera.distance * 2.0 + 2000.0,
+                color: [1.0, 0.98, 0.95],
+                falloff: 1.0,
+                cell_id: None,
+            });
+        }
+
+        let light_uniform = LightingUniform::from_cell_lighting_with_focus(
+            current_lighting.as_ref(),
+            &lights,
+            self.camera.eye_position(),
+            Some(self.camera.target),
+        );
+        self.queue.write_buffer(
+            &self.lighting_buffer,
+            0,
+            bytemuck::cast_slice(&[light_uniform]),
+        );
+        // Phase 10c: シャドウマップ用に現在の指向性光方向を保持する
+        self.dir_light_dir = glam::Vec3::new(
+            light_uniform.dir_light_dir[0],
+            light_uniform.dir_light_dir[1],
+            light_uniform.dir_light_dir[2],
+        );
 
         // Phase 10c: パーティクル更新 + ビルボード/LOD フェード更新
         let frame_dt = self.last_frame.elapsed().as_secs_f32().min(0.1);
@@ -103,7 +150,7 @@ impl ViewerState {
 
             // Fallout 3 実機 HUD / UI オーバーレイ描画
             let elapsed = self.start_time.elapsed().as_secs_f32();
-            if matches!(self.mode, ViewerMode::Exploring) && self.game.screen_fade_alpha < 0.99 {
+            if matches!(self.mode, PlayMode::Exploring) && self.game.screen_fade_alpha < 0.99 {
                 self.hud.render_crosshair(
                     &mut render_pass,
                     &self.queue,

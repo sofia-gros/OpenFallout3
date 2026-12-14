@@ -1,0 +1,399 @@
+//! 毎フレームの更新本体 (`GameState::update`) (Phase 3 Step 8 S8-8 で
+//! 旧ビューアーの `app/update.rs` から移送)。
+//!
+//! 処理順序は移送前と同一に保つ: プレイヤーシミュレーション→
+//! ムービー要求の消化→テレポート／パッケージ要求の消化→
+//! ストリーミング差分→AI→音声→アクター更新→スクリプト GameMode→
+//! イメージスペース→インタラクト判定。
+//!
+//! 提示側の仕事 (入力取得・ゲームパッドポーリング・GPU Uniform 書き込み・
+//! 描画) はゲーム exe 側に残り、本メソッドへは [`FrameInput`] と
+//! [`FrameSeams`] で渡る。
+//!
+//! 参照元: Gamebryo 2.6 `NiAVObject::Update` / レンダリングパイプライン & スクリプト駆動
+
+use fo3_esm::FormId;
+
+use crate::frame::{sync_orbit_camera_from_player, FrameInput, FrameSeams};
+use crate::interact::{
+    find_focused_by_raycast, find_focused_interactable, F_ACTIVATE_PICK_LENGTH,
+};
+use crate::types::GameTarget;
+use crate::GameState;
+
+impl GameState {
+    /// 毎フレームのワールド状態、物理、スクリプト、アニメーション、カメラの更新を行う。
+    ///
+    /// 署名に winit／wgpu 型は含めない (GPU 資源は [`FrameSeams`] の
+    /// 列挙された継ぎ目として `fo3_render` 経由で渡る)。
+    pub fn update(&mut self, input: &FrameInput, seams: &mut FrameSeams<'_>) {
+        // 入力スナップショットで移動シミュレーションを進める。
+        // 実機標準モードでは描画用オービットカメラへ視点を同期し、
+        // フリーオービット中はシミュレーションを止めてフレーム時刻だけ進める。
+        let dt = if input.simulate_player {
+            let dt = self.player.update(&input.player);
+            sync_orbit_camera_from_player(self, seams.camera);
+            dt
+        } else {
+            seams.camera.override_eye = None;
+            self.player.advance_clock()
+        };
+
+        self.frame_count += 1;
+        if self.frame_count <= 5 || self.frame_count % 30 == 0 {
+            println!(
+                "[ENGINE:HEARTBEAT] Frame {} (dt: {:.3}s, bink: {})",
+                self.frame_count,
+                dt,
+                seams.movie.movie_playing()
+            );
+        }
+
+        // 0. スクリプトからの動画再生要求の消化
+        // playBink コマンドはファイル名のみを渡すため、data_dir/Video/ パスに解決する。
+        // 参照元: Fallout 3 実機 `playBink "1 year later.bik"` — Data/Video/ フォルダ基準
+        // 別ウィンドウは生成せず、ゲームウィンドウ内テクスチャとして描画する。
+        // 再生資源の所有は提示側 (`MovieOutput`) にある。
+        while !self.vm.play_bink_queue.is_empty() {
+            let bink_name = self.vm.play_bink_queue.remove(0);
+            let bink_path = if std::path::Path::new(&bink_name).is_absolute() {
+                bink_name.clone()
+            } else {
+                std::path::Path::new(&self.data_dir)
+                    .join("Video")
+                    .join(&bink_name)
+                    .to_string_lossy()
+                    .to_string()
+            };
+            seams.movie.start_movie(&bink_path);
+        }
+
+        // 再生中の Bink ムービーの次フレームを取得 (終了したら提示側で破棄)
+        seams.movie.advance_movie();
+
+        // ムービー再生中はゲームワールドのシミュレーションを進めない。
+        // 旧 play_bink_video (ffplay 外部ウィンドウ・ブロッキング) と同等の
+        // 「動画再生中はゲーム進行を停止」する動作を維持する。
+        if seams.movie.movie_playing() {
+            return;
+        }
+
+        // 0.1 スクリプトからのテレポート移動要求 (MoveTo) の消化
+        // プレイヤー分は配置要求として戻り、PlayerController への適用は
+        // ここで行う (S8-3 の継ぎ目、適用先は S8-4 で移設)。
+        {
+            let mut player_teleports = Vec::new();
+            crate::action::process_teleport_requests(
+                self,
+                seams.scene,
+                &mut player_teleports,
+            );
+            for tp in player_teleports {
+                let pos = tp.position;
+                // マーカー座標は足元 (床面) の位置。カプセル中心は +64。
+                self.player.character_controller.position =
+                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
+                self.player.initial_spawn_point =
+                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
+                self.player.player_camera.current_eye =
+                    pos + glam::Vec3::new(0.0, 0.0, 60.0);
+                // The original sets the heading directly from the marker
+                // Rot.z; the port camera yaw is psi = PI/2 - theta.
+                let dest_yaw = std::f32::consts::FRAC_PI_2 - tp.rotation.z;
+                self.player.player_camera.yaw = dest_yaw;
+                seams.camera.yaw = dest_yaw;
+                if let Some(ref mut player) = self.player.player_actor {
+                    player.position = pos;
+                }
+                println!(
+                    "[MoveTo] プレイヤーをマーカー \"{}\" (pos={:?}) へテレポート完了",
+                    tp.marker, pos
+                );
+            }
+        }
+
+        // 0.2 スクリプトからの AI パッケージ操作要求 (AddScriptPackage / evp) を処理
+        // シーンとプレイヤーの三人称アクターインデックスを明示引数で渡す
+        // (S8-3 の継ぎ目)。
+        {
+            let player_actor_index = self
+                .player
+                .player_actor
+                .as_ref()
+                .map(|p| p.third_person_actor_idx);
+            crate::action::process_package_requests(
+                self,
+                seams.scene,
+                player_actor_index,
+            );
+        }
+        crate::action::process_playgroup_requests(self, seams.scene);
+
+        // 0.2.5 差分ロード (WorldStreaming) の処理
+        // プレイヤーの現在位置からグリッドを再計算し、ロード／アンロード対象を検出する。
+        // 所有権は WorldStreamer の参照数管理に従う: 複数グリッドから参照される
+        // 共有セル (グリッド座標を持たないパーシステントセル等) は、最後の参照が
+        // 外れるまで破棄しない。
+        let mut load_grids: Vec<(i32, i32)> = Vec::new();
+        let mut unload_cells: Vec<u32> = Vec::new();
+        if let Some(streamer) = &mut self.streamer {
+            let player_pos = seams.camera.target;
+            if let Some((to_load, to_unload)) = streamer.check_update(player_pos) {
+                println!(
+                    "[WorldStreamer] ストリーミング更新 (ロード: {} グリッド, アンロード: {} グリッド)",
+                    to_load.len(),
+                    to_unload.len()
+                );
+                for g in &to_unload {
+                    unload_cells.extend(streamer.unregister_grid(g));
+                }
+                load_grids = to_load;
+            }
+        }
+
+        // アンロードの実行 (手順本体は `unload_streamed_cells`)。
+        if !unload_cells.is_empty() {
+            self.unload_streamed_cells(
+                seams.scene,
+                &unload_cells,
+                seams.placed_lights,
+                seams.unbind_ui,
+            );
+        }
+
+        // ロードの実行: 原典 (ExteriorCellLoaderTask / 出荷 INI の
+        // [BackgroundLoad] bBackgroundCellLoads=1) と同様、屋外セルの準備は
+        // ワーカースレッドへ委譲し、フレームを止めない (Phase 12-H)。
+        // ローダーが無い状態では従来どおり同期ロードする。
+        if self.streamer.is_some() && self.stream_loader.is_none() {
+            self.stream_loader = Some(crate::stream_loader::StreamLoader::spawn(
+                seams.device.clone(),
+                seams.queue.clone(),
+                seams.render_context.clone(),
+                self.data_dir.clone(),
+                self.master_context.clone(),
+            ));
+        }
+        if self.stream_loader.is_some() {
+            let world_edid = self.streamer.as_ref().map(|s| s.world_edid.clone());
+            if let (Some(loader), Some(world_edid)) = (&mut self.stream_loader, world_edid) {
+                for grid in &load_grids {
+                    loader.request(&world_edid, *grid);
+                }
+            }
+        } else {
+            for grid in load_grids {
+                let world_edid = match &self.streamer {
+                    Some(s) => s.world_edid.clone(),
+                    None => break,
+                };
+                // 差分ロードは既ロードセル分も共有物理ワールドへ再登録する。
+                // ロード前のレジストリ長を控え、マージ時に追加分だけを巻き戻す。
+                let registry_before = self.player.physics_world.cell_registry_lengths();
+                let loaded = crate::loader::load_scene(
+                    seams.device,
+                    seams.queue,
+                    seams.render_context,
+                    &self.data_dir,
+                    &GameTarget::WorldGrids(world_edid, vec![grid]),
+                    &mut self.vfs,
+                    &self.master_context,
+                    seams.nif_cache,
+                    seams.texture_cache,
+                    Some(&mut self.player.physics_world),
+                );
+                self.merge_streamed_grid(
+                    seams.scene,
+                    grid,
+                    loaded,
+                    &registry_before,
+                    seams.placed_lights,
+                    seams.image_space,
+                );
+            }
+        }
+
+        // バックグラウンドロードの完了取り込み (非ブロッキング)。現在の
+        // ワールドと一致し、今も対象範囲内にあるグリッドだけをマージする。
+        // 範囲外になったグリッドの結果は破棄され、再入場時に再要求される。
+        if self.stream_loader.is_some() {
+            let done = self.stream_loader.as_mut().unwrap().poll();
+            for item in done {
+                let still_wanted = match &self.streamer {
+                    Some(s) => s.world_edid == item.world_edid && s.wants_grid(item.grid),
+                    None => false,
+                };
+                if still_wanted {
+                    let registry_before =
+                        self.player.physics_world.cell_registry_lengths();
+                    self.merge_streamed_grid(
+                        seams.scene,
+                        item.grid,
+                        item.result,
+                        &registry_before,
+                        seams.placed_lights,
+                        seams.image_space,
+                    );
+                }
+            }
+        }
+
+        // AI Package Evaluator を更新
+        let mut actor_positions = std::collections::HashMap::new();
+        for actor in &seams.scene.actors {
+            actor_positions.insert(FormId(actor.form_id), actor.world_transform.translation);
+        }
+        self.ai.update(
+            &mut self.vm,
+            &self.master_context,
+            &self.nav_graph,
+            &actor_positions,
+        );
+
+        // アクティブパッケージの Idle をアクターへ適用する
+        // (パッケージ評価だけではアニメーションが割り当てられず、
+        //  NPC がバインドポーズのままになるため)
+        crate::action::apply_active_package_idles(self, seams.scene);
+
+        // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
+        self.vm.chargen_menu_active = self.chargen_menu.is_active();
+        self.sound_engine.update(
+            dt,
+            &mut self.vm,
+            &self.master_context,
+            &mut self.vfs,
+            &mut *seams.sound_output,
+        );
+
+        // 0.3b ラジオ放送 (Phase 11b: DIAL type 7) → 音楽 (MUSC) の順で更新。
+        // ラジオ再生中は原典同様 BGM を止めるため、音楽へは radio_playing を渡す。
+        self.radio_manager.update(
+            dt,
+            &self.master_context,
+            &mut self.sound_engine,
+            &mut self.vm,
+            &mut self.vfs,
+            &mut *seams.sound_output,
+        );
+        let in_combat = self
+            .vm
+            .locals
+            .iter()
+            .any(|(k, v)| k.ends_with(".in_combat") && *v != 0.0);
+        let music_input = crate::music::MusicInput {
+            // 屋外ストリーミング中は現在セルレコードを保持しないため
+            // 文脈デフォルト (Explore) に委ねる。内装では current_cell を使う。
+            cell: if self.streamer.is_some() {
+                None
+            } else {
+                self.current_cell.as_ref()
+            },
+            in_combat,
+            radio_playing: self.radio_manager.is_playing(),
+        };
+        self.music_manager.update(
+            dt,
+            &music_input,
+            &self.master_context,
+            &mut *seams.sound_output,
+            &mut self.vfs,
+        );
+
+        // 0.4 キャラクター作成イベント (GetPlayerName / ShowRaceMenu) のポーリング
+        self.chargen_menu.poll_events(&mut self.vm);
+
+        // アクター群の更新 (開閉アニメーション追従・プレイヤーアクター・
+        // NPC アクター・キャラメイク固定カメラ)。本体は `update_actors`。
+        self.update_actors(dt, input, seams);
+
+        // 毎フレームごとのスクリプト評価 (GameMode 駆動)
+        self.vm.delta_time = dt;
+
+        let events: Vec<_> = self.vm.pending_events.drain(..).collect();
+        for ev in events {
+            self.dispatcher.push_event(ev);
+        }
+        let var_updates: Vec<_> = self.vm.pending_var_updates.drain(..).collect();
+        for (form_id, var_name, value) in var_updates {
+            if let Some(instance) = self.dispatcher.get_instance_mut(form_id) {
+                instance.local_vars.insert(var_name.clone(), value as f64);
+            }
+        }
+
+        self.dispatcher
+            .push_event(fo3_script::GameEvent::GameMode);
+        let _ = self.dispatcher.process_queue(&mut self.vm);
+
+        // 画面エフェクト (Image Space Modifier) — Phase 10c でレコード駆動化。
+        // VM の active_imods (EDID) を IMAD レコードへ解決し、
+        // ImageSpaceState のスタックで持続時間を評価する。フェード/ティント/
+        // ブラーの適用はポストチェーン (提示側の合成) が行う。
+        {
+            let active_names: Vec<String> = self.vm.active_imods.clone();
+            seams.image_space.active.retain(|a| {
+                active_names
+                    .iter()
+                    .any(|n| a.record.edid.eq_ignore_ascii_case(n))
+            });
+            for name in &active_names {
+                let already = seams
+                    .image_space
+                    .active
+                    .iter()
+                    .any(|a| a.record.edid.eq_ignore_ascii_case(name));
+                if !already {
+                    if let Some(rec) = self
+                        .master_context
+                        .imad_edid_map
+                        .get(&name.to_ascii_uppercase())
+                        .and_then(|fid| self.master_context.imad_map.get(fid))
+                    {
+                        seams.image_space.push_imad(rec.clone());
+                    }
+                }
+            }
+            seams.image_space.update(dt);
+            // 旧フェード矩形は NewGame イントロの初期暗転専用として減衰のみ残す
+            if self.screen_fade_alpha > 0.0 {
+                self.screen_fade_alpha = (self.screen_fade_alpha - dt * 1.0).max(0.0);
+            }
+        }
+
+        // クエスト通知の出力
+        for notif in self.vm.quest_manager.notifications.drain(..) {
+            println!("[HUD通知] {}", notif);
+        }
+
+        // プレイヤー正面の視線レイキャスト & オブジェクト検知
+        // 参照元: Gamebryo 2.6 NiPick, FO3 実機インタラクト判定 (GMST fActivatePickLength = 180.0)
+        let eye = seams.camera.eye_position();
+        let forward = seams.camera.forward_vector();
+        let prev_focus = self.focused_interactable.as_ref().map(|o| o.form_id);
+
+        // 1. 画面中央（クロスヘア）からの物理レイキャストによる精密判定
+        let ray_hit = self.player.physics_world.cast_ray_interaction(
+            eye,
+            forward,
+            F_ACTIVATE_PICK_LENGTH,
+        );
+        let mut new_focus = find_focused_by_raycast(ray_hit, &self.interactables).cloned();
+
+        // 2. コライダーを持たない一部アイテム/NPCに対する幾何フォールバック (手前に遮蔽壁がない場合のみ)
+        if new_focus.is_none() && ray_hit.is_none() {
+            new_focus = find_focused_interactable(
+                eye,
+                forward,
+                &self.interactables,
+                F_ACTIVATE_PICK_LENGTH,
+            )
+            .cloned();
+        }
+
+        if let Some(ref focused) = new_focus {
+            if prev_focus != Some(focused.form_id) {
+                println!("[インタラクト検知] {}", focused.prompt_text());
+            }
+        }
+        self.focused_interactable = new_focus;
+    }
+}

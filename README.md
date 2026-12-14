@@ -56,10 +56,10 @@ cargo build --release
 
 ```bash
 # メガトンのワールドスペースを開く
-cargo run --release -p fo3_viewer -- world "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonWorld"
+cargo run --release -p fo3_game -- world "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonWorld"
 
 # モリアティの酒場（室内セル）を開く
-cargo run --release -p fo3_viewer -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
+cargo run --release -p fo3_game -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
 ```
 
 テストは全ワークスペース分が用意されています（3,028件）。
