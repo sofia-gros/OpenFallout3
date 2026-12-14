@@ -438,7 +438,9 @@ impl ViewerState {
             ViewerTarget::Cell(edid) => edid.as_str(),
             _ => "",
         };
-        state.setup_scripts_for_cell(cell_edid);
+        state
+            .game
+            .setup_scripts_for_cell(cell_edid, &state.scene.actors);
 
         let interactables = state.game.interactables.clone();
         for obj in interactables {

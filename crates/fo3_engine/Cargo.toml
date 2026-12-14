@@ -10,6 +10,7 @@ fo3_vfs = { path = "../fo3_vfs" }
 fo3_script = { path = "../fo3_script" }
 fo3_navigation = { path = "../fo3_navigation" }
 fo3_combat = { path = "../fo3_combat" }
+fo3_save = { path = "../fo3_save" }
 fo3_nif = { path = "../fo3_nif" }
 fo3_physics = { path = "../fo3_physics" }
 fo3_render = { path = "../fo3_render" }

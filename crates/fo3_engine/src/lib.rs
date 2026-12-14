@@ -24,6 +24,9 @@ pub mod inventory;
 pub mod loader;
 pub mod player;
 pub mod player_build;
+pub mod save;
+pub mod save_state;
+pub mod script_setup;
 pub mod stream_loader;
 pub mod streamer;
 pub mod types;
@@ -62,6 +65,12 @@ pub use camera::F_1ST_PERSON_CAMERA_HEIGHT;
 /// `anim` / `player_build` / `types` (データ側) の型定義を本クレート
 /// へ移送し、`anim` / `streamer` / `stream_loader` フィールドを
 /// ここへ編入した。
+///
+/// S8-6 では新規フィールドの編入はなく、`save` (セーブ形式接続) と
+/// `save_state` (セーブ／ロードのランタイム適用)、`script_setup`
+/// (セルスクリプト登録) を本クレートへ移送した。いずれも対象状態は
+/// 既存の `GameState` フィールドに揃っており、殻側からはプレイヤー名・
+/// 現在セル・セッション経過と、シーンのアクター列だけを引数で渡す。
 pub struct GameState {
     /// スクリプト仮想マシン (クエスト・オブジェクトスクリプトの実行状態)。
     pub vm: fo3_script::ScriptVm,

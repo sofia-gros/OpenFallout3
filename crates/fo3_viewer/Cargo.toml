@@ -15,7 +15,6 @@ fo3_script = { path = "../fo3_script" }
 fo3_navigation = { path = "../fo3_navigation" }
 fo3_ui = { path = "../fo3_ui" }
 fo3_combat = { path = "../fo3_combat" }
-fo3_save = { path = "../fo3_save" }
 fo3_engine = { path = "../fo3_engine" }
 glam = { workspace = true }
 wgpu = { workspace = true }
