@@ -695,8 +695,14 @@ impl ViewerState {
             }
         }
 
-        // キャラクター作成・拘束中の固定視点カメラ (SetInCharGen 1 & DisablePlayerControls 時)
-        if self.vm.in_chargen && !self.vm.player_controls_enabled {
+        // キャラクター作成・拘束中の固定視点カメラ (SetInCharGen 1 かつ Looking 無効時)
+        // 固定するのは視点回転 (Looking) が無効な間だけ。CG01 のように
+        // Looking のみ有効化された区間では視点移動が可能でなければならない
+        // (実スクリプト: `EnablePlayerControls 0 0 0 0 1 ; enable looking`)。
+        // 全体可否 (player_controls_enabled) で判定すると Looking 単独有効の
+        // 区間でも毎フレーム固定値へ上書きされてしまうため、カテゴリ別
+        // フラグ player_controls.looking を参照する。
+        if self.vm.in_chargen && !self.vm.player_controls.looking {
             let feet = self.controller.character_controller.feet_position();
             let eye = feet + glam::Vec3::new(0.0, 0.0, 22.0);
             self.controller.player_camera.current_eye = eye;
