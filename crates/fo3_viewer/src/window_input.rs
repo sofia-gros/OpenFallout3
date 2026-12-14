@@ -136,10 +136,19 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Jump);
+                // しゃがみは移動カテゴリに加えて Sneaking カテゴリ
+                // (DisablePlayerControls 第6引数) でも遮断される。
                 state.controller.key_sneak = can_move
+                    && state.vm.player_controls.sneaking
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Sneak);
+                // 移動が無効化されたら自動移動は即座に解除する
+                // (Controller::update は auto_move をキー状態と独立に消費するため)。
+                if !can_move && state.controller.auto_move {
+                    state.controller.auto_move = false;
+                    println!("[AutoMove] 解除 (移動操作の無効化)");
+                }
                 // 実機の走行規則: 実効走行 = 常時走行 (CapsLock, 既定 ON) XOR Shift。
                 // 既定では走り、Shift を押すと歩く。常時走行 OFF では逆になる。
                 let shift_down = state
@@ -201,11 +210,15 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             crate::input::InputCommand::Game(
                                 crate::input::GameAction::AutoMove,
                             ) => {
-                                state.controller.auto_move = !state.controller.auto_move;
-                                println!(
-                                    "[AutoMove] 自動移動: {}",
-                                    if state.controller.auto_move { "ON" } else { "OFF" }
-                                );
+                                // 自動移動は移動操作の一部: DisablePlayerControls で
+                                // 移動が無効化されている間はトグル自体を受け付けない。
+                                if state.vm.player_controls.movement {
+                                    state.controller.auto_move = !state.controller.auto_move;
+                                    println!(
+                                        "[AutoMove] 自動移動: {}",
+                                        if state.controller.auto_move { "ON" } else { "OFF" }
+                                    );
+                                }
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::Vats) => {
                                 println!("[V.A.T.S.] V キー (ビューア側の VATS 画面は未接続)");

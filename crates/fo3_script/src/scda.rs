@@ -1716,32 +1716,12 @@ impl<'a> Env<'a> {
             }
             // --- player controls ---
             96 | 97 => {
+                // 引数順・省略時の扱いは `ScriptVm::apply_player_controls` 参照
+                // (旧対応付けは第2引数を視点、第6引数をカメラ切替としており
+                // 実スクリプトの仕様と食い違っていた)。
                 let enable = function == 96;
-                let fields = [
-                    "movement", "looking", "fight", "pipboy", "pov", "cam_switch",
-                ];
-                if args.is_empty() {
-                    self.vm.player_controls.movement = enable;
-                    self.vm.player_controls.looking = enable;
-                    self.vm.player_controls.fight = enable;
-                    self.vm.player_controls.pipboy = enable;
-                    self.vm.player_controls.pov = enable;
-                    self.vm.player_controls.cam_switch = enable;
-                } else {
-                    for (i, field) in fields.iter().enumerate() {
-                        if argf(i) != 0.0 {
-                            match *field {
-                                "movement" => self.vm.player_controls.movement = enable,
-                                "looking" => self.vm.player_controls.looking = enable,
-                                "fight" => self.vm.player_controls.fight = enable,
-                                "pipboy" => self.vm.player_controls.pipboy = enable,
-                                "pov" => self.vm.player_controls.pov = enable,
-                                _ => self.vm.player_controls.cam_switch = enable,
-                            }
-                        }
-                    }
-                }
-                self.vm.player_controls_enabled = enable;
+                let values: Vec<f32> = (0..args.len()).map(|i| argf(i) as f32).collect();
+                self.vm.apply_player_controls(&values, enable);
                 modelled(self);
                 Value::Num(0.0)
             }

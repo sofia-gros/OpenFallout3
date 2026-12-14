@@ -31,19 +31,34 @@ impl std::error::Error for ScriptError {}
 
 /// プレイヤー操作の有効/無効フラグ (Gamebryo / GECK DisablePlayerControls 仕様)
 /// 参照元: GECK Wiki `DisablePlayerControls`, `EnablePlayerControls`
+///
+/// `DisablePlayerControls` / `EnablePlayerControls` の引数順は
+/// 第1引数から順に Movement, Pipboy, Fighting, POV, Looking, Sneaking, Menu。
+/// 根拠は `Fallout3.esm` 実スクリプトの開発者コメント:
+/// - CG01 ステージ Result Script: `EnablePlayerControls 0 0 0 0 1 ; enable looking`
+///   (第5引数 = Looking)、`DisablePlayerControls 1 1 1 1 0 0 1 ; disable everything but looking`
+/// - CG02 ステージ Result Script: `EnablePlayerControls 1 1 1 1 1 ; everything available`
+/// - MQ05 系スクリプト: `DisablePlayerControls 0 0 1` は戦闘のみ無効化の文脈で使用
+///   (第3引数 = Fighting)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlayerControlFlags {
-    /// 移動操作 (WASD / スティック)
+    /// 移動操作 (WASD / スティック) — 第1引数 Movement
     pub movement: bool,
-    /// 視点回転操作 (マウス移動 / 右スティック)
+    /// 視点回転操作 (マウス移動 / 右スティック) — 第5引数 Looking
     pub looking: bool,
-    /// Pip-Boy 開閉
+    /// Pip-Boy 開閉 — 第2引数 Pipboy
     pub pipboy: bool,
-    /// 攻撃・武器構え・戦闘
+    /// 攻撃・武器構え・戦闘 — 第3引数 Fighting
     pub fight: bool,
-    /// 1人称/3人称 視点切り替え (マウスホイール等)
+    /// 1人称/3人称 視点切り替え (マウスホイール等) — 第4引数 POV
     pub pov: bool,
-    /// カメラ切り替え
+    /// しゃがみ (スニーク) 操作 — 第6引数 Sneaking
+    pub sneaking: bool,
+    /// メニュー操作 — 第7引数 Menu
+    pub menu: bool,
+    /// バニティモード (放置時の自動カメラ回転) の可否。
+    /// `DisablePlayerControls` のカテゴリではなく `DisableVanityMode` /
+    /// `EnableVanityMode` 専用のフラグ (GECK Wiki `DisableVanityMode`)。
     pub cam_switch: bool,
 }
 
@@ -55,8 +70,25 @@ impl Default for PlayerControlFlags {
             pipboy: true,
             fight: true,
             pov: true,
+            sneaking: true,
+            menu: true,
             cam_switch: true,
         }
+    }
+}
+
+impl PlayerControlFlags {
+    /// `DisablePlayerControls` の全カテゴリ (バニティモードを除く) が
+    /// 有効かどうか。`GetPlayerControlsDisabled` とチャージェン中の
+    /// 固定カメラ条件が参照する全体可否はこの値で決まる。
+    pub fn all_categories_enabled(&self) -> bool {
+        self.movement
+            && self.pipboy
+            && self.fight
+            && self.pov
+            && self.looking
+            && self.sneaking
+            && self.menu
     }
 }
 
@@ -188,6 +220,38 @@ impl ScriptVm {
     /// メッセージダイアログ等のボタン押下結果を設定する (GetButtonPressed で取得・消費される)。
     pub fn set_button_pressed(&self, button: i32) {
         self.last_button_pressed.set(Some(button));
+    }
+
+    /// `DisablePlayerControls` / `EnablePlayerControls` の引数列を保持状態へ適用する。
+    ///
+    /// 引数順 (第1引数から): Movement, Pipboy, Fighting, POV, Looking, Sneaking, Menu
+    /// (根拠は [`PlayerControlFlags`] のドキュメント参照)。
+    /// 各引数は 0 でない場合にそのカテゴリを `enable` の値へ変更し、
+    /// 0 の場合は現状を維持する (選択的無効化/有効化)。
+    /// 省略された引数は 1 が指定されたものとして扱う: 引数なしの
+    /// `DisablePlayerControls` が全カテゴリを無効化し、引数なしの
+    /// `EnablePlayerControls` が全カテゴリを有効化する原典挙動の再現であり、
+    /// CG02 の `EnablePlayerControls 1 1 1 1 1 ; everything available`
+    /// (第6・第7引数を省略して「全て使用可能」とする実スクリプト) とも整合する。
+    /// 適用後は全体可否 [`ScriptVm::player_controls_enabled`] を
+    /// 全カテゴリの有効状態から再計算する。
+    pub fn apply_player_controls(&mut self, args: &[f32], enable: bool) {
+        for i in 0..7 {
+            let v = args.get(i).copied().unwrap_or(1.0);
+            if v == 0.0 {
+                continue;
+            }
+            match i {
+                0 => self.player_controls.movement = enable,
+                1 => self.player_controls.pipboy = enable,
+                2 => self.player_controls.fight = enable,
+                3 => self.player_controls.pov = enable,
+                4 => self.player_controls.looking = enable,
+                5 => self.player_controls.sneaking = enable,
+                _ => self.player_controls.menu = enable,
+            }
+        }
+        self.player_controls_enabled = self.player_controls.all_categories_enabled();
     }
     /// 新規 ScriptVm を生成。
     pub fn new() -> Self {
@@ -460,91 +524,26 @@ impl ScriptVm {
                 }
             }
             "disableplayercontrols" => {
-                // 参照元: GECK Wiki `DisablePlayerControls [bMovement] [bLooking] [bPipboy] [bFight] [bPOV] [bCamSwitch]`
-                if parts.len() == 1 {
-                    self.player_controls.movement = false;
-                    self.player_controls.looking = false;
-                    self.player_controls.pipboy = false;
-                    self.player_controls.fight = false;
-                    self.player_controls.pov = false;
-                    self.player_controls.cam_switch = false;
-                } else {
-                    if let Some(p) = parts.get(1) {
-                        if *p == "1" {
-                            self.player_controls.movement = false;
-                        }
-                    }
-                    if let Some(p) = parts.get(2) {
-                        if *p == "1" {
-                            self.player_controls.looking = false;
-                        }
-                    }
-                    if let Some(p) = parts.get(3) {
-                        if *p == "1" {
-                            self.player_controls.pipboy = false;
-                        }
-                    }
-                    if let Some(p) = parts.get(4) {
-                        if *p == "1" {
-                            self.player_controls.fight = false;
-                        }
-                    }
-                    if let Some(p) = parts.get(5) {
-                        if *p == "1" {
-                            self.player_controls.pov = false;
-                        }
-                    }
-                    if let Some(p) = parts.get(6) {
-                        if *p == "1" {
-                            self.player_controls.cam_switch = false;
-                        }
-                    }
-                }
-                self.player_controls_enabled =
-                    self.player_controls.movement && self.player_controls.looking;
+                // 引数順・省略時の扱いは `ScriptVm::apply_player_controls` 参照
+                // (実スクリプトのコメントで実証された GECK 仕様)。
+                let args: Vec<f32> = parts[1..]
+                    .iter()
+                    .map(|p| p.parse::<f32>().unwrap_or(0.0))
+                    .collect();
+                self.apply_player_controls(&args, false);
                 println!(
                     "[Script] DisablePlayerControls: プレイヤー操作無効化 (flags: {:?})",
                     self.player_controls
                 );
             }
             "enableplayercontrols" => {
-                // 参照元: GECK Wiki `EnablePlayerControls [bMovement] [bLooking] [bPipboy] [bFight] [bPOV] [bCamSwitch]`
-                if parts.len() == 1 {
-                    self.player_controls = PlayerControlFlags::default();
-                } else {
-                    if let Some(p) = parts.get(1) {
-                        if *p == "1" {
-                            self.player_controls.movement = true;
-                        }
-                    }
-                    if let Some(p) = parts.get(2) {
-                        if *p == "1" {
-                            self.player_controls.looking = true;
-                        }
-                    }
-                    if let Some(p) = parts.get(3) {
-                        if *p == "1" {
-                            self.player_controls.pipboy = true;
-                        }
-                    }
-                    if let Some(p) = parts.get(4) {
-                        if *p == "1" {
-                            self.player_controls.fight = true;
-                        }
-                    }
-                    if let Some(p) = parts.get(5) {
-                        if *p == "1" {
-                            self.player_controls.pov = true;
-                        }
-                    }
-                    if let Some(p) = parts.get(6) {
-                        if *p == "1" {
-                            self.player_controls.cam_switch = true;
-                        }
-                    }
-                }
-                self.player_controls_enabled =
-                    self.player_controls.movement && self.player_controls.looking;
+                // 引数順・省略時の扱いは `ScriptVm::apply_player_controls` 参照
+                // (実スクリプトのコメントで実証された GECK 仕様)。
+                let args: Vec<f32> = parts[1..]
+                    .iter()
+                    .map(|p| p.parse::<f32>().unwrap_or(0.0))
+                    .collect();
+                self.apply_player_controls(&args, true);
                 println!(
                     "[Script] EnablePlayerControls: プレイヤー操作有効化 (flags: {:?})",
                     self.player_controls
