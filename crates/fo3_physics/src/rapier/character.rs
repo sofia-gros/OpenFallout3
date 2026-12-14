@@ -11,6 +11,7 @@ use crate::traits::CharacterState;
 use glam::Vec3;
 use rapier3d::control::{CharacterLength, KinematicCharacterController};
 use rapier3d::na::{Isometry3, Point3, Translation3, UnitQuaternion, Vector3};
+use rapier3d::parry::query::ShapeCastOptions;
 use rapier3d::prelude::*;
 
 /// 地上移動の速度ゲイン。原典の地上状態は常に 1.0 を渡す
@@ -203,6 +204,35 @@ impl RapierCharacterController {
 
         self.position += effective;
         self.is_grounded = movement.grounded;
+
+        // 移動量が零のフレームでは move_shape が地面との衝突を生成せず、
+        // 接地していても grounded が落ちる (静止時に接地判定が 2 フレーム
+        // 周期で振動する実測あり)。位置は動かさず、移動後の位置から
+        // 足元への短い形状キャストで接地だけを再判定する。キャスト距離は
+        // KCC の offset (0.1) に同量の余裕を加えた 0.2 で、接地とみなす
+        // 範囲を offset の 2 倍までに限る。
+        if !self.is_grounded {
+            let cast_options = ShapeCastOptions {
+                max_time_of_impact: 0.2,
+                target_distance: 0.0,
+                stop_at_penetration: true,
+                compute_impact_geometry_on_penetration: false,
+            };
+            if queries
+                .cast_shape(
+                    bodies,
+                    colliders,
+                    &self.isometry(),
+                    &Vector3::new(0.0, 0.0, -1.0),
+                    char_shape.as_ref(),
+                    cast_options,
+                    QueryFilter::default().groups(InteractionGroups::all()),
+                )
+                .is_some()
+            {
+                self.is_grounded = true;
+            }
+        }
 
         // 接地中は足元へのレイで接地面法線を記録し、次回の移動計算の
         // サーフェスフレームに使う。空中では最後の法線を保持する。
