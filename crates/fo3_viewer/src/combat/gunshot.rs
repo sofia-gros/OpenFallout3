@@ -135,7 +135,9 @@ pub fn ray_actor_hit(
     Some(ActorRayHit {
         distance: t_proj,
         point: closest_on_ray,
-        height_along: u_clamped,
+        // 命中点 (レイ上の最近接点) の足元からの高さ。軸線分側の最近接点の
+        // 高さ (u_clamped) とは、レイが頭上・足下をかすめる場合に異なる。
+        height_along: closest_on_ray.z - obj.position.z,
     })
 }
 
