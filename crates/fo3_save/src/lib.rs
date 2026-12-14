@@ -11,6 +11,9 @@
 //!   実測と照合される。
 //! - [`payload`]: 変更レコード payload の spacer 文法と、根拠のある
 //!   TESQuest / TESScript ペイロードのモデル (BLOK 分割は旧方言用)。
+//! - [`global_data`]: グローバルデータ payload のうち文法が確定した
+//!   タイプ 1 (プレイヤー／ワールド位置状態) のモデル。他タイプは
+//!   [`SaveFile`] が不透明に保持する。
 //! - [`state`]: `ScriptVm` との状態マッピング。マッピングされる面と
 //!   されない面 (後続フェーズ入力) はモジュール冒頭に明記されている。
 //!
@@ -24,6 +27,7 @@
 pub mod buffer;
 pub mod error;
 pub mod file;
+pub mod global_data;
 pub mod header;
 pub mod payload;
 pub mod record;
@@ -31,6 +35,7 @@ pub mod state;
 
 pub use error::{Result, SaveError};
 pub use file::{GlobalDataEntry, SaveFile};
+pub use global_data::{PlayerWorldState, GLOBAL_DATA_TYPE_PLAYER_WORLD};
 pub use header::{SaveHeader, BODY_VERSION, SAVE_MAGIC, SAVE_VERSION};
 pub use payload::{QuestBlock, ScriptBlock, ScriptVar, ScriptVarValue};
 pub use record::{ChangeRecord, QUEST_TYPE_INDEX};

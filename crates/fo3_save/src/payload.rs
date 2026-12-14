@@ -25,25 +25,27 @@ use crate::error::{Result, SaveError};
 const SPACER: u8 = 0x7C;
 
 /// spacer フレーミング付きフィールド列のリーダ。
-struct SpacerReader<'a> {
+/// グローバルデータ payload (`global_data` モジュール) と共有するため
+/// crate 内公開とする。
+pub(crate) struct SpacerReader<'a> {
     data: &'a [u8],
     pos: usize,
 }
 
 impl<'a> SpacerReader<'a> {
-    fn new(data: &'a [u8]) -> Self {
+    pub(crate) fn new(data: &'a [u8]) -> Self {
         Self { data, pos: 0 }
     }
 
-    fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.pos >= self.data.len()
     }
 
-    fn remaining(&self) -> usize {
+    pub(crate) fn remaining(&self) -> usize {
         self.data.len() - self.pos
     }
 
-    fn field(&mut self, n: usize) -> Result<&'a [u8]> {
+    pub(crate) fn field(&mut self, n: usize) -> Result<&'a [u8]> {
         if self.pos + n >= self.data.len() {
             return Err(SaveError::UnexpectedEof {
                 offset: self.pos,
@@ -63,21 +65,21 @@ impl<'a> SpacerReader<'a> {
         Ok(out)
     }
 
-    fn u8(&mut self) -> Result<u8> {
+    pub(crate) fn u8(&mut self) -> Result<u8> {
         Ok(self.field(1)?[0])
     }
 
-    fn u24be(&mut self) -> Result<u32> {
+    pub(crate) fn u24be(&mut self) -> Result<u32> {
         let b = self.field(3)?;
         Ok(((b[0] as u32) << 16) | ((b[1] as u32) << 8) | b[2] as u32)
     }
 
-    fn u32(&mut self) -> Result<u32> {
+    pub(crate) fn u32(&mut self) -> Result<u32> {
         let b = self.field(4)?;
         Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
 
-    fn f32(&mut self) -> Result<f32> {
+    pub(crate) fn f32(&mut self) -> Result<f32> {
         let b = self.field(4)?;
         Ok(f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
@@ -109,33 +111,40 @@ impl<'a> SpacerReader<'a> {
 }
 
 /// spacer フレーミング付きフィールド列のライタ。
+/// グローバルデータ payload (`global_data` モジュール) と共有するため
+/// crate 内公開とする。
 #[derive(Default)]
-struct SpacerWriter(Vec<u8>);
+pub(crate) struct SpacerWriter(Vec<u8>);
 
 impl SpacerWriter {
-    fn field(&mut self, bytes: &[u8]) {
+    pub(crate) fn field(&mut self, bytes: &[u8]) {
         self.0.extend_from_slice(bytes);
         self.0.push(SPACER);
     }
 
-    fn u8(&mut self, v: u8) {
+    pub(crate) fn u8(&mut self, v: u8) {
         self.field(&[v]);
     }
 
-    fn u24be(&mut self, v: u32) {
+    pub(crate) fn u24be(&mut self, v: u32) {
         self.field(&[(v >> 16) as u8, (v >> 8) as u8, v as u8]);
     }
 
-    fn u32(&mut self, v: u32) {
+    pub(crate) fn u32(&mut self, v: u32) {
         self.field(&v.to_le_bytes());
     }
 
-    fn f32(&mut self, v: f32) {
+    pub(crate) fn f32(&mut self, v: f32) {
         self.field(&v.to_le_bytes());
     }
 
     fn f64(&mut self, v: f64) {
         self.field(&v.to_le_bytes());
+    }
+
+    /// 蓄積したバイト列を取り出す (`global_data` モジュール用)。
+    pub(crate) fn into_inner(self) -> Vec<u8> {
+        self.0
     }
 
     /// count フィールド (4 × 要素数) を書く。u8 に収まらない場合は

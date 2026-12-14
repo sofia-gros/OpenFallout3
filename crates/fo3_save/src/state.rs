@@ -5,6 +5,12 @@
     //!   とプラグイン列
 //! - クエストごとの到達ステージ集合 (QUST 変更レコードのステージブロック)
 //! - クエストに付属するスクリプト変数 (TESScript ブロック)
+//! - プレイヤー／ワールド位置状態 (グローバルデータ タイプ 1、
+//!   [`crate::global_data::PlayerWorldState`])。`ScriptVm` の面では
+//!   ないため capture/apply の対象外で、呼び出し側が
+//!   `EngineSaveState::player_world` を直接出し入れする。プレイヤーの
+//!   向き (回転) は原典のタイプ 1 自体に含まれないため対象外
+//!   (根拠は `global_data` モジュール冒頭)。
 //!
 //! # キャプチャされるがファイルへは未出力の面 (後続フェーズの入力)
 //! - グローバル変数値: GLOB (タイプ 4) は変更レコード表に無く、原典では
@@ -30,7 +36,8 @@ use fo3_esm::FormId;
 use fo3_script::scda::Value as ScdaValue;
 use fo3_script::ScriptVm;
 
-use crate::file::SaveFile;
+use crate::file::{GlobalDataEntry, SaveFile};
+use crate::global_data::{PlayerWorldState, GLOBAL_DATA_TYPE_PLAYER_WORLD};
 use crate::header::SaveHeader;
 use crate::payload::{QuestBlock, QuestStageEntry, ScriptBlock, ScriptVar, ScriptVarValue};
 use crate::record::{form_type_for_index, ChangeRecord, FORM_TYPE_QUEST, QUEST_TYPE_INDEX};
@@ -72,6 +79,11 @@ pub struct EngineSaveState {
     pub script_vars: Vec<(FormId, u16, ScriptVarValue)>,
     /// グローバル変数値 (キャプチャのみ、未出力 — モジュール冒頭参照)。
     pub globals: Vec<(FormId, f64)>,
+    /// プレイヤー／ワールド位置状態 (グローバルデータ タイプ 1)。
+    /// `ScriptVm` は保持しないため capture では常に `None` で、
+    /// 呼び出し側が保存前に設定し、ロード後に読み取る。
+    /// ファイル往復の対象 (to_save_file / from_save_file)。
+    pub player_world: Option<PlayerWorldState>,
 }
 
 impl EngineSaveState {
@@ -145,10 +157,14 @@ impl EngineSaveState {
             quests,
             script_vars,
             globals,
+            // プレイヤー位置は ScriptVm の面ではない (冒頭参照)。
+            player_world: None,
         }
     }
 
     /// スナップショットを `ScriptVm` へ復元する (キャプチャ面すべて)。
+    /// `player_world` は `ScriptVm` の面ではないため、ここでは触らない
+    /// (呼び出し側が読み取ってプレイヤーへ適用する)。
     pub fn apply(&self, vm: &mut ScriptVm) {
         vm.globals_by_id = self.globals.iter().copied().collect();
         vm.scda_vars = self
@@ -262,6 +278,16 @@ impl EngineSaveState {
                 data,
             });
         }
+
+        // グローバルデータ タイプ 1 (プレイヤー／ワールド位置状態)。
+        // 原典の表 1 はタイプ 0..=11 の列で、本エンジンが書き出す
+        // グローバルデータは現状この 1 件のみ。
+        if let Some(player_world) = &self.player_world {
+            file.global_data.push(GlobalDataEntry {
+                type_id: GLOBAL_DATA_TYPE_PLAYER_WORLD,
+                data: player_world.encode(),
+            });
+        }
         file
     }
 
@@ -281,6 +307,15 @@ impl EngineSaveState {
             meta,
             ..Default::default()
         };
+
+        // グローバルデータ タイプ 1 (プレイヤー／ワールド位置状態)。
+        // 壊れたエントリはクエストレコードと同様に読み飛ばす
+        // (ファイル自体の厳密さは `SaveFile::read` が担う)。
+        state.player_world = file
+            .global_data
+            .iter()
+            .find(|e| e.type_id == GLOBAL_DATA_TYPE_PLAYER_WORLD)
+            .and_then(|e| PlayerWorldState::decode(&e.data).ok());
 
         for record in &file.change_records {
             if form_type_for_index(record.form_type_index) != Some(FORM_TYPE_QUEST) {

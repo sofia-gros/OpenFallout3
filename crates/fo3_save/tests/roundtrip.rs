@@ -9,7 +9,8 @@ use fo3_esm::FormId;
 use fo3_save::payload::{QuestBlock, QuestStageEntry, ScriptBlock, ScriptVar, ScriptVarValue};
 use fo3_save::record::QUEST_TYPE_INDEX;
 use fo3_save::{
-    ChangeRecord, EngineSaveState, GlobalDataEntry, SaveFile, SaveMeta,
+    ChangeRecord, EngineSaveState, GlobalDataEntry, PlayerWorldState, SaveFile, SaveMeta,
+    GLOBAL_DATA_TYPE_PLAYER_WORLD,
 };
 use fo3_script::scda::Value as ScdaValue;
 use fo3_script::ScriptVm;
@@ -198,6 +199,50 @@ fn state_roundtrip_mapped_surface() {
     restored.apply(&mut vm2);
     assert_eq!(vm2.quest_manager.current_stages.get(&quest), Some(&20));
     assert_eq!(vm2.scda_vars.len(), 2);
+}
+
+#[test]
+fn state_roundtrip_player_world() {
+    // プレイヤー／ワールド位置状態 (グローバルデータ タイプ 1) が
+    // 状態 → ファイル → 状態で往復すること。
+    let player_world = PlayerWorldState {
+        data_handler_field_194: 0x1122_3344,
+        worldspace: 0x0000_003C,
+        grid_x: 5,
+        grid_y: 0xFFFF_FFFE,
+        parent_cell: 0x0001_9ABC,
+        position: [1234.5, -678.25, 90.0],
+        tail_form_id: 0x0002_ABCD,
+        tail_object_field_04: 0x0BAD_F00D,
+        tail_float: 0.25,
+        tail_player_value: 77,
+        tail_flag: 1,
+    };
+    let mut state = EngineSaveState {
+        player_world: Some(player_world),
+        ..Default::default()
+    };
+
+    let file = state.to_save_file();
+    // タイプ 1 エントリが表 1 に 1 件だけ載る。
+    assert_eq!(file.global_data.len(), 1);
+    assert_eq!(file.global_data[0].type_id, GLOBAL_DATA_TYPE_PLAYER_WORLD);
+
+    let bytes = file.write();
+    let parsed = SaveFile::read(&bytes, &|v: u32| Some(v)).expect("parse player world save");
+    // ファイルとしてもバイト往復が一致する。
+    assert_eq!(parsed.write(), bytes);
+
+    let restored = EngineSaveState::from_save_file(&parsed);
+    assert_eq!(restored.player_world, Some(player_world));
+
+    // player_world が無い状態ではエントリ自体が出ない。
+    state.player_world = None;
+    let file = state.to_save_file();
+    assert!(file.global_data.is_empty());
+    let bytes = file.write();
+    let parsed = SaveFile::read(&bytes, &|v: u32| Some(v)).expect("parse no-player save");
+    assert_eq!(EngineSaveState::from_save_file(&parsed).player_world, None);
 }
 
 #[test]

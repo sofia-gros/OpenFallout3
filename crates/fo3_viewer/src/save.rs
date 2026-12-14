@@ -11,6 +11,12 @@
 //! ファイルへ往復する面 (`fo3_save::state` のマッピング定義どおり):
 //! - ヘッダメタ (プレイヤー名/レベル/現在地名/プレイ時間/プラグイン列)
 //! - クエストごとの到達ステージ集合と、クエスト所有のスクリプト変数
+//! - プレイヤー配置 (位置・親セル・ワールドスペース・グリッド)。
+//!   原典のグローバルデータ タイプ 1 (`FUN_006d13c0` 保存 /
+//!   `FUN_006d1490` 読込) に対応し、[`save_game_with_placement`] /
+//!   [`load_game_with_placement`] を使った場合に往復する。現行の
+//!   F5/F9 経路 (`app/state.rs`) はまだ配置を渡していないため、
+//!   そちらの接続は呼び出し側の統合待ち。
 //!
 //! シーム (黙って落とさず明示する):
 //! - カルマ称号: 称号文字列そのものは GMST (`sKarmicTitle*`) にあるが、
@@ -33,16 +39,25 @@
 //!   ログエントリ側に載り、そのバイト意味が未解明)。ロード後は
 //!   到達ステージ集合から現在ステージが導出され、それ以外の面は
 //!   空に戻る。これは `fo3_save` 側のマッピング定義どおりの挙動。
-//! - プレイヤー位置・現在セル自体・インベントリ・アクター値・
-//!   オブジェクトの有効/無効/解錠集合・ゲーム内時計は、原典では
-//!   ACHR/REFR 変更レコードやグローバルデータ payload に載るが、
-//!   `fo3_save` がそれらをモデル化していないため本スライスでは
-//!   保存対象に含めない (ロードでプレイヤーが移動することはない)。
+//! - プレイヤー配置のうち、タイプ 1 の末尾フィールド群
+//!   (`FUN_00657ca0` が書く 4 フィールド) と DataHandler +0x194 は、
+//!   役割が未同定でランタイムも追跡していないため 0 を書く
+//!   (ロード時も読み捨てる)。原典の実セーブでは実値が入る領域であり、
+//!   本エンジンが書いたセーブを原典で読む際の等価性は未検証。
+//! - プレイヤーの向き (回転): 原典のタイプ 1 には回転が含まれず、
+//!   ロード時もプレイヤーの現在回転がそのまま使われる
+//!   (`FUN_006d1490` が移動関数へ現在回転を渡す)。回転の永続化は
+//!   ACHR 変更レコード payload 側の領分だが未モデル化のため未保存。
+//! - インベントリ・アクター値・オブジェクトの有効/無効/解錠集合・
+//!   ゲーム内時計は、原典では REFR/ACHR 変更レコード payload や
+//!   ExtraDataList に載るが、payload 本体が未モデル化で、コンテナ
+//!   変更の ExtraData も形式側の保存対象タイプとして確認できて
+//!   いないため、保存対象に含めない。
 
 use std::path::PathBuf;
 use std::time::Duration;
 
-use fo3_save::{EngineSaveState, SaveFile, SaveMeta};
+use fo3_save::{EngineSaveState, PlayerWorldState, SaveFile, SaveMeta};
 use fo3_script::ScriptVm;
 
 /// プレイヤーレベルのシーム値 (モジュール冒頭参照)。
@@ -95,20 +110,98 @@ pub fn build_meta(
     }
 }
 
+/// プレイヤー配置 (位置と所属セル) のランタイム表現。
+/// 原典のグローバルデータ タイプ 1 のうち、ランタイムが実際に
+/// 保持する面だけを持つ。formID は実 ID で持ち、ファイル側の
+/// セーブ名前空間値 (24 ビット) との対応は、変更レコードと同じ
+/// 恒等写像の前提 (モジュール冒頭のシーム参照) でそのまま書く。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlayerPlacement {
+    /// プレイヤー位置 (親セル座標系、原典 Player +0x2C..0x38)。
+    pub position: [f32; 3],
+    /// プレイヤーの親セルの formID。
+    pub parent_cell: u32,
+    /// ワールドスペースの formID (屋内セルでは 0)。
+    pub worldspace: u32,
+    /// 現在地のグリッド X / Y (屋外でのみ意味を持つ)。
+    pub grid_x: u32,
+    pub grid_y: u32,
+}
+
+impl PlayerPlacement {
+    /// 形式モデルへ写す。ランタイムが追跡しない末尾フィールド群と
+    /// DataHandler +0x194 は 0 (シーム: モジュール冒頭参照)。
+    fn to_world_state(&self) -> PlayerWorldState {
+        PlayerWorldState {
+            data_handler_field_194: 0,
+            worldspace: self.worldspace,
+            grid_x: self.grid_x,
+            grid_y: self.grid_y,
+            parent_cell: self.parent_cell,
+            position: self.position,
+            tail_form_id: 0,
+            tail_object_field_04: 0,
+            tail_float: 0.0,
+            tail_player_value: 0,
+            tail_flag: 0,
+        }
+    }
+
+    /// 形式モデルから戻す。末尾フィールド群はランタイム表現に
+    /// 対応する面が無いため捨てる (シーム: モジュール冒頭参照)。
+    fn from_world_state(state: &PlayerWorldState) -> Self {
+        Self {
+            position: state.position,
+            parent_cell: state.parent_cell,
+            worldspace: state.worldspace,
+            grid_x: state.grid_x,
+            grid_y: state.grid_y,
+        }
+    }
+}
+
 /// `ScriptVm` の現在状態を `.fos` バイト列へ書き出す。
 pub fn save_game(vm: &ScriptVm, meta: SaveMeta) -> Vec<u8> {
-    EngineSaveState::capture(vm, meta).to_save_file().write()
+    save_game_with_placement(vm, meta, None)
+}
+
+/// [`save_game`] にプレイヤー配置の保存を加えたもの。
+/// `placement` が `Some` の場合、グローバルデータ タイプ 1 として
+/// ファイルへ往復する。
+pub fn save_game_with_placement(
+    vm: &ScriptVm,
+    meta: SaveMeta,
+    placement: Option<PlayerPlacement>,
+) -> Vec<u8> {
+    let mut state = EngineSaveState::capture(vm, meta);
+    state.player_world = placement.map(|p| p.to_world_state());
+    state.to_save_file().write()
 }
 
 /// `.fos` バイト列を `ScriptVm` へ復元し、復元したヘッダメタを返す。
 /// 復元される面はモジュール冒頭の「ファイルへ往復する面」のとおり。
 pub fn load_game(bytes: &[u8], vm: &mut ScriptVm) -> fo3_save::Result<SaveMeta> {
+    Ok(load_game_with_placement(bytes, vm)?.0)
+}
+
+/// [`load_game`] にプレイヤー配置の復元を加えたもの。
+/// 戻り値の配置は、保存時に [`save_game_with_placement`] へ渡した
+/// もの (タイプ 1 が無いファイルでは `None`)。配置をプレイヤーへ
+/// 適用するのは呼び出し側の責務。
+pub fn load_game_with_placement(
+    bytes: &[u8],
+    vm: &mut ScriptVm,
+) -> fo3_save::Result<(SaveMeta, Option<PlayerPlacement>)> {
     // 表引きは恒等写像 (シーム: モジュール冒頭参照)。
     let file = SaveFile::read(bytes, &|v| Some(v))?;
     let state = EngineSaveState::from_save_file(&file);
     let meta = state.meta.clone();
+    let placement = state
+        .player_world
+        .as_ref()
+        .map(PlayerPlacement::from_world_state);
     state.apply(vm);
-    Ok(meta)
+    Ok((meta, placement))
 }
 
 #[cfg(test)]
@@ -188,6 +281,37 @@ mod tests {
         // グローバル変数値はファイル未出力面: ロード後は空に戻る
         // (fo3_save のマッピング定義どおりであることを固定する)。
         assert!(vm2.globals_by_id.is_empty());
+    }
+
+    #[test]
+    fn save_then_load_restores_player_placement() {
+        // 位置・セルを含む保存 → 位置を変えてロード → 配置が戻る。
+        let vm = progressed_vm();
+        let placement = PlayerPlacement {
+            position: [100.0, -200.5, 300.25],
+            parent_cell: 0x0001_9ABC,
+            worldspace: 0x0000_003C,
+            grid_x: 5,
+            grid_y: 7,
+        };
+        let bytes = save_game_with_placement(&vm, sample_meta(), Some(placement));
+        assert!(bytes.starts_with(b"FO3SAVEGAME"));
+
+        let mut vm2 = ScriptVm::new();
+        let (meta, restored) =
+            load_game_with_placement(&bytes, &mut vm2).expect("load with placement");
+        assert_eq!(meta.player_name, "Albert");
+        assert_eq!(restored, Some(placement));
+        // VM 側の面も従来どおり復元される。
+        let quest = FormId(0x0000_0777);
+        assert_eq!(vm2.quest_manager.current_stages.get(&quest), Some(&20));
+
+        // 配置なしで保存したファイルからは配置は戻らない。
+        let bytes = save_game(&progressed_vm(), sample_meta());
+        let mut vm3 = ScriptVm::new();
+        let (_, restored) =
+            load_game_with_placement(&bytes, &mut vm3).expect("load without placement");
+        assert_eq!(restored, None);
     }
 
     #[test]
