@@ -1099,7 +1099,9 @@ mod gen_setters_tests {
     }
 }
 
-#[cfg(test)]
+// 4 GiB 未満の低位アドレス確保 (VirtualAlloc / Linux x86_64 MAP_32BIT) を前提とするため、
+// ARM64 (Android 等) や macOS でのテスト実行時はコンパイル対象から除外する。
+#[cfg(all(test, any(windows, all(target_os = "linux", target_arch = "x86_64"))))]
 mod magic_hit_effect_dtor_tests {
     use super::*;
     use std::sync::Mutex;

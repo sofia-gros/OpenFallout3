@@ -18,8 +18,10 @@
 | **`fo3_physics`** | Havok コリジョン変換 (`bhk*`)、Rapier 3D 物理、キャラクタコントローラ | `fo3_nif`, `rapier3d` |
 | **`fo3_render`** | wgpu レンダリングパイプライン (PBR, スキニング, アニメーションKF, UI XML) | `wgpu`, `fo3_nif` |
 | **`fo3_script`** | GECK スクリプト構文解析 (AST), VM, イベントディスパッチ, 条件式 (`CTDA`) 評価 | `fo3_esm` |
-| **`fo3_save`** | FO3SAVEGAME (`.fos`) セーブ/ロード (原典 `BGSSaveLoadGame` 再構成) | `fo3_esm`, `fo3_script` |
-| **`fo3_viewer`** | 実機 Fallout 3 ゲーム実行エンジン (メインループ, 統合ロード, UI, 音声, カメラ) | 全クレート統合 |
+| **`fo3_save`** | FO3SAVEGAME (`.fos`) セーブ/ロード (原典 `BGSSaveLoadGame` 再構成。`fo3_viewer` 未接続) | `fo3_esm`, `fo3_script` |
+| **`fo3_combat`** | 原典 `Fallout3.exe` 準拠の戦闘・ダメージ計算・V.A.T.S. モデル (`fo3_viewer` 未接続) | `fo3_esm` |
+| **`fo3_ui`** | ロックピック/ハッキング/売買/INI/XInput 挙動モデル (一部 `fo3_viewer` 接続済み) | `fo3_esm`, `fo3_bsa`, `fo3_vfs` |
+| **`fo3_viewer`** | 実機 Fallout 3 ゲーム実行エンジン (メインループ, 統合ロード, UI, 音声, カメラ) | 全クレート統合 (`fo3_combat`/`fo3_save` 除く) |
 | **`fo3_testbed`** | メッシュ単体検証・スタンドアロン表示用テストバイナリ | `fo3_render`, `fo3_vfs` |
 
 ---
@@ -92,6 +94,12 @@
 - `src/ui/dialog/render.rs`: ダイアログウィンドウ・トピック描画
 - `src/chargen_menu.rs`: キャラメイク・名前入力・性別選択ダイアログ UI
 - `src/window_input.rs`: winit キーボード・マウス入力ディスパッチ
+
+### `crates/fo3_combat` / `crates/fo3_ui` / `crates/fo3_save` (原典挙動モデル群)
+- `fo3_combat/src/lib.rs`: 紙面ダメージ・期待ダメージ・V.A.T.S. 命中率・AI 戦闘処理 (`reatk_*` / `wv_b13`)
+- `fo3_ui/src/lib.rs`: ロックピック状態機械・ハッキング辞書・売買計算・INI レジストリ (`1,134` 件)・XInput 対応表
+- `fo3_save/src/lib.rs`: `.fos` ヘッダ・ディレクトリ・SPACER 構文ペイロード・`ScriptVm` 状態マッピング
+- `fo3_gamebryo_core` / `fo3_esm` / `fo3_script` / `fo3_nif`: 原典 `Fallout3.exe v1.7.0.3` トレース検証用の `reatk_*` / `vv*` / `*_dtors` モジュール群を保持（ランタイム未接続の検証モデル含む）
 
 ---
 
