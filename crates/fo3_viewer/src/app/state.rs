@@ -141,10 +141,41 @@ impl ViewerState {
         )
     }
 
-    /// クイックセーブ (`F5`): 現在の `ScriptVm` 状態を `.fos` へ
-    /// 書き出す。往復する面と未接続の面は `crate::save` の冒頭参照。
+    /// クイックセーブ用のプレイヤー配置をランタイム状態から組み立てる。
+    /// 各項目の出所: 位置はキャラクタコントローラの足元座標 (実在)、
+    /// 親セルは現在セルの formID (実在)、グリッドは現在セルの XCLC
+    /// (実在。屋内セルでは XCLC が無いため 0 で、原典でもグリッドは
+    /// 屋外でのみ意味を持つ)。ワールドスペースの formID はランタイムの
+    /// どこにも保持されていないため 0 (シーム: 屋内セルでは原典でも
+    /// 0 になるが、屋外でも現在は追跡の接続が無く 0 固定)。
+    fn player_placement(&self) -> crate::save::PlayerPlacement {
+        let feet = self.controller.character_controller.feet_position();
+        let (parent_cell, grid_x, grid_y) = match &self.current_cell {
+            Some(cell) => {
+                // XCLC は i32 (負のグリッド座標あり)。u32 へはビット
+                // パターンを保ったまま移す。
+                let (gx, gy) = cell.grid.unwrap_or((0, 0));
+                (cell.form_id.0, gx as u32, gy as u32)
+            }
+            None => (0, 0, 0),
+        };
+        crate::save::PlayerPlacement {
+            position: [feet.x, feet.y, feet.z],
+            parent_cell,
+            worldspace: 0,
+            grid_x,
+            grid_y,
+        }
+    }
+
+    /// クイックセーブ (`F5`): 現在の `ScriptVm` 状態とプレイヤー配置を
+    /// `.fos` へ書き出す。往復する面と未接続の面は `crate::save` の冒頭参照。
     pub fn quick_save(&mut self) {
-        let bytes = crate::save::save_game(&self.vm, self.save_meta());
+        let bytes = crate::save::save_game_with_placement(
+            &self.vm,
+            self.save_meta(),
+            Some(self.player_placement()),
+        );
         let path = crate::save::quicksave_path();
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -160,7 +191,8 @@ impl ViewerState {
     }
 
     /// クイックロード (`F9`): クイックセーブファイルを読み、
-    /// `ScriptVm` 状態を保存時点へ復元する。
+    /// `ScriptVm` 状態を保存時点へ復元し、保存されたプレイヤー配置が
+    /// あれば位置を適用する (適用範囲は [`Self::apply_player_placement`])。
     pub fn quick_load(&mut self) {
         let path = crate::save::quicksave_path();
         let bytes = match std::fs::read(&path) {
@@ -170,13 +202,50 @@ impl ViewerState {
                 return;
             }
         };
-        match crate::save::load_game(&bytes, &mut self.vm) {
-            Ok(meta) => println!(
-                "[QuickLoad] F9: 復元しました (プレイヤー名: {}, 現在地: {}, プレイ時間: {})",
-                meta.player_name, meta.location_name, meta.play_time
-            ),
+        match crate::save::load_game_with_placement(&bytes, &mut self.vm) {
+            Ok((meta, placement)) => {
+                println!(
+                    "[QuickLoad] F9: 復元しました (プレイヤー名: {}, 現在地: {}, プレイ時間: {})",
+                    meta.player_name, meta.location_name, meta.play_time
+                );
+                if let Some(placement) = placement {
+                    self.apply_player_placement(&placement);
+                }
+            }
             Err(e) => eprintln!("[QuickLoad] F9: 読込に失敗しました: {:?}", e),
         }
+    }
+
+    /// ロードしたプレイヤー配置をランタイムへ適用する。
+    /// 適用は位置のみ (コントローラ位置・出現点・カメラ目位置・
+    /// プレイヤーアクター位置で、`action::teleport` のプレイヤー配置と
+    /// 同じ面)。配置に回転は含まれないため姿勢角は変更しない。
+    /// シーム: セルの切り替えは行わない。保存時と現在セルが異なる
+    /// 場合でもセルはロードし直さず、位置だけを現在セルへ適用する
+    /// (セル遷移経路はドア (XTEL) 単位で組み立てられており、formID
+    /// だけからの流用先が無いため)。
+    fn apply_player_placement(&mut self, placement: &crate::save::PlayerPlacement) {
+        let feet = glam::Vec3::from_array(placement.position);
+        let center = feet
+            + glam::Vec3::new(
+                0.0,
+                0.0,
+                self.controller.character_controller.feet_offset(),
+            );
+        self.controller.character_controller.position = center;
+        self.controller.initial_spawn_point = center;
+        self.controller.player_camera.current_eye = feet + glam::Vec3::new(0.0, 0.0, 60.0);
+        if let Some(ref mut player) = self.controller.player_actor {
+            player.position = feet;
+        }
+        let current_cell_id = self.current_cell.as_ref().map(|c| c.form_id.0).unwrap_or(0);
+        if placement.parent_cell != current_cell_id {
+            println!(
+                "[QuickLoad] 保存時のセル (0x{:08X}) と現在セル (0x{:08X}) が異なるため、セルは切り替えず位置のみ適用しました",
+                placement.parent_cell, current_cell_id
+            );
+        }
+        println!("[QuickLoad] プレイヤー位置を {:?} へ復元しました", placement.position);
     }
 
     pub fn resize(&mut self, new_size: PhysicalSize<u32>) {
