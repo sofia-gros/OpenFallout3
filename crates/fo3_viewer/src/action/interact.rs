@@ -338,6 +338,8 @@ pub fn perform_interact(app: &mut ViewerState) {
                             .collect();
 
                         let mut dialog_state = DialogState::new(&focused.name, greeting, choices);
+                        // チャレンジ失敗時の好感度適用先として話者を保持する
+                        dialog_state.speaker = cond_ctx.speaker;
 
                         // VFS から実機 menus/dialog/dialog_menu.xml をロードして MenuRuntime を構築
                         if let Ok(xml_bytes) = app.vfs.read("menus/dialog/dialog_menu.xml") {
@@ -605,18 +607,50 @@ fn player_actor_value(vm: &ScriptVm, av_edid: &str) -> f32 {
         .unwrap_or(50.0)
 }
 
-/// スピーチチャレンジの成功率 (%) を算出する。
-///
-/// 難易度閾値は GMST `iSpeechChallengeDifficulty*` (実データ値:
-/// VeryEasy=10, Easy=40, Average=55, Hard=70, VeryHard=80) を使い、
-/// 対象スキルは `KNAM` の AVIF (無ければ Speech) を引く。
-/// `fSpeechAutoSuccessThreshold` = 0.9 の解釈として、スキルが
-/// 閾値 / 0.9 以上なら自動成功とする。
-///
-/// 注意 (seam): 成功率の正確な式は原典の会話メニューコード内部にあり
-/// 未確定 (GMST `fSpeechChallengeSpeechBase` 等はデータに存在せず
-/// エンジン内蔵デフォルト依存)。ここでは閾値ベースの近似式を使う。
-fn speech_challenge_chance(master: &EsmMasterContext, vm: &ScriptVm, info: &InfoRecord) -> f32 {
+/// GMST を f32 で引く。データにレコードが無い場合は exe の .data
+/// 初期値 (コンパイル時デフォルト) を使う — 原典の Setting オブジェクトは
+/// レコードが無ければ初期値を保持し続ける。
+fn gmst_f32(master: &EsmMasterContext, name: &str, exe_default: f32) -> f32 {
+    // gmst_map のキーは EDID を大文字正規化してある
+    // (fo3_esm::reader::read_gmst_map)。UiSettings と同じ規約で引く。
+    match master.gmst_map.get(&name.to_ascii_uppercase()) {
+        Some(fo3_esm::GmstValue::Int(v)) => *v as f32,
+        Some(fo3_esm::GmstValue::Float(v)) => *v,
+        _ => exe_default,
+    }
+}
+
+/// スピーチチャレンジ系 GMST の解決済み値セット。
+/// exe デフォルトは Fallout3.exe の .data にある Setting オブジェクトの
+/// 初期値 (実測)。`speech_base` は実データの GMST レコードに存在しない
+/// (全 6 ESM の生バイト実測、Phase 12-F) ため常に exe デフォルトが
+/// 有効値になるが、`speech_mult` は Fallout3.esm に f32 2.0 のレコードが
+/// あり、そちらが優先される (exe デフォルト 1.0 は影になる)。
+struct SpeechSettings {
+    speech_base: f32,
+    speech_mult: f32,
+    disp_base: f32,
+    disp_mult: f32,
+    auto_threshold: f32,
+    failure_base: f32,
+    failure_mult: f32,
+}
+
+fn resolve_speech_settings(master: &EsmMasterContext) -> SpeechSettings {
+    SpeechSettings {
+        speech_base: gmst_f32(master, "fSpeechChallengeSpeechBase", 50.0),
+        speech_mult: gmst_f32(master, "fSpeechChallengeMultiplier", 1.0),
+        disp_base: gmst_f32(master, "fSpeechChallengeDispositionBase", 50.0),
+        disp_mult: gmst_f32(master, "fSpeechChallengeDispositionMultiplier", 2.0),
+        auto_threshold: gmst_f32(master, "fSpeechAutoSuccessThreshold", 0.8),
+        failure_base: gmst_f32(master, "fSpeechChallengeFailureBase", 10.0),
+        failure_mult: gmst_f32(master, "fSpeechChallengeFailureMultiplier", 50.0),
+    }
+}
+
+/// INFO の DNAM から難易度値を引く。原典 `FUN_00565d50`:
+/// DNAM 1..5 → iSpeechChallengeDifficulty{VE,E,A,H,VH}、それ以外は -1。
+fn speech_difficulty(master: &EsmMasterContext, dnam: u32) -> f32 {
     const LEVEL_GMSTS: [&str; 5] = [
         "iSpeechChallengeDifficultyVeryEasy",
         "iSpeechChallengeDifficultyEasy",
@@ -624,29 +658,76 @@ fn speech_challenge_chance(master: &EsmMasterContext, vm: &ScriptVm, info: &Info
         "iSpeechChallengeDifficultyHard",
         "iSpeechChallengeDifficultyVeryHard",
     ];
-    const FALLBACK_THRESHOLDS: [f32; 5] = [10.0, 40.0, 55.0, 70.0, 80.0];
-    let level = info.speech_challenge.unwrap_or(0);
-    let threshold = if (1..=5).contains(&level) {
-        let idx = (level - 1) as usize;
-        match master.gmst_map.get(LEVEL_GMSTS[idx]) {
-            Some(fo3_esm::GmstValue::Int(v)) => *v as f32,
-            Some(fo3_esm::GmstValue::Float(v)) => *v,
-            _ => FALLBACK_THRESHOLDS[idx],
-        }
+    // exe .data 初期値 (ESM レコードがあればそちらが優先)
+    const LEVEL_DEFAULTS: [f32; 5] = [0.0, 25.0, 50.0, 75.0, 100.0];
+    if (1..=5).contains(&dnam) {
+        let idx = (dnam - 1) as usize;
+        gmst_f32(master, LEVEL_GMSTS[idx], LEVEL_DEFAULTS[idx])
     } else {
-        FALLBACK_THRESHOLDS[2]
-    };
-    let skill = match info
-        .check_ref
-        .and_then(|fid| master.actor_value_map.get(&fid))
-    {
-        Some(av) => player_actor_value(vm, &av.edid),
-        None => player_actor_value(vm, "AVSpeech"),
-    };
-    if skill >= threshold / 0.9 {
-        return 100.0;
+        -1.0
     }
-    (50.0 + skill - threshold).clamp(5.0, 95.0)
+}
+
+/// スピーチチャレンジの成功率 (整数 %)。原典 `FUN_00585330` の式そのもの:
+///
+///   t1 = (skill − SpeechBase) × SpeechMult / 100 + 1
+///   t2 = (disp − DispositionBase) × DispositionMult / 100 + 1
+///   p  = (100 − difficulty) / 100
+///   x  = t1 × t2 × p
+///   x > AutoSuccessThreshold なら 100、そうでなければ (int)(x × 100 + 0.5)
+///
+/// 中間値は原典通り f32 で計算し、最終スケールのみ f64 で行う
+/// (原典の定数 100.0 / 0.5 は .rdata の double)。
+fn speech_percent(skill: f32, disposition: f32, difficulty: f32, s: &SpeechSettings) -> i32 {
+    let t1 = (skill - s.speech_base) * s.speech_mult / 100.0 + 1.0;
+    let t2 = (disposition - s.disp_base) * s.disp_mult / 100.0 + 1.0;
+    let p = (100.0 - difficulty) / 100.0;
+    let x = t1 * t2 * p;
+    if x > s.auto_threshold {
+        return 100;
+    }
+    (x as f64 * 100.0 + 0.5) as i32
+}
+
+/// スピーチチャレンジ失敗時の好感度変化。原典 `FUN_005853d0`:
+/// `-FailureBase − (1 − chance/100) × FailureMultiplier`。
+/// 原典は失敗時に話者へ ModDisposition として適用する。
+fn speech_failure_disposition(chance: i32, s: &SpeechSettings) -> f32 {
+    -s.failure_base - (1.0 - chance as f32 / 100.0) * s.failure_mult
+}
+
+/// 話者のプレイヤーに対する好感度。原典は話者の GetDisposition を引く
+/// (非アクター話者では DispositionBase 自身がフォールバック)。
+/// 本ポートに NPC 好感度の計算系は無いため、スクリプト層の
+/// GetDisposition と同じ VM ストア (`{話者}.disposition`、デフォルト
+/// 50.0) を引く。話者が特定できない場合は原典の非アクターフォール
+/// バック (DispositionBase) を使う。
+fn speaker_disposition(master: &EsmMasterContext, vm: &ScriptVm, speaker: Option<FormId>) -> f32 {
+    match speaker {
+        Some(sp) => {
+            let key = format!("{:08X}.disposition", sp.0);
+            vm.locals.get(&key).copied().unwrap_or(50.0)
+        }
+        None => gmst_f32(master, "fSpeechChallengeDispositionBase", 50.0),
+    }
+}
+
+/// スピーチチャレンジの成功率 (%) を算出する。
+///
+/// skill は常にプレイヤーの Speech AV。原典の両呼び出し箇所
+/// (会話メニューの "[Speech, NN%]" 表示と MenuTopicManager のロール
+/// 判定) は AV インデックス 0x2B (= Speech) を固定で引く。KNAM の
+/// AV はラベル表示専用で、成功率には使われない。
+fn speech_challenge_chance(
+    master: &EsmMasterContext,
+    vm: &ScriptVm,
+    info: &InfoRecord,
+    disposition: f32,
+) -> f32 {
+    let settings = resolve_speech_settings(master);
+    let difficulty = speech_difficulty(master, info.speech_challenge.unwrap_or(0));
+    let skill = player_actor_value(vm, "Speech");
+    speech_percent(skill, disposition, difficulty, &settings) as f32
 }
 
 /// 1 トピック分の選択肢を構築する (TCLT/TCLF を再帰的に解決)。
@@ -676,10 +757,15 @@ fn build_dialog_choice(
         .unwrap_or_else(|| dial.edid.clone());
 
     let challenge_chance = if info.is_speech_challenge() {
-        Some(speech_challenge_chance(master, vm, info))
+        let disposition = speaker_disposition(master, vm, cond_ctx.speaker);
+        Some(speech_challenge_chance(master, vm, info, disposition))
     } else {
         None
     };
+    let challenge_failure_disposition = challenge_chance.map(|c| {
+        let settings = resolve_speech_settings(master);
+        speech_failure_disposition(c as i32, &settings)
+    });
 
     let mut added_choices = Vec::new();
     let mut failure_choices = Vec::new();
@@ -727,8 +813,124 @@ fn build_dialog_choice(
         info_form_id: Some(info.form_id),
         say_once: info.is_say_once(),
         challenge_chance,
+        challenge_failure_disposition,
         failure_response,
         added_choices,
         failure_choices,
     })
+}
+
+#[cfg(test)]
+mod speech_formula_tests {
+    use super::*;
+
+    fn esm_settings() -> SpeechSettings {
+        // 実データの GMST 値で解決したセット (Phase 12-F 生バイト実測:
+        // speech_base はレコード不在で exe 値 50、speech_mult は
+        // Fallout3.esm のレコード値 2.0)
+        SpeechSettings {
+            speech_base: 50.0,
+            speech_mult: 2.0,
+            disp_base: 30.0,
+            disp_mult: 1.0,
+            auto_threshold: 0.9,
+            failure_base: 5.0,
+            failure_mult: 20.0,
+        }
+    }
+
+    fn exe_settings() -> SpeechSettings {
+        // exe .data 初期値のみのセット (GMST レコード皆無の場合)
+        SpeechSettings {
+            speech_base: 50.0,
+            speech_mult: 1.0,
+            disp_base: 50.0,
+            disp_mult: 2.0,
+            auto_threshold: 0.8,
+            failure_base: 10.0,
+            failure_mult: 50.0,
+        }
+    }
+
+    #[test]
+    fn percent_matches_fun_00585330_listing() {
+        let s = esm_settings();
+        // t1=(50-50)/100+1=1, t2=(50-30)/100+1=1.2, p=(100-55)/100=0.45
+        // x=0.54 -> (int)(54.0+0.5)=54
+        assert_eq!(speech_percent(50.0, 50.0, 55.0, &s), 54);
+        // 自動成功: t1=1.5, t2=1.7, p=0.9 -> x=2.295 > 0.9
+        assert_eq!(speech_percent(100.0, 100.0, 10.0, &s), 100);
+        // DNAM 範囲外 (difficulty=-1): t1=0.4, t2=1.2, p=1.01 -> x=0.4848
+        assert_eq!(speech_percent(20.0, 50.0, -1.0, &s), 48);
+        // 旧近似式の [5,95] クランプは存在しない: 低スキルでは 5 未満になる
+        // t1=0.0, t2=0.7, p=0.2 -> x=0.0 -> 0
+        assert_eq!(speech_percent(0.0, 0.0, 80.0, &s), 0);
+        let e = exe_settings();
+        // exe デフォルト: t1=1, t2=1, p=0.5 -> x=0.5 -> 50
+        assert_eq!(speech_percent(50.0, 50.0, 50.0, &e), 50);
+        // 負の x は 0 方向へ切り捨て: t1=0.5, t2=-2, p=1 -> x=-1
+        // (int)(-100.0+0.5) = -99
+        assert_eq!(speech_percent(0.0, -100.0, 0.0, &e), -99);
+    }
+
+    #[test]
+    fn difficulty_matches_fun_00565d50() {
+        let mut master = EsmMasterContext::default();
+        // レコード皆無 -> exe デフォルト 0/25/50/75/100、範囲外は -1
+        assert_eq!(speech_difficulty(&master, 1), 0.0);
+        assert_eq!(speech_difficulty(&master, 3), 50.0);
+        assert_eq!(speech_difficulty(&master, 5), 100.0);
+        assert_eq!(speech_difficulty(&master, 0), -1.0);
+        assert_eq!(speech_difficulty(&master, 6), -1.0);
+        // ESM レコードがあればそちらが優先 (実データ値)
+        // gmst_map のキーは大文字正規化されている (read_gmst_map)
+        master.gmst_map.insert(
+            "ISPEECHCHALLENGEDIFFICULTYAVERAGE".to_string(),
+            fo3_esm::GmstValue::Int(55),
+        );
+        assert_eq!(speech_difficulty(&master, 3), 55.0);
+    }
+
+    #[test]
+    fn failure_disposition_matches_fun_005853d0() {
+        let s = esm_settings();
+        // -5 - (1-0.54)*20 = -14.2
+        let d = speech_failure_disposition(54, &s);
+        assert!((d - (-14.2)).abs() < 1e-5, "got {d}");
+        // chance=100 では -FailureBase そのもの
+        assert_eq!(speech_failure_disposition(100, &s), -5.0);
+        let e = exe_settings();
+        assert_eq!(speech_failure_disposition(50, &e), -35.0);
+    }
+
+    #[test]
+    fn real_data_gmst_resolution() {
+        // 実データが無い環境ではスキップ (streaming_tests と同じ流儀)
+        let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
+        if !std::path::Path::new(data_dir).join("Fallout3.esm").exists() {
+            return;
+        }
+        let master = crate::init::initialize_master_context(data_dir);
+        // 実データの GMST 値 (Phase 11a 実測)
+        assert_eq!(speech_difficulty(&master, 1), 10.0);
+        assert_eq!(speech_difficulty(&master, 2), 40.0);
+        assert_eq!(speech_difficulty(&master, 3), 55.0);
+        assert_eq!(speech_difficulty(&master, 4), 70.0);
+        assert_eq!(speech_difficulty(&master, 5), 80.0);
+        let s = resolve_speech_settings(&master);
+        assert_eq!(s.disp_base, 30.0);
+        assert_eq!(s.disp_mult, 1.0);
+        assert_eq!(s.auto_threshold, 0.9);
+        assert_eq!(s.failure_base, 5.0);
+        assert_eq!(s.failure_mult, 20.0);
+        // Phase 12-F 生バイト実測 (全 6 ESM): fSpeechChallengeSpeechBase の
+        // GMST レコードは存在せず exe デフォルト 50 が残る。一方
+        // fSpeechChallengeMultiplier は Fallout3.esm に f32 2.0 のレコードが
+        // あり、解決値は 2.0 (11a 記録の「レコード不在」は Multiplier については誤り)
+        assert!(!master.gmst_map.contains_key("FSPEECHCHALLENGESPEECHBASE"));
+        assert_eq!(s.speech_base, 50.0);
+        assert_eq!(s.speech_mult, 2.0);
+        // 実データ設定での代表値: skill=50, disp=50, Average -> 54%
+        assert_eq!(speech_percent(50.0, 50.0, 55.0, &s), 54);
+    }
 }

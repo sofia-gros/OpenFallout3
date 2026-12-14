@@ -30,8 +30,11 @@ pub struct DialogChoice {
     /// 一度だけ発言 (SayOnce) — 選択後に選択肢一覧から除去される
     pub say_once: bool,
     /// スピーチチャレンジの成功率 (%)。`Some` の場合、選択時にロールする。
-    /// 対象スキル/難易度から構築側 (interact) が GMST 閾値で算出する。
+    /// 構築側 (interact) が原典 `FUN_00585330` の式で算出する。
     pub challenge_chance: Option<f32>,
+    /// チャレンジ失敗時に話者へ適用する好感度変化 (原典 `FUN_005853d0`)。
+    /// 構築側 (interact) が成功率と同時に算出する。
+    pub challenge_failure_disposition: Option<f32>,
     /// チャレンジ失敗時に表示する NPC セリフ (構築側が用意)
     pub failure_response: Option<String>,
     /// 選択成功時に会話へ追加される選択肢 (INFO の `TCLT` 由来)
@@ -57,6 +60,7 @@ impl DialogChoice {
             info_form_id,
             say_once: false,
             challenge_chance: None,
+            challenge_failure_disposition: None,
             failure_response: None,
             added_choices: Vec::new(),
             failure_choices: Vec::new(),
@@ -83,6 +87,8 @@ pub struct DialogState {
     pub is_goodbye_pending: bool,
     /// 会話が終了状態（閉じるべき状態）か
     pub is_closed: bool,
+    /// 会話相手 (話者) のベース FormID。チャレンジ失敗時の好感度適用先。
+    pub speaker: Option<FormId>,
     /// 実機 `menus/dialog/dialog_menu.xml` ランタイム (利用可能な場合)
     pub menu_runtime: Option<fo3_render::MenuRuntime>,
     /// チャレンジロール用の軽量 RNG 状態 (xorshift64)
@@ -117,6 +123,7 @@ impl DialogState {
             phase: DialogPhase::ShowingSpeech,
             is_goodbye_pending: false,
             is_closed: false,
+            speaker: None,
             menu_runtime: None,
             rng_state: seed | 1,
         }
@@ -195,6 +202,16 @@ impl DialogState {
                         None => false,
                     };
                     if failed {
+                        // 失敗時の好感度変化: 原典は話者へ ModDisposition
+                        // (FUN_005853d0) を適用する。VM の好感度ストアは
+                        // スクリプト層 GetDisposition と同じキーを使う
+                        if let (Some(delta), Some(sp)) =
+                            (choice.challenge_failure_disposition, self.speaker)
+                        {
+                            let key = format!("{:08X}.disposition", sp.0);
+                            let cur = vm.locals.get(&key).copied().unwrap_or(50.0);
+                            vm.locals.insert(key, cur + delta);
+                        }
                         // 失敗: 失敗セリフを表示し、TCLF の選択肢を追加。
                         // チャレンジ選択肢自体は消費される (再挑戦不可)。
                         self.current_speech = choice
