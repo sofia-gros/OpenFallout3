@@ -93,6 +93,7 @@
 
 ### `crates/fo3_game` (ゲーム exe 本体・提示部)
 - `src/main.rs`: ゲーム exe の入り口 (コマンドライン引数解析・実行モード分岐: newgame/cell/world/anim/actor/mesh)
+- `src/tee_log/`: ログの二重化 (tee)。`main` 冒頭で stdout/stderr を OS のパイプへ付け替え、ポンプスレッドがコンソールと `fo3_game.log` の両方へ書き写す (`mod.rs` が共通部、`unix.rs` が pipe/dup2 実装、`windows.rs` が CreatePipe/SetStdHandle 実装)。呼び出し箇所の `println!` 等は無変更
 - `src/app/mod.rs`: `GameSession` 定義 (ウィンドウ・GPU・入力・提示の状態と `GameState` の所有) およびサブモジュール再エクスポート
 - `src/app/init.rs`: GPU デバイス・サーフェス・シーン初期化 (`GameSession::new_with_preloaded`)
 - `src/app/state.rs`: ウィンドウリサイズ、RTT/UI バインド (`unbind_ui_bindings`)

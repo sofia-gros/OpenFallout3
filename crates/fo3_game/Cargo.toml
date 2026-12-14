@@ -22,3 +22,7 @@ winit = { workspace = true }
 pollster = { workspace = true }
 bytemuck = { workspace = true }
 rodio = { workspace = true }
+
+# tee_log の Unix 実装 (pipe/dup2/localtime_r) でのみ使用する。
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

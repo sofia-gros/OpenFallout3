@@ -24,6 +24,7 @@ mod playercam_probe;
 mod streaming_tests;
 #[cfg(test)]
 mod streaming_bench;
+mod tee_log;
 mod types;
 mod ui;
 mod window_input;
@@ -35,6 +36,9 @@ use crate::app::GameApp;
 use fo3_engine::types::GameTarget;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // ログの二重化 (コンソール + fo3_game.log) は最初の出力より前に設置する。
+    // ガードは main の終了まで保持し、Drop で末尾出力の排出を保証する。
+    let _tee_log_guard = tee_log::install();
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
         println!("使用法:");
