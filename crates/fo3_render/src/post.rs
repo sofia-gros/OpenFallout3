@@ -155,27 +155,19 @@ impl ImageSpaceState {
             if let Some(c) = a.record.sample_fade(u) {
                 p.fade = c;
             }
-            // IAD スロット: スロット番号 = IMGS DNAM フィールド番号 (仮説)
-            // 2=bloom blur, 3=bloom threshold, 4=bloom scale,
-            // 11=saturation, 12=brightness, 13=contrast
-            if let Some(v) = a.record.sample_iad(2, u) {
-                p.bloom_blur_radius = v;
-            }
-            if let Some(v) = a.record.sample_iad(3, u) {
-                p.bloom_threshold = v;
-            }
-            if let Some(v) = a.record.sample_iad(4, u) {
-                p.bloom_scale = v;
-            }
-            if let Some(v) = a.record.sample_iad(11, u) {
-                p.saturation = v;
-            }
-            if let Some(v) = a.record.sample_iad(12, u) {
-                p.brightness = v;
-            }
-            if let Some(v) = a.record.sample_iad(13, u) {
-                p.contrast = v;
-            }
+            // IAD スロットは適用しない (シーム: スロット ↔ IMGS フィールドの
+            // 対応付けは未同定の仮説であり、実データが絶対値代入を否定する)。
+            // 旧実装は「スロット番号 = IMGS DNAM フィールド番号」と仮定して
+            // 2/3/4/11/12/13 を絶対値で上書きしていたが、Fallout3.esm の
+            // 全 IMAD 112 件ではスロット 2 は全件 0 トラック、11/12/13 も
+            // CG00 系を含む大半が 0 トラックであり、絶対値として適用すると
+            // 彩度・明度・コントラストが 0 に潰れ、合成シェーダが全画素を
+            // 一様な 0.5 グレーに帰着させる (CG00 出産シーンで画面が白/灰色に
+            // 固まった不具合の原因。フェード量 1 の間は黒/白に隠れて見えない)。
+            // 非ゼロトラックを持つのは天候系 ISFX のみで、その値域
+            // (例: スロット 11 に 2.5〜3.0) も絶対値の彩度としては原典の
+            // 表示と両立しない。名前付きスカラープロパティ (scalar_props) と
+            // 同じく、対応付けが同定されるまで評価へ混ぜない。
         }
         p
     }
@@ -687,6 +679,49 @@ mod tests {
             "最終キーの値を保持すること: {:?}",
             p.fade
         );
+    }
+
+    #[test]
+    fn imad_zero_iad_tracks_do_not_zero_the_grade() {
+        // 実データのパターン (CG00 系 IMAD は IAD スロットが全て
+        // 0 トラック) で、IAD の推測適用が彩度・明度・コントラストを
+        // 0 に潰さないこと。旧実装ではここが 0 になり、合成シェーダが
+        // 全画素を一様な 0.5 グレーに帰着させた (出産シーン白固まり)。
+        let mut st = ImageSpaceState::new();
+        st.base = Some(imgs()); // saturation 1.1 / brightness 1.0 / contrast 1.0
+        let mut iad_slots = vec![Vec::new(); 21];
+        for slot in iad_slots.iter_mut() {
+            *slot = vec![
+                ImadScalarKey { time: 0.0, value: 0.0 },
+                ImadScalarKey { time: 1.0, value: 0.0 },
+            ];
+        }
+        let rec = ImadRecord {
+            form_id: fo3_esm::FormId(5),
+            edid: "birthlike".to_string(),
+            animatable: true,
+            dnam_flags: 1,
+            duration: 2.0,
+            dnam_counts: Vec::new(),
+            blur_radius: Vec::new(),
+            tint: Vec::new(),
+            fade: vec![
+                ImadColorKey { time: 0.0, r: 1.0, g: 1.0, b: 1.0, amount: 1.0 },
+                ImadColorKey { time: 1.0, r: 1.0, g: 1.0, b: 1.0, amount: 0.0 },
+            ],
+            scalar_props: Default::default(),
+            iad_slots,
+        };
+        st.push_imad(rec);
+        st.update(3.0); // フェード完了後
+        let p = st.evaluate();
+        assert_eq!(p.fade[3], 0.0, "フェードは完了して量 0 になること");
+        assert_eq!(p.saturation, 1.1, "彩度は基礎 IMGS の値を保つこと");
+        assert_eq!(p.brightness, 1.0, "明度は基礎 IMGS の値を保つこと");
+        assert_eq!(p.contrast, 1.0, "コントラストは基礎 IMGS の値を保つこと");
+        assert_eq!(p.bloom_threshold, 1.5);
+        assert_eq!(p.bloom_scale, 0.8);
+        assert_eq!(p.bloom_blur_radius, 3.0);
     }
 
     #[test]
