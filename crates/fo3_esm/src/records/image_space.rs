@@ -4,11 +4,47 @@
 //! 構造を復元した。参照: ~/workspace/openfallout3 の Phase 10c ダンプ調査。
 //!
 //! ## IMGS (Image Space)
-//! サブレコードは EDID + DNAM のみ。DNAM は 33 個の f32 パラメータの後に
-//! u32 テール (0 / 4 / 5 ワード、実データで確認) が続く。テールには GECK の
-//! 未初期化値が残るレコードもあるため、そのまま保持する。
-//! フィールド名は GECK の Image Space ダイアログ順に基づく仮説であり、
-//! 実機パスで再検証される前提 (割当が違えばアクセサの対応を直すだけで済む)。
+//! サブレコードは EDID + DNAM のみ。DNAM は原典のパラメータブロック
+//! `ImageSpaceModifierParameterData` の先頭から並ぶ f32 列で、実データでは
+//! 33 / 37 / 38 ワードのいずれか。ブロックのレイアウトは f3_decomp
+//! `src/bsshader/imagespacemanager_types_ImageSpaceManager.h` で確定:
+//! first[15] (+0x00) / second[3] (+0x3C) / third[3] (+0x48) /
+//! fourth[4] (+0x54) / colour[12] (+0x64) の計 37 f32。
+//! 実データでも集合境界の指紋が一致する: 第 15〜17 要素 (second) は
+//! (0.03, 0.7〜0.8, 0.2)、第 18〜20 要素 (third) は全件 (0.5, 0.5, 0.02)、
+//! 第 21〜24 要素 (fourth) はほぼ全件 (53/255, 127/255, 198/255, 2.5) で、
+//! 原典のコンパイル済み既定値 (同 `imagespacemanager.cpp` の
+//! DAT_011ff940 への書き込み: second 0.03/0.7/0.2、third 0.5/0.5/0.02、
+//! fourth 0.21/0.5/0.78/2.5) と構造が一致する。
+//! 第 33 要素以降は f32 として読めない小さな整数のビット列 (GECK の
+//! 未初期化残滓) であり、パラメータではないため u32 テールとして
+//! そのまま保持する (colour[8..11] = フェード色は基礎 IMGS には
+//! 対応する f32 が無く、原典でもフェードは修飾側のみが持つ)。
+//!
+//! ### 同定済み: ティント (第 29〜32 要素 = colour[4..7])
+//! 原典マネージャは colour[4..6] を colour[7] で事前乗算したものを
+//! ティント色、colour[7] をティント量として読み書きする
+//! (`imagespacemanager.cpp` の BeginParamModifiers / Finalize)。
+//! 実データでも第 29〜31 要素は [0, 1] の RGB 的値域、第 32 要素は
+//! [0, 0.8] で、DefaultImageSpaceInterior は (1, 1, 1, 0) である。
+//! よって名前付きアクセサのうち同定済みなのは `tint()` のみである。
+//!
+//! ### 未同定: first 集合 (第 0〜14 要素) の個別名
+//! 従来は「GECK の Image Space ダイアログ順」という仮説で
+//! eye adapt / bloom / white / saturation 等の名前付きアクセサを提供して
+//! いたが、一次資料による裏付けは存在しない (原典マネージャは first
+//! 集合を不透明な配列として扱い、意味付けは外部 HLSL
+//! `imagespace\2x\...` 側にあって参照できない)。2026-12-14 の推測実装
+//! 監査 (A1) で未同定と確定した。処置 (未同定アクセサと索引定数の撤去、
+//! IAD スロットと同じ「同定されるまで評価へ混ぜない」方針への移行) は
+//! 計画順の決定により Step 18 で行う。それまで現行のアクセサは残るが、
+//! その名称は同定済みではない。値そのものは `fields` / `get()` で生の
+//! まま参照できる。
+//! 仮説として提示されていた順序 (記録として残す。同定根拠ではない):
+//! 0=Eye Adapt Speed, 1=Eye Adapt Strength, 2=Bloom Blur Radius,
+//! 3=Bloom Threshold, 4=Bloom Scale, 5=Bloom Threshold (Receive),
+//! 6=White, 7=Sunlight Scale, 8=Sky Scale, 11=Saturation,
+//! 12=Brightness, 13=Contrast。
 //!
 //! ## IMAD (Image Space Modifier)
 //! DNAM = u32 フラグ (bit0 = アニメーション可) + f32 持続時間 + u32 配列
