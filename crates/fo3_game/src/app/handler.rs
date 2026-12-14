@@ -1,25 +1,24 @@
-//! winit イベントハンドラおよびアプリケーションループ (`GameApp`)。
+//! プラットフォーム境界越しのイベントハンドラ (`GameApp` の
+//! `PlatformApp` 実装)。
+//!
+//! winit の `ApplicationHandler` 橋渡しは `crate::platform` が担い、
+//! 本ファイルはイベントへの応答ロジックだけを持つ (Phase 3 Step 11)。
 //!
 //! 参照元: Gamebryo 2.6 レンダリングパイプライン & winit イベントループ
 
 use pollster::FutureExt;
 use std::sync::{mpsc, Arc};
-use winit::application::ApplicationHandler;
-use winit::dpi::PhysicalSize;
-use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
-use winit::event_loop::ActiveEventLoop;
-use winit::window::{CursorGrabMode, Window, WindowId};
+use winit::event::{DeviceEvent, ElementState, MouseButton, WindowEvent};
+use winit::window::CursorGrabMode;
 
+use crate::platform::{PlatformApp, PlatformBackend};
 use crate::types::CameraMode;
 use super::{GameApp, PreloadedGameData, GameSession};
 
-impl ApplicationHandler for GameApp {
-    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+impl PlatformApp for GameApp {
+    fn resumed(&mut self, platform: &mut dyn PlatformBackend) {
         if self.state.is_none() && self.loading_window.is_none() {
-            let window_attributes = Window::default_attributes()
-                .with_title("OpenFallout3 - Loading game data")
-                .with_inner_size(PhysicalSize::new(1280, 720));
-            let window = Arc::new(event_loop.create_window(window_attributes).unwrap());
+            let window = platform.create_window("OpenFallout3 - Loading game data", 1280, 720);
             let (sender, receiver) = mpsc::sync_channel(1);
             let data_dir = self.data_dir.clone();
             std::thread::spawn(move || {
@@ -33,10 +32,10 @@ impl ApplicationHandler for GameApp {
         }
     }
 
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+    fn window_event(&mut self, platform: &mut dyn PlatformBackend, event: WindowEvent) {
         if self.state.is_none() {
             if matches!(event, WindowEvent::CloseRequested) {
-                event_loop.exit();
+                platform.exit();
             }
             return;
         }
@@ -47,14 +46,17 @@ impl ApplicationHandler for GameApp {
 
         match event {
             WindowEvent::CloseRequested => {
-                event_loop.exit();
+                platform.exit();
             }
             WindowEvent::Resized(physical_size) => {
                 state.resize(physical_size);
                 state.window.request_redraw();
             }
             WindowEvent::RedrawRequested => {
-                state.update();
+                // ゲームパッドのポーリングはプラットフォーム境界が担い、
+                // 取得した生状態をフレーム更新へ渡す (Step 11)。
+                let pad = platform.poll_gamepad();
+                state.update(pad.as_ref());
                 match state.render() {
                     Ok(_) => {
                         state.window.request_redraw();
@@ -70,7 +72,7 @@ impl ApplicationHandler for GameApp {
                         }
                         state.window.request_redraw();
                     }
-                    Err(wgpu::SurfaceError::OutOfMemory) => event_loop.exit(),
+                    Err(wgpu::SurfaceError::OutOfMemory) => platform.exit(),
                     Err(e) => eprintln!("レンダリングエラー: {:?}", e),
                 }
             }
@@ -142,7 +144,7 @@ impl ApplicationHandler for GameApp {
                 state.input.last_mouse_pos = Some((position.x, position.y));
             }
             WindowEvent::MouseWheel { .. } | WindowEvent::KeyboardInput { .. } => {
-                crate::window_input::handle_input_event(state, event, event_loop);
+                crate::window_input::handle_input_event(state, event, platform);
             }
             _ => {}
         }
@@ -151,12 +153,7 @@ impl ApplicationHandler for GameApp {
     /// デバイスレベルのマウス移動 (ポインタキャプチャ時の生デルタ)。
     /// 実機準拠: 探索中はボタン押下なしで視線が回る。感度は実機の
     /// fMouseSensitivity = 0.0018 rad/count (FalloutPrefs.ini 実測)。
-    fn device_event(
-        &mut self,
-        _event_loop: &ActiveEventLoop,
-        _device_id: DeviceId,
-        event: DeviceEvent,
-    ) {
+    fn device_event(&mut self, _platform: &mut dyn PlatformBackend, event: DeviceEvent) {
         if let DeviceEvent::MouseMotion { delta: (dx, dy) } = event {
             if let Some(state) = self.state.as_mut() {
                 if state.camera_mode == CameraMode::Standard
@@ -179,7 +176,7 @@ impl ApplicationHandler for GameApp {
         }
     }
 
-    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+    fn about_to_wait(&mut self, _platform: &mut dyn PlatformBackend) {
         if self.state.is_none() {
             let preloaded = self
                 .preload_receiver

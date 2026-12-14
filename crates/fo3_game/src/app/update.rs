@@ -2,9 +2,11 @@
 //!
 //! 更新本体は中核 (`fo3_engine::GameState::update`) が担う。本ファイルは
 //! 提示側の仕事だけを行う: 入力マネージャのフレーム更新・ゲームパッド
-//! ポーリング・入力スナップショットの構築と、継ぎ目
+//! 状態の統合・入力スナップショットの構築と、継ぎ目
 //! ([`fo3_engine::frame::FrameSeams`]) の組み立てである (Phase 3
-//! Step 8 S8-8 で分離)。
+//! Step 8 S8-8 で分離)。ゲームパッドのポーリング自体はプラット
+//! フォーム境界 (`crate::platform::PlatformBackend`) が担い、取得した
+//! 生状態は呼び出し側 (イベントハンドラ) が引数で渡す (Step 11)。
 //!
 //! 参照元: Gamebryo 2.6 レンダリングパイプライン & winit イベントループ
 
@@ -73,13 +75,14 @@ impl MovieOutput for BinkMovieOutput<'_> {
 
 impl GameSession {
     /// 毎フレームの更新。入力取得と継ぎ目の組み立てを行い、更新本体は
-    /// 中核へ委譲する。
-    pub fn update(&mut self) {
+    /// 中核へ委譲する。`pad` はプラットフォーム境界がポーリングした
+    /// ゲームパッドの生状態 (未接続時は None)。
+    pub fn update(&mut self, pad: Option<&fo3_ui::gamepad::XInputStateRaw>) {
         self.input_manager.update_frame();
-        // Phase 11c: XInput ゲームパッドをポーリングして統合する
-        // (未接続時は poll() が None を返し、何も起きない)。
-        if let Some(pad) = crate::gamepad::poll() {
-            self.input_manager.apply_pad_state(&pad);
+        // Phase 11c: XInput ゲームパッドの状態を統合する
+        // (未接続時は None が渡り、何も起きない)。
+        if let Some(pad) = pad {
+            self.input_manager.apply_pad_state(pad);
         }
         // 移動操作が無効化されている間は自動移動を維持しない
         // (スクリプトによる無効化はキーイベントを経由しないため毎フレーム落とす。

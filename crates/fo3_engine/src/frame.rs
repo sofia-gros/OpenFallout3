@@ -14,8 +14,9 @@
 //!   ([`OrbitCamera`] と、アクター更新へ素通しする
 //!   デバイス／キュー。S8-4 の `PlayerActor::update` と同じ扱い)。
 //! - 音声出力は [`crate::sound::SoundOutput`]、ムービー再生は
-//!   [`MovieOutput`] の trait 継ぎ目とする (Step 11 で形式化する
-//!   プラットフォーム境界の原型)。
+//!   [`MovieOutput`] の trait 継ぎ目とする。両者はプラット
+//!   フォーム境界の出力側であり、ウィンドウ／イベント／入力側は
+//!   Step 11 で `fo3_game::platform` に形式化した。
 
 use std::collections::HashMap;
 use std::sync::Arc;

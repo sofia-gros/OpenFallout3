@@ -18,6 +18,7 @@ mod hud;
 pub mod input;
 mod input_state;
 mod pipboy;
+mod platform;
 #[cfg(test)]
 mod playercam_probe;
 #[cfg(test)]
@@ -30,7 +31,6 @@ mod ui;
 mod window_input;
 
 use std::env;
-use winit::event_loop::EventLoop;
 
 use crate::app::GameApp;
 use fo3_engine::types::GameTarget;
@@ -122,8 +122,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (args[1].clone(), GameTarget::Mesh(args[2].clone()))
     };
 
-    let event_loop = EventLoop::new()?;
-    let mut app = GameApp {
+    let app = GameApp {
         data_dir,
         target,
         state: None,
@@ -132,7 +131,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         cursor_captured: false,
     };
 
-    event_loop.run_app(&mut app)?;
-
-    Ok(())
+    // イベントループの生成と実行はプラットフォーム境界 (Step 11) が担う。
+    platform::run(app)
 }

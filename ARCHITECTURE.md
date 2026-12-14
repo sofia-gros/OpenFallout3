@@ -95,12 +95,13 @@
 ### `crates/fo3_game` (ゲーム exe 本体・提示部)
 - `src/main.rs`: ゲーム exe の入り口 (コマンドライン引数解析・実行モード分岐: newgame/cell/world/anim/actor/mesh)
 - `src/tee_log/`: ログの二重化 (tee)。`main` 冒頭で stdout/stderr を OS のパイプへ付け替え、ポンプスレッドがコンソールと `fo3_game.log` の両方へ書き写す (`mod.rs` が共通部、`unix.rs` が pipe/dup2 実装、`windows.rs` が CreatePipe/SetStdHandle 実装)。呼び出し箇所の `println!` 等は無変更
+- `src/platform.rs`: プラットフォームバックエンド境界 (`PlatformBackend` / `PlatformApp` トレイト、Step 11)。ウィンドウ生成・終了・ゲームパッドポーリングの OS 操作と、アプリへのイベント受け口を本トレイトへ集約し、現行実装は winit デスクトップのみ (イベントループの所有と `ApplicationHandler` 橋渡しは本モジュール、`main` は `platform::run` 経由で起動)。winit のイベント／ウィンドウ型とキー識別子は素通しの継ぎ目としてモジュール冒頭に明記。ムービー／音声の出力側は既存の `MovieOutput` / `SoundOutput` (S8-7) が担う
 - `src/app/mod.rs`: `GameSession` 定義 (ウィンドウ・GPU・入力・提示の状態と `GameState` の所有) およびサブモジュール再エクスポート
 - `src/app/init.rs`: GPU デバイス・サーフェス・シーン初期化 (`GameSession::new_with_preloaded`)
 - `src/app/state.rs`: ウィンドウリサイズ、RTT/UI バインド (`unbind_ui_bindings`)
-- `src/app/update.rs`: 薄い殻 — 入力取得 (キーボード/ゲームパッド) を `FrameInput` にまとめ、`FrameSeams` を組んで `GameState::update` を呼ぶ。Bink 出力は `MovieOutput` 実装 (`BinkMovieOutput`) で接続
+- `src/app/update.rs`: 薄い殻 — 入力取得 (キーボード保持状態と、プラットフォーム境界から渡るゲームパッド生状態) を `FrameInput` にまとめ、`FrameSeams` を組んで `GameState::update` を呼ぶ。Bink 出力は `MovieOutput` 実装 (`BinkMovieOutput`) で接続
 - `src/app/render.rs`: 3D シーン、HUD、全画面フェード、2D UI 描画パス (カメラ／ライティング Uniform 書き込みを含む)
-- `src/app/handler.rs`: winit `ApplicationHandler` イベントループディスパッチ (`GameApp`)
+- `src/app/handler.rs`: `GameApp` の `PlatformApp` 実装 (プラットフォーム境界越しのイベント応答ディスパッチ。winit 橋渡しは `src/platform.rs`)
 - `src/action/door.rs`: ワールド・セル遷移ドア (XTEL) によるシーン切り替え
 - `src/audio.rs`: `SoundOutput` の実装 (rodio によるデバイス出力・デコード)
 - `src/bink_player.rs`: Bink 動画 (`.bik`) の ffmpeg パイプ再生 (30fps 固定タイマー制御)
