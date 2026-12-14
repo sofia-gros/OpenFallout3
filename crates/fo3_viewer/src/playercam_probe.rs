@@ -11,9 +11,9 @@ use fo3_physics::{RapierCharacterController, WORLD_GRAVITY_Z};
 use fo3_render::{GpuTexture, NifCache, RenderContext};
 use fo3_vfs::VfsManager;
 
-use crate::init::{initialize_master_context, initialize_vfs};
-use crate::loader::load_scene;
-use crate::types::ViewerTarget;
+use fo3_engine::init::{initialize_master_context, initialize_vfs};
+use fo3_engine::loader::load_scene;
+use fo3_engine::types::ViewerTarget;
 
 const DATA_DIR: &str = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
 
@@ -143,7 +143,7 @@ fn probe_skeleton_camera_nodes() {
 }
 
 /// Replicates app/init.rs spawn selection for a world target.
-fn app_spawn(loaded: &crate::loader::LoadedSceneResult) -> glam::Vec3 {
+fn app_spawn(loaded: &fo3_engine::loader::LoadedSceneResult) -> glam::Vec3 {
     if let Some((door_pos, _)) = loaded.door_spawn_point {
         let to_center = loaded.scene.bounds_center - door_pos;
         let into_room = if to_center.x.hypot(to_center.y) > 1.0 {
@@ -169,7 +169,7 @@ fn app_spawn(loaded: &crate::loader::LoadedSceneResult) -> glam::Vec3 {
 
 /// Gravity-only fall simulation replicating the PlayerController integration.
 fn simulate_fall(
-    loaded: &crate::loader::LoadedSceneResult,
+    loaded: &fo3_engine::loader::LoadedSceneResult,
     spawn: glam::Vec3,
     steps: usize,
 ) -> (glam::Vec3, bool, f32) {
@@ -306,13 +306,13 @@ fn probe_megaton_streamer_cycle() {
     for (grid, cells) in &loaded.cells_by_grid {
         println!("  registered grid {:?} -> cells {:?}", grid, cells);
     }
-    let mut streamer = crate::streamer::WorldStreamer::new("MegatonWorld".to_string(), 1);
+    let mut streamer = fo3_engine::streamer::WorldStreamer::new("MegatonWorld".to_string(), 1);
     for (grid, cells) in &loaded.cells_by_grid {
         streamer.register_grid_cells(*grid, cells);
     }
     let spawn = app_spawn(&loaded);
     let focal = spawn + glam::Vec3::new(0.0, 0.0, 60.0);
-    println!("spawn {:?} focal grid {:?}", spawn, crate::streamer::WorldStreamer::calculate_grid(focal));
+    println!("spawn {:?} focal grid {:?}", spawn, fo3_engine::streamer::WorldStreamer::calculate_grid(focal));
     if let Some((to_load, to_unload)) = streamer.check_update(focal) {
         println!("to_load: {:?}", to_load);
         println!("to_unload: {:?}", to_unload);
@@ -380,7 +380,7 @@ fn probe_megaton_runtime_sim() {
     pc.player_camera.yaw = camera.yaw;
     pc.player_camera.pitch = camera.pitch;
     // Player actor indices audit (build the real player actor like the app).
-    let player = crate::player_build::build_player_actor(
+    let player = fo3_engine::player_build::build_player_actor(
         &rig.device,
         &rig.queue,
         &rig.context,
@@ -404,7 +404,7 @@ fn probe_megaton_runtime_sim() {
     );
     pc.player_actor = player;
 
-    let mut streamer = crate::streamer::WorldStreamer::new("MegatonWorld".to_string(), 1);
+    let mut streamer = fo3_engine::streamer::WorldStreamer::new("MegatonWorld".to_string(), 1);
     for (grid, cells) in &loaded.cells_by_grid {
         streamer.register_grid_cells(*grid, cells);
     }
@@ -572,7 +572,7 @@ fn probe_megaton_refr_census() {
     let mut vfs = initialize_vfs(DATA_DIR);
     let mut cache = NifCache::new();
     let target = ViewerTarget::World("MegatonWorld".to_string(), None);
-    let (_reader, cells, _grids) = crate::loader::find_cells_for_target(DATA_DIR, &target);
+    let (_reader, cells, _grids) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
     println!("MegatonWorld cells: {}", cells.len());
 
     struct Agg {
@@ -601,7 +601,7 @@ fn probe_megaton_refr_census() {
                     ),
                     None => (String::new(), String::new(), "NOTINMAP".to_string()),
                 };
-                let skipped = crate::types::is_editor_marker_or_effect(&edid, &model);
+                let skipped = fo3_engine::types::is_editor_marker_or_effect(&edid, &model);
                 let (bodies, nif_ok) = if model.is_empty() {
                     (0, false)
                 } else {
@@ -860,7 +860,7 @@ fn probe_megaton_shader_classes() {
     let mut vfs = initialize_vfs(DATA_DIR);
     let mut cache = NifCache::new();
     let target = ViewerTarget::World("MegatonWorld".to_string(), None);
-    let (_reader, cells, _grids) = crate::loader::find_cells_for_target(DATA_DIR, &target);
+    let (_reader, cells, _grids) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
     let mut refrs_by_model: HashMap<String, (String, usize, bool)> = HashMap::new();
     for (_cell, refrs, _land) in &cells {
         for refr in refrs {
@@ -868,7 +868,7 @@ fn probe_megaton_shader_classes() {
             if info.model.is_empty() {
                 continue;
             }
-            let skipped = crate::types::is_editor_marker_or_effect(&info.edid, &info.model);
+            let skipped = fo3_engine::types::is_editor_marker_or_effect(&info.edid, &info.model);
             let e = refrs_by_model
                 .entry(info.model.clone())
                 .or_insert_with(|| (info.edid.clone(), 0, skipped));
@@ -948,7 +948,7 @@ fn census_verdict(
         v.edid = info.edid.clone();
         v.model = info.model.clone();
         v.rectype = String::from_utf8_lossy(&info.record_type.0).to_string();
-        v.skipped_filter = crate::types::is_editor_marker_or_effect(&v.edid, &v.model);
+        v.skipped_filter = fo3_engine::types::is_editor_marker_or_effect(&v.edid, &v.model);
         v.invisible_rule = v.edid.to_ascii_lowercase().contains("invisible");
         v.marker_family = v.edid.to_ascii_lowercase().contains("marker")
             || v.model.to_ascii_lowercase().contains("marker");
@@ -1250,7 +1250,7 @@ fn probe_megaton_volume_classes() {
     let mut vfs = initialize_vfs(DATA_DIR);
     let mut cache = NifCache::new();
     let target = ViewerTarget::World("MegatonWorld".to_string(), None);
-    let (_reader, cells, _grids) = crate::loader::find_cells_for_target(DATA_DIR, &target);
+    let (_reader, cells, _grids) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
 
     // Per-NIF walk: (source_class, layer_id) per collision object, in the same
     // block order extract_collision_data pushes bodies.
@@ -1307,7 +1307,7 @@ fn probe_megaton_volume_classes() {
                 walk_cache.insert(model_key.clone(), walk);
             }
             let walk = &walk_cache[&model_key];
-            let skipped = crate::types::is_editor_marker_or_effect(&info.edid, &info.model);
+            let skipped = fo3_engine::types::is_editor_marker_or_effect(&info.edid, &info.model);
             let world = fo3_gamebryo_core::NiTransform::from_euler_xyz(glam::Vec3::new(refr.position[0], refr.position[1], refr.position[2]), glam::Vec3::new(refr.rotation[0], refr.rotation[1], refr.rotation[2]), refr.scale).to_mat4();
             let mut refr_has_volume = false;
             for (i, body) in walk.bodies.iter().enumerate() {
@@ -1475,7 +1475,7 @@ fn probe_ramp_nif_dump() {
     let mc = initialize_master_context(DATA_DIR);
     let _ = &mc;
     let target = ViewerTarget::World("MegatonWorld".to_string(), None);
-    let (_r, cells, _g) = crate::loader::find_cells_for_target(DATA_DIR, &target);
+    let (_r, cells, _g) = fo3_engine::loader::find_cells_for_target(DATA_DIR, &target);
     for (_cell, refrs, _land) in &cells {
         for refr in refrs {
             if refr.form_id.0 == 0x00014AAF {

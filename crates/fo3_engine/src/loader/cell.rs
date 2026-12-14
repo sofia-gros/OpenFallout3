@@ -20,7 +20,7 @@ use fo3_physics::RapierPhysicsWorld;
 use fo3_render::{GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderScene};
 use fo3_vfs::VfsManager;
 
-use fo3_engine::interact::{InteractableKind, InteractableObject};
+use crate::interact::{InteractableKind, InteractableObject};
 use crate::types::{is_editor_marker_or_effect, ViewerTarget};
 use super::actor::{
     build_scene_actors, try_resolve_actor, try_resolve_creature, CellCreatureSpawn, CellNpcSpawn,

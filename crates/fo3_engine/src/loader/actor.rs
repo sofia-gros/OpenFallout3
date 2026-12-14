@@ -304,8 +304,8 @@ pub fn build_scene_actors(
             } else {
                 let cond_ctx = ConditionContext::default();
                 let dummy_vm = fo3_script::ScriptVm::default();
-                let now = fo3_engine::ai::schedule_instant_from_vm(&dummy_vm);
-                let resolved = fo3_engine::action::resolve_pack_for_actor(
+                let now = crate::ai::schedule_instant_from_vm(&dummy_vm);
+                let resolved = crate::action::resolve_pack_for_actor(
                     master_context,
                     FormId(base_id),
                     &cond_ctx,
@@ -314,7 +314,7 @@ pub fn build_scene_actors(
                 )
                 .and_then(|pkg| {
                     let mut kf_paths =
-                        fo3_engine::action::resolve_idle_kf_from_pack(master_context, pkg);
+                        crate::action::resolve_idle_kf_from_pack(master_context, pkg);
                     if kf_paths.is_empty() {
                         kf_paths
                             .push("meshes\\characters\\_male\\idleanims\\mtidle.kf".to_string());

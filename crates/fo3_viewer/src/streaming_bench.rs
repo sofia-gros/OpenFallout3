@@ -22,10 +22,10 @@ use fo3_physics::RapierPhysicsWorld;
 use fo3_render::{GpuTexture, NifCache, RenderContext, RenderScene};
 use fo3_vfs::VfsManager;
 
-use crate::init::{initialize_master_context, initialize_vfs};
-use crate::loader::load_scene;
-use crate::streamer::WorldStreamer;
-use crate::types::ViewerTarget;
+use fo3_engine::init::{initialize_master_context, initialize_vfs};
+use fo3_engine::loader::load_scene;
+use fo3_engine::streamer::WorldStreamer;
+use fo3_engine::types::ViewerTarget;
 
 const DATA_DIR: &str = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
 const CELL: f32 = fo3_esm::LAND_REAL_SIZE;
@@ -247,7 +247,7 @@ struct AsyncWorld {
     physics: RapierPhysicsWorld,
     streamer: WorldStreamer,
     loaded_cells: BTreeSet<u32>,
-    loader: crate::stream_loader::StreamLoader,
+    loader: fo3_engine::stream_loader::StreamLoader,
     merges: Vec<((i32, i32), f64, usize)>,
 }
 
@@ -258,7 +258,7 @@ impl AsyncWorld {
             physics: RapierPhysicsWorld::new(),
             streamer: WorldStreamer::new(world_edid.to_string(), 1),
             loaded_cells: BTreeSet::new(),
-            loader: crate::stream_loader::StreamLoader::spawn(
+            loader: fo3_engine::stream_loader::StreamLoader::spawn(
                 rig.device.clone(),
                 rig.queue.clone(),
                 rig.context.clone(),
@@ -269,10 +269,10 @@ impl AsyncWorld {
         }
     }
 
-    fn merge(&mut self, grid: (i32, i32), mut loaded: crate::loader::LoadedSceneResult) {
+    fn merge(&mut self, grid: (i32, i32), mut loaded: fo3_engine::loader::LoadedSceneResult) {
         let t = Instant::now();
         if loaded.physics_input.is_some() {
-            crate::loader::finish_cell_physics(&mut loaded, Some(&mut self.physics));
+            fo3_engine::loader::finish_cell_physics(&mut loaded, Some(&mut self.physics));
         }
         let grid_cells: Vec<u32> = loaded
             .cells_by_grid

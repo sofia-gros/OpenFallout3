@@ -1,17 +1,20 @@
-//! プレイヤーアクターの組み立て (殻側のシーン構築)。
+//! プレイヤーアクターの組み立て (シーン構築)。
 //!
-//! `PlayerActor` の型定義は S8-4 で `fo3_engine::player` へ移送したが、
+//! `PlayerActor` の型定義は S8-4 で `fo3_engine::player` へ移送した。
 //! 本関数は wgpu デバイス／キューと `RenderScene` への GPU メッシュ
 //! 構築そのものであり、ローダー (`loader`) と同種のシーン構築処理
-//! である。そのため帰属を再評価した結果、構築関数は殻側に残し、
-//! 生成された `PlayerActor` (状態のみ) を中核へ渡す形にした
-//! (S8-4 の申し送り事項に対する判断。S8-5 の loader 移送時に再評価する)。
+//! である。S8-4 の申し送りでは「構築関数は殻側に残す」と判断したが、
+//! S8-5 で loader 群の帰属を再評価した結果、loader 自体が GPU 構築を
+//! 含んだまま中核へ移送され (GPU 構築の切り出しは Step 10 の担当)、
+//! 本関数だけを殻に残す根拠は無くなった。そのため S8-5 で loader 群と
+//! 一緒に本クレートへ移送した。GPU 構築という性質は loader/cell.rs と
+//! 同じ Step 10 の継ぎ目として扱う。
 //!
 //! 参照元:
 //! - Fallout 3 `0x00000007` (PlayerRef), `0x00000014` (Player)
 //! - Vault 101 ジャンプスーツ、標準男性スケルトン
 
-use fo3_engine::player::PlayerActor;
+use crate::player::PlayerActor;
 use fo3_gamebryo_core::NiTransform;
 use fo3_render::animation::AnimationClip;
 use fo3_vfs::VfsManager;

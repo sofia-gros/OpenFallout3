@@ -10,11 +10,12 @@ use std::time::Instant;
 use wgpu::util::DeviceExt;
 use winit::window::Window;
 
-use crate::anim::AnimState;
+use fo3_engine::anim::AnimState;
 use crate::hud::HudRenderer;
 use fo3_engine::inventory::PlayerInventory;
-use crate::loader::load_scene;
-use crate::types::{print_controls_guide, update_window_title, ViewerTarget};
+use fo3_engine::loader::load_scene;
+use crate::types::{print_controls_guide, update_window_title};
+use fo3_engine::types::ViewerTarget;
 use crate::ui::ViewerMode;
 use super::{PreloadedGameData, ViewerState};
 
@@ -22,8 +23,8 @@ impl ViewerState {
     /// 同期起動用に、起動データを読み込んでから状態を構築する。
     pub async fn new(window: Arc<Window>, data_dir: &str, target: &ViewerTarget) -> Self {
         let preloaded = PreloadedGameData {
-            vfs: crate::init::initialize_vfs(data_dir),
-            master_context: Arc::new(crate::init::initialize_master_context(data_dir)),
+            vfs: fo3_engine::init::initialize_vfs(data_dir),
+            master_context: Arc::new(fo3_engine::init::initialize_master_context(data_dir)),
         };
         Self::new_with_preloaded(window, data_dir, target, preloaded).await
     }
@@ -234,7 +235,7 @@ impl ViewerState {
         player.player_camera.pitch = 0.0;
 
         // プレイヤーアクター (三人称全身モデル + 一人称腕モデル) の生成・配置
-        let player_actor = crate::player_build::build_player_actor(
+        let player_actor = fo3_engine::player_build::build_player_actor(
             &device,
             &queue,
             &context,
@@ -372,16 +373,16 @@ impl ViewerState {
                 refr_bindings: loaded.refr_bindings,
                 animators: HashMap::new(),
                 player,
+                anim,
+                streamer: None,
+                stream_loader: None,
             },
-            streamer: None,
-            stream_loader: None,
             show_collision: false,
             enable_fog,
             headlight: false,
             camera_mode: crate::types::CameraMode::Standard,
             camera,
             input: crate::input_state::InputState::new(),
-            anim,
             hud,
             start_time: Instant::now(),
             ui_rtt,
@@ -410,14 +411,14 @@ impl ViewerState {
         if let ViewerTarget::World(world_edid, _) = target {
             // 初期ロード済みセルをストリーマーへ登録する。登録しないと
             // 最初のグリッド判定で全セルが二重ロードされてしまう。
-            let mut streamer = crate::streamer::WorldStreamer::new(world_edid.clone(), 1);
+            let mut streamer = fo3_engine::streamer::WorldStreamer::new(world_edid.clone(), 1);
             for (grid, cells) in &loaded.cells_by_grid {
                 streamer.register_grid_cells(*grid, cells);
             }
-            state.streamer = Some(streamer);
+            state.game.streamer = Some(streamer);
             // バックグラウンドストリーミングローダーを起動 (Phase 12-H)。
             // VFS 初期化はワーカー側で行うため、ここでは止まらない。
-            state.stream_loader = Some(crate::stream_loader::StreamLoader::spawn(
+            state.game.stream_loader = Some(fo3_engine::stream_loader::StreamLoader::spawn(
                 state.device.clone(),
                 state.queue.clone(),
                 state.context.clone(),

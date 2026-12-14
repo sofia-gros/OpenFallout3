@@ -24,11 +24,23 @@ use fo3_physics::RapierPhysicsWorld;
 use fo3_render::{GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderScene};
 use fo3_vfs::VfsManager;
 
-use fo3_engine::interact::InteractableObject;
-use fo3_engine::interactive_anim::RefrBinding;
+use crate::interact::InteractableObject;
+use crate::interactive_anim::RefrBinding;
 use crate::types::{get_actor_part_paths, ViewerTarget};
 
 /// ロード結果をまとめた構造体。
+///
+/// Step 8 S8-5 の切り分け: 本構造体は中核 (本クレート) が生成し、
+/// 受け取った殻が各フィールドを振り分ける。フィールドの帰属は次の
+/// とおりで、構造体自体は現行どおり一体のまま受け渡す (内部分割は
+/// Step 10 の描画バックエンド化の担当)。
+/// - ゲームデータ (中核 `GameState` 行き): `interactables` /
+///   `refr_bindings` / `markers` / `markers_by_cell` / `refrs_by_cell` /
+///   `cell_ids` / `cells_by_grid` / `creatures` / `script_attachments` /
+///   `door_spawn_point` / `physics_world` (`game.player` へ) /
+///   `physics_input` (中核が消費する保留入力)
+/// - シーン提示 (殻所有): `scene` (RenderScene 本体) / `cell_lighting` /
+///   `image_space` / `primary_cell` / `placed_lights` / `clear_color`
 pub struct LoadedSceneResult {
     pub scene: RenderScene,
     pub cell_lighting: Option<CellLighting>,

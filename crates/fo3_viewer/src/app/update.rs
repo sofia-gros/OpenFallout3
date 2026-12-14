@@ -88,11 +88,11 @@ impl ViewerState {
     fn merge_streamed_grid(
         &mut self,
         grid: (i32, i32),
-        mut loaded: crate::loader::LoadedSceneResult,
+        mut loaded: fo3_engine::loader::LoadedSceneResult,
         registry_before: &std::collections::HashMap<u32, (usize, usize)>,
     ) {
         if loaded.physics_input.is_some() {
-            crate::loader::finish_cell_physics(
+            fo3_engine::loader::finish_cell_physics(
                 &mut loaded,
                 Some(&mut self.game.player.physics_world),
             );
@@ -108,7 +108,7 @@ impl ViewerState {
             .find(|(g, _)| *g == grid)
             .map(|(_, ids)| ids.clone())
             .unwrap_or_else(|| loaded.cell_ids.clone());
-        let newly: Vec<u32> = match &mut self.streamer {
+        let newly: Vec<u32> = match &mut self.game.streamer {
             Some(s) => s.register_grid_cells(grid, &grid_cells),
             None => return,
         };
@@ -399,7 +399,7 @@ impl ViewerState {
         // 外れるまで破棄しない。
         let mut load_grids: Vec<(i32, i32)> = Vec::new();
         let mut unload_cells: Vec<u32> = Vec::new();
-        if let Some(streamer) = &mut self.streamer {
+        if let Some(streamer) = &mut self.game.streamer {
             let player_pos = self.camera.target;
             if let Some((to_load, to_unload)) = streamer.check_update(player_pos) {
                 println!(
@@ -493,8 +493,8 @@ impl ViewerState {
         // [BackgroundLoad] bBackgroundCellLoads=1) と同様、屋外セルの準備は
         // ワーカースレッドへ委譲し、フレームを止めない (Phase 12-H)。
         // ローダーが無い状態では従来どおり同期ロードする。
-        if self.streamer.is_some() && self.stream_loader.is_none() {
-            self.stream_loader = Some(crate::stream_loader::StreamLoader::spawn(
+        if self.game.streamer.is_some() && self.game.stream_loader.is_none() {
+            self.game.stream_loader = Some(fo3_engine::stream_loader::StreamLoader::spawn(
                 self.device.clone(),
                 self.queue.clone(),
                 self.context.clone(),
@@ -502,28 +502,28 @@ impl ViewerState {
                 self.game.master_context.clone(),
             ));
         }
-        if self.stream_loader.is_some() {
-            let world_edid = self.streamer.as_ref().map(|s| s.world_edid.clone());
-            if let (Some(loader), Some(world_edid)) = (&mut self.stream_loader, world_edid) {
+        if self.game.stream_loader.is_some() {
+            let world_edid = self.game.streamer.as_ref().map(|s| s.world_edid.clone());
+            if let (Some(loader), Some(world_edid)) = (&mut self.game.stream_loader, world_edid) {
                 for grid in &load_grids {
                     loader.request(&world_edid, *grid);
                 }
             }
         } else {
             for grid in load_grids {
-                let world_edid = match &self.streamer {
+                let world_edid = match &self.game.streamer {
                     Some(s) => s.world_edid.clone(),
                     None => break,
                 };
                 // 差分ロードは既ロードセル分も共有物理ワールドへ再登録する。
                 // ロード前のレジストリ長を控え、マージ時に追加分だけを巻き戻す。
                 let registry_before = self.game.player.physics_world.cell_registry_lengths();
-                let loaded = crate::loader::load_scene(
+                let loaded = fo3_engine::loader::load_scene(
                     &self.device,
                     &self.queue,
                     &self.context,
                     &self.game.data_dir,
-                    &crate::types::ViewerTarget::WorldGrids(world_edid, vec![grid]),
+                    &fo3_engine::types::ViewerTarget::WorldGrids(world_edid, vec![grid]),
                     &mut self.game.vfs,
                     &self.game.master_context,
                     &mut self.nif_cache,
@@ -537,10 +537,10 @@ impl ViewerState {
         // バックグラウンドロードの完了取り込み (非ブロッキング)。現在の
         // ワールドと一致し、今も対象範囲内にあるグリッドだけをマージする。
         // 範囲外になったグリッドの結果は破棄され、再入場時に再要求される。
-        if self.stream_loader.is_some() {
-            let done = self.stream_loader.as_mut().unwrap().poll();
+        if self.game.stream_loader.is_some() {
+            let done = self.game.stream_loader.as_mut().unwrap().poll();
             for item in done {
-                let still_wanted = match &self.streamer {
+                let still_wanted = match &self.game.streamer {
                     Some(s) => s.world_edid == item.world_edid && s.wants_grid(item.grid),
                     None => false,
                 };
@@ -591,7 +591,7 @@ impl ViewerState {
         let music_input = crate::music::MusicInput {
             // 屋外ストリーミング中は現在セルレコードを保持しないため
             // 文脈デフォルト (Explore) に委ねる。内装では current_cell を使う。
-            cell: if self.streamer.is_some() {
+            cell: if self.game.streamer.is_some() {
                 None
             } else {
                 self.current_cell.as_ref()
@@ -728,7 +728,8 @@ impl ViewerState {
         }
 
         // 単体 Anim / Actor モード時のスキニング・アニメーション更新
-        self.anim
+        self.game
+            .anim
             .update(dt, &self.device, &self.queue, &mut self.scene);
 
         // 全 NPC アクターのアニメーション・ボーン姿勢・メッシュ更新と NavPath に沿った移動。

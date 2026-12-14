@@ -14,12 +14,19 @@
 pub mod action;
 pub mod actor_state;
 pub mod ai;
+pub mod anim;
 pub mod camera;
 pub mod combat;
+pub mod init;
 pub mod interact;
 pub mod interactive_anim;
 pub mod inventory;
+pub mod loader;
 pub mod player;
+pub mod player_build;
+pub mod stream_loader;
+pub mod streamer;
+pub mod types;
 #[cfg(test)]
 mod ai_tests;
 
@@ -50,6 +57,11 @@ pub use camera::F_1ST_PERSON_CAMERA_HEIGHT;
 /// 殻側に残る)。残りの `fo3_viewer` 内定義型のフィールドは、
 /// 型定義そのものの移送段 (S8-5 以降) で順次ここへ編入する
 /// (循環依存を避けるため)。
+///
+/// S8-5 では `loader` 群と `streamer` / `stream_loader` / `init` /
+/// `anim` / `player_build` / `types` (データ側) の型定義を本クレート
+/// へ移送し、`anim` / `streamer` / `stream_loader` フィールドを
+/// ここへ編入した。
 pub struct GameState {
     /// スクリプト仮想マシン (クエスト・オブジェクトスクリプトの実行状態)。
     pub vm: fo3_script::ScriptVm,
@@ -97,4 +109,13 @@ pub struct GameState {
     /// カメラ／物理ワールド／キャラクタコントローラ。S8-4 で旧
     /// `Controller` を解体して編入)。
     pub player: player::PlayerController,
+    /// アニメーション再生・スキニング更新の状態 (S8-5 で `ViewerState`
+    /// から編入)。
+    pub anim: anim::AnimState,
+    /// ワールド空間のセルストリーミング所有権レジストリ (S8-5 で編入)。
+    pub streamer: Option<streamer::WorldStreamer>,
+    /// バックグラウンドストリーミングローダー (Phase 12-H)。
+    /// ワールド表示中のみ Some。準備フェーズをワーカースレッドで
+    /// 実行する (S8-5 で `ViewerState` から編入)。
+    pub stream_loader: Option<stream_loader::StreamLoader>,
 }

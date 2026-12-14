@@ -25,10 +25,10 @@ use std::time::Instant;
 use winit::dpi::PhysicalSize;
 use winit::window::Window;
 
-use crate::anim::AnimState;
 use crate::hud::HudRenderer;
 use crate::input_state::InputState;
-use crate::types::{CameraMode, ViewerTarget};
+use crate::types::CameraMode;
+use fo3_engine::types::ViewerTarget;
 
 /// GPU を必要としない起動データのバックグラウンド読込結果。
 pub struct PreloadedGameData {
@@ -58,7 +58,9 @@ pub struct App {
 /// インタラクト登録簿は S8-3 で `GameState` へ編入済み。S8-4 で旧
 /// `Controller` を解体し、プレイヤー・物理は `game.player` へ、入力
 /// 状態は `input` へ、オービットカメラとカメラモードは提示側の
-/// 本構造体へ分けた。
+/// 本構造体へ分けた。S8-5 で loader 群とストリーミング・アニメーション
+/// 状態 (`game.streamer` / `game.stream_loader` / `game.anim`) も
+/// `GameState` へ編入した。
 pub struct ViewerState {
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
@@ -78,10 +80,6 @@ pub struct ViewerState {
     pub scene: RenderScene,
     /// ゲーム実行状態の中核 (fo3_engine へ分離済み)。
     pub game: fo3_engine::GameState,
-    pub streamer: Option<crate::streamer::WorldStreamer>,
-    /// バックグラウンドストリーミングローダー (Phase 12-H)。
-    /// ワールド表示中のみ Some。準備フェーズをワーカースレッドで実行する。
-    pub stream_loader: Option<crate::stream_loader::StreamLoader>,
     pub show_collision: bool,
     pub enable_fog: bool,
     pub headlight: bool,
@@ -95,7 +93,6 @@ pub struct ViewerState {
     /// キー・マウス入力の保持状態 (殻側)。中核へは毎フレーム
     /// スナップショットで渡す。S8-4 で旧 `Controller` から分離。
     pub input: InputState,
-    pub anim: AnimState,
     pub hud: HudRenderer,
     pub start_time: Instant,
     pub ui_rtt: fo3_render::GpuTexture,

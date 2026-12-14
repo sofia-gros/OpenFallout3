@@ -911,7 +911,7 @@ mod speech_formula_tests {
         if !std::path::Path::new(data_dir).join("Fallout3.esm").exists() {
             return;
         }
-        let master = crate::init::initialize_master_context(data_dir);
+        let master = fo3_engine::init::initialize_master_context(data_dir);
         // 実データの GMST 値 (Phase 11a 実測)
         assert_eq!(speech_difficulty(&master, 1), 10.0);
         assert_eq!(speech_difficulty(&master, 2), 40.0);

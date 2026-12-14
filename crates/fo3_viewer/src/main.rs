@@ -3,7 +3,6 @@
 //! Fallout 3 メッシュ & セルシーンビューアー (winit + wgpu)。
 
 mod action;
-mod anim;
 mod app;
 pub mod audio;
 mod bink_player;
@@ -14,16 +13,11 @@ mod chargen;
 mod chargen_menu;
 mod gamepad;
 mod hud;
-pub mod init;
 pub mod input;
 mod input_state;
-mod loader;
 mod pipboy;
-mod player_build;
 #[cfg(test)]
 mod playercam_probe;
-mod streamer;
-mod stream_loader;
 #[cfg(test)]
 mod streaming_tests;
 #[cfg(test)]
@@ -36,7 +30,7 @@ use std::env;
 use winit::event_loop::EventLoop;
 
 use crate::app::App;
-use crate::types::ViewerTarget;
+use fo3_engine::types::ViewerTarget;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = env::args().collect();

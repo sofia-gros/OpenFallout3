@@ -9,6 +9,20 @@
 //! ヘッドレス実行のため実機描画・実ゲーム内挙動の証明ではない。
 //! ゲームデータまたは GPU アダプタが無い環境ではスキップする
 //! (fo3_esm の real_esm_test と同じ自己スキップ方式)。
+//!
+//! S8-5 判定 (Rig 複製の実物呼び出し化は S8-8 へ申し送り):
+//! 本ファイルの `StreamingWorld` は `ViewerState::update` のマージ／
+//! アンロード手順の複製であり、実物は `impl ViewerState` のメソッド
+//! (`merge_streamed_grid` 等) として殻所有の提示状態 (scene /
+//! placed_lights / image_space / current_cell) と一体になっている。
+//! ヘッドレスに実物呼び出しへ変えるには、更新ループを
+//! `GameState::update` へ集約しマージ手順を明示引数化する S8-8 の
+//! 分割が前提になるため、本段 (場所の移送のみ) では行わない。
+//! なお複製は実物と細部が既に異なる: 実物は新規アクターの AI 登録と
+//! スクリプト接続、共有セルの物理ロールバック (`rollback_cell_objects`)、
+//! アニメーターのインデックス再マップ、image_space / current_cell の
+//! 更新を含むが、複製は所有権カウントの検証に絞った簡略版である。
+//! S8-8 で実物呼び出し化する際にこの差分ごと解消すること。
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -19,12 +33,12 @@ use fo3_physics::RapierPhysicsWorld;
 use fo3_render::{GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderScene};
 use fo3_vfs::VfsManager;
 
-use crate::init::{initialize_master_context, initialize_vfs};
+use fo3_engine::init::{initialize_master_context, initialize_vfs};
 use fo3_engine::interact::InteractableObject;
 use fo3_engine::interactive_anim::RefrBinding;
-use crate::loader::load_scene;
-use crate::streamer::WorldStreamer;
-use crate::types::ViewerTarget;
+use fo3_engine::loader::load_scene;
+use fo3_engine::streamer::WorldStreamer;
+use fo3_engine::types::ViewerTarget;
 
 const DATA_DIR: &str = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
 

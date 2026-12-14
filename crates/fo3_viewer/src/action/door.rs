@@ -4,10 +4,11 @@
 
 use fo3_esm::TeleportDoor;
 
-use crate::anim::AnimState;
+use fo3_engine::anim::AnimState;
 use crate::app::ViewerState;
-use crate::loader::load_scene;
-use crate::types::{update_window_title, ViewerTarget};
+use fo3_engine::loader::load_scene;
+use crate::types::update_window_title;
+use fo3_engine::types::ViewerTarget;
 
 /// テレポートドアを通過し、接続先のセルまたはワールドスペースをロードしてシーンを置換する。
 pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
@@ -81,7 +82,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     app.game.markers = loaded.markers;
     app.game.markers_by_cell = loaded.markers_by_cell;
     app.game.refrs_by_cell = loaded.refrs_by_cell;
-    app.anim = AnimState::new(&next_target, &mut app.game.vfs);
+    app.game.anim = AnimState::new(&next_target, &mut app.game.vfs);
 
     // プレイヤーの出現位置および姿勢角の設定
     let marker_pos = glam::Vec3::new(tp.dest_pos[0], tp.dest_pos[1], tp.dest_pos[2]);
@@ -117,7 +118,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     // シーンを丸ごと置換したため、旧シーンの生インデックスを持つプレイヤー
     // アクターは無効 (別アクターを指す) になる。新シーンへ組み立て直す。
     let feet_pos = spawn_pos - glam::Vec3::new(0.0, 0.0, 64.0);
-    let rebuilt = crate::player_build::build_player_actor(
+    let rebuilt = fo3_engine::player_build::build_player_actor(
         &app.device,
         &app.queue,
         &app.context,
@@ -143,7 +144,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
 
     // バックグラウンドロードの保留状態は遷移前のワールドのものなので破棄する
     // (在飛行の結果は wanted 照合で捨てられる。Phase 12-H)。
-    if let Some(loader) = &mut app.stream_loader {
+    if let Some(loader) = &mut app.game.stream_loader {
         loader.reset();
     }
 
@@ -151,14 +152,14 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     // インテリアへ入った場合は無効化する (室内ではグリッド判定を行わない)。
     match &next_target {
         ViewerTarget::World(world_edid, _) => {
-            let mut streamer = crate::streamer::WorldStreamer::new(world_edid.clone(), 1);
+            let mut streamer = fo3_engine::streamer::WorldStreamer::new(world_edid.clone(), 1);
             for (grid, cells) in &loaded.cells_by_grid {
                 streamer.register_grid_cells(*grid, cells);
             }
-            app.streamer = Some(streamer);
+            app.game.streamer = Some(streamer);
         }
         _ => {
-            app.streamer = None;
+            app.game.streamer = None;
         }
     }
 

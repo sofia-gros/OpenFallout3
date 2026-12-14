@@ -23,8 +23,8 @@ impl ApplicationHandler for App {
             let (sender, receiver) = mpsc::sync_channel(1);
             let data_dir = self.data_dir.clone();
             std::thread::spawn(move || {
-                let vfs = crate::init::initialize_vfs(&data_dir);
-                let master_context = Arc::new(crate::init::initialize_master_context(&data_dir));
+                let vfs = fo3_engine::init::initialize_vfs(&data_dir);
+                let master_context = Arc::new(fo3_engine::init::initialize_master_context(&data_dir));
                 let _ = sender.send(PreloadedGameData { vfs, master_context });
             });
             self.loading_window = Some(window.clone());
