@@ -122,8 +122,9 @@ pub fn load_scene(
     physics_target: Option<&mut RapierPhysicsWorld>,
 ) -> LoadedSceneResult {
     match target {
-        ViewerTarget::Mesh(nif_path) | ViewerTarget::Anim { nif_path, .. } => {
-            load_mesh_target(device, queue, context, nif_path, vfs)
+        ViewerTarget::Mesh(nif_path) => load_mesh_target(device, queue, context, nif_path, vfs),
+        ViewerTarget::Anim { nif_path, .. } => {
+            load_anim_target(device, queue, context, nif_path, vfs)
         }
         ViewerTarget::Actor {
             outfit_or_naked,
@@ -151,6 +152,75 @@ pub fn load_scene(
             texture_cache,
             physics_target,
         ),
+    }
+}
+
+/// 単体アニメーション対象 NIF のロード。
+/// スキンパーツ単体の場合は外部 `skeleton.nif` と結合してスキニング初期化する。
+fn load_anim_target(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    context: &RenderContext,
+    nif_path: &str,
+    vfs: &mut VfsManager,
+) -> LoadedSceneResult {
+    println!("VFS からアニメーション対象 NIF を取得中: {}", nif_path);
+    let nif_bytes = vfs.read(nif_path).expect("Failed to read NIF from VFS");
+    let mut cursor = Cursor::new(nif_bytes);
+    let nif_file = NifFile::read(&mut cursor).expect("Failed to parse NIF");
+
+    let skel_nif = if crate::anim::needs_external_skeleton(&nif_file) {
+        crate::anim::find_external_skeleton_path(nif_path, vfs).and_then(|skel_path| {
+            println!("外部スケルトンと結合構築中: {}", skel_path);
+            let bytes = vfs.read(&skel_path).ok()?;
+            NifFile::read(&mut Cursor::new(bytes)).ok()
+        })
+    } else {
+        None
+    };
+
+    let (scene, physics_nif) = if let Some(ref skel) = skel_nif {
+        (
+            RenderScene::from_actor_parts(device, queue, context, skel, &[&nif_file], vfs),
+            skel,
+        )
+    } else {
+        (
+            RenderScene::from_nif(device, queue, context, &nif_file, vfs),
+            &nif_file,
+        )
+    };
+
+    let mut physics_world = RapierPhysicsWorld::new();
+    let col_data = extract_collision_data(physics_nif);
+    if !col_data.bodies.is_empty() {
+        physics_world.add_nif_collision(&col_data, glam::Vec3::ZERO, glam::Quat::IDENTITY);
+    }
+
+    LoadedSceneResult {
+        scene,
+        cell_lighting: None,
+        image_space: None,
+        primary_cell: None,
+        placed_lights: Vec::new(),
+        clear_color: wgpu::Color {
+            r: 0.1,
+            g: 0.12,
+            b: 0.15,
+            a: 1.0,
+        },
+        physics_world,
+        door_spawn_point: None,
+        interactables: Vec::new(),
+        refr_bindings: HashMap::new(),
+        physics_input: None,
+        markers: HashMap::new(),
+        creatures: Vec::new(),
+        cell_ids: Vec::new(),
+        cells_by_grid: Vec::new(),
+        markers_by_cell: HashMap::new(),
+        script_attachments: Vec::new(),
+        refrs_by_cell: HashMap::new(),
     }
 }
 

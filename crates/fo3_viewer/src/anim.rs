@@ -133,27 +133,19 @@ impl AnimState {
                 NifFile::read(&mut nif_cursor).expect("メッシュ NIF のパースに失敗しました");
 
             // 3. 人型アクター等で外部スケルトン NIF が必要な場合の検出
-            let has_true_skeleton = skin_nif.blocks.iter().any(|b| {
-                if let fo3_nif::NifBlock::NiNode(ref node) = b {
-                    let name = skin_nif.get_string(node.av.net.name_index);
-                    name == Some("Bip01") || name == Some("Bip01 Pelvis")
-                } else {
-                    false
-                }
-            });
-
-            let skeleton_nif = if !has_true_skeleton
-                && (nif_path.to_ascii_lowercase().contains("characters")
-                    || nif_path.to_ascii_lowercase().contains("armor"))
-            {
-                let skel_path = "meshes\\characters\\_male\\skeleton.nif";
-                println!(
-                    "メッシュ単体に全身骨格がないため、共有スケルトン NIF をロード中: {}",
-                    skel_path
-                );
-                if let Ok(skel_bytes) = vfs.read(skel_path) {
-                    let mut skel_cursor = Cursor::new(skel_bytes);
-                    NifFile::read(&mut skel_cursor).ok()
+            // 参照元: `knowledge/actor_and_skin_mesh.md` (スキンメッシュ NIF は Bip01 等のフラットなボーン参照のみを持つ)
+            let skeleton_nif = if needs_external_skeleton(&skin_nif) {
+                if let Some(skel_path) = find_external_skeleton_path(nif_path, vfs) {
+                    println!(
+                        "スキンメッシュに独立スケルトン階層がないため、外部スケルトン NIF をロード中: {}",
+                        skel_path
+                    );
+                    if let Ok(skel_bytes) = vfs.read(&skel_path) {
+                        let mut skel_cursor = Cursor::new(skel_bytes);
+                        NifFile::read(&mut skel_cursor).ok()
+                    } else {
+                        None
+                    }
                 } else {
                     None
                 }
@@ -214,10 +206,14 @@ impl AnimState {
         queue: &wgpu::Queue,
         scene: &mut fo3_render::RenderScene,
     ) {
+        let eval_nif = self
+            .anim_skeleton_nif
+            .as_ref()
+            .or_else(|| self.anim_parts.first());
         if let (Some(player), Some(kf_nif), Some(skel_nif)) = (
             self.anim_player.as_mut(),
             self.anim_kf_nif.as_ref(),
-            self.anim_skeleton_nif.as_ref(),
+            eval_nif,
         ) {
             // 1. アニメーション時刻を進めてボーン姿勢を更新
             player.update(kf_nif, dt, &mut self.anim_pose);
@@ -242,5 +238,119 @@ impl AnimState {
             // 4. 全剛体アタッチメントパーツ (目・歯・舌など) のモデル行列をボーン追従更新
             scene.update_animated_rigid_meshes(queue, &self.anim_bone_name_world_map);
         }
+    }
+}
+
+/// スキンメッシュ NIF が外部の `skeleton.nif` を必要とするか判定する。
+///
+/// Fallout 3 の装備・人体パーツ NIF (`upperbody.nif` 等) は、`NiSkinInstance` /
+/// `BSDismemberSkinInstance` の参照ボーンとして `"Bip01"` 等の `NiNode` を持つが、
+/// 子ボーン階層を持たないフラットなスタブ配列として格納されている。
+/// 参照元: `knowledge/actor_and_skin_mesh.md` (セクション 4.4)
+pub fn needs_external_skeleton(nif: &NifFile) -> bool {
+    let mut has_skin = false;
+    let mut has_bone_hierarchy = false;
+
+    for block in &nif.blocks {
+        let skin_inst = match block {
+            fo3_nif::NifBlock::NiSkinInstance(inst) => inst,
+            fo3_nif::NifBlock::BSDismemberSkinInstance(bdsi) => &bdsi.skin_instance,
+            _ => continue,
+        };
+        has_skin = true;
+        for &bone_idx in &skin_inst.bones {
+            if bone_idx < 0 {
+                continue;
+            }
+            if let Some(fo3_nif::NifBlock::NiNode(node)) = nif.blocks.get(bone_idx as usize) {
+                if !node.children.is_empty() {
+                    has_bone_hierarchy = true;
+                    break;
+                }
+            }
+        }
+        if has_bone_hierarchy {
+            break;
+        }
+    }
+
+    if !has_skin {
+        return false;
+    }
+
+    if !has_bone_hierarchy {
+        has_bone_hierarchy = nif.blocks.iter().any(|b| {
+            if let fo3_nif::NifBlock::NiNode(node) = b {
+                matches!(
+                    nif.get_string(node.av.net.name_index),
+                    Some("Bip01") | Some("Bip01 Pelvis")
+                ) && !node.children.is_empty()
+            } else {
+                false
+            }
+        });
+    }
+
+    !has_bone_hierarchy
+}
+
+/// NIF パスと VFS から対応する外部 `skeleton.nif` の相対パスを探索する。
+pub fn find_external_skeleton_path(nif_path: &str, vfs: &VfsManager) -> Option<String> {
+    let normalized = nif_path.replace('/', "\\");
+    if let Some((dir, _)) = normalized.rsplit_once('\\') {
+        let local_skel = format!("{}\\skeleton.nif", dir);
+        if vfs.exists(&local_skel) {
+            return Some(local_skel);
+        }
+    }
+    let lower = normalized.to_ascii_lowercase();
+    if lower.contains("characters") || lower.contains("armor") {
+        let fallback = "meshes\\characters\\_male\\skeleton.nif";
+        if vfs.exists(fallback) {
+            return Some(fallback.to_string());
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn real_upperbody_requires_external_skeleton_and_animates() {
+        let data_dir = r"A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data";
+        if !std::path::Path::new(data_dir).exists() {
+            return;
+        }
+        let mut vfs = crate::init::initialize_vfs(data_dir);
+        let upper_bytes = vfs
+            .read(r"meshes\characters\_male\upperbody.nif")
+            .expect("upperbody.nif");
+        let upper_nif = NifFile::read(&mut Cursor::new(upper_bytes)).expect("parse upperbody");
+        assert!(
+            needs_external_skeleton(&upper_nif),
+            "upperbody.nif はフラットボーン参照のみのため外部 skeleton.nif が必要"
+        );
+        let skel_path = find_external_skeleton_path(
+            r"meshes\characters\_male\upperbody.nif",
+            &vfs,
+        )
+        .expect("skeleton.nif path");
+        let skel_bytes = vfs.read(&skel_path).expect("skeleton.nif");
+        let skel_nif = NifFile::read(&mut Cursor::new(skel_bytes)).expect("parse skeleton");
+        assert!(
+            !needs_external_skeleton(&skel_nif),
+            "skeleton.nif 自体は外部スケルトン不要"
+        );
+
+        let target = ViewerTarget::Anim {
+            nif_path: r"meshes\characters\_male\upperbody.nif".to_string(),
+            kf_path: r"meshes\characters\_male\idleanims\ttnpchappysubtlelistena.kf".to_string(),
+        };
+        let state = AnimState::new(&target, &mut vfs);
+        assert!(state.anim_skeleton_nif.is_some());
+        assert!(state.anim_player.is_some());
+        assert!(!state.anim_bone_name_world_map.is_empty());
     }
 }
