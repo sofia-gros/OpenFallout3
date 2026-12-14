@@ -55,13 +55,20 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                     println!("[INPUT:KEY] {:?}", key);
                 }
                 // キャラクター作成メニュー (RaceSexMenu / NameMenu) のキー・テキスト入力
-                if pressed && state.chargen_menu.is_active() {
+                if pressed && state.game.chargen_menu.is_active() {
                     if let Some(text) = &event.text {
                         for c in text.chars() {
-                            state.chargen_menu.handle_char(c);
+                            crate::chargen_menu::handle_chargen_char(
+                                &mut state.game.chargen_menu,
+                                c,
+                            );
                         }
                     }
-                    if state.chargen_menu.handle_key(key, &mut state.game.vm) {
+                    if crate::chargen_menu::handle_chargen_key(
+                        &mut state.game.chargen_menu,
+                        key,
+                        &mut state.game.vm,
+                    ) {
                         state.window.request_redraw();
                         return;
                     }

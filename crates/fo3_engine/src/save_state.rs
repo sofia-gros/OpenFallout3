@@ -4,9 +4,11 @@
 //! プレイヤー配置の適用を担う。ファイル形式への変換そのものは
 //! [`crate::save`] が担い、本モジュールはランタイム状態から
 //! ヘッダメタと配置を組み立て、復元結果を `GameState` へ適用する。
-//! キー入力 (F5/F9) の取得は殻側に残り、殻はプレイヤー名・現在セル・
-//! セッション経過だけを引数で渡す (Step 8 S8-6 で `fo3_viewer` の
-//! `app/state.rs` から移送)。
+//! キー入力 (F5/F9) の取得は殻側に残り、殻はセッション経過だけを
+//! 引数で渡す (Step 8 S8-6 で `fo3_viewer` の `app/state.rs` から
+//! 移送)。プレイヤー名と現在セルは S8-7 で `GameState` 側の保持物
+//! (`chargen_menu` の確定名と `current_cell` フィールド) が正本に
+//! なったため、引数供給を廃止した。
 //!
 //! 往復する面と未接続の面 (シーム) は [`crate::save`] の冒頭参照。
 
@@ -20,15 +22,10 @@ impl GameState {
     /// セーブヘッダ用のメタ情報をランタイム状態から組み立てる。
     /// プラグイン列は初期化時と同じ `LoadOrder::discover` の結果
     /// (ファイル名列) を使う。探索に失敗した場合は空列で続行する。
-    /// `player_name` と `elapsed` (セッション経過) は殻側の保持物を
-    /// 引数で受ける。`current_cell` は現在セルレコード (未ロード時は
-    /// `None`)。
-    pub fn save_meta(
-        &self,
-        player_name: &str,
-        current_cell: Option<&fo3_esm::CellRecord>,
-        elapsed: Duration,
-    ) -> fo3_save::SaveMeta {
+    /// プレイヤー名は `chargen_menu` の確定名、現在セルは
+    /// `current_cell` フィールドから取る。`elapsed` (セッション
+    /// 経過) だけは殻側の保持物を引数で受ける。
+    pub fn save_meta(&self, elapsed: Duration) -> fo3_save::SaveMeta {
         let plugins = fo3_esm::LoadOrder::discover(Path::new(&self.data_dir))
             .map(|order| {
                 order
@@ -38,8 +35,11 @@ impl GameState {
                     .collect()
             })
             .unwrap_or_default();
-        let cell = current_cell.map(|c| (c.full_name.as_deref(), c.edid.as_str()));
-        save::build_meta(player_name, cell, elapsed, plugins)
+        let cell = self
+            .current_cell
+            .as_ref()
+            .map(|c| (c.full_name.as_deref(), c.edid.as_str()));
+        save::build_meta(&self.chargen_menu.player_name, cell, elapsed, plugins)
     }
 
     /// クイックセーブ用のプレイヤー配置をランタイム状態から組み立てる。
@@ -49,12 +49,9 @@ impl GameState {
     /// 屋外でのみ意味を持つ)。ワールドスペースの formID はランタイムの
     /// どこにも保持されていないため 0 (シーム: 屋内セルでは原典でも
     /// 0 になるが、屋外でも現在は追跡の接続が無く 0 固定)。
-    pub fn player_placement(
-        &self,
-        current_cell: Option<&fo3_esm::CellRecord>,
-    ) -> save::PlayerPlacement {
+    pub fn player_placement(&self) -> save::PlayerPlacement {
         let feet = self.player.character_controller.feet_position();
-        let (parent_cell, grid_x, grid_y) = match current_cell {
+        let (parent_cell, grid_x, grid_y) = match self.current_cell.as_ref() {
             Some(cell) => {
                 // XCLC は i32 (負のグリッド座標あり)。u32 へはビット
                 // パターンを保ったまま移す。
@@ -74,17 +71,13 @@ impl GameState {
 
     /// クイックセーブ: 現在の `ScriptVm` 状態とプレイヤー配置を
     /// `.fos` へ書き出す。往復する面と未接続の面は [`crate::save`]
-    /// の冒頭参照。引数は [`Self::save_meta`] と同じ殻側供給物。
-    pub fn quick_save(
-        &mut self,
-        player_name: &str,
-        current_cell: Option<&fo3_esm::CellRecord>,
-        elapsed: Duration,
-    ) {
+    /// の冒頭参照。引数はセッション経過のみ ([`Self::save_meta`]
+    /// 参照)。
+    pub fn quick_save(&mut self, elapsed: Duration) {
         let bytes = save::save_game_with_placement(
             &self.vm,
-            self.save_meta(player_name, current_cell, elapsed),
-            Some(self.player_placement(current_cell)),
+            self.save_meta(elapsed),
+            Some(self.player_placement()),
         );
         let path = save::quicksave_path();
         if let Some(parent) = path.parent() {
@@ -103,8 +96,8 @@ impl GameState {
     /// クイックロード: クイックセーブファイルを読み、`ScriptVm`
     /// 状態を保存時点へ復元し、保存されたプレイヤー配置があれば
     /// 位置を適用する (適用範囲は [`Self::apply_player_placement`])。
-    /// `current_cell` は適用時の現在セル (セル不一致の判定用)。
-    pub fn quick_load(&mut self, current_cell: Option<&fo3_esm::CellRecord>) {
+    /// セル不一致の判定には `current_cell` フィールドを使う。
+    pub fn quick_load(&mut self) {
         let path = save::quicksave_path();
         let bytes = match std::fs::read(&path) {
             Ok(b) => b,
@@ -120,7 +113,7 @@ impl GameState {
                     meta.player_name, meta.location_name, meta.play_time
                 );
                 if let Some(placement) = placement {
-                    self.apply_player_placement(&placement, current_cell);
+                    self.apply_player_placement(&placement);
                 }
             }
             Err(e) => eprintln!("[QuickLoad] F9: 読込に失敗しました: {:?}", e),
@@ -135,11 +128,7 @@ impl GameState {
     /// 場合でもセルはロードし直さず、位置だけを現在セルへ適用する
     /// (セル遷移経路はドア (XTEL) 単位で組み立てられており、formID
     /// だけからの流用先が無いため)。
-    pub fn apply_player_placement(
-        &mut self,
-        placement: &save::PlayerPlacement,
-        current_cell: Option<&fo3_esm::CellRecord>,
-    ) {
+    pub fn apply_player_placement(&mut self, placement: &save::PlayerPlacement) {
         let feet = glam::Vec3::from_array(placement.position);
         let center = feet
             + glam::Vec3::new(0.0, 0.0, self.player.character_controller.feet_offset());
@@ -149,7 +138,7 @@ impl GameState {
         if let Some(ref mut player) = self.player.player_actor {
             player.position = feet;
         }
-        let current_cell_id = current_cell.map(|c| c.form_id.0).unwrap_or(0);
+        let current_cell_id = self.current_cell.as_ref().map(|c| c.form_id.0).unwrap_or(0);
         if placement.parent_cell != current_cell_id {
             println!(
                 "[QuickLoad] 保存時のセル (0x{:08X}) と現在セル (0x{:08X}) が異なるため、セルは切り替えず位置のみ適用しました",

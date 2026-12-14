@@ -16,20 +16,26 @@ pub mod actor_state;
 pub mod ai;
 pub mod anim;
 pub mod camera;
+pub mod chargen;
+pub mod chargen_menu;
 pub mod combat;
 pub mod init;
 pub mod interact;
 pub mod interactive_anim;
 pub mod inventory;
 pub mod loader;
+pub mod music;
 pub mod player;
 pub mod player_build;
+pub mod radio;
 pub mod save;
 pub mod save_state;
 pub mod script_setup;
+pub mod sound;
 pub mod stream_loader;
 pub mod streamer;
 pub mod types;
+pub mod ui;
 #[cfg(test)]
 mod ai_tests;
 
@@ -71,6 +77,16 @@ pub use camera::F_1ST_PERSON_CAMERA_HEIGHT;
 /// (セルスクリプト登録) を本クレートへ移送した。いずれも対象状態は
 /// 既存の `GameState` フィールドに揃っており、殻側からはプレイヤー名・
 /// 現在セル・セッション経過と、シーンのアクター列だけを引数で渡す。
+///
+/// S8-7 では `ui` (会話・ターミナル・ロックピック・ハッキングの
+/// 状態モデル)、`chargen` / `chargen_menu` (キャラメイクの状態遷移)、
+/// `sound` / `music` / `radio` (音声の進行管理) の型定義を本クレート
+/// へ移送し、対応するフィールド群を編入した。プレイヤー名は
+/// `chargen_menu` の確定名を、現在セルは `current_cell` フィールドを
+/// 正本とするようになったため、S8-6 で殻から引数で受けていた
+/// プレイヤー名・現在セルの供給は廃止した (セッション経過だけが
+/// 殻側の引数として残る)。音声の出力 (デバイス・デコード) は
+/// 殻側に残り、`sound::SoundOutput` が継ぎ目になる。
 pub struct GameState {
     /// スクリプト仮想マシン (クエスト・オブジェクトスクリプトの実行状態)。
     pub vm: fo3_script::ScriptVm,
@@ -127,4 +143,19 @@ pub struct GameState {
     /// ワールド表示中のみ Some。準備フェーズをワーカースレッドで
     /// 実行する (S8-5 で `ViewerState` から編入)。
     pub stream_loader: Option<stream_loader::StreamLoader>,
+    /// オーディオ再生及びダイアログ・字幕進行管理 (S8-7 で編入)。
+    /// 出力 (デバイス・デコード) は殻側が `sound::SoundOutput` の
+    /// 実装として担う。
+    pub sound_engine: sound::SoundEngine,
+    /// 音楽状態マネージャ (Phase 11b: MUSC 駆動。S8-7 で編入)。
+    pub music_manager: music::MusicManager,
+    /// ラジオ放送マネージャ (Phase 11b: DIAL type 7 駆動。S8-7 で編入)。
+    pub radio_manager: radio::RadioManager,
+    /// キャラクター作成画面の状態遷移 (RaceSexMenu / NameMenu。
+    /// S8-7 で編入)。確定済みプレイヤー名の保持者でもある。
+    pub chargen_menu: chargen_menu::ChargenMenu,
+    /// プレイヤーの現在セル (Phase 11b: 音楽/音響の文脈入力。
+    /// S8-7 で `ViewerState` から編入し、セーブ／ロードのセル供給も
+    /// 本フィールドを正本とする)。
+    pub current_cell: Option<fo3_esm::CellRecord>,
 }

@@ -71,7 +71,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     // シーンおよびワールド状態の置換
     app.scene = loaded.scene;
     app.cell_lighting = loaded.cell_lighting;
-    app.current_cell = loaded.primary_cell;
+    app.game.current_cell = loaded.primary_cell;
     app.placed_lights = loaded.placed_lights;
     app.clear_color = loaded.clear_color;
     app.game.interactables = loaded.interactables;

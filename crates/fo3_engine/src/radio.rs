@@ -24,11 +24,9 @@ use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord};
 use fo3_script::conditions::{evaluate_conditions, ConditionContext};
 use fo3_script::ScriptVm;
 use fo3_vfs::VfsManager;
-use rodio::Sink;
 use std::collections::{HashMap, VecDeque};
-use std::sync::Arc;
 
-use crate::audio::{SoundEngine, Subtitle};
+use crate::sound::{SharedPlayback, SoundEngine, SoundOutput, Subtitle};
 
 /// ラジオ字幕の擬似話者キー (SoundEngine.active_subtitles 用)。
 pub const RADIO_SPEAKER: FormId = FormId(0xFF0000AA);
@@ -111,8 +109,8 @@ enum LineKind {
 /// 再生中の 1 行 (曲 or 台詞)。
 struct ActiveLine {
     kind: LineKind,
-    /// 曲再生用シンク (台詞は SoundEngine 側が保持)
-    song_sink: Option<Arc<Sink>>,
+    /// 曲再生用ハンドル (台詞は SoundEngine 側が保持)
+    song_sink: Option<SharedPlayback>,
     /// 残り秒数 (無音行のフォールバック用)
     remaining: f32,
 }
@@ -225,6 +223,7 @@ impl RadioManager {
         engine: &mut SoundEngine,
         vm: &mut ScriptVm,
         vfs: &mut VfsManager,
+        output: &mut dyn SoundOutput,
     ) {
         let Some(st_idx) = self.tuned else { return };
         let Some(station) = self.stations.get(st_idx).cloned() else {
@@ -280,7 +279,7 @@ impl RadioManager {
             });
             if let Some(path) = voice_path {
                 let mut sink_opt = None;
-                if let Some((_, s)) = engine.play_sound_file(&path, vfs, true) {
+                if let Some((_, s)) = output.play_sound_file(&path, vfs, true) {
                     sink_opt = Some(s);
                 }
                 // ボイスが鳴る間は字幕を出し続ける (SoundEngine の Say と同じ
@@ -320,7 +319,7 @@ impl RadioManager {
             if is_song_topic {
                 if let Some(folder) = &station.song_folder {
                     if let Some(song) = self.next_song(folder, vfs) {
-                        if let Some((_, sink)) = engine.play_sound_file(&song, vfs, false) {
+                        if let Some((_, sink)) = output.play_sound_file(&song, vfs, false) {
                             self.active = Some(ActiveLine {
                                 kind: LineKind::Song,
                                 song_sink: Some(sink),
@@ -351,6 +350,7 @@ impl RadioManager {
         engine: &mut SoundEngine,
         vm: &mut ScriptVm,
         vfs: &mut VfsManager,
+        output: &mut dyn SoundOutput,
     ) {
         if self.tuned.is_none() {
             return;
@@ -365,7 +365,7 @@ impl RadioManager {
                 LineKind::Song => line
                     .song_sink
                     .as_ref()
-                    .map(|s| s.empty())
+                    .map(|s| s.is_empty())
                     .unwrap_or(true),
                 LineKind::Silent => line.remaining <= 0.0,
             };
@@ -374,7 +374,7 @@ impl RadioManager {
             }
         }
         if self.active.is_none() {
-            self.start_next_line(ctx, engine, vm, vfs);
+            self.start_next_line(ctx, engine, vm, vfs, output);
         }
     }
 }

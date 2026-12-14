@@ -60,7 +60,9 @@ pub struct App {
 /// 状態は `input` へ、オービットカメラとカメラモードは提示側の
 /// 本構造体へ分けた。S8-5 で loader 群とストリーミング・アニメーション
 /// 状態 (`game.streamer` / `game.stream_loader` / `game.anim`) も
-/// `GameState` へ編入した。
+/// `GameState` へ編入した。S8-7 で UI 状態モデル・音声進行管理・
+/// キャラメイク状態遷移・現在セルも `GameState` へ編入し、本構造体に
+/// 残るビューアー内定義型は提示専用のものだけになった。
 pub struct ViewerState {
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
@@ -110,16 +112,12 @@ pub struct ViewerState {
     pub dir_light_dir: glam::Vec3,
     /// 前フレームの描画時刻 (パーティクル更新用)
     pub last_frame: Instant,
-    /// オーディオ再生及びダイアログ・字幕進行管理
-    pub sound_engine: crate::audio::SoundEngine,
-    /// プレイヤーの現在セル (Phase 11b: 音楽/音響の文脈入力)
-    pub current_cell: Option<fo3_esm::CellRecord>,
-    /// 音楽状態マネージャ (Phase 11b: MUSC 駆動)
-    pub music_manager: crate::music::MusicManager,
-    /// ラジオ放送マネージャ (Phase 11b: DIAL type 7 駆動)
-    pub radio_manager: crate::radio::RadioManager,
-    /// キャラクター作成画面 (RaceSexMenu / NameMenu)
-    pub chargen_menu: crate::chargen_menu::ChargenMenu,
+    /// オーディオ出力 (デバイス・デコード)。再生の進行管理は
+    /// 中核 (`game.sound_engine` / `game.music_manager` /
+    /// `game.radio_manager`) が担い、本フィールドは
+    /// `fo3_engine::sound::SoundOutput` の実装として開始要求を
+    /// 受ける (S8-7 で分離)。
+    pub audio_output: crate::audio::AudioOutput,
     /// ゲームウィンドウ内 Bink ムービープレイヤー (再生中のみ Some)
     pub bink_player: Option<crate::bink_player::BinkPlayer>,
     /// Bink テクスチャ用バインドグループキャッシュ (bink_player が Some の間保持)

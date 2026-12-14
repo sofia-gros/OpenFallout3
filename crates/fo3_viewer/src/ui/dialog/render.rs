@@ -1,25 +1,27 @@
-//! 実機 `dialog_menu.xml` 準拠の 2D 会話 UI レンダリングバッチ生成モジュール。
+//! 実機 `dialog_menu.xml` 準拠の 2D 会話 UI レンダリングバッチ生成モジュール (殻側)。
+//!
+//! 状態と遷移は中核 (`fo3_engine::ui::dialog`) が担い、本モジュールは
+//! 描画だけを行う (Phase 3 Step 8 S8-7 で分離)。
 //!
 //! 参照元:
 //! - `menus/dialog/dialog_menu.xml` (`DM_SpeakerNameLabel`, `DM_CenterHeight`, `DM_TextBackground`, `DM_SpeakerText`, `DM_TopicList`)
 
 use fo3_render::ui::{BitmapFont, TextBatch};
 use fo3_render::{ui_colors, TextureAtlas};
-use super::state::{DialogPhase, DialogState};
+use fo3_engine::ui::dialog::{DialogPhase, DialogState};
 
-impl DialogState {
-    /// 実機 `dialog_menu.xml` 準拠の 2D UI レンダリングバッチを生成。
-    ///
-    /// 参照元:
-    /// - `menus/dialog/dialog_menu.xml` (`DM_SpeakerNameLabel`, `DM_CenterHeight`, `DM_TextBackground`, `DM_SpeakerText`, `DM_TopicList`)
-    pub fn render_to_batch(
-        &self,
-        batch: &mut TextBatch,
+/// 実機 `dialog_menu.xml` 準拠の 2D UI レンダリングバッチを生成。
+///
+/// 参照元:
+/// - `menus/dialog/dialog_menu.xml` (`DM_SpeakerNameLabel`, `DM_CenterHeight`, `DM_TextBackground`, `DM_SpeakerText`, `DM_TopicList`)
+pub fn render_to_batch(
+    state: &DialogState,
+    batch: &mut TextBatch,
         font: &BitmapFont,
         screen_w: f32,
         screen_h: f32,
     ) {
-        let atlas = self.menu_runtime.as_ref().and_then(|rt| rt.atlas.as_ref());
+        let atlas = state.menu_runtime.as_ref().and_then(|rt| rt.atlas.as_ref());
 
         // 実機 dialog_menu.xml: 画面中央 72% 幅 (最大 900px, 最小 560px)
         let bg_w = (screen_w * 0.72).min(900.0).max(560.0);
@@ -27,7 +29,7 @@ impl DialogState {
         let center_y = screen_h * 0.80;
 
         // 1. 画面右上: NPC 話者名ラベル (DM_SpeakerNameLabel, font 7, 実機通り角括弧なし・原名表記)
-        let name_label = &self.npc_name;
+        let name_label = &state.npc_name;
         let label_w = font.measure_text_width(name_label, 1.15);
         let label_x = (screen_w - label_w - 70.0).max(bg_x);
         let label_y = (screen_h * 0.10).max(35.0);
@@ -40,11 +42,11 @@ impl DialogState {
             ui_colors::PIPBOY_GREEN,
         );
 
-        match self.phase {
+        match state.phase {
             DialogPhase::ShowingSpeech => {
                 // 2. セリフ表示フェーズ (DM_SpeakerText, font 6)
                 // 実機 dialog_menu.xml: セリフ表示時はブラケット非表示 (<visible><not src="io()" trait="_ShowingText"/>...)
-                let text_w = font.measure_text_width(&self.current_speech, 1.05);
+                let text_w = font.measure_text_width(&state.current_speech, 1.05);
                 let box_w = (text_w + 60.0).min(bg_w);
                 let box_x = (screen_w - box_w) * 0.5;
                 let box_h = 70.0;
@@ -58,7 +60,7 @@ impl DialogState {
                 let text_y = box_y + (box_h - 16.0) * 0.5;
                 batch.add_text(
                     font,
-                    &self.current_speech,
+                    &state.current_speech,
                     text_x,
                     text_y,
                     1.05,
@@ -66,15 +68,15 @@ impl DialogState {
                 );
             }
             DialogPhase::ShowingTopics => {
-                self.render_topics_list(batch, font, atlas, bg_x, bg_w, center_y);
+                render_topics_list(state, batch, font, atlas, bg_x, bg_w, center_y);
             }
         }
     }
 
-    /// トピック選択一覧 (`DM_TopicList` / `list_box.xml` / `box.xml` / `list_box_template.xml`) の描画処理。
-    pub fn render_topics_list(
-        &self,
-        batch: &mut TextBatch,
+/// トピック選択一覧 (`DM_TopicList` / `list_box.xml` / `box.xml` / `list_box_template.xml`) の描画処理。
+pub fn render_topics_list(
+    state: &DialogState,
+    batch: &mut TextBatch,
         font: &BitmapFont,
         atlas: Option<&TextureAtlas>,
         bg_x: f32,
@@ -82,7 +84,7 @@ impl DialogState {
         center_y: f32,
     ) {
         let item_h = 32.0;
-        let max_display = 6.min(self.choices.len());
+        let max_display = 6.min(state.choices.len());
         let box_h = (max_display as f32 * item_h + 30.0).max(90.0);
         let box_y = center_y - box_h * 0.5;
 
@@ -102,12 +104,12 @@ impl DialogState {
 
         // スクロール計算
         let max_visible = 6;
-        let start_idx = if self.selected_index >= max_visible {
-            self.selected_index - max_visible + 1
+        let start_idx = if state.selected_index >= max_visible {
+            state.selected_index - max_visible + 1
         } else {
             0
         };
-        let end_idx = (start_idx + max_visible).min(self.choices.len());
+        let end_idx = (start_idx + max_visible).min(state.choices.len());
 
         // スクロールインジケーター矢印 (実機 list_box.xml: 左端)
         if start_idx > 0 {
@@ -120,7 +122,7 @@ impl DialogState {
                 ui_colors::PIPBOY_GREEN,
             );
         }
-        if end_idx < self.choices.len() {
+        if end_idx < state.choices.len() {
             batch.add_text(
                 font,
                 "v",
@@ -136,9 +138,9 @@ impl DialogState {
         let content_w = bg_w - 55.0;
 
         for (slot, i) in (start_idx..end_idx).enumerate() {
-            let choice = &self.choices[i];
+            let choice = &state.choices[i];
             let item_y = list_start_y + slot as f32 * item_h;
-            let is_selected = i == self.selected_index;
+            let is_selected = i == state.selected_index;
 
             if is_selected {
                 // 選択項目ハイライト (実機 list_box.xml -> box.xml: 4辺の緑色枠線 + 極薄フィル)
@@ -213,7 +215,6 @@ impl DialogState {
                 );
             }
         }
-    }
 }
 
 /// 実機 Fallout 3 の上下ブラケット (`top_bracket.xml` / `bottom_bracket.xml`) を描画する。

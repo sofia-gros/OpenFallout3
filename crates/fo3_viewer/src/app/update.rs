@@ -222,7 +222,7 @@ impl ViewerState {
         // (屋外グリッドロードでは主セルがプレイヤー位置と一致しない)
         if let Some(pc) = &loaded.primary_cell {
             if pc.is_interior() {
-                self.current_cell = loaded.primary_cell.clone();
+                self.game.current_cell = loaded.primary_cell.clone();
             }
         }
         self.scene.append(loaded.scene);
@@ -312,7 +312,7 @@ impl ViewerState {
                 self.size.width,
                 self.size.height,
                 &self.device,
-                self.sound_engine.output_handle(),
+                self.audio_output.output_handle(),
             );
             // バインドグループを生成してキャッシュ
             if let Some(ref player) = self.bink_player {
@@ -570,45 +570,51 @@ impl ViewerState {
         fo3_engine::action::apply_active_package_idles(&mut self.game, &mut self.scene);
 
         // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
-        self.game.vm.chargen_menu_active = self.chargen_menu.is_active();
-        self.sound_engine
-            .update(dt, &mut self.game.vm, &self.game.master_context, &mut self.game.vfs);
+        self.game.vm.chargen_menu_active = self.game.chargen_menu.is_active();
+        self.game.sound_engine.update(
+            dt,
+            &mut self.game.vm,
+            &self.game.master_context,
+            &mut self.game.vfs,
+            &mut self.audio_output,
+        );
 
         // 0.3b ラジオ放送 (Phase 11b: DIAL type 7) → 音楽 (MUSC) の順で更新。
         // ラジオ再生中は原典同様 BGM を止めるため、音楽へは radio_playing を渡す。
-        self.radio_manager.update(
+        self.game.radio_manager.update(
             dt,
             &self.game.master_context,
-            &mut self.sound_engine,
+            &mut self.game.sound_engine,
             &mut self.game.vm,
             &mut self.game.vfs,
+            &mut self.audio_output,
         );
         let in_combat = self
             .game.vm
             .locals
             .iter()
             .any(|(k, v)| k.ends_with(".in_combat") && *v != 0.0);
-        let music_input = crate::music::MusicInput {
+        let music_input = fo3_engine::music::MusicInput {
             // 屋外ストリーミング中は現在セルレコードを保持しないため
             // 文脈デフォルト (Explore) に委ねる。内装では current_cell を使う。
             cell: if self.game.streamer.is_some() {
                 None
             } else {
-                self.current_cell.as_ref()
+                self.game.current_cell.as_ref()
             },
             in_combat,
-            radio_playing: self.radio_manager.is_playing(),
+            radio_playing: self.game.radio_manager.is_playing(),
         };
-        self.music_manager.update(
+        self.game.music_manager.update(
             dt,
             &music_input,
             &self.game.master_context,
-            &mut self.sound_engine,
+            &mut self.audio_output,
             &mut self.game.vfs,
         );
 
         // 0.4 キャラクター作成イベント (GetPlayerName / ShowRaceMenu) のポーリング
-        self.chargen_menu.poll_events(&mut self.game.vm);
+        self.game.chargen_menu.poll_events(&mut self.game.vm);
 
         // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
         // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従

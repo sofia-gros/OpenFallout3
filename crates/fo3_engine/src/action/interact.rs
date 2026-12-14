@@ -1,19 +1,49 @@
 //! # インタラクション & オブジェクト操作アクション
 //!
 //! ドア遷移、コンテナ開閉、アイテム拾得、NPC 会話開始、ターミナル起動アクション。
+//!
+//! 殻側への要求 (UI モード遷移・ドア遷移) は [`InteractRequest`] として
+//! 戻り値で返し、実際のモード適用とシーン再構築は殻が行う。描画シーンと
+//! GPU キューは列挙済みの継ぎ目として明示引数で受け取る (Phase 3
+//! Step 8 S8-7 で `fo3_viewer` から移送。UI 状態モデルの中核移送により
+//! 移送可能になった)。
+//!
 //! 参照元:
 //! - Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp:103-127`
 //! - `references/openmw/components/esm4/loaddial.hpp`, `loadinfo.hpp`
 //! - `menus/dialog/dialog_menu.xml`, `menus/terminal/terminal_menu.xml`
 
-use crate::app::ViewerState;
-use fo3_engine::interact::{InteractableKind, InteractableObject};
-use fo3_engine::interactive_anim::InteractiveAnimator;
-use crate::ui::{DialogChoice, DialogState, HackingUiState, LockpickUiState, TerminalState, ViewerMode};
-use fo3_esm::records::refr::LockData;
+use fo3_esm::records::refr::{LockData, TeleportDoor};
 use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord, TermRecord};
+use fo3_render::RenderScene;
 use fo3_script::{evaluate_conditions, ConditionContext, ScriptVm};
 use std::collections::HashMap;
+
+use crate::interact::{InteractableKind, InteractableObject};
+use crate::interactive_anim::InteractiveAnimator;
+use crate::ui::{DialogChoice, DialogState, HackingUiState, LockpickUiState, TerminalState};
+use crate::GameState;
+
+/// フォーカス作動の結果として殻側へ要求する遷移。
+///
+/// 中核は UI モードの適用 (RTT バインドを含む) とドア遷移に伴う
+/// シーン再構築を持たないため、構築した状態を要求として返し、
+/// 殻が従来どおりの適用方法 (会話は直接代入、それ以外は
+/// `set_viewer_mode` 経由) で実行する。
+pub enum InteractRequest {
+    /// 遷移なし。
+    None,
+    /// ドア (XTEL) 遷移。殻がシーンを再構築する。
+    DoorTransition(TeleportDoor),
+    /// 会話モードへ遷移する。
+    OpenDialog(DialogState),
+    /// ターミナルモードへ遷移する (対象 REFR へ UI をバインドする)。
+    OpenTerminal { state: TerminalState, form_id: u32 },
+    /// ロックピックモードへ遷移する。
+    OpenLockpick(LockpickUiState),
+    /// ハッキングモードへ遷移する (対象 REFR へ UI をバインドする)。
+    OpenHacking { state: HackingUiState, form_id: u32 },
+}
 
 /// 施錠対象に対するプレイヤーのアクセス結果。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -31,23 +61,24 @@ enum LockAccess {
 /// ゲートを経てロックピック画面へ遷移する。どれにも当てはまらなけ
 /// れば施錠されたまま作動できない。
 fn player_lock_access(
-    app: &mut ViewerState,
+    game: &mut GameState,
     target_form_id: u32,
     lock: &LockData,
     target_name: &str,
+    request: &mut InteractRequest,
 ) -> LockAccess {
     let target = FormId(target_form_id);
-    if app.game.vm.is_unlocked(target) {
+    if game.vm.is_unlocked(target) {
         return LockAccess::Proceed;
     }
     if let Some(key) = lock.key {
-        if app.game.vm.get_item_count(key) > 0 {
-            app.game.vm.unlock(target);
+        if game.vm.get_item_count(key) > 0 {
+            game.vm.unlock(target);
             println!("  - 鍵を使って解錠しました。");
             return LockAccess::Proceed;
         }
     }
-    let settings = fo3_ui::UiSettings::from_gmst_map(&app.game.master_context.gmst_map);
+    let settings = fo3_ui::UiSettings::from_gmst_map(&game.master_context.gmst_map);
     let band = fo3_ui::lock_band(lock.lock_level as i32, &settings);
     if band >= 5 {
         println!(
@@ -56,14 +87,13 @@ fn player_lock_access(
         );
         return LockAccess::Blocked;
     }
-    let pins = app
-        .game.vm
+    let pins = game.vm
         .get_item_count(FormId(crate::ui::lockpick::BOBBY_PIN_FORM_ID));
     if pins == 0 {
         println!("  - 開錠にはボビーピンが必要です。");
         return LockAccess::Blocked;
     }
-    let skill = player_actor_value(&app.game.vm, "Lockpick") as i32;
+    let skill = player_actor_value(&game.vm, "Lockpick") as i32;
     match fo3_ui::gate(lock.lock_level as i32, skill, &settings) {
         fo3_ui::LockGate::SkillTooLow { required, .. } => {
             // 原典のスキル不足メッセージ (ゲーム内では英語原文で表示される)
@@ -85,19 +115,26 @@ fn player_lock_access(
                 &mut rng,
             );
             println!("  - ロックピック画面へ遷移します。");
-            app.set_viewer_mode(ViewerMode::Lockpick(state), None);
+            *request = InteractRequest::OpenLockpick(state);
             LockAccess::Blocked
         }
     }
 }
 
 /// フォーカス中オブジェクトに対するインタラクトアクション (`E` キー) を実行する。
-pub fn perform_interact(app: &mut ViewerState) {
-    let focused = match &app.game.focused_interactable {
+/// 殻側への遷移要求は戻り値の [`InteractRequest`] で返す。
+pub fn perform_interact(
+    game: &mut GameState,
+    scene: &mut RenderScene,
+    queue: &wgpu::Queue,
+    player_pos: glam::Vec3,
+) -> InteractRequest {
+    let mut request = InteractRequest::None;
+    let focused = match &game.focused_interactable {
         Some(f) => f.clone(),
         None => {
             println!("[インタラクト] 正面に操作可能なオブジェクトがありません。");
-            return;
+            return request;
         }
     };
 
@@ -107,13 +144,12 @@ pub fn perform_interact(app: &mut ViewerState) {
     // 参照元: references/openmw/apps/openmw/mwworld/refdata.cpp (Flag_SuppressActivate)
     let target_id = FormId(focused.form_id);
     let player_id = FormId(0x00000014);
-    if let Ok(suppressed) = app
-        .game.dispatcher
-        .dispatch_activate(target_id, player_id, &mut app.game.vm)
+    if let Ok(suppressed) = game.dispatcher
+        .dispatch_activate(target_id, player_id, &mut game.vm)
     {
         if suppressed {
             println!("  - スクリプト (OnActivate) によりアクティベートが抑制・処理されました。");
-            return;
+            return request;
         }
     }
 
@@ -124,15 +160,15 @@ pub fn perform_interact(app: &mut ViewerState) {
             is_open,
         } => {
             if let Some(l) = lock {
-                if player_lock_access(app, focused.form_id, l, &focused.name)
+                if player_lock_access(game, focused.form_id, l, &focused.name, &mut request)
                     == LockAccess::Blocked
                 {
-                    return;
+                    return request;
                 }
             }
             if let Some(ref tp) = teleport {
-                super::door::handle_door_transition(app, tp);
-                return;
+                request = InteractRequest::DoorTransition(tp.clone());
+                return request;
             } else {
                 let currently_open = *is_open;
                 let target_open = !currently_open;
@@ -142,15 +178,15 @@ pub fn perform_interact(app: &mut ViewerState) {
                     if currently_open { "開" } else { "閉" }
                 );
                 let form_id = focused.form_id;
-                if let Some(binding) = app.game.refr_bindings.get(&form_id) {
-                    let anim = app.game.animators.entry(form_id).or_insert_with(|| {
+                if let Some(binding) = game.refr_bindings.get(&form_id) {
+                    let anim = game.animators.entry(form_id).or_insert_with(|| {
                         InteractiveAnimator::from_binding(binding, currently_open)
                     });
                     anim.toggle();
                 }
 
                 // インタラクティブ対象の状態を更新
-                if let Some(obj) = app.game.interactables.iter_mut().find(|o| o.form_id == form_id) {
+                if let Some(obj) = game.interactables.iter_mut().find(|o| o.form_id == form_id) {
                     if let InteractableKind::Door {
                         ref mut is_open, ..
                     } = obj.kind
@@ -158,7 +194,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                         *is_open = target_open;
                     }
                 }
-                if let Some(ref mut obj) = app.game.focused_interactable {
+                if let Some(ref mut obj) = game.focused_interactable {
                     if obj.form_id == form_id {
                         if let InteractableKind::Door {
                             ref mut is_open, ..
@@ -176,10 +212,10 @@ pub fn perform_interact(app: &mut ViewerState) {
             is_open,
         } => {
             if let Some(l) = lock {
-                if player_lock_access(app, focused.form_id, l, &focused.name)
+                if player_lock_access(game, focused.form_id, l, &focused.name, &mut request)
                     == LockAccess::Blocked
                 {
-                    return;
+                    return request;
                 }
             }
             let currently_open = *is_open;
@@ -190,9 +226,8 @@ pub fn perform_interact(app: &mut ViewerState) {
                 if target_open { "開く" } else { "閉じる" }
             );
             let form_id = focused.form_id;
-            if let Some(binding) = app.game.refr_bindings.get(&form_id) {
-                let anim = app
-                    .game
+            if let Some(binding) = game.refr_bindings.get(&form_id) {
+                let anim = game
                     .animators
                     .entry(form_id)
                     .or_insert_with(|| InteractiveAnimator::from_binding(binding, currently_open));
@@ -200,7 +235,7 @@ pub fn perform_interact(app: &mut ViewerState) {
             }
 
             // インタラクティブ対象の状態を更新
-            if let Some(obj) = app.game.interactables.iter_mut().find(|o| o.form_id == form_id) {
+            if let Some(obj) = game.interactables.iter_mut().find(|o| o.form_id == form_id) {
                 if let InteractableKind::Container {
                     ref mut is_open, ..
                 } = obj.kind
@@ -208,7 +243,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                     *is_open = target_open;
                 }
             }
-            if let Some(ref mut obj) = app.game.focused_interactable {
+            if let Some(ref mut obj) = game.focused_interactable {
                 if obj.form_id == form_id {
                     if let InteractableKind::Container {
                         ref mut is_open, ..
@@ -223,23 +258,23 @@ pub fn perform_interact(app: &mut ViewerState) {
             form_id: base_form_id,
         } => {
             // アイテムをプレイヤーインベントリおよび VM 所持品へ追加
-            app.game.inventory
+            game.inventory
                 .add_item(FormId(*base_form_id), 1, &focused.name);
-            app.game.vm.add_item(FormId(*base_form_id), 1);
-            let total = app.game.inventory.get_count(FormId(*base_form_id));
+            game.vm.add_item(FormId(*base_form_id), 1);
+            let total = game.inventory.get_count(FormId(*base_form_id));
             println!(
                 "  - アイテム取得: \"{}\" (FormID: 0x{:08X}) をインベントリに追加 (所持数: {})",
                 focused.name, base_form_id, total
             );
 
             // 物理ワールドから剛体を削除
-            if let Some(binding) = app.game.refr_bindings.get(&focused.form_id) {
+            if let Some(binding) = game.refr_bindings.get(&focused.form_id) {
                 for rb in &binding.static_rigid_bodies {
-                    app.game.player.physics_world.remove_rigid_body(*rb);
+                    game.player.physics_world.remove_rigid_body(*rb);
                 }
                 for part in &binding.moving_parts {
                     for rb in &part.rigid_bodies {
-                        app.game.player.physics_world.remove_rigid_body(*rb);
+                        game.player.physics_world.remove_rigid_body(*rb);
                     }
                 }
                 // GPU メッシュをスケール 0 にして不可視化
@@ -248,8 +283,8 @@ pub fn perform_interact(app: &mut ViewerState) {
                     all_meshes.extend_from_slice(&part.mesh_indices);
                 }
                 for mesh_idx in all_meshes {
-                    if let Some(mesh) = app.scene.meshes.get(mesh_idx) {
-                        app.queue.write_buffer(
+                    if let Some(mesh) = scene.meshes.get(mesh_idx) {
+                        queue.write_buffer(
                             &mesh.model_uniform_buffer,
                             0,
                             bytemuck::cast_slice(&[[[0.0f32; 4]; 4]]),
@@ -259,9 +294,9 @@ pub fn perform_interact(app: &mut ViewerState) {
             }
 
             // インタラクト候補から削除
-            app.game.interactables
+            game.interactables
                 .retain(|obj| obj.form_id != focused.form_id);
-            app.game.focused_interactable = None;
+            game.focused_interactable = None;
         }
         InteractableKind::Actor {
             form_id: actor_form_id,
@@ -270,7 +305,7 @@ pub fn perform_interact(app: &mut ViewerState) {
         } => {
             if *is_dead {
                 println!("  - アクター \"{}\" の所持品を調べます。", focused.name);
-                return;
+                return request;
             }
             println!(
                 "  - アクター \"{}\" (Base: 0x{:08X}, REFR: 0x{:08X}) との会話を開始します...",
@@ -281,13 +316,12 @@ pub fn perform_interact(app: &mut ViewerState) {
                 speaker: Some(FormId(*base_form_id)),
                 target: Some(FormId(0x00000014)), // Player FormID
                 speaker_pos: focused.position,
-                player_pos: app.camera.target,
-                quest_stages: app.game.vm.quest_stages.clone(),
-                quest_stage_history: app.game.vm.quest_manager.get_stage_history_u32(),
-                inventory: app.game.vm.inventory.clone(),
-                is_female: app.game.vm.player_is_female,
-                speaker_voice_type: app
-                    .game.master_context
+                player_pos,
+                quest_stages: game.vm.quest_stages.clone(),
+                quest_stage_history: game.vm.quest_manager.get_stage_history_u32(),
+                inventory: game.vm.inventory.clone(),
+                is_female: game.vm.player_is_female,
+                speaker_voice_type: game.master_context
                     .npc_map
                     .get(&FormId(*base_form_id))
                     .and_then(|npc| npc.voice_type),
@@ -295,7 +329,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                 ..Default::default()
             };
 
-            let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
+            let esm_path = std::path::Path::new(&game.data_dir).join("Fallout3.esm");
             if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
                 match reader.find_npc_dialogue(FormId(*base_form_id)) {
                     Ok((greeting_candidates, topics)) => {
@@ -306,7 +340,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                             .iter()
                             .filter(|info| {
                                 info.conditions.is_empty()
-                                    || evaluate_conditions(&info.conditions, &cond_ctx, &app.game.vm)
+                                    || evaluate_conditions(&info.conditions, &cond_ctx, &game.vm)
                             })
                             .collect();
                         let greeting = pick_dialogue_info(&passing_greetings, &mut rng)
@@ -316,7 +350,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                         // TCLT / TCLF のリンク先はマスターコンテキスト (全 ESM)
                         // から FormID で解決する。
                         let master_topics: HashMap<FormId, (&DialRecord, &Vec<InfoRecord>)> =
-                            app.game.master_context
+                            game.master_context
                                 .topic_map
                                 .values()
                                 .map(|(d, infos)| (d.form_id, (d, infos)))
@@ -329,8 +363,8 @@ pub fn perform_interact(app: &mut ViewerState) {
                                     dial,
                                     infos,
                                     &cond_ctx,
-                                    &app.game.vm,
-                                    &app.game.master_context,
+                                    &game.vm,
+                                    &game.master_context,
                                     &master_topics,
                                     0,
                                     &mut rng,
@@ -343,20 +377,17 @@ pub fn perform_interact(app: &mut ViewerState) {
                         dialog_state.speaker = cond_ctx.speaker;
 
                         // VFS から実機 menus/dialog/dialog_menu.xml をロードして MenuRuntime を構築
-                        if let Ok(xml_bytes) = app.game.vfs.read("menus/dialog/dialog_menu.xml") {
+                        if let Ok(xml_bytes) = game.vfs.read("menus/dialog/dialog_menu.xml") {
                             let xml_str = String::from_utf8_lossy(&xml_bytes);
-                            let top_bracket = app
-                                .game.vfs
+                            let top_bracket = game.vfs
                                 .read("menus/prefabs/top_bracket.xml")
                                 .ok()
                                 .map(|b| String::from_utf8_lossy(&b).to_string());
-                            let bottom_bracket = app
-                                .game.vfs
+                            let bottom_bracket = game.vfs
                                 .read("menus/prefabs/bottom_bracket.xml")
                                 .ok()
                                 .map(|b| String::from_utf8_lossy(&b).to_string());
-                            let list_box = app
-                                .game.vfs
+                            let list_box = game.vfs
                                 .read("menus/prefabs/list_box.xml")
                                 .ok()
                                 .map(|b| String::from_utf8_lossy(&b).to_string());
@@ -377,7 +408,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                             if let Ok(root) = parser.parse(&xml_str) {
                                 let mut runtime = fo3_render::MenuRuntime::new(root);
                                 if let Ok(tai_bytes) =
-                                    app.game.vfs.read("textures/interface/interfaceshared.tai")
+                                    game.vfs.read("textures/interface/interfaceshared.tai")
                                 {
                                     let tai_str = String::from_utf8_lossy(&tai_bytes);
                                     runtime.atlas = Some(fo3_render::TextureAtlas::parse(&tai_str));
@@ -392,7 +423,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                             greeting,
                             dialog_state.choices.len()
                         );
-                        app.mode = ViewerMode::Dialog(dialog_state);
+                        request = InteractRequest::OpenDialog(dialog_state);
                     }
                     _ => {
                         println!(
@@ -408,10 +439,10 @@ pub fn perform_interact(app: &mut ViewerState) {
             lock,
         } => {
             if let Some(l) = lock {
-                if !app.game.vm.is_unlocked(FormId(focused.form_id)) {
+                if !game.vm.is_unlocked(FormId(focused.form_id)) {
                     // 施錠ターミナル: 鍵/パスワードノートで解錠するか、
                     // ハッキング画面へ遷移する。どちらでもなければ作動できない。
-                    let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
+                    let esm_path = std::path::Path::new(&game.data_dir).join("Fallout3.esm");
                     let term_rec = fo3_esm::EsmReader::open(&esm_path)
                         .ok()
                         .and_then(|mut reader| {
@@ -420,13 +451,13 @@ pub fn perform_interact(app: &mut ViewerState) {
                         .and_then(|rec| rec);
                     match term_rec {
                         Some(rec) => {
-                            if !try_terminal_access(app, &focused, l, &rec) {
-                                return;
+                            if !try_terminal_access(game, &focused, l, &rec, &mut request) {
+                                return request;
                             }
                         }
                         None => {
                             println!("  - このターミナルは施錠されています (難易度: {})。ハッキングまたは開錠が必要です。", l.lock_level);
-                            return;
+                            return request;
                         }
                     }
                 }
@@ -435,7 +466,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                 "  - ターミナル \"{}\" (FormID: 0x{:08X}) を起動します...",
                 focused.name, term_form_id
             );
-            let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
+            let esm_path = std::path::Path::new(&game.data_dir).join("Fallout3.esm");
             if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
                 match reader.find_terminal(FormId(*term_form_id)) {
                     Ok(Some(term_rec)) => {
@@ -445,7 +476,10 @@ pub fn perform_interact(app: &mut ViewerState) {
                             term_state.title,
                             term_state.menu_items.len()
                         );
-                        app.set_viewer_mode(ViewerMode::Terminal(term_state), Some(*term_form_id));
+                        request = InteractRequest::OpenTerminal {
+                            state: term_state,
+                            form_id: *term_form_id,
+                        };
                     }
                     _ => {
                         println!("  - ターミナルデータが見つかりませんでした。");
@@ -460,6 +494,7 @@ pub fn perform_interact(app: &mut ViewerState) {
             );
         }
     }
+    request
 }
 /// 施錠ターミナルへのアクセスを試みる。戻り値が true のとき呼び出し側は
 /// そのままターミナルを開いてよい (鍵またはパスワードノートで解錠済み)。
@@ -473,27 +508,28 @@ pub fn perform_interact(app: &mut ViewerState) {
 /// 対象ティア、TERM の DNAM をフォールバックとする) で決め、スキル
 /// ゲートは exe 内蔵 INI 既定値から構築する。
 fn try_terminal_access(
-    app: &mut ViewerState,
+    game: &mut GameState,
     focused: &InteractableObject,
     lock: &LockData,
     term_rec: &TermRecord,
+    request: &mut InteractRequest,
 ) -> bool {
     let target = FormId(focused.form_id);
     if let Some(key) = lock.key {
-        if app.game.vm.get_item_count(key) > 0 {
-            app.game.vm.unlock(target);
+        if game.vm.get_item_count(key) > 0 {
+            game.vm.unlock(target);
             println!("  - 鍵を使ってログインしました。");
             return true;
         }
     }
     if let Some(note) = term_rec.password_note {
-        if app.game.vm.get_item_count(note) > 0 {
-            app.game.vm.unlock(target);
+        if game.vm.get_item_count(note) > 0 {
+            game.vm.unlock(target);
             println!("  - パスワードノートを使ってログインしました。");
             return true;
         }
     }
-    let settings = fo3_ui::UiSettings::from_gmst_map(&app.game.master_context.gmst_map);
+    let settings = fo3_ui::UiSettings::from_gmst_map(&game.master_context.gmst_map);
     let band = fo3_ui::lock_band(lock.lock_level as i32, &settings);
     if band >= 5 {
         println!(
@@ -510,7 +546,7 @@ fn try_terminal_access(
         0,
     ) as u8;
     let gate = crate::ui::hacking::hacking_gate_from_exe_defaults();
-    let science = player_actor_value(&app.game.vm, "Science");
+    let science = player_actor_value(&game.vm, "Science");
     if !gate.allows(science, tier) {
         // ロックピック側のスキル不足メッセージと同じ書式 (原典の表示は英語原文)
         println!(
@@ -519,7 +555,7 @@ fn try_terminal_access(
         );
         return false;
     }
-    let dict_bytes = match app.game.vfs.read("menus/falloutdict.txt") {
+    let dict_bytes = match game.vfs.read("menus/falloutdict.txt") {
         Ok(bytes) => bytes,
         Err(_) => {
             println!("  - ハッキング用辞書 (Menus/FalloutDict.txt) が見つかりません。");
@@ -543,7 +579,10 @@ fn try_terminal_access(
     };
     let state = HackingUiState::new(focused.form_id, focused.name.clone(), tier, session);
     println!("  - ハッキング画面へ遷移します。");
-    app.set_viewer_mode(ViewerMode::Hacking(state), Some(focused.form_id));
+    *request = InteractRequest::OpenHacking {
+        state,
+        form_id: focused.form_id,
+    };
     false
 }
 
@@ -911,7 +950,7 @@ mod speech_formula_tests {
         if !std::path::Path::new(data_dir).join("Fallout3.esm").exists() {
             return;
         }
-        let master = fo3_engine::init::initialize_master_context(data_dir);
+        let master = crate::init::initialize_master_context(data_dir);
         // 実データの GMST 値 (Phase 11a 実測)
         assert_eq!(speech_difficulty(&master, 1), 10.0);
         assert_eq!(speech_difficulty(&master, 2), 40.0);

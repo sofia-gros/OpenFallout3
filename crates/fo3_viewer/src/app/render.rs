@@ -192,7 +192,7 @@ impl ViewerState {
 
         // Draw active subtitles
         let mut y_offset = self.size.height as f32 - 100.0;
-        for (sub, _) in self.sound_engine.active_subtitles.values() {
+        for (sub, _) in self.game.sound_engine.active_subtitles.values() {
             let subtitle_text = format!("{}: {}", sub.speaker, sub.text);
             let screen_w = self.size.width as f32;
 
@@ -277,8 +277,13 @@ impl ViewerState {
         // キャラクター作成画面 (RaceSexMenu / NameMenu) の描画
         let screen_w = self.size.width as f32;
         let screen_h = self.size.height as f32;
-        self.chargen_menu
-            .render(&self.ui_renderer, &mut ui_batch, screen_w, screen_h);
+        crate::chargen_menu::render_chargen_menu(
+            &self.game.chargen_menu,
+            &self.ui_renderer,
+            &mut ui_batch,
+            screen_w,
+            screen_h,
+        );
 
         // 通常の画面UI描画 (RTTに描画しなかったもの、またはRTT描画後のメッセージ等)
         if !ui_batch.indices.is_empty() {

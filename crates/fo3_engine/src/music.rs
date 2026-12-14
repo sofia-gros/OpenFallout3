@@ -10,16 +10,18 @@
 //!   回避のシャッフルバッグ)、単一ファイルならループ再生、`FNAM` 無し
 //!   (`1NoMusic`) は無音。
 //! - ラジオ再生中は BGM を止める (原典の Pip-Boy ラジオと同様)。
+//!
+//! 再生の開始は [`SoundOutput`] 経由で殻側へ要求し、本マネージャは
+//! MUSC 解決・シャッフルバッグ・トラック進行の状態だけを保持する
+//! (Phase 3 Step 8 S8-7 で `fo3_viewer` から移送)。
 //! - 死亡 / クエスト完了の特殊キューは [`MusicManager::play_special_cue`]
 //!   から割り込む (原典の DefaultDeath / DefaultSuccess)。
 
 use fo3_esm::records::{MuscRecord, MuscTarget};
 use fo3_esm::{CellRecord, EsmMasterContext, FormId};
 use fo3_vfs::VfsManager;
-use rodio::Sink;
-use std::sync::Arc;
 
-use crate::audio::SoundEngine;
+use crate::sound::{SharedPlayback, SoundOutput};
 
 /// 特殊キューの種別。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,16 +111,16 @@ pub struct MusicManager {
     current_musc: Option<FormId>,
     /// 現在の MUSC の再生対象
     current_target: Option<MuscTarget>,
-    /// 再生中トラックのシンク
-    sink: Option<Arc<Sink>>,
+    /// 再生中トラックの再生ハンドル
+    sink: Option<SharedPlayback>,
     /// フォルダ再生のシャッフルバッグ (残りトラックの VFS パス)
     bag: Vec<String>,
     /// バッグを構築したフォルダ (再構築判定用)
     bag_folder: Option<String>,
     /// 現在トラックの経過秒 (フェードイン用)
     track_age: f32,
-    /// 特殊キュー再生中のシンク
-    special_sink: Option<Arc<Sink>>,
+    /// 特殊キュー再生中の再生ハンドル
+    special_sink: Option<SharedPlayback>,
     rng: Rng,
 }
 
@@ -152,7 +154,7 @@ impl MusicManager {
         &mut self,
         cue: SpecialCue,
         ctx: &EsmMasterContext,
-        engine: &mut SoundEngine,
+        output: &mut dyn SoundOutput,
         vfs: &mut VfsManager,
     ) {
         let edid = match cue {
@@ -168,7 +170,7 @@ impl MusicManager {
         if let MuscTarget::File(f) = rec.target() {
             self.stop_current();
             let path = format!("music\\{}", f.replace('/', "\\"));
-            if let Some((_, sink)) = engine.play_sound_file(&path, vfs, false) {
+            if let Some((_, sink)) = output.play_sound_file(&path, vfs, false) {
                 println!("[Music] 特殊キュー再生: {} ({})", rec.edid, f);
                 self.special_sink = Some(sink);
             }
@@ -219,14 +221,14 @@ impl MusicManager {
     fn start_next(
         &mut self,
         rec: &MuscRecord,
-        engine: &mut SoundEngine,
+        output: &mut dyn SoundOutput,
         vfs: &mut VfsManager,
     ) -> bool {
         match rec.target() {
             MuscTarget::Silent => false,
             MuscTarget::File(f) => {
                 let path = format!("music\\{}", f.replace('/', "\\"));
-                match engine.play_sound_file(&path, vfs, false) {
+                match output.play_sound_file(&path, vfs, false) {
                     Some((_, sink)) => {
                         sink.set_volume(0.0);
                         self.sink = Some(sink);
@@ -242,7 +244,7 @@ impl MusicManager {
                 }
                 // バッグから 1 曲取り出して再生。失敗したら次の候補へ。
                 while let Some(path) = self.bag.pop() {
-                    if let Some((_, sink)) = engine.play_sound_file(&path, vfs, false) {
+                    if let Some((_, sink)) = output.play_sound_file(&path, vfs, false) {
                         sink.set_volume(0.0);
                         self.sink = Some(sink);
                         self.track_age = 0.0;
@@ -260,12 +262,12 @@ impl MusicManager {
         dt: f32,
         input: &MusicInput,
         ctx: &EsmMasterContext,
-        engine: &mut SoundEngine,
+        output: &mut dyn SoundOutput,
         vfs: &mut VfsManager,
     ) {
         // 特殊キュー再生中は通常 BGM を止めたまま待つ
         if let Some(s) = &self.special_sink {
-            if s.empty() {
+            if s.is_empty() {
                 self.special_sink = None;
             } else {
                 return;
@@ -286,7 +288,7 @@ impl MusicManager {
                     self.current_target = Some(rec.target());
                     if !matches!(self.current_target, Some(MuscTarget::Silent)) {
                         let rec = rec.clone();
-                        self.start_next(&rec, engine, vfs);
+                        self.start_next(&rec, output, vfs);
                     }
                 }
             }
@@ -297,12 +299,12 @@ impl MusicManager {
             self.track_age += dt;
             let vol = (self.track_age / 1.0).clamp(0.0, 1.0);
             s.set_volume(vol);
-            if s.empty() {
+            if s.is_empty() {
                 self.sink = None;
                 if let Some(id) = self.current_musc {
                     if let Some(rec) = ctx.musc_map.get(&id).cloned() {
                         // フォルダ: 次の曲へ。単一ファイル: ループ再生。
-                        self.start_next(&rec, engine, vfs);
+                        self.start_next(&rec, output, vfs);
                     }
                 }
             }

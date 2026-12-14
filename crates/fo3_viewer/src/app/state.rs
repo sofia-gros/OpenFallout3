@@ -2,9 +2,11 @@
 //!
 //! セルスクリプト登録とセーブ／ロードのランタイム適用は Step 8
 //! S8-6 で `fo3_engine` へ移送した (`fo3_engine::script_setup` /
-//! `fo3_engine::save_state`)。本ファイルに残るのは、殻側の保持物
-//! (プレイヤー名・現在セル・セッション経過) を中核へ渡す薄い
-//! クイックセーブ／クイックロードのラッパと、提示側の操作である。
+//! `fo3_engine::save_state`)。本ファイルに残るのは、セッション経過
+//! だけを中核へ渡す薄いクイックセーブ／クイックロードのラッパと、
+//! 中核から戻る遷移要求 (`InteractRequest`) の適用、提示側の操作で
+//! ある。プレイヤー名と現在セルは S8-7 で中核側の保持物が正本に
+//! なった。
 //!
 //! 参照元: Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp`
 
@@ -17,9 +19,43 @@ use super::ViewerState;
 impl ViewerState {
     /// フォーカス中オブジェクトに対するインタラクトアクション (`E` キー) を実行。
     /// ドア (`XTEL`) の場合は遷移先セルを解決してロードしテレポートを行う。
+    /// 作動本体は中核 (`fo3_engine::action::perform_interact`) が担い、
+    /// 殻はプレイヤー視点位置を渡し、戻ってきた遷移要求を適用する。
     /// 参照元: Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp:103-127`
     pub fn interact_or_teleport(&mut self) {
-        crate::action::perform_interact(self);
+        let player_pos = self.camera.target;
+        let request = fo3_engine::action::perform_interact(
+            &mut self.game,
+            &mut self.scene,
+            &self.queue,
+            player_pos,
+        );
+        self.apply_interact_request(request);
+    }
+
+    /// 中核のフォーカス作動から戻った遷移要求を適用する。
+    /// 適用方法は移送前の直接操作と同一に保つ: 会話はモードへの
+    /// 直接代入、それ以外は `set_viewer_mode` (RTT バインド連動)。
+    fn apply_interact_request(&mut self, request: fo3_engine::action::InteractRequest) {
+        use fo3_engine::action::InteractRequest;
+        match request {
+            InteractRequest::None => {}
+            InteractRequest::DoorTransition(tp) => {
+                crate::action::handle_door_transition(self, &tp);
+            }
+            InteractRequest::OpenDialog(state) => {
+                self.mode = ViewerMode::Dialog(state);
+            }
+            InteractRequest::OpenTerminal { state, form_id } => {
+                self.set_viewer_mode(ViewerMode::Terminal(state), Some(form_id));
+            }
+            InteractRequest::OpenLockpick(state) => {
+                self.set_viewer_mode(ViewerMode::Lockpick(state), None);
+            }
+            InteractRequest::OpenHacking { state, form_id } => {
+                self.set_viewer_mode(ViewerMode::Hacking(state), Some(form_id));
+            }
+        }
     }
 
     /// フォーカス中アクターに対する攻撃アクション (`Use` / 左クリック)。
@@ -37,19 +73,17 @@ impl ViewerState {
 
     /// クイックセーブ (`F5` キー取得は殻側): 状態の読み書きと
     /// ファイル出力は中核 (`GameState::quick_save`) が担う。殻側
-    /// からはプレイヤー名・現在セル・セッション経過だけを渡す。
+    /// からはセッション経過だけを渡す (プレイヤー名・現在セルは
+    /// 中核側の保持物が正本)。
     pub fn quick_save(&mut self) {
-        let player_name = self.chargen_menu.player_name.clone();
         let elapsed = self.start_time.elapsed();
-        self.game
-            .quick_save(&player_name, self.current_cell.as_ref(), elapsed);
+        self.game.quick_save(elapsed);
     }
 
     /// クイックロード (`F9` キー取得は殻側): 状態の復元と配置の
-    /// 適用は中核 (`GameState::quick_load`) が担う。殻側からは
-    /// 現在セル (セル不一致の判定用) だけを渡す。
+    /// 適用は中核 (`GameState::quick_load`) が担う。
     pub fn quick_load(&mut self) {
-        self.game.quick_load(self.current_cell.as_ref());
+        self.game.quick_load();
     }
 
     pub fn resize(&mut self, new_size: PhysicalSize<u32>) {

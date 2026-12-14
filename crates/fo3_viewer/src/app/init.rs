@@ -329,7 +329,7 @@ impl ViewerState {
         let initial_imgs = loaded
             .image_space
             .and_then(|fid| master_context.imgs_map.get(&fid).cloned());
-        let radio_manager = crate::radio::RadioManager::new(&master_context);
+        let radio_manager = fo3_engine::radio::RadioManager::new(&master_context);
         let combat = fo3_engine::combat::CombatResolver::from_master(&master_context);
         let mut state = Self {
             window,
@@ -376,6 +376,11 @@ impl ViewerState {
                 anim,
                 streamer: None,
                 stream_loader: None,
+                sound_engine: fo3_engine::sound::SoundEngine::new(),
+                music_manager: fo3_engine::music::MusicManager::new(),
+                radio_manager,
+                chargen_menu: fo3_engine::chargen_menu::ChargenMenu::new(),
+                current_cell: loaded.primary_cell,
             },
             show_collision: false,
             enable_fog,
@@ -399,11 +404,7 @@ impl ViewerState {
             },
             dir_light_dir: glam::Vec3::new(0.5, 0.5, 0.8).normalize(),
             last_frame: Instant::now(),
-            sound_engine: crate::audio::SoundEngine::new(),
-            current_cell: loaded.primary_cell,
-            music_manager: crate::music::MusicManager::new(),
-            radio_manager,
-            chargen_menu: crate::chargen_menu::ChargenMenu::new(),
+            audio_output: crate::audio::AudioOutput::new(),
             bink_player: None,
             bink_video_bind_group: None,
         };
