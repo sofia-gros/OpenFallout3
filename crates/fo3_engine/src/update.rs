@@ -239,7 +239,7 @@ impl GameState {
 
         // AI Package Evaluator を更新
         let mut actor_positions = std::collections::HashMap::new();
-        for actor in &seams.scene.actors {
+        for actor in seams.scene.actors() {
             actor_positions.insert(FormId(actor.form_id), actor.world_transform.translation);
         }
         self.ai.update(

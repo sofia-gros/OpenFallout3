@@ -39,7 +39,7 @@ impl GameState {
                     // 2. 可動パーツの GPU 描画メッシュのワールド行列を同期
                     let model_mat = world_mat.to_cols_array_2d();
                     for &mesh_idx in mesh_indices {
-                        if let Some(mesh) = seams.scene.meshes.get(mesh_idx) {
+                        if let Some(mesh) = seams.scene.meshes().get(mesh_idx) {
                             seams.queue.write_buffer(
                                 &mesh.model_uniform_buffer,
                                 0,
@@ -82,6 +82,8 @@ impl GameState {
 
             let cam_pitch = self.player.player_camera.pitch;
             let cam_eye = self.player.player_camera.current_eye;
+            // 両レジストリを同時に消費するため分割借用で受け取る
+            let (actors, meshes) = seams.scene.actors_and_meshes_mut();
             player.update(
                 dt,
                 feet_pos,
@@ -92,8 +94,8 @@ impl GameState {
                 move_opt,
                 seams.device,
                 seams.queue,
-                &mut seams.scene.actors,
-                &mut seams.scene.meshes,
+                actors,
+                meshes,
             );
         }
 
@@ -106,7 +108,9 @@ impl GameState {
         // 呼ぶと CPU スキニングと GPU バッファ書き込みを一フレームに二重実行する。
         let walk_speed = 60.0; // 簡易的な歩行速度 (units/sec)
 
-        for actor in &mut seams.scene.actors {
+        // 両レジストリを同時に消費するため分割借用で受け取る
+        let (actors, meshes) = seams.scene.actors_and_meshes_mut();
+        for actor in actors.iter_mut() {
             if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
                 if let Some(path) = &ai_state.current_path {
                     if ai_state.path_target_index < path.points.len() {
@@ -136,7 +140,7 @@ impl GameState {
                 }
             }
 
-            actor.update(dt, seams.device, seams.queue, &mut seams.scene.meshes);
+            actor.update(dt, seams.device, seams.queue, &mut *meshes);
             // KF アニメーション完了時、OnAnimationEnd を 1 回だけ発行する
             // 参照元: `references/openmw/apps/openmw/mwlua/engineevents.hpp:63` (OnAnimationEnded)
             if let Some(ref mut player) = actor.anim_player {

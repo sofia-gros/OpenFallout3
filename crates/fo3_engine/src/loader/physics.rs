@@ -8,10 +8,10 @@ use fo3_esm::LandRecord;
 use fo3_gamebryo_core::NiTransform;
 use fo3_nif::collision::extract_collision_data;
 use fo3_nif::NifFile;
-use fo3_render::RenderScene;
 
 use crate::interactive_anim::{MovingPartBinding, RefrBinding};
 use crate::physics_backend::PhysicsBackend;
+use crate::renderer_backend::RendererBackend;
 
 /// 地形 (LAND) コライダーおよび配置オブジェクト (REFR) の物理剛体を登録し、
 /// 可動パーツ（ドア・蓋など）の `RefrBinding` を構築する。
@@ -26,7 +26,7 @@ use crate::physics_backend::PhysicsBackend;
 pub fn build_cell_physics(
     physics_world: &mut dyn PhysicsBackend,
     land_inputs: &[(u32, Option<(&LandRecord, i32, i32)>)],
-    scene: &RenderScene,
+    scene: &dyn RendererBackend,
     cells_form_ids: &[u32],
     all_cell_items: &[Vec<(u32, u32, Arc<NifFile>, NiTransform, fo3_esm::types::FourCC, String, bool)>],
 ) -> (HashMap<u32, RefrBinding>, usize) {
@@ -67,7 +67,7 @@ pub fn build_cell_physics(
                 rigid_bodies = rb_handles;
             }
             let mesh_range = scene
-                .refr_mesh_ranges
+                .refr_mesh_ranges()
                 .get(flat_idx)
                 .cloned()
                 .unwrap_or(0..0);

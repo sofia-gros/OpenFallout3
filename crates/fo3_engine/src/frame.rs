@@ -7,8 +7,11 @@
 //! 継ぎ目の方針:
 //! - winit 型は含めない (入力は [`crate::player::PlayerInput`] の
 //!   スナップショットで渡す)。
-//! - wgpu 型は `fo3_render` 経由の列挙されたものに限る
-//!   ([`RenderScene`] / [`OrbitCamera`] と、アクター更新へ素通しする
+//! - 描画シーンは [`crate::renderer_backend::RendererBackend`]
+//!   トレイト越しに渡す (Step 10)。シーンの所有と GPU 構築は
+//!   提示側に残る (継ぎ目の詳細は `renderer_backend` の冒頭参照)。
+//! - その他の wgpu 型は `fo3_render` 経由の列挙されたものに限る
+//!   ([`OrbitCamera`] と、アクター更新へ素通しする
 //!   デバイス／キュー。S8-4 の `PlayerActor::update` と同じ扱い)。
 //! - 音声出力は [`crate::sound::SoundOutput`]、ムービー再生は
 //!   [`MovieOutput`] の trait 継ぎ目とする (Step 11 で形式化する
@@ -17,9 +20,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use fo3_render::{GpuTexture, ImageSpaceState, NifCache, OrbitCamera, PlacedPointLight, RenderContext, RenderScene};
+use fo3_render::{GpuTexture, ImageSpaceState, NifCache, OrbitCamera, PlacedPointLight, RenderContext};
 
 use crate::player::PlayerInput;
+use crate::renderer_backend::RendererBackend;
 use crate::sound::SoundOutput;
 use crate::GameState;
 
@@ -49,10 +53,12 @@ pub trait MovieOutput {
 
 /// フレーム更新の継ぎ目: 提示側が所有するシーン・GPU 資源・提示状態への
 /// 明示引数の束。所有権は提示側に残り、中核は借りて使うだけである
-/// (シーンの所有と GPU 構築の形式化は Step 10 の担当)。
+/// (シーンの所有と GPU 構築は提示側に残し、操作だけを
+/// [`RendererBackend`] 境界へ寄せた。Step 10)。
 pub struct FrameSeams<'a> {
-    /// 描画シーン (アクター登録簿を兼ねる)。
-    pub scene: &'a mut RenderScene,
+    /// 描画シーン (アクター登録簿を兼ねる)。操作は
+    /// [`RendererBackend`] トレイト越しに行う。
+    pub scene: &'a mut (dyn RendererBackend + 'a),
     /// GPU デバイス (アクター更新・同期ロードへ素通しする列挙済み継ぎ目)。
     pub device: &'a wgpu::Device,
     /// GPU キュー (同上)。
@@ -77,7 +83,7 @@ pub struct FrameSeams<'a> {
     pub camera: &'a mut OrbitCamera,
     /// シーン除去前に UI の RTT バインドを解除する提示側コールバック
     /// (バインドは生のメッシュインデックスを持つため)。
-    pub unbind_ui: &'a mut (dyn FnMut(&mut RenderScene) + 'a),
+    pub unbind_ui: &'a mut (dyn FnMut(&mut dyn RendererBackend) + 'a),
 }
 
 /// 中核のプレイヤーカメラからオービットカメラ (レンダリング Uniform

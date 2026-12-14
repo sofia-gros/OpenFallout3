@@ -267,7 +267,7 @@ impl TestWorld {
             .as_mut()
             .expect("streamer must exist")
             .unregister_grid(&grid);
-        let mut unbind = |_: &mut RenderScene| {};
+        let mut unbind = |_: &mut dyn fo3_engine::renderer_backend::RendererBackend| {};
         self.game.unload_streamed_cells(
             &mut self.scene,
             &cells,
@@ -408,7 +408,7 @@ fn interior_cell_load_unload_returns_to_baseline() {
     let mut lights = loaded.placed_lights;
     scene.append(loaded.scene);
 
-    let mut unbind = |_: &mut RenderScene| {};
+    let mut unbind = |_: &mut dyn fo3_engine::renderer_backend::RendererBackend| {};
     game.unload_streamed_cells(&mut scene, &cell_ids, &mut lights, &mut unbind);
 
     assert_eq!(scene.meshes.len(), 0, "interior meshes leaked");

@@ -204,7 +204,7 @@ impl AnimState {
         dt: f32,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        scene: &mut fo3_render::RenderScene,
+        scene: &mut dyn crate::renderer_backend::RendererBackend,
     ) {
         let eval_nif = self
             .anim_skeleton_nif

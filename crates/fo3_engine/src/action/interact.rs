@@ -15,11 +15,11 @@
 
 use fo3_esm::records::refr::{LockData, TeleportDoor};
 use fo3_esm::{DialRecord, EsmMasterContext, FormId, InfoRecord, TermRecord};
-use fo3_render::RenderScene;
 use fo3_script::{evaluate_conditions, ConditionContext, ScriptVm};
 use std::collections::HashMap;
 
 use crate::interact::{InteractableKind, InteractableObject};
+use crate::renderer_backend::RendererBackend;
 use crate::interactive_anim::InteractiveAnimator;
 use crate::ui::{DialogChoice, DialogState, HackingUiState, LockpickUiState, TerminalState};
 use crate::GameState;
@@ -125,7 +125,7 @@ fn player_lock_access(
 /// 殻側への遷移要求は戻り値の [`InteractRequest`] で返す。
 pub fn perform_interact(
     game: &mut GameState,
-    scene: &mut RenderScene,
+    scene: &mut dyn RendererBackend,
     queue: &wgpu::Queue,
     player_pos: glam::Vec3,
 ) -> InteractRequest {
@@ -283,7 +283,7 @@ pub fn perform_interact(
                     all_meshes.extend_from_slice(&part.mesh_indices);
                 }
                 for mesh_idx in all_meshes {
-                    if let Some(mesh) = scene.meshes.get(mesh_idx) {
+                    if let Some(mesh) = scene.meshes().get(mesh_idx) {
                         queue.write_buffer(
                             &mesh.model_uniform_buffer,
                             0,

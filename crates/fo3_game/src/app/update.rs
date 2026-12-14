@@ -105,7 +105,7 @@ impl GameSession {
             audio_handle: self.audio_output.output_handle(),
         };
         let bindings = &mut self.active_rtt_bindings;
-        let mut unbind = |scene: &mut fo3_render::RenderScene| {
+        let mut unbind = |scene: &mut dyn fo3_engine::renderer_backend::RendererBackend| {
             super::state::unbind_ui_bindings(scene, bindings);
         };
         let mut seams = FrameSeams {

@@ -33,6 +33,7 @@ pub mod physics_backend;
 pub mod player;
 pub mod player_build;
 pub mod radio;
+pub mod renderer_backend;
 pub mod save;
 pub mod save_state;
 pub mod script_setup;

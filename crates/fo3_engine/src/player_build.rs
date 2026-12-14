@@ -1,20 +1,22 @@
 //! プレイヤーアクターの組み立て (シーン構築)。
 //!
 //! `PlayerActor` の型定義は S8-4 で `fo3_engine::player` へ移送した。
-//! 本関数は wgpu デバイス／キューと `RenderScene` への GPU メッシュ
+//! 本関数は wgpu デバイス／キューと描画シーンへの GPU メッシュ
 //! 構築そのものであり、ローダー (`loader`) と同種のシーン構築処理
 //! である。S8-4 の申し送りでは「構築関数は殻側に残す」と判断したが、
 //! S8-5 で loader 群の帰属を再評価した結果、loader 自体が GPU 構築を
-//! 含んだまま中核へ移送され (GPU 構築の切り出しは Step 10 の担当)、
-//! 本関数だけを殻に残す根拠は無くなった。そのため S8-5 で loader 群と
-//! 一緒に本クレートへ移送した。GPU 構築という性質は loader/cell.rs と
-//! 同じ Step 10 の継ぎ目として扱う。
+//! 含んだまま中核へ移送され、本関数だけを殻に残す根拠は無くなった。
+//! そのため S8-5 で loader 群と一緒に本クレートへ移送した。
+//! Step 10 でシーン操作は描画バックエンド
+//! ([`crate::renderer_backend::RendererBackend`]) 越しに統一した
+//! (GPU 構築の呼び出し自体は `add_actor` の転送先に残る)。
 //!
 //! 参照元:
 //! - Fallout 3 `0x00000007` (PlayerRef), `0x00000014` (Player)
 //! - Vault 101 ジャンプスーツ、標準男性スケルトン
 
 use crate::player::PlayerActor;
+use crate::renderer_backend::RendererBackend;
 use fo3_gamebryo_core::NiTransform;
 use fo3_render::animation::AnimationClip;
 use fo3_vfs::VfsManager;
@@ -35,7 +37,7 @@ pub fn build_player_actor(
     vfs: &mut VfsManager,
     nif_cache: &mut fo3_render::NifCache,
     texture_cache: &mut HashMap<String, fo3_render::GpuTexture>,
-    scene: &mut fo3_render::RenderScene,
+    scene: &mut dyn RendererBackend,
     spawn_pos: Vec3,
     spawn_yaw: f32,
 ) -> Option<PlayerActor> {
@@ -66,7 +68,7 @@ pub fn build_player_actor(
         return None;
     }
 
-    let third_mesh_start = scene.meshes.len();
+    let third_mesh_start = scene.meshes().len();
     let initial_transform = NiTransform {
         rotation: glam::Mat3::from_quat(Quat::from_rotation_z(
             spawn_yaw - std::f32::consts::FRAC_PI_2,
@@ -106,7 +108,7 @@ pub fn build_player_actor(
         None,
         None, // プレイヤーはセルに所属しない
     );
-    let third_mesh_end = scene.meshes.len();
+    let third_mesh_end = scene.meshes().len();
     let third_person_mesh_indices: Vec<usize> = (third_mesh_start..third_mesh_end).collect();
 
     // 2. 一人称腕モデルの組み立て
@@ -130,7 +132,7 @@ pub fn build_player_actor(
         }
 
         if !first_parts.is_empty() {
-            let first_mesh_start = scene.meshes.len();
+            let first_mesh_start = scene.meshes().len();
             // 実機 Fallout 3 一人称待機 KF (meshes\characters\_1stperson\mtidle.kf)
             let first_idle_kf = nif_cache
                 .get_or_load("meshes\\characters\\_1stperson\\mtidle.kf", vfs)
@@ -170,7 +172,7 @@ pub fn build_player_actor(
                 None,
                 None, // プレイヤーはセルに所属しない
             );
-            let first_mesh_end = scene.meshes.len();
+            let first_mesh_end = scene.meshes().len();
             first_person_mesh_indices = (first_mesh_start..first_mesh_end).collect();
             first_actor_idx = Some(arm_idx);
         }
@@ -187,7 +189,7 @@ pub fn build_player_actor(
     );
 
     // デフォルトの一人称可視性を適用
-    player.apply_mesh_visibility(&mut scene.meshes);
+    player.apply_mesh_visibility(scene.meshes_mut());
 
     println!(
         "プレイヤーアクター生成完了: 三人称メッシュ {} 件, 一人称メッシュ {} 件",

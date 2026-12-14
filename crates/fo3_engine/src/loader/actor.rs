@@ -9,10 +9,11 @@ use std::sync::Arc;
 use fo3_esm::{AcreBaseResolution, EsmMasterContext, FormId, RefrRecord};
 use fo3_gamebryo_core::NiTransform;
 use fo3_nif::NifFile;
-use fo3_render::{GpuTexture, NifCache, RenderContext, RenderScene};
+use fo3_render::{GpuTexture, NifCache, RenderContext};
 use fo3_script::conditions::ConditionContext;
 use fo3_vfs::VfsManager;
 
+use crate::renderer_backend::RendererBackend;
 use crate::types::{
     get_actor_part_paths, is_ghoul_race, resolve_candidate_items,
 };
@@ -173,7 +174,7 @@ pub fn build_scene_actors(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     context: &RenderContext,
-    scene: &mut RenderScene,
+    scene: &mut dyn RendererBackend,
     cell_npcs: &[CellNpcSpawn],
     vfs: &mut VfsManager,
     master_context: &EsmMasterContext,

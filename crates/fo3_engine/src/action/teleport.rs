@@ -2,9 +2,9 @@
 //!
 //! 参照元: Gamebryo 2.6 セルグラフ移動, `references/openmw/`
 
-use fo3_render::RenderScene;
 use glam::Vec3;
 
+use crate::renderer_backend::RendererBackend;
 use crate::GameState;
 
 /// プレイヤーへのテレポート適用要求。
@@ -29,7 +29,7 @@ pub struct PlayerTeleport {
 /// 触る状態が互いに素なため、適用を呼び出し直後へ寄せても挙動は変わらない)。
 pub fn process_teleport_requests(
     game: &mut GameState,
-    scene: &mut RenderScene,
+    scene: &mut dyn RendererBackend,
     player_teleports: &mut Vec<PlayerTeleport>,
 ) {
     while !game.vm.teleport_requests.is_empty() {
@@ -39,7 +39,7 @@ pub fn process_teleport_requests(
 
         if let Some((pos, rot)) = marker_data {
             if let Some(fid) = subject {
-                if let Some(actor) = scene.actors.iter_mut().find(|a| a.form_id == fid.0) {
+                if let Some(actor) = scene.actors_mut().iter_mut().find(|a| a.form_id == fid.0) {
                     actor.world_transform.translation = pos;
                     actor.world_transform.rotation =
                         glam::Mat3::from_euler(glam::EulerRot::XYZ, rot.x, rot.y, rot.z);

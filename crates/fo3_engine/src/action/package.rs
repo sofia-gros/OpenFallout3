@@ -5,10 +5,10 @@
 //!         `references/openmw/components/esm4/loadnpc.cpp` (PKID)
 
 use fo3_esm::{EsmMasterContext, FormId, PackRecord, ScheduleInstant};
-use fo3_render::RenderScene;
 use fo3_script::{evaluate_conditions, ConditionContext};
 
 use crate::interact::InteractableKind;
+use crate::renderer_backend::RendererBackend;
 use crate::GameState;
 
 /// PACK レコードの Idle Collection (IDLA->IDLE->MODL) からロード可能な KF ファイルパス一覧を解決する。
@@ -120,14 +120,14 @@ pub fn collect_package_idle_work(
 /// 候補の選択は既存の EvaluatePackage 経路と同一規則 (先頭から順に試し、
 /// 最初に読み込めた KF を採用)。IDLE 自身の CTDA 条件や IDLT 切替タイマーに
 /// よるランダム/周期切替は未実装 (シーム: 解決規則が同定され次第ここへ足す)。
-pub fn apply_active_package_idles(game: &mut GameState, scene: &mut RenderScene) {
+pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn RendererBackend) {
     let work = collect_package_idle_work(&game.ai, &game.master_context);
     for (fid, pack_id, paths) in work {
         if let Some(pack_id) = pack_id {
             match load_first_clip(game, &paths) {
                 Some((path, kf, clip)) => {
                     if let Some(actor) = scene
-                        .actors
+                        .actors_mut()
                         .iter_mut()
                         .find(|a| a.form_id == fid.0)
                     {
@@ -164,7 +164,7 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut RenderScene)
 /// 残るための継ぎ目。
 pub fn process_package_requests(
     game: &mut GameState,
-    scene: &mut RenderScene,
+    scene: &mut dyn RendererBackend,
     player_actor_index: Option<usize>,
 ) {
     let mut add_pkgs = Vec::new();
@@ -198,13 +198,13 @@ pub fn process_package_requests(
         if let Some((path, kf, clip)) = load_first_clip(game, &kf_paths) {
             if target_fid == FormId(0x00000014) {
                 if let Some(idx) = player_actor_index {
-                    if idx < scene.actors.len() {
-                        scene.actors[idx].set_animation(kf, clip);
+                    if idx < scene.actors().len() {
+                        scene.actors_mut()[idx].set_animation(kf, clip);
                         println!("[Package] プレイヤーにアニメーション \"{}\" を適用", path);
                     }
                 }
             } else if let Some(actor) = scene
-                .actors
+                .actors_mut()
                 .iter_mut()
                 .find(|a| a.form_id == target_fid.0)
             {
@@ -255,7 +255,7 @@ pub fn process_package_requests(
 
         if let Some((path, kf, clip)) = load_first_clip(game, &kf_paths) {
             if let Some(actor) = scene
-                .actors
+                .actors_mut()
                 .iter_mut()
                 .find(|a| a.form_id == target_fid.0)
             {

@@ -60,6 +60,7 @@
 - `src/lib.rs`: `GameState` 定義 (スクリプト VM・マスターデータ・AI・戦闘・所持品・プレイヤー・ストリーミング・音声進行など実行状態の全て)
 - `src/frame.rs`: フレーム更新の継ぎ目定義 (`FrameInput` 入力スナップショット、`FrameSeams` 提示側リソース群、`MovieOutput` トレイト、`sync_orbit_camera_from_player`)
 - `src/physics_backend.rs`: 物理バックエンド境界 (`PhysicsBackend` トレイト、Step 9)。エンジンのワールド操作は本トレイト越しに統一し、現行実装は Rapier のみ (固有メソッドへの転送)。所有・生成とハンドル型は具体型のまま残す継ぎ目としてモジュール冒頭に明記
+- `src/renderer_backend.rs`: 描画バックエンド境界 (`RendererBackend` トレイト、Step 10)。エンジンのシーン操作 (レジストリ参照・シーン提出・スキニング追従) は本トレイト越しに統一し、現行実装は wgpu の `RenderScene` のみ (固有メソッド／フィールドへの転送)。所有・生成と描画実行は提示側の具体型に残す継ぎ目としてモジュール冒頭に明記
 - `src/update.rs`: `GameState::update` — フレーム更新本体 (プレイヤー模擬→Bink→テレポート→パッケージ→ストリーミング→AI→音声→アクター→スクリプト評価→通知)。署名に winit/wgpu 型を含めない
 - `src/update_actors.rs`: アクター群のフレーム更新 (アニメーター追随・プレイヤー/ NPC アクター更新・キャラメイク固定カメラ)
 - `src/streaming.rs`: `GameState::merge_streamed_grid` / `unload_streamed_cells` (ストリーミングのマージ／アンロード手順本体)

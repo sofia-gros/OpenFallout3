@@ -14,10 +14,11 @@
 use std::collections::HashMap;
 
 use fo3_esm::FormId;
-use fo3_render::{ImageSpaceState, PlacedPointLight, RenderScene};
+use fo3_render::{ImageSpaceState, PlacedPointLight};
 
 use crate::interactive_anim::{InteractiveAnimator, RefrBinding};
 use crate::loader::LoadedSceneResult;
+use crate::renderer_backend::RendererBackend;
 use crate::GameState;
 
 /// メッシュインデックス一覧を削除集合に対して再マップする
@@ -95,7 +96,7 @@ impl GameState {
     /// (元からあった当たり判定まで消す `unload_cell_physics` は使わない)。
     pub fn merge_streamed_grid(
         &mut self,
-        scene: &mut RenderScene,
+        scene: &mut dyn RendererBackend,
         grid: (i32, i32),
         mut loaded: LoadedSceneResult,
         registry_before: &HashMap<u32, (usize, usize)>,
@@ -209,7 +210,7 @@ impl GameState {
         }
 
         // バインディングのメッシュインデックスをマージ先末尾へオフセットしてから連結
-        let mesh_offset = scene.meshes.len();
+        let mesh_offset = scene.meshes().len();
         if mesh_offset != 0 {
             for binding in loaded.refr_bindings.values_mut() {
                 offset_binding_indices(binding, mesh_offset);
@@ -251,10 +252,10 @@ impl GameState {
     /// `unbind_ui` コールバックで除去前に解除する。
     pub fn unload_streamed_cells(
         &mut self,
-        scene: &mut RenderScene,
+        scene: &mut dyn RendererBackend,
         cells: &[u32],
         placed_lights: &mut Vec<PlacedPointLight>,
-        unbind_ui: &mut (dyn FnMut(&mut RenderScene) + '_),
+        unbind_ui: &mut (dyn FnMut(&mut dyn RendererBackend) + '_),
     ) {
         if cells.is_empty() {
             return;
@@ -264,7 +265,7 @@ impl GameState {
             // アクターの AI 登録解除とスクリプト停止 (シーン除去前に FormID を拾う)。
             // スクリプトは停止のみで、インスタンス状態は再ロード時に復帰する。
             let actor_ids: Vec<u32> = scene
-                .actors
+                .actors()
                 .iter()
                 .filter(|a| a.cell_id == Some(cell_id))
                 .map(|a| a.form_id)
@@ -286,7 +287,7 @@ impl GameState {
                 }
             }
             let removed_actors: Vec<usize> = scene
-                .actors
+                .actors()
                 .iter()
                 .enumerate()
                 .filter(|(_, a)| a.cell_id == Some(cell_id))

@@ -10,7 +10,8 @@
 //!
 //! 参照元: Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp`
 
-use fo3_render::{RenderContext, RenderScene};
+use fo3_engine::renderer_backend::RendererBackend;
+use fo3_render::RenderContext;
 use winit::dpi::PhysicalSize;
 
 use crate::ui::PlayMode;
@@ -22,11 +23,11 @@ use super::GameSession;
 /// コールバック経由で呼ばれる (バインドは生のメッシュインデックスを
 /// 持つため、シーン除去前に解除する必要がある)。
 pub fn unbind_ui_bindings(
-    scene: &mut RenderScene,
+    scene: &mut dyn RendererBackend,
     bindings: &mut Vec<(usize, wgpu::BindGroup)>,
 ) {
     for (mesh_idx, old_bind_group) in bindings.drain(..) {
-        if let Some(mesh) = scene.meshes.get_mut(mesh_idx) {
+        if let Some(mesh) = scene.meshes_mut().get_mut(mesh_idx) {
             mesh.texture_bind_group = old_bind_group;
             println!(
                 "メッシュ (Index: {}) の元のテクスチャを復元しました",

@@ -2,21 +2,20 @@
 //!
 //! 参照元: Gamebryo 2.6 アニメーションコントローラー, GECK PlayGroup スクリプトコマンド
 
-use fo3_render::RenderScene;
-
+use crate::renderer_backend::RendererBackend;
 use crate::GameState;
 
 /// `PlayGroup` や `PlayAnim` によるアニメーション再生要求を処理する。
 /// Actorだけでなく、ActivatorやStatic(例: gene_projector.nif)にも適用する。
-/// 描画シーンは所有せず、呼び出し側から `&mut RenderScene` で受け取る
-/// (Step 10 の描画バックエンド化の継ぎ目)。
-pub fn process_playgroup_requests(game: &mut GameState, scene: &mut RenderScene) {
+/// 描画シーンは所有せず、呼び出し側から描画バックエンド
+/// (`&mut dyn RendererBackend`) で受け取る (Step 10)。
+pub fn process_playgroup_requests(game: &mut GameState, scene: &mut dyn RendererBackend) {
     let mut requests = Vec::new();
     std::mem::swap(&mut requests, &mut game.vm.playgroup_queue);
 
     for (target_fid, anim_name) in requests {
         if let Some(actor) = scene
-            .actors
+            .actors_mut()
             .iter_mut()
             .find(|a| a.form_id == target_fid.0)
         {
