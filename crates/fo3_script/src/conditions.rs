@@ -855,10 +855,9 @@ pub fn condition_function_value(
             boolf(done)
         }
         FN_GET_QUEST_RUNNING => {
-            let q = FormId(p1);
-            boolf(
-                quest_stage(ctx, vm, q) > 0 && !vm.quest_manager.is_quest_completed(q),
-            )
+            // 参照元: 原典 FUN_0050fbe0 — TESQuest +0x3C bit0 (有効)。
+            // 旧仮モデル「stage > 0 かつ未完了」は Step 12 で置換済み。
+            boolf(vm.quest_manager.is_quest_running(FormId(p1)))
         }
         FN_GET_QUEST_COMPLETED => boolf(vm.quest_manager.is_quest_completed(FormId(p1))),
         FN_GET_GLOBAL_VALUE => {
@@ -1169,18 +1168,21 @@ pub fn evaluate_single_condition_ex(
 ) -> Result<bool, ConditionError> {
     let actual_value = condition_function_value(cond, ctx, vm)?;
     let target = comparison_target(cond, ctx, vm);
-    // 参照元: Bethesda ESM CTDA 仕様 (OpenMW loadctda.hpp)
+    // 参照元: 原典の比較関数 FUN_005add30 (単一条件評価 FUN_005ae510 から
+    // 呼ばれる)。比較は float の厳密比較で、許容誤差 (epsilon) は存在しない。
     // - Bit 0 (0x01): OR 結合フラグ (0 = AND, 1 = OR)
     // - Bits 5..7 (0xE0 >> 5): 比較演算子 (0: ==, 1: !=, 2: >, 3: >=, 4: <, 5: <=)
+    // - 演算子 6 / 7 は原典ではどの分岐にも入らず、結果は true になる。
+    // 旧実装の ±1e-4 許容誤差は原典に無い発明だったため Step 12 で置換済み。
     let op_type = (cond.operator >> 5) & 0x07;
     let result = match op_type {
-        0 => (actual_value - target).abs() < 1e-4, // ==
-        1 => (actual_value - target).abs() >= 1e-4, // !=
-        2 => actual_value > target + 1e-4,         // >
-        3 => actual_value >= target - 1e-4,        // >=
-        4 => actual_value < target - 1e-4,         // <
-        5 => actual_value <= target + 1e-4,        // <=
-        other => return Err(ConditionError::InvalidComparison(other)),
+        0 => actual_value == target, // ==
+        1 => actual_value != target, // !=
+        2 => actual_value > target,  // >
+        3 => actual_value >= target, // >=
+        4 => actual_value < target,  // <
+        5 => actual_value <= target, // <=
+        _ => true,                   // 6 / 7: 原典 FUN_005add30 は true を返す
     };
     Ok(result)
 }
@@ -1205,9 +1207,13 @@ pub fn evaluate_single_condition(
 
 /// 複数条件式リスト（AND / OR 結合）を順次評価する (エラー明示版)。
 ///
-/// 参照元: `references/openmw/components/esm4/loadinfo.cpp:81-105`
-/// `operator` の bit 0 (0x01) がセットされた条件は、直後の条件と OR で結合する
-/// (OR チェーンは次の AND 条件で閉じる)。
+/// 参照元: 原典の条件リスト評価 FUN_005ade90。
+/// `operator` の bit 0 (0x01) がセットされた条件は OR グループを開始し、
+/// グループは OR フラグの無い条件で閉じる (A| B| C = A ∨ B ∨ C)。
+/// グループの結果が一度 true になったら、原典は残りのグループ員を
+/// 評価しない (フラグだけを見てグループの終わりを辿る)。そのため
+/// 未実装関数を含むグループ員があっても、確定済みグループは失敗しない。
+/// グループ外の AND 条件が false なら全体は即座に false。
 pub fn evaluate_conditions_ex(
     conditions: &[TargetCondition],
     ctx: &ConditionContext,
@@ -1217,29 +1223,42 @@ pub fn evaluate_conditions_ex(
         return Ok(true);
     }
 
-    let mut current_or_group = false;
-    let mut in_or_chain = false;
+    // 現在開いている OR グループの累積結果 (None = グループ外)。
+    let mut or_group: Option<bool> = None;
 
     for cond in conditions {
         let is_or = (cond.operator & 0x01) != 0;
-        let result = evaluate_single_condition_ex(cond, ctx, vm)?;
-
-        if is_or {
-            current_or_group = current_or_group || result;
-            in_or_chain = true;
-        } else if in_or_chain {
-            current_or_group = current_or_group || result;
-            if !current_or_group {
-                return Ok(false);
+        match or_group {
+            None => {
+                let result = evaluate_single_condition_ex(cond, ctx, vm)?;
+                if is_or {
+                    or_group = Some(result);
+                } else if !result {
+                    return Ok(false);
+                }
             }
-            in_or_chain = false;
-            current_or_group = false;
-        } else if !result {
-            return Ok(false);
+            Some(true) => {
+                // グループ確定済み: 原典はこのグループ員を評価しない。
+                if !is_or {
+                    or_group = None;
+                }
+            }
+            Some(false) => {
+                let result = evaluate_single_condition_ex(cond, ctx, vm)?;
+                let combined = result;
+                if is_or {
+                    or_group = Some(combined);
+                } else {
+                    or_group = None;
+                    if !combined {
+                        return Ok(false);
+                    }
+                }
+            }
         }
     }
 
-    if in_or_chain && !current_or_group {
+    if let Some(false) = or_group {
         return Ok(false);
     }
 
@@ -1400,14 +1419,66 @@ mod tests {
     }
 
     #[test]
-    fn invalid_comparison_type_is_error() {
+    #[test]
+    fn comparison_is_exact_float_per_canon() {
+        // 参照元: 原典 FUN_005add30 — 比較は float の厳密比較で epsilon は無い。
+        // FN_IS_WIN32 は常に 1.0 を返すため、1e-4 未満の差で旧実装と
+        // 結果が分かれる値を使って検証する。
+        let ctx = ConditionContext::default();
+        let vm = crate::vm::ScriptVm::default();
+        // == : 1.0 と 1.00001 は等しくない
+        let c = cond(FN_IS_WIN32, 0 << 5, 1.00001, 0, 0);
+        assert_eq!(evaluate_single_condition_ex(&c, &ctx, &vm), Ok(false));
+        // != : 等しくないので true
+        let c = cond(FN_IS_WIN32, 1 << 5, 1.00001, 0, 0);
+        assert_eq!(evaluate_single_condition_ex(&c, &ctx, &vm), Ok(true));
+        // <= : 1.0 <= 0.99999 は false
+        let c = cond(FN_IS_WIN32, 5 << 5, 0.99999, 0, 0);
+        assert_eq!(evaluate_single_condition_ex(&c, &ctx, &vm), Ok(false));
+        // >= : 1.0 >= 1.00001 は false
+        let c = cond(FN_IS_WIN32, 3 << 5, 1.00001, 0, 0);
+        assert_eq!(evaluate_single_condition_ex(&c, &ctx, &vm), Ok(false));
+        // 完全一致はもちろん true
+        let c = cond(FN_IS_WIN32, 0 << 5, 1.0, 0, 0);
+        assert_eq!(evaluate_single_condition_ex(&c, &ctx, &vm), Ok(true));
+    }
+
+    #[test]
+    fn or_group_short_circuits_per_canon() {
+        // 参照元: 原典 FUN_005ade90 — OR グループの結果が true に確定したら
+        // 残りのグループ員は評価されない。未実装関数 (評価エラー) を含む
+        // グループ員が後にあっても、確定済みグループは失敗しない。
+        let ctx = ConditionContext::default();
+        let vm = crate::vm::ScriptVm::default();
+        let unsupported: u16 = 999;
+        // グループ: [IsWin32 == 1 (OR), 未実装関数 == 0, IsWin32 == 1 (閉じ)]
+        let conditions = vec![
+            cond(FN_IS_WIN32, (0 << 5) | 0x01, 1.0, 0, 0),
+            cond(unsupported, (0 << 5) | 0x01, 0.0, 0, 0),
+            cond(FN_IS_WIN32, 0 << 5, 1.0, 0, 0),
+        ];
+        assert_eq!(evaluate_conditions_ex(&conditions, &ctx, &vm), Ok(true));
+        // グループが未確定 (先頭が false) なら次のグループ員は評価され、
+        // 未実装関数のエラーが伝播する。
+        let conditions = vec![
+            cond(FN_IS_WIN32, (0 << 5) | 0x01, 0.0, 0, 0),
+            cond(unsupported, (0 << 5) | 0x01, 0.0, 0, 0),
+            cond(FN_IS_WIN32, 0 << 5, 1.0, 0, 0),
+        ];
+        assert!(evaluate_conditions_ex(&conditions, &ctx, &vm).is_err());
+    }
+
+    #[test]
+    fn invalid_comparison_type_is_true_per_canon() {
+        // 参照元: 原典 FUN_005add30 — 比較演算子 6 / 7 はどの分岐にも
+        // 入らず、関数は true を返す。旧テストが期待したエラーは
+        // 原典に無い発明だったため Step 12 で正典どおりに変更した。
         let ctx = ConditionContext::default();
         let vm = crate::vm::ScriptVm::default();
         let c = cond(FN_GET_LEVEL, 6 << 5, 1.0, 0, 0);
-        assert_eq!(
-            evaluate_single_condition_ex(&c, &ctx, &vm),
-            Err(ConditionError::InvalidComparison(6))
-        );
+        assert_eq!(evaluate_single_condition_ex(&c, &ctx, &vm), Ok(true));
+        let c = cond(FN_GET_LEVEL, 7 << 5, 1.0, 0, 0);
+        assert_eq!(evaluate_single_condition_ex(&c, &ctx, &vm), Ok(true));
     }
 
     #[test]

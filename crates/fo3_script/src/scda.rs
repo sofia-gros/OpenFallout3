@@ -1504,18 +1504,104 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(0.0)
             }
-            418 => {
-                // SetObjectiveCompleted objective flag
+            54 => {
+                // StartQuest — 参照元: 原典 FUN_00525000 →
+                // TESQuest::SetEnabled (FUN_0055c690) を真で呼ぶ。
+                // ステージには触れない。
                 if let Some(q) = quest_of(self) {
-                    self.vm.quest_manager.set_objective_completed(q, argf(0) as u32, argf(1) != 0.0);
+                    self.vm.quest_manager.set_quest_enabled(q, true);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            55 => {
+                // StopQuest — 参照元: 原典 FUN_00525050 →
+                // TESQuest::SetEnabled (FUN_0055c690) を偽で呼ぶ。
+                // CompleteQuest とは別コマンドで、完了ビットは立てない。
+                if let Some(q) = quest_of(self) {
+                    self.vm.quest_manager.set_quest_enabled(q, false);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            56 => {
+                // GetQuestRunning — 参照元: 原典 FUN_0050fbe0 —
+                // TESQuest +0x3C bit0 (有効) をそのまま返す。
+                let q = quest_of(self);
+                modelled(self);
+                Value::Num(match q {
+                    Some(q) => self.vm.quest_manager.is_quest_running(q) as i32 as f64,
+                    None => 0.0,
+                })
+            }
+            546 => {
+                // GetQuestCompleted — 参照元: 原典 FUN_0050fc30 —
+                // TESQuest +0x3C bit1 (完了) をそのまま返す。
+                let q = quest_of(self);
+                modelled(self);
+                Value::Num(match q {
+                    Some(q) => self.vm.quest_manager.is_quest_completed(q) as i32 as f64,
+                    None => 0.0,
+                })
+            }
+            420 => {
+                // GetObjectiveCompleted [quest] objective — 参照元: 原典 FUN_0052dce0。
+                // 引数形は設定側 418 と同一 (quest ref, objective)。
+                let (quest, objective) = if args.len() >= 2 {
+                    (argform(0), argf(1) as u32)
+                } else {
+                    (quest_of(self), argf(0) as u32)
+                };
+                modelled(self);
+                Value::Num(match quest {
+                    Some(q) => {
+                        self.vm.quest_manager.is_objective_completed(q, objective) as i32 as f64
+                    }
+                    None => 0.0,
+                })
+            }
+            421 => {
+                // GetObjectiveDisplayed [quest] objective — 参照元: 原典 FUN_0052dd90。
+                // 引数形は設定側 419 と同一 (quest ref, objective)。
+                let (quest, objective) = if args.len() >= 2 {
+                    (argform(0), argf(1) as u32)
+                } else {
+                    (quest_of(self), argf(0) as u32)
+                };
+                modelled(self);
+                Value::Num(match quest {
+                    Some(q) => {
+                        self.vm.quest_manager.is_objective_displayed(q, objective) as i32 as f64
+                    }
+                    None => 0.0,
+                })
+            }
+            418 => {
+                // SetObjectiveCompleted [quest] objective flag
+                // 実バイトコードで確認した引数形 (SCPT 0x0005AE60 の実 SCDA):
+                // (quest ref, objective, flag) の 3 引数。対象外の旧実装は
+                // argf(0) (= クエスト FormID の数値) を目標番号と誤読していた。
+                let (quest, objective, flag) = if args.len() >= 3 {
+                    (argform(0), argf(1) as u32, argf(2) != 0.0)
+                } else {
+                    (quest_of(self), argf(0) as u32, argf(1) != 0.0)
+                };
+                if let Some(q) = quest {
+                    self.vm.quest_manager.set_objective_completed(q, objective, flag);
                 }
                 modelled(self);
                 Value::Num(0.0)
             }
             419 => {
-                // SetObjectiveDisplayed objective flag
-                if let Some(q) = quest_of(self) {
-                    self.vm.quest_manager.set_objective_displayed(q, argf(0) as u32, argf(1) != 0.0);
+                // SetObjectiveDisplayed [quest] objective flag
+                // 引数形は 418 と同一 (実 SCDA で確認済み)。
+                let (quest, objective, flag) = if args.len() >= 3 {
+                    (argform(0), argf(1) as u32, argf(2) != 0.0)
+                } else {
+                    (quest_of(self), argf(0) as u32, argf(1) != 0.0)
+                };
+                if let Some(q) = quest {
+                    self.vm.quest_manager.set_objective_displayed(q, objective, flag);
                 }
                 modelled(self);
                 Value::Num(0.0)
@@ -1773,7 +1859,7 @@ fn seam_reason(function: u16) -> &'static str {
         22 | 23 | 120 | 121 | 139 | 140 | 168 | 177 | 394 | 395 | 412 | 482 | 491 => {
             "combat/AI state not held by ScriptVm"
         }
-        3 | 13 | 37 | 54 | 55 | 85 | 90 | 92 | 93 | 124 | 126 | 137 | 141 | 159 | 165 | 171
+        3 | 13 | 37 | 85 | 90 | 92 | 93 | 124 | 126 | 137 | 141 | 159 | 165 | 171
         | 173 | 183 | 184 | 187 | 189 | 204 | 211 | 218 | 221 | 236 | 238 | 239 | 241 | 243
         | 269 | 279 | 281 | 283 | 284 | 316 | 336 | 341 | 369 | 383 | 384 | 396 | 437
         | 439 | 443 | 452 | 453 | 456 | 457 | 458 | 465 | 501 | 506 | 529 | 560 | 563 | 566 => {
@@ -1783,12 +1869,12 @@ fn seam_reason(function: u16) -> &'static str {
             "world transform/animation state not held by ScriptVm"
         }
         28 | 29 | 322 => "spell/magic state not held by ScriptVm",
-        46 | 56 | 62 | 65 | 67 | 71 | 72 | 77 | 80 | 84 | 99 | 101 | 110 | 112 | 130 | 136
+        46 | 62 | 65 | 67 | 71 | 72 | 77 | 80 | 84 | 99 | 101 | 110 | 112 | 130 | 136
         | 143 | 161 | 170 | 175 | 182 | 186 | 188 | 192 | 210 | 214 | 219 | 223 | 230 | 232
         | 242 | 244 | 256 | 275 | 278 | 286 | 289 | 300 | 309 | 310 | 312 | 353 | 354 | 365
-        | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 420 | 421 | 431 | 438 | 446 | 449 | 450
+        | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 431 | 438 | 446 | 449 | 450
         | 454 | 460 | 471 | 472 | 492 | 493 | 495 | 496 | 500 | 515 | 522 | 523 | 524 | 540
-        | 542 | 545 | 546 | 550 | 558 | 562 => "query against game state not held by ScriptVm",
+        | 542 | 545 | 550 | 558 | 562 => "query against game state not held by ScriptVm",
         1 | 18 | 24 | 27 | 31 | 32 | 35 | 36 | 45 | 49 | 50 => {
             "query against game state not held by ScriptVm"
         }
@@ -2014,6 +2100,87 @@ mod tests {
         let report = execute_block(&mut vm, &program, &ctx, &mut instance, Some(block_type::ON_DEATH));
         assert!(report.unknown_functions.is_empty());
         assert_eq!(vm.get_stage(quest), 11);
+    }
+
+    #[test]
+    fn quest_flag_commands_follow_canon_model() {
+        // 参照元: 原典 TESQuest +0x3C フラグモデル — StartQuest (FUN_00525000) /
+        // StopQuest (FUN_00525050) は SetEnabled (FUN_0055c690) 経由の bit0 操作、
+        // CompleteQuest (FUN_005250a0) は bit1、GetQuestRunning (FUN_0050fbe0) は
+        // bit0、GetQuestCompleted (FUN_0050fc30) は bit1 を返す。
+        // 呼び出しの引数形は実 SCDA で確認済み: StartQuest は
+        // (quest ref) の 1 引数 (実例 SCPT 0x0007c118)、SetObjectiveCompleted は
+        // (quest ref, objective, flag) の 3 引数 (実例 SCPT 0x0005AE60)。
+        let quest = FormId(0x1111);
+        let mut vm = ScriptVm::default();
+        vm.quest_manager.register_quest(fo3_esm::QuestRecord {
+            form_id: quest,
+            editor_id: "TQ".to_string(),
+            ..Default::default()
+        });
+        let ctx = ctx_with_refs(vec![quest]);
+        let mut instance = ScriptInstance::new(8);
+
+        // StartQuest (54): data = [count 1]['r' 1]
+        let start: &[u8] = &[0x36, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x01, 0x00];
+        let program = decode(start).expect("decode StartQuest");
+        let report = execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert!(report.seam_calls.is_empty(), "seams: {:?}", report.seam_calls);
+        assert!(vm.quest_manager.is_quest_running(quest));
+        assert!(!vm.quest_manager.is_quest_completed(quest));
+        assert_eq!(vm.get_stage(quest), 0, "StartQuest はステージに触れない");
+
+        // set var1 to GetQuestRunning(quest) — X 呼び出し (fn 0x1038)
+        let get_running: &[u8] = &[
+            0x15, 0x00, 0x0f, 0x00, 0x73, 0x01, 0x00, 0x0a, 0x00, 0x58, 0x38, 0x10, 0x05, 0x00,
+            0x01, 0x00, 0x72, 0x01, 0x00,
+        ];
+        let program = decode(get_running).expect("decode GetQuestRunning set");
+        execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert_eq!(instance.get(1), Value::Num(1.0));
+
+        // SetObjectiveCompleted (418): (quest ref, 85, 1)
+        let set_obj: &[u8] = &[
+            0xa2, 0x11, 0x0f, 0x00, 0x03, 0x00, 0x72, 0x01, 0x00, 0x6e, 0x55, 0x00, 0x00, 0x00,
+            0x6e, 0x01, 0x00, 0x00, 0x00,
+        ];
+        let program = decode(set_obj).expect("decode SetObjectiveCompleted");
+        let report = execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert!(report.seam_calls.is_empty(), "seams: {:?}", report.seam_calls);
+        assert!(vm.quest_manager.is_objective_completed(quest, 85));
+        assert!(!vm.quest_manager.is_objective_completed(quest, 10));
+
+        // set var3 to GetObjectiveCompleted(quest, 85) — X 呼び出し (fn 0x11a4)
+        let get_obj: &[u8] = &[
+            0x15, 0x00, 0x14, 0x00, 0x73, 0x03, 0x00, 0x0f, 0x00, 0x58, 0xa4, 0x11, 0x0a, 0x00,
+            0x02, 0x00, 0x72, 0x01, 0x00, 0x6e, 0x55, 0x00, 0x00, 0x00,
+        ];
+        let program = decode(get_obj).expect("decode GetObjectiveCompleted set");
+        execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert_eq!(instance.get(3), Value::Num(1.0));
+
+        // StopQuest (55): 無効化のみで、完了にはならない
+        let stop: &[u8] = &[0x37, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x01, 0x00];
+        let program = decode(stop).expect("decode StopQuest");
+        execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert!(!vm.quest_manager.is_quest_running(quest));
+        assert!(!vm.quest_manager.is_quest_completed(quest));
+        let program = decode(get_running).expect("decode GetQuestRunning set");
+        execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert_eq!(instance.get(1), Value::Num(0.0));
+
+        // CompleteQuest (113) → GetQuestCompleted (546) が 1 を返す
+        let complete: &[u8] = &[0x71, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x01, 0x00];
+        let program = decode(complete).expect("decode CompleteQuest");
+        execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert!(vm.quest_manager.is_quest_completed(quest));
+        let get_completed: &[u8] = &[
+            0x15, 0x00, 0x0f, 0x00, 0x73, 0x02, 0x00, 0x0a, 0x00, 0x58, 0x22, 0x12, 0x05, 0x00,
+            0x01, 0x00, 0x72, 0x01, 0x00,
+        ];
+        let program = decode(get_completed).expect("decode GetQuestCompleted set");
+        execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert_eq!(instance.get(2), Value::Num(1.0));
     }
 
     #[test]

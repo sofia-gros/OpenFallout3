@@ -108,14 +108,9 @@ pub fn execute(
         }
         // FUN_GetQuestRunning = 56
         // GetQuestRunning [QuestID]
-        // 未同定・シーム (2026-12-14 再調査): インデックス 56 と引数が QUST で
-        // あることは実レコードで裏取り済みだが、正典本体は未同定。
-        // 正典には StartQuest / StopQuest という独立コマンドと
-        // TESQuest::SetEnabled(bool) (f3_decomp の tesscriptfunctions
-        // スケルトン宣言) があり、「実行中」はステージ番号とは別の状態の
-        // 可能性が高い。現行の「stage > 0 かつ未完了」判定は仮モデルであり、
-        // QuestManager 側に実行中フラグが無い (根本原因は src/quest.rs =
-        // 範囲外・要別レーン) ため、ここでは値を発明し直さずシームと明示する。
+        // 参照元: 原典 FUN_0050fbe0 (CTDA 実行本体) — TESQuest +0x3C bit0
+        // (有効) をそのまま返す。スクリプト本体 FUN_00524df0 も同じ値を転送する。
+        // 旧仮モデル「stage > 0 かつ未完了」は Step 12 で正典モデルへ置換済み。
         "getquestrunning" => {
             let q_id = if !args.is_empty() {
                 get_form_id(&args[0])?
@@ -124,44 +119,32 @@ pub fn execute(
             } else {
                 return Ok(Some(0.0));
             };
-            let stage = vm.get_stage(q_id);
-            // ステージが 0 より大きく、完了フラグが立っていない場合は実行中
-            Ok(Some(
-                if stage > 0 && !vm.quest_manager.is_quest_completed(q_id) {
-                    1.0
-                } else {
-                    0.0
-                },
-            ))
+            Ok(Some(if vm.quest_manager.is_quest_running(q_id) {
+                1.0
+            } else {
+                0.0
+            }))
         }
         // StartQuest [QuestID]
-        // 未同定・シーム (2026-12-14 再調査): 「stage が 0 なら 10 を設定」は
-        // 根拠のない発明 (定数 10 は正典のどこにも対応しない)。正典の
-        // StartQuest はクエストを実行中状態へ移すコマンドであり、ステージ
-        // 番号を書き換える根拠は確認できていない。実行中フラグの保持先が
-        // QuestManager (src/quest.rs = 範囲外) に無いため、ここで新モデルを
-        // 発明せずシームとして残す。vm.rs の SCDA 経路にも同じ stage=10 の
-        // 書込がある (vm.rs:733 付近、範囲外・要別レーン)。
+        // 参照元: 原典 FUN_00525000 — クエスト引数を取り、
+        // TESQuest::SetEnabled (FUN_0055c690) を真で呼ぶ。ステージには触れない。
+        // 旧実装の「stage が 0 なら 10 を設定」は根拠のない発明だったため
+        // Step 12 で正典モデルへ置換済み。
         "startquest" => {
             if !args.is_empty() {
                 let q_id = get_form_id(&args[0])?;
-                if vm.get_stage(q_id) == 0 {
-                    vm.set_stage(q_id, 10);
-                }
+                vm.quest_manager.set_quest_enabled(q_id, true);
             }
             Ok(Some(0.0))
         }
         // StopQuest [QuestID]
-        // 相違 (2026-12-14 再調査で記録): 正典では StopQuest と CompleteQuest
-        // は別コマンドで、GetQuestCompleted (FUN 546) も別関数として存在する
-        // (script.hpp)。「停止」と「完了」を同一視する現行実装は、停止した
-        // クエストを完了扱いにしてしまう。ただし正しい停止セマンティクス
-        // (実行中フラグの解除) の保持先が QuestManager に無いため修正は
-        // 範囲外・要別レーンとし、ここでは未同定・シームとして明示する。
+        // 参照元: 原典 FUN_00525050 — TESQuest::SetEnabled (FUN_0055c690) を
+        // 偽で呼ぶ。CompleteQuest (FUN_005250a0 → FUN_0055c6b0、+0x3C bit1)
+        // とは別コマンドであり、停止は完了を意味しない。
         "stopquest" => {
             if !args.is_empty() {
                 let q_id = get_form_id(&args[0])?;
-                vm.quest_manager.complete_quest(q_id);
+                vm.quest_manager.set_quest_enabled(q_id, false);
             }
             Ok(Some(0.0))
         }

@@ -727,16 +727,29 @@ impl ScriptVm {
                 }
             }
             "startquest" => {
+                // 参照元: 原典 FUN_00525000 — TESQuest::SetEnabled(true)。
+                // ステージには触れない (旧実装の stage=10 書込は発明だった)。
                 if parts.len() >= 2 {
                     let q_id = self.resolve_form_id(parts[1])?;
                     println!("[Script] StartQuest: 0x{:08X}", q_id.0);
-                    self.set_stage(q_id, 10);
+                    self.quest_manager.set_quest_enabled(q_id, true);
                 }
             }
-            "completequest" | "stopquest" => {
+            "stopquest" => {
+                // 参照元: 原典 FUN_00525050 — TESQuest::SetEnabled(false)。
+                // CompleteQuest とは別コマンドで、完了ビットは立てない。
+                if parts.len() >= 2 {
+                    let q_id = self.resolve_form_id(parts[1])?;
+                    println!("[Script] StopQuest: 0x{:08X}", q_id.0);
+                    self.quest_manager.set_quest_enabled(q_id, false);
+                }
+            }
+            "completequest" => {
+                // 参照元: 原典 FUN_005250a0 → FUN_0055c6b0 — 完了ビット (+0x3C bit1)。
                 if parts.len() >= 2 {
                     let q_id = self.resolve_form_id(parts[1])?;
                     println!("[Script] CompleteQuest: 0x{:08X}", q_id.0);
+                    self.quest_manager.complete_quest(q_id);
                 }
             }
             "enable" => {

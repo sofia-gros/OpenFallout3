@@ -35,6 +35,11 @@ pub struct QuestManager {
     pub quest_delays: HashMap<FormId, f32>,
     /// クエストアイテムフラグを持つ FormID 群
     pub quest_items: HashSet<FormId>,
+    /// クエストのランタイムフラグバイト (原典 TESQuest オブジェクト +0x3C 相当)。
+    /// bit0 (0x01) = 有効 (実行中)、bit1 (0x02) = 完了、bit3 (0x08) = ステージ反復許可。
+    /// 参照元: 原典 `TESQuest::SetEnabled` (FUN_0055c690)、完了設定 (FUN_0055c6b0)、
+    /// `GetQuestRunning` (FUN_0050fbe0)、`GetQuestCompleted` (FUN_0050fc30)。
+    pub quest_flags: HashMap<FormId, u8>,
     /// プレイヤーに解放された会話トピック ID/文字列一覧
     pub topics: HashSet<String>,
 }
@@ -53,6 +58,14 @@ impl QuestManager {
     ) {
         self.quests = quests;
         self.edid_map = edid_map;
+        // ランタイムフラグの初期値: QUST DATA 先頭バイト bit0 は
+        // 「Start Game Enabled」(ゲーム開始時点で有効)。完了ビットは
+        // ランタイム専用で初期値 0。
+        for (form_id, record) in &self.quests {
+            self.quest_flags
+                .entry(*form_id)
+                .or_insert(record.flags & Self::QUEST_FLAG_ENABLED);
+        }
     }
 
     /// 単一のクエスト定義レコードを登録する。
@@ -61,7 +74,48 @@ impl QuestManager {
             self.edid_map
                 .insert(record.editor_id.to_ascii_uppercase(), record.form_id);
         }
+        self.quest_flags
+            .entry(record.form_id)
+            .or_insert(record.flags & Self::QUEST_FLAG_ENABLED);
         self.quests.insert(record.form_id, record);
+    }
+
+    /// ランタイムフラグ: 有効 (実行中) ビット。原典 TESQuest +0x3C bit0。
+    pub const QUEST_FLAG_ENABLED: u8 = 0x01;
+    /// ランタイムフラグ: 完了ビット。原典 TESQuest +0x3C bit1。
+    pub const QUEST_FLAG_COMPLETED: u8 = 0x02;
+    /// ランタイムフラグ: ステージ反復許可ビット。原典 TESQuest +0x3C bit3。
+    /// QUST DATA からこのビットへの初期化対応は原典ローダーで未確認のため
+    /// 現状は常に 0 で開始する (SEAMS.md の Step 12 シーム参照)。
+    pub const QUEST_FLAG_ALLOW_REPEATED: u8 = 0x08;
+
+    /// クエストのランタイムフラグバイトを取得する (未登録は 0)。
+    pub fn quest_flags(&self, quest: FormId) -> u8 {
+        self.quest_flags.get(&quest).copied().unwrap_or(0)
+    }
+
+    /// クエストの有効/無効を設定する。ステージには一切触れない。
+    /// 参照元: 原典 `TESQuest::SetEnabled` (FUN_0055c690) — +0x3C の bit0 を
+    /// 設定/解除するのみ。`StartQuest` (FUN_00525000) は引数 1 で、
+    /// `StopQuest` (FUN_00525050) は引数 0 でこれを呼ぶ。
+    pub fn set_quest_enabled(&mut self, quest: FormId, enabled: bool) {
+        let flags = self.quest_flags.entry(quest).or_insert(0);
+        if enabled {
+            *flags |= Self::QUEST_FLAG_ENABLED;
+        } else {
+            *flags &= !Self::QUEST_FLAG_ENABLED;
+        }
+    }
+
+    /// クエストが有効 (実行中) かどうか。
+    /// 参照元: 原典 `GetQuestRunning` (FUN_0050fbe0) — +0x3C bit0 をそのまま返す。
+    pub fn is_quest_running(&self, quest: FormId) -> bool {
+        self.quest_flags(quest) & Self::QUEST_FLAG_ENABLED != 0
+    }
+
+    /// ステージ反復が許可されているかどうか (原典 +0x3C bit3)。
+    pub fn quest_allows_repeated_stages(&self, quest: FormId) -> bool {
+        self.quest_flags(quest) & Self::QUEST_FLAG_ALLOW_REPEATED != 0
     }
 
     /// クエスト FormID または EditorID から FormId を解決する。
@@ -119,86 +173,99 @@ impl QuestManager {
             .collect()
     }
 
-    /// クエストのステージを更新し、履歴へ登録する。
-    /// 実機レコードにステージ Result Script (SCTX) が定義されている場合はそれを抽出して返す。
-    /// ステージ 0 以外は同ステージに既に到達済みの場合は重複実行をスキップする。
-    /// 参照元: GECK `SetStage <QuestID> <Stage>`, `GetStageDone <QuestID> <Stage>`
+    /// クエストのステージを設定し、ステージ項目 (Result Script) が実際に
+    /// 実行される場合のみそのソースを返す。
+    /// 参照元: 原典 TESQuest のステージ設定 (FUN_0055c9c0) とステージ項目
+    /// 実行 (FUN_0055e8a0):
+    /// 1. クエストのステージ一覧に無い番号は無効で、何も起きない。
+    /// 2. 未完了 (またはステージ反復許可) なら有効ビット (+0x3C bit0) を立てる。
+    /// 3. 現在ステージ (+0x60) は max(現在, 指定) で、下がることはない。
+    ///    `GetStage` (FUN_0055c780) はこの値を返す。
+    /// 4. ステージ項目は項目ごとの visited フラグで初回のみ実行される。
+    ///    反復許可ビット (+0x3C bit3) がある場合のみ再実行される。
+    ///    `GetStageDone` (FUN_0055ca40) はこの visited を返す。
     pub fn set_stage(
         &mut self,
         quest: FormId,
         stage: u16,
         record: Option<&QuestRecord>,
     ) -> Option<String> {
-        // ステージ 0 以外は重複実行をガード (実機の GetStageDone チェックに相当)
-        // 参照元: Fallout 3 実機スクリプト — setstage は履歴済みステージを再実行しない
-        if stage > 0 {
-            let already_done = self
-                .stage_history
-                .get(&quest)
-                .map(|h| h.contains(&stage))
-                .unwrap_or(false);
-            if already_done {
-                let quest_name = self
-                    .quests
-                    .get(&quest)
-                    .map(|r| {
-                        if !r.name.is_empty() {
-                            r.name.as_str()
-                        } else {
-                            r.editor_id.as_str()
-                        }
-                    })
-                    .unwrap_or("Unknown Quest");
-                println!(
-                    "[QuestManager] クエスト \"{}\" (0x{:08X}) ステージ {} は既に実行済み — スキップ",
-                    quest_name, quest.0, stage
-                );
-                return None;
-            }
-        }
-
-        let prev_stage = self.get_stage(quest);
-        self.current_stages.insert(quest, stage);
-        self.stage_history.entry(quest).or_default().insert(stage);
-
-        // 引数 record が None の場合、内部保持している実機 QuestRecord から自動解決
+        // 引数 record が None の場合、内部保持している実機 QuestRecord から自動解決。
+        // 借用を先に所有データへ変換しておく (以降は self を変更するため)。
         let effective_record = record.or_else(|| self.quests.get(&quest));
-
-        let quest_name = effective_record
+        let quest_name: String = effective_record
             .map(|r| {
                 if !r.name.is_empty() {
-                    r.name.as_str()
+                    r.name.clone()
                 } else {
-                    r.editor_id.as_str()
+                    r.editor_id.clone()
                 }
             })
-            .unwrap_or("Unknown Quest");
+            .unwrap_or_else(|| "Unknown Quest".to_string());
+        let stage_exists: Option<bool> =
+            effective_record.map(|r| r.stages.iter().any(|s| s.index == stage));
+        let result_script: Option<String> = effective_record.and_then(|r| {
+            r.stages
+                .iter()
+                .find(|s| s.index == stage)
+                .and_then(|s| s.script_source.clone())
+        });
+
+        // 1. 存在チェック: レコードで確認できる場合、一覧に無いステージは無効。
+        //    レコード自体が無い場合は存在を否定できないため従来どおり進める。
+        if stage_exists == Some(false) {
+            println!(
+                "[QuestManager] クエスト \"{}\" (0x{:08X}) にステージ {} は存在しない — スキップ",
+                quest_name, quest.0, stage
+            );
+            return None;
+        }
+
+        // 2. 有効化の副作用 (未完了、または反復許可がある場合)
+        if !self.is_quest_completed(quest) || self.quest_allows_repeated_stages(quest) {
+            self.set_quest_enabled(quest, true);
+        }
+
+        // 3. 現在ステージは単調増加
+        let prev_stage = self.get_stage(quest);
+        let new_stage = prev_stage.max(stage);
+        self.current_stages.insert(quest, new_stage);
 
         println!(
             "[QuestManager] クエスト \"{}\" (0x{:08X}) ステージ更新: {} -> {}",
-            quest_name, quest.0, prev_stage, stage
+            quest_name, quest.0, prev_stage, new_stage
         );
 
         // クエスト新規開始時の通知
-        if prev_stage == 0 && stage > 0 {
+        if prev_stage == 0 && new_stage > 0 {
             let notif = format!("[Quest Started] {}", quest_name);
             self.notifications.push(notif);
         }
 
-        // ステージに紐づく Result Script を抽出
-        if let Some(r) = effective_record {
-            for st in &r.stages {
-                if st.index == stage {
-                    if let Some(ref script) = st.script_source {
-                        println!(
-                            "  - ステージ {} Result Script 自動実行: \"{}\"",
-                            stage,
-                            script.trim()
-                        );
-                        return Some(script.clone());
-                    }
-                }
-            }
+        // 4. visited ゲート: 実行済みステージ項目は再実行しない
+        //    (反復許可ビットがある場合を除く)
+        let already_done = self
+            .stage_history
+            .get(&quest)
+            .map(|h| h.contains(&stage))
+            .unwrap_or(false);
+        if already_done && !self.quest_allows_repeated_stages(quest) {
+            println!(
+                "[QuestManager] クエスト \"{}\" (0x{:08X}) ステージ {} は既に実行済み — スキップ",
+                quest_name, quest.0, stage
+            );
+            return None;
+        }
+        self.stage_history.entry(quest).or_default().insert(stage);
+
+        // ステージに紐づく Result Script を返す
+        if let Some(script) = result_script {
+            println!(
+                "  - ステージ {} Result Script 自動実行: \"{}\"",
+                stage,
+                script.trim()
+            );
+            return Some(script);
         }
 
         None
@@ -255,9 +322,12 @@ impl QuestManager {
             .unwrap_or(false)
     }
 
-    /// クエストを完了状態にする。
-    /// 参照元: GECK `CompleteQuest <QuestID>`, `StopQuest <QuestID>`
+    /// クエストを完了状態にする。有効ビットには触れない。
+    /// 参照元: 原典 `CompleteQuest` (FUN_005250a0) → FUN_0055c6b0 —
+    /// +0x3C bit1 を立てるのみで、bit0 (有効) は変更しない。
     pub fn complete_quest(&mut self, quest: FormId) {
+        let flags = self.quest_flags.entry(quest).or_insert(0);
+        *flags |= Self::QUEST_FLAG_COMPLETED;
         self.completed_quests.insert(quest);
         let quest_name = self
             .quests
@@ -279,8 +349,10 @@ impl QuestManager {
     }
 
     /// クエストが完了しているかどうかを判定する。
+    /// 参照元: 原典 `GetQuestCompleted` (FUN_0050fc30) — +0x3C bit1 をそのまま返す。
     pub fn is_quest_completed(&self, quest: FormId) -> bool {
-        self.completed_quests.contains(&quest)
+        self.quest_flags(quest) & Self::QUEST_FLAG_COMPLETED != 0
+            || self.completed_quests.contains(&quest)
     }
 
     /// クエスト変数を設定する。
@@ -308,6 +380,7 @@ impl QuestManager {
         self.objectives_completed.retain(|(q, _), _| *q != quest);
         self.objectives_failed.retain(|(q, _), _| *q != quest);
         self.completed_quests.remove(&quest);
+        self.quest_flags.remove(&quest);
         self.quest_variables.remove(&quest);
         if self.current_quest == Some(quest) {
             self.current_quest = None;
@@ -471,5 +544,96 @@ mod tests {
         qm.set_objective_displayed(q_id, 10, true);
         assert!(qm.is_objective_displayed(q_id, 10));
         assert!(!qm.is_objective_displayed(q_id, 20));
+    }
+
+    fn record_with_stages(q_id: FormId, flags: u8, stages: &[u16]) -> QuestRecord {
+        let mut record = QuestRecord {
+            form_id: q_id,
+            editor_id: "TQ".to_string(),
+            flags,
+            ..Default::default()
+        };
+        for &index in stages {
+            record.stages.push(QuestStage {
+                index,
+                flags: 0,
+                script_source: Some(format!("; stage {index}")),
+            });
+        }
+        record
+    }
+
+    #[test]
+    fn quest_running_model_follows_canon_flags() {
+        // 参照元: 原典 TESQuest +0x3C — StartQuest (FUN_00525000) /
+        // StopQuest (FUN_00525050) は SetEnabled (FUN_0055c690) 経由で
+        // bit0 のみを操作し、CompleteQuest (FUN_005250a0 → FUN_0055c6b0) は
+        // bit1 のみを立てる。GetQuestRunning (FUN_0050fbe0) は bit0、
+        // GetQuestCompleted (FUN_0050fc30) は bit1 を返す。
+        let mut qm = QuestManager::new();
+        let q_id = FormId(0x0000F001);
+        qm.register_quest(record_with_stages(q_id, 0, &[10]));
+
+        assert!(!qm.is_quest_running(q_id));
+        assert!(!qm.is_quest_completed(q_id));
+
+        // StartQuest: 有効化のみ。ステージは動かない。
+        qm.set_quest_enabled(q_id, true);
+        assert!(qm.is_quest_running(q_id));
+        assert_eq!(qm.get_stage(q_id), 0);
+        assert!(!qm.is_quest_completed(q_id));
+
+        // StopQuest: 無効化のみ。完了にはならない。
+        qm.set_quest_enabled(q_id, false);
+        assert!(!qm.is_quest_running(q_id));
+        assert!(!qm.is_quest_completed(q_id));
+
+        // CompleteQuest: 完了ビットのみ。有効ビットは元のまま (ここでは無効)。
+        qm.complete_quest(q_id);
+        assert!(qm.is_quest_completed(q_id));
+        assert!(!qm.is_quest_running(q_id));
+
+        // Start Game Enabled (QUST DATA bit0) のクエストは登録時点で実行中。
+        let q2 = FormId(0x0000F002);
+        qm.register_quest(record_with_stages(q2, 0x01, &[10]));
+        assert!(qm.is_quest_running(q2));
+    }
+
+    #[test]
+    fn set_stage_follows_canon_semantics() {
+        // 参照元: 原典 FUN_0055c9c0 (SetStage 本体) と FUN_0055e8a0
+        // (ステージ項目実行)。期待値は原典の処理順序から導いた。
+        let mut qm = QuestManager::new();
+        let q_id = FormId(0x0000F003);
+        qm.register_quest(record_with_stages(q_id, 0, &[0, 5, 10, 20]));
+
+        // 一覧に無いステージは無効: 状態は一切変わらない。
+        assert_eq!(qm.set_stage(q_id, 99, None), None);
+        assert_eq!(qm.get_stage(q_id), 0);
+        assert!(!qm.is_quest_running(q_id));
+
+        // 正常な SetStage: Result Script が返り、有効化の副作用がある。
+        assert_eq!(
+            qm.set_stage(q_id, 5, None).as_deref(),
+            Some("; stage 5")
+        );
+        assert_eq!(qm.get_stage(q_id), 5);
+        assert!(qm.is_quest_running(q_id));
+        assert!(qm.get_stage_done(q_id, 5));
+
+        // 同じステージの再設定: 項目は再実行されない (visited ゲート)。
+        assert_eq!(qm.set_stage(q_id, 5, None), None);
+        assert_eq!(qm.get_stage(q_id), 5);
+
+        // 大きいステージへ進めた後、小さい未実行ステージを設定すると
+        // 項目は実行されるが現在ステージは下がらない (max 規則)。
+        assert!(qm.set_stage(q_id, 20, None).is_some());
+        assert_eq!(qm.get_stage(q_id), 20);
+        assert_eq!(
+            qm.set_stage(q_id, 10, None).as_deref(),
+            Some("; stage 10")
+        );
+        assert_eq!(qm.get_stage(q_id), 20);
+        assert!(qm.get_stage_done(q_id, 10));
     }
 }
