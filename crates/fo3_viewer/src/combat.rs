@@ -12,6 +12,8 @@
 //! - 攻撃者の AV: プレイヤーは VM の `actor_values_by_index`
 //!   (キー FormId 0x14 = PlayerRef)、NPC は `ConditionSubject` の AV マップ
 //! - 武器: `WeaponAttack::from_record` (WEAP / AMMO / PROJ レコード)
+//! - 装備状態: `equipment::PlayerEquipment` (本リゾルバが保持。
+//!   NPC の装備武器は `equipment::npc_weapon_attack` で CNTO から解決)
 //!
 //! AV インデックス空間は `fo3_esm` の AV_INDEX_TABLE と
 //! `fo3_combat::av` で一致する (例: Health = 16、DamageResistance = 18)。
@@ -26,6 +28,8 @@
 //!   原典のポインタ-or-zero ヘルパー経由の設定で同定先が未確定のため 0.0
 //!   (種別 0 の素手武器でのみ効く)。
 
+pub mod equipment;
+
 use std::collections::HashMap;
 
 use fo3_combat::damage::PaperDamageInput;
@@ -33,8 +37,10 @@ use fo3_combat::{
     av, ActorValues, BodyPartTarget, CombatSettings, GlobalRng, HitResolution, HitTargetState,
     WeaponAttack,
 };
-use fo3_esm::EsmMasterContext;
+use fo3_esm::{EsmMasterContext, FormId};
 use fo3_script::conditions::ConditionSubject;
+
+use crate::inventory::PlayerInventory;
 
 /// `ConditionSubject` の AV マップを fo3_combat の読み取り面へ適応させる。
 pub struct SubjectActorValues<'a>(pub &'a ConditionSubject);
@@ -87,6 +93,9 @@ pub struct CombatResolver {
     rng: GlobalRng,
     /// 配置参照 FormID → 戦闘ランタイム状態。
     actors: HashMap<u32, ActorCombatState>,
+    /// プレイヤーの装備状態 (武器)。切り替え UI は未接続で、
+    /// 装備は `equip_player_weapon` が入口になる。
+    player_equipment: equipment::PlayerEquipment,
 }
 
 impl CombatResolver {
@@ -96,6 +105,7 @@ impl CombatResolver {
             settings: CombatSettings::from_gmst_map(&master.gmst_map),
             rng: GlobalRng::new(),
             actors: HashMap::new(),
+            player_equipment: equipment::PlayerEquipment::new(),
         }
     }
 
@@ -105,7 +115,42 @@ impl CombatResolver {
             settings,
             rng: GlobalRng::new(),
             actors: HashMap::new(),
+            player_equipment: equipment::PlayerEquipment::new(),
         }
+    }
+
+    /// プレイヤーの武器を装備する (所持 + 武器レコード実在が条件)。
+    // 装備 UI (Pip-Boy) の接続は後続スライス。それまでは API と
+    // テストからのみ使う。
+    #[allow(dead_code)]
+    pub fn equip_player_weapon(
+        &mut self,
+        inventory: &PlayerInventory,
+        master: &EsmMasterContext,
+        form_id: FormId,
+    ) -> bool {
+        self.player_equipment.equip_weapon(inventory, master, form_id)
+    }
+
+    /// プレイヤーの装備を外す (素手に戻る)。
+    #[allow(dead_code)]
+    pub fn unequip_player_weapon(&mut self) {
+        self.player_equipment.unequip_weapon();
+    }
+
+    /// プレイヤーの装備中武器 FormID (未装備は None)。
+    #[allow(dead_code)]
+    pub fn equipped_player_weapon(&self) -> Option<FormId> {
+        self.player_equipment.equipped_weapon()
+    }
+
+    /// 装備武器の解決入力。未装備・喪失時は None (素手解決になる)。
+    pub fn player_weapon_attack(
+        &self,
+        inventory: &PlayerInventory,
+        master: &EsmMasterContext,
+    ) -> Option<WeaponAttack> {
+        self.player_equipment.weapon_attack(inventory, master)
     }
 
     /// 配置参照に対する蓄積状態を取得する (無ければ初期状態を登録)。

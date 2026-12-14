@@ -8,9 +8,9 @@
 //! 現在の到達範囲 (未接続は捏造せず明示する):
 //! - 攻撃者はプレイヤー。AV は VM の `actor_values_by_index`
 //!   (FormId 0x14 = PlayerRef) から引く。
-//! - 装備武器の状態はビューアに未接続のため武器なし (素手) で解決する。
-//!   武器経路は `WeaponAttack::from_record` で接続済みで、装備状態が
-//!   入ればそのまま使える。
+//! - 武器はプレイヤーの装備状態 (`combat::equipment`) から解決する。
+//!   装備があればその `WeaponAttack`、未装備・喪失時は素手で解決する。
+//!   装備の切り替え UI は未接続 (装備は `CombatResolver` の API 経由)。
 //! - 射程・拡散・発射体の判定は未接続。対象はフォーカス判定の範囲
 //!   (GMST `fActivatePickLength` = 180) に限られる。
 
@@ -38,6 +38,10 @@ pub fn perform_attack(app: &mut ViewerState) {
     };
     let mut subject = crate::actor_state::subject_for_base(&app.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
+    // 装備武器の解決入力 (未装備・喪失時は None = 素手)。
+    let weapon = app
+        .combat
+        .player_weapon_attack(&app.inventory, &app.master_context);
     let resolution = {
         let attacker = app
             .vm
@@ -47,7 +51,7 @@ pub fn perform_attack(app: &mut ViewerState) {
         app.combat.attack_actor(
             ref_id,
             attacker.as_ref().map(|a| a as &dyn fo3_combat::ActorValues),
-            None,
+            weapon.as_ref(),
             &mut subject,
             false,
             None,
