@@ -253,6 +253,58 @@ impl ScriptVm {
         self.quest_manager.get_stage(quest_id) as u32
     }
 
+    /// クエスト付属スクリプト (SCPT) のローカル変数を名前から解決する。
+    /// 戻り値: (スクリプト FormID, SLSD インデックス)。
+    /// 参照元: GECK — クエストスクリプト変数はクエストの SCRI が指す
+    /// スクリプトの SLSD テーブルで名前引きする。
+    fn quest_script_var_slot(&self, quest_id: FormId, name: &str) -> Option<(FormId, u32)> {
+        let quest = self.quest_manager.quests.get(&quest_id)?;
+        let script_id = quest.script_form_id?;
+        let record = self.scripts.get(&script_id)?;
+        record
+            .local_vars
+            .iter()
+            .find(|v| v.name.eq_ignore_ascii_case(name))
+            .map(|v| (script_id, v.index))
+    }
+
+    /// クエストスクリプト変数を名前で書き込む。
+    ///
+    /// 原典ではスクリプト変数のストアはスクリプトインスタンス 1 つだけであり、
+    /// ステージ Result Script の `set CG00.timer to ...` もクエストスクリプト
+    /// 本体の `timer` と同じ実体を指す。本実装ではテキスト経路 (名前キー
+    /// ストア `quest_variables`) と SCDA 経路 (インスタンスストア) が
+    /// 分かれているため、テキスト経路からの書き込みは両方へ同期する。
+    /// 同期しないと SCDA で動くクエストスクリプトが Result Script の
+    /// 書き込み (タイマー再装填等) を永遠に読めず、クエストが進行しない。
+    pub fn set_quest_script_variable(&mut self, quest_id: FormId, name: &str, value: f64) {
+        self.quest_manager.set_quest_variable(quest_id, name, value);
+        if let Some((script_id, index)) = self.quest_script_var_slot(quest_id, name) {
+            let var_count = self
+                .scripts
+                .get(&script_id)
+                .map(|r| r.local_vars.len())
+                .unwrap_or(0);
+            let instance = self
+                .scda_instances
+                .entry((script_id, quest_id))
+                .or_insert_with(|| crate::scda::ScriptInstance::new(var_count));
+            instance.set(index as u16, crate::scda::Value::Num(value));
+        }
+    }
+
+    /// クエストスクリプト変数を名前で読み出す。
+    /// SCDA インスタンス (実行中のクエストスクリプトが実際に読み書きする
+    /// ストア) を優先し、無ければ名前キーストアへフォールバックする。
+    pub fn get_quest_script_variable(&self, quest_id: FormId, name: &str) -> Option<f64> {
+        if let Some((script_id, index)) = self.quest_script_var_slot(quest_id, name) {
+            if let Some(instance) = self.scda_instances.get(&(script_id, quest_id)) {
+                return Some(instance.get(index as u16).as_num());
+            }
+        }
+        self.quest_manager.get_quest_variable(quest_id, name)
+    }
+
     /// アイテムを追加。
     pub fn add_item(&mut self, item_id: FormId, count: u32) {
         *self.inventory.entry(item_id).or_insert(0) += count;
@@ -387,7 +439,7 @@ impl ScriptVm {
                             }
                         }
                         if let Some(q_id) = target_q_id {
-                            self.quest_manager.set_quest_variable(q_id, sub, val as f64);
+                            self.set_quest_script_variable(q_id, sub, val as f64);
                         } else {
                             // 参照元のクエストが見つからない場合 (CG00MomREF など)、
                             // locals.clear() で消えないように globals に永続化する
@@ -400,8 +452,7 @@ impl ScriptVm {
                         // 3. Local variable set
                         if let Some(q_id) = self_id {
                             if self.quest_manager.quests.contains_key(&q_id) {
-                                self.quest_manager
-                                    .set_quest_variable(q_id, &lower_var, val as f64);
+                                self.set_quest_script_variable(q_id, &lower_var, val as f64);
                             }
                         }
                         self.locals.insert(lower_var, val);
@@ -829,9 +880,9 @@ impl ScriptVm {
         if let Some((prefix, sub)) = lower.split_once('.') {
             // 参照元: GECK Wiki: Cross-Script Variable Reference (`Reference.Variable` または `Quest.Variable`)
             if let Ok(target_id) = self.resolve_form_id(prefix) {
-                // クエスト変数の解決
+                // クエスト変数の解決 (SCDA インスタンス優先)
                 if self.quest_manager.quests.contains_key(&target_id) {
-                    if let Some(v) = self.quest_manager.get_quest_variable(target_id, sub) {
+                    if let Some(v) = self.get_quest_script_variable(target_id, sub) {
                         return v as f32;
                     }
                 }
@@ -861,7 +912,7 @@ impl ScriptVm {
             }
             if let Some(q_id) = self_id {
                 if self.quest_manager.quests.contains_key(&q_id) {
-                    if let Some(v) = self.quest_manager.get_quest_variable(q_id, &lower) {
+                    if let Some(v) = self.get_quest_script_variable(q_id, &lower) {
                         return v as f32;
                     }
                 }

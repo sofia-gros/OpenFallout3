@@ -116,15 +116,17 @@ impl ScriptVm {
                         self.globals.insert(hex_key_upper, val);
                         self.globals.insert(hex_key_lower, val);
                         if self.quest_manager.quests.contains_key(&id) {
-                            self.quest_manager.set_quest_variable(id, sub, val as f64);
+                            // クエストスクリプト変数は SCDA インスタンスへも
+                            // 同期する (原典では同一ストア。vm.rs の
+                            // set_quest_script_variable 参照)
+                            self.set_quest_script_variable(id, sub, val as f64);
                         } else {
                             self.pending_var_updates.push((id, sub.to_string(), val as f64));
                         }
                     }
                 } else if let Some(q_id) = self_id {
                     if self.quest_manager.quests.contains_key(&q_id) {
-                        self.quest_manager
-                            .set_quest_variable(q_id, &resolved_target, val as f64);
+                        self.set_quest_script_variable(q_id, &resolved_target, val as f64);
                     }
                 }
             }

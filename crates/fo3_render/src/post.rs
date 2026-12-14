@@ -95,13 +95,19 @@ impl ImageSpaceState {
         });
     }
 
-    /// 時間を進め、期限切れの IMAD を除去し、露出を順応させる。
+    /// 時間を進め、露出を順応させる。
+    ///
+    /// IMAD の `duration` はアニメーションのタイムライン長であって適用の
+    /// 寿命ではない。原典では一度適用された修飾は `rimod`
+    /// (RemoveImageSpaceModifier) で外されるまで残り、タイムライン終了後は
+    /// 最終キーの値を保持する (`evaluate` の正規化時刻クランプがその前提)。
+    /// ここで期限切れとして除去すると、ビューア側の「active_imods との
+    /// 同期」が同じ修飾を再適用してしまい、フェードが周期的に最初から
+    /// 再生される (CG00 出産シーンの暗転ループの原因)。
     pub fn update(&mut self, dt: f32) {
         for a in &mut self.active {
             a.elapsed += dt;
         }
-        self.active
-            .retain(|a| a.record.duration <= 0.0 || a.elapsed <= a.record.duration + 2.0);
         // 露出順応: 目標は eye_adapt_strength 由来 (輝度リードバックを
         // 行わないため、強度からの近似目標へ speed 速度で漸近する)。
         let (speed, strength) = match &self.base {
@@ -647,6 +653,40 @@ mod tests {
         let p = st.evaluate();
         assert!((p.fade[3] - 0.5).abs() < 0.01);
         assert_eq!(p.fade[0], 0.0);
+    }
+
+    #[test]
+    fn imad_holds_final_keyframe_after_duration() {
+        // duration はタイムライン長であり寿命ではない。時間を大きく
+        // 進めても IMAD は除去されず、最終キーの値を保持すること
+        // (除去するとビューア側の同期が再適用し、フェードが周期的に
+        // 再生される — CG00 暗転ループの回帰防止)。
+        let mut st = ImageSpaceState::new();
+        let rec = ImadRecord {
+            form_id: fo3_esm::FormId(4),
+            edid: "fadehold".to_string(),
+            animatable: true,
+            dnam_flags: 1,
+            duration: 1.0,
+            dnam_counts: Vec::new(),
+            blur_radius: Vec::new(),
+            tint: Vec::new(),
+            fade: vec![
+                ImadColorKey { time: 0.0, r: 0.0, g: 0.0, b: 0.0, amount: 0.0 },
+                ImadColorKey { time: 1.0, r: 0.0, g: 0.0, b: 0.0, amount: 1.0 },
+            ],
+            scalar_props: Default::default(),
+            iad_slots: vec![Vec::new(); 21],
+        };
+        st.push_imad(rec);
+        st.update(5.0); // duration (1.0) を大きく超過
+        assert_eq!(st.active.len(), 1, "IMAD が期限切れで除去されないこと");
+        let p = st.evaluate();
+        assert!(
+            (p.fade[3] - 1.0).abs() < 0.01,
+            "最終キーの値を保持すること: {:?}",
+            p.fade
+        );
     }
 
     #[test]

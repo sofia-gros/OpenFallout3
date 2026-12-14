@@ -661,8 +661,8 @@ fn resolve_script_variable(
                     .or_else(|| scpt.local_vars.get(var_idx as usize));
                 if let Some(local_var) = local_var {
                     let var_name_lower = local_var.name.to_lowercase();
-                    if let Some(v) = vm.quest_manager.get_quest_variable(target_id, &var_name_lower)
-                    {
+                    // SCDA インスタンス (実行中スクリプトの実ストア) 優先で読む
+                    if let Some(v) = vm.get_quest_script_variable(target_id, &var_name_lower) {
                         return Some(v as f32);
                     }
                     let cross_ref_key = format!("{:08X}.{}", target_id.0, var_name_lower);

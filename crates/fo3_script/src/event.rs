@@ -342,6 +342,24 @@ impl EventDispatcher {
                     self.dispatch_activate(target, actor, vm)?;
                 }
                 GameEvent::GameMode => {
+                    // 0. ステージ Result Script の遅延実行キューを 1 件消化する。
+                    //    SCDA 経由の SetStage は同フレームで連鎖させず、結果
+                    //    スクリプトを pending_stage_scripts へ積む設計
+                    //    (vm.rs の set_stage のドキュメント参照)。消化は
+                    //    GameMode ループ開始時・1 件/フレームが原典の
+                    //    「次フレームで処理」に対応する。消化しなければ
+                    //    Result Script が永遠に実行されず、タイマー再装填に
+                    //    依存するクエスト (CG00 等) が進行しなくなる。
+                    if let Some((q_id, _stage, script)) =
+                        vm.pending_stage_scripts.pop_front()
+                    {
+                        let lines: Vec<String> =
+                            script.lines().map(|s| s.to_string()).collect();
+                        if let Err(e) = vm.execute_block(&lines, Some(q_id)) {
+                            eprintln!("[Script] 遅延 ResultScript エラー: {:?}", e);
+                        }
+                    }
+
                     // 1. 各アタッチインスタンスの GameMode ブロックを実行
                     //    (停止中 = 所属セルがアンロード済みのインスタンスは除く)
                     let instance_keys: Vec<FormId> = self.instances.keys().copied().collect();
