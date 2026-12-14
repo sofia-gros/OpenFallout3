@@ -27,20 +27,51 @@
 //!   (DOFT/OTFT) やレベルドリスト (LVLI) 経由の所持品は未対象。
 
 use fo3_combat::WeaponAttack;
-use fo3_esm::records::WeapRecord;
+use fo3_esm::records::{ProjectileData, ProjectileRecord, WeapRecord};
 use fo3_esm::{EsmMasterContext, FormId};
 
 use crate::inventory::PlayerInventory;
+
+/// 武器レコードの発射体レコードを解決する。解決順は
+/// `WeaponAttack::from_record` の golden テストと同じ
+/// (NNAM 上書き → DNAM `projectile`)。
+fn projectile_record_for<'a>(
+    master: &'a EsmMasterContext,
+    rec: &WeapRecord,
+) -> Option<&'a ProjectileRecord> {
+    let projectile_id = rec
+        .projectile_override
+        .or_else(|| rec.dnam.as_ref().map(|d| d.projectile));
+    projectile_id.and_then(|id| master.projectile_map.get(&id))
+}
 
 /// 武器レコードと付随レコード (弾薬・発射体) をマスターから解決し、
 /// 満コンディションの `WeaponAttack` を構築する共通経路。
 pub fn weapon_attack_for(master: &EsmMasterContext, rec: &WeapRecord) -> WeaponAttack {
     let ammo = rec.ammo_id.and_then(|id| master.ammo_map.get(&id));
-    let projectile_id = rec
-        .projectile_override
-        .or_else(|| rec.dnam.as_ref().map(|d| d.projectile));
-    let projectile = projectile_id.and_then(|id| master.projectile_map.get(&id));
+    let projectile = projectile_record_for(master, rec);
     WeaponAttack::from_record(rec, 1.0, ammo, projectile)
+}
+
+/// 武器レコードの発射体データ (PROJ DATA) を解決する。
+/// 銃の命中判定 (射程・種別) の入力になる。発射体が解決できない
+/// 武器では None。
+pub fn weapon_projectile_for(
+    master: &EsmMasterContext,
+    rec: &WeapRecord,
+) -> Option<ProjectileData> {
+    projectile_record_for(master, rec).and_then(|p| p.data)
+}
+
+/// FormID から武器レコードを引いて発射体データを解決する。
+pub fn weapon_projectile_by_id(
+    master: &EsmMasterContext,
+    form_id: FormId,
+) -> Option<ProjectileData> {
+    master
+        .weapon_map
+        .get(&form_id)
+        .and_then(|rec| weapon_projectile_for(master, rec))
 }
 
 /// FormID から武器レコードを引いて `WeaponAttack` を構築する。

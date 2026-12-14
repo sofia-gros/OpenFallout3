@@ -29,6 +29,7 @@
 //!   (種別 0 の素手武器でのみ効く)。
 
 pub mod equipment;
+pub mod gunshot;
 
 use std::collections::HashMap;
 
