@@ -83,7 +83,7 @@ impl ApplicationHandler for App {
                 if pressed && button == MouseButton::Left && state.mode.is_ui_active() {
                     let _ = state
                         .mode
-                        .handle_key_with_vm(winit::keyboard::KeyCode::Space, &mut state.vm);
+                        .handle_key_with_vm(winit::keyboard::KeyCode::Space, &mut state.game.vm);
                 }
                 // 実機デフォルトのマウス割当 (FalloutPrefs.ini [Controls]):
                 // 左 = Use (使用/攻撃)、右 = Block、中 = TogglePOV。
@@ -97,8 +97,8 @@ impl ApplicationHandler for App {
                             // キャラメイク中は発火しない (Activate と同じ
                             // ガード方針。fight は戦闘操作の可否フラグ)。
                             if state.bink_player.is_none()
-                                && state.vm.player_controls.fight
-                                && !state.vm.in_chargen
+                                && state.game.vm.player_controls.fight
+                                && !state.game.vm.in_chargen
                             {
                                 state.player_attack();
                             }
@@ -162,7 +162,7 @@ impl ApplicationHandler for App {
                 if state.controller.camera_mode == CameraMode::Standard
                     && !state.mode.is_ui_active()
                     && state.bink_player.is_none()
-                    && state.vm.player_controls.looking
+                    && state.game.vm.player_controls.looking
                 {
                     const MOUSE_SENSITIVITY: f32 = 0.0018;
                     // The original heading angle grows with rightward mouse

@@ -1,0 +1,11 @@
+[package]
+name = "fo3_engine"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+fo3_esm = { path = "../fo3_esm" }
+fo3_vfs = { path = "../fo3_vfs" }
+fo3_script = { path = "../fo3_script" }
+fo3_navigation = { path = "../fo3_navigation" }
+glam = { workspace = true }

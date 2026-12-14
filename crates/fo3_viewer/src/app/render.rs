@@ -103,7 +103,7 @@ impl ViewerState {
 
             // Fallout 3 実機 HUD / UI オーバーレイ描画
             let elapsed = self.start_time.elapsed().as_secs_f32();
-            if matches!(self.mode, ViewerMode::Exploring) && self.screen_fade_alpha < 0.99 {
+            if matches!(self.mode, ViewerMode::Exploring) && self.game.screen_fade_alpha < 0.99 {
                 self.hud.render_crosshair(
                     &mut render_pass,
                     &self.queue,
@@ -114,7 +114,7 @@ impl ViewerState {
             }
 
             // 全画面フェードエフェクト (暗転・ホワイトアウト・視界開放)
-            if self.screen_fade_alpha > 0.001 {
+            if self.game.screen_fade_alpha > 0.001 {
                 self.hud.render_rect(
                     &mut render_pass,
                     &self.queue,
@@ -123,10 +123,10 @@ impl ViewerState {
                     self.size.width as f32,
                     self.size.height as f32,
                     [
-                        self.screen_fade_color[0],
-                        self.screen_fade_color[1],
-                        self.screen_fade_color[2],
-                        self.screen_fade_alpha,
+                        self.game.screen_fade_color[0],
+                        self.game.screen_fade_color[1],
+                        self.game.screen_fade_color[2],
+                        self.game.screen_fade_alpha,
                     ],
                     self.size.width as f32,
                     self.size.height as f32,
@@ -168,7 +168,7 @@ impl ViewerState {
             self.ui_renderer
                 .update_resolution(&self.queue, 1024.0, 1024.0);
             self.ui_renderer
-                .upload_batch(&self.device, &self.queue, &ui_batch, &mut self.vfs);
+                .upload_batch(&self.device, &self.queue, &ui_batch, &mut self.game.vfs);
 
             let mut rtt_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("RTT Render Pass"),
@@ -208,16 +208,16 @@ impl ViewerState {
         }
 
         // 実機メッセージメニュー (MESG / ShowMessage) の描画
-        if let Some(msg_id) = self.vm.show_messages.first() {
+        if let Some(msg_id) = self.game.vm.show_messages.first() {
             let mesg_opt = self
-                .master_context
+                .game.master_context
                 .mesg_edid_map
                 .get(&msg_id.to_ascii_uppercase())
-                .and_then(|fid| self.master_context.mesg_map.get(fid))
+                .and_then(|fid| self.game.master_context.mesg_map.get(fid))
                 .or_else(|| {
                     let hex_str = msg_id.trim_start_matches("0x").trim_start_matches("0X");
                     if let Ok(val) = u32::from_str_radix(hex_str, 16) {
-                        self.master_context.mesg_map.get(&fo3_esm::FormId(val))
+                        self.game.master_context.mesg_map.get(&fo3_esm::FormId(val))
                     } else {
                         None
                     }
@@ -288,7 +288,7 @@ impl ViewerState {
                 self.size.height as f32,
             );
             self.ui_renderer
-                .upload_batch(&self.device, &self.queue, &ui_batch, &mut self.vfs);
+                .upload_batch(&self.device, &self.queue, &ui_batch, &mut self.game.vfs);
 
             let mut ui_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("2D UI Render Pass"),

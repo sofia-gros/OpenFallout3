@@ -37,17 +37,17 @@ fn player_lock_access(
     target_name: &str,
 ) -> LockAccess {
     let target = FormId(target_form_id);
-    if app.vm.is_unlocked(target) {
+    if app.game.vm.is_unlocked(target) {
         return LockAccess::Proceed;
     }
     if let Some(key) = lock.key {
-        if app.vm.get_item_count(key) > 0 {
-            app.vm.unlock(target);
+        if app.game.vm.get_item_count(key) > 0 {
+            app.game.vm.unlock(target);
             println!("  - 鍵を使って解錠しました。");
             return LockAccess::Proceed;
         }
     }
-    let settings = fo3_ui::UiSettings::from_gmst_map(&app.master_context.gmst_map);
+    let settings = fo3_ui::UiSettings::from_gmst_map(&app.game.master_context.gmst_map);
     let band = fo3_ui::lock_band(lock.lock_level as i32, &settings);
     if band >= 5 {
         println!(
@@ -57,13 +57,13 @@ fn player_lock_access(
         return LockAccess::Blocked;
     }
     let pins = app
-        .vm
+        .game.vm
         .get_item_count(FormId(crate::ui::lockpick::BOBBY_PIN_FORM_ID));
     if pins == 0 {
         println!("  - 開錠にはボビーピンが必要です。");
         return LockAccess::Blocked;
     }
-    let skill = player_actor_value(&app.vm, "Lockpick") as i32;
+    let skill = player_actor_value(&app.game.vm, "Lockpick") as i32;
     match fo3_ui::gate(lock.lock_level as i32, skill, &settings) {
         fo3_ui::LockGate::SkillTooLow { required, .. } => {
             // 原典のスキル不足メッセージ (ゲーム内では英語原文で表示される)
@@ -108,8 +108,8 @@ pub fn perform_interact(app: &mut ViewerState) {
     let target_id = FormId(focused.form_id);
     let player_id = FormId(0x00000014);
     if let Ok(suppressed) = app
-        .dispatcher
-        .dispatch_activate(target_id, player_id, &mut app.vm)
+        .game.dispatcher
+        .dispatch_activate(target_id, player_id, &mut app.game.vm)
     {
         if suppressed {
             println!("  - スクリプト (OnActivate) によりアクティベートが抑制・処理されました。");
@@ -224,7 +224,7 @@ pub fn perform_interact(app: &mut ViewerState) {
             // アイテムをプレイヤーインベントリおよび VM 所持品へ追加
             app.inventory
                 .add_item(FormId(*base_form_id), 1, &focused.name);
-            app.vm.add_item(FormId(*base_form_id), 1);
+            app.game.vm.add_item(FormId(*base_form_id), 1);
             let total = app.inventory.get_count(FormId(*base_form_id));
             println!(
                 "  - アイテム取得: \"{}\" (FormID: 0x{:08X}) をインベントリに追加 (所持数: {})",
@@ -281,12 +281,12 @@ pub fn perform_interact(app: &mut ViewerState) {
                 target: Some(FormId(0x00000014)), // Player FormID
                 speaker_pos: focused.position,
                 player_pos: app.controller.camera.target,
-                quest_stages: app.vm.quest_stages.clone(),
-                quest_stage_history: app.vm.quest_manager.get_stage_history_u32(),
-                inventory: app.vm.inventory.clone(),
-                is_female: app.vm.player_is_female,
+                quest_stages: app.game.vm.quest_stages.clone(),
+                quest_stage_history: app.game.vm.quest_manager.get_stage_history_u32(),
+                inventory: app.game.vm.inventory.clone(),
+                is_female: app.game.vm.player_is_female,
                 speaker_voice_type: app
-                    .master_context
+                    .game.master_context
                     .npc_map
                     .get(&FormId(*base_form_id))
                     .and_then(|npc| npc.voice_type),
@@ -294,7 +294,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                 ..Default::default()
             };
 
-            let esm_path = std::path::Path::new(&app.data_dir).join("Fallout3.esm");
+            let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
             if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
                 match reader.find_npc_dialogue(FormId(*base_form_id)) {
                     Ok((greeting_candidates, topics)) => {
@@ -305,7 +305,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                             .iter()
                             .filter(|info| {
                                 info.conditions.is_empty()
-                                    || evaluate_conditions(&info.conditions, &cond_ctx, &app.vm)
+                                    || evaluate_conditions(&info.conditions, &cond_ctx, &app.game.vm)
                             })
                             .collect();
                         let greeting = pick_dialogue_info(&passing_greetings, &mut rng)
@@ -315,7 +315,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                         // TCLT / TCLF のリンク先はマスターコンテキスト (全 ESM)
                         // から FormID で解決する。
                         let master_topics: HashMap<FormId, (&DialRecord, &Vec<InfoRecord>)> =
-                            app.master_context
+                            app.game.master_context
                                 .topic_map
                                 .values()
                                 .map(|(d, infos)| (d.form_id, (d, infos)))
@@ -328,8 +328,8 @@ pub fn perform_interact(app: &mut ViewerState) {
                                     dial,
                                     infos,
                                     &cond_ctx,
-                                    &app.vm,
-                                    &app.master_context,
+                                    &app.game.vm,
+                                    &app.game.master_context,
                                     &master_topics,
                                     0,
                                     &mut rng,
@@ -342,20 +342,20 @@ pub fn perform_interact(app: &mut ViewerState) {
                         dialog_state.speaker = cond_ctx.speaker;
 
                         // VFS から実機 menus/dialog/dialog_menu.xml をロードして MenuRuntime を構築
-                        if let Ok(xml_bytes) = app.vfs.read("menus/dialog/dialog_menu.xml") {
+                        if let Ok(xml_bytes) = app.game.vfs.read("menus/dialog/dialog_menu.xml") {
                             let xml_str = String::from_utf8_lossy(&xml_bytes);
                             let top_bracket = app
-                                .vfs
+                                .game.vfs
                                 .read("menus/prefabs/top_bracket.xml")
                                 .ok()
                                 .map(|b| String::from_utf8_lossy(&b).to_string());
                             let bottom_bracket = app
-                                .vfs
+                                .game.vfs
                                 .read("menus/prefabs/bottom_bracket.xml")
                                 .ok()
                                 .map(|b| String::from_utf8_lossy(&b).to_string());
                             let list_box = app
-                                .vfs
+                                .game.vfs
                                 .read("menus/prefabs/list_box.xml")
                                 .ok()
                                 .map(|b| String::from_utf8_lossy(&b).to_string());
@@ -376,7 +376,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                             if let Ok(root) = parser.parse(&xml_str) {
                                 let mut runtime = fo3_render::MenuRuntime::new(root);
                                 if let Ok(tai_bytes) =
-                                    app.vfs.read("textures/interface/interfaceshared.tai")
+                                    app.game.vfs.read("textures/interface/interfaceshared.tai")
                                 {
                                     let tai_str = String::from_utf8_lossy(&tai_bytes);
                                     runtime.atlas = Some(fo3_render::TextureAtlas::parse(&tai_str));
@@ -407,10 +407,10 @@ pub fn perform_interact(app: &mut ViewerState) {
             lock,
         } => {
             if let Some(l) = lock {
-                if !app.vm.is_unlocked(FormId(focused.form_id)) {
+                if !app.game.vm.is_unlocked(FormId(focused.form_id)) {
                     // 施錠ターミナル: 鍵/パスワードノートで解錠するか、
                     // ハッキング画面へ遷移する。どちらでもなければ作動できない。
-                    let esm_path = std::path::Path::new(&app.data_dir).join("Fallout3.esm");
+                    let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
                     let term_rec = fo3_esm::EsmReader::open(&esm_path)
                         .ok()
                         .and_then(|mut reader| {
@@ -434,7 +434,7 @@ pub fn perform_interact(app: &mut ViewerState) {
                 "  - ターミナル \"{}\" (FormID: 0x{:08X}) を起動します...",
                 focused.name, term_form_id
             );
-            let esm_path = std::path::Path::new(&app.data_dir).join("Fallout3.esm");
+            let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
             if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
                 match reader.find_terminal(FormId(*term_form_id)) {
                     Ok(Some(term_rec)) => {
@@ -479,20 +479,20 @@ fn try_terminal_access(
 ) -> bool {
     let target = FormId(focused.form_id);
     if let Some(key) = lock.key {
-        if app.vm.get_item_count(key) > 0 {
-            app.vm.unlock(target);
+        if app.game.vm.get_item_count(key) > 0 {
+            app.game.vm.unlock(target);
             println!("  - 鍵を使ってログインしました。");
             return true;
         }
     }
     if let Some(note) = term_rec.password_note {
-        if app.vm.get_item_count(note) > 0 {
-            app.vm.unlock(target);
+        if app.game.vm.get_item_count(note) > 0 {
+            app.game.vm.unlock(target);
             println!("  - パスワードノートを使ってログインしました。");
             return true;
         }
     }
-    let settings = fo3_ui::UiSettings::from_gmst_map(&app.master_context.gmst_map);
+    let settings = fo3_ui::UiSettings::from_gmst_map(&app.game.master_context.gmst_map);
     let band = fo3_ui::lock_band(lock.lock_level as i32, &settings);
     if band >= 5 {
         println!(
@@ -509,7 +509,7 @@ fn try_terminal_access(
         0,
     ) as u8;
     let gate = crate::ui::hacking::hacking_gate_from_exe_defaults();
-    let science = player_actor_value(&app.vm, "Science");
+    let science = player_actor_value(&app.game.vm, "Science");
     if !gate.allows(science, tier) {
         // ロックピック側のスキル不足メッセージと同じ書式 (原典の表示は英語原文)
         println!(
@@ -518,7 +518,7 @@ fn try_terminal_access(
         );
         return false;
     }
-    let dict_bytes = match app.vfs.read("menus/falloutdict.txt") {
+    let dict_bytes = match app.game.vfs.read("menus/falloutdict.txt") {
         Ok(bytes) => bytes,
         Err(_) => {
             println!("  - ハッキング用辞書 (Menus/FalloutDict.txt) が見つかりません。");

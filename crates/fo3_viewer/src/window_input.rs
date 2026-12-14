@@ -13,7 +13,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 
 /// 一人称 ⇄ 三人称の視点切替 (F キー / マウス中ボタン共通)。
 pub fn toggle_pov(state: &mut AppState) {
-    if state.vm.player_controls.pov {
+    if state.game.vm.player_controls.pov {
         state.controller.player_camera.toggle_view_mode();
         if let Some(ref mut player) = state.controller.player_actor {
             player.set_view_mode(state.controller.player_camera.mode, &mut state.scene.meshes);
@@ -34,7 +34,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                 MouseScrollDelta::PixelDelta(pos) => pos.y as f32 * 0.05,
             };
             if state.controller.camera_mode == CameraMode::Standard {
-                if state.vm.player_controls.pov {
+                if state.game.vm.player_controls.pov {
                     state.controller.player_camera.zoom(zoom_amount);
                     if let Some(ref mut player) = state.controller.player_actor {
                         player.set_view_mode(
@@ -61,7 +61,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             state.chargen_menu.handle_char(c);
                         }
                     }
-                    if state.chargen_menu.handle_key(key, &mut state.vm) {
+                    if state.chargen_menu.handle_key(key, &mut state.game.vm) {
                         state.window.request_redraw();
                         return;
                     }
@@ -69,12 +69,12 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
 
                 // 実機メッセージダイアログ (MESG / ShowMessage) のボタン選択
                 if pressed {
-                    if let Some(msg_id) = state.vm.show_messages.first().cloned() {
+                    if let Some(msg_id) = state.game.vm.show_messages.first().cloned() {
                         let mesg_opt = state
-                            .master_context
+                            .game.master_context
                             .mesg_edid_map
                             .get(&msg_id.to_ascii_uppercase())
-                            .and_then(|fid| state.master_context.mesg_map.get(fid));
+                            .and_then(|fid| state.game.master_context.mesg_map.get(fid));
                         if let Some(mesg) = mesg_opt {
                             let btn_idx = match key {
                                 KeyCode::Digit1 | KeyCode::Numpad1 => Some(0),
@@ -85,8 +85,8 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             };
                             if let Some(idx) = btn_idx {
                                 if idx < mesg.buttons.len() {
-                                    state.vm.show_messages.remove(0);
-                                    state.vm.set_button_pressed(idx as i32);
+                                    state.game.vm.show_messages.remove(0);
+                                    state.game.vm.set_button_pressed(idx as i32);
                                     println!(
                                         "[MessageMenu] ボタン選択: {} -> GetButtonPressed",
                                         idx
@@ -101,7 +101,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
 
                 if pressed && state.mode.is_ui_active() {
                     let was_ui_active = state.mode.is_ui_active();
-                    let handled = state.mode.handle_key_with_vm(key, &mut state.vm);
+                    let handled = state.mode.handle_key_with_vm(key, &mut state.game.vm);
                     if was_ui_active && !state.mode.is_ui_active() {
                         state.unbind_ui();
                     }
@@ -115,7 +115,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                 state.input_manager.handle_key_event(key, pressed);
 
                 // キャラクタ移動・姿勢入力の同期 (実機 DisablePlayerControls 反映)
-                let can_move = state.vm.player_controls.movement;
+                let can_move = state.game.vm.player_controls.movement;
                 state.controller.key_forward = can_move
                     && state
                         .input_manager
@@ -139,7 +139,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                 // しゃがみは移動カテゴリに加えて Sneaking カテゴリ
                 // (DisablePlayerControls 第6引数) でも遮断される。
                 state.controller.key_sneak = can_move
-                    && state.vm.player_controls.sneaking
+                    && state.game.vm.player_controls.sneaking
                     && state
                         .input_manager
                         .is_action_down(crate::input::GameAction::Sneak);
@@ -187,8 +187,8 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                                 // ムービーは update() のシミュレーションと独立してウィンドウイベントで処理されるため、
                                 // 再生中に E キーでゲーム状態が進むのを防ぐ。
                                 if state.bink_player.is_none()
-                                    && state.vm.player_controls.movement
-                                    && !state.vm.in_chargen
+                                    && state.game.vm.player_controls.movement
+                                    && !state.game.vm.in_chargen
                                 {
                                     state.interact_or_teleport();
                                 }
@@ -212,7 +212,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                             ) => {
                                 // 自動移動は移動操作の一部: DisablePlayerControls で
                                 // 移動が無効化されている間はトグル自体を受け付けない。
-                                if state.vm.player_controls.movement {
+                                if state.game.vm.player_controls.movement {
                                     state.controller.auto_move = !state.controller.auto_move;
                                     println!(
                                         "[AutoMove] 自動移動: {}",
@@ -252,7 +252,7 @@ pub fn handle_input_event(state: &mut AppState, event: WindowEvent, event_loop: 
                                 println!("[Hotkey] {:?} (ホットキー装備は未接続)", a);
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::PipBoy) => {
-                                if state.vm.player_controls.pipboy {
+                                if state.game.vm.player_controls.pipboy {
                                     if state.mode.is_ui_active() {
                                         state.set_viewer_mode(ViewerMode::Exploring, None);
                                     } else {

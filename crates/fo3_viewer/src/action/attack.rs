@@ -41,12 +41,12 @@ const PLAYER_FORM_ID: FormId = FormId(0x0000_0014);
 fn equipped_gun(app: &ViewerState) -> Option<(WeaponAttack, ProjectileData)> {
     let weapon = app
         .combat
-        .player_weapon_attack(&app.inventory, &app.master_context)?;
+        .player_weapon_attack(&app.inventory, &app.game.master_context)?;
     if !(3..=9).contains(&weapon.weapon_type) {
         return None;
     }
     let form_id = app.combat.equipped_player_weapon()?;
-    let proj = equipment::weapon_projectile_by_id(&app.master_context, form_id)?;
+    let proj = equipment::weapon_projectile_by_id(&app.game.master_context, form_id)?;
     Some((weapon, proj))
 }
 
@@ -83,7 +83,7 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
     let empty = AvSet::new();
     let spread = {
         let vm = app
-            .vm
+            .game.vm
             .actor_values_by_index
             .get(&PLAYER_FORM_ID)
             .map(VmActorValues);
@@ -153,11 +153,11 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
         }
     };
 
-    let mut subject = crate::actor_state::subject_for_base(&app.master_context, FormId(base_id));
+    let mut subject = crate::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
     let resolution = {
         let vm = app
-            .vm
+            .game.vm
             .actor_values_by_index
             .get(&PLAYER_FORM_ID)
             .map(VmActorValues);
@@ -219,15 +219,15 @@ pub fn perform_attack(app: &mut ViewerState) {
         },
         None => return,
     };
-    let mut subject = crate::actor_state::subject_for_base(&app.master_context, FormId(base_id));
+    let mut subject = crate::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
     // 装備武器の解決入力 (未装備・喪失時は None = 素手)。
     let weapon = app
         .combat
-        .player_weapon_attack(&app.inventory, &app.master_context);
+        .player_weapon_attack(&app.inventory, &app.game.master_context);
     let resolution = {
         let attacker = app
-            .vm
+            .game.vm
             .actor_values_by_index
             .get(&PLAYER_FORM_ID)
             .map(VmActorValues);

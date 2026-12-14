@@ -17,7 +17,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     );
 
     // Fallout3.esm から dest_door の親セルおよび所属ワールドを逆引き検索
-    let esm_path = std::path::Path::new(&app.data_dir).join("Fallout3.esm");
+    let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
     let dest_cell_info = if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
         match reader.find_cell_containing_refr(tp.dest_door) {
             Ok(Some((cell, _, _, parent_world))) => Some((cell, parent_world)),
@@ -58,10 +58,10 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
         &app.device,
         &app.queue,
         &app.context,
-        &app.data_dir,
+        &app.game.data_dir,
         &next_target,
-        &mut app.vfs,
-        &app.master_context,
+        &mut app.game.vfs,
+        &app.game.master_context,
         &mut app.nif_cache,
         &mut app.texture_cache,
         None,
@@ -78,10 +78,10 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
     app.animators.clear();
     app.focused_interactable = None;
     // マーカーは前セルのものが残らないよう丸ごと置換する
-    app.markers = loaded.markers;
-    app.markers_by_cell = loaded.markers_by_cell;
-    app.refrs_by_cell = loaded.refrs_by_cell;
-    app.anim = AnimState::new(&next_target, &mut app.vfs);
+    app.game.markers = loaded.markers;
+    app.game.markers_by_cell = loaded.markers_by_cell;
+    app.game.refrs_by_cell = loaded.refrs_by_cell;
+    app.anim = AnimState::new(&next_target, &mut app.game.vfs);
 
     // プレイヤーの出現位置および姿勢角の設定
     let marker_pos = glam::Vec3::new(tp.dest_pos[0], tp.dest_pos[1], tp.dest_pos[2]);
@@ -121,7 +121,7 @@ pub fn handle_door_transition(app: &mut ViewerState, tp: &TeleportDoor) {
         &app.device,
         &app.queue,
         &app.context,
-        &mut app.vfs,
+        &mut app.game.vfs,
         &mut app.nif_cache,
         &mut app.texture_cache,
         &mut app.scene,

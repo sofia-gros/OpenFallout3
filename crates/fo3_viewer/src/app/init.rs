@@ -340,6 +340,24 @@ impl ViewerState {
             clear_color: loaded.clear_color,
             depth_view,
             scene: loaded.scene,
+            game: fo3_engine::GameState {
+                vm,
+                dispatcher,
+                master_context,
+                vfs,
+                data_dir: data_dir.to_string(),
+                nav_graph: fo3_navigation::NavGraph::new(),
+                markers: loaded.markers,
+                markers_by_cell: loaded.markers_by_cell,
+                refrs_by_cell: loaded.refrs_by_cell,
+                screen_fade_color: [0.0, 0.0, 0.0, 1.0],
+                screen_fade_alpha: if matches!(target, ViewerTarget::NewGame { .. }) {
+                    1.0
+                } else {
+                    0.0
+                },
+                frame_count: 0,
+            },
             streamer: None,
             stream_loader: None,
             show_collision: false,
@@ -350,25 +368,16 @@ impl ViewerState {
             hud,
             interactables: loaded.interactables,
             focused_interactable: None,
-            markers: loaded.markers,
-            markers_by_cell: loaded.markers_by_cell,
-            refrs_by_cell: loaded.refrs_by_cell,
             refr_bindings: loaded.refr_bindings,
             animators: HashMap::new(),
             inventory: PlayerInventory::new(),
-            data_dir: data_dir.to_string(),
             start_time: Instant::now(),
-            vfs,
             ui_rtt,
             active_rtt_bindings: Vec::new(),
-            master_context,
             nif_cache,
             texture_cache,
-            vm,
             ai: crate::ai::AiManager::new(),
             combat,
-            nav_graph: fo3_navigation::NavGraph::new(),
-            dispatcher,
             ui_renderer,
             input_manager: crate::input::InputManager::new(),
             post_chain: None,
@@ -379,12 +388,6 @@ impl ViewerState {
             },
             dir_light_dir: glam::Vec3::new(0.5, 0.5, 0.8).normalize(),
             last_frame: Instant::now(),
-            screen_fade_color: [0.0, 0.0, 0.0, 1.0],
-            screen_fade_alpha: if matches!(target, ViewerTarget::NewGame { .. }) {
-                1.0
-            } else {
-                0.0
-            },
             sound_engine: crate::audio::SoundEngine::new(),
             current_cell: loaded.primary_cell,
             music_manager: crate::music::MusicManager::new(),
@@ -392,7 +395,6 @@ impl ViewerState {
             chargen_menu: crate::chargen_menu::ChargenMenu::new(),
             bink_player: None,
             bink_video_bind_group: None,
-            frame_count: 0,
         };
 
         if let ViewerTarget::World(world_edid, _) = target {
@@ -410,13 +412,13 @@ impl ViewerState {
                 state.queue.clone(),
                 state.context.clone(),
                 data_dir.to_string(),
-                state.master_context.clone(),
+                state.game.master_context.clone(),
             ));
         }
 
         // NavGraphの構築
-        for record in state.master_context.navm_map.values() {
-            state.nav_graph.add_navmesh(record);
+        for record in state.game.master_context.navm_map.values() {
+            state.game.nav_graph.add_navmesh(record);
         }
 
         // セル EDID の解決: ターゲット種別に応じてスクリプト登録対象のセルを決定
@@ -438,7 +440,7 @@ impl ViewerState {
                 state.ai.register_actor(
                     fo3_esm::types::FormId(form_id),
                     fo3_esm::types::FormId(base_form_id),
-                    &state.master_context,
+                    &state.game.master_context,
                 );
             }
         }
@@ -460,14 +462,14 @@ impl ViewerState {
                 let intro_bik = Path::new(data_dir).join(intro);
                 if intro_bik.exists() {
                     state
-                        .vm
+                        .game.vm
                         .play_bink_queue
                         .push(intro_bik.to_string_lossy().to_string());
                 }
             }
 
             let quest_id = fo3_esm::types::FormId(*start_quest);
-            state.vm.set_stage(quest_id, *start_stage);
+            state.game.vm.set_stage(quest_id, *start_stage);
         }
 
         state

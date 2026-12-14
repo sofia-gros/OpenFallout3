@@ -66,7 +66,7 @@ fn load_first_clip(
     std::sync::Arc<fo3_render::AnimationClip>,
 )> {
     for path in kf_paths {
-        if let Ok(bytes) = app.vfs.read(path) {
+        if let Ok(bytes) = app.game.vfs.read(path) {
             let mut cursor = std::io::Cursor::new(bytes);
             if let Ok(kf) = fo3_nif::NifFile::read(&mut cursor) {
                 if let Some(clip) = fo3_render::AnimationClip::from_kf(&kf) {
@@ -120,7 +120,7 @@ pub(crate) fn collect_package_idle_work(
 /// 最初に読み込めた KF を採用)。IDLE 自身の CTDA 条件や IDLT 切替タイマーに
 /// よるランダム/周期切替は未実装 (シーム: 解決規則が同定され次第ここへ足す)。
 pub fn apply_active_package_idles(app: &mut ViewerState) {
-    let work = collect_package_idle_work(&app.ai, &app.master_context);
+    let work = collect_package_idle_work(&app.ai, &app.game.master_context);
     for (fid, pack_id, paths) in work {
         if let Some(pack_id) = pack_id {
             match load_first_clip(app, &paths) {
@@ -159,10 +159,10 @@ pub fn apply_active_package_idles(app: &mut ViewerState) {
 /// EvaluatePackage 要求の消化 & AddScriptPackage 要求の消化 (パッケージアニメーション適用)。
 pub fn process_package_requests(app: &mut ViewerState) {
     let mut add_pkgs = Vec::new();
-    std::mem::swap(&mut add_pkgs, &mut app.vm.script_package_requests);
+    std::mem::swap(&mut add_pkgs, &mut app.game.vm.script_package_requests);
 
     let mut evp_requests = Vec::new();
-    std::mem::swap(&mut evp_requests, &mut app.vm.evaluate_package_requests);
+    std::mem::swap(&mut evp_requests, &mut app.game.vm.evaluate_package_requests);
 
     // 1. AddScriptPackage 要求の消化
     for (subject_opt, pkg_name) in add_pkgs {
@@ -171,7 +171,7 @@ pub fn process_package_requests(app: &mut ViewerState) {
         let mut kf_paths = Vec::new();
 
         // 1a. PACK レコードを EDID 一致で解決し、Idle Collection (IDLA->IDLE->MODL) から KF を取得
-        if let Some(pkg) = app.master_context.pack_map.values().find(|p| {
+        if let Some(pkg) = app.game.master_context.pack_map.values().find(|p| {
             p.editor_id
                 .as_deref()
                 .map(|e| e.eq_ignore_ascii_case(&pkg_name))
@@ -183,7 +183,7 @@ pub fn process_package_requests(app: &mut ViewerState) {
                 }
             }
 
-            kf_paths.extend(resolve_idle_kf_from_pack(&app.master_context, pkg));
+            kf_paths.extend(resolve_idle_kf_from_pack(&app.game.master_context, pkg));
         }
 
         if let Some((path, kf, clip)) = load_first_clip(app, &kf_paths) {
@@ -233,13 +233,13 @@ pub fn process_package_requests(app: &mut ViewerState) {
             let mut cond_ctx = ConditionContext::default();
             cond_ctx.speaker = Some(base_npc);
             cond_ctx.target = Some(target_fid);
-            cond_ctx.quest_stages = app.vm.quest_stages.clone();
-            cond_ctx.quest_stage_history = app.vm.quest_manager.get_stage_history_u32();
-            let now = crate::ai::schedule_instant_from_vm(&app.vm);
-            match resolve_pack_for_actor(&app.master_context, base_npc, &cond_ctx, &app.vm, &now) {
+            cond_ctx.quest_stages = app.game.vm.quest_stages.clone();
+            cond_ctx.quest_stage_history = app.game.vm.quest_manager.get_stage_history_u32();
+            let now = crate::ai::schedule_instant_from_vm(&app.game.vm);
+            match resolve_pack_for_actor(&app.game.master_context, base_npc, &cond_ctx, &app.game.vm, &now) {
                 Some(p) => (
                     p.editor_id.clone().unwrap_or_default(),
-                    resolve_idle_kf_from_pack(&app.master_context, p),
+                    resolve_idle_kf_from_pack(&app.game.master_context, p),
                 ),
                 None => (String::new(), Vec::new()),
             }

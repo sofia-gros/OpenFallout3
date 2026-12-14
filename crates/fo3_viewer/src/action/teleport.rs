@@ -6,10 +6,10 @@ use crate::app::ViewerState;
 
 /// スクリプトからのテレポート移動要求 (MoveTo) を消化し、アクターやプレイヤーを移動させる。
 pub fn process_teleport_requests(app: &mut ViewerState) {
-    while !app.vm.teleport_requests.is_empty() {
-        let (subject, marker) = app.vm.teleport_requests.remove(0);
+    while !app.game.vm.teleport_requests.is_empty() {
+        let (subject, marker) = app.game.vm.teleport_requests.remove(0);
         let marker_key = marker.to_ascii_lowercase();
-        let marker_data = app.markers.get(&marker_key).copied();
+        let marker_data = app.game.markers.get(&marker_key).copied();
 
         if let Some((pos, rot)) = marker_data {
             if let Some(fid) = subject {

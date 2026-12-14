@@ -163,38 +163,38 @@ impl ViewerState {
             self.ai.register_actor(
                 FormId(actor.form_id),
                 FormId(actor.base_id),
-                &self.master_context,
+                &self.game.master_context,
             );
             let obj_id = FormId(actor.form_id);
             let base_id = FormId(actor.base_id);
-            self.vm.refr_base_map.insert(obj_id, base_id);
-            if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+            self.game.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some(npc) = self.game.master_context.npc_map.get(&base_id) {
                 if let Some(script_id) = npc.script {
-                    self.dispatcher.attach_script(obj_id, script_id);
-                    self.vm.attached_scripts.insert(obj_id, script_id);
+                    self.game.dispatcher.attach_script(obj_id, script_id);
+                    self.game.vm.attached_scripts.insert(obj_id, script_id);
                 }
             }
         }
         for obj in &loaded.interactables {
             let obj_id = FormId(obj.form_id);
             let base_id = FormId(obj.base_id);
-            self.vm.refr_base_map.insert(obj_id, base_id);
-            if let Some(base_info) = self.master_context.model_map.get(&base_id) {
+            self.game.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some(base_info) = self.game.master_context.model_map.get(&base_id) {
                 if let Some(script_id) = base_info.script {
-                    self.dispatcher.attach_script(obj_id, script_id);
-                    self.vm.attached_scripts.insert(obj_id, script_id);
+                    self.game.dispatcher.attach_script(obj_id, script_id);
+                    self.game.vm.attached_scripts.insert(obj_id, script_id);
                 }
-            } else if let Some(npc) = self.master_context.npc_map.get(&base_id) {
+            } else if let Some(npc) = self.game.master_context.npc_map.get(&base_id) {
                 if let Some(script_id) = npc.script {
-                    self.dispatcher.attach_script(obj_id, script_id);
-                    self.vm.attached_scripts.insert(obj_id, script_id);
+                    self.game.dispatcher.attach_script(obj_id, script_id);
+                    self.game.vm.attached_scripts.insert(obj_id, script_id);
                 }
             }
         }
         for (_, refr_form, script_form) in &loaded.script_attachments {
-            self.dispatcher
+            self.game.dispatcher
                 .attach_script(FormId(*refr_form), FormId(*script_form));
-            self.vm
+            self.game.vm
                 .attached_scripts
                 .insert(FormId(*refr_form), FormId(*script_form));
         }
@@ -208,15 +208,15 @@ impl ViewerState {
         }
         self.refr_bindings.extend(loaded.refr_bindings);
         for (cell_id, keys) in loaded.markers_by_cell {
-            self.markers_by_cell
+            self.game.markers_by_cell
                 .entry(cell_id)
                 .or_default()
                 .extend(keys);
         }
         for (cell_id, ids) in loaded.refrs_by_cell {
-            self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
+            self.game.refrs_by_cell.entry(cell_id).or_default().extend(ids);
         }
-        self.markers.extend(loaded.markers);
+        self.game.markers.extend(loaded.markers);
         // 内装セルのストリーミングロードなら現在セルを更新する
         // (屋外グリッドロードでは主セルがプレイヤー位置と一致しない)
         if let Some(pc) = &loaded.primary_cell {
@@ -226,7 +226,7 @@ impl ViewerState {
         }
         self.scene.append(loaded.scene);
         if let Some(fid) = loaded.image_space {
-            if let Some(imgs) = self.master_context.imgs_map.get(&fid) {
+            if let Some(imgs) = self.game.master_context.imgs_map.get(&fid) {
                 self.image_space.base = Some(imgs.clone());
             }
         }
@@ -243,26 +243,26 @@ impl ViewerState {
         // 移動操作が無効化されている間は自動移動を維持しない
         // (スクリプトによる無効化はキーイベントを経由しないため毎フレーム落とす。
         // Controller::update は auto_move をキー状態と独立に消費する)。
-        if !self.vm.player_controls.movement {
+        if !self.game.vm.player_controls.movement {
             self.controller.auto_move = false;
         }
         let dt = self.controller.update();
 
-        self.frame_count += 1;
-        if self.frame_count <= 5 || self.frame_count % 30 == 0 {
-            println!("[ENGINE:HEARTBEAT] Frame {} (dt: {:.3}s, bink: {})", self.frame_count, dt, self.bink_player.is_some());
+        self.game.frame_count += 1;
+        if self.game.frame_count <= 5 || self.game.frame_count % 30 == 0 {
+            println!("[ENGINE:HEARTBEAT] Frame {} (dt: {:.3}s, bink: {})", self.game.frame_count, dt, self.bink_player.is_some());
         }
 
         // 0. スクリプトからの動画再生要求の消化
         // playBink コマンドはファイル名のみを渡すため、data_dir/Video/ パスに解決する。
         // 参照元: Fallout 3 実機 `playBink "1 year later.bik"` — Data/Video/ フォルダ基準
         // 別ウィンドウは生成せず、ゲームウィンドウ内テクスチャとして描画する。
-        while !self.vm.play_bink_queue.is_empty() {
-            let bink_name = self.vm.play_bink_queue.remove(0);
+        while !self.game.vm.play_bink_queue.is_empty() {
+            let bink_name = self.game.vm.play_bink_queue.remove(0);
             let bink_path = if std::path::Path::new(&bink_name).is_absolute() {
                 bink_name.clone()
             } else {
-                std::path::Path::new(&self.data_dir)
+                std::path::Path::new(&self.game.data_dir)
                     .join("Video")
                     .join(&bink_name)
                     .to_string_lossy()
@@ -352,14 +352,14 @@ impl ViewerState {
                     .collect();
                 for fid in actor_ids {
                     self.ai.actors.remove(&FormId(fid));
-                    self.dispatcher.suspend_script(FormId(fid));
+                    self.game.dispatcher.suspend_script(FormId(fid));
                 }
                 for obj in self
                     .interactables
                     .iter()
                     .filter(|o| o.cell_id == Some(cell_id))
                 {
-                    self.dispatcher.suspend_script(FormId(obj.form_id));
+                    self.game.dispatcher.suspend_script(FormId(obj.form_id));
                 }
                 if let Some(focused) = &self.focused_interactable {
                     if focused.cell_id == Some(cell_id) {
@@ -382,14 +382,14 @@ impl ViewerState {
                 }
                 self.interactables.retain(|o| o.cell_id != Some(cell_id));
                 self.placed_lights.retain(|l| l.cell_id != Some(cell_id));
-                if let Some(keys) = self.markers_by_cell.remove(&cell_id) {
+                if let Some(keys) = self.game.markers_by_cell.remove(&cell_id) {
                     for key in keys {
-                        self.markers.remove(&key);
+                        self.game.markers.remove(&key);
                     }
                 }
                 // そのセルのバインディングは台帳で確実に除去する
                 // (メッシュを持たないバインディングは再マップ判定だけでは落ちない)
-                if let Some(ids) = self.refrs_by_cell.remove(&cell_id) {
+                if let Some(ids) = self.game.refrs_by_cell.remove(&cell_id) {
                     let id_set: std::collections::HashSet<u32> =
                         ids.iter().copied().collect();
                     self.refr_bindings.retain(|fid, _| !id_set.contains(fid));
@@ -414,8 +414,8 @@ impl ViewerState {
                 self.device.clone(),
                 self.queue.clone(),
                 self.context.clone(),
-                self.data_dir.clone(),
-                self.master_context.clone(),
+                self.game.data_dir.clone(),
+                self.game.master_context.clone(),
             ));
         }
         if self.stream_loader.is_some() {
@@ -438,10 +438,10 @@ impl ViewerState {
                     &self.device,
                     &self.queue,
                     &self.context,
-                    &self.data_dir,
+                    &self.game.data_dir,
                     &crate::types::ViewerTarget::WorldGrids(world_edid, vec![grid]),
-                    &mut self.vfs,
-                    &self.master_context,
+                    &mut self.game.vfs,
+                    &self.game.master_context,
                     &mut self.nif_cache,
                     &mut self.texture_cache,
                     Some(&mut self.controller.physics_world),
@@ -474,9 +474,9 @@ impl ViewerState {
             actor_positions.insert(FormId(actor.form_id), actor.world_transform.translation);
         }
         self.ai.update(
-            &mut self.vm,
-            &self.master_context,
-            &self.nav_graph,
+            &mut self.game.vm,
+            &self.game.master_context,
+            &self.game.nav_graph,
             &actor_positions,
         );
 
@@ -486,21 +486,21 @@ impl ViewerState {
         crate::action::apply_active_package_idles(self);
 
         // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
-        self.vm.chargen_menu_active = self.chargen_menu.is_active();
+        self.game.vm.chargen_menu_active = self.chargen_menu.is_active();
         self.sound_engine
-            .update(dt, &mut self.vm, &self.master_context, &mut self.vfs);
+            .update(dt, &mut self.game.vm, &self.game.master_context, &mut self.game.vfs);
 
         // 0.3b ラジオ放送 (Phase 11b: DIAL type 7) → 音楽 (MUSC) の順で更新。
         // ラジオ再生中は原典同様 BGM を止めるため、音楽へは radio_playing を渡す。
         self.radio_manager.update(
             dt,
-            &self.master_context,
+            &self.game.master_context,
             &mut self.sound_engine,
-            &mut self.vm,
-            &mut self.vfs,
+            &mut self.game.vm,
+            &mut self.game.vfs,
         );
         let in_combat = self
-            .vm
+            .game.vm
             .locals
             .iter()
             .any(|(k, v)| k.ends_with(".in_combat") && *v != 0.0);
@@ -518,13 +518,13 @@ impl ViewerState {
         self.music_manager.update(
             dt,
             &music_input,
-            &self.master_context,
+            &self.game.master_context,
             &mut self.sound_engine,
-            &mut self.vfs,
+            &mut self.game.vfs,
         );
 
         // 0.4 キャラクター作成イベント (GetPlayerName / ShowRaceMenu) のポーリング
-        self.chargen_menu.poll_events(&mut self.vm);
+        self.chargen_menu.poll_events(&mut self.game.vm);
 
         // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
         // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従
@@ -687,7 +687,7 @@ impl ViewerState {
             if let Some(ref mut player) = actor.anim_player {
                 if player.is_finished() && !player.end_dispatched {
                     player.end_dispatched = true;
-                    self.dispatcher
+                    self.game.dispatcher
                         .push_event(fo3_script::GameEvent::OnAnimationEnd {
                             actor: fo3_esm::types::FormId(actor.form_id),
                         });
@@ -702,7 +702,7 @@ impl ViewerState {
         // 全体可否 (player_controls_enabled) で判定すると Looking 単独有効の
         // 区間でも毎フレーム固定値へ上書きされてしまうため、カテゴリ別
         // フラグ player_controls.looking を参照する。
-        if self.vm.in_chargen && !self.vm.player_controls.looking {
+        if self.game.vm.in_chargen && !self.game.vm.player_controls.looking {
             let feet = self.controller.character_controller.feet_position();
             let eye = feet + glam::Vec3::new(0.0, 0.0, 22.0);
             self.controller.player_camera.current_eye = eye;
@@ -714,21 +714,21 @@ impl ViewerState {
         }
 
         // 毎フレームごとのスクリプト評価 (GameMode 駆動)
-        self.vm.delta_time = dt;
+        self.game.vm.delta_time = dt;
 
-        let events: Vec<_> = self.vm.pending_events.drain(..).collect();
+        let events: Vec<_> = self.game.vm.pending_events.drain(..).collect();
         for ev in events {
-            self.dispatcher.push_event(ev);
+            self.game.dispatcher.push_event(ev);
         }
-        let var_updates: Vec<_> = self.vm.pending_var_updates.drain(..).collect();
+        let var_updates: Vec<_> = self.game.vm.pending_var_updates.drain(..).collect();
         for (form_id, var_name, value) in var_updates {
-            if let Some(instance) = self.dispatcher.get_instance_mut(form_id) {
+            if let Some(instance) = self.game.dispatcher.get_instance_mut(form_id) {
                 instance.local_vars.insert(var_name.clone(), value as f64);
             }
         }
 
-        self.dispatcher.push_event(fo3_script::GameEvent::GameMode);
-        let _ = self.dispatcher.process_queue(&mut self.vm);
+        self.game.dispatcher.push_event(fo3_script::GameEvent::GameMode);
+        let _ = self.game.dispatcher.process_queue(&mut self.game.vm);
 
         // 画面エフェクト (Image Space Modifier) — Phase 10c でレコード駆動化。
         // 旧実装は EDID 名の部分文字列 ("birth"/"white"/"black" 等) で
@@ -737,7 +737,7 @@ impl ViewerState {
         // 評価する。フェード/ティント/ブラーの適用はポストチェーン
         // (render.rs の composite) が行う。
         {
-            let active_names: Vec<String> = self.vm.active_imods.clone();
+            let active_names: Vec<String> = self.game.vm.active_imods.clone();
             self.image_space.active.retain(|a| {
                 active_names
                     .iter()
@@ -751,10 +751,10 @@ impl ViewerState {
                     .any(|a| a.record.edid.eq_ignore_ascii_case(name));
                 if !already {
                     if let Some(rec) = self
-                        .master_context
+                        .game.master_context
                         .imad_edid_map
                         .get(&name.to_ascii_uppercase())
-                        .and_then(|fid| self.master_context.imad_map.get(fid))
+                        .and_then(|fid| self.game.master_context.imad_map.get(fid))
                     {
                         self.image_space.push_imad(rec.clone());
                     }
@@ -762,13 +762,13 @@ impl ViewerState {
             }
             self.image_space.update(dt);
             // 旧フェード矩形は NewGame イントロの初期暗転専用として減衰のみ残す
-            if self.screen_fade_alpha > 0.0 {
-                self.screen_fade_alpha = (self.screen_fade_alpha - dt * 1.0).max(0.0);
+            if self.game.screen_fade_alpha > 0.0 {
+                self.game.screen_fade_alpha = (self.game.screen_fade_alpha - dt * 1.0).max(0.0);
             }
         }
 
         // クエスト通知の出力
-        for notif in self.vm.quest_manager.notifications.drain(..) {
+        for notif in self.game.vm.quest_manager.notifications.drain(..) {
             println!("[HUD通知] {}", notif);
         }
 

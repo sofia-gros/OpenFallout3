@@ -8,7 +8,7 @@ use crate::app::ViewerState;
 /// Actorだけでなく、ActivatorやStatic(例: gene_projector.nif)にも適用する。
 pub fn process_playgroup_requests(app: &mut ViewerState) {
     let mut requests = Vec::new();
-    std::mem::swap(&mut requests, &mut app.vm.playgroup_queue);
+    std::mem::swap(&mut requests, &mut app.game.vm.playgroup_queue);
 
     for (target_fid, anim_name) in requests {
         if let Some(actor) = app
@@ -33,7 +33,7 @@ pub fn process_playgroup_requests(app: &mut ViewerState) {
 
             let mut kf_loaded = false;
             for kf_path in kf_paths {
-                if let Ok(buf) = app.vfs.read(&kf_path) {
+                if let Ok(buf) = app.game.vfs.read(&kf_path) {
                     if let Ok(kf) = fo3_nif::NifFile::read(&mut std::io::Cursor::new(&buf)) {
                         let kf_arc = std::sync::Arc::new(kf);
                         if let Some(clip) = fo3_render::animation::AnimationClip::from_kf(&kf_arc) {
