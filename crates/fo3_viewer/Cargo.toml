@@ -14,6 +14,7 @@ fo3_physics = { path = "../fo3_physics" }
 fo3_script = { path = "../fo3_script" }
 fo3_navigation = { path = "../fo3_navigation" }
 fo3_ui = { path = "../fo3_ui" }
+fo3_combat = { path = "../fo3_combat" }
 glam = { workspace = true }
 wgpu = { workspace = true }
 winit = { workspace = true }

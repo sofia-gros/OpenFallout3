@@ -16,6 +16,7 @@ mod radio;
 mod camera;
 mod chargen;
 mod chargen_menu;
+mod combat;
 mod controller;
 mod gamepad;
 mod hud;

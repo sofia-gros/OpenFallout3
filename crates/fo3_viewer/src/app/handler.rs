@@ -93,7 +93,15 @@ impl ApplicationHandler for App {
                 {
                     match button {
                         MouseButton::Left => {
-                            println!("[Use] 左クリック (攻撃/使用)");
+                            // 実機 Use (攻撃): Bink 再生中・戦闘操作禁止・
+                            // キャラメイク中は発火しない (Activate と同じ
+                            // ガード方針。fight は戦闘操作の可否フラグ)。
+                            if state.bink_player.is_none()
+                                && state.vm.player_controls.fight
+                                && !state.vm.in_chargen
+                            {
+                                state.player_attack();
+                            }
                         }
                         MouseButton::Right => {
                             println!("[Block] 右クリック");

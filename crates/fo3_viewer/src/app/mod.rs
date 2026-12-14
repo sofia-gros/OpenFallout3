@@ -102,6 +102,8 @@ pub struct ViewerState {
     pub texture_cache: HashMap<String, GpuTexture>,
     pub vm: fo3_script::ScriptVm,
     pub ai: crate::ai::AiManager,
+    /// 戦闘解決器 (fo3_combat 接続。GMST 設定・RNG・部位蓄積を保持)
+    pub combat: crate::combat::CombatResolver,
     pub nav_graph: fo3_navigation::NavGraph,
     pub dispatcher: fo3_script::EventDispatcher,
     pub ui_renderer: fo3_render::UiRenderer,

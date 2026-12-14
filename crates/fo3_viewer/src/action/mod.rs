@@ -8,12 +8,14 @@
 //! - `references/openmw/components/esm4/loaddial.hpp`, `loadinfo.hpp`
 //! - `menus/dialog/dialog_menu.xml`, `menus/terminal/terminal_menu.xml`
 
+mod attack;
 mod door;
 mod interact;
 mod package;
 mod playgroup;
 mod teleport;
 
+pub use attack::perform_attack;
 pub use interact::perform_interact;
 pub use package::process_package_requests;
 pub use playgroup::process_playgroup_requests;

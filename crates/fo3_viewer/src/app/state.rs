@@ -110,6 +110,12 @@ impl ViewerState {
         crate::action::perform_interact(self);
     }
 
+    /// フォーカス中アクターに対する攻撃アクション (`Use` / 左クリック)。
+    /// ダメージ解決は `fo3_combat` のモデル経由で行う。
+    pub fn player_attack(&mut self) {
+        crate::action::perform_attack(self);
+    }
+
     pub fn resize(&mut self, new_size: PhysicalSize<u32>) {
         if new_size.width > 0 && new_size.height > 0 {
             self.size = new_size;

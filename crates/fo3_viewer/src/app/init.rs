@@ -322,6 +322,7 @@ impl ViewerState {
             .image_space
             .and_then(|fid| master_context.imgs_map.get(&fid).cloned());
         let radio_manager = crate::radio::RadioManager::new(&master_context);
+        let combat = crate::combat::CombatResolver::from_master(&master_context);
         let mut state = Self {
             window,
             surface,
@@ -365,6 +366,7 @@ impl ViewerState {
             texture_cache,
             vm,
             ai: crate::ai::AiManager::new(),
+            combat,
             nav_graph: fo3_navigation::NavGraph::new(),
             dispatcher,
             ui_renderer,
