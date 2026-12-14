@@ -26,6 +26,7 @@ use fo3_vfs::VfsManager;
 
 use crate::interact::InteractableObject;
 use crate::interactive_anim::RefrBinding;
+use crate::physics_backend::PhysicsBackend;
 use crate::types::{get_actor_part_paths, GameTarget};
 
 /// ロード結果をまとめた構造体。
@@ -131,7 +132,7 @@ pub fn load_scene(
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,
     texture_cache: &mut HashMap<String, GpuTexture>,
-    physics_target: Option<&mut RapierPhysicsWorld>,
+    physics_target: Option<&mut dyn PhysicsBackend>,
 ) -> LoadedSceneResult {
     match target {
         GameTarget::Mesh(nif_path) => load_mesh_target(device, queue, context, nif_path, vfs),

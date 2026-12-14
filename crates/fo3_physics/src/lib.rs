@@ -37,7 +37,7 @@ pub use rapier::{
     calculate_character_movement, collision_shape_to_rapier, rigid_body_data_to_rapier, CharacterMovementInput, RapierCharacterController,
     RapierPhysicsWorld, CHARACTER_MAX_VELOCITY_DELTA, CHARACTER_MOVEMENT_GAIN, WORLD_GRAVITY_Z,
 };
-pub use rapier3d::prelude::RigidBodyHandle;
+pub use rapier3d::prelude::{ColliderHandle, RigidBodyHandle};
 pub use traits::{CharacterState, InteractionRayHit, PhysicsBackend, RayIntersection};
 pub use world_core::{
     GamebryoPendingAdds, PendingOperation, PhysicsSystemContents, WorldCore, WorldSettings,

@@ -189,7 +189,7 @@ impl GameState {
                 };
                 // 差分ロードは既ロードセル分も共有物理ワールドへ再登録する。
                 // ロード前のレジストリ長を控え、マージ時に追加分だけを巻き戻す。
-                let registry_before = self.player.physics_world.cell_registry_lengths();
+                let registry_before = self.player.physics().cell_registry_lengths();
                 let loaded = crate::loader::load_scene(
                     seams.device,
                     seams.queue,
@@ -200,7 +200,7 @@ impl GameState {
                     &self.master_context,
                     seams.nif_cache,
                     seams.texture_cache,
-                    Some(&mut self.player.physics_world),
+                    Some(self.player.physics_mut()),
                 );
                 self.merge_streamed_grid(
                     seams.scene,
@@ -224,8 +224,7 @@ impl GameState {
                     None => false,
                 };
                 if still_wanted {
-                    let registry_before =
-                        self.player.physics_world.cell_registry_lengths();
+                    let registry_before = self.player.physics().cell_registry_lengths();
                     self.merge_streamed_grid(
                         seams.scene,
                         item.grid,
@@ -371,7 +370,7 @@ impl GameState {
         let prev_focus = self.focused_interactable.as_ref().map(|o| o.form_id);
 
         // 1. 画面中央（クロスヘア）からの物理レイキャストによる精密判定
-        let ray_hit = self.player.physics_world.cast_ray_interaction(
+        let ray_hit = self.player.physics().cast_ray_interaction(
             eye,
             forward,
             F_ACTIVATE_PICK_LENGTH,

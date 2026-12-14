@@ -270,11 +270,11 @@ pub fn perform_interact(
             // 物理ワールドから剛体を削除
             if let Some(binding) = game.refr_bindings.get(&focused.form_id) {
                 for rb in &binding.static_rigid_bodies {
-                    game.player.physics_world.remove_rigid_body(*rb);
+                    game.player.physics_mut().remove_rigid_body(*rb);
                 }
                 for part in &binding.moving_parts {
                     for rb in &part.rigid_bodies {
-                        game.player.physics_world.remove_rigid_body(*rb);
+                        game.player.physics_mut().remove_rigid_body(*rb);
                     }
                 }
                 // GPU メッシュをスケール 0 にして不可視化

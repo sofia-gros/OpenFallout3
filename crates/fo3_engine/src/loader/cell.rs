@@ -21,6 +21,7 @@ use fo3_render::{GpuTexture, NifCache, PlacedPointLight, RenderContext, RenderSc
 use fo3_vfs::VfsManager;
 
 use crate::interact::{InteractableKind, InteractableObject};
+use crate::physics_backend::PhysicsBackend;
 use crate::types::{is_editor_marker_or_effect, GameTarget};
 use super::actor::{
     build_scene_actors, try_resolve_actor, try_resolve_creature, CellCreatureSpawn, CellNpcSpawn,
@@ -689,7 +690,7 @@ pub fn load_cell_targets(
     master_context: &EsmMasterContext,
     nif_cache: &mut NifCache,
     texture_cache: &mut HashMap<String, GpuTexture>,
-    physics_target: Option<&mut RapierPhysicsWorld>,
+    physics_target: Option<&mut dyn PhysicsBackend>,
 ) -> LoadedSceneResult {
     let mut result = prepare_cell_targets(
         device,
@@ -711,7 +712,7 @@ pub fn load_cell_targets(
 /// `physics_world` へ登録する。`physics_input` が無い場合は何もしない。
 pub fn finish_cell_physics(
     result: &mut LoadedSceneResult,
-    physics_target: Option<&mut RapierPhysicsWorld>,
+    physics_target: Option<&mut dyn PhysicsBackend>,
 ) {
     let Some(input) = result.physics_input.take() else {
         return;
@@ -723,7 +724,7 @@ pub fn finish_cell_physics(
         .iter()
         .map(|(cell_id, land)| (*cell_id, land.as_ref().map(|(l, gx, gy)| (l, *gx, *gy))))
         .collect();
-    let physics_world: &mut RapierPhysicsWorld = match physics_target {
+    let physics_world: &mut dyn PhysicsBackend = match physics_target {
         Some(world) => world,
         None => &mut result.physics_world,
     };

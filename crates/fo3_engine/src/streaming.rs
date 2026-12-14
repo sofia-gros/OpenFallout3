@@ -103,10 +103,7 @@ impl GameState {
         image_space: &mut ImageSpaceState,
     ) {
         if loaded.physics_input.is_some() {
-            crate::loader::finish_cell_physics(
-                &mut loaded,
-                Some(&mut self.player.physics_world),
-            );
+            crate::loader::finish_cell_physics(&mut loaded, Some(self.player.physics_mut()));
         }
         // このグリッドのセルを登録し、新規セルだけをマージ対象にする。
         // 既登録の共有セルはサブシーン側から取り除く (二重登録防止)。
@@ -140,7 +137,7 @@ impl GameState {
                 .get(cell_id)
                 .copied()
                 .unwrap_or((0, 0));
-            self.player.physics_world.rollback_cell_objects(
+            self.player.physics_mut().rollback_cell_objects(
                 *cell_id,
                 keep_bodies,
                 keep_colliders,
@@ -296,7 +293,7 @@ impl GameState {
                 .map(|(i, _)| i)
                 .collect();
             let removed = scene.unload_cell(cell_id);
-            self.player.physics_world.unload_cell_physics(cell_id);
+            self.player.physics_mut().unload_cell_physics(cell_id);
             // プレイヤーアクターの保持インデックスも同じ圧縮に追随させる
             if let Some(player) = &mut self.player.player_actor {
                 player.remap_after_unload(&removed, &removed_actors);

@@ -33,7 +33,7 @@ impl GameState {
                     // 1. 可動パーツの物理剛体の位置・回転を同期
                     for rb in rigid_bodies {
                         self.player
-                            .physics_world
+                            .physics_mut()
                             .set_rigid_body_transform(*rb, pos, rot);
                     }
                     // 2. 可動パーツの GPU 描画メッシュのワールド行列を同期

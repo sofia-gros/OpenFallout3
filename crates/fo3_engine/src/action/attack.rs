@@ -33,6 +33,7 @@ use glam::Vec3;
 use crate::combat::gunshot::nearest_actor_hit;
 use crate::combat::{equipment, VmActorValues};
 use crate::interact::InteractableKind;
+use crate::physics_backend::PhysicsBackend;
 use crate::GameState;
 use fo3_combat::{ActorValues, AvSet, Posture, WeaponAttack};
 use fo3_esm::records::ProjectileData;
@@ -81,7 +82,7 @@ fn reflect_death(game: &mut GameState, ref_id: u32) {
 #[allow(clippy::too_many_arguments)]
 fn fire_gunshot(
     game: &mut GameState,
-    physics: &RapierPhysicsWorld,
+    physics: &dyn PhysicsBackend,
     eye: Vec3,
     aim: Vec3,
     crouched: bool,
@@ -215,7 +216,7 @@ fn fire_gunshot(
 
 /// プレイヤー攻撃を、`GameState` 内の物理ワールドを使って実行する。
 /// 物理ワールドは S8-4 で `GameState.player` へ編入されたため、
-/// [`perform_attack`] が要求する (&mut GameState, &RapierPhysicsWorld)
+/// [`perform_attack`] が要求する (&mut GameState, &dyn PhysicsBackend)
 /// の借用分離をここで行う: 物理ワールドを一時的に取り出して引数で
 /// 渡し、実行後に戻す。`perform_attack` の実行中、取り出し中の空の
 /// ワールドが読まれることはない (物理参照は引数の実物だけを使う)。
@@ -234,7 +235,7 @@ pub fn perform_player_attack(game: &mut GameState, eye: Vec3, aim: Vec3, crouche
 #[allow(clippy::too_many_arguments)]
 pub fn perform_attack(
     game: &mut GameState,
-    physics: &RapierPhysicsWorld,
+    physics: &dyn PhysicsBackend,
     eye: Vec3,
     aim: Vec3,
     crouched: bool,

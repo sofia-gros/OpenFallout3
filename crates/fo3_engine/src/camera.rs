@@ -16,7 +16,7 @@
 //! `fVanityModeMinDist` / `fOverShoulderPosX` (30.0) 等の GMST は実機に
 //! 存在しない (全 GMST ダンプで確認済み)。OpenMW 由来の推測値だった。
 
-use fo3_physics::RapierPhysicsWorld;
+use crate::physics_backend::PhysicsBackend;
 use fo3_render::CameraUniform;
 use glam::{Mat4, Vec3};
 use std::f32::consts::{FRAC_PI_2, PI};
@@ -227,7 +227,7 @@ impl PlayerCamera {
     /// 物理ワールドを参照し、壁クリッピング（壁オクルージョン回避）を行った後の
     /// 最終カメラ位置およびターゲット位置を計算・更新する。
     /// 引数 `feet_pos` はアクターの足元接地面座標。
-    pub fn update(&mut self, feet_pos: Vec3, physics_world: Option<&RapierPhysicsWorld>) {
+    pub fn update(&mut self, feet_pos: Vec3, physics_world: Option<&dyn PhysicsBackend>) {
         let focal = self.focal_point(feet_pos);
 
         match self.mode {
@@ -392,6 +392,7 @@ mod tests {
     fn test_player_camera_wall_clipping() {
         use fo3_nif::collision::{CollisionShape, NifCollisionData, RigidBodyData};
         use fo3_nif::{Fallout3HavokMaterial, Fallout3Layer};
+        use fo3_physics::RapierPhysicsWorld;
 
         let mut cam = PlayerCamera::new(16.0 / 9.0);
         let player_pos = Vec3::ZERO;

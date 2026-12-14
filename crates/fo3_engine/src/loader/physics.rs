@@ -8,10 +8,10 @@ use fo3_esm::LandRecord;
 use fo3_gamebryo_core::NiTransform;
 use fo3_nif::collision::extract_collision_data;
 use fo3_nif::NifFile;
-use fo3_physics::RapierPhysicsWorld;
 use fo3_render::RenderScene;
 
 use crate::interactive_anim::{MovingPartBinding, RefrBinding};
+use crate::physics_backend::PhysicsBackend;
 
 /// 地形 (LAND) コライダーおよび配置オブジェクト (REFR) の物理剛体を登録し、
 /// 可動パーツ（ドア・蓋など）の `RefrBinding` を構築する。
@@ -24,7 +24,7 @@ use crate::interactive_anim::{MovingPartBinding, RefrBinding};
 /// 範囲はフラットインデックスで引くため、対象がずれると別オブジェクトの
 /// メッシュ範囲を掴んでしまう。
 pub fn build_cell_physics(
-    physics_world: &mut RapierPhysicsWorld,
+    physics_world: &mut dyn PhysicsBackend,
     land_inputs: &[(u32, Option<(&LandRecord, i32, i32)>)],
     scene: &RenderScene,
     cells_form_ids: &[u32],
@@ -175,7 +175,7 @@ fn build_refr_binding(
 /// 同じ登録手順に加えて、animated statics がシーンへ追加したメッシュ
 /// 範囲 (`animated_mesh_ranges`) を使うバインディングを構築する。
 pub fn build_animated_static_physics(
-    physics_world: &mut RapierPhysicsWorld,
+    physics_world: &mut dyn PhysicsBackend,
     cells_form_ids: &[u32],
     animated_items: &[Vec<super::CellItem>],
     animated_mesh_ranges: &HashMap<u32, std::ops::Range<usize>>,
@@ -222,7 +222,7 @@ pub fn build_animated_static_physics(
 /// (バインディングは `scene.refr_mesh_ranges` と位置で対応付く通常アイテム専用)。
 /// 登録はセル単位で記録され、アンロード時は通常アイテムと一緒に除去される。
 pub fn build_physics_only_colliders(
-    physics_world: &mut RapierPhysicsWorld,
+    physics_world: &mut dyn PhysicsBackend,
     cells_form_ids: &[u32],
     physics_only_items: &[Vec<(
         u32,

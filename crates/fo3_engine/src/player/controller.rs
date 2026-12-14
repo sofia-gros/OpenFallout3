@@ -13,6 +13,7 @@
 //! 参照元: Gamebryo 2.6 カメラ制御 & Havok キャラクタ移動
 
 use crate::camera::PlayerCamera;
+use crate::physics_backend::PhysicsBackend;
 use crate::player::PlayerActor;
 use fo3_physics::{
     calculate_character_movement, CharacterMovementInput, RapierCharacterController,
@@ -97,6 +98,19 @@ impl PlayerController {
             character_velocity: glam::Vec3::ZERO,
             last_frame_time: Instant::now(),
         }
+    }
+
+    /// 物理ワールドへの読み取りアクセス (Step 9 の操作境界)。
+    /// 保管は具体型のままだが、エンジン側の操作は
+    /// [`PhysicsBackend`] トレイト越しに統一する (継ぎ目は
+    /// `physics_backend` モジュール冒頭を参照)。
+    pub fn physics(&self) -> &dyn PhysicsBackend {
+        &self.physics_world
+    }
+
+    /// 物理ワールドへの変更アクセス (同上)。
+    pub fn physics_mut(&mut self) -> &mut dyn PhysicsBackend {
+        &mut self.physics_world
     }
 
     /// フレーム時刻だけを進め、dt (秒) を返す。
@@ -206,12 +220,12 @@ impl PlayerController {
         let desired_translation = velocity * dt;
 
         // 物理エンジンによる移動計算 (階段自動昇降・衝突スライド・接地判定)
-        self.character_controller.step_move(
+        // Step 9 以降は PhysicsBackend トレイト越しに実行する
+        // (本体型の継ぎ目は physics_backend モジュール冒頭を参照)。
+        self.physics_world.move_character(
+            &mut self.character_controller,
             dt,
             desired_translation,
-            &self.physics_world.rigid_body_set,
-            &self.physics_world.collider_set,
-            &self.physics_world.query_pipeline,
         );
 
         let feet_pos = self.character_controller.feet_position();

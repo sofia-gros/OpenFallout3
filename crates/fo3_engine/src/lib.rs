@@ -29,6 +29,7 @@ pub mod interactive_anim;
 pub mod inventory;
 pub mod loader;
 pub mod music;
+pub mod physics_backend;
 pub mod player;
 pub mod player_build;
 pub mod radio;
