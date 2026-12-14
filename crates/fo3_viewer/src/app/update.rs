@@ -160,7 +160,7 @@ impl ViewerState {
 
         // 新規アクターの AI 登録とスクリプト接続 (初期ロードと同等の処理)
         for actor in &loaded.scene.actors {
-            self.ai.register_actor(
+            self.game.ai.register_actor(
                 FormId(actor.form_id),
                 FormId(actor.base_id),
                 &self.game.master_context,
@@ -351,7 +351,7 @@ impl ViewerState {
                     .map(|a| a.form_id)
                     .collect();
                 for fid in actor_ids {
-                    self.ai.actors.remove(&FormId(fid));
+                    self.game.ai.actors.remove(&FormId(fid));
                     self.game.dispatcher.suspend_script(FormId(fid));
                 }
                 for obj in self
@@ -473,7 +473,7 @@ impl ViewerState {
         for actor in &self.scene.actors {
             actor_positions.insert(FormId(actor.form_id), actor.world_transform.translation);
         }
-        self.ai.update(
+        self.game.ai.update(
             &mut self.game.vm,
             &self.game.master_context,
             &self.game.nav_graph,
@@ -652,7 +652,7 @@ impl ViewerState {
         let walk_speed = 60.0; // 簡易的な歩行速度 (units/sec)
 
         for actor in &mut self.scene.actors {
-            if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
+            if let Some(ai_state) = self.game.ai.actors.get_mut(&FormId(actor.form_id)) {
                 if let Some(path) = &ai_state.current_path {
                     if ai_state.path_target_index < path.points.len() {
                         let target_pos = path.points[ai_state.path_target_index];

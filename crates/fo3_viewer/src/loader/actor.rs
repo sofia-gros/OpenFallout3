@@ -304,7 +304,7 @@ pub fn build_scene_actors(
             } else {
                 let cond_ctx = ConditionContext::default();
                 let dummy_vm = fo3_script::ScriptVm::default();
-                let now = crate::ai::schedule_instant_from_vm(&dummy_vm);
+                let now = fo3_engine::ai::schedule_instant_from_vm(&dummy_vm);
                 let resolved = crate::action::resolve_pack_for_actor(
                     master_context,
                     FormId(base_id),

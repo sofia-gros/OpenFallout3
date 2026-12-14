@@ -100,7 +100,7 @@ pub fn is_hostile_to_player(master: &EsmMasterContext, base_id: FormId) -> bool 
     if player_factions.is_empty() {
         return false;
     }
-    let subject = crate::actor_state::subject_for_base(master, base_id);
+    let subject = fo3_engine::actor_state::subject_for_base(master, base_id);
     if subject.factions.is_empty() {
         return false;
     }
@@ -218,7 +218,7 @@ impl CombatResolver {
             return NpcAttackOutcome::OutOfRange;
         }
 
-        let npc_subject = crate::actor_state::subject_for_base(master, npc_base_id);
+        let npc_subject = fo3_engine::actor_state::subject_for_base(master, npc_base_id);
         let attacker = SubjectActorValues(&npc_subject);
         // シーム S-npc-posture: 姿勢は既定 (立位・静止)。
         let spread = self.spread_deg(&weapon, &attacker, &Posture::default());

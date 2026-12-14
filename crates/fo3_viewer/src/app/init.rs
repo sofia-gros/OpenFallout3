@@ -357,6 +357,7 @@ impl ViewerState {
                     0.0
                 },
                 frame_count: 0,
+                ai: fo3_engine::ai::AiManager::new(),
             },
             streamer: None,
             stream_loader: None,
@@ -376,7 +377,6 @@ impl ViewerState {
             active_rtt_bindings: Vec::new(),
             nif_cache,
             texture_cache,
-            ai: crate::ai::AiManager::new(),
             combat,
             ui_renderer,
             input_manager: crate::input::InputManager::new(),
@@ -437,7 +437,7 @@ impl ViewerState {
                 ..
             } = obj.kind
             {
-                state.ai.register_actor(
+                state.game.ai.register_actor(
                     fo3_esm::types::FormId(form_id),
                     fo3_esm::types::FormId(base_form_id),
                     &state.game.master_context,

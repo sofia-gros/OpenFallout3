@@ -97,7 +97,6 @@ pub struct ViewerState {
     pub active_rtt_bindings: Vec<(usize, wgpu::BindGroup)>,
     pub nif_cache: NifCache,
     pub texture_cache: HashMap<String, GpuTexture>,
-    pub ai: crate::ai::AiManager,
     /// 戦闘解決器 (fo3_combat 接続。GMST 設定・RNG・部位蓄積を保持)
     pub combat: crate::combat::CombatResolver,
     pub ui_renderer: fo3_render::UiRenderer,

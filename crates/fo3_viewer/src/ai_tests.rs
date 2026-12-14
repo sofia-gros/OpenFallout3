@@ -1,9 +1,12 @@
+//! パッケージ Idle 収集の回帰テスト。
+//!
+//! AiManager 本体の意味論テスト (スケジュールゲート、Begin/End セクション
+//! 発火、Must Complete、スクリプト変数条件の解決) は、AiManager の
+//! fo3_engine 移送 (Step 8 S8-2) に伴い fo3_engine 側の `ai_tests` へ
+//! 移った。本ファイルには、ビューアー側に残る描画層の収集関数
+//! (`action::collect_package_idle_work`) を対象とするテストだけを残す。
 
-//! AiManager のパッケージ意味論テスト (Phase 8): スケジュールゲート、
-//! Begin/End セクション発火、Must Complete の粘着性を合成データで検証する。
-//! 実データ側の検証は diff-harness の pack-eval モードが担う。
-
-use crate::ai::AiManager;
+use fo3_engine::ai::AiManager;
 use fo3_esm::types::FormId;
 use fo3_esm::{EsmMasterContext, FourCC, PackRecord, RecordHeader, Subrecord};
 use fo3_script::ScriptVm;
@@ -24,30 +27,6 @@ fn pkdt(pack_type: u8, flags: u32) -> Vec<u8> {
 fn psdt(time: u8, duration: u32) -> Vec<u8> {
     let mut v = vec![255u8, 255, 0, time];
     v.extend_from_slice(&duration.to_le_bytes());
-    v
-}
-fn schr() -> Vec<u8> {
-    let mut v = vec![0u8; 20];
-    v[19] = 1;
-    v
-}
-fn getscriptvar_eq(quest: u32, var_index: u32, value: f32) -> Vec<u8> {
-    // CTDA: operator 0 = AND + ==, function 53 = GetScriptVariable,
-    // param1 = 対象 FormID, param2 = 変数インデックス
-    let mut v = vec![0u8; 28];
-    v[4..8].copy_from_slice(&value.to_le_bytes());
-    v[8..10].copy_from_slice(&53u16.to_le_bytes());
-    v[12..16].copy_from_slice(&quest.to_le_bytes());
-    v[16..20].copy_from_slice(&var_index.to_le_bytes());
-    v
-}
-fn getstage_ge(quest: u32, stage: f32) -> Vec<u8> {
-    // CTDA: operator 3 = >=, function 58 = GetStage, param1 = quest
-    let mut v = vec![0u8; 28];
-    v[0] = 3;
-    v[4..8].copy_from_slice(&stage.to_le_bytes());
-    v[8..10].copy_from_slice(&58u16.to_le_bytes());
-    v[12..16].copy_from_slice(&quest.to_le_bytes());
     v
 }
 fn pack(id: u32, edid: &str, subs: Vec<Subrecord>) -> PackRecord {
@@ -87,62 +66,6 @@ fn run(
     let nav = fo3_navigation::NavGraph::default();
     ai.update(vm, ctx, &nav, &HashMap::new());
     ai.actors[&FormId(0x9000)].current_package
-}
-
-#[test]
-fn schedule_gates_package_selection() {
-    let sleep = pack(0x1001, "SleepP", vec![
-        sub(b"PKDT", pkdt(6, 0)),
-        sub(b"PSDT", psdt(22, 8)),
-    ]);
-    let day = pack(0x1002, "DayP", vec![
-        sub(b"PKDT", pkdt(5, 0)),
-        sub(b"PSDT", psdt(255, 0)),
-    ]);
-    let ctx = world(vec![sleep, day], 0x8000, &[0x1001, 0x1002]);
-    let mut vm = ScriptVm::default();
-    let mut ai = AiManager::new();
-    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1002)));
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 23.0), Some(FormId(0x1001)));
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 5.0), Some(FormId(0x1001)));
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1002)));
-}
-
-#[test]
-fn begin_and_end_sections_fire_on_switch() {
-    let mut sleep_subs = vec![
-        sub(b"PKDT", pkdt(6, 0)),
-        sub(b"PSDT", psdt(22, 8)),
-        sub(b"POBA", vec![]),
-        sub(b"INAM", 0xAAAAu32.to_le_bytes().to_vec()),
-        sub(b"SCHR", schr()),
-        sub(b"POEA", vec![]),
-        sub(b"INAM", 0xBBBBu32.to_le_bytes().to_vec()),
-        sub(b"SCHR", schr()),
-        sub(b"POCA", vec![]),
-    ];
-    let sleep = pack(0x1001, "SleepS", std::mem::take(&mut sleep_subs));
-    let day = pack(0x1002, "DayS", vec![
-        sub(b"PKDT", pkdt(5, 0)),
-        sub(b"PSDT", psdt(255, 0)),
-    ]);
-    let ctx = world(vec![sleep, day], 0x8000, &[0x1001, 0x1002]);
-    let mut vm = ScriptVm::default();
-    let mut ai = AiManager::new();
-    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
-    run(&mut ai, &mut vm, &ctx, 23.0);
-    // Begin section fired: its idle marker is recorded
-    assert_eq!(
-        ai.actors[&FormId(0x9000)].current_idle_marker,
-        Some(FormId(0xAAAA))
-    );
-    run(&mut ai, &mut vm, &ctx, 12.0);
-    // End section of the old package fired on switch-away
-    assert_eq!(
-        ai.actors[&FormId(0x9000)].current_idle_marker,
-        Some(FormId(0xBBBB))
-    );
 }
 
 #[test]
@@ -186,91 +109,3 @@ fn package_idle_work_resolves_kf_and_tracks_applied() {
     ai.actors.get_mut(&FormId(0x9000)).unwrap().applied_idle_pack = Some(FormId(0x1001));
     assert!(crate::action::collect_package_idle_work(&ai, &ctx).is_empty());
 }
-
-#[test]
-fn script_variable_conditions_resolve_by_index() {
-    // 監査 A4 の回帰テスト: パッケージ条件の GetScriptVariable は
-    // (対象, 変数インデックス) で解決されなければならない。旧実装は
-    // AiManager が vm.globals の "EDID.変数名" キーを全て index 0 に
-    // 潰して条件コンテキストへ投入していたため、index 0 の条件が
-    // 別変数の値で真になり得た。ここでは index 2 の変数だけに値を入れ、
-    // index 1 の条件が偽・index 2 の条件が真になることを検証する。
-    use fo3_esm::{QuestRecord, ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType};
-    let quest_id = FormId(0x3000);
-    let script_id = FormId(0x3001);
-    let wrong = pack(0x1001, "WrongVarP", vec![
-        sub(b"PKDT", pkdt(5, 0)),
-        sub(b"PSDT", psdt(255, 0)),
-        sub(b"CTDA", getscriptvar_eq(0x3000, 1, 5.0)),
-    ]);
-    let right = pack(0x1002, "RightVarP", vec![
-        sub(b"PKDT", pkdt(5, 0)),
-        sub(b"PSDT", psdt(255, 0)),
-        sub(b"CTDA", getscriptvar_eq(0x3000, 2, 5.0)),
-    ]);
-    let ctx = world(vec![wrong, right], 0x8000, &[0x1001, 0x1002]);
-    let mut vm = ScriptVm::default();
-    let mut quest = QuestRecord::default();
-    quest.form_id = quest_id;
-    quest.script_form_id = Some(script_id);
-    vm.quest_manager.quests.insert(quest_id, quest);
-    vm.scripts.insert(script_id, ScptRecord {
-        form_id: script_id,
-        edid: "TestQuestScript".to_string(),
-        header: ScriptHeader {
-            ref_count: 0,
-            compiled_size: 0,
-            variable_count: 2,
-            script_type: ScriptType::Quest,
-            flags: 0,
-        },
-        bytecode: Vec::new(),
-        source_text: None,
-        // SLSD の変数インデックスは実データでは 1 始まり
-        // (CG00SCRIPT で timer=1, runTimer=2 と裏取り済み)
-        local_vars: vec![
-            ScriptLocalVar { index: 1, var_type: 0, name: "firstvar".to_string() },
-            ScriptLocalVar { index: 2, var_type: 0, name: "secondvar".to_string() },
-        ],
-        ref_objects: Vec::new(),
-    });
-    // 実ストアには index 2 (secondvar) だけ値を入れる
-    vm.set_quest_script_variable(quest_id, "secondvar", 5.0);
-    // 旧実装の毒入れ元: テキスト経路が globals へ書く "EDID.変数名" 鏡キー
-    vm.edid_map.insert("TESTQUEST".to_string(), quest_id);
-    vm.globals.insert("testquest.secondvar".to_string(), 5.0);
-
-    let mut ai = AiManager::new();
-    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
-    // index 1 の条件 (先行パッケージ) は偽、index 2 の条件が真 → 後者が選ばれる
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1002)));
-    // index 1 自身に値が入れば、先行パッケージの条件も正しく真になる
-    vm.set_quest_script_variable(quest_id, "firstvar", 5.0);
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1001)));
-}
-
-#[test]
-fn must_complete_holds_until_own_window_closes() {
-    let gated = pack(0x2001, "GatedB", vec![
-        sub(b"PKDT", pkdt(5, 0)),
-        sub(b"PSDT", psdt(255, 0)),
-        sub(b"CTDA", getstage_ge(0x3000, 10.0)),
-    ]);
-    let sticky = pack(0x2002, "StickyA", vec![
-        sub(b"PKDT", pkdt(5, fo3_esm::FLAG_MUST_COMPLETE)),
-        sub(b"PSDT", psdt(8, 2)),
-    ]);
-    let ctx = world(vec![gated, sticky], 0x8000, &[0x2001, 0x2002]);
-    let mut vm = ScriptVm::default();
-    let mut ai = AiManager::new();
-    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
-    // 08:30, quest stage 0: B gated off -> A runs
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 8.5), Some(FormId(0x2002)));
-    // Stage 10 at 09:00: B now qualifies and is first in list, but A is
-    // Must Complete and its window is still open -> A stays
-    vm.quest_stages.insert(FormId(0x3000), 10);
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 9.0), Some(FormId(0x2002)));
-    // 11:00: A's window closed -> selection falls through to B
-    assert_eq!(run(&mut ai, &mut vm, &ctx, 11.0), Some(FormId(0x2001)));
-}
-

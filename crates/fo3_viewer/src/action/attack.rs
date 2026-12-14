@@ -1,7 +1,7 @@
 //! # プレイヤー攻撃アクション (`Use` / 左クリック)
 //!
 //! 攻撃を `fo3_combat` の解決モデルへ通す実行経路。対象 subject は
-//! `actor_state::subject_for_base` で実レコードから構築する。
+//! `fo3_engine::actor_state::subject_for_base` で実レコードから構築する。
 //!
 //! 対象の特定は武器種別で分かれる:
 //! - 銃器 (装備武器があり、発射体レコードが解決できる場合):
@@ -153,7 +153,7 @@ fn fire_gunshot(app: &mut ViewerState, weapon: &WeaponAttack, proj: &ProjectileD
         }
     };
 
-    let mut subject = crate::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
+    let mut subject = fo3_engine::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
     let resolution = {
         let vm = app
@@ -219,7 +219,7 @@ pub fn perform_attack(app: &mut ViewerState) {
         },
         None => return,
     };
-    let mut subject = crate::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
+    let mut subject = fo3_engine::actor_state::subject_for_base(&app.game.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
     // 装備武器の解決入力 (未装備・喪失時は None = 素手)。
     let weapon = app

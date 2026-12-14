@@ -2,12 +2,19 @@
 //!
 //! 従来はビューアー (`fo3_viewer`) の `ViewerState` に、ウィンドウや GPU
 //! 資源などの提示状態とゲーム実行状態が混在していた。本クレートはその
-//! うちゲーム実行状態を [`GameState`] として切り出し、ビューアーを
-//! 「薄い殻」(ウィンドウ・入力・描画提示) にするための土台になる。
+//! うちゲーム実行状態を [`GameState`] として切り出す。分離の目的は
+//! ビューアーを残すことではなく、ゲームに必要なものを全部エンジン側へ
+//! 取り出し、最終段で新しいゲーム exe を入り口にして `fo3_viewer` を
+//! 削除することである (2026-12-14 オーナー決定)。
 //! 分離の段取りは `~/workspace/openfallout3/STEP8-PLAN.md` を参照。
 //!
 //! 本クレートは winit に依存しない。wgpu 型は `fo3_render` 経由の
 //! 列挙された継ぎ目に限る (Step 8 の完了条件)。
+
+pub mod actor_state;
+pub mod ai;
+#[cfg(test)]
+mod ai_tests;
 
 use fo3_esm::EsmMasterContext;
 use fo3_vfs::VfsManager;
@@ -18,9 +25,11 @@ use std::sync::Arc;
 /// など、描画やウィンドウに依存しない実行時状態を保持する。
 ///
 /// Step 8 の S8-1 では、型が本クレートから参照できるフィールドのみを
-/// `ViewerState` から移した。`AiManager` や `CombatResolver` など
-/// `fo3_viewer` 内で定義された型のフィールドは、型定義そのものの移送段
-/// (S8-2 以降) で順次ここへ編入する (循環依存を避けるため)。
+/// `ViewerState` から移した。S8-2 で `AiManager` (とその依存である
+/// `actor_state`) の型定義を本クレートへ移送し、`ai` フィールドとして
+/// 編入した。`CombatResolver` など残りの `fo3_viewer` 内定義型の
+/// フィールドは、型定義そのものの移送段 (S8-3 以降) で順次ここへ
+/// 編入する (循環依存を避けるため)。
 pub struct GameState {
     /// スクリプト仮想マシン (クエスト・オブジェクトスクリプトの実行状態)。
     pub vm: fo3_script::ScriptVm,
@@ -48,4 +57,6 @@ pub struct GameState {
     pub screen_fade_alpha: f32,
     /// レンダリングフレーム総数
     pub frame_count: u64,
+    /// AI パッケージ評価の管理状態 (S8-2 で `ViewerState` から編入)。
+    pub ai: ai::AiManager,
 }

@@ -3,8 +3,6 @@
 //! Fallout 3 メッシュ & セルシーンビューアー (winit + wgpu)。
 
 mod action;
-mod actor_state;
-pub mod ai;
 #[cfg(test)]
 mod ai_tests;
 mod anim;

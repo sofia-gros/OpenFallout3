@@ -88,7 +88,7 @@ fn load_first_clip(
 /// アクティブパッケージが `applied_idle_pack` と一致するアクターは含まない。
 /// 純粋なデータ解決のみを行い、VFS 読み込みや描画適用は行わない。
 pub(crate) fn collect_package_idle_work(
-    ai: &crate::ai::AiManager,
+    ai: &fo3_engine::ai::AiManager,
     master: &EsmMasterContext,
 ) -> Vec<(FormId, Option<FormId>, Vec<String>)> {
     let mut work = Vec::new();
@@ -120,7 +120,7 @@ pub(crate) fn collect_package_idle_work(
 /// 最初に読み込めた KF を採用)。IDLE 自身の CTDA 条件や IDLT 切替タイマーに
 /// よるランダム/周期切替は未実装 (シーム: 解決規則が同定され次第ここへ足す)。
 pub fn apply_active_package_idles(app: &mut ViewerState) {
-    let work = collect_package_idle_work(&app.ai, &app.game.master_context);
+    let work = collect_package_idle_work(&app.game.ai, &app.game.master_context);
     for (fid, pack_id, paths) in work {
         if let Some(pack_id) = pack_id {
             match load_first_clip(app, &paths) {
@@ -150,7 +150,7 @@ pub fn apply_active_package_idles(app: &mut ViewerState) {
         }
         // 適用成否によらず記録する (失敗時に毎フレーム再試行して
         // VFS 読み込みを繰り返さないため。パッケージが変われば再適用される)
-        if let Some(state) = app.ai.actors.get_mut(&fid) {
+        if let Some(state) = app.game.ai.actors.get_mut(&fid) {
             state.applied_idle_pack = pack_id;
         }
     }
@@ -177,7 +177,7 @@ pub fn process_package_requests(app: &mut ViewerState) {
                 .map(|e| e.eq_ignore_ascii_case(&pkg_name))
                 .unwrap_or(false)
         }) {
-            if let Some(actor_state) = app.ai.actors.get_mut(&target_fid) {
+            if let Some(actor_state) = app.game.ai.actors.get_mut(&target_fid) {
                 if !actor_state.script_packages.contains(&pkg.form_id) {
                     actor_state.script_packages.insert(0, pkg.form_id); // 高優先度
                 }
@@ -235,7 +235,7 @@ pub fn process_package_requests(app: &mut ViewerState) {
             cond_ctx.target = Some(target_fid);
             cond_ctx.quest_stages = app.game.vm.quest_stages.clone();
             cond_ctx.quest_stage_history = app.game.vm.quest_manager.get_stage_history_u32();
-            let now = crate::ai::schedule_instant_from_vm(&app.game.vm);
+            let now = fo3_engine::ai::schedule_instant_from_vm(&app.game.vm);
             match resolve_pack_for_actor(&app.game.master_context, base_npc, &cond_ctx, &app.game.vm, &now) {
                 Some(p) => (
                     p.editor_id.clone().unwrap_or_default(),
