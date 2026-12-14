@@ -1,5 +1,12 @@
 //! # トランスフォーム・位置・セル・空間関連スクリプト関数
 //! 参照元: references/openmw/components/esm4/script.hpp:6, 8, 10, 11, 32, 67, 310
+//!
+//! 再調査 (2026-12-14, reinv-parts/part-aicombat-movement.md):
+//! 正典は Fallout3.exe v1.7.0.3 の ScriptFunction テーブル (VA 0xF54B78,
+//! stride 0x28, exe 実データから抽出) と f3_decomp のハンドラ本体。
+//! 各分岐の DOC に正典の関数名・アドレスを明記した。実オブジェクトの
+//! 位置・セル等の状態は ScriptVm に存在しないため、その部分は vm.locals
+//! 代替のままである (範囲外・要別レーンとして報告書に記録)。
 
 use crate::parser::Expr;
 use crate::vm::{ScriptError, ScriptVm};
@@ -77,6 +84,10 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetStartingPos = 10
+        // 正典 FUN_00522a30 -> FUN_0050ed80: 配置時の開始位置
+        // (ExtraStartingPosition, v92) の軸成分を返す。VM には開始位置
+        // データが一切書き込まれないため、この分岐は未接続シーム
+        // (常に 0)。範囲外・要別レーン (報告書参照)。
         "getstartingpos" => {
             if !args.is_empty() {
                 let axis = match &args[0] {
@@ -90,6 +101,9 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetStartingAngle = 11
+        // 正典 FUN_00522af0 -> FUN_0050ee00: 開始角度 (v91) に
+        // 57.2957763671875 (DAT_00dcd110, exe 実データで確認) を掛けて返す。
+        // GetStartingPos と同じく未接続シーム (常に 0)。範囲外・要別レーン。
         "getstartingangle" => {
             if !args.is_empty() {
                 let axis = match &args[0] {
@@ -104,6 +118,10 @@ pub fn execute(
         }
         // FUN_GetInCell = 67
         // GetInCell [CellFormID/EDID]
+        // 正典 FUN_00525340 -> FUN_005100c0 (f3blk_00500000_o2.cpp): 比較は
+        // FormID ではなくセル名の前方一致 (_strnicmp, セル名の長さ分)。
+        // VM にはセル名が無いため FormID 比較で代替している (相違・
+        // 範囲外として報告書に記録)。
         "getincell" => {
             if !args.is_empty() {
                 let cell_id = get_form_id(&args[0])?;
@@ -114,8 +132,10 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetIsInSameCell = 32
-        // GetIsInSameCell [TargetRef]
-        "getisinsamecell" => {
+        // 正典の名前は GetInSameCell (idx 32, FUN_005254e0 -> FUN_00510040)。
+        // "GetIsInSameCell" は正典テーブルに無い移植側の名前で、互換のため
+        // 両方を受ける。正典は引数必須で、親セルの同一性を比較する。
+        "getisinsamecell" | "getinsamecell" => {
             if !args.is_empty() {
                 let other_ref = get_form_id(&args[0])?;
                 let key1 = format!("{:08X}.cell", target.0);
@@ -124,7 +144,9 @@ pub fn execute(
                 let cell2 = vm.locals.get(&key2).copied().unwrap_or(0.0);
                 return Ok(Some(if cell1 == cell2 { 1.0 } else { 0.0 }));
             }
-            Ok(Some(1.0))
+            // 引数なしは正典では引数抽出に失敗してコマンドが失敗する。
+            // 旧実装の既定 1.0 は発明のため 0.0 に修正。
+            Ok(Some(0.0))
         }
         // FUN_GetInWorldspace = 310
         // GetInWorldspace [WorldspaceID]
@@ -138,6 +160,9 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // PositionCell [X] [Y] [Z] [AngleZ] [CellID]
+        // 注意: 正典の ScriptFunction テーブル (VA 0xF54B78) にも
+        // コンソール表にも "PositionCell" は存在しない (Oblivion の
+        // コマンド)。未同定・シームとして存置 (削除は要別レーン)。
         "positioncell" => {
             if args.len() >= 5 {
                 let x = vm.eval_ast_expr(&args[0], subject)?;
@@ -176,12 +201,44 @@ pub fn execute(
                     target, target_marker
                 );
                 if let Some(marker_id) = marker_id {
-                    for axis in &["x", "y", "z"] {
+                    // 正典 FUN_00528a60 (idx 158 MoveToMarker) -> ワーカー
+                    // FUN_00528730 (f3blk_00520000_o2.cpp): 移動先は
+                    // 対象の位置 + 任意オフセット (引数2〜4)、角度と所属
+                    // セルも対象に合わせる。旧実装はオフセット引数を
+                    // 無視していたため適用する。
+                    let offsets = [
+                        if args.len() >= 2 {
+                            vm.eval_ast_expr(&args[1], subject)?
+                        } else {
+                            0.0
+                        },
+                        if args.len() >= 3 {
+                            vm.eval_ast_expr(&args[2], subject)?
+                        } else {
+                            0.0
+                        },
+                        if args.len() >= 4 {
+                            vm.eval_ast_expr(&args[3], subject)?
+                        } else {
+                            0.0
+                        },
+                    ];
+                    for (i, axis) in ["x", "y", "z"].iter().enumerate() {
                         let m_key = format!("{:08X}.pos.{}", marker_id.0, axis);
                         if let Some(&val) = vm.locals.get(&m_key) {
                             let t_key = format!("{:08X}.pos.{}", target.0, axis);
+                            vm.locals.insert(t_key, val + offsets[i]);
+                        }
+                    }
+                    for axis in &["x", "y", "z"] {
+                        let m_key = format!("{:08X}.angle.{}", marker_id.0, axis);
+                        if let Some(&val) = vm.locals.get(&m_key) {
+                            let t_key = format!("{:08X}.angle.{}", target.0, axis);
                             vm.locals.insert(t_key, val);
                         }
+                    }
+                    if let Some(&cell) = vm.locals.get(&format!("{:08X}.cell", marker_id.0)) {
+                        vm.locals.insert(format!("{:08X}.cell", target.0), cell);
                     }
                 }
                 vm.teleport_requests.push((Some(target), target_marker));
@@ -206,12 +263,41 @@ pub fn execute(
                     target, target_marker
                 );
                 if let Some(marker_id) = marker_id {
-                    for axis in &["x", "y", "z"] {
+                    // MoveTo と同じ正典ワーカー FUN_00528730: 位置 +
+                    // オフセット、角度・所属セルも対象に合わせる。
+                    let offsets = [
+                        if args.len() >= 2 {
+                            vm.eval_ast_expr(&args[1], subject)?
+                        } else {
+                            0.0
+                        },
+                        if args.len() >= 3 {
+                            vm.eval_ast_expr(&args[2], subject)?
+                        } else {
+                            0.0
+                        },
+                        if args.len() >= 4 {
+                            vm.eval_ast_expr(&args[3], subject)?
+                        } else {
+                            0.0
+                        },
+                    ];
+                    for (i, axis) in ["x", "y", "z"].iter().enumerate() {
                         let m_key = format!("{:08X}.pos.{}", marker_id.0, axis);
                         if let Some(&val) = vm.locals.get(&m_key) {
                             let t_key = format!("{:08X}.pos.{}", target.0, axis);
+                            vm.locals.insert(t_key, val + offsets[i]);
+                        }
+                    }
+                    for axis in &["x", "y", "z"] {
+                        let m_key = format!("{:08X}.angle.{}", marker_id.0, axis);
+                        if let Some(&val) = vm.locals.get(&m_key) {
+                            let t_key = format!("{:08X}.angle.{}", target.0, axis);
                             vm.locals.insert(t_key, val);
                         }
+                    }
+                    if let Some(&cell) = vm.locals.get(&format!("{:08X}.cell", marker_id.0)) {
+                        vm.locals.insert(format!("{:08X}.cell", target.0), cell);
                     }
                 }
                 vm.teleport_requests.push((Some(target), target_marker));
@@ -256,6 +342,35 @@ pub fn execute(
                     .copied()
                     .unwrap_or(0.0);
 
+                // 正典 FUN_0051e2f0 (idx 1) -> FUN_0050eb80 -> FUN_004edbf0
+                // (f3blk_004e0000_o2.cpp): 距離は 3 次元ユークリッド長
+                // (FUN_004e7e00 の delta.Length()) だが、所属セル/ワールド
+                // スペースが異なる場合は DAT_00dcdb90 = FLT_MAX
+                // (3.4028235e38, exe 実データで確認) を返す。旧実装は
+                // セル違いでも座標間距離を返していたため修正。
+                let cell1 = vm.locals.get(&format!("{:08X}.cell", target.0)).copied();
+                let cell2 = vm
+                    .locals
+                    .get(&format!("{:08X}.cell", other_ref.0))
+                    .copied();
+                if let (Some(c1), Some(c2)) = (cell1, cell2) {
+                    if c1 != c2 {
+                        return Ok(Some(f32::MAX));
+                    }
+                }
+                let ws1 = vm
+                    .locals
+                    .get(&format!("{:08X}.worldspace", target.0))
+                    .copied();
+                let ws2 = vm
+                    .locals
+                    .get(&format!("{:08X}.worldspace", other_ref.0))
+                    .copied();
+                if let (Some(w1), Some(w2)) = (ws1, ws2) {
+                    if w1 != w2 {
+                        return Ok(Some(f32::MAX));
+                    }
+                }
                 let dx = x1 - x2;
                 let dy = y1 - y2;
                 let dz = z1 - z2;
@@ -313,7 +428,11 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // Rotate [Axis] [Speed]
-        // 参照元: GECK: Rotate
+        // 正典 FUN_00522720 (idx 4, f3blk_00520000_o2.cpp): その場で
+        // 角度 += speed * FUN_00dc2df0 * DAT_01090bac とし [0, 360) 相当へ
+        // 正規化して即時反映する。旧実装は速度を保存するだけで角度が
+        // 変わらなかった。係数 FUN_00dc2df0 / DAT_01090bac (時間係数) の
+        // 実体は未同定のため、角度反映は未同定・シーム (値は発明しない)。
         "rotate" => {
             if args.len() >= 2 {
                 let axis = match &args[0] {
@@ -331,7 +450,11 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FastTravel [MarkerRef]
-        // 参照元: GECK: FastTravel
+        // 注意: 正典の ScriptFunction テーブルに "FastTravel" は存在しない
+        // (あるのは EnableFastTravel idx 273)。ファストトラベル自体は
+        // ゲーム側の移動処理で、敵対者近接・発見済み等の制限文字列
+        // (sNoFastTravel* 群) が exe にある。この分岐は未同定・シーム
+        // として存置する。
         "fasttravel" => {
             if !args.is_empty() {
                 let marker_ref = get_form_id(&args[0])?;
@@ -396,6 +519,9 @@ pub fn execute(
             Ok(Some(val))
         }
         // FUN_IsMoving = 25
+        // 正典 FUN_0052d860 -> FUN_00513100: 戻り値は真偽ではなく移動
+        // 状態フラグ (FUN_006f58b0 & 15) の優先変換で 0〜4 を返す。
+        // VM には移動状態が無いため未接続シーム (保存値/既定 0)。
         // 参照元: references/openmw/components/esm4/script.hpp:80 (FUN_IsMoving = 25)
         "ismoving" => {
             let key = format!("{:08X}.ismoving", target.0);
@@ -403,6 +529,9 @@ pub fn execute(
             Ok(Some(val))
         }
         // FUN_IsTurning = 26
+        // 正典 FUN_0052d8b0 -> FUN_00513170: フラグ & 0x10 で 1.0、
+        // & 0x20 で DAT_00db75d0 (実行時初期化値のため未同定) を返す。
+        // VM には移動状態が無いため未接続シーム (保存値/既定 0)。
         // 参照元: references/openmw/components/esm4/script.hpp:81 (FUN_IsTurning = 26)
         "isturning" => {
             let key = format!("{:08X}.isturning", target.0);
@@ -439,15 +568,24 @@ pub fn execute(
                     .get(&format!("{:08X}.cell", other_ref.0))
                     .copied()
                     .unwrap_or(0.0);
+                // 正典 FUN_00523370 (idx 27) -> FUN_00515850
+                // (f3blk_00500000_o2.cpp): 視線はカメラフラスタム判定と
+                // 物理レイキャスト (高さ 75%/50%/25% の 3 点) で判定する。
+                // 「同一セルなら 1」というこの代替は相違 (範囲外・要別
+                // レーン: 物理/描画状態が必要)。引数なしは正典では抽出
+                // 失敗のため、旧実装の既定 1.0 を 0.0 に修正した。
                 return Ok(Some(if c1 == c2 { 1.0 } else { 0.0 }));
             }
-            Ok(Some(1.0))
+            Ok(Some(0.0))
         }
         // FUN_GetWalkSpeed = 142
         // 参照元: references/openmw/components/esm4/script.hpp:154 (FUN_GetWalkSpeed = 142)
         "getwalkspeed" => {
+            // 正典 FUN_00528200 (idx 142) -> FUN_0050f1f0: アクターの
+            // 歩行速度 (FUN_006f5ad0) をそのまま返す。旧実装の既定 100.0
+            // は発明のため、未設定時はシームとして 0.0 に修正。
             let key = format!("{:08X}.walkspeed", target.0);
-            let val = vm.locals.get(&key).copied().unwrap_or(100.0);
+            let val = vm.locals.get(&key).copied().unwrap_or(0.0);
             Ok(Some(val))
         }
         // FUN_IsWaterObject = 304
@@ -498,19 +636,27 @@ pub fn execute(
                 let delta = vm.eval_ast_expr(&args[0], subject)?;
                 let key = format!("{:08X}.scale", target.0);
                 let cur = vm.locals.get(&key).copied().unwrap_or(1.0);
-                vm.locals.insert(key, cur + delta);
+                // 正典 FUN_005232c0 (idx 317): 新しいスケール =
+                // 現在値 (FUN_004e6d80) + 引数 を [DAT_00dbe1e0, DAT_00dbcbd0]
+                // = [0.5, 2.0] (exe 実データで確認) にクランプする。
+                // 旧実装はクランプが無かったため追加した。
+                vm.locals.insert(key, (cur + delta).clamp(0.5, 2.0));
             }
             Ok(Some(0.0))
         }
         // GetGroundHeight
-        // 参照元: GECK: GetGroundHeight
+        // 注意: 正典テーブルに "GetGroundHeight" は存在しない。未同定・
+        // シームとして存置 (現在位置 z を返す旧実装は発明)。
         "getgroundheight" => {
             let key = format!("{:08X}.pos.z", target.0);
             let val = vm.locals.get(&key).copied().unwrap_or(0.0);
             Ok(Some(val))
         }
         // Look / LookAt [TargetRef]
-        // 参照元: GECK: Look, LookAt
+        // 正典は Look (idx 92, FUN_005267b0, 引数 [ObjectReferenceID]
+        // [Integer (任意)]) のみで、"LookAt" という名前はテーブルに無い。
+        // 第2引数が 0/省略なら対象を注視リストから外しプロセスへ追加、
+        // 非0なら座標注視にする分岐がある (VM 内では未再現・範囲外)。
         "look" | "lookat" => {
             if !args.is_empty() {
                 let other_ref = get_form_id(&args[0])?;
@@ -538,7 +684,8 @@ pub fn execute(
             Ok(Some(val))
         }
         // ResetFallPosition
-        // 参照元: GECK: ResetFallPosition
+        // 注意: 正典テーブルに "ResetFallPosition" は存在しない (あるのは
+        // ResetFallDamageTimer idx 308)。未同定・シームとして存置。
         "resetfallposition" => {
             println!("[Script] ResetFallPosition: Target {:?}", target);
             Ok(Some(0.0))

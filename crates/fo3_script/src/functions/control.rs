@@ -37,18 +37,44 @@ pub fn execute(
             println!("[Script] EnablePlayerControls applied");
             Ok(Some(0.0))
         }
-        // FUN_GetPlayerControlsDisabled = 98
+        // GetPlayerControlsDisabled (ScriptFunction テーブル idx 98,
+        // 実行ハンドラ FUN_00527a30 → 本体 FUN_00510c60):
+        // 正典は Disable/Enable と同じ 7 個の任意引数 (省略時は全て 1) から
+        // カテゴリマスクを作り、無効化ビット (disabledControls) とマスクの
+        // 積が非 0 なら 1.0 を返す = 「指定カテゴリのいずれかが無効なら 1」。
+        // 引数→カテゴリの対応は FUN_00527950 のフラグ構築と同じ
+        // (1:Movement, 2:Pipboy, 3:Fighting, 4:POV, 5:Looking, 6:Sneaking, 7:Menu)。
+        // 旧実装は引数を無視し「全カテゴリ無効か」だけを見ていたため、
+        // 例えば Looking だけを調べる呼出で他カテゴリの状態を返していた。
         "getplayercontrolsdisabled" => {
-            let disabled = !vm.player_controls_enabled;
-            Ok(Some(if disabled { 1.0 } else { 0.0 }))
+            let values = eval_control_args(vm, args)?;
+            let categories = [
+                vm.player_controls.movement,
+                vm.player_controls.pipboy,
+                vm.player_controls.fight,
+                vm.player_controls.pov,
+                vm.player_controls.looking,
+                vm.player_controls.sneaking,
+                vm.player_controls.menu,
+            ];
+            let mut any_disabled = false;
+            for i in 0..7 {
+                let selected = values.get(i).copied().unwrap_or(1.0) != 0.0;
+                if selected && !categories[i] {
+                    any_disabled = true;
+                }
+            }
+            Ok(Some(if any_disabled { 1.0 } else { 0.0 }))
         }
-        // SetInCharGen [0/1]
+        // SetInChargen (idx 231, 実行ハンドラ FUN_005255a0):
+        // 引数は必須の Integer (ParamInfo 0xF51658, optional=0)。
+        // 正典は引数値の真偽でプレイヤーの chargen 状態 (FUN_0076cc00) を設定する。
+        // 引数なしは ExtractParameters 失敗で何も起きないため、
+        // 旧実装の「引数なしなら true」は発明として削除した。
         "setinchargen" => {
             if !args.is_empty() {
                 let flag = vm.eval_ast_expr(&args[0], None)? != 0.0;
                 vm.in_chargen = flag;
-            } else {
-                vm.in_chargen = true;
             }
             Ok(Some(0.0))
         }
@@ -63,74 +89,86 @@ pub fn execute(
             vm.chargen_menu_active = true;
             Ok(Some(0.0))
         }
-        // ShowBarterMenu
+        // ShowBarterMenu (idx 371, 実行ハンドラ FUN_0052a230):
+        // 正典は任意引数 (Integer) を取り、subject がプレイヤー以外でアクター
+        // (または Talking Activator の話者) なら FUN_00619b10(actor, value) で
+        // その相手との取引メニューを開く。
+        // 未同定・シーム: 現行は引数と subject を無視するメッセージ記録のみで、
+        // VM 側に取引メニューを開く受け口が無い (範囲外・要別レーン)。
         "showbartermenu" => {
             vm.show_messages.push("[BarterMenu]".to_string());
             Ok(Some(0.0))
         }
-        // ShowRepairMenu
+        // ShowRepairMenu (idx 378, 実行ハンドラ FUN_0052ca00):
+        // 正典は subject が条件を満たせば FUN_00619a40(subject) で修理メニューを開く。
+        // 未同定・シーム: 現行はメッセージ記録のみ (VM に修理メニューの受け口が無い)。
         "showrepairmenu" => {
             vm.show_messages.push("[RepairMenu]".to_string());
             Ok(Some(0.0))
         }
-        // ShowWarning [Text]
+        // ShowWarning (idx 441, 実行ハンドラ FUN_0053d430):
+        // 引数は必須の String (ParamInfo 0xF51550)。正典は文字列を受けて
+        // 警告表示処理 FUN_0053a370 へ渡す。文字列リテラルも対象に含めた
+        // (旧実装は Variable のみで、リテラル指定時に無言で消えていた)。
         "showwarning" => {
             if !args.is_empty() {
-                if let Expr::Variable(ref s) = args[0] {
-                    vm.show_messages.push(format!("[Warning] {}", s));
+                match &args[0] {
+                    Expr::Variable(s) | Expr::String(s) => {
+                        vm.show_messages.push(format!("[Warning] {}", s));
+                    }
+                    _ => {}
                 }
             }
             Ok(Some(0.0))
         }
-        // FUN_IsPCSleeping = 175
-        // 参照元: references/openmw/components/esm4/script.hpp:108
-        // プレイヤーが睡眠中かどうか判定する (1.0 = 睡眠中, 0.0 = 起床中)
+        // IsPCSleeping (idx 175, 実行ハンドラ 0x00528d20 → 本体 FUN_00511d40):
+        // 本体はプレイヤーオブジェクトの睡眠状態フィールドを見て 1.0/0.0 を返す。
+        // 未同定・シーム: 現行のデータ源は VM locals の "player_sleeping" キーで、
+        // エンジン側からこのキーを書く経路が無いため実質常時 0.0 (範囲外・要別レーン)。
         "ispcsleeping" => {
             let sleeping = vm.locals.get("player_sleeping").copied().unwrap_or(0.0) != 0.0;
             Ok(Some(if sleeping { 1.0 } else { 0.0 }))
         }
         // DisableVanityMode
-        // 参照元: GECK Wiki `DisableVanityMode`
-        // 放置時の三人称自動カメラ回転（バニティモード）を無効化する
+        // 非正典・シーム: ScriptFunction テーブル (exe 0xF54B78, 568 件) に
+        // DisableVanityMode は存在しない (未同定シーム、GECK Wiki 由来の移植側追加)。
         "disablevanitymode" => {
             vm.player_controls.cam_switch = false;
             println!("[Script] DisableVanityMode applied");
             Ok(Some(0.0))
         }
         // EnableVanityMode
-        // 参照元: GECK Wiki `EnableVanityMode`
-        // バニティモードを再度有効化する
+        // 非正典・シーム: DisableVanityMode と同じく正典テーブルに存在しない。
         "enablevanitymode" => {
             vm.player_controls.cam_switch = true;
             println!("[Script] EnableVanityMode applied");
             Ok(Some(0.0))
         }
-        // FUN_IsPC1stPerson = 392
-        // 参照元: references/openmw/components/esm4/script.hpp:248
-        // プレイヤーが一人称視点かどうか判定する (1.0 = 一人称, 0.0 = 三人称)
+        // IsPC1stPerson (idx 392, 実行ハンドラ 0x0052cdd0 → 本体 FUN_00512ec0):
+        // 本体はプレイヤーの一人称状態フィールドが偽なら 1.0 を返す。
+        // 現行は VM locals "player_1st_person" をデータ源とするモデルで、
+        // 下記 ForceFirstPerson 等の非正典分岐と対で自己完結している (シーム)。
         "ispc1stperson" => {
             let first_person = vm.locals.get("player_1st_person").copied().unwrap_or(1.0);
             Ok(Some(first_person))
         }
         // ForceFirstPerson
-        // 参照元: GECK Wiki `ForceFirstPerson`
-        // カメラを一人称視点に強制切り替えする
+        // 非正典・シーム: ScriptFunction テーブルに ForceFirstPerson は存在しない
+        // (未同定シーム、GECK Wiki 由来の移植側追加)。
         "forcefirstperson" => {
             vm.locals.insert("player_1st_person".into(), 1.0);
             println!("[Script] ForceFirstPerson applied");
             Ok(Some(0.0))
         }
         // ForceThirdPerson
-        // 参照元: GECK Wiki `ForceThirdPerson`
-        // カメラを三人称視点に強制切り替えする
+        // 非正典・シーム: ForceFirstPerson と同じく正典テーブルに存在しない。
         "forcethirdperson" => {
             vm.locals.insert("player_1st_person".into(), 0.0);
             println!("[Script] ForceThirdPerson applied");
             Ok(Some(0.0))
         }
         // ToggleCamera
-        // 参照元: GECK Wiki `ToggleCamera`
-        // 一人称視点と三人称視点をトグル切り替えする
+        // 非正典・シーム: ScriptFunction テーブルに ToggleCamera は存在しない。
         "togglecamera" => {
             let cur = vm.locals.get("player_1st_person").copied().unwrap_or(1.0);
             let next = if cur == 1.0 { 0.0 } else { 1.0 };
@@ -139,8 +177,9 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // TFC / ToggleFreeCamera
-        // 参照元: GECK Wiki `TFC`
-        // フリーカメラモードのトグル切り替え
+        // 非正典・シーム (スクリプト関数として): ScriptFunction テーブルに TFC は
+        // 存在しない。フリーカメラは正典ではコンソール側の機能であり、
+        // スクリプトからは呼べない (未同定シーム)。
         "tfc" | "con_tfc" => {
             let cur = vm.locals.get("free_camera_enabled").copied().unwrap_or(0.0);
             let next = if cur == 1.0 { 0.0 } else { 1.0 };
@@ -148,16 +187,19 @@ pub fn execute(
             println!("[Script] TFC applied: FreeCamera = {}", next);
             Ok(Some(0.0))
         }
-        // FUN_GetVATSMode = 224
-        // 参照元: references/openmw/components/esm4/script.hpp:160
-        // 現在のVATSモード状態を取得する (0 = なし, 1 = モード中など)
+        // GetVATSMode (idx 224, 実行ハンドラ 0x00529f50 → 本体 FUN_005122d0):
+        // 本体は大域値 DAT_0108d0a0 (VATS モード) をそのまま返す。
+        // 未同定・シーム: 現行のデータ源は VM locals "vats_mode" キーで、
+        // エンジン側から書く経路が無いため実質常時 0.0 (範囲外・要別レーン)。
         "getvatsmode" => {
             let vats = vm.locals.get("vats_mode").copied().unwrap_or(0.0);
             Ok(Some(vats))
         }
-        // FUN_GetPCMiscStat = 312
-        // 参照元: references/openmw/components/esm4/script.hpp:179
-        // プレイヤーの各種実績・統計値を取得する
+        // GetPCMiscStat (idx 312, 実行ハンドラ FUN_0052b700 → 本体 FUN_005127a0):
+        // 引数は Miscellaneous Stat (ParamInfo 0xF52348, 型 41) で、本体は統計
+        // テーブル DAT_0106f2f8[index] のカウンタ値を返す。
+        // 未同定・シーム: 現行は引数を数値として locals の "pcmiscstat_N" を引く
+        // モデルで、実統計テーブルと接続していない (範囲外・要別レーン)。
         "getpcmiscstat" => {
             if !args.is_empty() {
                 let stat_val = vm.eval_ast_expr(&args[0], _subject)?;
@@ -194,13 +236,18 @@ pub fn execute(
             println!("[Script] ShowSpecialBookMenu requested");
             Ok(Some(0.0))
         }
-        // FUN_WhichServiceMenu = 323
-        // 参照元: references/openmw/components/esm4/script.hpp:184
-        // 現在開かれているサービスメニューの種類を取得する (0 = なし)
-        "whichservicemenu" => Ok(Some(0.0)),
-        // FUN_IsPlayerGrabbedRef = 464
-        // 参照元: references/openmw/components/esm4/script.hpp:276
-        // オブジェクトが現在プレイヤーによって掴まれている (Zキー把持) か判定する
+        // WhichServiceMenu (idx 323, 実行ハンドラ 0x0052b8c0 → 本体 FUN_005129e0):
+        // 本体は *result = DAT_00f6a358 (現在開いているサービスメニューの ID) を返す。
+        // その大域変数の exe 内初期値は -1 (メニュー無し)。
+        // 旧実装の常時 0.0 は正典と相違 (0 は有効なメニュー種別側の値域)。
+        // 未同定・シーム: VM にはサービスメニューの開閉状態が無いため、
+        // 到達可能な唯一の状態である「メニュー無し」= -1.0 を返す。
+        "whichservicemenu" => Ok(Some(-1.0)),
+        // IsPlayerGrabbedRef (idx 464, 実行ハンドラ FUN_0052ec30 → 本体 FUN_00513840):
+        // 本体は引数の参照がプレイヤーの把持中参照 (プレイヤー +0x598) と
+        // 一致すれば 1.0 を返す。引数必須のコマンドである。
+        // 未同定・シーム: 現行は引数を無視して常時 0.0。VM に把持状態が無い
+        // (範囲外・要別レーン)。
         "isplayergrabbedref" => Ok(Some(0.0)),
         _ => Ok(None),
     }
@@ -278,11 +325,57 @@ mod tests {
         );
         assert_eq!(
             execute("whichservicemenu", &[], None, &mut vm).unwrap(),
-            Some(0.0)
+            Some(-1.0)
         );
         assert_eq!(
             execute("isplayergrabbedref", &[], None, &mut vm).unwrap(),
             Some(0.0)
+        );
+    }
+
+    /// GetPlayerControlsDisabled の正典マスク意味論 (FUN_00527a30 → FUN_00510c60):
+    /// 引数で選んだカテゴリのいずれかが無効なら 1、引数省略時は全カテゴリ対象。
+    #[test]
+    fn test_get_player_controls_disabled_mask() {
+        let mut vm = ScriptVm::new();
+        let n = Expr::Number;
+        // Looking だけを無効化 (他は全て有効)
+        vm.player_controls.looking = false;
+        // 引数なし (全カテゴリ対象): 無効なものがあるので 1
+        assert_eq!(
+            execute("getplayercontrolsdisabled", &[], None, &mut vm).unwrap(),
+            Some(1.0)
+        );
+        // Movement のみ対象 (第1引数だけ 1、他は 0): Movement は有効なので 0
+        assert_eq!(
+            execute(
+                "getplayercontrolsdisabled",
+                &[n(1.0), n(0.0), n(0.0), n(0.0), n(0.0), n(0.0), n(0.0)],
+                None,
+                &mut vm
+            )
+            .unwrap(),
+            Some(0.0)
+        );
+        // Looking のみ対象 (第5引数だけ 1): 無効なので 1
+        assert_eq!(
+            execute(
+                "getplayercontrolsdisabled",
+                &[n(0.0), n(0.0), n(0.0), n(0.0), n(1.0), n(0.0), n(0.0)],
+                None,
+                &mut vm
+            )
+            .unwrap(),
+            Some(1.0)
+        );
+        // SetInChargen は引数なしでは何も変えない (FUN_005255a0, 引数必須)
+        let mut vm2 = ScriptVm::new();
+        execute("setinchargen", &[], None, &mut vm2).unwrap();
+        assert!(!vm2.in_chargen);
+        // WhichServiceMenu はメニュー無しで -1 (FUN_005129e0)
+        assert_eq!(
+            execute("whichservicemenu", &[], None, &mut vm2).unwrap(),
+            Some(-1.0)
         );
     }
 

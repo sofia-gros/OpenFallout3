@@ -11,6 +11,12 @@ use rapier3d::na::{Isometry3, Point3, Quaternion, Translation3, UnitQuaternion};
 use rapier3d::prelude::*;
 
 /// NIF コリジョン形状を Rapier3D の SharedShape に変換する。
+///
+/// シーム (未同定): 寸法・半径への `.max(0.001)` クランプは Rapier が
+/// 零寸法形状を受け付けないための移植側ガードであり、原典 Havok 側の
+/// 対応値は同定できていない。原典は零寸法の bhk 形状をデータとして
+/// 保持しうるため、このクランプは原典ふるまいとは一致しない
+/// (2026-12-14 再調査でシーム登録)。
 pub fn collision_shape_to_rapier(shape: &CollisionShape) -> Option<SharedShape> {
     match shape {
         CollisionShape::Box {
@@ -187,8 +193,12 @@ pub fn rigid_body_data_to_rapier(
 ) -> Option<(RigidBodyBuilder, ColliderBuilder)> {
     let shape = collision_shape_to_rapier(&rb.shape)?;
 
-    // 剛体の種別（質量 0 は Static、正の値は Dynamic）
-    let rb_builder = if rb.mass <= 0.0001 {
+    // 剛体の種別（質量 0 は Static、正の値は Dynamic）。
+    // 根拠: 転写層 bhk_rigid.rs のロード後修正 (apply_rigid_body_post_load_fixups)
+    // は質量がちょうど 0.0 の剛体のモーション種別を 7 (FIXED) へ強制する。
+    // 旧実装の 0.0001 閾値は原典にない近似だったため 0.0 へ修正した
+    // (2026-12-14 再調査)。
+    let rb_builder = if rb.mass <= 0.0 {
         RigidBodyBuilder::fixed()
     } else {
         RigidBodyBuilder::dynamic()

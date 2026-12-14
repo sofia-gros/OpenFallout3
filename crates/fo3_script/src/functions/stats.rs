@@ -1,5 +1,10 @@
 //! # ステータス・ActorValue (能力値) 関連スクリプト関数
-//! 参照元: references/openmw/components/esm4/script.hpp:77, 277, 431, 495
+//! 参照元 (再調査 2026-12-14): 正典 Fallout3.exe の ScriptFunction 表
+//! (@0xF54B78, stride 0x28) と f3_decomp のハンドラ/worker 本体。
+//! 旧参照元 (OpenMW script.hpp) は番号の相互確認のみで、挙動の根拠は
+//! 各アームの正典ハンドラ (FUN_0052xxxx / worker FUN_0050xxxx) に置く。
+//! なお GetActorValue 系の既定値 50.0 は正典に無い仮値であり、実 AV
+//! データ (AVIF/ベース値) の接続は範囲外・要別レーン (下記アーム参照)。
 
 use crate::parser::Expr;
 use crate::vm::{ScriptError, ScriptVm};
@@ -23,7 +28,12 @@ pub fn execute(
 
     match cmd {
         // FUN_GetActorValue = 14
-        // GetActorValue [ActorValueName/ID]
+        // 正典: ハンドラ FUN_00521760@0x00521760 [Actor Value:type5:必須]
+        // → worker FUN_0050ef90 はアクターの実 AV 値 (ベース参照時は
+        // flags>>11 でベース側 values) を返す。GetAV という短縮名は
+        // 正典表に無い。
+        // 未同定・シーム (値の出所): 実 AV データ未接続のため locals の
+        // 既定値 50.0 は仮値 (範囲外・要別レーン)。
         "getactorvalue" | "getav" => {
             if !args.is_empty() {
                 let av_name = match &args[0] {
@@ -52,6 +62,11 @@ pub fn execute(
             Ok(Some(50.0))
         }
         // FUN_GetPermanentActorValue = 495
+        // 正典: ハンドラ FUN_005217c0@0x005217c0 → worker FUN_0050f0a0 は
+        // 永続値 (GetPerm 系) を読む。GetBaseActorValue の worker
+        // FUN_0050f020 とは別の値であり、本アームが baseav キーをそのまま
+        // 読んでいたのは相違。permav キーを優先し、未設定時のみ baseav へ
+        // 落とす (conditions.rs の permanent→base フォールバックと同じ)。
         "getpermanentactorvalue" | "getpermav" => {
             if !args.is_empty() {
                 let av_name = match &args[0] {
@@ -59,6 +74,10 @@ pub fn execute(
                     Expr::Number(n) => format!("av_{}", *n as u32),
                     _ => "unknown".to_string(),
                 };
+                let perm_key = format!("{:08X}.permav.{}", target.0, av_name);
+                if let Some(v) = vm.locals.get(&perm_key).copied() {
+                    return Ok(Some(v));
+                }
                 let key = format!("{:08X}.baseav.{}", target.0, av_name);
                 let val = vm.locals.get(&key).copied().unwrap_or(50.0);
                 return Ok(Some(val));
@@ -118,10 +137,14 @@ pub fn execute(
                     Expr::Number(n) => format!("av_{}", *n as u32),
                     _ => "unknown".to_string(),
                 };
+                // 正典: ハンドラ FUN_00521ce0@0x00521ce0 は value を
+                // -fabs(value) にして worker (V3a8) へ渡す (AV フラグ
+                // bit9 の場合のみ符号を残す)。負の引数でも回復しない。
+                // Health (av=0x10) の特殊経路は未同定・シーム。
                 let dmg = vm.eval_ast_expr(&args[1], subject)?;
                 let key = format!("{:08X}.av.{}", target.0, av_name);
                 let current = vm.locals.get(&key).copied().unwrap_or(50.0);
-                vm.locals.insert(key, (current - dmg).max(0.0));
+                vm.locals.insert(key, (current - dmg.abs()).max(0.0));
             }
             Ok(Some(0.0))
         }
@@ -133,16 +156,24 @@ pub fn execute(
                     Expr::Number(n) => format!("av_{}", *n as u32),
                     _ => "unknown".to_string(),
                 };
+                // 正典: ハンドラ FUN_00521e30@0x00521e30 は amount を
+                // fabs(value) にして (AV の Negative フラグ時のみ -value)
+                // FUN_006f6120 でダメージ分を回復する。負の引数でも
+                // 減らないよう abs を取る。回復上限は未ダメージ値 = base。
                 let amount = vm.eval_ast_expr(&args[1], subject)?;
                 let key = format!("{:08X}.av.{}", target.0, av_name);
                 let base_key = format!("{:08X}.baseav.{}", target.0, av_name);
                 let current = vm.locals.get(&key).copied().unwrap_or(50.0);
                 let max_val = vm.locals.get(&base_key).copied().unwrap_or(50.0);
-                vm.locals.insert(key, (current + amount).min(max_val));
+                vm.locals.insert(key, (current + amount.abs()).min(max_val));
             }
             Ok(Some(0.0))
         }
         // FUN_GetHealthPercentage = 431
+        // 正典: ハンドラ FUN_005221a0@0x005221a0 → worker FUN_0050f190 は
+        // アクターの FUN_006f65e0() (現在/最大ヘルスの割合) を返す。
+        // 本 VM では AV locals の health/base 比で近似する
+        // (実ヘルスデータの接続は範囲外・要別レーン)。
         "gethealthpercentage" => {
             let key = format!("{:08X}.av.health", target.0);
             let base_key = format!("{:08X}.baseav.health", target.0);
@@ -154,6 +185,9 @@ pub fn execute(
             Ok(Some(cur / max_val))
         }
         // FUN_GetFatiguePercentage = 128
+        // 正典: ハンドラ FUN_00522180@0x00522180 → worker FUN_0050f130 は
+        // FUN_006f6590() の割合を返す。本 VM では AV locals 比で近似する
+        // (実データの接続は範囲外・要別レーン)。
         "getfatiguepercentage" => {
             let key = format!("{:08X}.av.fatigue", target.0);
             let base_key = format!("{:08X}.baseav.fatigue", target.0);
@@ -167,12 +201,17 @@ pub fn execute(
         // FUN_GetLevel = 80
         // アクターのレベル取得
         "getlevel" => {
+            // 正典 worker FUN_00510ab0 は結果を 0.0 で初期化する。
+            // 既定 1.0 は actor.rs 側 (dispatch 優先) と合わせて廃止。
             let key = format!("{:08X}.level", target.0);
-            let val = vm.locals.get(&key).copied().unwrap_or(1.0);
+            let val = vm.locals.get(&key).copied().unwrap_or(0.0);
             Ok(Some(val))
         }
-        // SetLevel [Level]
-        // アクターのレベル設定
+        // SetLevel (index 307)
+        // 正典: ハンドラ FUN_0052abc0@0x0052abc0 は引数 4 個
+        // [Level:必須, UseCalc:任意, iMin:任意, iMax:任意] を取り、
+        // ベースフォームのレベルデータを書き換える (プレイヤーは別経路)。
+        // 本 VM では第 1 引数のみ locals に書く (残りは未同定・シーム)。
         "setlevel" => {
             if !args.is_empty() {
                 let level = vm.eval_ast_expr(&args[0], subject)?;
@@ -182,8 +221,8 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // ModPCLevel [Delta]
-        // プレイヤーのレベルを加算
+        // ModPCLevel: 正典 ScriptFunction 表 (FO3) に ModPCLevel は無い
+        // (レベル操作は AdvancePCLevel = 213 のみ)。未同定・シーム。
         "modpclevel" => {
             let delta = if !args.is_empty() {
                 vm.eval_ast_expr(&args[0], subject)?
@@ -196,17 +235,22 @@ pub fn execute(
             println!("[Script] ModPCLevel: Target {:?}, Delta: {}", target, delta);
             Ok(Some(0.0))
         }
-        // AdvLevel
-        // レベルを1上昇させる
-        "advlevel" => {
-            let key = format!("{:08X}.level", target.0);
+        // AdvancePCLevel (index 213、正典名。正典表に AdvLevel は無い)
+        // 正典: ハンドラ FUN_00529e00@0x00529e00 はプレイヤー
+        // (DAT_0107a104) のレベルデータを現在レベル+1 に設定し
+        // FUN_0061a080 を呼ぶ。対象参照ではなく常にプレイヤー。
+        "advlevel" | "advancepclevel" => {
+            let player = FormId(0x14);
+            let key = format!("{:08X}.level", player.0);
             let cur = vm.locals.get(&key).copied().unwrap_or(1.0);
             vm.locals.insert(key, cur + 1.0);
-            println!("[Script] AdvLevel: Target {:?}", target);
+            println!("[Script] AdvLevel: Target {:?}", player);
             Ok(Some(0.0))
         }
-        // GetActorValueInfo / GetAVInfo [ActorValue]
-        // 能力値の情報を取得
+        // GetActorValueInfo / GetAVInfo: 正典ではスクリプト関数ではなく
+        // コンソールコマンド (ハンドラ FUN_00521820@0x00521820、コンソール
+        // 表 id 434) で、AV の内訳を印字するだけで戻り値は書かない。
+        // 未同定・シーム (スクリプト関数としての対応物なし)。
         "getactorvalueinfo" | "getavinfo" => {
             if !args.is_empty() {
                 let av_name = match &args[0] {
@@ -220,7 +264,8 @@ pub fn execute(
             }
             Ok(Some(50.0))
         }
-        // DamageActorValueInfo / DamageAVInfo [ActorValue] [Delta]
+        // DamageActorValueInfo / DamageAVInfo: 正典表 (スクリプト/
+        // コンソール双方) に存在しない。未同定・シーム。
         "damageactorvalueinfo" | "damageavinfo" => {
             if args.len() >= 2 {
                 let av_name = match &args[0] {
@@ -235,7 +280,8 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // RestoreActorValueInfo / RestoreAVInfo [ActorValue] [Delta]
+        // RestoreActorValueInfo / RestoreAVInfo: 正典表に存在しない。
+        // 未同定・シーム。
         "restoreactorvalueinfo" | "restoreavinfo" => {
             if args.len() >= 2 {
                 let av_name = match &args[0] {
@@ -253,14 +299,19 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetBarterGold = 264
-        // 取引所持ゴールドを取得
+        // 正典: ハンドラ FUN_0052aba0@0x0052aba0 → worker FUN_00512600 は
+        // アクターの場合のみベースの取引ゴールド (FUN_006f57f0) を書き、
+        // それ以外は結果を書かない (= 0)。既定値 100.0 は正典に無いため
+        // 0.0 に直す (実ベースデータの接続は範囲外・要別レーン)。
         "getbartergold" => {
             let key = format!("{:08X}.bartergold", target.0);
-            let val = vm.locals.get(&key).copied().unwrap_or(100.0);
+            let val = vm.locals.get(&key).copied().unwrap_or(0.0);
             Ok(Some(val))
         }
-        // SetBarterGold [Amount]
-        // 取引所持ゴールドを設定
+        // SetBarterGold (index 263)
+        // 正典: ハンドラ FUN_0052aae0@0x0052aae0 はベースが TESNPC の
+        // 場合のみ、そのベースデータへ値を書く (FUN_0044f8e0)。
+        // 本 VM では locals に書く近似 (ベース接続は範囲外・要別レーン)。
         "setbartergold" => {
             if !args.is_empty() {
                 let gold = vm.eval_ast_expr(&args[0], subject)?;
@@ -269,26 +320,28 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // ModBarterGold [Delta]
-        // 取引所持ゴールドを加算
+        // ModBarterGold (index 262)
+        // 正典: ハンドラ FUN_0052aa40@0x0052aa40 は引数を抽出するだけで
+        // 値を一切使わず、ゴールドを変更しない (デバッグ印字のみ)。
+        // 加算していたのは相違のため、正典どおり変更しない。
         "modbartergold" => {
             if !args.is_empty() {
-                let delta = vm.eval_ast_expr(&args[0], subject)?;
-                let key = format!("{:08X}.bartergold", target.0);
-                let cur = vm.locals.get(&key).copied().unwrap_or(100.0);
-                vm.locals.insert(key, cur + delta);
+                let _delta = vm.eval_ast_expr(&args[0], subject)?;
             }
             Ok(Some(0.0))
         }
         // FUN_GetRadiationLevel = 503
-        // 放射線被曝量 (rads) を取得
+        // 正典: ハンドラ FUN_0052f6c0@0x0052f6c0 → worker FUN_00513c30 は
+        // プロセスの 3 値 (GetValue760+750+758) の合計を返す。
+        // 本 VM では locals の rads で近似 (実プロセス接続は範囲外)。
         "getradiationlevel" => {
             let key = format!("{:08X}.rads", target.0);
             let val = vm.locals.get(&key).copied().unwrap_or(0.0);
             Ok(Some(val))
         }
-        // DamageRadiation / DamageRad [Delta]
-        // 放射線被曝量を加算
+        // DamageRadiation / DamageRad: 正典 ScriptFunction 表に
+        // 放射線を増減するスクリプト関数は無い (あるのは
+        // GetRadiationLevel = 503 のみ)。未同定・シーム。
         "damagerad" | "damageradiation" => {
             if !args.is_empty() {
                 let delta = vm.eval_ast_expr(&args[0], subject)?;
@@ -298,8 +351,7 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // RestoreRadiation / RestoreRad [Delta]
-        // 放射線被曝量を回復（減算）
+        // RestoreRadiation / RestoreRad: 正典表に無い。未同定・シーム。
         "restorerad" | "restoreradiation" => {
             if !args.is_empty() {
                 let delta = vm.eval_ast_expr(&args[0], subject)?;
@@ -310,21 +362,29 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetWeaponHealthPerc = 500
-        // 装備武器の耐久度割合 (0.0〜1.0) を取得
+        // 正典: ハンドラ FUN_0052f970@0x0052f970 → worker FUN_00513d60 は
+        // 装備武器が無い場合に 100.0 を返す (割合は百分率スケール)。
+        // 本 VM の locals 既定 1.0 はスケール・出所とも未同定・シーム。
         "getweaponhealthperc" => {
             let key = format!("{:08X}.weaponhealthperc", target.0);
             let val = vm.locals.get(&key).copied().unwrap_or(1.0);
             Ok(Some(val))
         }
         // FUN_GetArmorRatingUpperBody = 274
-        // 上半身防護値 (Damage Resistance) を取得
+        // 正典: ハンドラ FUN_0052b090@0x0052b090 → worker FUN_005126f0 は
+        // 上半身装備 (種別 2) の有無で 1.0 または DAT_00db75d0 を返す
+        // 二値的な値であり、DR の数値ではない。本 VM の locals 値は
+        // 未同定・シーム。
         "getarmorratingupperbody" => {
             let key = format!("{:08X}.armordr", target.0);
             let val = vm.locals.get(&key).copied().unwrap_or(0.0);
             Ok(Some(val))
         }
         // FUN_GetThreatRatio = 478
-        // 敵味方の脅威比率を取得
+        // 正典: ハンドラ FUN_0052ef70@0x0052ef70 [Actor:type6:必須] →
+        // worker FUN_005138d0 が実脅威比率を計算する。
+        // 未同定・シーム: 戦闘 AI データ未接続 (範囲外・要別レーン)、
+        // 現行の 1.0 固定は仮値。
         "getthreatratio" => {
             if !args.is_empty() {
                 let _target_ref = get_form_id(&args[0])?;
@@ -332,42 +392,54 @@ pub fn execute(
             Ok(Some(1.0))
         }
         // FUN_GetXPForNextLevel = 533
-        // 次のレベルに必要な総経験値を取得
+        // 正典: ハンドラ FUN_00526000@0x00526000 → worker FUN_00514260 は
+        // 「次のレベルの累積 XP しきい値 FUN_005850f0(level+1) − 現在 XP」
+        // を返し、最大レベル (DAT_00f62304) 以上では 0 を返す。
+        // しきい値は GMST 由来定数 DAT_00f62310 / DAT_00f6231c で決まるが
+        // その実値は本調査で未同定のため、level*1000 の発明式は置かず
+        // 未同定・シームとして locals の上書き値か 0.0 を返す。
         "getxpfornextlevel" => {
-            let key = format!("{:08X}.level", target.0);
-            let lvl = vm.locals.get(&key).copied().unwrap_or(1.0);
-            // レベル * 1000 の簡易計算
-            Ok(Some(lvl * 1000.0))
+            let key = format!("{:08X}.xpfornextlevel", target.0);
+            let val = vm.locals.get(&key).copied().unwrap_or(0.0);
+            Ok(Some(val))
         }
-        // RewardXP [Amount]
-        // 経験値を付与
+        // RewardXP (index 375)
+        // 正典: ハンドラ FUN_0052c940@0x0052c940 は対象参照ではなく
+        // 常にプレイヤー (DAT_0107a104) の vtable[286] へ XP を渡す。
+        // subject のキーに書いていたのは相違のためプレイヤー固定に直す。
         "rewardxp" => {
             if !args.is_empty() {
                 let amount = vm.eval_ast_expr(&args[0], subject)?;
-                let key = format!("{:08X}.xp", target.0);
+                let player = FormId(0x14);
+                let key = format!("{:08X}.xp", player.0);
                 let cur = vm.locals.get(&key).copied().unwrap_or(0.0);
                 vm.locals.insert(key, cur + amount);
-                println!("[Script] RewardXP: Target {:?}, Amount: {}", target, amount);
+                println!("[Script] RewardXP: Target {:?}, Amount: {}", player, amount);
             }
             Ok(Some(0.0))
         }
         // FUN_GetPCMiscStat = 312
-        // 各種統計値を取得
+        // 正典: ハンドラ FUN_0052b700@0x0052b700
+        // [Miscellaneous Stat:type41:必須] → worker FUN_005127a0 は
+        // DAT_0106f2f8[index]->unk04 を返す。type41 引数は統計名であり、
+        // 数値以外を黙って 0 番に落としていたのは相違。名前は名前キーで引く。
         "getpcmiscstat" => {
-            let stat_idx = if !args.is_empty() {
+            let key = if !args.is_empty() {
                 match &args[0] {
-                    Expr::Number(n) => *n as u32,
-                    _ => 0,
+                    Expr::Number(n) => format!("miscstat.{}", *n as u32),
+                    Expr::Variable(v) => format!("miscstat.{}", v.to_ascii_lowercase()),
+                    _ => "miscstat.0".to_string(),
                 }
             } else {
-                0
+                "miscstat.0".to_string()
             };
-            let key = format!("miscstat.{}", stat_idx);
             let val = vm.globals.get(&key).copied().unwrap_or(0.0);
             Ok(Some(val))
         }
-        // ModPCMiscStat [StatIdx] [Delta]
-        // 各種統計値を加算
+        // ModPCMiscStat (index 311)
+        // 正典: ハンドラ FUN_0052b6a0@0x0052b6a0 → FUN_0048c3a0 は
+        // delta が 0 のとき何もせず、index が 0x1a (26) 以上のときも
+        // 何もしない。その 2 ガードを正典どおり入れる。
         "modpcmiscstat" => {
             if args.len() >= 2 {
                 let stat_idx = match &args[0] {
@@ -375,14 +447,17 @@ pub fn execute(
                     _ => 0,
                 };
                 let delta = vm.eval_ast_expr(&args[1], subject)?;
-                let key = format!("miscstat.{}", stat_idx);
-                let cur = vm.globals.get(&key).copied().unwrap_or(0.0);
-                vm.globals.insert(key, cur + delta);
+                if delta != 0.0 && stat_idx < 0x1a {
+                    let key = format!("miscstat.{}", stat_idx);
+                    let cur = vm.globals.get(&key).copied().unwrap_or(0.0);
+                    vm.globals.insert(key, cur + delta);
+                }
             }
             Ok(Some(0.0))
         }
-        // SetPCMiscStat [StatIdx] [Value]
-        // 各種統計値を設定
+        // SetPCMiscStat: 正典 ScriptFunction 表に SetPCMiscStat は無い
+        // (あるのは GetPCMiscStat = 312 と ModPCMiscStat = 311 のみ)。
+        // 未同定・シーム。
         "setpcmiscstat" => {
             if args.len() >= 2 {
                 let stat_idx = match &args[0] {
@@ -396,8 +471,10 @@ pub fn execute(
             Ok(Some(0.0))
         }
 
-        // FUN_GetReputation = 573
-        // 勢力評判を取得
+        // GetReputation 系 (573-575 とされる): 正典 Fallout3.exe の
+        // ScriptFunction 表に Reputation 系は存在しない (Fallout: New
+        // Vegas の機能)。番号 573-575 は FO3 表の別関数の番号であり、
+        // 本アーム群は未同定・シーム (FO3 では到達しない想定)。
         "getreputation" => {
             if !args.is_empty() {
                 let faction_id = get_form_id(&args[0])?;
@@ -466,10 +543,10 @@ mod tests {
         let mut vm = ScriptVm::new();
         let actor = FormId(0x1000);
 
-        // レベル操作のテスト
+        // レベル操作のテスト (未設定時は正典 worker の初期値 0.0)
         assert_eq!(
             execute("getlevel", &[], Some(actor), &mut vm).unwrap(),
-            Some(1.0)
+            Some(0.0)
         );
         execute("setlevel", &[Expr::Number(5.0)], Some(actor), &mut vm).unwrap();
         assert_eq!(
@@ -481,10 +558,15 @@ mod tests {
             execute("getlevel", &[], Some(actor), &mut vm).unwrap(),
             Some(7.0)
         );
+        // AdvancePCLevel は正典では常にプレイヤー対象 (FUN_00529e00)
         execute("advlevel", &[], Some(actor), &mut vm).unwrap();
         assert_eq!(
             execute("getlevel", &[], Some(actor), &mut vm).unwrap(),
-            Some(8.0)
+            Some(7.0)
+        );
+        assert_eq!(
+            execute("getlevel", &[], Some(FormId(0x14)), &mut vm).unwrap(),
+            Some(2.0)
         );
 
         // ActorValue情報の取得・ダメージ・回復
@@ -540,10 +622,10 @@ mod tests {
             Some(9.0)
         );
 
-        // 取引ゴールド
+        // 取引ゴールド (正典 FUN_00512600: 未設定時は結果を書かない = 0)
         assert_eq!(
             execute("getbartergold", &[], Some(actor), &mut vm).unwrap(),
-            Some(100.0)
+            Some(0.0)
         );
         execute(
             "setbartergold",
@@ -556,6 +638,7 @@ mod tests {
             execute("getbartergold", &[], Some(actor), &mut vm).unwrap(),
             Some(500.0)
         );
+        // ModBarterGold は正典 FUN_0052aa40 では値を変更しない
         execute(
             "modbartergold",
             &[Expr::Number(150.0)],
@@ -565,7 +648,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             execute("getbartergold", &[], Some(actor), &mut vm).unwrap(),
-            Some(650.0)
+            Some(500.0)
         );
 
         // 放射線
@@ -597,10 +680,12 @@ mod tests {
             execute("getthreatratio", &[], Some(actor), &mut vm).unwrap(),
             Some(1.0)
         );
+        // GetXPForNextLevel は未同定・シーム (GMST 定数未同定)。
+        // 発明式 level*1000 は廃止し、未設定時は 0.0。
         assert_eq!(
             execute("getxpfornextlevel", &[], Some(actor), &mut vm).unwrap(),
-            Some(8000.0)
-        ); // レベル8 * 1000
+            Some(0.0)
+        );
         execute("rewardxp", &[Expr::Number(250.0)], Some(actor), &mut vm).unwrap();
 
         // 統計値（MiscStat）

@@ -1,5 +1,15 @@
 //! # オブジェクト・ワールド状態関連スクリプト関数
 //! 参照元: references/openmw/components/esm4/script.hpp
+//!
+//! 再調査メモ (2026-12-14): 正典の関数表 (script.hpp の FunctionIndices) では
+//! 1 関数 = 1 実装が原則。本ファイルに重複していた以下のコマンドは、
+//! 状態保持する正規実装が movement.rs / ai_combat.rs / item.rs にあり、
+//! mod.rs のディスパッチ順 (state が先) のため本ファイルの定数スタブが
+//! 正規実装を横取りしていた。重複アームは削除済み:
+//! GetScale/SetScale, GetInCell, GetInWorldspace, GetInZone,
+//! GetIsInSameCell, IsInInterior (以上 movement.rs),
+//! GetUnconscious/SetUnconscious, GetRestrained/SetRestrained
+//! (以上 ai_combat.rs), DamageObject (item.rs)。
 
 use crate::parser::Expr;
 use crate::vm::{ScriptError, ScriptVm};
@@ -67,46 +77,61 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetLockLevel = 65
-        "getlocklevel" => {
-            // デフォルト 0 (Very Easy / 鍵なし)
-            Ok(Some(0.0))
-        }
+        // 未同定・シーム: 正典 (FUN 65) は対象参照のロックレベルを返すが、
+        // VM には ESM 由来のロックレベル保持が無く、定数 0 は根拠のない仮値。
+        // ロックデータの読込 (vm.rs / ESM 側) が別レーンで整うまで値を発明しない。
+        "getlocklevel" => Ok(Some(0.0)),
         // FUN_GetOpenState = 157 (1=Open, 2=Opening, 3=Closed, 4=Closing)
+        // 修正 (2026-12-14 再調査): 従来実装は「解錠済みなら Open」と開閉状態と
+        // 解錠状態を混同していた。正典では別プロパティ (FUN_GetLocked = 5 と
+        // FUN_GetOpenState = 157 は別関数)。開閉状態は専用キーで保持する。
+        // なお遷移中状態 2=Opening / 4=Closing は未同定・シーム (即時遷移のみ)。
         "getopenstate" => {
             if let Some(t) = subject {
-                if vm.is_unlocked(t) {
-                    return Ok(Some(1.0)); // Open
-                }
+                let key = format!("{:08X}.openstate", t.0);
+                let state = vm.locals.get(&key).copied().unwrap_or(3.0);
+                return Ok(Some(state));
             }
             Ok(Some(3.0)) // Closed
         }
         // SetOpenState [0=Close, 1=Open]
+        // 修正 (2026-12-14 再調査): 解錠集合ではなく開閉状態キーへ書く (上記参照)。
         "setopenstate" => {
             if !args.is_empty() {
                 let state = vm.eval_ast_expr(&args[0], subject)? as u32;
                 if let Some(t) = subject {
-                    if state == 1 {
-                        vm.unlocked_objects.insert(t);
-                    } else {
-                        vm.unlocked_objects.remove(&t);
-                    }
+                    let key = format!("{:08X}.openstate", t.0);
+                    vm.locals.insert(key, if state == 1 { 1.0 } else { 3.0 });
                 }
             }
             Ok(Some(0.0))
         }
-        // FUN_GetScale = 24
-        "getscale" => Ok(Some(1.0)),
-        // SetScale [Scale]
-        "setscale" => {
-            if !args.is_empty() {
-                let _scale = vm.eval_ast_expr(&args[0], subject)?;
+        // FUN_GetScale = 24 / SetScale は movement.rs が正規の実装を持つため
+        // ここには置かない (重複アーム削除の経緯はファイル冒頭コメント参照)。
+        // FUN_GetDestroyed = 203
+        // 修正 (2026-12-14 再調査): 従来は Get/Set とも無条件スタブだった。
+        // 正典には TESForm::SetDestroyed(bool) が存在する
+        // (f3_decomp/src/fallout_shared/tesscriptfunctions_o2_variant.cpp の
+        // TESForm 宣言)。破壊フラグは専用キーで保持し Get/Set を対にする。
+        "getdestroyed" => {
+            if let Some(t) = subject {
+                let key = format!("{:08X}.destroyed", t.0);
+                let val = vm.locals.get(&key).copied().unwrap_or(0.0);
+                return Ok(Some(val));
             }
             Ok(Some(0.0))
         }
-        // FUN_GetDestroyed = 203
-        "getdestroyed" => Ok(Some(0.0)),
         // SetDestroyed [1 or 0]
-        "setdestroyed" => Ok(Some(0.0)),
+        "setdestroyed" => {
+            if !args.is_empty() {
+                let flag = vm.eval_ast_expr(&args[0], subject)?;
+                if let Some(t) = subject {
+                    let key = format!("{:08X}.destroyed", t.0);
+                    vm.locals.insert(key, flag);
+                }
+            }
+            Ok(Some(0.0))
+        }
         // PlaySound [SoundEDID]
         "playsound" => {
             if !args.is_empty() {
@@ -132,13 +157,13 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetMenuMode = 36
-        "getmenumode" => {
-            // 0 = 通常ゲームプレイモード, 1 = メニューモード
-            Ok(Some(0.0))
-        }
+        // 未同定・シーム: VM にメニューモード状態が無く、定数 0 は仮値。
+        "getmenumode" => Ok(Some(0.0)),
         // Activate [ActionRef] [DoDefault]
         // 参照元: GECK Wiki `Activate`, references/openmw/components/esm4/script.hpp
-        // オブジェクトのアクティベートを実行する
+        // 未同定・シーム: アクティベートの副作用 (対象の OnActivate 実行等) は
+        // エンジン側の責務で、本ハンドラは現状何も起きない。戻り値 1.0 も
+        // ディスパッチ規約上の仮値であり、正典本体は未同定。
         "activate" => {
             if !args.is_empty() {
                 let _ = get_form_id(&args[0]);
@@ -147,7 +172,12 @@ pub fn execute(
         }
         // FUN_IsActionRef / IsActionRef [ActorRef]
         // 参照元: GECK Wiki `IsActionRef`
-        // イベント発火元が指定されたアクター/参照と一致するか判定する
+        // 相違 (2026-12-14 再調査で記録): 正典は「このオブジェクトを
+        // アクティベートした参照」と引数を比較するが、VM にはアクション
+        // 参照の文脈が無い。従来実装は「引数がプレイヤー (0x14) なら無条件に
+        // 1」という発明ロジックであり誤判定する。文脈の保持は vm.rs 側の
+        // 根本原因 (範囲外・要別レーン) のため、ここでは値を発明し直さず
+        // 未同定・シームとして明示する。
         "isactionref" => {
             if !args.is_empty() {
                 let expected = get_form_id(&args[0]).unwrap_or(FormId(0x14));
@@ -159,33 +189,29 @@ pub fn execute(
         }
         // FUN_GetDestructionStage = 471
         // 参照元: references/openmw/components/esm4/script.hpp:280
-        // オブジェクトの現在の破壊段階を取得する (0 = 未破壊)
+        // 未同定・シーム: 破壊段階の保持が VM に無く、定数 0 は仮値。
+        // 正典には Script::OnDestructionStageChangeFunction の存在のみ確認
+        // (f3_decomp/src/fallout_shared/tesscriptfunctions_o2_variant.cpp)。
         "getdestructablestate" | "getdestructionstage" => Ok(Some(0.0)),
         // SetDestructionStage [Stage]
         // 参照元: GECK Wiki `SetDestructionStage`
-        // オブジェクトの破壊段階を設定する
+        // 未同定・シーム: 引数を評価するだけで何も保持しない (上記参照)。
         "setdestructablestate" | "setdestructionstage" => {
             if !args.is_empty() {
                 let _ = vm.eval_ast_expr(&args[0], subject)?;
             }
             Ok(Some(0.0))
         }
-        // DamageObject [DamageAmount]
-        // 参照元: GECK Wiki `DamageObject`
-        // オブジェクトの耐久力にダメージを与える
-        "damageobject" => {
-            if !args.is_empty() {
-                let _ = vm.eval_ast_expr(&args[0], subject)?;
-            }
-            Ok(Some(0.0))
-        }
+        // DamageObject は item.rs が正規の実装を持つためここには置かない
+        // (重複アーム削除の経緯はファイル冒頭コメント参照)。
         // ResetHealth
         // 参照元: GECK Wiki `ResetHealth`
-        // オブジェクト/アクターのヘルスを最大値にリセットする
+        // 未同定・シーム: ヘルス保持はアクター側 (範囲外) で、本ハンドラは無操作。
         "resethealth" => Ok(Some(0.0)),
         // FUN_IsOwner = 278
         // 参照元: references/openmw/components/esm4/script.hpp:166
-        // オブジェクトの所有者が指定されたアクターまたはファクションか判定する
+        // 未同定・シーム: 所有権データ (参照/セルの owner) が VM に無く、
+        // 定数 0.0 は仮値。正典本体は未同定のため値を発明しない。
         "isowner" => {
             if !args.is_empty() {
                 let _ = get_form_id(&args[0]);
@@ -194,89 +220,63 @@ pub fn execute(
         }
         // FUN_IsCellOwner = 280
         // 参照元: references/openmw/components/esm4/script.hpp:167
-        // 現在のセルの所有者が指定されたアクターまたはファクションか判定する
+        // 未同定・シーム: IsOwner と同じく所有権データ不在のため定数 0.0 は仮値。
         "iscellowner" => {
             if !args.is_empty() {
                 let _ = get_form_id(&args[0]);
             }
             Ok(Some(0.0))
         }
-        // FUN_IsInInterior = 300
-        // 参照元: references/openmw/components/esm4/script.hpp:174
-        // 現在のセルが室内（インテリア）かどうか判定する (1.0 = 室内, 0.0 = 屋外)
-        "isininterior" => Ok(Some(0.0)),
-        // FUN_GetInWorldspace = 310
-        // 参照元: references/openmw/components/esm4/script.hpp:178
-        // オブジェクトが指定されたワールドスペース内に存在するか判定する
-        "getinworldspace" => {
-            if !args.is_empty() {
-                let _ = get_form_id(&args[0]);
-            }
-            Ok(Some(0.0))
-        }
-        // FUN_GetInCell = 67
-        // 参照元: references/openmw/components/esm4/script.hpp:109
-        // オブジェクトが指定されたセル内に存在するか判定する
-        "getincell" => {
-            if !args.is_empty() {
-                let _ = get_form_id(&args[0]);
-            }
-            Ok(Some(0.0))
-        }
-        // FUN_GetIsInSameCell = 32
-        // 参照元: references/openmw/components/esm4/script.hpp:83
-        // 対象オブジェクトと同一のセル内に存在するか判定する
-        "getisinsamecell" => {
-            if !args.is_empty() {
-                let _ = get_form_id(&args[0]);
-            }
-            Ok(Some(1.0))
-        }
-        // FUN_GetInZone = 446
-        // 参照元: references/openmw/components/esm4/script.hpp:269
-        // 指定されたエンカウントゾーン内に存在するか判定する
-        "getinzone" => {
-            if !args.is_empty() {
-                let _ = get_form_id(&args[0]);
-            }
-            Ok(Some(0.0))
-        }
+        // FUN_IsInInterior = 300 / FUN_GetInWorldspace = 310 /
+        // FUN_GetInCell = 67 / FUN_GetIsInSameCell = 32 / FUN_GetInZone = 446 は
+        // movement.rs が正規の実装を持つためここには置かない
+        // (重複アーム削除の経緯はファイル冒頭コメント参照)。
         // FUN_GetDefaultOpen = 215
         // 参照元: references/openmw/components/esm4/script.hpp:161
-        // ドアなどのオブジェクトがデフォルトで開いた状態かを判定する
-        "getdefaultopen" => Ok(Some(0.0)),
-        // SetDefaultOpen [0/1]
-        // 参照元: GECK Wiki `SetDefaultOpen`
-        // ドアなどのオブジェクトのデフォルト開閉状態を設定する
-        "setdefaultopen" => {
-            if !args.is_empty() {
-                let _ = vm.eval_ast_expr(&args[0], subject)?;
+        // 修正 (2026-12-14 再調査): 従来は Get が定数 0、Set が無操作だった。
+        // Set/Get の対として専用キーで保持する (SetDestroyed と同じ方針)。
+        "getdefaultopen" => {
+            if let Some(t) = subject {
+                let key = format!("{:08X}.defaultopen", t.0);
+                let val = vm.locals.get(&key).copied().unwrap_or(0.0);
+                return Ok(Some(val));
             }
             Ok(Some(0.0))
         }
+        // SetDefaultOpen [0/1]
+        // 参照元: GECK Wiki `SetDefaultOpen`
+        "setdefaultopen" => {
+            if !args.is_empty() {
+                let flag = vm.eval_ast_expr(&args[0], subject)?;
+                if let Some(t) = subject {
+                    let key = format!("{:08X}.defaultopen", t.0);
+                    vm.locals.insert(key, flag);
+                }
+            }
+            Ok(Some(0.0))
+        }
+        // 天候系 6 件は未同定・シーム (2026-12-14 再調査): VM に天候システムが
+        // 無く、正典本体 (Script::GetIsRaining 等の宣言は f3_decomp の
+        // tesscriptfunctions_o2_variant.cpp に存在) の計算は未同定。
+        // 特に IsPleasant / GetCurrentWeatherPercent / GetIsCurrentWeather の
+        // 定数 1.0 は「常に対象天候」という発明値であり、そのまま信用しないこと。
         // FUN_IsRaining = 62
         // 参照元: references/openmw/components/esm4/script.hpp:104
-        // 現在雨が降っているかどうか判定する
         "israining" => Ok(Some(0.0)),
         // FUN_IsSnowing = 75
         // 参照元: references/openmw/components/esm4/script.hpp:117
-        // 現在雪が降っているかどうか判定する
         "issnowing" => Ok(Some(0.0)),
         // FUN_IsCloudy = 267
         // 参照元: references/openmw/components/esm4/script.hpp:164
-        // 現在の天候が曇りかどうか判定する
         "iscloudy" => Ok(Some(0.0)),
         // FUN_IsPleasant = 266
         // 参照元: references/openmw/components/esm4/script.hpp:163
-        // 現在の天候が快晴・心地よい天気かどうか判定する
         "ispleasant" => Ok(Some(1.0)),
         // FUN_GetCurrentWeatherPercent = 148
         // 参照元: references/openmw/components/esm4/script.hpp:148
-        // 現在の天候への遷移率 (0.0〜1.0) を取得する
         "getcurrentweatherpercent" => Ok(Some(1.0)),
         // FUN_GetIsCurrentWeather = 149
         // 参照元: references/openmw/components/esm4/script.hpp:149
-        // 現在の天候が指定された天候IDと一致するか判定する
         "getiscurrentweather" => {
             if !args.is_empty() {
                 let _ = get_form_id(&args[0]);
@@ -285,7 +285,8 @@ pub fn execute(
         }
         // FUN_GetIsObjectType = 433
         // 参照元: references/openmw/components/esm4/script.hpp:265
-        // オブジェクトのタイプが指定種別と一致するか判定する
+        // 未同定・シーム: 引数の種別を問わず定数 1.0 を返す発明値。
+        // 対象のフォーム種別判定は ESM 側データが必要 (範囲外)。
         "getisobjecttype" => {
             if !args.is_empty() {
                 let _ = vm.eval_ast_expr(&args[0], subject)?;
@@ -306,38 +307,16 @@ pub fn execute(
         }
         // FUN_HasLoaded3D = 558
         // 参照元: references/openmw/components/esm4/script.hpp:298
-        // オブジェクトの3Dメッシュがメモリ上にロードされているか判定する
+        // 未同定・シーム: 定数 1.0 は仮値 (未ロードのセル内参照では本来 0)。
+        // magic.rs にも同一スタブが重複登録されている (そちらは担当外)。
         "hasloaded3d" => Ok(Some(1.0)),
         // FUN_GetIsLockBroken = 522
         // 参照元: references/openmw/components/esm4/script.hpp:292
-        // ドアやコンテナの鍵が破壊されているか判定する
+        // 未同定・シーム: ロック破壊状態の保持が VM に無く、定数 0.0 は仮値。
         "getislockbroken" => Ok(Some(0.0)),
-        // FUN_GetUnconscious = 242
-        // 参照元: references/openmw/components/esm4/script.hpp:242
-        // 対象が気絶状態にあるか判定する
-        "getunconscious" => Ok(Some(0.0)),
-        // SetUnconscious [0/1]
-        // 参照元: GECK Wiki `SetUnconscious`
-        // 対象の気絶状態を設定する
-        "setunconscious" => {
-            if !args.is_empty() {
-                let _ = vm.eval_ast_expr(&args[0], subject)?;
-            }
-            Ok(Some(0.0))
-        }
-        // FUN_GetRestrained = 244
-        // 参照元: references/openmw/components/esm4/script.hpp:244
-        // 対象が拘束状態にあるか判定する
-        "getrestrained" => Ok(Some(0.0)),
-        // SetRestrained [0/1]
-        // 参照元: GECK Wiki `SetRestrained`
-        // 対象の拘束状態を設定する
-        "setrestrained" => {
-            if !args.is_empty() {
-                let _ = vm.eval_ast_expr(&args[0], subject)?;
-            }
-            Ok(Some(0.0))
-        }
+        // FUN_GetUnconscious = 242 / SetUnconscious / FUN_GetRestrained = 244 /
+        // SetRestrained は ai_combat.rs が正規の実装を持つためここには置かない
+        // (重複アーム削除の経緯はファイル冒頭コメント参照)。
         _ => Ok(None),
     }
 }
@@ -411,29 +390,43 @@ mod tests {
             Some(0.0)
         );
         assert_eq!(
-            execute("damageobject", &[Expr::Number(50.0)], Some(obj), &mut vm).unwrap(),
-            Some(0.0)
-        );
-        assert_eq!(
             execute("resethealth", &[], Some(obj), &mut vm).unwrap(),
             Some(0.0)
         );
 
-        // world / cell / weather
+        // destroyed / defaultopen / openstate の Set/Get 往復 (2026-12-14 修正)
         assert_eq!(
-            execute("isininterior", &[], Some(obj), &mut vm).unwrap(),
+            execute("getdestroyed", &[], Some(obj), &mut vm).unwrap(),
             Some(0.0)
         );
+        execute("setdestroyed", &[Expr::Number(1.0)], Some(obj), &mut vm).unwrap();
         assert_eq!(
-            execute(
-                "getisinsamecell",
-                &[Expr::Number(player.0 as f32)],
-                Some(obj),
-                &mut vm
-            )
-            .unwrap(),
+            execute("getdestroyed", &[], Some(obj), &mut vm).unwrap(),
             Some(1.0)
         );
+        execute("setdefaultopen", &[Expr::Number(1.0)], Some(obj), &mut vm).unwrap();
+        assert_eq!(
+            execute("getdefaultopen", &[], Some(obj), &mut vm).unwrap(),
+            Some(1.0)
+        );
+        // 開閉状態は解錠状態と独立 (GetOpenState 既定は Closed = 3)
+        assert_eq!(
+            execute("getopenstate", &[], Some(obj), &mut vm).unwrap(),
+            Some(3.0)
+        );
+        execute("setopenstate", &[Expr::Number(1.0)], Some(obj), &mut vm).unwrap();
+        assert_eq!(
+            execute("getopenstate", &[], Some(obj), &mut vm).unwrap(),
+            Some(1.0)
+        );
+        // 開いた状態でも解錠とは独立: ここでは unlock 済みのため getlocked は 0
+        assert_eq!(
+            execute("getlocked", &[], Some(obj), &mut vm).unwrap(),
+            Some(0.0)
+        );
+
+        // world / cell / weather
+        // (isininterior / getisinsamecell は movement.rs の正規実装で検証する)
         assert_eq!(
             execute("ispleasant", &[], None, &mut vm).unwrap(),
             Some(1.0)
@@ -465,9 +458,6 @@ mod tests {
             execute("hasloaded3d", &[], Some(obj), &mut vm).unwrap(),
             Some(1.0)
         );
-        assert_eq!(
-            execute("getunconscious", &[], Some(obj), &mut vm).unwrap(),
-            Some(0.0)
-        );
+        // getunconscious は ai_combat.rs の正規実装で検証する
     }
 }

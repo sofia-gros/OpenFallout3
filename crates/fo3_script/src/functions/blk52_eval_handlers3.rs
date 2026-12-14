@@ -301,6 +301,11 @@ pub fn cmd_0052aa40(
         }
     }
     if console {
+        // 原典 FUN_0052aa40 (f3blk_00520000_o2.cpp:50149) はコンソール
+        // 出力時に actor を無条件に逆参照する (actor->FUN_006f57f0())。
+        // actor が null の場合は原典では未定義動作/クラッシュとなる
+        // 経路のため、ここでは原典バグとして扱い 0 を出力する
+        // (意図的な逸脱。再調査 2026-12-14 で明示)。
         let value = if actor != 0 { query(actor) } else { 0 };
         print(value);
     }

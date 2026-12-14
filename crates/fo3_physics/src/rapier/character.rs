@@ -14,12 +14,19 @@ use rapier3d::na::{Isometry3, Point3, Translation3, UnitQuaternion, Vector3};
 use rapier3d::parry::query::ShapeCastOptions;
 use rapier3d::prelude::*;
 
-/// 地上移動の速度ゲイン。原典の地上状態は常に 1.0 を渡す
-/// (希望速度がそのままサーフェスフレーム上の速度になる)。
+/// 地上移動の速度ゲイン。
+///
+/// シーム (未同定): 「原典の地上状態が常に 1.0 を渡す」という従来の
+/// 説明に対応する原典関数 (Havok キャラクタステート側の本体) は
+/// 2026-12-14 の再調査でも同定できなかった。現行値 1.0 は未同定の
+/// まま使う (希望速度がそのままサーフェスフレーム上の速度になる)。
 pub const CHARACTER_MOVEMENT_GAIN: f32 = 1.0;
 
 /// 1 回の移動計算で許される速度変化の上限 (ゲーム単位/s)。
-/// 原典の地上状態が渡す値。通常の歩行・走行速度では制限は発動しない。
+///
+/// シーム (未同定): 従来「原典の地上状態が渡す値」とされた 500.0 の
+/// 原典側の出典は同定できていない。通常の歩行・走行速度では制限は
+/// 発動しないため影響は限定的だが、値は未同定である (2026-12-14 再調査)。
 pub const CHARACTER_MAX_VELOCITY_DELTA: f32 = 500.0;
 
 /// キャラクタ移動計算への入力一式。
@@ -101,9 +108,14 @@ pub struct RapierCharacterController {
 }
 
 impl RapierCharacterController {
-    /// Fallout 3 標準プレイヤーサイズ (全高 約 128 ゲーム単位 $\approx 1.8$m) でコントローラーを生成。
+    /// プレイヤー用コントローラーを生成。
     ///
-    /// 半径 20.0 (約 28cm), 半身高 44.0 (全高 $44 \times 2 + 20 \times 2 = 128$)
+    /// シーム (未同定): 半径 20.0 / 半身高 44.0 (全高 $44 \times 2 + 20 \times 2 = 128$)
+    /// は「Fallout 3 標準プレイヤーサイズ」からの逆算であり、原典資料
+    /// (exe 内のキャラクタコントローラー形状生成、NIF の bhk データ、
+    /// GMST) のいずれからも出典を同定できていない (先行監査
+    /// SPECULATION-AUDIT-2026-12-14 の C2 を再確認、2026-12-14 再調査)。
+    /// 値は未同定のまま現行値を使う。
     pub fn new(initial_pos: Vec3) -> Self {
         let half_height = 44.0;
         let radius = 20.0;
@@ -111,6 +123,9 @@ impl RapierCharacterController {
         let mut kcc = KinematicCharacterController::default();
         // Fallout 3 / Gamebryo は右手系 Z-up のため、上方向ベクトルを +Z に設定
         kcc.up = Vector3::z_axis();
+        // シーム (未同定): KCC の offset 0.1 は Rapier 側の接触余裕であり、
+        // 原典 hkpCharacterProxy 側の対応値 (形状の接触許容等) は
+        // 同定できていない (2026-12-14 再調査)。
         kcc.offset = CharacterLength::Absolute(0.1);
         // 原典にオートステップのパラメータ対は存在しない (段差の処理は
         // カプセルと拘束ソルバから生じる)。有効な段差高さは原典証拠では
@@ -211,6 +226,9 @@ impl RapierCharacterController {
         // 足元への短い形状キャストで接地だけを再判定する。キャスト距離は
         // KCC の offset (0.1) に同量の余裕を加えた 0.2 で、接地とみなす
         // 範囲を offset の 2 倍までに限る。
+        // シーム (未同定): この再判定キャスト自体が移植側の補正であり、
+        // 原典キャラクタプロキシの接地判定に対応する原典機構は
+        // 同定できていない (2026-12-14 再調査)。
         if !self.is_grounded {
             let cast_options = ShapeCastOptions {
                 max_time_of_impact: 0.2,

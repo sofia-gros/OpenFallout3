@@ -1,5 +1,14 @@
 //! # クエスト関連スクリプト関数
 //! 参照元: references/openmw/components/esm4/script.hpp
+//!
+//! 再調査メモ (2026-12-14): 条件関数インデックスは正典の関数表
+//! (script.hpp FunctionIndices) と実レコード CTDA センサス
+//! (~/workspace/openfallout3/phase0/census-ctda.md) で裏取り済み:
+//! GetQuestRunning = 56 (引数は QUST で 130/130 一致), GetStage = 58,
+//! GetStageDone = 59, GetQuestVariable = 79, GetObjectiveCompleted = 420,
+//! GetObjectiveDisplayed = 421, GetQuestCompleted = 546。
+//! 一方 StartQuest / StopQuest / GetQuestRunning の「実行中」状態モデルは
+//! 正典本体が未同定のためシームとして明示した (各アームのコメント参照)。
 
 use crate::parser::Expr;
 use crate::vm::{ScriptError, ScriptVm};
@@ -99,6 +108,14 @@ pub fn execute(
         }
         // FUN_GetQuestRunning = 56
         // GetQuestRunning [QuestID]
+        // 未同定・シーム (2026-12-14 再調査): インデックス 56 と引数が QUST で
+        // あることは実レコードで裏取り済みだが、正典本体は未同定。
+        // 正典には StartQuest / StopQuest という独立コマンドと
+        // TESQuest::SetEnabled(bool) (f3_decomp の tesscriptfunctions
+        // スケルトン宣言) があり、「実行中」はステージ番号とは別の状態の
+        // 可能性が高い。現行の「stage > 0 かつ未完了」判定は仮モデルであり、
+        // QuestManager 側に実行中フラグが無い (根本原因は src/quest.rs =
+        // 範囲外・要別レーン) ため、ここでは値を発明し直さずシームと明示する。
         "getquestrunning" => {
             let q_id = if !args.is_empty() {
                 get_form_id(&args[0])?
@@ -118,6 +135,13 @@ pub fn execute(
             ))
         }
         // StartQuest [QuestID]
+        // 未同定・シーム (2026-12-14 再調査): 「stage が 0 なら 10 を設定」は
+        // 根拠のない発明 (定数 10 は正典のどこにも対応しない)。正典の
+        // StartQuest はクエストを実行中状態へ移すコマンドであり、ステージ
+        // 番号を書き換える根拠は確認できていない。実行中フラグの保持先が
+        // QuestManager (src/quest.rs = 範囲外) に無いため、ここで新モデルを
+        // 発明せずシームとして残す。vm.rs の SCDA 経路にも同じ stage=10 の
+        // 書込がある (vm.rs:733 付近、範囲外・要別レーン)。
         "startquest" => {
             if !args.is_empty() {
                 let q_id = get_form_id(&args[0])?;
@@ -128,6 +152,12 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // StopQuest [QuestID]
+        // 相違 (2026-12-14 再調査で記録): 正典では StopQuest と CompleteQuest
+        // は別コマンドで、GetQuestCompleted (FUN 546) も別関数として存在する
+        // (script.hpp)。「停止」と「完了」を同一視する現行実装は、停止した
+        // クエストを完了扱いにしてしまう。ただし正しい停止セマンティクス
+        // (実行中フラグの解除) の保持先が QuestManager に無いため修正は
+        // 範囲外・要別レーンとし、ここでは未同定・シームとして明示する。
         "stopquest" => {
             if !args.is_empty() {
                 let q_id = get_form_id(&args[0])?;
