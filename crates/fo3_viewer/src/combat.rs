@@ -30,6 +30,7 @@
 
 pub mod equipment;
 pub mod gunshot;
+pub mod npc_attack;
 
 use std::collections::HashMap;
 
