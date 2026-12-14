@@ -182,17 +182,18 @@ impl AiManager {
         let faction_reactions = master.build_faction_combat_reactions();
 
         for state in self.actors.values_mut() {
-            // 条件コンテキストはアクターごとに 1 回だけ構築する
-            // スクリプト変数の逆引き (VMの string key から FormID へ)
-            let mut script_vars = std::collections::HashMap::new();
-            for (k, v) in &vm.globals {
-                if let Some((prefix, _sub)) = k.split_once('.') {
-                    if let Some(&fid) = vm.edid_map.get(&prefix.to_ascii_uppercase()) {
-                        // 変数インデックスが不明なため、とりあえず全て index 0 として扱う（CG00用フォールバック）
-                        script_vars.insert((fid, 0), *v);
-                    }
-                }
-            }
+            // 条件コンテキストはアクターごとに 1 回だけ構築する。
+            // スクリプト変数はここでは投入しない (空マップのまま)。
+            // CTDA の GetScriptVariable / GetQuestVariable は
+            // (対象 FormID, 変数インデックス) を保持しており、正しい解決は
+            // 「インデックス→スクリプトの局所変数名→実ストア (SCDA
+            // インスタンス／名前ストア／globals・locals の実キー)」の順で
+            // VM 側 (fo3_script の条件評価器) が行う。コンテキスト側マップは
+            // VM 側解決より先に引かれるため、ここへ値を入れると誤判定になる
+            // (旧実装は globals の EDID.変数名 キーを全て index 0 に潰して
+            // 投入しており、index 0 を引く条件が別変数の値で判定されていた)。
+            // 他の条件評価の呼び出し箇所 (interact / audio / radio) と同様、
+            // 空のまま VM 側解決へ委ねる。
             let mut cond_ctx = fo3_script::ConditionContext {
                 speaker: Some(state.form_id),
                 target: None,
@@ -203,7 +204,7 @@ impl AiManager {
                 inventory: vm.inventory.clone(),
                 is_female: vm.player_is_female,
                 speaker_voice_type: None,
-                script_vars,
+                script_vars: Default::default(),
                 // Phase 9: アクター自身の派閥・アクター値を subject へ
                 // 投入し、派閥間反応マップも渡す。これにより
                 // GetInFaction / GetFactionRank / GetActorValue /

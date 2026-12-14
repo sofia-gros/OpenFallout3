@@ -31,6 +31,16 @@ fn schr() -> Vec<u8> {
     v[19] = 1;
     v
 }
+fn getscriptvar_eq(quest: u32, var_index: u32, value: f32) -> Vec<u8> {
+    // CTDA: operator 0 = AND + ==, function 53 = GetScriptVariable,
+    // param1 = 対象 FormID, param2 = 変数インデックス
+    let mut v = vec![0u8; 28];
+    v[4..8].copy_from_slice(&value.to_le_bytes());
+    v[8..10].copy_from_slice(&53u16.to_le_bytes());
+    v[12..16].copy_from_slice(&quest.to_le_bytes());
+    v[16..20].copy_from_slice(&var_index.to_le_bytes());
+    v
+}
 fn getstage_ge(quest: u32, stage: f32) -> Vec<u8> {
     // CTDA: operator 3 = >=, function 58 = GetStage, param1 = quest
     let mut v = vec![0u8; 28];
@@ -175,6 +185,68 @@ fn package_idle_work_resolves_kf_and_tracks_applied() {
 
     ai.actors.get_mut(&FormId(0x9000)).unwrap().applied_idle_pack = Some(FormId(0x1001));
     assert!(crate::action::collect_package_idle_work(&ai, &ctx).is_empty());
+}
+
+#[test]
+fn script_variable_conditions_resolve_by_index() {
+    // 監査 A4 の回帰テスト: パッケージ条件の GetScriptVariable は
+    // (対象, 変数インデックス) で解決されなければならない。旧実装は
+    // AiManager が vm.globals の "EDID.変数名" キーを全て index 0 に
+    // 潰して条件コンテキストへ投入していたため、index 0 の条件が
+    // 別変数の値で真になり得た。ここでは index 2 の変数だけに値を入れ、
+    // index 1 の条件が偽・index 2 の条件が真になることを検証する。
+    use fo3_esm::{QuestRecord, ScptRecord, ScriptHeader, ScriptLocalVar, ScriptType};
+    let quest_id = FormId(0x3000);
+    let script_id = FormId(0x3001);
+    let wrong = pack(0x1001, "WrongVarP", vec![
+        sub(b"PKDT", pkdt(5, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"CTDA", getscriptvar_eq(0x3000, 1, 5.0)),
+    ]);
+    let right = pack(0x1002, "RightVarP", vec![
+        sub(b"PKDT", pkdt(5, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"CTDA", getscriptvar_eq(0x3000, 2, 5.0)),
+    ]);
+    let ctx = world(vec![wrong, right], 0x8000, &[0x1001, 0x1002]);
+    let mut vm = ScriptVm::default();
+    let mut quest = QuestRecord::default();
+    quest.form_id = quest_id;
+    quest.script_form_id = Some(script_id);
+    vm.quest_manager.quests.insert(quest_id, quest);
+    vm.scripts.insert(script_id, ScptRecord {
+        form_id: script_id,
+        edid: "TestQuestScript".to_string(),
+        header: ScriptHeader {
+            ref_count: 0,
+            compiled_size: 0,
+            variable_count: 2,
+            script_type: ScriptType::Quest,
+            flags: 0,
+        },
+        bytecode: Vec::new(),
+        source_text: None,
+        // SLSD の変数インデックスは実データでは 1 始まり
+        // (CG00SCRIPT で timer=1, runTimer=2 と裏取り済み)
+        local_vars: vec![
+            ScriptLocalVar { index: 1, var_type: 0, name: "firstvar".to_string() },
+            ScriptLocalVar { index: 2, var_type: 0, name: "secondvar".to_string() },
+        ],
+        ref_objects: Vec::new(),
+    });
+    // 実ストアには index 2 (secondvar) だけ値を入れる
+    vm.set_quest_script_variable(quest_id, "secondvar", 5.0);
+    // 旧実装の毒入れ元: テキスト経路が globals へ書く "EDID.変数名" 鏡キー
+    vm.edid_map.insert("TESTQUEST".to_string(), quest_id);
+    vm.globals.insert("testquest.secondvar".to_string(), 5.0);
+
+    let mut ai = AiManager::new();
+    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
+    // index 1 の条件 (先行パッケージ) は偽、index 2 の条件が真 → 後者が選ばれる
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1002)));
+    // index 1 自身に値が入れば、先行パッケージの条件も正しく真になる
+    vm.set_quest_script_variable(quest_id, "firstvar", 5.0);
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1001)));
 }
 
 #[test]
