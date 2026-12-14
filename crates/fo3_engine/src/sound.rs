@@ -313,7 +313,21 @@ impl SoundEngine {
         let say_requests: Vec<(Option<FormId>, String)> = vm.say_queue.drain(..).collect();
         for (speaker_id, topic_name) in say_requests {
             let topic_upper = topic_name.to_ascii_uppercase();
-            let (dial, infos) = match master.topic_map.get(&topic_upper) {
+            let (dial, infos) = match master.topic_map.get(&topic_upper).or_else(|| {
+                // SCDA 経路の Say / SayTo はトピックをフォーム参照そのもの
+                // (FormID の 16 進文字列) で積む。EDID で引けない場合は
+                // FormID 一致で DIAL を解決する (上の PlaySound の SOUN
+                // 解決と同じ EDID → FormID の二段規則)。
+                let hex_str = topic_name
+                    .trim_start_matches("0x")
+                    .trim_start_matches("0X");
+                u32::from_str_radix(hex_str, 16).ok().and_then(|raw| {
+                    master
+                        .topic_map
+                        .values()
+                        .find(|(dial, _)| dial.form_id == FormId(raw))
+                })
+            }) {
                 Some(d) => d,
                 None => {
                     println!("[SoundEngine] トピック未検出: \"{}\"", topic_name);

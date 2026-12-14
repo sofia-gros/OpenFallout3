@@ -696,6 +696,11 @@ fn resolve_script_variable(
                 .or_else(|| scpt.local_vars.get(var_idx as usize));
             if let Some(local_var) = local_var {
                 let var_name_lower = local_var.name.to_lowercase();
+                // SCDA インスタンス (実行中スクリプトの実ストア) 優先で読む
+                // (クエスト経路と同じ原則。原典ではストアは 1 つだけ)
+                if let Some(v) = vm.get_attached_script_variable(target_id, &var_name_lower) {
+                    return Some(v as f32);
+                }
                 let cross_ref_key = format!("{:08X}.{}", target_id.0, var_name_lower);
                 let cross_ref_key_lower = format!("{:08x}.{}", target_id.0, var_name_lower);
                 if let Some((_, _, v)) = vm.pending_var_updates.iter().rev().find(|(id, name, _)| {

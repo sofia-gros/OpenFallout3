@@ -83,6 +83,38 @@ fn load_first_clip(
     None
 }
 
+/// AddScriptPackage 要求のパッケージ指定を PACK レコードへ解決する。
+///
+/// 要求文字列は生産経路で 2 形式ある: テキスト経路 (ステージ Result
+/// Script 等のソース表記) は EDID 名、SCDA 経路 (idx 151) と関数経路は
+/// `{:08X}` の FormID 16 進文字列で届く。原典では AddScriptPackage の
+/// 引数は PACK フォーム参照そのものであり (ScriptFunction テーブル
+/// idx 151、実行ハンドラ FUN_005282c0)、パッケージの同一性は FormID
+/// で決まる。そのため 16 進 8 桁で実在する FormID は FormID として
+/// 解決し、それ以外は EDID 一致 (大文字小文字を区別しない) で解決する。
+/// 旧実装は EDID 一致のみだったため、SCDA / 関数経路の要求は実在する
+/// パッケージ (例: CG00PlayerSection1 = 0x00038EA3、IDLA -> IDLE
+/// 0x00069EF9 -> MODL `Characters\_Male\IdleAnims\CG00PlayerSection01.kf`)
+/// でも常に未検出になっていた。
+pub fn resolve_script_package<'a>(
+    ctx: &'a EsmMasterContext,
+    name: &str,
+) -> Option<&'a PackRecord> {
+    if name.len() == 8 {
+        if let Ok(raw) = u32::from_str_radix(name, 16) {
+            if let Some(pkg) = ctx.pack_map.get(&FormId(raw)) {
+                return Some(pkg);
+            }
+        }
+    }
+    ctx.pack_map.values().find(|p| {
+        p.editor_id
+            .as_deref()
+            .map(|e| e.eq_ignore_ascii_case(name))
+            .unwrap_or(false)
+    })
+}
+
 /// AI マネージャの選択結果から、パッケージ Idle の適用が必要なアクターを収集する。
 ///
 /// 戻り値: (アクター REFR FormID, アクティブパッケージ, 解決済み KF パス候補)。
@@ -179,13 +211,10 @@ pub fn process_package_requests(
 
         let mut kf_paths = Vec::new();
 
-        // 1a. PACK レコードを EDID 一致で解決し、Idle Collection (IDLA->IDLE->MODL) から KF を取得
-        if let Some(pkg) = game.master_context.pack_map.values().find(|p| {
-            p.editor_id
-                .as_deref()
-                .map(|e| e.eq_ignore_ascii_case(&pkg_name))
-                .unwrap_or(false)
-        }) {
+        // 1a. PACK レコードを解決し (FormID / EDID の二段規則は
+        // resolve_script_package 参照)、Idle Collection (IDLA->IDLE->MODL)
+        // から KF を取得
+        if let Some(pkg) = resolve_script_package(&game.master_context, &pkg_name) {
             if let Some(actor_state) = game.ai.actors.get_mut(&target_fid) {
                 if !actor_state.script_packages.contains(&pkg.form_id) {
                     actor_state.script_packages.insert(0, pkg.form_id); // 高優先度
@@ -264,5 +293,83 @@ pub fn process_package_requests(
                     target_fid.0, actor.name, pkg_edid, path);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fo3_esm::{FourCC, IdleRecord, Subrecord};
+
+    fn sub(sig: &[u8; 4], data: Vec<u8>) -> Subrecord {
+        Subrecord { type_id: FourCC(*sig), data }
+    }
+
+    /// 実データの CG00PlayerSection1 と同形の合成 PACK + IDLE を用意する。
+    /// PACK 0x00038EA3: IDLA = [0x00069EF9]
+    /// IDLE 0x00069EF9: MODL = Characters\_Male\IdleAnims\CG00PlayerSection01.kf
+    fn cg00_ctx() -> EsmMasterContext {
+        let mut pkdt = Vec::new();
+        pkdt.extend_from_slice(&0u32.to_le_bytes());
+        pkdt.push(5); // Wander
+        pkdt.push(0);
+        pkdt.extend_from_slice(&0u16.to_le_bytes());
+        pkdt.extend_from_slice(&0u32.to_le_bytes());
+        let pack = PackRecord::parse(
+            FormId(0x00038EA3),
+            0,
+            &[
+                sub(b"EDID", b"CG00PlayerSection1\0".to_vec()),
+                sub(b"PKDT", pkdt),
+                sub(b"IDLF", vec![1]),
+                sub(b"IDLC", vec![1]),
+                sub(b"IDLT", 0f32.to_le_bytes().to_vec()),
+                sub(b"IDLA", 0x00069EF9u32.to_le_bytes().to_vec()),
+            ],
+        )
+        .unwrap();
+        let mut ctx = EsmMasterContext::new();
+        ctx.pack_map.insert(pack.form_id, pack);
+        ctx.idle_map.insert(
+            FormId(0x00069EF9),
+            IdleRecord {
+                form_id: FormId(0x00069EF9),
+                model_path: Some(
+                    "Characters\\_Male\\IdleAnims\\CG00PlayerSection01.kf".to_string(),
+                ),
+                ..Default::default()
+            },
+        );
+        ctx
+    }
+
+    #[test]
+    fn script_package_resolves_by_form_id_hex() {
+        // SCDA / 関数経路が積む "00038EA3" 形式 (回帰: 旧実装は EDID
+        // 一致のみで常に未検出だった)
+        let ctx = cg00_ctx();
+        let pkg = resolve_script_package(&ctx, "00038EA3").expect("FormID で解決できること");
+        assert_eq!(pkg.form_id, FormId(0x00038EA3));
+    }
+
+    #[test]
+    fn script_package_resolves_by_edid() {
+        let ctx = cg00_ctx();
+        let pkg =
+            resolve_script_package(&ctx, "cg00playersection1").expect("EDID で解決できること");
+        assert_eq!(pkg.form_id, FormId(0x00038EA3));
+        assert!(resolve_script_package(&ctx, "NoSuchPackage").is_none());
+        assert!(resolve_script_package(&ctx, "00099999").is_none());
+    }
+
+    #[test]
+    fn script_package_idle_chain_yields_normalized_kf_path() {
+        let ctx = cg00_ctx();
+        let pkg = resolve_script_package(&ctx, "00038EA3").unwrap();
+        let paths = resolve_idle_kf_from_pack(&ctx, pkg);
+        assert_eq!(
+            paths,
+            vec!["meshes\\characters\\_male\\idleanims\\cg00playersection01.kf".to_string()]
+        );
     }
 }

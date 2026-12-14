@@ -1241,15 +1241,41 @@ impl<'a> Env<'a> {
         }
     }
 
+    /// 他参照の変数を所有するスクリプト (SCPT) を解決する。
+    /// 付着スクリプト (`attached_scripts`) → クエスト付属スクリプトの順。
+    fn owner_script_id(&self, owner: FormId) -> Option<FormId> {
+        if let Some(&sid) = self.vm.attached_scripts.get(&owner) {
+            return Some(sid);
+        }
+        self.vm
+            .quest_manager
+            .quests
+            .get(&owner)
+            .and_then(|q| q.script_form_id)
+    }
+
     fn read_var(&mut self, owner: Option<FormId>, var: VarOperand) -> Value {
         match owner {
             Some(f) if Some(f) == self.ctx.self_ref => self.instance.get(var.index),
-            Some(f) => self
-                .vm
-                .scda_vars
-                .get(&(f, var.index))
-                .cloned()
-                .unwrap_or_default(),
+            Some(f) => {
+                // 原典では変数ストアはスクリプトインスタンスごとに 1 つ
+                // であり、`OtherREF.var` の読みは相手インスタンスの実
+                // ストアから読む。解決できない参照だけが互換ストア
+                // (`scda_vars`) へ落ちる。
+                // 実データの裏付け: SCPT 0x00038E9E (CG02DadSCRIPT) の
+                // OnPackageDone が `set CG02.DadReady to 1` とクエスト
+                // 変数を書き、クエストスクリプト本体がそれを読む。
+                if let Some(sid) = self.owner_script_id(f) {
+                    if let Some(inst) = self.vm.scda_instances.get(&(sid, f)) {
+                        return inst.get(var.index);
+                    }
+                }
+                self.vm
+                    .scda_vars
+                    .get(&(f, var.index))
+                    .cloned()
+                    .unwrap_or_default()
+            }
             None => self.instance.get(var.index),
         }
     }
@@ -1258,6 +1284,25 @@ impl<'a> Env<'a> {
         match owner {
             Some(f) if Some(f) == self.ctx.self_ref => self.instance.set(var.index, value),
             Some(f) => {
+                // 読み側と同じ原則: 相手インスタンスの実ストアへ書く
+                // (read_var のコメント参照)。旧実装は互換ストア
+                // `scda_vars` へ書くのみで、相手の GameMode が読む
+                // インスタンスには永遠に届かなかった。
+                if let Some(sid) = self.owner_script_id(f) {
+                    let var_count = self
+                        .vm
+                        .scripts
+                        .get(&sid)
+                        .map(|r| r.local_vars.len())
+                        .unwrap_or(0);
+                    let inst = self
+                        .vm
+                        .scda_instances
+                        .entry((sid, f))
+                        .or_insert_with(|| ScriptInstance::new(var_count));
+                    inst.set(var.index, value);
+                    return;
+                }
                 self.vm.scda_vars.insert((f, var.index), value);
             }
             None => self.instance.set(var.index, value),
@@ -1729,6 +1774,23 @@ impl<'a> Env<'a> {
             }
             51 => {
                 if let Some(topic) = argform(0) {
+                    self.vm.say_queue.push((subject, format!("{:08X}", topic.0)));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // SayTo (idx 52, 実行ハンドラ FUN_00534660): 引数 = (Actor,
+            // Topic, Integer 任意, Integer 任意) で、subject が相手へ
+            // トピックを話す (ParamInfo は functions/dialogue.rs の
+            // テキスト経路 "sayto" と同一の正典)。Say (51) と同じく
+            // トピックを say_queue へ積むのが会話エンジンへの接続点。
+            // 第3・第4引数のフラグはテキスト経路と同じく未同定シーム。
+            // 実データの裏付け: SCPT 0x0002C9F6 (CG00DadSCRIPT) の
+            // GameMode が `SayTo player CG00DadSpeech 1` で Dad の
+            // 出産シーン台詞を開始する。本アームが無いと seam に落ちて
+            // 台詞が永遠に始まらなかった。
+            52 => {
+                if let Some(topic) = argform(1) {
                     self.vm.say_queue.push((subject, format!("{:08X}", topic.0)));
                 }
                 modelled(self);

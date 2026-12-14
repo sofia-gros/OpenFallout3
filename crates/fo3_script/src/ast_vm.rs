@@ -121,6 +121,11 @@ impl ScriptVm {
                             // set_quest_script_variable 参照)
                             self.set_quest_script_variable(id, sub, val as f64);
                         } else {
+                            // オブジェクトスクリプト変数も SCDA インスタンスへ
+                            // 同期する (原典では同一ストア。vm.rs の
+                            // set_attached_script_variable 参照)。互換ストア
+                            // 向けの pending も従来どおり積む。
+                            self.set_attached_script_variable(id, sub, val as f64);
                             self.pending_var_updates.push((id, sub.to_string(), val as f64));
                         }
                     }

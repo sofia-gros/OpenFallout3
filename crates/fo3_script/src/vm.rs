@@ -369,6 +369,59 @@ impl ScriptVm {
         self.quest_manager.get_quest_variable(quest_id, name)
     }
 
+    /// 参照に付着したオブジェクトスクリプト (SCPT) のローカル変数を
+    /// 名前から解決する。戻り値: (スクリプト FormID, SLSD インデックス)。
+    /// 付着関係は `attached_scripts` (REFR/ACHR -> SCRI の SCPT) が保持する。
+    fn attached_script_var_slot(&self, ref_id: FormId, name: &str) -> Option<(FormId, u32)> {
+        let script_id = self.attached_scripts.get(&ref_id).copied()?;
+        let record = self.scripts.get(&script_id)?;
+        record
+            .local_vars
+            .iter()
+            .find(|v| v.name.eq_ignore_ascii_case(name))
+            .map(|v| (script_id, v.index))
+    }
+
+    /// オブジェクトスクリプト変数を名前で書き込む。
+    ///
+    /// 原典ではスクリプト変数のストアはスクリプトインスタンス 1 つだけ
+    /// であり、クエストステージ Result Script や INFO 終了スクリプトの
+    /// `set CG00DadREF.doTalk to 1` も、Dad のオブジェクトスクリプト本体
+    /// (GameMode ブロック) が読む `doTalk` と同じ実体を指す (Fallout3.esm
+    /// 実データの振付: QUST 0x0001F388 ステージ 10 Result が
+    /// CG00DadREF.doTalk / .timer を書き、SCPT 0x0002C9F6 の GameMode が
+    /// それを読んで SayTo する。INFO 0x0001F385 / 0x0005EDD6 の終了
+    /// スクリプトも同じ書き込みで会話を連鎖させる)。
+    /// 本実装ではテキスト経路の書き込みが互換ストア
+    /// (`EventDispatcher::instances` の local_vars) にしか届かず、SCDA で
+    /// 動くオブジェクトスクリプトが永遠に読めなかったため、クエスト版
+    /// (`set_quest_script_variable`) と同じ原則で SCDA インスタンスへ
+    /// 同期する。
+    pub fn set_attached_script_variable(&mut self, ref_id: FormId, name: &str, value: f64) {
+        if let Some((script_id, index)) = self.attached_script_var_slot(ref_id, name) {
+            let var_count = self
+                .scripts
+                .get(&script_id)
+                .map(|r| r.local_vars.len())
+                .unwrap_or(0);
+            let instance = self
+                .scda_instances
+                .entry((script_id, ref_id))
+                .or_insert_with(|| crate::scda::ScriptInstance::new(var_count));
+            instance.set(index as u16, crate::scda::Value::Num(value));
+        }
+    }
+
+    /// オブジェクトスクリプト変数を名前で読み出す。
+    /// SCDA インスタンス (実行中のオブジェクトスクリプトが実際に読み
+    /// 書きするストア) を優先する。インスタンスが無い場合は None。
+    pub fn get_attached_script_variable(&self, ref_id: FormId, name: &str) -> Option<f64> {
+        let (script_id, index) = self.attached_script_var_slot(ref_id, name)?;
+        self.scda_instances
+            .get(&(script_id, ref_id))
+            .map(|instance| instance.get(index as u16).as_num())
+    }
+
     /// アイテムを追加。
     pub fn add_item(&mut self, item_id: FormId, count: u32) {
         *self.inventory.entry(item_id).or_insert(0) += count;
@@ -897,6 +950,10 @@ impl ScriptVm {
                     if let Some(v) = self.get_quest_script_variable(target_id, sub) {
                         return v as f32;
                     }
+                }
+                // オブジェクトスクリプト変数の解決 (SCDA インスタンス優先)
+                if let Some(v) = self.get_attached_script_variable(target_id, sub) {
+                    return v as f32;
                 }
                 // アクター / Placed Reference の正規化キー ("{:08X}.var") で globals および locals を検索
                 let hex_key = format!("{:08X}.{}", target_id.0, sub);
