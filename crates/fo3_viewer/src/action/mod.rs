@@ -17,11 +17,13 @@ mod teleport;
 
 pub use attack::perform_attack;
 pub use interact::perform_interact;
-pub use package::process_package_requests;
+pub use package::{apply_active_package_idles, process_package_requests};
 pub use playgroup::process_playgroup_requests;
 pub use teleport::process_teleport_requests;
 
-pub(crate) use package::{resolve_idle_kf_from_pack, resolve_pack_for_actor};
+pub(crate) use package::{
+    collect_package_idle_work, resolve_idle_kf_from_pack, resolve_pack_for_actor,
+};
 
 
 

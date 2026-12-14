@@ -428,16 +428,28 @@ pub fn prepare_cell_targets(
             let mut physics_items: Vec<CellItem> = Vec::new();
             let mut animated_items: Vec<CellItem> = Vec::new();
             for (form_id, base_id, n, t, record_type, model_path, has_lod) in items {
-                if let Some(clip) =
-                    fo3_render::animation::AnimationClip::from_transform_controllers(n.as_ref())
-                {
+                // アニメーション可能な配置物の判定:
+                // - ルーズな NiTransformController を持つ物 (従来経路。初期
+                //   クリップとしてコントローラ群から合成したものを渡す)
+                // - NiControllerSequence を内蔵する物 (例: 遺伝子プロジェクター
+                //   VProjectorShow01)。こちらは初期クリップなしで登録し、
+                //   PlayGroup が名前でシーケンスを起動するまでバインド
+                //   ポーズのままにする (原典でもスクリプト駆動で起動される)。
+                // 参照元: Gamebryo 2.6 `NiControllerManager`
+                let transform_clip =
+                    fo3_render::animation::AnimationClip::from_transform_controllers(n.as_ref());
+                let has_embedded_sequence = n
+                    .blocks
+                    .iter()
+                    .any(|b| matches!(b, fo3_nif::NifBlock::NiControllerSequence(_)));
+                if transform_clip.is_some() || has_embedded_sequence {
                     animated_statics.push((
                         *form_id,
                         *base_id,
                         cell.form_id.0,
                         n.clone(),
                         *t,
-                        Some(Arc::new(clip)),
+                        transform_clip.map(Arc::new),
                         model_path.clone(),
                     ));
                     animated_items.push((

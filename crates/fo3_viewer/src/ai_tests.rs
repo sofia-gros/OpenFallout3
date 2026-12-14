@@ -136,6 +136,48 @@ fn begin_and_end_sections_fire_on_switch() {
 }
 
 #[test]
+fn package_idle_work_resolves_kf_and_tracks_applied() {
+    // パッケージ Idle 適用の回帰テスト (NPC が T ポーズのままになる不具合)。
+    // AiManager が選択したパッケージの IDLA→IDLE→MODL が KF パスへ解決され、
+    // 適用済み記録の後は再収集されないことを検証する。
+    let idle = fo3_esm::IdleRecord::parse(
+        FormId(0x2001),
+        0,
+        &[
+            sub(b"EDID", b"TestIdle\0".to_vec()),
+            sub(b"MODL", b"Characters\\_Male\\IdleAnims\\TestIdle.kf\0".to_vec()),
+        ],
+    )
+    .unwrap();
+    let pack_with_idle = pack(0x1001, "IdleP", vec![
+        sub(b"PKDT", pkdt(5, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"IDLF", vec![0]),
+        sub(b"IDLC", vec![1]),
+        sub(b"IDLT", 5.0f32.to_le_bytes().to_vec()),
+        sub(b"IDLA", 0x2001u32.to_le_bytes().to_vec()),
+    ]);
+    let mut ctx = world(vec![pack_with_idle], 0x8000, &[0x1001]);
+    ctx.idle_map.insert(FormId(0x2001), idle);
+    let mut vm = ScriptVm::default();
+    let mut ai = AiManager::new();
+    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1001)));
+
+    let work = crate::action::collect_package_idle_work(&ai, &ctx);
+    assert_eq!(work.len(), 1);
+    assert_eq!(work[0].0, FormId(0x9000));
+    assert_eq!(work[0].1, Some(FormId(0x1001)));
+    assert_eq!(
+        work[0].2,
+        vec!["meshes\\characters\\_male\\idleanims\\testidle.kf".to_string()]
+    );
+
+    ai.actors.get_mut(&FormId(0x9000)).unwrap().applied_idle_pack = Some(FormId(0x1001));
+    assert!(crate::action::collect_package_idle_work(&ai, &ctx).is_empty());
+}
+
+#[test]
 fn must_complete_holds_until_own_window_closes() {
     let gated = pack(0x2001, "GatedB", vec![
         sub(b"PKDT", pkdt(5, 0)),

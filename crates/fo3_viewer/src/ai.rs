@@ -12,6 +12,11 @@ pub struct ActorAiState {
     pub script_packages: Vec<FormId>,
     /// 現在アクティブなパッケージ
     pub current_package: Option<FormId>,
+    /// 描画層へ Idle 適用済みのパッケージ。
+    /// `current_package` と異なる間は未適用であり、描画層
+    /// (`action::apply_active_package_idles`) がそのパッケージの
+    /// Idle Collection (IDLA→IDLE→MODL) を解決してアクターへ適用する。
+    pub applied_idle_pack: Option<FormId>,
     /// 現在のパッケージが有効化した通算時刻 (abs hours)。
     /// PSDT の time=Any + duration>0 は開始からの経過で失効するため保持する。
     pub package_started_abs: Option<f64>,
@@ -107,6 +112,7 @@ impl AiManager {
                 base_packages,
                 script_packages: Vec::new(),
                 current_package: None,
+                applied_idle_pack: None,
                 package_started_abs: None,
                 current_goal: None,
                 current_idle_marker: None,

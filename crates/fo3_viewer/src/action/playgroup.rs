@@ -49,6 +49,27 @@ pub fn process_playgroup_requests(app: &mut ViewerState) {
                 }
             }
             if !kf_loaded {
+                // NIF 内蔵シーケンスへのフォールバック。
+                // 配置オブジェクト (ACTI 等) に対する PlayGroup は KF ファイル
+                // ではなく、そのオブジェクト自身の NiControllerManager が持つ
+                // NiControllerSequence 名 (例: 遺伝子プロジェクター
+                // VProjectorShow01 の "Forward" / "Backward") を指す。
+                // 参照元: Gamebryo 2.6 `NiControllerManager::ActivateSequence`,
+                //         GECK PlayGroup コマンド
+                if let Some(clip) = fo3_render::animation::AnimationClip::from_nif_sequence(
+                    &actor.skeleton_nif,
+                    &anim_name,
+                ) {
+                    let kf = actor.skeleton_nif.clone();
+                    actor.set_animation(kf, std::sync::Arc::new(clip));
+                    println!(
+                        "[Action] オブジェクト {:08X} の PlayGroup: {} (NIF 内蔵シーケンス) を再生します",
+                        target_fid.0, anim_name
+                    );
+                    kf_loaded = true;
+                }
+            }
+            if !kf_loaded {
                 println!(
                     "[Action] [stub] 3Dオブジェクト {:08X} の PlayGroup: {} の KF が見つかりません (モデル: {})",
                     target_fid.0, anim_name, actor.name

@@ -240,6 +240,12 @@ impl ViewerState {
         if let Some(pad) = crate::gamepad::poll() {
             self.input_manager.apply_pad_state(&pad);
         }
+        // 移動操作が無効化されている間は自動移動を維持しない
+        // (スクリプトによる無効化はキーイベントを経由しないため毎フレーム落とす。
+        // Controller::update は auto_move をキー状態と独立に消費する)。
+        if !self.vm.player_controls.movement {
+            self.controller.auto_move = false;
+        }
         let dt = self.controller.update();
 
         self.frame_count += 1;
@@ -473,6 +479,11 @@ impl ViewerState {
             &self.nav_graph,
             &actor_positions,
         );
+
+        // アクティブパッケージの Idle をアクターへ適用する
+        // (パッケージ評価だけではアニメーションが割り当てられず、
+        //  NPC がバインドポーズのままになるため)
+        crate::action::apply_active_package_idles(self);
 
         // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
         self.vm.chargen_menu_active = self.chargen_menu.is_active();

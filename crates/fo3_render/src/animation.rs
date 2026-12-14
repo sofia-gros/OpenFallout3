@@ -29,8 +29,11 @@ pub fn sample_quaternion(keys: &[QuatKey], time: f32) -> Option<Quat> {
         return Some(keys[last].value.to_glam());
     }
 
-    // 二分探索で区間 [idx, idx + 1] を特定
-    let idx = match keys.binary_search_by(|k| k.time.partial_cmp(&time).unwrap()) {
+    // 二分探索で区間 [idx, idx + 1] を特定。
+    // 比較は NaN (キー時刻またはサンプリング時刻が非数の場合) で
+    // partial_cmp が None を返すため、panic させず Equal として扱う
+    // (有限値では従来と同一の結果になる)。
+    let idx = match keys.binary_search_by(|k| k.time.partial_cmp(&time).unwrap_or(std::cmp::Ordering::Equal)) {
         Ok(exact) => return Some(keys[exact].value.to_glam()),
         Err(insert) => insert.saturating_sub(1),
     };
@@ -64,7 +67,7 @@ pub fn sample_vector3(group: &KeyGroup<fo3_nif::types::Vector3>, time: f32) -> O
         return Some(to_vec3(&keys[last].value));
     }
 
-    let idx = match keys.binary_search_by(|k| k.time.partial_cmp(&time).unwrap()) {
+    let idx = match keys.binary_search_by(|k| k.time.partial_cmp(&time).unwrap_or(std::cmp::Ordering::Equal)) {
         Ok(exact) => return Some(to_vec3(&keys[exact].value)),
         Err(insert) => insert.saturating_sub(1),
     };
@@ -96,7 +99,7 @@ pub fn sample_float(group: &KeyGroup<f32>, time: f32) -> Option<f32> {
         return Some(keys[last].value);
     }
 
-    let idx = match keys.binary_search_by(|k| k.time.partial_cmp(&time).unwrap()) {
+    let idx = match keys.binary_search_by(|k| k.time.partial_cmp(&time).unwrap_or(std::cmp::Ordering::Equal)) {
         Ok(exact) => return Some(keys[exact].value),
         Err(insert) => insert.saturating_sub(1),
     };
@@ -1256,5 +1259,28 @@ mod tests {
         assert!(player.finished);
         // CLAMP なので終端 10 に固定
         assert!((player.current_time - 10.0).abs() < 1e-5);
+    }
+
+    /// キー時刻比較の NaN ハードニング回帰テスト。
+    /// サンプリング時刻 (またはキー時刻) が NaN の場合でも
+    /// `partial_cmp` の unwrap で panic せず、何らかの値を返すこと。
+    #[test]
+    fn test_sample_quaternion_nan_time_does_not_panic() {
+        use fo3_nif::types::Quaternion;
+        let keys = vec![
+            QuatKey {
+                time: 0.0,
+                value: Quaternion::default(),
+                tbc: None,
+            },
+            QuatKey {
+                time: 1.0,
+                value: Quaternion::default(),
+                tbc: None,
+            },
+        ];
+        // 従来は binary_search_by 内の unwrap で panic していた
+        let _ = sample_quaternion(&keys, f32::NAN);
+        let _ = sample_quaternion(&keys, 0.5);
     }
 }

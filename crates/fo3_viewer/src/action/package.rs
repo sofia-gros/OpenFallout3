@@ -82,6 +82,80 @@ fn load_first_clip(
     None
 }
 
+/// AI マネージャの選択結果から、パッケージ Idle の適用が必要なアクターを収集する。
+///
+/// 戻り値: (アクター REFR FormID, アクティブパッケージ, 解決済み KF パス候補)。
+/// アクティブパッケージが `applied_idle_pack` と一致するアクターは含まない。
+/// 純粋なデータ解決のみを行い、VFS 読み込みや描画適用は行わない。
+pub(crate) fn collect_package_idle_work(
+    ai: &crate::ai::AiManager,
+    master: &EsmMasterContext,
+) -> Vec<(FormId, Option<FormId>, Vec<String>)> {
+    let mut work = Vec::new();
+    for state in ai.actors.values() {
+        if state.current_package == state.applied_idle_pack {
+            continue;
+        }
+        let paths = state
+            .current_package
+            .and_then(|pid| master.pack_map.get(&pid))
+            .map(|pack| resolve_idle_kf_from_pack(master, pack))
+            .unwrap_or_default();
+        work.push((state.form_id, state.current_package, paths));
+    }
+    work
+}
+
+/// アクティブパッケージの Idle Collection をシーンアクターへ適用する。
+///
+/// 原典では AI パッケージの実行中、そのパッケージの Idle Collection
+/// (IDLA→IDLE→MODL の KF) がアクターの現在アニメーションとして再生される
+/// (`knowledge/phase11_ai_package_and_quest_progression.md` セクション 4.1 の
+/// 実機フロー: EvaluatePackage と同じ解決チェーン)。
+/// 従来はスクリプトの EvaluatePackage / AddScriptPackage 要求時にしか
+/// 適用されず、通常のパッケージ評価 (AiManager) では NPC がバインドポーズ
+/// (T ポーズ) のままになっていたため、毎フレームの AI 更新後に差分を適用する。
+///
+/// 候補の選択は既存の EvaluatePackage 経路と同一規則 (先頭から順に試し、
+/// 最初に読み込めた KF を採用)。IDLE 自身の CTDA 条件や IDLT 切替タイマーに
+/// よるランダム/周期切替は未実装 (シーム: 解決規則が同定され次第ここへ足す)。
+pub fn apply_active_package_idles(app: &mut ViewerState) {
+    let work = collect_package_idle_work(&app.ai, &app.master_context);
+    for (fid, pack_id, paths) in work {
+        if let Some(pack_id) = pack_id {
+            match load_first_clip(app, &paths) {
+                Some((path, kf, clip)) => {
+                    if let Some(actor) = app
+                        .scene
+                        .actors
+                        .iter_mut()
+                        .find(|a| a.form_id == fid.0)
+                    {
+                        actor.set_animation(kf, clip);
+                        println!(
+                            "[AI] アクター 0x{:08X} にパッケージ 0x{:08X} の Idle \"{}\" を適用",
+                            fid.0, pack_id.0, path
+                        );
+                    }
+                }
+                None => {
+                    if !paths.is_empty() {
+                        println!(
+                            "[AI] アクター 0x{:08X} のパッケージ Idle KF が読み込めません: {:?}",
+                            fid.0, paths
+                        );
+                    }
+                }
+            }
+        }
+        // 適用成否によらず記録する (失敗時に毎フレーム再試行して
+        // VFS 読み込みを繰り返さないため。パッケージが変われば再適用される)
+        if let Some(state) = app.ai.actors.get_mut(&fid) {
+            state.applied_idle_pack = pack_id;
+        }
+    }
+}
+
 /// EvaluatePackage 要求の消化 & AddScriptPackage 要求の消化 (パッケージアニメーション適用)。
 pub fn process_package_requests(app: &mut ViewerState) {
     let mut add_pkgs = Vec::new();
