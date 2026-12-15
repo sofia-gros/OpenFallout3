@@ -974,3 +974,324 @@ mod speech_formula_tests {
         assert_eq!(speech_percent(50.0, 50.0, 55.0, &s), 54);
     }
 }
+
+/// Step 13 残件の実データ検証: 施錠ドアへのプレイヤー作動
+/// (`player_lock_access`、`perform_interact` のドア/コンテナ分岐が
+/// 呼ぶ本番の錠評価そのもの) を実 ESM の実 REFR で駆動する。
+///
+/// 対象 (いずれも Fallout3.esm の実配置):
+/// - JailDoor01 配置 0x00072449: XLOC レベル 255 (鍵必須バンド)、
+///   鍵 0x00071F01 (MQ02LootStashKey)。
+/// - redRacerStefansCageDoor 0x0004B87C: レベル 50、鍵 0x000C71E2
+///   (RedRacerSurgeonsKey)。
+/// - UtlDoor01 配置 0x0003C676: レベル 50、鍵なし (レベルドロック)。
+///
+/// 正典: XLOC の構造は `references/openmw/components/esm4/
+/// loadrefr.cpp:248-270`。バンド/必要スキルは iLockLevelMax* GMST
+/// との比較 (Fallout3.exe v1.7.0.3、`fo3_ui::lockpick` の根拠)。
+/// 実 ESM が無い環境ではスキップする。
+#[cfg(test)]
+mod lock_access_tests {
+    use super::*;
+    use crate::types::GameTarget;
+    use fo3_esm::reader::EsmEntry;
+    use fo3_esm::{EsmMasterContext, EsmReader};
+    use std::collections::HashMap;
+    use std::path::Path;
+    use std::sync::Arc;
+
+    const ESM_PATH: &str =
+        "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
+    const JAIL_DOOR_REF: u32 = 0x00072449;
+    const JAIL_KEY: u32 = 0x00071F01;
+    const CAGE_DOOR_REF: u32 = 0x0004B87C;
+    const CAGE_KEY: u32 = 0x000C71E2;
+    const LEVELED_DOOR_REF: u32 = 0x0003C676;
+    /// 別の実在キー (StaleyRoomKey)。対象の鍵ではない。
+    const WRONG_KEY: u32 = 0x0007CF3C;
+    const PLAYER: FormId = FormId(0x0000_0014);
+
+    fn build_game(master: EsmMasterContext) -> GameState {
+        let mut vm = ScriptVm::new();
+        vm.initialize_from_master(&master);
+        let mut dispatcher = fo3_script::EventDispatcher::new();
+        dispatcher.register_all_scripts(&master.script_map);
+        let combat = crate::combat::CombatResolver::from_master(&master);
+        let radio_manager = crate::radio::RadioManager::new(&master);
+        let mut vfs = fo3_vfs::VfsManager::new();
+        let anim = crate::anim::AnimState::new(
+            &GameTarget::Cell("Megaton".into()),
+            &mut vfs,
+        );
+        let player = crate::player::PlayerController::new(
+            1.0,
+            glam::Vec3::ZERO,
+            fo3_physics::RapierPhysicsWorld::new(),
+        );
+        GameState {
+            vm,
+            dispatcher,
+            master_context: Arc::new(master),
+            vfs,
+            data_dir: String::new(),
+            nav_graph: fo3_navigation::NavGraph::new(),
+            markers: HashMap::new(),
+            markers_by_cell: HashMap::new(),
+            refrs_by_cell: HashMap::new(),
+            screen_fade_color: [0.0, 0.0, 0.0, 1.0],
+            screen_fade_alpha: 0.0,
+            frame_count: 0,
+            ai: crate::ai::AiManager::new(),
+            combat,
+            inventory: crate::inventory::PlayerInventory::new(),
+            interactables: Vec::new(),
+            focused_interactable: None,
+            refr_bindings: HashMap::new(),
+            animators: HashMap::new(),
+            player,
+            anim,
+            streamer: None,
+            stream_loader: None,
+            sound_engine: crate::sound::SoundEngine::new(),
+            music_manager: crate::music::MusicManager::new(),
+            radio_manager,
+            chargen_menu: crate::chargen_menu::ChargenMenu::new(),
+            current_cell: None,
+        }
+    }
+
+    /// VM だけを初期状態へ戻す (所持品・解錠記録・AV を消す)。
+    fn reset_vm(game: &mut GameState) {
+        let mut vm = ScriptVm::new();
+        vm.initialize_from_master(&game.master_context);
+        game.vm = vm;
+    }
+
+    fn set_lockpick_skill(game: &mut GameState, value: f64) {
+        let index = fo3_esm::actor_values::av_index_of("Lockpick").expect("Lockpick AV");
+        game.vm
+            .actor_values_by_index
+            .entry(PLAYER)
+            .or_default()
+            .insert(index as u16, value);
+    }
+
+    /// 実 ESM を走査して対象 REFR を引き、本番ローダー
+    /// (`try_resolve_interactable`) でドアとして構築する。
+    fn load_door(
+        game: &GameState,
+        path: &Path,
+        ref_id: u32,
+    ) -> (LockData, InteractableObject) {
+        let mut reader = EsmReader::open(path).expect("open esm");
+        let mut found = None;
+        while let Some(entry) = reader.read_next_entry().expect("read entry") {
+            if let EsmEntry::Record(record, subs) = entry {
+                if record.form_id.0 == ref_id
+                    && record.type_id == fo3_esm::types::REC_REFR
+                {
+                    found = Some(
+                        fo3_esm::records::refr::RefrRecord::from_record(&record, &subs)
+                            .expect("parse refr"),
+                    );
+                    break;
+                }
+            }
+        }
+        let refr = found.expect("対象 REFR が実 ESM に存在すること");
+        let lock = refr.lock.expect("対象 REFR に XLOC があること");
+        // ベースが実在の DOOR レコードであることを実データで固定する。
+        // 配置物の構築は本番ローダー (loader/interactable.rs: DOOR
+        // なら teleport / lock / is_open=false をそのまま載せる) と
+        // 同じ写像をここで再現する (同モジュールは loader 私有のため)。
+        let info = game
+            .master_context
+            .model_map
+            .get(&refr.base_object)
+            .expect("ベース情報があること");
+        assert_eq!(info.record_type, fo3_esm::types::REC_DOOR);
+        let obj = InteractableObject {
+            cell_id: Some(0),
+            form_id: refr.form_id.0,
+            base_id: refr.base_object.0,
+            edid: refr.edid.clone(),
+            name: refr.edid.clone(),
+            position: glam::Vec3::from_array(refr.position),
+            height: 140.0,
+            radius: 50.0,
+            kind: InteractableKind::Door {
+                teleport: refr.teleport.clone(),
+                lock: refr.lock,
+                is_open: false,
+            },
+        };
+        (lock, obj)
+    }
+
+    fn access(
+        game: &mut GameState,
+        ref_id: u32,
+        lock: &LockData,
+    ) -> (LockAccess, InteractRequest) {
+        let mut request = InteractRequest::None;
+        let result = player_lock_access(game, ref_id, lock, "door", &mut request);
+        (result, request)
+    }
+
+    #[test]
+    fn locked_doors_key_and_lockpick_gates_with_real_data() {
+        let path = Path::new(ESM_PATH);
+        if !path.exists() {
+            eprintln!("Fallout3.esm が無いためスキップ: {:?}", path);
+            return;
+        }
+        let mut reader = EsmReader::open(path).expect("open esm");
+        let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
+        let mut game = build_game(master);
+
+        // 本番設定 (実 GMST マップ由来) でのバンド/必要スキルの固定。
+        let settings = fo3_ui::UiSettings::from_gmst_map(&game.master_context.gmst_map);
+        assert_eq!(fo3_ui::lock_band(255, &settings), 5);
+        assert_eq!(fo3_ui::lock_band(50, &settings), 2);
+        assert_eq!(fo3_ui::required_skill(2, &settings), 50);
+
+        // --- ケース A: 鍵必須ドア (レベル 255) ---
+        let (lock, _obj) = load_door(&game, path, JAIL_DOOR_REF);
+        assert_eq!(lock.lock_level, 255);
+        assert_eq!(lock.key, Some(FormId(JAIL_KEY)));
+
+        // A1: 鍵なし。ピンとスキルがあっても開かない (鍵必須バンド)。
+        reset_vm(&mut game);
+        set_lockpick_skill(&mut game, 100.0);
+        game.vm
+            .add_item(FormId(crate::ui::lockpick::BOBBY_PIN_FORM_ID), 10);
+        let (result, request) = access(&mut game, JAIL_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Blocked);
+        assert!(matches!(request, InteractRequest::None));
+        assert!(!game.vm.is_unlocked(FormId(JAIL_DOOR_REF)));
+
+        // A2: 違う鍵では開かない。
+        game.vm.add_item(FormId(WRONG_KEY), 1);
+        let (result, _) = access(&mut game, JAIL_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Blocked);
+        assert!(!game.vm.is_unlocked(FormId(JAIL_DOOR_REF)));
+
+        // A3: 正しい鍵で解錠して通過する。解錠は記録され、鍵を
+        // 手放した後も通過できる (解錠済み短絡)。
+        game.vm.add_item(FormId(JAIL_KEY), 1);
+        let (result, _) = access(&mut game, JAIL_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Proceed);
+        assert!(game.vm.is_unlocked(FormId(JAIL_DOOR_REF)));
+        game.vm.remove_item(FormId(JAIL_KEY), 1);
+        let (result, _) = access(&mut game, JAIL_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Proceed);
+
+        // --- ケース B: 鍵ドア (レベル 50、開錠も可能なバンド) ---
+        let (lock, _obj) = load_door(&game, path, CAGE_DOOR_REF);
+        assert_eq!(lock.lock_level, 50);
+        assert_eq!(lock.key, Some(FormId(CAGE_KEY)));
+
+        // B1: 正しい鍵があれば鍵経路で通過する (ピック判定より先)。
+        reset_vm(&mut game);
+        game.vm.add_item(FormId(CAGE_KEY), 1);
+        let (result, _) = access(&mut game, CAGE_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Proceed);
+        assert!(game.vm.is_unlocked(FormId(CAGE_DOOR_REF)));
+
+        // B2: 鍵なし・ピンなしでは、スキルがあっても進めない。
+        reset_vm(&mut game);
+        set_lockpick_skill(&mut game, 100.0);
+        game.vm.add_item(FormId(WRONG_KEY), 1);
+        let (result, request) = access(&mut game, CAGE_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Blocked);
+        assert!(matches!(request, InteractRequest::None));
+        assert!(!game.vm.is_unlocked(FormId(CAGE_DOOR_REF)));
+
+        // --- ケース C: レベルドロック (レベル 50、鍵なし) ---
+        let (lock, _obj) = load_door(&game, path, LEVELED_DOOR_REF);
+        assert_eq!(lock.lock_level, 50);
+        assert_eq!(lock.key, None);
+
+        // C1: スキル不足 (25 < 必要 50) では画面へ進めず遮断される。
+        reset_vm(&mut game);
+        set_lockpick_skill(&mut game, 25.0);
+        game.vm
+            .add_item(FormId(crate::ui::lockpick::BOBBY_PIN_FORM_ID), 5);
+        let (result, request) = access(&mut game, LEVELED_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Blocked);
+        assert!(matches!(request, InteractRequest::None));
+        assert!(!game.vm.is_unlocked(FormId(LEVELED_DOOR_REF)));
+
+        // C2: スキル十分でもピンが無ければ遮断される。
+        reset_vm(&mut game);
+        set_lockpick_skill(&mut game, 50.0);
+        let (result, request) = access(&mut game, LEVELED_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Blocked);
+        assert!(matches!(request, InteractRequest::None));
+
+        // C3: スキル・ピンが揃うとロックピック画面が要求される。
+        reset_vm(&mut game);
+        set_lockpick_skill(&mut game, 50.0);
+        game.vm
+            .add_item(FormId(crate::ui::lockpick::BOBBY_PIN_FORM_ID), 500);
+        let (result, request) = access(&mut game, LEVELED_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Blocked, "解錠完了までは通過しない");
+        let mut state = match request {
+            InteractRequest::OpenLockpick(state) => state,
+            _ => panic!("OpenLockpick が要求されること"),
+        };
+        assert_eq!(state.target_form_id, LEVELED_DOOR_REF);
+        assert_eq!(state.lock_level, 50);
+        assert!(!game.vm.is_unlocked(FormId(LEVELED_DOOR_REF)));
+
+        // C4: 完了連鎖の検証。ピックを甘い位置 (セッションの公開
+        // 状態) に置き、ピック移動ドライブをセッションの契約どおり
+        // 供給した上で、本番入力 API (トルク) で解錠し、次の作動が
+        // 通過すること。
+        //
+        // 注意: ドライブ供給 (`set_pick_move_drive`) は本番のどこ
+        // からも呼ばれていない (乖離 D1、報告書と SEAMS 参照)。
+        // ここでの供給は fo3_ui 自身の単体テスト
+        // (supply_stop_angle) と同じ構築で、停止角 90 を作る
+        // 中心特性 = 基準値 17.0 は exe .rdata 実測の seam 既定値
+        // (DAT_00dd2760) である。
+        play_until_unlocked(&mut game, &mut state);
+        assert!(state.unlocked, "ピック操作で解錠できること");
+        assert!(game.vm.is_unlocked(FormId(LEVELED_DOOR_REF)));
+        let (result, _) = access(&mut game, LEVELED_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Proceed);
+    }
+
+    /// 甘い位置でトルクを掛け続け、解錠する。
+    fn play_until_unlocked(game: &mut GameState, state: &mut crate::ui::LockpickUiState) {
+        state.session.set_pick_position(state.session.sweet_spot);
+        let template = fo3_ui::PickMoveInput {
+            pad_active: false,
+            pad_count: 0,
+            mouse_count: 0.0,
+            frame_scale: 1.0,
+            mouse_divisor: 1,
+            current_value: state.session.pick_tile_value,
+            max_value: state.session.tile_width,
+            sweet_value: state.session.sweet_tile,
+            sweet_width: 1,
+            segments: vec![fo3_ui::SegmentSpan {
+                width_trait: 1.0,
+                centre_trait: 17.0,
+                color: [0.0; 3],
+            }],
+            base_color: [0.0; 3],
+            prev_delta: 0.0,
+            wrap_roll_zero: false,
+        };
+        state
+            .session
+            .set_pick_move_drive(Some(template), fo3_ui::PickMoveSeams::default());
+        let mut ops = 0usize;
+        while !state.unlocked && !state.is_closed && ops < 500 {
+            state.note_key_frame();
+            state.apply_torque(&mut game.vm);
+            ops += 1;
+        }
+    }
+}
