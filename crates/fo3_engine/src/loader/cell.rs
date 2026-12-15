@@ -13,6 +13,35 @@ fn load_perf_enabled() -> bool {
     *ON.get_or_init(|| std::env::var_os("FO3_LOAD_PERF").is_some())
 }
 
+/// 配置マーカー (EDID 付き REFR) をスクリプト MoveTo の解決用
+/// レジストリへ登録する。
+///
+/// 登録キーは2形式: EDID の小文字化 (テキスト経路の MoveTo が名前で
+/// 渡す) と FormID の16進小文字 (SCDA 経路の MoveTo が移動先 Ref の
+/// FormID を `"{:08X}"` 化して渡す。fo3_script の scda.rs idx 158)。
+/// 原典の MoveTo は対象 Ref をそのまま解決するため、到達形式に
+/// 依存しないよう両方を登録する (f3_decomp FUN_00528730)。
+/// セルアンロード時の除去が対称になるよう、両キーを
+/// `markers_by_cell` にも積む。
+/// 理論上は「8桁16進文字列と一致する EDID」が他 REFR の FormID
+/// キーと衝突しうるが、実データのマーカー EDID にそのような名前は
+/// 存在しない。
+pub fn register_marker(
+    markers: &mut HashMap<String, (glam::Vec3, glam::Vec3)>,
+    markers_by_cell: &mut HashMap<u32, Vec<String>>,
+    cell_id: u32,
+    form_id: u32,
+    edid: &str,
+    pos: glam::Vec3,
+    rot: glam::Vec3,
+) {
+    let keys = [edid.to_ascii_lowercase(), format!("{:08x}", form_id)];
+    for key in keys {
+        markers_by_cell.entry(cell_id).or_default().push(key.clone());
+        markers.insert(key, (pos, rot));
+    }
+}
+
 use fo3_esm::{CellLighting, EsmMasterContext, LandRecord};
 use fo3_gamebryo_core::NiTransform;
 use fo3_nif::NifFile;
@@ -222,12 +251,15 @@ pub fn prepare_cell_targets(
 
             // マーカー (EDID 付き参照) の座標・回転をデータ駆動マップへ登録
             if !refr.edid.is_empty() {
-                let key = refr.edid.to_ascii_lowercase();
-                markers_by_cell
-                    .entry(cell.form_id.0)
-                    .or_default()
-                    .push(key.clone());
-                markers.insert(key, (pos, rot));
+                register_marker(
+                    &mut markers,
+                    &mut markers_by_cell,
+                    cell.form_id.0,
+                    refr.form_id.0,
+                    &refr.edid,
+                    pos,
+                    rot,
+                );
             }
 
             // REFR 自体に付いたスクリプト (SCRI) の接続を記録

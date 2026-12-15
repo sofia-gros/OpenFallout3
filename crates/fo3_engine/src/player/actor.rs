@@ -226,21 +226,18 @@ impl PlayerActor {
             );
         }
 
-        // 一人称腕アクターの更新: 実機では一人称スケルトンはカメラノード
-        // (Camera1st) に取り付けられ、カメラの目位置・Yaw・Pitch に追従する。
-        // 足元に Yaw だけで置くと腕が体から切り離されて浮く。
+        // 一人称腕アクターの更新: 原典の一人称モデルはアクターに
+        // 従属し (ルート = アクターの位置と水平向き)、カメラはその
+        // Camera1st ノードのワールド変換を「読む」側である
+        // (PlayerCharacter::FUN_0077d670 / FUN_0076f560)。
+        // 以前は腕ルートをカメラの目位置へ置き Yaw・Pitch に剛体追従
+        // させていたため、肩・上腕のメッシュが目の周囲に張り付いて
+        // 巨大に描画された (Step 17 スライス1 所見 D5)。描画変換も
+        // 下の posed_camera_first 合成と同じアクター基準変換を使う。
         if let Some(arm_idx) = self.first_person_arms_actor_idx {
             if arm_idx < actors.len() {
                 let arm_actor = &mut actors[arm_idx];
-                let arm_transform = NiTransform {
-                    rotation: glam::Mat3::from_quat(first_person_arms_rotation(
-                        camera_yaw,
-                        camera_pitch,
-                    )),
-                    translation: camera_eye,
-                    scale: 1.0,
-                };
-                arm_actor.world_transform = arm_transform;
+                arm_actor.world_transform = world_transform.clone();
                 arm_actor.update(dt, device, queue, meshes);
             }
         }
@@ -306,6 +303,12 @@ pub fn remap_index(idx: usize, removed: &[usize]) -> Option<usize> {
 /// 一人称腕スケルトンのワールド回転。モデルの正面 (+Y) をカメラ視線方向へ
 /// 合わせる: まず -90° オフセット付きの Yaw 回転で水平視線に合わせ、
 /// カメラの右軸まわりの Pitch 回転を合成する。
+///
+/// かつて腕アクターの描画配置に使った回転だが、原典の一人称モデルは
+/// アクター従属であり目位置へは置かない (Step 17 スライス2 で配置を
+/// アクター基準へ是正)。本関数は Camera1st ノード回転の導出約束事
+/// (camera.rs) と単体テストが参照する数学として残す。
+#[allow(dead_code)]
 pub fn first_person_arms_rotation(yaw: f32, pitch: f32) -> Quat {
     let right = Vec3::new(yaw.sin(), -yaw.cos(), 0.0);
     Quat::from_axis_angle(right, pitch)

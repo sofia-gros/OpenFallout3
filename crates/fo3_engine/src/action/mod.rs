@@ -26,7 +26,9 @@ pub use attack::{perform_attack, perform_player_attack};
 pub use interact::{perform_interact, InteractRequest};
 pub use package::{apply_active_package_idles, process_package_requests};
 pub use playgroup::process_playgroup_requests;
-pub use teleport::{process_teleport_requests, PlayerTeleport};
+pub use teleport::{
+    process_teleport_requests, resolve_teleport_destination, PlayerTeleport, PLAYER_REF_ID,
+};
 
 pub use package::{
     collect_package_idle_work, resolve_idle_kf_from_pack, resolve_idle_kf_from_pack_filtered,

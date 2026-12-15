@@ -9,7 +9,7 @@ mod interactable;
 mod physics;
 
 pub use actor::CellCreatureSpawn;
-pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets};
+pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets, register_marker};
 pub use finder::find_cells_for_target;
 
 use std::collections::HashMap;

@@ -22,6 +22,30 @@ use crate::types::GameTarget;
 use crate::GameState;
 
 impl GameState {
+    /// プレイヤーへのテレポート配置をコントローラとカメラへ適用する。
+    ///
+    /// 参照元: 原典 MoveTo のプレイヤー分岐 (FUN_00528730 が
+    /// Player()->FUN_007882f0 へ配置ノードを渡す)。マーカー座標は
+    /// 足元 (床面) の位置であり、カプセル中心は +64 (カプセル
+    /// feet_offset と一致)、初期スポーン点も同じ配置へ付け替える。
+    /// カメラ yaw はマーカー Rot.z (heading θ) から ψ = π/2 − θ で
+    /// 変換する。戻り値は適用したカメラ yaw (継ぎ目側の同期用)。
+    pub fn apply_player_teleport(&mut self, tp: &crate::action::PlayerTeleport) -> f32 {
+        let pos = tp.position;
+        // マーカー座標は足元 (床面) の位置。カプセル中心は +64。
+        self.player.character_controller.position = pos + glam::Vec3::new(0.0, 0.0, 64.0);
+        self.player.initial_spawn_point = pos + glam::Vec3::new(0.0, 0.0, 64.0);
+        self.player.player_camera.current_eye = pos + glam::Vec3::new(0.0, 0.0, 60.0);
+        // The original sets the heading directly from the marker
+        // Rot.z; the port camera yaw is psi = PI/2 - theta.
+        let dest_yaw = std::f32::consts::FRAC_PI_2 - tp.rotation.z;
+        self.player.player_camera.yaw = dest_yaw;
+        if let Some(ref mut player) = self.player.player_actor {
+            player.position = pos;
+        }
+        dest_yaw
+    }
+
     /// 毎フレームのワールド状態、物理、スクリプト、アニメーション、カメラの更新を行う。
     ///
     /// 署名に winit／wgpu 型は含めない (GPU 資源は [`FrameSeams`] の
@@ -89,25 +113,11 @@ impl GameState {
                 &mut player_teleports,
             );
             for tp in player_teleports {
-                let pos = tp.position;
-                // マーカー座標は足元 (床面) の位置。カプセル中心は +64。
-                self.player.character_controller.position =
-                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
-                self.player.initial_spawn_point =
-                    pos + glam::Vec3::new(0.0, 0.0, 64.0);
-                self.player.player_camera.current_eye =
-                    pos + glam::Vec3::new(0.0, 0.0, 60.0);
-                // The original sets the heading directly from the marker
-                // Rot.z; the port camera yaw is psi = PI/2 - theta.
-                let dest_yaw = std::f32::consts::FRAC_PI_2 - tp.rotation.z;
-                self.player.player_camera.yaw = dest_yaw;
+                let dest_yaw = self.apply_player_teleport(&tp);
                 seams.camera.yaw = dest_yaw;
-                if let Some(ref mut player) = self.player.player_actor {
-                    player.position = pos;
-                }
                 println!(
                     "[MoveTo] プレイヤーをマーカー \"{}\" (pos={:?}) へテレポート完了",
-                    tp.marker, pos
+                    tp.marker, tp.position
                 );
             }
         }
