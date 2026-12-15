@@ -10,13 +10,51 @@
 //! (`chargen_menu` の確定名と `current_cell` フィールド) が正本に
 //! なったため、引数供給を廃止した。
 //!
+//! ロード時の世界再構築 (Step 19 第 2 スライスで接続): 原典の
+//! ロードは保存位置の周囲にセルバッファを再構築してから再開する
+//! (ロード対象セルの常駐化は原典 TES のセルバッファ管理相当で、
+//! 出荷 INI 既定 `uGridsToLoad=5` の常駐範囲は Step 15 で接続済み)。
+//! 本モジュールは復元配置から再構築対象を索引で解決して
+//! [`LoadRebuildRequest`] を殻へ返し、殻が `load_scene` で対象を
+//! 構築して現在世界へ適用する。再構築対象を解決できない場合のみ、
+//! 従来どおり位置だけを現在世界へ適用する。
+//!
 //! 往復する面と未接続の面 (シーム) は [`crate::save`] の冒頭参照。
 
 use std::path::Path;
 use std::time::Duration;
 
+use fo3_esm::{CellIndexKind, FormId};
+
+use crate::loader;
 use crate::save;
+use crate::types::GameTarget;
 use crate::GameState;
+
+/// ロード時の世界再構築要求。
+///
+/// [`GameState::quick_load`] が復元配置から解決して殻へ返す。
+/// 殻は `target` を `load_scene` で構築し、ドア遷移と同じ手順で
+/// 現在世界を置換したうえで、`placement` の位置へプレイヤーを
+/// 配置する。再構築の間、復元済みの `ScriptVm` 状態には触れない。
+pub struct LoadRebuildRequest {
+    /// 再構築対象 (保存セル／ワールドスペースから解決済み)。
+    pub target: GameTarget,
+    /// 復元配置。再構築後の世界へ適用する。
+    pub placement: save::PlayerPlacement,
+}
+
+/// セル本体ローダ (`loader::finder`) が開くプラグインのファイル名。
+///
+/// セル本体の読み込み経路は現在このファイル単独対象 (シーム
+/// S19-1) のため、このプラグインを**出自**とするレコードだけが
+/// 再構築対象になる。判定が出自 (全体空間 FormID の最上位
+/// バイト = 定義プラグインのロードオーダー位置) であって勝ち
+/// コピーの所有ではないのは、DLC が上書きするレコード (例:
+/// Wasteland の勝ちコピーは Zeta.esm) でも、finder は出自プラグイン
+/// 側のコピーを読めるためである (ドア遷移と同じ到達範囲)。
+/// 再構築が多マスターへ広がる際は finder 側と同時に本判定を外す。
+const CELL_BODY_PLUGIN_FILE: &str = "Fallout3.esm";
 
 impl GameState {
     /// セーブヘッダ用のメタ情報をランタイム状態から組み立てる。
@@ -94,16 +132,20 @@ impl GameState {
     }
 
     /// クイックロード: クイックセーブファイルを読み、`ScriptVm`
-    /// 状態を保存時点へ復元し、保存されたプレイヤー配置があれば
-    /// 位置を適用する (適用範囲は [`Self::apply_player_placement`])。
-    /// セル不一致の判定には `current_cell` フィールドを使う。
-    pub fn quick_load(&mut self) {
+    /// 状態を保存時点へ復元する。保存されたプレイヤー配置があり、
+    /// その所属セル／ワールドスペースを再構築対象として解決できる
+    /// 場合は、位置をまだ適用せず [`LoadRebuildRequest`] を返す
+    /// (適用は殻が世界を再構築した後に行う)。配置が無い場合と、
+    /// 対象を解決できない場合 (所有プラグインがセル本体ローダの
+    /// 到達範囲外 = シーム S19-1 等) は従来どおり位置だけを現在
+    /// 世界へ適用し、`None` を返す。
+    pub fn quick_load(&mut self) -> Option<LoadRebuildRequest> {
         let path = save::quicksave_path();
         let bytes = match std::fs::read(&path) {
             Ok(b) => b,
             Err(e) => {
                 eprintln!("[QuickLoad] F9: {} を読めません: {:?}", path.display(), e);
-                return;
+                return None;
             }
         };
         match save::load_game_with_placement(&bytes, &mut self.vm) {
@@ -112,22 +154,93 @@ impl GameState {
                     "[QuickLoad] F9: 復元しました (プレイヤー名: {}, 現在地: {}, プレイ時間: {})",
                     meta.player_name, meta.location_name, meta.play_time
                 );
-                if let Some(placement) = placement {
-                    self.apply_player_placement(&placement);
+                let placement = placement?;
+                match self.resolve_load_target(&placement) {
+                    Some(target) => Some(LoadRebuildRequest { target, placement }),
+                    None => {
+                        self.apply_player_placement(&placement);
+                        None
+                    }
                 }
             }
-            Err(e) => eprintln!("[QuickLoad] F9: 読込に失敗しました: {:?}", e),
+            Err(e) => {
+                eprintln!("[QuickLoad] F9: 読込に失敗しました: {:?}", e);
+                None
+            }
         }
+    }
+
+    /// 復元配置の所属セル／ワールドスペースを再構築対象として
+    /// 解決する。
+    ///
+    /// 解決は全マスターのセル索引 (`loader::resolve_cell` /
+    /// `loader::resolve_worldspace`) で行う。室内セルはセル単体
+    /// (近傍込みの `GameTarget::Cell`)、屋外セルは所属ワールド
+    /// スペースとグリッド (`GameTarget::World`) が対象になる。
+    /// グリッドは索引側の所属を優先し、無い場合のみ配置に保存
+    /// された値 (u32 のビットパターンのまま保持された i32) を使う。
+    /// レコードの出自プラグインがセル本体ローダの到達範囲外の
+    /// 場合は `None` (シーム S19-1: セル本体の読み込みは
+    /// `Fallout3.esm` 単独対象)。
+    pub fn resolve_load_target(&self, placement: &save::PlayerPlacement) -> Option<GameTarget> {
+        let order = fo3_esm::LoadOrder::discover(Path::new(&self.data_dir)).ok()?;
+        // 到達可能性は出自で判定する (定数のドキュメント参照)。
+        let reachable = |id: FormId| {
+            let origin = (id.0 >> 24) as usize;
+            loader::plugin_file_of(&order, origin) == Some(CELL_BODY_PLUGIN_FILE)
+        };
+        let saved_grid = (placement.grid_x as i32, placement.grid_y as i32);
+        if placement.parent_cell != 0 {
+            if let Some(entry) =
+                loader::resolve_cell(&self.master_context, FormId(placement.parent_cell))
+            {
+                match &entry.kind {
+                    CellIndexKind::Interior => {
+                        if reachable(entry.form_id) {
+                            return Some(GameTarget::Cell(entry.edid.clone()));
+                        }
+                    }
+                    CellIndexKind::Exterior { worldspace, grid } => {
+                        if let Some(world_id) = worldspace {
+                            if let Some(world) =
+                                loader::resolve_worldspace(&self.master_context, *world_id)
+                            {
+                                if reachable(world.form_id) {
+                                    return Some(GameTarget::World(
+                                        world.edid.clone(),
+                                        grid.or(Some(saved_grid)),
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if placement.worldspace != 0 {
+            if let Some(world) =
+                loader::resolve_worldspace(&self.master_context, FormId(placement.worldspace))
+            {
+                if reachable(world.form_id) {
+                    return Some(GameTarget::World(world.edid.clone(), Some(saved_grid)));
+                }
+            }
+        }
+        None
     }
 
     /// ロードしたプレイヤー配置をランタイムへ適用する。
     /// 適用は位置のみ (コントローラ位置・出現点・カメラ目位置・
     /// プレイヤーアクター位置で、`action::teleport` のプレイヤー配置と
-    /// 同じ面)。配置に回転は含まれないため姿勢角は変更しない。
-    /// シーム: セルの切り替えは行わない。保存時と現在セルが異なる
-    /// 場合でもセルはロードし直さず、位置だけを現在セルへ適用する
-    /// (セル遷移経路はドア (XTEL) 単位で組み立てられており、formID
-    /// だけからの流用先が無いため)。
+    /// 同じ面)。配置に回転は含まれないため姿勢角は変更しない
+    /// (原典のタイプ 1 読込 `FUN_006d1490` も現在回転を移動関数へ
+    /// 渡す)。
+    ///
+    /// 本メソッドは再構築対象を解決できない場合のフォールバックで
+    /// あり、世界の再構築は行わない。保存時と現在セルが異なる配置
+    /// でも位置だけが現在セルへ適用される点に注意 (再構築が可能な
+    /// 配置は [`Self::quick_load`] が殻へ回すため、通常はここへ
+    /// 来ない)。
     pub fn apply_player_placement(&mut self, placement: &save::PlayerPlacement) {
         let feet = glam::Vec3::from_array(placement.position);
         let center = feet

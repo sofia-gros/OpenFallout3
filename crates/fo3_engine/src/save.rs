@@ -19,6 +19,9 @@
 //!   [`load_game_with_placement`] を使った場合に往復する。現行の
 //!   F5/F9 経路 (`crate::save_state` の `GameState::quick_save` /
 //!   `quick_load`) は配置も渡しており、この往復が実経路になっている。
+//!   ロード時は復元配置の所属セル／ワールドスペースを索引で解決し、
+//!   殻が世界を再構築する (`crate::save_state::LoadRebuildRequest`。
+//!   Step 19 第 2 スライスでシーム S19-2 を解消)。
 //!
 //! シーム (黙って落とさず明示する):
 //! - カルマ称号: 称号文字列そのものは GMST (`sKarmicTitle*`) にあるが、

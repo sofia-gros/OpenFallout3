@@ -10,10 +10,14 @@
 //!
 //! 参照元: Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp`
 
+use fo3_engine::anim::AnimState;
+use fo3_engine::loader::load_scene;
 use fo3_engine::renderer_backend::RendererBackend;
+use fo3_engine::types::GameTarget;
 use fo3_render::RenderContext;
 use winit::dpi::PhysicalSize;
 
+use crate::types::update_window_title;
 use crate::ui::PlayMode;
 use super::GameSession;
 
@@ -101,10 +105,130 @@ impl GameSession {
         self.game.quick_save(elapsed);
     }
 
-    /// クイックロード (`F9` キー取得は殻側): 状態の復元と配置の
-    /// 適用は中核 (`GameState::quick_load`) が担う。
+    /// クイックロード (`F9` キー取得は殻側): 状態の復元は中核
+    /// (`GameState::quick_load`) が担う。復元配置の所属セルへ
+    /// 世界を再構築する必要がある場合は中核が要求を返すので、
+    /// [`Self::apply_load_rebuild`] で世界を置換してから配置を
+    /// 適用する。再構築が不要な場合 (配置なし／対象を解決でき
+    /// ない場合) は中核側で位置の適用まで完了している。
     pub fn quick_load(&mut self) {
-        self.game.quick_load();
+        if let Some(request) = self.game.quick_load() {
+            self.apply_load_rebuild(request);
+        }
+    }
+
+    /// ロード時の世界再構築: 保存セルのシーンを構築して現在世界と
+    /// 置換し、保存位置へプレイヤーを配置する。
+    ///
+    /// 置換の面はドア遷移 (`crate::action::handle_door_transition`)
+    /// と同一に保つ。相違点は配置だけ: 遷移先マーカーではなく保存
+    /// 位置そのものを使い、回転は保存形式 (タイプ 1) に含まれない
+    /// ため現在の姿勢角を維持する (原典のタイプ 1 読込
+    /// `FUN_006d1490` が現在回転を移動関数へ渡すのと同じ)。
+    fn apply_load_rebuild(&mut self, request: fo3_engine::save_state::LoadRebuildRequest) {
+        let target = request.target;
+        println!("  - [QuickLoad] 保存セルへ世界を再構築中: {:?}...", target);
+        let loaded = load_scene(
+            &self.device,
+            &self.queue,
+            &self.context,
+            &self.game.data_dir,
+            &target,
+            &mut self.game.vfs,
+            &self.game.master_context,
+            &mut self.nif_cache,
+            &mut self.texture_cache,
+            None,
+        );
+
+        // シーンおよびワールド状態の置換 (ドア遷移と同一の面)
+        self.scene = loaded.scene;
+        self.cell_lighting = loaded.cell_lighting;
+        self.game.current_cell = loaded.primary_cell;
+        self.placed_lights = loaded.placed_lights;
+        self.clear_color = loaded.clear_color;
+        self.game.interactables = loaded.interactables;
+        self.game.refr_bindings = loaded.refr_bindings;
+        self.game.animators.clear();
+        self.game.focused_interactable = None;
+        // マーカーは前セルのものが残らないよう丸ごと置換する
+        self.game.markers = loaded.markers;
+        self.game.markers_by_cell = loaded.markers_by_cell;
+        self.game.refrs_by_cell = loaded.refrs_by_cell;
+        self.game.anim = AnimState::new(&target, &mut self.game.vfs);
+        // イメージスペースは新しい主セルのものへ差し替える (初期化時と同じ)
+        self.image_space.base = loaded
+            .image_space
+            .and_then(|fid| self.game.master_context.imgs_map.get(&fid).cloned());
+
+        // プレイヤー配置: 保存位置が足元。コントローラ位置は
+        // カプセル中心 (足元 + feet_offset) へ寄せる
+        // (`GameState::apply_player_placement` と同じ面)。
+        let feet = glam::Vec3::from_array(request.placement.position);
+        let center = feet
+            + glam::Vec3::new(0.0, 0.0, self.game.player.character_controller.feet_offset());
+        self.game.player.character_controller.position = center;
+        self.game.player.initial_spawn_point = center;
+        self.game.player.player_camera.current_eye = feet + glam::Vec3::new(0.0, 0.0, 60.0);
+        // 回転は保存されないため現在の姿勢角を維持し、提示側カメラへも同期する
+        let yaw = self.game.player.player_camera.yaw;
+        self.camera.yaw = yaw;
+        self.camera.pitch = self.game.player.player_camera.pitch;
+
+        // シーンを丸ごと置換したため、旧シーンの生インデックスを持つ
+        // プレイヤーアクターは無効 (別アクターを指す) になる。
+        // 新シーンへ組み立て直す (ドア遷移と同じ)。
+        let rebuilt = fo3_engine::player_build::build_player_actor(
+            &self.device,
+            &self.queue,
+            &self.context,
+            &mut self.game.vfs,
+            &mut self.nif_cache,
+            &mut self.texture_cache,
+            &mut self.scene,
+            feet,
+            yaw,
+        );
+        match rebuilt {
+            Some(mut p) => {
+                p.set_view_mode(self.game.player.player_camera.mode, &mut self.scene.meshes);
+                self.game.player.player_actor = Some(p);
+            }
+            None => {
+                self.game.player.player_actor = None;
+            }
+        }
+
+        // 物理ワールドの置換
+        self.game.player.physics_world = loaded.physics_world;
+
+        // バックグラウンドロードの保留状態は再構築前の世界のもの
+        // なので破棄する (ドア遷移と同じ)。
+        if let Some(loader) = &mut self.game.stream_loader {
+            loader.reset();
+        }
+
+        // ストリーマー状態の再構築 (ドア遷移と同じ): ワールドへ
+        // 出た場合はロード済みセルを登録し直し、インテリアへ
+        // 入った場合は無効化する (室内ではグリッド判定を行わない)。
+        match &target {
+            GameTarget::World(world_edid, _) => {
+                let mut streamer = fo3_engine::streamer::WorldStreamer::new(
+                    world_edid.clone(),
+                    fo3_engine::streamer::EXTERIOR_LOAD_RADIUS,
+                );
+                for (grid, cells) in &loaded.cells_by_grid {
+                    streamer.register_grid_cells(*grid, cells);
+                }
+                self.game.streamer = Some(streamer);
+            }
+            _ => {
+                self.game.streamer = None;
+            }
+        }
+
+        println!("  - [QuickLoad] 世界の再構築が完了しました");
+        update_window_title(&self.window, &target);
     }
 
     pub fn resize(&mut self, new_size: PhysicalSize<u32>) {
