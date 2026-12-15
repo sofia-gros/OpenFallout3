@@ -240,7 +240,7 @@ impl SoundOutput for AudioOutput {
 
 #[cfg(test)]
 mod tests {
-    use super::collect_vorbis_samples;
+    use super::{collect_vorbis_samples, decode_vorbis_fully};
 
     /// パケット列をスクリプトどおりに返すテスト用の供給関数を作る。
     fn scripted(
@@ -292,5 +292,63 @@ mod tests {
             Ok(None),
         ]));
         assert_eq!(samples.len(), 10);
+    }
+
+    /// 実データ回帰: Voices BSA の実ボイス (CG00 Dad/Mom の代表3行) を
+    /// 本番デコードで全長読み切る。S18-VOICE-REALDATA の実測
+    /// (2026-12-15) では、出荷ボイスの広域走査 1,291 件 + 精密比較
+    /// 158 件で途中位置の空/エラーパケットは 0 件 (空パケットは
+    /// 全ファイル先頭の 1 個のみで rodio の事前読みに吸収される)、
+    /// 旧 rodio 経路と新経路のサンプル数は全件一致した。本テストは
+    /// その実測を代表行で固定する。
+    #[test]
+    fn real_voice_files_decode_to_full_length() {
+        use std::io::Cursor;
+        let mut bsa = fo3_bsa::BsaArchive::open(
+            "/home/hatch/workspace/openfallout3/game-data/Fallout - Voices.bsa",
+        )
+        .expect("Voices BSA を開く");
+        let files: Vec<String> = bsa.list_files().to_vec();
+        let targets = [
+            "sound\\voice\\fallout3.esm\\maleuniquedad\\cg00_cg00dadspeech_0001f386_1.ogg",
+            "sound\\voice\\fallout3.esm\\maleuniquedad\\cg00_cg00dadspeech_0001f383_1.ogg",
+            "sound\\voice\\fallout3.esm\\femaleuniquemom\\cg00_cg00momspeech_0005edd7_1.ogg",
+        ];
+        for target in targets {
+            // .lip 随伴の存在 (リップシンク側の前提条件)。
+            let lip = format!("{}.lip", &target[..target.len() - 4]);
+            assert!(files.iter().any(|f| f == &lip), ".lip が無い: {}", lip);
+            let bytes = bsa.extract_file(target).expect("ボイス抽出");
+            // 独立走査: 空パケットは先頭のみ、エラーは無し、全長を数える。
+            let mut reader =
+                lewton::inside_ogg::OggStreamReader::new(Cursor::new(bytes.clone()))
+                    .expect("ogg reader");
+            let mut walk = 0usize;
+            let mut idx = 0usize;
+            loop {
+                match reader.read_dec_packet_itl() {
+                    Ok(Some(s)) => {
+                        assert!(
+                            !s.is_empty() || idx == 0,
+                            "途中位置に空パケット: {} idx={}",
+                            target,
+                            idx
+                        );
+                        walk += s.len();
+                        idx += 1;
+                    }
+                    Ok(None) => break,
+                    Err(e) => panic!("実ボイスでデコードエラー: {} idx={} {:?}", target, idx, e),
+                }
+            }
+            // 本番デコードが独立走査の全長に一致する。
+            let (samples, _, _) = decode_vorbis_fully(&bytes).expect("本番デコード");
+            assert_eq!(samples.len(), walk, "本番デコード長が不一致: {}", target);
+            // 旧 rodio イテレータ経路とも一致する (実データでは打ち切られない)。
+            let old = rodio::Decoder::new(Cursor::new(bytes))
+                .expect("rodio decoder")
+                .count();
+            assert_eq!(old, walk, "旧経路長が不一致: {}", target);
+        }
     }
 }
