@@ -129,6 +129,7 @@ impl RendererBackend for StubScene {
         _head_geometry_morph: Option<&GeometryMorph>,
         _head_fg_sym: Option<&[f32]>,
         _head_fg_asym: Option<&[f32]>,
+        _part_tris: &[Option<Arc<fo3_render::TriModel>>],
         _cell_id: Option<u32>,
     ) -> usize {
         unimplemented!("スタブシーンでは呼ばれない")

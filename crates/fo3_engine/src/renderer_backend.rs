@@ -121,6 +121,7 @@ pub trait RendererBackend {
         head_geometry_morph: Option<&GeometryMorph>,
         head_fg_sym: Option<&[f32]>,
         head_fg_asym: Option<&[f32]>,
+        part_tris: &[Option<Arc<fo3_render::TriModel>>],
         cell_id: Option<u32>,
     ) -> usize;
 
@@ -224,6 +225,7 @@ impl RendererBackend for RenderScene {
         head_geometry_morph: Option<&GeometryMorph>,
         head_fg_sym: Option<&[f32]>,
         head_fg_asym: Option<&[f32]>,
+        part_tris: &[Option<Arc<fo3_render::TriModel>>],
         cell_id: Option<u32>,
     ) -> usize {
         RenderScene::add_actor(
@@ -248,6 +250,7 @@ impl RendererBackend for RenderScene {
             head_geometry_morph,
             head_fg_sym,
             head_fg_asym,
+            part_tris,
             cell_id,
         )
     }

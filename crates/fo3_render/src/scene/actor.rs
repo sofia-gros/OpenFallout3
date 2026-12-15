@@ -23,7 +23,7 @@ use crate::scene::traversal::{
     is_dismember_hidden, is_node_hidden, traverse_block, ActorPartAnimCollector,
 };
 use crate::sequence::{SequenceManager, SequenceTrack};
-use crate::skinning::apply_skinning_cpu_with_bones;
+use crate::skinning::{apply_skinning_cpu_with_bones, apply_skinning_cpu_with_bones_base};
 use crate::texture::GpuTexture;
 use fo3_vfs::VfsManager;
 
@@ -45,6 +45,9 @@ pub struct AnimatedSkinMesh {
     pub geo_data_block: i32,
     /// NiSkinInstance ブロックインデックス（該当 NIF 内）
     pub skin_instance_block: i32,
+    /// 顔モーフ適用バインディング (Step 18 / S18-LIP-GEOM)。
+    /// TRI を持つ頭部パーツ形状でのみ構築時に設定される。
+    pub face: Option<crate::face_binding::FaceMeshBinding>,
 }
 
 /// アニメーションによるボーン追従を行う剛体アタッチメントメッシュ情報。
@@ -61,6 +64,9 @@ pub struct AnimatedRigidMesh {
     pub bone_name: String,
     /// パーツルート基準のローカル変換行列
     pub local_transform: Mat4,
+    /// 顔モーフ適用バインディング (Step 18 / S18-LIP-GEOM)。
+    /// 目・口・歯・舌など TRI を持つ剛体頭部パーツでのみ設定される。
+    pub face: Option<crate::face_binding::FaceMeshBinding>,
 }
 
 /// セルまたはワールド内に配置された独立アクターインスタンス。
@@ -104,8 +110,9 @@ pub struct RenderActorInstance {
     pub anim_rigid_meshes: Vec<AnimatedRigidMesh>,
     /// 現在の顔アニメーション重み (リップシンク/表情、Step 18)。
     /// エンジン側が毎フレーム `fo3_engine::lipsync` 経由で設定する。
-    /// ジオメトリへの適用はシーム S18-LIP-GEOM (SEAMS.md): シーン構築時の
-    /// TRI 保持とバインド頂点の毎フレーム再評価が未接続のため現状は保持のみ。
+    /// ジオメトリへの適用は `AnimatedSkinMesh::face` /
+    /// `AnimatedRigidMesh::face` のバインディング経由で `update` 内で
+    /// 行う (S18-LIP-GEOM は接続済み)。
     pub face_weights: crate::tri::FaceMorphWeights,
 }
 
@@ -165,8 +172,12 @@ impl RenderActorInstance {
         let actor_world_mat = self.world_transform.to_mat4();
 
         // 1. スキンメッシュ更新 (GPU/CPU スキニングおよびアクター移動のワールド行列反映)
+        let face_active =
+            crate::face_binding::FaceMeshBinding::weights_active(&self.face_weights);
+        // 顔モーフ評価結果は同一形状のパーティション間で共有する。
+        let mut face_eval_cache: HashMap<(usize, i32), Vec<[f32; 3]>> = HashMap::new();
         let part_refs: Vec<&NifFile> = self.parts.iter().map(|p| p.as_ref()).collect();
-        for anim in &self.anim_skin_meshes {
+        for anim in &mut self.anim_skin_meshes {
             let mesh_index = anim.mesh_index;
             if mesh_index >= meshes.len() {
                 continue;
@@ -208,15 +219,38 @@ impl RenderActorInstance {
             );
             if let Some(ref bp) = meshes[mesh_index].bone_palette {
                 bp.update(queue, &skel_bone_name_world_map);
+                // 顔モーフ (GPU スキニング): バインド頂点を評価結果で
+                // 再アップロードする。重み 0 への復帰時は書き戻す。
+                if let Some(face) = &mut anim.face {
+                    let weights = self.face_weights;
+                    face.upload_skinned(queue, &meshes[mesh_index].mesh, &weights);
+                }
             } else {
                 let bone_refs = if bone_transforms.is_empty() {
                     None
                 } else {
                     Some(bone_transforms.as_slice())
                 };
-                if let Some((positions, normals)) =
-                    apply_skinning_cpu_with_bones(geo_data, skin_inst, mesh_nif, bone_refs)
-                {
+                // 顔バインディングがある形状は、構築時バインド位置
+                // (頭部では EGM 適用後) をスキニング基底にする。
+                // 重みが有効な間は TRI 評価結果を基底へ差し替える。
+                let base_positions: Option<Vec<[f32; 3]>> = anim.face.as_ref().map(|face| {
+                    if face_active {
+                        face_eval_cache
+                            .entry((anim.part_index, anim.geo_data_block))
+                            .or_insert_with(|| face.evaluate(&self.face_weights))
+                            .clone()
+                    } else {
+                        face.bind_positions.clone()
+                    }
+                });
+                if let Some((positions, normals)) = apply_skinning_cpu_with_bones_base(
+                    geo_data,
+                    skin_inst,
+                    mesh_nif,
+                    bone_refs,
+                    base_positions.as_deref(),
+                ) {
                     meshes[mesh_index]
                         .mesh
                         .update_skinned_vertices(queue, geo_data, &positions, &normals);
@@ -225,9 +259,14 @@ impl RenderActorInstance {
         }
 
         // 2. 剛体アタッチメントパーツ (目・歯・舌) のモデル Uniform 更新
-        for rigid in &self.anim_rigid_meshes {
+        for rigid in &mut self.anim_rigid_meshes {
             if rigid.mesh_index >= meshes.len() {
                 continue;
+            }
+            // 顔モーフ (剛体): 目・口・歯・舌の頂点を評価結果で差し替える。
+            if let Some(face) = &mut rigid.face {
+                let weights = self.face_weights;
+                face.upload_plain(queue, &meshes[rigid.mesh_index].mesh, &weights);
             }
             if let Some(bone_world) = skel_bone_name_world_map.get(&rigid.bone_name) {
                 let current_world = actor_world_mat * (*bone_world * rigid.local_transform);
@@ -323,6 +362,7 @@ pub fn collect_anim_skin_meshes_for_names(
                 part_index,
                 geo_data_block,
                 skin_instance_block: skin_inst_block,
+                face: None,
             });
         }
     }
@@ -399,6 +439,7 @@ pub fn collect_anim_rigid_meshes_for_part(
                 mesh_index: mesh_offset + pos,
                 bone_name: bone_name.to_string(),
                 local_transform,
+                face: None,
             });
         }
     }
@@ -415,6 +456,7 @@ pub fn collect_anim_rigid_meshes_for_part(
                 mesh_index: mesh_offset + pos,
                 bone_name: bone_name.to_string(),
                 local_transform: fallback_transform,
+                face: None,
             });
         }
     }
@@ -701,6 +743,7 @@ impl RenderScene {
         head_geometry_morph: Option<&crate::facegen::GeometryMorph>,
         head_fg_sym: Option<&[f32]>,
         head_fg_asym: Option<&[f32]>,
+        part_tris: &[Option<Arc<crate::tri::TriModel>>],
         cell_id: Option<u32>,
     ) -> usize {
         // このアクターが生成するメッシュ範囲の開始位置 (セル帰属の刻印用)。
@@ -833,6 +876,8 @@ impl RenderScene {
                 &mut actor_anim_skins,
                 &mut actor_anim_rigids,
             );
+            // 顔モーフ用 TRI (パーツ NIF と同名の .tri、エンジン側で解決済み)
+            collector.tri_model = part_tris.get(part_idx).cloned().flatten();
 
             traverse_block(
                 0,

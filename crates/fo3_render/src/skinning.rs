@@ -71,6 +71,23 @@ pub fn apply_skinning_cpu_with_bones(
     nif: &NifFile,
     bone_world_transforms: Option<&[Mat4]>,
 ) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>)> {
+    apply_skinning_cpu_with_bones_base(geo_data, skin_instance, nif, bone_world_transforms, None)
+}
+
+/// `apply_skinning_cpu_with_bones` の基底位置差し替え版。
+///
+/// `base_positions` が与えられた場合、ジオメトリ頂点の代わりにそれを
+/// スキニング入力とする (法線は従来どおりジオメトリ側を用いる)。
+/// 顔モーフ適用 (Step 18: EGM/TRI で変形したバインド位置を基底にする)
+/// ための差し替え点で、長さがジオメトリ頂点数と異なる場合は無視する。
+pub fn apply_skinning_cpu_with_bones_base(
+    geo_data: &NiTriShapeData,
+    skin_instance: &NiSkinInstance,
+    nif: &NifFile,
+    bone_world_transforms: Option<&[Mat4]>,
+    base_positions: Option<&[[f32; 3]]>,
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>)> {
+    let base_positions = base_positions.filter(|b| b.len() == geo_data.common.vertices.len());
     // NiSkinData を解決
     let skin_data_idx = skin_instance.data;
     if skin_data_idx < 0 || skin_data_idx as usize >= nif.blocks.len() {
@@ -156,7 +173,14 @@ pub fn apply_skinning_cpu_with_bones(
                 continue;
             }
 
-            let src_pos = if geo_idx < geo_data.common.vertices.len() {
+            let src_pos = if let Some(base) = base_positions {
+                if geo_idx < base.len() {
+                    let v = base[geo_idx];
+                    Vec4::new(v[0], v[1], v[2], 1.0)
+                } else {
+                    continue;
+                }
+            } else if geo_idx < geo_data.common.vertices.len() {
                 let v = &geo_data.common.vertices[geo_idx];
                 Vec4::new(v.x, v.y, v.z, 1.0)
             } else {
@@ -208,6 +232,12 @@ pub fn apply_skinning_cpu_with_bones(
         .map(|i| {
             if written[i] {
                 [out_positions[i].x, out_positions[i].y, out_positions[i].z]
+            } else if let Some(base) = base_positions {
+                if i < base.len() {
+                    base[i]
+                } else {
+                    [0.0, 0.0, 0.0]
+                }
             } else if i < geo_data.common.vertices.len() {
                 let v = &geo_data.common.vertices[i];
                 [v.x, v.y, v.z]

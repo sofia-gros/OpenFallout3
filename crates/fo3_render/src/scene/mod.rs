@@ -731,6 +731,7 @@ mod streaming_index_tests {
             part_index: 0,
             geo_data_block: 0,
             skin_instance_block: 0,
+            face: None,
         }
     }
 

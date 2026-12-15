@@ -6,6 +6,7 @@
 
 use glam::Mat4;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use fo3_gamebryo_core::NiTransform;
 use fo3_nif::{NifBlock, NifFile};
@@ -47,6 +48,9 @@ pub struct ActorPartAnimCollector<'a> {
     pub head_geometry_morph: Option<&'a crate::facegen::GeometryMorph>,
     pub head_fg_sym: Option<&'a [f32]>,
     pub head_fg_asym: Option<&'a [f32]>,
+    /// このパーツの顔モーフ用 TRI モデル (Step 18 / S18-LIP-GEOM)。
+    /// `new` では None で、呼び出し側がパーツ毎に設定する。
+    pub tri_model: Option<Arc<crate::tri::TriModel>>,
     pub shape_transforms: HashMap<usize, Mat4>,
     pub anim_skins: &'a mut Vec<AnimatedSkinMesh>,
     pub anim_rigids: &'a mut Vec<AnimatedRigidMesh>,
@@ -85,6 +89,7 @@ impl<'a> ActorPartAnimCollector<'a> {
             head_geometry_morph,
             head_fg_sym,
             head_fg_asym,
+            tri_model: None,
             shape_transforms,
             anim_skins,
             anim_rigids,
@@ -438,6 +443,26 @@ pub fn traverse_block(
                                 };
                                 let eval_data = morphed_data.as_ref().unwrap_or(data);
 
+                                // 顔モーフ (Step 18 / S18-LIP-GEOM): TRI コア
+                                // 頂点数とジオメトリ頂点数が一致する形状に
+                                // だけバインディングを作る (Meshes BSA 実測で
+                                // 恒等対応を確認済み、face_binding 参照)。
+                                let face_tri = anim_collector
+                                    .as_ref()
+                                    .and_then(|c| c.tri_model.clone())
+                                    .filter(|t| {
+                                        t.core_count == eval_data.common.vertices.len()
+                                    });
+                                let face_bind_positions: Option<Vec<[f32; 3]>> =
+                                    face_tri.as_ref().map(|_| {
+                                        eval_data
+                                            .common
+                                            .vertices
+                                            .iter()
+                                            .map(|v| [v.x, v.y, v.z])
+                                            .collect()
+                                    });
+
                                 // 参照元: Gamebryo 2.6 ハードウェアスキニング (NiSkinPartition)
                                 // 1つの NiTriShape が複数のボーンセットパーティションを持つ場合、すべてのパーティションを描画メッシュとして生成する
                                 let skin_part_block = inst.skin_partition;
@@ -456,11 +481,20 @@ pub fn traverse_block(
                                     ) {
                                         let mut meshes = Vec::new();
                                         for partition in &sp.partitions {
-                                            if let Some(mesh) =
+                                            // 顔バインディング対象では頂点写像と
+                                            // テンプレート付きで構築する。
+                                            let built = if face_tri.is_some() {
+                                                crate::gpu_skin::create_gpu_skin_mesh_from_partition_with_map(
+                                                    device, eval_data, partition,
+                                                )
+                                                .map(|(m, map, tmpl)| (m, Some((map, tmpl))))
+                                            } else {
                                                 crate::gpu_skin::create_gpu_skin_mesh_from_partition(
                                                     device, eval_data, partition,
                                                 )
-                                            {
+                                                .map(|m| (m, None))
+                                            };
+                                            if let Some((mesh, skin_tpl)) = built {
                                                 let bp = crate::gpu_skin::GpuBonePalette::new(
                                                     device, context, partition, inst, sd, nif,
                                                 );
@@ -469,7 +503,7 @@ pub fn traverse_block(
                                                 } else {
                                                     bp.update_with_blocks(queue, bone_world_map);
                                                 }
-                                                meshes.push((mesh, Some(bp)));
+                                                meshes.push((mesh, Some(bp), skin_tpl));
                                             }
                                         }
                                         if !meshes.is_empty() {
@@ -487,8 +521,12 @@ pub fn traverse_block(
                                 let mesh_list: Vec<(
                                     Option<GpuMesh>,
                                     Option<crate::gpu_skin::GpuBonePalette>,
+                                    Option<(Vec<u32>, Vec<crate::vertex::SkinnedVertex>)>,
                                 )> = if let Some(gpu_skins) = gpu_skin_list {
-                                    gpu_skins.into_iter().map(|(m, bp)| (Some(m), bp)).collect()
+                                    gpu_skins
+                                        .into_iter()
+                                        .map(|(m, bp, tpl)| (Some(m), bp, tpl))
+                                        .collect()
                                 } else if let Some((pos, nrm)) =
                                     apply_skinning_cpu_with_bones(eval_data, inst, nif, bone_refs)
                                 {
@@ -497,6 +535,7 @@ pub fn traverse_block(
                                             device, eval_data, &pos, &nrm,
                                         ),
                                         None,
+                                        None,
                                     )]
                                 } else {
                                     let use_vc =
@@ -504,10 +543,11 @@ pub fn traverse_block(
                                     vec![(
                                         GpuMesh::from_tri_shape_with_vc(device, eval_data, use_vc),
                                         None,
+                                        None,
                                     )]
                                 };
 
-                                for (gpu_mesh, bone_palette) in mesh_list {
+                                for (gpu_mesh, bone_palette, skin_tpl) in mesh_list {
                                     if let Some(gpu_mesh) = gpu_mesh {
                                         let tint =
                                             anim_collector.as_ref().and_then(|c| c.tint_color);
@@ -554,11 +594,23 @@ pub fn traverse_block(
                                         if let Some(ref mut collector) = anim_collector {
                                             let mesh_index = out_meshes.len() - 1;
                                             if shape.geom.skin_instance >= 0 {
+                                                let face = face_tri.as_ref().map(|tri| {
+                                                    crate::face_binding::FaceMeshBinding {
+                                                        model: tri.clone(),
+                                                        bind_positions: face_bind_positions
+                                                            .clone()
+                                                            .unwrap_or_default(),
+                                                        skinned_upload: skin_tpl,
+                                                        plain_upload: None,
+                                                        applied: false,
+                                                    }
+                                                });
                                                 collector.anim_skins.push(AnimatedSkinMesh {
                                                     mesh_index,
                                                     part_index: collector.part_index,
                                                     geo_data_block: shape.geom.data,
                                                     skin_instance_block: shape.geom.skin_instance,
+                                                    face,
                                                 });
                                             } else if let Some(bone_name) = collector.attach_bone {
                                                 let local_transform =
@@ -572,6 +624,7 @@ pub fn traverse_block(
                                                     mesh_index,
                                                     bone_name: bone_name.to_string(),
                                                     local_transform,
+                                                    face: None,
                                                 });
                                             }
                                         }
@@ -630,10 +683,36 @@ pub fn traverse_block(
                                         &collector.shape_transforms,
                                         &shape.geom.av,
                                     );
+                                    // 顔モーフ (Step 18): TRI があれば剛体用
+                                    // バインディング (頂点テンプレート保持)。
+                                    let face = collector
+                                        .tri_model
+                                        .as_ref()
+                                        .filter(|t| {
+                                            t.core_count == data.common.vertices.len()
+                                        })
+                                        .map(|tri| crate::face_binding::FaceMeshBinding {
+                                            model: tri.clone(),
+                                            bind_positions: data
+                                                .common
+                                                .vertices
+                                                .iter()
+                                                .map(|v| [v.x, v.y, v.z])
+                                                .collect(),
+                                            skinned_upload: None,
+                                            plain_upload: Some(
+                                                crate::mesh::build_vertices_with_color_flag(
+                                                    &data.common,
+                                                    use_vc,
+                                                ),
+                                            ),
+                                            applied: false,
+                                        });
                                     collector.anim_rigids.push(AnimatedRigidMesh {
                                         mesh_index,
                                         bone_name: bone_name.to_string(),
                                         local_transform,
+                                        face,
                                     });
                                 }
                             }
@@ -712,10 +791,34 @@ pub fn traverse_block(
                                     &collector.shape_transforms,
                                     &strips.geom.av,
                                 );
+                                // 顔モーフ (Step 18): NiTriShape 側と同じ
+                                // 規則で剛体用バインディングを付ける。
+                                let face = collector
+                                    .tri_model
+                                    .as_ref()
+                                    .filter(|t| t.core_count == data.common.vertices.len())
+                                    .map(|tri| crate::face_binding::FaceMeshBinding {
+                                        model: tri.clone(),
+                                        bind_positions: data
+                                            .common
+                                            .vertices
+                                            .iter()
+                                            .map(|v| [v.x, v.y, v.z])
+                                            .collect(),
+                                        skinned_upload: None,
+                                        plain_upload: Some(
+                                            crate::mesh::build_vertices_with_color_flag(
+                                                &data.common,
+                                                use_vc,
+                                            ),
+                                        ),
+                                        applied: false,
+                                    });
                                 collector.anim_rigids.push(AnimatedRigidMesh {
                                     mesh_index,
                                     bone_name: bone_name.to_string(),
                                     local_transform,
+                                    face,
                                 });
                             }
                         }

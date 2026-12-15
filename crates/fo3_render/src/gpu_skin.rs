@@ -187,17 +187,17 @@ impl GpuBonePalette {
     }
 }
 
-/// NiSkinPartition の 1 パーティションから GPU スキンメッシュを構築する。
+/// パーティションの頂点列を (ジオメトリ頂点 index, SkinnedVertex) の
+/// 対として構築する。範囲外のジオメトリ頂点は従来どおり読み飛ばす。
 /// 参照元: Gamebryo 2.6 `NiSkinPartition`, `knowledge/actor_and_skin_mesh.md`
-pub fn create_gpu_skin_mesh_from_partition(
-    device: &wgpu::Device,
+pub fn build_partition_indexed_vertices(
     geo_data: &NiTriShapeData,
     partition: &SkinPartition,
-) -> Option<GpuMesh> {
+) -> Vec<(u32, SkinnedVertex)> {
     let common = &geo_data.common;
     let num_verts = partition.num_vertices as usize;
     if num_verts == 0 || partition.vertex_map.len() < num_verts {
-        return None;
+        return Vec::new();
     }
 
     let mut skinned_vertices = Vec::with_capacity(num_verts);
@@ -278,18 +278,33 @@ pub fn create_gpu_skin_mesh_from_partition(
             [1.0, 0.0, 0.0, 0.0]
         };
 
-        skinned_vertices.push(SkinnedVertex {
-            position: pos,
-            normal,
-            uv,
-            color,
-            tangent,
-            bitangent,
-            bone_indices,
-            bone_weights,
-        });
+        skinned_vertices.push((
+            orig_idx as u32,
+            SkinnedVertex {
+                position: pos,
+                normal,
+                uv,
+                color,
+                tangent,
+                bitangent,
+                bone_indices,
+                bone_weights,
+            },
+        ));
     }
 
+    skinned_vertices
+}
+
+/// 構築済みスキン頂点列から GPU バッファ対を生成する。
+/// 頂点バッファは顔モーフ適用 (Step 18) の毎フレーム再アップロードに
+/// 備えて COPY_DST を付ける。
+fn gpu_mesh_from_skinned_vertices(
+    device: &wgpu::Device,
+    geo_data: &NiTriShapeData,
+    partition: &SkinPartition,
+    skinned_vertices: &[SkinnedVertex],
+) -> Option<GpuMesh> {
     if skinned_vertices.is_empty() {
         return None;
     }
@@ -308,17 +323,17 @@ pub fn create_gpu_skin_mesh_from_partition(
 
     let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("Skinned Vertex Buffer"),
-        contents: bytemuck::cast_slice(&skinned_vertices),
-        usage: wgpu::BufferUsages::VERTEX,
+        contents: bytemuck::cast_slice(skinned_vertices),
+        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
     });
 
     let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("Skinned Index Buffer"),
-        contents: bytemuck::cast_slice(&indices),
+        contents: bytemuck::cast_slice(indices.as_slice()),
         usage: wgpu::BufferUsages::INDEX,
     });
 
-    let bs = &common.bounding_sphere;
+    let bs = &geo_data.common.bounding_sphere;
     let bound = NiBound {
         center: Vec3::new(bs.center.x, bs.center.y, bs.center.z),
         radius: bs.radius,
@@ -330,6 +345,32 @@ pub fn create_gpu_skin_mesh_from_partition(
         num_elements: indices.len() as u32,
         bound,
     })
+}
+
+/// NiSkinPartition の 1 パーティションから GPU スキンメッシュを構築する。
+/// 参照元: Gamebryo 2.6 `NiSkinPartition`, `knowledge/actor_and_skin_mesh.md`
+pub fn create_gpu_skin_mesh_from_partition(
+    device: &wgpu::Device,
+    geo_data: &NiTriShapeData,
+    partition: &SkinPartition,
+) -> Option<GpuMesh> {
+    let indexed = build_partition_indexed_vertices(geo_data, partition);
+    let vertices: Vec<SkinnedVertex> = indexed.into_iter().map(|(_, v)| v).collect();
+    gpu_mesh_from_skinned_vertices(device, geo_data, partition, &vertices)
+}
+
+/// 顔モーフ適用 (Step 18) 用に、頂点写像と頂点テンプレートも返す構築。
+/// 戻り値: (メッシュ, バッファ頂点→ジオメトリ頂点の写像, テンプレート)。
+pub fn create_gpu_skin_mesh_from_partition_with_map(
+    device: &wgpu::Device,
+    geo_data: &NiTriShapeData,
+    partition: &SkinPartition,
+) -> Option<(GpuMesh, Vec<u32>, Vec<SkinnedVertex>)> {
+    let indexed = build_partition_indexed_vertices(geo_data, partition);
+    let vertex_map: Vec<u32> = indexed.iter().map(|(i, _)| *i).collect();
+    let template: Vec<SkinnedVertex> = indexed.into_iter().map(|(_, v)| v).collect();
+    let mesh = gpu_mesh_from_skinned_vertices(device, geo_data, partition, &template)?;
+    Some((mesh, vertex_map, template))
 }
 
 #[cfg(test)]

@@ -126,6 +126,7 @@ pub fn build_player_actor(
         None,
         None,
         None,
+        &[], // プレイヤーの顔は EGM/チャージェン駆動で TRI 対象外
         None, // プレイヤーはセルに所属しない
     );
     let third_mesh_end = scene.meshes().len();
@@ -203,6 +204,7 @@ pub fn build_player_actor(
                 None,
                 None,
                 None,
+                &[], // プレイヤーの顔は EGM/チャージェン駆動で TRI 対象外
                 None, // プレイヤーはセルに所属しない
             );
             let first_mesh_end = scene.meshes().len();

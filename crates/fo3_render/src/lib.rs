@@ -20,6 +20,7 @@ pub mod gpu_skin;
 pub mod image_convert;
 pub mod lighting;
 pub mod image_space_manager;
+pub mod face_binding;
 pub mod lip;
 pub mod lod;
 pub mod particle_gpu;
@@ -75,6 +76,7 @@ pub use image_space_manager::{
     StrengthEffectParams, SwappableHeader,
 };
 pub use lip::{LipFrame, LipSync, LIP_FPS};
+pub use face_binding::FaceMeshBinding;
 pub use tri::{evaluate_tri_positions, parse_tri_model, FaceMorphWeights, TriModel};
 pub use lod::DlodSettings;
 pub use post::{ImageSpaceState, PostChain, PostParams};

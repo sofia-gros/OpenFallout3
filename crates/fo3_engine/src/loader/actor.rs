@@ -219,6 +219,8 @@ pub fn build_scene_actors(
     let mut actor_texture_cache = HashMap::new();
     // 目テクスチャは NPC 間で共有されるため、パス単位でキャッシュする。
     let mut eye_texture_cache: HashMap<String, GpuTexture> = HashMap::new();
+    // 顔モーフ用 TRI もパス単位でキャッシュする (Step 18 / S18-LIP-GEOM)。
+    let mut tri_cache: HashMap<String, Option<Arc<fo3_render::TriModel>>> = HashMap::new();
 
     let mut load_nif = |p: &str| vfs.read(p).ok().and_then(|b| NifFile::read(&mut Cursor::new(b)).ok()).map(Arc::new);
     let skel_male = load_nif("meshes\\characters\\_male\\skeleton.nif");
@@ -273,10 +275,29 @@ pub fn build_scene_actors(
             npc.hide_hair,
         );
         let mut parts = Vec::new();
+        // 顔モーフ用 TRI はパーツ NIF と同名 (.nif → .tri) で解決する。
+        // `parts` と添字を揃えるため、NIF が読めたパーツについてのみ
+        // 対応する TRI (無ければ None) を並行して積む。
+        let mut part_tris: Vec<Option<Arc<fo3_render::TriModel>>> = Vec::new();
         for path in &part_paths {
             let nif = nif_cache.get_or_load(path, vfs).ok();
             if let Some(p) = nif {
                 parts.push(p);
+                let tri = if path.to_ascii_lowercase().ends_with(".nif") {
+                    let tri_path = format!("{}tri", &path[..path.len() - 3]);
+                    tri_cache
+                        .entry(tri_path.clone())
+                        .or_insert_with(|| {
+                            vfs.read(&tri_path)
+                                .ok()
+                                .and_then(|b| fo3_render::parse_tri_model(&b).ok())
+                                .map(Arc::new)
+                        })
+                        .clone()
+                } else {
+                    None
+                };
+                part_tris.push(tri);
             }
         }
 
@@ -440,6 +461,7 @@ pub fn build_scene_actors(
             egm_ref,
             fg_sym_ref,
             fg_asym_ref,
+            &part_tris,
             Some(npc.cell_id),
         );
     }
