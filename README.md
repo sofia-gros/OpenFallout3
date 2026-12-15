@@ -5,6 +5,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/6.png" alt="出産シーン — CG00 (Vault 101)" width="850">
+</p>
+
+<p align="center">
   <strong>Fallout 3 (Gamebryo 2.6) エンジンを Rust でゼロから再実装するオープンソースプロジェクト（開発中）</strong>
 </p>
 

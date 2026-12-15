@@ -5,6 +5,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/6.png" alt="Birth scene — CG00 (Vault 101)" width="850">
+</p>
+
+<p align="center">
   <strong>An open-source reimplementation of the Fallout 3 (Gamebryo 2.6) engine in Rust, written from scratch. In development.</strong>
 </p>
 
