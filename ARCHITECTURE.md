@@ -39,6 +39,9 @@
 - `src/pipeline.rs`: wgpu レンダリングパイプライン、シェーダー管理、Uniformバッファ
 - `src/mesh.rs`: GPU 頂点バッファ・インデックスバッファの構築
 - `src/gpu_skin.rs`: ハードウェアボーンスキニング (`NiSkinInstance`) 計算
+- `src/tri.rs`: `.tri` (FRTRI003) FaceGen モデルのパースと評価
+- `src/lip.rs`: `.lip` リップシンクデータのパースとデータモデル
+- `src/face_binding.rs`: TRI モーフのジオメトリバインドと毎フレーム評価 (リップシンクの形状適用、NIF↔TRI はインデックス恒等)
 - `src/animation.rs`: KF アニメーションコントローラー、補間、ポーズ適用
 - `src/sequence.rs`: Gamebryo 2.6 `NiControllerSequence` 複数アニメーション合成・ブレンド
 - `src/facegen.rs`: EGM / EGT フェイスモーフ・テクスチャ生成
@@ -62,12 +65,15 @@
 - `src/physics_backend.rs`: 物理バックエンド境界 (`PhysicsBackend` トレイト、Step 9)。エンジンのワールド操作は本トレイト越しに統一し、現行実装は Rapier のみ (固有メソッドへの転送)。所有・生成とハンドル型は具体型のまま残す継ぎ目としてモジュール冒頭に明記
 - `src/renderer_backend.rs`: 描画バックエンド境界 (`RendererBackend` トレイト、Step 10)。エンジンのシーン操作 (レジストリ参照・シーン提出・スキニング追従) は本トレイト越しに統一し、現行実装は wgpu の `RenderScene` のみ (固有メソッド／フィールドへの転送)。所有・生成と描画実行は提示側の具体型に残す継ぎ目としてモジュール冒頭に明記
 - `src/update.rs`: `GameState::update` — フレーム更新本体 (プレイヤー模擬→Bink→テレポート→パッケージ→ストリーミング→AI→音声→アクター→スクリプト評価→通知)。署名に winit/wgpu 型を含めない
+- `src/update_scripts.rs`: `GameState::update_scripts` — 時計進行・保留イベント消化・モード別スクリプトディスパッチ (MenuMode 中は GameMode と時計を凍結)。`update.rs` から切り出し
 - `src/update_actors.rs`: アクター群のフレーム更新 (アニメーター追随・プレイヤー/ NPC アクター更新・キャラメイク固定カメラ)
 - `src/streaming.rs`: `GameState::merge_streamed_grid` / `unload_streamed_cells` (ストリーミングのマージ／アンロード手順本体)
 - `src/types.rs`: `GameTarget` (起動・ロード対象の指定。旧称 `ViewerTarget`)
 - `src/init.rs`: マスターコンテキスト・VFS の初期化
 - `src/loader/mod.rs`: `load_scene` エントリポイントおよび `LoadedSceneResult` 定義
-- `src/loader/finder.rs`: ESM からのターゲットセル・近傍セル・ワールドスペースのセル探索
+- `src/loader/finder.rs`: ターゲットセル・近傍セル・ワールドスペースのセル探索 (所有プラグインを開いて本体を読み、FormID を全体空間へ変換)
+- `src/loader/cell_index.rs`: 全マスター横断のセル／ワールドスペース索引 (FormID・グリッド枠から所有プラグインと本体位置を引く、Step 19)
+- `src/loader/plugin_resolve.rs`: ロードオーダーのキャッシュと所有プラグイン解決、FormID の全体化 (`globalize`) ／局所化 (`localize_id`)、セル本体の全体化 (セル本体のマルチマスター読込、Step 19)
 - `src/loader/cell.rs`: セル内配置メッシュ (REFR)・光源収集および GPU シーン初期化
 - `src/loader/actor.rs`: セル内配置アクター (ACHR/NPC_) の解決、装備・髪型・FaceGen・スケルトン生成
 - `src/loader/interactable.rs`: ドア・コンテナ・アイテム等の `InteractableObject` 判定
@@ -81,16 +87,23 @@
 - `src/action/package.rs`: アクターの AI パッケージ評価・アイドリングアニメーション解決
 - `src/action/playgroup.rs`: スクリプト要求による PlayGroup アニメーション再生ディスパッチ
 - `src/combat.rs`: `fo3_combat` 接続 (GMST 設定・AV 適応・部位蓄積・解決結果の subject 反映)
+- `src/combat/*.rs`: 戦闘接続の分割実装 (`equipment.rs` 装備解決、`gunshot.rs` 銃撃解決、`npc_attack.rs` NPC 攻撃)
 - `src/save.rs` / `src/save_state.rs` / `src/script_setup.rs`: `fo3_save` 接続 (ヘッダメタ組み立て・`.fos` 書き出し/復元・クイックセーブ経路・プレイヤー配置の往復) とセーブ／ロードのランタイム適用、セルスクリプト登録
 - `src/player/mod.rs`: プレイヤーアクター制御およびロコモーション状態マシンの再エクスポート
 - `src/player/locomotion.rs`: ロコモーション状態マシン (`LocomotionStateMachine`, `LocomotionState`)
 - `src/player/actor.rs` / `src/player_build.rs`: プレイヤーアクター実体 (`PlayerActor`) と組み立て (`build_player_actor`)、1人称/3人称メッシュ管理
+- `src/player_age.rs`: プレイヤーの年齢状態 (SetPCYoung / SetPCToddler / AgeRace) と SetScale のエンジン側消費者。種族切替時は種族レコードからモデルを再構築し、実効目線高さは Camera1st バインド Z × scale
 - `src/player/controller.rs`: プレイヤー移動シミュレーション (`PlayerController`、物理ワールド所有)
 - `src/camera.rs`: 1人称/3人称カメラモデル、壁めり込み防止コリジョン
 - `src/anim.rs`: アニメーション再生・スキニング更新の状態 (`AnimState`)
 - `src/ui/mod.rs`: 会話・ターミナル・ロックピック・ハッキングの UI 状態モデル (描画は `fo3_game` 側)
 - `src/chargen.rs` / `src/chargen_menu.rs`: キャラメイクの状態遷移モデル
 - `src/sound.rs` / `src/music.rs` / `src/radio.rs`: 音声の進行管理 (字幕・台詞キュー・音楽・ラジオ)。出力は `SoundOutput` トレイトが継ぎ目で、実装は `fo3_game::audio`
+- `src/lipsync.rs`: リップシンク駆動 (発話中アクターの顔モーフ重みを `.lip` から毎フレーム供給し、描画側の TRI 評価へ渡す)
+- `src/ragdoll.rs`: 死亡アクターのラグドール接続 (死亡アニメーション完了後に姿勢駆動をアニメーションから物理ラグドールへ引き渡し)
+- `src/interact.rs`: プレイヤー視線先の実オブジェクト検知 (バウンディング球レイキャスト) とインタラクト対象の決定
+- `src/interactive_anim.rs`: ドア・コンテナ等の開閉アニメーションと物理剛体 (キーフレーム) の追従同期
+- `src/inventory.rs`: プレイヤー所持品・インベントリ管理 (CNTO コンテナ構造)
 
 ### `crates/fo3_game` (ゲーム exe 本体・提示部)
 - `src/main.rs`: ゲーム exe の入り口 (コマンドライン引数解析・実行モード分岐: newgame/cell/world/anim/actor/mesh)
