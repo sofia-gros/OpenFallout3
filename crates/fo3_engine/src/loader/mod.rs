@@ -8,11 +8,13 @@ mod cell_index;
 mod finder;
 mod interactable;
 mod physics;
+mod plugin_resolve;
 
 pub use actor::{resolve_eye_texture_path, CellCreatureSpawn, DEFAULT_EYE_TEXTURE_PATH};
 pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets, register_marker};
 pub use cell_index::{plugin_file_of, resolve_cell, resolve_exterior_cell, resolve_worldspace};
 pub use finder::find_cells_for_target;
+pub use plugin_resolve::localize_id;
 
 use std::collections::HashMap;
 use std::io::Cursor;

@@ -10,6 +10,37 @@ use fo3_engine::loader::load_scene;
 use crate::types::update_window_title;
 use fo3_engine::types::GameTarget;
 
+/// 遷移先ドア REFR (全体空間 FormID) を含むセルと、その所属
+/// ワールドスペースを所有プラグインのファイルから逆引きする。
+///
+/// 全体空間 ID の出自プラグイン (`LoadOrder::origin_of`) が検索先
+/// ファイルであり、ファイル内検索にはローカル空間へ戻した ID を
+/// 使う。返るセル／ワールドの FormID は表示と後段の解決のため
+/// 全体空間へ戻してある (EDID・グリッド・室内判定は空間に依らない)。
+fn resolve_dest_cell(
+    data_dir: &str,
+    dest_door: fo3_esm::FormId,
+) -> Option<(fo3_esm::CellRecord, Option<fo3_esm::WorldRecord>)> {
+    let order = fo3_esm::LoadOrder::discover(std::path::Path::new(data_dir)).ok()?;
+    let origin = order.origin_of(dest_door)?;
+    let info = order.plugins().get(origin)?;
+    let local = fo3_engine::loader::localize_id(&order, origin, dest_door)?;
+    let mut reader = fo3_esm::EsmReader::open(&info.path).ok()?;
+    let (mut cell, _, _, mut parent_world) = match reader.find_cell_containing_refr(local) {
+        Ok(Some(found)) => found,
+        _ => return None,
+    };
+    let g = |id: fo3_esm::FormId| order.globalize(origin, id).unwrap_or(id);
+    cell.form_id = g(cell.form_id);
+    if let Some(world) = &mut parent_world {
+        world.form_id = g(world.form_id);
+        world.parent_world = world.parent_world.map(g);
+        world.climate = world.climate.map(g);
+        world.water = world.water.map(g);
+    }
+    Some((cell, parent_world))
+}
+
 /// テレポートドアを通過し、接続先のセルまたはワールドスペースをロードしてシーンを置換する。
 pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
     println!(
@@ -17,16 +48,12 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
         tp.dest_door.0, tp.dest_pos, tp.dest_rot
     );
 
-    // Fallout3.esm から dest_door の親セルおよび所属ワールドを逆引き検索
-    let esm_path = std::path::Path::new(&app.game.data_dir).join("Fallout3.esm");
-    let dest_cell_info = if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
-        match reader.find_cell_containing_refr(tp.dest_door) {
-            Ok(Some((cell, _, _, parent_world))) => Some((cell, parent_world)),
-            _ => None,
-        }
-    } else {
-        None
-    };
+    // dest_door の親セルおよび所属ワールドを逆引き検索する。
+    // 遷移先ドアの所有プラグインは全体空間 FormID の出自から特定し、
+    // そのファイル内で検索する (Step 19 第 3 スライスで S19-1 解消。
+    // 従来は Fallout3.esm 固定開封のため DLC 側のドアへ到達でき
+    // なかった)。
+    let dest_cell_info = resolve_dest_cell(&app.game.data_dir, tp.dest_door);
 
     let next_target = if let Some((ref c, ref parent_world)) = dest_cell_info {
         println!(
