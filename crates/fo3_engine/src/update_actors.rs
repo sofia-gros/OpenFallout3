@@ -127,6 +127,44 @@ impl GameState {
             None => [None, None],
         };
 
+        // Step 18: 死亡アクターのラグドール起動。
+        // 死亡アニメーションの再生が終わった個体から、姿勢の駆動を
+        // アニメーションから物理へ引き渡す (原典 bhkRagdollController
+        // のセットアップ FUN_008e7d40 に相当する接続点。ブレンド
+        // FUN_008e6d70 はシーム S18R-3)。プレイヤー所有アクターは
+        // 対象外 (プレイヤー死亡は S14-3)。
+        {
+            let (actors, _) = seams.scene.actors_and_meshes_mut();
+            for (actor_idx, actor) in actors.iter_mut().enumerate() {
+                if player_owned_indices.contains(&Some(actor_idx)) {
+                    continue;
+                }
+                let fid = FormId(actor.form_id);
+                if !self.ai.is_dead(fid) || self.ai.ragdolls.contains_key(&fid) {
+                    continue;
+                }
+                // 死亡アニメーション再生中は起動しない。
+                let anim_driving = actor.sequence_manager.is_some()
+                    || actor
+                        .anim_player
+                        .as_ref()
+                        .is_some_and(|p| !p.is_finished());
+                if anim_driving {
+                    continue;
+                }
+                if let Some(active) = crate::ragdoll::activate(actor, self.player.physics_mut()) {
+                    self.ai.ragdolls.insert(fid, active);
+                }
+            }
+        }
+
+        // ラグドールが 1 体でも有効なら物理ワールドを 1 ステップ
+        // 進める。本番フレーム経路で PhysicsBackend::step を呼ぶ
+        // 最初の接続点 (台帳 S18R-6)。
+        if !self.ai.ragdolls.is_empty() {
+            self.player.physics_mut().step(dt);
+        }
+
         // 両レジストリを同時に消費するため分割借用で受け取る
         let (actors, meshes) = seams.scene.actors_and_meshes_mut();
         for (actor_idx, actor) in actors.iter_mut().enumerate() {
@@ -165,9 +203,26 @@ impl GameState {
                 }
             }
 
+            // リップシンク (Step 18): 発話中アクターの顔重みを現在の .lip
+            // フレームで更新する。原典は台詞開始時に表を顔へ適用し
+            // (FUN_0048bd00) 音声時刻で再生する。本ポートは SoundEngine の
+            // 公開状態から毎フレームサンプルして保持する (ジオメトリへの
+            // 適用はシーム S18-LIP-GEOM、SEAMS.md)。
+            actor.face_weights = crate::lipsync::current_face_weights(
+                &self.sound_engine,
+                FormId(actor.form_id),
+            )
+            .unwrap_or_default();
+
             // プレイヤー所有アクターは前段で更新済みのため再更新しない
             // (二重更新の禁止は上記 player_owned_indices のコメント参照)。
             if !is_player_owned {
+                // ラグドール有効な死体は、剛体変換を姿勢へ書き戻して
+                // からスキニングする (アニメーションプレイヤーは
+                // 起動時に切り離し済みで、以後は物理だけが駆動する)。
+                if let Some(active) = self.ai.ragdolls.get(&FormId(actor.form_id)) {
+                    crate::ragdoll::drive_pose(actor, active, self.player.physics());
+                }
                 actor.update(dt, seams.device, seams.queue, &mut *meshes);
             }
             // KF アニメーション完了時、OnAnimationEnd を 1 回だけ発行する
