@@ -75,7 +75,7 @@ pub use header::{GroupHeader, RecordHeader, SubrecordHeader};
 pub use load_order::{LoadOrder, PluginInfo};
 pub use master::{AcreBaseResolution, EsmMasterContext};
 pub use merged::{MergedRecordIndex, WinningRecord};
-pub use reader::{BaseObjectInfo, EsmEntry, EsmReader};
+pub use reader::{BaseObjectInfo, EsmEntry, EsmEntryHeader, EsmReader};
 pub use records::{
     info_flags, ActiRecord, ActorValueRecord, AlchRecord, AmmoRecord, ArmorRecord, BodyPart,
     BodyPartDataRecord, BodyPartNodeData, BookRecord, CellLighting, CellRecord, ClassData,

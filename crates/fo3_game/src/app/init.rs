@@ -412,7 +412,10 @@ impl GameSession {
         if let GameTarget::World(world_edid, _) = target {
             // 初期ロード済みセルをストリーマーへ登録する。登録しないと
             // 最初のグリッド判定で全セルが二重ロードされてしまう。
-            let mut streamer = fo3_engine::streamer::WorldStreamer::new(world_edid.clone(), 1);
+            let mut streamer = fo3_engine::streamer::WorldStreamer::new(
+                world_edid.clone(),
+                fo3_engine::streamer::EXTERIOR_LOAD_RADIUS,
+            );
             for (grid, cells) in &loaded.cells_by_grid {
                 streamer.register_grid_cells(*grid, cells);
             }

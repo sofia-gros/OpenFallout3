@@ -1,6 +1,19 @@
 use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 
+/// 原典の屋外セルグリッド幅 `uGridsToLoad` の exe 内蔵 INI 既定値。
+///
+/// 根拠: Fallout3.exe の設定コレクション実測に基づくプロジェクト内
+/// INI 台帳 (`crates/fo3_ui/src/ini_registry.rs` の
+/// `("General", "uGridsToLoad", "5")`)。原典はプレイヤーを中心に
+/// 5×5 セルを常駐させる。実 INI による上書きの接続は Step 19
+/// (INI 完全読込) の担当であり、現時点では既定値を用いる。
+pub const U_GRIDS_TO_LOAD_DEFAULT: i32 = 5;
+
+/// 屋外ストリーミングのロード半径 (中心セルから各方向へのセル数)。
+/// `uGridsToLoad` は中心を含む全体幅のため半径は (幅 - 1) / 2。
+pub const EXTERIOR_LOAD_RADIUS: i32 = (U_GRIDS_TO_LOAD_DEFAULT - 1) / 2;
+
 /// ワールド空間のセルストリーミング所有権レジストリ。
 ///
 /// グリッド ↔ セルの対応とセルごとの参照数を一元管理する。グリッド座標を

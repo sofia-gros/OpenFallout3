@@ -405,11 +405,33 @@ impl EsmMasterContext {
     /// 引数に [`LoadOrder::globalize`] を通すこと (フィールド単位の
     /// 一括変換は後続フェーズの課題として明示する)。
     pub fn load_from_load_order(order: &LoadOrder) -> io::Result<Self> {
+        // 各プラグインのパースは自ファイルだけを入力とし互いに独立な
+        // ため、プラグイン単位で並行化する (Step 15)。マージは従来
+        // どおりロードオーダー順に逐次適用するため、後勝ちの上書き
+        // 意味論と INFO 列の連結順は単独実行時と一致する。パース中の
+        // パニックは従来 (呼び出し側へ伝播) と同じく再送出する。
+        let parts: Vec<io::Result<Self>> = std::thread::scope(|scope| {
+            let handles: Vec<_> = order
+                .plugins()
+                .iter()
+                .map(|plugin| {
+                    scope.spawn(move || {
+                        let mut reader = EsmReader::open(&plugin.path)?;
+                        Self::load_from_reader(&mut reader)
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| match h.join() {
+                    Ok(result) => result,
+                    Err(payload) => std::panic::resume_unwind(payload),
+                })
+                .collect()
+        });
         let mut ctx = Self::new();
-        for (idx, plugin) in order.plugins().iter().enumerate() {
-            let mut reader = EsmReader::open(&plugin.path)?;
-            let part = Self::load_from_reader(&mut reader)?;
-            ctx.merge_part(part, order, idx);
+        for (idx, part) in parts.into_iter().enumerate() {
+            ctx.merge_part(part?, order, idx);
         }
         ctx.globalize_package_refs(order);
         ctx.rebuild_indexes();

@@ -56,6 +56,14 @@ pub enum EsmEntry {
     Group(GroupHeader),
 }
 
+/// ESM ファイルのエントリのヘッダーのみ（レコードデータ本体は未読）。
+/// [`EsmReader::read_next_entry_header`] が返す。
+#[derive(Debug)]
+pub enum EsmEntryHeader {
+    Record(RecordHeader),
+    Group(GroupHeader),
+}
+
 /// ESM ファイル読み込みリーダー。
 pub struct EsmReader<R> {
     pub(crate) reader: R,
@@ -65,6 +73,7 @@ pub struct EsmReader<R> {
 
 impl EsmReader<BufReader<File>> {
     /// ファイルパスを指定して ESM ファイルを開く。
+    ///
     pub fn open<P: AsRef<Path>>(path: P) -> io::Result<Self> {
         let file = File::open(path)?;
         let reader = BufReader::new(file);
@@ -94,27 +103,86 @@ impl<R: Read + Seek> EsmReader<R> {
         })
     }
 
-    /// 現在のファイル位置にあるヘッダーがレコードかグループかを判定して読み出す。
-    /// ファイル終端に達した場合は `None` を返す。
-    pub fn read_next_entry(&mut self) -> io::Result<Option<EsmEntry>> {
-        let mut sig = [0u8; 4];
-        match self.reader.read_exact(&mut sig) {
+    /// 次のエントリのヘッダーを 24 バイト一括で読み、種別を判定する。
+    ///
+    /// 旧実装はシグネチャ 4 バイトを覗いて 4 バイト巻き戻してから
+    /// ヘッダーを読み直しており、エントリ毎に余分なシークが発生して
+    /// いた (Step 15)。レコード／グループともヘッダーは 24 バイト
+    /// 固定のため、一括読みしてメモリ上でパースする。
+    fn read_entry_head(&mut self) -> io::Result<Option<EsmEntryHeader>> {
+        let mut buf = [0u8; 24];
+        match self.reader.read_exact(&mut buf) {
             Ok(_) => {}
             Err(ref e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
             Err(e) => return Err(e),
         }
 
-        // 4バイト戻してヘッダー全体をパース
-        self.reader.seek(SeekFrom::Current(-4))?;
-
-        if sig == *b"GRUP" {
-            let group = GroupHeader::read(&mut self.reader)?;
-            Ok(Some(EsmEntry::Group(group)))
+        let mut cursor = Cursor::new(buf);
+        if &buf[0..4] == b"GRUP" {
+            let group = GroupHeader::read(&mut cursor)?;
+            Ok(Some(EsmEntryHeader::Group(group)))
         } else {
-            let record = RecordHeader::read(&mut self.reader)?;
-            let subrecords = self.read_record_data(&record)?;
-            Ok(Some(EsmEntry::Record(record, subrecords)))
+            let record = RecordHeader::read(&mut cursor)?;
+            Ok(Some(EsmEntryHeader::Record(record)))
         }
+    }
+
+    /// 現在のファイル位置にあるヘッダーがレコードかグループかを判定して読み出す。
+    /// ファイル終端に達した場合は `None` を返す。
+    pub fn read_next_entry(&mut self) -> io::Result<Option<EsmEntry>> {
+        match self.read_entry_head()? {
+            None => Ok(None),
+            Some(EsmEntryHeader::Group(group)) => Ok(Some(EsmEntry::Group(group))),
+            Some(EsmEntryHeader::Record(record)) => {
+                let subrecords = self.read_record_data(&record)?;
+                Ok(Some(EsmEntry::Record(record, subrecords)))
+            }
+        }
+    }
+
+    /// 次のエントリのヘッダーのみを読み、レコードデータ本体は読み進めない。
+    ///
+    /// 戻り値がレコードの場合、ストリームはそのレコードのデータ先頭に
+    /// 位置している。データが必要なら [`Self::read_record_data`] を、
+    /// 不要なら [`Self::skip_record_data`] を続けて呼ぶこと。両者とも
+    /// データ末尾に位置を進めるため、従来の [`Self::read_next_entry`]
+    /// と走査位置の遷移は一致する。
+    ///
+    /// 大半のレコードを読み捨てる階層走査 (NAVM 探索など) で、本体の
+    /// 展開・サブレコード構築コストを払わないために使う (Step 15)。
+    pub fn read_next_entry_header(&mut self) -> io::Result<Option<EsmEntryHeader>> {
+        self.read_entry_head()
+    }
+
+    /// 現在位置にあるレコードデータ本体を読み飛ばす
+    /// ([`Self::read_next_entry_header`] でレコードヘッダーを読んだ直用)。
+    pub fn skip_record_data(&mut self, record: &RecordHeader) -> io::Result<()> {
+        self.skip_bytes(record.data_size as u64)
+    }
+
+    /// `n` バイト読み飛ばす。短距離は読み捨て、長距離はシークで飛ばす。
+    ///
+    /// `BufReader` への前方シークはバッファを破棄するため、レコード
+    /// 単位の小刻みなスキップでは毎回ファイル読み直しが発生する
+    /// (Step 15 実測: NAVM 走査 1664 ms の主因)。128 KiB 以下は
+    /// バッファ経由で順読みして捨てる方が速く、走査も逐次アクセス
+    /// のままになる。ファイル終端を超える場合は読み捨て側が
+    /// `UnexpectedEof` を返す (従来のシークは成功扱いだったが、
+    /// 実データのレコード／グループは常にファイル内に収まる)。
+    fn skip_bytes(&mut self, n: u64) -> io::Result<()> {
+        const READ_THROUGH_MAX: u64 = 128 * 1024;
+        if n > READ_THROUGH_MAX {
+            self.reader.seek(SeekFrom::Current(n as i64))?;
+            return Ok(());
+        }
+        let mut scratch = [0u8; 8192];
+        let mut remaining = n;
+        while remaining > 0 {
+            let chunk = remaining.min(scratch.len() as u64) as usize;
+            self.reader.read_exact(&mut scratch[..chunk])?;
+            remaining -= chunk as u64;
+        }
+        Ok(())
     }
 
     /// レコードデータを読み込み（圧縮されている場合は zlib 展開）。
@@ -149,8 +217,7 @@ impl<R: Read + Seek> EsmReader<R> {
 
     /// 現在位置から指定バイト数スキップする。
     pub fn skip(&mut self, bytes: u64) -> io::Result<()> {
-        self.reader.seek(SeekFrom::Current(bytes as i64))?;
-        Ok(())
+        self.skip_bytes(bytes)
     }
 
     /// トップレベルグループを一覧走査する。
@@ -1123,6 +1190,14 @@ impl<R: Read + Seek> EsmReader<R> {
     /// スキップしていたため、実データでは 0 件しか読み込めなかった。
     /// トップレベルグループのうち NAVM を含み得ないもの (CELL / WRLD / NAVM
     /// 以外) だけは本体をスキップして高速化する。
+    ///
+    /// 走査はヘッダーのみで行い (Step 15)、NAVM 以外のレコードデータは
+    /// 展開・パースせずに読み飛ばす。旧実装は階層内の全レコード
+    /// (Fallout3.esm では CELL / WRLD 配下の REFR 等の大半) を
+    /// `read_next_entry` で全文パースして捨てており、起動時マスター
+    /// ロードの支配的コストだった (VM 実測: release 5.07 秒 / debug
+    /// 18.2 秒、他パス合計より大きい)。走査順序と収集対象は従来と
+    /// 同一であり、得られるマップは変わらない。
     pub fn read_all_navmeshes_map(
         &mut self,
     ) -> io::Result<HashMap<FormId, crate::records::navm::NavMeshRecord>> {
@@ -1132,20 +1207,26 @@ impl<R: Read + Seek> EsmReader<R> {
 
         // 現在開いているグループの終端位置スタック (深さ = スタック長)。
         let mut group_ends: Vec<u64> = Vec::new();
+        // 現在位置は消費バイト数の加算で追跡する (Step 15)。旧実装は
+        // エントリ毎に stream_position() を呼んでおり、74.8 万エントリ
+        // の走査ではその呼び出し自体が支配的だった。ヘッダーは 24
+        // バイト固定、レコード本体は data_size バイトという形式上の
+        // 不変条件から、位置は実シーク結果と常に一致する。
+        let mut pos = start_pos;
         loop {
             // 終端に達したグループを畳む。
-            let pos = self.reader.stream_position()?;
             while group_ends.last().is_some_and(|&end| pos >= end) {
                 group_ends.pop();
             }
 
-            let Some(entry) = self.read_next_entry()? else {
+            let Some(entry) = self.read_next_entry_header()? else {
                 break;
             };
             match entry {
-                EsmEntry::Group(group) => {
-                    let group_end = self.reader.stream_position()?
-                        + (group.group_size as u64 - GroupHeader::SIZE as u64);
+                EsmEntryHeader::Group(group) => {
+                    pos += GroupHeader::SIZE as u64;
+                    let group_end =
+                        pos + (group.group_size as u64 - GroupHeader::SIZE as u64);
                     if group_ends.is_empty() {
                         // トップレベル: NAVM を含み得る階層だけへ降下する。
                         match group.target_record_type() {
@@ -1155,22 +1236,26 @@ impl<R: Read + Seek> EsmReader<R> {
                                 group_ends.push(group_end);
                             }
                             _ => {
-                                let remaining =
-                                    group_end.saturating_sub(self.reader.stream_position()?);
+                                let remaining = group_end.saturating_sub(pos);
                                 self.skip(remaining)?;
+                                pos = group_end;
                             }
                         }
                     } else {
                         group_ends.push(group_end);
                     }
                 }
-                EsmEntry::Record(rec, subs) => {
+                EsmEntryHeader::Record(rec) => {
+                    pos += RecordHeader::SIZE as u64 + rec.data_size as u64;
                     if rec.type_id == crate::types::REC_NAVM {
+                        let subs = self.read_record_data(&rec)?;
                         if let Ok(navm) =
                             crate::records::navm::NavMeshRecord::from_record(&rec, &subs)
                         {
                             navms.insert(rec.form_id, navm);
                         }
+                    } else {
+                        self.skip_record_data(&rec)?;
                     }
                 }
             }

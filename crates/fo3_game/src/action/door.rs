@@ -152,7 +152,10 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
     // インテリアへ入った場合は無効化する (室内ではグリッド判定を行わない)。
     match &next_target {
         GameTarget::World(world_edid, _) => {
-            let mut streamer = fo3_engine::streamer::WorldStreamer::new(world_edid.clone(), 1);
+            let mut streamer = fo3_engine::streamer::WorldStreamer::new(
+                world_edid.clone(),
+                fo3_engine::streamer::EXTERIOR_LOAD_RADIUS,
+            );
             for (grid, cells) in &loaded.cells_by_grid {
                 streamer.register_grid_cells(*grid, cells);
             }
