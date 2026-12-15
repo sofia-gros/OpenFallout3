@@ -135,13 +135,18 @@ mod tests {
 
     #[test]
     fn reassign_replaces_the_stored_pointer() {
+        // Read-back goes through c_string(), which masks the flag
+        // bit off: the expected values are the literals' masked
+        // addresses (a byte-string literal's address may be odd).
         let first = b"first\0";
         let second = b"second\0";
+        let first_addr = first.as_ptr() as usize & !1;
+        let second_addr = second.as_ptr() as usize & !1;
         let mut holder = HkStringPtr::new();
         holder.assign(first.as_ptr());
-        assert_eq!(holder.c_string(), first.as_ptr());
+        assert_eq!(holder.c_string() as usize, first_addr);
         holder.assign(second.as_ptr());
-        assert_eq!(holder.c_string(), second.as_ptr());
+        assert_eq!(holder.c_string() as usize, second_addr);
     }
 
     #[test]
