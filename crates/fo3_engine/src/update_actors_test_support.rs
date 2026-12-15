@@ -236,6 +236,8 @@ fn av(name_index: u32, z: f32) -> NiAVObject {
 }
 
 /// Bip01 -> Camera3rd (バインド Z 118.4) の合成スケルトン。
+/// 実 _male スケルトンと同じく Camera3rd のみを持ち Camera1st は無い
+/// (実測センサス、STEP17F)。
 pub fn synthetic_skeleton() -> Arc<NifFile> {
     Arc::new(NifFile {
         header: nif_header(2, vec!["Bip01".to_string(), "Camera3rd".to_string()]),
@@ -247,6 +249,27 @@ pub fn synthetic_skeleton() -> Arc<NifFile> {
             }),
             NifBlock::NiNode(NiNode {
                 av: av(1, 118.4),
+                children: Vec::new(),
+                effects: Vec::new(),
+            }),
+        ],
+    })
+}
+
+/// Bip01 -> Camera1st (バインド Z 118.0) の合成一人称スケルトン。
+/// 実 _1stperson スケルトンと同じく Camera1st のみを持ち Camera3rd
+/// は無い (実測センサス、STEP17F: バインド Z は 118.000 ちょうど)。
+pub fn synthetic_first_person_skeleton() -> Arc<NifFile> {
+    Arc::new(NifFile {
+        header: nif_header(2, vec!["Bip01".to_string(), "Camera1st".to_string()]),
+        blocks: vec![
+            NifBlock::NiNode(NiNode {
+                av: av(0, 0.0),
+                children: vec![1],
+                effects: Vec::new(),
+            }),
+            NifBlock::NiNode(NiNode {
+                av: av(1, 118.0),
                 children: Vec::new(),
                 effects: Vec::new(),
             }),

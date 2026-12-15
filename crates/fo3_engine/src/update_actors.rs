@@ -251,14 +251,23 @@ impl GameState {
         // 区間でも毎フレーム固定値へ上書きされてしまうため、カテゴリ別
         // フラグ player_controls.looking を参照する。
         // 視点そのものは原典の一人称分岐 (PlayerCharacter::FUN_0077d670) に従い
-        // 姿勢済みモデルの Camera ノードから決める。パッケージ Idle の姿勢は
-        // 三人称モデル側に載るため Camera3rd ノードを使う (S17-4)。
+        // 姿勢済みモデルの Camera ノードから決める。読むのは一人称モデルの
+        // Camera1st (posed_camera_first)。実 Meshes BSA の全数センサス
+        // (characters\ 配下 KF 1,730 件、STEP17F) で、カメラ名ノードを
+        // 持つ 260 件は全て Camera1st を動かし、Camera3rd を動かす KF は
+        // 出荷データに 0 件だった。出生セクション KF
+        // (cg00playersection00〜05) のノード集合は {Bip, Bip01 Neck1,
+        // Bip01 NonAccum, Camera1st} で一人称スケルトンと一致し、
+        // Camera1st のバインド Z は 118.000 (実測)。旧実装は三人称側の
+        // Camera3rd バインドを読んでいたため、出生シーンのカメラ
+        // モーションは一度も駆動されなかった (S17-5 で前提誤りを是正、
+        // 旧 S17-4 の代用は廃止)。
         if self.vm.in_chargen && !self.vm.player_controls.looking {
             let node_pose = self
                 .player
                 .player_actor
                 .as_ref()
-                .and_then(|actor| actor.posed_camera_third);
+                .and_then(|actor| actor.posed_camera_first);
             if let Some(node) = node_pose {
                 self.player
                     .player_camera

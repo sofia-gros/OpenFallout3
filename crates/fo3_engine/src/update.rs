@@ -123,18 +123,26 @@ impl GameState {
         }
 
         // 0.2 スクリプトからの AI パッケージ操作要求 (AddScriptPackage / evp) を処理
-        // シーンとプレイヤーの三人称アクターインデックスを明示引数で渡す
-        // (S8-3 の継ぎ目)。
+        // シーンとプレイヤーの三人称・一人称腕アクターインデックスを
+        // 明示引数で渡す (S8-3 の継ぎ目)。腕側も渡すのは、出生
+        // セクション KF のカメラノード Camera1st が一人称スケルトン
+        // 側にしか無いため (S17-5 是正、package.rs 側の注記参照)。
         {
             let player_actor_index = self
                 .player
                 .player_actor
                 .as_ref()
                 .map(|p| p.third_person_actor_idx);
+            let player_arms_actor_index = self
+                .player
+                .player_actor
+                .as_ref()
+                .and_then(|p| p.first_person_arms_actor_idx);
             crate::action::process_package_requests(
                 self,
                 seams.scene,
                 player_actor_index,
+                player_arms_actor_index,
             );
         }
         crate::action::process_playgroup_requests(self, seams.scene);

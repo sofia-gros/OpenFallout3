@@ -268,6 +268,7 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn Renderer
 /// EvaluatePackage 要求の消化 & AddScriptPackage 要求の消化 (パッケージアニメーション適用)。
 ///
 /// `player_actor_index` はプレイヤーの三人称アクターのシーン内
+/// インデックス、`player_arms_actor_index` は一人称腕アクターの
 /// インデックス (殻側コントローラの `player_actor` から供給される。
 /// プレイヤー未構築時は None)。コントローラ自体は S8-4 まで殻側に
 /// 残るための継ぎ目。
@@ -275,6 +276,7 @@ pub fn process_package_requests(
     game: &mut GameState,
     scene: &mut dyn RendererBackend,
     player_actor_index: Option<usize>,
+    player_arms_actor_index: Option<usize>,
 ) {
     let mut add_pkgs = Vec::new();
     std::mem::swap(&mut add_pkgs, &mut game.vm.script_package_requests);
@@ -308,8 +310,31 @@ pub fn process_package_requests(
             if target_fid == FormId(0x00000014) {
                 if let Some(idx) = player_actor_index {
                     if idx < scene.actors().len() {
-                        scene.actors_mut()[idx].set_animation(kf, clip);
+                        scene
+                            .actors_mut()[idx]
+                            .set_animation(kf.clone(), clip.clone());
                         println!("[Package] プレイヤーにアニメーション \"{}\" を適用", path);
+                    }
+                }
+                // 一人称腕アクターへも同じクリップを適用する (S17-5 是正)。
+                // 実 Meshes BSA の全数センサス (KF 1,730 件) では、
+                // スクリプトパッケージの出生セクション KF
+                // (cg00playersection00〜05) が動かすノードは
+                // {Bip, Bip01 Neck1, Bip01 NonAccum, Camera1st} で、
+                // カメラノード Camera1st は一人称スケルトン側にしか
+                // 存在しない (Camera3rd を動かす KF は出荷データに
+                // 0 件)。三人称側だけへ適用すると Camera1st チャンネルが
+                // 同名ノード不在で無言で落ち、出生シーンのカメラ
+                // モーションが不活性になっていた (不備)。原典でも
+                // 三人称側では対象ノード不在で不活性なのは同じで、
+                // クリップ自体は両モデルへ載るのが正しい形。
+                if let Some(idx) = player_arms_actor_index {
+                    if idx < scene.actors().len() {
+                        scene.actors_mut()[idx].set_animation(kf, clip);
+                        println!(
+                            "[Package] プレイヤー一人称腕にアニメーション \"{}\" を適用",
+                            path
+                        );
                     }
                 }
             } else if let Some(actor) = scene

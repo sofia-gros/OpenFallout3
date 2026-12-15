@@ -16,8 +16,17 @@
 //! FUN_0077d670)。よって本テストは本番の `update_actors` を直接
 //! 駆動し、(1) プレイヤー/NPC ともアニメーション時刻の進みが
 //! ちょうど dt/フレームであること、(2) 目位置 Z がノード由来で
-//! あり (足元 + Camera3rd バインド Z + ポーズ上下動)、フレーム間
+//! あり (足元 + Camera1st バインド Z + ポーズ上下動)、フレーム間
 //! 変化が原典ポーズの毎フレーム変化量を超えないことを固定する。
+//!
+//! カメラノードの是正 (S17-5、STEP17F の実測センサス): 出生
+//! セクション KF が動かすカメラノードは一人称スケルトンの
+//! Camera1st であり、chargen 拘束カメラは posed_camera_first を
+//! 読む。旧フィクスチャは全アクターに Camera3rd のみの合成
+//! スケルトンを使い 118.4 を期待していたが、それはセンサス前の
+//! 前提 (S17-4 の代用) を符号化したものだったため、腕アクターには
+//! Camera1st (バインド Z 118.0) の一人称スケルトンを与え、
+//! 期待値を 118.0 へ是正した。
 //!
 //! 実データ: マスター文脈と開始マーカー座標は実 Fallout3.esm
 //! (CG00PlayerStartMarker 0x00039562: (-5275.8867, -7148.175,
@@ -129,11 +138,14 @@ fn cg00_birth_camera_advances_once_per_frame_and_eye_z_is_continuous() {
     game.vm.player_controls.looking = false;
 
     // --- シーン: [プレイヤー三人称, プレイヤー腕, NPC] ---
+    // 三人称/NPC は Camera3rd のみの _male 型、腕は Camera1st のみの
+    // _1stperson 型 (実スケルトンの構成どおり、S17-5)。
     let skeleton = synthetic_skeleton();
+    let first_skeleton = synthetic_first_person_skeleton();
     let (kf, clip) = synthetic_bob_kf();
     let mut third = make_actor(0x14, &skeleton);
     third.set_animation(Arc::clone(&kf), Arc::clone(&clip));
-    let mut arms = make_actor(0x14, &skeleton);
+    let mut arms = make_actor(0x14, &first_skeleton);
     arms.set_animation(Arc::clone(&kf), Arc::clone(&clip));
     let mut npc = make_actor(0x000290A7, &skeleton);
     npc.set_animation(Arc::clone(&kf), Arc::clone(&clip));
@@ -222,11 +234,12 @@ fn cg00_birth_camera_advances_once_per_frame_and_eye_z_is_continuous() {
         }
     }
 
-    // (2) 目位置 Z はノード由来 (足元 + Camera3rd バインド Z + ポーズ
-    // 上下動) で、フレーム間変化は原典ポーズの傾斜上限を超えない。
+    // (2) 目位置 Z はノード由来 (足元 + Camera1st バインド Z 118.0 +
+    // ポーズ上下動) で、フレーム間変化は原典ポーズの傾斜上限を
+    // 超えない。
     for (f, &z) in eye_zs.iter().enumerate() {
         let t_read = ((f + 1) as f32 * DT).rem_euclid(BOB_PERIOD);
-        let expected = MARKER.z + 118.4 + bob(t_read);
+        let expected = MARKER.z + 118.0 + bob(t_read);
         assert!(
             (z - expected).abs() < 0.05,
             "フレーム {} の目位置 Z がノード由来でない: {} != {}",
@@ -245,4 +258,263 @@ fn cg00_birth_camera_advances_once_per_frame_and_eye_z_is_continuous() {
             );
         }
     }
+}
+
+/// Step 17 スライス 7 (S17-5 是正) の回帰テスト: 実データの出生
+/// セクション KF (cg00playersection01) を本番経路
+/// (AddScriptPackage 消化 -> update_actors) で駆動し、chargen
+/// 拘束カメラが Camera1st チャンネルで実際に動くことを固定する。
+///
+/// 実測 (STEP17F センサス + 是正時の実測、実 _1stperson スケルトン
+/// + 実 KF、単位ルートでの合成): バインド (0, -3.741, 118.000)。
+/// セクション姿勢は開始直後から保持姿勢 (≒ (-2.13, -16.5, 79.13))
+/// にあり、中盤 (t=1.0) で (-2.57, -16.49, 78.66) へ振れて
+/// t=2 以降は保持へ戻り、終端 (t=7.0, Clamp) は (-2.13, -16.81,
+/// 79.13)。つまりカメラは区間中ずっとバインド (Z 118.0) から
+/// 離れたセクション姿勢にあり、開始値と終端値はほぼ一致する。
+///
+/// 修正前の振る舞い: パッケージクリップは三人称アクターへしか
+/// 適用されず (Camera1st チャンネルは同名ノード不在で脱落)、
+/// chargen カメラは一度も動かない Camera3rd バインドを読んで
+/// いたため、目位置は全フレーム足元 + 118.4 に固定された。
+/// 本テストの帯域 assert (Z 77.5〜80.0) はその両方を弾く。
+/// 実 ESM / 実 BSA / GPU が無い環境ではスキップする。
+#[test]
+fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
+    use std::io::Cursor as IoCursor;
+
+    let esm = Path::new(ESM_PATH);
+    if !esm.exists() {
+        eprintln!("Fallout3.esm が無いためスキップ: {:?}", esm);
+        return;
+    }
+    let bsa_path = "/home/hatch/workspace/openfallout3/game-data/Fallout - Meshes.bsa";
+    if !Path::new(bsa_path).exists() {
+        eprintln!("Meshes BSA が無いためスキップ: {}", bsa_path);
+        return;
+    }
+    let load_nif = |vfs: &mut VfsManager, path: &str| -> Arc<fo3_nif::NifFile> {
+        let bytes = vfs.read(path).expect("BSA から読めること");
+        Arc::new(fo3_nif::NifFile::read(&mut IoCursor::new(bytes)).expect("NIF パース"))
+    };
+    let mut bsa_vfs = VfsManager::new();
+    bsa_vfs.add_bsa(fo3_bsa::BsaArchive::open(bsa_path).expect("open bsa"));
+    let male_skeleton = load_nif(
+        &mut bsa_vfs,
+        "meshes\\characters\\_male\\skeleton.nif",
+    );
+    let first_skeleton = load_nif(
+        &mut bsa_vfs,
+        "meshes\\characters\\_1stperson\\skeleton.nif",
+    );
+
+    // --- 実 ESM のマスター文脈で GameState を構築 (スライス3と同じ形。
+    // ただし game.vfs は実 BSA を積み、パッケージ KF の読み込みを
+    // 本番どおり BSA 経由にする) ---
+    let mut reader = EsmReader::open(esm).expect("open esm");
+    let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
+    let mut vm = fo3_script::ScriptVm::new();
+    vm.initialize_from_master(&master);
+    let mut dispatcher = fo3_script::EventDispatcher::new();
+    dispatcher.register_all_scripts(&master.script_map);
+    let combat = crate::combat::CombatResolver::from_master(&master);
+    let radio_manager = crate::radio::RadioManager::new(&master);
+    let anim = crate::anim::AnimState::new(
+        &GameTarget::Cell("Vault101d".to_string()),
+        &mut VfsManager::new(),
+    );
+    let mut player = PlayerController::new(
+        1.0,
+        MARKER + Vec3::new(0.0, 0.0, 64.0),
+        fo3_physics::RapierPhysicsWorld::new(),
+    );
+    let mut actor_vfs = VfsManager::new();
+    player.player_actor = Some(PlayerActor::new(
+        MARKER,
+        std::f32::consts::FRAC_PI_2 - std::f32::consts::PI,
+        &mut actor_vfs,
+        0,
+        Some(1),
+        Vec::new(),
+        Vec::new(),
+    ));
+    let mut game = GameState {
+        vm,
+        dispatcher,
+        master_context: Arc::new(master),
+        vfs: bsa_vfs,
+        data_dir: String::new(),
+        nav_graph: fo3_navigation::NavGraph::new(),
+        markers: HashMap::new(),
+        markers_by_cell: HashMap::new(),
+        refrs_by_cell: HashMap::new(),
+        screen_fade_color: [0.0, 0.0, 0.0, 1.0],
+        screen_fade_alpha: 0.0,
+        frame_count: 0,
+        ai: crate::ai::AiManager::new(),
+        combat,
+        inventory: crate::inventory::PlayerInventory::new(),
+        interactables: Vec::new(),
+        focused_interactable: None,
+        refr_bindings: HashMap::new(),
+        animators: HashMap::new(),
+        player,
+        anim,
+        streamer: None,
+        stream_loader: None,
+        sound_engine: crate::sound::SoundEngine::new(),
+        music_manager: crate::music::MusicManager::new(),
+        radio_manager,
+        chargen_menu: crate::chargen_menu::ChargenMenu::new(),
+        current_cell: None,
+    };
+
+    // --- シーン: [プレイヤー三人称 (実 _male), プレイヤー腕 (実 _1stperson)] ---
+    let third = make_actor(0x14, &male_skeleton);
+    let arms = make_actor(0x14, &first_skeleton);
+    let mut scene = StubScene {
+        actors: vec![third, arms],
+        meshes: Vec::new(),
+        ranges: Vec::new(),
+    };
+
+    // --- 本番の AddScriptPackage 消化: CG00 のスクリプトが
+    // player.AddScriptPackage CG00PlayerSection1 を積むのと同じ形 ---
+    game.vm
+        .script_package_requests
+        .push((None, "CG00PlayerSection1".to_string()));
+    crate::action::process_package_requests(&mut game, &mut scene, Some(0), Some(1));
+
+    // 是正 1: クリップは三人称と一人称腕の両方へ適用されること。
+    // 修正前は腕側が None で、Camera1st チャンネルはどこにも載らなかった。
+    assert!(
+        scene.actors[0].anim_player.is_some(),
+        "三人称アクターへセクションクリップが適用されること"
+    );
+    assert!(
+        scene.actors[1].anim_player.is_some(),
+        "一人称腕アクターへも同じセクションクリップが適用されること (S17-5)"
+    );
+
+    let Some((device, queue)) = headless_device() else {
+        eprintln!("ヘッドレス GPU デバイスが無いためフレーム検証をスキップ");
+        return;
+    };
+    let render_context = Arc::new(RenderContext::new(
+        &device,
+        wgpu::TextureFormat::Rgba8UnormSrgb,
+    ));
+    let mut nif_cache = NifCache::new();
+    let mut texture_cache: HashMap<String, GpuTexture> = HashMap::new();
+    let mut sound = StubSound;
+    let mut movie = StubMovie;
+    let mut placed_lights: Vec<PlacedPointLight> = Vec::new();
+    let mut image_space = ImageSpaceState::new();
+    let mut orbit = OrbitCamera::new(16.0 / 9.0);
+    let mut unbind = |_scene: &mut dyn RendererBackend| {};
+    let input = FrameInput {
+        player: PlayerInput::default(),
+        simulate_player: true,
+    };
+
+    game.vm.in_chargen = true;
+    game.vm.player_controls.looking = false;
+
+    // 7.0 秒のクリップを DT 刻みで最後まで駆動する (55 フレーム = 7.7 秒)。
+    let frames = 55usize;
+    let mut eyes: Vec<Vec3> = Vec::new();
+    let mut local_zs: Vec<f32> = Vec::new();
+    let mut arms_time_at_10: Option<f32> = None;
+    for f in 0..frames {
+        let mut seams = FrameSeams {
+            scene: &mut scene,
+            device: &device,
+            queue: &queue,
+            render_context: &render_context,
+            nif_cache: &mut nif_cache,
+            texture_cache: &mut texture_cache,
+            sound_output: &mut sound,
+            movie: &mut movie,
+            placed_lights: &mut placed_lights,
+            image_space: &mut image_space,
+            camera: &mut orbit,
+            unbind_ui: &mut unbind,
+        };
+        game.update_actors(DT, &input, &mut seams);
+        let eye = game.player.player_camera.current_eye;
+        let pos_z = game.player.player_actor.as_ref().unwrap().position.z;
+        eyes.push(eye);
+        local_zs.push(eye.z - pos_z);
+        if f == 9 {
+            arms_time_at_10 = scene.actors[1]
+                .anim_player
+                .as_ref()
+                .map(|p| p.current_time);
+        }
+    }
+
+    // 腕側のクリップも 1 フレームに dt だけ進む (二重更新の再発防止)。
+    let t10 = arms_time_at_10.expect("腕のプレイヤーが存在すること");
+    assert!(
+        (t10 - 10.0 * DT).abs() < 0.02,
+        "腕クリップの進行が dt/フレームであること: {}",
+        t10
+    );
+
+    // カメラは区間中ずっとセクション姿勢の帯域 (実測 Z 78.66〜79.13)
+    // にあること。バインド (118.0) でも旧 Camera3rd 代用 (118.4)
+    // でもない。
+    for (f, &lz) in local_zs.iter().enumerate() {
+        assert!(
+            (77.5..=80.0).contains(&lz),
+            "フレーム {} の目位置 Z がセクション姿勢の帯域外: {}",
+            f, lz
+        );
+    }
+    // 中盤の振れ: 最小 Z は終端 (保持) より 0.3 以上低い (実測差 0.47)。
+    let min_z = local_zs.iter().copied().fold(f32::INFINITY, f32::min);
+    let last_z = *local_zs.last().unwrap();
+    assert!(
+        min_z <= last_z - 0.3,
+        "中盤でカメラが保持姿勢から振れること: min {} vs 終端 {}",
+        min_z, last_z
+    );
+    // 開始と終端はほぼ一致する (実測距離 ≒ 0.33)。
+    let start_end = (eyes[0] - *eyes.last().unwrap()).length();
+    assert!(
+        start_end < 0.75,
+        "開始と終端の目位置がほぼ一致すること: 距離 {}",
+        start_end
+    );
+
+    // 通常経路の不変条件 (17D の分離): chargen でなければノード分岐は
+    // 働かず、目位置は update_actors から書き換えられない。
+    game.vm.in_chargen = false;
+    let eye_before = game.player.player_camera.current_eye;
+    for _ in 0..3 {
+        orbit.override_eye = None;
+        let mut seams = FrameSeams {
+            scene: &mut scene,
+            device: &device,
+            queue: &queue,
+            render_context: &render_context,
+            nif_cache: &mut nif_cache,
+            texture_cache: &mut texture_cache,
+            sound_output: &mut sound,
+            movie: &mut movie,
+            placed_lights: &mut placed_lights,
+            image_space: &mut image_space,
+            camera: &mut orbit,
+            unbind_ui: &mut unbind,
+        };
+        game.update_actors(DT, &input, &mut seams);
+        assert!(
+            orbit.override_eye.is_none(),
+            "通常経路では override_eye が設定されないこと"
+        );
+    }
+    assert_eq!(
+        game.player.player_camera.current_eye, eye_before,
+        "通常経路では目位置がノード分岐で書き換えられないこと"
+    );
 }
