@@ -1,12 +1,22 @@
+/// 実データの Data ディレクトリ (FO3_DATA_DIR で上書き可能、他実データテストと同規約)。
+/// 見つからない環境では各テストはスキップする。
+fn data_dir() -> std::path::PathBuf {
+    std::env::var("FO3_DATA_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| {
+            std::path::PathBuf::from(r"A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data")
+        })
+}
+
 #[test]
 fn test_dump_dialog_menu() {
-    let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
-    if !std::path::Path::new(data_dir).exists() {
+    let data_dir = data_dir();
+    if !data_dir.exists() {
         eprintln!("Data dir not found");
         return;
     }
 
-    let bsa_path = format!("{}\\Fallout - Misc.bsa", data_dir);
+    let bsa_path = data_dir.join("Fallout - Misc.bsa");
     let mut bsa = fo3_bsa::BsaArchive::open(&bsa_path).expect("open bsa");
     let content = bsa
         .extract_file("menus\\dialog\\dialog_menu.xml")
@@ -18,11 +28,11 @@ fn test_dump_dialog_menu() {
 
 #[test]
 fn test_dump_prefabs() {
-    let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
-    if !std::path::Path::new(data_dir).exists() {
+    let data_dir = data_dir();
+    if !data_dir.exists() {
         return;
     }
-    let bsa_path = format!("{}\\Fallout - Misc.bsa", data_dir);
+    let bsa_path = data_dir.join("Fallout - Misc.bsa");
     let mut bsa = fo3_bsa::BsaArchive::open(&bsa_path).expect("open bsa");
     for path in [
         "menus\\prefabs\\top_bracket.xml",
@@ -43,11 +53,11 @@ fn test_dump_prefabs() {
 
 #[test]
 fn test_dump_tai() {
-    let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
-    if !std::path::Path::new(data_dir).exists() {
+    let data_dir = data_dir();
+    if !data_dir.exists() {
         return;
     }
-    let bsa_path = format!("{}\\Fallout - Misc.bsa", data_dir);
+    let bsa_path = data_dir.join("Fallout - Misc.bsa");
     let mut bsa = fo3_bsa::BsaArchive::open(&bsa_path).expect("open bsa");
     if let Ok(bytes) = bsa.extract_file("Interface\\InterfaceShared.tai") {
         println!("=== InterfaceShared.tai (len = {}) ===", bytes.len());
@@ -62,8 +72,11 @@ fn test_dump_tai() {
 
 #[test]
 fn test_find_tai() {
-    let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
-    for entry in std::fs::read_dir(data_dir).unwrap() {
+    let data_dir = data_dir();
+    let Ok(entries) = std::fs::read_dir(&data_dir) else {
+        return;
+    };
+    for entry in entries {
         let path = entry.unwrap().path();
         if path.extension().map(|e| e == "bsa").unwrap_or(false) {
             if let Ok(mut bsa) = fo3_bsa::BsaArchive::open(&path) {
@@ -79,8 +92,11 @@ fn test_find_tai() {
 
 #[test]
 fn test_read_tai_content() {
-    let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
-    let bsa_path = format!("{}\\Fallout - Textures.bsa", data_dir);
+    let data_dir = data_dir();
+    let bsa_path = data_dir.join("Fallout - Textures.bsa");
+    if !bsa_path.exists() {
+        return;
+    }
     let mut bsa = fo3_bsa::BsaArchive::open(&bsa_path).expect("open bsa");
     if let Ok(bytes) = bsa.extract_file("textures\\interface\\interfaceshared.tai") {
         println!("=== interfaceshared.tai (len = {}) ===", bytes.len());
@@ -93,8 +109,11 @@ fn test_read_tai_content() {
 
 #[test]
 fn test_check_tai_entries() {
-    let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
-    let bsa_path = format!("{}\\Fallout - Textures.bsa", data_dir);
+    let data_dir = data_dir();
+    let bsa_path = data_dir.join("Fallout - Textures.bsa");
+    if !bsa_path.exists() {
+        return;
+    }
     let mut bsa = fo3_bsa::BsaArchive::open(&bsa_path).expect("open bsa");
     if let Ok(bytes) = bsa.extract_file("textures\\interface\\interfaceshared.tai") {
         let text = String::from_utf8_lossy(&bytes);
@@ -111,8 +130,8 @@ fn test_check_tai_entries() {
 
 #[test]
 fn test_find_cg00_kf() {
-    let data_dir = "A:\\SteamLibrary\\steamapps\\common\\Fallout 3 goty\\Data";
-    let meshes_bsa_path = format!("{}\\Fallout - Meshes.bsa", data_dir);
+    let data_dir = data_dir();
+    let meshes_bsa_path = data_dir.join("Fallout - Meshes.bsa");
     if let Ok(bsa) = fo3_bsa::BsaArchive::open(&meshes_bsa_path) {
         let kf_files: Vec<_> = bsa
             .list_files()
