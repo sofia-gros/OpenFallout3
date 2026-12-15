@@ -196,9 +196,16 @@ impl GameSession {
 
         // Phase 10c: イメージスペース合成 (HDR -> スワップチェーン)。
         // UI パスはこの後にスワップチェーンへ直接描かれる。
+        // Bink ムービー提示中のフレームはイメージスペースでグレーディング
+        // しない。原典の映画提示は BGSMoviePlayer の 2D 経路であり、
+        // セルの TESImageSpace と結び付かない (Step 18A 調査報告 §1a・§2)。
         if let Some(chain) = &self.post_chain {
-            let params = self.image_space.evaluate();
-            chain.composite(&self.device, &mut encoder, &self.queue, &view, &params);
+            if self.bink_video_bind_group.is_some() {
+                chain.composite_movie(&self.device, &mut encoder, &view);
+            } else {
+                let params = self.image_space.evaluate();
+                chain.composite(&self.device, &mut encoder, &self.queue, &view, &params);
+            }
         }
 
         // Phase 9: 最前面 2D UI (会話テキスト・選択肢・ターミナル画面) の描画パス

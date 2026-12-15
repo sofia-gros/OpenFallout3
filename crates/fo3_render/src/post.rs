@@ -274,6 +274,18 @@ fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 }
 "#;
 
+/// 映画提示モードのパススルーシェーダ。HDR バッファを一切グレーディング
+/// せず、クランプのみでそのまま出す (`composite_movie` 専用)。
+const PASSTHROUGH_FS: &str = r#"
+@group(0) @binding(0) var tex: texture_2d<f32>;
+@group(0) @binding(1) var samp: sampler;
+@fragment
+fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
+    let c = textureSample(tex, samp, uv).rgb;
+    return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+}
+"#;
+
 /// HDR ポストチェーンの GPU リソース。
 pub struct PostChain {
     pub width: u32,
@@ -288,6 +300,7 @@ pub struct PostChain {
     bright_pipeline: wgpu::RenderPipeline,
     blur_pipeline: wgpu::RenderPipeline,
     composite_pipeline: wgpu::RenderPipeline,
+    movie_pipeline: wgpu::RenderPipeline,
     bind_layout: wgpu::BindGroupLayout,
     params_buffer: wgpu::Buffer,
     blur_buffer: wgpu::Buffer,
@@ -412,6 +425,7 @@ impl PostChain {
         let bright_pipeline = make_pipeline("Post Bright", BRIGHT_FS, wgpu::TextureFormat::Rgba16Float);
         let blur_pipeline = make_pipeline("Post Blur", BLUR_FS, wgpu::TextureFormat::Rgba16Float);
         let composite_pipeline = make_pipeline("Post Composite", COMPOSITE_FS, surface_format);
+        let movie_pipeline = make_pipeline("Post Movie Present", PASSTHROUGH_FS, surface_format);
         let params_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Post Params"),
             size: std::mem::size_of::<PostParams>() as u64,
@@ -437,6 +451,7 @@ impl PostChain {
             bright_pipeline,
             blur_pipeline,
             composite_pipeline,
+            movie_pipeline,
             bind_layout,
             params_buffer,
             blur_buffer,
@@ -584,6 +599,47 @@ impl PostChain {
             pass.set_bind_group(0, &bg, &[]);
             pass.draw(0..3, 0..1);
         }
+    }
+
+    /// 映画 (Bink) 提示モード: HDR バッファをイメージスペース・グレードを
+    /// 一切適用せず、そのままスワップチェーンへ出す。
+    ///
+    /// 根拠 (Step 18A 調査報告 §1a・§2): 原典の映画提示はメインループ
+    /// FUN_00872570 が BGSMoviePlayer で行う 2D 経路であり、現在のセルの
+    /// TESImageSpace でグレーディングされる結び付きは逆コンパイルの
+    /// どこにも無い。セルが存在しない局面での ImageSpaceManager の
+    /// コンパイル済み既定ブロック (DAT_011ff940) は tint 量 0.0 であり、
+    /// 原典の既定提示では映画にベールは発生し得ない。本作が映画フレーム
+    /// まで基礎 IMGS (NewGame では VaultImageSpace01) でグレーディング
+    /// していたことは、実機キャプチャの固定ベール色 (0.557, 0.635, 0.643)
+    /// が同レコードの tint 数学で 0.003 以内に再現されることで同定された。
+    /// よって映画提示では露出適応・トーンマップ・シネマティック項・
+    /// tint・fade・ブルームを全て迂回する (弱めるのではなく適用しない)。
+    /// ゲーム内 3D の提示は従来どおり [`Self::composite`] が担う。
+    pub fn composite_movie(
+        &self,
+        device: &wgpu::Device,
+        encoder: &mut wgpu::CommandEncoder,
+        output_view: &wgpu::TextureView,
+    ) {
+        let bg = self.bind_group(device, &self.hdr_view, None);
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Post Movie Present Pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: output_view,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+        });
+        pass.set_pipeline(&self.movie_pipeline);
+        pass.set_bind_group(0, &bg, &[]);
+        pass.draw(0..3, 0..1);
     }
 }
 

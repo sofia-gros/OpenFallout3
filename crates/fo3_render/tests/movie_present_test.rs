@@ -1,0 +1,157 @@
+//! 映画 (Bink) 提示がセルのイメージスペースでグレーディングされない
+//! ことの実データ回帰テスト (Step 18A 調査報告 §1a・§2、シーム A19)。
+//!
+//! 正典: 原典の映画提示はメインループ FUN_00872570 が BGSMoviePlayer で
+//! 行う 2D 経路であり、現在のセルの TESImageSpace と結び付かない。
+//! セルが存在しない局面での ImageSpaceManager のコンパイル済み既定
+//! ブロック (DAT_011ff940) は tint 量 0.0 で、原典の既定提示では映画に
+//! ベールは発生し得ない。
+//!
+//! 検証する不具合: 本作は映画フレームまで基礎 IMGS (NewGame では
+//! Vault101d の XCIM = VaultImageSpace01) でグレーディングしていた。
+//! 実機キャプチャの映画フレームには RGB (0.557, 0.635, 0.643) の固定
+//! 平坦色が過半を占め、同レコードの tint 数学で 0.003 以内に再現される
+//! 「ベール」になっていた。映画提示モード (PASSTHROUGH_FS) では入力が
+//! そのまま出て、通常モード (COMPOSITE_FS) ではベール床が現れることの
+//! 両面をここで固定する。
+
+use fo3_esm::{EsmMasterContext, EsmReader, FormId};
+use fo3_render::{ImageSpaceState, PostParams};
+use std::path::Path;
+
+const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
+
+/// post.rs COMPOSITE_FS の数式の CPU 再現 (cg00_imagespace_test と同型。
+/// ブルーム加算と全画面ブラーは対象入力では寄与しないため省略する:
+/// 基礎 IMGS のブルーム閾値 3.0 に対し入力は最大 0.45)。
+fn composite_game(scene: [f32; 3], p: &PostParams) -> [f32; 3] {
+    let mut c = scene;
+    for i in 0..3 {
+        c[i] *= p.exposure;
+    }
+    let w = p.white;
+    for i in 0..3 {
+        c[i] = c[i] * (1.0 + c[i] / (w * w)) / (1.0 + c[i]);
+    }
+    for i in 0..3 {
+        c[i] *= p.brightness;
+    }
+    for i in 0..3 {
+        c[i] = (c[i] - 0.5) * p.contrast + 0.5;
+    }
+    let luma = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+    for i in 0..3 {
+        c[i] = luma + (c[i] - luma) * p.saturation;
+    }
+    for i in 0..3 {
+        c[i] = c[i] + (p.tint[i] - c[i]) * p.tint[3].clamp(0.0, 1.0);
+    }
+    for i in 0..3 {
+        c[i] = c[i] + (p.fade[i] - c[i]) * p.fade[3].clamp(0.0, 1.0);
+    }
+    [c[0].clamp(0.0, 1.0), c[1].clamp(0.0, 1.0), c[2].clamp(0.0, 1.0)]
+}
+
+/// post.rs PASSTHROUGH_FS (映画提示モード) の CPU 再現。
+/// グレーディングを一切行わず、クランプのみ。
+fn composite_movie(scene: [f32; 3]) -> [f32; 3] {
+    [
+        scene[0].clamp(0.0, 1.0),
+        scene[1].clamp(0.0, 1.0),
+        scene[2].clamp(0.0, 1.0),
+    ]
+}
+
+/// 線形 → sRGB エンコード (提示サーフェスのハードウェア変換の再現)。
+fn srgb_encode(x: f32) -> f32 {
+    if x <= 0.0031308 {
+        12.92 * x
+    } else {
+        1.055 * x.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+#[test]
+fn movie_frames_bypass_the_cell_image_space_grade() {
+    let path = Path::new(ESM_PATH);
+    if !path.exists() {
+        eprintln!("Fallout3.esm が無いためスキップ: {:?}", path);
+        return;
+    }
+    let mut reader = EsmReader::open(path).expect("open esm");
+    let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
+
+    // Vault101d (0x00028138) の XCIM が指す実レコード VaultImageSpace01
+    let imgs = master
+        .imgs_map
+        .get(&FormId(0x00014B9F))
+        .expect("VaultImageSpace01 が存在すること")
+        .clone();
+    assert_eq!(imgs.edid, "VaultImageSpace01");
+    // Step 18A 報告で実測された tint (ベール床の発生源)
+    let tint = imgs.tint();
+    assert!((tint.0 - 0.41569).abs() < 1e-4, "tint r: {:?}", tint);
+    assert!((tint.1 - 0.55686).abs() < 1e-4, "tint g: {:?}", tint);
+    assert!((tint.2 - 0.56863).abs() < 1e-4, "tint b: {:?}", tint);
+    assert!((tint.3 - 0.65).abs() < 1e-4, "tint amount: {:?}", tint);
+
+    let mut st = ImageSpaceState::new();
+    st.base = Some(imgs);
+    // 露出は初期値 1.0 のまま (update を回さない決定的条件で固定する)
+    let p = st.evaluate();
+
+    // 暗い映画フレーム (線形 0.01): 実機キャプチャのベール床に対応する入力
+    let dark = [0.01, 0.01, 0.01];
+    let movie_out = composite_movie(dark);
+    for i in 0..3 {
+        assert!(
+            (movie_out[i] - dark[i]).abs() < 1e-6,
+            "映画モードでは入力がそのまま出ること: {:?}",
+            movie_out
+        );
+    }
+    let game_out = composite_game(dark, &p);
+    // 通常モードでは tint への混合で暗部が床まで持ち上がる (線形で全色 > 0.2)
+    for i in 0..3 {
+        assert!(
+            game_out[i] > 0.2,
+            "通常モードではベール床が現れること: {:?}",
+            game_out
+        );
+    }
+    // その床色は実機キャプチャの固定平坦色 (0.557, 0.635, 0.643) と一致する
+    let measured_floor = [0.557, 0.635, 0.643];
+    for i in 0..3 {
+        let enc = srgb_encode(game_out[i]);
+        assert!(
+            (enc - measured_floor[i]).abs() < 0.01,
+            "ベール床の sRGB 再現 (ch {}): {} vs 実測 {}",
+            i,
+            enc,
+            measured_floor[i]
+        );
+    }
+
+    // 色のある映画フレーム: 映画モードは色差をそのまま保ち、
+    // 通常モードはグレードで大きく変質する
+    let colored = [0.45, 0.35, 0.25];
+    let movie_out = composite_movie(colored);
+    for i in 0..3 {
+        assert!(
+            (movie_out[i] - colored[i]).abs() < 1e-6,
+            "映画モードでは色が無変換であること: {:?}",
+            movie_out
+        );
+    }
+    assert!(movie_out[0] > movie_out[1] && movie_out[1] > movie_out[2]);
+    let game_out = composite_game(colored, &p);
+    let max_shift = (0..3)
+        .map(|i| (game_out[i] - colored[i]).abs())
+        .fold(0.0f32, f32::max);
+    assert!(
+        max_shift > 0.05,
+        "通常モードではグレードが効くこと: {:?} vs 入力 {:?}",
+        game_out,
+        colored
+    );
+}
