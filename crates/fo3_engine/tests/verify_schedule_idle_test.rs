@@ -150,19 +150,19 @@ fn tenpenny_saturday_gated_sleep_switches_across_weekday_gate() {
     assert_eq!(at(&mut ai, &mut vm, 7.0, 12.5), Some(eat12));
 }
 
-/// 既知の乖離の固定 (所有範囲外: actor_state の subject 構築)。
+/// Balcony ゲート: subject 構築が NPC の所持品を投入することの証明。
 ///
 /// AllistairTenpennyBalconyC9x12 の唯一の条件は
-/// GetItemCount(0x0004353) >= 1 で、Tenpenny の NPC レコードは
-/// 0x0004353 を 1 個所持する。原典ではこの条件は所持品実値で評価
-/// されるが、本実装の subject_for_base (npc_condition_subject) は
-/// NPC の所持品・装備を ConditionSubject へ投入しないため、AI 評価
-/// 経路では条件が常に偽になり Balcony 系パッケージに到達できない。
-/// 評価器とパッケージ側は正しく、乖離の発生箇所が subject 構築で
-/// あることをここに固定する (subject 構築が所持品を投入するよう
-/// になったら、このテストの前半は失敗して気付ける)。
+/// GetItemCount(0x00004353) >= 1 で、Tenpenny の NPC レコードは
+/// 0x00004353 (WEAP) を 1 個所持する。原典ではこの条件はアクターの
+/// 実所持品で評価される。以前は subject_for_base が所持品・装備を
+/// 投入せず AI 評価経路では常に偽だった (旧テスト
+/// documented_gap_balcony_gate_blocked_by_subject_inventory が固定)。
+/// subject 構築が CNTO / アウトフィット / WNAM から所持品を導出
+/// するようになり、本番経路の subject で真になることを示す。
+/// 対照として、持たない NPC (Walter) の subject では偽のまま。
 #[test]
-fn documented_gap_balcony_gate_blocked_by_subject_inventory() {
+fn balcony_gate_opens_with_subject_inventory() {
     let Some(master) = load_master() else { return };
     let base = FormId(0x000156E0); // AllistairTenpenny
     let balcony_c = master
@@ -183,28 +183,136 @@ fn documented_gap_balcony_gate_blocked_by_subject_inventory() {
     let mut vm = ScriptVm::new();
     vm.initialize_from_master(&master);
 
-    // 本番経路の subject (subject_for_base) では条件が偽になる。
-    let mut ctx = ConditionContext {
+    // 本番経路の subject に CNTO 実値が投入されている。
+    let subject = subject_for_base(&master, base);
+    assert_eq!(subject.inventory.get(&FormId(0x0000_4353)), Some(&1));
+    assert_eq!(subject.inventory.get(&FormId(0x0007_47D4)), Some(&1));
+    assert_eq!(subject.inventory.get(&FormId(0x0009_6CB7)), Some(&1));
+    // CNTO の 0x0002964A は LVLI "ClipSniperRifle5" (flags & 0x04 =
+    // 全エントリ付与): リスト自体ではなく解決先 0x0006B53C x5 が
+    // CNTO 個数 2 倍の x10 で入る。
+    assert!(!subject.inventory.contains_key(&FormId(0x0002_964A)));
+    assert_eq!(subject.inventory.get(&FormId(0x0006_B53C)), Some(&10));
+
+    let ctx = ConditionContext {
         speaker: Some(FormId(0x0A00_0002)),
-        subject: subject_for_base(&master, base),
+        subject,
         quest_stages: vm.quest_stages.clone(),
         ..Default::default()
     };
     assert!(
-        !fo3_script::evaluate_conditions(&balcony_c.conditions, &ctx, &vm),
-        "現行の subject 構築では BalconyC の条件は偽 (既知の乖離)"
+        fo3_script::evaluate_conditions(&balcony_c.conditions, &ctx, &vm),
+        "所持品を投入した subject では BalconyC の条件は真になる"
     );
 
-    // 所持品を実レコードどおり投入した subject では真になる
-    // → 評価器・条件データ側に問題は無く、乖離は subject 構築にある。
-    let npc = master.npc_map.get(&base).expect("tenpenny npc");
-    for inv in &npc.inventory {
-        ctx.subject.inventory.insert(inv.item, inv.count as u32);
-    }
+    // 対照: 0x00004353 を持たない NPC (Walter Brennan) の subject では偽。
+    let walter = FormId(0x0000_0A64);
+    let walter_subject = subject_for_base(&master, walter);
+    assert!(!walter_subject.inventory.contains_key(&FormId(0x0000_4353)));
+    let walter_ctx = ConditionContext {
+        speaker: Some(FormId(0x0A00_0003)),
+        subject: walter_subject,
+        quest_stages: vm.quest_stages.clone(),
+        ..Default::default()
+    };
     assert!(
-        fo3_script::evaluate_conditions(&balcony_c.conditions, &ctx, &vm),
-        "所持品を投入すれば BalconyC の条件は真になる"
+        !fo3_script::evaluate_conditions(&balcony_c.conditions, &walter_ctx, &vm),
+        "対象アイテムを持たない NPC では BalconyC の条件は偽のまま"
     );
+}
+
+/// 装備導出の実データ証明: MQDad の Pip-Boy と Tenpenny の武器。
+/// - IDLE 0x00022C10 は GetEquipped(0x000236D8) == 1 でゲートされる。
+///   0x000236D8 は ARMO "PipBoyNPC" (スロット = Pip-Boy) で、
+///   MQDad (0x00019CEF) は CNTO に 1 個持ち、原典では装備して現れる。
+/// - Tenpenny の CNTO の武器 0x00004353 は「出現順の最初の武器」
+///   規則 (戦闘装備解決と同じ) で装備集合に入る。
+#[test]
+fn subject_equipment_matches_real_records() {
+    let Some(master) = load_master() else { return };
+    let pipboy = FormId(0x0002_36D8);
+    let mqdad = subject_for_base(&master, FormId(0x0001_9CEF));
+    assert!(
+        mqdad.equipped.contains(&pipboy),
+        "MQDad の subject は Pip-Boy を装備している"
+    );
+    // 持っていない Walter の subject では装備に入らない。
+    let walter = subject_for_base(&master, FormId(0x0000_0A64));
+    assert!(!walter.equipped.contains(&pipboy));
+
+    // IDLE 0x00022C10 の GetEquipped 条件だけを取り出して評価する。
+    let idle = master.idle_map.get(&FormId(0x0002_2C10)).expect("idle");
+    let equip_conds: Vec<_> = idle.conditions.iter().filter(|c| c.function_index == 182).cloned().collect();
+    assert_eq!(equip_conds.len(), 1);
+    let mut vm = ScriptVm::new();
+    vm.initialize_from_master(&master);
+    let ctx_for = |subject| ConditionContext {
+        subject,
+        quest_stages: vm.quest_stages.clone(),
+        ..Default::default()
+    };
+    assert!(
+        fo3_script::evaluate_conditions(&equip_conds, &ctx_for(mqdad), &vm),
+        "MQDad では GetEquipped(PipBoyNPC) == 1 が成立する"
+    );
+    assert!(
+        !fo3_script::evaluate_conditions(&equip_conds, &ctx_for(walter), &vm),
+        "Walter では GetEquipped(PipBoyNPC) == 1 が成立しない"
+    );
+
+    // Tenpenny: CNTO の武器が装備集合に入る。
+    let tenpenny = subject_for_base(&master, FormId(0x0001_56E0));
+    assert!(
+        tenpenny.equipped.contains(&FormId(0x0000_4353)),
+        "Tenpenny の subject は CNTO の武器を装備している"
+    );
+}
+
+/// LVLI 解決の実データ証明 (flags & 0x04 = 全エントリ付与経路)。
+/// CNTO が flags & 0x04 の LVLI を参照する NPC を実データから探し、
+/// その LVLI のレベル以下エントリが全て subject の所持品に現れる
+/// ことを確認する (WithAmmo 系リストが供給元)。走査順は FormID 昇順。
+#[test]
+fn subject_inventory_resolves_use_all_leveled_lists() {
+    let Some(master) = load_master() else { return };
+    let mut npc_ids: Vec<FormId> = master.npc_map.keys().copied().collect();
+    npc_ids.sort_by_key(|f| f.0);
+    let mut checked = 0;
+    for base in npc_ids {
+        let npc = &master.npc_map[&base];
+        let level = npc.base_data.map(|b| b.level as i32).unwrap_or(0).max(1);
+        for inv in &npc.inventory {
+            let Some(lvli) = master.lvli_map.get(&inv.item) else {
+                continue;
+            };
+            if lvli.flags & 0x04 == 0 {
+                continue;
+            }
+            let expected: Vec<FormId> = lvli
+                .entries
+                .iter()
+                .filter(|e| e.level as i32 <= level && !master.lvli_map.contains_key(&e.item))
+                .map(|e| e.item)
+                .collect();
+            if expected.is_empty() {
+                continue;
+            }
+            let subject = subject_for_base(&master, base);
+            for item in &expected {
+                assert!(
+                    subject.inventory.get(item).copied().unwrap_or(0) > 0,
+                    "NPC {:08X} の subject に LVLI 全付与エントリ {:08X} が無い",
+                    base.0,
+                    item.0
+                );
+            }
+            checked += 1;
+            if checked >= 3 {
+                return;
+            }
+        }
+    }
+    assert!(checked > 0, "flags & 0x04 の LVLI を CNTO に持つ NPC が見つかる");
 }
 
 /// apply_active_package_idles と同一レシピの条件コンテキストを構築する。
