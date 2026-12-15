@@ -1722,8 +1722,11 @@ impl<'a> Env<'a> {
                 Value::Num(0.0)
             }
             114 => {
+                // Lock (実行ハンドラ FUN_00527e70): 第 1 引数 = レベル。
+                // レベルが 0 でない場合のみ既存レベルを上書きする。
                 if let Some(s) = subject {
                     self.vm.unlocked_objects.remove(&s);
+                    self.vm.apply_lock_level(s, argf(0) as i32);
                 }
                 modelled(self);
                 Value::Num(0.0)

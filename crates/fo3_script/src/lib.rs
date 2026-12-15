@@ -11,6 +11,7 @@
 //!   実機は SCTX を実行しないため、コンパイル済みスクリプトの
 //!   ランタイム経路ではない (デバッグ補助として隔離)。
 
+pub mod clock;
 pub mod conditions;
 pub mod event;
 pub mod scda;

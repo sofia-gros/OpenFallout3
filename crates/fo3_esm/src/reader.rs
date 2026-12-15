@@ -14,7 +14,7 @@ use crate::header::{GroupHeader, RecordHeader};
 use crate::records::{
     misc_items::AlchRecord, ActorValueRecord, ArmorRecord, BodyPartDataRecord, ClassRecord,
     CombatStyleRecord, CreatureRecord, DialRecord, EffectShaderRecord, EnchantmentRecord,
-    ExplosionRecord, EyesRecord, FactionRecord, GmstRecord, HairRecord, HeadPartRecord, IdleRecord,
+    ExplosionRecord, EyesRecord, FactionRecord, GlobRecord, GmstRecord, HairRecord, HeadPartRecord, IdleRecord,
     ImpactDatasetRecord, ImpactRecord, InfoRecord, IngredientRecord, LeveledCreatureRecord,
     LightRecord, LtexRecord, LvliRecord, MagicEffectRecord, MesgRecord, NpcRecord, OtftRecord,
     ImadRecord, ImgsRecord,
@@ -28,7 +28,7 @@ use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
     FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_AVIF, REC_BOOK, REC_BPTD,
     REC_CLAS, REC_CONT, REC_CREA, REC_CSTY, REC_DIAL, REC_DOOR, REC_EFSH, REC_ENCH, REC_EXPL,
-    REC_EYES, REC_FACT, REC_FURN, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_INGR,
+    REC_EYES, REC_FACT, REC_FURN, REC_GLOB, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_INGR,
     REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MGEF,
     REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
     REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TACT, REC_TERM, REC_TES4,
@@ -1009,6 +1009,20 @@ impl<R: Read + Seek> EsmReader<R> {
                 if !rec.edid.is_empty() {
                     map.insert(rec.edid.to_ascii_uppercase(), rec.value.clone());
                 }
+            }
+        }
+        Ok(map)
+    }
+
+    /// ESM 内の GLOB レコードを FormID キーで収集する (Step 13: ゲーム時計の
+    /// 初期値ロード用)。GLOB は ScriptVm のグローバル変数ストアの初期値であり、
+    /// 原典では GameClock (FUN_006e28b0) が 6 つの GLOB レコードへのポインタを
+    /// 保持して読み書きする (f3blk_006e0000_o2.cpp)。
+    pub fn read_glob_map(&mut self) -> io::Result<HashMap<FormId, GlobRecord>> {
+        let mut map = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[REC_GLOB])? {
+            if let Ok(rec) = GlobRecord::parse(&header, &subs) {
+                map.insert(header.form_id, rec);
             }
         }
         Ok(map)

@@ -19,6 +19,7 @@ use crate::records::crea::CreatureRecord;
 use crate::records::csty::CombatStyleRecord;
 use crate::records::eyes::EyesRecord;
 use crate::records::fact::FactionRecord;
+use crate::records::glob::GlobRecord;
 use crate::records::hdpt::HeadPartRecord;
 use crate::records::ipct::{ImpactDatasetRecord, ImpactRecord};
 use crate::records::lvlc::{LeveledCreatureRecord, RagdollRecord};
@@ -81,6 +82,8 @@ pub struct EsmMasterContext {
     pub light_map: HashMap<FormId, LightRecord>,
     /// FormID からスクリプトレコードへのマップ (SCPT)
     pub script_map: HashMap<FormId, ScptRecord>,
+    /// FormID からグローバル変数レコードへのマップ (GLOB, Step 13)
+    pub glob_map: HashMap<FormId, GlobRecord>,
     /// FormID からクエストレコードへのマップ (QUST)
     pub quest_map: HashMap<FormId, QuestRecord>,
     /// EditorID (大文字正規化) から Quest FormID へのインデックス
@@ -226,6 +229,7 @@ impl EsmMasterContext {
             reader.read_npc_and_armor_map().unwrap_or_default();
         let light_map = reader.read_light_map().unwrap_or_default();
         let script_map = reader.read_all_scripts_map().unwrap_or_default();
+        let glob_map = reader.read_glob_map().unwrap_or_default();
         let quest_map = reader.read_all_quests_map().unwrap_or_default();
         let pack_map = reader.read_all_packages_map().unwrap_or_default();
         let idle_map = reader.read_all_idles_map().unwrap_or_default();
@@ -289,6 +293,7 @@ impl EsmMasterContext {
             lvli_map,
             light_map,
             script_map,
+            glob_map,
             quest_map,
             quest_edid_map: HashMap::new(),
             pack_map,
@@ -499,6 +504,7 @@ impl EsmMasterContext {
         merge_map(&mut self.lvli_map, part.lvli_map, order, plugin);
         merge_map(&mut self.light_map, part.light_map, order, plugin);
         merge_map(&mut self.script_map, part.script_map, order, plugin);
+        merge_map(&mut self.glob_map, part.glob_map, order, plugin);
         merge_map(&mut self.quest_map, part.quest_map, order, plugin);
         merge_map(&mut self.pack_map, part.pack_map, order, plugin);
         merge_map(&mut self.idle_map, part.idle_map, order, plugin);

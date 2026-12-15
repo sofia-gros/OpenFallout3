@@ -904,6 +904,11 @@ pub fn condition_function_value(
         FN_GET_DEAD_COUNT => ctx.dead_counts.get(&FormId(p1)).copied().unwrap_or(0) as f32,
         FN_GET_DISABLED => boolf(s.disabled),
         FN_GET_LOCKED => boolf(s.locked),
+        // GetLockLevel (idx 65, FUN_0050f430): 対象の錠レベル。
+        // 値は ConditionSubject.lock_level を呼び出し側が VM の錠登録表
+        // (ScriptVm::lock_level_of) から埋める。錠データが無い対象は
+        // 原典でも既定 0 (ドア固有レベルの経路はシーム S13-7)。
+        FN_GET_LOCK_LEVEL => s.lock_level as f32,
         FN_GET_OPEN_STATE => s.open_state as f32,
         FN_GET_DESTROYED => boolf(s.destroyed),
         FN_GET_SCALE => s.scale,
@@ -1270,6 +1275,151 @@ pub fn evaluate_conditions_ex(
     Ok(true)
 }
 
+/// 遅延 (deferred) 付き条件リスト評価の結果 (Step 13, S12-5 解消)。
+///
+/// 原典 FUN_005ade90 は戻り値 (passed) とは別に `*deferred` 出力を持ち、
+/// 「失敗したが先送り可能」な条件 (GetDisposition / HasFriendDisposition
+/// の不成立) を失敗と区別する。会話の INFO 選択 (FUN_00565c90 →
+/// FUN_00564650) はこの deferred を受けた INFO をフォールバック候補に
+/// する。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ConditionOutcome {
+    /// リスト全体の成否 (FUN_005ade90 の戻り値)
+    pub passed: bool,
+    /// 失敗が「先送り可能」な条件だけに由来するか (FUN_005ade90 の *deferred)
+    pub deferred: bool,
+}
+
+/// 単一条件を評価し、(成否, 先送り可能か) を返す (FUN_005ae510)。
+///
+/// 先送り可能 (special) になるのは比較が不成立の場合のみで、対象関数は
+/// 2 つだけ: idx 76 GetDisposition は比較演算子が > (2) / >= (3) の
+/// ときのみ、idx 403 HasFriendDisposition は常時。
+pub fn evaluate_single_condition_deferred(
+    cond: &TargetCondition,
+    ctx: &ConditionContext,
+    vm: &crate::vm::ScriptVm,
+) -> Result<(bool, bool), ConditionError> {
+    let passed = evaluate_single_condition_ex(cond, ctx, vm)?;
+    let mut special = false;
+    if !passed {
+        let op_type = (cond.operator >> 5) & 0x07;
+        match cond.function_index {
+            crate::opcodes::functions::FN_GET_DISPOSITION => {
+                if op_type == 2 || op_type == 3 {
+                    special = true;
+                }
+            }
+            crate::opcodes::functions::FN_HAS_FRIEND_DISPOSITION => {
+                special = true;
+            }
+            _ => {}
+        }
+    }
+    Ok((passed, special))
+}
+
+/// 条件リストを FUN_005ade90 の原典アルゴリズムで評価する (Step 13)。
+///
+/// - 空リストは (passed=true, deferred=false)。
+/// - AND 条件の不成立: 先送り可能なら deferred を立てて失敗にはしない。
+///   先送り不可なら failed を立てる。
+/// - OR グループ: 員はグループ結果が未確定の間だけ評価される (確定後は
+///   評価自体をしない)。グループ不成立の確定時、先送り可能な員だけが
+///   原因なら deferred、そうでなければ failed。
+/// - `!passed && グループ外 && !deferred` で早期終了する。
+/// - 終端で未閉鎖のグループも同じ規則で畳む。最後に passed または
+///   failed が立っていれば deferred は落とす。
+/// 原典の `limited` モード (特定関数種別だけを評価する変種) は会話経路の
+/// 呼び出し有無が未確定のため実装しない (シーム S13-5)。
+pub fn evaluate_conditions_deferred(
+    conditions: &[TargetCondition],
+    ctx: &ConditionContext,
+    vm: &crate::vm::ScriptVm,
+) -> Result<ConditionOutcome, ConditionError> {
+    if conditions.is_empty() {
+        return Ok(ConditionOutcome {
+            passed: true,
+            deferred: false,
+        });
+    }
+    let mut result = false;
+    let mut passed = true;
+    let mut in_group = false;
+    let mut group_deferred = false;
+    let mut group_failed = false;
+    let mut deferred = false;
+    let mut failed = false;
+
+    for cond in conditions {
+        let is_or = (cond.operator & 0x01) != 0;
+        let mut item_deferred = false;
+        if !in_group {
+            if !is_or {
+                let (r, d) = evaluate_single_condition_deferred(cond, ctx, vm)?;
+                result = r;
+                item_deferred = d;
+                passed = passed && result;
+                if item_deferred {
+                    deferred = true;
+                } else if !result {
+                    failed = true;
+                }
+            } else {
+                let (r, d) = evaluate_single_condition_deferred(cond, ctx, vm)?;
+                result = r;
+                item_deferred = d;
+                in_group = true;
+                group_failed = false;
+                group_deferred = item_deferred;
+                if !item_deferred && !result {
+                    group_failed = true;
+                }
+            }
+        } else {
+            if !result {
+                let (r, d) = evaluate_single_condition_deferred(cond, ctx, vm)?;
+                result = r;
+                item_deferred = d;
+                group_deferred = group_deferred || item_deferred;
+                if !item_deferred && !result {
+                    group_failed = true;
+                }
+            }
+            if !is_or {
+                in_group = false;
+                passed = passed && result;
+                if !passed {
+                    if group_deferred && !group_failed {
+                        deferred = true;
+                    } else {
+                        failed = true;
+                    }
+                }
+            }
+        }
+        if !passed && !in_group && !deferred {
+            break;
+        }
+    }
+
+    if in_group {
+        passed = passed && result;
+        if !passed {
+            if group_deferred && !group_failed {
+                deferred = true;
+            } else {
+                failed = true;
+            }
+        }
+    }
+
+    if passed || failed {
+        deferred = false;
+    }
+    Ok(ConditionOutcome { passed, deferred })
+}
+
 /// 複数条件式リスト（AND / OR 結合）を順次評価する。
 /// エラー時は false を返し [`condition_error_count`] に記録する。
 pub fn evaluate_conditions(
@@ -1551,5 +1701,183 @@ mod tests {
         // 非所属は -1
         let other = FormId(0x00066666);
         assert!(evaluate_single_condition(&cond(FN_GET_FACTION_RANK, 0, -1.0, other.0, 0), &ctx, &vm));
+    }
+
+    // --- Step 13: FUN_005ae510 / FUN_005ade90 の deferred 評価 ---
+
+    /// 演算子エンコーディング: (op << 5) | or_flag。
+    fn op(operator_type: u8, or: bool) -> u8 {
+        (operator_type << 5) | if or { 1 } else { 0 }
+    }
+
+    #[test]
+    fn deferred_single_get_disposition() {
+        let ctx = ConditionContext::default(); // disposition = 0
+        let vm = crate::vm::ScriptVm::default();
+        // GetDisposition > 50 は不成立。演算子 > (2) なら special。
+        let (passed, special) = evaluate_single_condition_deferred(
+            &cond(FN_GET_DISPOSITION, op(2, false), 50.0, 0, 0),
+            &ctx,
+            &vm,
+        )
+        .unwrap();
+        assert!(!passed && special);
+        // >= (3) でも special。
+        let (passed, special) = evaluate_single_condition_deferred(
+            &cond(FN_GET_DISPOSITION, op(3, false), 50.0, 0, 0),
+            &ctx,
+            &vm,
+        )
+        .unwrap();
+        assert!(!passed && special);
+        // == (0) では special にならない。
+        let (passed, special) = evaluate_single_condition_deferred(
+            &cond(FN_GET_DISPOSITION, op(0, false), 50.0, 0, 0),
+            &ctx,
+            &vm,
+        )
+        .unwrap();
+        assert!(!passed && !special);
+        // 成立時は special は常に false。
+        let (passed, special) = evaluate_single_condition_deferred(
+            &cond(FN_GET_DISPOSITION, op(2, false), -1.0, 0, 0),
+            &ctx,
+            &vm,
+        )
+        .unwrap();
+        assert!(passed && !special);
+    }
+
+    #[test]
+    fn deferred_single_has_friend_disposition() {
+        let ctx = ConditionContext::default(); // has_friend_disposition = false
+        let vm = crate::vm::ScriptVm::default();
+        // 演算子によらず不成立なら special。
+        let (passed, special) = evaluate_single_condition_deferred(
+            &cond(FN_HAS_FRIEND_DISPOSITION, op(0, false), 1.0, 0, 0),
+            &ctx,
+            &vm,
+        )
+        .unwrap();
+        assert!(!passed && special);
+    }
+
+    #[test]
+    fn deferred_list_outcomes() {
+        let ctx = ConditionContext::default();
+        let vm = crate::vm::ScriptVm::default();
+        let disp_fail = cond(FN_GET_DISPOSITION, op(2, false), 50.0, 0, 0);
+        let plain_fail = cond(FN_GET_IS_ID, op(0, false), 1.0, 0x777, 0);
+        let plain_pass = cond(FN_GET_IS_ID, op(0, false), 0.0, 0, 0);
+
+        // 空リスト: (true, false)
+        let out = evaluate_conditions_deferred(&[], &ctx, &vm).unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: true,
+                deferred: false
+            }
+        );
+        // 全成立: (true, false)
+        let out = evaluate_conditions_deferred(&[plain_pass.clone()], &ctx, &vm).unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: true,
+                deferred: false
+            }
+        );
+        // 先送り可能な失敗のみ: (false, true) — failed が立たないため
+        // deferred は落ちない。
+        let out = evaluate_conditions_deferred(&[disp_fail.clone()], &ctx, &vm).unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: false,
+                deferred: true
+            }
+        );
+        // 先送り可能な失敗 + 通常の失敗: failed が立ち deferred は落ちる。
+        let out =
+            evaluate_conditions_deferred(&[disp_fail.clone(), plain_fail.clone()], &ctx, &vm)
+                .unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: false,
+                deferred: false
+            }
+        );
+        // 通常の失敗のみ: (false, false)
+        let out = evaluate_conditions_deferred(&[plain_fail], &ctx, &vm).unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: false,
+                deferred: false
+            }
+        );
+    }
+
+    #[test]
+    fn deferred_or_group_outcomes() {
+        let ctx = ConditionContext::default();
+        let vm = crate::vm::ScriptVm::default();
+        // OR グループ: [GetDisposition>50 (OR), HasFriendDisposition==1 (閉)]
+        // 両員とも先送り可能な失敗 → グループは deferred。
+        let g1 = cond(FN_GET_DISPOSITION, op(2, true), 50.0, 0, 0);
+        let g2 = cond(FN_HAS_FRIEND_DISPOSITION, op(0, false), 1.0, 0, 0);
+        let out = evaluate_conditions_deferred(&[g1, g2], &ctx, &vm).unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: false,
+                deferred: true
+            }
+        );
+        // OR グループ: [GetDisposition>50 (OR), GetIsID==0x777 (閉)]
+        // 閉じ員が通常の失敗 → groupFailed が立ち deferred は落ちる。
+        let g1 = cond(FN_GET_DISPOSITION, op(2, true), 50.0, 0, 0);
+        let g2 = cond(FN_GET_IS_ID, op(0, false), 1.0, 0x777, 0);
+        let out = evaluate_conditions_deferred(&[g1, g2], &ctx, &vm).unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: false,
+                deferred: false
+            }
+        );
+        // OR グループ: [GetIsID==0x777 (OR), GetIsID==0 (閉)] → 後員成立で通過。
+        let g1 = cond(FN_GET_IS_ID, op(0, true), 1.0, 0x777, 0);
+        let g2 = cond(FN_GET_IS_ID, op(0, false), 0.0, 0, 0);
+        let out = evaluate_conditions_deferred(&[g1, g2], &ctx, &vm).unwrap();
+        assert_eq!(
+            out,
+            ConditionOutcome {
+                passed: true,
+                deferred: false
+            }
+        );
+    }
+
+    #[test]
+    fn get_lock_level_reads_subject_state() {
+        let mut ctx = ConditionContext::default();
+        ctx.subject.lock_level = 75;
+        let vm = crate::vm::ScriptVm::default();
+        // GetLockLevel == 75
+        assert!(evaluate_single_condition(
+            &cond(FN_GET_LOCK_LEVEL, op(0, false), 75.0, 0, 0),
+            &ctx,
+            &vm
+        ));
+        // 錠なし (既定 0) の対象は 0
+        let ctx2 = ConditionContext::default();
+        assert!(evaluate_single_condition(
+            &cond(FN_GET_LOCK_LEVEL, op(0, false), 0.0, 0, 0),
+            &ctx2,
+            &vm
+        ));
     }
 }

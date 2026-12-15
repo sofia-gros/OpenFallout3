@@ -92,6 +92,19 @@ impl PlayerControlFlags {
     }
 }
 
+/// VM 側の錠データ (ESM `XLOC` の写し)。原典のロックエクストラ
+/// (fo3_gamebryo_core::extra_data::LockData) のうち、スクリプト可視な
+/// レベルと鍵を保持する。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VmLockData {
+    /// 錠レベル (XLOC 先頭バイト。そのまま GetLockLevel の戻り値になる)
+    pub level: u8,
+    /// 解錠に必要な鍵アイテム FormID (XLOC、無い場合は None)
+    pub key: Option<FormId>,
+    /// XLOC フラグ (生値保持)
+    pub flags: u32,
+}
+
 /// スクリプト実行コンテキストおよび永続化ステートマシン。
 pub struct ScriptVm {
     /// グローバル変数 (`GLOB`) マップ (EDID -> f32)
@@ -112,6 +125,15 @@ pub struct ScriptVm {
     pub disabled_objects: HashSet<FormId>,
     /// 解錠されたオブジェクト FormID 群
     pub unlocked_objects: HashSet<FormId>,
+    /// 配置参照の錠データ登録表 (REFR FormID -> XLOC 由来の錠情報, Step 13)。
+    /// セルロード時にエンジンが登録する。原典では錠は参照のエクストラ
+    /// データ (BSExtraDataLock) として存在し、GetLocked / GetLockLevel /
+    /// Lock / Unlock はその実体を読む (FUN_0050f380 / FUN_0050f430 /
+    /// FUN_00527e70)。
+    pub lock_data: HashMap<FormId, VmLockData>,
+    /// ゲーム時計の GLOB 束縛 (Step 13)。原典 GameClock (FUN_006e28b0) が
+    /// 保持する 6 つの GLOB へのポインタの対応物。
+    pub clock_binding: Option<crate::clock::ClockBinding>,
     /// 実機 ESM スクリプトレコード群 (FormId -> ScptRecord)
     pub scripts: HashMap<FormId, ScptRecord>,
     pub attached_scripts: HashMap<FormId, FormId>,
@@ -171,7 +193,12 @@ pub struct ScriptVm {
 impl Default for ScriptVm {
     fn default() -> Self {
         let mut globals = HashMap::new();
-        globals.insert("GameHour".to_string(), 8.0);
+        // マスター未ロード時の種値。原典の取得側フォールバックに合わせる:
+        // 時刻 FUN_006e2a90 のフォールバックは DAT_00db99e8 = 12.0、
+        // 経過日数 FUN_006e2b60 のソース不在時フォールバックは 1.0。
+        // 実ゲームでは initialize_from_master が GLOB 実値で上書きする
+        // (Fallout3.esm: GameHour=12, GameDaysPassed=5)。
+        globals.insert("GameHour".to_string(), 12.0);
         globals.insert("GameDaysPassed".to_string(), 1.0);
 
         Self {
@@ -208,6 +235,8 @@ impl Default for ScriptVm {
             delta_time: 0.016,
             pending_stage_scripts: std::collections::VecDeque::new(),
             actor_values_by_index: HashMap::new(),
+            lock_data: HashMap::new(),
+            clock_binding: None,
             globals_by_id: HashMap::new(),
             scda_vars: HashMap::new(),
             scda_programs: HashMap::new(),
@@ -263,6 +292,7 @@ impl ScriptVm {
         self.quest_manager
             .register_all_quests(master.quest_map.clone(), master.quest_edid_map.clone());
         self.scripts = master.script_map.clone();
+        self.load_globs(&master.glob_map);
         for (edid, &form_id) in &master.quest_edid_map {
             self.edid_map.insert(edid.clone(), form_id);
         }
@@ -299,7 +329,8 @@ impl ScriptVm {
     /// クエストのステージを設定し、ステージに紐づく Result Script (SCTX) を遅延実行キューへ積む。
     /// 実機 Fallout 3 では setstage は次フレームの GameMode ループ開始時に実行される。
     /// 同フレーム内での setstage 連鎖 (ステージ 5→6→8→9→10 の一気連鎖) を防ぐため、
-    /// Result Script は pending_stage_scripts キューへ積み、app.rs で 1件/フレームで消化する。
+    /// Result Script は pending_stage_scripts キューへ積み、GameMode 開始時に
+    /// 1 クエストにつき 1 件ずつ消化する (event.rs の GameMode 処理参照)。
     /// 参照元: Fallout 3 実機ゲームループ仕様 — SetStage 遅延実行
     pub fn set_stage(&mut self, quest_id: FormId, stage: u32) {
         println!("[EVENT:QUEST] Quest 0x{:08X} -> Stage {}", quest_id.0, stage);
@@ -451,6 +482,77 @@ impl ScriptVm {
     /// オブジェクトが解錠されているか判定。
     pub fn is_unlocked(&self, form_id: FormId) -> bool {
         self.unlocked_objects.contains(&form_id)
+    }
+
+    /// GLOB レコード群を VM のグローバルストアへ初期ロードする (Step 13)。
+    ///
+    /// 原典では GLOB レコードの値 (レコード +0x24) がそのままグローバル
+    /// 変数の実体であり、GameClock (FUN_006e28b0) も同じ実体を読み書き
+    /// する。テキスト経路 (EDID 名キー `globals`) と SCDA 経路 (FormID
+    /// キー `globals_by_id`) の両ストアへ同じ初期値を入れ、時計の束縛も
+    /// ここで確立する。
+    pub fn load_globs(&mut self, glob_map: &HashMap<FormId, fo3_esm::GlobRecord>) {
+        for (form_id, glob) in glob_map {
+            self.globals.insert(glob.edid.clone(), glob.value);
+            self.globals_by_id.insert(*form_id, glob.value as f64);
+            self.edid_map
+                .insert(glob.edid.to_ascii_uppercase(), *form_id);
+            self.edid_map.insert(glob.edid.clone(), *form_id);
+        }
+        self.clock_binding = crate::clock::ClockBinding::from_glob_map(glob_map);
+    }
+
+    /// セルロード時に REFR の XLOC を VM へ登録する (Step 13)。
+    /// 既登録は保持する: スクリプトによる Lock のレベル変更など実行時
+    /// 状態を、セル再ロード時の再登録で消さないため。
+    pub fn register_lock_data(
+        &mut self,
+        form_id: FormId,
+        level: u8,
+        key: Option<FormId>,
+        flags: u32,
+    ) {
+        self.lock_data.entry(form_id).or_insert(VmLockData {
+            level,
+            key,
+            flags,
+        });
+    }
+
+    /// 参照が錠データ (原典のロックエクストラ) を持つか。
+    pub fn has_lock(&self, form_id: FormId) -> bool {
+        self.lock_data.contains_key(&form_id)
+    }
+
+    /// 錠レベル (GetLockLevel の原典経路: ロックエクストラの値)。
+    /// 錠データが無ければ None (呼び出し側で原典既定 0.0 に落とす)。
+    pub fn lock_level_of(&self, form_id: FormId) -> Option<u8> {
+        self.lock_data.get(&form_id).map(|l| l.level)
+    }
+
+    /// スクリプト可視の施錠状態 (GetLocked の原典経路 FUN_0050f380):
+    /// 錠データが無い参照は施錠されていない (0)。錠データがあり解錠
+    /// 集合に入っていなければ施錠 (1)。原典の戻り値 2 (FUN_0041cd50
+    /// 成立時) の条件は未同定のため 1 に畳む (シーム S13-6)。
+    pub fn locked_state(&self, form_id: FormId) -> f32 {
+        if !self.has_lock(form_id) {
+            return 0.0;
+        }
+        if self.is_unlocked(form_id) {
+            0.0
+        } else {
+            1.0
+        }
+    }
+
+    /// Lock コマンドのレベル書き込み (FUN_00527e70: レベル引数が
+    /// 0 でない場合のみ既存レベルを上書きする)。
+    pub fn apply_lock_level(&mut self, form_id: FormId, level_arg: i32) {
+        if level_arg != 0 {
+            if let Some(l) = self.lock_data.get_mut(&form_id) {
+                l.level = level_arg.clamp(0, 255) as u8;
+            }
+        }
     }
 
     /// 単一行のテキストスクリプトステートメントを実行。

@@ -17,7 +17,8 @@ static CANON_RNG: std::sync::Mutex<CanonRng> = std::sync::Mutex::new(CanonRng {
     index: 625,
 });
 
-fn canon_random_percent() -> u32 {
+/// 共有生成器の生の生成値 1 つ (FUN_0086c4b0 の剰余前)。
+fn canon_random_u32() -> u32 {
     let mut rng = CANON_RNG.lock().unwrap();
     if rng.index >= 624 {
         if rng.index == 625 {
@@ -48,7 +49,23 @@ fn canon_random_percent() -> u32 {
     }
     let result = rng.state[rng.index];
     rng.index += 1;
-    result % 100
+    result
+}
+
+fn canon_random_percent() -> u32 {
+    canon_random_u32() % 100
+}
+
+/// 共有生成器から [0, count) の一様インデックスを引く。
+/// 原典の汎用リスト選択 FUN_00564650 (会話 INFO 選択等) は
+/// `FUN_0086c4b0(-1) % count + 1` で 1 始まりの選択番号を作る。
+/// FUN_0086c4b0(max) は生成値 % max のため、max = -1 (符号なし
+/// 0xFFFFFFFF) の剰余を挟んでから count で割る。
+pub fn canon_random_index(count: usize) -> usize {
+    if count == 0 {
+        return 0;
+    }
+    ((canon_random_u32() % 0xFFFF_FFFF) as usize) % count
 }
 
 pub fn execute(
@@ -68,7 +85,11 @@ pub fn execute(
         // シーム: 未設定時の既定 12.0 は原典で裏付けが取れていない (GameHour GLOB の
         // 初期値は ESM 側データであり本レーンでは未照合)。
         "getcurrenttime" => {
-            let hour = vm.globals.get("gamehour").copied().unwrap_or(12.0);
+            // GLOB ストアのキーは ESM 実 EDID のケース ("GameHour")。
+            // 小文字キーで引く旧実装は種値にも実値にも当たらず、常に
+            // フォールバック 12.0 を返していた (Step 13 で修正)。
+            // フォールバック 12.0 自体は DAT_00db99e8 の実測値で正典。
+            let hour = vm.globals.get("GameHour").copied().unwrap_or(12.0);
             Ok(Some(hour))
         }
         // GetRandomPercent (idx 77, 実行ハンドラ 0x005260e0 → 本体 0x00510a50):
@@ -109,7 +130,10 @@ pub fn execute(
         // FUN_006e2b60): (unsigned)GameDaysPassed % 7。日数ソースが無い場合の
         // 既定は 1.0 (FUN_006e2b60 のフォールバック) で、現行の unwrap_or(1.0) と一致。
         "getdayofweek" => {
-            let days = vm.globals.get("gamedayspassed").copied().unwrap_or(1.0) as u32;
+            // キーは ESM 実 EDID のケース ("GameDaysPassed")。小文字キーで
+            // 引く旧実装は常にフォールバック 1.0 へ落ち、実値 (初期値 5)
+            // を読めていなかった (Step 13 で修正)。
+            let days = vm.globals.get("GameDaysPassed").copied().unwrap_or(1.0) as u32;
             let dow = (days % 7) as f32;
             Ok(Some(dow))
         }

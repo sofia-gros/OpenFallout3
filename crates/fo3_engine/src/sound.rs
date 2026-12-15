@@ -355,25 +355,50 @@ impl SoundEngine {
                 ..Default::default()
             };
 
-            // 適合する INFO レコードを検索 (未読のものを優先し、Say Once は完全除外)
-            let matched_info: Option<&InfoRecord> = infos
-                .iter()
-                .find(|info| {
-                    if self.spoken_infos.contains(&info.form_id) {
-                        return false;
+            // INFO 選択 (Step 13 で原典アルゴリズムへ置換)。
+            // 正典: Topic::GetResponse FUN_00564bf0 → 汎用選択 FUN_00564650、
+            // 適格判定 FUN_00565c90 (f3blk_00560000_o2.cpp)。
+            // - リスト順に走査し、条件 (FUN_005ade90) を満たす INFO が候補。
+            // - Say Once (DATA フラグ 0x0004) は発言済みなら不適格
+            //   (FUN_00565c90: フラグ bit2 かつ既発言カウンタ != 0 で除外)。
+            // - Random (0x0002) の INFO は即決せず候補プールへ貯める。
+            //   非 Random の適合 INFO は、プールが空なら即決、プールが
+            //   非空なら走査を止めてプールから一様ランダムに 1 件選ぶ
+            //   (FUN_0086c4b0 共有生成器)。
+            // 旧実装の「未発言 INFO を優先する二段探索」は原典に無い
+            // (Say Once でない INFO は発言済みでも再選択され得る)。
+            let matched_info: Option<&InfoRecord> = {
+                let mut random_pool: Vec<&InfoRecord> = Vec::new();
+                let mut picked: Option<&InfoRecord> = None;
+                for info in infos.iter() {
+                    let is_say_once = (info.flags & 0x0004) != 0;
+                    if is_say_once && self.spoken_infos.contains(&info.form_id) {
+                        continue;
                     }
-                    info.conditions.is_empty() || evaluate_conditions(&info.conditions, &cond_ctx, vm)
+                    let eligible = info.conditions.is_empty()
+                        || evaluate_conditions(&info.conditions, &cond_ctx, vm);
+                    if !eligible {
+                        continue;
+                    }
+                    if (info.flags & 0x0002) != 0 {
+                        random_pool.push(info);
+                        continue;
+                    }
+                    if random_pool.is_empty() {
+                        picked = Some(info);
+                    }
+                    break;
+                }
+                picked.or_else(|| {
+                    if random_pool.is_empty() {
+                        None
+                    } else {
+                        let idx =
+                            fo3_script::functions::math::canon_random_index(random_pool.len());
+                        Some(random_pool[idx])
+                    }
                 })
-                .or_else(|| {
-                    // 未読がない場合、Say Once でない候補から再探索 (spoken_infos は除外)
-                    infos.iter().find(|info| {
-                        let is_say_once = (info.flags & 0x0004) != 0;
-                        if is_say_once || self.spoken_infos.contains(&info.form_id) {
-                            return false;
-                        }
-                        info.conditions.is_empty() || evaluate_conditions(&info.conditions, &cond_ctx, vm)
-                    })
-                });
+            };
 
             if let Some(info) = matched_info {
                 self.spoken_infos.insert(info.form_id);

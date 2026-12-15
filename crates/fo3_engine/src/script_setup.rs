@@ -67,6 +67,17 @@ impl GameState {
                             self.dispatcher.attach_script(refr.form_id, scpt_id);
                             self.vm.attached_scripts.insert(refr.form_id, scpt_id);
                         }
+                        // 錠データ (XLOC) を VM へ登録する (Step 13)。
+                        // 原典では錠は参照のロックエクストラとして存在し、
+                        // GetLocked / GetLockLevel / Lock はその実体を読む。
+                        if let Some(lock) = refr.lock {
+                            self.vm.register_lock_data(
+                                refr.form_id,
+                                lock.lock_level,
+                                lock.key,
+                                lock.flags,
+                            );
+                        }
                     }
                 }
             }

@@ -72,6 +72,9 @@ pub mod functions {
     pub const FN_GET_DISTANCE: u16 = 1;
     /// 条件関数 `GetLocked` (実データ使用 34 件)
     pub const FN_GET_LOCKED: u16 = 5;
+    /// 条件関数 `GetLockLevel` (ScriptFunction テーブル idx 65、
+    /// 条件ハンドラ FUN_0050f430: ロックエクストラのレベルを返す)
+    pub const FN_GET_LOCK_LEVEL: u16 = 65;
     /// 条件関数 `GetActorValue` (実データ使用 1640 件)
     pub const FN_GET_ACTOR_VALUE: u16 = 14;
     /// 条件関数 `GetCurrentTime` (実データ使用 152 件)

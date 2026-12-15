@@ -54,33 +54,48 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
-        // Unlock
+        // Unlock (idx 115, 実行ハンドラ FUN_00527fb0)
         "unlock" => {
             if let Some(t) = subject {
                 vm.unlocked_objects.insert(t);
             }
             Ok(Some(0.0))
         }
-        // Lock
+        // Lock (idx 114, 実行ハンドラ FUN_00527e70 → 本体は vv139_520000 の
+        // 転写 lock_reference): 引数 (レベル, 所有者として扱うか) を取り、
+        // 錠がある参照ではレベル引数が 0 でない場合のみレベルを上書きし、
+        // 施錠状態にする。錠が無い参照への作成経路 (ドア固有レベル /
+        // エクストラ新規作成) はシーム S13-7。
         "lock" => {
             if let Some(t) = subject {
                 vm.unlocked_objects.remove(&t);
+                if !args.is_empty() {
+                    let level = vm.eval_ast_expr(&args[0], subject)? as i32;
+                    vm.apply_lock_level(t, level);
+                }
             }
             Ok(Some(0.0))
         }
-        // FUN_GetLocked = 5
+        // GetLocked (idx 5, 条件ハンドラ FUN_0050f380): 錠データ (原典の
+        // ロックエクストラ) が無い参照は施錠されていない (0)。旧実装は
+        // 解錠集合への非所属をそのまま施錠とみなし、錠の無い全参照に
+        // 1 を返していた (Step 13 で正典経路へ置換)。
         "getlocked" => {
             if let Some(t) = subject {
-                let locked = !vm.is_unlocked(t);
-                return Ok(Some(if locked { 1.0 } else { 0.0 }));
+                return Ok(Some(vm.locked_state(t)));
             }
             Ok(Some(0.0))
         }
-        // FUN_GetLockLevel = 65
-        // 未同定・シーム: 正典 (FUN 65) は対象参照のロックレベルを返すが、
-        // VM には ESM 由来のロックレベル保持が無く、定数 0 は根拠のない仮値。
-        // ロックデータの読込 (vm.rs / ESM 側) が別レーンで整うまで値を発明しない。
-        "getlocklevel" => Ok(Some(0.0)),
+        // GetLockLevel (idx 65, 条件ハンドラ FUN_0050f430): ロック
+        // エクストラのレベルを返す。錠データはセルロード時にエンジンが
+        // XLOC から VM へ登録する (ScriptVm::register_lock_data)。
+        // 錠が無い参照は原典既定 0 (ドア固有レベル経路はシーム S13-7)。
+        "getlocklevel" => {
+            if let Some(t) = subject {
+                return Ok(Some(vm.lock_level_of(t).map(|l| l as f32).unwrap_or(0.0)));
+            }
+            Ok(Some(0.0))
+        }
         // FUN_GetOpenState = 157 (1=Open, 2=Opening, 3=Closed, 4=Closing)
         // 修正 (2026-12-14 再調査): 従来実装は「解錠済みなら Open」と開閉状態と
         // 解錠状態を混同していた。正典では別プロパティ (FUN_GetLocked = 5 と
@@ -347,16 +362,49 @@ mod tests {
             Some(0.0)
         );
 
-        // lock / unlock / getlocked
+        // lock / unlock / getlocked / getlocklevel (Step 13: 錠データ登録制)
+        // 錠データの無い参照は原典 FUN_0050f380 でも施錠されていない (0)。
+        assert_eq!(
+            execute("getlocked", &[], Some(obj), &mut vm).unwrap(),
+            Some(0.0)
+        );
+        assert_eq!(
+            execute("getlocklevel", &[], Some(obj), &mut vm).unwrap(),
+            Some(0.0)
+        );
+        // セルロード時の XLOC 登録を模す (レベル 50 の錠)。
+        vm.register_lock_data(obj, 50, None, 0);
         assert_eq!(
             execute("getlocked", &[], Some(obj), &mut vm).unwrap(),
             Some(1.0)
+        );
+        assert_eq!(
+            execute("getlocklevel", &[], Some(obj), &mut vm).unwrap(),
+            Some(50.0)
         );
         execute("unlock", &[], Some(obj), &mut vm).unwrap();
         assert_eq!(
             execute("getlocked", &[], Some(obj), &mut vm).unwrap(),
             Some(0.0)
         );
+        // Lock (レベル引数 75) で再施錠しレベルも上書きされる。
+        execute("lock", &[Expr::Number(75.0)], Some(obj), &mut vm).unwrap();
+        assert_eq!(
+            execute("getlocked", &[], Some(obj), &mut vm).unwrap(),
+            Some(1.0)
+        );
+        assert_eq!(
+            execute("getlocklevel", &[], Some(obj), &mut vm).unwrap(),
+            Some(75.0)
+        );
+        // Lock (レベル引数 0) ではレベルは据え置き。
+        execute("unlock", &[], Some(obj), &mut vm).unwrap();
+        execute("lock", &[Expr::Number(0.0)], Some(obj), &mut vm).unwrap();
+        assert_eq!(
+            execute("getlocklevel", &[], Some(obj), &mut vm).unwrap(),
+            Some(75.0)
+        );
+        execute("unlock", &[], Some(obj), &mut vm).unwrap();
 
         // activate / isactionref
         assert_eq!(

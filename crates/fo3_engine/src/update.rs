@@ -308,6 +308,13 @@ impl GameState {
         // 毎フレームごとのスクリプト評価 (GameMode 駆動)
         self.vm.delta_time = dt;
 
+        // ゲーム時計の進行 (Step 13): 原典メインループは非ポーズ区間で
+        // 毎フレーム GameClock::Advance(GetDelta()) を呼ぶ
+        // (FUN_006e28b0, f3blk_006e0000_o2.cpp 主ループ)。GameMode
+        // ディスパッチに先行させるのは、時計を読むクエストスクリプトが
+        // そのフレームの進行済み時刻を見る原典順序に合わせるため。
+        self.vm.advance_game_clock(dt);
+
         let events: Vec<_> = self.vm.pending_events.drain(..).collect();
         for ev in events {
             self.dispatcher.push_event(ev);

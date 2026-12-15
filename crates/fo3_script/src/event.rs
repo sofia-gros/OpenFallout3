@@ -342,22 +342,45 @@ impl EventDispatcher {
                     self.dispatch_activate(target, actor, vm)?;
                 }
                 GameEvent::GameMode => {
-                    // 0. ステージ Result Script の遅延実行キューを 1 件消化する。
+                    // 0. ステージ Result Script の遅延実行キューを消化する。
                     //    SCDA 経由の SetStage は同フレームで連鎖させず、結果
                     //    スクリプトを pending_stage_scripts へ積む設計
                     //    (vm.rs の set_stage のドキュメント参照)。消化は
-                    //    GameMode ループ開始時・1 件/フレームが原典の
-                    //    「次フレームで処理」に対応する。消化しなければ
-                    //    Result Script が永遠に実行されず、タイマー再装填に
-                    //    依存するクエスト (CG00 等) が進行しなくなる。
-                    if let Some((q_id, _stage, script)) =
-                        vm.pending_stage_scripts.pop_front()
+                    //    GameMode ループ開始時が原典の「次フレームで処理」に
+                    //    対応する。消化しなければ Result Script が永遠に
+                    //    実行されず、タイマー再装填に依存するクエスト
+                    //    (CG00 等) が進行しなくなる。
+                    //    消化単位は「1 クエストにつき 1 件 / GameMode」:
+                    //    原典ではステージ Result Script は各クエスト自身の
+                    //    処理に属し、無関係なクエストの SetStage に遅延
+                    //    させられることはない。単一グローバル 1 件/フレーム
+                    //    だと、開始時有効な全クエスト (実 ESM で 142 件) の
+                    //    スクリプトが走る原典ゲート (S12-1 解消後) の下で
+                    //    他クエストの登録が CG00 のタイマー再装填を追い越し、
+                    //    10 秒タイマーが空転する (Step 13 で実測・回帰)。
                     {
-                        let lines: Vec<String> =
-                            script.lines().map(|s| s.to_string()).collect();
-                        if let Err(e) = vm.execute_block(&lines, Some(q_id)) {
-                            eprintln!("[Script] 遅延 ResultScript エラー: {:?}", e);
+                        let snapshot = std::mem::take(&mut vm.pending_stage_scripts);
+                        let mut drained: std::collections::HashSet<FormId> =
+                            std::collections::HashSet::new();
+                        let mut leftovers: std::collections::VecDeque<(
+                            FormId,
+                            u16,
+                            String,
+                        )> = std::collections::VecDeque::new();
+                        for (q_id, stage, script) in snapshot {
+                            if !drained.insert(q_id) {
+                                leftovers.push_back((q_id, stage, script));
+                                continue;
+                            }
+                            let lines: Vec<String> =
+                                script.lines().map(|s| s.to_string()).collect();
+                            if let Err(e) = vm.execute_block(&lines, Some(q_id)) {
+                                eprintln!("[Script] 遅延 ResultScript エラー: {:?}", e);
+                            }
                         }
+                        // 未消化分を、実行中に新規登録された分より前へ戻す。
+                        leftovers.append(&mut vm.pending_stage_scripts);
+                        vm.pending_stage_scripts = leftovers;
                     }
 
                     // 1. 各アタッチインスタンスの GameMode ブロックを実行
@@ -381,15 +404,21 @@ impl EventDispatcher {
                         }
                     }
 
-                    // 2. アクティブなクエストスクリプトの GameMode ブロックを実行。
+                    // 2. 実行中クエストのスクリプトの GameMode ブロックを実行。
                     // クエストスクリプトの変数は SCDA インスタンスが
                     // (SCPT, クエスト) キーで永続保持する。
+                    // 原典のゲートは TESQuest フラグ (+0x3C) の enabled ビット
+                    // (Step 12: SetEnabled FUN_0055c690 / GetQuestRunning
+                    // FUN_0050fbe0)。ステージ到達の有無ではない: StartQuest
+                    // だけで有効化され SetStage されていないクエストも
+                    // GameMode スクリプトが毎フレーム走る (旧実装は
+                    // current_stages で絞っており該当クエストが沈黙した)。
                     let active_quests: Vec<(FormId, FormId)> = vm
                         .quest_manager
                         .quests
                         .iter()
                         .filter_map(|(&q_id, quest)| {
-                            if vm.quest_manager.current_stages.contains_key(&q_id) {
+                            if vm.quest_manager.is_quest_running(q_id) {
                                 quest.script_form_id.map(|s_id| (q_id, s_id))
                             } else {
                                 None
