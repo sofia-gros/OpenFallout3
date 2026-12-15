@@ -1152,6 +1152,28 @@ pub struct ScriptContext {
     pub action_ref: Option<FormId>,
 }
 
+/// SCDA の AV 読み取りで、VM の疎ストアに未記録の AV へ与える値。
+///
+/// 原典の GetActorValue worker (FUN_0050ef90) はアクター自身の AV
+/// 状態を読むため、生存アクターの AV は常に定義済みであり
+/// 「未記録 = 0」という意味論は原典に無い。部位コンディション AV
+/// (25..=31、BPTD の BPND が部位ごとに割り当てる) は部位の残り
+/// 体力の百分率 (0 = 負傷不能化、100 = 無傷) で、未記録は
+/// 「部位ダメージの記録が無い = 無傷」を意味するため 100 が
+/// 正しい既定値になる。実 ESM の SCTX による裏付け:
+/// MS03script (0x0002D271) は 6 部位の `== 0 / != 0` を負傷判定に
+/// 使い、MS14PowerArmorScript (0x0007836F) は `<= 25` の閾値で
+/// 参照する。CGTutorialSCRIPT (0x00059C86) は同じ 6 値が
+/// `<= 0` のときだけ setstage CGTutorial 210 するため、既定
+/// 0.0 では無傷の新生児でも発火してしまう (Step 16B で是正)。
+/// それ以外の AV の未記録は従来どおり 0.0。
+fn unset_actor_value_default(av: u16) -> f64 {
+    match av {
+        25..=31 => 100.0,
+        _ => 0.0,
+    }
+}
+
 /// Persistent variable storage for one script instance. Slot `i`
 /// holds SLSD index `i + 1`; slots auto-grow (result scripts and
 /// dialogue scripts do not carry an SLSD table of their own).
@@ -1748,7 +1770,7 @@ impl<'a> Env<'a> {
                     .get(&target)
                     .and_then(|m| m.get(&av))
                     .copied()
-                    .unwrap_or(0.0);
+                    .unwrap_or_else(|| unset_actor_value_default(av));
                 modelled(self);
                 match function {
                     14 => Value::Num(cur),
