@@ -689,9 +689,25 @@ impl AnimationClip {
             .to_string();
         let duration = (seq.stop_time - seq.start_time).max(0.0);
 
-        let mut channels = HashMap::new();
+        let mut channels: HashMap<String, BoneChannel> = HashMap::new();
         for cb in &seq.controlled_blocks {
             if let Some(bone_name) = nif.get_string(cb.node_name_index as u32) {
+                // 同一ノードに複数の ControlledBlock がある場合 (例:
+                // パーティクル発生器ノードへの float/bool 制御と変換制御の
+                // 併記)、変換チャンネルとして保持するのは変換補間器のみ。
+                // 非変換の後続ブロックが変換チャンネルを潰すと、その
+                // ノードの姿勢が永久に止まるため、変換補間器を優先する
+                // (同一種別同士では従来どおり後勝ち)。
+                // 参照元: Gamebryo 2.6 `NiControllerSequence` (対象ノードの
+                // 変換制御は NiTransformController 系が担う)
+                let new_is_transform = is_transform_interpolator(nif, cb.interpolator);
+                if let Some(existing) = channels.get(bone_name) {
+                    let existing_is_transform =
+                        is_transform_interpolator(nif, existing.interpolator_index);
+                    if existing_is_transform && !new_is_transform {
+                        continue;
+                    }
+                }
                 channels.insert(
                     bone_name.to_string(),
                     BoneChannel {
@@ -862,7 +878,10 @@ impl AnimationPlayer {
             self.finished = true;
         }
         self.current_time = self.clip.evaluate_time(self.elapsed);
-        apply_pose(kf, pose, self.current_time)
+        // 自クリップのチャンネルを評価する (ファイル先頭シーケンスの
+        // 無条件評価ではない)。`NiControllerSequence::Update` が
+        // 自シーケンスの ControlledBlock のみを評価する原典仕様に倣う。
+        apply_clip_pose(&self.clip, kf, pose, self.current_time)
     }
 }
 
@@ -881,6 +900,28 @@ fn sample_transform_interpolator(
             // 回転サンプリング
             if let Some(sampled_rot) = sample_quaternion(&data.quaternion_keys, time) {
                 rot = Some(sampled_rot);
+            }
+            // XYZ 回転キー (rotation_type == XYZ_ROTATION) のサンプリング。
+            // クォータニオンキーが無い場合、回転は X/Y/Z 各軸の float キー群
+            // (`xyz_rotations`) に分離格納される (nif.xml:L4330-L4334)。
+            // 合成順序は X → Y → Z (固定軸まわり外因的適用、行列では
+            // Rz * Ry * Rx)。実データ検証: Megaton ゲートハウスの
+            // gear01 / gear04 は t=0 キー (X=0, Y=-0.6545, Z=π/2 等) の
+            // 本合成がノードのバインドポーズ回転行列と一致する。
+            // 参照元: Gamebryo 2.6 `NiTransformInterpolator` (XYZ キー評価)
+            if rot.is_none() && data.xyz_rotations.iter().any(|g| !g.keys.is_empty()) {
+                let axis = |i: usize| {
+                    if data.xyz_rotations[i].keys.is_empty() {
+                        0.0
+                    } else {
+                        sample_float(&data.xyz_rotations[i], time).unwrap_or(0.0)
+                    }
+                };
+                rot = Some(
+                    Quat::from_rotation_z(axis(2))
+                        * Quat::from_rotation_y(axis(1))
+                        * Quat::from_rotation_x(axis(0)),
+                );
             }
             // 移動サンプリング
             if let Some(sampled_trans) = sample_vector3(&data.translations, time) {
@@ -973,54 +1014,64 @@ pub struct SkeletonPose {
     pub overrides: HashMap<String, BoneTransformOverride>,
 }
 
-/// `NiControllerSequence` のボーン適用ループ。
+/// 指定ブロックが変換補間器 (`NiTransformInterpolator` /
+/// `NiBSplineCompTransformInterpolator`) であるかを返す。
+fn is_transform_interpolator(nif: &NifFile, block_index: i32) -> bool {
+    if block_index < 0 || block_index as usize >= nif.blocks.len() {
+        return false;
+    }
+    matches!(
+        nif.blocks[block_index as usize],
+        NifBlock::NiTransformInterpolator(_)
+            | NifBlock::NiBSplineCompTransformInterpolator(_)
+    )
+}
+
+/// クリップ自身のチャンネルを評価してポーズへ適用するボーン適用ループ。
 ///
-/// KF の各 `ControlledBlock` からノード名を解決し、対応するインターポレータを
-/// 現在時刻 `time` で評価して、そのボーンのローカルトランスフォームを `pose` に
-/// 記録する。戻り値はアニメーションによって姿勢が変化したノード名の集合。
+/// 評価対象は「クリップが構築されたシーケンス／コントローラ群」の
+/// チャンネルそのものでなければならない。ファイル内の最初の
+/// `NiControllerSequence` を無条件に評価すると、PlayGroup で
+/// "Backward" を起動しても別シーケンス (例: 先頭の "SpecialIdle") が
+/// 再生され、シーケンスを持たないルーズな `NiTransformController`
+/// クリップは一切評価されない。
+///
+/// 参照元:
+/// - Gamebryo 2.6 `NiControllerSequence::Update` (自シーケンスの
+///   ControlledBlock 群を評価する)
+/// - Gamebryo 2.6 `NiTransformController::Update` (ノード付随
+///   コントローラの評価)
+/// - `knowledge/animation_kf_format.md` (セクション 5: アニメーション更新ループ)
+pub fn apply_clip_pose(
+    clip: &AnimationClip,
+    kf: &NifFile,
+    pose: &mut SkeletonPose,
+    time: f32,
+) -> Vec<String> {
+    let mut updated = Vec::new();
+    for (node_name, _channel) in &clip.channels {
+        if let Some(t) = clip.sample_bone_transform(node_name, time, kf) {
+            pose.overrides.insert(node_name.clone(), t);
+            updated.push(node_name.clone());
+        }
+    }
+    updated
+}
+
+/// `NiControllerSequence` のボーン適用ループ (クリップ未指定時の互換経路)。
+///
+/// ファイル内の最初の `NiControllerSequence` からクリップを構築して
+/// 評価する。再生主体が決まっている箇所では [`apply_clip_pose`] を使う
+/// こと (本関数は対象シーケンスを選べない)。
 ///
 /// 参照元:
 /// - Gamebryo 2.6 `NiControllerSequence::Update`
 /// - `knowledge/animation_kf_format.md` (セクション 5: アニメーション更新ループ)
 pub fn apply_pose(kf: &NifFile, pose: &mut SkeletonPose, time: f32) -> Vec<String> {
-    let mut updated = Vec::new();
-    // KF の中核は NiControllerSequence
-    let Some(seq) = kf.blocks.iter().find_map(|b| match b {
-        NifBlock::NiControllerSequence(s) => Some(s),
-        _ => None,
-    }) else {
-        return updated;
-    };
-
-    for cb in &seq.controlled_blocks {
-        let Some(node_name) = kf.get_string(cb.node_name_index as u32) else {
-            continue;
-        };
-        let idx = cb.interpolator;
-        if idx < 0 || idx as usize >= kf.blocks.len() {
-            continue;
-        }
-        // ボーン名・プロパティ名を含まない純粋なボーン姿勢制御のみを対象とする
-        // (NiTransformInterpolator は NiNode に直接適用されるボーン制御に使用される)
-        let transform = match &kf.blocks[idx as usize] {
-            NifBlock::NiTransformInterpolator(interp) => {
-                sample_transform_interpolator(interp, time, kf)
-            }
-            NifBlock::NiBSplineCompTransformInterpolator(bsp) => {
-                // B-Spline 圧縮補間を評価 (FO3 で主流)
-                sample_bspline_transform_interpolator(bsp, time, kf)
-                    .or_else(|| sample_quat_transform(&bsp.transform))
-            }
-            _ => None,
-        };
-
-        if let Some(t) = transform {
-            pose.overrides.insert(node_name.to_string(), t);
-            updated.push(node_name.to_string());
-        }
+    match AnimationClip::from_kf(kf) {
+        Some(clip) => apply_clip_pose(&clip, kf, pose, time),
+        None => Vec::new(),
     }
-
-    updated
 }
 
 #[cfg(test)]

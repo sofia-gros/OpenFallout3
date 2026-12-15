@@ -651,10 +651,19 @@ pub fn traverse_block(
                         );
                         out_meshes.push(render_mesh);
 
-                        // 剛体パーツ (目・歯・舌・髪) のダイレクト登録
+                        // 剛体パーツのダイレクト登録。NiTriShape 側
+                        // (!processed_skin 経路) と同じ規則で、アタッチ
+                        // ボーンが無い場合も最寄りの名前付き祖先ノードへ
+                        // 従属させる。これを欠くと、アニメーション静的物
+                        // (FO3 の静的物の形状はほぼ NiTriStrips) が
+                        // アクター登録されても二度と行列更新されず、
+                        // PlayGroup のシーケンスが再生されても静止する。
+                        // 参照元: Gamebryo 2.6 `NiNode::UpdateDownwardPass`
+                        // (子形状は親ノードのワールド変換に従属する)
                         if let Some(ref mut collector) = anim_collector {
                             let mesh_index = out_meshes.len() - 1;
-                            if let Some(bone_name) = collector.attach_bone {
+                            if let Some(bone_name) = collector.attach_bone.or(parent_bone_name)
+                            {
                                 let local_transform = compute_rigid_part_local_transform(
                                     block_index as usize,
                                     bone_name,

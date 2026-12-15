@@ -40,7 +40,8 @@ pub mod ui_xml;
 pub mod vertex;
 
 pub use animation::{
-    apply_pose, AnimationClip, AnimationPlayer, BoneChannel, CycleType, SkeletonPose,
+    apply_clip_pose, apply_pose, AnimationClip, AnimationPlayer, BoneChannel, CycleType,
+    SkeletonPose,
 };
 pub use camera::{CameraUniform, OrbitCamera};
 pub use collision::{extract_collision_lines, CollisionVertex, GpuCollisionMesh, HAVOK_SCALE};
