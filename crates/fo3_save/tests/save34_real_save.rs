@@ -342,39 +342,75 @@ fn quest_resolution_and_manager_feed() {
     assert_eq!(qm.current_stages.get(&FormId(0x0001_4E83)), Some(&100));
 }
 
-/// 既知の欠落 (シーム) の標識テスト。
+/// 状態マッピングの解決テスト (旧「既知の欠落の標識」を是正側へ反転)。
 ///
 /// `EngineSaveState::from_save_file` は変更レコードの格納値 (formID
-/// 配列の index) をそのまま FormId として扱うため、実セーブでは
-/// クエストキーが実 FormID にならない (例: index 3 = Baby Steps
-/// 0x00014E83 のステージがキー 0x00000003 に載る)。完了フラグと
-/// プレイヤーワールドの解決も同様に未達 (worldspace は index 1 の
-/// まま)。ファイルパース自体は正確で、これは状態マッピング側の
-/// 解決欠落 — fo3_engine::save のモジュール文書が「ファイル内
-/// FormID 配列からの表構築が別途必要」と明記している面。
-/// マッピングが是正されたら本テストは失敗するので、その時点で
-/// 期待値を実 FormID 側へ書き換えること。
+/// 配列の index) をファイル自身の配列で実 FormID へ解決し、完了は
+/// quest_flags 節 (+0x3C bit1) から、プレイヤーワールドの formID
+/// フィールドも同じ配列で解決する。以下はその ground truth 固定。
 #[test]
-fn state_mapping_known_gap_marker() {
+fn state_mapping_resolves_stored_indices() {
     let Some((_, file)) = load_save() else { return };
     let state = EngineSaveState::from_save_file(&file);
     assert_eq!(state.quests.len(), 196);
-    // index 3 がキーになり、Baby Steps の到達ステージが載っている。
+    // Baby Steps は実 FormID 0x00014E83 のキーで、到達ステージ 20 件と
+    // 完了が載る (旧標識: キー 0x00000003・完了全件 false)。
     let baby = state
         .quests
         .iter()
-        .find(|q| q.quest == FormId(0x0000_0003))
-        .expect("index キーのクエスト状態");
+        .find(|q| q.quest == FormId(0x0001_4E83))
+        .expect("実 FormID キーの Baby Steps 状態");
     assert_eq!(
         baby.reached_stages,
         vec![0, 5, 10, 12, 14, 16, 18, 20, 30, 40, 50, 60, 70, 72, 73, 74, 75, 80, 90, 100]
     );
-    // 実 FormID のキーでは存在しない。
-    assert!(!state.quests.iter().any(|q| q.quest == FormId(0x0001_4E83)));
-    // 完了は保存側マッピングに載らない (全件 false)。
-    assert!(state.quests.iter().all(|q| !q.completed));
-    // プレイヤーワールドの worldspace は未解決の index 1。
-    assert_eq!(state.player_world.map(|p| p.worldspace), Some(1));
-    // スクリプト変数の総件数だけは往復する (キーも index のまま)。
+    assert_eq!(baby.current_stage, 100);
+    assert!(baby.completed);
+    // 全クエストキーは配列の値 (実 FormID) か生成フォームであり、
+    // 裸の index がキーに残ることはない。
+    let array_values: HashSet<u32> = file.form_id_array_1.iter().copied().collect();
+    for q in &state.quests {
+        assert!(
+            q.quest.0 >= 0xFF00_0000 || array_values.contains(&q.quest.0),
+            "未解決のキーが残っている: {:08X}",
+            q.quest.0
+        );
+    }
+    // 完了集合は quest_flags 実測の 8 件ちょうど。
+    let completed: HashSet<u32> = state
+        .quests
+        .iter()
+        .filter(|q| q.completed)
+        .map(|q| q.quest.0)
+        .collect();
+    let expected: HashSet<u32> = [
+        0x0001_4E83, // Baby Steps
+        0x0001_4E84, // Growing Up Fast
+        0x0001_4E85, // Future Imperfect
+        0x0001_4E86, // Escape!
+        0x0100_14F6, // Operation: Anchorage!
+        0x0100_09BE, // Aiding the Outcasts
+        0x0100_09BF, // The Guns of Anchorage
+        0x0100_09C0, // Paving the Way
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(completed, expected);
+    // プレイヤーワールド: worldspace/親セルは解決値 0x0000003C
+    // (Wasteland)、グリッドと位置はタイプ 1 の実測どおり。
+    let pw = state.player_world.expect("タイプ 1 が復元される");
+    assert_eq!(pw.worldspace, 0x0000_003C);
+    assert_eq!(pw.parent_cell, 0x0000_003C);
+    assert_eq!(pw.tail_form_id, 0x0400_5846);
+    assert_eq!((pw.grid_x as i32, pw.grid_y as i32), (10, -20));
+    assert_eq!(pw.position, [45002.445, -78923.02, 10564.431]);
+    // スクリプト変数は 350 件、所有者キーも解決済み。
     assert_eq!(state.script_vars.len(), 350);
+    for (owner, _, _) in &state.script_vars {
+        assert!(
+            owner.0 >= 0xFF00_0000 || array_values.contains(&owner.0),
+            "未解決の変数所有者が残っている: {:08X}",
+            owner.0
+        );
+    }
 }

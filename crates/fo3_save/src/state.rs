@@ -15,11 +15,17 @@
 //! # キャプチャされるがファイルへは未出力の面 (後続フェーズの入力)
 //! - グローバル変数値: GLOB (タイプ 4) は変更レコード表に無く、原典では
 //!   グローバルデータ側に載る。その payload 形式が未解明のため未出力。
-//! - クエスト完了フラグ・目標 (objectives) の状態・クエスト遅延:
-//!   原典ではステージのログエントリ側に載るが、ログエントリのバイト意味が
-//!   未解明のため、到達ステージ集合のみを往復させる。現在ステージは
-//!   ロード時に「到達した最大ステージ」として導出される (原典のモデルと
-//!   同じく、ステージ状態はステージ単位で保持される)。
+//! - クエスト完了フラグ: 読み取り側では QUST payload の quest_flags 節
+//!   (フォーム +0x3C のフラグバイト、bit1 = 完了) から復元される
+//!   ([`EngineSaveState::from_save_file`] 参照)。ただし本エンジンの
+//!   書き出し (`to_save_file`) は quest_flags 節を出さない (QuestSaveState
+//!   は +0x3C バイトの bit0/bit3 を保持しないため、bit1 だけのバイトを
+//!   書くと他ビットを捏造になる) ので、自前セーブでは完了は往復しない。
+//! - 目標 (objectives) の状態・クエスト遅延: 原典ではステージの
+//!   ログエントリ側に載るが、ログエントリのバイト意味が未解明のため、
+//!   到達ステージ集合のみを往復させる。現在ステージはロード時に
+//!   「到達した最大ステージ」として導出される (原典のモデルと同じく、
+//!   ステージ状態はステージ単位で保持される)。
 //! - インベントリ、オブジェクトの有効/無効/解錠集合、アクター値、
 //!   名前キーで保持されるクエスト変数 (`quest_variables`): 原典では
 //!   REFR/ACHR レコードや ExtraDataList 側に載る XL 領域。
@@ -84,6 +90,24 @@ pub struct EngineSaveState {
     /// 呼び出し側が保存前に設定し、ロード後に読み取る。
     /// ファイル往復の対象 (to_save_file / from_save_file)。
     pub player_world: Option<PlayerWorldState>,
+}
+
+/// セーブ格納値 (セーブ名前空間の 24 ビット値) を実 FormID へ解決する。
+/// 規則は原典の復号 (`record::decode_ref_id`) と同じ:
+/// - 復号済みの生成フォーム (0xFF......) はそのまま。
+/// - 生の格納値に生成フォームマーカー (0x800000) が残っていれば
+///   (タイプ 1 の formID フィールドはこちらを通る) 0xFF...... へ復元。
+/// - それ以外は formID 配列 1 の index として引く。配列に無い場合は
+///   格納値をそのまま返す (恒等名前空間の自前ファイル用 —
+///   [`EngineSaveState::from_save_file`] の前提参照)。
+fn resolve_stored_ref(array: &[u32], stored: u32) -> u32 {
+    if stored >= 0xFF00_0000 {
+        return stored;
+    }
+    if stored & 0x0080_0000 != 0 {
+        return (stored & 0x007F_FFFF) | 0xFF00_0000;
+    }
+    array.get(stored as usize).copied().unwrap_or(stored)
 }
 
 impl EngineSaveState {
@@ -294,6 +318,22 @@ impl EngineSaveState {
     /// ファイルから復元する (マッピングされる面のみ)。
     /// QUST レコード以外は対象外で、壊れたブロックはそのレコードを
     /// スキップする (ファイル読み取り自体の厳密さは `SaveFile::read` が担う)。
+    ///
+    /// 前提: `file` は恒等表で読まれたもの (変更レコードの `ref_id` と
+    /// タイプ 1 の formID フィールドがセーブ格納値のまま保持されている)
+    /// であること。格納値は原典の保存 (`FUN_006d6d10` が
+    /// `FUN_006cdf40` の戻りの下位 24 ビットを書く) では formID 配列 1
+    /// への index であり、実 FormID はファイル自身の配列が持つ
+    /// (Save 34 で全件実証: 格納値 1 → 配列 [1] = 0x0000003C 等)。
+    /// 本関数はその配列から解決する。生成フォームは格納時の
+    /// マーカー符号化 (0x800000 ビット) から復元し、表は引かない
+    /// (`record::decode_ref_id` と同じ規則)。配列に無い値は格納値を
+    /// そのまま実 ID として扱う — 本エンジンが書いたファイルは
+    /// 配列が空 (要素 0 のみ) で格納値自体が実 ID の恒等名前空間
+    /// であるため、その往復を壊さないための規則であり、原典実セーブ
+    /// では範囲外は存在しない (Save 34 で 9,669 件全件が範囲内)。
+    /// 配列の値が持つプラグイン index はセーブ時点のもので、実行時の
+    /// ロードオーダーが異なる場合の再マップは行わない (シーム)。
     pub fn from_save_file(file: &SaveFile) -> Self {
         let meta = SaveMeta {
             player_name: String::from_utf8_lossy(&file.header.player_name).into_owned(),
@@ -307,15 +347,24 @@ impl EngineSaveState {
             meta,
             ..Default::default()
         };
+        let resolve = |stored: u32| resolve_stored_ref(&file.form_id_array_1, stored);
 
         // グローバルデータ タイプ 1 (プレイヤー／ワールド位置状態)。
         // 壊れたエントリはクエストレコードと同様に読み飛ばす
         // (ファイル自体の厳密さは `SaveFile::read` が担う)。
+        // formID フィールド (ワールドスペース/親セル/末尾) は格納値の
+        // ため、デコード後に配列で解決する。グリッドと位置は素の値。
         state.player_world = file
             .global_data
             .iter()
             .find(|e| e.type_id == GLOBAL_DATA_TYPE_PLAYER_WORLD)
-            .and_then(|e| PlayerWorldState::decode(&e.data).ok());
+            .and_then(|e| PlayerWorldState::decode(&e.data).ok())
+            .map(|mut pw| {
+                pw.worldspace = resolve(pw.worldspace);
+                pw.parent_cell = resolve(pw.parent_cell);
+                pw.tail_form_id = resolve(pw.tail_form_id);
+                pw
+            });
 
         for record in &file.change_records {
             if form_type_for_index(record.form_type_index) != Some(FORM_TYPE_QUEST) {
@@ -326,6 +375,7 @@ impl EngineSaveState {
             else {
                 continue;
             };
+            let quest_id = FormId(resolve(record.ref_id));
             let mut reached: Vec<u16> = quest_block
                 .stages
                 .as_deref()
@@ -336,16 +386,31 @@ impl EngineSaveState {
             reached.sort_unstable();
             reached.dedup();
             state.quests.push(QuestSaveState {
-                quest: FormId(record.ref_id),
+                quest: quest_id,
                 current_stage: reached.last().copied().unwrap_or(0),
                 reached_stages: reached,
+                // 完了は quest_flags 節 (フォーム +0x3C のフラグバイト)
+                // の bit1。GetQuestCompleted (FUN_0050fc30) がそのまま
+                // 返すビットで、fo3_script::quest の
+                // QUEST_FLAG_COMPLETED と同じ。
+                completed: quest_block
+                    .quest_flags
+                    .map(|f| f & 0x02 != 0)
+                    .unwrap_or(false),
                 ..Default::default()
             });
             if let Some(script) = &quest_block.script {
                 for var in &script.vars {
+                    // 参照型変数の値もセーブ名前空間の格納値のため解決する。
+                    let value = match var.value {
+                        ScriptVarValue::Ref(stored) => {
+                            ScriptVarValue::Ref(resolve(stored))
+                        }
+                        other => other,
+                    };
                     state
                         .script_vars
-                        .push((FormId(record.ref_id), var.id as u16, var.value));
+                        .push((quest_id, var.id as u16, value));
                 }
             }
         }
@@ -354,5 +419,25 @@ impl EngineSaveState {
             .script_vars
             .sort_by_key(|(owner, index, _)| (owner.0, *index));
         state
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stored_ref_resolution() {
+        // Save 34 の実測形: 配列 [1] = Wasteland、[3] = Baby Steps。
+        let array = vec![0, 0x0000_003C, 0x0000_0014, 0x0001_4E83];
+        assert_eq!(resolve_stored_ref(&array, 1), 0x0000_003C);
+        assert_eq!(resolve_stored_ref(&array, 3), 0x0001_4E83);
+        // 復号済みの生成フォームは表を引かない。
+        assert_eq!(resolve_stored_ref(&array, 0xFF01_2345), 0xFF01_2345);
+        // 生の格納値の生成フォームマーカーは 0xFF...... へ復元する。
+        assert_eq!(resolve_stored_ref(&array, 0x0081_2345), 0xFF01_2345);
+        // 配列に無い値は恒等 (自前ファイルの空配列での往復前提)。
+        assert_eq!(resolve_stored_ref(&[0], 0x0000_0777), 0x0000_0777);
+        assert_eq!(resolve_stored_ref(&array, 99), 99);
     }
 }
