@@ -1789,6 +1789,44 @@ impl<'a> Env<'a> {
                     }
                 }
             }
+            // GetHealthPercentage (431) / GetFatiguePercentage (128)。
+            // 正典: 431 のハンドラ FUN_005221a0 → worker FUN_0050f190 は
+            // アクターの FUN_006f65e0() (現在/最大体力の割合) を返し、
+            // 128 のハンドラ FUN_00522180 → worker FUN_0050f130 は
+            // FUN_006f6590() (疲労の割合) を返す。どちらも生存アクター
+            // では常に定義済みの割合で、無傷・無疲労なら 1.0 になる。
+            // シームの既定値 0.0 は割合としては「瀕死・疲労困憊」の
+            // 極端値を意味し、意味が反転する (CGTutorialSCRIPT が
+            // 満タンの新生児に CGTutorialHeal を表示した原因。
+            // 2026-12-16 実機撮影 evidence/2026-12-16 で確認)。
+            // 本 VM の疎ストアでは対象 AV (Health / Fatigue) が
+            // 未記録 = その AV への記録済みの変化が無い = 満タン
+            // (1.0) として扱い、記録がある場合はテキスト経路
+            // (functions::stats の gethealthpercentage /
+            // getfatiguepercentage) と同じ規約 (現在値 / 既定の
+            // 最大 100) で割合化する。エンジン側の実体力 (戦闘状態)
+            // がこのストアへ同期されていない点は残存シーム
+            // (SEAMS.md S16-TUTORIAL-HEAL 参照)。
+            431 | 128 => {
+                let target = subject.unwrap_or(PLAYER);
+                let av_name = if function == 431 { "Health" } else { "Fatigue" };
+                let av = fo3_esm::actor_values::av_index_of(av_name).map(|i| i as u16);
+                let cur = av
+                    .and_then(|av| {
+                        self.vm
+                            .actor_values_by_index
+                            .get(&target)
+                            .and_then(|m| m.get(&av))
+                            .copied()
+                    })
+                    .unwrap_or(100.0);
+                modelled(self);
+                if cur <= 0.0 {
+                    Value::Num(0.0)
+                } else {
+                    Value::Num((cur / 100.0).min(1.0))
+                }
+            }
             // --- queues and requests ---
             38 => {
                 if let Some(snd) = argform(0) {
@@ -2012,7 +2050,7 @@ fn seam_reason(function: u16) -> &'static str {
         46 | 62 | 65 | 67 | 71 | 72 | 77 | 80 | 84 | 99 | 101 | 110 | 112 | 130 | 136
         | 143 | 161 | 170 | 175 | 182 | 186 | 188 | 192 | 210 | 214 | 219 | 223 | 230 | 232
         | 242 | 244 | 256 | 275 | 278 | 286 | 289 | 300 | 309 | 310 | 312 | 353 | 354 | 365
-        | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 431 | 438 | 446 | 449 | 450
+        | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 438 | 446 | 449 | 450
         | 454 | 460 | 471 | 472 | 492 | 493 | 495 | 496 | 500 | 515 | 522 | 523 | 524 | 540
         | 542 | 545 | 550 | 558 | 562 => "query against game state not held by ScriptVm",
         1 | 18 | 24 | 27 | 31 | 32 | 35 | 36 | 45 | 49 | 50 => {
