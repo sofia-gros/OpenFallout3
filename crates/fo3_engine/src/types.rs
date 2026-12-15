@@ -115,6 +115,50 @@ pub fn race_head_part_models(race: &fo3_esm::RaceRecord, is_female: bool) -> Vec
         .collect()
 }
 
+/// RACE レコードの頭部部位リストから頭 (INDX 0) のモデルパスを解決する。
+///
+/// 頭モデルは FaceGen モーフ (EGM/EGT) の基底名でもある。
+/// 参照元: 実データ実測 (Fallout3.esm 全 RACE の head_parts)
+pub fn race_head_model(race: &fo3_esm::RaceRecord, is_female: bool) -> Option<String> {
+    let list = if is_female {
+        &race.head_parts.female
+    } else {
+        &race.head_parts.male
+    };
+    list.iter()
+        .find(|e| e.index == head_part_index::HEAD)
+        .and_then(|e| e.model.as_ref())
+        .map(|m| format!("meshes\\{}", m))
+}
+
+/// 種族レコードが無い経路のフォールバック頭モデル。
+///
+/// `get_actor_part_paths` のフォールバック部位列が使う頭 NIF と同一
+/// (グールは HeadGhoul、それ以外は HeadHuman。性別で分けないのは
+/// フォールバック部位列の既存実測どおり)。
+pub fn fallback_head_model(race: fo3_esm::FormId) -> &'static str {
+    if is_ghoul_race(race) {
+        "meshes\\characters\\head\\headghoul.nif"
+    } else {
+        "meshes\\characters\\head\\headhuman.nif"
+    }
+}
+
+/// 頭モデルパスから FaceGen モーフファイル (EGM/EGT) のパスを導出する。
+///
+/// 原典 FaceGen は頭 NIF と同名 (拡張子のみ .egm / .egt) のモーフを
+/// 対で読み込む。旧実装が使っていた `headmale.egm` / `headmale.egt`
+/// は出荷データに存在しない (男性の頭は HeadHuman が基底名)。
+/// 参照元: 実データ実測 (Fallout3.esm 全 22 種族 × 男女の頭モデルに
+/// ついて、導出先が Fallout - Meshes.bsa に全件存在することを確認)
+pub fn facegen_morph_paths(head_model_path: &str) -> (String, String) {
+    let stem = match head_model_path.rsplit_once('.') {
+        Some((stem, _)) => stem,
+        None => head_model_path,
+    };
+    (format!("{}.egm", stem), format!("{}.egt", stem))
+}
+
 /// 人型アクターのパーツ NIF 相対パス一覧を取得する。
 ///
 /// 頭部部位 (頭・口・歯・舌・両目) は `head_part_models` (RACE レコード
@@ -153,11 +197,7 @@ pub fn get_actor_part_paths(
     let mut parts: Vec<String> = match head_part_models {
         Some(models) if !models.is_empty() => models.to_vec(),
         _ => {
-            let head_nif = if is_ghoul_race(race) {
-                "meshes\\characters\\head\\headghoul.nif"
-            } else {
-                "meshes\\characters\\head\\headhuman.nif"
-            };
+            let head_nif = fallback_head_model(race);
             let (eye_left, eye_right) = if is_female {
                 (
                     "meshes\\characters\\head\\eyelefthumanfemale.nif",

@@ -15,7 +15,8 @@ use fo3_vfs::VfsManager;
 
 use crate::renderer_backend::RendererBackend;
 use crate::types::{
-    get_actor_part_paths, is_ghoul_race, race_head_part_models, resolve_candidate_items,
+    facegen_morph_paths, fallback_head_model, get_actor_part_paths, is_ghoul_race, race_head_model,
+    race_head_part_models, resolve_candidate_items,
 };
 
 /// 目のテクスチャが NPC に指定されていない場合の既定パス。
@@ -226,9 +227,8 @@ pub fn build_scene_actors(
     let skel_male = load_nif("meshes\\characters\\_male\\skeleton.nif");
     let skel_female = load_nif("meshes\\characters\\_female\\skeleton.nif");
 
-    let mut load_egm = |p: &str| vfs.read(p).ok().and_then(|b| fo3_render::parse_geometry_morph(&b).ok());
-    let egm_male = load_egm("meshes\\characters\\head\\headmale.egm");
-    let egm_female = load_egm("meshes\\characters\\head\\headfemale.egm");
+    // 顔ジオメトリモーフ (EGM) は頭モデル単位でキャッシュする。
+    let mut egm_cache: HashMap<String, Option<fo3_render::GeometryMorph>> = HashMap::new();
 
     let mut default_idle_arcs: HashMap<
         u32,
@@ -259,10 +259,15 @@ pub fn build_scene_actors(
         };
 
         // 頭部部位は RACE レコードの部位リスト (実データ) から解決する。
-        let head_models = master_context
-            .race_map
-            .get(&npc.race)
-            .map(|race| race_head_part_models(race, npc.is_female));
+        let race_rec = master_context.race_map.get(&npc.race);
+        let head_models = race_rec.map(|race| race_head_part_models(race, npc.is_female));
+        // FaceGen モーフ (EGM/EGT) は頭モデルと同名 (拡張子違い) で対に
+        // なる。種族レコードが無い場合は部位フォールバックと同じ頭
+        // モデルから導出する。
+        let head_model = race_rec
+            .and_then(|race| race_head_model(race, npc.is_female))
+            .unwrap_or_else(|| fallback_head_model(npc.race).to_string());
+        let (egm_path, egt_path) = facegen_morph_paths(&head_model);
         let part_paths = get_actor_part_paths(
             npc.is_female,
             npc.race,
@@ -302,11 +307,6 @@ pub fn build_scene_actors(
         }
 
         let head_diffuse_override = if let Some(ref fgts) = npc.facegen_texture_symmetric {
-            let egt_path = if npc.is_female {
-                "meshes\\characters\\head\\headfemale.egt"
-            } else {
-                "meshes\\characters\\head\\headmale.egt"
-            };
             let default_head_dds = if is_ghoul_race(npc.race) {
                 "textures\\characters\\head\\headghoul.dds"
             } else if npc.is_female {
@@ -321,7 +321,7 @@ pub fn build_scene_actors(
             };
 
             let synthesized_tex = if let (Ok(egt_bytes), Ok(dds_bytes)) =
-                (vfs.read(egt_path), vfs.read(dds_path))
+                (vfs.read(&egt_path), vfs.read(dds_path))
             {
                 if let (Ok(morph), Ok((w, h, base_rgba))) = (
                     fo3_render::parse_texture_morph(&egt_bytes),
@@ -367,11 +367,16 @@ pub fn build_scene_actors(
         let eye_ref = eye_texture_cache.get(&npc.eye_texture_path);
 
         let override_ref = head_diffuse_override.as_ref();
-        let egm_ref = if npc.is_female {
-            egm_female.as_ref().or(egm_male.as_ref())
-        } else {
-            egm_male.as_ref().or(egm_female.as_ref())
-        };
+        // 頭モデルの EGM を用意する。導出先が実在しない種族 (MOD 等) は
+        // モーフ無しが正しい扱いで、他種族・他性別の EGM へは落とさない。
+        if !egm_cache.contains_key(&egm_path) {
+            let parsed = vfs
+                .read(&egm_path)
+                .ok()
+                .and_then(|b| fo3_render::parse_geometry_morph(&b).ok());
+            egm_cache.insert(egm_path.clone(), parsed);
+        }
+        let egm_ref = egm_cache.get(&egm_path).and_then(|o| o.as_ref());
         let fg_sym_ref = npc.facegen_geometry_symmetric.as_deref();
         let fg_asym_ref = npc.facegen_geometry_asymmetric.as_deref();
 
