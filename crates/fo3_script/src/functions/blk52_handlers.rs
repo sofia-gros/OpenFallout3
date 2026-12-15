@@ -9,6 +9,82 @@
 //! the null checks that are present (and the ones that are
 //! absent), the constants handed to the worker, and the value
 //! returned — follows the original bodies element for element.
+//!
+//! S12-4 identification pass (2026-12-15, Step 12 continuation):
+//! every handler in this file was matched against the canon
+//! (f3_decomp verified models in f3blk_00520000_o2.cpp, the
+//! exe's ScriptFunction table at VA 0xF54B78 and the console /
+//! block-type table region starting at VA 0xF525D0, both read
+//! directly from Fallout3.exe). The handlers are shape
+//! templates: each shape is shared by several original bodies,
+//! and an adapter body is identified through its worker callee,
+//! which is the owning command's CTDA body (table +0x20).
+//! Anchors for this file:
+//! - `toggle_debug_flag_when_ready` = ToggleRefractionDebug
+//!   (console 355), FUN_00520310: master enable + level >= 2
+//!   gate, exact.
+//! - `toggle_tree_culling` = ToggleTrees (console 311),
+//!   FUN_005244a0, anchored by the exe string "All trees are
+//!   now %s." (NOT CULLED / CULLED).
+//! - `enable_parsed_target` = StartQuest (script 54),
+//!   FUN_00525000 (worker FUN_0055c690(1)); the same shape with
+//!   baked `false` is StopQuest (55) FUN_00525050, and with
+//!   FUN_0055c6b0(true) CompleteQuest (113) FUN_005250a0. All
+//!   three are already dispatched in quest.rs.
+//! - `activate_parsed_reference` = CompleteAllObjectives
+//!   (script 429), FUN_00526760 (reference->FUN_0055c810(1),
+//!   no null check); already dispatched.
+//! - `store_parsed_pointer_as_pending_result` =
+//!   SetPCSleepHours (script 189), FUN_00529380: the parsed
+//!   value is stored into the player context's result field
+//!   and its pending flag set to 1, element for element.
+//! - `set_target_flag_from_parsed_integer` =
+//!   SetPCFactionAttack (script 200), FUN_00529760: the flag
+//!   worker is FUN_005512f0 with the bit baked to 32.
+//! - `set_parsed_target_enabled_from_integer` =
+//!   SetCellPublicFlag (script 187), FUN_00525470
+//!   (target->FUN_004d3340(value > 0)).
+//! - `apply_parsed_pointer_with_subject` /
+//!   `get_value_of_parsed_pointer` = the GetActorValue
+//!   (script 14) adapter FUN_00521760 -> worker FUN_0050ef90;
+//!   `apply_parsed_reference_pair` = GetPermanentActorValue
+//!   (495) FUN_005217c0 -> FUN_0050f0a0;
+//!   `apply_parsed_integer_with_subject` = GetBaseActorValue
+//!   (277) FUN_005221c0 -> FUN_0050f020 and IsLimbGone (398)
+//!   FUN_00522240 -> FUN_00512f50;
+//!   `apply_parsed_byte_with_subject` = the signed-char
+//!   adapters GetPos (6) FUN_005228b0, GetStartingPos (10)
+//!   FUN_00522a30, GetAngle (8) FUN_00522a90,
+//!   GetStartingAngle (11) FUN_00522af0;
+//!   `call_worker_with_parsed_integer_and_succeed` =
+//!   GetPCExpelled (193) adapter FUN_00529450 (void worker
+//!   FUN_00511f50). All of these commands are already
+//!   dispatched by name elsewhere in functions/.
+//! - `query_flag_into_output` /
+//!   `query_zero_value_flag_into_output` = the block-type
+//!   table's FUN_00518430 flag-query bodies (parsed variant:
+//!   OnHit FUN_005271b0, bit 0x80; zero variant: OnReset
+//!   FUN_00527630, bit 0x80000000; 16 bodies in the family,
+//!   bits 4..0x40000000). These are script block handlers,
+//!   not commands; block dispatch lives outside this module.
+//! - `forward_first_argument_to_console_sink` matches no
+//!   registered handler; the closest original is the
+//!   unregistered print helper FUN_00524510 installed as a
+//!   callback by RefreshShaders (console 315, FUN_00524520).
+//!   The eight-word argument-block framing is not present in
+//!   the original (the helper takes one `const char*`).
+//! - `forward_subject_to_worker_or_succeed` and
+//!   `apply_value_to_object_or_succeed` are covered by the
+//!   second wave's identical adapter families (see
+//!   blk52_handlers2.rs); `forward_object_to_worker` has no
+//!   instance in the 0x52 body population (every original
+//!   forward is four-argument: object, 0, 0, result).
+//! Nothing in this file is wired into dispatch: the script
+//! commands above are already dispatched, the console commands
+//! have no console subsystem to attach to, and the remaining
+//! identified commands (SetPCSleepHours, SetPCFactionAttack,
+//! SetCellPublicFlag) act on engine state ScriptVm does not
+//! hold. Full table: STEP12-BLK52-REPORT.md, SEAMS.md S12-4.
 
 /// The eight command arguments, in the order the command
 /// dispatcher passes them. Pointer-shaped arguments are carried

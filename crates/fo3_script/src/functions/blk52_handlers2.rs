@@ -12,6 +12,93 @@
 //! The shared argument evaluator and the reference-cast helper
 //! are separate work rows in other files; they stay behind
 //! seams here exactly as in the first wave.
+//!
+//! S12-4 identification pass (2026-12-15, Step 12 continuation):
+//! every handler was matched against the canon (f3_decomp
+//! verified models in f3blk_00520000_o2.cpp /
+//! f3blk_00500000_o2.cpp, the exe's ScriptFunction table at VA
+//! 0xF54B78 and the console / block-type table region from VA
+//! 0xF525D0, read directly from Fallout3.exe). Adapter bodies
+//! are identified through their worker callee, which is the
+//! owning command's CTDA body (table +0x20). Anchors:
+//! - `flush_reference` = DeleteReference (console 418, "zap"),
+//!   FUN_0052c000, anchored by the exe strings "No reference
+//!   to flush" / "Deleting reference %s"; the mode-1 release
+//!   returning false is in the original body.
+//! - `toggle_reference_sub_state` = ToggleGrabIK (console
+//!   423, "tgik"), FUN_00520030: null input flips the global
+//!   byte DAT_010f2c94; otherwise the +0xa4 sub-object's byte
+//!   at 0x21d becomes `unk21c && (unk21d ^ 1)`, exact.
+//! - `toggle_reference_ai_state` matches NO original body:
+//!   ToggleAI (console 262, FUN_00520c70) flips the actor's
+//!   own enabled flag and calls FUN_006f4d30, and
+//!   ToggleActorsAI (script, FUN_00520b70) flips
+//!   owner->enabled plainly. The XOR-gated formula exists
+//!   only in ToggleGrabIK's sub-object. Kept unwired as a
+//!   generation conflation; see the report.
+//! - `toggle_byte_against_one` = ToggleShadowVolumes
+//!   (console 300), FUN_00522360 (`byte = (byte != 1)`).
+//! - `flip_global_flag` = the no-log console toggles
+//!   ToggleEOFImageSpace (446) FUN_00520a00 and
+//!   ToggleGrassUpdate (290) FUN_00522340; logged variants
+//!   (ToggleDetection FUN_00520b20) share the flip core.
+//! - `set_flag_then_run_worker` = DumpNiUpdates (console
+//!   448), FUN_0052fd00; `run_worker_when_flag_set` =
+//!   ClearAdaptedLight (console 389), FUN_0052c2b0;
+//!   `set_second_flag_when_first_set` = the ToggleWaterRadius
+//!   (console 372) body FUN_0052bae0;
+//!   `run_player_worker_unchecked` = ResetAllTerminals
+//!   (console 433), FUN_0052e530.
+//! - `run_numbered_worker_when_player_present` =
+//!   ShowBarberMenu (script 497) FUN_0052a1f0 and
+//!   ShowPlasticSurgeonMenu (498) FUN_0052a210, calling the
+//!   menu worker FUN_00619df0 with 2 / 3; ShowRaceMenu (218)
+//!   FUN_0052a1b0 is the debug-branch variant (0 / 1).
+//! - `run_worker_when_player_present` = Autosave (script
+//!   350), FUN_00524230 (game-manager pointer gate);
+//!   ForceSave (535) FUN_00524250 adds an inner condition.
+//! - `run_worker_with_one_and_succeed` =
+//!   ForceRadioStationUpdate (script 556), FUN_0052e0e0
+//!   (FUN_006c41f0(1)).
+//! - Subject adapters (worker = CTDA body of the command):
+//!   `apply_two_subjects_with_result_slot` = GetLocked (5)
+//!   FUN_00523ed0 and GetLockLevel (65) FUN_00523ef0, both
+//!   (ref, locals, 0, result), dispatched since Step 13;
+//!   `get_value_of_object_or_fail` = GetWalkSpeed (142)
+//!   FUN_00528200 -> FUN_0050f1f0, dispatched;
+//!   `get_value_of_object_or_succeed` and
+//!   `apply_subject_with_value` are two projections of the
+//!   same bodies, e.g. IsWeaponOut (101) FUN_00527c80 ->
+//!   FUN_00510e50, dispatched;
+//!   `apply_subject_with_result_slot_or_fail` = IsGuard
+//!   (125) FUN_005281c0 -> FUN_00511420, dispatched;
+//!   `apply_subject_with_value_or_fail` = IsSwimming (185)
+//!   FUN_00529000 -> worker FUN_00511e90 (verified model:
+//!   result = object && vf100() && byte at +0x141);
+//!   `get_value_of_object_with_argument` = GetDisabled (35)
+//!   FUN_00523eb0 -> FUN_0050f2f0, dispatched;
+//!   `run_zeroed_worker_with_seventh` = GetAmountSoldStolen
+//!   (190) FUN_005293e0 (void worker FUN_00511f00);
+//!   `run_reference_worker_with_zero` = ResetInventory (493)
+//!   FUN_0052f830 (owner->Apply(0));
+//!   `run_subject_worker_for_effect` = the void adapters
+//!   GetDialogueEmotion (435) FUN_0052e420 and GetDestroyed
+//!   (203) FUN_005297e0.
+//! - No instance in the 0x52 population matches
+//!   `forward_object_to_worker` (single-argument worker),
+//!   `apply_subject_as_byte_result` (byte-truncated return),
+//!   `clear_current_target_field` (zeroing a +0x1c field of a
+//!   getter-obtained target; closest is
+//!   EvaluateSpellConditions FUN_0052da50, a method call),
+//!   `query_flag_bit_with_level_gate` (level >= 3 + bit
+//!   0x10), or `write_unity_when_query_and_flag_clear`
+//!   (1.0 iff a no-arg query fails and a flag is clear).
+//! Nothing in this file is wired into dispatch: identified
+//! script commands are either already dispatched by name or
+//! act on state ScriptVm does not hold (actor process state,
+//! inventory, sold/stolen statistics, save and menu systems),
+//! and console commands have no console subsystem to attach
+//! to. Full table: STEP12-BLK52-REPORT.md, SEAMS.md S12-4.
 
 use std::collections::HashMap;
 
