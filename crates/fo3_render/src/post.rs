@@ -259,14 +259,29 @@ fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     c = c * params.exposure;
     let bloom = textureSample(bloom_tex, samp, uv).rgb;
     c += bloom * params.bloom_scale;
+    // シネマティック項 (彩度・明度・コントラスト) は HDR 空間のまま
+    // トーンマップ前に適用する (Step 18D)。
+    // 根拠: 実シェーダ ISHDRBLENDINSHADERCIN.pso (shaderpackage002.sdp)
+    // の命令列 — ブルーム加算後の HDR 値に対し、Cinematic float4
+    // (c19) の x で NTSC 輝度 (def c3 = 0.299/0.587/0.114) と lerp
+    // し、続いて Cz·(Cw·c − Cy) + Cy の明度/コントラスト変換を行う。
+    // ISCinematic.pso (Cinematic は c0) も同一構造である。
+    // 旧実装はトーンマップ後の LDR で明度を掛けていたため、Reinhard
+    // 通過後に 0.667 を超えた画素が全て 1.0 に潰れた (出産シーンの
+    // 白飛ばし: 実測 p95 = 1.000、6.8% が 240 超)。
+    // ピボット Cy = 0.5 は従来のパラメータ化を踏襲するシーム
+    // (S18D-1: Cy の供給源 — HLSL 定数か DNAM[14] か — は未同定。
+    // コントラスト 1.0 のレコードでは Cy は結果に影響しない)。
+    let luma = dot(c, vec3<f32>(0.299, 0.587, 0.114));
+    c = mix(vec3<f32>(luma), c, params.saturation);
+    c = (c * params.brightness - 0.5) * params.contrast + 0.5;
+    // 彩度のオーバーシュートで生じた負値はここで 0 に戻す (原典の
+    // ブレンドパスは負値を LDR ターゲットへの書込時にクランプする。
+    // 本作の Reinhard は負値域で分母が反転するため、その前段で揃える)。
+    c = max(c, vec3<f32>(0.0));
     // トーンマップ (Reinhard 拡張: white で頭打ち)
     let w = params.white;
     c = c * (1.0 + c / (w * w)) / (1.0 + c);
-    // 映画的グレード: 明度 → コントラスト → 彩度
-    c = c * params.brightness;
-    c = (c - 0.5) * params.contrast + 0.5;
-    let luma = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
-    c = mix(vec3<f32>(luma), c, params.saturation);
     // ティント / フェード
     c = mix(c, params.tint.rgb, clamp(params.tint.a, 0.0, 1.0));
     c = mix(c, params.fade.rgb, clamp(params.fade.a, 0.0, 1.0));

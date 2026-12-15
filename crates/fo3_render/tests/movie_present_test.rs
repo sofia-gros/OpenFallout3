@@ -24,24 +24,26 @@ const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fal
 /// post.rs COMPOSITE_FS の数式の CPU 再現 (cg00_imagespace_test と同型。
 /// ブルーム加算と全画面ブラーは対象入力では寄与しないため省略する:
 /// 基礎 IMGS のブルーム閾値 3.0 に対し入力は最大 0.45)。
+/// Step 18D 以降、シネマティック項は HDR 空間でトーンマップ前に
+/// 適用される (彩度は NTSC 輝度 0.299/0.587/0.114 で lerp)。
 fn composite_game(scene: [f32; 3], p: &PostParams) -> [f32; 3] {
     let mut c = scene;
     for i in 0..3 {
         c[i] *= p.exposure;
     }
+    let luma = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
+    for i in 0..3 {
+        c[i] = luma + (c[i] - luma) * p.saturation;
+    }
+    for i in 0..3 {
+        c[i] = (c[i] * p.brightness - 0.5) * p.contrast + 0.5;
+    }
+    for i in 0..3 {
+        c[i] = c[i].max(0.0);
+    }
     let w = p.white;
     for i in 0..3 {
         c[i] = c[i] * (1.0 + c[i] / (w * w)) / (1.0 + c[i]);
-    }
-    for i in 0..3 {
-        c[i] *= p.brightness;
-    }
-    for i in 0..3 {
-        c[i] = (c[i] - 0.5) * p.contrast + 0.5;
-    }
-    let luma = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
-    for i in 0..3 {
-        c[i] = luma + (c[i] - luma) * p.saturation;
     }
     for i in 0..3 {
         c[i] = c[i] + (p.tint[i] - c[i]) * p.tint[3].clamp(0.0, 1.0);
