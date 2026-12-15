@@ -4,12 +4,14 @@
 
 mod actor;
 mod cell;
+mod cell_index;
 mod finder;
 mod interactable;
 mod physics;
 
 pub use actor::CellCreatureSpawn;
 pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets, register_marker};
+pub use cell_index::{plugin_file_of, resolve_cell, resolve_exterior_cell, resolve_worldspace};
 pub use finder::find_cells_for_target;
 
 use std::collections::HashMap;

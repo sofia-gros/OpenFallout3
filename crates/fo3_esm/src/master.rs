@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::io::{self, Read, Seek};
 use std::path::Path;
 
+use crate::cell_index::{CellWorldIndex, RawCellScan};
 use crate::load_order::LoadOrder;
 use crate::reader::{BaseObjectInfo, EsmReader};
 use crate::records::armo::ArmorRecord;
@@ -193,7 +194,14 @@ pub struct EsmMasterContext {
     pub tact_map: HashMap<FormId, TactRecord>,
     /// FormID から音響空間へのマップ (ASPC、Phase 11b)
     pub aspc_map: HashMap<FormId, AspcRecord>,
-
+    /// セル／ワールドスペース索引 (Step 19)。
+    /// `load_from_load_order` 構築時は全体空間 FormID で引け、
+    /// `load_from_reader` 構築時は保持ファイルのローカル空間
+    /// (プラグイン位置は 0) で引ける。
+    pub cell_index: CellWorldIndex,
+    /// 自ファイルのセル走査結果 (ローカル空間、出現順)。
+    /// `load_from_load_order` のマージが全体化に使う。
+    pub cell_scan: RawCellScan,
 }
 
 /// ACRE (配置クリーチャー参照) のベース FormID の解決結果。
@@ -282,6 +290,10 @@ impl EsmMasterContext {
         // メディア系レコード (Phase 11b で追加): MUSC / NOTE / TACT / ASPC
         let (musc_map, note_map, tact_map, aspc_map) =
             reader.read_media_maps().unwrap_or_default();
+        // セル／ワールドスペース索引 (Step 19): CELL / WRLD 階層の
+        // ヘッダー走査。失敗しても既存マップ群の構築は妨げない。
+        let cell_scan = reader.scan_cell_index().unwrap_or_default();
+        let cell_index = CellWorldIndex::from_local_scan(&cell_scan);
 
 
         let mut ctx = Self {
@@ -349,6 +361,8 @@ impl EsmMasterContext {
             note_map,
             tact_map,
             aspc_map,
+            cell_index,
+            cell_scan,
         };
         ctx.rebuild_indexes();
         Ok(ctx)
@@ -639,6 +653,9 @@ impl EsmMasterContext {
             self.gmst_map.insert(edid, value);
 
         }
+        // セル／ワールドスペース索引 (Step 19): 走査結果を全体空間へ
+        // 変換しながら取り込む (後勝ち、グリッド枠も勝ちコピーで更新)。
+        self.cell_index.absorb_local(&part.cell_scan, order, plugin);
         // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
         // (本体でも INFO の提示順はファイル順であるため)。
         for (edid, (dial, infos)) in part.topic_map {

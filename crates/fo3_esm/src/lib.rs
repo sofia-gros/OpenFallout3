@@ -50,6 +50,8 @@ pub mod faction;
 pub mod form_components;
 pub mod form_runtime;
 pub mod header;
+pub mod cell_index;
+pub mod cell_scan;
 pub mod load_order;
 pub mod master;
 pub mod merged;
@@ -72,6 +74,10 @@ pub use form_runtime::{
     DataHandlerCore, FormGlobals, TesAttributes, TesFile, TesFileHeaderFields, TesForm,
 };
 pub use header::{GroupHeader, RecordHeader, SubrecordHeader};
+pub use cell_index::{
+    CellIndexEntry, CellIndexKind, CellWorldIndex, RawCellScan, ScannedCell, ScannedWorld,
+    WorldspaceIndexEntry,
+};
 pub use load_order::{LoadOrder, PluginInfo};
 pub use master::{AcreBaseResolution, EsmMasterContext};
 pub use merged::{MergedRecordIndex, WinningRecord};
