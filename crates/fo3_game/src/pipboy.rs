@@ -12,6 +12,26 @@
 //!   クエストは QuestManager の表示中/完了/失敗 objective 状態を写す。
 //!   FO3 にはラジオ局レコード型が存在しないため、局一覧と信号状態は
 //!   ゲーム状態側 (クエスト/スクリプト) から供給される前提のモデルとする。
+//!
+//! ## Step 16 監査 (2026-12-15) で登録したシーム
+//! - S16-skills-display: [`PipStatsData`] のスキル配列は AV 域 32..45 の
+//!   全 14 件 (fo3_esm::actor_values::SKILL_AV_INDICES) を保持する
+//!   (AV としての実在値)。一方、原典 UI のスキル一覧はカテゴリ 2 の AV を
+//!   列挙しフラグ 0x2000 の AV を除外する (f3_decomp
+//!   `SkillsMenu::UpdateSkillsAndPerks`, levelupmenu.cpp)。Phase 9 の
+//!   人口実測では Throwing (AV 44) が導出式を持たない形骸スキルで、
+//!   実スキル位置は 13 件。Pip-Boy Stats 面自体の列挙規則は個別に
+//!   未確定のため、行数はスナップショット長に従う (表示層は GUI 依存)。
+//! - S16-quest-order: クエスト一覧の並びは原典では取得順 (時系列) だが、
+//!   QuestManager は取得順を公開していないため名前順で代用する。
+//! - S16-radio-tune: 圏外局の選局可否 (選択して雑音か、選択自体不可か) は
+//!   ローカル正典で未確定。受信状態はゲーム状態側から供給される前提で、
+//!   現モデルは「圏外は選局状態にならない」を仮置きする。
+//! - S16-marker-visible: 原典のマーカーは XMRK の Visible フラグと
+//!   発見状態が別概念だが、fo3_esm の REFR パーサは XMRK フラグを
+//!   抽出しておらず、本モデルは `discovered` のみに畳んでいる。
+//! - GUI 提示層 (描画・タイル) は GUI システム完成待ちの依存シームとし、
+//!   本モデルはデータ組立と状態遷移のみを担う。
 
 use std::collections::HashMap;
 
@@ -50,13 +70,22 @@ pub enum ItemCategory {
 
 impl ItemCategory {
     /// レコード型シグネチャからカテゴリを決める。
+    ///
+    /// 監査根拠 (Step 16、Fallout3.esm 実測):
+    /// - NOTE は含めない。NOTE レコードの `DATA` は重量/価値ではなく
+    ///   ノート種別バイトであり (fo3_esm::records::note の Phase 11b
+    ///   調査)、ノートは Data ページ側で読む物であって重量・価値を持つ
+    ///   所持品行にはならない。
+    /// - INGR は含めない。Fallout3.esm の INGR は 1 件のみで、その EDID
+    ///   は `DoNotCreateNewIngredientsWeArentUsingThemInFallout`
+    ///   (開発側の「Fallout では素材を使わない」プレースホルダ)。
     pub fn from_record_type(sig: &[u8; 4]) -> Option<Self> {
         match sig {
             b"WEAP" => Some(ItemCategory::Weapons),
             b"ARMO" => Some(ItemCategory::Apparel),
             b"ALCH" => Some(ItemCategory::Aid),
             b"AMMO" => Some(ItemCategory::Ammo),
-            b"MISC" | b"BOOK" | b"KEYM" | b"NOTE" | b"LIGH" => Some(ItemCategory::Misc),
+            b"MISC" | b"BOOK" | b"KEYM" | b"LIGH" => Some(ItemCategory::Misc),
             _ => None,
         }
     }
@@ -120,7 +149,8 @@ pub struct PipStatsData {
     pub karma: f32,
     /// S.P.E.C.I.A.L. 現在値 (AV 順: Str..Luc)
     pub special: [f32; 7],
-    /// スキル現在値 14 種 (AV 32..45 順)
+    /// スキル現在値 14 種 (AV 32..45 順。AV 域の全件を保持する。
+    /// UI 表示集合との差は S16-skills-display シーム参照)
     pub skills: [f32; 14],
     /// スキル名 14 種 (AVIF FULL 由来)
     pub skill_names: [String; 14],
@@ -149,6 +179,10 @@ pub enum ObjectiveState {
 }
 
 /// マップマーカー 1 件。
+///
+/// S16-marker-visible シーム: 原典は XMRK の Visible フラグ (未発見でも
+/// 地図に出す) と発見状態を区別するが、fo3_esm の REFR パーサが
+/// XMRK フラグを抽出していないため、本構造は `discovered` のみで表す。
 #[derive(Clone, Debug, PartialEq)]
 pub struct PipMapMarker {
     pub name: String,
@@ -178,6 +212,8 @@ pub struct PipBoyState {
     pub data_tab: DataTab,
     /// 現在ページでの選択行
     pub selection: usize,
+    /// Stats ページへ供給されたプレイヤー状態スナップショット
+    pub stats: PipStatsData,
     /// Items ページの行 (カテゴリで絞って保持)
     pub item_rows: Vec<PipItemRow>,
     /// Data ページのクエスト行
@@ -231,6 +267,7 @@ impl Default for PipBoyState {
             items_tab: ItemCategory::Weapons,
             data_tab: DataTab::WorldMap,
             selection: 0,
+            stats: PipStatsData::default(),
             item_rows: Vec::new(),
             quest_rows: Vec::new(),
             world_markers: Vec::new(),
@@ -362,12 +399,23 @@ impl PipBoyState {
         self.selection = 0;
     }
 
+    /// Stats ページのスナップショットを差し替える。選択行は範囲内に丸める。
+    pub fn refresh_stats(&mut self, stats: PipStatsData) {
+        self.stats = stats;
+        let n = self.row_count();
+        if self.selection >= n {
+            self.selection = n.saturating_sub(1);
+        }
+    }
+
     /// 現在ページの行数。
     pub fn row_count(&self) -> usize {
         match self.page {
             PipPage::Stats => match self.stats_tab {
-                StatsTab::Special => 7,
-                StatsTab::Skills => 14,
+                StatsTab::Special => self.stats.special.len(),
+                StatsTab::Skills => self.stats.skills.len(),
+                StatsTab::Perks => self.stats.perks.len(),
+                // Status / General は選択行を持たない表示面 (GUI 依存)。
                 _ => 0,
             },
             PipPage::Items => self
@@ -436,15 +484,20 @@ impl PipBoyState {
     }
 
     /// Data ページのクエスト行を QuestManager から再構築する。
-    /// 表示対象は「開始済み (ステージ > 0) で未完了」および完了済みクエスト。
+    ///
+    /// 表示対象は「状態を持つ objective が 1 件以上あるクエスト」と
+    /// 完了済みクエスト (Step 16 監査で是正: 旧規則はステージ > 0 を
+    /// 必須とし、ステージ 0 のまま objective が表示されたクエストを
+    /// 落としていた。ステージはスクリプト進行の印であり、一覧の
+    /// 中身は objective の表示状態が決める)。
+    /// objective はインデックス昇順に並べる。QUST の格納順は著者順で、
+    /// Fallout3.esm では 192 件中 27 件がインデックス順でない
+    /// (例: MS02 は [20, 120, 110, 115, 30, 75, 70])。
+    /// 一覧全体の並びは S16-quest-order シーム (名前順で代用)。
     pub fn refresh_quests(&mut self, quests: &QuestManager, names: &HashMap<FormId, String>) {
         let mut rows = Vec::new();
         for (form_id, name) in names {
-            let stage = quests.get_stage(*form_id);
             let completed = quests.is_quest_completed(*form_id);
-            if stage == 0 && !completed {
-                continue;
-            }
             let mut objectives = Vec::new();
             if let Some(record) = quests.get_quest(*form_id) {
                 for obj in &record.objectives {
@@ -460,6 +513,10 @@ impl PipBoyState {
                     objectives.push((obj.index, obj.text.clone(), state));
                 }
             }
+            if !completed && objectives.is_empty() {
+                continue;
+            }
+            objectives.sort_by_key(|(index, _, _)| *index);
             rows.push(PipQuestRow {
                 form_id: *form_id,
                 name: name.clone(),
@@ -471,7 +528,10 @@ impl PipBoyState {
         self.quest_rows = rows;
     }
 
-    /// ラジオを選局する。圏外の局は選局状態にならない (原典: 雑音のみ)。
+    /// ラジオを選局する。圏外の局は選局状態にならない
+    /// (S16-radio-tune シーム: この規則は仮置き。原典の受信可否は
+    /// クエスト/スクリプト側の信号状態が決め、ローカル正典では
+    /// 「圏外でも選択できて雑音になる」案を否定も肯定もできない)。
     /// 既に選局中の局を再選択すると停止する。
     pub fn tune_radio(&mut self, index: usize) -> bool {
         match self.radio_stations.get(index) {
@@ -641,5 +701,118 @@ mod tests {
         assert_eq!(s.selection, 13);
         s.select_prev();
         assert_eq!(s.selection, 12);
+    }
+
+    #[test]
+    fn category_mapping_excludes_notes_and_ingredients() {
+        // Step 16 監査: NOTE は Data 側の読み物、INGR は FO3 では不使用。
+        assert_eq!(ItemCategory::from_record_type(b"NOTE"), None);
+        assert_eq!(ItemCategory::from_record_type(b"INGR"), None);
+        assert_eq!(
+            ItemCategory::from_record_type(b"BOOK"),
+            Some(ItemCategory::Misc)
+        );
+        assert_eq!(
+            ItemCategory::from_record_type(b"KEYM"),
+            Some(ItemCategory::Misc)
+        );
+        assert_eq!(
+            ItemCategory::from_record_type(b"WEAP"),
+            Some(ItemCategory::Weapons)
+        );
+    }
+
+    fn quest_manager_with(objectives_in_file_order: &[u32]) -> (QuestManager, FormId) {
+        use fo3_esm::{QuestObjective, QuestRecord};
+        let qid = FormId(0x10);
+        let record = QuestRecord {
+            form_id: qid,
+            objectives: objectives_in_file_order
+                .iter()
+                .map(|&index| QuestObjective {
+                    index,
+                    text: format!("obj {index}"),
+                })
+                .collect(),
+            ..Default::default()
+        };
+        let mut qm = QuestManager::new();
+        qm.register_quest(record);
+        (qm, qid)
+    }
+
+    #[test]
+    fn quest_list_is_objective_driven_and_index_sorted() {
+        // 格納順 [20, 10] のクエスト: ステージ 0 でも objective が
+        // 表示されていれば一覧に出て、インデックス昇順に並ぶ。
+        let (mut qm, qid) = quest_manager_with(&[20, 10]);
+        qm.set_objective_displayed(qid, 20, true);
+        qm.set_objective_displayed(qid, 10, true);
+        let mut s = PipBoyState::new();
+        let names = HashMap::from([(qid, "Quest".to_string())]);
+        s.refresh_quests(&qm, &names);
+        assert_eq!(s.quest_rows.len(), 1);
+        let idx: Vec<u32> = s.quest_rows[0].objectives.iter().map(|o| o.0).collect();
+        assert_eq!(idx, vec![10, 20]);
+    }
+
+    #[test]
+    fn quest_list_excludes_untouched_and_includes_completed() {
+        let (mut qm, qid) = quest_manager_with(&[10]);
+        let mut s = PipBoyState::new();
+        let names = HashMap::from([(qid, "Quest".to_string())]);
+        // ステージ 0・objective 未表示・未完了は出ない。
+        s.refresh_quests(&qm, &names);
+        assert!(s.quest_rows.is_empty());
+        // 完了済みは objective 未表示でも出る。
+        qm.complete_quest(qid);
+        s.refresh_quests(&qm, &names);
+        assert_eq!(s.quest_rows.len(), 1);
+        assert!(s.quest_rows[0].completed);
+    }
+
+    /// 実 ESM の MS02 (格納順 [20, 120, 110, 115, 30, 75, 70]) で、
+    /// refresh_quests がインデックス昇順の一覧を返すことを検証する。
+    /// 実 ESM が無い環境ではスキップする。
+    #[test]
+    fn quest_objectives_sorted_with_real_ms02() {
+        use std::path::Path;
+        const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
+        let path = Path::new(ESM_PATH);
+        if !path.exists() {
+            eprintln!("Fallout3.esm が無いためスキップ: {ESM_PATH}");
+            return;
+        }
+        let mut reader = fo3_esm::reader::EsmReader::open(path).expect("open esm");
+        let ctx = fo3_esm::master::EsmMasterContext::load_from_reader(&mut reader)
+            .expect("load esm");
+        let ms02 = FormId(0x00014E95);
+        let mut qm = QuestManager::new();
+        qm.register_all_quests(ctx.quest_map.clone(), ctx.quest_edid_map.clone());
+        for obj in &ctx.quest_map[&ms02].objectives {
+            qm.set_objective_displayed(ms02, obj.index, true);
+        }
+        let names = HashMap::from([(ms02, ctx.quest_map[&ms02].name.clone())]);
+        let mut s = PipBoyState::new();
+        s.refresh_quests(&qm, &names);
+        assert_eq!(s.quest_rows.len(), 1);
+        let idx: Vec<u32> = s.quest_rows[0].objectives.iter().map(|o| o.0).collect();
+        assert_eq!(idx, vec![20, 30, 70, 75, 110, 115, 120]);
+    }
+
+    #[test]
+    fn stats_snapshot_drives_row_counts() {
+        let mut s = PipBoyState::new();
+        s.switch_page(PipPage::Stats);
+        s.stats_tab = StatsTab::Perks;
+        assert_eq!(s.row_count(), 0); // 未供給では 0
+        let mut stats = PipStatsData::default();
+        stats.perks = vec!["Perk A".into(), "Perk B".into(), "Perk C".into()];
+        s.refresh_stats(stats);
+        assert_eq!(s.row_count(), 3);
+        s.stats_tab = StatsTab::Special;
+        assert_eq!(s.row_count(), 7);
+        s.stats_tab = StatsTab::Skills;
+        assert_eq!(s.row_count(), 14); // AV 域の全件 (S16-skills-display)
     }
 }
