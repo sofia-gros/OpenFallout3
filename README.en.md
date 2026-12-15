@@ -56,14 +56,11 @@ cd OpenFallout3
 cargo build --release
 ```
 
-To run the viewer:
+To run the game:
 
 ```bash
-# Open the Megaton world space
-cargo run --release -p fo3_game -- world "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonWorld"
-
-# Open Moriarty's Saloon (an interior cell)
-cargo run --release -p fo3_game -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
+# Start a new game
+cargo run --release -p fo3_game -- newgame "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data"
 ```
 
 The workspace has a full test suite (over 6,000 tests).

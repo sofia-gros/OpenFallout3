@@ -56,14 +56,11 @@ cd OpenFallout3
 cargo build --release
 ```
 
-ビューアの起動例です。
+ゲームの起動例です。
 
 ```bash
-# メガトンのワールドスペースを開く
-cargo run --release -p fo3_game -- world "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonWorld"
-
-# モリアティの酒場（室内セル）を開く
-cargo run --release -p fo3_game -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
+# ニューゲームで起動する
+cargo run --release -p fo3_game -- newgame "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data"
 ```
 
 テストは全ワークスペース分が用意されています（6,000件超）。
