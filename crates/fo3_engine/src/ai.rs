@@ -34,25 +34,43 @@ pub struct ActorAiState {
 #[derive(Default)]
 pub struct AiManager {
     pub actors: HashMap<FormId, ActorAiState>,
+    /// 死亡したアクターの REFR FormID 集合。
+    /// 戦闘解決で死亡が確定したアクターは `mark_dead` でここへ入り、
+    /// 以後パッケージ評価と経路移動の対象から外れる (死亡伝播。
+    /// Step 5 でシームとして残されていた接続)。
+    pub dead: std::collections::HashSet<FormId>,
 }
 
 /// VM の時計グローバルからスケジュール評価用の瞬間を構築する。
 ///
-/// PACK の PSDT は実データ全 4,567 件で month=Any / date=Any のため、
-/// 月日はゲートに影響しない。曜日はゲーム開始日 (2277-08-17、火曜) を
-/// 起点に GameDaysPassed から数える — 曜日ゲート付き 90 件の位相合わせは
-/// 実機プローブ (V3) の候補として残る近似である。
+/// 原典の暦は GameClock が保持する 6 つの GLOB そのものである
+/// (FUN_006e28b0 が GameYear / GameMonth / GameDay / GameHour /
+/// GameDaysPassed / TimeScale を進行させる。Step 13 で接続済み)。
+/// そのため月・日・時刻は GLOB 実値をそのまま使う:
+/// - month / day_of_month: GameMonth (0 始まり) / GameDay GLOB。
+///   PACK の PSDT は実データ全 4,567 件で month=Any / date=Any のため
+///   ゲートへの影響は無いが、値は原典の暦状態と一致させる。
+/// - day_of_week: 原典の曜日取得 FUN_006e2b60 = (unsigned)GameDaysPassed % 7
+///   (fo3_script の GetDayOfWeek / clock.rs と同一規則)。PSDT の曜日
+///   エンコーディング (0=日曜..6=土曜、7=平日 等) は同じ暦の曜日番号を
+///   参照する。旧実装の「開始日が火曜」という位相仮定 (監査 A7) は
+///   この規則で置換され解消した。
+/// - hour のフォールバック 12.0 は原典の取得側フォールバック
+///   DAT_00db99e8 (FUN_006e2a90、Step 13 実読) と一致させる。
+///   GameDaysPassed の不在時フォールバック 1.0 も FUN_006e2b60 の
+///   ソース不在時値と一致する。
 pub fn schedule_instant_from_vm(vm: &ScriptVm) -> ScheduleInstant {
-    let hour_raw = vm.globals.get("GameHour").copied().unwrap_or(8.0);
+    let hour_raw = vm.globals.get("GameHour").copied().unwrap_or(12.0);
     let hour = hour_raw.rem_euclid(24.0);
     let days = vm.globals.get("GameDaysPassed").copied().unwrap_or(1.0);
-    let elapsed = ((days as i64) - 1).max(0);
+    let month = vm.globals.get("GameMonth").copied().unwrap_or(7.0);
+    let day = vm.globals.get("GameDay").copied().unwrap_or(17.0);
     ScheduleInstant {
-        month: 7,
-        day_of_week: ((2 + elapsed) % 7) as u8,
-        day_of_month: (17 + elapsed).min(255) as u8,
+        month: month.clamp(0.0, 255.0) as u8,
+        day_of_week: (days.max(0.0) as u32 % 7) as u8,
+        day_of_month: day.clamp(0.0, 255.0) as u8,
         hour,
-        abs_day: elapsed,
+        abs_day: days.max(0.0) as i64,
     }
 }
 
@@ -90,7 +108,27 @@ impl AiManager {
     pub fn new() -> Self {
         Self {
             actors: HashMap::new(),
+            dead: std::collections::HashSet::new(),
         }
+    }
+
+    /// アクターの死亡を AI 管理へ伝播する。
+    /// 現在のパッケージ・経路・ゴールを破棄し、以後 `update` の
+    /// 評価対象から外す。End セクションの発火は行わない
+    /// (死亡時の手続き発火規則は未同定のため、発明せず止めるだけにする)。
+    pub fn mark_dead(&mut self, form_id: FormId) {
+        self.dead.insert(form_id);
+        if let Some(state) = self.actors.get_mut(&form_id) {
+            state.current_package = None;
+            state.current_path = None;
+            state.path_target_index = 0;
+            state.current_goal = None;
+        }
+    }
+
+    /// アクターが死亡済みか。
+    pub fn is_dead(&self, form_id: FormId) -> bool {
+        self.dead.contains(&form_id)
     }
 
     /// アクターをAI管理下に登録する
@@ -182,6 +220,10 @@ impl AiManager {
         let faction_reactions = master.build_faction_combat_reactions();
 
         for state in self.actors.values_mut() {
+            // 死亡したアクターはパッケージ評価を行わない (mark_dead 参照)。
+            if self.dead.contains(&state.form_id) {
+                continue;
+            }
             // 条件コンテキストはアクターごとに 1 回だけ構築する。
             // スクリプト変数はここでは投入しない (空マップのまま)。
             // CTDA の GetScriptVariable / GetQuestVariable は

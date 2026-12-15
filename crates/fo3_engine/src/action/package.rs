@@ -15,11 +15,46 @@ use crate::GameState;
 ///
 /// チェーン: PACK `IDLA` (IDLE FormID リスト) -> IDLE レコード -> `MODL` (KF 相対パス C-String)。
 /// 戻り値は VFS 読み取り用に小文字化 + `meshes\` プレフィックス正規化済み。
+/// IDLE 自身の CTDA 条件は評価しない (条件付き解決は
+/// [`resolve_idle_kf_from_pack_filtered`])。
 pub fn resolve_idle_kf_from_pack(ctx: &EsmMasterContext, pkg: &PackRecord) -> Vec<String> {
+    resolve_idle_kf_impl(ctx, pkg, None)
+}
+
+/// 条件評価付きの Idle KF 解決 (Step 14 で S12-8 の一部を解消)。
+///
+/// IDLE レコードは PACK と同じ CTDA 形式の適用条件を持ち
+/// (実データ: Fallout3.esm の IDLE 全 1,247 件中 856 件が条件付き、
+/// パッケージから参照される 114 件中 22 件)、条件を満たさない
+/// Idle は候補から外れる。評価はパッケージ条件と同じ評価器・
+/// 同じコンテキスト規則 (対象アクターを subject とする) で行う。
+/// IDLT 切替タイマーによる周期/ランダム切替と IDLF フラグの
+/// 意味論は未同定のため未実装 (シーム S12-8 残件)。
+pub fn resolve_idle_kf_from_pack_filtered(
+    ctx: &EsmMasterContext,
+    pkg: &PackRecord,
+    cond_ctx: &ConditionContext,
+    vm: &fo3_script::ScriptVm,
+) -> Vec<String> {
+    resolve_idle_kf_impl(ctx, pkg, Some((cond_ctx, vm)))
+}
+
+fn resolve_idle_kf_impl(
+    ctx: &EsmMasterContext,
+    pkg: &PackRecord,
+    cond: Option<(&ConditionContext, &fo3_script::ScriptVm)>,
+) -> Vec<String> {
     let mut paths = Vec::new();
     if let Some(col) = &pkg.idle_collection {
         for fid in &col.animation_form_ids {
             if let Some(idle) = ctx.idle_map.get(fid) {
+                if let Some((cond_ctx, vm)) = cond {
+                    if !idle.conditions.is_empty()
+                        && !evaluate_conditions(&idle.conditions, cond_ctx, vm)
+                    {
+                        continue;
+                    }
+                }
                 if let Some(model) = &idle.model_path {
                     let mut lower = model.to_ascii_lowercase().replace('/', "\\");
                     if !lower.starts_with("meshes\\") {
@@ -150,12 +185,54 @@ pub fn collect_package_idle_work(
 /// (T ポーズ) のままになっていたため、毎フレームの AI 更新後に差分を適用する。
 ///
 /// 候補の選択は既存の EvaluatePackage 経路と同一規則 (先頭から順に試し、
-/// 最初に読み込めた KF を採用)。IDLE 自身の CTDA 条件や IDLT 切替タイマーに
-/// よるランダム/周期切替は未実装 (シーム: 解決規則が同定され次第ここへ足す)。
+/// 最初に読み込めた KF を採用)。IDLE 自身の CTDA 条件は評価する
+/// (Step 14、シーム S12-8 の一部解消)。IDLT 切替タイマーによる
+/// ランダム/周期切替は未実装 (シーム S12-8 残件)。
 pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn RendererBackend) {
     let work = collect_package_idle_work(&game.ai, &game.master_context);
-    for (fid, pack_id, paths) in work {
+    let faction_combat_reactions = game.master_context.build_faction_combat_reactions();
+    let instant = crate::ai::schedule_instant_from_vm(&game.vm);
+    for (fid, pack_id, unfiltered_paths) in work {
         if let Some(pack_id) = pack_id {
+            // 条件付き Idle を除外するため、アクターの条件コンテキストで
+            // 再解決する (AiManager のパッケージ条件評価と同一の規則:
+            // speaker = アクター REFR、subject = ベースから構築、
+            // inventory / is_female は VM 側のプレイヤー状態、世界時刻は
+            // スケジュール瞬間)。
+            let paths = match (
+                game.ai.actors.get(&fid).map(|s| s.base_form_id),
+                game.master_context.pack_map.get(&pack_id),
+            ) {
+                (Some(base_form_id), Some(pack)) => {
+                    let mut cond_ctx = ConditionContext {
+                        speaker: Some(fid),
+                        target: None,
+                        speaker_pos: glam::Vec3::ZERO,
+                        player_pos: glam::Vec3::ZERO,
+                        quest_stages: game.vm.quest_stages.clone(),
+                        quest_stage_history: std::collections::HashMap::new(),
+                        inventory: game.vm.inventory.clone(),
+                        is_female: game.vm.player_is_female,
+                        speaker_voice_type: None,
+                        script_vars: Default::default(),
+                        subject: crate::actor_state::subject_for_base(
+                            &game.master_context,
+                            base_form_id,
+                        ),
+                        faction_combat_reactions: faction_combat_reactions.clone(),
+                        ..Default::default()
+                    };
+                    cond_ctx.world.game_hour = instant.hour;
+                    cond_ctx.world.day_of_week = instant.day_of_week as u32;
+                    resolve_idle_kf_from_pack_filtered(
+                        &game.master_context,
+                        pack,
+                        &cond_ctx,
+                        &game.vm,
+                    )
+                }
+                _ => unfiltered_paths,
+            };
             match load_first_clip(game, &paths) {
                 Some((path, kf, clip)) => {
                     if let Some(actor) = scene
@@ -221,6 +298,9 @@ pub fn process_package_requests(
                 }
             }
 
+            // 一回性の即時適用経路: CTDA 条件は評価しない
+            // (条件付き解決は AiManager 経路と EvaluatePackage 経路のみ。
+            // シーム S12-8 残件として記録)。
             kf_paths.extend(resolve_idle_kf_from_pack(&game.master_context, pkg));
         }
 
@@ -276,7 +356,12 @@ pub fn process_package_requests(
             match resolve_pack_for_actor(&game.master_context, base_npc, &cond_ctx, &game.vm, &now) {
                 Some(p) => (
                     p.editor_id.clone().unwrap_or_default(),
-                    resolve_idle_kf_from_pack(&game.master_context, p),
+                    resolve_idle_kf_from_pack_filtered(
+                        &game.master_context,
+                        p,
+                        &cond_ctx,
+                        &game.vm,
+                    ),
                 ),
                 None => (String::new(), Vec::new()),
             }
@@ -371,5 +456,70 @@ mod tests {
             paths,
             vec!["meshes\\characters\\_male\\idleanims\\cg00playersection01.kf".to_string()]
         );
+    }
+
+    #[test]
+    fn filtered_idle_resolution_skips_condition_failing_idles() {
+        // Step 14: IDLE 自身の CTDA 条件で候補が絞られること。
+        // 先頭 Idle は GetStage(QUEST) >= 10 の条件付き (ステージ未到達
+        // では除外)、2 番目は無条件 (残る)。ステージ到達後は先頭が残る。
+        let mut ctx = cg00_ctx();
+        let mut ctda = vec![0u8; 28];
+        ctda[0] = 3; // AND + >=
+        ctda[4..8].copy_from_slice(&10.0f32.to_le_bytes());
+        ctda[8..10].copy_from_slice(&58u16.to_le_bytes()); // GetStage
+        ctda[12..16].copy_from_slice(&0x3000u32.to_le_bytes());
+        let cond_idle = IdleRecord::parse(
+            FormId(0x2002),
+            0,
+            &[
+                sub(b"EDID", b"CondIdle\0".to_vec()),
+                sub(b"MODL", b"Characters\\_Male\\IdleAnims\\Cond.kf\0".to_vec()),
+                sub(b"CTDA", ctda),
+            ],
+        )
+        .unwrap();
+        ctx.idle_map.insert(FormId(0x2002), cond_idle);
+        // IDLA を [条件付き Idle, CG00 の Idle] の順に差し替える
+        let pack = PackRecord::parse(
+            FormId(0x00038EA3),
+            0,
+            &[
+                sub(b"EDID", b"CondPack\0".to_vec()),
+                sub(b"PKDT", {
+                    let mut v = Vec::new();
+                    v.extend_from_slice(&0u32.to_le_bytes());
+                    v.push(5);
+                    v.push(0);
+                    v.extend_from_slice(&0u16.to_le_bytes());
+                    v.extend_from_slice(&0u32.to_le_bytes());
+                    v
+                }),
+                sub(b"IDLF", vec![0]),
+                sub(b"IDLC", vec![2]),
+                sub(b"IDLT", 0f32.to_le_bytes().to_vec()),
+                sub(b"IDLA", 0x2002u32.to_le_bytes().to_vec()),
+                sub(b"IDLA", 0x00069EF9u32.to_le_bytes().to_vec()),
+            ],
+        )
+        .unwrap();
+        ctx.pack_map.insert(pack.form_id, pack);
+        let pkg = ctx.pack_map.get(&FormId(0x00038EA3)).unwrap();
+
+        let mut vm = fo3_script::ScriptVm::default();
+        let cond_ctx = ConditionContext::default();
+        let paths = resolve_idle_kf_from_pack_filtered(&ctx, pkg, &cond_ctx, &vm);
+        assert_eq!(
+            paths,
+            vec!["meshes\\characters\\_male\\idleanims\\cg00playersection01.kf".to_string()],
+            "ステージ未到達では条件付き Idle が除外されること"
+        );
+
+        vm.quest_stages.insert(FormId(0x3000), 10);
+        let mut cond_ctx2 = ConditionContext::default();
+        cond_ctx2.quest_stages = vm.quest_stages.clone();
+        let paths2 = resolve_idle_kf_from_pack_filtered(&ctx, pkg, &cond_ctx2, &vm);
+        assert_eq!(paths2.len(), 2, "ステージ到達後は条件付き Idle も残ること");
+        assert!(paths2[0].ends_with("cond.kf"));
     }
 }

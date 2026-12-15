@@ -29,5 +29,6 @@ pub use playgroup::process_playgroup_requests;
 pub use teleport::{process_teleport_requests, PlayerTeleport};
 
 pub use package::{
-    collect_package_idle_work, resolve_idle_kf_from_pack, resolve_pack_for_actor,
+    collect_package_idle_work, resolve_idle_kf_from_pack, resolve_idle_kf_from_pack_filtered,
+    resolve_pack_for_actor,
 };

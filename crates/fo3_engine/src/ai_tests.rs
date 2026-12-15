@@ -275,3 +275,55 @@ fn package_idle_work_resolves_kf_and_tracks_applied() {
     assert!(crate::action::collect_package_idle_work(&ai, &ctx).is_empty());
 }
 
+#[test]
+fn schedule_instant_uses_canon_clock_globs() {
+    // Step 14: 監査 A7 の解消検証。スケジュール瞬間は原典 GameClock の
+    // GLOB 実値 (FUN_006e28b0) から作り、曜日は FUN_006e2b60 の
+    // (unsigned)GameDaysPassed % 7、時刻フォールバックは FUN_006e2a90 の
+    // DAT_00db99e8 = 12.0 に一致しなければならない。
+    let mut vm = ScriptVm::default();
+    // Fallout3.esm の実初期値 (Step 13 実測): 月 7 / 日 17 / 12 時 /
+    // GameDaysPassed 5 → 曜日 = 5 % 7 = 5
+    vm.globals.insert("GameMonth".to_string(), 7.0);
+    vm.globals.insert("GameDay".to_string(), 17.0);
+    vm.globals.insert("GameHour".to_string(), 12.0);
+    vm.globals.insert("GameDaysPassed".to_string(), 5.0);
+    let inst = crate::ai::schedule_instant_from_vm(&vm);
+    assert_eq!(inst.month, 7);
+    assert_eq!(inst.day_of_month, 17);
+    assert_eq!(inst.day_of_week, 5);
+    assert_eq!(inst.hour, 12.0);
+    assert_eq!(inst.abs_day, 5);
+
+    // GLOB 不在時: 時刻は 12.0 (旧近似の 8.0 ではない)、曜日は
+    // フォールバック GameDaysPassed 1.0 → 1 % 7 = 1
+    let vm2 = ScriptVm::default();
+    let inst2 = crate::ai::schedule_instant_from_vm(&vm2);
+    assert_eq!(inst2.hour, 12.0);
+    assert_eq!(inst2.day_of_week, 1);
+}
+
+#[test]
+fn dead_actor_stops_package_evaluation() {
+    // Step 14: 死亡伝播。mark_dead されたアクターはパッケージ評価の
+    // 対象から外れ、現在のパッケージ・経路が破棄される。
+    let p = pack(0x1001, "DeadP", vec![
+        sub(b"PKDT", pkdt(5, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+    ]);
+    let ctx = world(vec![p], 0x8000, &[0x1001]);
+    let mut vm = ScriptVm::default();
+    let mut ai = AiManager::new();
+    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x1001)));
+
+    ai.mark_dead(FormId(0x9000));
+    assert!(ai.is_dead(FormId(0x9000)));
+    let state = ai.actors.get(&FormId(0x9000)).unwrap();
+    assert_eq!(state.current_package, None);
+    assert!(state.current_path.is_none());
+
+    // 死亡後は評価してもパッケージが再選択されない。
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), None);
+}
+

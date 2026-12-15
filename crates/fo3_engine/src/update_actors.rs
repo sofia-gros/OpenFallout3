@@ -111,7 +111,11 @@ impl GameState {
         // 両レジストリを同時に消費するため分割借用で受け取る
         let (actors, meshes) = seams.scene.actors_and_meshes_mut();
         for actor in actors.iter_mut() {
-            if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
+            // 死亡したアクターは経路移動しない (AI 側の死亡伝播と対。
+            // アニメーション更新自体は死亡 KF の再生のため継続する)。
+            let actor_dead = self.ai.is_dead(FormId(actor.form_id));
+            if !actor_dead {
+                if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
                 if let Some(path) = &ai_state.current_path {
                     if ai_state.path_target_index < path.points.len() {
                         let target_pos = path.points[ai_state.path_target_index];
@@ -137,6 +141,7 @@ impl GameState {
                     } else {
                         ai_state.current_path = None;
                     }
+                }
                 }
             }
 

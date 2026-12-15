@@ -59,6 +59,15 @@ fn equipped_gun(game: &GameState) -> Option<(WeaponAttack, ProjectileData)> {
 }
 
 /// 死亡した対象の配置側フラグ (一覧とフォーカス中オブジェクト) へ反映する。
+/// あわせて AI 管理への死亡伝播 (`AiManager::mark_dead` でパッケージ
+/// 評価と経路移動を停止) と、スクリプトの OnDeath ブロックへの
+/// イベント発行を行う (Step 14 で接続。従来は配置フラグのみで、
+/// VM 側に用意された OnDeath ディスパッチ `fo3_script::event` へ
+/// 誰もイベントを送っていなかった)。
+/// 参照元: GECK Wiki `Begin OnDeath [KillerRef]`
+/// (`fo3_script::GameEvent::OnDeath` の定義側ドキュメント)。
+/// 本経路の殺害者は常にプレイヤー (本モジュールの攻撃はプレイヤー
+/// 起点のみ) のため killer は PlayerRef を渡す。
 fn reflect_death(game: &mut GameState, ref_id: u32) {
     if let Some(obj) = game
         .interactables
@@ -74,6 +83,11 @@ fn reflect_death(game: &mut GameState, ref_id: u32) {
             *is_dead = true;
         }
     }
+    game.ai.mark_dead(FormId(ref_id));
+    game.dispatcher.push_event(fo3_script::GameEvent::OnDeath {
+        actor: FormId(ref_id),
+        killer: PLAYER_FORM_ID,
+    });
 }
 
 /// 銃器の 1 射撃: 拡散ロール → レイキャスト → 命中解決。

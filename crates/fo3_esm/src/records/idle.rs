@@ -38,8 +38,10 @@ pub struct IdleRecord {
     pub replay_delay_seconds: i16,
     /// フラグ (DATA 末尾バイト)
     pub flags: u8,
-    /// 適用条件 (CTDA, opaque bytes 保持 — 評価器は未実装)
-    pub conditions: Vec<Vec<u8>>,
+    /// 適用条件 (CTDA)。PACK / DIAL と同一の CTDA 形式であり、
+    /// `TargetCondition::parse` で構造化して保持する (Step 14 で
+    /// パッケージ Idle 選択時の条件評価へ接続)。
+    pub conditions: Vec<crate::records::TargetCondition>,
 }
 
 impl IdleRecord {
@@ -100,9 +102,11 @@ impl IdleRecord {
                     // 戦闘スタイル等の参照 (IDLE では未使用のことが多い)
                 }
                 _ => {
-                    // CTDA (適用条件) は opaque に保持
+                    // CTDA (適用条件) は PACK / DIAL と同じパーサで構造化する
                     if sub.type_id.0 == *b"CTDA" {
-                        conditions.push(sub.data.clone());
+                        if let Some(cond) = crate::records::TargetCondition::parse(&sub.data) {
+                            conditions.push(cond);
+                        }
                     }
                 }
             }
@@ -122,5 +126,42 @@ impl IdleRecord {
             flags,
             conditions,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::FourCC;
+
+    fn sub(sig: &[u8; 4], data: Vec<u8>) -> Subrecord {
+        Subrecord { type_id: FourCC(*sig), data }
+    }
+
+    #[test]
+    fn ctda_conditions_parse_into_target_conditions() {
+        // CTDA: operator 3 = AND + >=, 比較値 10.0, 関数 58 = GetStage,
+        // param1 = クエスト FormID (PACK / DIAL と同一レイアウト)
+        let mut ctda = vec![0u8; 28];
+        ctda[0] = 3;
+        ctda[4..8].copy_from_slice(&10.0f32.to_le_bytes());
+        ctda[8..10].copy_from_slice(&58u16.to_le_bytes());
+        ctda[12..16].copy_from_slice(&0x3000u32.to_le_bytes());
+        let rec = IdleRecord::parse(
+            FormId(0x2001),
+            0,
+            &[
+                sub(b"EDID", b"CondIdle\0".to_vec()),
+                sub(b"MODL", b"Characters\\_Male\\IdleAnims\\Cond.kf\0".to_vec()),
+                sub(b"CTDA", ctda),
+            ],
+        )
+        .unwrap();
+        assert_eq!(rec.conditions.len(), 1);
+        let c = &rec.conditions[0];
+        assert_eq!(c.operator, 3);
+        assert_eq!(c.comparison_value, 10.0);
+        assert_eq!(c.function_index, 58);
+        assert_eq!(c.param1, 0x3000);
     }
 }
