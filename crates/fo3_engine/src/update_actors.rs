@@ -108,13 +108,33 @@ impl GameState {
         // 呼ぶと CPU スキニングと GPU バッファ書き込みを一フレームに二重実行する。
         let walk_speed = 60.0; // 簡易的な歩行速度 (units/sec)
 
+        // プレイヤー所有アクター (三人称全身・一人称腕) は、この関数の
+        // 前段で PlayerActor::update が当フレーム分を更新済みである。
+        // ここで再び更新するとプレイヤーだけアニメーション時刻が毎
+        // フレーム 2 倍進み、カメラが読む Camera3rd ノード姿勢の
+        // サンプリング間隔が実効 2dt に広がって、原典の上下動が
+        // エイリアシングして視点が上下に震える (Step 17 スライス3)。
+        // 原典のモデル更新は 1 フレームに 1 回であり (原典の視点は
+        // ポーズ済みノードのワールド位置そのもの: FUN_0077d670)、
+        // プレイヤーも NPC と同じ歩調でなければならない。そのため
+        // プレイヤー所有アクターは経路移動と再更新の対象から外す
+        // (ワールド変換の正本はコントローラ経由の PlayerActor::update)。
+        let player_owned_indices: [Option<usize>; 2] = match &self.player.player_actor {
+            Some(p) => [
+                Some(p.third_person_actor_idx),
+                p.first_person_arms_actor_idx,
+            ],
+            None => [None, None],
+        };
+
         // 両レジストリを同時に消費するため分割借用で受け取る
         let (actors, meshes) = seams.scene.actors_and_meshes_mut();
-        for actor in actors.iter_mut() {
+        for (actor_idx, actor) in actors.iter_mut().enumerate() {
+            let is_player_owned = player_owned_indices.contains(&Some(actor_idx));
             // 死亡したアクターは経路移動しない (AI 側の死亡伝播と対。
             // アニメーション更新自体は死亡 KF の再生のため継続する)。
             let actor_dead = self.ai.is_dead(FormId(actor.form_id));
-            if !actor_dead {
+            if !actor_dead && !is_player_owned {
                 if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
                 if let Some(path) = &ai_state.current_path {
                     if ai_state.path_target_index < path.points.len() {
@@ -145,7 +165,11 @@ impl GameState {
                 }
             }
 
-            actor.update(dt, seams.device, seams.queue, &mut *meshes);
+            // プレイヤー所有アクターは前段で更新済みのため再更新しない
+            // (二重更新の禁止は上記 player_owned_indices のコメント参照)。
+            if !is_player_owned {
+                actor.update(dt, seams.device, seams.queue, &mut *meshes);
+            }
             // KF アニメーション完了時、OnAnimationEnd を 1 回だけ発行する
             // 参照元: `references/openmw/apps/openmw/mwlua/engineevents.hpp:63` (OnAnimationEnded)
             if let Some(ref mut player) = actor.anim_player {
@@ -186,3 +210,7 @@ impl GameState {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "update_actors_tests.rs"]
+mod tests;
