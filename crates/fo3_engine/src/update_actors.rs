@@ -23,6 +23,11 @@ impl GameState {
         input: &FrameInput,
         seams: &mut FrameSeams<'_>,
     ) {
+        // プレイヤーの年齢状態 (SetPCYoung / SetPCToddler / AgeRace /
+        // SetScale) の適用。スクリプトが前フレームまでに記録した要求を
+        // アクター更新の前に消化する (シーム S17-3、player_age 参照)。
+        self.apply_player_age_requests(seams);
+
         // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
         // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従
         for (_form_id, animator) in self.animators.iter_mut() {

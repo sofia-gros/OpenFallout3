@@ -79,6 +79,28 @@ impl LocomotionState {
             Self::SneakRight => "meshes\\characters\\_male\\sneakmtright.kf",
         }
     }
+
+    /// 幼児 (SetPCToddler) 状態で対応する実機 KF ファイルの相対パスを返す。
+    ///
+    /// 原典は IsToddler の間、歩行系アニメーションの探索先が幼児用
+    /// セットへ切り替わる (参照: STEP17-REPORT §1.2 のパス切替仕様)。
+    /// 出荷データ (Fallout - Meshes.bsa 実測) で幼児用 KF が存在するのは
+    /// 一人称ツリー `characters\_1stperson\locomotion\toddler\` の
+    /// 歩行・走行系 8 件のみで、待機・旋回・ジャンプ・スニーク系には
+    /// 対応ファイルが存在しないため None を返す。
+    pub fn kf_relative_path_toddler(&self) -> Option<&'static str> {
+        Some(match self {
+            Self::WalkForward => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtforward_toddler.kf",
+            Self::RunForward => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtfastforward_toddler.kf",
+            Self::WalkBackward => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtbackward_toddler.kf",
+            Self::RunBackward => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtfastbackward_toddler.kf",
+            Self::WalkLeft => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtleft_toddler.kf",
+            Self::RunLeft => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtfastleft_toddler.kf",
+            Self::WalkRight => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtright_toddler.kf",
+            Self::RunRight => "meshes\\characters\\_1stperson\\locomotion\\toddler\\mtfastright_toddler.kf",
+            _ => return None,
+        })
+    }
 }
 
 /// 実機 KF アニメーションを駆動するロコモーションステートマシン
@@ -92,6 +114,9 @@ pub struct LocomotionStateMachine {
     pub players: HashMap<LocomotionState, (AnimationPlayer, Arc<NifFile>)>,
     /// 前回のステート（遷移検出用）
     pub prev_state: LocomotionState,
+    /// 幼児状態 (SetPCToddler の適用値)。KF パスの解決先が幼児用
+    /// セットへ切り替わる (kf_relative_path_toddler 参照)。
+    pub toddler: bool,
 }
 
 impl LocomotionStateMachine {
@@ -136,6 +161,23 @@ impl LocomotionStateMachine {
             state_elapsed: 0.0,
             players,
             prev_state: LocomotionState::Idle,
+            toddler: false,
+        }
+    }
+
+    /// 幼児状態を設定する。値が変わった場合はアニメーションを
+    /// リセットする (原典の SetPCToddler セッター FUN_0076e040 は
+    /// フラグ変更時にアニメーションリセット FUN_0070abd0 を伴う)。
+    pub fn set_toddler(&mut self, toddler: bool) {
+        if self.toddler == toddler {
+            return;
+        }
+        self.toddler = toddler;
+        self.current_state = LocomotionState::Idle;
+        self.prev_state = LocomotionState::Idle;
+        self.state_elapsed = 0.0;
+        for (player, _) in self.players.values_mut() {
+            player.seek(0.0);
         }
     }
 

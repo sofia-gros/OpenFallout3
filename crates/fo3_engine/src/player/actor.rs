@@ -48,6 +48,27 @@ pub struct PlayerActor {
     /// 直近フレームの三人称モデル Camera3rd ノードのポーズ済み
     /// ワールド変換。
     pub posed_camera_third: Option<CameraNodePose>,
+    /// アクターのワールド変換スケール (SetScale 適用値、既定 1.0)。
+    /// 原典ではスクリプトの SetScale がアクターのスケールになり、
+    /// モデルのワールド変換と GetScale (FUN_004e6d80) に反映される。
+    pub scale: f32,
+    /// Camera1st ノードのバインドポーズ・ワールド Z (スケール適用前)。
+    /// cameraHeight は原典ではノードのワールド Z そのもの
+    /// (FUN_0076f560) で、ルートスケールを含むため、実効の
+    /// camera_height はこの値 × scale で導出する。
+    pub camera_bind_height: f32,
+    /// 若年フラグ (SetPCYoung)。true の間、実効種族は基本種族の
+    /// 年少リンク (RACE の YNAM) 先になる。
+    pub young: bool,
+    /// 幼児フラグ (SetPCToddler)。原典のセッター FUN_0076e040 は
+    /// 変更時にアニメーションリセットを伴う。
+    pub toddler: bool,
+    /// 基本種族 (プレイヤー NPC 0x00000007 の RACE から初期化される)。
+    pub base_race: Option<fo3_esm::FormId>,
+    /// 実効種族 (young / AgeRace 適用後の現在のモデル種族)。
+    pub effective_race: Option<fo3_esm::FormId>,
+    /// 現在の三人称モデルを構成するパーツ NIF パス一覧 (組立時に記録)。
+    pub model_part_paths: Vec<String>,
 }
 
 impl PlayerActor {
@@ -75,6 +96,41 @@ impl PlayerActor {
             camera_height: F_1ST_PERSON_CAMERA_HEIGHT,
             posed_camera_first: None,
             posed_camera_third: None,
+            scale: 1.0,
+            camera_bind_height: F_1ST_PERSON_CAMERA_HEIGHT,
+            young: false,
+            toddler: false,
+            base_race: None,
+            effective_race: None,
+            model_part_paths: Vec::new(),
+        }
+    }
+
+    /// アクターのスケールを設定し、実効カメラ高を再導出する。
+    ///
+    /// 原典の cameraHeight はロード済みモデルの Camera1st ノードの
+    /// ワールド Z (FUN_0076f560) で、アクタールートのスケールを含む。
+    /// よって目線の高さは バインド Z × scale になる (CG01 の幼児区間:
+    /// 118.0 × 0.4 = 47.2)。
+    pub fn set_scale(&mut self, scale: f32) {
+        self.scale = scale;
+        self.camera_height = self.camera_bind_height * scale;
+    }
+
+    /// このアクターの全メッシュを不可視化して引退させる。
+    ///
+    /// モデル差し替え (年齢状態の変更) で旧アクターをシーンに残す際に
+    /// 使う。シーン側に cell_id を持たないアクターの除去 API が無いため、
+    /// 旧アクターは不可視のまま残る (player_age の台帳コメント参照)。
+    pub fn retire(&self, meshes: &mut [RenderMesh]) {
+        for &idx in self
+            .third_person_mesh_indices
+            .iter()
+            .chain(self.first_person_mesh_indices.iter())
+        {
+            if idx < meshes.len() {
+                meshes[idx].is_visible = false;
+            }
         }
     }
 
@@ -194,7 +250,7 @@ impl PlayerActor {
         let world_transform = NiTransform {
             rotation: glam::Mat3::from_quat(world_rot),
             translation: self.position,
-            scale: 1.0,
+            scale: self.scale,
         };
 
         // 三人称アクターの更新
@@ -251,7 +307,7 @@ impl PlayerActor {
                 let root = NiTransform {
                     rotation: glam::Mat3::from_quat(world_rot),
                     translation: self.position,
-                    scale: 1.0,
+                    scale: self.scale,
                 };
                 self.posed_camera_first = camera_node_pose(
                     &arm_actor.skeleton_nif,

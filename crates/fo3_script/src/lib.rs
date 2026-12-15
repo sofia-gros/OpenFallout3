@@ -30,7 +30,7 @@ pub use conditions::{
 pub use event::{EventDispatcher, GameEvent, ScriptInstanceContext};
 pub use opcodes::opcodes as opcode_constants;
 pub use quest::QuestManager;
-pub use vm::{ScriptError, ScriptVm};
+pub use vm::{PlayerAgeRequest, ScriptError, ScriptVm};
 
 pub mod ast_vm;
 pub mod functions;

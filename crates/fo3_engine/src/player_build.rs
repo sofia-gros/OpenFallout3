@@ -41,17 +41,14 @@ pub fn build_player_actor(
     spawn_pos: Vec3,
     spawn_yaw: f32,
 ) -> Option<PlayerActor> {
-    let skel_path = "meshes\\characters\\_male\\skeleton.nif";
-    let skeleton_nif = nif_cache.get_or_load(skel_path, vfs).ok()?;
-
-    // 1. 三人称全身モデルのパーツ群 (Fallout 3 実機アセット)
-    let candidate_parts = [
+    // 既定 (成人男性) のパーツ群で組み立てる。頭部剛体パーツは
+    // RACE (Caucasian 男) の部位リスト実測の実ファイル名。旧指定の
+    // eyelright.nif 等は BSA 内に存在せず、目・歯・舌が無言で
+    // 欠落していた (Step 18 目が真っ黒問題の原因)。
+    let default_parts: Vec<String> = [
         "meshes\\armor\\vaultsuit\\m\\outfit.nif",
         "meshes\\characters\\head\\headhuman.nif",
         "meshes\\characters\\hair\\hairwastelandm.nif",
-        // 頭部剛体パーツは RACE (Caucasian 男) の部位リスト実測の実ファイル名。
-        // 旧指定の eyelright.nif 等は BSA 内に存在せず、目・歯・舌が
-        // 無言で欠落していた (Step 18 目が真っ黒問題の原因)。
         "meshes\\characters\\head\\eyerighthuman.nif",
         "meshes\\characters\\head\\eyelefthuman.nif",
         "meshes\\characters\\head\\mouthhuman.nif",
@@ -60,11 +57,54 @@ pub fn build_player_actor(
         "meshes\\characters\\head\\tonguehuman.nif",
         "meshes\\characters\\_male\\righthand.nif",
         "meshes\\characters\\_male\\lefthand.nif",
-    ];
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    build_player_actor_with_parts(
+        device,
+        queue,
+        context,
+        vfs,
+        nif_cache,
+        texture_cache,
+        scene,
+        spawn_pos,
+        spawn_yaw,
+        &default_parts,
+    )
+}
+
+/// 三人称パーツ群を指定してプレイヤーアクターを組み立てる。
+///
+/// 年齢状態の変更 (SetPCYoung / AgeRace) で種族が切り替わる際、
+/// 消費側 (player_age) が種族レコードから解決したパーツ群を渡して
+/// モデルを組み立て直す。スケルトンは出荷データに人型が
+/// `characters\_male\skeleton.nif` のみであるため種族に依らない
+/// (Fallout - Meshes.bsa 実測)。
+pub fn build_player_actor_with_parts(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    context: &fo3_render::RenderContext,
+    vfs: &mut VfsManager,
+    nif_cache: &mut fo3_render::NifCache,
+    texture_cache: &mut HashMap<String, fo3_render::GpuTexture>,
+    scene: &mut dyn RendererBackend,
+    spawn_pos: Vec3,
+    spawn_yaw: f32,
+    third_person_part_paths: &[String],
+) -> Option<PlayerActor> {
+    let skel_path = "meshes\\characters\\_male\\skeleton.nif";
+    let skeleton_nif = nif_cache.get_or_load(skel_path, vfs).ok()?;
+
+    // 1. 三人称全身モデルのパーツ群 (読めたものだけを採用し、
+    // 採用したパスを PlayerActor.model_part_paths に記録する)
     let mut third_person_parts = Vec::new();
-    for part_path in candidate_parts {
+    let mut loaded_part_paths = Vec::new();
+    for part_path in third_person_part_paths {
         if let Ok(nif) = nif_cache.get_or_load(part_path, vfs) {
             third_person_parts.push(nif);
+            loaded_part_paths.push(part_path.clone());
         }
     }
 
@@ -223,8 +263,12 @@ pub fn build_player_actor(
         first_person_mesh_indices,
     );
     if let Some(height) = fp_camera_height {
-        player.camera_height = height;
+        // バインド Z を保持し、実効カメラ高は scale との積で導出する
+        // (組立直後は scale = 1.0 のためバインド Z そのもの)。
+        player.camera_bind_height = height;
+        player.camera_height = height * player.scale;
     }
+    player.model_part_paths = loaded_part_paths;
 
     // デフォルトの一人称可視性を適用
     player.apply_mesh_visibility(scene.meshes_mut());

@@ -106,6 +106,23 @@ pub struct VmLockData {
 }
 
 /// スクリプト実行コンテキストおよび永続化ステートマシン。
+/// プレイヤーの年齢状態変更リクエスト (SetPCYoung / SetPCToddler / AgeRace)。
+///
+/// 原典の各ハンドラはプレイヤーシングルトンへ即時に作用する
+/// (SetPCYoung: FUN_0052f5a0、SetPCToddler: FUN_0052f600、
+/// AgeRace 本体: FUN_0052f3b0)。本ポートでは VM が要求を記録し、
+/// エンジン側の消費者 (fo3_engine::player_age) がフレーム更新で適用する
+/// 既存のリクエストキュー方式 (script_package_requests 等) に揃える。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayerAgeRequest {
+    /// SetPCYoung (引数 != 0 で true): 若年フラグの設定
+    SetYoung(bool),
+    /// SetPCToddler (引数 != 0 で true): 幼児フラグの設定
+    SetToddler(bool),
+    /// AgeRace (引数 = 段数。正で年長方向、負で年少方向へ種族連鎖を辿る)
+    AgeRace(i32),
+}
+
 pub struct ScriptVm {
     /// グローバル変数 (`GLOB`) マップ (EDID -> f32)
     pub globals: HashMap<String, f32>,
@@ -167,6 +184,9 @@ pub struct ScriptVm {
     pub say_queue: Vec<(Option<FormId>, String)>,
     /// スクリプトパッケージ追加リクエストキュー: (Subject FormID, Package EDID)
     pub script_package_requests: Vec<(Option<FormId>, String)>,
+    /// プレイヤー年齢状態変更リクエストキュー (SetPCYoung / SetPCToddler / AgeRace)。
+    /// エンジン側の消費者が毎フレーム drain して適用する。
+    pub player_age_requests: Vec<PlayerAgeRequest>,
     /// AIパッケージ再評価リクエストキュー: (Subject FormID)
     pub evaluate_package_requests: Vec<Option<FormId>>,
     /// プレイヤーの性別 (true: Female, false: Male)
@@ -224,6 +244,7 @@ impl Default for ScriptVm {
             last_button_pressed: std::cell::Cell::new(None),
             active_imods: Vec::new(),
             sound_queue: Vec::new(),
+            player_age_requests: Vec::new(),
             chargen_events: Vec::new(),
             teleport_requests: Vec::new(),
             chargen_menu_active: false,
@@ -772,8 +793,43 @@ impl ScriptVm {
                     println!("[Script] SetInCharGen: {} (in_chargen={})", parts[1], flag);
                 }
             }
-            "setpcyoung" | "agerace" | "player.agerace" => {
-                println!("[Script] Player Age/Young 変更要求: {:?}", parts);
+            "setpcyoung" | "player.setpcyoung" => {
+                // 原典ハンドラ FUN_0052f5a0: 整数引数 != 0 を若年フラグとして
+                // プレイヤーへ設定する。本ポートは要求として記録し、
+                // エンジン側の消費者が適用する。
+                let on = parts
+                    .get(1)
+                    .and_then(|p| p.parse::<f32>().ok())
+                    .unwrap_or(0.0)
+                    != 0.0;
+                self.player_age_requests.push(PlayerAgeRequest::SetYoung(on));
+                println!("[Script] SetPCYoung: {} (要求を記録)", on);
+            }
+            "setpctoddler" | "player.setpctoddler" => {
+                // 原典ハンドラ FUN_0052f600: 整数引数 != 0 を幼児フラグとして
+                // プレイヤーへ設定する (セッター FUN_0076e040 は変更時に
+                // アニメーションリセットを伴う)。適用はエンジン側の消費者。
+                let on = parts
+                    .get(1)
+                    .and_then(|p| p.parse::<f32>().ok())
+                    .unwrap_or(0.0)
+                    != 0.0;
+                self.player_age_requests
+                    .push(PlayerAgeRequest::SetToddler(on));
+                println!("[Script] SetPCToddler: {} (要求を記録)", on);
+            }
+            "agerace" | "player.agerace" => {
+                // 原典ハンドラの本体 FUN_0052f3b0: 種族フォームの年齢連鎖
+                // (年長/ 年少リンク) を引数の段数だけ辿り、終端でクランプ
+                // してから種族を設定しアクターをリフレッシュする。
+                // 連鎖の走査はエンジン側の消費者が種族レコードで行う。
+                let steps = parts
+                    .get(1)
+                    .and_then(|p| p.parse::<f32>().ok())
+                    .unwrap_or(0.0) as i32;
+                self.player_age_requests
+                    .push(PlayerAgeRequest::AgeRace(steps));
+                println!("[Script] AgeRace: {} (要求を記録)", steps);
             }
             "additem" | "player.additem" => {
                 if parts.len() >= 3 {
