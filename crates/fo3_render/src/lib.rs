@@ -35,6 +35,7 @@ pub mod sequence;
 pub mod shadow_scene;
 pub mod skinning;
 pub mod texture;
+pub mod tri;
 pub mod ui;
 pub mod ui_xml;
 pub mod vertex;
@@ -74,6 +75,7 @@ pub use image_space_manager::{
     StrengthEffectParams, SwappableHeader,
 };
 pub use lip::{LipFrame, LipSync, LIP_FPS};
+pub use tri::{evaluate_tri_positions, parse_tri_model, FaceMorphWeights, TriModel};
 pub use lod::DlodSettings;
 pub use post::{ImageSpaceState, PostChain, PostParams};
 pub use mesh::GpuMesh;
