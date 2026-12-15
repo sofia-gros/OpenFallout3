@@ -82,29 +82,80 @@ impl GameState {
 
     /// クイックセーブ用のプレイヤー配置をランタイム状態から組み立てる。
     /// 各項目の出所: 位置はキャラクタコントローラの足元座標 (実在)、
-    /// 親セルは現在セルの formID (実在)、グリッドは現在セルの XCLC
-    /// (実在。屋内セルでは XCLC が無いため 0 で、原典でもグリッドは
-    /// 屋外でのみ意味を持つ)。ワールドスペースの formID はランタイムの
-    /// どこにも保持されていないため 0 (シーム: 屋内セルでは原典でも
-    /// 0 になるが、屋外でも現在は追跡の接続が無く 0 固定)。
+    /// 親セルは現在セルの formID (実在)。ワールドスペースとグリッドは
+    /// 屋外ではライブ追跡が正本になる: 現在セルは屋外ストリーミング
+    /// 中は更新されない (グリッドロードでは主セルがプレイヤー位置と
+    /// 一致しないため、`streaming` のマージ規則参照) ので、屋外では
+    /// 入口セルのまま古くなり得る。そこで屋外 (ストリーマー稼働中)
+    /// では [`Self::live_worldspace`] で所属ワールドスペースの全体
+    /// 空間 formID とプレイヤーの実グリッドを引き、室内では従来どおり
+    /// ワールドスペース 0・グリッドは現在セルの XCLC (屋内セルでは
+    /// XCLC が無いため 0 で、原典でもグリッドは屋外でのみ意味を持つ)
+    /// を書く。
     pub fn player_placement(&self) -> save::PlayerPlacement {
         let feet = self.player.character_controller.feet_position();
-        let (parent_cell, grid_x, grid_y) = match self.current_cell.as_ref() {
+        let (parent_cell, cell_grid) = match self.current_cell.as_ref() {
             Some(cell) => {
                 // XCLC は i32 (負のグリッド座標あり)。u32 へはビット
                 // パターンを保ったまま移す。
                 let (gx, gy) = cell.grid.unwrap_or((0, 0));
-                (cell.form_id.0, gx as u32, gy as u32)
+                (cell.form_id.0, (gx as u32, gy as u32))
             }
-            None => (0, 0, 0),
+            None => (0, (0, 0)),
+        };
+        let (worldspace, grid_x, grid_y) = match self.live_worldspace(feet) {
+            Some((world, (gx, gy))) => (world, gx as u32, gy as u32),
+            None => (0, cell_grid.0, cell_grid.1),
         };
         save::PlayerPlacement {
             position: [feet.x, feet.y, feet.z],
             parent_cell,
-            worldspace: 0,
+            worldspace,
             grid_x,
             grid_y,
         }
+    }
+
+    /// ライブ状態からプレイヤーの所属ワールドスペース (全体空間
+    /// formID) と実グリッドを引く。屋外でのみ意味を持ち、室内
+    /// (ストリーマー無し) では `None`。
+    ///
+    /// 所属はストリーマーの登録セルをセル索引で解決して得る。
+    /// ストリーマーは対象ワールドスペース専用に作り直されるため、
+    /// 登録セルは全て同一ワールドスペースに属し、最初に屋外として
+    /// 解決できたセルの所属がそのまま答えになる。候補の順序は
+    /// プレイヤーのグリッドの登録セル → 他グリッドの登録セル →
+    /// 現在セル (遷移直後で登録がまだ無い場合の予備)。グリッドは
+    /// ストリーマーの追跡値を使い、未確定なら足元座標から計算する。
+    fn live_worldspace(&self, feet: glam::Vec3) -> Option<(u32, (i32, i32))> {
+        let streamer = self.streamer.as_ref()?;
+        let grid = streamer
+            .current_grid
+            .unwrap_or_else(|| crate::streamer::WorldStreamer::calculate_grid(feet));
+        let mut candidates: Vec<u32> = Vec::new();
+        if let Some(cells) = streamer.loaded_cells_by_grid.get(&grid) {
+            candidates.extend(cells.iter().copied());
+        }
+        for (g, cells) in &streamer.loaded_cells_by_grid {
+            if *g != grid {
+                candidates.extend(cells.iter().copied());
+            }
+        }
+        if let Some(cell) = &self.current_cell {
+            candidates.push(cell.form_id.0);
+        }
+        for id in candidates {
+            if let Some(entry) = loader::resolve_cell(&self.master_context, FormId(id)) {
+                if let CellIndexKind::Exterior {
+                    worldspace: Some(world),
+                    ..
+                } = &entry.kind
+                {
+                    return Some((world.0, grid));
+                }
+            }
+        }
+        None
     }
 
     /// クイックセーブ: 現在の `ScriptVm` 状態とプレイヤー配置を
@@ -177,8 +228,19 @@ impl GameState {
     /// `loader::resolve_worldspace`) で行う。室内セルはセル単体
     /// (近傍込みの `GameTarget::Cell`)、屋外セルは所属ワールド
     /// スペースとグリッド (`GameTarget::World`) が対象になる。
-    /// グリッドは索引側の所属を優先し、無い場合のみ配置に保存
-    /// された値 (u32 のビットパターンのまま保持された i32) を使う。
+    ///
+    /// 優先順位: 配置のワールドスペース欄が非 0 なら、それを直接
+    /// 解決するのが第一経路。保存側 (`player_placement`) は屋外で
+    /// ライブ追跡から実ワールドスペースと実グリッドを書く一方、
+    /// 親セル欄は現在セル (屋外では入口セルのまま古くなり得る)
+    /// 由来のため、両者が食い違う場合はワールドスペース欄が
+    /// プレイヤーの実所属を表す。グリッドはこの経路では保存値を
+    /// 使う (保存側が実グリッドを書いているため)。ワールド
+    /// スペース欄が 0 の記録 (室内セーブと、是正前の旧形式) は
+    /// 従来どおり親セルを索引で引くフォールバックへ進み、グリッド
+    /// は索引側の所属を優先し、無い場合のみ保存値 (u32 のビット
+    /// パターンのまま保持された i32) を使う。
+    ///
     /// レコードの出自プラグインがセル本体ローダの到達範囲外の
     /// 場合は `None` (シーム S19-1: セル本体の読み込みは
     /// `Fallout3.esm` 単独対象)。
@@ -190,6 +252,15 @@ impl GameState {
             loader::plugin_file_of(&order, origin) == Some(CELL_BODY_PLUGIN_FILE)
         };
         let saved_grid = (placement.grid_x as i32, placement.grid_y as i32);
+        if placement.worldspace != 0 {
+            if let Some(world) =
+                loader::resolve_worldspace(&self.master_context, FormId(placement.worldspace))
+            {
+                if reachable(world.form_id) {
+                    return Some(GameTarget::World(world.edid.clone(), Some(saved_grid)));
+                }
+            }
+        }
         if placement.parent_cell != 0 {
             if let Some(entry) =
                 loader::resolve_cell(&self.master_context, FormId(placement.parent_cell))
@@ -214,15 +285,6 @@ impl GameState {
                             }
                         }
                     }
-                }
-            }
-        }
-        if placement.worldspace != 0 {
-            if let Some(world) =
-                loader::resolve_worldspace(&self.master_context, FormId(placement.worldspace))
-            {
-                if reachable(world.form_id) {
-                    return Some(GameTarget::World(world.edid.clone(), Some(saved_grid)));
                 }
             }
         }
