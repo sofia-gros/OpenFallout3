@@ -227,6 +227,66 @@ pub enum AcreBaseResolution {
     Missing,
 }
 
+/// ファイル空間の参照 FormID を全体空間へ変換する (失敗時は原値)。
+fn gz_ref(order: &LoadOrder, owner: usize, id: FormId) -> FormId {
+    order.globalize(owner, id).unwrap_or(id)
+}
+
+/// `Option` 版の [`gz_ref`]。
+fn gz_ref_opt(order: &LoadOrder, owner: usize, id: &mut Option<FormId>) {
+    if let Some(v) = id {
+        *v = gz_ref(order, owner, *v);
+    }
+}
+
+/// INFO レコード内部の FormID 参照群を全体空間へ変換する (S13-9)。
+///
+/// CTDA は FormID 型の reference だけを変換し、関数依存の u32
+/// スロット param1 / param2 は対象外とする (S13-10)。
+fn globalize_info_refs(order: &LoadOrder, owner: usize, info: &mut InfoRecord) {
+    gz_ref_opt(order, owner, &mut info.topic_id);
+    gz_ref_opt(order, owner, &mut info.quest_id);
+    gz_ref_opt(order, owner, &mut info.speaker_npc);
+    gz_ref_opt(order, owner, &mut info.check_ref);
+    for id in &mut info.choices {
+        *id = gz_ref(order, owner, *id);
+    }
+    for id in &mut info.forced_choices {
+        *id = gz_ref(order, owner, *id);
+    }
+    gz_ref_opt(order, owner, &mut info.added_topic);
+    gz_ref_opt(order, owner, &mut info.speaker_idle);
+    gz_ref_opt(order, owner, &mut info.listener_idle);
+    gz_ref_opt(order, owner, &mut info.sound_override);
+    for script in [&mut info.begin_script, &mut info.end_script] {
+        if let Some(script) = script {
+            for id in &mut script.ref_objects {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+    }
+    for cond in &mut info.conditions {
+        cond.reference = gz_ref(order, owner, cond.reference);
+    }
+}
+
+/// DIAL レコード内部の FormID 参照群と自 FormID を全体空間へ変換する
+/// (S13-9)。
+///
+/// 自 FormID は topic_map の値側にしか無く、消費側 (master_topics の
+/// キー構築や、全体化済み PACK セクション topic との照合) が全体
+/// 空間で引くため、ここで揃える。
+fn globalize_dial_refs(order: &LoadOrder, owner: usize, dial: &mut DialRecord) {
+    dial.form_id = gz_ref(order, owner, dial.form_id);
+    for id in &mut dial.quests {
+        *id = gz_ref(order, owner, *id);
+    }
+    for id in &mut dial.info_ids {
+        *id = gz_ref(order, owner, *id);
+    }
+    gz_ref_opt(order, owner, &mut dial.script_id);
+}
+
 impl EsmMasterContext {
     /// 新しい空のマスターコンテキストを生成する。
     pub fn new() -> Self {
@@ -421,10 +481,13 @@ impl EsmMasterContext {
     /// で全体空間へ変換しながら取り込む。後続プラグインの同 FormID
     /// レコードが先行分を上書きする (本体の override 意味論)。
     ///
-    /// 注意: レコード内部に格納された参照 FormID は、元のプラグインの
-    /// ローカル空間のまま保持される。参照解決は参照元プラグインを
-    /// 引数に [`LoadOrder::globalize`] を通すこと (フィールド単位の
-    /// 一括変換は後続フェーズの課題として明示する)。
+    /// 注意: レコード内部に格納された参照 FormID のうち、FormID 型と
+    /// 静的に定まるものは [`Self::globalize_package_refs`] /
+    /// [`Self::globalize_record_refs`] (および topic_map の merge_part
+    /// 内変換) で全体空間へ揃える。それ以外 (CTDA の param1 / param2
+    /// 等、意味が文脈依存のスロット) は元のプラグインのローカル空間
+    /// のまま保持されるため、参照解決は参照元プラグインを引数に
+    /// [`LoadOrder::globalize`] を通すこと。
     pub fn load_from_load_order(order: &LoadOrder) -> io::Result<Self> {
         // 各プラグインのパースは自ファイルだけを入力とし互いに独立な
         // ため、プラグイン単位で並行化する (Step 15)。マージは従来
@@ -455,6 +518,7 @@ impl EsmMasterContext {
             ctx.merge_part(part?, order, idx);
         }
         ctx.globalize_package_refs(order);
+        ctx.globalize_record_refs(order);
         ctx.rebuild_indexes();
         Ok(ctx)
     }
@@ -521,6 +585,52 @@ impl EsmMasterContext {
             for id in &mut npc.ai_packages {
                 *id = gz(order, owner, *id);
             }
+        }
+    }
+
+    /// レコード内部参照 (FormID 型フィールド) を全体空間へ変換する
+    /// (S13-9)。
+    ///
+    /// マップのキーは全体空間だが、レコード内部の参照は保持プラグイン
+    /// のファイル空間のまま残っていた。消費側は全体空間のキーで引く
+    /// ため、DLC レコードの内部参照は軒並み解決できなかった (実害:
+    /// DLC01Quest01SCRIPT の ShowMessage が MESG 0x020009A8 を引けず、
+    /// 不可視のモーダルが MenuMode ゲートを保持し続けて CG00 の会話
+    /// ポーリングが starvation した。STEP13-CONV-HANDOFF-REPORT 参照)。
+    /// ここでは型として FormID と静的に定まるフィールドだけを一括
+    /// 変換する。対象は実データで解決率の改善を実測したクラス:
+    /// SCPT の ref_objects、QUST の script_form_id、INFO のリンク
+    /// フィールド群と埋め込みスクリプト (DialogueScript) の
+    /// ref_objects、CTDA の reference フィールド。
+    ///
+    /// CTDA の param1 / param2 は関数ごとに FormID とは限らない (AV
+    /// インデックス等の整数も入る) ため変換しない。関数表に基づく
+    /// 変換は S13-10 として別途登録する (globalize_package_refs の
+    /// CTDA 判断と同一)。
+    ///
+    /// topic_map は EDID キーで、所有プラグインがマージ後のキーから
+    /// 復元できないため、DIAL / INFO の変換は merge_part 側
+    /// (プラグイン位置が判明している場所) で行う。
+    fn globalize_record_refs(&mut self, order: &LoadOrder) {
+        for (key, script) in self.script_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for id in &mut script.ref_objects {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+        for (key, quest) in self.quest_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut quest.script_form_id);
+        }
+        for (key, info) in self.info_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            globalize_info_refs(order, owner, info);
         }
     }
 
@@ -672,7 +782,14 @@ impl EsmMasterContext {
         self.cell_index.absorb_local(&part.cell_scan, order, plugin);
         // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
         // (本体でも INFO の提示順はファイル順であるため)。
-        for (edid, (dial, infos)) in part.topic_map {
+        // topic_map は所有プラグインがキーから復元できないため、DIAL /
+        // INFO の内部参照はプラグイン位置が分かるここで全体化する
+        // (S13-9、globalize_record_refs と対をなす)。
+        for (edid, (mut dial, mut infos)) in part.topic_map {
+            globalize_dial_refs(order, plugin, &mut dial);
+            for info in &mut infos {
+                globalize_info_refs(order, plugin, info);
+            }
             match self.topic_map.entry(edid) {
                 std::collections::hash_map::Entry::Occupied(mut e) => {
                     let cur = e.get_mut();
@@ -900,6 +1017,71 @@ mod tests {
         assert_eq!(ctx.light_map[&FormId(0x0000_0100)].radius, 99);
         // DLC 自身のレコードは全体キー 0x01000200 で引ける。
         assert_eq!(ctx.light_map[&FormId(0x0100_0200)].radius, 55);
+    }
+
+    /// SCPT レコード 1 件 (EDID + SCHR + SCRO 列) 。
+    fn scpt(form_id: u32, edid: &str, refs: &[u32]) -> Vec<u8> {
+        let mut body = Vec::new();
+        let mut name = edid.as_bytes().to_vec();
+        name.push(0);
+        body.extend_from_slice(&subrecord(b"EDID", &name));
+        let mut schr = Vec::with_capacity(20);
+        schr.extend_from_slice(&0u32.to_le_bytes());
+        schr.extend_from_slice(&(refs.len() as u32).to_le_bytes());
+        schr.extend_from_slice(&0u32.to_le_bytes());
+        schr.extend_from_slice(&0u32.to_le_bytes());
+        schr.extend_from_slice(&0u16.to_le_bytes());
+        schr.extend_from_slice(&0u16.to_le_bytes());
+        body.extend_from_slice(&subrecord(b"SCHR", &schr));
+        for r in refs {
+            body.extend_from_slice(&subrecord(b"SCRO", &r.to_le_bytes()));
+        }
+
+        let mut v = Vec::new();
+        v.extend_from_slice(b"SCPT");
+        v.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&form_id.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&15u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&body);
+        v
+    }
+
+    #[test]
+    fn test_load_order_globalizes_script_ref_objects() {
+        // S13-9: 3 プラグイン構成で、末尾プラグイン (位置 2) の SCPT
+        // ref_objects が全体空間へ変換されること。ファイル空間では
+        // 自ファイル参照は最上位バイト 1 (MAST 件数 = 自分) で書かれる
+        // ため、変換が無いと MESG 等を全体キーで引けない。
+        // write_temp は固定名の共有ディレクトリを使うため、他テストと
+        // 競合しない専用ファイル名にする。
+        let base_path = write_temp("S139Base.esm", &tes4(&[]));
+        let mid_path = write_temp("S139Mid.esm", &tes4(&["S139Base.esm"]));
+        let mut dlc = tes4(&["S139Base.esm"]);
+        dlc.extend_from_slice(&top_group(
+            b"SCPT",
+            &[scpt(0x0100_0800, "DlcScript", &[0x0100_09A8, 0x0000_0777])],
+        ));
+        let dlc_path = write_temp("S139Dlc.esm", &dlc);
+
+        let order = LoadOrder::new(vec![
+            info("S139Base.esm", &base_path, &[]),
+            info("S139Mid.esm", &mid_path, &["S139Base.esm"]),
+            info("S139Dlc.esm", &dlc_path, &["S139Base.esm"]),
+        ])
+        .unwrap();
+        let ctx = EsmMasterContext::load_from_load_order(&order).unwrap();
+
+        // スクリプト本体は全体キー 0x02000800 で引ける。
+        let script = &ctx.script_map[&FormId(0x0200_0800)];
+        // 自ファイル参照 0x010009A8 は全体空間の 0x020009A8 へ。
+        // マスター (Base) 参照 0x00000777 はそのまま。
+        assert_eq!(
+            script.ref_objects,
+            vec![FormId(0x0200_09A8), FormId(0x0000_0777)]
+        );
     }
 }
 
