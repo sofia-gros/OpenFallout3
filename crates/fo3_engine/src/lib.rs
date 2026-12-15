@@ -44,6 +44,7 @@ pub mod streaming;
 pub mod types;
 pub mod ui;
 pub mod update;
+pub mod update_scripts;
 mod update_actors;
 #[cfg(test)]
 mod ai_tests;

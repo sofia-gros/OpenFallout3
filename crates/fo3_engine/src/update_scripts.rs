@@ -1,0 +1,98 @@
+//! 毎フレームのスクリプト駆動 (`GameState::update_scripts`)。
+//!
+//! `GameState::update` のスクリプト節 (時計進行・保留イベント消化・
+//! モード別ディスパッチ) を切り出したもの。本番ループと回帰テストが
+//! 同じ経路を通るよう、独立メソッドとして公開する。
+//!
+//! # メニュー一時停止 (原典の MenuMode 契約)
+//!
+//! 原典ではモーダルなメニューが開いている間、メインループは
+//! GameMode ブロックを実行せず MenuMode ブロックだけを実行し、
+//! ゲーム時計も進めない。キャラメイク系のゲートはこの一時停止を
+//! 前提に組まれている (実データ: SCPT 0x0003A17C `CG00SCRIPT`):
+//!
+//! - 性別選択: ステージ 18 のタイマー満了で `setstage CG00 20 /
+//!   set chooseSex to 1 / ShowMessage CG00ChooseSexMessage`。
+//!   ステージ 20→22 自体はタイマー駆動のため、メッセージ表示中に
+//!   GameMode が走り続けると選択前にステージが進んでしまう。
+//!   メッセージが開いている間はタイマーが満了せず、
+//!   `GetButtonPressed` のポーリングだけが意味を持つ。
+//! - 名前入力 (`GetPlayerName`) とキャラメイク (`ShowRaceMenu`) も
+//!   同じ契約で、メニューが閉じるまで後段ステージへ進まない。
+//!   `ShowRaceMenu` 中の進行は MenuMode ブロック
+//!   (`if getstage CG00 == 60: setstage CG00 61`) が担い、
+//!   その先のタイマー連鎖はメニューを閉じてから再開する。
+//!
+//! 参照元: GECK Wiki `Begin MenuMode [MenuType]` / `GetButtonPressed`、
+//! Fallout 3 実機のメニュー表示中ポーズ。
+
+use crate::chargen_menu::ChargenMode;
+use crate::GameState;
+
+impl GameState {
+    /// モーダルメニューが開いている場合、その MenuMode 種別を返す。
+    ///
+    /// 種別は原典のメニュー種別 ID (`fo3_script` の MenuMode 対応表):
+    /// RaceSexMenu = 1007、名前入力 (TextInputMenu) = 1011。
+    /// メッセージボックスは種別を特定できないため 0 とし、
+    /// 引数なしの MenuMode ブロックだけが入る。
+    pub fn open_menu_type(&self) -> Option<u32> {
+        match &self.chargen_menu.mode {
+            ChargenMode::RaceSex { .. } => Some(1007),
+            ChargenMode::NameInput { .. } => Some(1011),
+            ChargenMode::None => {
+                if self.vm.show_messages.is_empty() {
+                    None
+                } else {
+                    Some(0)
+                }
+            }
+        }
+    }
+
+    /// 毎フレームのスクリプト評価を行う。
+    ///
+    /// 処理順序は原典メインループに倣う: フレームの経過時間を VM へ
+    /// 渡し、(非メニュー区間でのみ) ゲーム時計を進め、保留中の
+    /// イベントと変数更新をディスパッチャへ流してから、開いている
+    /// メニューに応じたモードのブロックをディスパッチする。
+    pub fn update_scripts(&mut self, dt: f32) {
+        // 毎フレームごとのスクリプト評価 (GameMode / MenuMode 駆動)
+        self.vm.delta_time = dt;
+
+        let menu_type = self.open_menu_type();
+
+        // ゲーム時計の進行 (Step 13): 原典メインループは非ポーズ区間で
+        // 毎フレーム GameClock::Advance(GetDelta()) を呼ぶ
+        // (FUN_006e28b0, f3blk_006e0000_o2.cpp 主ループ)。メニュー表示中は
+        // 時計も止まるため、非メニュー区間でのみ進める。GameMode
+        // ディスパッチに先行させるのは、時計を読むクエストスクリプトが
+        // そのフレームの進行済み時刻を見る原典順序に合わせるため。
+        if menu_type.is_none() {
+            self.vm.advance_game_clock(dt);
+        }
+
+        let events: Vec<_> = self.vm.pending_events.drain(..).collect();
+        for ev in events {
+            self.dispatcher.push_event(ev);
+        }
+        let var_updates: Vec<_> = self.vm.pending_var_updates.drain(..).collect();
+        for (form_id, var_name, value) in var_updates {
+            if let Some(instance) = self.dispatcher.get_instance_mut(form_id) {
+                instance.local_vars.insert(var_name.clone(), value as f64);
+            }
+        }
+
+        match menu_type {
+            Some(menu_type) => {
+                self.dispatcher
+                    .push_event(fo3_script::GameEvent::MenuMode { menu_type });
+            }
+            None => {
+                self.dispatcher
+                    .push_event(fo3_script::GameEvent::GameMode);
+            }
+        }
+        let _ = self.dispatcher.process_queue(&mut self.vm);
+    }
+}

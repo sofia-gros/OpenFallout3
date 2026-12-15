@@ -315,30 +315,11 @@ impl GameState {
         // NPC アクター・キャラメイク固定カメラ)。本体は `update_actors`。
         self.update_actors(dt, input, seams);
 
-        // 毎フレームごとのスクリプト評価 (GameMode 駆動)
-        self.vm.delta_time = dt;
-
-        // ゲーム時計の進行 (Step 13): 原典メインループは非ポーズ区間で
-        // 毎フレーム GameClock::Advance(GetDelta()) を呼ぶ
-        // (FUN_006e28b0, f3blk_006e0000_o2.cpp 主ループ)。GameMode
-        // ディスパッチに先行させるのは、時計を読むクエストスクリプトが
-        // そのフレームの進行済み時刻を見る原典順序に合わせるため。
-        self.vm.advance_game_clock(dt);
-
-        let events: Vec<_> = self.vm.pending_events.drain(..).collect();
-        for ev in events {
-            self.dispatcher.push_event(ev);
-        }
-        let var_updates: Vec<_> = self.vm.pending_var_updates.drain(..).collect();
-        for (form_id, var_name, value) in var_updates {
-            if let Some(instance) = self.dispatcher.get_instance_mut(form_id) {
-                instance.local_vars.insert(var_name.clone(), value as f64);
-            }
-        }
-
-        self.dispatcher
-            .push_event(fo3_script::GameEvent::GameMode);
-        let _ = self.dispatcher.process_queue(&mut self.vm);
+        // 毎フレームごとのスクリプト評価 (時計・保留イベント・
+        // GameMode / MenuMode ディスパッチ)。メニュー表示中は原典
+        // どおり GameMode を止める契約を含むため、本体は
+        // `update_scripts` に切り出してある。
+        self.update_scripts(dt);
 
         // 画面エフェクト (Image Space Modifier) — Phase 10c でレコード駆動化。
         // VM の active_imods (EDID) を IMAD レコードへ解決し、

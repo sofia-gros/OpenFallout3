@@ -25,6 +25,29 @@ pub fn toggle_pov(state: &mut GameSession) {
     }
 }
 
+/// 表示中メッセージ (`vm.show_messages` の先頭) のボタン数を解決する。
+///
+/// スクリプトからの積まれ方は経路で異なる: SCDA 経由は FormID の
+/// 16 進文字列、テキスト経路は EDID。描画側 (`app/render.rs`) と
+/// 同じ解決規則 (EDID マップ → 16 進 FormID → MESG マップ) で引く。
+/// 解決できない場合は None。
+fn front_message_button_count(state: &GameSession) -> Option<usize> {
+    let msg_id = state.game.vm.show_messages.first()?;
+    state
+        .game
+        .master_context
+        .mesg_edid_map
+        .get(&msg_id.to_ascii_uppercase())
+        .and_then(|fid| state.game.master_context.mesg_map.get(fid))
+        .or_else(|| {
+            let hex_str = msg_id.trim_start_matches("0x").trim_start_matches("0X");
+            u32::from_str_radix(hex_str, 16)
+                .ok()
+                .and_then(|val| state.game.master_context.mesg_map.get(&fo3_esm::FormId(val)))
+        })
+        .map(|mesg| mesg.buttons.len())
+}
+
 /// ウィンドウの入力イベント (マウスホイール、キーボード) をディスパッチ処理する。
 /// 終了要求はプラットフォーム境界 (`PlatformBackend::exit`) 経由で行う。
 pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform: &mut dyn PlatformBackend) {
@@ -76,14 +99,9 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                 }
 
                 // 実機メッセージダイアログ (MESG / ShowMessage) のボタン選択
-                if pressed {
-                    if let Some(msg_id) = state.game.vm.show_messages.first().cloned() {
-                        let mesg_opt = state
-                            .game.master_context
-                            .mesg_edid_map
-                            .get(&msg_id.to_ascii_uppercase())
-                            .and_then(|fid| state.game.master_context.mesg_map.get(fid));
-                        if let Some(mesg) = mesg_opt {
+                if pressed && !state.game.vm.show_messages.is_empty() {
+                    match front_message_button_count(state) {
+                        Some(buttons) if buttons > 0 => {
                             let btn_idx = match key {
                                 KeyCode::Digit1 | KeyCode::Numpad1 => Some(0),
                                 KeyCode::Digit2 | KeyCode::Numpad2 => Some(1),
@@ -92,7 +110,7 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                 _ => None,
                             };
                             if let Some(idx) = btn_idx {
-                                if idx < mesg.buttons.len() {
+                                if idx < buttons {
                                     state.game.vm.show_messages.remove(0);
                                     state.game.vm.set_button_pressed(idx as i32);
                                     println!(
@@ -102,6 +120,24 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                     state.window.request_redraw();
                                     return;
                                 }
+                            }
+                        }
+                        _ => {
+                            // ボタンの無いメッセージ (および解決できない
+                            // メッセージ) は決定キーで閉じる。ボタン押下と
+                            // しては数えないため GetButtonPressed へは
+                            // 通知しない (未押下 = -1 のまま)。
+                            if matches!(
+                                key,
+                                KeyCode::Enter
+                                    | KeyCode::NumpadEnter
+                                    | KeyCode::Space
+                                    | KeyCode::KeyE
+                            ) {
+                                state.game.vm.show_messages.remove(0);
+                                println!("[MessageMenu] メッセージを閉じました");
+                                state.window.request_redraw();
+                                return;
                             }
                         }
                     }

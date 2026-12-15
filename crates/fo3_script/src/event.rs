@@ -519,6 +519,38 @@ impl EventDispatcher {
                             &|block, _ctx| menumode_block_matches(block, menu_type),
                         );
                     }
+
+                    // 実行中クエストのスクリプトの MenuMode ブロックも実行
+                    // する。GameMode 側にはクエスト走行ループがあるのに
+                    // MenuMode 側に無いと、クエストスクリプトの MenuMode
+                    // ブロックは永久に発火しない (例: CG00SCRIPT の
+                    // `getstage CG00 == 60 → setstage CG00 61` は
+                    // RaceSexMenu 表示中に進むのが原典の契約)。
+                    // 原典ではメニュー表示中もクエストスクリプトの
+                    // MenuMode ブロックは毎フレーム評価される。
+                    let active_quests: Vec<(FormId, FormId)> = vm
+                        .quest_manager
+                        .quests
+                        .iter()
+                        .filter_map(|(&q_id, quest)| {
+                            if vm.quest_manager.is_quest_running(q_id) {
+                                quest.script_form_id.map(|s_id| (q_id, s_id))
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+
+                    for (q_id, script_id) in active_quests {
+                        let _ = self.run_scda_where(
+                            vm,
+                            script_id,
+                            q_id,
+                            block_type::MENU_MODE,
+                            None,
+                            &|block, _ctx| menumode_block_matches(block, menu_type),
+                        );
+                    }
                 }
                 GameEvent::OnAnimationEnd { actor: _ } => {
                     // Fallout 3 の SCDA に OnAnimationEnd ブロック種別は

@@ -296,6 +296,18 @@ impl ScriptVm {
         for (edid, &form_id) in &master.quest_edid_map {
             self.edid_map.insert(edid.clone(), form_id);
         }
+        // AI パッケージ (PACK) の EDID も名前解決テーブルへ登録する。
+        // 原典のスクリプトでは AddScriptPackage 等がパッケージを EDID で
+        // 参照する (例: CG00 ステージ 40 Result Script の
+        // `player.addScriptPackage CG00PlayerSection3`)。未登録だと
+        // resolve_form_id が失敗し、Result Script 全体がその行で中断して
+        // 後続の `set CG00.timer to 1` (タイマー再装填) まで巻き添えで
+        // 実行されず、クエストのタイマー連鎖が空転する。
+        for (form_id, pack) in &master.pack_map {
+            if let Some(edid) = &pack.editor_id {
+                self.edid_map.insert(edid.clone(), *form_id);
+            }
+        }
         println!(
             "[ScriptVm] マスター定義同期完了: クエスト {} 件, スクリプト {} 件",
             self.quest_manager.quests.len(),
