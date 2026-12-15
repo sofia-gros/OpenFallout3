@@ -6,7 +6,10 @@
 //! から状態遷移側を移送)。
 //!
 //! 参照元:
-//! - Fallout 3 実機メニュー: `menus\race_sex_menu.xml`, `menus\text_input_menu.xml`, `menus\message_menu.xml`
+//! - Fallout 3 実機メニュー (出荷データ Fallout - Misc.bsa 内):
+//!   `menus\chargen\race_sex_menu.xml`,
+//!   `menus\dialog\texteditmenu.xml` (名前入力 TextEditMenu)、
+//!   `menus\message_menu.xml`
 //! - GECK スクリプトコマンド: `ShowRaceMenu`, `GetPlayerName`, `ShowMessage`
 //! - 人種仕様: Caucasian, African American, Asian, Hispanic
 
@@ -68,18 +71,17 @@ impl ChargenMenu {
             let evt = vm.chargen_events.remove(0);
             match evt.as_str() {
                 "GetPlayerName" => {
-                    let default_name = if vm.player_is_female {
-                        "Catherine"
-                    } else {
-                        "James"
-                    };
+                    // 初期文字列は空。根拠: 出荷データの TextEditMenu
+                    // 定義 (menus\dialog\texteditmenu.xml) で入力欄
+                    // textedit_text (id 0) の <string> は空であり、
+                    // プロンプト textedit_prompt (id 2) は
+                    // &-sEnterName; を指す。以前の "James" /
+                    // "Catherine" (両親の名前) の初期値は根拠のない
+                    // 発明だったため撤去した (2026-12-16 GUI レーン)。
                     self.mode = ChargenMode::NameInput {
-                        name: default_name.to_string(),
+                        name: String::new(),
                     };
-                    println!(
-                        "[ChargenMenu] 名前入力ダイアログ開始: default=\"{}\"",
-                        default_name
-                    );
+                    println!("[ChargenMenu] 名前入力ダイアログ開始: 初期文字列は空");
                 }
                 "ShowRaceMenu" => {
                     self.mode = ChargenMode::RaceSex {
@@ -90,7 +92,18 @@ impl ChargenMenu {
                     };
                     println!("[ChargenMenu] キャラメイク画面 (RaceSexMenu) 開始");
                 }
-                _ => {}
+                // 状態モデルが無いメニュー要求は黙って捨てない。
+                // テキスト経路 (fo3_script functions/control.rs) が積む
+                // shownamemenu / showclassmenu / showspecialbookmenu は
+                // シーム S-GUI-1 (SEAMS.md)。黙殺すると「メニューが
+                // 開かず連鎖が止まる」症状の切り分けができないため、
+                // ログに残して落とす。
+                other => {
+                    println!(
+                        "[ChargenMenu] 未対応の chargen イベント (状態モデルなし、シーム S-GUI-1): {}",
+                        other
+                    );
+                }
             }
         }
     }
@@ -113,6 +126,9 @@ impl ChargenMenu {
     }
 
     /// 文字入力を処理する (テキストフィールド用)。取り込んだら true。
+    /// 上限 24 文字は原典根拠が未確認のシーム (S-GUI-3、SEAMS.md)。
+    /// 出荷データの textedit_text は wrapwidth 250 を持つだけで、
+    /// 文字数上限の定義はメニュー XML には無い。
     pub fn push_input_char(&mut self, c: char) -> bool {
         if let ChargenMode::NameInput { name } = &mut self.mode {
             if !c.is_control() && name.len() < 24 {

@@ -1866,6 +1866,22 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(0.0)
             }
+            481 => {
+                // GetPlayerName: 名前入力メニュー (TextEditMenu) の表示を
+                // 要求し、chargen_events へ積む。テキスト経路
+                // (vm.rs の名前ディスパッチ) と同一の接続点。
+                // 同定根拠: exe ScriptFunction テーブル idx 481 =
+                // getplayername (scda_table.rs、引数なし・戻り値なし)。
+                // 実メニュー定義は出荷データの
+                // menus\dialog\texteditmenu.xml (Fallout - Misc.bsa)。
+                // CG00 ステージ 40 の結果スクリプトが呼ぶ関数で、
+                // 本アームが無いと seam の既定動作に落ちて名前入力が
+                // 開かず、クエスト連鎖が名前入力待ちのまま止まる。
+                println!("[Script] GetPlayerName: プレイヤー名入力ダイアログ要求");
+                self.vm.chargen_events.push("GetPlayerName".to_string());
+                modelled(self);
+                Value::Num(0.0)
+            }
             94 => {
                 self.vm.evaluate_package_requests.push(subject);
                 modelled(self);
@@ -2278,6 +2294,25 @@ mod tests {
         let report = execute_block(&mut vm, &program, &ctx, &mut instance, Some(block_type::ON_DEATH));
         assert!(report.unknown_functions.is_empty());
         assert_eq!(vm.get_stage(quest), 11);
+    }
+
+    #[test]
+    fn get_player_name_requests_text_edit_menu() {
+        // GetPlayerName (idx 481、引数なし): 名前入力メニュー
+        // (TextEditMenu) の表示要求が chargen_events へ積まれる。
+        // 同定根拠: exe ScriptFunction テーブル idx 481 =
+        // getplayername (scda_table.rs)。CG00 ステージ 40 の結果
+        // スクリプトが呼ぶ。本アームが無いと seam に落ちて
+        // 名前入力が開かない。
+        let mut vm = ScriptVm::default();
+        let ctx = ctx_with_refs(vec![]);
+        let mut instance = ScriptInstance::default();
+        // 呼び出し文: opcode 0x11E1 (call | 481), 長さ 2, 引数個数 0
+        let call: &[u8] = &[0xE1, 0x11, 0x02, 0x00, 0x00, 0x00];
+        let program = decode(call).expect("decode GetPlayerName");
+        let report = execute_all(&mut vm, &program, &ctx, &mut instance);
+        assert!(report.seam_calls.is_empty(), "seams: {:?}", report.seam_calls);
+        assert_eq!(vm.chargen_events, vec!["GetPlayerName".to_string()]);
     }
 
     #[test]

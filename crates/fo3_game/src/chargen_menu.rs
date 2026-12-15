@@ -5,7 +5,10 @@
 //! S8-7 で分離)。
 //!
 //! 参照元:
-//! - Fallout 3 実機メニュー: `menus\race_sex_menu.xml`, `menus\text_input_menu.xml`, `menus\message_menu.xml`
+//! - Fallout 3 実機メニュー (出荷データ Fallout - Misc.bsa 内):
+//!   `menus\chargen\race_sex_menu.xml`,
+//!   `menus\dialog\texteditmenu.xml` (名前入力 TextEditMenu)、
+//!   `menus\message_menu.xml`
 //! - GECK スクリプトコマンド: `ShowRaceMenu`, `GetPlayerName`, `ShowMessage`
 
 use fo3_engine::chargen_menu::{ChargenMenu, ChargenMode, HAIRS, RACES};
@@ -84,22 +87,21 @@ ui_renderer: &UiRenderer,
             batch.add_rect(bx, by, 2.0, box_h, [0.2, 1.0, 0.4, 1.0]);
             batch.add_rect(bx + box_w - 2.0, by, 2.0, box_h, [0.2, 1.0, 0.4, 1.0]);
 
-            // タイトル
+            // プロンプト文。根拠: 出荷データの TextEditMenu 定義
+            // (menus\dialog\texteditmenu.xml) で textedit_prompt
+            // (id 2) の文字列は &-sEnterName; で、英語文字列は
+            // "Enter character name." (原典実機写真でも確認済み)。
+            // 以前の "VAULT-TEC CITIZEN REGISTRATION" /
+            // "ENTER NAME FOR YOUR BABY:" は根拠のない発明だった
+            // ため撤去した (2026-12-16 GUI レーン)。枠の寸法・
+            // 配置は近似のまま (シーム S-GUI-3)。
             batch.add_text(
                 ui_renderer.font(),
-                "VAULT-TEC CITIZEN REGISTRATION",
+                "Enter character name.",
                 bx + 25.0,
                 by + 25.0,
                 1.2,
                 [0.2, 1.0, 0.4, 1.0],
-            );
-            batch.add_text(
-                ui_renderer.font(),
-                "ENTER NAME FOR YOUR BABY:",
-                bx + 25.0,
-                by + 65.0,
-                1.0,
-                [0.8, 1.0, 0.8, 0.9],
             );
 
             // テキスト入力枠
@@ -127,11 +129,13 @@ ui_renderer: &UiRenderer,
                 [0.2, 1.0, 0.4, 1.0],
             );
 
-            // 決定プロンプト
+            // OK ボタンラベル。根拠: 同 XML の textedit_button_ok
+            // (id 1) の文字列は &-sOk; で、右下に右寄せ配置される。
+            // 確定キーは Enter (殻側 handle_chargen_key)。
             batch.add_text(
                 ui_renderer.font(),
-                "[PRESS ENTER TO CONFIRM]",
-                bx + 120.0,
+                "OK",
+                bx + box_w - 60.0,
                 by + 160.0,
                 1.1,
                 [0.3, 1.0, 0.5, 1.0],
