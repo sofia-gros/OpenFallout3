@@ -355,23 +355,46 @@ impl SoundEngine {
                 ..Default::default()
             };
 
-            // INFO 選択 (Step 13 で原典アルゴリズムへ置換)。
+            // INFO 選択 (Step 13 で原典アルゴリズムへ置換、Step 13B で
+            // フラグバイトの対応を正典に是正)。
             // 正典: Topic::GetResponse FUN_00564bf0 → 汎用選択 FUN_00564650、
             // 適格判定 FUN_00565c90 (f3blk_00560000_o2.cpp)。
+            //
+            // フラグバイトの対応 (Step 13B で同定): INFO の DATA 4 バイトの
+            // うち選択ロジックが読む flags1 は **byte2** であって byte0 では
+            // ない。根拠:
+            // - TESInfo のメモリ配置 (f3blk_006c0000_o2.cpp FUN_006c8990 の
+            //   TopicInfo): +0x25 = flags1 (IsSayOnce = &0x04、
+            //   IsSpeechChallenge = &0x80)、+0x26 = flags2
+            //   (IsSayOnceADay = &0x01)。FUN_00565c90 の stopFlag(2) /
+            //   FUN_00564650 の flagSet(flags25, bit) はこの flags1 を読む。
+            // - 実データ相関 (Fallout3.esm 全 22,327 INFO): byte2 の bit7 が
+            //   立つ INFO は 263 件全て DNAM (スピーチチャレンジ) を持ち、
+            //   他バイトに bit7 は存在しない → IsSpeechChallenge (&0x80) は
+            //   byte2 でしか成立しない。byte1 の bit0 は 199 件のみで
+            //   flags2 (Say Once A Day) に対応する。byte0 は対話タイプ
+            //   (CG00 系は 1 = Conversation) で、bit3 以上は全件 0。
+            // 旧実装は InfoRecord.flags (DATA byte0 由来) を読んでいたため
+            // Say Once / Random が一切効かず、発言済み INFO が再選択され
+            // 続けた (CG00 の Dad⇔Mom 無限ループの原因)。
+            //
             // - リスト順に走査し、条件 (FUN_005ade90) を満たす INFO が候補。
-            // - Say Once (DATA フラグ 0x0004) は発言済みなら不適格
+            // - Say Once (flags1 bit2 = 0x04) は発言済みなら不適格
             //   (FUN_00565c90: フラグ bit2 かつ既発言カウンタ != 0 で除外)。
-            // - Random (0x0002) の INFO は即決せず候補プールへ貯める。
-            //   非 Random の適合 INFO は、プールが空なら即決、プールが
-            //   非空なら走査を止めてプールから一様ランダムに 1 件選ぶ
-            //   (FUN_0086c4b0 共有生成器)。
+            // - Random (flags1 bit1 = 0x02) の INFO は即決せず候補プールへ
+            //   貯める。非 Random の適合 INFO は、プールが空なら即決、
+            //   プールが非空なら走査を止めてプールから一様ランダムに
+            //   1 件選ぶ (FUN_0086c4b0 共有生成器)。
+            // - flags1 bit5 (0x20) の INFO は、その INFO を処理した時点で
+            //   走査を打ち切る (FUN_00564650 の stop)。
             // 旧実装の「未発言 INFO を優先する二段探索」は原典に無い
             // (Say Once でない INFO は発言済みでも再選択され得る)。
             let matched_info: Option<&InfoRecord> = {
                 let mut random_pool: Vec<&InfoRecord> = Vec::new();
                 let mut picked: Option<&InfoRecord> = None;
                 for info in infos.iter() {
-                    let is_say_once = (info.flags & 0x0004) != 0;
+                    let info_flags = info.data_raw[2];
+                    let is_say_once = (info_flags & 0x04) != 0;
                     if is_say_once && self.spoken_infos.contains(&info.form_id) {
                         continue;
                     }
@@ -380,8 +403,13 @@ impl SoundEngine {
                     if !eligible {
                         continue;
                     }
-                    if (info.flags & 0x0002) != 0 {
+                    if (info_flags & 0x02) != 0 {
                         random_pool.push(info);
+                        // FUN_00564650: flags1 bit5 は当該 INFO の処理後に
+                        // 走査を打ち切る (stop)。
+                        if (info_flags & 0x20) != 0 {
+                            break;
+                        }
                         continue;
                     }
                     if random_pool.is_empty() {
@@ -401,7 +429,14 @@ impl SoundEngine {
             };
 
             if let Some(info) = matched_info {
-                self.spoken_infos.insert(info.form_id);
+                // 発言済み記録: 正典では応答の再生確定時に
+                // DialogueResponse 経由で TESInfo の既発言バイトが立つ
+                // (FUN_006c6ee0 → FUN_00566d50)。FUN_00566d50 は
+                // flags1 bit4 (0x10) が立つ INFO には既発言を記録しない
+                // ため、その場合のみ spoken_infos への登録を省く。
+                if (info.data_raw[2] & 0x10) == 0 {
+                    self.spoken_infos.insert(info.form_id);
+                }
 
                 // 話者名の特定 (NPC レコードの FULL 名、または EDID)
                 let speaker_name = speaker_id

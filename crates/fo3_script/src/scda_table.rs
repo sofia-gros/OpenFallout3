@@ -41,7 +41,7 @@ pub static FUNCTION_TABLE: &[FnSpec] = &[
     FnSpec { index: 27, name: "", params: &[], returns_value: true, special: SpecialForm::None },
     FnSpec { index: 28, name: "addspell", params: &[], returns_value: false, special: SpecialForm::None },
     FnSpec { index: 29, name: "removespell", params: &[], returns_value: false, special: SpecialForm::None },
-    FnSpec { index: 31, name: "", params: &[], returns_value: true, special: SpecialForm::None },
+    FnSpec { index: 31, name: "getbuttonpressed", params: &[], returns_value: true, special: SpecialForm::None },
     FnSpec { index: 32, name: "", params: &[], returns_value: true, special: SpecialForm::None },
     FnSpec { index: 33, name: "enable", params: &[], returns_value: false, special: SpecialForm::None },
     FnSpec { index: 34, name: "disable", params: &[], returns_value: false, special: SpecialForm::None },

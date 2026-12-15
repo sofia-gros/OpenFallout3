@@ -1903,6 +1903,19 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(self.vm.delta_time as f64)
             }
+            31 => {
+                // GetButtonPressed: 表示中メッセージのボタン押下番号を
+                // 返し、未押下なら -1 (GECK Wiki `GetButtonPressed`、
+                // テキスト経路 control.rs / vm.rs と同一の正典)。
+                // 同定根拠: SCPT 0x0003A17C (CG00SCRIPT) の実 SCDA で、
+                // SCTX の `set button to GetButtonPressed` に対応する
+                // 式内呼び出しは idx 31 のみ (Step 13B センサス)。
+                // 本アームが無いと seam の既定値 0.0 が返り、スクリプトは
+                // 「ボタン 0 が押された」と誤読する (CG00 で性別選択が
+                // 出現せず自動で男性になっていた原因)。
+                modelled(self);
+                Value::Num(self.vm.last_button_pressed.take().unwrap_or(-1) as f64)
+            }
             70 | 131 => {
                 // GetIsSex / GetPCIsSex: 0 = male, 1 = female.
                 if function == 131 || subject.is_none() || subject == Some(PLAYER) {
@@ -1912,6 +1925,20 @@ impl<'a> Env<'a> {
                 } else {
                     self.seam(function, subject, "non-player actor sex not held by ScriptVm")
                 }
+            }
+            487 => {
+                // SexChange [0=male / 1=female] [chargen フラグ]:
+                // プレイヤーの性別を変更する (GECK Wiki `SexChange`)。
+                // 実データ裏付け: SCPT 0x0003A17C (CG00SCRIPT) の実 SCDA
+                // では `player.sexChange male 1` が args [RawU16(0), Int(1)]、
+                // `player.sexChange female 1` が [RawU16(1), Int(1)]。
+                // 効果先は GetIsSex / GetPCIsSex (idx 70 / 131) と INFO
+                // 条件 GetIsSex が読む vm.player_is_female そのもの。
+                // 第 2 引数 (chargen 中の見た目再構築フラグ) の提示側効果は
+                // キャラメイク描画側の責務で、VM 状態には現れない。
+                self.vm.player_is_female = argf(0) != 0.0;
+                modelled(self);
+                Value::Num(0.0)
             }
             105 => {
                 // IsActionRef [ref]
