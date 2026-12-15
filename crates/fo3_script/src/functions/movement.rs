@@ -12,6 +12,59 @@ use crate::parser::Expr;
 use crate::vm::{ScriptError, ScriptVm};
 use fo3_esm::FormId;
 
+/// 参照の記録済み位置 (locals の `"{:08X}.pos.x/y/z"`) を返す。
+///
+/// 原典の配置参照は常に 3 次元座標を持つため、3 軸そろって初めて
+/// 位置とみなす (部分記録は位置ではない)。位置が無い = 未ロードの
+/// 参照であり、距離計算では原典どおり「位置なし」として扱う。
+pub(crate) fn ref_position(vm: &ScriptVm, id: FormId) -> Option<[f32; 3]> {
+    let x = vm.locals.get(&format!("{:08X}.pos.x", id.0)).copied()?;
+    let y = vm.locals.get(&format!("{:08X}.pos.y", id.0)).copied()?;
+    let z = vm.locals.get(&format!("{:08X}.pos.z", id.0)).copied()?;
+    Some([x, y, z])
+}
+
+/// 2 参照間の距離 (正典 FUN_0051e2f0 → FUN_0050eb80 → FUN_004edbf0)。
+///
+/// FUN_004edbf0 (f3blk_004e0000_o2.cpp) は戻り値を
+/// DAT_00dcdb90 = FLT_MAX (3.4028235e38, exe 実データで確認) で
+/// 初期化し、両参照が比較可能な空間 (同一セル、または同一の
+/// 非ゼロ ワールドスペース) に位置する場合にだけ実距離
+/// (FUN_004e7e00 のユークリッド長) で上書きする。位置の無い
+/// (未ロードの) 参照との距離は FLT_MAX のままであり、0 には
+/// ならない。FUN_0050eb80 も参照が null なら結果を書かない。
+///
+/// 旧実装は未記録の座標を 0.0 と読んでいたため、未ロード参照
+/// 同士の距離が 0 になり、`player.getDistance xMS02BattleCenter
+/// < 3500` のようなゲートがどこにいても成立していた
+/// (MS02Battle の SayTo スパムの根本原因)。テキスト経路・
+/// SCDA 経路 (scda.rs の GetDistance アーム) で共有する。
+pub(crate) fn distance_between_refs(vm: &ScriptVm, a: FormId, b: FormId) -> f32 {
+    let (Some(pa), Some(pb)) = (ref_position(vm, a), ref_position(vm, b)) else {
+        return f32::MAX;
+    };
+    // セル / ワールドスペースが両方記録され食い違う場合は FLT_MAX
+    // (FUN_004edbf0 のセル同一性・ワールドスペース同一性検査)。
+    let cell_a = vm.locals.get(&format!("{:08X}.cell", a.0)).copied();
+    let cell_b = vm.locals.get(&format!("{:08X}.cell", b.0)).copied();
+    if let (Some(c1), Some(c2)) = (cell_a, cell_b) {
+        if c1 != c2 {
+            return f32::MAX;
+        }
+    }
+    let ws_a = vm.locals.get(&format!("{:08X}.worldspace", a.0)).copied();
+    let ws_b = vm.locals.get(&format!("{:08X}.worldspace", b.0)).copied();
+    if let (Some(w1), Some(w2)) = (ws_a, ws_b) {
+        if w1 != w2 {
+            return f32::MAX;
+        }
+    }
+    let dx = pa[0] - pb[0];
+    let dy = pa[1] - pb[1];
+    let dz = pa[2] - pb[2];
+    (dx * dx + dy * dy + dz * dz).sqrt()
+}
+
 pub fn execute(
     cmd: &str,
     args: &[Expr],
@@ -307,75 +360,13 @@ pub fn execute(
         // FUN_GetDistance = 1
         // GetDistance [TargetRef]
         // 参照元: references/openmw/components/esm4/script.hpp:70 (FUN_GetDistance = 1)
+        // 正典の意味論は distance_between_refs に集約した
+        // (FUN_0051e2f0 → FUN_0050eb80 → FUN_004edbf0: 位置の無い
+        // 参照・セル/ワールドスペース不一致は FLT_MAX)。
         "getdistance" => {
             if !args.is_empty() {
                 let other_ref = get_form_id(&args[0])?;
-                let x1 = vm
-                    .locals
-                    .get(&format!("{:08X}.pos.x", target.0))
-                    .copied()
-                    .unwrap_or(0.0);
-                let y1 = vm
-                    .locals
-                    .get(&format!("{:08X}.pos.y", target.0))
-                    .copied()
-                    .unwrap_or(0.0);
-                let z1 = vm
-                    .locals
-                    .get(&format!("{:08X}.pos.z", target.0))
-                    .copied()
-                    .unwrap_or(0.0);
-
-                let x2 = vm
-                    .locals
-                    .get(&format!("{:08X}.pos.x", other_ref.0))
-                    .copied()
-                    .unwrap_or(0.0);
-                let y2 = vm
-                    .locals
-                    .get(&format!("{:08X}.pos.y", other_ref.0))
-                    .copied()
-                    .unwrap_or(0.0);
-                let z2 = vm
-                    .locals
-                    .get(&format!("{:08X}.pos.z", other_ref.0))
-                    .copied()
-                    .unwrap_or(0.0);
-
-                // 正典 FUN_0051e2f0 (idx 1) -> FUN_0050eb80 -> FUN_004edbf0
-                // (f3blk_004e0000_o2.cpp): 距離は 3 次元ユークリッド長
-                // (FUN_004e7e00 の delta.Length()) だが、所属セル/ワールド
-                // スペースが異なる場合は DAT_00dcdb90 = FLT_MAX
-                // (3.4028235e38, exe 実データで確認) を返す。旧実装は
-                // セル違いでも座標間距離を返していたため修正。
-                let cell1 = vm.locals.get(&format!("{:08X}.cell", target.0)).copied();
-                let cell2 = vm
-                    .locals
-                    .get(&format!("{:08X}.cell", other_ref.0))
-                    .copied();
-                if let (Some(c1), Some(c2)) = (cell1, cell2) {
-                    if c1 != c2 {
-                        return Ok(Some(f32::MAX));
-                    }
-                }
-                let ws1 = vm
-                    .locals
-                    .get(&format!("{:08X}.worldspace", target.0))
-                    .copied();
-                let ws2 = vm
-                    .locals
-                    .get(&format!("{:08X}.worldspace", other_ref.0))
-                    .copied();
-                if let (Some(w1), Some(w2)) = (ws1, ws2) {
-                    if w1 != w2 {
-                        return Ok(Some(f32::MAX));
-                    }
-                }
-                let dx = x1 - x2;
-                let dy = y1 - y2;
-                let dz = z1 - z2;
-                let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-                return Ok(Some(dist));
+                return Ok(Some(distance_between_refs(vm, target, other_ref)));
             }
             Ok(Some(0.0))
         }

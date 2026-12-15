@@ -196,9 +196,13 @@ mod tests {
         // GetDistance は locals の実座標から実距離を計算する
         // (正典 FUN_0050eb80 が 2 参照間の実距離を返す。固定値 500.0 の
         // スタブは正典に無く、再調査で actor.rs 側を実座標化済み)。
-        // 対象を (300, 400, 0) に置き、実距離が 500.0 になることを確認する。
+        // 両端点に位置を記録し、実距離が 500.0 になることを確認する。
+        vm.locals.insert("00000014.pos.x".into(), 0.0);
+        vm.locals.insert("00000014.pos.y".into(), 0.0);
+        vm.locals.insert("00000014.pos.z".into(), 0.0);
         vm.locals.insert("00002000.pos.x".into(), 300.0);
         vm.locals.insert("00002000.pos.y".into(), 400.0);
+        vm.locals.insert("00002000.pos.z".into(), 0.0);
         assert_eq!(
             dispatch(
                 "getdistance",
@@ -208,6 +212,18 @@ mod tests {
             )
             .unwrap(),
             Some(500.0)
+        );
+        // 位置の無い (未ロードの) 参照との距離は原典 FUN_004edbf0 の
+        // 初期値 FLT_MAX であり 0 ではない (MS02Battle スパム対策)。
+        assert_eq!(
+            dispatch(
+                "getdistance",
+                &[Expr::Number(629145.0)], // 0x00099999: 位置の無い参照
+                Some(player),
+                &mut vm
+            )
+            .unwrap(),
+            Some(f32::MAX)
         );
 
         // 6. Stats (GetAV, SetAV, ModAV, HealthPercentage)

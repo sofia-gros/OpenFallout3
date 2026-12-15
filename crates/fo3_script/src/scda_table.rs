@@ -19,7 +19,7 @@ pub struct FnSpec {
 }
 
 pub static FUNCTION_TABLE: &[FnSpec] = &[
-    FnSpec { index: 1, name: "", params: &[], returns_value: true, special: SpecialForm::None },
+    FnSpec { index: 1, name: "getdistance", params: &[], returns_value: true, special: SpecialForm::None },
     FnSpec { index: 2, name: "additem", params: &[], returns_value: false, special: SpecialForm::None },
     FnSpec { index: 3, name: "setessential", params: &[], returns_value: false, special: SpecialForm::None },
     FnSpec { index: 4, name: "rotate", params: &[ParamKind::Axis, ParamKind::Op], returns_value: false, special: SpecialForm::None },

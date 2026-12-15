@@ -958,7 +958,11 @@ pub fn condition_function_value(
         // ---- 空間 ----
         FN_GET_DISTANCE => match other_position(ctx, &subj, p1) {
             Some(other) => subj.position.distance(other),
-            None => 0.0,
+            // 対象の位置が引けない (未ロード参照) 場合は原典
+            // FUN_004edbf0 の初期値 DAT_00dcdb90 = FLT_MAX のまま。
+            // 0.0 を返すと `< 3500` のような距離ゲートが位置不明でも
+            // 成立してしまう (MS02Battle スパムと同族の欠陥)。
+            None => f32::MAX,
         },
         FN_GET_HEADING_ANGLE => match other_position(ctx, &subj, p1) {
             Some(other) => {
@@ -1544,6 +1548,20 @@ mod tests {
         assert!(evaluate_single_condition(&c, &ctx, &vm));
         let c2 = cond(FN_GET_DISTANCE, 2 << 5, 600.0, target_ref.0, 0); // > 600 は偽
         assert!(!evaluate_single_condition(&c2, &ctx, &vm));
+    }
+
+    #[test]
+    fn get_distance_unknown_ref_is_flt_max_not_zero() {
+        // 位置が引けない参照との距離は原典 FUN_004edbf0 の初期値
+        // FLT_MAX であり 0 ではない。`< 3500` ゲートは不成立、
+        // `> 3500` は成立する (MS02Battle スパムの再発防止)。
+        let ctx = ConditionContext::default();
+        let unknown_ref = FormId(0x00033333);
+        let vm = crate::vm::ScriptVm::default();
+        let lt = cond(FN_GET_DISTANCE, 4 << 5, 3500.0, unknown_ref.0, 0); // < 3500
+        assert!(!evaluate_single_condition(&lt, &ctx, &vm));
+        let gt = cond(FN_GET_DISTANCE, 2 << 5, 3500.0, unknown_ref.0, 0); // > 3500
+        assert!(evaluate_single_condition(&gt, &ctx, &vm));
     }
 
     #[test]

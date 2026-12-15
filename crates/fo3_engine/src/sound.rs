@@ -340,7 +340,37 @@ impl SoundEngine {
                 master.npc_map.get(&base_id).and_then(|npc| npc.voice_type)
             });
 
-            // 条件式 (CTDA) 評価コンテキストの構築
+            // 条件式 (CTDA) 評価コンテキストの構築。
+            //
+            // 主体 (Subject) は話者アクターそのものである: 原典の
+            // Topic::GetResponse (FUN_00564bf0) は話者を Subject として
+            // 受け取り、適格判定 (FUN_00565c90 → FUN_005ade90) はその
+            // アクターに対して条件を評価する。GetIsID (fn 72) は主体の
+            // ベース FormID と比較するため、subject を既定値のまま
+            // (base_id / ref_id とも None) にすると subject_base_id が
+            // 配置参照そのものを返し、GetIsID でゲートされた INFO が
+            // 全滅する (MS02Battle の「有効な INFO が見つかりません
+            // でした」が毎フレーム出ていた一因)。他の構築箇所
+            // (ai.rs のパッケージ評価) と同じく、配置参照を
+            // refr_base_map でベースへ解決してから
+            // actor_state::subject_for_base で subject を構築し、
+            // ref_id には配置参照を残す。
+            //
+            // クエスト変数条件 (GetQuestVariable fn 79 等) は
+            // ctx.script_vars ではなく conditions 側のフォールバック
+            // (resolve_script_variable) が VM の実ストア (SCDA
+            // インスタンス変数) から解決する (実 ESM + 実 VM で
+            // MS02 battleStage の読み取りを確認済み)。そのため
+            // script_vars は既定の空のままでよい。
+            let speaker_subject = speaker_id
+                .map(|sid| {
+                    let base = vm.refr_base_map.get(&sid).copied().unwrap_or(sid);
+                    let mut s = crate::actor_state::subject_for_base(master, base);
+                    s.ref_id = Some(sid);
+                    s
+                })
+                .unwrap_or_default();
+
             let cond_ctx = ConditionContext {
                 speaker: speaker_id,
                 target: Some(FormId(0x00000014)), // Player
@@ -352,6 +382,7 @@ impl SoundEngine {
                 is_female: vm.player_is_female,
                 speaker_voice_type,
                 script_vars: Default::default(),
+                subject: speaker_subject,
                 ..Default::default()
             };
 

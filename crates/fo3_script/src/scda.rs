@@ -1899,6 +1899,32 @@ impl<'a> Env<'a> {
                 Value::Num(0.0)
             }
             // --- pure queries over engine state ---
+            1 => {
+                // GetDistance [TargetRef]: 正典 FUN_0051e2f0 →
+                // FUN_0050eb80 → FUN_004edbf0。戻り値は
+                // DAT_00dcdb90 = FLT_MAX で初期化され、両参照が
+                // 比較可能な空間に位置する場合にだけ実距離になる。
+                // 位置の無い (未ロードの) 参照との距離は FLT_MAX で
+                // あって 0 ではない。座標プロバイダと意味論は
+                // テキスト経路と共有する
+                // (functions::movement::distance_between_refs)。
+                // 主語・対象が解決できない場合は原典 FUN_0050eb80 が
+                // 結果を書かない (= 距離不明) ため、同じく FLT_MAX。
+                // 本アームが無いと seam の既定値 0.0 が返り、
+                // `player.getDistance xMS02BattleCenter < 3500` が
+                // どこにいても成立して MS02QuestScript が毎フレーム
+                // SayTo を積んでいた (MS02Battle スパムの根本原因)。
+                let target_ref = argform(0);
+                modelled(self);
+                match (subject.or(self.ctx.self_ref), target_ref) {
+                    (Some(me), Some(other)) => Value::Num(
+                        crate::functions::movement::distance_between_refs(
+                            &self.vm, me, other,
+                        ) as f64,
+                    ),
+                    _ => Value::Num(f32::MAX as f64),
+                }
+            }
             12 => {
                 modelled(self);
                 Value::Num(self.vm.delta_time as f64)

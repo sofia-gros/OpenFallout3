@@ -119,22 +119,17 @@ pub fn execute(
         // FUN_GetDistance = 1
         // 正典: ハンドラ FUN_0051e2f0@0x0051e2f0 [ObjectReferenceID:type4:必須]
         // → exec FUN_0050eb80@0x0050eb80 が FUN_004edbf0 で 2 参照間の
-        // 実距離を返す。固定値 500.0 は正典に無いため、movement.rs と同じ
-        // locals 座標 ("{:08X}.pos.x/y/z") からユークリッド距離を計算する。
+        // 実距離を返す。固定値 500.0 は正典に無い。意味論は
+        // movement.rs の distance_between_refs に集約した (位置の無い
+        // 参照との距離は FLT_MAX であって 0 ではない。旧実装は未記録
+        // 座標を 0.0 と読み、未ロード参照同士の距離が 0 になっていた)。
         "getdistance" => {
             if !args.is_empty() {
                 let other_ref = get_form_id(&args[0])?;
                 let me = subject.unwrap_or(FormId(0x14));
-                let pos = |id: FormId, axis: &str| {
-                    vm.locals
-                        .get(&format!("{:08X}.pos.{}", id.0, axis))
-                        .copied()
-                        .unwrap_or(0.0)
-                };
-                let dx = pos(me, "x") - pos(other_ref, "x");
-                let dy = pos(me, "y") - pos(other_ref, "y");
-                let dz = pos(me, "z") - pos(other_ref, "z");
-                return Ok(Some((dx * dx + dy * dy + dz * dz).sqrt()));
+                return Ok(Some(super::movement::distance_between_refs(
+                    vm, me, other_ref,
+                )));
             }
             Ok(Some(0.0))
         }
