@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/Graphics-wgpu%20(Vulkan%2FDX12%2FMetal)-blue.svg?logo=wgpu" alt="wgpu (Vulkan/DX12/Metal)">
   <img src="https://img.shields.io/badge/Physics-Rapier3D-red.svg" alt="Rapier3D">
   <img src="https://img.shields.io/badge/Architecture-Gamebryo%202.6-success.svg" alt="Gamebryo 2.6">
-  <img src="https://img.shields.io/badge/Tests-3028%20Passing-brightgreen.svg" alt="Tests: 3028 Passing">
+  <img src="https://img.shields.io/badge/Tests-6000%2B%20Passing-brightgreen.svg" alt="Tests: 6000+ Passing">
 </p>
 
 ## 現在できること
@@ -66,7 +66,7 @@ cargo run --release -p fo3_game -- world "A:\SteamLibrary\steamapps\common\Fallo
 cargo run --release -p fo3_game -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
 ```
 
-テストは全ワークスペース分が用意されています（3,028件）。
+テストは全ワークスペース分が用意されています（6,000件超）。
 
 ```bash
 cargo test --workspace
@@ -84,17 +84,17 @@ cargo test --workspace
 
 本プロジェクトは開発中であり、完成したゲームではありません。
 
-エンジンとゲームシステムの実装は第一巡を書き終えました。現在は、部品を一つずつ検証しながら1つのツリーへ統合している段階です。現在起動できるのはビューアで、ゲームとして遊ぶための接続はまだ済んでいません。
+ゲーム本体 (fo3_game) が起動し、ニューゲームから出産シーン (CG00) を経て幼児編 (CG01) の開始まで、実機で進行することを確認しています。クエストと会話の流れ、音声と字幕、性別・名前・種族のキャラメイクまでが通っています。
 
-まだ接続されていないもの:
+接続済みの主なもの:
 
 - クエストと会話の流れ
-- HUD
+- HUD と通知
 - ゲーム内時計
 - ドアの鍵・キー判定
-- 原典のゲームカメラ
+- 原典仕様のカメラ（アニメーションする Camera1st ノード）
 
-各部の挙動は、原典の動作に合わせて実装しています。完成版のリリース時期は未定です。
+現在は、実機で挙動を原典と照合しながら、残りのメニューや演出、DLC 側の条件などを順に接続している段階です。各部の挙動は、原典の動作に合わせて実装しています。完成版のリリース時期は未定です。
 
 本ソフトウェアに Fallout 3 のゲームアセット（テクスチャ、メッシュ、サウンド、マスターファイル等）は含まれていません。動作には、利用者自身が所有する正規のゲームデータが必要です。本プロジェクトは Bethesda Softworks および ZeniMax Media と提携・承認・支援の関係にはありません。すべての商標はそれぞれの所有者に帰属します。
 

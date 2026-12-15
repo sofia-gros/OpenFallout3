@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/Graphics-wgpu%20(Vulkan%2FDX12%2FMetal)-blue.svg?logo=wgpu" alt="wgpu (Vulkan/DX12/Metal)">
   <img src="https://img.shields.io/badge/Physics-Rapier3D-red.svg" alt="Rapier3D">
   <img src="https://img.shields.io/badge/Architecture-Gamebryo%202.6-success.svg" alt="Gamebryo 2.6">
-  <img src="https://img.shields.io/badge/Tests-3028%20Passing-brightgreen.svg" alt="Tests: 3028 Passing">
+  <img src="https://img.shields.io/badge/Tests-6000%2B%20Passing-brightgreen.svg" alt="Tests: 6000+ Passing">
 </p>
 
 ## What works today
@@ -66,7 +66,7 @@ cargo run --release -p fo3_game -- world "A:\SteamLibrary\steamapps\common\Fallo
 cargo run --release -p fo3_game -- cell "A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data" "MegatonMoriartysSaloon"
 ```
 
-The workspace has a full test suite (3,028 tests).
+The workspace has a full test suite (over 6,000 tests).
 
 ```bash
 cargo test --workspace
@@ -84,17 +84,17 @@ cargo test --workspace
 
 This project is in development. It is not a finished game.
 
-The first pass of implementation across the engine and the game systems is written. The work is now at the stage of verifying the parts one by one and integrating them into a single tree. The viewer is what runs today; the connections that make it a playable game are not in place yet.
+The game executable (fo3_game) boots and, on a real machine, plays from a new game through the birth scene (CG00) into the start of the toddler chapter (CG01). Quest and dialogue flow, voice and subtitles, and character creation (sex, name, race) all run end to end.
 
-Not connected yet:
+Connected so far:
 
 - Quest and dialogue flow
-- HUD
+- HUD and notifications
 - The in-game clock
 - Door lock and key checks
-- The original game camera
+- The original game camera (the animated Camera1st node)
 
-Behaviour is implemented to match how the original game behaves. There is no release date for a finished version.
+Work is now proceeding by comparing behaviour against the original on a real machine and connecting what remains: the remaining menus, presentation effects, and DLC-side conditions. Behaviour is implemented to match how the original game behaves. There is no release date for a finished version.
 
 This software contains no Fallout 3 game assets (textures, meshes, sounds, master files or anything else). You need your own legitimate copy of the game data to use it. This project is not affiliated with, endorsed by or supported by Bethesda Softworks or ZeniMax Media. All trademarks belong to their respective owners.
 
