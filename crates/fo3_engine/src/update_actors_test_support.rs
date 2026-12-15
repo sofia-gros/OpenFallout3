@@ -125,6 +125,7 @@ impl RendererBackend for StubScene {
         _hair_color: Option<[u8; 3]>,
         _has_hat: bool,
         _head_texture_override: Option<&GpuTexture>,
+        _eye_texture_override: Option<&GpuTexture>,
         _head_geometry_morph: Option<&GeometryMorph>,
         _head_fg_sym: Option<&[f32]>,
         _head_fg_asym: Option<&[f32]>,
@@ -336,6 +337,7 @@ pub fn make_actor(form_id: u32, skeleton: &Arc<NifFile>) -> RenderActorInstance 
         anim_pose: SkeletonPose::default(),
         anim_skin_meshes: Vec::new(),
         anim_rigid_meshes: Vec::new(),
+        face_weights: fo3_render::FaceMorphWeights::default(),
     }
 }
 

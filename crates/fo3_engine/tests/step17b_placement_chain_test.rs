@@ -104,6 +104,7 @@ impl RendererBackend for StubScene {
         _hair_color: Option<[u8; 3]>,
         _has_hat: bool,
         _head_texture_override: Option<&GpuTexture>,
+        _eye_texture_override: Option<&GpuTexture>,
         _head_geometry_morph: Option<&GeometryMorph>,
         _head_fg_sym: Option<&[f32]>,
         _head_fg_asym: Option<&[f32]>,

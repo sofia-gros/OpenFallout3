@@ -15,8 +15,37 @@ use fo3_vfs::VfsManager;
 
 use crate::renderer_backend::RendererBackend;
 use crate::types::{
-    get_actor_part_paths, is_ghoul_race, resolve_candidate_items,
+    get_actor_part_paths, is_ghoul_race, race_head_part_models, resolve_candidate_items,
 };
+
+/// 目のテクスチャが NPC に指定されていない場合の既定パス。
+///
+/// 原典の目テクスチャ差し替え処理 (exe 0x00559110 の転写
+/// `fo3_gamebryo_core::g1h::eye_swap`) は、差し替えテクスチャが無い
+/// 場合に `Textures\Characters\Eyes\EyeDefault.dds` を使う。
+pub const DEFAULT_EYE_TEXTURE_PATH: &str = "textures\\characters\\eyes\\eyedefault.dds";
+
+/// NPC の目テクスチャの VFS パスを解決する。
+///
+/// NPC_ の ENAM が指す EYES レコードの ICON (`textures\` 基準) を使い、
+/// ENAM が無い・EYES が引けない・ICON が無い場合は原典既定の
+/// EyeDefault.dds に落ちる。
+/// 参照元: EYES レコード実測 (Fallout3.esm 12 件)、exe 0x00559110 転写
+pub fn resolve_eye_texture_path(
+    master_context: &EsmMasterContext,
+    npc: &fo3_esm::NpcRecord,
+) -> String {
+    if let Some(eyes_id) = npc.eyes {
+        if let Some(eyes) = master_context.eyes_map.get(&eyes_id) {
+            if let Some(icon) = eyes.icon.as_deref() {
+                if !icon.is_empty() {
+                    return format!("textures\\{}", icon);
+                }
+            }
+        }
+    }
+    DEFAULT_EYE_TEXTURE_PATH.to_string()
+}
 
 /// セル内で検出された NPC の出現定義。
 pub struct CellNpcSpawn {
@@ -34,6 +63,8 @@ pub struct CellNpcSpawn {
     pub weapon_model: Option<String>,
     pub hair_model: Option<String>,
     pub hair_color: Option<[u8; 3]>,
+    /// 目テクスチャの VFS パス (EYES レコード解決済み、既定は EyeDefault)
+    pub eye_texture_path: String,
     pub has_hat: bool,
     pub hide_hair: bool,
     pub facegen_texture_symmetric: Option<Vec<f32>>,
@@ -161,6 +192,7 @@ pub fn try_resolve_actor(
         weapon_model,
         hair_model,
         hair_color,
+        eye_texture_path: resolve_eye_texture_path(master_context, npc),
         has_hat,
         hide_hair,
         facegen_texture_symmetric: npc.facegen_texture_symmetric.clone(),
@@ -185,6 +217,8 @@ pub fn build_scene_actors(
     }
 
     let mut actor_texture_cache = HashMap::new();
+    // 目テクスチャは NPC 間で共有されるため、パス単位でキャッシュする。
+    let mut eye_texture_cache: HashMap<String, GpuTexture> = HashMap::new();
 
     let mut load_nif = |p: &str| vfs.read(p).ok().and_then(|b| NifFile::read(&mut Cursor::new(b)).ok()).map(Arc::new);
     let skel_male = load_nif("meshes\\characters\\_male\\skeleton.nif");
@@ -222,9 +256,15 @@ pub fn build_scene_actors(
             "meshes\\characters\\_male\\upperbody.nif".to_string()
         };
 
+        // 頭部部位は RACE レコードの部位リスト (実データ) から解決する。
+        let head_models = master_context
+            .race_map
+            .get(&npc.race)
+            .map(|race| race_head_part_models(race, npc.is_female));
         let part_paths = get_actor_part_paths(
             npc.is_female,
             npc.race,
+            head_models.as_deref(),
             &body_path,
             npc.head_gear_model.as_deref(),
             npc.hand_gear_model.as_deref(),
@@ -288,6 +328,22 @@ pub fn build_scene_actors(
         } else {
             None
         };
+
+        // 目テクスチャ (EYES 解決済みパス) を GPU テクスチャとして用意する。
+        // 読み込めない場合はオーバーライド無し (NIF 側テクスチャ) に落とす。
+        if !eye_texture_cache.contains_key(&npc.eye_texture_path) {
+            if let Ok(dds_bytes) = vfs.read(&npc.eye_texture_path) {
+                if let Ok(tex) = GpuTexture::from_dds_bytes(
+                    device,
+                    queue,
+                    &dds_bytes,
+                    Some(&npc.eye_texture_path),
+                ) {
+                    eye_texture_cache.insert(npc.eye_texture_path.clone(), tex);
+                }
+            }
+        }
+        let eye_ref = eye_texture_cache.get(&npc.eye_texture_path);
 
         let override_ref = head_diffuse_override.as_ref();
         let egm_ref = if npc.is_female {
@@ -380,6 +436,7 @@ pub fn build_scene_actors(
             npc.hair_color,
             npc.has_hat,
             override_ref,
+            eye_ref,
             egm_ref,
             fg_sym_ref,
             fg_asym_ref,

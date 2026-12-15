@@ -49,11 +49,15 @@ pub fn build_player_actor(
         "meshes\\armor\\vaultsuit\\m\\outfit.nif",
         "meshes\\characters\\head\\headhuman.nif",
         "meshes\\characters\\hair\\hairwastelandm.nif",
-        "meshes\\characters\\head\\eyelright.nif",
-        "meshes\\characters\\head\\eyelleft.nif",
-        "meshes\\characters\\head\\teethupper.nif",
-        "meshes\\characters\\head\\teethlower.nif",
-        "meshes\\characters\\head\\tongue.nif",
+        // 頭部剛体パーツは RACE (Caucasian 男) の部位リスト実測の実ファイル名。
+        // 旧指定の eyelright.nif 等は BSA 内に存在せず、目・歯・舌が
+        // 無言で欠落していた (Step 18 目が真っ黒問題の原因)。
+        "meshes\\characters\\head\\eyerighthuman.nif",
+        "meshes\\characters\\head\\eyelefthuman.nif",
+        "meshes\\characters\\head\\mouthhuman.nif",
+        "meshes\\characters\\head\\teethupperhuman.nif",
+        "meshes\\characters\\head\\teethlowerhuman.nif",
+        "meshes\\characters\\head\\tonguehuman.nif",
         "meshes\\characters\\_male\\righthand.nif",
         "meshes\\characters\\_male\\lefthand.nif",
     ];
@@ -86,6 +90,21 @@ pub fn build_player_actor(
         .and_then(|kf| AnimationClip::from_kf(kf))
         .map(Arc::new);
 
+    // プレイヤーの目テクスチャは原典既定 (EyeDefault.dds)。
+    // キャラメイクでの目色選択の反映は未配線 (シーム S18-EYE-2)。
+    let player_eye_texture = vfs
+        .read(crate::loader::DEFAULT_EYE_TEXTURE_PATH)
+        .ok()
+        .and_then(|bytes| {
+            fo3_render::GpuTexture::from_dds_bytes(
+                device,
+                queue,
+                &bytes,
+                Some("PlayerEyeDefault"),
+            )
+            .ok()
+        });
+
     let third_actor_idx = scene.add_actor(
         device,
         queue,
@@ -103,6 +122,7 @@ pub fn build_player_actor(
         Some([70, 50, 35]), // プレイヤー標準髪色 (ダークブラウン)
         false,
         None,
+        player_eye_texture.as_ref(),
         None,
         None,
         None,
@@ -178,6 +198,7 @@ pub fn build_player_actor(
                 texture_cache,
                 None,
                 false,
+                None,
                 None,
                 None,
                 None,

@@ -102,6 +102,11 @@ pub struct RenderActorInstance {
     pub anim_skin_meshes: Vec<AnimatedSkinMesh>,
     /// このアクターに属する剛体アタッチメントメッシュ更新情報リスト (目・歯・舌など)
     pub anim_rigid_meshes: Vec<AnimatedRigidMesh>,
+    /// 現在の顔アニメーション重み (リップシンク/表情、Step 18)。
+    /// エンジン側が毎フレーム `fo3_engine::lipsync` 経由で設定する。
+    /// ジオメトリへの適用はシーム S18-LIP-GEOM (SEAMS.md): シーン構築時の
+    /// TRI 保持とバインド頂点の毎フレーム再評価が未接続のため現状は保持のみ。
+    pub face_weights: crate::tri::FaceMorphWeights,
 }
 
 impl RenderActorInstance {
@@ -664,6 +669,7 @@ impl RenderScene {
             sequence_manager: None,
             anim_skin_meshes: sub_scene.anim_skin_meshes,
             anim_rigid_meshes: sub_scene.anim_rigid_meshes,
+            face_weights: crate::tri::FaceMorphWeights::default(),
             blend_from: None,
             blend_total: 0.0,
             anim_pose: crate::animation::SkeletonPose::default(),
@@ -691,6 +697,7 @@ impl RenderScene {
         hair_color: Option<[u8; 3]>,
         has_hat: bool,
         head_texture_override: Option<&GpuTexture>,
+        eye_texture_override: Option<&GpuTexture>,
         head_geometry_morph: Option<&crate::facegen::GeometryMorph>,
         head_fg_sym: Option<&[f32]>,
         head_fg_asym: Option<&[f32]>,
@@ -793,6 +800,23 @@ impl RenderScene {
             });
             let tint_to_apply = if is_hair { hair_tint } else { None };
 
+            // 目パーツの判定: 形状名に "eye" を含むパーツ (原典の目
+            // ジオメトリ名は FaceGenEyeLeft / FaceGenEyeRight、
+            // exe 0x00559110 の目テクスチャ差し替え処理が対象とする)。
+            // 髪の判定と同じく形状名ベースで、TriShape / TriStrips 両方を見る。
+            let is_eye_part = part_nif.blocks.iter().any(|b| {
+                let name = match b {
+                    NifBlock::NiTriShape(s) => {
+                        part_nif.get_string(s.geom.av.net.name_index).unwrap_or("")
+                    }
+                    NifBlock::NiTriStrips(s) => {
+                        part_nif.get_string(s.geom.av.net.name_index).unwrap_or("")
+                    }
+                    _ => return false,
+                };
+                name.to_ascii_lowercase().contains("eye")
+            });
+
             let mut collector = ActorPartAnimCollector::new(
                 part_idx,
                 attach_bone_opt.as_deref(),
@@ -800,6 +824,8 @@ impl RenderScene {
                 has_hat,
                 tint_to_apply,
                 head_texture_override,
+                eye_texture_override,
+                is_eye_part,
                 head_geometry_morph,
                 head_fg_sym,
                 head_fg_asym,
@@ -872,6 +898,7 @@ impl RenderScene {
             anim_pose: initial_pose,
             anim_skin_meshes: actor_anim_skins,
             anim_rigid_meshes: actor_anim_rigids,
+            face_weights: crate::tri::FaceMorphWeights::default(),
         });
 
         actor_idx

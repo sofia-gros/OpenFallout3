@@ -287,6 +287,8 @@ impl RenderScene {
                 None,
                 None,
                 None,
+                false,
+                None,
                 None,
                 None,
                 part_nif,

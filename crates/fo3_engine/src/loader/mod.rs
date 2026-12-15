@@ -9,7 +9,7 @@ mod finder;
 mod interactable;
 mod physics;
 
-pub use actor::CellCreatureSpawn;
+pub use actor::{resolve_eye_texture_path, CellCreatureSpawn, DEFAULT_EYE_TEXTURE_PATH};
 pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets, register_marker};
 pub use cell_index::{plugin_file_of, resolve_cell, resolve_exterior_cell, resolve_worldspace};
 pub use finder::find_cells_for_target;
@@ -318,6 +318,7 @@ fn load_actor_target(
     let part_paths = get_actor_part_paths(
         is_female,
         fo3_esm::FormId(0),
+        None,
         &body_path,
         None,
         None,

@@ -67,6 +67,7 @@ impl AnimState {
             let part_paths = get_actor_part_paths(
                 is_female,
                 FormId(0),
+                None,
                 &body_path,
                 None,
                 None,

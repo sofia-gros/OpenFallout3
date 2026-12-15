@@ -39,6 +39,11 @@ pub struct ActorPartAnimCollector<'a> {
     pub has_hat: bool,
     pub tint_color: Option<[f32; 4]>,
     pub head_diffuse_override: Option<&'a GpuTexture>,
+    /// 目パーツ専用のディフューズ差し替え (EYES レコード解決済み)。
+    /// 原典 exe 0x00559110 の目テクスチャ差し替えに対応する。
+    pub eye_diffuse_override: Option<&'a GpuTexture>,
+    /// このパーツが目パーツか (形状名に "eye" を含むかで判定)
+    pub is_eye_part: bool,
     pub head_geometry_morph: Option<&'a crate::facegen::GeometryMorph>,
     pub head_fg_sym: Option<&'a [f32]>,
     pub head_fg_asym: Option<&'a [f32]>,
@@ -55,6 +60,8 @@ impl<'a> ActorPartAnimCollector<'a> {
         has_hat: bool,
         tint_color: Option<[f32; 4]>,
         head_diffuse_override: Option<&'a GpuTexture>,
+        eye_diffuse_override: Option<&'a GpuTexture>,
+        is_eye_part: bool,
         head_geometry_morph: Option<&'a crate::facegen::GeometryMorph>,
         head_fg_sym: Option<&'a [f32]>,
         head_fg_asym: Option<&'a [f32]>,
@@ -73,6 +80,8 @@ impl<'a> ActorPartAnimCollector<'a> {
             has_hat,
             tint_color,
             head_diffuse_override,
+            eye_diffuse_override,
+            is_eye_part,
             head_geometry_morph,
             head_fg_sym,
             head_fg_asym,
@@ -504,7 +513,15 @@ pub fn traverse_block(
                                             anim_collector.as_ref().and_then(|c| c.tint_color);
                                         let is_head_shape =
                                             name.to_ascii_lowercase().contains("head");
-                                        let override_tex = if is_head_shape {
+                                        // 目パーツは頭部より優先して目テクスチャで差し替える
+                                        let override_tex = if anim_collector
+                                            .as_ref()
+                                            .map_or(false, |c| c.is_eye_part)
+                                        {
+                                            anim_collector
+                                                .as_ref()
+                                                .and_then(|c| c.eye_diffuse_override)
+                                        } else if is_head_shape {
                                             anim_collector
                                                 .as_ref()
                                                 .and_then(|c| c.head_diffuse_override)
@@ -570,6 +587,17 @@ pub fn traverse_block(
                             GpuMesh::from_tri_shape_with_vc(device, data, use_vc)
                         {
                             let tint = anim_collector.as_ref().and_then(|c| c.tint_color);
+                            // 剛体形状の目パーツも目テクスチャで差し替える
+                            let eye_override = if anim_collector
+                                .as_ref()
+                                .map_or(false, |c| c.is_eye_part)
+                            {
+                                anim_collector
+                                    .as_ref()
+                                    .and_then(|c| c.eye_diffuse_override)
+                            } else {
+                                None
+                            };
                             let render_mesh = create_render_mesh_with_override(
                                 device,
                                 context,
@@ -587,7 +615,7 @@ pub fn traverse_block(
                                 default_normal_texture,
                                 default_glow_texture,
                                 tint,
-                                None,
+                                eye_override,
                             );
                             out_meshes.push(render_mesh);
 
@@ -631,7 +659,20 @@ pub fn traverse_block(
                     let use_vc = has_vertex_colors_enabled(&strips.geom.av.properties, nif);
                     if let Some(gpu_mesh) = GpuMesh::from_tri_strips_with_vc(device, data, use_vc) {
                         let tint = anim_collector.as_ref().and_then(|c| c.tint_color);
-                        let render_mesh = create_render_mesh(
+                        // 目・歯・舌などの剛体頭部パーツはこの経路を通る。
+                        // 目パーツには EYES 解決済みテクスチャを差し替える
+                        // (原典 exe 0x00559110 の目テクスチャ差し替え)。
+                        let eye_override = if anim_collector
+                            .as_ref()
+                            .map_or(false, |c| c.is_eye_part)
+                        {
+                            anim_collector
+                                .as_ref()
+                                .and_then(|c| c.eye_diffuse_override)
+                        } else {
+                            None
+                        };
+                        let render_mesh = create_render_mesh_with_override(
                             device,
                             context,
                             &name,
@@ -648,6 +689,7 @@ pub fn traverse_block(
                             default_normal_texture,
                             default_glow_texture,
                             tint,
+                            eye_override,
                         );
                         out_meshes.push(render_mesh);
 
