@@ -46,7 +46,9 @@ use crate::file::{GlobalDataEntry, SaveFile};
 use crate::global_data::{PlayerWorldState, GLOBAL_DATA_TYPE_PLAYER_WORLD};
 use crate::header::SaveHeader;
 use crate::payload::{QuestBlock, QuestStageEntry, ScriptBlock, ScriptVar, ScriptVarValue};
-use crate::record::{form_type_for_index, ChangeRecord, FORM_TYPE_QUEST, QUEST_TYPE_INDEX};
+use crate::record::{
+    form_type_for_index, register_ref_id, ChangeRecord, FORM_TYPE_QUEST, QUEST_TYPE_INDEX,
+};
 
 /// ヘッダ項目とプラグイン列 (キャプチャ時に呼び出し側が与える)。
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -89,6 +91,10 @@ pub struct EngineSaveState {
     /// `ScriptVm` は保持しないため capture では常に `None` で、
     /// 呼び出し側が保存前に設定し、ロード後に読み取る。
     /// ファイル往復の対象 (to_save_file / from_save_file)。
+    /// formID フィールド (ワールドスペース/親セル/末尾) は本層では
+    /// 実 ID で保持し、ファイル側の格納値 (24 ビット) との変換は
+    /// `to_save_file` (配列 1 への登録) と `from_save_file`
+    /// (配列から解決) が担う。
     pub player_world: Option<PlayerWorldState>,
 }
 
@@ -98,7 +104,7 @@ pub struct EngineSaveState {
 /// - 生の格納値に生成フォームマーカー (0x800000) が残っていれば
 ///   (タイプ 1 の formID フィールドはこちらを通る) 0xFF...... へ復元。
 /// - それ以外は formID 配列 1 の index として引く。配列に無い場合は
-///   格納値をそのまま返す (恒等名前空間の自前ファイル用 —
+///   格納値をそのまま返す (恒等名前空間の自前ファイル面用 —
 ///   [`EngineSaveState::from_save_file`] の前提参照)。
 fn resolve_stored_ref(array: &[u32], stored: u32) -> u32 {
     if stored >= 0xFF00_0000 {
@@ -306,10 +312,24 @@ impl EngineSaveState {
         // グローバルデータ タイプ 1 (プレイヤー／ワールド位置状態)。
         // 原典の表 1 はタイプ 0..=11 の列で、本エンジンが書き出す
         // グローバルデータは現状この 1 件のみ。
+        // formID フィールド (ワールドスペース/親セル/末尾) は本層
+        // では実 ID のため、原典の保存側 (FUN_006cdf40) と同様に
+        // formID 配列 1 へ登録し、格納値 (配列 index) へ変換して
+        // から書き出す。これにより DLC 出自の配置でもプラグイン
+        // byte が往復する。従来は配列が空で格納値も生 ID 前提
+        // だったため、24 ビット格納への切り詰めで出自 byte が
+        // 落ちていた (実測: 親セル 0x050085FC → 0x000085FC)。
         if let Some(player_world) = &self.player_world {
+            let mut stored = *player_world;
+            stored.worldspace =
+                register_ref_id(&mut file.form_id_array_1, player_world.worldspace);
+            stored.parent_cell =
+                register_ref_id(&mut file.form_id_array_1, player_world.parent_cell);
+            stored.tail_form_id =
+                register_ref_id(&mut file.form_id_array_1, player_world.tail_form_id);
             file.global_data.push(GlobalDataEntry {
                 type_id: GLOBAL_DATA_TYPE_PLAYER_WORLD,
-                data: player_world.encode(),
+                data: stored.encode(),
             });
         }
         file
@@ -327,11 +347,17 @@ impl EngineSaveState {
     /// (Save 34 で全件実証: 格納値 1 → 配列 [1] = 0x0000003C 等)。
     /// 本関数はその配列から解決する。生成フォームは格納時の
     /// マーカー符号化 (0x800000 ビット) から復元し、表は引かない
-    /// (`record::decode_ref_id` と同じ規則)。配列に無い値は格納値を
-    /// そのまま実 ID として扱う — 本エンジンが書いたファイルは
-    /// 配列が空 (要素 0 のみ) で格納値自体が実 ID の恒等名前空間
-    /// であるため、その往復を壊さないための規則であり、原典実セーブ
-    /// では範囲外は存在しない (Save 34 で 9,669 件全件が範囲内)。
+    /// (`record::decode_ref_id` と同じ規則)。タイプ 1 の formID
+    /// フィールドは、本エンジンの書き出し (`to_save_file`) も
+    /// 原典と同様に配列 1 へ登録して index を書くため、配列経由で
+    /// 解決される。配列に無い値は格納値をそのまま実 ID として
+    /// 扱う — 本エンジンが書いたファイルの変更レコードと
+    /// スクリプト変数の参照値、およびタイプ 1 の配列登録より前に
+    /// 書かれた自前ファイルは、格納値自体が実 ID の恒等名前空間
+    /// であり、その往復を壊さないための規則 (残るシーム:
+    /// 変更レコード側の DLC 出自 ID は今もこの恒等名前空間で、
+    /// プラグイン byte は往復しない)。原典実セーブでは範囲外は
+    /// 存在しない (Save 34 で 9,669 件全件が範囲内)。
     /// 配列の値が持つプラグイン index はセーブ時点のもので、実行時の
     /// ロードオーダーが異なる場合の再マップは行わない (シーム)。
     pub fn from_save_file(file: &SaveFile) -> Self {

@@ -84,6 +84,31 @@ pub fn decode_ref_id(bytes: [u8; 3], table: &RefIdTable<'_>) -> u32 {
     }
 }
 
+/// 実 formID → セーブ名前空間の格納値 (原典の保存側 `FUN_006cdf40`
+/// 相当)。原典の保存は、参照するフォームをファイル自身の formID
+/// 配列 1 へ登録し、その戻りの下位 24 ビットを格納値として書く
+/// (`FUN_006d6d10`、STEP6B-REPORT の確定事項)。復号は
+/// [`decode_ref_id`] と配列引きが担う。
+/// - 0 は配列の要素 0 (暗黙の 0) に対応するため、格納値も 0 で
+///   登録はしない。
+/// - 生成フォーム (0xFF......) は配列へ登録せず、格納時の
+///   マーカー符号化 (0x800000 ビット) を返す。復号側は表を引かず
+///   そのマーカーから復元するため、配列を経由しない。
+/// - 登録済みの ID は同じ index を再利用する。
+pub fn register_ref_id(array: &mut Vec<u32>, id: u32) -> u32 {
+    if id == 0 {
+        return 0;
+    }
+    if id >= 0xFF00_0000 {
+        return (id & 0x007F_FFFF) | 0x0080_0000;
+    }
+    if let Some(index) = array.iter().position(|&v| v == id) {
+        return index as u32;
+    }
+    array.push(id);
+    (array.len() - 1) as u32
+}
+
 /// パック済みバイトの生成: 既存バイトの下位 6 ビット
 /// (フォームタイプ index) を保持したまま、上位 2 ビットへ
 /// サイズクラスを差し込む。既存の下位ビットを作り直さない。
@@ -198,6 +223,35 @@ mod tests {
         let table = |v: u32| (v == 0x0002_0304).then_some(0x0102_0304);
         assert_eq!(resolve_ref_id(0x0002_0304, &table), 0x0102_0304);
         assert_eq!(resolve_ref_id(0x0002_0305, &table), 0);
+    }
+
+    #[test]
+    fn ref_id_registration() {
+        let mut array = vec![0];
+        // 0 は暗黙の要素 0 で、登録されず格納値も 0。
+        assert_eq!(register_ref_id(&mut array, 0), 0);
+        assert_eq!(array, vec![0]);
+        // 実 ID は配列へ登録され、格納値はその index。DLC 出自の
+        // ID もプラグイン byte ごと配列側に保持される。
+        assert_eq!(register_ref_id(&mut array, 0x0500_85FC), 1);
+        assert_eq!(register_ref_id(&mut array, 0x0000_003C), 2);
+        // 再登録は同じ index を再利用する。
+        assert_eq!(register_ref_id(&mut array, 0x0500_85FC), 1);
+        assert_eq!(array, vec![0, 0x0500_85FC, 0x0000_003C]);
+        // 生成フォームは登録されずマーカー符号化が返る (復号側は
+        // 表を引かずに復元する)。
+        assert_eq!(register_ref_id(&mut array, 0xFF01_2345), 0x0081_2345);
+        assert_eq!(array.len(), 3);
+        // 登録した格納値は復号側の規則で元の ID へ戻る。
+        let resolve = |stored: u32| -> u32 {
+            if stored & 0x0080_0000 != 0 {
+                (stored & 0x007F_FFFF) | 0xFF00_0000
+            } else {
+                array[stored as usize]
+            }
+        };
+        assert_eq!(resolve(1), 0x0500_85FC);
+        assert_eq!(resolve(0x0081_2345), 0xFF01_2345);
     }
 
     #[test]

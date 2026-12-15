@@ -246,6 +246,50 @@ fn state_roundtrip_player_world() {
 }
 
 #[test]
+fn state_roundtrip_player_world_dlc_ids() {
+    // DLC 出自の配置でもプラグイン byte が往復すること。
+    // 書き出しが formID 配列 1 へ登録して index を書くようになる
+    // 前は、配列が空で格納値も生 ID 前提だったため、24 ビット
+    // 格納への切り詰めで出自 byte が落ちていた
+    // (実測: 親セル 0x050085FC → 0x000085FC、
+    // SAVE-DLC-GATE-REPORT)。
+    let player_world = PlayerWorldState {
+        data_handler_field_194: 0,
+        worldspace: 0x0000_003C,
+        grid_x: 0,
+        grid_y: 0,
+        parent_cell: 0x0500_85FC, // Zeta の DLC05TestUtility (実測)
+        position: [100.0, 200.0, 300.0],
+        tail_form_id: 0xFF01_2345, // 生成フォームはマーカー経路
+        tail_object_field_04: 0,
+        tail_float: 0.0,
+        tail_player_value: 0,
+        tail_flag: 0,
+    };
+    let state = EngineSaveState {
+        player_world: Some(player_world),
+        ..Default::default()
+    };
+
+    let file = state.to_save_file();
+    // 配列 1 にはワールドスペースと親セルが登録順に載り、
+    // 生成フォームの末尾 ID は登録されない。
+    assert_eq!(file.form_id_array_1, vec![0, 0x0000_003C, 0x0500_85FC]);
+    // 格納されたタイプ 1 のフィールドは配列 index (末尾は
+    // 生成フォームのマーカー符号化)。
+    let stored = PlayerWorldState::decode(&file.global_data[0].data).unwrap();
+    assert_eq!(stored.worldspace, 1);
+    assert_eq!(stored.parent_cell, 2);
+    assert_eq!(stored.tail_form_id, 0x0081_2345);
+
+    let bytes = file.write();
+    let parsed = SaveFile::read(&bytes, &|v: u32| Some(v)).expect("parse dlc player world save");
+    assert_eq!(parsed.write(), bytes);
+    let restored = EngineSaveState::from_save_file(&parsed);
+    assert_eq!(restored.player_world, Some(player_world));
+}
+
+#[test]
 fn capture_apply_roundtrip_full_snapshot() {
     let mut vm = ScriptVm::new();
     let quest = FormId(0x0000_0777);
