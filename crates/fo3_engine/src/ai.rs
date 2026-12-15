@@ -264,12 +264,33 @@ impl AiManager {
             cond_ctx.world.game_hour = now.hour;
             cond_ctx.world.day_of_week = now.day_of_week as u32;
 
-            // Must Complete: 開始したパッケージは、スケジュールと条件が
-            // 引き続き有効な間は上位候補へ切り替えない
+            // Must Complete: 開始したパッケージは、完了するまで
+            // スケジュールと条件が引き続き有効な間は上位候補へ
+            // 切り替えない。完了の判定はパッケージ種別ごとであり、
+            // Travel については目標への到着が完了である。本エンジン
+            // では経路は `current_path` に保持され、経路が無い状態は
+            // 「到着済み、または現在の経路 machinery では目標位置を
+            // 引けない (マーカー目標等。この場合アクターは MoveTo 等
+            // で目標上に置かれている)」を意味するため、Travel は
+            // 完了したものとして保持を解く。
+            //
+            // Step 17H で是正: CG00 の Section / Start パッケージは
+            // 全て Travel + Must Complete で、条件は GetStage の
+            // 閾値 (Section0 >= 8, Section1 >= 10, Section2 >= 20,
+            // 実データ実測) のみ。無条件の Start が最初に選ばれると
+            // 保持が永久に解けず、ステージが進んでも Section へ
+            // 切り替わらない不具合があった (STEP17H-FACING-REPORT
+            // §2.3)。Travel の完了で保持を解くと、ステージ変化は
+            // 次の評価でそのまま CTDA に反映され、Section が
+            // 0 -> 1 -> 2 と進行する。Wander 等の他種別については
+            // 従来どおり保持する (完了意味論は種別ごとに別途)。
             let mut active_pack = None;
             if let Some(cur_id) = state.current_package {
                 if let Some(pack) = master.pack_map.get(&cur_id) {
-                    if (pack.flags & fo3_esm::FLAG_MUST_COMPLETE) != 0
+                    let travel_completed = pack.pack_type == PackType::Travel
+                        && state.current_path.is_none();
+                    if !travel_completed
+                        && (pack.flags & fo3_esm::FLAG_MUST_COMPLETE) != 0
                         && Self::package_runnable(
                             pack,
                             &now,

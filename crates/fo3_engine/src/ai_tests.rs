@@ -232,6 +232,50 @@ fn must_complete_holds_until_own_window_closes() {
     assert_eq!(run(&mut ai, &mut vm, &ctx, 11.0), Some(FormId(0x2001)));
 }
 
+fn getstage_ge_real(quest: u32, stage: f32) -> Vec<u8> {
+    // 実データの CTDA 形式: operator 0x60 = AND + >= (bits 5..7 = 3)、
+    // function 58 = GetStage、param1 = quest (CG00 Section 群の実測形式)
+    let mut v = vec![0u8; 28];
+    v[0] = 0x60;
+    v[4..8].copy_from_slice(&stage.to_le_bytes());
+    v[8..10].copy_from_slice(&58u16.to_le_bytes());
+    v[12..16].copy_from_slice(&quest.to_le_bytes());
+    v
+}
+
+#[test]
+fn travel_must_complete_releases_when_completed_and_stage_advances() {
+    // Step 17H: CG00 と同形の合成データ (全パッケージが Travel +
+    // Must Complete、Section は GetStage >= 10 の CTDA、Start は
+    // 無条件)。Travel は目標到着で完了するため、無条件の Start が
+    // 選ばれても保持は解け、ステージ到達後に Section へ進む。
+    // 対照: Wander の Must Complete は従来どおり保持される
+    // (must_complete_holds_until_own_window_closes)。
+    let section = pack(0x2001, "SectionLike", vec![
+        sub(b"PKDT", pkdt(6, fo3_esm::FLAG_MUST_COMPLETE)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"CTDA", getstage_ge_real(0x3000, 10.0)),
+    ]);
+    let start = pack(0x2002, "StartLike", vec![
+        sub(b"PKDT", pkdt(6, fo3_esm::FLAG_MUST_COMPLETE)),
+        sub(b"PSDT", psdt(255, 0)),
+    ]);
+    let ctx = world(vec![section, start], 0x8000, &[0x2001, 0x2002]);
+    let mut vm = ScriptVm::default();
+    let mut ai = AiManager::new();
+    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
+    // ステージ 0: Section は条件不成立のため Start
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x2002)));
+    // 繰り返し評価しても Start のまま (他に候補が無い)
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x2002)));
+    // ステージ 5 (閾値未満): まだ Start
+    vm.quest_stages.insert(FormId(0x3000), 5);
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x2002)));
+    // ステージ 10: Travel 完了で保持が解け、Section へ進む
+    vm.quest_stages.insert(FormId(0x3000), 10);
+    assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x2001)));
+}
+
 #[test]
 fn package_idle_work_resolves_kf_and_tracks_applied() {
     // パッケージ Idle 適用の回帰テスト (NPC が T ポーズのままになる不具合)。

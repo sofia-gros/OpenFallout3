@@ -65,6 +65,19 @@ pub fn resolve_teleport_destination(
     None
 }
 
+/// NPC の MoveTo 配置回転をマーカー回転 (Euler XYZ) から構築する。
+///
+/// スポーン (loader/cell.rs) と同じ負化オイラー規約
+/// (`NiTransform::from_euler_xyz`) を使う。旧実装は glam の素の
+/// `Mat3::from_euler` (RotZ(+θ)) で、正典の facing (sinθ, cosθ) に
+/// 対して鏡像 (-sinθ, cosθ) になっていた (STEP17H §2.1 実測:
+/// θ=π/2 のマーカーでは 180° 反転する。一般の θ では鏡像誤差)。
+/// プレイヤー経路 (PlayerTeleport) は FUN_00528730 のプレイヤー
+/// 専用配置意味論のため本ヘルパーを使わない。
+fn npc_moveto_rotation(rot: Vec3) -> glam::Mat3 {
+    fo3_gamebryo_core::NiTransform::from_euler_xyz(Vec3::ZERO, rot, 1.0).rotation
+}
+
 /// スクリプトからのテレポート移動要求 (MoveTo) を消化し、アクターやプレイヤーを移動させる。
 ///
 /// プレイヤー分の配置は `player_teleports` へ要求として積み、呼び出し側が
@@ -96,8 +109,7 @@ pub fn process_teleport_requests(
             } else if let Some(fid) = subject {
                 if let Some(actor) = scene.actors_mut().iter_mut().find(|a| a.form_id == fid.0) {
                     actor.world_transform.translation = pos;
-                    actor.world_transform.rotation =
-                        glam::Mat3::from_euler(glam::EulerRot::XYZ, rot.x, rot.y, rot.z);
+                    actor.world_transform.rotation = npc_moveto_rotation(rot);
                     println!(
                         "[MoveTo] アクター 0x{:08X} をマーカー \"{}\" (pos={:?}) へ配置完了",
                         fid.0, marker, pos
@@ -110,5 +122,45 @@ pub fn process_teleport_requests(
                 marker
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// モデル正面 (+Y) がマーカー回転 θ で向く先。
+    /// 正典の facing は (sinθ, cosθ) (STEP17H §1.2: Dr. Li マーカーの
+    /// rotz から求めた facing が赤ん坊への方向と完全一致した実測)。
+    fn facing(theta: f32) -> glam::Vec2 {
+        let r = npc_moveto_rotation(Vec3::new(0.0, 0.0, theta));
+        let f = r * Vec3::Y;
+        glam::Vec2::new(f.x, f.y)
+    }
+
+    #[test]
+    fn moveto_rotation_reproduces_canon_facings() {
+        // プレイヤーマーカー rotz = π: -Y を向く
+        let f = facing(std::f32::consts::PI);
+        assert!((f - glam::Vec2::new(0.0, -1.0)).length() < 1e-5, "θ=π: {:?}", f);
+        // Dr. Li マーカー rotz = 0.20673: (0.205, 0.979) = 赤ん坊方向
+        let f = facing(0.20673);
+        assert!((f - glam::Vec2::new(0.205, 0.979)).length() < 0.002, "Li: {:?}", f);
+        // 父マーカー rotz = 6.19592: (-0.087, 0.996)
+        let f = facing(6.19592);
+        assert!((f - glam::Vec2::new(-0.087, 0.996)).length() < 0.002, "Dad: {:?}", f);
+        // θ = π/2: 旧実装 (RotZ(+θ)) では (-1, 0) になる鏡像バグ。
+        // 正典は (sin, cos) = (1, 0)。
+        let f = facing(std::f32::consts::FRAC_PI_2);
+        assert!((f - glam::Vec2::new(1.0, 0.0)).length() < 1e-5, "θ=π/2: {:?}", f);
+    }
+
+    #[test]
+    fn moveto_rotation_matches_spawn_convention() {
+        // スポーン (NiTransform::from_euler_xyz) と完全一致すること。
+        // 混合オイラー角でも規約が揃うことを固定する。
+        let rot = Vec3::new(0.3, -0.2, 1.1);
+        let spawn = fo3_gamebryo_core::NiTransform::from_euler_xyz(Vec3::ZERO, rot, 1.0).rotation;
+        assert_eq!(npc_moveto_rotation(rot), spawn);
     }
 }

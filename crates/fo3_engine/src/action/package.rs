@@ -371,7 +371,7 @@ pub fn process_package_requests(
         });
         let Some(base_npc) = base_npc else { continue };
 
-        let (pkg_edid, kf_paths) = {
+        let (pkg_id, pkg_edid, kf_paths) = {
             let mut cond_ctx = ConditionContext::default();
             cond_ctx.speaker = Some(base_npc);
             cond_ctx.target = Some(target_fid);
@@ -380,6 +380,7 @@ pub fn process_package_requests(
             let now = crate::ai::schedule_instant_from_vm(&game.vm);
             match resolve_pack_for_actor(&game.master_context, base_npc, &cond_ctx, &game.vm, &now) {
                 Some(p) => (
+                    Some(p.form_id),
                     p.editor_id.clone().unwrap_or_default(),
                     resolve_idle_kf_from_pack_filtered(
                         &game.master_context,
@@ -388,9 +389,23 @@ pub fn process_package_requests(
                         &game.vm,
                     ),
                 ),
-                None => (String::new(), Vec::new()),
+                None => (None, String::new(), Vec::new()),
             }
         };
+
+        // EVP は強制再評価であり、解決結果 (CTDA 評価済み) を
+        // AiManager の現在パッケージへ同期する (Step 17H で是正)。
+        // 従来は EVP がクリップを直接適用するだけで AiManager 側の
+        // 状態が旧パッケージのまま残り、両経路の状態が乖離していた
+        // (STEP17H-FACING-REPORT §2.3)。ステージ 5 のように
+        // Section の CTDA (GetStage >= 8) を満たさない時点では
+        // Start パッケージが解決され、Idle を持たないため
+        // クリップ適用は起きないのが正典の状態である。
+        if let Some(pkg_id) = pkg_id {
+            if let Some(state) = game.ai.actors.get_mut(&target_fid) {
+                state.current_package = Some(pkg_id);
+            }
+        }
 
         if let Some((path, kf, clip)) = load_first_clip(game, &kf_paths) {
             if let Some(actor) = scene
@@ -401,6 +416,13 @@ pub fn process_package_requests(
                 actor.set_animation(kf, clip);
                 println!("[AI/EVP] アクター 0x{:08X} (\"{}\") に PACK \"{}\" 由来のアニメーション \"{}\" を適用",
                     target_fid.0, actor.name, pkg_edid, path);
+                // 適用済みとして記録し、AiManager 経路の Idle 適用が
+                // 同じクリップを再適用しないようにする。
+                if let Some(pkg_id) = pkg_id {
+                    if let Some(state) = game.ai.actors.get_mut(&target_fid) {
+                        state.applied_idle_pack = Some(pkg_id);
+                    }
+                }
             }
         }
     }

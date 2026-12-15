@@ -164,6 +164,21 @@ fn recompute_fk_with_names(
 /// `Bip01 NonAccum` が移動トラックを持つ場合、親 `Bip01` のバインドポーズ高さ (Z ≈ 67.77) と
 /// 二重加算されるのを防ぐため、`Bip01` のローカル平行移動量はゼロリセットする。
 /// 参照元: `knowledge/actor_and_skin_mesh.md` (セクション 4.11)
+///
+/// あわせてバインド回転も恒等へリセットする (Step 17H で是正)。
+/// クリップの NonAccum 値はマーカー (ref) 空間で著述されている —
+/// 標準の NonAccum 四元数 (0,0,0.707,0.707) は Pelvis バインドの
+/// フレームを打ち消して体を ref 空間の +Y 正面に立たせるためのもの
+/// であり、_male スケルトンの Bip01 バインド回転 RotZ(+90°) を
+/// 合成すると、クリップ全体が俳優空間で +90° 回転して再生される。
+/// 実測 (実 ESM / 実 KF、STEP17H-FACING-REPORT §1.4 / §2.2):
+/// 父 CG00 Section0 の終端はバインド回転を合成すると寝台と逆方向
+/// (-5460, -7227) へ向かうが、リセットすると寝台のほとり
+/// (-5274, -7216) で赤ん坊の方を向く。母の横臥ポーズの体軸も
+/// 分娩台の中心線に乗り、Dr. Li も赤ん坊に正対する。
+/// _1stperson スケルトンの Bip01 バインドは恒等 (平行移動 0・
+/// 回転なし) のため、プレイヤー経路には影響しない。クリップが
+/// 無いバインドポーズ時は従来どおりバインドを合成する。
 fn lookup_override(
     mut base: NiTransform,
     av: &fo3_nif::NiAVObject,
@@ -173,6 +188,7 @@ fn lookup_override(
     if let Some(name) = nif.get_string(av.net.name_index) {
         if name == "Bip01" && pose.overrides.contains_key("Bip01 NonAccum") {
             base.translation = glam::Vec3::ZERO;
+            base.rotation = glam::Mat3::IDENTITY;
         }
         if let Some(t) = pose.overrides.get(name) {
             return t.apply_to(base);
