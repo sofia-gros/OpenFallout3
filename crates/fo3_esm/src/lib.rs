@@ -52,6 +52,7 @@ pub mod form_runtime;
 pub mod header;
 pub mod cell_index;
 pub mod cell_scan;
+pub mod edid_scan;
 pub mod load_order;
 pub mod master;
 pub mod merged;

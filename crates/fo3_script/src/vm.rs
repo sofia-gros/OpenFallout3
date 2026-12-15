@@ -314,6 +314,18 @@ impl ScriptVm {
             .register_all_quests(master.quest_map.clone(), master.quest_edid_map.clone());
         self.scripts = master.script_map.clone();
         self.load_globs(&master.glob_map);
+        // 全ベースレコードの EDID を名前解決テーブルへ登録する。
+        // 原典は SCDA バイトコードを実行し、フォーム引数はコンパイル
+        // 時に全レコード種を対象へ解決されて参照リストの FormID に
+        // なっている (scda.rs 冒頭)。本ポートのテキスト経路が実行時に
+        // EDID を引く以上、被覆は全種でなければならない。種別を絞った
+        // 登録 (クエストと PACK のみ) では ARMO 等を参照する実文
+        // (CG02 ステージ 100 の `player.additem vaultsuit101`) が
+        // 解決失敗となり、Result Script 全体がその行で中断して
+        // 後続の AgeRace / setstage CG03 まで失われた (実測)。
+        for (edid, &form_id) in &master.edid_map {
+            self.edid_map.insert(edid.clone(), form_id);
+        }
         for (edid, &form_id) in &master.quest_edid_map {
             self.edid_map.insert(edid.clone(), form_id);
         }

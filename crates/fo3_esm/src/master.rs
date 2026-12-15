@@ -89,6 +89,11 @@ pub struct EsmMasterContext {
     pub quest_map: HashMap<FormId, QuestRecord>,
     /// EditorID (大文字正規化) から Quest FormID へのインデックス
     pub quest_edid_map: HashMap<String, FormId>,
+    /// 全ベースレコードの EditorID (ファイル内表記そのまま) から
+    /// FormID への索引 (edid_scan.rs の全レコード走査で構築)。
+    /// スクリプトの名前解決は原典コンパイラと同様に全レコード種が
+    /// 対象であるため、種別ごとの部分索引とは別に保持する。
+    pub edid_map: HashMap<String, FormId>,
     /// FormID から AI パッケージレコードへのマップ (PACK)
     pub pack_map: HashMap<FormId, PackRecord>,
     /// FormID から Idle アニメーションレコードへのマップ (IDLE)
@@ -239,6 +244,7 @@ impl EsmMasterContext {
         let script_map = reader.read_all_scripts_map().unwrap_or_default();
         let glob_map = reader.read_glob_map().unwrap_or_default();
         let quest_map = reader.read_all_quests_map().unwrap_or_default();
+        let edid_map = reader.read_all_edid_map().unwrap_or_default();
         let pack_map = reader.read_all_packages_map().unwrap_or_default();
         let idle_map = reader.read_all_idles_map().unwrap_or_default();
         let mesg_map = reader.read_all_messages_map().unwrap_or_default();
@@ -308,6 +314,7 @@ impl EsmMasterContext {
             glob_map,
             quest_map,
             quest_edid_map: HashMap::new(),
+            edid_map,
             pack_map,
             idle_map,
             mesg_map,
@@ -542,6 +549,13 @@ impl EsmMasterContext {
         merge_map(&mut self.script_map, part.script_map, order, plugin);
         merge_map(&mut self.glob_map, part.glob_map, order, plugin);
         merge_map(&mut self.quest_map, part.quest_map, order, plugin);
+        // 全レコード EDID 索引は FormID が値側にあるため、全体化して
+        // 後勝ちでマージする (プラグイン順 = ロードオーダー順)。
+        for (edid, local) in part.edid_map {
+            if let Some(global) = order.globalize(plugin, local) {
+                self.edid_map.insert(edid, global);
+            }
+        }
         merge_map(&mut self.pack_map, part.pack_map, order, plugin);
         merge_map(&mut self.idle_map, part.idle_map, order, plugin);
         merge_map(&mut self.mesg_map, part.mesg_map, order, plugin);
