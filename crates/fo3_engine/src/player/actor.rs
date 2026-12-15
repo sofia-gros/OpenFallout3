@@ -4,12 +4,16 @@
 //!
 //! 参照元: Gamebryo 2.6 シーングラフ & `references/openmw/components/esm4/loadnpc.cpp`
 
-use crate::camera::CameraViewMode;
+use crate::camera::{CameraNodePose, CameraViewMode, F_1ST_PERSON_CAMERA_HEIGHT};
 use fo3_gamebryo_core::NiTransform;
+use fo3_nif::NifFile;
+use fo3_render::animation::SkeletonPose;
 use fo3_render::scene::actor::RenderActorInstance;
+use fo3_render::scene::bones::recompute_bone_world_maps_with_pose;
 use fo3_render::RenderMesh;
 use fo3_vfs::VfsManager;
-use glam::{Quat, Vec3};
+use glam::{Mat3, Quat, Vec3};
+use std::collections::HashMap;
 use std::f32::consts::PI;
 use super::locomotion::LocomotionStateMachine;
 
@@ -33,6 +37,17 @@ pub struct PlayerActor {
     pub first_person_mesh_indices: Vec<usize>,
     /// 現在の視点モード
     pub view_mode: CameraViewMode,
+    /// 一人称モデルの Camera1st ノードのバインドポーズ・ワールド Z。
+    /// 原典がモデルロード時に保持する cameraHeight そのもの
+    /// (Player76::FUN_0076f560)。組み立て時に実スケルトンから確定し、
+    /// 未確定の間は成人実測値で初期化される。
+    pub camera_height: f32,
+    /// 直近フレームの一人称モデル Camera1st ノードのポーズ済み
+    /// ワールド変換 (アクター基準で合成したもの)。
+    pub posed_camera_first: Option<CameraNodePose>,
+    /// 直近フレームの三人称モデル Camera3rd ノードのポーズ済み
+    /// ワールド変換。
+    pub posed_camera_third: Option<CameraNodePose>,
 }
 
 impl PlayerActor {
@@ -57,6 +72,9 @@ impl PlayerActor {
             third_person_mesh_indices,
             first_person_mesh_indices,
             view_mode: CameraViewMode::FirstPerson,
+            camera_height: F_1ST_PERSON_CAMERA_HEIGHT,
+            posed_camera_first: None,
+            posed_camera_third: None,
         }
     }
 
@@ -194,6 +212,20 @@ impl PlayerActor {
             }
         }
 
+        // カメラノードのポーズ済みワールド変換の読み出し。原典の
+        // プレイヤーカメラは Camera1st / Camera3rd ノードのワールド
+        // 変換から視点を決める (PlayerCharacter::FUN_0077d670)。
+        // 三人称モデルはアクターのワールド変換がそのまま基準になる。
+        if self.third_person_actor_idx < actors.len() {
+            let actor = &actors[self.third_person_actor_idx];
+            self.posed_camera_third = camera_node_pose(
+                &actor.skeleton_nif,
+                &actor.anim_pose,
+                &actor.world_transform,
+                "Camera3rd",
+            );
+        }
+
         // 一人称腕アクターの更新: 実機では一人称スケルトンはカメラノード
         // (Camera1st) に取り付けられ、カメラの目位置・Yaw・Pitch に追従する。
         // 足元に Yaw だけで置くと腕が体から切り離されて浮く。
@@ -212,7 +244,54 @@ impl PlayerActor {
                 arm_actor.update(dt, device, queue, meshes);
             }
         }
+
+        // 一人称モデルの Camera1st 読み出し。原典の一人称モデルは
+        // アクターに従属する (ルート = アクターの位置と水平向き) ため、
+        // 腕描画用のカメラ追従変換ではなくアクター基準の変換で合成する。
+        if let Some(arm_idx) = self.first_person_arms_actor_idx {
+            if arm_idx < actors.len() {
+                let arm_actor = &actors[arm_idx];
+                let root = NiTransform {
+                    rotation: glam::Mat3::from_quat(world_rot),
+                    translation: self.position,
+                    scale: 1.0,
+                };
+                self.posed_camera_first = camera_node_pose(
+                    &arm_actor.skeleton_nif,
+                    &arm_actor.anim_pose,
+                    &root,
+                    "Camera1st",
+                );
+            }
+        }
     }
+}
+
+/// スケルトン NIF とポーズから、指定名ノードのワールド変換を合成する。
+///
+/// 合成はレンダラの FK 再計算 ([`recompute_bone_world_maps_with_pose`])
+/// をそのまま使い、基準変換 (アクターのワールド変換) を前から掛ける。
+/// Gamebryo のノード・ワールド変換の読み出し (原典 FUN_0076f560 の
+/// Find + GetWorldTranslate、FUN_0077d670 の視点決定) に対応する。
+pub fn camera_node_pose(
+    skeleton: &NifFile,
+    pose: &SkeletonPose,
+    root: &NiTransform,
+    node_name: &str,
+) -> Option<CameraNodePose> {
+    let mut by_index = HashMap::new();
+    let mut by_name = HashMap::new();
+    recompute_bone_world_maps_with_pose(skeleton, pose, &mut by_index, &mut by_name);
+    let local = by_name.get(node_name)?;
+    let world = root.to_mat4() * *local;
+    Some(CameraNodePose {
+        world_position: world.col(3).truncate(),
+        world_rotation: Mat3::from_cols(
+            world.x_axis.truncate().normalize(),
+            world.y_axis.truncate().normalize(),
+            world.z_axis.truncate().normalize(),
+        ),
+    })
 }
 
 /// 昇順の除去インデックス一覧に対して生インデックスを再マップする。
@@ -234,46 +313,5 @@ pub fn first_person_arms_rotation(yaw: f32, pitch: f32) -> Quat {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn arms_rotation_faces_camera_forward() {
-        for &(yaw, pitch) in &[
-            (0.0f32, 0.0f32),
-            (1.1, 0.0),
-            (0.0, 0.5),
-            (-2.3, -0.4),
-            (3.0, 1.2),
-        ] {
-            let q = first_person_arms_rotation(yaw, pitch);
-            let model_fwd = q * Vec3::Y;
-            let cam_fwd = Vec3::new(
-                pitch.cos() * yaw.cos(),
-                pitch.cos() * yaw.sin(),
-                pitch.sin(),
-            );
-            assert!(
-                (model_fwd - cam_fwd).length() < 1e-4,
-                "yaw={} pitch={}: model fwd {:?} != camera fwd {:?}",
-                yaw,
-                pitch,
-                model_fwd,
-                cam_fwd
-            );
-        }
-    }
-
-    #[test]
-    fn remap_index_shifts_and_drops() {
-        // アクター 3 が除去された: 24 -> 23, 25 -> 24
-        assert_eq!(remap_index(24, &[3]), Some(23));
-        assert_eq!(remap_index(25, &[3]), Some(24));
-        assert_eq!(remap_index(3, &[3]), None);
-        assert_eq!(remap_index(2, &[3]), Some(2));
-        // メッシュ 100, 105 が除去された
-        assert_eq!(remap_index(110, &[100, 105]), Some(108));
-        assert_eq!(remap_index(100, &[100, 105]), None);
-        assert_eq!(remap_index(120, &[100, 105]), Some(118));
-    }
-}
+#[path = "actor_tests.rs"]
+mod tests;

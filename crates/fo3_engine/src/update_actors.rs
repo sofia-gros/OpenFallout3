@@ -159,22 +159,30 @@ impl GameState {
             }
         }
 
-        // キャラクター作成・拘束中の固定視点カメラ (SetInCharGen 1 かつ Looking 無効時)
+        // キャラクター作成・拘束中の視点カメラ (SetInCharGen 1 かつ Looking 無効時)
         // 固定するのは視点回転 (Looking) が無効な間だけ。CG01 のように
         // Looking のみ有効化された区間では視点移動が可能でなければならない
         // (実スクリプト: `EnablePlayerControls 0 0 0 0 1 ; enable looking`)。
         // 全体可否 (player_controls_enabled) で判定すると Looking 単独有効の
         // 区間でも毎フレーム固定値へ上書きされてしまうため、カテゴリ別
         // フラグ player_controls.looking を参照する。
+        // 視点そのものは原典の一人称分岐 (PlayerCharacter::FUN_0077d670) に従い
+        // 姿勢済みモデルの Camera ノードから決める。パッケージ Idle の姿勢は
+        // 三人称モデル側に載るため Camera3rd ノードを使う (S17-4)。
         if self.vm.in_chargen && !self.vm.player_controls.looking {
-            let feet = self.player.character_controller.feet_position();
-            let eye = feet + glam::Vec3::new(0.0, 0.0, 22.0);
-            self.player.player_camera.current_eye = eye;
-            self.player.player_camera.yaw = -2.15;
-            self.player.player_camera.pitch = 0.52;
-            seams.camera.override_eye = Some(eye);
-            seams.camera.yaw = -2.15;
-            seams.camera.pitch = 0.52;
+            let node_pose = self
+                .player
+                .player_actor
+                .as_ref()
+                .and_then(|actor| actor.posed_camera_third);
+            if let Some(node) = node_pose {
+                self.player
+                    .player_camera
+                    .update_from_camera_nodes(&node, None, 0.0, true);
+            }
+            seams.camera.override_eye = Some(self.player.player_camera.current_eye);
+            seams.camera.yaw = self.player.player_camera.yaw;
+            seams.camera.pitch = self.player.player_camera.pitch;
         }
     }
 }

@@ -15,10 +15,10 @@
 //! - Fallout 3 `0x00000007` (PlayerRef), `0x00000014` (Player)
 //! - Vault 101 ジャンプスーツ、標準男性スケルトン
 
-use crate::player::PlayerActor;
+use crate::player::{camera_node_pose, PlayerActor};
 use crate::renderer_backend::RendererBackend;
 use fo3_gamebryo_core::NiTransform;
-use fo3_render::animation::AnimationClip;
+use fo3_render::animation::{AnimationClip, SkeletonPose};
 use fo3_vfs::VfsManager;
 use glam::{Quat, Vec3};
 use std::collections::HashMap;
@@ -114,9 +114,21 @@ pub fn build_player_actor(
     // 2. 一人称腕モデルの組み立て
     let mut first_person_mesh_indices = Vec::new();
     let mut first_actor_idx = None;
+    let mut fp_camera_height: Option<f32> = None;
 
     let first_skel_path = "meshes\\characters\\_1stperson\\skeleton.nif";
     if let Ok(first_skel_nif) = nif_cache.get_or_load(first_skel_path, vfs) {
+        // 一人称モデルの Camera1st ノードのバインドポーズ・ワールド Z を
+        // カメラ高さとして確定する (原典はモデルロード時に Camera1st の
+        // ワールド Z を cameraHeight として保持する: FUN_0076f560)。
+        if let Some(bind) = camera_node_pose(
+            &first_skel_nif,
+            &SkeletonPose::default(),
+            &NiTransform::default(),
+            "Camera1st",
+        ) {
+            fp_camera_height = Some(bind.world_position.z);
+        }
         let first_part_candidates = [
             "meshes\\characters\\_1stperson\\1stpersonarms.nif",
             "meshes\\characters\\_male\\righthand.nif",
@@ -178,7 +190,7 @@ pub fn build_player_actor(
         }
     }
 
-    let player = PlayerActor::new(
+    let mut player = PlayerActor::new(
         spawn_pos,
         spawn_yaw,
         vfs,
@@ -187,6 +199,9 @@ pub fn build_player_actor(
         third_person_mesh_indices,
         first_person_mesh_indices,
     );
+    if let Some(height) = fp_camera_height {
+        player.camera_height = height;
+    }
 
     // デフォルトの一人称可視性を適用
     player.apply_mesh_visibility(scene.meshes_mut());

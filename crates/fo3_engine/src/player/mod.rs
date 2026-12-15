@@ -20,6 +20,6 @@ mod locomotion;
 #[cfg(test)]
 mod tests;
 
-pub use actor::PlayerActor;
+pub use actor::{camera_node_pose, PlayerActor};
 pub use controller::{PlayerController, PlayerInput};
 pub use locomotion::{LocomotionState, LocomotionStateMachine};

@@ -244,6 +244,13 @@ impl PlayerController {
             );
         }
 
+        // カメラ高さはロード中モデルの Camera1st ノード由来の値を正とする
+        // (原典はモデルロード時に確定する: FUN_0076f560)。アクター未構築の
+        // 間は成人実測の既定値のまま。
+        if let Some(ref actor) = self.player_actor {
+            self.player_camera.camera_height = actor.camera_height;
+        }
+
         // プレイヤーカメラの更新 (しゃがみアイレベル補間 & 足元接地面基準 & 壁クリッピング回避適用)
         self.player_camera.update_crouch(input.sneak, dt);
         self.player_camera

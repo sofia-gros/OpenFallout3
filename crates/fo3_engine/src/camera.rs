@@ -12,13 +12,12 @@
 //!   `fVanityModeWheelMin` = 30.0。
 //! - FOV 75° / ニアクリップ 5: Fallout_default.ini `fDefaultFOV`,
 //!   `fDefault1stPersonFOV` (55°, 一人称腕の別パス用), `fNearDistance`。
-//! 旧コメントが引用していた `f1stPersonCameraHeight` / `fChaseCameraMax` /
-//! `fVanityModeMinDist` / `fOverShoulderPosX` (30.0) 等の GMST は実機に
+//! 旧コメントが引用していた `f1stPersonCameraHeight` 等の GMST は実機に
 //! 存在しない (全 GMST ダンプで確認済み)。OpenMW 由来の推測値だった。
 
 use crate::physics_backend::PhysicsBackend;
 use fo3_render::CameraUniform;
-use glam::{Mat4, Vec3};
+use glam::{Mat3, Mat4, Vec3};
 use std::f32::consts::{FRAC_PI_2, PI};
 
 /// 一人称時のプレイヤー目線高さ (Camera1st ノード実測)。
@@ -71,6 +70,19 @@ pub enum CameraViewMode {
     Vanity,
 }
 
+/// ポーズ済みスケルトンのカメラノードのワールド変換。
+///
+/// 原典の一人称カメラはプレイヤーモデルの `Camera1st` ノードの
+/// ワールド変換から視点を決める (PlayerCharacter::FUN_0077d670、
+/// ノード取得は Player76::FUN_0076f560)。その読み出し結果の受け渡し用。
+#[derive(Clone, Copy, Debug)]
+pub struct CameraNodePose {
+    /// ノードのワールド位置 (一人称では目位置そのもの)
+    pub world_position: Vec3,
+    /// ノードのワールド回転 (列ベクトル = ローカル軸のワールド表現)
+    pub world_rotation: Mat3,
+}
+
 /// Fallout 3 準拠のプレイヤーカメラコントローラー
 #[derive(Clone, Debug)]
 pub struct PlayerCamera {
@@ -84,6 +96,11 @@ pub struct PlayerCamera {
     pub distance: f32,
     /// 実際のカメラワールド位置 (壁クリッピング処理適用後)
     pub current_eye: Vec3,
+    /// 一人称カメラ高さ (現在ロード中のプレイヤーモデルの Camera1st
+    /// ノードのワールド Z)。原典はモデルロード時にこの値を保持する
+    /// (Player76::FUN_0076f560) ため、体格が変われば値も変わる。
+    /// 既定値は成人スケルトン実測の [`F_1ST_PERSON_CAMERA_HEIGHT`]。
+    pub camera_height: f32,
     /// 垂直視野角 (FOV) - ラジアン
     pub fov_y: f32,
     /// 画面アスペクト比 (Width / Height)
@@ -110,6 +127,7 @@ impl PlayerCamera {
             pitch: 0.0,
             distance: F_CHASE_CAMERA_DEFAULT,
             current_eye: Vec3::ZERO,
+            camera_height: F_1ST_PERSON_CAMERA_HEIGHT,
             fov_y: 75.0_f32.to_radians(), // Fallout 3 デフォルト FOV 75度 (fDefaultFOV)
             aspect,
             z_near: 5.0, // Fallout_default.ini fNearDistance
@@ -195,13 +213,14 @@ impl PlayerCamera {
 
     /// カメラの視線注視点 (頭部・目線位置) を取得する。
     /// 引数 `feet_pos` はアクターの足元（地面接地）ワールド座標。
-    /// 高さは視点モードで異なる: 一人称は Camera1st ノード (118.0)、
-    /// 三人称/バニティは Camera3rd ノード (118.4)。しゃがみ時は
+    /// 高さは視点モードで異なる: 一人称はロード中モデルの Camera1st
+    /// ノード高さ (`camera_height`)、三人称/バニティは Camera3rd
+    /// ノード (118.4)。しゃがみ時は
     /// F_SNEAK_CAMERA_HEIGHT へ滑らかに補間する。
     #[inline]
     pub fn focal_point(&self, feet_pos: Vec3) -> Vec3 {
         let standing = match self.mode {
-            CameraViewMode::FirstPerson => F_1ST_PERSON_CAMERA_HEIGHT,
+            CameraViewMode::FirstPerson => self.camera_height,
             _ => F_3RD_PERSON_CAMERA_HEIGHT,
         };
         let eye_height =
@@ -283,6 +302,50 @@ impl PlayerCamera {
         }
     }
 
+    /// 原典の一人称カメラ更新 (PlayerCharacter::FUN_0077d670 の一人称
+    /// 分岐) をポーズ済みカメラノードから適用する。
+    ///
+    /// 目位置は一人称モデルの Camera1st ノードのワールド位置そのもの
+    /// で、視点遷移中は三人称モデルの Camera3rd ノードのワールド位置へ
+    /// アニメーションブレンド率で寄せられる。向きは通常時は保持済みの
+    /// ヨー/ピッチ (プレイヤーの保持角) が正だが、モーダル制御状態
+    /// (Mobile::FUN_00765e10 が false) では Camera1st ノードのワールド
+    /// 回転へ切り替わる。`use_node_rotation` はその切り替えに対応する。
+    ///
+    /// 継ぎ目: 原典のブレンドはブレンド率へ GMST 既定値 (exe データ
+    /// 0x00F5EA70、名称未同定) を乗じるため、ここでは実効ブレンド率を
+    /// 引数で受ける。ノード回転には原典でプレイヤー保持のピッチ量
+    /// (DAT_0107ba20、未同定) の X 回転が合成されるが、本実装では
+    /// ノード回転をそのまま使う (STEP17-REPORT の S17-2)。
+    pub fn update_from_camera_nodes(
+        &mut self,
+        first: &CameraNodePose,
+        third: Option<&CameraNodePose>,
+        blend: f32,
+        use_node_rotation: bool,
+    ) {
+        // 目位置: Camera1st ノード位置 (遷移中は Camera3rd 側へ寄せる)
+        let mut eye = first.world_position;
+        if let Some(tp) = third {
+            let w = blend.clamp(0.0, 1.0);
+            if w > 0.0 {
+                eye += (tp.world_position - eye) * w;
+            }
+        }
+        self.current_eye = eye;
+
+        if use_node_rotation {
+            // モデルの正面は +Y (player::actor の一人称腕回転で検証済みの
+            // 約束事)。ノード回転で写した +Y が視線方向になる。
+            let fwd = first.world_rotation * Vec3::Y;
+            if fwd.length_squared() > 1e-8 {
+                let fwd = fwd.normalize();
+                self.yaw = fwd.y.atan2(fwd.x);
+                self.pitch = fwd.z.clamp(-1.0, 1.0).asin();
+            }
+        }
+    }
+
     /// ビュー行列 (Z-up 右手系) を計算する。
     pub fn view_matrix(&self, player_pos: Vec3) -> Mat4 {
         let focal = self.focal_point(player_pos);
@@ -333,107 +396,5 @@ impl PlayerCamera {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_player_camera_first_person_eye_and_vectors() {
-        let mut cam = PlayerCamera::new(16.0 / 9.0);
-        let player_pos = Vec3::new(100.0, 200.0, 50.0);
-
-        cam.update(player_pos, None);
-
-        // 一人称のカメラ位置は player_pos.z + F_1ST_PERSON_CAMERA_HEIGHT
-        assert_eq!(
-            cam.current_eye,
-            Vec3::new(100.0, 200.0, 50.0 + F_1ST_PERSON_CAMERA_HEIGHT)
-        );
-
-        // 初期 yaw = -PI/2, pitch = 0 -> 前方ベクトルは -Y 方向
-        let fwd = cam.forward_vector();
-        assert!((fwd.x).abs() < 1e-4);
-        assert!((fwd.y - (-1.0)).abs() < 1e-4);
-        assert!((fwd.z).abs() < 1e-4);
-
-        let vm = cam.view_matrix(player_pos);
-        assert!(vm.is_finite());
-        let pm = cam.projection_matrix();
-        assert!(pm.is_finite());
-    }
-
-    #[test]
-    fn test_player_camera_third_person_and_zoom() {
-        let mut cam = PlayerCamera::new(16.0 / 9.0);
-        let player_pos = Vec3::ZERO;
-
-        // 一人称から三人称へのトグル切り替え
-        cam.toggle_view_mode();
-        assert_eq!(cam.mode, CameraViewMode::ThirdPerson);
-        assert_eq!(cam.distance, F_CHASE_CAMERA_DEFAULT);
-
-        cam.update(player_pos, None);
-        // 三人称のカメラ位置は後方に離れていること
-        assert!(
-            cam.current_eye
-                .distance(Vec3::new(0.0, 0.0, F_1ST_PERSON_CAMERA_HEIGHT))
-                > 100.0
-        );
-
-        // ズームインして最小距離を下回ると一人称へ切り替わること
-        cam.zoom(10.0); // 150 - 150 = 0 -> 最小距離下回り
-        assert_eq!(cam.mode, CameraViewMode::FirstPerson);
-
-        // 一人称で手前に引くと三人称へ切り替わること
-        cam.zoom(-1.0);
-        assert_eq!(cam.mode, CameraViewMode::ThirdPerson);
-    }
-
-    #[test]
-    fn test_player_camera_wall_clipping() {
-        use fo3_nif::collision::{CollisionShape, NifCollisionData, RigidBodyData};
-        use fo3_nif::{Fallout3HavokMaterial, Fallout3Layer};
-        use fo3_physics::RapierPhysicsWorld;
-
-        let mut cam = PlayerCamera::new(16.0 / 9.0);
-        let player_pos = Vec3::ZERO;
-        cam.mode = CameraViewMode::ThirdPerson;
-        cam.distance = 200.0;
-
-        let mut physics = RapierPhysicsWorld::new();
-        // プレイヤー後方 Y=80.0 の位置に壁コライダー (Box: 100 x 10 x 100) を配置
-        let wall_body = RigidBodyData {
-            shape: CollisionShape::Box {
-                half_extents: [50.0, 5.0, 50.0],
-                center: [0.0, 0.0, 0.0],
-                material: Fallout3HavokMaterial::Stone,
-            },
-            mass: 0.0,
-            friction: 0.5,
-            restitution: 0.0,
-            linear_damping: 0.0,
-            angular_damping: 0.0,
-            layer: Fallout3Layer::Static,
-            translation: [0.0, 0.0, 0.0],
-            rotation: [0.0, 0.0, 0.0, 1.0],
-        };
-        let col_data = NifCollisionData {
-            bodies: vec![wall_body],
-        };
-        physics.add_nif_collision(
-            &col_data,
-            Vec3::new(0.0, 80.0, F_1ST_PERSON_CAMERA_HEIGHT),
-            glam::Quat::IDENTITY,
-        );
-
-        cam.update(player_pos, Some(&physics));
-
-        // 理想距離は 200.0 だが、Y=80.0 に壁があるため、カメラは壁手前に制限されていること
-        let focal = cam.focal_point(player_pos);
-        let actual_dist = cam.current_eye.distance(focal);
-        assert!(
-            actual_dist < 100.0,
-            "壁に遮蔽されてカメラ距離が短縮されていること: actual_dist={}",
-            actual_dist
-        );
-    }
-}
+#[path = "camera_tests.rs"]
+mod tests;
