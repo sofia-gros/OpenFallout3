@@ -24,7 +24,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use fo3_esm::{CellIndexKind, FormId};
+use fo3_esm::{CellIndexKind, FormId, WorldspaceIndexEntry};
 
 use crate::loader;
 use crate::save;
@@ -43,18 +43,6 @@ pub struct LoadRebuildRequest {
     /// 復元配置。再構築後の世界へ適用する。
     pub placement: save::PlayerPlacement,
 }
-
-/// セル本体ローダ (`loader::finder`) が開くプラグインのファイル名。
-///
-/// セル本体の読み込み経路は現在このファイル単独対象 (シーム
-/// S19-1) のため、このプラグインを**出自**とするレコードだけが
-/// 再構築対象になる。判定が出自 (全体空間 FormID の最上位
-/// バイト = 定義プラグインのロードオーダー位置) であって勝ち
-/// コピーの所有ではないのは、DLC が上書きするレコード (例:
-/// Wasteland の勝ちコピーは Zeta.esm) でも、finder は出自プラグイン
-/// 側のコピーを読めるためである (ドア遷移と同じ到達範囲)。
-/// 再構築が多マスターへ広がる際は finder 側と同時に本判定を外す。
-const CELL_BODY_PLUGIN_FILE: &str = "Fallout3.esm";
 
 impl GameState {
     /// セーブヘッダ用のメタ情報をランタイム状態から組み立てる。
@@ -187,9 +175,8 @@ impl GameState {
     /// その所属セル／ワールドスペースを再構築対象として解決できる
     /// 場合は、位置をまだ適用せず [`LoadRebuildRequest`] を返す
     /// (適用は殻が世界を再構築した後に行う)。配置が無い場合と、
-    /// 対象を解決できない場合 (所有プラグインがセル本体ローダの
-    /// 到達範囲外 = シーム S19-1 等) は従来どおり位置だけを現在
-    /// 世界へ適用し、`None` を返す。
+    /// 対象を解決できない場合 (索引にも本体読み側の材料にも無い
+    /// 配置) は従来どおり位置だけを現在世界へ適用し、`None` を返す。
     pub fn quick_load(&mut self) -> Option<LoadRebuildRequest> {
         let path = save::quicksave_path();
         let bytes = match std::fs::read(&path) {
@@ -241,22 +228,32 @@ impl GameState {
     /// は索引側の所属を優先し、無い場合のみ保存値 (u32 のビット
     /// パターンのまま保持された i32) を使う。
     ///
-    /// レコードの出自プラグインがセル本体ローダの到達範囲外の
-    /// 場合は `None` (シーム S19-1: セル本体の読み込みは
-    /// `Fallout3.esm` 単独対象)。
+    /// 到達可能性は「索引で引けること」に加えて「セル本体ローダ
+    /// (`loader::finder`) が本体を読めること」で判定する。本体読み
+    /// 側の材料 (`loader::resolution_for`: ロードオーダー＋全
+    /// プラグインのセル走査) は finder と同一のもので、ここで実在を
+    /// 確認した対象は殻の再構築 (`find_cells_for_target`) でも読める。
+    /// セルは全体空間 FormID で材料側の走査に実在すること、ワールド
+    /// スペースは EDID 解決が同じ FormID を返し、セル本体を持つ
+    /// コピーが 1 つ以上あることを条件とする。材料を構築できない
+    /// 場合と、索引・材料のどちらかで引けない配置は `None`
+    /// (従来の位置のみ適用へ倒れる)。旧形式の到達判定 (出自
+    /// プラグインが `Fallout3.esm` のレコードだけを対象とする
+    /// ゲート) は、セル本体のマルチマスター化 (S19-1 解消) を
+    /// 前提条件として解除した。
     pub fn resolve_load_target(&self, placement: &save::PlayerPlacement) -> Option<GameTarget> {
-        let order = fo3_esm::LoadOrder::discover(Path::new(&self.data_dir)).ok()?;
-        // 到達可能性は出自で判定する (定数のドキュメント参照)。
-        let reachable = |id: FormId| {
-            let origin = (id.0 >> 24) as usize;
-            loader::plugin_file_of(&order, origin) == Some(CELL_BODY_PLUGIN_FILE)
+        let res = loader::resolution_for(Path::new(&self.data_dir))?;
+        let cell_reachable = |id: FormId| res.cell_by_id(id).is_some();
+        let world_reachable = |world: &WorldspaceIndexEntry| {
+            res.world_by_edid(&world.edid).map(|w| w.form_id) == Some(world.form_id)
+                && !res.world_copies(world.form_id).is_empty()
         };
         let saved_grid = (placement.grid_x as i32, placement.grid_y as i32);
         if placement.worldspace != 0 {
             if let Some(world) =
                 loader::resolve_worldspace(&self.master_context, FormId(placement.worldspace))
             {
-                if reachable(world.form_id) {
+                if world_reachable(world) {
                     return Some(GameTarget::World(world.edid.clone(), Some(saved_grid)));
                 }
             }
@@ -267,7 +264,7 @@ impl GameState {
             {
                 match &entry.kind {
                     CellIndexKind::Interior => {
-                        if reachable(entry.form_id) {
+                        if cell_reachable(entry.form_id) {
                             return Some(GameTarget::Cell(entry.edid.clone()));
                         }
                     }
@@ -276,7 +273,7 @@ impl GameState {
                             if let Some(world) =
                                 loader::resolve_worldspace(&self.master_context, *world_id)
                             {
-                                if reachable(world.form_id) {
+                                if cell_reachable(entry.form_id) && world_reachable(world) {
                                     return Some(GameTarget::World(
                                         world.edid.clone(),
                                         grid.or(Some(saved_grid)),

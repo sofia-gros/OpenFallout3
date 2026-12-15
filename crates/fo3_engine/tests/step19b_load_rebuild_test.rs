@@ -22,10 +22,20 @@
 //! 3. 解決した対象を本番ローダ (`find_cells_for_target`) で
 //!    読むと、主セルが Vault101d で配置物が実在することを確認
 //!    する (再構築で常駐する中身の実在)。
-//! 4. 到達範囲外 (DLC 所有セル) の配置は再構築対象にならず、
-//!    従来の位置のみ適用へ倒れること (シーム S19-1 の境界)。
+//! 4. DLC 所有セル (Zeta 室内) の配置も再構築対象として解決され、
+//!    本体が本番ローダで読めること (解決層で固定する理由は
+//!    局面 3 のコメント参照: 自前セーブのタイプ 1 往復は
+//!    fo3_save 書き出し側の別シームに縛られる)。旧ピンは「到達範囲外 (DLC
+//!    所有セル) は再構築対象にならず位置のみ適用へ倒れる」と
+//!    していたが、その境界はセル本体ローダが `Fallout3.esm`
+//!    単独対象だった当時の制約 (旧シーム S19-1) であり、本体
+//!    読みのマルチマスター化 (S19-1 解消) と到達判定の解除
+//!    (索引＋本体読み側の材料で判定) により前提が消えたため、
+//!    期待動作を反転させた。
 //! 5. 屋外セル (Wasteland) の配置はワールドスペース対象として
-//!    解決されること。
+//!    解決されること。DLC の屋外セル (PointLookout) も同様。
+//! 6. 索引にも本体読み側の材料にも無い配置は再構築対象にならず、
+//!    従来の位置のみ適用へ倒れること (フォールバックの固定)。
 //!
 //! 実 ESM が無い環境ではスキップする (step19 と同じ方式)。
 
@@ -51,6 +61,11 @@ const CG00: u32 = 0x0001F388;
 const RESTORED_POS: [f32; 3] = [-94.95801, -5232.012, 8060.935];
 /// Zeta 所有の室内セル (DLC05TestUtility、step19 で実測)。
 const ZETA_CELL: u32 = 0x0500_85FC;
+/// PointLookout のグリッド (0,0) の屋外セル (step19c で実測)。
+const PL_ORIGIN_CELL: u32 = 0x0400_08D3;
+/// 解決不能な FormID (タイプ 1 の 24 ビット往復を経ても
+/// 0x00FFFFFF のまま索引に存在しない)。
+const UNRESOLVABLE_CELL: u32 = 0x00FF_FFFF;
 
 /// 本番初期化と同じ手順でマスター文脈を構築する。
 fn production_master(dir: &Path) -> (LoadOrder, EsmMasterContext) {
@@ -207,7 +222,18 @@ fn quickload_requests_rebuild_of_the_saved_cell() {
         total_refrs
     );
 
-    // --- 局面 3: DLC 所有セルは再構築対象にならず位置のみ適用 ---
+    // --- 局面 3: DLC 所有セル (Zeta 室内) も再構築対象になる ---
+    // 旧ピンは S19-1 の境界 (本体ローダが Fallout3.esm 単独対象)
+    // で位置のみ適用へ倒れることを固定していた。S19-1 解消と
+    // 到達判定の解除により、DLC 出自セルも対象として解決される。
+    // ここでは解決層 (`resolve_load_target`) を直接固定する:
+    // 自前クイックセーブのファイル往復では、タイプ 1 の formID が
+    // セーブ名前空間の 24 ビット格納値であり、書き出し側が
+    // formID 配列 1 を出さないため、DLC 出自の親セルは往復で
+    // プラグイン byte を失う (実測: 0x050085FC → 0x000085FC)。
+    // それは fo3_save 書き出し側の別シーム (SEAMS.md の Step 6
+    // 節) であり、到達判定そのものはこの層で固定する (局面 4 の
+    // 屋外セルと同じ方式)。
     let dlc_placement = PlayerPlacement {
         position: [100.0, 200.0, 300.0],
         parent_cell: ZETA_CELL,
@@ -215,10 +241,52 @@ fn quickload_requests_rebuild_of_the_saved_cell() {
         grid_x: 0,
         grid_y: 0,
     };
-    let _ = write_quicksave(&game.master_context, &order, dlc_placement);
+    let dlc_target = match game.resolve_load_target(&dlc_placement) {
+        Some(target) => target,
+        None => panic!("DLC 所有セルでも再構築対象として解決されること"),
+    };
+    match &dlc_target {
+        GameTarget::Cell(edid) => assert_eq!(edid, "DLC05TestUtility"),
+        other => panic!("DLC 室内セル対象のはずが {:?}", other),
+    }
+    // 解決した対象の本体が本番ローダで読める (step19c 実測:
+    // DLC05TestUtility の REFR は 477 件)。
+    let (_reader, dlc_cells, _by_grid) = find_cells_for_target(ESM_DIR, &dlc_target);
+    let (zeta, zeta_refrs, _) = dlc_cells
+        .iter()
+        .find(|(c, _, _)| c.form_id.0 == ZETA_CELL)
+        .expect("対象の主セルとして DLC05TestUtility が読めること");
+    assert_eq!(zeta.form_id.0, ZETA_CELL);
+    assert_eq!(zeta_refrs.len(), 477, "Zeta セルの配置物が実在すること");
+
+    // --- 局面 3b: DLC の屋外セル (PointLookout) も World 対象になる ---
+    let pl_placement = PlayerPlacement {
+        position: [0.0, 0.0, 100.0],
+        parent_cell: PL_ORIGIN_CELL,
+        worldspace: 0,
+        grid_x: 0,
+        grid_y: 0,
+    };
+    match game.resolve_load_target(&pl_placement) {
+        Some(GameTarget::World(edid, grid)) => {
+            assert_eq!(edid, "DLC4Pointlookout");
+            assert_eq!(grid, Some((0, 0)));
+        }
+        other => panic!("DLC 屋外セルは World 対象のはずが {:?}", other),
+    }
+
+    // --- 局面 3c: 解決不能な配置は従来の位置のみ適用へ倒れる ---
+    let lost_placement = PlayerPlacement {
+        position: [100.0, 200.0, 300.0],
+        parent_cell: UNRESOLVABLE_CELL,
+        worldspace: 0,
+        grid_x: 0,
+        grid_y: 0,
+    };
+    let _ = write_quicksave(&game.master_context, &order, lost_placement);
     assert!(
         game.quick_load().is_none(),
-        "到達範囲外 (シーム S19-1) の配置では再構築要求は返らないこと"
+        "索引にも本体読み側の材料にも無い配置では再構築要求は返らないこと"
     );
     assert_eq!(
         game.player.character_controller.feet_position(),

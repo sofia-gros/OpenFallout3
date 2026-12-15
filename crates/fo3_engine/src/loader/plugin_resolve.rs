@@ -103,6 +103,36 @@ impl PluginResolution {
         found
     }
 
+    /// セル FormID (全体空間) の所在を返す (後勝ち)。
+    ///
+    /// 索引 (`loader::resolve_cell`) が全体空間 ID で引いたレコードと
+    /// 同じ記録を、本体読み側の走査材料から引くための窓口。索引で
+    /// 引けても本体読み側に実在しないレコード (材料の構築元が索引と
+    /// 食い違う場合) を、再構築対象から外す判定に使う。
+    pub fn cell_by_id(&self, global: FormId) -> Option<ResolvedCell> {
+        let mut found = None;
+        for (plugin, scan) in self.scans.iter().enumerate() {
+            for cell in &scan.cells {
+                // 全体化できないセルは索引の取り込みと同じく読み飛ばす
+                if let Some(form_id) = self.order.globalize(plugin, cell.form_id) {
+                    if form_id == global {
+                        found = Some(ResolvedCell {
+                            plugin,
+                            form_id,
+                            interior: cell.interior,
+                            worldspace: cell
+                                .worldspace
+                                .and_then(|w| self.order.globalize(plugin, w)),
+                            worldspace_local: cell.worldspace,
+                            grid: cell.grid,
+                        });
+                    }
+                }
+            }
+        }
+        found
+    }
+
     /// 指定ワールドスペース (全体空間 FormID) のコピーを持つ全
     /// プラグインと、各ファイル内での EDID をロードオーダー順に返す。
     /// ワールドのセル内容はコピーを持つ全プラグインの合算が実体で
