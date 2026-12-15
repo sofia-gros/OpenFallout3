@@ -1,6 +1,9 @@
 //! # オーディオ出力 (提示側)
 //!
-//! `rodio` (cpal + symphonia) による音声デバイス出力とデコード。
+//! `rodio` (cpal) による音声デバイス出力とデコード。OGG Vorbis の
+//! デコードだけは lewton で全デコードしてから rodio のバッファとして
+//! 渡す (途中パケットの異常で台詞が打ち切られないため。詳細は
+//! `collect_vorbis_samples` のコメント参照)。
 //! 再生の進行管理 (字幕・台詞キュー・音楽・ラジオ) は中核
 //! (`fo3_engine::sound` / `music` / `radio`) が担い、本モジュールは
 //! [`SoundOutput`] の実装として開始要求を受けて実再生を行い、
@@ -12,9 +15,74 @@
 
 use fo3_engine::sound::{PlaybackHandle, SharedPlayback, SoundOutput};
 use fo3_vfs::VfsManager;
+use lewton::inside_ogg::OggStreamReader;
+use rodio::buffer::SamplesBuffer;
 use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
 use std::io::Cursor;
 use std::sync::Arc;
+
+/// Vorbis デコードで許容する連続パケットエラーの上限。
+///
+/// 1 パケットの破損で再生全体を打ち切らないための配管上の上限であり、
+/// ゲーム挙動の値ではない。先例は rodio 自身の symphonia デコーダの
+/// `MAX_DECODE_RETRIES` (= 3、rodio 0.20.1 `src/decoder/symphonia.rs`:
+/// 「デコードエラーは致命的ではない。新パケットで再試行する。ただし
+/// 3 パケット連続のエラーは致命的」)。
+const MAX_CONSECUTIVE_PACKET_ERRORS: usize = 3;
+
+/// バイト列が OGG Vorbis かどうか (先頭ページ内の `\x01vorbis` 識別
+/// ヘッダで判定する)。
+fn is_vorbis_ogg(bytes: &[u8]) -> bool {
+    if !bytes.starts_with(b"OggS") {
+        return false;
+    }
+    let head = &bytes[..bytes.len().min(128)];
+    head.windows(7).any(|w| w == b"\x01vorbis")
+}
+
+/// Vorbis パケット列を終端 (`Ok(None)`) まで読み切り、PCM サンプルを
+/// 集める。空パケット (0 サンプルにデコードされるパケット) は無音と
+/// して読み飛ばし、単発のパケットエラーも後続パケットで回復を試みる。
+/// 連続エラーが [`MAX_CONSECUTIVE_PACKET_ERRORS`] を超えた場合のみ
+/// ストリームが壊れているとみなして打ち切る。
+///
+/// 原典のデコーダ (libvorbis 系) はパケット単位で読み進め、0 サンプル
+/// のパケットや単発の破損でストリーム全体を終了しない。本関数はその
+/// 契約に合わせるためのもので、rodio 0.20.1 の `VorbisDecoder`
+/// イテレータ (`src/decoder/vorbis.rs` の `next()`) が最初の空パケット
+/// / エラーパケットで `None` を返して再生を打ち切る欠陥への対処。
+fn collect_vorbis_samples<E>(
+    mut next_packet: impl FnMut() -> Result<Option<Vec<i16>>, E>,
+) -> Vec<i16> {
+    let mut samples = Vec::new();
+    let mut consecutive_errors = 0usize;
+    loop {
+        match next_packet() {
+            Ok(Some(packet)) => {
+                consecutive_errors = 0;
+                samples.extend_from_slice(&packet);
+            }
+            Ok(None) => break,
+            Err(_) => {
+                consecutive_errors += 1;
+                if consecutive_errors > MAX_CONSECUTIVE_PACKET_ERRORS {
+                    break;
+                }
+            }
+        }
+    }
+    samples
+}
+
+/// OGG Vorbis を全デコードし、(PCM サンプル, チャンネル数, サンプル
+/// レート) を返す。Vorbis でない・ヘッダが読めない場合は None。
+fn decode_vorbis_fully(bytes: &[u8]) -> Option<(Vec<i16>, u16, u32)> {
+    let mut reader = OggStreamReader::new(Cursor::new(bytes.to_vec())).ok()?;
+    let channels = reader.ident_hdr.audio_channels as u16;
+    let sample_rate = reader.ident_hdr.audio_sample_rate;
+    let samples = collect_vorbis_samples(|| reader.read_dec_packet_itl());
+    Some((samples, channels, sample_rate))
+}
 
 /// rodio の Sink を中核向け再生ハンドルとして包む。
 struct RodioPlayback(Sink);
@@ -122,28 +190,107 @@ impl SoundOutput for AudioOutput {
             bytes.len(),
             is_voice
         );
-        let cursor = Cursor::new(bytes);
-        match Decoder::new(cursor) {
-            Ok(source) => {
-                // 再生時間の概算（秒）
-                let duration_sec = source.total_duration().map(|d| d.as_secs_f32());
-                let sink = match Sink::try_new(handle) {
-                    Ok(s) => s,
-                    Err(e) => {
-                        eprintln!("[SoundEngine] シンク生成失敗: {:?}", e);
+        // 再生ソースの構築。OGG Vorbis は rodio の VorbisDecoder
+        // イテレータが途中パケットの異常で打ち切られるため、lewton で
+        // 全デコードしてからバッファとして渡す (collect_vorbis_samples
+        // のコメント参照)。WAV / MP3 は従来どおり rodio Decoder を使う。
+        let (duration_sec, source): (Option<f32>, Box<dyn Source<Item = i16> + Send>) =
+            if is_vorbis_ogg(&bytes) {
+                match decode_vorbis_fully(&bytes) {
+                    Some((samples, channels, sample_rate)) => {
+                        let denom = (channels as f32 * sample_rate as f32).max(1.0);
+                        let duration = samples.len() as f32 / denom;
+                        (
+                            Some(duration),
+                            Box::new(SamplesBuffer::new(channels, sample_rate, samples)),
+                        )
+                    }
+                    None => {
+                        eprintln!("[SoundEngine] 音声デコード失敗 ({}): Vorbis ヘッダ不正", rel_path);
                         return None;
                     }
-                };
+                }
+            } else {
+                match Decoder::new(Cursor::new(bytes)) {
+                    Ok(decoder) => {
+                        let duration = decoder.total_duration().map(|d| d.as_secs_f32());
+                        (duration, Box::new(decoder))
+                    }
+                    Err(e) => {
+                        eprintln!("[SoundEngine] 音声デコード失敗 ({}): {:?}", rel_path, e);
+                        return None;
+                    }
+                }
+            };
 
-                sink.append(source);
-                sink.play();
-                let playback: SharedPlayback = Arc::new(RodioPlayback(sink));
-                Some((duration_sec, playback))
-            }
+        let sink = match Sink::try_new(handle) {
+            Ok(s) => s,
             Err(e) => {
-                eprintln!("[SoundEngine] 音声デコード失敗 ({}): {:?}", rel_path, e);
-                None
+                eprintln!("[SoundEngine] シンク生成失敗: {:?}", e);
+                return None;
             }
-        }
+        };
+
+        sink.append(source);
+        sink.play();
+        let playback: SharedPlayback = Arc::new(RodioPlayback(sink));
+        Some((duration_sec, playback))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::collect_vorbis_samples;
+
+    /// パケット列をスクリプトどおりに返すテスト用の供給関数を作る。
+    fn scripted(
+        seq: Vec<Result<Option<Vec<i16>>, ()>>,
+    ) -> impl FnMut() -> Result<Option<Vec<i16>>, ()> {
+        let mut iter = seq.into_iter();
+        move || iter.next().unwrap_or(Ok(None))
+    }
+
+    #[test]
+    fn empty_and_error_packets_do_not_end_the_stream() {
+        // 既知長 250 サンプルのストリーム: 途中に空パケットと単発
+        // エラーを挟んでも、終端 (Ok(None)) まで全て集まること。
+        // rodio 0.20.1 の VorbisDecoder イテレータはこの列の 2 番目
+        // (空パケット) で None を返し、再生を打ち切っていた。
+        let samples = collect_vorbis_samples(scripted(vec![
+            Ok(Some(vec![1i16; 100])),
+            Ok(Some(Vec::new())),
+            Err(()),
+            Ok(Some(vec![2i16; 150])),
+            Ok(None),
+        ]));
+        assert_eq!(samples.len(), 250);
+        assert_eq!(samples[0], 1);
+        assert_eq!(samples[100], 2);
+    }
+
+    #[test]
+    fn stream_ends_at_true_eof() {
+        let samples = collect_vorbis_samples(scripted(vec![
+            Ok(Some(vec![7i16; 10])),
+            Ok(None),
+            Ok(Some(vec![9i16; 10])),
+        ]));
+        assert_eq!(samples.len(), 10);
+    }
+
+    #[test]
+    fn consecutive_errors_are_bounded() {
+        // 連続エラーが上限を超えたらストリーム破損として打ち切る
+        // (回復可能な単発エラーとの区別)。
+        let samples = collect_vorbis_samples(scripted(vec![
+            Ok(Some(vec![1i16; 10])),
+            Err(()),
+            Err(()),
+            Err(()),
+            Err(()),
+            Ok(Some(vec![2i16; 10])),
+            Ok(None),
+        ]));
+        assert_eq!(samples.len(), 10);
     }
 }
