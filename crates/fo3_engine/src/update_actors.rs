@@ -205,8 +205,11 @@ impl GameState {
                     .update_from_camera_nodes(&node, None, 0.0, true);
             }
             seams.camera.override_eye = Some(self.player.player_camera.current_eye);
-            seams.camera.yaw = self.player.player_camera.yaw;
-            seams.camera.pitch = self.player.player_camera.pitch;
+            // 提示側へはそのフレームの実効の向き (ノード由来) を渡す。
+            // 保持角は拘束が解けた後の通常視点のために温存される
+            // (原典 FUN_0077d670 のノード回転分岐は保持角へ書き戻さない)。
+            seams.camera.yaw = self.player.player_camera.effective_yaw();
+            seams.camera.pitch = self.player.player_camera.effective_pitch();
         }
     }
 }

@@ -97,8 +97,8 @@ pub fn sync_orbit_camera_from_player(game: &GameState, camera: &mut OrbitCamera)
     let feet_pos = game.player.character_controller.feet_position();
     let eye = player_camera.current_eye;
     let target = player_camera.focal_point(feet_pos);
-    let yaw = player_camera.yaw;
-    let pitch = player_camera.pitch;
+    let yaw = player_camera.effective_yaw();
+    let pitch = player_camera.effective_pitch();
     let fov_y = player_camera.fov_y;
     let z_near = player_camera.z_near;
     let z_far = player_camera.z_far;

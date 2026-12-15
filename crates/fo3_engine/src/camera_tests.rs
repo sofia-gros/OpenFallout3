@@ -144,8 +144,13 @@ fn node_driven_rotation_sets_yaw_and_pitch() {
         world_position: Vec3::ZERO,
         world_rotation: rot,
     };
+    let (yaw0, pitch0) = (cam.yaw, cam.pitch);
     cam.update_from_camera_nodes(&node, None, 0.0, true);
-    assert!((cam.pitch - 0.52).abs() < 1e-5, "pitch={}", cam.pitch);
+    // 実効の向きはノード由来になるが、保持角は原典どおり不変
+    // (FUN_0077d670 のノード回転分岐は DAT_0107ba1c / DAT_0107ba14 へ
+    // 書き戻さない)。
+    assert!((cam.effective_pitch() - 0.52).abs() < 1e-5, "pitch={}", cam.effective_pitch());
+    assert_eq!((cam.yaw, cam.pitch), (yaw0, pitch0));
     // 視線方向がノードの写す +Y と一致すること
     let expect = rot * Vec3::Y;
     let fwd = cam.forward_vector();
@@ -155,6 +160,35 @@ fn node_driven_rotation_sets_yaw_and_pitch() {
         fwd,
         expect
     );
+}
+
+#[test]
+fn node_orientation_does_not_leak_into_held_angles_after_release() {
+    // Step 17 スライス4 回帰: 拘束区間 (出生シーン) でノードが上向きの
+    // 姿勢を出し続けても、Looking が有効化された区間 (CG01) へ移ると
+    // 視点は保持角へ戻らなければならない。旧実装はノード由来の pitch を
+    // 保持角へ書いていたため、移行後もカメラが上を向いたままになった。
+    let mut cam = PlayerCamera::new(16.0 / 9.0);
+    assert_eq!(cam.pitch, 0.0);
+    // 上向き 0.9 rad のノード姿勢 (ベビーベッドで見上げる原典の視点相当)
+    let node = CameraNodePose {
+        world_position: Vec3::new(0.0, 0.0, 60.0),
+        world_rotation: Mat3::from_axis_angle(Vec3::X, 0.9),
+    };
+    // 拘束区間のフレーム列: 毎フレーム通常経路 (update) の後に拘束側が
+    // ノード視点を適用する本番の順序を再現する。
+    for _ in 0..30 {
+        cam.update(Vec3::ZERO, None);
+        cam.update_from_camera_nodes(&node, None, 0.0, true);
+        // 拘束中は実効ピッチがノード由来 (見上げ) であること
+        assert!((cam.effective_pitch() - 0.9).abs() < 1e-5);
+        assert_eq!(cam.pitch, 0.0, "保持ピッチがノードに汚染されている");
+    }
+    // Looking 有効化後の通常フレーム: 視点は保持角 (水平) へ戻る
+    cam.update(Vec3::ZERO, None);
+    assert!((cam.effective_pitch() - 0.0).abs() < 1e-5);
+    let fwd = cam.forward_vector();
+    assert!(fwd.z.abs() < 1e-5, "視線が水平へ戻っていない: {:?}", fwd);
 }
 
 #[test]
