@@ -56,9 +56,11 @@
 
 use fo3_nif::collision::NifCollisionData;
 use fo3_physics::{
-    CharacterState, ColliderHandle, InteractionRayHit, RapierCharacterController,
-    RapierPhysicsWorld, RayIntersection, RigidBodyHandle,
+    CharacterState, ColliderHandle, InteractionRayHit, RagdollBoneDef, RagdollBuildParams,
+    RagdollInstance, RapierCharacterController, RapierPhysicsWorld, RayIntersection,
+    RigidBodyHandle,
 };
+use glam::Mat4;
 use glam::{Quat, Vec3};
 use std::collections::HashMap;
 
@@ -141,6 +143,22 @@ pub trait PhysicsBackend {
     /// 登録済み剛体および紐付くコライダーを物理ワールドから
     /// 完全に削除する (アイテム取得時用)。
     fn remove_rigid_body(&mut self, handle: RigidBodyHandle);
+
+    /// 死亡アクターのスケルトンからラグドールを生成する
+    /// (Step 18。原典 `bhkRagdollController` セットアップ
+    /// FUN_008e7d40 の代替層接続点)。
+    fn spawn_ragdoll(
+        &mut self,
+        bones: &[RagdollBoneDef],
+        world_transforms: &[Mat4],
+        params: RagdollBuildParams,
+    ) -> RagdollInstance;
+
+    /// ラグドール各剛体の現在のワールド変換を定義順に返す。
+    fn ragdoll_body_transforms(&self, instance: &RagdollInstance) -> Vec<Mat4>;
+
+    /// ラグドールを物理ワールドから除去する。
+    fn remove_ragdoll(&mut self, instance: RagdollInstance);
 
     /// キャラクタの移動シミュレーションを 1 回実行し、接地状態と
     /// 実移動量を返す。本体型が Rapier のままである理由は
@@ -245,6 +263,23 @@ impl PhysicsBackend for RapierPhysicsWorld {
 
     fn remove_rigid_body(&mut self, handle: RigidBodyHandle) {
         RapierPhysicsWorld::remove_rigid_body(self, handle);
+    }
+
+    fn spawn_ragdoll(
+        &mut self,
+        bones: &[RagdollBoneDef],
+        world_transforms: &[Mat4],
+        params: RagdollBuildParams,
+    ) -> RagdollInstance {
+        RapierPhysicsWorld::spawn_ragdoll(self, bones, world_transforms, params)
+    }
+
+    fn ragdoll_body_transforms(&self, instance: &RagdollInstance) -> Vec<Mat4> {
+        RapierPhysicsWorld::ragdoll_body_transforms(self, instance)
+    }
+
+    fn remove_ragdoll(&mut self, instance: RagdollInstance) {
+        RapierPhysicsWorld::remove_ragdoll(self, instance);
     }
 
     fn move_character(

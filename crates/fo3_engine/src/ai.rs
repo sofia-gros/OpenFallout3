@@ -39,6 +39,10 @@ pub struct AiManager {
     /// 以後パッケージ評価と経路移動の対象から外れる (死亡伝播。
     /// Step 5 でシームとして残されていた接続)。
     pub dead: std::collections::HashSet<FormId>,
+    /// 起動済みラグドールの保持状態 (REFR FormID -> 状態)。
+    /// 死亡後の姿勢駆動の所在を示す死亡状態の一部としてここに置く
+    /// (Step 18。構築・駆動の本体は `crate::ragdoll`)。
+    pub ragdolls: HashMap<FormId, crate::ragdoll::ActiveRagdoll>,
 }
 
 /// VM の時計グローバルからスケジュール評価用の瞬間を構築する。
@@ -109,6 +113,7 @@ impl AiManager {
         Self {
             actors: HashMap::new(),
             dead: std::collections::HashSet::new(),
+            ragdolls: HashMap::new(),
         }
     }
 
