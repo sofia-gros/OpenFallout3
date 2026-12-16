@@ -27,8 +27,10 @@ pub struct DialogChoice {
     pub response: String,
     /// 会話を終了する選択肢か (Goodbye フラグ)
     pub is_goodbye: bool,
-    /// 選択肢決定時に実行されるスクリプトバイトコード (INFO Result Script)
-    pub result_script: Option<String>,
+    /// 選択時に応答の開始で実行される INFO の開始時スクリプト (begin ブロックのみ、S-PD-1)
+    pub begin_script: Option<String>,
+    /// 応答の表示終了時に実行される INFO の終了時スクリプト (end ブロックのみ、S-PD-1)
+    pub end_script: Option<String>,
     /// この選択肢が属する INFO レコードの FormID
     pub info_form_id: Option<FormId>,
     /// 一度だけ発言 (SayOnce) — 選択後に選択肢一覧から除去される
@@ -53,14 +55,16 @@ impl DialogChoice {
         prompt: String,
         response: String,
         is_goodbye: bool,
-        result_script: Option<String>,
+        begin_script: Option<String>,
+        end_script: Option<String>,
         info_form_id: Option<FormId>,
     ) -> Self {
         Self {
             prompt,
             response,
             is_goodbye,
-            result_script,
+            begin_script,
+            end_script,
             info_form_id,
             say_once: false,
             challenge_chance: None,
@@ -95,6 +99,10 @@ pub struct DialogState {
     pub speaker: Option<FormId>,
     /// 実機 `menus/dialog/dialog_menu.xml` ランタイム (利用可能な場合)
     pub menu_runtime: Option<fo3_render::MenuRuntime>,
+    /// 表示中の応答の終了時スクリプト (セリフ表示フェーズの終了時に
+    /// 1 回だけ実行される。S-PD-1 の begin/end 分離に伴い新設)。
+    /// (スクリプトソース, 対象 INFO の FormID)
+    pending_end_script: Option<(String, Option<FormId>)>,
     /// チャレンジロール用の軽量 RNG 状態 (xorshift64)
     rng_state: u64,
 }
@@ -109,6 +117,7 @@ impl DialogState {
                 "さようなら。".to_string(),
                 "またな。".to_string(),
                 true,
+                None,
                 None,
                 None,
             ));
@@ -129,6 +138,7 @@ impl DialogState {
             is_closed: false,
             speaker: None,
             menu_runtime: None,
+            pending_end_script: None,
             rng_state: seed | 1,
         }
     }
@@ -184,11 +194,17 @@ impl DialogState {
         self.advance_with_vm(&mut dummy_vm)
     }
 
-    /// スクリプト VM と連携して次へ進める、またはトピックを決定して Result Script を実行。
+    /// スクリプト VM と連携して次へ進める。トピック決定時は INFO の
+    /// begin スクリプトを、セリフ表示の終了時は end スクリプトを実行する (S-PD-1)。
     /// 会話が完全に終了した場合は true を返す。
     pub fn advance_with_vm(&mut self, vm: &mut ScriptVm) -> bool {
         match self.phase {
             DialogPhase::ShowingSpeech => {
+                // 応答の表示終了: 終了時スクリプト (end ブロックのみ) を
+                // 1 回だけ実行する (S-PD-1)。
+                if let Some((script, info_id)) = self.pending_end_script.take() {
+                    let _ = vm.execute_result_script(&script, info_id);
+                }
                 if self.is_goodbye_pending {
                     self.is_closed = true;
                     true
@@ -232,9 +248,19 @@ impl DialogState {
                         self.push_new_choices(choice.failure_choices.clone());
                     } else {
                         self.current_speech = choice.response.clone();
-                        if let Some(script) = &choice.result_script {
+                        // 応答の開始: 開始時スクリプト (begin ブロックのみ) を
+                        // 実行し、終了時スクリプトはセリフ表示の終了まで
+                        // 保留する (S-PD-1: 従来は end 優先の合体ソースが
+                        // 選択時に 1 回だけ実行され、begin のみの INFO は
+                        // begin が、end のみの INFO は end が開始時に
+                        // 流れる不整合があった)。
+                        if let Some(script) = &choice.begin_script {
                             let _ = vm.execute_result_script(script, choice.info_form_id);
                         }
+                        self.pending_end_script = choice
+                            .end_script
+                            .clone()
+                            .map(|s| (s, choice.info_form_id));
                         if choice.is_goodbye {
                             self.is_goodbye_pending = true;
                         }
@@ -285,6 +311,7 @@ mod tests {
                 "父親を探している。".to_string(),
                 "ジェームズのことか？".to_string(),
                 false,
+                Some("player.additem 0x0000000F 5".to_string()),
                 Some("player.additem 0x0000000F 10".to_string()),
                 Some(FormId(0x00012345)),
             ),
@@ -292,6 +319,7 @@ mod tests {
                 "メガトンについて教えてくれ。".to_string(),
                 "不発弾の周りにできた街さ。".to_string(),
                 false,
+                None,
                 None,
                 None,
             ),
@@ -316,16 +344,28 @@ mod tests {
         dialog.select_down();
         assert_eq!(dialog.selected_index, 0); // ループ
 
-        // トピック決定: advance_with_vm でセリフ表示へ遷移
+        // トピック決定: advance_with_vm でセリフ表示へ遷移。
+        // S-PD-1: 選択時は begin のみが実行され、end はまだ実行されない。
         let mut vm = ScriptVm::new();
         let closed = dialog.advance_with_vm(&mut vm);
         assert!(!closed);
         assert_eq!(dialog.phase, DialogPhase::ShowingSpeech);
         assert_eq!(dialog.current_speech, "ジェームズのことか？");
+        assert_eq!(
+            vm.inventory.get(&FormId(0x0000000F)).copied(),
+            Some(5),
+            "選択直後は begin の additem 5 のみ"
+        );
 
-        // もう一度 advance でトピック一覧へ戻る
-        dialog.advance();
+        // もう一度 advance でトピック一覧へ戻る: ここで end が 1 回実行される
+        let closed = dialog.advance_with_vm(&mut vm);
+        assert!(!closed);
         assert_eq!(dialog.phase, DialogPhase::ShowingTopics);
+        assert_eq!(
+            vm.inventory.get(&FormId(0x0000000F)).copied(),
+            Some(15),
+            "セリフ表示終了で end の additem 10 が加算される"
+        );
 
         // Goodbye 選択肢 (index 2) を選ぶ
         dialog.selected_index = 2;

@@ -26,7 +26,10 @@ use fo3_script::ScriptVm;
 use fo3_vfs::VfsManager;
 use std::collections::{HashMap, VecDeque};
 
-use crate::sound::{SharedPlayback, SoundEngine, SoundOutput, Subtitle};
+use crate::sound::{
+    info_begin_script_source, info_end_script_source, SharedPlayback, SoundEngine, SoundOutput,
+    Subtitle,
+};
 
 /// ラジオ字幕の擬似話者キー (SoundEngine.active_subtitles 用)。
 pub const RADIO_SPEAKER: FormId = FormId(0xFF0000AA);
@@ -113,6 +116,9 @@ struct ActiveLine {
     song_sink: Option<SharedPlayback>,
     /// 残り秒数 (無音行のフォールバック用)
     remaining: f32,
+    /// 無音行の終了時に実行する終了時スクリプト (INFO の end ブロックのみ)。
+    /// ボイス行は字幕側の `Subtitle::on_complete_script` が担うため None。
+    on_complete_script: Option<String>,
 }
 
 /// ラジオマネージャ。
@@ -271,6 +277,15 @@ impl RadioManager {
                 self.recent.pop_front();
             }
 
+            // 行開始時スクリプト (INFO の begin ブロックのみ、S-PD-1)。
+            // 会話の Say 経路 (sound.rs) と同じく、行の開始時点で
+            // begin のみを実行する (従来はラジオ経路に begin 実行が
+            // 無く、end 側のフォールバックで begin が終了時に
+            // 流れるだけだった)。
+            if let Some(src) = info_begin_script_source(&info) {
+                let _ = vm.execute_result_script(&src, None);
+            }
+
             // 1) ボイス規約で音声解決 (台詞行)
             let suffix = format!("_{:08x}_1.ogg", info.form_id.0);
             let voice_path = vfs.find_path_by_suffix(&suffix).or_else(|| {
@@ -298,7 +313,8 @@ impl RadioManager {
                             speaker: station.quest_edid.clone(),
                             text: info.response_text.clone(),
                             remaining,
-                            on_complete_script: info.result_script_source.clone(),
+                            // 終了時スクリプトは end ブロックのみ (S-PD-1)
+                            on_complete_script: info_end_script_source(&info),
                             topic: Some(dial.edid.clone()),
                             lip: None,
                             elapsed: 0.0,
@@ -310,6 +326,7 @@ impl RadioManager {
                     kind: LineKind::Subtitle,
                     song_sink: None,
                     remaining: 0.0,
+                    on_complete_script: None,
                 });
                 return;
             }
@@ -324,6 +341,7 @@ impl RadioManager {
                                 kind: LineKind::Song,
                                 song_sink: Some(sink),
                                 remaining: 0.0,
+                                on_complete_script: None,
                             });
                             return;
                         }
@@ -331,12 +349,15 @@ impl RadioManager {
                 }
             }
 
-            // 3) 音声なし: テキスト長ぶんだけ間を空けて次へ
+            // 3) 音声なし: テキスト長ぶんだけ間を空けて次へ。
+            // 終了時スクリプト (end ブロックのみ) は行の終了時に実行する
+            // (従来は無音行では結果スクリプトが一切実行されなかった)。
             let dur = (info.response_text.chars().count() as f32 * 0.15).max(2.0);
             self.active = Some(ActiveLine {
                 kind: LineKind::Silent,
                 song_sink: None,
                 remaining: dur,
+                on_complete_script: info_end_script_source(&info),
             });
             return;
         }
@@ -370,6 +391,11 @@ impl RadioManager {
                 LineKind::Silent => line.remaining <= 0.0,
             };
             if finished {
+                // 無音行の終了時スクリプトを実行する (ボイス行は
+                // SoundEngine の字幕完了側で実行される)。
+                if let Some(script) = line.on_complete_script.take() {
+                    let _ = vm.execute_result_script(&script, None);
+                }
                 self.active = None;
             }
         }

@@ -905,7 +905,10 @@ fn build_dialog_choice(
         prompt,
         response: info.response_text.clone(),
         is_goodbye: info.is_goodbye(),
-        result_script: info.result_script_source.clone(),
+        // INFO の開始/終了スクリプトは分離して保持する (S-PD-1:
+        // end 優先・begin フォールバックの合体ソースは使わない)。
+        begin_script: crate::sound::info_begin_script_source(info),
+        end_script: crate::sound::info_end_script_source(info),
         info_form_id: Some(info.form_id),
         say_once: info.is_say_once(),
         challenge_chance,

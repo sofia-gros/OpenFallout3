@@ -13,7 +13,11 @@
 //!    - 現在のゲーム状態（クエストステージ、話者、性別等）を `fo3_script::conditions::evaluate_conditions` で評価し、適合する `InfoRecord` を選択。
 //!    - **字幕テキスト**: 実機 ESM の `INFO.response_text` (`NAM1`) を 100% 取得・表示。
 //!    - **実機ボイス OGG**: `INFO` の FormID 接尾辞 (`format!("{:08x}_1.ogg", info.form_id.0)`) を VFS から検索してデコード再生。
-//!    - **Result Script**: 台詞再生完了時に `INFO.result_script_source` (`SCTX`) をスクリプト VM で自動実行。
+//!    - **Result Script**: INFO は開始時 (NEXT より前のブロック) と終了時
+//!      (NEXT より後のブロック) の 2 つの結果スクリプトを持ち、発言開始時に
+//!      begin のみ、台詞再生完了時に end のみをスクリプト VM で実行する
+//!      (S-PD-1: 相互フォールバック禁止。`info_begin_script_source` /
+//!      `info_end_script_source` を参照)。
 //! 2. **実機サウンドシステム (`PlaySound SoundEDID` / `vm.sound_queue`)**:
 //!    - マスター ESM (`master.soun_edid_map`) から `SounRecord` を取得。
 //!    - `soun.sound_file` (`FNAM`) を VFS からロードして再生。
@@ -28,6 +32,27 @@ use fo3_vfs::VfsManager;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
+/// INFO の開始時スクリプト (NEXT より前のブロック) のソースを返す。
+///
+/// 原典の INFO は開始/終了の結果スクリプトを別ブロックとして持ち
+/// (fo3_esm `records/dial.rs` の `begin_script` / `end_script`)、
+/// 発言開始時に実行されるのは begin のみである。end への
+/// フォールバックはしない (S-PD-1)。
+pub fn info_begin_script_source(info: &InfoRecord) -> Option<String> {
+    info.begin_script.as_ref().and_then(|s| s.source.clone())
+}
+
+/// INFO の終了時スクリプト (NEXT より後のブロック) のソースを返す。
+///
+/// 発言終了時に実行されるのは end のみであり、begin しか持たない
+/// INFO では何も実行されない。`InfoRecord::result_script_source` は
+/// end 優先・begin フォールバックの旧来フィールドで、begin のみの
+/// INFO の begin を終了時にも再実行してしまう (S-PD-1) ため、
+/// 終了時実行の選択には使わない。
+pub fn info_end_script_source(info: &InfoRecord) -> Option<String> {
+    info.end_script.as_ref().and_then(|s| s.source.clone())
+}
+
 /// 現在表示中の字幕情報 (実機 `INFO` レコード由来)。
 #[derive(Clone, Debug)]
 pub struct Subtitle {
@@ -39,7 +64,7 @@ pub struct Subtitle {
     pub text: String,
     /// 残り表示時間(秒)
     pub remaining: f32,
-    /// 台詞終了時に実行される Result Script (通常 `INFO.SCTX`)
+    /// 台詞終了時に実行される終了時スクリプト (INFO の end ブロックのみ、S-PD-1)
     pub on_complete_script: Option<String>,
     /// 発話中の Topic (例: "CG00DadSpeech")
     pub topic: Option<String>,
@@ -187,8 +212,11 @@ impl SoundEngine {
                     speaker: speaker_name.to_string(),
                     text,
                     remaining: duration,
+                    // 終了時スクリプトは end ブロックのみ (S-PD-1:
+                    // begin へのフォールバックで開始スクリプトが
+                    // 終了時に再実行される欠陥の是正)。
                     on_complete_script: if is_last {
-                        info.result_script_source.clone()
+                        info_end_script_source(info)
                     } else {
                         None
                     },
@@ -484,12 +512,11 @@ impl SoundEngine {
                     info.form_id.0, speaker_name
                 );
 
-                // 発言開始時スクリプト (NEXT より前の埋め込みブロック) を実行 (Phase 11a)
-                if let Some(begin) = &info.begin_script {
-                    if let Some(src) = &begin.source {
-                        println!("[SoundEngine] Running BeginScript:\n{}", src);
-                        let _ = vm.execute_result_script(src, None);
-                    }
+                // 発言開始時スクリプト (NEXT より前の埋め込みブロック) のみを実行
+                // (Phase 11a、S-PD-1 で選択を info_begin_script_source へ統一)
+                if let Some(src) = info_begin_script_source(info) {
+                    println!("[SoundEngine] Running BeginScript:\n{}", src);
+                    let _ = vm.execute_result_script(&src, None);
                 }
 
                 let speaker_key = speaker_id.unwrap_or(FormId(0));
