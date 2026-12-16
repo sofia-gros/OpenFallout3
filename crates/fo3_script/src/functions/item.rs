@@ -85,7 +85,12 @@ pub fn execute(
             if !args.is_empty() {
                 let item_id = get_form_id(&args[0])?;
                 let target = subject.unwrap_or(FormId(0x14));
-                // 将来的にインベントリ/アクター装備マネージャーへ通知
+                // 正典 FUN_0053cf40 はアクターの装備状態を変更する。
+                // VM 内ストア (ScriptVm::equipped_items) へ記録し、
+                // GetEquipped が同じ状態を読む (TEXTPATH-CENSUS-REPORT:
+                // 旧実装は println のみで GetEquipped と不整合だった)。
+                // エンジン側の見た目への反映は装備イベント経路の範囲。
+                vm.equip_item(target, item_id);
                 println!(
                     "[Script] EquipItem: Target {:?}, Item {:?}",
                     target, item_id
@@ -94,11 +99,12 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // UnequipItem [ItemID]
-        // 範囲外・要別レーン: 正典 FUN_0053d170 は実解除処理。現在は println のみ。
+        // 正典 FUN_0053d170 は実解除処理。VM 内ストアから除去する。
         "unequipitem" => {
             if !args.is_empty() {
                 let item_id = get_form_id(&args[0])?;
                 let target = subject.unwrap_or(FormId(0x14));
+                vm.unequip_item(target, item_id);
                 println!(
                     "[Script] UnequipItem: Target {:?}, Item {:?}",
                     target, item_id
@@ -112,14 +118,18 @@ pub fn execute(
         "getequipped" => {
             if !args.is_empty() {
                 let item_id = get_form_id(&args[0])?;
-                let _target = subject.unwrap_or(FormId(0x14));
+                let target = subject.unwrap_or(FormId(0x14));
                 // 相違 (修正済み): 所持 != 装備。正典の装備は EquipItem
                 // FUN_0053cf40 がアクターの装備状態を変更する独立した
-                // 状態であり、所持数からは導けない。装備状態は VM
-                // (vm.rs) に無く範囲外のため、所持からの推定 (旧実装は
-                // 所持で 1.0 を返した) を廃止し未同定・シームとして 0.0。
-                let _ = item_id;
-                return Ok(Some(0.0));
+                // 状態であり、所持数からは導けない。VM 内ストア
+                // (ScriptVm::equipped_items) を新設したため、EquipItem /
+                // UnequipItem と同じ実体を読むようになった
+                // (TEXTPATH-CENSUS-REPORT)。
+                return Ok(Some(if vm.is_equipped(target, item_id) {
+                    1.0
+                } else {
+                    0.0
+                }));
             }
             Ok(Some(0.0))
         }
@@ -496,7 +506,27 @@ mod tests {
                 &mut vm
             )
             .unwrap(),
-            Some(0.0) // GetEquipped は未同定・シーム (所持 != 装備)
+            // VM 内装備ストア新設により EquipItem の結果をそのまま読む
+            // (旧期待値 0.0 は「装備状態が VM に無い」シーム時代のもの)。
+            Some(1.0)
+        );
+        // UnequipItem で装備が外れる
+        execute(
+            "unequipitem",
+            &[Expr::Number(pistol.0 as f32)],
+            Some(player),
+            &mut vm,
+        )
+        .unwrap();
+        assert_eq!(
+            execute(
+                "getequipped",
+                &[Expr::Number(pistol.0 as f32)],
+                Some(player),
+                &mut vm
+            )
+            .unwrap(),
+            Some(0.0)
         );
 
         // RemoveItem

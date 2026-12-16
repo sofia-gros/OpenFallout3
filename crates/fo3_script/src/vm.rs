@@ -162,6 +162,14 @@ pub struct ScriptVm {
     pub play_bink_queue: Vec<String>,
     /// 表示メッセージリクエストキュー
     pub show_messages: Vec<String>,
+    /// テキスト経路 (AST / execute_statement) でハンドラが無く落ちた
+    /// 正典コマンドの記録 (コマンド名 -> 回数)。SCDA 経路の seam 記録と
+    /// 同方針で、無言の消失を観測可能にする (TEXTPATH-CENSUS-REPORT)。
+    pub dropped_text_commands: HashMap<String, u32>,
+    /// アクター別装備中アイテム集合 (EquipItem/UnequipItem/GetEquipped
+    /// の VM 内ストア。所持 (inventory) とは独立した状態で、正典
+    /// FUN_0053cf40 が変更する装備状態に対応する)。
+    pub equipped_items: HashMap<FormId, std::collections::HashSet<FormId>>,
     /// プレイヤー操作の個別フラグ (GECK DisablePlayerControls 仕様)
     pub player_controls: PlayerControlFlags,
     /// プレイヤー操作の有効/無効フラグ (互換用)
@@ -266,6 +274,8 @@ impl Default for ScriptVm {
             pending_events: Vec::new(),
             play_bink_queue: Vec::new(),
             show_messages: Vec::new(),
+            dropped_text_commands: HashMap::new(),
+            equipped_items: HashMap::new(),
             player_controls: PlayerControlFlags::default(),
             player_controls_enabled: true,
             in_chargen: false,
@@ -593,6 +603,115 @@ impl ScriptVm {
         } else {
             0
         }
+    }
+
+    /// テキスト経路でハンドラが無い正典コマンドを記録する。
+    /// SCDA 経路が seam を記録するのと同じ方針で、テキスト経路の
+    /// 無言の消失を観測可能にするための共通記録点。
+    pub fn record_dropped_text_command(&mut self, cmd: &str) {
+        *self.dropped_text_commands.entry(cmd.to_string()).or_insert(0) += 1;
+        println!("[Script] 未実装コマンド (テキスト経路): {} — 記録のみ", cmd);
+    }
+
+    /// 派閥への加入 (AddToFaction, 正典 idx 383)。
+    /// ストアは functions/ai_combat.rs の GetInFaction /
+    /// SetFactionRank (正典表 idx 137) と共有する locals キー規約:
+    /// `{actor}.faction.{faction}` = 1.0 が所属、
+    /// `{actor}.factionrank.{faction}` がランク。
+    pub fn add_to_faction(&mut self, actor: FormId, faction: FormId, rank: f32) {
+        self.locals
+            .insert(format!("{:08X}.faction.{:08X}", actor.0, faction.0), 1.0);
+        self.locals.insert(
+            format!("{:08X}.factionrank.{:08X}", actor.0, faction.0),
+            rank,
+        );
+        println!(
+            "[Script] AddToFaction: Actor {:?}, Faction {:?}, Rank {}",
+            actor, faction, rank
+        );
+    }
+
+    /// 派閥からの離脱 (RemoveFromFaction, 正典 idx 384)。
+    /// SetFactionRank の正典意味論 (ランク -1 で派閥エントリ削除、
+    /// FUN_00525bc0 -> FUN_0070b650) と同じ形で、所属キーごと消す。
+    /// `faction` が None の場合は全派閥から離脱する (GECK 仕様)。
+    pub fn remove_from_faction(&mut self, actor: FormId, faction: Option<FormId>) {
+        match faction {
+            Some(f) => {
+                self.locals
+                    .remove(&format!("{:08X}.faction.{:08X}", actor.0, f.0));
+                self.locals
+                    .remove(&format!("{:08X}.factionrank.{:08X}", actor.0, f.0));
+            }
+            None => {
+                let prefix = format!("{:08X}.faction.", actor.0);
+                let rank_prefix = format!("{:08X}.factionrank.", actor.0);
+                self.locals
+                    .retain(|k, _| !k.starts_with(&prefix) && !k.starts_with(&rank_prefix));
+            }
+        }
+        println!(
+            "[Script] RemoveFromFaction: Actor {:?}, Faction {:?}",
+            actor, faction
+        );
+    }
+
+    /// カルマ増減 (RewardKarma, 正典 idx 516)。対象は常にプレイヤーで、
+    /// Karma は Actor Value index 23 (fo3_esm::actor_values)。SCDA 経路が
+    /// 読む `actor_values_by_index` と、テキスト経路の GetAV が読む
+    /// locals ミラー `{player}.av.karma` の両方へ加算する (名前入力
+    /// 確定時の AV 二重書きと同じ原則)。初期値は正典どおり 0
+    /// (GetAV の汎用既定 50.0 は別シームであり、カルマには適用しない)。
+    pub fn reward_karma(&mut self, amount: f32) {
+        let player = FormId(0x14);
+        let by_index = self
+            .actor_values_by_index
+            .entry(player)
+            .or_default()
+            .entry(23)
+            .or_insert(0.0);
+        *by_index += amount as f64;
+        let key = format!("{:08X}.av.karma", player.0);
+        let cur = self.locals.get(&key).copied().unwrap_or(0.0);
+        self.locals.insert(key, cur + amount);
+        println!("[Script] RewardKarma: Amount {}", amount);
+    }
+
+    /// タグスキルをスロットへ設定 (SetPlayerTagSkill, 正典 idx 461)。
+    /// 引数は (スキル AV index, スロット番号)。`player_tag_skills` は
+    /// fo3_engine の chargen が初期選択として読むスロット順リスト。
+    /// 出荷データの呼び出しは常にスロット 0,1,2 を組で設定するため、
+    /// 隙間は 0 埋めで拡張する (観測されることはない)。
+    pub fn set_player_tag_skill(&mut self, av_index: u32, slot: u32) {
+        let slot = slot as usize;
+        if self.player_tag_skills.len() <= slot {
+            self.player_tag_skills.resize(slot + 1, 0);
+        }
+        self.player_tag_skills[slot] = av_index;
+        println!(
+            "[Script] SetPlayerTagSkill: AV {}, Slot {}",
+            av_index, slot
+        );
+    }
+
+    /// アイテムを装備状態にする (EquipItem, ハンドラ FUN_0053cf40、
+    /// 正典表 idx 238)。
+    pub fn equip_item(&mut self, actor: FormId, item: FormId) {
+        self.equipped_items.entry(actor).or_default().insert(item);
+    }
+
+    /// アイテムの装備を外す (UnequipItem, 正典表 idx 239)。
+    pub fn unequip_item(&mut self, actor: FormId, item: FormId) {
+        if let Some(set) = self.equipped_items.get_mut(&actor) {
+            set.remove(&item);
+        }
+    }
+
+    /// 装備中かどうか (GetEquipped)。
+    pub fn is_equipped(&self, actor: FormId, item: FormId) -> bool {
+        self.equipped_items
+            .get(&actor)
+            .is_some_and(|set| set.contains(&item))
     }
 
     /// アイテム所持数を取得。
@@ -948,6 +1067,88 @@ impl ScriptVm {
                     }
                 }
             }
+            // AddToFaction (idx 383) / RemoveFromFaction (idx 384):
+            // テキスト経路センサスで無言消失が判明した分
+            // (TEXTPATH-CENSUS-REPORT)。本体は VM ヘルパに共通化し、
+            // AST ディスパッチ (functions/ai_combat.rs) と共有する。
+            "addtofaction" => {
+                if parts.len() >= 2 {
+                    if let Ok(faction) = self.resolve_form_id(parts[1]) {
+                        let rank = if parts.len() >= 3 {
+                            self.eval_expr(parts[2], effective_self_id)
+                        } else {
+                            0.0
+                        };
+                        let target = effective_self_id.unwrap_or(FormId(0x14));
+                        self.add_to_faction(target, faction, rank);
+                    }
+                }
+            }
+            "removefromfaction" => {
+                let target = effective_self_id.unwrap_or(FormId(0x14));
+                let faction = if parts.len() >= 2 {
+                    self.resolve_form_id(parts[1]).ok()
+                } else {
+                    None
+                };
+                self.remove_from_faction(target, faction);
+            }
+            // RewardKarma (idx 516): 金額は数値・変数・クエスト変数
+            // 参照 (DialogueRivetCity.Donation 等) のいずれでも来る。
+            "rewardkarma" => {
+                if parts.len() >= 2 {
+                    let amount = self.eval_expr(parts[1], effective_self_id);
+                    self.reward_karma(amount);
+                }
+            }
+            // SetPlayerTagSkill (idx 461): (スキル名 | AV 番号, スロット)。
+            "setplayertagskill" => {
+                if parts.len() >= 3 {
+                    let av_index = fo3_esm::actor_values::av_index_of(parts[1])
+                        .map(|i| i as u32)
+                        .or_else(|| parts[1].parse::<u32>().ok());
+                    if let (Some(av), Ok(slot)) = (av_index, parts[2].parse::<u32>()) {
+                        self.set_player_tag_skill(av, slot);
+                    }
+                }
+            }
+            // EquipItem (idx 238) / UnequipItem (idx 239): VM 内の
+            // 装備ストアへ記録する (GetEquipped が読む)。
+            "equipitem" => {
+                if parts.len() >= 2 {
+                    if let Ok(item) = self.resolve_form_id(parts[1]) {
+                        let target = effective_self_id.unwrap_or(FormId(0x14));
+                        self.equip_item(target, item);
+                    }
+                }
+            }
+            "unequipitem" => {
+                if parts.len() >= 2 {
+                    if let Ok(item) = self.resolve_form_id(parts[1]) {
+                        let target = effective_self_id.unwrap_or(FormId(0x14));
+                        self.unequip_item(target, item);
+                    }
+                }
+            }
+            // メニュー系の記録スタブ (ShowBarterMenu / ShowRepairMenu の
+            // 既存先例と同じ形): 受信側 UI が無いコマンドは表示キューへ
+            // 記録し、無言で消さない。OpenTeammateContainer (idx 456)、
+            // ShowBarberMenu (idx 497)、ShowPlasticSurgeonMenu
+            // (idx 498) は会話 INFO 開始スクリプトに実使用がある。
+            // ShowTutorialMenu は正典表に無く、出荷データの実使用
+            // (QUST 0x00059C85 ステージ 212) が根拠。
+            "openteammatecontainer" => {
+                self.show_messages.push("[TeammateContainer]".to_string());
+            }
+            "showbarbermenu" => {
+                self.show_messages.push("[BarberMenu]".to_string());
+            }
+            "showplasticsurgeonmenu" => {
+                self.show_messages.push("[PlasticSurgeonMenu]".to_string());
+            }
+            "showtutorialmenu" => {
+                self.show_messages.push("[TutorialMenu]".to_string());
+            }
             // MatchRace (idx 485): dot 記法の対象 (effective_self_id)
             // の種族を引数のアクターへ合わせる。実スクリプト: CG00
             // ステージ 65 と Vault101ExitScript GameMode。
@@ -1208,6 +1409,17 @@ impl ScriptVm {
                 // Return は execute_block で中断フラグとして検出される
             }
             _ => {
+                // 正典テーブルに実在するのにハンドラが無いコマンドは、
+                // 無言で消さず記録する (SCDA 経路の seam 記録と同方針。
+                // TEXTPATH-CENSUS-REPORT の残シーム一覧が対象)。
+                // ドット再帰の場合は葉側の呼び出しが自分を記録する。
+                if !cmd.contains('.')
+                    && crate::scda_table::FUNCTION_TABLE
+                        .iter()
+                        .any(|f| f.name == cmd)
+                {
+                    self.record_dropped_text_command(cmd);
+                }
                 // ドット呼び出し対応 (例: player.moveto, TargetRef.Unlock, TargetRef.SetStage)
                 if let Some((target_str, sub_cmd)) = cmd.split_once('.') {
                     let target_id = if target_str.eq_ignore_ascii_case("player") {

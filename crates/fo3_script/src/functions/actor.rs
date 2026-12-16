@@ -203,20 +203,12 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // StartCombat [TargetRef]
-        "startcombat" => {
-            if !args.is_empty() {
-                let enemy = get_form_id(&args[0])?;
-                let caller = subject.unwrap_or(FormId(0x14));
-                println!("[Script] StartCombat: Caller {:?} vs {:?}", caller, enemy);
-            }
-            Ok(Some(0.0))
-        }
-        // StopCombat
-        "stopcombat" => {
-            let caller = subject.unwrap_or(FormId(0x14));
-            println!("[Script] StopCombat: Caller {:?}", caller);
-            Ok(Some(0.0))
-        }
+        // StartCombat / StopCombat のアームはここには置かない:
+        // ディスパッチはモジュール順の先勝ちのため、println のみの
+        // スタブが ai_combat.rs の実実装 (incombat / combattarget の
+        // locals を書く正典版) を到達不能にしていた
+        // (TEXTPATH-CENSUS-REPORT のシャドウ監査)。正規実装は
+        // ai_combat.rs 側。本ファイルの IsInCombat はその状態を読む。
         // FUN_IsInCombat = 289
         // 正典: ハンドラ FUN_0052b3e0@0x0052b3e0 → worker FUN_005154e0。
         // ai_combat.rs と同じ locals の incombat キーを読む。
@@ -592,25 +584,12 @@ pub fn execute(
             }
             Ok(Some(1.0))
         }
-        // FUN_GetDetected = 45
-        // 対象を探知しているか判定
-        "getdetected" => {
-            if !args.is_empty() {
-                let _target_ref = get_form_id(&args[0])?;
-            }
-            Ok(Some(0.0))
-        }
-        // FUN_GetDetectionLevel = 180
-        // 探知レベル取得 (0: 未検知, 1: 警戒, 2: 捜索, 3: 発見)
-        "getdetectionlevel" => {
-            if !args.is_empty() {
-                let _target_ref = get_form_id(&args[0])?;
-            }
-            Ok(Some(0.0))
-        }
-        // FUN_GetShouldAttack = 66
-        // 攻撃すべきか判定
-        "getshouldattack" => Ok(Some(0.0)),
+        // GetDetected (idx 45) / GetDetectionLevel (idx 180) /
+        // GetShouldAttack (idx 66) のアームはここには置かない:
+        // 定数 0.0 スタブが ai_combat.rs の正典版 (検知 locals を読む /
+        // 戦闘中なら 100 を返す) を到達不能にしていた
+        // (TEXTPATH-CENSUS-REPORT のシャドウ監査)。正規実装は
+        // ai_combat.rs 側。
         // Dismount: 正典 ScriptFunction 表 (FO3) に Dismount は無い
         // (騎乗自体が FO3 に無い Oblivion 由来名)。未同定・シーム。
         "dismount" => {

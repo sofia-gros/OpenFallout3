@@ -418,6 +418,20 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
+        // RewardKarma (index 516)
+        // テキスト経路センサスで無言消失が判明 (TEXTPATH-CENSUS-REPORT)。
+        // RewardXP と同じく対象は常にプレイヤー。Karma は Actor Value
+        // index 23 であり、本体は ScriptVm::reward_karma
+        // (execute_statement 経路と共有) が AV ストア両方へ加算する。
+        // 金額引数は数値・変数・クエスト変数参照のいずれでも来る
+        // (eval_ast_expr が解決する)。
+        "rewardkarma" => {
+            if !args.is_empty() {
+                let amount = vm.eval_ast_expr(&args[0], subject)?;
+                vm.reward_karma(amount);
+            }
+            Ok(Some(0.0))
+        }
         // FUN_GetPCMiscStat = 312
         // 正典: ハンドラ FUN_0052b700@0x0052b700
         // [Miscellaneous Stat:type41:必須] → worker FUN_005127a0 は

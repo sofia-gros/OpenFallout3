@@ -20,20 +20,38 @@ pub enum Token {
 
 pub struct Lexer<'a> {
     input: Peekable<Chars<'a>>,
+    /// 直前トークンが値 (識別子・数値・文字列・閉じ括弧) だったか。
+    /// `MQ07.90Follow` の `.` を小数点ではなくメンバーアクセスとして
+    /// 読むために使う (値の直後の `.` は常に Dot)。
+    prev_was_value: bool,
 }
 
 impl<'a> Lexer<'a> {
     pub fn new(input: &'a str) -> Self {
         Self {
             input: input.chars().peekable(),
+            prev_was_value: false,
         }
     }
 
-    fn skip_whitespace_and_comments(&mut self) {
+    /// 空白とコメントを読み飛ばす。何か消費したら true を返す
+    /// (トークン直前の空白有無は `.` の解釈に使う)。
+    fn skip_whitespace_and_comments(&mut self) -> bool {
+        let mut consumed = false;
         while let Some(&c) = self.input.peek() {
-            if c.is_whitespace() && c != '\n' && c != '\r' {
+            // 制御文字 (0x7F 等) も空白として読み飛ばす: 出荷データの
+            // INFO 終了スクリプトには行頭に 0x7F バイトを含むものが
+            // 実在する (INFO 0x000331A2 / 0x0002E719)。旧実装はこれを
+            // Operator トークン化し、スクリプト全体がパースエラーで
+            // 死んでいた (TEXTPATH-CENSUS-REPORT 参照)。
+            if (c.is_whitespace() || (c.is_control() && c != '\n' && c != '\r'))
+                && c != '\n'
+                && c != '\r'
+            {
+                consumed = true;
                 self.input.next();
             } else if c == ';' {
+                consumed = true;
                 while let Some(&ch) = self.input.peek() {
                     if ch == '\n' {
                         break;
@@ -44,10 +62,20 @@ impl<'a> Lexer<'a> {
                 break;
             }
         }
+        consumed
     }
 
     pub fn next_token(&mut self) -> Token {
-        self.skip_whitespace_and_comments();
+        let tok = self.next_token_inner();
+        self.prev_was_value = matches!(
+            tok,
+            Token::Identifier(_) | Token::Number(_) | Token::StringLiteral(_) | Token::RParen
+        );
+        tok
+    }
+
+    fn next_token_inner(&mut self) -> Token {
+        let had_space = self.skip_whitespace_and_comments();
         if let Some(&c) = self.input.peek() {
             if c == '\n' || c == '\r' {
                 self.input.next();
@@ -61,6 +89,14 @@ impl<'a> Lexer<'a> {
             if c.is_alphabetic() || c == '_' {
                 return self.read_identifier_or_keyword();
             } else if c.is_ascii_digit() || c == '-' || c == '.' {
+                // 値に密着した '.' はメンバーアクセスの Dot で確定する
+                // (`MQ07.90Follow` の `.90` を小数に化かさない)。
+                // 空白の後の '.' は小数リテラルの始まりでありうる
+                // (実例: `player.setscale .4`) ため、密着した場合のみ。
+                if c == '.' && self.prev_was_value && !had_space {
+                    self.input.next();
+                    return Token::Dot;
+                }
                 // Could be number or dot
                 if c == '.' {
                     let mut temp = self.input.clone();
@@ -138,6 +174,34 @@ impl<'a> Lexer<'a> {
                 self.input.next();
             } else {
                 break;
+            }
+        }
+        // 数字で始まる変数名: 出荷データには `MQ07.90Follow` のように
+        // 数字始まりの SLSD 変数名が実在する (INFO 0x0003174E 等 6 件)。
+        // 数字の直後に英字/_ が続けば、続きも含めた全体で判定する:
+        // 全体が 16 進数字のみで 8 文字以内なら FormID リテラル
+        // (`0000000F` = キャップ等、実スクリプトの通常形) として数値、
+        // それ以外は識別子 (`90Follow`) とする。旧実装は Number(90) +
+        // Identifier(Follow) に割れ、`set` の対象パースが失敗して
+        // スクリプト全体が死んでいた。
+        if s.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            if let Some(&c) = self.input.peek() {
+                if c.is_alphabetic() || c == '_' {
+                    while let Some(&c) = self.input.peek() {
+                        if c.is_alphanumeric() || c == '_' {
+                            s.push(c);
+                            self.input.next();
+                        } else {
+                            break;
+                        }
+                    }
+                    if s.len() <= 8 && s.chars().all(|c| c.is_ascii_hexdigit()) {
+                        if let Ok(num) = u32::from_str_radix(&s, 16) {
+                            return Token::Number(num as f32);
+                        }
+                    }
+                    return Token::Identifier(s);
+                }
             }
         }
         if s == "-" || s == "." {

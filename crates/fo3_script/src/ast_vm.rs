@@ -17,7 +17,7 @@ impl ExecutionResult {
 }
 
 impl ScriptVm {
-    pub fn eval_ast_expr(&self, expr: &Expr, self_id: Option<FormId>) -> Result<f32, ScriptError> {
+    pub fn eval_ast_expr(&mut self, expr: &Expr, self_id: Option<FormId>) -> Result<f32, ScriptError> {
         match expr {
             Expr::Number(val) => Ok(*val),
             Expr::String(s) => Ok(s.parse::<f32>().unwrap_or(0.0)),
@@ -30,11 +30,60 @@ impl ScriptVm {
                 function,
                 args,
             } => {
+                // 解決順序 (TEXTPATH-CENSUS-REPORT 参照):
+                // パーサは `Quest.Var` 形式のスクリプト変数参照と本物の
+                // 関数呼び出しを同じ FunctionCall 形にするため、まず
+                // (1) 引数なし + subject ありで、宣言済み変数ストアに
+                // 実在する名前なら変数として解決する。次に (2) 関数
+                // ディスパッチで評価する。旧実装は (2) を欠き、文字列化
+                // して resolve_value に渡していたため、組み込み 4 件
+                // (getsecondspassed / getbuttonpressed / getinchargen /
+                // getstage 接頭辞) 以外の全関数呼び出しが式位置で無言に
+                // 0.0 へ落ちていた (実測: 所持数 100 でも
+                // `player.getitemcount 0000000F` が 0.0、条件分岐も不成立)。
+                // (3) どちらでもない場合のみ従来の文字列解決へ落とす。
+                if args.is_empty() {
+                    if let Some(sub) = subject {
+                        if let Ok(id) = self.resolve_form_id(sub) {
+                            if let Some(v) = self.get_quest_script_variable(id, function) {
+                                return Ok(v as f32);
+                            }
+                            if let Some(v) = self.get_attached_script_variable(id, function) {
+                                return Ok(v as f32);
+                            }
+                        }
+                    }
+                }
+                let subject_id = subject
+                    .as_ref()
+                    .and_then(|s| self.resolve_form_id(s).ok())
+                    .or(self_id);
+                match crate::functions::dispatch(
+                    &function.to_ascii_lowercase(),
+                    args,
+                    subject_id,
+                    self,
+                ) {
+                    Ok(Some(v)) => return Ok(v),
+                    Ok(None) => {}
+                    // 引数形の不一致で全体を止めず、従来解決へ落とす
+                    // (旧挙動より悪化させないための保全)。
+                    Err(_) => {}
+                }
+                // 正典テーブルに実在するのにディスパッチ未実装の関数は
+                // 無言で 0.0 にせず記録する (execute_statement 側の
+                // 記録と同方針)。
+                let lower_fn = function.to_ascii_lowercase();
+                if crate::scda_table::FUNCTION_TABLE
+                    .iter()
+                    .any(|f| f.name == lower_fn)
+                {
+                    self.record_dropped_text_command(&lower_fn);
+                }
                 let mut cmd = function.clone();
                 if let Some(sub) = subject {
                     cmd = format!("{}.{}", sub, function);
                 }
-                // For now fallback to string resolving for functions like GetStage
                 for arg in args {
                     match arg {
                         Expr::Variable(v) => cmd = format!("{} {}", cmd, v),

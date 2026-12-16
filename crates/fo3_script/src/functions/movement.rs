@@ -218,11 +218,13 @@ pub fn execute(
         // コマンド)。未同定・シームとして存置 (削除は要別レーン)。
         "positioncell" => {
             if args.len() >= 5 {
+                // get_form_id クロージャは vm を不変借用するため、
+                // eval_ast_expr (&mut) より前に解決しておく。
+                let cell_id = get_form_id(&args[4])?;
                 let x = vm.eval_ast_expr(&args[0], subject)?;
                 let y = vm.eval_ast_expr(&args[1], subject)?;
                 let z = vm.eval_ast_expr(&args[2], subject)?;
                 let az = vm.eval_ast_expr(&args[3], subject)?;
-                let cell_id = get_form_id(&args[4])?;
                 vm.locals.insert(format!("{:08X}.pos.x", target.0), x);
                 vm.locals.insert(format!("{:08X}.pos.y", target.0), y);
                 vm.locals.insert(format!("{:08X}.pos.z", target.0), z);

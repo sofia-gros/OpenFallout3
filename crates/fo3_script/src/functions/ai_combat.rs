@@ -118,6 +118,36 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
+        // AddToFaction [Faction] [Rank] (正典 idx 383)
+        // テキスト経路センサスで無言消失が判明 (TEXTPATH-CENSUS-REPORT)。
+        // 本体は ScriptVm::add_to_faction (execute_statement 経路と共有)
+        // で、上記 SetFactionRank と同じ locals キー規約に書くため
+        // GetInFaction がそのまま読める。出荷データの呼び出しは常に
+        // ランク付き (例: `player.addtofaction MS02RobotSidekickFaction 1`)。
+        "addtofaction" => {
+            if !args.is_empty() {
+                let faction_id = get_form_id(&args[0])?;
+                let rank = if args.len() >= 2 {
+                    vm.eval_ast_expr(&args[1], subject)?
+                } else {
+                    0.0
+                };
+                vm.add_to_faction(target, faction_id, rank);
+            }
+            Ok(Some(0.0))
+        }
+        // RemoveFromFaction [Faction] (正典 idx 384)
+        // 引数なしの形は全派閥からの離脱 (GECK 仕様)。除去の形は
+        // SetFactionRank の正典意味論 (ランク -1 = エントリ削除) と同じ。
+        "removefromfaction" => {
+            let faction = if !args.is_empty() {
+                Some(get_form_id(&args[0])?)
+            } else {
+                None
+            };
+            vm.remove_from_faction(target, faction);
+            Ok(Some(0.0))
+        }
         // SetEnemy [Faction1] [Faction2] [Flag1] [Flag2]
         // 正典 FUN_00525e50 (idx 120, f3blk_00520000_o2.cpp): 両方向に
         // FUN_005513c0 で反応を設定する。第3引数が 0/省略なら反応 1 (Enemy)、

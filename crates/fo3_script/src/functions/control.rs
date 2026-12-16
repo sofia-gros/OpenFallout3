@@ -106,6 +106,33 @@ pub fn execute(
             vm.show_messages.push("[RepairMenu]".to_string());
             Ok(Some(0.0))
         }
+        // OpenTeammateContainer (idx 456) / ShowBarberMenu (idx 497) /
+        // ShowPlasticSurgeonMenu (idx 498):
+        // テキスト経路センサスで無言消失が判明 (TEXTPATH-CENSUS-REPORT)。
+        // 会話 INFO 開始スクリプトに実使用がある (Barber 11 件 /
+        // PlasticSurgeon 2 件 / TeammateContainer 19 件)。
+        // 未同定・シーム: ShowBarterMenu と同じくメッセージ記録のみで、
+        // VM 側に各メニューを開く受け口が無い (範囲外・要別レーン)。
+        "openteammatecontainer" => {
+            vm.show_messages.push("[TeammateContainer]".to_string());
+            Ok(Some(0.0))
+        }
+        "showbarbermenu" => {
+            vm.show_messages.push("[BarberMenu]".to_string());
+            Ok(Some(0.0))
+        }
+        "showplasticsurgeonmenu" => {
+            vm.show_messages.push("[PlasticSurgeonMenu]".to_string());
+            Ok(Some(0.0))
+        }
+        // ShowTutorialMenu: 正典表に名前が無く、出荷データの実使用
+        // (QUST 0x00059C85 ステージ 212 の
+        // `ShowTutorialMenu HelpHealingLimbsXBox`) が根拠。
+        // 未同定・シーム: 同上、メッセージ記録のみ。
+        "showtutorialmenu" => {
+            vm.show_messages.push("[TutorialMenu]".to_string());
+            Ok(Some(0.0))
+        }
         // ShowWarning (idx 441, 実行ハンドラ FUN_0053d430):
         // 引数は必須の String (ParamInfo 0xF51550)。正典は文字列を受けて
         // 警告表示処理 FUN_0053a370 へ渡す。文字列リテラルも対象に含めた
@@ -301,6 +328,27 @@ pub fn execute(
             }
             vm.chargen_menu_active = true;
             println!("[Script] SetTagSkills requested");
+            Ok(Some(0.0))
+        }
+        // SetPlayerTagSkill (idx 461, 引数 [U16, Op]):
+        // テキスト経路センサスで無言消失が判明 (TEXTPATH-CENSUS-REPORT)。
+        // 出荷データの実使用はクラス決定会話 (INFO 0x0008D514 開始
+        // スクリプトが Medicine 0 / Science 1 / Speech 2 を組で設定)。
+        // 第 1 引数はスキル名 (AV 名) または AV 番号、第 2 引数は
+        // タグスロット番号。本体は ScriptVm::set_player_tag_skill
+        // (execute_statement 経路と共有)。
+        "setplayertagskill" => {
+            if args.len() >= 2 {
+                let av_index = match &args[0] {
+                    Expr::Variable(name) => fo3_esm::actor_values::av_index_of(name),
+                    Expr::Number(n) => Some(*n as u32),
+                    _ => None,
+                };
+                let slot = vm.eval_ast_expr(&args[1], _subject)? as u32;
+                if let Some(av) = av_index {
+                    vm.set_player_tag_skill(av, slot);
+                }
+            }
             Ok(Some(0.0))
         }
         // WhichServiceMenu (idx 323, 実行ハンドラ 0x0052b8c0 → 本体 FUN_005129e0):
