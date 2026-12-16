@@ -1089,6 +1089,16 @@ impl ScriptVm {
                     self.show_messages.push(msg_id.to_string());
                 }
             }
+            "playgroup" => {
+                // PlayGroup (正典 ScriptFunction テーブル index 19)。
+                // ドット記法の対象解決 (effective_self_id) と第 1 引数の
+                // グループ名から、SCDA 経路と共通の接続点
+                // queue_playgroup へ積む。テキスト経路のディスパッチ
+                // (functions::actor) と同じ意味論。
+                if let (Some(target), Some(group)) = (effective_self_id, parts.get(1)) {
+                    self.queue_playgroup(target, group);
+                }
+            }
             "playbink" => {
                 let bink_file = if let Some(first_quote) = trimmed.find('"') {
                     if let Some(second_quote) = trimmed[first_quote + 1..].find('"') {
@@ -1418,6 +1428,29 @@ impl ScriptVm {
         Ok(())
     }
 
+    /// PlayGroup (正典 ScriptFunction テーブル index 19) の再生要求を
+    /// 共通キューへ積む。SCDA バイトコード経路 (scda.rs の idx 19) と
+    /// テキスト経路 (functions のディスパッチ / execute_statement) は
+    /// この接続点を共有し、エンジン側
+    /// `fo3_engine::action::process_playgroup_requests` が対象参照の
+    /// NiControllerManager 内蔵シーケンス (または KF) を再生する。
+    ///
+    /// グループ名は Gamebryo のアニメーショングループ語彙であり、
+    /// SCDA 経路が列挙値 3 / 4 から生成する "Forward" / "Backward" と
+    /// 同じ綴りへ寄せる (テキスト側は小文字で書かれることがある)。
+    /// それ以外のグループ名はスクリプトの字面のまま渡す
+    /// (シーケンス名照合は fo3_render 側で大文字小文字を区別しない)。
+    pub fn queue_playgroup(&mut self, target: FormId, group: &str) {
+        let name = if group.eq_ignore_ascii_case("forward") {
+            "Forward".to_string()
+        } else if group.eq_ignore_ascii_case("backward") {
+            "Backward".to_string()
+        } else {
+            group.to_string()
+        };
+        self.playgroup_queue.push((target, name));
+    }
+
     /// コンパイル済みバイトコード (`SCDA`) をデコードして実行。
     ///
     pub fn execute_bytecode(
@@ -1606,6 +1639,40 @@ mod tests {
         vm2.execute_statement("CG01DadREF.MatchRace player", None)
             .unwrap();
         assert!(vm2.actor_race_overrides.is_empty());
+    }
+
+    #[test]
+    fn test_playgroup_text_paths_enqueue() {
+        // PlayGroup (ScriptFunction テーブル index 19) は SCDA 経路では
+        // 実装済みだったが、テキスト経路 (INFO 開始/終了スクリプトや
+        // クエストのステージ結果スクリプトが通る AST / 文字列実行) に
+        // ハンドラが無く、実データの 9 件が無言で落ちていた
+        // (遺伝子プロジェクターの昇降ほか)。両経路とも共通キューへ
+        // 積まれることを固定する。
+        let target = FormId(0x000438EA);
+        let mut vm = ScriptVm::new();
+        vm.edid_map
+            .insert("CG00GENEPROJECTORREF".to_string(), target);
+        vm.edid_map
+            .insert("CG00GeneProjectorREF".to_string(), target);
+
+        // AST 経路 (execute_result_script = 会話結果スクリプトの実行口):
+        // 小文字の字面が SCDA と同じ "Forward" へ寄せられる。
+        vm.execute_result_script("CG00GeneProjectorREF.playgroup forward 0", None)
+            .unwrap();
+        assert_eq!(vm.playgroup_queue, vec![(target, "Forward".to_string())]);
+
+        // 文字列経路 (execute_statement 直呼び) でも同じ結果になる。
+        vm.playgroup_queue.clear();
+        vm.execute_statement("CG00GeneProjectorREF.playgroup backward 0", None)
+            .unwrap();
+        assert_eq!(vm.playgroup_queue, vec![(target, "Backward".to_string())]);
+
+        // 主語なし (対象スクリプト自身への発行) は self_id が対象になる。
+        vm.playgroup_queue.clear();
+        vm.execute_result_script("playgroup Forward 0", Some(target))
+            .unwrap();
+        assert_eq!(vm.playgroup_queue, vec![(target, "Forward".to_string())]);
     }
 
     #[test]

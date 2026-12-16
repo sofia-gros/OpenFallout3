@@ -761,6 +761,35 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
+        // PlayGroup (正典 ScriptFunction テーブル index 19、引数は
+        // [アニメーショングループ, フラグ])。対象参照の
+        // NiControllerManager 内蔵シーケンスを再生する命令であり、
+        // SCDA 経路 (scda.rs idx 19) と同一の接続点
+        // `ScriptVm::queue_playgroup` へ積む。テキスト経路では
+        // 第 1 引数はグループ名の字面 (例: `playgroup forward 0`) で
+        // 来るため変数名/文字列をそのまま使い、数値で来た場合は
+        // SCDA と同じ列挙解釈 (3=Forward, 4=Backward) を適用する。
+        // 第 2 引数 (フラグ) は SCDA 経路でも再生先の決定に使われない。
+        // 実データの使用箇所: INFO 開始/終了スクリプト (遺伝子
+        // プロジェクターの昇降、クレーン、橋、ポッド) 等 9 件。
+        "playgroup" => {
+            if let (Some(target), Some(g)) = (subject, args.first()) {
+                match g {
+                    Expr::Variable(v) => vm.queue_playgroup(target, v),
+                    Expr::String(s) => vm.queue_playgroup(target, s),
+                    Expr::Number(n) => {
+                        let name = match *n as i32 {
+                            3 => "Forward".to_string(),
+                            4 => "Backward".to_string(),
+                            other => format!("Group{other}"),
+                        };
+                        vm.playgroup_queue.push((target, name));
+                    }
+                    _ => {}
+                }
+            }
+            Ok(Some(0.0))
+        }
         _ => Ok(None),
     }
 }
