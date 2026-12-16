@@ -127,6 +127,7 @@ pub fn prepare_cell_targets(
     let mut script_attachments: Vec<(u32, u32, u32)> = Vec::new();
     let mut script_registrations: Vec<ScriptRegistration> = Vec::new();
     let mut disabled_builds: Vec<DisabledRefrBuild> = Vec::new();
+    let mut map_marker_builds: Vec<crate::map_markers::MapMarkerBuild> = Vec::new();
     let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut primary_image_space: Option<fo3_esm::FormId> = None;
@@ -203,6 +204,14 @@ pub fn prepare_cell_targets(
                 refr,
                 enabled,
             ));
+            // マップマーカー (XMRK) の静的情報も同じ点で全配置分を
+            // 記録する (S-TP-1)。ShowMap の表示先は配置の存在に
+            // 紐づくため、有効フィルタより前に記録する。
+            if refr.is_map_marker {
+                map_marker_builds.push(crate::map_markers::MapMarkerBuild::from_refr(
+                    cell, refr,
+                ));
+            }
             // 初期無効な配置は後段の構築から除外され、構築データが
             // 失われる。実行時 Enable の実体化 (S19-9) が使えるよう、
             // 除外より前に構築データを保持する (登録台帳と同じ点)。
@@ -729,6 +738,7 @@ pub fn prepare_cell_targets(
         script_attachments,
         script_registrations,
         disabled_builds,
+        map_markers: map_marker_builds,
         refrs_by_cell,
     }
 }

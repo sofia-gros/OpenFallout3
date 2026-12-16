@@ -180,6 +180,18 @@ impl GameState {
             .collect();
         self.apply_script_registrations(&script_registrations);
 
+        // マップマーカー登録 (S-TP-1): スクリプト登録と同じ新規セル
+        // 絞り込みで、XMRK 配置の静的情報を VM へ登録する。
+        // update.rs の同期・非同期どちらの取り込みも本メソッドを
+        // 通るため、接続点はここ 1 点で足りる。
+        let map_marker_builds: Vec<crate::map_markers::MapMarkerBuild> = loaded
+            .map_markers
+            .iter()
+            .filter(|b| newly_set.contains(&b.cell_id))
+            .cloned()
+            .collect();
+        self.apply_map_marker_builds(&map_marker_builds);
+
         // 新規アクターの AI 登録とスクリプト接続 (初期ロードと同等の処理)
         for actor in &loaded.scene.actors {
             self.ai.register_actor(

@@ -27,8 +27,9 @@
 //!   受け付ける現行エンジン挙動に合わせ全て圏内とする
 //!   (原典の受信規則は S16-radio-tune シームのまま)。
 //! - ノート: 所持品のうち NOTE レコードのもの。
-//! - ワールドマップマーカー: 発見済みマーカーの保持ストアが
-//!   エンジンに存在しないため空 (S16-marker-visible の残件)。
+//! - ワールドマップマーカー: VM のマーカー登録表
+//!   (`ScriptVm::visible_map_markers`、S-TP-1 で新設) の表示行。
+//!   表示名は当面 REFR の EDID (FULL 未抽出のシームは VM 側に明記)。
 
 use std::collections::HashMap;
 
@@ -236,8 +237,18 @@ pub fn refresh_pipboy(state: &mut PipBoyState, game: &GameState) {
                 .position(|s| s.quest_edid == edid)
         });
 
-    // ワールドマップ: 発見済みマーカーの保持ストアが無いため空。
-    state.world_markers = Vec::new();
+    // ワールドマップ: VM の表示中マーカー行をそのまま写す (S-TP-1)。
+    state.world_markers = game
+        .vm
+        .visible_map_markers()
+        .into_iter()
+        .map(|row| crate::pipboy::PipMapMarker {
+            name: row.name,
+            position: row.position,
+            discovered: row.discovered,
+            can_fast_travel: row.can_fast_travel,
+        })
+        .collect();
 
     state.refresh_stats(stats_snapshot(game, carried));
 }

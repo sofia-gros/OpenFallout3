@@ -101,6 +101,12 @@ pub struct LoadedSceneResult {
     /// ステージ 5 Result Script の実文コメントが前提)。実行時の
     /// 実体化 (`crate::materialize`) が消費する。
     pub disabled_builds: Vec<DisabledRefrBuild>,
+    /// 全配置分のマップマーカー (XMRK) 静的情報 (初期無効を含む)。
+    /// ShowMap (S-TP-1) の表示先と Pip-Boy ワールドマップの行は
+    /// VM 側の登録表が正本で、ローダーは配置の存在そのものに紐づく
+    /// 静的情報をここへ記録し、マージ側
+    /// (`GameState::apply_map_marker_builds`) が VM へ登録する。
+    pub map_markers: Vec<crate::map_markers::MapMarkerBuild>,
     /// セル FormID → そのセルに属する全 REFR の FormID 一覧。
     /// セルアンロード時に、そのセルの RefrBinding を (メッシュを持たない
     /// バインディングも含めて) 確実に除去するために使う。
@@ -340,6 +346,7 @@ fn load_anim_target(
         script_attachments: Vec::new(),
         script_registrations: Vec::new(),
         disabled_builds: Vec::new(),
+        map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }
@@ -397,6 +404,7 @@ fn load_mesh_target(
         script_attachments: Vec::new(),
         script_registrations: Vec::new(),
         disabled_builds: Vec::new(),
+        map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }
@@ -501,6 +509,7 @@ fn load_actor_target(
         script_attachments: Vec::new(),
         script_registrations: Vec::new(),
         disabled_builds: Vec::new(),
+        map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }

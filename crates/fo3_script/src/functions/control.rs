@@ -125,6 +125,45 @@ pub fn execute(
             vm.show_messages.push("[PlasticSurgeonMenu]".to_string());
             Ok(Some(0.0))
         }
+        // ShowMap (idx 85): マーカー配置参照を表示状態にする (S-TP-1)。
+        // 出荷データの実使用は INFO / QUST / SCPT の素の行
+        // `ShowMap <マーカーEDID>` と TERM 項目の `showMap X 0`。
+        // 末尾フラグは出荷データでは 0 しか現れないため、意味を発明せず
+        // 受け取るだけにする (非 0 の意味は未正典化のシーム)。
+        "showmap" => {
+            if let Some(arg) = args.first() {
+                let marker = match arg {
+                    Expr::Number(n) => Some(FormId(*n as u32)),
+                    Expr::Variable(name) => vm.resolve_form_id(name).ok(),
+                    _ => None,
+                };
+                if let Some(marker) = marker {
+                    vm.show_map_marker(marker);
+                }
+            }
+            Ok(Some(0.0))
+        }
+        // ShowAllMapMarkers: 正典表に名前が無く、出荷データの唯一の
+        // 実使用 `ShowAllMapMarkers 1 0 0` (MS13 スクリプト) が根拠。
+        // 第 1 引数 1 で全マーカー表示。0 の意味は出荷データに現れない。
+        "showallmapmarkers" => {
+            let flag = match args.first() {
+                Some(e) => vm.eval_ast_expr(e, None)?,
+                None => 1.0,
+            };
+            if flag != 0.0 {
+                vm.show_all_map_markers();
+            }
+            Ok(Some(0.0))
+        }
+        // ForceTerminalBack (idx 547): ターミナルセッションへ「戻る」
+        // 要求を記録する (S-TP-2)。消費は fo3_engine のターミナル処理
+        // (項目スクリプト実行直後の 1 点)。出荷データでは TERM 項目
+        // スクリプト 90 件に実使用がある (例: Satcom 端末の座標復号)。
+        "forceterminalback" => {
+            vm.request_terminal_back();
+            Ok(Some(0.0))
+        }
         // ShowTutorialMenu: 正典表に名前が無く、出荷データの実使用
         // (QUST 0x00059C85 ステージ 212 の
         // `ShowTutorialMenu HelpHealingLimbsXBox`) が根拠。

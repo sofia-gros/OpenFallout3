@@ -131,16 +131,33 @@ impl TerminalState {
     }
 
     /// スクリプト VM と連携して項目を決定。
+    ///
+    /// ForceTerminalBack (ScriptFunction テーブル idx 547, S-TP-2):
+    /// 項目スクリプトが実行中に ForceTerminalBack を呼んだ場合、原典では
+    /// 結果テキスト表示へ進まず前の画面へ戻る (プレイヤーの「戻る」と
+    /// 同じ遷移)。本ポートのターミナルはサブメニュー (INAM) 遷移を
+    /// まだ持たないフラットなモデルなので、観測可能な等価結果は
+    /// 「テキスト表示へ進まずメニュー画面に留まる」ことになる
+    /// (番号錠・座標復号など直接起動されるターミナルの項目が
+    /// 出荷データの実使用の中心: TERM 項目 90 件)。
+    /// 消費点はここ 1 点だけ: 実行前のカウンタとの差分で判定し、
+    /// 過去のセッションの要求が後続の選択へ漏れることはない。
     pub fn confirm_selection_with_vm(&mut self, vm: &mut fo3_script::ScriptVm) {
         match &self.screen {
             TerminalScreen::Menu => {
                 if let Some(item) = self.menu_items.get(self.selected_index) {
+                    let backs_before = vm.terminal_back_requests;
                     if let Some(script) = &item.result_script_source {
                         let _ = vm.execute_result_script(script, item.target_form_id);
                     }
+                    let forced_back = vm.terminal_back_requests > backs_before;
                     if item.item_text.contains("ログアウト") || item.item_text.contains("LOGOUT")
                     {
                         self.is_closed = true;
+                    } else if forced_back {
+                        // ForceTerminalBack: テキスト表示へ進まず
+                        // メニュー画面に留まる (「戻る」遷移の等価結果)。
+                        self.screen = TerminalScreen::Menu;
                     } else if let Some(ref res) = item.result_text {
                         self.screen = TerminalScreen::TextView {
                             title: item.item_text.clone(),
@@ -233,5 +250,25 @@ mod tests {
         term.selected_index = 1;
         term.confirm_selection();
         assert!(term.is_closed);
+    }
+
+    #[test]
+    fn test_force_terminal_back_stays_on_menu() {
+        // ForceTerminalBack を含む項目スクリプト: 結果テキストが
+        // あっても TextView へ進まず、メニューに留まる (S-TP-2)。
+        let mut term = test_state();
+        term.menu_items[0].result_script_source = Some("forceterminalback".to_string());
+        let mut vm = fo3_script::ScriptVm::new();
+        term.confirm_selection_with_vm(&mut vm);
+        assert_eq!(vm.terminal_back_requests, 1);
+        assert!(matches!(term.screen, TerminalScreen::Menu));
+        assert!(!term.is_closed);
+
+        // 対照: 次の通常項目は従来どおり TextView へ進む
+        // (過去の要求が漏れて閉じたり留まったりしない)。
+        term.menu_items[0].result_script_source =
+            Some("player.additem 0x0000000F 1".to_string());
+        term.confirm_selection_with_vm(&mut vm);
+        assert!(matches!(term.screen, TerminalScreen::TextView { .. }));
     }
 }

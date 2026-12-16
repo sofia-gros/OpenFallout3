@@ -400,15 +400,16 @@ fn startcombat_reaches_state_writing_implementation() {
 // ---------------------------------------------------------------------------
 
 /// 未実装の正典コマンドは無言で消えず dropped_text_commands に残ること。
+/// (ShowMap は S-TP-1 で実装済みになったため、残シームの PlaceAtMe で代表する。)
 #[test]
 fn unimplemented_canon_command_is_recorded() {
     let mut vm = ScriptVm::new();
-    vm.execute_result_script("player.showmap 0x00012345", None)
+    vm.execute_result_script("player.placeatme 0x00012345", None)
         .unwrap();
     assert_eq!(
-        vm.dropped_text_commands.get("showmap"),
+        vm.dropped_text_commands.get("placeatme"),
         Some(&1),
-        "ShowMap が記録されること"
+        "PlaceAtMe が記録されること"
     );
 }
 
@@ -426,7 +427,6 @@ const SEAM_COMMANDS: &[&str] = &[
     "enablenavmesh",
     "fireweapon",
     "forcesave",
-    "forceterminalback",
     "forceradiostationupdate",
     "ignorecrime",
     "killquestupdates",
@@ -452,8 +452,6 @@ const SEAM_COMMANDS: &[&str] = &[
     "setpccanusepowerarmor",
     "settalkingactivatoractor",
     "setzonerespawns",
-    "showallmapmarkers",
-    "showmap",
     "stopwaiting",
     "useweapon",
     "wait",
@@ -563,13 +561,19 @@ fn census_guard_no_unregistered_drops() {
         unregistered
     );
 
-    // 登録済みシームは実際に記録される側であること (代表: showmap)。
+    // 登録済みシームは実際に記録される側であること (代表: placeatme)。
+    let mut vm_seam = ScriptVm::new();
+    let _ = vm_seam.execute_result_script("player.placeatme 0", None);
+    assert!(vm_seam.dropped_text_commands.contains_key("placeatme"));
+
+    // S-TP-1 / S-TP-2 で実装済みになったコマンドは記録されず、
+    // 実行効果が立つこと (ShowMap は表示集合へ、ForceTerminalBack は
+    // 要求カウンタへ)。
     let mut vm = ScriptVm::new();
-    let _ = vm.execute_result_script("player.forceterminalback 0", None);
-    // forceterminalback は正典表に無い名前のため記録対象外 (表外コマンドは
-    // 変数参照と区別できない)。showmap で記録そのものを代表確認する。
-    let mut vm2 = ScriptVm::new();
-    let _ = vm2.execute_result_script("player.showmap 0", None);
-    assert!(vm2.dropped_text_commands.contains_key("showmap"));
-    let _ = vm;
+    let _ = vm.execute_result_script("player.showmap 0x00012345", None);
+    assert!(!vm.dropped_text_commands.contains_key("showmap"));
+    assert!(vm.shown_map_markers.contains(&FormId(0x00012345)));
+    let _ = vm.execute_result_script("forceterminalback", None);
+    assert!(!vm.dropped_text_commands.contains_key("forceterminalback"));
+    assert_eq!(vm.terminal_back_requests, 1);
 }

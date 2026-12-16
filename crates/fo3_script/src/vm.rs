@@ -105,6 +105,42 @@ pub struct VmLockData {
     pub flags: u32,
 }
 
+/// VM 側のマップマーカー静的情報 (REFR の XMRK 配置の写し)。
+/// セルロード時にエンジンが登録する (錠データ `lock_data` と同じ
+/// 「エンジンが登録しスクリプト層が保持する」形)。原典ではマーカーは
+/// 配置参照そのもので、ShowMap (ScriptFunction テーブル idx 85) は
+/// その表示状態を立てる。表示名は REFR の FULL、初期表示は FNAM
+/// フラグ (bit0 = Visible / bit1 = Can Travel To) が決めるが、
+/// `fo3_esm::RefrRecord` は FULL / FNAM をまだ抽出していないため、
+/// 本ポートの表示名は当面 EDID を使う (シーム: TEXTPATH-BURNDOWN1)。
+#[derive(Clone, Debug, PartialEq)]
+pub struct VmMapMarker {
+    /// 表示名 (当面は REFR の EDID。FULL 抽出後に差し替える)
+    pub name: String,
+    /// ワールド空間位置 (X, Y, Z)
+    pub position: [f32; 3],
+    /// マーカー種別 (TNAM 先頭バイト。アイコン選択用)
+    pub marker_type: Option<u16>,
+    /// 所属セル FormID
+    pub cell_id: FormId,
+    /// 室内セルのマーカーか (ファストトラベル可否の判定に使う)
+    pub is_interior: bool,
+}
+
+/// Pip-Boy ワールドマップへ渡すマーカー 1 行分のデータ。
+/// 表示側 (fo3_game) はこの形だけを読む。
+#[derive(Clone, Debug, PartialEq)]
+pub struct VmMapMarkerRow {
+    /// 表示名
+    pub name: String,
+    /// ワールド平面座標 (X, Y)
+    pub position: [f32; 2],
+    /// 発見済み (徒歩で到達した) か
+    pub discovered: bool,
+    /// ファストトラベル可能か (発見済みかつ屋外マーカー)
+    pub can_fast_travel: bool,
+}
+
 /// スクリプト実行コンテキストおよび永続化ステートマシン。
 /// プレイヤーの年齢状態変更リクエスト (SetPCYoung / SetPCToddler / AgeRace)。
 ///
@@ -148,6 +184,20 @@ pub struct ScriptVm {
     /// Lock / Unlock はその実体を読む (FUN_0050f380 / FUN_0050f430 /
     /// FUN_00527e70)。
     pub lock_data: HashMap<FormId, VmLockData>,
+    /// マップマーカー登録表 (REFR FormID -> 静的情報)。
+    /// セルロード時にエンジンが登録する (S-TP-1)。
+    pub map_markers: HashMap<FormId, VmMapMarker>,
+    /// ShowMap で表示状態になったマーカー FormID 群 (S-TP-1)。
+    /// 発見とは別状態で、地図に出るがファストトラベルはできない。
+    pub shown_map_markers: HashSet<FormId>,
+    /// 発見済みマーカー FormID 群 (徒歩到達で立つ。ShowMap では立たない)。
+    pub discovered_map_markers: HashSet<FormId>,
+    /// ShowAllMapMarkers (引数 1) で全マーカー表示が有効か。
+    pub all_map_markers_shown: bool,
+    /// ForceTerminalBack (ScriptFunction テーブル idx 547) の要求回数。
+    /// ターミナル側が項目スクリプト実行前後で差分を取り、1 回でも
+    /// 増えていれば「戻る」遷移を行う (S-TP-2)。
+    pub terminal_back_requests: u32,
     /// ゲーム時計の GLOB 束縛 (Step 13)。原典 GameClock (FUN_006e28b0) が
     /// 保持する 6 つの GLOB へのポインタの対応物。
     pub clock_binding: Option<crate::clock::ClockBinding>,
@@ -301,6 +351,11 @@ impl Default for ScriptVm {
             pending_stage_scripts: std::collections::VecDeque::new(),
             actor_values_by_index: HashMap::new(),
             lock_data: HashMap::new(),
+            map_markers: HashMap::new(),
+            shown_map_markers: HashSet::new(),
+            discovered_map_markers: HashSet::new(),
+            all_map_markers_shown: false,
+            terminal_back_requests: 0,
             clock_binding: None,
             globals_by_id: HashMap::new(),
             scda_vars: HashMap::new(),
@@ -800,6 +855,74 @@ impl ScriptVm {
         }
     }
 
+    /// セルロード時にマップマーカー (XMRK 配置) を VM へ登録する
+    /// (S-TP-1)。登録は静的情報の写しで、表示・発見の実行時状態は
+    /// 別集合が持つため、再登録で状態は消えない。
+    pub fn register_map_marker(&mut self, form_id: FormId, info: VmMapMarker) {
+        self.map_markers.insert(form_id, info);
+    }
+
+    /// ShowMap (ScriptFunction テーブル idx 85): マーカーを表示状態に
+    /// する。原典では表示されたマーカーは地図に現れるが、徒歩で
+    /// 到達するまでファストトラベルはできない (発見とは別状態)。
+    /// 未登録の ID でも記録する: 登録はロード済みセルの範囲に限られ、
+    /// 後から登録された時点で表示行へ反映されるため。
+    pub fn show_map_marker(&mut self, form_id: FormId) {
+        self.shown_map_markers.insert(form_id);
+        println!("[ScriptVm] ShowMap: マーカー {:08X} を表示", form_id.0);
+    }
+
+    /// ShowAllMapMarkers: 全マーカー表示を有効にする。
+    /// 出荷データでの唯一の実使用は `ShowAllMapMarkers 1 0 0`
+    /// (引数 1 = 全表示)。引数 0 の意味は出荷データに現れないため
+    /// 呼び出し側で 1 のときだけ本メソッドを呼ぶ。
+    pub fn show_all_map_markers(&mut self) {
+        self.all_map_markers_shown = true;
+        println!("[ScriptVm] ShowAllMapMarkers: 全マーカー表示");
+    }
+
+    /// マーカーを発見済みにする (徒歩到達時のエンジン側 API)。
+    /// 発見は表示を内包し、屋外マーカーはファストトラベル可能になる。
+    pub fn discover_map_marker(&mut self, form_id: FormId) {
+        self.discovered_map_markers.insert(form_id);
+        self.shown_map_markers.insert(form_id);
+    }
+
+    /// Pip-Boy ワールドマップ用の表示行を組み立てる (S-TP-1)。
+    /// 登録済みで、表示中 (ShowMap / 全表示 / 発見) かつ初期無効でない
+    /// マーカーだけを行にする。名前順で安定させる。
+    pub fn visible_map_markers(&self) -> Vec<VmMapMarkerRow> {
+        let mut rows: Vec<VmMapMarkerRow> = self
+            .map_markers
+            .iter()
+            .filter(|(id, _)| {
+                !self.disabled_objects.contains(id)
+                    && (self.all_map_markers_shown
+                        || self.shown_map_markers.contains(id)
+                        || self.discovered_map_markers.contains(id))
+            })
+            .map(|(id, m)| {
+                let discovered = self.discovered_map_markers.contains(id);
+                VmMapMarkerRow {
+                    name: m.name.clone(),
+                    position: [m.position[0], m.position[1]],
+                    discovered,
+                    can_fast_travel: discovered && !m.is_interior,
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| a.name.cmp(&b.name));
+        rows
+    }
+
+    /// ForceTerminalBack (ScriptFunction テーブル idx 547): 現在の
+    /// ターミナルセッションへ「戻る」要求を記録する。消費は
+    /// ターミナル側の責務 (項目スクリプト実行直後の 1 点で差分を見る)。
+    pub fn request_terminal_back(&mut self) {
+        self.terminal_back_requests += 1;
+        println!("[ScriptVm] ForceTerminalBack: ターミナルへ戻る要求");
+    }
+
     /// 単一行のテキストスクリプトステートメントを実行。
     ///
     /// 例:
@@ -1129,6 +1252,31 @@ impl ScriptVm {
                         self.unequip_item(target, item);
                     }
                 }
+            }
+            // ShowMap (idx 85) / ShowAllMapMarkers / ForceTerminalBack
+            // (idx 547): S-TP-1 / S-TP-2 のテキスト経路。本体は VM
+            // ヘルパにあり、AST ディスパッチ (functions/control.rs) と
+            // SCDA 経路 (scda.rs) と共有する。ShowMap の末尾フラグは
+            // 出荷データでは 0 しか現れないため受け取るだけにする。
+            "showmap" => {
+                if parts.len() >= 2 {
+                    if let Ok(marker) = self.resolve_form_id(parts[1]) {
+                        self.show_map_marker(marker);
+                    }
+                }
+            }
+            "showallmapmarkers" => {
+                let flag = if parts.len() >= 2 {
+                    self.eval_expr(parts[1], effective_self_id)
+                } else {
+                    1.0
+                };
+                if flag != 0.0 {
+                    self.show_all_map_markers();
+                }
+            }
+            "forceterminalback" => {
+                self.request_terminal_back();
             }
             // メニュー系の記録スタブ (ShowBarterMenu / ShowRepairMenu の
             // 既存先例と同じ形): 受信側 UI が無いコマンドは表示キューへ
