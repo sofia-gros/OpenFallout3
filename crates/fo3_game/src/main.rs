@@ -13,11 +13,14 @@ mod app;
 pub mod audio;
 mod bink_player;
 mod chargen_menu;
+mod menu_presenter;
 mod gamepad;
 mod hud;
 pub mod input;
 mod input_state;
 mod pipboy;
+mod pipboy_render;
+mod pipboy_wiring;
 mod platform;
 #[cfg(test)]
 mod playercam_probe;

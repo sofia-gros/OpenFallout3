@@ -74,6 +74,10 @@ pub struct GameSession {
     pub scene: RenderScene,
     /// ゲーム実行状態の中核 (fo3_engine へ分離済み)。
     pub game: fo3_engine::GameState,
+    /// Pip-Boy 提示状態 (データモデル + 開閉/ページ状態)。
+    /// 実データの供給と開閉の配線は `crate::pipboy_wiring`、
+    /// 描画は `crate::pipboy_render` が担う。
+    pub pipboy: crate::pipboy::PipBoyState,
     pub show_collision: bool,
     pub enable_fog: bool,
     pub headlight: bool,
@@ -94,6 +98,8 @@ pub struct GameSession {
     pub nif_cache: NifCache,
     pub texture_cache: HashMap<String, GpuTexture>,
     pub ui_renderer: fo3_render::UiRenderer,
+    /// TextEditMenu (名前入力) のタイル提示器。初回表示時に遅延初期化する。
+    pub textedit_presenter: Option<crate::menu_presenter::TextEditPresenter>,
     /// キーバインド・入力管理マネージャー (Fallout 3 実機標準 + F1-F12 デバッグ)
     pub input_manager: crate::input::InputManager,
     /// HDR ポストチェーン (Phase 10c: IMGS/IMAD 駆動)

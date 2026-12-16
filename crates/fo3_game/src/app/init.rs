@@ -382,6 +382,7 @@ impl GameSession {
                 chargen_menu: fo3_engine::chargen_menu::ChargenMenu::new(),
                 current_cell: loaded.primary_cell,
             },
+            pipboy: crate::pipboy::PipBoyState::new(),
             show_collision: false,
             enable_fog,
             headlight: false,
@@ -395,6 +396,7 @@ impl GameSession {
             nif_cache,
             texture_cache,
             ui_renderer,
+            textedit_presenter: None,
             input_manager: crate::input::InputManager::new(),
             post_chain: None,
             image_space: {
@@ -446,21 +448,9 @@ impl GameSession {
             .game
             .setup_scripts_for_cell(cell_edid, &state.scene.actors);
 
-        let interactables = state.game.interactables.clone();
-        for obj in interactables {
-            if let fo3_engine::interact::InteractableKind::Actor {
-                form_id,
-                base_form_id,
-                ..
-            } = obj.kind
-            {
-                state.game.ai.register_actor(
-                    fo3_esm::types::FormId(form_id),
-                    fo3_esm::types::FormId(base_form_id),
-                    &state.game.master_context,
-                );
-            }
-        }
+        // アクター種別のインタラクト対象を AI へ登録する
+        // (登録規則は中核側の共用メソッド。ドア遷移・世界再構築も同じ)。
+        state.game.register_interactable_actors_ai();
 
         if let GameTarget::NewGame {
             intro_movie,

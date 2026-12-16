@@ -128,6 +128,13 @@ impl GameSession {
     fn apply_load_rebuild(&mut self, request: fo3_engine::save_state::LoadRebuildRequest) {
         let target = request.target;
         println!("  - [QuickLoad] 保存セルへ世界を再構築中: {:?}...", target);
+
+        // 離脱側の後始末 (ドア遷移と同一の面、S19-6): 置換前に現
+        // セルのスクリプトを停止し、シーンアクターの AI 登録を
+        // 解除する。旧シーンアクターの ID は置換前に拾う。
+        let old_scene_actor_ids: Vec<u32> =
+            self.scene.actors.iter().map(|a| a.form_id).collect();
+        self.game.suspend_departed_cell_scripts(&old_scene_actor_ids);
         let loaded = load_scene(
             &self.device,
             &self.queue,
@@ -177,20 +184,42 @@ impl GameSession {
 
         // シーンを丸ごと置換したため、旧シーンの生インデックスを持つ
         // プレイヤーアクターは無効 (別アクターを指す) になる。
-        // 新シーンへ組み立て直す (ドア遷移と同じ)。
-        let rebuilt = fo3_engine::player_build::build_player_actor(
-            &self.device,
-            &self.queue,
-            &self.context,
-            &mut self.game.vfs,
-            &mut self.nif_cache,
-            &mut self.texture_cache,
-            &mut self.scene,
-            feet,
-            yaw,
-        );
+        // 新シーンへ組み立て直す (ドア遷移と同じ)。年齢・人種・
+        // スケールの引き継ぎもドア遷移と同じ (S19-7)。
+        let old_actor = self.game.player.player_actor.take();
+        let rebuilt = match old_actor
+            .as_ref()
+            .filter(|a| !a.model_part_paths.is_empty())
+        {
+            Some(old) => fo3_engine::player_build::build_player_actor_with_parts(
+                &self.device,
+                &self.queue,
+                &self.context,
+                &mut self.game.vfs,
+                &mut self.nif_cache,
+                &mut self.texture_cache,
+                &mut self.scene,
+                feet,
+                yaw,
+                &old.model_part_paths,
+            ),
+            None => fo3_engine::player_build::build_player_actor(
+                &self.device,
+                &self.queue,
+                &self.context,
+                &mut self.game.vfs,
+                &mut self.nif_cache,
+                &mut self.texture_cache,
+                &mut self.scene,
+                feet,
+                yaw,
+            ),
+        };
         match rebuilt {
             Some(mut p) => {
+                if let Some(old) = old_actor.as_ref() {
+                    p.inherit_age_state_from(old);
+                }
                 p.set_view_mode(self.game.player.player_camera.mode, &mut self.scene.meshes);
                 self.game.player.player_actor = Some(p);
             }
@@ -226,6 +255,17 @@ impl GameSession {
                 self.game.streamer = None;
             }
         }
+
+        // 再構築先セルのスクリプト登録 (ドア遷移と同一の面、S19-6)。
+        // 登録対象セルの決め方は初期ロードと同一。
+        let dest_cell_edid = match &target {
+            GameTarget::NewGame { .. } => "Vault101d",
+            GameTarget::Cell(edid) => edid.as_str(),
+            _ => "",
+        };
+        self.game
+            .setup_scripts_for_cell(dest_cell_edid, &self.scene.actors);
+        self.game.register_interactable_actors_ai();
 
         println!("  - [QuickLoad] 世界の再構築が完了しました");
         update_window_title(&self.window, &target);

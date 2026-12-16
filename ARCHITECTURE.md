@@ -98,6 +98,7 @@
 - `src/anim.rs`: アニメーション再生・スキニング更新の状態 (`AnimState`)
 - `src/ui/mod.rs`: 会話・ターミナル・ロックピック・ハッキングの UI 状態モデル (描画は `fo3_game` 側)
 - `src/chargen.rs` / `src/chargen_menu.rs`: キャラメイクの状態遷移モデル
+- `src/chargen_points.rs`: SPECIAL 配分 (SPECIALBookMenu / CharGenMenu 共用) とタグスキル選択の状態モデル。確定値は ScriptVm の AV ストアへ書く
 - `src/sound.rs` / `src/music.rs` / `src/radio.rs`: 音声の進行管理 (字幕・台詞キュー・音楽・ラジオ)。出力は `SoundOutput` トレイトが継ぎ目で、実装は `fo3_game::audio`
 - `src/lipsync.rs`: リップシンク駆動 (発話中アクターの顔モーフ重みを `.lip` から毎フレーム供給し、描画側の TRI 評価へ渡す)
 - `src/ragdoll.rs`: 死亡アクターのラグドール接続 (死亡アニメーション完了後に姿勢駆動をアニメーションから物理ラグドールへ引き渡し)

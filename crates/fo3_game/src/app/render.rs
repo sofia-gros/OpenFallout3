@@ -364,8 +364,40 @@ impl GameSession {
         // キャラクター作成画面 (RaceSexMenu / NameMenu) の描画
         let screen_w = self.size.width as f32;
         let screen_h = self.size.height as f32;
-        crate::chargen_menu::render_chargen_menu(
-            &self.game.chargen_menu,
+        // 名前入力 (TextEditMenu) は出荷 XML のタイル提示を先行させる。
+        // 読み込み失敗時のみ従来の手描き提示へフォールバックする。
+        let name_input = match &self.game.chargen_menu.mode {
+            fo3_engine::chargen_menu::ChargenMode::NameInput { name } => Some(name.clone()),
+            _ => None,
+        };
+        let tile_handled = match &name_input {
+            Some(name) => {
+                let presenter = self
+                    .textedit_presenter
+                    .get_or_insert_with(crate::menu_presenter::TextEditPresenter::new);
+                presenter.render(name, &mut ui_batch, &mut self.game.vfs, screen_w, screen_h)
+            }
+            None => {
+                if let Some(p) = &mut self.textedit_presenter {
+                    p.deactivate();
+                }
+                false
+            }
+        };
+        if !tile_handled {
+            crate::chargen_menu::render_chargen_menu(
+                &self.game.chargen_menu,
+                &self.ui_renderer,
+                &mut ui_batch,
+                screen_w,
+                screen_h,
+            );
+        }
+
+        // Pip-Boy 画面の描画 (開いているときだけ描く)
+        crate::pipboy_render::render_pipboy(
+            &self.pipboy,
+            &self.game,
             &self.ui_renderer,
             &mut ui_batch,
             screen_w,

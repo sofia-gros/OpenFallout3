@@ -39,6 +39,7 @@ pub mod texture;
 pub mod tri;
 pub mod ui;
 pub mod ui_xml;
+pub mod menu_tile;
 pub mod vertex;
 
 pub use animation::{
