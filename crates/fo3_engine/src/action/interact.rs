@@ -123,6 +123,51 @@ fn player_lock_access(
 
 /// フォーカス中オブジェクトに対するインタラクトアクション (`E` キー) を実行する。
 /// 殻側への遷移要求は戻り値の [`InteractRequest`] で返す。
+/// ドア/コンテナの開閉を、配置物自身のシーングラフ上で再生する。
+///
+/// 原典では開閉は配置物の NIF に内蔵された `NiControllerSequence`
+/// ("Open" / "Close") を `NiControllerManager` が起動する。スクリプトの
+/// PlayGroup と同一機構であり、本ポートではアニメーション静的物として
+/// 登録されたアクターがその所有者になる (PlayGroup の埋め込み
+/// シーケンス経路と同じ手順)。
+///
+/// 実測 (出荷データ `Fallout - Meshes.bsa`):
+/// - `vdoor01.nif` (標準 Vault 室内ドア): Open 2.667 秒 / Close 2.633 秒、
+///   13 チャンネル (ヒンジ・ドア板・ギア・ロック・ボルト・ハンドル)
+/// - `vdoorsliding01.nif`: Open 1.333 秒 / Close 1.300 秒、2 チャンネル
+/// - `vgeardoor01.nif` (Vault ギアドア): Open 25 秒 / Close 24.967 秒
+///
+/// 対象アクターが存在し、対象シーケンスが引けた場合のみ `true` を返す。
+/// その場合 `InteractiveAnimator` 側は起動しない (同一メッシュへの
+/// 二重所有を避ける。アニメーター経路はシーケンスを持たない配置物
+/// 専用のフォールバックとして残る)。
+fn play_open_close_on_actor(
+    scene: &mut dyn RendererBackend,
+    form_id: u32,
+    opening: bool,
+) -> bool {
+    let seq_name = if opening { "Open" } else { "Close" };
+    let Some(actor) = scene
+        .actors_mut()
+        .iter_mut()
+        .find(|a| a.form_id == form_id)
+    else {
+        return false;
+    };
+    let Some(clip) = fo3_render::animation::AnimationClip::from_nif_sequence(
+        &actor.skeleton_nif,
+        seq_name,
+    ) else {
+        return false;
+    };
+    let kf = actor.skeleton_nif.clone();
+    actor.set_animation(kf, std::sync::Arc::new(clip));
+    println!(
+        "  - 開閉シーケンス '{seq_name}' をアクター上で再生します (FormID: 0x{form_id:08X})"
+    );
+    true
+}
+
 pub fn perform_interact(
     game: &mut GameState,
     scene: &mut dyn RendererBackend,
@@ -178,11 +223,16 @@ pub fn perform_interact(
                     if currently_open { "開" } else { "閉" }
                 );
                 let form_id = focused.form_id;
-                if let Some(binding) = game.refr_bindings.get(&form_id) {
-                    let anim = game.animators.entry(form_id).or_insert_with(|| {
-                        InteractiveAnimator::from_binding(binding, currently_open)
-                    });
-                    anim.toggle();
+                // 原典の所有者は配置物自身のシーングラフ (Open/Close
+                // シーケンス)。アクター経路が成立する場合はそちらで
+                // 再生し、アニメーターは起動しない。
+                if !play_open_close_on_actor(scene, form_id, target_open) {
+                    if let Some(binding) = game.refr_bindings.get(&form_id) {
+                        let anim = game.animators.entry(form_id).or_insert_with(|| {
+                            InteractiveAnimator::from_binding(binding, currently_open)
+                        });
+                        anim.toggle();
+                    }
                 }
 
                 // インタラクティブ対象の状態を更新
@@ -226,12 +276,18 @@ pub fn perform_interact(
                 if target_open { "開く" } else { "閉じる" }
             );
             let form_id = focused.form_id;
-            if let Some(binding) = game.refr_bindings.get(&form_id) {
-                let anim = game
-                    .animators
-                    .entry(form_id)
-                    .or_insert_with(|| InteractiveAnimator::from_binding(binding, currently_open));
-                anim.toggle();
+            // ドアと同じく、Open/Close シーケンスを持つコンテナは
+            // 配置物自身のシーングラフ (アクター) で開閉する。
+            if !play_open_close_on_actor(scene, form_id, target_open) {
+                if let Some(binding) = game.refr_bindings.get(&form_id) {
+                    let anim = game
+                        .animators
+                        .entry(form_id)
+                        .or_insert_with(|| {
+                            InteractiveAnimator::from_binding(binding, currently_open)
+                        });
+                    anim.toggle();
+                }
             }
 
             // インタラクティブ対象の状態を更新
@@ -1293,5 +1349,250 @@ mod lock_access_tests {
             state.apply_torque(&mut game.vm);
             ops += 1;
         }
+    }
+}
+
+/// ドア開閉アニメーションの所有者ルーティング検証 (2026-12-16
+/// アニメーション静的物レーン)。
+///
+/// 原典ではドアの開閉は配置物自身のシーングラフ上の
+/// `NiControllerSequence` ("Open" / "Close") が担う。実データ
+/// `vdoor01.nif` (標準 Vault 室内ドア) をアクターとして登録した
+/// シーンへ本番の `perform_interact` を駆動し、開閉が
+/// `InteractiveAnimator` ではなくアクターのプレイヤーで再生される
+/// ことを固定する。実 ESM / 実 BSA / GPU アダプタが無い環境では
+/// スキップする。
+#[cfg(test)]
+mod door_sequence_tests {
+    use super::*;
+    use crate::types::GameTarget;
+    use fo3_esm::{EsmMasterContext, EsmReader};
+    use fo3_render::scene::RenderScene;
+    use fo3_render::RenderActorInstance;
+    use std::io::Cursor;
+    use std::path::Path;
+    use std::sync::Arc;
+
+    const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
+    const BSA_PATH: &str = "/home/hatch/workspace/openfallout3/game-data/Fallout - Meshes.bsa";
+    const DOOR_REF: u32 = 0x0008F001;
+
+    fn block_on<F: std::future::Future>(fut: F) -> F::Output {
+        use std::sync::Arc;
+        use std::task::{Context, Poll, Wake, Waker};
+        struct NoopWaker;
+        impl Wake for NoopWaker {
+            fn wake(self: Arc<Self>) {}
+        }
+        let waker: Waker = Arc::new(NoopWaker).into();
+        let mut cx = Context::from_waker(&waker);
+        let mut fut = Box::pin(fut);
+        loop {
+            match fut.as_mut().poll(&mut cx) {
+                Poll::Ready(v) => return v,
+                Poll::Pending => std::thread::yield_now(),
+            }
+        }
+    }
+
+    fn headless_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+        let instance = wgpu::Instance::default();
+        let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::LowPower,
+            force_fallback_adapter: true,
+            compatible_surface: None,
+        }))?;
+        block_on(adapter.request_device(
+            &wgpu::DeviceDescriptor {
+                label: Some("door-sequence-test"),
+                required_features: wgpu::Features::empty(),
+                required_limits: wgpu::Limits::default(),
+                memory_hints: Default::default(),
+            },
+            None,
+        ))
+        .ok()
+    }
+
+    fn load_nif(rel: &str) -> Option<Arc<fo3_nif::NifFile>> {
+        let mut bsa = fo3_bsa::BsaArchive::open(BSA_PATH).ok()?;
+        let bytes = bsa.extract_file(rel).ok()?;
+        fo3_nif::NifFile::read(&mut Cursor::new(&bytes))
+            .ok()
+            .map(Arc::new)
+    }
+
+    fn build_game(master: EsmMasterContext) -> GameState {
+        let mut vm = ScriptVm::new();
+        vm.initialize_from_master(&master);
+        let mut dispatcher = fo3_script::EventDispatcher::new();
+        dispatcher.register_all_scripts(&master.script_map);
+        let combat = crate::combat::CombatResolver::from_master(&master);
+        let radio_manager = crate::radio::RadioManager::new(&master);
+        let mut vfs = fo3_vfs::VfsManager::new();
+        let anim = crate::anim::AnimState::new(&GameTarget::Cell("Vault101d".into()), &mut vfs);
+        let player = crate::player::PlayerController::new(
+            1.0,
+            glam::Vec3::ZERO,
+            fo3_physics::RapierPhysicsWorld::new(),
+        );
+        GameState {
+            vm,
+            dispatcher,
+            master_context: Arc::new(master),
+            vfs,
+            data_dir: String::new(),
+            nav_graph: fo3_navigation::NavGraph::new(),
+            markers: HashMap::new(),
+            markers_by_cell: HashMap::new(),
+            refrs_by_cell: HashMap::new(),
+            screen_fade_color: [0.0, 0.0, 0.0, 1.0],
+            screen_fade_alpha: 0.0,
+            frame_count: 0,
+            ai: crate::ai::AiManager::new(),
+            combat,
+            inventory: crate::inventory::PlayerInventory::new(),
+            interactables: Vec::new(),
+            focused_interactable: None,
+            refr_bindings: HashMap::new(),
+            animators: HashMap::new(),
+            player,
+            anim,
+            streamer: None,
+            stream_loader: None,
+            sound_engine: crate::sound::SoundEngine::new(),
+            music_manager: crate::music::MusicManager::new(),
+            radio_manager,
+            chargen_menu: crate::chargen_menu::ChargenMenu::new(),
+            current_cell: None,
+        }
+    }
+
+    fn make_actor(form_id: u32, skeleton: &Arc<fo3_nif::NifFile>) -> RenderActorInstance {
+        RenderActorInstance {
+            form_id,
+            base_id: form_id,
+            cell_id: None,
+            name: String::new(),
+            world_transform: fo3_gamebryo_core::NiTransform::default(),
+            skeleton_nif: Arc::clone(skeleton),
+            parts: Vec::new(),
+            anim_player: None,
+            kf_nif: None,
+            sequence_manager: None,
+            blend_from: None,
+            blend_total: 0.3,
+            anim_pose: fo3_render::animation::SkeletonPose::default(),
+            anim_skin_meshes: Vec::new(),
+            anim_rigid_meshes: Vec::new(),
+            face_weights: fo3_render::FaceMorphWeights::default(),
+        }
+    }
+
+    fn empty_scene() -> RenderScene {
+        RenderScene {
+            meshes: Vec::new(),
+            collision_meshes: Vec::new(),
+            bounds_center: glam::Vec3::ZERO,
+            bounds_radius: 0.0,
+            anim_skin_meshes: Vec::new(),
+            anim_rigid_meshes: Vec::new(),
+            actors: Vec::new(),
+            refr_mesh_ranges: Vec::new(),
+            particle_systems: Vec::new(),
+            nif_lights: Vec::new(),
+            decals: Vec::new(),
+            nif_ambient: Vec::new(),
+        }
+    }
+
+    fn door_object() -> InteractableObject {
+        InteractableObject {
+            cell_id: None,
+            form_id: DOOR_REF,
+            base_id: DOOR_REF,
+            edid: String::new(),
+            name: "Vault Door".into(),
+            position: glam::Vec3::ZERO,
+            height: 140.0,
+            radius: 60.0,
+            kind: InteractableKind::Door {
+                teleport: None,
+                lock: None,
+                is_open: false,
+            },
+        }
+    }
+
+    #[test]
+    fn door_activation_plays_open_close_on_actor() {
+        if !Path::new(ESM_PATH).exists() || !Path::new(BSA_PATH).exists() {
+            eprintln!("実データが無いためスキップ");
+            return;
+        }
+        let Some((_device, queue)) = headless_device() else {
+            eprintln!("GPU アダプタが無いためスキップ");
+            return;
+        };
+        let Some(door_nif) = load_nif("meshes\\dungeons\\vault\\halls\\vdoor01.nif") else {
+            eprintln!("vdoor01.nif が読めないためスキップ");
+            return;
+        };
+        let mut reader = EsmReader::open(ESM_PATH).expect("open esm");
+        let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
+        let mut game = build_game(master);
+        let mut scene = empty_scene();
+        scene.actors.push(make_actor(DOOR_REF, &door_nif));
+        game.interactables.push(door_object());
+        game.focused_interactable = Some(door_object());
+
+        // 1 回目: 開く。アニメーター経路へ落ちず、アクター上で
+        // Open (実測 2.667 秒) が再生されること。
+        perform_interact(&mut game, &mut scene, &queue, glam::Vec3::ZERO);
+        assert!(
+            game.animators.is_empty(),
+            "シーケンス持ちドアで InteractiveAnimator が起動してはいけない"
+        );
+        let player = scene.actors[0]
+            .anim_player
+            .as_ref()
+            .expect("Open がアクターで再生される");
+        assert!(
+            (player.clip.duration - 2.6667).abs() < 0.01,
+            "Open クリップの duration が実測と一致しない: {}",
+            player.clip.duration
+        );
+
+        // 2 回目: 閉じる。Close (実測 2.633 秒) へ切り替わること。
+        perform_interact(&mut game, &mut scene, &queue, glam::Vec3::ZERO);
+        assert!(game.animators.is_empty());
+        let player = scene.actors[0]
+            .anim_player
+            .as_ref()
+            .expect("Close がアクターで再生される");
+        assert!(
+            (player.clip.duration - 2.6333).abs() < 0.01,
+            "Close クリップの duration が実測と一致しない: {}",
+            player.clip.duration
+        );
+    }
+
+    #[test]
+    fn open_close_returns_false_without_named_sequence() {
+        if !Path::new(BSA_PATH).exists() {
+            eprintln!("実 BSA が無いためスキップ");
+            return;
+        }
+        // 遺伝子プロジェクターは Forward/Backward のみで Open/Close を
+        // 持たないため、アクター経路は不成立でなければならない。
+        let Some(proj) = load_nif("meshes\\dungeons\\vault\\room\\vprojectorshow01.nif") else {
+            eprintln!("vprojectorshow01.nif が読めないためスキップ");
+            return;
+        };
+        let mut scene = empty_scene();
+        scene.actors.push(make_actor(DOOR_REF, &proj));
+        assert!(!play_open_close_on_actor(&mut scene, DOOR_REF, true));
+        assert!(scene.actors[0].anim_player.is_none());
+        assert!(!play_open_close_on_actor(&mut scene, 0x0099_9999, true));
     }
 }

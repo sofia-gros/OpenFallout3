@@ -262,6 +262,33 @@ fn animated_static_rigid_meshes_follow_the_sequence() {
     let gear_mesh_idx = gear_rigid.mesh_index;
     let base_world = scene.meshes[gear_mesh_idx].base_world;
 
+    // 読み戻し用にモデル Uniform バッファを COPY_SRC 付きへ差し替える
+    // (本番バッファは UNIFORM | COPY_DST のみで、コピー元になれない。
+    // 2026-12-16 アニメーション静的物レーンで lavapipe 実測: 差し替え
+    // 無しでは読み戻しコピーが Validation Error で落ち、テスト自体が
+    // GPU 環境で実行不能だった)。
+    {
+        let size = scene.meshes[gear_mesh_idx].model_uniform_buffer.size();
+        let new_buf = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("test-model-uniform"),
+            size,
+            usage: wgpu::BufferUsages::UNIFORM
+                | wgpu::BufferUsages::COPY_DST
+                | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("test-model-bg"),
+            layout: &context.model_bind_group_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: new_buf.as_entire_binding(),
+            }],
+        });
+        scene.meshes[gear_mesh_idx].model_uniform_buffer = new_buf;
+        scene.meshes[gear_mesh_idx].model_bind_group = bg;
+    }
+
     // PlayGroup と同じ手順で Forward を起動する
     let clip = AnimationClip::from_nif_sequence(&nif, "Forward").expect("Forward clip");
     scene.actors[actor_idx].set_animation(nif.clone(), Arc::new(clip));
