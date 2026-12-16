@@ -10,7 +10,10 @@ mod interactable;
 mod physics;
 mod plugin_resolve;
 
-pub use actor::{resolve_eye_texture_path, CellCreatureSpawn, DEFAULT_EYE_TEXTURE_PATH};
+pub use actor::{
+    build_scene_actors, resolve_eye_texture_path, try_resolve_actor, CellCreatureSpawn,
+    CellNpcSpawn, DEFAULT_EYE_TEXTURE_PATH,
+};
 pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets, register_marker};
 pub use cell_index::{plugin_file_of, resolve_cell, resolve_exterior_cell, resolve_worldspace};
 pub use finder::find_cells_for_target;
@@ -42,6 +45,8 @@ use crate::types::{get_actor_part_paths, GameTarget};
 /// - ゲームデータ (中核 `GameState` 行き): `interactables` /
 ///   `refr_bindings` / `markers` / `markers_by_cell` / `refrs_by_cell` /
 ///   `cell_ids` / `cells_by_grid` / `creatures` / `script_attachments` /
+///   `disabled_builds` (実体化の保持データ、殻の
+///   `MaterializationState` 行き) /
 ///   `door_spawn_point` / `physics_world` (`game.player` へ) /
 ///   `physics_input` (中核が消費する保留入力)
 /// - シーン提示 (殻所有): `scene` (RenderScene 本体) / `cell_lighting` /
@@ -88,6 +93,14 @@ pub struct LoadedSceneResult {
     /// ストリーミングのマージ側が初期ロードと同じ登録規則を
     /// 適用するために使う (S19-5)。
     pub script_registrations: Vec<ScriptRegistration>,
+    /// 初期無効な配置の構築保持データ (有効な配置は含まない)。
+    /// ローダーは初期無効の配置を描画・物理・インタラクトから
+    /// 除外して構築データを破棄していたため、実行時に Enable
+    /// されても体が現れなかった (S19-9)。原典では Enable された
+    /// 配置はその場に存在しパッケージで位置へ着く (CG01
+    /// ステージ 5 Result Script の実文コメントが前提)。実行時の
+    /// 実体化 (`crate::materialize`) が消費する。
+    pub disabled_builds: Vec<DisabledRefrBuild>,
     /// セル FormID → そのセルに属する全 REFR の FormID 一覧。
     /// セルアンロード時に、そのセルの RefrBinding を (メッシュを持たない
     /// バインディングも含めて) 確実に除去するために使う。
@@ -134,6 +147,44 @@ impl ScriptRegistration {
             enabled,
             edid: refr.edid.clone(),
             lock: refr.lock.clone(),
+        }
+    }
+}
+
+/// 初期無効な配置 1 件分の構築保持データ (S19-9)。
+///
+/// スクリプト登録 (`ScriptRegistration`) が登録用の ID 類だけを
+/// 抜き出すのに対し、こちらは実行時 Enable の実体化に必要な
+/// 構築データそのものを保持する: 配置レコード全体 (位置・回転・
+/// スケール・ベース・XTEL・XLOC を含む) と、ベースオブジェクトの
+/// モデルパス (モデルマップ解決済み。NPC / CREA のベースは
+/// モデルマップに無いため空になり、実体化側は種別ごとの解決器
+/// (`try_resolve_actor` 等) がモデルを導く)。
+#[derive(Clone, Debug)]
+pub struct DisabledRefrBuild {
+    /// 配置の所属セル FormID。
+    pub cell_id: u32,
+    /// 配置レコード全体 (構築の正本)。
+    pub refr: fo3_esm::RefrRecord,
+    /// ベースオブジェクトのモデルパス (モデルマップ由来、
+    /// 無ければ空文字列)。
+    pub model_path: String,
+}
+
+impl DisabledRefrBuild {
+    /// 配置レコードとモデルマップから保持データを組み立てる。
+    pub fn from_refr(
+        cell_id: u32,
+        refr: &fo3_esm::RefrRecord,
+        model_map: &HashMap<fo3_esm::FormId, fo3_esm::BaseObjectInfo>,
+    ) -> Self {
+        Self {
+            cell_id,
+            refr: refr.clone(),
+            model_path: model_map
+                .get(&refr.base_object)
+                .map(|o| o.model.clone())
+                .unwrap_or_default(),
         }
     }
 }
@@ -288,6 +339,7 @@ fn load_anim_target(
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
         script_registrations: Vec::new(),
+        disabled_builds: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }
@@ -344,6 +396,7 @@ fn load_mesh_target(
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
         script_registrations: Vec::new(),
+        disabled_builds: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }
@@ -447,6 +500,7 @@ fn load_actor_target(
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
         script_registrations: Vec::new(),
+        disabled_builds: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }

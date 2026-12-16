@@ -162,6 +162,8 @@ impl GameSession {
         self.game.markers = loaded.markers;
         self.game.markers_by_cell = loaded.markers_by_cell;
         self.game.refrs_by_cell = loaded.refrs_by_cell;
+        // 実体化の保持・非実体化状態もドア遷移と同じ面で置換する
+        self.materialization.replace_builds(&loaded.disabled_builds);
         self.game.anim = AnimState::new(&target, &mut self.game.vfs);
         // イメージスペースは新しい主セルのものへ差し替える (初期化時と同じ)
         self.image_space.base = loaded

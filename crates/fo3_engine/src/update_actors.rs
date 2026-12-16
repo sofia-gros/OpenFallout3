@@ -174,6 +174,15 @@ impl GameState {
         let (actors, meshes) = seams.scene.actors_and_meshes_mut();
         for (actor_idx, actor) in actors.iter_mut().enumerate() {
             let is_player_owned = player_owned_indices.contains(&Some(actor_idx));
+            // 非実体化中 (Disable 状態) のアクターは処理対象から
+            // 外す (S19-9)。原典では Disable された配置は存在
+            // しないものとして扱われ、経路移動もアニメーション
+            // 更新も行われない。体は実体化側でカリング済み。
+            if !is_player_owned
+                && seams.materialization.dematerialized.contains_key(&actor.form_id)
+            {
+                continue;
+            }
             // 死亡したアクターは経路移動しない (AI 側の死亡伝播と対。
             // アニメーション更新自体は死亡 KF の再生のため継続する)。
             let actor_dead = self.ai.is_dead(FormId(actor.form_id));

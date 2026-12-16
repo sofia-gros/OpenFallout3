@@ -23,6 +23,7 @@ use std::sync::Arc;
 
 use fo3_render::{GpuTexture, ImageSpaceState, NifCache, OrbitCamera, PlacedPointLight, RenderContext};
 
+use crate::materialize::MaterializationState;
 use crate::player::PlayerInput;
 use crate::renderer_backend::RendererBackend;
 use crate::sound::SoundOutput;
@@ -85,6 +86,10 @@ pub struct FrameSeams<'a> {
     /// シーン除去前に UI の RTT バインドを解除する提示側コールバック
     /// (バインドは生のメッシュインデックスを持つため)。
     pub unbind_ui: &'a mut (dyn FnMut(&mut dyn RendererBackend) + 'a),
+    /// 実行時 Enable / Disable の実体化状態 (S19-9)。所有は提示側
+    /// (`GameSession`) にあり、中核はフレーム更新の中で保持データの
+    /// 取り込み・除去と実体化の照合に使う。
+    pub materialization: &'a mut MaterializationState,
 }
 
 /// 中核のプレイヤーカメラからオービットカメラ (レンダリング Uniform

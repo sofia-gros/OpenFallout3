@@ -89,6 +89,7 @@
 - `src/combat.rs`: `fo3_combat` 接続 (GMST 設定・AV 適応・部位蓄積・解決結果の subject 反映)
 - `src/combat/*.rs`: 戦闘接続の分割実装 (`equipment.rs` 装備解決、`gunshot.rs` 銃撃解決、`npc_attack.rs` NPC 攻撃)
 - `src/save.rs` / `src/save_state.rs` / `src/script_setup.rs`: `fo3_save` 接続 (ヘッダメタ組み立て・`.fos` 書き出し/復元・クイックセーブ経路・プレイヤー配置の往復) とセーブ／ロードのランタイム適用、セルスクリプト登録
+- `src/materialize.rs`: 実行時 Enable/Disable の実体化 (S19-9)。ローダが保持した初期無効配置の構築データ (loader の `DisabledRefrBuild`) を、毎フレームの状態照合でアクター構築/非実体化へ変換する
 - `src/player/mod.rs`: プレイヤーアクター制御およびロコモーション状態マシンの再エクスポート
 - `src/player/locomotion.rs`: ロコモーション状態マシン (`LocomotionStateMachine`, `LocomotionState`)
 - `src/player/actor.rs` / `src/player_build.rs`: プレイヤーアクター実体 (`PlayerActor`) と組み立て (`build_player_actor`)、1人称/3人称メッシュ管理

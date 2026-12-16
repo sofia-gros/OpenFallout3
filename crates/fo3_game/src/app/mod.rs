@@ -74,6 +74,11 @@ pub struct GameSession {
     pub scene: RenderScene,
     /// ゲーム実行状態の中核 (fo3_engine へ分離済み)。
     pub game: fo3_engine::GameState,
+    /// 実行時 Enable / Disable の実体化状態 (S19-9)。ローダーの
+    /// 保持データの受け皿であり、毎フレーム継ぎ目経由で中核の
+    /// 実体化同期が消費する。世界の置換点 (初期ロード／ドア
+    /// 遷移／ロード再構築) で中身を入れ替える。
+    pub materialization: fo3_engine::materialize::MaterializationState,
     /// Pip-Boy 提示状態 (データモデル + 開閉/ページ状態)。
     /// 実データの供給と開閉の配線は `crate::pipboy_wiring`、
     /// 描画は `crate::pipboy_render` が担う。

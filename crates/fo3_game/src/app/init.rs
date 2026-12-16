@@ -382,6 +382,7 @@ impl GameSession {
                 chargen_menu: fo3_engine::chargen_menu::ChargenMenu::new(),
                 current_cell: loaded.primary_cell,
             },
+            materialization: fo3_engine::materialize::MaterializationState::default(),
             pipboy: crate::pipboy::PipBoyState::new(),
             show_collision: false,
             enable_fog,
@@ -410,6 +411,10 @@ impl GameSession {
             bink_player: None,
             bink_video_bind_group: None,
         };
+
+        // 実体化の保持データ (初期無効配置の構築データ) を
+        // 初期ロード分として取り込む (S19-9)。
+        state.materialization.absorb_builds(&loaded.disabled_builds);
 
         if let GameTarget::World(world_edid, _) = target {
             // 初期ロード済みセルをストリーマーへ登録する。登録しないと

@@ -62,7 +62,7 @@ use super::interactable::try_resolve_interactable;
 use super::physics::{
     build_animated_static_physics, build_cell_physics, build_physics_only_colliders,
 };
-use super::{LoadedSceneResult, ScriptRegistration};
+use super::{DisabledRefrBuild, LoadedSceneResult, ScriptRegistration};
 
 /// セル群ロードの「準備」フェーズ (Phase 12-H バックグラウンドストリーミング用)。
 ///
@@ -126,6 +126,7 @@ pub fn prepare_cell_targets(
     let mut markers_by_cell: HashMap<u32, Vec<String>> = HashMap::new();
     let mut script_attachments: Vec<(u32, u32, u32)> = Vec::new();
     let mut script_registrations: Vec<ScriptRegistration> = Vec::new();
+    let mut disabled_builds: Vec<DisabledRefrBuild> = Vec::new();
     let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut primary_image_space: Option<fo3_esm::FormId> = None;
@@ -202,6 +203,16 @@ pub fn prepare_cell_targets(
                 refr,
                 enabled,
             ));
+            // 初期無効な配置は後段の構築から除外され、構築データが
+            // 失われる。実行時 Enable の実体化 (S19-9) が使えるよう、
+            // 除外より前に構築データを保持する (登録台帳と同じ点)。
+            if !enabled {
+                disabled_builds.push(DisabledRefrBuild::from_refr(
+                    cell.form_id.0,
+                    refr,
+                    model_map,
+                ));
+            }
         }
 
         // 出入口ドア (XTEL) またはプレイヤー出現ポイントの検索
@@ -717,6 +728,7 @@ pub fn prepare_cell_targets(
         markers_by_cell,
         script_attachments,
         script_registrations,
+        disabled_builds,
         refrs_by_cell,
     }
 }

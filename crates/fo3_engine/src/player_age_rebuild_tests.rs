@@ -148,6 +148,7 @@ fn cg01_toddler_segment_rebuilds_player_model() {
         simulate_player: true,
     };
     {
+        let mut mat_state = crate::materialize::MaterializationState::default();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -161,6 +162,7 @@ fn cg01_toddler_segment_rebuilds_player_model() {
             image_space: &mut image_space,
             camera: &mut orbit,
             unbind_ui: &mut unbind,
+            materialization: &mut mat_state,
         };
         game.update_actors(1.0 / 60.0, &input, &mut seams);
     }

@@ -117,6 +117,9 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
     app.game.markers = loaded.markers;
     app.game.markers_by_cell = loaded.markers_by_cell;
     app.game.refrs_by_cell = loaded.refrs_by_cell;
+    // 実体化の保持・非実体化状態も前セルのものが残らないよう
+    // 丸ごと置換する (S19-9、世界の置換と同じ面)。
+    app.materialization.replace_builds(&loaded.disabled_builds);
     app.game.anim = AnimState::new(&next_target, &mut app.game.vfs);
 
     // プレイヤーの出現位置および姿勢角の設定

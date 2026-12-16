@@ -171,12 +171,22 @@ impl GameState {
 
         // アンロードの実行 (手順本体は `unload_streamed_cells`)。
         if !unload_cells.is_empty() {
+            // 実体化の保持・非実体化状態も同じセルの配置分を除去する
+            // (世界の除去と同じ点で揃える。配置一覧はアンロードで
+            // 台帳から落ちるため先に控える)。
+            let unload_refrs: Vec<u32> = unload_cells
+                .iter()
+                .filter_map(|c| self.refrs_by_cell.get(c))
+                .flatten()
+                .copied()
+                .collect();
             self.unload_streamed_cells(
                 seams.scene,
                 &unload_cells,
                 seams.placed_lights,
                 seams.unbind_ui,
             );
+            seams.materialization.prune_refrs(&unload_refrs);
         }
 
         // ロードの実行: 原典 (ExteriorCellLoaderTask / 出荷 INI の
@@ -220,6 +230,9 @@ impl GameState {
                     seams.texture_cache,
                     Some(self.player.physics_mut()),
                 );
+                // 実体化の保持データをマージと同じ点で取り込む
+                // (S19-9: 屋外の初期無効配置も Enable で体が現れる)。
+                seams.materialization.absorb_builds(&loaded.disabled_builds);
                 self.merge_streamed_grid(
                     seams.scene,
                     grid,
@@ -243,6 +256,8 @@ impl GameState {
                 };
                 if still_wanted {
                     let registry_before = self.player.physics().cell_registry_lengths();
+                    // 実体化の保持データも結果の取り込みと同じ点で吸収する。
+                    seams.materialization.absorb_builds(&item.result.disabled_builds);
                     self.merge_streamed_grid(
                         seams.scene,
                         item.grid,
@@ -328,6 +343,19 @@ impl GameState {
         // どおり GameMode を止める契約を含むため、本体は
         // `update_scripts` に切り出してある。
         self.update_scripts(dt);
+
+        // 実行時 Enable / Disable の実体化同期 (S19-9)。スクリプト
+        // 駆動の直後に置くことで、Enable を発行した Result Script
+        // と同じフレームで体が現れ、翌フレームの AI 評価から
+        // パッケージ対象になる。
+        self.sync_refr_materialization(
+            seams.scene,
+            seams.device,
+            seams.queue,
+            &**seams.render_context,
+            seams.nif_cache,
+            seams.materialization,
+        );
 
         // 画面エフェクト (Image Space Modifier) — Phase 10c でレコード駆動化。
         // VM の active_imods (EDID) を IMAD レコードへ解決し、
