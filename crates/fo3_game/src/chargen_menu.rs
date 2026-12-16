@@ -55,6 +55,36 @@ pub fn handle_chargen_key(menu: &mut ChargenMenu, key: KeyCode, vm: &mut ScriptV
             }
             _ => false,
         },
+        // SPECIAL ブック / CharGenMenu 各ページ。操作子の対応は
+        // specialbookmenu.xml のコントローラ割当 (index_up /
+        // index_down = 項目選択、increase_value / decrease_value =
+        // 増減、exit_menu = 確定) に倣う。提示は内容レベルの仮描画で、
+        // 最終形はタイルレンダラー (XML 駆動) へ移る。
+        ChargenMode::SpecialBook(_)
+        | ChargenMode::CharGenSpecial(_)
+        | ChargenMode::CharGenTags(_) => match key {
+            KeyCode::KeyW | KeyCode::ArrowUp => {
+                menu.cursor_up();
+                true
+            }
+            KeyCode::KeyS | KeyCode::ArrowDown => {
+                menu.cursor_down();
+                true
+            }
+            KeyCode::KeyA | KeyCode::ArrowLeft => {
+                menu.value_left();
+                true
+            }
+            KeyCode::KeyD | KeyCode::ArrowRight => {
+                menu.value_right();
+                true
+            }
+            KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => {
+                menu.activate(vm);
+                true
+            }
+            _ => false,
+        },
     }
 }
 
@@ -226,6 +256,139 @@ ui_renderer: &UiRenderer,
             batch.add_text(
                 ui_renderer.font(),
                 "W/S: Select Item    A/D: Change Value    ENTER: Confirm",
+                bx + 40.0,
+                by + box_h - 40.0,
+                0.95,
+                [0.6, 0.9, 0.6, 0.7],
+            );
+        }
+        // SPECIAL 配分 (ブック / CharGenMenu SPECIAL ページ)。
+        // 内容レベルの仮描画: 項目名は AVIF 由来の実名
+        // (fo3_esm::actor_values の AV_INDEX_TABLE)、値は状態
+        // モデルの現在値。最終形はタイルレンダラー (XML 駆動)
+        // へ移るため、装飾は既存モードと同じ最小限に留める。
+        ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
+            let box_w = 540.0;
+            let box_h = 460.0;
+            let bx = (screen_w - box_w) * 0.5;
+            let by = (screen_h - box_h) * 0.5;
+            batch.add_rect(bx, by, box_w, box_h, [0.02, 0.08, 0.03, 0.92]);
+            batch.add_rect(bx, by, box_w, 3.0, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_rect(bx, by + box_h - 3.0, box_w, 3.0, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_rect(bx, by, 3.0, box_h, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_rect(bx + box_w - 3.0, by, 3.0, box_h, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_text(
+                ui_renderer.font(),
+                "S.P.E.C.I.A.L.",
+                bx + 30.0,
+                by + 25.0,
+                1.25,
+                [0.2, 1.0, 0.4, 1.0],
+            );
+            let mut cy = by + 85.0;
+            for (i, av) in fo3_esm::actor_values::SPECIAL_AV_INDICES.iter().enumerate() {
+                let name = fo3_engine::chargen_points::av_display_name(*av).unwrap_or("?");
+                let is_selected = i == dist.selected;
+                let label = format!(
+                    "{} {}: {}",
+                    if is_selected { ">" } else { " " },
+                    name,
+                    dist.values[i]
+                );
+                batch.add_text(
+                    ui_renderer.font(),
+                    &label,
+                    bx + 35.0,
+                    cy,
+                    1.2,
+                    if is_selected {
+                        [1.0, 1.0, 0.4, 1.0]
+                    } else {
+                        [0.2, 1.0, 0.4, 0.85]
+                    },
+                );
+                cy += 42.0;
+            }
+            batch.add_text(
+                ui_renderer.font(),
+                &format!("POINTS REMAINING: {}", dist.remaining()),
+                bx + 30.0,
+                by + box_h - 70.0,
+                1.1,
+                [0.2, 1.0, 0.4, 1.0],
+            );
+            batch.add_text(
+                ui_renderer.font(),
+                "W/S: Select    A/D: Adjust    ENTER: Done",
+                bx + 40.0,
+                by + box_h - 40.0,
+                0.95,
+                [0.6, 0.9, 0.6, 0.7],
+            );
+        }
+        // CharGenMenu タグページ。スキル名は AV_INDEX_TABLE の実名。
+        ChargenMode::CharGenTags(tags) => {
+            let box_w = 540.0;
+            let box_h = 560.0;
+            let bx = (screen_w - box_w) * 0.5;
+            let by = (screen_h - box_h) * 0.5;
+            batch.add_rect(bx, by, box_w, box_h, [0.02, 0.08, 0.03, 0.92]);
+            batch.add_rect(bx, by, box_w, 3.0, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_rect(bx, by + box_h - 3.0, box_w, 3.0, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_rect(bx, by, 3.0, box_h, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_rect(bx + box_w - 3.0, by, 3.0, box_h, [0.2, 1.0, 0.4, 1.0]);
+            batch.add_text(
+                ui_renderer.font(),
+                &format!(
+                    "TAG SKILLS ({}/{})",
+                    tags.selected.len(),
+                    tags.required
+                ),
+                bx + 30.0,
+                by + 25.0,
+                1.25,
+                [0.2, 1.0, 0.4, 1.0],
+            );
+            let mut cy = by + 75.0;
+            for (row, av) in tags.skills.iter().enumerate() {
+                let name = fo3_engine::chargen_points::av_display_name(*av).unwrap_or("?");
+                let tagged = tags.selected.contains(av);
+                let is_cursor = tags.cursor == row;
+                let label = format!(
+                    "{} [{}] {}",
+                    if is_cursor { ">" } else { " " },
+                    if tagged { "x" } else { " " },
+                    name
+                );
+                batch.add_text(
+                    ui_renderer.font(),
+                    &label,
+                    bx + 35.0,
+                    cy,
+                    1.05,
+                    if is_cursor {
+                        [1.0, 1.0, 0.4, 1.0]
+                    } else {
+                        [0.2, 1.0, 0.4, 0.85]
+                    },
+                );
+                cy += 30.0;
+            }
+            let done_label = format!(
+                "{} [DONE]",
+                if tags.cursor_on_done() { ">" } else { " " }
+            );
+            batch.add_text(
+                ui_renderer.font(),
+                &done_label,
+                bx + 35.0,
+                cy + 6.0,
+                1.1,
+                [0.2, 1.0, 0.4, 1.0],
+            );
+            batch.add_text(
+                ui_renderer.font(),
+                "W/S: Select    ENTER: Tag / Done",
                 bx + 40.0,
                 by + box_h - 40.0,
                 0.95,

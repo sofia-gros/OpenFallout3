@@ -194,7 +194,9 @@ fn name_input_holds_until_confirmed() {
         "名前入力ダイアログが開いていること: {:?}",
         game.chargen_menu.mode
     );
-    assert_eq!(game.open_menu_type(), Some(1011));
+    // メニュー種別は fo3_ui TextEditMenuState の実証定数 1051
+    // (旧値 1011 は未同定の仮値だった。2026-12-16 GUI レーン是正)。
+    assert_eq!(game.open_menu_type(), Some(1051));
 
     // 入力なしではステージも名前も一切進まない。
     run_frames(&mut game, 40);
@@ -231,7 +233,11 @@ fn race_sex_menu_holds_until_done() {
         "キャラメイク画面が開いていること: {:?}",
         game.chargen_menu.mode
     );
-    assert_eq!(game.open_menu_type(), Some(1007));
+    // メニュー種別は fo3_ui RaceSexMenuState の実証定数 1036
+    // (旧値 1007 は LoadingMenu の定数だった。2026-12-16 GUI
+    // レーン是正。Vault101ExitScript の `Begin MenuMode 1036` が
+    // 実データ側の裏付け)。
+    assert_eq!(game.open_menu_type(), Some(1036));
     // メニュー表示中の進行は MenuMode ブロック (60→61) が担う。
     assert_eq!(stage(&game), 61, "MenuMode ブロックでステージ 61 へ進むこと");
 

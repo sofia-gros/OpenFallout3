@@ -514,7 +514,8 @@ impl EventDispatcher {
                     // `Begin MenuMode <種別>` のブロックはその種別の
                     // メニュー中だけ入れる (引数なしは全 MenuMode)。
                     // 参照元: GECK Wiki `Begin MenuMode [MenuType]`
-                    // CG00 で使われる RaceSexMenu (1007), NameMenu (1011) など
+                    // CG00 で使われる RaceSexMenu (1036), TextEditMenu (1051) など
+                    // (fo3_ui の実証定数。旧記載の 1007 / 1011 は誤り)
                     let instance_keys: Vec<FormId> = self.instances.keys().copied().collect();
                     for target in instance_keys {
                         let Some(instance) = self.instances.get(&target) else {

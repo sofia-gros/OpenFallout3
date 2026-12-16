@@ -231,9 +231,76 @@ pub fn execute(
         // 参照元: GECK Wiki `ShowSpecialBookMenu`
         // 赤ん坊の絵本（SPECIALステータス配分）メニューを表示する
         "showspecialbookmenu" => {
-            vm.chargen_events.push("showspecialbookmenu".into());
+            // 引数 (SPECIAL 合計目標) があればイベントへ含める。
+            // 本番の発火は SSBMP (idx 494、SCDA 経路) で、こちらは
+            // テキスト経路の同名コマンド用。形式は scda.rs の
+            // idx 494 アームと揃える。
+            let total = if !args.is_empty() {
+                (vm.eval_ast_expr(&args[0], _subject)? as i32).max(0)
+            } else {
+                0
+            };
+            if total > 0 {
+                vm.chargen_events.push(format!("ssbmp:{}", total));
+            } else {
+                vm.chargen_events.push("showspecialbookmenu".into());
+            }
             vm.chargen_menu_active = true;
             println!("[Script] ShowSpecialBookMenu requested");
+            Ok(Some(0.0))
+        }
+        // SetSPECIALPoints (idx 536): CharGenMenu の SPECIAL ページ。
+        // 本番の発火は SCDA 経路 (Vault101ExitScript の GameMode)
+        // で、こちらはテキスト経路用。イベント形式は scda.rs の
+        // idx 536 アームと揃える。
+        "setspecialpoints" => {
+            let total = if !args.is_empty() {
+                (vm.eval_ast_expr(&args[0], _subject)? as i32).max(0)
+            } else {
+                0
+            };
+            if total > 0 {
+                vm.chargen_events.push(format!("setspecialpoints:{}", total));
+            } else {
+                vm.chargen_events.push("setspecialpoints".into());
+            }
+            vm.chargen_menu_active = true;
+            println!("[Script] SetSPECIALPoints requested");
+            Ok(Some(0.0))
+        }
+        // AddSpecialPoints (idx 537): CharGenMenu の SPECIAL
+        // ページ (追加配分形)。イベント形式は scda.rs の
+        // idx 537 アームと揃える。
+        "addspecialpoints" => {
+            let extra = if !args.is_empty() {
+                (vm.eval_ast_expr(&args[0], _subject)? as i32).max(0)
+            } else {
+                0
+            };
+            if extra > 0 {
+                vm.chargen_events.push(format!("addspecialpoints:{}", extra));
+            } else {
+                vm.chargen_events.push("addspecialpoints".into());
+            }
+            vm.chargen_menu_active = true;
+            println!("[Script] AddSpecialPoints requested");
+            Ok(Some(0.0))
+        }
+        // SetTagSkills (idx 538): CharGenMenu のタグページ。
+        // イベント形式は scda.rs の idx 538 アームと揃える。
+        "settagskills" => {
+            let count = if !args.is_empty() {
+                (vm.eval_ast_expr(&args[0], _subject)? as u32)
+            } else {
+                0
+            };
+            if count > 0 {
+                vm.chargen_events.push(format!("settagskills:{}", count));
+            } else {
+                vm.chargen_events.push("settagskills".into());
+            }
+            vm.chargen_menu_active = true;
+            println!("[Script] SetTagSkills requested");
             Ok(Some(0.0))
         }
         // WhichServiceMenu (idx 323, 実行ハンドラ 0x0052b8c0 → 本体 FUN_005129e0):

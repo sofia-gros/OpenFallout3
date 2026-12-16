@@ -69,6 +69,36 @@ pub fn execute(
             }
             Ok(Some(1.0))
         }
+        // MatchRace (idx 485、ハンドラ FUN_0053c300 系): 対象
+        // アクターの種族を引数のアクターへ合わせる。記録は
+        // ScriptVm::apply_match_race が担う (SCDA 経路・テキスト
+        // 経路と同一の接続点)。実適用はエンジン側消費者の管轄
+        // (シーム S-GUI-4)。実スクリプト: CG00 ステージ 65。
+        "matchrace" => {
+            if let (Some(target), Some(src_expr)) = (subject, args.first()) {
+                let source = get_form_id(src_expr)?;
+                if !vm.apply_match_race(target, source) {
+                    println!(
+                        "[Script] MatchRace: 複写元の種族が未解決のため記録しません (対象 {:08X})",
+                        target.0
+                    );
+                }
+            }
+            Ok(Some(0.0))
+        }
+        // MatchFaceGeometry (idx 479): 引数は (複写元, 顔テンプ
+        // レート) の順。記録は ScriptVm::apply_match_face_geometry
+        // が担い、実適用は FaceGen 消費者の管轄 (シーム S-GUI-4)。
+        "matchfacegeometry" => {
+            if let (Some(target), Some(src_expr), Some(tpl_expr)) =
+                (subject, args.first(), args.get(1))
+            {
+                let source = get_form_id(src_expr)?;
+                let template = get_form_id(tpl_expr)?;
+                vm.apply_match_face_geometry(target, source, template);
+            }
+            Ok(Some(0.0))
+        }
         // FUN_GetIsID = 72
         // 正典: ハンドラ FUN_00525920@0x00525920 [ObjectID:type21:必須] →
         // worker FUN_00510610 は「参照のベースフォーム ID」と比較する。

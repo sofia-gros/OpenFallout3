@@ -1882,6 +1882,118 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(0.0)
             }
+            // SSBMP (idx 494): SPECIAL ブックメニュー
+            // (SPECIALBookMenu、メニュー種別 1060) を開く。引数は
+            // SPECIAL 合計の目標値。実バイトコードの裏付け:
+            // CG01SpecialBookSCRIPT (0x0002ECB9) の OnActivate が
+            // setstage CG01 50 の直後に `ssbmp 40` を呼ぶ。本アームが
+            // 無いと seam の既定動作に落ち、CG01 ステージ 50 で本が
+            // 開かずクエスト連鎖が止まる。テキスト経路 (vm.rs の
+            // execute_statement) と同じイベント形式に積む。
+            494 => {
+                let total = argf(0) as i32;
+                if total > 0 {
+                    println!("[Script] SSBMP: SPECIAL ブック要求 (合計目標 {})", total);
+                    self.vm.chargen_events.push(format!("ssbmp:{}", total));
+                } else {
+                    println!("[Script] SSBMP: SPECIAL ブック要求 (合計目標なし)");
+                    self.vm.chargen_events.push("ssbmp".to_string());
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // SetSPECIALPoints (idx 536): CharGenMenu (メニュー種別
+            // 1048) の SPECIAL ページを開く。引数は合計目標値。
+            // 実スクリプト: Vault101ExitScript (0x0005CF93) の
+            // GameMode が CG04VaultExitMessage のボタン 2 で
+            // `SetSPECIALPoints 40` を呼ぶ。
+            536 => {
+                let total = argf(0) as i32;
+                if total > 0 {
+                    println!(
+                        "[Script] SetSPECIALPoints: CharGen SPECIAL ページ要求 (合計目標 {})",
+                        total
+                    );
+                    self.vm
+                        .chargen_events
+                        .push(format!("setspecialpoints:{}", total));
+                } else {
+                    self.vm.chargen_events.push("setspecialpoints".to_string());
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // AddSpecialPoints (idx 537): CharGenMenu の SPECIAL
+            // ページを「追加配分」形で開く。引数は追加点数。
+            // 実スクリプト: クエスト Generic (0x000038B2) の
+            // ステージ 101-110 が Intense Training パークの
+            // ランクごとに `AddSpecialPoints 1` を呼ぶ (結果
+            // スクリプト経由でも同形式のイベントに積む)。
+            537 => {
+                let extra = argf(0) as i32;
+                if extra > 0 {
+                    println!(
+                        "[Script] AddSpecialPoints: CharGen SPECIAL ページ要求 (追加 {} 点)",
+                        extra
+                    );
+                    self.vm
+                        .chargen_events
+                        .push(format!("addspecialpoints:{}", extra));
+                } else {
+                    self.vm.chargen_events.push("addspecialpoints".to_string());
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // SetTagSkills (idx 538): CharGenMenu のタグページを開く。
+            // 引数はタグ指定数。実スクリプト: Vault101ExitScript の
+            // GameMode がボタン 3 で `SetTagSkills 3` を呼ぶ。
+            538 => {
+                let count = argf(0) as u32;
+                if count > 0 {
+                    println!("[Script] SetTagSkills: CharGen タグページ要求 ({} 個)", count);
+                    self.vm
+                        .chargen_events
+                        .push(format!("settagskills:{}", count));
+                } else {
+                    self.vm.chargen_events.push("settagskills".to_string());
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // MatchRace (idx 485): 対象 (subject) の種族を引数の
+            // アクターへ合わせる。実スクリプト: CG00 ステージ 65 の
+            // 結果スクリプトと Vault101ExitScript の GameMode が
+            // Dad 系参照へ `MatchRace player` を呼ぶ。VM 側の記録は
+            // ScriptVm::apply_match_race が担い、モデル再構築への
+            // 適用はエンジン側消費者の管轄 (シーム S-GUI-4)。
+            485 => {
+                if let (Some(target), Some(source)) = (subject, argform(0)) {
+                    if !self.vm.apply_match_race(target, source) {
+                        println!(
+                            "[Script] MatchRace: 複写元の種族が未解決のため記録しません (対象 {:08X})",
+                            target.0
+                        );
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // MatchFaceGeometry (idx 479): 対象 (subject) の顔形状を
+            // 第1引数のアクターへ、第2引数の顔テンプレートを基準に
+            // 合わせる要求。実スクリプト: CG00 ステージ 65
+            // `CG01DadREF.MatchFaceGeometry player CGMatchFace`。
+            // 記録は ScriptVm::apply_match_face_geometry が担い、
+            // 実適用は FaceGen 消費者の管轄 (シーム S-GUI-4)。
+            479 => {
+                if let (Some(target), Some(source), Some(template)) =
+                    (subject, argform(0), argform(1))
+                {
+                    self.vm.apply_match_face_geometry(target, source, template);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
             94 => {
                 self.vm.evaluate_package_requests.push(subject);
                 modelled(self);

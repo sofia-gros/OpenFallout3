@@ -7,16 +7,21 @@
 //!
 //! 参照元:
 //! - Fallout 3 実機メニュー (出荷データ Fallout - Misc.bsa 内):
-//!   `menus\chargen\race_sex_menu.xml`,
-//!   `menus\dialog\texteditmenu.xml` (名前入力 TextEditMenu)、
-//!   `menus\message_menu.xml`
+//!   `menus\chargen\race_sex_menu.xml`、`menus\dialog\texteditmenu.xml`、
+//!   `menus\specialbookmenu.xml`、`menus\chargen\char_gen_menu.xml`
 //! - GECK スクリプトコマンド: `ShowRaceMenu`, `GetPlayerName`, `ShowMessage`
-//! - 人種仕様: Caucasian, African American, Asian, Hispanic
 
 use fo3_script::ScriptVm;
 
+use crate::chargen_points::{SpecialDistribution, TagSelection};
+
 /// 人種の表示名一覧 (RaceSex 画面の選択肢)。
 pub const RACES: &[&str] = &["Caucasian", "African American", "Asian", "Hispanic"];
+/// 人種の EDID 一覧 (RACES と同順)。確定時はこの EDID で実レコードへ
+/// 解決して FormID を得る (データ駆動)。実測 (Fallout3.esm):
+/// Caucasian 0x00000019 / AfricanAmerican 0x0000424A /
+/// Asian 0x000038E6 / Hispanic 0x000038E5。
+pub const RACE_EDIDS: &[&str] = &["Caucasian", "AfricanAmerican", "Asian", "Hispanic"];
 /// 髪型の表示名一覧 (RaceSex 画面の選択肢)。
 pub const HAIRS: &[&str] = &["Default", "Wasteland", "Clean Cut", "Rough", "Ponytail"];
 
@@ -35,6 +40,13 @@ pub enum ChargenMode {
         race_index: usize,
         hair_index: usize,
     },
+    /// SPECIAL ブック (`ssbmp`、SPECIALBookMenu 種別 1060)。
+    /// 状態は CharGenMenu の SPECIAL ページと共有する配分モデル。
+    SpecialBook(SpecialDistribution),
+    /// CharGenMenu の SPECIAL ページ (`SetSPECIALPoints`、種別 1048)。
+    CharGenSpecial(SpecialDistribution),
+    /// CharGenMenu のタグページ (`SetTagSkills`、種別 1048)。
+    CharGenTags(TagSelection),
 }
 
 pub struct ChargenMenu {
@@ -66,11 +78,17 @@ impl ChargenMenu {
     }
 
     /// スクリプトイベントキュー (`chargen_events`) をポーリングしてメニューを開始する。
+    /// イベントは "名前" または "名前:数値引数" の形式 (数値引数は
+    /// ssbmp / SetSPECIALPoints の合計目標、SetTagSkills の指定数)。
     pub fn poll_events(&mut self, vm: &mut ScriptVm) {
         while !vm.chargen_events.is_empty() {
             let evt = vm.chargen_events.remove(0);
-            match evt.as_str() {
-                "GetPlayerName" => {
+            let (base, arg) = match evt.split_once(':') {
+                Some((b, a)) => (b, a.parse::<i32>().ok()),
+                None => (evt.as_str(), None),
+            };
+            match base.to_ascii_lowercase().as_str() {
+                "getplayername" => {
                     // 初期文字列は空。根拠: 出荷データの TextEditMenu
                     // 定義 (menus\dialog\texteditmenu.xml) で入力欄
                     // textedit_text (id 0) の <string> は空であり、
@@ -83,25 +101,76 @@ impl ChargenMenu {
                     };
                     println!("[ChargenMenu] 名前入力ダイアログ開始: 初期文字列は空");
                 }
-                "ShowRaceMenu" => {
+                "showracemenu" => {
                     self.mode = ChargenMode::RaceSex {
                         cursor: 0,
                         is_female: vm.player_is_female,
-                        race_index: 0,
+                        race_index: race_index_of(vm),
                         hair_index: 0,
                     };
                     println!("[ChargenMenu] キャラメイク画面 (RaceSexMenu) 開始");
                 }
+                // SSBMP (idx 494) / ShowSpecialBookMenu: SPECIAL
+                // ブックを開く。引数なし (テキスト経路の同名
+                // コマンド) では現在の合計を目標にする。
+                "ssbmp" | "showspecialbookmenu" => {
+                    let target = arg.unwrap_or_else(|| {
+                        SpecialDistribution::from_vm(vm, 0).assigned()
+                    });
+                    let dist = SpecialDistribution::from_vm(vm, target);
+                    println!(
+                        "[ChargenMenu] SPECIAL ブック (SPECIALBookMenu) 開始: 合計目標 {}",
+                        target
+                    );
+                    self.mode = ChargenMode::SpecialBook(dist);
+                }
+                // SetSPECIALPoints (idx 536): CharGenMenu の
+                // SPECIAL ページ。ブックと同じ配分モデルを使う。
+                "setspecialpoints" => {
+                    let target = arg.unwrap_or_else(|| {
+                        SpecialDistribution::from_vm(vm, 0).assigned()
+                    });
+                    let dist = SpecialDistribution::from_vm(vm, target);
+                    println!(
+                        "[ChargenMenu] CharGenMenu SPECIAL ページ開始: 合計目標 {}",
+                        target
+                    );
+                    self.mode = ChargenMode::CharGenSpecial(dist);
+                }
+                // AddSpecialPoints (idx 537): CharGenMenu の
+                // SPECIAL ページを「追加配分」形で開く。目標は
+                // 現在の合計 + 引数、開始値未満へは下げない
+                // (char_gen_menu.xml の _OnlyAdd)。実スクリプト:
+                // クエスト Generic のステージ 101-110 が Intense
+                // Training パークのランクごとに 1 点を呼ぶ。
+                "addspecialpoints" => {
+                    let extra = arg.unwrap_or(0);
+                    let dist = SpecialDistribution::for_add(vm, extra);
+                    println!(
+                        "[ChargenMenu] CharGenMenu SPECIAL ページ開始 (追加配分 +{} 点)",
+                        extra
+                    );
+                    self.mode = ChargenMode::CharGenSpecial(dist);
+                }
+                // SetTagSkills (idx 538): CharGenMenu のタグページ。
+                // 引数なし時の 3 は出荷スクリプト唯一の呼び出し
+                // (Vault101ExitScript の `SetTagSkills 3`) の値。
+                "settagskills" => {
+                    let required = arg.map(|n| n.max(0) as usize).unwrap_or(3);
+                    let tags = TagSelection::from_vm(vm, required);
+                    println!(
+                        "[ChargenMenu] CharGenMenu タグページ開始: {} 個指定",
+                        required
+                    );
+                    self.mode = ChargenMode::CharGenTags(tags);
+                }
                 // 状態モデルが無いメニュー要求は黙って捨てない。
-                // テキスト経路 (fo3_script functions/control.rs) が積む
-                // shownamemenu / showclassmenu / showspecialbookmenu は
-                // シーム S-GUI-1 (SEAMS.md)。黙殺すると「メニューが
-                // 開かず連鎖が止まる」症状の切り分けができないため、
-                // ログに残して落とす。
-                other => {
+                // 状態モデルが無い要求 (shownamemenu /
+                // showclassmenu) はシーム S-GUI-1。黙殺せずログに残す。
+                _ => {
                     println!(
                         "[ChargenMenu] 未対応の chargen イベント (状態モデルなし、シーム S-GUI-1): {}",
-                        other
+                        evt
                     );
                 }
             }
@@ -139,38 +208,56 @@ impl ChargenMenu {
         false
     }
 
-    /// RaceSex: カーソルを上へ移動する (W キーまたは上矢印)。
+    /// カーソルを上へ移動する (W キーまたは上矢印)。
+    /// RaceSex では項目送り、配分モードでは項目選択の前送り
+    /// (SPECIAL ブックの previous_page / index_up 相当)、タグ
+    /// ページでは行送り。
     pub fn cursor_up(&mut self) {
-        if let ChargenMode::RaceSex { cursor, .. } = &mut self.mode {
-            if *cursor > 0 {
-                *cursor -= 1;
-            } else {
-                *cursor = 3;
+        match &mut self.mode {
+            ChargenMode::RaceSex { cursor, .. } => {
+                if *cursor > 0 {
+                    *cursor -= 1;
+                } else {
+                    *cursor = 3;
+                }
             }
+            ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
+                dist.select_prev();
+            }
+            ChargenMode::CharGenTags(tags) => tags.cursor_up(),
+            _ => {}
         }
     }
 
-    /// RaceSex: カーソルを下へ移動する (S キーまたは下矢印)。
+    /// カーソルを下へ移動する (S キーまたは下矢印)。
     pub fn cursor_down(&mut self) {
-        if let ChargenMode::RaceSex { cursor, .. } = &mut self.mode {
-            if *cursor < 3 {
-                *cursor += 1;
-            } else {
-                *cursor = 0;
+        match &mut self.mode {
+            ChargenMode::RaceSex { cursor, .. } => {
+                if *cursor < 3 {
+                    *cursor += 1;
+                } else {
+                    *cursor = 0;
+                }
             }
+            ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
+                dist.select_next();
+            }
+            ChargenMode::CharGenTags(tags) => tags.cursor_down(),
+            _ => {}
         }
     }
 
-    /// RaceSex: カーソル項目の値を左方向へ変更する (A キーまたは左矢印)。
+    /// カーソル項目の値を左方向へ変更する (A キーまたは左矢印)。
+    /// 配分モードでは選択項目の減少 (SPECIAL ブックの
+    /// decrease_value 相当)。
     pub fn value_left(&mut self) {
-        if let ChargenMode::RaceSex {
-            cursor,
-            is_female,
-            race_index,
-            hair_index,
-        } = &mut self.mode
-        {
-            match *cursor {
+        match &mut self.mode {
+            ChargenMode::RaceSex {
+                cursor,
+                is_female,
+                race_index,
+                hair_index,
+            } => match *cursor {
                 0 => *is_female = !*is_female,
                 1 => {
                     if *race_index > 0 {
@@ -187,20 +274,24 @@ impl ChargenMenu {
                     }
                 }
                 _ => {}
+            },
+            ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
+                dist.decrease();
             }
+            _ => {}
         }
     }
 
-    /// RaceSex: カーソル項目の値を右方向へ変更する (D キーまたは右矢印)。
+    /// カーソル項目の値を右方向へ変更する (D キーまたは右矢印)。
+    /// 配分モードでは選択項目の増加 (increase_value 相当)。
     pub fn value_right(&mut self) {
-        if let ChargenMode::RaceSex {
-            cursor,
-            is_female,
-            race_index,
-            hair_index,
-        } = &mut self.mode
-        {
-            match *cursor {
+        match &mut self.mode {
+            ChargenMode::RaceSex {
+                cursor,
+                is_female,
+                race_index,
+                hair_index,
+            } => match *cursor {
                 0 => *is_female = !*is_female,
                 1 => {
                     *race_index = (*race_index + 1) % RACES.len();
@@ -209,26 +300,34 @@ impl ChargenMenu {
                     *hair_index = (*hair_index + 1) % HAIRS.len();
                 }
                 _ => {}
+            },
+            ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
+                dist.increase();
             }
+            _ => {}
         }
     }
 
-    /// RaceSex: 項目を決定する (Enter / NumpadEnter / Space キー)。
-    /// [DONE] 項目では性別を VM へ反映して閉じ、それ以外では項目送り
-    /// (値の右方向変更と同じ) を行う。
+    /// 項目を決定する (Enter / NumpadEnter / Space キー)。
+    /// - RaceSex: [DONE] では性別と種族を VM へ反映して閉じ、
+    ///   それ以外では項目送り (値の右方向変更と同じ)。
+    /// - 配分モード: 全点配分済みのときだけ AV へ書いて閉じる
+    ///   (CharGenMenu の Done 条件 _CurrPoints == _MaxPoints と
+    ///   同じ意味論。ブックの exit_menu も同じ確定として扱う)。
+    /// - タグページ: スキル行では指定を反転し、[DONE] 行では
+    ///   指定数が満たされたときだけ書いて閉じる。
     pub fn activate(&mut self, vm: &mut ScriptVm) {
-        let cursor = match &self.mode {
-            ChargenMode::RaceSex { cursor, .. } => *cursor,
-            _ => return,
-        };
-        if cursor == 3 {
-            if let ChargenMode::RaceSex {
+        match &self.mode {
+            ChargenMode::RaceSex { cursor, .. } if *cursor != 3 => {
+                // 項目送り
+                self.value_right();
+            }
+            ChargenMode::RaceSex {
                 is_female,
                 race_index,
                 hair_index,
                 ..
-            } = &self.mode
-            {
+            } => {
                 println!(
                     "[ChargenMenu] キャラメイク完了: sex={}, race={}, hair={}",
                     if *is_female { "Female" } else { "Male" },
@@ -236,11 +335,65 @@ impl ChargenMenu {
                     HAIRS[*hair_index],
                 );
                 vm.player_is_female = *is_female;
+                // 種族の確定: EDID で実レコードへ解決し、VM の
+                // プレイヤー基本種族へ書く。モデル再構築への適用は
+                // race_change_requests をエンジン側消費者が drain
+                // する管轄 (シーム S-GUI-4)。髪型は現行では提示
+                // 状態のみで、VM への書き込み先が無い (同シーム)。
+                if let Ok(race) = vm.resolve_form_id(RACE_EDIDS[*race_index]) {
+                    if race != vm.player_race {
+                        vm.player_race = race;
+                        vm.race_change_requests.push(race);
+                    }
+                }
+                self.mode = ChargenMode::None;
             }
-            self.mode = ChargenMode::None;
-        } else {
-            // 項目送り
-            self.value_right();
+            ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
+                let dist = dist.clone();
+                if dist.is_complete() {
+                    dist.commit(vm);
+                    self.mode = ChargenMode::None;
+                } else {
+                    println!(
+                        "[ChargenMenu] 未配分の点数が {} 点あるため閉じられません",
+                        dist.remaining()
+                    );
+                }
+            }
+            ChargenMode::CharGenTags(tags) => {
+                if tags.cursor_on_done() {
+                    if tags.is_complete() {
+                        let tags = tags.clone();
+                        tags.commit(vm);
+                        self.mode = ChargenMode::None;
+                    } else {
+                        println!(
+                            "[ChargenMenu] タグ指定が {} / {} のため閉じられません",
+                            tags.selected.len(),
+                            tags.required
+                        );
+                    }
+                } else if let ChargenMode::CharGenTags(tags) = &mut self.mode {
+                    tags.toggle_current();
+                }
+            }
+            _ => {}
         }
     }
+}
+
+/// プレイヤーの現在種族に対応する RACES のインデックスを引く。
+/// 種族 FormID は VM の EDID 解決表で RACE_EDIDS から引く
+/// (データ駆動: マスターの実レコードが正本)。未初期化・未解決の
+/// 場合は先頭 (Caucasian = プレイヤーベース NPC の実測種族)。
+fn race_index_of(vm: &ScriptVm) -> usize {
+    if vm.player_race == fo3_esm::FormId(0) {
+        return 0;
+    }
+    for (i, edid) in RACE_EDIDS.iter().enumerate() {
+        if matches!(vm.resolve_form_id(edid), Ok(r) if r == vm.player_race) {
+            return i;
+        }
+    }
+    0
 }
