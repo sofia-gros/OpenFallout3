@@ -149,6 +149,68 @@ impl BitmapFont {
         width
     }
 
+    /// テキストを `max_width` ピクセル幅で単語単位に折り返し、行の列を返す。
+    ///
+    /// 意味論の根拠: 出荷メニュー定義 `menus\message_menu.xml` の
+    /// `MM_MessageText` は `wrapwidth` (= `_MaxMenuWidth` 700 − `_horbuf` 40×2
+    /// = 620) を持ち、本文はその幅で折り返されて枠が内容に合わせて伸びる。
+    /// 明示改行は段落境界として保持する。単語自体が幅を超える場合は
+    /// 文字単位で割る (原典のテキストタイルも語の途中での改行を許す)。
+    pub fn wrap_text_lines(&self, text: &str, scale: f32, max_width: f32) -> Vec<String> {
+        let space_w = self.measure_text_width(" ", scale);
+        let mut lines: Vec<String> = Vec::new();
+        for paragraph in text.split('\n') {
+            let mut current = String::new();
+            let mut current_w = 0.0f32;
+            for word in paragraph.split_whitespace() {
+                let word_w = self.measure_text_width(word, scale);
+                if word_w > max_width {
+                    // 幅を超える単語は先に現在の行を確定し、文字単位で割る。
+                    if !current.is_empty() {
+                        lines.push(std::mem::take(&mut current));
+                        current_w = 0.0;
+                    }
+                    let mut chunk = String::new();
+                    let mut chunk_w = 0.0f32;
+                    for ch in word.chars() {
+                        let ch_w = self.measure_text_width(&ch.to_string(), scale);
+                        if chunk_w + ch_w > max_width && !chunk.is_empty() {
+                            lines.push(std::mem::take(&mut chunk));
+                            chunk_w = 0.0;
+                        }
+                        chunk.push(ch);
+                        chunk_w += ch_w;
+                    }
+                    current = chunk;
+                    current_w = chunk_w;
+                    continue;
+                }
+                let needed = if current.is_empty() {
+                    word_w
+                } else {
+                    current_w + space_w + word_w
+                };
+                if needed > max_width && !current.is_empty() {
+                    lines.push(std::mem::take(&mut current));
+                    current = word.to_string();
+                    current_w = word_w;
+                } else {
+                    if !current.is_empty() {
+                        current.push(' ');
+                        current_w += space_w;
+                    }
+                    current.push_str(word);
+                    current_w += word_w;
+                }
+            }
+            lines.push(current);
+        }
+        if lines.is_empty() {
+            lines.push(String::new());
+        }
+        lines
+    }
+
     /// 組み込みのフォールバック・レトロビットマップフォント (8x12 等幅) を生成。
     /// 外部アセット非依存でターミナル・会話テキストを 100% 確実に描画するための安全ネット。
     pub fn create_embedded_fallback() -> Self {
@@ -225,6 +287,30 @@ fn render_simple_char(ch: u8, x: u32, y: u32, stride: u32, buf: &mut [u8]) {
         b'=' => [0, 0b11110, 0, 0b11110, 0, 0, 0],
         b'?' => [0b01100, 0b10010, 0b00100, 0b01000, 0, 0b01000, 0],
         b'!' => [0b01000, 0b01000, 0b01000, 0b01000, 0, 0b01000, 0],
+        // 以下は印字可能 ASCII の残り。欠けると字幕・メッセージ中の
+        // 引用符や括弧がプレースホルダ枠に化ける (HUD 忠実度レーンで追加)。
+        b'"' => [0b01010, 0b01010, 0b01010, 0, 0, 0, 0],
+        b'\'' => [0b01000, 0b01000, 0b10000, 0, 0, 0, 0],
+        b'(' => [0b00100, 0b01000, 0b10000, 0b10000, 0b10000, 0b01000, 0b00100],
+        b')' => [0b00100, 0b00010, 0b00001, 0b00001, 0b00001, 0b00010, 0b00100],
+        b'*' => [0, 0b10101, 0b01110, 0b10101, 0, 0, 0],
+        b'+' => [0, 0b00100, 0b00100, 0b01110, 0b00100, 0b00100, 0],
+        b',' => [0, 0, 0, 0, 0b01000, 0b01000, 0b10000],
+        b'/' => [0b00001, 0b00010, 0b00010, 0b00100, 0b01000, 0b01000, 0b10000],
+        b';' => [0, 0b01000, 0, 0, 0b01000, 0b01000, 0b10000],
+        b'#' => [0b01010, 0b01010, 0b11111, 0b01010, 0b11111, 0b01010, 0b01010],
+        b'$' => [0b00100, 0b01111, 0b10100, 0b01110, 0b00101, 0b11110, 0b00100],
+        b'%' => [0b11001, 0b11010, 0b00010, 0b00100, 0b01000, 0b01011, 0b10011],
+        b'&' => [0b01100, 0b10010, 0b10100, 0b01000, 0b10101, 0b10010, 0b01101],
+        b'@' => [0b01110, 0b10001, 0b10111, 0b10101, 0b10010, 0b10000, 0b01110],
+        b'\\' => [0b10000, 0b01000, 0b01000, 0b00100, 0b00010, 0b00010, 0b00001],
+        b'^' => [0b00100, 0b01010, 0b10001, 0, 0, 0, 0],
+        b'_' => [0, 0, 0, 0, 0, 0, 0b11111],
+        b'`' => [0b01000, 0b01000, 0b00100, 0, 0, 0, 0],
+        b'{' => [0b00110, 0b01000, 0b01000, 0b11100, 0b01000, 0b01000, 0b00110],
+        b'|' => [0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100],
+        b'}' => [0b01100, 0b00010, 0b00010, 0b00111, 0b00010, 0b00010, 0b01100],
+        b'~' => [0, 0, 0b01001, 0b10110, 0, 0, 0],
         _ => [0b11111, 0b10001, 0b10001, 0b10001, 0b11111, 0, 0],
     };
 

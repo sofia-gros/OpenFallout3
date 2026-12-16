@@ -20,6 +20,68 @@ use fo3_vfs::VfsManager;
 
 use self::pipeline::init_hud_pipelines;
 
+/// クロスヘア（レティクル）の表示可否を決める正典ルール。
+///
+/// 根拠:
+/// - 出荷メニュー定義 `menus\main\hud_main_menu.xml`: HUDMainMenu の
+///   `_CrosshairVisible` trait は既定 `&false;` で、エンジン側の状態駆動で
+///   立てる前提の値。レティクル実体は `ReticleCenter` rect と
+///   `menus\prefabs\hudtemplates.xml` の `template_reticle_center`
+///   (`Interface\HUD\glow_crosshair.dds`)。
+/// - HUDMainMenu はメニューの一種であり、別のモーダルメニュー
+///   （メッセージ / キャラメイク等）が開いている間は HUD ごと隠れる。
+/// - スクリプトがプレイヤー操作を無効化している演出区間では表示されない。
+///   CG00 出生シーンは `DisablePlayerControls 1 1 1 1 0 0 1`（Looking のみ
+///   有効）で進行し、原典実機の同シーンにクロスヘアは無い（オーナー提供の
+///   原典スクリーンショットで確認）。操作カテゴリの意味論は
+///   `fo3_script::functions::control` の正典実装（FUN_00510c60 系）に従い、
+///   ここでは「移動可能 = 通常のゲームプレイ中」の代表フラグとして
+///   Movement カテゴリを見る。
+/// - 全画面フェード中（出生フラッシュ等）は従来どおり出さない。
+pub fn crosshair_visible(
+    exploring: bool,
+    menu_open: bool,
+    movement_enabled: bool,
+    screen_faded: bool,
+) -> bool {
+    exploring && !menu_open && movement_enabled && !screen_faded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::crosshair_visible;
+
+    /// 通常の自由探索（全操作有効・メニュー無し）では表示する。
+    #[test]
+    fn crosshair_shows_in_free_gameplay() {
+        assert!(crosshair_visible(true, false, true, false));
+    }
+
+    /// CG00 出生シーン相当: 探索モードでも Movement 無効なら出さない。
+    #[test]
+    fn crosshair_hidden_when_controls_disabled() {
+        assert!(!crosshair_visible(true, false, false, false));
+    }
+
+    /// モーダルメニュー表示中は HUD ごと隠れる。
+    #[test]
+    fn crosshair_hidden_with_menu_open() {
+        assert!(!crosshair_visible(true, true, true, false));
+    }
+
+    /// 会話・ターミナル等の非探索モードでは出さない。
+    #[test]
+    fn crosshair_hidden_outside_exploring() {
+        assert!(!crosshair_visible(false, false, true, false));
+    }
+
+    /// 全画面フェード中は出さない。
+    #[test]
+    fn crosshair_hidden_during_full_fade() {
+        assert!(!crosshair_visible(true, false, true, true));
+    }
+}
+
 /// HUD レンダラー。
 pub struct HudRenderer {
     pub(crate) pipeline: wgpu::RenderPipeline,

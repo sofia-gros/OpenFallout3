@@ -149,8 +149,17 @@ impl GameSession {
             }
 
             // Fallout 3 実機 HUD / UI オーバーレイ描画
+            // クロスヘアの表示可否は正典ルール (hud::crosshair_visible) に従う:
+            // 探索モード かつ モーダルメニュー無し かつ プレイヤー移動が
+            // 有効な通常プレイ中のみ。CG00 出生シーン (操作無効・Looking のみ)
+            // では原典同様に表示されない。
             let elapsed = self.start_time.elapsed().as_secs_f32();
-            if matches!(self.mode, PlayMode::Exploring) && self.game.screen_fade_alpha < 0.99 {
+            if crate::hud::crosshair_visible(
+                matches!(self.mode, PlayMode::Exploring),
+                self.game.open_menu_type().is_some(),
+                self.game.vm.player_controls.movement,
+                self.game.screen_fade_alpha >= 0.99,
+            ) {
                 self.hud.render_crosshair(
                     &mut render_pass,
                     &self.queue,
@@ -245,14 +254,18 @@ impl GameSession {
         }
 
         // Draw active subtitles
+        // 原典の HUD 字幕 (hud_main_menu.xml の Subtitles rect にコードが
+        // テキストタイルを置く提示) は台詞本文のみで、話者名の接頭辞は付けない
+        // (原典実機の出生シーン字幕で確認)。話者名は会話メニュー側
+        // (dialog_menu.xml の DM_SpeakerNameLabel) の提示物であり、
+        // ここでは使わない。
         let mut y_offset = self.size.height as f32 - 100.0;
         for (sub, _) in self.game.sound_engine.active_subtitles.values() {
-            let subtitle_text = format!("{}: {}", sub.speaker, sub.text);
             let screen_w = self.size.width as f32;
 
             ui_batch.add_text(
                 self.ui_renderer.font(),
-                &subtitle_text,
+                &sub.text,
                 screen_w * 0.1,
                 y_offset,
                 1.2,
@@ -281,7 +294,24 @@ impl GameSession {
                 let screen_w = self.size.width as f32;
                 let screen_h = self.size.height as f32;
                 let box_w = 460.0;
-                let box_h = 140.0 + (mesg.buttons.len() as f32 * 36.0);
+                // 本文は枠の内幅で折り返す。根拠: message_menu.xml の
+                // MM_MessageText は wrapwidth を持ち、枠は折り返した本文に
+                // 合わせて伸びるのが原典の意味論。最終的な枠寸法・装飾は
+                // タイルレンダラー (XML 駆動) へ移るが、折り返し自体は
+                // 提示意味論としてこの手描き提示でも満たす。
+                let text_lines = if mesg.text.is_empty() {
+                    Vec::new()
+                } else {
+                    self.ui_renderer
+                        .font()
+                        .wrap_text_lines(&mesg.text, 1.2, box_w - 60.0)
+                };
+                let text_block_h = if text_lines.is_empty() {
+                    0.0
+                } else {
+                    26.0 * text_lines.len() as f32 + 19.0
+                };
+                let box_h = 95.0 + text_block_h + (mesg.buttons.len() as f32 * 36.0);
                 let bx = (screen_w - box_w) * 0.5;
                 let by = (screen_h - box_h) * 0.5;
 
@@ -293,16 +323,19 @@ impl GameSession {
                 ui_batch.add_rect(bx + box_w - 2.0, by, 2.0, box_h, [0.2, 1.0, 0.4, 1.0]);
 
                 let mut cy = by + 25.0;
-                if !mesg.text.is_empty() {
+                for line in &text_lines {
                     ui_batch.add_text(
                         self.ui_renderer.font(),
-                        &mesg.text,
+                        line,
                         bx + 30.0,
                         cy,
                         1.2,
                         [1.0, 0.9, 0.2, 1.0],
                     );
-                    cy += 45.0;
+                    cy += 26.0;
+                }
+                if !text_lines.is_empty() {
+                    cy += 19.0;
                 }
 
                 for (idx, btn_text) in mesg.buttons.iter().enumerate() {
