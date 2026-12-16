@@ -179,6 +179,12 @@ pub struct ScriptVm {
     /// テレポート移動リクエストキュー: (Subject FormID (None は player), Target Marker EDID)
     pub teleport_requests: Vec<(Option<FormId>, String)>,
     pub chargen_menu_active: bool,
+    /// Pip-Boy メニューが開いているか (殻側の Tab 入力が切り替える)。
+    /// 開いている間は `GameState::update_scripts` が MenuMode を
+    /// ディスパッチし、ゲーム時計を止める (原典の Pip-Boy 表示中は
+    /// ゲーム世界が停止する契約)。表示状態の正本は殻側の
+    /// PipBoyState で、本フラグはスクリプト層から見た写し。
+    pub pipboy_open: bool,
     pub playgroup_queue: Vec<(FormId, String)>,
     /// 台詞発言リクエストキュー: (Speaker FormID, Topic EDID)
     pub say_queue: Vec<(Option<FormId>, String)>,
@@ -191,6 +197,28 @@ pub struct ScriptVm {
     pub evaluate_package_requests: Vec<Option<FormId>>,
     /// プレイヤーの性別 (true: Female, false: Male)
     pub player_is_female: bool,
+    /// プレイヤーの基本種族 (RACE FormID)。`initialize_from_master` が
+    /// プレイヤーベース NPC (0x00000007) の種族で初期化し、RaceSexMenu
+    /// の確定が書き換える。FormId(0) は未初期化 (マスター未ロード)。
+    /// MatchRace の複写元。年齢変種 (実効種族) はエンジン側
+    /// (fo3_engine::player_age) が基本種族 + 若年フラグから導く。
+    pub player_race: FormId,
+    /// MatchRace による種族上書き (対象参照 -> 種族 FormID)。
+    /// 原典の MatchRace は対象アクターの種族を即時に書き換える。
+    /// 本 VM では上書きを記録するに留め、モデル再構築への適用は
+    /// エンジン側消費者の管轄 (シーム S-GUI-4、SEAMS.md)。
+    pub actor_race_overrides: HashMap<FormId, FormId>,
+    /// MatchFaceGeometry の要求キュー: (対象, 複写元, 顔テンプレート)。
+    /// 顔形状の実適用は FaceGen 消費者の管轄 (シーム S-GUI-4)。
+    pub face_match_requests: Vec<(FormId, FormId, FormId)>,
+    /// プレイヤーのタグスキル (AV インデックス列)。CharGenMenu の
+    /// タグページ確定 (SetTagSkills) が書く。タグ効果 (+15) は
+    /// fo3_esm::actor_values の派生スキル計算が消費する。
+    pub player_tag_skills: Vec<u32>,
+    /// プレイヤー種族の変更要求キュー (新しい基本種族 FormID)。
+    /// RaceSexMenu の確定が積み、エンジン側のモデル再構築消費者
+    /// (Step 17 player_age の管轄) が drain する (シーム S-GUI-4)。
+    pub race_change_requests: Vec<FormId>,
     /// フレームデルタタイム秒 (GetSecondsPassed 評価用)
     pub delta_time: f32,
     /// ステージ Result Script の遅延実行キュー: (QuestFormID, Stage, ScriptSource)
@@ -248,11 +276,17 @@ impl Default for ScriptVm {
             chargen_events: Vec::new(),
             teleport_requests: Vec::new(),
             chargen_menu_active: false,
+            pipboy_open: false,
             playgroup_queue: Vec::new(),
             say_queue: Vec::new(),
             script_package_requests: Vec::new(),
             evaluate_package_requests: Vec::new(),
             player_is_female: false,
+            player_race: FormId(0),
+            actor_race_overrides: HashMap::new(),
+            face_match_requests: Vec::new(),
+            player_tag_skills: Vec::new(),
+            race_change_requests: Vec::new(),
             delta_time: 0.016,
             pending_stage_scripts: std::collections::VecDeque::new(),
             actor_values_by_index: HashMap::new(),
@@ -341,11 +375,58 @@ impl ScriptVm {
                 self.edid_map.insert(edid.clone(), *form_id);
             }
         }
+        // プレイヤーの基本種族はプレイヤーベース NPC レコードの種族。
+        // RaceSexMenu の確定と MatchRace はこの値を正本として扱う。
+        if let Some(npc) = master.npc_map.get(&FormId(0x00000007)) {
+            self.player_race = npc.race;
+        }
         println!(
             "[ScriptVm] マスター定義同期完了: クエスト {} 件, スクリプト {} 件",
             self.quest_manager.quests.len(),
             self.scripts.len()
         );
+    }
+
+    /// MatchRace (ScriptFunction テーブル idx 485): 対象アクターの
+    /// 種族を複写元の種族へ合わせる。複写元がプレイヤーなら現在の
+    /// プレイヤー基本種族、それ以外なら既知の種族上書きを辿る。
+    /// 解決できない場合は何も記録せず false を返す (仮値を置かない)。
+    /// 実適用 (モデル再構築) はエンジン側消費者の管轄 (シーム S-GUI-4)。
+    pub fn apply_match_race(&mut self, target: FormId, source: FormId) -> bool {
+        let race = if source == FormId(0x00000014) {
+            self.player_race
+        } else if let Some(&r) = self.actor_race_overrides.get(&source) {
+            r
+        } else {
+            return false;
+        };
+        if race == FormId(0) {
+            return false;
+        }
+        self.actor_race_overrides.insert(target, race);
+        println!(
+            "[Script] MatchRace: {:08X} の種族を {:08X} へ (複写元 {:08X})",
+            target.0, race.0, source.0
+        );
+        true
+    }
+
+    /// MatchFaceGeometry (ScriptFunction テーブル idx 479): 対象の顔
+    /// 形状を複写元の顔へ合わせる要求を記録する。引数は
+    /// (複写元アクター, 顔テンプレート参照) の順 (実スクリプト:
+    /// CG00 ステージ 65 `CG01DadREF.MatchFaceGeometry player CGMatchFace`)。
+    /// 顔形状の実適用は FaceGen 消費者の管轄 (シーム S-GUI-4)。
+    pub fn apply_match_face_geometry(
+        &mut self,
+        target: FormId,
+        source: FormId,
+        template: FormId,
+    ) {
+        println!(
+            "[Script] MatchFaceGeometry: {:08X} の顔を {:08X} に一致 (テンプレート {:08X})",
+            target.0, source.0, template.0
+        );
+        self.face_match_requests.push((target, source, template));
     }
 
     /// 文字列 (0x16進数, 10進数, または EditorID) から FormID を解決。
@@ -783,6 +864,120 @@ impl ScriptVm {
             "showracemenu" => {
                 println!("[Script] ShowRaceMenu: プレイヤー容姿・性別カスタマイズ要求");
                 self.chargen_events.push("ShowRaceMenu".to_string());
+            }
+            // SSBMP (idx 494): SPECIAL ブックメニューを開く。引数は
+            // SPECIAL 合計の目標値 (実スクリプト: CG01SpecialBookSCRIPT
+            // の OnActivate が `ssbmp 40` を呼ぶ)。SCDA 経路
+            // (scda.rs の idx 494 アーム) と同じイベント形式に積む。
+            "ssbmp" => {
+                let total = if parts.len() >= 2 {
+                    parts[1].parse::<i32>().ok()
+                } else {
+                    None
+                };
+                match total {
+                    Some(n) => {
+                        println!("[Script] SSBMP: SPECIAL ブック要求 (合計目標 {})", n);
+                        self.chargen_events.push(format!("ssbmp:{}", n));
+                    }
+                    None => {
+                        println!("[Script] SSBMP: SPECIAL ブック要求 (合計目標なし)");
+                        self.chargen_events.push("ssbmp".to_string());
+                    }
+                }
+            }
+            // SetSPECIALPoints (idx 536): CharGenMenu の SPECIAL
+            // ページを開く。引数は合計目標値 (実スクリプト:
+            // Vault101ExitScript が `SetSPECIALPoints 40` を呼ぶ)。
+            "setspecialpoints" => {
+                let total = if parts.len() >= 2 {
+                    parts[1].parse::<i32>().ok()
+                } else {
+                    None
+                };
+                match total {
+                    Some(n) => {
+                        println!("[Script] SetSPECIALPoints: CharGen SPECIAL ページ要求 (合計目標 {})", n);
+                        self.chargen_events.push(format!("setspecialpoints:{}", n));
+                    }
+                    None => {
+                        println!("[Script] SetSPECIALPoints: CharGen SPECIAL ページ要求 (合計目標なし)");
+                        self.chargen_events.push("setspecialpoints".to_string());
+                    }
+                }
+            }
+            // AddSpecialPoints (idx 537): CharGenMenu の SPECIAL
+            // ページを「追加配分」形で開く。実スクリプト: クエスト
+            // Generic (0x000038B2) のステージ 101-110 (Intense
+            // Training パーク) が `AddSpecialPoints 1` を呼ぶ。
+            // クエストステージ結果は本経路で実行されるため、
+            // 本番の発火はこのアームが担う。
+            "addspecialpoints" => {
+                let extra = if parts.len() >= 2 {
+                    parts[1].parse::<i32>().ok()
+                } else {
+                    None
+                };
+                match extra {
+                    Some(n) => {
+                        println!("[Script] AddSpecialPoints: CharGen SPECIAL ページ要求 (追加 {} 点)", n);
+                        self.chargen_events.push(format!("addspecialpoints:{}", n));
+                    }
+                    None => {
+                        self.chargen_events.push("addspecialpoints".to_string());
+                    }
+                }
+            }
+            // SetTagSkills (idx 538): CharGenMenu のタグページを開く。
+            // 引数はタグ指定数 (実スクリプト: Vault101ExitScript が
+            // `SetTagSkills 3` を呼ぶ)。
+            "settagskills" => {
+                let count = if parts.len() >= 2 {
+                    parts[1].parse::<u32>().ok()
+                } else {
+                    None
+                };
+                match count {
+                    Some(n) => {
+                        println!("[Script] SetTagSkills: CharGen タグページ要求 ({} 個)", n);
+                        self.chargen_events.push(format!("settagskills:{}", n));
+                    }
+                    None => {
+                        println!("[Script] SetTagSkills: CharGen タグページ要求 (個数なし)");
+                        self.chargen_events.push("settagskills".to_string());
+                    }
+                }
+            }
+            // MatchRace (idx 485): dot 記法の対象 (effective_self_id)
+            // の種族を引数のアクターへ合わせる。実スクリプト: CG00
+            // ステージ 65 と Vault101ExitScript GameMode。
+            "matchrace" => {
+                if parts.len() >= 2 {
+                    if let (Some(target), Ok(source)) = (
+                        effective_self_id,
+                        self.resolve_form_id(parts[1]),
+                    ) {
+                        if !self.apply_match_race(target, source) {
+                            println!(
+                                "[Script] MatchRace: 複写元の種族が未解決のため記録しません (対象 {:08X})",
+                                target.0
+                            );
+                        }
+                    }
+                }
+            }
+            // MatchFaceGeometry (idx 479): 引数は (複写元, 顔テンプ
+            // レート) の順。実スクリプト: CG00 ステージ 65。
+            "matchfacegeometry" => {
+                if parts.len() >= 3 {
+                    if let (Some(target), Ok(source), Ok(template)) = (
+                        effective_self_id,
+                        self.resolve_form_id(parts[1]),
+                        self.resolve_form_id(parts[2]),
+                    ) {
+                        self.apply_match_face_geometry(target, source, template);
+                    }
+                }
             }
             "addscriptpackage" | "player.addscriptpackage" => {
                 if parts.len() >= 2 {
@@ -1365,6 +1560,53 @@ fn parse_form_id(s: &str) -> Result<FormId, ScriptError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// GUI レーン (2026-12-16): ステージ結果スクリプト経路
+    /// (execute_statement) の chargen 系コマンド配線。
+    /// 実スクリプト: CG00 ステージ 65 の MatchRace /
+    /// MatchFaceGeometry、クエスト Generic ステージ 101 の
+    /// AddSpecialPoints、本の OnActivate と同じ SSBMP 形式。
+    #[test]
+    fn test_chargen_statement_arms() {
+        let mut vm = ScriptVm::new();
+        let dad_ref = FormId(0x0002EA4D);
+        vm.edid_map
+            .insert("CG01DADREF".to_string(), dad_ref);
+        vm.edid_map
+            .insert("CGMATCHFACE".to_string(), FormId(0x00071F09));
+        vm.player_race = FormId(0x000038E6); // Asian
+
+        // MatchRace: 対象の種族上書きがプレイヤー種族で記録される
+        vm.execute_statement("CG01DadREF.MatchRace player", None)
+            .unwrap();
+        assert_eq!(vm.actor_race_overrides.get(&dad_ref), Some(&FormId(0x000038E6)));
+
+        // MatchFaceGeometry: (対象, 複写元, テンプレート) で記録される
+        vm.execute_statement(
+            "CG01DadREF.MatchFaceGeometry player CGMatchFace",
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            vm.face_match_requests,
+            vec![(dad_ref, FormId(0x14), FormId(0x00071F09))]
+        );
+
+        // SSBMP / AddSpecialPoints: 引数付きイベントが積まれる
+        vm.execute_statement("ssbmp 40", None).unwrap();
+        vm.execute_statement("AddSpecialPoints 1", None).unwrap();
+        assert_eq!(
+            vm.chargen_events,
+            vec!["ssbmp:40".to_string(), "addspecialpoints:1".to_string()]
+        );
+
+        // プレイヤー種族が未初期化なら MatchRace は記録しない
+        let mut vm2 = ScriptVm::new();
+        vm2.edid_map.insert("CG01DADREF".to_string(), dad_ref);
+        vm2.execute_statement("CG01DadREF.MatchRace player", None)
+            .unwrap();
+        assert!(vm2.actor_race_overrides.is_empty());
+    }
 
     #[test]
     fn test_script_vm_statement_execution() {

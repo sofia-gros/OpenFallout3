@@ -32,19 +32,37 @@ use crate::GameState;
 impl GameState {
     /// モーダルメニューが開いている場合、その MenuMode 種別を返す。
     ///
-    /// 種別は原典のメニュー種別 ID (`fo3_script` の MenuMode 対応表):
-    /// RaceSexMenu = 1007、名前入力 (TextInputMenu) = 1011。
+    /// 種別は fo3_ui の各メニュー状態クラスの実証定数:
+    /// RaceSexMenu = 1036、名前入力 (TextEditMenu) = 1051、
+    /// CharGenMenu = 1048、SPECIALBookMenu = 1060。
     /// メッセージボックスは種別を特定できないため 0 とし、
     /// 引数なしの MenuMode ブロックだけが入る。
+    /// Pip-Boy 表示中も MenuMode になる (種別は
+    /// [`crate::pipboy::PIPBOY_MENU_TYPE`]、固有番号は未確定シーム)。
+    /// 優先順位はキャラメイク > メッセージ > Pip-Boy: メッセージは
+    /// Pip-Boy の上に重なるモーダルとして扱う。
     pub fn open_menu_type(&self) -> Option<u32> {
+        // メニュー種別 ID は fo3_ui の各メニュー状態クラスの実証定数
+        // (原典 RTTI 由来) に従う: RaceSexMenu 1036 / TextEditMenu
+        // 1051 / CharGenMenu 1048 / SPECIALBookMenu 1060。旧値
+        // (RaceSex 1007 = LoadingMenu の定数、NameInput 1011 =
+        // 未同定) は実証定数と矛盾していた。CG00SCRIPT の MenuMode
+        // ブロックは無引数のため従来も発火していたが、
+        // Vault101ExitScript の `Begin MenuMode 1036` (RaceSexMenu
+        // 表示中の Dad 更新) は 1007 では永遠に発火しなかった
+        // (2026-12-16 GUI レーン是正)。
         match &self.chargen_menu.mode {
-            ChargenMode::RaceSex { .. } => Some(1007),
-            ChargenMode::NameInput { .. } => Some(1011),
+            ChargenMode::RaceSex { .. } => Some(1036),
+            ChargenMode::NameInput { .. } => Some(1051),
+            ChargenMode::SpecialBook(_) => Some(1060),
+            ChargenMode::CharGenSpecial(_) | ChargenMode::CharGenTags(_) => Some(1048),
             ChargenMode::None => {
-                if self.vm.show_messages.is_empty() {
-                    None
-                } else {
+                if !self.vm.show_messages.is_empty() {
                     Some(0)
+                } else if self.vm.pipboy_open {
+                    Some(crate::pipboy::PIPBOY_MENU_TYPE)
+                } else {
+                    None
                 }
             }
         }

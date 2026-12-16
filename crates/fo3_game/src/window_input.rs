@@ -143,6 +143,19 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                     }
                 }
 
+                // Pip-Boy 表示中はキー操作を Pip-Boy 側で全て消費する
+                // (原典では Pip-Boy が開いている間ワールド操作は入らない)。
+                // 閉じる操作 (Tab) もこの経路で処理する。
+                if pressed && state.pipboy.open {
+                    crate::pipboy_wiring::handle_pipboy_key(
+                        &mut state.pipboy,
+                        &mut state.game,
+                        key,
+                    );
+                    state.window.request_redraw();
+                    return;
+                }
+
                 if pressed && state.mode.is_ui_active() {
                     let was_ui_active = state.mode.is_ui_active();
                     let handled = state.mode.handle_key_with_vm(key, &mut state.game.vm);
@@ -158,8 +171,10 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                 // キーマネージャーの押下状態更新
                 state.input_manager.handle_key_event(key, pressed);
 
-                // キャラクタ移動・姿勢入力の同期 (実機 DisablePlayerControls 反映)
-                let can_move = state.game.vm.player_controls.movement;
+                // キャラクタ移動・姿勢入力の同期 (実機 DisablePlayerControls 反映)。
+                // Pip-Boy 表示中は原典どおり移動入力を受け付けない。
+                let can_move =
+                    state.game.vm.player_controls.movement && !state.pipboy.open;
                 state.input.key_forward = can_move
                     && state
                         .input_manager
@@ -296,12 +311,17 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                 println!("[Hotkey] {:?} (ホットキー装備は未接続)", a);
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::PipBoy) => {
-                                if state.game.vm.player_controls.pipboy {
-                                    if state.mode.is_ui_active() {
-                                        state.set_play_mode(PlayMode::Exploring, None);
-                                    } else {
-                                        println!("[Pip-Boy] メニュー (Tab)");
-                                    }
+                                // Tab: PlayMode の UI が開いていれば従来どおり
+                                // それを閉じ、そうでなければ Pip-Boy を開く
+                                // (閉じる側は表示中ブランチが処理する)。
+                                // 開閉の許可判定と実データ供給は配線層が担う。
+                                if state.mode.is_ui_active() {
+                                    state.set_play_mode(PlayMode::Exploring, None);
+                                } else {
+                                    crate::pipboy_wiring::toggle_pipboy(
+                                        &mut state.pipboy,
+                                        &mut state.game,
+                                    );
                                 }
                             }
                             crate::input::InputCommand::Debug(crate::input::DebugAction::Help) => {
