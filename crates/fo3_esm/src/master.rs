@@ -44,7 +44,8 @@ use crate::records::weather::WthrRecord;
 use crate::records::aspc::AspcRecord;
 use crate::records::musc::MuscRecord;
 use crate::records::note::NoteRecord;
-use crate::records::dial::{DialRecord, InfoRecord};
+use crate::ctda_params::ctda_formid_params;
+use crate::records::dial::{DialRecord, InfoRecord, TargetCondition};
 use crate::records::equipment::{AmmoRecord, WeapRecord};
 use crate::records::items::GmstValue;
 use crate::records::hair::HairRecord;
@@ -239,10 +240,28 @@ fn gz_ref_opt(order: &LoadOrder, owner: usize, id: &mut Option<FormId>) {
     }
 }
 
+/// CTDA 1 件の参照群を全体空間へ変換する (S13-9 / S13-10)。
+///
+/// `reference` は FormID 型として常時変換する。`param1` / `param2`
+/// は u32 スロットで意味が関数依存のため、ScriptFunction テーブル
+/// の宣言型が FormID のスロットだけを変換する
+/// ([`ctda_formid_params`]、S13-10)。整数スロット (AV インデックス
+/// やステージ番号など) は原値のまま保持する。
+fn globalize_ctda(order: &LoadOrder, owner: usize, cond: &mut TargetCondition) {
+    cond.reference = gz_ref(order, owner, cond.reference);
+    let (p1, p2) = ctda_formid_params(cond.function_index);
+    if p1 {
+        cond.param1 = gz_ref(order, owner, FormId(cond.param1)).0;
+    }
+    if p2 {
+        cond.param2 = gz_ref(order, owner, FormId(cond.param2)).0;
+    }
+}
+
 /// INFO レコード内部の FormID 参照群を全体空間へ変換する (S13-9)。
 ///
-/// CTDA は FormID 型の reference だけを変換し、関数依存の u32
-/// スロット param1 / param2 は対象外とする (S13-10)。
+/// CTDA は [`globalize_ctda`] で reference と FormID 型 param
+/// スロットを変換する (S13-10)。
 fn globalize_info_refs(order: &LoadOrder, owner: usize, info: &mut InfoRecord) {
     gz_ref_opt(order, owner, &mut info.topic_id);
     gz_ref_opt(order, owner, &mut info.quest_id);
@@ -258,6 +277,14 @@ fn globalize_info_refs(order: &LoadOrder, owner: usize, info: &mut InfoRecord) {
     gz_ref_opt(order, owner, &mut info.speaker_idle);
     gz_ref_opt(order, owner, &mut info.listener_idle);
     gz_ref_opt(order, owner, &mut info.sound_override);
+    // 応答ごとの話者アイドル (TRDT +16) も FormID 型 (S13-10 周辺
+    // 監査で発見した S13-9 の取りこぼし)。
+    for resp in &mut info.responses {
+        gz_ref_opt(order, owner, &mut resp.data.idle_anim);
+    }
+    if let Some(rd) = &mut info.response_data {
+        gz_ref_opt(order, owner, &mut rd.idle_anim);
+    }
     for script in [&mut info.begin_script, &mut info.end_script] {
         if let Some(script) = script {
             for id in &mut script.ref_objects {
@@ -266,7 +293,7 @@ fn globalize_info_refs(order: &LoadOrder, owner: usize, info: &mut InfoRecord) {
         }
     }
     for cond in &mut info.conditions {
-        cond.reference = gz_ref(order, owner, cond.reference);
+        globalize_ctda(order, owner, cond);
     }
 }
 
@@ -484,10 +511,12 @@ impl EsmMasterContext {
     /// 注意: レコード内部に格納された参照 FormID のうち、FormID 型と
     /// 静的に定まるものは [`Self::globalize_package_refs`] /
     /// [`Self::globalize_record_refs`] (および topic_map の merge_part
-    /// 内変換) で全体空間へ揃える。それ以外 (CTDA の param1 / param2
-    /// 等、意味が文脈依存のスロット) は元のプラグインのローカル空間
-    /// のまま保持されるため、参照解決は参照元プラグインを引数に
-    /// [`LoadOrder::globalize`] を通すこと。
+    /// 内変換) で全体空間へ揃える。CTDA の param1 / param2 は
+    /// ScriptFunction テーブルの宣言型が FormID のスロットだけを
+    /// 同じパスで変換し (S13-10)、整数スロットは原値のまま保持
+    /// する。それ以外の意味が文脈依存のスロットは元のプラグインの
+    /// ローカル空間のまま保持されるため、参照解決は参照元
+    /// プラグインを引数に [`LoadOrder::globalize`] を通すこと。
     pub fn load_from_load_order(order: &LoadOrder) -> io::Result<Self> {
         // 各プラグインのパースは自ファイルだけを入力とし互いに独立な
         // ため、プラグイン単位で並行化する (Step 15)。マージは従来
@@ -532,7 +561,8 @@ impl EsmMasterContext {
     /// パッケージグラフに属するフィールドだけを全体空間へ揃える。
     /// 実測根拠: 変換なしでは NPC->PACK リンク 9,746 件中 1,125 件
     /// (DLC の NPC) が pack_map で引けなかった (diff-harness pack-eval)。
-    /// CTDA のパラメータは関数ごとに FormID とは限らないため変換しない。
+    /// CTDA は reference と、ScriptFunction テーブルの宣言型が
+    /// FormID の param スロットだけを変換する (S13-10)。
     fn globalize_package_refs(&mut self, order: &LoadOrder) {
         fn gz(order: &LoadOrder, owner: usize, id: FormId) -> FormId {
             order.globalize(owner, id).unwrap_or(id)
@@ -577,6 +607,9 @@ impl EsmMasterContext {
                     }
                 }
             }
+            for cond in &mut pack.conditions {
+                globalize_ctda(order, owner, cond);
+            }
         }
         for (key, npc) in self.npc_map.iter_mut() {
             let Some(owner) = order.origin_of(*key) else {
@@ -604,9 +637,12 @@ impl EsmMasterContext {
     /// ref_objects、CTDA の reference フィールド。
     ///
     /// CTDA の param1 / param2 は関数ごとに FormID とは限らない (AV
-    /// インデックス等の整数も入る) ため変換しない。関数表に基づく
-    /// 変換は S13-10 として別途登録する (globalize_package_refs の
-    /// CTDA 判断と同一)。
+    /// インデックス等の整数も入る) ため、ScriptFunction テーブルの
+    /// 宣言型が FormID のスロットだけを [`globalize_ctda`] で変換
+    /// する (S13-10)。対象ホルダーは INFO (本関数と merge_part)、
+    /// PACK (globalize_package_refs)、IDLE と効果リスト (SPEL /
+    /// ENCH / ALCH / INGR) の CTDA で、reference は全ホルダーで
+    /// 変換する。
     ///
     /// topic_map は EDID キーで、所有プラグインがマージ後のキーから
     /// 復元できないため、DIAL / INFO の変換は merge_part 側
@@ -631,6 +667,57 @@ impl EsmMasterContext {
                 continue;
             };
             globalize_info_refs(order, owner, info);
+        }
+        // IDLE と効果リストの CTDA (S13-10)。これらは reference の
+        // 一括変換 (S13-9) の対象外だったため、reference と FormID 型
+        // param スロットをここでまとめて変換する。
+        for (key, idle) in self.idle_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for cond in &mut idle.conditions {
+                globalize_ctda(order, owner, cond);
+            }
+        }
+        for (key, spell) in self.spell_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for effect in &mut spell.effects {
+                for cond in &mut effect.conditions {
+                    globalize_ctda(order, owner, cond);
+                }
+            }
+        }
+        for (key, ench) in self.enchantment_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for effect in &mut ench.effects {
+                for cond in &mut effect.conditions {
+                    globalize_ctda(order, owner, cond);
+                }
+            }
+        }
+        for (key, alch) in self.alch_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for effect in &mut alch.effects {
+                for cond in &mut effect.conditions {
+                    globalize_ctda(order, owner, cond);
+                }
+            }
+        }
+        for (key, ingr) in self.ingredient_map.iter_mut() {
+            let Some(owner) = order.origin_of(*key) else {
+                continue;
+            };
+            for effect in &mut ingr.effects {
+                for cond in &mut effect.conditions {
+                    globalize_ctda(order, owner, cond);
+                }
+            }
         }
     }
 
@@ -1082,6 +1169,95 @@ mod tests {
             script.ref_objects,
             vec![FormId(0x0200_09A8), FormId(0x0000_0777)]
         );
+    }
+
+    /// CTDA サブレコード 1 件 (固定 28 バイト) を組み立てる。
+    fn ctda(function_index: u16, param1: u32, param2: u32, reference: u32) -> Vec<u8> {
+        let mut data = vec![0u8; 28];
+        data[4..8].copy_from_slice(&1.0f32.to_le_bytes());
+        data[8..10].copy_from_slice(&function_index.to_le_bytes());
+        data[12..16].copy_from_slice(&param1.to_le_bytes());
+        data[16..20].copy_from_slice(&param2.to_le_bytes());
+        data[24..28].copy_from_slice(&reference.to_le_bytes());
+        subrecord(b"CTDA", &data)
+    }
+
+    /// PACK レコード 1 件 (EDID + PKDT + CTDA 列) 。
+    fn pack(form_id: u32, edid: &str, ctdas: &[Vec<u8>]) -> Vec<u8> {
+        let mut body = Vec::new();
+        let mut name = edid.as_bytes().to_vec();
+        name.push(0);
+        body.extend_from_slice(&subrecord(b"EDID", &name));
+        body.extend_from_slice(&subrecord(b"PKDT", &[0u8; 12]));
+        for c in ctdas {
+            body.extend_from_slice(c);
+        }
+
+        let mut v = Vec::new();
+        v.extend_from_slice(b"PACK");
+        v.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&form_id.to_le_bytes());
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.extend_from_slice(&15u16.to_le_bytes());
+        v.extend_from_slice(&0u16.to_le_bytes());
+        v.extend_from_slice(&body);
+        v
+    }
+
+    #[test]
+    fn test_load_order_globalizes_ctda_params_by_function_table() {
+        // S13-10: 位置 2 のプラグインの PACK が持つ CTDA について、
+        // ScriptFunction テーブルで FormID 型と宣言されたスロットと
+        // reference だけが全体空間へ変換され、整数スロットは原値の
+        // まま保持されること。ファイル空間では自ファイル参照は
+        // 最上位バイト 1 で書かれる。
+        let base_path = write_temp("S1310Base.esm", &tes4(&[]));
+        let mid_path = write_temp("S1310Mid.esm", &tes4(&["S1310Base.esm"]));
+        let mut dlc = tes4(&["S1310Base.esm"]);
+        dlc.extend_from_slice(&top_group(
+            b"PACK",
+            &[pack(
+                0x0100_0300,
+                "DlcPack",
+                &[
+                    // GetIsID (72): param1 = ObjectID (FormID)、
+                    // reference も FormID。
+                    ctda(72, 0x0100_0444, 0, 0x0100_0555),
+                    // GetActorValue (14): param1 = AV インデックス。
+                    ctda(14, 25, 0, 0),
+                    // GetFactionRankDifference (60): 両スロット FormID。
+                    // param2 は Base 参照なので不変のはず。
+                    ctda(60, 0x0100_0666, 0x0000_0888, 0),
+                    // GetStageDone (59): param1 = Quest (FormID)、
+                    // param2 = ステージ番号 (整数)。
+                    ctda(59, 0x0100_0777, 100, 0),
+                ],
+            )],
+        ));
+        let dlc_path = write_temp("S1310Dlc.esm", &dlc);
+
+        let order = LoadOrder::new(vec![
+            info("S1310Base.esm", &base_path, &[]),
+            info("S1310Mid.esm", &mid_path, &["S1310Base.esm"]),
+            info("S1310Dlc.esm", &dlc_path, &["S1310Base.esm"]),
+        ])
+        .unwrap();
+        let ctx = EsmMasterContext::load_from_load_order(&order).unwrap();
+
+        let pack = &ctx.pack_map[&FormId(0x0200_0300)];
+        assert_eq!(pack.conditions.len(), 4);
+        let isid = &pack.conditions[0];
+        assert_eq!(isid.param1, 0x0200_0444, "GetIsID param1 は全体化されること");
+        assert_eq!(isid.reference, FormId(0x0200_0555), "CTDA reference は全体化されること");
+        let getav = &pack.conditions[1];
+        assert_eq!(getav.param1, 25, "GetActorValue param1 (AV インデックス) は不変であること");
+        let rank_diff = &pack.conditions[2];
+        assert_eq!(rank_diff.param1, 0x0200_0666, "GetFactionRankDifference param1 は全体化されること");
+        assert_eq!(rank_diff.param2, 0x0000_0888, "Base 参照の param2 は不変であること");
+        let stage_done = &pack.conditions[3];
+        assert_eq!(stage_done.param1, 0x0200_0777, "GetStageDone param1 (Quest) は全体化されること");
+        assert_eq!(stage_done.param2, 100, "GetStageDone param2 (ステージ番号) は不変であること");
     }
 }
 
