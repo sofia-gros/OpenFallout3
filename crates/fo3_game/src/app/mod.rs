@@ -109,6 +109,10 @@ pub struct GameSession {
     pub ui_renderer: fo3_render::UiRenderer,
     /// TextEditMenu (名前入力) のタイル提示器。初回表示時に遅延初期化する。
     pub textedit_presenter: Option<crate::menu_presenter::TextEditPresenter>,
+    /// MessageMenu のタイル提示器。初回表示時に遅延初期化する。
+    pub message_presenter: Option<crate::message_presenter::MessagePresenter>,
+    /// HUD のタイル提示器。初回表示時に遅延初期化する。
+    pub hud_presenter: Option<crate::hud_presenter::HudPresenter>,
     /// キーバインド・入力管理マネージャー (Fallout 3 実機標準 + F1-F12 デバッグ)
     pub input_manager: crate::input::InputManager,
     /// HDR ポストチェーン (Phase 10c: IMGS/IMAD 駆動)

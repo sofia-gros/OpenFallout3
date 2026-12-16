@@ -31,7 +31,8 @@ use std::collections::HashMap;
 pub struct TileMenu {
     tree: TileTree,
     globals: TileTree,
-    dynamics: Vec<(String, String, Value)>,
+    /// 動的トレイト (タイルのインデックス, トレイト名, 値)。
+    dynamics: Vec<(usize, String, Value)>,
 }
 
 impl TileMenu {
@@ -53,19 +54,38 @@ impl TileMenu {
 
     /// コード側の動的トレイトを登録する (毎フレームの描画前に呼ぶ)。
     pub fn set_dynamic(&mut self, tile_name: &str, trait_name: &str, value: Value) {
-        self.dynamics
-            .push((tile_name.to_string(), trait_name.to_string(), value));
+        if let Some(idx) = self.tree.find_by_name(tile_name) {
+            self.dynamics.push((idx, trait_name.to_string(), value));
+        }
+    }
+
+    /// タイルのインデックス指定で動的トレイトを登録する
+    /// (テンプレート実体は同名タイルが複数になるため名前では引けない)。
+    pub fn set_dynamic_at(&mut self, tile: usize, trait_name: &str, value: Value) {
+        self.dynamics.push((tile, trait_name.to_string(), value));
     }
 
     pub fn clear_dynamics(&mut self) {
         self.dynamics.clear();
     }
 
+    /// テンプレートの中身を指定タイルの子として複製する
+    /// (リスト項目・コード生成タイルの実体化)。複製した各部分木の
+    /// ルートのインデックスを返す。
+    pub fn instantiate(&mut self, template_name: &str, parent_name: &str) -> Vec<usize> {
+        self.tree.instantiate_template(template_name, parent_name)
+    }
+
+    /// 名前指定タイルのインデックス (測定・検証用)。
+    pub fn tile_index(&self, name: &str) -> Option<usize> {
+        self.tree.find_by_name(name)
+    }
+
     /// 評価器を構築する (動的トレイト適用済み)。
     pub fn evaluator<'a>(&'a mut self, env: &'a EvalEnv<'a>) -> Evaluator<'a> {
         let mut ev = Evaluator::new(&self.tree, &self.globals, env);
         for (tile, trait_name, value) in &self.dynamics {
-            ev.set_dynamic(tile, trait_name, value.clone());
+            ev.set_dynamic_idx(*tile, trait_name, value.clone());
         }
         ev
     }

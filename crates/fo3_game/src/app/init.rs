@@ -399,6 +399,8 @@ impl GameSession {
             texture_cache,
             ui_renderer,
             textedit_presenter: None,
+            message_presenter: None,
+            hud_presenter: None,
             input_manager: crate::input::InputManager::new(),
             post_chain: None,
             image_space: {

@@ -148,26 +148,9 @@ impl GameSession {
                     .draw_particles(&mut render_pass, &self.queue, vp, eye_pos);
             }
 
-            // Fallout 3 実機 HUD / UI オーバーレイ描画
-            // クロスヘアの表示可否は正典ルール (hud::crosshair_visible) に従う:
-            // 探索モード かつ モーダルメニュー無し かつ プレイヤー移動が
-            // 有効な通常プレイ中のみ。CG00 出生シーン (操作無効・Looking のみ)
-            // では原典同様に表示されない。
-            let elapsed = self.start_time.elapsed().as_secs_f32();
-            if crate::hud::crosshair_visible(
-                matches!(self.mode, PlayMode::Exploring),
-                self.game.open_menu_type().is_some(),
-                self.game.vm.player_controls.movement,
-                self.game.screen_fade_alpha >= 0.99,
-            ) {
-                self.hud.render_crosshair(
-                    &mut render_pass,
-                    &self.queue,
-                    self.size.width as f32,
-                    self.size.height as f32,
-                    elapsed,
-                );
-            }
+            // クロスヘアは HUD メニュー (hud_main_menu.xml) のタイル提示
+            // へ移行済み (2D UI パス側で描く)。表示可否の正典ルール
+            // (hud::crosshair_visible) はそちらへ渡す。
 
             // 全画面フェードエフェクト (暗転・ホワイトアウト・視界開放)
             if self.game.screen_fade_alpha > 0.001 {
@@ -253,25 +236,64 @@ impl GameSession {
             ui_batch.clear();
         }
 
-        // Draw active subtitles
-        // 原典の HUD 字幕 (hud_main_menu.xml の Subtitles rect にコードが
-        // テキストタイルを置く提示) は台詞本文のみで、話者名の接頭辞は付けない
-        // (原典実機の出生シーン字幕で確認)。話者名は会話メニュー側
-        // (dialog_menu.xml の DM_SpeakerNameLabel) の提示物であり、
-        // ここでは使わない。
-        let mut y_offset = self.size.height as f32 - 100.0;
-        for (sub, _) in self.game.sound_engine.active_subtitles.values() {
+        // HUD (hud_main_menu.xml) のタイル提示: クロスヘア + 字幕。
+        // クロスヘアの表示可否は正典ルール (hud::crosshair_visible) に従う:
+        // 探索モード かつ モーダルメニュー無し かつ プレイヤー移動が
+        // 有効な通常プレイ中のみ。CG00 出生シーン (操作無効・Looking のみ)
+        // では原典同様に表示されない。描画機構はタイル提示器が持つ。
+        // 字幕は台詞本文のみで話者名の接頭辞は付けない (原典実機の
+        // 出生シーン字幕で確認。話者名は dialog_menu.xml 側の提示物)。
+        // 字幕の並びは FormID 順で決定的にする (S-HUD-3 の一部是正:
+        // 従来は HashMap 走査順で非決定的だった)。
+        {
             let screen_w = self.size.width as f32;
-
-            ui_batch.add_text(
-                self.ui_renderer.font(),
-                &sub.text,
-                screen_w * 0.1,
-                y_offset,
-                1.2,
-                [0.2, 1.0, 0.4, 1.0],
+            let screen_h = self.size.height as f32;
+            let crosshair = crate::hud::crosshair_visible(
+                matches!(self.mode, PlayMode::Exploring),
+                self.game.open_menu_type().is_some(),
+                self.game.vm.player_controls.movement,
+                self.game.screen_fade_alpha >= 0.99,
             );
-            y_offset -= 30.0;
+            let mut subs: Vec<(u32, String)> = self
+                .game
+                .sound_engine
+                .active_subtitles
+                .iter()
+                .map(|(fid, (sub, _))| (fid.0, sub.text.clone()))
+                .collect();
+            subs.sort();
+            let subtitle_texts: Vec<String> =
+                subs.into_iter().map(|(_, t)| t).collect();
+            let frame = crate::hud_presenter::HudFrame {
+                crosshair_visible: crosshair,
+                subtitles: &subtitle_texts,
+            };
+            let presenter = self
+                .hud_presenter
+                .get_or_insert_with(crate::hud_presenter::HudPresenter::new);
+            let hud_handled = presenter.render(
+                &frame,
+                &mut ui_batch,
+                &mut self.game.vfs,
+                screen_w,
+                screen_h,
+            );
+            if !hud_handled {
+                // フォールバック: 従来の手描き字幕のみ
+                // (クロスヘアの手描きはタイル提示への移行で廃止)。
+                let mut y_offset = screen_h - 100.0;
+                for text in &subtitle_texts {
+                    ui_batch.add_text(
+                        self.ui_renderer.font(),
+                        text,
+                        screen_w * 0.1,
+                        y_offset,
+                        1.2,
+                        [0.2, 1.0, 0.4, 1.0],
+                    );
+                    y_offset -= 30.0;
+                }
+            }
         }
 
         // 実機メッセージメニュー (MESG / ShowMessage) の描画
@@ -291,6 +313,21 @@ impl GameSession {
                 });
 
             if let Some(mesg) = mesg_opt {
+                // MessageMenu は出荷 XML のタイル提示を先行させる。
+                // 読み込み失敗時のみ従来の手描き提示へフォールバックする。
+                let tile_handled = {
+                    let presenter = self
+                        .message_presenter
+                        .get_or_insert_with(crate::message_presenter::MessagePresenter::new);
+                    presenter.render(
+                        mesg,
+                        &mut ui_batch,
+                        &mut self.game.vfs,
+                        self.size.width as f32,
+                        self.size.height as f32,
+                    )
+                };
+                if !tile_handled {
                 let screen_w = self.size.width as f32;
                 let screen_h = self.size.height as f32;
                 let box_w = 460.0;
@@ -357,6 +394,7 @@ impl GameSession {
                         [0.2, 1.0, 0.4, 1.0],
                     );
                     cy += 34.0;
+                }
                 }
             }
         }

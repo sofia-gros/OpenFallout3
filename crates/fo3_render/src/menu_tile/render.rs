@@ -66,6 +66,11 @@ fn walk(
     fade: f32,
     out: &mut Vec<DrawItem>,
 ) {
+    // テンプレートは定義専用であり、それ自身の部分木は描かない
+    // (実体は TileTree::instantiate_template で複製されてから描かれる)。
+    if ev.tree.tiles[tile].kind == TileKind::Template {
+        return;
+    }
     if ev.trait_num(tile, "visible") == 0.0 {
         return;
     }

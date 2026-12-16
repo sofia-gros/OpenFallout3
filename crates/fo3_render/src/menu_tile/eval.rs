@@ -114,6 +114,7 @@ pub struct TileTree {
     pub root: usize,
 }
 
+#[derive(Clone)]
 pub struct TileNode {
     pub kind: TileKind,
     pub name: String,
@@ -151,6 +152,50 @@ impl TileTree {
 
     pub fn find_by_name(&self, name: &str) -> Option<usize> {
         self.tiles.iter().position(|t| t.name == name)
+    }
+
+    /// テンプレート (定義専用タイル) の中身を、指定タイルの子として
+    /// 複製する。原典ではコードが `<template>` から実体を生成して
+    /// リスト等の親へ差し込む (message_menu.xml の MM_ButtonTemplate、
+    /// hudtemplates.xml の template_reticle_center 等)。
+    /// 複製した各部分木のルートのインデックスを返す。
+    pub fn instantiate_template(&mut self, template_name: &str, parent_name: &str) -> Vec<usize> {
+        let Some(tpl) = self
+            .tiles
+            .iter()
+            .position(|t| t.kind == TileKind::Template && t.name == template_name)
+        else {
+            return Vec::new();
+        };
+        let Some(parent) = self.find_by_name(parent_name) else {
+            return Vec::new();
+        };
+        let children = self.tiles[tpl].children.clone();
+        let mut roots = Vec::new();
+        for child in children {
+            let idx = self.clone_subtree(child, Some(parent));
+            self.tiles[parent].children.push(idx);
+            roots.push(idx);
+        }
+        roots
+    }
+
+    fn clone_subtree(&mut self, src: usize, parent: Option<usize>) -> usize {
+        let node = self.tiles[src].clone();
+        let idx = self.tiles.len();
+        self.tiles.push(TileNode {
+            kind: node.kind,
+            name: node.name.clone(),
+            traits: node.traits.clone(),
+            parent,
+            children: Vec::new(),
+        });
+        let mut child_idxs = Vec::new();
+        for c in node.children {
+            child_idxs.push(self.clone_subtree(c, Some(idx)));
+        }
+        self.tiles[idx].children = child_idxs;
+        idx
     }
 
     fn child_named(&self, tile: usize, name: &str) -> Option<usize> {
@@ -195,10 +240,16 @@ impl<'a> Evaluator<'a> {
     /// コード側の動的トレイトを設定する (mouseover / string 等)。
     pub fn set_dynamic(&mut self, tile_name: &str, trait_name: &str, value: Value) {
         if let Some(idx) = self.tree.find_by_name(tile_name) {
-            self.dynamics
-                .insert((idx, trait_name.to_string()), value);
-            self.cache.clear();
+            self.set_dynamic_idx(idx, trait_name, value);
         }
+    }
+
+    /// タイルのインデックス指定で動的トレイトを設定する
+    /// (テンプレート実体は同名タイルが複数になるため名前では引けない)。
+    pub fn set_dynamic_idx(&mut self, tile: usize, trait_name: &str, value: Value) {
+        self.dynamics
+            .insert((tile, trait_name.to_string()), value);
+        self.cache.clear();
     }
 
     pub fn has_trait(&self, tile: usize, name: &str) -> bool {
@@ -238,27 +289,34 @@ impl<'a> Evaluator<'a> {
             // 循環参照は 0 で断つ (コーパスの式はトレイト単位で非循環)。
             return Value::Num(0.0);
         }
-        if let Some(v) = self.dynamics.get(&key) {
-            return v.clone();
-        }
+        let dynamic = self.dynamics.get(&key).cloned();
         self.visiting.insert(key.clone());
-        let value = if let Some(expr) = self
+        let expr = self
             .tree
             .tiles[tile]
             .traits
             .iter()
             .rev()
             .find(|(n, _)| n == name)
-            .map(|(_, e)| e.clone())
-        {
-            match expr {
-                TraitExpr::Const(v) => trait_const_value(&v),
-                TraitExpr::Ops(ops) => self
-                    .eval_ops(tile, &ops)
-                    .unwrap_or_else(|| self.default_value(tile, name)),
-            }
-        } else {
-            self.default_value(tile, name)
+            .map(|(_, e)| e.clone());
+        // 動的値 (コード供給値) と XML 定義の合成規則:
+        // - XML が定数、または定義が無い: 動的値がそのまま勝つ
+        //   (`<width></width> <!-- Set in code -->` の空定義が根拠)。
+        // - XML が演算子列: 動的値を蓄積値の種として式を評価する。
+        //   MM_ButtonList の height `<min> 420 </min>` のように、
+        //   コードが決めた内容量を XML 側の式がクランプする形が
+        //   出荷プレハブの規約 (list_box.xml の "Set in code" 群)。
+        //   copy で始まる式では種は自然に破棄される。
+        let value = match (dynamic, expr) {
+            (Some(d), Some(TraitExpr::Ops(ops))) => self
+                .eval_ops_seeded(tile, &ops, d)
+                .unwrap_or_else(|| self.default_value(tile, name)),
+            (Some(d), _) => d,
+            (None, Some(TraitExpr::Const(v))) => trait_const_value(&v),
+            (None, Some(TraitExpr::Ops(ops))) => self
+                .eval_ops(tile, &ops)
+                .unwrap_or_else(|| self.default_value(tile, name)),
+            (None, None) => self.default_value(tile, name),
         };
         self.visiting.remove(&key);
         self.cache.insert(key, value.clone());
@@ -303,7 +361,13 @@ impl<'a> Evaluator<'a> {
     /// 演算子列を評価する。末尾の onlyif で棄却された場合は None
     /// (入れ子式が外側の演算子ごと無効になる意味論)。
     fn eval_ops(&mut self, tile: usize, ops: &[Op]) -> Option<Value> {
-        let mut acc = Value::Num(0.0);
+        self.eval_ops_seeded(tile, ops, Value::Num(0.0))
+    }
+
+    /// 蓄積値の種を指定して演算子列を評価する (コード供給値と
+    /// XML 式の合成規則。eval_trait のコメント参照)。
+    fn eval_ops_seeded(&mut self, tile: usize, ops: &[Op], seed: Value) -> Option<Value> {
+        let mut acc = seed;
         let mut pending: Option<Value> = None;
         let mut discarded_tail = false;
         for op in ops {
@@ -399,6 +463,13 @@ impl<'a> Evaluator<'a> {
             "eq" => operand.map(|o| Value::Num(bool_num(values_equal(acc, &o)))),
             "gt" => operand.map(|o| Value::Num(bool_num(a > o.as_num()))),
             "lt" => operand.map(|o| Value::Num(bool_num(a < o.as_num()))),
+            // 以下は list_box.xml / scrollbar_vert.xml (MessageMenu と
+            // HUD のプレハブ閉包) で実測した演算子。
+            "gte" => operand.map(|o| Value::Num(bool_num(a >= o.as_num()))),
+            "neq" => operand.map(|o| Value::Num(bool_num(!values_equal(acc, &o)))),
+            // floor / abs は蓄積値への単項演算 (本体のリテラルはダミー)。
+            "floor" => Some(Value::Num(a.floor())),
+            "abs" => Some(Value::Num(a.abs())),
             _ => operand.or_else(|| Some(acc.clone())),
         }
     }
