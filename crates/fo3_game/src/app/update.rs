@@ -127,5 +127,13 @@ impl GameSession {
             materialization: &mut self.materialization,
         };
         self.game.update(&input, &mut seams);
+
+        // ボタン無しメッセージの TNAM 自動消去 (S16-TUTORIAL-HEAL
+        // 残存 (2))。中核がこのフレームで使った dt (update_scripts が
+        // vm.delta_time へ残す) で表示時間を進める。消去はボタン
+        // 押下として数えない (エンジン側の規約)。
+        let dt = self.game.vm.delta_time;
+        self.game
+            .update_message_timer(&mut self.message_timer, dt);
     }
 }

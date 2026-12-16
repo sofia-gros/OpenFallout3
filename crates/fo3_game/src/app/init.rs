@@ -383,6 +383,7 @@ impl GameSession {
                 current_cell: loaded.primary_cell,
             },
             materialization: fo3_engine::materialize::MaterializationState::default(),
+            message_timer: fo3_engine::message_timer::MessageTimer::default(),
             pipboy: crate::pipboy::PipBoyState::new(),
             show_collision: false,
             enable_fog,

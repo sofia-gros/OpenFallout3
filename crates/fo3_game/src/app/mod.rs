@@ -79,6 +79,10 @@ pub struct GameSession {
     /// 実体化同期が消費する。世界の置換点 (初期ロード／ドア
     /// 遷移／ロード再構築) で中身を入れ替える。
     pub materialization: fo3_engine::materialize::MaterializationState,
+    /// ボタン無しメッセージの TNAM 自動消去タイマー保持状態
+    /// (S16-TUTORIAL-HEAL 残存 (2))。毎フレーム更新後に
+    /// `GameState::update_message_timer` へ渡す。
+    pub message_timer: fo3_engine::message_timer::MessageTimer,
     /// Pip-Boy 提示状態 (データモデル + 開閉/ページ状態)。
     /// 実データの供給と開閉の配線は `crate::pipboy_wiring`、
     /// 描画は `crate::pipboy_render` が担う。

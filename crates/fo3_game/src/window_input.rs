@@ -27,24 +27,14 @@ pub fn toggle_pov(state: &mut GameSession) {
 
 /// 表示中メッセージ (`vm.show_messages` の先頭) のボタン数を解決する。
 ///
-/// スクリプトからの積まれ方は経路で異なる: SCDA 経由は FormID の
-/// 16 進文字列、テキスト経路は EDID。描画側 (`app/render.rs`) と
-/// 同じ解決規則 (EDID マップ → 16 進 FormID → MESG マップ) で引く。
-/// 解決できない場合は None。
+/// 解決規則は中核の `GameState::resolve_message` (EDID マップ →
+/// 16 進 FormID → MESG マップ) に一本化した。解決できない場合は
+/// None。
 fn front_message_button_count(state: &GameSession) -> Option<usize> {
     let msg_id = state.game.vm.show_messages.first()?;
     state
         .game
-        .master_context
-        .mesg_edid_map
-        .get(&msg_id.to_ascii_uppercase())
-        .and_then(|fid| state.game.master_context.mesg_map.get(fid))
-        .or_else(|| {
-            let hex_str = msg_id.trim_start_matches("0x").trim_start_matches("0X");
-            u32::from_str_radix(hex_str, 16)
-                .ok()
-                .and_then(|val| state.game.master_context.mesg_map.get(&fo3_esm::FormId(val)))
-        })
+        .resolve_message(msg_id)
         .map(|mesg| mesg.buttons.len())
 }
 

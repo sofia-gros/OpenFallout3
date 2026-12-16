@@ -31,6 +31,7 @@ pub mod inventory;
 pub mod lipsync;
 pub mod loader;
 pub mod materialize;
+pub mod message_timer;
 pub mod music;
 pub mod physics_backend;
 pub mod pipboy;
