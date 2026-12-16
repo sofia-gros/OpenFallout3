@@ -36,6 +36,7 @@ pub mod sequence;
 pub mod shadow_scene;
 pub mod skinning;
 pub mod texture;
+pub mod dds_decode;
 pub mod tri;
 pub mod ui;
 pub mod ui_xml;

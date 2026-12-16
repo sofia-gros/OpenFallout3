@@ -3,8 +3,7 @@
 //! DDS (DirectDraw Surface) テクスチャの読み込みと wgpu へのアップロード、
 //! およびフォールバック用デフォルトテクスチャの生成。
 
-use ddsfile::{Dds, PixelFormatFlags};
-use std::io::Cursor;
+use crate::dds_decode::decode_dds;
 
 /// GPU 上のテクスチャリソース。
 pub struct GpuTexture {
@@ -16,106 +15,58 @@ pub struct GpuTexture {
 impl GpuTexture {
     /// DDS バイナリデータから GPU テクスチャを生成する。
     /// BC1 (DXT1), BC2 (DXT3), BC3 (DXT5) の圧縮テクスチャをダイレクトに GPU 転送。
+    /// 非圧縮マスク形式 (出荷フォントアトラスの A4R4G4B4 等) は
+    /// `dds_decode` が RGBA8 へ展開してから転送する。
     pub fn from_dds_bytes(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         bytes: &[u8],
         label: Option<&str>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        let mut cursor = Cursor::new(bytes);
-        let dds = Dds::read(&mut cursor)?;
-
-        let orig_width = dds.header.width;
-        let orig_height = dds.header.height;
-
-        if orig_width < 4 || orig_height < 4 {
-            return Err("Texture dimensions too small for BC compression (< 4px)".into());
-        }
-
-        // BC 圧縮ブロックサイズ (4x4) にアライメント
-        let width = ((orig_width + 3) / 4) * 4;
-        let height = ((orig_height + 3) / 4) * 4;
-
-        // BC 圧縮テクスチャの場合、4x4 未満のミップレベルは wgpu のブロック制約を満たせないため除外
-        let total_mips = dds.get_num_mipmap_levels().max(1);
-        let mut valid_mips = 0;
-        for mip in 0..total_mips {
-            let mip_w = width >> mip;
-            let mip_h = height >> mip;
-            if mip_w >= 4 && mip_h >= 4 {
-                valid_mips += 1;
-            } else {
-                break;
-            }
-        }
-        let mip_levels = valid_mips.max(1);
-
-        // フォーマット判定
-        let (format, block_size) = if let Some(fourcc) = dds.header.spf.fourcc.as_ref() {
-            match &fourcc.0.to_le_bytes() {
-                b"DXT1" => (wgpu::TextureFormat::Bc1RgbaUnorm, 8),
-                b"DXT3" => (wgpu::TextureFormat::Bc2RgbaUnorm, 16),
-                b"DXT5" => (wgpu::TextureFormat::Bc3RgbaUnorm, 16),
-                _ => return Err(format!("Unsupported FourCC: {:?}", fourcc).into()),
-            }
-        } else if dds.header.spf.flags.contains(PixelFormatFlags::RGB) {
-            // 非圧縮 RGB/RGBA のフォールバック
-            return Err("Uncompressed DDS format not supported directly yet".into());
-        } else {
-            return Err("Unknown DDS pixel format".into());
-        };
+        let decoded = decode_dds(bytes)?;
 
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label,
             size: wgpu::Extent3d {
-                width,
-                height,
+                width: decoded.width,
+                height: decoded.height,
                 depth_or_array_layers: 1,
             },
-            mip_level_count: mip_levels,
+            mip_level_count: decoded.levels.len() as u32,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format,
+            format: decoded.format,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
 
         // ミップマップレベルごとに書き込み
-        let mut offset = 0;
-        for mip in 0..mip_levels {
-            let mip_w = ((width >> mip) + 3) / 4 * 4;
-            let mip_h = ((height >> mip) + 3) / 4 * 4;
-
-            let blocks_x = mip_w / 4;
-            let blocks_y = mip_h / 4;
-            let bytes_per_row = blocks_x * block_size;
-            let level_size = (bytes_per_row * blocks_y) as usize;
-
-            if offset + level_size <= dds.data.len() {
-                let slice = &dds.data[offset..offset + level_size];
-                queue.write_texture(
-                    wgpu::TexelCopyTextureInfo {
-                        texture: &texture,
-                        mip_level: mip,
-                        origin: wgpu::Origin3d::ZERO,
-                        aspect: wgpu::TextureAspect::All,
-                    },
-                    slice,
-                    wgpu::TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some(bytes_per_row),
-                        rows_per_image: Some(blocks_y),
-                    },
-                    wgpu::Extent3d {
-                        width: mip_w,
-                        height: mip_h,
-                        depth_or_array_layers: 1,
-                    },
-                );
-                offset += level_size;
-            } else {
-                break;
-            }
+        for (mip, (mip_w, mip_h, data)) in decoded.levels.iter().enumerate() {
+            let (bytes_per_row, rows_per_image) = match decoded.block_bytes {
+                // BC: 4x4 ブロック単位の行レイアウト
+                Some(block) => ((mip_w / 4) * block, mip_h / 4),
+                // RGBA8: 1 ピクセル 4 バイトの行レイアウト
+                None => (mip_w * 4, *mip_h),
+            };
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &texture,
+                    mip_level: mip as u32,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                data,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(bytes_per_row),
+                    rows_per_image: Some(rows_per_image),
+                },
+                wgpu::Extent3d {
+                    width: *mip_w,
+                    height: *mip_h,
+                    depth_or_array_layers: 1,
+                },
+            );
         }
 
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
