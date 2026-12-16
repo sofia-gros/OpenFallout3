@@ -200,6 +200,15 @@ pub struct EsmMasterContext {
     pub tact_map: HashMap<FormId, TactRecord>,
     /// FormID から音響空間へのマップ (ASPC、Phase 11b)
     pub aspc_map: HashMap<FormId, AspcRecord>,
+    /// 各レコードの「勝ちコピー」を定義したプラグイン位置。
+    ///
+    /// レコード内部参照の全体化 (S13-9 〜 S13-11) の所有者は、キー
+    /// の出自プラグインではなく、そのレコードを実際に定義した
+    /// プラグインである (DLC が本体レコードを上書きした場合、内部
+    /// 参照は DLC 側ファイル空間で書かれている)。`merge_part` が
+    /// マージのたびに記録する。`load_from_reader` 構築時は空
+    /// (単一ファイルのため所有者は自明)。
+    pub record_provenance: HashMap<FormId, usize>,
     /// セル／ワールドスペース索引 (Step 19)。
     /// `load_from_load_order` 構築時は全体空間 FormID で引け、
     /// `load_from_reader` 構築時は保持ファイルのローカル空間
@@ -226,6 +235,26 @@ pub enum AcreBaseResolution {
     LeveledCreature(FormId),
     /// インデックス内に存在しない
     Missing,
+}
+
+/// レコード内部参照の全体化に使う所有プラグインを返す。
+///
+/// 所有者はキーの出自 (`LoadOrder::origin_of`) ではなく、その
+/// レコードの勝ちコピーを定義したプラグイン (`record_provenance`、
+/// merge_part が記録) である。本体レコードを DLC が上書きした
+/// 場合、内部参照は DLC 側ファイル空間で書かれており、出自で
+/// 変換すると本体空間へ誤って倒れてしまう (S13-11 の merged
+/// 実値テストで実測: 本体 NPC 0x000BFE4A の勝ちコピーは
+/// BrokenSteel 定義で、faction / script の自己参照が本体空間へ
+/// 化けていた)。provenance が無いキー (手組みコンテキスト等)
+/// は出自へフォールバックする。メソッドではなく自由関数なのは、
+/// マップの `iter_mut` 中に別フィールドとして借用するため。
+fn record_owner(
+    prov: &HashMap<FormId, usize>,
+    order: &LoadOrder,
+    key: FormId,
+) -> Option<usize> {
+    prov.get(&key).copied().or_else(|| order.origin_of(key))
 }
 
 /// ファイル空間の参照 FormID を全体空間へ変換する (失敗時は原値)。
@@ -312,6 +341,22 @@ fn globalize_dial_refs(order: &LoadOrder, owner: usize, dial: &mut DialRecord) {
         *id = gz_ref(order, owner, *id);
     }
     gz_ref_opt(order, owner, &mut dial.script_id);
+}
+
+/// TACT レコード内部の FormID 参照群を全体空間へ変換する (S13-11)。
+///
+/// TACT は tact_map と talking_activator_map の両方に別パースの
+/// コピーが入るため、呼び出し側でマップごとに 1 回ずつ適用する
+/// (同一コピーへの二重適用はしない)。
+fn globalize_tact_refs(order: &LoadOrder, owner: usize, tact: &mut TactRecord) {
+    gz_ref_opt(order, owner, &mut tact.script_id);
+    gz_ref_opt(order, owner, &mut tact.script);
+    gz_ref_opt(order, owner, &mut tact.voice_type);
+    gz_ref_opt(order, owner, &mut tact.loop_sound);
+    gz_ref_opt(order, owner, &mut tact.sound);
+    for stage in &mut tact.destructible.stages {
+        stage.explosion = gz_ref(order, owner, stage.explosion);
+    }
 }
 
 impl EsmMasterContext {
@@ -455,6 +500,7 @@ impl EsmMasterContext {
             note_map,
             tact_map,
             aspc_map,
+            record_provenance: HashMap::new(),
             cell_index,
             cell_scan,
         };
@@ -573,7 +619,7 @@ impl EsmMasterContext {
             }
         }
         for (key, pack) in self.pack_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             if let Some(l) = &mut pack.location {
@@ -612,7 +658,7 @@ impl EsmMasterContext {
             }
         }
         for (key, npc) in self.npc_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             for id in &mut npc.ai_packages {
@@ -647,9 +693,28 @@ impl EsmMasterContext {
     /// topic_map は EDID キーで、所有プラグインがマージ後のキーから
     /// 復元できないため、DIAL / INFO の変換は merge_part 側
     /// (プラグイン位置が判明している場所) で行う。
+    ///
+    /// S13-11 で、レコード構造体上で静的に FormID と定まる残りの
+    /// フィールドも全て変換対象に加えた: NPC / CREA の素データ参照群、
+    /// LVLI / LVLC / OTFT のエントリ、IDLE の親・兄弟リンク、
+    /// BaseObjectInfo.script、FACT / NOTE / RACE / MGEF / WEAP /
+    /// ALCH の参照群、効果リストの `effect_id` (EFID)、および
+    /// NAVM / PROJ / EXPL / IPCT / IPDS / BPTD / HDPT / TACT /
+    /// ASPC / REGN / WTHR / CLMT / WATR / PWAT / RGDL の参照群。
+    /// 実測 (DLC 5 プラグイン分、全 6 マスターのマップユニオン解決):
+    /// 公表済みクラス別の解決数が変換後の値へ移動することは
+    /// `tests/step13_s1311_realdata.rs` が固定する。
+    ///
+    /// 対象外 (S13-13): COED の `global_or_rank` は所有者が FACT の
+    /// ときはランク値、GLOB のときだけ FormID という文脈依存スロット
+    /// のため変換しない。PERK の CTDA / SCRO も生バイト保持のため
+    /// 対象外。MGEF の `data.raw` はパース時の生コピーで読み手が
+    /// 存在しないため、パース済みフィールドのみ変換する。
+    /// NPC の `ai_packages` は [`Self::globalize_package_refs`] で
+    /// 変換済みのため、ここでは二重変換しない。
     fn globalize_record_refs(&mut self, order: &LoadOrder) {
         for (key, script) in self.script_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             for id in &mut script.ref_objects {
@@ -657,13 +722,13 @@ impl EsmMasterContext {
             }
         }
         for (key, quest) in self.quest_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             gz_ref_opt(order, owner, &mut quest.script_form_id);
         }
         for (key, info) in self.info_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             globalize_info_refs(order, owner, info);
@@ -672,7 +737,7 @@ impl EsmMasterContext {
         // 一括変換 (S13-9) の対象外だったため、reference と FormID 型
         // param スロットをここでまとめて変換する。
         for (key, idle) in self.idle_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             for cond in &mut idle.conditions {
@@ -680,44 +745,408 @@ impl EsmMasterContext {
             }
         }
         for (key, spell) in self.spell_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             for effect in &mut spell.effects {
+                // 効果自体の MGEF 参照 (EFID) も静的 FormID (S13-11)。
+                effect.effect_id = gz_ref(order, owner, effect.effect_id);
                 for cond in &mut effect.conditions {
                     globalize_ctda(order, owner, cond);
                 }
             }
         }
         for (key, ench) in self.enchantment_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             for effect in &mut ench.effects {
+                effect.effect_id = gz_ref(order, owner, effect.effect_id);
                 for cond in &mut effect.conditions {
                     globalize_ctda(order, owner, cond);
                 }
             }
         }
         for (key, alch) in self.alch_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             for effect in &mut alch.effects {
+                effect.effect_id = gz_ref(order, owner, effect.effect_id);
                 for cond in &mut effect.conditions {
                     globalize_ctda(order, owner, cond);
                 }
             }
         }
         for (key, ingr) in self.ingredient_map.iter_mut() {
-            let Some(owner) = order.origin_of(*key) else {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
             for effect in &mut ingr.effects {
+                effect.effect_id = gz_ref(order, owner, effect.effect_id);
                 for cond in &mut effect.conditions {
                     globalize_ctda(order, owner, cond);
                 }
             }
+        }
+        // S13-11: 静的に FormID と定まる残りのレコード内部参照。
+        // ai_packages (NPC) は globalize_package_refs で変換済み、
+        // ownership.global_or_rank は文脈依存 (S13-13) のため除く。
+        for (key, model) in self.model_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut model.script);
+        }
+        for (key, npc) in self.npc_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            npc.race = gz_ref(order, owner, npc.race);
+            gz_ref_opt(order, owner, &mut npc.class);
+            for f in &mut npc.factions {
+                f.faction = gz_ref(order, owner, f.faction);
+            }
+            gz_ref_opt(order, owner, &mut npc.default_armor);
+            gz_ref_opt(order, owner, &mut npc.default_outfit);
+            gz_ref_opt(order, owner, &mut npc.hair);
+            gz_ref_opt(order, owner, &mut npc.eyes);
+            for id in &mut npc.head_parts {
+                *id = gz_ref(order, owner, *id);
+            }
+            gz_ref_opt(order, owner, &mut npc.death_item);
+            gz_ref_opt(order, owner, &mut npc.template);
+            gz_ref_opt(order, owner, &mut npc.combat_style);
+            if let Some(ownership) = &mut npc.ownership {
+                ownership.owner = gz_ref(order, owner, ownership.owner);
+            }
+            for id in &mut npc.spells {
+                *id = gz_ref(order, owner, *id);
+            }
+            for item in &mut npc.inventory {
+                item.item = gz_ref(order, owner, item.item);
+            }
+            gz_ref_opt(order, owner, &mut npc.script);
+            gz_ref_opt(order, owner, &mut npc.voice_type);
+        }
+        for (key, crea) in self.creature_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for f in &mut crea.factions {
+                f.faction = gz_ref(order, owner, f.faction);
+            }
+            gz_ref_opt(order, owner, &mut crea.death_item);
+            gz_ref_opt(order, owner, &mut crea.voice_type);
+            gz_ref_opt(order, owner, &mut crea.template);
+            gz_ref_opt(order, owner, &mut crea.leveled_faction_list);
+            gz_ref_opt(order, owner, &mut crea.script);
+            for id in &mut crea.packages {
+                *id = gz_ref(order, owner, *id);
+            }
+            for item in &mut crea.items {
+                item.item = gz_ref(order, owner, item.item);
+            }
+            if let Some(ownership) = &mut crea.ownership {
+                ownership.owner = gz_ref(order, owner, ownership.owner);
+            }
+            for id in &mut crea.spells {
+                *id = gz_ref(order, owner, *id);
+            }
+            gz_ref_opt(order, owner, &mut crea.sound_inherit_from);
+            for s in &mut crea.sounds {
+                s.sound = gz_ref(order, owner, s.sound);
+            }
+            gz_ref_opt(order, owner, &mut crea.combat_style);
+            gz_ref_opt(order, owner, &mut crea.impact_dataset);
+            gz_ref_opt(order, owner, &mut crea.body_part_data);
+            gz_ref_opt(order, owner, &mut crea.enchantment);
+            if let Some(d) = &mut crea.destructible {
+                for stage in &mut d.stages {
+                    stage.explosion = gz_ref(order, owner, stage.explosion);
+                }
+            }
+        }
+        for (key, lvli) in self.lvli_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for e in &mut lvli.entries {
+                e.item = gz_ref(order, owner, e.item);
+            }
+        }
+        for (key, lvlc) in self.leveled_creature_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for e in &mut lvlc.entries {
+                e.item = gz_ref(order, owner, e.item);
+            }
+        }
+        for (key, otft) in self.outfit_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for id in &mut otft.inventory {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+        for (key, idle) in self.idle_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut idle.parent_form_id);
+            gz_ref_opt(order, owner, &mut idle.previous_sibling_form_id);
+        }
+        for (key, fact) in self.faction_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for rel in &mut fact.relations {
+                rel.target = gz_ref(order, owner, rel.target);
+            }
+        }
+        for (key, note) in self.note_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut note.quest);
+            gz_ref_opt(order, owner, &mut note.speaker);
+            if let Some(crate::records::note::NoteContent::Topic(topic)) = &mut note.content {
+                *topic = gz_ref(order, owner, *topic);
+            }
+        }
+        for (key, race) in self.race_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut race.older_race);
+            gz_ref_opt(order, owner, &mut race.younger_race);
+            if let Some(types) = &mut race.voice_types {
+                for id in types.iter_mut() {
+                    *id = gz_ref(order, owner, *id);
+                }
+            }
+            if let Some(hairs) = &mut race.default_hair {
+                for id in hairs.iter_mut() {
+                    *id = gz_ref(order, owner, *id);
+                }
+            }
+            for id in &mut race.hairs {
+                *id = gz_ref(order, owner, *id);
+            }
+            for id in &mut race.eyes {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+        for (key, mgef) in self.magic_effect_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            // data.raw はパース時の生コピー (読み手なし) のため、
+            // パース済みフィールドのみ変換する。
+            if let Some(d) = &mut mgef.data {
+                d.associated_item = gz_ref(order, owner, d.associated_item);
+                d.light = gz_ref(order, owner, d.light);
+                d.effect_shader = gz_ref(order, owner, d.effect_shader);
+                d.object_shader = gz_ref(order, owner, d.object_shader);
+                d.impact_data = gz_ref(order, owner, d.impact_data);
+                d.casting_sound = gz_ref(order, owner, d.casting_sound);
+                d.bolt_sound = gz_ref(order, owner, d.bolt_sound);
+                d.hit_sound = gz_ref(order, owner, d.hit_sound);
+                d.area_sound = gz_ref(order, owner, d.area_sound);
+            }
+            for id in &mut mgef.counter_effect_ids {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+        for (key, weap) in self.weapon_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut weap.script_id);
+            gz_ref_opt(order, owner, &mut weap.pickup_sound);
+            gz_ref_opt(order, owner, &mut weap.drop_sound);
+            gz_ref_opt(order, owner, &mut weap.ammo_id);
+            gz_ref_opt(order, owner, &mut weap.projectile_override);
+            if let Some(d) = &mut weap.dnam {
+                d.projectile = gz_ref(order, owner, d.projectile);
+            }
+            if let Some(c) = &mut weap.crdt {
+                c.effect = gz_ref(order, owner, c.effect);
+            }
+        }
+        for (key, alch) in self.alch_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut alch.script_id);
+            gz_ref_opt(order, owner, &mut alch.pickup_sound);
+            gz_ref_opt(order, owner, &mut alch.drop_sound);
+            gz_ref_opt(order, owner, &mut alch.addiction_spel);
+            gz_ref_opt(order, owner, &mut alch.consume_sound);
+        }
+        for (key, navm) in self.navm_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut navm.cell_form_id);
+            for door in &mut navm.doors {
+                door.door_ref = gz_ref(order, owner, door.door_ref);
+            }
+            for conn in &mut navm.external_connections {
+                conn.target_navmesh = gz_ref(order, owner, conn.target_navmesh);
+            }
+        }
+        for (key, proj) in self.projectile_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            if let Some(d) = &mut proj.data {
+                d.light = gz_ref(order, owner, d.light);
+                d.muzzle_flash_light = gz_ref(order, owner, d.muzzle_flash_light);
+                d.explosion = gz_ref(order, owner, d.explosion);
+                d.sound = gz_ref(order, owner, d.sound);
+            }
+            if let Some(d) = &mut proj.destructible {
+                for stage in &mut d.stages {
+                    stage.explosion = gz_ref(order, owner, stage.explosion);
+                }
+            }
+        }
+        for (key, expl) in self.explosion_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut expl.image_space_modifier);
+            gz_ref_opt(order, owner, &mut expl.placed_object);
+            gz_ref_opt(order, owner, &mut expl.enchantment);
+            if let Some(d) = &mut expl.data {
+                d.light = gz_ref(order, owner, d.light);
+                d.sound1 = gz_ref(order, owner, d.sound1);
+                d.impact_dataset = gz_ref(order, owner, d.impact_dataset);
+                d.sound2 = gz_ref(order, owner, d.sound2);
+            }
+        }
+        for (key, ipct) in self.impact_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut ipct.sound);
+            gz_ref_opt(order, owner, &mut ipct.decal_texture);
+        }
+        for (key, ipds) in self.impact_dataset_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for id in &mut ipds.impact_sounds {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+        for (key, bptd) in self.body_part_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for part in &mut bptd.parts {
+                if let Some(d) = &mut part.data {
+                    d.debris = gz_ref(order, owner, d.debris);
+                    d.explosion = gz_ref(order, owner, d.explosion);
+                }
+            }
+            gz_ref_opt(order, owner, &mut bptd.ragdoll);
+        }
+        for (key, hdpt) in self.head_part_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for id in &mut hdpt.extra_parts {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+        // TACT は tact_map と talking_activator_map の両方に別コピーが
+        // 入るため、マップごとに 1 回ずつ変換する。
+        for (key, tact) in self.tact_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            globalize_tact_refs(order, owner, tact);
+        }
+        for (key, tact) in self.talking_activator_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            globalize_tact_refs(order, owner, tact);
+        }
+        for (key, aspc) in self.aspc_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut aspc.ambient_sound);
+        }
+        for (key, regn) in self.region_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut regn.worldspace);
+            for entry in &mut regn.data_entries {
+                for obj in &mut entry.objects {
+                    obj.object = gz_ref(order, owner, obj.object);
+                }
+                for w in &mut entry.weathers {
+                    w.weather = gz_ref(order, owner, w.weather);
+                    w.global = gz_ref(order, owner, w.global);
+                }
+                for g in &mut entry.grasses {
+                    g.grass = gz_ref(order, owner, g.grass);
+                }
+                for s in &mut entry.sounds {
+                    s.sound = gz_ref(order, owner, s.sound);
+                }
+                gz_ref_opt(order, owner, &mut entry.music);
+            }
+        }
+        for (key, wth) in self.weather_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for slot in &mut wth.image_spaces {
+                gz_ref_opt(order, owner, slot);
+            }
+            for s in &mut wth.sounds {
+                s.sound = gz_ref(order, owner, s.sound);
+            }
+        }
+        for (key, clmt) in self.climate_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for w in &mut clmt.weather_list {
+                w.weather = gz_ref(order, owner, w.weather);
+                w.global = gz_ref(order, owner, w.global);
+            }
+        }
+        for (key, watr) in self.water_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut watr.sound);
+            gz_ref_opt(order, owner, &mut watr.actor_effect);
+            for id in &mut watr.related {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
+        for (key, pwat) in self.placeable_water_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            pwat.water = gz_ref(order, owner, pwat.water);
+        }
+        for (key, rgdl) in self.ragdoll_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut rgdl.xnam);
+            gz_ref_opt(order, owner, &mut rgdl.body_part_data);
         }
     }
 
@@ -729,23 +1158,27 @@ impl EsmMasterContext {
             src: HashMap<FormId, T>,
             order: &LoadOrder,
             plugin: usize,
+            prov: &mut HashMap<FormId, usize>,
         ) {
             for (local, value) in src {
                 if let Some(global) = order.globalize(plugin, local) {
                     dst.insert(global, value);
+                    // 勝ちコピーの定義プラグインを記録する。内部参照の
+                    // 全体化はキーの出自ではなくこちらを所有者とする。
+                    prov.insert(global, plugin);
                 }
             }
         }
-        merge_map(&mut self.model_map, part.model_map, order, plugin);
-        merge_map(&mut self.npc_map, part.npc_map, order, plugin);
-        merge_map(&mut self.armor_map, part.armor_map, order, plugin);
-        merge_map(&mut self.outfit_map, part.outfit_map, order, plugin);
-        merge_map(&mut self.hair_map, part.hair_map, order, plugin);
-        merge_map(&mut self.lvli_map, part.lvli_map, order, plugin);
-        merge_map(&mut self.light_map, part.light_map, order, plugin);
-        merge_map(&mut self.script_map, part.script_map, order, plugin);
-        merge_map(&mut self.glob_map, part.glob_map, order, plugin);
-        merge_map(&mut self.quest_map, part.quest_map, order, plugin);
+        merge_map(&mut self.model_map, part.model_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.npc_map, part.npc_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.armor_map, part.armor_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.outfit_map, part.outfit_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.hair_map, part.hair_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.lvli_map, part.lvli_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.light_map, part.light_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.script_map, part.script_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.glob_map, part.glob_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.quest_map, part.quest_map, order, plugin, &mut self.record_provenance);
         // 全レコード EDID 索引は FormID が値側にあるため、全体化して
         // 後勝ちでマージする (プラグイン順 = ロードオーダー順)。
         for (edid, local) in part.edid_map {
@@ -753,112 +1186,124 @@ impl EsmMasterContext {
                 self.edid_map.insert(edid, global);
             }
         }
-        merge_map(&mut self.pack_map, part.pack_map, order, plugin);
-        merge_map(&mut self.idle_map, part.idle_map, order, plugin);
-        merge_map(&mut self.mesg_map, part.mesg_map, order, plugin);
-        merge_map(&mut self.soun_map, part.soun_map, order, plugin);
-        merge_map(&mut self.info_map, part.info_map, order, plugin);
-        merge_map(&mut self.navm_map, part.navm_map, order, plugin);
-        merge_map(&mut self.creature_map, part.creature_map, order, plugin);
+        merge_map(&mut self.pack_map, part.pack_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.idle_map, part.idle_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.mesg_map, part.mesg_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.soun_map, part.soun_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.info_map, part.info_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.navm_map, part.navm_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.creature_map, part.creature_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.leveled_creature_map,
             part.leveled_creature_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.ragdoll_map, part.ragdoll_map, order, plugin);
-        merge_map(&mut self.projectile_map, part.projectile_map, order, plugin);
-        merge_map(&mut self.explosion_map, part.explosion_map, order, plugin);
-        merge_map(&mut self.impact_map, part.impact_map, order, plugin);
+        merge_map(&mut self.ragdoll_map, part.ragdoll_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.projectile_map, part.projectile_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.explosion_map, part.explosion_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.impact_map, part.impact_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.impact_dataset_map,
             part.impact_dataset_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
         merge_map(
             &mut self.combat_style_map,
             part.combat_style_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.body_part_map, part.body_part_map, order, plugin);
-        merge_map(&mut self.weapon_map, part.weapon_map, order, plugin);
-        merge_map(&mut self.ammo_map, part.ammo_map, order, plugin);
-        merge_map(&mut self.race_map, part.race_map, order, plugin);
+        merge_map(&mut self.body_part_map, part.body_part_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.weapon_map, part.weapon_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.ammo_map, part.ammo_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.race_map, part.race_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.actor_value_map,
             part.actor_value_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.perk_map, part.perk_map, order, plugin);
-        merge_map(&mut self.faction_map, part.faction_map, order, plugin);
-        merge_map(&mut self.class_map, part.class_map, order, plugin);
-        merge_map(&mut self.eyes_map, part.eyes_map, order, plugin);
-        merge_map(&mut self.head_part_map, part.head_part_map, order, plugin);
+        merge_map(&mut self.perk_map, part.perk_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.faction_map, part.faction_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.class_map, part.class_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.eyes_map, part.eyes_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.head_part_map, part.head_part_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.voice_type_map,
             part.voice_type_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
         merge_map(
             &mut self.talking_activator_map,
             part.talking_activator_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.spell_map, part.spell_map, order, plugin);
+        merge_map(&mut self.spell_map, part.spell_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.magic_effect_map,
             part.magic_effect_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
         merge_map(
             &mut self.enchantment_map,
             part.enchantment_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
         merge_map(
             &mut self.effect_shader_map,
             part.effect_shader_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.alch_map, part.alch_map, order, plugin);
+        merge_map(&mut self.alch_map, part.alch_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.ingredient_map,
             part.ingredient_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.weather_map, part.weather_map, order, plugin);
-        merge_map(&mut self.climate_map, part.climate_map, order, plugin);
-        merge_map(&mut self.water_map, part.water_map, order, plugin);
+        merge_map(&mut self.weather_map, part.weather_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.climate_map, part.climate_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.water_map, part.water_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.placeable_water_map,
             part.placeable_water_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.region_map, part.region_map, order, plugin);
+        merge_map(&mut self.region_map, part.region_map, order, plugin, &mut self.record_provenance);
         merge_map(
             &mut self.lighting_template_map,
             part.lighting_template_map,
             order,
             plugin,
+            &mut self.record_provenance,
         );
-        merge_map(&mut self.grass_map, part.grass_map, order, plugin);
-        merge_map(&mut self.tree_map, part.tree_map, order, plugin);
-        merge_map(&mut self.imgs_map, part.imgs_map, order, plugin);
-        merge_map(&mut self.imad_map, part.imad_map, order, plugin);
-        merge_map(&mut self.musc_map, part.musc_map, order, plugin);
-        merge_map(&mut self.note_map, part.note_map, order, plugin);
-        merge_map(&mut self.tact_map, part.tact_map, order, plugin);
-        merge_map(&mut self.aspc_map, part.aspc_map, order, plugin);
+        merge_map(&mut self.grass_map, part.grass_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.tree_map, part.tree_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.imgs_map, part.imgs_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.imad_map, part.imad_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.musc_map, part.musc_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.note_map, part.note_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.tact_map, part.tact_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.aspc_map, part.aspc_map, order, plugin, &mut self.record_provenance);
         // GMST は EDID キー: 後続プラグインが先行を上書きする
         for (edid, value) in part.gmst_map {
             self.gmst_map.insert(edid, value);
