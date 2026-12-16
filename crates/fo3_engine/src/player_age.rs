@@ -238,16 +238,9 @@ impl GameState {
             return;
         };
         // 年齢状態とスケールの引き継ぎ (組立側は既定状態で生成される)。
+        // 引き継ぎ規則は PlayerActor 側に集約する (S19-7)。
         if let Some(old) = self.player.player_actor.as_ref() {
-            new_actor.young = old.young;
-            new_actor.toddler = old.toddler;
-            new_actor.base_race = old.base_race;
-            new_actor.effective_race = old.effective_race;
-            let scale = old.scale;
-            new_actor.set_scale(scale);
-            if new_actor.toddler {
-                new_actor.state_machine.set_toddler(true);
-            }
+            new_actor.inherit_age_state_from(old);
             old.retire(seams.scene.meshes_mut());
         }
         new_actor.set_view_mode(view_mode, seams.scene.meshes_mut());

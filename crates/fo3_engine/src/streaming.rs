@@ -168,6 +168,18 @@ impl GameState {
             .markers
             .retain(|k, _| kept_marker_keys.contains(k));
 
+        // スクリプト登録 (S19-5): ローダーが記録した全配置分の台帳へ
+        // 初期ロードと同じ登録規則を適用する。初期無効の配置は描画・
+        // インタラクト対象に現れないため、下のアクター / interactables /
+        // SCRI 経路だけでは Enable 後もスクリプトが走らなかった。
+        let script_registrations: Vec<crate::loader::ScriptRegistration> = loaded
+            .script_registrations
+            .iter()
+            .filter(|r| newly_set.contains(&r.cell_id))
+            .cloned()
+            .collect();
+        self.apply_script_registrations(&script_registrations);
+
         // 新規アクターの AI 登録とスクリプト接続 (初期ロードと同等の処理)
         for actor in &loaded.scene.actors {
             self.ai.register_actor(

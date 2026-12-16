@@ -81,11 +81,61 @@ pub struct LoadedSceneResult {
     pub markers_by_cell: HashMap<u32, Vec<String>>,
     /// REFR レコード自体に付いたスクリプトの接続一覧:
     /// (セル FormID, REFR FormID, スクリプト FormID)。
+    /// 有効な配置のみ (描画対象と同時に記録される)。無効配置を含む
+    /// 全配置分の登録は `script_registrations` が担う。
     pub script_attachments: Vec<(u32, u32, u32)>,
+    /// 全配置分のスクリプト登録データ (初期無効を含む)。
+    /// ストリーミングのマージ側が初期ロードと同じ登録規則を
+    /// 適用するために使う (S19-5)。
+    pub script_registrations: Vec<ScriptRegistration>,
     /// セル FormID → そのセルに属する全 REFR の FormID 一覧。
     /// セルアンロード時に、そのセルの RefrBinding を (メッシュを持たない
     /// バインディングも含めて) 確実に除去するために使う。
     pub refrs_by_cell: HashMap<u32, Vec<u32>>,
+}
+
+/// セル内配置 1 件分のスクリプト登録データ (有効状態によらない全配置分)。
+///
+/// ローダー (`prepare_cell_targets`) は描画・物理・インタラクトの
+/// 対象から初期無効の配置を除外するが、スクリプト登録は原典では
+/// 配置レコードの存在そのものに紐づき、初期無効でも Enable された
+/// 瞬間から GameMode が走る (実測: CG01DadREF)。そのため登録に
+/// 必要な情報は除外より前に全配置分を記録し、マージ側
+/// (`GameState::apply_script_registrations`) が初期ロード経路
+/// (`setup_scripts_for_cell` の 0.1 節) と同じ規則で適用する。
+#[derive(Clone, Debug)]
+pub struct ScriptRegistration {
+    /// 配置の所属セル FormID。
+    pub cell_id: u32,
+    /// 配置 (REFR / ACHR / ACRE) の FormID。
+    pub refr_id: u32,
+    /// ベースオブジェクトの FormID。
+    pub base_id: u32,
+    /// 配置自身のスクリプト (SCRI、存在する場合)。
+    pub script: Option<u32>,
+    /// ローダーの静的評価 (D-A4: レコードフラグ 0x800 と XESP
+    /// 親チェーン) による初期有効状態。
+    pub enabled: bool,
+    /// EditorID (VM の EDID 解決表への登録用、無ければ空文字列)。
+    pub edid: String,
+    /// 施錠情報 (XLOC、存在する場合)。
+    pub lock: Option<fo3_esm::LockData>,
+}
+
+impl ScriptRegistration {
+    /// 配置レコードと静的評価済みの有効状態から登録データを組み立てる。
+    /// ローダーの記録と検証側の再構成で同じ組み立てを使う。
+    pub fn from_refr(cell_id: u32, refr: &fo3_esm::RefrRecord, enabled: bool) -> Self {
+        Self {
+            cell_id,
+            refr_id: refr.form_id.0,
+            base_id: refr.base_object.0,
+            script: refr.script.map(|s| s.0),
+            enabled,
+            edid: refr.edid.clone(),
+            lock: refr.lock.clone(),
+        }
+    }
 }
 
 /// セル内配置物の解決済みアイテム: (REFR FormID, ベース FormID, NIF, 変換,
@@ -237,6 +287,7 @@ fn load_anim_target(
         cells_by_grid: Vec::new(),
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
+        script_registrations: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }
@@ -292,6 +343,7 @@ fn load_mesh_target(
         cells_by_grid: Vec::new(),
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
+        script_registrations: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }
@@ -394,6 +446,7 @@ fn load_actor_target(
         cells_by_grid: Vec::new(),
         markers_by_cell: HashMap::new(),
         script_attachments: Vec::new(),
+        script_registrations: Vec::new(),
         refrs_by_cell: HashMap::new(),
     }
 }

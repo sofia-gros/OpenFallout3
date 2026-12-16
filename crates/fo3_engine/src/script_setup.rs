@@ -13,6 +13,8 @@ use std::path::Path;
 
 use fo3_esm::FormId;
 
+use crate::interact::InteractableKind;
+use crate::loader::ScriptRegistration;
 use crate::GameState;
 
 /// 配置の有効状態の静的評価。ローダー (loader/cell.rs の D-A4) と
@@ -108,6 +110,10 @@ impl GameState {
                                 .edid_map
                                 .insert(refr.edid.clone(), refr.form_id);
                         }
+                        // 登録済み判定はベース解決表への挿入前に取る
+                        // (下記の初期無効の種付けガードで使う)。
+                        let previously_registered =
+                            self.vm.refr_base_map.contains_key(&refr.form_id);
                         // 全配置をベース解決表へ登録する。有効な配置だけを
                         // 登録すると、初期無効の配置は Enable された後も
                         // Say の話者解決 (声種・GetIsID) で引けなくなる。
@@ -148,12 +154,18 @@ impl GameState {
                         // 初期無効状態を VM へ種付けする。disabled_objects は
                         // Enable / Disable の各実行経路が維持するが、レコード
                         // 由来の初期値はこれまで誰も入れていなかった。
-                        if !refr_enabled_static(
-                            refr.form_id.0,
-                            &refr_index,
-                            &mut enable_cache,
-                            0,
-                        ) {
+                        // 種付けは初回登録時のみ: セル再入場の再登録で静的
+                        // 評価を再適用すると、実行時に Enable された状態が
+                        // 初期無効へ巻き戻る (原典では配置の有効状態は
+                        // オブジェクト状態として存続する。S19-6 往復で実測)。
+                        if !previously_registered
+                            && !refr_enabled_static(
+                                refr.form_id.0,
+                                &refr_index,
+                                &mut enable_cache,
+                                0,
+                            )
+                        {
                             self.vm.disabled_objects.insert(refr.form_id);
                         }
                         // 錠データ (XLOC) を VM へ登録する (Step 13)。
@@ -209,6 +221,117 @@ impl GameState {
                     self.vm.attached_scripts.insert(obj_id, script_id);
                 }
             }
+        }
+    }
+
+    /// ロード結果の配置台帳へ初期ロード経路 (setup_scripts_for_cell の
+    /// 0.1 節) と同じ登録規則を適用する (ストリーミングのマージ用)。
+    ///
+    /// 規則: 全配置を EDID 解決表とベース解決表へ登録し、配置自身の
+    /// SCRI があればそれを、無ければベース側スクリプト (NPC → モデル
+    /// の順) を有効状態によらずアタッチし、初期無効は
+    /// `disabled_objects` へ種付けし、錠データ (XLOC) を登録する。
+    /// ローダーは初期無効の配置を描画・物理・インタラクトから除外
+    /// するため、従来のマージ (有効なアクター / interactables /
+    /// SCRI のみ) では屋外の初期無効配置が Enable 後も走らなかった
+    /// (S19-5)。
+    pub fn apply_script_registrations(&mut self, registrations: &[ScriptRegistration]) {
+        for reg in registrations {
+            let obj_id = FormId(reg.refr_id);
+            let base_id = FormId(reg.base_id);
+            // 登録済み判定はベース解決表への挿入前に取る (種付けガード用)。
+            let previously_registered = self.vm.refr_base_map.contains_key(&obj_id);
+            if !reg.edid.is_empty() {
+                self.vm.edid_map.insert(reg.edid.to_ascii_uppercase(), obj_id);
+                self.vm.edid_map.insert(reg.edid.clone(), obj_id);
+            }
+            self.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some(scpt_id) = reg.script {
+                let scpt_id = FormId(scpt_id);
+                self.dispatcher.attach_script(obj_id, scpt_id);
+                self.vm.attached_scripts.insert(obj_id, scpt_id);
+            } else {
+                let base_script = self
+                    .master_context
+                    .npc_map
+                    .get(&base_id)
+                    .and_then(|npc| npc.script)
+                    .or_else(|| {
+                        self.master_context
+                            .model_map
+                            .get(&base_id)
+                            .and_then(|m| m.script)
+                    });
+                if let Some(script_id) = base_script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            }
+            // 種付けは初回登録時のみ (setup_scripts_for_cell 0.1 節と
+            // 同じ規則: 再登録で実行時の Enable 状態を巻き戻さない)。
+            if !previously_registered && !reg.enabled {
+                self.vm.disabled_objects.insert(obj_id);
+            }
+            if let Some(lock) = &reg.lock {
+                self.vm
+                    .register_lock_data(obj_id, lock.lock_level, lock.key, lock.flags);
+            }
+        }
+    }
+
+    /// セル離脱時のスクリプト停止と AI 登録解除 (ドア遷移・世界再構築用)。
+    ///
+    /// 現在の世界に属する全配置 (refrs_by_cell 台帳とインタラクト
+    /// 対象) と、引数で渡されたシーンアクターのスクリプトを停止し、
+    /// シーンアクターの AI 登録を解除する。インスタンス状態は保持
+    /// され、再入場時は setup_scripts_for_cell の attach が停止を
+    /// 解除する (ストリーミングのアンロード
+    /// `unload_streamed_cells` と同じ意味論: 原典ではアンロード
+    /// されたセルのオブジェクトはスクリプト実行対象から外れる)。
+    /// クエストオブジェクト等のセルに属さないアタッチは対象外で、
+    /// 原典どおりセルを跨いで走り続ける。
+    pub fn suspend_departed_cell_scripts(&mut self, scene_actor_ids: &[u32]) {
+        let refr_ids: Vec<u32> = self
+            .refrs_by_cell
+            .values()
+            .flat_map(|ids| ids.iter().copied())
+            .collect();
+        for id in refr_ids {
+            self.dispatcher.suspend_script(FormId(id));
+        }
+        let interactable_ids: Vec<u32> =
+            self.interactables.iter().map(|o| o.form_id).collect();
+        for id in interactable_ids {
+            self.dispatcher.suspend_script(FormId(id));
+        }
+        for &id in scene_actor_ids {
+            self.dispatcher.suspend_script(FormId(id));
+            self.ai.actors.remove(&FormId(id));
+        }
+    }
+
+    /// 現在のインタラクト対象のうちアクター種別のものを AI へ登録する。
+    /// 初期ロード (fo3_game app/init) とドア遷移・世界再構築で共用する
+    /// 登録規則 (対象セルの NPC がパッケージ評価を受けるための前提)。
+    pub fn register_interactable_actors_ai(&mut self) {
+        let targets: Vec<(u32, u32)> = self
+            .interactables
+            .iter()
+            .filter_map(|obj| match obj.kind {
+                InteractableKind::Actor {
+                    form_id,
+                    base_form_id,
+                    ..
+                } => Some((form_id, base_form_id)),
+                _ => None,
+            })
+            .collect();
+        for (form_id, base_form_id) in targets {
+            self.ai.register_actor(
+                FormId(form_id),
+                FormId(base_form_id),
+                &self.master_context,
+            );
         }
     }
 }

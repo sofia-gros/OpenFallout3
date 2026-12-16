@@ -62,7 +62,7 @@ use super::interactable::try_resolve_interactable;
 use super::physics::{
     build_animated_static_physics, build_cell_physics, build_physics_only_colliders,
 };
-use super::LoadedSceneResult;
+use super::{LoadedSceneResult, ScriptRegistration};
 
 /// セル群ロードの「準備」フェーズ (Phase 12-H バックグラウンドストリーミング用)。
 ///
@@ -125,6 +125,7 @@ pub fn prepare_cell_targets(
     let mut markers: HashMap<String, (glam::Vec3, glam::Vec3)> = HashMap::new();
     let mut markers_by_cell: HashMap<u32, Vec<String>> = HashMap::new();
     let mut script_attachments: Vec<(u32, u32, u32)> = Vec::new();
+    let mut script_registrations: Vec<ScriptRegistration> = Vec::new();
     let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut primary_image_space: Option<fo3_esm::FormId> = None;
@@ -188,6 +189,20 @@ pub fn prepare_cell_targets(
             cell.form_id.0,
             refrs.iter().map(|r| r.form_id.0).collect(),
         );
+
+        // スクリプト登録データは、後段の有効フィルタ (無効配置の除外)
+        // より前に全配置分を記録する。原典ではスクリプトは配置
+        // レコードに存在し、初期無効でも Enable された瞬間から
+        // GameMode が走るため、登録は描画・物理の除外と独立である
+        // (S19-5: ストリーミング経路も初期ロードと同じ登録規則)。
+        for refr in refrs {
+            let enabled = refr_enabled(refr.form_id.0, &refr_index, &mut enable_cache, 0);
+            script_registrations.push(ScriptRegistration::from_refr(
+                cell.form_id.0,
+                refr,
+                enabled,
+            ));
+        }
 
         // 出入口ドア (XTEL) またはプレイヤー出現ポイントの検索
         if door_spawn_point.is_none() {
@@ -701,6 +716,7 @@ pub fn prepare_cell_targets(
         cells_by_grid,
         markers_by_cell,
         script_attachments,
+        script_registrations,
         refrs_by_cell,
     }
 }

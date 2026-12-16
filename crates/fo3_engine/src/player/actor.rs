@@ -117,6 +117,28 @@ impl PlayerActor {
         self.camera_height = self.camera_bind_height * scale;
     }
 
+    /// 旧アクターから年齢・人種・スケールの状態を引き継ぐ。
+    ///
+    /// シーン再構築 (ドア遷移・ロード時の世界再構築) ではアクターを
+    /// 新規に組み立てるため、引き継がなければ SetPCYoung /
+    /// SetPCToddler で設定された年齢状態と人種が失われる。スケールは
+    /// スクリプト VM 側の保持値 (FormID 0x14 の scale) から再適用
+    /// される経路もあるが、年齢フラグと人種にはその回復経路が無い
+    /// (S19-7)。原典ではプレイヤーアクター自体がセル遷移を跨いで
+    /// 存続するため、この引き継ぎが原典の意味論に一致する。
+    /// モデルパーツの選択は呼び出し側 (再構築側) の責務で、本関数は
+    /// 状態値とカメラ高・移動状態機械の幼児フラグだけを移す。
+    pub fn inherit_age_state_from(&mut self, old: &PlayerActor) {
+        self.young = old.young;
+        self.toddler = old.toddler;
+        self.base_race = old.base_race;
+        self.effective_race = old.effective_race;
+        self.set_scale(old.scale);
+        if old.toddler {
+            self.state_machine.set_toddler(true);
+        }
+    }
+
     /// このアクターの全メッシュを不可視化して引退させる。
     ///
     /// モデル差し替え (年齢状態の変更) で旧アクターをシーンに残す際に

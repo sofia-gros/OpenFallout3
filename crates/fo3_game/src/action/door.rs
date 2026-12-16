@@ -81,6 +81,14 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
         return;
     };
 
+    // 離脱側の後始末 (S19-6): 置換前に現セルのスクリプトを停止し、
+    // シーンアクターの AI 登録を解除する。停止はインスタンス状態を
+    // 保持し、再入場時の attach で解除される (ストリーミングの
+    // アンロードと同じ意味論)。旧シーンアクターの ID は置換前に拾う。
+    let old_scene_actor_ids: Vec<u32> =
+        app.scene.actors.iter().map(|a| a.form_id).collect();
+    app.game.suspend_departed_cell_scripts(&old_scene_actor_ids);
+
     println!("  - 次のセルをロード中: {:?}...", next_target);
     let loaded = load_scene(
         &app.device,
@@ -144,20 +152,45 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
 
     // シーンを丸ごと置換したため、旧シーンの生インデックスを持つプレイヤー
     // アクターは無効 (別アクターを指す) になる。新シーンへ組み立て直す。
+    // 年齢・人種・スケールは旧アクターから引き継ぐ (S19-7): 組立は
+    // 旧アクターのモデルパーツ (年齢状態で再構築されたものを含む)
+    // を使い、状態値は inherit_age_state_from で移す。原典では
+    // プレイヤーアクター自体が遷移を跨いで存続する。
     let feet_pos = spawn_pos - glam::Vec3::new(0.0, 0.0, 64.0);
-    let rebuilt = fo3_engine::player_build::build_player_actor(
-        &app.device,
-        &app.queue,
-        &app.context,
-        &mut app.game.vfs,
-        &mut app.nif_cache,
-        &mut app.texture_cache,
-        &mut app.scene,
-        feet_pos,
-        dest_yaw,
-    );
+    let old_actor = app.game.player.player_actor.take();
+    let rebuilt = match old_actor
+        .as_ref()
+        .filter(|a| !a.model_part_paths.is_empty())
+    {
+        Some(old) => fo3_engine::player_build::build_player_actor_with_parts(
+            &app.device,
+            &app.queue,
+            &app.context,
+            &mut app.game.vfs,
+            &mut app.nif_cache,
+            &mut app.texture_cache,
+            &mut app.scene,
+            feet_pos,
+            dest_yaw,
+            &old.model_part_paths,
+        ),
+        None => fo3_engine::player_build::build_player_actor(
+            &app.device,
+            &app.queue,
+            &app.context,
+            &mut app.game.vfs,
+            &mut app.nif_cache,
+            &mut app.texture_cache,
+            &mut app.scene,
+            feet_pos,
+            dest_yaw,
+        ),
+    };
     match rebuilt {
         Some(mut p) => {
+            if let Some(old) = old_actor.as_ref() {
+                p.inherit_age_state_from(old);
+            }
             p.set_view_mode(app.game.player.player_camera.mode, &mut app.scene.meshes);
             app.game.player.player_actor = Some(p);
         }
@@ -192,6 +225,19 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
             app.game.streamer = None;
         }
     }
+
+    // 遷移先セルのスクリプト登録 (S19-6): 初期ロードと同じ経路で
+    // 遷移先セルのスクリプトを接続し、アクターを AI へ登録する。
+    // これが無いとドアで入ったセルのクエスト・NPC スクリプトは
+    // 一切走らなかった。登録対象セルの決め方は初期ロードと同一
+    // (セル遷移はその EDID、ワールド遷移は空文字)。
+    let dest_cell_edid = match &next_target {
+        GameTarget::Cell(edid) => edid.clone(),
+        _ => String::new(),
+    };
+    app.game
+        .setup_scripts_for_cell(&dest_cell_edid, &app.scene.actors);
+    app.game.register_interactable_actors_ai();
 
     println!("  - セル遷移完了。新しいシーンを描画開始します。");
     update_window_title(&app.window, &next_target);
