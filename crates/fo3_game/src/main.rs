@@ -13,6 +13,8 @@ mod app;
 pub mod audio;
 mod bink_player;
 mod chargen_menu;
+mod hud_message_state;
+mod hud_meters;
 mod hud_presenter;
 mod menu_presenter;
 mod message_presenter;
@@ -25,6 +27,8 @@ mod pipboy;
 mod pipboy_render;
 mod pipboy_wiring;
 mod platform;
+#[cfg(test)]
+mod hud_presenter_tests;
 #[cfg(test)]
 mod playercam_probe;
 #[cfg(test)]

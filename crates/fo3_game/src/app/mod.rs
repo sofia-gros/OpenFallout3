@@ -83,6 +83,10 @@ pub struct GameSession {
     /// (S16-TUTORIAL-HEAL 残存 (2))。毎フレーム更新後に
     /// `GameState::update_message_timer` へ渡す。
     pub message_timer: fo3_engine::message_timer::MessageTimer,
+    /// HUD コーナー通知の受け渡しキュー (S-HUD-1 (a))。所有は
+    /// 提示側にあり、中核が毎フレーム継ぎ目経由でクエスト通知を
+    /// 投入し、描画時に取り出して HUD 提示器へ渡す。
+    pub hud_notifications: fo3_engine::hud_state::HudNotificationQueue,
     /// Pip-Boy 提示状態 (データモデル + 開閉/ページ状態)。
     /// 実データの供給と開閉の配線は `crate::pipboy_wiring`、
     /// 描画は `crate::pipboy_render` が担う。

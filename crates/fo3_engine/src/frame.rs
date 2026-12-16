@@ -23,6 +23,7 @@ use std::sync::Arc;
 
 use fo3_render::{GpuTexture, ImageSpaceState, NifCache, OrbitCamera, PlacedPointLight, RenderContext};
 
+use crate::hud_state::HudNotificationQueue;
 use crate::materialize::MaterializationState;
 use crate::player::PlayerInput;
 use crate::renderer_backend::RendererBackend;
@@ -90,6 +91,11 @@ pub struct FrameSeams<'a> {
     /// (`GameSession`) にあり、中核はフレーム更新の中で保持データの
     /// 取り込み・除去と実体化の照合に使う。
     pub materialization: &'a mut MaterializationState,
+    /// HUD コーナー通知の受け渡しキュー (S-HUD-1 (a))。所有は
+    /// 提示側 (`GameSession`) にあり、中核はフレーム更新の中で
+    /// クエスト通知を投入する。提示側は描画時に取り出して
+    /// Messages 分岐へ供給する。
+    pub hud_notifications: &'a mut HudNotificationQueue,
 }
 
 /// 中核のプレイヤーカメラからオービットカメラ (レンダリング Uniform

@@ -125,6 +125,7 @@ impl GameSession {
             camera: &mut self.camera,
             unbind_ui: &mut unbind,
             materialization: &mut self.materialization,
+            hud_notifications: &mut self.hud_notifications,
         };
         self.game.update(&input, &mut seams);
 

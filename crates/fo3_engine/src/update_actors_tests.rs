@@ -187,6 +187,7 @@ fn cg00_birth_camera_advances_once_per_frame_and_eye_z_is_continuous() {
     let mut eye_zs = Vec::new();
     for _ in 0..frames {
         let mut mat_state = crate::materialize::MaterializationState::default();
+        let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -201,6 +202,7 @@ fn cg00_birth_camera_advances_once_per_frame_and_eye_z_is_continuous() {
             camera: &mut orbit,
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
+            hud_notifications: &mut hud_notifs,
         };
         game.update_actors(DT, &input, &mut seams);
         player_times.push(
@@ -429,6 +431,7 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
     let mut arms_time_at_10: Option<f32> = None;
     for f in 0..frames {
         let mut mat_state = crate::materialize::MaterializationState::default();
+        let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -443,6 +446,7 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
             camera: &mut orbit,
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
+            hud_notifications: &mut hud_notifs,
         };
         game.update_actors(DT, &input, &mut seams);
         let eye = game.player.player_camera.current_eye;
@@ -498,6 +502,7 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
     for _ in 0..3 {
         orbit.override_eye = None;
         let mut mat_state = crate::materialize::MaterializationState::default();
+        let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -512,6 +517,7 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
             camera: &mut orbit,
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
+            hud_notifications: &mut hud_notifs,
         };
         game.update_actors(DT, &input, &mut seams);
         assert!(

@@ -384,6 +384,7 @@ impl GameSession {
             },
             materialization: fo3_engine::materialize::MaterializationState::default(),
             message_timer: fo3_engine::message_timer::MessageTimer::default(),
+            hud_notifications: fo3_engine::hud_state::HudNotificationQueue::default(),
             pipboy: crate::pipboy::PipBoyState::new(),
             show_collision: false,
             enable_fog,

@@ -149,6 +149,7 @@ fn cg01_toddler_segment_rebuilds_player_model() {
     };
     {
         let mut mat_state = crate::materialize::MaterializationState::default();
+        let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -163,6 +164,7 @@ fn cg01_toddler_segment_rebuilds_player_model() {
             camera: &mut orbit,
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
+            hud_notifications: &mut hud_notifs,
         };
         game.update_actors(1.0 / 60.0, &input, &mut seams);
     }

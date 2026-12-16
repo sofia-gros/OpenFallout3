@@ -264,9 +264,17 @@ impl GameSession {
             subs.sort();
             let subtitle_texts: Vec<String> =
                 subs.into_iter().map(|(_, t)| t).collect();
+            // コーナー通知は中核が継ぎ目経由で積んだキューから
+            // 表示順に取り出し、体力 / AP は VM の AV ストアから
+            // 実値を読む (いずれも S-HUD-1 の配線)。
+            let new_notifications = self.hud_notifications.drain_new();
+            let vitals = fo3_engine::hud_state::player_vitals(&self.game);
             let frame = crate::hud_presenter::HudFrame {
                 crosshair_visible: crosshair,
                 subtitles: &subtitle_texts,
+                new_notifications: &new_notifications,
+                vitals,
+                interact_focused: self.game.focused_interactable.is_some(),
             };
             let presenter = self
                 .hud_presenter

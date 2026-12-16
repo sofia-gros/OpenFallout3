@@ -392,10 +392,9 @@ impl GameState {
             }
         }
 
-        // クエスト通知の出力
-        for notif in self.vm.quest_manager.notifications.drain(..) {
-            println!("[HUD通知] {}", notif);
-        }
+        // クエスト通知: ログに残しつつ、殻の HUD (Messages 分岐)
+        // へ渡るキューへ表示順のまま移す (S-HUD-1 (a))。
+        self.collect_hud_notifications(seams.hud_notifications);
 
         // プレイヤー正面の視線レイキャスト & オブジェクト検知
         // 参照元: Gamebryo 2.6 NiPick, FO3 実機インタラクト判定 (GMST fActivatePickLength = 180.0)
