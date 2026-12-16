@@ -236,11 +236,15 @@ impl GameSession {
             ui_batch.clear();
         }
 
-        // HUD (hud_main_menu.xml) のタイル提示: クロスヘア + 字幕。
-        // クロスヘアの表示可否は正典ルール (hud::crosshair_visible) に従う:
-        // 探索モード かつ モーダルメニュー無し かつ プレイヤー移動が
-        // 有効な通常プレイ中のみ。CG00 出生シーン (操作無効・Looking のみ)
-        // では原典同様に表示されない。描画機構はタイル提示器が持つ。
+        // HUD (hud_main_menu.xml) のタイル提示: クロスヘア + 字幕 +
+        // コーナー通知 + 体力/AP メーター。表示可否は分岐ごとの正典
+        // ルールに従う: クロスヘアとメーター/通知は
+        // hud::crosshair_visible / hud::hud_chrome_visible
+        // (探索モード かつ モーダルメニュー無し かつ プレイヤー移動が
+        // 有効な通常プレイ中のみ。CG00 出生シーン (操作無効・
+        // Looking のみ) では原典同様に表示されない)、字幕は
+        // hud::hud_subtitles_visible (操作可否には従わず、出生
+        // シーンでも出る)。描画機構はタイル提示器が持つ。
         // 字幕は台詞本文のみで話者名の接頭辞は付けない (原典実機の
         // 出生シーン字幕で確認。話者名は dialog_menu.xml 側の提示物)。
         // 字幕の並びは FormID 順で決定的にする (S-HUD-3 の一部是正:
@@ -248,11 +252,33 @@ impl GameSession {
         {
             let screen_w = self.size.width as f32;
             let screen_h = self.size.height as f32;
+            // HUD 各分岐の表示可否は正典ルール (hud モジュール) で決める。
+            // HUDMainMenu はルートごと出し分ける単一メニューであり、
+            // ムービー再生中は原典でも映像のみが画面を占めるため、
+            // クロスヘア規則にもムービー条件を重ねる。
+            let exploring = matches!(self.mode, PlayMode::Exploring);
+            let menu_open = self.game.open_menu_type().is_some();
+            let movement = self.game.vm.player_controls.movement;
+            let full_fade = self.game.screen_fade_alpha >= 0.99;
+            let movie_playing = self.bink_video_bind_group.is_some();
             let crosshair = crate::hud::crosshair_visible(
-                matches!(self.mode, PlayMode::Exploring),
-                self.game.open_menu_type().is_some(),
-                self.game.vm.player_controls.movement,
-                self.game.screen_fade_alpha >= 0.99,
+                exploring,
+                menu_open,
+                movement,
+                full_fade,
+            ) && !movie_playing;
+            let chrome_visible = crate::hud::hud_chrome_visible(
+                exploring,
+                menu_open,
+                movement,
+                full_fade,
+                movie_playing,
+            );
+            let subtitles_visible = crate::hud::hud_subtitles_visible(
+                exploring,
+                menu_open,
+                full_fade,
+                movie_playing,
             );
             let mut subs: Vec<(u32, String)> = self
                 .game
@@ -271,6 +297,9 @@ impl GameSession {
             let vitals = fo3_engine::hud_state::player_vitals(&self.game);
             let frame = crate::hud_presenter::HudFrame {
                 crosshair_visible: crosshair,
+                subtitles_visible,
+                notifications_visible: chrome_visible,
+                meters_visible: chrome_visible,
                 subtitles: &subtitle_texts,
                 new_notifications: &new_notifications,
                 vitals,
@@ -286,9 +315,11 @@ impl GameSession {
                 screen_w,
                 screen_h,
             );
-            if !hud_handled {
+            if !hud_handled && subtitles_visible {
                 // フォールバック: 従来の手描き字幕のみ
                 // (クロスヘアの手描きはタイル提示への移行で廃止)。
+                // タイル提示と同じ字幕規則 (hud::hud_subtitles_visible)
+                // に従い、隠れる場面では手描きも出さない。
                 let mut y_offset = screen_h - 100.0;
                 for text in &subtitle_texts {
                     ui_batch.add_text(
@@ -416,7 +447,7 @@ impl GameSession {
             fo3_engine::chargen_menu::ChargenMode::NameInput { name } => Some(name.clone()),
             _ => None,
         };
-        let tile_handled = match &name_input {
+        let mut tile_handled = match &name_input {
             Some(name) => {
                 let presenter = self
                     .textedit_presenter
@@ -430,6 +461,36 @@ impl GameSession {
                 false
             }
         };
+        // CharGenMenu の SPECIAL / タグページは出荷 XML
+        // (char_gen_menu.xml) のタイル提示を先行させる。
+        // 読み込み失敗時のみ従来の手描き提示へフォールバックする。
+        // SPECIAL ブックと RaceSex は XML に見開き / 画面の
+        // レイアウトが無いため対象外 (シーム S-GUI-18 / S-GUI-4 (d))。
+        if !tile_handled {
+            let page = match &self.game.chargen_menu.mode {
+                fo3_engine::chargen_menu::ChargenMode::CharGenSpecial(d) => {
+                    Some(crate::chargen_presenter::CharGenPage::Special(d))
+                }
+                fo3_engine::chargen_menu::ChargenMode::CharGenTags(t) => {
+                    Some(crate::chargen_presenter::CharGenPage::Tags(t))
+                }
+                _ => None,
+            };
+            if let Some(page) = page {
+                let presenter = self
+                    .chargen_presenter
+                    .get_or_insert_with(crate::chargen_presenter::CharGenPresenter::new);
+                tile_handled = presenter.render(
+                    page,
+                    &self.game.vm,
+                    &self.game.master_context,
+                    &mut ui_batch,
+                    &mut self.game.vfs,
+                    screen_w,
+                    screen_h,
+                );
+            }
+        }
         if !tile_handled {
             crate::chargen_menu::render_chargen_menu(
                 &self.game.chargen_menu,

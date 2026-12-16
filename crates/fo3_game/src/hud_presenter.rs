@@ -24,6 +24,10 @@
 //! - 体力 / AP メーター: [`crate::hud_meters`] が HitPoints /
 //!   ActionPoints 分岐へ実体化し、AV ストアの実値
 //!   (`fo3_engine::hud_state::player_vitals`) で幅を駆動する。
+//! - 表示可否: 各分岐の出し分けは呼び出し側が正典ルール
+//!   (`crate::hud::hud_chrome_visible` / `hud_subtitles_visible`)
+//!   で決めて HudFrame へ渡す。本提示器は機構のみを持ち、隠れる
+//!   フレームでは対象分岐の実体を全て visible=0 にする。
 //!
 //! 配置のシーム (S-GUI-16): 分岐の画面位置は原典ではコードが
 //! 決める (XML の分岐 rect に x/y が無い)。ReticleCenter は
@@ -43,8 +47,12 @@ use fo3_render::menu_tile::Value;
 use fo3_render::TextBatch;
 use fo3_vfs::VfsManager;
 
+mod messages;
+
 use crate::hud_message_state::HudMessageDisplay;
-use crate::hud_meters::{drive_meter, instantiate_meter, MeterInstances, METER_MARGIN_X, METER_MARGIN_Y};
+use crate::hud_meters::{
+    drive_meter, hide_meter, instantiate_meter, MeterInstances, METER_MARGIN_X, METER_MARGIN_Y,
+};
 use crate::tile_assets::{eval_env, load_tile_assets, TileAssets};
 
 /// Subtitles 分岐の下端マージン (S-GUI-16)。
@@ -57,6 +65,16 @@ const MESSAGES_MARGIN_Y: f32 = 24.0;
 pub struct HudFrame<'a> {
     /// クロスヘア表示可否 (hud::crosshair_visible の結果)。
     pub crosshair_visible: bool,
+    /// 字幕分岐の表示可否 (hud::hud_subtitles_visible の結果)。
+    /// false の間は字幕実体を全て隠す (状態自体は呼び出し側が保持)。
+    pub subtitles_visible: bool,
+    /// コーナー通知 (Messages 分岐) の表示可否
+    /// (hud::hud_chrome_visible の結果)。false の間も通知の取り込みと
+    /// 経過は進めるが、描画はしない。
+    pub notifications_visible: bool,
+    /// 体力 / AP メーター分岐の表示可否
+    /// (hud::hud_chrome_visible の結果)。
+    pub meters_visible: bool,
     /// アクティブな字幕の本文 (呼び出し側で決定的順序に整列済み)。
     pub subtitles: &'a [String],
     /// このフレームで中核から届いたコーナー通知 (表示順)。
@@ -93,6 +111,9 @@ pub struct HudPresenter {
     hp_instances: Option<MeterInstances>,
     /// ActionPoints 側の実体 (同上)。
     ap_instances: Option<MeterInstances>,
+    /// 直近の描画リストのタイル名列。検証・診断用
+    /// (active_messages / reticle_filename と同じ位置付け)。
+    last_draw_tiles: Vec<String>,
 }
 
 impl Default for HudPresenter {
@@ -117,6 +138,7 @@ impl HudPresenter {
             message_icon_instance: None,
             hp_instances: None,
             ap_instances: None,
+            last_draw_tiles: Vec::new(),
         }
     }
 
@@ -128,6 +150,11 @@ impl HudPresenter {
     /// 現在レティクルへ供給している画像パス (user0 / user1 の選択結果)。
     pub fn reticle_filename(&self) -> &str {
         &self.reticle_filename
+    }
+
+    /// 直近の描画リストに含まれたタイル名列。検証・診断用。
+    pub fn last_draw_tiles(&self) -> &[String] {
+        &self.last_draw_tiles
     }
 
     fn load(&mut self, vfs: &mut VfsManager) -> bool {
@@ -285,12 +312,19 @@ impl HudPresenter {
         }
 
         // 字幕実体: 分岐 (画面下部中央) + 中央アンカー + 行積み。
+        // 分岐が隠れるフレーム (hud::hud_subtitles_visible が false)
+        // では実体を全て隠す。字幕の状態自体は呼び出し側が保持する。
+        let shown_subtitles: &[String] = if frame.subtitles_visible {
+            frame.subtitles
+        } else {
+            &[]
+        };
         let sub_x = (screen_w - sub_w) / 2.0;
         let sub_y = screen_h - sub_h - SUBTITLE_BOTTOM_MARGIN;
         let font7_size = fonts.get(7).map(|f| f.size).unwrap_or(0.0);
         let mut y_acc = 0.0f32;
         for (i, &inst) in self.subtitle_instances.iter().enumerate() {
-            if let Some(text) = frame.subtitles.get(i) {
+            if let Some(text) = shown_subtitles.get(i) {
                 let h = fonts
                     .get(7)
                     .map(|f| f.layout(text, 0.0).height)
@@ -305,76 +339,44 @@ impl HudPresenter {
             }
         }
 
-        // コーナー通知: Messages 分岐 (locus) へ分岐原点を供給し、
-        // 実体は相対座標で積む。表示上限は分岐高さ / 行高から決める。
-        let msg_branch_h = menu.tile_trait_num(&env, "Messages", "height").unwrap_or(0.0);
-        let line_pitch = if font7_size > 0.0 { font7_size } else { 1.0 };
-        let capacity = ((msg_branch_h / line_pitch).floor() as usize).max(1);
-        self.display.trim_to_newest(capacity);
-        menu.set_dynamic("Messages", "x", Value::Num(MESSAGES_MARGIN_X));
-        menu.set_dynamic("Messages", "y", Value::Num(MESSAGES_MARGIN_Y));
-        let fade = self.display.fade_secs;
-        let mut max_alpha = 0.0f32;
-        let mut y_acc = 0.0f32;
-        for (i, &inst) in self.message_text_instances.iter().enumerate() {
-            if let Some(msg) = self.display.active().get(i) {
-                let alpha = msg.alpha(fade);
-                max_alpha = max_alpha.max(alpha);
-                let h = fonts
-                    .get(7)
-                    .map(|f| f.layout(&msg.text, 0.0).height)
-                    .unwrap_or(font7_size);
-                menu.set_dynamic_at(inst, "string", Value::Text(msg.text.clone()));
-                menu.set_dynamic_at(inst, "y", Value::Num(y_acc));
-                menu.set_dynamic_at(inst, "alpha", Value::Num(alpha * 255.0));
-                menu.set_dynamic_at(inst, "visible", Value::Num(1.0));
-                y_acc += h;
-            } else {
-                menu.set_dynamic_at(inst, "visible", Value::Num(0.0));
-            }
-        }
-        if let Some(bracket) = self.message_bracket_instance {
-            menu.set_dynamic_at(bracket, "alpha", Value::Num(max_alpha * 255.0));
-            let bvis = if max_alpha > 0.0 { 1.0 } else { 0.0 };
-            menu.set_dynamic_at(bracket, "visible", Value::Num(bvis));
-        }
-        if let Some(icon) = self.message_icon_instance {
-            // アイコンは供給元のある最新の通知に追随する
-            // (現行の生産者はアイコンを持たないため通常は出ない)。
-            let icon_msg = self
-                .display
-                .active()
-                .iter()
-                .rev()
-                .find(|m| m.icon.is_some());
-            match icon_msg {
-                Some(msg) => {
-                    let path = msg.icon.clone().expect("icon");
-                    menu.set_dynamic_at(icon, "filename", Value::Text(path));
-                    let ialpha = msg.alpha(fade) * 255.0;
-                    menu.set_dynamic_at(icon, "alpha", Value::Num(ialpha));
-                    menu.set_dynamic_at(icon, "visible", Value::Num(1.0));
-                }
-                None => {
-                    menu.set_dynamic_at(icon, "visible", Value::Num(0.0));
-                }
-            }
-        }
+        // コーナー通知 (Messages 分岐) の駆動は messages サブモジュール。
+        messages::drive_messages(
+            &mut self.display,
+            &self.message_text_instances,
+            self.message_bracket_instance,
+            self.message_icon_instance,
+            menu,
+            &env,
+            fonts,
+            font7_size,
+            frame.notifications_visible,
+        );
 
         // 体力 / AP メーター: 分岐を左右の下隅へ置き、帯の幅を
         // 実値の割合で駆動する (幅の規則は template_meter の
-        // _TotalWidth が根拠)。
+        // _TotalWidth が根拠)。分岐が隠れるフレーム
+        // (hud::hud_chrome_visible が false) では実体を明示的に
+        // 隠す —— テンプレートに visible 既定が無いため、駆動を
+        // 止めるだけでは既定位置に描かれてしまう。
         if let Some(m) = &self.hp_instances {
-            let bw = menu.tile_trait_num(&env, "HitPoints", "width").unwrap_or(0.0);
-            let bh = menu.tile_trait_num(&env, "HitPoints", "height").unwrap_or(0.0);
-            let origin = (METER_MARGIN_X, screen_h - bh - METER_MARGIN_Y);
-            drive_meter(menu, &env, m, origin, bw, bh, frame.vitals.hp_fraction());
+            if frame.meters_visible {
+                let bw = menu.tile_trait_num(&env, "HitPoints", "width").unwrap_or(0.0);
+                let bh = menu.tile_trait_num(&env, "HitPoints", "height").unwrap_or(0.0);
+                let origin = (METER_MARGIN_X, screen_h - bh - METER_MARGIN_Y);
+                drive_meter(menu, &env, m, origin, bw, bh, frame.vitals.hp_fraction());
+            } else {
+                hide_meter(menu, m);
+            }
         }
         if let Some(m) = &self.ap_instances {
-            let bw = menu.tile_trait_num(&env, "ActionPoints", "width").unwrap_or(0.0);
-            let bh = menu.tile_trait_num(&env, "ActionPoints", "height").unwrap_or(0.0);
-            let origin = (screen_w - bw - METER_MARGIN_X, screen_h - bh - METER_MARGIN_Y);
-            drive_meter(menu, &env, m, origin, bw, bh, frame.vitals.ap_fraction());
+            if frame.meters_visible {
+                let bw = menu.tile_trait_num(&env, "ActionPoints", "width").unwrap_or(0.0);
+                let bh = menu.tile_trait_num(&env, "ActionPoints", "height").unwrap_or(0.0);
+                let origin = (screen_w - bw - METER_MARGIN_X, screen_h - bh - METER_MARGIN_Y);
+                drive_meter(menu, &env, m, origin, bw, bh, frame.vitals.ap_fraction());
+            } else {
+                hide_meter(menu, m);
+            }
         }
 
         // メニューフェード (root の menufade 0.25、端点のみ S-GUI-12)。
@@ -385,6 +387,13 @@ impl HudPresenter {
             1.0
         };
         let items = menu.draw(&env, atlas.as_ref(), fade);
+        self.last_draw_tiles = items
+            .iter()
+            .map(|item| match item {
+                fo3_render::menu_tile::DrawItem::Image { tile, .. } => tile.clone(),
+                fo3_render::menu_tile::DrawItem::Text { tile, .. } => tile.clone(),
+            })
+            .collect();
         fo3_render::menu_tile::emit_batch(&items, batch);
         true
     }

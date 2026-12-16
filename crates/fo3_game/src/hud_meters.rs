@@ -75,6 +75,11 @@ pub fn drive_meter(
             ev.trait_num(m.bracket, "height"),
         )
     };
+    // テンプレートは visible 既定値を持たない (出れば描かれる定義)
+    // ため、表示は提示器が毎フレーム明示する。隠す側は hide_meter。
+    menu.set_dynamic_at(m.bracket, "visible", Value::Num(1.0));
+    menu.set_dynamic_at(m.background, "visible", Value::Num(1.0));
+    menu.set_dynamic_at(m.meter, "visible", Value::Num(1.0));
     let band_y = origin.1 + branch_h - bg_h - METER_BOTTOM_PAD;
     // ブラケット: HP は左下隅、AP は右下隅へ (分岐原点の x で判別)。
     let bracket_x = if origin.0 < branch_w {
@@ -91,4 +96,14 @@ pub fn drive_meter(
     menu.set_dynamic_at(m.meter, "x", Value::Num(origin.0 + bg_x));
     menu.set_dynamic_at(m.meter, "y", Value::Num(band_y));
     menu.set_dynamic_at(m.meter, "width", Value::Num(total_w * fraction));
+}
+
+/// メーター 1 分岐分を隠す。表示可否の規則は
+/// `crate::hud::hud_chrome_visible` が決め、本関数は機構のみ。
+/// テンプレートに visible 既定が無いため、駆動を止めるだけでは
+/// 既定位置に描かれてしまう —— 明示的に visible=0 を供給する。
+pub fn hide_meter(menu: &mut TileMenu, m: &MeterInstances) {
+    menu.set_dynamic_at(m.bracket, "visible", Value::Num(0.0));
+    menu.set_dynamic_at(m.background, "visible", Value::Num(0.0));
+    menu.set_dynamic_at(m.meter, "visible", Value::Num(0.0));
 }

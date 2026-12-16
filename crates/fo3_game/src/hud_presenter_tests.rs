@@ -53,6 +53,9 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
     // 対象を捉えたフレーム: 通知が取り込まれ、レティクルは filled。
     let frame = HudFrame {
         crosshair_visible: true,
+        subtitles_visible: true,
+        notifications_visible: true,
+        meters_visible: true,
         subtitles: &[],
         new_notifications: &[notif],
         vitals: vitals(),
@@ -75,6 +78,9 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
     // 対象が外れたフレーム: レティクルは user0 へ戻る。
     let frame = HudFrame {
         crosshair_visible: true,
+        subtitles_visible: true,
+        notifications_visible: true,
+        meters_visible: true,
         subtitles: &[],
         new_notifications: &[],
         vitals: vitals(),
@@ -88,5 +94,118 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
                 .ends_with("glow_crosshair_filled.dds"),
         "対象なしでは user0: {}",
         presenter.reticle_filename()
+    );
+}
+
+/// 分岐の出し分け (HUD ゲート) の実データ検証。
+///
+/// 自由ゲームプレイ相当のフレームではメーター分岐
+/// (left_bracket / right_bracket / meter / MeterBackground) と
+/// 通知分岐 (message_bracket / justify_left_text) が描画リストへ
+/// 入り、メニュー表示中・キャラメイク中・操作無効中に相当する
+/// ゲート条件 (呼び出し側が hud::hud_chrome_visible 等で算出) では
+/// どちらも描画リストへ入らないことを固定する。字幕はゲートが
+/// 開いている間だけ justify_center_text が出る。
+#[test]
+fn presenter_gates_meters_notifications_and_subtitles() {
+    let Some(mut vfs) = load_vfs() else { return };
+    let mut presenter = HudPresenter::new();
+    let notif = HudNotification {
+        text: "[Quest Started] Gating Quest".to_string(),
+        icon: None,
+        enqueued_frame: 1,
+    };
+    let subtitle = vec!["A line of dialogue.".to_string()];
+
+    // 自由ゲームプレイ: 全分岐が描画リストへ入る。
+    let mut batch = TextBatch::default();
+    let frame = HudFrame {
+        crosshair_visible: true,
+        subtitles_visible: true,
+        notifications_visible: true,
+        meters_visible: true,
+        subtitles: &subtitle,
+        new_notifications: &[notif],
+        vitals: vitals(),
+        interact_focused: false,
+    };
+    assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
+    let tiles = presenter.last_draw_tiles();
+    // 通知のブラケットは取り込み直後のフレームではフェードイン前
+    // (alpha 0) で出ないため、通知の項目としては本文
+    // (justify_left_text) で判定する。
+    for expected in [
+        "left_bracket",
+        "right_bracket",
+        "meter",
+        "MeterBackground",
+        "justify_left_text",
+        "justify_center_text",
+        "reticle_center",
+    ] {
+        assert!(
+            tiles.iter().any(|t| t == expected),
+            "自由プレイでは {expected} が描かれる: {tiles:?}"
+        );
+    }
+
+    // ゲート閉 (メニュー表示中 / キャラメイク中 / 操作無効中):
+    // 通知は表示状態に残っていても描画リストへは入らない。
+    let mut batch = TextBatch::default();
+    let frame = HudFrame {
+        crosshair_visible: false,
+        subtitles_visible: false,
+        notifications_visible: false,
+        meters_visible: false,
+        subtitles: &subtitle,
+        new_notifications: &[],
+        vitals: vitals(),
+        interact_focused: false,
+    };
+    assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
+    assert!(
+        !presenter.active_messages().is_empty(),
+        "通知の状態自体は保持される (隠すのは描画だけ)"
+    );
+    let tiles = presenter.last_draw_tiles();
+    for forbidden in [
+        "left_bracket",
+        "right_bracket",
+        "meter",
+        "MeterBackground",
+        "message_bracket",
+        "message_icon",
+        "justify_left_text",
+        "justify_center_text",
+        "reticle_center",
+    ] {
+        assert!(
+            !tiles.iter().any(|t| t == forbidden),
+            "ゲート閉では {forbidden} は描かれない: {tiles:?}"
+        );
+    }
+
+    // 出生シーン相当の非対称: 字幕だけ開くフレームでは字幕は出て、
+    // メーター/通知は出ない。
+    let mut batch = TextBatch::default();
+    let frame = HudFrame {
+        crosshair_visible: false,
+        subtitles_visible: true,
+        notifications_visible: false,
+        meters_visible: false,
+        subtitles: &subtitle,
+        new_notifications: &[],
+        vitals: vitals(),
+        interact_focused: false,
+    };
+    assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
+    let tiles = presenter.last_draw_tiles();
+    assert!(
+        tiles.iter().any(|t| t == "justify_center_text"),
+        "字幕ゲートが開けば字幕は描かれる: {tiles:?}"
+    );
+    assert!(
+        !tiles.iter().any(|t| t == "meter" || t == "message_bracket"),
+        "メーター/通知は閉じたまま: {tiles:?}"
     );
 }

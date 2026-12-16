@@ -47,9 +47,103 @@ pub fn crosshair_visible(
     exploring && !menu_open && movement_enabled && !screen_faded
 }
 
+/// HUD の装飾分岐（体力 / AP メーターとコーナー通知）の表示可否を決める
+/// 正典ルール。クロスヘアと同じ「通常のゲームプレイ中」条件で判定する。
+///
+/// 根拠:
+/// - 出荷 `menus\main\hud_main_menu.xml`: HUDMainMenu はルート
+///   `<visible>&false;</visible>` の単一メニューで、HitPoints /
+///   ActionPoints / Messages の各分岐はルートに従う子である。
+///   `_CrosshairVisible` のような分岐固有の表示 trait はクロスヘアと
+///   スニーク (`_SneakVisible`) にしか無く、メーターと通知には無い
+///   —— つまりエンジン側コードがルートごと出し分ける対象であり、
+///   分岐単独で残ることはない。
+/// - テンプレート側も裏付ける: `menus\prefabs\hudtemplates.xml` の
+///   template_meter / template_left_bracket / template_right_bracket は
+///   `<visible>&false;</visible>` を持たず、実体化されれば描かれる
+///   定義である。表示可否は実体化側（= 本ルールの適用側）が握る。
+/// - 別メニューが開いている間は HUD ごと隠れる（HUD 忠実度レポート
+///   §1 の確立済み規則）。会話・ターミナル等の全画面メニュー中
+///   （本シェルの非探索モード）も同様。
+/// - 操作無効の演出区間では出ない: 出生シーンでは字幕は出るが
+///   メーター類は出ない（オーナー提供の原典スクリーンショット）。
+///   字幕との非対称は [`hud_subtitles_visible`] 側に分離した。
+/// - ムービー再生中は映像のみが画面を占める（原典のイントロ提示）。
+///   全画面フェード中はクロスヘア規則と同じ閾値で隠す。
+pub fn hud_chrome_visible(
+    exploring: bool,
+    menu_open: bool,
+    movement_enabled: bool,
+    screen_faded: bool,
+    movie_playing: bool,
+) -> bool {
+    exploring && !menu_open && movement_enabled && !screen_faded && !movie_playing
+}
+
+/// 字幕分岐の表示可否を決める正典ルール。
+///
+/// 根拠:
+/// - 字幕も HUDMainMenu の子分岐 (Subtitles rect) でありルートに
+///   従う: 別メニュー表示中・会話等の全画面メニュー中・ムービー中・
+///   全画面フェード中は出ない。会話中の台詞は会話メニュー側
+///   (`menus\dialog\dialog_menu.xml`) が提示するもので、HUD 字幕と
+///   二重に出ることはない。
+/// - 一方で操作可否には従わない: CG00 出生シーンは
+///   `DisablePlayerControls` で進行するが、原典実機では字幕が出る
+///   （HUD 忠実度レポート §2、オーナー提供の原典スクリーンショット
+///   で確認）。メーター類との非対称がここにある。
+pub fn hud_subtitles_visible(
+    exploring: bool,
+    menu_open: bool,
+    screen_faded: bool,
+    movie_playing: bool,
+) -> bool {
+    exploring && !menu_open && !screen_faded && !movie_playing
+}
+
 #[cfg(test)]
 mod tests {
-    use super::crosshair_visible;
+    use super::{crosshair_visible, hud_chrome_visible, hud_subtitles_visible};
+
+    /// 自由探索（全操作有効・メニュー無し・ムービー無し）では
+    /// メーター/通知も字幕も出る。
+    #[test]
+    fn chrome_and_subtitles_show_in_free_gameplay() {
+        assert!(hud_chrome_visible(true, false, true, false, false));
+        assert!(hud_subtitles_visible(true, false, false, false));
+    }
+
+    /// モーダルメニュー（キャラメイク含む MenuMode）表示中は
+    /// HUD ごと隠れる: メーター/通知も字幕も出ない。
+    #[test]
+    fn chrome_and_subtitles_hidden_with_menu_open() {
+        assert!(!hud_chrome_visible(true, true, true, false, false));
+        assert!(!hud_subtitles_visible(true, true, false, false));
+    }
+
+    /// 出生シーン相当（操作無効・メニュー無し）: メーター/通知は
+    /// 出ないが、字幕は出る（原典実機の非対称）。
+    #[test]
+    fn chrome_hidden_but_subtitles_shown_when_controls_disabled() {
+        assert!(!hud_chrome_visible(true, false, false, false, false));
+        assert!(hud_subtitles_visible(true, false, false, false));
+    }
+
+    /// 会話・ターミナル等の非探索モードではどちらも出ない。
+    #[test]
+    fn chrome_and_subtitles_hidden_outside_exploring() {
+        assert!(!hud_chrome_visible(false, false, true, false, false));
+        assert!(!hud_subtitles_visible(false, false, false, false));
+    }
+
+    /// 全画面フェード中・ムービー中はどちらも出ない。
+    #[test]
+    fn chrome_and_subtitles_hidden_during_fade_and_movie() {
+        assert!(!hud_chrome_visible(true, false, true, true, false));
+        assert!(!hud_chrome_visible(true, false, true, false, true));
+        assert!(!hud_subtitles_visible(true, false, true, false));
+        assert!(!hud_subtitles_visible(true, false, false, true));
+    }
 
     /// 通常の自由探索（全操作有効・メニュー無し）では表示する。
     #[test]
