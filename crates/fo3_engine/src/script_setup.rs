@@ -8,11 +8,48 @@
 //!
 //! 参照元: Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp`
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use fo3_esm::FormId;
 
 use crate::GameState;
+
+/// 配置の有効状態の静的評価。ローダー (loader/cell.rs の D-A4) と
+/// 同じ規則: XESP (有効化親) を持つ配置は親の状態に従い (XESP
+/// フラグ 0x01 で反転)、親が走査範囲に無い場合は有効として扱う。
+/// XESP を持たない配置はレコードフラグ 0x800 (初期無効) で判定する。
+/// スクリプト登録側は「無効でも存在する」配置を扱うため、描画・
+/// 衝突の除外判定 (ローダー) とは別に初期無効の種付けに使う。
+pub fn refr_enabled_static(
+    form_id: u32,
+    index: &HashMap<u32, &fo3_esm::RefrRecord>,
+    cache: &mut HashMap<u32, bool>,
+    depth: u32,
+) -> bool {
+    if let Some(&enabled) = cache.get(&form_id) {
+        return enabled;
+    }
+    let Some(refr) = index.get(&form_id) else {
+        return true;
+    };
+    let enabled = if let Some(xesp) = refr.enable_parent {
+        if depth >= 16 {
+            true
+        } else {
+            let parent_enabled = refr_enabled_static(xesp.parent.0, index, cache, depth + 1);
+            if xesp.flags & 0x01 != 0 {
+                !parent_enabled
+            } else {
+                parent_enabled
+            }
+        }
+    } else {
+        !refr.initially_disabled()
+    };
+    cache.insert(form_id, enabled);
+    enabled
+}
 
 impl GameState {
     /// セル内の配置オブジェクトにアタッチされたスクリプトを抽出し、イベントディスパッチャーへ登録する。
@@ -53,7 +90,15 @@ impl GameState {
         let esm_path = Path::new(&self.data_dir).join("Fallout3.esm");
         if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
             if let Ok(Some(cells)) = reader.find_cell_and_neighbors(cell_edid, 0) {
-                for (_, refrs, _) in cells {
+                // 有効状態の静的評価用インデックス (ローダー D-A4 と同じ
+                // 規則: レコードフラグ 0x800 と XESP 親チェーン)。
+                let refr_index: std::collections::HashMap<u32, &fo3_esm::RefrRecord> = cells
+                    .iter()
+                    .flat_map(|(_, refrs, _)| refrs.iter().map(|r| (r.form_id.0, r)))
+                    .collect();
+                let mut enable_cache: std::collections::HashMap<u32, bool> =
+                    std::collections::HashMap::new();
+                for (_, refrs, _) in &cells {
                     for refr in refrs {
                         if !refr.edid.is_empty() {
                             self.vm
@@ -63,9 +108,53 @@ impl GameState {
                                 .edid_map
                                 .insert(refr.edid.clone(), refr.form_id);
                         }
+                        // 全配置をベース解決表へ登録する。有効な配置だけを
+                        // 登録すると、初期無効の配置は Enable された後も
+                        // Say の話者解決 (声種・GetIsID) で引けなくなる。
+                        self.vm.refr_base_map.insert(refr.form_id, refr.base_object);
                         if let Some(scpt_id) = refr.script {
                             self.dispatcher.attach_script(refr.form_id, scpt_id);
                             self.vm.attached_scripts.insert(refr.form_id, scpt_id);
+                        } else {
+                            // 配置自身の SCRI が無い場合はベース側スクリプトを
+                            // 有効状態によらずアタッチする。原典では配置の
+                            // スクリプトはレコードとして存在し、初期無効でも
+                            // Enable された瞬間から GameMode が走る (実測:
+                            // CG01DadREF 0x0002EA4D はフラグ 0xC00 = 初期無効、
+                            // ベース NPC の CG01DadSCRIPT が doTalk を読む。
+                            // ステージ 5 が enable → set doTalk の順で書く
+                            // 設計はこの意味論が前提)。本番ローダは無効な配置を
+                            // interactables / シーンから除外するため、従来の
+                            // 2 / 3 節の経路では彼のアタッチが永遠に起きず、
+                            // CG01 が停止した (2026-12-16 実機実測)。
+                            // 無効の間の実行抑止はディスパッチャ側の
+                            // disabled_objects ゲートが担う。
+                            let base_script = self
+                                .master_context
+                                .npc_map
+                                .get(&refr.base_object)
+                                .and_then(|npc| npc.script)
+                                .or_else(|| {
+                                    self.master_context
+                                        .model_map
+                                        .get(&refr.base_object)
+                                        .and_then(|m| m.script)
+                                });
+                            if let Some(script_id) = base_script {
+                                self.dispatcher.attach_script(refr.form_id, script_id);
+                                self.vm.attached_scripts.insert(refr.form_id, script_id);
+                            }
+                        }
+                        // 初期無効状態を VM へ種付けする。disabled_objects は
+                        // Enable / Disable の各実行経路が維持するが、レコード
+                        // 由来の初期値はこれまで誰も入れていなかった。
+                        if !refr_enabled_static(
+                            refr.form_id.0,
+                            &refr_index,
+                            &mut enable_cache,
+                            0,
+                        ) {
+                            self.vm.disabled_objects.insert(refr.form_id);
                         }
                         // 錠データ (XLOC) を VM へ登録する (Step 13)。
                         // 原典では錠は参照のロックエクストラとして存在し、

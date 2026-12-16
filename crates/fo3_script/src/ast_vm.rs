@@ -38,7 +38,9 @@ impl ScriptVm {
                 for arg in args {
                     match arg {
                         Expr::Variable(v) => cmd = format!("{} {}", cmd, v),
-                        Expr::String(s) => cmd = format!("{} {}", cmd, s),
+                        // 文字列リテラルは引用符付きで再構成する
+                        // (Statement::Call 側と同じ理由: 字面の保持)。
+                        Expr::String(s) => cmd = format!("{} \"{}\"", cmd, s),
                         _ => {
                             let arg_val = self.eval_ast_expr(arg, self_id)?;
                             cmd = format!("{} {}", cmd, arg_val);
@@ -202,6 +204,16 @@ impl ScriptVm {
                     for arg in args {
                         if let Expr::Variable(v) = arg {
                             cmd_str = format!("{} {}", cmd_str, v);
+                        } else if let Expr::String(s) = arg {
+                            // 文字列リテラルは引用符付きで再構成する。
+                            // 数値評価すると "1 year later.bik" が 0.0 に化け、
+                            // 後段のコマンド解釈が壊れる (実測: CG01 ステージ 5 の
+                            // playBink がファイル名 "0" を開こうとした)。
+                            // 正典: ScriptFunction テーブル idx 276 playbink の
+                            // 第 1 引数は Str であり、SCDA 経路は文字列のまま
+                            // 受け取る (scda.rs idx 276)。テキスト経路も同じ
+                            // 字面を保たなければならない。
+                            cmd_str = format!("{} \"{}\"", cmd_str, s);
                         } else {
                             let arg_val = self.eval_ast_expr(arg, self_id)?;
                             cmd_str = format!("{} {}", cmd_str, arg_val);

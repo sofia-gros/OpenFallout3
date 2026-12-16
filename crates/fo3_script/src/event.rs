@@ -385,9 +385,20 @@ impl EventDispatcher {
 
                     // 1. 各アタッチインスタンスの GameMode ブロックを実行
                     //    (停止中 = 所属セルがアンロード済みのインスタンスは除く)
+                    //    無効状態の配置も除く: 原典では Disable された配置は
+                    //    処理対象から外れ、Enable されるまでスクリプトは
+                    //    走らない。初期無効はレコードフラグ 0x800 / XESP から
+                    //    登録時に種付けされ (fo3_engine の script_setup)、
+                    //    Enable / Disable の各実行経路が集合を維持する。
+                    //    実測の裏付け: CG01DadREF (初期無効) の CG01DadSCRIPT は
+                    //    ステージ 5 の enable の後に初めて doTalk を消費する
+                    //    設計であり、無効中に走ると会話が前倒しになる。
                     let instance_keys: Vec<FormId> = self.instances.keys().copied().collect();
                     for target in instance_keys {
                         if self.suspended.contains(&target) {
+                            continue;
+                        }
+                        if vm.disabled_objects.contains(&target) {
                             continue;
                         }
                         let Some(instance) = self.instances.get(&target) else {

@@ -128,6 +128,12 @@ impl GameState {
     /// 年齢状態リクエストと SetScale を適用し (状態のみ)、実効種族が
     /// 変わった場合は新しい実効種族を返す。
     fn apply_player_age_state(&mut self) -> Option<FormId> {
+        // アクター不在のフレームで要求を drain すると、年齢状態の変更が
+        // 無言で失われる (遷移時の状態消失と同型の欠陥)。アクターが
+        // 居ることを確認してから要求を取り出す。
+        if self.player.player_actor.is_none() {
+            return None;
+        }
         let requests: Vec<PlayerAgeRequest> = self.vm.player_age_requests.drain(..).collect();
         let scale_now = self
             .vm
