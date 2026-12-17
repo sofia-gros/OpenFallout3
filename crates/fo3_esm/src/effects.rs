@@ -37,8 +37,8 @@ use crate::actor_values::ActorValueSet;
 use crate::master::EsmMasterContext;
 use crate::records::{
     archetype_overrides_actor_value, AlchRecord, EffectItem, EnchantmentRecord,
-    MagicEffectRecord, ARCHETYPE_SCRIPT, ARCHETYPE_VALUE_MODIFIER, MGEF_FLAG_DETRIMENTAL,
-    MGEF_FLAG_HOSTILE, MGEF_FLAG_RECOVER,
+    MagicEffectRecord, ARCHETYPE_RESTORE_HEALTH, ARCHETYPE_SCRIPT, ARCHETYPE_VALUE_MODIFIER,
+    MGEF_FLAG_DETRIMENTAL, MGEF_FLAG_HOSTILE, MGEF_FLAG_RECOVER,
 };
 use crate::types::FormId;
 
@@ -124,8 +124,17 @@ pub struct EffectApplication {
     pub duration: u32,
 }
 
-/// 効果項目を分類する。値修正アーキタイプ以外 (スクリプト・専用
-/// アーキタイプ) と、作用先 AV が定まらない項目は None (= 継ぎ目)。
+/// 効果項目を分類する。値修正アーキタイプと体力回復専用
+/// アーキタイプ以外 (スクリプト・その他の専用アーキタイプ) と、
+/// 作用先 AV が定まらない項目は None (= 継ぎ目)。
+///
+/// 体力回復専用アーキタイプ (34) は、全出荷データで
+/// `RestoreHealthStimpak` の 1 件だけが使う専用ハンドラで、
+/// 作用先 AV を量だけ回復する (mgef.rs の実測注記参照)。
+/// 経路と符号は値修正と同じ実測規則 (Recover ビットで経路、
+/// フラグ相関で符号) に従う: 当該 MGEF のフラグ 0x70 は
+/// Recover を含まないためダメージ層へ送られ、符号は負
+/// (= ダメージ層の減少 = 回復) になる。
 ///
 /// スクリプト変数 AV (62..=71 = Variable01..10) を指す実在項目も
 /// 通常の AV と同じくプール適用する (実データに EFIT AV=71 が 10 件、
@@ -133,7 +142,9 @@ pub struct EffectApplication {
 /// 証拠は無いため、通常 AV として扱うのが実データに忠実)。
 pub fn classify(effect: &ResolvedEffect) -> Option<EffectApplication> {
     let data = effect.definition.data.as_ref()?;
-    if data.archetype != ARCHETYPE_VALUE_MODIFIER {
+    if data.archetype != ARCHETYPE_VALUE_MODIFIER
+        && data.archetype != ARCHETYPE_RESTORE_HEALTH
+    {
         return None;
     }
     let av = if effect.item.actor_value >= 0 {
@@ -416,6 +427,30 @@ mod tests {
             actor_value: av,
             conditions: Vec::new(),
         }
+    }
+
+    #[test]
+    fn restore_health_archetype_heals_damage_pool() {
+        // RestoreHealthStimpak 型: flags 0x70 (Recover なし)、
+        // アーキタイプ 34、AV 16 (Health)、即時。ダメージ層へ
+        // 負の量が入り、既存ダメージを回復する。
+        let def = mgef(0x70, ARCHETYPE_RESTORE_HEALTH, 16);
+        let it = item(30, 0, 16);
+        let eff = ResolvedEffect {
+            item: it,
+            definition: &def,
+        };
+        let app = classify(&eff).expect("archetype 34 must classify");
+        assert_eq!(app.layer, EffectLayer::DamagePool);
+        assert_eq!(app.signed_magnitude, -30);
+        assert_eq!(app.actor_value, 16);
+
+        let mut set = ActorValueSet::new();
+        set.set_base(16, 200.0);
+        set.damage.insert(16, 50.0);
+        let applied = apply_effects(&mut set, &[eff], |_| true);
+        assert_eq!(applied.unmodelled, 0);
+        assert_eq!(set.get(16), 180.0, "体力 150 → 180 (30 回復)");
     }
 
     #[test]

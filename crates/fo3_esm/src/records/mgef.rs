@@ -99,6 +99,10 @@ pub const MGEF_FLAG_DETRIMENTAL: u32 = 0x0000_0004;
 pub const ARCHETYPE_VALUE_MODIFIER: i32 = 0;
 /// archetype: スクリプト (associated item の SCPT を実行)
 pub const ARCHETYPE_SCRIPT: i32 = 1;
+/// archetype: 体力回復専用 (実測: 全 6 ESM でこのアーキタイプの
+/// MGEF は `RestoreHealthStimpak` の 1 件のみ、作用先 AV は
+/// Health (16)。EFIT が Medicine 条件で回復量を出し分ける)
+pub const ARCHETYPE_RESTORE_HEALTH: i32 = 34;
 
 /// MGEF DATA (72 バイト) の構造化表現。生バイトも保持する。
 #[derive(Clone, Debug, PartialEq)]
