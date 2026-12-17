@@ -81,10 +81,24 @@ fn cg01_toddler_segment_applies_young_toddler_scale_and_eye_height() {
     }
 
     // 子供種族で解決されるパーツ: 実 BSA の子供パーツであり全て実在する。
-    let parts =
-        resolve_player_third_person_parts(&game.master_context, CAUCASIAN_CHILD, false)
-            .expect("child parts");
+    let parts = resolve_player_third_person_parts(
+        &game.master_context,
+        CAUCASIAN_CHILD,
+        false,
+        Some(CAUCASIAN),
+    )
+    .expect("child parts");
     let names = basenames(&parts);
+    // 胴体は子供種族の体部部位 (ChildUpperBody.NIF) であり、成人の
+    // ジャンプスーツにはならない (TODDLER-CONTROLLER-REPORT)。
+    assert!(
+        names.iter().any(|n| n == "childupperbody.nif"),
+        "子供の胴体が解決される: {names:?}"
+    );
+    assert!(
+        !names.iter().any(|n| n == "outfit.nif"),
+        "幼児の胴体に成人の衣装を使わない: {names:?}"
+    );
     for expected in [
         "headchild.nif",
         "mouthhumanchild.nif",

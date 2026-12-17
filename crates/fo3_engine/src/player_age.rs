@@ -87,16 +87,79 @@ pub fn effective_race_for(master: &EsmMasterContext, base: FormId, young: bool) 
 /// 頭部部位は種族レコードの部位リスト (race_head_part_models)、髪は
 /// 種族の既定髪 (DNAM → HAIR レコードのモデル) から解決する
 /// (CG00/CG01 の実スクリプトは SetPCYoung と対で "; default hair" と
-/// 明記し、種族切替時に既定髪へ戻す原典仕様を示す)。胴体の衣装は
-/// 装備システム側の管轄のため、現行の組み立てと同じ固定の
-/// Vault 101 ジャンプスーツを維持する。種族レコードが無い場合は None。
+/// 明記し、種族切替時に既定髪へ戻す原典仕様を示す)。
+///
+/// 胴体と手は、実効種族が基本種族と異なる上半身モデルを体部部位
+/// (NAM1 以降、INDX 0) に持つ場合は種族レコードの体部部位から
+/// 解決する。実測 (Fallout3.esm): CaucasianChild (0x000042C2) の
+/// 体部 INDX 0 は `Characters\_Male\ChildUpperBody.NIF` (女は
+/// ChildFemaleUpperBody.NIF) で、成人 Caucasian の UpperBody.nif
+/// とは別モデルであり、手 (INDX 1/2) は成人と共通の
+/// LeftHand/RightHand を指す。旧実装は年齢状態でも成人男性の
+/// Vault 101 ジャンプスーツ (outfit.nif) を固定で使っていたため、
+/// 幼児の体が成人体型の衣装メッシュになっていた
+/// (TODDLER-CONTROLLER-REPORT)。実効種族 = 基本種族の場合
+/// (成人の再構築) は従来どおり衣装側の固定ジャンプスーツを使う
+/// (胴体の衣装は装備システム側の管轄という現行の割り切り)。
+/// 種族レコードが無い場合は None。
 pub fn resolve_player_third_person_parts(
     master: &EsmMasterContext,
     race_id: FormId,
     is_female: bool,
+    base_race: Option<FormId>,
 ) -> Option<Vec<String>> {
     let race = master.race_map.get(&race_id)?;
-    let mut parts = vec!["meshes\\armor\\vaultsuit\\m\\outfit.nif".to_string()];
+    // 体部部位 (INDX 0 = 上半身、1 = 左手、2 = 右手) のモデル。
+    let body_model = |r: &fo3_esm::RaceRecord, index: u32| -> Option<String> {
+        let list = if is_female {
+            &r.body_parts.female
+        } else {
+            &r.body_parts.male
+        };
+        list.iter()
+            .find(|e| e.index == index)
+            .and_then(|e| e.model.clone())
+    };
+    let upper = body_model(race, 0);
+    let base_upper = base_race
+        .and_then(|id| master.race_map.get(&id))
+        .and_then(|r| body_model(r, 0));
+    // 実効種族が基本種族と異なる上半身を持つ場合のみ種族体部を使う。
+    let use_race_body = match (&upper, &base_upper) {
+        (Some(u), Some(b)) => u != b,
+        _ => false,
+    };
+    let mut parts = Vec::new();
+    let (right_hand, left_hand) = if use_race_body {
+        parts.push(format!("meshes\\{}", upper.as_deref().unwrap_or("")));
+        // 手は種族の体部部位 (INDX 1 = 左手、2 = 右手) から。
+        // 引けない場合は従来の固定手へフォールバックする。
+        let sex_dir = if is_female { "female" } else { "" };
+        let left = body_model(race, 1)
+            .map(|m| format!("meshes\\{}", m))
+            .unwrap_or_else(|| {
+                format!("meshes\\characters\\_male\\{}lefthand.nif", sex_dir)
+            });
+        let right = body_model(race, 2)
+            .map(|m| format!("meshes\\{}", m))
+            .unwrap_or_else(|| {
+                format!("meshes\\characters\\_male\\{}righthand.nif", sex_dir)
+            });
+        (right, left)
+    } else {
+        parts.push("meshes\\armor\\vaultsuit\\m\\outfit.nif".to_string());
+        if is_female {
+            (
+                "meshes\\characters\\_male\\femalerighthand.nif".to_string(),
+                "meshes\\characters\\_male\\femalelefthand.nif".to_string(),
+            )
+        } else {
+            (
+                "meshes\\characters\\_male\\righthand.nif".to_string(),
+                "meshes\\characters\\_male\\lefthand.nif".to_string(),
+            )
+        }
+    };
     // 髪: 種族の既定髪 (DNAM は [男, 女] の順)。解決できない場合は
     // 現行の組み立てと同じ既定の髪へフォールバックする。
     let hair_index = if is_female { 1 } else { 0 };
@@ -108,19 +171,8 @@ pub fn resolve_player_third_person_parts(
         .unwrap_or_else(|| "meshes\\characters\\hair\\hairwastelandm.nif".to_string());
     parts.push(hair_path);
     parts.extend(crate::types::race_head_part_models(race, is_female));
-    let (right_hand, left_hand) = if is_female {
-        (
-            "meshes\\characters\\_male\\femalerighthand.nif",
-            "meshes\\characters\\_male\\femalelefthand.nif",
-        )
-    } else {
-        (
-            "meshes\\characters\\_male\\righthand.nif",
-            "meshes\\characters\\_male\\lefthand.nif",
-        )
-    };
-    parts.push(right_hand.to_string());
-    parts.push(left_hand.to_string());
+    parts.push(right_hand);
+    parts.push(left_hand);
     Some(parts)
 }
 
@@ -200,7 +252,13 @@ impl GameState {
     /// 旧モデルを維持する。
     fn rebuild_player_model(&mut self, seams: &mut FrameSeams, race: FormId) {
         let is_female = self.vm.player_is_female;
-        let parts = resolve_player_third_person_parts(&self.master_context, race, is_female);
+        let base_race = self
+            .player
+            .player_actor
+            .as_ref()
+            .and_then(|a| a.base_race);
+        let parts =
+            resolve_player_third_person_parts(&self.master_context, race, is_female, base_race);
         let Some(old) = self.player.player_actor.as_ref() else {
             return;
         };

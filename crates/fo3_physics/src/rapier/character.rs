@@ -74,8 +74,21 @@ pub fn calculate_character_movement(input: &CharacterMovementInput, velocity_out
         relative_world.dot(input.surface_normal),
     );
 
+    // 希望速度も同じサーフェスフレームへ写してから差分を取る。
+    // 旧実装はワールド空間の希望速度をフレーム空間の相対速度から
+    // 直接引いていたため、基底の取り違えで出力が向きに依らず
+    // ほぼ一定方向へ回転し、前進入力が後退・横行に化けていた
+    // (2026-12-17 実測: 平坦地面・静止から希望速度 (77,0,0) を
+    // 渡すと顔向き 0/π/2/π/-π/2 の全てで出力が (-77,0,0) になった。
+    // TODDLER-CONTROLLER-REPORT 参照)。
+    let desired = Vec3::new(
+        input.desired_velocity.dot(tangent),
+        input.desired_velocity.dot(binorm),
+        input.desired_velocity.dot(input.surface_normal),
+    );
+
     // 希望速度との差分へゲインを適用し、上限を超える場合は切り詰める。
-    let mut diff = input.desired_velocity - relative;
+    let mut diff = desired - relative;
     if diff.length_squared() * input.gain
         > input.max_velocity_delta * input.max_velocity_delta
     {
@@ -88,6 +101,24 @@ pub fn calculate_character_movement(input: &CharacterMovementInput, velocity_out
         + binorm * relative.y
         + input.surface_normal * relative.z
         + input.surface_velocity;
+}
+
+/// キャラクタ移動の問い合わせフィルタ。
+///
+/// 所属は CharController レイヤー (collision_layers の写像で
+/// GROUP_2)、相手は Static / AnimStatic (GROUP_1)、Biped
+/// (GROUP_3)、Debris (GROUP_4) まで。Trigger / AcousticSpace
+/// (GROUP_5) は含めない: トリガーは bhkSimpleShapePhantom
+/// (references/nifxml/nif.xml の bhkSimpleShapePhantom 定義)
+/// であり原典では接触応答を持たず検知専用である
+/// (collision_layers.rs の Trigger 項も「キャラクタのみ検知」)。
+/// 旧実装は InteractionGroups::all() でトリガー体積も固体として
+/// 移動を阻んでいた。
+fn character_query_filter() -> QueryFilter<'static> {
+    QueryFilter::default().groups(InteractionGroups::new(
+        Group::GROUP_2,
+        Group::GROUP_1 | Group::GROUP_3 | Group::GROUP_4,
+    ))
 }
 
 /// キャラクタコントローラー設定および状態保持。
@@ -197,7 +228,7 @@ impl RapierCharacterController {
             desired_translation.z,
         );
 
-        let filter = QueryFilter::default().groups(InteractionGroups::all());
+        let filter = character_query_filter();
 
         let movement = self.kcc.move_shape(
             dt,
@@ -244,7 +275,7 @@ impl RapierCharacterController {
                     &Vector3::new(0.0, 0.0, -1.0),
                     char_shape.as_ref(),
                     cast_options,
-                    QueryFilter::default().groups(InteractionGroups::all()),
+                    character_query_filter(),
                 )
                 .is_some()
             {
@@ -264,7 +295,7 @@ impl RapierCharacterController {
                 &ray,
                 self.feet_offset() + 1.0,
                 true,
-                QueryFilter::default().groups(InteractionGroups::all()),
+                character_query_filter(),
             ) {
                 let normal = Vec3::new(hit.normal.x, hit.normal.y, hit.normal.z);
                 if normal.length_squared() > 0.5 {
@@ -277,5 +308,79 @@ impl RapierCharacterController {
             is_grounded: self.is_grounded,
             effective_translation: effective,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{calculate_character_movement, CharacterMovementInput};
+    use glam::Vec3;
+
+    /// 平坦地面で希望速度を 1 回の移動計算へ通した出力。
+    fn flat(yaw: f32, current: Vec3) -> Vec3 {
+        let forward = Vec3::new(yaw.cos(), yaw.sin(), 0.0);
+        let input = CharacterMovementInput {
+            gain: 1.0,
+            forward,
+            up: Vec3::Z,
+            surface_normal: Vec3::Z,
+            current_velocity: current,
+            desired_velocity: forward * 77.0,
+            max_velocity_delta: 500.0,
+            surface_velocity: Vec3::ZERO,
+        };
+        let mut out = current;
+        calculate_character_movement(&input, &mut out);
+        out
+    }
+
+    /// 前進入力は顔向き方向への速度を返す (基底取り違えの回帰防止)。
+    /// 旧実装は基底の異なる希望速度と相対速度を直接引き算していた
+    /// ため、全ての顔向きで出力が (-77, 0, 0) に固定されていた
+    /// (2026-12-17 実測、TODDLER-CONTROLLER-REPORT)。
+    #[test]
+    fn forward_input_moves_toward_facing_on_flat_ground() {
+        for yaw in [
+            0.0_f32,
+            std::f32::consts::FRAC_PI_2,
+            std::f32::consts::PI,
+            -std::f32::consts::FRAC_PI_2,
+            1.5248, // CG01 出現直後のカメラ yaw (マーカー rotz 0.046 から ψ = π/2 − θ)
+        ] {
+            let forward = Vec3::new(yaw.cos(), yaw.sin(), 0.0);
+            for current in [Vec3::ZERO, forward * 77.0] {
+                let out = flat(yaw, current);
+                assert!(
+                    (out - forward * 77.0).length() < 0.01,
+                    "yaw={yaw} current={current:?}: 出力 {out:?} は前方 77 であること"
+                );
+            }
+        }
+    }
+
+    /// 斜面 (鏡像フレーム) でもフレーム往復は厳密で、静止からの出力は
+    /// 希望速度そのものになる。旧実装は基底の取り違えにより斜面でも
+    /// 出力が回転していた。斜面への追随そのものは KCC の衝突
+    /// スライド側の仕事であり、本関数は速度変化の基底を揃える。
+    #[test]
+    fn frame_roundtrip_is_exact_on_a_slope() {
+        // 法線が前方へ 30 度傾いた登り斜面。前方 = +X。
+        let n = Vec3::new(-0.5, 0.0, 3.0_f32.sqrt() / 2.0).normalize();
+        let input = CharacterMovementInput {
+            gain: 1.0,
+            forward: Vec3::X,
+            up: Vec3::Z,
+            surface_normal: n,
+            current_velocity: Vec3::ZERO,
+            desired_velocity: Vec3::new(77.0, 0.0, 0.0),
+            max_velocity_delta: 500.0,
+            surface_velocity: Vec3::ZERO,
+        };
+        let mut out = Vec3::ZERO;
+        calculate_character_movement(&input, &mut out);
+        assert!(
+            (out - Vec3::new(77.0, 0.0, 0.0)).length() < 0.01,
+            "静止からの出力は希望速度そのもの: {out:?}"
+        );
     }
 }
