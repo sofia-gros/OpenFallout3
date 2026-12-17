@@ -246,6 +246,14 @@ pub struct ScriptVm {
     /// 0x0001E7FC の FULL は "Dummy cell for GetInCell" で前方一致が
     /// 成立せず、EDID "Vault101" が Vault101d 等の前方一致になる)。
     pub cell_edids: HashMap<FormId, String>,
+    /// XESP (有効化親) の対応表: 子 FormID -> (親 FormID, 反転するか)。
+    /// 原典では XESP を持つ配置の有効状態は親から導出され
+    /// (ローダのロード時解決と同一規則: フラグ 0x01 で反転)、
+    /// 子自身への Enable / Disable では変わらない。実測根拠:
+    /// CG02 の出演者ほぼ全員が CG02DadREF (初期無効) を親に
+    /// 持ち、CG01 ステージ 5 の結果の `CG02DadRef.enable` 1 件で
+    /// 全員が現れる設計になっている。
+    pub xesp_parents: HashMap<FormId, (FormId, bool)>,
     /// 現在実行中のローカル変数テーブル (変数名 -> f32)
     pub locals: HashMap<String, f32>,
     /// プレイヤー所持品マップ (ItemFormID -> Count)
@@ -254,6 +262,11 @@ pub struct ScriptVm {
     pub enabled_objects: HashSet<FormId>,
     /// 無効化されたオブジェクト FormID 群
     pub disabled_objects: HashSet<FormId>,
+    /// 常駐配置 (ESM ヘッダーフラグ 0x400) の初期有効状態を
+    /// エンジンが種付け済みか。種付けは初回セルセットアップ時に
+    /// 一度だけ行い、再入場で実行時の Enable / Disable を
+    /// 巻き戻さないためのガード (セル側種付けの初回登録規則と対)。
+    pub persistent_refs_seeded: bool,
     /// 解錠されたオブジェクト FormID 群
     pub unlocked_objects: HashSet<FormId>,
     /// 配置参照の錠データ登録表 (REFR FormID -> XLOC 由来の錠情報, Step 13)。
@@ -331,6 +344,16 @@ pub struct ScriptVm {
     pub playgroup_queue: Vec<(FormId, String)>,
     /// 台詞発言リクエストキュー: (Speaker FormID, Topic EDID)
     pub say_queue: Vec<(Option<FormId>, String)>,
+    /// say_queue と同じ順序で対応する聞き手 (SayTo の相手)。
+    /// Say (相手なし) は None。原典の SayTo (idx 52、
+    /// FUN_00534660) は相手を引数に取り、INFO 条件の
+    /// run_on=Target はその相手に対して評価される。従来は
+    /// 相手がキューへ載らず、音声側は常に対象=プレイヤーで
+    /// 評価していたため、相手でゲートされた INFO (例:
+    /// CG02IntercomConv の GetIsID Target=Jonas) が選べ
+    /// なかった。push は必ず push_say 経由で行い、消費側は
+    /// say_queue と同時に drain して対応を保つ。
+    pub say_listeners: Vec<Option<FormId>>,
     /// スクリプトパッケージ追加リクエストキュー: (Subject FormID, Package EDID)
     pub script_package_requests: Vec<(Option<FormId>, String)>,
     /// プレイヤー年齢状態変更リクエストキュー (SetPCYoung / SetPCToddler / AgeRace)。
@@ -602,9 +625,11 @@ impl Default for ScriptVm {
             quest_manager: QuestManager::new(),
             edid_map: HashMap::new(),
             cell_edids: HashMap::new(),
+            xesp_parents: HashMap::new(),
             locals: HashMap::new(),
             inventory: HashMap::new(),
             enabled_objects: HashSet::new(),
+            persistent_refs_seeded: false,
             disabled_objects: HashSet::new(),
             unlocked_objects: HashSet::new(),
             scripts: HashMap::new(),
@@ -630,6 +655,7 @@ impl Default for ScriptVm {
             pause_open: false,
             playgroup_queue: Vec::new(),
             say_queue: Vec::new(),
+            say_listeners: Vec::new(),
             script_package_requests: Vec::new(),
             evaluate_package_requests: Vec::new(),
             player_is_female: false,
@@ -924,6 +950,52 @@ impl ScriptVm {
         }
     }
 
+    /// 配置の実効的な無効状態を XESP 連鎖で導出する。
+    /// XESP を持つ配置は親の状態に従い (フラグで反転)、親が
+    /// 表に無い場合は親自身の集合状態で判定する。XESP を
+    /// 持たない配置は disabled_objects の収録そのもの。
+    /// ローダのロード時解決 (fo3_engine loader/cell.rs の
+    /// refr_enabled) と同じ規則の実行時版。
+    pub fn effective_disabled(&self, id: FormId) -> bool {
+        let mut current = id;
+        let mut invert = false;
+        for _ in 0..16 {
+            match self.xesp_parents.get(&current) {
+                Some(&(parent, opposite)) => {
+                    if opposite {
+                        invert = !invert;
+                    }
+                    current = parent;
+                }
+                None => {
+                    let base = self.disabled_objects.contains(&current);
+                    return if invert { !base } else { base };
+                }
+            }
+        }
+        self.disabled_objects.contains(&id)
+    }
+
+    /// 全 XESP 子の disabled_objects 収録を親の現在状態から
+    /// 導出し直す。Enable / Disable の実行後に呼ぶことで、
+    /// 親への 1 回の操作が子孫へ連動する (原典の有効化親
+    /// 機構)。子自身への直接の Enable / Disable は次回の
+    /// 本同期で親の状態へ戻る (原典でも子の状態は親が支配
+    /// する)。
+    pub fn sync_xesp_states(&mut self) {
+        if self.xesp_parents.is_empty() {
+            return;
+        }
+        let children: Vec<FormId> = self.xesp_parents.keys().copied().collect();
+        for child in children {
+            if self.effective_disabled(child) {
+                self.disabled_objects.insert(child);
+            } else {
+                self.disabled_objects.remove(&child);
+            }
+        }
+    }
+
     /// クエスト付属スクリプト (SCPT) のローカル変数を名前から解決する。
     /// 戻り値: (スクリプト FormID, SLSD インデックス)。
     /// 参照元: GECK — クエストスクリプト変数はクエストの SCRI が指す
@@ -1043,6 +1115,18 @@ impl ScriptVm {
         } else {
             0
         }
+    }
+
+    /// 発話リクエストを聞き手と対でキューへ積む
+    /// (say_queue / say_listeners の対応を保つ唯一の入口)。
+    pub fn push_say(
+        &mut self,
+        speaker: Option<FormId>,
+        topic: String,
+        listener: Option<FormId>,
+    ) {
+        self.say_queue.push((speaker, topic));
+        self.say_listeners.push(listener);
     }
 
     /// テキスト経路でハンドラが無い正典コマンドを記録する。
@@ -1875,7 +1959,7 @@ impl ScriptVm {
                         "[Script] Say (台詞発言要求): topic={:?}, speaker={:?}",
                         topic, effective_self_id
                     );
-                    self.say_queue.push((effective_self_id, topic));
+                    self.push_say(effective_self_id, topic, None);
                 }
             }
             "sayto" => {
@@ -1885,19 +1969,19 @@ impl ScriptVm {
                     let topic = parts[2].to_string();
                     // parts[1] = Target (話しかける相手の FormID/EditorID)
                     // Speaker は自分自身 (self_id) が Target に向かって発話
-                    let _target_id = self.resolve_form_id(parts[1]).ok();
+                    let target_id = self.resolve_form_id(parts[1]).ok();
                     println!(
                         "[Script] SayTo (台詞発言要求): topic={:?}, speaker={:?}, target_str={:?}",
                         topic, effective_self_id, parts[1]
                     );
-                    self.say_queue.push((effective_self_id, topic));
+                    self.push_say(effective_self_id, topic, target_id);
                 } else if parts.len() == 2 {
                     let topic = parts[1].to_string();
                     println!(
                         "[Script] SayTo (台詞発言要求): topic={:?}, speaker={:?}",
                         topic, effective_self_id
                     );
-                    self.say_queue.push((effective_self_id, topic));
+                    self.push_say(effective_self_id, topic, None);
                 }
             }
             "startquest" => {
@@ -1927,13 +2011,17 @@ impl ScriptVm {
                 }
             }
             "enable" => {
-                if let Some(id) = self_id {
+                // 対象は dot 記法で解決した subject (effective_self_id)。
+                // 以前は self_id を見ており、`RadioEnclaveRef.Enable`
+                // のような参照指定の行が無言で無効だった
+                // (DLC02OA1 ステージ 0 Result Script の行そのもの)。
+                if let Some(id) = effective_self_id {
                     self.enabled_objects.insert(id);
                     self.disabled_objects.remove(&id);
                 }
             }
             "disable" => {
-                if let Some(id) = self_id {
+                if let Some(id) = effective_self_id {
                     self.disabled_objects.insert(id);
                     self.enabled_objects.remove(&id);
                 }
@@ -2167,6 +2255,19 @@ impl ScriptVm {
             .find(|(k, _)| k.eq_ignore_ascii_case(trimmed))
         {
             return v;
+        }
+
+        // 5. 裸の参照名 (EDID) はその FormID の値として解決する。
+        // 原典では参照名は式位置でそのまま参照を表す。従来は
+        // ここへ落ちて 0.0 になっており、functions::dispatch 側の
+        // form_arg 経由で EDID 引数を取るコマンドが無言で
+        // FormId(0) を受け取っていた (実測: CG02 ステージ 35 の
+        // `CG02DinerIntercomREF.setTalkingActivatorActor
+        // CG02JonasREF` が talker を None に戻し、インターコム
+        // 会話が開かなかった)。ローカル/グローバル変数の解決
+        // (手順 3/4) より後に置くため、同名変数が優先される。
+        if let Ok(id) = self.resolve_form_id(trimmed) {
+            return id.0 as f32;
         }
 
         0.0

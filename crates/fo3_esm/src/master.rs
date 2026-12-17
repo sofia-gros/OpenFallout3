@@ -27,6 +27,7 @@ use crate::records::lvlc::{LeveledCreatureRecord, RagdollRecord};
 use crate::records::perk::PerkRecord;
 use crate::records::proj::{ExplosionRecord, ProjectileRecord};
 use crate::records::race::RaceRecord;
+use crate::records::refr::RefrRecord;
 use crate::records::climate::ClmtRecord;
 use crate::records::grass_tree::{GrasRecord, TreeRecord};
 use crate::records::lgtm::LgtmRecord;
@@ -38,6 +39,8 @@ use crate::records::ench::EnchantmentRecord;
 use crate::records::ingr::IngredientRecord;
 use crate::records::mgef::MagicEffectRecord;
 use crate::records::misc_items::AlchRecord;
+use crate::records::items::{ContRecord, MiscRecord};
+use crate::records::misc_items::{BookRecord, KeymRecord};
 use crate::records::spel::SpellRecord;
 use crate::records::water::{PwatRecord, WatrRecord};
 use crate::records::weather::WthrRecord;
@@ -200,6 +203,16 @@ pub struct EsmMasterContext {
     pub tact_map: HashMap<FormId, TactRecord>,
     /// FormID から音響空間へのマップ (ASPC、Phase 11b)
     pub aspc_map: HashMap<FormId, AspcRecord>,
+    /// FormID からコンテナレコードへのマップ (CONT、S-GUI-22)。
+    /// 配置コンテナの初期中身 (CNTO) と表示名の供給源。
+    pub cont_map: HashMap<FormId, ContRecord>,
+    /// FormID からその他アイテムレコードへのマップ (MISC、S-GUI-22)。
+    /// 重量/価値表示の供給源。
+    pub misc_map: HashMap<FormId, MiscRecord>,
+    /// FormID から本レコードへのマップ (BOOK、S-GUI-22)。
+    pub book_map: HashMap<FormId, BookRecord>,
+    /// FormID から鍵レコードへのマップ (KEYM、S-GUI-22)。
+    pub keym_map: HashMap<FormId, KeymRecord>,
     /// 各レコードの「勝ちコピー」を定義したプラグイン位置。
     ///
     /// レコード内部参照の全体化 (S13-9 〜 S13-11) の所有者は、キー
@@ -217,6 +230,14 @@ pub struct EsmMasterContext {
     /// 自ファイルのセル走査結果 (ローカル空間、出現順)。
     /// `load_from_load_order` のマージが全体化に使う。
     pub cell_scan: RawCellScan,
+    /// 常駐配置 (レコードヘッダーフラグ 0x400 の REFR / ACHR /
+    /// ACRE) の索引。原典ではセルロードに依らず常駐するため、
+    /// 有効状態の初期値はセル単位ではなくここから種付けする
+    /// (DLC 開始クエスト群が参照する RadioEnclaveREF 等)。
+    /// `load_from_load_order` 構築時は全体空間 FormID で引け、
+    /// `load_from_reader` 構築時は保持ファイルのローカル空間
+    /// で引ける (セル索引と同じ扱い)。
+    pub persistent_refr_map: HashMap<FormId, RefrRecord>,
 }
 
 /// ACRE (配置クリーチャー参照) のベース FormID の解決結果。
@@ -359,6 +380,22 @@ fn globalize_tact_refs(order: &LoadOrder, owner: usize, tact: &mut TactRecord) {
     }
 }
 
+/// 常駐配置レコードの内部参照 (ベースオブジェクト / 連動親 /
+/// 所有者 / テレポート先ドア) を全体空間へ変換する。
+/// 有効状態の種付けが参照するのはベースと連動親だが、索引に
+/// 載せる以上は保持する参照すべてを揃える (TACT と同じ扱い)。
+fn globalize_refr_refs(order: &LoadOrder, owner: usize, refr: &mut RefrRecord) {
+    refr.base_object = gz_ref(order, owner, refr.base_object);
+    if let Some(xesp) = &mut refr.enable_parent {
+        xesp.parent = gz_ref(order, owner, xesp.parent);
+    }
+    gz_ref_opt(order, owner, &mut refr.owner);
+    if let Some(teleport) = &mut refr.teleport {
+        teleport.dest_door = gz_ref(order, owner, teleport.dest_door);
+    }
+    gz_ref_opt(order, owner, &mut refr.script);
+}
+
 impl EsmMasterContext {
     /// 新しい空のマスターコンテキストを生成する。
     pub fn new() -> Self {
@@ -428,10 +465,23 @@ impl EsmMasterContext {
         // メディア系レコード (Phase 11b で追加): MUSC / NOTE / TACT / ASPC
         let (musc_map, note_map, tact_map, aspc_map) =
             reader.read_media_maps().unwrap_or_default();
+        // コンテナとアイテム詳細 (S-GUI-22): CONT の CNTO と
+        // MISC / BOOK / KEYM の重量・価値。
+        let cont_map = reader.read_container_map().unwrap_or_default();
+        let (misc_map, book_map, keym_map) =
+            reader.read_item_detail_maps().unwrap_or_default();
         // セル／ワールドスペース索引 (Step 19): CELL / WRLD 階層の
         // ヘッダー走査。失敗しても既存マップ群の構築は妨げない。
         let cell_scan = reader.scan_cell_index().unwrap_or_default();
         let cell_index = CellWorldIndex::from_local_scan(&cell_scan);
+        // 常駐配置索引: ヘッダーフラグ 0x400 の配置だけを本体まで
+        // 読む。失敗しても既存マップ群の構築は妨げない。
+        let persistent_refr_map: HashMap<FormId, RefrRecord> = reader
+            .scan_persistent_refrs()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|refr| (refr.form_id, refr))
+            .collect();
 
 
         let mut ctx = Self {
@@ -500,9 +550,14 @@ impl EsmMasterContext {
             note_map,
             tact_map,
             aspc_map,
+            cont_map,
+            misc_map,
+            book_map,
+            keym_map,
             record_provenance: HashMap::new(),
             cell_index,
             cell_scan,
+            persistent_refr_map,
         };
         ctx.rebuild_indexes();
         Ok(ctx)
@@ -874,6 +929,31 @@ impl EsmMasterContext {
             for e in &mut lvli.entries {
                 e.item = gz_ref(order, owner, e.item);
             }
+        }
+        // CONT の CNTO アイテムと SCRI / SNAM / QNAM は FormID 型
+        // (S-GUI-22 で cont_map を新設した際の周辺監査)。
+        for (key, cont) in self.cont_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for (item, _) in &mut cont.items {
+                *item = gz_ref(order, owner, *item);
+            }
+            gz_ref_opt(order, owner, &mut cont.script);
+            gz_ref_opt(order, owner, &mut cont.open_sound);
+            gz_ref_opt(order, owner, &mut cont.close_sound);
+        }
+        for (key, book) in self.book_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut book.script_id);
+        }
+        for (key, keym) in self.keym_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            gz_ref_opt(order, owner, &mut keym.script_id);
         }
         for (key, lvlc) in self.leveled_creature_map.iter_mut() {
             let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
@@ -1304,6 +1384,10 @@ impl EsmMasterContext {
         merge_map(&mut self.note_map, part.note_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.tact_map, part.tact_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.aspc_map, part.aspc_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.cont_map, part.cont_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.misc_map, part.misc_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.book_map, part.book_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.keym_map, part.keym_map, order, plugin, &mut self.record_provenance);
         // GMST は EDID キー: 後続プラグインが先行を上書きする
         for (edid, value) in part.gmst_map {
             self.gmst_map.insert(edid, value);
@@ -1312,6 +1396,19 @@ impl EsmMasterContext {
         // セル／ワールドスペース索引 (Step 19): 走査結果を全体空間へ
         // 変換しながら取り込む (後勝ち、グリッド枠も勝ちコピーで更新)。
         self.cell_index.absorb_local(&part.cell_scan, order, plugin);
+        // 常駐配置索引: 内部参照を所有プラグイン空間で全体化して
+        // からキー全体化マージする (後勝ち)。
+        let mut part_persistent = part.persistent_refr_map;
+        for refr in part_persistent.values_mut() {
+            globalize_refr_refs(order, plugin, refr);
+        }
+        merge_map(
+            &mut self.persistent_refr_map,
+            part_persistent,
+            order,
+            plugin,
+            &mut self.record_provenance,
+        );
         // トピックは EDID キー: DIAL は後勝ち、INFO 列は読み込み順に連結する
         // (本体でも INFO の提示順はファイル順であるため)。
         // topic_map は所有プラグインがキーから復元できないため、DIAL /

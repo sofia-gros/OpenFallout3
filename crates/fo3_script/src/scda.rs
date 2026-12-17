@@ -1753,6 +1753,25 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(0.0)
             }
+            35 => {
+                // GetDisabled (FUN_GetDisabled = 35、opcodes.rs
+                // FN_GET_DISABLED): 参照の実効無効状態を返す
+                // (XESP 連鎖込みの導出は ScriptVm::effective_disabled、
+                // テキスト経路 functions::state の getdisabled と
+                // 同じ意味論)。以前は seam 分類 ("query against
+                // game state not held by ScriptVm") で常に 0 を
+                // 返していたが、状態そのものは Enable (33) /
+                // Disable (34) が読み書きする disabled_objects に
+                // 保持されており、分類が古かった。常駐配置の
+                // 初期無効 (RadioEnclaveREF 等) を種付けしても
+                // クエストスクリプトから見えない一因だった。
+                let target = subject.or(self.ctx.self_ref);
+                modelled(self);
+                Value::Num(match target {
+                    Some(t) => self.vm.effective_disabled(t) as i32 as f64,
+                    None => 0.0,
+                })
+            }
             // --- マップマーカー / ターミナル (S-TP-1 / S-TP-2) ---
             // ShowMap (85): 第 1 引数 = マーカー配置参照。末尾フラグは
             // 出荷データでは 0 しか現れない (TERM 000CB4D7 項目の
@@ -1867,7 +1886,7 @@ impl<'a> Env<'a> {
             }
             51 => {
                 if let Some(topic) = argform(0) {
-                    self.vm.say_queue.push((subject, format!("{:08X}", topic.0)));
+                    self.vm.push_say(subject, format!("{:08X}", topic.0), None);
                 }
                 modelled(self);
                 Value::Num(0.0)
@@ -1884,7 +1903,8 @@ impl<'a> Env<'a> {
             // 台詞が永遠に始まらなかった。
             52 => {
                 if let Some(topic) = argform(1) {
-                    self.vm.say_queue.push((subject, format!("{:08X}", topic.0)));
+                    self.vm
+                        .push_say(subject, format!("{:08X}", topic.0), argform(0));
                 }
                 modelled(self);
                 Value::Num(0.0)
@@ -2692,7 +2712,7 @@ fn seam_reason(function: u16) -> &'static str {
         | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 438 | 446 | 449 | 450
         | 454 | 460 | 471 | 472 | 492 | 495 | 496 | 500 | 515 | 522 | 523 | 524 | 540
         | 542 | 545 | 550 | 558 | 562 => "query against game state not held by ScriptVm",
-        1 | 18 | 24 | 27 | 31 | 32 | 35 | 36 | 45 | 49 | 50 => {
+        1 | 18 | 24 | 27 | 31 | 32 | 36 | 45 | 49 | 50 => {
             "query against game state not held by ScriptVm"
         }
         _ => "effect not modelled in ScriptVm yet (Phase 2 seam)",

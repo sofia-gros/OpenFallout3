@@ -56,6 +56,7 @@ pub mod save;
 pub mod save_state;
 pub mod script_pos_sync;
 pub mod script_setup;
+pub mod persistent_seed;
 pub mod sound;
 pub mod stream_loader;
 pub mod streamer;

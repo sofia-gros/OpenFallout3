@@ -52,6 +52,7 @@ pub mod form_runtime;
 pub mod header;
 pub mod cell_index;
 pub mod cell_scan;
+pub mod persistent_scan;
 pub mod edid_scan;
 pub mod ctda_params;
 pub mod load_order;
