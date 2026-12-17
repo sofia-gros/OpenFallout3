@@ -26,6 +26,33 @@ use crate::renderer_backend::RendererBackend;
 use crate::GameState;
 use std::sync::Arc;
 
+/// NPC ロコモーション用クリップを VFS から読み込む。
+///
+/// パス解決の契約はプレイヤー側の状態機械
+/// (`player::locomotion::LocomotionStateMachine::resolve_path`)
+/// と同一: `LocomotionState::kf_relative_path` は `meshes\`
+/// からの相対パスを返し、VFS キーは消費側が `meshes\` を
+/// 前置して作る (BSA の索引キーは完全パス。コードベースの
+/// 他の KF 読み込み — `action::package` の IDLA 正規化、
+/// `furniture_idles`、`loader::actor` の直書きキー — も全て
+/// 完全キーで読む)。
+///
+/// 回帰の経緯: e16181c で経路表が相対形式へ変わり状態機械側は
+/// 前置へ追随したが、本モジュールは旧契約 (完全キーが返る +
+/// `locomotion\male\` への置換で方向系を補う) のまま残り、
+/// 接頭辞無しの読み込みと二重化した置換で全クリップが失敗
+/// していた (NPC-LOCOMOTION-PREFIX-FIX-REPORT.md)。
+pub fn load_npc_locomotion_clip(
+    vfs: &mut fo3_vfs::VfsManager,
+    state: LocomotionState,
+) -> Option<(Arc<fo3_nif::NifFile>, Arc<fo3_render::AnimationClip>)> {
+    let key = format!("meshes\\{}", state.kf_relative_path());
+    let bytes = vfs.read(&key).ok()?;
+    let kf = Arc::new(fo3_nif::NifFile::read(&mut std::io::Cursor::new(bytes)).ok()?);
+    let clip = fo3_render::AnimationClip::from_kf(&kf)?;
+    Some((kf, Arc::new(clip)))
+}
+
 /// パッケージクリップを持たない全 AI アクターへ、移動状態に応じた
 /// ロコモーションクリップを適用する。`GameState::update` が
 /// パッケージ Idle 適用の直後に呼ぶ。
@@ -62,33 +89,15 @@ pub fn apply_npc_locomotion(game: &mut GameState, scene: &mut dyn RendererBacken
         let loaded = match game.ai.locomotion_clips.get(&desired) {
             Some(v) => v.clone(),
             None => {
-                // KF の解決: 出荷データ (Fallout - Meshes.bsa) の実測
-                // では、移動系 KF は `locomotion\male\` サブフォルダに
-                // あり (例: male\mtforward.kf、クリップ 1.2 秒)、
-                // 静止 KF は直下にある (mtidle.kf、4.0 秒)。
-                // LocomotionState のパスは直下形式のため、サブフォルダ
-                // 形式を先に試し、無ければ直下へ落とす。
-                let bare = desired.kf_relative_path();
-                let sub = bare.replace("locomotion\\", "locomotion\\male\\");
-                let mut v = None;
-                let mut used_path = bare;
-                for candidate in [sub.as_str(), bare] {
-                    let loaded = game.vfs.read(candidate).ok().and_then(|bytes| {
-                        let mut cursor = std::io::Cursor::new(bytes);
-                        let kf = Arc::new(fo3_nif::NifFile::read(&mut cursor).ok()?);
-                        let clip = fo3_render::AnimationClip::from_kf(&kf)?;
-                        Some((kf, Arc::new(clip)))
-                    });
-                    if loaded.is_some() {
-                        v = loaded;
-                        used_path = candidate;
-                        break;
-                    }
-                }
+                // KF の解決は `load_npc_locomotion_clip` の単一契約
+                // (`meshes\` 前置の完全キー) に従う。経路表自体が
+                // 出荷レイアウト (方向系は `locomotion\male\` 配下、
+                // 静止は直下) を保持するため、消費側の補正は無い。
+                let v = load_npc_locomotion_clip(&mut game.vfs, desired);
                 if v.is_none() {
                     println!(
-                        "[AI] ロコモーション \"{}\" の読み込みに失敗しました",
-                        used_path
+                        "[AI] ロコモーション \"meshes\\{}\" の読み込みに失敗しました",
+                        desired.kf_relative_path()
                     );
                 }
                 game.ai.locomotion_clips.insert(desired, v.clone());
