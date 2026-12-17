@@ -129,6 +129,7 @@ pub fn prepare_cell_targets(
     let mut disabled_builds: Vec<DisabledRefrBuild> = Vec::new();
     let mut map_marker_builds: Vec<crate::map_markers::MapMarkerBuild> = Vec::new();
     let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
+    let mut refr_positions: Vec<(u32, [f32; 3])> = Vec::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut primary_image_space: Option<fo3_esm::FormId> = None;
     let mut primary_cell: Option<fo3_esm::CellRecord> = None;
@@ -199,6 +200,10 @@ pub fn prepare_cell_targets(
         // (S19-5: ストリーミング経路も初期ロードと同じ登録規則)。
         for refr in refrs {
             let enabled = refr_enabled(refr.form_id.0, &refr_index, &mut enable_cache, 0);
+            // 配置の静的位置も同じ点で全配置分を記録する。パッケージの
+            // 移動目標 (マーカー等) の位置解決に使う (AiManager の
+            // refr_positions へマージ側が吸収する)。
+            refr_positions.push((refr.form_id.0, refr.position));
             script_registrations.push(ScriptRegistration::from_refr(
                 cell.form_id.0,
                 refr,
@@ -718,6 +723,14 @@ pub fn prepare_cell_targets(
         );
     }
 
+    // 基礎イメージスペースの解決: バッチ内のいずれのセルも XCIM を
+    // 持たない場合、主セルの内装/屋外で原典の既定レコードへ落とす
+    // (原典 Cell::FUN_004d5690 の解決順。crate::image_space 参照)。
+    // 原典に「イメージスペース無し」の状態は無い。
+    let primary_image_space = primary_cell.as_ref().map(|cell| {
+        crate::image_space::resolve_base_image_space(primary_image_space, cell.is_interior())
+    });
+
     LoadedSceneResult {
         scene,
         cell_lighting: primary_lighting,
@@ -740,6 +753,7 @@ pub fn prepare_cell_targets(
         disabled_builds,
         map_markers: map_marker_builds,
         refrs_by_cell,
+        refr_positions,
     }
 }
 

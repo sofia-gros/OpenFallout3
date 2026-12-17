@@ -2,8 +2,10 @@
 //!
 //! IMGS / IMAD レコード駆動の HDR ポストプロセス:
 //! シーン → HDR (Rgba16Float) → ブライトパス+分離ブラー (ブルーム) →
-//! 合成 (目の順応による露出、トーンマップ、彩度/明度/コントラスト、
+//! 合成 (露出、トーンマップ、彩度/明度/コントラスト、
 //! ティント、フェード、全画面ブラー混合)。
+//! 目の順応による露出駆動は原典の fill 経路が未同定のため適用しない
+//! (シーム S18D-3、`ImageSpaceState::update` の注記参照)。
 //!
 //! パラメータ評価は [`ImageSpaceState`] が担う純ロジックで、
 //! 現在セルの IMGS (CELL.XCIM) を基礎に、アクティブな IMAD スタックを
@@ -74,7 +76,8 @@ pub struct ImageSpaceState {
     pub base: Option<ImgsRecord>,
     /// アクティブな IMAD スタック (適用順)
     pub active: Vec<ActiveImad>,
-    /// 順応済み露出の現在値
+    /// 露出の現在値。目の順応機構は未同定のため現行は初期値 1.0 の
+    /// まま変化しない (シーム S18D-3、`update` の注記参照)。
     pub exposure: f32,
 }
 
@@ -108,15 +111,23 @@ impl ImageSpaceState {
         for a in &mut self.active {
             a.elapsed += dt;
         }
-        // 露出順応: 目標は eye_adapt_strength 由来 (輝度リードバックを
-        // 行わないため、強度からの近似目標へ speed 速度で漸近する)。
-        let (speed, strength) = match &self.base {
-            Some(imgs) => (imgs.eye_adapt_speed(), imgs.eye_adapt_strength()),
-            None => (0.9, 5.0),
-        };
-        let target = (strength * 0.18).clamp(0.25, 2.5);
-        let k = (dt * speed.max(0.01)).min(1.0);
-        self.exposure += (target - self.exposure) * k;
+        // 露出順応は適用しない (シーム S18D-3)。
+        //
+        // 原典の目の順応は ISHDRADAPT シェーダが実測したシーン輝度で
+        // 駆動する (出荷シェーダパッケージの命令列で確定: 順応済み輝度は
+        // 係数 1 − HDRParam.z^TimingData.z で前回値と現在平均を補間し、
+        // 輝度は HDRParam.w を上限にクランプする — evidence/shaders/
+        // cinematic-decode-notes.md)。しかし IMGS DNAM のどの単語が
+        // HDRParam / TimingData の各成分を埋めるかは同定できていない
+        // (HDR 効果の動的状態 pVector4 経由であり、マネージャの HDR
+        // ゲッタ GetHDREyeAdaptSpeed / GetHDRTargetLUM /
+        // GetHDRUpperLUMClamp は逆コンパイルに宣言しか残っていない)。
+        //
+        // 旧実装は DNAM[1] の仮説名 eye_adapt_strength から
+        // `strength * 0.18` (clamp 0.25–2.5、基礎なし時は speed 0.9 /
+        // strength 5.0 の既定値) という発明式で目標露出を作っていた
+        // (推測監査 A5)。同定できない以上は近似で誤魔化さず、露出は
+        // 初期値 1.0 のまま順応を適用しない (fail-closed)。
     }
 
     /// 現在の PostParams を評価する。
@@ -678,6 +689,33 @@ mod tests {
             fields,
             dnam_tail: Vec::new(),
         }
+    }
+
+    #[test]
+    fn exposure_never_uses_the_invented_strength_formula() {
+        // 回帰防止 (監査 A5 / シーム S18D-3): 旧実装は DNAM[1] の仮説名
+        // eye_adapt_strength から `strength * 0.18` の発明式で露出を
+        // 動かしていた。原典の順応は実測シーン輝度駆動 (ISHDRADAPT)
+        // であり、その fill は未同定のため、どれだけ時間を進めても
+        // 露出は 1.0 から動かないことが現行の正しい振る舞い。
+        let mut fields = [0.0f32; 33];
+        fields[0] = 1.0; // 仮説名 eye adapt speed
+        fields[1] = 9.0; // 仮説名 eye adapt strength (実データ最大級)
+        let mut st = ImageSpaceState::new();
+        st.base = Some(ImgsRecord {
+            form_id: fo3_esm::FormId(6),
+            edid: "adapt".to_string(),
+            fields,
+            dnam_tail: Vec::new(),
+        });
+        st.update(10.0);
+        st.update(10.0);
+        assert_eq!(st.exposure, 1.0, "露出が発明式で動かないこと");
+        assert_eq!(st.evaluate().exposure, 1.0);
+        // 基礎なしでも既定値 (0.9 / 5.0) の発明に落ちないこと
+        let mut bare = ImageSpaceState::new();
+        bare.update(10.0);
+        assert_eq!(bare.exposure, 1.0);
     }
 
     #[test]
