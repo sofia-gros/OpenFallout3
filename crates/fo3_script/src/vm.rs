@@ -230,6 +230,33 @@ pub struct WeaponUseRequest {
     pub target_location: FormId,
 }
 
+/// RaceSexMenu の確定が書き込むプレイヤーの容姿一式。
+/// 原典では編集対象 NPC の格納値そのもので、複写範囲は
+/// TESNPC::FUN_005579a0 と同じ (頭部パーツ列・髪・髪の長さ・
+/// 目・髪色・FaceGen データ一式)。FaceGen は種族基礎からの
+/// 差分 (NPC 格納値の意味論そのまま)。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PlayerFaceData {
+    /// 髪 (HAIR FormID、NPC+0x198 の HNAM)。
+    pub hair: Option<FormId>,
+    /// 顔の髪 (HAIR FormID、リスト 7 の選択)。
+    pub facial_hair: Option<FormId>,
+    /// 髪の長さ (NPC+0x19C の LNAM)。
+    pub hair_length: Option<f32>,
+    /// 目 (EYES FormID、NPC+0x1A0 の ENAM)。
+    pub eyes: Option<FormId>,
+    /// 髪色 (NPC+0x1B8 の HCLR、RGB)。
+    pub hair_color: [u8; 3],
+    /// 頭部パーツ列 (PNAM)。
+    pub head_parts: Vec<FormId>,
+    /// FGGS 差分 (50 件)。
+    pub fg_geometry_symmetric: Vec<f32>,
+    /// FGGA 差分 (30 件)。
+    pub fg_geometry_asymmetric: Vec<f32>,
+    /// FGTS 差分 (50 件)。
+    pub fg_texture_symmetric: Vec<f32>,
+}
+
 pub struct ScriptVm {
     /// グローバル変数 (`GLOB`) マップ (EDID -> f32)
     pub globals: HashMap<String, f32>,
@@ -262,6 +289,12 @@ pub struct ScriptVm {
     pub enabled_objects: HashSet<FormId>,
     /// 無効化されたオブジェクト FormID 群
     pub disabled_objects: HashSet<FormId>,
+    /// ベース FormID ごとの死亡数 (GetDeadCount 用)。原典では
+    /// エンジンがアクターの死亡を数える (対象関数の実測は
+    /// opcodes.rs の FN_GET_DEAD_COUNT 参照)。本実装では
+    /// OnDeath イベント処理 (event.rs) が refr_base_map 経由で
+    /// 加算する (F-22: 従来は誰も加算せず常時 0 だった)。
+    pub dead_counts: HashMap<FormId, u32>,
     /// 常駐配置 (ESM ヘッダーフラグ 0x400) の初期有効状態を
     /// エンジンが種付け済みか。種付けは初回セルセットアップ時に
     /// 一度だけ行い、再入場で実行時の Enable / Disable を
@@ -385,6 +418,12 @@ pub struct ScriptVm {
     /// RaceSexMenu の確定が積み、エンジン側のモデル再構築消費者
     /// (Step 17 player_age の管轄) が drain する (シーム S-GUI-4)。
     pub race_change_requests: Vec<FormId>,
+    /// RaceSexMenu の確定が書き込むプレイヤーの容姿一式
+    /// (髪・顔の髪・目・髪色・FaceGen 差分)。原典では編集対象
+    /// NPC 自体へ書き戻される (TESNPC::FUN_005579a0 の複写
+    /// 対象と同範囲)。ワールド側プレイヤー構築への適用は
+    /// エンジン側消費者の管轄 (シーム S-GUI-4 (a))。
+    pub player_face: Option<PlayerFaceData>,
     /// フレームデルタタイム秒 (GetSecondsPassed 評価用)
     pub delta_time: f32,
     /// ステージ Result Script の遅延実行キュー: (QuestFormID, Stage, ScriptSource)
@@ -631,6 +670,7 @@ impl Default for ScriptVm {
             enabled_objects: HashSet::new(),
             persistent_refs_seeded: false,
             disabled_objects: HashSet::new(),
+            dead_counts: HashMap::new(),
             unlocked_objects: HashSet::new(),
             scripts: HashMap::new(),
             attached_scripts: HashMap::new(),
@@ -664,6 +704,7 @@ impl Default for ScriptVm {
             face_match_requests: Vec::new(),
             player_tag_skills: Vec::new(),
             race_change_requests: Vec::new(),
+            player_face: None,
             delta_time: 0.016,
             pending_stage_scripts: std::collections::VecDeque::new(),
             actor_values_by_index: HashMap::new(),
@@ -908,7 +949,7 @@ impl ScriptVm {
     /// 参照元: Fallout 3 実機ゲームループ仕様 — SetStage 遅延実行
     pub fn set_stage(&mut self, quest_id: FormId, stage: u32) {
         println!("[EVENT:QUEST] Quest 0x{:08X} -> Stage {}", quest_id.0, stage);
-        let script = self.quest_manager.set_stage(quest_id, stage as u16, None);
+        let scripts = self.quest_manager.set_stage(quest_id, stage as u16, None);
         // S-CG01DAD-4 修正: ステージの実体は原典でも 1 箇所だけ
         // (SetStage 本体 FUN_0055c9c0 は現在ステージ +0x60 を
         // max(現在, 指定) で更新し後退させず、GetStage 本体
@@ -919,7 +960,11 @@ impl ScriptVm {
         // 読み戻して鏡像を同期する。
         let current = self.quest_manager.get_stage(quest_id) as u32;
         self.quest_stages.insert(quest_id, current);
-        if let Some(script) = script {
+        // ステージ項目の全ログエントリをファイル順に実行する
+        // (原典 FUN_0055e8a0 が各エントリの FUN_0055e690 を
+        // 順に呼ぶ形)。エントリは個別のスクリプトとして扱い、
+        // 1 件のエラーで後続エントリを止めない (F-15)。
+        for script in &scripts {
             let lines: Vec<String> = script.lines().map(|s| s.to_string()).collect();
             if let Err(e) = self.execute_block(&lines, Some(quest_id)) {
                 eprintln!("[Script] SetStage {} ResultScript エラー: {:?}", stage, e);
@@ -947,6 +992,34 @@ impl ScriptVm {
                     && cur_name[..arg_name.len()].eq_ignore_ascii_case(arg_name)
             }
             _ => false,
+        }
+    }
+
+    /// GetInCell の VM 側評価: 対象参照の所属セル記録
+    /// (`"{:08X}.cell"` ローカル。script_pos_sync が毎フレーム実
+    /// セルを供給し、MoveTo 系も同じキーを書く) を読み、引数セルと
+    /// [`Self::cell_name_matches`] で判定する。所属セルの記録が無い
+    /// 参照は原典でもセルを持たないため不一致 (0)。
+    /// 従来は CTDA 条件評価 (conditions.rs) だけが実セルで判定し、
+    /// スクリプト経路 (テキスト / SCDA) はどちらも未実装で常に 0 を
+    /// 返していたため、CG04Script の脱出ゲート
+    /// `player.GetInCell Vault101 == 0` がステージ 10 到達直後に
+    /// 誤発火しクエストが自己完了した (F-17、run63 実測)。
+    /// アクター死亡の記録 (GetDeadCount の分母)。OnDeath
+    /// イベント処理からベース FormID で呼ばれる (F-22)。
+    pub fn note_actor_death(&mut self, base: FormId) {
+        *self.dead_counts.entry(base).or_insert(0) += 1;
+    }
+
+    /// ベース FormID の現在の死亡数 (GetDeadCount)。
+    pub fn dead_count(&self, base: FormId) -> u32 {
+        self.dead_counts.get(&base).copied().unwrap_or(0)
+    }
+
+    pub fn get_in_cell(&self, subject: FormId, arg: FormId) -> bool {
+        match self.locals.get(&format!("{:08X}.cell", subject.0)) {
+            Some(&c) => self.cell_name_matches(FormId(c as u32), arg),
+            None => false,
         }
     }
 
@@ -1046,6 +1119,44 @@ impl ScriptVm {
             }
         }
         self.quest_manager.get_quest_variable(quest_id, name)
+    }
+
+    /// セーブ復元用の変数書き戻し (fo3_save の apply から使う)。
+    /// 実行器の write_var (scda.rs) と同じ原則で、所有者の
+    /// スクリプトが解決できればそのインスタンスの実ストアへ、
+    /// できなければ互換ストア `scda_vars` へ書く。従来の復元は
+    /// 互換ストアへしか書かなかったため、インスタンスが実在する
+    /// 所有者 (実行中クエスト等) では復元値が実行器から読めず、
+    /// 変数が初期値へ戻っていた (F-20、節目セーブ実測)。
+    pub fn restore_script_variable(
+        &mut self,
+        owner: FormId,
+        index: u16,
+        value: crate::scda::Value,
+    ) {
+        let script_id = self.attached_scripts.get(&owner).copied().or_else(|| {
+            self.quest_manager
+                .quests
+                .get(&owner)
+                .and_then(|q| q.script_form_id)
+        });
+        match script_id {
+            Some(sid) => {
+                let var_count = self
+                    .scripts
+                    .get(&sid)
+                    .map(|r| r.local_vars.len())
+                    .unwrap_or(0);
+                let inst = self
+                    .scda_instances
+                    .entry((sid, owner))
+                    .or_insert_with(|| crate::scda::ScriptInstance::new(var_count));
+                inst.set(index, value);
+            }
+            None => {
+                self.scda_vars.insert((owner, index), value);
+            }
+        }
     }
 
     /// 参照に付着したオブジェクトスクリプト (SCPT) のローカル変数を
@@ -2187,6 +2298,26 @@ impl ScriptVm {
                 return self.get_stage(qid) as f32;
             }
         }
+        if lower.starts_with("getincell ") {
+            // 主語なし GetInCell (自参照が対象)。F-17。
+            let cell_str = lower["getincell ".len()..].trim();
+            if let (Some(self_ref), Ok(arg_id)) =
+                (self_id, self.resolve_form_id(cell_str))
+            {
+                return self.get_in_cell(self_ref, arg_id) as i32 as f32;
+            }
+            return 0.0;
+        }
+        if lower.starts_with("getdeadcount ") {
+            // GetDeadCount <ベース> (F-22): VM が保持する
+            // ベース単位の死亡数。従来は未実装で 0 を返し、
+            // CG04 ローチ全滅のステージ 30 が発火しなかった。
+            let base_str = lower["getdeadcount ".len()..].trim();
+            if let Ok(base_id) = self.resolve_form_id(base_str) {
+                return self.dead_count(base_id) as f32;
+            }
+            return 0.0;
+        }
 
         // 2. 数値リテラル (小数の先頭ドット .01 に対応)
         let normalized = if trimmed.starts_with('.') {
@@ -2204,6 +2335,14 @@ impl ScriptVm {
         if let Some((prefix, sub)) = lower.split_once('.') {
             // 参照元: GECK Wiki: Cross-Script Variable Reference (`Reference.Variable` または `Quest.Variable`)
             if let Ok(target_id) = self.resolve_form_id(prefix) {
+                // `<参照>.GetInCell <セル>` (F-17): 変数解決より前に
+                // 関数形を判定する。
+                if let Some(cell_str) = sub.strip_prefix("getincell ") {
+                    if let Ok(arg_id) = self.resolve_form_id(cell_str.trim()) {
+                        return self.get_in_cell(target_id, arg_id) as i32 as f32;
+                    }
+                    return 0.0;
+                }
                 // クエスト変数の解決 (SCDA インスタンス優先)
                 if self.quest_manager.quests.contains_key(&target_id) {
                     if let Some(v) = self.get_quest_script_variable(target_id, sub) {
@@ -2608,9 +2747,9 @@ mod tests {
         test_quest.stages.push(fo3_esm::QuestStage {
             index: 20,
             flags: 0,
-            script_source: Some(
+            script_sources: vec![
                 "player.additem 0x0000000F 25\nSetObjectiveDisplayed MQ01 20 1".to_string(),
-            ),
+            ],
         });
         test_quest.objectives.push(fo3_esm::QuestObjective {
             index: 20,

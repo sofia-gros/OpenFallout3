@@ -921,6 +921,34 @@ impl RenderScene {
             }
         }
 
+        // 5. スキニング済みメッシュのモデル行列是正 (静的構築
+        // from_actor_parts_with_cache の是正と同旨の add_actor
+        // 版): 走査時の base_world にはアタッチボーン込みの
+        // ルート変換が残り、パーツ内部のボーン鎖と二重変換に
+        // なる (実測: HeadMale のバウンド中心 z=229.6 = 頭部
+        // ボーン高さの約 2 倍)。スキニングはスケルトン空間の
+        // ボーンワールドで完結し、モデル行列の契約は
+        // 「アクター配置のみ」 (毎フレームの update() が
+        // actor_world_mat を書き込むのと同じ)。バウンドは
+        // 走査変換の逆変換でスケルトン空間へ戻し、アクター
+        // 配置を掛け直す (剛体変換のため半径は不変)。
+        for anim in &actor_anim_skins {
+            if anim.mesh_index < self.meshes.len() {
+                let m = &mut self.meshes[anim.mesh_index];
+                let inv = m.base_world.inverse();
+                m.world_center =
+                    actor_world_mat.transform_point3(inv.transform_point3(m.world_center));
+                m.world_bound.center =
+                    actor_world_mat.transform_point3(inv.transform_point3(m.world_bound.center));
+                m.base_world = actor_world_mat;
+                queue.write_buffer(
+                    &m.model_uniform_buffer,
+                    0,
+                    bytemuck::cast_slice(&[actor_world_mat.to_cols_array_2d()]),
+                );
+            }
+        }
+
         // 所属セルを刻み、セルアンロードで一緒に除去できるようにする。
         for m in &mut self.meshes[mesh_start..] {
             m.cell_id = cell_id;
