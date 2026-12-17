@@ -149,6 +149,14 @@ pub struct ScptRecord {
     pub local_vars: Vec<ScriptLocalVar>,
     /// 参照 FormID 一覧 (`SCRO` / `SCRV`)
     pub ref_objects: Vec<FormId>,
+    /// 参照一覧の各要素が `SCRV` (参照型ローカル変数への
+    /// 参照) の場合の変数インデックス。`SCRO` の要素は None。
+    /// 参照一覧は原典では SCRO/SCRV の統一リストであり、
+    /// バイトコードの参照インデックス (1 起点) はこの
+    /// リスト全体を指す (F-24: 従来は SCRV を FormID と
+    /// 誤読し、参照型変数を主語/引数にする呼び出しが
+    /// 全て変数番号へ化けていた)。
+    pub ref_vars: Vec<Option<u16>>,
 }
 
 impl ScptRecord {
@@ -230,6 +238,7 @@ impl ScptRecord {
         let mut source_text = None;
         let mut local_vars = Vec::new();
         let mut ref_objects = Vec::new();
+        let mut ref_vars = Vec::new();
 
         let mut current_slsd: Option<(u32, u32)> = None;
 
@@ -293,8 +302,13 @@ impl ScptRecord {
                 b"SCRO" | b"SCRV" => {
                     if sub.data.len() >= 4 {
                         let mut cur = Cursor::new(&sub.data);
-                        let form_id = FormId(cur.read_u32::<LittleEndian>()?);
-                        ref_objects.push(form_id);
+                        let raw = cur.read_u32::<LittleEndian>()?;
+                        ref_objects.push(FormId(raw));
+                        ref_vars.push(if &sub.type_id.0 == b"SCRV" {
+                            Some(raw as u16)
+                        } else {
+                            None
+                        });
                     }
                 }
                 _ => {}
@@ -313,6 +327,7 @@ impl ScptRecord {
             source_text,
             local_vars,
             ref_objects,
+            ref_vars,
         })
     }
 }

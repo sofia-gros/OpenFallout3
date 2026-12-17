@@ -6,8 +6,8 @@
 use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
 use crate::types::{
-    FormId, FourCC, SUB_DATA, SUB_EDID, SUB_NAME, SUB_SCRI, SUB_TNAM, SUB_XCNT, SUB_XESP, SUB_XLOC,
-    SUB_XLOD, SUB_XMRK, SUB_XOWN, SUB_XRNK, SUB_XSCL, SUB_XTEL,
+    FormId, FourCC, SUB_DATA, SUB_EDID, SUB_NAME, SUB_SCRI, SUB_TNAM, SUB_XCNT, SUB_XESP, SUB_XLKR,
+    SUB_XLOC, SUB_XLOD, SUB_XMRK, SUB_XOWN, SUB_XRNK, SUB_XSCL, SUB_XTEL,
 };
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor};
@@ -74,6 +74,9 @@ pub struct RefrRecord {
     pub scale: f32,
     /// ドアのテレポート先情報 (XTEL, 存在する場合)
     pub teleport: Option<TeleportDoor>,
+    /// リンク先参照 (XLKR, 存在する場合)。GetLinkedRef が読む
+    /// 配置間の静的リンク (例: 制御ポッド → 連動ドア)。
+    pub linked_ref: Option<FormId>,
     /// 施錠情報 (XLOC, 存在する場合)
     pub lock: Option<LockData>,
     /// 連動親設定 (XESP, 存在する場合)
@@ -112,6 +115,7 @@ impl RefrRecord {
         let mut rotation = [0.0f32; 3];
         let mut scale = 1.0f32;
         let mut teleport = None;
+        let mut linked_ref = None;
         let mut lock = None;
         let mut enable_parent = None;
         let mut is_map_marker = false;
@@ -175,6 +179,11 @@ impl RefrRecord {
                                 flags,
                             });
                         }
+                    }
+                }
+                SUB_XLKR => {
+                    if let Ok(id) = sub.as_form_id() {
+                        linked_ref = Some(id);
                     }
                 }
                 SUB_XLOC => {
@@ -272,6 +281,7 @@ impl RefrRecord {
             rotation,
             scale,
             teleport,
+            linked_ref,
             lock,
             enable_parent,
             is_map_marker,

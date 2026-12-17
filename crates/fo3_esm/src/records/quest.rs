@@ -18,8 +18,15 @@ pub struct QuestStage {
     pub index: u16,
     /// ステージフラグ (0x01: Complete / Done)
     pub flags: u8,
-    /// ステージ遷移時に実行されるスクリプトソース (SCTX)
-    pub script_source: Option<String>,
+    /// ステージ遷移時に実行されるスクリプトソース (SCTX) の列。
+    /// 1 つのステージ (INDX) には複数のログエントリ
+    /// (QSDT + SCHR + SCTX) がぶら下がり得て、原典の
+    /// ステージ項目実行 (FUN_0055e8a0) は全エントリの結果
+    /// スクリプトをファイル順に実行する。実測: CG03
+    /// ステージ 5 は 2 エントリ (第 1 エントリが
+    /// `CG03DadRef.enable` を含む)、Fallout3.esm 全体で
+    /// 複数エントリのステージは 48 件。
+    pub script_sources: Vec<String>,
 }
 
 /// クエスト目標 (Objective) 情報。
@@ -94,7 +101,7 @@ impl QuestRecord {
                         current_stage = Some(QuestStage {
                             index: idx,
                             flags: 0,
-                            script_source: None,
+                            script_sources: Vec::new(),
                         });
                     }
                 }
@@ -106,9 +113,11 @@ impl QuestRecord {
                     }
                 }
                 SUB_SCTX => {
+                    // ログエントリごとの結果スクリプト。上書きせず
+                    // 全エントリを保持する (FUN_0055e8a0 は全件実行)。
                     let source = sub.as_string().trim_end_matches('\0').to_string();
                     if let Some(ref mut st) = current_stage {
-                        st.script_source = Some(source);
+                        st.script_sources.push(source);
                     }
                 }
                 SUB_QOBJ => {
@@ -192,6 +201,17 @@ mod tests {
             type_id: SUB_SCTX,
             data: b"SetStage MQ02 10\0".to_vec(),
         });
+        // Stage 100 の第 2 ログエントリ (QSDT + SCTX)。
+        // 実データの複数エントリステージ (CG03 ステージ 5 等)
+        // と同じ形: 全エントリが保持されること。
+        subrecords.push(Subrecord {
+            type_id: SUB_QSDT,
+            data: vec![1u8],
+        });
+        subrecords.push(Subrecord {
+            type_id: SUB_SCTX,
+            data: b"CompleteQuest MQ01\0".to_vec(),
+        });
         // Objective 10
         subrecords.push(Subrecord {
             type_id: SUB_QOBJ,
@@ -214,8 +234,11 @@ mod tests {
         assert_eq!(quest.stages[1].index, 100);
         assert_eq!(quest.stages[1].flags, 1);
         assert_eq!(
-            quest.stages[1].script_source.as_deref(),
-            Some("SetStage MQ02 10")
+            quest.stages[1].script_sources,
+            vec![
+                "SetStage MQ02 10".to_string(),
+                "CompleteQuest MQ01".to_string()
+            ]
         );
         assert_eq!(quest.objectives.len(), 1);
         assert_eq!(quest.objectives[0].index, 10);

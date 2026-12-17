@@ -225,6 +225,9 @@ pub struct DialogueScript {
     pub source: Option<String>,
     /// 参照オブジェクト群 (`SCRO` / `SCRV`)
     pub ref_objects: Vec<FormId>,
+    /// 参照一覧の SCRV 要素の変数インデックス (SCRO は None)。
+    /// ScptRecord::ref_vars と同じ規約 (F-24)。
+    pub ref_vars: Vec<Option<u16>>,
     /// ローカル変数定義 (`SLSD` + `SCVR`)
     pub local_vars: Vec<ScriptLocalVar>,
     /// 上記で解釈しなかったブロック内サブレコード (ロスレス保持)
@@ -268,6 +271,13 @@ impl DialogueScriptBuilder {
                 if sub.data.len() >= 4 {
                     let id = u32::from_le_bytes(sub.data[..4].try_into().unwrap());
                     self.script.ref_objects.push(FormId(id));
+                    self.script
+                        .ref_vars
+                        .push(if &sub.type_id.0 == b"SCRV" {
+                            Some(id as u16)
+                        } else {
+                            None
+                        });
                 }
             }
             b"SLSD" => {

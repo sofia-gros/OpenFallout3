@@ -104,6 +104,9 @@ pub struct EmbeddedScript {
     pub local_vars: Vec<ScriptLocalVar>,
     /// 参照 FormID 一覧 (`SCRO` / `SCRV`)
     pub ref_objects: Vec<FormId>,
+    /// 参照一覧の SCRV 要素の変数インデックス (SCRO は None)。
+    /// ScptRecord::ref_vars と同じ規約 (F-24)。
+    pub ref_vars: Vec<Option<u16>>,
 }
 
 impl EmbeddedScript {
@@ -145,6 +148,7 @@ pub(crate) fn assemble_section(subs: &[&Subrecord]) -> PackSection {
     let mut source_text: Option<String> = None;
     let mut local_vars: Vec<ScriptLocalVar> = Vec::new();
     let mut ref_objects: Vec<FormId> = Vec::new();
+    let mut ref_vars: Vec<Option<u16>> = Vec::new();
     let mut current_slsd: Option<(u32, u32)> = None;
     let mut saw_script_part = false;
 
@@ -206,7 +210,13 @@ pub(crate) fn assemble_section(subs: &[&Subrecord]) -> PackSection {
             b"SCRO" | b"SCRV" => {
                 saw_script_part = true;
                 if sub.data.len() >= 4 {
-                    ref_objects.push(FormId(LittleEndian::read_u32(&sub.data[0..4])));
+                    let raw = LittleEndian::read_u32(&sub.data[0..4]);
+                    ref_objects.push(FormId(raw));
+                    ref_vars.push(if &sub.type_id.0 == b"SCRV" {
+                        Some(raw as u16)
+                    } else {
+                        None
+                    });
                 }
             }
             _ => {}
@@ -226,6 +236,7 @@ pub(crate) fn assemble_section(subs: &[&Subrecord]) -> PackSection {
             source_text,
             local_vars,
             ref_objects,
+            ref_vars,
         });
     }
     section

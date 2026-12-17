@@ -46,6 +46,13 @@ pub struct TermRecord {
     pub script_id: Option<FormId>,
     /// ハッキング難易度 (`DNAM`: 0=Very Easy, 1=Easy, 2=Average, 3=Hard, 4=Very Hard)
     pub difficulty: u8,
+    /// サーバー番号 (`DNAM` 第 3 バイト、0 起点)。
+    /// ComputersMenu のサーバー行は文字列テーブルの
+    /// `sTerminalServerText{server + 1}` ("-Server N-") を表示する。
+    /// 根拠: 文字列テーブルは 1..=10 のみで、出荷 TERM 378 件の
+    /// 第 3 バイトには 0 が実在する (2026-12-17 実測) ため
+    /// 表示番号 = 格納値 + 1 が唯一整合する対応。
+    pub server: u8,
     /// メニュー項目一覧 (`ITXT`, `INAM`, `RNAM`)
     pub menu_items: Vec<TermMenuItem>,
 }
@@ -68,6 +75,7 @@ impl TermRecord {
         let mut password_note = None;
         let mut script_id = None;
         let mut difficulty = 0;
+        let mut server = 0;
         let mut menu_items = Vec::new();
 
         let mut current_item_text = None;
@@ -108,6 +116,9 @@ impl TermRecord {
                 b"DNAM" => {
                     if !sub.data.is_empty() {
                         difficulty = sub.data[0];
+                    }
+                    if sub.data.len() >= 3 {
+                        server = sub.data[2];
                     }
                 }
                 b"ITXT" => {
@@ -164,6 +175,7 @@ impl TermRecord {
             password_note,
             script_id,
             difficulty,
+            server,
             menu_items,
         })
     }

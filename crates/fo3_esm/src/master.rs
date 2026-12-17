@@ -337,8 +337,16 @@ fn globalize_info_refs(order: &LoadOrder, owner: usize, info: &mut InfoRecord) {
     }
     for script in [&mut info.begin_script, &mut info.end_script] {
         if let Some(script) = script {
-            for id in &mut script.ref_objects {
-                *id = gz_ref(order, owner, *id);
+            // SCRV 要素は変数インデックスであり FormID では
+            // ないため変換しない (F-24)。
+            for (id, var) in script
+                .ref_objects
+                .iter_mut()
+                .zip(script.ref_vars.iter())
+            {
+                if var.is_none() {
+                    *id = gz_ref(order, owner, *id);
+                }
             }
         }
     }
@@ -702,8 +710,15 @@ impl EsmMasterContext {
                     gz_opt(order, owner, &mut s.topic);
                     gz_opt(order, owner, &mut s.idle_marker);
                     if let Some(script) = &mut s.script {
-                        for id in &mut script.ref_objects {
-                            *id = gz(order, owner, *id);
+                        // SCRV 要素は変換しない (F-24)。
+                        for (id, var) in script
+                            .ref_objects
+                            .iter_mut()
+                            .zip(script.ref_vars.iter())
+                        {
+                            if var.is_none() {
+                                *id = gz(order, owner, *id);
+                            }
                         }
                     }
                 }
@@ -772,8 +787,15 @@ impl EsmMasterContext {
             let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
             };
-            for id in &mut script.ref_objects {
-                *id = gz_ref(order, owner, *id);
+            // SCRV 要素は変数インデックスであり変換しない (F-24)。
+            for (id, var) in script
+                .ref_objects
+                .iter_mut()
+                .zip(script.ref_vars.iter())
+            {
+                if var.is_none() {
+                    *id = gz_ref(order, owner, *id);
+                }
             }
         }
         for (key, quest) in self.quest_map.iter_mut() {

@@ -189,6 +189,7 @@ pub const SUB_HCLR: FourCC = FourCC(*b"HCLR");
 pub const SUB_SCRI: FourCC = FourCC(*b"SCRI");
 pub const SUB_NAM2: FourCC = FourCC(*b"NAM2");
 pub const SUB_XTEL: FourCC = FourCC(*b"XTEL");
+pub const SUB_XLKR: FourCC = FourCC(*b"XLKR");
 pub const SUB_XLOC: FourCC = FourCC(*b"XLOC");
 pub const SUB_XESP: FourCC = FourCC(*b"XESP");
 pub const SUB_XMRK: FourCC = FourCC(*b"XMRK");
