@@ -617,15 +617,21 @@ pub fn execute(
         // SetIgnoreFriendlyHits [0/1]
         // 味方誤射無視フラグ設定
         "setignorefriendlyhits" => {
-            let caller = subject.unwrap_or(FormId(0x14));
-            let flag = if !args.is_empty() {
-                vm.eval_ast_expr(&args[0], subject)?
-            } else {
-                1.0
-            };
-            let key = format!("{:08X}.ignorefriendlyhits", caller.0);
-            // 正典 FUN_0052bb90 は value!=0 を bool として渡すため 0/1 に正規化
-            vm.locals.insert(key, if flag != 0.0 { 1.0 } else { 0.0 });
+            // 正典 FUN_0052bb90 (idx 337): 引数が無い場合は何もせず、
+            // 引数が -1 の場合も何もしない (センチネル)。それ以外は
+            // (value != 0) を保存する。S-TP-17: 旧実装は引数なしを
+            // 1.0 とみなし -1 も 1.0 へ正規化していたため、原典では
+            // 無効なはずの呼び出しでフラグが立っていた (ai_combat 側の
+            // 正典アームと二重定義で、ディスパッチ順によりこちらが
+            // 優先されていた)。
+            if !args.is_empty() {
+                let caller = subject.unwrap_or(FormId(0x14));
+                let flag = vm.eval_ast_expr(&args[0], subject)?;
+                if flag != -1.0 {
+                    let key = format!("{:08X}.ignorefriendlyhits", caller.0);
+                    vm.locals.insert(key, if flag != 0.0 { 1.0 } else { 0.0 });
+                }
+            }
             Ok(Some(0.0))
         }
         // FUN_IsPlayersLastRiddenHorse = 339

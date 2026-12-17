@@ -172,15 +172,21 @@ pub fn execute(
         // FUN_GetInCell = 67
         // GetInCell [CellFormID/EDID]
         // 正典 FUN_00525340 -> FUN_005100c0 (f3blk_00500000_o2.cpp): 比較は
-        // FormID ではなくセル名の前方一致 (_strnicmp, セル名の長さ分)。
-        // VM にはセル名が無いため FormID 比較で代替している (相違・
-        // 範囲外として報告書に記録)。
+        // FormID ではなくセル名の前方一致 (_strnicmp, 引数セルの名前の
+        // 長さ分)。セル名 = EDID であることは実データで確定した
+        // (引数セル Vault101 0x0001E7FC の FULL は
+        // "Dummy cell for GetInCell" で、EDID の前方一致でのみ
+        // CG04Script の `player.getInCell Vault101` が Vault101d 等で
+        // 成立する)。ScriptVm::cell_name_matches が共有実装。
         "getincell" => {
             if !args.is_empty() {
                 let cell_id = get_form_id(&args[0])?;
                 let key = format!("{:08X}.cell", target.0);
                 let cur_cell = vm.locals.get(&key).copied().map(|c| FormId(c as u32));
-                return Ok(Some(if cur_cell == Some(cell_id) { 1.0 } else { 0.0 }));
+                return Ok(Some(match cur_cell {
+                    Some(cur) if vm.cell_name_matches(cur, cell_id) => 1.0,
+                    _ => 0.0,
+                }));
             }
             Ok(Some(0.0))
         }
@@ -488,7 +494,11 @@ pub fn execute(
                 let other_ref = get_form_id(&args[1])?;
                 let key = format!("{:08X}.cell", other_ref.0);
                 let cur_cell = vm.locals.get(&key).copied().map(|c| FormId(c as u32));
-                return Ok(Some(if cur_cell == Some(cell_id) { 1.0 } else { 0.0 }));
+                // GetInCell と同じく名前前方一致 (FUN_005100c0 系)。
+                return Ok(Some(match cur_cell {
+                    Some(cur) if vm.cell_name_matches(cur, cell_id) => 1.0,
+                    _ => 0.0,
+                }));
             }
             Ok(Some(0.0))
         }

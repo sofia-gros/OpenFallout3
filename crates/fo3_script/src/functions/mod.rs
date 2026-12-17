@@ -5,15 +5,19 @@ pub mod blk52_eval_handlers2;
 pub mod blk52_eval_handlers3;
 pub mod blk52_handlers2;
 pub mod ai_combat;
+pub mod console_cmds;
 pub mod control;
+pub mod coverage;
 pub mod dialogue;
 pub mod item;
 pub mod magic;
 pub mod math;
 pub mod movement;
 pub mod quest;
+pub mod requests;
 pub mod state;
 pub mod stats;
+pub mod worldcmds;
 
 use crate::parser::Expr;
 use crate::vm::{ScriptError, ScriptVm};
@@ -75,6 +79,21 @@ pub fn dispatch(
         return Ok(Some(res));
     }
     if let Some(res) = ai_combat::execute(&lower_cmd, args, subject_id, vm)? {
+        return Ok(Some(res));
+    }
+    // スクリプト被覆拡大モジュール群 (S-TP / blk52 バーンダウン)。
+    // 既存モジュールの正規実装を横取りしないよう、ディスパッチの
+    // 最後に置く (重複名は各モジュール側で持たない)。
+    if let Some(res) = coverage::execute(&lower_cmd, args, subject_id, vm)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = worldcmds::execute(&lower_cmd, args, subject_id, vm)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = requests::execute(&lower_cmd, args, subject_id, vm)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = console_cmds::execute(&lower_cmd, args, subject_id, vm)? {
         return Ok(Some(res));
     }
 

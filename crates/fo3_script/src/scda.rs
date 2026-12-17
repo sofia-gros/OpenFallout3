@@ -173,7 +173,12 @@ pub enum VarKind {
 /// A decoded operand (a value source, or an assignment target).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Operand {
-    /// `r` + u16: reference-list entry (stored 0-based here).
+    /// `r` + u16: reference-list entry. The stored value is the RAW
+    /// bytecode index, which is 1-based (0 = invalid); resolution
+    /// subtracts 1 (see `Env::resolve_ref`). (An earlier comment here
+    /// claimed the value was stored 0-based — that was wrong and is
+    /// what made `activate_block_matches` index the list off by one,
+    /// S-CG01DAD-5.)
     Ref(u16),
     /// `r` + u16 followed by a variable operand: that reference's
     /// script variable (its owning script's slot).
@@ -1533,13 +1538,18 @@ impl<'a> Env<'a> {
                     (subject.or(self.ctx.self_ref), argf(0))
                 };
                 if let Some(q) = quest {
-                    self.vm.quest_stages.insert(q, stage as u32);
                     if let Some(result) = self.vm.quest_manager.set_stage(q, stage as u16, None) {
                         // Deferred to the next frame's GameMode loop,
                         // exactly as the original defers stage result
                         // scripts; NOT executed inline here.
                         self.vm.pending_stage_scripts.push_back((q, stage as u16, result));
                     }
+                    // S-CG01DAD-4: the mirror must hold the manager's
+                    // post-update stage (canon FUN_0055c9c0 keeps the
+                    // stage monotonic: max(current, specified)), never
+                    // the raw requested value.
+                    let current = self.vm.quest_manager.get_stage(q) as u32;
+                    self.vm.quest_stages.insert(q, current);
                 }
                 modelled(self);
                 Value::Num(0.0)
@@ -1981,6 +1991,35 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(0.0)
             }
+            // AddTagSkills (idx 539、本体 FUN_0052d3e0):
+            // SetTagSkills と同じキャラメイク画面ワーカー
+            // FUN_0061a0a0 を種別 1 で呼ぶ。保持形は idx 538 に揃える。
+            539 => {
+                let count = argf(0) as u32;
+                if count > 0 {
+                    self.vm
+                        .chargen_events
+                        .push(format!("addtagskills:{}", count));
+                } else {
+                    self.vm.chargen_events.push("addtagskills".to_string());
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // SetPCCanUsePowerArmor (idx 553、本体 FUN_00530440):
+            // プレイヤー文脈の enabled バイトへ (引数 != 0) を書く。
+            553 => {
+                self.vm.pc_can_use_power_armor = argf(0) != 0.0;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            // KillQuestUpdates (idx 561、本体 FUN_005305e0):
+            // 大域構造 DAT_010762b4 の +0x218 バイトを true にする。
+            561 => {
+                self.vm.quest_updates_killed = true;
+                modelled(self);
+                Value::Num(0.0)
+            }
             // MatchRace (idx 485): 対象 (subject) の種族を引数の
             // アクターへ合わせる。実スクリプト: CG00 ステージ 65 の
             // 結果スクリプトと Vault101ExitScript の GameMode が
@@ -2172,6 +2211,458 @@ impl<'a> Env<'a> {
                     None => Value::Num(0.0),
                 }
             }
+            // --- script coverage expansion (S-TP / S-CG01DAD) ---
+            // Text-path counterparts live in functions/coverage.rs,
+            // functions/worldcmds.rs and functions/requests.rs; the
+            // semantics are shared (canon citations there and in the
+            // ScriptVm field docs). All arms are lenient: a missing
+            // subject or argument is a no-op, exactly like a failed
+            // parameter extraction in the original.
+            37 => {
+                // PlaceAtMe (FUN_0053ca20): returns the created ref.
+                let created = match (subject.or(self.ctx.self_ref), argform(0)) {
+                    (Some(s), Some(base)) => {
+                        let count = if args.len() > 1 { argf(1) } else { 1.0 };
+                        let distance = if args.len() > 2 { argf(2) } else { 0.0 };
+                        let direction = if args.len() > 3 { argf(3) } else { 0.0 };
+                        Some(self.vm.place_at_me(
+                            s,
+                            base,
+                            if count < 1.0 { 1 } else { count as u32 },
+                            distance as i32,
+                            direction as i32,
+                        ))
+                    }
+                    _ => None,
+                };
+                modelled(self);
+                match created {
+                    Some(id) => Value::Ref(id),
+                    None => Value::Num(0.0),
+                }
+            }
+            465 => {
+                // PlaceLeveledActorAtMe (FUN_0052ec90).
+                let created = match (subject.or(self.ctx.self_ref), argform(0)) {
+                    (Some(s), Some(base)) => Some(self.vm.place_leveled_actor_at_me(
+                        s,
+                        base,
+                        if args.len() > 1 { argf(1) as i32 } else { 0 },
+                        argform(2),
+                    )),
+                    _ => None,
+                };
+                modelled(self);
+                match created {
+                    Some(id) => Value::Ref(id),
+                    None => Value::Num(0.0),
+                }
+            }
+            95 => {
+                // SendAssaultAlarm (FUN_0052f120).
+                if let Some(reporter) = subject.or(self.ctx.self_ref) {
+                    let assaulter = argform(0).filter(|a| *a != FormId(0x14));
+                    self.vm.record_assault_alarm(crate::vm::AssaultAlarmEvent {
+                        reporter,
+                        assaulter,
+                        faction: argform(1),
+                    });
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            257 => {
+                // StopCombatAlarmOnActor (FUN_00523220).
+                if let Some(a) = subject.or(self.ctx.self_ref) {
+                    self.vm.request_combat_alarm_stop(a);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            171 => {
+                // IgnoreCrime (FUN_0052fa80).
+                if let Some(a) = subject.or(self.ctx.self_ref) {
+                    self.vm.set_ignore_crime(a, argf(0) > 0.0);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            177 => {
+                // SetCombatStyle (FUN_00528de0).
+                if let Some(a) = subject.or(self.ctx.self_ref) {
+                    self.vm.set_combat_style(a, argform(0));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            178 => {
+                // PlaySound3D (FUN_00523640).
+                if let (Some(src), Some(sound)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    self.vm.sound3d_queue.push((sound, src));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            183 => {
+                // Wait (FUN_005290c0).
+                if let (Some(a), Some(p)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    self.vm.request_wait(a, p);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            184 => {
+                // StopWaiting (FUN_005291d0).
+                if let (Some(a), Some(p)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    self.vm.request_stop_waiting(a, p);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            185 => {
+                // IsSwimming (FUN_00511e90): engine-fed locals mirror
+                // of the process swimming byte (text path shares it).
+                let v = subject
+                    .or(self.ctx.self_ref)
+                    .and_then(|a| {
+                        self.vm
+                            .locals
+                            .get(&format!("{:08X}.isswimming", a.0))
+                            .copied()
+                    })
+                    .unwrap_or(0.0);
+                modelled(self);
+                Value::Num(v as f64)
+            }
+            187 => {
+                // SetCellPublicFlag (FUN_00525470).
+                if args.len() >= 2 {
+                    if let Some(cell) = argform(0) {
+                        self.vm.cell_public_flags.insert(cell, argf(1) > 0.0);
+                    }
+                } else if let Some(cell) = subject.or(self.ctx.self_ref) {
+                    self.vm.cell_public_flags.insert(cell, argf(0) > 0.0);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            189 => {
+                // SetPCSleepHours (FUN_00529380).
+                self.vm.pc_sleep_hours = Some(argf(0) as i32);
+                modelled(self);
+                Value::Num(0.0)
+            }
+            190 => {
+                // GetAmountSoldStolen (FUN_00511f00).
+                modelled(self);
+                Value::Num(self.vm.amount_sold_stolen as f64)
+            }
+            193 | 195 | 197 | 199 => {
+                // GetPCExpelled / GetPCFactionMurder /
+                // GetPCEnemyofFaction / GetPCFactionAttack.
+                let mask = match function {
+                    193 => crate::coverage_state::PC_FACTION_EXPELLED,
+                    195 => crate::coverage_state::PC_FACTION_MURDER,
+                    197 => crate::coverage_state::PC_FACTION_ENEMY,
+                    _ => crate::coverage_state::PC_FACTION_ATTACK,
+                };
+                let faction = argform(0).or_else(|| {
+                    subject
+                        .or(self.ctx.self_ref)
+                        .filter(|s| *s != FormId(0x14))
+                });
+                let v = match faction {
+                    Some(f) if self.vm.pc_faction_flag(f, mask) => 1.0,
+                    _ => 0.0,
+                };
+                modelled(self);
+                Value::Num(v)
+            }
+            194 | 196 | 198 | 200 => {
+                // SetPCExpelled (FUN_005294b0) / SetPCFactionMurder
+                // (FUN_005295a0) / SetPCEnemyofFaction (FUN_00529680)
+                // / SetPCFactionAttack (FUN_00529760): all funnel into
+                // the shared setter FUN_005512f0(mask, bool).
+                let mask = match function {
+                    194 => crate::coverage_state::PC_FACTION_EXPELLED,
+                    196 => crate::coverage_state::PC_FACTION_MURDER,
+                    198 => crate::coverage_state::PC_FACTION_ENEMY,
+                    _ => crate::coverage_state::PC_FACTION_ATTACK,
+                };
+                if args.len() >= 2 {
+                    if let Some(f) = argform(0) {
+                        self.vm.set_pc_faction_flag(f, mask, argf(1) != 0.0);
+                    }
+                } else if args.len() == 1 {
+                    if let Some(f) = subject
+                        .or(self.ctx.self_ref)
+                        .filter(|s| *s != FormId(0x14))
+                    {
+                        self.vm.set_pc_faction_flag(f, mask, argf(0) != 0.0);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            273 => {
+                // EnableFastTravel (FUN_0052b030).
+                self.vm.fast_travel_enabled = argf(0) != 0.0;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            279 => {
+                // SetOwnership (FUN_0051e640).
+                if let Some(r) = subject.or(self.ctx.self_ref) {
+                    self.vm
+                        .set_ownership(r, argform(0).unwrap_or(FormId(0)));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            281 => {
+                // SetCellOwnership (FUN_0052b2e0).
+                if args.len() >= 2 {
+                    if let Some(cell) = argform(0) {
+                        self.vm
+                            .set_cell_ownership(cell, argform(1).unwrap_or(FormId(0)));
+                    }
+                } else if let Some(cell) = subject.or(self.ctx.self_ref) {
+                    self.vm
+                        .set_cell_ownership(cell, argform(0).unwrap_or(FormId(0)));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            283 => {
+                // SetCellFullName (FUN_00539c90).
+                let (cell, msg) = if args.len() >= 2 {
+                    (argform(0), argform(1))
+                } else {
+                    (subject.or(self.ctx.self_ref), argform(0))
+                };
+                if let (Some(cell), Some(msg)) = (cell, msg) {
+                    if let Some(text) = self.vm.message_text(msg).map(|s| s.to_string()) {
+                        self.vm.cell_name_overrides.insert(cell, text);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            284 => {
+                // SetActorFullName (FUN_00539d20).
+                if let (Some(a), Some(msg)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    if let Some(text) = self.vm.message_text(msg).map(|s| s.to_string()) {
+                        self.vm.actor_name_overrides.insert(a, text);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            295 => {
+                // ResetInterior (FUN_0052b620).
+                if let Some(cell) = argform(0).or(subject).or(self.ctx.self_ref) {
+                    self.vm.interior_reset_requests.push(cell);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            337 => {
+                // SetIgnoreFriendlyHits (FUN_0052bb90): -1 sentinel
+                // and missing argument are both no-ops (S-TP-17).
+                if let Some(a) = subject.or(self.ctx.self_ref) {
+                    if !args.is_empty() {
+                        let flag = argf(0);
+                        if flag != -1.0 {
+                            self.vm.locals.insert(
+                                format!("{:08X}.ignorefriendlyhits", a.0),
+                                if flag != 0.0 { 1.0 } else { 0.0 },
+                            );
+                        }
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            341 => {
+                // SetItemValue (FUN_0052bc60).
+                if let Some(s) = subject.or(self.ctx.self_ref) {
+                    if !args.is_empty() {
+                        let base = self.vm.refr_base_map.get(&s).copied().unwrap_or(s);
+                        self.vm.item_value_overrides.insert(base, argf(0) as i32);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            350 => {
+                // Autosave (FUN_00524230).
+                self.vm.request_autosave();
+                modelled(self);
+                Value::Num(0.0)
+            }
+            369 => {
+                // SetTalkingActivatorActor (FUN_0052c6b0).
+                self.vm.talking_activator_actor = argform(0);
+                modelled(self);
+                Value::Num(0.0)
+            }
+            400 => {
+                // PlayIdle (FUN_00534c40): the argument is the IDLE
+                // editor-ID string.
+                if let (Some(a), Value::Str(name)) = (subject.or(self.ctx.self_ref), arg(0)) {
+                    self.vm.request_play_idle(a, &name);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            412 => {
+                // UseWeapon (FUN_0052d950).
+                if let (Some(s), Some(w)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    self.vm.weapon_use_requests.push(crate::vm::WeaponUseRequest {
+                        subject: s,
+                        weapon: w,
+                        location: argform(1).unwrap_or(FormId(0)),
+                        target: argform(2).unwrap_or(FormId(0)),
+                        num_attacks: if args.len() > 3 { argf(3) as i32 } else { 0 },
+                        crouch_to_reload: if args.len() > 4 { argf(4) != 0.0 } else { true },
+                        hold_fire: if args.len() > 5 { argf(5) != 0.0 } else { true },
+                        always_hit: if args.len() > 6 { argf(6) != 0.0 } else { false },
+                        do_no_damage: if args.len() > 7 { argf(7) != 0.0 } else { false },
+                        target_location: argform(8).unwrap_or(FormId(0)),
+                    });
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            439 => {
+                // SetMerchantContainer (FUN_0052e1f0).
+                if let (Some(m), Some(c)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    self.vm.merchant_containers.insert(m, c);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            447 | 448 => {
+                // DisableNavMesh (FUN_00521370) / EnableNavMesh
+                // (FUN_00521460): the string argument is the navmesh
+                // FormID in hexadecimal text.
+                let id = match arg(0) {
+                    Value::Ref(f) => Some(f),
+                    Value::Str(s) => {
+                        let t = s.trim().trim_start_matches("0x").trim_start_matches("0X");
+                        u32::from_str_radix(t, 16).ok().map(FormId)
+                    }
+                    Value::Num(n) if n != 0.0 => Some(FormId(n as u32)),
+                    _ => None,
+                };
+                if let Some(id) = id.filter(|i| *i != FormId(0)) {
+                    if function == 447 {
+                        self.vm.navmesh_disabled.insert(id);
+                    } else {
+                        self.vm.navmesh_disabled.remove(&id);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            469 => {
+                // SetBroadcastState (FUN_0052e080).
+                if let Some(r) = subject.or(self.ctx.self_ref) {
+                    self.vm.broadcast_states.insert(r, argf(0) > 0.0);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            473 => {
+                // CastImmediateOnSelf (FUN_005233d0).
+                if let (Some(a), Some(item)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    self.vm.cast_requests.push((a, item));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            482 => {
+                // FireWeapon (FUN_0052f2b0).
+                if let (Some(s), Some(w)) = (subject.or(self.ctx.self_ref), argform(0)) {
+                    self.vm.weapon_fire_requests.push((s, w));
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            490 => {
+                // SetZoneRespawns (FUN_0052f7a0).
+                if args.len() >= 2 {
+                    if let Some(zone) = argform(0) {
+                        self.vm
+                            .zone_respawn_flags
+                            .insert(zone, argf(1) != 0.0);
+                    }
+                } else if let Some(zone) = subject.or(self.ctx.self_ref) {
+                    self.vm
+                        .zone_respawn_flags
+                        .insert(zone, argf(0) != 0.0);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            493 => {
+                // ResetInventory (FUN_0052f830).
+                if let Some(s) = subject.or(self.ctx.self_ref) {
+                    self.vm.reset_inventory_requests.push(s);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            508 => {
+                // SetNoActivationSound (FUN_00538320).
+                self.vm.no_activation_sound = argform(0);
+                modelled(self);
+                Value::Num(0.0)
+            }
+            509 => {
+                // ClearNoActivationSound (FUN_0052fa30).
+                self.vm.no_activation_sound = None;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            512 => {
+                // SetLocationSpecificLoadScreensOnly (FUN_005238c0).
+                self.vm.location_specific_load_screens_only = argf(0) != 0.0;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            535 => {
+                // ForceSave (FUN_00524250).
+                self.vm.request_force_save();
+                modelled(self);
+                Value::Num(0.0)
+            }
+            548 => {
+                // PipBoyRadioOff (FUN_00530350).
+                self.vm.request_pipboy_radio_off();
+                modelled(self);
+                Value::Num(0.0)
+            }
+            549 => {
+                // AutoDisplayObjectives (FUN_0052a350).
+                self.vm.auto_display_objectives = argf(0) > 0.0;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            556 => {
+                // ForceRadioStationUpdate (FUN_0052e0e0).
+                self.vm.request_radio_station_update();
+                modelled(self);
+                Value::Num(0.0)
+            }
+            560 => {
+                // SetLastExtDoorActivated (FUN_00530560).
+                if let Some(d) = subject.or(self.ctx.self_ref) {
+                    self.vm.last_ext_door_activated = Some(d);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
             // --- everything else: explicit seam ---
             _ => self.seam(function, subject, seam_reason(function)),
         }
@@ -2182,16 +2673,16 @@ impl<'a> Env<'a> {
 /// (Dispatch still happens; the outcome is recorded, never silent.)
 fn seam_reason(function: u16) -> &'static str {
     match function {
-        22 | 23 | 120 | 121 | 139 | 140 | 168 | 177 | 394 | 395 | 412 | 482 | 491 => {
+        22 | 23 | 120 | 121 | 139 | 140 | 168 | 394 | 395 | 491 => {
             "combat/AI state not held by ScriptVm"
         }
-        3 | 13 | 37 | 90 | 92 | 93 | 124 | 126 | 137 | 141 | 159 | 165 | 171
-        | 173 | 183 | 184 | 187 | 189 | 204 | 211 | 218 | 221 | 236 | 238 | 239 | 241 | 243
-        | 269 | 279 | 281 | 283 | 284 | 316 | 336 | 341 | 369 | 383 | 384 | 396 | 437
-        | 439 | 443 | 452 | 453 | 456 | 457 | 458 | 465 | 501 | 506 | 529 | 560 | 563 | 566 => {
+        3 | 13 | 90 | 92 | 93 | 124 | 126 | 137 | 141 | 159 | 165
+        | 173 | 204 | 211 | 218 | 221 | 236 | 238 | 239 | 241 | 243
+        | 269 | 316 | 336 | 383 | 384 | 396 | 437
+        | 443 | 452 | 453 | 456 | 457 | 458 | 501 | 506 | 529 | 563 | 566 => {
             "world/actor state not held by ScriptVm"
         }
-        4 | 5 | 6 | 7 | 8 | 9 | 157 | 203 | 296 | 400 => {
+        4 | 5 | 6 | 7 | 8 | 9 | 157 | 203 | 296 => {
             "world transform/animation state not held by ScriptVm"
         }
         28 | 29 | 322 => "spell/magic state not held by ScriptVm",
@@ -2199,7 +2690,7 @@ fn seam_reason(function: u16) -> &'static str {
         | 143 | 161 | 170 | 175 | 182 | 186 | 188 | 192 | 210 | 214 | 219 | 223 | 230 | 232
         | 242 | 244 | 256 | 275 | 278 | 286 | 289 | 300 | 309 | 310 | 312 | 353 | 354 | 365
         | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 438 | 446 | 449 | 450
-        | 454 | 460 | 471 | 472 | 492 | 493 | 495 | 496 | 500 | 515 | 522 | 523 | 524 | 540
+        | 454 | 460 | 471 | 472 | 492 | 495 | 496 | 500 | 515 | 522 | 523 | 524 | 540
         | 542 | 545 | 550 | 558 | 562 => "query against game state not held by ScriptVm",
         1 | 18 | 24 | 27 | 31 | 32 | 35 | 36 | 45 | 49 | 50 => {
             "query against game state not held by ScriptVm"

@@ -91,11 +91,15 @@ impl ScriptInstanceContext {
 /// `Begin OnActivate <参照>` のパラメータ判定: 先頭パラメータが参照の
 /// ブロックは、その参照が発火者と一致するときだけ入れる。パラメータ
 /// 無し、または参照でないパラメータのブロックは常に入れる。
+/// 参照オペランドは SCDA 全体の規約どおり 1 起点 (0 = 無効) で
+/// プログラムの参照リストを指す (scda.rs の `resolve_ref` と同一。
+/// S-CG01DAD-5: 旧実装は 0 起点で引いており、参照リスト先頭を指す
+/// ブロックが 1 つずれた別参照と照合されていた)。
 fn activate_block_matches(block: &Block, refs: &[FormId], actor: FormId) -> bool {
     match block.params.first() {
         None => true,
         Some(Operand::Ref(i)) | Some(Operand::RefVar(i, _)) => {
-            refs.get(*i as usize) == Some(&actor)
+            *i >= 1 && refs.get((*i - 1) as usize) == Some(&actor)
         }
         Some(_) => true,
     }
@@ -770,6 +774,32 @@ mod tests {
             !dispatcher.instances[&door_id].suppress_activate,
             "ゲートで弾かれた場合、抑制フラグは立たないべき"
         );
+    }
+
+    #[test]
+    fn test_activate_block_matches_uses_one_based_ref_operands() {
+        // S-CG01DAD-5: SCDA の参照オペランドは 1 起点 (0 = 無効) で、
+        // 実行系の resolve_ref と同じ規約。旧実装は 0 起点で引いて
+        // いたため、参照リストの 2 番目以降を指す OnActivate
+        // ブロックが常に対象外 (または 1 つずれた参照と照合) に
+        // なっていた。
+        let first = FormId(0xAAAA);
+        let second = FormId(0xBBBB);
+        let refs = vec![first, second];
+        let block = |i: u16| Block {
+            block_type: 0,
+            params: vec![Operand::Ref(i)],
+            body: Vec::new(),
+        };
+        // raw 1 = refs[0]
+        assert!(activate_block_matches(&block(1), &refs, first));
+        assert!(!activate_block_matches(&block(1), &refs, second));
+        // raw 2 = refs[1]
+        assert!(activate_block_matches(&block(2), &refs, second));
+        assert!(!activate_block_matches(&block(2), &refs, first));
+        // raw 0 = 無効 (誰にも一致しない)
+        assert!(!activate_block_matches(&block(0), &refs, first));
+        assert!(!activate_block_matches(&block(0), &refs, second));
     }
 
     #[test]

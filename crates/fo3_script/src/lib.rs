@@ -13,6 +13,7 @@
 
 pub mod clock;
 pub mod conditions;
+pub mod coverage_state;
 pub mod event;
 pub mod scda;
 pub mod scda_table;

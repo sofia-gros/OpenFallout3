@@ -338,10 +338,10 @@ pub fn execute(
             Ok(Some(0.0))
         }
         // FUN_GetAmountSoldStolen = 190
-        // GetAmountSoldStolen
-        // 参照元: references/openmw/components/esm4/script.hpp:178
-        // 未同定・シーム: 売買/盗品の累計状態は VM に無く、正典の個別対応物も未同定。固定 0.0 は「未実装」を表すシーム値。
-        "getamountsoldstolen" => Ok(Some(0.0)),
+        // GetAmountSoldStolen (idx 190): 正典が同定されたため
+        // (CTDA 本体 FUN_00511f00 がプレイヤー +0x638 の統計を読む)
+        // 実装は coverage.rs 側にあり、本ファイルの旧固定 0.0
+        // スタブは削除した (ディスパッチ順で横取りしていた)。
         // FUN_GetBarterGold = 264
         // GetBarterGold
         // 参照元: references/openmw/components/esm4/script.hpp:206

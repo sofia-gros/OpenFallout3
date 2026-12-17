@@ -400,62 +400,27 @@ fn startcombat_reaches_state_writing_implementation() {
 // ---------------------------------------------------------------------------
 
 /// 未実装の正典コマンドは無言で消えず dropped_text_commands に残ること。
-/// (ShowMap は S-TP-1 で実装済みになったため、残シームの PlaceAtMe で代表する。)
+/// (PlaceAtMe は S-TP-5 で実装済みになったため、残シームの
+/// AddAchievement で代表する。AddAchievement はプラットホーム実績の
+/// 設計判断待ちでシームのまま。SCRIPT-COVERAGE-REPORT 参照。)
 #[test]
 fn unimplemented_canon_command_is_recorded() {
     let mut vm = ScriptVm::new();
-    vm.execute_result_script("player.placeatme 0x00012345", None)
+    vm.execute_result_script("player.addachievement 5", None)
         .unwrap();
     assert_eq!(
-        vm.dropped_text_commands.get("placeatme"),
+        vm.dropped_text_commands.get("addachievement"),
         Some(&1),
-        "PlaceAtMe が記録されること"
+        "AddAchievement が記録されること"
     );
 }
 
 /// 残シームとして登録したコマンド一覧。これ以外のテキスト経路コマンドが
 /// 落ちるようになったら (新規コマンドの追加・既存実装の喪失) 失敗する。
-const SEAM_COMMANDS: &[&str] = &[
-    "addachievement",
-    "addtagskills",
-    "autodisplayobjectives",
-    "autosave",
-    "castimmediateonself",
-    "clearnoactivationsound",
-    "disablenavmesh",
-    "enablefasttravel",
-    "enablenavmesh",
-    "fireweapon",
-    "forcesave",
-    "forceradiostationupdate",
-    "ignorecrime",
-    "killquestupdates",
-    "pipboyradiooff",
-    "placeatme",
-    "placeleveledactoratme",
-    "playidle",
-    "playsound3d",
-    "resetinterior",
-    "scaonactor",
-    "sendassaultalarm",
-    "setactorfullname",
-    "setbroadcaststate",
-    "setcellfullname",
-    "setcellownership",
-    "setcombatstyle",
-    "setitemvalue",
-    "setlastextdooractivated",
-    "setlocationspecificloadscreensonly",
-    "setmerchantcontainer",
-    "setnoactivationsound",
-    "setownership",
-    "setpccanusepowerarmor",
-    "settalkingactivatoractor",
-    "setzonerespawns",
-    "stopwaiting",
-    "useweapon",
-    "wait",
-];
+/// S-TP バーンダウン (SCRIPT-COVERAGE-REPORT) で 39 件中 38 件を実装し、
+/// 残るのは AddAchievement のみ: プラットホーム実績の保存先が
+/// ゲーム内に存在せず、オーナーのプラットフォーム判断待ち。
+const SEAM_COMMANDS: &[&str] = &["addachievement"];
 
 /// 宣言 (short/float/int/ref/long) はテキスト VM では no-op が正しい
 /// (ローカル変数は set で動的に作られる)。
@@ -561,10 +526,10 @@ fn census_guard_no_unregistered_drops() {
         unregistered
     );
 
-    // 登録済みシームは実際に記録される側であること (代表: placeatme)。
+    // 登録済みシームは実際に記録される側であること (代表: addachievement)。
     let mut vm_seam = ScriptVm::new();
-    let _ = vm_seam.execute_result_script("player.placeatme 0", None);
-    assert!(vm_seam.dropped_text_commands.contains_key("placeatme"));
+    let _ = vm_seam.execute_result_script("player.addachievement 0", None);
+    assert!(vm_seam.dropped_text_commands.contains_key("addachievement"));
 
     // S-TP-1 / S-TP-2 で実装済みになったコマンドは記録されず、
     // 実行効果が立つこと (ShowMap は表示集合へ、ForceTerminalBack は

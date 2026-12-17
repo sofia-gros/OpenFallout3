@@ -985,7 +985,10 @@ pub fn condition_function_value(
             }
             None => 0.0,
         },
-        FN_GET_IN_CELL => boolf(s.cell.map(|c| c.0) == Some(p1)),
+        // 原典 FUN_005100c0: セル名 (EDID) の前方一致 (引数側の長さ)。
+        // FormID 等値だけでは GetInCell Vault101 が Vault101d で
+        // 成立しない (実データのダミーセルが証明する原典仕様)。
+        FN_GET_IN_CELL => boolf(s.cell.map(|c| vm.cell_name_matches(c, FormId(p1))) == Some(true)),
         FN_GET_IN_SAME_CELL => {
             // param1: 相手参照。相手のセルと対象のセルが同じか
             let other_cell = if p1 == 0 {
@@ -1005,7 +1008,8 @@ pub fn condition_function_value(
         }
         FN_GET_IN_CELL_PARAM => {
             // param1: CELL, param2: セル所有者 (0 なら所有者は問わない)
-            let in_cell = s.cell.map(|c| c.0) == Some(p1);
+            // セル判定は GetInCell と同じ名前前方一致 (FUN_005100c0)。
+            let in_cell = s.cell.map(|c| vm.cell_name_matches(c, FormId(p1))) == Some(true);
             let owner_ok = p2 == 0
                 || ctx
                     .cell_owners

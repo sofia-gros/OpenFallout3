@@ -159,6 +159,77 @@ pub enum PlayerAgeRequest {
     AgeRace(i32),
 }
 
+/// PlaceAtMe (idx 37) / PlaceLeveledActorAtMe (idx 465) のスポーン要求。
+/// 原典の各ハンドラは参照を即時生成してその FormID を返す
+/// (PlaceAtMe 本体 FUN_0053ca20、PlaceLeveledActorAtMe 本体
+/// FUN_0052ec90)。本ポートでは VM が新規参照 ID を割り当てて要求を
+/// 記録し、実体化はエンジン側の配置生成経路 (S19-9 の非 NPC 物質化と
+/// 同じ受け皿) が担う。ID は原典の実行時生成参照と同じ
+/// 0xFF000000 台から連番で割り当てる。
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpawnRequest {
+    /// 配置基準の参照 (コマンドの subject)
+    pub subject: FormId,
+    /// 生成するベースフォーム (leveled の場合は leveled リスト側)
+    pub base_form: FormId,
+    /// 生成数 (PlaceAtMe の Count。既定 1)
+    pub count: u32,
+    /// subject からの距離 (PlaceAtMe の Distance。既定 0)
+    pub distance: i32,
+    /// 配置方向 (PlaceAtMe の Direction。既定 0)
+    pub direction: i32,
+    /// PlaceLeveledActorAtMe 経由か
+    pub leveled: bool,
+    /// レベル修飾 (PlaceLeveledActorAtMe の LevelModifier)
+    pub level_modifier: i32,
+    /// 強制ゾーン (PlaceLeveledActorAtMe の ForcedZone、任意)
+    pub forced_zone: Option<FormId>,
+    /// VM が割り当てた新規参照 ID (コマンドの戻り値)
+    pub new_ref: FormId,
+}
+
+/// SendAssaultAlarm (idx 95) の襲撃警報イベント。
+/// 原典本体 FUN_0052f120 は subject (被害側アクター) がプレイヤー
+/// (引数 Actor 指定時はそのアクター) の襲撃を通報し、Faction 引数が
+/// あればその派閥の警備アクターが警報を受ける。本 VM ではイベントを
+/// 記録し、警報の伝播と AI 反応はエンジン側が担う。
+#[derive(Clone, Debug, PartialEq)]
+pub struct AssaultAlarmEvent {
+    /// 通報者 (コマンドの subject)
+    pub reporter: FormId,
+    /// 襲撃者 (引数 Actor。省略時はプレイヤー)
+    pub assaulter: Option<FormId>,
+    /// 警報先の派閥 (引数 Faction、任意)
+    pub faction: Option<FormId>,
+}
+
+/// UseWeapon (idx 412) の武器使用要求。
+/// 原典本体 FUN_0052d950 の引数順と既定値 (CrouchToReload /
+/// HoldFire の省略時 1、AlwaysHit / DoNoDamage の省略時 0) を保持する。
+#[derive(Clone, Debug, PartialEq)]
+pub struct WeaponUseRequest {
+    /// 使用者 (コマンドの subject)
+    pub subject: FormId,
+    /// 武器フォーム
+    pub weapon: FormId,
+    /// 位置参照 (Location。FormId(0) は無し)
+    pub location: FormId,
+    /// 標的参照 (Target。FormId(0) は無し)
+    pub target: FormId,
+    /// 攻撃回数 (NumAttacks)
+    pub num_attacks: i32,
+    /// CrouchToReload
+    pub crouch_to_reload: bool,
+    /// HoldFire
+    pub hold_fire: bool,
+    /// AlwaysHit
+    pub always_hit: bool,
+    /// DoNoDamage
+    pub do_no_damage: bool,
+    /// 標的位置参照 (TargetLocation。FormId(0) は無し)
+    pub target_location: FormId,
+}
+
 pub struct ScriptVm {
     /// グローバル変数 (`GLOB`) マップ (EDID -> f32)
     pub globals: HashMap<String, f32>,
@@ -168,6 +239,13 @@ pub struct ScriptVm {
     pub quest_manager: QuestManager,
     /// EditorID (大文字) -> FormID 逆引きマップ
     pub edid_map: HashMap<String, FormId>,
+    /// セル FormID -> EditorID マップ (GetInCell の名前前方一致用)。
+    /// 原典 FUN_005100c0 (f3blk_00500000_o2.cpp) は対象セルの名前と
+    /// 引数セルの名前を引数側の長さで _strnicmp 比較する。セル名は
+    /// EDID であることは実データで確定している (引数セル Vault101
+    /// 0x0001E7FC の FULL は "Dummy cell for GetInCell" で前方一致が
+    /// 成立せず、EDID "Vault101" が Vault101d 等の前方一致になる)。
+    pub cell_edids: HashMap<FormId, String>,
     /// 現在実行中のローカル変数テーブル (変数名 -> f32)
     pub locals: HashMap<String, f32>,
     /// プレイヤー所持品マップ (ItemFormID -> Count)
@@ -243,6 +321,13 @@ pub struct ScriptVm {
     /// ゲーム世界が停止する契約)。表示状態の正本は殻側の
     /// PipBoyState で、本フラグはスクリプト層から見た写し。
     pub pipboy_open: bool,
+    /// ポーズメニュー (PauseMenu) が開いているか (殻側の ESC 入力が
+    /// 切り替える)。開いている間は `GameState::update_scripts` が
+    /// MenuMode をディスパッチし、ゲーム時計を止める (原典では
+    /// ポーズ表示中はゲーム世界が停止する契約。`pipboy_open` と
+    /// 同じ写しのパターンで、表示状態の正本は殻側の
+    /// `PauseMenuState`)。
+    pub pause_open: bool,
     pub playgroup_queue: Vec<(FormId, String)>,
     /// 台詞発言リクエストキュー: (Speaker FormID, Topic EDID)
     pub say_queue: Vec<(Option<FormId>, String)>,
@@ -294,6 +379,210 @@ pub struct ScriptVm {
     pub scda_programs: HashMap<FormId, std::sync::Arc<crate::scda::Program>>,
     /// SCDA: スクリプトインスタンスの変数状態 ((SCPT FormID, 付着先 FormID) -> Instance)。
     pub scda_instances: HashMap<(FormId, FormId), crate::scda::ScriptInstance>,
+    /// アクター別戦闘スタイル上書き (SetCombatStyle, idx 177)。
+    /// 原典本体 FUN_00528de0 は対象アクターの戦闘スタイル (CSTY) を
+    /// 差し替え、AI データの再構築を促す。既定値は NPC_/CREA レコードの
+    /// ZNAM が持ち、本マップはスクリプトによる上書きだけを保持する
+    /// (値 FormId(0) の設定は上書き解除としてエントリを消す)。
+    /// AI 側の消費は fo3_engine の管轄 (S-TP-4)。
+    pub combat_styles: HashMap<FormId, FormId>,
+    /// スポーン要求キュー (PlaceAtMe / PlaceLeveledActorAtMe、S-TP-5)。
+    pub spawn_requests: Vec<SpawnRequest>,
+    /// 次に割り当てるスポーン参照 ID (0xFF 台、0x100 刻み。
+    /// 刻みの理由は coverage_state の alloc_spawn_id 参照)。
+    pub next_spawn_id: u32,
+    /// IgnoreCrime (idx 171) が立っているアクター集合。
+    /// 原典本体 FUN_0052fa80 は対象アクターの犯罪無視フラグを
+    /// (引数 > 0) で設定する。犯罪/AI 側の消費はエンジンの管轄。
+    pub ignore_crime_actors: HashSet<FormId>,
+    /// SendAssaultAlarm (idx 95) のイベントキュー (S-TP-13)。
+    pub assault_alarm_events: Vec<AssaultAlarmEvent>,
+    /// StopCombatAlarmOnActor (idx 257、テキスト略称 SCAOnActor) の
+    /// 警報停止要求キュー。原典本体 FUN_00523220 は警報管理側から
+    /// 対象アクターの警報を取り下げ、アクター側の警報状態を消す。
+    pub combat_alarm_stops: Vec<FormId>,
+    /// プレイヤー対派閥フラグ (派閥 FormID -> ビットワード)。
+    /// 原典の共通セッタ FUN_005512f0(mask, bool) が読み書きする
+    /// 派閥ごとのプレイヤー関係フラグで、ビット割当は
+    /// 8 = 追放 (SetPCExpelled idx 194)、16 = 敵対
+    /// (SetPCEnemyofFaction idx 198)、32 = 攻撃
+    /// (SetPCFactionAttack idx 200)、64 = 殺人
+    /// (SetPCFactionMurder idx 196)。取得側 (idx 193/195/197/199) は
+    /// 同じワードを読む。
+    pub pc_faction_flags: HashMap<FormId, u32>,
+    /// Wait (idx 183) の待機要求キュー: (アクター, パッケージ)。
+    /// 原典本体 FUN_005290c0 は対象が「現在のパッケージ」である場合
+    /// のみ待機フラグを立てる (Follow はプロセス状態 2 も伴う)。
+    /// 現在パッケージの判定は AI 側の状態であるため、VM は要求を
+    /// 記録し適用判定はエンジン AI が担う。
+    pub wait_requests: Vec<(FormId, FormId)>,
+    /// StopWaiting (idx 184) の待機解除要求キュー: (アクター, パッケージ)。
+    /// 原典本体 FUN_005291d0 (Follow はプロセス状態 3 へ戻す)。
+    pub stop_waiting_requests: Vec<(FormId, FormId)>,
+    /// PlayIdle (idx 400) のアイドル再生要求キュー: (アクター, IDLE の
+    /// EditorID 名)。原典本体 FUN_00534c40 は名前から IDLE フォームを
+    /// 引いてコントローラへ再生を指示する (再生中の同一アイドルや
+    /// パッケージ状態によるガードはアニメーション側の判定)。
+    pub idle_play_requests: Vec<(FormId, String)>,
+    /// GetAmountSoldStolen (idx 190) が返すプレイヤー統計:
+    /// 盗品を売った累計額。原典本体 FUN_00511f00 はプレイヤー
+    /// オブジェクト +0x638 の int をそのまま返す。書き込みは
+    /// エンジン側の取引処理が行う。
+    pub amount_sold_stolen: i32,
+    /// 参照の所有者上書き (SetOwnership, idx 279): 参照 -> 所有者
+    /// (NPC または派閥の FormID)。原典本体 FUN_0051e640 は引数省略
+    /// (0) のときプレイヤーベースフォームを所有者にする。
+    pub ownership: HashMap<FormId, FormId>,
+    /// セルの所有者上書き (SetCellOwnership, idx 281): セル -> 所有者。
+    /// 原典本体 FUN_0052b2e0 (引数省略時はプレイヤーベース)。
+    pub cell_ownership: HashMap<FormId, FormId>,
+    /// 商人コンテナの結び付け (SetMerchantContainer, idx 439):
+    /// 商人参照 -> コンテナ参照。原典本体 FUN_0052e1f0。
+    pub merchant_containers: HashMap<FormId, FormId>,
+    /// アクター表示名の上書き (SetActorFullName, idx 284):
+    /// 対象参照 -> 名前文字列。原典本体 FUN_00539d20 は引数 MESG の
+    /// テキスト (+0x1C の文字列) を対象の名前へ写す。
+    pub actor_name_overrides: HashMap<FormId, String>,
+    /// セル表示名の上書き (SetCellFullName, idx 283): セル -> 名前。
+    /// 原典本体 FUN_00539c90 (同じく引数 MESG のテキスト)。
+    pub cell_name_overrides: HashMap<FormId, String>,
+    /// MESG レコードのテキスト表 (FormID -> 本文)。
+    /// `initialize_from_master` が mesg_map から構築する
+    /// (SetActorFullName / SetCellFullName の名前解決用)。
+    pub message_texts: HashMap<FormId, String>,
+    /// セルの公開フラグ (SetCellPublicFlag, idx 187): セル -> 公開可否。
+    /// 原典本体 FUN_00525470 は (値 > 0) をセルの FUN_004d3340 へ渡す。
+    pub cell_public_flags: HashMap<FormId, bool>,
+    /// アイテム価値の上書き (SetItemValue, idx 341): ベースフォーム ->
+    /// 価値。原典本体 FUN_0052bc60 は subject のベースフォーム
+    /// (TESValueForm) の価値そのものを書き換える。
+    pub item_value_overrides: HashMap<FormId, i32>,
+    /// 遭遇ゾーンのリスポーン可否 (SetZoneRespawns, idx 490):
+    /// ゾーン -> リスポーン有効か。原典本体 FUN_0052f7a0 は引数 0 で
+    /// ゾーン +0x1E の bit0 (リスポーン無効) を立て、非 0 で消す。
+    pub zone_respawn_flags: HashMap<FormId, bool>,
+    /// 無効化された NavMesh 集合 (DisableNavMesh idx 447 /
+    /// EnableNavMesh idx 448)。原典の両ハンドラは文字列引数を
+    /// 16 進 FormID として解釈し対象 NavMesh の有効状態を切り替える。
+    pub navmesh_disabled: HashSet<FormId>,
+    /// SetTalkingActivatorActor (idx 369) が指す会話アクティベータの
+    /// 話者アクター。原典本体 FUN_0052c6b0 は subject のベース種別が
+    /// 0x16 のときだけ大域の話者を差し替える (種別判定はエンジン側
+    /// データの管轄で、VM は値の保持だけを行う)。
+    pub talking_activator_actor: Option<FormId>,
+    /// SetLastExtDoorActivated (idx 560) が記録する最後に開いた
+    /// 屋外ドア参照。原典本体 FUN_00530560 はプレイヤーの該当
+    /// フィールドへ参照を書き、所属ワールドスペースを登録する。
+    pub last_ext_door_activated: Option<FormId>,
+    /// ResetInterior (idx 295) のセルリセット要求キュー。
+    /// 原典本体 FUN_0052b620 は対象セルへ FUN_004d34f0(-1, 0)
+    /// (リセット実行) を呼ぶ。実リセットはエンジンの管轄。
+    pub interior_reset_requests: Vec<FormId>,
+    /// ResetInventory (idx 493) の所持品リセット要求キュー。
+    /// 原典本体 FUN_0052f830 は対象参照へ Apply(0) (ベース所持品への
+    /// 復元) を呼ぶ。ベース所持品の実体はエンジン側が持つ。
+    pub reset_inventory_requests: Vec<FormId>,
+    /// PlaySound3D (idx 178) の位置音声キュー: (サウンドフォーム,
+    /// 発生源参照)。原典本体 FUN_00523640 は SOUN の音を subject の
+    /// 位置で 3D 再生する (非位置の `sound_queue` とは等価にできない
+    /// ため別キュー。S-TP-12)。
+    pub sound3d_queue: Vec<(FormId, FormId)>,
+    /// CastImmediateOnSelf (idx 473) の即時詠唱要求キュー:
+    /// (アクター, マジックアイテム)。原典本体 FUN_005233d0 は
+    /// アイテム種別 4 を除き、所属セルがロード済みなら対象自身へ
+    /// 即時適用する。効果適用はエンジン魔法系の管轄。
+    pub cast_requests: Vec<(FormId, FormId)>,
+    /// FireWeapon (idx 482) の発射要求キュー: (使用者参照, 武器)。
+    /// 原典本体 FUN_0052f2b0 (TERM 項目からのターレット発射等)。
+    pub weapon_fire_requests: Vec<(FormId, FormId)>,
+    /// UseWeapon (idx 412) の武器使用要求キュー。
+    pub weapon_use_requests: Vec<WeaponUseRequest>,
+    /// ラジオ参照の放送状態 (SetBroadcastState, idx 469): 参照 -> 放送中か。
+    /// 原典本体 FUN_0052e080 は (値 > 0) を対象の放送状態へ書く。
+    /// fo3_engine の RadioManager への反映はエンジン側の管轄 (S-TP-11)。
+    pub broadcast_states: HashMap<FormId, bool>,
+    /// PipBoyRadioOff (idx 548) の要求回数。原典本体 FUN_00530350 は
+    /// ラジオ管理へ FUN_006c0d10(0) (Pip-Boy ラジオ停止) を呼ぶ。
+    pub pipboy_radio_off_requests: u32,
+    /// ForceRadioStationUpdate (idx 556) の要求回数。原典本体
+    /// FUN_0052e0e0 は FUN_006c41f0(1) (局情報の強制更新) を呼ぶ。
+    pub radio_station_update_requests: u32,
+    /// Autosave (idx 350) の要求回数。原典本体 FUN_00524230 は
+    /// セーブ管理へオートセーブ実行を呼ぶ (S-TP-14 と同じ
+    /// 「VM が数え、セーブ系がポーリングする」形)。
+    pub autosave_requests: u32,
+    /// ForceSave (idx 535) の要求回数。原典本体 FUN_00524250 は
+    /// 保存可能条件を満たすときだけ強制セーブを実行する
+    /// (条件判定と実保存はセーブ系の管轄)。
+    pub force_save_requests: u32,
+    /// SetPCSleepHours (idx 189) が積んだ睡眠時間 (pending)。
+    /// 原典本体 FUN_00529380 はプレイヤー文脈の result フィールドへ
+    /// 値を格納し pending フラグを立てる。睡眠/待機系が消費する。
+    pub pc_sleep_hours: Option<i32>,
+    /// EnableFastTravel (idx 273) のファストトラベル可否。
+    /// 原典本体 FUN_0052b030 はプレイヤーの該当フラグへ (値 != 0)
+    /// を書く。既定は有効 (原典の初期状態)。
+    pub fast_travel_enabled: bool,
+    /// SetPCCanUsePowerArmor (idx 553) のパワーアーマー使用可否。
+    /// 原典本体 FUN_00530440 はプレイヤー文脈 (DAT_0107a104) の
+    /// enabled バイトへ (引数 != 0) を書く。既定は不可。
+    pub pc_can_use_power_armor: bool,
+    /// KillQuestUpdates (idx 561) が立てるクエスト更新停止フラグ。
+    /// 原典本体 FUN_005305e0 は大域構造 DAT_010762b4 の +0x218
+    /// バイトを true にする (MS09 の複製入れ替え処理がクエスト
+    /// 処理を凍結するために使う)。クエスト更新ループ側の消費は
+    /// エンジンの管轄。
+    pub quest_updates_killed: bool,
+    /// AutoDisplayObjectives (idx 549) の目標自動表示フラグ。
+    /// 原典本体 FUN_0052a350 は (値 > 0) を UI 構造 +0x1d5 へ書く。
+    pub auto_display_objectives: bool,
+    /// SetLocationSpecificLoadScreensOnly (idx 512) の大域フラグ。
+    /// 原典本体 FUN_005238c0 は DAT_01071b70 へ (値 != 0) を書く。
+    pub location_specific_load_screens_only: bool,
+    /// SetNoActivationSound (idx 508) / ClearNoActivationSound
+    /// (idx 509) が読み書きする大域の起動音サウンド。
+    /// 原典の両ハンドラは単一の大域ポインタ DAT_01079048 を
+    /// 対象にし、Set は音響管理へ対象サウンドを登録したうえで
+    /// ポインタへ格納、Clear は 0 に戻す。
+    pub no_activation_sound: Option<FormId>,
+    /// コンソールコマンドのトグル状態 (コマンド名 -> 現在値)。
+    /// コンソール表 (exe VA 0xF525D0) のトグル群は大域フラグの
+    /// 反転が本体であり、その実体はここに保持する。描画系の消費は
+    /// エンジンの管轄 (blk52 (b) のコンソール基盤受け皿)。
+    pub console_flags: HashMap<String, bool>,
+    /// ToggleRefractionDebug (コンソール 355) のゲート条件の写し:
+    /// マスター有効フラグ (原典 DAT_0116ef70)。エンジン描画側が書く。
+    pub refraction_debug_master: bool,
+    /// ToggleRefractionDebug のゲート条件の写し: デバッグレベル
+    /// (原典 DAT_0116efb0)。2 以上でのみトグルが作用する。
+    pub refraction_debug_level: u32,
+    /// ClearAdaptedLight (コンソール 389) のゲート条件の写し:
+    /// 適応光が有効か (原典 DAT_0116f20e)。エンジン描画側が書く。
+    pub adapted_light_active: bool,
+    /// ToggleWaterRadius (コンソール 372) の前提フラグの写し
+    /// (原典 DAT_00f4cf80)。エンジン描画側が書く。本体 FUN_0052bae0
+    /// はこれが立っているときだけ表示フラグ (DAT_0106fd54) を立てる。
+    pub water_radius_master: bool,
+    /// ClearAdaptedLight の実行要求回数 (ゲート成立時のみ数える)。
+    pub clear_adapted_light_requests: u32,
+    /// ResetAllTerminals (コンソール 433) の要求回数。
+    /// 原典本体 FUN_0052e530 はプレイヤー管理オブジェクトへ
+    /// 全端末リセットを呼ぶ。
+    pub reset_all_terminals_requests: u32,
+    /// DumpNiUpdates (コンソール 448) の要求回数。
+    /// 原典本体 FUN_0052fd00 はフラグ DAT_010904e5 を立てて
+    /// ダンプ処理を呼ぶ (フラグ側は `console_flags` の
+    /// "dump_ni_updates" として保持する)。
+    pub dump_ni_updates_requests: u32,
+    /// DeleteReference (コンソール 418) の削除要求キュー。
+    /// 原典本体 FUN_0052c000 はコンソール対象参照を削除する。
+    pub delete_reference_requests: Vec<FormId>,
+    /// ToggleGrabIK (コンソール 423) の対象別トグル状態:
+    /// 参照 -> サブオブジェクトのトグルバイト (原典 +0x21d)。
+    /// 原典本体 FUN_00520030 の式は `unk21c && (unk21d ^ 1)` で、
+    /// 前段のマスターバイト (unk21c) は VM に無いため、反転結果の
+    /// 保持だけを行う (マスター側の判定はエンジンの管轄)。
+    pub grab_ik_toggled: HashMap<FormId, bool>,
 }
 
 impl Default for ScriptVm {
@@ -312,6 +601,7 @@ impl Default for ScriptVm {
             quest_stages: HashMap::new(),
             quest_manager: QuestManager::new(),
             edid_map: HashMap::new(),
+            cell_edids: HashMap::new(),
             locals: HashMap::new(),
             inventory: HashMap::new(),
             enabled_objects: HashSet::new(),
@@ -337,6 +627,7 @@ impl Default for ScriptVm {
             teleport_requests: Vec::new(),
             chargen_menu_active: false,
             pipboy_open: false,
+            pause_open: false,
             playgroup_queue: Vec::new(),
             say_queue: Vec::new(),
             script_package_requests: Vec::new(),
@@ -361,6 +652,57 @@ impl Default for ScriptVm {
             scda_vars: HashMap::new(),
             scda_programs: HashMap::new(),
             scda_instances: HashMap::new(),
+            combat_styles: HashMap::new(),
+            spawn_requests: Vec::new(),
+            next_spawn_id: 0xFF00_0000,
+            ignore_crime_actors: HashSet::new(),
+            assault_alarm_events: Vec::new(),
+            combat_alarm_stops: Vec::new(),
+            pc_faction_flags: HashMap::new(),
+            wait_requests: Vec::new(),
+            stop_waiting_requests: Vec::new(),
+            idle_play_requests: Vec::new(),
+            amount_sold_stolen: 0,
+            ownership: HashMap::new(),
+            cell_ownership: HashMap::new(),
+            merchant_containers: HashMap::new(),
+            actor_name_overrides: HashMap::new(),
+            cell_name_overrides: HashMap::new(),
+            message_texts: HashMap::new(),
+            cell_public_flags: HashMap::new(),
+            item_value_overrides: HashMap::new(),
+            zone_respawn_flags: HashMap::new(),
+            navmesh_disabled: HashSet::new(),
+            talking_activator_actor: None,
+            last_ext_door_activated: None,
+            interior_reset_requests: Vec::new(),
+            reset_inventory_requests: Vec::new(),
+            sound3d_queue: Vec::new(),
+            cast_requests: Vec::new(),
+            weapon_fire_requests: Vec::new(),
+            weapon_use_requests: Vec::new(),
+            broadcast_states: HashMap::new(),
+            pipboy_radio_off_requests: 0,
+            radio_station_update_requests: 0,
+            autosave_requests: 0,
+            force_save_requests: 0,
+            pc_sleep_hours: None,
+            fast_travel_enabled: true,
+            pc_can_use_power_armor: false,
+            quest_updates_killed: false,
+            auto_display_objectives: false,
+            location_specific_load_screens_only: false,
+            no_activation_sound: None,
+            console_flags: HashMap::new(),
+            refraction_debug_master: false,
+            refraction_debug_level: 0,
+            adapted_light_active: false,
+            water_radius_master: false,
+            clear_adapted_light_requests: 0,
+            reset_all_terminals_requests: 0,
+            dump_ni_updates_requests: 0,
+            delete_reference_requests: Vec::new(),
+            grab_ik_toggled: HashMap::new(),
         }
     }
 }
@@ -424,6 +766,21 @@ impl ScriptVm {
         // 後続の AgeRace / setstage CG03 まで失われた (実測)。
         for (edid, &form_id) in &master.edid_map {
             self.edid_map.insert(edid.clone(), form_id);
+        }
+        // セルの EDID 表 (GetInCell の名前前方一致用)。セル索引に
+        // 存在する FormID だけを対象にし、非セルレコードの EDID が
+        // 混入しないようにする。
+        self.cell_edids.clear();
+        for (edid, &form_id) in &master.edid_map {
+            if master.cell_index.cell(form_id).is_some() {
+                self.cell_edids.insert(form_id, edid.clone());
+            }
+        }
+        // MESG のテキスト表 (SetActorFullName / SetCellFullName が
+        // 引数メッセージの本文を名前として写すための解決表)。
+        self.message_texts.clear();
+        for (form_id, mesg) in &master.mesg_map {
+            self.message_texts.insert(*form_id, mesg.text.clone());
         }
         for (edid, &form_id) in &master.quest_edid_map {
             self.edid_map.insert(edid.clone(), form_id);
@@ -525,8 +882,18 @@ impl ScriptVm {
     /// 参照元: Fallout 3 実機ゲームループ仕様 — SetStage 遅延実行
     pub fn set_stage(&mut self, quest_id: FormId, stage: u32) {
         println!("[EVENT:QUEST] Quest 0x{:08X} -> Stage {}", quest_id.0, stage);
-        self.quest_stages.insert(quest_id, stage);
-        if let Some(script) = self.quest_manager.set_stage(quest_id, stage as u16, None) {
+        let script = self.quest_manager.set_stage(quest_id, stage as u16, None);
+        // S-CG01DAD-4 修正: ステージの実体は原典でも 1 箇所だけ
+        // (SetStage 本体 FUN_0055c9c0 は現在ステージ +0x60 を
+        // max(現在, 指定) で更新し後退させず、GetStage 本体
+        // FUN_0055c780 は同じ値を読む)。本 VM の `quest_stages` は
+        // その鏡像であるため、要求値をそのまま書くとマネージャ側の
+        // 単調増加と食い違い鏡像だけが後退する (エンジン AI が
+        // max() で回避していた不具合)。マネージャ適用後の値を
+        // 読み戻して鏡像を同期する。
+        let current = self.quest_manager.get_stage(quest_id) as u32;
+        self.quest_stages.insert(quest_id, current);
+        if let Some(script) = script {
             let lines: Vec<String> = script.lines().map(|s| s.to_string()).collect();
             if let Err(e) = self.execute_block(&lines, Some(quest_id)) {
                 eprintln!("[Script] SetStage {} ResultScript エラー: {:?}", stage, e);
@@ -537,6 +904,24 @@ impl ScriptVm {
     /// クエストのステージを取得。
     pub fn get_stage(&self, quest_id: FormId) -> u32 {
         self.quest_manager.get_stage(quest_id) as u32
+    }
+
+    /// GetInCell の原典セマンティクス (FUN_005100c0、
+    /// f3blk_00500000_o2.cpp): 対象の所属セル名と引数セル名を
+    /// 引数側の名前の長さだけ _strnicmp で比較する前方一致。
+    /// 同一セルは当然一致する。名前が引けないセル同士は一致しない
+    /// (原典でも名前の無い屋外セルは前方一致の対象にならない)。
+    pub fn cell_name_matches(&self, current: FormId, arg: FormId) -> bool {
+        if current == arg {
+            return true;
+        }
+        match (self.cell_edids.get(&current), self.cell_edids.get(&arg)) {
+            (Some(cur_name), Some(arg_name)) => {
+                cur_name.len() >= arg_name.len()
+                    && cur_name[..arg_name.len()].eq_ignore_ascii_case(arg_name)
+            }
+            _ => false,
+        }
     }
 
     /// クエスト付属スクリプト (SCPT) のローカル変数を名前から解決する。
@@ -1557,30 +1942,69 @@ impl ScriptVm {
                 // Return は execute_block で中断フラグとして検出される
             }
             _ => {
-                // 正典テーブルに実在するのにハンドラが無いコマンドは、
-                // 無言で消さず記録する (SCDA 経路の seam 記録と同方針。
-                // TEXTPATH-CENSUS-REPORT の残シーム一覧が対象)。
-                // ドット再帰の場合は葉側の呼び出しが自分を記録する。
-                if !cmd.contains('.')
-                    && crate::scda_table::FUNCTION_TABLE
+                // スクリプト被覆拡大モジュールへの橋渡し: AST 経路では
+                // functions::dispatch が先に受けるため通常ここへは
+                // 来ないが、execute_statement を直接叩く呼び出しでも
+                // 同じ実装へ届くようにする。引数トークンは数値なら
+                // Number、それ以外 (引用符は外す) は Variable として
+                // 渡し、解決は各アームの寛容ヘルパーに委ねる。
+                let bridged = if !cmd.contains('.') {
+                    let exprs: Vec<crate::parser::Expr> = parts[1..]
                         .iter()
-                        .any(|f| f.name == cmd)
-                {
-                    self.record_dropped_text_command(cmd);
-                }
-                // ドット呼び出し対応 (例: player.moveto, TargetRef.Unlock, TargetRef.SetStage)
-                if let Some((target_str, sub_cmd)) = cmd.split_once('.') {
-                    let target_id = if target_str.eq_ignore_ascii_case("player") {
-                        Some(FormId(0x00000014))
-                    } else if let Ok(fid) = self.resolve_form_id(target_str) {
-                        Some(fid)
-                    } else {
-                        parse_form_id(target_str).ok()
-                    };
-                    let mut sub_parts = vec![sub_cmd];
-                    sub_parts.extend_from_slice(&parts[1..]);
-                    let sub_line = sub_parts.join(" ");
-                    return self.execute_statement(&sub_line, target_id);
+                        .map(|t| {
+                            let t = t.trim_matches('"');
+                            // 0x 形式の FormID リテラルは数値として渡す
+                            // (AST パーサが 0x リテラルを Number 化する
+                            // のと等価)。
+                            if let Ok(fid) = parse_form_id(t) {
+                                if t.len() > 2 && (t.starts_with("0x") || t.starts_with("0X")) {
+                                    return crate::parser::Expr::Number(fid.0 as f32);
+                                }
+                            }
+                            let numeric = t
+                                .chars()
+                                .next()
+                                .map(|c| c.is_ascii_digit() || c == '-')
+                                .unwrap_or(false);
+                            match t.parse::<f32>() {
+                                Ok(n) if numeric => crate::parser::Expr::Number(n),
+                                _ => crate::parser::Expr::Variable(t.to_string()),
+                            }
+                        })
+                        .collect();
+                    matches!(
+                        crate::functions::dispatch(cmd, &exprs, effective_self_id, self),
+                        Ok(Some(_))
+                    )
+                } else {
+                    false
+                };
+                if !bridged {
+                    // 正典テーブルに実在するのにハンドラが無いコマンドは、
+                    // 無言で消さず記録する (SCDA 経路の seam 記録と同方針。
+                    // TEXTPATH-CENSUS-REPORT の残シーム一覧が対象)。
+                    // ドット再帰の場合は葉側の呼び出しが自分を記録する。
+                    if !cmd.contains('.')
+                        && crate::scda_table::FUNCTION_TABLE
+                            .iter()
+                            .any(|f| f.name == cmd)
+                    {
+                        self.record_dropped_text_command(cmd);
+                    }
+                    // ドット呼び出し対応 (例: player.moveto, TargetRef.Unlock, TargetRef.SetStage)
+                    if let Some((target_str, sub_cmd)) = cmd.split_once('.') {
+                        let target_id = if target_str.eq_ignore_ascii_case("player") {
+                            Some(FormId(0x00000014))
+                        } else if let Ok(fid) = self.resolve_form_id(target_str) {
+                            Some(fid)
+                        } else {
+                            parse_form_id(target_str).ok()
+                        };
+                        let mut sub_parts = vec![sub_cmd];
+                        sub_parts.extend_from_slice(&parts[1..]);
+                        let sub_line = sub_parts.join(" ");
+                        return self.execute_statement(&sub_line, target_id);
+                    }
                 }
             }
         }
