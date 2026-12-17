@@ -10,10 +10,11 @@
 //! - クエスト行: `vm.quest_manager` + `master_context.quest_map` の
 //!   表示名 (`PipBoyState::refresh_quests` の規則に従う)。
 //! - 所持品行: `game.inventory` + マスターコンテキストのレコード
-//!   マップ (WEAP/ARMO/ALCH/AMMO)。ARMO は DATA (重量/価格) が
-//!   レコード構造体へ未展開のため 0、MISC/BOOK/KEYM/LIGH は
-//!   専用マップが無いため種別のみ `model_map` から引き重量/価格は
-//!   0 とする (データ層の残件。レポート参照)。
+//!   マップ (WEAP/ARMO/ALCH/AMMO)。ARMO の DATA (重量/価格) は
+//!   S-MF-1 で `fo3_engine::combat::armor_data` が展開するようになり
+//!   実値が入る。MISC/BOOK/KEYM/LIGH は専用マップが無いため種別のみ
+//!   `model_map` から引き重量/価格は 0 とする (データ層の残件。
+//!   レポート参照)。
 //! - ステータス: VM のアクター値ストア (`actor_values_by_index`、
 //!   プレイヤー = FormId 0x14)。未記録 AV の扱いは本コードベースの
 //!   既存規約に従う: 体力は SCDA fn 431 と同じく「未記録 = 満タン
@@ -21,7 +22,9 @@
 //!   `fo3_esm::actor_values` の GMST 式 (fAVD*) で導出、その他は 0。
 //!   レベルはレベル進行ストアが未接続のためセーブ層の既存シーム値
 //!   (`fo3_engine::save::PLAYER_LEVEL`) を使う。パークは保持ストアが
-//!   無い (AddPerk は現状ログのみ) ため空とする。
+//!   無い (AddPerk は現状ログのみ) ため空とする。SPECIAL の表示名と
+//!   部位状態 (タイル提示の Status 面メーター用) もここで供給する
+//!   (部位状態は `fo3_engine::hud_state::player_vitals` と同一の読み)。
 //! - ラジオ: `game.radio_manager.stations`。表示名は所有クエストの
 //!   FULL、無い局は EDID。受信可否は RadioManager 自体が全局を
 //!   受け付ける現行エンジン挙動に合わせ全て圏内とする
@@ -34,9 +37,13 @@
 use std::collections::HashMap;
 
 use fo3_engine::GameState;
-use fo3_esm::actor_values::{av_index_of, AvFormulaConstants, SKILL_AV_INDICES, SPECIAL_AV_INDICES};
+use fo3_esm::actor_values::{
+    av_index_of, AvFormulaConstants, SKILL_AV_INDICES, SPECIAL_AV_INDICES,
+};
 use fo3_esm::{EsmMasterContext, FormId};
 use winit::keyboard::KeyCode;
+
+pub mod equip;
 
 use crate::pipboy::{
     DataTab, ItemCategory, PipBoyState, PipItemInfo, PipPage, PipRadioStation, PipStatsData,
@@ -84,8 +91,10 @@ fn stats_snapshot(game: &GameState, carried_weight: f32) -> PipStatsData {
     let k = AvFormulaConstants::from_gmst(&ctx.gmst_map);
 
     let mut special = [0.0f32; 7];
+    let mut special_names: [String; 7] = Default::default();
     for (i, idx) in SPECIAL_AV_INDICES.iter().enumerate() {
         special[i] = player_av(game, *idx).unwrap_or(0.0);
+        special_names[i] = av_display_name(ctx, *idx);
     }
     let mut skills = [0.0f32; 14];
     let mut skill_names: [String; 14] = Default::default();
@@ -127,6 +136,9 @@ fn stats_snapshot(game: &GameState, carried_weight: f32) -> PipStatsData {
         caps: game.inventory.get_count(CAPS_FORM_ID),
         karma: player_av(game, 23).unwrap_or(0.0),
         special,
+        special_names,
+        // 部位状態は HUD と同じ供給元 (player_vitals) から写す。
+        limb_condition: fo3_engine::hud_state::player_vitals(game).limb_condition,
         skills,
         skill_names,
         // パークの保持ストアは未接続 (AddPerk は現状ログのみ)。
@@ -160,12 +172,14 @@ fn item_catalog(ctx: &EsmMasterContext, form_id: FormId) -> Option<PipItemInfo> 
             value: a.value,
         });
     }
-    if ctx.armor_map.contains_key(&form_id) {
-        // ARMO の DATA (重量/価格) は ArmorRecord へ未展開。
+    if let Some(a) = ctx.armor_map.get(&form_id) {
+        // ARMO の DATA (価値/耐久/重量) と DNAM は
+        // `fo3_engine::combat::armor_data` が展開する (S-MF-1)。
+        let data = fo3_engine::combat::armor_data::armor_data(a);
         return Some(PipItemInfo {
             category: ItemCategory::Apparel,
-            weight: 0.0,
-            value: 0,
+            weight: data.map(|d| d.weight).unwrap_or(0.0),
+            value: data.map(|d| d.value.max(0) as u32).unwrap_or(0),
         });
     }
     let info = ctx.model_map.get(&form_id)?;
@@ -227,15 +241,12 @@ pub fn refresh_pipboy(state: &mut PipBoyState, game: &GameState) {
             }
         })
         .collect();
-    state.radio_active = game
-        .radio_manager
-        .current_station_name()
-        .and_then(|edid| {
-            game.radio_manager
-                .stations
-                .iter()
-                .position(|s| s.quest_edid == edid)
-        });
+    state.radio_active = game.radio_manager.current_station_name().and_then(|edid| {
+        game.radio_manager
+            .stations
+            .iter()
+            .position(|s| s.quest_edid == edid)
+    });
 
     // ワールドマップ: VM の表示中マーカー行をそのまま写す (S-TP-1)。
     state.world_markers = game
@@ -277,12 +288,11 @@ pub fn toggle_pipboy(state: &mut PipBoyState, game: &mut GameState) -> bool {
 }
 
 /// 選択行の確定 (Enter) を現在のページに応じて処理する。
-/// 実エンジンへ作用するのはラジオ選局のみで、モデルの選局結果を
-/// RadioManager へ同期する (局インデックスは refresh_pipboy が
-/// RadioManager の発見順で構築するため一致する)。
-/// クエストのアクティブ化・所持品の使用/装備・ファストトラベルは
-/// 対応する実ストア/移動処理が未接続のため、ここでは作用しない
-/// (レポートに残件として明記)。
+/// 実エンジンへ作用するのはラジオ選局と、所持品の使用/装備
+/// (S-MF-1: `GameState::activate_inventory_item` が実状態を変更し、
+/// 装備は次フレームのモデル再構築・DR・効果へ反映される)。
+/// クエストのアクティブ化・ファストトラベルは対応する実ストア/
+/// 移動処理が未接続のため、ここでは作用しない (レポートに残件)。
 pub fn activate_selection(state: &mut PipBoyState, game: &mut GameState) {
     match state.page {
         PipPage::Data if state.data_tab == DataTab::Radio => {
@@ -294,13 +304,20 @@ pub fn activate_selection(state: &mut PipBoyState, game: &mut GameState) {
             }
         }
         PipPage::Data if state.data_tab == DataTab::Quests => {
-            println!("[Pip-Boy] クエストのアクティブ化は未接続 (アクティブクエストの保持ストア無し)");
+            println!(
+                "[Pip-Boy] クエストのアクティブ化は未接続 (アクティブクエストの保持ストア無し)"
+            );
         }
         PipPage::Data if state.data_tab == DataTab::WorldMap => {
             println!("[Pip-Boy] ファストトラベルは未接続 (Step 16 監査で対象外)");
         }
         PipPage::Items => {
-            println!("[Pip-Boy] 所持品の使用/装備は未接続 (アイテム使用系の配線待ち)");
+            if let Some(form_id) = equip::selected_item_form_id(state) {
+                let result = game.activate_inventory_item(form_id);
+                equip::log_activation(game, form_id, &result);
+                // 消費・装備で所持数と行が変わるため供給を更新する。
+                refresh_pipboy(state, game);
+            }
         }
         _ => {}
     }
@@ -494,9 +511,7 @@ mod tests {
             for stage in &q.stages {
                 if let Some(src) = &stage.script_source {
                     let lower = src.to_ascii_lowercase();
-                    if lower.contains("setobjectivedisplayed")
-                        && !lower.contains("showmessage")
-                    {
+                    if lower.contains("setobjectivedisplayed") && !lower.contains("showmessage") {
                         candidates.push((*fid, stage.index));
                     }
                 }
@@ -517,7 +532,11 @@ mod tests {
         let displayed: Vec<u32> = quest_record
             .objectives
             .iter()
-            .filter(|o| game.vm.quest_manager.is_objective_displayed(quest_id, o.index))
+            .filter(|o| {
+                game.vm
+                    .quest_manager
+                    .is_objective_displayed(quest_id, o.index)
+            })
             .map(|o| o.index)
             .collect();
         assert!(
@@ -530,7 +549,14 @@ mod tests {
             .weapon_map
             .iter()
             .min_by_key(|(fid, _)| fid.0)
-            .map(|(fid, w)| (*fid, w.full_name.clone().unwrap_or_default(), w.weight, w.value))
+            .map(|(fid, w)| {
+                (
+                    *fid,
+                    w.full_name.clone().unwrap_or_default(),
+                    w.weight,
+                    w.value,
+                )
+            })
             .expect("実データに武器があること");
         game.inventory.add_item(weapon_id, 1, &weapon_name);
         game.inventory.add_item(CAPS_FORM_ID, 25, "Caps");
@@ -661,6 +687,23 @@ mod tests {
 /// キーボード割り当ての提示面はタイルレンダラー移行時に
 /// XML 側のヒント (`&-sPCMenuHint*;`) と合わせて確定する。
 pub fn handle_pipboy_key(state: &mut PipBoyState, game: &mut GameState, key: KeyCode) {
+    // 数字キー 1..8: 原典 PC 版と同じく、Items ページで選択中の
+    // アイテムをそのホットキーへ割り当てる (S-MF-1)。
+    if let Some(slot) = equip::hotkey_slot_of(key) {
+        if state.page == PipPage::Items {
+            if let Some(form_id) = equip::selected_item_form_id(state) {
+                game.combat
+                    .player_equipment_mut()
+                    .assign_hotkey(slot, Some(form_id));
+                println!(
+                    "[Pip-Boy] ホットキー {} へ割り当て: {}",
+                    slot + 1,
+                    equip::item_display_name(game, form_id)
+                );
+            }
+        }
+        return;
+    }
     match key {
         KeyCode::Tab => {
             toggle_pipboy(state, game);
