@@ -139,6 +139,22 @@ pub struct RenderContext {
     pub shadow_light_buffer: wgpu::Buffer,
     /// Phase 10c: シャドウマップ解像度
     pub shadow_map_size: u32,
+    /// 材質ブレンドバリアント生成用に保持するレイアウト (S-RND-2)
+    mesh_pipeline_layout: wgpu::PipelineLayout,
+    /// スキニング用パイプラインレイアウト (バリアント生成用)
+    skinned_pipeline_layout: wgpu::PipelineLayout,
+    /// 静的メッシュ用シェーダモジュール (バリアント生成用)
+    mesh_shader: wgpu::ShaderModule,
+    /// スキニング用シェーダモジュール (バリアント生成用)
+    skinned_shader: wgpu::ShaderModule,
+    /// 材質ごとのブレンドバリアントキャッシュ (遅延生成、S-RND-2)。
+    /// 生成はメッシュ構築時 (デバイス保持側) に行い、描画パスは
+    /// `blend_variant_cached` で参照のみ行う。ストリーミング
+    /// ローダがワーカースレッドでシーン構築するため、RenderContext
+    /// は Send + Sync でなければならない (Rc/RefCell は不可)。
+    blend_variants: std::sync::RwLock<
+        std::collections::HashMap<crate::blend::BlendVariantKey, std::sync::Arc<wgpu::RenderPipeline>>,
+    >,
 }
 
 impl RenderContext {
@@ -355,7 +371,7 @@ impl RenderContext {
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: surface_format,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    blend: None, // 不透明パスはブレンド無効 (原典はブレンド有効プロパティのみアキュムレータへ回す、S-RND-2)
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
                 compilation_options: Default::default(),
@@ -523,7 +539,7 @@ impl RenderContext {
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: surface_format,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    blend: None, // 不透明パスはブレンド無効 (原典はブレンド有効プロパティのみアキュムレータへ回す、S-RND-2)
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
                 compilation_options: Default::default(),
@@ -654,7 +670,115 @@ impl RenderContext {
             shadow_camera_bind_group,
             shadow_light_buffer,
             shadow_map_size,
+            mesh_pipeline_layout: pipeline_layout.clone(),
+            skinned_pipeline_layout: skinned_pipeline_layout.clone(),
+            mesh_shader: shader.clone(),
+            skinned_shader: skinned_shader.clone(),
+            blend_variants: std::sync::RwLock::new(std::collections::HashMap::new()),
         }
+    }
+
+    /// 材質ブレンドバリアントを取得する (未生成なら生成して登録)。
+    ///
+    /// 原典 Gamebryo は NiAlphaProperty の係数ごとにブレンド状態を
+    /// 切り替えて描画する (S-RND-2)。バリアントは係数の組が有限
+    /// (実測 4 組) のため、初回生成後はキャッシュ参照のみ。
+    /// 参照元: 逆コンパイル `nialphaproperty.cpp`
+    /// `GetAlphaBlendFuncName` (0x00a5cb90)
+    pub fn blend_variant_pipeline(
+        &self,
+        device: &wgpu::Device,
+        key: crate::blend::BlendVariantKey,
+    ) -> std::sync::Arc<wgpu::RenderPipeline> {
+        if let Some(p) = self.blend_variants.read().unwrap().get(&key) {
+            return p.clone();
+        }
+        let blend = wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: crate::blend::alpha_function_factor(key.src_func, true),
+                dst_factor: crate::blend::alpha_function_factor(key.dst_func, false),
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: crate::blend::alpha_function_factor(key.src_func, true),
+                dst_factor: crate::blend::alpha_function_factor(key.dst_func, false),
+                operation: wgpu::BlendOperation::Add,
+            },
+        };
+        let (layout, module, buffers): (
+            &wgpu::PipelineLayout,
+            &wgpu::ShaderModule,
+            Vec<wgpu::VertexBufferLayout<'static>>,
+        ) = if key.skinned {
+            (
+                &self.skinned_pipeline_layout,
+                &self.skinned_shader,
+                vec![SkinnedVertex::desc()],
+            )
+        } else {
+            (
+                &self.mesh_pipeline_layout,
+                &self.mesh_shader,
+                vec![Vertex::desc()],
+            )
+        };
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Material Blend Variant Pipeline"),
+            layout: Some(layout),
+            vertex: wgpu::VertexState {
+                module,
+                entry_point: Some("vs_main"),
+                buffers: &buffers,
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: self.surface_format,
+                    blend: Some(blend),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: None,
+                polygon_mode: wgpu::PolygonMode::Fill,
+                unclipped_depth: false,
+                conservative: false,
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: Self::DEPTH_FORMAT,
+                depth_write_enabled: key.depth_write,
+                depth_compare: if key.depth_write {
+                    wgpu::CompareFunction::Less
+                } else {
+                    wgpu::CompareFunction::LessEqual
+                },
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
+            multisample: wgpu::MultisampleState::default(),
+            multiview: None,
+            cache: None,
+        });
+        let arc = std::sync::Arc::new(pipeline);
+        self.blend_variants.write().unwrap().insert(key, arc.clone());
+        arc
+    }
+
+    /// 生成済みブレンドバリアントの参照のみを行う (描画パス用)。
+    /// メッシュ構築時に生成されるため通常は Some を返す。手組み
+    /// メッシュ等で未生成の場合は None で、呼び出し側は既定の
+    /// 透明パイプラインへフォールバックする。
+    pub fn blend_variant_cached(
+        &self,
+        key: crate::blend::BlendVariantKey,
+    ) -> Option<std::sync::Arc<wgpu::RenderPipeline>> {
+        self.blend_variants.read().unwrap().get(&key).cloned()
     }
 
     /// ウィンドウサイズに合わせた深度テクスチャビューを作成。

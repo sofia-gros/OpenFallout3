@@ -36,30 +36,27 @@ pub enum GameTarget {
     },
 }
 
-/// エディタ用配置マーカー（矢印、ボックス）や光線エフェクトメッシュ（真っ白な板になる）かどうかを判定。
+/// エディタ用配置マーカー（矢印、ボックス）かどうかを判定する。
+///
+/// 歴史的経緯: 旧実装は光線・グロー等の実在エフェクトも除外していた
+/// が、これは「NiTexturingProperty 未パースで白板になる」「ブレンド
+/// 係数を消費せず不透明描画になる」描画側の不備への回避策だった。
+/// 描画機構側が是正された (SEAMS S-RND-1/2/3 解消) ため、除外対象は
+/// 原典でも不可視なエディタマーカーのみに戻す。実測 (Vault101 系
+/// 全数走査): 旧フィルタの除外 738 件中 460 件が実在の視覚効果
+/// (グロー面、ライトダスト、ライトビーム、電弧、煙、KlaxonGlow 等)
+/// で、本来描画されるべきものだった。
+/// 注意: "ray" の部分一致は除去済み (2026-12-04 全数調査の実測:
+/// ヒットした 28 ベース全てが Ashtray/CafeteriaTray/XrayLightbox 等
+/// の実在オブジェクト)。フィルタされた REFR の物理は loader 側で
+/// 物理専用アイテムとして別途構築される (原典は bhk データを
+/// 名前で例外扱いしない)。
 pub fn is_editor_marker_or_effect(edid: &str, model: &str) -> bool {
     let lower_model = model.to_ascii_lowercase();
     let lower_edid = edid.to_ascii_lowercase();
 
     // エディタ専用マーカー (矢印 MarkerXHeading、不可視ドアマーカー等)
-    if lower_model.contains("marker") || lower_edid.contains("marker") {
-        return true;
-    }
-    // 環境光線・グローエフェクト (不透明ジオメトリ描画では真っ白な板として現れてしまうもの)
-    // 注意: "ray" の部分一致は除去した (2026-12-04 全数調査の実測: ヒットした
-    // 28 ベース全てが Ashtray/CafeteriaTray/XrayLightbox 等の実在オブジェクトで、
-    // 光線プレーンは 1 件も無かった)。フィルタされた REFR の物理は
-    // loader 側で物理専用アイテムとして別途構築される (原典は bhk データを
-    // 名前で例外扱いしない)。
-    if lower_model.contains("lightbeam")
-        || lower_model.contains("glow")
-        || lower_model.starts_with("effects\\")
-        || lower_model.starts_with("effects/")
-    {
-        return true;
-    }
-
-    false
+    lower_model.contains("marker") || lower_edid.contains("marker")
 }
 
 /// グール種族 (GhoulRace / GhoulGlowingOneRace) であるかを判定する。

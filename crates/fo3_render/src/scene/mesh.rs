@@ -26,6 +26,11 @@ pub struct RenderMesh {
     pub texture_bind_group: wgpu::BindGroup,
     /// 半透明合成（Alpha Blending）を行うか
     pub is_transparent: bool,
+    /// NiAlphaProperty のブレンド係数番号 (src, dst)。ブレンド有効時のみ
+    /// Some で、描画側はこの組に対応するパイプラインバリアントを選ぶ。
+    /// 参照元: 逆コンパイル `nialphaproperty.cpp`
+    /// `GetAlphaBlendFuncName` (0x00a5cb90)、SEAMS S-RND-2
+    pub blend_funcs: Option<(u8, u8)>,
     /// カメラ距離によるソートを行うか
     pub alpha_sort: bool,
     /// メッシュのワールド空間中心座標 (ソート用)
@@ -137,6 +142,25 @@ pub fn create_render_mesh_with_override(
     let effective_alpha = find_alpha_property(properties, nif).or(parent_alpha);
     let is_transparent = effective_alpha.map_or(false, |a| a.is_blend_enabled());
     let alpha_sort = effective_alpha.map_or(false, |a| !a.is_no_sorter());
+    // ブレンド係数 (S-RND-2): 有効な場合は静的/スキニング両方の
+    // パイプラインバリアントを事前に生成しておく (描画パスは
+    // デバイスを持たないため、生成は構築時に行う)。
+    let blend_funcs = effective_alpha
+        .filter(|a| a.is_blend_enabled())
+        .map(|a| (a.src_blend_mode(), a.dst_blend_mode()));
+    if let Some((src_func, dst_func)) = blend_funcs {
+        for skinned in [false, true] {
+            context.blend_variant_pipeline(
+                device,
+                crate::blend::BlendVariantKey {
+                    skinned,
+                    depth_write: false,
+                    src_func,
+                    dst_func,
+                },
+            );
+        }
+    }
 
     // マテリアルプロパティの解決 (スペキュラ、エミッシブ、光沢度: 自身のプロパティ優先、無ければ親から継承)
     // 参照元: Gamebryo 2.6 NiMaterialProperty, Property Cascading, references/nifxml/nif.xml:L4363
@@ -230,6 +254,7 @@ pub fn create_render_mesh_with_override(
         model_uniform_buffer,
         texture_bind_group,
         is_transparent,
+        blend_funcs,
         alpha_sort,
         world_center: world_bound.center,
         world_bound,
@@ -315,8 +340,13 @@ pub fn ensure_texture_cached(
     }
 }
 
+/// BSShaderType: 肌シェーダ (nif.xml `BSShaderType` 14 = SHADER_SKIN)。
+/// スロット 2 が skin sst を指すのはこの種別のみ。
+const SHADER_TYPE_SKIN: u32 = 14;
+
 /// マテリアルプロパティからディフューズ (スロット 0)、法線マップ (スロット 1)、およびグローマップ (スロット 2) を取得。
-/// 参照元: `references/openmw/components/nifosg/nifloader.cpp:L2401-2426`, `references/nifxml/nif.xml:L6307`, `L6415` (SLSF2_Glow_Map = bit 6)
+/// 参照元: `references/openmw/components/nifosg/nifloader.cpp:L2401-2426`, `references/nifxml/nif.xml` (`BSShaderTextureSet`)
+/// スロット 2 の規則は FO3 正典に従う (本文コメント参照、S-TEX-1)。
 pub fn find_texture_paths(
     properties: &[i32],
     nif: &NifFile,
@@ -358,10 +388,21 @@ pub fn find_texture_paths(
                         } else {
                             None
                         };
-                        // スロット 2 は SLSF2_Glow_Map (bit 6) が立っている場合のみ Glow Map として扱う
-                        // Hair のハイライトマップ (_hl.dds) や肌のスキンマップ (_sk.dds) の誤サンプリングを防止
-                        let has_glow_flag = (shader_prop.shader_flags2 & (1 << 6)) != 0;
-                        let glow = if has_glow_flag
+                        // スロット 2 の束ね規則 (S-TEX-1 是正):
+                        // 旧実装は Skyrim の SLSF2_Glow_Map (bit 6) で
+                        // ゲートしていたが、FO3 の F3SF2 bit 6 は
+                        // Unknown1 であり (nif.xml `F3SF2`)、出荷
+                        // セット 307 件全てで落ちていた。原典では
+                        // スロット 2 はシェーダファミリごとに
+                        // 「glow map / skin sst / hair layer texture」
+                        // として束ねられる (逆コンパイル
+                        // `bsshaderpplightingproperty.cpp` のテクスチャ
+                        // 名テーブル)。移植のシェーダ式は
+                        // glow × emissive のため、肌シェーダ
+                        // (BSShaderType 14 = SHADER_SKIN。スロット 2 は
+                        // skin sst で、消費は別機構 S-TEX-4) を除き、
+                        // 非空なら束ねる。
+                        let glow = if shader_prop.shader_type != SHADER_TYPE_SKIN
                             && tex_set.textures.len() > 2
                             && !tex_set.textures[2].is_empty()
                         {
@@ -375,7 +416,46 @@ pub fn find_texture_paths(
             }
         }
     }
+    // 第 2 パス: Gamebryo 標準の NiTexturingProperty (S-RND-3)。
+    // BSShader 系を持たない NIF ではこれだけがテクスチャ源になる
+    // (遺伝子プロジェクターの光コーン、GOAT 映写スライド、脱出時の
+    // 空プレーン等 32 NIF)。BSShader プロパティがテクスチャ源として
+    // 優先される (Gamebryo のプロパティ解決順) ため、BSShader 系で
+    // 解決できなかった場合にのみここへ来る。
+    // 参照元: `references/nifxml/nif.xml` (`NiTexturingProperty`,
+    // `TexDesc`, `NiSourceTexture`)
+    for &prop_idx in properties {
+        if prop_idx >= 0 && (prop_idx as usize) < nif.blocks.len() {
+            if let NifBlock::NiTexturingProperty(ref tex_prop) = nif.blocks[prop_idx as usize] {
+                let resolve = |desc: &Option<fo3_nif::TexDesc>| -> Option<String> {
+                    desc.as_ref().and_then(|d| resolve_source_texture(d, nif))
+                };
+                return (
+                    resolve(&tex_prop.base_texture),
+                    resolve(&tex_prop.normal_texture),
+                    resolve(&tex_prop.glow_texture),
+                );
+            }
+        }
+    }
     (None, None, None)
+}
+
+/// TexDesc の Source 参照を NiSourceTexture のファイル名へ解決し、
+/// テクスチャパスとして正規化する。
+fn resolve_source_texture(desc: &fo3_nif::TexDesc, nif: &NifFile) -> Option<String> {
+    if desc.source < 0 || (desc.source as usize) >= nif.blocks.len() {
+        return None;
+    }
+    if let NifBlock::NiSourceTexture(ref src_tex) = nif.blocks[desc.source as usize] {
+        // File Name は文字列テーブルインデックス (20.1.0.0 以降)
+        if let Some(name) = nif.get_string(src_tex.file_name_index) {
+            if !name.is_empty() {
+                return Some(normalize_texture_path(name));
+            }
+        }
+    }
+    None
 }
 
 /// プロパティリストから BSShaderPPLightingProperty を検索し、頂点カラー有効フラグ (SLSF2_Vertex_Colors = bit 5) を取得する。

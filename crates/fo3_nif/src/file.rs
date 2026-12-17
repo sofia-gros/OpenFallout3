@@ -118,6 +118,20 @@ impl NifFile {
                         data: block_bytes,
                     },
                 },
+                "NiTexturingProperty" => match NiTexturingProperty::read(&mut cursor) {
+                    Ok(prop) => NifBlock::NiTexturingProperty(prop),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiSourceTexture" => match NiSourceTexture::read(&mut cursor) {
+                    Ok(tex) => NifBlock::NiSourceTexture(tex),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
                 "NiStencilProperty" => match NiStencilProperty::read(&mut cursor) {
                     Ok(sten) => NifBlock::NiStencilProperty(sten),
                     Err(_) => NifBlock::Unknown {

@@ -520,17 +520,34 @@ impl RenderScene {
             }
         }
 
-        let mut current_trans_skinned: Option<bool> = None;
+        // パイプライン選択は (スキニング有無, ブレンド係数組) の組で
+        // 行う (S-RND-2)。バリアントはメッシュ構築時に生成済みで、
+        // ここではキャッシュ参照のみ。未生成 (手組みメッシュ等) の
+        // 場合は既定の透明パイプラインへフォールバックする。
+        let mut current_trans_key: Option<(bool, Option<(u8, u8)>)> = None;
+        let mut current_variant: Option<std::sync::Arc<wgpu::RenderPipeline>> = None;
         for mesh_node in transparent_meshes {
             let is_skinned = mesh_node.bone_palette.is_some();
-            if current_trans_skinned != Some(is_skinned) {
-                render_pass.set_pipeline(if is_skinned {
-                    &context.transparent_skinned_pipeline
-                } else {
-                    &context.transparent_pipeline
+            let key = (is_skinned, mesh_node.blend_funcs);
+            if current_trans_key != Some(key) {
+                current_variant = mesh_node.blend_funcs.and_then(|(src_func, dst_func)| {
+                    context.blend_variant_cached(crate::blend::BlendVariantKey {
+                        skinned: is_skinned,
+                        depth_write: false,
+                        src_func,
+                        dst_func,
+                    })
                 });
+                match &current_variant {
+                    Some(p) => render_pass.set_pipeline(p),
+                    None => render_pass.set_pipeline(if is_skinned {
+                        &context.transparent_skinned_pipeline
+                    } else {
+                        &context.transparent_pipeline
+                    }),
+                }
                 // Phase 10c FINISHER: シャドウは group 0 に畳み込み済み (上記参照)。
-                current_trans_skinned = Some(is_skinned);
+                current_trans_key = Some(key);
             }
 
             render_pass.set_bind_group(1, &mesh_node.model_bind_group, &[]);
@@ -545,6 +562,111 @@ impl RenderScene {
             );
             render_pass.draw_indexed(0..mesh_node.mesh.num_elements, 0, 0..1);
         }
+    }
+
+    /// 名前でメッシュの可視性を切り替える。切り替えた件数を返す。
+    ///
+    /// レンダリング済みメニューのクラスがページ状態に応じてモデル
+    /// ノードの出し分けを行う提示 (例: SPECIAL ブックのページ別
+    /// コントロール群) のための操作口。
+    pub fn set_mesh_visible(&mut self, name: &str, visible: bool) -> usize {
+        let mut count = 0;
+        for m in &mut self.meshes {
+            if m.name == name {
+                m.is_visible = visible;
+                count += 1;
+            }
+        }
+        count
+    }
+
+    /// 名前でメッシュのディフューズテクスチャを差し替える。
+    /// 差し替えた件数を返す。
+    ///
+    /// レンダリング済みメニューのクラスが行うテクスチャ差し替え
+    /// (例: babybook02.nif の `Pk_PointVal:0` へ `BBNumber{値}.dds`
+    /// を割り当てる) のための操作口。法線/グローマップは対象
+    /// ジオメトリのプロパティから再導出し、構築時と同じ構成の
+    /// バインドグループを再生成する。
+    /// 参照元: 出荷データ `meshes\terminals\babybook02.nif` の
+    /// メッシュ命名とテクスチャセット (実測センサス)。
+    pub fn set_mesh_diffuse(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        context: &RenderContext,
+        nif: &NifFile,
+        vfs: &mut VfsManager,
+        name: &str,
+        diffuse_path: &str,
+    ) -> usize {
+        // 対象ジオメトリの法線/グローを NIF プロパティから再導出する。
+        let mut normal_path = None;
+        let mut glow_path = None;
+        for block in &nif.blocks {
+            let (geom_name, props) = match block {
+                NifBlock::NiTriStrips(s) => (
+                    nif.get_string(s.geom.av.net.name_index as u32),
+                    &s.geom.av.properties,
+                ),
+                NifBlock::NiTriShape(s) => (
+                    nif.get_string(s.geom.av.net.name_index as u32),
+                    &s.geom.av.properties,
+                ),
+                _ => continue,
+            };
+            if geom_name == Some(name) {
+                let (_, n, g) = find_texture_paths(props, nif);
+                normal_path = n;
+                glow_path = g;
+                break;
+            }
+        }
+        let diffuse_norm = crate::resource::normalize_texture_path(diffuse_path);
+        let mut cache: HashMap<String, GpuTexture> = HashMap::new();
+        ensure_texture_cached(&Some(diffuse_norm.clone()), vfs, device, queue, &mut cache);
+        ensure_texture_cached(&normal_path, vfs, device, queue, &mut cache);
+        ensure_texture_cached(&glow_path, vfs, device, queue, &mut cache);
+        let default_texture = GpuTexture::create_default_white(device, queue);
+        let default_normal = GpuTexture::create_default_normal(device, queue);
+        let default_glow = GpuTexture::create_default_black(device, queue);
+        let diffuse_tex = cache.get(&diffuse_norm).unwrap_or(&default_texture);
+        let normal_tex = normal_path
+            .as_ref()
+            .and_then(|p| cache.get(p))
+            .unwrap_or(&default_normal);
+        let glow_tex = glow_path
+            .as_ref()
+            .and_then(|p| cache.get(p))
+            .unwrap_or(&default_glow);
+
+        let mut count = 0;
+        for m in self.meshes.iter_mut().filter(|m| m.name == name) {
+            m.texture_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some(&format!("Texture Bind Group (swapped): {}", name)),
+                layout: &context.texture_bind_group_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::TextureView(&diffuse_tex.view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::Sampler(&diffuse_tex.sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(&normal_tex.view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: wgpu::BindingResource::TextureView(&glow_tex.view),
+                    },
+                ],
+            });
+            count += 1;
+        }
+        count
     }
 
     /// Phase 10c: 指向性光シャドウマップを描く (光源視点の深度パス)。

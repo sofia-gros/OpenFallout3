@@ -8,6 +8,7 @@ pub mod node;
 pub mod particles;
 pub mod shader;
 pub mod skin;
+pub mod texturing;
 
 pub use animation::{
     ControlledBlock, NiBSplineBasisData, NiBSplineCompTransformInterpolator, NiBSplineData,
@@ -100,6 +101,10 @@ pub use skin::{
     BSDismemberSkinInstance, BodyPartList, BoneData, BoneVertData, NiSkinData, NiSkinInstance,
     NiSkinPartition, SkinPartition,
 };
+pub use texturing::{
+    BumpTexDesc, NiSourceTexture, NiTexturingProperty, ParallaxTexDesc, ShaderTexDesc, TexDesc,
+    TexDescTransform,
+};
 
 /// パースされた NIF ブロックの列挙型。
 #[derive(Clone, Debug, PartialEq)]
@@ -115,6 +120,8 @@ pub enum NifBlock {
     BSShaderTextureSet(BSShaderTextureSet),
     NiMaterialProperty(NiMaterialProperty),
     NiAlphaProperty(NiAlphaProperty),
+    NiTexturingProperty(NiTexturingProperty),
+    NiSourceTexture(NiSourceTexture),
     NiStencilProperty(NiStencilProperty),
     // ExtraData ブロック
     BSXFlags(BSXFlags),
