@@ -217,9 +217,10 @@ impl Rig {
         self.game.update(&input, &mut seams);
     }
 
-    /// ゲート中心の南 60 から北への物理レイ (user_data, 距離)。
+    /// 扉口中央 (ヒンジから葉の幅方向へ 30) の南 60 から
+    /// 北への物理レイ (user_data, 距離)。
     fn gate_ray(&self, gate_pos: Vec3) -> Option<(u32, f32)> {
-        let origin = Vec3::new(gate_pos.x, gate_pos.y - 60.0, gate_pos.z + 30.0);
+        let origin = Vec3::new(gate_pos.x + 30.0, gate_pos.y - 60.0, gate_pos.z + 30.0);
         let hit = self
             .game
             .player
@@ -335,8 +336,12 @@ fn opened_gate_is_physically_passable() {
     let gate_pos = gate.position;
     println!("[door-physics] ゲート位置: {gate_pos:?}");
 
-    // プレイヤーはゲートの南 110 (プレイペン内) に置く。
-    let feet = Vec3::new(gate_pos.x, gate_pos.y - 110.0, gate_pos.z);
+    // プレイヤーは扉口中央 (ヒンジ = REFR 原点から葉の
+    // 幅方向へ 30) の南 110 に置く。ゲートは内開き
+    // (原典の Open クリップで葉が南西へ回る) のため、
+    // ヒンジ軸上は開いた葉に塞がれるのが正しい挙動で、
+    // 通過判定は扉口中央で行う。
+    let feet = Vec3::new(gate_pos.x + 30.0, gate_pos.y - 110.0, gate_pos.z);
     let mut game = build_game(
         master,
         vfs,

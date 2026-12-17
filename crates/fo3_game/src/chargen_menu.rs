@@ -61,8 +61,9 @@ pub fn handle_chargen_key(menu: &mut ChargenMenu, key: KeyCode, vm: &mut ScriptV
         // 増減、exit_menu = 確定) に倣う。CharGenMenu 各ページの
         // 提示はタイルレンダラー (char_gen_menu.xml 駆動、
         // `chargen_presenter`) が先行し、本ファイルの描画は
-        // フォールバック。ブックの提示は XML に見開きレイアウト
-        // が無いため仮描画のまま (シーム S-GUI-18)。
+        // フォールバック。ブックの提示はレンダリング済み
+        // メニュー (`book_presenter`、実モデル駆動) が先行し、
+        // 本ファイルの描画はその失敗時フォールバック。
         ChargenMode::SpecialBook(_)
         | ChargenMode::CharGenSpecial(_)
         | ChargenMode::CharGenTags(_) => match key {
@@ -266,9 +267,9 @@ ui_renderer: &UiRenderer,
             );
         }
         // SPECIAL 配分 (ブック / CharGenMenu SPECIAL ページ)。
-        // CharGenMenu 側はタイル提示 (chargen_presenter) が先行し、
-        // 本分岐はフォールバック。ブックはシーム S-GUI-18 のため
-        // 本分岐が現行提示。項目名は AVIF 由来の実名
+        // CharGenMenu 側はタイル提示 (chargen_presenter) が、ブックは
+        // レンダリング済み提示 (book_presenter) が先行し、本分岐は
+        // どちらも失敗した場合のフォールバック。項目名は AVIF 由来の実名
         // (fo3_esm::actor_values の AV_INDEX_TABLE)、値は状態
         // モデルの現在値。
         ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {

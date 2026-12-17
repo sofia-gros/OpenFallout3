@@ -94,6 +94,13 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                     println!("[INPUT:KEY] {:?}", key);
                 }
                 // キャラクター作成メニュー (RaceSexMenu / NameMenu) のキー・テキスト入力
+                // 表示中は全ての押下キーをメニュー側で消費する (原典の
+                // MenuMode 契約: メニューが開いている間ワールド側の
+                // 押下端アクションは発火しない)。以前は
+                // handle_chargen_key が true を返したキーだけを
+                // 消費していたため、名前入力中の通常文字 (例: V) が
+                // 素通りして V.A.T.S. 入場などのワールド操作を
+                // 誤発火させていた (SHELL-E2E run3 で実測)。
                 if pressed && state.game.chargen_menu.is_active() {
                     if let Some(text) = &event.text {
                         for c in text.chars() {
@@ -103,14 +110,13 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                             );
                         }
                     }
-                    if crate::chargen_menu::handle_chargen_key(
+                    crate::chargen_menu::handle_chargen_key(
                         &mut state.game.chargen_menu,
                         key,
                         &mut state.game.vm,
-                    ) {
-                        state.window.request_redraw();
-                        return;
-                    }
+                    );
+                    state.window.request_redraw();
+                    return;
                 }
 
                 // 実機メッセージダイアログ (MESG / ShowMessage) のボタン選択
@@ -126,14 +132,7 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                             };
                             if let Some(idx) = btn_idx {
                                 if idx < buttons {
-                                    state.game.vm.show_messages.remove(0);
-                                    state.game.vm.set_button_pressed(idx as i32);
-                                    println!(
-                                        "[MessageMenu] ボタン選択: {} -> GetButtonPressed",
-                                        idx
-                                    );
-                                    state.window.request_redraw();
-                                    return;
+                                    activate_message_button(state, idx);
                                 }
                             }
                         }
@@ -151,11 +150,15 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                             ) {
                                 state.game.vm.show_messages.remove(0);
                                 println!("[MessageMenu] メッセージを閉じました");
-                                state.window.request_redraw();
-                                return;
                             }
                         }
                     }
+                    // メッセージ表示中はモーダル: 対象外のキーも
+                    // ワールド側へ素通りさせない (キャラメイク側と
+                    // 同じ契約。素通りすると V で V.A.T.S. が誤発火
+                    // するなど同形の不整合になる)。
+                    state.window.request_redraw();
+                    return;
                 }
 
                 // Pip-Boy 表示中はキー操作を Pip-Boy 側で全て消費する
@@ -190,14 +193,17 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
 
                 if pressed && state.mode.is_ui_active() {
                     let was_ui_active = state.mode.is_ui_active();
-                    let handled = state.mode.handle_key_with_vm(key, &mut state.game.vm);
+                    state.mode.handle_key_with_vm(key, &mut state.game.vm);
                     if was_ui_active && !state.mode.is_ui_active() {
                         state.unbind_ui();
                     }
-                    if handled {
-                        state.window.request_redraw();
-                        return;
-                    }
+                    // UI (会話・ターミナル等) 表示中はモーダル:
+                    // ハンドラが使わないキーもワールド側の押下端
+                    // アクションへ素通りさせない (同形の不整合の
+                    // 予防。原典では UI 表示中に V.A.T.S. 等の
+                    // ワールド操作は入らない)。
+                    state.window.request_redraw();
+                    return;
                 }
 
                 // ポーズメニュー表示中はキー操作をポーズ側で全て
@@ -209,28 +215,13 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                         let player_dead = fo3_engine::hud_state::player_vitals(&state.game)
                             .hp_fraction()
                             <= 0.0;
-                        match crate::pause_menu::handle_pause_key(
+                        let action = crate::pause_menu::handle_pause_key(
                             &mut state.pause_menu,
                             &mut state.game,
                             key,
                             player_dead,
-                        ) {
-                            crate::pause_menu::PauseAction::Save => {
-                                state.quick_save();
-                            }
-                            crate::pause_menu::PauseAction::Load => {
-                                state.quick_load();
-                                state.pause_menu.set_open(&mut state.game, false);
-                                println!("[PauseMenu] 閉じました (ロード)");
-                            }
-                            crate::pause_menu::PauseAction::Settings => {
-                                println!("[PauseMenu] 設定は未接続です (S-GUI-24)");
-                            }
-                            crate::pause_menu::PauseAction::Quit => {
-                                platform.exit();
-                            }
-                            _ => {}
-                        }
+                        );
+                        apply_pause_action(state, platform, action);
                     }
                     state.window.request_redraw();
                     return;
@@ -512,6 +503,186 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
         }
         _ => {}
     }
+}
+
+/// ポーズ項目の実行結果をセッション操作へ結ぶ (キー経路と
+/// マウス経路の共通処理)。
+pub fn apply_pause_action(
+    state: &mut GameSession,
+    platform: &mut dyn PlatformBackend,
+    action: crate::pause_menu::PauseAction,
+) {
+    match action {
+        crate::pause_menu::PauseAction::Save => {
+            state.quick_save();
+        }
+        crate::pause_menu::PauseAction::Load => {
+            state.quick_load();
+            state.pause_menu.set_open(&mut state.game, false);
+            println!("[PauseMenu] 閉じました (ロード)");
+        }
+        crate::pause_menu::PauseAction::Settings => {
+            println!("[PauseMenu] 設定は未接続です (S-GUI-24)");
+        }
+        crate::pause_menu::PauseAction::Quit => {
+            platform.exit();
+        }
+        _ => {}
+    }
+}
+
+/// 先頭メッセージのボタンを選ぶ (キー経路とマウス経路の
+/// 共通処理)。メッセージを除去し、GetButtonPressed へ通知する。
+pub fn activate_message_button(state: &mut GameSession, idx: usize) {
+    state.game.vm.show_messages.remove(0);
+    state.game.vm.set_button_pressed(idx as i32);
+    println!("[MessageMenu] ボタン選択: {} -> GetButtonPressed", idx);
+}
+
+/// メニュー表示中のマウス移動 (ホバーで選択を合わせる)。
+/// 対象は会話トピック・ポーズ項目・キャラメイク行。
+/// メッセージには選択状態が無いため対象外。
+pub fn handle_menu_mouse_move(state: &mut GameSession, x: f32, y: f32) {
+    // 会話: トピックのホバーで選択を移す (提示器の
+    // ハイライトは選択行に追随する)。
+    if matches!(state.mode, PlayMode::Dialog(_)) {
+        if let Some(presenter) = state.dialog_presenter.as_mut() {
+            if let Some(idx) = presenter.topic_at(x, y) {
+                if let PlayMode::Dialog(dialog) = &mut state.mode {
+                    dialog.selected_index = idx;
+                }
+            }
+        }
+        return;
+    }
+    // ポーズ: 項目のホバーで選択を移す。
+    if state.pause_menu.open {
+        let size = state.window.inner_size();
+        if let Some(presenter) = state.pause_presenter.as_mut() {
+            if let Some(idx) = presenter.entry_at(x, y, size.width as f32, size.height as f32) {
+                state.pause_menu.selected = idx;
+            }
+        }
+        return;
+    }
+    // キャラメイク: 提示器が登録した領域の行へフォーカスを
+    // 移す (値の増減や決定はクリックでのみ行う)。
+    if state.game.chargen_menu.is_active() {
+        if let Some(zone) = state.game.chargen_menu.zone_at(x, y) {
+            use fo3_engine::chargen_menu::ChargenClickAction;
+            match zone.action {
+                ChargenClickAction::Focus(row)
+                | ChargenClickAction::Adjust(row, _)
+                | ChargenClickAction::Activate(row) => {
+                    state.game.chargen_menu.focus_row(row);
+                }
+                ChargenClickAction::Back => state.game.chargen_menu.focus_back(),
+                ChargenClickAction::Next => state.game.chargen_menu.focus_next(),
+            }
+        }
+    }
+}
+
+/// メニュー表示中の左クリック。いずれかのメニュー層が
+/// 消費したら true を返す (ワールド側へ通さない)。
+/// 優先順はキー経路と同じ: メッセージ → キャラメイク →
+/// ポーズ → 会話。
+pub fn handle_menu_mouse_click(
+    state: &mut GameSession,
+    platform: &mut dyn PlatformBackend,
+) -> bool {
+    let Some((x, y)) = state.input.last_mouse_pos else {
+        return false;
+    };
+    let (x, y) = (x as f32, y as f32);
+
+    // メッセージ: ボタンのクリックで選択。ボタンの無い
+    // メッセージはクリックで閉じる (決定キーと同じ)。
+    // ボタンがあるのに外れたクリックは何もしない。
+    if !state.game.vm.show_messages.is_empty() {
+        match front_message_button_count(state) {
+            Some(buttons) if buttons > 0 => {
+                let hit = state
+                    .message_presenter
+                    .as_mut()
+                    .and_then(|p| p.button_at(x, y));
+                if let Some(idx) = hit {
+                    if idx < buttons {
+                        activate_message_button(state, idx);
+                    }
+                }
+            }
+            _ => {
+                state.game.vm.show_messages.remove(0);
+                println!("[MessageMenu] メッセージを閉じました (クリック)");
+            }
+        }
+        return true;
+    }
+
+    // キャラメイク: 提示器が登録した領域の動作を実行する。
+    // 領域が無い (提示器が未対応) 場合は消費だけする
+    // (ワールドへのクリック素通りを防ぐ)。
+    if state.game.chargen_menu.is_active() {
+        if let Some(zone) = state.game.chargen_menu.zone_at(x, y) {
+            state
+                .game
+                .chargen_menu
+                .apply_click(zone, &mut state.game.vm);
+        }
+        return true;
+    }
+
+    // ポーズ: 項目のクリックで選択 + 決定。有効でない項目は
+    // 選択だけ行い決定しない。
+    if state.pause_menu.open {
+        let size = state.window.inner_size();
+        let hit = state
+            .pause_presenter
+            .as_mut()
+            .and_then(|p| p.entry_at(x, y, size.width as f32, size.height as f32));
+        if let Some(idx) = hit {
+            state.pause_menu.selected = idx;
+            let player_dead =
+                fo3_engine::hud_state::player_vitals(&state.game).hp_fraction() <= 0.0;
+            let entry = state.pause_menu.selected_entry();
+            if crate::pause_menu::entry_enabled(entry, player_dead) {
+                let action = crate::pause_menu::handle_pause_key(
+                    &mut state.pause_menu,
+                    &mut state.game,
+                    KeyCode::Enter,
+                    player_dead,
+                );
+                apply_pause_action(state, platform, action);
+            }
+        }
+        return true;
+    }
+
+    // 会話: トピックのクリックで選択 + 決定。トピックの無い
+    // 場所 (セリフ表示中を含む) のクリックは従来どおり
+    // セリフ送り (Space と同じ)。
+    if matches!(state.mode, PlayMode::Dialog(_)) {
+        let hit = state
+            .dialog_presenter
+            .as_mut()
+            .and_then(|p| p.topic_at(x, y));
+        if let Some(idx) = hit {
+            if let PlayMode::Dialog(dialog) = &mut state.mode {
+                dialog.selected_index = idx;
+            }
+        }
+        let was_ui_active = state.mode.is_ui_active();
+        state
+            .mode
+            .handle_key_with_vm(KeyCode::Space, &mut state.game.vm);
+        if was_ui_active && !state.mode.is_ui_active() {
+            state.unbind_ui();
+        }
+        return true;
+    }
+
+    false
 }
 
 #[cfg(test)]

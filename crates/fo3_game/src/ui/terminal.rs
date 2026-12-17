@@ -161,6 +161,7 @@ mod tests {
             selected_index: 0,
             screen: TerminalScreen::Menu,
             is_closed: false,
+            server: 0,
         };
 
         // レンダリングバッチ生成

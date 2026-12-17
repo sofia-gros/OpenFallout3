@@ -25,6 +25,7 @@ impl GameSession {
         let preloaded = PreloadedGameData {
             vfs: fo3_engine::init::initialize_vfs(data_dir),
             master_context: Arc::new(fo3_engine::init::initialize_master_context(data_dir)),
+            load_screens: crate::load_screen_data::collect_load_screens(data_dir),
         };
         Self::new_with_preloaded(window, data_dir, target, preloaded).await
     }
@@ -139,6 +140,7 @@ impl GameSession {
         // BSA 索引と ESM 解析は GameApp のバックグラウンド読込で完了済みである。
         let mut vfs = preloaded.vfs;
         let master_context = preloaded.master_context;
+        let preloaded_load_screens = preloaded.load_screens;
 
         // NIF AST および GPU テクスチャの永続キャッシュ
         let mut nif_cache = fo3_render::NifCache::new();
@@ -385,6 +387,7 @@ impl GameSession {
             materialization: fo3_engine::materialize::MaterializationState::default(),
             message_timer: fo3_engine::message_timer::MessageTimer::default(),
             hud_notifications: fo3_engine::hud_state::HudNotificationQueue::default(),
+            vats: fo3_engine::vats::VatsState::new(),
             pipboy: crate::pipboy::PipBoyState::new(),
             show_collision: false,
             enable_fog,
@@ -403,6 +406,20 @@ impl GameSession {
             message_presenter: None,
             hud_presenter: None,
             chargen_presenter: None,
+            book_presenter: None,
+            face_presenter: None,
+            racesex_presenter: None,
+            pipboy_presenter: None,
+            dialog_presenter: None,
+            vats_presenter: None,
+            loading_presenter: None,
+            load_screens: preloaded_load_screens,
+            container_presenter: None,
+            terminal_presenter: None,
+            lockpick_presenter: None,
+            pause_menu: crate::pause_menu::PauseMenuState::new(),
+            pause_presenter: None,
+            container_stash: std::collections::HashMap::new(),
             input_manager: crate::input::InputManager::new(),
             post_chain: None,
             image_space: {
@@ -423,6 +440,7 @@ impl GameSession {
         // 配置の静的位置を AI の目標解決表へ取り込む (パッケージの
         // 移動目標であるマーカー等の位置解決に使う)。
         state.game.ai.absorb_refr_positions(&loaded.refr_positions);
+        state.game.ai.absorb_refr_details(&loaded.refr_placements);
 
         if let GameTarget::World(world_edid, _) = target {
             // 初期ロード済みセルをストリーマーへ登録する。登録しないと

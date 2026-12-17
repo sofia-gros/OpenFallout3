@@ -509,7 +509,8 @@ mod tests {
                 continue;
             }
             for stage in &q.stages {
-                if let Some(src) = &stage.script_source {
+                // ステージ項目の全ログエントリを対象に走査する (F-15)。
+                for src in &stage.script_sources {
                     let lower = src.to_ascii_lowercase();
                     if lower.contains("setobjectivedisplayed") && !lower.contains("showmessage") {
                         candidates.push((*fid, stage.index));

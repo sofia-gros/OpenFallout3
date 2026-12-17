@@ -63,6 +63,11 @@ pub enum ChargenClickAction {
     /// その行へカーソルを移して決定する ([DONE] 行や
     /// タグ行のトグル用)。
     Activate(usize),
+    /// RaceSexMenu の Back ボタン (戻り先リストへ遷移)。
+    Back,
+    /// RaceSexMenu の Next ボタン (トップ連鎖の次リストへ
+    /// 遷移、最終リストでは確定)。
+    Next,
 }
 
 /// クリック領域 (画面ピクセル矩形 + 動作)。
@@ -115,6 +120,9 @@ impl ChargenMenu {
     /// ssbmp / SetSPECIALPoints の合計目標、SetTagSkills の指定数)。
     pub fn poll_events(&mut self, vm: &mut ScriptVm) {
         while !vm.chargen_events.is_empty() {
+            // 新しいメニューが開くたびに旧提示のクリック領域は
+            // 無効になる (別メニューの矩形で誤作動させない)。
+            self.click_zones.clear();
             let evt = vm.chargen_events.remove(0);
             let (base, arg) = match evt.split_once(':') {
                 Some((b, a)) => (b, a.parse::<i32>().ok()),
@@ -370,6 +378,24 @@ impl ChargenMenu {
         })
     }
 
+    /// RaceSexMenu の Back ボタンへフォーカスを移す
+    /// (マウスのホバー用)。完全状態でない間は何もしない。
+    pub fn focus_back(&mut self) {
+        if self.racesex_active() {
+            self.racesex.focus = race_sex_state::RsmFocus::Back;
+            self.sync_racesex_projection();
+        }
+    }
+
+    /// RaceSexMenu の Next ボタンへフォーカスを移す
+    /// (マウスのホバー用)。完全状態でない間は何もしない。
+    pub fn focus_next(&mut self) {
+        if self.racesex_active() {
+            self.racesex.focus = race_sex_state::RsmFocus::Next;
+            self.sync_racesex_projection();
+        }
+    }
+
     /// クリック領域の動作を実行する (殻のマウス経路から)。
     pub fn apply_click(&mut self, zone: ChargenClickZone, vm: &mut ScriptVm) {
         match zone.action {
@@ -384,6 +410,14 @@ impl ChargenMenu {
             }
             ChargenClickAction::Activate(row) => {
                 self.focus_row(row);
+                self.activate(vm);
+            }
+            ChargenClickAction::Back => {
+                self.focus_back();
+                self.activate(vm);
+            }
+            ChargenClickAction::Next => {
+                self.focus_next();
                 self.activate(vm);
             }
         }

@@ -91,6 +91,10 @@ pub struct DialogPresenter {
     topic_instances: Vec<usize>,
     /// 直近の描画リスト (測定・検証用)。
     last_items: Vec<DrawItem>,
+    /// 直近の描画で表示窓に入ったトピック行の当たり判定
+    /// (選択肢 index, [左, 上, 幅, 高さ])。マウスのホバー /
+    /// クリック供給用 (殻のマウス経路が消費する)。
+    topic_boxes: Vec<(usize, [f32; 4])>,
 }
 
 impl Default for DialogPresenter {
@@ -106,7 +110,20 @@ impl DialogPresenter {
             load_failed: false,
             topic_instances: Vec::new(),
             last_items: Vec::new(),
+            topic_boxes: Vec::new(),
         }
+    }
+
+    /// 点 (x, y) に重なる表示中トピックの選択肢 index。
+    /// 無ければ None (セリフ表示中・リスト外)。
+    pub fn topic_at(&self, x: f32, y: f32) -> Option<usize> {
+        self.topic_boxes.iter().find_map(|&(i, r)| {
+            if x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3] {
+                Some(i)
+            } else {
+                None
+            }
+        })
     }
 
     fn load(&mut self, vfs: &mut VfsManager) -> bool {
@@ -301,6 +318,27 @@ impl DialogPresenter {
                 );
             } else {
                 menu.set_dynamic_at(root, "listindex", Value::Num(-1.0));
+            }
+        }
+
+        // マウス当たり判定: 表示窓内の各行の画面矩形を、描画と
+        // 同じ累積レイアウト (リスト原点 + prefix の窓相対) で
+        // 保持する。セリフ表示中は行が無いため空にする。
+        self.topic_boxes.clear();
+        if matches!(state.phase, DialogPhase::ShowingTopics) && count > 0 {
+            if let Some(list_box) = menu.tile_box(&env, TOPIC_LIST) {
+                let [lx, ly, _, _] = list_box.rect;
+                for i in first_visible..window_end {
+                    self.topic_boxes.push((
+                        i,
+                        [
+                            lx,
+                            ly + (prefix[i] - prefix[first_visible]),
+                            list_w,
+                            heights[i],
+                        ],
+                    ));
+                }
             }
         }
 

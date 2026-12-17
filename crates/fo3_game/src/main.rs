@@ -16,6 +16,7 @@ mod book_model;
 mod book_presenter;
 mod boot;
 mod face_presenter;
+mod racesex_presenter;
 mod chargen_menu;
 mod chargen_presenter;
 mod container_input;
@@ -48,7 +49,11 @@ mod platform;
 #[cfg(test)]
 mod boot_tests;
 #[cfg(test)]
+mod shell_e2e_tests;
+#[cfg(test)]
 mod chargen_presenter_tests;
+#[cfg(test)]
+mod racesex_presenter_tests;
 #[cfg(test)]
 mod container_presenter_tests;
 #[cfg(test)]

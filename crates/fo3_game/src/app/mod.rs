@@ -4,6 +4,7 @@
 
 mod handler;
 mod init;
+mod loading_frame;
 mod render;
 mod state;
 mod update;
@@ -33,6 +34,18 @@ pub struct PreloadedGameData {
     pub vfs: VfsManager,
     /// Fallout3.esm から解析した静的レコード群。
     pub master_context: Arc<EsmMasterContext>,
+    /// ロード画面素材 (LSCR レコード収集結果)。
+    pub load_screens: Vec<crate::load_screen_data::LoadScreen>,
+}
+
+/// メインメニュー起動時の段階読込メッセージ。VFS (+ LSCR) が
+/// 先に届き、起動 UI (スプラッシュ) を始められる。マスター解析は
+/// 後から届き、セッション構築の引き渡しで合流する。
+pub enum BootPreload {
+    /// VFS とロード画面素材の準備完了。
+    Vfs(VfsManager, Vec<crate::load_screen_data::LoadScreen>),
+    /// マスター解析の完了。
+    Masters(Arc<EsmMasterContext>),
 }
 
 /// 起動前のウィンドウとバックグラウンド読込を保持するアプリケーション状態。
@@ -44,6 +57,15 @@ pub struct GameApp {
     pub preload_receiver: Option<Receiver<PreloadedGameData>>,
     /// マウスルック用ポインタキャプチャの現在状態 (変化時のみ OS へ反映する)。
     pub cursor_captured: bool,
+    /// メインメニューから起動するか (`menu` サブコマンド)。
+    /// false の場合は従来どおり CLI ターゲットへ直行する。
+    pub show_main_menu: bool,
+    /// 起動 UI (スプラッシュ + メインメニュー)。メニュー起動時のみ。
+    pub boot: Option<crate::boot::BootUi>,
+    /// 起動 UI 用の段階読込チャネル (メニュー起動時のみ)。
+    pub boot_receiver: Option<Receiver<BootPreload>>,
+    /// 先に届いたマスター解析結果 (セッション引き渡し待ち)。
+    pub boot_masters: Option<Arc<EsmMasterContext>>,
 }
 
 /// ゲームのメイン実行状態のうち提示側が保持する部分と GPU リソース。
@@ -87,6 +109,9 @@ pub struct GameSession {
     /// 提示側にあり、中核が毎フレーム継ぎ目経由でクエスト通知を
     /// 投入し、描画時に取り出して HUD 提示器へ渡す。
     pub hud_notifications: fo3_engine::hud_state::HudNotificationQueue,
+    /// V.A.T.S. 状態機械の保持状態。所有は提示側にあり、中核が
+    /// 毎フレーム継ぎ目経由で駆動する (fo3_engine::vats)。
+    pub vats: fo3_engine::vats::VatsState,
     /// Pip-Boy 提示状態 (データモデル + 開閉/ページ状態)。
     /// 実データの供給と開閉の配線は `crate::pipboy_wiring`、
     /// 描画は `crate::pipboy_render` が担う。
@@ -120,6 +145,51 @@ pub struct GameSession {
     /// CharGenMenu (SPECIAL / タグページ) のタイル提示器。
     /// 初回表示時に遅延初期化する。
     pub chargen_presenter: Option<crate::chargen_presenter::CharGenPresenter>,
+    /// SPECIAL ブック (種別 1060) のレンダリング済み提示器。
+    /// 初回表示時に遅延初期化する。
+    pub book_presenter: Option<crate::book_presenter::BookPresenter>,
+    /// RaceSexMenu の顔領域 (レンダリング済みメニュー) 提示器。
+    /// 初回表示時に遅延初期化する。
+    pub face_presenter: Option<crate::face_presenter::FacePresenter>,
+    /// RaceSexMenu のコントロール (選択行・ボタン) タイル提示器。
+    /// 初回表示時に遅延初期化する。
+    pub racesex_presenter: Option<crate::racesex_presenter::RaceSexPresenter>,
+    /// Pip-Boy 3 面のタイル提示器。初回表示時に遅延初期化する。
+    pub pipboy_presenter: Option<crate::pipboy_presenter::PipBoyPresenter>,
+    /// DialogMenu (会話) のタイル提示器。初回表示時に遅延初期化する。
+    pub dialog_presenter: Option<crate::dialog_presenter::DialogPresenter>,
+    /// V.A.T.S. メニュー (VATSMenu) のタイル提示器。
+    /// 初回表示時に遅延初期化する。
+    pub vats_presenter: Option<crate::vats_presenter::VatsPresenter>,
+    /// LoadingMenu (ロード画面) のタイル提示器。セル遷移と
+    /// ロード再構築の直前に 1 フレーム提示する。
+    /// 初回表示時に遅延初期化する。
+    pub loading_presenter: Option<crate::loading_presenter::LoadingPresenter>,
+    /// ロード画面素材 (LSCR レコード収集結果)。起動時に
+    /// `PreloadedGameData` から受け取る。
+    pub load_screens: Vec<crate::load_screen_data::LoadScreen>,
+    /// コンテナメニュー (ContainerMenu) のタイル提示器 (S-GUI-22)。
+    /// 初回表示時に遅延初期化する。
+    pub container_presenter: Option<crate::container_presenter::ContainerPresenter>,
+    /// ターミナル画面 (ComputersMenu) のタイル提示器 (S-GUI-27)。
+    /// 初回表示時に遅延初期化する。
+    pub terminal_presenter: Option<crate::terminal_presenter::TerminalPresenter>,
+    /// ロックピック画面 (LockPickMenu) のタイル提示器 (VDD-1)。
+    /// 初回表示時に遅延初期化する。
+    pub lockpick_presenter: Option<crate::lockpick_presenter::LockpickPresenter>,
+    /// ポーズメニュー (PauseMenu) の表示状態 (S-GUI-24)。
+    /// 表示状態の正本はここで、エンジン側は `vm.pause_open` を
+    /// 写しとして読む。
+    pub pause_menu: crate::pause_menu::PauseMenuState,
+    /// ポーズメニューのタイル提示器。初回表示時に遅延初期化する。
+    pub pause_presenter: Option<crate::pause_presenter::PausePresenter>,
+    /// 閉じたコンテナの中身の保持 (REFR -> スタック列)。
+    /// 配置参照ごとの所持品ストアが未実装の間の継ぎ目として、
+    /// 再表示時に開いた時点の状態へ戻すために殻が保持する。
+    pub container_stash: std::collections::HashMap<
+        u32,
+        Vec<fo3_engine::ui::container::ContainerStack>,
+    >,
     /// キーバインド・入力管理マネージャー (Fallout 3 実機標準 + F1-F12 デバッグ)
     pub input_manager: crate::input::InputManager,
     /// HDR ポストチェーン (Phase 10c: IMGS/IMAD 駆動)

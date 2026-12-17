@@ -17,6 +17,7 @@ pub mod lockpick;
 pub mod terminal;
 
 pub use dialog::DialogState;
+pub use fo3_engine::ui::container::ContainerUiState;
 pub use fo3_engine::ui::hacking::HackingUiState;
 pub use fo3_engine::ui::lockpick::LockpickUiState;
 pub use fo3_engine::ui::terminal::{TerminalScreen, TerminalState};
@@ -34,6 +35,11 @@ pub enum PlayMode {
     Lockpick(LockpickUiState),
     /// ハッキング画面モード（施錠されたターミナルのパスワード推測）
     Hacking(HackingUiState),
+    /// コンテナメニュー画面モード (S-GUI-22)。受け渡しは GameState
+    /// 全体 (所持品 + VM) を要するため、キー処理は殻の
+    /// `container_input` が担い、本列挙の `handle_key_with_vm` は
+    /// キーを吸収するだけに留める。
+    Container(ContainerUiState),
 }
 
 impl Default for PlayMode {
@@ -153,31 +159,47 @@ impl PlayMode {
                 }
                 true
             }
+            // コンテナメニューの実処理は殻の container_input が
+            // GameState ごと担う。ここに来たキーは吸収だけする。
+            PlayMode::Container(_) => true,
         }
     }
 
     /// 現在のアクティブな UI (会話またはターミナル) を描画バッチへ記録。
+    /// 各 `*_tiled` が true の場合、その画面はタイル提示器が描画済み
+    /// のため手描き提示を抑止する (フォールバック経路の切替)。
     pub fn populate_batch(
         &self,
         batch: &mut fo3_render::TextBatch,
         font: &fo3_render::BitmapFont,
         width: f32,
         height: f32,
+        dialog_tiled: bool,
+        terminal_tiled: bool,
+        lockpick_tiled: bool,
     ) {
         match self {
             PlayMode::Exploring => {}
             PlayMode::Dialog(ref state) => {
-                dialog::render_to_batch(state, batch, font, width, height);
+                if !dialog_tiled {
+                    dialog::render_to_batch(state, batch, font, width, height);
+                }
             }
             PlayMode::Terminal(ref state) => {
-                terminal::render_to_batch(state, batch, font, width, height);
+                if !terminal_tiled {
+                    terminal::render_to_batch(state, batch, font, width, height);
+                }
             }
             PlayMode::Lockpick(ref state) => {
-                lockpick::render_to_batch(state, batch, font, width, height);
+                if !lockpick_tiled {
+                    lockpick::render_to_batch(state, batch, font, width, height);
+                }
             }
             PlayMode::Hacking(ref state) => {
                 hacking::render_to_batch(state, batch, font, width, height);
             }
+            // コンテナメニューはタイル提示器が render 側で描く。
+            PlayMode::Container(_) => {}
         }
     }
 }

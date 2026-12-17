@@ -183,6 +183,28 @@ impl PausePresenter {
         menu.tile_box(&env, name)
     }
 
+    /// 点 (x, y) に重なるボタンの `PAUSE_ENTRIES` 上の位置。
+    /// マウスのホバー / クリック供給用 (殻のマウス経路が
+    /// 消費する)。無効な項目 (entry_enabled が false) も
+    /// 位置としては返すため、有効判定は呼び出し側で行う。
+    pub fn entry_at(
+        &mut self,
+        x: f32,
+        y: f32,
+        screen_w: f32,
+        screen_h: f32,
+    ) -> Option<usize> {
+        for (i, name) in BUTTON_NAMES.iter().enumerate() {
+            if let Some(b) = self.tile_box(name, screen_w, screen_h) {
+                let [bx, by, bw, bh] = b.rect;
+                if x >= bx && x < bx + bw && y >= by && y < by + bh {
+                    return Some(i);
+                }
+            }
+        }
+        None
+    }
+
     /// 名前指定タイルの文字列トレイト (測定・検証用)。
     pub fn tile_trait_string(
         &mut self,

@@ -44,6 +44,10 @@ pub struct MessagePresenter {
     load_failed: bool,
     /// MM_ButtonTemplate から複製済みのボタン実体のルート index。
     button_instances: Vec<usize>,
+    /// 直近の描画での各ボタンの当たり判定
+    /// (ボタン index, [左, 上, 幅, 高さ])。マウスクリックの
+    /// 供給用 (殻のマウス経路が消費する)。
+    button_boxes: Vec<(usize, [f32; 4])>,
 }
 
 impl Default for MessagePresenter {
@@ -58,7 +62,19 @@ impl MessagePresenter {
             loaded: None,
             load_failed: false,
             button_instances: Vec::new(),
+            button_boxes: Vec::new(),
         }
+    }
+
+    /// 点 (x, y) に重なるボタンの index。無ければ None。
+    pub fn button_at(&self, x: f32, y: f32) -> Option<usize> {
+        self.button_boxes.iter().find_map(|&(i, r)| {
+            if x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3] {
+                Some(i)
+            } else {
+                None
+            }
+        })
     }
 
     fn load(&mut self, vfs: &mut VfsManager) -> bool {
@@ -219,6 +235,21 @@ impl MessagePresenter {
                 y_acc += item_heights[i];
             } else {
                 menu.set_dynamic_at(root, "listindex", Value::Num(-1.0));
+            }
+        }
+
+        // マウス当たり判定: 描画と同じ累積レイアウトで各ボタン
+        // の画面矩形を保持する (リスト原点 + _y 累積)。
+        self.button_boxes.clear();
+        if count > 0 {
+            if let Some(list_box) = menu.tile_box(&env, "MM_ButtonList") {
+                let [lx, ly, _, _] = list_box.rect;
+                let mut y_acc = 0.0f32;
+                for i in 0..count {
+                    self.button_boxes
+                        .push((i, [lx, ly + y_acc, list_w, item_heights[i]]));
+                    y_acc += item_heights[i];
+                }
             }
         }
 

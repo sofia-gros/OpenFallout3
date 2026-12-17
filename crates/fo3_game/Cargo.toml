@@ -27,3 +27,9 @@ lewton = { workspace = true }
 # tee_log の Unix 実装 (pipe/dup2/localtime_r) でのみ使用する。
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# 殻 E2E ハーネス (shell_e2e_tests) が Xvfb 上の実ウィンドウへ
+# XTEST で実キー/マウス入力を注入するために使う (テスト専用、
+# 製品バイナリには含まれない)。
+[dev-dependencies]
+x11rb = { version = "0.13", features = ["xtest"] }

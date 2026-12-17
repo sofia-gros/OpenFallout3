@@ -149,6 +149,13 @@ pub struct PipStatsData {
     pub karma: f32,
     /// S.P.E.C.I.A.L. 現在値 (AV 順: Str..Luc)
     pub special: [f32; 7],
+    /// S.P.E.C.I.A.L. の表示名 7 種 (AVIF FULL 由来)
+    pub special_names: [String; 7],
+    /// 部位状態 (AV 25..=31 順: 知覚/耐久/左攻撃/右攻撃/左移動/
+    /// 右移動/脳)。Stats Status 面の部位メーター供給値で、
+    /// `fo3_engine::hud_state::player_vitals` と同じ読み方
+    /// (未記録 = 100)。
+    pub limb_condition: [f32; 7],
     /// スキル現在値 14 種 (AV 32..45 順。AV 域の全件を保持する。
     /// UI 表示集合との差は S16-skills-display シーム参照)
     pub skills: [f32; 14],

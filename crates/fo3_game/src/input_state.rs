@@ -27,6 +27,11 @@ pub struct InputState {
     pub always_run: bool,
     /// 自動移動 (Auto Move, Q) 状態。
     pub auto_move: bool,
+    /// ブロックキー (LeftAlt) の保持状態。マウス右ボタンと OR で
+    /// 中核の block_down になる。
+    pub key_block: bool,
+    /// 武器構え/リロード (R) の保持状態。
+    pub ready_weapon_down: bool,
     // マウス入力状態
     pub left_mouse_down: bool,
     pub right_mouse_down: bool,
@@ -47,6 +52,8 @@ impl InputState {
             key_sneak: false,
             always_run: true,
             auto_move: false,
+            key_block: false,
+            ready_weapon_down: false,
             left_mouse_down: false,
             right_mouse_down: false,
             last_mouse_pos: None,
@@ -64,6 +71,9 @@ impl InputState {
             run: self.key_run,
             sneak: self.key_sneak,
             auto_move: self.auto_move,
+            attack_down: self.left_mouse_down,
+            block_down: self.right_mouse_down || self.key_block,
+            ready_weapon_down: self.ready_weapon_down,
         }
     }
 }
