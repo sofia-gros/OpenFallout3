@@ -110,9 +110,23 @@ pub fn process_teleport_requests(
                 if let Some(actor) = scene.actors_mut().iter_mut().find(|a| a.form_id == fid.0) {
                     actor.world_transform.translation = pos;
                     actor.world_transform.rotation = npc_moveto_rotation(rot);
+                    game.ai.pending_moveto.remove(&fid);
                     println!(
                         "[MoveTo] アクター 0x{:08X} をマーカー \"{}\" (pos={:?}) へ配置完了",
                         fid.0, marker, pos
+                    );
+                } else {
+                    // 体がまだ無い (初期無効で未実体化等) アクターへの
+                    // MoveTo は、原典では参照の位置そのものへの操作で
+                    // あり体の有無に依存しない。従来はここで要求が
+                    // 無言で消えていた (実測: CG01 ステージ 0 の
+                    // CG01DadREF.moveto は実体化同期より先に消化され、
+                    // Dad はレコード位置に残った)。実体化が構築位置
+                    // として消費できるよう保留する。
+                    game.ai.pending_moveto.insert(fid, (pos, rot));
+                    println!(
+                        "[MoveTo] アクター 0x{:08X} は未実体化のためマーカー \"{}\" への配置を保留",
+                        fid.0, marker
                     );
                 }
             }

@@ -54,7 +54,11 @@ use crate::types::{get_actor_part_paths, GameTarget};
 pub struct LoadedSceneResult {
     pub scene: RenderScene,
     pub cell_lighting: Option<CellLighting>,
-    /// 主セルのイメージスペース (CELL.XCIM) の FormID (Phase 10c)
+    /// 主セルの基礎イメージスペースの FormID (Phase 10c)。
+    /// セル自身の XCIM、無ければ原典の既定レコード (内装
+    /// DefaultImageSpaceInterior / 屋外 DefaultImageSpaceExterior) へ
+    /// 解決済みの値 (`crate::image_space::resolve_base_image_space`)。
+    /// セルが 1 件もロードされなかった場合のみ None。
     pub image_space: Option<fo3_esm::FormId>,
     /// 主セルレコード自体 (Phase 11b: 音楽タイプ XCMO / 音響空間 XCAS の
     /// 実行時入力として保持する。主セルの選定は image_space と同じ
@@ -111,6 +115,13 @@ pub struct LoadedSceneResult {
     /// セルアンロード時に、そのセルの RefrBinding を (メッシュを持たない
     /// バインディングも含めて) 確実に除去するために使う。
     pub refrs_by_cell: HashMap<u32, Vec<u32>>,
+    /// ロードした全配置の静的位置 (配置 FormID, 位置)。初期無効を含む
+    /// 全配置分。パッケージの移動目標はマーカー等の配置参照が普通で
+    /// (実測: CG01 Dad の全 Travel 目標は XMarkerHeading 配置)、
+    /// シーンアクターの位置だけでは目標位置が引けず経路が算出でき
+    /// なかった。マージ側が `AiManager::refr_positions` へ吸収し、
+    /// AI の目標解決に使う。
+    pub refr_positions: Vec<(u32, [f32; 3])>,
 }
 
 /// セル内配置 1 件分のスクリプト登録データ (有効状態によらない全配置分)。
@@ -348,6 +359,7 @@ fn load_anim_target(
         disabled_builds: Vec::new(),
         map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
+        refr_positions: Vec::new(),
     }
 }
 
@@ -406,6 +418,7 @@ fn load_mesh_target(
         disabled_builds: Vec::new(),
         map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
+        refr_positions: Vec::new(),
     }
 }
 
@@ -511,5 +524,6 @@ fn load_actor_target(
         disabled_builds: Vec::new(),
         map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
+        refr_positions: Vec::new(),
     }
 }

@@ -211,6 +211,10 @@ impl GameState {
                             actor.world_transform.rotation = glam::Mat3::from_rotation_z(yaw);
                         }
                     } else {
+                        // 経路を歩き切った。到着 (パッケージ完了) の
+                        // 判定は AiManager 側が実距離と併せて行うため、
+                        // ここでは消費済みの信号だけを残す。
+                        ai_state.path_exhausted = true;
                         ai_state.current_path = None;
                     }
                 }

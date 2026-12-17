@@ -314,7 +314,7 @@ impl Rig {
 
 /// ESM のセル走査から独立に Dad の配置レコードを引く
 /// (保持データとの突き合わせ用)。
-fn dad_record_position() -> Vec3 {
+fn refr_record_position(target: FormId) -> Vec3 {
     let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
     let cells = reader
         .find_cell_and_neighbors("Vault101d", 0)
@@ -322,12 +322,12 @@ fn dad_record_position() -> Vec3 {
         .expect("Vault101d exists");
     for (_, refrs, _) in &cells {
         for refr in refrs {
-            if refr.form_id == CG01_DAD_REF {
+            if refr.form_id == target {
                 return Vec3::from_array(refr.position);
             }
         }
     }
-    panic!("CG01DadREF が Vault101d 走査に存在すること");
+    panic!("対象 REFR が Vault101d 走査に存在すること");
 }
 
 #[test]
@@ -372,7 +372,14 @@ fn cg01_dad_materializes_on_stage5_enable() {
 
     // 本番フレーム節を本番順序で回す (テレポート消化 → 音声 →
     // スクリプト → 実体化同期)。
-    let expected_pos = dad_record_position();
+    // 期待位置は Dad の配置レコード位置ではなく開始マーカー位置。
+    // CG01 ステージ 0 の Result Script が `CG01DadREF.moveto
+    // CG01DadStartMarker` を実行しており、原典では MoveTo は
+    // 実体化の有無によらず参照の位置データを書き換えるため、
+    // ステージ 5 の Enable で現れる Dad はマーカー位置に居る
+    // (CG01-DAD-ANIM-REPORT 参照。旧期待値は MoveTo が無言で
+    // 捨てられていた頃の配置レコード位置だった)。
+    let expected_pos = refr_record_position(FormId(0x0002EA4E));
     let mut output = VoiceOutput;
     let dt = 1.0 / 30.0;
     let mut materialized = false;
@@ -404,7 +411,7 @@ fn cg01_dad_materializes_on_stage5_enable() {
             let pos = dads[0].world_transform.translation;
             assert!(
                 (pos - expected_pos).length() < 0.5,
-                "Dad のアクターが配置レコードの位置に居ること: {pos:?} vs {expected_pos:?}"
+                "Dad のアクターが開始マーカーの位置に居ること: {pos:?} vs {expected_pos:?}"
             );
             assert!(
                 rig.game.ai.actors.contains_key(&dad),

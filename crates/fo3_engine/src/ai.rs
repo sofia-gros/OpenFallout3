@@ -29,6 +29,43 @@ pub struct ActorAiState {
     pub current_path: Option<fo3_navigation::NavPath>,
     /// 移動経路の現在の目標インデックス
     pub path_target_index: usize,
+    /// パッケージ手続きが完了したか (Travel / Escort の目標到着で確定)。
+    /// 原典では Travel パッケージは目標へ到着した時点で手続きが完了し、
+    /// End セクションと所有者スクリプトの OnPackageDone ブロック
+    /// (SCDA ブロック種別 16、`Begin OnPackageDone <PACK>` のコンパイル
+    /// 形。CG01DadSCRIPT の SCDA 実測で確定) が発火する。従来は完了の
+    /// 検出自体が無く、到着しても何も起きなかった。
+    pub package_completed: bool,
+    /// 現在の有効化について End セクションを発火済みか。
+    /// 完了時と切替時で二重に発火しないための記録。
+    pub end_section_fired: bool,
+    /// 経路を算出した対象パッケージ。EvaluatePackage 等で外部から
+    /// `current_package` が差し替えられた場合、算出済み経路は旧
+    /// パッケージのものであるため、対象が変われば再算出する。
+    pub path_for: Option<FormId>,
+    /// 経路算出時点の (アクター位置, 目標位置)。どちらかが大きく
+    /// 動いた場合のみ再算出する (毎フレームの再算出を避ける)。
+    pub path_anchor: (glam::Vec3, glam::Vec3),
+    /// 移動層 (`update_actors`) が現在の経路を歩き切ったか。
+    /// 経路の終点は目標マーカーそのものではなく目標を含む NavMesh
+    /// 三角形の中心であるため、到着判定はこの消費済み信号と
+    /// 目標への実距離の併用になる (ai.rs の到着判定参照)。
+    pub path_exhausted: bool,
+    /// 経路算出時に記録した、経路終点 (目標側 NavMesh 三角形の中心)
+    /// から目標位置までの距離。到着判定の許容側に使う実測値。
+    pub path_goal_snap: f32,
+    /// 現在パッケージの Idle クリップが描画層へ適用済みか
+    /// (`action::apply_active_package_idles` が維持する)。
+    /// ロコモーション層 (`crate::npc_locomotion`) の所有権判定に使う:
+    /// パッケージのクリップが体を駆動している間はロコモーションを
+    /// 適用しない。IDLA を持たないパッケージ (CG01 Dad の全
+    /// パッケージ等) では false のままとなり、体はロコモーションが
+    /// 駆動する (原典では IDLA は手続き用 Idle の指定であり、通常の
+    /// 立位/歩行は移動状態から駆動される)。
+    pub package_clip_applied: bool,
+    /// ロコモーション層が適用した移動ステート。None はロコモーション
+    /// 未適用 (パッケージ/スクリプトのクリップが体を所有している)。
+    pub locomotion: Option<crate::player::LocomotionState>,
 }
 
 #[derive(Default)]
@@ -43,6 +80,40 @@ pub struct AiManager {
     /// 死亡後の姿勢駆動の所在を示す死亡状態の一部としてここに置く
     /// (Step 18。構築・駆動の本体は `crate::ragdoll`)。
     pub ragdolls: HashMap<FormId, crate::ragdoll::ActiveRagdoll>,
+    /// 体がまだ存在しないアクターへの MoveTo 配置の保留分
+    /// (配置 FormID -> (位置, マーカー回転 Euler))。
+    ///
+    /// 原典の MoveTo は参照 (配置レコード) の位置を書き換える操作で
+    /// あり、体の有無に依存しない。本ポートではテレポート要求の消化が
+    /// 実体化同期より先に走るため、Enable と同じ連鎖で MoveTo される
+    /// アクター (実測: CG01 ステージ 0 の CG01DadREF) は消化時点で
+    /// 体が無く、要求が無言で消えていた。消化側がここへ保留し、
+    /// 実体化 (`materialize_actor`) が構築位置として消費する。
+    pub pending_moveto: HashMap<FormId, (glam::Vec3, glam::Vec3)>,
+    /// ロード済みセルの全配置 (REFR) の静的位置 (配置 FormID -> 位置)。
+    ///
+    /// パッケージの移動目標はマーカー等の配置参照が普通であり
+    /// (実測: CG01 Dad の全 Travel 目標は XMarkerHeading 配置)、
+    /// シーンアクターだけの位置表では目標位置が引けず経路が永遠に
+    /// 算出されなかった。ローダーがロード結果へ全配置分を記録し
+    /// (`LoadedSceneResult::refr_positions`)、世界の取り込み点で
+    /// ここへ吸収する。アクター自身の位置はシーン側の実位置が正
+    /// であり、本表はアクターでない配置の解決に使う。
+    pub refr_positions: HashMap<FormId, glam::Vec3>,
+    /// 完了したパッケージ手続き (アクター REFR, パッケージ) の
+    /// 未発火分。`update` が到着を検出した順に積み、`GameState::update`
+    /// が OnPackageDone (SCDA ブロック種別 16) として所有者
+    /// スクリプトへ発火して空にする。
+    pub completed_events: Vec<(FormId, FormId)>,
+    /// ロコモーション KF の解決キャッシュ (ステート -> 読み込み済み
+    /// (KF, クリップ)。None は読み込み失敗の記録で再試行しない)。
+    pub locomotion_clips: HashMap<
+        crate::player::LocomotionState,
+        Option<(
+            std::sync::Arc<fo3_nif::NifFile>,
+            std::sync::Arc<fo3_render::AnimationClip>,
+        )>,
+    >,
 }
 
 /// VM の時計グローバルからスケジュール評価用の瞬間を構築する。
@@ -114,7 +185,28 @@ impl AiManager {
             actors: HashMap::new(),
             dead: std::collections::HashSet::new(),
             ragdolls: HashMap::new(),
+            pending_moveto: HashMap::new(),
+            refr_positions: HashMap::new(),
+            completed_events: Vec::new(),
+            locomotion_clips: HashMap::new(),
         }
+    }
+
+    /// ロード結果の配置位置を取り込む (ストリーミングのマージ用。
+    /// 同一配置の再取り込みは同じレコード位置で上書きされ冪等)。
+    pub fn absorb_refr_positions(&mut self, positions: &[(u32, [f32; 3])]) {
+        for (fid, pos) in positions {
+            self.refr_positions
+                .insert(FormId(*fid), glam::Vec3::from_array(*pos));
+        }
+    }
+
+    /// 世界の丸ごと置換 (ドア遷移／ロード再構築) に合わせて配置位置を
+    /// 入れ替える。実体化の保持データ (`MaterializationState::
+    /// replace_builds`) と同じ置換点で呼ばれる。
+    pub fn replace_refr_positions(&mut self, positions: &[(u32, [f32; 3])]) {
+        self.refr_positions.clear();
+        self.absorb_refr_positions(positions);
     }
 
     /// アクターの死亡を AI 管理へ伝播する。
@@ -128,6 +220,11 @@ impl AiManager {
             state.current_path = None;
             state.path_target_index = 0;
             state.current_goal = None;
+            state.package_completed = false;
+            state.path_for = None;
+            state.path_exhausted = false;
+            state.package_clip_applied = false;
+            state.locomotion = None;
         }
     }
 
@@ -161,6 +258,14 @@ impl AiManager {
                 current_idle_marker: None,
                 current_path: None,
                 path_target_index: 0,
+                package_completed: false,
+                end_section_fired: false,
+                path_for: None,
+                path_anchor: (glam::Vec3::ZERO, glam::Vec3::ZERO),
+                path_exhausted: false,
+                path_goal_snap: 0.0,
+                package_clip_applied: false,
+                locomotion: None,
             },
         );
     }
@@ -193,7 +298,23 @@ impl AiManager {
         }
         if let Some(script) = &section.script {
             if !script.bytecode.is_empty() {
-                let _ = vm.execute_bytecode(&script.bytecode, Some(state.form_id));
+                // 埋め込みスクリプトは自身の参照リスト (SCRO) と共に
+                // 実行する。従来使っていた `execute_bytecode` は参照
+                // リストを持たない低レベル入口であり、`setstage CG01 16`
+                // (CG01DadCloseGate の End スクリプト、実データ実測) の
+                // クエスト参照が FormId 0 へ落ちて無言で無効化されて
+                // いた。実行形式は execute_bytecode と同一 (decode +
+                // execute_all) で、参照リストだけをスクリプト自身の
+                // ものへ差し替える。
+                if let Ok(program) = fo3_script::scda::decode(&script.bytecode) {
+                    let ctx = fo3_script::scda::ScriptContext {
+                        refs: script.ref_objects.clone(),
+                        self_ref: Some(state.form_id),
+                        action_ref: None,
+                    };
+                    let mut instance = fo3_script::scda::ScriptInstance::default();
+                    fo3_script::scda::execute_all(vm, &program, &ctx, &mut instance);
+                }
             }
         }
     }
@@ -246,7 +367,24 @@ impl AiManager {
                 target: None,
                 speaker_pos: glam::Vec3::ZERO,
                 player_pos: glam::Vec3::ZERO,
-                quest_stages: vm.quest_stages.clone(),
+                // ステージ値は鏡像と QuestManager の大きい方を取る。
+                // `vm.quest_stages` は SetStage のたびに無条件で
+                // 上書きされる鏡像であり、到達済みステージへの
+                // setstage (例: 会話 INFO の Begin スクリプトが
+                // 既に通過したステージを再指定する) でマネージャが
+                // 拒否しても鏡像だけが若い値へ後退する (実測:
+                // CG01 ステージ 16 到達後、INFO の `setstage CG01 10`
+                // で鏡像が 10 へ戻り、GetStage >= 16 条件の
+                // パッケージが選択から外れた)。マネージャ側は
+                // 単調であり `vm.get_stage` がそれを返す。本番では
+                // 両ストアは常に対で更新されるため大きい方 = 権威値
+                // になり、マネージャ未登録のクエストでは鏡像が
+                // 唯一の情報源になる。
+                quest_stages: vm
+                    .quest_stages
+                    .iter()
+                    .map(|(q, s)| (*q, (*s).max(vm.get_stage(*q))))
+                    .collect(),
                 quest_stage_history: std::collections::HashMap::new(),
                 inventory: vm.inventory.clone(),
                 is_female: vm.player_is_female,
@@ -267,28 +405,32 @@ impl AiManager {
             // Must Complete: 開始したパッケージは、完了するまで
             // スケジュールと条件が引き続き有効な間は上位候補へ
             // 切り替えない。完了の判定はパッケージ種別ごとであり、
-            // Travel については目標への到着が完了である。本エンジン
-            // では経路は `current_path` に保持され、経路が無い状態は
-            // 「到着済み、または現在の経路 machinery では目標位置を
-            // 引けない (マーカー目標等。この場合アクターは MoveTo 等
-            // で目標上に置かれている)」を意味するため、Travel は
-            // 完了したものとして保持を解く。
+            // Travel / Escort については目標への到着が完了である
+            // (到着の検出は本関数の後段の移動ブロックが行い、
+            // `package_completed` へ記録する)。
             //
-            // Step 17H で是正: CG00 の Section / Start パッケージは
-            // 全て Travel + Must Complete で、条件は GetStage の
-            // 閾値 (Section0 >= 8, Section1 >= 10, Section2 >= 20,
-            // 実データ実測) のみ。無条件の Start が最初に選ばれると
-            // 保持が永久に解けず、ステージが進んでも Section へ
-            // 切り替わらない不具合があった (STEP17H-FACING-REPORT
-            // §2.3)。Travel の完了で保持を解くと、ステージ変化は
-            // 次の評価でそのまま CTDA に反映され、Section が
-            // 0 -> 1 -> 2 と進行する。Wander 等の他種別については
-            // 従来どおり保持する (完了意味論は種別ごとに別途)。
+            // Step 17H で是正された保持ピン留め (STEP17H-FACING-REPORT
+            // §2.3: 無条件の Start が最初に選ばれると保持が永久に解けず
+            // CG00 の Section が進行しない) への対処は、到着検出の
+            // 実装で置き換える: 目標位置が引ける場合は実到着でのみ
+            // 保持を解く。目標位置が引けない (未ロードセルの配置等)
+            // 場合に限り、従来どおり「経路が無い = 完了扱い」で保持を
+            // 解く (この場合は到着イベントは発火しない。位置が引けない
+            // 以上、到着を証明できないため)。
+            // Wander 等の他種別については従来どおり保持する
+            // (完了意味論は種別ごとに別途)。
             let mut active_pack = None;
             if let Some(cur_id) = state.current_package {
                 if let Some(pack) = master.pack_map.get(&cur_id) {
-                    let travel_completed = pack.pack_type == PackType::Travel
-                        && state.current_path.is_none();
+                    let goal_known = goal_form_id(pack).is_some_and(|g| {
+                        actor_positions.contains_key(&g)
+                            || self.refr_positions.contains_key(&g)
+                    });
+                    let travel_completed = matches!(
+                        pack.pack_type,
+                        PackType::Travel | PackType::Escort
+                    ) && (state.package_completed
+                        || (!goal_known && state.current_path.is_none()));
                     if !travel_completed
                         && (pack.flags & fo3_esm::FLAG_MUST_COMPLETE) != 0
                         && Self::package_runnable(
@@ -333,63 +475,38 @@ impl AiManager {
 
             // アクティブなパッケージが切り替わった場合
             if state.current_package != active_pack {
-                // 旧パッケージの End セクション
+                // 旧パッケージの End セクション (完了時に発火済みの
+                // 場合は二重に発火しない)
                 if let Some(old_id) = state.current_package {
-                    if let Some(old_pack) = master.pack_map.get(&old_id) {
-                        if let Some(sections) = &old_pack.sections {
-                            Self::fire_section(vm, master, state, old_id, &sections.end, "End");
+                    if !state.end_section_fired {
+                        if let Some(old_pack) = master.pack_map.get(&old_id) {
+                            if let Some(sections) = &old_pack.sections {
+                                Self::fire_section(
+                                    vm, master, state, old_id, &sections.end, "End",
+                                );
+                            }
                         }
                     }
                 }
                 state.current_package = active_pack;
                 state.package_started_abs = active_pack.map(|_| now_abs);
                 state.current_goal = new_goal;
+                // 新しい有効化では完了状態と経路を初期化する。経路の
+                // 算出は後段の移動ブロックが一元的に行う (従来は
+                // 切替時にしか算出されず、EvaluatePackage で外部から
+                // 差し替えられたパッケージや、目標がアクターでない
+                // 配置の場合は経路が永遠に得られなかった)。
+                state.package_completed = false;
+                state.end_section_fired = false;
+                state.path_for = None;
+                state.current_path = None;
+                state.path_exhausted = false;
 
                 if let Some(pack_id) = active_pack {
                     if let Some(pack) = master.pack_map.get(&pack_id) {
                         // 新パッケージの Begin セクション
                         if let Some(sections) = &pack.sections {
                             Self::fire_section(vm, master, state, pack_id, &sections.begin, "Begin");
-                        }
-
-                        // 目的地座標を取得してNavPathを算出
-                        if let Some(target_fid) = new_goal {
-                            if let (Some(&start_pos), Some(&end_pos)) = (
-                                actor_positions.get(&state.form_id),
-                                actor_positions.get(&target_fid),
-                            ) {
-                                // 簡易的に最も近いNavMeshポリゴンを探索 (本来は空間分割・レイキャスト)
-                                let mut best_start = None;
-                                let mut best_start_dist = f32::MAX;
-                                let mut best_end = None;
-                                let mut best_end_dist = f32::MAX;
-
-                                for (&mesh_id, nodes) in &nav_graph.nodes {
-                                    for node in nodes {
-                                        let s_dist = node.center.distance(start_pos);
-                                        if s_dist < best_start_dist {
-                                            best_start_dist = s_dist;
-                                            best_start = Some((mesh_id, node.triangle_idx));
-                                        }
-                                        let e_dist = node.center.distance(end_pos);
-                                        if e_dist < best_end_dist {
-                                            best_end_dist = e_dist;
-                                            best_end = Some((mesh_id, node.triangle_idx));
-                                        }
-                                    }
-                                }
-
-                                if let (Some((sm, st)), Some((em, et))) = (best_start, best_end)
-                                {
-                                    state.current_path = fo3_navigation::astar::find_path(
-                                        nav_graph, sm, st, em, et,
-                                    );
-                                    state.path_target_index = 0;
-                                    if let Some(path) = &state.current_path {
-                                        println!("[AiManager] NPC 0x{:08X} の経路を算出しました (Waypoints: {})", state.form_id.0, path.points.len());
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -404,7 +521,159 @@ impl AiManager {
                     }
                 }
             }
+
+            // 移動と完了の判定 (Travel / Escort の到着検出と、全移動
+            // パッケージの経路 (再) 算出)。
+            //
+            // 到着の定義: 目標位置への実距離が到着半径 (PLDT の
+            // radius、0 の場合は移動層のウェイポイント許容 10.0)
+            // 以内、または経路を歩き切り (path_exhausted) かつ実距離が
+            // 「半径 + 経路終点のスナップ距離 + ウェイポイント許容」
+            // 以内。経路の終点は目標を含む三角形の中心であり目標
+            // そのものではないため、スナップ分は算出時の実測で
+            // 補正する (新しい定数の発明はしない)。
+            //
+            // 完了時: End セクションを発火し (切替時の発火とは
+            // end_section_fired で排他)、OnPackageDone の発火を
+            // completed_events へ積む。原典ではパッケージ手続きの
+            // 完了が所有者スクリプトの `Begin OnPackageDone <PACK>`
+            // を駆動する (実測: CG01DadSCRIPT の同ブロックが
+            // setstage CG01 18 / 72 を担う)。
+            if let Some(pack_id) = active_pack {
+                if let Some(pack) = master.pack_map.get(&pack_id) {
+                    let actor_pos = actor_positions.get(&state.form_id).copied();
+                    let travel_like = matches!(
+                        pack.pack_type,
+                        PackType::Travel | PackType::Escort
+                    );
+                    // 完了判定の目標はロケーション (PLDT) そのもの。
+                    // Escort の goal_form_id は護衛対象 (PTDT) を優先
+                    // するため到着判定には使わない。
+                    let completion_goal = if travel_like {
+                        pack.location.as_ref().and_then(|l| l.form_id)
+                    } else {
+                        None
+                    };
+                    if let (Some(goal), Some(pos)) = (completion_goal, actor_pos) {
+                        let goal_pos = actor_positions
+                            .get(&goal)
+                            .copied()
+                            .or_else(|| self.refr_positions.get(&goal).copied());
+                        if let Some(goal_pos) = goal_pos {
+                            let pldt_radius =
+                                pack.location.as_ref().map(|l| l.radius).unwrap_or(0);
+                            let radius = if pldt_radius > 0 {
+                                pldt_radius as f32
+                            } else {
+                                10.0
+                            };
+                            let dist = pos.distance(goal_pos);
+                            let arrived = dist <= radius
+                                || (state.path_exhausted
+                                    && dist <= radius + state.path_goal_snap + 10.0);
+                            if arrived && !state.package_completed {
+                                state.package_completed = true;
+                                state.current_path = None;
+                                state.path_exhausted = false;
+                                if !state.end_section_fired {
+                                    if let Some(sections) = &pack.sections {
+                                        Self::fire_section(
+                                            vm,
+                                            master,
+                                            state,
+                                            pack_id,
+                                            &sections.end,
+                                            "End",
+                                        );
+                                    }
+                                    state.end_section_fired = true;
+                                }
+                                self.completed_events.push((state.form_id, pack_id));
+                            }
+                        }
+                    }
+                    // 経路の (再) 算出: 未完了で経路が無く、算出対象が
+                    // 現在のパッケージと違う (切替直後・EVP による
+                    // 外部差し替え) か、算出後にアクター/目標が大きく
+                    // 動いた (テレポート等) 場合のみ。移動先は Travel /
+                    // Escort ではロケーション (PLDT) であり、Escort の
+                    // goal_form_id が返す護衛対象 (PTDT) ではない
+                    // (護衛は対象を目的地へ連れて行く手続きのため)。
+                    let path_goal = completion_goal.or(new_goal);
+                    if !state.package_completed && state.current_path.is_none() {
+                        if let (Some(goal), Some(pos)) = (path_goal, actor_pos) {
+                            let goal_pos = actor_positions
+                                .get(&goal)
+                                .copied()
+                                .or_else(|| self.refr_positions.get(&goal).copied());
+                            if let Some(goal_pos) = goal_pos {
+                                // 歩き切り (path_exhausted) は再算出の
+                                // 理由にしない: 終点に立っている場合は
+                                // 到着判定が完了を決め、未到着でも同じ
+                                // 経路が返るだけで毎フレームの再算出に
+                                // なる。アクター/目標が算出後に動いた
+                                // 場合 (テレポート等) はアンカーのずれで
+                                // 検出する。
+                                let stale = state.path_for != Some(pack_id)
+                                    || state.path_anchor.0.distance(pos) > 50.0
+                                    || state.path_anchor.1.distance(goal_pos) > 50.0;
+                                if stale {
+                                    state.current_path =
+                                        Self::compute_path(nav_graph, pos, goal_pos);
+                                    state.path_target_index = 0;
+                                    state.path_for = Some(pack_id);
+                                    state.path_anchor = (pos, goal_pos);
+                                    state.path_exhausted = false;
+                                    state.path_goal_snap = state
+                                        .current_path
+                                        .as_ref()
+                                        .and_then(|p| p.points.last().copied())
+                                        .map(|last| last.distance(goal_pos))
+                                        .unwrap_or(0.0);
+                                    if let Some(path) = &state.current_path {
+                                        println!("[AiManager] NPC 0x{:08X} の経路を算出しました (Waypoints: {})", state.form_id.0, path.points.len());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    /// 開始位置と目標位置に最も近い NavMesh 三角形同士を結ぶ経路を
+    /// 算出する (簡易的に全ノードから最も近い三角形を探索する。
+    /// 本来は空間分割・レイキャスト)。
+    fn compute_path(
+        nav_graph: &fo3_navigation::NavGraph,
+        start_pos: glam::Vec3,
+        end_pos: glam::Vec3,
+    ) -> Option<fo3_navigation::NavPath> {
+        let mut best_start = None;
+        let mut best_start_dist = f32::MAX;
+        let mut best_end = None;
+        let mut best_end_dist = f32::MAX;
+
+        for (&mesh_id, nodes) in &nav_graph.nodes {
+            for node in nodes {
+                let s_dist = node.center.distance(start_pos);
+                if s_dist < best_start_dist {
+                    best_start_dist = s_dist;
+                    best_start = Some((mesh_id, node.triangle_idx));
+                }
+                let e_dist = node.center.distance(end_pos);
+                if e_dist < best_end_dist {
+                    best_end_dist = e_dist;
+                    best_end = Some((mesh_id, node.triangle_idx));
+                }
+            }
+        }
+
+        let (Some((sm, st)), Some((em, et))) = (best_start, best_end) else {
+            return None;
+        };
+        fo3_navigation::astar::find_path(nav_graph, sm, st, em, et)
     }
 }
 

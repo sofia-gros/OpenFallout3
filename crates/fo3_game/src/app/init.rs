@@ -402,6 +402,7 @@ impl GameSession {
             textedit_presenter: None,
             message_presenter: None,
             hud_presenter: None,
+            chargen_presenter: None,
             input_manager: crate::input::InputManager::new(),
             post_chain: None,
             image_space: {
@@ -419,6 +420,9 @@ impl GameSession {
         // 実体化の保持データ (初期無効配置の構築データ) を
         // 初期ロード分として取り込む (S19-9)。
         state.materialization.absorb_builds(&loaded.disabled_builds);
+        // 配置の静的位置を AI の目標解決表へ取り込む (パッケージの
+        // 移動目標であるマーカー等の位置解決に使う)。
+        state.game.ai.absorb_refr_positions(&loaded.refr_positions);
 
         if let GameTarget::World(world_edid, _) = target {
             // 初期ロード済みセルをストリーマーへ登録する。登録しないと

@@ -193,6 +193,13 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn Renderer
     let faction_combat_reactions = game.master_context.build_faction_combat_reactions();
     let instant = crate::ai::schedule_instant_from_vm(&game.vm);
     for (fid, pack_id, unfiltered_paths) in work {
+        // このパッケージのクリップが体を所有したか。ロコモーション層
+        // (`crate::npc_locomotion`) の所有権判定に使う: クリップを
+        // 適用できた場合のみ true。IDLA が無い/読み込めないパッケージ
+        // では false となり、体はロコモーション (立位/歩行) が駆動
+        // する (原典では IDLA は手続き用 Idle の指定に過ぎず、通常の
+        // 姿勢は移動状態から決まる)。
+        let mut clip_applied = false;
         if let Some(pack_id) = pack_id {
             // 条件付き Idle を除外するため、アクターの条件コンテキストで
             // 再解決する (AiManager のパッケージ条件評価と同一の規則:
@@ -241,6 +248,7 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn Renderer
                         .find(|a| a.form_id == fid.0)
                     {
                         actor.set_animation(kf, clip);
+                        clip_applied = true;
                         println!(
                             "[AI] アクター 0x{:08X} にパッケージ 0x{:08X} の Idle \"{}\" を適用",
                             fid.0, pack_id.0, path
@@ -261,6 +269,13 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn Renderer
         // VFS 読み込みを繰り返さないため。パッケージが変われば再適用される)
         if let Some(state) = game.ai.actors.get_mut(&fid) {
             state.applied_idle_pack = pack_id;
+            state.package_clip_applied = clip_applied;
+            if clip_applied {
+                // パッケージのクリップが体を所有したため、ロコモー
+                // ション側の適用記録は手放す (再開はクリップの無い
+                // パッケージへ移った時点でロコモーション層が行う)。
+                state.locomotion = None;
+            }
         }
     }
 }
@@ -347,6 +362,14 @@ pub fn process_package_requests(
                     "[Package] アクター 0x{:08X} にアニメーション \"{}\" を適用",
                     target_fid.0, path
                 );
+                // 即時適用したクリップが体を所有する。AiManager 経路が
+                // 別のパッケージを選んだ場合はそちらが所有権を取り直す
+                // (apply_active_package_idles の作業収集は
+                // current != applied の差分で駆動される)。
+                if let Some(state) = game.ai.actors.get_mut(&target_fid) {
+                    state.package_clip_applied = true;
+                    state.locomotion = None;
+                }
             }
         } else {
             println!(
@@ -403,6 +426,19 @@ pub fn process_package_requests(
         // クリップ適用は起きないのが正典の状態である。
         if let Some(pkg_id) = pkg_id {
             if let Some(state) = game.ai.actors.get_mut(&target_fid) {
+                if state.current_package != Some(pkg_id) {
+                    // パッケージの差し替えは新しい有効化である:
+                    // AiManager の切替時と同じく完了状態と経路を
+                    // 初期化する。これを欠くと、旧パッケージの完了
+                    // 記録が残って新パッケージの経路算出と到着判定が
+                    // 永遠に抑止される (EVP は AiManager の切替分岐を
+                    // 通らないため、ここで揃える必要がある)。
+                    state.package_completed = false;
+                    state.end_section_fired = false;
+                    state.path_for = None;
+                    state.current_path = None;
+                    state.path_exhausted = false;
+                }
                 state.current_package = Some(pkg_id);
             }
         }
@@ -421,6 +457,11 @@ pub fn process_package_requests(
                 if let Some(pkg_id) = pkg_id {
                     if let Some(state) = game.ai.actors.get_mut(&target_fid) {
                         state.applied_idle_pack = Some(pkg_id);
+                        // このクリップが体を所有する (ロコモーション
+                        // 層の所有権判定、apply_active_package_idles
+                        // と同じ規則)。
+                        state.package_clip_applied = true;
+                        state.locomotion = None;
                     }
                 }
             }

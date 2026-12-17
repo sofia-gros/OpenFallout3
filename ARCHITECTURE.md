@@ -49,6 +49,7 @@
 - `src/scene/bones.rs`: ボーン階層のワールド変換行列計算
 - `src/ui/`: フォント描画、テキストバッチ
 - `src/ui_xml/`: 実機 HUD XML (`.xml`) / テクスチャアトラス (`.tai`) パース & ランタイム描画
+- `src/post.rs`: IMGS / IMAD 駆動の HDR ポストチェーン (`PostChain` / `ImageSpaceState`)。露出の目の順応は原典 fill 未同定のため不適用 (シーム S18D-3)
 
 ### `crates/fo3_script` (スクリプト & クエスト)
 - `src/parser/`: GECK スクリプトソースコードの字句解析 (`lexer.rs`)、AST (`ast.rs`)、構文解析 (`parser.rs`)
@@ -75,6 +76,7 @@
 - `src/loader/cell_index.rs`: 全マスター横断のセル／ワールドスペース索引 (FormID・グリッド枠から所有プラグインと本体位置を引く、Step 19)
 - `src/loader/plugin_resolve.rs`: ロードオーダーのキャッシュと所有プラグイン解決、FormID の全体化 (`globalize`) ／局所化 (`localize_id`)、セル本体の全体化 (セル本体のマルチマスター読込、Step 19)
 - `src/loader/cell.rs`: セル内配置メッシュ (REFR)・光源収集および GPU シーン初期化
+- `src/image_space.rs`: 基礎イメージスペース解決 (原典 `Cell::FUN_004d5690` の解決順: XCIM → 既定 Interior 0x160 / Exterior 0x161)
 - `src/loader/actor.rs`: セル内配置アクター (ACHR/NPC_) の解決、装備・髪型・FaceGen・スケルトン生成
 - `src/loader/interactable.rs`: ドア・コンテナ・アイテム等の `InteractableObject` 判定
 - `src/loader/physics.rs`: セル内地形 (LAND) コライダーおよび REFR 物理剛体・可動部バインディング構築
@@ -90,6 +92,7 @@
 - `src/combat/*.rs`: 戦闘接続の分割実装 (`equipment.rs` 装備解決、`gunshot.rs` 銃撃解決、`npc_attack.rs` NPC 攻撃)
 - `src/save.rs` / `src/save_state.rs` / `src/script_setup.rs`: `fo3_save` 接続 (ヘッダメタ組み立て・`.fos` 書き出し/復元・クイックセーブ経路・プレイヤー配置の往復) とセーブ／ロードのランタイム適用、セルスクリプト登録
 - `src/materialize.rs`: 実行時 Enable/Disable の実体化 (S19-9)。ローダが保持した初期無効配置の構築データ (loader の `DisabledRefrBuild`) を、毎フレームの状態照合でアクター構築/非実体化へ変換する
+- `src/npc_locomotion.rs`: NPC ロコモーション。パッケージ Idle (IDLA) を持たないアクターの体を移動状態 (静止/歩行) から駆動する。パッケージ完了検出と OnPackageDone (SCDA 種別 16) 発火は `src/ai.rs` / `src/update.rs` (`dispatch_package_completions`)、配置位置の目標解決表は `AiManager::refr_positions` (ローダの `LoadedSceneResult::refr_positions` から取り込み)
 - `src/player/mod.rs`: プレイヤーアクター制御およびロコモーション状態マシンの再エクスポート
 - `src/player/locomotion.rs`: ロコモーション状態マシン (`LocomotionStateMachine`, `LocomotionState`)
 - `src/player/actor.rs` / `src/player_build.rs`: プレイヤーアクター実体 (`PlayerActor`) と組み立て (`build_player_actor`)、1人称/3人称メッシュ管理

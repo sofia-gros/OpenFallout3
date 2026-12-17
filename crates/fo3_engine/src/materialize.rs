@@ -222,8 +222,22 @@ impl GameState {
         build: &DisabledRefrBuild,
     ) {
         let refr = &build.refr;
-        let pos = glam::Vec3::from_array(refr.position);
-        let rot = glam::Vec3::from_array(refr.rotation);
+        // 未実体化の間に届いた MoveTo は参照の位置への操作であり、
+        // 構築位置はレコード位置ではなく保留された配置が正
+        // (action::teleport の保留側参照)。
+        let (pos, rot) = match self.ai.pending_moveto.remove(&refr.form_id) {
+            Some((p, r)) => {
+                println!(
+                    "[Materialize] アクター 0x{:08X} の保留 MoveTo を構築位置へ適用 (pos={:?})",
+                    refr.form_id.0, p
+                );
+                (p, r)
+            }
+            None => (
+                glam::Vec3::from_array(refr.position),
+                glam::Vec3::from_array(refr.rotation),
+            ),
+        };
         let world_transform = NiTransform::from_euler_xyz(pos, rot, refr.scale);
         let Some(spawn) =
             try_resolve_actor(refr, &self.master_context, world_transform, build.cell_id)

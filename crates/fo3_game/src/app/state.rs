@@ -164,6 +164,8 @@ impl GameSession {
         self.game.refrs_by_cell = loaded.refrs_by_cell;
         // 実体化の保持・非実体化状態もドア遷移と同じ面で置換する
         self.materialization.replace_builds(&loaded.disabled_builds);
+        // AI の目標解決表 (配置の静的位置) も同じ面で置換する
+        self.game.ai.replace_refr_positions(&loaded.refr_positions);
         self.game.anim = AnimState::new(&target, &mut self.game.vfs);
         // イメージスペースは新しい主セルのものへ差し替える (初期化時と同じ)
         self.image_space.base = loaded

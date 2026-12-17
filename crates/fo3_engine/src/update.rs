@@ -46,6 +46,55 @@ impl GameState {
         dest_yaw
     }
 
+    /// パッケージ手続きの完了を所有者スクリプトへ通知する
+    /// (OnPackageDone)。原典では Travel/Escort の目標到着で手続きが
+    /// 完了し、`Begin OnPackageDone <PACK>` ブロック (SCDA ブロック
+    /// 種別 16) が発火する。実測: CG01DadSCRIPT の同ブロックが
+    /// setstage CG01 18 (CloseDoor 完了) と 72 (Return 完了) を担い、
+    /// この通知が無いと CG01 の進行が止まる。出荷 SCPT 全数調査では
+    /// 種別 16 は 48 件使われている。Begin 引数の PACK 参照は参照
+    /// リストの 1 始まりインデックス (SCDA の `resolve_ref` と同じ
+    /// 規約) で照合する。
+    pub fn dispatch_package_completions(&mut self) {
+        let completed: Vec<(FormId, FormId)> = self.ai.completed_events.drain(..).collect();
+        for (actor, pack) in completed {
+            let Some(script_id) = self
+                .dispatcher
+                .instances
+                .get(&actor)
+                .map(|i| i.script_form_id)
+            else {
+                continue;
+            };
+            let Some(record) = self.dispatcher.scripts.get(&script_id).cloned() else {
+                continue;
+            };
+            let gate = |block: &fo3_script::scda::Block,
+                        ctx: &fo3_script::scda::ScriptContext|
+             -> bool {
+                match block.params.first() {
+                    None => true,
+                    Some(fo3_script::scda::Operand::Ref(i))
+                    | Some(fo3_script::scda::Operand::RefVar(i, _)) => {
+                        ctx.refs.get((*i as usize).saturating_sub(1)) == Some(&pack)
+                    }
+                    Some(_) => true,
+                }
+            };
+            println!(
+                "[AI] アクター 0x{:08X} のパッケージ 0x{:08X} が完了 (OnPackageDone)",
+                actor.0, pack.0
+            );
+            let _ = self.vm.execute_scpt_block_where(
+                &record,
+                Some(actor),
+                fo3_script::scda::block_type::ON_PACKAGE_END,
+                None,
+                &gate,
+            );
+        }
+    }
+
     /// 毎フレームのワールド状態、物理、スクリプト、アニメーション、カメラの更新を行う。
     ///
     /// 署名に winit／wgpu 型は含めない (GPU 資源は [`FrameSeams`] の
@@ -282,10 +331,19 @@ impl GameState {
             &actor_positions,
         );
 
+        // パッケージ手続きの完了を所有者スクリプトへ通知する
+        // (OnPackageDone、SCDA ブロック種別 16)
+        self.dispatch_package_completions();
+
         // アクティブパッケージの Idle をアクターへ適用する
         // (パッケージ評価だけではアニメーションが割り当てられず、
         //  NPC がバインドポーズのままになるため)
         crate::action::apply_active_package_idles(self, seams.scene);
+
+        // パッケージ Idle を持たないアクターの体はロコモーション
+        // (静止/歩行) が駆動する (IDLA を持たない Travel パッケージ
+        // だけではバインドポーズのままになるため)
+        crate::npc_locomotion::apply_npc_locomotion(self, seams.scene);
 
         // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
         self.vm.chargen_menu_active = self.chargen_menu.is_active();

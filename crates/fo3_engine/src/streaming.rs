@@ -250,6 +250,10 @@ impl GameState {
         for (cell_id, ids) in loaded.refrs_by_cell {
             self.refrs_by_cell.entry(cell_id).or_default().extend(ids);
         }
+        // 配置の静的位置を AI の目標解決表へ取り込む (パッケージの
+        // 移動目標はマーカー等の配置参照が普通であり、シーンアクター
+        // の位置だけでは引けない)。
+        self.ai.absorb_refr_positions(&loaded.refr_positions);
         self.markers.extend(loaded.markers);
         // 内装セルのストリーミングロードなら現在セルを更新する
         // (屋外グリッドロードでは主セルがプレイヤー位置と一致しない)
@@ -336,6 +340,10 @@ impl GameState {
                 let id_set: std::collections::HashSet<u32> =
                     ids.iter().copied().collect();
                 self.refr_bindings.retain(|fid, _| !id_set.contains(fid));
+                // AI の目標解決表からもそのセルの配置位置を除去する
+                for id in &ids {
+                    self.ai.refr_positions.remove(&FormId(*id));
+                }
             }
             // 残存セルのバインディング／アニメーターのメッシュ参照を再マップし、
             // アンロードセルに属していたものは破棄する。
