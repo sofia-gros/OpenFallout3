@@ -10,8 +10,10 @@ pub mod dialog;
 pub mod hacking;
 pub mod lockpick;
 pub mod terminal;
+pub mod container;
 
 pub use dialog::{DialogChoice, DialogPhase, DialogState};
 pub use hacking::HackingUiState;
 pub use lockpick::LockpickUiState;
 pub use terminal::{TerminalScreen, TerminalState};
+pub use container::ContainerUiState;
