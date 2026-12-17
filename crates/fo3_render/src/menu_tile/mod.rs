@@ -111,9 +111,34 @@ impl TileMenu {
     /// 名前指定タイルの矩形 (測定・検証用)。
     pub fn tile_box(&mut self, env: &EvalEnv, name: &str) -> Option<TileBox> {
         let idx = self.tree.find_by_name(name)?;
+        self.tile_box_at(env, idx)
+    }
+
+    /// インデックス指定タイルの矩形 (測定・検証用)。テンプレート
+    /// 実体は同名タイルが複数になるため名前では引けない。
+    pub fn tile_box_at(&mut self, env: &EvalEnv, idx: usize) -> Option<TileBox> {
         let mut ev = self.evaluator(env);
         let layout = ev.layout_all();
-        Some(layout[idx])
+        layout.get(idx).copied()
+    }
+
+    /// インデックス指定タイルの数値トレイト (測定・検証用)。
+    pub fn tile_trait_num_at(&mut self, env: &EvalEnv, idx: usize, name: &str) -> Option<f32> {
+        let mut ev = self.evaluator(env);
+        Some(ev.trait_num(idx, name))
+    }
+
+    /// インデックス指定タイルの文字列トレイト (測定・検証用)。
+    pub fn tile_trait_string_at(&mut self, env: &EvalEnv, idx: usize, name: &str) -> Option<String> {
+        let mut ev = self.evaluator(env);
+        Some(ev.trait_string(idx, name))
+    }
+
+    /// 名前指定タイルの文字列トレイト (測定・検証用)。
+    pub fn tile_trait_string(&mut self, env: &EvalEnv, tile: &str, name: &str) -> Option<String> {
+        let idx = self.tree.find_by_name(tile)?;
+        let mut ev = self.evaluator(env);
+        Some(ev.trait_string(idx, name))
     }
 
     /// 名前指定タイルの数値トレイト (測定・検証用)。
