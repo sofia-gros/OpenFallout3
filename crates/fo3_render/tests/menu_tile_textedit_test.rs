@@ -72,21 +72,11 @@ fn load_fixture() -> Option<Fixture> {
             .to_string();
     let menu = TileMenu::load(&menu_xml, &globals_xml, &resolver).expect("tile menu");
 
-    let mut fonts = FontSet {
-        fonts: HashMap::new(),
-        texture_paths: HashMap::new(),
-        default_id: 1,
-    };
-    for (id, name) in [(1u32, "glow_monofonto_medium"), (2, "baked-in_monofonto_large")] {
-        let bytes = vfs
-            .read(&format!("textures/fonts/{name}.fnt"))
-            .expect("fnt read");
-        let font = fo3_render::menu_tile::fontset::parse_fnt(&bytes).expect("fnt parse");
-        fonts
-            .texture_paths
-            .insert(id, FontSet::texture_path_for_name(&font.texture_name));
-        fonts.fonts.insert(id, font);
-    }
+    // フォントは本番と同じ正規対応表 (FONT_FILE_MAP) で読む。
+    // 本 XML のテキストは font 未指定 (0 → 既定 = ID 1
+    // Glow_Monofonto_Large)、OK ボタンは text_box.xml の規則で
+    // font 2 (Monofonto_Large) になる。
+    let fonts = FontSet::from_vfs(&mut vfs).expect("canonical fonts");
     let tai = vfs
         .read("textures/interface/interfaceshared.tai")
         .expect("tai read");
@@ -181,16 +171,17 @@ fn textedit_layout_matches_xml() {
     let prompt = fx.menu.tile_box(&e, "textedit_prompt").expect("prompt");
     assert_eq!(prompt.anchor, [640.0, 302.0]);
 
-    // 入力テキスト: "Ava" を供給すると y は縦中央 (180−行高26)/2 → 347
+    // 入力テキスト: "Ava" を供給すると y は縦中央 (180−行高31)/2
+    // (行高は既定フォント = ID 1 Glow_Monofonto_Large の実測 31)
     fx.menu.set_dynamic(
         "textedit_text",
         "string",
         Value::Text("Ava".to_string()),
     );
     let field = fx.menu.tile_box(&e, "textedit_text").expect("field");
-    assert_eq!(field.rect[1], 270.0 + (180.0 - 26.0) / 2.0);
+    assert_eq!(field.rect[1], 270.0 + (180.0 - 31.0) / 2.0);
     // 幅は独立計測と一致する
-    let expect_w = independent_measure(&fnt_bytes("glow_monofonto_medium"), "Ava");
+    let expect_w = independent_measure(&fnt_bytes("glow_monofonto_large"), "Ava");
     assert!(
         (field.rect[2] - expect_w).abs() < 0.01,
         "field width {} vs independent {}",
@@ -203,7 +194,7 @@ fn textedit_layout_matches_xml() {
         .menu
         .tile_box(&e, "textedit_button_ok")
         .expect("ok button");
-    let ok_text_w = independent_measure(&fnt_bytes("baked-in_monofonto_large"), "OK");
+    let ok_text_w = independent_measure(&fnt_bytes("monofonto_large"), "OK");
     let expect_ok_w = ok_text_w + 20.0;
     assert!(
         (ok.rect[2] - expect_ok_w).abs() < 0.01,
@@ -211,9 +202,9 @@ fn textedit_layout_matches_xml() {
         ok.rect[2],
         expect_ok_w
     );
-    // font2 = baked-in_monofonto_large の行高 (.fnt ヘッダ実測 36) + _verbuf 20
+    // font2 = monofonto_large の行高 (.fnt ヘッダ実測 31) + _verbuf 20
     let font2_size = f32::from_le_bytes(
-        fnt_bytes("baked-in_monofonto_large")[0..4].try_into().unwrap(),
+        fnt_bytes("monofonto_large")[0..4].try_into().unwrap(),
     );
     let expect_ok_h = font2_size + 20.0;
     assert_eq!(ok.rect[3], expect_ok_h);
@@ -305,7 +296,7 @@ fn textedit_draw_list_order_and_fade() {
     });
     let glyphs = prompt_item.expect("prompt glyphs");
     let expect_w =
-        independent_measure(&fnt_bytes("glow_monofonto_medium"), "Enter character name.");
+        independent_measure(&fnt_bytes("glow_monofonto_large"), "Enter character name.");
     let first_x = glyphs.first().expect("glyph").rect[0];
     let last = glyphs.last().expect("glyph");
     let run_w = (last.rect[0] + last.rect[2]) - first_x;

@@ -55,10 +55,10 @@ fn load_ctx() -> Option<EsmMasterContext> {
     Some(EsmMasterContext::load_from_reader(&mut reader).expect("load master"))
 }
 
-/// フォント 2 (baked-in_monofonto_large) を独立に読む。
+/// フォント 2 (正規対応表の monofonto_large) を独立に読む。
 fn font2(vfs: &mut VfsManager) -> TileFont {
     let bytes = vfs
-        .read("textures/fonts/baked-in_monofonto_large.fnt")
+        .read("textures/fonts/monofonto_large.fnt")
         .expect("font2 bytes");
     fo3_render::menu_tile::fontset::parse_fnt(&bytes).expect("parse font2")
 }
@@ -317,11 +317,19 @@ fn tags_page_rows_marker_and_highlight() {
     assert!(texture.ends_with("interfaceshared0.dds"), "マーカー: {texture}");
 
     // ハイライトはカーソル行 (高さ = 行高 − 1、list_box の式)。
+    // 行高 = font 2 の行高 + _VerticalSpacing 20 であり、正規
+    // font 2 (Monofonto_Large、行高 31) では 51 − 1 = 50。
+    let f2 = font2(&mut vfs);
+    let expect_hl = f2.size + 20.0 - 1.0;
     let hl = presenter.tile_box("lb_highlight_box", W, H).expect("hl");
     let row0 = presenter.row_root(false, 0).expect("row0");
     let b0 = presenter.tile_box_at(row0, W, H).expect("row0 box");
     assert!((hl.rect[1] - b0.rect[1]).abs() < 0.01, "ハイライト y");
-    assert!(hl.rect[3] > 50.0 && hl.rect[3] < 56.0, "ハイライト高: {}", hl.rect[3]);
+    assert!(
+        (hl.rect[3] - expect_hl).abs() < 0.01,
+        "ハイライト高: {} (期待 {expect_hl})",
+        hl.rect[3]
+    );
 
     // [DONE] 行ではハイライトが消え、選択説明も空になる。
     let mut tags2 = tags.clone();

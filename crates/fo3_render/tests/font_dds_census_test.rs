@@ -17,8 +17,7 @@
 //! データへ追加されたら見直しを促す。
 
 use fo3_render::dds_decode::decode_dds;
-use fo3_render::menu_tile::fontset::{parse_fnt, FontSet};
-use std::collections::HashMap;
+use fo3_render::menu_tile::fontset::FontSet;
 
 const BSA_PATH: &str = "/home/hatch/workspace/openfallout3/game-data/Fallout - Textures.bsa";
 
@@ -48,13 +47,16 @@ fn font_dds_paths() -> Vec<String> {
     paths
 }
 
-/// タイル描画器が使うフォント (fo3_game::tile_assets の FONT_FILES と同じ割当)。
-const TILE_FONT_NAMES: [&str; 5] = [
+/// タイル描画器が使うフォント (正規対応表 FONT_FILE_MAP の 8 本)。
+const TILE_FONT_NAMES: [&str; 8] = [
+    "glow_monofonto_large",
+    "monofonto_large",
     "glow_monofonto_medium",
+    "monofonto_verylarge02_dialogs2",
+    "fixedsys_comp_uniform_width",
+    "glow_monofonto_vl_dialogs",
     "baked-in_monofonto_large",
     "glow_futura_caps_large",
-    "monofonto_verylarge02_dialogs2",
-    "glow_monofonto_large",
 ];
 
 #[test]
@@ -80,7 +82,7 @@ fn census_all_shipped_font_dds_decode() {
         let ink = data.iter().filter(|&&b| b != 0).count();
         assert!(ink > 10_000, "{path}: インクがほぼ無い ({ink} bytes)");
     }
-    // タイル描画器の 5 フォントは全てセンサス内に含まれ、読めること
+    // タイル描画器の 8 フォントは全てセンサス内に含まれ、読めること
     for name in TILE_FONT_NAMES {
         let path = format!("textures/fonts/{name}_0_lod_a.dds");
         assert!(
@@ -128,30 +130,9 @@ fn headless_device() -> Option<(wgpu::Device, wgpu::Queue)> {
     Some((device, queue))
 }
 
-/// 本番と同じ組み立て方で FontSet を作る (tile_assets の割当を再現)。
+/// 本番と同じ組み立て方で FontSet を作る (正規対応表 FONT_FILE_MAP)。
 fn build_fontset(vfs: &mut fo3_vfs::VfsManager) -> FontSet {
-    let mut fonts = FontSet {
-        fonts: HashMap::new(),
-        texture_paths: HashMap::new(),
-        default_id: 1,
-    };
-    for (id, name) in [
-        (1u32, "glow_monofonto_medium"),
-        (2, "baked-in_monofonto_large"),
-        (6, "glow_futura_caps_large"),
-        (7, "monofonto_verylarge02_dialogs2"),
-        (8, "glow_monofonto_large"),
-    ] {
-        let bytes = vfs
-            .read(&format!("textures/fonts/{name}.fnt"))
-            .expect("read fnt");
-        let font = parse_fnt(&bytes).expect("parse fnt");
-        fonts
-            .texture_paths
-            .insert(id, FontSet::texture_path_for_name(&font.texture_name));
-        fonts.fonts.insert(id, font);
-    }
-    fonts
+    FontSet::from_vfs(vfs).expect("canonical fonts")
 }
 
 /// グリフの UV 矩形内にインク (非ゼロ画素) があるか。

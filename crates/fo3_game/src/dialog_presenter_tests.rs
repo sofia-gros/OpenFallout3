@@ -51,19 +51,18 @@ fn load_ctx() -> Option<EsmMasterContext> {
     Some(EsmMasterContext::load_from_reader(&mut reader).expect("load master"))
 }
 
-/// フォント 6 (glow_futura_caps_large) を独立に読む。
+/// フォント 6 (正規対応表の glow_monofonto_vl_dialogs) を独立に読む。
 fn font6(vfs: &mut VfsManager) -> TileFont {
     let bytes = vfs
-        .read("textures/fonts/glow_futura_caps_large.fnt")
+        .read("textures/fonts/glow_monofonto_vl_dialogs.fnt")
         .expect("font6 bytes");
     fo3_render::menu_tile::fontset::parse_fnt(&bytes).expect("parse font6")
 }
 
-/// フォント 7 (提示器のフォント対応表が割り当てる
-/// monofonto_verylarge02_dialogs2) を独立に読む。
+/// フォント 7 (正規対応表の baked-in_monofonto_large) を独立に読む。
 fn font7(vfs: &mut VfsManager) -> TileFont {
     let bytes = vfs
-        .read("textures/fonts/monofonto_verylarge02_dialogs2.fnt")
+        .read("textures/fonts/baked-in_monofonto_large.fnt")
         .expect("font7 bytes");
     fo3_render::menu_tile::fontset::parse_fnt(&bytes).expect("parse font7")
 }

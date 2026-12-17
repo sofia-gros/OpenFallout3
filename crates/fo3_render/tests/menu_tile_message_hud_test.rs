@@ -37,14 +37,6 @@ use fo3_render::TextureAtlas;
 
 const DATA_DIR: &str = "/home/hatch/workspace/openfallout3/game-data";
 
-const FONT_TABLE: [(u32, &str); 5] = [
-    (1, "glow_monofonto_medium"),
-    (2, "baked-in_monofonto_large"),
-    (6, "glow_futura_caps_large"),
-    (7, "monofonto_verylarge02_dialogs2"),
-    (8, "glow_monofonto_large"),
-];
-
 fn approx(a: f32, b: f32) -> bool {
     (a - b).abs() < 0.05
 }
@@ -87,22 +79,8 @@ fn load_menu(vfs: &mut fo3_vfs::VfsManager, path: &str) -> TileMenu {
 }
 
 fn load_fonts(vfs: &mut fo3_vfs::VfsManager) -> FontSet {
-    let mut fonts = FontSet {
-        fonts: HashMap::new(),
-        texture_paths: HashMap::new(),
-        default_id: 1,
-    };
-    for (id, name) in FONT_TABLE {
-        let bytes = vfs
-            .read(&format!("textures/fonts/{name}.fnt"))
-            .expect("fnt read");
-        let font = fo3_render::menu_tile::fontset::parse_fnt(&bytes).expect("fnt parse");
-        fonts
-            .texture_paths
-            .insert(id, FontSet::texture_path_for_name(&font.texture_name));
-        fonts.fonts.insert(id, font);
-    }
-    fonts
+    // 本番と同じ正規対応表 (FONT_FILE_MAP、S-GUI-10) で読む。
+    FontSet::from_vfs(vfs).expect("canonical fonts")
 }
 
 fn load_atlas(vfs: &mut fo3_vfs::VfsManager) -> TextureAtlas {
@@ -269,10 +247,10 @@ fn message_menu_layout_matches_xml() {
     let Some(mut vfs) = load_vfs() else { return };
     let mut menu = load_menu(&mut vfs, "menus/message_menu.xml");
     let fonts = load_fonts(&mut vfs);
-    let fnt2 = fnt_bytes(&mut vfs, "baked-in_monofonto_large");
-    let fnt6 = fnt_bytes(&mut vfs, "glow_futura_caps_large");
+    let fnt2 = fnt_bytes(&mut vfs, "monofonto_large");
+    let fnt6 = fnt_bytes(&mut vfs, "glow_monofonto_vl_dialogs");
     let font6_size = independent_font_size(&fnt6);
-    assert!(approx(font6_size, 52.0), "font6 size from header");
+    assert!(approx(font6_size, 34.0), "font6 size from header");
 
     // io() = root トレイト (bootstrap: io 空で root を評価する)。
     let strings: HashMap<String, String> = HashMap::new();
@@ -299,10 +277,11 @@ fn message_menu_layout_matches_xml() {
     // max(本文最大行幅, 最長ラベル+60) + 2×_horbuf を [200, 700] で制限。
     let cancel_w = independent_measure(&fnt2, "CANCEL");
     let expect_w = (text_w620.max(cancel_w + 60.0) + 80.0).clamp(200.0, 700.0);
-    let text_h = lines620 as f32 * 36.0;
+    let text_h = lines620 as f32 * independent_font_size(&fnt2);
     let text_y_rel = -10.0 + font6_size + 20.0 - 5.0;
     let list_y_rel = text_y_rel + text_h + 20.0;
-    let expect_h = list_y_rel + 112.0 + 20.0;
+    // リスト高 = ボタン 2 件 × (font 2 の行高 + _VerticalSpacing 20)。
+    let expect_h = list_y_rel + 2.0 * (independent_font_size(&fnt2) + 20.0) + 20.0;
     assert!(approx(main[2], expect_w), "MainRect width: {main:?}");
     assert!(
         approx(main[0], (1280.0 - expect_w) / 2.0),
@@ -315,7 +294,7 @@ fn message_menu_layout_matches_xml() {
     );
 
     // MM_MessageText の矩形: x = 原点+40、y = 原点+text_y_rel、
-    // 幅 = 独立折り返しの最大行幅、高さ = 行数×36。
+    // 幅 = 独立折り返しの最大行幅、高さ = 行数×font 2 の行高。
     let e = env(&fonts, &strings, &pal, &io);
     let mt = menu.tile_box(&e, "MM_MessageText").expect("message text");
     assert!(approx(mt.rect[0], main[0] + 40.0), "text x: {:?}", mt.rect);
@@ -391,16 +370,21 @@ fn message_menu_layout_matches_xml() {
         "button CANCEL first glyph {x1} vs {}",
         anchor - cancel_w / 2.0
     );
-    assert!(approx(y1 - y0, 56.0), "button pitch {} vs 56", y1 - y0);
+    assert!(
+        approx(y1 - y0, independent_font_size(&fnt2) + 20.0),
+        "button pitch {} vs font 2 line height + _VerticalSpacing 20",
+        y1 - y0
+    );
 }
 
 #[test]
 fn message_menu_buttonless_and_icon_variants() {
     let Some(mut vfs) = load_vfs() else { return };
     let fonts = load_fonts(&mut vfs);
-    let fnt2 = fnt_bytes(&mut vfs, "baked-in_monofonto_large");
-    let fnt6 = fnt_bytes(&mut vfs, "glow_futura_caps_large");
+    let fnt2 = fnt_bytes(&mut vfs, "monofonto_large");
+    let fnt6 = fnt_bytes(&mut vfs, "glow_monofonto_vl_dialogs");
     let font6_size = independent_font_size(&fnt6);
+    let font2_size = independent_font_size(&fnt2);
     let strings: HashMap<String, String> = HashMap::new();
     let pal = palette();
     let mut io: HashMap<String, Value> = HashMap::new();
@@ -412,7 +396,7 @@ fn message_menu_buttonless_and_icon_variants() {
     // --- ボタン無し: リスト高 0 で MainRect が本文だけに縮む ---
     let mut menu = load_menu(&mut vfs, "menus/message_menu.xml");
     let (lines620, text_w620) = independent_wrap(&fnt2, SAMPLE_TEXT, 620.0);
-    let text_h = lines620 as f32 * 36.0;
+    let text_h = lines620 as f32 * font2_size;
     let (main, items) = drive_message(&mut menu, &fonts, &io, &[], None);
     let expect_h = (-10.0 + font6_size + 20.0 - 5.0) + text_h + 20.0 + 0.0 + 20.0;
     assert!(approx(main[3], expect_h), "buttonless height: {main:?}");
@@ -439,7 +423,7 @@ fn message_menu_buttonless_and_icon_variants() {
         mt.rect
     );
     assert!(
-        approx(mt.rect[3], lines500 as f32 * 36.0),
+        approx(mt.rect[3], lines500 as f32 * font2_size),
         "icon text h: {:?}",
         mt.rect
     );
@@ -458,7 +442,7 @@ fn hud_tiles_match_xml() {
     let mut menu = load_menu(&mut vfs, "menus/main/hud_main_menu.xml");
     let fonts = load_fonts(&mut vfs);
     let atlas = load_atlas(&mut vfs);
-    let fnt7 = fnt_bytes(&mut vfs, "monofonto_verylarge02_dialogs2");
+    let fnt7 = fnt_bytes(&mut vfs, "baked-in_monofonto_large");
     let strings: HashMap<String, String> = HashMap::new();
     let pal = palette();
     let io: HashMap<String, Value> = HashMap::new();
@@ -526,7 +510,7 @@ fn hud_tiles_match_xml() {
         menu.set_dynamic_at(inst, "x", Value::Num(sub_x + 400.0));
         menu.set_dynamic_at(inst, "y", Value::Num(sub_y + y_acc));
         menu.set_dynamic_at(inst, "visible", Value::Num(1.0));
-        y_acc += 36.0;
+        y_acc += independent_font_size(&fnt7);
     }
     let items = menu.draw(&e, Some(&atlas), 1.0);
     let sub_items: Vec<&DrawItem> = items
@@ -554,7 +538,10 @@ fn hud_tiles_match_xml() {
         _ => unreachable!(),
     };
     assert!(
-        approx(y_of(sub_items[1]) - y_of(sub_items[0]), 36.0),
+        approx(
+            y_of(sub_items[1]) - y_of(sub_items[0]),
+            independent_font_size(&fnt7)
+        ),
         "subtitle pitch = font 7 line height"
     );
 

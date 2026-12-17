@@ -12,26 +12,63 @@ mod action;
 mod app;
 pub mod audio;
 mod bink_player;
+mod book_model;
+mod book_presenter;
+mod boot;
+mod face_presenter;
 mod chargen_menu;
 mod chargen_presenter;
+mod container_input;
+mod container_presenter;
+mod dialog_presenter;
 mod hud_message_state;
 mod hud_meters;
 mod hud_presenter;
 mod menu_presenter;
 mod message_presenter;
+mod pause_menu;
+mod pause_presenter;
+mod terminal_presenter;
 mod tile_assets;
 mod gamepad;
 mod hud;
 pub mod input;
 mod input_state;
+mod load_screen_data;
+mod loading_presenter;
+mod lockpick_presenter;
+mod main_menu_presenter;
 mod pipboy;
+mod pipboy_presenter;
+mod vats_input;
+mod vats_presenter;
 mod pipboy_render;
 mod pipboy_wiring;
 mod platform;
 #[cfg(test)]
+mod boot_tests;
+#[cfg(test)]
 mod chargen_presenter_tests;
 #[cfg(test)]
+mod container_presenter_tests;
+#[cfg(test)]
+mod pause_menu_tests;
+#[cfg(test)]
+mod pipboy_presenter_tests;
+#[cfg(test)]
+mod pipboy_presenter_e2e_tests;
+#[cfg(test)]
+mod dialog_presenter_tests;
+#[cfg(test)]
+mod terminal_lockpick_presenter_tests;
+#[cfg(test)]
+mod rendered_menu_tests;
+#[cfg(test)]
 mod hud_presenter_tests;
+#[cfg(test)]
+mod text_scale_tests;
+#[cfg(test)]
+mod vats_presenter_tests;
 #[cfg(test)]
 mod playercam_probe;
 #[cfg(test)]
@@ -55,6 +92,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
         println!("使用法:");
+        println!("  - メインメニュー起動: cargo run -p fo3_game -- menu <DataDir>");
         println!("  - 実機ニューゲーム: cargo run -p fo3_game -- newgame <DataDir>");
         println!("  - メッシュ単体表示: cargo run -p fo3_game -- <DataDir> <RelativeNifPath>");
         println!("  - セル一括表示:     cargo run -p fo3_game -- cell <DataDir> <CellEDID>");
@@ -72,7 +110,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
-    let (data_dir, target) = if args[1] == "newgame" {
+    let (data_dir, target, show_main_menu) = if args[1] == "menu" {
+        // メインメニュー起動: スプラッシュ → メインメニュー →
+        // (ニューゲーム選択時は newgame と同一ターゲット)。
         (
             args[2].clone(),
             GameTarget::NewGame {
@@ -80,13 +120,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 start_quest: 0x0001F388,
                 start_stage: 0,
             },
+            true,
+        )
+    } else if args[1] == "newgame" {
+        (
+            args[2].clone(),
+            GameTarget::NewGame {
+                intro_movie: Some("Video/Fallout INTRO Vsk.bik".to_string()),
+                start_quest: 0x0001F388,
+                start_stage: 0,
+            },
+            false,
         )
     } else if args[1] == "cell" {
         if args.len() < 4 {
             eprintln!("エラー: セル表示モードには <DataDir> と <CellEDID> が必要です。");
             return Ok(());
         }
-        (args[2].clone(), GameTarget::Cell(args[3].clone()))
+        (args[2].clone(), GameTarget::Cell(args[3].clone()), false)
     } else if args[1] == "world" {
         if args.len() < 4 {
             eprintln!("エラー: ワールド表示モードには <DataDir> と <WorldEDID> [GridX] [GridY] が必要です。");
@@ -99,7 +150,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             None
         };
-        (args[2].clone(), GameTarget::World(args[3].clone(), grid))
+        (args[2].clone(), GameTarget::World(args[3].clone(), grid), false)
     } else if args[1] == "anim" {
         // anim <DataDir> <NifPath> <KfPath>
         if args.len() < 5 {
@@ -113,6 +164,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 nif_path: args[3].clone(),
                 kf_path: args[4].clone(),
             },
+            false,
         )
     } else if args[1] == "actor" {
         // actor <DataDir> [naked | outfit_path] <KfPath>
@@ -130,9 +182,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 outfit_or_naked: args[3].clone(),
                 kf_path: args[4].clone(),
             },
+            false,
         )
     } else {
-        (args[1].clone(), GameTarget::Mesh(args[2].clone()))
+        (args[1].clone(), GameTarget::Mesh(args[2].clone()), false)
     };
 
     let app = GameApp {
@@ -142,6 +195,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         loading_window: None,
         preload_receiver: None,
         cursor_captured: false,
+        show_main_menu,
+        boot: None,
+        boot_receiver: None,
+        boot_masters: None,
     };
 
     // イベントループの生成と実行はプラットフォーム境界 (Step 11) が担う。

@@ -8,15 +8,14 @@
 //! 差し替えて使う。
 //!
 //! 出所が原典 (exe / INI) 側にしか無い項目はシームとして明示する:
-//! - フォント ID 対応表 (S-GUI-10)。1 / 2 はパイロットの分離定数を
-//!   継承し、本レーンで 6 / 7 / 8 を追加した。いずれも INI
-//!   [Fonts] sFontFile_N の確定までの暫定割当であり、割当は
-//!   本表 1 箇所の差し替えで是正できる。
-//!   - 6 → glow_futura_caps_large: MessageMenu の題字 (MM_Title) 用。
-//!     Futura Caps は題字向けの書体名であり、用途と整合する。
-//!   - 7 → monofonto_verylarge02_dialogs2: HUD のテキスト
-//!     テンプレート (字幕・コーナー通知) と XP ラベル用。
-//!   - 8 → glow_monofonto_large: XP 量・放射線量の数値表示用。
+//! - フォント ID 対応表は正規表 (S-GUI-10 解消済み:
+//!   `fo3_render::menu_tile::FONT_FILE_MAP`、Fallout.ini [Fonts]
+//!   sFontFile_1..8 の exe INI 既定値) を `FontSet::from_vfs` で
+//!   読み込む。かつて本モジュールが持っていた暫定 5 件表
+//!   (1→medium / 2→baked-in / 6→futura caps / 7→dialogs2 /
+//!   8→glow large、3・4・5 欠落) は全 ID が正規表と食い違い、
+//!   字幕 (font 7) が VeryLarge02_Dialogs2 の送り幅で描かれて
+//!   画面外へ溢れる実機不具合 (2026-12-17) の根因だったため廃止。
 //! - systemcolor `hudmain` の RGB: 殻の既存 HUD 緑 [0.2, 1.0, 0.4]
 //!   を供給する (S-GUI-9)。
 //! - resolutionconverter = 画面幅 / 1024 の仮説値 (S-GUI-11)。
@@ -27,15 +26,6 @@ use std::collections::HashMap;
 use fo3_render::menu_tile::{EvalEnv, FontSet, ScreenEnv, TileMenu, Value};
 use fo3_render::TextureAtlas;
 use fo3_vfs::VfsManager;
-
-/// フォント ID → 出荷 .fnt 名の対応表 (S-GUI-10、INI 確定までの分離定数)。
-const FONT_FILES: [(u32, &str); 5] = [
-    (1, "glow_monofonto_medium"),
-    (2, "baked-in_monofonto_large"),
-    (6, "glow_futura_caps_large"),
-    (7, "monofonto_verylarge02_dialogs2"),
-    (8, "glow_monofonto_large"),
-];
 
 /// 1 メニュー分の評価アセット。
 pub struct TileAssets {
@@ -126,33 +116,16 @@ pub fn load_tile_assets(
         }
     };
 
-    // 出荷フォント (S-GUI-10 の対応表で読み込む)。
-    let mut fonts = FontSet {
-        fonts: HashMap::new(),
-        texture_paths: HashMap::new(),
-        default_id: 1,
-    };
-    for (id, name) in FONT_FILES {
-        let path = format!("textures/fonts/{name}.fnt");
-        match vfs.read(&path) {
-            Ok(bytes) => match fo3_render::menu_tile::fontset::parse_fnt(&bytes) {
-                Some(font) => {
-                    fonts
-                        .texture_paths
-                        .insert(id, FontSet::texture_path_for_name(&font.texture_name));
-                    fonts.fonts.insert(id, font);
-                }
-                None => {
-                    eprintln!("[MenuTile] .fnt パース失敗: {path}");
-                    return None;
-                }
-            },
-            Err(e) => {
-                eprintln!("[MenuTile] フォント読み込み失敗 {path}: {e}");
-                return None;
-            }
+    // 出荷フォントは正規対応表 (FONT_FILE_MAP) で 8 本全て読む
+    // (S-GUI-10)。1 本でも失敗したら提示器ごと失敗扱いにする
+    // (従来の暫定表と同じ失敗意味論)。
+    let fonts = match FontSet::from_vfs(vfs) {
+        Some(f) => f,
+        None => {
+            eprintln!("[MenuTile] 出荷フォント一式の読み込みに失敗");
+            return None;
         }
-    }
+    };
 
     let atlas = vfs
         .read("textures/interface/interfaceshared.tai")
