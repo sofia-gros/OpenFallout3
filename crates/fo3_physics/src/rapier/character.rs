@@ -141,12 +141,26 @@ pub struct RapierCharacterController {
 impl RapierCharacterController {
     /// プレイヤー用コントローラーを生成。
     ///
-    /// シーム (未同定): 半径 20.0 / 半身高 44.0 (全高 $44 \times 2 + 20 \times 2 = 128$)
-    /// は「Fallout 3 標準プレイヤーサイズ」からの逆算であり、原典資料
-    /// (exe 内のキャラクタコントローラー形状生成、NIF の bhk データ、
-    /// GMST) のいずれからも出典を同定できていない (先行監査
-    /// SPECULATION-AUDIT-2026-12-14 の C2 を再確認、2026-12-14 再調査)。
-    /// 値は未同定のまま現行値を使う。
+    /// シーム (未同定・2026-12-17 に証拠を精密化、CAPSULE-CANON-REPORT):
+    /// 半径 20.0 / 半身高 44.0 (全高 $44 \times 2 + 20 \times 2 = 128$) の
+    /// 初期値そのものは未同定のまま現行値を使う。同定できた原典事実は:
+    /// (a) 原典 bhkCharacterController は単一の bhkCapsuleShape を所有し
+    /// (逆コンパイル f3blk_008e0000_o2.cpp の f3m_008ea020、検証済み
+    /// @f3 0x008ea020)、半径変更 (同関数) は全高を不変に保つ
+    /// (vertexA.z += Δ、vertexB.z -= Δ、Δ = 旧半径 − 新半径) ため、
+    /// 形状は (全高, 半径) の独立パラメータで決まる。
+    /// (b) 形状の出所はデータ側に存在しない: nif.xml に
+    /// bhkCharacterController ブロック型は無く、出荷スケルトン NIF の
+    /// bhkCapsuleShape は全て bhkRigidBody (ラグドール) 所属である
+    /// ことを実測で固定した (crates/fo3_engine/tests/
+    /// capsule_canon_census_test.rs)。GMST にも該当項目は無い
+    /// (幼児レーンのセンサス)。
+    /// (c) 未同定なのは生成時の初期値のみ: コントローラ生成関数と
+    /// bhkCharacterController コンストラクタは VM 上の f3_decomp 写しに
+    /// 未再構成 (FUNCTION-INVENTORY.tsv が同クラスの関数を
+    /// 「関数がない未実装」と分類)。解消条件はその同定であり、
+    /// アクター倍率 (幼児 0.4) のコントローラへの適用有無も
+    /// 同関数が決めるため、現行値は倍率も適用しない。
     pub fn new(initial_pos: Vec3) -> Self {
         let half_height = 44.0;
         let radius = 20.0;
