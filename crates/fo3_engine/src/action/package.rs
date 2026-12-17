@@ -93,7 +93,8 @@ pub fn resolve_pack_for_actor<'a>(
 
 /// PACK の Idle Collection からロード済み (nif, clip) を組み立てる共通適用処理。
 /// 複数 KF 候補を先頭から順に試し、初めて正常に NIF+クリップ化できた候補を返す。
-fn load_first_clip(
+/// 家具着席 (`crate::furniture`) の着席アイドル適用も同じ規則を使う。
+pub(crate) fn load_first_clip(
     game: &mut GameState,
     kf_paths: &[String],
 ) -> Option<(

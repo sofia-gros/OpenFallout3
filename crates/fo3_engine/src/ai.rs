@@ -66,6 +66,34 @@ pub struct ActorAiState {
     /// ロコモーション層が適用した移動ステート。None はロコモーション
     /// 未適用 (パッケージ/スクリプトのクリップが体を所有している)。
     pub locomotion: Option<crate::player::LocomotionState>,
+    /// 家具着席の進行状態 (S-NPC-4)。椅子等の FURN 配置を目標とする
+    /// パッケージで到着したアクターは `crate::furniture` が着席
+    /// シーケンス (進入クリップ→着席アイドル→退出クリップ) を駆動
+    /// する。None は未着席。
+    pub furniture: Option<crate::furniture::FurnitureUse>,
+    /// 現在の有効化で会話開始済みの Dialogue パッケージ (S-NPC-12)。
+    /// Dialogue 手続きは目標へ接近して会話を 1 回開始したら完了で
+    /// あり、同じ有効化の間は再開始しない (会話の結果スクリプトが
+    /// ステージを進め、条件が閉じるのが出荷データ側の連鎖)。
+    /// パッケージ切替で初期化される。
+    pub dialogue_greeted: Option<FormId>,
+}
+
+/// 配置 (REFR) の静的詳細: 位置・回転・ベースレコード。
+///
+/// パッケージ目標の位置解決 (`AiManager::refr_positions`) は位置
+/// だけを持つが、家具着席 (S-NPC-4) は椅子 REFR の向き (着席時の
+/// 体の向き) とベース (FURN 判定) を必要とする。ローダーがロード
+/// 結果へ全配置分を記録し (`LoadedSceneResult::refr_placements`)、
+/// 世界の取り込み点でここへ吸収する。
+#[derive(Clone, Copy, Debug)]
+pub struct RefrPlacement {
+    /// 配置位置 (ワールド)。
+    pub position: glam::Vec3,
+    /// 配置回転 (Euler XYZ、REFR レコードの生値。合成は Rz·Ry·Rx)。
+    pub rotation: glam::Vec3,
+    /// ベースレコードの FormID。
+    pub base_object: FormId,
 }
 
 #[derive(Default)]
@@ -100,6 +128,31 @@ pub struct AiManager {
     /// ここへ吸収する。アクター自身の位置はシーン側の実位置が正
     /// であり、本表はアクターでない配置の解決に使う。
     pub refr_positions: HashMap<FormId, glam::Vec3>,
+    /// ロード済みセルの全配置 (REFR) の静的詳細 (配置 FormID ->
+    /// 位置・回転・ベース)。`refr_positions` と同じ取り込み点で
+    /// 吸収し、同じ除去点で落とす (家具着席 S-NPC-4 が消費)。
+    pub refr_details: HashMap<FormId, RefrPlacement>,
+    /// 会話開始が成立した Dialogue パッケージ手続き (アクター REFR,
+    /// 会話相手 REFR) の未発火分 (S-NPC-12)。`update` が接近完了の
+    /// 順に積み、`GameState::dispatch_dialogue_starts` が会話状態の
+    /// 構築 (相手がプレイヤーの場合は強制挨拶) へ変換して空にする
+    /// (`completed_events` と同じ引き渡し形)。
+    pub dialogue_events: Vec<(FormId, FormId)>,
+    /// 構築済みで殻の引き取り待ちの会話状態 (S-NPC-12)。
+    /// `GameState::take_pending_dialog` で殻が 1 回だけ受け取る。
+    pub pending_dialog: Option<crate::ui::DialogState>,
+    /// 視線・対面の目標 (アクター REFR -> 目標 REFR) (S-NPC-1)。
+    /// スクリプト `Look` コマンドの VM ローカル (書く側だけが存在し
+    /// 読み手が居なかった) と Dialogue パッケージの会話相手から
+    /// 供給され、`crate::look_at` が体と頭の向きへ変換する。
+    pub look_targets: HashMap<FormId, FormId>,
+    /// 家具アイドル集合の解決キャッシュ (S-NPC-4)。出荷 IDLE
+    /// レコード群 (SitDown / StandUp グループと ChairDynamicIdle)
+    /// から初回に構築し使い回す。
+    pub furniture_idles: Option<crate::furniture::FurnitureIdleSet>,
+    /// 瞬きドライバのアクター別タイマー (S-NPC-2)。
+    /// `crate::look_at` が顔重みの合成点で進める。
+    pub blink_states: HashMap<FormId, crate::look_at::BlinkState>,
     /// 完了したパッケージ手続き (アクター REFR, パッケージ) の
     /// 未発火分。`update` が到着を検出した順に積み、`GameState::update`
     /// が OnPackageDone (SCDA ブロック種別 16) として所有者
@@ -187,6 +240,12 @@ impl AiManager {
             ragdolls: HashMap::new(),
             pending_moveto: HashMap::new(),
             refr_positions: HashMap::new(),
+            refr_details: HashMap::new(),
+            dialogue_events: Vec::new(),
+            pending_dialog: None,
+            look_targets: HashMap::new(),
+            furniture_idles: None,
+            blink_states: HashMap::new(),
             completed_events: Vec::new(),
             locomotion_clips: HashMap::new(),
         }
@@ -209,6 +268,28 @@ impl AiManager {
         self.absorb_refr_positions(positions);
     }
 
+    /// ロード結果の配置詳細を取り込む (ストリーミングのマージ用。
+    /// `absorb_refr_positions` と同じ取り込み点で呼ばれる)。
+    pub fn absorb_refr_details(&mut self, placements: &[(u32, [f32; 3], [f32; 3], u32)]) {
+        for (fid, pos, rot, base) in placements {
+            self.refr_details.insert(
+                FormId(*fid),
+                RefrPlacement {
+                    position: glam::Vec3::from_array(*pos),
+                    rotation: glam::Vec3::from_array(*rot),
+                    base_object: FormId(*base),
+                },
+            );
+        }
+    }
+
+    /// 世界の丸ごと置換に合わせて配置詳細を入れ替える
+    /// (`replace_refr_positions` と同じ置換点で呼ばれる)。
+    pub fn replace_refr_details(&mut self, placements: &[(u32, [f32; 3], [f32; 3], u32)]) {
+        self.refr_details.clear();
+        self.absorb_refr_details(placements);
+    }
+
     /// アクターの死亡を AI 管理へ伝播する。
     /// 現在のパッケージ・経路・ゴールを破棄し、以後 `update` の
     /// 評価対象から外す。End セクションの発火は行わない
@@ -225,7 +306,11 @@ impl AiManager {
             state.path_exhausted = false;
             state.package_clip_applied = false;
             state.locomotion = None;
+            state.furniture = None;
+            state.dialogue_greeted = None;
         }
+        self.look_targets.remove(&form_id);
+        self.blink_states.remove(&form_id);
     }
 
     /// アクターが死亡済みか。
@@ -243,6 +328,13 @@ impl AiManager {
         let mut base_packages = Vec::new();
         if let Some(npc) = master.npc_map.get(&base_form_id) {
             base_packages.clone_from(&npc.ai_packages);
+        } else if let Some(crea) = master.creature_map.get(&base_form_id) {
+            // クリーチャーのベースも NPC と同じく PKID の
+            // パッケージ列を持つ (実測: CG02Andy 0x00020456 は
+            // CutCake / Patrol / HoldPosition の 3 件)。従来は
+            // NPC しか引いておらず、クリーチャーのアクターは
+            // パッケージを一切持てなかった。
+            base_packages.clone_from(&crea.packages);
         }
         self.actors.insert(
             form_id,
@@ -266,6 +358,8 @@ impl AiManager {
                 path_goal_snap: 0.0,
                 package_clip_applied: false,
                 locomotion: None,
+                furniture: None,
+                dialogue_greeted: None,
             },
         );
     }
@@ -293,7 +387,7 @@ impl AiManager {
                     "[AiManager] NPC 0x{:08X} のパッケージ 0x{:08X} {} セクション発火。Topic: {}",
                     state.form_id.0, pack_id.0, which, dial.edid
                 );
-                vm.say_queue.push((Some(state.form_id), dial.edid.clone()));
+                vm.push_say(Some(state.form_id), dial.edid.clone(), None);
             }
         }
         if let Some(script) = &section.script {
@@ -344,6 +438,13 @@ impl AiManager {
         let now_abs = now.abs_day as f64 * 24.0 + now.hour as f64;
         // 派閥間戦闘反応はフレーム内で不変なのでループ外で 1 回だけ構築する。
         let faction_reactions = master.build_faction_combat_reactions();
+        // ベース FormID -> 登録アクター REFR の索引 (Dialogue パッケージの
+        // 対象種別 1 (オブジェクト ID) の解決用。ループ外で 1 回だけ構築)。
+        let base_to_actor: HashMap<FormId, FormId> = self
+            .actors
+            .values()
+            .map(|s| (s.base_form_id, s.form_id))
+            .collect();
 
         for state in self.actors.values_mut() {
             // 死亡したアクターはパッケージ評価を行わない (mark_dead 参照)。
@@ -447,24 +548,44 @@ impl AiManager {
             }
 
 
-            // 優先度順 (スクリプト追加分 → ベース PKID 順) に評価
+            // 優先度順 (スクリプト追加分 → ベース PKID 順) に評価。
+            // 第 1 パスでは「現在のパッケージが手続き完了済み」
+            // のものを飛ばす: 原典では到着/会話開始で手続きが
+            // 完了したパッケージは、条件が同じでも次の候補へ
+            // 評価が進む (実測: CG02DadToIntercom (Travel) と
+            // CG02DadTalkToJonasOnIntercom (Dialogue) は同一
+            // 条件 GetStage >= 35 で並び、前者の到着完了後に
+            // 後者へ進むのが出荷データの設計。到着しても現在の
+            // パッケージを再選択し続けると永遠に進まない)。
+            // 他に候補が無ければ第 2 パスで完了済みの現行
+            // パッケージを保持する (到着地点で待機する挙動)。
             if active_pack.is_none() {
-                for pkg_id in state
-                    .script_packages
-                    .iter()
-                    .chain(state.base_packages.iter())
-                {
-                    if let Some(pack) = master.pack_map.get(pkg_id) {
-                        let started = if state.current_package == Some(*pkg_id) {
-                            state.package_started_abs
-                        } else {
-                            None
-                        };
-                        if Self::package_runnable(pack, &now, started, &cond_ctx, vm) {
-                            active_pack = Some(*pkg_id);
-                            break; // 条件に合致する最初のパッケージを選択
+                for pass in 0..2 {
+                    for pkg_id in state
+                        .script_packages
+                        .iter()
+                        .chain(state.base_packages.iter())
+                    {
+                        if pass == 0
+                            && state.package_completed
+                            && state.current_package == Some(*pkg_id)
+                        {
+                            continue;
                         }
-
+                        if let Some(pack) = master.pack_map.get(pkg_id) {
+                            let started = if state.current_package == Some(*pkg_id) {
+                                state.package_started_abs
+                            } else {
+                                None
+                            };
+                            if Self::package_runnable(pack, &now, started, &cond_ctx, vm) {
+                                active_pack = Some(*pkg_id);
+                                break;
+                            }
+                        }
+                    }
+                    if active_pack.is_some() {
+                        break;
                     }
                 }
             }
@@ -474,6 +595,7 @@ impl AiManager {
                 .and_then(goal_form_id);
 
             // アクティブなパッケージが切り替わった場合
+            let prev_goal = state.current_goal;
             if state.current_package != active_pack {
                 // 旧パッケージの End セクション (完了時に発火済みの
                 // 場合は二重に発火しない)
@@ -498,6 +620,12 @@ impl AiManager {
                 // 配置の場合は経路が永遠に得られなかった)。
                 state.package_completed = false;
                 state.end_section_fired = false;
+                state.dialogue_greeted = None;
+                // Dialogue 手続きが設定した視線目標は手続きと共に
+                // 終わる。スクリプト Look の目標は VM ローカルから
+                // 毎フレーム再同期されるため、ここで落としても
+                // 次フレームに戻る (S-NPC-1)。
+                self.look_targets.remove(&state.form_id);
                 state.path_for = None;
                 state.current_path = None;
                 state.path_exhausted = false;
@@ -507,6 +635,23 @@ impl AiManager {
                         // 新パッケージの Begin セクション
                         if let Some(sections) = &pack.sections {
                             Self::fire_section(vm, master, state, pack_id, &sections.begin, "Begin");
+                        }
+                        // パッケージの有効化で目標が新たに割り当て
+                        // られた (無し→目標、または別目標への切替)
+                        // 場合、それは目標の変更であり Change
+                        // セクションが発火する。実測根拠: 出荷
+                        // データで CG02AndyCutCake (0x0009F64C) の
+                        // Change セクション "setstage CG02 16" が
+                        // CG02 ステージ 16 の唯一の設定者であり、
+                        // 同パッケージは GetStageDone(15) で初めて
+                        // 有効化されるため、有効化時の目標割当てで
+                        // 発火しなければ原典でも進行しない。
+                        if new_goal.is_some() && new_goal != prev_goal {
+                            if let Some(sections) = &pack.sections {
+                                Self::fire_section(
+                                    vm, master, state, pack_id, &sections.change, "Change",
+                                );
+                            }
                         }
                     }
                 }
@@ -637,9 +782,155 @@ impl AiManager {
                             }
                         }
                     }
+
+                    // Dialogue パッケージの実行 (S-NPC-12): 従来は種別
+                    // 15 が選択されても接近だけで終わり、会話開始の
+                    // 機構そのものが存在しなかった。手続きの意味は
+                    // 「ロケーション (PLDT、あれば) へ移動し、対象
+                    // (PTDT) の会話距離まで近づいて会話を開始する」
+                    // であり (出荷データ実測: CG02 Dad の挨拶 6 件は
+                    // 全て対象 = プレイヤー + PTDT 距離 120〜1500、
+                    // CG03Dad TalktoJonas は PLDT = 自分の椅子 +
+                    // PTDT = Jonas 800)、到着で会話開始イベントを
+                    // dialogue_events へ積む。会話距離は PTDT の
+                    // distance を正とし、無い場合は PKDD の distance、
+                    // それも無い場合はロケーション到着規則 (PLDT
+                    // 半径、既定はウェイポイント許容 10.0) を相手へ
+                    // 適用する。開始は有効化ごとに 1 回だけ
+                    // (dialogue_greeted)。
+                    if pack.pack_type == PackType::Dialogue
+                        && state.dialogue_greeted != Some(pack_id)
+                    {
+                        let partner = Self::dialogue_partner(pack, &base_to_actor);
+                        if let (Some(partner), Some(pos)) = (partner, actor_pos) {
+                            let partner_pos = actor_positions
+                                .get(&partner)
+                                .copied()
+                                .or_else(|| self.refr_positions.get(&partner).copied());
+                            if let Some(partner_pos) = partner_pos {
+                                // PLDT がある場合はまずロケーションへの
+                                // 到着を要する (到着規則は Travel 完了と
+                                // 同一式)。
+                                let at_location = match pack
+                                    .location
+                                    .as_ref()
+                                    .and_then(|l| l.form_id)
+                                {
+                                    None => true,
+                                    Some(goal) => {
+                                        let goal_pos = actor_positions
+                                            .get(&goal)
+                                            .copied()
+                                            .or_else(|| {
+                                                self.refr_positions.get(&goal).copied()
+                                            });
+                                        match goal_pos {
+                                            None => false,
+                                            Some(goal_pos) => {
+                                                let r = pack
+                                                    .location
+                                                    .as_ref()
+                                                    .map(|l| l.radius)
+                                                    .unwrap_or(0);
+                                                let radius =
+                                                    if r > 0 { r as f32 } else { 10.0 };
+                                                let d = pos.distance(goal_pos);
+                                                d <= radius
+                                                    || (state.path_exhausted
+                                                        && d <= radius
+                                                            + state.path_goal_snap
+                                                            + 10.0)
+                                            }
+                                        }
+                                    }
+                                };
+                                let talk_dist = pack
+                                    .target
+                                    .as_ref()
+                                    .map(|t| t.distance)
+                                    .filter(|d| *d > 0)
+                                    .map(|d| d as f32)
+                                    .or_else(|| {
+                                        pack.dialogue
+                                            .as_ref()
+                                            .map(|d| d.distance)
+                                            .filter(|d| *d > 0.0)
+                                    })
+                                    .unwrap_or(10.0);
+                                if at_location && pos.distance(partner_pos) <= talk_dist {
+                                    state.dialogue_greeted = Some(pack_id);
+                                    state.package_completed = true;
+                                    state.current_path = None;
+                                    state.path_exhausted = false;
+                                    self.look_targets.insert(state.form_id, partner);
+                                    self.dialogue_events.push((state.form_id, partner));
+                                    println!(
+                                        "[AiManager] NPC 0x{:08X} が Dialogue パッケージ 0x{:08X} で 0x{:08X} へ会話を開始",
+                                        state.form_id.0, pack_id.0, partner.0
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // スクリプト Look / StopLook の消費 (S-NPC-1): 書く側
+            // (fo3_script の movement / dialogue 関数) は VM ローカル
+            // "<REFR>.lookat" へ目標 FormID (解除は 0.0) を書くだけで
+            // 読み手が存在しなかった。ここで AiManager の視線目標へ
+            // 同期し、`crate::look_at` が体と頭の向きへ変換する。
+            let look_key = format!("{:08X}.lookat", state.form_id.0);
+            if let Some(v) = vm.locals.get(&look_key).copied() {
+                if v > 0.5 {
+                    self.look_targets
+                        .insert(state.form_id, FormId(v as u32));
+                } else {
+                    self.look_targets.remove(&state.form_id);
                 }
             }
         }
+
+        // 会話相手側の対面: Dialogue 開始イベントの相手が登録
+        // アクターなら、相手も話者を向く (開始側の挿入はループ内で
+        // 済んでいる。ここは借用の都合でループ外に分けた相互分)。
+        let started: Vec<(FormId, FormId)> = self.dialogue_events.clone();
+        for (actor, partner) in started {
+            if self.actors.contains_key(&partner) {
+                self.look_targets.insert(partner, actor);
+            }
+        }
+    }
+
+    /// Dialogue パッケージの会話相手を解決する (S-NPC-12)。
+    ///
+    /// PTDT (無ければ PTD2) が正: 対象種別 0 (特定参照) と 3
+    /// (リンク参照) は FormID そのもの、種別 1 (オブジェクト ID) は
+    /// ベースが一致する登録アクターへ解決する。種別 2 (オブジェ
+    /// クト種別) は特定の相手を指さないため解決しない。対象が無い
+    /// 場合は PLDT が指す登録アクター (会話相手の席等) を相手と
+    /// し、それも無ければ解決なし (発明しない)。
+    fn dialogue_partner(
+        pack: &PackRecord,
+        base_to_actor: &HashMap<FormId, FormId>,
+    ) -> Option<FormId> {
+        let target = pack.target.as_ref().or(pack.target2.as_ref());
+        if let Some(t) = target {
+            if let Some(fid) = t.form_id {
+                match t.target_type {
+                    0 | 3 => return Some(fid),
+                    1 => return base_to_actor.get(&fid).copied(),
+                    _ => return None,
+                }
+            }
+        }
+        // 対象が無い場合: PLDT が登録アクター自身を指す場合のみ
+        // そのアクターを相手とする (PLDT は配置 REFR を指すのが
+        // 普通であり、アクターでなければ会話相手ではない)。
+        pack.location
+            .as_ref()
+            .and_then(|l| l.form_id)
+            .filter(|fid| base_to_actor.values().any(|a| a == fid))
     }
 
     /// 開始位置と目標位置に最も近い NavMesh 三角形同士を結ぶ経路を

@@ -92,8 +92,19 @@ impl GameSession {
         }
 
         // 入力は提示側の保持状態からスナップショットで中核へ渡す (S8-4)。
+        let mut player_snapshot = self.input.snapshot();
+        // 戦闘入力は探索画面でのみ有効 (S-PLR-4/5/6)。UI 操作中・
+        // ムービー再生中・フリーオービット中は攻撃駆動へ渡さない。
+        if self.mode.is_ui_active()
+            || self.camera_mode != CameraMode::Standard
+            || self.bink_player.is_some()
+        {
+            player_snapshot.attack_down = false;
+            player_snapshot.block_down = false;
+            player_snapshot.ready_weapon_down = false;
+        }
         let input = FrameInput {
-            player: self.input.snapshot(),
+            player: player_snapshot,
             simulate_player: self.camera_mode == CameraMode::Standard,
         };
 
@@ -126,8 +137,17 @@ impl GameSession {
             unbind_ui: &mut unbind,
             materialization: &mut self.materialization,
             hud_notifications: &mut self.hud_notifications,
+            vats: &mut self.vats,
         };
         self.game.update(&input, &mut seams);
+
+        // Dialogue パッケージの強制挨拶 (S-NPC-12): 中核が会話状態を
+        // 構築していたら、プレイヤー作動の会話と同じ適用で開く。
+        if let Some(dialog) = self.game.take_pending_dialog() {
+            self.apply_interact_request(
+                fo3_engine::action::InteractRequest::OpenDialog(dialog),
+            );
+        }
 
         // ボタン無しメッセージの TNAM 自動消去 (S16-TUTORIAL-HEAL
         // 残存 (2))。中核がこのフレームで使った dt (update_scripts が
