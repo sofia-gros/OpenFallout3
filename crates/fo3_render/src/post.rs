@@ -270,13 +270,16 @@ fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     c = c * params.exposure;
     let bloom = textureSample(bloom_tex, samp, uv).rgb;
     c += bloom * params.bloom_scale;
-    // シネマティック項 (彩度・明度・コントラスト) は HDR 空間のまま
-    // トーンマップ前に適用する (Step 18D)。
+    // シネマティック項 (彩度・ティント・明度/コントラスト) は HDR 空間の
+    // ままトーンマップ前に適用する (Step 18D、ティントは 2026-12-17 是正)。
     // 根拠: 実シェーダ ISHDRBLENDINSHADERCIN.pso (shaderpackage002.sdp)
-    // の命令列 — ブルーム加算後の HDR 値に対し、Cinematic float4
-    // (c19) の x で NTSC 輝度 (def c3 = 0.299/0.587/0.114) と lerp
-    // し、続いて Cz·(Cw·c − Cy) + Cy の明度/コントラスト変換を行う。
-    // ISCinematic.pso (Cinematic は c0) も同一構造である。
+    // の命令列 (evidence/shaders/cinematic-decode-notes.md 手順 4〜7):
+    // ブルーム加算後の HDR 値について NTSC 輝度 (def c3 = 0.299/0.587/
+    // 0.114) を取り、彩度 lerp → ティント lerp → Cz·(Cw·c − Cy) + Cy
+    // の順に適用する。ISCinematic.pso (Cinematic は c0) も同一構造で、
+    // 逆コンパイルの CinematicShader ディスクリプタ
+    // (decomp src/staging/blk_00b80000_o2.cpp FUN_00b8ee90) も入力順
+    // TINT / SATURATION / BRIGHT / CONTRAST を宣言する。
     // 旧実装はトーンマップ後の LDR で明度を掛けていたため、Reinhard
     // 通過後に 0.667 を超えた画素が全て 1.0 に潰れた (出産シーンの
     // 白飛ばし: 実測 p95 = 1.000、6.8% が 240 超)。
@@ -285,6 +288,18 @@ fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     // コントラスト 1.0 のレコードでは Cy は結果に影響しない)。
     let luma = dot(c, vec3<f32>(0.299, 0.587, 0.114));
     c = mix(vec3<f32>(luma), c, params.saturation);
+    // ティント (シーム S18D-2 解消): 目標は Tint.rgb そのものではなく
+    // 「シネマティック適用前の NTSC 輝度 × Tint.rgb」で、適用位置は
+    // HDR 空間 (ブルーム加算後・明度/コントラスト変換前)。両シェーダ
+    // とも mad 対で lerp(色, 輝度×Tint.rgb, Tint.w) を構成する
+    // (decode-notes ISCinematic 手順 4 / ISHDRBLEND 手順 6。輝度は
+    // 手順 4 で取った彩度適用前の値)。
+    // 旧実装はトーンマップ後に mix(c, Tint.rgb, 量) としており、暗い
+    // 画素が Tint 色の床に張り付いた (VaultImageSpace01 の量 0.65 では
+    // 輝度 0.05 の画素が ≈0.63 まで浮く。LOOK 棚卸し §0 の実測:
+    // CG02 会場の HDR 入力平均 0.052 → 本番合成 0.634 に対し、原典
+    // 構造レプリカは 0.053)。
+    c = mix(c, vec3<f32>(luma) * params.tint.rgb, clamp(params.tint.a, 0.0, 1.0));
     c = (c * params.brightness - 0.5) * params.contrast + 0.5;
     // 彩度のオーバーシュートで生じた負値はここで 0 に戻す (原典の
     // ブレンドパスは負値を LDR ターゲットへの書込時にクランプする。
@@ -293,8 +308,11 @@ fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     // トーンマップ (Reinhard 拡張: white で頭打ち)
     let w = params.white;
     c = c * (1.0 + c / (w * w)) / (1.0 + c);
-    // ティント / フェード
-    c = mix(c, params.tint.rgb, clamp(params.tint.a, 0.0, 1.0));
+    // フェードは原典では変換の後 (HDR 空間、書込クランプ前) だが、
+    // 本作の暫定トーンマップ基盤 (シーム S18D-6) がある間は変換後の
+    // 位置に残す: HDR 空間へ移すと量 1.0 のフェードが Reinhard を
+    // 通って目標色に到達しなくなる (CG00 の白フェードが白くならない)。
+    // 基盤を原典の露出スケール+クランプへ置換する際に一緒に移す。
     c = mix(c, params.fade.rgb, clamp(params.fade.a, 0.0, 1.0));
     return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }

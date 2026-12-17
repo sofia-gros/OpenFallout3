@@ -33,9 +33,33 @@ pub struct DecodedDds {
     pub levels: Vec<(u32, u32, Vec<u8>)>,
 }
 
+/// GPU 形式の sRGB 版を返す (色データ用)。
+///
+/// 根拠 (シーム S18D-5 / S-TEX-8 の是正): 出荷 DDS の格納値は sRGB
+/// 符号化された色データであり、原典の提示はその前提で表示値を出す。
+/// 本作は最終サーフェスが sRGB 形式で書き込み時に符号化するため、
+/// 入力側でもサンプリング時に復号しないと経路が非対称になり、
+/// アルベドが一律に持ち上がる (LOOK 棚卸し L-03 実測: Vault 系
+/// diffuse 246 件で平均輝度が復号後の ×2.60)。GPU の sRGB 形式は
+/// サンプリング時に復号する (アルファは復号対象外) ため、色データは
+/// こちらへ寄せ、法線等のデータマップは Unorm のままにする。
+/// 対応の無い形式はそのまま返す。
+pub fn srgb_counterpart(format: wgpu::TextureFormat) -> wgpu::TextureFormat {
+    match format {
+        wgpu::TextureFormat::Bc1RgbaUnorm => wgpu::TextureFormat::Bc1RgbaUnormSrgb,
+        wgpu::TextureFormat::Bc2RgbaUnorm => wgpu::TextureFormat::Bc2RgbaUnormSrgb,
+        wgpu::TextureFormat::Bc3RgbaUnorm => wgpu::TextureFormat::Bc3RgbaUnormSrgb,
+        wgpu::TextureFormat::Rgba8Unorm => wgpu::TextureFormat::Rgba8UnormSrgb,
+        other => other,
+    }
+}
+
 /// DDS バイト列をデコードする。対応形式:
 /// BC1/BC2/BC3 (FourCC DXT1/DXT3/DXT5) と、チャンネルマスクを持つ
 /// 非圧縮 RGB 形式 (16/24/32bit)。
+/// 返る形式は格納形式そのまま (Unorm 系) で、色データとしての
+/// sRGB 扱いはアップロード側 (`GpuTexture::from_dds_bytes`) が
+/// パス種別で決める (本関数はバイト列しか受け取らないため)。
 pub fn decode_dds(bytes: &[u8]) -> Result<DecodedDds, Box<dyn Error>> {
     let mut cursor = Cursor::new(bytes);
     let dds = Dds::read(&mut cursor)?;

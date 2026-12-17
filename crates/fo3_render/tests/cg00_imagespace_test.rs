@@ -30,6 +30,8 @@ fn get(master: &EsmMasterContext, name: &str) -> ImadRecord {
 /// 混合は、対象アサーションに影響しない範囲で省略する)。
 /// Step 18D 以降、シネマティック項は HDR 空間でトーンマップ前に
 /// 適用される (彩度は NTSC 輝度 0.299/0.587/0.114 で lerp)。
+/// ティントも S18D-2 是正 (2026-12-17) で HDR 空間へ移り、目標は
+/// 彩度適用前の輝度 × Tint.rgb、位置は彩度と明度/コントラストの間。
 fn composite(scene: [f32; 3], p: &PostParams) -> [f32; 3] {
     let mut c = scene;
     for i in 0..3 {
@@ -40,6 +42,10 @@ fn composite(scene: [f32; 3], p: &PostParams) -> [f32; 3] {
         c[i] = luma + (c[i] - luma) * p.saturation;
     }
     for i in 0..3 {
+        let target = luma * p.tint[i];
+        c[i] = c[i] + (target - c[i]) * p.tint[3].clamp(0.0, 1.0);
+    }
+    for i in 0..3 {
         c[i] = (c[i] * p.brightness - 0.5) * p.contrast + 0.5;
     }
     for i in 0..3 {
@@ -48,9 +54,6 @@ fn composite(scene: [f32; 3], p: &PostParams) -> [f32; 3] {
     let w = p.white;
     for i in 0..3 {
         c[i] = c[i] * (1.0 + c[i] / (w * w)) / (1.0 + c[i]);
-    }
-    for i in 0..3 {
-        c[i] = c[i] + (p.tint[i] - c[i]) * p.tint[3].clamp(0.0, 1.0);
     }
     for i in 0..3 {
         c[i] = c[i] + (p.fade[i] - c[i]) * p.fade[3].clamp(0.0, 1.0);
