@@ -42,11 +42,12 @@ pub mod tri;
 pub mod ui;
 pub mod ui_xml;
 pub mod menu_tile;
+pub mod rendered_view;
 pub mod vertex;
 
 pub use animation::{
-    apply_clip_pose, apply_pose, AnimationClip, AnimationPlayer, BoneChannel, CycleType,
-    SkeletonPose,
+    apply_clip_pose, apply_pose, AnimationClip, AnimationPlayer, BoneChannel,
+    BoneTransformOverride, CycleType, SkeletonPose,
 };
 pub use camera::{CameraUniform, OrbitCamera};
 pub use collision::{extract_collision_lines, CollisionVertex, GpuCollisionMesh, HAVOK_SCALE};
@@ -83,6 +84,7 @@ pub use face_binding::FaceMeshBinding;
 pub use tri::{evaluate_tri_positions, parse_tri_model, FaceMorphWeights, TriModel};
 pub use lod::DlodSettings;
 pub use post::{ImageSpaceState, PostChain, PostParams};
+pub use rendered_view::{RenderedView, RACESEX_FACE_VIEW_KEY, SPECIAL_BOOK_VIEW_KEY};
 pub use mesh::GpuMesh;
 pub use pipeline::RenderContext;
 pub use resource::{normalize_mesh_path, normalize_texture_path, NifCache, TextureCache};

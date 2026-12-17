@@ -329,6 +329,38 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     /// 頂点データを GPU バッファへ転送し、必要なテクスチャをロード
+    /// 外部で生成されたテクスチャビューを動的テクスチャとして登録する。
+    ///
+    /// レンダリング済みメニュー (`rendered_view::RenderedView`) の
+    /// 提示テクスチャを UI バッチから参照するための登録口。登録済み
+    /// キーは `upload_batch` の VFS ロード対象から外れる (登録が優先
+    /// される) ため、呼び出し側は描画前に一度登録すればよい。
+    /// 参照元: 逆コンパイル `FORenderedMenu` の `m_pScreenGeometry`
+    /// (NiScreenElements) — レンダリング済みメニューは描画結果を
+    /// 画面要素として合成する。
+    pub fn register_external_texture(&mut self, device: &wgpu::Device, key: &str, view: &wgpu::TextureView) {
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some(key),
+            layout: &self.texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.default_sampler),
+                },
+            ],
+        });
+        self.dynamic_bind_groups.insert(key.to_string(), bind_group);
+    }
+
+    /// 登録済み動的テクスチャの有無 (検証用)。
+    pub fn has_dynamic_texture(&self, key: &str) -> bool {
+        self.dynamic_bind_groups.contains_key(key)
+    }
+
     pub fn upload_batch(
         &mut self,
         device: &wgpu::Device,

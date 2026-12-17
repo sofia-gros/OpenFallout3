@@ -320,6 +320,38 @@ impl RenderScene {
             );
         }
 
+        // スキニング済みメッシュのモデル行列是正: スキニング
+        // (GPU パレット / CPU 焼き込み) はスケルトン空間の
+        // ボーンワールド変換で完結しており、モデル行列の契約は
+        // 「アクター配置のみ」 (世界側の毎フレーム更新が
+        // actor_world_mat を書き込むのと同じ)。静的構築では
+        // 配置 = 恒等行列。走査時の world_transform (アタッチ
+        // ボーンのルート変換を含む) が残ると二重変換になる
+        // (実測: HeadMale のバウンド中心 z=229.5 = 頭部ボーン
+        // 高さの約 2 倍に描画され、目・口等の剛体パーツと
+        // 分離した)。バウンドは走査変換の逆変換で戻す
+        // (当該変換は剛体変換のため半径は不変)。
+        {
+            let skinned: std::collections::HashSet<usize> = anim_skin_meshes
+                .iter()
+                .map(|a| a.mesh_index)
+                .collect();
+            for (i, m) in meshes.iter_mut().enumerate() {
+                if !skinned.contains(&i) {
+                    continue;
+                }
+                let inv = m.base_world.inverse();
+                m.world_center = inv.transform_point3(m.world_center);
+                m.world_bound.center = inv.transform_point3(m.world_bound.center);
+                m.base_world = Mat4::IDENTITY;
+                queue.write_buffer(
+                    &m.model_uniform_buffer,
+                    0,
+                    bytemuck::cast_slice(&[Mat4::IDENTITY.to_cols_array_2d()]),
+                );
+            }
+        }
+
         // コリジョンワイヤーフレームの抽出（スケルトンから）
         let mut collision_meshes = Vec::new();
         let col_lines = extract_collision_lines(skeleton_nif);
