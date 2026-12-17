@@ -103,6 +103,7 @@ fn race_head_parts_resolve_to_real_eye_meshes() {
         None,
         None,
         None,
+        None,
         false,
     );
     assert!(parts.contains(&"meshes\\Characters\\Head\\EyeLeftHuman.NIF".to_string()));
@@ -119,6 +120,7 @@ fn fallback_part_names_are_real_files() {
             FormId(0),
             None,
             "meshes\\characters\\_male\\upperbody.nif",
+            None,
             None,
             None,
             None,

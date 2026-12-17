@@ -73,6 +73,7 @@ impl AnimState {
                 None,
                 None,
                 None,
+                None,
                 false,
             );
             let mut anim_parts = Vec::new();

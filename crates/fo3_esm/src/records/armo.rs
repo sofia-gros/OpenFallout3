@@ -158,6 +158,19 @@ impl ArmorRecord {
         (self.armor_flags & (FO3_LEFT_HAND | FO3_RIGHT_HAND)) != 0
     }
 
+    /// 左手スロットの装備であるか判定する (BMDT バイペッドフラグ)。
+    /// 原典のバイペッド装備は左右の手が独立スロットであり、
+    /// 片手分だけの装備 (例: PipBoyGlove は FO3_LEFT_HAND のみ) は
+    /// その側の素手だけを置き換える。
+    pub fn is_left_hand(&self) -> bool {
+        (self.armor_flags & armor_flags::FO3_LEFT_HAND) != 0
+    }
+
+    /// 右手スロットの装備であるか判定する (BMDT バイペッドフラグ)。
+    pub fn is_right_hand(&self) -> bool {
+        (self.armor_flags & armor_flags::FO3_RIGHT_HAND) != 0
+    }
+
     /// 頭髪を完全に隠すヘルメット等（髪 NIF 自体を除外すべき防具）であるか判定する。
     pub fn hides_hair(&self) -> bool {
         (self.armor_flags & armor_flags::FO3_HAIR) != 0

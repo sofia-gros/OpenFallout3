@@ -170,7 +170,8 @@ pub fn get_actor_part_paths(
     head_part_models: Option<&[String]>,
     body_path: &str,
     head_gear_path: Option<&str>,
-    hand_gear_path: Option<&str>,
+    left_hand_gear_path: Option<&str>,
+    right_hand_gear_path: Option<&str>,
     weapon_path: Option<&str>,
     hair_path: Option<&str>,
     hide_hair: bool,
@@ -223,11 +224,16 @@ pub fn get_actor_part_paths(
         parts.push(hg.to_string());
     }
 
-    if let Some(hg) = hand_gear_path {
-        parts.push(hg.to_string());
-    } else {
-        parts.push(default_right_hand.to_string());
-        parts.push(default_left_hand.to_string());
+    // 手: 原典のバイペッド装備は左右の手が独立スロット (ARMO の BMDT
+    // フラグ FO3_LEFT_HAND / FO3_RIGHT_HAND)。装備の無い側は素手を残し、
+    // 装備のある側だけをそのモデルで置き換える (例: PipBoyGlove は
+    // 左手のみの装備で、右手は素手のまま)。左右同一モデルの両手装備は
+    // 1 回だけ追加する。
+    let right_hand = right_hand_gear_path.unwrap_or(default_right_hand);
+    let left_hand = left_hand_gear_path.unwrap_or(default_left_hand);
+    parts.push(right_hand.to_string());
+    if left_hand != right_hand {
+        parts.push(left_hand.to_string());
     }
 
     if let Some(wp) = weapon_path {

@@ -122,6 +122,13 @@ pub struct LoadedSceneResult {
     /// なかった。マージ側が `AiManager::refr_positions` へ吸収し、
     /// AI の目標解決に使う。
     pub refr_positions: Vec<(u32, [f32; 3])>,
+    /// ロードした全配置の詳細 (配置 FormID, 位置, 回転 Euler, ベース
+    /// FormID)。初期無効を含む全配置分。家具着席 (S-NPC-4) は椅子
+    /// REFR の位置だけでなく向き (着席時の体の向き) とベース
+    /// レコード (FURN 判定) を必要とするため、位置だけの
+    /// `refr_positions` と対で保持する。マージ側が
+    /// `AiManager::refr_details` へ吸収する。
+    pub refr_placements: Vec<(u32, [f32; 3], [f32; 3], u32)>,
 }
 
 /// セル内配置 1 件分のスクリプト登録データ (有効状態によらない全配置分)。
@@ -150,6 +157,9 @@ pub struct ScriptRegistration {
     pub edid: String,
     /// 施錠情報 (XLOC、存在する場合)。
     pub lock: Option<fo3_esm::LockData>,
+    /// XESP (有効化親): (親の FormID、反転連動か)。実行時の
+    /// 有効状態の導出 (ScriptVm::sync_xesp_states) 用。
+    pub enable_parent: Option<(u32, bool)>,
 }
 
 impl ScriptRegistration {
@@ -164,6 +174,9 @@ impl ScriptRegistration {
             enabled,
             edid: refr.edid.clone(),
             lock: refr.lock.clone(),
+            enable_parent: refr
+                .enable_parent
+                .map(|x| (x.parent.0, x.flags & 0x01 != 0)),
         }
     }
 }
@@ -360,6 +373,7 @@ fn load_anim_target(
         map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
         refr_positions: Vec::new(),
+        refr_placements: Vec::new(),
     }
 }
 
@@ -419,6 +433,7 @@ fn load_mesh_target(
         map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
         refr_positions: Vec::new(),
+        refr_placements: Vec::new(),
     }
 }
 
@@ -448,6 +463,7 @@ fn load_actor_target(
         fo3_esm::FormId(0),
         None,
         &body_path,
+        None,
         None,
         None,
         None,
@@ -525,5 +541,6 @@ fn load_actor_target(
         map_markers: Vec::new(),
         refrs_by_cell: HashMap::new(),
         refr_positions: Vec::new(),
+        refr_placements: Vec::new(),
     }
 }

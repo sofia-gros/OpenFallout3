@@ -60,7 +60,10 @@ pub struct CellNpcSpawn {
     pub race: FormId,
     pub outfit_model: Option<String>,
     pub head_gear_model: Option<String>,
-    pub hand_gear_model: Option<String>,
+    /// 左手スロット装備のモデル (原典のバイペッドは左右独立スロット)
+    pub left_hand_gear_model: Option<String>,
+    /// 右手スロット装備のモデル
+    pub right_hand_gear_model: Option<String>,
     pub weapon_model: Option<String>,
     pub hair_model: Option<String>,
     pub hair_color: Option<[u8; 3]>,
@@ -106,7 +109,8 @@ pub fn try_resolve_actor(
 
     let mut outfit_model = None;
     let mut head_gear_model = None;
-    let mut hand_gear_model = None;
+    let mut left_hand_gear_model: Option<String> = None;
+    let mut right_hand_gear_model: Option<String> = None;
     let mut weapon_model = None;
     let mut has_hat = false;
     let mut hide_hair = false;
@@ -128,9 +132,18 @@ pub fn try_resolve_actor(
                 if let Some(m) = model_path {
                     outfit_model = Some(m.to_string());
                 }
-            } else if armo.is_hands() && hand_gear_model.is_none() {
+            } else if armo.is_hands() {
+                // バイペッドの手は左右独立スロット (ARMO の BMDT フラグ
+                // FO3_LEFT_HAND / FO3_RIGHT_HAND)。片手分だけの装備
+                // (例: PipBoyGlove は左手のみ) で両手の素手を落とさない
+                // よう、側ごとに解決する。両手フラグの装備は両側を埋める。
                 if let Some(m) = model_path {
-                    hand_gear_model = Some(m.to_string());
+                    if armo.is_left_hand() && left_hand_gear_model.is_none() {
+                        left_hand_gear_model = Some(m.to_string());
+                    }
+                    if armo.is_right_hand() && right_hand_gear_model.is_none() {
+                        right_hand_gear_model = Some(m.to_string());
+                    }
                 }
             }
         } else if weapon_model.is_none() {
@@ -189,7 +202,8 @@ pub fn try_resolve_actor(
         race: npc.race,
         outfit_model,
         head_gear_model,
-        hand_gear_model,
+        left_hand_gear_model,
+        right_hand_gear_model,
         weapon_model,
         hair_model,
         hair_color,
@@ -274,7 +288,8 @@ pub fn build_scene_actors(
             head_models.as_deref(),
             &body_path,
             npc.head_gear_model.as_deref(),
-            npc.hand_gear_model.as_deref(),
+            npc.left_hand_gear_model.as_deref(),
+            npc.right_hand_gear_model.as_deref(),
             npc.weapon_model.as_deref(),
             npc.hair_model.as_deref(),
             npc.hide_hair,

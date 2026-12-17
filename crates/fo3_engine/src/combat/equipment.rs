@@ -260,8 +260,15 @@ impl PlayerEquipment {
                 models.head_gear = model.map(str::to_string);
             } else if rec.is_upper_body() && models.outfit.is_none() {
                 models.outfit = model.map(str::to_string);
-            } else if rec.is_hands() && models.hand_gear.is_none() {
-                models.hand_gear = model.map(str::to_string);
+            } else if rec.is_hands() {
+                // NPC ローダーと同じく側ごとに解決する (片手装備で
+                // 反対側の素手を落とさない)。
+                if rec.is_left_hand() && models.left_hand_gear.is_none() {
+                    models.left_hand_gear = model.map(str::to_string);
+                }
+                if rec.is_right_hand() && models.right_hand_gear.is_none() {
+                    models.right_hand_gear = model.map(str::to_string);
+                }
             }
         }
         models
@@ -292,8 +299,10 @@ pub struct EquippedArmorModels {
     pub outfit: Option<String>,
     /// 頭装備のモデル
     pub head_gear: Option<String>,
-    /// 手装備のモデル
-    pub hand_gear: Option<String>,
+    /// 左手装備のモデル (バイペッドの手は左右独立スロット)
+    pub left_hand_gear: Option<String>,
+    /// 右手装備のモデル
+    pub right_hand_gear: Option<String>,
 }
 
 /// NPC の装備武器をベースレコードの所持品 (CNTO) から解決する。
