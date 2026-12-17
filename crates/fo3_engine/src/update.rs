@@ -32,8 +32,11 @@ impl GameState {
     /// 変換する。戻り値は適用したカメラ yaw (継ぎ目側の同期用)。
     pub fn apply_player_teleport(&mut self, tp: &crate::action::PlayerTeleport) -> f32 {
         let pos = tp.position;
-        // マーカー座標は足元 (床面) の位置。カプセル中心は +64。
-        self.player.character_controller.position = pos + glam::Vec3::new(0.0, 0.0, 64.0);
+        // マーカー座標は足元 (床面) の位置。カプセル中心は足元 +
+        // feet_offset (形態スケールで変わるため固定値にしない)。
+        let capsule_offset = self.player.character_controller.feet_offset();
+        self.player.character_controller.position =
+            pos + glam::Vec3::new(0.0, 0.0, capsule_offset);
         self.player.initial_spawn_point = pos + glam::Vec3::new(0.0, 0.0, 64.0);
         self.player.player_camera.current_eye = pos + glam::Vec3::new(0.0, 0.0, 60.0);
         // The original sets the heading directly from the marker
@@ -103,7 +106,23 @@ impl GameState {
         // 入力スナップショットで移動シミュレーションを進める。
         // 実機標準モードでは描画用オービットカメラへ視点を同期し、
         // フリーオービット中はシミュレーションを止めてフレーム時刻だけ進める。
-        let dt = if input.simulate_player {
+        // V.A.T.S. 選択中は原典どおりプレイヤーも静止し、視点は
+        // V.A.T.S. カメラ (モード 4) が持つため同期も行わない。
+        let dt = if seams.vats.is_selecting() {
+            self.player.advance_clock()
+        } else if input.simulate_player {
+            // 装備武器の DNAM アニメーション種別を一人称腕の
+            // ロコモーションへ同期する (S-PLR-2)。未装備・武器
+            // レコード解決不能の場合は素手 (0) として扱う。
+            let anim_type = self
+                .combat
+                .equipped_player_weapon()
+                .and_then(|fid| self.master_context.weapon_map.get(&fid))
+                .map(|weapon| weapon.weapon_type)
+                .unwrap_or(0);
+            if let Some(actor) = self.player.player_actor.as_mut() {
+                actor.set_weapon_anim_type(anim_type, &mut self.vfs);
+            }
             let dt = self.player.update(&input.player);
             sync_orbit_camera_from_player(self, seams.camera);
             dt
@@ -150,6 +169,21 @@ impl GameState {
         if seams.movie.movie_playing() {
             return;
         }
+
+        // V.A.T.S. のフレーム駆動: 選択中はワールドを静止させる
+        // (ムービー再生中と同じ扱い)。再生中は予約動作を原典の
+        // 間隔で発火し、以降の世界側更新 (AI・スクリプト・音声・
+        // アクター) の dt をプレイヤー時間倍率で割る
+        // (fVATSPlayerTimeUpdateMult、crate::vats 参照)。
+        let vats_directive = self.vats_frame(seams.vats, dt);
+        if vats_directive == crate::vats_control::VatsFrameDirective::Freeze {
+            return;
+        }
+        let dt = if vats_directive == crate::vats_control::VatsFrameDirective::SlowWorld {
+            dt * self.vats_world_time_scale(seams.vats)
+        } else {
+            dt
+        };
 
         // 0.1 スクリプトからのテレポート移動要求 (MoveTo) の消化
         // プレイヤー分は配置要求として戻り、PlayerController への適用は
@@ -319,11 +353,26 @@ impl GameState {
             }
         }
 
+        // スクリプト VM へ実位置・所属セルを同期する (GetDistance /
+        // GetInCell が原典どおり実位置を読むため。script_pos_sync)。
+        self.sync_script_ref_positions(seams.scene);
+
         // AI Package Evaluator を更新
         let mut actor_positions = std::collections::HashMap::new();
         for actor in seams.scene.actors() {
             actor_positions.insert(FormId(actor.form_id), actor.world_transform.translation);
         }
+        // プレイヤーも AI パッケージの対象である (PTDT が
+        // プレイヤー REFR 0x00000014 を指す Dialogue / Follow
+        // パッケージが実在する: 実測 CG02DadGreetPlayerAboutRadroach
+        // 0x000306CF は対象 = プレイヤー、会話距離 1500)。
+        // 位置表にプレイヤーが無いと対象位置が引けず、強制挨拶の
+        // 手続きが永遠に開始しない。足元位置で入れる
+        // (dialogue_start が使う feet_position と同じ規約)。
+        actor_positions.insert(
+            FormId(0x14),
+            self.player.character_controller.feet_position(),
+        );
         self.ai.update(
             &mut self.vm,
             &self.master_context,
@@ -335,6 +384,11 @@ impl GameState {
         // (OnPackageDone、SCDA ブロック種別 16)
         self.dispatch_package_completions();
 
+        // Dialogue パッケージの会話開始を会話状態へ変換する
+        // (S-NPC-12。相手がプレイヤーの場合は強制挨拶として
+        // pending_dialog へ置き、殻が take_pending_dialog で受ける)
+        self.dispatch_dialogue_starts(seams.scene);
+
         // アクティブパッケージの Idle をアクターへ適用する
         // (パッケージ評価だけではアニメーションが割り当てられず、
         //  NPC がバインドポーズのままになるため)
@@ -344,6 +398,10 @@ impl GameState {
         // (静止/歩行) が駆動する (IDLA を持たない Travel パッケージ
         // だけではバインドポーズのままになるため)
         crate::npc_locomotion::apply_npc_locomotion(self, seams.scene);
+
+        // 家具着席 (S-NPC-4): 椅子等の FURN 配置へ到着したアクターの
+        // 着席シーケンス (進入→着席アイドル→退出) を駆動する
+        crate::furniture::apply_furniture_use(self, seams.scene, dt);
 
         // 0.3 サウンドエンジンを更新 (音声 DIAL/INFO/SOUN 再生)
         self.vm.chargen_menu_active = self.chargen_menu.is_active();
@@ -447,6 +505,25 @@ impl GameState {
             // 旧フェード矩形は NewGame イントロの初期暗転専用として減衰のみ残す
             if self.screen_fade_alpha > 0.0 {
                 self.screen_fade_alpha = (self.screen_fade_alpha - dt * 1.0).max(0.0);
+            }
+        }
+
+        // アクター種別のインタラクト対象は、対象アクターの
+        // 現在位置へ追従させる。配置位置はロード時の静的位置で
+        // あり、射撃命中判定 (combat::gunshot) とフォーカス判定は
+        // この表だけを読むため、同期が無いと移動したアクターへ
+        // 永遠に当たらない (実測: CG02 ラッドローチはスポーン
+        // 位置から 317 単位移動し、BB ガンの全弾が外れた)。
+        for obj in &mut self.interactables {
+            if matches!(obj.kind, crate::interact::InteractableKind::Actor { .. }) {
+                if let Some(actor) = seams
+                    .scene
+                    .actors()
+                    .iter()
+                    .find(|a| a.form_id == obj.form_id)
+                {
+                    obj.position = actor.world_transform.translation;
+                }
             }
         }
 

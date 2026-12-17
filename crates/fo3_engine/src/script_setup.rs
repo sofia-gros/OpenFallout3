@@ -63,6 +63,13 @@ impl GameState {
         cell_edid: &str,
         scene_actors: &[fo3_render::RenderActorInstance],
     ) {
+        // 0.0 常駐配置 (ヘッダーフラグ 0x400) の初期有効状態を
+        // 種付けする (初回のみ、persistent_seed モジュール)。
+        // 未ロードセルの常駐配置が「有効」と誤読されると、DLC
+        // 開始クエスト群のゲートが開いてしまうため、セル側の
+        // 登録に先立って全マスター横断で済ませる。
+        self.seed_persistent_ref_states();
+
         // 0. クエスト EditorID -> FormID マップを VM へ登録
         for (edid, form_id) in &self.master_context.quest_edid_map {
             self.vm.edid_map.insert(edid.clone(), *form_id);
@@ -118,6 +125,16 @@ impl GameState {
                         // 登録すると、初期無効の配置は Enable された後も
                         // Say の話者解決 (声種・GetIsID) で引けなくなる。
                         self.vm.refr_base_map.insert(refr.form_id, refr.base_object);
+                        // XESP (有効化親) の対応を VM へ登録する。
+                        // 親への Enable / Disable が子へ連動する
+                        // 実行時導出 (ScriptVm::sync_xesp_states)
+                        // の入力になる。
+                        if let Some(xesp) = refr.enable_parent {
+                            self.vm.xesp_parents.insert(
+                                refr.form_id,
+                                (xesp.parent, xesp.flags & 0x01 != 0),
+                            );
+                        }
                         if let Some(scpt_id) = refr.script {
                             self.dispatcher.attach_script(refr.form_id, scpt_id);
                             self.vm.attached_scripts.insert(refr.form_id, scpt_id);
@@ -145,6 +162,18 @@ impl GameState {
                                         .model_map
                                         .get(&refr.base_object)
                                         .and_then(|m| m.script)
+                                })
+                                .or_else(|| {
+                                    // クリーチャーのベーススクリプトも
+                                    // 対象 (model_map は CREA を含まない
+                                    // ため、従来はラッドローチ等の
+                                    // ベーススクリプトが一切アタッチ
+                                    // されなかった。実測: CG02Radroach
+                                    // の OnDeath が発火しなかった)。
+                                    self.master_context
+                                        .creature_map
+                                        .get(&refr.base_object)
+                                        .and_then(|c| c.script)
                                 });
                             if let Some(script_id) = base_script {
                                 self.dispatcher.attach_script(refr.form_id, script_id);
@@ -206,6 +235,11 @@ impl GameState {
                     self.dispatcher.attach_script(obj_id, script_id);
                     self.vm.attached_scripts.insert(obj_id, script_id);
                 }
+            } else if let Some(crea) = self.master_context.creature_map.get(&base_id) {
+                if let Some(script_id) = crea.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
             }
         }
 
@@ -217,6 +251,11 @@ impl GameState {
 
             if let Some(npc) = self.master_context.npc_map.get(&base_id) {
                 if let Some(script_id) = npc.script {
+                    self.dispatcher.attach_script(obj_id, script_id);
+                    self.vm.attached_scripts.insert(obj_id, script_id);
+                }
+            } else if let Some(crea) = self.master_context.creature_map.get(&base_id) {
+                if let Some(script_id) = crea.script {
                     self.dispatcher.attach_script(obj_id, script_id);
                     self.vm.attached_scripts.insert(obj_id, script_id);
                 }
@@ -246,6 +285,11 @@ impl GameState {
                 self.vm.edid_map.insert(reg.edid.clone(), obj_id);
             }
             self.vm.refr_base_map.insert(obj_id, base_id);
+            if let Some((parent, opposite)) = reg.enable_parent {
+                self.vm
+                    .xesp_parents
+                    .insert(obj_id, (FormId(parent), opposite));
+            }
             if let Some(scpt_id) = reg.script {
                 let scpt_id = FormId(scpt_id);
                 self.dispatcher.attach_script(obj_id, scpt_id);
@@ -261,6 +305,12 @@ impl GameState {
                             .model_map
                             .get(&base_id)
                             .and_then(|m| m.script)
+                    })
+                    .or_else(|| {
+                        self.master_context
+                            .creature_map
+                            .get(&base_id)
+                            .and_then(|c| c.script)
                     });
                 if let Some(script_id) = base_script {
                     self.dispatcher.attach_script(obj_id, script_id);

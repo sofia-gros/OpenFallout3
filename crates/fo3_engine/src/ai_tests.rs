@@ -276,6 +276,165 @@ fn travel_must_complete_releases_when_completed_and_stage_advances() {
     assert_eq!(run(&mut ai, &mut vm, &ctx, 12.0), Some(FormId(0x2001)));
 }
 
+fn pldt(form: u32, radius: i32) -> Vec<u8> {
+    // PLDT: 種別 0 (特定参照) + 参照 FormID + 半径
+    let mut v = Vec::new();
+    v.extend_from_slice(&0i32.to_le_bytes());
+    v.extend_from_slice(&form.to_le_bytes());
+    v.extend_from_slice(&radius.to_le_bytes());
+    v
+}
+
+#[test]
+fn completed_travel_packages_do_not_reactivate_while_conditions_hold() {
+    // F-7 回帰 (CG02 Andy の CutCake⇄Patrol 振動): 同一マーカーへの
+    // Travel が 2 段重なり、両方の条件が成立し続けるスタックでは、
+    // 完了したパッケージは後続の完了後も再選択されてはならない。
+    // 旧実装は完了を現在のパッケージ専用の単一ビットでしか保持
+    // しなかったため、先行パッケージが再選択され、切替のたびに
+    // 経路が再算出された (実測: run38 で 2,952 回)。
+    let marker = 0x4000u32;
+    let cut = pack(0x2001, "CutLike", vec![
+        sub(b"PKDT", pkdt(6, fo3_esm::FLAG_MUST_COMPLETE)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"CTDA", getstage_ge(0x3000, 10.0)),
+        sub(b"PLDT", pldt(marker, 1)),
+    ]);
+    let patrol = pack(0x2002, "PatrolLike", vec![
+        sub(b"PKDT", pkdt(6, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"CTDA", getstage_ge(0x3000, 10.0)),
+        sub(b"PLDT", pldt(marker, 0)),
+    ]);
+    // 現在位置に留まる Travel (PLDT 種別 3・参照なし): 到着判定の
+    // 対象が無く、完了しない末尾パッケージ。
+    let mut hold_pldt = Vec::new();
+    hold_pldt.extend_from_slice(&3i32.to_le_bytes());
+    hold_pldt.extend_from_slice(&0u32.to_le_bytes());
+    hold_pldt.extend_from_slice(&0i32.to_le_bytes());
+    let hold = pack(0x2003, "HoldLike", vec![
+        sub(b"PKDT", pkdt(6, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"PLDT", hold_pldt),
+    ]);
+    let ctx = world(vec![cut, patrol, hold], 0x8000, &[0x2001, 0x2002, 0x2003]);
+    let mut vm = ScriptVm::default();
+    vm.globals.insert("GameHour".to_string(), 12.0);
+    vm.quest_stages.insert(FormId(0x3000), 10);
+    let mut ai = AiManager::new();
+    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
+    ai.refr_positions.insert(FormId(marker), glam::Vec3::ZERO);
+    let nav = fo3_navigation::NavGraph::default();
+    let positions =
+        HashMap::from([(FormId(0x9000), glam::Vec3::ZERO)]);
+    let cur = |ai: &AiManager| ai.actors[&FormId(0x9000)].current_package;
+    // 1: Cut が選ばれ、目標位置に居るため即到着完了する
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(cur(&ai), Some(FormId(0x2001)));
+    // 2: 完了済みの Cut は飛ばされ、Patrol が選ばれて完了する
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(cur(&ai), Some(FormId(0x2002)));
+    assert_eq!(ai.completed_events.len(), 2);
+    // 3: 両方完了済みのため末尾の Hold へ進む (Cut の再選択ではない)
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(cur(&ai), Some(FormId(0x2003)));
+    // 4: Hold に留まり、完了イベントは増えない
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(cur(&ai), Some(FormId(0x2003)));
+    assert_eq!(ai.completed_events.len(), 2);
+    // ステージが進んでも (条件は成立し続ける) 再武装しない
+    vm.quest_stages.insert(FormId(0x3000), 20);
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(cur(&ai), Some(FormId(0x2003)));
+    assert_eq!(ai.completed_events.len(), 2);
+    // 条件が一度不成立になれば再武装し、再成立で再び選ばれる
+    vm.quest_stages.insert(FormId(0x3000), 5);
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(cur(&ai), Some(FormId(0x2003)));
+    vm.quest_stages.insert(FormId(0x3000), 10);
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(cur(&ai), Some(FormId(0x2001)));
+}
+
+fn ptdt(target: u32, distance: i32) -> Vec<u8> {
+    // PTDT: 対象種別 0 (特定参照) + 対象 FormID + 会話距離 + 末尾
+    let mut v = Vec::new();
+    v.extend_from_slice(&0i32.to_le_bytes());
+    v.extend_from_slice(&target.to_le_bytes());
+    v.extend_from_slice(&distance.to_le_bytes());
+    v.extend_from_slice(&0u32.to_le_bytes());
+    v
+}
+
+#[test]
+fn must_complete_dialogue_releases_after_conversation_starts() {
+    // F-9 回帰: Must Complete の Dialogue パッケージは、会話開始
+    // (= 手続き完了、package_completed) でピン留めが解けなければ
+    // ならない。旧実装の解放条件は Travel / Escort の到着しか
+    // 数えておらず、条件に上限の無い Dialogue パッケージ
+    // (実測: CG02DadTowardsPlayerInDiner 0x000309A5) が
+    // 会話開始後も永遠に保持され、CG02 の後続パッケージが
+    // 一切有効化されなかった (run46 で実測)。
+    let greet = pack(0x2001, "GreetLike", vec![
+        sub(b"PKDT", pkdt(15, fo3_esm::FLAG_MUST_COMPLETE)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"PTDT", ptdt(0x4000, 100)),
+    ]);
+    let idle = pack(0x2002, "IdleLike", vec![
+        sub(b"PKDT", pkdt(5, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+    ]);
+    let ctx = world(vec![greet, idle], 0x8000, &[0x2001, 0x2002]);
+    let mut vm = ScriptVm::default();
+    vm.globals.insert("GameHour".to_string(), 12.0);
+    let mut ai = AiManager::new();
+    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
+    ai.refr_positions.insert(FormId(0x4000), glam::Vec3::ZERO);
+    let nav = fo3_navigation::NavGraph::default();
+    let positions = HashMap::from([(FormId(0x9000), glam::Vec3::ZERO)]);
+    // 1: Dialogue が選ばれ、相手位置に居るため会話が開始して完了する
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(
+        ai.actors[&FormId(0x9000)].current_package,
+        Some(FormId(0x2001))
+    );
+    assert_eq!(ai.dialogue_events.len(), 1);
+    // 2: 完了した Dialogue はピン留めされず、次候補へ進む
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(
+        ai.actors[&FormId(0x9000)].current_package,
+        Some(FormId(0x2002))
+    );
+}
+
+#[test]
+fn dialogue_talk_distance_is_measured_on_the_floor_plane() {
+    // F-11 回帰: 会話相手が床から浮いた配置 (壁面 TACT) の場合、
+    // 会話距離は水平距離で測らなければ開始できない。実測:
+    // CG02Intercom REFR は床から +110 単位に原点があり、
+    // TalkToJonas の PTDT 距離は 60 — 3D 距離では床の
+    // どこからも届かない (run48 で Dad が同パッケージに
+    // 固定され、射撃場以降のパッケージが全て止まった)。
+    let greet = pack(0x2001, "GreetTactLike", vec![
+        sub(b"PKDT", pkdt(15, 0)),
+        sub(b"PSDT", psdt(255, 0)),
+        sub(b"PTDT", ptdt(0x4000, 60)),
+    ]);
+    let ctx = world(vec![greet], 0x8000, &[0x2001]);
+    let mut vm = ScriptVm::default();
+    vm.globals.insert("GameHour".to_string(), 12.0);
+    let mut ai = AiManager::new();
+    ai.register_actor(FormId(0x9000), FormId(0x8000), &ctx);
+    // 相手は真上 110 単位 (3D 距離 110 > 60、水平距離 0)
+    ai.refr_positions
+        .insert(FormId(0x4000), glam::Vec3::new(0.0, 0.0, 110.0));
+    let nav = fo3_navigation::NavGraph::default();
+    let positions = HashMap::from([(FormId(0x9000), glam::Vec3::ZERO)]);
+    ai.update(&mut vm, &ctx, &nav, &positions);
+    assert_eq!(ai.dialogue_events.len(), 1);
+    assert!(ai.actors[&FormId(0x9000)].package_completed);
+}
+
 #[test]
 fn package_idle_work_resolves_kf_and_tracks_applied() {
     // パッケージ Idle 適用の回帰テスト (NPC が T ポーズのままになる不具合)。

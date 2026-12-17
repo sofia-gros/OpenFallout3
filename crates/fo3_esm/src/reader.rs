@@ -12,12 +12,13 @@ use std::path::Path;
 
 use crate::header::{GroupHeader, RecordHeader};
 use crate::records::{
-    misc_items::AlchRecord, ActorValueRecord, ArmorRecord, BodyPartDataRecord, ClassRecord,
-    CombatStyleRecord, CreatureRecord, DialRecord, EffectShaderRecord, EnchantmentRecord,
-    ExplosionRecord, EyesRecord, FactionRecord, GlobRecord, GmstRecord, HairRecord, HeadPartRecord, IdleRecord,
-    ImpactDatasetRecord, ImpactRecord, InfoRecord, IngredientRecord, LeveledCreatureRecord,
-    LightRecord, LtexRecord, LvliRecord, MagicEffectRecord, MesgRecord, NpcRecord, OtftRecord,
-    ImadRecord, ImgsRecord,
+    misc_items::AlchRecord, misc_items::BookRecord, misc_items::KeymRecord, ActorValueRecord,
+    ArmorRecord, BodyPartDataRecord, ClassRecord, CombatStyleRecord, ContRecord, CreatureRecord,
+    DialRecord, EffectShaderRecord, EnchantmentRecord, ExplosionRecord, EyesRecord, FactionRecord,
+    GlobRecord, GmstRecord, HairRecord, HeadPartRecord, IdleRecord, ImpactDatasetRecord,
+    ImpactRecord, InfoRecord, IngredientRecord, LeveledCreatureRecord, LightRecord, LtexRecord,
+    LvliRecord, MagicEffectRecord, MesgRecord, MiscRecord, NpcRecord, OtftRecord, ImadRecord,
+    ImgsRecord,
     GmstValue, PackRecord, PerkRecord, ProjectileRecord, QuestRecord, RaceRecord, RagdollRecord,
     ScptRecord, SounRecord, SpellRecord, StatRecord, TactRecord, Tes4Header, TextureSetRecord,
     VoiceTypeRecord,
@@ -33,7 +34,7 @@ use crate::types::{
     REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
     REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TACT, REC_TERM, REC_TES4,
     REC_TXST,
-    REC_VTYP, REC_WEAP, SUB_EDID, SUB_MODL, SUB_SCRI, REC_LGTM, REC_CLMT, REC_GRAS, REC_PWAT,
+    REC_VTYP, REC_WEAP, SUB_EDID, SUB_FULL, SUB_MODL, SUB_SCRI, REC_LGTM, REC_CLMT, REC_GRAS, REC_PWAT,
     REC_REGN, REC_TREE, REC_WATR, REC_WTHR, REC_IMAD, REC_IMGS, REC_ASPC, REC_MUSC,
     REC_NOTE,
 
@@ -44,6 +45,11 @@ use crate::types::{
 pub struct BaseObjectInfo {
     pub form_id: FormId,
     pub edid: String,
+    /// ゲーム内表示名 (`FULL` サブレコード)。原典の作動プロンプトは
+    /// ベースフォームの FULL を表示名に使う (例: プレイペンゲートの
+    /// ベース DOOR `CG01PlayPenGateNew` の FULL は "Gate Door")。
+    /// FULL を持たないレコードでは空文字列。
+    pub full_name: String,
     pub model: String,
     pub record_type: FourCC,
     pub script: Option<FormId>,
@@ -494,6 +500,7 @@ impl<R: Read + Seek> EsmReader<R> {
         let target_types = [
             REC_STAT, REC_SCOL, REC_DOOR, REC_ACTI, REC_FURN, REC_CONT, REC_MSTT, REC_TERM,
             REC_LIGH, REC_MISC, REC_BOOK, REC_ALCH, REC_KEYM, REC_WEAP, REC_AMMO, REC_ARMO,
+            REC_TACT,
         ];
 
         let mut map = HashMap::new();
@@ -509,11 +516,14 @@ impl<R: Read + Seek> EsmReader<R> {
                                 if let Some(inner) = self.read_next_entry()? {
                                     if let EsmEntry::Record(header, subrecords) = inner {
                                         let mut edid = String::new();
+                                        let mut full_name = String::new();
                                         let mut model = String::new();
                                         let mut script = None;
                                         for sub in &subrecords {
                                             if sub.type_id == SUB_EDID {
                                                 edid = sub.as_string();
+                                            } else if sub.type_id == SUB_FULL {
+                                                full_name = sub.as_string();
                                             } else if sub.type_id == SUB_MODL {
                                                 model = sub.as_string();
                                             } else if sub.type_id == SUB_SCRI {
@@ -522,12 +532,24 @@ impl<R: Read + Seek> EsmReader<R> {
                                                 }
                                             }
                                         }
-                                        if !model.is_empty() {
+                                        // モデルを持たないレコードも、
+                                        // スクリプトを持つものは収録する:
+                                        // トリガー体積の ACTI 等は MODL を
+                                        // 持たず、従来はこの表から漏れて
+                                        // ベーススクリプトのアタッチが
+                                        // 一切できなかった (実測:
+                                        // CG02PlayerPictureTrigger の
+                                        // ACTI 0x000C6DE1 は EDID/OBND/
+                                        // SCRI/VNAM のみ)。モデル解決の
+                                        // 消費者は model の空を従来の
+                                        // 「表に無い」場合と同様に扱う。
+                                        if !model.is_empty() || script.is_some() {
                                             map.insert(
                                                 header.form_id,
                                                 BaseObjectInfo {
                                                     form_id: header.form_id,
                                                     edid,
+                                                    full_name,
                                                     model,
                                                     record_type: header.type_id,
                                                     script,
@@ -1456,6 +1478,126 @@ impl<R: Read + Seek> EsmReader<R> {
         }
 
         Ok(messages)
+    }
+
+    /// 全てのコンテナレコード (CONT) を一括走査して FormID -> ContRecord マップを構築する。
+    ///
+    /// コンテナメニュー (S-GUI-22) が配置コンテナの初期中身 (CNTO) と
+    /// 表示名 (FULL) を引くための供給源。走査方式は
+    /// [`Self::read_all_messages_map`] と同じグループ走査。
+    pub fn read_container_map(&mut self) -> io::Result<HashMap<FormId, ContRecord>> {
+        let mut containers = HashMap::new();
+        let start_pos = 24 + self.header_record.data_size as u64;
+        self.reader.seek(SeekFrom::Start(start_pos))?;
+
+        while let Some(entry) = self.read_next_entry()? {
+            match entry {
+                EsmEntry::Group(group) => {
+                    if group.target_record_type() == Some(REC_CONT) {
+                        let group_end = self.reader.stream_position()?
+                            + (group.group_size as u64 - GroupHeader::SIZE as u64);
+                        while self.reader.stream_position()? < group_end {
+                            if let Some(inner) = self.read_next_entry()? {
+                                match inner {
+                                    EsmEntry::Record(header, subs) => {
+                                        if header.type_id == REC_CONT {
+                                            if let Ok(cont) = ContRecord::parse(&header, &subs) {
+                                                containers.insert(header.form_id, cont);
+                                            }
+                                        }
+                                    }
+                                    EsmEntry::Group(child_group) => {
+                                        let skip = child_group.group_size as u64
+                                            - GroupHeader::SIZE as u64;
+                                        self.skip(skip)?;
+                                    }
+                                }
+                            } else {
+                                break;
+                            }
+                        }
+                        continue;
+                    }
+                    let remaining = group.group_size as u64 - GroupHeader::SIZE as u64;
+                    self.skip(remaining)?;
+                }
+                EsmEntry::Record(rec, _) => {
+                    self.skip(rec.data_size as u64)?;
+                }
+            }
+        }
+
+        Ok(containers)
+    }
+
+    /// アイテム詳細レコード (MISC / BOOK / KEYM) を一括走査する。
+    ///
+    /// 戻り値: (MISC マップ, BOOK マップ, KEYM マップ)。いずれも
+    /// DATA に価値と重量を持つため、コンテナメニューや Pip-Boy の
+    /// 重量/価値表示の供給源になる (従来は専用マップが無く、これらの
+    /// 種別は重量/価値 0 で表示されていた)。走査方式は
+    /// [`Self::read_all_messages_map`] と同じグループ走査で、対象
+    /// グループだけを拾う。
+    pub fn read_item_detail_maps(
+        &mut self,
+    ) -> io::Result<(
+        HashMap<FormId, MiscRecord>,
+        HashMap<FormId, BookRecord>,
+        HashMap<FormId, KeymRecord>,
+    )> {
+        let mut misc_map = HashMap::new();
+        let mut book_map = HashMap::new();
+        let mut keym_map = HashMap::new();
+        let start_pos = 24 + self.header_record.data_size as u64;
+        self.reader.seek(SeekFrom::Start(start_pos))?;
+
+        while let Some(entry) = self.read_next_entry()? {
+            match entry {
+                EsmEntry::Group(group) => {
+                    let target = group.target_record_type();
+                    if target == Some(REC_MISC) || target == Some(REC_BOOK) || target == Some(REC_KEYM) {
+                        let group_end = self.reader.stream_position()?
+                            + (group.group_size as u64 - GroupHeader::SIZE as u64);
+                        while self.reader.stream_position()? < group_end {
+                            if let Some(inner) = self.read_next_entry()? {
+                                match inner {
+                                    EsmEntry::Record(header, subs) => {
+                                        if header.type_id == REC_MISC {
+                                            if let Ok(rec) = MiscRecord::parse(&header, &subs) {
+                                                misc_map.insert(header.form_id, rec);
+                                            }
+                                        } else if header.type_id == REC_BOOK {
+                                            if let Ok(rec) = BookRecord::parse(&header, &subs) {
+                                                book_map.insert(header.form_id, rec);
+                                            }
+                                        } else if header.type_id == REC_KEYM {
+                                            if let Ok(rec) = KeymRecord::parse(&header, &subs) {
+                                                keym_map.insert(header.form_id, rec);
+                                            }
+                                        }
+                                    }
+                                    EsmEntry::Group(child_group) => {
+                                        let skip = child_group.group_size as u64
+                                            - GroupHeader::SIZE as u64;
+                                        self.skip(skip)?;
+                                    }
+                                }
+                            } else {
+                                break;
+                            }
+                        }
+                        continue;
+                    }
+                    let remaining = group.group_size as u64 - GroupHeader::SIZE as u64;
+                    self.skip(remaining)?;
+                }
+                EsmEntry::Record(rec, _) => {
+                    self.skip(rec.data_size as u64)?;
+                }
+            }
+        }
+
+        Ok((misc_map, book_map, keym_map))
     }
 
     /// 全てのサウンドレコード (SOUN) を一括走査して FormID -> SounRecord マップを構築する。

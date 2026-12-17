@@ -36,6 +36,18 @@ pub struct ActorAiState {
     /// 形。CG01DadSCRIPT の SCDA 実測で確定) が発火する。従来は完了の
     /// 検出自体が無く、到着しても何も起きなかった。
     pub package_completed: bool,
+    /// 手続き完了済みのパッケージ集合 (到着 / 会話開始で記録)。
+    /// `package_completed` は現在のパッケージ専用の単一ビットであり、
+    /// 完了した上位パッケージが次のパッケージの完了後に再選択されて
+    /// 経路再算出を繰り返す欠陥 (CG02 Andy の CutCake⇄Patrol 振動、
+    /// CG02-DRIVE-REPORT のセンサス参照) を防ぐため、完了は
+    /// パッケージ単位でも保持する。原典では手続きの実行状態は
+    /// パッケージごとに保持される (decomp BaseProcess の
+    /// GetPackageState / SetPackageExecutionState と
+    /// TESPackage::IsPackageDoneForActor)。集合からの解除
+    /// (再武装) は、そのパッケージ自身の条件・スケジュールが
+    /// 一度不成立になったときだけ行う。
+    pub completed_packages: std::collections::HashSet<FormId>,
     /// 現在の有効化について End セクションを発火済みか。
     /// 完了時と切替時で二重に発火しないための記録。
     pub end_section_fired: bool,
@@ -302,6 +314,7 @@ impl AiManager {
             state.path_target_index = 0;
             state.current_goal = None;
             state.package_completed = false;
+            state.completed_packages.clear();
             state.path_for = None;
             state.path_exhausted = false;
             state.package_clip_applied = false;
@@ -351,6 +364,7 @@ impl AiManager {
                 current_path: None,
                 path_target_index: 0,
                 package_completed: false,
+                completed_packages: std::collections::HashSet::new(),
                 end_section_fired: false,
                 path_for: None,
                 path_anchor: (glam::Vec3::ZERO, glam::Vec3::ZERO),
@@ -503,6 +517,43 @@ impl AiManager {
             cond_ctx.world.game_hour = now.hour;
             cond_ctx.world.day_of_week = now.day_of_week as u32;
 
+            // 完了集合の再武装: 完了済みパッケージは、そのパッケージ
+            // 自身の条件・スケジュールが不成立になった時点でだけ
+            // 集合から外れる。条件が成立し続ける間は完了のままで
+            // あり、後続パッケージの完了後に再選択されることはない
+            // (CG02 Andy の CutCake⇄Patrol 振動の修正、F-7)。
+            if !state.completed_packages.is_empty() {
+                let done: Vec<FormId> =
+                    state.completed_packages.iter().copied().collect();
+                for pid in done {
+                    let still_runnable = master.pack_map.get(&pid).is_some_and(|p| {
+                        Self::package_runnable(
+                            p,
+                            &now,
+                            if state.current_package == Some(pid) {
+                                state.package_started_abs
+                            } else {
+                                None
+                            },
+                            &cond_ctx,
+                            vm,
+                        )
+                    });
+                    if !still_runnable {
+                        state.completed_packages.remove(&pid);
+                    }
+                }
+            }
+            // EvaluatePackage 等の外部差し替えで、完了集合に残る
+            // パッケージが未完了の現在パッケージとして差し替え
+            // られた場合は新しい有効化として集合から外す
+            // (EVP 同期は package_completed を false へ戻す)。
+            if !state.package_completed {
+                if let Some(cur) = state.current_package {
+                    state.completed_packages.remove(&cur);
+                }
+            }
+
             // Must Complete: 開始したパッケージは、完了するまで
             // スケジュールと条件が引き続き有効な間は上位候補へ
             // 切り替えない。完了の判定はパッケージ種別ごとであり、
@@ -527,11 +578,23 @@ impl AiManager {
                         actor_positions.contains_key(&g)
                             || self.refr_positions.contains_key(&g)
                     });
-                    let travel_completed = matches!(
-                        pack.pack_type,
-                        PackType::Travel | PackType::Escort
-                    ) && (state.package_completed
-                        || (!goal_known && state.current_path.is_none()));
+                    // 完了の定義は手続き種別ごと: Travel / Escort は
+                    // 目標到着、Dialogue は会話開始であり、どちらも
+                    // `package_completed` へ記録される。従来は
+                    // Travel / Escort の到着しか解放条件に数えて
+                    // おらず、Must Complete の Dialogue パッケージ
+                    // (実測: CG02DadTowardsPlayerInDiner 0x000309A5、
+                    // 条件 GetStage >= 10 で上限なし) が会話開始後も
+                    // 永遠にピン留めされ、後続パッケージが一切
+                    // 有効化されなかった (F-9)。目標位置が引けない
+                    // 場合の「経路が無い = 完了扱い」は Travel /
+                    // Escort だけの規則として残す。
+                    let travel_completed = state.package_completed
+                        || (matches!(
+                            pack.pack_type,
+                            PackType::Travel | PackType::Escort
+                        ) && !goal_known
+                            && state.current_path.is_none());
                     if !travel_completed
                         && (pack.flags & fo3_esm::FLAG_MUST_COMPLETE) != 0
                         && Self::package_runnable(
@@ -566,9 +629,16 @@ impl AiManager {
                         .iter()
                         .chain(state.base_packages.iter())
                     {
+                        if pass == 1 && state.current_package != Some(*pkg_id) {
+                            // 第 2 パスは完了済みの現行パッケージを
+                            // 保持するためのもので、完了済みの別
+                            // パッケージへの差し替えはしない。
+                            continue;
+                        }
                         if pass == 0
-                            && state.package_completed
-                            && state.current_package == Some(*pkg_id)
+                            && (state.completed_packages.contains(pkg_id)
+                                || (state.package_completed
+                                    && state.current_package == Some(*pkg_id)))
                         {
                             continue;
                         }
@@ -718,6 +788,7 @@ impl AiManager {
                                     && dist <= radius + state.path_goal_snap + 10.0);
                             if arrived && !state.package_completed {
                                 state.package_completed = true;
+                                state.completed_packages.insert(pack_id);
                                 state.current_path = None;
                                 state.path_exhausted = false;
                                 if !state.end_section_fired {
@@ -857,9 +928,25 @@ impl AiManager {
                                             .filter(|d| *d > 0.0)
                                     })
                                     .unwrap_or(10.0);
-                                if at_location && pos.distance(partner_pos) <= talk_dist {
+                                // 会話距離は水平距離で測る: 相手が壁面の
+                                // 通話装置 (TACT) のような配置の場合、
+                                // その原点は床から大きく浮いている
+                                // (実測: CG02Intercom REFR 0x00031D48 は
+                                // 床 Z=7552 に対して原点 Z=7662.6 で
+                                // +110 単位) ため、3D 距離では床の
+                                // どこからも PTDT 距離 60 以内に入れず、
+                                // CG02DadTalkToJonasOnIntercom が永遠に
+                                // 開始しない (出荷データで不可能)。
+                                // 床面への接近で判定するのが設計と
+                                // 両立する唯一の読みである (F-11)。
+                                let talk_dx = pos.x - partner_pos.x;
+                                let talk_dy = pos.y - partner_pos.y;
+                                let talk_plane_dist =
+                                    (talk_dx * talk_dx + talk_dy * talk_dy).sqrt();
+                                if at_location && talk_plane_dist <= talk_dist {
                                     state.dialogue_greeted = Some(pack_id);
                                     state.package_completed = true;
+                                    state.completed_packages.insert(pack_id);
                                     state.current_path = None;
                                     state.path_exhausted = false;
                                     self.look_targets.insert(state.form_id, partner);
