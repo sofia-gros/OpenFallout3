@@ -420,7 +420,14 @@ fn unimplemented_canon_command_is_recorded() {
 /// S-TP バーンダウン (SCRIPT-COVERAGE-REPORT) で 39 件中 38 件を実装し、
 /// 残るのは AddAchievement のみ: プラットホーム実績の保存先が
 /// ゲーム内に存在せず、オーナーのプラットフォーム判断待ち。
-const SEAM_COMMANDS: &[&str] = &["addachievement"];
+// S-TP-19: F-15 (ステージ複数エントリ保持) で初めてコーパスに
+// 見えるようになった未実装コマンド。SCDA 経路でも明示シーム。
+const SEAM_COMMANDS: &[&str] = &[
+    "addachievement",
+    "clearactorsfactionsplayerenemyflag",
+    "markfordelete",
+    "resetpipboymanager",
+];
 
 /// 宣言 (short/float/int/ref/long) はテキスト VM では no-op が正しい
 /// (ローカル変数は set で動的に作られる)。
@@ -479,7 +486,8 @@ fn census_guard_no_unregistered_drops() {
     }
     for q in master.quest_map.values() {
         for st in &q.stages {
-            if let Some(s) = &st.script_source {
+            // ステージ項目の全ログエントリが走査対象 (F-15)。
+            for s in &st.script_sources {
                 texts.push(s.clone());
             }
         }

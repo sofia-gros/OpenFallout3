@@ -95,11 +95,20 @@ impl ScriptInstanceContext {
 /// プログラムの参照リストを指す (scda.rs の `resolve_ref` と同一。
 /// S-CG01DAD-5: 旧実装は 0 起点で引いており、参照リスト先頭を指す
 /// ブロックが 1 つずれた別参照と照合されていた)。
-fn activate_block_matches(block: &Block, refs: &[FormId], actor: FormId) -> bool {
+fn activate_block_matches(
+    block: &Block,
+    refs: &[crate::scda::RefEntry],
+    actor: FormId,
+) -> bool {
     match block.params.first() {
         None => true,
         Some(Operand::Ref(i)) | Some(Operand::RefVar(i, _)) => {
-            *i >= 1 && refs.get((*i - 1) as usize) == Some(&actor)
+            // SCRV 要素は固定 FormID と一致しない (F-24)。
+            *i >= 1
+                && matches!(
+                    refs.get((*i - 1) as usize),
+                    Some(crate::scda::RefEntry::Form(f)) if *f == actor
+                )
         }
         Some(_) => true,
     }
@@ -286,9 +295,10 @@ impl EventDispatcher {
         // (実機の仕様)。該当ブロックが無ければスクリプトは関与せず、
         // デフォルト動作を直ちに実行してよい。
         let program = vm.scda_program(record)?;
+        let ref_entries = crate::scda::ref_entries(&record.ref_objects, &record.ref_vars);
         let has_block = program.blocks.iter().any(|b| {
             b.block_type == block_type::ON_ACTIVATE
-                && activate_block_matches(b, &record.ref_objects, actor)
+                && activate_block_matches(b, &ref_entries, actor)
         });
         if !has_block {
             return Ok(false);
@@ -307,13 +317,19 @@ impl EventDispatcher {
         // SCDA で OnActivate ブロックを実行 (If/Else/Return/Activate 判定含む)。
         // `Activate` 呼び出しは実世界側の効果であるため SCDA 実行系では
         // シームとして記録され、ここで検出してデフォルト動作を要求する。
+        // 実行中は activate_dispatch_target を立て、対象自身への
+        // Activate がキューの往復にならずこの検出へ届くように
+        // する (F-23 補正)。
+        let saved_dispatch = vm.activate_dispatch_target.replace(target);
         let report = vm.execute_scpt_block_where(
             record,
             Some(target),
             block_type::ON_ACTIVATE,
             Some(actor),
             &|block, ctx| activate_block_matches(block, &ctx.refs, actor),
-        )?;
+        );
+        vm.activate_dispatch_target = saved_dispatch;
+        let report = report?;
 
         let instance = self
             .instances
@@ -500,6 +516,14 @@ impl EventDispatcher {
                     }
                 }
                 GameEvent::OnDeath { actor, killer } => {
+                    // GetDeadCount の台帳加算 (F-22): 原典では死亡は
+                    // OnDeath ブロック実行時点で既に数えられている
+                    // (3 体目のローチ自身の OnDeath が
+                    // `getDeadCount >= 3` を見る)。ブロック実行の
+                    // 前に、ベース FormID へ解決して加算する。
+                    if let Some(&base) = vm.refr_base_map.get(&actor) {
+                        vm.note_actor_death(base);
+                    }
                     // アクターに紐づくスクリプトの OnDeath ブロックをディスパッチ
                     // 参照元: GECK Wiki `Begin OnDeath [KillerRef]`
                     if let Some(instance) = self.instances.get(&actor) {

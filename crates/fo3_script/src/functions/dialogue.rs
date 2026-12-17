@@ -34,7 +34,7 @@ pub fn execute(
                     Expr::Number(n) => format!("{:08X}", *n as u32),
                     _ => "GenericTopic".to_string(),
                 };
-                vm.say_queue.push((Some(target), topic_str.clone()));
+                vm.push_say(Some(target), topic_str.clone(), None);
                 println!("[Script] Say: Speaker {:?}, Topic {}", target, topic_str);
             }
             Ok(Some(0.0))
@@ -107,7 +107,7 @@ pub fn execute(
                     Expr::Number(n) => format!("{:08X}", *n as u32),
                     _ => "GenericTopic".to_string(),
                 };
-                vm.say_queue.push((Some(target), topic_str.clone()));
+                vm.push_say(Some(target), topic_str.clone(), Some(listener));
                 println!(
                     "[Script] SayTo: Speaker {:?}, Listener {:?}, Topic {}",
                     target, listener, topic_str

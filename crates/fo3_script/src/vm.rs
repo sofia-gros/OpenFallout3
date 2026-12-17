@@ -295,6 +295,22 @@ pub struct ScriptVm {
     /// OnDeath イベント処理 (event.rs) が refr_base_map 経由で
     /// 加算する (F-22: 従来は誰も加算せず常時 0 だった)。
     pub dead_counts: HashMap<FormId, u32>,
+    /// 配置のリンク先参照 (XLKR) 登録表 (GetLinkedRef 用)。
+    /// セルセットアップ時にエンジンが登録する (F-23: 従来は
+    /// XLKR 自体が未解析で、ポッド → ギアドアの連動が
+    /// 成立しなかった)。
+    pub linked_refs: HashMap<FormId, FormId>,
+    /// スクリプトからの有効化要求 (対象, 発火者)。Activate
+    /// (SCDA fn 13 / テキスト経路) が積み、エンジンが毎
+    /// フレーム消化する (F-23)。
+    pub activation_requests: Vec<(FormId, Option<FormId>)>,
+    /// OnActivate ディスパッチ中の対象 (dispatch_activate が
+    /// 実行中だけ立てる)。この対象自身への Activate は
+    /// 「既定動作の要求」であり、キューの往復ではなく
+    /// ディスパッチャの seam 検出 (trigger_default_activate)
+    /// へ渡す (F-23 補正: ギアドアの VaultDoorSCRIPT が
+    /// 自身を Activate する原典パターン)。
+    pub activate_dispatch_target: Option<FormId>,
     /// 常駐配置 (ESM ヘッダーフラグ 0x400) の初期有効状態を
     /// エンジンが種付け済みか。種付けは初回セルセットアップ時に
     /// 一度だけ行い、再入場で実行時の Enable / Disable を
@@ -671,6 +687,9 @@ impl Default for ScriptVm {
             persistent_refs_seeded: false,
             disabled_objects: HashSet::new(),
             dead_counts: HashMap::new(),
+            linked_refs: HashMap::new(),
+            activation_requests: Vec::new(),
+            activate_dispatch_target: None,
             unlocked_objects: HashSet::new(),
             scripts: HashMap::new(),
             attached_scripts: HashMap::new(),
@@ -1402,6 +1421,29 @@ impl ScriptVm {
     /// 参照が錠データ (原典のロックエクストラ) を持つか。
     pub fn has_lock(&self, form_id: FormId) -> bool {
         self.lock_data.contains_key(&form_id)
+    }
+
+    /// セルロード時に REFR の XLKR を VM へ登録する (F-23)。
+    pub fn register_linked_ref(&mut self, form_id: FormId, linked: FormId) {
+        self.linked_refs.insert(form_id, linked);
+    }
+
+    /// ドア / コンテナの開閉状態 (GetOpenState) を読む。
+    /// 保持形式はテキスト経路 (functions/state.rs) と共通の
+    /// locals キー `"{:08X}.openstate"` で、既定は 3 (Closed)。
+    /// 状態値: 1 = Open、3 = Closed (遷移中 2 / 4 は即時
+    /// 遷移のみのため未保持 = テキスト経路と同じシーム)。
+    pub fn get_open_state(&self, form_id: FormId) -> u32 {
+        let key = format!("{:08X}.openstate", form_id.0);
+        self.locals.get(&key).copied().unwrap_or(3.0) as u32
+    }
+
+    /// 開閉状態を書く (SetOpenState / エンジンのドア開閉)。
+    /// テキスト経路と同じ正規化: 1 → Open (1)、それ以外 →
+    /// Closed (3)。
+    pub fn set_open_state(&mut self, form_id: FormId, state: u32) {
+        let key = format!("{:08X}.openstate", form_id.0);
+        self.locals.insert(key, if state == 1 { 1.0 } else { 3.0 });
     }
 
     /// 錠レベル (GetLockLevel の原典経路: ロックエクストラの値)。
@@ -2521,7 +2563,7 @@ impl ScriptVm {
             }
         };
         let ctx = crate::scda::ScriptContext {
-            refs: record.ref_objects.clone(),
+            refs: crate::scda::ref_entries(&record.ref_objects, &record.ref_vars),
             self_ref,
             action_ref,
         };
@@ -2569,7 +2611,7 @@ impl ScriptVm {
     ) -> Result<crate::scda::ExecReport, ScriptError> {
         let program = self.scda_program(record)?;
         let ctx = crate::scda::ScriptContext {
-            refs: record.ref_objects.clone(),
+            refs: crate::scda::ref_entries(&record.ref_objects, &record.ref_vars),
             self_ref,
             action_ref,
         };

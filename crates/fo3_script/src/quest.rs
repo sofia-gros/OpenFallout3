@@ -184,12 +184,17 @@ impl QuestManager {
     /// 4. ステージ項目は項目ごとの visited フラグで初回のみ実行される。
     ///    反復許可ビット (+0x3C bit3) がある場合のみ再実行される。
     ///    `GetStageDone` (FUN_0055ca40) はこの visited を返す。
+    /// 5. ステージ項目はログエントリの列を持ち、FUN_0055e8a0 は
+    ///    全エントリの結果スクリプト (FUN_0055e690) をファイル順に
+    ///    実行する。戻り値はその全エントリ分 (実行されない場合は空)。
+    ///    実測: CG03 ステージ 5 は 2 エントリで、第 1 エントリの
+    ///    `CG03DadRef.enable` が落ちると章全体が進まない (F-15)。
     pub fn set_stage(
         &mut self,
         quest: FormId,
         stage: u16,
         record: Option<&QuestRecord>,
-    ) -> Option<String> {
+    ) -> Vec<String> {
         // 引数 record が None の場合、内部保持している実機 QuestRecord から自動解決。
         // 借用を先に所有データへ変換しておく (以降は self を変更するため)。
         let effective_record = record.or_else(|| self.quests.get(&quest));
@@ -204,12 +209,10 @@ impl QuestManager {
             .unwrap_or_else(|| "Unknown Quest".to_string());
         let stage_exists: Option<bool> =
             effective_record.map(|r| r.stages.iter().any(|s| s.index == stage));
-        let result_script: Option<String> = effective_record.and_then(|r| {
-            r.stages
-                .iter()
-                .find(|s| s.index == stage)
-                .and_then(|s| s.script_source.clone())
-        });
+        let result_scripts: Vec<String> = effective_record
+            .and_then(|r| r.stages.iter().find(|s| s.index == stage))
+            .map(|s| s.script_sources.clone())
+            .unwrap_or_default();
 
         // 1. 存在チェック: レコードで確認できる場合、一覧に無いステージは無効。
         //    レコード自体が無い場合は存在を否定できないため従来どおり進める。
@@ -218,7 +221,7 @@ impl QuestManager {
                 "[QuestManager] クエスト \"{}\" (0x{:08X}) にステージ {} は存在しない — スキップ",
                 quest_name, quest.0, stage
             );
-            return None;
+            return Vec::new();
         }
 
         // 2. 有効化の副作用 (未完了、または反復許可がある場合)
@@ -254,21 +257,19 @@ impl QuestManager {
                 "[QuestManager] クエスト \"{}\" (0x{:08X}) ステージ {} は既に実行済み — スキップ",
                 quest_name, quest.0, stage
             );
-            return None;
+            return Vec::new();
         }
         self.stage_history.entry(quest).or_default().insert(stage);
 
-        // ステージに紐づく Result Script を返す
-        if let Some(script) = result_script {
+        // ステージ項目の全ログエントリの Result Script を返す
+        for script in &result_scripts {
             println!(
                 "  - ステージ {} Result Script 自動実行: \"{}\"",
                 stage,
                 script.trim()
             );
-            return Some(script);
         }
-
-        None
+        result_scripts
     }
 
     /// クエスト目標の表示状態を設定する。
@@ -509,26 +510,26 @@ mod tests {
         record.stages.push(QuestStage {
             index: 10,
             flags: 0,
-            script_source: Some("SetObjectiveDisplayed MQ01 10 1".to_string()),
+            script_sources: vec!["SetObjectiveDisplayed MQ01 10 1".to_string()],
         });
         record.stages.push(QuestStage {
             index: 20,
             flags: 0,
-            script_source: None,
+            script_sources: Vec::new(),
         });
 
         assert_eq!(qm.get_stage(q_id), 0);
         assert!(!qm.get_stage_done(q_id, 10));
 
         let script = qm.set_stage(q_id, 10, Some(&record));
-        assert_eq!(script.as_deref(), Some("SetObjectiveDisplayed MQ01 10 1"));
+        assert_eq!(script, vec!["SetObjectiveDisplayed MQ01 10 1".to_string()]);
         assert_eq!(qm.get_stage(q_id), 10);
         assert!(qm.get_stage_done(q_id, 10));
 
         // クエスト事前登録による record=None 時の自動解決テスト
         qm.register_quest(record);
         let script20 = qm.set_stage(q_id, 20, None);
-        assert_eq!(script20, None);
+        assert!(script20.is_empty());
         assert_eq!(qm.get_stage(q_id), 20);
         assert!(qm.get_stage_done(q_id, 10));
         assert!(qm.get_stage_done(q_id, 20));
@@ -557,7 +558,7 @@ mod tests {
             record.stages.push(QuestStage {
                 index,
                 flags: 0,
-                script_source: Some(format!("; stage {index}")),
+                script_sources: vec![format!("; stage {index}")],
             });
         }
         record
@@ -608,32 +609,63 @@ mod tests {
         qm.register_quest(record_with_stages(q_id, 0, &[0, 5, 10, 20]));
 
         // 一覧に無いステージは無効: 状態は一切変わらない。
-        assert_eq!(qm.set_stage(q_id, 99, None), None);
+        assert!(qm.set_stage(q_id, 99, None).is_empty());
         assert_eq!(qm.get_stage(q_id), 0);
         assert!(!qm.is_quest_running(q_id));
 
         // 正常な SetStage: Result Script が返り、有効化の副作用がある。
-        assert_eq!(
-            qm.set_stage(q_id, 5, None).as_deref(),
-            Some("; stage 5")
-        );
+        assert_eq!(qm.set_stage(q_id, 5, None), vec!["; stage 5".to_string()]);
         assert_eq!(qm.get_stage(q_id), 5);
         assert!(qm.is_quest_running(q_id));
         assert!(qm.get_stage_done(q_id, 5));
 
         // 同じステージの再設定: 項目は再実行されない (visited ゲート)。
-        assert_eq!(qm.set_stage(q_id, 5, None), None);
+        assert!(qm.set_stage(q_id, 5, None).is_empty());
         assert_eq!(qm.get_stage(q_id), 5);
 
         // 大きいステージへ進めた後、小さい未実行ステージを設定すると
         // 項目は実行されるが現在ステージは下がらない (max 規則)。
-        assert!(qm.set_stage(q_id, 20, None).is_some());
+        assert!(!qm.set_stage(q_id, 20, None).is_empty());
         assert_eq!(qm.get_stage(q_id), 20);
         assert_eq!(
-            qm.set_stage(q_id, 10, None).as_deref(),
-            Some("; stage 10")
+            qm.set_stage(q_id, 10, None),
+            vec!["; stage 10".to_string()]
         );
         assert_eq!(qm.get_stage(q_id), 20);
         assert!(qm.get_stage_done(q_id, 10));
+    }
+
+    #[test]
+    fn set_stage_executes_all_log_entries() {
+        // F-15 回帰: 1 ステージに複数のログエントリがある場合、
+        // 原典 FUN_0055e8a0 は全エントリを実行する。実データ例:
+        // CG03 ステージ 5 (第 1 エントリ = CG03DadRef.enable、
+        // 第 2 エントリ = AddToFaction 群)。
+        let mut qm = QuestManager::new();
+        let q_id = FormId(0x0000F004);
+        let mut record = QuestRecord {
+            form_id: q_id,
+            editor_id: "TQ2".to_string(),
+            ..Default::default()
+        };
+        record.stages.push(QuestStage {
+            index: 5,
+            flags: 0,
+            script_sources: vec![
+                "CG03DadRef.enable".to_string(),
+                "CG03ButchREF.addToFaction playerFaction 0".to_string(),
+            ],
+        });
+        qm.register_quest(record);
+        assert_eq!(
+            qm.set_stage(q_id, 5, None),
+            vec![
+                "CG03DadRef.enable".to_string(),
+                "CG03ButchREF.addToFaction playerFaction 0".to_string(),
+            ]
+        );
+        // visited ゲートはステージ項目単位: 再設定では全エントリ
+        // とも再実行されない。
+        assert!(qm.set_stage(q_id, 5, None).is_empty());
     }
 }

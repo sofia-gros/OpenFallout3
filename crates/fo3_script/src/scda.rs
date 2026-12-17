@@ -1143,13 +1143,40 @@ use std::collections::HashMap;
 /// The player reference FormID.
 pub const PLAYER: FormId = FormId(0x14);
 
+/// 参照リスト (SCRO/SCRV 統一リスト) の 1 要素。原典では
+/// バイトコードの参照インデックス (1 起点) はこの統一
+/// リストを指し、SCRV 要素は「そのインデックスの参照型
+/// ローカル変数の現在値」を意味する (F-24 センサス C-11:
+/// 実データの GenericControlPodScript / MS16 ポッドで
+/// 実証。従来は SCRV を FormID と誤読していた)。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefEntry {
+    /// SCRO: 固定の FormID。
+    Form(FormId),
+    /// SCRV: 参照型ローカル変数のインデックス。
+    Var(u16),
+}
+
+/// レコードの (ref_objects, ref_vars) から実行用の参照
+/// リストを組み立てる。
+pub fn ref_entries(objects: &[FormId], vars: &[Option<u16>]) -> Vec<RefEntry> {
+    objects
+        .iter()
+        .enumerate()
+        .map(|(i, f)| match vars.get(i).copied().flatten() {
+            Some(v) => RefEntry::Var(v),
+            None => RefEntry::Form(*f),
+        })
+        .collect()
+}
+
 /// Execution context supplied by the caller (the engine event
 /// layer): everything the bytecode addresses but does not carry.
 #[derive(Debug, Clone, Default)]
 pub struct ScriptContext {
     /// The script's reference list (SCRO/SCRV order, combined).
     /// Bytecode indices are 1-based into this list.
-    pub refs: Vec<FormId>,
+    pub refs: Vec<RefEntry>,
     /// The reference the script is attached to (object scripts), or
     /// the quest itself (quest scripts).
     pub self_ref: Option<FormId>,
@@ -1253,7 +1280,19 @@ impl<'a> Env<'a> {
             return None;
         }
         match self.ctx.refs.get((index1 - 1) as usize) {
-            Some(f) => Some(*f),
+            Some(RefEntry::Form(f)) => Some(*f),
+            Some(RefEntry::Var(var_index)) => {
+                // SCRV 要素: 参照型ローカル変数の現在値が
+                // 実際の参照 (F-24)。
+                match self.instance.get(*var_index) {
+                    Value::Ref(f) => Some(f),
+                    Value::Num(n) if n != 0.0 => Some(FormId(n as u32)),
+                    _ => {
+                        self.report.unresolved_operands += 1;
+                        None
+                    }
+                }
+            }
             None => {
                 self.report.unresolved_operands += 1;
                 None
@@ -1538,7 +1577,11 @@ impl<'a> Env<'a> {
                     (subject.or(self.ctx.self_ref), argf(0))
                 };
                 if let Some(q) = quest {
-                    if let Some(result) = self.vm.quest_manager.set_stage(q, stage as u16, None) {
+                    // The stage item's log entries ALL execute in
+                    // the original (FUN_0055e8a0 iterates them);
+                    // queue each entry as its own pending item so
+                    // no entry is dropped (F-15).
+                    for result in self.vm.quest_manager.set_stage(q, stage as u16, None) {
                         // Deferred to the next frame's GameMode loop,
                         // exactly as the original defers stage result
                         // scripts; NOT executed inline here.
@@ -1550,6 +1593,83 @@ impl<'a> Env<'a> {
                     // the raw requested value.
                     let current = self.vm.quest_manager.get_stage(q) as u32;
                     self.vm.quest_stages.insert(q, current);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            67 => {
+                // GetInCell [cell] (FUN_005100c0): 主語の所属セル
+                // 記録と引数セルの名前前方一致。VM が所属セル記録
+                // ("{:08X}.cell") を保持するため CTDA 評価と同じ
+                // 規則で判定できる (F-17: 従来はシームで常時 0 を
+                // 返し、CG04Script の脱出ゲートが誤発火していた)。
+                let subj = subject.or(self.ctx.self_ref);
+                let result = match (subj, argform(0)) {
+                    (Some(s), Some(arg_cell)) => self.vm.get_in_cell(s, arg_cell),
+                    _ => false,
+                };
+                modelled(self);
+                Value::Num(result as i32 as f64)
+            }
+            84 => {
+                // GetDeadCount [base]: ベース FormID 単位の死亡数。
+                // VM が OnDeath イベント処理で加算する台帳を読む
+                // (F-22: 従来はシームで常時 0 を返し、CG04 の
+                // ローチ全滅ステージ 30 が発火しなかった)。
+                let result = argform(0).map(|b| self.vm.dead_count(b)).unwrap_or(0);
+                modelled(self);
+                Value::Num(result as f64)
+            }
+            157 => {
+                // GetOpenState: ドア / コンテナの開閉状態。
+                // テキスト経路と共通の locals キー保持を読む
+                // (F-23: 従来はシームで常時 0 を返し、CG04Script
+                // のギアドア開放ゲート 142→144 が発火しなかった)。
+                let target = subject.or(self.ctx.self_ref);
+                let result = target.map(|t| self.vm.get_open_state(t)).unwrap_or(3);
+                modelled(self);
+                Value::Num(result as f64)
+            }
+            221 => {
+                // SetOpenState [state]: 開閉状態を共通保持へ書く
+                // (F-23)。
+                if let Some(t) = subject.or(self.ctx.self_ref) {
+                    self.vm.set_open_state(t, argf(0) as u32);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            363 => {
+                // GetLinkedRef: XLKR のリンク先参照 (F-23)。
+                // セルセットアップ時に VM へ登録された表を読む。
+                let target = subject.or(self.ctx.self_ref);
+                let result = target.and_then(|t| self.vm.linked_refs.get(&t).copied());
+                modelled(self);
+                match result {
+                    Some(f) => Value::Ref(f),
+                    None => Value::Num(0.0),
+                }
+            }
+            13 => {
+                // Activate [actionRef]: 対象の有効化をエンジンへ
+                // 要求する (F-23: 従来はシームで、ポッドの
+                // GameMode からのギアドア有効化が消えていた)。
+                // 消化はエンジンの毎フレーム処理
+                // (process_activation_requests) が行う。
+                // ただし OnActivate ディスパッチ中の対象自身への
+                // Activate は「既定動作の要求」であり、キューの
+                // 往復にせずディスパッチャの seam 検出
+                // (trigger_default_activate) へ渡す (ギアドアの
+                // VaultDoorSCRIPT の原典パターン)。
+                if let Some(t) = subject.or(self.ctx.self_ref) {
+                    if self.vm.activate_dispatch_target == Some(t) {
+                        return self.seam(
+                            13,
+                            Some(t),
+                            "self-Activate during OnActivate dispatch (default activation requested)",
+                        );
+                    }
+                    self.vm.activation_requests.push((t, argform(0)));
                 }
                 modelled(self);
                 Value::Num(0.0)
@@ -2696,17 +2816,17 @@ fn seam_reason(function: u16) -> &'static str {
         22 | 23 | 120 | 121 | 139 | 140 | 168 | 394 | 395 | 491 => {
             "combat/AI state not held by ScriptVm"
         }
-        3 | 13 | 90 | 92 | 93 | 124 | 126 | 137 | 141 | 159 | 165
-        | 173 | 204 | 211 | 218 | 221 | 236 | 238 | 239 | 241 | 243
+        3 | 90 | 92 | 93 | 124 | 126 | 137 | 141 | 159 | 165
+        | 173 | 204 | 211 | 218 | 236 | 238 | 239 | 241 | 243
         | 269 | 316 | 336 | 383 | 384 | 396 | 437
         | 443 | 452 | 453 | 456 | 457 | 458 | 501 | 506 | 529 | 563 | 566 => {
             "world/actor state not held by ScriptVm"
         }
-        4 | 5 | 6 | 7 | 8 | 9 | 157 | 203 | 296 => {
+        4 | 5 | 6 | 7 | 8 | 9 | 203 | 296 => {
             "world transform/animation state not held by ScriptVm"
         }
         28 | 29 | 322 => "spell/magic state not held by ScriptVm",
-        46 | 62 | 65 | 67 | 71 | 72 | 77 | 80 | 84 | 99 | 101 | 110 | 112 | 130 | 136
+        46 | 62 | 65 | 71 | 72 | 77 | 80 | 99 | 101 | 110 | 112 | 130 | 136
         | 143 | 161 | 170 | 175 | 182 | 186 | 188 | 192 | 210 | 214 | 219 | 223 | 230 | 232
         | 242 | 244 | 256 | 275 | 278 | 286 | 289 | 300 | 309 | 310 | 312 | 353 | 354 | 365
         | 367 | 368 | 372 | 392 | 398 | 399 | 409 | 438 | 446 | 449 | 450
@@ -2914,7 +3034,11 @@ mod tests {
     // Real SCDA blob with a ShowMessage call, form 0x000792ac
     const BLOB_SHOW_MESSAGE: &[u8] = &[0x1d, 0x00, 0x00, 0x00, 0x10, 0x00, 0x08, 0x00, 0x02, 0x00, 0x61, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x14, 0x00, 0x05, 0x00, 0x10, 0x00, 0x20, 0x58, 0x69, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x01, 0x00, 0x20, 0x31, 0x20, 0x3d, 0x3d, 0x16, 0x00, 0x15, 0x00, 0x01, 0x00, 0x11, 0x00, 0x20, 0x58, 0x3a, 0x10, 0x05, 0x00, 0x01, 0x00, 0x72, 0x02, 0x00, 0x20, 0x32, 0x35, 0x20, 0x3d, 0x3d, 0x59, 0x10, 0x0b, 0x00, 0x01, 0x00, 0x72, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17, 0x00, 0x02, 0x00, 0x01, 0x00, 0x59, 0x10, 0x0b, 0x00, 0x01, 0x00, 0x72, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00];
     fn ctx_with_refs(refs: Vec<FormId>) -> ScriptContext {
-        ScriptContext { refs, self_ref: Some(FormId(0x999)), action_ref: None }
+        ScriptContext {
+            refs: refs.into_iter().map(RefEntry::Form).collect(),
+            self_ref: Some(FormId(0x999)),
+            action_ref: None,
+        }
     }
 
     #[test]

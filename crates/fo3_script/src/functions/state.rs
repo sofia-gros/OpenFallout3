@@ -176,12 +176,18 @@ pub fn execute(
         "getmenumode" => Ok(Some(0.0)),
         // Activate [ActionRef] [DoDefault]
         // 参照元: GECK Wiki `Activate`, references/openmw/components/esm4/script.hpp
-        // 未同定・シーム: アクティベートの副作用 (対象の OnActivate 実行等) は
-        // エンジン側の責務で、本ハンドラは現状何も起きない。戻り値 1.0 も
-        // ディスパッチ規約上の仮値であり、正典本体は未同定。
+        // F-23: SCDA 経路 (fn 13) と共通の有効化要求キューへ
+        // 積み、エンジンが毎フレーム消化する (対象の OnActivate
+        // 実行と既定動作はエンジン側)。従来は無言の no-op で、
+        // 結果スクリプトからの連動有効化が消えていた。
         "activate" => {
-            if !args.is_empty() {
-                let _ = get_form_id(&args[0]);
+            if let Some(t) = subject {
+                let action = if args.is_empty() {
+                    None
+                } else {
+                    get_form_id(&args[0]).ok()
+                };
+                vm.activation_requests.push((t, action));
             }
             Ok(Some(1.0))
         }
