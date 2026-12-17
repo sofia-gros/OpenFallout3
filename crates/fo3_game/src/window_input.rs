@@ -11,6 +11,25 @@ use crate::types::CameraMode;
 use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
 use winit::keyboard::{KeyCode, PhysicalKey};
 
+/// ワールド作動 (Activate キー) の入力を通すかの判定。
+///
+/// 通すのは「Bink 再生中でない」かつ「移動コントロール有効」の
+/// ときだけ。chargen 状態 (SetInCharGen) は判定に入れない:
+/// 原典の SetInCharGen はレベルアップ抑止専用 (CG00/CG01 の
+/// 実スクリプトのコメント "no leveling during chargen" が明言)
+/// で、DisablePlayerControls の 7 区分にも作動の区分は無い。
+/// CG01 自身が chargen 中の作動を要求する
+/// (CG01PlaypenGateSCRIPT / CG01SpecialBookSCRIPT の
+/// OnActivate。SetInCharGen 0 は CG04 ステージ 200 の
+/// Result Script の 1 箇所にしか現れない)。旧判定は
+/// `!in_chargen` を含み、実機セッション
+/// (evidence/2026-12-17/fo3_game-wip-2203.log) で CG01 の
+/// プレイペンゲートが開かず進行停止するバグだった
+/// (KeyE 入力多数に対し [インタラクト実行] が 0 件)。
+pub(crate) fn world_activate_allowed(bink_active: bool, movement_enabled: bool) -> bool {
+    !bink_active && movement_enabled
+}
+
 /// 一人称 ⇄ 三人称の視点切替 (F キー / マウス中ボタン共通)。
 pub fn toggle_pov(state: &mut GameSession) {
     if state.game.vm.player_controls.pov {
@@ -47,6 +66,12 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                 MouseScrollDelta::LineDelta(_, y) => y,
                 MouseScrollDelta::PixelDelta(pos) => pos.y as f32 * 0.05,
             };
+            // V.A.T.S. 選択中はホイールで対象を切り替える
+            // (出荷 vats_menu.xml の wheelable 契約)。
+            if crate::vats_input::handle_vats_wheel(state, zoom_amount) {
+                state.window.request_redraw();
+                return;
+            }
             if state.camera_mode == CameraMode::Standard {
                 if state.game.vm.player_controls.pov {
                     state.game.player.player_camera.zoom(zoom_amount);
@@ -146,6 +171,23 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                     return;
                 }
 
+                // V.A.T.S. 選択中はキー操作を V.A.T.S. 側で全て消費する
+                // (対象/部位切替・予約・確定・取消し。ワールドは静止)。
+                if pressed && state.vats.is_selecting() {
+                    crate::vats_input::handle_vats_key(state, key);
+                    state.window.request_redraw();
+                    return;
+                }
+
+                // コンテナメニュー表示中はキー操作をコンテナ側で
+                // 全て消費する (受け渡しは GameState ごと処理する)。
+                if pressed && matches!(state.mode, PlayMode::Container(_)) {
+                    crate::container_input::handle_container_key(state, key);
+                    crate::container_input::settle_container_close(state);
+                    state.window.request_redraw();
+                    return;
+                }
+
                 if pressed && state.mode.is_ui_active() {
                     let was_ui_active = state.mode.is_ui_active();
                     let handled = state.mode.handle_key_with_vm(key, &mut state.game.vm);
@@ -158,13 +200,50 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                     }
                 }
 
+                // ポーズメニュー表示中はキー操作をポーズ側で全て
+                // 消費する (Pip-Boy 表示中と同じ契約)。セーブ／
+                // ロード／終了の実行だけはセッション操作として
+                // ここで結ぶ。
+                if state.pause_menu.open {
+                    if pressed {
+                        let player_dead = fo3_engine::hud_state::player_vitals(&state.game)
+                            .hp_fraction()
+                            <= 0.0;
+                        match crate::pause_menu::handle_pause_key(
+                            &mut state.pause_menu,
+                            &mut state.game,
+                            key,
+                            player_dead,
+                        ) {
+                            crate::pause_menu::PauseAction::Save => {
+                                state.quick_save();
+                            }
+                            crate::pause_menu::PauseAction::Load => {
+                                state.quick_load();
+                                state.pause_menu.set_open(&mut state.game, false);
+                                println!("[PauseMenu] 閉じました (ロード)");
+                            }
+                            crate::pause_menu::PauseAction::Settings => {
+                                println!("[PauseMenu] 設定は未接続です (S-GUI-24)");
+                            }
+                            crate::pause_menu::PauseAction::Quit => {
+                                platform.exit();
+                            }
+                            _ => {}
+                        }
+                    }
+                    state.window.request_redraw();
+                    return;
+                }
+
                 // キーマネージャーの押下状態更新
                 state.input_manager.handle_key_event(key, pressed);
 
                 // キャラクタ移動・姿勢入力の同期 (実機 DisablePlayerControls 反映)。
                 // Pip-Boy 表示中は原典どおり移動入力を受け付けない。
-                let can_move =
-                    state.game.vm.player_controls.movement && !state.pipboy.open;
+                let can_move = state.game.vm.player_controls.movement
+                    && !state.pipboy.open
+                    && !state.pause_menu.open;
                 state.input.key_forward = can_move
                     && state
                         .input_manager
@@ -204,6 +283,17 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                     .input_manager
                     .is_action_down(crate::input::GameAction::Run);
                 state.input.key_run = state.input.always_run ^ shift_down;
+                // 戦闘入力の保持同期 (S-PLR-4/5/6)。攻撃駆動は中核が
+                // 毎フレーム解釈するため、殻は保持状態だけを渡す。
+                // ブロックはマウス右と LeftAlt の併用割当 (実機
+                // FalloutPrefs) のため、キー側は key_block に分ける。
+                state.input.key_block = can_move
+                    && state
+                        .input_manager
+                        .is_action_down(crate::input::GameAction::Block);
+                state.input.ready_weapon_down = state
+                    .input_manager
+                    .is_action_down(crate::input::GameAction::ReadyWeapon);
                 // 自動移動は後退入力で解除する (実機準拠)
                 if state.input.auto_move
                     && state
@@ -235,10 +325,10 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                 // Bink ムービー再生中はワールド操作 (OnActivate 発火 / テレポート) を禁止する。
                                 // ムービーは update() のシミュレーションと独立してウィンドウイベントで処理されるため、
                                 // 再生中に E キーでゲーム状態が進むのを防ぐ。
-                                if state.bink_player.is_none()
-                                    && state.game.vm.player_controls.movement
-                                    && !state.game.vm.in_chargen
-                                {
+                                if world_activate_allowed(
+                                    state.bink_player.is_some(),
+                                    state.game.vm.player_controls.movement,
+                                ) {
                                     state.interact_or_teleport();
                                 }
                             }
@@ -270,13 +360,25 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                 }
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::Vats) => {
-                                println!("[V.A.T.S.] V キー (ビューア側の VATS 画面は未接続)");
+                                // V: V.A.T.S. の入場/取消しトグル。
+                                // 選択中の V は選択中ブランチが消費する
+                                // ため、ここへ来るのは非アクティブ時と
+                                // 再生中のみ (再生中の取消しは原典に
+                                // 無いため、再生中は何もしない)。
+                                if !state.vats.is_active() {
+                                    if !state
+                                        .game
+                                        .vats_enter(&mut state.vats)
+                                    {
+                                        println!("[V.A.T.S.] 対象が視界にいないため入場できません");
+                                    }
+                                }
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::Grab) => {
                                 println!("[Grab] Z キー (つかみは未接続)");
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::Block) => {
-                                println!("[Block] 左Alt");
+                                // 保持状態は上の同期で中核へ渡る (S-PLR-6)。
                             }
                             crate::input::InputCommand::Game(
                                 crate::input::GameAction::QuickSave,
@@ -298,7 +400,22 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                 | crate::input::GameAction::Hotkey7
                                 | crate::input::GameAction::Hotkey8),
                             ) => {
-                                println!("[Hotkey] {:?} (ホットキー装備は未接続)", a);
+                                // ホットキー: Pip-Boy で割り当てたアイテムを
+                                // 装備/使用する (S-MF-1、配線層が実処理)。
+                                let slot = match a {
+                                    crate::input::GameAction::Hotkey1 => 0,
+                                    crate::input::GameAction::Hotkey2 => 1,
+                                    crate::input::GameAction::Hotkey3 => 2,
+                                    crate::input::GameAction::Hotkey4 => 3,
+                                    crate::input::GameAction::Hotkey5 => 4,
+                                    crate::input::GameAction::Hotkey6 => 5,
+                                    crate::input::GameAction::Hotkey7 => 6,
+                                    _ => 7,
+                                };
+                                crate::pipboy_wiring::equip::activate_hotkey(
+                                    &mut state.game,
+                                    slot,
+                                );
                             }
                             crate::input::InputCommand::Game(crate::input::GameAction::PipBoy) => {
                                 // Tab: PlayMode の UI が開いていれば従来どおり
@@ -379,12 +496,41 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                             _ => {}
                         }
                     } else if key == KeyCode::Escape {
-                        platform.exit();
+                        // ESC: 探索中はポーズメニュー (PauseMenu) を
+                        // 開く。それ以外の文脈では従来どおり終了する。
+                        if matches!(state.mode, PlayMode::Exploring) {
+                            state.pause_menu.set_open(&mut state.game, true);
+                            println!("[PauseMenu] 開きました");
+                            state.window.request_redraw();
+                        } else {
+                            platform.exit();
+                        }
                     }
                 }
             }
             state.window.request_redraw();
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::world_activate_allowed;
+
+    /// 実機ブロッカーの回帰固定: CG01 ステージ 10 の状態
+    /// (Bink 終了、移動有効、chargen は立ったまま) で作動が
+    /// 通ること。chargen は判定の入力に存在しない。
+    #[test]
+    fn activate_allowed_in_cg01_stage10_state() {
+        assert!(world_activate_allowed(false, true));
+    }
+
+    /// Bink 再生中と移動無効時は従来どおり通さない。
+    #[test]
+    fn activate_blocked_by_bink_or_disabled_movement() {
+        assert!(!world_activate_allowed(true, true));
+        assert!(!world_activate_allowed(false, false));
+        assert!(!world_activate_allowed(true, false));
     }
 }

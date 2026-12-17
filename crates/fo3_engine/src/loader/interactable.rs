@@ -55,7 +55,12 @@ pub fn try_resolve_interactable(
             80.0,
             40.0,
         ))
-    } else if obj_info.record_type == fo3_esm::types::REC_ACTI {
+    } else if obj_info.record_type == fo3_esm::types::REC_ACTI
+        || obj_info.record_type == fo3_esm::types::REC_TACT
+    {
+        // TACT (会話アクティベーター) も作動対象。会話の開始は
+        // perform_interact 側が talking activator actor を見て
+        // 行う (インターコム等)。
         Some((
             InteractableKind::Activator {
                 form_id: refr.base_object.0,
@@ -68,7 +73,16 @@ pub fn try_resolve_interactable(
     };
 
     let (kind, height, radius) = kind_opt?;
-    let name = if !refr.edid.is_empty() {
+    // 表示名はベースフォームの FULL が正典 (原典の作動プロンプトは
+    // FULL を表示する。例: プレイペンゲートのベース DOOR
+    // `CG01PlayPenGateNew` の FULL は "Gate Door")。FULL が無い
+    // レコードだけ、従来どおり EDID (配置側 → ベース側) へ落とす。
+    // 旧実装は FULL を一切読まず、常に配置 EDID を表示名へ入れていた
+    // ため、実機で "[E] 開く - CG01PlaypenGateREF" と編集用 ID が
+    // そのまま表示されるバグだった。
+    let name = if !obj_info.full_name.is_empty() {
+        obj_info.full_name.clone()
+    } else if !refr.edid.is_empty() {
         refr.edid.clone()
     } else {
         obj_info.edid.clone()

@@ -45,7 +45,17 @@ pub fn tick_player_attack(
     dt: f32,
 ) {
     let dt = dt.max(0.0);
-    if game.player.player_actor.is_none() || game.vm.in_chargen || !game.vm.player_controls.fight {
+    // chargen 状態 (SetInCharGen) は攻撃を抑止しない: 原典で
+    // SetInCharGen 0 が現れるのは CG04 (QUST 0x00014E86)
+    // ステージ 200 の Result Script の 1 箇所だけで、CG02 の
+    // BB ガン区間 (ステージ 55〜70) では chargen が立ったまま
+    // 射撃するのが原典の設計。攻撃の可否は
+    // DisablePlayerControls の fight 区分だけが決める
+    // (CG00/CG01 ではスクリプトが fight を落とすため、この
+    // 条件だけでも幼児期の攻撃は成立しない)。旧条件
+    // (in_chargen) は殻側の E 作動ゲートと同じ発明で、実機
+    // CG02 の射撃を丸ごと止める同形のバグだった。
+    if game.player.player_actor.is_none() || !game.vm.player_controls.fight {
         cancel_action(game, seams);
         game.player.attack.prev_attack_down = input.attack_down;
         game.player.attack.prev_block_down = input.block_down;
