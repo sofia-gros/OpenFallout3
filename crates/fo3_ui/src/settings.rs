@@ -84,6 +84,36 @@ const STATIC_INT_DEFAULTS: &[(&str, i32)] = &[
     ("iLockLevelMaxHard", 75),
     ("iLockLevelMaxVeryHard", 100),
     ("iLockLevelMaxImpossible", 255),
+    // 鍵開けスイートスポット形状 (FUN_0065b860 が参照する 4 配列の
+    // 実体)。exe .rdata のポインタ表 0x00f6aeb8/0x00f6aecc/
+    // 0x00f6aee0/0x00f6aef4 が指す GameSetting スロットを、各設定の
+    // 初期化関数 (0x00cd5bc0〜0x00cd5e34、ctor 0x0043b7f0 へ名前と
+    // 値を push) から同定した実測値 (2026-12-17、exe 直接解析)。
+    // pair_a = (iSweetSpotLengthMin/Max{band})、
+    // pair_b = (iConcentricLengthMin/Max{band})。
+    // 全帯域で Min == Max のためスキル割合の補間は定数になる。
+    // Fallout3.esm に同名 GMST は存在しない (文字列全数調査済み)
+    // ため exe 既定値がそのまま実効値。
+    ("iSweetSpotLengthMinVeryEasy", 400),
+    ("iSweetSpotLengthMaxVeryEasy", 400),
+    ("iSweetSpotLengthMinEasy", 200),
+    ("iSweetSpotLengthMaxEasy", 200),
+    ("iSweetSpotLengthMinAverage", 100),
+    ("iSweetSpotLengthMaxAverage", 100),
+    ("iSweetSpotLengthMinHard", 50),
+    ("iSweetSpotLengthMaxHard", 50),
+    ("iSweetSpotLengthMinVeryHard", 25),
+    ("iSweetSpotLengthMaxVeryHard", 25),
+    ("iConcentricLengthMinVeryEasy", 200),
+    ("iConcentricLengthMaxVeryEasy", 200),
+    ("iConcentricLengthMinEasy", 200),
+    ("iConcentricLengthMaxEasy", 200),
+    ("iConcentricLengthMinAverage", 200),
+    ("iConcentricLengthMaxAverage", 200),
+    ("iConcentricLengthMinHard", 200),
+    ("iConcentricLengthMaxHard", 200),
+    ("iConcentricLengthMinVeryHard", 200),
+    ("iConcentricLengthMaxVeryHard", 200),
     // Fallout3.esm は 20 に上書きする
     ("iXPRewardPickLock", 10),
     ("iHackingMinWords", 5),

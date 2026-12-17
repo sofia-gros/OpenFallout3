@@ -198,6 +198,11 @@ impl RapierPhysicsWorld {
                 _ => {}
             }
         }
+        // SetEntityPosition で動かした剛体も、コライダー位置の
+        // 伝播なしではクエリへ反映されない (set_rigid_body_
+        // transform と同じ契約)。
+        self.rigid_body_set
+            .propagate_modified_body_positions_to_colliders(&mut self.collider_set);
         self.query_pipeline.update(&self.collider_set);
     }
 
@@ -539,6 +544,16 @@ impl RapierPhysicsWorld {
             );
             rb.set_position(nalgebra_pos, true);
         }
+        // Rapier 0.22 の契約: RigidBody::set_position は剛体自身の
+        // 位置と変更フラグだけを更新し、付属コライダーのワールド
+        // 位置は propagate_modified_body_positions_to_colliders
+        // (通常は PhysicsPipeline::step 内) で伝播する。本ポートは
+        // step を常時回さないため、ここで伝播しないと移動した
+        // 剛体 (開いたドア等) がクエリにもキャラクタ制御にも
+        // 旧位置のまま残る (SHELL-E2E / door_physics_follow_test
+        // で実測: 開いたゲートのレイ当たりが不変だった)。
+        self.rigid_body_set
+            .propagate_modified_body_positions_to_colliders(&mut self.collider_set);
         self.query_pipeline.update(&self.collider_set);
     }
 

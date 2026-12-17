@@ -129,6 +129,7 @@ fn make_mesh(
         model_uniform_buffer,
         texture_bind_group,
         is_transparent: false,
+        blend_funcs: None,
         alpha_sort: false,
         world_center: center,
         world_bound: bound,

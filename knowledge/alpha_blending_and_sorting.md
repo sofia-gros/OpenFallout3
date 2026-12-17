@@ -13,9 +13,18 @@
 `flags` (16ビット整数):
 - **bit 0 (0x0001)**: `Alpha Blend Enable`（アルファブレンド有効フラグ）
   - 1 の場合、半透明パス（`transparent_pipeline`）に分類され、深度書き込みが無効化 (`depth_write_enabled = false`) される。
-- **bit 1..4 (0x001E)**: `Src Blend Function`
-  - 0: One, 1: Zero, 2: SrcAlpha, 3: OneMinusSrcAlpha, 4: DstAlpha, 5: OneMinusDstAlpha, 6: DstColor, 7: OneMinusDstColor, 8: SrcAlphaSat
-- **bit 5..8 (0x01E0)**: `Dst Blend Function`
+- **bit 1..4 (0x001E)**: `Src Blend Function` (`AlphaFunction` 列挙)
+  - 0: One, 1: Zero, 2: SrcColor, 3: OneMinusSrcColor, 4: DstColor, 5: OneMinusDstColor, 6: SrcAlpha, 7: OneMinusSrcAlpha, 8: DstAlpha, 9: OneMinusDstAlpha, 10: SrcAlphaSaturate
+  - 正典: `references/nifxml/nif.xml` (`AlphaFunction`) と逆コンパイル
+    `gamebryo2.2/corelibs/nimain/nialphaproperty.cpp` の
+    `NiAlphaProperty::GetAlphaBlendFuncName` (0x00a5cb90) の名前
+    テーブルが一致する。
+  - 【訂正 2026-12-17】旧版の本表 (2: SrcAlpha, 6: DstColor 等) は
+    NifSkope の OpenGL 表示用係数表の流用で誤りだった。出荷データの
+    支配的組 (6,7) は正典では SrcAlpha / OneMinusSrcAlpha (標準
+    アルファブレンド) であり、(6,0) = SrcAlpha / One (加算)、
+    (1,2) = Zero / SrcColor (乗算) を意味する。
+- **bit 5..8 (0x01E0)**: `Dst Blend Function` (同上 `AlphaFunction`)
 - **bit 9 (0x0200)**: `Alpha Test Enable`（アルファテスト / カットアウト有効フラグ）
   - 1 の場合、フラグメントシェーダー内で閾値比較が行われ、条件を満たさないピクセルは `discard` される。
 - **bit 10..12 (0x1C00)**: `Test Function`
