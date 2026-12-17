@@ -133,6 +133,7 @@ impl GameState {
                 .map(|(q, s)| (*q, (*s).max(self.vm.get_stage(*q))))
                 .collect(),
             inventory: self.vm.inventory.clone(),
+            dead_counts: self.vm.dead_counts.clone(),
             is_female: self.vm.player_is_female,
             subject: subject.clone(),
             target_subject: subject,

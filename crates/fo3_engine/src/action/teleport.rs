@@ -123,7 +123,19 @@ pub fn process_teleport_requests(
                     // CG01DadREF.moveto は実体化同期より先に消化され、
                     // Dad はレコード位置に残った)。実体化が構築位置
                     // として消費できるよう保留する。
-                    game.ai.pending_moveto.insert(fid, (pos, rot));
+                    // 移動先セルも記録する: セル跨ぎの MoveTo
+                    // (F-25、実測: CG04 ステージ 142 の
+                    // CG04AmataREF.moveto は Vault101b 所属の
+                    // アクターを Vault101a のマーカーへ移す) では、
+                    // 実体化は移動先セルがロードされた時点で行う。
+                    let dest_cell = game
+                        .markers_by_cell
+                        .iter()
+                        .find(|(_, names)| names.iter().any(|n| n == &marker))
+                        .map(|(cell, _)| *cell)
+                        .or_else(|| game.current_cell.as_ref().map(|c| c.form_id.0))
+                        .unwrap_or(0);
+                    game.ai.pending_moveto.insert(fid, (pos, rot, dest_cell));
                     println!(
                         "[MoveTo] アクター 0x{:08X} は未実体化のためマーカー \"{}\" への配置を保留",
                         fid.0, marker

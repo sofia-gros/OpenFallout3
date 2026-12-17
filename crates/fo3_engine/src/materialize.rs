@@ -150,6 +150,38 @@ impl GameState {
             self.materialize_actor(scene, device, queue, context, nif_cache, build);
         }
 
+        // 1.5 セル跨ぎ MoveTo の実体化 (F-25): 移動先セルが
+        //    ロード済みで、保留中の移動がある常駐アクターを
+        //    移動先へ構築する。原典では MoveTo は参照の所属
+        //    セル自体を移すため、移動先セルにその配置が
+        //    無くてもアクターは現れる (実測: CG04 ステージ
+        //    142 の CG04AmataREF.moveto は Vault101a に
+        //    Amata の配置が無いのに彼女を入口へ立たせる)。
+        //    構築データは常駐配置の正本
+        //    (persistent_refr_map) から合成する。
+        let relocations: Vec<(FormId, u32)> = self
+            .ai
+            .pending_moveto
+            .iter()
+            .filter(|(_, (_, _, cell))| self.refrs_by_cell.contains_key(cell))
+            .map(|(fid, (_, _, cell))| (*fid, *cell))
+            .collect();
+        for (fid, cell) in relocations {
+            if scene.actors().iter().any(|a| a.form_id == fid.0)
+                || self.vm.disabled_objects.contains(&fid)
+            {
+                continue;
+            }
+            if let Some(rec) = self.master_context.persistent_refr_map.get(&fid) {
+                let build = DisabledRefrBuild {
+                    cell_id: cell,
+                    refr: rec.clone(),
+                    model_path: String::new(),
+                };
+                self.materialize_actor(scene, device, queue, context, nif_cache, &build);
+            }
+        }
+
         // 2. 非実体化 / 再実体化: シーン内アクターの可視と登録を
         //    無効集合へ一致させる。プレイヤーアクターはセルに
         //    所属しない (cell_id = None) ため対象外。
@@ -226,7 +258,7 @@ impl GameState {
         // 構築位置はレコード位置ではなく保留された配置が正
         // (action::teleport の保留側参照)。
         let (pos, rot) = match self.ai.pending_moveto.remove(&refr.form_id) {
-            Some((p, r)) => {
+            Some((p, r, _)) => {
                 println!(
                     "[Materialize] アクター 0x{:08X} の保留 MoveTo を構築位置へ適用 (pos={:?})",
                     refr.form_id.0, p

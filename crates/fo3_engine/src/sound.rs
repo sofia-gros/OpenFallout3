@@ -171,7 +171,20 @@ impl SoundEngine {
             (info.response_text.clone(), 1u8)
         } else {
             let r = &info.responses[idx];
-            (r.text.clone(), r.data.response_number)
+            // TRDT の応答番号 0 は「未指定」で、実ファイルは 1 始まり
+            // の位置番号で引く (実測: 全 ESM で先頭応答番号 0 の INFO
+            // 1,979 件のうちサンプル 400 件で `_1.ogg` が 265 件に
+            // 存在し `_0.ogg` は 0 件。番号 2 の場合は `_2.ogg` のみ
+            // 存在し、非ゼロの TRDT 番号が正であることも実測済み。
+            // 0 のまま引くと音声が見つからず、推定時間 (実音声の
+            // 約 3 倍) で字幕が居座り、時間窓のある会話連鎖
+            // (CG01 ステージ 16 の Dad の台詞等) が止まる)。
+            let n = if r.data.response_number == 0 {
+                (idx + 1) as u8
+            } else {
+                r.data.response_number
+            };
+            (r.text.clone(), n)
         };
 
         // 実機音声ファイルの探索 (接尾辞: _{form_id:08x}_{n}.ogg または .wav)
@@ -338,8 +351,12 @@ impl SoundEngine {
         }
 
         // 4. Say キューの消費 (実機 `DIAL` & `INFO` レコード連動)
+        // 聞き手 (SayTo の相手) は say_listeners に同じ順序で
+        // 対になっており、同時 drain で対応を保つ。
         let say_requests: Vec<(Option<FormId>, String)> = vm.say_queue.drain(..).collect();
-        for (speaker_id, topic_name) in say_requests {
+        let say_listeners: Vec<Option<FormId>> = vm.say_listeners.drain(..).collect();
+        for (idx, (speaker_id, topic_name)) in say_requests.into_iter().enumerate() {
+            let listener_id = say_listeners.get(idx).copied().flatten();
             let topic_upper = topic_name.to_ascii_uppercase();
             let (dial, infos) = match master.topic_map.get(&topic_upper).or_else(|| {
                 // SCDA 経路の Say / SayTo はトピックをフォーム参照そのもの
@@ -399,18 +416,38 @@ impl SoundEngine {
                 })
                 .unwrap_or_default();
 
+            // 聞き手 subject: SayTo の相手が居ればその actor、
+            // 無ければプレイヤー (Say の既定の聞き手)。
+            // run_on=Target の条件 (GetIsID 等) はこの subject
+            // に対して評価される。
+            let target_subject = listener_id
+                .map(|lid| {
+                    let base = vm.refr_base_map.get(&lid).copied().unwrap_or(lid);
+                    let mut s = crate::actor_state::subject_for_base(master, base);
+                    s.ref_id = Some(lid);
+                    s
+                })
+                .unwrap_or_else(|| {
+                    let mut s =
+                        crate::actor_state::subject_for_base(master, FormId(0x00000014));
+                    s.ref_id = Some(FormId(0x00000014));
+                    s
+                });
+
             let cond_ctx = ConditionContext {
                 speaker: speaker_id,
-                target: Some(FormId(0x00000014)), // Player
+                target: listener_id.or(Some(FormId(0x00000014))),
                 speaker_pos: glam::Vec3::ZERO,
                 player_pos: glam::Vec3::ZERO,
                 quest_stages: vm.quest_stages.clone(),
+                dead_counts: vm.dead_counts.clone(),
                 quest_stage_history: vm.quest_manager.get_stage_history_u32(),
                 inventory: vm.inventory.clone(),
                 is_female: vm.player_is_female,
                 speaker_voice_type,
                 script_vars: Default::default(),
                 subject: speaker_subject,
+                target_subject,
                 ..Default::default()
             };
 

@@ -44,7 +44,10 @@ use fo3_vfs::VfsManager;
 use glam::Vec3;
 
 use fo3_engine::action::InteractRequest;
-use fo3_engine::interact::{InteractableKind, InteractableObject};
+use fo3_engine::interact::{
+    find_focused_by_raycast, find_focused_interactable, InteractableKind, InteractableObject,
+    F_ACTIVATE_PICK_LENGTH,
+};
 use fo3_engine::player::{camera_node_pose, PlayerActor};
 use fo3_engine::sound::{SharedPlayback, SoundEngine, SoundOutput};
 use fo3_engine::types::GameTarget;
@@ -623,6 +626,7 @@ impl Rig {
         for tp in &player_teleports {
             self.game.apply_player_teleport(tp);
         }
+        fo3_engine::action::process_activation_requests(&mut self.game, &mut self.scene);
         fo3_engine::action::process_package_requests(
             &mut self.game,
             &mut self.scene,
@@ -686,6 +690,33 @@ impl Rig {
                     obj.position = actor.world_transform.translation;
                 }
             }
+        }
+        // 本番 GameState::update のフォーカス判定 (視線レイ
+        // キャスト + 幾何フォールバック) と同じ手順 (F-21)。
+        // これを欠くと focused_interactable が activate() の
+        // 手動設定のまま陳腐化し、近接攻撃が会話相手など
+        // 無関係なアクターを殴り続ける (run69 実測: CG04 の
+        // ローチ戦で Butch がフォーカス残留のまま死亡)。
+        {
+            let eye = self.game.player.player_camera.current_eye;
+            let forward = self.game.player.player_camera.forward_vector();
+            let ray_hit = self.game.player.physics().cast_ray_interaction(
+                eye,
+                forward,
+                F_ACTIVATE_PICK_LENGTH,
+            );
+            let mut new_focus =
+                find_focused_by_raycast(ray_hit, &self.game.interactables).cloned();
+            if new_focus.is_none() && ray_hit.is_none() {
+                new_focus = find_focused_interactable(
+                    eye,
+                    forward,
+                    &self.game.interactables,
+                    F_ACTIVATE_PICK_LENGTH,
+                )
+                .cloned();
+            }
+            self.game.focused_interactable = new_focus;
         }
         // 本番 update と同じく chargen メニューのイベントを消化する
         // (ssbmp による SPECIAL 本の開始はここで開く)。
@@ -813,7 +844,7 @@ impl Rig {
                         .ai
                         .pending_moveto
                         .remove(&fid)
-                        .map(|(p, _)| p)
+                        .map(|(p, _, _)| p)
                         .unwrap_or_else(|| Vec3::from(r.position));
                     let name = self
                         .game
@@ -849,6 +880,71 @@ impl Rig {
                 }
             } else if !desired && in_interactables {
                 self.game.interactables.retain(|o| o.form_id != fid.0);
+            }
+        }
+
+        // セル跨ぎ MoveTo の実体化 (F-25、本番
+        // sync_refr_materialization の 1.5 節と同じ規則):
+        // 移動先が現在セルで保留中の常駐アクターを、常駐
+        // 配置の正本から現在セルへ構築する。
+        let cell_id = self
+            .game
+            .current_cell
+            .as_ref()
+            .map(|c| c.form_id.0)
+            .unwrap_or(0);
+        let relocated: Vec<FormId> = self
+            .game
+            .ai
+            .pending_moveto
+            .iter()
+            .filter(|(_, (_, _, c))| *c == cell_id)
+            .map(|(fid, _)| *fid)
+            .collect();
+        for fid in relocated {
+            if self.scene.actors.iter().any(|a| a.form_id == fid.0) {
+                continue;
+            }
+            if self.game.vm.effective_disabled(fid) {
+                continue;
+            }
+            let Some(rec) = self
+                .game
+                .master_context
+                .persistent_refr_map
+                .get(&fid)
+                .cloned()
+            else {
+                continue;
+            };
+            let pos = self
+                .game
+                .ai
+                .pending_moveto
+                .remove(&fid)
+                .map(|(p, _, _)| p)
+                .unwrap_or_else(|| Vec3::from(rec.position));
+            let name = self
+                .game
+                .master_context
+                .npc_map
+                .get(&rec.base_object)
+                .and_then(|n| n.full_name.clone())
+                .unwrap_or_else(|| rec.edid.clone());
+            self.scene
+                .actors
+                .push(dummy_actor(&self.skeleton, &rec, name, pos));
+            if !self.game.ai.actors.contains_key(&fid) {
+                self.game
+                    .ai
+                    .register_actor(fid, rec.base_object, &self.game.master_context);
+            }
+            if !self.game.interactables.iter().any(|o| o.form_id == fid.0) {
+                if let Some(obj) =
+                    build_interactable(&self.game.master_context, &rec, cell_id)
+                {
+                    self.game.interactables.push(obj);
+                }
             }
         }
     }
@@ -1211,6 +1307,19 @@ impl Rig {
         let Some(tp) = self.actor_pos(target) else {
             return false;
         };
+        // 実プレイの視点操作相当: 近接攻撃は本番のフォーカス
+        // 判定 (クロスヘア) が対象を決めるため、カメラの保持角
+        // (yaw/pitch) を対象へ向ける。move_player は yaw しか
+        // 設定せず、地面の低い対象 (ラッドローチ等) は水平
+        // 視線では画角に入らない (F-21)。
+        {
+            let cam_eye = self.game.player.player_camera.current_eye;
+            let d = (tp + Vec3::new(0.0, 0.0, 10.0)) - cam_eye;
+            if d.length_squared() > 0.0 {
+                self.game.player.player_camera.yaw = d.y.atan2(d.x);
+                self.game.player.player_camera.pitch = (d.z / d.length()).asin();
+            }
+        }
         let eye = self.player_pos() + Vec3::new(0.0, 0.0, 55.0);
         let aim = (tp + Vec3::new(0.0, 0.0, 25.0) - eye).normalize();
         fo3_engine::action::perform_player_attack(&mut self.game, eye, aim, false);
@@ -2716,48 +2825,23 @@ fn vault_escape_drive() {
         rig.stage(CG04)
     );
 
-    // 原子炉レベルへドア遷移し、3 つのスイッチを有効化する
-    // (1 つ目で 110、powerCount 3 で 120)。
-    let door_to_reactor = rig
-        .refs
-        .door_between("Vault101b", "Vault101Reactor")
-        .expect("原子炉へ繋がるドア");
-    let req = rig.activate(door_to_reactor);
-    let InteractRequest::DoorTransition(tp) = req else {
-        panic!("原子炉のドアが遷移を返すこと: {}", req_kind(&req));
-    };
-    let tp = tp.clone();
-    rig.transition(&tp);
-    for (i, sw) in [
-        FormId(0x0002_987C),
-        FormId(0x0006_60C0),
-        FormId(0x0006_60C1),
-    ]
-    .iter()
-    .enumerate()
-    {
-        let _ = rig.activate(*sw);
-        rig.frames(30);
-        println!(
-            "[drive] CG04 スイッチ {} 後 stage={} powerCount={}",
-            i + 1,
-            rig.stage(CG04),
-            rig.qvar(CG04, "powerCount")
-        );
-    }
-    let s120 = rig.run_until(6000, |r| r.stage(CG04) >= 120);
-    assert!(
-        s120,
-        "スイッチ 3 つでステージ 120 へ進むこと (stage={}, powerCount={})",
-        rig.stage(CG04),
-        rig.qvar(CG04, "powerCount")
-    );
-
+    // [原典センサス C-7/C-8 で確定] 原子炉レベル (Vault101
+    // Reactor) への寄り道は出荷データでは到達不能であり、
+    // 本章には含めない。根拠: (1) Vault101Reactor セルには
+    // XTEL 付きドアが 1 つも無く (セル内外とも)、封印された
+    // セルである (MS16 版は Trouble on the Homefront 用)。
+    // (2) CG04Script の原子炉入室チェック (ステージ 80/100)
+    // は全文コメントアウトされ、ステージ 80/100 の設定者は
+    // 出荷データのどこにも存在しない。(3) ステージ 110 の
+    // 結果スクリプトが参照する "Vault101dDoorToE" は実在
+    // しない。スイッチ (CG04ReactorSwitch) のステージ
+    // 110/120 設定は残存するが、到達手段が無いため原典でも
+    // 発火しない。脱出経路は監督官オフィスから入口レベル
+    // (Vault101a) へ直接向かうのが原典の形。
     // 入口レベル (Vault101a) へドア遷移する。
     let door_to_a = rig
         .refs
-        .door_between("Vault101Reactor", "Vault101a")
-        .or_else(|| rig.refs.door_between("Vault101b", "Vault101a"))
+        .door_between("Vault101b", "Vault101a")
         .expect("入口へ繋がるドア");
     let req = rig.activate(door_to_a);
     let InteractRequest::DoorTransition(tp) = req else {
@@ -2766,13 +2850,18 @@ fn vault_escape_drive() {
     let tp = tp.clone();
     rig.transition(&tp);
 
-    // 制御ポッド: Amata の有効化 (アクション参照 = Amata、
-    // mode 0→1) の後にプレイヤーが有効化するとステージ 140、
+    // 制御ポッド: プレイヤーが直接有効化するとステージ 140、
     // タイマーで 141 → 142、ポッドの GameMode がギアドアを
     // 開け CG04Script のゲートが 144 を立てる。
+    // [原典センサス C-9 で確定] ポッドスクリプトの SCTX に
+    // 見える `elseif (mode == 1)` は行頭の `;` でコメント
+    // アウトされており、出荷 SCDA バイトコードに ELSEIF
+    // (0x18) は存在しない。実際の構造は「プレイヤー有効化
+    // かつ mode == 0 → setstage 140 / mode = 2」で、
+    // 非プレイヤー有効化の分岐 (mode 0→1) を先に踏むと
+    // プレイヤー側が無反応になるのが原典の実挙動。
+    // Amata の事前有効化は章側の誤った前提だった (run75)。
     let pod = FormId(0x0002_987D);
-    rig.fire_block(pod, block_type::ON_ACTIVATE, amata4);
-    rig.frames(30);
     let _ = rig.activate(pod);
     let s140 = rig.run_until(6000, |r| r.stage(CG04) >= 140);
     assert!(
@@ -2783,6 +2872,17 @@ fn vault_escape_drive() {
     let s144 = rig.run_until(9000, |r| r.stage(CG04) >= 144);
     println!("[drive] CG04 stage144 到達={} (stage={})", s144, rig.stage(CG04));
     // Amata のセリフ (INFO end) → 145 (ドア解錠)。
+    // ステージ 142 の結果 (Amata の moveto) は遅延実行
+    // キュー経由で数フレーム遅れて届くため、彼女が移動先
+    // (入口レベル) へ実体化するのを待ってから近づく
+    // (実プレイではプレイヤーが彼女の到着を待つ時間に
+    // 相当。run81 では到着前に会話を試みて空振りした)。
+    let amata_arrived = rig.run_until(6000, |r| r.actor_pos(amata4).is_some());
+    assert!(
+        amata_arrived,
+        "Amata が入口レベルへ実体化すること (stage={})",
+        rig.stage(CG04)
+    );
     if let Some(ap) = rig.actor_pos(amata4) {
         rig.move_player(ap + Vec3::new(30.0, 0.0, 0.0), Some(ap));
     }

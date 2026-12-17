@@ -15,15 +15,15 @@ use fo3_script::ScriptVm;
 
 use crate::chargen_points::{SpecialDistribution, TagSelection};
 
-/// 人種の表示名一覧 (RaceSex 画面の選択肢)。
-pub const RACES: &[&str] = &["Caucasian", "African American", "Asian", "Hispanic"];
-/// 人種の EDID 一覧 (RACES と同順)。確定時はこの EDID で実レコードへ
-/// 解決して FormID を得る (データ駆動)。実測 (Fallout3.esm):
-/// Caucasian 0x00000019 / AfricanAmerican 0x0000424A /
-/// Asian 0x000038E6 / Hispanic 0x000038E5。
-pub const RACE_EDIDS: &[&str] = &["Caucasian", "AfricanAmerican", "Asian", "Hispanic"];
-/// 髪型の表示名一覧 (RaceSex 画面の選択肢)。
-pub const HAIRS: &[&str] = &["Default", "Wasteland", "Clean Cut", "Rough", "Ponytail"];
+pub mod race_sex;
+pub mod race_sex_adjust;
+pub mod race_sex_ops;
+pub mod race_sex_state;
+pub mod race_sex_tables;
+pub mod race_sex_wiring;
+
+pub use race_sex::{HAIRS, RACES, RACE_EDIDS};
+pub use race_sex_state::{RaceSexState, RsmActivate, RsmFocus, RsmItem, RsmItemKind};
 
 /// キャラクター作成メニューの状態
 #[derive(Clone, Debug, PartialEq)]
@@ -49,12 +49,43 @@ pub enum ChargenMode {
     CharGenTags(TagSelection),
 }
 
+/// マウスクリックの対象領域 1 件 (キャラメイク系メニューの
+/// タイル作動用)。提示器が描画のたびに画面矩形と意味動作を
+/// 登録し、殻のマウス経路が消費する。提示器が登録しない
+/// 間はクリックは無効 (キーボード経路のみ)。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ChargenClickAction {
+    /// その行へカーソルを移す。
+    Focus(usize),
+    /// その行へカーソルを移して値を増減する (dir < 0: 左、
+    /// dir > 0: 右)。スライダー / 矢印ボタン用。
+    Adjust(usize, i32),
+    /// その行へカーソルを移して決定する ([DONE] 行や
+    /// タグ行のトグル用)。
+    Activate(usize),
+}
+
+/// クリック領域 (画面ピクセル矩形 + 動作)。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChargenClickZone {
+    /// [左, 上, 幅, 高さ]。
+    pub rect: [f32; 4],
+    pub action: ChargenClickAction,
+}
+
 pub struct ChargenMenu {
     pub mode: ChargenMode,
     pub selected_button: usize,
     /// 確定済みプレイヤー名 (名前入力で Enter 確定した時点で保持する)。
     /// セーブヘッダのプレイヤー名の供給元。未確定の間は空文字列。
     pub player_name: String,
+    /// 提示器が登録したマウスクリック領域 (描画ごとに差し替え)。
+    pub click_zones: Vec<ChargenClickZone>,
+    /// RaceSexMenu の完全な状態 (全リスト・全スライダー)。
+    /// `ChargenMode::RaceSex` の各フィールドは本状態からの
+    /// 同期投影 (従来提示・テスト互換)。セッション開始
+    /// (begin_session) 前は従来の簡略操作が使われる。
+    pub racesex: RaceSexState,
 }
 
 impl Default for ChargenMenu {
@@ -63,6 +94,8 @@ impl Default for ChargenMenu {
             mode: ChargenMode::None,
             selected_button: 0,
             player_name: String::new(),
+            click_zones: Vec::new(),
+            racesex: RaceSexState::default(),
         }
     }
 }
@@ -105,9 +138,12 @@ impl ChargenMenu {
                     self.mode = ChargenMode::RaceSex {
                         cursor: 0,
                         is_female: vm.player_is_female,
-                        race_index: race_index_of(vm),
+                        race_index: race_sex::race_index_of(vm),
                         hair_index: 0,
                     };
+                    // 完全な状態のセッションは提示側が実データで
+                    // 開始する (begin_session)。開始前は従来操作。
+                    self.racesex.session_started = false;
                     println!("[ChargenMenu] キャラメイク画面 (RaceSexMenu) 開始");
                 }
                 // SSBMP (idx 494) / ShowSpecialBookMenu: SPECIAL
@@ -213,13 +249,14 @@ impl ChargenMenu {
     /// (SPECIAL ブックの previous_page / index_up 相当)、タグ
     /// ページでは行送り。
     pub fn cursor_up(&mut self) {
+        if self.racesex_active() {
+            self.racesex.move_focus(-1);
+            self.sync_racesex_projection();
+            return;
+        }
         match &mut self.mode {
             ChargenMode::RaceSex { cursor, .. } => {
-                if *cursor > 0 {
-                    *cursor -= 1;
-                } else {
-                    *cursor = 3;
-                }
+                *cursor = (*cursor + 3) % 4;
             }
             ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
                 dist.select_prev();
@@ -231,13 +268,14 @@ impl ChargenMenu {
 
     /// カーソルを下へ移動する (S キーまたは下矢印)。
     pub fn cursor_down(&mut self) {
+        if self.racesex_active() {
+            self.racesex.move_focus(1);
+            self.sync_racesex_projection();
+            return;
+        }
         match &mut self.mode {
             ChargenMode::RaceSex { cursor, .. } => {
-                if *cursor < 3 {
-                    *cursor += 1;
-                } else {
-                    *cursor = 0;
-                }
+                *cursor = (*cursor + 1) % 4;
             }
             ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
                 dist.select_next();
@@ -251,6 +289,11 @@ impl ChargenMenu {
     /// 配分モードでは選択項目の減少 (SPECIAL ブックの
     /// decrease_value 相当)。
     pub fn value_left(&mut self) {
+        if self.racesex_active() {
+            self.racesex.adjust(-1);
+            self.sync_racesex_projection();
+            return;
+        }
         match &mut self.mode {
             ChargenMode::RaceSex {
                 cursor,
@@ -259,20 +302,8 @@ impl ChargenMenu {
                 hair_index,
             } => match *cursor {
                 0 => *is_female = !*is_female,
-                1 => {
-                    if *race_index > 0 {
-                        *race_index -= 1;
-                    } else {
-                        *race_index = RACES.len() - 1;
-                    }
-                }
-                2 => {
-                    if *hair_index > 0 {
-                        *hair_index -= 1;
-                    } else {
-                        *hair_index = HAIRS.len() - 1;
-                    }
-                }
+                1 => *race_index = (*race_index + RACES.len() - 1) % RACES.len(),
+                2 => *hair_index = (*hair_index + HAIRS.len() - 1) % HAIRS.len(),
                 _ => {}
             },
             ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
@@ -285,6 +316,11 @@ impl ChargenMenu {
     /// カーソル項目の値を右方向へ変更する (D キーまたは右矢印)。
     /// 配分モードでは選択項目の増加 (increase_value 相当)。
     pub fn value_right(&mut self) {
+        if self.racesex_active() {
+            self.racesex.adjust(1);
+            self.sync_racesex_projection();
+            return;
+        }
         match &mut self.mode {
             ChargenMode::RaceSex {
                 cursor,
@@ -293,18 +329,63 @@ impl ChargenMenu {
                 hair_index,
             } => match *cursor {
                 0 => *is_female = !*is_female,
-                1 => {
-                    *race_index = (*race_index + 1) % RACES.len();
-                }
-                2 => {
-                    *hair_index = (*hair_index + 1) % HAIRS.len();
-                }
+                1 => *race_index = (*race_index + 1) % RACES.len(),
+                2 => *hair_index = (*hair_index + 1) % HAIRS.len(),
                 _ => {}
             },
             ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
                 dist.increase();
             }
             _ => {}
+        }
+    }
+
+    /// カーソルを指定行へ直接移す (マウスのホバー / クリック用)。
+    /// モードごとに行の意味が違うため、範囲はモード側で丸める。
+    pub fn focus_row(&mut self, row: usize) {
+        if self.racesex_active() {
+            self.racesex.focus_item(row);
+            self.sync_racesex_projection();
+            return;
+        }
+        match &mut self.mode {
+            ChargenMode::RaceSex { cursor, .. } => {
+                *cursor = row.min(3);
+            }
+            ChargenMode::SpecialBook(dist) | ChargenMode::CharGenSpecial(dist) => {
+                dist.selected = row.min(6);
+            }
+            ChargenMode::CharGenTags(tag) => {
+                tag.cursor = row.min(tag.skills.len());
+            }
+            _ => {}
+        }
+    }
+
+    /// 点 (x, y) に重なるクリック領域。無ければ None。
+    pub fn zone_at(&self, x: f32, y: f32) -> Option<ChargenClickZone> {
+        self.click_zones.iter().copied().find(|z| {
+            let r = z.rect;
+            x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]
+        })
+    }
+
+    /// クリック領域の動作を実行する (殻のマウス経路から)。
+    pub fn apply_click(&mut self, zone: ChargenClickZone, vm: &mut ScriptVm) {
+        match zone.action {
+            ChargenClickAction::Focus(row) => self.focus_row(row),
+            ChargenClickAction::Adjust(row, dir) => {
+                self.focus_row(row);
+                if dir < 0 {
+                    self.value_left();
+                } else if dir > 0 {
+                    self.value_right();
+                }
+            }
+            ChargenClickAction::Activate(row) => {
+                self.focus_row(row);
+                self.activate(vm);
+            }
         }
     }
 
@@ -317,6 +398,13 @@ impl ChargenMenu {
     /// - タグページ: スキル行では指定を反転し、[DONE] 行では
     ///   指定数が満たされたときだけ書いて閉じる。
     pub fn activate(&mut self, vm: &mut ScriptVm) {
+        if self.racesex_active() {
+            match self.racesex.activate() {
+                RsmActivate::Stay => self.sync_racesex_projection(),
+                RsmActivate::Commit => self.commit_racesex(vm),
+            }
+            return;
+        }
         match &self.mode {
             ChargenMode::RaceSex { cursor, .. } if *cursor != 3 => {
                 // 項目送り
@@ -380,20 +468,4 @@ impl ChargenMenu {
             _ => {}
         }
     }
-}
-
-/// プレイヤーの現在種族に対応する RACES のインデックスを引く。
-/// 種族 FormID は VM の EDID 解決表で RACE_EDIDS から引く
-/// (データ駆動: マスターの実レコードが正本)。未初期化・未解決の
-/// 場合は先頭 (Caucasian = プレイヤーベース NPC の実測種族)。
-fn race_index_of(vm: &ScriptVm) -> usize {
-    if vm.player_race == fo3_esm::FormId(0) {
-        return 0;
-    }
-    for (i, edid) in RACE_EDIDS.iter().enumerate() {
-        if matches!(vm.resolve_form_id(edid), Ok(r) if r == vm.player_race) {
-            return i;
-        }
-    }
-    0
 }

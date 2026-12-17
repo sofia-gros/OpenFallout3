@@ -78,6 +78,9 @@ pub struct PlayerActor {
     pub effective_race: Option<fo3_esm::FormId>,
     /// 現在の三人称モデルを構成するパーツ NIF パス一覧 (組立時に記録)。
     pub model_part_paths: Vec<String>,
+    /// 現在の一人称モデルを構成するパーツ NIF パス一覧 (組立時に記録)。
+    /// 遷移時の組み立て直しが形態別の一人称解決を保持するために使う。
+    pub model_first_person_part_paths: Vec<String>,
     /// 現在のメッシュ組み立てに反映済みの装備武器 (スナップショット)。
     /// 現在の装備状態と食い違えば `item_use` がモデルを再構築する。
     pub built_equipment_weapon: Option<fo3_esm::FormId>,
@@ -121,6 +124,7 @@ impl PlayerActor {
             base_race: None,
             effective_race: None,
             model_part_paths: Vec::new(),
+            model_first_person_part_paths: Vec::new(),
             built_equipment_weapon: None,
             built_equipment_armor: Vec::new(),
         }

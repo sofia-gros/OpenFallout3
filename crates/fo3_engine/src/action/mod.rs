@@ -22,9 +22,11 @@ mod package;
 mod playgroup;
 mod teleport;
 
-pub use attack::{perform_attack, perform_player_attack};
-pub use interact::{perform_interact, InteractRequest};
+pub use attack::{perform_attack, perform_player_attack, perform_player_attack_with_weapon};
+pub use interact::{perform_interact, process_activation_requests, InteractRequest};
+pub(crate) use interact::build_npc_dialog_state;
 pub use package::{apply_active_package_idles, process_package_requests};
+pub(crate) use package::load_first_clip;
 pub use playgroup::process_playgroup_requests;
 pub use teleport::{
     process_teleport_requests, resolve_teleport_destination, PlayerTeleport, PLAYER_REF_ID,

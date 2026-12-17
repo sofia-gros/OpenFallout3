@@ -103,6 +103,13 @@ pub struct DialogState {
     /// 1 回だけ実行される。S-PD-1 の begin/end 分離に伴い新設)。
     /// (スクリプトソース, 対象 INFO の FormID)
     pending_end_script: Option<(String, Option<FormId>)>,
+    /// 挨拶 INFO の開始時スクリプト (会話開始時に 1 回だけ実行される)。
+    /// 原典では挨拶も通常の応答と同じく INFO の result script を
+    /// begin/end で実行する (例: CG04Amata の挨拶 INFO 0x0002574D の
+    /// begin が `setstage CG04 4` を担う)。従来は挨拶のテキストだけが
+    /// 使われスクリプトが黙って落ちていた。
+    /// (スクリプトソース, 対象 INFO の FormID)
+    greeting_begin_script: Option<(String, Option<FormId>)>,
     /// チャレンジロール用の軽量 RNG 状態 (xorshift64)
     rng_state: u64,
 }
@@ -139,8 +146,23 @@ impl DialogState {
             speaker: None,
             menu_runtime: None,
             pending_end_script: None,
+            greeting_begin_script: None,
             rng_state: seed | 1,
         }
+    }
+
+    /// 挨拶 INFO の begin / end スクリプトを登録する (構築側が
+    /// 選択した挨拶 INFO から供給する)。begin は最初の前進時に
+    /// 1 回だけ、end は挨拶の表示終了時に pending_end_script として
+    /// 実行される (応答 INFO と同じ begin → end の順序)。
+    pub fn set_greeting_scripts(
+        &mut self,
+        begin: Option<String>,
+        end: Option<String>,
+        info_id: Option<FormId>,
+    ) {
+        self.greeting_begin_script = begin.map(|s| (s, info_id));
+        self.pending_end_script = end.map(|s| (s, info_id));
     }
 
     /// 0.0 〜 100.0 のチャレンジロール値を生成する (xorshift64)。
@@ -200,6 +222,12 @@ impl DialogState {
     pub fn advance_with_vm(&mut self, vm: &mut ScriptVm) -> bool {
         match self.phase {
             DialogPhase::ShowingSpeech => {
+                // 挨拶の開始時スクリプト: 会話の最初の前進で 1 回だけ
+                // 実行する (原典では挨拶の開始時点で実行される。
+                // end より先に実行される順序を保つ)。
+                if let Some((script, info_id)) = self.greeting_begin_script.take() {
+                    let _ = vm.execute_result_script(&script, info_id);
+                }
                 // 応答の表示終了: 終了時スクリプト (end ブロックのみ) を
                 // 1 回だけ実行する (S-PD-1)。
                 if let Some((script, info_id)) = self.pending_end_script.take() {

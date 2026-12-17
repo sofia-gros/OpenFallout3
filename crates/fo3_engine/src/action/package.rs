@@ -218,6 +218,7 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn Renderer
                         speaker_pos: glam::Vec3::ZERO,
                         player_pos: glam::Vec3::ZERO,
                         quest_stages: game.vm.quest_stages.clone(),
+                        dead_counts: game.vm.dead_counts.clone(),
                         quest_stage_history: std::collections::HashMap::new(),
                         inventory: game.vm.inventory.clone(),
                         is_female: game.vm.player_is_female,

@@ -129,7 +129,10 @@ pub struct AiManager {
     /// アクター (実測: CG01 ステージ 0 の CG01DadREF) は消化時点で
     /// 体が無く、要求が無言で消えていた。消化側がここへ保留し、
     /// 実体化 (`materialize_actor`) が構築位置として消費する。
-    pub pending_moveto: HashMap<FormId, (glam::Vec3, glam::Vec3)>,
+    /// 保留値は (位置, 回転, 移動先セル)。セル跨ぎの MoveTo
+    /// (F-25) では移動先セルがアクターの所属セルと異なる
+    /// ため、実体化側はこのセルを対象に判定する。
+    pub pending_moveto: HashMap<FormId, (glam::Vec3, glam::Vec3, u32)>,
     /// ロード済みセルの全配置 (REFR) の静的位置 (配置 FormID -> 位置)。
     ///
     /// パッケージの移動目標はマーカー等の配置参照が普通であり
@@ -416,7 +419,10 @@ impl AiManager {
                 // ものへ差し替える。
                 if let Ok(program) = fo3_script::scda::decode(&script.bytecode) {
                     let ctx = fo3_script::scda::ScriptContext {
-                        refs: script.ref_objects.clone(),
+                        refs: fo3_script::scda::ref_entries(
+                            &script.ref_objects,
+                            &script.ref_vars,
+                        ),
                         self_ref: Some(state.form_id),
                         action_ref: None,
                     };
@@ -501,6 +507,7 @@ impl AiManager {
                     .map(|(q, s)| (*q, (*s).max(vm.get_stage(*q))))
                     .collect(),
                 quest_stage_history: std::collections::HashMap::new(),
+                dead_counts: vm.dead_counts.clone(),
                 inventory: vm.inventory.clone(),
                 is_female: vm.player_is_female,
                 speaker_voice_type: None,

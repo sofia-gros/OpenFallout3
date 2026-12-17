@@ -246,6 +246,7 @@ impl RadioManager {
             speaker_pos: glam::Vec3::ZERO,
             player_pos: glam::Vec3::ZERO,
             quest_stages: vm.quest_stages.clone(),
+            dead_counts: vm.dead_counts.clone(),
             quest_stage_history: vm.quest_manager.get_stage_history_u32(),
             inventory: vm.inventory.clone(),
             is_female: vm.player_is_female,

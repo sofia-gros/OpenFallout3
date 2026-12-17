@@ -46,14 +46,15 @@ const PLAYER_FORM_ID: FormId = FormId(0x0000_0014);
 
 /// 装備武器が銃器 (DNAM 種別 3..=9) で発射体が解決できる場合に、
 /// 解決入力と発射体データを返す。
-fn equipped_gun(game: &GameState) -> Option<(WeaponAttack, ProjectileData)> {
-    let weapon = game
-        .combat
-        .player_weapon_attack(&game.inventory, &game.master_context)?;
+fn equipped_gun_for(
+    game: &GameState,
+    weapon_id: Option<FormId>,
+) -> Option<(WeaponAttack, ProjectileData)> {
+    let form_id = weapon_id?;
+    let weapon = equipment::weapon_attack_by_id(&game.master_context, form_id)?;
     if !(3..=9).contains(&weapon.weapon_type) {
         return None;
     }
-    let form_id = game.combat.equipped_player_weapon()?;
     let proj = equipment::weapon_projectile_by_id(&game.master_context, form_id)?;
     Some((weapon, proj))
 }
@@ -235,11 +236,28 @@ fn fire_gunshot(
 /// 渡し、実行後に戻す。`perform_attack` の実行中、取り出し中の空の
 /// ワールドが読まれることはない (物理参照は引数の実物だけを使う)。
 pub fn perform_player_attack(game: &mut GameState, eye: Vec3, aim: Vec3, crouched: bool) {
+    let weapon = game.combat.equipped_player_weapon();
+    perform_player_attack_with_weapon(game, eye, aim, crouched, weapon);
+}
+
+/// プレイヤー攻撃を、使う武器を明示して実行する。
+///
+/// 攻撃アニメーション駆動 (`crate::player_attack`) の打撃接続点。
+/// 駆動側が解決した装備武器とダメージ解決の武器を一致させるため、
+/// 装備ストアを読み直さず引数の武器で解決する。`weapon` が None の
+/// 場合は素手として解決する。
+pub fn perform_player_attack_with_weapon(
+    game: &mut GameState,
+    eye: Vec3,
+    aim: Vec3,
+    crouched: bool,
+    weapon: Option<FormId>,
+) {
     let mut physics = std::mem::replace(
         &mut game.player.physics_world,
         RapierPhysicsWorld::new(),
     );
-    perform_attack(game, &physics, eye, aim, crouched);
+    perform_attack_with_weapon(game, &physics, eye, aim, crouched, weapon);
     std::mem::swap(&mut game.player.physics_world, &mut physics);
 }
 
@@ -254,8 +272,22 @@ pub fn perform_attack(
     aim: Vec3,
     crouched: bool,
 ) {
+    let weapon = game.combat.equipped_player_weapon();
+    perform_attack_with_weapon(game, physics, eye, aim, crouched, weapon);
+}
+
+/// 武器を明示した攻撃解決本体 ([`perform_attack`] の実体)。
+#[allow(clippy::too_many_arguments)]
+fn perform_attack_with_weapon(
+    game: &mut GameState,
+    physics: &dyn PhysicsBackend,
+    eye: Vec3,
+    aim: Vec3,
+    crouched: bool,
+    weapon_id: Option<FormId>,
+) {
     // 銃器はレイ判定経路を優先する (フォーカス不問)。
-    if let Some((weapon, proj)) = equipped_gun(game) {
+    if let Some((weapon, proj)) = equipped_gun_for(game, weapon_id) {
         fire_gunshot(game, physics, eye, aim, crouched, &weapon, &proj);
         return;
     }
@@ -273,10 +305,14 @@ pub fn perform_attack(
     };
     let mut subject = crate::actor_state::subject_for_base(&game.master_context, FormId(base_id));
     subject.ref_id = Some(FormId(ref_id));
-    // 装備武器の解決入力 (未装備・喪失時は None = 素手)。
-    let weapon = game
-        .combat
-        .player_weapon_attack(&game.inventory, &game.master_context);
+    // 装備武器の解決入力 (明示武器から構築。None・喪失時は素手)。
+    let weapon = weapon_id.and_then(|id| {
+        if game.inventory.has_item(id) {
+            equipment::weapon_attack_by_id(&game.master_context, id)
+        } else {
+            None
+        }
+    });
     let resolution = {
         let attacker = game
             .vm

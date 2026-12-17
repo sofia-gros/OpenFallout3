@@ -100,6 +100,15 @@ pub struct InteractiveAnimator {
     pub close_clip: Option<AnimationClip>,
     /// NIF データ
     pub nif: Option<Arc<NifFile>>,
+    /// 物理専用モード: 配置物自身のシーケンス (アクター経路)
+    /// が見た目を所有する場合に立て、メッシュ Uniform への
+    /// 書き込みを行わず剛体の追従だけを行う。原典では
+    /// bhkRigidBody (MO_SYS_KEYFRAMED) がアニメーションする
+    /// ノードへ追従するのが契約で、見た目の所有者がどちら
+    /// でも物理は追従しなければならない (SHELL-E2E run11-13:
+    /// アクター経路で開いたプレイペンゲートの剛体が閉姿勢に
+    /// 残り、開いた扉を物理的に通れなかった)。
+    pub physics_only: bool,
 }
 
 impl InteractiveAnimator {
@@ -131,6 +140,7 @@ impl InteractiveAnimator {
             open_clip: binding.open_clip.clone(),
             close_clip: binding.close_clip.clone(),
             nif: binding.nif.clone(),
+            physics_only: false,
         }
     }
 

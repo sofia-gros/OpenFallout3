@@ -96,6 +96,10 @@ pub struct FrameSeams<'a> {
     /// クエスト通知を投入する。提示側は描画時に取り出して
     /// Messages 分岐へ供給する。
     pub hud_notifications: &'a mut HudNotificationQueue,
+    /// V.A.T.S. 状態機械の保持状態。所有は提示側 (`GameSession`)
+    /// にあり、中核はフレーム更新の中で選択中のワールド静止と
+    /// 再生の発火を駆動する (`crate::vats` 参照)。
+    pub vats: &'a mut crate::vats::VatsState,
 }
 
 /// 中核のプレイヤーカメラからオービットカメラ (レンダリング Uniform

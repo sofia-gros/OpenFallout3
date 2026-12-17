@@ -160,6 +160,8 @@ pub struct ScriptRegistration {
     /// XESP (有効化親): (親の FormID、反転連動か)。実行時の
     /// 有効状態の導出 (ScriptVm::sync_xesp_states) 用。
     pub enable_parent: Option<(u32, bool)>,
+    /// XLKR (リンク先参照)。GetLinkedRef の解決用 (F-23)。
+    pub linked_ref: Option<u32>,
 }
 
 impl ScriptRegistration {
@@ -177,6 +179,7 @@ impl ScriptRegistration {
             enable_parent: refr
                 .enable_parent
                 .map(|x| (x.parent.0, x.flags & 0x01 != 0)),
+            linked_ref: refr.linked_ref.map(|x| x.0),
         }
     }
 }

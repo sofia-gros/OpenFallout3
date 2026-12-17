@@ -43,6 +43,10 @@ pub enum InteractRequest {
     OpenLockpick(LockpickUiState),
     /// ハッキングモードへ遷移する (対象 REFR へ UI をバインドする)。
     OpenHacking { state: HackingUiState, form_id: u32 },
+    /// コンテナメニューへ遷移する (S-GUI-22)。状態はベース CONT の
+    /// CNTO から種付け済み。開閉アニメーションは従来どおり
+    /// perform_interact 側で起動する。
+    OpenContainer(crate::ui::ContainerUiState),
 }
 
 /// 施錠対象に対するプレイヤーのアクセス結果。
@@ -138,9 +142,10 @@ fn player_lock_access(
 /// - `vgeardoor01.nif` (Vault ギアドア): Open 25 秒 / Close 24.967 秒
 ///
 /// 対象アクターが存在し、対象シーケンスが引けた場合のみ `true` を返す。
-/// その場合 `InteractiveAnimator` 側は起動しない (同一メッシュへの
-/// 二重所有を避ける。アニメーター経路はシーケンスを持たない配置物
-/// 専用のフォールバックとして残る)。
+/// その場合の見た目はこの経路が所有し、`InteractiveAnimator` は
+/// 物理専用 (剛体追従のみ) で併走する。シーケンスを持たない
+/// 配置物では `false` を返し、アニメーター経路が見た目と
+/// 物理の両方を担う。
 fn play_open_close_on_actor(
     scene: &mut dyn RendererBackend,
     form_id: u32,
@@ -168,11 +173,246 @@ fn play_open_close_on_actor(
     true
 }
 
+/// PACK 種別を CTDA のパッケージ種別 enum 値へ写す
+/// (PKDT の種別バイトと同値)。
+fn pack_type_code(pack_type: &fo3_esm::records::PackType) -> u32 {
+    use fo3_esm::records::PackType;
+    match pack_type {
+        PackType::Find => 0,
+        PackType::Follow => 1,
+        PackType::Escort => 2,
+        PackType::Eat => 3,
+        PackType::Sleep => 4,
+        PackType::Wander => 5,
+        PackType::Travel => 6,
+        PackType::Accompany => 7,
+        PackType::UseItemAt => 8,
+        PackType::Ambush => 9,
+        PackType::FleeNotCombat => 10,
+        PackType::CastMagic => 11,
+        PackType::Sandbox => 12,
+        PackType::Patrol => 13,
+        PackType::Guard => 14,
+        PackType::Dialogue => 15,
+        PackType::UseWeapon => 16,
+        PackType::Unknown(v) => *v as u32,
+    }
+}
+
+/// NPC との会話状態を構築する (プレイヤー作動の会話入口と、
+/// Dialogue パッケージの強制挨拶 S-NPC-12 で共有)。
+///
+/// 挨拶 INFO は CTDA を満たす候補から選び、トピック選択肢は
+/// マスターコンテキストの TCLT / TCLF リンクで構築する。挨拶の
+/// begin / end スクリプトも会話状態へ登録する (S-PD-1 の分離規則)。
+/// 会話データが引けない場合は None。
+pub fn build_npc_dialog_state(
+    game: &mut GameState,
+    speaker_name: &str,
+    speaker_base: FormId,
+    speaker_ref: Option<FormId>,
+    speaker_pos: glam::Vec3,
+    player_pos: glam::Vec3,
+) -> Option<DialogState> {
+    let mut cond_ctx = ConditionContext {
+        speaker: Some(speaker_base),
+        target: Some(FormId(0x00000014)), // Player FormID
+        speaker_pos,
+        player_pos,
+        quest_stages: game.vm.quest_stages.clone(),
+        dead_counts: game.vm.dead_counts.clone(),
+        quest_stage_history: game.vm.quest_manager.get_stage_history_u32(),
+        inventory: game.vm.inventory.clone(),
+        is_female: game.vm.player_is_female,
+        speaker_voice_type: game.master_context
+            .npc_map
+            .get(&speaker_base)
+            .and_then(|npc| npc.voice_type),
+        script_vars: Default::default(),
+        ..Default::default()
+    };
+    // 話者の現在の AI パッケージを条件 subject へ供給する。
+    // GetIsCurrentPackage (CTDA 関数 161) は subject の
+    // current_package を読むが、従来はどの構築側も埋めて
+    // おらず、同条件を持つ挨拶 INFO が常時不適格だった
+    // (実測: CG02Butch の GREETING 0x00030A1E は
+    // CG02ButchFindPlayer 実行中のみ適格で、その終了
+    // スクリプトが CG02 ステージ 30 を立てる)。
+    if let Some(state) = speaker_ref.and_then(|r| game.ai.actors.get(&r)) {
+        cond_ctx.subject.current_package = state.current_package;
+        cond_ctx.subject.current_package_type = state
+            .current_package
+            .and_then(|p| game.master_context.pack_map.get(&p))
+            .map(|p| pack_type_code(&p.pack_type))
+            .unwrap_or(0);
+    }
+
+    let esm_path = std::path::Path::new(&game.data_dir).join("Fallout3.esm");
+    if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
+        match reader.find_npc_dialogue(speaker_base) {
+            Ok((greeting_candidates, topics)) => {
+                // 挨拶: CTDA を満たす候補から選択する (Phase 11a)。
+                // 旧実装は無条件に最初の候補を使っていた。
+                let mut rng = seed_rng();
+                let passing_greetings: Vec<&InfoRecord> = greeting_candidates
+                    .iter()
+                    .filter(|info| {
+                        info.conditions.is_empty()
+                            || evaluate_conditions(&info.conditions, &cond_ctx, &game.vm)
+                    })
+                    .collect();
+                let greeting_info = pick_dialogue_info(&passing_greetings, &mut rng);
+                let greeting = greeting_info
+                    .map(|g| g.response_text.as_str())
+                    .unwrap_or("何か用か？");
+
+                // TCLT / TCLF のリンク先はマスターコンテキスト (全 ESM)
+                // から FormID で解決する。
+                let master_topics: HashMap<FormId, (&DialRecord, &Vec<InfoRecord>)> =
+                    game.master_context
+                        .topic_map
+                        .values()
+                        .map(|(d, infos)| (d.form_id, (d, infos)))
+                        .collect();
+
+                let choices: Vec<DialogChoice> = topics
+                    .iter()
+                    .filter_map(|(dial, infos)| {
+                        build_dialog_choice(
+                            dial,
+                            infos,
+                            &cond_ctx,
+                            &game.vm,
+                            &game.master_context,
+                            &master_topics,
+                            0,
+                            &mut rng,
+                        )
+                    })
+                    .collect();
+
+                let mut dialog_state = DialogState::new(speaker_name, greeting, choices);
+                // 挨拶 INFO の begin / end スクリプトも応答と
+                // 同じく実行対象にする (従来はテキストのみで
+                // スクリプトが落ちていた。CG04 ステージ 4 は
+                // 挨拶 INFO の begin が担う)。
+                if let Some(g) = greeting_info {
+                    dialog_state.set_greeting_scripts(
+                        crate::sound::info_begin_script_source(g),
+                        crate::sound::info_end_script_source(g),
+                        Some(g.form_id),
+                    );
+                }
+                // チャレンジ失敗時の好感度適用先として話者を保持する
+                dialog_state.speaker = cond_ctx.speaker;
+
+                // VFS から実機 menus/dialog/dialog_menu.xml をロードして MenuRuntime を構築
+                if let Ok(xml_bytes) = game.vfs.read("menus/dialog/dialog_menu.xml") {
+                    let xml_str = String::from_utf8_lossy(&xml_bytes);
+                    let top_bracket = game.vfs
+                        .read("menus/prefabs/top_bracket.xml")
+                        .ok()
+                        .map(|b| String::from_utf8_lossy(&b).to_string());
+                    let bottom_bracket = game.vfs
+                        .read("menus/prefabs/bottom_bracket.xml")
+                        .ok()
+                        .map(|b| String::from_utf8_lossy(&b).to_string());
+                    let list_box = game.vfs
+                        .read("menus/prefabs/list_box.xml")
+                        .ok()
+                        .map(|b| String::from_utf8_lossy(&b).to_string());
+
+                    let loader = |prefab_name: &str| -> Option<String> {
+                        let clean = prefab_name.to_lowercase();
+                        if clean.contains("top_bracket") {
+                            top_bracket.clone()
+                        } else if clean.contains("bottom_bracket") {
+                            bottom_bracket.clone()
+                        } else if clean.contains("list_box") {
+                            list_box.clone()
+                        } else {
+                            None
+                        }
+                    };
+                    let parser = fo3_render::MenuXmlParser::new(Some(&loader));
+                    if let Ok(root) = parser.parse(&xml_str) {
+                        let mut runtime = fo3_render::MenuRuntime::new(root);
+                        if let Ok(tai_bytes) =
+                            game.vfs.read("textures/interface/interfaceshared.tai")
+                        {
+                            let tai_str = String::from_utf8_lossy(&tai_bytes);
+                            runtime.atlas = Some(fo3_render::TextureAtlas::parse(&tai_str));
+                        }
+                        dialog_state.menu_runtime = Some(runtime);
+                        println!("  - 実機 Menu XML (menus/dialog/dialog_menu.xml) ランタイム初期化完了");
+                    }
+                }
+
+                println!(
+                    "  - 会話UIモードへ遷移: 挨拶「{}」 (有効選択肢: {} 件)",
+                    greeting,
+                    dialog_state.choices.len()
+                );
+                return Some(dialog_state);
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 pub fn perform_interact(
     game: &mut GameState,
     scene: &mut dyn RendererBackend,
-    queue: &wgpu::Queue,
+    queue: Option<&wgpu::Queue>,
     player_pos: glam::Vec3,
+) -> InteractRequest {
+    perform_interact_as(game, scene, queue, player_pos, FormId(0x0000_0014))
+}
+
+/// スクリプトからの有効化要求 (ScriptVm::activation_requests) を
+/// 消化する (F-23)。毎フレーム、テレポート要求の消化と並んで
+/// 呼ばれる。対象を一時的にフォーカスへ据え、本番の有効化経路
+/// (perform_interact_as) を発火者付きで通すため、OnActivate の
+/// 実行・抑制・既定動作 (ドア開閉等) はプレイヤーの E 操作と
+/// 同じ規則になる。
+pub fn process_activation_requests(game: &mut GameState, scene: &mut dyn RendererBackend) {
+    if game.vm.activation_requests.is_empty() {
+        return;
+    }
+    let requests: Vec<_> = game.vm.activation_requests.drain(..).collect();
+    let player_pos = game.player.player_camera.current_eye;
+    for (target, action_ref) in requests {
+        let actor = action_ref.unwrap_or(target);
+        let Some(obj) = game
+            .interactables
+            .iter()
+            .find(|o| o.form_id == target.0)
+            .cloned()
+        else {
+            // 実体化していない対象は OnActivate のディスパッチ
+            // だけでも通す (既定動作は対象不在では行えない)。
+            let _ = game
+                .dispatcher
+                .dispatch_activate(target, actor, &mut game.vm);
+            continue;
+        };
+        let saved_focus = game.focused_interactable.take();
+        game.focused_interactable = Some(obj);
+        let _ = perform_interact_as(game, scene, None, player_pos, actor);
+        game.focused_interactable = saved_focus;
+    }
+}
+
+/// perform_interact の発火者指定版。スクリプトの Activate
+/// (対象を他者が有効化する) では発火者が OnActivate の
+/// IsActionRef 判定と抑制判定の基準になる (F-23)。
+pub fn perform_interact_as(
+    game: &mut GameState,
+    scene: &mut dyn RendererBackend,
+    queue: Option<&wgpu::Queue>,
+    player_pos: glam::Vec3,
+    actor: FormId,
 ) -> InteractRequest {
     let mut request = InteractRequest::None;
     let focused = match &game.focused_interactable {
@@ -188,7 +428,7 @@ pub fn perform_interact(
     // Phase 10: オブジェクトスクリプト (OnActivate) の実行とアクティベート抑制判定
     // 参照元: references/openmw/apps/openmw/mwworld/refdata.cpp (Flag_SuppressActivate)
     let target_id = FormId(focused.form_id);
-    let player_id = FormId(0x00000014);
+    let player_id = actor;
     if let Ok(suppressed) = game.dispatcher
         .dispatch_activate(target_id, player_id, &mut game.vm)
     {
@@ -205,9 +445,15 @@ pub fn perform_interact(
             is_open,
         } => {
             if let Some(l) = lock {
-                if player_lock_access(game, focused.form_id, l, &focused.name, &mut request)
-                    == LockAccess::Blocked
-                {
+                if player_id == FormId(0x0000_0014) {
+                    if player_lock_access(game, focused.form_id, l, &focused.name, &mut request)
+                        == LockAccess::Blocked
+                    {
+                        return request;
+                    }
+                } else if game.vm.locked_state(FormId(focused.form_id)) != 0.0 {
+                    // スクリプト経由の有効化では施錠されたドアは
+                    // 開かない (プレイヤーの解錠フローは通さない)。
                     return request;
                 }
             }
@@ -223,16 +469,24 @@ pub fn perform_interact(
                     if currently_open { "開" } else { "閉" }
                 );
                 let form_id = focused.form_id;
-                // 原典の所有者は配置物自身のシーングラフ (Open/Close
-                // シーケンス)。アクター経路が成立する場合はそちらで
-                // 再生し、アニメーターは起動しない。
-                if !play_open_close_on_actor(scene, form_id, target_open) {
-                    if let Some(binding) = game.refr_bindings.get(&form_id) {
-                        let anim = game.animators.entry(form_id).or_insert_with(|| {
-                            InteractiveAnimator::from_binding(binding, currently_open)
-                        });
-                        anim.toggle();
-                    }
+                // 開閉状態をスクリプト可視の保持へ同期する
+                // (GetOpenState が読む。F-23)。
+                game.vm
+                    .set_open_state(FormId(form_id), if target_open { 1 } else { 3 });
+                // 原典の見た目の所有者は配置物自身のシーングラフ
+                // (Open/Close シーケンス)。アクター経路が成立する
+                // 場合はそちらで再生する。ただし剛体は原典でも
+                // アニメーションへ追従する (bhkRigidBody の
+                // MO_SYS_KEYFRAMED 追従) ため、アニメーターは
+                // 物理専用で併走させる (見た目の二重所有は
+                // physics_only が避ける)。
+                let on_actor = play_open_close_on_actor(scene, form_id, target_open);
+                if let Some(binding) = game.refr_bindings.get(&form_id) {
+                    let anim = game.animators.entry(form_id).or_insert_with(|| {
+                        InteractiveAnimator::from_binding(binding, currently_open)
+                    });
+                    anim.physics_only = on_actor;
+                    anim.toggle();
                 }
 
                 // インタラクティブ対象の状態を更新
@@ -257,7 +511,7 @@ pub fn perform_interact(
             }
         }
         InteractableKind::Container {
-            form_id: _,
+            form_id: base_form_id,
             lock,
             is_open,
         } => {
@@ -276,18 +530,22 @@ pub fn perform_interact(
                 if target_open { "開く" } else { "閉じる" }
             );
             let form_id = focused.form_id;
+            // コンテナの開閉状態も同じ保持へ同期する (F-23)。
+            game.vm
+                .set_open_state(FormId(form_id), if target_open { 1 } else { 3 });
             // ドアと同じく、Open/Close シーケンスを持つコンテナは
-            // 配置物自身のシーングラフ (アクター) で開閉する。
-            if !play_open_close_on_actor(scene, form_id, target_open) {
-                if let Some(binding) = game.refr_bindings.get(&form_id) {
-                    let anim = game
-                        .animators
-                        .entry(form_id)
-                        .or_insert_with(|| {
-                            InteractiveAnimator::from_binding(binding, currently_open)
-                        });
-                    anim.toggle();
-                }
+            // 配置物自身のシーングラフ (アクター) で開閉し、
+            // 剛体は物理専用のアニメーターに追従させる。
+            let on_actor = play_open_close_on_actor(scene, form_id, target_open);
+            if let Some(binding) = game.refr_bindings.get(&form_id) {
+                let anim = game
+                    .animators
+                    .entry(form_id)
+                    .or_insert_with(|| {
+                        InteractiveAnimator::from_binding(binding, currently_open)
+                    });
+                anim.physics_only = on_actor;
+                anim.toggle();
             }
 
             // インタラクティブ対象の状態を更新
@@ -308,6 +566,28 @@ pub fn perform_interact(
                         *is_open = target_open;
                     }
                 }
+            }
+
+            // S-GUI-22: 開く遷移ではコンテナメニューを開く。状態は
+            // ベース CONT の CNTO から種付けする (中身の正本は
+            // ContainerUiState 側)。CONT レコードが引けない場合は
+            // 空の状態で開く (表示名は対象の保持名を使う)。
+            if target_open {
+                let base_id = FormId(*base_form_id);
+                let state = match game.master_context.cont_map.get(&base_id) {
+                    Some(cont) => crate::ui::ContainerUiState::from_record(
+                        form_id,
+                        cont,
+                        &game.master_context,
+                    ),
+                    None => crate::ui::ContainerUiState::with_items(
+                        form_id,
+                        base_id,
+                        focused.name.clone(),
+                        Vec::new(),
+                    ),
+                };
+                request = InteractRequest::OpenContainer(state);
             }
         }
         InteractableKind::Item {
@@ -338,13 +618,18 @@ pub fn perform_interact(
                 for part in &binding.moving_parts {
                     all_meshes.extend_from_slice(&part.mesh_indices);
                 }
-                for mesh_idx in all_meshes {
-                    if let Some(mesh) = scene.meshes().get(mesh_idx) {
-                        queue.write_buffer(
-                            &mesh.model_uniform_buffer,
-                            0,
-                            bytemuck::cast_slice(&[[[0.0f32; 4]; 4]]),
-                        );
+                // GPU 側の不可視化は描画の都合であり、作動の論理
+                // (取得・除去) はキュー無しでも同一に進む。ヘッド
+                // レス駆動 (テスト) では None を渡す。
+                if let Some(queue) = queue {
+                    for mesh_idx in all_meshes {
+                        if let Some(mesh) = scene.meshes().get(mesh_idx) {
+                            queue.write_buffer(
+                                &mesh.model_uniform_buffer,
+                                0,
+                                bytemuck::cast_slice(&[[[0.0f32; 4]; 4]]),
+                            );
+                        }
                     }
                 }
             }
@@ -368,126 +653,20 @@ pub fn perform_interact(
                 focused.name, base_form_id, actor_form_id
             );
 
-            let cond_ctx = ConditionContext {
-                speaker: Some(FormId(*base_form_id)),
-                target: Some(FormId(0x00000014)), // Player FormID
-                speaker_pos: focused.position,
+            if let Some(dialog_state) = build_npc_dialog_state(
+                game,
+                &focused.name,
+                FormId(*base_form_id),
+                Some(FormId(*actor_form_id)),
+                focused.position,
                 player_pos,
-                quest_stages: game.vm.quest_stages.clone(),
-                quest_stage_history: game.vm.quest_manager.get_stage_history_u32(),
-                inventory: game.vm.inventory.clone(),
-                is_female: game.vm.player_is_female,
-                speaker_voice_type: game.master_context
-                    .npc_map
-                    .get(&FormId(*base_form_id))
-                    .and_then(|npc| npc.voice_type),
-                script_vars: Default::default(),
-                ..Default::default()
-            };
-
-            let esm_path = std::path::Path::new(&game.data_dir).join("Fallout3.esm");
-            if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
-                match reader.find_npc_dialogue(FormId(*base_form_id)) {
-                    Ok((greeting_candidates, topics)) => {
-                        // 挨拶: CTDA を満たす候補から選択する (Phase 11a)。
-                        // 旧実装は無条件に最初の候補を使っていた。
-                        let mut rng = seed_rng();
-                        let passing_greetings: Vec<&InfoRecord> = greeting_candidates
-                            .iter()
-                            .filter(|info| {
-                                info.conditions.is_empty()
-                                    || evaluate_conditions(&info.conditions, &cond_ctx, &game.vm)
-                            })
-                            .collect();
-                        let greeting = pick_dialogue_info(&passing_greetings, &mut rng)
-                            .map(|g| g.response_text.as_str())
-                            .unwrap_or("何か用か？");
-
-                        // TCLT / TCLF のリンク先はマスターコンテキスト (全 ESM)
-                        // から FormID で解決する。
-                        let master_topics: HashMap<FormId, (&DialRecord, &Vec<InfoRecord>)> =
-                            game.master_context
-                                .topic_map
-                                .values()
-                                .map(|(d, infos)| (d.form_id, (d, infos)))
-                                .collect();
-
-                        let choices: Vec<DialogChoice> = topics
-                            .iter()
-                            .filter_map(|(dial, infos)| {
-                                build_dialog_choice(
-                                    dial,
-                                    infos,
-                                    &cond_ctx,
-                                    &game.vm,
-                                    &game.master_context,
-                                    &master_topics,
-                                    0,
-                                    &mut rng,
-                                )
-                            })
-                            .collect();
-
-                        let mut dialog_state = DialogState::new(&focused.name, greeting, choices);
-                        // チャレンジ失敗時の好感度適用先として話者を保持する
-                        dialog_state.speaker = cond_ctx.speaker;
-
-                        // VFS から実機 menus/dialog/dialog_menu.xml をロードして MenuRuntime を構築
-                        if let Ok(xml_bytes) = game.vfs.read("menus/dialog/dialog_menu.xml") {
-                            let xml_str = String::from_utf8_lossy(&xml_bytes);
-                            let top_bracket = game.vfs
-                                .read("menus/prefabs/top_bracket.xml")
-                                .ok()
-                                .map(|b| String::from_utf8_lossy(&b).to_string());
-                            let bottom_bracket = game.vfs
-                                .read("menus/prefabs/bottom_bracket.xml")
-                                .ok()
-                                .map(|b| String::from_utf8_lossy(&b).to_string());
-                            let list_box = game.vfs
-                                .read("menus/prefabs/list_box.xml")
-                                .ok()
-                                .map(|b| String::from_utf8_lossy(&b).to_string());
-
-                            let loader = |prefab_name: &str| -> Option<String> {
-                                let clean = prefab_name.to_lowercase();
-                                if clean.contains("top_bracket") {
-                                    top_bracket.clone()
-                                } else if clean.contains("bottom_bracket") {
-                                    bottom_bracket.clone()
-                                } else if clean.contains("list_box") {
-                                    list_box.clone()
-                                } else {
-                                    None
-                                }
-                            };
-                            let parser = fo3_render::MenuXmlParser::new(Some(&loader));
-                            if let Ok(root) = parser.parse(&xml_str) {
-                                let mut runtime = fo3_render::MenuRuntime::new(root);
-                                if let Ok(tai_bytes) =
-                                    game.vfs.read("textures/interface/interfaceshared.tai")
-                                {
-                                    let tai_str = String::from_utf8_lossy(&tai_bytes);
-                                    runtime.atlas = Some(fo3_render::TextureAtlas::parse(&tai_str));
-                                }
-                                dialog_state.menu_runtime = Some(runtime);
-                                println!("  - 実機 Menu XML (menus/dialog/dialog_menu.xml) ランタイム初期化完了");
-                            }
-                        }
-
-                        println!(
-                            "  - 会話UIモードへ遷移: 挨拶「{}」 (有効選択肢: {} 件)",
-                            greeting,
-                            dialog_state.choices.len()
-                        );
-                        request = InteractRequest::OpenDialog(dialog_state);
-                    }
-                    _ => {
-                        println!(
-                            "  - アクター \"{}\" には利用可能な会話データがありません。",
-                            focused.name
-                        );
-                    }
-                }
+            ) {
+                request = InteractRequest::OpenDialog(dialog_state);
+            } else {
+                println!(
+                    "  - アクター \"{}\" には利用可能な会話データがありません。",
+                    focused.name
+                );
             }
         }
         InteractableKind::Terminal {
@@ -543,7 +722,56 @@ pub fn perform_interact(
                 }
             }
         }
-        InteractableKind::Activator { .. } => {
+        InteractableKind::Activator { form_id: base_id } => {
+            // TACT (会話アクティベーター) の作動: SetTalking-
+            // ActivatorActor で指定されたアクターの会話を開く
+            // (原典のインターコム会話。実測: CG02 ステージ 35 の
+            // 結果が CG02DinerIntercomREF に Jonas を設定し、
+            // プレイヤーの作動で INFO begin → ステージ 36、
+            // end → 38 が進む)。
+            if game.master_context.tact_map.contains_key(&FormId(*base_id)) {
+                if let Some(talker_ref) = game.vm.talking_activator_actor {
+                    if let Some(talker_base) = game.vm.refr_base_map.get(&talker_ref).copied() {
+                        let talker_name = game
+                            .master_context
+                            .npc_map
+                            .get(&talker_base)
+                            .and_then(|n| n.full_name.clone())
+                            .unwrap_or_else(|| "NPC".to_string());
+                        if let Some(dialog_state) = build_npc_dialog_state(
+                            game,
+                            &talker_name,
+                            talker_base,
+                            Some(talker_ref),
+                            focused.position,
+                            player_pos,
+                        ) {
+                            request = InteractRequest::OpenDialog(dialog_state);
+                        }
+                    }
+                }
+            } else {
+                // 既定の作動 (F-23 補正): アニメーション付き
+                // アクティベーター (Vault ギアドア等の ACTI
+                // ドア) は開閉状態を反転し、ドアと同じ
+                // Open/Close シーケンスで再生する。スクリプトが
+                // 抑制した作動はここへ到達しない (抑制判定は
+                // perform_interact_as の冒頭)。開閉状態は
+                // GetOpenState が読む保持へ同期する。
+                let form_id = focused.form_id;
+                let currently_open = game.vm.get_open_state(FormId(form_id)) == 1;
+                let target_open = !currently_open;
+                game.vm
+                    .set_open_state(FormId(form_id), if target_open { 1 } else { 3 });
+                let on_actor = play_open_close_on_actor(scene, form_id, target_open);
+                if let Some(binding) = game.refr_bindings.get(&form_id) {
+                    let anim = game.animators.entry(form_id).or_insert_with(|| {
+                        InteractiveAnimator::from_binding(binding, currently_open)
+                    });
+                    anim.physics_only = on_actor;
+                    anim.toggle();
+                }
+            }
             println!(
                 "  - アクティベーター \"{}\" を作動させました。",
                 focused.name
@@ -1308,14 +1536,106 @@ mod lock_access_tests {
         // 供給した上で、本番入力 API (トルク) で解錠し、次の作動が
         // 通過すること。
         //
-        // 注意: ドライブ供給 (`set_pick_move_drive`) は本番のどこ
-        // からも呼ばれていない (乖離 D1、報告書と SEAMS 参照)。
-        // ここでの供給は fo3_ui 自身の単体テスト
+        // 注意: ここでの供給は fo3_ui 自身の単体テスト
         // (supply_stop_angle) と同じ構築で、停止角 90 を作る
         // 中心特性 = 基準値 17.0 は exe .rdata 実測の seam 既定値
-        // (DAT_00dd2760) である。
+        // (DAT_00dd2760) である。本番供給そのもの
+        // (`setup_pick_drive`) を使う検証は
+        // `leveled_door_unlocked_via_production_drive_only` が担う
+        // (VDD-1 解消)。
         play_until_unlocked(&mut game, &mut state);
         assert!(state.unlocked, "ピック操作で解錠できること");
+        assert!(game.vm.is_unlocked(FormId(LEVELED_DOOR_REF)));
+        let (result, _) = access(&mut game, LEVELED_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Proceed);
+    }
+
+    /// VDD-1 解消の本番経路 E2E: レベルドロック (ケース C と同じ
+    /// 実 REFR) を、殻側が実際に行う供給
+    /// (`LockpickUiState::setup_pick_drive`、fo3_game app/state.rs の
+    /// OpenLockpick 遷移と同じ呼び出し・同じタイル幅 = ウィンドウ幅)
+    /// と意味操作 (`move_pick_left` / `move_pick_right` /
+    /// `apply_torque`) だけで解錠する。C4 の手供給
+    /// (`set_pick_move_drive` の直接構築) は使わない。
+    ///
+    /// 抽選シードは到達可能性で選ぶ: ピック移動は 1 押下 = タイル幅の
+    /// 2% の離散ステップのため、開始位置 (タイル幅 / 2) のステップ
+    /// 格子から中心区間 (kind 17、停止角 90) の合格範囲へ入れる
+    /// シードを選ぶ。これは抽選入力の選択であり、セッション内部への
+    /// 介入ではない。
+    #[test]
+    fn leveled_door_unlocked_via_production_drive_only() {
+        let path = Path::new(ESM_PATH);
+        if !path.exists() {
+            eprintln!("Fallout3.esm が無いためスキップ: {:?}", path);
+            return;
+        }
+        let mut reader = EsmReader::open(path).expect("open esm");
+        let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
+        let mut game = build_game(master);
+
+        let (lock, _obj) = load_door(&game, path, LEVELED_DOOR_REF);
+        reset_vm(&mut game);
+        set_lockpick_skill(&mut game, 50.0);
+        game.vm
+            .add_item(FormId(crate::ui::lockpick::BOBBY_PIN_FORM_ID), 500);
+        let (result, request) = access(&mut game, LEVELED_DOOR_REF, &lock);
+        assert_eq!(result, LockAccess::Blocked, "解錠完了までは通過しない");
+        let mut state = match request {
+            InteractRequest::OpenLockpick(state) => state,
+            _ => panic!("OpenLockpick が要求されること"),
+        };
+
+        // 殻側と同じ供給: ウィンドウ幅 1280 をタイル幅として渡す。
+        const TILE_W: f32 = 1280.0;
+        let step = 0.02 * TILE_W;
+        let mut chosen = false;
+        for seed in 0..64u32 {
+            state.setup_pick_drive(TILE_W, seed);
+            let s = &state.session;
+            // 中心区間の合格範囲 (range = 幅 x 係数 0.5) がステップ
+            // 格子の到達誤差を十分上回り、最寄りの格子点が範囲内に
+            // 入るシードを選ぶ。
+            let range = s.segments[0].width * 0.5;
+            let start = s.tile_width / 2.0;
+            let k = ((s.sweet_tile - start) / step).round();
+            let dist = (start + k * step - s.sweet_tile).abs();
+            if range > step * 1.6 && dist < range * 0.5 {
+                chosen = true;
+                break;
+            }
+        }
+        assert!(chosen, "到達可能な抽選シードが存在すること");
+
+        // 意味操作だけで完走する: 拘束したら離して戻し、甘い位置から
+        // 外れていれば寄せ、合っていればトルクを掛ける。
+        let mut ops = 0usize;
+        while !state.unlocked && !state.is_closed && ops < 3000 {
+            state.note_key_frame();
+            let (bound, dist) = {
+                let s = &state.session;
+                (
+                    s.state == fo3_ui::LockpickState::Bound,
+                    s.pick_tile_value - s.sweet_tile,
+                )
+            };
+            if bound {
+                state.move_pick_left();
+            } else if dist.abs() > step * 1.05 {
+                if dist < 0.0 {
+                    state.move_pick_right();
+                } else {
+                    state.move_pick_left();
+                }
+            } else {
+                state.apply_torque(&mut game.vm);
+            }
+            ops += 1;
+        }
+        assert!(
+            state.unlocked,
+            "本番ドライブだけで解錠できること (ops={ops})"
+        );
         assert!(game.vm.is_unlocked(FormId(LEVELED_DOOR_REF)));
         let (result, _) = access(&mut game, LEVELED_DOOR_REF, &lock);
         assert_eq!(result, LockAccess::Proceed);
@@ -1551,7 +1871,7 @@ mod door_sequence_tests {
 
         // 1 回目: 開く。アニメーター経路へ落ちず、アクター上で
         // Open (実測 2.667 秒) が再生されること。
-        perform_interact(&mut game, &mut scene, &queue, glam::Vec3::ZERO);
+        perform_interact(&mut game, &mut scene, Some(&queue), glam::Vec3::ZERO);
         assert!(
             game.animators.is_empty(),
             "シーケンス持ちドアで InteractiveAnimator が起動してはいけない"
@@ -1567,7 +1887,7 @@ mod door_sequence_tests {
         );
 
         // 2 回目: 閉じる。Close (実測 2.633 秒) へ切り替わること。
-        perform_interact(&mut game, &mut scene, &queue, glam::Vec3::ZERO);
+        perform_interact(&mut game, &mut scene, Some(&queue), glam::Vec3::ZERO);
         assert!(game.animators.is_empty());
         let player = scene.actors[0]
             .anim_player

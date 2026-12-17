@@ -55,14 +55,18 @@ impl GameState {
                             .set_rigid_body_transform(*rb, pos, rot);
                     }
                     // 2. 可動パーツの GPU 描画メッシュのワールド行列を同期
-                    let model_mat = world_mat.to_cols_array_2d();
-                    for &mesh_idx in mesh_indices {
-                        if let Some(mesh) = seams.scene.meshes().get(mesh_idx) {
-                            seams.queue.write_buffer(
-                                &mesh.model_uniform_buffer,
-                                0,
-                                bytemuck::cast_slice(&[model_mat]),
-                            );
+                    // (物理専用モードでは見た目を配置物自身の
+                    // シーケンスが所有するため書き込まない)。
+                    if !animator.physics_only {
+                        let model_mat = world_mat.to_cols_array_2d();
+                        for &mesh_idx in mesh_indices {
+                            if let Some(mesh) = seams.scene.meshes().get(mesh_idx) {
+                                seams.queue.write_buffer(
+                                    &mesh.model_uniform_buffer,
+                                    0,
+                                    bytemuck::cast_slice(&[model_mat]),
+                                );
+                            }
                         }
                     }
                 }

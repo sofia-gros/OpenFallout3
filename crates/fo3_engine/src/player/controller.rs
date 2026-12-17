@@ -12,7 +12,7 @@
 //!
 //! 参照元: Gamebryo 2.6 カメラ制御 & Havok キャラクタ移動
 
-use crate::camera::PlayerCamera;
+use crate::camera::{CameraViewMode, PlayerCamera};
 use crate::physics_backend::PhysicsBackend;
 use crate::player::PlayerActor;
 use fo3_physics::{
@@ -30,6 +30,17 @@ const MAX_FRAME_DT: f32 = 0.5;
 /// 実測フレーム時間をゲーム更新へ渡す値へ正規化する。
 fn simulation_delta(raw_dt: f32) -> f32 {
     raw_dt.clamp(0.001, MAX_FRAME_DT)
+}
+
+/// 角度差を -π..π へ折り返す。
+fn wrap_angle(a: f32) -> f32 {
+    let mut a = a % std::f32::consts::TAU;
+    if a > std::f32::consts::PI {
+        a -= std::f32::consts::TAU;
+    } else if a < -std::f32::consts::PI {
+        a += std::f32::consts::TAU;
+    }
+    a
 }
 
 /// 殻側の入力状態から毎フレーム切り取られる入力スナップショット。
@@ -54,6 +65,15 @@ pub struct PlayerInput {
     pub sneak: bool,
     /// 自動移動 (Auto Move) 状態。
     pub auto_move: bool,
+    /// 攻撃 (Use) ボタンの保持状態 (マウス左 / パッド Use)。
+    /// 押下エッジではなく保持状態を渡し、連射・強攻撃の保持判定は
+    /// 攻撃駆動 (`crate::player_attack`) が担う。
+    pub attack_down: bool,
+    /// ブロックボタンの保持状態 (マウス右 / LeftAlt)。
+    pub block_down: bool,
+    /// 武器構え/リロード (R) の保持状態。短押し/長押しの解釈は
+    /// 攻撃駆動が担う。
+    pub ready_weapon_down: bool,
 }
 
 /// プレイヤーの移動シミュレーション状態。
@@ -78,6 +98,11 @@ pub struct PlayerController {
     pub character_velocity: glam::Vec3,
     /// 前フレームの時刻 (dt 算出用)。
     pub last_frame_time: Instant,
+    /// 前フレームのカメラヨー (静止旋回判定用、S-PLR-10)。
+    prev_camera_yaw: f32,
+    /// プレイヤー攻撃アニメーションの駆動状態 (S-PLR-4/5/6)。
+    /// 状態の定義と駆動は `crate::player_attack` が担う。
+    pub attack: crate::player_attack::PlayerAttackState,
 }
 
 impl PlayerController {
@@ -97,6 +122,8 @@ impl PlayerController {
             vertical_velocity: 0.0,
             character_velocity: glam::Vec3::ZERO,
             last_frame_time: Instant::now(),
+            prev_camera_yaw: 0.0,
+            attack: crate::player_attack::PlayerAttackState::default(),
         }
     }
 
@@ -130,6 +157,14 @@ impl PlayerController {
     pub fn update(&mut self, input: &PlayerInput) -> f32 {
         let dt = self.advance_clock();
 
+        // カプセル寸法をアクターの実効スケール (スクリプト倍率 ×
+        // 種族係数) へ追随させる。形態切替 (SetScale / 年齢種族) で
+        // 小さくなる区間は、衝突形状も同じ倍率で小さくならなければ
+        // 見た目より大きな壁として移動を阻む (S19-8 の形態側)。
+        if let Some(actor) = self.player_actor.as_ref() {
+            self.character_controller.resize_to_scale(actor.scale);
+        }
+
         // Fallout 3 実機標準プレイヤーカメラ（物理シミュレーション & KCC）
         // 水平面上の移動方向（PlayerCamera のヨー角から計算: Z-up 右手系）
         let cam_yaw = self.player_camera.yaw;
@@ -160,12 +195,27 @@ impl PlayerController {
         // Fallout 3 実機 GMST 移動速度準拠 (マージ済みロードオーダー実測):
         // 歩行 = fMoveBaseSpeed 77.0、走行 = 77.0 × fMoveRunMult 4.0 = 308.0、
         // スニーク = 77.0 × fMoveSneakMult 0.57 = 43.89。
-        let move_speed = if input.sneak {
+        //
+        // 形態倍率 = アクターの実効スケール: GMST 側にもクリップ
+        // 側にも年齢倍率は存在しない (GMST 全名センサスに該当項目
+        // 無し; 出荷 KF のルート速度は成人・子供・幼児とも同一の
+        // 85.05/353.88 u/s で実測、baby_form_census_test で固定)。
+        // 形態で変わる唯一の量はアクターの実効スケールであり、
+        // 原典ではアクターの移動はスケール適用済みのワールド変換を
+        // 通る (実効スケール FUN_004e6d80、同定済みの目線の高さも
+        // バインド Z × 実効スケールで導出される)。速度へも同じ
+        // 倍率を掛ける。成人 (scale 1.0) では従来と同一になる。
+        // 幼児 (0.4 × 0.8 = 0.32) では歩行 24.6 / 走行 98.6 u/s。
+        let gmst_speed = if input.sneak {
             43.89
         } else if input.run {
             308.0
         } else {
             77.0
+        };
+        let move_speed = match self.player_actor.as_ref() {
+            Some(actor) => gmst_speed * actor.scale,
+            None => gmst_speed,
         };
         let horiz_velocity = if let Some(dir) = normalized_dir {
             dir * move_speed
@@ -230,6 +280,28 @@ impl PlayerController {
 
         let feet_pos = self.character_controller.feet_position();
 
+        // 静止旋回の判定 (S-PLR-10): 移動入力が無く接地している間、
+        // 向きの変化方向を旋回ステートとして渡す。一人称では体ヨーは
+        // カメラヨーと一致するためカメラのフレーム間変化から、三人称
+        // では目標ヨーへの追随残差から判定する。ヨー増加は左旋回
+        // (前方ベクトルが +X から +Y へ回る反時計回り)。
+        let (turn_left, turn_right) = if !is_moving && self.character_controller.is_grounded {
+            match self.player_actor.as_ref() {
+                Some(actor) if actor.view_mode == CameraViewMode::FirstPerson => {
+                    let d = wrap_angle(cam_yaw - self.prev_camera_yaw);
+                    (d > 0.002, d < -0.002)
+                }
+                Some(actor) => {
+                    let d = wrap_angle(actor.target_yaw - actor.yaw);
+                    (d > 0.02, d < -0.02)
+                }
+                None => (false, false),
+            }
+        } else {
+            (false, false)
+        };
+        self.prev_camera_yaw = cam_yaw;
+
         // ロコモーションステートマシンの入力更新
         if let Some(ref mut actor) = self.player_actor {
             actor.state_machine.update_state(
@@ -241,6 +313,8 @@ impl PlayerController {
                 input.jump,
                 input.sneak,
                 self.character_controller.is_grounded,
+                turn_left,
+                turn_right,
             );
         }
 

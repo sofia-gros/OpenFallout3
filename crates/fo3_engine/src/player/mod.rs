@@ -16,10 +16,11 @@
 mod actor;
 mod controller;
 mod locomotion;
+mod pose;
 
 #[cfg(test)]
 mod tests;
 
 pub use actor::{camera_node_pose, PlayerActor};
 pub use controller::{PlayerController, PlayerInput};
-pub use locomotion::{LocomotionState, LocomotionStateMachine};
+pub use locomotion::{LocomotionState, LocomotionStateMachine, LocomotionVariant};

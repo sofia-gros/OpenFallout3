@@ -95,12 +95,14 @@ pub fn make_game(master: EsmMasterContext) -> GameState {
 }
 
 /// クエストステージの Result Script 実文を実データから取得する。
+/// ステージ項目の全ログエントリをファイル順に連結したもの
+/// (原典 FUN_0055e8a0 は全エントリを実行する。F-15)。
 pub fn stage_script(master: &EsmMasterContext, quest: FormId, stage: u16) -> String {
     master
         .quest_map
         .get(&quest)
         .and_then(|q| q.stages.iter().find(|s| s.index == stage))
-        .and_then(|s| s.script_source.clone())
+        .map(|s| s.script_sources.join("\n"))
         .unwrap_or_default()
 }
 

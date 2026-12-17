@@ -17,7 +17,10 @@
 
 use fo3_esm::FormId;
 use fo3_script::ScriptVm;
-use fo3_ui::{LockpickEvent, LockpickSession, TickFrame, UiRng, XorShiftRng};
+use fo3_ui::{
+    BandSetup, LockpickEvent, LockpickSession, PickMoveInput, PickMoveSeams, SegmentSpan,
+    TickFrame, UiRng, XorShiftRng,
+};
 
 /// 1 キー入力を 1 フレームとしてモデルへ渡すためのフレーム構築。
 /// 時間源は tick 差分なので、呼び出しごとに単調な tick を供給する。
@@ -43,11 +46,16 @@ fn tick_frame(tick_ms: u32, torque: bool) -> TickFrame {
 /// 「ピック残数」として参照する。
 pub const BOBBY_PIN_FORM_ID: u32 = 0x0000_000A;
 
-/// 甘い位置のマージンと半幅。`fo3_ui::lockpick` の正規化空間モデルが
-/// 自身の検証で使う値 (タイル空間との対応は同クレートの seam として
-/// 記録済み)。
+/// 甘い位置のマージンと半幅。タイル空間セットアップ
+/// (`setup_pick_drive`) が走る前の正規化空間セッション
+/// (フォールバック) が使う値。
 const SWEET_MARGIN: f32 = 0.0;
 const SWEET_HALF_WIDTH: f32 = 0.05;
+
+/// バンド接尾辞 (メニューバンド 0..=4 の順)。
+/// `iSweetSpotLength*` / `iConcentricLength*` GMST 名と
+/// `sLockLevelName*` 文字列キーの両方に使う。
+const BAND_SUFFIXES: [&str; 5] = ["VeryEasy", "Easy", "Average", "Hard", "VeryHard"];
 
 /// ロックピック画面の実行状態。
 #[derive(Clone, Debug)]
@@ -72,6 +80,13 @@ pub struct LockpickUiState {
     pub unlocked: bool,
     /// フレーム供給用の単調 tick (ms)
     frame_tick: u32,
+    /// タイル空間セットアップで確定したタイル幅
+    /// (LPM_DetectMeter の幅特性 = 画面幅)。0 は未セットアップ。
+    tile_width: f32,
+    /// ピック移動ドライブの入力テンプレート (VDD-1 解消)。
+    /// `setup_pick_drive` が構築し、各操作で mouse_count だけを
+    /// 差し替えてセッションへ再供給する。
+    drive_template: Option<PickMoveInput>,
 }
 
 impl LockpickUiState {
@@ -98,7 +113,94 @@ impl LockpickUiState {
             is_closed: false,
             unlocked: false,
             frame_tick: 0,
+            tile_width: 0.0,
+            drive_template: None,
         }
+    }
+
+    /// タイル空間でセッションを引き直し、ピック移動ドライブを供給する
+    /// (VDD-1 解消)。原典の LockPickMenu 生成手続き
+    /// (FUN_0065be50 → FUN_0065b860) の供給側に対応する:
+    /// バンド表 (iLockLevelMax* の隣接ペア) と形状 GMST
+    /// (iSweetSpotLength* / iConcentricLength*) から `BandSetup` を
+    /// 組み、`setup_sweet_spot` で甘い位置と区間タイルを確定させ、
+    /// その結果から `PickMoveInput` テンプレートを構築して
+    /// `set_pick_move_drive` で差し込む。これにより状態 2 の
+    /// 毎フレームのピック移動 (FUN_0065aef0) が停止角を書き、
+    /// 状態 3 の回転・遷移判定が通常入力で完走するようになる。
+    ///
+    /// `tile_width` は LPM_DetectMeter タイルの幅特性で、出荷 XML の
+    /// 評価では画面幅に等しい (親 LPM_MainRect の幅 = 画面幅 -
+    /// cropx*4、移植側 ScreenEnv は cropx = 0)。殻側がメニュー
+    /// 開始時にウィンドウ幅を渡す。`rand_u32` は甘い位置の抽選。
+    pub fn setup_pick_drive(&mut self, tile_width: f32, rand_u32: u32) {
+        let band = fo3_ui::lock_band(self.lock_level as i32, &self.settings);
+        let mb = fo3_ui::menu_band(band);
+        let sfx = BAND_SUFFIXES[mb as usize];
+        let setup = BandSetup {
+            band_min: fo3_ui::band_max_level(mb, &self.settings),
+            band_max: fo3_ui::band_max_level(mb + 1, &self.settings),
+            level_value: self.player_skill,
+            pair_a: (
+                self.settings.get_int(&format!("iSweetSpotLengthMin{sfx}")),
+                self.settings.get_int(&format!("iSweetSpotLengthMax{sfx}")),
+            ),
+            pair_b: (
+                self.settings.get_int(&format!("iConcentricLengthMin{sfx}")),
+                self.settings.get_int(&format!("iConcentricLengthMax{sfx}")),
+            ),
+            tile_width,
+        };
+        let sweet = fo3_ui::setup_sweet_spot(rand_u32, &setup);
+        self.session = LockpickSession::new_in_tile_space(rand_u32, &setup);
+        // 親タイル (LPM_DetectMeter) の色特性は出荷 XML に定義が無く、
+        // 移植側セッション状態はピック移動結果の色を保持しないため
+        // base_color は不活性 (原典ではピックタイルへの色コピーのみ)。
+        let template = PickMoveInput {
+            pad_active: false,
+            pad_count: 0,
+            mouse_count: 0.0,
+            // 原典の frame_scale / mouse_divisor は表示依存の
+            // グローバル (FUN_0061e250 = (f4cc50/f4cc4c) * 960.0)。
+            // 移植側のキー駆動は 1 押下 = 全行程の 2% を
+            // mouse_count へ直接畳む約束のため、両者は中立値にする。
+            frame_scale: 1.0,
+            mouse_divisor: 1,
+            current_value: 0.0,
+            max_value: tile_width,
+            sweet_value: sweet.sweet,
+            sweet_width: sweet.centre,
+            segments: sweet
+                .segments
+                .iter()
+                .map(|s| SegmentSpan {
+                    width_trait: s.width,
+                    centre_trait: s.kind as f32,
+                    color: s.color,
+                })
+                .collect(),
+            base_color: [0.0, 0.0, 0.0],
+            prev_delta: 0.0,
+            wrap_roll_zero: false,
+        };
+        self.tile_width = tile_width;
+        self.drive_template = Some(template.clone());
+        self.session
+            .set_pick_move_drive(Some(template), PickMoveSeams::default());
+    }
+
+    /// ドライブ供給済みセッションを 1 フレーム進める。
+    /// テンプレートの mouse_count を差し替えて再供給してから
+    /// 状態機械を回す (状態 2 が供給テンプレートでピック移動を
+    /// 実行し、停止角を書く)。
+    fn drive_update(&mut self, mouse_count: f64, torque: bool) -> fo3_ui::TickOutcome {
+        if let Some(template) = &self.drive_template {
+            let mut template = template.clone();
+            template.mouse_count = mouse_count;
+            self.session
+                .set_pick_move_drive(Some(template), PickMoveSeams::default());
+        }
+        self.session.update(&tick_frame(self.frame_tick, torque))
     }
 
     /// Force Lock の成功率 (%)。錠前の要求スキルとプレイヤースキルから
@@ -116,7 +218,17 @@ impl LockpickUiState {
         self.pins_remaining = vm.get_item_count(FormId(BOBBY_PIN_FORM_ID));
         if self.pins_remaining > 0 {
             let mut rng = XorShiftRng::new(seed_from_clock());
-            self.session.reset_after_break(&mut rng, SWEET_MARGIN);
+            if self.tile_width > 0.0 {
+                // タイル空間で引き直す (原典の状態 6 → 甘い位置
+                // 再セットアップ FUN_0065b860 に対応)。正規化空間の
+                // reset_after_break では区間タイルとテンプレートの
+                // 整合が崩れるため、ドライブ供給済みの場合は
+                // setup_pick_drive でセッションごと再構築する。
+                let draw = rng.next_u32();
+                self.setup_pick_drive(self.tile_width, draw);
+            } else {
+                self.session.reset_after_break(&mut rng, SWEET_MARGIN);
+            }
             println!(
                 "[ロックピック] ピックが破損しました (残り {} 本)。",
                 self.pins_remaining
@@ -148,13 +260,21 @@ impl LockpickUiState {
     }
 
     /// ピック位置を左へ移動する (A キーまたは左矢印)。
+    /// ドライブ供給済みの場合は 1 押下 = 全行程の 2% を
+    /// mouse_count として正典のピック移動 (FUN_0065aef0) へ通す。
+    /// 未供給 (タイル幅未確定) の場合は従来の正規化鏡像の直接移動。
     pub fn move_pick_left(&mut self) {
         if self.is_closed {
             return;
         }
-        let _ = self.session.update(&tick_frame(self.frame_tick, false));
-        let pos = self.session.pick_position;
-        self.session.set_pick_position(pos - 0.02);
+        if self.drive_template.is_some() {
+            let step = 0.02 * self.tile_width as f64;
+            let _ = self.drive_update(-step, false);
+        } else {
+            let _ = self.session.update(&tick_frame(self.frame_tick, false));
+            let pos = self.session.pick_position;
+            self.session.set_pick_position(pos - 0.02);
+        }
     }
 
     /// ピック位置を右へ移動する (D キーまたは右矢印)。
@@ -162,18 +282,29 @@ impl LockpickUiState {
         if self.is_closed {
             return;
         }
-        let _ = self.session.update(&tick_frame(self.frame_tick, false));
-        let pos = self.session.pick_position;
-        self.session.set_pick_position(pos + 0.02);
+        if self.drive_template.is_some() {
+            let step = 0.02 * self.tile_width as f64;
+            let _ = self.drive_update(step, false);
+        } else {
+            let _ = self.session.update(&tick_frame(self.frame_tick, false));
+            let pos = self.session.pick_position;
+            self.session.set_pick_position(pos + 0.02);
+        }
     }
 
     /// トルクを掛ける (E キーまたは Space キー)。
+    /// ドライブ供給済みの場合は mouse_count = 0 で進め、現在位置に
+    /// 対する停止角を確定させてから回転判定へ入る。
     /// 画面が閉じたら呼び出し側が探索モードへ戻す。
     pub fn apply_torque(&mut self, vm: &mut ScriptVm) {
         if self.is_closed {
             return;
         }
-        let out = self.session.update(&tick_frame(self.frame_tick, true));
+        let out = if self.drive_template.is_some() {
+            self.drive_update(0.0, true)
+        } else {
+            self.session.update(&tick_frame(self.frame_tick, true))
+        };
         if out.events.contains(&LockpickEvent::Opened) {
             self.on_unlocked(vm);
         } else if out.events.contains(&LockpickEvent::PickBroke) {

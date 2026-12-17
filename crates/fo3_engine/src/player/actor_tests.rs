@@ -1,4 +1,6 @@
     use super::*;
+    use fo3_nif::NifFile;
+    use fo3_render::SkeletonPose;
 
     #[test]
     fn arms_rotation_faces_camera_forward() {

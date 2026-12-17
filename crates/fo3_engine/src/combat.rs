@@ -28,9 +28,11 @@
 //!   原典のポインタ-or-zero ヘルパー経由の設定で同定先が未確定のため 0.0
 //!   (種別 0 の素手武器でのみ効く)。
 
+pub mod armor_data;
 pub mod equipment;
 pub mod gunshot;
 pub mod npc_attack;
+pub mod player_effects;
 
 use std::collections::HashMap;
 

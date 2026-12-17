@@ -29,6 +29,20 @@
 use crate::chargen_menu::ChargenMode;
 use crate::GameState;
 
+/// ポーズメニュー (PauseMenu) 表示中に `open_menu_type` が返す
+/// MenuMode 種別。
+///
+/// ## シーム: MenuMode 種別番号
+///
+/// Pip-Boy の種別番号 ([`crate::pipboy::PIPBOY_MENU_TYPE`]) と同じく、
+/// PauseMenu の固有番号はローカル正典 (出荷 XML・実 ESM・本
+/// リポジトリの MenuMode 対応表) からは確定できない。種別 0 は
+/// 「特定メニューなし」を意味し、引数なし MenuMode ブロックは
+/// 原典どおり入る。PauseMenu 固有の種別を待つ出荷スクリプトが
+/// 存在すれば、そのブロックは現状では発火しない (SEAMS.md の
+/// S-GUI-24 残件)。
+pub const PAUSE_MENU_TYPE: u32 = 0;
+
 impl GameState {
     /// モーダルメニューが開いている場合、その MenuMode 種別を返す。
     ///
@@ -39,8 +53,12 @@ impl GameState {
     /// 引数なしの MenuMode ブロックだけが入る。
     /// Pip-Boy 表示中も MenuMode になる (種別は
     /// [`crate::pipboy::PIPBOY_MENU_TYPE`]、固有番号は未確定シーム)。
-    /// 優先順位はキャラメイク > メッセージ > Pip-Boy: メッセージは
-    /// Pip-Boy の上に重なるモーダルとして扱う。
+    /// ポーズメニュー表示中も MenuMode になる (種別は
+    /// [`PAUSE_MENU_TYPE`]、固有番号は未確定シーム)。
+    /// 優先順位はキャラメイク > メッセージ > ポーズ > Pip-Boy:
+    /// メッセージはポーズや Pip-Boy の上に重なるモーダルとして
+    /// 扱い、ポーズは Pip-Boy より外側のシステムメニューとして
+    /// 扱う。
     pub fn open_menu_type(&self) -> Option<u32> {
         // メニュー種別 ID は fo3_ui の各メニュー状態クラスの実証定数
         // (原典 RTTI 由来) に従う: RaceSexMenu 1036 / TextEditMenu
@@ -59,6 +77,8 @@ impl GameState {
             ChargenMode::None => {
                 if !self.vm.show_messages.is_empty() {
                     Some(0)
+                } else if self.vm.pause_open {
+                    Some(PAUSE_MENU_TYPE)
                 } else if self.vm.pipboy_open {
                     Some(crate::pipboy::PIPBOY_MENU_TYPE)
                 } else {
@@ -112,5 +132,10 @@ impl GameState {
             }
         }
         let _ = self.dispatcher.process_queue(&mut self.vm);
+        // XESP (有効化親) の実行時連動: このフレームの
+        // Enable / Disable を子孫の無効集合へ反映する。
+        // 実体化同期と次フレームのディスパッチャ・ゲートは
+        // この結果を読む。
+        self.vm.sync_xesp_states();
     }
 }

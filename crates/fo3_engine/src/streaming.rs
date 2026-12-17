@@ -254,6 +254,9 @@ impl GameState {
         // 移動目標はマーカー等の配置参照が普通であり、シーンアクター
         // の位置だけでは引けない)。
         self.ai.absorb_refr_positions(&loaded.refr_positions);
+        // 配置詳細 (向き・ベース) も同じ点で取り込む (家具着席
+        // S-NPC-4 の椅子解決用)。
+        self.ai.absorb_refr_details(&loaded.refr_placements);
         self.markers.extend(loaded.markers);
         // 内装セルのストリーミングロードなら現在セルを更新する
         // (屋外グリッドロードでは主セルがプレイヤー位置と一致しない)
@@ -343,6 +346,7 @@ impl GameState {
                 // AI の目標解決表からもそのセルの配置位置を除去する
                 for id in &ids {
                     self.ai.refr_positions.remove(&FormId(*id));
+                    self.ai.refr_details.remove(&FormId(*id));
                 }
             }
             // 残存セルのバインディング／アニメーターのメッシュ参照を再マップし、

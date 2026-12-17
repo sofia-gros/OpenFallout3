@@ -38,6 +38,9 @@ pub struct TerminalState {
     pub screen: TerminalScreen,
     /// ターミナルが終了（ログアウト）したか
     pub is_closed: bool,
+    /// サーバー番号 (TERM の DNAM 第 3 バイト、0 起点)。
+    /// ComputersMenu のサーバー行表示に使う。
+    pub server: u8,
 }
 
 impl TerminalState {
@@ -73,6 +76,7 @@ impl TerminalState {
             selected_index: 0,
             screen: TerminalScreen::Menu,
             is_closed: false,
+            server: record.server,
         }
     }
 
@@ -219,6 +223,7 @@ mod tests {
             selected_index: 0,
             screen: TerminalScreen::Menu,
             is_closed: false,
+            server: 0,
         }
     }
 

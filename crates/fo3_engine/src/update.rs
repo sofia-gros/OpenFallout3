@@ -79,7 +79,8 @@ impl GameState {
                     None => true,
                     Some(fo3_script::scda::Operand::Ref(i))
                     | Some(fo3_script::scda::Operand::RefVar(i, _)) => {
-                        ctx.refs.get((*i as usize).saturating_sub(1)) == Some(&pack)
+                        ctx.refs.get((*i as usize).saturating_sub(1))
+                            == Some(&fo3_script::scda::RefEntry::Form(pack))
                     }
                     Some(_) => true,
                 }
@@ -204,6 +205,12 @@ impl GameState {
                 );
             }
         }
+
+        // 0.15 スクリプトからの有効化要求 (Activate) の消化
+        // (F-23)。対象の OnActivate と既定動作を発火者付きの
+        // 本番有効化経路で実行する (例: 制御ポッドの GameMode
+        // からのギアドア有効化)。
+        crate::action::process_activation_requests(self, seams.scene);
 
         // 0.2 スクリプトからの AI パッケージ操作要求 (AddScriptPackage / evp) を処理
         // シーンとプレイヤーの三人称・一人称腕アクターインデックスを

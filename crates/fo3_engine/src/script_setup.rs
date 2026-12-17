@@ -208,6 +208,11 @@ impl GameState {
                                 lock.flags,
                             );
                         }
+                        // リンク先参照 (XLKR) を VM へ登録する
+                        // (GetLinkedRef 用、F-23)。
+                        if let Some(linked) = refr.linked_ref {
+                            self.vm.register_linked_ref(refr.form_id, linked);
+                        }
                     }
                 }
             }
@@ -325,6 +330,9 @@ impl GameState {
             if let Some(lock) = &reg.lock {
                 self.vm
                     .register_lock_data(obj_id, lock.lock_level, lock.key, lock.flags);
+            }
+            if let Some(linked) = reg.linked_ref {
+                self.vm.register_linked_ref(obj_id, FormId(linked));
             }
         }
     }

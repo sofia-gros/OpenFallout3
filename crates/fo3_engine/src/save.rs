@@ -50,10 +50,13 @@
 //!   が往復しない。配置とは別面)。残るシーム: 配列の値が持つ
 //!   プラグイン index はセーブ時点のもので、実行時のロード
 //!   オーダーが異なる場合の再マップは行わない。
-//! - クエスト完了フラグは、読み取り側では QUST payload の
-//!   quest_flags 節 (+0x3C bit1) から復元される (原典実セーブ)。
-//!   ただし本エンジンの書き出しは quest_flags 節を出さないため、
-//!   自前セーブの往復では完了は戻らない。目標状態・グローバル変数値は
+//! - クエストフラグバイト (フォーム +0x3C 相当) は quest_flags 節
+//!   として往復する (F-19 で書き出し側も接続: 実行中ビットが
+//!   落ちるとロード後にクエストスクリプトの GameMode が止まる
+//!   ため)。クエストスクリプト変数は SCDA インスタンスの実
+//!   ストアからキャプチャする (F-20: 従来は互換ストア
+//!   `scda_vars` しか読んでおらず実行中クエストの変数が漏れて
+//!   いた)。目標状態・グローバル変数値は
 //!   `EngineSaveState` がキャプチャするがファイルへは未出力 (目標は
 //!   原典ではステージのログエントリ側に載り、そのバイト意味が
 //!   未解明)。ロード後は到達ステージ集合から現在ステージが導出され、
@@ -240,7 +243,15 @@ mod tests {
         vm.quest_manager
             .stage_history
             .insert(quest, [10, 20].into_iter().collect());
+        // 実行中フラグ (F-19: quest_flags 節として往復する)。
+        vm.quest_manager.quest_flags.insert(quest, 0x01);
         vm.scda_vars.insert((quest, 3), ScdaValue::Num(2.5));
+        // SCDA インスタンス側の実ストアにある変数 (F-20:
+        // キャプチャは両ストアを読む)。
+        let mut inst = fo3_script::scda::ScriptInstance::new(8);
+        inst.set(5, ScdaValue::Num(7.25));
+        vm.scda_instances
+            .insert((FormId(0x0000_0888), quest), inst);
         vm.globals_by_id.insert(FormId(0x0000_2222), 9.0);
         vm
     }
@@ -300,6 +311,16 @@ mod tests {
             vm2.scda_vars.get(&(quest, 3)),
             Some(&ScdaValue::Num(2.5))
         );
+        // インスタンス実ストアの変数も往復する (F-20)。本テストの
+        // VM はスクリプト未登録のため、復元は互換ストア側へ落ちる
+        // (登録済み環境ではインスタンスへ戻る)。
+        assert_eq!(
+            vm2.scda_vars.get(&(quest, 5)),
+            Some(&ScdaValue::Num(7.25))
+        );
+        // 実行中フラグが往復する (F-19)。
+        assert_eq!(vm2.quest_manager.quest_flags.get(&quest), Some(&0x01));
+        assert!(vm2.quest_manager.is_quest_running(quest));
         // グローバル変数値はファイル未出力面: ロード後は空に戻る
         // (fo3_save のマッピング定義どおりであることを固定する)。
         assert!(vm2.globals_by_id.is_empty());

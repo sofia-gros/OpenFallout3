@@ -130,6 +130,7 @@ pub fn prepare_cell_targets(
     let mut map_marker_builds: Vec<crate::map_markers::MapMarkerBuild> = Vec::new();
     let mut refrs_by_cell: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut refr_positions: Vec<(u32, [f32; 3])> = Vec::new();
+    let mut refr_placements: Vec<(u32, [f32; 3], [f32; 3], u32)> = Vec::new();
     let mut primary_lighting: Option<CellLighting> = None;
     let mut primary_image_space: Option<fo3_esm::FormId> = None;
     let mut primary_cell: Option<fo3_esm::CellRecord> = None;
@@ -204,6 +205,17 @@ pub fn prepare_cell_targets(
             // 移動目標 (マーカー等) の位置解決に使う (AiManager の
             // refr_positions へマージ側が吸収する)。
             refr_positions.push((refr.form_id.0, refr.position));
+            // 配置の詳細 (位置・回転・ベース) も同じ点で全配置分を
+            // 記録する。家具着席 (S-NPC-4) が椅子 REFR の向きと
+            // ベース (FURN 判定) を必要とするためであり、位置だけの
+            // refr_positions では足りない。マージ側が
+            // `AiManager::refr_details` へ吸収する。
+            refr_placements.push((
+                refr.form_id.0,
+                refr.position,
+                refr.rotation,
+                refr.base_object.0,
+            ));
             script_registrations.push(ScriptRegistration::from_refr(
                 cell.form_id.0,
                 refr,
@@ -754,6 +766,7 @@ pub fn prepare_cell_targets(
         map_markers: map_marker_builds,
         refrs_by_cell,
         refr_positions,
+        refr_placements,
     }
 }
 
