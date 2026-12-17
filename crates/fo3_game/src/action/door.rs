@@ -81,6 +81,11 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
         return;
     };
 
+    // 遷移先が確定したので、ロード画面を 1 フレーム提示してから
+    // 同期ロードに入る (提示フレームが処理中画面に残る)。
+    // 場所固有画面の照合には遷移先セルの FormID を渡す。
+    app.render_loading_frame(dest_cell_info.as_ref().map(|(c, _)| c.form_id.0));
+
     // 離脱側の後始末 (S19-6): 置換前に現セルのスクリプトを停止し、
     // シーンアクターの AI 登録を解除する。停止はインスタンス状態を
     // 保持し、再入場時の attach で解除される (ストリーミングの
@@ -122,6 +127,7 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
     app.materialization.replace_builds(&loaded.disabled_builds);
     // AI の目標解決表 (配置の静的位置) も同じ面で置換する
     app.game.ai.replace_refr_positions(&loaded.refr_positions);
+    app.game.ai.replace_refr_details(&loaded.refr_placements);
     app.game.anim = AnimState::new(&next_target, &mut app.game.vfs);
 
     // プレイヤーの出現位置および姿勢角の設定
@@ -167,7 +173,7 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
         .as_ref()
         .filter(|a| !a.model_part_paths.is_empty())
     {
-        Some(old) => fo3_engine::player_build::build_player_actor_with_parts(
+        Some(old) => fo3_engine::player_build::build_player_actor_with_form_parts(
             &app.device,
             &app.queue,
             &app.context,
@@ -178,6 +184,7 @@ pub fn handle_door_transition(app: &mut GameSession, tp: &TeleportDoor) {
             feet_pos,
             dest_yaw,
             &old.model_part_paths,
+            &old.model_first_person_part_paths,
         ),
         None => fo3_engine::player_build::build_player_actor(
             &app.device,

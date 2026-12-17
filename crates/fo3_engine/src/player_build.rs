@@ -77,11 +77,13 @@ pub fn build_player_actor(
 
 /// 三人称パーツ群を指定してプレイヤーアクターを組み立てる。
 ///
-/// 年齢状態の変更 (SetPCYoung / AgeRace) で種族が切り替わる際、
-/// 消費側 (player_age) が種族レコードから解決したパーツ群を渡して
-/// モデルを組み立て直す。スケルトンは出荷データに人型が
-/// `characters\_male\skeleton.nif` のみであるため種族に依らない
-/// (Fallout - Meshes.bsa 実測)。
+/// 一人称側は従来の成人候補列で組み立てる。なお候補列のうち
+/// 1stpersonarms.nif と 1stpersonoutfit.nif は出荷 BSA に
+/// 実在せず常時読み込まれない (Meshes.bsa 実測、
+/// BABY-FORM-REPORT 項目 1)。実効の成人一人称は一人称
+/// スケルトン + 成人の手 + outfit.nif (胴体/腕/Pip-Boy) になる。
+/// 形態別の一人称解決が必要な消費側は
+/// [`build_player_actor_with_form_parts`] を使う。
 pub fn build_player_actor_with_parts(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -93,6 +95,56 @@ pub fn build_player_actor_with_parts(
     spawn_pos: Vec3,
     spawn_yaw: f32,
     third_person_part_paths: &[String],
+) -> Option<PlayerActor> {
+    let default_first_parts: Vec<String> = [
+        "meshes\\characters\\_1stperson\\1stpersonarms.nif",
+        "meshes\\characters\\_male\\righthand.nif",
+        "meshes\\characters\\_male\\lefthand.nif",
+        "meshes\\armor\\vaultsuit\\m\\1stpersonoutfit.nif",
+        "meshes\\armor\\vaultsuit\\m\\outfit.nif",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    build_player_actor_with_form_parts(
+        device,
+        queue,
+        context,
+        vfs,
+        nif_cache,
+        texture_cache,
+        scene,
+        spawn_pos,
+        spawn_yaw,
+        third_person_part_paths,
+        &default_first_parts,
+    )
+}
+
+/// 三人称・一人称の両パーツ群を指定してプレイヤーアクターを
+/// 組み立てる。
+///
+/// 年齢状態の変更 (SetPCYoung / AgeRace) で種族が切り替わる際、
+/// 消費側 (player_age) が種族レコードから解決したパーツ群を渡して
+/// モデルを組み立て直す。一人称モデルは原典でも Biped の付属物
+/// (種族の体部部位と装備の一人称モデル) で決まるため、形態に
+/// 応じた一人称パーツを三人称と対で受け取る (BABY-FORM-REPORT
+/// 項目 1)。スケルトンは出荷データに人型が
+/// `characters\_male\skeleton.nif` のみであるため種族に依らない
+/// (Fallout - Meshes.bsa 実測)。
+#[allow(clippy::too_many_arguments)]
+pub fn build_player_actor_with_form_parts(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    context: &fo3_render::RenderContext,
+    vfs: &mut VfsManager,
+    nif_cache: &mut fo3_render::NifCache,
+    texture_cache: &mut HashMap<String, fo3_render::GpuTexture>,
+    scene: &mut dyn RendererBackend,
+    spawn_pos: Vec3,
+    spawn_yaw: f32,
+    third_person_part_paths: &[String],
+    first_person_part_paths: &[String],
 ) -> Option<PlayerActor> {
     let skel_path = "meshes\\characters\\_male\\skeleton.nif";
     let skeleton_nif = nif_cache.get_or_load(skel_path, vfs).ok()?;
@@ -121,14 +173,12 @@ pub fn build_player_actor_with_parts(
         scale: 1.0,
     };
 
-    // 初期待機アニメーション (mtidle.kf)
-    let idle_kf = nif_cache
-        .get_or_load("meshes\\characters\\_male\\locomotion\\mtidle.kf", vfs)
-        .ok();
-    let idle_clip = idle_kf
-        .as_ref()
-        .and_then(|kf| AnimationClip::from_kf(kf))
-        .map(Arc::new);
+    // 待機・ロコモーションのクリップは組み立て側では渡さない。
+    // 三人称体と一人称腕の両アクターとも、通常時は各状態機械が
+    // Idle を含むロコモーションをサンプルする (S-PLR-1 / S-PLR-2)。
+    // ここで待機クリップを渡すと anim_player が常時 Some になり、
+    // 状態機械のサンプル経路が到達不能になる。パッケージ等の
+    // 専用クリップは従来どおり set_animation で上書きされる。
 
     // プレイヤーの目テクスチャは原典既定 (EyeDefault.dds)。
     // キャラメイクでの目色選択の反映は未配線 (シーム S18-EYE-2)。
@@ -156,8 +206,8 @@ pub fn build_player_actor_with_parts(
         &initial_transform,
         skeleton_nif.clone(),
         third_person_parts,
-        idle_kf,
-        idle_clip,
+        None,
+        None,
         texture_cache,
         Some([70, 50, 35]), // プレイヤー標準髪色 (ダークブラウン)
         false,
@@ -172,10 +222,13 @@ pub fn build_player_actor_with_parts(
     let third_mesh_end = scene.meshes().len();
     let third_person_mesh_indices: Vec<usize> = (third_mesh_start..third_mesh_end).collect();
 
-    // 2. 一人称腕モデルの組み立て
+    // 2. 一人称腕モデルの組み立て (パーツ群は呼び出し側が形態に
+    // 応じて解決したもの。採用したパスは
+    // PlayerActor.model_first_person_part_paths に記録する)
     let mut first_person_mesh_indices = Vec::new();
     let mut first_actor_idx = None;
     let mut fp_camera_height: Option<f32> = None;
+    let mut loaded_first_part_paths = Vec::new();
 
     let first_skel_path = "meshes\\characters\\_1stperson\\skeleton.nif";
     if let Ok(first_skel_nif) = nif_cache.get_or_load(first_skel_path, vfs) {
@@ -190,30 +243,18 @@ pub fn build_player_actor_with_parts(
         ) {
             fp_camera_height = Some(bind.world_position.z);
         }
-        let first_part_candidates = [
-            "meshes\\characters\\_1stperson\\1stpersonarms.nif",
-            "meshes\\characters\\_male\\righthand.nif",
-            "meshes\\characters\\_male\\lefthand.nif",
-            "meshes\\armor\\vaultsuit\\m\\1stpersonoutfit.nif",
-            "meshes\\armor\\vaultsuit\\m\\outfit.nif",
-        ];
         let mut first_parts = Vec::new();
-        for p in first_part_candidates {
+        for p in first_person_part_paths {
             if let Ok(nif) = nif_cache.get_or_load(p, vfs) {
                 first_parts.push(nif);
+                loaded_first_part_paths.push(p.clone());
             }
         }
 
         if !first_parts.is_empty() {
             let first_mesh_start = scene.meshes().len();
-            // 実機 Fallout 3 一人称待機 KF (meshes\characters\_1stperson\mtidle.kf)
-            let first_idle_kf = nif_cache
-                .get_or_load("meshes\\characters\\_1stperson\\mtidle.kf", vfs)
-                .ok();
-            let first_idle_clip = first_idle_kf
-                .as_ref()
-                .and_then(|kf| AnimationClip::from_kf(kf))
-                .map(Arc::new);
+            // 一人称腕の待機も状態機械 (腕用) が担うため、組み立て
+            // 側の待機クリップは渡さない (三人称体と同じ規則)。
 
             let first_transform = NiTransform {
                 rotation: glam::Mat3::from_quat(Quat::from_rotation_z(
@@ -234,8 +275,8 @@ pub fn build_player_actor_with_parts(
                 &first_transform,
                 first_skel_nif,
                 first_parts,
-                first_idle_kf,
-                first_idle_clip,
+                None,
+                None,
                 texture_cache,
                 None,
                 false,
@@ -269,6 +310,7 @@ pub fn build_player_actor_with_parts(
         player.camera_height = height * player.scale;
     }
     player.model_part_paths = loaded_part_paths;
+    player.model_first_person_part_paths = loaded_first_part_paths;
 
     // デフォルトの一人称可視性を適用
     player.apply_mesh_visibility(scene.meshes_mut());

@@ -198,6 +198,98 @@ pub fn resolve_player_third_person_parts(
     Some(parts)
 }
 
+/// 指定種族でプレイヤーの一人称モデルのパーツ NIF パスを解決する。
+///
+/// 原典の一人称モデルは一人称スケルトンへ Biped の付属物を付けた
+/// ものであり (モデル再構築 FUN_0076f560 が一人称ノードと Biped を
+/// 生成する)、付属物は種族の体部部位と装備中の防具モデルで決まる。
+/// 一人称スケルトン自体は形状を持たない (Meshes.bsa 実測:
+/// NiTriShape 0 件) ため、腕の見た目は胴体パーツ側の Arms 形状が
+/// 担う。出荷データに一人称専用の腕/衣装ファイルは存在しない
+/// (候補列にあった 1stpersonarms.nif / 1stpersonoutfit.nif は
+/// BSA 内に実在せず、常時読み込み失敗だった — 実測)。
+///
+/// 解決規則 (三人称側 resolve_player_third_person_parts と対称):
+/// - 胴体: 装備中の防具モデルがあればそれ (FO3 では同一モデルが
+///   一人称にも付属する)。無ければ、実効種族が基本種族と異なる
+///   上半身を持つ形態 (幼児・子供) では種族の体部 (INDX 0)、
+///   成人形態では従来の Vault スーツ衣装列。
+/// - 手: 種族体部を使う形態では種族の INDX 1/2、それ以外は
+///   性別別の成人の手。
+///
+/// 旧実装の一人称組み立ては形態・装備によらず成人 Vault スーツ
+/// 衣装 (outfit.nif、胴体と Pip-Boy を含む) を固定で付けていた
+/// ため、無装備の幼児でも一人称視点に成人の体と Pip-Boy が
+/// 見えていた (BABY-FORM-REPORT 項目 1)。
+pub fn resolve_player_first_person_parts(
+    master: &EsmMasterContext,
+    race_id: FormId,
+    is_female: bool,
+    base_race: Option<FormId>,
+    equipped_outfit: Option<&str>,
+) -> Vec<String> {
+    let body_model = |r: &fo3_esm::RaceRecord, index: u32| -> Option<String> {
+        let list = if is_female {
+            &r.body_parts.female
+        } else {
+            &r.body_parts.male
+        };
+        list.iter()
+            .find(|e| e.index == index)
+            .and_then(|e| e.model.clone())
+    };
+    let race = master.race_map.get(&race_id);
+    let upper = race.and_then(|r| body_model(r, 0));
+    let base_upper = base_race
+        .and_then(|id| master.race_map.get(&id))
+        .and_then(|r| body_model(r, 0));
+    // 三人称側と同じ規則: 実効種族が基本種族と異なる上半身を
+    // 持つ場合のみ種族体部を使う。
+    let use_race_body = match (&upper, &base_upper) {
+        (Some(u), Some(b)) => u != b,
+        _ => false,
+    };
+    let sex_dir = if is_female { "female" } else { "" };
+    let (right, left) = if use_race_body {
+        let race = race.expect("use_race_body は種族レコードの存在を含む");
+        let left = body_model(race, 1)
+            .map(|m| format!("meshes\\{}", m))
+            .unwrap_or_else(|| {
+                format!("meshes\\characters\\_male\\{}lefthand.nif", sex_dir)
+            });
+        let right = body_model(race, 2)
+            .map(|m| format!("meshes\\{}", m))
+            .unwrap_or_else(|| {
+                format!("meshes\\characters\\_male\\{}righthand.nif", sex_dir)
+            });
+        (right, left)
+    } else if is_female {
+        (
+            "meshes\\characters\\_male\\femalerighthand.nif".to_string(),
+            "meshes\\characters\\_male\\femalelefthand.nif".to_string(),
+        )
+    } else {
+        (
+            "meshes\\characters\\_male\\righthand.nif".to_string(),
+            "meshes\\characters\\_male\\lefthand.nif".to_string(),
+        )
+    };
+    let mut parts = Vec::new();
+    match equipped_outfit {
+        Some(outfit) => parts.push(outfit.to_string()),
+        None if use_race_body => {
+            parts.push(format!("meshes\\{}", upper.as_deref().unwrap_or("")));
+        }
+        None => {
+            parts.push("meshes\\armor\\vaultsuit\\m\\1stpersonoutfit.nif".to_string());
+            parts.push("meshes\\armor\\vaultsuit\\m\\outfit.nif".to_string());
+        }
+    }
+    parts.push(right);
+    parts.push(left);
+    parts
+}
+
 impl GameState {
     /// 年齢状態リクエストと SetScale を適用し (状態のみ)、実効種族が
     /// 変わった場合は新しい実効種族を返す。
@@ -290,12 +382,19 @@ impl GameState {
             .and_then(|a| a.base_race);
         let parts =
             resolve_player_third_person_parts(&self.master_context, race, is_female, base_race);
+        let first_parts = resolve_player_first_person_parts(
+            &self.master_context,
+            race,
+            is_female,
+            base_race,
+            None,
+        );
         let Some(old) = self.player.player_actor.as_ref() else {
             return;
         };
         let (pos, yaw, view_mode) = (old.position, old.yaw, old.view_mode);
         let built = match &parts {
-            Some(parts) => crate::player_build::build_player_actor_with_parts(
+            Some(parts) => crate::player_build::build_player_actor_with_form_parts(
                 seams.device,
                 seams.queue,
                 seams.render_context.as_ref(),
@@ -306,6 +405,7 @@ impl GameState {
                 pos,
                 yaw,
                 parts,
+                &first_parts,
             ),
             None => crate::player_build::build_player_actor(
                 seams.device,

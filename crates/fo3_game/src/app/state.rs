@@ -52,7 +52,7 @@ impl GameSession {
         let request = fo3_engine::action::perform_interact(
             &mut self.game,
             &mut self.scene,
-            &self.queue,
+            Some(&self.queue),
             player_pos,
         );
         self.apply_interact_request(request);
@@ -61,7 +61,7 @@ impl GameSession {
     /// 中核のフォーカス作動から戻った遷移要求を適用する。
     /// 適用方法は移送前の直接操作と同一に保つ: 会話はモードへの
     /// 直接代入、それ以外は `set_play_mode` (RTT バインド連動)。
-    fn apply_interact_request(&mut self, request: fo3_engine::action::InteractRequest) {
+    pub(crate) fn apply_interact_request(&mut self, request: fo3_engine::action::InteractRequest) {
         use fo3_engine::action::InteractRequest;
         match request {
             InteractRequest::None => {}
@@ -74,26 +74,34 @@ impl GameSession {
             InteractRequest::OpenTerminal { state, form_id } => {
                 self.set_play_mode(PlayMode::Terminal(state), Some(form_id));
             }
-            InteractRequest::OpenLockpick(state) => {
+            InteractRequest::OpenLockpick(mut state) => {
+                // タイル空間セットアップ + ピック移動ドライブ供給
+                // (VDD-1 解消)。タイル幅は LPM_DetectMeter の幅特性
+                // で、出荷 XML の評価ではウィンドウ幅に等しい。
+                use fo3_ui::UiRng;
+                let seed = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_nanos() as u64)
+                    .unwrap_or(0x2545F4914F6CDD1D)
+                    | 1;
+                let mut rng = fo3_ui::XorShiftRng::new(seed);
+                let draw = rng.next_u32();
+                state.setup_pick_drive(self.size.width as f32, draw);
                 self.set_play_mode(PlayMode::Lockpick(state), None);
             }
             InteractRequest::OpenHacking { state, form_id } => {
                 self.set_play_mode(PlayMode::Hacking(state), Some(form_id));
             }
+            InteractRequest::OpenContainer(mut state) => {
+                // 再表示: 前回閉じた時点で保持した中身があれば、
+                // CNTO の初期値ではなくそちらで開く (配置参照ごとの
+                // 所持品ストアが未実装の間の継ぎ目)。
+                if let Some(saved) = self.container_stash.remove(&state.refr_id) {
+                    state.items = saved;
+                }
+                self.set_play_mode(PlayMode::Container(state), None);
+            }
         }
-    }
-
-    /// フォーカス中アクターに対する攻撃アクション (`Use` / 左クリック)。
-    /// ダメージ解決は `fo3_combat` のモデル経由で行う。
-    /// 攻撃本体は `fo3_engine::action` へ移送済み (S8-3)。物理ワールドは
-    /// S8-4 で `game.player` へ編入されたため、借用分離は engine 側の
-    /// `perform_player_attack` が担う。ここではカメラ視点 (eye/aim) と
-    /// スニーク状態だけを殻側から供給する。
-    pub fn player_attack(&mut self) {
-        let eye = self.camera.eye_position();
-        let aim = self.camera.forward_vector();
-        let crouched = self.input.key_sneak;
-        fo3_engine::action::perform_player_attack(&mut self.game, eye, aim, crouched);
     }
 
     /// クイックセーブ (`F5` キー取得は殻側): 状態の読み書きと
@@ -126,6 +134,9 @@ impl GameSession {
     /// ため現在の姿勢角を維持する (原典のタイプ 1 読込
     /// `FUN_006d1490` が現在回転を移動関数へ渡すのと同じ)。
     fn apply_load_rebuild(&mut self, request: fo3_engine::save_state::LoadRebuildRequest) {
+        // 再構築の前にロード画面を 1 フレーム提示し、同期処理の
+        // 間そのフレームが残るようにする (LoadingMenu)。
+        self.render_loading_frame(None);
         let target = request.target;
         println!("  - [QuickLoad] 保存セルへ世界を再構築中: {:?}...", target);
 
@@ -166,6 +177,7 @@ impl GameSession {
         self.materialization.replace_builds(&loaded.disabled_builds);
         // AI の目標解決表 (配置の静的位置) も同じ面で置換する
         self.game.ai.replace_refr_positions(&loaded.refr_positions);
+        self.game.ai.replace_refr_details(&loaded.refr_placements);
         self.game.anim = AnimState::new(&target, &mut self.game.vfs);
         // イメージスペースは新しい主セルのものへ差し替える (初期化時と同じ)
         self.image_space.base = loaded
@@ -195,7 +207,7 @@ impl GameSession {
             .as_ref()
             .filter(|a| !a.model_part_paths.is_empty())
         {
-            Some(old) => fo3_engine::player_build::build_player_actor_with_parts(
+            Some(old) => fo3_engine::player_build::build_player_actor_with_form_parts(
                 &self.device,
                 &self.queue,
                 &self.context,
@@ -206,6 +218,7 @@ impl GameSession {
                 feet,
                 yaw,
                 &old.model_part_paths,
+                &old.model_first_person_part_paths,
             ),
             None => fo3_engine::player_build::build_player_actor(
                 &self.device,

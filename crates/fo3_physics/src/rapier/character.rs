@@ -131,6 +131,10 @@ pub struct RapierCharacterController {
     pub radius: f32,
     /// 現在のワールド位置 [X, Y, Z]
     pub position: Vec3,
+    /// カプセル寸法へ適用中の形態スケール (実効スケール)。
+    /// 基準寸法 (成人) へこの倍率を掛けたものが現在の
+    /// half_height / radius になる。
+    pub capsule_scale: f32,
     /// 前回のフレームで接地していたか
     pub is_grounded: bool,
     /// 直近に接地した面の法線 (未接地の間は最後の値を保持)。
@@ -158,9 +162,18 @@ impl RapierCharacterController {
     /// (c) 未同定なのは生成時の初期値のみ: コントローラ生成関数と
     /// bhkCharacterController コンストラクタは VM 上の f3_decomp 写しに
     /// 未再構成 (FUNCTION-INVENTORY.tsv が同クラスの関数を
-    /// 「関数がない未実装」と分類)。解消条件はその同定であり、
-    /// アクター倍率 (幼児 0.4) のコントローラへの適用有無も
-    /// 同関数が決めるため、現行値は倍率も適用しない。
+    /// 「関数がない未実装」と分類)。解消条件はその同定である。
+    ///
+    /// 形態スケールの適用 (2026-12-17、BABY-FORM-REPORT): 初期値の
+    /// 絶対寸法は未同定のままだが、寸法が実効スケールに比例する
+    /// ことは同定済みの導管と同形である — アクターの物理表現は
+    /// スケール適用済みモデルの上に構築され、同定済みの唯一の
+    /// 寸法である目線の高さ (cameraHeight) はバインド Z × 実効
+    /// スケールで導出される (FUN_0076f560 / FUN_004e6d80)。
+    /// そのため基準寸法へ実効スケールを掛ける形で形態別寸法を
+    /// 導く ([`Self::resize_to_scale`])。幼児形態 (実効 0.32) で
+    /// 全高 128 のままだった旧形状は、幼児の頭より高い壁として
+    /// 振る舞い移動の引っかかりを生んでいた。
     pub fn new(initial_pos: Vec3) -> Self {
         let half_height = 44.0;
         let radius = 20.0;
@@ -190,9 +203,33 @@ impl RapierCharacterController {
             half_height,
             radius,
             position: initial_pos,
+            capsule_scale: 1.0,
             is_grounded: false,
             surface_normal: Vec3::Z,
         }
+    }
+
+    /// 基準寸法 (成人: 半身高 44 / 半径 20)。
+    pub const BASE_HALF_HEIGHT: f32 = 44.0;
+    /// 基準寸法 (成人) のカプセル半径。
+    pub const BASE_RADIUS: f32 = 20.0;
+
+    /// カプセル寸法を形態の実効スケールへ合わせ直す。
+    ///
+    /// 全高・半径とも基準寸法 × scale とし、足元 (feet_position)
+    /// が動かないよう中心位置を補正する。同じ値での再適用は
+    /// 何もしない (毎フレーム呼んでよい)。
+    pub fn resize_to_scale(&mut self, scale: f32) {
+        let scale = scale.clamp(0.05, 4.0);
+        if (scale - self.capsule_scale).abs() < 1e-4 {
+            return;
+        }
+        let old_offset = self.feet_offset();
+        self.capsule_scale = scale;
+        self.half_height = Self::BASE_HALF_HEIGHT * scale;
+        self.radius = Self::BASE_RADIUS * scale;
+        let new_offset = self.feet_offset();
+        self.position.z += new_offset - old_offset;
     }
 
     /// カプセルの幾何学的中心から足元底面までのオフセット距離を取得。
