@@ -117,6 +117,9 @@ pub struct GameSession {
     pub message_presenter: Option<crate::message_presenter::MessagePresenter>,
     /// HUD のタイル提示器。初回表示時に遅延初期化する。
     pub hud_presenter: Option<crate::hud_presenter::HudPresenter>,
+    /// CharGenMenu (SPECIAL / タグページ) のタイル提示器。
+    /// 初回表示時に遅延初期化する。
+    pub chargen_presenter: Option<crate::chargen_presenter::CharGenPresenter>,
     /// キーバインド・入力管理マネージャー (Fallout 3 実機標準 + F1-F12 デバッグ)
     pub input_manager: crate::input::InputManager,
     /// HDR ポストチェーン (Phase 10c: IMGS/IMAD 駆動)
