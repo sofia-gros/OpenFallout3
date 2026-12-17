@@ -72,6 +72,12 @@ pub struct QuestSaveState {
     /// 到達したステージの集合 (昇順)。
     pub reached_stages: Vec<u16>,
     pub completed: bool,
+    /// ランタイムのクエストフラグバイト (フォーム +0x3C 相当。
+    /// bit0 = 実行中、bit1 = 完了)。ファイルでは quest_flags 節
+    /// として往復する。従来は書き出し側が節を出さなかったため、
+    /// ロード後にクエストが実行中でなくなり、クエストスクリプト
+    /// の GameMode が止まっていた (F-19、節目セーブ実測)。
+    pub flags: u8,
     pub objectives_displayed: Vec<u32>,
     pub objectives_completed: Vec<u32>,
     pub objectives_failed: Vec<u32>,
@@ -124,6 +130,10 @@ impl EngineSaveState {
         quest_ids.extend(qm.current_stages.keys().copied());
         quest_ids.extend(qm.stage_history.keys().copied());
         quest_ids.extend(qm.completed_quests.iter().copied());
+        // フラグだけが立つクエスト (開始直後でステージ未到達) も
+        // 対象にする。実行中ビットが落ちるとロード後にクエスト
+        // スクリプトが止まる (F-19)。
+        quest_ids.extend(qm.quest_flags.keys().copied());
 
         let mut quests: Vec<QuestSaveState> = quest_ids
             .into_iter()
@@ -154,6 +164,7 @@ impl EngineSaveState {
                     current_stage: qm.current_stages.get(&quest).copied().unwrap_or(0),
                     reached_stages: reached,
                     completed: qm.completed_quests.contains(&quest),
+                    flags: qm.quest_flags.get(&quest).copied().unwrap_or(0),
                     objectives_displayed: pick(&qm.objectives_displayed),
                     objectives_completed: pick(&qm.objectives_completed),
                     objectives_failed: pick(&qm.objectives_failed),
@@ -164,18 +175,38 @@ impl EngineSaveState {
 
         // 文字列型の変数 (ScdaValue::Str) は原典の保存形式に文字列
         // エンコーディングが無いため永続化対象外 (キャプチャしない)。
-        let mut script_vars: Vec<(FormId, u16, ScriptVarValue)> = vm
-            .scda_vars
-            .iter()
-            .filter_map(|((owner, index), value)| {
-                let v = match value {
-                    ScdaValue::Ref(f) => ScriptVarValue::Ref(f.0),
-                    ScdaValue::Num(n) => ScriptVarValue::Float(*n),
-                    ScdaValue::Str(_) => return None,
-                };
-                Some((*owner, *index, v))
-            })
-            .collect();
+        //
+        // 実ストアは SCDA インスタンス側にある (scda.rs の
+        // read_var / write_var: 所有者のインスタンスが実ストアで、
+        // `scda_vars` は解決できない所有者向けの互換ストア)。
+        // 従来は互換ストアしか読んでおらず、実行中クエストの
+        // 変数は丸ごと保存から漏れていた (F-20、節目セーブ実測:
+        // CG04 の runTimer / RadioTimer 等が保存されなかった)。
+        // 両ストアを統合し、インスタンス側を優先する。
+        let mut var_map: HashMap<(FormId, u16), ScriptVarValue> = HashMap::new();
+        let mut put = |owner: FormId, index: u16, value: &ScdaValue| {
+            let v = match value {
+                ScdaValue::Ref(f) => ScriptVarValue::Ref(f.0),
+                ScdaValue::Num(n) => ScriptVarValue::Float(*n),
+                ScdaValue::Str(_) => return,
+            };
+            var_map.insert((owner, index), v);
+        };
+        for ((owner, index), value) in &vm.scda_vars {
+            put(*owner, *index, value);
+        }
+        for ((_, owner), inst) in &vm.scda_instances {
+            for (i, value) in inst.vars.iter().enumerate() {
+                // 既定値 0.0 のスロットは未設定と区別がつかず、
+                // 書いても同じ値へ戻るため対象外 (ファイル節約)。
+                if *value == ScdaValue::Num(0.0) {
+                    continue;
+                }
+                put(*owner, (i + 1) as u16, value);
+            }
+        }
+        let mut script_vars: Vec<(FormId, u16, ScriptVarValue)> =
+            var_map.into_iter().map(|((o, i), v)| (o, i, v)).collect();
         script_vars.sort_by_key(|(owner, index, _)| (owner.0, *index));
 
         let mut globals: Vec<(FormId, f64)> =
@@ -197,22 +228,25 @@ impl EngineSaveState {
     /// (呼び出し側が読み取ってプレイヤーへ適用する)。
     pub fn apply(&self, vm: &mut ScriptVm) {
         vm.globals_by_id = self.globals.iter().copied().collect();
-        vm.scda_vars = self
-            .script_vars
-            .iter()
-            .map(|(owner, index, value)| {
-                let v = match value {
-                    ScriptVarValue::Ref(f) => ScdaValue::Ref(FormId(*f)),
-                    ScriptVarValue::Float(n) => ScdaValue::Num(*n),
-                };
-                ((*owner, *index), v)
-            })
-            .collect();
+        // 変数の実ストアは SCDA インスタンス側のため、書き戻しは
+        // 実行器の write_var と同じストア選択で行う
+        // (ScriptVm::restore_script_variable)。両ストアとも
+        // 保存時点の内容へ置き換える (F-20)。
+        vm.scda_vars.clear();
+        vm.scda_instances.clear();
+        for (owner, index, value) in &self.script_vars {
+            let v = match value {
+                ScriptVarValue::Ref(f) => ScdaValue::Ref(FormId(*f)),
+                ScriptVarValue::Float(n) => ScdaValue::Num(*n),
+            };
+            vm.restore_script_variable(*owner, *index, v);
+        }
 
         let qm = &mut vm.quest_manager;
         qm.current_stages.clear();
         qm.stage_history.clear();
         qm.completed_quests.clear();
+        qm.quest_flags.clear();
         qm.objectives_displayed.clear();
         qm.objectives_completed.clear();
         qm.objectives_failed.clear();
@@ -226,6 +260,9 @@ impl EngineSaveState {
             }
             if q.completed {
                 qm.completed_quests.insert(q.quest);
+            }
+            if q.flags != 0 {
+                qm.quest_flags.insert(q.quest, q.flags);
             }
             for obj in &q.objectives_displayed {
                 qm.objectives_displayed.insert((q.quest, *obj), true);
@@ -266,9 +303,17 @@ impl EngineSaveState {
                 .collect();
             // 実セーブの文法: payload は spacer フレーミングの
             // セクション列 (クエスト本体 + スクリプトは同一 payload 内)。
+            // quest_flags 節 (フォーム +0x3C のフラグバイト) は
+            // 実行中/完了の往復に必須 (F-19)。完了集合との不整合を
+            // 防ぐため完了ビットは completed からも合成する。
+            let flags_byte = quest.flags | if quest.completed { 0x02 } else { 0 };
             let quest_block = QuestBlock {
                 base_data: None,
-                quest_flags: None,
+                quest_flags: if flags_byte != 0 {
+                    Some(flags_byte)
+                } else {
+                    None
+                },
                 float_field: None,
                 stages: if quest.reached_stages.is_empty() {
                     None
@@ -423,6 +468,9 @@ impl EngineSaveState {
                     .quest_flags
                     .map(|f| f & 0x02 != 0)
                     .unwrap_or(false),
+                // フラグバイト自体も保持する (実行中ビットの往復、
+                // F-19)。
+                flags: quest_block.quest_flags.unwrap_or(0),
                 ..Default::default()
             });
             if let Some(script) = &quest_block.script {

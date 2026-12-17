@@ -690,6 +690,7 @@ impl Rig {
         // 本番 update と同じく chargen メニューのイベントを消化する
         // (ssbmp による SPECIAL 本の開始はここで開く)。
         self.game.chargen_menu.poll_events(&mut self.game.vm);
+        self.complete_chargen_tags();
         self.game.update_scripts(DT);
         self.sync_world_objects();
     }
@@ -929,6 +930,54 @@ impl Rig {
     fn frames(&mut self, n: usize) {
         for _ in 0..n {
             self.frame();
+        }
+    }
+
+    /// タグページ (CharGenTags) が開いていれば、プレイヤー相当の
+    /// 操作で完了させる (リグ側の入力シミュレーション点)。
+    ///
+    /// 原典では SetTagSkills のメニューをプレイヤーが確定する
+    /// まで MenuMode (1048) で GameMode が止まるのが正規の
+    /// 挙動であり、保留ステージスクリプトの消化も GameMode
+    /// 節でしか進まない。run62 の実測診断: ページを開いた
+    /// まま放置すると CG03 ステージ 90 の結果エントリが
+    /// pending_stage_scripts に滞留し (runTimer 未設定)、
+    /// 終了タイマーが永遠に発火しなかった (F-16)。
+    /// 選択はスクリプトが SetPlayerTagSkill で指定済みの
+    /// 既定を引き継ぎ、不足分は先頭の未選択行から埋める
+    /// (進行に影響しない範囲のプレイヤー選択)。
+    fn complete_chargen_tags(&mut self) {
+        use fo3_engine::chargen_menu::ChargenMode;
+        for _ in 0..64 {
+            let snapshot = match &self.game.chargen_menu.mode {
+                ChargenMode::CharGenTags(tags) => Some((
+                    tags.is_complete(),
+                    tags.cursor,
+                    tags.skills.clone(),
+                    tags.selected.clone(),
+                )),
+                _ => None,
+            };
+            let Some((complete, cursor, skills, selected)) = snapshot else {
+                return;
+            };
+            if complete {
+                if cursor >= skills.len() {
+                    self.game.chargen_menu.activate(&mut self.game.vm);
+                    return;
+                }
+                self.game.chargen_menu.cursor_down();
+            } else {
+                let target = skills
+                    .iter()
+                    .position(|av| !selected.contains(av))
+                    .unwrap_or(0);
+                if cursor == target {
+                    self.game.chargen_menu.activate(&mut self.game.vm);
+                } else {
+                    self.game.chargen_menu.cursor_down();
+                }
+            }
         }
     }
 
@@ -1269,6 +1318,19 @@ impl Rig {
         {
             return id;
         }
+        // REFR 索引側にも大小文字を区別しないフォールバックを置く
+        // (本番のスクリプト経路の解決規則に揃える。実測: CG03 章
+        // 入口で実 EDID 'CG03DadREF' に対し呼び出し側の
+        // 'CG03DadRef' が完全一致を通らず停止した — run59)。
+        if let Some(id) = self
+            .refs
+            .by_id
+            .values()
+            .find(|r| r.edid.eq_ignore_ascii_case(edid))
+            .map(|r| r.form_id)
+        {
+            return id;
+        }
         self.game
             .master_context
             .edid_map
@@ -1294,9 +1356,101 @@ impl Rig {
 
 use fo3_script::scda::block_type;
 
+/// 節目セーブの保存先 (オーナー指示 2026-12-18: シーンの節目で
+/// セーブし、次の検証はロードから始める方式の検証用)。
+const MILESTONE_SAVE_PATH: &str =
+    "/home/hatch/workspace/openfallout3/drive-logs/milestone-cg04.fos";
+
+/// 節目時点の状態ダイジェストを印字する。セーブ前とロード後で
+/// 同じ面を測り、復元できた面と欠けた面を台帳化するための実測。
+fn print_state_digest(rig: &Rig, label: &str) {
+    let vm = &rig.game.vm;
+    println!(
+        "[digest {label}] stages: CG01={} CG02={} CG03={} CG04={} running(CG04)={} flags(CG04)={:?}",
+        rig.stage(CG01),
+        rig.stage(CG02),
+        rig.stage(CG03),
+        rig.stage(CG04),
+        vm.quest_manager.is_quest_running(CG04),
+        vm.quest_manager.quest_flags.get(&CG04),
+    );
+    println!(
+        "[digest {label}] CG04 vars: runTimer={:?} timer={:?} RadioTimer={:?} InterrogationStage={:?} text_vars(CG04)={}",
+        vm.get_quest_script_variable(CG04, "runTimer"),
+        vm.get_quest_script_variable(CG04, "timer"),
+        vm.get_quest_script_variable(CG04, "RadioTimer"),
+        vm.get_quest_script_variable(CG04, "InterrogationStage"),
+        vm.quest_manager
+            .quest_variables
+            .get(&CG04)
+            .map(|m| m.len())
+            .unwrap_or(0),
+    );
+    let placement = rig.game.player_placement();
+    println!(
+        "[digest {label}] placement: pos={:?} parent_cell=0x{:08X} worldspace=0x{:08X} current_cell={:?}",
+        placement.position,
+        placement.parent_cell,
+        placement.worldspace,
+        rig.game.current_cell.as_ref().map(|c| c.edid.clone()),
+    );
+    let tom = rig.rid("CG04TomHoldenREF");
+    println!(
+        "[digest {label}] vm: globals={} inventory_kinds={} inventory_total={} disabled={} tom_holden_disabled={} in_chargen={}",
+        vm.globals_by_id.len(),
+        vm.inventory.len(),
+        vm.inventory.values().sum::<u32>(),
+        vm.disabled_objects.len(),
+        vm.effective_disabled(tom),
+        vm.in_chargen,
+    );
+}
+
+/// 節目セーブを読み、殻のロード再構築 (LoadRebuildRequest の
+/// 適用手順) をリグで再現する: 保存セルの配置列を実体化し、
+/// プレイヤー配置を適用してから数フレーム回す。
+fn milestone_load(rig: &mut Rig) {
+    let bytes = std::fs::read(MILESTONE_SAVE_PATH).expect("節目セーブを読むこと");
+    let (meta, placement) =
+        fo3_engine::save::load_game_with_placement(&bytes, &mut rig.game.vm)
+            .expect("節目セーブの復元");
+    let placement = placement.expect("配置つきセーブであること");
+    println!(
+        "[drive] 節目ロード: name={} loc={} placement pos={:?} cell=0x{:08X}",
+        meta.player_name, meta.location_name, placement.position, placement.parent_cell
+    );
+    // 保存配置の親セルを実体化する (CG04 開始マーカーは
+    // Vault101d 内にあるため、セルは配置から解決する)。
+    let (cell, refrs) = rig
+        .refs
+        .cells
+        .values()
+        .find(|(c, _)| c.form_id.0 == placement.parent_cell)
+        .expect("保存セルの索引")
+        .clone();
+    rig.install_cell(&cell, &refrs, None);
+    rig.game.apply_player_placement(&placement);
+    rig.drain_greetings = true;
+    rig.frames(120);
+    print_state_digest(rig, "post-load");
+}
+
 #[test]
 fn vault_escape_drive() {
     let Some(mut rig) = build_rig() else { return };
+
+    // 節目ロード開始 (DRIVE_FROM_MILESTONE): CG01〜CG03 と
+    // CG04 序盤を走らず、節目セーブから CG04 章の続きへ合流
+    // する。以後の通常ランは従来どおり全区間を走る。
+    let from_milestone = std::env::var_os("DRIVE_FROM_MILESTONE").is_some();
+    if from_milestone {
+        milestone_load(&mut rig);
+    }
+    // CG04 の主要参照は節目ロード側でも使うため、ラップの外で引く。
+    let amata4 = rig.rid("CG04AmataREF");
+    let butch4 = rig.rid("CG04ButchREF");
+    let overseer4 = rig.rid("CG04OverseerREF");
+    if !from_milestone {
 
     // ================================================================
     // CG01 終盤: ステージ 5 → 72 は Dad テストで実証済みの連鎖を
@@ -2336,6 +2490,26 @@ fn vault_escape_drive() {
         rig.stage(CG03)
     );
     // ステージ 90 のタイマー (2.2 秒) → 100 → CG04 開始。
+    // 診断 (run61 で 90→100 が発火しなかった件): CG03Script の
+    // 終了タイマーブロック (runTimer/timer) の実測値を数回
+    // サンプルする。ブロックが走れば timer が減り、変数が
+    // SCDA ストアへ同期していなければ初期値のままになる。
+    for sample in 0..6 {
+        println!(
+            "[drive] CG03 timer 診断 #{sample}: runTimer={:?} timer={:?} running={} stage={} show_messages={} menu={:?} pending_stage={}",
+            rig.game.vm.get_quest_script_variable(CG03, "runTimer"),
+            rig.game.vm.get_quest_script_variable(CG03, "timer"),
+            rig.game.vm.quest_manager.is_quest_running(CG03),
+            rig.stage(CG03),
+            rig.game.vm.show_messages.len(),
+            rig.game.open_menu_type(),
+            rig.game.vm.pending_stage_scripts.len(),
+        );
+        if rig.stage(CG03) >= 100 {
+            break;
+        }
+        rig.frames(120);
+    }
     let cg04_started = rig.run_until(9000, |r| r.stage(CG04) >= 0 && r.stage(CG03) >= 100);
     assert!(
         cg04_started,
@@ -2344,12 +2518,35 @@ fn vault_escape_drive() {
         rig.stage(CG04)
     );
 
+    // CG04 ステージ 0 の結果スクリプトが player.moveto
+    // CG04PlayerStartMarker でプレイヤーを自室 (Vault101b) へ
+    // 移した。本番では MoveTo がセル遷移そのものなので、リグも
+    // 目的地セルへ実遷移して追随する (run63 実測: 追随しないと
+    // 章全体が Vault101d のシーンのまま空回りし、原子炉ドア等の
+    // 配置が引けずに行き詰まる)。
+    let start_marker = rig.rid("CG04PlayerStartMarker");
+    let marker_rec = rig
+        .refs
+        .by_id
+        .get(&start_marker)
+        .expect("CG04PlayerStartMarker の配置");
+    let start_tp = fo3_esm::TeleportDoor {
+        dest_door: start_marker,
+        dest_pos: marker_rec.position,
+        dest_rot: marker_rec.rotation,
+        flags: 0,
+    };
+    rig.transition(&start_tp);
+    rig.frames(120);
+    println!(
+        "[drive] CG04 開始セル (Vault101b) へ遷移: stage={}",
+        rig.stage(CG04)
+    );
+
     // ================================================================
     // CG04: 脱出 (ステージ 0 → 200、洞窟ドアから外へ)。
+    // (主要参照 amata4 / butch4 / overseer4 はテスト冒頭で引く)
     // ================================================================
-    let amata4 = rig.rid("CG04AmataREF");
-    let butch4 = rig.rid("CG04ButchREF");
-    let overseer4 = rig.rid("CG04OverseerREF");
 
     // 目覚め: Amata のフォースグリート。挨拶 INFO 0x0002574D の
     // begin がステージ 4 を立てる (挨拶スクリプト実行の実証)。
@@ -2392,12 +2589,36 @@ fn vault_escape_drive() {
         rig.frames(300);
     }
     println!("[drive] CG04 stage12 前 stage={}", rig.stage(CG04));
-    let s12 = rig.run_until(3000, |r| r.stage(CG04) >= 12);
-    assert!(
-        s12,
-        "CG04 ステージ 12 (自室を出る) へ進むこと (stage={})",
-        rig.stage(CG04)
-    );
+
+    // 節目セーブ (DRIVE_MILESTONE_SAVE): CG04 ステージ 10
+    // (目覚め会話の完了時点) を本番のセーブ経路
+    // (save_game_with_placement = quick_save の中身) で保存し、
+    // ここで打ち切る。次回は DRIVE_FROM_MILESTONE で別プロセス
+    // からロードして続きを駆動する。
+    if std::env::var_os("DRIVE_MILESTONE_SAVE").is_some() {
+        print_state_digest(&rig, "pre-save");
+        let bytes = fo3_engine::save::save_game_with_placement(
+            &rig.game.vm,
+            rig.game.save_meta(std::time::Duration::from_secs(0)),
+            Some(rig.game.player_placement()),
+        );
+        std::fs::write(MILESTONE_SAVE_PATH, &bytes).expect("節目セーブの書き出し");
+        println!(
+            "[drive] 節目セーブ保存: {MILESTONE_SAVE_PATH} ({} バイト)",
+            bytes.len()
+        );
+        return;
+    }
+    } // !from_milestone
+
+    // ステージ 12 について (台帳で確定): 設定者は
+    // CG04SecurityBarks の INFO 2 件のみで、その発話経路は
+    // Vault101b 側の Allen Mack の SayTo だけ。到達前に
+    // Vault101b へ入ると CG04Script がステージ 33 を立てる
+    // ため、通常経路では 12 は実質到達不能で、参照する
+    // スクリプトも存在しない (getStageDone 12 の使用箇所なし)。
+    // よって進行ゲートにはしない。Mack のトリガーは
+    // Vault101b 遷移後に発火させる (下記)。
 
     // [シミュレーション点] Butch の壁トリガー → 18。Butch の
     // 助け要請 (INFO 0x000289B7 の end) → 20。ローチ 3 体を
@@ -2464,6 +2685,19 @@ fn vault_escape_drive() {
         rig.stage(CG04),
         rig.game.current_cell
     );
+
+    // [シミュレーション点 S-DRIVE-1] Allen Mack のトリガー
+    // (CG04AllenMackTrigger、Vault101b 内): 侵入で doTalk が
+    // 立ち、彼の SayTo (CG04SecurityBarks) が発話される。
+    // INFO 結果の setstage 12 はステージ 33 到達後のため
+    // 単調性で無効 (原典でも同じ)。発話経路の実証として発火
+    // する。
+    let mack_trigger = rig
+        .refs
+        .refr_of_base("CG04AllenMackTrigger")
+        .expect("CG04AllenMackTrigger の配置");
+    rig.fire_block(mack_trigger, block_type::ON_TRIGGER_ENTER, PLAYER);
+    rig.frames(300);
 
     // 尋問の場面: SayTo ループと Overseer / Amata の会話で
     // 38/40 へ。管理局オフィスのトリガー → 60。
