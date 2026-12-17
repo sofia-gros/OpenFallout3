@@ -17,11 +17,14 @@
 pub mod eval;
 pub mod fontset;
 pub mod render;
+pub mod strings;
+pub mod strings_data;
 pub mod xml;
 
 pub use eval::{EvalEnv, Evaluator, ScreenEnv, TileBox, TileTree, Value};
 pub use fontset::{FontSet, TileFont};
 pub use render::{build_draw_list, emit_batch, DrawGlyph, DrawItem};
+pub use strings::{StringTable, SystemPalette};
 pub use xml::{parse_menu_document, RawTile};
 
 use crate::ui_xml::TextureAtlas;

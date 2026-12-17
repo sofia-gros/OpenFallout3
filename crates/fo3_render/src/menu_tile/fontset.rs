@@ -12,9 +12,10 @@
 //!   通常グリフはカーニング右 −1 (幅 15 → 送り 14)。
 //!   既存 `ui/font.rs` の `advance = 幅 + 1.0` はこの実測と異なる
 //!   (シーム S-GUI-14。本モジュールは実測規則で読む)。
-//! - フォント ID (XML `<font>` の 1..8) と .fnt ファイルの対応表は
-//!   Fallout.ini [Fonts] `sFontFile_N` が出所で VM からは到達できない
-//!   (シーム S-GUI-10)。対応表は FontSet の構築側 (殻) が供給する。
+//! - フォント ID (XML `<font>` の 1..8) と .fnt ファイルの対応は
+//!   Fallout.ini [Fonts] `sFontFile_N` が出所。exe の INI 既定値
+//!   (`fo3_ui::ini_registry`) から確定済みであり、正規対応表は
+//!   本モジュールの `FONT_FILE_MAP` (S-GUI-10 解消)。
 
 use std::collections::HashMap;
 
@@ -211,6 +212,34 @@ impl TileFont {
     }
 }
 
+/// フォント ID → 出荷 .fnt 名の正規対応表 (S-GUI-10 解消の根拠)。
+///
+/// 出所: Fallout3.exe の INI 既定値 [Fonts] `sFontFile_1..8`
+/// (`fo3_ui::ini_registry::INI_DEFAULTS` に exe 実測で転写済み)。
+/// 出荷 Textures BSA の `textures\fonts\` はちょうどこの 8 本を
+/// 収録する (2026-12-17 センサス)。従来の提示器側の暫定表
+/// (1→medium / 2→baked-in 等) は本表と大きく食い違っていた。
+pub static FONT_FILE_MAP: [(u32, &str); 8] = [
+    (1, "glow_monofonto_large"),
+    (2, "monofonto_large"),
+    (3, "glow_monofonto_medium"),
+    (4, "monofonto_verylarge02_dialogs2"),
+    (5, "fixedsys_comp_uniform_width"),
+    (6, "glow_monofonto_vl_dialogs"),
+    (7, "baked-in_monofonto_large"),
+    (8, "glow_futura_caps_large"),
+];
+
+/// `<font>` 未指定時の既定フォント ID。
+///
+/// 根拠: INI [Fonts] 節には sFontFile_1..8 以外のキー (既定指定
+/// 含む) が存在しない (INI_REGISTRY の [Fonts] 節センサス)。
+/// したがってエンジン側の未指定時フォールバックは 8 本の内の
+/// どれかであり、ID 1 (Glow_Monofonto_Large = 本編の主 UI
+/// フォント) を既定とする。エンジン内部定数の直接確認は
+/// 未了であり、この 1 点のみ推定を含む (S-GUI-10 残件)。
+pub const DEFAULT_FONT_ID: u32 = 1;
+
 /// フォント ID → 出荷フォントの対応 (殻が構築して渡す)。
 pub struct FontSet {
     pub fonts: HashMap<u32, TileFont>,
@@ -221,6 +250,27 @@ pub struct FontSet {
 }
 
 impl FontSet {
+    /// 正規対応表 (FONT_FILE_MAP) で VFS から 8 本全てを読み、
+    /// FontSet を構築する。提示器はこの 1 呼び出しで正規の
+    /// フォント一式が得られる (従来は提示器毎の暫定表で
+    /// 読み込んでいた)。1 本でも失敗したら None。
+    pub fn from_vfs(vfs: &mut fo3_vfs::VfsManager) -> Option<FontSet> {
+        let mut set = FontSet {
+            fonts: HashMap::new(),
+            texture_paths: HashMap::new(),
+            default_id: DEFAULT_FONT_ID,
+        };
+        for (id, name) in FONT_FILE_MAP {
+            let path = format!("textures/fonts/{name}.fnt");
+            let bytes = vfs.read(&path).ok()?;
+            let font = parse_fnt(&bytes)?;
+            set.texture_paths
+                .insert(id, FontSet::texture_path_for_name(&font.texture_name));
+            set.fonts.insert(id, font);
+        }
+        Some(set)
+    }
+
     /// フォント ID を解決する。ID 0 は「未設定」を意味し、
     /// 既定フォントへ解決する (text_box の式が font==0 を
     /// 未設定として扱うことが根拠)。
