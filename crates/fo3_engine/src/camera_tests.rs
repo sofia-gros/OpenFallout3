@@ -118,6 +118,21 @@ fn node_driven_eye_uses_camera1st_position() {
 }
 
 #[test]
+fn node_driven_eye_ignores_sneak_height_lerp() {
+    // S17-8: 標準の一人称目位置はノード駆動であり、focal_point 側の
+    // しゃがみ固定高補間 (発明値 76.0) は混入しない。しゃがみ時の
+    // 目線低下はスニーク姿勢の KF がノード自体を下げることで生じる。
+    let mut cam = PlayerCamera::new(16.0 / 9.0);
+    cam.crouch_factor = 1.0;
+    let node = CameraNodePose {
+        world_position: Vec3::new(1.0, 2.0, 96.0),
+        world_rotation: Mat3::IDENTITY,
+    };
+    cam.update_from_camera_nodes(&node, None, 0.0, false);
+    assert_eq!(cam.current_eye, Vec3::new(1.0, 2.0, 96.0));
+}
+
+#[test]
 fn node_driven_eye_blends_toward_camera3rd() {
     let mut cam = PlayerCamera::new(16.0 / 9.0);
     let first = CameraNodePose {

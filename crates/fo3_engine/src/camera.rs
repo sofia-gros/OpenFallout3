@@ -206,7 +206,12 @@ impl PlayerCamera {
     /// はアクターの足元（地面接地）ワールド座標。高さは視点モードで
     /// 異なる: 一人称はロード中モデルの Camera1st ノード高さ
     /// (`camera_height`)、三人称/バニティは Camera3rd ノード (118.4)。
-    /// しゃがみ時は F_SNEAK_CAMERA_HEIGHT へ滑らかに補間する。
+    /// しゃがみ時は F_SNEAK_CAMERA_HEIGHT へ滑らかに補間するが、これは
+    /// 三人称の注視点と、姿勢済みノードが無い場合の予備経路だけの話で、
+    /// 標準の一人称目位置は姿勢済み Camera1st ノードそのものになる
+    /// (update_actors の通常経路、S17-8)。原典に固定高への補間は無く、
+    /// しゃがみ時の目線低下はスニーク姿勢の KF がノードを下げることで
+    /// 生じる。
     #[inline]
     pub fn focal_point(&self, feet_pos: Vec3) -> Vec3 {
         let standing = match self.mode {

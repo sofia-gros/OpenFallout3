@@ -82,6 +82,28 @@ pub fn effective_race_for(master: &EsmMasterContext, base: FormId, young: bool) 
     }
 }
 
+/// 種族の身長係数 (ベースフォーム係数) を返す。
+///
+/// 原典の実効スケールは Ref::FUN_004e6d80 が「REFR スケール ×
+/// ベースフォーム係数」で、NPC の係数はフォーム保持値
+/// (NpcForm::FUN_00944300) である。その源は種族 DATA の性別身長
+/// 倍率でしかあり得ない: 実 Fallout3.esm 全 30 種族の実測では
+/// 成人種族が全て 1.0、Child 系種族が全て 0.8 で、NPC レコード側に
+/// 個体差を与える欄 (NAM6/NAM7) は大半の NPC で 0.0 のため係数の
+/// 源にはならない。種族レコードが無い・DATA が無い場合は 1.0。
+pub fn race_height_factor(master: &EsmMasterContext, race: FormId, is_female: bool) -> f32 {
+    match master.race_map.get(&race).and_then(|r| r.data) {
+        Some(data) => {
+            if is_female {
+                data.female_height
+            } else {
+                data.male_height
+            }
+        }
+        None => 1.0,
+    }
+}
+
 /// 指定種族でプレイヤーの三人称モデルを構成するパーツ NIF パスを解決する。
 ///
 /// 頭部部位は種族レコードの部位リスト (race_head_part_models)、髪は
@@ -228,15 +250,24 @@ impl GameState {
         }
 
         // SetScale の適用: VM が対象 FormID のローカルへ記録した値を
-        // アクターのスケールへ写す (ポーリングは冪等)。
+        // アクターの REFR スケール係数へ写す (ポーリングは冪等)。
+        // 比較は実効値ではなく係数側と行う (種族係数が 1.0 でない区間では
+        // 実効値と比較すると毎フレーム再設定し続ける)。
         if let Some(scale) = scale_now {
-            if (scale - actor.scale).abs() > f32::EPSILON {
+            if (scale - actor.script_scale).abs() > f32::EPSILON {
                 actor.set_scale(scale);
             }
         }
 
         let base = actor.base_race?;
         let effective = effective_race_for(&master, base, actor.young);
+        // ベースフォーム係数を実効種族へ追随させる (FUN_004e6d80 の
+        // 導管)。若年区間では実効種族 = 子供種族のため係数 0.8 になり、
+        // 目線の高さは バインド Z × SetScale 係数 × 0.8 になる。
+        let factor = race_height_factor(&master, effective, self.vm.player_is_female);
+        if (factor - actor.race_scale).abs() > f32::EPSILON {
+            actor.set_race_scale(factor);
+        }
         if actor.effective_race != Some(effective) {
             actor.effective_race = Some(effective);
             return Some(effective);
@@ -313,6 +344,12 @@ impl GameState {
     pub fn apply_player_age_requests(&mut self, seams: &mut FrameSeams) {
         if let Some(race) = self.apply_player_age_state() {
             self.rebuild_player_model(seams, race);
+        }
+        // 年齢フラグをロコモーションのセット選択へ同期する
+        // (S-PLR-3)。再構築で作り直されたアクターにも同じ入口で
+        // 反映され、構成が変わっていないフレームでは無コスト。
+        if let Some(actor) = self.player.player_actor.as_mut() {
+            actor.sync_locomotion_age(&mut self.vfs);
         }
     }
 }

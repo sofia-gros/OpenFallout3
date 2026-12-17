@@ -188,6 +188,7 @@ fn cg00_birth_camera_advances_once_per_frame_and_eye_z_is_continuous() {
     for _ in 0..frames {
         let mut mat_state = crate::materialize::MaterializationState::default();
         let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
+        let mut vats_state = crate::vats::VatsState::new();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -203,6 +204,7 @@ fn cg00_birth_camera_advances_once_per_frame_and_eye_z_is_continuous() {
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
             hud_notifications: &mut hud_notifs,
+            vats: &mut vats_state,
         };
         game.update_actors(DT, &input, &mut seams);
         player_times.push(
@@ -432,6 +434,7 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
     for f in 0..frames {
         let mut mat_state = crate::materialize::MaterializationState::default();
         let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
+        let mut vats_state = crate::vats::VatsState::new();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -447,6 +450,7 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
             hud_notifications: &mut hud_notifs,
+            vats: &mut vats_state,
         };
         game.update_actors(DT, &input, &mut seams);
         let eye = game.player.player_camera.current_eye;
@@ -495,14 +499,23 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
         start_end
     );
 
-    // 通常経路の不変条件 (17D の分離): chargen でなければノード分岐は
-    // 働かず、目位置は update_actors から書き換えられない。
+    // 通常経路 (S17-8 で 17D の分離を是正): chargen でなくても一人称の
+    // 目位置は姿勢済み Camera1st ノードから決まる (原典 FUN_0077d670 の
+    // 一人称分岐は拘束の有無によらない)。クリップは終端保持姿勢に
+    // あるため、目位置はその帯域 (Z 77.5〜80.0) に留まるはずで、
+    // 向きはノード回転ではなく保持角のまま (scripted_orientation は
+    // 設定されない)。
     game.vm.in_chargen = false;
-    let eye_before = game.player.player_camera.current_eye;
     for _ in 0..3 {
         orbit.override_eye = None;
+        // 本番のフレーム開始 (GameState::update -> PlayerCamera::update)
+        // は scripted_orientation を毎フレーム破棄する。本テストは
+        // update_actors を直接駆動するため、その破棄をここで再現する
+        // (拘束分岐が置いたノード由来の向きを持ち越さない)。
+        game.player.player_camera.scripted_orientation = None;
         let mut mat_state = crate::materialize::MaterializationState::default();
         let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
+        let mut vats_state = crate::vats::VatsState::new();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -518,15 +531,202 @@ fn cg00_section01_camera_moves_on_camera1st_through_production_path() {
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
             hud_notifications: &mut hud_notifs,
+            vats: &mut vats_state,
         };
         game.update_actors(DT, &input, &mut seams);
+        assert_eq!(
+            orbit.override_eye,
+            Some(game.player.player_camera.current_eye),
+            "通常経路でも目位置がノードから提示側へ渡ること"
+        );
+        let lz = game.player.player_camera.current_eye.z
+            - game.player.player_actor.as_ref().unwrap().position.z;
         assert!(
-            orbit.override_eye.is_none(),
-            "通常経路では override_eye が設定されないこと"
+            (77.5..=80.0).contains(&lz),
+            "通常経路の目位置 Z が保持姿勢の帯域外: {}",
+            lz
+        );
+        assert!(
+            game.player.player_camera.scripted_orientation.is_none(),
+            "通常経路では向きは保持角のまま (ノード回転を使わない)"
         );
     }
-    assert_eq!(
-        game.player.player_camera.current_eye, eye_before,
-        "通常経路では目位置がノード分岐で書き換えられないこと"
+}
+
+/// S17-8 の回帰テスト: 通常経路 (chargen でない一人称) でも目位置が
+/// 姿勢済み Camera1st ノードから決まることを固定する。
+///
+/// 欠陥 (修正前): ノード消費は chargen 拘束分岐にしか無く、通常経路の
+/// 一人称視点は足元 + 固定高 (camera_height) で合成されていたため、
+/// 歩行の上下動・揺れや姿勢由来の目線変化が一切出なかった。原典の
+/// 一人称分岐 (PlayerCharacter::FUN_0077d670) は拘束の有無によらず
+/// ノードのワールド位置を目位置にし、向きだけが保持角になる。
+///
+/// 本テストは出生テストと同じ合成ボブ KF を本番の update_actors で
+/// 駆動し、(1) 目位置 Z が毎フレーム ノード由来 (足元 + バインド
+/// 118.0 + ボブ) であること、(2) 向きは保持角のままで
+/// scripted_orientation が立たないこと、(3) しゃがみ係数を 1.0 に
+/// 固定しても目位置が発明値 76.0 へ寄らずノードに従うこと
+/// (固定高補間の廃止)、を固定する。実 ESM / GPU が無い環境では
+/// スキップする。
+#[test]
+fn normal_first_person_eye_consumes_posed_camera1st_node() {
+    let esm = Path::new(ESM_PATH);
+    if !esm.exists() {
+        eprintln!("Fallout3.esm が無いためスキップ: {:?}", esm);
+        return;
+    }
+    let mut reader = EsmReader::open(esm).expect("open esm");
+    let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
+    let mut vm = fo3_script::ScriptVm::new();
+    vm.initialize_from_master(&master);
+    let mut dispatcher = fo3_script::EventDispatcher::new();
+    dispatcher.register_all_scripts(&master.script_map);
+    let combat = crate::combat::CombatResolver::from_master(&master);
+    let radio_manager = crate::radio::RadioManager::new(&master);
+    let mut vfs = VfsManager::new();
+    let anim = crate::anim::AnimState::new(
+        &GameTarget::Cell("Vault101d".to_string()),
+        &mut vfs,
     );
+    let mut player = PlayerController::new(
+        1.0,
+        MARKER + Vec3::new(0.0, 0.0, 64.0),
+        fo3_physics::RapierPhysicsWorld::new(),
+    );
+    let mut actor_vfs = VfsManager::new();
+    player.player_actor = Some(PlayerActor::new(
+        MARKER,
+        std::f32::consts::FRAC_PI_2 - std::f32::consts::PI,
+        &mut actor_vfs,
+        0,
+        Some(1),
+        Vec::new(),
+        Vec::new(),
+    ));
+    let mut game = GameState {
+        vm,
+        dispatcher,
+        master_context: Arc::new(master),
+        vfs,
+        data_dir: String::new(),
+        nav_graph: fo3_navigation::NavGraph::new(),
+        markers: HashMap::new(),
+        markers_by_cell: HashMap::new(),
+        refrs_by_cell: HashMap::new(),
+        screen_fade_color: [0.0, 0.0, 0.0, 1.0],
+        screen_fade_alpha: 0.0,
+        frame_count: 0,
+        ai: crate::ai::AiManager::new(),
+        combat,
+        inventory: crate::inventory::PlayerInventory::new(),
+        interactables: Vec::new(),
+        focused_interactable: None,
+        refr_bindings: HashMap::new(),
+        animators: HashMap::new(),
+        player,
+        anim,
+        streamer: None,
+        stream_loader: None,
+        sound_engine: crate::sound::SoundEngine::new(),
+        music_manager: crate::music::MusicManager::new(),
+        radio_manager,
+        chargen_menu: crate::chargen_menu::ChargenMenu::new(),
+        current_cell: None,
+    };
+    // 通常経路: chargen ではなく、Looking も有効なまま。
+    game.vm.in_chargen = false;
+    // 保持角を非自明な値にし、ノード回転へ化けていないことを見る。
+    game.player.player_camera.yaw = 0.7;
+    game.player.player_camera.pitch = -0.1;
+    // しゃがみ係数を全開に固定する: 固定高補間が残っていれば目位置は
+    // 76.0 側へ寄る。ノード消費が正なら影響しない。
+    game.player.player_camera.crouch_factor = 1.0;
+
+    let skeleton = synthetic_skeleton();
+    let first_skeleton = synthetic_first_person_skeleton();
+    let (kf, clip) = synthetic_bob_kf();
+    let mut third = make_actor(0x14, &skeleton);
+    third.set_animation(Arc::clone(&kf), Arc::clone(&clip));
+    let mut arms = make_actor(0x14, &first_skeleton);
+    arms.set_animation(Arc::clone(&kf), Arc::clone(&clip));
+    let mut npc = make_actor(0x000290A7, &skeleton);
+    npc.set_animation(Arc::clone(&kf), Arc::clone(&clip));
+    let mut scene = StubScene {
+        actors: vec![third, arms, npc],
+        meshes: Vec::new(),
+        ranges: Vec::new(),
+    };
+
+    let Some((device, queue)) = headless_device() else {
+        eprintln!("ヘッドレス GPU デバイスが無いためフレーム検証をスキップ");
+        return;
+    };
+    let render_context = Arc::new(RenderContext::new(
+        &device,
+        wgpu::TextureFormat::Rgba8UnormSrgb,
+    ));
+    let mut nif_cache = NifCache::new();
+    let mut texture_cache: HashMap<String, GpuTexture> = HashMap::new();
+    let mut sound = StubSound;
+    let mut movie = StubMovie;
+    let mut placed_lights: Vec<PlacedPointLight> = Vec::new();
+    let mut image_space = ImageSpaceState::new();
+    let mut orbit = OrbitCamera::new(16.0 / 9.0);
+    let mut unbind = |_scene: &mut dyn RendererBackend| {};
+    let input = FrameInput {
+        player: PlayerInput::default(),
+        simulate_player: true,
+    };
+
+    let frames = 30usize;
+    for f in 0..frames {
+        let mut mat_state = crate::materialize::MaterializationState::default();
+        let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
+        let mut vats_state = crate::vats::VatsState::new();
+        let mut seams = FrameSeams {
+            scene: &mut scene,
+            device: &device,
+            queue: &queue,
+            render_context: &render_context,
+            nif_cache: &mut nif_cache,
+            texture_cache: &mut texture_cache,
+            sound_output: &mut sound,
+            movie: &mut movie,
+            placed_lights: &mut placed_lights,
+            image_space: &mut image_space,
+            camera: &mut orbit,
+            unbind_ui: &mut unbind,
+            materialization: &mut mat_state,
+            hud_notifications: &mut hud_notifs,
+            vats: &mut vats_state,
+        };
+        game.update_actors(DT, &input, &mut seams);
+        let eye = game.player.player_camera.current_eye;
+        assert_eq!(
+            orbit.override_eye,
+            Some(eye),
+            "フレーム {} で目位置が提示側へ渡ること",
+            f
+        );
+        let t_read = ((f + 1) as f32 * DT).rem_euclid(BOB_PERIOD);
+        let expected = MARKER.z + 118.0 + bob(t_read);
+        assert!(
+            (eye.z - expected).abs() < 0.05,
+            "フレーム {} の目位置 Z がノード由来でない (しゃがみ補間の混入も弾く): {} != {}",
+            f,
+            eye.z,
+            expected
+        );
+        assert!(
+            game.player.player_camera.scripted_orientation.is_none(),
+            "フレーム {} で向きがノード回転に化けていないこと",
+            f
+        );
+        assert!(
+            (game.player.player_camera.effective_yaw() - 0.7).abs() < 1e-6,
+            "フレーム {} で保持ヨーが維持されること",
+            f
+        );
+    }
 }

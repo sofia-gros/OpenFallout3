@@ -6,16 +6,13 @@
 
 use crate::camera::{CameraNodePose, CameraViewMode, F_1ST_PERSON_CAMERA_HEIGHT};
 use fo3_gamebryo_core::NiTransform;
-use fo3_nif::NifFile;
-use fo3_render::animation::SkeletonPose;
 use fo3_render::scene::actor::RenderActorInstance;
-use fo3_render::scene::bones::recompute_bone_world_maps_with_pose;
 use fo3_render::RenderMesh;
 use fo3_vfs::VfsManager;
 use glam::{Mat3, Quat, Vec3};
-use std::collections::HashMap;
 use std::f32::consts::PI;
 use super::locomotion::LocomotionStateMachine;
+pub use super::pose::{camera_node_pose, first_person_arms_rotation, remap_index};
 
 /// プレイヤーアクター制御構造体
 pub struct PlayerActor {
@@ -25,8 +22,12 @@ pub struct PlayerActor {
     pub yaw: f32,
     /// 目標水平向き (滑らかな旋回用)
     pub target_yaw: f32,
-    /// ロコモーションステートマシン
+    /// ロコモーションステートマシン (三人称体用)
     pub state_machine: LocomotionStateMachine,
+    /// 一人称腕用ロコモーションステートマシン (S-PLR-2)。
+    /// 体の状態へ追随し、武器クラス別の一人称セットを腕へ
+    /// サンプルする。
+    pub arms_state_machine: LocomotionStateMachine,
     /// 三人称全身アクターの Scene Actors インデックス
     pub third_person_actor_idx: usize,
     /// 一人称腕アクターの Scene Actors インデックス
@@ -48,10 +49,18 @@ pub struct PlayerActor {
     /// 直近フレームの三人称モデル Camera3rd ノードのポーズ済み
     /// ワールド変換。
     pub posed_camera_third: Option<CameraNodePose>,
-    /// アクターのワールド変換スケール (SetScale 適用値、既定 1.0)。
-    /// 原典ではスクリプトの SetScale がアクターのスケールになり、
-    /// モデルのワールド変換と GetScale (FUN_004e6d80) に反映される。
+    /// アクターの実効ワールド変換スケール = script_scale × race_scale。
+    /// 原典の実効スケール取得 Ref::FUN_004e6d80 は「REFR スケール ×
+    /// ベースフォーム係数」で、モデルのワールド変換と GetScale に
+    /// 反映される。本フィールドはその積を保持する (読み取り専用扱い、
+    /// 書き換えは set_scale / set_race_scale 経由)。
     pub scale: f32,
+    /// REFR スケール係数 (スクリプト SetScale の適用値、既定 1.0)。
+    pub script_scale: f32,
+    /// ベースフォーム係数 (既定 1.0)。原典では NPC フォームの保持値
+    /// (NpcForm::FUN_00944300) で、実効種族の RACE DATA 身長倍率が源。
+    /// プレイヤーでは実効種族の変更に追随して player_age が更新する。
+    pub race_scale: f32,
     /// Camera1st ノードのバインドポーズ・ワールド Z (スケール適用前)。
     /// cameraHeight は原典ではノードのワールド Z そのもの
     /// (FUN_0076f560) で、ルートスケールを含むため、実効の
@@ -69,6 +78,11 @@ pub struct PlayerActor {
     pub effective_race: Option<fo3_esm::FormId>,
     /// 現在の三人称モデルを構成するパーツ NIF パス一覧 (組立時に記録)。
     pub model_part_paths: Vec<String>,
+    /// 現在のメッシュ組み立てに反映済みの装備武器 (スナップショット)。
+    /// 現在の装備状態と食い違えば `item_use` がモデルを再構築する。
+    pub built_equipment_weapon: Option<fo3_esm::FormId>,
+    /// 現在のメッシュ組み立てに反映済みの装備防具列 (スナップショット)。
+    pub built_equipment_armor: Vec<fo3_esm::FormId>,
 }
 
 impl PlayerActor {
@@ -83,11 +97,13 @@ impl PlayerActor {
         first_person_mesh_indices: Vec<usize>,
     ) -> Self {
         let state_machine = LocomotionStateMachine::new(vfs);
+        let arms_state_machine = LocomotionStateMachine::new_first_person(vfs);
         Self {
             position,
             yaw,
             target_yaw: yaw,
             state_machine,
+            arms_state_machine,
             third_person_actor_idx,
             first_person_arms_actor_idx,
             third_person_mesh_indices,
@@ -97,24 +113,44 @@ impl PlayerActor {
             posed_camera_first: None,
             posed_camera_third: None,
             scale: 1.0,
+            script_scale: 1.0,
+            race_scale: 1.0,
             camera_bind_height: F_1ST_PERSON_CAMERA_HEIGHT,
             young: false,
             toddler: false,
             base_race: None,
             effective_race: None,
             model_part_paths: Vec::new(),
+            built_equipment_weapon: None,
+            built_equipment_armor: Vec::new(),
         }
     }
 
-    /// アクターのスケールを設定し、実効カメラ高を再導出する。
+    /// スクリプト SetScale の係数を設定し、実効スケールと実効カメラ高を
+    /// 再導出する。
     ///
     /// 原典の cameraHeight はロード済みモデルの Camera1st ノードの
-    /// ワールド Z (FUN_0076f560) で、アクタールートのスケールを含む。
-    /// よって目線の高さは バインド Z × scale になる (CG01 の幼児区間:
-    /// 118.0 × 0.4 = 47.2)。
+    /// ワールド Z (FUN_0076f560) で、アクタールートの実効スケールを
+    /// 含む。よって目線の高さは バインド Z × 実効スケールになる
+    /// (CG02 の若年区間: 118.0 × 種族係数 0.8 = 94.4。CG01 の幼児区間は
+    /// SetScale 0.4 と種族係数 0.8 の積で 118.0 × 0.32 = 37.76)。
     pub fn set_scale(&mut self, scale: f32) {
-        self.scale = scale;
-        self.camera_height = self.camera_bind_height * scale;
+        self.script_scale = scale;
+        self.refresh_effective_scale();
+    }
+
+    /// ベースフォーム係数 (実効種族の身長倍率) を設定し、実効スケールと
+    /// 実効カメラ高を再導出する。導出経路は原典 Ref::FUN_004e6d80
+    /// (REFR スケール × ベースフォーム係数) に対応する。
+    pub fn set_race_scale(&mut self, factor: f32) {
+        self.race_scale = factor;
+        self.refresh_effective_scale();
+    }
+
+    /// 実効スケール (= 2 係数の積) と camera_height を再導出する。
+    fn refresh_effective_scale(&mut self) {
+        self.scale = self.script_scale * self.race_scale;
+        self.camera_height = self.camera_bind_height * self.scale;
     }
 
     /// 旧アクターから年齢・人種・スケールの状態を引き継ぐ。
@@ -133,10 +169,41 @@ impl PlayerActor {
         self.toddler = old.toddler;
         self.base_race = old.base_race;
         self.effective_race = old.effective_race;
-        self.set_scale(old.scale);
+        // 装備スナップショットは旧アクターから引き継ぐ。再構築の
+        // 供給元パーツに装備モデルが含まれるかどうかは呼び出し側で
+        // 異なるため、実パーツとの整合は item_use の再構築判定が
+        // モデルパスの実在チェックで担保する。
+        self.built_equipment_weapon = old.built_equipment_weapon;
+        self.built_equipment_armor = old.built_equipment_armor.clone();
+        // スケールは 2 係数を別々に引き継ぐ (実効値だけを移すと
+        // SetScale ポーリングが係数の内訳を取り違える)。
+        self.script_scale = old.script_scale;
+        self.race_scale = old.race_scale;
+        self.refresh_effective_scale();
         if old.toddler {
             self.state_machine.set_toddler(true);
+            self.arms_state_machine.set_toddler(true);
         }
+    }
+
+    /// 年齢フラグ (young / toddler) を両状態機械のセット選択へ
+    /// 同期する (S-PLR-3)。構成が変わった機械だけがクリップを
+    /// 読み直すため、毎フレーム呼んでも安い。再構築直後の
+    /// アクターにも同じ入口で反映できる。
+    pub fn sync_locomotion_age(&mut self, vfs: &mut VfsManager) {
+        self.state_machine.set_young(self.young);
+        self.state_machine.set_toddler(self.toddler);
+        self.arms_state_machine.set_toddler(self.toddler);
+        self.state_machine.reload_clips(vfs);
+        self.arms_state_machine.reload_clips(vfs);
+    }
+
+    /// 装備武器の DNAM アニメーション種別を一人称腕の
+    /// ロコモーションへ同期する (S-PLR-2)。クラスが変わった
+    /// ときだけ腕のクリップ集合を読み直す。
+    pub fn set_weapon_anim_type(&mut self, anim_type: u32, vfs: &mut VfsManager) {
+        self.arms_state_machine.set_weapon_class(anim_type);
+        self.arms_state_machine.reload_clips(vfs);
     }
 
     /// このアクターの全メッシュを不可視化して引退させる。
@@ -316,7 +383,18 @@ impl PlayerActor {
             if arm_idx < actors.len() {
                 let arm_actor = &mut actors[arm_idx];
                 arm_actor.world_transform = world_transform.clone();
-                arm_actor.update(dt, device, queue, meshes);
+                if arm_actor.anim_player.is_some() {
+                    // パッケージ等の専用クリップ再生中はそちらが腕を所有する
+                    arm_actor.update(dt, device, queue, meshes);
+                } else {
+                    // 通常時: 体のロコモーション状態へ追随し、一人称
+                    // セットを腕へサンプルする (S-PLR-2)
+                    self.arms_state_machine
+                        .follow_state(self.state_machine.current_state);
+                    self.arms_state_machine
+                        .sample_pose(dt, &mut arm_actor.anim_pose);
+                    arm_actor.update(0.0, device, queue, meshes);
+                }
             }
         }
 
@@ -340,57 +418,6 @@ impl PlayerActor {
             }
         }
     }
-}
-
-/// スケルトン NIF とポーズから、指定名ノードのワールド変換を合成する。
-///
-/// 合成はレンダラの FK 再計算 ([`recompute_bone_world_maps_with_pose`])
-/// をそのまま使い、基準変換 (アクターのワールド変換) を前から掛ける。
-/// Gamebryo のノード・ワールド変換の読み出し (原典 FUN_0076f560 の
-/// Find + GetWorldTranslate、FUN_0077d670 の視点決定) に対応する。
-pub fn camera_node_pose(
-    skeleton: &NifFile,
-    pose: &SkeletonPose,
-    root: &NiTransform,
-    node_name: &str,
-) -> Option<CameraNodePose> {
-    let mut by_index = HashMap::new();
-    let mut by_name = HashMap::new();
-    recompute_bone_world_maps_with_pose(skeleton, pose, &mut by_index, &mut by_name);
-    let local = by_name.get(node_name)?;
-    let world = root.to_mat4() * *local;
-    Some(CameraNodePose {
-        world_position: world.col(3).truncate(),
-        world_rotation: Mat3::from_cols(
-            world.x_axis.truncate().normalize(),
-            world.y_axis.truncate().normalize(),
-            world.z_axis.truncate().normalize(),
-        ),
-    })
-}
-
-/// 昇順の除去インデックス一覧に対して生インデックスを再マップする。
-/// 除去された要素自身は None、そうでなければ前方に詰めた位置を返す。
-pub fn remap_index(idx: usize, removed: &[usize]) -> Option<usize> {
-    match removed.binary_search(&idx) {
-        Ok(_) => None,
-        Err(pos) => Some(idx - pos),
-    }
-}
-
-/// 一人称腕スケルトンのワールド回転。モデルの正面 (+Y) をカメラ視線方向へ
-/// 合わせる: まず -90° オフセット付きの Yaw 回転で水平視線に合わせ、
-/// カメラの右軸まわりの Pitch 回転を合成する。
-///
-/// かつて腕アクターの描画配置に使った回転だが、原典の一人称モデルは
-/// アクター従属であり目位置へは置かない (Step 17 スライス2 で配置を
-/// アクター基準へ是正)。本関数は Camera1st ノード回転の導出約束事
-/// (camera.rs) と単体テストが参照する数学として残す。
-#[allow(dead_code)]
-pub fn first_person_arms_rotation(yaw: f32, pitch: f32) -> Quat {
-    let right = Vec3::new(yaw.sin(), -yaw.cos(), 0.0);
-    Quat::from_axis_angle(right, pitch)
-        * Quat::from_rotation_z(yaw - std::f32::consts::FRAC_PI_2)
 }
 
 #[cfg(test)]

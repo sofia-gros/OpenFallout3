@@ -150,6 +150,7 @@ fn cg01_toddler_segment_rebuilds_player_model() {
     {
         let mut mat_state = crate::materialize::MaterializationState::default();
         let mut hud_notifs = crate::hud_state::HudNotificationQueue::default();
+        let mut vats_state = crate::vats::VatsState::new();
         let mut seams = FrameSeams {
             scene: &mut scene,
             device: &device,
@@ -165,6 +166,7 @@ fn cg01_toddler_segment_rebuilds_player_model() {
             unbind_ui: &mut unbind,
             materialization: &mut mat_state,
             hud_notifications: &mut hud_notifs,
+            vats: &mut vats_state,
         };
         game.update_actors(1.0 / 60.0, &input, &mut seams);
     }
@@ -177,16 +179,17 @@ fn cg01_toddler_segment_rebuilds_player_model() {
     );
     assert!(!names.iter().any(|n| n == "headhuman.nif"));
     assert!(actor.toddler && actor.young);
-    assert!((actor.scale - 0.4).abs() < 1e-6);
+    // 実効スケールは FUN_004e6d80 の導管で SetScale 0.4 × 種族係数 0.8。
+    assert!((actor.scale - 0.32).abs() < 1e-6);
     assert!(
-        (actor.camera_height - 47.2).abs() < 0.5,
-        "目線の高さは 118.0 × 0.4 ≒ 47.2: {}",
+        (actor.camera_height - 37.76).abs() < 0.5,
+        "目線の高さは 118.0 × 0.4 × 0.8 ≒ 37.76: {}",
         actor.camera_height
     );
     // 本番の更新経路でワールド変換へスケールが書かれている。
     let third_idx = actor.third_person_actor_idx;
     assert!(
-        (scene.actors[third_idx].world_transform.scale - 0.4).abs() < 1e-6,
+        (scene.actors[third_idx].world_transform.scale - 0.32).abs() < 1e-6,
         "三人称アクターのワールドスケール: {}",
         scene.actors[third_idx].world_transform.scale
     );

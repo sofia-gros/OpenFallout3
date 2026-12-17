@@ -1,11 +1,14 @@
 //! # RACE レコード (種族定義)
 //!
 //! 実データ実測 (30 件) に基づく構造:
-//! - DATA (36 バイト): {スキルブースト 7 組 (i8 skillIdx, i8 boost),
-//!   u32 flags @14, f32 maleHeight/femaleHeight/maleWeight/femaleWeight @18,
-//!   u16 tail @34}。サンプル種族ではブーストは全て (-1, 0)。Child 系種族の
-//!   身長/体重欄には GECK の未初期化値 (0xCCCD パターン) が残るため、
-//!   格納値のまま保持する。
+//! - DATA (36 バイト): {スキルブースト 7 組 (i8 skillIdx, i8 boost) @0,
+//!   u16 reserved @14 (実測全サンプル 0), f32 maleHeight @16 /
+//!   femaleHeight @20 / maleWeight @24 / femaleWeight @28, u32 flags @32}。
+//!   実 Fallout3.esm 全 30 種族の実測: 成人種族は身長・体重とも 1.0、
+//!   Child 系種族 (CaucasianChild 等) は身長・体重とも 0.8。flags は
+//!   Caucasian=1 / CaucasianChild=4 / Ghoul=0 / CaucasianOld=0。
+//!   (旧実装は全フィールドを +2 ずらして読んでおり、Child 系の身長が
+//!   0xCCCD パターンのゴミ値に見えていた。2026-12-17 実測で是正。)
 //! - ONAM = 年長側種族、YNAM = 年少側種族、VTCK = 音声 (男/女 2 FormID)、
 //!   DNAM = デフォルト髪型 (男/女)、CNAM = デフォルト髪色 index (2 バイト)、
 //!   PNAM/UNAM = f32、ATTR = 2 バイト。
@@ -56,18 +59,20 @@ fn f32_list(d: &[u8]) -> Vec<f32> {
 pub struct RaceData {
     /// スキルブースト 7 組 (スキル index, ブースト値)。未使用枠は (-1, 0)。
     pub skill_boosts: [(i8, i8); 7],
-    /// フラグ (@14)
-    pub flags: u32,
-    /// 男性の身長倍率
+    /// @14 の u16 (実測した全 30 種族で 0、意味未同定)
+    pub reserved_14: u16,
+    /// 男性の身長倍率 (@16)。アクター実効スケールの種族係数
+    /// (原典 Ref::FUN_004e6d80 のベースフォーム係数) の源。
     pub male_height: f32,
-    /// 女性の身長倍率
+    /// 女性の身長倍率 (@20)
     pub female_height: f32,
-    /// 男性の体重倍率
+    /// 男性の体重倍率 (@24)
     pub male_weight: f32,
-    /// 女性の体重倍率
+    /// 女性の体重倍率 (@28)
     pub female_weight: f32,
-    /// @34 の u16 (Caucasian で 1、OldAged で 0)
-    pub tail: u16,
+    /// フラグ (@32)。実測: Caucasian=1、CaucasianChild=4、Ghoul=0、
+    /// CaucasianOld=0 (ビット意味は未同定、格納値のまま保持)。
+    pub flags: u32,
 }
 
 /// 部位エントリ 1 件 (INDX 始まり)。
@@ -223,12 +228,12 @@ impl RaceRecord {
                         }
                         rec.data = Some(RaceData {
                             skill_boosts: boosts,
-                            flags: u32_at(d, 14),
-                            male_height: f32_at(d, 18),
-                            female_height: f32_at(d, 22),
-                            male_weight: f32_at(d, 26),
-                            female_weight: f32_at(d, 30),
-                            tail: u16::from_le_bytes([d[34], d[35]]),
+                            reserved_14: u16::from_le_bytes([d[14], d[15]]),
+                            male_height: f32_at(d, 16),
+                            female_height: f32_at(d, 20),
+                            male_weight: f32_at(d, 24),
+                            female_weight: f32_at(d, 28),
+                            flags: u32_at(d, 32),
                         });
                     }
                 }
@@ -383,11 +388,12 @@ mod tests {
         for i in 0..7 {
             data[i * 2] = (-1i8) as u8;
         }
-        data[18..22].copy_from_slice(&1.0f32.to_le_bytes());
-        data[22..26].copy_from_slice(&1.0f32.to_le_bytes());
-        data[26..30].copy_from_slice(&1.0f32.to_le_bytes());
-        data[30..34].copy_from_slice(&1.0f32.to_le_bytes());
-        data[34..36].copy_from_slice(&1u16.to_le_bytes());
+        // 実測レイアウト: 身長/体重は @16 から、flags は @32。
+        data[16..20].copy_from_slice(&1.0f32.to_le_bytes());
+        data[20..24].copy_from_slice(&1.0f32.to_le_bytes());
+        data[24..28].copy_from_slice(&1.0f32.to_le_bytes());
+        data[28..32].copy_from_slice(&1.0f32.to_le_bytes());
+        data[32..36].copy_from_slice(&1u32.to_le_bytes());
         let mut vtck = Vec::new();
         vtck.extend_from_slice(&0x2Du32.to_le_bytes());
         vtck.extend_from_slice(&0x2Eu32.to_le_bytes());
@@ -407,10 +413,32 @@ mod tests {
         let d = rec.data.unwrap();
         assert_eq!(d.skill_boosts[0], (-1, 0));
         assert_eq!(d.male_height, 1.0);
-        assert_eq!(d.tail, 1);
+        assert_eq!(d.female_height, 1.0);
+        assert_eq!(d.flags, 1);
         assert_eq!(rec.older_race, Some(FormId(0x42C3)));
         assert_eq!(rec.voice_types, Some([FormId(0x2D), FormId(0x2E)]));
         assert_eq!(rec.head_parts.male.len(), 1);
         assert_eq!(rec.head_parts.male[0].model.as_deref(), Some("head.nif"));
+    }
+
+    #[test]
+    fn parses_child_race_height() {
+        // 実 Fallout3.esm の CaucasianChild DATA 実測: 身長・体重は
+        // 4 つとも 0.8 (バイト列 CD CC 4C 3F)、flags @32 = 4。
+        let mut data = vec![0u8; 36];
+        for off in [16, 20, 24, 28] {
+            data[off..off + 4].copy_from_slice(&0.8f32.to_le_bytes());
+        }
+        data[32..36].copy_from_slice(&4u32.to_le_bytes());
+        let subs = vec![
+            Subrecord { type_id: SUB_EDID, data: b"CaucasianChild\0".to_vec() },
+            Subrecord { type_id: SUB_DATA, data },
+        ];
+        let rec = RaceRecord::from_record(&header(), &subs).unwrap();
+        let d = rec.data.unwrap();
+        assert_eq!(d.male_height, 0.8);
+        assert_eq!(d.female_height, 0.8);
+        assert_eq!(d.male_weight, 0.8);
+        assert_eq!(d.flags, 4);
     }
 }

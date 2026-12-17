@@ -11,6 +11,7 @@
 
 use fo3_esm::FormId;
 
+use crate::camera::CameraViewMode;
 use crate::frame::{FrameInput, FrameSeams};
 use crate::GameState;
 
@@ -27,6 +28,18 @@ impl GameState {
         // SetScale) の適用。スクリプトが前フレームまでに記録した要求を
         // アクター更新の前に消化する (シーム S17-3、player_age 参照)。
         self.apply_player_age_requests(seams);
+
+        // 装備状態のモデル反映 (S-MF-1)。年齢再構築で素のパーツへ
+        // 戻った場合も含め、装備モデルとの食い違いをここで直す。
+        self.refresh_player_equipment_model(seams);
+
+        // 使用した ALCH 等の持続効果の時間進行 (S-MF-1)。
+        self.tick_player_effects(dt);
+
+        // プレイヤー攻撃アニメーションの駆動 (S-PLR-4/5/6)。
+        // 打撃の照準はプレイヤーブロックと同じカメラ継ぎ目から取る
+        // ため、プレイヤーアクター更新より前に置く。
+        crate::player_attack::tick_player_attack(self, seams, &input.player, dt);
 
         // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
         // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従
@@ -172,6 +185,13 @@ impl GameState {
 
         // 両レジストリを同時に消費するため分割借用で受け取る
         let (actors, meshes) = seams.scene.actors_and_meshes_mut();
+        // 視線目標の位置解決用に、このフレームの全アクター位置を
+        // 先に控える (S-NPC-1。ループ中は対象アクターを可変借用
+        // しているため、相手の位置はこちらの控えから引く)。
+        let scene_positions: std::collections::HashMap<u32, glam::Vec3> = actors
+            .iter()
+            .map(|a| (a.form_id, a.world_transform.translation))
+            .collect();
         for (actor_idx, actor) in actors.iter_mut().enumerate() {
             let is_player_owned = player_owned_indices.contains(&Some(actor_idx));
             // 非実体化中 (Disable 状態) のアクターは処理対象から
@@ -186,6 +206,25 @@ impl GameState {
             // 死亡したアクターは経路移動しない (AI 側の死亡伝播と対。
             // アニメーション更新自体は死亡 KF の再生のため継続する)。
             let actor_dead = self.ai.is_dead(FormId(actor.form_id));
+            // 視線・対面 (S-NPC-1): 目標位置を先に解決する (体の
+            // 対面と頭部追従で共有)。家具着席中は椅子が体の向きを
+            // 所有するため体の対面は行わない (頭だけが追従する)。
+            let look_pos = if !actor_dead && !is_player_owned {
+                self.ai
+                    .look_targets
+                    .get(&FormId(actor.form_id))
+                    .and_then(|t| {
+                        crate::look_at::look_target_position(self, &scene_positions, *t)
+                    })
+            } else {
+                None
+            };
+            let seated = self
+                .ai
+                .actors
+                .get(&FormId(actor.form_id))
+                .map(|s| s.furniture.is_some())
+                .unwrap_or(false);
             if !actor_dead && !is_player_owned {
                 if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
                 if let Some(path) = &ai_state.current_path {
@@ -217,6 +256,11 @@ impl GameState {
                         ai_state.path_exhausted = true;
                         ai_state.current_path = None;
                     }
+                } else if let (Some(lp), false) = (look_pos, seated) {
+                    // 経路が無い間の対面 (S-NPC-1): 会話相手・注視
+                    // 対象へ体を向ける。歩行中は経路追従が向きを
+                    // 所有し、着席中は椅子が所有する。
+                    crate::look_at::apply_body_facing(actor, lp);
                 }
                 }
             }
@@ -232,6 +276,24 @@ impl GameState {
             )
             .unwrap_or_default();
 
+            // 瞬き (S-NPC-2): TRI の BlinkLeft / BlinkRight
+            // (モディファイア 0 / 1) へ決定的タイマーの包絡を
+            // max 合成する。従来は本番で重みを書くコードが無く、
+            // 全 NPC が一切瞬きしなかった。
+            if !actor_dead {
+                let w = crate::look_at::blink_weight(
+                    &mut self.ai,
+                    FormId(actor.form_id),
+                    dt,
+                );
+                if w > 0.0 {
+                    actor.face_weights.modifiers[0] =
+                        actor.face_weights.modifiers[0].max(w);
+                    actor.face_weights.modifiers[1] =
+                        actor.face_weights.modifiers[1].max(w);
+                }
+            }
+
             // プレイヤー所有アクターは前段で更新済みのため再更新しない
             // (二重更新の禁止は上記 player_owned_indices のコメント参照)。
             if !is_player_owned {
@@ -242,6 +304,16 @@ impl GameState {
                     crate::ragdoll::drive_pose(actor, active, self.player.physics());
                 }
                 actor.update(dt, seams.device, seams.queue, &mut *meshes);
+                // 頭部追従 (S-NPC-1): ポーズ評価の後に頭ボーンの
+                // 上書きを仕掛ける (次フレームの評価で、クリップが
+                // 頭を動かさない範囲で効く。look_at 参照)。
+                // 目標が無い場合は残った上書きを外す。
+                if !actor_dead {
+                    match look_pos {
+                        Some(tp) => crate::look_at::apply_head_tracking(actor, tp),
+                        None => crate::look_at::clear_head_tracking(actor),
+                    }
+                }
             }
             // KF アニメーション完了時、OnAnimationEnd を 1 回だけ発行する
             // 参照元: `references/openmw/apps/openmw/mwlua/engineevents.hpp:63` (OnAnimationEnded)
@@ -292,6 +364,32 @@ impl GameState {
             // (原典 FUN_0077d670 のノード回転分岐は保持角へ書き戻さない)。
             seams.camera.yaw = self.player.player_camera.effective_yaw();
             seams.camera.pitch = self.player.player_camera.effective_pitch();
+        } else if input.simulate_player
+            && self.player.player_camera.mode == CameraViewMode::FirstPerson
+        {
+            // 通常経路の一人称視点 (S17-8)。原典の一人称分岐
+            // (PlayerCharacter::FUN_0077d670) は拘束の有無によらず
+            // 姿勢済みモデルの Camera1st ノードのワールド位置を目位置に
+            // する。向きは保持角が正 (ノード回転へ切り替わるのは
+            // モーダル制御状態だけ) のため、位置のみをノードから取る。
+            // 本ブロックはプレイヤーアクターの姿勢更新 (前段の
+            // PlayerActor::update) より後に置かれており、そのフレームの
+            // 姿勢済みノードを読む (フレーム順序 WR-2 の充足)。
+            // 自由周回カメラ等の非標準モード (simulate_player が偽) では
+            // 従来の足元 + 固定高の目位置を維持する。
+            if let Some(node) = self
+                .player
+                .player_actor
+                .as_ref()
+                .and_then(|actor| actor.posed_camera_first)
+            {
+                self.player
+                    .player_camera
+                    .update_from_camera_nodes(&node, None, 0.0, false);
+                seams.camera.override_eye = Some(self.player.player_camera.current_eye);
+                seams.camera.yaw = self.player.player_camera.effective_yaw();
+                seams.camera.pitch = self.player.player_camera.effective_pitch();
+            }
         }
     }
 }

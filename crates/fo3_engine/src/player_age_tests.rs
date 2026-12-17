@@ -9,10 +9,13 @@
 //! 本テストは実 Fallout3.esm の CG01 ステージ 0 / 5 と CG02 ステージ
 //! 100 の Result Script 実文を本番の VM 実行経路で流し、消費者が
 //! (1) 幼児・若年フラグと実効種族 (CaucasianChild) を適用すること、
-//! (2) スケール 0.4 と、それで導出される目線の高さ
-//! (実スケルトンの Camera1st バインド Z × 0.4 ≒ 47.2) を得ること、
-//! (3) AgeRace 1 で成人種族へ戻ること、(4) 解決されるモデルパーツが
-//! 実 BSA 内の子供種族パーツであり全て実在すること、を固定する。
+//! (2) 実効スケールが原典の導管 (Ref::FUN_004e6d80: REFR スケール ×
+//! ベースフォーム係数 = SetScale 0.4 × 子供種族の身長係数 0.8 = 0.32)
+//! になり、目線の高さが バインド Z × 0.32 ≒ 37.76 になること、
+//! CG02 区間 (若年・SetScale 1) では バインド Z × 0.8 ≒ 94.4 に
+//! なること、(3) AgeRace 1 で成人種族へ戻ること、(4) 解決される
+//! モデルパーツが実 BSA 内の子供種族パーツであり全て実在すること、
+//! を固定する。
 //! モデルの実再構築 (GPU) を伴う本番経路の検証は
 //! player_age_rebuild_tests.rs。実データの無い環境ではスキップする。
 
@@ -68,14 +71,26 @@ fn cg01_toddler_segment_applies_young_toddler_scale_and_eye_height() {
         assert!(actor.state_machine.toddler);
         assert_eq!(actor.base_race, Some(CAUCASIAN));
         assert_eq!(actor.effective_race, Some(CAUCASIAN_CHILD));
+        // 実効スケールは原典の導管 (Ref::FUN_004e6d80: REFR スケール ×
+        // ベースフォーム係数) で SetScale 0.4 × 子供種族の身長係数 0.8。
         assert!(
-            (actor.scale - 0.4).abs() < 1e-6,
-            "player.setscale .4 がアクターへ届く: {}",
+            (actor.script_scale - 0.4).abs() < 1e-6,
+            "player.setscale .4 が REFR 係数へ届く: {}",
+            actor.script_scale
+        );
+        assert!(
+            (actor.race_scale - 0.8).abs() < 1e-6,
+            "実効種族 (子供種族) の身長係数 0.8: {}",
+            actor.race_scale
+        );
+        assert!(
+            (actor.scale - 0.32).abs() < 1e-6,
+            "実効スケールは 0.4 × 0.8 = 0.32: {}",
             actor.scale
         );
         assert!(
-            (actor.camera_height - bind * 0.4).abs() < 0.05,
-            "目線の高さは バインド Z × 0.4 ≒ 47.2: {}",
+            (actor.camera_height - bind * 0.32).abs() < 0.05,
+            "目線の高さは バインド Z × 0.32 ≒ 37.76: {}",
             actor.camera_height
         );
     }
@@ -129,7 +144,12 @@ fn cg01_toddler_segment_applies_young_toddler_scale_and_eye_height() {
         let path = state
             .kf_relative_path_toddler()
             .expect("幼児 KF が存在するステート");
-        assert!(game.vfs.exists(path), "幼児 KF が実在する: {path}");
+        // VFS の BSA 索引キーは meshes\ 接頭辞付きのため、解決は
+        // フルパスで行う (接頭辞なしでは索引に一致しない)。
+        assert!(
+            game.vfs.exists(&format!("meshes\\{path}")),
+            "幼児 KF が実在する: {path}"
+        );
     }
     assert_eq!(LocomotionState::Idle.kf_relative_path_toddler(), None);
 
@@ -168,5 +188,63 @@ fn cg01_toddler_segment_applies_young_toddler_scale_and_eye_height() {
     assert_eq!(
         walk_age_chain(&game.master_context, CAUCASIAN_CHILD, -1),
         CAUCASIAN_CHILD
+    );
+}
+
+#[test]
+fn cg02_young_segment_eye_height_is_race_derived() {
+    let Some(master) = load_master() else { return };
+    let mut game = make_game(master);
+    let bind = measure_camera_bind(&mut game.vfs);
+    let mut actor = PlayerActor::new(
+        Vec3::ZERO,
+        0.0,
+        &mut game.vfs,
+        0,
+        Some(1),
+        Vec::new(),
+        Vec::new(),
+    );
+    actor.camera_bind_height = bind;
+    actor.set_scale(1.0);
+    game.player.player_actor = Some(actor);
+
+    // CG01 ステージ 0 / 5 で若年状態へ入る (幼児区間の確立)。
+    for stage in [0u16, 5] {
+        let src = stage_script(&game.master_context, CG01, stage);
+        let _ = game.vm.execute_result_script(&src, None);
+    }
+    let _ = game.apply_player_age_state();
+
+    // CG01 ステージ 100 の実文から SetScale 1 と SetPCToddler 0 の行を
+    // 実行する (CG02 開始時点の状態: 若年のまま、幼児解除、等倍)。
+    // 行単位の実行が原典の文単位実行と一致する点は同ファイルの
+    // AgeRace 行の扱いと同じ。
+    let src = stage_script(&game.master_context, CG01, 100);
+    assert!(!src.is_empty(), "CG01 ステージ 100 の実文が無い");
+    for line in src.lines() {
+        let t = line.trim().to_lowercase();
+        if t.starts_with("player.setscale") || t.starts_with("setpctoddler") {
+            let _ = game.vm.execute_result_script(line, None);
+        }
+    }
+    let _ = game.apply_player_age_state();
+    let actor = game.player.player_actor.as_ref().unwrap();
+    assert!(actor.young && !actor.toddler);
+    assert_eq!(actor.effective_race, Some(CAUCASIAN_CHILD));
+    assert!(
+        (actor.script_scale - 1.0).abs() < 1e-6,
+        "CG02 では SetScale は等倍: {}",
+        actor.script_scale
+    );
+    assert!(
+        (actor.race_scale - 0.8).abs() < 1e-6,
+        "種族係数は子供種族 DATA の身長 0.8: {}",
+        actor.race_scale
+    );
+    assert!(
+        (actor.camera_height - bind * 0.8).abs() < 0.05,
+        "CG02 の目線の高さは バインド Z × 0.8 ≒ 94.4: {}",
+        actor.camera_height
     );
 }
