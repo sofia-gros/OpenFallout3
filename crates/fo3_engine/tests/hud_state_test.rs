@@ -19,6 +19,10 @@ use fo3_vfs::VfsManager;
 use glam::Vec3;
 
 use fo3_engine::hud_state::{player_vitals, HudNotificationQueue};
+use fo3_engine::hud_state::{
+    hud_compass, hud_enemy_health, hud_info_prompt, hud_sneak, CompassMarkKind,
+};
+use fo3_engine::interact::{InteractableKind, InteractableObject};
 use fo3_engine::types::GameTarget;
 use fo3_engine::GameState;
 
@@ -234,4 +238,242 @@ fn vitals_follow_av_store_after_damage_and_heal() {
     let v = player_vitals(&game);
     assert_eq!(v.limb_condition[4], 40.0, "左移動の状態");
     assert_eq!(v.limb_condition[0], 100.0, "他部位は未記録 = 100");
+}
+
+// ---------------------------------------------------------------------------
+// S-HUD-1 (b)(d)(e)(m): 分岐群の状態供給 (hud_state::branches)
+// ---------------------------------------------------------------------------
+
+/// テスト用のインタラクト対象を組む。
+fn interactable(kind: InteractableKind, name: &str) -> InteractableObject {
+    InteractableObject {
+        cell_id: None,
+        form_id: 0x0000_9001,
+        base_id: 0x0000_9002,
+        edid: "TestObject".to_string(),
+        name: name.to_string(),
+        position: Vec3::ZERO,
+        height: 100.0,
+        radius: 40.0,
+        kind,
+    }
+}
+
+/// Info プロンプト: 動詞は GMST sTargetType* (出荷 ESM に
+/// レコードが無いため原典 exe の登録既定値) で合成される。
+#[test]
+fn info_prompt_composes_gmst_verbs() {
+    let Some(mut game) = build_game() else { return };
+
+    // 対象が無ければプロンプト自体が無い。
+    assert!(hud_info_prompt(&game).is_none());
+
+    // ドア (遷移あり) → Open。
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Door {
+            teleport: None,
+            lock: None,
+            is_open: false,
+        },
+        "Vault 101 Door",
+    ));
+    assert_eq!(
+        hud_info_prompt(&game).map(|p| p.label),
+        Some("Open Vault 101 Door".to_string())
+    );
+
+    // 生存アクター → Talk。
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Actor {
+            form_id: 0x0000_9010,
+            base_form_id: 0x0000_9011,
+            is_dead: false,
+        },
+        "Dad",
+    ));
+    assert_eq!(
+        hud_info_prompt(&game).map(|p| p.label),
+        Some("Talk Dad".to_string())
+    );
+
+    // 死体 → Open (中身を開く)。
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Actor {
+            form_id: 0x0000_9010,
+            base_form_id: 0x0000_9011,
+            is_dead: true,
+        },
+        "Corpse",
+    ));
+    assert_eq!(
+        hud_info_prompt(&game).map(|p| p.label),
+        Some("Open Corpse".to_string())
+    );
+
+    // アイテム → Take。コンテナ → Open。ターミナル → Activate。
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Item { form_id: 0x0000_9020 },
+        "10mm Pistol",
+    ));
+    assert_eq!(
+        hud_info_prompt(&game).map(|p| p.label),
+        Some("Take 10mm Pistol".to_string())
+    );
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Container {
+            form_id: 0x0000_9030,
+            lock: None,
+            is_open: false,
+        },
+        "Desk",
+    ));
+    assert_eq!(
+        hud_info_prompt(&game).map(|p| p.label),
+        Some("Open Desk".to_string())
+    );
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Terminal {
+            form_id: 0x0000_9040,
+            lock: None,
+        },
+        "Terminal",
+    ));
+    assert_eq!(
+        hud_info_prompt(&game).map(|p| p.label),
+        Some("Activate Terminal".to_string())
+    );
+}
+
+/// EnemyHealth: 生存アクターの体力が fn 431 規約で届く。
+#[test]
+fn enemy_health_follows_av_store_convention() {
+    let Some(mut game) = build_game() else { return };
+    let actor_ref = FormId(0x0000_9010);
+
+    // 非アクター対象では出ない。
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Item { form_id: 0x0000_9020 },
+        "10mm Pistol",
+    ));
+    assert!(hud_enemy_health(&game).is_none());
+
+    // 生存アクター + 体力未記録 = 満タン。
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Actor {
+            form_id: actor_ref.0,
+            base_form_id: 0x0000_9011,
+            is_dead: false,
+        },
+        "Radroach",
+    ));
+    let h = hud_enemy_health(&game).expect("enemy health");
+    assert_eq!(h.name, "Radroach");
+    assert_eq!(h.fraction, 1.0);
+
+    // AV ストアへ 30 と記録されれば割合 0.3。
+    game.vm
+        .actor_values_by_index
+        .entry(actor_ref)
+        .or_default()
+        .insert(16, 30.0);
+    let h = hud_enemy_health(&game).expect("enemy health");
+    assert!((h.fraction - 0.3).abs() < 1e-6, "割合: {}", h.fraction);
+
+    // 死体では出ない。
+    game.focused_interactable = Some(interactable(
+        InteractableKind::Actor {
+            form_id: actor_ref.0,
+            base_form_id: 0x0000_9011,
+            is_dead: true,
+        },
+        "Radroach",
+    ));
+    assert!(hud_enemy_health(&game).is_none());
+}
+
+/// Compass: 方位は北 (+Y) 基準・時計回り、帯 1024px = 360°。
+#[test]
+fn compass_marks_use_north_clockwise_compass_pixels() {
+    let Some(mut game) = build_game() else { return };
+    let player_pos = game.player.character_controller.feet_position();
+    // 真北 (+Y) を向く: forward = (cos yaw, sin yaw) = (0, 1)。
+    game.player.player_camera.yaw = std::f32::consts::FRAC_PI_2;
+
+    // 真北 1000 先のマーカー (表示中) と真東 500 先の NPC。
+    let marker_id = FormId(0x0000_9100);
+    game.vm.map_markers.insert(
+        marker_id,
+        fo3_script::VmMapMarker {
+            name: "NorthMarker".to_string(),
+            position: (player_pos + Vec3::new(0.0, 1000.0, 0.0)).to_array(),
+            marker_type: None,
+            cell_id: FormId(0),
+            is_interior: false,
+        },
+    );
+    game.vm.shown_map_markers.insert(marker_id);
+    let npc_ref = FormId(0x0000_9200);
+    game.ai
+        .register_actor(npc_ref, FormId(0x0000_9201), &game.master_context);
+    let npc_pos = player_pos + Vec3::new(500.0, 0.0, 0.0);
+
+    let compass = hud_compass(&game, &[(npc_ref.0, npc_pos)]);
+    // 方位は 0..360 の環: 0 と 360 の境目を許して北向きを確認。
+    let dh = compass.heading_deg.rem_euclid(360.0);
+    assert!(
+        dh < 0.01 || dh > 359.99,
+        "北向きの方位: {}",
+        compass.heading_deg
+    );
+    assert_eq!(compass.marks.len(), 2, "マーカー + NPC: {:?}", compass.marks);
+    let marker = compass
+        .marks
+        .iter()
+        .find(|m| m.kind == CompassMarkKind::MapMarker)
+        .expect("marker mark");
+    assert!(
+        marker.heading_px.abs() < 0.5,
+        "正面のマーカーは中央: {}",
+        marker.heading_px
+    );
+    assert!((marker.distance - 1000.0).abs() < 1.0);
+    let npc = compass
+        .marks
+        .iter()
+        .find(|m| m.kind == CompassMarkKind::Npc)
+        .expect("npc mark");
+    // 真東 = +90° = 90 * 1024 / 360 = 256px。
+    assert!(
+        (npc.heading_px - 256.0).abs() < 1.0,
+        "東の NPC は +256px: {}",
+        npc.heading_px
+    );
+
+    // 南を向けば北のマーカーは背後 (畳み込みで帯の端)。
+    game.player.player_camera.yaw = -std::f32::consts::FRAC_PI_2;
+    let compass = hud_compass(&game, &[]);
+    let marker = compass
+        .marks
+        .iter()
+        .find(|m| m.kind == CompassMarkKind::MapMarker)
+        .expect("marker mark");
+    assert!(
+        marker.heading_px.abs() > 500.0,
+        "背後のマーカーは帯の端: {}",
+        marker.heading_px
+    );
+}
+
+/// SneakMeter: しゃがみ状態がそのまま届き、検知レベルは
+/// 検知モデル不在のため未検知 (0.0)。
+#[test]
+fn sneak_state_mirrors_crouch_flag() {
+    let Some(mut game) = build_game() else { return };
+    let s = hud_sneak(&game);
+    assert!(!s.sneaking);
+    assert_eq!(s.level, 0.0);
+    game.player.player_camera.is_sneaking = true;
+    let s = hud_sneak(&game);
+    assert!(s.sneaking);
+    assert_eq!(s.level, 0.0);
 }

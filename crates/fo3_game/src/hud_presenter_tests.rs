@@ -8,7 +8,10 @@
 //!   user0 へ戻ること
 //! を固定する。実データが無い環境では graceful skip する。
 
-use fo3_engine::hud_state::{HudNotification, PlayerVitals};
+use fo3_engine::hud_state::{
+    CompassMark, CompassMarkKind, HudCompass, HudEnemyHealth, HudInfoPrompt, HudNotification,
+    HudSneak, PlayerVitals,
+};
 use fo3_render::TextBatch;
 use fo3_vfs::VfsManager;
 
@@ -27,6 +30,22 @@ fn load_vfs() -> Option<VfsManager> {
     vfs.add_bsa(fo3_bsa::BsaArchive::open(&misc).expect("misc bsa"));
     vfs.add_bsa(fo3_bsa::BsaArchive::open(&textures).expect("textures bsa"));
     Some(vfs)
+}
+
+/// 分岐群の空供給値 (既存テスト用)。分岐そのものの検証は
+/// hud_branches_presenter が担う。
+fn empty_compass() -> HudCompass {
+    HudCompass {
+        heading_deg: 0.0,
+        marks: Vec::new(),
+    }
+}
+
+fn still_sneak() -> HudSneak {
+    HudSneak {
+        sneaking: false,
+        level: 0.0,
+    }
 }
 
 fn vitals() -> PlayerVitals {
@@ -51,6 +70,8 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
     };
 
     // 対象を捉えたフレーム: 通知が取り込まれ、レティクルは filled。
+    let compass = empty_compass();
+    let sneak = still_sneak();
     let frame = HudFrame {
         crosshair_visible: true,
         subtitles_visible: true,
@@ -60,6 +81,12 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
         new_notifications: &[notif],
         vitals: vitals(),
         interact_focused: true,
+        compass: &compass,
+        info: None,
+        enemy_health: None,
+        sneak: &sneak,
+        branches_visible: true,
+        activate_key_label: "E",
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     let texts: Vec<&str> = presenter
@@ -76,6 +103,8 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
     assert!(!batch.vertices.is_empty(), "HUD の描画項目がバッチへ出る");
 
     // 対象が外れたフレーム: レティクルは user0 へ戻る。
+    let compass = empty_compass();
+    let sneak = still_sneak();
     let frame = HudFrame {
         crosshair_visible: true,
         subtitles_visible: true,
@@ -85,6 +114,12 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
         new_notifications: &[],
         vitals: vitals(),
         interact_focused: false,
+        compass: &compass,
+        info: None,
+        enemy_health: None,
+        sneak: &sneak,
+        branches_visible: true,
+        activate_key_label: "E",
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     assert!(
@@ -119,6 +154,8 @@ fn presenter_gates_meters_notifications_and_subtitles() {
 
     // 自由ゲームプレイ: 全分岐が描画リストへ入る。
     let mut batch = TextBatch::default();
+    let compass = empty_compass();
+    let sneak = still_sneak();
     let frame = HudFrame {
         crosshair_visible: true,
         subtitles_visible: true,
@@ -128,6 +165,12 @@ fn presenter_gates_meters_notifications_and_subtitles() {
         new_notifications: &[notif],
         vitals: vitals(),
         interact_focused: false,
+        compass: &compass,
+        info: None,
+        enemy_health: None,
+        sneak: &sneak,
+        branches_visible: true,
+        activate_key_label: "E",
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     let tiles = presenter.last_draw_tiles();
@@ -152,6 +195,8 @@ fn presenter_gates_meters_notifications_and_subtitles() {
     // ゲート閉 (メニュー表示中 / キャラメイク中 / 操作無効中):
     // 通知は表示状態に残っていても描画リストへは入らない。
     let mut batch = TextBatch::default();
+    let compass = empty_compass();
+    let sneak = still_sneak();
     let frame = HudFrame {
         crosshair_visible: false,
         subtitles_visible: false,
@@ -161,6 +206,12 @@ fn presenter_gates_meters_notifications_and_subtitles() {
         new_notifications: &[],
         vitals: vitals(),
         interact_focused: false,
+        compass: &compass,
+        info: None,
+        enemy_health: None,
+        sneak: &sneak,
+        branches_visible: false,
+        activate_key_label: "E",
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     assert!(
@@ -188,6 +239,8 @@ fn presenter_gates_meters_notifications_and_subtitles() {
     // 出生シーン相当の非対称: 字幕だけ開くフレームでは字幕は出て、
     // メーター/通知は出ない。
     let mut batch = TextBatch::default();
+    let compass = empty_compass();
+    let sneak = still_sneak();
     let frame = HudFrame {
         crosshair_visible: false,
         subtitles_visible: true,
@@ -197,6 +250,12 @@ fn presenter_gates_meters_notifications_and_subtitles() {
         new_notifications: &[],
         vitals: vitals(),
         interact_focused: false,
+        compass: &compass,
+        info: None,
+        enemy_health: None,
+        sneak: &sneak,
+        branches_visible: false,
+        activate_key_label: "E",
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     let tiles = presenter.last_draw_tiles();
@@ -208,4 +267,115 @@ fn presenter_gates_meters_notifications_and_subtitles() {
         !tiles.iter().any(|t| t == "meter" || t == "message_bracket"),
         "メーター/通知は閉じたまま: {tiles:?}"
     );
+}
+
+/// 分岐群 (S-HUD-1 (b)(d)(e)(m)): Compass / Info / EnemyHealth /
+/// SneakMeter が出荷テンプレートから実体化され、供給値で描かれる。
+/// ゲート閉では分岐のタイルが描画リストへ入らない。
+#[test]
+fn branches_render_from_shipped_templates() {
+    let Some(mut vfs) = load_vfs() else { return };
+    let mut presenter = HudPresenter::new();
+    let mut batch = TextBatch::default();
+
+    let compass = HudCompass {
+        heading_deg: 0.0,
+        marks: vec![
+            CompassMark {
+                heading_px: 0.0,
+                distance: 1000.0,
+                kind: CompassMarkKind::MapMarker,
+            },
+            CompassMark {
+                heading_px: 256.0,
+                distance: 500.0,
+                kind: CompassMarkKind::Npc,
+            },
+            // 窓外 (帯の端) のアイコンは clips 等価で描かれない。
+            CompassMark {
+                heading_px: -500.0,
+                distance: 300.0,
+                kind: CompassMarkKind::MapMarker,
+            },
+        ],
+    };
+    let info = HudInfoPrompt {
+        label: "Open Test Door".to_string(),
+    };
+    let enemy = HudEnemyHealth {
+        name: "Radroach".to_string(),
+        fraction: 0.3,
+    };
+    let sneak = HudSneak {
+        sneaking: true,
+        level: 0.0,
+    };
+    let frame = HudFrame {
+        crosshair_visible: true,
+        subtitles_visible: true,
+        notifications_visible: true,
+        meters_visible: true,
+        subtitles: &[],
+        new_notifications: &[],
+        vitals: vitals(),
+        interact_focused: true,
+        compass: &compass,
+        info: Some(&info),
+        enemy_health: Some(&enemy),
+        sneak: &sneak,
+        branches_visible: true,
+        activate_key_label: "E",
+    };
+    assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
+    let tiles = presenter.last_draw_tiles();
+    for expected in [
+        "compass_window",
+        "compass_icon",
+        "compass_npc_icon",
+        "button_text",
+        "PCShortcutLabel",
+        "enemy_health_bracket",
+        "sneak_nif",
+    ] {
+        assert!(
+            tiles.iter().any(|t| t == expected),
+            "分岐タイル {expected} が描かれる: {tiles:?}"
+        );
+    }
+    // sneak_bracket は出荷 InterfaceShared.tai にキーが無い
+    // (実測: glow_stealth_metre_seperator.dds は tai 未収載で
+    // 単体 DDS としてのみ存在)。現行のタイル描画器は tai
+    // 引き失敗で画像を落とすため描かれない — 描画器側の
+    // フォールバック欠落として SEAMS.md S-HUD-1 (e) に分離。
+    assert!(
+        !tiles.iter().any(|t| t == "sneak_bracket"),
+        "sneak_bracket は tai 欠落のため現状描かれない: {tiles:?}"
+    );
+    // 窓外アイコンは 1 件だけ落ちる (マーカー 2 件中 1 件が描画)。
+    let marker_icons = tiles.iter().filter(|t| *t == "compass_icon").count();
+    assert_eq!(marker_icons, 1, "窓内マーカーのみ描画: {tiles:?}");
+
+    // ゲート閉: 分岐タイルは全て描画リストから消える。
+    let mut batch = TextBatch::default();
+    let frame = HudFrame {
+        branches_visible: false,
+        ..frame
+    };
+    assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
+    let tiles = presenter.last_draw_tiles();
+    for forbidden in [
+        "compass_window",
+        "compass_icon",
+        "compass_npc_icon",
+        "button_text",
+        "PCShortcutLabel",
+        "enemy_health_bracket",
+        "sneak_bracket",
+        "sneak_nif",
+    ] {
+        assert!(
+            !tiles.iter().any(|t| t == forbidden),
+            "ゲート閉で {forbidden} は描かれない: {tiles:?}"
+        );
+    }
 }

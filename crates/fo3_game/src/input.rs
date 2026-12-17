@@ -261,6 +261,22 @@ impl InputManager {
             .and_then(|list| list.first().copied())
     }
 
+    /// アクションへ割り当てられたキーを逆引きする
+    /// (HUD Info 分岐の `_PCButtonText` 供給用。S-HUD-1 (b) で
+    /// 指摘された「アクション→キーの逆引きが無い」への配線)。
+    /// 複数割り当てがある場合は Debug 表記の辞書順で最初のもの
+    /// を返し、結果を決定的にする。
+    pub fn key_for_action(&self, action: GameAction) -> Option<KeyCode> {
+        let mut keys: Vec<KeyCode> = self
+            .bindings
+            .iter()
+            .filter(|(_, cmds)| cmds.contains(&InputCommand::Game(action)))
+            .map(|(k, _)| *k)
+            .collect();
+        keys.sort_by_key(|k| format!("{k:?}"));
+        keys.into_iter().next()
+    }
+
     /// フレーム開始時の入力エッジ状態リセット。
     pub fn update_frame(&mut self) {
         self.just_pressed_game.clear();
@@ -539,5 +555,52 @@ mod tests {
         mgr.bind_game(KeyCode::KeyI, GameAction::Forward);
         mgr.handle_key_event(KeyCode::KeyI, true);
         assert!(mgr.is_action_down(GameAction::Forward));
+    }
+
+    #[test]
+    fn test_key_for_action_reverse_lookup() {
+        let mgr = InputManager::new();
+        // 既定割当 (FalloutPrefs 準拠) の逆引き。
+        assert_eq!(mgr.key_for_action(GameAction::Activate), Some(KeyCode::KeyE));
+        assert_eq!(mgr.key_for_action(GameAction::Vats), Some(KeyCode::KeyV));
+        // 表示名: 英字キーはその文字、名前付きキーは通称。
+        assert_eq!(key_display_name(KeyCode::KeyE), "E");
+        assert_eq!(key_display_name(KeyCode::Digit1), "1");
+        assert_eq!(key_display_name(KeyCode::Space), "Space");
+        assert_eq!(key_display_name(KeyCode::Tab), "Tab");
+    }
+}
+
+/// キーの表示名 (HUD プロンプトの `_PCButtonText` 等へ供給する)。
+///
+/// 原典のキー名整形テーブル全体 (マウスボタン・レイアウト差分を
+/// 含む) は exe 側で未到達のため、本関数は本ポートが割り当てる
+/// キーの範囲を DirectInput 系の通称で返す (SEAMS.md S-HUD-1 (b)
+/// 残件)。英字・数字はキー刻印そのもの。
+pub fn key_display_name(key: KeyCode) -> String {
+    let dbg = format!("{key:?}");
+    if let Some(rest) = dbg.strip_prefix("Key") {
+        if rest.len() == 1 {
+            return rest.to_string();
+        }
+    }
+    if let Some(rest) = dbg.strip_prefix("Digit") {
+        return rest.to_string();
+    }
+    match key {
+        KeyCode::Space => "Space".to_string(),
+        KeyCode::Tab => "Tab".to_string(),
+        KeyCode::Enter => "Enter".to_string(),
+        KeyCode::Escape => "Esc".to_string(),
+        KeyCode::Backspace => "Backspace".to_string(),
+        KeyCode::ShiftLeft | KeyCode::ShiftRight => "Shift".to_string(),
+        KeyCode::ControlLeft | KeyCode::ControlRight => "Ctrl".to_string(),
+        KeyCode::AltLeft | KeyCode::AltRight => "Alt".to_string(),
+        KeyCode::CapsLock => "Caps Lock".to_string(),
+        KeyCode::ArrowUp => "Up".to_string(),
+        KeyCode::ArrowDown => "Down".to_string(),
+        KeyCode::ArrowLeft => "Left".to_string(),
+        KeyCode::ArrowRight => "Right".to_string(),
+        _ => dbg,
     }
 }

@@ -24,6 +24,9 @@
 //! - 体力 / AP メーター: [`crate::hud_meters`] が HitPoints /
 //!   ActionPoints 分岐へ実体化し、AV ストアの実値
 //!   (`fo3_engine::hud_state::player_vitals`) で幅を駆動する。
+//! - Compass / Info / EnemyHealth / SneakMeter: `branches`
+//!   サブモジュールが出荷テンプレートを実体化し、中核の供給値
+//!   (`fo3_engine::hud_state` の branches) で駆動する。
 //! - 表示可否: 各分岐の出し分けは呼び出し側が正典ルール
 //!   (`crate::hud::hud_chrome_visible` / `hud_subtitles_visible`)
 //!   で決めて HudFrame へ渡す。本提示器は機構のみを持ち、隠れる
@@ -42,16 +45,22 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use fo3_engine::hud_state::{HudNotification, PlayerVitals};
+use fo3_engine::hud_state::{
+    HudCompass, HudEnemyHealth, HudInfoPrompt, HudNotification, HudSneak, PlayerVitals,
+};
 use fo3_render::menu_tile::Value;
 use fo3_render::TextBatch;
 use fo3_vfs::VfsManager;
 
+mod branches;
+mod ensure;
 mod messages;
+mod reticle;
+mod subtitles;
 
 use crate::hud_message_state::HudMessageDisplay;
 use crate::hud_meters::{
-    drive_meter, hide_meter, instantiate_meter, MeterInstances, METER_MARGIN_X, METER_MARGIN_Y,
+    drive_meter, hide_meter, MeterInstances, METER_MARGIN_X, METER_MARGIN_Y,
 };
 use crate::tile_assets::{eval_env, load_tile_assets, TileAssets};
 
@@ -84,6 +93,18 @@ pub struct HudFrame<'a> {
     /// クロスヘアがインタラクト対象を捉えているか
     /// (レティクルの filled 画像切替の駆動)。
     pub interact_focused: bool,
+    /// Compass 分岐の供給値 (方位とアイコン列)。
+    pub compass: &'a HudCompass,
+    /// Info 分岐のプロンプト (対象が無ければ None)。
+    pub info: Option<&'a HudInfoPrompt>,
+    /// EnemyHealth 分岐の供給値 (対象が無ければ None)。
+    pub enemy_health: Option<&'a HudEnemyHealth>,
+    /// SneakMeter 分岐の供給値。
+    pub sneak: &'a HudSneak,
+    /// 分岐群の表示可否 (hud::hud_chrome_visible の結果)。
+    pub branches_visible: bool,
+    /// Info 分岐の `_PCButtonText` (起動キーの表示名)。
+    pub activate_key_label: &'a str,
 }
 
 /// HUD のタイル提示器。初回表示時に VFS から読み込む。
@@ -111,6 +132,8 @@ pub struct HudPresenter {
     hp_instances: Option<MeterInstances>,
     /// ActionPoints 側の実体 (同上)。
     ap_instances: Option<MeterInstances>,
+    /// 分岐群の実体 (Compass / Info / EnemyHealth / SneakMeter)。
+    branches: branches::BranchInstances,
     /// 直近の描画リストのタイル名列。検証・診断用
     /// (active_messages / reticle_filename と同じ位置付け)。
     last_draw_tiles: Vec<String>,
@@ -138,6 +161,7 @@ impl HudPresenter {
             message_icon_instance: None,
             hp_instances: None,
             ap_instances: None,
+            branches: branches::BranchInstances::default(),
             last_draw_tiles: Vec::new(),
         }
     }
@@ -207,41 +231,21 @@ impl HudPresenter {
             io,
         } = assets;
 
-        // 実体の確保 (不足分だけ複製する)。
-        if self.reticle_instance.is_none() {
-            let roots = menu.instantiate("template_reticle_center", "ReticleCenter");
-            let Some(&root) = roots.first() else {
-                return false;
-            };
-            self.reticle_instance = Some(root);
-        }
-        while self.subtitle_instances.len() < frame.subtitles.len() {
-            let roots = menu.instantiate("template_justify_center_text", "Subtitles");
-            if roots.is_empty() {
-                return false;
-            }
-            self.subtitle_instances.extend(roots);
-        }
-        if self.message_bracket_instance.is_none() {
-            let roots = menu.instantiate("template_message_bracket", "Messages");
-            self.message_bracket_instance = roots.first().copied();
-        }
-        if self.message_icon_instance.is_none() {
-            let roots = menu.instantiate("template_message_icon", "Messages");
-            self.message_icon_instance = roots.first().copied();
-        }
-        while self.message_text_instances.len() < self.display.active().len() {
-            let roots = menu.instantiate("template_justify_left_text", "Messages");
-            if roots.is_empty() {
-                break;
-            }
-            self.message_text_instances.extend(roots);
-        }
-        if self.hp_instances.is_none() {
-            self.hp_instances = instantiate_meter(menu, "HitPoints", true);
-        }
-        if self.ap_instances.is_none() {
-            self.ap_instances = instantiate_meter(menu, "ActionPoints", false);
+        // 実体の確保は ensure サブモジュール (不足分だけ複製)。
+        if !ensure::ensure_instances(
+            menu,
+            &mut self.reticle_instance,
+            &mut self.subtitle_instances,
+            &mut self.message_bracket_instance,
+            &mut self.message_icon_instance,
+            &mut self.message_text_instances,
+            &mut self.hp_instances,
+            &mut self.ap_instances,
+            &mut self.branches,
+            frame.subtitles.len(),
+            self.display.active().len(),
+        ) {
+            return false;
         }
 
         let env = eval_env(fonts, strings, palette, io, screen_w, screen_h);
@@ -283,37 +287,26 @@ impl HudPresenter {
         menu.set_dynamic("HUDMainMenu", "visible", Value::Num(1.0));
 
         // クロスヘア実体: 分岐を画面中央へ置く合成 (S-GUI-16)。
+        // 駆動は reticle サブモジュール。
         let reticle = self.reticle_instance.expect("reticle");
-        let img_x = (screen_w - reticle_branch_w) / 2.0 + reticle_off.0;
-        let img_y = (screen_h - reticle_branch_h) / 2.0 + reticle_off.1;
-        menu.set_dynamic_at(reticle, "x", Value::Num(img_x));
-        menu.set_dynamic_at(reticle, "y", Value::Num(img_y));
-        let cross = if frame.crosshair_visible { 1.0 } else { 0.0 };
-        menu.set_dynamic_at(reticle, "visible", Value::Num(cross));
-        // filled 切替: テンプレート自身の user0 (通常) / user1
-        // (対象あり) を読み、filename へ供給する。
-        {
-            let (user0, user1) = {
-                let mut ev = menu.evaluator(&env);
-                (
-                    ev.trait_string(reticle, "user0"),
-                    ev.trait_string(reticle, "user1"),
-                )
-            };
-            let chosen = if frame.interact_focused && !user1.is_empty() {
-                user1
-            } else {
-                user0
-            };
-            if !chosen.is_empty() {
-                menu.set_dynamic_at(reticle, "filename", Value::Text(chosen.clone()));
-                self.reticle_filename = chosen;
-            }
+        if let Some(chosen) = reticle::drive_reticle(
+            menu,
+            &env,
+            reticle,
+            reticle_branch_w,
+            reticle_branch_h,
+            (reticle_off.0, reticle_off.1),
+            frame.crosshair_visible,
+            frame.interact_focused,
+            screen_w,
+            screen_h,
+        ) {
+            self.reticle_filename = chosen;
         }
 
         // 字幕実体: 分岐 (画面下部中央) + 中央アンカー + 行積み。
-        // 分岐が隠れるフレーム (hud::hud_subtitles_visible が false)
-        // では実体を全て隠す。字幕の状態自体は呼び出し側が保持する。
+        // 駆動は subtitles サブモジュール。分岐が隠れるフレーム
+        // (hud::hud_subtitles_visible が false) では空列を渡す。
         let shown_subtitles: &[String] = if frame.subtitles_visible {
             frame.subtitles
         } else {
@@ -322,22 +315,16 @@ impl HudPresenter {
         let sub_x = (screen_w - sub_w) / 2.0;
         let sub_y = screen_h - sub_h - SUBTITLE_BOTTOM_MARGIN;
         let font7_size = fonts.get(7).map(|f| f.size).unwrap_or(0.0);
-        let mut y_acc = 0.0f32;
-        for (i, &inst) in self.subtitle_instances.iter().enumerate() {
-            if let Some(text) = shown_subtitles.get(i) {
-                let h = fonts
-                    .get(7)
-                    .map(|f| f.layout(text, 0.0).height)
-                    .unwrap_or(font7_size);
-                menu.set_dynamic_at(inst, "string", Value::Text(text.clone()));
-                menu.set_dynamic_at(inst, "x", Value::Num(sub_x + sub_w / 2.0));
-                menu.set_dynamic_at(inst, "y", Value::Num(sub_y + y_acc));
-                menu.set_dynamic_at(inst, "visible", Value::Num(1.0));
-                y_acc += h;
-            } else {
-                menu.set_dynamic_at(inst, "visible", Value::Num(0.0));
-            }
-        }
+        subtitles::drive_subtitles(
+            menu,
+            fonts,
+            font7_size,
+            &self.subtitle_instances,
+            shown_subtitles,
+            sub_x,
+            sub_y,
+            sub_w,
+        );
 
         // コーナー通知 (Messages 分岐) の駆動は messages サブモジュール。
         messages::drive_messages(
@@ -378,6 +365,12 @@ impl HudPresenter {
                 hide_meter(menu, m);
             }
         }
+
+        // 分岐群の駆動は branches サブモジュール。
+        branches::drive_branches(
+            menu, &env, &mut self.branches, frame.compass, frame.info, frame.enemy_health,
+            frame.sneak, frame.activate_key_label, frame.branches_visible, screen_w, screen_h,
+        );
 
         // メニューフェード (root の menufade 0.25、端点のみ S-GUI-12)。
         let fade_secs = menu.root_trait_num(&env, "menufade");

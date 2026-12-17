@@ -37,6 +37,12 @@ use fo3_esm::FormId;
 
 use crate::GameState;
 
+pub mod branches;
+pub use branches::{
+    hud_compass, hud_enemy_health, hud_info_prompt, hud_sneak, CompassMark, CompassMarkKind,
+    HudCompass, HudEnemyHealth, HudInfoPrompt, HudSneak, COMPASS_WIDTH_PX,
+};
+
 /// プレイヤー参照 (AV ストアのキー)。
 const PLAYER: FormId = FormId(PLAYER_REF_ID);
 
