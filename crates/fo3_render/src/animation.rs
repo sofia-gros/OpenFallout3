@@ -862,6 +862,31 @@ impl AnimationPlayer {
         self.end_dispatched = false;
     }
 
+    /// 現在の再生位置をクリップ全体に対する割合 (0.0..=1.0) で返す。
+    ///
+    /// 開閉対シーケンスの反転切替 (姿勢の引き継ぎ) で、切替前の
+    /// プレイヤーがどこまで進んだかを測るために使う。
+    pub fn fraction(&self) -> f32 {
+        if self.clip.duration <= 1e-5 {
+            return 0.0;
+        }
+        ((self.current_time - self.clip.start_time) / self.clip.duration).clamp(0.0, 1.0)
+    }
+
+    /// 再生位置をクリップ全体に対する割合 (0.0..=1.0) で指定する。
+    ///
+    /// `seek` は経過秒数指定だが、こちらは長さの異なる対シーケンス
+    /// 間でも同じ姿勢位置へ着地させるための割合指定。
+    pub fn seek_fraction(&mut self, fraction: f32) {
+        let target = fraction.clamp(0.0, 1.0) * self.clip.duration;
+        let elapsed = if self.clip.frequency > 1e-5 {
+            target / self.clip.frequency
+        } else {
+            target
+        };
+        self.seek(elapsed);
+    }
+
     /// 一時停止／再開を切り替える。
     pub fn set_playing(&mut self, playing: bool) {
         self.playing = playing;

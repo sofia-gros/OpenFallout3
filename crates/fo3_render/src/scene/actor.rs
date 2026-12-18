@@ -318,6 +318,39 @@ impl RenderActorInstance {
             self.anim_pose = crate::animation::SkeletonPose::default();
         }
     }
+
+    /// 開閉対シーケンス (Open/Close) の反転切替を行う。
+    ///
+    /// `openness` は切替時点の開度合い (0.0 = 全閉, 1.0 = 全開)。
+    /// 開く場合は Open を `openness` の位置から、閉じる場合は Close を
+    /// `1.0 - openness` の位置から開始し、姿勢が切替前後で連続する。
+    ///
+    /// 参照元: 原典の開閉駆動 `FUN_0044dc70` (f3blk_00440000_o2.cpp)。
+    /// 目標シーケンスを先頭から再開始する呼び出しは存在せず
+    /// (Activate は全て startOver=false)、出荷データの Open/Close 対は
+    /// 鏡像に作られている (実測: vdoor01.nif の VDoorHinge01 は
+    /// Open(f) と Close(1-f) の回転が全サンプルで一致)。
+    /// 原典の開閉経路にクロスフェードは無い (easeInTime = 0.0) ため、
+    /// `blend_from` は張らない。
+    pub fn set_animation_mirrored(
+        &mut self,
+        kf: Arc<NifFile>,
+        clip: Arc<crate::animation::AnimationClip>,
+        openness: f32,
+        opening: bool,
+    ) {
+        let start_fraction = if opening {
+            openness
+        } else {
+            1.0 - openness
+        };
+        self.blend_from = None;
+        self.kf_nif = Some(kf);
+        let mut player = crate::animation::AnimationPlayer::new((*clip).clone());
+        player.seek_fraction(start_fraction.clamp(0.0, 1.0));
+        self.anim_player = Some(player);
+        self.sequence_manager = None;
+    }
 }
 
 /// メッシュ名リストから、該当 NIF に対応するスキンメッシュ情報を収集する。

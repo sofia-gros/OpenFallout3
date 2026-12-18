@@ -165,8 +165,30 @@ fn play_open_close_on_actor(
     ) else {
         return false;
     };
+    // 切替時点の開度合いを現在のプレイヤーから求める。対シーケンスは
+    // 鏡像に作られているため、Open の進行割合がそのまま開度合いに、
+    // Close の進行割合はその補数が開度合いになる。プレイヤーが無い
+    // (未起動) 場合はバインドポーズ = 全閉として扱う。開閉と無関係な
+    // クリップが再生中の場合は、目標と反対の端状態から開始する
+    // (従来どおりの端からの再生)。
+    // 参照元: 原典の開閉駆動 `FUN_0044dc70` は目標シーケンスを
+    // 先頭から再開始しない (Activate は全て startOver=false)。
+    let openness = match actor.anim_player.as_ref() {
+        Some(player) if player.clip.name.eq_ignore_ascii_case("Open") => player.fraction(),
+        Some(player) if player.clip.name.eq_ignore_ascii_case("Close") => {
+            1.0 - player.fraction()
+        }
+        Some(_) => {
+            if opening {
+                0.0
+            } else {
+                1.0
+            }
+        }
+        None => 0.0,
+    };
     let kf = actor.skeleton_nif.clone();
-    actor.set_animation(kf, std::sync::Arc::new(clip));
+    actor.set_animation_mirrored(kf, std::sync::Arc::new(clip), openness, opening);
     println!(
         "  - 開閉シーケンス '{seq_name}' をアクター上で再生します (FormID: 0x{form_id:08X})"
     );
@@ -1897,6 +1919,119 @@ mod door_sequence_tests {
             (player.clip.duration - 2.6333).abs() < 0.01,
             "Close クリップの duration が実測と一致しない: {}",
             player.clip.duration
+        );
+    }
+
+    /// 開き途中の再有効化で姿勢が跳ばないことの回帰テスト
+    /// (ANIM-BLEND レーン、オーナー実機報告 2026-12-18)。
+    ///
+    /// 原典の開閉駆動 `FUN_0044dc70` は目標シーケンスを先頭から
+    /// 再開始せず、出荷データの Open/Close 対は鏡像に作られている
+    /// (vdoor01.nif の VDoorHinge01: Open(f) と Close(1-f) の
+    /// 回転が全サンプルで一致、実測済み)。したがって Open を
+    /// 1.0 秒進めた時点 (ヒンジ約 39.2°) で閉へ切り替えても、
+    /// Close の開始姿勢は同じ角度でなければならない。旧実装は
+    /// Close を t=0 (全開 170°) から開始し、約 131° の跳びが
+    /// 生じていた。
+    #[test]
+    fn door_reactivation_mid_open_reverses_without_pose_jump() {
+        if !Path::new(ESM_PATH).exists() || !Path::new(BSA_PATH).exists() {
+            eprintln!("実データが無いためスキップ");
+            return;
+        }
+        let Some((_device, queue)) = headless_device() else {
+            eprintln!("GPU アダプタが無いためスキップ");
+            return;
+        };
+        let Some(door_nif) = load_nif("meshes\\dungeons\\vault\\halls\\vdoor01.nif") else {
+            eprintln!("vdoor01.nif が読めないためスキップ");
+            return;
+        };
+        let mut reader = EsmReader::open(ESM_PATH).expect("open esm");
+        let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
+        let mut game = build_game(master);
+        let mut scene = empty_scene();
+        scene.actors.push(make_actor(DOOR_REF, &door_nif));
+        game.interactables.push(door_object());
+        game.focused_interactable = Some(door_object());
+
+        fn hinge_angle_deg(
+            player: &mut fo3_render::animation::AnimationPlayer,
+            nif: &fo3_nif::NifFile,
+            dt: f32,
+        ) -> f32 {
+            let mut pose = fo3_render::animation::SkeletonPose::default();
+            player.update(nif, dt, &mut pose);
+            let q = pose
+                .overrides
+                .get("VDoorHinge01")
+                .and_then(|o| o.rotation)
+                .expect("ヒンジチャンネルの姿勢が得られる");
+            2.0 * q.w.abs().clamp(0.0, 1.0).acos() * 180.0 / std::f32::consts::PI
+        }
+
+        // 1 回目: 開く。Open を 0.1 秒刻みで 1.0 秒進める。
+        perform_interact(&mut game, &mut scene, Some(&queue), glam::Vec3::ZERO);
+        let mut angle_open = 0.0;
+        for _ in 0..10 {
+            let player = scene.actors[0]
+                .anim_player
+                .as_mut()
+                .expect("Open が再生中");
+            angle_open = hinge_angle_deg(player, &door_nif, 0.1);
+        }
+        assert!(
+            (angle_open - 39.23).abs() < 1.0,
+            "Open 1.0 秒時点のヒンジ角が実測と合わない: {angle_open}"
+        );
+
+        // 2 回目: 開き途中で閉じる。切替直後の姿勢が連続すること。
+        perform_interact(&mut game, &mut scene, Some(&queue), glam::Vec3::ZERO);
+        let (angle_close_start, close_fraction) = {
+            let player = scene.actors[0]
+                .anim_player
+                .as_mut()
+                .expect("Close が再生中");
+            assert_eq!(player.clip.name, "Close");
+            (hinge_angle_deg(player, &door_nif, 0.0), player.fraction())
+        };
+        assert!(
+            (angle_open - angle_close_start).abs() < 2.0,
+            "切替で姿勢が跳んだ: Open {angle_open}° → Close {angle_close_start}°"
+        );
+        // Close の開始位置は鏡像位置 (1 - 1.0/2.6667 = 0.625)。
+        assert!(
+            (close_fraction - 0.625).abs() < 0.01,
+            "Close の開始割合が鏡像位置と合わない: {close_fraction}"
+        );
+
+        // Close を最後まで進めると全閉 (0°) に戻ること。
+        let mut angle_end = f32::MAX;
+        for _ in 0..30 {
+            let player = scene.actors[0]
+                .anim_player
+                .as_mut()
+                .expect("Close が再生中");
+            angle_end = hinge_angle_deg(player, &door_nif, 0.1);
+        }
+        assert!(angle_end < 1.0, "Close 完了後に全閉へ戻らない: {angle_end}°");
+        assert!(scene.actors[0]
+            .anim_player
+            .as_ref()
+            .expect("Close プレイヤー")
+            .is_finished());
+
+        // 3 回目: 全閉から開く。通常どおり先頭から開き始めること。
+        perform_interact(&mut game, &mut scene, Some(&queue), glam::Vec3::ZERO);
+        let player = scene.actors[0]
+            .anim_player
+            .as_mut()
+            .expect("Open が再生中");
+        assert_eq!(player.clip.name, "Open");
+        let angle_reopen = hinge_angle_deg(player, &door_nif, 0.0);
+        assert!(
+            angle_reopen < 1.0,
+            "全閉からの再開が先頭から始まらない: {angle_reopen}°"
         );
     }
 
