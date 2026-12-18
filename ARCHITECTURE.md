@@ -93,6 +93,7 @@
 - `src/combat/*.rs`: 戦闘接続の分割実装 (`equipment.rs` 装備解決、`gunshot.rs` 銃撃解決、`npc_attack.rs` NPC 攻撃、`armor_data.rs` ARMO DATA/DNAM 展開、`player_effects.rs` プレイヤー効果の AV ストア橋渡し)
 - `src/item_use.rs`: プレイヤーのアイテム装備/使用の統合 (Pip-Boy/ホットキー入口、DR 反映、装備モデル再構築)
 - `src/save.rs` / `src/save_state.rs` / `src/script_setup.rs`: `fo3_save` 接続 (ヘッダメタ組み立て・`.fos` 書き出し/復元・クイックセーブ経路・プレイヤー配置の往復) とセーブ／ロードのランタイム適用、セルスクリプト登録
+- `src/triggers.rs`: トリガー体積 (REFR の XPRM プリミティブ) の台帳構築と侵入判定、OnTriggerEnter / OnTrigger / OnTriggerLeave の本番発火 (原典の物理ファントム侵入検出に相当)
 - `src/materialize.rs`: 実行時 Enable/Disable の実体化 (S19-9)。ローダが保持した初期無効配置の構築データ (loader の `DisabledRefrBuild`) を、毎フレームの状態照合でアクター構築/非実体化へ変換する
 - `src/npc_locomotion.rs`: NPC ロコモーション。パッケージ Idle (IDLA) を持たないアクターの体を移動状態 (静止/歩行) から駆動する。パッケージ完了検出と OnPackageDone (SCDA 種別 16) 発火は `src/ai.rs` / `src/update.rs` (`dispatch_package_completions`)、配置位置の目標解決表は `AiManager::refr_positions` (ローダの `LoadedSceneResult::refr_positions` から取り込み)
 - `src/furniture.rs` + `src/furniture_idles.rs`: 家具着席 (S-NPC-4)。椅子等の FURN 配置を目標とするパッケージで到着した NPC を、Sitting 系の SitDown / StandUp グループ IDLE (EDID / MODL 名から解決、furniture_idles 側) で着席・退出させる。配置の向き・ベース解決表は `AiManager::refr_details` (ローダの `LoadedSceneResult::refr_placements` から取り込み)

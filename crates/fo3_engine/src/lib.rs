@@ -60,6 +60,7 @@ pub mod persistent_seed;
 pub mod sound;
 pub mod stream_loader;
 pub mod streamer;
+pub mod triggers;
 pub mod streaming;
 pub mod types;
 pub mod ui;

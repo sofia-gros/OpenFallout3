@@ -143,6 +143,11 @@ pub struct AiManager {
     /// ここへ吸収する。アクター自身の位置はシーン側の実位置が正
     /// であり、本表はアクターでない配置の解決に使う。
     pub refr_positions: HashMap<FormId, glam::Vec3>,
+    /// トリガー体積の台帳 (XPRM を持ちトリガーブロックを含む
+    /// スクリプトが付いた配置)。定義と侵入判定・発火は
+    /// `crate::triggers` が担い、本フィールドは台帳の置き場
+    /// (配置データの保持場所を refr_positions と揃える)。
+    pub trigger_volumes: Vec<crate::triggers::TriggerVolume>,
     /// ロード済みセルの全配置 (REFR) の静的詳細 (配置 FormID ->
     /// 位置・回転・ベース)。`refr_positions` と同じ取り込み点で
     /// 吸収し、同じ除去点で落とす (家具着席 S-NPC-4 が消費)。
@@ -255,6 +260,7 @@ impl AiManager {
             ragdolls: HashMap::new(),
             pending_moveto: HashMap::new(),
             refr_positions: HashMap::new(),
+            trigger_volumes: Vec::new(),
             refr_details: HashMap::new(),
             dialogue_events: Vec::new(),
             pending_dialog: None,

@@ -347,6 +347,51 @@ impl EventDispatcher {
         Ok(instance.suppress_activate || !instance.trigger_default_activate)
     }
 
+    /// トリガー体積への侵入・滞在・退出ブロックを実行する。
+    ///
+    /// 体積判定そのものはエンジン側 (fo3_engine のトリガー台帳) が
+    /// 行い、本メソッドは対象配置にアタッチされたスクリプトの
+    /// 指定種別ブロック (`OnTriggerEnter` / `OnTrigger` /
+    /// `OnTriggerLeave`) を、ブロック先頭の参照パラメータが侵入者と
+    /// 一致する場合だけ実行する (`Begin OnTriggerEnter player` の
+    /// 意味論。照合規則は OnActivate と同一の
+    /// [`activate_block_matches`] を使う)。該当ブロックが無ければ
+    /// `Ok(false)`、実行したら `Ok(true)` を返す。
+    pub fn dispatch_trigger(
+        &mut self,
+        target: FormId,
+        actor: FormId,
+        block_type: u16,
+        vm: &mut ScriptVm,
+    ) -> Result<bool, ScriptError> {
+        let Some(instance) = self.instances.get(&target) else {
+            return Ok(false);
+        };
+        let script_id = instance.script_form_id;
+        let Some(record) = self.scripts.get(&script_id) else {
+            return Ok(false);
+        };
+        if record.bytecode.is_empty() {
+            return Ok(false);
+        }
+        let program = vm.scda_program(record)?;
+        let ref_entries = crate::scda::ref_entries(&record.ref_objects, &record.ref_vars);
+        let has_block = program.blocks.iter().any(|b| {
+            b.block_type == block_type && activate_block_matches(b, &ref_entries, actor)
+        });
+        if !has_block {
+            return Ok(false);
+        }
+        vm.execute_scpt_block_where(
+            record,
+            Some(target),
+            block_type,
+            Some(actor),
+            &|block, ctx| activate_block_matches(block, &ctx.refs, actor),
+        )?;
+        Ok(true)
+    }
+
     /// マスター ESM の全スクリプトレコードを一括登録する。
     pub fn register_all_scripts(&mut self, scripts: &HashMap<FormId, ScptRecord>) {
         for scpt in scripts.values() {
@@ -678,6 +723,7 @@ mod tests {
             source_text: None,
             local_vars,
             ref_objects,
+            ref_vars: Vec::new(),
         }
     }
 
@@ -809,7 +855,10 @@ mod tests {
         // なっていた。
         let first = FormId(0xAAAA);
         let second = FormId(0xBBBB);
-        let refs = vec![first, second];
+        let refs = vec![
+            crate::scda::RefEntry::Form(first),
+            crate::scda::RefEntry::Form(second),
+        ];
         let block = |i: u16| Block {
             block_type: 0,
             params: vec![Operand::Ref(i)],

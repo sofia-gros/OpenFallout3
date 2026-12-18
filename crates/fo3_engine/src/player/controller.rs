@@ -21,6 +21,26 @@ use fo3_physics::{
 };
 use std::time::Instant;
 
+/// ジャンプの到達高さ (GMST `fJumpHeightMin` = 64.0)。
+///
+/// exe 側の既定値 (fo3_ui の設定コレクションで 0x42800000 = 64.0)
+/// であり、マージ済みロードオーダーの GMST センサスで ESM 側の
+/// 上書きは無いことを確認済み (SEAMS S-PLR-8)。Fallout 3 に
+/// Acrobatics スキルは無く、ジャンプ高さはこの値で固定される。
+const JUMP_HEIGHT_MIN: f32 = 64.0;
+
+/// ジャンプ初速 (単位/秒)。
+///
+/// 原典の Jumping 状態更新 (逆コンパイル FUN_0096ba00) は
+/// `速度 += 上向き × sqrt(2 × |重力| × ジャンプ高さ)` で初速を
+/// 与える。到達高さは初速の二乗 / (2 × |重力|) となり、高さ
+/// パラメータそのものに一致する。従来の移植値 350.0 は典拠が
+/// 無く、到達高さ約 893 単位・滞空約 10 秒になって天井へ
+/// 張り付く実機症状 (2026-12-18 オーナー報告) の原因だった。
+fn jump_initial_velocity() -> f32 {
+    (2.0 * WORLD_GRAVITY_Z.abs() * JUMP_HEIGHT_MIN).sqrt()
+}
+
 /// 1フレームにシミュレーションへ渡せる最大時間（秒）。
 ///
 /// デバッガ停止などの復帰時に過大な移動を防ぐための上限であり、通常の
@@ -226,9 +246,12 @@ impl PlayerController {
         // 重力とジャンプ。重力は原典の既定値から換算した共有定数を使う。
         if self.character_controller.is_grounded {
             if input.jump {
-                self.vertical_velocity = 350.0; // ジャンプ初速
+                self.vertical_velocity = jump_initial_velocity();
             } else {
-                // 原典の地上状態に定数の押し下げバイアスは無い。
+                // 原典の接地分岐 (FUN_0096ae60) には重力ステップ
+                // 3 倍分の押し下げがあるが、本実装では接地の維持を
+                // KCC 側の下向き形状キャスト再判定が担うため、
+                // 接地中の鉛直速度は 0 に置く (差異は S-PLR-8)。
                 self.vertical_velocity = 0.0;
             }
         } else {
@@ -336,7 +359,20 @@ impl PlayerController {
 
 #[cfg(test)]
 mod tests {
-    use super::simulation_delta;
+    use super::{jump_initial_velocity, simulation_delta, JUMP_HEIGHT_MIN, WORLD_GRAVITY_Z};
+
+    #[test]
+    fn ジャンプ初速は原典式で到達高さと一致する() {
+        // FUN_0096ba00 の sqrt(2·|g|·h): h = fJumpHeightMin 64.0、
+        // |g| = 68.5906 → 初速 ≒ 93.70、到達高さはちょうど 64.0。
+        let v = jump_initial_velocity();
+        assert!((v - 93.70).abs() < 0.05, "ジャンプ初速: {v}");
+        let apex = v * v / (2.0 * WORLD_GRAVITY_Z.abs());
+        assert!(
+            (apex - JUMP_HEIGHT_MIN).abs() < 0.01,
+            "到達高さが fJumpHeightMin と一致しない: {apex}"
+        );
+    }
 
     #[test]
     fn 低フレームレートでも経過時間を一六〇秒へ切り捨てない() {

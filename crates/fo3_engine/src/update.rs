@@ -391,6 +391,10 @@ impl GameState {
         // (OnPackageDone、SCDA ブロック種別 16)
         self.dispatch_package_completions();
 
+        // トリガー体積 (XPRM) の侵入判定と OnTrigger 系ブロックの
+        // 発火 (原典では物理ファントムの侵入検出が担う。triggers)。
+        self.update_triggers(seams.scene);
+
         // Dialogue パッケージの会話開始を会話状態へ変換する
         // (S-NPC-12。相手がプレイヤーの場合は強制挨拶として
         // pending_dialog へ置き、殻が take_pending_dialog で受ける)

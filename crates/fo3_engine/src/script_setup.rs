@@ -138,6 +138,10 @@ impl GameState {
                         if let Some(scpt_id) = refr.script {
                             self.dispatcher.attach_script(refr.form_id, scpt_id);
                             self.vm.attached_scripts.insert(refr.form_id, scpt_id);
+                            // トリガー体積 (XPRM) の台帳登録。侵入検出は
+                            // 原典では物理ファントムが担うが、移植側には
+                            // 存在しなかったため triggers が専任する。
+                            self.register_trigger_volume(refr, scpt_id);
                         } else {
                             // 配置自身の SCRI が無い場合はベース側スクリプトを
                             // 有効状態によらずアタッチする。原典では配置の
@@ -178,6 +182,7 @@ impl GameState {
                             if let Some(script_id) = base_script {
                                 self.dispatcher.attach_script(refr.form_id, script_id);
                                 self.vm.attached_scripts.insert(refr.form_id, script_id);
+                                self.register_trigger_volume(refr, script_id);
                             }
                         }
                         // 初期無効状態を VM へ種付けする。disabled_objects は

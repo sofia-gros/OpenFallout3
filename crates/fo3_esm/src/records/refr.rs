@@ -7,7 +7,7 @@ use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
 use crate::types::{
     FormId, FourCC, SUB_DATA, SUB_EDID, SUB_NAME, SUB_SCRI, SUB_TNAM, SUB_XCNT, SUB_XESP, SUB_XLKR,
-    SUB_XLOC, SUB_XLOD, SUB_XMRK, SUB_XOWN, SUB_XRNK, SUB_XSCL, SUB_XTEL,
+    SUB_XLOC, SUB_XLOD, SUB_XMRK, SUB_XOWN, SUB_XPRM, SUB_XRNK, SUB_XSCL, SUB_XTEL,
 };
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor};
@@ -52,6 +52,26 @@ pub struct EnableParent {
     pub flags: u32,
 }
 
+/// トリガー体積のプリミティブ形状 (`XPRM` サブレコード、32 バイト)。
+///
+/// 配置の原点を中心とし、`bounds` を半寸法 (球では半径) とする
+/// 判定体積。原典では Havok のファントム形状として生成され、
+/// アクターの侵入で配置スクリプトの OnTriggerEnter / OnTrigger /
+/// OnTriggerLeave ブロックが発火する。`XMBO` は同じ半寸法の
+/// 写し (境界キャッシュ) のため保持しない。
+///
+/// 実測 (Fallout3.esm 全 REFR センサス、2026-12-18): XPRM を持つ
+/// 配置は 4,137 件。種別 1 (箱) 2,576 件、種別 2 (球) 247 件、
+/// 種別 3 は 1,314 件で全サンプルが bounds[1] = 1.0 の薄い箱状。
+/// 例: CG01DadTrigger 配置 0x0002EA54 は種別 2・半径 69.247。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TriggerPrimitive {
+    /// 半寸法 [X, Y, Z] (種別 2 の球では全成分が半径と等しい)
+    pub bounds: [f32; 3],
+    /// プリミティブ種別 (1 = 箱、2 = 球、3 = 薄い箱状)
+    pub prim_type: u32,
+}
+
 /// 配置参照レコード (`REFR`, `ACHR`, `ACRE`)。
 #[derive(Clone, Debug, PartialEq)]
 pub struct RefrRecord {
@@ -93,6 +113,8 @@ pub struct RefrRecord {
     pub count: i32,
     /// アタッチされたスクリプトの FormID (SCRI, 存在する場合)
     pub script: Option<FormId>,
+    /// トリガー体積のプリミティブ形状 (XPRM, 存在する場合)
+    pub primitive: Option<TriggerPrimitive>,
     /// LOD データ (XLOD, 12 バイト = f32 × 3, Phase 10c)。
     /// 遠方 LOD とのフェード距離パラメータ。個別要素の意味は
     /// [0] がフェード開始側の距離であること以外は未確定 = 名前付きシーム
@@ -124,6 +146,7 @@ impl RefrRecord {
         let mut faction_rank = None;
         let mut count = 1;
         let mut script = None;
+        let mut primitive = None;
         let mut lod_data = None;
 
         for sub in subrecords {
@@ -267,6 +290,20 @@ impl RefrRecord {
                         script = Some(id);
                     }
                 }
+                SUB_XPRM => {
+                    // 32 バイト: 半寸法 f32×3、色 f32×3 (編集表示用)、
+                    // 未同定 f32、種別 u32 (オフセット 28)。
+                    if sub.data.len() >= 32 {
+                        let mut cur = Cursor::new(&sub.data[..]);
+                        let mut bounds = [0.0f32; 3];
+                        for b in &mut bounds {
+                            *b = cur.read_f32::<LittleEndian>()?;
+                        }
+                        cur.set_position(28);
+                        let prim_type = cur.read_u32::<LittleEndian>()?;
+                        primitive = Some(TriggerPrimitive { bounds, prim_type });
+                    }
+                }
                 _ => {}
             }
         }
@@ -290,6 +327,7 @@ impl RefrRecord {
             faction_rank,
             count,
             script,
+            primitive,
             lod_data,
         })
     }
