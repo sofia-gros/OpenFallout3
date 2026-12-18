@@ -87,12 +87,16 @@ pub(super) fn build_head_scene(
             }
         }
     }
+    let mut hair_part_path: Option<String> = None;
     if let Some(hair) = state.hair_choice() {
-        part_paths.push(format!("meshes\\{}", hair.model));
+        hair_part_path = Some(format!("meshes\\{}", hair.model));
+        part_paths.push(hair_part_path.clone().unwrap());
     }
+    let mut facial_part_path: Option<String> = None;
     if let Some(fid) = state.facial_hair {
         if let Some(hair) = state.catalog.hairs.iter().find(|h| h.form_id == fid) {
-            part_paths.push(format!("meshes\\{}", hair.model));
+            facial_part_path = Some(format!("meshes\\{}", hair.model));
+            part_paths.push(facial_part_path.clone().unwrap());
         }
     }
     let head_model = fo3_engine::types::race_head_model(race, is_female)
@@ -110,9 +114,11 @@ pub(super) fn build_head_scene(
     let skeleton = load_nif(vfs, "meshes\\characters\\_male\\skeleton.nif")?;
     let mut parts: Vec<Arc<NifFile>> = Vec::new();
     let mut part_tris: Vec<Option<Arc<fo3_render::TriModel>>> = Vec::new();
+    let mut part_src: Vec<String> = Vec::new();
     for path in &part_paths {
         if let Some(nif) = load_nif(vfs, path) {
             parts.push(nif);
+            part_src.push(path.clone());
             let tri = if path.to_ascii_lowercase().ends_with(".nif") {
                 let tri_path = format!("{}tri", &path[..path.len() - 3]);
                 vfs.read(&tri_path)
@@ -130,6 +136,35 @@ pub(super) fn build_head_scene(
     }
 
     let (fg_sym, fg_asym, fg_tone) = state.working_facegen();
+    // 頭部以外のパーツへの EGM 適合 (原典 FUN_005923f0 /
+    // FUN_0058ff50): 原典は全パーツを自前の EGM でモーフする
+    // (頭部スロットと PNAM は素名、髪は NoHat/Hat バリアント)。
+    // 当方は従来、頭部ジオメトリしかモーフしておらず、目・眉・
+    // 口・髪が作業係数に追従していなかった。頭部は既存の
+    // traversal 経路 (def.egm) が担うため、ここでは頭部以外を
+    // NIF 頂点へ直接適用する。
+    let head_file = head_model
+        .rsplit('\\')
+        .next()
+        .unwrap_or(&head_model)
+        .to_ascii_lowercase();
+    for (i, src) in part_src.iter().enumerate() {
+        let file = src
+            .rsplit('\\')
+            .next()
+            .unwrap_or(src)
+            .to_ascii_lowercase();
+        if file == head_file {
+            continue;
+        }
+        let variants = Some(src.as_str()) == hair_part_path.as_deref()
+            || Some(src.as_str()) == facial_part_path.as_deref();
+        if let Some(morphed) =
+            morph_part_nif(&parts[i], src, variants, vfs, &fg_sym, &fg_asym)
+        {
+            parts[i] = Arc::new(morphed);
+        }
+    }
     // 頭部テクスチャ: 既定頭部 DDS へ EGT モーフで作業 FGTS を
     // 合成する (世界経路の head_diffuse_override と同じ手順)。
     let default_head_dds = if fo3_engine::types::is_ghoul_race(race_choice.form_id) {
@@ -195,4 +230,100 @@ pub(super) fn build_head_scene(
         None,
     );
     Some(scene)
+}
+
+/// パーツ NIF の全ジオメトリ頂点へ、そのパーツ自身の EGM を
+/// 作業 FaceGen 係数で適用した複製を返す。EGM が無いパーツは
+/// None (無変形のまま使う)。
+///
+/// 原典の割当 (f3_decomp FUN_005923f0 / FUN_0058ff50 /
+/// FUN_0058c320、サフィックス表 DAT_00f65d3c = {"NoHat","Hat"}):
+/// - 頭部スロット・PNAM 追加パーツ: index -1 = `<素名>.egm`
+/// - 髪: ジオメトリ毎に index 0/1 = `<素名>nohat.egm` /
+///   `<素名>hat.egm`。index 0 の EGM がアーカイブに無い場合は
+///   素名へフォールバックする (FUN_0058ff50 の分岐どおり)。
+fn morph_part_nif(
+    nif: &NifFile,
+    model_path: &str,
+    hair_variants: bool,
+    vfs: &mut VfsManager,
+    fg_sym: &[f32],
+    fg_asym: &[f32],
+) -> Option<NifFile> {
+    use fo3_nif::NifBlock;
+    let base = model_path.to_ascii_lowercase();
+    let base = base.strip_suffix(".nif")?;
+    let mut out = nif.clone();
+    let mut applied = false;
+    let mut egm_cache: HashMap<String, Option<fo3_render::GeometryMorph>> =
+        HashMap::new();
+    for bi in 0..out.blocks.len() {
+        let (name, data_idx) = match &out.blocks[bi] {
+            NifBlock::NiTriShape(s) => (
+                out.get_string(s.geom.av.net.name_index)
+                    .unwrap_or("")
+                    .to_string(),
+                s.geom.data,
+            ),
+            NifBlock::NiTriStrips(s) => (
+                out.get_string(s.geom.av.net.name_index)
+                    .unwrap_or("")
+                    .to_string(),
+                s.geom.data,
+            ),
+            _ => continue,
+        };
+        let lname = name.to_ascii_lowercase();
+        let egm_path = if hair_variants && lname.contains("nohat") {
+            format!("{base}nohat.egm")
+        } else if hair_variants && lname.contains("hat") {
+            format!("{base}hat.egm")
+        } else {
+            format!("{base}.egm")
+        };
+        if !egm_cache.contains_key(&egm_path) {
+            let loaded = vfs
+                .read(&egm_path)
+                .ok()
+                .and_then(|b| fo3_render::parse_geometry_morph(&b).ok())
+                .or_else(|| {
+                    // 髪 index 0 (NoHat) の EGM が無い場合は素名へ
+                    // フォールバック (FUN_0058ff50)。
+                    if hair_variants && egm_path.ends_with("nohat.egm") {
+                        let plain = format!("{base}.egm");
+                        vfs.read(&plain)
+                            .ok()
+                            .and_then(|b| fo3_render::parse_geometry_morph(&b).ok())
+                    } else {
+                        None
+                    }
+                });
+            egm_cache.insert(egm_path.clone(), loaded);
+        }
+        let Some(morph) = egm_cache.get(&egm_path).and_then(|o| o.as_ref()) else {
+            continue;
+        };
+        if data_idx < 0 {
+            continue;
+        }
+        let common = match &mut out.blocks[data_idx as usize] {
+            NifBlock::NiTriShapeData(d) => &mut d.common,
+            NifBlock::NiTriStripsData(d) => &mut d.common,
+            _ => continue,
+        };
+        let mut positions: Vec<[f32; 3]> =
+            common.vertices.iter().map(|v| [v.x, v.y, v.z]).collect();
+        fo3_render::apply_geometry_morph(&mut positions, morph, fg_sym, fg_asym);
+        for (v, p) in common.vertices.iter_mut().zip(positions.iter()) {
+            v.x = p[0];
+            v.y = p[1];
+            v.z = p[2];
+        }
+        applied = true;
+    }
+    if applied {
+        Some(out)
+    } else {
+        None
+    }
 }
