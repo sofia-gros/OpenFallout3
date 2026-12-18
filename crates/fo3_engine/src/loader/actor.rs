@@ -341,7 +341,53 @@ pub fn build_scene_actors(
             }
         }
 
-        let head_diffuse_override = if let Some(ref fgts) = npc.facegen_texture_symmetric {
+        // FaceGen 係数は種族基礎 + NPC 差分の絶対値で適用する
+        // (原典 TESNPC::FUN_00554d10 = FUN_0058e230(種族基礎, 差分))。
+        // NPC レコードの値は差分形式なので、基礎を合成せずに渡すと
+        // 全 NPC の顔が基礎分ずれる。合成方法は chargen 側
+        // RaceSexState::working_facegen と同一。
+        let race_facegen_base = master_context.race_map.get(&npc.race).map(|race| {
+            if npc.is_female {
+                &race.facegen_female
+            } else {
+                &race.facegen_male
+            }
+        });
+        let compose_facegen = |base: Option<&Vec<f32>>,
+                               delta: &Option<Vec<f32>>,
+                               len: usize|
+         -> Option<Vec<f32>> {
+            if base.is_none() && delta.is_none() {
+                return None;
+            }
+            let base: &[f32] = base.map(|v| v.as_slice()).unwrap_or(&[]);
+            let delta: &[f32] = delta.as_deref().unwrap_or(&[]);
+            Some(
+                (0..len.max(base.len()).max(delta.len()))
+                    .map(|i| {
+                        base.get(i).copied().unwrap_or(0.0)
+                            + delta.get(i).copied().unwrap_or(0.0)
+                    })
+                    .collect(),
+            )
+        };
+        let composed_fg_sym = compose_facegen(
+            race_facegen_base.and_then(|b| b.geometry_symmetric.as_ref()),
+            &npc.facegen_geometry_symmetric,
+            50,
+        );
+        let composed_fg_asym = compose_facegen(
+            race_facegen_base.and_then(|b| b.geometry_asymmetric.as_ref()),
+            &npc.facegen_geometry_asymmetric,
+            30,
+        );
+        let composed_fg_tone = compose_facegen(
+            race_facegen_base.and_then(|b| b.texture_symmetric.as_ref()),
+            &npc.facegen_texture_symmetric,
+            50,
+        );
+
+        let head_diffuse_override = if let Some(ref fgts) = composed_fg_tone {
             let default_head_dds = if is_ghoul_race(npc.race) {
                 "textures\\characters\\head\\headghoul.dds"
             } else if npc.is_female {
@@ -412,8 +458,8 @@ pub fn build_scene_actors(
             egm_cache.insert(egm_path.clone(), parsed);
         }
         let egm_ref = egm_cache.get(&egm_path).and_then(|o| o.as_ref());
-        let fg_sym_ref = npc.facegen_geometry_symmetric.as_deref();
-        let fg_asym_ref = npc.facegen_geometry_asymmetric.as_deref();
+        let fg_sym_ref = composed_fg_sym.as_deref();
+        let fg_asym_ref = composed_fg_asym.as_deref();
 
         let (npc_kf, npc_clip) = {
             let base_id = npc.base_form_id;
