@@ -191,6 +191,7 @@ fn script_variable_conditions_resolve_by_index() {
             ScriptLocalVar { index: 2, var_type: 0, name: "secondvar".to_string() },
         ],
         ref_objects: Vec::new(),
+        ref_vars: Vec::new(),
     });
     // 実ストアには index 2 (secondvar) だけ値を入れる
     vm.set_quest_script_variable(quest_id, "secondvar", 5.0);
