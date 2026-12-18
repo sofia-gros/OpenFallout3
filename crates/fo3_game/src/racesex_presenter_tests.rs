@@ -438,6 +438,13 @@ fn racesex_click_only_full_traversal() {
     // 髪型の項目 1 をクリックで選ぶ → Back → Hair。
     assert!(render(&mut presenter, &menu, &mut vfs));
     let hair1 = menu.racesex.hair_style_choices()[1].form_id;
+    // 表示帯はフォーカスへ追随する。性別・種族の切替で髪が
+    // 再検証され (項目 8 の是正)、現在の髪の行へフォーカスが
+    // ある状態では項目 1 が帯の外にあるため、実操作のキー
+    // 移動に相当するフォーカス移動をしてから描き直す。
+    menu.racesex.focus =
+        fo3_engine::chargen_menu::race_sex_state::RsmFocus::Item(1);
+    assert!(render(&mut presenter, &menu, &mut vfs));
     click(&presenter, &mut menu, &mut vm, ChargenClickAction::Activate(1));
     assert_eq!(menu.racesex.hair, Some(hair1), "クリックで髪型が選ばれる");
     click(&presenter, &mut menu, &mut vm, ChargenClickAction::Back);

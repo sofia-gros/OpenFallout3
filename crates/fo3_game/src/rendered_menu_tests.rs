@@ -856,6 +856,389 @@ fn device_uv_dump() {
     walk(&nif, 0, [0.0, 0.0, 0.0], ident, 1.0);
 }
 
+/// Screen:0 の頂点/UV 散布ダンプ (FACE-RENDER 後継レーン):
+/// 装置前面のうち丸窓領域と右画面領域がメニューテクスチャの
+/// どの UV 範囲を引くかを実測する。領域の定義はグレア
+/// ジオメトリ (BigScreenGlare / SmallScreenGlare) の位置範囲。
+#[test]
+fn screen_uv_scatter_dump() {
+    use fo3_nif::{NifBlock, NifFile};
+    use std::io::Cursor;
+
+    let Some(mut rig) = build_rig() else { return };
+    let bytes = rig
+        .vfs
+        .read("meshes\\terminals\\racesexinterface01.nif")
+        .expect("device nif");
+    let nif = NifFile::read(&mut Cursor::new(&bytes[..])).expect("parse");
+
+    // 全ジオメトリの (名前, 頂点位置, UV) をローカル空間で集める。
+    // 装置 NIF は素の階層 (回転なしの並進のみ) と仮定せず、
+    // device_uv_dump と同じ走査で世界変換を適用する。
+    fn apply(m: &[[f32; 3]; 3], v: [f32; 3]) -> [f32; 3] {
+        [
+            m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
+            m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+            m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2],
+        ]
+    }
+    fn walk(
+        nif: &fo3_nif::NifFile,
+        idx: usize,
+        t: [f32; 3],
+        r: [[f32; 3]; 3],
+        s: f32,
+        out: &mut Vec<(String, [f32; 3], [f32; 2])>,
+    ) {
+        let Some(block) = nif.blocks.get(idx) else { return };
+        let (av, children) = match block {
+            NifBlock::NiNode(n) => (&n.av, n.children.clone()),
+            NifBlock::BSFadeNode(n) => (&n.node.av, n.node.children.clone()),
+            NifBlock::NiTriShape(g) => (&g.geom.av, Vec::new()),
+            NifBlock::NiTriStrips(g) => (&g.geom.av, Vec::new()),
+            _ => return,
+        };
+        let name = nif.get_string(av.net.name_index).unwrap_or("").to_string();
+        let lrot = av.rotation.m;
+        let lt = [av.translation.x * s, av.translation.y * s, av.translation.z * s];
+        let rp = apply(&r, lt);
+        let wt = [t[0] + rp[0], t[1] + rp[1], t[2] + rp[2]];
+        let mut wr = [[0.0f32; 3]; 3];
+        for i in 0..3 {
+            for j in 0..3 {
+                wr[i][j] = r[i][0] * lrot[0][j] + r[i][1] * lrot[1][j] + r[i][2] * lrot[2][j];
+            }
+        }
+        let ws = s * av.scale;
+        let data_idx = match block {
+            NifBlock::NiTriShape(g) => g.geom.data,
+            NifBlock::NiTriStrips(g) => g.geom.data,
+            _ => -1,
+        };
+        if data_idx >= 0 {
+            let common = match nif.blocks.get(data_idx as usize) {
+                Some(NifBlock::NiTriShapeData(d)) => Some(&d.common),
+                Some(NifBlock::NiTriStripsData(d)) => Some(&d.common),
+                _ => None,
+            };
+            if let Some(common) = common {
+                if let Some(uvs) = common.uv_sets.first() {
+                    for (v, uv) in common.vertices.iter().zip(uvs.iter()) {
+                        let q = apply(&wr, [v.x * ws, v.y * ws, v.z * ws]);
+                        out.push((
+                            name.clone(),
+                            [wt[0] + q[0], wt[1] + q[1], wt[2] + q[2]],
+                            [uv.u, uv.v],
+                        ));
+                    }
+                }
+            }
+        }
+        for c in children {
+            if c >= 0 {
+                walk(nif, c as usize, wt, wr, ws, out);
+            }
+        }
+    }
+    let mut verts: Vec<(String, [f32; 3], [f32; 2])> = Vec::new();
+    let ident = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    walk(&nif, 0, [0.0, 0.0, 0.0], ident, 1.0, &mut verts);
+
+    let range = |sel: &dyn Fn(&[f32; 3]) -> bool, label: &str, pool: &[(String, [f32; 3], [f32; 2])]| {
+        let (mut umn, mut umx, mut vmn, mut vmx) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        let mut n = 0;
+        for (_, p, uv) in pool {
+            if sel(p) {
+                n += 1;
+                umn = umn.min(uv[0]);
+                umx = umx.max(uv[0]);
+                vmn = vmn.min(uv[1]);
+                vmx = vmx.max(uv[1]);
+            }
+        }
+        println!("RANGE {label}: n={n} u[{umn:.3},{umx:.3}] v[{vmn:.3},{vmx:.3}]");
+    };
+    // グレアの位置範囲を先に確定する。
+    for gname in ["BigScreenGlare", "SmallScreenGlare", "Screen:0"] {
+        let pool: Vec<_> = verts.iter().filter(|(n, _, _)| n == gname).cloned().collect();
+        let (mut xmn, mut xmx, mut zmn, mut zmx) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        for (_, p, _) in &pool {
+            xmn = xmn.min(p[0]);
+            xmx = xmx.max(p[0]);
+            zmn = zmn.min(p[2]);
+            zmx = zmx.max(p[2]);
+        }
+        println!("GEO {gname}: n={} x[{xmn:.2},{xmx:.2}] z[{zmn:.2},{zmx:.2}]", pool.len());
+        range(&|_| true, gname, &pool);
+    }
+    // Screen:0 を位置で 4 分割して UV を見る (x 中央と z 中央)。
+    let screen: Vec<_> = verts.iter().filter(|(n, _, _)| n == "Screen:0").cloned().collect();
+    let (mut xmn, mut xmx, mut zmn, mut zmx) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+    for (_, p, _) in &screen {
+        xmn = xmn.min(p[0]);
+        xmx = xmx.max(p[0]);
+        zmn = zmn.min(p[2]);
+        zmx = zmx.max(p[2]);
+    }
+    let xmid = (xmn + xmx) / 2.0;
+    let zmid = (zmn + zmx) / 2.0;
+    range(&|p| p[0] < xmid && p[2] > zmid, "Screen:0 left-top", &screen);
+    range(&|p| p[0] < xmid && p[2] <= zmid, "Screen:0 left-bottom", &screen);
+    range(&|p| p[0] >= xmid && p[2] > zmid, "Screen:0 right-top", &screen);
+    range(&|p| p[0] >= xmid && p[2] <= zmid, "Screen:0 right-bottom", &screen);
+    // 全ジオメトリ名と位置範囲を列挙する (グレア等の正確な名前)。
+    {
+        let mut names: std::collections::BTreeMap<String, (usize, [f32; 3], [f32; 3])> =
+            std::collections::BTreeMap::new();
+        for (n, p, _) in &verts {
+            let e = names.entry(n.clone()).or_insert((0, [f32::MAX; 3], [f32::MIN; 3]));
+            e.0 += 1;
+            for k in 0..3 {
+                e.1[k] = e.1[k].min(p[k]);
+                e.2[k] = e.2[k].max(p[k]);
+            }
+        }
+        for (n, (cnt, mn, mx)) in &names {
+            println!(
+                "NAME {n}: n={cnt} x[{:.2},{:.2}] y[{:.2},{:.2}] z[{:.2},{:.2}]",
+                mn[0], mx[0], mn[1], mx[1], mn[2], mx[2]
+            );
+        }
+    }
+    // 丸窓 (BigScreenGlare の円) と右画面 (SmallScreenGlare の矩形)
+    // の内側にある Screen:0 頂点の UV 範囲。
+    range(
+        &|p| {
+            let dx = p[0] - (-4.68);
+            let dz = p[2] - 2.19;
+            dx * dx + dz * dz < 7.6 * 7.6
+        },
+        "Screen:0 in round window",
+        &screen,
+    );
+    range(
+        &|p| p[0] > 4.56 && p[0] < 12.55 && p[2] > -5.27 && p[2] < 7.26,
+        "Screen:0 in right screen",
+        &screen,
+    );
+    // UV の単調性: x に対する u、z に対する v の相関を粗く見る。
+    let mut pts: Vec<_> = screen.iter().map(|(_, p, uv)| (p[0], p[2], uv[0], uv[1])).collect();
+    pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let step = (pts.len() / 8).max(1);
+    for p in pts.iter().step_by(step) {
+        println!("PT x={:.2} z={:.2} u={:.3} v={:.3}", p.0, p.1, p.2, p.3);
+    }
+}
+
+/// キャンバス→装置の写像グリッドダンプ (FACE-RENDER 後継
+/// レーン): タイル空間に 100px 間隔の帯と Face_Grab /
+/// RSM_Background の輪郭を描いたバッチを装置へ載せ、
+/// どのタイル領域が丸窓・右画面へ落ちるかを実測する。
+#[test]
+fn canvas_grid_dump() {
+    use crate::face_presenter::ProjectorPresenter;
+
+    let Some(mut rig) = build_rig() else { return };
+    if !Path::new(ESM_PATH).exists() {
+        return;
+    }
+    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
+    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    std::fs::create_dir_all(dir).expect("dir");
+
+    let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
+    st.begin_session(&ctx, false, fo3_esm::FormId(0x00000019));
+
+    // 色帯: 縦帯は x/100 の添字で色相を回し、横帯は y/100 で
+    // 明度を変える。帯は 6px 幅。
+    let mut menu_batch = TextBatch::default();
+    let palette: [[f32; 4]; 13] = [
+        [1.0, 0.0, 0.0, 1.0],
+        [1.0, 0.5, 0.0, 1.0],
+        [1.0, 1.0, 0.0, 1.0],
+        [0.5, 1.0, 0.0, 1.0],
+        [0.0, 1.0, 0.0, 1.0],
+        [0.0, 1.0, 0.5, 1.0],
+        [0.0, 1.0, 1.0, 1.0],
+        [0.0, 0.5, 1.0, 1.0],
+        [0.0, 0.0, 1.0, 1.0],
+        [0.5, 0.0, 1.0, 1.0],
+        [1.0, 0.0, 1.0, 1.0],
+        [1.0, 0.0, 0.5, 1.0],
+        [1.0, 1.0, 1.0, 1.0],
+    ];
+    for i in 0..13 {
+        let x = i as f32 * 100.0;
+        menu_batch.add_rect(x, 0.0, 6.0, 1050.0, palette[i]);
+    }
+    for j in 0..11 {
+        let y = j as f32 * 100.0;
+        let v = 0.25 + 0.07 * j as f32;
+        menu_batch.add_rect(0.0, y, 1280.0, 6.0, [v, v, v, 1.0]);
+    }
+    // Face_Grab [150,50,680,620] と RSM_Background
+    // [930,550,340,500] の輪郭 (白 3px)。
+    let outline = |batch: &mut TextBatch, x: f32, y: f32, w: f32, h: f32| {
+        let c = [1.0, 1.0, 1.0, 1.0];
+        batch.add_rect(x, y, w, 3.0, c);
+        batch.add_rect(x, y + h - 3.0, w, 3.0, c);
+        batch.add_rect(x, y, 3.0, h, c);
+        batch.add_rect(x + w - 3.0, y, 3.0, h, c);
+    };
+    outline(&mut menu_batch, 150.0, 50.0, 680.0, 620.0);
+    outline(&mut menu_batch, 930.0, 550.0, 340.0, 500.0);
+
+    let mut projector = ProjectorPresenter::new();
+    let mut screen_batch = TextBatch::default();
+    let (w, h) = (1280u32, 720u32);
+    let ok = projector.render(
+        &st,
+        &ctx,
+        &rig.device,
+        &rig.queue,
+        &rig.context,
+        &mut rig.vfs,
+        FORMAT,
+        &mut rig.ui,
+        &mut menu_batch,
+        &mut screen_batch,
+        w as f32,
+        h as f32,
+    );
+    println!("grid projector: ok={ok}");
+    if let Some(dev) = projector.present_texture() {
+        let px = readback(&rig.device, &rig.queue, dev, w, h);
+        let mut out = format!("P6\n{w} {h}\n255\n").into_bytes();
+        for p in px.chunks_exact(4) {
+            out.extend_from_slice(&p[0..3]);
+        }
+        let path = format!("{dir}/grid-device.ppm");
+        std::fs::write(&path, out).expect("write ppm");
+        println!("saved {path}");
+    }
+    if let Some(menu) = projector.menu_texture() {
+        let (cw, ch) = (
+            crate::face_presenter::MENU_CANVAS_W as u32,
+            crate::face_presenter::MENU_CANVAS_H as u32,
+        );
+        let px = readback(&rig.device, &rig.queue, menu, cw, ch);
+        let mut out = format!("P6\n{cw} {ch}\n255\n").into_bytes();
+        for p in px.chunks_exact(4) {
+            out.extend_from_slice(&p[0..3]);
+        }
+        let path = format!("{dir}/grid-menu.ppm");
+        std::fs::write(&path, out).expect("write ppm");
+        println!("saved {path}");
+    }
+}
+
+/// 装置ピッキング検証 (項目 4): 提示済み提示器へ窓ピクセルを
+/// 渡し、原典キャンバス座標へ戻ることを実測する。測定点は
+/// grid-device.png の目視位置 (丸窓中心・右画面のリスト帯)。
+#[test]
+fn projector_pick_dump() {
+    use crate::face_presenter::ProjectorPresenter;
+
+    let Some(mut rig) = build_rig() else { return };
+    if !Path::new(ESM_PATH).exists() {
+        return;
+    }
+    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
+
+    let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
+    st.begin_session(&ctx, false, fo3_esm::FormId(0x00000019));
+
+    let mut projector = ProjectorPresenter::new();
+    let mut menu_batch = TextBatch::default();
+    let mut screen_batch = TextBatch::default();
+    let (w, h) = (1280.0f32, 720.0f32);
+    let ok = projector.render(
+        &st,
+        &ctx,
+        &rig.device,
+        &rig.queue,
+        &rig.context,
+        &mut rig.vfs,
+        FORMAT,
+        &mut rig.ui,
+        &mut menu_batch,
+        &mut screen_batch,
+        w,
+        h,
+    );
+    println!("pick projector: ok={ok}");
+    assert!(ok, "装置提示が成功する");
+
+    // 丸窓中心付近 (grid-device 目視): Face_Grab 内へ戻るはず。
+    let face = projector.canvas_from_window(575.0, 295.0, w, h);
+    println!("pick face-window (575,295) -> {face:?}");
+    let (fx, fy) = face.expect("丸窓中心は画面ジオメトリへ当たる");
+    assert!(
+        (150.0..830.0).contains(&fx) && (50.0..670.0).contains(&fy),
+        "Face_Grab 内であること: ({fx}, {fy})"
+    );
+    // 右画面のリスト帯 (grid-device 目視): パネル内へ戻るはず。
+    let list = projector.canvas_from_window(848.0, 330.0, w, h);
+    println!("pick list (848,330) -> {list:?}");
+    let (lx, ly) = list.expect("右画面は画面ジオメトリへ当たる");
+    assert!(
+        (930.0..1270.0).contains(&lx) && (550.0..1050.0).contains(&ly),
+        "RSM_Background 内であること: ({lx}, {ly})"
+    );
+    // 左上隅は装置前面の外: None のはず。
+    let corner = projector.canvas_from_window(5.0, 5.0, w, h);
+    println!("pick corner (5,5) -> {corner:?}");
+    assert!(corner.is_none(), "装置外は None: {corner:?}");
+
+    // 項目 7 の実測: 装置 NIF 自身の点光源の有無。
+    let bytes = rig
+        .vfs
+        .read("meshes\\terminals\\racesexinterface01.nif")
+        .expect("device nif");
+    let nif = fo3_nif::NifFile::read(&mut std::io::Cursor::new(&bytes[..])).expect("parse nif");
+    let scene = fo3_render::RenderScene::from_nif(
+        &rig.device,
+        &rig.queue,
+        &rig.context,
+        &nif,
+        &mut rig.vfs,
+    );
+    println!("device nif_lights: {:?}", scene.nif_lights);
+
+    // 項目 8 の実測: 女性セッションの髪シードと選択肢。
+    {
+        let mut st8 = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
+        st8.begin_session(&ctx, true, fo3_esm::FormId(0x00000019));
+        println!(
+            "female session hair seed: {:?}",
+            st8.hair_choice().map(|h| (h.form_id, h.flags))
+        );
+        for h in &ctx.hair_map {
+            let _ = h;
+        }
+        for c in st8.hair_style_choices() {
+            println!("FEMCHOICE {:?} flags={}", c.form_id, c.flags);
+        }
+        if let Some(r) = st8.current_race() {
+            println!("race default_hair: {:?}", r.default_hair);
+        }
+    }
+
+    // 項目 8 の実測: Caucasian の性別別頭部パーツ一覧。
+    if let Some(race) = ctx.race_map.get(&fo3_esm::FormId(0x00000019)) {
+        for (label, list) in [
+            ("male", &race.head_parts.male),
+            ("female", &race.head_parts.female),
+        ] {
+            for e in list {
+                println!("RACEHP {label} idx={} model={:?}", e.index, e.model);
+            }
+        }
+    }
+}
+
 /// 頭部シーンのメッシュ分類ダンプ: 髪・眉メッシュが
 /// is_transparent として分類されているかを実測する (FACE-RENDER)。
 #[test]
@@ -1243,4 +1626,138 @@ fn bound_census_dump() {
             );
         }
     }
+}
+
+/// 選択反映の実証ダンプ (FACE-RENDER 後継レーン、オーナー
+/// 2026-12-18 09:20 の問い): 本番の状態遷移 API (adjust) で
+/// 性別 / 種族 / 髪型 / 形状スライダーを実際に変更し、
+/// 変更前後の顔描画を face-check/refl-*.ppm へ保存する。
+/// 判定は画素差分ではなく目視で行う。
+#[test]
+fn selection_reflection_dump() {
+    use fo3_engine::chargen_menu::race_sex::list;
+    use fo3_engine::chargen_menu::race_sex_state::{RaceSexState, RsmFocus, RsmItemKind};
+
+    let Some(mut rig) = build_rig() else { return };
+    if !Path::new(ESM_PATH).exists() {
+        return;
+    }
+    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
+    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    std::fs::create_dir_all(dir).expect("dir");
+
+    let mut presenter = FacePresenter::new();
+    let render = |presenter: &mut FacePresenter, rig: &mut Rig, state: &RaceSexState, name: &str| {
+        let mut batch = TextBatch::default();
+        let ok = presenter.render(
+            state,
+            &ctx,
+            &rig.device,
+            &rig.queue,
+            &rig.context,
+            &mut rig.vfs,
+            FORMAT,
+            &mut rig.ui,
+            &mut batch,
+            1280.0,
+            720.0,
+        );
+        assert!(ok, "顔提示が成功する");
+        let tex = presenter.present_texture().expect("present texture");
+        let px = readback(&rig.device, &rig.queue, tex, 680, 620);
+        let mut out = format!("P6\n680 620\n255\n").into_bytes();
+        for p in px.chunks_exact(4) {
+            out.extend_from_slice(&p[0..3]);
+        }
+        let path = format!("{dir}/refl-{name}.ppm");
+        std::fs::write(&path, out).expect("write ppm");
+        println!("saved {path}");
+    };
+    let begin = |is_female: bool| {
+        let mut st = RaceSexState::default();
+        st.begin_session(&ctx, is_female, fo3_esm::FormId(0x00000019));
+        st
+    };
+    // 指定リストで述語に合う項目へフォーカスを移す。
+    let focus_kind = |st: &mut RaceSexState, list_id: usize, pred: fn(&RsmItemKind) -> bool| {
+        st.active_list = list_id;
+        let items = st.items();
+        let pos = items
+            .iter()
+            .position(|it| pred(&it.kind))
+            .expect("対象項目がある");
+        st.focus = RsmFocus::Item(pos);
+    };
+
+    // 0) 基準: 男性 Caucasian 既定。
+    let mut st = begin(false);
+    render(&mut presenter, &mut rig, &st, "0-base-male");
+
+    // 1) 性別: SEX リストの SexChoice を adjust(+1) で女性へ。
+    focus_kind(&mut st, list::SEX, |k| matches!(k, RsmItemKind::SexChoice(_)));
+    st.adjust(1);
+    println!(
+        "sex after adjust: is_female={} hair={:?}",
+        st.is_female,
+        st.hair_choice().map(|h| h.form_id)
+    );
+    render(&mut presenter, &mut rig, &st, "1-sex-female");
+
+    // 2) 種族: 男性セッションで RACE を +2 (Caucasian -> Asian)。
+    let mut st = begin(false);
+    focus_kind(&mut st, list::RACE, |k| matches!(k, RsmItemKind::RaceChoice(_)));
+    st.adjust(1);
+    st.adjust(1);
+    println!(
+        "race after adjust x2: race={:?}",
+        st.current_race().map(|r| r.form_id)
+    );
+    render(&mut presenter, &mut rig, &st, "2-race-asian");
+
+    // 3) 髪型: HAIR_STYLE を +2 巡回。
+    let mut st = begin(false);
+    focus_kind(&mut st, list::HAIR_STYLE, |k| {
+        matches!(k, RsmItemKind::HairChoice(_))
+    });
+    let before = st.hair_choice().map(|h| h.form_id);
+    st.adjust(1);
+    st.adjust(1);
+    println!(
+        "hair after adjust x2: {before:?} -> {:?}",
+        st.hair_choice().map(|h| h.form_id)
+    );
+    render(&mut presenter, &mut rig, &st, "3-hair-style");
+
+    // 4) 形状スライダー: NOSE リストの先頭スライダーを + 方向へ
+    // 20 目盛り (係数 2.0) 動かす。
+    let mut st = begin(false);
+    focus_kind(&mut st, list::NOSE, |k| {
+        matches!(k, RsmItemKind::ShapeSlider(_))
+    });
+    for _ in 0..20 {
+        st.adjust(1);
+    }
+    render(&mut presenter, &mut rig, &st, "4-nose-slider");
+
+    // 4b) 同スライダーを逆端 (-3.0) へ。両端で差が出なければ
+    // モーファー適用自体が死んでいる。
+    let mut st = begin(false);
+    focus_kind(&mut st, list::NOSE, |k| {
+        matches!(k, RsmItemKind::ShapeSlider(_))
+    });
+    for _ in 0..60 {
+        st.adjust(-1);
+    }
+    render(&mut presenter, &mut rig, &st, "4b-nose-slider-min");
+
+    // 4c) GENERAL の先頭スライダー (FGGS 21、全頭系) を + 側へ。
+    let mut st = begin(false);
+    focus_kind(&mut st, list::GENERAL, |k| {
+        matches!(k, RsmItemKind::ShapeSlider(_))
+    });
+    for _ in 0..20 {
+        st.adjust(1);
+    }
+    render(&mut presenter, &mut rig, &st, "4c-general-slider");
 }
